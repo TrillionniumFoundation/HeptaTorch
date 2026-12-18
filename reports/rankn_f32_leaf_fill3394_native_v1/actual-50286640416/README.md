@@ -1,0 +1,9 @@
+# Actual exact3394 HIA double-cold native build
+
+Official run [50286640416](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50286640416) at `bc088b8509520857c5d772ee0444f520c47ca83d` passed all18 workflow steps. All51 complete native proof streams (4,107,480 uncompressed bytes) and the2,203,863-byte official log are retained. The20 complete nested source streams were independently decoded from both transmissions and match byte for byte.
+
+The original fixed native compiler and input32/image16 linker were rebuilt. Both cold builds compiled all62 units and linked successfully:124 new objects and126 complete compiler/linker receipts. Both outputs have12,537,856 bytes and SHA-256 `00d5f3da31abe8350b9f6233a07f577b6f6bcb707c14377dcd7654af958b7452`. The maximum stack path is338,368 bytes; including4,096 reserved bytes the requirement is342,464 bytes, within the original8MiB stack limit. All128 compared source/object/manifest/request/image files have matching complete producer identities and are recorded as distinct physical outputs.
+
+Root independently verified757 native receipt, input, budget and determinism predicates, plus196 nested source predicates. All252 fixed baseline/repository/local/contract inputs are bound in every actual stage. The original120-second tool and1800-second controller limits remain in force. The64-object,1MiB source/object,32MiB link-input and16MiB image bounds were not relaxed.
+
+This closes the exact3394 double-cold build gate. The3394 target application and Torch were not executed by this gate. The107,726,804-byte artifact ZIP is identified by the official API and was not downloaded for this root review. Original failed run50278627282 is retained unchanged; full PyTorch/runtime qualification remains HOLD. The3424 source is a separate target with its own pending build and application gates.
