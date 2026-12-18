@@ -1,0 +1,33 @@
+  try:
+   layout=expected['layout'];shape=layout['shape'];strides=layout['stride'];offset=layout['offset'];dtype=case['dtype']
+   leaf_spec=expected['leaf'];leaf_hex=words_hex(leaf_spec['physical_words']);capacity=len(leaf_spec['physical_words'])
+   leaf=create(shape,strides,leaf_hex,'leaf',offset);original_leaf=read_value(leaf)
+   check_tensor_actual(original_leaf,leaf_spec,dtype,'complete initial leaf including holes')
+   seed_spec=expected['seed'];seed=create(seed_spec['shape'],seed_spec['stride'],words_hex(seed_spec['physical_words']),'holey-seed',seed_spec['storage_offset']);seeds.append(seed)
+   seed_initial=read_value(seed);check_tensor_actual(seed_initial,seed_spec,dtype,'complete initial holey seed')
+   call((202,1,1,leaf),'enable-grad')
+   geo=raw_geometry(dtype,shape,strides,offset,capacity)
+   view=call((211,1,1,leaf,wire.Payload(geo),len(geo),0,0),'nonempty-direct-view')['value']
+   need(view>0,'actual nonempty direct view');view_initial=read_value(view)
+   check_tensor_actual(view_initial,leaf_spec,dtype,'complete actual nonempty alias')
+   current=view
+   for depth in range(2):
+    current=call((60020,1,1,current,0,0,0,0),'clone-%d'%depth)['value'];clones.append(current)
+    clone_value=read_value(current)
+    need(current>0 and clone_value['hex']==original_leaf['hex']and clone_value['shape']==shape and clone_value['descriptor_words'][72]==dtype,'actual typed clone values')
+    call((60025,1,8,current,0,0,0,0),'retain-%d'%depth)
+    need(call((60025,1,9,current,0,0,0,0),'retained-query-%d'%depth,True)['value']==1,'retained flag and whole readonly Owner')
+   need(call((60025,1,2,current,seed,1,0,0),'backward')['value']==1,'one actual retained backward')
+   observed=[]
+   wanted=[expected['actual_leaf_grad'],*expected['actual_retained_clone_gradients']]
+   for gradient_index,target in enumerate([leaf,*clones]):
+    family=60020 if gradient_index==0 else 60025
+    token=call((family,1,3,target,0,0,0,0),'gradient-%d'%gradient_index)['value'];need(token>0,'actual bound gradient');held.append(token)
+    actual=read_value(token);check_tensor_actual(actual,wanted[gradient_index],dtype,'all actual gradient fields %d'%gradient_index);observed.append(actual)
+   final_leaf=read_value(leaf);check_tensor_actual(final_leaf,leaf_spec,dtype,'complete immutable original leaf')
+   final_seed=read_value(seed);check_tensor_actual(final_seed,seed_spec,dtype,'complete immutable original seed')
+   final_view=read_value(view);check_tensor_actual(final_view,leaf_spec,dtype,'complete immutable view alias')
+   for i,token in enumerate(reversed(held)):call((147,1,5,token,0,0,0,0),'release-held-%d'%i)
+   for i,token in enumerate(reversed(clones)):call((60025,1,7,token,0,0,0,0),'release-clone-%d'%i)
+   call((211,1,4,view,0,0,0,0),'release-view');call((211,1,4,leaf,0,0,0,0),'release-leaf')
+   call((147,1,5,seed,0,0,0,0),'release-seed')
