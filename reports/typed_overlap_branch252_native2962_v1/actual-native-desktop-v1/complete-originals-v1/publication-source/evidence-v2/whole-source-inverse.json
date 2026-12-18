@@ -1,0 +1,40 @@
+{
+  "Torch_executed": false,
+  "all_helper_bodies_unchanged": true,
+  "complete_archive_admission_block_unchanged": true,
+  "derived": {
+    "bytes": 19386,
+    "sha256": "6016fc64dd836ff4224080239e80a6b88c38d92dbb570400be4f57cf42241788"
+  },
+  "edits": [
+    {
+      "new": "O=Path('/tmp/heptatorch-branch252-native2962-complete-git-c10d-v2')",
+      "offset": 350,
+      "old": "O=Path('/tmp/heptatorch-branch252-native2962-complete-git-c10d-v1')"
+    },
+    {
+      "new": "result=dict(schema='heptatorch.branch252-native2962.evidence-publication.v2',status='FAIL',entries=[],native_executed=False,Torch_executed=False,ref_changed=False,main_ref_changed=False)",
+      "offset": 7637,
+      "old": "result=dict(schema='heptatorch.branch252-native2962.complete-publication.v1',status='FAIL',entries=[],native_executed=False,Torch_executed=False,ref_changed=False)"
+    },
+    {
+      "new": " evidence_ref='refs/heads/evidence/branch252-native2962-complete-originals-c10d-v2'\n result['target_ref']=evidence_ref\n observed,stderr,terminal=command('evidence-ref-admission',['--git-dir='+str(repository),'ls-remote','--exit-code','origin',evidence_ref],limit=120,permit_failure=True)\n assert not terminal['timed_out'] and terminal['exit_code']==2 and observed==b'','new exact evidence ref must be absent'\n command('evidence-empty-index',['--git-dir='+str(repository),'read-tree','--empty'])\n index_body=b''.join(('%s %s\\t%s\\n'%(row['mode'],row['sha'],row['path'])).encode()for row in entries)\n command('evidence-index',['--git-dir='+str(repository),'update-index','--index-info'],index_body)\n stdout,unused,terminal=command('evidence-write-tree',['--git-dir='+str(repository),'write-tree'])\n tree=stdout.decode().strip();assert len(tree)==40\n listing,unused,terminal=command('evidence-complete-tree',['--git-dir='+str(repository),'ls-tree','-r','-z','--full-tree',tree])\n assert parse_git_tree(listing)=={row['path']:(row['mode'],row['type'],row['sha'])for row in entries},'all and only the exact frozen evidence blobs'\n result['complete_owned_evidence_tree_verified']=True\n message=b'Preserve complete native252 immutable original corpus on isolated evidence ref\\n\\nThis is transport only; main is unchanged. All fixed archive members and whole local blobs were read. Independent main CAS and complete remote readback remain required.\\n'\n stdout,unused,terminal=command('evidence-commit',['--git-dir='+str(repository),'commit-tree',tree],message)\n commit=stdout.decode().strip();assert len(commit)==40\n result.update(prepared_commit=commit,tree=tree,ref_change_status='evidence_publication_requested')\n dump(O/'evidence-publication-intent.json',result)\n stdout,stderr,terminal=command('evidence-push',['--git-dir='+str(repository),'push','--porcelain','origin',commit+':'+evidence_ref],limit=300,permit_failure=True)\n if terminal['exit_code']!=0 or terminal['timed_out']:\n  result['ref_change_status']='unknown_or_failed_requires_original_evidence_intent_reconciliation'\n  raise AssertionError(('ordinary Git evidence push requires original-intent reconciliation',terminal))\n result.update(ref_changed=True,ref_change_status='confirmed_evidence_success',commit=commit,push_terminal=terminal,main_ref_changed=False)\n",
+      "offset": 16303,
+      "old": " succeeded=False\n for attempt in range(3):\n  label='attempt-%02d-'%attempt\n  command(label+'fetch',['--git-dir='+str(repository),'fetch','--no-tags','--depth=1','--filter=blob:none','origin','refs/heads/main'],limit=300)\n  stdout,unused,terminal=command(label+'parent',['--git-dir='+str(repository),'rev-parse','FETCH_HEAD'])\n  parent=stdout.decode().strip();assert len(parent)==40 and all(c in '0123456789abcdef'for c in parent)\n  listing,unused,terminal=command(label+'tree-before',['--git-dir='+str(repository),'ls-tree','-r','-z','--full-tree',parent])\n  existing=parse_git_tree(listing)\n  for row in entries:\n   assert row['path']not in existing or existing[row['path']]==(row['mode'],row['type'],row['sha']),('concurrent different bytes at owned publication path',row['path'])\n  command(label+'read-tree',['--git-dir='+str(repository),'read-tree',parent])\n  index_body=b''.join(('%s %s\\t%s\\n'%(row['mode'],row['sha'],row['path'])).encode()for row in entries)\n  command(label+'update-index',['--git-dir='+str(repository),'update-index','--index-info'],index_body)\n  stdout,unused,terminal=command(label+'write-tree',['--git-dir='+str(repository),'write-tree','--missing-ok'])\n  tree=stdout.decode().strip();assert len(tree)==40\n  after_listing,unused,after_terminal=command(label+'complete-tree-after',['--git-dir='+str(repository),'ls-tree','-r','-z','--full-tree',tree])\n  wanted=dict(existing);wanted.update({row['path']:(row['mode'],row['type'],row['sha'])for row in entries})\n  assert parse_git_tree(after_listing)==wanted,'entire base tree preserved with only the exact owned additions'\n  result['entire_base_and_candidate_tree_exactly_verified']=True\n  message=b'Preserve complete native252 original sources cold and Owner corpus\\n\\nRead every frozen ZIP member and retain all original manifests, process receipts and reports. Publish bounded Git parts without numerical reruns or broadened qualification.\\n'\n  stdout,unused,terminal=command(label+'commit',['--git-dir='+str(repository),'commit-tree',tree,'-p',parent],message)\n  commit=stdout.decode().strip();assert len(commit)==40\n  result.update(prepared_commit=commit,parent=parent,tree=tree,attempt=attempt,ref_change_status='publication_requested')\n  dump(O/(label+'publication-intent.json'),result)\n  stdout,stderr,terminal=command(label+'push',['--git-dir='+str(repository),'push','--porcelain','origin',commit+':refs/heads/main'],limit=300,permit_failure=True)\n  if terminal['exit_code']==0 and not terminal['timed_out']:\n   result.update(ref_changed=True,ref_change_status='confirmed_success',commit=commit,push_terminal=terminal,preserved_original_tree_entries=len(existing));succeeded=True;break\n  response=stdout+stderr\n  if not terminal['timed_out']and b'[rejected]'in response and (b'fetch first'in response or b'non-fast-forward'in response):\n   result['ref_change_status']='rejected_non_fast_forward';continue\n  result['ref_change_status']='unknown_or_transport_failed';raise AssertionError(('ordinary Git push requires original-intent reconciliation',terminal))\n assert succeeded,'three ordinary non-force pushes rejected by concurrent main changes'\n"
+    },
+    {
+      "new": "status='PASS_STANDARD_GIT_EVIDENCE_PUSH_COMPLETE_NATIVE252_PENDING_MAIN_CAS_AND_INDEPENDENT_REMOTE_READBACK'",
+      "offset": 18736,
+      "old": "status='PASS_STANDARD_GIT_PUSH_COMPLETE_NATIVE252_ORIGINALS_PENDING_INDEPENDENT_REMOTE_READBACK'"
+    }
+  ],
+  "main_mutation_in_this_program": false,
+  "native_executed": false,
+  "original": {
+    "bytes": 20162,
+    "sha256": "6528ede0ecb166c985a47f497c2406a4b10def39ef6cce1b4dcca21d50ee03b7"
+  },
+  "status": "PASS_EVIDENCE_TRANSPORT_WHOLE_SOURCE_INVERSE",
+  "whole_forward": true,
+  "whole_reverse": true
+}
