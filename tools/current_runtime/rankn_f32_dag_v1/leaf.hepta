@@ -1,0 +1,26 @@
+fn ranknf32dag_leaf(start_s:mutbuf,start_leaf:u64,start_gradient:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_leaf:u64,start_gradient:u64)
+  v1:u64 = call(start_s,start_leaf) {"function":"dptr"}
+  v2:u64 = const() {"value":384}
+  v3:u64 = int.add.wrap(v1,v2)
+  v4:u64 = call(start_s,v3) {"function":"getw"}
+  v5:u64 = const() {"value":0}
+  v6:bool = compare.eq(v4,v5)
+  branch v6 layout(start_s,start_leaf,start_gradient) commit(start_s,start_leaf,start_gradient)
+block layout(layout_s:mutbuf,layout_leaf:u64,layout_gradient:u64)
+  v7:u64 = call(layout_s,layout_leaf,layout_gradient) {"function":"ranknmmad3128_layout_obeys"}
+  v8:u64 = const() {"value":1}
+  v9:bool = compare.eq(v7,v8)
+  branch v9 commit(layout_s,layout_leaf,layout_gradient) copy(layout_s,layout_leaf,layout_gradient)
+block copy(copy_s:mutbuf,copy_leaf:u64,copy_gradient:u64)
+  v10:u64 = call(copy_s,copy_leaf,copy_gradient) {"function":"ranknf32dag_copy_leaf"}
+  v11:u64 = const() {"value":0}
+  v12:bool = compare.ne(v10,v11)
+  branch v12 commit(copy_s,copy_leaf,v10) zero()
+block commit(commit_s:mutbuf,commit_leaf:u64,commit_gradient:u64)
+  v13:u64 = call(commit_s,commit_leaf,commit_gradient) {"function":"ranknmmad3128_accumulate"}
+  ret(v13)
+block zero()
+  v14:u64 = const() {"value":0}
+  ret(v14)
+end

@@ -1,0 +1,50 @@
+fn ranknf32dag_copy_leaf(start_s:mutbuf,start_leaf:u64,start_gradient:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_leaf:u64,start_gradient:u64)
+  v1:u64 = const() {"value":1}
+  v2:u64 = call(start_s,start_leaf,start_leaf,v1) {"function":"ranknmmad3128_allocate"}
+  v3:u64 = const() {"value":0}
+  v4:bool = compare.ne(v2,v3)
+  branch v4 layout(start_s,start_leaf,start_gradient,v2) zero()
+block layout(layout_s:mutbuf,layout_leaf:u64,layout_gradient:u64,layout_output:u64)
+  v5:u64 = call(layout_s,layout_leaf) {"function":"rankn_i64_default_dense"}
+  v6:u64 = const() {"value":1}
+  v7:bool = compare.eq(v5,v6)
+  branch v7 dense(layout_s,layout_leaf,layout_gradient,layout_output) fill(layout_s,layout_gradient,layout_output)
+block dense(dense_s:mutbuf,dense_leaf:u64,dense_gradient:u64,dense_output:u64)
+  v8:u64 = call(dense_s,dense_leaf) {"function":"dptr"}
+  v9:u64 = call(dense_s,v8) {"function":"getw"}
+  v10:u64 = call(dense_s,dense_leaf) {"function":"rankn_stride_base"}
+  v11:u64 = call(dense_s,dense_output) {"function":"rankn_stride_base"}
+  v12:u64 = const() {"value":8}
+  v13:u64 = int.mul.wrap(v9,v12)
+  v14:u64 = call(dense_s,v10,v11,v13) {"function":"rankn_copy_same_buffer_bytes"}
+  v15:u64 = const() {"value":1}
+  v16:bool = compare.eq(v14,v15)
+  branch v16 version(dense_s,dense_gradient,dense_output) zero()
+block version(version_s:mutbuf,version_gradient:u64,version_output:u64)
+  v17:u64 = call(version_s,version_output) {"function":"bump_version"}
+  v18:u64 = const() {"value":1}
+  v19:bool = compare.eq(v17,v18)
+  branch v19 fill(version_s,version_gradient,version_output) zero()
+block fill(fill_s:mutbuf,fill_gradient:u64,fill_output:u64)
+  v20:u64 = const() {"value":0}
+  v21:u64 = call(fill_s,fill_gradient,fill_gradient,fill_output,v20) {"function":"ranknf32dag_words"}
+  v22:u64 = const() {"value":1}
+  v23:bool = compare.eq(v21,v22)
+  branch v23 validate(fill_s,fill_output) zero()
+block validate(validate_s:mutbuf,validate_output:u64)
+  v24:u64 = const() {"value":0}
+  v25:u64 = call(validate_s,validate_output,v24) {"function":"ranknmmad3128_gradient"}
+  v26:u64 = const() {"value":1}
+  v27:bool = compare.eq(v25,v26)
+  branch v27 done(validate_output) bad(validate_s)
+block done(done_output:u64)
+  ret(done_output)
+block zero()
+  v28:u64 = const() {"value":0}
+  ret(v28)
+block bad(bad_s:mutbuf)
+  v29:u64 = const() {"value":9}
+  v30:u64 = call(bad_s,v29) {"function":"terror"}
+  ret(v30)
+end

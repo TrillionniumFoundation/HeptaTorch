@@ -1,0 +1,113 @@
+fn ranknf32dag_graph(s:mutbuf,root:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,root:u64)
+  v1:u64 = const() {"value":0}
+  v2:u64 = call(s,v1) {"function":"getw"}
+  v3:bool = compare.eq(v2,v1)
+  branch v3 select_root(s,root,v2) return(s,v2,v1)
+block select_root(select_root_s:mutbuf,select_root_root:u64,select_root_saved:u64)
+  v4:u64 = call(select_root_s,select_root_root) {"function":"ranknf32dag_selected"}
+  v5:u64 = const() {"value":1}
+  v6:bool = compare.eq(v4,v5)
+  v7:u64 = const() {"value":0}
+  branch v6 preflight(select_root_s,select_root_root,select_root_saved,v5) return(select_root_s,select_root_saved,v7)
+block preflight(preflight_s:mutbuf,preflight_root:u64,preflight_saved:u64,preflight_index:u64)
+  v8:bool = compare.le(preflight_index,preflight_root)
+  branch v8 preflight_word(preflight_s,preflight_root,preflight_saved,preflight_index) mark_root(preflight_s,preflight_root,preflight_saved)
+block preflight_word(preflight_word_s:mutbuf,preflight_word_root:u64,preflight_word_saved:u64,preflight_word_index:u64)
+  v9:u64 = call(preflight_word_s,preflight_word_index) {"function":"dptr"}
+  v10:u64 = const() {"value":416}
+  v11:u64 = int.add.wrap(v9,v10)
+  v12:u64 = call(preflight_word_s,v11) {"function":"getw"}
+  v13:u64 = const() {"value":0}
+  v14:bool = compare.eq(v12,v13)
+  v15:u64 = const() {"value":1}
+  v16:u64 = int.add.wrap(preflight_word_index,v15)
+  branch v14 preflight(preflight_word_s,preflight_word_root,preflight_word_saved,v16) return(preflight_word_s,preflight_word_saved,v13)
+block mark_root(mark_root_s:mutbuf,mark_root_root:u64,mark_root_saved:u64)
+  v17:u64 = call(mark_root_s,mark_root_root) {"function":"dptr"}
+  v18:u64 = const() {"value":1}
+  v19:u64 = const() {"value":416}
+  v20:u64 = int.add.wrap(v17,v19)
+  v21:u64 = call(mark_root_s,v20,v18) {"function":"putw"}
+  jump mark_loop(mark_root_s,mark_root_root,mark_root_saved,mark_root_root)
+block mark_loop(mark_loop_s:mutbuf,mark_loop_root:u64,mark_loop_saved:u64,mark_loop_index:u64)
+  v22:u64 = const() {"value":0}
+  v23:bool = compare.gt(mark_loop_index,v22)
+  v24:u64 = const() {"value":1}
+  branch v23 mark_word(mark_loop_s,mark_loop_root,mark_loop_saved,mark_loop_index) validate(mark_loop_s,mark_loop_root,mark_loop_saved,v24)
+block mark_word(mark_word_s:mutbuf,mark_word_root:u64,mark_word_saved:u64,mark_word_index:u64)
+  v25:u64 = call(mark_word_s,mark_word_index) {"function":"dptr"}
+  v26:u64 = const() {"value":416}
+  v27:u64 = int.add.wrap(v25,v26)
+  v28:u64 = call(mark_word_s,v27) {"function":"getw"}
+  v29:u64 = const() {"value":1}
+  v30:bool = compare.eq(v28,v29)
+  branch v30 mark_edges(mark_word_s,mark_word_root,mark_word_saved,mark_word_index) mark_next(mark_word_s,mark_word_root,mark_word_saved,mark_word_index)
+block mark_edges(mark_edges_s:mutbuf,mark_edges_root:u64,mark_edges_saved:u64,mark_edges_index:u64)
+  v31:u64 = call(mark_edges_s,mark_edges_index) {"function":"dptr"}
+  v32:u64 = const() {"value":48}
+  v33:u64 = int.add.wrap(v31,v32)
+  v34:u64 = call(mark_edges_s,v33) {"function":"getw"}
+  v35:u64 = const() {"value":56}
+  v36:u64 = int.add.wrap(v31,v35)
+  v37:u64 = call(mark_edges_s,v36) {"function":"getw"}
+  v38:u64 = call(mark_edges_s,v34) {"function":"ranknf32dag_mark_parent"}
+  v39:u64 = call(mark_edges_s,v37) {"function":"ranknf32dag_mark_parent"}
+  v40:u64 = const() {"value":1}
+  v41:bool = compare.eq(v38,v40)
+  v42:u64 = const() {"value":1}
+  v43:bool = compare.eq(v39,v42)
+  v44:bool = bool.and(v41,v43)
+  v45:u64 = const() {"value":0}
+  branch v44 mark_next(mark_edges_s,mark_edges_root,mark_edges_saved,mark_edges_index) cleanup_begin(mark_edges_s,mark_edges_root,mark_edges_saved,v45)
+block mark_next(mark_next_s:mutbuf,mark_next_root:u64,mark_next_saved:u64,mark_next_index:u64)
+  v46:u64 = const() {"value":1}
+  v47:u64 = int.sub.wrap(mark_next_index,v46)
+  jump mark_loop(mark_next_s,mark_next_root,mark_next_saved,v47)
+block validate(validate_s:mutbuf,validate_root:u64,validate_saved:u64,validate_index:u64)
+  v48:bool = compare.le(validate_index,validate_root)
+  v49:u64 = const() {"value":1}
+  branch v48 validate_word(validate_s,validate_root,validate_saved,validate_index) cleanup_begin(validate_s,validate_root,validate_saved,v49)
+block validate_word(validate_word_s:mutbuf,validate_word_root:u64,validate_word_saved:u64,validate_word_index:u64)
+  v50:u64 = call(validate_word_s,validate_word_index) {"function":"dptr"}
+  v51:u64 = const() {"value":416}
+  v52:u64 = int.add.wrap(v50,v51)
+  v53:u64 = call(validate_word_s,v52) {"function":"getw"}
+  v54:u64 = const() {"value":1}
+  v55:bool = compare.eq(v53,v54)
+  branch v55 validate_node(validate_word_s,validate_word_root,validate_word_saved,validate_word_index) validate_next(validate_word_s,validate_word_root,validate_word_saved,validate_word_index)
+block validate_node(validate_node_s:mutbuf,validate_node_root:u64,validate_node_saved:u64,validate_node_index:u64)
+  v56:u64 = call(validate_node_s,validate_node_index) {"function":"dptr"}
+  v57:u64 = const() {"value":0}
+  v58:u64 = const() {"value":416}
+  v59:u64 = int.add.wrap(v56,v58)
+  v60:u64 = call(validate_node_s,v59,v57) {"function":"putw"}
+  v61:u64 = call(validate_node_s,validate_node_index) {"function":"ranknf32dag_node_local"}
+  v62:u64 = const() {"value":1}
+  v63:bool = compare.eq(v61,v62)
+  v64:u64 = const() {"value":0}
+  branch v63 validate_next(validate_node_s,validate_node_root,validate_node_saved,validate_node_index) cleanup_begin(validate_node_s,validate_node_root,validate_node_saved,v64)
+block validate_next(validate_next_s:mutbuf,validate_next_root:u64,validate_next_saved:u64,validate_next_index:u64)
+  v65:u64 = const() {"value":1}
+  v66:u64 = int.add.wrap(validate_next_index,v65)
+  jump validate(validate_next_s,validate_next_root,validate_next_saved,v66)
+block cleanup_begin(cleanup_begin_s:mutbuf,cleanup_begin_root:u64,cleanup_begin_saved:u64,cleanup_begin_result:u64)
+  jump cleanup(cleanup_begin_s,cleanup_begin_root,cleanup_begin_saved,cleanup_begin_root,cleanup_begin_result)
+block cleanup(cleanup_s:mutbuf,cleanup_root:u64,cleanup_saved:u64,cleanup_index:u64,cleanup_result:u64)
+  v67:u64 = const() {"value":0}
+  v68:bool = compare.gt(cleanup_index,v67)
+  branch v68 cleanup_word(cleanup_s,cleanup_root,cleanup_saved,cleanup_index,cleanup_result) return(cleanup_s,cleanup_saved,cleanup_result)
+block cleanup_word(cleanup_word_s:mutbuf,cleanup_word_root:u64,cleanup_word_saved:u64,cleanup_word_index:u64,cleanup_word_result:u64)
+  v69:u64 = call(cleanup_word_s,cleanup_word_index) {"function":"dptr"}
+  v70:u64 = const() {"value":0}
+  v71:u64 = const() {"value":416}
+  v72:u64 = int.add.wrap(v69,v71)
+  v73:u64 = call(cleanup_word_s,v72,v70) {"function":"putw"}
+  v74:u64 = const() {"value":1}
+  v75:u64 = int.sub.wrap(cleanup_word_index,v74)
+  jump cleanup(cleanup_word_s,cleanup_word_root,cleanup_word_saved,v75,cleanup_word_result)
+block return(return_s:mutbuf,return_saved:u64,return_result:u64)
+  v76:u64 = const() {"value":0}
+  v77:u64 = call(return_s,v76,return_saved) {"function":"putw"}
+  ret(return_result)
+end
