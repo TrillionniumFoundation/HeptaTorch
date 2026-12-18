@@ -1,0 +1,92 @@
+{
+  "name": "Receive complete original retained3215 native reports without replay",
+  "on": {
+    "push": {
+      "branches": [
+        "main",
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        ".github/workflows/hia-rankn-retain3215-reports-relay.yml",
+        "tools/rankn_retain3215_reports_relay_v1/**"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "jobs": {
+    "relay": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 30,
+      "steps": [
+        {
+          "name": "Checkout the complete retained3215 relay and unchanged ZIP TAR codec readers",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "sparse-checkout": "tools/rankn_retain3215_reports_relay_v1\n.github/workflows/hia-rankn-retain3215-reports-relay.yml\ntools/current_f32_small_reduce_failure_recovery_v1/receive.py\ntools/explicit2492_short32_failure_recovery_v1/recover.py",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Pin every complete source and run original ZIP controls once",
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport hashlib,json,os,stat,sys\nassert __debug__ and sys.version_info[:2]==(3,12) and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize\nfrom pathlib import Path\npins = {\n  \"tools/current_f32_small_reduce_failure_recovery_v1/receive.py\": {\n    \"bytes\": 70540,\n    \"sha256\": \"090ecf3932305631fe95d73bca71017f346aa1581ec49e4222669c2f1f4ac0ab\"\n  },\n  \"tools/explicit2492_short32_failure_recovery_v1/recover.py\": {\n    \"bytes\": 51045,\n    \"sha256\": \"b09997b4bba469271263d1ab217cccfb92dfca400046c16da80d1196beafa507\"\n  },\n  \"tools/rankn_retain3215_reports_relay_v1/README.md\": {\n    \"bytes\": 6178,\n    \"sha256\": \"13f0e6ea286d3a6a7ee81d0af5875c838e041264d46573c53c71fc021d3b9f4b\"\n  },\n  \"tools/rankn_retain3215_reports_relay_v1/actual-success.json\": {\n    \"bytes\": 311517,\n    \"sha256\": \"249009c5856b3249ef67aeb4283c386f0c55c293e33299eaa1460e9104cb9700\"\n  },\n  \"tools/rankn_retain3215_reports_relay_v1/receive.py\": {\n    \"bytes\": 38564,\n    \"sha256\": \"86d177c8456ecdb1c89b3fd5a5ecbcb5b64d88f31f686aa94c08813e52ef5dd6\"\n  },\n  \"tools/rankn_retain3215_reports_relay_v1/source-construction.json\": {\n    \"bytes\": 46054,\n    \"sha256\": \"511d52b391488f3b735520677e0f56871d4dadb061e47902c2d842130175896c\"\n  },\n  \"tools/rankn_retain3215_reports_relay_v1/source-contract.json\": {\n    \"bytes\": 70351,\n    \"sha256\": \"a7536ca6994c7f34589e21a5be42adff17cbf15abd0211bb6a0d108dc33b22aa\"\n  },\n  \"tools/rankn_retain3215_reports_relay_v1/source-lock.json\": {\n    \"bytes\": 1435,\n    \"sha256\": \"cd7fadfa1f330099873901746ecfd2424fa353faf43f88c2209eaf0ed477c9fc\"\n  }\n}\nroot=Path.cwd().resolve(strict=True)\nactual={}\nfields=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\",\"st_nlink\")\nfor relative,expected in sorted(pins.items()):\n    path=root/relative\n    assert path.resolve(strict=True)==path\n    before=path.lstat()\n    physical={key:getattr(before,key) for key in fields}\n    assert stat.S_ISREG(before.st_mode) and before.st_nlink==1\n    with path.open(\"rb\") as stream:\n        assert all(getattr(os.fstat(stream.fileno()),key)==value for key,value in physical.items())\n        raw=stream.read()\n        assert all(getattr(os.fstat(stream.fileno()),key)==value for key,value in physical.items())\n    assert physical=={key:getattr(path.lstat(),key) for key in fields}\n    got=dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\n    assert got==expected,relative\n    if relative.endswith(\".py\"):\n        compile(raw,str(path),\"exec\",dont_inherit=True,optimize=0)\n    actual[relative]=dict(identity=got,physical={key:str(value) for key,value in physical.items()})\nprint(json.dumps(dict(status=\"PASS_COMPLETE_RETAINED3215_REPORT_RELAY_SOURCE_PINS\",\n    complete_fixed_inputs=actual,Python_source_compilation_only=True,\n    original_replay_executed=False,archived_code_executed=False,\n    original_production_guard_changed=False,original_success_preserved=True,\n    public_qualification=\"HOLD\"),sort_keys=True),flush=True)\nPY\npython3.12 -I -S -B tools/rankn_retain3215_reports_relay_v1/receive.py --source-lock-sha256 cd7fadfa1f330099873901746ecfd2424fa353faf43f88c2209eaf0ed477c9fc --check-only --output \"$RUNNER_TEMP/retained3215-original-reports/source\"\n"
+        },
+        {
+          "name": "Read the entire fixed successful archive and export every selected original report",
+          "id": "receipt",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\npython3.12 -I -S -B tools/rankn_retain3215_reports_relay_v1/receive.py --source-lock-sha256 cd7fadfa1f330099873901746ecfd2424fa353faf43f88c2209eaf0ed477c9fc --output \"$RUNNER_TEMP/retained3215-original-reports/received\"\n"
+        },
+        {
+          "name": "Upload the entire fixed archive and all received original reports",
+          "id": "evidence",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "retained3215-complete-original-reports-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/retained3215-original-reports",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "retention-days": 30,
+            "compression-level": 6
+          }
+        },
+        {
+          "name": "Retry the entire retained evidence upload once",
+          "id": "retry",
+          "if": "always() && steps.evidence.outcome == 'failure'",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "retained3215-complete-original-reports-${{ github.run_id }}-${{ github.run_attempt }}-retry",
+            "path": "${{ runner.temp }}/retained3215-original-reports",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "retention-days": 30,
+            "compression-level": 6
+          }
+        },
+        {
+          "name": "Bind the finalized complete original report evidence artifact",
+          "if": "always()",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}",
+            "FIRST_OUTCOME": "${{ steps.evidence.outcome }}",
+            "FIRST_ID": "${{ steps.evidence.outputs.artifact-id }}",
+            "FIRST_DIGEST": "${{ steps.evidence.outputs.artifact-digest }}",
+            "RETRY_OUTCOME": "${{ steps.retry.outcome }}",
+            "RETRY_ID": "${{ steps.retry.outputs.artifact-id }}",
+            "RETRY_DIGEST": "${{ steps.retry.outputs.artifact-digest }}",
+            "RECEIPT_OUTCOME": "${{ steps.receipt.outcome }}"
+          },
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport hashlib,importlib.util,json,os,re\nfrom pathlib import Path\nhelper_path=Path(\"tools/explicit2492_short32_failure_recovery_v1/recover.py\")\nraw=helper_path.read_bytes()\nassert dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())=={\"bytes\":51045,\"sha256\":\"b09997b4bba469271263d1ab217cccfb92dfca400046c16da80d1196beafa507\"}\ncontract_path=Path(\"tools/rankn_retain3215_reports_relay_v1/source-contract.json\")\ncontract_raw=contract_path.read_bytes()\nassert dict(bytes=len(contract_raw),sha256=hashlib.sha256(contract_raw).hexdigest())=={\"bytes\":70351,\"sha256\":\"a7536ca6994c7f34589e21a5be42adff17cbf15abd0211bb6a0d108dc33b22aa\"}\nspec=importlib.util.spec_from_file_location(\"fixed_retained3215_original_report_finalizer\",helper_path)\nhelper=importlib.util.module_from_spec(spec)\nexec(compile(raw,str(helper_path),\"exec\",dont_inherit=True,optimize=0),helper.__dict__)\ncontract=helper.parse_json(contract_raw)\nchosen=\"FIRST\" if os.environ[\"FIRST_OUTCOME\"]==\"success\" else \"RETRY\"\nassert os.environ[chosen+\"_OUTCOME\"]==\"success\",\"no finalized complete diagnostic artifact\"\ntext=os.environ[chosen+\"_ID\"];digest=os.environ[chosen+\"_DIGEST\"]\nassert re.fullmatch(r\"[1-9][0-9]*\",text) and re.fullmatch(r\"[0-9a-f]{64}\",digest)\noutput=Path(os.environ[\"RUNNER_TEMP\"])/\"retained3215-original-reports-finalization\"\noutput.mkdir(parents=True,exist_ok=False)\ntoken=os.environ.pop(\"GITHUB_TOKEN\")\ntry:\n    import time,urllib.error\n    artifact=None\n    for attempt in range(3):\n        try:\n            artifact=helper.api_json(contract,\"/actions/artifacts/\"+text,token,\n                output/(\"official-artifact-%d.json\"%attempt))\n            break\n        except urllib.error.HTTPError as error:\n            failure=dict(attempt=attempt,error_type=type(error).__name__,status=error.code)\n            (output/(\"official-artifact-%d-error.json\"%attempt)).write_text(json.dumps(failure,sort_keys=True)+\"\\n\")\n            code=error.code\n            error.close()\n            if code!=404 or attempt==2:\n                raise\n            time.sleep(2)\n    assert artifact is not None\nfinally:\n    del token\nname=\"retained3215-complete-original-reports-\"+os.environ[\"GITHUB_RUN_ID\"]+\"-\"+os.environ[\"GITHUB_RUN_ATTEMPT\"]\nif chosen==\"RETRY\":\n    name+=\"-retry\"\nassert type(artifact[\"id\"]) is type(artifact[\"size_in_bytes\"]) is int\nassert artifact[\"id\"]==int(text) and artifact[\"digest\"]==\"sha256:\"+digest and artifact[\"name\"]==name\nassert artifact[\"expired\"] is False and artifact[\"workflow_run\"][\"id\"]==int(os.environ[\"GITHUB_RUN_ID\"])\nassert artifact[\"workflow_run\"][\"head_sha\"]==os.environ[\"GITHUB_SHA\"]\nassert 0<artifact[\"size_in_bytes\"]<=2<<30\nprint(json.dumps(dict(status=\"COMPLETE_RETAINED3215_REPORT_RELAY_UPLOAD_FINALIZED\",\n    artifact_id=int(text),artifact_name=name,bytes=artifact[\"size_in_bytes\"],sha256=digest,\n    read_only_receive_step_outcome=os.environ[\"RECEIPT_OUTCOME\"],original_success_preserved=True,\n    original_replay_reexecuted=False, original_production_guard_changed=False,\n    native_qualification_claimed=False),sort_keys=True),flush=True)\nPY\n"
+        }
+      ]
+    }
+  }
+}
