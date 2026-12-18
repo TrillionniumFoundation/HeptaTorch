@@ -115,14 +115,14 @@ def prepare(admission_path, expected_admission_sha256, output, validation_source
     profile_interface = module(interface_path, interface_raw, "final3485_real_profile_interface")
     profile_path = ROOT / profile_interface.PROFILE_RELATIVE
     profile_raw = profile_path.read_bytes()
-    need(expected_profile_sha256 == "882251cd128b73bd6ec606b8411da747f6bdff1660dd7b9c1a71d1ffc71a1597"
+    need(expected_profile_sha256 == "8e841c8885195b65ad7b7bb73879ae792015eb65ef8b1b087872c3a9e27fe607"
          and sha(profile_raw) == expected_profile_sha256,
-         "the caller binds the complete frozen36bf E48 profile implementation")
+         "the caller binds the complete frozen isolated E48 profile implementation")
     profile_module = module(profile_path, profile_raw, "final3485_real_prepare_profile")
     profile_interface.require_api(profile_module, profile_raw, expected_profile_sha256)
     origin_path = PACKAGE / "profile_origin.py"
     origin_raw = origin_path.read_bytes()
-    need(sha(origin_raw) == '865aab5238ccea4c9c0e4acd5078a6af36960abf65df759c86a4b5edfc34c6db', "whole recorded profile-origin selector")
+    need(sha(origin_raw) == '909b45045929c730c47002999965a9525cb0943528a661c4178cf0862a30f16d', "whole recorded profile-origin selector")
     origin_bridge = module(origin_path, origin_raw, "E48_recorded_profile_origin_bridge")
     inputs = profile_module.Inputs()
     inputs.bind(Path(__file__).resolve())
@@ -240,7 +240,7 @@ def prepare(admission_path, expected_admission_sha256, output, validation_source
     need(policy_relative in extra_files, "the complete original parameter policy is present")
     extra_files[policy_relative], policy_proof = policy_bridge.derive(extra_files[policy_relative], rewrite)
     generator_path = PACKAGE / "generator_bridge.py"
-    generator_raw = inputs.bind(generator_path, '9f33f905b38b1574ab15e108fa93ba565ffa1e95fd59bdd0ca112f0952d283da')
+    generator_raw = inputs.bind(generator_path, 'c7818745c061d71db814be850c8fb14bb4656e96a0aa5a40ec2b6deccd8720c2')
     generator_bridge = module(generator_path, generator_raw, "final3485_original_generator_source_bridge")
     generator_reader_contract = generator_bridge.reader_contract(inputs.bind)
     generator_relative = "tests/current_runtime_generator_binding.py"

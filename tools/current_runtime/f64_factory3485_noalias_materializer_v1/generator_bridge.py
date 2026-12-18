@@ -14,7 +14,7 @@ RELATIVE = "tests/current_runtime_generator_binding.py"
 RUNTIME_RELATIVE = "tools/current_runtime/f64_factory3485_noalias_profile_v1/runtime_binding.py"
 PROFILE_RELATIVE = "tools/current_runtime/f64_factory3485_noalias_profile_v1/profile.py"
 RUNTIME_SHA = "b86a380ad2686c1b62e54abe9f22e958f7da5611129d4394dd7518d1cd4b1e24"
-PROFILE_SHA = "882251cd128b73bd6ec606b8411da747f6bdff1660dd7b9c1a71d1ffc71a1597"
+PROFILE_SHA = "8e841c8885195b65ad7b7bb73879ae792015eb65ef8b1b087872c3a9e27fe607"
 REWRITE_SHA = "0b6f850c729e807ae05462b9cbeedef384db9ee0bb09ff40f6c74e1fd9a2f4df"
 BEFORE = "    runtime, units, summary = builder.check_sources(manifest, source, bind)\n"
 AFTER = (
@@ -75,7 +75,7 @@ def reader_contract(bind):
     profile = bind(ROOT / PROFILE_RELATIVE, PROFILE_SHA)
     need(type(own) is bytes and type(runtime) is bytes and type(profile) is bytes
          and len(runtime) == 9814 and sha(runtime) == RUNTIME_SHA
-         and len(profile) == 28576 and sha(profile) == PROFILE_SHA,
+         and len(profile) == 31627 and sha(profile) == PROFILE_SHA,
          "both entire fixed reader implementations")
     node, body = function(runtime, "check_sources")
     args = node.args

@@ -57,8 +57,8 @@ def derive_generator_bridge():
        'tools/current_runtime/f64_factory3485_noalias_profile_v1/profile.py'),
       ('whole fixed E48 profile producer',
        '1bd1f847ea24d4700155831aa54fbd1ea7191c2710697e31202741614464f560',
-       '882251cd128b73bd6ec606b8411da747f6bdff1660dd7b9c1a71d1ffc71a1597'),
-      ('whole actual profile producer length','len(profile) == 28023','len(profile) == 28576')]
+       '8e841c8885195b65ad7b7bb73879ae792015eb65ef8b1b087872c3a9e27fe607'),
+      ('whole actual profile producer length','len(profile) == 28023','len(profile) == 31627')]
     return C.adapt(raw,rows)
 
 def derive_command_routes(original,source,canonical,bind=None):
