@@ -1,0 +1,141 @@
+{
+  "changes": [
+    {
+      "after": "Observe the frozen public L1 forward/backward matrix through public responses only.",
+      "before": "Observe the original Adam/AdamW E2E12 matrix through public responses only.",
+      "count": 1
+    },
+    {
+      "after": "SOURCE={'bytes':11617921,'sha256':'5598fec9563d3f826604f328760a4aef8c9705190bc88a3e59f2f6108bc38b6e'}",
+      "before": "SOURCE={'bytes':11610531,'sha256':'44ccd9f062f180a3e9a540f9e83b04396ddf0b554a5e88e555f1431676002b15'}",
+      "count": 1
+    },
+    {
+      "after": "NATIVE={'bytes':13123584,'sha256':'90999e0d642bef189d3316b6113e1d7675d2589f73babf9c67d512df731d303e'}",
+      "before": "NATIVE={'bytes':13115392,'sha256':'877b59840454996307adf1cce9fcbdb04907398e8de589ecf6d633ab0f56c6c7'}",
+      "count": 1
+    },
+    {
+      "after": "def observe(binary,out,spec):\n    W=wire();n=W.Session(binary,out);owned=[];held={};previous={}\n    row=dict(name=spec['name'],spec=spec,status='FAIL',inputs={},cycles=[],held_gradients={},snapshot_count=0,error=None)\n    def keep(token):\n        need(type(token) is int and token>0,'real public Tensor handle')\n        if token not in owned:owned.append(token)\n        return token\n    def drop(token):\n        need(token in owned,'one public release per retained handle')\n        r=n.one((41,token));need(not r['payload'],'normal Tensor release response');owned.remove(token)\n    def make(description):return keep(n.create(description))\n    def snap(token):return None if not token else n.tensor(token)\n    def grad(token):\n        r=n.one((91,token));need(not r['payload'],'whole public optional gradient')\n        return keep(r['value']) if r['value'] else 0\n    try:\n        audit=n.one((53,));need(audit['value']==1 and not audit['payload'],'ordinary audit before L1')\n        x=make(spec['input']);target=make(spec['target']);tensors=dict(input=x,target=target)\n        row['inputs']={name:snap(t) for name,t in tensors.items()}\n        response=n.one((60120,1,1,x,target,spec['reduction'],0,0))\n        need(not response['payload'],'whole public L1 response');loss=keep(response['value'])\n        row['loss']=snap(loss);row['gradients_before']={name:snap(grad(t)) for name,t in tensors.items()}\n        need(all(v is None for v in row['gradients_before'].values()),'new literal gradients absent')\n        seed=make(spec['seed']) if spec['seed'] else None;row['seed']=snap(seed)\n        for cycle in spec['cycles']:\n            r=n.one((57,loss,seed,int(cycle['retain_graph'])))\n            need(r['value']==1 and not r['payload'],'whole ordinary backward response')\n            gradients={}\n            for name,t in tensors.items():\n                g=grad(t);same=None if name not in previous or not g else g==previous[name]\n                gradients[name]=dict(snapshot=snap(g),same_as_previous=same)\n                if g:\n                    if name not in held:held[name]=g\n                    previous[name]=g\n                need(bool(g)==spec[name]['requires'],'exact required leaf gradient roles')\n            row['cycles'].append(dict(index=cycle['index'],gradients=gradients))\n        drop(loss)\n        if seed:drop(seed)\n        row['inputs_after']={name:snap(t) for name,t in tensors.items()}\n        row['held_gradients']={name:snap(t) for name,t in held.items()}\n        need(n.snapshots==spec['expected_snapshot_count'] and len(row['cycles'])==spec['expected_cycles'],'complete frozen L1 snapshot population')\n        for token in list(reversed(owned)):drop(token)\n        audit=n.one((53,));need(audit['value']==1 and not audit['payload'],'ordinary audit after complete releases')\n        row.update(status='PASS_PUBLIC_NATIVE_OBSERVATION',normal_public_releases_complete=True)\n    except BaseException:row['error']=traceback.format_exc()\n    finally:\n        for token in list(reversed(owned)):\n            try:drop(token)\n            except BaseException:row.setdefault('cleanup_errors',[]).append(traceback.format_exc());break\n        try:row['transport']=n.finish()\n        except BaseException:row['finish_error']=traceback.format_exc();row['status']='FAIL'\n        if row.get('cleanup_errors'):row['status']='FAIL'\n        row.update(snapshots=n.snapshots,snapshot_count=n.snapshots,frames=len(n.rows),only_public_protocol_used=True,process_memory_accessed=False)\n        save(Path(out)/'report.json',row)\n    return row\n\n",
+      "before": "def observe(binary,out,spec):\n    W=wire();n=W.Session(binary,out);owned=[];held=[];held_state={};previous=None;opt=None\n    row=dict(name=spec['name'],spec=spec,status='FAIL',inputs={},cycles=[],held_gradients=[],\n             held_states_after_optimizer_release={},snapshot_count=0,error=None)\n    options=spec['options'];names=STATES[:4 if options['amsgrad'] else 3]\n    expected_mask=30 if options['amsgrad'] else 14\n    def keep(token):\n        need(type(token) is int and token>0,'real public Tensor handle')\n        if token not in owned:owned.append(token)\n        return token\n    def drop(token):\n        need(token in owned,'one public release for each retained handle')\n        r=n.one((41,token));need(not r['payload'],'normal Tensor release response');owned.remove(token)\n    def make(description):return keep(n.create(description))\n    def snap(token):return None if not token else n.tensor(token)\n    def grad():\n        r=n.one((91,p));need(not r['payload'],'whole public gradient query');g=r['value']\n        if g:\n            keep(g)\n            if g not in held:held.append(g)\n        return g\n    def inventory():\n        r=n.one((74,opt,0));need(r['value']==1 and len(r['payload'])==96,'one complete parameter-group record')\n        words=struct.unpack('<12Q',r['payload'])\n        need(words[:2]==(0,1) and list(words[2:10])==options_words(options) and words[10]>0 and words[11]==p,\n             'exact F32 option words and actual membership')\n        published=n.one((75,opt,0,0));need(published['value']==p and not published['payload'],'stable public parameter handle')\n        return list(words[2:10])\n    def state_record():\n        r=n.one((76,opt,0,0));need(len(r['payload']) in (64,80),'complete actual Adam/AMSGrad state inventory')\n        words=struct.unpack('<'+'Q'*(len(r['payload'])//8),r['payload']);generation,mask=words[:2]\n        need(generation>0 and mask in (0,expected_mask) and r['value']==int(bool(mask)),\n             'exact lazy Adam state mask')\n        need(len(words)==(10 if mask&16 else 8),'original three-slot or active AMSGrad inventory extent')\n        return words\n    def phase():\n        g=grad();words=state_record();generation,mask=words[:2]\n        state={};tokens=[]\n        for field,name in enumerate(names,1):\n            pair=words[2*field:2*field+2]\n            if not pair:\n                need(field==4 and mask==0 and len(words)==8,'uninitialized AMSGrad has no fourth inventory pair')\n                inc=pub=0\n            else:inc,pub=pair\n            active=bool(mask&(1<<field))\n            if not active:need(inc==pub==0,'absent state has zero inventory fields')\n            else:need(inc>0,'actual active state incarnation')\n            response=n.one((77,opt,0,0,field));token=response['value']\n            need(not response['payload'] and bool(token)==active,'normal optional Adam state publication')\n            if active:\n                keep(token);tokens.append(token);need(pub in (0,token),'stable inventory publication')\n                if name in held_state:need(held_state[name]==token,'stable state Tensor across training updates')\n                else:held_state[name]=token\n                state[name]=snap(token)\n                need(state[name]['dtype']==0,'original F32 parameter and all Adam state roles')\n        again=state_record();need(again[:2]==words[:2],'state reads preserve mask and entry incarnation')\n        for field in range(1,(len(again)-2)//2+1):\n            name=STATES[field-1]\n            need(again[2*field:2*field+2]==((words[2*field],held_state[name]) if mask&(1<<field) else (0,0)),\n                 'every actually exposed state publication pair')\n        parameter=snap(p);gradient=snap(g)\n        storage=[n.identities[p]['storage']]+[n.identities[t]['storage'] for t in tokens]\n        need(len(storage)==len(set(storage)) and len(tokens)==len(set(tokens)),\n             'independent parameter and all moment Storage')\n        return dict(parameter=parameter,gradient=gradient,state_mask=mask,state=state),g\n    try:\n        need(n.one((53,))['value']==1,'ordinary public audit before training')\n        p=make(spec['parameter']);target=make(spec['target'])\n        cfg=options_words(options);group=[1,0]+[0]*8+[p]\n        kind=1 if spec['algorithm']=='Adam' else 2\n        need(spec['algorithm'] in ('Adam','AdamW') and spec['scalar_mode']=='wire_f32','frozen algorithm and F32 scalar contract')\n        r=n.one((71,kind,W.Payload(W.Q(cfg)),W.Payload(W.Q([1]+group))));opt=r['value']\n        need(opt>0 and r['payload']==W.Q([1,1,1,0]),'actual Adam/AdamW creation response')\n        row['wire_config_words']=cfg;row['inputs']=dict(parameter=snap(p),target=snap(target));updates=0\n        for cycle in spec['cycles']:\n            action=cycle['action'];forward=None\n            if action=='none':\n                r=n.one((73,opt,1));need(r['value']==1 and not r['payload'],'normal None gradient clearing')\n            elif action=='zero_grad':\n                need(grad()!=0,'defined gradient before zero_grad')\n                r=n.one((73,opt,0));need(r['value']==1 and not r['payload'],'normal defined-zero gradient clearing')\n            elif action=='ce':\n                r=n.one((73,opt,1));need(r['value']==1 and not r['payload'],'normal pre-backward clearing')\n                loss=keep(n.one((63271,1,p,target,spec['reduction'],spec['ignore_index']&((1<<64)-1),0,0))['value'])\n                seed=make(cycle['seed']);forward=dict(loss=snap(loss),seed=snap(seed))\n                opcode=cycle['backward_opcode'];r=n.one((opcode,loss,seed,0))\n                if opcode==57:need(r['value']==1 and not r['payload'],'ordinary backward success')\n                else:need(opcode==58 and r['value']==0 and r['payload']==W.Q([0,3,1,0]),\n                          'partial backward visits loss, logsoftmax and required leaf')\n                drop(loss);drop(seed)\n            else:raise ValueError('undeclared training action')\n            before,g=phase();option_inventory=inventory()\n            if action=='zero_grad':need(before['gradient']['logical_hex']=='00'*24,'complete positive-zero gradient')\n            r=n.one((72,opt));need(r['value']==1 and not r['payload'],'normal public Adam/AdamW update')\n            after,g=phase()\n            if action=='none':need(before==after and after['gradient'] is None,'None skips all parameter and state fields')\n            else:\n                updates+=1;step=after['state']['step']\n                need(step['shape']==[] and step['dtype']==0 and struct.unpack('<f',bytes.fromhex(step['logical_hex']))[0]==updates,\n                     'one original F32 scalar increment per defined gradient')\n            same=None if not g or previous is None else g==previous\n            if g:previous=g\n            row['cycles'].append(dict(index=cycle['index'],action=action,forward=forward,before_step=before,after_step=after,\n                                      gradient_same_as_previous=same,option_words=option_inventory))\n        row['target_after']=snap(target);row['held_gradients']=[snap(g) for g in held]\n        r=n.one((73,opt,1));need(r['value']==1 and not r['payload'],'normal final gradient clearing')\n        r=n.one((78,opt));need(r['value']==1 and not r['payload'],'normal optimizer release');opt=None\n        row['held_states_after_optimizer_release']={name:snap(held_state[name]) for name in names}\n        need(len(held)==3 and updates==spec['expected_updates']==5,'three real backward gradients and five updates')\n        need(n.snapshots==spec['expected_snapshot_count'],'all original declared snapshots')\n        for token in list(reversed(owned)):drop(token)\n        r=n.one((53,));need(r['value']==1 and not r['payload'],'ordinary audit after all public releases')\n        row.update(status='PASS_PUBLIC_NATIVE_OBSERVATION',updates=updates,normal_public_releases_complete=True)\n    except BaseException:row['error']=traceback.format_exc()\n    finally:\n        if opt is not None:\n            try:n.one((73,opt,1));n.one((78,opt));opt=None\n            except BaseException:row.setdefault('cleanup_errors',[]).append(traceback.format_exc())\n        for token in list(reversed(owned)):\n            try:drop(token)\n            except BaseException:row.setdefault('cleanup_errors',[]).append(traceback.format_exc());break\n        try:terminal=n.finish();row['transport']=terminal\n        except BaseException:row['finish_error']=traceback.format_exc();row['status']='FAIL'\n        if row.get('cleanup_errors'):row['status']='FAIL'\n        row.update(snapshots=n.snapshots,snapshot_count=n.snapshots,frames=len(n.rows),only_public_protocol_used=True,process_memory_accessed=False)\n        save(Path(out)/'report.json',row)\n    return row\n\n",
+      "count": 1
+    },
+    {
+      "after": "resource['whole_3599_runtime_built']",
+      "before": "resource['whole_3595_runtime_built']",
+      "count": 1
+    },
+    {
+      "after": "pair['functions']==3599",
+      "before": "pair['functions']==3595",
+      "count": 1
+    },
+    {
+      "after": "dict(bytes=28210,sha256='bc7d4b802af81c566cca4a3396d5d8001728f6a1435583e730713400933d0671')",
+      "before": "dict(bytes=29560,sha256='00efcac44169c941d08043ba8c08dbc1116bf4dc75c00a9dcb6d0cdb4e1e3e66')",
+      "count": 1
+    },
+    {
+      "after": "    proof=json.loads(admit(a.build_output/'build/source/source-admission.json',dict(bytes=4689,sha256='7ddd25faf475c27d3433df548ed2a73426d6a7fe634dc651f8aeff72ba9feb0e')))\n    need(proof['status']=='PASS_COMPLETE_L1_SOURCE_ONLY' and proof['source']==SOURCE and proof['functions']==3599 and\n         proof['whole_parent_byte_inverse'] and proof['all_inputs_unchanged'] and proof['complete_old_routes_retained'] and\n         proof['unchanged_parent_functions']==3594 and proof['unchanged_math_helpers']==16 and\n         proof['added_functions']==['l1loss3595_command','l1loss3595_emit','l1loss3595_previous_command','l1loss3595_tensor'] and\n         proof['proof']['whole_previous_command_inverse'] and proof['proof']['original_numeric_saved_and_autograd_bodies_unchanged'] and\n         proof['proof']['original_SSA_ceiling']==2047 and proof['proof']['original_max_block_arguments']==16 and\n         proof['public_opcode']==60120 and proof['reductions']==dict(none=0,mean=1,sum=2) and\n         len(proof['negative_controls'])==3 and all(c['status']=='REJECTED' for c in proof['negative_controls']) and\n         not proof['numerical_qualification_transferred'],'complete full L1 source proof and original arithmetic preservation')\n",
+      "before": "    proof=json.loads(admit(a.build_output/'build/source/source-admission.json',dict(bytes=28622,sha256='0c28556d49e5b60c019e4c1976143b34b6312b07e9c6f24c2a2dffbfff9ca2e2')))\n    correction=proof['proof']['saved_geometry_correction']\n    need(correction['whole_previous3595_byte_inverse'] and correction['unchanged_previous_functions']==3593 and\n         correction['changed_functions']==['classweight3471_nll','classweight3471_saved_weight'],'exact two-function Saved geometry correction')\n    need(proof['source']==SOURCE and proof['functions']==3595 and proof['all_inputs_unchanged'] and\n         proof['proof']['complete_parent_byte_inverses']==dict(joint3471=True,weighted3483=True,rmsprop3583=True) and\n         proof['proof']['complete_weighted_3483_implementation_preserved'] and\n         proof['proof']['complete_RMSprop_3583_implementation_preserved'] and\n         proof['proof']['unchanged_shared_functions']==3464 and proof['proof']['all_original_SSA_checks'] and\n         proof['proof']['original_call_ABI_and_DAG'],'exact whole combined production source proof')\n",
+      "count": 1
+    },
+    {
+      "after": "build['functions']==3599",
+      "before": "build['functions']==3595",
+      "count": 1
+    },
+    {
+      "after": "plan['expected_case_count']==192 and len(plan['cases'])==192 and plan['expected_cycle_count']==288 and plan['expected_snapshot_count']==1680",
+      "before": "plan['expected_case_count']==12 and len(plan['cases'])==12 and plan['expected_cycle_count']==96 and plan['expected_snapshot_count']==1044",
+      "count": 1
+    },
+    {
+      "after": "all frozen public L1 cases",
+      "before": "all finite normal public cases",
+      "count": 1
+    },
+    {
+      "after": "heptatorch.l1-loss3599.public192.native-observation.v1",
+      "before": "heptatorch.ce-adam-adamw-public3595.native-observation.v1",
+      "count": 1
+    },
+    {
+      "after": "cases=192,cycles=288,",
+      "before": "cases=12,cycles=96,",
+      "count": 1
+    },
+    {
+      "after": "SOURCE={'bytes':11618827,'sha256':'97f3d3a22f0947e49c19eafb7de2c32f7e32fd2831d3635f12d404e27d0df575'}",
+      "before": "SOURCE={'bytes':11617921,'sha256':'5598fec9563d3f826604f328760a4aef8c9705190bc88a3e59f2f6108bc38b6e'}",
+      "count": 1
+    },
+    {
+      "after": "NATIVE={'bytes':13127680,'sha256':'a597affddb81823d1443be6b36c3887876c1ddf275e6953f90cd3bcc53f74934'}",
+      "before": "NATIVE={'bytes':13123584,'sha256':'90999e0d642bef189d3316b6113e1d7675d2589f73babf9c67d512df731d303e'}",
+      "count": 1
+    },
+    {
+      "after": "dict(bytes=30903,sha256='2d27d296d5a98841fb1b3d9853614969630788ea63ff7e349075cbf5dc1f0819')",
+      "before": "dict(bytes=28210,sha256='bc7d4b802af81c566cca4a3396d5d8001728f6a1435583e730713400933d0671')",
+      "count": 1
+    },
+    {
+      "after": "dict(bytes=4689,sha256='ccecb1d11e410eb014c9ca029e271c04dfd8a684c440bc4a2f5438917c489e87')",
+      "before": "dict(bytes=4689,sha256='7ddd25faf475c27d3433df548ed2a73426d6a7fe634dc651f8aeff72ba9feb0e')",
+      "count": 1
+    },
+    {
+      "after": "SOURCE={'bytes':11625678,'sha256':'7bc2aca2e99936694dbf799e3eca58065b7b6b34c5f784cb668d3e4b4f8f2f00'}",
+      "before": "SOURCE={'bytes':11618827,'sha256':'97f3d3a22f0947e49c19eafb7de2c32f7e32fd2831d3635f12d404e27d0df575'}",
+      "count": 1
+    },
+    {
+      "after": "NATIVE={'bytes':13135872,'sha256':'a5689d0de599d205497080c032c0493129971f77a54b8996ef6b13e1350187c6'}",
+      "before": "NATIVE={'bytes':13127680,'sha256':'a597affddb81823d1443be6b36c3887876c1ddf275e6953f90cd3bcc53f74934'}",
+      "count": 1
+    },
+    {
+      "after": "whole_3602_runtime_built",
+      "before": "whole_3599_runtime_built",
+      "count": 1
+    },
+    {
+      "after": "==3602",
+      "before": "==3599",
+      "count": 3
+    },
+    {
+      "after": "dict(bytes=31144,sha256='dce851df2aba98758ead79358a79fd696752a3ca5deb041686b891eb69420e31')",
+      "before": "dict(bytes=30903,sha256='2d27d296d5a98841fb1b3d9853614969630788ea63ff7e349075cbf5dc1f0819')",
+      "count": 1
+    },
+    {
+      "after": "dict(bytes=7072,sha256='38a96eb8cfa576f2d602a318e3b7ccaf9daa48a27e02bd9ad7572562ec5ced8e')",
+      "before": "dict(bytes=4689,sha256='ccecb1d11e410eb014c9ca029e271c04dfd8a684c440bc4a2f5438917c489e87')",
+      "count": 1
+    },
+    {
+      "after": "['l1loss3595_binary','l1loss3595_command','l1loss3595_emit','l1loss3595_previous_command','l1loss3595_reduce','l1loss3595_scalar_binary','l1loss3595_tensor']",
+      "before": "['l1loss3595_command','l1loss3595_emit','l1loss3595_previous_command','l1loss3595_tensor']",
+      "count": 1
+    },
+    {
+      "after": "         len(proof['proof']['complete_local_math_helper_inverses'])==3 and\n         all(v['complete_original_inverse'] for v in proof['proof']['complete_local_math_helper_inverses'].values()) and\n         proof['proof']['whole_previous_command_inverse']",
+      "before": "         proof['proof']['whole_previous_command_inverse']",
+      "count": 1
+    }
+  ],
+  "complete_original_file_inverse": true,
+  "derived": {
+    "bytes": 12079,
+    "sha256": "7d695bf2dac5d40110012317214496c04f6dd497cecbb539688b52dc08ec7bbe"
+  },
+  "new_public_operation": true,
+  "original": {
+    "bytes": 16824,
+    "sha256": "65aaa1375a28fa05890ae929a52a5fad206de2979a3f0001da74d6da123e2250"
+  },
+  "previous_qualifications_transferred": false,
+  "schema": "heptatorch.l1-loss3599.native-observer-whole-inverse.v1"
+}
