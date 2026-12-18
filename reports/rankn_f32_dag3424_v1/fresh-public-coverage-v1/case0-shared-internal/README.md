@@ -1,0 +1,7 @@
+# Complete shared-internal F32 DAG public execution
+
+Exact3424 HIA source successfully executed the frozen `m=a@b; y=m@c; third=y@m` fixture. The shared internal m receives contributions from two later edges. The complete actual report is retained in two ordered parts, with its entire execution input and independent root review.
+
+Root reproduced all58 full Owner states,110 public commands,111 entry attempts,23 complete tensor observations and16 atomic refusals. All three forward results and both cycles of three leaf gradients match the independent finite reference. Leaf bindings clear while first public gradients remain held; the second gradients use distinct Tensor/Storage/Version objects; all held values and Versions remain unchanged. The retained cycle preserves all six Saved handles; the freeing cycle releases them, after which backward returns7 without changing the Owner. Fourteen public references are released and the original full empty-Owner reader passes.
+
+This is complete finite HIA source-model execution, with Python/native/Torch qualification unchanged. The separate six-fixture mathematical peer has been completely replayed:68 forwards and88 coordinate derivatives match exact BigInt polynomial coefficients. Its mathematical result does not stand in for execution of the other fixtures. The three-case root reviewer preserves all original full state, byte, query, lifecycle and refusal checks; only the exact fixture/input/report bindings differ, with complete forward and both inverse derivations.
