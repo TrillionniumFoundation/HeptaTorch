@@ -1,0 +1,3 @@
+# Original 633f failed execution receipts
+
+The authoritative outer result is failed/exit 1 with complete durable 0-byte stdout and 1,599-byte stderr. Three complete original single-bind children passed. The fourth child had only the remaining aggregate budget and was terminated with SIGTERM after 8.277 seconds while preserving the final 15-second cleanup reserve. Its own terminal records timeout and -15; the outer supervisor did not time out. The full pair did not pass and no profile or numerical qualification is claimed. These are the complete small original records; the three full binding reports and complete execution tree are preserved in the separately managed complete-originals-v1 archive.
