@@ -1,0 +1,7 @@
+# F64 two-leaf subtraction: 36 actual fixed reference cases
+
+This independent population selects exactly the 36 original same-shape both-gradient add cases from tests/f64_binary_ad_v1, changes only the operation to subtraction and renumbers the selected cases. All original input bytes, shape/stride/storage recipes, gradient flags, retained-gradient choices, and early-release actions are unchanged. There are 114 events, 108 backward calls, and zero expected exceptions.
+
+The complete original collect() function is retained in basis-f64-reference.py and inverted exactly after only operation selection and SubBackward0 recognition. The original physical snapshot and identity helpers remain byte-identical. No numeric values, gradient Versions, layouts, or lifetimes are synthesized as expected results.
+
+run.py and worker.py are complete, invertible derivatives of the already qualified fixed215 double16 reference package. All eleven original provenance predicates, same actual PID/argv/flags, the actual private interpreter, all 17467 private files and 12567 official members, the shared reference lock, both entire custody readbacks, original process supervision, both EOFs and empty stderr are preserved. The old reference process is not rerun. These newly collected subtraction observations grant no native qualification until the unchanged whole-Owner/native/replay checks execute on sub3398.
