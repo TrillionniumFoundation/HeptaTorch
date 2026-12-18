@@ -233,10 +233,11 @@ function nul(raw){const at=raw.indexOf(0);return at<0?raw:raw.subarray(0,at);}
 function tarHeader(s,raw,row){
  need(raw.length>=512&&raw.length%512===0,"whole TAR header records");
  function octal(v){const text=ascii(v).replace(/\0+$/,"").trim();need(/^[0-7]+$/.test(text),"canonical original TAR octal");const n=parseInt(text,8);need(Number.isSafeInteger(n),"exact original TAR integer");return n;}
+ function checksumOctal(v){const text=ascii(v);need(v.length===8&&/^[0-7]{6}\0 $/.test(text),"canonical original Python TAR checksum field");const n=parseInt(text.slice(0,6),8);need(Number.isSafeInteger(n),"exact original TAR checksum integer");return n;}
  let at=0,pax={};
  while(at<raw.length){
   const h=slice(raw,at,512);let sum=0;for(let i=0;i<512;i++)sum+=i>=148&&i<156?32:h[i];
-  need(octal(h.subarray(148,156))===sum&&ascii(h.subarray(257,265))==="ustar\0"+"00","complete original TAR checksum and PAX-compatible magic");
+  need(checksumOctal(h.subarray(148,156))===sum&&ascii(h.subarray(257,265))==="ustar\0"+"00","complete original TAR checksum and PAX-compatible magic");
   const type=h[156],name=type===120||pax.path===undefined?s.utf8.decode(nul(h.subarray(0,100))):null,size=octal(h.subarray(124,136));at+=512;
   if(type===120){
    need(Object.keys(pax).length===0&&name==="././@PaxHeader","one original PAX extension");
@@ -250,7 +251,7 @@ function tarHeader(s,raw,row){
    const pad=(512-size%512)%512;need(zero(slice(raw,at+size,pad)),"entire PAX alignment zero");at+=size+pad;continue;
   }
   need(type===48&&at===raw.length&&zero(h.subarray(157,257))&&zero(h.subarray(265,329))&&zero(h.subarray(345)),"one complete ordinary original regular-file header");
-  need(octal(h.subarray(100,108))===row.mode&&octal(h.subarray(108,116))===0&&octal(h.subarray(116,124))===0&&octal(h.subarray(136,148))===0&&octal(h.subarray(329,337))===0&&octal(h.subarray(337,345))===0,"entire original permission/zero ownership/time/device fields");
+  need(octal(h.subarray(100,108))===row.mode&&octal(h.subarray(108,116))===0&&octal(h.subarray(116,124))===0&&octal(h.subarray(136,148))===0&&zero(h.subarray(329,337))&&zero(h.subarray(337,345)),"entire original permission/zero ownership/time/device fields");
   const actualName=pax.path===undefined?name:pax.path,actualSize=pax.size===undefined?size:Number(pax.size);
   if(pax.size!==undefined)need(/^(0|[1-9][0-9]*)$/.test(pax.size),"canonical PAX size");
   need(actualName==="evidence/"+row.path&&actualSize===row.identity.bytes,"complete original header matches full archive name/length");

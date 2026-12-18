@@ -17,3 +17,11 @@ For each original ELF reported as fully decoded, the host independently reads al
 The original failed link exit2 and empty stdout/stderr are preserved. The32768 relocation capacity stays fixed. Actual overflow, if received, proves a necessary rejection condition. It does not establish the first native refusal, because the entire original machine-instruction scanner and all earlier native predicates are not replayed. first_native_linker_refusal_proven remains false.
 
 receive returns {report, complete_received_bytes, complete_received_JSON_texts}. The complete host report includes all stream receipts and the independently decoded original ELF summary. Python/native/Torch execution and runtime qualification remain false/HOLD. No compiler, original replay, native image or archived code executes here.
+
+## Preserved first actual receiving failure and field repair
+
+The first full strict152 attempt on complete original relay log 10556306/0cc68015dcc5df89825e6178ccdfdadfc7bac432914fec7b63806b36147e6146 failed at the first TAR checksum field. That failure remains an immutable failure. The complete original inventory and two TAR metadata documents were then decoded diagnostically; this is not a full strict152 PASS.
+
+All2628 original file header sequences (2628 ordinary headers and1369 PAX headers) carry a checksum of six octal digits, NUL, then ASCII space. Ordinary regular-file device fields are eight NUL bytes. The previous generic octal reader misread both legal writer encodings. Only these exact fixed field locations are repaired; the ordinary octal reader, numeric checksum equality, full permissions, names, PAX, member order, payload identities, EOF and all capacity bounds are unchanged. Six concrete field mutations remain rejected. The full official CPython v3.12.3 encoder is corroborating source; the exact runner micro-version is not claimed.
+
+The original2/13 generic controls are preserved as historical evidence and were not rerun for this field-local repair. Corrected complete152 receipt and original ELF relocation claims remain pending until the separate actual receive succeeds. The producer, original ZIP and original native failure are unchanged.
