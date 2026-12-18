@@ -1,0 +1,11 @@
+# Native ScalarType can_cast and promote_types
+
+This HIA component implements the two scalar type operations using the complete official type classification rules and the ordered promotion rules, including the complete 14-by-14 promotion table. Its semantic functions take integer ScalarType values and do not access Tensor, Storage, Owner, host libraries, or the reference implementation. The table was derived from the pinned upstream C++ source, without using oracle outputs.
+
+The legal native enum domain is 0 through 47: all 47 actual dtypes plus Undefined=47. NumOptions=48 and arbitrary invalid enum values are protocol refusals. Supported type objects do not imply support for Tensor arithmetic in every corresponding dtype.
+
+The 64-byte command is eight little-endian u64 words: opcode, version=1, first type, second type, and four zero reserved words. Opcode 61100 is can_cast and 61101 is promote_types. A successful record has status 0, result bool or ScalarType in value, and zero payload length. A semantic failure has status 7 and an explicit value tag: 257 unsupported (Undefined or mixed Bits), 258 mixed quantized, 259 mixed Float8, 260 unsupported unsigned promotion, 261 the first lookup-index assertion, 262 the second lookup-index assertion, or 263 invalid enum. Malformed version/padding has status 7/value 0. The type operations are neutral under the unchanged frame-family preflight.
+
+The only replaced original function is the outer command dispatcher. Its whole old body is retained under scalartype3294_previous_command. All other 3,293 predecessor functions, frame validation, original entry, state rollback and Owner rules remain byte-identical. The producer verifies complete source identity and inverse, SSA, call signatures, the acyclic call graph, all dispatch contracts and the state-free semantic closures.
+
+Run python3 -I -S -B compose.py --parent /absolute/joint3294/aggregate.hepta --output /absolute/new/output. Source admission and cold compilation are separate from actual fixed-Torch comparison. Full native declaration credit requires the source-owned full-contract verifier and canonical runtime gates; this component does not change those counters. The upstream files are retained under their original PyTorch license in LICENSE.pytorch.
