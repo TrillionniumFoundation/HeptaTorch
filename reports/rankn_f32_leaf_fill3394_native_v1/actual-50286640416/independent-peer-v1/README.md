@@ -1,0 +1,15 @@
+# Independent complete receipt review of actual3394 native build
+
+The fixed run 50286640416 / job 155108175801 / head bc088b8509520857c5d772ee0444f520c47ca83d is bound to the complete original official run/jobs/artifacts JSON and full 2,203,863-byte job log received from publication 31efc0c01bc869d39e47e86d49df1e5e678136f7. This peer performed no new Actions API query or workflow execution.
+
+All 66 published files were freshly read in full, using 54 distinct Git blobs. The actual controller packet, original62-unit plan, and source configuration were also freshly read and pinned. The independent receiver consumes all binary-like log records, requires exact role/member/chunk schemas and original order, verifies all chunk, compressed, and raw identities, exact zlib EOF/Adler32 and ASCII/UTF8 byte roundtrip, and preserves the original 1 MiB raw-member, 4 MiB total encoded, and 16,384-character chunk limits.
+
+It restored all 181 original chunks: 51 native proof streams totaling 4,107,480 raw bytes and 20 source proof streams totaling 1,272,810 raw bytes. The source streams also agree byte for byte with the independently decoded original source process stdout and all20 nested native-export files. All51 native streams equal their whole published files. Both original root reviewer programs were executed unchanged: the complete196-check source report and757-check native report are byte-for-byte equal to their original full reports.
+
+The original receipt population is two independent62-unit builds,124 object files,126 compiler/linker child processes,3422 native definitions and a reported12,537,856-byte image with SHA256 00d5f3da31abe8350b9f6233a07f577b6f6bcb707c14377dcd7654af958b7452. Exact argv/cwd/environment, process cleanup, complete stdout/stderr EOF, complete source/builder/stack limits and old failure records remain in the original reviewers.
+
+This is independent receipt and transport verification. The 107,726,804-byte artifact ZIP and raw ELF/object bytes were not downloaded by this peer. No application, Torch, Python build, compiler or native target was rerun. No numerical qualification or full PyTorch rewrite completion is assigned.
+
+Replay: reconstruct `complete_published_files` from the exact fixed66-row roster (relative to its declared base), supply the three complete external raw inputs at their fixed locators, and call `reviewPublishedActualNative3394` with the provided complete receiver, utilities, whole readback receipts and identity implementation. Compare the complete returned object against `complete_actual_review`. A reviewer-only first attempt assumed block-YAML step names; the immutable workflow is JSON-compatible YAML. Its complete failed program, error, one exact syntax-only correction, and inverse are retained. Production files were unchanged.
+
+Root replay reproduced the complete peer output byte for byte from the complete fixed 66-file publication and all three independently fetched external inputs. Root output: 411,308 bytes, SHA-256 55573248b6517860ff9414310d55a9ec5f63ef0f5ee915505ead979ad8d85cd3. This is receipt validation; application and Torch execution remain pending.

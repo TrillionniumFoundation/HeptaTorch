@@ -1,0 +1,42 @@
+function reviewPublishedActualNative3394(input, identity) {
+ const need=(ok,label)=>{if(!ok)throw Error(label);},checks=[];
+ const checked=(ok,label)=>{need(ok,label);checks.push(label);};
+ const canon=v=>Array.isArray(v)?"["+v.map(canon).join(",")+"]":v&&typeof v==="object"?"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canon(v[k])).join(",")+"}":JSON.stringify(v);
+ const eq=(a,b)=>canon(a)===canon(b),f=input.complete_published_files;
+ checked(Object.keys(f).length===66&&input.roster.length===66,"all66 complete published files and roster");
+ for(const row of input.roster){const raw=f[row.path.slice(input.base.length)];checked(typeof raw==="string"&&eq(identity(raw),{bytes:row.bytes,sha256:row.sha256}),"whole published payload "+row.path);}
+ checked(eq(identity(input.controller_raw),{bytes:2695240,sha256:"68552a148962e2653b430259f46238b73e3a463fd942fc3ef6bd8d307e298b46"}),"whole immutable actual controller packet");
+ checked(eq(identity(input.plan_raw),{bytes:1822366,sha256:"9599281dd8042649ee8c65b5322119b10c5c0f73c68b196bba305cae54bafc29"}),"whole immutable actual62 plan");
+ checked(eq(identity(input.source_config_raw),{bytes:11057,sha256:"29bba5f4a713d03bda314e544db3ead8e3c934aef2f7aa24e1c897aad06c75be"}),"whole immutable actual source configuration");
+ const controller=JSON.parse(input.controller_raw),plan=JSON.parse(input.plan_raw),config=JSON.parse(input.source_config_raw);
+ checked(eq(config,controller.complete_source_gate.config),"source configuration agrees with actual controller");
+ const file=path=>{const rows=controller.files.filter(r=>r.path===path);need(rows.length===1,"exact one complete controller file");const r=rows[0];need(eq(identity(r.content),{bytes:r.bytes,sha256:r.sha256}),"controller complete content pin");return r.content;};
+ const ns="tools/current_runtime/rankn_f32_leaf_fill_native3394_v1/",workflowPath=".github/workflows/hia-rankn-f32-leaf-fill3394-native.yml";
+ const contractRaw=file(ns+"contract.json"),workflowRaw=file(workflowPath);
+ checked(eq(identity(contractRaw),{bytes:46284,sha256:"c03a690ec766e8ae5244e3076c10b5c6ffe2b0771ce157012745045541455497"}),"whole actual contract");
+ checked(eq(identity(workflowRaw),{bytes:24950,sha256:"16785866ef2953d2ee607713982f631669123bbcebaa87f7873bd26f680149c5"}),"whole actual workflow");
+ const run=JSON.parse(f["official-run.json"]),jobs=JSON.parse(f["official-jobs.json"]),artifacts=JSON.parse(f["official-artifacts.json"]),context=JSON.parse(f["publication-context.json"]);
+ checked(run.id===50286640416&&run.head_sha==="bc088b8509520857c5d772ee0444f520c47ca83d"&&run.path===workflowPath&&run.status==="completed"&&run.conclusion==="success"&&run.event==="push"&&run.run_attempt===1,"complete official run identity and successful push");
+ checked(run.repository.full_name==="TrillionniumFoundation/HeptaTorch"&&run.head_repository.full_name==="TrillionniumFoundation/HeptaTorch"&&run.head_branch==="hia/continuation-20261215","official repository and branch binding");
+ checked(jobs.total_count===1&&jobs.jobs.length===1,"exact official single job");
+ const job=jobs.jobs[0];checked(job.id===155108175801&&job.run_id===run.id&&job.head_sha===run.head_sha&&job.name==="native"&&job.status==="completed"&&job.conclusion==="success","official complete native job identity");
+ checked(eq(job.steps.map(s=>s.number),[1,2,3,4,5,6,7,8,9,10,11,12,13,14,26,27,28,29])&&job.steps.every(s=>s.status==="completed"&&s.conclusion==="success"),"all18 original official steps including post steps successful");
+ const workflowNames=JSON.parse(workflowRaw).jobs.native.steps.map(s=>s.name);
+ checked(eq(job.steps.slice(1,14).map(s=>s.name),workflowNames),"all13 declared workflow steps exact official names and order");
+ checked(artifacts.total_count===1&&artifacts.artifacts.length===1,"exact one original artifact metadata");
+ const artifact=artifacts.artifacts[0];
+ checked(artifact.id===17227961962&&artifact.name==="hia-current3394-native-50286640416-1"&&artifact.size_in_bytes===107726804&&artifact.digest==="sha256:72d9edc2d67a105a67bba1d4d2643dde33070a08b476e24c1e001cf7e5f57330"&&artifact.expired===false,"whole original artifact metadata identity");
+ checked(artifact.workflow_run.id===run.id&&artifact.workflow_run.head_sha===run.head_sha&&artifact.workflow_run.head_branch===run.head_branch,"artifact bound to this exact actual run");
+ const U=input.complete_utilities,codec=new Function(U.zlibDecoderCode)(),parseLossless=new Function(U.losslessParserCode)();
+ const receiver=eval("("+input.complete_independent_receiver+")");
+ const decoded=receiver({log:f["official-job.log"],exports:{source:JSON.parse(f["complete-source-transport-export.json"]),native:JSON.parse(f["complete-native-transport-export.json"])},publishedProofs:Object.fromEntries(Object.entries(f).filter(([k])=>k.startsWith("proof/")).map(([k,v])=>[k.slice(6),v])),publishedDecodeProofs:{source:JSON.parse(f["complete-source-decode-proof.json"]),native:JSON.parse(f["complete-native-decode-proof.json"])}},identity,codec,parseLossless);
+ const sourceReview=eval("("+f["root-source-review.js"]+")")({decoded:decoded.decoded.source,config,plan},identity);
+ checked(JSON.stringify(sourceReview,null,2)+"\n"===f["root-source-review.json"],"entire196-check original source reviewer output reproduced");
+ const nativeReview=eval("("+f["root-native-review.js"]+")")({decoded:decoded.decoded.native,contract:JSON.parse(contractRaw),contractRaw,workflowRaw,plan,sourceReview},identity);
+ checked(JSON.stringify(nativeReview,null,2)+"\n"===f["root-native-review.json"],"entire757-check original native reviewer output reproduced");
+ checked(nativeReview.actual_run.GITHUB_RUN_ID===String(run.id)&&nativeReview.actual_run.GITHUB_SHA===run.head_sha&&nativeReview.actual_run.GITHUB_RUN_ATTEMPT==="1"&&nativeReview.actual_run.GITHUB_JOB===job.name,"actual internal reports independently agree with official identity");
+ checked(nativeReview.objects===124&&nativeReview.compiler_linker_children===126&&nativeReview.units_per_cold===62&&nativeReview.native_definitions===3422&&nativeReview.functions===3394,"complete two-cold child and unit populations");
+ checked(eq(nativeReview.native,{bytes:12537856,sha256:"00d5f3da31abe8350b9f6233a07f577b6f6bcb707c14377dcd7654af958b7452"}),"exact reported original native image identity");
+ checked(nativeReview.target_application_executed===false&&nativeReview.Torch_executed===false&&nativeReview.binary_artifact_ZIP_downloaded===false&&nativeReview.qualification==="HOLD"&&nativeReview.full_pytorch_rewrite_complete===false,"all original execution and qualification boundaries retained");
+ return {schema:"heptatorch.current3394.actual-native.independent-peer.v1",status:"PASS_INDEPENDENT_COMPLETE_SOURCE_AND_DOUBLE_COLD_BUILD_RECEIPTS",checks,complete_transport_review:decoded.report,complete_original_source_review:sourceReview,complete_original_native_review:nativeReview,official:{run_id:run.id,job_id:job.id,head:run.head_sha,step_numbers:job.steps.map(s=>s.number),artifact},full_published_inputs:input.roster,reviewer_programs:{receiver:identity(input.complete_independent_receiver),source:identity(f["root-source-review.js"]),native:identity(f["root-native-review.js"]),zlib:identity(U.zlibDecoderCode),losslessJSON:identity(U.losslessParserCode)},fresh_complete_remote_blob_reads:input.complete_readbacks,limitations:{official_metadata_received_from_fixed_publication:true,fresh_Actions_API_query_performed_by_this_peer:false,artifact_ZIP_downloaded:false,raw_ELF_and_object_bytes_received:false,application_or_Torch_executed:false,Python_or_native_rerun:false,original_failed_native50278627282_and_source50275690221_reclassified:false,full_pytorch_rewrite_complete:false}};
+}
