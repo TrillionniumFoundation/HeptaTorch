@@ -224,13 +224,13 @@ def reference_source(repository, candidate, output, lock, inputs):
     root = output / "reference-source"
     root.mkdir()
     for relative in ("compatibility/pytorch-oracle-lock.json", "compatibility/upstream-lock.json",
-                     "compatibility/pytorch-reference-requirements.txt",
                      "compatibility/pytorch-official-wheel-members.json", "tests/pinned_reference_custody.py",
                      "tests/current_runtime_process.py"):
         path = candidate / relative
         raw = inputs.bind(path)
         write(root / relative, raw, stat.S_IMODE(path.stat().st_mode))
-    for relative in ("tools/strict_private_reference_v1/dependencies.py",
+    for relative in ("compatibility/pytorch-reference-requirements.txt",
+                     "tools/strict_private_reference_v1/dependencies.py",
                      "artifacts/current_runtime/typed_leaf_hole2894_v1/python3.12.xz"):
         expected = lock["files"][relative]
         write(root / relative, inputs.bind(repository / relative, expected), expected["mode"])
