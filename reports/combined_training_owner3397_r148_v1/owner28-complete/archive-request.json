@@ -1,0 +1,18 @@
+{
+  "host": "desktop",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import base64,gzip,hashlib,json,stat,sys\nfrom pathlib import Path\ndef need(v,m):\n if not v:raise ValueError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef read(p):\n p=Path(p);a=p.lstat();need(stat.S_ISREG(a.st_mode) and a.st_nlink==1 and not p.is_symlink(),\"ordinary complete input\")\n b=p.read_bytes();c=p.lstat();need(len(b)==a.st_size and all(getattr(a,k)==getattr(c,k) for k in (\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")),\"stable complete input\");return b\ndef save(p,b):\n with p.open(\"xb\") as f:f.write(b)\n need(read(p)==b,\"whole output readback\")\nneed(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,\"isolated data-only archive\")\nC=json.load(sys.stdin);R=Path(C[\"output\"]);R.mkdir(parents=True,exist_ok=False);rows=[];before={}\nfor name,spec in C[\"files\"].items():\n raw=read(spec[\"path\"]);identity=pin(raw)\n if \"pin\" in spec:need(identity==spec[\"pin\"],\"whole already observed identity \"+name)\n value=json.loads(raw) if name.endswith(\".json\") else None\n if \"status\" in spec:need(value[\"status\"]==spec[\"status\"],\"actual observed status \"+name)\n before[spec[\"path\"]]=identity\n data=gzip.compress(raw,compresslevel=9,mtime=0);need(gzip.decompress(data)==raw,\"entire gzip inverse\")\n p=R/(name+\".gz\");save(p,data)\n rows.append(dict(name=name,source_path=spec[\"path\"],original=identity,gzip=dict(path=str(p),**pin(data)),summary={k:value[k] for k in (\"status\",\"cases\",\"frames\",\"complete_Owner_endpoints\",\"failed_cases\") if value is not None and k in value}))\nneed(all(pin(read(p))==v for p,v in before.items()),\"all entire inputs reread unchanged\")\npacket=dict(schema=\"heptatorch.combined3397.owner28.complete-records.r148.v1\",status=\"PASS_COMPLETE_DATA_ONLY_RECORD_ARCHIVE\",files=rows,all_inputs_unchanged=True,native_executed=False,Torch_executed=False)\nsave(R/\"packet.json\",(json.dumps(packet,sort_keys=True,indent=2)+\"\\n\").encode())\nprint(json.dumps(packet,sort_keys=True),flush=True)\n"
+  ],
+  "stdin": "{\"output\":\"/data/heptatorch-combined3397-owner28-full-records-r148-v1\",\"files\":{\"owner28-v2-report.json\":{\"path\":\"/data/heptatorch-combined3397-owner28-r148-v2/actual/report.json\",\"pin\":{\"bytes\":14426943,\"sha256\":\"51042e9b544371e2a3276b4cd90407a465d6c78953a2e74a7cd355745525cae3\"},\"status\":\"PASS_COMPLETE_EXCLUDED_OWNER_CONTROLS\"},\"owner28-v1-failed-report.json\":{\"path\":\"/data/heptatorch-combined3397-owner28-r148-v1/actual/report.json\",\"status\":\"FAIL\"},\"owner28-v2-outer-report.json\":{\"path\":\"/data/heptatorch-combined3397-owner28-r148-v2/report.json\",\"pin\":{\"bytes\":5706,\"sha256\":\"42b6d0a64ddc09e6dccc77a468a951622bb104e72a286ac89db83c12338a2acf\"},\"status\":\"PASS_COMPLETE_EXCLUDED_OWNER_CONTROLS\"},\"owner28-v1-failed-outer-report.json\":{\"path\":\"/data/heptatorch-combined3397-owner28-r148-v1/report.json\",\"pin\":{\"bytes\":2808,\"sha256\":\"db699c21afa60e5de4a942e2f0e3aad0b52597f16d788e41ce8dba82ef1bb0c2\"},\"status\":\"FAIL_COMPLETE_OWNER28_RETAINED\"},\"owner28-v2-complete.stdout\":{\"path\":\"/data/heptatorch-combined3397-owner28-r148-v2/control/runner.stdout\"},\"owner28-v1-failed-complete.stdout\":{\"path\":\"/data/heptatorch-combined3397-owner28-r148-v1/control/runner.stdout\"}}}",
+  "cwd": "/data",
+  "idempotency_key": "heptatorch-combined3397-owner28-complete-records-r148-v1",
+  "timeout_seconds": 180,
+  "cpu_quota_percent": 100,
+  "memory_max_bytes": 268435456,
+  "nice": 10
+}
