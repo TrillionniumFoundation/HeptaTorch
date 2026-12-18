@@ -1,0 +1,11 @@
+# Pure-type fixed reference, native enum successor
+
+This source executes the immutable real 2.15.0+cpu reference (git d0f2af8b66b20da4baa50644c0cd3f887a2eae2e) under the original eleven provenance predicates and the entire 17467-file / 12567-member before/after custody. It does not execute or qualify HIA and does not change the declaration ledger.
+
+The earlier v1 observed 47 public dtype identities and 61 public argument spellings, plus Python conversion boundaries. This separate v2 adds both ordered 48 by 48 native integer-enum products, including ScalarType::Undefined=47. NumOptions=48 is a sentinel and is not executed: the fixed boxed converter casts an int64 directly to int8-backed ScalarType and the C++ promotion implementation has unchecked array indices outside its legal enum. Invalid integer behavior is a separate ABI/domain review, not a guessed expected exception.
+
+Each operator has 2209 dtype-object dispatcher calls, 2304 integer-enum dispatcher calls, 3721 public calls, and 43 public argument boundary calls: 16554 actual calls in total. All returns and all exceptions are preserved. Exceptions in the observer itself are fatal. Return values are not used to generate HIA source.
+
+The full named-source bridge records 25 byte-identical files between the project's pinned target31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457 and the actual wheel commit. That bridge does not assert equality of the two entire commits or binaries. The four complete local C++ implementation files are independently Git-blob and SHA256 checked by the source gate. No derivative entry exists for the two no-Tensor native signatures in the full 688-entry inventory; dtype support here does not imply Tensor arithmetic support.
+
+Run source-gate.py with --source, --source-index-sha256 and a fresh --output. Then invoke run.py using /usr/bin/python3 -I -S -B, --environment, --environment-sha256, --source-manifest-sha256 and a fresh --output. The original reference lock is held only during before custody, the actual child, and after custody. No subprocess starts inside the actual private child. The original fixed observe.main() runs in that same PID with unmodified sys.argv/sys.orig_argv. Both original run.py and worker.py are recovered in their entirety by the checked source-inverse hunks.
