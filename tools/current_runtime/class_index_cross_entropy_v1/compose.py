@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Compose class-index NLL/CE over the entire immutable qualified3410 HIA source."""
+import argparse
+import gzip
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import stat
+import sys
+
+HERE=Path(__file__).resolve().parent
+PARENT=dict(bytes=11156613,sha256="b1374c5f5a8f46588e9cbcc7e49e26a5e9f7ac24cb927cf776574b2024758b60")
+WRAPPED=("cross_entropy_probs","partial_apply_node","partial_check_node","gradient_direct","command")
+PREFIX="classnll3410_"
+
+def need(v,m):
+    if not v:raise ValueError(m)
+def pin(b):
+    if isinstance(b,str):b=b.encode()
+    return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())
+def read(p):
+    p=Path(p);a=p.lstat()
+    need(stat.S_ISREG(a.st_mode) and not p.is_symlink() and a.st_nlink==1,"ordinary single-link source")
+    b=p.read_bytes();c=p.lstat()
+    need(len(b)==a.st_size and all(getattr(a,k)==getattr(c,k)
+         for k in ("st_dev","st_ino","st_mode","st_size","st_nlink","st_mtime_ns","st_ctime_ns")),
+         "complete source stable during read")
+    return b
+def load(p,n):
+    sp=importlib.util.spec_from_file_location(n,p);m=importlib.util.module_from_spec(sp);sp.loader.exec_module(m);return m
+def source_inputs():
+    lockraw=read(HERE/"source-lock.json");lock=json.loads(lockraw)
+    need(lock["schema"]=="heptatorch.class-index-ce.complete-source-lock.v1","source lock schema")
+    want={"basis-hia-dsl.py","basis-call-checker.py","basis-source-checker.py",
+          "basis-ssa-slot-checker.py","emit.py","integrate.py","compose.py","contract.json"}
+    need(set(lock["files"])==want,"complete executable source closure")
+    inputs={"source-lock.json":lockraw}
+    for n in sorted(want):
+        b=read(HERE/n);need(pin(b)==lock["files"][n],"complete source pin: "+n);inputs[n]=b
+    return inputs
+def generate(parent):
+    need(pin(parent)==PARENT,"complete immutable qualified3410 parent")
+    C=load(HERE/"basis-call-checker.py","ce_unchanged_call_checker")
+    S=load(HERE/"basis-source-checker.py","ce_unchanged_source_checker")
+    A=load(HERE/"basis-ssa-slot-checker.py","ce_unchanged_slot_checker")
+    E=load(HERE/"emit.py","ce_kernel_emitter")
+    I=load(HERE/"integrate.py","ce_whole_public_integration")
+    text=parent.decode();old=C.functions(text)
+    need(len(old)==3410 and PREFIX not in text,"complete3410 functions and fresh namespace")
+    for op in (63270,63271):
+        need(('{"value":'+str(op)+'}') not in text,"fresh public opcode/graph kind")
+    core=C.functions("\n".join(E.generate_core()))
+    added,replaced,inverses=I.derive(old)
+    need(len(core)==9 and not(set(core)&set(added)),"nine source kernels disjoint from integration")
+    new=dict(core,**added)
+    need(len(new)==17 and set(replaced)==set(WRAPPED),"exact17 additions and five whole replacements")
+    candidate=text
+    for name in WRAPPED:
+        need(candidate.count(old[name])==1,"one complete original public body")
+        candidate=candidate.replace(old[name],replaced[name],1)
+    suffix="\n"+"\n".join(new[n] for n in sorted(new))
+    candidate+=suffix
+    current=C.functions(candidate)
+    need(len(current)==3427 and set(current)==set(old)|set(new),"entire3427 function census")
+    for name in set(old)-set(WRAPPED):
+        need(current[name]==old[name],"unchanged complete original function: "+name)
+    for name,body in dict(new,**replaced).items():
+        S.check_function(name,body.encode())
+        need(A.highest_slot(body.encode())<=2047,"unchanged SSA capacity: "+name)
+    external=C.check_calls(old,current)
+    recovered=candidate[:-len(suffix)]
+    need(candidate.endswith(suffix),"complete added suffix")
+    for name in reversed(WRAPPED):
+        need(recovered.count(replaced[name])==1,"one complete wrapper to invert")
+        recovered=recovered.replace(replaced[name],old[name],1)
+    need(recovered.encode()==parent,"whole candidate-to-parent inverse, all bytes")
+    # Every alias carries its full predecessor body, with only declared edits.
+    for row in inverses:
+        b=current[row["derived"]]
+        for e in reversed(row["edits"]):
+            need(b.count(e["after"])==e["count"],"complete alias inverse multiplicity")
+            b=b.replace(e["after"],e["before"])
+        need(b==old[row["original"]],"entire original alias body recovered")
+    evidence=dict(parent=PARENT,parent_functions=3410,candidate_functions=3427,
+        candidate=pin(candidate),whole_parent_inverse=True,
+        unchanged_original_functions=len(old)-len(WRAPPED),
+        added={n:pin(new[n]) for n in sorted(new)},
+        replacements={n:dict(original=pin(old[n]),candidate=pin(replaced[n])) for n in WRAPPED},
+        exact_alias_inverses=inverses,unchanged_external_dependencies=external,
+        original_ssa_limit=2047,original_max_block_arguments=16,
+        new_highest_ssa_slots={n:A.highest_slot(b.encode()) for n,b in sorted(dict(new,**replaced).items())},
+        probability_target_original=pin(old["cross_entropy_probs"]),
+        probability_target_alias=pin(current[PREFIX+"previous_cross_entropy_probs"]),
+        complete_original_probability_body_inverse=True)
+    return candidate.encode(),evidence,current
+
+def verify_candidate(parent,candidate):
+    expected,evidence,_=generate(parent)
+    need(candidate==expected,"whole declared class-index candidate source")
+    return evidence
+
+def negative_controls(parent,candidate,current):
+    cases=[]
+    def reject(name,p,c):
+        rejected=False;message=None
+        try:verify_candidate(p,c)
+        except (ValueError,UnicodeError) as e:rejected=True;message=str(e)
+        need(rejected,"real malformed source rejected: "+name)
+        cases.append(dict(name=name,status="REJECTED",error=message))
+    reject("whole_parent_byte_corruption",parent[:-1]+b"X",candidate)
+    def change(name,function,before,after):
+        old=current[function];need(before in old and before!=after,"present negative-control target")
+        broken=old.replace(before,after,1)
+        reject(name,parent,candidate.replace(old.encode(),broken.encode(),1))
+    change("probability_target_body_changed",PREFIX+"previous_cross_entropy_probs",
+           '"function":"binary"','"function":"unary"')
+    change("metadata_owner_slot_collision",PREFIX+"forward_reduced",
+           '{"value":184}','{"value":192}')
+    change("ignore_predicate_reversed",PREFIX+"labels_valid","compare.eq(","compare.ne(")
+    change("cascade_rounding_order_changed",PREFIX+"forward_reduced",
+           '"function":"subf"','"function":"addf"')
+    body=current[PREFIX+"nll"];start=body.index("block save_target(")
+    at=body.index('"function":"saved_create"',start)
+    corrupt=body[:at]+body[at:].replace('"function":"saved_create"','"function":"saved_copy"',1)
+    reject("target_saved_version_removed",parent,candidate.replace(body.encode(),corrupt.encode(),1))
+    change("first_gradient_loses_signed_zero","gradient_direct",'{"value":1}','{"value":0}')
+    alias=current[PREFIX+"previous_command"]
+    reject("missing_whole_original_command_alias",parent,candidate.replace(alias.encode(),b"",1))
+    need(len(cases)==8,"all eight original new source negative controls")
+    return cases
+
+def main():
+    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,
+         "invoke Python -I -S -B")
+    p=argparse.ArgumentParser(allow_abbrev=False)
+    g=p.add_mutually_exclusive_group(required=True)
+    g.add_argument("--parent",type=Path);g.add_argument("--parent-gzip",type=Path)
+    p.add_argument("--output",type=Path,required=True)
+    a=p.parse_args()
+    inputs=source_inputs()
+    parent_path=a.parent or a.parent_gzip;parent_input=read(parent_path)
+    parent=gzip.decompress(parent_input) if a.parent_gzip else parent_input
+    candidate,proof,current=generate(parent)
+    controls=negative_controls(parent,candidate,current)
+    a.output.mkdir(parents=True,exist_ok=False)
+    out=a.output/"aggregate.hepta"
+    with out.open("xb") as f:f.write(candidate)
+    need(read(out)==candidate,"complete new aggregate readback")
+    need(read(parent_path)==parent_input,"complete parent input unchanged")
+    for n,b in inputs.items():need(read(HERE/n)==b,"complete executable source unchanged: "+n)
+    report=dict(schema="heptatorch.class-index-cross-entropy.source.v1",
+        status="PASS_COMPLETE_CLASS_INDEX_CE_SOURCE_ONLY",proof=proof,
+        source_inputs={n:pin(b) for n,b in sorted(inputs.items())},
+        parent_input=dict(path=str(parent_path),compressed=bool(a.parent_gzip),**pin(parent_input)),
+        candidate=pin(candidate),negative_controls=controls,all_inputs_unchanged=True,
+        native_compilation_executed=False,fixed_torch_reference_executed=False,
+        numerically_qualified=False,full_pytorch_rewrite_complete=False)
+    blob=(json.dumps(report,sort_keys=True,indent=2)+"\n").encode()
+    with (a.output/"source-admission.json").open("xb") as f:f.write(blob)
+    need(read(a.output/"source-admission.json")==blob,"complete proof readback")
+    print(json.dumps(dict(status=report["status"],candidate=pin(candidate),
+        functions=3427,source_admission=pin(blob),negative_controls=len(controls))),flush=True)
+
+if __name__=="__main__":main()

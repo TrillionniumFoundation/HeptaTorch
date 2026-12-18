@@ -1,0 +1,7 @@
+# CE/NLL corrected source: unchanged full cold and resource contract
+
+The public H source job 1a2889e75f5-774e-4ecf completed with exit 0, full stdout/stderr EOF and durable final publication. Its complete 15,369-byte proof and 2,775-byte outer report are included. Candidate SHA256 db0637b1c4e8611beb73dc95db65d9a15b706f2981307508b170ed97d1c13b5e is 11,218,121 bytes. All 3,427 functions passed the original complete dense parser, whole parent/alias inversion, call graph and SSA checks; all eight original corruptions and the additional real grammar corruption were rejected.
+
+This new 24-file cold/resource package preserves every original FMA, portable checkout, double, triple, physical input, compiler/linker, process, product inventory, final reread and resource gate. Both controller run.py files are byte-identical to the first CE cold package. Only the class source admission now requires ten complete source inputs and independently replays nine source controls, and the exact configuration binds the new actual H source/proof/outer/driver. All four full old controller/resource file inverses, all nine cold preflight controls and the original 4 GiB/3,600-second resource contract remain enforced.
+
+The frozen native request has a fresh isolated output directory following the original authoritative partition failure. It has not executed at this publication point. No CE native or fixed-Torch numerical qualification is claimed. The original failed attempt, the earlier unknown launch and its confirmed future fence remain in their original evidence namespaces.
