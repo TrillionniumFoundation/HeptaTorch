@@ -1,0 +1,38 @@
+function receiveActual3434SourceEvidence(input,components){
+ "use strict";
+ const {identity,parseJSON,transport,utf8,binaryPopulation,reviewSource,config,plan}=components,checks=[];
+ const norm=x=>Array.isArray(x)?x.map(norm):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,norm(x[k])])):x;
+ const eq=(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b)),need=(v,m)=>{if(!v)throw Error("actual source3434: "+m);checks.push(m);},pin=(raw,want,m)=>need(eq(identity(raw),want),m),J=raw=>parseJSON(raw).value;
+ const actualPins={log:{bytes:622343,sha256:"ea698192f01a642405150a7404ab0c41b2202e22d9580601fa4718f026a92930"},run:{bytes:14322,sha256:"b77ba1a61cae3c06b05e7051587a3623e2f37aeb375e10bff62023f379bfe5cf"},jobs:{bytes:2599,sha256:"3b2578f065bf01b9bac8f826e152571400b11543318a7c0c1431613c62a72104"},artifacts:{bytes:803,sha256:"91a28e99cf8dce429e929d73500ba4c75ce4870c3c3b6114e3f32980b81df751"},workflow:{bytes:4724,sha256:"0c0a55a0f18762b5ec4363cf611acc68de7d568eedd09217194d304f4e7c2ffe"}};
+ for(const[name,p]of Object.entries(actualPins))pin(input[name],p,"complete exact original actual "+name);
+ const run=J(input.run),jobs=J(input.jobs),artifacts=J(input.artifacts),wf=J(input.workflow);
+ need(run.id===50354130353&&run.run_attempt===1&&run.workflow_id===459560262&&run.head_sha==="38873e02d8946ca7d86bca45a1a6521cf4136a7c"&&run.path===".github/workflows/hia-legacy-f32-leaf202-source3434.yml"&&run.event==="push"&&run.head_branch==="hia/continuation-20261215"&&run.repository.full_name==="TrillionniumFoundation/HeptaTorch"&&run.status==="completed"&&run.conclusion==="success","actual immutable source run");
+ need(jobs.total_count===1&&jobs.jobs.length===1,"whole official job population");
+ const job=jobs.jobs[0],stepNames=wf.jobs.source.steps.map(s=>s.name);
+ need(job.id===155338837852&&job.run_id===run.id&&job.run_attempt===1&&job.head_sha===run.head_sha&&job.name==="source"&&job.status==="completed"&&job.conclusion==="success","original completed source job");
+ need(eq(job.steps.map(s=>s.name),["Set up job",...stepNames,"Post "+stepNames[0],"Complete job"])&&eq(job.steps.map(s=>s.number),[1,2,3,4,5,6,12,13])&&job.steps.every(s=>s.status==="completed"&&s.conclusion==="success"),"all8 original source steps including exact recorded post-step ordinals");
+ need(artifacts.total_count===1&&artifacts.artifacts.length===1,"complete official source artifact population");const artifact=artifacts.artifacts[0];
+ need(artifact.id===17258736680&&artifact.name==="hia-legacy-f32-leaf2023434-python-source-50354130353-1"&&artifact.size_in_bytes===15636057&&artifact.digest==="sha256:59d92c9ee2c76ef647f9a862505af57a2841274d10b62b2a17f7fcaadf4036ff"&&artifact.expired===false&&artifact.workflow_run.id===run.id&&artifact.workflow_run.head_sha===run.head_sha,"complete original artifact metadata only");
+ const rows=transport.records(input.log),one=status=>{const found=rows.filter(r=>r.value.status===status);need(found.length===1,"one complete "+status+" record");return found[0];};
+ const terminal=one("COMPLETE_LEGACY3434_SOURCE_PROOF_EXPORT"),upload=one("LEGACY3434_SOURCE_ARTIFACT_IDENTITY"),summary=one("PASS_ACTUAL_PYTHON3434_COMPOSITION_AND62_UNIT_SOURCE_PARTITION");
+ need(eq(summary.value.source,config.candidate)&&summary.value.units===62&&summary.value.original65_refused===true&&summary.value.native_executed===false,"producer summary bound without replacing original reports");
+ need(upload.value.SOURCE_ARTIFACT_ID===String(artifact.id)&&"sha256:"+upload.value.SOURCE_ARTIFACT_DIGEST===artifact.digest&&upload.value.SOURCE_ARTIFACT_URL==="https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50354130353/artifacts/17258736680","original upload identity matches official metadata");
+ need(eq(Object.keys(terminal.value).sort(),["Torch_executed","complete_encoded_characters","native_executed","public_qualification","status","streams"])&&terminal.value.native_executed===false&&terminal.value.Torch_executed===false&&terminal.value.public_qualification==="HOLD"&&terminal.line<upload.line,"complete terminal schema source-only scope and upload order");
+ const wanted=["result.json","literal-composition.json","original-source-gates.json","complete-input-identities.json","candidate-custody.json","original65/manifest.json","packed62/manifest.json","packed62/partition.json","independent-source-check/build.json"];
+ for(const phase of["compose","original65","packed62","independent-source-check"])for(const name of["process.json","stdout.bin","stderr.bin"])wanted.push("process-"+phase+"/"+name);
+ need(eq(terminal.value.streams.map(s=>s.path),wanted)&&wanted.length===21,"all21 original complete report paths in writer order");
+ const expected=terminal.value.streams.map(s=>({member:"legacy3434-source/"+s.path,role:"legacy3434-complete-source-proof",identity:s.identity,row:s}));
+ const binary=binaryPopulation(rows,expected,4194304),format={maximumPayloadBytes:1048576,maximumEncodedCharacters:4194304,chunkCharacters:16384,chunkMetadata:true};
+ let encoded=0,count=0;const files=[],decoded={};
+ for(const e of expected){
+  const s=e.row;need(eq(Object.keys(s).sort(),["path","identity","compressed_identity","chunks","encoded_characters"].sort()),"entire original terminal stream schema "+s.path);
+  const result=transport.decodeChunks(rows,e.member,e.role,e.identity,format),content=utf8.decode(result.bytes);
+  pin(content,e.identity,"complete original UTF8 source stream "+s.path);
+  need(eq(result.proof.compressed_identity,s.compressed_identity)&&result.chunks.length===s.chunks&&s.encoded_characters===4*Math.ceil(s.compressed_identity.bytes/3)&&result.chunks.every(r=>r.line<terminal.line&&r.line>summary.line),"entire compressed extent/count/order "+s.path);
+  encoded+=s.encoded_characters;count+=s.chunks;decoded[s.path]=content;
+  files.push({path:s.path,content,identity:e.identity,compressed_identity:s.compressed_identity,complete_transport_proof:result.proof});
+ }
+ need(encoded===555476&&encoded===terminal.value.complete_encoded_characters&&encoded===binary.encoded&&count===52&&binary.rows.length===52&&rows.length===55,"entire21 stream52 chunk55 JSON record census");
+ const sourceReview=reviewSource({decoded,config,plan,parseJSON},identity);
+ return{receipt:{schema:"heptatorch.legacy3434.actual-source-complete-receiver.v1",status:"PASS_COMPLETE_ACTUAL_PYTHON3434_SOURCE_RECEIPTS_ONLY",checks,actual:{run:run.id,job:job.id,head:run.head_sha,run_attempt:1,workflow:run.path,conclusion:run.conclusion},complete_official_metadata:{run:identity(input.run),jobs:identity(input.jobs),artifacts:identity(input.artifacts)},complete_job_log:identity(input.log),complete_workflow:identity(input.workflow),complete_actual_steps:job.steps,complete_artifact_metadata:artifact,complete_export_terminal:terminal,complete_artifact_identity_record:upload,complete_file_identities:files.map(({content,...row})=>row),complete_original_source_review:sourceReview,complete_json_records:55,complete_chunks:52,complete_encoded_characters:555476,complete_raw_report_bytes:files.reduce((n,r)=>n+r.identity.bytes,0),unchanged_original_transport_used:true,all_original_whole_file_SHA_and_zlib_EOF_verified:true,actual_original_Python_source_executed:true,new_Python_executed_by_receiver:false,HIA_VM_executed_by_receiver:false,native_executed:false,Torch_executed:false,artifact_ZIP_received:false,qualification:"HOLD",full_pytorch_rewrite_complete:false},complete_files:files};
+}
