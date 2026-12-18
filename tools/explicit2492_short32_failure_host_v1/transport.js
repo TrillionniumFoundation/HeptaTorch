@@ -54,6 +54,10 @@ function createShort32FailureReceiver(identity, codec, parseJSON, streamingSHA25
     "manifestRole": "complete-original-short32-failure-payload-plan",
     "manifestSchema": "heptatorch.explicit2492.short32-native-failure-payload.v1",
     "criticalRole": "complete-original-short32-failure-critical-stream",
+    "archiveReceiptMember": "original-native-member-readback.json",
+    "archiveReceiptRole": "complete-original-archive-receipt-before-validation",
+    "originalCompleteFilePayloadIdentities": 35338,
+    "archiveReceiptIdentity": {"bytes":1947,"sha256":"821699ffd9f7bf505b492a77ad0e6eec340ec2380bc1ab4122a1d0a33d4a93d4"},
     "partRole": "complete-original-short32-failure-payload-part",
     "contractIdentity": {
       "bytes": 104606,
@@ -542,11 +546,52 @@ function createShort32FailureReceiver(identity, codec, parseJSON, streamingSHA25
     need(answer.length === 5, "all five exact original critical streams");
     return answer;
   }
+  function archiveReceipt(rows, selected, c, whole) {
+    const byName = new Map(whole.value.files.map(row => [row.path,row]));
+    const file = byName.get(selected.archiveReceiptMember);
+    const originalManifest = byName.get("original-manifest.json"), checksums = byName.get("original-SHA256SUMS");
+    need(file && originalManifest && checksums, "entire original archive receipt, manifest and checksums are selected");
+    same({bytes:file.bytes,sha256:file.sha256},selected.archiveReceiptIdentity,
+      "immutable actual original archive receipt identity in the complete payload plan");
+    const decoded = report(rows,selected.archiveReceiptMember,selected.archiveReceiptRole,selected,
+      selected.archiveReceiptIdentity);
+    const stdoutFields = ["status","archive","complete_members","selected_native_binaries","missing_selected_native_paths"];
+    need(equal(Object.keys(c.actual_original_native_readback).sort(),stdoutFields.slice().sort()),
+      "all five exact original stdout archive-receipt fields remain fixed");
+    const expected = {...c.actual_original_native_readback,
+      schema:"heptatorch.nested-options-logical.archive-readback.v1",qualification:"transport-only",
+      manifest:{bytes:originalManifest.bytes,sha256:originalManifest.sha256},
+      checksums:{bytes:checksums.bytes,sha256:checksums.sha256},
+      complete_file_payload_identities:selected.originalCompleteFilePayloadIdentities,
+      all_declared_member_payloads_and_modes_verified:true,
+      selected_native_original_bytes_hashes_modes_and_extents_equal:true,
+      single_sequential_archive_readback_pass:true,files_extracted:false,
+      archived_producer_code_executed:false,compiler_executed:false,native_executed:false,
+      actual_Torch_executed:false,earlier_failure_conclusions_changed:false,runtime_qualified:false,
+      full_pytorch_rewrite_complete:false};
+    need(Object.keys(expected).length === 21 && equal(decoded.value,expected),
+      "all21 exact original archived receipt fields, manifest/checksum identities and fixed payload census");
+    need(decoded.value.archive.bytes === c.tar.bytes && decoded.value.archive.sha256 === c.tar.sha256
+      && decoded.value.complete_members === c.members
+      && Number.isSafeInteger(selected.originalCompleteFilePayloadIdentities)
+      && selected.originalCompleteFilePayloadIdentities > 0
+      && selected.originalCompleteFilePayloadIdentities <= c.members,
+      "entire fixed original archive extent and both complete original member counts");
+    return {path:selected.archiveReceiptMember,raw:decoded.raw,value:decoded.value,
+      first_line:decoded.first_line,last_line:decoded.last_line,proof:{
+        ...decoded.proof,manifest:whole.identity,all21_original_fields_verified:true,
+        five_fixed_original_stdout_fields_verified:true,
+        complete_original_manifest_and_checksums_identities_bound:true,
+        fixed_original_complete_file_payload_identities:selected.originalCompleteFilePayloadIdentities,
+        whole_file_bytes_received_and_SHA256_verified:true,whole_original_manifest_bytes_received:false,
+        whole_original_archive_received:false,whole_payload_received:false,
+        original_failure_reclassified:false,native_or_Torch_executed:false,application_qualified:false}};
+  }
   function receivePreparation(args) {
     const selected = profile(args.profile), c = contract(args.contractRaw,selected);
     const official = success(args.run,args.job,args.binding,selected,"prepare");
     const rows = records(args.log), sourcePin = pin(rows,selected);
-    const members = [...c.critical_export_files.map(name => c.prefix + relative(name)),"payload-plan.json"];
+    const members = [selected.archiveReceiptMember,...c.critical_export_files.map(name => c.prefix + relative(name)),"payload-plan.json"];
     binaryPopulation(rows,members);
     const final = unique(rows,selected.preparationStatus);
     const fields = ["status","original_run","original_failure_remains","whole_ZIP","whole_TAR",
@@ -566,8 +611,12 @@ function createShort32FailureReceiver(identity, codec, parseJSON, streamingSHA25
     same(b.whole_payload,packet.whole_payload,"entire original payload in the preparation summary");
     need(packet.files === b.files.length && packet.parts === b.parts.length
       && decoded.last_line < final.line, "complete file/part census and original summary event order");
+    const originalReceipt = archiveReceipt(rows,selected,c,whole);
     const critical = criticalStreams(rows,selected,c,whole);
-    let last = sourcePin.source_check_line;
+    need(sourcePin.source_check_line < originalReceipt.first_line
+      && originalReceipt.first_line <= originalReceipt.last_line,
+      "whole original archive receipt follows both source gates before all five critical streams");
+    let last = originalReceipt.last_line;
     for (const stream of critical) {
       need(last < stream.first_line && stream.first_line <= stream.last_line,
         "complete original five critical streams retain producer order after both source gates");
@@ -577,9 +626,10 @@ function createShort32FailureReceiver(identity, codec, parseJSON, streamingSHA25
     const artifact = upload(rows,args.artifact,args.binding,selected,"prepare",undefined,official);
     need(unique(rows,selected.preparationUploadStatus).line > final.line,
       "successful whole preparation precedes artifact finalization");
-    return {manifest:whole,critical_files:critical,proof:{
+    return {manifest:whole,archive_receipt:originalReceipt,critical_files:critical,proof:{
       official,artifact,log:identity(args.log),contract:selected.contractIdentity,source_pin:sourcePin,
       complete_manifest:whole.identity,decoded:decoded.proof,complete_payload:whole.census,
+      complete_original_archive_receipt:originalReceipt.proof,
       complete_critical_files:critical.map(row => ({path:row.path,proof:row.proof})),
       complete_original_summary:final.value,
       actual_payload_bytes_received:false,original_failure_reclassified:false,

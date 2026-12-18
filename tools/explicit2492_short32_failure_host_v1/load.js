@@ -64,33 +64,45 @@ function identity(s){const b=utf8(s);return{bytes:b.length,sha256:digest(b)};}re
     "bytes": 45112,
     "sha256": "c2f5a8ffa4d08f7ed126fc2912069f7d96b1ae5fcc326e1151fa2db0ba785bf1"
   },
+  "reports/explicit2492_short32_failure_recovery_v1/actual-original-archive-receipt.json": {
+    "bytes": 1947,
+    "sha256": "821699ffd9f7bf505b492a77ad0e6eec340ec2380bc1ab4122a1d0a33d4a93d4"
+  },
+  "reports/explicit2492_short32_failure_recovery_v1/actual-preparation-input-capsule.json": {
+    "bytes": 200857,
+    "sha256": "e6cf5cd91a5518366e438d47edac7918911270293106e2bbbe2cd59b74e0b8d8"
+  },
+  "reports/explicit2492_short32_failure_recovery_v1/host-independent-rebound-counterexample.json": {
+    "bytes": 271224,
+    "sha256": "a18842b076edd3747cc4ee6ceac3ed2fc4eac59dfd84d97283e6207d378ab0b7"
+  },
   "tools/explicit2492_short32_failure_host_v1/transport.js": {
-    "bytes": 50838,
-    "sha256": "6170478f95a7b77ee073dfc00ee69c480be549da559ffa2bf2dd63f02a18ea4a"
+    "bytes": 54859,
+    "sha256": "338aaaa42d552d2c99731463aec55b98e652c1c3d1f959a0dac9d6a4b427bb76"
   },
   "tools/explicit2492_short32_failure_host_v1/controls.js": {
-    "bytes": 24898,
-    "sha256": "33b5c1b95669710bb5de5887fbfba49f27b4b05dfc5dc2216654428508b9aba8"
+    "bytes": 14195,
+    "sha256": "48fca4ccf0fa50d38e0b06055ecc67d3b7a4132520391344a0cb5a440a07776a"
   },
   "tools/explicit2492_short32_failure_host_v1/source-edits.json": {
-    "bytes": 240643,
-    "sha256": "064928822f459701416e970815c478f39b25e9c0ca39b28132f6228a26ac91cb"
+    "bytes": 268147,
+    "sha256": "acfd0ea9db8d4fcd35f16aa9acbde9c707beba25194295779448ab216a029695"
   },
   "tools/explicit2492_short32_failure_host_v1/actual-input-template.json": {
-    "bytes": 2709,
-    "sha256": "4c2ba577724a1a740f4f161149e27a51d095ce929275fd6be3f74d553fb1de10"
+    "bytes": 3096,
+    "sha256": "81cd36d5841b5bc1d224f3f5d5c819e42a908b7a35fa5f122f0e01b0fc9df25e"
   },
   "tools/explicit2492_short32_failure_host_v1/README.md": {
-    "bytes": 6000,
-    "sha256": "7b624c17893430a29780f4a0fbd65f75f880b7f3b49981b8f0ea0255bdc95e2e"
+    "bytes": 8806,
+    "sha256": "2f41109b39d7615fd76987bca778aa38e9a578aefb9874ea7b9cd0e5bcccd580"
   },
   "tools/explicit2492_short32_failure_host_v1/source-contract.json": {
-    "bytes": 18467,
-    "sha256": "d55b7166d47cbde9516821dad8308f2d2ceb692edca993e536065cd711a2d4ef"
+    "bytes": 20532,
+    "sha256": "64b26be25aec51de5289f2282376b9b5dafe78114a7b39c7d260b44372724cda"
   },
   "reports/explicit2492_short32_failure_recovery_v1/host-source-controls.json": {
-    "bytes": 19749,
-    "sha256": "59d117f03e3521643ace8c6f6a5b1336f57ea6ca6d524a5d9ea6ed01597c54bd"
+    "bytes": 12826,
+    "sha256": "3a2bf10c7b1a1cad36d7f982feb58c4d66e5c2d472d2ef38d3ee1a9b90d7d8f8"
   }
 };
   const root="tools/explicit2492_short32_failure_host_v1",receiver="tools/explicit2492_short32_failure_recovery_v1",report="reports/explicit2492_short32_failure_recovery_v1/host-source-controls.json";
@@ -171,6 +183,21 @@ function identity(s){const b=utf8(s);return{bytes:b.length,sha256:digest(b)};}re
   need(equal(transport.profiles.short32FailureV1.completeProductionPins,hostContract.complete_receiver_production_pins)
     && equal(transport.profiles.short32FailureV1.completeInputPins,hostContract.complete_receiving_source_gate_pins)
     && same(identity(contractRaw),hostContract.receiver_contract),"entire receiver production/gate/profile closure");
+  const receiptSource=hostContract.actual_archive_receipt_source;
+  need(receiptSource && receiptSource.path==="reports/explicit2492_short32_failure_recovery_v1/actual-original-archive-receipt.json"
+    &&same(identity(sources[receiptSource.path]),{bytes:receiptSource.bytes,sha256:receiptSource.sha256}),
+    "complete fixed original archive receipt is an immutable receiving source");
+  const fixedReceipt=parseJSON(sources[receiptSource.path]).value;
+  need(Object.keys(fixedReceipt).length===21
+    &&same(transport.profiles.short32FailureV1.archiveReceiptIdentity,
+      {bytes:receiptSource.bytes,sha256:receiptSource.sha256})
+    &&same(transport.profiles.short32FailureV1.archiveReceiptIdentity,hostContract.immutable_actual_archive_receipt_identity)
+    &&fixedReceipt.complete_file_payload_identities===transport.profiles.short32FailureV1.originalCompleteFilePayloadIdentities
+    &&fixedReceipt.complete_file_payload_identities===receiptSource.original_complete_file_payload_identities
+    &&fixedReceipt.complete_members===receiptSource.original_complete_members
+    &&receiptSource.whole_original_manifest_bytes_received===false
+    &&receiptSource.whole_original_archive_received===false,
+    "whole fixed original receipt binds the actual complete-file census without claiming archive-byte receipt");
   const expectedPins={...hostContract.fixed_inputs,...hostContract.local_sources,
     [root+"/source-contract.json"]:identity(sources[root+"/source-contract.json"]),
     [report]:{bytes:hostContract.finite_control_report.bytes,sha256:hostContract.finite_control_report.sha256}};
@@ -197,7 +224,9 @@ function identity(s){const b=utf8(s);return{bytes:b.length,sha256:digest(b)};}re
       need(typeof sources[path]==="string"&&same(identity(sources[path]),pin),"complete current finite-control receiver input");
       currentControlSources[path]=sources[path];
     }
-    replay=await controls(transport,identity,codec,parseJSON,utf8,contractRaw,originalControlSources,currentControlSources);
+    replay=await controls(transport,identity,codec,parseJSON,utf8,contractRaw,originalControlSources,currentControlSources,
+      sources["reports/explicit2492_short32_failure_recovery_v1/actual-preparation-input-capsule.json"],
+      sources["reports/explicit2492_short32_failure_recovery_v1/host-independent-rebound-counterexample.json"]);
     need(equal(replay,expected),"complete finite hosted source-control report reproduction");
     for(const row of originalControlReadbacks)
       need(await readOriginalText(row.path,row.ref)===originalControlSources[row.member],
