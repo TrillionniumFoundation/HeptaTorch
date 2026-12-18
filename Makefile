@@ -37,6 +37,9 @@ UNIFIED3424_AMSGRAD_BUILDER ?= $(CURDIR)/tools/current_runtime/owned_amsgrad3410
 UNIFIED3427_ADAM_SOURCE_OUTPUT ?= build/unified3427-adam-source
 UNIFIED3427_ADAM_OUTPUT ?= build/unified3427-adam-native
 UNIFIED3427_ADAM_BUILDER ?= $(UNIFIED3424_AMSGRAD_BUILDER)
+UNIFIED3444_ADAM_CE_SOURCE_OUTPUT ?= build/unified3444-adam-ce-source
+UNIFIED3444_ADAM_CE_OUTPUT ?= build/unified3444-adam-ce-native
+UNIFIED3444_ADAM_CE_BUILDER ?= $(UNIFIED3427_ADAM_BUILDER)
 UNIFIED3397_SOURCE_OUTPUT ?= build/unified3397-source
 UNIFIED3397_OUTPUT ?= build/unified3397-native
 UNIFIED_COMPILER ?= $(RANKN_COMPILER)
@@ -1185,7 +1188,8 @@ unified3424-amsgrad-source: unified3410-triple-source
 
 .PHONY: unified3424-amsgrad-runtime
 unified3424-amsgrad-runtime: unified3424-amsgrad-source
-	python3 -I -S -B tools/current_runtime/owned_amsgrad3410_v1/build.py \
+	python3 -I -S -B tools/current_runtime/native_path_arguments_v1.py \
+	  --driver tools/current_runtime/owned_amsgrad3410_v1/build.py \
 	  --source-work "$(UNIFIED3424_AMSGRAD_SOURCE_OUTPUT)" \
 	  --parent "$(UNIFIED3410_TRIPLE_SOURCE_OUTPUT)/aggregate.hepta" \
 	  --builder "$(UNIFIED3424_AMSGRAD_BUILDER)" \
@@ -1201,10 +1205,27 @@ unified3427-adam-source: unified3424-amsgrad-source
 	  --output "$(UNIFIED3427_ADAM_SOURCE_OUTPUT)"
 
 unified3427-adam-runtime: unified3427-adam-source
-	python3 -I -S -B tools/current_runtime/owned_adam_lerp3424_v1/build.py \
+	python3 -I -S -B tools/current_runtime/native_path_arguments_v1.py \
+	  --driver tools/current_runtime/owned_adam_lerp3424_v1/build.py \
 	  --source-work "$(UNIFIED3427_ADAM_SOURCE_OUTPUT)" \
 	  --parent "$(UNIFIED3424_AMSGRAD_SOURCE_OUTPUT)/aggregate.hepta" \
 	  --builder "$(UNIFIED3427_ADAM_BUILDER)" \
 	  --compiler "$(UNIFIED_COMPILER)" --linker "$(UNIFIED_LINKER)" \
 	  --supervisor "$(CURDIR)/tools/current_runtime/unified_profiles_r126_v1/process.py" \
 	  --output "$(UNIFIED3427_ADAM_OUTPUT)"
+
+.PHONY: unified3444-adam-ce-source unified3444-adam-ce-runtime
+unified3444-adam-ce-source: unified3427-adam-source
+	python3 -I -S -B tools/current_runtime/joint_adam_ce3444_v1/compose.py \
+	  --parent "$(UNIFIED3427_ADAM_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --repository "$(CURDIR)" --output "$(UNIFIED3444_ADAM_CE_SOURCE_OUTPUT)"
+
+unified3444-adam-ce-runtime: unified3444-adam-ce-source
+	python3 -I -S -B tools/current_runtime/native_path_arguments_v1.py \
+	  --driver tools/current_runtime/joint_adam_ce3444_v1/build.py \
+	  --source-work "$(UNIFIED3444_ADAM_CE_SOURCE_OUTPUT)" \
+	  --parent "$(UNIFIED3427_ADAM_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --builder "$(UNIFIED3444_ADAM_CE_BUILDER)" \
+	  --compiler "$(UNIFIED_COMPILER)" --linker "$(UNIFIED_LINKER)" \
+	  --supervisor "$(CURDIR)/tools/current_runtime/unified_profiles_r126_v1/process.py" \
+	  --output "$(UNIFIED3444_ADAM_CE_OUTPUT)"

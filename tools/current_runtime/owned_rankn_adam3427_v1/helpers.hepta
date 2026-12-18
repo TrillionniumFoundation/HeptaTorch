@@ -1,0 +1,263 @@
+fn owned_rankn_adam_counts(s:mutbuf,p:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,p:u64)
+  rank:u64 = call(s,p) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  high:bool = compare.gt(rank,four)
+  dtype_offset:u64 = const() {"value":576}
+  dtype_at:u64 = int.add.wrap(p,dtype_offset)
+  dtype:u64 = call(s,dtype_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  f32:bool = compare.eq(dtype,zero)
+  private_offset:u64 = const() {"value":312}
+  private_at:u64 = int.add.wrap(p,private_offset)
+  private_count:u64 = call(s,private_at) {"function":"getw"}
+  audit_offset:u64 = const() {"value":336}
+  audit_at:u64 = int.add.wrap(p,audit_offset)
+  audit_count:u64 = call(s,audit_at) {"function":"getw"}
+  limit:u64 = const() {"value":4294967295}
+  bounded:bool = compare.le(private_count,limit)
+  audited:bool = compare.le(audit_count,private_count)
+  graph_offset:u64 = const() {"value":88}
+  graph_at:u64 = int.add.wrap(p,graph_offset)
+  graph_count:u64 = call(s,graph_at) {"function":"getw"}
+  grad_offset:u64 = const() {"value":400}
+  grad_at:u64 = int.add.wrap(p,grad_offset)
+  grad_count:u64 = call(s,grad_at) {"function":"getw"}
+  total_offset:u64 = const() {"value":208}
+  total_at:u64 = int.add.wrap(p,total_offset)
+  total:u64 = call(s,total_at) {"function":"getw"}
+  subtotal:u64 = int.add.wrap(graph_count,private_count)
+  expected:u64 = int.add.wrap(subtotal,grad_count)
+  exact:bool = compare.eq(total,expected)
+  type_ok:bool = bool.and(high,f32)
+  count_ok:bool = bool.and(bounded,audited)
+  header_ok:bool = bool.and(type_ok,count_ok)
+  accepted:bool = bool.and(header_ok,exact)
+  one:u64 = const() {"value":1}
+  result:u64 = select(accepted,one,zero)
+  ret(result)
+end
+
+fn owned_rankn_adam_any(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  leaf:u64 = call(s,node) {"function":"owned_rankn_adam_leaf"}
+  one:u64 = const() {"value":1}
+  accepted:bool = compare.eq(leaf,one)
+  branch accepted done(one) plain(s,node)
+block plain(ps:mutbuf,pn:u64)
+  plain_result:u64 = call(ps,pn) {"function":"owned_rankn_adam_plain"}
+  ret(plain_result)
+block done(value:u64)
+  ret(value)
+end
+
+fn owned_rankn_adam_public(s:mutbuf,handle:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,handle:u64)
+  node:u64 = call(s,handle) {"function":"rankn_previous_public_node"}
+  zero:u64 = const() {"value":0}
+  live:bool = compare.ne(node,zero)
+  branch live inspect(s,handle,node) failed()
+block inspect(is:mutbuf,ih:u64,inode:u64)
+  pointer:u64 = call(is,inode) {"function":"dptr"}
+  rank:u64 = call(is,pointer) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  high:bool = compare.gt(rank,four)
+  branch high leaf(is,inode) previous(is,ih)
+block previous(ps:mutbuf,ph:u64)
+  inherited:u64 = call(ps,ph) {"function":"public_f32"}
+  ret(inherited)
+block leaf(ls:mutbuf,ln:u64)
+  valid_leaf:u64 = call(ls,ln) {"function":"owned_rankn_adam_leaf"}
+  one:u64 = const() {"value":1}
+  accepted:bool = compare.eq(valid_leaf,one)
+  branch accepted layout(ls,ln) refused(ls)
+block layout(xs:mutbuf,xn:u64)
+  nonoverlap:u64 = call(xs,xn) {"function":"rankn_as_strided_vjp_nonoverlap"}
+  layout_one:u64 = const() {"value":1}
+  layout_ok:bool = compare.eq(nonoverlap,layout_one)
+  branch layout_ok done(xn) refused(xs)
+block done(result:u64)
+  ret(result)
+block refused(es:mutbuf)
+  code:u64 = const() {"value":7}
+  error:u64 = call(es,code) {"function":"terror"}
+  ret(error)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
+
+fn owned_rankn_adam_address(s:mutbuf,node:u64,index:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,index:u64)
+  pointer:u64 = call(s,node) {"function":"dptr"}
+  rank:u64 = call(s,pointer) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  high:bool = compare.gt(rank,four)
+  branch high extended(s,node,index,pointer) previous(s,node,index)
+block previous(ps:mutbuf,pn:u64,pi:u64)
+  inherited:u64 = call(ps,pn,pi) {"function":"taddr"}
+  ret(inherited)
+block extended(es:mutbuf,en:u64,ei:u64,ep:u64)
+  encoded:u64 = call(es,en,ei) {"function":"rankn_to_copy_offset"}
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.ne(encoded,zero)
+  branch valid address(es,ep,encoded) failed()
+block address(as:mutbuf,ap:u64,ao:u64)
+  one:u64 = const() {"value":1}
+  offset:u64 = int.sub.wrap(ao,one)
+  width:u64 = const() {"value":4}
+  bytes:u64 = int.mul.wrap(offset,width)
+  data_offset:u64 = const() {"value":16}
+  data_at:u64 = int.add.wrap(ap,data_offset)
+  data:u64 = call(as,data_at) {"function":"getw"}
+  result:u64 = int.add.wrap(data,bytes)
+  ret(result)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
+
+fn owned_rankn_adam_binding(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  pointer:u64 = call(s,node) {"function":"dptr"}
+  rank:u64 = call(s,pointer) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  high:bool = compare.gt(rank,four)
+  branch high extended(s,node) previous(s,node)
+block extended(es:mutbuf,en:u64)
+  gradient:u64 = call(es,en) {"function":"ranknmmad3128_binding_node"}
+  ret(gradient)
+block previous(ps:mutbuf,pn:u64)
+  inherited:u64 = call(ps,pn) {"function":"gradient_binding"}
+  ret(inherited)
+end
+
+fn owned_rankn_adam_gradient_value(s:mutbuf,node:u64,index:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,index:u64)
+  pointer:u64 = call(s,node) {"function":"dptr"}
+  rank:u64 = call(s,pointer) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  high:bool = compare.gt(rank,four)
+  branch high extended(s,node,index) previous(s,node,index)
+block previous(ps:mutbuf,pn:u64,pi:u64)
+  inherited:u64 = call(ps,pn,pi) {"function":"owned_optimizer_gradient_value"}
+  ret(inherited)
+block extended(es:mutbuf,en:u64,ei:u64)
+  gradient:u64 = call(es,en) {"function":"ranknmmad3128_binding_node"}
+  zero:u64 = const() {"value":0}
+  present:bool = compare.ne(gradient,zero)
+  branch present address(es,gradient,ei) failed()
+block address(as:mutbuf,ag:u64,ai:u64)
+  at:u64 = call(as,ag,ai) {"function":"owned_rankn_adam_address"}
+  value:u64 = call(as,at) {"function":"get4"}
+  ret(value)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
+
+fn owned_rankn_adam_moment(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  p:u64 = call(s,node) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  count_offset:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(p,count_offset)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  dense:u64 = call(s,node) {"function":"rankn_i64_default_dense"}
+  header:u64 = const() {"value":64}
+  pair_width:u64 = const() {"value":16}
+  axis_bytes:u64 = int.mul.wrap(rank,pair_width)
+  bytes:u64 = int.add.wrap(header,axis_bytes)
+  geometry:u64 = call(s,bytes) {"function":"alloc"}
+  zero:u64 = const() {"value":0}
+  allocated:bool = compare.ne(geometry,zero)
+  branch allocated prepare(s,node,rank,count,dense,geometry) failed()
+block prepare(ps:mutbuf,pn:u64,pr:u64,pc:u64,pd:u64,pg:u64)
+  hold_offset:u64 = const() {"value":80}
+  hold:u64 = call(ps,hold_offset) {"function":"getw"}
+  width:u64 = const() {"value":8}
+  geometry_header:u64 = const() {"value":64}
+  vector_bytes:u64 = int.mul.wrap(pr,width)
+  shape:u64 = int.add.wrap(pg,geometry_header)
+  strides:u64 = int.add.wrap(shape,vector_bytes)
+  input_shape:u64 = call(ps,pn) {"function":"rankn_shape_base"}
+  copied:u64 = call(ps,input_shape,shape,vector_bytes) {"function":"rankn_copy_same_buffer_bytes"}
+  one:u64 = const() {"value":1}
+  preserve_layout:bool = compare.eq(pd,one)
+  branch preserve_layout preserve(ps,pn,pr,pc,pg,hold,strides,vector_bytes) contiguous(ps,pr,pc,pg,hold,shape,strides)
+block preserve(ss:mutbuf,sn:u64,sr:u64,sc:u64,sg:u64,sh:u64,st:u64,sb:u64)
+  input_strides:u64 = call(ss,sn) {"function":"rankn_stride_base"}
+  preserved:u64 = call(ss,input_strides,st,sb) {"function":"rankn_copy_same_buffer_bytes"}
+  jump make(ss,sr,sc,sg,sh)
+block contiguous(cs:mutbuf,cr:u64,cc:u64,cg:u64,ch:u64,cp:u64,ct:u64)
+  packed:u64 = call(cs,cr,cp,ct) {"function":"rankn_i64_binary_strides"}
+  jump make(cs,cr,cc,cg,ch)
+block make(ms:mutbuf,mr:u64,mc:u64,mg:u64,mh:u64)
+  mz:u64 = const() {"value":0}
+  made:u64 = call(ms,mz,mr,mc,mc,mz,mg,mh,mz) {"function":"rankn_make_descriptor"}
+  valid:bool = compare.ne(made,mz)
+  branch valid fill(ms,made) failed()
+block fill(fs:mutbuf,fnode:u64)
+  fz:u64 = const() {"value":0}
+  filled:u64 = call(fs,fz,fz,fnode,fz) {"function":"ranknmmad3128_zero_fill"}
+  fill_one:u64 = const() {"value":1}
+  filled_ok:bool = compare.eq(filled,fill_one)
+  branch filled_ok retain(fs,fnode) failed()
+block retain(rs:mutbuf,rn:u64)
+  rp:u64 = call(rs,rn) {"function":"dptr"}
+  incarnation_offset:u64 = const() {"value":320}
+  incarnation_at:u64 = int.add.wrap(rp,incarnation_offset)
+  incarnation:u64 = call(rs,incarnation_at) {"function":"getw"}
+  retained:u64 = call(rs,rn,incarnation) {"function":"private_tensor_retain"}
+  retain_one:u64 = const() {"value":1}
+  retained_ok:bool = compare.eq(retained,retain_one)
+  branch retained_ok withdraw(rs,rn,rp) failed()
+block withdraw(ws:mutbuf,wn:u64,wp:u64)
+  public_offset:u64 = const() {"value":200}
+  public_at:u64 = int.add.wrap(wp,public_offset)
+  private_word:u64 = const() {"value":0}
+  withdrawn:u64 = call(ws,public_at,private_word) {"function":"putw"}
+  ret(wn)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
+
+fn owned_rankn_adam_zero_fill(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  gradient:u64 = call(s,node) {"function":"ranknmmad3128_binding_node"}
+  zero:u64 = const() {"value":0}
+  present:bool = compare.ne(gradient,zero)
+  branch present prepare(s,gradient) done()
+block prepare(ps:mutbuf,pg:u64)
+  one:u64 = const() {"value":1}
+  ready:u64 = call(ps,pg,one) {"function":"version_can_bump"}
+  version_ok:bool = compare.eq(ready,one)
+  branch version_ok setup(ps,pg) failed()
+block setup(us:mutbuf,ug:u64)
+  p:u64 = call(us,ug) {"function":"dptr"}
+  count_offset:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(p,count_offset)
+  count:u64 = call(us,count_at) {"function":"getw"}
+  index:u64 = const() {"value":0}
+  jump loop(us,ug,count,index)
+block loop(ls:mutbuf,lg:u64,lc:u64,li:u64)
+  more:bool = compare.lt(li,lc)
+  branch more fill(ls,lg,lc,li) version(ls,lg)
+block fill(fs:mutbuf,fg:u64,fc:u64,fi:u64)
+  at:u64 = call(fs,fg,fi) {"function":"owned_rankn_adam_address"}
+  positive_zero:u64 = const() {"value":0}
+  stored:u64 = call(fs,at,positive_zero) {"function":"put4"}
+  increment:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(fi,increment)
+  jump loop(fs,fg,fc,next)
+block version(vs:mutbuf,vg:u64)
+  advanced:u64 = call(vs,vg) {"function":"bump_version"}
+  ret(advanced)
+block done()
+  success:u64 = const() {"value":1}
+  ret(success)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
