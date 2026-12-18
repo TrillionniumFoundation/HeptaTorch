@@ -1,0 +1,7 @@
+# Original six native tools with the complete actual CPython 3.12.16 runtime
+
+The complete original six-tool driver is derived by five exact reversible changes: actual copied interpreter path/hash/size, result schema, and additional whole-runtime admission. The complete original controller, every resource predicate, 20 GiB floor plus 2 GiB reserve, 3 GiB memory startup, original 900-second six-tool stage, six 120-second builds and 30-second entry checks remain unchanged.
+
+The exact existing fixed215 interpreter is 3.12.3. Its original attempted run and strict rejection are retained. This successor does not relabel that runtime or transfer its reference qualification. It uses the independent complete 3.12.16 copy and binds all 1,012 copied files, 68 directory modes, three internal links and the actual H system dependencies from the complete restore report. The request must pin that actual report before execution.
+
+The old unknown v1 request remains future-fenced and historically unknown. The bootstrap still performs its original absence and live-process checks, preserves every existing file, uses a new output root, and additionally reruns the complete driver forward and reverse derivation before execution. All original fourteen tool sources, original process supervisor and complete original six-tool reader remain intact. No application, Torch, original33 or original35 qualification is assigned by source preparation.
