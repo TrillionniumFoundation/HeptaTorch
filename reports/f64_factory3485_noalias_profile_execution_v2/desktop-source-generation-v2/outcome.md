@@ -1,0 +1,9 @@
+# Actual concrete executor generation completed
+
+The unique task `1a28ab1e0a7-774e-63e4` completed with authoritative `succeeded`, exit 0, complete durable stdout 2,903 bytes and stderr 0 bytes. Two original status-read transport errors and one report-read transport error are retained; they were reconciled by read-only observations of this same task. No execution was repeated to obtain its terminal state.
+
+All three actual 631a metadata receipts and 215 complete component sources were consumed by the corrected published generator. The whole 355,385-byte original report is retained with SHA-256 `8f964b001b70a5353403d7610790896d7a91470a8ea1ebf4f13df2b109018416`. Its six version-pinned original byte ranges cover offset zero through EOF without a gap. The 224 complete input records before and after generation match byte-for-byte as original JSON, preserving nanosecond integer fields without JavaScript rounding.
+
+The concrete executor, preservation entry point, input lock, and complete source derivation are published under `tools/current_runtime/f64_factory3485_noalias_profile_execution_v2`. Both generated Python files were actually compiled by the source-generation job. Their complete inverse independently reconstructs every original byte of the retained 64803 sources. The actual desktop originals are under `/tmp/heptatorch-noalias-profile-executor-source-generation-desktop-c10d-v2/package`.
+
+The 1,200-second deadline, 4 GiB address-space ceiling, single-core selection, original source/build/interpreter and entire input-equality checks remain unchanged. This result establishes concrete source generation only. It does not execute the derived executor or profile admission, cold reader, compiler, native candidate or Torch, and does not grant numerical or full PyTorch qualification.
