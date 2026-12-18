@@ -1,0 +1,49 @@
+def plan(scope):
+ need(scope=='full108','one complete original overlapping population')
+ raw=gzip.decompress((HERE/'references/overlap108.json.gz').read_bytes())
+ need(pin(raw)==dict(bytes=11622737,sha256='61a97f76489043ed4d365f4c8ee261f58fddc0ac3e56f04deb2ef29079bde4b0'),'whole actual108 reference including gzip CRC/EOF')
+ report=json.loads(raw)
+ need(report['status']=='PASS_FIXED_TORCH_TYPED_OVERLAP108_OBSERVATIONS_ONLY'and report['cases_count']==108 and report['backward_calls']==324 and len(report['cases'])==108,'complete actual reference status and population')
+ need(not report['native_HIA_executed']and not report['numerical_qualification_granted']and report['selected_core_files_verified_against_wheel']and report['all_recorded_inputs_unchanged'],'original reference-only observations')
+ need(report['reference']['git_version']=='d0f2af8b66b20da4baa50644c0cd3f887a2eae2e'and report['reference']['cpu_capability']=='AVX2'and report['reference']['threads']==report['reference']['interop_threads']==1,'fixed reference target')
+ layouts=[('pair_collision',[2,2],[1,1]),('zero_axis',[2],[0]),('row_broadcast',[2,3],[0,1]),('column_broadcast',[3,2],[1,0]),('holey_four_way_collision',[4,4],[2,2]),('rank6_zero_axis',[2]*6,[0,1,2,4,8,16]),('rank6_binomial_counts',[2]*6,[1]*6),('rank6_collision_vector_tail_holes',[2]*6,[1,1,2,4,8,32]),('rank6_all_zero',[2]*6,[0]*6)]
+ result=[]
+ for dtype in(5,6):
+  finite={5:[0x3c00,0xc000,0x4300,0x3400],6:[0x3f80,0xc000,0x4060,0x3e80]}[dtype]
+  positives={5:[0x3c00,0x4000,0x4200,0x4400],6:[0x3f80,0x4000,0x4040,0x4080]}[dtype]
+  mixed={5:[0x7e01,0xfe02,0x7c01,0xfc02,0x7c00,0xfc00,0,0x8000,1,0x8001,0x03ff,0x83ff,0x3c00,0xbc00,0x3555,0xb555],6:[0x7fc1,0xffc2,0x7f81,0xff82,0x7f80,0xff80,0,0x8000,1,0x8001,0x007f,0x807f,0x3f80,0xbf80,0x3eab,0xbeab]}[dtype]
+  for label,shape,strides in layouts:
+   addresses=[sum(i*s for i,s in zip(c,strides))for c in itertools.product(*(range(n)for n in shape))]
+   extent=max(addresses)+1;count=math.prod(shape);multiplicities=[addresses.count(i)for i in range(extent)]
+   need(len(addresses)==count and len(set(addresses))<count,'genuine overlapping addresses')
+   for route in('identity','direct_view'):
+    for pattern,bits in(('positive_integers',positives),('mixed_special',mixed),('signed_zero',[0,0x8000])):
+     index=len(result);row=report['cases'][index];identifier='d%d-%s-%s-%s'%(dtype,label,route,pattern)
+     need(row['id']==identifier and row['dtype']==dtype and row['route']==route and row['pattern']==pattern and row['layout']==dict(label=label,shape=shape,stride=strides,offset=1),'independent complete population order')
+     need(row['size']==count and row['physical_extent']==extent and row['all_relative_physical_addresses']==addresses and row['exact_integer_physical_multiplicities']==multiplicities,'whole logical-to-physical multiplicity map')
+     physical=[0x3555]*(extent+4)
+     for address in set(addresses):physical[1+address]=finite[address%4]
+     leaf=dict(shape=shape,stride=strides,storage_offset=1,storage_bytes=2*len(physical),version=0,words=[physical[1+a]for a in addresses],physical_words=physical)
+     need(row['leaf']==row['view']==row['leaf_after']==leaf and row['inputs_unchanged'],'whole physical leaf including exact unpadded capacity')
+     need(len(row['clones'])==len(row['clones_after'])==2 and row['clones_after']==row['clones'],'both complete unchanged clones')
+     for clone in row['clones']:
+      need(clone['shape']==shape and clone['storage_offset']==0 and clone['storage_bytes']==2*count and clone['version']==0 and clone['words']==leaf['words']and physical_words(clone['words'],shape,clone['stride'],0,count)==clone['physical_words'],'observed preserve-format clone geometry and all words')
+     need(len(row['steps'])==len(row['actual_incoming'])==len(row['seeds_after'])==3,'all original backwards')
+     for step,rotation in zip(row['steps'],(0,5,11)):
+      i=step['index'];need(i in(0,1,2),'actual original step')
+      seed_words=[bits[(j+rotation)%len(bits)]for j in range(count)];seed_strides=[2*s for s in canonical(shape)]
+      seed_addresses=[1+sum(j*s for j,s in zip(c,seed_strides))for c in itertools.product(*(range(n)for n in shape))]
+      seed_physical=[0x3555]*(max(seed_addresses)+4)
+      for address,word in zip(seed_addresses,seed_words):seed_physical[address]=word
+      seed=dict(shape=shape,stride=seed_strides,storage_offset=1,storage_bytes=2*len(seed_physical),version=0,words=seed_words,physical_words=seed_physical)
+      need(step['seed']==row['seeds_after'][i]==seed and step['seed_words']==seed_words and step['incoming']==row['actual_incoming'][i],'all original seed words and observed incoming')
+      need(len(step['clones'])==2 and len(step['held'])==3*(i+1)and bool(step.get('cleared'))==(i==1),'three gradients and original clear sequence')
+      for gradient in[step['leaf'],*step['clones'],*step['held']]:
+       need(gradient['shape']==shape and gradient['stride']==canonical(shape)and gradient['storage_offset']==0 and gradient['storage_bytes']==2*count and gradient['words']==gradient['physical_words'],'entire observed contiguous gradient storage')
+      for matrix in(step['same_tensor_identity'],step['same_storage_identity']):
+       need(len(matrix)==len(step['held'])and all(len(r)==len(matrix)for r in matrix)and all(type(v)is bool for r in matrix for v in r),'complete held identity matrix')
+     need([s['index']for s in row['steps']]==[0,1,2]and len(row['held_final'])==9,'whole ordered three-step lifecycle')
+     result.append(dict(id=identifier,dtype=dtype,population=dtype,original_row=index,original_reference_status=report['status'],expected=row))
+ need(len(result)==108 and len({x['id']for x in result})==108,'all108 cases without exclusions')
+ return result
+

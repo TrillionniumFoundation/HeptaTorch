@@ -1,0 +1,52 @@
+  try:
+   layout=expected['layout'];shape=layout['shape'];strides=layout['stride'];offset=layout['offset'];dtype=case['dtype']
+   leaf_spec=expected['leaf'];capacity=len(leaf_spec['physical_words'])
+   leaf=create(shape,strides,words_hex(leaf_spec['physical_words']),'overlapping-leaf',offset)
+   original_leaf=read_value(leaf);check_tensor_actual(original_leaf,leaf_spec,dtype,'all original overlapping leaf bytes')
+   for step in expected['steps']:
+    spec=step['seed'];seed=create(spec['shape'],spec['stride'],words_hex(spec['physical_words']),'seed-%d'%step['index'],spec['storage_offset']);seeds.append(seed)
+    check_tensor_actual(read_value(seed),spec,dtype,'entire fixed holey seed')
+   need(call((202,1,1,leaf),'enable-grad')['value']==leaf,'enable actual leaf gradient preserves its public handle')
+   view=None;current=leaf
+   if expected['route']=='direct_view':
+    geo=raw_geometry(dtype,shape,strides,offset,capacity)
+    view=call((211,1,1,leaf,wire.Payload(geo),len(geo),0,0),'overlapping-direct-view')['value'];need(view>0,'actual overlapping direct view')
+    current=view;check_tensor_actual(read_value(view),expected['view'],dtype,'entire direct alias geometry')
+   for depth in range(2):
+    current=call((60020,1,1,current,0,0,0,0),'clone-%d'%depth)['value'];need(current>0,'actual nonaliasing typed clone');clones.append(current)
+    check_tensor_actual(read_value(current),expected['clones'][depth],dtype,'observed forward clone including permutation')
+    need(call((60025,1,8,current,0,0,0,0),'retain-%d'%depth)['value']==1,'actual clone retain')
+    need(call((60025,1,9,current,0,0,0,0),'retained-query-%d'%depth,True)['value']==1,'retained flag and complete readonly Owner')
+   observations=[]
+   for step in expected['steps']:
+    i=step['index'];need(call((60025,1,2,current,seeds[i],1,0,0),'backward-%d'%i)['value']==1,'actual overlapping retained backward')
+    observed=[]
+    for j,(target,wanted)in enumerate(zip([leaf,*clones],[step['leaf'],*step['clones']])):
+     family=60020 if j==0 else 60025
+     token=call((family,1,3,target,0,0,0,0),'gradient-%d-%d'%(i,j))['value'];need(token>0,'actual bound gradient');held.append(token)
+     actual=read_value(token);check_tensor_actual(actual,wanted,dtype,'step%d gradient%d'%(i,j));observed.append(actual)
+    held_observed=[read_value(token)for token in held]
+    for j,(actual,wanted)in enumerate(zip(held_observed,step['held'])):check_tensor_actual(actual,wanted,dtype,'step%d held%d'%(i,j))
+    tensor_ids=[(t['node'],t['descriptor_words'][40])for t in held_observed]
+    storage_ids=[t['descriptor_words'][27]for t in held_observed]
+    tensor_alias=[[a==b for b in tensor_ids]for a in tensor_ids];storage_alias=[[a==b for b in storage_ids]for a in storage_ids]
+    need(tensor_alias==step['same_tensor_identity']and storage_alias==step['same_storage_identity'],'all actual held tensor and storage identities')
+    observations.append(dict(index=i,gradients=observed,held=held_observed,same_tensor_identity=tensor_alias,same_storage_identity=storage_alias))
+    if step.get('cleared'):
+     for j,target in enumerate([leaf,*clones]):
+      family=60020 if j==0 else 60025
+      need(call((family,1,4,target,0,0,0,0),'clear-gradient-%d'%j)['value']==1,'original complete gradient clear sequence')
+   held_final=[read_value(token)for token in held]
+   for j,(actual,wanted)in enumerate(zip(held_final,expected['held_final'])):check_tensor_actual(actual,wanted,dtype,'final held%d'%j)
+   final_leaf=read_value(leaf);check_tensor_actual(final_leaf,expected['leaf_after'],dtype,'immutable complete leaf after all backwards')
+   final_seeds=[read_value(token)for token in seeds]
+   for j,(actual,wanted)in enumerate(zip(final_seeds,expected['seeds_after'])):check_tensor_actual(actual,wanted,dtype,'immutable complete seed%d'%j)
+   final_clones=[read_value(token)for token in clones]
+   for j,(actual,wanted)in enumerate(zip(final_clones,expected['clones_after'])):check_tensor_actual(actual,wanted,dtype,'immutable complete clone%d'%j)
+   final_view=None if view is None else read_value(view)
+   if final_view is not None:check_tensor_actual(final_view,expected['view'],dtype,'immutable direct-view alias')
+   for i,token in enumerate(reversed(held)):call((147,1,5,token,0,0,0,0),'release-held-%d'%i)
+   for i,token in enumerate(reversed(clones)):call((60025,1,7,token,0,0,0,0),'release-clone-%d'%i)
+   if view is not None:call((211,1,4,view,0,0,0,0),'release-view')
+   call((211,1,4,leaf,0,0,0,0),'release-leaf')
+   for i,token in enumerate(seeds):call((147,1,5,token,0,0,0,0),'release-seed-%d'%i)
