@@ -1313,3 +1313,11 @@ owned-rmsprop-default3542-source: owned-rmsprop3532-source
 	python3 -I -S -B tools/current_runtime/owned_rmsprop_default3542_v1/compose.py \
 	  --parent "$(OWNED_RMSPROP3532_SOURCE_OUTPUT)/aggregate.hepta" \
 	  --output "$(OWNED_RMSPROP_DEFAULT3542_SOURCE_OUTPUT)"
+
+# Recover and compare all 31 saved RMSprop scalar-state dtype cases.
+OWNED_RMSPROP_DEFAULT3542_PUBLIC_REPLAY_OUTPUT ?= build/owned-rmsprop-default3542-public-replay
+.PHONY: owned-rmsprop-default3542-public-replay
+owned-rmsprop-default3542-public-replay:
+	python3 -I -S -B tests/owned_rmsprop_default3542_public_v1/recover_evidence.py \
+	  --repository "$(CURDIR)" \
+	  --output "$(OWNED_RMSPROP_DEFAULT3542_PUBLIC_REPLAY_OUTPUT)"

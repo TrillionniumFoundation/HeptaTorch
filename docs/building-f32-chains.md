@@ -164,3 +164,15 @@ The public matrix covers the original math suite's 25 F32-scalar-step-compatible
 `make owned-rmsprop-default3542-source` extends the checked public3532 source with an ambient F32/F64 setting consumed by RMSprop's lazy scalar step. The target depends on `owned-rmsprop3532-source`, so shared parents are built once when both targets are requested. Set `OWNED_RMSPROP_DEFAULT3542_SOURCE_OUTPUT` to a fresh output directory. Only first state initialization uses the current setting; existing states keep their actual dtype across later setting changes.
 
 The complete3542 source is 11,479,796 bytes with SHA256 `e2585890eb2a43c5ad64e7f37384c2dea48f57c90725b1a0c5adedfebc4fce9d`. Root actually recomposed the math3487, public3532 and default3542 stages from the recovered whole joint3471 image: all three exact source hashes and complete parent byte inverses passed. See [the source contract](../tools/current_runtime/owned_rmsprop_default3542_v1/README.md) and [actual root source chain](../reports/owned_rmsprop_default3542_v1/root-source-chain-v1/README.md). The setting currently serves RMSprop scalar state; other factories and optimizers are not covered by this setting. Native and numerical acceptance bind their own exact image.
+
+## Replay all public RMSprop scalar-state dtype observations
+
+`make owned-rmsprop-default3542-public-replay` reconstructs all 332 saved observation files, checks their complete identities, and runs the unchanged comparator over all 31 cases, 154 cycles and 1,740 snapshots. It verifies 7,691 public response frames, 19,140 metadata fields, 5,488 F32 words and 16 F64 scalar-step words, including the unchanged original 29-case regression. This target uses the Python standard library and replays saved data; it does not compile or execute the native image or import Torch.
+
+The default fresh output is `build/owned-rmsprop-default3542-public-replay`. To select another empty directory, including a path containing spaces:
+
+```sh
+make -j8 owned-rmsprop-default3542-public-replay OWNED_RMSPROP_DEFAULT3542_PUBLIC_REPLAY_OUTPUT='/tmp/heptatorch scalar state review'
+```
+
+The retained build reports bind the original complete 3,542-function HIA source and its paired native image. This closes public F32/F64 scalar-step state behavior for F32 RMSprop parameters; full F64 parameter arithmetic and general `torch.set_default_dtype` remain separate contracts.
