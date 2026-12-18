@@ -1,0 +1,5 @@
+# Unchanged public192 pure comparison on corrected N-D3618
+
+The complete original pure comparison, frame decoder/replay, audit guard, source gate and resource wrapper are byte exact. The entire original public96 pure156 source gate remains reconstructed and executed, followed by the full current public192 source gate. The only producer-admission edits bind the exact new 268-source producer, staged bootstrap, complete admission seed and its two declared native intent fields. Full previous inverse records are retained before the new explicit edits. No case, expected value, tolerance, NaN payload or signed-zero rule changes.
+
+The current exact candidate is source a5a01d…902b / native dd3b5130…84002 / pair 7f9051…93d4. All 192 cases, 384 successful backward cycles, 2,850 snapshots, 34,200 fields, complete raw I64 values and all actual frames must pass against the one original fixed reference. Both actual and replayed comparison reports must agree. This prepared source grants no numerical qualification. The original188-difference failure is retained and the private14/Owner qualification remains open.

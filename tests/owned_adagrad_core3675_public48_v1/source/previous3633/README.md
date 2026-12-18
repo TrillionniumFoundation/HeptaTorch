@@ -1,0 +1,21 @@
+# Dense Adagrad: 48 normal public API traces
+
+This package observes ordinary dense CPU `torch.optim.Adagrad` behavior through the existing public Tensor and owned-optimizer protocol. It has 48 frozen cases, 384 cycles and 3,450 Tensor snapshots. Each native snapshot exposes twelve fields. The independent fixed reference archives its original fourteen fields; native `is_view` and full `storage_hex` are outside this public comparison. The separate legacy fourteen-field/Owner qualification remains open.
+
+The production source is the complete 3,633-function runtime, SHA256 `de0f20d8118312b241c916ee3c9a6a91502ec57916398749217b8bdd6c413577`. Two fresh complete builds produced the same 13,275,136-byte image, SHA256 `07c9d2edc32331c14549c4ec4c5c02b44c71a826d46455b19319148bc50c6c3a`. Their 32 units, 103 complete products, 33 compiler/link processes per build, original four supervised phases and all original limits are required for admission. A completed build alone grants no numerical API qualification.
+
+## Frozen reference and numeric scope
+
+The reference is the already completed job `1a28a80a33f-774e-61d5`. Its exact 2,713,146-byte Adagrad report has SHA256 `f3b095467f471966c1ae4c714968720b40803378b82c3d3b4c62d09e88678f68`. The complete reference producer, all original eleven provenance predicates, exact private interpreter, original strict lock, full 17,467-file/12,567-member before-and-after custody and original 1,200-second process budget are preserved. Its wheel is PyTorch `2.15.0+cpu`, build `d0f2af8b66b20da4baa50644c0cd3f887a2eae2e`; the inventory commit is separately `31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457`. This package reuses those completed observations and does not resample any old reference.
+
+The 32-case option product crosses F32/F64 parameters, learning-rate decay, weight decay, initial accumulator and maximize. Sixteen additional cases cover scalar, empty, matrix and length-17 tensors; zero learning rate; zero epsilon with positive initial accumulator; mixed parameter dtypes; complete parameter-group overrides; added-group lazy state; and F32/F64 default scalar dtype changes while existing step state retains its dtype. Constructor state is eager, including when gradients are absent. Added groups initialize state on their first defined gradient. Both initializers use the constructor default accumulator value, while group overrides are still read back exactly.
+
+The frozen policy requires exact F32 and F64 words, including signed zero, and exact public metadata. There is no numeric tolerance. Cases and policy were frozen before the fixed-reference run. Existing Adam and RMSprop matrices and their historical results are retained separately; this new matrix does not replace them or transfer their qualification to this image.
+
+## Complete saved traffic
+
+The native observer uses only stdin/stdout. It records each literal factory request, all binary64 default and group options, group membership, four independent state-slot pairs, gradient identities, actual scalar dtype reads/writes, all twelve public Tensor fields, and normal successful releases. No process-memory reader, machine-code analysis or lifecycle-error probe is present in the executed path.
+
+The pure comparer consumes both complete saved streams and their whole frame ledger. It checks opcode 97 configuration words and raw input bytes; opcodes 71–79 including eager/lazy state; opcode 91 identities across None, zero, assignment and reuse; opcodes 60080/60081; and every Tensor snapshot for its actual handle. A separate census derives every opcode count, frame count and snapshot count from the frozen action plan. All frames must be consumed. The comparer imports no Torch and launches no backend.
+
+The source checker verifies every source file, complete forward/reverse derivations, unchanged reference bytes, exact production binding and finite in-memory saved-packet checks. These fixture checks qualify the reader source only. Actual native execution followed by the complete fixed-reference join is still required for a numerical claim. Native qualification is limited to this finite dense CPU matrix and this exact image; it is not full `torch.set_default_dtype`, sparse, fused, foreach, differentiable, accelerator or complete PyTorch coverage.
