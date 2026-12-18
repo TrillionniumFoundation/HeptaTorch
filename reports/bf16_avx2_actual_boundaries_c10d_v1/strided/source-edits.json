@@ -1,0 +1,32 @@
+[
+  {
+    "before": "  for size in SIZES:\n   for name,pattern in PATTERNS.items():\n    bits=[pattern[i%len(pattern)]for i in range(size)]\n    seed=torch.tensor([signed(x,16)for x in bits],dtype=torch.int16).view(torch.bfloat16)\n    need(words(seed)==bits,\"exact complete input bits\")\n    added=seed+seed;inplace=seed.clone();inplace.add_(seed)\n    leaf=torch.zeros(size,dtype=torch.bfloat16,requires_grad=True)\n    leaf.backward(seed);first=words(leaf.grad);version1=leaf.grad._version\n    leaf.backward(seed);second=words(leaf.grad);version2=leaf.grad._version\n    report[\"cases\"].append(dict(size=size,pattern=name,seed_words=bits,add_words=words(added),\n     inplace_words=words(inplace),first_backward_words=first,second_backward_words=second,\n     first_version=version1,second_version=version2,gradient_strides=list(leaf.grad.stride())))\n  for size in SIZES:\n   for word in [0x7f800001,0xff800001,0x7fc00000,0xffffffff]:\n    value=torch.tensor([signed(word,32)]*size,dtype=torch.int32).view(torch.float32)\n    report[\"casts\"].append(dict(size=size,float32_word=word,bfloat16_words=words(value.to(dtype=torch.bfloat16))))\n",
+    "after": "  for stride in (2,3):\n   for size in SIZES:\n    for name,pattern in PATTERNS.items():\n     bits=[pattern[i%len(pattern)]for i in range(size)]\n     backing=torch.zeros((size-1)*stride+1,dtype=torch.bfloat16)\n     seed=backing.as_strided((size,),(stride,))\n     seed.copy_(torch.tensor([signed(x,16)for x in bits],dtype=torch.int16).view(torch.bfloat16))\n     need(words(seed)==bits and seed.stride()==(stride,),\"exact strided input bits\")\n     added=seed+seed;inplace=seed.clone();inplace.add_(seed)\n     dense=seed.contiguous();dense_added=dense+dense\n     leaf=torch.zeros(size,dtype=torch.bfloat16,requires_grad=True)\n     leaf.backward(seed);first=words(leaf.grad);version1=leaf.grad._version\n     leaf.backward(seed);second=words(leaf.grad);version2=leaf.grad._version\n     need(words(seed)==bits,\"incoming seed unchanged\")\n     report[\"cases\"].append(dict(size=size,stride=stride,pattern=name,seed_words=bits,\n      add_words=words(added),inplace_words=words(inplace),dense_control_words=words(dense_added),\n      first_backward_words=first,second_backward_words=second,\n      first_version=version1,second_version=version2,gradient_strides=list(leaf.grad.stride())))\n",
+    "count": 1
+  },
+  {
+    "before": "OUT=Path(\"/tmp/heptatorch-bf16-avx2-boundaries-c10d-v1\")",
+    "after": "OUT=Path(\"/tmp/heptatorch-bf16-avx2-strided-boundaries-c10d-v1\")",
+    "count": 1
+  },
+  {
+    "before": "heptatorch.reference-only.bf16-avx2-boundaries.v1",
+    "after": "heptatorch.reference-only.bf16-avx2-strided-boundaries.v1",
+    "count": 1
+  },
+  {
+    "before": "len(report[\"cases\"])==75 and len(report[\"casts\"])==60",
+    "after": "len(report[\"cases\"])==150 and len(report[\"casts\"])==0",
+    "count": 1
+  },
+  {
+    "before": "PASS_FIXED_TORCH_BF16_BOUNDARY_DIAGNOSTICS_ONLY",
+    "after": "PASS_FIXED_TORCH_BF16_STRIDED_BOUNDARY_DIAGNOSTICS_ONLY",
+    "count": 1
+  },
+  {
+    "before": "cases_count=75,casts_count=60",
+    "after": "cases_count=150,casts_count=0",
+    "count": 1
+  }
+]
