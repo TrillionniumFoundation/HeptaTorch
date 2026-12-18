@@ -1,0 +1,7 @@
+# Complete selected original failure evidence
+
+This archive preserves 169 original regular files / 15,462,695 bytes from the first reference mode failure, validation Git v2 metadata timeout, validation Git v3 network failure, partial-tree and response diagnostics, and whole-member mode investigation. It includes all selected subprocess requests, stdout, stderr and terminal records, the failed private copied manifest, complete per-attempt reports and all three actual pip source files used to explain the umask mismatch. Both the diagnostic's initial incorrect Git-header calculation and its correction are retained.
+
+The archival job `1a28a03d698-774e-5dc0` finished with exit 0 and complete 678-byte stdout / empty stderr. Its success is archival only; no failed or timed-out preparation is reclassified. Large immutable runtime/wheel payloads, network probe response bodies and incomplete Git object databases are explicitly excluded in `original-index.json`; their full identities and original locations remain recorded.
+
+Every selected source was read before and after archival with complete byte, mode, single-link and physical identity checks. The exact 1,733,468-byte XZ was retrieved completely and independently checked for whole SHA256, CRC and EOF. All 169 tar member payloads and modes matched the original index. Seven base64 parts reconstruct that exact archive. No compiler/native/Torch task was run by archival work.
