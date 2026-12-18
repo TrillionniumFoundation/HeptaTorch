@@ -50,9 +50,11 @@ nor full PyTorch rewrite completion is granted here.
 
 ## Final cold profile and numerical entry
 
-The new profile.py fixes the final consumer to lock
-1e55a8f510f6f09f2124fb134075b34c49f082549c459a832ef4f70cd2200d0c
-(commit bff1f070f71ff844b6f75b07bf34413693b5290f). Its exact module prefix
+The current profile.py fixes the ordered final consumer v2 to lock
+89f7ce834da659844c4ea4998d39c5d4a0745a205394bac4cedc75d87cd624dd.
+The complete earlier profile is retained with an exact one-literal inverse
+under reports/f64_factory3485_final_profile_v1/ordered-consumer-v1.
+Its exact module prefix
 is hiafactory3485final. A complete partition run with this prefix exited 0,
 reconstructing all 3485 definitions into 30 units; its full report is included.
 
@@ -78,7 +80,7 @@ Generator materializer remains a separate increment.
 
 ### Actual helper validation and remaining admission
 
-The final helper-v4 run exited 0 with 9 refusal controls and 2 actual isolated
+The earlier helper-v4 run exited 0 with 9 refusal controls and 2 actual isolated
 source subprocesses. All 15 fixed cold-consumer files were read in full.
 The first child enforced its permanent hook; the caller successfully started
 the second child afterwards. Both children observed the original CPU/memory
@@ -100,3 +102,23 @@ complete its positive run on both final builds. The original 33 source gates,
 6 Generator consumers, 7 reference processes, F64 1,124 cases / 1,175 sessions,
 all 35 groups / 16,365 cases and their independent readers remain required.
 Full PyTorch rewrite completion is false.
+
+## Ordered consumer admission update
+
+The current consumer binds the deterministic source-control traversal at
+source lock be8e84b8f751c0b5cd89f71a2404c122fd939b345c264987bd98c9246b014c31.
+The original source replay assertions and full-byte report comparison remain
+unchanged. Changing the profile lock is a single exact literal replacement;
+the whole prior profile is recoverable byte for byte.
+
+The helper-v5 execution exited 0 with all original 9 refusal controls, an
+additional rejection of the complete prior unordered consumer lock, and both
+original isolated source children. It reads all 15 current consumer files.
+Its complete report is 23,221 bytes /
+637827cf6021dee2f8a378fa03a2002be73a6d326cac2622c9df54619ef48b44.
+The complete 44-member archive is 128,312 bytes /
+fd9680fd93c9f37f366cbde896391f50e8b9949063333447be2270d9cd075d55;
+all 29 bound input files, both child streams, modes, link values and full ZIP
+CRC/EOF have been read back. The previous helper and all three exact additions
+have a whole-file inverse. These are helper controls; actual pair admission
+and all original numerical qualifications remain required.

@@ -27,6 +27,7 @@ def main():
     ap.add_argument("--package", type=Path, required=True)
     ap.add_argument("--output", type=Path, required=True)
     ap.add_argument("--cold-consumer", type=Path)
+    ap.add_argument("--reject-cold-consumer", type=Path)
     ap.add_argument("--metadata-basis", type=Path)
     ap.add_argument("--profile-interface", type=Path)
     args = ap.parse_args()
@@ -129,6 +130,13 @@ def main():
     reject("duplicate JSON field", lambda: P.parse(b'{"source":1,"source":2}'))
     reject("nonfinite JSON value", lambda: P.parse(b'{"source":NaN}'))
     reject("missing original physical source", lambda: P.Inputs().bind(args.output / "absent"))
+    rejected_consumer_lock = None
+    if args.reject_cold_consumer is not None:
+        prior = args.reject_cold_consumer.resolve(strict=True)
+        prior_raw = inputs.bind(prior / "inputs.json")
+        reject("previous unordered final cold-consumer lock", lambda: P.backend(P.Inputs(), prior))
+        rejected_consumer_lock = dict(path=str(prior / "inputs.json"), bytes=len(prior_raw),
+                                     sha256=sha(prior_raw), rejected=True)
     inputs.recheck(); source_inputs.recheck()
     report = dict(schema="heptatorch.final3485.profile-helper-controls.v1",
         status="PASS_PHYSICAL_INPUT_REFUSALS_AND_SOURCE_PROCESS_ISOLATION_ONLY",
@@ -137,6 +145,7 @@ def main():
         original_source_processes=[process_one, process_two], complete_checker_inputs=inputs.records,
         checker_inputs_unchanged=True, child_sources=source_inputs.records, child_sources_unchanged=True,
         complete_actual_backend_files=backend_files,
+        rejected_complete_consumer_lock=rejected_consumer_lock,
         metadata_recipe_syntax_control=recipe_syntax,
         permanent_source_audit_hook_enforced_in_child=True, subsequent_parent_source_child_started=True,
         actual_final_cold_pair_reader_executed=False, native_artifacts_admitted=False,
