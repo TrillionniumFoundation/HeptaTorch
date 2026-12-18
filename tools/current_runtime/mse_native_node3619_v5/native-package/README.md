@@ -1,0 +1,9 @@
+# MSE3619 rank-corrected paired build
+
+This complete native package contains 271 ordinary source files: all 130 original v4 files under `basis-cold-v4/`, all 133 corrected source files under `source-package/`, seven current control/documentation files, and the manifest itself. The full original nine controller inverses run before the new whole-build inverse. The resource wrapper, original resource implementation, and frozen tool/builder lock are byte-identical to v4.
+
+The build admits source 11677464/5b59a4533856cb19be23f712406b87d8c45028aec45e3ae0cf0962bd15ca36ae and its complete 117308/bedb43be59e786c76ba7f8979ab4a5a29167a27b4695e790b2ffc1fc92e4b87b source proof. It checks the full rank correction, 3618 unchanged bodies, all five source inverses, all 133 current source identities, four rank controls, the complete rank edit record, and the exact three-instruction delta. The separate 82538/b79ba11480e0fd3f44acd122fd07f093e027632325e5a33bccb3b549120427aa original proof is read in full and must equal the unchanged nested v4 proof. Every original v4 source predicate then runs against that old proof and source6800 identity.
+
+`python3 -I -S -B verify_build.py` verifies the exact271-file population, all complete donor identities, all original inverses, the new complete build inverse, and the unchanged resource/failure constants. Run the existing `resource_build.py` interface with the original L13602 parent, eight frozen builders, exact compiler/linker, and original supervisor. Both builds must be fresh; every complete product and mode must match.
+
+The original startup 8GiB disk/3GiB memory, 4GiB output cap, reserves, 3600-second resource gate, all 1200-second build phases, and native image/object/function/instruction/stack limits remain unchanged. This package establishes no native or numerical result before its actual execution. The old six signed-zero comparison failures remain historical, and the original strict public192 matrix is unchanged.
