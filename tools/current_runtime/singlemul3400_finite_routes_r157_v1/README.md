@@ -1,0 +1,13 @@
+# Singlemul3400 finite source routing audit
+
+The frozen pure JavaScript checker interprets the actual HIA integer and branch instructions from complete function texts. It uses named symbolic descriptor fields and explicit opaque helper outcomes. It has no native-process, Torch, observer or process-memory operations, and it does not evaluate tensor values.
+
+The actual pure V8 execution completed all 1,000 declared cells: 180 binary-kind classes, 45 cached node-field classes, 16 full original record-body cases, 384 Saved relations, 201 complete Saved-check routes, 141 backward routes, one complete zero-Saved rejection chain and 32 unchanged leaf/constant boundary cases. All eight semantic source-corruption controls were rejected by the original semantic expectations; none was credited for a parser, unsupported-operation or exploration-budget failure.
+
+The equality-atom census proves that the selected binary and node-field classifications use exactly the listed operation/dtype/flag equality classes. The other checks retain their explicit ordinary-input and prior-admission premises. The zero Saved token executes the complete original `f64ad_saved_valid` → `so_saved_live` → `so_slot_lookup` rejection path without descriptor reads.
+
+For normalized single-gradient multiplication, the caller computes `seed * other` once, passes its result to the original computed-leaf helper for the requested operand, and retains the exact contribution-failure, accumulation-failure, retain and release return boundaries. Both-gradient multiplication reaches the unchanged original `mul_left` block with identical arguments. Existing addition/subtraction/division routes retain their original boundaries. This is a caller routing result; hidden helper side effects, tensor numeric equivalence, memory safety, full Owner/family invariants and broader rank/layout behavior remain outside it.
+
+`finite-review.js`, `input.json` and `execution-request.json` were full Git POST/GET frozen before the actual pure V8 call. The complete 2,643,233-byte result is stored as six contiguous text pieces. Concatenate the files in the exact order in `complete-report-transport.json`; verify every part pin and the whole SHA256 before parsing. These are literal slices of the original result bytes, with no JSON reserialization. The smaller summary does not replace those complete witnesses.
+
+The complete source bridge and its two-generation whole-body contracts are independently published at `tools/current_runtime/singlemul3400_source_bridge_r157_v1`. The audit neither reruns nor transfers its native or reference qualification.
