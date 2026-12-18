@@ -1,0 +1,81 @@
+"""Freeze the entire pure reader and preserve the original fourteen-field comparator and physical replay."""
+import argparse,ast,hashlib,importlib.util,json,stat,sys
+from pathlib import Path
+def need(v,m):
+    if not v:raise ValueError(m)
+def pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())
+def read(path):
+    a=path.lstat();need(stat.S_ISREG(a.st_mode) and not path.is_symlink() and a.st_nlink==1,'whole ordinary pure source')
+    b=path.read_bytes();z=path.lstat();need(len(b)==a.st_size and all(getattr(a,k)==getattr(z,k) for k in ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')),'complete stable pure source');return b
+def inverse(old,new,rule,count):
+    need(pin(old)==rule["original"] and pin(new)==rule["derived"] and len(rule["edits"])==count and rule["whole_original_inverse"] is True,"complete pure schema-reader inverse pins")
+    forward=old.decode()
+    for e in rule["edits"]:
+        need(forward.count(e["before"])==e["count"],"whole pure schema forward cardinality");forward=forward.replace(e["before"],e["after"])
+    back=new.decode()
+    for e in reversed(rule["edits"]):
+        need(back.count(e["after"])==e["count"],"whole pure schema inverse cardinality");back=back.replace(e["after"],e["before"])
+    need(forward.encode()==new and back.encode()==old,"every original pure source byte restored")
+def verify(root,exercise_audit=True):
+    root=Path(root);index_raw=read(root/'source-index.json');index=json.loads(index_raw)
+    files={p.name:read(p) for p in root.iterdir()}
+    need(set(files)==set(index['files'])|{'source-index.json'},'entire pure source population')
+    def locked(candidate):
+        need(set(candidate)==set(files),'whole pure source membership')
+        for n,want in index['files'].items():need(pin(candidate[n])==want,'whole pure source '+n)
+        for n,raw in candidate.items():
+            if n.endswith('.py'):ast.parse(raw)
+    locked(files)
+    need(pin(files['pure_replay.py'])==dict(bytes=7995,sha256='1ef5aeb68445cc8acb3e5996424b31284ff20532daa77c8737bf4bbc8a712bb8'),'entire original physical replay without changed frame/Owner predicates')
+    need(pin(files['compare.py'])==dict(bytes=5264,sha256='eb9034b61812f751093e357eb7c61b750c19241f2fea059fa465f903676e899b'),'entire original exact fourteen-field comparator')
+    need(pin(files['reference-lock.json'])==dict(bytes=6188,sha256='b4b2d86cbe6be9378d7f4c8ee4f497219cdfd488e5408b905a76b1b5d850fa38'),'whole original30 reference evidence pins and modes')
+    need(pin(files['resource.py'])==dict(bytes=7709,sha256='20b20146ed9bd14c3ebf2f82fe5dd0ac8ecfaa80d8bd3c21994a4ab673a71aa3') and pin(files['current_runtime_process.py'])==dict(bytes=9586,sha256='36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523'),'whole original sampled resource and process sources')
+    config=json.loads(files['config.json']);need(config['schema']=='heptatorch.class-index-ce.complete-pure-config.v1' and config['native_job']=='1a2890adb0f-774e-5370' and config['native_key']=='heptatorch-class-index-ce3432-complete-203-native-12-rollback-H-v4','new actual native identity without predecessor transfer')
+    need(config['source']==dict(bytes=11225915,sha256='1377ada407c286f3d6057166dd2ec35c89e61dfdde56a180715821ba6ded1e3c') and config['native']==dict(bytes=12636160,sha256='cdf5d5547ff72d0a8d0d7723557c775d5f3bd300433bb3987d921d5c0144520c') and config['pair']==dict(bytes=274793,sha256='c6a58a6d8721150c9b3dedac1d0603dc89f107779745294bc3176bfa4f48da15'),'whole actual current source, native and paired pins')
+    for key in ('native_outer','native_report','native_summary'):
+        row=config[key];need(type(row) is dict and set(row)=={'bytes','sha256'} and type(row['bytes']) is int and row['bytes']>0 and len(row['sha256'])==64 and all(c in '0123456789abcdef' for c in row['sha256']),'complete actual report pin '+key)
+    controls=[]
+    for name in ('compare.py','pure_replay.py','native_execution_admission.py','fixed_reference_admission.py','run.py','config.json','resource.py','current_runtime_process.py','audit_guard.py'):
+        broken=dict(files);broken[name]+=b'\n'
+        try:locked(broken)
+        except ValueError:controls.append(dict(name=name,whole_source_corruption_rejected=True))
+        else:raise ValueError('damaged whole pure source admitted: '+name)
+    inverse(files['basis-fixed-reference-admission-v1.py'],files['fixed_reference_admission.py'],json.loads(files['fixed-reference-inverse-v2.json']),2)
+    inverse(files['basis-pure-source-check-v1.py'],files['source_check.py'],json.loads(files['pure-source-check-inverse-v2.json']),3)
+    need(pin(files['basis-fixed-eleven-report.json'])==dict(bytes=17108,sha256='9b7bcb608ecc0e2316a874daa3ee0965897bd99254e36388370fc66abffe29e4'),'complete original actual eleven-predicate fixture')
+    original_provenance=json.loads(files['basis-fixed-eleven-report.json'])
+    sp=importlib.util.spec_from_file_location('ce_pure_original_provenance_schema',root/'fixed_reference_admission.py');schema=importlib.util.module_from_spec(sp);sp.loader.exec_module(schema)
+    original_scope=schema.original_environment_predicates(original_provenance,files['basis-fixed-observe.py'],need,pin)
+    need(not bool(original_provenance['oracle_provenance'] and original_provenance['mathematical_cases']),'actual prior incorrect nonzero-environment-case assumption reproduces the preserved5426 rejection')
+    provenance_controls=[]
+    for name in ('invented_environment_case','false_original_predicate','omitted_original_predicate'):
+        damaged=json.loads(files['basis-fixed-eleven-report.json'])
+        if name=='invented_environment_case':damaged['mathematical_cases']=1
+        elif name=='false_original_predicate':damaged['oracle_provenance']['checks']['direct_url_matches']=False
+        else:del damaged['oracle_provenance']['checks']['direct_url_matches']
+        try:schema.original_environment_predicates(damaged,files['basis-fixed-observe.py'],need,pin)
+        except ValueError:provenance_controls.append(dict(name=name,original_provenance_corruption_rejected=True))
+        else:raise ValueError('original provenance schema corruption admitted')
+    audit_controls=[]
+    if exercise_audit:
+        sp=importlib.util.spec_from_file_location('ce_pure_source_guard_test',root/'audit_guard.py');guard=importlib.util.module_from_spec(sp);sp.loader.exec_module(guard)
+        for event in ('subprocess.Popen','os.system','os.fork','os.forkpty','os.posix_spawn','os.exec','os.spawn'):
+            try:sys.audit(event,'synthetic-complete-source-negative-control-no-process')
+            except RuntimeError:audit_controls.append(dict(event=event,process_attempt_prevented=True))
+            else:raise ValueError('original process audit event was not rejected')
+        try:sys.audit('import','torch',None,None,None,None)
+        except RuntimeError:audit_controls.append(dict(event='import torch',Torch_import_prevented=True))
+        else:raise ValueError('Torch import audit event was not rejected')
+        need(guard.COUNTS==dict(process_attempts=7,Torch_import_attempts=1),'all eight synthetic audit controls prevented without real execution')
+    return dict(schema='heptatorch.class-index-ce.complete-pure-source.v1',status='PASS_COMPLETE_PHYSICAL_REPLAY_SOURCE_ONLY',
+        source_inputs={n:pin(b) for n,b in files.items()},source_index=pin(index_raw),source_corruptions=controls,audit_corruptions=audit_controls,
+        original_provenance_scope=original_scope,provenance_schema_controls=provenance_controls,whole_reader_inverse_preserved=True,
+        cases=203,rejection_cases=12,reference_snapshots=2667,reference_cycles=387,original_tensor_fields=14,complete_descriptor_words=84,complete_Owner_tables=8,
+        native_executed=False,Torch_executed=False,reference_recollected=False,numerical_qualification_granted=False)
+def main():
+    p=argparse.ArgumentParser(allow_abbrev=False);p.add_argument('--report',type=Path,required=True);a=p.parse_args()
+    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,'real isolated complete pure source gate')
+    report=verify(Path(__file__).resolve().parent)
+    with a.report.open('x') as f:f.write(json.dumps(report,sort_keys=True,indent=2)+'\n')
+    print(json.dumps({k:report[k] for k in ('status','cases','rejection_cases','reference_snapshots','reference_cycles','original_tensor_fields')}),flush=True)
+if __name__=='__main__':main()

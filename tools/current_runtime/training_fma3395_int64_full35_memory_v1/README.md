@@ -1,0 +1,5 @@
+# Complete input retention successor
+
+The two previous 206 preparations were killed by the host OOM mechanism. The original Inputs.recheck keeps its full list of first-read byte objects while Inputs.bind formerly replaced them with new, equal byte objects. This successor retains each original immutable snapshot after the same complete file read, parent equality, before/after physical identity, SHA256, and first-read equality checks. Nested bindings can share the parent's immutable bytes only after the original full equality assertion. No cached content substitutes for an actual read. The original recheck function remains byte-for-byte unchanged.
+
+Both complete originals and both whole-file inverse ledgers are included. The original policy, source helpers, cold readers, 206 observers, 2829 validation members, numerical expectations, Owner predicates, and all resource thresholds remain required. The executing successor paths are distinct; HERE explicitly identifies the unchanged original relative inputs. Source validation grants no native, Torch, original33, F641124/1175, or original35/16365 qualification.

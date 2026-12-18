@@ -1,0 +1,3 @@
+# Fresh original206 attempt with bounded input retention
+
+The two actual OOM cancellations remain recorded. This successor checks their full physical runtime terminal files and original journal, verifies that no current process refers to the v3 outputs, and uses a new output identity. The original v3 controller is fully recovered by the explicit inverse. All original cold, FE97 and 206 checks and all budgets remain. Only the whole preparation Inputs implementation changes to retain verified immutable snapshots instead of accumulating a second full copy during final reread. Every full file is still physically reread. No native or Torch result is claimed by this request.
