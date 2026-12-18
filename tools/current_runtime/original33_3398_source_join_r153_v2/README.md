@@ -1,0 +1,9 @@
+# Original 33 source checks: exact Generator dependency supplement
+
+This successor retains the complete 188-file source candidate published at b0d23337c44bb16bf525ce3b898d1f82d639fddc. The supplemental three-file repair is published at d2de0adf6302a5cdd37562398c6a2de2101e6c2d under reports/generator3398_cold_reader_fix_r154_v1. It changes one Generator cold-reader identity literal, appends its whole-file inverse to the existing 52 chains, and updates only the configuration ledger digest. The remaining 185 files are byte-identical.
+
+The frozen H request runs the original 33 source admission checks on source 8773b0a310d93b889d211ac871583e132dc277cfba90f57913161d573ce5204d and the existing feed4de3dc2072c1a2b739df7e6eba9a6a244ced5b608f971186a54768fe3819 native image metadata. It does not run the native image, Torch, or a process observer. It preserves all original predicates and denominators: 33 source stages, 35 groups, 16,365 cases, and the 1,124/1,175 mandatory F64 cases/sessions.
+
+The H2 controller derives from the whole frozen H1 controller through four explicit reversible source edits: separate base-package identity, complete three-file supplemental loading, and two fresh output-root literals. Its original preflight command and outcome assertions are unchanged. A local read-only replay executed the exact 26 loading statements and reconstructed the complete final 19,628,991-byte package with SHA256 b12cfa39d31b8f7d15c6ae023b975f93a3217b6c33a0f14f5558912b6a13fd6a. This replay did not execute any original33 stage.
+
+The earlier H1 request was frozen but never launched. H1 files and the base package are preserved. H2 has its own fresh output root and stable idempotency key. Each real source-stage failure must remain a failure. Universal family noninterference, full original35, default promotion, and completion of a full PyTorch rewrite remain unqualified.
