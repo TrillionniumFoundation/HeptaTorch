@@ -1,0 +1,294 @@
+{
+  "schema": "heptatorch.root-case12-source-review-and-checkout-drift.v1",
+  "producer": {
+    "blob": "b1382fcba57722610fdb32f1586e9b15c5199061",
+    "bytes": 2332959,
+    "sha256": "09a5d235e4550fad26018a27be3be15b820f270a0270548469ff7660acebad27"
+  },
+  "complete_root_review_program": "function reviewCase12RecoverySources(p,wholeOriginalInputs,identity){\n const need=(x,m)=>{if(!x)throw Error(\"case12 root review: \"+m)},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),ev=s=>new Function(\"return (\"+s+\");\")();\n const files=Object.fromEntries(p.files.map(f=>[f.path,f.content])),ledger=JSON.parse(files[p.directory+\"/source-edits.json\"]),contract=JSON.parse(files[p.directory+\"/source-contract.json\"]),derive=ev(p.tools.deriveWholeCode),defs=ev(p.tools.topDefinitionsCode),derivations=[];\n for(const[path,pin]of Object.entries(contract.fixed_inputs)){const got=identity(wholeOriginalInputs[path]);need(got.bytes===pin.bytes&&got.sha256===pin.sha256,\"whole fixed source \"+path);}\n for(const r of ledger.records){\n  need(wholeOriginalInputs[r.parent_path]===r.original_source,\"entire original source from fresh remote \"+r.parent_path);\n  const actual=derive(identity,r.original_source,r.edits);\n  need(actual.source===files[r.path],\"whole derived source \"+r.path);\n  for(const field of [\"original_source\",\"original\",\"derived\",\"edits\",\"stages\",\"positions\"])need(eq(actual.record[field],r[field]),\"whole ledger field \"+field);\n  if(r.path.endsWith(\".py\")){\n   const old=defs(r.original_source),fresh=defs(actual.source);\n   need(eq(Object.fromEntries(Object.entries(old).map(([n,b])=>[n,identity(b)])),r.complete_original_definitions),\"all original full definition identities\");\n   for(const[n,pin]of Object.entries(r.preserved_complete_definitions))need(old[n]===fresh[n]&&eq(identity(old[n]),pin),\"whole unchanged original function \"+n);\n   for(const[n,field]of [[\"validate_reports\",\"complete_original_cold_report_validator\"],[\"validate_case12_reports\",\"complete_new_case12_report_link_validator\"],[\"complete_payload_census\",\"complete_new_critical_payload_census\"]]){const row=ledger[field];need(fresh[n]===row.source&&eq(identity(fresh[n]),{bytes:row.bytes,sha256:row.sha256}),\"whole named new/original function \"+n);}\n   need(old.validate_reports===fresh.validate_reports,\"complete original validator unchanged\");\n  }\n  derivations.push({path:r.path,...actual.proof});\n }\n const originalContract=JSON.parse(ledger.records.find(r=>r.path.endsWith(\"/source-contract.json\")).original_source);\n for(const [name,pin]of Object.entries(originalContract.archived_source_pins))need(eq(contract.archived_source_pins[name],pin),\"original archived source pin \"+name);\n need(Object.keys(originalContract.archived_source_pins).length===216&&Object.keys(contract.archived_source_pins).length===674,\"all original216 inside full674\");\n const originalCase12=JSON.parse(wholeOriginalInputs[contract.original_case12_contract_path]);\n need(eq(originalCase12,contract.original_case12_contract),\"fixed original actual case12 contract\");\n const expected={...originalCase12.fixed_inputs};\n for(const[n,row]of Object.entries(originalCase12.local_inputs))expected[\"tests/scoped_main_typed_triangle_case12_v1/\"+n]=row;\n expected[contract.original_case12_contract_path]=identity(wholeOriginalInputs[contract.original_case12_contract_path]);\n expected[contract.source_workflow]=identity(wholeOriginalInputs[contract.source_workflow]);\n need(eq(expected,contract.archived_source_pins),\"entire674 pin map exact complete original source contract\");\n for(const field of [\"max_tar_bytes\",\"maximum_payload_bytes\",\"max_report_bytes\",\"maximum_bundles\",\"maximum_parts\",\"part_bytes\",\"prepared_max_members\",\"max_member_bytes\",\"max_total_uncompressed_bytes\"])need(contract[field]===originalContract[field],\"original budget \"+field);\n need(contract.maximum_selected_files===384+Object.keys(contract.additional_complete_members).length&&Object.keys(contract.additional_complete_members).length===26,\"explicit full additional26 population\");\n need(Object.keys(contract.critical_transport_members).length===66&&contract.critical_json_reports.length===16,\"complete69 transport population\");\n need(p.complete_original_case12_qualifier===wholeOriginalInputs[\"tests/scoped_main_typed_triangle_case12_v1/qualify.py\"]&&p.complete_original_case12_launcher===wholeOriginalInputs[\"tests/scoped_main_typed_triangle_case12_v1/launch.py\"],\"entire source used for human original report-link review\");\n const wf=JSON.parse(files[p.workflow_path]),oldwf=JSON.parse(p.complete_original_receiving_workflow);\n const gen=ev(p.complete_workflow_generator)(identity,p.complete_original_receiving_workflow,files[p.directory+\"/source-contract.json\"],Object.fromEntries(p.files.filter(f=>f.path.startsWith(p.directory+\"/\")).map(f=>[f.path.slice(p.directory.length+1),f.content])));\n need(JSON.stringify(gen.workflow,null,2)+\"\\n\"===files[p.workflow_path]&&gen.newAdmissionSource===p.complete_new_admission_source,\"complete generated workflow/new gate\");\n const wd=derive(identity,p.complete_original_receiving_workflow,p.complete_workflow_derivation.edits);\n need(wd.source===files[p.workflow_path],\"entire workflow forward/inverses\");\n for(const [name,job]of Object.entries(wf.jobs)){\n  need(job.steps.length===7&&job[\"timeout-minutes\"]===oldwf.jobs[name][\"timeout-minutes\"]&&job[\"timeout-minutes\"]===30,\"unchanged old job deadline\");\n  need(job.steps[1].run===oldwf.jobs[name].steps[1].run&&job.steps.at(-1).run===oldwf.jobs[name].steps.at(-1).run,\"whole original admission and artifact finalizer\");\n  need(!job.env,\"no job-level runner-context dependency\");\n }\n need(wf.jobs.parts.strategy[\"max-parallel\"]===8,\"original part concurrency\");\n return{schema:\"heptatorch.root-case12-recovery-complete-source-review.v1\",status:\"PASS_COMPLETE_SOURCE_DERIVATION_WITH_CURRENT_CHECKOUT_DRIFT_BLOCKING_RELEASE\",complete_fixed_inputs:Object.keys(contract.fixed_inputs).length,derivations,workflow_derivation:wd.proof,complete_original_functions_preserved:Object.keys(ledger.records[0].preserved_complete_definitions).length,original_cold_validator:identity(ledger.complete_original_cold_report_validator.source),archived_pins:{original:216,entire:674},original_budgets: Object.fromEntries([\"max_tar_bytes\",\"maximum_payload_bytes\",\"max_report_bytes\",\"maximum_bundles\",\"maximum_parts\",\"part_bytes\",\"prepared_max_members\",\"max_member_bytes\",\"max_total_uncompressed_bytes\"].map(n=>[n,contract[n]])),complete_export_files:69,entire_original_report_semantics_read_by_root:true,actual_Python_execution:false,actual_archive_received:false,original_native_reexecuted:false,remaining_release_gate:\"Pin and materialize original c94 inputs in temporary CI checkout: current contract.json and original case12 workflow have changed.\",production_qualification:\"HOLD\"};\n}",
+  "actual_complete_review": {
+    "schema": "heptatorch.root-case12-recovery-complete-source-review.v1",
+    "status": "PASS_COMPLETE_SOURCE_DERIVATION_WITH_CURRENT_CHECKOUT_DRIFT_BLOCKING_RELEASE",
+    "complete_fixed_inputs": 22,
+    "derivations": [
+      {
+        "path": "tools/scoped_main_typed_triangle_case12_report_parts_v1/receive.py",
+        "complete_forward": true,
+        "complete_global_inverse": true,
+        "complete_position_inverse": true,
+        "edit_count": 24,
+        "individual_replacements": 27
+      },
+      {
+        "path": "tools/scoped_main_typed_triangle_case12_report_parts_v1/source-contract.json",
+        "complete_forward": true,
+        "complete_global_inverse": true,
+        "complete_position_inverse": true,
+        "edit_count": 1,
+        "individual_replacements": 1
+      }
+    ],
+    "workflow_derivation": {
+      "complete_forward": true,
+      "complete_global_inverse": true,
+      "complete_position_inverse": true,
+      "edit_count": 1,
+      "individual_replacements": 1
+    },
+    "complete_original_functions_preserved": 20,
+    "original_cold_validator": {
+      "bytes": 29907,
+      "sha256": "44b43451b2c47fcaab1de59302e68cfbba34ae2051304b69e70bdc8abf20619c"
+    },
+    "archived_pins": {
+      "original": 216,
+      "entire": 674
+    },
+    "original_budgets": {
+      "max_tar_bytes": 8589934592,
+      "maximum_payload_bytes": 201326592,
+      "max_report_bytes": 67108864,
+      "maximum_bundles": 3,
+      "maximum_parts": 192,
+      "part_bytes": 1048576,
+      "prepared_max_members": 512,
+      "max_member_bytes": 268435456,
+      "max_total_uncompressed_bytes": 536870912
+    },
+    "complete_export_files": 69,
+    "entire_original_report_semantics_read_by_root": true,
+    "actual_Python_execution": false,
+    "actual_archive_received": false,
+    "original_native_reexecuted": false,
+    "remaining_release_gate": "Pin and materialize original c94 inputs in temporary CI checkout: current contract.json and original case12 workflow have changed.",
+    "production_qualification": "HOLD"
+  },
+  "complete_fresh_original_inputs": [
+    {
+      "path": "tools/explicit2492_companion_failure_recovery_v1/recover.py",
+      "bytes": 38994,
+      "sha256": "fa14d3996a93bcc75df2e765d27bd65eb7ea41883937269284800ff7054b9b29",
+      "ref": "3af8a591c67c123230a9b471d441406de87e98cf",
+      "complete_remote_read": true
+    },
+    {
+      "path": "tools/explicit2492_companion_failure_recovery_v1/source-edits.json",
+      "bytes": 92583,
+      "sha256": "fc6550397fa7569a8a2ac17775db47a33e0751d2ac4197491c4928f2619d96d9",
+      "ref": "3af8a591c67c123230a9b471d441406de87e98cf",
+      "complete_remote_read": true
+    },
+    {
+      "path": "tools/scoped_boundary_failure_recovery_v1/recover.py",
+      "bytes": 27161,
+      "sha256": "199b317f83fa7bb0f33888c450e676b46933047f9fdc6b09716591084ce1c177",
+      "ref": "3af8a591c67c123230a9b471d441406de87e98cf",
+      "complete_remote_read": true
+    },
+    {
+      "path": "tools/current_runtime/common2817_cold_v1/export.py",
+      "bytes": 3600,
+      "sha256": "91d0fc8a72157984d9e65ff270181629e5d4df9ddb9f81f2608cf2f5cfe5a474",
+      "ref": "3af8a591c67c123230a9b471d441406de87e98cf",
+      "complete_remote_read": true
+    },
+    {
+      "path": "tools/typed3104_payload_parts_v1/receive.py",
+      "bytes": 60161,
+      "sha256": "a50c77606e79f38f02e0651f57e3215509d49c157508fab819e24c7ea6e36d32",
+      "ref": "3af8a591c67c123230a9b471d441406de87e98cf",
+      "complete_remote_read": true
+    },
+    {
+      "path": "tools/typed3104_payload_parts_v1/source-contract.json",
+      "bytes": 35782,
+      "sha256": "a780aafa57bbef121c2c0f74a9b06d8f6266d76f439249164fc4d566030e38f6",
+      "ref": "3af8a591c67c123230a9b471d441406de87e98cf",
+      "complete_remote_read": true
+    },
+    {
+      "path": ".github/workflows/hia-scoped-main-typed-triangle-cold.yml",
+      "bytes": 29962,
+      "sha256": "a8f69c343aa8e798918e8edf2316f9f34633f72a96d4b97bbdcd4eeae304ec54",
+      "ref": "3af8a591c67c123230a9b471d441406de87e98cf",
+      "complete_remote_read": true
+    },
+    {
+      "path": "tools/current_runtime/scoped_main_typed_triangle_cold_v1/export.py",
+      "bytes": 3618,
+      "sha256": "37cf2f16fb8a2fffa1c55a43f1cf21f6289914bb130a5b0fd78dbae4374495fd",
+      "ref": "3af8a591c67c123230a9b471d441406de87e98cf",
+      "complete_remote_read": true
+    },
+    {
+      "path": "tools/current_runtime/scoped_main_typed_triangle_cold_v1/cold.py",
+      "bytes": 47620,
+      "sha256": "17456ce937635a5fe69ab15e16153a3108ba4ed94ee6aea451f0b39e6f609810",
+      "ref": "3af8a591c67c123230a9b471d441406de87e98cf",
+      "complete_remote_read": true
+    },
+    {
+      "path": "tools/current_runtime/scoped_main_typed_triangle_cold_v1/source-contract.json",
+      "bytes": 56233,
+      "sha256": "ca14181c836e62792ed239cb799bb294a71003c59a914bbd6e0a2fb64d0c9132",
+      "ref": "3af8a591c67c123230a9b471d441406de87e98cf",
+      "complete_remote_read": true
+    },
+    {
+      "path": "tools/current_runtime/nested_options_logical_v1/archive_check.py",
+      "bytes": 11302,
+      "sha256": "7d40f61924b2963d7e0fe9a0f0ecbf2f94c72ec1b1be44ff1b4a4f25f2c6a8e8",
+      "ref": "3af8a591c67c123230a9b471d441406de87e98cf",
+      "complete_remote_read": true
+    },
+    {
+      "path": "tools/archive_evidence.py",
+      "bytes": 10190,
+      "sha256": "5c2228a96c9e8fb57cd5b73d983ef0b5b1c36da26293d165deac0049b8e5b796",
+      "ref": "3af8a591c67c123230a9b471d441406de87e98cf",
+      "complete_remote_read": true
+    },
+    {
+      "path": "tools/current_runtime/scoped_main_typed_triangle_v1/source-contract.json",
+      "bytes": 17159,
+      "sha256": "4a16c4869bb64f70054c8716579f8016ad394dda9a267cde90d45f9d7f8ce847",
+      "ref": "3af8a591c67c123230a9b471d441406de87e98cf",
+      "complete_remote_read": true
+    },
+    {
+      "path": "tools/current_runtime/scoped_main_typed_triangle_cold_v1/source-edits.json",
+      "bytes": 321353,
+      "sha256": "16d57d3f4532758813a0e1217a5fbf14244d01d055499b8749e50a57ac810afa",
+      "ref": "3af8a591c67c123230a9b471d441406de87e98cf",
+      "complete_remote_read": true
+    },
+    {
+      "path": "tests/scoped_main_typed_triangle_case12_v1/contract.json",
+      "bytes": 120229,
+      "sha256": "8ba8aa0671b46e682eb14974478d4b4d78708bc349622d623d47c23154ad4d16",
+      "ref": "c94edeaed2742df9cf29467362e83972b74f78c1",
+      "complete_remote_read": true
+    },
+    {
+      "path": "tests/scoped_main_typed_triangle_case12_v1/qualify.py",
+      "bytes": 21064,
+      "sha256": "779aa932cc20d667472e4c1992ac940ec5ab449b9ca2500097de2f45e3e7ba09",
+      "ref": "3af8a591c67c123230a9b471d441406de87e98cf",
+      "complete_remote_read": true
+    },
+    {
+      "path": "tests/scoped_main_typed_triangle_case12_v1/launch.py",
+      "bytes": 11174,
+      "sha256": "2a26244a4a2d23b858ddde5284120752d666099fd94ee5576a50c7d40c7633c0",
+      "ref": "3af8a591c67c123230a9b471d441406de87e98cf",
+      "complete_remote_read": true
+    },
+    {
+      "path": ".github/workflows/hia-scoped-main-typed-triangle-case12.yml",
+      "bytes": 87895,
+      "sha256": "e3306dac7d36f9cda4d9202532a8a3513f8039ca58018dc72bf6646eee5dbff6",
+      "ref": "c94edeaed2742df9cf29467362e83972b74f78c1",
+      "complete_remote_read": true
+    },
+    {
+      "path": "tools/scoped_main_typed_triangle_cold_report_parts_v1/receive.py",
+      "bytes": 80351,
+      "sha256": "d28beea5f1a6b3137667677567d9eeef509b41aeb8fd49c6e60ab8c0689801e4",
+      "ref": "3af8a591c67c123230a9b471d441406de87e98cf",
+      "complete_remote_read": true
+    },
+    {
+      "path": "tools/scoped_main_typed_triangle_cold_report_parts_v1/source-contract.json",
+      "bytes": 107654,
+      "sha256": "b93d20496ebace0dcd77f540d27133b2f71948d582e811f6115c205814fe1c17",
+      "ref": "3af8a591c67c123230a9b471d441406de87e98cf",
+      "complete_remote_read": true
+    },
+    {
+      "path": "tools/scoped_main_typed_triangle_cold_report_parts_v1/source-edits.json",
+      "bytes": 2492581,
+      "sha256": "371bd78e803fb4e1f4d16cd500809627b99ac1898b26dab70bc1bf416889db3b",
+      "ref": "3af8a591c67c123230a9b471d441406de87e98cf",
+      "complete_remote_read": true
+    },
+    {
+      "path": "tools/scoped_main_typed_triangle_cold_report_parts_v1/README.md",
+      "bytes": 11474,
+      "sha256": "1722d2267c2be792d8147ebd4fbf1b69c57d10f35ccf6ecfae94397fb772f738",
+      "ref": "3af8a591c67c123230a9b471d441406de87e98cf",
+      "complete_remote_read": true
+    }
+  ],
+  "complete_fresh_new_files_and_old_workflow": [
+    {
+      "path": "tools/scoped_main_typed_triangle_case12_report_parts_v1/receive.py",
+      "blob": "c873c3b2b1ae245c6edc25599516a92b21a4bda5",
+      "bytes": 94352,
+      "sha256": "8a7570ceb83617b6daba9d3e597426e92510216157c6a964f50457f29c1fe22f",
+      "complete_remote_read": true
+    },
+    {
+      "path": "tools/scoped_main_typed_triangle_case12_report_parts_v1/source-contract.json",
+      "blob": "4a4db5f6732ec922a04ae5a037c43c89565ccc70",
+      "bytes": 328045,
+      "sha256": "1d705b243d3c00bd62e34811e6086a0d8b030e4737dbbf43f1a0f6dd84451bb6",
+      "complete_remote_read": true
+    },
+    {
+      "path": "tools/scoped_main_typed_triangle_case12_report_parts_v1/source-edits.json",
+      "blob": "ecd5f2bf851c761356c2869aca27f6887345f2fa",
+      "bytes": 1264895,
+      "sha256": "af0596649eec70e2e77fd75aee5ee6da3950b59cba89be3b50870c6961915c35",
+      "complete_remote_read": true
+    },
+    {
+      "path": "tools/scoped_main_typed_triangle_case12_report_parts_v1/README.md",
+      "blob": "0e648adb46fed5d470cbe235938cd63791cdb736",
+      "bytes": 7275,
+      "sha256": "1a3e14b003442ee2062e84daf71876bd0f2ec695e43551509a87927bbddf1253",
+      "complete_remote_read": true
+    },
+    {
+      "path": ".github/workflows/hia-scoped-main-typed-triangle-case12-report-parts.yml",
+      "blob": "06769364da9b410bb3a666caf625c22a401785a5",
+      "bytes": 54505,
+      "sha256": "3e7cbc3a78a35e4cde1f754ad7e79200ce4a7ba896ba7d74dc6b626971678887",
+      "complete_remote_read": true
+    },
+    {
+      "path": ".github/workflows/hia-scoped-main-typed-triangle-cold-report-parts.yml",
+      "ref": "3af8a591c67c123230a9b471d441406de87e98cf",
+      "bytes": 30889,
+      "sha256": "13a6cf375606953b4f464bd1e241823b0b70c035f35d11b782b83a48c2daff16",
+      "complete_remote_read": true
+    }
+  ],
+  "actual_two_file_drift": [
+    {
+      "path": "tests/scoped_main_typed_triangle_case12_v1/contract.json",
+      "ref": "c94edeaed2742df9cf29467362e83972b74f78c1",
+      "bytes": 120229,
+      "sha256": "8ba8aa0671b46e682eb14974478d4b4d78708bc349622d623d47c23154ad4d16"
+    },
+    {
+      "path": "tests/scoped_main_typed_triangle_case12_v1/contract.json",
+      "ref": "3af8a591c67c123230a9b471d441406de87e98cf",
+      "bytes": 120726,
+      "sha256": "31892185343ce0b97a176ba9478d4c798badf18697215efc58985d7a52f16dc6"
+    },
+    {
+      "path": ".github/workflows/hia-scoped-main-typed-triangle-case12.yml",
+      "ref": "c94edeaed2742df9cf29467362e83972b74f78c1",
+      "bytes": 87895,
+      "sha256": "e3306dac7d36f9cda4d9202532a8a3513f8039ca58018dc72bf6646eee5dbff6"
+    },
+    {
+      "path": ".github/workflows/hia-scoped-main-typed-triangle-case12.yml",
+      "ref": "3af8a591c67c123230a9b471d441406de87e98cf",
+      "bytes": 87895,
+      "sha256": "98c6776c28c2c836be406f0d1f6945de31afd112169ebd50bc884695bee50437"
+    }
+  ],
+  "explicit_release_blocker": "Original c94 source contract/workflow must be provided to original receiver from a separately fixed checkout; current head3af versions cannot satisfy immutable original pins.",
+  "no_ref_change": true
+}
