@@ -1,0 +1,51 @@
+function reviewActive122WorkflowAtRoot(I,id,H){
+ const checks=[],need=(ok,name)=>{if(!ok)throw Error("root active122 workflow: "+name);checks.push(name);},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const p=I.packet,b=p.complete_build,path=".github/workflows/hia-affinity3434-active122-application.yml",ns="tests/legacy_f32_leaf202_active122_native3434_v1";
+ need(p.complete_original_parent_workflow===I.parent,"whole independently retained parent36 source");
+ need(p.complete_original_native_workflow===I.native,"whole independently retained original native13 source");
+ const build=new Function("return ("+p.complete_generator+");")()({parent_workflow:I.parent,native_workflow:I.native,profile:I.profile,production_publication:"926fc8f70accee049e52c4db54fd5d1fafe41ac7"},id,H);
+ need(eq(build,b),"entire independent source construction matches complete submitted build");
+ const olds=I.profile.complete_files,files={...olds,"README.md":b.files[ns+"/README.md"],"contract.json":b.files[ns+"/contract.json"]};
+ const before=JSON.parse(olds["contract.json"]),c=JSON.parse(files["contract.json"]),w=JSON.parse(b.files[path]),parent=JSON.parse(I.parent),native=JSON.parse(I.native);
+ const deltas=[];
+ for(const d of b.whole_source_derivations){const original=d.file===path?I.parent:olds[d.file.slice(ns.length+1)];need(d.complete_original===original&&d.current===b.files[d.file],"complete real source endpoints "+d.file);deltas.push(H.replay(original,d.ledger,d.current));}
+ need(deltas.length===3&&deltas.reduce((n,x)=>n+x.edits,0)===13,"exact three production files and thirteen complete edits");
+ const restored=JSON.parse(files["contract.json"]);restored.local_inputs["README.md"]=before.local_inputs["README.md"];restored.application_workflow_path=before.application_workflow_path;restored.workflow_integration.status=before.workflow_integration.status;
+ need(eq(restored,before),"only README pin, own workflow path and source preparation state change in contract");
+ need(c.application_workflow_path===path&&c.workflow_integration.status==="SOURCE_ONLY_INDEPENDENT_WORKFLOW_PREPARED","unique source-only workflow binding");
+ need(c.qualification==="HOLD"&&c.runtime_qualified===false&&c.full_pytorch_rewrite_complete===false&&[c.candidate_native,c.actual_native_run,c.actual_reference_run].every(v=>v===null),"actual success remains unset");
+ need(Object.keys(c.local_inputs).length===24&&Object.keys(files).length===25,"unchanged exact production population");
+ for(const[n,pin]of Object.entries(c.local_inputs))need(eq(id(files[n]),pin),"whole final local input "+n);
+ for(const[n,raw]of Object.entries(olds))if(n!=="README.md"&&n!=="contract.json")need(files[n]===raw,"complete Python and original data preserved "+n);
+ const prov=JSON.parse(files["source-provenance.json"]);
+ need([...prov.whole_source_derivations,...prov.unchanged_entire_original_files].every(r=>r.file!=="README.md"&&r.file!=="contract.json"),"original module derivation proof has no stale documentation endpoint");
+ need(files["check.py"].includes('value["local_inputs"]')&&files["check.py"].includes('G.source_inventory(reads)'),"original source gate reads full new README pin");
+ need(Object.keys(w.jobs).join(",")==="native"&&w.jobs.native.steps.length===21,"one complete twenty-one-step job");
+ need(eq(w.permissions,native.permissions)&&eq(w.jobs.native.defaults,native.jobs.native.defaults)&&w.jobs.native["runs-on"]===native.jobs.native["runs-on"]&&w.jobs.native["timeout-minutes"]===360,"original runner permissions shell and total budget retained");
+ need(eq(w.on,{push:{branches:parent.on.push.branches,paths:[ns+"/**",path]},workflow_dispatch:parent.on.workflow_dispatch}),"independent exact path triggers");
+ need(w.concurrency.group!==parent.concurrency.group&&w.concurrency["cancel-in-progress"]===false,"independent noncancelling workflow");
+ const s=w.jobs.native.steps,map=[0,1,2,3,4,7,12,13,14,15,16,17,18,21,23,24,25,26,33,34,35],changed=new Set([0,5,6,7,13,18,19,20]);
+ need(eq(b.selected_original_step_map,map),"exact selected original step mapping");
+ for(let i=0;i<s.length;i++)if(!changed.has(i))need(eq(s[i],parent.jobs.native.steps[map[i]]),"entire inherited step "+i);
+ const nativeMap=[[1,1],[2,2],[3,4],[4,8],[5,9],[6,10],[7,11],[8,12],[9,14],[10,15],[11,16],[12,17]];
+ for(const[a,z]of nativeMap){const original=JSON.parse(JSON.stringify(native.jobs.native.steps[a])),actual=JSON.parse(JSON.stringify(s[z]));if(a===8){delete original.id;delete actual.id;}need(eq(original,actual),"whole original native gate step "+a);}
+ const sparse=s[0].with["sparse-checkout"].split("\n"),base=native.jobs.native.steps[0].with["sparse-checkout"].split("\n");
+ need(eq(sparse,[...base,ns,"tools/current_runtime/current_f32_small_reduce_validation_v1/common.py",path]),"exact original native sparse inputs plus own namespace common workflow");
+ const pre=s[5].run.match(/\nexpected = ([^\n]+)\nfields = /);need(!!pre,"complete preflight map found");const pins=JSON.parse(pre[1]);
+ need(Object.keys(pins).length===26,"exact twenty-six complete preflight inputs");
+ for(const[n,raw]of Object.entries(files))need(eq(pins[ns+"/"+n],id(raw)),"whole preflight production identity "+n);
+ need(eq(pins["tools/current_runtime/current_f32_small_reduce_validation_v1/common.py"],{bytes:9237,sha256:"ba93d9bf7b6fb2699dd38bc47403186ea6221f7a33d23a5f424e2d2069fd2188"}),"unchanged original custody common");
+ const ids=s.filter(x=>x.id).map(x=>x.id);need(new Set(ids).size===ids.length,"unique step IDs");
+ need(s[12].id==="affinity_cold"&&s[7].id==="active122_source"&&s[13].if==="always() && steps.affinity_cold.outcome == 'success' && steps.active122_source.outcome == 'success'","application requires its source admission and shared cold success");
+ for(const token of ['"source-admission", argv, 900','value["application_workflow_path"]','complete_workflow_source=workflow_raw.decode("ascii")','complete_workflow_identity=G.identity(workflow_raw)'])need(s[7].run.includes(token),"full source process and executed workflow evidence "+token);
+ need(s[7].run.includes(JSON.stringify(id(files["common.py"])))&&s[7].run.includes("PASS_SOURCE_ONLY_ACTIVE122_SHARED3434_INTERFACES"),"exact active common and expected source result");
+ for(const flag of ["--producer-root","--native-baseline","--upstream","--source","--cold","--private-root","--output"])need(s[13].run.includes(flag),"actual application CLI "+flag);
+ need(s[13].run.includes("/run.py")&&!s[13].run.includes("--phase")&&s[13].run.includes('$LEGACY3434_AFFINITY_ROOT/cold'),"application consumes original cold images");
+ need([14,15,16,17,18,19,20].every(i=>s[i].if==="always()"),"all original complete failure custody and upload steps remain always");
+ need(s.every(x=>x["continue-on-error"]!==true),"no suppressed original failure outcome");
+ need(s.filter(x=>x.run&&x.run.includes("--phase cold")).length===1,"exact one dual-cold phase invocation");
+ need(!["catstack99","NORMAL99","normal99","native22","retained_application","shared_application_join"].some(t=>JSON.stringify(w).includes(t)),"no unrelated application source or condition");
+ need(c.native_gate.cold_builds===2&&c.native_gate.units===62&&c.native_gate.compiler_linker_children===126,"original dual build population");
+ need(eq(c.planned_population,before.planned_population)&&eq(c.native_gate,before.native_gate)&&eq(c.supervision_seconds,before.supervision_seconds),"case counts native limits and original supervision unchanged");
+ return{schema:"heptatorch.root-active122-independent-workflow-review.v1",status:"PASS_COMPLETE_SOURCE_AND_WORKFLOW_INTERFACES_ONLY",checks:checks.length,complete_checks:checks,workflow:id(b.files[path]),contract:id(files["contract.json"]),README:id(files["README.md"]),whole_source_derivations:deltas,unchanged_production_files:23,complete_preflight_inputs:26,whole_parent_steps_preserved:13,whole_original_native_steps_preserved:12,planned_native_children:126,source_only:true,Python_executed:false,HIA_executed:false,native_executed:false,Torch_executed:false,workflow_executed:false,qualification:"HOLD"};
+}
