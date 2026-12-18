@@ -1,0 +1,82 @@
+--- prior-empty228-source.py
++++ executed.py
+@@ -1,12 +1,12 @@
+ #!/usr/bin/env python3
+-"""Actual BF16 empty-as-strided backward layout diagnostics on the fixed reference."""
++"""Actual BF16 empty-view backward with non-overlapping dense transposed leaves."""
+ import hashlib,json,os,stat,sys,traceback,zipfile
+ from pathlib import Path
+ PREFIX=Path("/tmp/heptatorch-fixed-python312-install-c10d-v1/prefix")
+ WHEEL=Path("/tmp/heptatorch-fixed-python312-install-c10d-v1/environment/wheels/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl")
+ WHEEL_SHA="0955c7e3446326293f48af18fad67872fa31dee5a36a87690eb9e5be8b465be3"
+-OUT=Path("/tmp/heptatorch-bf16-empty-view-boundaries-c10d-v1")
+-SIZES=[31,32,33,63,64,65]
++OUT=Path("/tmp/heptatorch-bf16-empty-nod-boundaries-c10d-v1")
++SIZES=[16,17,32,33]
+ PATTERNS={"positive_signaling":[0x7f81],"negative_signaling":[0xff81],
+  "positive_quiet":[0x7fc0],"positive_quiet_payload":[0x7fc1],"negative_quiet":[0xffff],
+  "mixed":[0x7f81,0xff81,0x7fc0,0xffff,0x7f80,0xff80,0,0x8000,0x3f80,0xbf80]}
+@@ -27,7 +27,7 @@
+  need(__debug__ and sys.flags.isolated and sys.flags.dont_write_bytecode,"isolated original flags")
+  need(not OUT.exists(),"one new diagnostic attempt");OUT.mkdir()
+  source=Path(__file__).resolve();source_before=identity(source);save("executed.py",source.read_bytes())
+- report=dict(schema="heptatorch.reference-only.bf16-empty-asstrided-boundaries.v1",status="FAIL",
++ report=dict(schema="heptatorch.reference-only.bf16-empty-nod-asstrided-boundaries.v1",status="FAIL",
+   native_HIA_executed=False,original_special4_executed=False,numerical_qualification_granted=False,
+   full_pytorch_rewrite_complete=False,cases=[],casts=[],entire_reference_environment_qualification_claimed=False)
+  try:
+@@ -48,9 +48,10 @@
+    need(t.dtype==torch.bfloat16,"BF16 output")
+    return [int(x)&0xffff for x in t.contiguous().view(torch.int16).reshape(-1).tolist()]
+   def signed(x,width):return x if x<(1<<(width-1)) else x-(1<<width)
+-  layouts=[dict(label="rank1",shape=(size,),stride=(stride,),offset=1)
+-   for stride in (1,2,3)for size in SIZES]
+-  layouts.append(dict(label="original_rank6_overlap",shape=(2,)*6,stride=(2,3,4,8,16,32),offset=1))
++  layouts=[dict(label="non_overlapping_dense_transpose",shape=(2,size),stride=(1,2),offset=1)
++   for size in SIZES]
++  layouts.extend(dict(label="non_overlapping_dense_outer_transpose",shape=(3,2,inner),
++   stride=(inner,3*inner,1),offset=1)for inner in (31,32,33,63,64,65))
+   empty_layouts=[dict(shape=(0,),stride=(1,),seed_stride=(2,)),
+    dict(shape=(2,0,3),stride=(7,3,1),seed_stride=(12,3,1))]
+   for layout in layouts:
+@@ -77,8 +78,11 @@
+      first_grad_geometry=dict(shape=list(leaf.grad.shape),stride=list(leaf.grad.stride()),
+       storage_offset=leaf.grad.storage_offset(),storage_bytes=leaf.grad.untyped_storage().nbytes(),
+       contiguous=leaf.grad.is_contiguous())
+-     dense_control=leaf.grad.detach().clone(memory_format=torch.contiguous_format)
++     dense_control=leaf.grad.detach().clone(memory_format=torch.preserve_format)
+      dense_control.add_(torch.zeros(layout["shape"],dtype=torch.bfloat16))
++     materialized_rhs=torch.zeros_like(leaf)
++     materialized_control=leaf.grad.detach().clone(memory_format=torch.preserve_format)
++     materialized_control.add_(materialized_rhs)
+      empty=leaf.as_strided(empty_layout["shape"],empty_layout["stride"],layout["offset"])
+      empty_graph=empty.clone(memory_format=torch.preserve_format)
+      empty_seed=torch.empty_strided(empty_layout["shape"],empty_layout["seed_stride"],dtype=torch.bfloat16)
+@@ -90,7 +94,8 @@
+       seed_words=bits,first_backward_words=first,second_backward_words=second,
+       first_version=version1,second_version=version2,first_grad_geometry=first_grad_geometry,
+       second_grad_strides=list(leaf.grad.stride()),dense_control_words=words(dense_control),
+-      incoming=incoming))
++      incoming=incoming,materialized_control_words=words(materialized_control),
++      materialized_rhs_strides=list(materialized_rhs.stride())))
+   selected=[root/"__init__.py",Path(torch._C.__file__).resolve(),root/"_tensor.py",
+     root/"autograd/__init__.py",root/"lib/libtorch_cpu.so",root/"lib/libc10.so",root/"lib/libtorch_python.so"]
+   records={}
+@@ -107,7 +112,7 @@
+      "entire actual core member matches official wheel: "+member)
+     need(identity(path)==before,"whole core member unchanged")
+     records[str(path)]=dict(member=member,zip_crc32=info.CRC,**before)
+-  need(len(report["cases"])==228 and len(report["casts"])==0,"complete diagnostic population")
++  need(len(report["cases"])==120 and len(report["casts"])==0,"complete diagnostic population")
+   need(identity(WHEEL)==wheel_before and identity(source)==source_before,"whole original wheel/source unchanged")
+   for path,before in records.items():
+    actual=identity(Path(path))
+@@ -119,7 +124,7 @@
+       r["incoming"][1]["shape"]==list(r["layout"]["shape"]) and
+       r["incoming"][1]["words"]==[0]*r["size"]for r in report["cases"]),
+     second_version_advances_once=all(r["second_version"]==r["first_version"]+1 for r in report["cases"]))
+-  report.update(status="PASS_FIXED_TORCH_BF16_EMPTY_VIEW_BOUNDARY_DIAGNOSTICS_ONLY",cases_count=228,casts_count=0,
++  report.update(status="PASS_FIXED_TORCH_BF16_EMPTY_NOD_BOUNDARY_DIAGNOSTICS_ONLY",cases_count=120,casts_count=0,
+     selected_complete_core_files=records,selected_core_files_verified_against_wheel=True,all_recorded_inputs_unchanged=True)
+  except BaseException:report["error"]=traceback.format_exc()
+  save("report.json",enc(report))
