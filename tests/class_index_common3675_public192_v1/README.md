@@ -1,0 +1,7 @@
+# Original public N-D192 on common core3675
+
+The source gate passed for the complete 360-file independent consumer, with all 192 exact public ABI controls, all 240 literal/view factory controls, and 21 source corruptions rejected. The original plan, fixed-reference package, public driver, public transport, native observer, strict comparator and process/resource implementation bytes are unchanged.
+
+The actual image reader is a complete 22-edit forward/inverse adaptation of the original 25,840-byte standalone reader. It first reexecutes the unchanged standalone source/build/resource admission over the original physical source capsule, then independently reexecutes the full common3675 source composer and admits all current native products, compiler/linker streams, original limits, and resource records. The entire original prefix and source checker are retained with their explicit complete-file inverses. The common partition is independently parsed and every current function body, topological position, and external call is checked under the original limits.
+
+This commit contains source preparation only. The common3675 image has no N-D192 numerical qualification here. New admission, public execution, and complete original pure comparison must pass on this exact source/native/pair; standalone3618 numerical success does not transfer. No private process-memory inspection is used and no old private14 qualification is granted.
