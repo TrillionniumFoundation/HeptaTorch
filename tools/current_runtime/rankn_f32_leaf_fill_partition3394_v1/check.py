@@ -349,7 +349,7 @@ def run(args):
     old_parse, current_parse = builder.parse_source(parent), builder.parse_source(composed)
     old, current = old_parse["definitions"], current_parse["definitions"]
     need(len(old) == 3393 and len(current) == 3394
-         and [n for n in old if old[n] != current[n]] == CONFIG["changed_functions"]
+         and {n for n in old if old[n] != current[n]} == set(CONFIG["changed_functions"])
          and set(current) - set(old) == {ADDED}
          and list(current) == list(old) + [ADDED], "all3391 unchanged original bodies and exact order")
     need(all(old_parse["signatures"][n] == current_parse["signatures"][n] for n in old), "all original ABIs")
