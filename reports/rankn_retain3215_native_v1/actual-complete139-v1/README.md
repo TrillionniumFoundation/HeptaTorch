@@ -1,0 +1,9 @@
+# Complete actual retained3215 native reports
+
+The primary agent independently restored the frozen official run, jobs, artifacts and complete relay job log, admitted all14 exact source inputs, ran the unchanged strict host and reproduced its entire report. All139 complete original streams,32,359,898 raw bytes and all individual identities matched. The original record covers12 actual processes,1,054 wire frames and2,108 Owner observations, including all EOF checks. The encoded total2,986,668 remains below the original16MiB cap.
+
+This directory keeps the complete original compressed log and its metadata in11 immutable canonical-base64 inputs. Together with complete-actual-custody.json they reproduce every selected original file, including the full9,254,275-byte replay report, both original build reports, runtime/source/cold reports and full ZIP/TAR inventories. The root replay also matches every decoded payload to the author's separately retained part identities. Root freshly read all11 reconstruction blobs; the139 separately retained payload blobs were previously read back by the author. The original ZIP/TAR and raw Owner CAS were not transferred to the hosted receiver, and no compiler, native process or Torch process was rerun.
+
+The packet contains complete source admission, transport, restore and replay programs. replay-inputs-index.json maps each required Git blob to its local .b64 file. In a JavaScript host, load the custody packet, evaluate complete_independent_replay_program, and call it with the packet and an async readBlob(sha) that returns the mapped file's exact UTF-8 text. Its result contains all139 raw byte arrays and72 complete JSON texts. The root-independent-replay.json receipt records the actual successful primary-agent execution.
+
+This closes complete report reception for the original3215 native run. It does not transfer qualification to current3394 or complete the full PyTorch rewrite. Public qualification remains HOLD.
