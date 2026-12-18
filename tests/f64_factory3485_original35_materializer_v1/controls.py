@@ -68,7 +68,7 @@ def main():
     bridge = load(package / "dispatch_bridge.py", "_source_controls_bridge")
     interface = load(package / "profile_interface.py", "_source_controls_profile_interface")
     paths = [a.source, a.canonical, Path(__file__).resolve(), package / "derive.py",
-             package / "profile_interface.py", *bridge.source_paths()]
+             package / "profile_interface.py", package / "generator_bridge.py", *bridge.source_paths()]
     need(len(paths) == len(set(paths)), "every complete source input appears once")
     before = {str(q): snapshot(q) for q in paths}
     source, canonical = a.source.read_bytes(), a.canonical.read_bytes()
@@ -94,12 +94,25 @@ def main():
         ('    mode_contract = json.loads(inputs.bind(ROOT / "tests/current_runtime_metadata10/source.json",\n', '    helper_inputs = '),
     ]
     unchanged = []
+    generator_rows = [row for row in pi["replacements"]
+                      if row["label"] == "explicit real-profile Generator source call before complete inverse verification"]
+    need(len(generator_rows) == 1 and generator_rows[0]["count"] == 1,
+         "one complete added Generator stage in the full original materializer inverse")
+    generator_row, generator_inverse_regions = generator_rows[0], 0
     for start, stop in regions:
         need(old_prepare.count(start.encode()) == prepared.count(start.encode()) == 1, "unique protected region")
         i = old_prepare.index(start.encode()); j = old_prepare.index(stop.encode(), i); raw = old_prepare[i:j]
         i = prepared.index(start.encode()); j = prepared.index(stop.encode(), i)
-        need(prepared[i:j] == raw, "entire population/constructor/FE/validation/execution region unchanged")
+        selected = prepared[i:j]
+        generator_before_bytes = generator_row["before"].encode()
+        generator_after_bytes = generator_row["after"].encode()
+        if generator_after_bytes in selected:
+            need(selected.count(generator_after_bytes) == 1, "one complete Generator inverse in its original region")
+            selected = selected.replace(generator_after_bytes, generator_before_bytes, 1)
+            generator_inverse_regions += 1
+        need(selected == raw, "entire population/constructor/FE/validation/execution region unchanged")
         unchanged.append(dict(start=start.strip(), bytes=len(raw), sha256=sha(raw)))
+    need(generator_inverse_regions == 1, "exactly one full Generator stage restored before original region checks")
     stable_functions = ("source_transition", "changed_definitions", "edits", "encoded", "module", "write")
     need(all(old_defs[n] == new_defs[n] for n in stable_functions), "entire original inverse and IO helpers preserved")
     negatives = []

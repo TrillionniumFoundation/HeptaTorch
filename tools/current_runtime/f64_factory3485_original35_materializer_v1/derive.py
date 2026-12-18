@@ -147,6 +147,7 @@ def derive_prepare_execution(original):
     interface_path = HERE / "profile_interface.py"
     interface_raw = interface_path.read_bytes()
     interface_sha = sha(interface_raw)
+    generator_sha = sha((HERE / "generator_bridge.py").read_bytes())
     old_profile = '''    profile_module = module(HERE / "profile.py", (HERE / "profile.py").read_bytes(), "successor_prepare_profile")
     inputs = profile_module.Inputs()
     inputs.bind(Path(__file__).resolve())
@@ -170,7 +171,8 @@ def derive_prepare_execution(original):
     inputs.bind(Path(__file__).resolve())
     inputs.bind(profile_path, expected_profile_sha256)
     materializer_sources = list(dict.fromkeys([*source_bridge.source_paths(), interface_path,
-                                              PACKAGE / "derive.py", *profile_module.source_paths()]))
+                                              PACKAGE / "derive.py", PACKAGE / "generator_bridge.py",
+                                              *profile_module.source_paths()]))
     for dependency in materializer_sources:
         inputs.bind(dependency)
     original_profile = module(HERE / "profile.py", inputs.bind(HERE / "profile.py",
@@ -226,6 +228,17 @@ def derive_prepare_execution(original):
         helper_inputs[relative] = sha(raw)
     helper_inputs.update(observer_pins)
 '''
+    generator_old = '    preparer.verify_derivations(originals, derived, records)\n'
+    generator_new = (
+        '    generator_path = PACKAGE / "generator_bridge.py"\n'
+        '    generator_raw = inputs.bind(generator_path, ' + repr(generator_sha) + ')\n'
+        '    generator_bridge = module(generator_path, generator_raw, "final3485_original_generator_source_bridge")\n'
+        '    generator_reader_contract = generator_bridge.reader_contract(inputs.bind)\n'
+        '    generator_relative = "tests/current_runtime_generator_binding.py"\n'
+        '    changed, generator_proof = generator_bridge.derive(derived[generator_relative], rewrite)\n'
+        '    generator_proof["complete_reader_source_contract"] = generator_reader_contract\n'
+        '    controls.append_stage(derived, records, generator_relative, changed, generator_proof)\n'
+        + generator_old)
     changes = [
         ("new explicit namespace retains the original physical source root",
          'HERE = Path(__file__).resolve().parent\nROOT = HERE.parents[2]\n',
@@ -244,6 +257,16 @@ def derive_prepare_execution(original):
          '    source = inputs.bind(Path(physical["source_path"]), profile["source_sha256"])\n'),
         ("actual-root proof precedes separately retained hook discovery", command_old, command_new),
         ("bind/copy every new complete source helper without replacing old inputs", helper_old, helper_new),
+        ("explicit real-profile Generator source call before complete inverse verification",
+         generator_old, generator_new),
+        ("preserve the entire added Generator stage report",
+         '    write(output / "coordinator-source-derivations.json", encoded(coordinator_proof))\n',
+         '    write(output / "coordinator-source-derivations.json", encoded(coordinator_proof))\n'
+         '    write(output / "generator-source-derivations.json", encoded(generator_proof))\n'),
+        ("record the whole Generator stage without changing any population",
+         '        control_source_derivations_sha256=sha(encoded(control_proof)),\n',
+         '        control_source_derivations_sha256=sha(encoded(control_proof)),\n'
+         '        generator_source_derivations_sha256=sha(encoded(generator_proof)),\n'),
         ("record actual cold manifest role without a layout guess",
          '            cold_manifest_copy=profile["source_manifest"], sha256=profile["manifest_sha256"],\n',
          '            cold_manifest_copy=physical["cold_manifest_path"], sha256=profile["manifest_sha256"],\n'),
@@ -258,6 +281,8 @@ def derive_prepare_execution(original):
     need(proof["changed_definitions"] == ["main", "prepare"], "only explicit materializer/CLI entry changes")
     proof.update(actual_source_sha256=bridge.SOURCE, canonical_source_sha256=bridge.CANONICAL,
         profile_module_relative_path=PROFILE, actual_profile_available_or_admitted=False,
+        generator_reader_sha256="b86a380ad2686c1b62e54abe9f22e958f7da5611129d4394dd7518d1cd4b1e24",
+        generator_source_bridge_sha256=generator_sha, original_generator_builder_binding_retained=True,
         original206_and221_materialization_executed=False,
         original33_source_gates_executed=False, original35_groups=35, original35_cases=16365,
         f64_cases=1124, f64_sessions=1175, native_executed=False, Torch_executed=False,

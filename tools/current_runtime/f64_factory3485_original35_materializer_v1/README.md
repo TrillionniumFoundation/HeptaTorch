@@ -62,6 +62,67 @@ the backend edit go through the same unchanged whole-file inverse reader.
 Missing APIs or a missing whole backend recipe are errors. No synthetic profile
 is included in this package.
 
+## Generator source reader for the final profile
+
+The Generator binding retains its original builder load and full BUILDER
+identity check. Its one builder.check_sources(manifest, source, bind) call is
+derived into runtime_binding.check_sources(manifest, source, bind,
+profile=current_admission.profile(bind)).
+
+The generated observer already contains the original current_admission loader.
+Its existing current_source function reads the manifest selected by that actual
+profile. The adapter verifies the entire loader, prevents rebinding or shadowing
+of its names, retains the original builder and input callback, and checks the
+complete final3485/30 source population before emitting the replacement. One
+exact inverse recovers the whole original current_source body; all other
+Generator functions remain byte identical to the preceding metadata stage.
+The three return values and all subsequent checks remain unchanged.
+
+The complete source dependencies are the 9,814-byte runtime reader with SHA256
+b86a380ad2686c1b62e54abe9f22e958f7da5611129d4394dd7518d1cd4b1e24
+and the 28,023-byte profile with SHA256
+1bd1f847ea24d4700155831aa54fbd1ea7191c2710697e31202741614464f560,
+published in 82d15a3b2e1d14003d659e1182e6570d8cbef0d7. The latter explicitly
+binds the final cold-consumer lock. No build receipt is fabricated.
+
+The stage runs after the original controls/coordinator and before the original
+complete verify_derivations call. The unchanged stage recorder retains its full
+forward/inverse data. The materializer binds and copies the complete adapter
+and existing profile dependency closure, writes the whole Generator stage
+report, and records that report's SHA256.
+
+The resulting 31,541-byte materializer has complete inverses both to the
+previously published 30,615-byte file and to the whole original0eed program.
+Its new differences are the source call adapter, bound helper and derivation
+records. The original206/221 population, six Generator processes, 33 source
+gates, 35/16,365 cases, F64 1,124 cases and1,175 sessions, and original process,
+reference and Owner budgets remain mandatory.
+
+Focused ordinary-Python controls verified the complete three-stage Generator
+file inverse, emitted call, fixed reader API and22 refusals. They used the actual
+3485/30 source-partition values and three whole original metadata assignments;
+they did not construct or admit a cold profile. A first harness attempt passed
+that single projected file to the original205-file verifier and was correctly
+refused. Its failed terminal and streams are preserved. The corrected harness
+retains that full-population refusal as a negative control and checks the
+projected file inverse separately. The production population gate is unchanged.
+
+The existing first materializer control stage was also executed afresh: its
+complete twelve-domain source proof and22 original refusals passed in55.592s,
+with40 whole physical inputs unchanged. The expanded115,824,660-byte proof
+has complete gzip content/CRC/EOF readback. Its protected-region comparison
+first reverses exactly the one recorded Generator stage, then compares every
+original byte. An earlier replay failed during report serialization because the
+new harness shadowed a text label with bytes. That complete failure is retained;
+the independent successful replay changes only those local variable names.
+
+All code versions, complete source inputs, reports, original streams, failures
+and inverses are retained under the generator-bridge-v1 report directory. The
+current tests do not execute an actual cold profile, the complete206/221
+materializer, all33 source gates, the six Generator processes, Torch or native
+numerical cases. The preceding two-stage historical result below remains
+separately identified; it is not transferred to a new cold image.
+
 ## Original gates retained
 
 The original206 observer derivations, constructor adaptation, control coordinator,
@@ -108,7 +169,7 @@ HIA/native code, Torch, a compiler, the full206/221 materializer, or a cold prof
 All33 original source gates and all original numerical prerequisites remain
 separate mandatory work. `full_original35_qualified` remains false.
 
-The recorded source-control execution completed both actual twelve-domain calls
+The earlier 44093536 publication recorded both actual twelve-domain calls
 and23 refusal controls. The two isolated Python stages exited0 with both EOFs and
 empty stderr in29.070s and47.197s; the total was76.831s inside the unchanged300s
 control budget. Both complete expanded source reports (115,825,340 and198,828,233

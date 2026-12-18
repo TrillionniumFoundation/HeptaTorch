@@ -119,7 +119,8 @@ def prepare(admission_path, expected_admission_sha256, output, validation_source
     inputs.bind(Path(__file__).resolve())
     inputs.bind(profile_path, expected_profile_sha256)
     materializer_sources = list(dict.fromkeys([*source_bridge.source_paths(), interface_path,
-                                              PACKAGE / "derive.py", *profile_module.source_paths()]))
+                                              PACKAGE / "derive.py", PACKAGE / "generator_bridge.py",
+                                              *profile_module.source_paths()]))
     for dependency in materializer_sources:
         inputs.bind(dependency)
     original_profile = module(HERE / "profile.py", inputs.bind(HERE / "profile.py",
@@ -215,6 +216,14 @@ def prepare(admission_path, expected_admission_sha256, output, validation_source
     coordinator = module(coordinator_path, inputs.bind(coordinator_path, "c83acc6a1d84673e67a89bd514fcaec342668e68c96baf76e7da4bcd4df1b452"), "successor_scoped_complete_census")
     derived, records, extra_files, coordinator_proof = coordinator.apply(
         derived, records, extra_files, rewrite, inputs, adapted_profile)
+    generator_path = PACKAGE / "generator_bridge.py"
+    generator_raw = inputs.bind(generator_path, 'f7162f7ae98d7a5556b048233d717280c065489f9f689c3a951491e91e2fe769')
+    generator_bridge = module(generator_path, generator_raw, "final3485_original_generator_source_bridge")
+    generator_reader_contract = generator_bridge.reader_contract(inputs.bind)
+    generator_relative = "tests/current_runtime_generator_binding.py"
+    changed, generator_proof = generator_bridge.derive(derived[generator_relative], rewrite)
+    generator_proof["complete_reader_source_contract"] = generator_reader_contract
+    controls.append_stage(derived, records, generator_relative, changed, generator_proof)
     preparer.verify_derivations(originals, derived, records)
     for relative, raw in originals.items():
         write(output / "original" / relative, raw)
@@ -387,6 +396,7 @@ def prepare(admission_path, expected_admission_sha256, output, validation_source
              "every actual helper source matches its complete configured bytes")
     write(output / "control-source-derivations.json", encoded(control_proof))
     write(output / "coordinator-source-derivations.json", encoded(coordinator_proof))
+    write(output / "generator-source-derivations.json", encoded(generator_proof))
     config = dict(schema="heptatorch.canonical-current-isolated-admission.v1", original_repository=str(output / "original"),
         actual_profile_sha256=sha(encoded(adapted_profile)), derivations_sha256=sha(encoded(records)),
         source_transition_sha256=sha(encoded(contract)), delta_sha256=sha(delta),
@@ -427,6 +437,7 @@ def prepare(admission_path, expected_admission_sha256, output, validation_source
         copied_dependency_files=len(copied), actual_unary_delegation=target,
         original_control_successor_sources_prepared=True,
         control_source_derivations_sha256=sha(encoded(control_proof)),
+        generator_source_derivations_sha256=sha(encoded(generator_proof)),
         remaining_execution_gates=["execute all33 original source-admission gates",
             "complete pinned reference custody", "actual all35 and F64 native executions"],
         inputs=inputs.records)
