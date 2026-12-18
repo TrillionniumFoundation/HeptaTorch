@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import ast,hashlib,json,os,stat,sys\nfrom pathlib import Path\nos.umask(0o022)\ndata=json.loads(sys.stdin.read())\nR=Path('/data/heptatorch-native-gap-r5-f32-nonleaf16-source-r137-v1');R.mkdir(exist_ok=False)\nN=R/'native/tests/rankn_nonleaf_f32_probe_v1';N.mkdir(parents=True)\nF=R/'reference';F.mkdir()\nOLDN=Path('/data/heptatorch-native-gap-r5-partial3283-probes-source-r129-v1/retained16/tests/rankn_nonleaf_f64_probe_v1')\nOLDF=Path('/data/heptatorch-native-gap-r5-fixed16-source-r126-v2')\ndef need(v,m):\n if not v:raise ValueError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef read(p):\n a=p.lstat();need(stat.S_ISREG(a.st_mode) and a.st_nlink==1 and not p.is_symlink(),'ordinary whole source '+str(p))\n b=p.read_bytes();z=p.lstat();need(all(getattr(a,k)==getattr(z,k) for k in ('st_dev','st_ino','st_mode','st_size','st_mtime_ns','st_ctime_ns')),'entire stable source '+str(p));return b\ndef save(p,v):p.write_text(json.dumps(v,sort_keys=True,indent=2)+'\\n')\ndef check_inverse(current,original,proof):\n need(pin(current.encode())==proof['derived'] and pin(original.encode())==proof['original'],'whole derived and original identities')\n for e in reversed(proof['edits']):\n  need(current.count(e['after'])==e['count'],'entire inverse edit count')\n  current=current.replace(e['after'],e['before'])\n need(current==original and proof['complete_original_source_inverse'],'every original source byte recovered')\nneed({p.relative_to(OLDN).as_posix() for p in OLDN.rglob('*') if p.is_file()}==set(data['native_index']),'whole frozen original native inventory')\nfor name,wanted in data['native_index'].items():\n raw=read(OLDN/name);need(pin(raw)==wanted,'whole native dependency '+name)\n dest=N/name;dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(raw)\n(N/'basis-cases-f64.json').write_bytes(read(OLDN/'cases.json'))\nfor name,text in data['native_overlay'].items():\n need('/' not in name and name not in ('.','..'),'simple native overlay name')\n (N/name).write_text(text)\ncheck_inverse((N/'probe.py').read_text(),(N/'basis-retained16.py').read_text(),json.loads(read(N/'f32-observer-inverse.json')))\noldindex=read(OLDF/'source-index.json')\nneed(json.loads(oldindex)==data['reference_index'],'entire original fixed16 reference inventory')\nfor name,wanted in data['reference_index']['files'].items():\n raw=read(OLDF/name);need(pin(raw)==wanted,'whole reference dependency '+name);(F/name).write_bytes(raw)\nfor name in ('driver.py','worker.py','run.py'):(F/('basis-f64-'+name)).write_bytes(read(OLDF/name))\n(F/'basis-cases-f64.json').write_bytes(read(OLDF/'cases.json'))\n(F/'basis-reference-index.json').write_bytes(oldindex)\nfor name,text in data['reference_overlay'].items():\n need('/' not in name and name not in ('.','..'),'simple reference overlay name')\n (F/name).write_text(text)\nproof=json.loads(read(F/'f32-source-inverse.json'))\nfor name,entry in proof['files'].items():check_inverse((F/name).read_text(),(F/('basis-f64-'+name)).read_text(),entry)\nneed(read(N/'cases.json')==read(F/'cases.json') and pin(read(N/'cases.json'))==dict(bytes=42642,sha256='11b63eeea54355f572df213346580a90ca843ab7e653a2c6b33366627e0e9d09'),'all frozen F32 literal case bytes')\nfor directory in (N,F):\n for p in directory.rglob('*.py'):ast.parse(read(p),filename=str(p))\nnative_index={p.relative_to(N).as_posix():pin(read(p)) for p in sorted(N.rglob('*')) if p.is_file()}\nreference_index=dict(schema='heptatorch.rankn-nonleaf-f32-fixed16.reference-source.v2',files={p.name:pin(read(p)) for p in sorted(F.iterdir()) if p.is_file()})\nsave(R/'native-source-index.json',native_index);save(F/'source-index.json',reference_index)\nneed(len(native_index)==31 and len(reference_index['files'])==16,'exact 31 native and 17 reference source files')\nfor name,wanted in data['native_index'].items():need(pin(read(OLDN/name))==wanted,'whole original native input unchanged')\nfor name,wanted in data['reference_index']['files'].items():need(pin(read(OLDF/name))==wanted,'whole original reference input unchanged')\nneed(read(OLDF/'source-index.json')==oldindex,'whole original reference inventory unchanged')\npublication={}\nfor label,directory in [('native',N),('reference',F)]:\n for p in sorted(directory.rglob('*')):\n  if p.is_file():\n   raw=read(p);publication[label+'/'+p.relative_to(directory).as_posix()]=dict(**pin(raw),git_blob_sha1=hashlib.sha1(('blob '+str(len(raw))+'\\0').encode()+raw).hexdigest(),path=str(p))\nsave(R/'publication-map.json',publication)\nsummary=dict(schema='heptatorch.rankn-f32-nonleaf16.complete-source-admission.v1',status='PASS_FULL_NATIVE_AND_REFERENCE_SOURCE_ONLY',native_files=len(native_index),reference_files=len(reference_index['files'])+1,cases=16,native_source_index=pin(read(R/'native-source-index.json')),reference_source_index=pin(read(F/'source-index.json')),literal_case_source=pin(read(N/'cases.json')),publication_map=pin(read(R/'publication-map.json')),all_python_AST_checked=True,all_complete_source_inverses_checked=True,original_Owner_observer_files_unchanged=True,original_reference_observer_and11_and_custody_unchanged=True,all_original_inputs_unchanged=True,actual_Torch_executed=False,native_executed=False,expected_math_outputs_computed=False,numerically_qualified=False,full_pytorch_rewrite_complete=False)\nsave(R/'source-admission.json',summary);print(json.dumps(summary,sort_keys=True),flush=True)\n"
+    ],
+    "created_unix_ms": 1797558741393,
+    "cwd": "/data",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a286d9a991-774e-3e64",
+    "idempotency_key": "heptatorch-ng5-f32-nonleaf16-source-r137-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a286d9a991-774e-3e64",
+    "request_digest": "3e236139b4721c2c3dc76762c3796ea1009e715bc31962623dc69907a10dc932",
+    "request_fingerprint": 4477529355004812300,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a286d9a991-774e-3e64"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a286d9a991-774e-3e64"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

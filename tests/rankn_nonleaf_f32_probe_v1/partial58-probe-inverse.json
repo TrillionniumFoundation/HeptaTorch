@@ -1,0 +1,42 @@
+{
+  "basis": {
+    "bytes": 11189,
+    "sha256": "c7a663527968bb4710b4bccfb43f2984d6125d50fc0a796973446840090ece3e"
+  },
+  "derived": {
+    "bytes": 13887,
+    "sha256": "584212e2255fe5dc0004488216d2e7acc0609401e0b06bf03fb74547d84a9f69"
+  },
+  "edits": [
+    {
+      "after": "from pathlib import Path\nimport struct\nimport sys",
+      "before": "from pathlib import Path\nimport sys",
+      "count": 1
+    },
+    {
+      "after": "        if reached:\n            operations = {v['name']: v for v in spec['operations']}\n            need(all(v['requires'] == 1 for v in spec['inputs'].values()),\n                 'exact frozen all-required literal graph population')\n            ready = [spec['operations'][-1]['name']]\n            visited, leaves = set(), set()\n            while ready:\n                name = ready.pop()\n                if name in visited:\n                    continue\n                visited.add(name)\n                if name in spec['inputs']:\n                    leaves.add(name)\n                else:\n                    operation = operations[name]\n                    ready.append(operation['a'])\n                    if operation['kind'] == 'matmul':\n                        ready.append(operation['b'])\n            expected = [0, len(visited), len(leaves), 0]\n            last_operation = spec['operations'][-1]\n            root_kind = 25 if last_operation['kind'] == 'matmul' else last_operation['operation']\n            row['literal_reachable_nodes'] = sorted(visited)\n            row['literal_required_leaves'] = sorted(leaves)\n            status, results = o.issue(O.wire.packet([(58, last, seed, 1)]), 'first-retained-partial58')\n            row['backward'] = dict(status=status, executed=True,\n                value=results[0]['value'] if status == 0 else None,\n                payload=list(struct.unpack('<4Q', results[0]['payload'])) if status == 0 else None,\n                complete_Owner_rollback_verified=bool(status))\n            if status == 0:\n                need(len(results) == 1 and results[0]['opcode'] == 58 and results[0]['value'] == 0 and\n                     row['backward']['payload'] == expected,\n                     'partial58 visits every actual required graph node and distinct leaf exactly once')",
+      "before": "        if reached:\n            status, results = o.issue(O.wire.packet([(57, last, seed, 1)]), 'ordinary-backward')\n            row['backward'] = dict(status=status, executed=True,\n                complete_Owner_rollback_verified=bool(status))\n            if status == 0:\n                need(len(results) == 1 and results[0]['value'] == 1,\n                     'ordinary backward exact original success')",
+      "count": 1
+    },
+    {
+      "after": "                status2, results2 = o.issue(O.wire.packet([(58, last, seed, 0)]),\n                                             'second-freeing-partial58')\n                row['second_backward'] = dict(status=status2, executed=True,\n                    value=results2[0]['value'] if status2 == 0 else None,\n                    payload=list(struct.unpack('<4Q', results2[0]['payload'])) if status2 == 0 else None,\n                    complete_Owner_rollback_verified=bool(status2))\n                need(status2 == 0 and len(results2) == 1 and results2[0]['opcode'] == 58 and\n                     results2[0]['value'] == 0 and row['second_backward']['payload'] == expected,\n                     'second partial58 consumes every ready node in the retained graph')",
+      "before": "                status2, results2 = o.issue(O.wire.packet([(57, last, seed, 0)]),\n                                             'second-freeing-backward')\n                row['second_backward'] = dict(status=status2, executed=True,\n                    complete_Owner_rollback_verified=bool(status2))\n                need(status2 == 0 and len(results2) == 1 and results2[0]['value'] == 1,\n                     'second ordinary backward consumes the retained graph')",
+      "count": 1
+    },
+    {
+      "after": "                status3, results3 = o.issue(O.wire.packet([(58, last, seed, 0)]),\n                                             'after-freed-partial58')\n                need(status3 == 0 and len(results3) == 1 and results3[0]['opcode'] == 58 and\n                     results3[0]['value'] == 10 and\n                     list(struct.unpack('<4Q', results3[0]['payload'])) == [10, 0, 0, root_kind],\n                     'freed graph partial58 returns runtime10, no visited nodes, and its actual root kind')\n                need(o.after['bytes'] == before_freed, 'freed-graph partial result preserves every Owner byte')\n                row['after_free'] = dict(status=status3, value=results3[0]['value'],\n                    payload=list(struct.unpack('<4Q', results3[0]['payload'])), before=pin(before_freed),\n                    after=pin(o.after['bytes']), complete_Owner_equal=True)\n                before_transactional = o.after['bytes']\n                status4, results4 = o.issue(O.wire.packet([(57, last, seed, 0)]),\n                                             'after-freed-existing-transactional57')\n                need(status4 == 7 and results4 == [] and o.after['bytes'] == before_transactional,\n                     'the unchanged existing ordinary57 ABI still completely rolls back')\n                row['transactional_after_free'] = dict(status=status4, before=pin(before_transactional),\n                    after=pin(o.after['bytes']), complete_Owner_rollback_verified=True)",
+      "before": "                status3, results3 = o.issue(O.wire.packet([(57, last, seed, 0)]),\n                                             'after-freed-backward')\n                need(status3 == 7 and results3 == [], 'freed graph is refused by ordinary backward')\n                need(o.after['bytes'] == before_freed, 'freed-graph failure preserves every Owner byte')\n                row['after_free'] = dict(status=status3, before=pin(before_freed),\n                    after=pin(o.after['bytes']), complete_Owner_rollback_verified=True)",
+      "count": 1
+    },
+    {
+      "after": "schema='heptatorch.rankn-nonleaf-f64.retained-partial58.actual-probe.v1'",
+      "before": "schema='heptatorch.rankn-nonleaf-f64.actual-gap-probe.v1'",
+      "count": 1
+    }
+  ],
+  "original_all_Owner_assertions_retained": true,
+  "original_numerical_inputs_unchanged": true,
+  "schema": "heptatorch.rankn-partial58-probe.whole-source-inverse.v1",
+  "scope": "retained16",
+  "whole_inverse": true
+}
