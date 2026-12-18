@@ -1,0 +1,15 @@
+# Typed view count division, candidate 2937
+
+This candidate fixes a concrete BF16 direct-view backward mismatch on an actually injective leaf whose positive strides trigger PyTorch's conservative overlap test. The fixed leaf has shape `(2,2,2,2,2,2)`, strides `(2,3,4,8,16,32)`, and storage offset 1. Candidate 2934 completed the first three original special-value lifecycle cases, then its fourth case returned `7FC0` where the fixed Torch reference required `FFFF`. The complete failed run remains separately archived and published.
+
+The change preserves the entire original `leaflayout2849_scatter` as `leafdiv2934_previous_scatter`, invokes it unchanged, and adds count division only after that original scatter succeeds and the unchanged sufficient non-overlap predicate is false. The original complete leaf admission requires actual injectivity, so every visible input address has count exactly one. No support for genuinely overlapping leaf storage is asserted.
+
+The new division uses the full physical temporary storage extent, including holes and the relative view offset. Each visible leaf value uses its original physical input address to select the AVX2 prefix or scalar tail. It then calls the original typed arithmetic and checked output load/store helpers. The output layout, all original scatter copy/index-add branches, version updates, retained gradients, and release logic remain unchanged. Empty-view handling still follows the original caller, which bypasses scatter.
+
+`compose.py` independently regenerates the kernel, checks all 2,937 functions, the call graph and new call arities, and reconstructs the complete frozen 2934, 2929, 2925, 2912, 2904, and 2895 source bytes. The source is 9,716,085 bytes, SHA-256 `99a4841957f8fed62323e2daf3e00e2a267377488c2b29e44abdefe112f52756`.
+
+The unique desktop cold build completed with 55 objects and 56 native compilation/link processes, 17 fixed inputs and three complete outer processes. Its ELF is 11,128,832 bytes, SHA-256 `6e5fcbef509adc3c19eb368c76d65d87886b4401c5712761fa892d5b995f73ed`. This records a build result. Runtime qualification is reported by the separate original special4 and inherited regression gates for this exact image; previous images' passes do not qualify it.
+
+The complete binder is `tests/typed_view_countdiv2937_v1/binding.py`. It reads every original native artifact and terminal, all 17 inputs, the full source reconstruction and all saved admission fields, and checks the build and inputs remain unchanged. The original special4 supervisor is preserved as a complete inverse: only its binder pin, builder pin and candidate report label change. The original four cases, fixed reference, numeric/Version/physical-Storage assertions, whole Owner observations, cleanup checks, and 900-second native timeout remain intact.
+
+This finite implementation does not claim a complete PyTorch rewrite. In particular, the independently observed empty-view creation failure and other unqualified domains remain separate blockers.
