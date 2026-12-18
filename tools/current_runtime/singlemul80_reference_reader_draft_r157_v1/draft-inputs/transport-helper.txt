@@ -1,0 +1,15 @@
+def reconstruct_transport(descriptor):
+ parts=[];offset=0;version=None;rows=[]
+ need(len(descriptor["parts"])==(descriptor["gzip"]["bytes"]+65535)//65536,"all original bounded transport fragments")
+ for row in descriptor["parts"]:
+  raw=want(read(row["path"]),row["pin"],"whole original transport response");chunk=tool(raw);data=base64.b64decode(chunk["data_base64"],validate=True)
+  if version is None:version=chunk["version"]
+  need(chunk["path"]==descriptor["remote_path"] and chunk["version"]==version and chunk["size"]==descriptor["gzip"]["bytes"],"same complete immutable compressed original")
+  need(chunk["offset"]==offset and len(data)==min(65536,descriptor["gzip"]["bytes"]-offset) and chunk["next_offset"]==offset+len(data) and pin(data)["sha256"]==chunk["chunk_sha256"],"exact original bounded transport extent and SHA")
+  offset+=len(data);need(chunk["eof"]==(offset==descriptor["gzip"]["bytes"]),"exact original fragment EOF")
+  parts.append(data);rows.append(dict(path=row["path"],response=pin(raw),decoded=pin(data),offset=chunk["offset"],next_offset=offset,version=version))
+ need(offset==descriptor["gzip"]["bytes"],"entire original transport extent")
+ compressed=want(b"".join(parts),descriptor["gzip"],"whole original gzip")
+ raw=want(single_gzip(compressed,descriptor["raw"]["bytes"]),descriptor["raw"],"whole original raw payload")
+ return compressed,raw,rows
+
