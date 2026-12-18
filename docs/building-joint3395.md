@@ -1,5 +1,7 @@
 # Building the complete-checkout 3395 candidate
 
+The corrected tanh VJP successor has its own [complete-checkout source and paired native build entry](building-f32-tanh-vjp.md).
+
 This entry reconstructs the 3395-function HIA runtime from all 825 pinned source inputs in the checkout. It executes the original 759-input ancestor chain, the original F32 nonleaf and tanh components, and the complete joint composer. Its source is 11,117,635 bytes, SHA-256 `fc490a6d79ef389fb86b2fa4ba7a398589ef7931a8bfe0477a0bd8403ea86795`.
 
 ## Source and two fresh native builds

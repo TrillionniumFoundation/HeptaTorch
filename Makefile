@@ -26,6 +26,8 @@ UNIFIED3324_OUTPUT ?= build/unified3324-r133
 UNIFIED3335_OUTPUT ?= build/unified3335-r138
 UNIFIED3395_SOURCE_OUTPUT ?= build/unified3395-source
 UNIFIED3395_OUTPUT ?= build/unified3395-native
+UNIFIED3395_FMA_SOURCE_OUTPUT ?= build/unified3395-fma-source
+UNIFIED3395_FMA_OUTPUT ?= build/unified3395-fma-native
 UNIFIED_COMPILER ?= $(RANKN_COMPILER)
 UNIFIED_LINKER ?= $(RANKN_LINKER)
 COMPILER_SHA256 := c5a9c2b95a3061e080a21298f5b26000936ed9dac519690d845b0699a15744c6
@@ -1122,3 +1124,16 @@ test-differentiable-view-r4-input4: differentiable-view-r4-scalar07b $(DIFFERENT
 	  --support-reader "tests/differentiable_view_native_review/replay_direct_view14.py" \
 	  --expected-reference-sha256 "f4abe6a750ecc791b3a7bc7aa507b4c77eb0a2fcccf45b0c6a828db0e01490d3"
 
+
+.PHONY: unified3395-fma-source unified3395-fma-runtime
+unified3395-fma-source:
+	python3 -I -S -B tools/current_runtime/portable_training_f32_tanh_vjp_v1/compose.py \
+	  --output "$(UNIFIED3395_FMA_SOURCE_OUTPUT)"
+
+unified3395-fma-runtime:
+	python3 -I -S -B tools/current_runtime/portable_training_f32_tanh_vjp_v1/compose.py \
+	  --output "$(UNIFIED3395_FMA_SOURCE_OUTPUT)"
+	python3 -I -S -B tools/current_runtime/portable_training_f32_tanh_vjp_cold_v1/build.py \
+	  --source-work "$(UNIFIED3395_FMA_SOURCE_OUTPUT)" \
+	  --compiler "$(UNIFIED_COMPILER)" --linker "$(UNIFIED_LINKER)" \
+	  --output "$(UNIFIED3395_FMA_OUTPUT)"
