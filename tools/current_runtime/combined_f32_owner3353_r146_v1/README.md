@@ -1,0 +1,3 @@
+# Combined F32 native and legacy/Owner runtime
+
+The 3351-function nonleaf F32 source and the 3340-function legacy F32/Owner source share an exact 3335-function base. Their changes to existing functions are disjoint. Three shared Q60 additions are byte-identical. Apply the three legacy function replacements and append the two Owner helper bodies to produce 3353 functions. The producer checks the full source inverse, all call arities and acyclic dependencies, the original SSA slot limit, and the complete original read-only and semantic Owner dependencies. Existing observations are not transferred as qualification: all frozen native16, sigmoid16 and tanh16 cases must execute on the same resulting image.
