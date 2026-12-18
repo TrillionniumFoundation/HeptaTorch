@@ -28,6 +28,10 @@ UNIFIED3395_SOURCE_OUTPUT ?= build/unified3395-source
 UNIFIED3395_OUTPUT ?= build/unified3395-native
 UNIFIED3395_FMA_SOURCE_OUTPUT ?= build/unified3395-fma-source
 UNIFIED3395_FMA_OUTPUT ?= build/unified3395-fma-native
+UNIFIED3395_DOUBLE_SOURCE_OUTPUT ?= build/unified3395-double-source
+UNIFIED3395_DOUBLE_OUTPUT ?= build/unified3395-double-native
+UNIFIED3410_TRIPLE_SOURCE_OUTPUT ?= build/unified3410-triple-source
+UNIFIED3424_AMSGRAD_SOURCE_OUTPUT ?= build/unified3424-amsgrad-source
 UNIFIED3397_SOURCE_OUTPUT ?= build/unified3397-source
 UNIFIED3397_OUTPUT ?= build/unified3397-native
 UNIFIED_COMPILER ?= $(RANKN_COMPILER)
@@ -1142,10 +1146,34 @@ unified3395-fma-source:
 	python3 -I -S -B tools/current_runtime/portable_training_f32_tanh_vjp_v1/compose.py \
 	  --output "$(UNIFIED3395_FMA_SOURCE_OUTPUT)"
 
-unified3395-fma-runtime:
-	python3 -I -S -B tools/current_runtime/portable_training_f32_tanh_vjp_v1/compose.py \
-	  --output "$(UNIFIED3395_FMA_SOURCE_OUTPUT)"
+unified3395-fma-runtime: unified3395-fma-source
 	python3 -I -S -B tools/current_runtime/portable_training_f32_tanh_vjp_cold_v1/build.py \
 	  --source-work "$(UNIFIED3395_FMA_SOURCE_OUTPUT)" \
 	  --compiler "$(UNIFIED_COMPILER)" --linker "$(UNIFIED_LINKER)" \
 	  --output "$(UNIFIED3395_FMA_OUTPUT)"
+
+# Share the complete FMA source prerequisite when source and native targets are
+# requested together, including parallel make. Each output must still be fresh.
+.PHONY: unified3395-double-source unified3395-double-runtime
+unified3395-double-source: unified3395-fma-source
+	python3 -I -S -B tools/current_runtime/portable_training_f32_double3395_v1/compose.py \
+	  --parent-work "$(UNIFIED3395_FMA_SOURCE_OUTPUT)" \
+	  --output "$(UNIFIED3395_DOUBLE_SOURCE_OUTPUT)"
+
+unified3395-double-runtime: unified3395-double-source unified3395-fma-runtime
+	python3 -I -S -B tools/current_runtime/portable_training_f32_double3395_cold_v1/build.py \
+	  --source-work "$(UNIFIED3395_DOUBLE_SOURCE_OUTPUT)" \
+	  --parent-native "$(UNIFIED3395_FMA_OUTPUT)/build/native-first/heptatorch" \
+	  --compiler "$(UNIFIED_COMPILER)" --linker "$(UNIFIED_LINKER)" \
+	  --output "$(UNIFIED3395_DOUBLE_OUTPUT)"
+
+.PHONY: unified3410-triple-source unified3424-amsgrad-source
+unified3410-triple-source: unified3395-double-source
+	python3 -I -S -B tools/current_runtime/rankn_f32_triple3410_v1/compose.py \
+	  --parent "$(UNIFIED3395_DOUBLE_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --output "$(UNIFIED3410_TRIPLE_SOURCE_OUTPUT)"
+
+unified3424-amsgrad-source: unified3410-triple-source
+	python3 -I -S -B tools/current_runtime/owned_amsgrad3410_v1/compose.py \
+	  --parent "$(UNIFIED3410_TRIPLE_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --output "$(UNIFIED3424_AMSGRAD_SOURCE_OUTPUT)"

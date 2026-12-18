@@ -1,5 +1,22 @@
 # HeptaTorch
 
+## F32 double and triple chains; AMSGrad source
+
+`make unified3395-double-runtime` now exposes the complete FMA-to-double source
+and paired native build, including its required FMA parent image. The shared
+source prerequisite runs once even when source and runtime targets are requested
+together with parallel make. `make unified3410-triple-source` and
+`make unified3424-amsgrad-source` reconstruct the subsequent complete HIA sources.
+The [F32 chain build guide](docs/building-f32-chains.md) documents fresh output
+paths, tool arguments, exact identities, and the scope of each target.
+
+The triple image has passed all 16 original fixed graphs: 324 tensor snapshots,
+4,536 original field comparisons, and the original lifecycle checks. All 26
+complete original reports are [preserved with their byte identities](tests/training_f32_triple3410_fixed16_v1/evidence/actual-original14-comparison-v2/archive-manifest.json).
+Its independent resource-sampled builds reproduce the same native image.
+AMSGrad currently has a completed HIA source stage; native and fixed-Torch
+qualification remain separately tracked in its package.
+
 ## Checkout build with the Int64 argument-order correction
 
 `make unified3397-runtime` reconstructs the current 3,397-function HIA candidate
