@@ -1,7 +1,11 @@
-# Unchanged F64 control on exact3424
+# Unchanged F64 control: complete source trajectory reviewed
 
-The complete unchanged source-model producer reports PASS. The root has independently decoded every complete state, original entry attempt, public frame and tensor/state binding: 76 public frames, 77 actual entry attempts, 39 complete states, 16 tensor observations and 1 original bounded growth retry. The exact execution input is regenerated in full from the frozen six-fixture packet and the original primary input; all original runtime code remains unchanged.
+The exact3424 source-model execution and the independent complete semantic review both pass for this frozen fixture. The raw `actual-report.json`, original `execution-input.json` and complete structural `root-complete-data-review.json` remain unchanged.
 
-The frozen fixture is exactly original17 case16: two F64 matmuls with shared internal input, two backward rounds, independently held gradients, binding clears and final empty Owner.
+The root executed the complete separately authored semantic program against the pinned actual trace and input, reusing its already completed full state/entry/frame audit. It consumed every ordered public frame and tensor observation, rebuilt every semantic capture from the original Owner bytes with a two-state cache, and reexecuted the unchanged final empty-Owner reader.
 
-This publication preserves the complete actual source trace and completed structural data audit. A separate full semantic review of numerical values, lifetime controls and the entire ordered protocol is pending; it will be published without replacing this raw trace. Native and Torch execution are not inferred from these records, and full PyTorch qualification remains open.
+All76 public frames,77 original entry attempts,39 full states and16 tensor captures are covered. The1,723 semantic checks bind the fixture byte-for-byte to original17 case16, verify every F64 forward and both leaf-gradient rounds, full gradient bindings, all four held-gradient preservation checks, clear-while-held behavior, distinct new Storage/Version identities, freed-backward7 atomicity, nine public releases and final empty Owner.
+
+Complete semantic output: 282469 bytes, SHA256 `c6c3044acd60f8742bb0759c6716f643469cf62ea5ddb51c29d5fb44e55296af`. The shared full reader and fixed support are in `../common/cases45-complete-semantic-program.json`; its unchanged structural decoder is pinned to746862a11177ec73e64ce98d748ae49eb757f90a.
+
+This closes the declared source-model fixture's data and semantic review. Native execution, Torch comparison and full PyTorch qualification remain separate open gates. No HIA source or original fixture is changed by this review.
