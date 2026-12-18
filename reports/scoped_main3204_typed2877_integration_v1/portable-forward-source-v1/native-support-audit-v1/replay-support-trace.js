@@ -1,0 +1,10 @@
+function replaySupportAuditCase(index,load,store){
+ const {identity}=new Function(load("identityCode"))(),f=load("rankn:initialFiles"),expected=load("rankn:firstEvidence")[index],run=new Function("return ("+load("rankn:auditRunner").source+"\n);")(),observe=new Function("return ("+f["observe-owner.js"]+"\n);")(),reference=new Function("return ("+f["reference.js"]+"\n);")(),delta=new Function("return ("+f["byte-delta.js"]+"\n);")();
+ const result=run(load("rankn:modelDefinitions"),load("rankn:auditEngine").source,f["source-session.js"],expected.case,identity,observe,reference,delta,"scoped3204_rankn_forward_v1_run");
+ if(result.complete_initial_state_hex!==load("rankn:initialHex"))throw Error("entire initial Owner differs");
+ const markers=result.coverage.calls.filter(x=>x.startsWith("NATIVE_SUPPORT_BINDING_AUDIT:")).map(x=>JSON.parse(x.slice("NATIVE_SUPPORT_BINDING_AUDIT:".length)));
+ result.coverage.calls=result.coverage.calls.filter(x=>!x.startsWith("NATIVE_SUPPORT_BINDING_AUDIT:"));delete result.complete_initial_state_hex;result.complete_initial_state_reference=expected.complete_initial_state_reference;
+ const stable=v=>v===null||typeof v!=="object"?JSON.stringify(v):Array.isArray(v)?"["+v.map(stable).join(",")+"]":"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+stable(v[k])).join(",")+"}";
+ const exact=stable(result)===stable(expected),report={case:expected.case.name,index,whole_replayed_evidence_equal:exact,complete_original_evidence_identity:identity(stable(expected)),complete_replayed_evidence_identity:identity(stable(result)),actual_support_and_memory_calls:markers,full_original_entry_attempts:result.complete_original_entry_attempts.length,full_owner_phases:result.complete_owner_phases.length,full_component_attempts:result.component_call.attempts.length,full_public_frames:result.complete_public_histories.length,source_model_only:true,native_executed:false};
+ store("rankn:auditResult:"+index,report);if(!exact){store("rankn:auditMismatch"+index,{result,expected});throw Error("whole finite original evidence mismatch");}return report;
+}
