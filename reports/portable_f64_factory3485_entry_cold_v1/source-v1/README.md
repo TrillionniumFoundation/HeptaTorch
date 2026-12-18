@@ -1,0 +1,9 @@
+# Entry-parameter cold consumer: complete source derivation
+
+This independent profile targets the exact 11,582,524-byte bf037 source. It preserves all fifteen complete ordered-cold consumer files under `basis-ordered-cold/`, and adds a complete six-file forward/inverse proof. All earlier factory, e891, a7 and source-capsule readers remain part of the complete checked ancestry. The consumer contains 32 fixed files; its lock is 5,256 bytes, SHA-256 `6e02ac9c4717415e9cdf4afceb44f5c36616af7609b13d9b9ec7679afffb1b62`.
+
+The actual source derivation exited zero, preserving the full original backend and artifact reader inverses. The finite interface controls independently exited zero with six positive checks and twenty-eight refusals. Their complete original requests, executed source, stdout, stderr, terminal records and reports are included. Synthetic source-replay interface values are explicitly labelled; no full source replay, compiler, HIA native binary or Torch ran in these controls.
+
+The new source consumer is fixed at its 37-file lock `2c8eec9a4528dc5d05fa27eb1f1790497994a7544ba2b26e6b0e43985ddcf8f1`. The real source prepare uses the explicit Python 3.12.16 binary. Both full source children and each independent full binding run retain their original isolation and complete report comparison. The artifact-only API performs no source replay and remains suitable for later numeric callers.
+
+The original three build stages, two complete source replays, 30 compilation units, 31 compiler/linker processes, all 96 artifacts and complete pair comparison remain mandatory. The original 120-second native-tool timeout, 1,200/1,200/1,800-second stage limits, 20 GiB disk floor and additional 1 GiB initial reserve are unchanged. This publication provides source-only qualification; it does not transfer any historical cold or numerical result.
