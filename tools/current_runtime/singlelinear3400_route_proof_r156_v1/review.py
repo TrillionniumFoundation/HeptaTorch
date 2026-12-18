@@ -1,0 +1,438 @@
+"""Conditional finite source proof for the actual b753 linear routes."""
+import argparse
+import base64
+import copy
+import hashlib
+import itertools
+import json
+from pathlib import Path
+import re
+import sys
+import zlib
+
+import hia_route as H
+
+ATTEMPTS = {}
+def audit(event, args):
+    if event.startswith(("socket.", "subprocess.", "os.exec", "os.spawn")) or event in (
+        "os.system", "os.fork", "os.forkpty", "os.posix_spawn", "os.posix_spawnp", "pty.spawn"
+    ) or (event == "import" and str(args[0]).split(".")[0] == "torch"):
+        ATTEMPTS[event] = ATTEMPTS.get(event, 0) + 1
+        raise RuntimeError("only source bytes and finite integer/boolean terms are evaluated")
+sys.addaudithook(audit)
+
+S=H.symbol("STATE","mutbuf")
+OP=H.symbol("OPERATION")
+N=H.symbol("NODE")
+G=H.symbol("GRADIENT")
+KEEP=H.symbol("RETAIN")
+L=H.symbol("LEFT")
+R=H.symbol("RIGHT")
+NEG=H.symbol("NEGATIVE")
+OPERATIONS=[("one",1),("two",2),("three",3),("four",4),("other",0)]
+FLAGS=[("zero",0),("one",1),("other",2)]
+DTYPES=[("f64",4),("other",0)]
+CHANGED=("binary","f64binaryad_node_valid","f64binaryad_backward")
+STOPS={"add","add_right","sub_negate","sub_right","mul_left","div_flags","zero"}
+PREMISES=[
+ "The exact aggregate is b753 and its complete predecessor is fe365; no other image is qualified.",
+ "The proof starts at declared source cutpoints in ordinary previously admitted tensor states.",
+ "Existing dptr/getw and other called helpers terminate and provide the stable admitted field values used by the cutpoint.",
+ "The descriptor/parent layout, actual addresses, live ownership, allocation, shape, Saved and Version conditions remain separate original obligations.",
+ "Before backward.operation, original node_valid, seed validation, Saved preflight and retain gates have passed; operation and parent flags remain consistent.",
+ "The three admitted parent flag patterns are (1,0), (0,1), (1,1); mul uses (1,1) in this specialized route.",
+ "The opaque negate helper is called with the exact source arguments and may return zero or any nonzero word; tensor math and helper effects are not executed or proved.",
+ "The additional abstract field reads are not a proof of memory safety, read-only closure or whole-program effect equivalence.",
+]
+
+
+def need(ok,message):
+    if not ok:
+        raise ValueError(message)
+
+
+def pin(raw):
+    return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+
+
+def encode(value):
+    return (json.dumps(value,sort_keys=True,indent=2,ensure_ascii=True,allow_nan=False)+"\n").encode()
+
+
+def function_map(raw):
+    starts=list(re.finditer(rb"(?m)^fn ([A-Za-z_][A-Za-z0-9_]*)\(",raw))
+    need(starts and raw[:starts[0].start()]==b"hia-asm.v1 hepta.hia.program.v8 heptatorch_runtime\n",
+         "entire exact HIA program header")
+    result={}
+    for i,m in enumerate(starts):
+        end=raw.index(b"\nend\n",m.start())+5
+        bound=starts[i+1].start() if i+1<len(starts) else len(raw)
+        need(end==bound,"complete function separation without ignored bytes")
+        name=m.group(1).decode()
+        need(name not in result,"entire unique function population")
+        result[name]=raw[m.start():end]
+    need(raw==b"hia-asm.v1 hepta.hia.program.v8 heptatorch_runtime\n"+b"".join(result.values()),
+         "all source bytes reassembled")
+    return result
+
+
+def whole_source(root,inputs):
+    admission=json.loads(inputs["actual-source-admission.json"])
+    draft=json.loads(inputs["draft-whole-body-inverses.json"])
+    inverse=json.loads(inputs["actual-whole-function-inverses.json"])
+    encoded=inputs["aggregate.hepta.gz.base64"]
+    need(encoded.endswith(b"\n") and encoded.count(b"\n")==1,"one complete base64 line")
+    packed=base64.b64decode(encoded[:-1],validate=True)
+    need(pin(encoded)==admission["source_archive"]["base64"]
+         and pin(packed)==admission["source_archive"]["gzip"],"complete published source transport")
+    decoder=zlib.decompressobj(16+zlib.MAX_WBITS)
+    raw=decoder.decompress(packed,11157158+1)
+    need(decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail,"whole bounded source gzip and EOF")
+    raw+=decoder.flush()
+    need(pin(raw)==admission["source"]==dict(bytes=11157158,
+        sha256="b753218da1294f561fe1f30659121ac32884c63bbe20d7a73185bbf3d0e3f05e"),
+        "actual complete source bytes")
+    actual=Path(root["actual_source"])
+    need(actual.read_bytes()==raw,"actual native-agent source equals the complete frozen transport")
+    functions=function_map(raw)
+    need(len(functions)==draft["functions"]==3400 and draft["added_functions"]==[]
+         and set(draft["changed"])==set(inverse)==set(CHANGED),"exact three existing functions")
+    parent=raw
+    for name in CHANGED:
+        row=draft["changed"][name];actual_row=inverse[name]
+        for key in ("original","effective","original_text","effective_text","edits"):
+            need(actual_row[key]==row[key],"complete original draft equals the actual frozen inverse: "+name)
+        old,new=row["original_text"].encode(),row["effective_text"].encode()
+        need(pin(old)==row["original"] and pin(new)==row["effective"]==pin(functions[name])
+             and functions[name]==new,"whole function source binding")
+        forward=old.decode()
+        for edit in row["edits"]:
+            need(forward.count(edit["before"])==edit["count"],"exact full forward edit count")
+            forward=forward.replace(edit["before"],edit["after"])
+        need(forward.encode()==new,"complete function forward replay")
+        reverse=new.decode()
+        for edit in reversed(row["edits"]):
+            need(reverse.count(edit["after"])==edit["count"],"exact full inverse edit count")
+            reverse=reverse.replace(edit["after"],edit["before"])
+        need(reverse.encode()==old and parent.count(new)==1,"whole function inverse and one actual occurrence")
+        parent=parent.replace(new,old,1)
+    need(pin(parent)==draft["parent"]==dict(bytes=11152676,
+        sha256="fe3656c876c700d9e057b27ac1cbd1ea997c52f14b4e76935958d726448a72b4"),
+        "complete immediate parent restored exactly")
+    previous=function_map(parent)
+    need(list(previous)==list(functions) and len(previous)==3400,"complete unchanged ordered population")
+    changed=[name for name in functions if functions[name]!=previous[name]]
+    need(set(changed)==set(CHANGED) and len(changed)==3,"all remaining3397 complete function bodies identical")
+    forward=parent
+    for name in CHANGED:
+        old,new=previous[name],functions[name]
+        need(forward.count(old)==1,"one complete parent function occurrence")
+        forward=forward.replace(old,new,1)
+    need(forward==raw,"entire source forward roundtrip")
+    blocks={}
+    for name in CHANGED:
+        old=H.parse_function(previous[name].decode());new=H.parse_function(functions[name].decode())
+        changed_blocks=[b for b in old["blocks"] if old["blocks"][b]["source"]!=new["blocks"][b]["source"]]
+        added=[b for b in new["blocks"] if b not in old["blocks"]]
+        wanted={"binary":["kind"],"f64binaryad_node_valid":["fields"],
+                "f64binaryad_backward":["operation","sub_or_multiply"]}[name]
+        need(changed_blocks==wanted,"only exact declared preexisting blocks differ")
+        need(added==(["linear_add_flags","linear_add_single","linear_sub_flags","linear_sub_single",
+                      "linear_sub_right_negate"] if name=="f64binaryad_backward" else []),
+             "exact five added control blocks and no helpers")
+        blocks[name]=dict(changed=changed_blocks,added=added,
+            original_blocks={b:dict(before=pin(v["source"].encode()),
+                after=pin(new["blocks"][b]["source"].encode()),
+                whole_equal=v["source"]==new["blocks"][b]["source"]) for b,v in old["blocks"].items()})
+    for name in ("f64ad_geometry","f64subad_negate_seed","f64binaryad_add_leaf",
+                 "f64binaryad_computed_leaf","f64binaryad_saved_check","getw","dptr"):
+        need(functions[name]==previous[name],"whole original helper retained: "+name)
+    census={name:dict(current=pin(body),parent=pin(previous[name]),
+                     whole_equal=body==previous[name]) for name,body in functions.items()}
+    return raw,functions,previous,dict(source=pin(raw),parent=pin(parent),functions=3400,
+        unchanged_functions=3397,whole_source_forward_inverse_exact=True,
+        complete_function_census=census,complete_changed_block_census=blocks,
+        original_SSA_or_native_compilation_rerun=False)
+
+
+def one(function,name,args):
+    model=H.Model()
+    result=H.block(function,name,args,model)
+    result["abstract_calls"]=model.calls
+    return result
+
+
+def flag_policy(operation,left,right,supported):
+    return operation in (1,2,3,4) and (
+        (left,right)==(1,1) or
+        (operation in supported and (left,right) in ((1,0),(0,1))))
+
+
+def classifier_proofs(functions,previous):
+    binary=H.parse_function(functions["binary"].decode())
+    old_binary=H.parse_function(previous["binary"].decode())
+    br=one(binary,"kind",[S,OP,L,R]);oldbr=one(old_binary,"kind",[S,OP,L,R])
+    need(br["terminal"]["yes"]==dict(block="left_admit",arguments=[S,OP,L,R])
+         and br["terminal"]["no"]==dict(block="previous",arguments=[S,OP,L,R]),
+         "whole original binary branch targets and operands")
+    dtype_l,dtype_r=H.field(L,576),H.field(R,576)
+    left_flag,right_flag=H.field(L,32),H.field(R,32)
+    policy=[(OP,{1,2,3,4}),(dtype_l,{4}),(dtype_r,{4}),(left_flag,{0,1}),(right_flag,{0,1})]
+    bp,bother=H.partition_uses(br["terminal"]["condition"],policy)
+    oldbp,oldother=H.partition_uses(oldbr["terminal"]["condition"],policy)
+    need(not bother and not oldother and bp==oldbp,"only equality literals distinguish these full unsigned classes")
+    binary_rows=[];binary_deltas=[]
+    for (on,op),(ln,ld),(rn,rd),(lfn,lf),(rfn,rf) in itertools.product(OPERATIONS,DTYPES,DTYPES,FLAGS,FLAGS):
+        assign={H.key(k):v for k,v in ((OP,op),(dtype_l,ld),(dtype_r,rd),(left_flag,lf),(right_flag,rf))}
+        actual=H.evaluate(br["terminal"]["condition"],assign)
+        old=H.evaluate(oldbr["terminal"]["condition"],assign)
+        wanted=ld==rd==4 and flag_policy(op,lf,rf,{1,2,4})
+        old_wanted=ld==rd==4 and flag_policy(op,lf,rf,{4})
+        need(actual==wanted and old==old_wanted,"entire actual original/current binary finite partition")
+        row=dict(operation=on,left_dtype=ln,right_dtype=rn,left_flag=lfn,right_flag=rfn,
+                 representative=dict(operation=op,left_dtype=ld,right_dtype=rd,left_flag=lf,right_flag=rf),
+                 current_target="left_admit" if actual else "previous",
+                 old_target="left_admit" if old else "previous")
+        binary_rows.append(row)
+        if actual!=old:binary_deltas.append(row)
+    need(len(binary_rows)==180 and len(binary_deltas)==4,"only four new add/sub single-gradient class cells")
+
+    node=H.parse_function(functions["f64binaryad_node_valid"].decode())
+    oldnode=H.parse_function(previous["f64binaryad_node_valid"].decode())
+    nr=one(node,"fields",[S,N]);oldnr=one(oldnode,"fields",[S,N])
+    node_op,fl,fr=H.field(N,40),H.field(N,72),H.field(N,80)
+    npolicy=[(node_op,{1,2,3,4}),(fl,{0,1}),(fr,{0,1})]
+    np,nother=H.partition_uses(nr["terminal"]["condition"],npolicy)
+    onp,oldnother=H.partition_uses(oldnr["terminal"]["condition"],npolicy)
+    need(np==onp and nother==oldnother and len(nother)==9,
+         "all nine original non-policy field predicates retained")
+    reduced=H.separate_other_conjunction(nr["terminal"]["condition"],nother)
+    old_reduced=H.separate_other_conjunction(oldnr["terminal"]["condition"],oldnother)
+    need(nr["terminal"]["yes"]==dict(block="binding",arguments=[S,N,("descriptor",N,0),H.field(N,48),H.field(N,56),node_op])
+         and nr["terminal"]["no"]==dict(block="no",arguments=[]),"complete node binding/no destinations retained")
+
+    geometry=H.parse_function(functions["f64ad_geometry"].decode())
+    gs=one(geometry,"start",[S,N]);gi=one(geometry,"inline",[S,N])
+    need(gs["terminal"]["yes"]==dict(block="inline",arguments=[S,N])
+         and gs["terminal"]["no"]==dict(block="no",arguments=[]),"whole original geometry entry")
+    returned=gi["terminal"]["values"]
+    need(gi["terminal"]["op"]=="ret" and len(returned)==1
+         and isinstance(returned[0],tuple) and returned[0][0]=="select"
+         and returned[0][2:]==(1,0),"original geometry returns exactly predicate one or zero")
+    geom=H.boolean("and",gs["terminal"]["condition"],returned[0][1])
+    dtype=H.field(N,576)
+    gp,gother=H.partition_uses(geom,[(dtype,{4})])
+    need(len(gother)==6 and H.separate_other_conjunction(geom,gother)==H.compare("eq",dtype,4),
+         "dtype4 is an actual required original geometry conjunct")
+    # The unchanged node start calls geometry and branches only for its result one.
+    expected_start='  v1:u64 = call(start_s,start_node) {"function":"f64ad_geometry"}\n  v2:u64 = const() {"value":1}\n  v3:bool = compare.eq(v1,v2)\n  branch v3 fields(start_s,start_node) no()\n'
+    need(node["blocks"]["start"]["source"].split("\n",1)[1]==expected_start
+         and oldnode["blocks"]["start"]["source"]==node["blocks"]["start"]["source"],
+         "complete original node geometry-entry guard unchanged")
+
+    node_rows=[];node_deltas=[]
+    for (on,op),(lfn,lf),(rfn,rf),(dn,dt),geometry_rest,fields_rest in itertools.product(
+            OPERATIONS,FLAGS,FLAGS,DTYPES,(False,True),(False,True)):
+        words={H.key(k):v for k,v in ((node_op,op),(fl,lf),(fr,rf),(dtype,dt))}
+        # Each group was proved to be an unchanged positive conjunction. False
+        # denotes at least one failed old conjunct, without inventing a memory row.
+        gassign={k:geometry_rest for k in gother}
+        fassign={k:fields_rest for k in nother}
+        g=H.evaluate(geom,words,gassign)
+        n=H.evaluate(nr["terminal"]["condition"],words,fassign)
+        old=H.evaluate(oldnr["terminal"]["condition"],words,fassign)
+        need(n== (fields_rest and flag_policy(op,lf,rf,{1,2,4}))
+             and old==(fields_rest and flag_policy(op,lf,rf,{4}))
+             and g==(geometry_rest and dt==4),"complete conditional geometry and fields partition")
+        row=dict(operation=on,left_flag=lfn,right_flag=rfn,dtype=dn,
+                 original_geometry_other_conjunction=geometry_rest,
+                 original_fields_other_conjunction=fields_rest,
+                 current_reaches_binding=bool(g and n),old_reaches_binding=bool(g and old),
+                 full_node_valid_return_or_owner_admission_claimed=False)
+        node_rows.append(row)
+        if bool(g and n)!=bool(g and old):node_deltas.append(row)
+    need(len(node_rows)==360 and len(node_deltas)==4,"four new node domain cells after exact original prerequisites")
+    return dict(binary=dict(source_block=br,old_source_block=oldbr,equality_partition_cover=bp,
+                            complete180_cells=binary_rows,changed_cells=binary_deltas),
+        node=dict(source_block=nr,old_source_block=oldnr,equality_partition_cover=np,
+                  complete_original_nine_other_conjuncts=nother,reduced_policy=reduced,
+                  original_reduced_policy=old_reduced,complete360_conditional_cells=node_rows,
+                  changed_cells=node_deltas),
+        original_geometry=dict(start=gs,inline=gi,combined_success_predicate=geom,
+             dtype_partition=gp,all_six_other_conjuncts=gother,
+             source=pin(functions["f64ad_geometry"]),whole_original_helper_unchanged=True))
+
+
+class RouteMismatch(ValueError):
+    pass
+
+
+def expected_route(operation,left,right,negative):
+    arguments=[S,N,G,KEEP,L,R]
+    opaque=[]
+    if operation==1:
+        if (left,right)==(1,1):
+            target,args="add",arguments
+        else:
+            target,args="add_right",[S,N,G,KEEP,L if left==1 else R]
+    elif operation==2:
+        if (left,right)==(1,1):
+            target,args="sub_negate",arguments
+        elif left==1:
+            target,args="add_right",[S,N,G,KEEP,L]
+        else:
+            opaque=[dict(function="f64subad_negate_seed",arguments=[S,6,G],
+                         returned=negative,actual_call_executed=False)]
+            target,args=("zero",[]) if negative==0 else ("sub_right",[S,N,KEEP,R,negative])
+    elif operation==3:
+        target,args="mul_left",arguments
+    else:
+        need(operation==4,"only admitted operation classes")
+        target,args="div_flags",arguments
+    return dict(terminal=target,arguments=args,opaque_calls=opaque)
+
+
+def route_cases():
+    result=[]
+    for op in (1,2,3,4):
+        flags=((1,1),) if op==3 else ((1,0),(0,1),(1,1))
+        for left,right in flags:
+            outcomes=(0,NEG) if (op,left,right)==(2,0,1) else (NEG,)
+            for value in outcomes:
+                result.append(dict(operation=op,left_flag=left,right_flag=right,
+                    negative=value,negate_result_class="zero" if value==0 else "nonzero"))
+    need(len(result)==11,"all eleven admitted finite route cells")
+    return result
+
+
+def check_route(function,case):
+    op,left,right,negative=(case[k] for k in ("operation","left_flag","right_flag","negative"))
+    fields={H.key(H.field(N,k)):v for k,v in ((40,op),(48,L),(56,R),(72,left),(80,right))}
+    model=H.Model(fields,negative)
+    actual=H.route(function,"operation",[S,N,G,KEEP],model,STOPS,{H.key(NEG):1})
+    opaque=[row for row in actual["calls"] if row["function"] not in ("dptr","getw")]
+    expected=expected_route(op,left,right,negative)
+    comparison=dict(terminal=actual["terminal"],arguments=actual["arguments"],opaque_calls=opaque)
+    if comparison!=expected:
+        raise RouteMismatch(json.dumps(dict(case=case,actual=comparison,expected=expected),sort_keys=True))
+    return dict(case=case,actual=actual,expected=expected,
+                no_tensor_value_computed=True,all_original_terminal_arguments_preserved=True)
+
+
+def backward_proof(functions,previous):
+    raw=functions["f64binaryad_backward"].decode()
+    parsed=H.parse_function(raw);old=H.parse_function(previous["f64binaryad_backward"].decode())
+    rows=[check_route(parsed,c) for c in route_cases()]
+    immutable={}
+    for name in ("add","add_right","sub_negate","sub_right","release","drop","yes","zero"):
+        need(parsed["blocks"][name]["source"]==old["blocks"][name]["source"],
+             "whole original terminal/cleanup source retained: "+name)
+        immutable[name]=pin(parsed["blocks"][name]["source"].encode())
+    need(parsed["blocks"]["zero"]["source"]=='block zero()\n  v87:u64 = const() {"value":0}\n  ret(v87)\n',
+         "opaque negate failure reaches unchanged exact zero return")
+    return dict(complete11_admitted_route_cells=rows,whole_original_terminal_and_cleanup_blocks=immutable,
+                additional_read_effect_equivalence_claimed=False,
+                existing_terminal_tensor_calculations_executed=False)
+
+
+def controls(functions):
+    raw=functions["f64binaryad_backward"].decode()
+    jump="jump add_right(linear_add_single_s,linear_add_single_node,linear_add_single_gradient,linear_add_single_retain,linear_add_target)"
+    items=[
+      ("add_select_sides_swapped",
+       "select(linear_add_single_left_needed,linear_add_single_left,linear_add_single_right)",
+       "select(linear_add_single_left_needed,linear_add_single_right,linear_add_single_left)"),
+      ("add_gradient_parameter_changed",jump,
+       "jump add_right(linear_add_single_s,linear_add_single_node,linear_add_single_node,linear_add_single_retain,linear_add_target)"),
+      ("add_retain_parameter_changed",jump,
+       "jump add_right(linear_add_single_s,linear_add_single_node,linear_add_single_gradient,linear_add_single_gradient,linear_add_target)"),
+      ("sub_left_target_changed",
+       "add_right(linear_sub_single_s,linear_sub_single_node,linear_sub_single_gradient,linear_sub_single_retain,linear_sub_single_left)",
+       "add_right(linear_sub_single_s,linear_sub_single_node,linear_sub_single_gradient,linear_sub_single_retain,linear_sub_single_right)"),
+      ("negate_seed_parameter_changed",
+       "call(linear_negative_s,linear_negative_six,linear_negative_gradient)",
+       "call(linear_negative_s,linear_negative_six,linear_negative_node)"),
+      ("negate_operation_changed",
+       'linear_negative_six:u64 = const() {"value":6}',
+       'linear_negative_six:u64 = const() {"value":1}'),
+      ("sub_right_negative_parameter_changed",
+       "sub_right(linear_negative_s,linear_negative_node,linear_negative_retain,linear_negative_right,linear_negative_value)",
+       "sub_right(linear_negative_s,linear_negative_node,linear_negative_retain,linear_negative_right,linear_negative_gradient)"),
+      ("negate_success_condition_inverted",
+       "linear_negative_ok:bool = compare.ne(linear_negative_value,linear_negative_zero)",
+       "linear_negative_ok:bool = compare.eq(linear_negative_value,linear_negative_zero)"),
+    ]
+    output=[]
+    for name,before,after in items:
+        need(raw.count(before)==1,"one complete reviewed semantic-control edit")
+        mutant=raw.replace(before,after,1)
+        parsed=H.parse_function(mutant)
+        failures=[]
+        for case in route_cases():
+            try:
+                check_route(parsed,case)
+            except RouteMismatch as failure:
+                failures.append(json.loads(str(failure)))
+        need(failures,"semantic control must fail an actual route/argument obligation")
+        output.append(dict(name=name,whole_mutant_function=pin(mutant.encode()),
+            edit=dict(before=before,after=after,count=1),actual_route_mismatches=failures,
+            rejected_by_source_pin_or_parser_or_unsupported_opcode=False,
+            mutated_runtime_source_written_or_executed=False))
+    need(len(output)==8,"all eight meaningful route/argument controls")
+    return output
+
+
+def main(request_path):
+    root=request_path.parent
+    request_raw=request_path.read_bytes();request=json.loads(request_raw)
+    need(pin(Path(__file__).read_bytes())==request["review_code"]
+         and pin(Path(H.__file__).read_bytes())==request["interpreter_code"],"complete frozen proof code")
+    config_raw=(root/"input-config.json").read_bytes()
+    need(pin(config_raw)==request["config"],"complete frozen proof configuration")
+    config=json.loads(config_raw);inputs={}
+    for name,want in config["inputs"].items():
+        raw=(root/name).read_bytes();need(pin(raw)==want,"whole immutable input "+name);inputs[name]=raw
+    raw,functions,previous,source=whole_source(config,inputs)
+    classifications=classifier_proofs(functions,previous)
+    backward=backward_proof(functions,previous)
+    negative=controls(functions)
+    need(Path(config["actual_source"]).read_bytes()==raw,"actual complete source reread unchanged")
+    for name,value in inputs.items():
+        need((root/name).read_bytes()==value,"complete immutable input reread "+name)
+    need(not ATTEMPTS and request_path.read_bytes()==request_raw
+         and (root/"input-config.json").read_bytes()==config_raw
+         and pin(Path(__file__).read_bytes())==request["review_code"]
+         and pin(Path(H.__file__).read_bytes())==request["interpreter_code"],"all code/input identities and no execution attempts")
+    detail=dict(schema="heptatorch.singlelinear3400.conditional-route-proof-details.r156.v1",
+        source=source,premises=PREMISES,finite_classifications=classifications,
+        admitted_backward_routes=backward,complete8_semantic_controls=negative)
+    detail_raw=encode(detail)
+    report=dict(schema="heptatorch.singlelinear3400.conditional-route-proof.r156.v1",
+        status="PASS_CONDITIONAL_SOURCE_CLASSIFICATIONS_AND_ORIGINAL_ROUTE_ARGUMENTS",
+        source=pin(raw),parent=source["parent"],whole_functions=3400,unchanged_functions=3397,
+        source_whole_forward_inverse_exact=True,source_inputs=config["inputs"],
+        full_source_transport_rebuilt_and_actual_file_equal=True,
+        binary_complete_unsigned_equality_partition_cells=180,
+        node_geometry_and_fields_conditional_partition_cells=360,
+        binary_new_add_sub_single_gradient_cells=4,node_new_add_sub_single_gradient_cells=4,
+        whole_original_nonpolicy_field_conjuncts=9,whole_original_other_geometry_conjuncts=6,
+        admitted_backward_route_cells=11,semantic_route_argument_negative_controls=8,
+        new_HIA_helpers=0,unchanged_original_cleanup_and_saved_code=True,
+        details=pin(detail_raw),premises=PREMISES,audit=ATTEMPTS,
+        native_Torch_or_observer_executed=False,actual_HIA_helpers_executed=False,
+        tensor_values_computed=False,physical_memory_model_executed=False,
+        memory_safety_or_whole_effect_equivalence_proved=False,
+        full_original_node_or_owner_admission_proved_here=False,
+        numeric_qualification_or_default_promotion_granted=False,
+        all_source_and_inputs_unchanged=True,full_pytorch_rewrite_complete=False)
+    out=root/"actual-v1";out.mkdir(exist_ok=False)
+    (out/"details.json").write_bytes(detail_raw)
+    report_raw=encode(report);(out/"report.json").write_bytes(report_raw)
+    print(json.dumps(dict(status=report["status"],report=pin(report_raw),details=pin(detail_raw),
+                         binary_cells=180,node_cells=360,routes=11,semantic_controls=8),sort_keys=True))
+
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--request",type=Path,required=True)
+    main(parser.parse_args().request)
