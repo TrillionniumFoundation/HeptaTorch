@@ -41,3 +41,11 @@ The workflow uses isolated CPython 3.12 -I -S -B and complete source-lock pins. 
 Two always uploads preserve the complete receiving output/failure and the lossless handoff. The finalizer records both actual finalized artifact identities and requires the actual prepare success for a preparation-success result. A missing handoff on an earlier failure does not become success. The original application's failure is never changed.
 
 At source publication time, Python, archive reception and diagnostic execution have not run. Source reviews and complete inverse checks are hosted JavaScript checks only. Actual receipts and counts remain pending until the new prepare runs, full bytes are received, and a separate strict host validates its outputs.
+
+## Actual source-row admission correction
+
+The original preparation run 50404835444 at 92c8e9334f58983e8cbb0e1d9d820a61ae5e0f64 failed in admit_diagnostic before downloading any archive. Its complete official failure capsule is 51f15c908bdf3286f33df989052def13e8e1f926 (66064 bytes, SHA256 f7386a9b974d26f84989c0b128812bbcc27855c673519bc68ae31384b6fd9413).
+
+The immutable diagnostic provenance contains four qualifier/native rows with both flat and nested identities, and two torch_case.py rows with nested identities only. The correction reads the two Torch identities from their existing nested fields. All four original flat/nested comparisons remain, as do all six complete-source hashes, exact repository/commit/path checks and independent staged-archive source pins. Diagnostic bodies, archive decoders, metadata rules, byte budgets, lossless parts and original application outcomes are unchanged.
+
+The whole receiver derivation now includes the original nine edits followed by this one expression correction. The source lock and workflow pin the corrected complete bytes. This source review does not execute Python, receive an archive, rerun any application or claim that the corrected preparation has succeeded. A subsequent real receiving run and head must be observed before its strict host can be bound; the failed attempt is never relabelled.

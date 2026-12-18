@@ -592,7 +592,8 @@ def admit_diagnostic(P, contract, sources):
         require(row["commit"] == contract["run_head"] and row["path"] == expected_path
                 and row["repository"] == contract["repository"]
                 and identity(row["complete_text"].encode()) == row["identity"] ==
-                    dict(bytes=row["bytes"], sha256=row["sha256"])
+                    dict(bytes=row["identity"]["bytes"] if leaf == "torch_case.py" else row["bytes"],
+                         sha256=row["identity"]["sha256"] if leaf == "torch_case.py" else row["sha256"])
                 and row["identity"] == contract["application_archives"][role]
                     ["complete_staged_input_pins"]["staged-repository/" + expected_path],
                 "each complete fixed original native/qualifier/Torch source bound to the archive-stage pin")
