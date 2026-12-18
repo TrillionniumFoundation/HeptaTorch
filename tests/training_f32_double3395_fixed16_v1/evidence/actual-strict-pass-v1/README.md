@@ -1,0 +1,7 @@
+# Actual double3395 original16 strict result
+
+Both original processes finished successfully: native `1a287b03a10-774e-4658` and strict `1a287ba7861-774e-4692`. The latter was recovered by reconciling the original exact request and idempotency key; the runtime returned the existing job with `reused: true`. The earlier unobserved transport is preserved under `strict-request-v1`; no new producer identity or numerical rerun was used to recover its result.
+
+The complete 299,076-byte strict report and 55,606-byte unchanged-field comparison are present here. All 16 frozen cases, 260 tensor snapshots and 3,640 original fields agree. The original second backward, shared-node, retained-gradient and post-release checks passed. The native observer completed 1,220 frames and 2,440 Owner endpoints. Complete original output streams and authoritative successful terminal metadata are included.
+
+Qualification applies to the exact 11,117,974-byte source efe1f0747ae8223b0b98a2b7accd47dbc3d7654c1535300d4c64bbbca0087890 and 12,525,568-byte native 692ed27aea184b9ca3666d503ae72d0df2c34fd1166411837fb725ff993e10c3 with this unchanged frozen population. The low-level numeric-only report retains its original narrow qualification flag; the enclosing strict report adds full source, paired build, input and lifecycle custody. Whole PyTorch rewrite and unrelated acceptance gates remain open. The 4,979,558-byte native observation is pinned here and will be included in a separate complete-report archive.
