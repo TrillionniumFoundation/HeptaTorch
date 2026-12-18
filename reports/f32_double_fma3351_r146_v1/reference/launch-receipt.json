@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "from pathlib import Path\nimport hashlib,importlib.util,json,os,stat,sys,traceback\nassert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode\nC=json.loads(sys.stdin.read());os.umask(0o022)\nassert sys.orig_argv[-1]==C['controller_code']\nR=Path(C['root']);R.mkdir(exist_ok=False)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef read(p):\n p=Path(p);a=p.lstat();assert stat.S_ISREG(a.st_mode) and a.st_nlink==1 and not p.is_symlink()\n raw=p.read_bytes();z=p.lstat()\n assert all(getattr(a,k)==getattr(z,k) for k in ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns'))\n return raw\ndef save(p,v):\n with p.open('x') as f:f.write(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\\n')\ncode=C.pop('controller_code');(R/'controller.py').write_text(code)\nfiles=C.pop('package');save(R/'request.json',C);S=R/'source';S.mkdir()\nfor row in files:\n assert '/' not in row['name'] and row['name'] not in ('','..')\n raw=row['text'].encode();assert pin(raw)==row['pin'] and hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest()==row['blob']\n with (S/row['name']).open('xb') as f:f.write(raw)\n (S/row['name']).chmod(0o644)\nassert len(files)==30 and pin(read(S/'source-index.json'))==C['source_index']\nassert {p.name for p in S.iterdir()}==set(json.loads(read(S/'source-index.json'))['files'])|{'source-index.json'}\nenvraw=read(C['environment']);assert pin(envraw)==C['environment_pin']\nenv=json.loads(envraw);package=Path(env['root']).parent/'fixed_torch_ci_v2'\nsup=package/'basis-process.py';supraw=read(sup)\nassert pin(supraw)==dict(bytes=9586,sha256='36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523')\nsp=importlib.util.spec_from_file_location('original_double16_process_supervisor',sup);P=importlib.util.module_from_spec(sp);sp.loader.exec_module(P)\nD=R/'process';D.mkdir()\nargv=[sys.executable,'-I','-S','-B',str(S/'run.py'),'--environment',C['environment'],'--environment-sha256',C['environment_pin']['sha256'],'--source-manifest-sha256',C['source_index']['sha256'],'--output',str(R/'actual')]\nintent=dict(argv=argv,cwd=str(R),timeout_seconds=2400);save(D/'request.json',intent)\nresult=dict(schema='heptatorch.double16.fixed-reference.r146.v1',status='FAIL',error=None,native_executed=False,numerically_qualified=False,full_pytorch_rewrite_complete=False)\ntry:\n t=P.execute(argv,D,2400,cwd=R,mirror_stderr=True);save(D/'terminal.json',t)\n for channel in ('stdout','stderr'):assert pin(read(D/('runner.'+channel)))==dict(bytes=t[channel+'_bytes'],sha256=t[channel+'_sha256'])\n assert t['exit_code']==0 and t['stderr_bytes']==0 and t['stdout_EOF'] and t['stderr_EOF'] and not any(t.get(k) for k in ('timed_out','execution_error','forced_cleanup','cleanup_errors','terminated_process_groups','running_descendants_after_cleanup'))\n original_raw=read(R/'actual/report.json');original=json.loads(original_raw)\n assert original['status']=='PASS_COMPLETE_FIXED_TORCH16_RANKN_F32_CHAINS_AND_FULL_CUSTODY' and original['cases']==16 and original['all_inputs_unchanged'] and original['entire_before_after_custody_equal'] and original['lock_released_before_join']\n assert original['environment']==C['environment_pin'] and original['source_manifest']==C['source_index']\n reference_raw=read(R/'actual/actual-provenance/native-reference.json')\n assert pin(reference_raw)==original['actual_native_reference']\n for row in files:assert pin(read(S/row['name']))==row['pin']\n assert read(C['environment'])==envraw and read(sup)==supraw\n result.update(status='PASS_COMPLETE_FIXED_TORCH_DOUBLE16_AND_CUSTODY',actual_process=t,original_report=pin(original_raw),reference=pin(reference_raw),source_index=C['source_index'],cases=16,all_inputs_unchanged=True,Torch_executed=True)\nexcept BaseException:result['error']=traceback.format_exc()\nsave(R/'report.json',result);print(json.dumps(result,sort_keys=True),flush=True)\nraise SystemExit(int(result['status']!='PASS_COMPLETE_FIXED_TORCH_DOUBLE16_AND_CUSTODY'))\n"
+    ],
+    "created_unix_ms": 1797567387205,
+    "cwd": "/data",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a2875d9645-774e-430e",
+    "idempotency_key": "heptatorch-native-gap-r6-double16-fixed-reference-r146-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2875d9645-774e-430e",
+    "request_digest": "473ca2f31baa37b247f6b3944d2fc5645e6c66d483f910a8f0a956738e5ddf05",
+    "request_fingerprint": 5133156840320416000,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2875d9645-774e-430e"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2875d9645-774e-430e"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
