@@ -1,0 +1,7 @@
+# Actual current3391 Python source validation
+
+Run 50253456513, job 154994169950, at `f6ec803df25b0510cb4df0b2c50934d4eb907bcb` completed successfully. The complete original log exports twenty proof payloads (234,513 raw bytes). Every payload was decoded with the published strict 16-KiB chunk codec, including complete compressed/raw SHA-256, zlib EOF, Adler32, chunk fields and ordering checks.
+
+The actual Python composer produced the exact 11,117,245-byte current3391 source. All original block, SSA, typed-call and DAG checks passed, with 3,389 original function bodies unchanged. The unchanged partitioner emitted 65 units and hit the original 64-object limit. The dependency-constrained partition emitted 62 units and the unchanged independent builder's source-only entrypoint passed. Every actual unit receipt matches its entire previously reviewed source; the manifest bytes, original limits, all 22 fixed input identities, and all four child argv/results/stdout/stderr were independently checked.
+
+The archive identity is preserved in the official metadata. The host received the complete proof payloads through the original job log; it has not downloaded the artifact ZIP or its actual unit-file payloads. No compiler, linker, native executable or Torch process ran in this source-only workflow. This establishes the actual Python source gate; native and full PyTorch qualification remain HOLD.
