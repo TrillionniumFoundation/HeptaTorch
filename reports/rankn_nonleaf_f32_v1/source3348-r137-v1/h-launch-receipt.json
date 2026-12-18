@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import ast,hashlib,importlib.util,json,os,stat,sys\nfrom pathlib import Path\nos.umask(0o022)\nR=Path('/data/heptatorch-native-gap-r5-f32-nonleaf3348-r137-v1')\nP=Path('/data/heptatorch-root-joint3335-r136-v1/composed/aggregate.hepta')\nSUP=Path('/data/heptatorch-native-gap-r5-suffix3238-r126-v2/source/tests/rankn_nonleaf_f64_probe_v1/observer-basis/process.py')\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef read(p):\n a=p.lstat();assert stat.S_ISREG(a.st_mode) and a.st_nlink==1 and not p.is_symlink()\n b=p.read_bytes();z=p.lstat();assert all(getattr(a,k)==getattr(z,k) for k in ('st_dev','st_ino','st_size','st_mode','st_mtime_ns','st_ctime_ns'));return b\ndef save(p,v):p.write_text(json.dumps(v,sort_keys=True,indent=2)+'\\n')\nfiles=json.load(sys.stdin);assert len(files)==12 and all(Path(n).name==n for n in files)\nassert not R.exists();R.mkdir()\nS=R/'source';S.mkdir()\nfor n,t in files.items():(S/n).write_text(t)\nir=read(S/'source-index.json');index=json.loads(ir)\nassert set(files)==set(index['files'])|{'source-index.json'}\nfor n,w in index['files'].items():\n b=read(S/n);assert pin(b)==w\n if n.endswith('.py'):ast.parse(b,filename=str(S/n))\nassert pin(read(SUP))==dict(bytes=9586,sha256='36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523')\nspec=importlib.util.spec_from_file_location('unchanged_whole_supervisor',SUP);M=importlib.util.module_from_spec(spec);spec.loader.exec_module(M)\nD=R/'process';D.mkdir()\nargv=[sys.executable,'-I','-S','-B',str(S/'compose.py'),'--parent',str(P),'--output',str(R/'composed')]\nsave(R/'request.json',dict(argv=argv,cwd=str(S),timeout_seconds=900,source_index=pin(ir)))\nreceipt=M.execute(argv,D,900,cwd=S,mirror_stderr=False)\nsave(R/'terminal.json',receipt)\nassert receipt['stdout_EOF'] and receipt['stderr_EOF'] and not receipt.get('timed_out') and not receipt.get('running_descendants_after_cleanup')\nassert receipt['exit_code']==0 and receipt['stderr_bytes']==0\nreport=json.loads(read(R/'composed/source-admission.json'))\nassert report['functions']==3348 and report['status']=='PASS_COMPLETE_SOURCE_INVERSE' and not report['numerically_qualified']\nsummary={k:report[k] for k in ('schema','status','source','functions','added','changed','whole_delta','whole_parent_inverse')}\nsummary.update(source_index=pin(ir),admission=pin(read(R/'composed/source-admission.json')),terminal=receipt)\nsave(R/'summary.json',summary)\nprint(json.dumps(summary,sort_keys=True),flush=True)\n"
+    ],
+    "created_unix_ms": 1797560402414,
+    "cwd": "/data",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a286f301ee-774e-3f68",
+    "idempotency_key": "heptatorch-ng5-f32-nonleaf3348-source-r137-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a286f301ee-774e-3f68",
+    "request_digest": "b23ec29000fc9dda910e2df074e1887b92fbe1b328cf6854b90efd646928c184",
+    "request_fingerprint": 12843917111054868000,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a286f301ee-774e-3f68"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a286f301ee-774e-3f68"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import ast,hashlib,json,os,stat,sys\nfrom pathlib import Path\nos.umask(0o022)\ndata=json.loads(sys.stdin.read())\nO=Path('/data/heptatorch-native-gap-r5-f32-nonleaf16-source-r137-v1/reference')\nR=Path('/data/heptatorch-native-gap-r5-f32-reference-dtype-source-r137-v2');R.mkdir(exist_ok=False)\nD=R/'reference';D.mkdir()\ndef need(v,m):\n if not v:raise ValueError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef read(p):\n a=p.lstat();need(stat.S_ISREG(a.st_mode) and a.st_nlink==1 and not p.is_symlink(),'complete ordinary source')\n b=p.read_bytes();z=p.lstat();need(all(getattr(a,k)==getattr(z,k) for k in ('st_dev','st_ino','st_size','st_mtime_ns','st_ctime_ns')),'whole stable source');return b\ndef save(p,v):p.write_text(json.dumps(v,sort_keys=True,indent=2)+'\\n')\noldindex=read(O/'source-index.json');need(pin(oldindex)==dict(bytes=2289,sha256='394c63f26ad85a69ab57d8842b9600eb0d04c3d4e7e2bc1f5cfbdbf192dfc0f1'),'exact old17 source manifest')\nindex=json.loads(oldindex);need(set(p.name for p in O.iterdir())==set(index['files'])|{'source-index.json'},'full original17 inventory')\nfor name,wanted in index['files'].items():\n raw=read(O/name);need(pin(raw)==wanted,'whole original input '+name);(D/name).write_bytes(raw)\nfor name,text in data.items():\n need('/' not in name and name not in ('.','..'),'simple overlay path');(D/name).write_text(text)\nproof=json.loads(read(D/'dtype-observer-inverse.json'))\nneed(set(proof['files'])=={'worker.py','original-reference.py'},'exact2 source specializations')\nfor name,e in proof['files'].items():\n raw=read(D/name);basis=read(D/('basis-f32-v1-'+name));need(pin(raw)==e['derived'] and pin(basis)==e['original'] and basis==read(O/name),'whole source and basis identities')\n restored=raw.decode()\n for edit in reversed(e['edits']):\n  need(restored.count(edit['after'])==edit['count'],'every source inverse occurrence');restored=restored.replace(edit['after'],edit['before'])\n need(restored.encode()==basis,'every original observer and worker byte restored')\nneed(read(D/'cases.json')==read(O/'cases.json') and pin(read(D/'cases.json'))==dict(bytes=42642,sha256='11b63eeea54355f572df213346580a90ca843ab7e653a2c6b33366627e0e9d09'),'all16 literal numerical inputs unchanged')\nfor name in ('driver.py','run.py','runtime-profile.py'):\n need(read(D/name)==read(O/name),'entire numerical/custody/protocol driver unchanged '+name)\nfor p in D.glob('*.py'):ast.parse(read(p),filename=str(p))\nnewindex=dict(schema=index['schema'],files={p.name:pin(read(p)) for p in sorted(D.iterdir())})\nneed(len(newindex['files'])==19,'complete20-file revised reference capsule')\nsave(D/'source-index.json',newindex)\npublication={}\nfor p in sorted(D.iterdir()):\n raw=read(p);publication[p.name]=dict(**pin(raw),git_blob_sha1=hashlib.sha1(('blob '+str(len(raw))+'\\0').encode()+raw).hexdigest(),path=str(p))\nsave(R/'publication-map.json',publication)\nfor name,wanted in index['files'].items():need(pin(read(O/name))==wanted,'whole original source unchanged')\nneed(read(O/'source-index.json')==oldindex,'whole original index unchanged')\nsummary=dict(schema='heptatorch.f32-reference.actual-dtype.source.v2',status='PASS_SOURCE_ONLY',files=20,source_index=pin(read(D/'source-index.json')),literal_cases=pin(read(D/'cases.json')),all_complete_source_inverses_checked=True,all_other13_tensor_fields_source_unchanged=True,actual_tensor_dtype_read=True,comparison_FIELDS_unchanged=True,all16_numerical_operations_unchanged=True,original11_and_full_custody_code_unchanged=True,old_actual_reference_and_strict_failure_unchanged=True,Torch_executed=False,numerically_qualified=False)\nsave(R/'summary.json',summary);print(json.dumps(summary,sort_keys=True),flush=True)\n"
+    ],
+    "created_unix_ms": 1797560106490,
+    "cwd": "/data",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a286ee7dfa-774e-3f3e",
+    "idempotency_key": "heptatorch-ng5-f32-reference-dtype-source-r137-v2",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a286ee7dfa-774e-3f3e",
+    "request_digest": "253e063af079a525db40a04fd3d6d56773f1da154e9cba8fb520213dc44d33b4",
+    "request_fingerprint": 2683589278171768300,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a286ee7dfa-774e-3f3e"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a286ee7dfa-774e-3f3e"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
