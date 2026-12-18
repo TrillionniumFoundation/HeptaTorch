@@ -68,20 +68,20 @@ def main():
     require(build.sha(rng)==build.SUPPORT["rng03"] and build.sha(owners)==build.SUPPORT["owners"],"sealed support mismatch")
     parsed=build.parse_source(parent); require(parsed["functions"]==3324,"base functions")
     padding=[]
-    for i in range(4):
+    for i in range(32):
         name="capacity3324_chain_"+str(i); require(name not in parsed["definitions"],"probe function collision")
         lines=[f"fn {name}(seed:u64) -> (u64) effects(trap) entry(start)",
                "block start(seed:u64)",'  one:u64 = const() {"value":1}']
         previous="seed"
-        for j in range(4095):
+        for j in range(511):
             current="sum_"+str(j)
-            lines.append(f"  {current}:u64 = int.add({previous},one)"); previous=current
+            lines.append(f"  {current}:u64 = int.add.wrap({previous},one)"); previous=current
         lines.extend([f"  ret({previous})","end"]); padding.append(("\n".join(lines)+"\n").encode())
     delta=b"".join(padding); capacity=parent+delta
     capacity_parsed=build.parse_source(capacity)
-    require(capacity_parsed["functions"]==3328 and capacity[:-len(delta)]==parent,"whole capacity parent inverse")
+    require(capacity_parsed["functions"]==3356 and capacity[:-len(delta)]==parent,"whole capacity parent inverse")
     require(all(capacity_parsed["definitions"][n]==body for n,body in parsed["definitions"].items()),"original HIA function changed")
-    require(all(body.count(b" = ")==4096 for body in padding),"genuine instruction boundary fixture")
+    require(all(body.count(b" = ")==512 for body in padding),"genuine instruction boundary fixture")
     checker=load_module(HERE/"basis-source-checker.py","dense_hia_ssa_r132")
     calls=load_module(HERE/"basis-call-checker.py","dense_hia_calls_r132")
     for name,body in capacity_parsed["definitions"].items(): checker.check_function(name,body)
@@ -126,8 +126,8 @@ def main():
                 parent=PARENT,source_index=pin(index_raw),source_inputs=index["files"],
                 partition=pin(new),whole_original_partition_inverse=True,
                 all_non_partition_code_unchanged=True,all3324_original_HIA_functions_unchanged=True,
-                complete_capacity_parent_inverse=True,capacity_delta=pin(delta),capacity_functions=4,
-                capacity_real_instructions_added=16384,complete_SSA_checked=3328,
+                complete_capacity_parent_inverse=True,capacity_delta=pin(delta),capacity_functions=32,
+                capacity_real_instructions_added=16384,complete_SSA_checked=3356,
                 call_check=signature_report,limits=build.LIMITS,owners=pin(owners),rng=pin(rng),
                 original_builder=builder_inputs,derived_builder={rel:pin(new if rel==PARTITION else b) for rel,b in originals.items()},
                 variants=variants,all_inputs_unchanged=True,native_executed=False,
