@@ -1,0 +1,38 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "from pathlib import Path\nimport hashlib,json,os,stat,zipfile\nroot=Path(\"/tmp/heptatorch-final3485-entry-parameter-diagnostic-c10d-v1\")\nout=Path(\"/tmp/heptatorch-final3485-entry-parameter-diagnostic-complete-c10d-v1.zip\")\nfiles=sorted(p for p in root.rglob(\"*\") if not p.is_dir())\ndef whole(p):\n s=p.lstat();assert stat.S_ISREG(s.st_mode) and s.st_nlink==1\n b=p.read_bytes();t=p.lstat();assert (s.st_dev,s.st_ino,s.st_size,s.st_mode,s.st_mtime_ns,s.st_ctime_ns,s.st_nlink)==(t.st_dev,t.st_ino,t.st_size,t.st_mode,t.st_mtime_ns,t.st_ctime_ns,t.st_nlink)\n return b,dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest(),mode=stat.S_IMODE(s.st_mode),inode=s.st_ino,device=s.st_dev,mtime_ns=s.st_mtime_ns,ctime_ns=s.st_ctime_ns)\nrecords={}\nwith zipfile.ZipFile(out,\"x\",compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:\n for p in files:\n  raw,record=whole(p);name=p.relative_to(root).as_posix();records[name]=record\n  info=zipfile.ZipInfo(name,(1980,1,1,0,0,0));info.create_system=3;info.external_attr=(stat.S_IFREG|record[\"mode\"])<<16;info.compress_type=zipfile.ZIP_DEFLATED\n  z.writestr(info,raw,compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)\n manifest=(json.dumps(records,sort_keys=True,indent=2)+\"\\n\").encode()\n z.writestr(\"complete-manifest.json\",manifest)\nos.chmod(out,0o644)\nwith zipfile.ZipFile(out) as z:\n assert z.namelist()==list(records)+[\"complete-manifest.json\"]\n assert z.read(\"complete-manifest.json\")==manifest\n for name,record in records.items():\n  raw=z.read(name);assert len(raw)==record[\"bytes\"] and hashlib.sha256(raw).hexdigest()==record[\"sha256\"]\n  assert stat.S_IMODE(z.getinfo(name).external_attr>>16)==record[\"mode\"]\n  assert whole(root/name)[1]==record\n assert z.testzip() is None\nassert sorted(p.relative_to(root).as_posix() for p in root.rglob(\"*\") if not p.is_dir())==list(records)\nraw,record=whole(out)\nreport=dict(schema=\"heptatorch.finite-native-compile-diagnostic.complete-archive.v1\",status=\"PASS_COMPLETE_ORIGINAL_DIAGNOSTIC_ARCHIVE\",archive=dict(path=str(out),**record),files=records,original_files=len(records),original_bytes=sum(r[\"bytes\"] for r in records.values()),original_inputs_unchanged=True,numeric_or_cold_qualification=False)\np=out.with_suffix(\".readback.json\")\nwith p.open(\"x\") as f:os.fchmod(f.fileno(),0o644);json.dump(report,f,sort_keys=True,indent=2);f.write(\"\\n\")\nprint(json.dumps(dict(status=report[\"status\"],archive=report[\"archive\"],original_files=len(records),readback=whole(p)[1]),sort_keys=True))\n"
+    ],
+    "created_unix_ms": 1797604287403,
+    "cwd": "/tmp",
+    "env_keys": [
+      "PYTHONDONTWRITEBYTECODE"
+    ],
+    "executable": "/usr/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a28990a3ab-774e-5991",
+    "idempotency_key": "heptatorch-final3485-three-finite-compile-complete-original-archive-c10d-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a28990a3ab-774e-5991",
+    "request_digest": "1fe0d47d4dcbd4c06379f3b908abda3347eb0c4c3a16f3c23880f9f38fa22a45",
+    "request_fingerprint": 2297069444600157376,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a28990a3ab-774e-5991"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a28990a3ab-774e-5991"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
