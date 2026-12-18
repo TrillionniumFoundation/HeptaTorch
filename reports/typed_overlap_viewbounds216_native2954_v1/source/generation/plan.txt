@@ -1,0 +1,57 @@
+def plan(scope):
+ need(scope=='full216','one complete different-view boundary population')
+ raw=gzip.decompress((HERE/'references/viewbounds216.json.gz').read_bytes())
+ need(pin(raw)==dict(bytes=13201322,sha256='2a61277f61790714f4b74003458e73057dd3d9ee8f6d9004de9fad5a80928132'),'whole actual216 reference including gzip CRC/EOF')
+ report=json.loads(raw)
+ need(report['status']=='PASS_FIXED_TORCH_TYPED_OVERLAP_VIEWBOUNDS216_OBSERVATIONS_ONLY' and report['cases_count']==216 and report['backward_calls']==648 and len(report['cases'])==216,'complete original independent reference')
+ need(not report['native_HIA_executed'] and not report['numerical_qualification_granted'] and not report['candidate2954_qualified'] and report['selected_core_files_verified_against_wheel'] and report['all_recorded_inputs_unchanged'],'original reference-only observations')
+ need(report['reference']['git_version']=='d0f2af8b66b20da4baa50644c0cd3f887a2eae2e' and report['reference']['cpu_capability']=='AVX2' and report['reference']['threads']==report['reference']['interop_threads']==1,'fixed actual reference target')
+ layouts=[('pair_collision',[2,2],[1,1]),('row_broadcast',[2,3],[0,1]),('holey_four_way_collision',[4,4],[2,2]),('rank6_binomial_counts',[2]*6,[1]*6),('rank6_collision_vector_tail_holes',[2]*6,[1,1,2,4,8,32]),('rank6_all_zero',[2]*6,[0]*6)]
+ result=[]
+ for dtype in(5,6):
+  finite={5:[0x3c00,0xc000,0x4300,0x3400],6:[0x3f80,0xc000,0x4060,0x3e80]}[dtype]
+  positives={5:[0x3c00,0x4000,0x4200,0x4400],6:[0x3f80,0x4000,0x4040,0x4080]}[dtype]
+  mixed={5:[0x7e01,0xfe02,0x7c01,0xfc02,0x7c00,0xfc00,0,0x8000,1,0x8001,0x03ff,0x83ff,0x3c00,0xbc00,0x3555,0xb555],6:[0x7fc1,0xffc2,0x7f81,0xff82,0x7f80,0xff80,0,0x8000,1,0x8001,0x007f,0x807f,0x3f80,0xbf80,0x3eab,0xbeab]}[dtype]
+  for label,shape,strides in layouts:
+   addresses=[sum(i*s for i,s in zip(c,strides))for c in itertools.product(*(range(n)for n in shape))]
+   count=math.prod(shape);extent=max(addresses)+1;capacity=extent+4;multiplicities=[addresses.count(i)for i in range(extent)]
+   need(len(addresses)==count and len(set(addresses))<count,'complete genuinely overlapping leaf domain')
+   views=[('full_physical_span_1d',[extent],[1],1),('last_visible_scalar',[],[],extent),('before_base_scalar',[],[],0),('after_base_padding_scalar',[],[],extent+1),('different_rank_all_zero',[2,3,1],[0,0,0],1),('different_rank_empty',[2,0,3],[3,3,1],1)]
+   for view_label,view_shape,view_strides,view_offset in views:
+    view_count=math.prod(view_shape);view_addresses=[view_offset+sum(i*s for i,s in zip(c,view_strides))for c in itertools.product(*(range(n)for n in view_shape))]
+    need(len(view_addresses)==view_count and len(view_shape)!=len(shape) and all(0<=a<capacity for a in view_addresses),'independent view rank and exact original-capacity bounds')
+    for pattern,bits in(('positive_integers',positives),('mixed_special',mixed),('signed_zero',[0,0x8000])):
+     index=len(result);row=report['cases'][index];identifier='d%d-%s-%s-%s'%(dtype,label,view_label,pattern)
+     need(row['id']==identifier and row['dtype']==dtype and row['route']=='direct_view' and row['pattern']==pattern,'complete independent population order')
+     need(row['layout']==dict(label=label,shape=shape,stride=strides,offset=1) and row['view_layout']==dict(label=view_label,shape=view_shape,stride=view_strides,offset=view_offset),'every original leaf and distinct view geometry')
+     need(row['size']==count and row['view_size']==view_count and row['physical_extent']==extent and row['original_leaf_capacity_words']==capacity and row['all_relative_physical_addresses']==addresses and row['exact_integer_physical_multiplicities']==multiplicities and row['all_absolute_view_addresses']==view_addresses,'entire original leaf and view address populations')
+     physical=[0x3555]*capacity
+     for address in set(addresses):physical[1+address]=finite[address%4]
+     leaf=dict(shape=shape,stride=strides,storage_offset=1,storage_bytes=2*capacity,version=0,words=[physical[1+a]for a in addresses],physical_words=physical)
+     view=dict(shape=view_shape,stride=view_strides,storage_offset=view_offset,storage_bytes=2*capacity,version=0,words=[physical[a]for a in view_addresses],physical_words=physical)
+     need(row['leaf']==row['leaf_after']==leaf and row['view']==row['view_after']==view and row['inputs_unchanged'],'all original physical leaf/view bytes and Versions unchanged')
+     need(len(row['clones'])==len(row['clones_after'])==2 and row['clones_after']==row['clones'],'both complete unchanged clones')
+     for clone in row['clones']:
+      need(clone['shape']==view_shape and clone['storage_offset']==0 and clone['storage_bytes']==2*view_count and clone['version']==0 and clone['words']==view['words'] and physical_words(clone['words'],view_shape,clone['stride'],0,view_count)==clone['physical_words'],'entire observed dense clone including empty storage')
+     need(len(row['steps'])==len(row['actual_incoming'])==len(row['seeds_after'])==3,'all three original backwards and actual incoming observations retained')
+     for i,(step,rotation)in enumerate(zip(row['steps'],(0,5,11))):
+      need(step['index']==i,'every original backward in exact order')
+      seed_words=[bits[(j+rotation)%len(bits)]for j in range(view_count)];seed_strides=[2*s for s in canonical(view_shape)]
+      seed_addresses=[1+sum(j*s for j,s in zip(c,seed_strides))for c in itertools.product(*(range(n)for n in view_shape))]
+      seed_physical=[0x3555]*(max(seed_addresses)+4 if seed_addresses else 4)
+      for address,word in zip(seed_addresses,seed_words):seed_physical[address]=word
+      seed=dict(shape=view_shape,stride=seed_strides,storage_offset=1,storage_bytes=2*len(seed_physical),version=0,words=seed_words,physical_words=seed_physical)
+      need(step['seed']==row['seeds_after'][i]==seed and step['seed_words']==seed_words and step['incoming']==row['actual_incoming'][i],'whole original seed physical words and incoming observations')
+      need(len(step['clones'])==2 and len(step['held'])==3*(i+1) and bool(step.get('cleared'))==(i==1),'all three gradients and original clear lifecycle')
+      wanted_shapes=[shape,view_shape,view_shape]
+      for gradients in([step['leaf'],*step['clones']],step['held']):
+       for j,gradient in enumerate(gradients):
+        wanted=wanted_shapes[j%3]
+        need(gradient['shape']==wanted and gradient['stride']==canonical(wanted) and gradient['storage_offset']==0 and gradient['storage_bytes']==2*math.prod(wanted) and gradient['words']==gradient['physical_words'],'every full gradient keeps its own leaf/view shape and exact storage')
+      for key in('same_tensor_identity','same_storage_identity','same_storage_cdata_identity'):
+       matrix=step[key];need(len(matrix)==len(step['held']) and all(len(r)==len(matrix)for r in matrix) and all(type(v)is bool for r in matrix for v in r),'entire original held identity matrix '+key)
+     need(len(row['held_final'])==9,'all nine original retained gradient observations')
+     result.append(dict(id=identifier,dtype=dtype,population=dtype,original_row=index,original_reference_status=report['status'],expected=row))
+ need(len(result)==216 and len({x['id']for x in result})==216,'all216 cases without exclusions')
+ return result
+
