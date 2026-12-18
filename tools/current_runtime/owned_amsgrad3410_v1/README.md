@@ -5,10 +5,15 @@ This component composes real HIA functions onto the fixed 3410-function source
 The generated source has 3424 functions and SHA256
 `2346dc3e40eb6950d04635d062d047082b1754cf11ff9a6b8619bbf4273486b2`.
 
-The source stage has executed successfully. Native compilation, fixed PyTorch
-comparison, and numerical qualification are pending in this initial change.
-The included source report does not claim those stages passed. This component
-does not claim completion of the PyTorch rewrite.
+The source stage and two complete independent native builds have passed. Both
+builds contain 30 units and 97 complete products, with identical bytes and modes.
+The new native image is 12,599,296 bytes with SHA256
+`29fe0981d7fc34033c68c2cc3195e5fa6eb83b512fc56c3030a1f67118889e31`.
+Five executed native lifecycle and dyadic-control cases passed: 229 interaction
+frames and 60 exact F32 checks. Both outer jobs have authoritative exit code 0
+and complete stdout/stderr. General fixed-PyTorch numerical comparison remains
+pending in this change. This component does not claim completion of the
+PyTorch rewrite.
 
 ## Implemented behavior
 
@@ -58,3 +63,21 @@ public reset/drop lifetime, invalid flags, ordinary-mode preservation,
 maximize ordering and mutation of the actual maximum Tensor. Its fixed dyadic
 controls are supplemented by a separate fixed-PyTorch multi-step comparison
 before general numerical qualification.
+
+## Native build and executed evidence
+
+`build.py` uses the byte-pinned existing Image16 partition/compiler/linker path
+listed by `builder-lock.json`. It retains the original object, instruction,
+function, image, stack and process limits. Both output directories are created
+from scratch. The checker compares every complete product byte and mode and
+rereads every full input after both builds. `evidence/native-paired.json` records
+all original phase receipts and input identities. No old numerical qualification
+is transferred to this new image.
+
+`evidence/native-controls.json` records all five successful executed native
+cases. The `evidence/execution/` files retain the complete H launch requests,
+authoritative terminal states and full output for native build job
+`1a28835e044-774e-4ae4` and controls job `1a2883d1cf3-774e-4b42`.
+The fixed analytical checks qualify their specific lifecycle and dyadic cases;
+standard nonbinary hyperparameters require the separate completed fixed-Torch
+trajectory comparison before numerical qualification can be widened.
