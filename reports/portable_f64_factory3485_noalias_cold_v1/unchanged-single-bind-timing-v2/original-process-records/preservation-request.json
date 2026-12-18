@@ -1,0 +1,20 @@
+{
+  "host": "desktop",
+  "executable": "/tmp/heptatorch-python31216-runtime-desktop-c10d-v1/runtime/bin/python3.12",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "\"\"\"Preserve fixed existing timing originals; no source reader rerun.\"\"\"\nimport gzip,hashlib,json,os,stat,sys\nfrom pathlib import Path\nROOT=Path('/tmp/heptatorch-noalias-pair6178-timings-originals-c10d-v1')\nBASE=Path('/tmp/heptatorch-noalias-pair605d-unchanged-bind-timing-c10d-v2')\nFILES={\n 'report.json':(BASE/'report.json',713818,'408d80769a90b222fcb374ed8412c28517bd5096a983bdb34e5b2efb0784ee55',0o644),\n 'all-call-timings.json':(BASE/'all-call-timings.json',14527428,'400bd4f7fe6714e2688bea642eedcf5c61f522417fb6bb4c5eabf3aae6f9f0ab',0o644),\n 'executed-timing.py':(Path(str(BASE)+'.py'),8960,'66ba6593b83483817302d8cad97a927374cd80d5099c8b9ebaa21bfa1cdec730',0o600)}\nFIELDS=('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef physical(s):return {k:getattr(s,k) for k in FIELDS}\ndef read(path,size,digest,mode):\n before=path.lstat();need(path.resolve(strict=True)==path and stat.S_ISREG(before.st_mode) and before.st_nlink==1 and stat.S_IMODE(before.st_mode)==mode,'ordinary fixed input')\n with path.open('rb') as f:\n  need(physical(os.fstat(f.fileno()))==physical(before),'same opened input');raw=f.read()\n  need(physical(os.fstat(f.fileno()))==physical(before),'same complete descriptor')\n need(physical(path.lstat())==physical(before) and len(raw)==size and hashlib.sha256(raw).hexdigest()==digest,'whole pinned original')\n return raw,dict(path=str(path),bytes=size,sha256=digest,mode=mode,physical_identity=physical(before))\ndef save(path,raw):\n with path.open('xb') as f:f.write(raw)\n path.chmod(0o644)\n return read(path,len(raw),hashlib.sha256(raw).hexdigest(),0o644)[1]\nneed(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,'isolated ordinary preservation process')\nneed(not ROOT.exists() and not ROOT.is_symlink(),'fresh bounded preservation root')\nos.umask(0o022);ROOT.mkdir(mode=0o755);rows={}\nfor name,request in FILES.items():\n raw,before=read(*request);compressed=gzip.compress(raw,compresslevel=9,mtime=0)\n record=save(ROOT/(name+'.gz'),compressed)\n need(gzip.decompress((ROOT/(name+'.gz')).read_bytes())==raw,'whole independent gzip CRC and decoded bytes')\n ending,after=read(*request);need(ending==raw and after==before,'complete input physical identity unchanged')\n rows[name]=dict(original=before,gzip=record,complete_decoded_bytes_equal=True)\nreport=dict(schema='heptatorch.noalias3485.unchanged-bind-timing-originals.v1',\n status='PASS_COMPLETE_EXISTING_TIMING_ORIGINALS_PRESERVED_ONLY',originals=rows,\n source_reader_reexecuted=False,compiler_executed=False,native_executed=False,Torch_executed=False,\n original605d_timeout_unchanged=True,original6178_result='PASS_UNCHANGED_SINGLE_BIND_TIMING_ONLY')\nrecord=save(ROOT/'preservation.json',(json.dumps(report,sort_keys=True,indent=2)+'\\n').encode())\nprint(json.dumps(dict(status=report['status'],report=record,compressed=rows),sort_keys=True),flush=True)\n"
+  ],
+  "cwd": "/tmp",
+  "env": {
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "timeout_seconds": 300,
+  "memory_max_bytes": 536870912,
+  "cpu_quota_percent": 100,
+  "nice": 10,
+  "idempotency_key": "heptatorch-noalias6178-complete-existing-timings-preservation-c10d-v1"
+}
