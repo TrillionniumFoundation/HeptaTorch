@@ -1,0 +1,11 @@
+# Original applications on the complete3434 affinity build
+
+This publication contains the complete 55 production files for the existing 22-case matmul/AD suite and the explicit retained-gradient suite. Both profiles consume the same two physical cold-built images while keeping separate immutable stage, private Torch environment and output directories.
+
+The complete current HIA source stays 11,274,792 bytes / SHA256 28d11035a9f15012ff1d03fceda9fecc4394291cfe059d8bbc5e71a676783718. The original a0eb fixture source remains separate. The new source binder reconstructs that historical source only for the unchanged historical source validators. Runtime memory, native execution, pure replay and Torch comparisons bind the actual3434 source.
+
+Root received all 81 distinct complete source blobs (21,656,442 bytes), read the complete five-stage generator and source binder, and independently replayed all729 source checks. The reproduced complete report is byte-identical to the report retained in preparation-package.json. All32 new whole-file derivations have forward, global inverse and coordinate inverse checks. The 258 current and114 historical protected complete definitions are unchanged. An independent peer completed a separate1201-check interface review, retained in peer-interface-review-package.json; root checked its exact complete subject, and did not rerun the peer's separate program.
+
+The two profiles preserve their original fixtures, event plans, full Memory classes, real process adapters, mathematical Torch trajectories, negative outcomes and resource/EOF limits. The Torch comparator change is the explicit current-source identity, with its diagnostic. Every original numerical and gradient-binding predicate remains. The planned total is46 actual native processes,4930 wire frames,6182 complete Owner reads,626 refusals and1212 tensor comparisons across both cold images. These are requirements, not observed results.
+
+No Python source admission, native application or Torch execution is claimed by this publication. The combined workflow is prepared separately while the actual native3434 gate is pending. The new normal99 202-path profile is a separate addition. Full PyTorch replacement remains incomplete.
