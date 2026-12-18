@@ -1,0 +1,6 @@
+# F32 rank-N double-matmul source capsule
+Sixteen independent literal cases cover rank5/rank64, left/right/shared/two-inner matmul graphs, and backward57/58. Every tensor is contiguous F32 with leading singleton dimensions and a2x2 matrix; all input leaves require gradients. Explicit seeds and input values are fixed dyadic literals. No expected numerical output is computed or embedded.
+
+The entire original native observe function, owner.py, and all underlying Tensor/Storage/Version/Saved/Owner assertions remain byte-identical. Both backward cycles, held first-cycle gradients, clearing/rebinding, complete partial58 node/leaf counts, after-free protocol responses, full Owner rollback, and final cleanup remain unchanged. Only the main population/schema and source-proof invocation change. Every original31 file is retained, with changed basis files under explicit basis-unary16 names. All old inverse records stay unchanged and are validated against their original endpoints.
+
+Run source-proof.py with --source and --report for a source-only admission. The source index and separate complete runner index bind every file. Actual native/Torch execution and numerical qualification are pending. This population does not qualify arbitrary shapes, strides, broadcast, or additional graph topologies.
