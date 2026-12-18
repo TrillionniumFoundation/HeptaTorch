@@ -1,0 +1,7 @@
+# Combined training and F32 source: actual Primary execution
+
+The original F32 component producer and the new complete 3392 source join both exited successfully in the Primary environment. Their returned process output records the 11,107,213-byte aggregate with SHA-256 `e95664e298554e1daf29d94820b60e07ff629659607311f7cca041dd9f31d22e`. The original complete 3335 source lineage was consumed from the independently completed local reconstruction; the parent producer was not regenerated successfully by this attempt.
+
+Two preceding complete-parent reconstruction attempts are retained: the first encountered an exhausted local `/tmp` filesystem; the second received signal 9 in `original-joint3293`, with no stderr and no supervisor cleanup. The cause of that signal has not been established. Neither attempt is classified as a source pass. The first failed tree was preserved in a fully read-back lossless archive before its redundant scratch copy was removed.
+
+Primary subsequently went offline. The new source's complete admission report, component files and aggregates remained in its `/run/heptatorch-root-joint3392-primary-v2` directory at that point. This record contains the returned tool execution evidence; it does not claim that the entire admission report or the new component directory was recovered through Git. No 3392 native build, numerical qualification, or full PyTorch qualification is granted by these records. Work continues through the remote H executor, including the published Q60 F32 tanh correction.
