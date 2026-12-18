@@ -1,0 +1,11 @@
+# CPU F32 class-index CrossEntropy and NLL: prepared kernels
+
+This package is being implemented against the complete qualified 3410 source (11,156,613 bytes, SHA256 b1374c5f5a8f46588e9cbcc7e49e26a5e9f7ac24cb927cf776574b2024758b60). This checkpoint contains nine real HIA kernel generators. Public command dispatch, complete parent composition, native compilation and fixed-Torch numerical qualification remain pending.
+
+The initial implementation domain is F32 input [C] or [N,C], C >= 1, with an I64 scalar or [N] target, no weight and no label smoothing. Reduction values are 0 (none), 1 (mean), and 2 (sum); ignore_index is an exact signed-I64 raw word. The implementation selects a target element directly and skips ignored rows before reading it. It never constructs a one-hot target. Existing probability-target opcode27 behavior will be retained through a whole-function inverse.
+
+The reduced forward kernel uses the fixed Torch CPU eight-level F32 cascade order, including skipped cascades for ignored rows. Empty mean and nonempty all-ignored mean are distinct execution paths. Reverse mode records input and target Saved versions, uses the original gradient accumulator, and must join both original backward entry paths. Descriptor offset192 remains the public Tensor Owner slot and is never used as scratch; operation metadata uses offset176 plus packed reduction/total-weight at184.
+
+The fixed Torch semantic source is pytorch/pytorch at d0f2af8b66b20da4baa50644c0cd3f887a2eae2e, aten/src/ATen/native/LossNLL.cpp, 25,164 bytes / dda800fd33c801a083c7aabbedc9f2233fc6eb9e5adfb83137eda0370d03ee4b. Source inspection is not numerical qualification.
+
+Primary's first local draft was lost when its environment refreshed after an unrelated whole-source Make SIGKILL. The generator in this checkpoint is the explicitly reconstructed successor and requires fresh complete-source checks. The original parent-inspection job 1a28854161b-774e-4c04 remains historically unknown; the official status lookup returned a missing job directory. No execution was repeated under that identity. The independent parent-transfer request only reads the exact existing qualified source, prepares this new core, and writes new files under its own namespace; it runs neither Torch nor native compilation.
