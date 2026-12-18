@@ -1,0 +1,11 @@
+# Joint 3323 source and paired cold build
+
+This publication composes the exact per-node partial58 component with the joint shared-gradient, detach, graph-write and ScalarType runtime. It reconstructs all bytes of the independently qualified 3283 component from the full 3268 parent, then adds its 15 functions and replaces only partial_command in the 3308 parent. All other 3307 original functions are unchanged. Both complete parent inverses, all 3323 SSA bodies, and the complete call graph are checked.
+
+The partial call closure contains 1032 functions in the joint source, versus 1022 in the independent component. The admission report lists the complete changed and added function pins. These include the current shared-gradient ownership path, current held-input liveness guard, and current common3227 fallback. The old dispatcher is preserved in full.
+
+Actual job 1a28685002a-774e-3a29 completed with exit 0, 1972 stdout bytes and empty stderr, all fully read after authoritative durable completion. Both fresh cold builds compiled 63 units and produced 196 identical files, including modes. Source: 10883846 bytes, SHA256 8b484a36d4e21f2b016b910b26282ae1dad67efea415106ccdf354f78de5c73c. Native: 12304384 bytes, SHA256 929d3ba636200419af8dd525eca1a042a3eaa6578b3ae59f3201b7c16e133f12.
+
+The first launch acknowledgement was UNKNOWN and reconciliation found no original workload directory. Its future execution identity was explicitly fenced before a fresh root and key were used. Historical execution remains UNKNOWN; it is not counted as either a failed build or a successful build. Both exact requests, the unknown response and reconciliation, and the confirmed fence are retained.
+
+This report qualifies source composition and two cold builds only. Actual runtime regressions are separate. The inherited ScalarType diagnostic path returned a truncated error frame on the 3308 image. A new shared-leaf cohort on the independent partial component also exposed a gradient Version mismatch despite matching numerical bytes. The relevant functions are unchanged here, so this candidate is not declared runtime-complete. Both defects and the new joint interactions retain their original tests and are being resolved with new native executions. Canonical promotion, complete declaration counters, and full PyTorch parity are not granted by a cold build.

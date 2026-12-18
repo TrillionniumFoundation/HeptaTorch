@@ -1,0 +1,11 @@
+# Joint per-node backward and ScalarType candidate
+
+This source producer composes the independently tested 3283 per-node partial-backward extension with the exact 3308 joint runtime. It reconstructs the entire 3283 component from the full frozen 3268 parent and 16 complete delta functions, checks the component SHA256 and inverse, and then replaces only partial_command in the 3308 parent. All 3307 other existing functions remain byte-identical. Fifteen functions are added; the output contains 3323 functions.
+
+The new partial58 engine uses the existing ready heap and history priority, counts every edge, merges all contributions before a shared parent's VJP, and preserves completed leaf gradients when a later Saved version or freed graph fails. Existing ordinary57 remains unchanged. The previous partial dispatcher is retained as an entire function, with the current joint fallback closure rather than an obsolete parent closure. Current shared-gradient, detach, live-held-input, type-operation and graph-fill functions are unchanged. The report enumerates every full function changed or added within the partial call closure relative to the independent component.
+
+The selected new backward domain remains F64 rank5..64 sigmoid/tanh prefixes and suffixes and the existing bounded matmul graphs. Active nonleaf retain_grad is rejected before any VJP. All other requests use the current original fallback. No gate is relaxed to reinterpret a rejected operation as success.
+
+The source gate checks all 3323 complete SSA bodies, exact call arities, nonrecursive dependencies, three original specialization inverses, both full parent inverses, and unchanged complete inputs. It does not transfer native execution or numerical qualification from either parent. A fresh pair of cold builds and actual observations on the new image are required and reported separately.
+
+This producer takes --parent (the complete 3308 source), --component-parent (the complete frozen 3268 source), and --output. Both parents can be produced from repository sources using the published joint3294 checkout chain and ScalarType producer. The canonical acceptance manifest and all full-contract counters remain separate gates.
