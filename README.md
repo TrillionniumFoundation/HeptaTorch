@@ -1,21 +1,37 @@
 # HeptaTorch
 
-## F32 double and triple chains; AMSGrad source
+## Current CPU training implementation
 
-`make unified3395-double-runtime` now exposes the complete FMA-to-double source
-and paired native build, including its required FMA parent image. The shared
-source prerequisite runs once even when source and runtime targets are requested
-together with parallel make. `make unified3410-triple-source` and
-`make unified3424-amsgrad-source` reconstruct the subsequent complete HIA sources.
-The [F32 chain build guide](docs/building-f32-chains.md) documents fresh output
-paths, tool arguments, exact identities, and the scope of each target.
+The HIA CPU F32 optimizer implementation now includes owned Adam, AdamW and
+AMSGrad for the admitted rank 5–64 leaf domain. Its 3,449-function source and
+paired native image pass the
+[complete scoped qualification](reports/owned_rankn_adam3427_v1/complete-qualification-v1/README.md):
+all 84 original optimizer cases, 48 new high-rank cases, the original five and
+six new lifecycle controls, and all 16 original triple-matmul graphs on that
+same native image. The new 48-case matrix compares 384 tensor snapshots and
+12,600 metadata fields under the unchanged numerical policy. All 1,021
+original evidence files are preserved in the complete, independently verified
+archive.
 
-The triple image has passed all 16 original fixed graphs: 324 tensor snapshots,
-4,536 original field comparisons, and the original lifecycle checks. All 26
-complete original reports are [preserved with their byte identities](tests/training_f32_triple3410_fixed16_v1/evidence/actual-original14-comparison-v2/archive-manifest.json).
-Its independent resource-sampled builds reproduce the same native image.
-AMSGrad currently has a completed HIA source stage; native and fixed-Torch
-qualification remain separately tracked in its package.
+The combined 3,466-function candidate includes the rank-n optimizer, class-index
+CE/NLL and Int64 argument-order repair. Its
+[actual complete HIA source check](tests/joint_training3466_v1/evidence/actual-H-source-v1/report.json)
+passes both component inverses, all SSA and call checks, and the original dense
+source grammar. Class-index CE/NLL numerical qualification remains open:
+the fixed 203-case reference exposed a first-gradient Version difference and
+non-finite-value differences, and the native observer requires its retained
+handle-lifetime corrections. The
+[complete native preparation and original failure records](tests/class_index_cross_entropy_v1/evidence/native-prepared-v2/publication-manifest.json)
+remain available while those implementation and observer corrections are
+validated. The combined candidate has not been promoted as a qualified runtime.
+
+The [F32 chain build guide](docs/building-f32-chains.md) documents the complete
+source prerequisites, paired-build entries, exact identities and output paths.
+`make unified3395-double-runtime`, `make unified3410-triple-source` and
+`make unified3424-amsgrad-source` retain their original build routes.
+The [full acceptance ledger](compatibility/full-acceptance.json) separately
+tracks complete upstream operators and subsystems; the full PyTorch rewrite
+remains **HOLD**.
 
 ## Checkout build with the Int64 argument-order correction
 

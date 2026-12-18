@@ -1,0 +1,22 @@
+{
+  "host": "desktop",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-u",
+    "-c",
+    "\"\"\"Read and archive complete already-finished reference evidence; never run Torch or native.\"\"\"\nimport gzip,hashlib,io,json,os,pathlib,stat,sys,tarfile,zlib\nP=json.load(sys.stdin)\ndef need(v,m):\n    if not v:raise ValueError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef read(p):\n    a=p.lstat();need(stat.S_ISREG(a.st_mode) and a.st_nlink==1 and not p.is_symlink(),\"ordinary complete evidence file\")\n    b=p.read_bytes();z=p.lstat();need(all(getattr(a,k)==getattr(z,k) for k in (\"st_dev\",\"st_ino\",\"st_size\",\"st_mode\",\"st_nlink\",\"st_mtime_ns\",\"st_ctime_ns\")) and len(b)==a.st_size,\"stable original complete evidence\");return b,stat.S_IMODE(a.st_mode)\ndef write(p,b):\n    with p.open(\"xb\") as f:f.write(b);f.flush();os.fsync(f.fileno())\n    need(read(p)[0]==b,\"whole create-only archive\")\nroot=pathlib.Path(P[\"root\"]);out=pathlib.Path(P[\"out\"]);out.mkdir(exist_ok=False)\ntop,_=read(root/\"actual/report.json\");need(pin(top)==P[\"outer\"],\"whole actual reference outer\")\nouter=json.loads(top);need(outer[\"status\"]==\"PASS_FIXED_TORCH_CLASS_INDEX_CE_NLL_AND_FULL_CUSTODY\" and outer[\"lock_released_before_native_join\"] and outer[\"entire_before_after_custody_equal\"],\"original completed reference and full custody\")\nvalue,_=read(root/\"actual/actual-provenance/class-index-report.json\");need(pin(value)==outer[\"actual_class_index_report\"]==P[\"reference\"],\"whole original203 reference\")\nfiles=[]\nfor p in sorted(root.rglob(\"*\")):\n    need(not p.is_symlink(),\"no archive alias\")\n    if p.is_dir():continue\n    raw,mode=read(p);files.append((p,raw,mode))\nneed(0<len(files)<=4096 and sum(len(x[1]) for x in files)<=256*(1<<20),\"complete bounded original report population\")\nbuf=io.BytesIO()\nwith tarfile.open(fileobj=buf,mode=\"w\",format=tarfile.USTAR_FORMAT) as tar:\n    for p,raw,mode in files:\n        info=tarfile.TarInfo(p.relative_to(root).as_posix());info.size=len(raw);info.mode=mode;info.uid=info.gid=0;info.mtime=0\n        tar.addfile(info,io.BytesIO(raw))\narchive=buf.getvalue();packed=gzip.compress(archive,compresslevel=9,mtime=0)\nd=zlib.decompressobj(31);expanded=d.decompress(packed)+d.flush()\nneed(d.eof and not d.unused_data and not d.unconsumed_tail and expanded==archive,\"whole gzip EOF CRC and tar bytes\")\nwith tarfile.open(fileobj=io.BytesIO(expanded),mode=\"r:\") as tar:\n    members=tar.getmembers();need(len(members)==len(files),\"every original file member\")\n    for member,(p,raw,mode) in zip(members,files):\n        need(member.isfile() and member.name==p.relative_to(root).as_posix() and member.mode==mode and member.size==len(raw) and tar.extractfile(member).read()==raw,\"complete per-member original bytes and modes\")\nfor p,raw,mode in files:need(read(p)==(raw,mode),\"all original evidence unchanged after archive\")\nwrite(out/\"complete-reference-evidence.tar.gz\",packed)\nmanifest=dict(schema=\"heptatorch.class-index-ce.complete-reference-transfer.v1\",status=\"PASS_COMPLETE_ORIGINAL_REFERENCE_EVIDENCE_ARCHIVE\",source_root=str(root),\n    files=[dict(path=p.relative_to(root).as_posix(),mode=mode,**pin(raw)) for p,raw,mode in files],archive=pin(archive),gzip=pin(packed),\n    reference=P[\"reference\"],outer=P[\"outer\"],all_original_files_and_modes_reread=True,Torch_executed=False,native_executed=False)\nwrite(out/\"manifest.json\",(json.dumps(manifest,sort_keys=True,indent=2)+\"\\n\").encode())\nprint(json.dumps(dict(status=manifest[\"status\"],files=len(files),raw_bytes=sum(len(x[1]) for x in files),gzip=manifest[\"gzip\"],manifest=pin(read(out/\"manifest.json\")[0]))),flush=True)\n"
+  ],
+  "cwd": "/tmp",
+  "env": {
+    "PYTHONHASHSEED": "0",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "LC_ALL": "C"
+  },
+  "stdin": "{\"root\":\"/tmp/HeptaTorch-class-index-ce-fixed-reference-H-v1\",\"out\":\"/tmp/HeptaTorch-class-index-ce-reference-complete-transfer-H-v1\",\"outer\":{\"bytes\":18300,\"sha256\":\"c0c2278998cd7975d305a3bd97147aefe558df9155a68def2db53f6dbe797839\"},\"reference\":{\"bytes\":13757223,\"sha256\":\"be5c107ff006acca99339b5ff6d7b3b9fce8fbe837ab2e24d3ea2b38cf6289cc\"}}",
+  "idempotency_key": "heptatorch-class-index-ce-complete-original-reference-archive-H-v1",
+  "timeout_seconds": 300,
+  "memory_max_bytes": 4294967296
+}
