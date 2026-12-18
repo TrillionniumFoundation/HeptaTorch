@@ -1,0 +1,39 @@
+{
+  "schema": "heptatorch.native160.independent-review.serialization-inverse-fix.r156.v1",
+  "original": {
+    "bytes": 48211,
+    "sha256": "0394ffc1d081300f2a56ca3237016245e3094d34863d3aa7933095d28b3c830c"
+  },
+  "effective": {
+    "bytes": 49249,
+    "sha256": "6e208b04091edf495e1a75477b3d73a359b4e70111f0336def04c40f0dc1c42c"
+  },
+  "edits": [
+    {
+      "before": "def cold_review(C, H, sources, files, records):\n",
+      "after": "def encode_in_original_order(value, template):\n    \"\"\"Restore only JSON member order from the pinned complete original config.\"\"\"\n    def ordered(current, original):\n        need(type(current) is type(original), \"original JSON node type retained\")\n        if isinstance(original, dict):\n            need(set(current) == set(original), \"original JSON object member set retained\")\n            return {key: ordered(current[key], original[key]) for key in original}\n        if isinstance(original, list):\n            need(len(current) == len(original), \"original JSON array length retained\")\n            return [ordered(a, b) for a, b in zip(current, original)]\n        need(current == original, \"every original JSON scalar exactly restored\")\n        return current\n    return (json.dumps(ordered(value, template), ensure_ascii=True, sort_keys=False,\n                       indent=2, allow_nan=False) + \"\\n\").encode()\n\ndef cold_review(C, H, sources, files, records):\n",
+      "count": 1
+    },
+    {
+      "before": "and encode(forward) == cold_effective and encode(restored) == cold_original",
+      "after": "and encode(forward) == cold_effective and encode_in_original_order(restored, before) == cold_original",
+      "count": 1
+    },
+    {
+      "before": "source_config_whole_inverse=True, cold_config_whole_inverse=True, cold_config_exact_changed_fields=keys,",
+      "after": "source_config_whole_inverse=True, cold_config_whole_inverse=True, cold_config_exact_changed_fields=keys,\n                original_config_member_order_reconstructed_from_pinned_full_original_bytes=True,",
+      "count": 1
+    }
+  ],
+  "complete_original_inverse": true,
+  "complete_forward": true,
+  "candidate_files_modified": false,
+  "first_failure": {
+    "actual_exit_code": 1,
+    "stderr": {
+      "bytes": 713,
+      "sha256": "3e9096e28d4e38254726d62080945a5a09ff4fe7adcb9cd826390f5942fd3e27"
+    },
+    "cause": "The original frozen_files object has its original insertion order. The new H config has sorted keys. Whole data equality and all11 field inverses passed; the reviewer wrongly used sorted encoding for original bytes. The successor explicitly restores every original JSON node type, scalar and member order from the fully pinned complete original config, then still requires byte-identical 8575B restoration."
+  }
+}
