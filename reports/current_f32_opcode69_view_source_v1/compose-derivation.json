@@ -1,0 +1,474 @@
+{
+  "schema": "heptatorch.owner69.f32-view.complete-python-producer-derivation.v1",
+  "original_path": "tools/current_runtime/current_f32_small_reduce_order_v1/compose.py",
+  "original_commit": "a599037eb28f09fb4784434cb92ff89259f3d289",
+  "complete_original": "#!/usr/bin/env python3\n\"\"\"Apply the bounded F32 scalar-row order correction to exact current3204.\"\"\"\nimport argparse\nimport ast\nimport hashlib\nimport importlib.util\nimport json\nfrom pathlib import Path\nimport re\nimport stat\nimport sys\nimport types\nimport warnings\n\nHERE = Path(__file__).resolve().parent\nPARENT = {\"bytes\": 10443083, \"sha256\": \"95ccc5bd6c428d155d4e8034ecb0a670a896078c14a435dc9d75ce1fde586188\"}\nTARGETS = (\"reduce\", \"reduce_axis\")\nADDED = \"f32small3205_row\"\nFILES = {\"compose.py\", \"kernels.hepta\", \"original-functions.hepta\", \"source-edits.json\",\n         \"source-contract.json\", \"basis-source-checker.py\", \"basis-call-checker.py\",\n         \"basis-build.py\", \"README.md\"}\nCODE_FIELDS = (\"co_argcount\", \"co_posonlyargcount\", \"co_kwonlyargcount\", \"co_nlocals\",\n               \"co_stacksize\", \"co_flags\", \"co_code\", \"co_consts\", \"co_names\", \"co_varnames\",\n               \"co_filename\", \"co_name\", \"co_qualname\", \"co_firstlineno\", \"co_lnotab\",\n               \"co_linetable\", \"co_exceptiontable\", \"co_freevars\", \"co_cellvars\")\nFUNCTION = re.compile(rb\"^fn ([A-Za-z_][A-Za-z0-9_]*)\\([^\\n]*\\n[\\s\\S]*?^end\\n\", re.M)\nHEADER = re.compile(r\"^fn (\\w+)\\(([^)]*)\\) -> \\(([^)]*)\\) effects\\(([^)]*)\\) entry\\((\\w+)\\)\\n\")\n\n\ndef need(value, message):\n    if not value:\n        raise ValueError(message)\n\n\ndef identity(raw):\n    if isinstance(raw, str):\n        raw = raw.encode(\"ascii\")\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest()}\n\n\ndef read(path):\n    path = Path(path)\n    before = path.lstat()\n    need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and not path.is_symlink(),\n         \"ordinary complete single-link source: \" + str(path))\n    raw = path.read_bytes()\n    after = path.lstat()\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_nlink\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    need(len(raw) == before.st_size and all(getattr(before, k) == getattr(after, k) for k in fields),\n         \"stable complete source: \" + str(path))\n    return raw\n\n\ndef unique_object(pairs):\n    result = {}\n    for key, value in pairs:\n        need(key not in result, \"duplicate JSON key\")\n        result[key] = value\n    return result\n\n\ndef json_read(raw):\n    def nonfinite(value):\n        raise ValueError(\"nonfinite JSON \" + value)\n    return json.loads(raw, object_pairs_hook=unique_object, parse_constant=nonfinite)\n\n\ndef code_field(value, name):\n    if name != \"co_lnotab\":\n        return getattr(value, name)\n    with warnings.catch_warnings(record=True) as observed:\n        warnings.simplefilter(\"always\", DeprecationWarning)\n        result = getattr(value, name)\n    need(len(observed) == 1\n         and observed[0].category is DeprecationWarning\n         and type(observed[0].message) is DeprecationWarning\n         and str(observed[0].message) == \"co_lnotab is deprecated, use co_lines instead.\"\n         and type(result) is bytes,\n         \"one exact CPython3.12 co_lnotab warning and complete original bytes\")\n    return result\n\n\ndef code_value(value):\n    if isinstance(value, types.CodeType):\n        return {\"code\": {name: code_value(code_field(value, name)) for name in CODE_FIELDS}}\n    if type(value) is bytes:\n        return {\"bytes\": value.hex()}\n    if type(value) is tuple:\n        return {\"tuple\": [code_value(x) for x in value]}\n    if type(value) in (str, int, bool) or value is None:\n        return {\"type\": type(value).__name__, \"value\": value}\n    if type(value) is float:\n        return {\"float_hex\": value.hex()}\n    if type(value) is complex:\n        return {\"complex_hex\": [value.real.hex(), value.imag.hex()]}\n    if type(value) is frozenset:\n        rows = [code_value(x) for x in value]\n        return {\"frozenset\": sorted(rows, key=lambda x: json.dumps(x, sort_keys=True))}\n    if value is Ellipsis:\n        return {\"ellipsis\": True}\n    raise ValueError(\"unsupported original code constant: \" + type(value).__name__)\n\n\ndef module(path, name, raw):\n    tree = ast.parse(raw, filename=str(path))\n    need(not any(isinstance(n, ast.ClassDef) for n in tree.body), \"fixed original modules have no classes\")\n    names = {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}\n    compiled = compile(raw, str(path), \"exec\", dont_inherit=True, optimize=0)\n    expected = {c.co_name: c for c in compiled.co_consts\n                if isinstance(c, types.CodeType) and c.co_name in names}\n    need(set(expected) == names, \"complete original top-level function inventory\")\n    spec = importlib.util.spec_from_file_location(name, path)\n    mod = importlib.util.module_from_spec(spec)\n    sys.modules[name] = mod\n    spec.loader.exec_module(mod)\n    actual = {n: v for n, v in vars(mod).items()\n              if isinstance(v, types.FunctionType) and v.__module__ == name}\n    need(set(actual) == names, \"actual imported function inventory\")\n    proof = {}\n    for n in sorted(names):\n        before, after = code_value(expected[n]), code_value(actual[n].__code__)\n        need(before == after, \"whole actual imported CodeType: \" + n)\n        proof[n] = before\n    need(read(path) == raw, \"whole imported source unchanged\")\n    return mod, proof\n\n\ndef functions(raw):\n    rows = list(FUNCTION.finditer(raw))\n    result = {m[1].decode(\"ascii\"): m[0] for m in rows}\n    need(len(rows) == len(result) == len(re.findall(rb\"^fn \", raw, re.M)),\n         \"complete unique function inventory\")\n    return result\n\n\ndef parameters(text):\n    result = []\n    if text:\n        for item in text.split(\",\"):\n            match = re.fullmatch(r\"([A-Za-z_]\\w*):([A-Za-z_]\\w*)\", item)\n            need(match is not None, \"whole typed parameter\")\n            result.append((match[1], match[2]))\n    return result\n\n\ndef typed_affected(all_functions, selected):\n    signatures = {}\n    for name, raw in all_functions.items():\n        match = HEADER.match(raw.decode(\"ascii\"))\n        need(match is not None and match[1] == name, \"whole actual HIA header\")\n        signatures[name] = (parameters(match[2]), match[3].split(\",\") if match[3] else [],\n                            match[4].split(\",\") if match[4] else [], match[5])\n    report = {}\n    for name in selected:\n        raw = all_functions[name]\n        args, returns, effects, entry = signatures[name]\n        blocks, defined, current = {}, set(), None\n        instructions, assignments, calls, edges = 0, 0, 0, 0\n        for line in raw.decode(\"ascii\").splitlines()[1:]:\n            if line == \"end\":\n                continue\n            match = re.fullmatch(r\"block (\\w+)\\(([^)]*)\\)\", line)\n            if match:\n                need(match[1] not in blocks, \"unique block\")\n                block_args = parameters(match[2])\n                need(len(block_args) <= 16, \"original complete block argument bound\")\n                for variable, _ in block_args:\n                    need(variable not in defined, \"unique complete SSA parameter\")\n                    defined.add(variable)\n                current = {\"args\": block_args, \"lines\": [], \"targets\": []}\n                blocks[match[1]] = current\n            else:\n                need(current is not None and line.startswith(\"  \"), \"whole instruction line\")\n                current[\"lines\"].append(line)\n        need(entry in blocks and [t for _, t in blocks[entry][\"args\"]] == [t for _, t in args],\n             \"complete entry argument types\")\n        for label, block in blocks.items():\n            env = dict(block[\"args\"])\n            def value_type(variable):\n                need(variable in env, \"defined local value: \" + name + \".\" + label + \".\" + variable)\n                return env[variable]\n            def target(target_name, encoded):\n                nonlocal edges\n                need(target_name in blocks, \"existing target\")\n                values = encoded.split(\",\") if encoded else []\n                need([value_type(v) for v in values] == [t for _, t in blocks[target_name][\"args\"]],\n                     \"exact branch/jump argument types\")\n                block[\"targets\"].append(target_name)\n                edges += 1\n            ended = False\n            for line in block[\"lines\"]:\n                need(not ended, \"no instruction after terminator\")\n                instructions += 1\n                m = re.fullmatch(r\"  (\\w+):(\\w+) = ([a-z.]+)\\(([^)]*)\\)(?: (\\{.*\\}))?\", line)\n                if m:\n                    variable, out, op, encoded, attrs = m.groups()\n                    values = encoded.split(\",\") if encoded else []\n                    operand_types = [value_type(v) for v in values]\n                    need(variable not in defined, \"unique complete SSA assignment\")\n                    defined.add(variable)\n                    assignments += 1\n                    if op == \"const\":\n                        c = re.fullmatch(r'\\{\"value\":([0-9]+)\\}', attrs or \"\")\n                        need(not values and re.fullmatch(r\"u(?:8|16|32|64)\", out) and c,\n                             \"exact unsigned constant\")\n                        need(int(c[1]) < 1 << int(out[1:]), \"constant inside exact type\")\n                    elif op == \"call\":\n                        c = re.fullmatch(r'\\{\"function\":\"(\\w+)\"\\}', attrs or \"\")\n                        need(c and c[1] in signatures, \"complete local callee\")\n                        callee_args, callee_returns, callee_effects, _ = signatures[c[1]]\n                        need(operand_types == [t for _, t in callee_args] and [out] == callee_returns,\n                             \"exact callee argument/result types\")\n                        need(set(callee_effects) <= set(effects), \"complete effect subset\")\n                        calls += 1\n                    else:\n                        need(attrs is None, \"no unrecognized attributes\")\n                        if op in (\"compare.eq\", \"compare.ne\", \"compare.lt\", \"compare.le\", \"compare.gt\", \"compare.ge\"):\n                            need(len(operand_types) == 2 and operand_types[0] == operand_types[1]\n                                 and re.fullmatch(r\"u(?:8|16|32|64)\", operand_types[0]) and out == \"bool\",\n                                 \"exact comparison types\")\n                        elif op in (\"bool.and\", \"bool.or\"):\n                            need(operand_types == [\"bool\", \"bool\"] and out == \"bool\", \"exact Boolean types\")\n                        elif op == \"select\":\n                            need(len(operand_types) == 3 and operand_types[0] == \"bool\"\n                                 and operand_types[1] == operand_types[2] == out, \"exact select types\")\n                        elif op in (\"int.add.wrap\", \"int.sub.wrap\", \"int.mul.wrap\"):\n                            need(operand_types == [out, out] and re.fullmatch(r\"u(?:8|16|32|64)\", out),\n                                 \"exact integer types\")\n                        else:\n                            raise ValueError(\"unrecognized affected opcode \" + op)\n                    env[variable] = out\n                    continue\n                m = re.fullmatch(r\"  jump (\\w+)\\(([^)]*)\\)\", line)\n                if m:\n                    target(m[1], m[2])\n                    ended = True\n                    continue\n                m = re.fullmatch(r\"  branch (\\w+) (\\w+)\\(([^)]*)\\) (\\w+)\\(([^)]*)\\)\", line)\n                if m:\n                    need(value_type(m[1]) == \"bool\", \"exact branch condition\")\n                    target(m[2], m[3])\n                    target(m[4], m[5])\n                    ended = True\n                    continue\n                m = re.fullmatch(r\"  ret\\(([^)]*)\\)\", line)\n                if m:\n                    actual_returns = [value_type(v) for v in m[1].split(\",\")] if m[1] else []\n                    need(actual_returns == returns, \"exact return types\")\n                    ended = True\n                    continue\n                raise ValueError(\"unrecognized whole instruction: \" + line)\n            need(ended, \"all blocks terminated\")\n        seen, pending = set(), [entry]\n        while pending:\n            label = pending.pop()\n            if label not in seen:\n                seen.add(label)\n                pending.extend(blocks[label][\"targets\"])\n        need(seen == set(blocks), \"all affected blocks reachable\")\n        report[name] = {**identity(raw), \"blocks\": len(blocks), \"edges\": edges, \"assignments\": assignments,\n                        \"terminators\": len(blocks), \"instructions\": instructions, \"calls\": calls,\n                        \"maximum_block_arguments\": max(len(b[\"args\"]) for b in blocks.values()),\n                        \"effects\": effects}\n    return report\n\n\ndef positions(raw, needle):\n    need(needle, \"nonempty complete source pattern\")\n    result, start = [], 0\n    while True:\n        at = raw.find(needle, start)\n        if at < 0:\n            return result\n        result.append(at)\n        start = at + len(needle)\n\n\ndef compose(parent_path):\n    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,\n         \"real isolated non-optimized source gate\")\n    index_raw = read(HERE / \"source-index.json\")\n    index = json_read(index_raw)\n    need(index[\"schema\"] == \"heptatorch.current-f32-small-reduce.inputs.v1\"\n         and set(index[\"files\"]) == FILES, \"exact whole input manifest\")\n    need({p.name for p in HERE.iterdir()} == FILES | {\"source-index.json\"},\n         \"complete physical source package census\")\n    captured = {str(HERE / \"source-index.json\"): index_raw}\n    for name in sorted(FILES):\n        raw = read(HERE / name)\n        need(identity(raw) == index[\"files\"][name], \"whole fixed input \" + name)\n        captured[str(HERE / name)] = raw\n    def local(name):\n        return captured[str(HERE / name)]\n    contract = json_read(local(\"source-contract.json\"))\n    ledger = json_read(local(\"source-edits.json\"))\n    need(contract[\"schema\"] == \"heptatorch.current-f32-small-reduce.contract.v1\"\n         and contract[\"parent_source\"] == PARENT and contract[\"parent_functions\"] == 3204\n         and contract[\"functions\"] == 3205 and contract[\"candidate_bytes\"] == 10447236\n         and contract[\"changed_functions\"] == list(TARGETS) and contract[\"added_functions\"] == [ADDED],\n         \"exact bounded successor contract\")\n    need(contract[\"qualification\"] == \"HOLD\" and contract[\"selected_rank\"] == 1\n         and contract[\"selected_counts\"] == [5, 6, 7] and contract[\"dtype\"] == \"F32\",\n         \"fixed scalar-row domain and no transferred qualification\")\n    need(ledger[\"schema\"] == \"heptatorch.current-f32-small-reduce.whole-source-edits.v1\"\n         and ledger[\"parent_source\"] == PARENT\n         and [e[\"name\"] for e in ledger[\"replacements\"]] == list(TARGETS)\n         and ledger[\"addition\"][\"name\"] == ADDED, \"exact complete edit ledger\")\n    parent_path = Path(parent_path).resolve(strict=True)\n    parent = read(parent_path)\n    need(identity(parent) == PARENT, \"entire exact3204 parent\")\n    captured[str(parent_path)] = parent\n    old = functions(parent)\n    need(len(old) == 3204 and ADDED not in old, \"whole parent census and fresh helper\")\n    originals = functions(local(\"original-functions.hepta\"))\n    kernels = functions(local(\"kernels.hepta\"))\n    need(tuple(originals) == TARGETS and b\"\".join(originals.values()) == local(\"original-functions.hepta\"),\n         \"two complete original functions only\")\n    need(tuple(kernels) == (*TARGETS, ADDED) and b\"\".join(kernels.values()) == local(\"kernels.hepta\"),\n         \"three complete authored functions only\")\n    source, transactions = parent, []\n    for row in ledger[\"replacements\"]:\n        name = row[\"name\"]\n        before, after = row[\"before\"].encode(\"ascii\"), row[\"after\"].encode(\"ascii\")\n        need(before == originals[name] == old[name] and after == kernels[name],\n             \"whole physical original and derived function\")\n        need(identity(before) == row[\"original\"] and identity(after) == row[\"derived\"],\n             \"whole affected body identities\")\n        point = positions(source, before)\n        need(len(point) == 1 and after not in source, \"one complete forward replacement\")\n        before_source = source\n        source = source.replace(before, after, 1)\n        need(positions(source, after) == point, \"whole replacement position\")\n        transactions.append({\"name\": name, \"kind\": \"replace\", \"before\": before.decode(\"ascii\"),\n            \"after\": after.decode(\"ascii\"), \"positions_before\": point, \"positions_after\": point,\n            \"input\": identity(before_source), \"output\": identity(source)})\n    suffix = ledger[\"addition\"][\"body\"].encode(\"ascii\")\n    need(suffix == kernels[ADDED] and identity(suffix) == ledger[\"addition\"][\"identity\"],\n         \"entire new helper\")\n    before_source = source\n    source += suffix\n    transactions.append({\"name\": ADDED, \"kind\": \"append\", \"body\": suffix.decode(\"ascii\"),\n                         \"position\": len(before_source), \"input\": identity(before_source), \"output\": identity(source)})\n    reverse_global = source\n    reverse_position = source\n    for row in reversed(transactions):\n        need(identity(reverse_global) == row[\"output\"] == identity(reverse_position),\n             \"whole inverse output stage\")\n        if row[\"kind\"] == \"append\":\n            body = row[\"body\"].encode(\"ascii\")\n            need(reverse_global.endswith(body) and reverse_position[row[\"position\"]:] == body,\n                 \"whole exact appended suffix inverse\")\n            reverse_global = reverse_global[:-len(body)]\n            reverse_position = reverse_position[:row[\"position\"]]\n        else:\n            before, after = row[\"before\"].encode(\"ascii\"), row[\"after\"].encode(\"ascii\")\n            need(positions(reverse_global, after) == row[\"positions_after\"], \"whole global inverse position\")\n            reverse_global = reverse_global.replace(after, before, 1)\n            at = row[\"positions_after\"][0]\n            need(reverse_position[at:at+len(after)] == after, \"whole positional inverse body\")\n            reverse_position = reverse_position[:at] + before + reverse_position[at+len(after):]\n        need(identity(reverse_global) == row[\"input\"] == identity(reverse_position), \"whole inverse input stage\")\n    need(reverse_global == parent == reverse_position, \"all parent bytes restored by both inverses\")\n    current = functions(source)\n    need(len(current) == 3205 and set(current) == set(old) | {ADDED}\n         and [n for n in old if current[n] != old[n]] == list(TARGETS),\n         \"exact successor population and only two changed originals\")\n    need(len(source) == contract[\"candidate_bytes\"] and FUNCTION.sub(b\"\", source) == FUNCTION.sub(b\"\", parent),\n         \"exact source length and unchanged nonfunction envelope\")\n    S, source_code = module(HERE / \"basis-source-checker.py\", \"smallreduce_original_SSA\", local(\"basis-source-checker.py\"))\n    C, calls_code = module(HERE / \"basis-call-checker.py\", \"smallreduce_original_calls\", local(\"basis-call-checker.py\"))\n    B, parser_code = module(HERE / \"basis-build.py\", \"smallreduce_original_parser\", local(\"basis-build.py\"))\n    parsed_old, parsed_new = B.parse_source(parent), B.parse_source(source)\n    need(parsed_old[\"definitions\"] == old and parsed_new[\"definitions\"] == current\n         and not parsed_old[\"imports\"] and not parsed_new[\"imports\"]\n         and not parsed_old[\"exports\"] and not parsed_new[\"exports\"], \"whole original production parser\")\n    for name, body in current.items():\n        S.check_function(name, body)\n    external = C.check_calls({n: b.decode(\"ascii\") for n, b in old.items()},\n                             {n: b.decode(\"ascii\") for n, b in current.items()})\n    strict = typed_affected(current, (*TARGETS, ADDED))\n    need(strict == contract[\"strict_affected\"], \"all three complete typed CFG/SSA records\")\n    protected = {n: identity(b) for n, b in old.items() if n not in TARGETS}\n    need(len(protected) == 3202 and all(current[n] == old[n] for n in protected),\n         \"all 3202 untouched original function bytes\")\n    for name, raw in captured.items():\n        need(read(name) == raw, \"all complete source inputs reread\")\n    report = {\"schema\": \"heptatorch.current-f32-small-reduce.source-admission.v1\",\n        \"status\": \"PASS_COMPLETE_BOUNDED_SOURCE_STRUCTURE_ONLY\", \"source_only\": True,\n        \"parent\": identity(parent), \"source\": identity(source), \"parent_functions\": 3204, \"functions\": 3205,\n        \"changed_functions\": list(TARGETS), \"added_functions\": [ADDED],\n        \"whole_source_transactions\": transactions, \"whole_parent_global_inverse\": True,\n        \"whole_parent_positional_inverse\": True, \"complete_typed_SSA\": strict,\n        \"complete_untouched_function_identities\": protected, \"unchanged_original_functions\": 3202,\n        \"complete_call_DAG_and_arities\": True, \"exact_external_calls\": external,\n        \"original_parser\": {\"old\": {k: parsed_old[k] for k in (\"functions\", \"blocks\", \"instructions\")},\n                            \"new\": {k: parsed_new[k] for k in (\"functions\", \"blocks\", \"instructions\")}},\n        \"original_build_limits\": B.LIMITS, \"actual_imported_19_field_CodeType\":\n            {\"source_checker\": source_code, \"call_checker\": calls_code, \"production_parser\": parser_code},\n        \"inputs\": {p: identity(r) for p, r in sorted(captured.items())},\n        \"compiler_executed\": False, \"native_executed\": False, \"Torch_executed\": False,\n        \"runtime_qualified\": False, \"numerical_qualified\": False,\n        \"previous_qualification_transferred\": False, \"qualification\": \"HOLD\",\n        \"full_pytorch_rewrite_complete\": False}\n    return source, parent, report\n\n\ndef main():\n    parser = argparse.ArgumentParser(allow_abbrev=False)\n    parser.add_argument(\"--parent\", type=Path, required=True)\n    parser.add_argument(\"--output\", type=Path, required=True)\n    args = parser.parse_args()\n    source, parent, report = compose(args.parent)\n    args.output.mkdir(parents=True, exist_ok=False)\n    for name, raw in ((\"parent3204.hepta\", parent), (\"aggregate.hepta\", source)):\n        with (args.output / name).open(\"xb\") as stream:\n            stream.write(raw)\n        need(read(args.output / name) == raw, \"whole output source readback\")\n    raw = (json.dumps(report, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode(\"ascii\")\n    with (args.output / \"source-admission.json\").open(\"xb\") as stream:\n        stream.write(raw)\n    need(read(args.output / \"source-admission.json\") == raw, \"whole source report readback\")\n    print(json.dumps({k: report[k] for k in (\"schema\", \"status\", \"parent\", \"source\", \"functions\", \"qualification\")}),\n          flush=True)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+  "complete_derived": "#!/usr/bin/env python3\n\"\"\"Register canonical F32 opcode69 view ownership on exact actual candidate3205.\"\"\"\nimport argparse\nimport ast\nimport hashlib\nimport importlib.util\nimport json\nfrom pathlib import Path\nimport re\nimport stat\nimport sys\nimport types\nimport warnings\n\nHERE = Path(__file__).resolve().parent\nPARENT = {\"bytes\": 10447236, \"sha256\": \"60141d498b3ec6d5f986e880650be525093235726c9530891cca2473d437f743\"}\nTARGETS = (\"rng_command\",)\nADDED = \"owner69_f32_strided_view\"\nFILES = {\"compose.py\", \"kernels.hepta\", \"original-functions.hepta\", \"source-edits.json\",\n         \"source-contract.json\", \"basis-source-checker.py\", \"basis-call-checker.py\",\n         \"basis-build.py\", \"README.md\"}\nCODE_FIELDS = (\"co_argcount\", \"co_posonlyargcount\", \"co_kwonlyargcount\", \"co_nlocals\",\n               \"co_stacksize\", \"co_flags\", \"co_code\", \"co_consts\", \"co_names\", \"co_varnames\",\n               \"co_filename\", \"co_name\", \"co_qualname\", \"co_firstlineno\", \"co_lnotab\",\n               \"co_linetable\", \"co_exceptiontable\", \"co_freevars\", \"co_cellvars\")\nFUNCTION = re.compile(rb\"^fn ([A-Za-z_][A-Za-z0-9_]*)\\([^\\n]*\\n[\\s\\S]*?^end\\n\", re.M)\nHEADER = re.compile(r\"^fn (\\w+)\\(([^)]*)\\) -> \\(([^)]*)\\) effects\\(([^)]*)\\) entry\\((\\w+)\\)\\n\")\n\n\ndef need(value, message):\n    if not value:\n        raise ValueError(message)\n\n\ndef identity(raw):\n    if isinstance(raw, str):\n        raw = raw.encode(\"ascii\")\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest()}\n\n\ndef read(path):\n    path = Path(path)\n    before = path.lstat()\n    need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and not path.is_symlink(),\n         \"ordinary complete single-link source: \" + str(path))\n    raw = path.read_bytes()\n    after = path.lstat()\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_nlink\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    need(len(raw) == before.st_size and all(getattr(before, k) == getattr(after, k) for k in fields),\n         \"stable complete source: \" + str(path))\n    return raw\n\n\ndef unique_object(pairs):\n    result = {}\n    for key, value in pairs:\n        need(key not in result, \"duplicate JSON key\")\n        result[key] = value\n    return result\n\n\ndef json_read(raw):\n    def nonfinite(value):\n        raise ValueError(\"nonfinite JSON \" + value)\n    return json.loads(raw, object_pairs_hook=unique_object, parse_constant=nonfinite)\n\n\ndef code_field(value, name):\n    if name != \"co_lnotab\":\n        return getattr(value, name)\n    with warnings.catch_warnings(record=True) as observed:\n        warnings.simplefilter(\"always\", DeprecationWarning)\n        result = getattr(value, name)\n    need(len(observed) == 1\n         and observed[0].category is DeprecationWarning\n         and type(observed[0].message) is DeprecationWarning\n         and str(observed[0].message) == \"co_lnotab is deprecated, use co_lines instead.\"\n         and type(result) is bytes,\n         \"one exact CPython3.12 co_lnotab warning and complete original bytes\")\n    return result\n\n\ndef code_value(value):\n    if isinstance(value, types.CodeType):\n        return {\"code\": {name: code_value(code_field(value, name)) for name in CODE_FIELDS}}\n    if type(value) is bytes:\n        return {\"bytes\": value.hex()}\n    if type(value) is tuple:\n        return {\"tuple\": [code_value(x) for x in value]}\n    if type(value) in (str, int, bool) or value is None:\n        return {\"type\": type(value).__name__, \"value\": value}\n    if type(value) is float:\n        return {\"float_hex\": value.hex()}\n    if type(value) is complex:\n        return {\"complex_hex\": [value.real.hex(), value.imag.hex()]}\n    if type(value) is frozenset:\n        rows = [code_value(x) for x in value]\n        return {\"frozenset\": sorted(rows, key=lambda x: json.dumps(x, sort_keys=True))}\n    if value is Ellipsis:\n        return {\"ellipsis\": True}\n    raise ValueError(\"unsupported original code constant: \" + type(value).__name__)\n\n\ndef module(path, name, raw):\n    tree = ast.parse(raw, filename=str(path))\n    need(not any(isinstance(n, ast.ClassDef) for n in tree.body), \"fixed original modules have no classes\")\n    names = {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}\n    compiled = compile(raw, str(path), \"exec\", dont_inherit=True, optimize=0)\n    expected = {c.co_name: c for c in compiled.co_consts\n                if isinstance(c, types.CodeType) and c.co_name in names}\n    need(set(expected) == names, \"complete original top-level function inventory\")\n    spec = importlib.util.spec_from_file_location(name, path)\n    mod = importlib.util.module_from_spec(spec)\n    sys.modules[name] = mod\n    spec.loader.exec_module(mod)\n    actual = {n: v for n, v in vars(mod).items()\n              if isinstance(v, types.FunctionType) and v.__module__ == name}\n    need(set(actual) == names, \"actual imported function inventory\")\n    proof = {}\n    for n in sorted(names):\n        before, after = code_value(expected[n]), code_value(actual[n].__code__)\n        need(before == after, \"whole actual imported CodeType: \" + n)\n        proof[n] = before\n    need(read(path) == raw, \"whole imported source unchanged\")\n    return mod, proof\n\n\ndef functions(raw):\n    rows = list(FUNCTION.finditer(raw))\n    result = {m[1].decode(\"ascii\"): m[0] for m in rows}\n    need(len(rows) == len(result) == len(re.findall(rb\"^fn \", raw, re.M)),\n         \"complete unique function inventory\")\n    return result\n\n\ndef parameters(text):\n    result = []\n    if text:\n        for item in text.split(\",\"):\n            match = re.fullmatch(r\"([A-Za-z_]\\w*):([A-Za-z_]\\w*)\", item)\n            need(match is not None, \"whole typed parameter\")\n            result.append((match[1], match[2]))\n    return result\n\n\ndef typed_affected(all_functions, selected):\n    signatures = {}\n    for name, raw in all_functions.items():\n        match = HEADER.match(raw.decode(\"ascii\"))\n        need(match is not None and match[1] == name, \"whole actual HIA header\")\n        signatures[name] = (parameters(match[2]), match[3].split(\",\") if match[3] else [],\n                            match[4].split(\",\") if match[4] else [], match[5])\n    report = {}\n    for name in selected:\n        raw = all_functions[name]\n        args, returns, effects, entry = signatures[name]\n        blocks, defined, current = {}, set(), None\n        instructions, assignments, calls, edges = 0, 0, 0, 0\n        for line in raw.decode(\"ascii\").splitlines()[1:]:\n            if line == \"end\":\n                continue\n            match = re.fullmatch(r\"block (\\w+)\\(([^)]*)\\)\", line)\n            if match:\n                need(match[1] not in blocks, \"unique block\")\n                block_args = parameters(match[2])\n                need(len(block_args) <= 16, \"original complete block argument bound\")\n                for variable, _ in block_args:\n                    need(variable not in defined, \"unique complete SSA parameter\")\n                    defined.add(variable)\n                current = {\"args\": block_args, \"lines\": [], \"targets\": []}\n                blocks[match[1]] = current\n            else:\n                need(current is not None and line.startswith(\"  \"), \"whole instruction line\")\n                current[\"lines\"].append(line)\n        need(entry in blocks and [t for _, t in blocks[entry][\"args\"]] == [t for _, t in args],\n             \"complete entry argument types\")\n        for label, block in blocks.items():\n            env = dict(block[\"args\"])\n            def value_type(variable):\n                need(variable in env, \"defined local value: \" + name + \".\" + label + \".\" + variable)\n                return env[variable]\n            def target(target_name, encoded):\n                nonlocal edges\n                need(target_name in blocks, \"existing target\")\n                values = encoded.split(\",\") if encoded else []\n                need([value_type(v) for v in values] == [t for _, t in blocks[target_name][\"args\"]],\n                     \"exact branch/jump argument types\")\n                block[\"targets\"].append(target_name)\n                edges += 1\n            ended = False\n            for line in block[\"lines\"]:\n                need(not ended, \"no instruction after terminator\")\n                instructions += 1\n                m = re.fullmatch(r\"  (\\w+):(\\w+) = ([a-z.]+)\\(([^)]*)\\)(?: (\\{.*\\}))?\", line)\n                if m:\n                    variable, out, op, encoded, attrs = m.groups()\n                    values = encoded.split(\",\") if encoded else []\n                    operand_types = [value_type(v) for v in values]\n                    need(variable not in defined, \"unique complete SSA assignment\")\n                    defined.add(variable)\n                    assignments += 1\n                    if op == \"const\":\n                        c = re.fullmatch(r'\\{\"value\":([0-9]+)\\}', attrs or \"\")\n                        need(not values and re.fullmatch(r\"u(?:8|16|32|64)\", out) and c,\n                             \"exact unsigned constant\")\n                        need(int(c[1]) < 1 << int(out[1:]), \"constant inside exact type\")\n                    elif op == \"call\":\n                        c = re.fullmatch(r'\\{\"function\":\"(\\w+)\"\\}', attrs or \"\")\n                        need(c and c[1] in signatures, \"complete local callee\")\n                        callee_args, callee_returns, callee_effects, _ = signatures[c[1]]\n                        need(operand_types == [t for _, t in callee_args] and [out] == callee_returns,\n                             \"exact callee argument/result types\")\n                        need(set(callee_effects) <= set(effects), \"complete effect subset\")\n                        calls += 1\n                    else:\n                        need(attrs is None, \"no unrecognized attributes\")\n                        if op in (\"compare.eq\", \"compare.ne\", \"compare.lt\", \"compare.le\", \"compare.gt\", \"compare.ge\"):\n                            need(len(operand_types) == 2 and operand_types[0] == operand_types[1]\n                                 and re.fullmatch(r\"u(?:8|16|32|64)\", operand_types[0]) and out == \"bool\",\n                                 \"exact comparison types\")\n                        elif op in (\"bool.and\", \"bool.or\"):\n                            need(operand_types == [\"bool\", \"bool\"] and out == \"bool\", \"exact Boolean types\")\n                        elif op == \"select\":\n                            need(len(operand_types) == 3 and operand_types[0] == \"bool\"\n                                 and operand_types[1] == operand_types[2] == out, \"exact select types\")\n                        elif op in (\"int.add.wrap\", \"int.sub.wrap\", \"int.mul.wrap\"):\n                            need(operand_types == [out, out] and re.fullmatch(r\"u(?:8|16|32|64)\", out),\n                                 \"exact integer types\")\n                        else:\n                            raise ValueError(\"unrecognized affected opcode \" + op)\n                    env[variable] = out\n                    continue\n                m = re.fullmatch(r\"  jump (\\w+)\\(([^)]*)\\)\", line)\n                if m:\n                    target(m[1], m[2])\n                    ended = True\n                    continue\n                m = re.fullmatch(r\"  branch (\\w+) (\\w+)\\(([^)]*)\\) (\\w+)\\(([^)]*)\\)\", line)\n                if m:\n                    need(value_type(m[1]) == \"bool\", \"exact branch condition\")\n                    target(m[2], m[3])\n                    target(m[4], m[5])\n                    ended = True\n                    continue\n                m = re.fullmatch(r\"  ret\\(([^)]*)\\)\", line)\n                if m:\n                    actual_returns = [value_type(v) for v in m[1].split(\",\")] if m[1] else []\n                    need(actual_returns == returns, \"exact return types\")\n                    ended = True\n                    continue\n                raise ValueError(\"unrecognized whole instruction: \" + line)\n            need(ended, \"all blocks terminated\")\n        seen, pending = set(), [entry]\n        while pending:\n            label = pending.pop()\n            if label not in seen:\n                seen.add(label)\n                pending.extend(blocks[label][\"targets\"])\n        need(seen == set(blocks), \"all affected blocks reachable\")\n        report[name] = {**identity(raw), \"blocks\": len(blocks), \"edges\": edges, \"assignments\": assignments,\n                        \"terminators\": len(blocks), \"instructions\": instructions, \"calls\": calls,\n                        \"maximum_block_arguments\": max(len(b[\"args\"]) for b in blocks.values()),\n                        \"effects\": effects}\n    return report\n\n\ndef positions(raw, needle):\n    need(needle, \"nonempty complete source pattern\")\n    result, start = [], 0\n    while True:\n        at = raw.find(needle, start)\n        if at < 0:\n            return result\n        result.append(at)\n        start = at + len(needle)\n\n\ndef exact_call_bridge(old, current, ledger):\n    row, = ledger[\"replacements\"]\n    before = b'  v710:u64 = call(v693,v695,v701,v702,v699) {\"function\":\"rng_strided_view\"}\\n'\n    after = b'  v710:u64 = call(v693,v695,v701,v702,v699) {\"function\":\"owner69_f32_strided_view\"}\\n'\n    need(row[\"name\"] == \"rng_command\" and old[\"rng_command\"].count(before) == 1\n         and current[\"rng_command\"].count(after) == 1\n         and old[\"rng_command\"].replace(before, after, 1) == current[\"rng_command\"]\n         and current[\"rng_command\"].replace(after, before, 1) == old[\"rng_command\"],\n         \"entire original command changed only at the original opcode69 call\")\n    original = HEADER.match(old[\"rng_strided_view\"].decode(\"ascii\"))\n    derived = HEADER.match(current[ADDED].decode(\"ascii\"))\n    def abi(match):\n        need(match is not None, \"complete exact callee header\")\n        return {\"arguments\": [t for _, t in parameters(match[2])],\n                \"returns\": match[3].split(\",\") if match[3] else [],\n                \"effects\": match[4].split(\",\") if match[4] else []}\n    expected = {\"arguments\": [\"readbuf\", \"mutbuf\", \"u64\", \"u64\", \"u64\"],\n                \"returns\": [\"u64\"], \"effects\": [\"read\", \"write\", \"trap\"]}\n    need(abi(original) == abi(derived) == expected\n         and current[\"rng_strided_view\"] == old[\"rng_strided_view\"],\n         \"same complete call ABI and unchanged original constructor body\")\n    return {\"caller\": \"rng_command\", \"original_callee\": \"rng_strided_view\",\n            \"derived_callee\": ADDED, \"complete_call_ABI\": expected,\n            \"original_caller\": identity(old[\"rng_command\"]),\n            \"derived_caller\": identity(current[\"rng_command\"]),\n            \"unchanged_original_constructor\": identity(old[\"rng_strided_view\"]),\n            \"whole_original_command_around_call_unchanged\": True,\n            \"whole_original_constructor_unchanged\": True}\n\n\ndef compose(parent_path):\n    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,\n         \"real isolated non-optimized source gate\")\n    index_raw = read(HERE / \"source-index.json\")\n    index = json_read(index_raw)\n    need(index[\"schema\"] == \"heptatorch.current-f32-opcode69-view.inputs.v1\"\n         and set(index[\"files\"]) == FILES, \"exact whole input manifest\")\n    need({p.name for p in HERE.iterdir()} == FILES | {\"source-index.json\"},\n         \"complete physical source package census\")\n    captured = {str(HERE / \"source-index.json\"): index_raw}\n    for name in sorted(FILES):\n        raw = read(HERE / name)\n        need(identity(raw) == index[\"files\"][name], \"whole fixed input \" + name)\n        captured[str(HERE / name)] = raw\n    def local(name):\n        return captured[str(HERE / name)]\n    contract = json_read(local(\"source-contract.json\"))\n    ledger = json_read(local(\"source-edits.json\"))\n    need(contract[\"schema\"] == \"heptatorch.current-f32-opcode69-view.contract.v1\"\n         and contract[\"parent_source\"] == PARENT and contract[\"parent_functions\"] == 3205\n         and contract[\"functions\"] == 3206 and contract[\"candidate_bytes\"] == 10450036\n         and contract[\"changed_functions\"] == list(TARGETS) and contract[\"added_functions\"] == [ADDED],\n         \"exact bounded successor contract\")\n    need(contract[\"qualification\"] == \"HOLD\" and contract[\"opcode\"] == 69\n         and contract[\"dtype\"] == \"F32\" and contract[\"original_constructor_guards_unchanged\"] is True\n         and contract[\"original_fourteen_fields_unchanged\"] is True,\n         \"fixed original opcode69 construction and canonical F32 view metadata; no transferred qualification\")\n    need(ledger[\"schema\"] == \"heptatorch.current-f32-opcode69-view.whole-source-edits.v1\"\n         and ledger[\"parent_source\"] == PARENT\n         and [e[\"name\"] for e in ledger[\"replacements\"]] == list(TARGETS)\n         and ledger[\"addition\"][\"name\"] == ADDED, \"exact complete edit ledger\")\n    parent_path = Path(parent_path).resolve(strict=True)\n    parent = read(parent_path)\n    need(identity(parent) == PARENT, \"entire exact actual3205 parent\")\n    captured[str(parent_path)] = parent\n    old = functions(parent)\n    need(len(old) == 3205 and ADDED not in old, \"whole parent census and fresh helper\")\n    originals = functions(local(\"original-functions.hepta\"))\n    kernels = functions(local(\"kernels.hepta\"))\n    need(tuple(originals) == TARGETS and b\"\".join(originals.values()) == local(\"original-functions.hepta\"),\n         \"one complete original command function only\")\n    need(tuple(kernels) == (*TARGETS, ADDED) and b\"\".join(kernels.values()) == local(\"kernels.hepta\"),\n         \"one complete command replacement and one complete bridge only\")\n    source, transactions = parent, []\n    for row in ledger[\"replacements\"]:\n        name = row[\"name\"]\n        before, after = row[\"before\"].encode(\"ascii\"), row[\"after\"].encode(\"ascii\")\n        need(before == originals[name] == old[name] and after == kernels[name],\n             \"whole physical original and derived function\")\n        need(identity(before) == row[\"original\"] and identity(after) == row[\"derived\"],\n             \"whole affected body identities\")\n        point = positions(source, before)\n        need(len(point) == 1 and after not in source, \"one complete forward replacement\")\n        before_source = source\n        source = source.replace(before, after, 1)\n        need(positions(source, after) == point, \"whole replacement position\")\n        transactions.append({\"name\": name, \"kind\": \"replace\", \"before\": before.decode(\"ascii\"),\n            \"after\": after.decode(\"ascii\"), \"positions_before\": point, \"positions_after\": point,\n            \"input\": identity(before_source), \"output\": identity(source)})\n    suffix = ledger[\"addition\"][\"body\"].encode(\"ascii\")\n    need(suffix == kernels[ADDED] and identity(suffix) == ledger[\"addition\"][\"identity\"],\n         \"entire new helper\")\n    before_source = source\n    source += suffix\n    transactions.append({\"name\": ADDED, \"kind\": \"append\", \"body\": suffix.decode(\"ascii\"),\n                         \"position\": len(before_source), \"input\": identity(before_source), \"output\": identity(source)})\n    reverse_global = source\n    reverse_position = source\n    for row in reversed(transactions):\n        need(identity(reverse_global) == row[\"output\"] == identity(reverse_position),\n             \"whole inverse output stage\")\n        if row[\"kind\"] == \"append\":\n            body = row[\"body\"].encode(\"ascii\")\n            need(reverse_global.endswith(body) and reverse_position[row[\"position\"]:] == body,\n                 \"whole exact appended suffix inverse\")\n            reverse_global = reverse_global[:-len(body)]\n            reverse_position = reverse_position[:row[\"position\"]]\n        else:\n            before, after = row[\"before\"].encode(\"ascii\"), row[\"after\"].encode(\"ascii\")\n            need(positions(reverse_global, after) == row[\"positions_after\"], \"whole global inverse position\")\n            reverse_global = reverse_global.replace(after, before, 1)\n            at = row[\"positions_after\"][0]\n            need(reverse_position[at:at+len(after)] == after, \"whole positional inverse body\")\n            reverse_position = reverse_position[:at] + before + reverse_position[at+len(after):]\n        need(identity(reverse_global) == row[\"input\"] == identity(reverse_position), \"whole inverse input stage\")\n    need(reverse_global == parent == reverse_position, \"all parent bytes restored by both inverses\")\n    current = functions(source)\n    need(len(current) == 3206 and set(current) == set(old) | {ADDED}\n         and [n for n in old if current[n] != old[n]] == list(TARGETS),\n         \"exact successor population and only one changed original command\")\n    need(len(source) == contract[\"candidate_bytes\"] and FUNCTION.sub(b\"\", source) == FUNCTION.sub(b\"\", parent),\n         \"exact source length and unchanged nonfunction envelope\")\n    need(identity(source) == contract[\"candidate_source\"], \"exact full new3206 source identity\")\n    S, source_code = module(HERE / \"basis-source-checker.py\", \"smallreduce_original_SSA\", local(\"basis-source-checker.py\"))\n    C, calls_code = module(HERE / \"basis-call-checker.py\", \"smallreduce_original_calls\", local(\"basis-call-checker.py\"))\n    B, parser_code = module(HERE / \"basis-build.py\", \"smallreduce_original_parser\", local(\"basis-build.py\"))\n    parsed_old, parsed_new = B.parse_source(parent), B.parse_source(source)\n    need(parsed_old[\"definitions\"] == old and parsed_new[\"definitions\"] == current\n         and not parsed_old[\"imports\"] and not parsed_new[\"imports\"]\n         and not parsed_old[\"exports\"] and not parsed_new[\"exports\"], \"whole original production parser\")\n    for name, body in current.items():\n        S.check_function(name, body)\n    external = C.check_calls({n: b.decode(\"ascii\") for n, b in old.items()},\n                             {n: b.decode(\"ascii\") for n, b in current.items()})\n    strict = typed_affected(current, (ADDED,))\n    need(strict == contract[\"strict_affected\"], \"complete new bridge typed CFG/SSA record\")\n    bridge = exact_call_bridge(old, current, ledger)\n    need(bridge == contract[\"exact_call_bridge\"], \"complete ABI-equivalent original command call substitution\")\n    protected = {n: identity(b) for n, b in old.items() if n not in TARGETS}\n    need(len(protected) == 3204 and all(current[n] == old[n] for n in protected),\n         \"all 3204 untouched original function bytes\")\n    for name, raw in captured.items():\n        need(read(name) == raw, \"all complete source inputs reread\")\n    report = {\"schema\": \"heptatorch.current-f32-opcode69-view.source-admission.v1\",\n        \"status\": \"PASS_COMPLETE_OPCODE69_F32_VIEW_SOURCE_ONLY\", \"source_only\": True,\n        \"parent\": identity(parent), \"source\": identity(source), \"parent_functions\": 3205, \"functions\": 3206,\n        \"changed_functions\": list(TARGETS), \"added_functions\": [ADDED],\n        \"whole_source_transactions\": transactions, \"whole_parent_global_inverse\": True,\n        \"whole_parent_positional_inverse\": True, \"complete_typed_SSA\": strict, \"complete_existing_call_substitution\": bridge,\n        \"complete_untouched_function_identities\": protected, \"unchanged_original_functions\": 3204,\n        \"complete_call_DAG_and_arities\": True, \"exact_external_calls\": external,\n        \"original_parser\": {\"old\": {k: parsed_old[k] for k in (\"functions\", \"blocks\", \"instructions\")},\n                            \"new\": {k: parsed_new[k] for k in (\"functions\", \"blocks\", \"instructions\")}},\n        \"original_build_limits\": B.LIMITS, \"actual_imported_19_field_CodeType\":\n            {\"source_checker\": source_code, \"call_checker\": calls_code, \"production_parser\": parser_code},\n        \"inputs\": {p: identity(r) for p, r in sorted(captured.items())},\n        \"compiler_executed\": False, \"native_executed\": False, \"Torch_executed\": False,\n        \"runtime_qualified\": False, \"numerical_qualified\": False,\n        \"previous_qualification_transferred\": False, \"qualification\": \"HOLD\",\n        \"full_pytorch_rewrite_complete\": False}\n    return source, parent, report\n\n\ndef main():\n    parser = argparse.ArgumentParser(allow_abbrev=False)\n    parser.add_argument(\"--parent\", type=Path, required=True)\n    parser.add_argument(\"--output\", type=Path, required=True)\n    args = parser.parse_args()\n    source, parent, report = compose(args.parent)\n    args.output.mkdir(parents=True, exist_ok=False)\n    for name, raw in ((\"parent3205.hepta\", parent), (\"aggregate.hepta\", source)):\n        with (args.output / name).open(\"xb\") as stream:\n            stream.write(raw)\n        need(read(args.output / name) == raw, \"whole output source readback\")\n    raw = (json.dumps(report, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode(\"ascii\")\n    with (args.output / \"source-admission.json\").open(\"xb\") as stream:\n        stream.write(raw)\n    need(read(args.output / \"source-admission.json\") == raw, \"whole source report readback\")\n    print(json.dumps({k: report[k] for k in (\"schema\", \"status\", \"parent\", \"source\", \"functions\", \"qualification\")}),\n          flush=True)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+  "original": {
+    "bytes": 22522,
+    "sha256": "d82f34b73933fcf5b6ec5fdac8f9335afde548fa47d694d78f4a4645bdc8b0fe"
+  },
+  "derived": {
+    "bytes": 24885,
+    "sha256": "209981c03b46808a96614bb95cea71290589cbd186bbb18865f936e534cd4247"
+  },
+  "complete_edits": [
+    {
+      "before": "\"\"\"Apply the bounded F32 scalar-row order correction to exact current3204.\"\"\"",
+      "after": "\"\"\"Register canonical F32 opcode69 view ownership on exact actual candidate3205.\"\"\"",
+      "positions_before": [
+        23
+      ],
+      "positions_after": [
+        23
+      ],
+      "input": {
+        "bytes": 22522,
+        "sha256": "d82f34b73933fcf5b6ec5fdac8f9335afde548fa47d694d78f4a4645bdc8b0fe"
+      },
+      "output": {
+        "bytes": 22528,
+        "sha256": "3ac3300736a2876f3e721410c03341a354923fc05a5fdba5488bf9385acbd280"
+      }
+    },
+    {
+      "before": "PARENT = {\"bytes\": 10443083, \"sha256\": \"95ccc5bd6c428d155d4e8034ecb0a670a896078c14a435dc9d75ce1fde586188\"}",
+      "after": "PARENT = {\"bytes\": 10447236, \"sha256\": \"60141d498b3ec6d5f986e880650be525093235726c9530891cca2473d437f743\"}",
+      "positions_before": [
+        310
+      ],
+      "positions_after": [
+        310
+      ],
+      "input": {
+        "bytes": 22528,
+        "sha256": "3ac3300736a2876f3e721410c03341a354923fc05a5fdba5488bf9385acbd280"
+      },
+      "output": {
+        "bytes": 22528,
+        "sha256": "56d78f05b203b95df978daa5799d6c7a1b9353e6bccb87b367db185009fbf9aa"
+      }
+    },
+    {
+      "before": "TARGETS = (\"reduce\", \"reduce_axis\")\nADDED = \"f32small3205_row\"",
+      "after": "TARGETS = (\"rng_command\",)\nADDED = \"owner69_f32_strided_view\"",
+      "positions_before": [
+        417
+      ],
+      "positions_after": [
+        417
+      ],
+      "input": {
+        "bytes": 22528,
+        "sha256": "56d78f05b203b95df978daa5799d6c7a1b9353e6bccb87b367db185009fbf9aa"
+      },
+      "output": {
+        "bytes": 22527,
+        "sha256": "1c45eda932aa9e025d6bf2bcaba7ab6f4d7f465c792a18dfc022132c2719bb90"
+      }
+    },
+    {
+      "before": "heptatorch.current-f32-small-reduce.",
+      "after": "heptatorch.current-f32-opcode69-view.",
+      "positions_before": [
+        13098,
+        13793,
+        14433,
+        20032
+      ],
+      "positions_after": [
+        13098,
+        13794,
+        14435,
+        20035
+      ],
+      "input": {
+        "bytes": 22527,
+        "sha256": "1c45eda932aa9e025d6bf2bcaba7ab6f4d7f465c792a18dfc022132c2719bb90"
+      },
+      "output": {
+        "bytes": 22531,
+        "sha256": "68c11b5ec87fd0f0e67158758eacf9fd273c9e71ac51a287c70ce83c9af51985"
+      }
+    },
+    {
+      "before": "contract[\"parent_functions\"] == 3204",
+      "after": "contract[\"parent_functions\"] == 3205",
+      "positions_before": [
+        13897
+      ],
+      "positions_after": [
+        13897
+      ],
+      "input": {
+        "bytes": 22531,
+        "sha256": "68c11b5ec87fd0f0e67158758eacf9fd273c9e71ac51a287c70ce83c9af51985"
+      },
+      "output": {
+        "bytes": 22531,
+        "sha256": "4edb45423ab3586ef460d9f92add8145c615385c8be34fbd42f18894b74cacaa"
+      }
+    },
+    {
+      "before": "contract[\"functions\"] == 3205 and contract[\"candidate_bytes\"] == 10447236",
+      "after": "contract[\"functions\"] == 3206 and contract[\"candidate_bytes\"] == 10450036",
+      "positions_before": [
+        13947
+      ],
+      "positions_after": [
+        13947
+      ],
+      "input": {
+        "bytes": 22531,
+        "sha256": "4edb45423ab3586ef460d9f92add8145c615385c8be34fbd42f18894b74cacaa"
+      },
+      "output": {
+        "bytes": 22531,
+        "sha256": "4614c24c2c3027afb6da19a78a8c96941fb128091340905e33e16a9df72bc187"
+      }
+    },
+    {
+      "before": "need(contract[\"qualification\"] == \"HOLD\" and contract[\"selected_rank\"] == 1\n         and contract[\"selected_counts\"] == [5, 6, 7] and contract[\"dtype\"] == \"F32\",\n         \"fixed scalar-row domain and no transferred qualification\")",
+      "after": "need(contract[\"qualification\"] == \"HOLD\" and contract[\"opcode\"] == 69\n         and contract[\"dtype\"] == \"F32\" and contract[\"original_constructor_guards_unchanged\"] is True\n         and contract[\"original_fourteen_fields_unchanged\"] is True,\n         \"fixed original opcode69 construction and canonical F32 view metadata; no transferred qualification\")",
+      "positions_before": [
+        14174
+      ],
+      "positions_after": [
+        14174
+      ],
+      "input": {
+        "bytes": 22531,
+        "sha256": "4614c24c2c3027afb6da19a78a8c96941fb128091340905e33e16a9df72bc187"
+      },
+      "output": {
+        "bytes": 22652,
+        "sha256": "79a861015c66f0be94b7a89f182f8760dd5b8fa365c7900f0f2504a190547ed1"
+      }
+    },
+    {
+      "before": "\"entire exact3204 parent\"",
+      "after": "\"entire exact actual3205 parent\"",
+      "positions_before": [
+        14942
+      ],
+      "positions_after": [
+        14942
+      ],
+      "input": {
+        "bytes": 22652,
+        "sha256": "79a861015c66f0be94b7a89f182f8760dd5b8fa365c7900f0f2504a190547ed1"
+      },
+      "output": {
+        "bytes": 22659,
+        "sha256": "22ea291d8364fc2ac58759501897622d6178e27763589d3146597bec2b3f2ce5"
+      }
+    },
+    {
+      "before": "len(old) == 3204",
+      "after": "len(old) == 3205",
+      "positions_before": [
+        15053
+      ],
+      "positions_after": [
+        15053
+      ],
+      "input": {
+        "bytes": 22659,
+        "sha256": "22ea291d8364fc2ac58759501897622d6178e27763589d3146597bec2b3f2ce5"
+      },
+      "output": {
+        "bytes": 22659,
+        "sha256": "d745e0ffacd668ebd674193f7202eeabfae9e5d7f65986e9a802c9f5ed71213f"
+      }
+    },
+    {
+      "before": "\"two complete original functions only\"",
+      "after": "\"one complete original command function only\"",
+      "positions_before": [
+        15358
+      ],
+      "positions_after": [
+        15358
+      ],
+      "input": {
+        "bytes": 22659,
+        "sha256": "d745e0ffacd668ebd674193f7202eeabfae9e5d7f65986e9a802c9f5ed71213f"
+      },
+      "output": {
+        "bytes": 22666,
+        "sha256": "fc21f08617abe6417a9fa6de818908d256c0b73db1f727b66960aead4336385d"
+      }
+    },
+    {
+      "before": "\"three complete authored functions only\"",
+      "after": "\"one complete command replacement and one complete bridge only\"",
+      "positions_before": [
+        15517
+      ],
+      "positions_after": [
+        15517
+      ],
+      "input": {
+        "bytes": 22666,
+        "sha256": "fc21f08617abe6417a9fa6de818908d256c0b73db1f727b66960aead4336385d"
+      },
+      "output": {
+        "bytes": 22689,
+        "sha256": "df9b534d7e67e9fb9afaafeeda66eb8d707ae0c62a61c7e6ce5c6b66cb4bf31c"
+      }
+    },
+    {
+      "before": "len(current) == 3205",
+      "after": "len(current) == 3206",
+      "positions_before": [
+        18395
+      ],
+      "positions_after": [
+        18395
+      ],
+      "input": {
+        "bytes": 22689,
+        "sha256": "df9b534d7e67e9fb9afaafeeda66eb8d707ae0c62a61c7e6ce5c6b66cb4bf31c"
+      },
+      "output": {
+        "bytes": 22689,
+        "sha256": "f7602c627876a774915125719e9418904a3b260fbaa51c3ea36b26031650dfb3"
+      }
+    },
+    {
+      "before": "\"exact successor population and only two changed originals\"",
+      "after": "\"exact successor population and only one changed original command\"",
+      "positions_before": [
+        18536
+      ],
+      "positions_after": [
+        18536
+      ],
+      "input": {
+        "bytes": 22689,
+        "sha256": "f7602c627876a774915125719e9418904a3b260fbaa51c3ea36b26031650dfb3"
+      },
+      "output": {
+        "bytes": 22696,
+        "sha256": "59477ce31433d69632d3a1539f4856fa42c113f258025d2da0b63f00a24e8574"
+      }
+    },
+    {
+      "before": "         \"exact source length and unchanged nonfunction envelope\")",
+      "after": "         \"exact source length and unchanged nonfunction envelope\")\n    need(identity(source) == contract[\"candidate_source\"], \"exact full new3206 source identity\")",
+      "positions_before": [
+        18716
+      ],
+      "positions_after": [
+        18716
+      ],
+      "input": {
+        "bytes": 22696,
+        "sha256": "59477ce31433d69632d3a1539f4856fa42c113f258025d2da0b63f00a24e8574"
+      },
+      "output": {
+        "bytes": 22793,
+        "sha256": "8ee4b80a831827bc8d56dcb4bec09ab12e27c94a52cc34fafa7fa9e76200a897"
+      }
+    },
+    {
+      "before": "def compose(parent_path):\n",
+      "after": "def exact_call_bridge(old, current, ledger):\n    row, = ledger[\"replacements\"]\n    before = b'  v710:u64 = call(v693,v695,v701,v702,v699) {\"function\":\"rng_strided_view\"}\\\\n'\n    after = b'  v710:u64 = call(v693,v695,v701,v702,v699) {\"function\":\"owner69_f32_strided_view\"}\\\\n'\n    need(row[\"name\"] == \"rng_command\" and old[\"rng_command\"].count(before) == 1\n         and current[\"rng_command\"].count(after) == 1\n         and old[\"rng_command\"].replace(before, after, 1) == current[\"rng_command\"]\n         and current[\"rng_command\"].replace(after, before, 1) == old[\"rng_command\"],\n         \"entire original command changed only at the original opcode69 call\")\n    original = HEADER.match(old[\"rng_strided_view\"].decode(\"ascii\"))\n    derived = HEADER.match(current[ADDED].decode(\"ascii\"))\n    def abi(match):\n        need(match is not None, \"complete exact callee header\")\n        return {\"arguments\": [t for _, t in parameters(match[2])],\n                \"returns\": match[3].split(\",\") if match[3] else [],\n                \"effects\": match[4].split(\",\") if match[4] else []}\n    expected = {\"arguments\": [\"readbuf\", \"mutbuf\", \"u64\", \"u64\", \"u64\"],\n                \"returns\": [\"u64\"], \"effects\": [\"read\", \"write\", \"trap\"]}\n    need(abi(original) == abi(derived) == expected\n         and current[\"rng_strided_view\"] == old[\"rng_strided_view\"],\n         \"same complete call ABI and unchanged original constructor body\")\n    return {\"caller\": \"rng_command\", \"original_callee\": \"rng_strided_view\",\n            \"derived_callee\": ADDED, \"complete_call_ABI\": expected,\n            \"original_caller\": identity(old[\"rng_command\"]),\n            \"derived_caller\": identity(current[\"rng_command\"]),\n            \"unchanged_original_constructor\": identity(old[\"rng_strided_view\"]),\n            \"whole_original_command_around_call_unchanged\": True,\n            \"whole_original_constructor_unchanged\": True}\n\n\ndef compose(parent_path):\n",
+      "positions_before": [
+        12810
+      ],
+      "positions_after": [
+        12810
+      ],
+      "input": {
+        "bytes": 22793,
+        "sha256": "8ee4b80a831827bc8d56dcb4bec09ab12e27c94a52cc34fafa7fa9e76200a897"
+      },
+      "output": {
+        "bytes": 24684,
+        "sha256": "e98c23a186566a7cd52fa6fa2d6dcabae4ca68436e75c4921b0003a03e0432ee"
+      }
+    },
+    {
+      "before": "strict = typed_affected(current, (*TARGETS, ADDED))\n    need(strict == contract[\"strict_affected\"], \"all three complete typed CFG/SSA records\")",
+      "after": "strict = typed_affected(current, (ADDED,))\n    need(strict == contract[\"strict_affected\"], \"complete new bridge typed CFG/SSA record\")\n    bridge = exact_call_bridge(old, current, ledger)\n    need(bridge == contract[\"exact_call_bridge\"], \"complete ABI-equivalent original command call substitution\")",
+      "positions_before": [
+        21697
+      ],
+      "positions_after": [
+        21697
+      ],
+      "input": {
+        "bytes": 24684,
+        "sha256": "e98c23a186566a7cd52fa6fa2d6dcabae4ca68436e75c4921b0003a03e0432ee"
+      },
+      "output": {
+        "bytes": 24840,
+        "sha256": "c8449bd990531b6285b31624a70af6b01525dfff46d62431dc687ef4bc0f6ef7"
+      }
+    },
+    {
+      "before": "len(protected) == 3202",
+      "after": "len(protected) == 3204",
+      "positions_before": [
+        22083
+      ],
+      "positions_after": [
+        22083
+      ],
+      "input": {
+        "bytes": 24840,
+        "sha256": "c8449bd990531b6285b31624a70af6b01525dfff46d62431dc687ef4bc0f6ef7"
+      },
+      "output": {
+        "bytes": 24840,
+        "sha256": "cc707653d5653609728f72d058ffc21092a3b96c51fc30bea5fc4a9e6407ba7c"
+      }
+    },
+    {
+      "before": "\"all 3202 untouched original function bytes\"",
+      "after": "\"all 3204 untouched original function bytes\"",
+      "positions_before": [
+        22165
+      ],
+      "positions_after": [
+        22165
+      ],
+      "input": {
+        "bytes": 24840,
+        "sha256": "cc707653d5653609728f72d058ffc21092a3b96c51fc30bea5fc4a9e6407ba7c"
+      },
+      "output": {
+        "bytes": 24840,
+        "sha256": "b102ebd507f5a25ce714f6ae27addb6ff9cc73e0294196973633946e1a819a9c"
+      }
+    },
+    {
+      "before": "\"status\": \"PASS_COMPLETE_BOUNDED_SOURCE_STRUCTURE_ONLY\"",
+      "after": "\"status\": \"PASS_COMPLETE_OPCODE69_F32_VIEW_SOURCE_ONLY\"",
+      "positions_before": [
+        22411
+      ],
+      "positions_after": [
+        22411
+      ],
+      "input": {
+        "bytes": 24840,
+        "sha256": "b102ebd507f5a25ce714f6ae27addb6ff9cc73e0294196973633946e1a819a9c"
+      },
+      "output": {
+        "bytes": 24840,
+        "sha256": "bd0101030e1d284ea9be0b10cf54de77903bfb6ad9b91123ce81ff8817a7ba85"
+      }
+    },
+    {
+      "before": "\"parent_functions\": 3204, \"functions\": 3205",
+      "after": "\"parent_functions\": 3205, \"functions\": 3206",
+      "positions_before": [
+        22553
+      ],
+      "positions_after": [
+        22553
+      ],
+      "input": {
+        "bytes": 24840,
+        "sha256": "bd0101030e1d284ea9be0b10cf54de77903bfb6ad9b91123ce81ff8817a7ba85"
+      },
+      "output": {
+        "bytes": 24840,
+        "sha256": "3ce099a9f68a371cb7934c7be6eb57f1a0a7597df817703bedd5a48ea61570a3"
+      }
+    },
+    {
+      "before": "\"complete_typed_SSA\": strict,",
+      "after": "\"complete_typed_SSA\": strict, \"complete_existing_call_substitution\": bridge,",
+      "positions_before": [
+        22807
+      ],
+      "positions_after": [
+        22807
+      ],
+      "input": {
+        "bytes": 24840,
+        "sha256": "3ce099a9f68a371cb7934c7be6eb57f1a0a7597df817703bedd5a48ea61570a3"
+      },
+      "output": {
+        "bytes": 24887,
+        "sha256": "e39b703cbd0d2aa80f62e920988af623a2ef01d87d57f8ff7f43c7e1d2557a32"
+      }
+    },
+    {
+      "before": "\"unchanged_original_functions\": 3202",
+      "after": "\"unchanged_original_functions\": 3204",
+      "positions_before": [
+        22945
+      ],
+      "positions_after": [
+        22945
+      ],
+      "input": {
+        "bytes": 24887,
+        "sha256": "e39b703cbd0d2aa80f62e920988af623a2ef01d87d57f8ff7f43c7e1d2557a32"
+      },
+      "output": {
+        "bytes": 24887,
+        "sha256": "76197a4c495ed556dca480f8ce98e22785d4367da03f25c935fe5b2f70aa532d"
+      }
+    },
+    {
+      "before": "(\"parent3204.hepta\", parent)",
+      "after": "(\"parent3205.hepta\", parent)",
+      "positions_before": [
+        24196
+      ],
+      "positions_after": [
+        24196
+      ],
+      "input": {
+        "bytes": 24887,
+        "sha256": "76197a4c495ed556dca480f8ce98e22785d4367da03f25c935fe5b2f70aa532d"
+      },
+      "output": {
+        "bytes": 24887,
+        "sha256": "f259b2567be03f27ce2916457bb10c7e5896b95661c969fc3818dc66006a4731"
+      }
+    },
+    {
+      "before": "\"}\\\\n'",
+      "after": "\"}\\n'",
+      "positions_before": [
+        12977,
+        13079
+      ],
+      "positions_after": [
+        12977,
+        13078
+      ],
+      "input": {
+        "bytes": 24887,
+        "sha256": "f259b2567be03f27ce2916457bb10c7e5896b95661c969fc3818dc66006a4731"
+      },
+      "output": {
+        "bytes": 24885,
+        "sha256": "209981c03b46808a96614bb95cea71290589cbd186bbb18865f936e534cd4247"
+      }
+    }
+  ],
+  "whole_forward_equal": true,
+  "whole_global_inverse": true,
+  "whole_coordinate_inverse": true,
+  "Python_executed": false,
+  "complete_literal_LF_control": {
+    "before_matches_exact_HIA_call": true,
+    "after_matches_exact_HIA_call": true,
+    "decoded_before": {
+      "bytes": 76,
+      "sha256": "76f9eed78daf98849a6ef446bce2a401117c85d9d5899b17e5f7864008eef538"
+    },
+    "decoded_after": {
+      "bytes": 84,
+      "sha256": "3e3f6b288ce62aa9b3032afd4d0797d19a7cb0c52df40f3e1e548a14eb79253a"
+    },
+    "Python_executed": false
+  }
+}
