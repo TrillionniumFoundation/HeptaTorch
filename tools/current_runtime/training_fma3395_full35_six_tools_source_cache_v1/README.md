@@ -1,0 +1,3 @@
+# Complete original six-tool source cache
+
+Preserves all fourteen original source pins and the complete original 9,586-byte supervisor. Reads existing immutable files when present; otherwise downloads exactly the fixed public Git file with normal system-Python HTTPS verification, checks full size/SHA/Git blob, and writes a new independent source root. No compiler, application, or Torch execution. The copied Python3.12.16 runtime and all previous outputs remain unchanged. The actual V4 failure was a missing Primary-specific certificate location in copied ssl.py during source retrieval, before any original native tool started. No TLS verification is disabled.

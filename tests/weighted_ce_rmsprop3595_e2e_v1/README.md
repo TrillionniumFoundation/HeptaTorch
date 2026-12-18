@@ -1,0 +1,7 @@
+# Frozen weighted CE to RMSprop application matrix
+
+The complete 30-file application is under `source/`. Keep that directory separate from `evidence/`: its source gate verifies the complete physical population, including all original source inverses. The source matrix has 48 cases, 384 cycles, 144 fresh backward graphs and 3936 public snapshots. Both the independent primary source check and the H source check passed. The fixed Torch reference was launched once under the original complete private-installation checks; this publication records that launch, not a numerical result.
+
+Run the source-only gate with `python3 -I -S -B source/source_check.py --output /fresh/source-admission.json`. It runs no native image or Torch. The frozen native configuration names source3595, whose separate RMSprop public63 qualification passed. Its weighted CE execution remains blocked by the observed second-backward Saved geometry failure. Do not treat this source publication as weighted CE or application numerical qualification. A corrected candidate requires an explicit new image binding and the original prerequisite gates.
+
+The first source-only factory packet failure and all four original changed files are retained in `evidence/source-v1-failed/`; the complete original source set is recoverable from the current set plus those four files. The corrected eight-word packet passed all four original literal controls. No numerical policy or backend was involved in that correction.

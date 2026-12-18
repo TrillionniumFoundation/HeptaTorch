@@ -1,0 +1,30 @@
+{
+  "schema": "heptatorch.complete-source-derivation.v1",
+  "label": "public_wire.py",
+  "original": {
+    "bytes": 7971,
+    "sha256": "eca5ff9d18f39afc5dabbfec33c84eceddccffc3e793ce3cf8a9fc6f104b45be"
+  },
+  "derived": {
+    "bytes": 8316,
+    "sha256": "6bb8391b7e55cdf54a4531f06e3e4525301b6201c16a8e40d0ab8cf22965085f"
+  },
+  "changes": [
+    {
+      "before": "(dtype,width) in ((0,4),(4,8))",
+      "after": "(dtype,width) in ((0,4),(2,8),(4,8))",
+      "count": 1
+    },
+    {
+      "before": "        need(all(math.isfinite(x) for x in struct.unpack('<'+('f' if dtype==0 else 'd')*count,data['payload'])),'finite actual native tensor')",
+      "after": "        if dtype!=2:need(all(math.isfinite(x) for x in struct.unpack('<'+('f' if dtype==0 else 'd')*count,data['payload'])),'finite actual native tensor')",
+      "count": 1
+    },
+    {
+      "before": "    def create(self,description,requires=None):\n        shape=description['shape'];values=description['values'];dtype=description.get('dtype',0)\n        need(dtype==0 and len(shape)<=4 and math.prod(shape)==len(values),'finite F32 factory profile')\n        raw=struct.pack('<'+'f'*len(values),*values)\n        flag=int(description.get('requires',False) if requires is None else requires)\n        cfg=Q([len(shape),flag,*shape,*([0]*(4-len(shape))),160,len(raw)])\n        body=b'HTORCH03'+Q([1,160+len(raw),0])+Q([97,dtype,96,0,0,0,0,0])+cfg+raw\n        row=self.issue(body,[97])[0];need(row['value']>0 and not row['payload'],'real public literal Tensor')\n        return row['value']\n",
+      "after": "    def create(self,description,requires=None):\n        shape=description['shape'];dtype=description['dtype'];raw=bytes.fromhex(description['raw_hex'])\n        need(dtype in (0,2) and len(shape)<=4 and all(type(x) is int and x>=0 for x in shape),'literal CPU F32/I64 training inputs')\n        width=4 if dtype==0 else 8;need(len(raw)==math.prod(shape)*width,'entire fixed literal bytes')\n        if dtype==0:need(all(math.isfinite(x) for x in struct.unpack('<'+'f'*(len(raw)//4),raw)),'finite literal F32 training inputs')\n        flag=int(description.get('requires',False) if requires is None else requires)\n        need(flag in (0,1) and (dtype!=2 or flag==0),'declared differentiable and integer input roles')\n        cfg=Q([len(shape),flag,*shape,*([0]*(4-len(shape))),160,len(raw)])\n        body=b'HTORCH03'+Q([1,160+len(raw),0])+Q([97,dtype,96,0,0,0,0,0,0])+cfg+raw\n        row=self.issue(body,[97])[0];need(row['value']>0 and not row['payload'],'real public literal Tensor')\n        return row['value']\n",
+      "count": 1
+    }
+  ],
+  "complete_inverse": true
+}
