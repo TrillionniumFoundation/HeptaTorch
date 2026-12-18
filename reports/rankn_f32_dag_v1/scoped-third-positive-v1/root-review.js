@@ -1,0 +1,72 @@
+function reviewScopedThirdMatmulEvidence(input,identity){
+ const need=(v,m)=>{if(!v)throw Error("scoped third-matmul evidence: "+m)},canon=v=>Array.isArray(v)?v.map(canon):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canon(v[k])])):v,eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b)),ev=s=>new Function("return ("+s+"\n);")();
+ const e=input.execution,ci=e.complete_input,r=input.actual,baseComponent=input.baseComponent,forward=input.forwardComponent,worker=input.workerComponent;
+ need(eq(identity(e.complete_runner),e.runner_identity),"whole execution runner pin");
+ need(ci.parserCode===baseComponent.complete_parser&&ci.engineCode===baseComponent.complete_engine&&ci.deltaCode===baseComponent.complete_delta,"unchanged original parser/engine/delta");
+ need(ci.referenceCode===input.original17.complete_reverse_reference&&eq(ci.original_case,input.original17.complete_cases[15])&&eq(ci.original_reference,input.original17.complete_reference_results[15].reference),"original whole fixture/reference");
+ need(eq(r.complete_original_case,ci.original_case)&&eq(r.complete_independent_reference,ci.original_reference),"actual whole original inputs");
+ const newFixture=JSON.parse(JSON.stringify(ci.original_case));newFixture.name="f32-third-matmul-layer-forward-and-ordinary57-positive";delete newFixture.forward_refusal;delete newFixture.backward_not_reached_after_forward_refusal;
+ need(eq(newFixture,r.complete_new_positive_case)&&eq(ev(ci.referenceCode)(newFixture),ci.original_reference),"separate scoped fixture and full independent reference");
+ const expectedNew=Object.fromEntries(baseComponent.complete_sources.filter(x=>x.origin==="new").map(x=>[x.name,x.complete_body]));
+ for(const d of [forward.complete_derivation,worker.complete_clone_derivation,worker.complete_execute_derivation,worker.complete_backward_derivation])Object.assign(expectedNew,d.functions);
+ const expectedReplacement={...forward.complete_derivation.replacements,...worker.complete_backward_derivation.replacements},rng={};
+ for(const m of input.originalRng03.matchAll(/^fn (\w+)\([^\n]*\n[\s\S]*?^end\n/gm))rng[m[1]]=m[0];
+ need(Object.keys(expectedNew).length===30&&Object.keys(expectedReplacement).length===5,"complete component symbol accounting");
+ const scope="hia-asm.v1 hepta.hia.program.v8 f32_dag_scoped_third_positive\n"+ci.complete_sources.map(x=>x.complete_body).join("");
+ need(eq(identity(scope),r.scoped_source)&&ci.complete_sources.length===1270&&r.functions===1270,"entire actual1270 source");
+ const parsed=ev(ci.parserCode)(identity).strictSource(scope),bodies={},origins={},sourceProof=[],newRows=[];
+ for(const x of ci.complete_sources){need(!Object.hasOwn(bodies,x.name)&&eq(identity(x.complete_body),x.identity),"unique whole function "+x.name);bodies[x.name]=x.complete_body;origins[x.origin]=(origins[x.origin]||0)+1;need(eq([...parsed.calls[x.name]].sort(),[...x.callees].sort()),"complete call set "+x.name);
+ const want=x.origin==="new"?expectedNew[x.name]:x.origin==="replacement"?expectedReplacement[x.name]:x.origin==="original_rng03"?rng[x.name]:x.origin==="whole3394"?input.originalBodies[x.name]:null;
+ need(want===x.complete_body,"exact complete provider "+x.name);sourceProof.push({name:x.name,origin:x.origin,...x.identity});if(x.origin==="new"||x.origin==="replacement")newRows.push(x);}
+ need(eq(origins,{new:30,replacement:4,whole3394:1234,original_rng03:2}),"exact finite scope origins");
+ const active=new Set(),done=new Set();function visit(n){need(bodies[n]&&!active.has(n),"complete acyclic callee "+n);if(done.has(n))return;active.add(n);for(const t of parsed.calls[n])visit(t);active.delete(n);done.add(n);}for(const n of parsed.order)visit(n);
+ const typed=ev(worker.complete_typed_reviewer),typedProofs=newRows.map(x=>typed(x.complete_body,parsed.signatures));need(typedProofs.length===34&&done.size===1270,"all typed new/changed and complete closure");
+ const dec=ev(input.decoder)(identity,b=>identity(b).sha256),capture=ev(input.capture),base=dec.hex(r.complete_actual_before_state_hex,"whole actual before");
+ need(eq(identity(base),r.before)&&eq(r.before,{bytes:699024,sha256:"bcae645dcd1412fa087fe1ced4128408529ed6e56dfd2ad7d735193c8d5fa14c"})&&r.complete_actual_before_state_hex===ci.complete_actual_before_hex,"entire original case15 actual before");
+ const states={},audits=[];for(const [key,v]of Object.entries(r.complete_states)){const d=dec.decodeRow(base,r.before,key,{identity:v.identity,roles:v.roles,complete_delta_from_initial:v.complete_delta_from_actual_before});states[key]=d.bytes;audits.push(d.audit);}need(audits.length===9,"all nine actual Owner states");
+ const state=pin=>{need(states[pin.sha256]&&states[pin.sha256].length===pin.bytes,"complete referenced state");return states[pin.sha256];};
+ const simplify=t=>({node:t.node,descriptor_words:t.complete_descriptor_words,tensor_row:t.complete_tensor_row,storage_row:t.complete_storage_row,Version_row:t.complete_Version_row,dtype:String(t.dtype),rank:String(t.rank),elements:t.numel,logical_hex:t.logical_hex,version:t.complete_Version_row[2],storage:t.complete_descriptor_words[27],version_token:t.complete_descriptor_words[28]});
+ const observations=[];function observe(pin,record,label){const t=capture(state(pin),record.descriptor_words[24]);need(eq(simplify(t),record),"all84 descriptor and complete Tensor/Storage/Version fields "+label);observations.push({label,state:pin,complete_tensor:t});return t;}
+
+ const mainSpec=[
+ ["command_argument",["32","1","4311744518"],"6"],["command_argument",["32","2","4311744515"],"3"],
+ ["ranknf32dag_needs_pair",["6","3"],"1"],["ranknf32dag_needs_pair",["5","3"],"0"],
+ ["ranknf32dag_public_matmul",["6","3"],"7"],["int64mm2962_publish",["7","32"],"4311744519"],
+ ["finish_command",["7"],"1"],["putw",["80","0"],"0"],["ranknmmad3128_node",["7"],"1"],
+ ["ranknf32dag_extended",["7"],"1"],["backward_command",["4311744519","4311744516","1"],"1"],
+ ["backward_command",["4311744519","4311744516","0"],"1"]];
+ need(r.steps.length===mainSpec.length&&r.isolated_controls.length===4,"entire12 main plus4 isolated calls");
+ let previous=r.before;for(let k=0;k<r.steps.length;k++){const row=r.steps[k],spec=mainSpec[k];need(row.function===spec[0]&&eq(row.args,spec[1])&&row.returned===spec[2]&&row.PASS===true&&row.error==="0"&&row.expected_error==="0","exact successful main call "+k);need(eq(row.before,previous)&&dec.get(state(row.after),0,"whole error")===0n,"entire main state chain "+k);need(row.args.length+1===parsed.signatures[row.function][0].length&&Number.isSafeInteger(row.source_instructions)&&row.source_instructions>0,"actual main ABI/instruction counter");if(row.complete_tensor)observe(row.after,row.complete_tensor,row.label);previous=row.after;}
+ need(eq(previous,r.after)&&eq(r.before_backward,r.steps[10].before)&&eq(r.after_first_backward,r.steps[10].after),"all main boundary identities");
+ const ctl=r.isolated_controls,specs=[["backward_command",["4311744519","4311744513","1"],"0","2"],["bump_version",["1"],"1","0"],["backward_command",["4311744519","4311744516","1"],"0","6"],["backward_command",["4311744519","4311744516","0"],"0","7"]];
+ for(let k=0;k<4;k++){const s=ctl[k],e=specs[k];need(s.function===e[0]&&eq(s.args,e[1])&&s.returned===e[2]&&s.error===e[3]&&s.expected_error===e[3]&&s.PASS===true,"exact isolated control "+k);need(dec.get(state(s.after),0,"isolated error")===BigInt(e[3])&&s.args.length+1===parsed.signatures[s.function][0].length,"whole isolated ABI/error "+k);}
+ need(eq(ctl[0].before,r.before_backward)&&eq(ctl[1].before,r.before_backward)&&eq(ctl[2].before,ctl[1].after)&&eq(ctl[3].before,r.after),"isolated trials never enter main state chain");
+ const inputBefore=r.original_input_observations.map((x,k)=>observe(r.before,x,"original-before:"+k));need(inputBefore.length===4&&r.final_input_observations.length===4,"four whole original tensors");
+ const inputAfter=r.final_input_observations.map((x,k)=>observe(r.after,x,"original-after:"+k));
+ const invariant=t=>({handle:t.handle,node:t.node,dtype:t.dtype,rank:t.rank,numel:t.numel,shape:t.shape,strides:t.strides,offset_bytes:t.offset_bytes,physical_hex:t.physical_hex,logical_hex:t.logical_hex,storage:t.complete_descriptor_words[27],version_token:t.complete_descriptor_words[28],version:t.complete_Version_row[2]});
+ const mainPins=new Map(r.steps.flatMap(x=>[[x.before.sha256,x.before],[x.after.sha256,x.after]]));
+ for(const pin of mainPins.values())for(let k=0;k<4;k++)need(eq(invariant(capture(state(pin),inputBefore[k].handle)),invariant(inputBefore[k])),"all original data/geometry/token/Version on entire main trajectory");
+ for(let k=0;k<4;k++)need(eq(invariant(inputBefore[k]),invariant(inputAfter[k])),"all final original input values");
+ const reference=r.complete_independent_reference,third=r.steps[4].complete_tensor;
+ need(third.logical_hex===reference.forward.third.logical_hex&&third.logical_hex==="00006cbe0000a83d0000203d000093bf"&&r.new_root.node==="7"&&r.new_root.handle===third.descriptor_words[24],"full new third forward values and publisher identity");
+
+ const hex=b=>Array.from(b,x=>x.toString(16).padStart(2,"0")).join(""),f32hex=values=>{const b=new Uint8Array(values.length*4),v=new DataView(b.buffer);values.forEach((x,k)=>v.setFloat32(k*4,Math.fround(x),true));return hex(b);};
+ const gradients=[];for(const name of ["a","b","c"]){const a=r.first_leaf_gradients[name],b=r.second_leaf_gradients[name],ca=observe(r.after_first_backward,a,"first-gradient:"+name),cb=observe(r.after,b,"second-gradient:"+name),expected=reference.leaf_gradients[name];
+ need(ca.logical_hex===expected.logical_hex&&cb.logical_hex===f32hex(expected.values.map(v=>Math.fround(v+v))),"full independent first and accumulated second F32 gradient "+name);
+ need(eq(ca.complete_descriptor_words,cb.complete_descriptor_words)&&eq(ca.complete_tensor_row,cb.complete_tensor_row)&&eq(ca.complete_storage_row,cb.complete_storage_row),"same complete gradient descriptor/Tensor/Storage "+name);
+ const va=ca.complete_Version_row,vb=cb.complete_Version_row;need(BigInt(vb[2])===BigInt(va[2])+1n&&va.every((v,k)=>k===2||v===vb[k]),"same Version token/row with exact single increment "+name);
+ const original=inputBefore[["a","b","c"].indexOf(name)],boundFirst=capture(state(r.after_first_backward),original.handle),boundSecond=capture(state(r.after),original.handle);
+ need(boundFirst.complete_descriptor_words[48]===ca.node&&boundSecond.complete_descriptor_words[48]===ca.node,"same original leaf gradient binding "+name);
+ gradients.push({name,first:ca.logical_hex,second:cb.logical_hex,node:ca.node,storage:ca.complete_descriptor_words[27],version_token:ca.complete_descriptor_words[28],first_version:va[2],second_version:vb[2]});}
+ const rawHandle=(raw,n)=>{const slots=dec.get(raw,139280,"whole slots"),dataBase=139264+144+552*Number(slots),page=dec.get(raw,4096+8*Math.floor(n/256),"whole descriptor page"),tag=1n<<63n;need(page>=tag,"original tagged page");return String(dec.get(raw,dataBase+Number(page&(tag-1n))+672*(n%256)+192,"whole descriptor handle"));};
+ const graph=[];for(const node of [5,6,7]){const before=capture(state(r.before_backward),rawHandle(state(r.before_backward),node)),retained=capture(state(r.after_first_backward),rawHandle(state(r.after_first_backward),node)),freed=capture(state(r.after),rawHandle(state(r.after),node));
+ need(before.complete_descriptor_words[35]!=="0"&&before.complete_descriptor_words[36]!=="0"&&before.complete_descriptor_words[41]==="0","original graph Saved before "+node);
+ need(before.complete_descriptor_words[35]===retained.complete_descriptor_words[35]&&before.complete_descriptor_words[36]===retained.complete_descriptor_words[36]&&retained.complete_descriptor_words[41]==="0","retained Saved identities "+node);
+ need(freed.complete_descriptor_words[35]==="0"&&freed.complete_descriptor_words[36]==="0"&&freed.complete_descriptor_words[41]==="1","each traversed graph Saved released "+node);
+ need(freed.complete_descriptor_words[48]==="0","nonretained internal gradient binding remains empty "+node);
+ graph.push({node,before,retained,freed});}
+ const isolatedDiffs=ctl.map(s=>{const a=state(s.before),b=state(s.after),diffs=[];need(a.length===b.length,"isolated exact extent");for(let k=0;k<a.length;k++)if(a[k]!==b[k])diffs.push({offset:k,before:a[k],after:b[k]});return {label:s.label,before:s.before,after:s.after,complete_differences:diffs};});
+ need(r.status==="PASS_SCOPED_NEW_THIRD_FORWARD_AND_ORDINARY57"&&r.qualification.whole_public_entry_executed===false&&r.qualification.public_transaction_atomicity_not_claimed===true&&r.qualification.scoped_ordinary57_dispatch_and_worker_executed===true&&r.qualification.native===false&&r.qualification.Torch===false,"exact scoped execution qualification");
+ const succinct=s=>({label:s.label,function:s.function,args:s.args,returned:s.returned,error:s.error,before:s.before,after:s.after,reported_per_call_instructions:s.source_instructions});
+ return {schema:"heptatorch.scoped-third-matmul-root-complete-evidence.v1",status:"PASS_COMPLETE_SCOPED_THIRD_FORWARD_AND_ORDINARY57_DATA_AND_SOURCE_REVIEW",qualification:"HOLD",scoped_source:r.scoped_source,source_functions:1270,complete_source_providers:sourceProof,complete_new_and_changed_typed_proofs:typedProofs,complete_original_body_comparisons:1236,complete_call_DAG:true,original_case15_contract_unchanged:true,complete_actual_before:r.before,complete_state_audits:audits,complete_main_steps:r.steps.map(succinct),complete_isolated_steps:ctl.map(succinct),complete_isolated_byte_differences:isolatedDiffs,complete_recomputed_tensor_observations:observations,all_original_inputs_unchanged_on_main_trajectory:true,main_distinct_states:mainPins.size,complete_graph_saved_lifecycle:graph,complete_first_and_second_gradient_hex:gradients,first_gradients_equal_original_independent_reference:true,second_gradients_double_into_same_full_descriptor_Tensor_Storage:true,gradient_version_increment:1,root_HIA_VM_reexecuted:false,whole_public_entry_executed:false,public_transaction_atomicity_qualified:false,native_executed:false,Torch_executed:false,final_empty_Owner_qualified:false,full_PyTorch_rewrite_complete:false,reported_actual_scope:r.qualification,remaining_qualification:r.remaining_qualification};
+}

@@ -1,0 +1,31 @@
+function deriveThirdMatmulPositive(parent,identity) {
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const assert=(b,m)=>{if(!b)throw Error(m);};
+ const originalCasesIdentity=identity(JSON.stringify(parent.complete_cases));
+ assert(parent.complete_cases.length===17,"original 17 cases");
+ const before=clone(parent.complete_cases[15]);
+ assert(before.name==="f32-third-matmul-layer-still-refused","original refusal fixture");
+ assert(before.forward_refusal.name==="third"&&before.forward_refusal.error===7,"frozen expected refusal");
+ const after=clone(before);
+ after.name="f32-three-matmul-shared-c-positive";
+ delete after.forward_refusal;
+ delete after.backward_not_reached_after_forward_refusal;
+ after.retained_first_cycle=true;
+ after.freeing_second_cycle=true;
+ after.wrong_seed=clone(parent.complete_cases[14].wrong_seed);
+ after.wrong_seed_expected_error=parent.complete_cases[14].wrong_seed_expected_error;
+ const changed=Array.from(new Set([...Object.keys(before),...Object.keys(after)])).filter(k=>!eq(before[k],after[k]));
+ const allowed=["name","retained_first_cycle","freeing_second_cycle","forward_refusal","backward_not_reached_after_forward_refusal","wrong_seed","wrong_seed_expected_error"];
+ assert(eq(changed.slice().sort(),allowed.slice().sort()),"only seven declared fixture field edits");
+ for(const k of ["dtype","initial_slots","initial_pool","inputs","operations","seed","backward_opcode","clear_first_binding_while_public_gradient_held","freed_backward_expected_error","active_nonleaf_retains_grad_without_enable_expected"])assert(eq(before[k],after[k]),"preserved "+k);
+ const ev=s=>new Function("return ("+s+"\n);")();
+ const reference=ev(parent.complete_reverse_reference)(after);
+ assert(eq(reference,parent.complete_reference_results[15].reference),"unchanged original mathematical reference");
+ const references=[{name:after.name,reference}];
+ const exact=ev(parent.complete_independent_BigInt_polynomial_verifier)([after],references);
+ assert(exact.cases.length===1,"exactly one newly evaluated case");
+ const exactReport={...exact,status:"PASS_ONE_ADDED_F32_THREE_MATMUL_SHARED_C_EXACT_REFERENCE",original_verifier_label:exact.status,actual_case_count:1,legacy17_case_results_not_rerun_here:true};
+ assert(eq(identity(JSON.stringify(parent.complete_cases)),originalCasesIdentity),"original17 unmodified");
+ return {schema:"heptatorch.rankn-f32-dag-third-matmul-positive-reference.v1",fixture:after,references,exact_report:exactReport,derivation:{original_index:15,original_name:before.name,changed_fields:changed,wrong_seed_donor_index:14,original_cases_identity:originalCasesIdentity,unchanged_mathematical_reference:true,actual_HIA_executed:false,actual_native:false,actual_Torch:false,scope:"One additional positive mathematical fixture. The original seventeen fixtures and original case15 failure remain unchanged."}};
+}
