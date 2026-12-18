@@ -1321,3 +1321,80 @@ owned-rmsprop-default3542-public-replay:
 	python3 -I -S -B tests/owned_rmsprop_default3542_public_v1/recover_evidence.py \
 	  --repository "$(CURDIR)" \
 	  --output "$(OWNED_RMSPROP_DEFAULT3542_PUBLIC_REPLAY_OUTPUT)"
+
+# Complete F64 RMSprop source, including the public F64 sqrt route.
+OWNED_RMSPROP_F643582_SOURCE_OUTPUT ?= build/owned-rmsprop-f643582-source
+OWNED_RMSPROP_F64_SQRT3583_SOURCE_OUTPUT ?= build/owned-rmsprop-f64-sqrt3583-source
+.PHONY: owned-rmsprop-f643582-source owned-rmsprop-f64-sqrt3583-source
+owned-rmsprop-f643582-source: owned-rmsprop-default3542-source
+	python3 -I -S -B tools/current_runtime/owned_rmsprop_f643582_v1/compose.py \
+	  --parent "$(OWNED_RMSPROP_DEFAULT3542_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --output "$(OWNED_RMSPROP_F643582_SOURCE_OUTPUT)"
+
+owned-rmsprop-f64-sqrt3583-source: owned-rmsprop-f643582-source
+	python3 -I -S -B tools/current_runtime/owned_rmsprop_f64_sqrt3583_v1/compose.py \
+	  --parent "$(OWNED_RMSPROP_F643582_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --output "$(OWNED_RMSPROP_F64_SQRT3583_SOURCE_OUTPUT)"
+
+# Retain the original weighted source for the complete previous-source inverse.
+CLASS_INDEX_WEIGHTED3483_SOURCE_OUTPUT ?= build/class-index-weighted3483-source
+CLASS_INDEX_WEIGHTED_SAVED3483_SOURCE_OUTPUT ?= build/class-index-weighted-saved3483-source
+.PHONY: class-index-weighted3483-source class-index-weighted-saved3483-source
+class-index-weighted3483-source: unified3471-training-source
+	python3 -I -S -B tools/current_runtime/class_index_weighted3471_v1/compose.py \
+	  --parent "$(UNIFIED3471_TRAINING_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --output "$(CLASS_INDEX_WEIGHTED3483_SOURCE_OUTPUT)"
+
+class-index-weighted-saved3483-source: unified3471-training-source
+	python3 -I -S -B tools/current_runtime/class_index_weighted_saved_geometry_v2/compose.py \
+	  --parent "$(UNIFIED3471_TRAINING_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --output "$(CLASS_INDEX_WEIGHTED_SAVED3483_SOURCE_OUTPUT)"
+
+# Compose both complete predecessor branches and then correct Saved geometry.
+WEIGHTED_RMSPROP3595_BASIS_SOURCE_OUTPUT ?= build/weighted-rmsprop3595-basis-source
+WEIGHTED_RMSPROP_SAVED3595_SOURCE_OUTPUT ?= build/weighted-rmsprop-saved3595-source
+WEIGHTED_RMSPROP_SAVED3595_OUTPUT ?= build/weighted-rmsprop-saved3595-native
+WEIGHTED_RMSPROP_SAVED3595_BUILDER ?= $(UNIFIED3471_TRAINING_BUILDER)
+.PHONY: weighted-rmsprop3595-basis-source weighted-rmsprop-saved3595-source weighted-rmsprop-saved3595-runtime
+weighted-rmsprop3595-basis-source: class-index-weighted3483-source owned-rmsprop-f64-sqrt3583-source
+	python3 -I -S -B tools/current_runtime/weighted_rmsprop3595_v1/compose.py \
+	  --joint3471 "$(UNIFIED3471_TRAINING_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --weighted3483 "$(CLASS_INDEX_WEIGHTED3483_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --rmsprop3583 "$(OWNED_RMSPROP_F64_SQRT3583_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --output "$(WEIGHTED_RMSPROP3595_BASIS_SOURCE_OUTPUT)"
+
+weighted-rmsprop-saved3595-source: class-index-weighted-saved3483-source weighted-rmsprop3595-basis-source
+	python3 -I -S -B tools/current_runtime/weighted_rmsprop3595_saved_geometry_v2/compose.py \
+	  --joint3471 "$(UNIFIED3471_TRAINING_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --weighted3483 "$(CLASS_INDEX_WEIGHTED_SAVED3483_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --rmsprop3583 "$(OWNED_RMSPROP_F64_SQRT3583_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --previous3595 "$(WEIGHTED_RMSPROP3595_BASIS_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --output "$(WEIGHTED_RMSPROP_SAVED3595_SOURCE_OUTPUT)"
+
+# The existing resource driver resolves every path before changing directories.
+# It retains both builds, all product checks, and the original resource limits.
+weighted-rmsprop-saved3595-runtime: weighted-rmsprop-saved3595-source
+	python3 -I -S -B tools/current_runtime/weighted_rmsprop3595_saved_geometry_v2/resource_build.py \
+	  --parent "$(OWNED_RMSPROP_F64_SQRT3583_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --joint3471 "$(UNIFIED3471_TRAINING_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --weighted3483 "$(CLASS_INDEX_WEIGHTED_SAVED3483_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --previous3595 "$(WEIGHTED_RMSPROP3595_BASIS_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --builder "$(WEIGHTED_RMSPROP_SAVED3595_BUILDER)" \
+	  --compiler "$(UNIFIED_COMPILER)" --linker "$(UNIFIED_LINKER)" \
+	  --supervisor "$(CURDIR)/tools/current_runtime/unified_profiles_r126_v1/process.py" \
+	  --repository "$(CURDIR)" --output "$(WEIGHTED_RMSPROP_SAVED3595_OUTPUT)"
+
+# Replay complete saved observations using the original comparison policies.
+WEIGHTED_RMSPROP_SAVED3595_PUBLIC63_REPLAY_OUTPUT ?= build/weighted-rmsprop-saved3595-public63-replay
+WEIGHTED_CE_RMSPROP_SAVED3595_PUBLIC48_REPLAY_OUTPUT ?= build/weighted-ce-rmsprop-saved3595-public48-replay
+.PHONY: weighted-rmsprop-saved3595-public63-replay weighted-ce-rmsprop-saved3595-public48-replay
+weighted-rmsprop-saved3595-public63-replay:
+	python3 -I -S -B tests/weighted_rmsprop_saved_geometry3595_public63_v1/recover_public.py \
+	  --bundle "$(CURDIR)/reports/weighted_rmsprop_saved_geometry3595_public63_v1" \
+	  --output "$(WEIGHTED_RMSPROP_SAVED3595_PUBLIC63_REPLAY_OUTPUT)"
+
+weighted-ce-rmsprop-saved3595-public48-replay:
+	python3 -I -S -B reports/weighted_ce_rmsprop_saved_geometry48_v1/complete-observations-v1/restore.py \
+	  --xz "$(CURDIR)/reports/weighted_ce_rmsprop_saved_geometry48_v1/complete-observations-v1/complete-observations.tar.xz" \
+	  --archive "$(CURDIR)/reports/weighted_ce_rmsprop_saved_geometry48_v1/complete-observations-v1/archive.json" \
+	  --output "$(WEIGHTED_CE_RMSPROP_SAVED3595_PUBLIC48_REPLAY_OUTPUT)"

@@ -1,6 +1,44 @@
 # HeptaTorch
 
-## Current CPU training implementation
+## Current CPU weighted training implementation
+
+The latest composed HIA training candidate combines weighted class-index losses
+with owned RMSprop for CPU F32/F64 parameters. Its 3,595-function source preserves
+the complete corrected 3,471-function training base. The weight Saved path now
+uses the existing public geometry API so backward retains weight shape, stride
+and offset. Only the two weight-saving/reading functions change relative to the
+previous combined source; all 3,593 other bodies remain identical.
+
+The [complete source and paired-build records](tools/current_runtime/weighted_rmsprop3595_saved_geometry_v2/README.md)
+bind an 11,610,531-byte HIA source, SHA256
+`44ccd9f062f180a3e9a540f9e83b04396ddf0b554a5e88e555f1431676002b15`,
+to a 13,115,392-byte native image, SHA256
+`877b59840454996307adf1cce9fcbdb04907398e8de589ecf6d633ab0f56c6c7`.
+Both 31-unit builds agree on all 100 product identities and modes; all 49
+original resource observations pass.
+
+Two independent public matrices on that exact image have complete preserved
+observations and successful saved-data replays:
+
+| Matrix | Executed scope | Comparison result |
+| --- | --- | --- |
+| [RMSprop public63](reports/weighted_rmsprop_saved_geometry3595_public63_v1/README.md) | 63 cases, 314 cycles, 3,660 snapshots, 16,119 public frames | 40,260 metadata fields and 11,298 exact F32/F64 words; zero differences |
+| [Weighted CE and RMSprop public48](reports/weighted_ce_rmsprop_saved_geometry48_v1/complete-observations-v1/README.md) | 48 cases, 384 cycles, 3,936 snapshots, 16,656 public frames | 47,232 public fields under the original exact/tolerance policy; zero differences |
+
+Use `make weighted-rmsprop-saved3595-source` to reconstruct the source, and
+`make weighted-rmsprop-saved3595-runtime` with the pinned compiler and linker to
+run the original resource-observed paired build. The
+[3595 build guide](docs/building-weighted-rmsprop3595.md) documents the complete
+source graph, tool identities, output paths and both saved-data replay commands.
+The build-entry check actually executes all nine producers downstream of the
+frozen 3471 source in parallel and reproduces the complete source identity.
+
+The broader CE203+12, original fourteen-field lifetime and other current-image
+qualifications retain their separate gates. The
+[full acceptance ledger](compatibility/full-acceptance.json) remains **HOLD**;
+these public numerical matrices qualify their declared scopes.
+
+## Earlier CPU training qualifications
 
 The HIA CPU F32 optimizer implementation now includes owned Adam, AdamW and
 AMSGrad for the admitted rank 5–64 leaf domain. Its 3,449-function source and

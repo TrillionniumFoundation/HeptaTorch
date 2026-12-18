@@ -176,3 +176,17 @@ make -j8 owned-rmsprop-default3542-public-replay OWNED_RMSPROP_DEFAULT3542_PUBLI
 ```
 
 The retained build reports bind the original complete 3,542-function HIA source and its paired native image. This closes public F32/F64 scalar-step state behavior for F32 RMSprop parameters; full F64 parameter arithmetic and general `torch.set_default_dtype` remain separate contracts.
+
+## Combined weighted loss and F32/F64 RMSprop source
+
+`make weighted-rmsprop-saved3595-source` continues the complete source chain
+through F64 RMSprop, the public F64 square-root route, weighted class-index losses,
+and the corrected Saved geometry implementation. The complete prior weighted
+and combined sources remain inputs to the source inverse checks.
+
+`make weighted-rmsprop-saved3595-runtime` uses the existing resource-observed
+paired-build driver. The [3595 build guide](building-weighted-rmsprop3595.md)
+lists every new target, pinned tool identity, resource budget, and saved-data
+replay command. Its [actual checkout-entry check](../tests/weighted_rmsprop_saved3595_checkout_v1/evidence/actual-v1/report.json)
+executes all nine downstream source producers with shared parallel dependencies
+and paths containing spaces, reproducing the complete 3595 source.
