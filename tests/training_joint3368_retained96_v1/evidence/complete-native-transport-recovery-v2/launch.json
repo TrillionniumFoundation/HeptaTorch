@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "\"\"\"Preserve every byte of the observed native report in deterministic gzip.\"\"\"\nimport gzip, hashlib, json, os, stat\nfrom pathlib import Path\n\nSOURCE = Path('/tmp/HeptaTorch-training-joint3368-retained96-native-v1/execution/report.json')\nOUTPUT = Path('/tmp/HeptaTorch-retained96-joint3368-native-complete-transport-v2')\nEXPECTED = {'bytes': 43075129, 'sha256': 'd0d2b4a44d405ec255e550c177591a9df37ddaebac64a5f71b5fe61daabe21fa'}\n\ndef pin(raw):\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n\ndef signature(value):\n    return [value.st_dev, value.st_ino, value.st_mode, value.st_nlink, value.st_size, value.st_mtime_ns, value.st_ctime_ns]\n\nbefore = SOURCE.lstat()\nassert stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and not SOURCE.is_symlink()\nwith SOURCE.open('rb') as stream:\n    assert signature(os.fstat(stream.fileno())) == signature(before)\n    raw = stream.read()\n    assert signature(os.fstat(stream.fileno())) == signature(before)\nassert signature(SOURCE.lstat()) == signature(before)\nassert pin(raw) == EXPECTED\nvalue = json.loads(raw)\nassert value['status'] == 'PASS_96_NATIVE_F64_RETAINED_OPTIMIZER_INTERACTIONS'\ncompressed = gzip.compress(raw, compresslevel=9, mtime=0)\nassert gzip.decompress(compressed) == raw\nOUTPUT.mkdir(exist_ok=False)\nwith (OUTPUT/'complete-native-report.json.gz').open('xb') as stream:\n    stream.write(compressed)\nassert (OUTPUT/'complete-native-report.json.gz').read_bytes() == compressed\nassert signature(SOURCE.lstat()) == signature(before)\nreceipt = dict(schema='heptatorch.retained96.complete-report-transport.v1', status='PASS_COMPLETE_BYTES_ROUNDTRIP', source=str(SOURCE), source_signature=signature(before), whole_source=EXPECTED, gzip=pin(compressed), compression=dict(format='gzip',level=9,mtime=0), full_decompressed_bytes_identical=True, original_source_unchanged=True, numeric_status=value['status'], top_level_keys=sorted(value), scalar_fields={key:item for key,item in value.items() if isinstance(item,(str,int,float,bool)) or item is None}, counts=value.get('counts'), original_raw_report_preserved=True, replay_result_claimed=False)\nwith (OUTPUT/'report.json').open('x') as stream:\n    stream.write(json.dumps(receipt,sort_keys=True,indent=2)+'\\n')\nprint(json.dumps(receipt,sort_keys=True))\n"
+    ],
+    "created_unix_ms": 1797561323988,
+    "cwd": "/tmp",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a2870111d4-774e-4020",
+    "idempotency_key": "heptatorch-retained96-joint3368-complete-native-transport-v2-d0d2b4a4",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2870111d4-774e-4020",
+    "request_digest": "6d9404b288fc9f24f9dc4d5e1f2588eb211b59442d616658a974c4746becb4c2",
+    "request_fingerprint": 7895941211536269092,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2870111d4-774e-4020"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2870111d4-774e-4020"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
