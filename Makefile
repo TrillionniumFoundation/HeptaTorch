@@ -34,6 +34,9 @@ UNIFIED3410_TRIPLE_SOURCE_OUTPUT ?= build/unified3410-triple-source
 UNIFIED3424_AMSGRAD_SOURCE_OUTPUT ?= build/unified3424-amsgrad-source
 UNIFIED3424_AMSGRAD_OUTPUT ?= build/unified3424-amsgrad-native
 UNIFIED3424_AMSGRAD_BUILDER ?= $(CURDIR)/tools/current_runtime/owned_amsgrad3410_v1/builder
+UNIFIED3427_ADAM_SOURCE_OUTPUT ?= build/unified3427-adam-source
+UNIFIED3427_ADAM_OUTPUT ?= build/unified3427-adam-native
+UNIFIED3427_ADAM_BUILDER ?= $(UNIFIED3424_AMSGRAD_BUILDER)
 UNIFIED3397_SOURCE_OUTPUT ?= build/unified3397-source
 UNIFIED3397_OUTPUT ?= build/unified3397-native
 UNIFIED_COMPILER ?= $(RANKN_COMPILER)
@@ -1189,3 +1192,19 @@ unified3424-amsgrad-runtime: unified3424-amsgrad-source
 	  --compiler "$(UNIFIED_COMPILER)" --linker "$(UNIFIED_LINKER)" \
 	  --supervisor "$(CURDIR)/tools/current_runtime/unified_profiles_r126_v1/process.py" \
 	  --output "$(UNIFIED3424_AMSGRAD_OUTPUT)"
+
+# Correct the shared Adam/AMSGrad scalar-tail lerp after the complete AMSGrad source.
+.PHONY: unified3427-adam-source unified3427-adam-runtime
+unified3427-adam-source: unified3424-amsgrad-source
+	python3 -I -S -B tools/current_runtime/owned_adam_lerp3424_v1/compose.py \
+	  --parent "$(UNIFIED3424_AMSGRAD_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --output "$(UNIFIED3427_ADAM_SOURCE_OUTPUT)"
+
+unified3427-adam-runtime: unified3427-adam-source
+	python3 -I -S -B tools/current_runtime/owned_adam_lerp3424_v1/build.py \
+	  --source-work "$(UNIFIED3427_ADAM_SOURCE_OUTPUT)" \
+	  --parent "$(UNIFIED3424_AMSGRAD_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --builder "$(UNIFIED3427_ADAM_BUILDER)" \
+	  --compiler "$(UNIFIED_COMPILER)" --linker "$(UNIFIED_LINKER)" \
+	  --supervisor "$(CURDIR)/tools/current_runtime/unified_profiles_r126_v1/process.py" \
+	  --output "$(UNIFIED3427_ADAM_OUTPUT)"

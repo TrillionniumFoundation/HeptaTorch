@@ -1,6 +1,6 @@
-# Rebuilding the F32 matmul chain and AMSGrad sources
+# Rebuilding the F32 matmul chain and Adam/AMSGrad
 
-The Make targets expose the complete FMA-to-double source chain, the double native build, the triple source transformation, and the AMSGrad source and native builds. Every source transformation emits HIA. Python coordinates source assembly and verification; it does not execute the runtime's tensor arithmetic.
+The Make targets expose the complete FMA-to-double source chain, the double native build, the triple source transformation, and the AMSGrad and corrected Adam/AMSGrad source and native builds. Every source transformation emits HIA. Python coordinates source assembly and verification; it does not execute the runtime's tensor arithmetic.
 
 ## Commands
 
@@ -32,6 +32,16 @@ make unified3424-amsgrad-runtime \
 
 This target supplies the complete triple parent, the eight-file builder snapshot shipped in `tools/current_runtime/owned_amsgrad3410_v1/builder`, and the original process supervisor required by the AMSGrad builder. `builder-lock.json` checks every snapshot byte. Five of these files differ from the repository's general builder paths, so the target selects the component's reproduced snapshot explicitly. Set `UNIFIED3424_AMSGRAD_BUILDER` only to another directory containing the same eight pinned files. It produces two fresh native images and compares all product bytes and modes. The native build is separate from executing the optimizer test matrix.
 
+Build the corrected Adam/AMSGrad successor:
+
+```sh
+make unified3427-adam-runtime \
+  UNIFIED_COMPILER=/absolute/path/to/stack-module-compiler \
+  UNIFIED_LINKER=/absolute/path/to/stack-linker-session
+```
+
+Use `make unified3427-adam-source` for the complete HIA source alone. Both targets share the four earlier source prerequisites, then apply the scalar/tail correction to the exact AMSGrad source. The native target uses the same complete eight-file builder snapshot and independently builds and compares both images. Its executable is `native-first/heptatorch` below `UNIFIED3427_ADAM_OUTPUT`; numerical qualification remains bound to the source and image hashes recorded below.
+
 The shared FMA source prerequisite executes once when several targets are requested in one invocation, including `make -j8`. This prevents two recipes from trying to create the same FMA source directory. The FMA runtime target now depends on the source target instead of running a second source recipe.
 
 ## Fresh outputs
@@ -48,6 +58,9 @@ The producers intentionally require new output directories. Choose a new output 
 | `UNIFIED3424_AMSGRAD_SOURCE_OUTPUT` | `build/unified3424-amsgrad-source` |
 | `UNIFIED3424_AMSGRAD_OUTPUT` | `build/unified3424-amsgrad-native` |
 | `UNIFIED3424_AMSGRAD_BUILDER` | `$(CURDIR)/tools/current_runtime/owned_amsgrad3410_v1/builder` |
+| `UNIFIED3427_ADAM_SOURCE_OUTPUT` | `build/unified3427-adam-source` |
+| `UNIFIED3427_ADAM_OUTPUT` | `build/unified3427-adam-native` |
+| `UNIFIED3427_ADAM_BUILDER` | `$(UNIFIED3424_AMSGRAD_BUILDER)` |
 
 For example, a new combined source/native invocation can use:
 
@@ -74,17 +87,22 @@ The final source for each stage is `aggregate.hepta` in that stage's source outp
 | Bounded double F32 matmul | 3,395 | `efe1f0747ae8223b0b98a2b7accd47dbc3d7654c1535300d4c64bbbca0087890` |
 | Bounded triple F32 matmul | 3,410 | `b1374c5f5a8f46588e9cbcc7e49e26a5e9f7ac24cb927cf776574b2024758b60` |
 | Owned F32 AMSGrad | 3,424 | `2346dc3e40eb6950d04635d062d047082b1754cf11ff9a6b8619bbf4273486b2` |
+| Corrected owned F32 Adam/AMSGrad | 3,427 | `e3727544e7035d1ef4966da56a7b646eb84a2a1edf90f6508436c2ceea2ec6cf` |
 
 The double source contains 11,117,974 bytes. Its native builder requires two matching 29-unit, 94-product builds and the 12,525,568-byte native image `692ed27aea184b9ca3666d503ae72d0df2c34fd1166411837fb725ff993e10c3`.
 
 The triple image has independently reproduced as 12,562,432 bytes / `f859ef0cb65642e2ab6e680497ad68437ac751afe8d3a9369cde82d352d8d3d7`, with 30 units and 97 products per build. The original 16 fixed graphs pass 324 tensor snapshots, 4,536 field comparisons, and lifecycle predicates against the actual fixed PyTorch reference. Their 26 complete reports are preserved in the [comparison archive manifest](../tests/training_f32_triple3410_fixed16_v1/evidence/actual-original14-comparison-v2/archive-manifest.json). The resource-sampled build and its independent full-input reader are tracked in [the shared strict admission package](../tests/training_f32_triple3410_shared_v1/README.md). The [completed strict build/custody/numerical join](../tests/training_f32_triple3410_fixed16_join_v1/evidence/actual-complete-join-v1/report.json) binds those actual observations to the same source and image, rereads all 1,250 inputs before and after the join, and qualifies the declared rank-5/rank-64 CPU F32 triple-matmul matrix. Its [complete resource archive](../tests/training_f32_triple3410_shared_v1/evidence/complete-resource-reports-v1/archive-authority.json) preserves all 42 original reports. This qualification is specific to the 3,410-function source and does not transfer to later sources.
 
-AMSGrad adds a real `max_exp_avg_sq` Tensor and updates it in HIA. Its source stage preserves every byte of the parent through a complete inverse and leaves the ordinary Adam element kernel unchanged. Two actual native builds pass with 30 units and 97 matching products per build; the 12,599,296-byte image has SHA256 `29fe0981d7fc34033c68c2cc3195e5fa6eb83b512fc56c3030a1f67118889e31`. Five actual native control groups pass 229 command frames and 60 exact F32 checks, including independent maximum state, mutation, lifetime, parameter groups and None-versus-zero gradients. The [AMSGrad package](../tools/current_runtime/owned_amsgrad3410_v1/README.md) retains the native evidence. The separate [fixed-PyTorch matrix](../tests/owned_amsgrad3410_v1/README.md) preregisters 16 cases and 187 optimizer snapshots; its completed reference and comparison result remain pending.
+AMSGrad adds a real `max_exp_avg_sq` Tensor and updates it in HIA. Its source stage preserves every byte of the parent through a complete inverse and leaves the ordinary Adam element kernel unchanged. Two actual native builds pass with 30 units and 97 matching products per build; the 12,599,296-byte image has SHA256 `29fe0981d7fc34033c68c2cc3195e5fa6eb83b512fc56c3030a1f67118889e31`. Five actual native control groups pass 229 command frames and 60 exact F32 checks, including independent maximum state, mutation, lifetime, parameter groups and None-versus-zero gradients. The [AMSGrad package](../tools/current_runtime/owned_amsgrad3410_v1/README.md) retains the native evidence. The completed original fixed-PyTorch matrix passed 14 of 16 cases and exposed two signed-zero differences in the shared lerp path. The complete original reference, failed native trajectories and terminals remain in [the original comparison evidence](../tests/owned_amsgrad3410_v1/fixed_evidence/README.md).
+
+The 3,427-function successor corrects the shared ordinary Adam/AMSGrad scalar and tail coefficient. It adds three HIA helpers and changes two call sites, preserving all other 3,422 functions and the complete parent byte inverse. Two actual 30-unit/97-product native builds produce the identical 12,603,392-byte image `358069a990c2dc8a1179e74198c67a582568b18315c077d71acd7c7ed903b527`. This image passes all original 16 cases / 187 snapshots and all separately preregistered 68 cases / 408 snapshots, with zero mismatches. The extended matrix's 29,866 values are all bit-exact. The original five lifecycle groups also pass 229 frames and 60 exact F32 values. The unchanged original tolerance is absolute 1e-6 plus relative 1e-5, with exact signed zero and NaN-category equality. Complete new and old trajectories, paired products, fixed-runtime custody and authoritative terminals are retained in [the qualification](../tests/owned_adam_lerp3424_v1/evidence/qualification.json) and [implementation/evidence guide](../tools/current_runtime/owned_adam_lerp3424_v1/README.md). The optimizer domain retains the existing rank <= 4 admission; higher-rank optimizer support is separate.
 
 ## Verification scope
 
 The double composer rechecks the complete 869-file source closure, the original 841/825-input ancestors, actual process records and complete streams. It also reruns the original source and parent-corruption checks before admitting the transformed source. See the [double source contract](../tools/current_runtime/portable_training_f32_double3395_v1/README.md) and [double native contract](../tools/current_runtime/portable_training_f32_double3395_cold_v1/README.md) for the preserved budgets and exact identities.
 
-The source/native Make wiring was checked with a combined seven-target `make -n -j8` invocation, including the AMSGrad native target. That check verifies scheduling and complete CLI arguments; it is not an additional native execution. The separate recorded actual builds and numerical reports remain the execution evidence.
+The published four-stage source graph at commit `07fe418e94c37942a0b266b863feaf9814281bc3` was executed in a fresh complete checkout with `make -j8`. It completed successfully in 394.991939 seconds, produced all four exact source hashes, and reread all 870 original and 887 copied inputs unchanged. Its complete outer streams, actual Make terminal and exact request are retained in [the actual source-Make result](../tests/f32_chain_make_source_v1/actual/report.json). This run performed source construction only. The original ambiguous launch remains UNKNOWN with a confirmed future fence; a separately identified execution supplies this result.
+
+The extended Make wiring passes a combined nine-target `make -n -j8` invocation, including the corrected Adam/AMSGrad native target. Both default paths and explicitly overridden paths containing spaces were checked. All five source producers are scheduled once, and the new composer/native builder receive the same exact AMSGrad parent. This is a scheduling and argument check; the corrected source producer and its two native builds were independently executed as recorded in the optimizer evidence above.
 
 These source and build targets do not promote the default runtime profile. The current triple implementation is bounded to the explicitly admitted graph domain, and source assembly does not establish full upstream operator or subsystem parity. [The full acceptance ledger](../compatibility/full-acceptance.json) remains the authority for the complete rewrite.
