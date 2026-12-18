@@ -1,0 +1,25 @@
+{
+  "original": {
+    "bytes": 3996,
+    "sha256": "16c3d2264ffe3bb61fd26dae2e80d5e8431840440c085836599b6572c7506f0c"
+  },
+  "derived": {
+    "bytes": 4106,
+    "sha256": "7b015bc6cba9dee17c37e4bd7a16349d2a6cef456b5ab0e703af1bf30454d70b"
+  },
+  "edits": [
+    {
+      "before": "f=json.loads(p[\"prior_unknown_fence_text\"])\nassert f[\"job_id\"]==\"1a2888a4fd0-774e-4de8\" and f[\"request_digest\"]==\"70e323b5458f079d0b93177c2a37668854483906bc9c0891c35fadb832fd538a\"\nassert f[\"future_original_launch_fenced\"] is True and f[\"historical_execution_outcome\"]==\"unknown\" and f[\"business_effects_reverted\"] is False and f[\"original_request_must_not_be_replayed\"] is True\noldroot=\"/tmp/HeptaTorch-fma3395-int64-argument-source-v1\"\nassert not pathlib.Path(oldroot).exists() and not pathlib.Path(oldroot).is_symlink(),\"prior unknown task root must be absent\"\nchecked=0\nfor proc in pathlib.Path(\"/proc\").iterdir():\n if not proc.name.isdigit() or int(proc.name)==os.getpid():continue\n try:\n  if proc.stat().st_uid!=os.geteuid():continue\n  command=(proc/\"cmdline\").read_bytes()\n except (FileNotFoundError,ProcessLookupError):continue\n checked+=1\n assert oldroot.encode() not in command,\"current process references the prior identity\"\n",
+      "after": "prior=p[\"prior_identities\"];assert len(prior)==2\nchecked_fences=[]\nfor row in prior:\n f=json.loads(row[\"fence_text\"])\n assert f[\"job_id\"]==row[\"job_id\"] and f[\"request_digest\"]==row[\"request_digest\"]\n assert f[\"future_original_launch_fenced\"] is True and f[\"historical_execution_outcome\"]==\"unknown\" and f[\"business_effects_reverted\"] is False and f[\"original_request_must_not_be_replayed\"] is True\n oldroot=row[\"root\"]\n assert not pathlib.Path(oldroot).exists() and not pathlib.Path(oldroot).is_symlink(),\"prior unknown task root must be absent\"\n checked_fences.append(f)\nchecked=0\nfor proc in pathlib.Path(\"/proc\").iterdir():\n if not proc.name.isdigit() or int(proc.name)==os.getpid():continue\n try:\n  if proc.stat().st_uid!=os.geteuid():continue\n  command=(proc/\"cmdline\").read_bytes()\n except (FileNotFoundError,ProcessLookupError):continue\n checked+=1\n assert not any(row[\"root\"].encode() in command for row in prior),\"current process references a prior identity\"\n",
+      "count": 1
+    },
+    {
+      "before": "with (root/\"prior-identity-absence.json\").open(\"x\") as stream:\n stream.write(json.dumps(dict(prior_job_id=f[\"job_id\"],prior_root=oldroot,prior_root_absent=True,current_same_user_processes_checked=checked,current_old_root_process_matches=0,historical_execution_outcome=\"unknown\",business_effects_reverted=False,future_original_launch_fenced=True),sort_keys=True,indent=2)+\"\\n\")\nwith (root/\"prior-identity-fence.json\").open(\"x\") as stream:stream.write(p[\"prior_unknown_fence_text\"])\n",
+      "after": "for i,(row,f) in enumerate(zip(prior,checked_fences)):\n with (root/(\"prior-identity-\"+str(i)+\"-absence.json\")).open(\"x\") as stream:\n  stream.write(json.dumps(dict(prior_job_id=f[\"job_id\"],prior_root=row[\"root\"],prior_root_absent=True,current_same_user_processes_checked=checked,current_old_root_process_matches=0,historical_execution_outcome=\"unknown\",business_effects_reverted=False,future_original_launch_fenced=True),sort_keys=True,indent=2)+\"\\n\")\n with (root/(\"prior-identity-\"+str(i)+\"-fence.json\")).open(\"x\") as stream:stream.write(row[\"fence_text\"])\n",
+      "count": 1
+    }
+  ],
+  "whole_source_inverse_exact": true,
+  "production_source_changed": false,
+  "old_resource_and_source_predicates_unchanged": true
+}

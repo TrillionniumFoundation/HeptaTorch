@@ -1,0 +1,3 @@
+# Actual complete I64 source producer
+
+The unique source job 1a288a14273-774e-4eec completed with authoritative succeeded/exit0, both complete durable EOF streams and empty stderr. The complete source producer reported 3,395 functions and maximum actual SSA slot 1,504; source bytes 11,118,177, SHA256 0e4a67dba2cbf163ac71139f55416422391246b6e2251418c3321308bfdcd2ad. The original full source-admission proof is 3,418,130 bytes, SHA256 c4fc87b85d472b829b58debad75e26ed001cae5405103daa085fe19045fdffd0. Its complete transfer/custody is recorded separately. This package does not claim a cold build, native execution, original33/35 or numerical qualification. The v1/v2 launch-unknown identities and exact-digest future fences remain preserved in the original request history.
