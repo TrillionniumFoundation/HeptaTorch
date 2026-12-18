@@ -1,0 +1,7 @@
+# Concrete executor generation from actual deployment 631a
+
+This source-only generation consumes the completed desktop integration at `/tmp/heptatorch-noalias-original35-integration-c10d-v2/repository`. It reads and binds the entire actual component manifest, deployment report, and integration manifest. All 215 component files are read in full, compared with their original deployment SHA-256, Git blob identity, mode, and seven-field physical identity, then read again after generation.
+
+The exact published generator from `4fd92cd0d46025170a2d8f2b269e5e5b9dce3105` and its complete original executor/preservation/209-component bases are embedded byte-for-byte. The generator derives a separately named V51 v2 executor for the reviewed isolated-pair profile. Its original 1,200-second profile deadline, 4 GiB address-space limit, single-core selection, complete build/source/interpreter checks and original source inverse remain in force.
+
+This commit publishes the exact requested program before execution. No generation result is claimed here. Subsequent original terminal streams and complete generated outputs must be retained independently. This program never invokes the derived executor, cold binding readers, profile admission, native executable, or Torch. The complete integration manifest is checked as an original declaration; file bodies outside the 215-component subset are not reread by this source-generation program.
