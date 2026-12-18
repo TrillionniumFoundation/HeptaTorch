@@ -1295,3 +1295,12 @@ owned-rmsprop3532-source: rmsprop-math-source
 	python3 -I -S -B tools/current_runtime/owned_rmsprop3532_v1/compose.py \
 	  --parent "$(RMSPROP_MATH_SOURCE_OUTPUT)/aggregate.hepta" \
 	  --output "$(OWNED_RMSPROP3532_SOURCE_OUTPUT)"
+
+
+# Recover and compare the complete saved public RMSprop observations.
+OWNED_RMSPROP3532_PUBLIC_REPLAY_OUTPUT ?= build/owned-rmsprop3532-public-replay
+.PHONY: owned-rmsprop3532-public-replay
+owned-rmsprop3532-public-replay:
+	python3 -I -S -B tests/owned_rmsprop3532_public_v1/recover_evidence.py \
+	  --repository "$(CURDIR)" \
+	  --output "$(OWNED_RMSPROP3532_PUBLIC_REPLAY_OUTPUT)"

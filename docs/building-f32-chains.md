@@ -142,3 +142,18 @@ This target produces checked HIA source. The native mathematical fixture, full c
 The existing public commands 71–79 provide create, step, zero gradients, parameter groups, lazy state queries, adding groups, and normal release. The option record keeps binary64 scalar options; the state inventory exposes independent step, square average, centered average, and momentum slots. All 16 mathematical functions and 3485 other parent functions remain unchanged; the two old dispatch bodies are preserved as exact aliases. See `tools/current_runtime/owned_rmsprop3532_v1/README.md` for the wire format and current CPU F32 profile.
 
 This source target verifies composition and the whole-parent inverse. Public numerical acceptance binds a separate complete 3532-function build; the earlier 89-function RMSprop math fixture does not confer that acceptance.
+
+
+## Reproduce public RMSprop acceptance from the checkout
+
+The complete 3532-function runtime now passes its actual fixed-reference public comparison: 29 cases, 144 cycles, 1,521 tensor snapshots, 16,731 metadata fields, 5,076 F32 words and 6,393 public protocol frames, with zero differences. Its two independent native builds each contain 31 units and reproduce all 100 recorded products and modes. The retained [public acceptance records](../reports/owned_rmsprop3532_public_v1/README.md) bind the exact source, native image, reference and complete original process streams.
+
+Run the following from a checkout to recover every saved observation and independently decode and compare all public responses:
+
+```sh
+make owned-rmsprop3532-public-replay
+```
+
+Set `OWNED_RMSPROP3532_PUBLIC_REPLAY_OUTPUT` to a fresh directory to choose the destination, including paths containing spaces. The command restores all 317 files from the eleven checked archive parts, verifies their complete byte identities, and writes `replay-report.json`. It uses Python's standard library and the original exact comparator; it starts no HIA or Torch process and does not rebuild or requalify the current runtime image.
+
+The public matrix covers the original math suite's 25 F32-scalar-step-compatible cases and four public-interface extensions. The original 26-case math suite remains intact, including its separate F64 scalar step case. Public F64 scalar step support has a separate implementation and acceptance gate. These CPU RMSprop results establish this recorded domain; the full operator/subsystem ledger remains authoritative for the rewrite.
