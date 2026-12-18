@@ -1,0 +1,11 @@
+# Complete-checkout 3395 source execution and paired native observation
+
+The complete source producer finished with exit 0 in 207.09909617899393 seconds. It checked all 825 source inputs, retaining the original 759-input producer chain and all four actual source phases. The resulting 3395-function source is 11,117,635 bytes, SHA-256 fc490a6d79ef389fb86b2fa4ba7a398589ef7931a8bfe0477a0bd8403ea86795. Source code is in tools/current_runtime/portable_training_f32_3395_v1.
+
+The complete-source-reports.tar.gz archive contains 352 complete non-HIA source output, request, terminal, stream and readback files, plus a manifest. Its complete payload is 2,381,841 bytes, SHA-256 8652bfe642ee4d9c4185604fe2bee1e7bb480544de9d94ee69c6ce3954afac52. All members were compared with the originals after compression. The archive explicitly omits 128 reconstructible HIA output files and preserves their identities in its manifest. The auxiliary one-off launcher exit 1 caused by an omitted optional timed_out field is retained; the source producer and the four source phases themselves succeeded. There was no producer rerun or terminal rewrite.
+
+The paired native controller then completed with exit 0 in 48.238366299003246 seconds. Two fresh builds yielded the same 29 units and all 94 complete products and modes. The final image is 12,525,568 bytes, SHA-256 7addbce8a9aab618099a6296349b13db87f8b352fec634f57cddbac648b90d52, matching the independently observed H image. The original byte limits and process predicates were preserved. actual-execution-observation.json records the observed report identities and timings.
+
+The Primary environment subsequently failed with HTTP 502 and the tool session store was reset. The complete source archive had already been saved as a Git blob and is now attached here. The full native reports were not exported before this failure; their hashes and the observed actual success are preserved, while complete native-archive custody remains open. The separate H resource envelope was not rerun by this Primary execution.
+
+The original 16-case strict F32 run on this image has four prefix-tanh backward cases with 24 compared-field differences of one ULP. This source/native build result grants no numerical qualification. The full PyTorch acceptance status remains HOLD.
