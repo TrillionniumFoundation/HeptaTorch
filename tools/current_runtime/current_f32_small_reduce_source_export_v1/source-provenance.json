@@ -39,11 +39,218 @@
     }
   ],
   "complete_new_export_module": {
-    "bytes": 10379,
-    "sha256": "ab5b8fa3efd350b600f4cdd43e94e446267f0f9ad50cd7dc5978215146b13705"
+    "bytes": 11756,
+    "sha256": "c80dd446ca415e732e86d88bdf0b9406db3ee1ed3111eab2e439c058aad1570a"
   },
   "all5_complete_original_bodies_byte_identical": true,
   "original16384_character_chunks_and_full_zlib_roundtrip_unchanged": true,
   "Python_executed_during_authoring": false,
-  "qualification": "HOLD"
+  "qualification": "HOLD",
+  "capacity_repair": {
+    "schema": "heptatorch.current-f32-source-export.complete-capacity-repair.v1",
+    "original_failed_run": 50189222929,
+    "original_failed_job": 154781903659,
+    "original_failed_head": "89e24f4d38c4fe48109ee13d56ba684268e3ac23",
+    "whole_actual_job_log": {
+      "blob": "45d32c07e8d450c05ab44bd37ae564c641ed1583",
+      "bytes": 95817,
+      "sha256": "4fc142fd63ae580982a867a049c3c0b60d6bc41f9829dfc7eb715899a7f53557"
+    },
+    "reason": "The complete actual source passed but at least one original encoded file exceeded the guessed 2097152-byte cap; no source bytes were emitted.",
+    "complete_previous_module": "#!/usr/bin/env python3\n\"\"\"Export whole freshly validated 3204/3205 sources with the original byte codec.\"\"\"\nimport argparse\nimport base64\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport stat\nimport sys\nimport zlib\nHERE = Path(__file__).resolve().parent\nPHYSICAL = (\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")\n\ndef need(ok, reason):\n    if not ok:\n        raise AssertionError(\"original boundary failure recovery: \" + reason)\n\ndef identity(raw):\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n\ndef no_duplicate_keys(pairs):\n    result = {}\n    for key, value in pairs:\n        need(key not in result, \"no duplicate JSON keys\")\n        result[key] = value\n    return result\n\ndef parse_json(raw):\n    return json.loads(raw.decode(\"utf-8\"), object_pairs_hook=no_duplicate_keys,\n                      parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))\n\ndef binary_chunks(member, raw, role):\n    \"\"\"Transmit every original byte as one complete zlib stream, never as parsed numerical results.\"\"\"\n    compressed = zlib.compress(raw, 9)\n    decoder = zlib.decompressobj()\n    restored = decoder.decompress(compressed, len(raw) + 1)\n    if not decoder.eof or decoder.unused_data or decoder.unconsumed_tail:\n        raise ValueError(\"whole original report zlib EOF\")\n    restored += decoder.flush()\n    if restored != raw:\n        raise ValueError(\"whole original report roundtrip\")\n    encoded = base64.b64encode(compressed).decode(\"ascii\")\n    count = (len(encoded) + 16383) // 16384\n    return [dict(status=\"COMPLETE_ORIGINAL_BINARY_ZLIB_CHUNK\", original_member=member,\n        role=role, complete_identity=identity(raw), compressed_identity=identity(compressed),\n        encoding=\"base64-zlib\", chunk_index=index, chunk_count=count, text_offset=offset,\n        chunk_text_sha256=identity(encoded[offset:offset + 16384].encode(\"ascii\"))[\"sha256\"],\n        complete_zlib_EOF_and_byte_roundtrip=True,\n        encoded=encoded[offset:offset + 16384])\n        for index, offset in enumerate(range(0, len(encoded), 16384))]\n\ndef read(path):\n    path = Path(path)\n    before = path.lstat()\n    need(path.is_absolute() and path == path.resolve(strict=True) and not path.is_symlink()\n         and stat.S_ISREG(before.st_mode) and before.st_nlink == 1, \"ordinary exact source export input\")\n    raw = path.read_bytes()\n    after = path.lstat()\n    physical = {key: str(getattr(before,key)) for key in PHYSICAL}\n    need(len(raw) == before.st_size and physical == {key: str(getattr(after,key)) for key in PHYSICAL},\n         \"whole stable source export input\")\n    return raw, physical\n\n\ndef dump(path, value):\n    raw = (json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode(\"ascii\")\n    with path.open(\"xb\") as stream:\n        need(stream.write(raw) == len(raw), \"complete source export receipt\")\n    need(read(path)[0] == raw, \"whole source export receipt readback\")\n    return identity(raw)\n\n\ndef main():\n    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode\n         and sys.implementation.name == \"cpython\" and sys.version_info[:2] == (3,12),\n         \"exact isolated source-only CPython\")\n    parser = argparse.ArgumentParser(allow_abbrev=False)\n    parser.add_argument(\"--source\",type=Path,required=True)\n    parser.add_argument(\"--output\",type=Path,required=True)\n    args = parser.parse_args()\n    source, output = args.source.resolve(strict=True), args.output.resolve()\n    need(source.is_dir() and not output.exists() and not output.is_relative_to(source),\n         \"fresh separate complete source export receipts\")\n    output.mkdir(parents=True,exist_ok=False)\n    contract_raw, contract_physical = read(HERE/\"contract.json\")\n    own_raw, own_physical = read(Path(__file__).resolve(strict=True))\n    c = parse_json(contract_raw)\n    need(c[\"schema\"] == \"heptatorch.current-f32-small-reduce.whole-source-export-contract.v1\"\n         and c[\"qualification\"] == \"HOLD\" and c[\"source_only\"] is True\n         and c[\"export_members\"] == [\"current3204/aggregate.hepta\",\"candidate3205/aggregate.hepta\"],\n         \"fixed source-only export contract\")\n    result = dict(schema=\"heptatorch.current-f32-small-reduce.whole-source-export.v1\",\n        status=\"FAIL_COMPLETE_SOURCE_EXPORT\",qualification=\"HOLD\",source_only=True,\n        compiler_executed=False,native_executed=False,Torch_executed=False,\n        numerical_qualified=False,runtime_qualified=False,full_pytorch_rewrite_complete=False,\n        source_contract=identity(contract_raw),source_module=identity(own_raw),\n        source_root=str(source),files={},exports=[],actual_run=None)\n    retained = {}\n    try:\n        for relative in c[\"files\"]:\n            path = Path(relative)\n            need(not path.is_absolute() and \"..\" not in path.parts and path.as_posix() == relative,\n                 \"exact canonical full source role\")\n            raw, physical = read(source/path)\n            expected = c[\"files\"][relative]\n            if expected is not None:\n                need(identity(raw) == expected, \"whole fixed actual source identity\")\n            retained[relative] = (raw,physical)\n            result[\"files\"][relative] = dict(identity=identity(raw),physical=physical)\n        parent = retained[\"current3204/aggregate.hepta\"][0]\n        candidate = retained[\"candidate3205/aggregate.hepta\"][0]\n        parent_copy = read(source/\"candidate3205/parent3204.hepta\")\n        need(parent_copy[0] == parent, \"entire parent copy retained by the actual producer\")\n        validation = parse_json(retained[\"validation.json\"][0])\n        original = parse_json(retained[\"current3204/report.json\"][0])\n        successor = parse_json(retained[\"candidate3205/source-admission.json\"][0])\n        need(validation[\"schema\"] == \"heptatorch.current-f32-small-reduce.fresh-source-validation.v1\"\n             and validation[\"status\"] == \"PASS_FRESH_EXACT3204_AND_BOUNDED3205_SOURCE_ONLY\"\n             and validation[\"baseline_commit\"] == c[\"baseline_commit\"]\n             and validation[\"parent3204\"] == original[\"source\"] == identity(parent)\n             and validation[\"source\"] == successor[\"source\"] == identity(candidate)\n             and validation[\"complete_original3204_admission\"] == original\n             and validation[\"complete_bounded3205_admission\"] == successor\n             and validation[\"complete_original_source_stages_reexecuted\"] is True\n             and validation[\"qualification\"] == \"HOLD\"\n             and all(validation[key] is False for key in\n                 (\"compiler_executed\",\"native_executed\",\"Torch_executed\",\"runtime_qualified\",\n                  \"numerical_qualified\",\"previous_qualification_transferred\",\"full_pytorch_rewrite_complete\")),\n             \"whole same-execution complete original source validation\")\n        need(original[\"status\"] == \"PASS_COMPLETE_SOURCE_SSA_DAG_ARITY_AND_INVERSE_ONLY\"\n             and original[\"functions\"] == 3204 and original[\"whole_parent_inverse\"] is True\n             and original[\"all_new_and_changed_SSA_blocks_checked\"] is True\n             and original[\"all_call_arities_and_DAG_checked\"] is True\n             and original[\"native_built\"] is original[\"native_executed\"] is original[\"numerical_qualified\"] is False\n             and successor[\"status\"] == \"PASS_COMPLETE_BOUNDED_SOURCE_STRUCTURE_ONLY\"\n             and successor[\"parent\"] == identity(parent) and successor[\"functions\"] == 3205\n             and successor[\"unchanged_original_functions\"] == 3202\n             and successor[\"whole_parent_global_inverse\"] is successor[\"whole_parent_positional_inverse\"] is True\n             and successor[\"complete_call_DAG_and_arities\"] is True,\n             \"all actual parent and bounded successor source conditions\")\n        run, attempt, head = os.environ[\"GITHUB_RUN_ID\"],os.environ[\"GITHUB_RUN_ATTEMPT\"],os.environ[\"GITHUB_SHA\"]\n        need(run.isdecimal() and attempt.isdecimal() and int(run) > 0 and int(attempt) > 0\n             and len(head) == 40 and all(ch in \"0123456789abcdef\" for ch in head),\n             \"actual source export run identity\")\n        result[\"actual_run\"] = dict(id=int(run),attempt=int(attempt),head=head)\n        rows, encoded_total = [], 0\n        for relative,(raw,physical) in retained.items():\n            if relative not in c[\"export_members\"]:\n                continue\n            chunks = binary_chunks(relative,raw,c[\"role\"])\n            encoded = sum(len(row[\"encoded\"]) for row in chunks)\n            need(encoded <= c[\"maximum_encoded_bytes_per_file\"], \"whole encoded source file fits bounded codec\")\n            encoded_total += encoded\n            need(encoded_total <= c[\"maximum_encoded_bytes_total\"], \"whole bounded source export without truncation\")\n            rows.extend(chunks)\n            result[\"exports\"].append(dict(path=relative,identity=identity(raw),chunks=len(chunks),\n                                          encoded_bytes=encoded,complete_bytes_retained=True))\n        for relative,(raw,physical) in retained.items():\n            need(read(source/relative) == (raw,physical), \"all complete input bytes and physical receipts unchanged\")\n        need(read(source/\"candidate3205/parent3204.hepta\") == parent_copy,\n             \"complete original parent copy unchanged\")\n        need(read(HERE/\"contract.json\") == (contract_raw,contract_physical)\n             and read(Path(__file__).resolve(strict=True)) == (own_raw,own_physical),\n             \"whole export source and contract unchanged\")\n        result.update(status=\"PASS_COMPLETE_ACTUAL3204_AND3205_SOURCE_BYTES_EXPORTED\",\n                      encoded_bytes=encoded_total,complete_files=len(c[\"export_members\"]),complete_input_files=len(retained),\n                      whole_validation_inputs_read_and_retained_in_original_source_tree=True)\n        for row in rows:\n            print(json.dumps(row,sort_keys=True,separators=(\",\",\":\"),allow_nan=False),flush=True)\n    except BaseException as error:\n        result.update(status=\"FAIL_COMPLETE_SOURCE_EXPORT\",\n                      failure=dict(type=type(error).__name__,message=str(error)))\n        raise\n    finally:\n        result[\"receipt\"] = \"report.json\"\n        dump(output/\"report.json\",result)\n        print(json.dumps(result,sort_keys=True,separators=(\",\",\":\"),allow_nan=False),flush=True)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+    "direct_whole_source": {
+      "original": {
+        "bytes": 10379,
+        "sha256": "ab5b8fa3efd350b600f4cdd43e94e446267f0f9ad50cd7dc5978215146b13705"
+      },
+      "current": {
+        "bytes": 11756,
+        "sha256": "c80dd446ca415e732e86d88bdf0b9406db3ee1ed3111eab2e439c058aad1570a"
+      },
+      "edits": [
+        {
+          "label": "add complete-input conservative extent function",
+          "before": "\ndef read(path):",
+          "after": "\ndef encoded_bound(raw_bytes):\n    \"\"\"Conservative zlib-without-dictionary and base64 extent for a complete source.\"\"\"\n    need(type(raw_bytes) is int and raw_bytes >= 0, \"nonnegative complete source byte count\")\n    fixed = raw_bytes + (raw_bytes >> 3) + (raw_bytes >> 8) + (raw_bytes >> 9) + 4\n    stored = raw_bytes + (raw_bytes >> 5) + (raw_bytes >> 7) + (raw_bytes >> 11) + 7\n    compressed = max(fixed, stored) + 6\n    return dict(raw_bytes=raw_bytes, zlib_bytes=compressed,\n                base64_bytes=4 * ((compressed + 2) // 3))\n\n\ndef read(path):",
+          "count": 1,
+          "positions": [
+            2110
+          ],
+          "inverse_positions": [
+            2110
+          ],
+          "input": {
+            "bytes": 10379,
+            "sha256": "ab5b8fa3efd350b600f4cdd43e94e446267f0f9ad50cd7dc5978215146b13705"
+          },
+          "output": {
+            "bytes": 10919,
+            "sha256": "9abd57d9c623ef4a40eccd766d55780524f87ce1b518c2b7d0847711e592032e"
+          }
+        },
+        {
+          "label": "derive and verify every bound from the two exact fixed source lengths",
+          "before": "    retained = {}\n    try:\n",
+          "after": "    retained = {}\n    try:\n        bounds = {name: encoded_bound(c[\"files\"][name][\"bytes\"]) for name in c[\"export_members\"]}\n        need(c[\"encoded_bounds\"] == bounds\n             and c[\"maximum_encoded_bytes_per_file\"] == max(row[\"base64_bytes\"] for row in bounds.values())\n             and c[\"maximum_encoded_bytes_total\"] == sum(row[\"base64_bytes\"] for row in bounds.values()),\n             \"complete exact zlib/base64 capacity derived from fixed whole source lengths\")\n        result[\"encoded_bounds\"] = bounds\n",
+          "count": 1,
+          "positions": [
+            5227
+          ],
+          "inverse_positions": [
+            5227
+          ],
+          "input": {
+            "bytes": 10919,
+            "sha256": "9abd57d9c623ef4a40eccd766d55780524f87ce1b518c2b7d0847711e592032e"
+          },
+          "output": {
+            "bytes": 11408,
+            "sha256": "9e00dcb37a6dcebd98d0fee44bc4b87ea93c4318ba2b42ad511759b218b08254"
+          }
+        },
+        {
+          "label": "admit the whole compressed and base64 stream under its exact source-specific bound",
+          "before": "            need(encoded <= c[\"maximum_encoded_bytes_per_file\"], \"whole encoded source file fits bounded codec\")\n",
+          "after": "            compressed = chunks[0][\"compressed_identity\"][\"bytes\"]\n            need(compressed <= bounds[relative][\"zlib_bytes\"]\n                 and encoded == 4 * ((compressed + 2) // 3)\n                 and encoded <= bounds[relative][\"base64_bytes\"] <= c[\"maximum_encoded_bytes_per_file\"],\n                 \"whole compressed and base64 source fits its mathematically derived capacity\")\n",
+          "count": 1,
+          "positions": [
+            9532
+          ],
+          "inverse_positions": [
+            9532
+          ],
+          "input": {
+            "bytes": 11408,
+            "sha256": "9e00dcb37a6dcebd98d0fee44bc4b87ea93c4318ba2b42ad511759b218b08254"
+          },
+          "output": {
+            "bytes": 11685,
+            "sha256": "2c988975a4328ef0eaf46836f8e7366a8d4f0b39c51307734cc3b486a518ee0c"
+          }
+        },
+        {
+          "label": "record both complete encoded extent and its fixed capacity",
+          "before": "                                          encoded_bytes=encoded,complete_bytes_retained=True))\n",
+          "after": "                                          encoded_bytes=encoded,safe_bound=bounds[relative],\n                                          complete_bytes_retained=True))\n",
+          "count": 1,
+          "positions": [
+            10208
+          ],
+          "inverse_positions": [
+            10208
+          ],
+          "input": {
+            "bytes": 11685,
+            "sha256": "2c988975a4328ef0eaf46836f8e7366a8d4f0b39c51307734cc3b486a518ee0c"
+          },
+          "output": {
+            "bytes": 11756,
+            "sha256": "c80dd446ca415e732e86d88bdf0b9406db3ee1ed3111eab2e439c058aad1570a"
+          }
+        }
+      ]
+    },
+    "whole_source_proof": {
+      "original": {
+        "bytes": 10379,
+        "sha256": "ab5b8fa3efd350b600f4cdd43e94e446267f0f9ad50cd7dc5978215146b13705"
+      },
+      "current": {
+        "bytes": 11756,
+        "sha256": "c80dd446ca415e732e86d88bdf0b9406db3ee1ed3111eab2e439c058aad1570a"
+      },
+      "edits": 4,
+      "positions": 4,
+      "whole_forward": true,
+      "whole_position_inverse": true,
+      "whole_global_inverse": true
+    },
+    "complete_unchanged_definitions": [
+      {
+        "name": "need",
+        "bytes": 115,
+        "sha256": "95c836be2d7c1f5f7479ba0b6958f39fe7dbd16b1a6f58d18d55209c188979c0"
+      },
+      {
+        "name": "identity",
+        "bytes": 91,
+        "sha256": "cef32d23dd2dc9f52e1f0fb4fe9c703aae05b20218b9c76565f368b5763f1b28"
+      },
+      {
+        "name": "no_duplicate_keys",
+        "bytes": 179,
+        "sha256": "b82fb630096deb7f39592d17e3b77ca2be033efed8f0bef1116a9fa155801878"
+      },
+      {
+        "name": "parse_json",
+        "bytes": 194,
+        "sha256": "01f54250df4c26c885c4940a41a4426210d0d494e91076f93261f5c0c11f09eb"
+      },
+      {
+        "name": "binary_chunks",
+        "bytes": 1162,
+        "sha256": "953756d0ea9c477e23bcffe5df72a05f075102aec091304b91c5d38ec2dbed91"
+      },
+      {
+        "name": "read",
+        "bytes": 556,
+        "sha256": "4d7daa94f6b1be38d090d0336c22f951258a26ef7d23354ebb44e647a9e6cfdd"
+      },
+      {
+        "name": "dump",
+        "bytes": 324,
+        "sha256": "b51467b051e4e781e9c4d60131d7d97ef52e1b862be6020c7701db8e141b4696"
+      }
+    ],
+    "raw_bounds": {
+      "current3204/aggregate.hepta": {
+        "raw_bytes": 10443083,
+        "zlib_bytes": 11809667,
+        "base64_bytes": 15746224
+      },
+      "candidate3205/aggregate.hepta": {
+        "raw_bytes": 10447236,
+        "zlib_bytes": 11814363,
+        "base64_bytes": 15752484
+      }
+    },
+    "maximum_encoded_bytes_total": 31498708,
+    "bound_rationale": {
+      "zlib": "For known zlib wrapper without a preset dictionary, max(fixed-block bound,stored-block bound)+6 dominates the reference zlib deflateBound branches, independently of compression ratio.",
+      "base64": "ASCII base64 length is exactly 4*ceil(compressed_bytes/3), not the source length and not a guessed compression ratio.",
+      "integer_range": "All calculations are nonnegative Python integers; exact raw lengths are admitted by complete fixed SHA256 before compression.",
+      "complete_admission": "The existing codec keeps its complete zlib EOF/roundtrip and all complete streams are accumulated and checked before the first chunk is printed.",
+      "source_gate_and_execution_deadlines": "Unchanged."
+    },
+    "primary_sources": [
+      {
+        "repository": "madler/zlib",
+        "ref": "v1.3.1",
+        "path": "deflate.c",
+        "bytes": 81731,
+        "sha256": "3b956337350f94c34987750f785587ef33d9c89ceaebb7c2afb189c956360cbe",
+        "url": "https://github.com/madler/zlib/blob/v1.3.1/deflate.c"
+      },
+      {
+        "repository": "madler/zlib",
+        "ref": "v1.4",
+        "path": "deflate.c",
+        "bytes": 84518,
+        "sha256": "f1d7780041bb7821cd6ddb3b95ae033b5e3b83cdb67c708973245932e42a316d",
+        "url": "https://github.com/madler/zlib/blob/v1.4/deflate.c"
+      },
+      {
+        "repository": "python/cpython",
+        "ref": "v3.12.12",
+        "path": "Modules/zlibmodule.c",
+        "bytes": 64697,
+        "sha256": "b6e1d12e2c12077110ce417a3a967dff52251caf6a9b8163004178993d6b6b74",
+        "url": "https://github.com/python/cpython/blob/v3.12.12/Modules/zlibmodule.c"
+      }
+    ],
+    "original_failures_preserved": true,
+    "Python_executed": false,
+    "actual_retry_passed": false,
+    "qualification": "HOLD"
+  }
 }

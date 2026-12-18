@@ -50,6 +50,16 @@ def binary_chunks(member, raw, role):
         encoded=encoded[offset:offset + 16384])
         for index, offset in enumerate(range(0, len(encoded), 16384))]
 
+def encoded_bound(raw_bytes):
+    """Conservative zlib-without-dictionary and base64 extent for a complete source."""
+    need(type(raw_bytes) is int and raw_bytes >= 0, "nonnegative complete source byte count")
+    fixed = raw_bytes + (raw_bytes >> 3) + (raw_bytes >> 8) + (raw_bytes >> 9) + 4
+    stored = raw_bytes + (raw_bytes >> 5) + (raw_bytes >> 7) + (raw_bytes >> 11) + 7
+    compressed = max(fixed, stored) + 6
+    return dict(raw_bytes=raw_bytes, zlib_bytes=compressed,
+                base64_bytes=4 * ((compressed + 2) // 3))
+
+
 def read(path):
     path = Path(path)
     before = path.lstat()
@@ -98,6 +108,12 @@ def main():
         source_root=str(source),files={},exports=[],actual_run=None)
     retained = {}
     try:
+        bounds = {name: encoded_bound(c["files"][name]["bytes"]) for name in c["export_members"]}
+        need(c["encoded_bounds"] == bounds
+             and c["maximum_encoded_bytes_per_file"] == max(row["base64_bytes"] for row in bounds.values())
+             and c["maximum_encoded_bytes_total"] == sum(row["base64_bytes"] for row in bounds.values()),
+             "complete exact zlib/base64 capacity derived from fixed whole source lengths")
+        result["encoded_bounds"] = bounds
         for relative in c["files"]:
             path = Path(relative)
             need(not path.is_absolute() and ".." not in path.parts and path.as_posix() == relative,
@@ -150,12 +166,17 @@ def main():
                 continue
             chunks = binary_chunks(relative,raw,c["role"])
             encoded = sum(len(row["encoded"]) for row in chunks)
-            need(encoded <= c["maximum_encoded_bytes_per_file"], "whole encoded source file fits bounded codec")
+            compressed = chunks[0]["compressed_identity"]["bytes"]
+            need(compressed <= bounds[relative]["zlib_bytes"]
+                 and encoded == 4 * ((compressed + 2) // 3)
+                 and encoded <= bounds[relative]["base64_bytes"] <= c["maximum_encoded_bytes_per_file"],
+                 "whole compressed and base64 source fits its mathematically derived capacity")
             encoded_total += encoded
             need(encoded_total <= c["maximum_encoded_bytes_total"], "whole bounded source export without truncation")
             rows.extend(chunks)
             result["exports"].append(dict(path=relative,identity=identity(raw),chunks=len(chunks),
-                                          encoded_bytes=encoded,complete_bytes_retained=True))
+                                          encoded_bytes=encoded,safe_bound=bounds[relative],
+                                          complete_bytes_retained=True))
         for relative,(raw,physical) in retained.items():
             need(read(source/relative) == (raw,physical), "all complete input bytes and physical receipts unchanged")
         need(read(source/"candidate3205/parent3204.hepta") == parent_copy,
