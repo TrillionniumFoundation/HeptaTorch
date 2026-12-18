@@ -176,7 +176,7 @@ def stage(supervisor, output, report, name, argv, timeout, cwd):
     print(json.dumps(dict(stage=name, state="starting")), flush=True)
     receipt = None
     try:
-        receipt = supervisor.execute(argv, directory, timeout, cwd=cwd, mirror_stderr=False)
+        receipt = supervisor.execute(argv, directory, timeout, cwd=cwd, mirror_stderr=True)
     finally:
         if receipt is None:
             try:
@@ -529,6 +529,7 @@ def run(args):
                 full_original35_qualification_still_required=False)
     except BaseException:
         error = traceback.format_exc()
+        print(error, file=sys.stderr, flush=True)
         report.update(status="FAIL_SAME_CANDIDATE_FULL35_HOSTED_ATTEMPT_RETAINED", error=error,
                       full_original35_qualified=False)
     finally:

@@ -48,3 +48,9 @@ The successful finite-scope status is `PASS_SAME_CANDIDATE_ORIGINAL33_F64_AND_CO
 A successful `--check-inputs` run is source admission only. The complete controller source inverse and its actual preparation failures are retained under `reports/full35_joint2831_v1/controller-source-c10d-v1/`.
 
 This chain qualifies the fixed actual2831 image and its original finite regression population. It does not transfer that result to newer native images or mark full PyTorch replacement complete. The full declaration, dtype/layout, autograd, accelerator, distributed and platform obligations remain governed by `compatibility/full-acceptance.json`; the controller always retains `full_pytorch_rewrite_complete=false`.
+
+## Source preparation repair after run50187419430
+
+The first hosted attempt failed in `01-prepare-remaining` before the fresh original33 and numerical gates. Its original complete archive and failure remain evidence of that attempt. Independent execution of the source producer on the three exact predecessor files exposed an incorrect old entropy anchor: the qualifier contains entropy761a941f, while the producer expected the distinct cold linker63ccc847. The producer now replaces the actual old entropy binding with the separately built entropy02efd321; the original cold binding remains unchanged. Four malformed-input controls are rejected, and all23 qualifier function bodies remain byte-identical.
+
+The caller pins the repaired producer's complete SHA256. The controller mirrors each existing child stderr and prints its own caught traceback while retaining the same durable streams, original receipts, predicates, process counts and deadlines. This repair does not itself qualify original33, F64 or original35. A new explicit execution request is required after checking the complete updated input closure.

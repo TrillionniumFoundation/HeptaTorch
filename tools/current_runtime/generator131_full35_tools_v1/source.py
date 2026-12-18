@@ -280,7 +280,7 @@ def repository_sources(sources, source_sha256):
     qualification = "tests/qualify_current_runtime.py"
     output[qualification], proof[qualification] = edits(sources[qualification], [
         ("the original35 tool input uses new entropy ELF; original cold binding is separate",
-         'LINKER = "' + COLD_LINKER + '"', 'LINKER = "' + ENTROPY + '"')
+         'LINKER = "' + OLD_ENTROPY + '"', 'LINKER = "' + ENTROPY + '"')
     ], [])
     return output, dict(schema="heptatorch.generator131.separate-tool-repository-source-inverse.v1",
         files=proof, helper_sha256=source_sha256, complete_tool_reader_sha256=READER_SHA,

@@ -71,7 +71,7 @@ FIXED = {
     EXTRA + "resource_process_identity.py":
         "e7bcf597971aed6fb788a210c21acbc016ea07815ecd649a9fe0bb39a747a81b",
     GENERATOR + "source.py":
-        "bb60fc84a4a7400e325755c8029e6ea14a2adb1fa12f7630fa5fe94173356db6",
+        "a66d507decfe1381a2ea1409436466b555098318c5c53395e6bda88b6e3ef940",
     GENERATOR + "common.py":
         "5308515a6bd730ac4d3f583bbc7964abe03d22e4e48a32a7a55ac1367d666fd4",
     GENERATOR + "process_population.py":
