@@ -69,3 +69,11 @@ All original source files, fixtures, HIA bodies, expected numerical equations, l
 ## Qualification limits
 
 This is the original first-session native integration for the new typed main image. Full3104 native coverage, the separate auxiliary8 route, resource12 controls, all public Tensor/factory/autograd semantics and production framework integration remain separate requirements. The source-only eight-auxiliary and fresh-case12 models remain distinct evidence; they neither supply Torch expected values nor replace any actual native or pure gate here.
+
+## Complete original producer inventory repair
+
+The original typed2877 first-session run 50107916794 (job 154496840254, commit cec9cf407c128da3c10651d56e9b0acbaa96cddb) failed before starting its native session. The complete legacy producer inventory has 258 paths. Eighteen of those paths were absent from this namespace's fixed inventory, so the unchanged `all(current.get(path) == fact for path, fact in original.items())` predicate correctly rejected the attempted admission. This was a missing-path inventory error; it was not evidence of a numerical result or a replacement source identity.
+
+The repair retains all 641 earlier fixed identities and adds the exact eighteen complete original files: fourteen remaining canonical-leaf2440 files, the initial-page workflow ledger, the launch-v2 README and workflow ledger, and the complete2487 workflow ledger. The fixed census is now 659, and the full fixed/local/workflow source inventory is 675. Every added file is also archived in full; the existing checkout already includes each path. No original source file is modified. The complete `native_admission.py` and its original equality predicate are unchanged.
+
+The source check now calls the actual complete producer-inventory function before any cold build, private reference collection or native session. It requires the returned inventory to equal the complete source census, rereads every source through both custody readers, and retains the full inventory in the source proof. Its original numerical, request, selection, CodeType, inverse, process and timeout checks remain. The original failed run remains a failure, and this source repair does not establish native or Torch qualification; a fresh actual run is required.

@@ -147,7 +147,7 @@ Each main native/pure process retains7200s. Each auxiliary native/pure stage
 retains600s, and each resource native/pure stage retains1800s. No deadline or
 population is reduced to fit this receiving route.
 
-The source inventory contains657 fixed files,20 local receiving files and both
+The source inventory contains675 fixed files,20 local receiving files and both
 workflow files. All changed sources carry whole physical original text plus exact
 forward, recorded-position and global inverses. Definition inventories include
 decorators and nested/class functions. The old group, initial Owner, numerical,
@@ -188,3 +188,35 @@ explicit, schema-checked physical transformations above.
 Future activation or an HIA successor requires a new exact source/image contract,
 complete inverse and dependency closure, independent review and fresh actual
 qualification. Current source and model results remain source-only.
+
+## Recursive original source inventory repair
+
+The complete authenticated first16 log for run50107916794/job154496840254
+records a source-admission failure before that receiver launches its native
+session. Its original producer recursively requires258 source paths, of which
+the frozen first16 inventory omitted18. This grouped receiver shared that
+incomplete closure. All18 complete original files are now included without
+replacing any old fixed source identity, except for the six explicitly repaired
+first16 producer files admitted in this same change.
+
+The grouped source checker now calls the unchanged original source_inventory
+predicate before any cold, reference or native stage and rereads the complete
+producer input records. The old all(current.get(path) == fact ...) predicate is
+unchanged. The current inventory is675 fixed files plus20 local files and both
+workflow files,697 in total. Existing full tests and workflow archive selections
+already cover every added path; no original selection or runtime stage is removed.
+
+Only the grouped check.py physical parent advances to the complete repaired
+first16 check.py in the same checkout. Its historical88a77926 parent, full old
+text and all19 transformations remain explicit in source-edits.json. The current
+physical parent is not falsely attributed to that historical commit. The same19
+complete substitutions are reapplied to the new parent and retain the new
+strict preflight in the grouped result. All other grouped Python bodies,
+including numerical, Owner, physical-custody and runtime admission predicates,
+remain byte-identical.
+
+This repair does not activate the four-group workflow. The false producer
+condition, direct launcher/qualifier HOLD, required exact-image native16 success,
+original194 sessions, resource12 and unactivated8 obligations and every original
+process deadline remain unchanged. No native or Torch execution, successful
+retry, or diagnosis of the separate native8 failure is claimed here.

@@ -48,8 +48,8 @@
       "sha256": "f99c2030ae6488de17761fb198c6ba37cec8604388ac0780e059d6aaa9327bda"
     },
     "check.py": {
-      "bytes": 32988,
-      "sha256": "daa5c2a3e7fc50610c756fd4866d2f2e854f194ab37801a94e2002a6e5685c94"
+      "bytes": 33462,
+      "sha256": "38bcde35f25fb9169fb25082b7200ba5b38778fd0916780be889f7b42b69f01e"
     },
     "launch.py": {
       "bytes": 14546,
@@ -72,8 +72,8 @@
       "sha256": "eec93ab5ec393f4f6e86158876189d2c5954da3b61837eb408a32d5ad590e19c"
     },
     "README.md": {
-      "bytes": 10655,
-      "sha256": "6167df24c75dc88cd5acec92818f5b1403769a5fbecf6c0cd39b26c963973426"
+      "bytes": 12641,
+      "sha256": "c89b41d9aab5d072855dfe8c8db241f6d14cc465fb9077ec1299aefb47820c05"
     }
   },
   "whole_sources": [
@@ -5467,396 +5467,396 @@
     {
       "path": "tests/scoped_main_typed_triangle_groups_v1/check.py",
       "original_path": "tests/scoped_main_typed_triangle_case12_v1/check.py",
-      "original_ref": "88a77926b24999c9119588f37fca0f6194cc5ece",
+      "original_ref": null,
       "original": {
-        "bytes": 21186,
-        "sha256": "871de8acdd90e8f3ef48969137b07f22dec4a158491410d58b2b15c3447775b4"
+        "bytes": 21660,
+        "sha256": "b9d78f6617b8a2e9f4ec1c5f52714ac3504688326137287e9ae7bd2ab7e28c36"
       },
       "current": {
-        "bytes": 32988,
-        "sha256": "daa5c2a3e7fc50610c756fd4866d2f2e854f194ab37801a94e2002a6e5685c94"
+        "bytes": 33462,
+        "sha256": "38bcde35f25fb9169fb25082b7200ba5b38778fd0916780be889f7b42b69f01e"
       },
-      "original_text": "#!/usr/bin/env python3\n\"\"\"Admit the whole original first session, full3104 reference and exact typed2877 receiving sources.\"\"\"\nimport argparse\nimport ast\nimport hashlib\nimport importlib.util\nimport json\nfrom pathlib import Path\nimport re\nimport sys\n\nHERE = Path(__file__).resolve().parent\nROOT = HERE.parents[1]\n_path = HERE / \"common.py\"\n_raw = _path.read_bytes()\nif hashlib.sha256(_raw).hexdigest() != \"87086da566a5f2af97c79d8b191a179252bddc94b50b5a5b89c09dbf049dbee1\":\n    raise AssertionError(\"whole auxiliary custody and actual CodeType helper\")\n_spec = importlib.util.spec_from_file_location(\"typed2877_auxiliary_source_common\", _path)\ncommon = importlib.util.module_from_spec(_spec)\nexec(compile(_raw, str(_path), \"exec\", dont_inherit=True, optimize=0), common.__dict__)\nif _path.read_bytes() != _raw:\n    raise AssertionError(\"whole common changed during source-check import\")\nneed, identity = common.need, common.identity\n\n\ndef definitions(raw):\n    lines=raw.decode(\"utf-8\").splitlines(keepends=True)\n    tree=ast.parse(raw)\n    result={}\n    def walk(node,scope):\n        for child in ast.iter_child_nodes(node):\n            if isinstance(child,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef)):\n                name=\".\".join((*scope,child.name))\n                need(name not in result,\"one complete lexical qualified definition: \"+name)\n                start=min([child.lineno,*[value.lineno for value in child.decorator_list]])\n                result[name]=\"\".join(lines[start-1:child.end_lineno]).encode(\"utf-8\")\n                walk(child,(*scope,child.name))\n            else:\n                walk(child,scope)\n    walk(tree,())\n    return result\n\n\ndef positions(source,part):\n    need(bool(part),\"nonempty whole inverse context\")\n    found=[]\n    at=source.find(part)\n    while at >= 0:\n        found.append(at)\n        at=source.find(part,at+1)\n    return found\n\n\ndef inverse(original,current,record):\n    need(identity(original) == record[\"original\"] and identity(current) == record[\"current\"],\n         \"both entire source identities before all forward/position/global inverse stages\")\n    derived=original\n    for row in record[\"edits\"]:\n        before,after=row[\"before\"].encode(\"utf-8\"),row[\"after\"].encode(\"utf-8\")\n        wanted=positions(derived,before)\n        need(type(row[\"count\"]) is int and row[\"count\"] > 0\n             and identity(derived) == row[\"input\"] and wanted == row[\"positions\"]\n             and len(wanted) == row[\"count\"],\"all original edit positions and complete input\")\n        derived=derived.replace(before,after)\n        expected=[p+i*(len(after)-len(before)) for i,p in enumerate(wanted)]\n        need(identity(derived) == row[\"output\"] and expected == row[\"inverse_positions\"]\n             and positions(derived,after) == expected,\n             \"all complete edited output and exact reverse-context positions\")\n    need(derived == current,\"whole forward reconstruction\")\n    restored=current\n    for row in reversed(record[\"edits\"]):\n        before,after=row[\"before\"].encode(\"utf-8\"),row[\"after\"].encode(\"utf-8\")\n        need(identity(restored) == row[\"output\"] and positions(restored,after) == row[\"inverse_positions\"],\n             \"complete reverse stage identity and all occurrences\")\n        positional=restored\n        for at in reversed(row[\"inverse_positions\"]):\n            need(positional[at:at+len(after)] == after,\"exact recorded reverse context\")\n            positional=positional[:at]+before+positional[at+len(after):]\n        global_inverse=restored.replace(after,before)\n        need(positional == global_inverse and identity(positional) == row[\"input\"],\n             \"whole recorded-position and global literal inverses agree\")\n        restored=positional\n    need(restored == original,\"entire exact original source restored\")\n    return dict(original=identity(original),current=identity(current),\n                complete_edits=len(record[\"edits\"]),whole_forward=True,\n                whole_position_inverse=True,whole_global_inverse=True)\n\n\ndef complete_definition_inventory(raw):\n    return {name:identity(body) for name,body in definitions(raw).items()}\n\n\ndef physical_derivations(inputs, ledger):\n    need(ledger[\"schema\"] == \"heptatorch.scoped-main-typed-triangle.case12-source-edits.v1\"\n         and ledger[\"original_numerical_expected_results_changed\"] is False\n         and ledger[\"host_request_version_translation\"] is False,\n         \"whole source derivations with unchanged actual requests and expected results\")\n    wanted = {\"common.py\", \"cold_binding.py\", \"native_admission.py\", \"binding.py\",\n              \"plan.py\", \"native.py\", \"replay.py\", \"reference.py\", \"launch.py\", \"qualify.py\", \"check.py\"}\n    need({row[\"path\"] for row in ledger[\"whole_sources\"]}\n         == {(HERE/name).relative_to(ROOT).as_posix() for name in wanted},\n         \"all eleven complete physical source ancestor derivations\")\n    records = {}\n    for row in ledger[\"whole_sources\"]:\n        original = inputs.read(ROOT / row[\"original_path\"], row[\"original\"])\n        current = inputs.read(ROOT / row[\"path\"], row[\"current\"])\n        need(original == row[\"original_text\"].encode(\"utf-8\"),\n             \"whole original inverse image equals the actual fixed physical ancestor\")\n        proof = inverse(original,current,row)\n        before, after = definitions(original), definitions(current)\n        need(complete_definition_inventory(original) == row[\"complete_original_definitions\"]\n             and complete_definition_inventory(current) == row[\"complete_current_definitions\"],\n             \"complete decorator-aware ancestor and current lexical definition inventories\")\n        preserved = {name:identity(body) for name,body in before.items()\n                     if after.get(name) == body}\n        need(preserved == row[\"preserved_complete_definitions\"],\n             \"every declared preserved complete function/class body remains byte-identical\")\n        records[row[\"path\"]] = dict(**proof, preserved_complete_definitions=preserved,\n            original_definitions=len(before),current_definitions=len(after))\n    helper_path = ROOT / \"tests/typed_triangle_session_groups_v1/source.py\"\n    helper_raw = inputs.read(helper_path)\n    helpers = definitions(helper_raw)\n    actual = definitions(inputs.read(Path(__file__).resolve()))\n    need(set(ledger[\"whole_helper_transplants\"]) == {\"definitions\",\"positions\",\"inverse\"},\n         \"all original full definition and independent inverse helpers\")\n    for name, expected in ledger[\"whole_helper_transplants\"].items():\n        need(helpers[name] == actual[name] and identity(helpers[name]) == expected,\n             \"whole original helper body retained: \" + name)\n    return records\n\n\ndef workflow_derivation(inputs, contract):\n    original_path = ROOT / contract[\"workflow_original\"]\n    current_path = ROOT / contract[\"workflow_paths\"][0]\n    ledger_path = ROOT / contract[\"workflow_paths\"][1]\n    row = json.loads(inputs.read(ledger_path))\n    need(row[\"schema\"] == \"heptatorch.scoped-main-typed-triangle.case12-workflow-edits.v1\"\n         and row[\"original_path\"] == contract[\"workflow_original\"]\n         and row[\"path\"] == contract[\"workflow_paths\"][0],\n         \"exact complete original and current receiving workflow paths\")\n    before = inputs.read(original_path, contract[\"fixed_inputs\"][contract[\"workflow_original\"]])\n    after = inputs.read(current_path)\n    need(row[\"original_text\"].encode(\"utf-8\") == before,\n         \"whole original cold workflow inverse image matches its physical source\")\n    result = inverse(before,after,row)\n    for item in row[\"complete_original_cold_steps\"]:\n        need(item[\"before\"] in before.decode(\"utf-8\")\n             and item[\"after\"] in after.decode(\"utf-8\")\n             and identity(item[\"before\"].encode()) == item[\"original\"]\n             and identity(item[\"after\"].encode()) == item[\"current\"],\n             \"every whole original cold stage remains accounted\")\n    cold_before_positions = [before.index(item[\"before\"].encode()) for item in row[\"complete_original_cold_steps\"]]\n    cold_after_positions = [after.index(item[\"after\"].encode()) for item in row[\"complete_original_cold_steps\"]]\n    need(cold_before_positions == sorted(set(cold_before_positions))\n         and cold_after_positions == sorted(set(cold_after_positions))\n         and len(re.findall(rb\"(?m)^      -(?:\\n| name:)\",after)) == 21\n         and before.count(b\"    timeout-minutes: 360\\n\") == after.count(b\"    timeout-minutes: 360\\n\") == 1,\n         \"all eleven original complete cold stages retain order inside the exact twenty-one-stage360min job\")\n    reference_workflow = inputs.read(ROOT/contract[\"reference_workflow_original\"],\n                                    contract[\"fixed_inputs\"][contract[\"reference_workflow_original\"]])\n    need(len(row[\"complete_original_reference_steps\"]) == 7,\n         \"all five original full3104 reference stages and both complete post-session custody repetitions\")\n    reference_steps = []\n    for item in row[\"complete_original_reference_steps\"]:\n        original_step,current_step = item[\"original_text\"].encode(),item[\"current_text\"].encode()\n        need(original_step in reference_workflow and current_step in after,\n             \"whole actual physical original and current private reference step\")\n        reference_steps.append(inverse(original_step,current_step,item))\n    need(len(row[\"complete_original_cold_steps\"]) == 11\n         and row[\"original_job_timeout_minutes\"] == row[\"current_job_timeout_minutes\"] == 360\n         and row[\"original_native_session_timeout_seconds\"] == 7200\n         and row[\"original_pure_session_timeout_seconds\"] == 7200\n         and row[\"original_private_reference_timeout_seconds\"] == 7200,\n         \"all original cold stages and independent actual process budgets\")\n    need(set(row[\"complete_archive_includes\"]) >= set(row[\"original_archive_includes\"])\n         and row[\"all_original_cold_archive_selections_retained\"] is True,\n         \"every original cold source and output selection remains archived\")\n    return dict(**result,complete_original_cold_steps=row[\"complete_original_cold_steps\"],\n                complete_original_reference_step_inverses=reference_steps,\n                complete_archive_includes=row[\"complete_archive_includes\"],\n                full_current_workflow=identity(after),full_workflow_ledger=identity(inputs.read(ledger_path)))\n\n\ndef source_check(current_module=None):\n    current_module = sys.modules[__name__] if current_module is None else current_module\n    need(current_module.source_check is source_check and current_module.__file__ == __file__,\n         \"actual complete source-check module and its own global environment\")\n    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode\n         and not sys.flags.optimize and sys.implementation.name == \"cpython\"\n         and sys.version_info[:2] == (3,12), \"unoptimized isolated CPython3.12\")\n    inputs = common.Inputs()\n    contract = inputs.json(HERE / \"contract.json\")\n    need(contract[\"schema\"] == \"heptatorch.scoped-main-typed-triangle.case12-contract.v1\"\n         and contract[\"candidate\"] == dict(bytes=9367458,\n             sha256=\"fbf4f7c377506a0955b6d92794b6587fceffa585b756cf1fbfcb718e27d4b1ab\")\n         and contract[\"functions\"] == 2877 and contract[\"units\"] == 55\n         and contract[\"native_sessions\"] == 1 and contract[\"native_cases\"] == 16\n         and contract[\"target_case_index\"] == 12 and contract[\"session_index\"] == 0\n         and contract[\"committed_backward_calls\"] == 128\n         and contract[\"typed_backward_calls\"] == 96 and contract[\"legacy221_backward_calls\"] == 32\n         and contract[\"lifetime_phases\"] == 256\n         and contract[\"observer_corruption_controls_per_process\"] == 102\n         and contract[\"observer_corruption_phases_per_process\"] == 2\n         and contract[\"extra_format_controls_per_process\"] == 15\n         and contract[\"old_domain_refusals\"] == 32 and contract[\"original217_format_refusals\"] == 16\n         and contract[\"native_and_pure_processes\"] == 2 and contract[\"explicit_activation_frames\"] == 1\n         and contract[\"native_process_timeout_seconds\"] == 7200\n         and contract[\"pure_process_timeout_seconds\"] == 7200\n         and contract[\"private_reference_timeout_seconds\"] == 7200\n         and contract[\"base_collector_timeout_seconds\"] == 3600\n         and contract[\"full_reference_cases\"] == 3104 and contract[\"full_reference_backwards\"] == 24832\n         and contract[\"full_reference_phases\"] == 49664\n         and contract[\"host_request_version_translation\"] is False,\n         \"exact full first session, full original reference and unchanged current7200 budgets\")\n    need({path.name for path in HERE.iterdir() if path.is_file()} == set(common.LOCAL_NAMES)\n         and set(contract[\"local_inputs\"]) == set(common.LOCAL_NAMES) - {\"contract.json\"},\n         \"every physical receiving file and every cycle-free whole local pin\")\n    before = common.source_inventory()\n    for relative, fact in before.items():\n        raw = inputs.read(ROOT / relative, fact)\n        if relative.endswith(\".py\"):\n            compile(raw,str(ROOT/relative),\"exec\",dont_inherit=True,optimize=0)\n    ledger = inputs.json(HERE / \"source-edits.json\")\n    derivations = physical_derivations(inputs,ledger)\n    workflow = workflow_derivation(inputs,contract)\n    original_path = ROOT / \"tests/typed_triangle_session_groups_v1/source.py\"\n    original = common.load(original_path,\"typed2877_case12_complete_original_source_guard\",\n        contract[\"fixed_inputs\"][original_path.relative_to(ROOT).as_posix()])\n    original_proof = original.check()\n    need(original_proof[\"status\"] == \"PASS_COMPLETE_EXPLICIT2492_TYPED3104_SESSION_GROUP_SOURCE_ONLY\"\n         and original_proof[\"native_executed\"] is False and original_proof[\"Torch_executed\"] is False\n         and original_proof[\"public_qualification\"] == \"HOLD\",\n         \"whole original typed3104 numerical/source gates without transferring native qualification\")\n    module_names = (\"cold_binding\",\"native_admission\",\"binding\",\"plan\",\"native\",\"replay\",\n                    \"reference\",\"launch\",\"qualify\")\n    modules, codes = {},{}\n    for name in module_names:\n        path = HERE / (name + \".py\")\n        module = common.load(path,\"typed2877_case12_actual_\"+name,contract[\"local_inputs\"][name+\".py\"])\n        modules[name] = module\n        codes[name] = common.actual_code(module,path,inputs.read(path))\n    codes[\"common\"] = common.actual_code(common,HERE/\"common.py\",inputs.read(HERE/\"common.py\"))\n    codes[\"check\"] = common.actual_code(current_module,Path(__file__).resolve(),inputs.read(Path(__file__).resolve()))\n    native,replay,plan = (modules[name] for name in (\"native\",\"replay\",\"plan\"))\n    program = native.program\n    recipes = program.fixtures.cases()\n    selection = plan.select(recipes,0)\n    controls = plan.controls()\n    need(plan.fixtures.cases() == recipes and len(recipes) == 3104\n         and selection[\"selected\"][\"indices\"] == list(range(16))\n         and selection[\"selected\"][\"starts\"] == [0]\n         and selection[\"selected\"][\"session_names\"] == [\"batch-0000\"]\n         and selection[\"selected\"][\"ids\"] == [row[\"id\"] for row in recipes[:16]]\n         and selection[\"target_case_index\"] == 12\n         and selection[\"entire_original_session_preserved\"] is True\n         and selection[\"complete3104_native_qualification\"] is False\n         and controls[\"whole_reference_rows_consumed\"] == 3104\n         and len(controls[\"rejected\"]) == 7,\n         \"all original cases0..15 retain their full prehistory and the whole3104 reference EOF\")\n    original_native = definitions(inputs.read(ROOT/\"tests/typed_triangle_session_groups_v1/native.py\"))\n    original_replay = definitions(inputs.read(ROOT/\"tests/typed_triangle_session_groups_v1/replay.py\"))\n    current_native = definitions(inputs.read(HERE/\"native.py\"))\n    current_replay = definitions(inputs.read(HERE/\"replay.py\"))\n    for name in (\"actual_process\",\"dump\",\"source_copies\"):\n        need(original_native[name] == current_native[name],\n             \"whole original native executable/process/source helper retained: \"+name)\n    for name in (\"inventory\",\"expected_entry\",\"bind_process\"):\n        need(original_replay[name] == current_replay[name],\n             \"whole original pure process and source helper retained: \"+name)\n    old_plan = definitions(inputs.read(ROOT/\"tests/typed_triangle_session_groups_v1/plan.py\"))\n    new_plan = definitions(inputs.read(HERE/\"plan.py\"))\n    for name in (\"need\",\"digest\",\"initialized_owner\",\"partition\",\"selected_rows\",\"require_counts\"):\n        need(old_plan[name] == new_plan[name],\n             \"whole original full-reference/session/initialization/count predicate retained: \"+name)\n    old_final = definitions(inputs.read(ROOT/\"tests/typed_triangle_session_groups_v1/qualify.py\"))\n    new_final = definitions(inputs.read(HERE/\"qualify.py\"))\n    for name in (\"inventory\",\"bind_stream\",\"bind_inventory\",\"final_case_stream\"):\n        need(old_final[name] == new_final[name],\n             \"whole original final file/result/reference predicate retained: \"+name)\n    need(program.invalid() == (221,3,99,0,0,0,0,0)\n         and native.activation.ACTIVATE == plan.ACTIVATION == (60028,1,1,225,0,0,0,0)\n         and native.activation.ACTIVATE == replay.activation.ACTIVATE,\n         \"original late status7 request and separate actual225 activation remain unchanged\")\n    census = program.predicate_census(program)\n    entry = program.predicates.assert_actual_module(native)\n    need(entry == replay.expected_entry(HERE/\"native.py\"),\n         \"all nineteen fields of every actual native-entry CodeType equal the independent pure expectation\")\n    budget_path = ROOT/\"tests/typed_triangle_reference_budget_v1/check.py\"\n    budget = common.load(budget_path,\"typed2877_case12_original_reference_budget_source\",\n                         contract[\"fixed_inputs\"][budget_path.relative_to(ROOT).as_posix()])\n    budget_proof = budget.check()\n    need(budget_proof[\"status\"] == \"PASS_COMPLETE_TYPED3104_HOST_BUDGET7200_SOURCE_CONTROLS\"\n         and budget_proof[\"cases\"] == 3104 and budget_proof[\"source_only\"] is True\n         and budget_proof[\"actual_timeout_seconds\"] == 7200\n         and budget_proof[\"original_timeout_seconds\"] == 3600\n         and len(budget_proof[\"rejected_controls\"]) == 5\n         and budget_proof[\"actual_reference_or_native_executed\"] is False\n         and budget_proof[\"complete_original_collector_derivation\"][\"complete_original_source_inverse\"] is True,\n         \"the complete original reference-budget source check and all five real CodeType/receipt controls\")\n    ordinary = Path(\"/ordinary-source-plan\")\n    stages = modules[\"launch\"].stages(ordinary/\"cold/native-pair/a/native/heptatorch\",\n        ordinary/\"cold/native-pair/result.json\",ordinary/\"evidence/typed-reference/observed\",\n        ordinary/\"session\")\n    need([row[0] for row in stages] == [\"native\",\"replay\"]\n         and [row[3] for row in stages] == [7200,7200]\n         and [row[1] for row in stages] == [HERE/\"native.py\",HERE/\"replay.py\"]\n         and all(row[2][-2:] == [\"--session-index\",\"0\"] for row in stages),\n         \"the exact original session0 native/pure entry argv and two independent7200 deadlines\")\n    need(common.source_inventory() == before,\"every fixed/current source and workflow byte remains unchanged\")\n    inputs.finish()\n    return dict(schema=\"heptatorch.scoped-main-typed-triangle.case12-source-check.v1\",\n        status=\"PASS_COMPLETE_TYPED2877_ORIGINAL_SESSION0_SOURCE_ONLY\",\n        candidate=contract[\"candidate\"],functions=2877,units=55,\n        application_sources=before,complete_original_source_gate=original_proof,\n        complete_physical_derivations=derivations,complete_workflow_derivation=workflow,\n        complete_actual_module_code=codes,actual_original_numerical_predicates=census,\n        actual_native_entry_predicates=entry,complete_original3104_coverage=program.fixtures.coverage(recipes),\n        complete_original_session_selection=selection,source_selection_controls=controls,\n        complete_original_reference_budget_source_gate=budget_proof,\n        exact_stage_argv=[dict(name=name,path=str(path),argv=argv,timeout_seconds=timeout)\n                          for name,path,argv,timeout in stages],\n        native_executed=False,compiler_executed=False,Torch_executed=False,\n        actual_reference_collected=False,runtime_qualified=False,\n        old_native_qualification_transferred=False,complete_3104_qualified=False,\n        historical2492_prestate_identity_claimed=False,\n        full_pytorch_rewrite_complete=False,public_qualification=\"HOLD\")\n\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--output\",type=Path,required=True)\n    args = parser.parse_args()\n    report = source_check()\n    args.output.parent.mkdir(parents=True,exist_ok=True)\n    with args.output.open(\"x\") as stream:\n        stream.write(common.canonical(report)+\"\\n\")\n    print(common.canonical({key:report[key] for key in\n        (\"status\",\"functions\",\"units\",\"native_executed\",\"public_qualification\")}))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "original_text": "#!/usr/bin/env python3\n\"\"\"Admit the whole original first session, full3104 reference and exact typed2877 receiving sources.\"\"\"\nimport argparse\nimport ast\nimport hashlib\nimport importlib.util\nimport json\nfrom pathlib import Path\nimport re\nimport sys\n\nHERE = Path(__file__).resolve().parent\nROOT = HERE.parents[1]\n_path = HERE / \"common.py\"\n_raw = _path.read_bytes()\nif hashlib.sha256(_raw).hexdigest() != \"87086da566a5f2af97c79d8b191a179252bddc94b50b5a5b89c09dbf049dbee1\":\n    raise AssertionError(\"whole auxiliary custody and actual CodeType helper\")\n_spec = importlib.util.spec_from_file_location(\"typed2877_auxiliary_source_common\", _path)\ncommon = importlib.util.module_from_spec(_spec)\nexec(compile(_raw, str(_path), \"exec\", dont_inherit=True, optimize=0), common.__dict__)\nif _path.read_bytes() != _raw:\n    raise AssertionError(\"whole common changed during source-check import\")\nneed, identity = common.need, common.identity\n\n\ndef definitions(raw):\n    lines=raw.decode(\"utf-8\").splitlines(keepends=True)\n    tree=ast.parse(raw)\n    result={}\n    def walk(node,scope):\n        for child in ast.iter_child_nodes(node):\n            if isinstance(child,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef)):\n                name=\".\".join((*scope,child.name))\n                need(name not in result,\"one complete lexical qualified definition: \"+name)\n                start=min([child.lineno,*[value.lineno for value in child.decorator_list]])\n                result[name]=\"\".join(lines[start-1:child.end_lineno]).encode(\"utf-8\")\n                walk(child,(*scope,child.name))\n            else:\n                walk(child,scope)\n    walk(tree,())\n    return result\n\n\ndef positions(source,part):\n    need(bool(part),\"nonempty whole inverse context\")\n    found=[]\n    at=source.find(part)\n    while at >= 0:\n        found.append(at)\n        at=source.find(part,at+1)\n    return found\n\n\ndef inverse(original,current,record):\n    need(identity(original) == record[\"original\"] and identity(current) == record[\"current\"],\n         \"both entire source identities before all forward/position/global inverse stages\")\n    derived=original\n    for row in record[\"edits\"]:\n        before,after=row[\"before\"].encode(\"utf-8\"),row[\"after\"].encode(\"utf-8\")\n        wanted=positions(derived,before)\n        need(type(row[\"count\"]) is int and row[\"count\"] > 0\n             and identity(derived) == row[\"input\"] and wanted == row[\"positions\"]\n             and len(wanted) == row[\"count\"],\"all original edit positions and complete input\")\n        derived=derived.replace(before,after)\n        expected=[p+i*(len(after)-len(before)) for i,p in enumerate(wanted)]\n        need(identity(derived) == row[\"output\"] and expected == row[\"inverse_positions\"]\n             and positions(derived,after) == expected,\n             \"all complete edited output and exact reverse-context positions\")\n    need(derived == current,\"whole forward reconstruction\")\n    restored=current\n    for row in reversed(record[\"edits\"]):\n        before,after=row[\"before\"].encode(\"utf-8\"),row[\"after\"].encode(\"utf-8\")\n        need(identity(restored) == row[\"output\"] and positions(restored,after) == row[\"inverse_positions\"],\n             \"complete reverse stage identity and all occurrences\")\n        positional=restored\n        for at in reversed(row[\"inverse_positions\"]):\n            need(positional[at:at+len(after)] == after,\"exact recorded reverse context\")\n            positional=positional[:at]+before+positional[at+len(after):]\n        global_inverse=restored.replace(after,before)\n        need(positional == global_inverse and identity(positional) == row[\"input\"],\n             \"whole recorded-position and global literal inverses agree\")\n        restored=positional\n    need(restored == original,\"entire exact original source restored\")\n    return dict(original=identity(original),current=identity(current),\n                complete_edits=len(record[\"edits\"]),whole_forward=True,\n                whole_position_inverse=True,whole_global_inverse=True)\n\n\ndef complete_definition_inventory(raw):\n    return {name:identity(body) for name,body in definitions(raw).items()}\n\n\ndef physical_derivations(inputs, ledger):\n    need(ledger[\"schema\"] == \"heptatorch.scoped-main-typed-triangle.case12-source-edits.v1\"\n         and ledger[\"original_numerical_expected_results_changed\"] is False\n         and ledger[\"host_request_version_translation\"] is False,\n         \"whole source derivations with unchanged actual requests and expected results\")\n    wanted = {\"common.py\", \"cold_binding.py\", \"native_admission.py\", \"binding.py\",\n              \"plan.py\", \"native.py\", \"replay.py\", \"reference.py\", \"launch.py\", \"qualify.py\", \"check.py\"}\n    need({row[\"path\"] for row in ledger[\"whole_sources\"]}\n         == {(HERE/name).relative_to(ROOT).as_posix() for name in wanted},\n         \"all eleven complete physical source ancestor derivations\")\n    records = {}\n    for row in ledger[\"whole_sources\"]:\n        original = inputs.read(ROOT / row[\"original_path\"], row[\"original\"])\n        current = inputs.read(ROOT / row[\"path\"], row[\"current\"])\n        need(original == row[\"original_text\"].encode(\"utf-8\"),\n             \"whole original inverse image equals the actual fixed physical ancestor\")\n        proof = inverse(original,current,row)\n        before, after = definitions(original), definitions(current)\n        need(complete_definition_inventory(original) == row[\"complete_original_definitions\"]\n             and complete_definition_inventory(current) == row[\"complete_current_definitions\"],\n             \"complete decorator-aware ancestor and current lexical definition inventories\")\n        preserved = {name:identity(body) for name,body in before.items()\n                     if after.get(name) == body}\n        need(preserved == row[\"preserved_complete_definitions\"],\n             \"every declared preserved complete function/class body remains byte-identical\")\n        records[row[\"path\"]] = dict(**proof, preserved_complete_definitions=preserved,\n            original_definitions=len(before),current_definitions=len(after))\n    helper_path = ROOT / \"tests/typed_triangle_session_groups_v1/source.py\"\n    helper_raw = inputs.read(helper_path)\n    helpers = definitions(helper_raw)\n    actual = definitions(inputs.read(Path(__file__).resolve()))\n    need(set(ledger[\"whole_helper_transplants\"]) == {\"definitions\",\"positions\",\"inverse\"},\n         \"all original full definition and independent inverse helpers\")\n    for name, expected in ledger[\"whole_helper_transplants\"].items():\n        need(helpers[name] == actual[name] and identity(helpers[name]) == expected,\n             \"whole original helper body retained: \" + name)\n    return records\n\n\ndef workflow_derivation(inputs, contract):\n    original_path = ROOT / contract[\"workflow_original\"]\n    current_path = ROOT / contract[\"workflow_paths\"][0]\n    ledger_path = ROOT / contract[\"workflow_paths\"][1]\n    row = json.loads(inputs.read(ledger_path))\n    need(row[\"schema\"] == \"heptatorch.scoped-main-typed-triangle.case12-workflow-edits.v1\"\n         and row[\"original_path\"] == contract[\"workflow_original\"]\n         and row[\"path\"] == contract[\"workflow_paths\"][0],\n         \"exact complete original and current receiving workflow paths\")\n    before = inputs.read(original_path, contract[\"fixed_inputs\"][contract[\"workflow_original\"]])\n    after = inputs.read(current_path)\n    need(row[\"original_text\"].encode(\"utf-8\") == before,\n         \"whole original cold workflow inverse image matches its physical source\")\n    result = inverse(before,after,row)\n    for item in row[\"complete_original_cold_steps\"]:\n        need(item[\"before\"] in before.decode(\"utf-8\")\n             and item[\"after\"] in after.decode(\"utf-8\")\n             and identity(item[\"before\"].encode()) == item[\"original\"]\n             and identity(item[\"after\"].encode()) == item[\"current\"],\n             \"every whole original cold stage remains accounted\")\n    cold_before_positions = [before.index(item[\"before\"].encode()) for item in row[\"complete_original_cold_steps\"]]\n    cold_after_positions = [after.index(item[\"after\"].encode()) for item in row[\"complete_original_cold_steps\"]]\n    need(cold_before_positions == sorted(set(cold_before_positions))\n         and cold_after_positions == sorted(set(cold_after_positions))\n         and len(re.findall(rb\"(?m)^      -(?:\\n| name:)\",after)) == 21\n         and before.count(b\"    timeout-minutes: 360\\n\") == after.count(b\"    timeout-minutes: 360\\n\") == 1,\n         \"all eleven original complete cold stages retain order inside the exact twenty-one-stage360min job\")\n    reference_workflow = inputs.read(ROOT/contract[\"reference_workflow_original\"],\n                                    contract[\"fixed_inputs\"][contract[\"reference_workflow_original\"]])\n    need(len(row[\"complete_original_reference_steps\"]) == 7,\n         \"all five original full3104 reference stages and both complete post-session custody repetitions\")\n    reference_steps = []\n    for item in row[\"complete_original_reference_steps\"]:\n        original_step,current_step = item[\"original_text\"].encode(),item[\"current_text\"].encode()\n        need(original_step in reference_workflow and current_step in after,\n             \"whole actual physical original and current private reference step\")\n        reference_steps.append(inverse(original_step,current_step,item))\n    need(len(row[\"complete_original_cold_steps\"]) == 11\n         and row[\"original_job_timeout_minutes\"] == row[\"current_job_timeout_minutes\"] == 360\n         and row[\"original_native_session_timeout_seconds\"] == 7200\n         and row[\"original_pure_session_timeout_seconds\"] == 7200\n         and row[\"original_private_reference_timeout_seconds\"] == 7200,\n         \"all original cold stages and independent actual process budgets\")\n    need(set(row[\"complete_archive_includes\"]) >= set(row[\"original_archive_includes\"])\n         and row[\"all_original_cold_archive_selections_retained\"] is True,\n         \"every original cold source and output selection remains archived\")\n    return dict(**result,complete_original_cold_steps=row[\"complete_original_cold_steps\"],\n                complete_original_reference_step_inverses=reference_steps,\n                complete_archive_includes=row[\"complete_archive_includes\"],\n                full_current_workflow=identity(after),full_workflow_ledger=identity(inputs.read(ledger_path)))\n\n\ndef source_check(current_module=None):\n    current_module = sys.modules[__name__] if current_module is None else current_module\n    need(current_module.source_check is source_check and current_module.__file__ == __file__,\n         \"actual complete source-check module and its own global environment\")\n    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode\n         and not sys.flags.optimize and sys.implementation.name == \"cpython\"\n         and sys.version_info[:2] == (3,12), \"unoptimized isolated CPython3.12\")\n    inputs = common.Inputs()\n    contract = inputs.json(HERE / \"contract.json\")\n    need(contract[\"schema\"] == \"heptatorch.scoped-main-typed-triangle.case12-contract.v1\"\n         and contract[\"candidate\"] == dict(bytes=9367458,\n             sha256=\"fbf4f7c377506a0955b6d92794b6587fceffa585b756cf1fbfcb718e27d4b1ab\")\n         and contract[\"functions\"] == 2877 and contract[\"units\"] == 55\n         and contract[\"native_sessions\"] == 1 and contract[\"native_cases\"] == 16\n         and contract[\"target_case_index\"] == 12 and contract[\"session_index\"] == 0\n         and contract[\"committed_backward_calls\"] == 128\n         and contract[\"typed_backward_calls\"] == 96 and contract[\"legacy221_backward_calls\"] == 32\n         and contract[\"lifetime_phases\"] == 256\n         and contract[\"observer_corruption_controls_per_process\"] == 102\n         and contract[\"observer_corruption_phases_per_process\"] == 2\n         and contract[\"extra_format_controls_per_process\"] == 15\n         and contract[\"old_domain_refusals\"] == 32 and contract[\"original217_format_refusals\"] == 16\n         and contract[\"native_and_pure_processes\"] == 2 and contract[\"explicit_activation_frames\"] == 1\n         and contract[\"native_process_timeout_seconds\"] == 7200\n         and contract[\"pure_process_timeout_seconds\"] == 7200\n         and contract[\"private_reference_timeout_seconds\"] == 7200\n         and contract[\"base_collector_timeout_seconds\"] == 3600\n         and contract[\"full_reference_cases\"] == 3104 and contract[\"full_reference_backwards\"] == 24832\n         and contract[\"full_reference_phases\"] == 49664\n         and contract[\"host_request_version_translation\"] is False,\n         \"exact full first session, full original reference and unchanged current7200 budgets\")\n    need({path.name for path in HERE.iterdir() if path.is_file()} == set(common.LOCAL_NAMES)\n         and set(contract[\"local_inputs\"]) == set(common.LOCAL_NAMES) - {\"contract.json\"},\n         \"every physical receiving file and every cycle-free whole local pin\")\n    before = common.source_inventory()\n    for relative, fact in before.items():\n        raw = inputs.read(ROOT / relative, fact)\n        if relative.endswith(\".py\"):\n            compile(raw,str(ROOT/relative),\"exec\",dont_inherit=True,optimize=0)\n    ledger = inputs.json(HERE / \"source-edits.json\")\n    derivations = physical_derivations(inputs,ledger)\n    workflow = workflow_derivation(inputs,contract)\n    original_path = ROOT / \"tests/typed_triangle_session_groups_v1/source.py\"\n    original = common.load(original_path,\"typed2877_case12_complete_original_source_guard\",\n        contract[\"fixed_inputs\"][original_path.relative_to(ROOT).as_posix()])\n    original_proof = original.check()\n    need(original_proof[\"status\"] == \"PASS_COMPLETE_EXPLICIT2492_TYPED3104_SESSION_GROUP_SOURCE_ONLY\"\n         and original_proof[\"native_executed\"] is False and original_proof[\"Torch_executed\"] is False\n         and original_proof[\"public_qualification\"] == \"HOLD\",\n         \"whole original typed3104 numerical/source gates without transferring native qualification\")\n    module_names = (\"cold_binding\",\"native_admission\",\"binding\",\"plan\",\"native\",\"replay\",\n                    \"reference\",\"launch\",\"qualify\")\n    modules, codes = {},{}\n    for name in module_names:\n        path = HERE / (name + \".py\")\n        module = common.load(path,\"typed2877_case12_actual_\"+name,contract[\"local_inputs\"][name+\".py\"])\n        modules[name] = module\n        codes[name] = common.actual_code(module,path,inputs.read(path))\n    codes[\"common\"] = common.actual_code(common,HERE/\"common.py\",inputs.read(HERE/\"common.py\"))\n    codes[\"check\"] = common.actual_code(current_module,Path(__file__).resolve(),inputs.read(Path(__file__).resolve()))\n    producer_inputs = modules[\"native_admission\"].reference.Inputs()\n    producer_inventory = modules[\"native_admission\"].source_inventory(producer_inputs)\n    need(producer_inventory == before,\n         \"the entire original recursive producer inventory is admitted by the complete current source census\")\n    for name, fact in producer_inputs.recheck().items():\n        inputs.read(Path(name), fact)\n    native,replay,plan = (modules[name] for name in (\"native\",\"replay\",\"plan\"))\n    program = native.program\n    recipes = program.fixtures.cases()\n    selection = plan.select(recipes,0)\n    controls = plan.controls()\n    need(plan.fixtures.cases() == recipes and len(recipes) == 3104\n         and selection[\"selected\"][\"indices\"] == list(range(16))\n         and selection[\"selected\"][\"starts\"] == [0]\n         and selection[\"selected\"][\"session_names\"] == [\"batch-0000\"]\n         and selection[\"selected\"][\"ids\"] == [row[\"id\"] for row in recipes[:16]]\n         and selection[\"target_case_index\"] == 12\n         and selection[\"entire_original_session_preserved\"] is True\n         and selection[\"complete3104_native_qualification\"] is False\n         and controls[\"whole_reference_rows_consumed\"] == 3104\n         and len(controls[\"rejected\"]) == 7,\n         \"all original cases0..15 retain their full prehistory and the whole3104 reference EOF\")\n    original_native = definitions(inputs.read(ROOT/\"tests/typed_triangle_session_groups_v1/native.py\"))\n    original_replay = definitions(inputs.read(ROOT/\"tests/typed_triangle_session_groups_v1/replay.py\"))\n    current_native = definitions(inputs.read(HERE/\"native.py\"))\n    current_replay = definitions(inputs.read(HERE/\"replay.py\"))\n    for name in (\"actual_process\",\"dump\",\"source_copies\"):\n        need(original_native[name] == current_native[name],\n             \"whole original native executable/process/source helper retained: \"+name)\n    for name in (\"inventory\",\"expected_entry\",\"bind_process\"):\n        need(original_replay[name] == current_replay[name],\n             \"whole original pure process and source helper retained: \"+name)\n    old_plan = definitions(inputs.read(ROOT/\"tests/typed_triangle_session_groups_v1/plan.py\"))\n    new_plan = definitions(inputs.read(HERE/\"plan.py\"))\n    for name in (\"need\",\"digest\",\"initialized_owner\",\"partition\",\"selected_rows\",\"require_counts\"):\n        need(old_plan[name] == new_plan[name],\n             \"whole original full-reference/session/initialization/count predicate retained: \"+name)\n    old_final = definitions(inputs.read(ROOT/\"tests/typed_triangle_session_groups_v1/qualify.py\"))\n    new_final = definitions(inputs.read(HERE/\"qualify.py\"))\n    for name in (\"inventory\",\"bind_stream\",\"bind_inventory\",\"final_case_stream\"):\n        need(old_final[name] == new_final[name],\n             \"whole original final file/result/reference predicate retained: \"+name)\n    need(program.invalid() == (221,3,99,0,0,0,0,0)\n         and native.activation.ACTIVATE == plan.ACTIVATION == (60028,1,1,225,0,0,0,0)\n         and native.activation.ACTIVATE == replay.activation.ACTIVATE,\n         \"original late status7 request and separate actual225 activation remain unchanged\")\n    census = program.predicate_census(program)\n    entry = program.predicates.assert_actual_module(native)\n    need(entry == replay.expected_entry(HERE/\"native.py\"),\n         \"all nineteen fields of every actual native-entry CodeType equal the independent pure expectation\")\n    budget_path = ROOT/\"tests/typed_triangle_reference_budget_v1/check.py\"\n    budget = common.load(budget_path,\"typed2877_case12_original_reference_budget_source\",\n                         contract[\"fixed_inputs\"][budget_path.relative_to(ROOT).as_posix()])\n    budget_proof = budget.check()\n    need(budget_proof[\"status\"] == \"PASS_COMPLETE_TYPED3104_HOST_BUDGET7200_SOURCE_CONTROLS\"\n         and budget_proof[\"cases\"] == 3104 and budget_proof[\"source_only\"] is True\n         and budget_proof[\"actual_timeout_seconds\"] == 7200\n         and budget_proof[\"original_timeout_seconds\"] == 3600\n         and len(budget_proof[\"rejected_controls\"]) == 5\n         and budget_proof[\"actual_reference_or_native_executed\"] is False\n         and budget_proof[\"complete_original_collector_derivation\"][\"complete_original_source_inverse\"] is True,\n         \"the complete original reference-budget source check and all five real CodeType/receipt controls\")\n    ordinary = Path(\"/ordinary-source-plan\")\n    stages = modules[\"launch\"].stages(ordinary/\"cold/native-pair/a/native/heptatorch\",\n        ordinary/\"cold/native-pair/result.json\",ordinary/\"evidence/typed-reference/observed\",\n        ordinary/\"session\")\n    need([row[0] for row in stages] == [\"native\",\"replay\"]\n         and [row[3] for row in stages] == [7200,7200]\n         and [row[1] for row in stages] == [HERE/\"native.py\",HERE/\"replay.py\"]\n         and all(row[2][-2:] == [\"--session-index\",\"0\"] for row in stages),\n         \"the exact original session0 native/pure entry argv and two independent7200 deadlines\")\n    need(common.source_inventory() == before,\"every fixed/current source and workflow byte remains unchanged\")\n    inputs.finish()\n    return dict(schema=\"heptatorch.scoped-main-typed-triangle.case12-source-check.v1\",\n        status=\"PASS_COMPLETE_TYPED2877_ORIGINAL_SESSION0_SOURCE_ONLY\",\n        candidate=contract[\"candidate\"],functions=2877,units=55,\n        application_sources=before,complete_original_source_gate=original_proof,\n        complete_actual_recursive_producer_inventory=producer_inventory,\n        complete_physical_derivations=derivations,complete_workflow_derivation=workflow,\n        complete_actual_module_code=codes,actual_original_numerical_predicates=census,\n        actual_native_entry_predicates=entry,complete_original3104_coverage=program.fixtures.coverage(recipes),\n        complete_original_session_selection=selection,source_selection_controls=controls,\n        complete_original_reference_budget_source_gate=budget_proof,\n        exact_stage_argv=[dict(name=name,path=str(path),argv=argv,timeout_seconds=timeout)\n                          for name,path,argv,timeout in stages],\n        native_executed=False,compiler_executed=False,Torch_executed=False,\n        actual_reference_collected=False,runtime_qualified=False,\n        old_native_qualification_transferred=False,complete_3104_qualified=False,\n        historical2492_prestate_identity_claimed=False,\n        full_pytorch_rewrite_complete=False,public_qualification=\"HOLD\")\n\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--output\",type=Path,required=True)\n    args = parser.parse_args()\n    report = source_check()\n    args.output.parent.mkdir(parents=True,exist_ok=True)\n    with args.output.open(\"x\") as stream:\n        stream.write(common.canonical(report)+\"\\n\")\n    print(common.canonical({key:report[key] for key in\n        (\"status\",\"functions\",\"units\",\"native_executed\",\"public_qualification\")}))\n\n\nif __name__ == \"__main__\":\n    main()\n",
       "edits": [
         {
           "label": "whole group source-admission description",
           "before": "\"\"\"Admit the whole original first session, full3104 reference and exact typed2877 receiving sources.\"\"\"",
           "after": "\"\"\"Admit all194 original sessions, full3104 reference, resource12, unactivated8 and exact typed2877 sources.\"\"\"",
           "count": 1,
-          "input": {
-            "bytes": 21186,
-            "sha256": "871de8acdd90e8f3ef48969137b07f22dec4a158491410d58b2b15c3447775b4"
-          },
-          "output": {
-            "bytes": 21194,
-            "sha256": "5377f148829efe5e7899d6a36ad9fb5088dedff07c36008acbfcd39dece2a1ec"
-          },
           "positions": [
             23
           ],
           "inverse_positions": [
             23
-          ]
+          ],
+          "input": {
+            "bytes": 21660,
+            "sha256": "b9d78f6617b8a2e9f4ec1c5f52714ac3504688326137287e9ae7bd2ab7e28c36"
+          },
+          "output": {
+            "bytes": 21668,
+            "sha256": "5af55ca75c2a6b3b5228e12f030a2daeaf82304427a11c1b75f1022337013b69"
+          }
         },
         {
           "label": "complete current common identity",
           "before": "87086da566a5f2af97c79d8b191a179252bddc94b50b5a5b89c09dbf049dbee1",
           "after": "4feaa07c4da47d6384d0fe9237bbe7fb72c11875b58e45593cb0a97e500d27a2",
           "count": 1,
-          "input": {
-            "bytes": 21194,
-            "sha256": "5377f148829efe5e7899d6a36ad9fb5088dedff07c36008acbfcd39dece2a1ec"
-          },
-          "output": {
-            "bytes": 21194,
-            "sha256": "21eb5f63efa9d53d0296adcc5e370c6133edd90255b970f2249253ffcbabbc74"
-          },
           "positions": [
             413
           ],
           "inverse_positions": [
             413
-          ]
+          ],
+          "input": {
+            "bytes": 21668,
+            "sha256": "5af55ca75c2a6b3b5228e12f030a2daeaf82304427a11c1b75f1022337013b69"
+          },
+          "output": {
+            "bytes": 21668,
+            "sha256": "8d88103b4a3a12e40405dec114da2b27aa025f7026dfbb8958246849c83a8d22"
+          }
         },
         {
           "label": "current physical source-ledger schema",
           "before": "\"heptatorch.scoped-main-typed-triangle.case12-source-edits.v1\"",
           "after": "\"heptatorch.scoped-main-typed-triangle.groups-source-edits.v1\"",
           "count": 1,
-          "input": {
-            "bytes": 21194,
-            "sha256": "21eb5f63efa9d53d0296adcc5e370c6133edd90255b970f2249253ffcbabbc74"
-          },
-          "output": {
-            "bytes": 21194,
-            "sha256": "14c94882664d3502c6895a79481f8d46887acd5a7a175a671893db7819f4020d"
-          },
           "positions": [
             4213
           ],
           "inverse_positions": [
             4213
-          ]
+          ],
+          "input": {
+            "bytes": 21668,
+            "sha256": "8d88103b4a3a12e40405dec114da2b27aa025f7026dfbb8958246849c83a8d22"
+          },
+          "output": {
+            "bytes": 21668,
+            "sha256": "2b65479ac016e90f3daea5493a9bc282f4b3e863ae08598b1ac88589710b9277"
+          }
         },
         {
           "label": "all16 current complete physical source ancestors",
           "before": "    wanted = {\"common.py\", \"cold_binding.py\", \"native_admission.py\", \"binding.py\",\n              \"plan.py\", \"native.py\", \"replay.py\", \"reference.py\", \"launch.py\", \"qualify.py\", \"check.py\"}",
           "after": "    wanted = {\"common.py\", \"cold_binding.py\", \"native_admission.py\", \"binding.py\",\n              \"plan.py\", \"native.py\", \"replay.py\", \"reference.py\", \"resources.py\", \"negative.py\",\n              \"transport.py\", \"custody.py\", \"launch.py\", \"groups.py\", \"qualify.py\", \"check.py\"}",
           "count": 1,
-          "input": {
-            "bytes": 21194,
-            "sha256": "14c94882664d3502c6895a79481f8d46887acd5a7a175a671893db7819f4020d"
-          },
-          "output": {
-            "bytes": 21282,
-            "sha256": "f8864cbb46881fb4d37df06221c1763c91a0924ad0d14f12d70de8dd6bd94ec9"
-          },
           "positions": [
             4507
           ],
           "inverse_positions": [
             4507
-          ]
+          ],
+          "input": {
+            "bytes": 21668,
+            "sha256": "2b65479ac016e90f3daea5493a9bc282f4b3e863ae08598b1ac88589710b9277"
+          },
+          "output": {
+            "bytes": 21756,
+            "sha256": "61f8a8bda0bf90c3268823bd1a60820a1ef4a502d513042542429080474e8836"
+          }
         },
         {
           "label": "complete source ancestry census wording",
           "before": "\"all eleven complete physical source ancestor derivations\"",
           "after": "\"all sixteen complete physical source ancestor derivations\"",
           "count": 1,
-          "input": {
-            "bytes": 21282,
-            "sha256": "f8864cbb46881fb4d37df06221c1763c91a0924ad0d14f12d70de8dd6bd94ec9"
-          },
-          "output": {
-            "bytes": 21283,
-            "sha256": "bb0ef09313a7eb90813f2356cae73bb75d8545636fd50eb3284d5d5ec4894820"
-          },
           "positions": [
             4926
           ],
           "inverse_positions": [
             4926
-          ]
+          ],
+          "input": {
+            "bytes": 21756,
+            "sha256": "61f8a8bda0bf90c3268823bd1a60820a1ef4a502d513042542429080474e8836"
+          },
+          "output": {
+            "bytes": 21757,
+            "sha256": "6519fcdba2ffc3735d3046c49ea3983a7f148f198d6fe0a4eb7f1f2223245352"
+          }
         },
         {
           "label": "whole seven-job workflow and each original stage inverse",
           "before": "def workflow_derivation(inputs, contract):\n    original_path = ROOT / contract[\"workflow_original\"]\n    current_path = ROOT / contract[\"workflow_paths\"][0]\n    ledger_path = ROOT / contract[\"workflow_paths\"][1]\n    row = json.loads(inputs.read(ledger_path))\n    need(row[\"schema\"] == \"heptatorch.scoped-main-typed-triangle.case12-workflow-edits.v1\"\n         and row[\"original_path\"] == contract[\"workflow_original\"]\n         and row[\"path\"] == contract[\"workflow_paths\"][0],\n         \"exact complete original and current receiving workflow paths\")\n    before = inputs.read(original_path, contract[\"fixed_inputs\"][contract[\"workflow_original\"]])\n    after = inputs.read(current_path)\n    need(row[\"original_text\"].encode(\"utf-8\") == before,\n         \"whole original cold workflow inverse image matches its physical source\")\n    result = inverse(before,after,row)\n    for item in row[\"complete_original_cold_steps\"]:\n        need(item[\"before\"] in before.decode(\"utf-8\")\n             and item[\"after\"] in after.decode(\"utf-8\")\n             and identity(item[\"before\"].encode()) == item[\"original\"]\n             and identity(item[\"after\"].encode()) == item[\"current\"],\n             \"every whole original cold stage remains accounted\")\n    cold_before_positions = [before.index(item[\"before\"].encode()) for item in row[\"complete_original_cold_steps\"]]\n    cold_after_positions = [after.index(item[\"after\"].encode()) for item in row[\"complete_original_cold_steps\"]]\n    need(cold_before_positions == sorted(set(cold_before_positions))\n         and cold_after_positions == sorted(set(cold_after_positions))\n         and len(re.findall(rb\"(?m)^      -(?:\\n| name:)\",after)) == 21\n         and before.count(b\"    timeout-minutes: 360\\n\") == after.count(b\"    timeout-minutes: 360\\n\") == 1,\n         \"all eleven original complete cold stages retain order inside the exact twenty-one-stage360min job\")\n    reference_workflow = inputs.read(ROOT/contract[\"reference_workflow_original\"],\n                                    contract[\"fixed_inputs\"][contract[\"reference_workflow_original\"]])\n    need(len(row[\"complete_original_reference_steps\"]) == 7,\n         \"all five original full3104 reference stages and both complete post-session custody repetitions\")\n    reference_steps = []\n    for item in row[\"complete_original_reference_steps\"]:\n        original_step,current_step = item[\"original_text\"].encode(),item[\"current_text\"].encode()\n        need(original_step in reference_workflow and current_step in after,\n             \"whole actual physical original and current private reference step\")\n        reference_steps.append(inverse(original_step,current_step,item))\n    need(len(row[\"complete_original_cold_steps\"]) == 11\n         and row[\"original_job_timeout_minutes\"] == row[\"current_job_timeout_minutes\"] == 360\n         and row[\"original_native_session_timeout_seconds\"] == 7200\n         and row[\"original_pure_session_timeout_seconds\"] == 7200\n         and row[\"original_private_reference_timeout_seconds\"] == 7200,\n         \"all original cold stages and independent actual process budgets\")\n    need(set(row[\"complete_archive_includes\"]) >= set(row[\"original_archive_includes\"])\n         and row[\"all_original_cold_archive_selections_retained\"] is True,\n         \"every original cold source and output selection remains archived\")\n    return dict(**result,complete_original_cold_steps=row[\"complete_original_cold_steps\"],\n                complete_original_reference_step_inverses=reference_steps,\n                complete_archive_includes=row[\"complete_archive_includes\"],\n                full_current_workflow=identity(after),full_workflow_ledger=identity(inputs.read(ledger_path)))\n",
           "after": "def workflow_derivation(inputs, contract):\n    original_path = ROOT / contract[\"workflow_original\"]\n    current_path = ROOT / contract[\"workflow_paths\"][0]\n    ledger_path = ROOT / contract[\"workflow_paths\"][1]\n    row = json.loads(inputs.read(ledger_path))\n    need(row[\"schema\"] == \"heptatorch.scoped-main-typed-triangle.groups-workflow-edits.v1\"\n         and row[\"original_path\"] == contract[\"workflow_original\"]\n         and row[\"path\"] == contract[\"workflow_paths\"][0],\n         \"whole original and current seven-job workflow paths\")\n    before = inputs.read(original_path, contract[\"fixed_inputs\"][contract[\"workflow_original\"]])\n    after = inputs.read(current_path)\n    need(row[\"original_text\"].encode(\"utf-8\") == before,\n         \"whole original grouped workflow inverse image equals its physical source\")\n    result = inverse(before,after,row)\n    def jobs(raw):\n        text = raw.decode(\"utf-8\")\n        section = text[text.index(\"\\njobs:\\n\")+7:]\n        found = list(re.finditer(r\"(?m)^  ([a-z][a-z0-9-]*):\\n\",section))\n        need(len(found) == 7,\"all seven complete jobs in physical workflow\")\n        return {item.group(1):section[item.start():found[index+1].start() if index+1<len(found) else len(section)]\n                for index,item in enumerate(found)}\n    old_jobs,new_jobs = jobs(before),jobs(after)\n    expected_jobs = (\"cold-reference\",\"group-0\",\"group-1\",\"group-2\",\"group-3\",\"auxiliary\",\"join\")\n    need(tuple(old_jobs) == tuple(new_jobs) == expected_jobs\n         and set(row[\"complete_jobs\"]) == set(expected_jobs),\n         \"one common cold/reference producer, four whole-session producers, original auxiliaries and one final join\")\n    complete = {}\n    for name in expected_jobs:\n        old,current = old_jobs[name],new_jobs[name]\n        record = row[\"complete_jobs\"][name]\n        need(identity(old.encode()) == record[\"original\"]\n             and identity(current.encode()) == record[\"current\"]\n             and old.count(\"    timeout-minutes: 360\\n\") == current.count(\"    timeout-minutes: 360\\n\") == 1,\n             \"whole original/current job body and unchanged actual360min deadline\")\n        originals = re.findall(r\"(?m)^      - name: (.+)$\",old)\n        currents = re.findall(r\"(?m)^      - name: (.+)$\",current)\n        need(originals == record[\"original_step_names\"]\n             and currents == record[\"current_step_names\"]\n             and len(originals) == len(currents) == len(record[\"steps\"]),\n             \"every complete original and current step is represented exactly once\")\n        old_at,current_at,step_proofs = [],[],[]\n        for item in record[\"steps\"]:\n            first,last = item[\"original_text\"],item[\"current_text\"]\n            need(old.count(first) == current.count(last) == 1,\n                 \"each complete old/current workflow stage occurs once in its own job\")\n            old_at.append(old.index(first))\n            current_at.append(current.index(last))\n            step_proofs.append(inverse(first.encode(),last.encode(),item))\n        need(old_at == sorted(set(old_at)) and current_at == sorted(set(current_at)),\n             \"every complete original step keeps its order inside the same job\")\n        complete[name] = dict(original=record[\"original\"],current=record[\"current\"],\n                              complete_step_inverses=step_proofs)\n    need([len(row[\"complete_jobs\"][name][\"steps\"]) for name in expected_jobs] == [24,7,7,7,7,7,11]\n         and sum(len(value[\"steps\"]) for value in row[\"complete_jobs\"].values()) == 70\n         and row[\"native_group_timeout_seconds\"] == row[\"pure_group_timeout_seconds\"] ==\n             row[\"actual_reference_timeout_seconds\"] == 7200\n         and row[\"resource_native_and_pure_timeout_seconds\"] == 1800\n         and row[\"auxiliary_native_and_pure_timeout_seconds\"] == 600\n         and row[\"complete_original_session_count\"] == 194\n         and row[\"original_3104_numerical_population_changed\"] is False\n         and row[\"original_native_or_reference_receipts_projected\"] is False,\n         \"all original70 steps,194 complete sessions, private reference and independent process budgets\")\n    need(set(row[\"complete_archive_includes\"]) >= set(row[\"original_archive_includes\"])\n         and row[\"all_original_archive_selections_retained\"] is True\n         and row[\"entire_external_compiler_source_archived\"] is True\n         and row[\"complete_original_cold_replacement\"] == dict(\n             original_images=4,original_units_per_image=44,original_objects=176,original_children=180,\n             current_images=2,current_units_per_image=55,current_objects=110,current_children=112,\n             original_numerical_qualification_transferred=False),\n         \"whole archive selection policy and explicitly separate complete current double-cold image contract\")\n    return dict(**result,complete_jobs=complete,\n                complete_archive_includes=row[\"complete_archive_includes\"],\n                complete_original_cold_replacement=row[\"complete_original_cold_replacement\"],\n                full_current_workflow=identity(after),full_workflow_ledger=identity(inputs.read(ledger_path)))\n",
           "count": 1,
-          "input": {
-            "bytes": 21283,
-            "sha256": "bb0ef09313a7eb90813f2356cae73bb75d8545636fd50eb3284d5d5ec4894820"
-          },
-          "output": {
-            "bytes": 22713,
-            "sha256": "5189da85564dfcfaa91560a79f1f4c800aaa8c8858f60f4a39a828f2e87de430"
-          },
           "positions": [
             6797
           ],
           "inverse_positions": [
             6797
-          ]
+          ],
+          "input": {
+            "bytes": 21757,
+            "sha256": "6519fcdba2ffc3735d3046c49ea3983a7f148f198d6fe0a4eb7f1f2223245352"
+          },
+          "output": {
+            "bytes": 23187,
+            "sha256": "5f1c5d680d74b12a5d47b4f1f9b46894f9607220491797df0650b06be61c123f"
+          }
         },
         {
           "label": "new exact-schema physical source controls",
           "before": "def source_check(current_module=None):",
           "after": "def physical_source_controls(physical):\n    original = dict(bytes=7,sha256=\"0\"*64,mode=0o400,stat=dict(\n        st_dev=1,st_ino=2,st_mode=0o100400,st_size=7,st_mtime_ns=3,st_ctime_ns=4))\n    restored = physical.clone(original)\n    restored[\"stat\"].update(st_dev=5,st_ino=6,st_mtime_ns=7,st_ctime_ns=8)\n    before = physical.clone(original)\n    expected = dict(bytes=7,sha256=\"0\"*64,mode=0o400)\n    need(physical.same_file_map({\"file\":original},{\"file\":restored},physical.COLD_STAT,False,\"source-control\") ==\n         {\"file\":expected} and original == before,\n         \"declared restored physical differences preserve all whole content/mode fields and the original receipt\")\n    first,last = physical.clone(original),physical.clone(restored)\n    first[\"stat\"][\"st_nlink\"] = last[\"stat\"][\"st_nlink\"] = 1\n    need(physical.same_file_map({\"/root/file\":first},{\"/root/file\":last},physical.INPUT_STAT,True,\"input-control\") ==\n         {\"/root/file\":expected}, \"all seven current stat fields are retained separately from exact content\")\n    mutations = []\n    value = physical.clone(restored); value[\"bytes\"] = True\n    mutations.append((\"bool-bytes\",value))\n    value = physical.clone(restored); value[\"sha256\"] = \"0\"*63\n    mutations.append((\"short-sha\",value))\n    value = physical.clone(restored); value[\"sha256\"] = \"1\"*64\n    mutations.append((\"different-sha\",value))\n    value = physical.clone(restored); value[\"mode\"] = 0o500; value[\"stat\"][\"st_mode\"] = 0o100500\n    mutations.append((\"different-mode\",value))\n    value = physical.clone(restored); value[\"stat\"].pop(\"st_ctime_ns\")\n    mutations.append((\"missing-stat\",value))\n    value = physical.clone(restored); value[\"stat\"][\"unexpected\"] = 0\n    mutations.append((\"extra-stat\",value))\n    value = physical.clone(restored); value[\"unexpected\"] = 0\n    mutations.append((\"extra-fact\",value))\n    value = physical.clone(restored); value[\"stat\"][\"st_mode\"] = 0o040400\n    mutations.append((\"directory\",value))\n    value = physical.clone(restored); value[\"stat\"][\"st_size\"] = 8\n    mutations.append((\"size-mismatch\",value))\n    value = physical.clone(restored); value[\"stat\"][\"st_ino\"] = 6.0\n    mutations.append((\"float-inode\",value))\n    refused = []\n    for label,value in mutations:\n        try:\n            physical.same_file_map({\"file\":original},{\"file\":value},physical.COLD_STAT,False,label)\n        except ValueError:\n            refused.append(label)\n        else:\n            raise AssertionError(\"invalid physical source control accepted: \"+label)\n    for label,rows in ((\"missing-file\",{}),(\"extra-file\",{\"file\":restored,\"other\":restored}),\n                       (\"different-path\",{\"other\":restored}),(\"traversal\",{\"../file\":restored})):\n        try:\n            physical.same_file_map({\"file\":original},rows,physical.COLD_STAT,False,label)\n        except ValueError:\n            refused.append(label)\n        else:\n            raise AssertionError(\"invalid whole file map accepted: \"+label)\n    linked = physical.clone(last); linked[\"stat\"][\"st_nlink\"] = 2\n    try:\n        physical.file_fact(linked,physical.INPUT_STAT,\"linked-current\")\n    except ValueError:\n        refused.append(\"linked-current\")\n    else:\n        raise AssertionError(\"linked current input accepted\")\n    reports = {name:dict(report=dict(stat=dict(st_ino=9),Owner=dict(pointer=10),status=7),\n                        physical_report=physical.clone(original))\n               for name in (\"toolchain\",\"linker32\",\"linker16\")}\n    content = physical.tool_reports(reports,\"whole-reports\")\n    changed = physical.clone(reports)\n    changed[\"toolchain\"][\"report\"][\"Owner\"][\"pointer\"] = 11\n    changed[\"linker32\"][\"report\"][\"status\"] = 1\n    changed[\"linker16\"][\"report\"][\"stat\"][\"st_ino\"] = 12\n    need(physical.tool_reports(changed,\"different-original-report\") != content\n         and content[\"toolchain\"][\"report\"] == reports[\"toolchain\"][\"report\"]\n         and content[\"linker32\"][\"report\"] == reports[\"linker32\"][\"report\"]\n         and content[\"linker16\"][\"report\"] == reports[\"linker16\"][\"report\"]\n         and original == before and len(refused) == 15,\n         \"no recursive stat stripping or Owner/error/report projection is accepted\")\n    return dict(schema=\"heptatorch.scoped-main-typed-triangle.groups-physical-source-controls.v1\",\n        accepted_exact_schema_controls=2,rejected_controls=refused,\n        all_historical_receipts_unchanged=True,original_report_fields_never_projected=True,\n        Owner_pointer_values_never_projected=True,numerical_expectations_never_projected=True,\n        source_only=True,native_executed=False,Torch_executed=False)\n\n\ndef source_check(current_module=None):",
           "count": 1,
-          "input": {
-            "bytes": 22713,
-            "sha256": "5189da85564dfcfaa91560a79f1f4c800aaa8c8858f60f4a39a828f2e87de430"
-          },
-          "output": {
-            "bytes": 27311,
-            "sha256": "8f58cb08b96ee0ae7b6e4f426f4dea41702bf5bc4749adb43f64f5507e1e9090"
-          },
           "positions": [
             11912
           ],
           "inverse_positions": [
             11912
-          ]
+          ],
+          "input": {
+            "bytes": 23187,
+            "sha256": "5f1c5d680d74b12a5d47b4f1f9b46894f9607220491797df0650b06be61c123f"
+          },
+          "output": {
+            "bytes": 27785,
+            "sha256": "b50941df8864df06f26abdb7935e614789649a7e563f9ab85db3522007bd33cf"
+          }
         },
         {
           "label": "whole original full population and known actual activation HOLD",
           "before": "    need(contract[\"schema\"] == \"heptatorch.scoped-main-typed-triangle.case12-contract.v1\"\n         and contract[\"candidate\"] == dict(bytes=9367458,\n             sha256=\"fbf4f7c377506a0955b6d92794b6587fceffa585b756cf1fbfcb718e27d4b1ab\")\n         and contract[\"functions\"] == 2877 and contract[\"units\"] == 55\n         and contract[\"native_sessions\"] == 1 and contract[\"native_cases\"] == 16\n         and contract[\"target_case_index\"] == 12 and contract[\"session_index\"] == 0\n         and contract[\"committed_backward_calls\"] == 128\n         and contract[\"typed_backward_calls\"] == 96 and contract[\"legacy221_backward_calls\"] == 32\n         and contract[\"lifetime_phases\"] == 256\n         and contract[\"observer_corruption_controls_per_process\"] == 102\n         and contract[\"observer_corruption_phases_per_process\"] == 2\n         and contract[\"extra_format_controls_per_process\"] == 15\n         and contract[\"old_domain_refusals\"] == 32 and contract[\"original217_format_refusals\"] == 16\n         and contract[\"native_and_pure_processes\"] == 2 and contract[\"explicit_activation_frames\"] == 1\n         and contract[\"native_process_timeout_seconds\"] == 7200\n         and contract[\"pure_process_timeout_seconds\"] == 7200\n         and contract[\"private_reference_timeout_seconds\"] == 7200\n         and contract[\"base_collector_timeout_seconds\"] == 3600\n         and contract[\"full_reference_cases\"] == 3104 and contract[\"full_reference_backwards\"] == 24832\n         and contract[\"full_reference_phases\"] == 49664\n         and contract[\"host_request_version_translation\"] is False,\n         \"exact full first session, full original reference and unchanged current7200 budgets\")\n",
           "after": "    need(contract[\"schema\"] == \"heptatorch.scoped-main-typed-triangle.groups-contract.v1\"\n         and contract[\"candidate\"] == dict(bytes=9367458,\n             sha256=\"fbf4f7c377506a0955b6d92794b6587fceffa585b756cf1fbfcb718e27d4b1ab\")\n         and contract[\"functions\"] == 2877 and contract[\"units\"] == 55\n         and contract[\"native_sessions\"] == 194 and contract[\"native_cases\"] == 3104\n         and contract[\"session_chunk\"] == 16 and contract[\"group_count\"] == 4\n         and contract[\"group_sessions\"] == [49,49,48,48] and contract[\"group_cases\"] == [784,784,768,768]\n         and contract[\"committed_backward_calls\"] == 24832\n         and contract[\"typed_backward_calls\"] == 18624 and contract[\"legacy221_backward_calls\"] == 6208\n         and contract[\"lifetime_phases\"] == 49664\n         and contract[\"observer_corruption_controls_per_native_or_pure\"] == 102\n         and contract[\"observer_corruption_phases_per_native_or_pure\"] == 2\n         and contract[\"format_controls_per_session\"] == 15 and contract[\"total_format_controls\"] == 2910\n         and contract[\"old_domain_refusals\"] == 6208 and contract[\"original217_format_refusals\"] == 3104\n         and contract[\"main_native_and_pure_processes\"] == 8\n         and contract[\"auxiliary_native_and_pure_processes\"] == 4\n         and contract[\"main_activation_frames\"] == 194 and contract[\"resource_activation_frames\"] == 12\n         and contract[\"total_activation_frames\"] == 206 and contract[\"unactivated_auxiliary_frames\"] == 0\n         and contract[\"resource_sessions\"] == 12 and contract[\"resource_limits\"] == [20<<20,128<<20]\n         and contract[\"resource_allocation_failures\"] == contract[\"resource_backward_recoveries\"] == 96\n         and contract[\"resource_lifetime_phases\"] == 192\n         and contract[\"auxiliary_sessions\"] == 8 and contract[\"auxiliary_typed_backwards\"] == 48\n         and contract[\"auxiliary_lifetime_phases\"] == 128 and contract[\"auxiliary_refused_frames\"] == 208\n         and contract[\"total_native_children\"] == 214\n         and contract[\"native_process_timeout_seconds\"] == contract[\"pure_process_timeout_seconds\"] == 7200\n         and contract[\"private_reference_timeout_seconds\"] == 7200\n         and contract[\"resource_process_timeout_seconds\"] == 1800\n         and contract[\"auxiliary_process_timeout_seconds\"] == 600\n         and contract[\"base_collector_timeout_seconds\"] == 3600\n         and contract[\"full_reference_cases\"] == 3104 and contract[\"full_reference_backwards\"] == 24832\n         and contract[\"full_reference_phases\"] == 49664\n         and contract[\"host_request_version_translation\"] is False,\n         \"all original194 indivisible sessions, full3104 reference, resource12 and unactivated8 obligations\")\n    activation = contract[\"native_execution_activation\"]\n    need(activation[\"enabled\"] is False\n         and activation[\"status\"] == \"HOLD_UNTIL_REPAIRED_EXACT_IMAGE_NATIVE16_SUCCESS\"\n         and activation[\"known_failed_run\"] == 50107916794\n         and activation[\"known_failed_job\"] == 154496840254\n         and activation[\"known_failed_head\"] == \"cec9cf407c128da3c10651d56e9b0acbaa96cddb\"\n         and activation[\"required_candidate\"] == contract[\"candidate\"]\n         and activation[\"known_failure_reclassified\"] is False\n         and activation[\"source_models_substitute_for_native_success\"] is False,\n         \"full3104 native activation remains explicitly held after the actual same-image first16 failure\")\n",
           "count": 1,
-          "input": {
-            "bytes": 27311,
-            "sha256": "8f58cb08b96ee0ae7b6e4f426f4dea41702bf5bc4749adb43f64f5507e1e9090"
-          },
-          "output": {
-            "bytes": 29079,
-            "sha256": "c8737d7651764d63d78208de56b40c325829789522342be6c3d427bbfc7e386e"
-          },
           "positions": [
             17147
           ],
           "inverse_positions": [
             17147
-          ]
+          ],
+          "input": {
+            "bytes": 27785,
+            "sha256": "b50941df8864df06f26abdb7935e614789649a7e563f9ab85db3522007bd33cf"
+          },
+          "output": {
+            "bytes": 29553,
+            "sha256": "7b9902709704a0a5b5f5012e72413b3e8b955638f140d1985c6bc311e8c0503e"
+          }
         },
         {
           "label": "current complete live module population",
           "before": "    module_names = (\"cold_binding\",\"native_admission\",\"binding\",\"plan\",\"native\",\"replay\",\n                    \"reference\",\"launch\",\"qualify\")",
           "after": "    module_names = (\"physical\",\"cold_binding\",\"native_admission\",\"binding\",\"plan\",\"native\",\"replay\",\n                    \"reference\",\"resources\",\"negative\",\"transport\",\"custody\",\"launch\",\"groups\",\"qualify\")",
           "count": 1,
-          "input": {
-            "bytes": 29079,
-            "sha256": "c8737d7651764d63d78208de56b40c325829789522342be6c3d427bbfc7e386e"
-          },
-          "output": {
-            "bytes": 29144,
-            "sha256": "166fd55f09f681eded1f791ec86d436da0ee604c2193b762aeaf1c57638b654e"
-          },
           "positions": [
             21908
           ],
           "inverse_positions": [
             21908
-          ]
+          ],
+          "input": {
+            "bytes": 29553,
+            "sha256": "7b9902709704a0a5b5f5012e72413b3e8b955638f140d1985c6bc311e8c0503e"
+          },
+          "output": {
+            "bytes": 29618,
+            "sha256": "bf775e1bcf7959a21308cdf063b1276f5eb762d39893c9fac818d3942b5c0880"
+          }
         },
         {
           "label": "whole session grouping and unchanged auxiliary populations",
           "before": "    selection = plan.select(recipes,0)\n    controls = plan.controls()\n    need(plan.fixtures.cases() == recipes and len(recipes) == 3104\n         and selection[\"selected\"][\"indices\"] == list(range(16))\n         and selection[\"selected\"][\"starts\"] == [0]\n         and selection[\"selected\"][\"session_names\"] == [\"batch-0000\"]\n         and selection[\"selected\"][\"ids\"] == [row[\"id\"] for row in recipes[:16]]\n         and selection[\"target_case_index\"] == 12\n         and selection[\"entire_original_session_preserved\"] is True\n         and selection[\"complete3104_native_qualification\"] is False\n         and controls[\"whole_reference_rows_consumed\"] == 3104\n         and len(controls[\"rejected\"]) == 7,\n         \"all original cases0..15 retain their full prehistory and the whole3104 reference EOF\")\n",
           "after": "    selections = [plan.select(recipes,group) for group in range(4)]\n    controls = plan.controls()\n    need(plan.fixtures.cases() == recipes and len(recipes) == 3104\n         and [row[\"selected\"][\"selected_sessions\"] for row in selections] == [49,49,48,48]\n         and [row[\"selected\"][\"selected_cases\"] for row in selections] == [784,784,768,768]\n         and sorted(index for row in selections for index in row[\"selected\"][\"indices\"]) == list(range(3104))\n         and sorted(start for row in selections for start in row[\"selected\"][\"starts\"]) == list(range(0,3104,16))\n         and all(row[\"historical_original2492_partition_retained\"] is True\n                 and row[\"actual_production_functions\"] == 2877\n                 and row[\"actual_production_source\"] == contract[\"candidate\"]\n                 and row[\"entire_original16_case_sessions_preserved\"] is True\n                 and row[\"old_native_qualification_transferred\"] is False for row in selections)\n         and controls[\"whole_reference_rows_consumed_per_group\"] == 3104\n         and len(controls[\"rejected\"]) == 7,\n         \"all194 complete original16-case sessions and four whole3104 reference EOFs\")\n    physical_controls = physical_source_controls(modules[\"physical\"])\n    resources,negative = modules[\"resources\"],modules[\"negative\"]\n    resource_rows = resources.resource_population()\n    auxiliary_rows = negative.domain_fixtures.cases()\n    need(len(resource_rows) == 12 and len(auxiliary_rows) == 8\n         and {row[\"limit\"] for row in resource_rows} == {20<<20,128<<20}\n         and resources.NATIVE_SUCCESS == \"PASS_NATIVE_TYPED2877_RESOURCE12_COMPLETE_LIFETIMES\"\n         and resources.REPLAY_SUCCESS == \"PASS_COMPLETE_TYPED2877_RESOURCE12_PHYSICAL_READBACK\"\n         and negative.NATIVE_SUCCESS == \"PASS_NATIVE_TYPED2877_NONCONTIGUOUS8_VALUES_AND_REFUSALS\"\n         and negative.REPLAY_SUCCESS == \"PASS_COMPLETE_TYPED2877_NONCONTIGUOUS8_PHYSICAL_READBACK\",\n         \"whole actual resource12 and unactivated8 source populations retain their distinct native/pure gates\")\n",
           "count": 1,
-          "input": {
-            "bytes": 29144,
-            "sha256": "166fd55f09f681eded1f791ec86d436da0ee604c2193b762aeaf1c57638b654e"
-          },
-          "output": {
-            "bytes": 30397,
-            "sha256": "f5d5b6bab1d76f7c0447d38cf174a62d7266775104a8acfc9252ed5ce3be5359"
-          },
           "positions": [
-            22779
+            23180
           ],
           "inverse_positions": [
-            22779
-          ]
+            23180
+          ],
+          "input": {
+            "bytes": 29618,
+            "sha256": "bf775e1bcf7959a21308cdf063b1276f5eb762d39893c9fac818d3942b5c0880"
+          },
+          "output": {
+            "bytes": 30871,
+            "sha256": "f0d4631ae187cc0200016a37cd0dde08c5041dd9f6bf724415512dc585ff7f1c"
+          }
         },
         {
           "label": "whole exact original12 supervised stage argv",
           "before": "    ordinary = Path(\"/ordinary-source-plan\")\n    stages = modules[\"launch\"].stages(ordinary/\"cold/native-pair/a/native/heptatorch\",\n        ordinary/\"cold/native-pair/result.json\",ordinary/\"evidence/typed-reference/observed\",\n        ordinary/\"session\")\n    need([row[0] for row in stages] == [\"native\",\"replay\"]\n         and [row[3] for row in stages] == [7200,7200]\n         and [row[1] for row in stages] == [HERE/\"native.py\",HERE/\"replay.py\"]\n         and all(row[2][-2:] == [\"--session-index\",\"0\"] for row in stages),\n         \"the exact original session0 native/pure entry argv and two independent7200 deadlines\")\n",
           "after": "    ordinary = Path(\"/ordinary-source-plan\")\n    stages = []\n    for group in range(4):\n        planned = modules[\"launch\"].stages(ordinary/\"cold/native-pair/a/native/heptatorch\",\n            ordinary/\"cold/native-pair/result.json\",ordinary/\"evidence/typed-reference/observed\",\n            ordinary/(\"group-\"+str(group)),ordinary/\"evidence/domain-reference/observed\",\"group\",group)\n        need([row[0] for row in planned] == [\"native\",\"replay\"]\n             and [row[3] for row in planned] == [7200,7200]\n             and [row[1] for row in planned] == [HERE/\"native.py\",HERE/\"replay.py\"]\n             and all(row[2][-2:] == [\"--group-index\",str(group)] for row in planned),\n             \"whole two original7200 processes for this complete selected group\")\n        stages.extend(planned)\n    auxiliary_stages = modules[\"launch\"].stages(ordinary/\"cold/native-pair/a/native/heptatorch\",\n        ordinary/\"cold/native-pair/result.json\",ordinary/\"evidence/typed-reference/observed\",\n        ordinary/\"auxiliary\",ordinary/\"evidence/domain-reference/observed\",\"auxiliary\")\n    need([row[0] for row in auxiliary_stages] ==\n             [\"negative-native\",\"negative-replay\",\"resources-native\",\"resources-replay\"]\n         and [row[3] for row in auxiliary_stages] == [600,600,1800,1800]\n         and [row[1] for row in auxiliary_stages] ==\n             [HERE/\"negative.py\",HERE/\"negative.py\",HERE/\"resources.py\",HERE/\"resources.py\"],\n         \"all four original auxiliary numerical/physical stages retain their own strict deadlines\")\n    stages.extend(auxiliary_stages)\n",
           "count": 1,
-          "input": {
-            "bytes": 30397,
-            "sha256": "f5d5b6bab1d76f7c0447d38cf174a62d7266775104a8acfc9252ed5ce3be5359"
-          },
-          "output": {
-            "bytes": 31339,
-            "sha256": "84a4619a2480286f97d96c7bc0f8a7431f8211d80d4437b771e73dd4e3539f6f"
-          },
           "positions": [
-            27864
+            28265
           ],
           "inverse_positions": [
-            27864
-          ]
+            28265
+          ],
+          "input": {
+            "bytes": 30871,
+            "sha256": "f0d4631ae187cc0200016a37cd0dde08c5041dd9f6bf724415512dc585ff7f1c"
+          },
+          "output": {
+            "bytes": 31813,
+            "sha256": "4eb3dfe5f870408c5af16e719dc88c3bac8fb7453b1a6f8ba596504b831a4af5"
+          }
         },
         {
           "label": "current source-check schema",
           "before": "schema=\"heptatorch.scoped-main-typed-triangle.case12-source-check.v1\"",
           "after": "schema=\"heptatorch.scoped-main-typed-triangle.groups-source-check.v1\"",
           "count": 1,
-          "input": {
-            "bytes": 31339,
-            "sha256": "84a4619a2480286f97d96c7bc0f8a7431f8211d80d4437b771e73dd4e3539f6f"
-          },
-          "output": {
-            "bytes": 31339,
-            "sha256": "4c563bb5cbff372321283fce1ef83ff20c03ec3fa12617e99890643b93e3ef94"
-          },
           "positions": [
-            29573
+            29974
           ],
           "inverse_positions": [
-            29573
-          ]
+            29974
+          ],
+          "input": {
+            "bytes": 31813,
+            "sha256": "4eb3dfe5f870408c5af16e719dc88c3bac8fb7453b1a6f8ba596504b831a4af5"
+          },
+          "output": {
+            "bytes": 31813,
+            "sha256": "701e891e78af79d1d27fa44a716bf2a57cf6684609afb7e4a3c7d0dd3a2f758b"
+          }
         },
         {
           "label": "current source-check status",
           "before": "status=\"PASS_COMPLETE_TYPED2877_ORIGINAL_SESSION0_SOURCE_ONLY\"",
           "after": "status=\"PASS_COMPLETE_TYPED2877_FULL3104_GROUPS_SOURCE_ONLY\"",
           "count": 1,
-          "input": {
-            "bytes": 31339,
-            "sha256": "4c563bb5cbff372321283fce1ef83ff20c03ec3fa12617e99890643b93e3ef94"
-          },
-          "output": {
-            "bytes": 31337,
-            "sha256": "adc5d5ee2eb03ca8e288e27c7adfb38fe4f8bc61fbae3d74085bb2bbfcc4b2fb"
-          },
           "positions": [
-            29652
+            30053
           ],
           "inverse_positions": [
-            29652
-          ]
+            30053
+          ],
+          "input": {
+            "bytes": 31813,
+            "sha256": "701e891e78af79d1d27fa44a716bf2a57cf6684609afb7e4a3c7d0dd3a2f758b"
+          },
+          "output": {
+            "bytes": 31811,
+            "sha256": "acb09054e983542da11d33c4373d604ad6cd0410b4f9da9f2a902753ddf8f53f"
+          }
         },
         {
           "label": "whole group and physical controls returned",
           "before": "        complete_original_session_selection=selection,source_selection_controls=controls,",
           "after": "        complete_original_session_selections=selections,source_selection_controls=controls,\n        complete_physical_source_controls=physical_controls,\n        native_execution_activation=activation,\n        complete_resource_population=resource_rows,complete_unactivated_auxiliary_population=auxiliary_rows,",
           "count": 1,
-          "input": {
-            "bytes": 31337,
-            "sha256": "adc5d5ee2eb03ca8e288e27c7adfb38fe4f8bc61fbae3d74085bb2bbfcc4b2fb"
-          },
-          "output": {
-            "bytes": 31557,
-            "sha256": "e55decdc43f0073d07b24b67d9b51255de7bc27699ef3c5db24f5470f525789b"
-          },
           "positions": [
-            30148
+            30622
           ],
           "inverse_positions": [
-            30148
-          ]
+            30622
+          ],
+          "input": {
+            "bytes": 31811,
+            "sha256": "acb09054e983542da11d33c4373d604ad6cd0410b4f9da9f2a902753ddf8f53f"
+          },
+          "output": {
+            "bytes": 32031,
+            "sha256": "aab8f8cfd97eda7066e9fcda803bc008898b24315139f71f85c9b95e7217fbb7"
+          }
         },
         {
           "label": "actual original resource field name",
           "before": "{row[\"limit\"] for row in resource_rows}",
           "after": "{row[\"address_limit\"] for row in resource_rows}",
           "count": 1,
-          "input": {
-            "bytes": 31557,
-            "sha256": "e55decdc43f0073d07b24b67d9b51255de7bc27699ef3c5db24f5470f525789b"
-          },
-          "output": {
-            "bytes": 31565,
-            "sha256": "ea41a369a6978484f030a31fcef7ea2a8e28e896e136061eac4fac1530346811"
-          },
           "positions": [
-            24267
+            24668
           ],
           "inverse_positions": [
-            24267
-          ]
+            24668
+          ],
+          "input": {
+            "bytes": 32031,
+            "sha256": "aab8f8cfd97eda7066e9fcda803bc008898b24315139f71f85c9b95e7217fbb7"
+          },
+          "output": {
+            "bytes": 32039,
+            "sha256": "daff9ae5442e5afe97882c74340a9b5993b2291ea13533ddd09569252b546853"
+          }
         },
         {
           "label": "whole authored physical schema and every current source identity",
           "before": "    helper_path = ROOT / \"tests/typed_triangle_session_groups_v1/source.py\"\n",
           "after": "    need(set(ledger[\"current_files\"]) == set(common.LOCAL_NAMES) - {\"contract.json\",\"source-edits.json\"},\n         \"all complete current source identities without circular self pins\")\n    for name, expected in ledger[\"current_files\"].items():\n        inputs.read(HERE/name,expected)\n    need(set(ledger[\"complete_authored_sources\"]) == {\"physical.py\"},\n         \"one complete new exact-schema physical adapter\")\n    authored = ledger[\"complete_authored_sources\"][\"physical.py\"]\n    physical_raw = inputs.read(HERE/\"physical.py\",authored[\"identity\"])\n    need(physical_raw == authored[\"source\"].encode(\"utf-8\")\n         and complete_definition_inventory(physical_raw) == authored[\"complete_definitions\"],\n         \"whole authored physical file and every complete actual lexical definition\")\n    helper_path = ROOT / \"tests/typed_triangle_session_groups_v1/source.py\"\n",
           "count": 1,
-          "input": {
-            "bytes": 31565,
-            "sha256": "ea41a369a6978484f030a31fcef7ea2a8e28e896e136061eac4fac1530346811"
-          },
-          "output": {
-            "bytes": 32355,
-            "sha256": "c90f149d94f840560b9d4559f191ec0a97e0853b09ad85a39674a8db23bdc876"
-          },
           "positions": [
             6177
           ],
           "inverse_positions": [
             6177
-          ]
+          ],
+          "input": {
+            "bytes": 32039,
+            "sha256": "daff9ae5442e5afe97882c74340a9b5993b2291ea13533ddd09569252b546853"
+          },
+          "output": {
+            "bytes": 32829,
+            "sha256": "57084f34e84df8290ca99e301b73413e23b3730f9b641c647f0043adccaa51a6"
+          }
         },
         {
           "label": "actual workflow activation HOLD is part of source admission",
           "before": "    complete = {}\n    for name in expected_jobs:",
           "after": "    need(new_jobs[\"cold-reference\"].count(\"    if: ${{ false }}\\n\") == 1,\n         \"the known first16 native failure keeps the new large native workflow explicitly disabled\")\n    complete = {}\n    for name in expected_jobs:",
           "count": 1,
-          "input": {
-            "bytes": 32355,
-            "sha256": "c90f149d94f840560b9d4559f191ec0a97e0853b09ad85a39674a8db23bdc876"
-          },
-          "output": {
-            "bytes": 32530,
-            "sha256": "93ef6968cce57bc17c2dc446da30d8e72bfb3b85821dc30e9356fca7e067d8c4"
-          },
           "positions": [
             9253
           ],
           "inverse_positions": [
             9253
-          ]
+          ],
+          "input": {
+            "bytes": 32829,
+            "sha256": "57084f34e84df8290ca99e301b73413e23b3730f9b641c647f0043adccaa51a6"
+          },
+          "output": {
+            "bytes": 33004,
+            "sha256": "f76edc614c647f3f68f31f0019b6faf55bc7d5f893a390788b6e90cbefdb05f9"
+          }
         },
         {
           "label": "current whole dependency propagation from common.py",
           "before": "4feaa07c4da47d6384d0fe9237bbe7fb72c11875b58e45593cb0a97e500d27a2",
           "after": "384f49f24c58b0fdbc2ce9bbca1063fce1fee9751779ab1d85569417ab3fe6bf",
           "count": 1,
-          "input": {
-            "bytes": 32530,
-            "sha256": "93ef6968cce57bc17c2dc446da30d8e72bfb3b85821dc30e9356fca7e067d8c4"
-          },
-          "output": {
-            "bytes": 32530,
-            "sha256": "e55dcc909a87bd5ac402413fe521be50059d3fa4ad08cee6d740cdee427b9083"
-          },
           "positions": [
             413
           ],
           "inverse_positions": [
             413
-          ]
+          ],
+          "input": {
+            "bytes": 33004,
+            "sha256": "f76edc614c647f3f68f31f0019b6faf55bc7d5f893a390788b6e90cbefdb05f9"
+          },
+          "output": {
+            "bytes": 33004,
+            "sha256": "d3082bbbb7fcb9dd84a3e3e11eb6a7e2ff9a708df27c9394533f2997da4d1049"
+          }
         },
         {
           "label": "whole original job dependency headers retained under the single explicit HOLD",
           "before": "        record = row[\"complete_jobs\"][name]\n        need(identity(old.encode())",
           "after": "        record = row[\"complete_jobs\"][name]\n        original_header = old[:old.index(\"      - name:\")]\n        current_header = current[:current.index(\"      - name:\")]\n        expected_header = (original_header.replace(\"    runs-on:\", \"    if: ${{ false }}\\n    runs-on:\",1)\n                           if name == \"cold-reference\" else original_header)\n        need(current_header == expected_header,\n             \"the complete original job environment, dependency needs and outputs remain unchanged\")\n        need(identity(old.encode())",
           "count": 1,
-          "input": {
-            "bytes": 32530,
-            "sha256": "e55dcc909a87bd5ac402413fe521be50059d3fa4ad08cee6d740cdee427b9083"
-          },
-          "output": {
-            "bytes": 32988,
-            "sha256": "daa5c2a3e7fc50610c756fd4866d2f2e854f194ab37801a94e2002a6e5685c94"
-          },
           "positions": [
             9529
           ],
           "inverse_positions": [
             9529
-          ]
+          ],
+          "input": {
+            "bytes": 33004,
+            "sha256": "d3082bbbb7fcb9dd84a3e3e11eb6a7e2ff9a708df27c9394533f2997da4d1049"
+          },
+          "output": {
+            "bytes": 33462,
+            "sha256": "38bcde35f25fb9169fb25082b7200ba5b38778fd0916780be889f7b42b69f01e"
+          }
         }
       ],
       "complete_original_definitions": {
@@ -5889,8 +5889,8 @@
           "sha256": "8b9633a73c067a0a8bc0febcf8633c6cd683440e2a8850402fbddaf5e38e6e89"
         },
         "source_check": {
-          "bytes": 10280,
-          "sha256": "a1bd5e54c682860c6f4f6e6c5fbe373798f3ba7caa0267d492f4552f6d6eee26"
+          "bytes": 10754,
+          "sha256": "b5bab99f5e8d9c42f4200ea28b6fc4ee84fec2ce4a2706362c130c76efd07b30"
         },
         "main": {
           "bytes": 478,
@@ -5935,8 +5935,8 @@
           "sha256": "3aeb96f23eac08875d35dabecf3d5205d826b393931ed695d23b4492ff99ceb7"
         },
         "source_check": {
-          "bytes": 14534,
-          "sha256": "3e8db4ddf4decf4a88250069dbf523a4480e9b14866a7f48fb42cec6689224cd"
+          "bytes": 15008,
+          "sha256": "a9c1955eea476b119b366c3d0e020b467e32f0b5ad436696fe6b2860ddaabf53"
         },
         "main": {
           "bytes": 478,
@@ -5969,7 +5969,524 @@
           "sha256": "8a3180a97a269fc95aad4371a14e0079095caca6c62732efc50bccdd6cdae8e8"
         }
       },
-      "whole_forward_position_and_global_inverse": true
+      "whole_forward_position_and_global_inverse": true,
+      "historical_original_ref": "88a77926b24999c9119588f37fca0f6194cc5ece",
+      "historical_parent_derivation": {
+        "path": "tests/scoped_main_typed_triangle_groups_v1/check.py",
+        "original_path": "tests/scoped_main_typed_triangle_case12_v1/check.py",
+        "original_ref": "88a77926b24999c9119588f37fca0f6194cc5ece",
+        "original": {
+          "bytes": 21186,
+          "sha256": "871de8acdd90e8f3ef48969137b07f22dec4a158491410d58b2b15c3447775b4"
+        },
+        "current": {
+          "bytes": 32988,
+          "sha256": "daa5c2a3e7fc50610c756fd4866d2f2e854f194ab37801a94e2002a6e5685c94"
+        },
+        "original_text": "#!/usr/bin/env python3\n\"\"\"Admit the whole original first session, full3104 reference and exact typed2877 receiving sources.\"\"\"\nimport argparse\nimport ast\nimport hashlib\nimport importlib.util\nimport json\nfrom pathlib import Path\nimport re\nimport sys\n\nHERE = Path(__file__).resolve().parent\nROOT = HERE.parents[1]\n_path = HERE / \"common.py\"\n_raw = _path.read_bytes()\nif hashlib.sha256(_raw).hexdigest() != \"87086da566a5f2af97c79d8b191a179252bddc94b50b5a5b89c09dbf049dbee1\":\n    raise AssertionError(\"whole auxiliary custody and actual CodeType helper\")\n_spec = importlib.util.spec_from_file_location(\"typed2877_auxiliary_source_common\", _path)\ncommon = importlib.util.module_from_spec(_spec)\nexec(compile(_raw, str(_path), \"exec\", dont_inherit=True, optimize=0), common.__dict__)\nif _path.read_bytes() != _raw:\n    raise AssertionError(\"whole common changed during source-check import\")\nneed, identity = common.need, common.identity\n\n\ndef definitions(raw):\n    lines=raw.decode(\"utf-8\").splitlines(keepends=True)\n    tree=ast.parse(raw)\n    result={}\n    def walk(node,scope):\n        for child in ast.iter_child_nodes(node):\n            if isinstance(child,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef)):\n                name=\".\".join((*scope,child.name))\n                need(name not in result,\"one complete lexical qualified definition: \"+name)\n                start=min([child.lineno,*[value.lineno for value in child.decorator_list]])\n                result[name]=\"\".join(lines[start-1:child.end_lineno]).encode(\"utf-8\")\n                walk(child,(*scope,child.name))\n            else:\n                walk(child,scope)\n    walk(tree,())\n    return result\n\n\ndef positions(source,part):\n    need(bool(part),\"nonempty whole inverse context\")\n    found=[]\n    at=source.find(part)\n    while at >= 0:\n        found.append(at)\n        at=source.find(part,at+1)\n    return found\n\n\ndef inverse(original,current,record):\n    need(identity(original) == record[\"original\"] and identity(current) == record[\"current\"],\n         \"both entire source identities before all forward/position/global inverse stages\")\n    derived=original\n    for row in record[\"edits\"]:\n        before,after=row[\"before\"].encode(\"utf-8\"),row[\"after\"].encode(\"utf-8\")\n        wanted=positions(derived,before)\n        need(type(row[\"count\"]) is int and row[\"count\"] > 0\n             and identity(derived) == row[\"input\"] and wanted == row[\"positions\"]\n             and len(wanted) == row[\"count\"],\"all original edit positions and complete input\")\n        derived=derived.replace(before,after)\n        expected=[p+i*(len(after)-len(before)) for i,p in enumerate(wanted)]\n        need(identity(derived) == row[\"output\"] and expected == row[\"inverse_positions\"]\n             and positions(derived,after) == expected,\n             \"all complete edited output and exact reverse-context positions\")\n    need(derived == current,\"whole forward reconstruction\")\n    restored=current\n    for row in reversed(record[\"edits\"]):\n        before,after=row[\"before\"].encode(\"utf-8\"),row[\"after\"].encode(\"utf-8\")\n        need(identity(restored) == row[\"output\"] and positions(restored,after) == row[\"inverse_positions\"],\n             \"complete reverse stage identity and all occurrences\")\n        positional=restored\n        for at in reversed(row[\"inverse_positions\"]):\n            need(positional[at:at+len(after)] == after,\"exact recorded reverse context\")\n            positional=positional[:at]+before+positional[at+len(after):]\n        global_inverse=restored.replace(after,before)\n        need(positional == global_inverse and identity(positional) == row[\"input\"],\n             \"whole recorded-position and global literal inverses agree\")\n        restored=positional\n    need(restored == original,\"entire exact original source restored\")\n    return dict(original=identity(original),current=identity(current),\n                complete_edits=len(record[\"edits\"]),whole_forward=True,\n                whole_position_inverse=True,whole_global_inverse=True)\n\n\ndef complete_definition_inventory(raw):\n    return {name:identity(body) for name,body in definitions(raw).items()}\n\n\ndef physical_derivations(inputs, ledger):\n    need(ledger[\"schema\"] == \"heptatorch.scoped-main-typed-triangle.case12-source-edits.v1\"\n         and ledger[\"original_numerical_expected_results_changed\"] is False\n         and ledger[\"host_request_version_translation\"] is False,\n         \"whole source derivations with unchanged actual requests and expected results\")\n    wanted = {\"common.py\", \"cold_binding.py\", \"native_admission.py\", \"binding.py\",\n              \"plan.py\", \"native.py\", \"replay.py\", \"reference.py\", \"launch.py\", \"qualify.py\", \"check.py\"}\n    need({row[\"path\"] for row in ledger[\"whole_sources\"]}\n         == {(HERE/name).relative_to(ROOT).as_posix() for name in wanted},\n         \"all eleven complete physical source ancestor derivations\")\n    records = {}\n    for row in ledger[\"whole_sources\"]:\n        original = inputs.read(ROOT / row[\"original_path\"], row[\"original\"])\n        current = inputs.read(ROOT / row[\"path\"], row[\"current\"])\n        need(original == row[\"original_text\"].encode(\"utf-8\"),\n             \"whole original inverse image equals the actual fixed physical ancestor\")\n        proof = inverse(original,current,row)\n        before, after = definitions(original), definitions(current)\n        need(complete_definition_inventory(original) == row[\"complete_original_definitions\"]\n             and complete_definition_inventory(current) == row[\"complete_current_definitions\"],\n             \"complete decorator-aware ancestor and current lexical definition inventories\")\n        preserved = {name:identity(body) for name,body in before.items()\n                     if after.get(name) == body}\n        need(preserved == row[\"preserved_complete_definitions\"],\n             \"every declared preserved complete function/class body remains byte-identical\")\n        records[row[\"path\"]] = dict(**proof, preserved_complete_definitions=preserved,\n            original_definitions=len(before),current_definitions=len(after))\n    helper_path = ROOT / \"tests/typed_triangle_session_groups_v1/source.py\"\n    helper_raw = inputs.read(helper_path)\n    helpers = definitions(helper_raw)\n    actual = definitions(inputs.read(Path(__file__).resolve()))\n    need(set(ledger[\"whole_helper_transplants\"]) == {\"definitions\",\"positions\",\"inverse\"},\n         \"all original full definition and independent inverse helpers\")\n    for name, expected in ledger[\"whole_helper_transplants\"].items():\n        need(helpers[name] == actual[name] and identity(helpers[name]) == expected,\n             \"whole original helper body retained: \" + name)\n    return records\n\n\ndef workflow_derivation(inputs, contract):\n    original_path = ROOT / contract[\"workflow_original\"]\n    current_path = ROOT / contract[\"workflow_paths\"][0]\n    ledger_path = ROOT / contract[\"workflow_paths\"][1]\n    row = json.loads(inputs.read(ledger_path))\n    need(row[\"schema\"] == \"heptatorch.scoped-main-typed-triangle.case12-workflow-edits.v1\"\n         and row[\"original_path\"] == contract[\"workflow_original\"]\n         and row[\"path\"] == contract[\"workflow_paths\"][0],\n         \"exact complete original and current receiving workflow paths\")\n    before = inputs.read(original_path, contract[\"fixed_inputs\"][contract[\"workflow_original\"]])\n    after = inputs.read(current_path)\n    need(row[\"original_text\"].encode(\"utf-8\") == before,\n         \"whole original cold workflow inverse image matches its physical source\")\n    result = inverse(before,after,row)\n    for item in row[\"complete_original_cold_steps\"]:\n        need(item[\"before\"] in before.decode(\"utf-8\")\n             and item[\"after\"] in after.decode(\"utf-8\")\n             and identity(item[\"before\"].encode()) == item[\"original\"]\n             and identity(item[\"after\"].encode()) == item[\"current\"],\n             \"every whole original cold stage remains accounted\")\n    cold_before_positions = [before.index(item[\"before\"].encode()) for item in row[\"complete_original_cold_steps\"]]\n    cold_after_positions = [after.index(item[\"after\"].encode()) for item in row[\"complete_original_cold_steps\"]]\n    need(cold_before_positions == sorted(set(cold_before_positions))\n         and cold_after_positions == sorted(set(cold_after_positions))\n         and len(re.findall(rb\"(?m)^      -(?:\\n| name:)\",after)) == 21\n         and before.count(b\"    timeout-minutes: 360\\n\") == after.count(b\"    timeout-minutes: 360\\n\") == 1,\n         \"all eleven original complete cold stages retain order inside the exact twenty-one-stage360min job\")\n    reference_workflow = inputs.read(ROOT/contract[\"reference_workflow_original\"],\n                                    contract[\"fixed_inputs\"][contract[\"reference_workflow_original\"]])\n    need(len(row[\"complete_original_reference_steps\"]) == 7,\n         \"all five original full3104 reference stages and both complete post-session custody repetitions\")\n    reference_steps = []\n    for item in row[\"complete_original_reference_steps\"]:\n        original_step,current_step = item[\"original_text\"].encode(),item[\"current_text\"].encode()\n        need(original_step in reference_workflow and current_step in after,\n             \"whole actual physical original and current private reference step\")\n        reference_steps.append(inverse(original_step,current_step,item))\n    need(len(row[\"complete_original_cold_steps\"]) == 11\n         and row[\"original_job_timeout_minutes\"] == row[\"current_job_timeout_minutes\"] == 360\n         and row[\"original_native_session_timeout_seconds\"] == 7200\n         and row[\"original_pure_session_timeout_seconds\"] == 7200\n         and row[\"original_private_reference_timeout_seconds\"] == 7200,\n         \"all original cold stages and independent actual process budgets\")\n    need(set(row[\"complete_archive_includes\"]) >= set(row[\"original_archive_includes\"])\n         and row[\"all_original_cold_archive_selections_retained\"] is True,\n         \"every original cold source and output selection remains archived\")\n    return dict(**result,complete_original_cold_steps=row[\"complete_original_cold_steps\"],\n                complete_original_reference_step_inverses=reference_steps,\n                complete_archive_includes=row[\"complete_archive_includes\"],\n                full_current_workflow=identity(after),full_workflow_ledger=identity(inputs.read(ledger_path)))\n\n\ndef source_check(current_module=None):\n    current_module = sys.modules[__name__] if current_module is None else current_module\n    need(current_module.source_check is source_check and current_module.__file__ == __file__,\n         \"actual complete source-check module and its own global environment\")\n    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode\n         and not sys.flags.optimize and sys.implementation.name == \"cpython\"\n         and sys.version_info[:2] == (3,12), \"unoptimized isolated CPython3.12\")\n    inputs = common.Inputs()\n    contract = inputs.json(HERE / \"contract.json\")\n    need(contract[\"schema\"] == \"heptatorch.scoped-main-typed-triangle.case12-contract.v1\"\n         and contract[\"candidate\"] == dict(bytes=9367458,\n             sha256=\"fbf4f7c377506a0955b6d92794b6587fceffa585b756cf1fbfcb718e27d4b1ab\")\n         and contract[\"functions\"] == 2877 and contract[\"units\"] == 55\n         and contract[\"native_sessions\"] == 1 and contract[\"native_cases\"] == 16\n         and contract[\"target_case_index\"] == 12 and contract[\"session_index\"] == 0\n         and contract[\"committed_backward_calls\"] == 128\n         and contract[\"typed_backward_calls\"] == 96 and contract[\"legacy221_backward_calls\"] == 32\n         and contract[\"lifetime_phases\"] == 256\n         and contract[\"observer_corruption_controls_per_process\"] == 102\n         and contract[\"observer_corruption_phases_per_process\"] == 2\n         and contract[\"extra_format_controls_per_process\"] == 15\n         and contract[\"old_domain_refusals\"] == 32 and contract[\"original217_format_refusals\"] == 16\n         and contract[\"native_and_pure_processes\"] == 2 and contract[\"explicit_activation_frames\"] == 1\n         and contract[\"native_process_timeout_seconds\"] == 7200\n         and contract[\"pure_process_timeout_seconds\"] == 7200\n         and contract[\"private_reference_timeout_seconds\"] == 7200\n         and contract[\"base_collector_timeout_seconds\"] == 3600\n         and contract[\"full_reference_cases\"] == 3104 and contract[\"full_reference_backwards\"] == 24832\n         and contract[\"full_reference_phases\"] == 49664\n         and contract[\"host_request_version_translation\"] is False,\n         \"exact full first session, full original reference and unchanged current7200 budgets\")\n    need({path.name for path in HERE.iterdir() if path.is_file()} == set(common.LOCAL_NAMES)\n         and set(contract[\"local_inputs\"]) == set(common.LOCAL_NAMES) - {\"contract.json\"},\n         \"every physical receiving file and every cycle-free whole local pin\")\n    before = common.source_inventory()\n    for relative, fact in before.items():\n        raw = inputs.read(ROOT / relative, fact)\n        if relative.endswith(\".py\"):\n            compile(raw,str(ROOT/relative),\"exec\",dont_inherit=True,optimize=0)\n    ledger = inputs.json(HERE / \"source-edits.json\")\n    derivations = physical_derivations(inputs,ledger)\n    workflow = workflow_derivation(inputs,contract)\n    original_path = ROOT / \"tests/typed_triangle_session_groups_v1/source.py\"\n    original = common.load(original_path,\"typed2877_case12_complete_original_source_guard\",\n        contract[\"fixed_inputs\"][original_path.relative_to(ROOT).as_posix()])\n    original_proof = original.check()\n    need(original_proof[\"status\"] == \"PASS_COMPLETE_EXPLICIT2492_TYPED3104_SESSION_GROUP_SOURCE_ONLY\"\n         and original_proof[\"native_executed\"] is False and original_proof[\"Torch_executed\"] is False\n         and original_proof[\"public_qualification\"] == \"HOLD\",\n         \"whole original typed3104 numerical/source gates without transferring native qualification\")\n    module_names = (\"cold_binding\",\"native_admission\",\"binding\",\"plan\",\"native\",\"replay\",\n                    \"reference\",\"launch\",\"qualify\")\n    modules, codes = {},{}\n    for name in module_names:\n        path = HERE / (name + \".py\")\n        module = common.load(path,\"typed2877_case12_actual_\"+name,contract[\"local_inputs\"][name+\".py\"])\n        modules[name] = module\n        codes[name] = common.actual_code(module,path,inputs.read(path))\n    codes[\"common\"] = common.actual_code(common,HERE/\"common.py\",inputs.read(HERE/\"common.py\"))\n    codes[\"check\"] = common.actual_code(current_module,Path(__file__).resolve(),inputs.read(Path(__file__).resolve()))\n    native,replay,plan = (modules[name] for name in (\"native\",\"replay\",\"plan\"))\n    program = native.program\n    recipes = program.fixtures.cases()\n    selection = plan.select(recipes,0)\n    controls = plan.controls()\n    need(plan.fixtures.cases() == recipes and len(recipes) == 3104\n         and selection[\"selected\"][\"indices\"] == list(range(16))\n         and selection[\"selected\"][\"starts\"] == [0]\n         and selection[\"selected\"][\"session_names\"] == [\"batch-0000\"]\n         and selection[\"selected\"][\"ids\"] == [row[\"id\"] for row in recipes[:16]]\n         and selection[\"target_case_index\"] == 12\n         and selection[\"entire_original_session_preserved\"] is True\n         and selection[\"complete3104_native_qualification\"] is False\n         and controls[\"whole_reference_rows_consumed\"] == 3104\n         and len(controls[\"rejected\"]) == 7,\n         \"all original cases0..15 retain their full prehistory and the whole3104 reference EOF\")\n    original_native = definitions(inputs.read(ROOT/\"tests/typed_triangle_session_groups_v1/native.py\"))\n    original_replay = definitions(inputs.read(ROOT/\"tests/typed_triangle_session_groups_v1/replay.py\"))\n    current_native = definitions(inputs.read(HERE/\"native.py\"))\n    current_replay = definitions(inputs.read(HERE/\"replay.py\"))\n    for name in (\"actual_process\",\"dump\",\"source_copies\"):\n        need(original_native[name] == current_native[name],\n             \"whole original native executable/process/source helper retained: \"+name)\n    for name in (\"inventory\",\"expected_entry\",\"bind_process\"):\n        need(original_replay[name] == current_replay[name],\n             \"whole original pure process and source helper retained: \"+name)\n    old_plan = definitions(inputs.read(ROOT/\"tests/typed_triangle_session_groups_v1/plan.py\"))\n    new_plan = definitions(inputs.read(HERE/\"plan.py\"))\n    for name in (\"need\",\"digest\",\"initialized_owner\",\"partition\",\"selected_rows\",\"require_counts\"):\n        need(old_plan[name] == new_plan[name],\n             \"whole original full-reference/session/initialization/count predicate retained: \"+name)\n    old_final = definitions(inputs.read(ROOT/\"tests/typed_triangle_session_groups_v1/qualify.py\"))\n    new_final = definitions(inputs.read(HERE/\"qualify.py\"))\n    for name in (\"inventory\",\"bind_stream\",\"bind_inventory\",\"final_case_stream\"):\n        need(old_final[name] == new_final[name],\n             \"whole original final file/result/reference predicate retained: \"+name)\n    need(program.invalid() == (221,3,99,0,0,0,0,0)\n         and native.activation.ACTIVATE == plan.ACTIVATION == (60028,1,1,225,0,0,0,0)\n         and native.activation.ACTIVATE == replay.activation.ACTIVATE,\n         \"original late status7 request and separate actual225 activation remain unchanged\")\n    census = program.predicate_census(program)\n    entry = program.predicates.assert_actual_module(native)\n    need(entry == replay.expected_entry(HERE/\"native.py\"),\n         \"all nineteen fields of every actual native-entry CodeType equal the independent pure expectation\")\n    budget_path = ROOT/\"tests/typed_triangle_reference_budget_v1/check.py\"\n    budget = common.load(budget_path,\"typed2877_case12_original_reference_budget_source\",\n                         contract[\"fixed_inputs\"][budget_path.relative_to(ROOT).as_posix()])\n    budget_proof = budget.check()\n    need(budget_proof[\"status\"] == \"PASS_COMPLETE_TYPED3104_HOST_BUDGET7200_SOURCE_CONTROLS\"\n         and budget_proof[\"cases\"] == 3104 and budget_proof[\"source_only\"] is True\n         and budget_proof[\"actual_timeout_seconds\"] == 7200\n         and budget_proof[\"original_timeout_seconds\"] == 3600\n         and len(budget_proof[\"rejected_controls\"]) == 5\n         and budget_proof[\"actual_reference_or_native_executed\"] is False\n         and budget_proof[\"complete_original_collector_derivation\"][\"complete_original_source_inverse\"] is True,\n         \"the complete original reference-budget source check and all five real CodeType/receipt controls\")\n    ordinary = Path(\"/ordinary-source-plan\")\n    stages = modules[\"launch\"].stages(ordinary/\"cold/native-pair/a/native/heptatorch\",\n        ordinary/\"cold/native-pair/result.json\",ordinary/\"evidence/typed-reference/observed\",\n        ordinary/\"session\")\n    need([row[0] for row in stages] == [\"native\",\"replay\"]\n         and [row[3] for row in stages] == [7200,7200]\n         and [row[1] for row in stages] == [HERE/\"native.py\",HERE/\"replay.py\"]\n         and all(row[2][-2:] == [\"--session-index\",\"0\"] for row in stages),\n         \"the exact original session0 native/pure entry argv and two independent7200 deadlines\")\n    need(common.source_inventory() == before,\"every fixed/current source and workflow byte remains unchanged\")\n    inputs.finish()\n    return dict(schema=\"heptatorch.scoped-main-typed-triangle.case12-source-check.v1\",\n        status=\"PASS_COMPLETE_TYPED2877_ORIGINAL_SESSION0_SOURCE_ONLY\",\n        candidate=contract[\"candidate\"],functions=2877,units=55,\n        application_sources=before,complete_original_source_gate=original_proof,\n        complete_physical_derivations=derivations,complete_workflow_derivation=workflow,\n        complete_actual_module_code=codes,actual_original_numerical_predicates=census,\n        actual_native_entry_predicates=entry,complete_original3104_coverage=program.fixtures.coverage(recipes),\n        complete_original_session_selection=selection,source_selection_controls=controls,\n        complete_original_reference_budget_source_gate=budget_proof,\n        exact_stage_argv=[dict(name=name,path=str(path),argv=argv,timeout_seconds=timeout)\n                          for name,path,argv,timeout in stages],\n        native_executed=False,compiler_executed=False,Torch_executed=False,\n        actual_reference_collected=False,runtime_qualified=False,\n        old_native_qualification_transferred=False,complete_3104_qualified=False,\n        historical2492_prestate_identity_claimed=False,\n        full_pytorch_rewrite_complete=False,public_qualification=\"HOLD\")\n\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--output\",type=Path,required=True)\n    args = parser.parse_args()\n    report = source_check()\n    args.output.parent.mkdir(parents=True,exist_ok=True)\n    with args.output.open(\"x\") as stream:\n        stream.write(common.canonical(report)+\"\\n\")\n    print(common.canonical({key:report[key] for key in\n        (\"status\",\"functions\",\"units\",\"native_executed\",\"public_qualification\")}))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "edits": [
+          {
+            "label": "whole group source-admission description",
+            "before": "\"\"\"Admit the whole original first session, full3104 reference and exact typed2877 receiving sources.\"\"\"",
+            "after": "\"\"\"Admit all194 original sessions, full3104 reference, resource12, unactivated8 and exact typed2877 sources.\"\"\"",
+            "count": 1,
+            "input": {
+              "bytes": 21186,
+              "sha256": "871de8acdd90e8f3ef48969137b07f22dec4a158491410d58b2b15c3447775b4"
+            },
+            "output": {
+              "bytes": 21194,
+              "sha256": "5377f148829efe5e7899d6a36ad9fb5088dedff07c36008acbfcd39dece2a1ec"
+            },
+            "positions": [
+              23
+            ],
+            "inverse_positions": [
+              23
+            ]
+          },
+          {
+            "label": "complete current common identity",
+            "before": "87086da566a5f2af97c79d8b191a179252bddc94b50b5a5b89c09dbf049dbee1",
+            "after": "4feaa07c4da47d6384d0fe9237bbe7fb72c11875b58e45593cb0a97e500d27a2",
+            "count": 1,
+            "input": {
+              "bytes": 21194,
+              "sha256": "5377f148829efe5e7899d6a36ad9fb5088dedff07c36008acbfcd39dece2a1ec"
+            },
+            "output": {
+              "bytes": 21194,
+              "sha256": "21eb5f63efa9d53d0296adcc5e370c6133edd90255b970f2249253ffcbabbc74"
+            },
+            "positions": [
+              413
+            ],
+            "inverse_positions": [
+              413
+            ]
+          },
+          {
+            "label": "current physical source-ledger schema",
+            "before": "\"heptatorch.scoped-main-typed-triangle.case12-source-edits.v1\"",
+            "after": "\"heptatorch.scoped-main-typed-triangle.groups-source-edits.v1\"",
+            "count": 1,
+            "input": {
+              "bytes": 21194,
+              "sha256": "21eb5f63efa9d53d0296adcc5e370c6133edd90255b970f2249253ffcbabbc74"
+            },
+            "output": {
+              "bytes": 21194,
+              "sha256": "14c94882664d3502c6895a79481f8d46887acd5a7a175a671893db7819f4020d"
+            },
+            "positions": [
+              4213
+            ],
+            "inverse_positions": [
+              4213
+            ]
+          },
+          {
+            "label": "all16 current complete physical source ancestors",
+            "before": "    wanted = {\"common.py\", \"cold_binding.py\", \"native_admission.py\", \"binding.py\",\n              \"plan.py\", \"native.py\", \"replay.py\", \"reference.py\", \"launch.py\", \"qualify.py\", \"check.py\"}",
+            "after": "    wanted = {\"common.py\", \"cold_binding.py\", \"native_admission.py\", \"binding.py\",\n              \"plan.py\", \"native.py\", \"replay.py\", \"reference.py\", \"resources.py\", \"negative.py\",\n              \"transport.py\", \"custody.py\", \"launch.py\", \"groups.py\", \"qualify.py\", \"check.py\"}",
+            "count": 1,
+            "input": {
+              "bytes": 21194,
+              "sha256": "14c94882664d3502c6895a79481f8d46887acd5a7a175a671893db7819f4020d"
+            },
+            "output": {
+              "bytes": 21282,
+              "sha256": "f8864cbb46881fb4d37df06221c1763c91a0924ad0d14f12d70de8dd6bd94ec9"
+            },
+            "positions": [
+              4507
+            ],
+            "inverse_positions": [
+              4507
+            ]
+          },
+          {
+            "label": "complete source ancestry census wording",
+            "before": "\"all eleven complete physical source ancestor derivations\"",
+            "after": "\"all sixteen complete physical source ancestor derivations\"",
+            "count": 1,
+            "input": {
+              "bytes": 21282,
+              "sha256": "f8864cbb46881fb4d37df06221c1763c91a0924ad0d14f12d70de8dd6bd94ec9"
+            },
+            "output": {
+              "bytes": 21283,
+              "sha256": "bb0ef09313a7eb90813f2356cae73bb75d8545636fd50eb3284d5d5ec4894820"
+            },
+            "positions": [
+              4926
+            ],
+            "inverse_positions": [
+              4926
+            ]
+          },
+          {
+            "label": "whole seven-job workflow and each original stage inverse",
+            "before": "def workflow_derivation(inputs, contract):\n    original_path = ROOT / contract[\"workflow_original\"]\n    current_path = ROOT / contract[\"workflow_paths\"][0]\n    ledger_path = ROOT / contract[\"workflow_paths\"][1]\n    row = json.loads(inputs.read(ledger_path))\n    need(row[\"schema\"] == \"heptatorch.scoped-main-typed-triangle.case12-workflow-edits.v1\"\n         and row[\"original_path\"] == contract[\"workflow_original\"]\n         and row[\"path\"] == contract[\"workflow_paths\"][0],\n         \"exact complete original and current receiving workflow paths\")\n    before = inputs.read(original_path, contract[\"fixed_inputs\"][contract[\"workflow_original\"]])\n    after = inputs.read(current_path)\n    need(row[\"original_text\"].encode(\"utf-8\") == before,\n         \"whole original cold workflow inverse image matches its physical source\")\n    result = inverse(before,after,row)\n    for item in row[\"complete_original_cold_steps\"]:\n        need(item[\"before\"] in before.decode(\"utf-8\")\n             and item[\"after\"] in after.decode(\"utf-8\")\n             and identity(item[\"before\"].encode()) == item[\"original\"]\n             and identity(item[\"after\"].encode()) == item[\"current\"],\n             \"every whole original cold stage remains accounted\")\n    cold_before_positions = [before.index(item[\"before\"].encode()) for item in row[\"complete_original_cold_steps\"]]\n    cold_after_positions = [after.index(item[\"after\"].encode()) for item in row[\"complete_original_cold_steps\"]]\n    need(cold_before_positions == sorted(set(cold_before_positions))\n         and cold_after_positions == sorted(set(cold_after_positions))\n         and len(re.findall(rb\"(?m)^      -(?:\\n| name:)\",after)) == 21\n         and before.count(b\"    timeout-minutes: 360\\n\") == after.count(b\"    timeout-minutes: 360\\n\") == 1,\n         \"all eleven original complete cold stages retain order inside the exact twenty-one-stage360min job\")\n    reference_workflow = inputs.read(ROOT/contract[\"reference_workflow_original\"],\n                                    contract[\"fixed_inputs\"][contract[\"reference_workflow_original\"]])\n    need(len(row[\"complete_original_reference_steps\"]) == 7,\n         \"all five original full3104 reference stages and both complete post-session custody repetitions\")\n    reference_steps = []\n    for item in row[\"complete_original_reference_steps\"]:\n        original_step,current_step = item[\"original_text\"].encode(),item[\"current_text\"].encode()\n        need(original_step in reference_workflow and current_step in after,\n             \"whole actual physical original and current private reference step\")\n        reference_steps.append(inverse(original_step,current_step,item))\n    need(len(row[\"complete_original_cold_steps\"]) == 11\n         and row[\"original_job_timeout_minutes\"] == row[\"current_job_timeout_minutes\"] == 360\n         and row[\"original_native_session_timeout_seconds\"] == 7200\n         and row[\"original_pure_session_timeout_seconds\"] == 7200\n         and row[\"original_private_reference_timeout_seconds\"] == 7200,\n         \"all original cold stages and independent actual process budgets\")\n    need(set(row[\"complete_archive_includes\"]) >= set(row[\"original_archive_includes\"])\n         and row[\"all_original_cold_archive_selections_retained\"] is True,\n         \"every original cold source and output selection remains archived\")\n    return dict(**result,complete_original_cold_steps=row[\"complete_original_cold_steps\"],\n                complete_original_reference_step_inverses=reference_steps,\n                complete_archive_includes=row[\"complete_archive_includes\"],\n                full_current_workflow=identity(after),full_workflow_ledger=identity(inputs.read(ledger_path)))\n",
+            "after": "def workflow_derivation(inputs, contract):\n    original_path = ROOT / contract[\"workflow_original\"]\n    current_path = ROOT / contract[\"workflow_paths\"][0]\n    ledger_path = ROOT / contract[\"workflow_paths\"][1]\n    row = json.loads(inputs.read(ledger_path))\n    need(row[\"schema\"] == \"heptatorch.scoped-main-typed-triangle.groups-workflow-edits.v1\"\n         and row[\"original_path\"] == contract[\"workflow_original\"]\n         and row[\"path\"] == contract[\"workflow_paths\"][0],\n         \"whole original and current seven-job workflow paths\")\n    before = inputs.read(original_path, contract[\"fixed_inputs\"][contract[\"workflow_original\"]])\n    after = inputs.read(current_path)\n    need(row[\"original_text\"].encode(\"utf-8\") == before,\n         \"whole original grouped workflow inverse image equals its physical source\")\n    result = inverse(before,after,row)\n    def jobs(raw):\n        text = raw.decode(\"utf-8\")\n        section = text[text.index(\"\\njobs:\\n\")+7:]\n        found = list(re.finditer(r\"(?m)^  ([a-z][a-z0-9-]*):\\n\",section))\n        need(len(found) == 7,\"all seven complete jobs in physical workflow\")\n        return {item.group(1):section[item.start():found[index+1].start() if index+1<len(found) else len(section)]\n                for index,item in enumerate(found)}\n    old_jobs,new_jobs = jobs(before),jobs(after)\n    expected_jobs = (\"cold-reference\",\"group-0\",\"group-1\",\"group-2\",\"group-3\",\"auxiliary\",\"join\")\n    need(tuple(old_jobs) == tuple(new_jobs) == expected_jobs\n         and set(row[\"complete_jobs\"]) == set(expected_jobs),\n         \"one common cold/reference producer, four whole-session producers, original auxiliaries and one final join\")\n    complete = {}\n    for name in expected_jobs:\n        old,current = old_jobs[name],new_jobs[name]\n        record = row[\"complete_jobs\"][name]\n        need(identity(old.encode()) == record[\"original\"]\n             and identity(current.encode()) == record[\"current\"]\n             and old.count(\"    timeout-minutes: 360\\n\") == current.count(\"    timeout-minutes: 360\\n\") == 1,\n             \"whole original/current job body and unchanged actual360min deadline\")\n        originals = re.findall(r\"(?m)^      - name: (.+)$\",old)\n        currents = re.findall(r\"(?m)^      - name: (.+)$\",current)\n        need(originals == record[\"original_step_names\"]\n             and currents == record[\"current_step_names\"]\n             and len(originals) == len(currents) == len(record[\"steps\"]),\n             \"every complete original and current step is represented exactly once\")\n        old_at,current_at,step_proofs = [],[],[]\n        for item in record[\"steps\"]:\n            first,last = item[\"original_text\"],item[\"current_text\"]\n            need(old.count(first) == current.count(last) == 1,\n                 \"each complete old/current workflow stage occurs once in its own job\")\n            old_at.append(old.index(first))\n            current_at.append(current.index(last))\n            step_proofs.append(inverse(first.encode(),last.encode(),item))\n        need(old_at == sorted(set(old_at)) and current_at == sorted(set(current_at)),\n             \"every complete original step keeps its order inside the same job\")\n        complete[name] = dict(original=record[\"original\"],current=record[\"current\"],\n                              complete_step_inverses=step_proofs)\n    need([len(row[\"complete_jobs\"][name][\"steps\"]) for name in expected_jobs] == [24,7,7,7,7,7,11]\n         and sum(len(value[\"steps\"]) for value in row[\"complete_jobs\"].values()) == 70\n         and row[\"native_group_timeout_seconds\"] == row[\"pure_group_timeout_seconds\"] ==\n             row[\"actual_reference_timeout_seconds\"] == 7200\n         and row[\"resource_native_and_pure_timeout_seconds\"] == 1800\n         and row[\"auxiliary_native_and_pure_timeout_seconds\"] == 600\n         and row[\"complete_original_session_count\"] == 194\n         and row[\"original_3104_numerical_population_changed\"] is False\n         and row[\"original_native_or_reference_receipts_projected\"] is False,\n         \"all original70 steps,194 complete sessions, private reference and independent process budgets\")\n    need(set(row[\"complete_archive_includes\"]) >= set(row[\"original_archive_includes\"])\n         and row[\"all_original_archive_selections_retained\"] is True\n         and row[\"entire_external_compiler_source_archived\"] is True\n         and row[\"complete_original_cold_replacement\"] == dict(\n             original_images=4,original_units_per_image=44,original_objects=176,original_children=180,\n             current_images=2,current_units_per_image=55,current_objects=110,current_children=112,\n             original_numerical_qualification_transferred=False),\n         \"whole archive selection policy and explicitly separate complete current double-cold image contract\")\n    return dict(**result,complete_jobs=complete,\n                complete_archive_includes=row[\"complete_archive_includes\"],\n                complete_original_cold_replacement=row[\"complete_original_cold_replacement\"],\n                full_current_workflow=identity(after),full_workflow_ledger=identity(inputs.read(ledger_path)))\n",
+            "count": 1,
+            "input": {
+              "bytes": 21283,
+              "sha256": "bb0ef09313a7eb90813f2356cae73bb75d8545636fd50eb3284d5d5ec4894820"
+            },
+            "output": {
+              "bytes": 22713,
+              "sha256": "5189da85564dfcfaa91560a79f1f4c800aaa8c8858f60f4a39a828f2e87de430"
+            },
+            "positions": [
+              6797
+            ],
+            "inverse_positions": [
+              6797
+            ]
+          },
+          {
+            "label": "new exact-schema physical source controls",
+            "before": "def source_check(current_module=None):",
+            "after": "def physical_source_controls(physical):\n    original = dict(bytes=7,sha256=\"0\"*64,mode=0o400,stat=dict(\n        st_dev=1,st_ino=2,st_mode=0o100400,st_size=7,st_mtime_ns=3,st_ctime_ns=4))\n    restored = physical.clone(original)\n    restored[\"stat\"].update(st_dev=5,st_ino=6,st_mtime_ns=7,st_ctime_ns=8)\n    before = physical.clone(original)\n    expected = dict(bytes=7,sha256=\"0\"*64,mode=0o400)\n    need(physical.same_file_map({\"file\":original},{\"file\":restored},physical.COLD_STAT,False,\"source-control\") ==\n         {\"file\":expected} and original == before,\n         \"declared restored physical differences preserve all whole content/mode fields and the original receipt\")\n    first,last = physical.clone(original),physical.clone(restored)\n    first[\"stat\"][\"st_nlink\"] = last[\"stat\"][\"st_nlink\"] = 1\n    need(physical.same_file_map({\"/root/file\":first},{\"/root/file\":last},physical.INPUT_STAT,True,\"input-control\") ==\n         {\"/root/file\":expected}, \"all seven current stat fields are retained separately from exact content\")\n    mutations = []\n    value = physical.clone(restored); value[\"bytes\"] = True\n    mutations.append((\"bool-bytes\",value))\n    value = physical.clone(restored); value[\"sha256\"] = \"0\"*63\n    mutations.append((\"short-sha\",value))\n    value = physical.clone(restored); value[\"sha256\"] = \"1\"*64\n    mutations.append((\"different-sha\",value))\n    value = physical.clone(restored); value[\"mode\"] = 0o500; value[\"stat\"][\"st_mode\"] = 0o100500\n    mutations.append((\"different-mode\",value))\n    value = physical.clone(restored); value[\"stat\"].pop(\"st_ctime_ns\")\n    mutations.append((\"missing-stat\",value))\n    value = physical.clone(restored); value[\"stat\"][\"unexpected\"] = 0\n    mutations.append((\"extra-stat\",value))\n    value = physical.clone(restored); value[\"unexpected\"] = 0\n    mutations.append((\"extra-fact\",value))\n    value = physical.clone(restored); value[\"stat\"][\"st_mode\"] = 0o040400\n    mutations.append((\"directory\",value))\n    value = physical.clone(restored); value[\"stat\"][\"st_size\"] = 8\n    mutations.append((\"size-mismatch\",value))\n    value = physical.clone(restored); value[\"stat\"][\"st_ino\"] = 6.0\n    mutations.append((\"float-inode\",value))\n    refused = []\n    for label,value in mutations:\n        try:\n            physical.same_file_map({\"file\":original},{\"file\":value},physical.COLD_STAT,False,label)\n        except ValueError:\n            refused.append(label)\n        else:\n            raise AssertionError(\"invalid physical source control accepted: \"+label)\n    for label,rows in ((\"missing-file\",{}),(\"extra-file\",{\"file\":restored,\"other\":restored}),\n                       (\"different-path\",{\"other\":restored}),(\"traversal\",{\"../file\":restored})):\n        try:\n            physical.same_file_map({\"file\":original},rows,physical.COLD_STAT,False,label)\n        except ValueError:\n            refused.append(label)\n        else:\n            raise AssertionError(\"invalid whole file map accepted: \"+label)\n    linked = physical.clone(last); linked[\"stat\"][\"st_nlink\"] = 2\n    try:\n        physical.file_fact(linked,physical.INPUT_STAT,\"linked-current\")\n    except ValueError:\n        refused.append(\"linked-current\")\n    else:\n        raise AssertionError(\"linked current input accepted\")\n    reports = {name:dict(report=dict(stat=dict(st_ino=9),Owner=dict(pointer=10),status=7),\n                        physical_report=physical.clone(original))\n               for name in (\"toolchain\",\"linker32\",\"linker16\")}\n    content = physical.tool_reports(reports,\"whole-reports\")\n    changed = physical.clone(reports)\n    changed[\"toolchain\"][\"report\"][\"Owner\"][\"pointer\"] = 11\n    changed[\"linker32\"][\"report\"][\"status\"] = 1\n    changed[\"linker16\"][\"report\"][\"stat\"][\"st_ino\"] = 12\n    need(physical.tool_reports(changed,\"different-original-report\") != content\n         and content[\"toolchain\"][\"report\"] == reports[\"toolchain\"][\"report\"]\n         and content[\"linker32\"][\"report\"] == reports[\"linker32\"][\"report\"]\n         and content[\"linker16\"][\"report\"] == reports[\"linker16\"][\"report\"]\n         and original == before and len(refused) == 15,\n         \"no recursive stat stripping or Owner/error/report projection is accepted\")\n    return dict(schema=\"heptatorch.scoped-main-typed-triangle.groups-physical-source-controls.v1\",\n        accepted_exact_schema_controls=2,rejected_controls=refused,\n        all_historical_receipts_unchanged=True,original_report_fields_never_projected=True,\n        Owner_pointer_values_never_projected=True,numerical_expectations_never_projected=True,\n        source_only=True,native_executed=False,Torch_executed=False)\n\n\ndef source_check(current_module=None):",
+            "count": 1,
+            "input": {
+              "bytes": 22713,
+              "sha256": "5189da85564dfcfaa91560a79f1f4c800aaa8c8858f60f4a39a828f2e87de430"
+            },
+            "output": {
+              "bytes": 27311,
+              "sha256": "8f58cb08b96ee0ae7b6e4f426f4dea41702bf5bc4749adb43f64f5507e1e9090"
+            },
+            "positions": [
+              11912
+            ],
+            "inverse_positions": [
+              11912
+            ]
+          },
+          {
+            "label": "whole original full population and known actual activation HOLD",
+            "before": "    need(contract[\"schema\"] == \"heptatorch.scoped-main-typed-triangle.case12-contract.v1\"\n         and contract[\"candidate\"] == dict(bytes=9367458,\n             sha256=\"fbf4f7c377506a0955b6d92794b6587fceffa585b756cf1fbfcb718e27d4b1ab\")\n         and contract[\"functions\"] == 2877 and contract[\"units\"] == 55\n         and contract[\"native_sessions\"] == 1 and contract[\"native_cases\"] == 16\n         and contract[\"target_case_index\"] == 12 and contract[\"session_index\"] == 0\n         and contract[\"committed_backward_calls\"] == 128\n         and contract[\"typed_backward_calls\"] == 96 and contract[\"legacy221_backward_calls\"] == 32\n         and contract[\"lifetime_phases\"] == 256\n         and contract[\"observer_corruption_controls_per_process\"] == 102\n         and contract[\"observer_corruption_phases_per_process\"] == 2\n         and contract[\"extra_format_controls_per_process\"] == 15\n         and contract[\"old_domain_refusals\"] == 32 and contract[\"original217_format_refusals\"] == 16\n         and contract[\"native_and_pure_processes\"] == 2 and contract[\"explicit_activation_frames\"] == 1\n         and contract[\"native_process_timeout_seconds\"] == 7200\n         and contract[\"pure_process_timeout_seconds\"] == 7200\n         and contract[\"private_reference_timeout_seconds\"] == 7200\n         and contract[\"base_collector_timeout_seconds\"] == 3600\n         and contract[\"full_reference_cases\"] == 3104 and contract[\"full_reference_backwards\"] == 24832\n         and contract[\"full_reference_phases\"] == 49664\n         and contract[\"host_request_version_translation\"] is False,\n         \"exact full first session, full original reference and unchanged current7200 budgets\")\n",
+            "after": "    need(contract[\"schema\"] == \"heptatorch.scoped-main-typed-triangle.groups-contract.v1\"\n         and contract[\"candidate\"] == dict(bytes=9367458,\n             sha256=\"fbf4f7c377506a0955b6d92794b6587fceffa585b756cf1fbfcb718e27d4b1ab\")\n         and contract[\"functions\"] == 2877 and contract[\"units\"] == 55\n         and contract[\"native_sessions\"] == 194 and contract[\"native_cases\"] == 3104\n         and contract[\"session_chunk\"] == 16 and contract[\"group_count\"] == 4\n         and contract[\"group_sessions\"] == [49,49,48,48] and contract[\"group_cases\"] == [784,784,768,768]\n         and contract[\"committed_backward_calls\"] == 24832\n         and contract[\"typed_backward_calls\"] == 18624 and contract[\"legacy221_backward_calls\"] == 6208\n         and contract[\"lifetime_phases\"] == 49664\n         and contract[\"observer_corruption_controls_per_native_or_pure\"] == 102\n         and contract[\"observer_corruption_phases_per_native_or_pure\"] == 2\n         and contract[\"format_controls_per_session\"] == 15 and contract[\"total_format_controls\"] == 2910\n         and contract[\"old_domain_refusals\"] == 6208 and contract[\"original217_format_refusals\"] == 3104\n         and contract[\"main_native_and_pure_processes\"] == 8\n         and contract[\"auxiliary_native_and_pure_processes\"] == 4\n         and contract[\"main_activation_frames\"] == 194 and contract[\"resource_activation_frames\"] == 12\n         and contract[\"total_activation_frames\"] == 206 and contract[\"unactivated_auxiliary_frames\"] == 0\n         and contract[\"resource_sessions\"] == 12 and contract[\"resource_limits\"] == [20<<20,128<<20]\n         and contract[\"resource_allocation_failures\"] == contract[\"resource_backward_recoveries\"] == 96\n         and contract[\"resource_lifetime_phases\"] == 192\n         and contract[\"auxiliary_sessions\"] == 8 and contract[\"auxiliary_typed_backwards\"] == 48\n         and contract[\"auxiliary_lifetime_phases\"] == 128 and contract[\"auxiliary_refused_frames\"] == 208\n         and contract[\"total_native_children\"] == 214\n         and contract[\"native_process_timeout_seconds\"] == contract[\"pure_process_timeout_seconds\"] == 7200\n         and contract[\"private_reference_timeout_seconds\"] == 7200\n         and contract[\"resource_process_timeout_seconds\"] == 1800\n         and contract[\"auxiliary_process_timeout_seconds\"] == 600\n         and contract[\"base_collector_timeout_seconds\"] == 3600\n         and contract[\"full_reference_cases\"] == 3104 and contract[\"full_reference_backwards\"] == 24832\n         and contract[\"full_reference_phases\"] == 49664\n         and contract[\"host_request_version_translation\"] is False,\n         \"all original194 indivisible sessions, full3104 reference, resource12 and unactivated8 obligations\")\n    activation = contract[\"native_execution_activation\"]\n    need(activation[\"enabled\"] is False\n         and activation[\"status\"] == \"HOLD_UNTIL_REPAIRED_EXACT_IMAGE_NATIVE16_SUCCESS\"\n         and activation[\"known_failed_run\"] == 50107916794\n         and activation[\"known_failed_job\"] == 154496840254\n         and activation[\"known_failed_head\"] == \"cec9cf407c128da3c10651d56e9b0acbaa96cddb\"\n         and activation[\"required_candidate\"] == contract[\"candidate\"]\n         and activation[\"known_failure_reclassified\"] is False\n         and activation[\"source_models_substitute_for_native_success\"] is False,\n         \"full3104 native activation remains explicitly held after the actual same-image first16 failure\")\n",
+            "count": 1,
+            "input": {
+              "bytes": 27311,
+              "sha256": "8f58cb08b96ee0ae7b6e4f426f4dea41702bf5bc4749adb43f64f5507e1e9090"
+            },
+            "output": {
+              "bytes": 29079,
+              "sha256": "c8737d7651764d63d78208de56b40c325829789522342be6c3d427bbfc7e386e"
+            },
+            "positions": [
+              17147
+            ],
+            "inverse_positions": [
+              17147
+            ]
+          },
+          {
+            "label": "current complete live module population",
+            "before": "    module_names = (\"cold_binding\",\"native_admission\",\"binding\",\"plan\",\"native\",\"replay\",\n                    \"reference\",\"launch\",\"qualify\")",
+            "after": "    module_names = (\"physical\",\"cold_binding\",\"native_admission\",\"binding\",\"plan\",\"native\",\"replay\",\n                    \"reference\",\"resources\",\"negative\",\"transport\",\"custody\",\"launch\",\"groups\",\"qualify\")",
+            "count": 1,
+            "input": {
+              "bytes": 29079,
+              "sha256": "c8737d7651764d63d78208de56b40c325829789522342be6c3d427bbfc7e386e"
+            },
+            "output": {
+              "bytes": 29144,
+              "sha256": "166fd55f09f681eded1f791ec86d436da0ee604c2193b762aeaf1c57638b654e"
+            },
+            "positions": [
+              21908
+            ],
+            "inverse_positions": [
+              21908
+            ]
+          },
+          {
+            "label": "whole session grouping and unchanged auxiliary populations",
+            "before": "    selection = plan.select(recipes,0)\n    controls = plan.controls()\n    need(plan.fixtures.cases() == recipes and len(recipes) == 3104\n         and selection[\"selected\"][\"indices\"] == list(range(16))\n         and selection[\"selected\"][\"starts\"] == [0]\n         and selection[\"selected\"][\"session_names\"] == [\"batch-0000\"]\n         and selection[\"selected\"][\"ids\"] == [row[\"id\"] for row in recipes[:16]]\n         and selection[\"target_case_index\"] == 12\n         and selection[\"entire_original_session_preserved\"] is True\n         and selection[\"complete3104_native_qualification\"] is False\n         and controls[\"whole_reference_rows_consumed\"] == 3104\n         and len(controls[\"rejected\"]) == 7,\n         \"all original cases0..15 retain their full prehistory and the whole3104 reference EOF\")\n",
+            "after": "    selections = [plan.select(recipes,group) for group in range(4)]\n    controls = plan.controls()\n    need(plan.fixtures.cases() == recipes and len(recipes) == 3104\n         and [row[\"selected\"][\"selected_sessions\"] for row in selections] == [49,49,48,48]\n         and [row[\"selected\"][\"selected_cases\"] for row in selections] == [784,784,768,768]\n         and sorted(index for row in selections for index in row[\"selected\"][\"indices\"]) == list(range(3104))\n         and sorted(start for row in selections for start in row[\"selected\"][\"starts\"]) == list(range(0,3104,16))\n         and all(row[\"historical_original2492_partition_retained\"] is True\n                 and row[\"actual_production_functions\"] == 2877\n                 and row[\"actual_production_source\"] == contract[\"candidate\"]\n                 and row[\"entire_original16_case_sessions_preserved\"] is True\n                 and row[\"old_native_qualification_transferred\"] is False for row in selections)\n         and controls[\"whole_reference_rows_consumed_per_group\"] == 3104\n         and len(controls[\"rejected\"]) == 7,\n         \"all194 complete original16-case sessions and four whole3104 reference EOFs\")\n    physical_controls = physical_source_controls(modules[\"physical\"])\n    resources,negative = modules[\"resources\"],modules[\"negative\"]\n    resource_rows = resources.resource_population()\n    auxiliary_rows = negative.domain_fixtures.cases()\n    need(len(resource_rows) == 12 and len(auxiliary_rows) == 8\n         and {row[\"limit\"] for row in resource_rows} == {20<<20,128<<20}\n         and resources.NATIVE_SUCCESS == \"PASS_NATIVE_TYPED2877_RESOURCE12_COMPLETE_LIFETIMES\"\n         and resources.REPLAY_SUCCESS == \"PASS_COMPLETE_TYPED2877_RESOURCE12_PHYSICAL_READBACK\"\n         and negative.NATIVE_SUCCESS == \"PASS_NATIVE_TYPED2877_NONCONTIGUOUS8_VALUES_AND_REFUSALS\"\n         and negative.REPLAY_SUCCESS == \"PASS_COMPLETE_TYPED2877_NONCONTIGUOUS8_PHYSICAL_READBACK\",\n         \"whole actual resource12 and unactivated8 source populations retain their distinct native/pure gates\")\n",
+            "count": 1,
+            "input": {
+              "bytes": 29144,
+              "sha256": "166fd55f09f681eded1f791ec86d436da0ee604c2193b762aeaf1c57638b654e"
+            },
+            "output": {
+              "bytes": 30397,
+              "sha256": "f5d5b6bab1d76f7c0447d38cf174a62d7266775104a8acfc9252ed5ce3be5359"
+            },
+            "positions": [
+              22779
+            ],
+            "inverse_positions": [
+              22779
+            ]
+          },
+          {
+            "label": "whole exact original12 supervised stage argv",
+            "before": "    ordinary = Path(\"/ordinary-source-plan\")\n    stages = modules[\"launch\"].stages(ordinary/\"cold/native-pair/a/native/heptatorch\",\n        ordinary/\"cold/native-pair/result.json\",ordinary/\"evidence/typed-reference/observed\",\n        ordinary/\"session\")\n    need([row[0] for row in stages] == [\"native\",\"replay\"]\n         and [row[3] for row in stages] == [7200,7200]\n         and [row[1] for row in stages] == [HERE/\"native.py\",HERE/\"replay.py\"]\n         and all(row[2][-2:] == [\"--session-index\",\"0\"] for row in stages),\n         \"the exact original session0 native/pure entry argv and two independent7200 deadlines\")\n",
+            "after": "    ordinary = Path(\"/ordinary-source-plan\")\n    stages = []\n    for group in range(4):\n        planned = modules[\"launch\"].stages(ordinary/\"cold/native-pair/a/native/heptatorch\",\n            ordinary/\"cold/native-pair/result.json\",ordinary/\"evidence/typed-reference/observed\",\n            ordinary/(\"group-\"+str(group)),ordinary/\"evidence/domain-reference/observed\",\"group\",group)\n        need([row[0] for row in planned] == [\"native\",\"replay\"]\n             and [row[3] for row in planned] == [7200,7200]\n             and [row[1] for row in planned] == [HERE/\"native.py\",HERE/\"replay.py\"]\n             and all(row[2][-2:] == [\"--group-index\",str(group)] for row in planned),\n             \"whole two original7200 processes for this complete selected group\")\n        stages.extend(planned)\n    auxiliary_stages = modules[\"launch\"].stages(ordinary/\"cold/native-pair/a/native/heptatorch\",\n        ordinary/\"cold/native-pair/result.json\",ordinary/\"evidence/typed-reference/observed\",\n        ordinary/\"auxiliary\",ordinary/\"evidence/domain-reference/observed\",\"auxiliary\")\n    need([row[0] for row in auxiliary_stages] ==\n             [\"negative-native\",\"negative-replay\",\"resources-native\",\"resources-replay\"]\n         and [row[3] for row in auxiliary_stages] == [600,600,1800,1800]\n         and [row[1] for row in auxiliary_stages] ==\n             [HERE/\"negative.py\",HERE/\"negative.py\",HERE/\"resources.py\",HERE/\"resources.py\"],\n         \"all four original auxiliary numerical/physical stages retain their own strict deadlines\")\n    stages.extend(auxiliary_stages)\n",
+            "count": 1,
+            "input": {
+              "bytes": 30397,
+              "sha256": "f5d5b6bab1d76f7c0447d38cf174a62d7266775104a8acfc9252ed5ce3be5359"
+            },
+            "output": {
+              "bytes": 31339,
+              "sha256": "84a4619a2480286f97d96c7bc0f8a7431f8211d80d4437b771e73dd4e3539f6f"
+            },
+            "positions": [
+              27864
+            ],
+            "inverse_positions": [
+              27864
+            ]
+          },
+          {
+            "label": "current source-check schema",
+            "before": "schema=\"heptatorch.scoped-main-typed-triangle.case12-source-check.v1\"",
+            "after": "schema=\"heptatorch.scoped-main-typed-triangle.groups-source-check.v1\"",
+            "count": 1,
+            "input": {
+              "bytes": 31339,
+              "sha256": "84a4619a2480286f97d96c7bc0f8a7431f8211d80d4437b771e73dd4e3539f6f"
+            },
+            "output": {
+              "bytes": 31339,
+              "sha256": "4c563bb5cbff372321283fce1ef83ff20c03ec3fa12617e99890643b93e3ef94"
+            },
+            "positions": [
+              29573
+            ],
+            "inverse_positions": [
+              29573
+            ]
+          },
+          {
+            "label": "current source-check status",
+            "before": "status=\"PASS_COMPLETE_TYPED2877_ORIGINAL_SESSION0_SOURCE_ONLY\"",
+            "after": "status=\"PASS_COMPLETE_TYPED2877_FULL3104_GROUPS_SOURCE_ONLY\"",
+            "count": 1,
+            "input": {
+              "bytes": 31339,
+              "sha256": "4c563bb5cbff372321283fce1ef83ff20c03ec3fa12617e99890643b93e3ef94"
+            },
+            "output": {
+              "bytes": 31337,
+              "sha256": "adc5d5ee2eb03ca8e288e27c7adfb38fe4f8bc61fbae3d74085bb2bbfcc4b2fb"
+            },
+            "positions": [
+              29652
+            ],
+            "inverse_positions": [
+              29652
+            ]
+          },
+          {
+            "label": "whole group and physical controls returned",
+            "before": "        complete_original_session_selection=selection,source_selection_controls=controls,",
+            "after": "        complete_original_session_selections=selections,source_selection_controls=controls,\n        complete_physical_source_controls=physical_controls,\n        native_execution_activation=activation,\n        complete_resource_population=resource_rows,complete_unactivated_auxiliary_population=auxiliary_rows,",
+            "count": 1,
+            "input": {
+              "bytes": 31337,
+              "sha256": "adc5d5ee2eb03ca8e288e27c7adfb38fe4f8bc61fbae3d74085bb2bbfcc4b2fb"
+            },
+            "output": {
+              "bytes": 31557,
+              "sha256": "e55decdc43f0073d07b24b67d9b51255de7bc27699ef3c5db24f5470f525789b"
+            },
+            "positions": [
+              30148
+            ],
+            "inverse_positions": [
+              30148
+            ]
+          },
+          {
+            "label": "actual original resource field name",
+            "before": "{row[\"limit\"] for row in resource_rows}",
+            "after": "{row[\"address_limit\"] for row in resource_rows}",
+            "count": 1,
+            "input": {
+              "bytes": 31557,
+              "sha256": "e55decdc43f0073d07b24b67d9b51255de7bc27699ef3c5db24f5470f525789b"
+            },
+            "output": {
+              "bytes": 31565,
+              "sha256": "ea41a369a6978484f030a31fcef7ea2a8e28e896e136061eac4fac1530346811"
+            },
+            "positions": [
+              24267
+            ],
+            "inverse_positions": [
+              24267
+            ]
+          },
+          {
+            "label": "whole authored physical schema and every current source identity",
+            "before": "    helper_path = ROOT / \"tests/typed_triangle_session_groups_v1/source.py\"\n",
+            "after": "    need(set(ledger[\"current_files\"]) == set(common.LOCAL_NAMES) - {\"contract.json\",\"source-edits.json\"},\n         \"all complete current source identities without circular self pins\")\n    for name, expected in ledger[\"current_files\"].items():\n        inputs.read(HERE/name,expected)\n    need(set(ledger[\"complete_authored_sources\"]) == {\"physical.py\"},\n         \"one complete new exact-schema physical adapter\")\n    authored = ledger[\"complete_authored_sources\"][\"physical.py\"]\n    physical_raw = inputs.read(HERE/\"physical.py\",authored[\"identity\"])\n    need(physical_raw == authored[\"source\"].encode(\"utf-8\")\n         and complete_definition_inventory(physical_raw) == authored[\"complete_definitions\"],\n         \"whole authored physical file and every complete actual lexical definition\")\n    helper_path = ROOT / \"tests/typed_triangle_session_groups_v1/source.py\"\n",
+            "count": 1,
+            "input": {
+              "bytes": 31565,
+              "sha256": "ea41a369a6978484f030a31fcef7ea2a8e28e896e136061eac4fac1530346811"
+            },
+            "output": {
+              "bytes": 32355,
+              "sha256": "c90f149d94f840560b9d4559f191ec0a97e0853b09ad85a39674a8db23bdc876"
+            },
+            "positions": [
+              6177
+            ],
+            "inverse_positions": [
+              6177
+            ]
+          },
+          {
+            "label": "actual workflow activation HOLD is part of source admission",
+            "before": "    complete = {}\n    for name in expected_jobs:",
+            "after": "    need(new_jobs[\"cold-reference\"].count(\"    if: ${{ false }}\\n\") == 1,\n         \"the known first16 native failure keeps the new large native workflow explicitly disabled\")\n    complete = {}\n    for name in expected_jobs:",
+            "count": 1,
+            "input": {
+              "bytes": 32355,
+              "sha256": "c90f149d94f840560b9d4559f191ec0a97e0853b09ad85a39674a8db23bdc876"
+            },
+            "output": {
+              "bytes": 32530,
+              "sha256": "93ef6968cce57bc17c2dc446da30d8e72bfb3b85821dc30e9356fca7e067d8c4"
+            },
+            "positions": [
+              9253
+            ],
+            "inverse_positions": [
+              9253
+            ]
+          },
+          {
+            "label": "current whole dependency propagation from common.py",
+            "before": "4feaa07c4da47d6384d0fe9237bbe7fb72c11875b58e45593cb0a97e500d27a2",
+            "after": "384f49f24c58b0fdbc2ce9bbca1063fce1fee9751779ab1d85569417ab3fe6bf",
+            "count": 1,
+            "input": {
+              "bytes": 32530,
+              "sha256": "93ef6968cce57bc17c2dc446da30d8e72bfb3b85821dc30e9356fca7e067d8c4"
+            },
+            "output": {
+              "bytes": 32530,
+              "sha256": "e55dcc909a87bd5ac402413fe521be50059d3fa4ad08cee6d740cdee427b9083"
+            },
+            "positions": [
+              413
+            ],
+            "inverse_positions": [
+              413
+            ]
+          },
+          {
+            "label": "whole original job dependency headers retained under the single explicit HOLD",
+            "before": "        record = row[\"complete_jobs\"][name]\n        need(identity(old.encode())",
+            "after": "        record = row[\"complete_jobs\"][name]\n        original_header = old[:old.index(\"      - name:\")]\n        current_header = current[:current.index(\"      - name:\")]\n        expected_header = (original_header.replace(\"    runs-on:\", \"    if: ${{ false }}\\n    runs-on:\",1)\n                           if name == \"cold-reference\" else original_header)\n        need(current_header == expected_header,\n             \"the complete original job environment, dependency needs and outputs remain unchanged\")\n        need(identity(old.encode())",
+            "count": 1,
+            "input": {
+              "bytes": 32530,
+              "sha256": "e55dcc909a87bd5ac402413fe521be50059d3fa4ad08cee6d740cdee427b9083"
+            },
+            "output": {
+              "bytes": 32988,
+              "sha256": "daa5c2a3e7fc50610c756fd4866d2f2e854f194ab37801a94e2002a6e5685c94"
+            },
+            "positions": [
+              9529
+            ],
+            "inverse_positions": [
+              9529
+            ]
+          }
+        ],
+        "complete_original_definitions": {
+          "definitions": {
+            "bytes": 734,
+            "sha256": "e52bc01f1cb979b2a048518bd09b4ba3db2ccb3002fd2b9007a475c8269e5bdf"
+          },
+          "definitions.walk": {
+            "bytes": 582,
+            "sha256": "167683e12fe4d9b41d4e28321a461a79b83d53be89964e09fded965c6b834c2c"
+          },
+          "positions": {
+            "bytes": 215,
+            "sha256": "be7865652aa01ce8fe94efcbf7d7adabe0f8fc0449c4635e55e7b3fa794bbfe0"
+          },
+          "inverse": {
+            "bytes": 2129,
+            "sha256": "79e2de2c8e365927a6da787e9a6a0d92fd22dca8c0a901206011c5d7f49df3de"
+          },
+          "complete_definition_inventory": {
+            "bytes": 115,
+            "sha256": "3f4ae611cde0ab51a146cd90d0f3d5590d84a343fded777927c636f6f30b65bd"
+          },
+          "physical_derivations": {
+            "bytes": 2564,
+            "sha256": "5788d9c10861c5611780b58b69544a506d5e9fd0c277caee0bf7dc0d9c2fbaf1"
+          },
+          "workflow_derivation": {
+            "bytes": 3683,
+            "sha256": "8b9633a73c067a0a8bc0febcf8633c6cd683440e2a8850402fbddaf5e38e6e89"
+          },
+          "source_check": {
+            "bytes": 10280,
+            "sha256": "a1bd5e54c682860c6f4f6e6c5fbe373798f3ba7caa0267d492f4552f6d6eee26"
+          },
+          "main": {
+            "bytes": 478,
+            "sha256": "8a3180a97a269fc95aad4371a14e0079095caca6c62732efc50bccdd6cdae8e8"
+          }
+        },
+        "complete_current_definitions": {
+          "definitions": {
+            "bytes": 734,
+            "sha256": "e52bc01f1cb979b2a048518bd09b4ba3db2ccb3002fd2b9007a475c8269e5bdf"
+          },
+          "definitions.walk": {
+            "bytes": 582,
+            "sha256": "167683e12fe4d9b41d4e28321a461a79b83d53be89964e09fded965c6b834c2c"
+          },
+          "positions": {
+            "bytes": 215,
+            "sha256": "be7865652aa01ce8fe94efcbf7d7adabe0f8fc0449c4635e55e7b3fa794bbfe0"
+          },
+          "inverse": {
+            "bytes": 2129,
+            "sha256": "79e2de2c8e365927a6da787e9a6a0d92fd22dca8c0a901206011c5d7f49df3de"
+          },
+          "complete_definition_inventory": {
+            "bytes": 115,
+            "sha256": "3f4ae611cde0ab51a146cd90d0f3d5590d84a343fded777927c636f6f30b65bd"
+          },
+          "physical_derivations": {
+            "bytes": 3443,
+            "sha256": "0de38cd799acb4217014d9c3416ef8ccfaa129be214c022441dc3cbc3fb43051"
+          },
+          "workflow_derivation": {
+            "bytes": 5746,
+            "sha256": "8c1b8cb0e14a8b674b69e7b03b7cbebbbe5f168ba8e696bab6faa49c5692e4e2"
+          },
+          "workflow_derivation.jobs": {
+            "bytes": 423,
+            "sha256": "aff94368d65c0da4e2e8405a0f256cbafa39e6f5afbeb78f1ac9f0013203ec2e"
+          },
+          "physical_source_controls": {
+            "bytes": 4596,
+            "sha256": "3aeb96f23eac08875d35dabecf3d5205d826b393931ed695d23b4492ff99ceb7"
+          },
+          "source_check": {
+            "bytes": 14534,
+            "sha256": "3e8db4ddf4decf4a88250069dbf523a4480e9b14866a7f48fb42cec6689224cd"
+          },
+          "main": {
+            "bytes": 478,
+            "sha256": "8a3180a97a269fc95aad4371a14e0079095caca6c62732efc50bccdd6cdae8e8"
+          }
+        },
+        "preserved_complete_definitions": {
+          "definitions": {
+            "bytes": 734,
+            "sha256": "e52bc01f1cb979b2a048518bd09b4ba3db2ccb3002fd2b9007a475c8269e5bdf"
+          },
+          "definitions.walk": {
+            "bytes": 582,
+            "sha256": "167683e12fe4d9b41d4e28321a461a79b83d53be89964e09fded965c6b834c2c"
+          },
+          "positions": {
+            "bytes": 215,
+            "sha256": "be7865652aa01ce8fe94efcbf7d7adabe0f8fc0449c4635e55e7b3fa794bbfe0"
+          },
+          "inverse": {
+            "bytes": 2129,
+            "sha256": "79e2de2c8e365927a6da787e9a6a0d92fd22dca8c0a901206011c5d7f49df3de"
+          },
+          "complete_definition_inventory": {
+            "bytes": 115,
+            "sha256": "3f4ae611cde0ab51a146cd90d0f3d5590d84a343fded777927c636f6f30b65bd"
+          },
+          "main": {
+            "bytes": 478,
+            "sha256": "8a3180a97a269fc95aad4371a14e0079095caca6c62732efc50bccdd6cdae8e8"
+          }
+        },
+        "whole_forward_position_and_global_inverse": true
+      },
+      "original_source_binding": {
+        "kind": "same-checkout-complete-physical-parent",
+        "path": "tests/scoped_main_typed_triangle_case12_v1/check.py",
+        "identity": {
+          "bytes": 21660,
+          "sha256": "b9d78f6617b8a2e9f4ec1c5f52714ac3504688326137287e9ae7bd2ab7e28c36"
+        },
+        "historical_ref_is_not_current_byte_claim": true
+      }
     }
   ],
   "complete_authored_sources": {
@@ -6072,5 +6589,35 @@
   "Python_executed": false,
   "native_executed": false,
   "Torch_executed": false,
-  "public_qualification": "HOLD"
+  "public_qualification": "HOLD",
+  "recursive_producer_inventory_repair": {
+    "actual_first16_run": 50107916794,
+    "actual_first16_job": 154496840254,
+    "complete_original_producer_paths": 258,
+    "added_complete_original_paths": [
+      "tests/typed_triangle_canonical_leaf2440_v1/README.md",
+      "tests/typed_triangle_canonical_leaf2440_v1/base_observer.py",
+      "tests/typed_triangle_canonical_leaf2440_v1/launch.py",
+      "tests/typed_triangle_canonical_leaf2440_v1/native-source-edits.json",
+      "tests/typed_triangle_canonical_leaf2440_v1/native.py",
+      "tests/typed_triangle_canonical_leaf2440_v1/negative.py",
+      "tests/typed_triangle_canonical_leaf2440_v1/observer.py",
+      "tests/typed_triangle_canonical_leaf2440_v1/program.py",
+      "tests/typed_triangle_canonical_leaf2440_v1/qualify.py",
+      "tests/typed_triangle_canonical_leaf2440_v1/receiving-edits.json",
+      "tests/typed_triangle_canonical_leaf2440_v1/replay.py",
+      "tests/typed_triangle_canonical_leaf2440_v1/resources.py",
+      "tests/typed_triangle_canonical_leaf2440_v1/source.py",
+      "tests/typed_triangle_canonical_leaf2440_v1/workflow-edits.json",
+      "tests/typed_triangle_initial_page_v1/workflow-edits.json",
+      "tests/typed_triangle_launch_v2/README.md",
+      "tests/typed_triangle_launch_v2/workflow-edits.json",
+      "tests/typed_triangle_scoped_complete2487_v1/workflow-edits.json"
+    ],
+    "original_all_predicate_unchanged": true,
+    "original_current_source_functions_changed": [
+      "check.py::source_check"
+    ],
+    "native_execution_activation_changed": false
+  }
 }

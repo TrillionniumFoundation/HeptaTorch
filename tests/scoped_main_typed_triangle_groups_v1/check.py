@@ -385,6 +385,12 @@ def source_check(current_module=None):
         codes[name] = common.actual_code(module,path,inputs.read(path))
     codes["common"] = common.actual_code(common,HERE/"common.py",inputs.read(HERE/"common.py"))
     codes["check"] = common.actual_code(current_module,Path(__file__).resolve(),inputs.read(Path(__file__).resolve()))
+    producer_inputs = modules["native_admission"].reference.Inputs()
+    producer_inventory = modules["native_admission"].source_inventory(producer_inputs)
+    need(producer_inventory == before,
+         "the entire original recursive producer inventory is admitted by the complete current source census")
+    for name, fact in producer_inputs.recheck().items():
+        inputs.read(Path(name), fact)
     native,replay,plan = (modules[name] for name in ("native","replay","plan"))
     program = native.program
     recipes = program.fixtures.cases()
@@ -482,6 +488,7 @@ def source_check(current_module=None):
         status="PASS_COMPLETE_TYPED2877_FULL3104_GROUPS_SOURCE_ONLY",
         candidate=contract["candidate"],functions=2877,units=55,
         application_sources=before,complete_original_source_gate=original_proof,
+        complete_actual_recursive_producer_inventory=producer_inventory,
         complete_physical_derivations=derivations,complete_workflow_derivation=workflow,
         complete_actual_module_code=codes,actual_original_numerical_predicates=census,
         actual_native_entry_predicates=entry,complete_original3104_coverage=program.fixtures.coverage(recipes),
