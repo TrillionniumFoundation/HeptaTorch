@@ -1,0 +1,64 @@
+{
+  "schema": "heptatorch.current3391.source-checker.complete-helper-origin.v1",
+  "original_checker": {
+    "bytes": 17064,
+    "sha256": "42fba37933bd82be1f227b7d4d097d1b7c284fc0eb88cd704460691160f0edbe"
+  },
+  "copied_complete_helpers": [
+    {
+      "name": "need",
+      "complete_source": "def need(value, message):\n    if not value:\n        raise ValueError(message)\n",
+      "bytes": 78,
+      "sha256": "8680f80235c972cf17cb7f830193aea0427aa91802793896cbf9ba584a48cdcc"
+    },
+    {
+      "name": "pin",
+      "complete_source": "def pin(raw):\n    need(type(raw) is bytes, \"whole byte input\")\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n",
+      "bytes": 135,
+      "sha256": "a7cea70416154e84da21f8947a40c017bb61bd7e8b07877cf3f2eaf7968a8f09"
+    },
+    {
+      "name": "physical",
+      "complete_source": "def physical(st):\n    return {name: getattr(st, name) for name in FIELDS}\n",
+      "bytes": 74,
+      "sha256": "739f2b5a979f123dd5ea143200487a56b422e627dfbd79316c2720d9f181d115"
+    },
+    {
+      "name": "whole",
+      "complete_source": "def whole(path, expected=None):\n    path = Path(path)\n    before = path.lstat()\n    need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and not path.is_symlink(),\n         \"ordinary single-link whole file: \" + str(path))\n    with path.open(\"rb\") as stream:\n        opened = os.fstat(stream.fileno())\n        need(physical(opened) == physical(before), \"opened input identity\")\n        raw = stream.read()\n        closed = os.fstat(stream.fileno())\n    after = path.lstat()\n    need(physical(before) == physical(opened) == physical(closed) == physical(after)\n         and len(raw) == before.st_size, \"whole input stable during read\")\n    if expected is not None:\n        need(pin(raw) == expected, \"whole fixed input pin: \" + str(path))\n    return raw, physical(after)\n",
+      "bytes": 774,
+      "sha256": "0d41d5b64e822ee3365b2248c07232aaa1ac2f855da22792891f80b41d3823e3"
+    },
+    {
+      "name": "unique",
+      "complete_source": "def unique(pairs):\n    out = {}\n    for key, value in pairs:\n        need(key not in out, \"duplicate JSON key: \" + key)\n        out[key] = value\n    return out\n",
+      "bytes": 160,
+      "sha256": "cd4f24ff11b6ef0848452e6f25daf353a052426eb9899c6b48ac8ba5482a4fa9"
+    },
+    {
+      "name": "document",
+      "complete_source": "def document(raw):\n    return json.loads(raw, object_pairs_hook=unique,\n                      parse_constant=lambda value: (_ for _ in ()).throw(ValueError(\"nonfinite JSON: \" + value)))\n",
+      "bytes": 186,
+      "sha256": "c8882aa1b58189afe2da1e83cb8acdf3c955d49dcbb4515e063de0197af19afa"
+    },
+    {
+      "name": "encode",
+      "complete_source": "def encode(value):\n    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode(\"utf-8\")\n",
+      "bytes": 116,
+      "sha256": "fd7190dc3d6d5bb91db15eae6b9073e3b4b17e509218151e314ff046e17944cc"
+    },
+    {
+      "name": "write",
+      "complete_source": "def write(path, raw):\n    path = Path(path)\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open(\"xb\") as stream:\n        stream.write(raw)\n    need(whole(path)[0] == raw, \"whole newly written file readback\")\n    return pin(raw)\n",
+      "bytes": 246,
+      "sha256": "aa3e3481c99076aad096055e99c6b2ae4682d5d39d12d39c55bb5c370151e292"
+    }
+  ],
+  "all8_bodies_identical": true,
+  "new_checker": {
+    "bytes": 24210,
+    "sha256": "9c7259f447d4d37e9f55666167226bc08529521475f97cd79c2d00a52b4934db"
+  },
+  "new_checker_python_executed": false,
+  "scope": "Original whole-file and JSON helpers reused exactly. New composition/partition process orchestration and inline report exporter are complete new code."
+}
