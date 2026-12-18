@@ -2,9 +2,12 @@
 
 This module connects the independently built Generator tools to an isolated
 current3397 observer checkout. The complete prior adapter is retained as
-`basis-source.py`. `derive.py` reconstructs `source.py` through exactly seven
+`basis-source.py`. `derive.py` reconstructs `source.py` through exactly eight
 whole-line replacements: two fixed profile-schema guards, two explanatory
-strings, and three paths selecting this isolated helper directory. Every other
+strings, three paths selecting this isolated helper directory, and one line
+binding the complete original/derived portable producer hashes from the actual
+a38 build. The producer's whole equality predicate and every other field of its
+derivation remain mandatory. Every other
 source byte is unchanged. The complete tool reader and both process-population
 helpers are byte-identical to their published predecessors.
 
@@ -31,6 +34,13 @@ is 52,735 bytes with SHA-256
 The actual report has been read again and equals the published report byte for
 byte. Consumers must still run `common.readback` against its complete physical
 inputs; a copied report alone does not qualify a tool bundle.
+
+The application receipt uses portable producer `c77287ea...`, derived from the
+complete `897156a4...` input32 source. Its independently checked current-runtime
+build reader reverses that producer to the whole original builder, and verifies
+all actual object, stack, process, link-input and native-image predicates. The
+Generator package binds that same complete actual derivation; its earlier
+2831-only producer identity is retained in the source inverse.
 
 Validation of this increment executed the complete source-helper derivation
 and inverse with exit zero. It does not assert source33, Generator131, F64-view,
