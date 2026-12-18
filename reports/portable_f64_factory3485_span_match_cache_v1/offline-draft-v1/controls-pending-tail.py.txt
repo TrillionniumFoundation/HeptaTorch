@@ -1,0 +1,88 @@
+    shared=C.SpanMatchCache()
+    for kind in ("factory","entry"):
+        om,_,_,basis,logical,_=objects[kind]
+        scan=scan_expression(basis,logical,om);label=D.KINDS[kind]["tag"]
+        list(shared.finditer(label,simple,lambda scan=scan:scan(simple)))
+    need(shared.statistics()["entries"]==2,"full parser tags distinguish records")
+    extra.append("complete parser tag separation")
+    snapshot=shared.statistics();snapshot["counts"][tag]["hits"]=-99
+    need(shared.statistics()["counts"][tag]["hits"]>=0,"fresh statistics")
+    shared.clear();need(shared.statistics()["entries"]==shared.statistics()["retained_records"]==
+                        shared.statistics()["charged_payload_bytes"]==0,"complete retained cache clear")
+    extra.append("fresh statistics and clear")
+    mutable=C.SpanMatchCache();buffer=bytearray(simple)
+    a=list(mutable.finditer(tag,buffer,lambda:scanner(buffer)))
+    buffer[len(F.HEADER)+3]=ord("g")
+    b=list(mutable.finditer(tag,buffer,lambda:scanner(buffer)))
+    need(a[0][1]!=b[0][1] and mutable.statistics()["entries"]==0,"mutable input bypass")
+    extra.append("changed bytearray scanner is not cached")
+    for field in ("max_payload","max_entries","max_records"):
+        for bad in (-1,True,1.5,"8"):
+            rejections.append(reject(lambda field=field,bad=bad:C.SpanMatchCache(**{field:bad}),
+                                     field+"-"+repr(bad)))
+    rejections.append(reject(lambda:C.SpanMatchCache().finditer("unknown",simple,lambda:scanner(simple)),"unknown tag"))
+    rejections.append(reject(lambda:C.SpanMatchCache().finditer(tag,simple,None),"noncallable scanner"))
+    for kind,(_,_,_,basis,logical,current)in objects.items():
+        rejections.append(reject(lambda kind=kind,basis=basis:D.derive(kind,basis+b"\n"),kind+" changed complete basis"))
+        rejections.append(reject(lambda kind=kind,basis=basis:D.derive(kind,bytearray(basis)),kind+" mutable basis"))
+        rejections.append(reject(lambda kind=kind,basis=basis,current=current:D.inverse(kind,current+b"\n",basis),kind+" candidate suffix"))
+        rejections.append(reject(lambda kind=kind,basis=basis,logical=logical:D.load_derived(kind,basis,logical,C.SpanMatchCache(),"__main__"),kind+" main module"))
+    rejections.append(reject(lambda:D.derive("other",original),"unknown parser"))
+    rejections.append(reject(lambda:D.load_derived("factory",original,Path("relative.py"),cache,"_x"),"relative logical path"))
+    trace_counterexamples=[]
+    for kind,(om,dm,normal_cache,basis,logical,current)in objects.items():
+        invalid=F.HEADER+b"gap\n"+F.function(0)
+        expected=outcome(om.functions,invalid)
+        config=D.KINDS[kind]
+        multiline=current.replace(config["after"],b"\n"+config["after"],1)
+        wrongline=load(multiline,logical,"_span_wrong_line_"+kind,C.SpanMatchCache())
+        wrongfile=load(current,Path(str(logical)+".derived"),"_span_wrong_filename_"+kind,C.SpanMatchCache())
+        for label,module in (("changed physical line",wrongline),("changed logical filename",wrongfile)):
+            actual=outcome(module.functions,invalid)
+            need(not expected["ok"] and not actual["ok"] and expected["message"]==actual["message"]
+                 and expected["traceback"]!=actual["traceback"],"real full traceback counterexample")
+            trace_counterexamples.append(dict(kind=kind,label=label,original=expected,mutant=actual))
+    text=F.HEADER+b"".join(F.function(i,b";"+b"x"*3072+b"\n")for i in range(3485))
+    timings=[]
+    for kind,(om,dm,normal_cache,basis,logical,current)in objects.items():
+        normal_cache.clear()
+        t=time.perf_counter();cold=dm.functions(text);cold_time=time.perf_counter()-t
+        original_times=[];hit_times=[]
+        for index in range(3):
+            run_order=("original","cached") if index%2==0 else ("cached","original")
+            values={}
+            for choice in run_order:
+                function=om.functions if choice=="original" else dm.functions
+                t=time.perf_counter();values[choice]=function(text);elapsed=time.perf_counter()-t
+                (original_times if choice=="original" else hit_times).append(elapsed)
+            need(list(values["original"].items())==list(values["cached"].items())==list(cold.items()),
+                 "all complete synthetic timing return bytes/order")
+        timings.append(dict(kind=kind,synthetic_source=S.pin(text),functions=3485,
+            cold_candidate_seconds=cold_time,original_seconds=original_times,cached_hit_seconds=hit_times,
+            original_median_seconds=statistics.median(original_times),
+            cached_hit_median_seconds=statistics.median(hit_times),
+            observed_median_ratio=statistics.median(original_times)/statistics.median(hit_times),
+            real_reader_executed=False,performance_qualification=False))
+    _,after=S.bootstrap(args.expected_inputs_sha256)
+    need(before==after,"complete source inputs unchanged")
+    report=dict(schema="heptatorch.noalias3485.span-match-cache-finite-controls.v1",
+        status="PASS_FIXED_TWO_PARSER_FINITE_VALUE_GUARD_TRACE_CONTROLS_ONLY",
+        inputs_before=before,inputs_after=after,whole_source_inverses=proofs,
+        population=len(rows),counts=counts,cases=rows,extra_controls=extra,
+        explicit_rejections=rejections,trace_counterexamples=trace_counterexamples,
+        synthetic_parser_time_observations=timings,
+        scope=dict(fixed_single_threaded_original_regex_globals=True,
+            match_operations=["getitem(0)","getitem(1)","start()","end()"],
+            original_guard_tracebacks_compared=True,scanner_helper_exception_frames_equated=False,
+            match_or_bytes_object_identity_equated=False,charged_payload_is_RSS=False,
+            arbitrary_python_memory_or_async_exceptions_equated=False),
+        full_reader_executed=False,HIA_executed=False,native_executed=False,Torch_executed=False,
+        performance_qualified=False,runtime_qualified=False)
+    S.save(args.output/"report.json",report)
+    print(json.dumps(dict(status=report["status"],population=len(rows),counts=counts,
+                         extra=len(extra),rejections=len(rejections),
+                         trace_counterexamples=len(trace_counterexamples)),sort_keys=True))
+    return 0
+
+if __name__=="__main__":
+    raise SystemExit(main())
