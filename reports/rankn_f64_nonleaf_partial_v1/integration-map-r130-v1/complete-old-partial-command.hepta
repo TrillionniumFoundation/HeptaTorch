@@ -1,0 +1,31 @@
+fn partial_command(start_s:mutbuf,start_o:mutbuf,start_at:u64,start_handle:u64,start_seed_handle:u64,start_retain:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_o:mutbuf,start_at:u64,start_handle:u64,start_seed_handle:u64,start_retain:u64)
+  v1:usize = buffer.len(start_o)
+  v2:u64 = int.cast(v1) {"mode":"wrap"}
+  v3:u64 = const() {"value":1}
+  v4:bool = compare.le(start_retain,v3)
+  v5:bool = compare.le(start_at,v2)
+  v6:u64 = int.sub.wrap(v2,start_at)
+  v7:u64 = const() {"value":32}
+  v8:bool = compare.ge(v6,v7)
+  v9:bool = bool.and(v4,v5)
+  v10:bool = bool.and(v9,v8)
+  branch v10 lookup(start_s,start_o,start_at,start_handle,start_seed_handle,start_retain) previous(start_s,start_o,start_at,start_handle,start_seed_handle,start_retain)
+block lookup(lookup_s:mutbuf,lookup_o:mutbuf,lookup_at:u64,lookup_handle:u64,lookup_seed_handle:u64,lookup_retain:u64)
+  v11:u64 = call(lookup_s,lookup_handle) {"function":"rankn_previous_public_node"}
+  v12:u64 = const() {"value":0}
+  v13:bool = compare.ne(v11,v12)
+  branch v13 scope(lookup_s,lookup_o,lookup_at,lookup_handle,lookup_seed_handle,lookup_retain,v11) previous(lookup_s,lookup_o,lookup_at,lookup_handle,lookup_seed_handle,lookup_retain)
+block scope(scope_s:mutbuf,scope_o:mutbuf,scope_at:u64,scope_handle:u64,scope_seed_handle:u64,scope_retain:u64,scope_node:u64)
+  v14:u64 = call(scope_s,scope_node) {"function":"ranknf64prefix_contains"}
+  v15:u64 = const() {"value":1}
+  v16:bool = compare.eq(v14,v15)
+  branch v16 bad(scope_s) previous(scope_s,scope_o,scope_at,scope_handle,scope_seed_handle,scope_retain)
+block previous(previous_s:mutbuf,previous_o:mutbuf,previous_at:u64,previous_handle:u64,previous_seed_handle:u64,previous_retain:u64)
+  v17:u64 = call(previous_s,previous_o,previous_at,previous_handle,previous_seed_handle,previous_retain) {"function":"ranknf64prefix_previous_partial_command"}
+  ret(v17)
+block bad(bad_s:mutbuf)
+  v18:u64 = const() {"value":7}
+  v19:u64 = call(bad_s,v18) {"function":"terror"}
+  ret(v19)
+end
