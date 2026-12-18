@@ -1,0 +1,3 @@
+# Independent paired cold build for the tanh VJP successor
+
+The complete original3395 driver is preserved and recovered through seven literal full-file edits. Only the new source proof schema and full parent inverse, the nine complete producer inputs, and the explicit image labels change. Both fresh builds, all original compiler/linker processes, the 16 MiB image limit, the complete product and mode inventories, the final reread, and all 2400-second per-stage limits remain unchanged. The outer original resource controller retains all its original limits. Neither this build nor its source proof grants numerical qualification.
