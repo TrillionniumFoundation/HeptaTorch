@@ -1,0 +1,13 @@
+# Complete252 native observer derivation
+
+`derive.py` constructs a new complete252 observer from the entire qualified168 observer and bound supervisor. Its inputs are the actual fixed-Torch252 report, compressed original report, immutable252 population, and the complete pure-Python reference reader. It verifies the reference before producing source files.
+
+The new observer covers two actual views of one shared overlapping leaf, two retained clones on each branch, the backward sequence0/1/0, all five gradient targets including absent gradients, all eleven held observations, full logical and physical words, Versions, Tensor incarnations, StorageImpl relations, input immutability, and complete release of every public and graph object. The original four Owner observer routines and full eight-table/descriptor-arena cleanup are retained byte for byte and checked by the derivation.
+
+The bound supervisor retains the exact2962 ELF and entire original cold binder, the3600-second child deadline and20GiB floor. The source derivation emits complete forward and inverse edit records for both the observer and supervisor. Callback execution through a native hook API is a separate contract and is explicitly unqualified here.
+
+The current19398-byte deriver fixes the original missing-selector failure: generated helpers now occupy the same two-space case scope as the actual parent, and generated forward/final blocks match its three-space try body. The complete old19322-byte deriver and a full byte-level forward/inverse record remain under `source-controls-v2/`; `compile-only.json` remains the original historical compilation result.
+
+Five positive source-construction controls and six admission refusals actually passed. The entire generated observer and supervisor compile and invert to their complete originals. The pure-construction unit uses a marker with no observations or cases, writes no generated fixture/reference, and proves that the production entry rejects it before construction. The production actual-reference admission remains unchanged.
+
+The actual252 reference has not yet been consumed by this deriver, no252 native run is qualified by these source controls, and native hook callbacks remain a separate open contract. Run `python3 -I -S -B source-controls-v2/check-source-construction.py` from a fresh checkout to reproduce the source controls. Their observed original report is retained as `source-controls-v2/executed-controls-report.json`. The included168 basis files remain complete originals; their actual completed168 run is recorded under `reports/typed_leaf_overlap2962_v1/native168-terminal-v1/`.

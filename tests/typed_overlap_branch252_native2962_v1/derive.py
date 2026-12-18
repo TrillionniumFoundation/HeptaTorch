@@ -22,6 +22,13 @@ HELPERS = '''  def relations(values):
    tensors=[(x['node'],x['descriptor_words'][40])for x in values]
    storages=[x['descriptor_words'][27]for x in values]
    return ([[a==b for b in tensors]for a in tensors],[[a==b for b in storages]for a in storages])
+  def storage_pointers(values):
+   keys=[]
+   for value in values:
+    storage=value['storage_row_words']
+    need(len(storage)==8 and storage[3]==len(bytes.fromhex(value['full_storage_hex'])),'complete observed Storage base and byte extent')
+    keys.append(None if storage[3]==0 else storage[2])
+   return [[a==b for b in keys]for a in keys]
   def stable_value(value):
    return (value['node'],value['descriptor_words'][40],value['descriptor_words'][27],
     value['shape'],value['strides'],value['physical_offset'],value['version'],value['hex'],value['full_storage_hex'])
@@ -78,8 +85,10 @@ FORWARD = '''   need(expected['route']=='branched_direct_view','complete two-vie
     need(len(held_observed)==len(step['held']),'every original held gradient is present')
     for j,(actual,wanted)in enumerate(zip(held_observed,step['held'])):check_tensor_actual(actual,wanted,dtype,'step%d held%d'%(i,j))
     tensor_alias,storage_alias=relations(held_observed)
+    storage_pointer_alias=storage_pointers(held_observed)
+    need(storage_pointer_alias==step['same_storage_identity'],'complete actual held Storage base-pointer identity matrix')
     need(tensor_alias==step['same_tensor_identity']and storage_alias==step['same_storage_cdata_identity'],'all actual held tensor incarnations and StorageImpl identities')
-    record=dict(index=i,branch_index=branch_index,gradients_before=before_values,gradients=observed,gradient_presence=[v is not None for v in observed],held=held_observed,held_labels=list(held_labels),same_tensor_identity=tensor_alias,same_storage_cdata_identity=storage_alias,original_reference_data_ptr_identity=step['same_storage_identity'],unvisited_branch_unchanged=True)
+    record=dict(index=i,branch_index=branch_index,gradients_before=before_values,gradients=observed,gradient_presence=[v is not None for v in observed],held=held_observed,held_labels=list(held_labels),same_tensor_identity=tensor_alias,same_storage_cdata_identity=storage_alias,same_storage_identity=storage_pointer_alias,original_reference_data_ptr_identity=step['same_storage_identity'],unvisited_branch_unchanged=True)
     last_tokens=current_tokens
     if step.get('cleared'):
      for j,target in enumerate(targets):
@@ -100,6 +109,8 @@ FINAL = '''   held_final=[read_value(token)for token in held]
    need(len(held_final)==11 and held_labels==expected['held_labels_final'],'all eleven final held observations')
    for j,(actual,wanted)in enumerate(zip(held_final,expected['held_final'])):check_tensor_actual(actual,wanted,dtype,'final held%d'%j)
    final_tensor_alias,final_storage_alias=relations(held_final)
+   final_storage_pointer_alias=storage_pointers(held_final)
+   need(final_storage_pointer_alias==expected['held_final_same_storage_identity'],'complete actual final held Storage base-pointer identity matrix')
    need(final_tensor_alias==expected['held_final_same_tensor_identity']and final_storage_alias==expected['held_final_same_storage_cdata_identity'],'complete final held Tensor and StorageImpl identities')
    final_leaf=read_value(leaf);check_tensor_actual(final_leaf,expected['leaf_after'],dtype,'immutable complete leaf after all backwards')
    final_seeds=[read_value(token)for token in seeds]
@@ -197,7 +208,7 @@ def _construct_sources(observer, bound, reference, compressed, reader, populatio
     start = source.text.index('   held_final=[read_value(token)for token in held]\n')
     end = source.text.index("   call((211,1,4,leaf,0,0,0,0),'release-leaf')", start)
     source.change('complete-final-identities-and-release-two-views', source.text[start:end], FINAL)
-    source.change('result-five-targets', 'final_view=final_view,final_live_object_counts=counts', 'final_views=final_views,held_labels=held_labels,input_same_tensor_identity_before=input_tensor_before,input_storage_cdata_identity_before=input_storage_before,input_same_tensor_identity_after=input_tensor_after,input_storage_cdata_identity_after=input_storage_after,hook_callback_execution_qualified=False,final_live_object_counts=counts')
+    source.change('result-five-targets', 'final_view=final_view,final_live_object_counts=counts', 'final_views=final_views,held_labels=held_labels,held_final_same_storage_identity=final_storage_pointer_alias,input_same_tensor_identity_before=input_tensor_before,input_storage_cdata_identity_before=input_storage_before,input_same_tensor_identity_after=input_tensor_after,input_storage_cdata_identity_after=input_storage_after,hook_callback_execution_qualified=False,final_live_object_counts=counts')
     source.change('explicit-gradient-comparison-scope', 'complete_fixed_reference_environment_verified_here=False,full_pytorch_rewrite_complete=False', 'complete_fixed_reference_environment_verified_here=False,hook_callback_execution_qualified=False,original168_qualification_granted=False,full_pytorch_rewrite_complete=False')
     for old, new in [('fixed-reference168', 'fixed-reference252'), ('dual168', 'branch252'), ('DUAL168', 'BRANCH252'), ('full168', 'full252'), ('FULL168', 'FULL252'), ('complete168', 'complete252')]:
         source.rename(old, new)
