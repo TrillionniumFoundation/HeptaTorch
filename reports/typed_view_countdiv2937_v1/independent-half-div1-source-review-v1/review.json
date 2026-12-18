@@ -1,0 +1,87 @@
+{
+  "schema": "heptatorch.half2937.div1.independent-source-review.v1",
+  "status": "SOURCE_REVIEW_NO_HALF_NAN_ENCODING_CONFLICT_FOUND",
+  "scope": {
+    "native_or_torch_executed": false,
+    "numerical_qualification": false,
+    "production_changed": false,
+    "actual_2937_round_f16_binding_reverified": false,
+    "required_round_f16_body_sha256": "bfbc7cdfe038b6c70e8fbdf93b7b121c072a571764069391b23964909eec7821",
+    "upstream_commit": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+    "architecture": "fixed PyTorch AVX2 Half scalar/vector conversion path",
+    "domain": "dtype=5; complete internally admitted u16 Half word; denominator 0x3c00 (+1); review is conditional on the existing complete runtime binding"
+  },
+  "hia": {
+    "parent_sha256": "3a335691e9d4cf84b42cd9817fb0564d2cd1b38e16a7882cd126f21a9fe2f80b",
+    "kernel_sha256": "d1fdb788e1d82a5a54fd417d98b89a19f2318023dc626ea11be4ae32e99c8ab3",
+    "functions": {
+      "leafdiv2934_normalize": "5cc6ed5db9a55209df765be023904278295199df52440355c758db57c732527b",
+      "rankn_half_arithmetic_value": "1c0c9c6b7638e929eac7d3230f86870da754e5218b1191a775d97bf6149572c2",
+      "half_div_f32": "b68f3c7159159e18d40fa827088bcc174f6e4e699539fcd3b9bb3618e65df128",
+      "half_mul_cast": "e82ef4a225e6c35d55e7cd67e8ca1bfa2dd4df8bad6b06a75996858fcde65935",
+      "widen_f16": "239efc00626676a06b57b3fb3f56a120d208c666544dfe64bd15232328d1b52f",
+      "round_f16": "bfbc7cdfe038b6c70e8fbdf93b7b121c072a571764069391b23964909eec7821"
+    },
+    "round_source_observed_at": "/workspace/scratch/c10d27f434b9/four-axis2904-local816-v2/build/cold/native/rng03.hepta",
+    "round_source_whole_sha256": "7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865"
+  },
+  "source_chain": [
+    {
+      "source": "aten/src/ATen/cpu/vec/vec256/vec256_half.h",
+      "observation": "Vectorized<Half> division calls binary_op_as_fp32 with _mm256_div_ps."
+    },
+    {
+      "source": "aten/src/ATen/cpu/vec/vec256/vec256_16bit_float.h",
+      "observation": "binary_op_as_fp32 converts the Half lanes to float, computes float division, then cvt_from_fp32<Half> calls cvtfp32_fp16. Conversion uses _mm256_cvtps_ph with round-to-nearest and no-exception flags."
+    },
+    {
+      "source": "torch/headeronly/util/Half.h",
+      "observation": "AVX2 Half(float) calls float2half_scalar; conversion to float calls half2float_scalar; scalar Half division performs float division."
+    },
+    {
+      "source": "torch/headeronly/cpu/vec/vec_half.h",
+      "observation": "The AVX2 scalar conversions use _cvtss_sh and _cvtsh_ss; the narrowing rounding controls match the vector route."
+    }
+  ],
+  "reasoning": {
+    "dtype5_nan_word_unused": "half_mul_cast branches target5 to round_f16 without passing nan_word; FFFF versus 7FC0 selected by physical prefix only affects target6.",
+    "nan_word_result": "widen_f16 preserves Half sign/payload and sets the quiet bit; half_div_f32 preserves that left NaN payload and quiets it; round_f16 returns sign | 0x7e00 | (float_fraction >> 13). For an original Half NaN this is original_u16 | 0x0200.",
+    "finite_zero_infinity": "Every finite Half value widens exactly to binary32. Dividing by binary32 +1 leaves its represented value unchanged; the Half narrowing returns the same word. Signed zeros and signed infinities also retain their signs. The denominator is finite and nonzero, so a finite input cannot create a division-invalid NaN.",
+    "inference": "This is a source-level comparison of the fixed AVX2 paths and HIA conversion chain, not a new hardware or numerical result."
+  },
+  "limitations": [
+    "The complete 2937 binder must independently establish that its linked round_f16 is the stated body. Only an existing 2904 linked source was available for that definition in this review.",
+    "This does not validate normalization routing, physical extents, empty views, nonoverlap selection, allocation, Version, Owner, or cleanup.",
+    "This does not extend to a different PyTorch architecture/compiler dispatch, arbitrary damaged memory, or dtype6 BF16."
+  ],
+  "primary_sources": [
+    {
+      "path": "aten/src/ATen/cpu/vec/vec256/vec256_half.h",
+      "bytes": 8389,
+      "sha256": "2e8e8e1964d3436c6eae109ec90a8c75782fe0efb4dd7df3e7ca0d52f1b570b4",
+      "git_blob": "3022d265b398b7faadea69251ec38521d8a77117",
+      "url": "https://github.com/pytorch/pytorch/blob/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/aten/src/ATen/cpu/vec/vec256/vec256_half.h"
+    },
+    {
+      "path": "aten/src/ATen/cpu/vec/vec256/vec256_16bit_float.h",
+      "bytes": 28840,
+      "sha256": "4c86d0c592d09d5ff7aec80f033ae46eba921c59cb5104f551845f72943593c8",
+      "git_blob": "56e4b00735b0321c8599c200da6a95801fe14a71",
+      "url": "https://github.com/pytorch/pytorch/blob/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/aten/src/ATen/cpu/vec/vec256/vec256_16bit_float.h"
+    },
+    {
+      "path": "torch/headeronly/util/Half.h",
+      "bytes": 28237,
+      "sha256": "6c02317b90c2d1265b7d8d29d3f1f39e28abf41b6d94afce4d91c297623a90c6",
+      "git_blob": "401472357eca2d9a2411117661afa8a4ed4a20ba",
+      "url": "https://github.com/pytorch/pytorch/blob/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/torch/headeronly/util/Half.h"
+    },
+    {
+      "path": "torch/headeronly/cpu/vec/vec_half.h",
+      "bytes": 1740,
+      "sha256": "9176b69ded637b5b969f079cdbbdf6671f2357580d16545aef2c359365f90fda",
+      "git_blob": "6ad37b1948306903ea4f92c64d8402ffa3423b23",
+      "url": "https://github.com/pytorch/pytorch/blob/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/torch/headeronly/cpu/vec/vec_half.h"
+    }
+  ]
+}
