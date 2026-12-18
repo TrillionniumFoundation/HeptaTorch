@@ -1,0 +1,13 @@
+(async function transfer(limit){
+function u(r){if(r.isError)throw Error(JSON.stringify(r));return r.structuredContent||JSON.parse(r.content.find(x=>x.type==="text").text);}
+const B=eval(load("byte_helper"))(),freeze=eval(load("sub36_freeze_helper")),p=load("singlelinear_r156_v4_tar_plan"),info=load("singlelinear_r156_v4_tar_info");if(!p||!info||p.size!==info.size||p.sha256!==info.sha256)throw Error("immutable original archive binding");
+let rows=load("singlelinear_r156_v4_tar_rows")||[];for(let step=0;step<limit&&rows.length<175;step++){
+ const i=rows.length,offset=i*p.chunk_bytes,want=Math.min(p.chunk_bytes,p.size-offset);if(rows.some((x,j)=>x.i!==j||x.offset!==j*p.chunk_bytes))throw Error("prefix census");
+ const r=await tools.mcp__codex_apps__h_binary_read({host:p.host,path:p.path,offset,limit:p.chunk_bytes,expected_version:info.version});const responseRaw=JSON.stringify(r),f=await freeze("singlelinear160-v4-complete-tar-part-"+String(i).padStart(4,"0")+"-attempt-"+((load("singlelinear_r156_v4_tar_attempts")||{})[i]||0),responseRaw);
+ const attempts=load("singlelinear_r156_v4_tar_attempts")||{};attempts[i]=(attempts[i]||0)+1;store("singlelinear_r156_v4_tar_attempts",attempts);
+ let q;try{q=u(r);}catch(e){const errors=load("singlelinear_r156_v4_tar_errors")||[];errors.push({i,offset,response:f,error:String(e)});store("singlelinear_r156_v4_tar_errors",errors);return {completed:rows.length,total:p.chunks,read_failure_preserved:f};}
+ const a=B.unbase64(q.data_base64);if(q.path!==p.path||q.size!==p.size||q.version!==info.version||q.offset!==offset||q.next_offset!==offset+want||a.length!==want||q.eof!==(offset+want===p.size)||B.sha256(a)!==q.chunk_sha256)throw Error("complete bound raw chunk "+i);
+ rows.push({i,offset,bytes:want,chunk_sha256:q.chunk_sha256,eof:q.eof,version:q.version,response:f});store("singlelinear_r156_v4_tar_rows",rows);store("singlelinear_r156_v4_tar_last_response",r);notify({archive_parts:rows.length,total:p.chunks,bytes:q.next_offset,blob:f.blob});
+}
+const checkpoint={schema:"heptatorch.corrected-singlelinear160.complete-tar-prefix.r156.v1",archive:p,file_info:info,rows,errors:load("singlelinear_r156_v4_tar_errors")||[],own_prefix_complete:rows.length===175,complete_archive:false,native_or_reference_reexecuted:false};const f=await freeze("singlelinear160-v4-tar-prefix-"+rows.length,JSON.stringify(checkpoint,null,2)+"\n");store("singlelinear_r156_v4_tar_checkpoint_frozen",f);return {completed:rows.length,total:p.chunks,checkpoint:f};
+})
