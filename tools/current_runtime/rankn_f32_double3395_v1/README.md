@@ -1,0 +1,7 @@
+# F32 double matmul on the complete 3395 FMA runtime
+
+This source package applies the existing two complete dtype-admission replacements to the exact 11,117,679-byte source with SHA256 b5a45c8d53ca2ea04921664b6dd9fc2b1338662ea25311f143753ee909f02dc9. The existing corrected fused tanh VJP remains unchanged. Only ranknf64double_inner and ranknf64double_inner_node admit F32 alongside F64; all other 3,393 functions and the complete 21 typed arithmetic, allocator, layout and backward bodies remain frozen.
+
+The complete original 3353 source package is retained, including its earlier producer inverses. The new producer differs only in the exact parent identity and function census. The controller reverses all three edits and verifies the entire original package before executing this producer. Whole-body and whole-parent inverses, all 3,395 SSA functions, the original 2,047-slot limit, full call arities and call DAG checks remain required.
+
+Source admission is separate from native build and numerical acceptance. The subsequent exact runtime must pass two fresh native builds and the existing frozen double16 native/reference comparison: rank 5 and rank 64, left/right/shared/two-inner graphs, ordinary57 and partial58 backward, all 14 tensor fields, both backward cycles, held gradients, Owner rollback and after-free behavior. The existing fixed Torch reference is reused unchanged. No default runtime or full PyTorch acceptance gate is promoted by source composition.
