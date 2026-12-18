@@ -1,0 +1,11 @@
+# Actual original-domain argument support proofs
+
+Two independently frozen local executions read the exact full3335 and canonical800 sources from the published lossless source capsule. Both exited zero with all bound input bytes unchanged.
+
+The F64 clone proof parses 138 complete read-only function bodies and runs 37 complete symbolic guard leaves. `typed_autograd217_gradient_structure` and `so_version_live` returns remain unconstrained unsigned words; their values are never assumed zero or one. The actual F64 and Half clone selectors reject the original dtype0..3 / rank0..4 domain. Six source corruptions are rejected. Full proof: 741719 bytes, SHA256 8b07e789646c3f0ee919dec0e636d4df5e96e579648552020ce10c1e065c51e8.
+
+The public lookup proof retains a complete alias/header/public-count inverse to canonical800 and the unchanged complete original handle resolver and error writer. It proves actual zero-handle lookup returns zero, error resolver blocks immediately return zero, nonzero lookup cannot add a state write, and complete actual/original-body partitions have matching return/error/write observations. All24 input classifications and64 leaves finish; five source corruptions are rejected. Full proof: 355263 bytes, SHA256 ee5f2d651e4142011a85f1753d739bc47c96008fab6224b31071cab6b00653a4.
+
+The original admitted descriptor/memory domain and independently bound actual Owner observations remain prerequisites. Read-only normal-return abstractions are not an independent memory-safety or termination certificate. The lookup helper explicitly labels its shared underlying read observations; it does not independently equate all actual and canonical Tensor Owner implementations. The original480 opcode/dtype checks, actual command-argument integration, all original33 gates, same-image native/reference/resource/Owner readers and full35 remain required. No global accepted counter changes or native qualification are inferred.
+
+Use `prove_f64_rejection(actual, partition)` and `prove_lookup_effects(actual, old, partition, readonly_f64_helper, binary_helper)` on actual complete source maps. The helpers compute and retain all consumed body pins. The separate runtime low-rank int64 repair has its own source/image and is not silently substituted into either original3335 execution.
