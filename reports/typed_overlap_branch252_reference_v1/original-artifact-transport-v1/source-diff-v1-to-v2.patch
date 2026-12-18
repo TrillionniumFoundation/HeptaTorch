@@ -1,0 +1,27 @@
+--- unexecuted-v1
++++ actual-source-checked-v2
+@@ -232,6 +232,24 @@
+             result["tools"]={str(Path(sys.executable).resolve()):pin(Path(sys.executable).resolve()),
+                              str(Path(gh).resolve()):pin(Path(gh).resolve())}
+             result["transport_run_id"]=run
++            rate_stage=evidence/"processes"/"natural-rate"
++            result["processes"].append(process([gh,"api","--method","GET","rate_limit"],
++                                               rate_stage,30,file_limit=1<<20))
++            quota=json.loads((rate_stage/"stdout").read_bytes())["resources"]["core"]
++            need(quota["remaining"]>=6,"natural same-job API quota for the one transaction")
++            result["natural_core_quota"]=quota
++            job_stage=evidence/"processes"/"original-job"
++            result["processes"].append(process([gh,"api","--method","GET",
++                "repos/"+REPO+"/actions/jobs/154986201490"],job_stage,60,file_limit=1<<20))
++            original_job=json.loads((job_stage/"stdout").read_bytes())
++            need(original_job["id"]==154986201490 and original_job["run_id"]==REFERENCE_RUN
++                 and original_job["status"]=="completed" and original_job["conclusion"]=="success",
++                 "authoritative original completed job")
++            log_stage=evidence/"processes"/"original-job-log"
++            result["processes"].append(process([gh,"api","--method","GET",
++                "repos/"+REPO+"/actions/jobs/154986201490/logs"],log_stage,60,file_limit=4<<20))
++            need((log_stage/"stdout").stat().st_size>0,"whole existing original job log")
++            result["original_job_log"]=pin(log_stage/"stdout")
+             metadata_stage=evidence/"processes"/"metadata"
+             result["processes"].append(process([gh,"api","--method","GET",
+                  "repos/"+REPO+"/actions/artifacts/"+str(ARTIFACT_ID)],metadata_stage,60,file_limit=1<<20))
