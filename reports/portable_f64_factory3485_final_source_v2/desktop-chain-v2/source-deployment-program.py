@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Create-only fixed public Git source transport; no source/native execution."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import stat
+import sys
+import traceback
+import urllib.request
+MANIFEST=json.loads("{\"schema\":\"heptatorch.final3485.ordered-source-consumer-deployment.v2\",\"repository\":\"TrillionniumFoundation/HeptaTorch\",\"output\":\"/tmp/heptatorch-final3485-desktop-ordered-source-consumer-c10d-v2\",\"source\":{\"bytes\":11582508,\"sha256\":\"8c029f6c60b42868399a68e35f25742d3d593ad6635427e83d4c4cb6b65bb84f\"},\"expected_final_consumer_lock_sha256\":\"be8e84b8f751c0b5cd89f71a2404c122fd939b345c264987bd98c9246b014c31\",\"source_gates_executed\":false,\"compiler_or_native_or_Torch_executed\":false,\"files\":[{\"relative\":\"consumer/inputs.json\",\"repository_path\":\"tools/current_runtime/portable_f64_factory3485_final_source_v2/inputs.json\",\"ref\":\"1e980ab237c88e6c6638f1f3fefff5b3ebadd192\",\"bytes\":3145,\"sha256\":\"be8e84b8f751c0b5cd89f71a2404c122fd939b345c264987bd98c9246b014c31\",\"git_blob\":\"01b2f76ae3dcfb00c34679629d7a5d3affc9acba\",\"mode\":420},{\"relative\":\"consumer/consumer-inverse.json\",\"repository_path\":\"tools/current_runtime/portable_f64_factory3485_final_source_v2/consumer-inverse.json\",\"ref\":\"1e980ab237c88e6c6638f1f3fefff5b3ebadd192\",\"bytes\":5090,\"sha256\":\"bca11e199cb622c7db600fc2b5cc8fc0b2514d137f2e6eabcdf49e96a2eae6a1\",\"git_blob\":\"eefcb853d47c6c258db37d516a5de68f35f23979\",\"mode\":420},{\"relative\":\"consumer/control_order.py\",\"repository_path\":\"tools/current_runtime/portable_f64_factory3485_final_source_v2/control_order.py\",\"ref\":\"1e980ab237c88e6c6638f1f3fefff5b3ebadd192\",\"bytes\":8954,\"sha256\":\"f8092ee7257c2f6320d7fb46a2361608669fee9b457a29cc6be9c71d57dcbe5c\",\"git_blob\":\"086135ddce7d8339aaef1c9d14c64d9817485616\",\"mode\":420},{\"relative\":\"consumer/basis-v1-layers.py\",\"repository_path\":\"tools/current_runtime/portable_f64_factory3485_final_source_v2/basis-v1-layers.py\",\"ref\":\"1e980ab237c88e6c6638f1f3fefff5b3ebadd192\",\"bytes\":16043,\"sha256\":\"84eddfd2b3da8fe602c3cb2e86c3756d165dd5cb248a395ae32d18a013f89f3f\",\"git_blob\":\"8f48ac83d0f8b73d851d11a78180b87bd491c087\",\"mode\":420},{\"relative\":\"consumer/basis-v1-source.py\",\"repository_path\":\"tools/current_runtime/portable_f64_factory3485_final_source_v2/basis-v1-source.py\",\"ref\":\"1e980ab237c88e6c6638f1f3fefff5b3ebadd192\",\"bytes\":19330,\"sha256\":\"54a723f296c09ff64dbbd16b98a605d84a086142308cf63a8748e510c9f96814\",\"git_blob\":\"71dea8d386e50414db328d94fe050c27e20c2d77\",\"mode\":420},{\"relative\":\"consumer/basis-v1-common.py\",\"repository_path\":\"tools/current_runtime/portable_f64_factory3485_final_source_v2/basis-v1-common.py\",\"ref\":\"1e980ab237c88e6c6638f1f3fefff5b3ebadd192\",\"bytes\":7286,\"sha256\":\"d6849fc78b0bce9861a4ac09863f208acc8a4745580eb8ad2d17de1401c236ec\",\"git_blob\":\"adc4b28b4ee52fb5115764e2032a0f19f2dc6603\",\"mode\":420},{\"relative\":\"consumer/support.py\",\"repository_path\":\"tools/current_runtime/portable_f64_factory3485_final_source_v2/support.py\",\"ref\":\"1e980ab237c88e6c6638f1f3fefff5b3ebadd192\",\"bytes\":10190,\"sha256\":\"b771b4b53e1db9bf7deb339da03bfe2ee22dd58fb1c90211474f985794545c5d\",\"git_blob\":\"9eb3a60dbecf7e7cd195c17121414a74d5284ff5\",\"mode\":420},{\"relative\":\"consumer/support-inverse.json\",\"repository_path\":\"tools/current_runtime/portable_f64_factory3485_final_source_v2/support-inverse.json\",\"ref\":\"1e980ab237c88e6c6638f1f3fefff5b3ebadd192\",\"bytes\":1611,\"sha256\":\"18d371869362f4046fc8765d7421d3546df26e1057e4ef386ea489035dd6533f\",\"git_blob\":\"ffc30b5234b79ee126e489a94181b1640daea4d0\",\"mode\":420},{\"relative\":\"consumer/stage-inverse.json\",\"repository_path\":\"tools/current_runtime/portable_f64_factory3485_final_source_v2/stage-inverse.json\",\"ref\":\"1e980ab237c88e6c6638f1f3fefff5b3ebadd192\",\"bytes\":1153,\"sha256\":\"8e16169e619a44d5df1aaa7e8dc9cf853525cb1dc7a9d3ab2480c2cb413e089b\",\"git_blob\":\"2d61a8485545dd442bf1eb3d98c1968273c07f6f\",\"mode\":420},{\"relative\":\"consumer/source_stage.py\",\"repository_path\":\"tools/current_runtime/portable_f64_factory3485_final_source_v2/source_stage.py\",\"ref\":\"1e980ab237c88e6c6638f1f3fefff5b3ebadd192\",\"bytes\":9887,\"sha256\":\"938bae4064f5213922dd1d25bec081f0327822bb841d0b59a50baaf35764fa0f\",\"git_blob\":\"0020b729f7f382bd96c0ee864b3e55bc2c618669\",\"mode\":420},{\"relative\":\"consumer/source.py\",\"repository_path\":\"tools/current_runtime/portable_f64_factory3485_final_source_v2/source.py\",\"ref\":\"1e980ab237c88e6c6638f1f3fefff5b3ebadd192\",\"bytes\":19372,\"sha256\":\"df72b8232804f5def579ea2ca3b43914c766bdf3364d1a888ad7435b2fb6ed82\",\"git_blob\":\"910dc99623549af03eeac603d65d957abb6950bd\",\"mode\":420},{\"relative\":\"consumer/layers.py\",\"repository_path\":\"tools/current_runtime/portable_f64_factory3485_final_source_v2/layers.py\",\"ref\":\"1e980ab237c88e6c6638f1f3fefff5b3ebadd192\",\"bytes\":16430,\"sha256\":\"bd9b01182672813c099ae1eb169cd50293ce87dca8f7cecec493dee184134201\",\"git_blob\":\"4de2c2776763e8342a74dbb59dd9e2fdf6956c76\",\"mode\":420},{\"relative\":\"consumer/fixed-inputs.json\",\"repository_path\":\"tools/current_runtime/portable_f64_factory3485_final_source_v2/fixed-inputs.json\",\"ref\":\"1e980ab237c88e6c6638f1f3fefff5b3ebadd192\",\"bytes\":22957,\"sha256\":\"68b60ced222b6bec0d965f5ab066b8a6605e4845fe4708d745d5fded027e466f\",\"git_blob\":\"1783d2188a95c940cab78d3e13181e811a5dbe2d\",\"mode\":420},{\"relative\":\"consumer/final_replay.py\",\"repository_path\":\"tools/current_runtime/portable_f64_factory3485_final_source_v2/final_replay.py\",\"ref\":\"1e980ab237c88e6c6638f1f3fefff5b3ebadd192\",\"bytes\":10140,\"sha256\":\"019a8d6016a0f925c7e4027a74148d7505bf35f73c84564f71bed154167242b4\",\"git_blob\":\"54f826c102138c795cc476821d88b2dc5f7cfcd7\",\"mode\":420},{\"relative\":\"consumer/common.py\",\"repository_path\":\"tools/current_runtime/portable_f64_factory3485_final_source_v2/common.py\",\"ref\":\"1e980ab237c88e6c6638f1f3fefff5b3ebadd192\",\"bytes\":7530,\"sha256\":\"727aaaed6c8cf423476bd1d59b40f2346c9812186382e459e3f79d96fd6284f8\",\"git_blob\":\"2387245fbb4cb946c82d967443bef5241c34ba98\",\"mode\":420},{\"relative\":\"consumer/basis-factory-support.py\",\"repository_path\":\"tools/current_runtime/portable_f64_factory3485_final_source_v2/basis-factory-support.py\",\"ref\":\"1e980ab237c88e6c6638f1f3fefff5b3ebadd192\",\"bytes\":10181,\"sha256\":\"a11e5b9e4898cdb4068974cc621e7383c2a6c5f0c8d0cce81f95d0c07fad711b\",\"git_blob\":\"6985907c70314c42ae7f425aca122ab6561008c1\",\"mode\":420},{\"relative\":\"consumer/basis-factory-common.py\",\"repository_path\":\"tools/current_runtime/portable_f64_factory3485_final_source_v2/basis-factory-common.py\",\"ref\":\"1e980ab237c88e6c6638f1f3fefff5b3ebadd192\",\"bytes\":9765,\"sha256\":\"dd4d6f6143ce06b35de0f8661c4714a5e05a0ac505ce86daf242f94d89b84c15\",\"git_blob\":\"7fdfad1daa3c20b3502556cae091a15832d1345b\",\"mode\":420}]}")
+
+def need(value,message):
+    if not value:raise AssertionError(message)
+def pin(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+def dump(path,value):
+    raw=value if type(value) is bytes else (json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+'\n').encode()
+    with path.open('xb') as stream:stream.write(raw)
+    path.chmod(0o644);need(path.read_bytes()==raw,'entire newly created transport receipt')
+
+def main():
+    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,'asserted isolated transport')
+    need(sys.implementation.name=='cpython' and sys.version_info[:2]==(3,12),'actual CPython3.12 source interpreter')
+    out=Path(MANIFEST['output']);need(out.is_absolute() and out.parent.resolve(strict=True)==out.parent and not out.exists() and not out.is_symlink(),'new independent destination')
+    need(MANIFEST['repository']=='TrillionniumFoundation/HeptaTorch' and len(MANIFEST['files'])==17,'entire fixed source closure')
+    need(shutil.disk_usage(out.parent).free>=21*(1<<30),'original21GiB initial disk floor')
+    os.sched_setaffinity(0,{min(os.sched_getaffinity(0))})
+    out.mkdir();dump(out/'deployment-manifest.json',MANIFEST);dump(out/'executed.py',Path(__file__).read_bytes());rows=[]
+    try:
+        seen=set()
+        for wanted in MANIFEST['files']:
+            relative=Path(wanted['relative']);source=Path(wanted['repository_path'])
+            need(not relative.is_absolute() and relative.as_posix()==wanted['relative'] and all(x not in ('.','..','') for x in relative.parts),'canonical relative target')
+            need(not source.is_absolute() and source.as_posix()==wanted['repository_path'] and all(x not in ('.','..','') for x in source.parts),'canonical fixed Git source')
+            need(wanted['relative'] not in seen and re.fullmatch('[0-9a-f]{40}',wanted['ref']) is not None,'unique target and immutable commit')
+            seen.add(wanted['relative']);need(type(wanted['bytes']) is int and 0<wanted['bytes']<4*(1<<20) and wanted['mode']==0o644,'fixed whole input size and mode')
+            url='https://raw.githubusercontent.com/'+MANIFEST['repository']+'/'+wanted['ref']+'/'+wanted['repository_path']
+            with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'HeptaTorch-fixed-source-transport'}),timeout=60) as response:
+                need(response.status==200,'one successful complete immutable source response');raw=response.read(wanted['bytes']+1)
+            need(pin(raw)=={k:wanted[k] for k in ('bytes','sha256')},'whole fixed source response')
+            need(hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()==wanted['git_blob'],'entire fixed Git object')
+            target=out/relative;target.parent.mkdir(parents=True,exist_ok=True);dump(target,raw)
+            st=target.lstat();need(stat.S_ISREG(st.st_mode) and st.st_nlink==1 and stat.S_IMODE(st.st_mode)==0o644,'new independent source file')
+            rows.append(dict(wanted,absolute=str(target),physical={k:getattr(st,k) for k in ('st_dev','st_ino','st_mode','st_size','st_nlink','st_mtime_ns','st_ctime_ns')}))
+        for row in rows:
+            p=Path(row['absolute']);a=p.lstat();raw=p.read_bytes();z=p.lstat()
+            need(all(getattr(a,k)==getattr(z,k)==v for k,v in row['physical'].items()),'all input identities unchanged')
+            need(pin(raw)=={k:row[k] for k in ('bytes','sha256')},'all complete final input bytes')
+        need(shutil.disk_usage(out).free>=20*(1<<30),'original20GiB retained disk floor')
+        report=dict(schema='heptatorch.final3485.ordered-source-consumer-transport.v2',status='PASS_COMPLETE_FIXED17_ORDERED_SOURCE_CONSUMER_TRANSPORT_ONLY',files=rows,complete_inputs=17,complete_bytes=sum(x['bytes'] for x in rows),source=MANIFEST['source'],interpreter=dict(path=sys.executable,version=sys.version),source_gates_executed=False,compiler_or_native_or_Torch_executed=False,qualification_transferred=False)
+        dump(out/'report.json',report);print(json.dumps(dict(status=report['status'],files=17,report=pin((out/'report.json').read_bytes())),sort_keys=True),flush=True)
+    except BaseException:
+        dump(out/'failure.json',dict(status='FAIL_FIXED_SOURCE_TRANSPORT',completed_files=rows,traceback=traceback.format_exc(),source_gates_executed=False));raise
+
+if __name__=='__main__':main()
