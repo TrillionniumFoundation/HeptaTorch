@@ -1,0 +1,25 @@
+# Complete actual3206 success report windows
+
+This read-only profile binds run 50265253324, job 155033555670, head 9dddce8d1dd3fc0b4d7626c432573468b9867bb2 and immutable native artifact 17216583986. Its complete ZIP is 765142897 bytes / 50751057ba3c36522367e1bb941342490a3039916e3acf50eae69829e04572b2. The original official log and terminal metadata are retained verbatim in actual-success.json.
+
+## Complete requested evidence
+
+One preparation job downloads the original ZIP once and reads every byte of all four members. It validates the complete central/local/ZIP64 geometry, exact names, CRC32, deflate EOF and fixed whole identities through the existing strict receiver. It then reads one complete CRC64 XZ stream and all 60671 ordinary TAR members, all 3594754041 original payload bytes, names, modes, order, PAX boundaries, zero padding and both TAR end records. Every original member is hashed through EOF against the full original manifest.
+
+The transfer contains 14 complete report/process files, including the complete pure and actual-reference trajectories, native report, cold binding, final qualification report and application report. It also contains all 35 fixed original staged source files, their complete staging receipt, and all three original manifest/checksum/readback documents: 53 logical files. The large final reports are never replaced by excerpts, selected JSON fields or hashes alone. Their complete raw bytes are divided into consecutive parts of at most 1 MiB, independently hashed and retained. Empty original files have exactly one empty part. Every logical file is hashed during splitting and must equal its original whole-file SHA256.
+
+The complete selected population retains the original 192 MiB raw bound. The existing 64 MiB single-member bound applies to each exported physical window, which is tightened to 1 MiB; logical files may span several such windows. The changed selection granularity is explicit in the full-function source ledger. All original ZIP/XZ/TAR validation predicates remain unchanged. The TAR reader's independent selected-file reread is streaming so it does not create a whole large-report byte copy for that verification.
+
+## Bounded workflow and host
+
+The preparation job computes the actual complete part census and encoded sizes. It packs consecutive parts into at most 16 log windows, with at most 3 MiB of part base64 per window and a hard 4 MiB total encoded cap including every proof, inside the original 16 MiB cap. Each complete proof stays within 1 MiB. The single handoff artifact contains all original parts and proof files, at most 384 members and at most 192 MiB raw. Every window job downloads only this smaller, same-run, same-head immutable artifact and validates its entire ZIP and every whole member. The original 765 MB archive and native/Torch work are not repeated.
+
+Each job keeps the original 30-minute bound. At most three windows run concurrently. The exact window/job count and transferred encoded bytes are calculated from the actual original files during preparation; the source package does not claim an observed count before receipt. Any whole-byte, population or capacity failure rejects the phase and retains its evidence. No file is silently dropped to fit.
+
+The host receives parts sequentially with the original strict chunk decoder and complete zlib EOF checks. It validates file index, part index, offset, extent and global order, accumulates whole-file SHA256 across every part, and freezes each received part before advancing. It does not parse or hold a complete large report. Completion requires every part of every one of the 53 files and every final whole-file SHA256. The small pure/reference files are subsequently used for the unchanged 14-field comparison. Complete large report syntax, duplicate-key/nonfinite refusal, fixed status bindings and complete embedded qualification equality are checked in the read-only preparation job; this is not a reexecution of the original qualifier.
+
+## Original source and execution boundary
+
+The complete original source gate and its three positive/twelve rejection ZIP controls and one positive/twenty rejection XZ/TAR controls execute from the unchanged ca558194 source checkout. Actual stage sources come from fixed head 9dddce8d and the original efc7dff baseline. Every complete source is pinned, copied and reread. The actual qualifier differs from the old file only in its reference-script namespace; tensor_equal, reference_scope, compare and private_environment whole function bodies remain identical.
+
+No archived Python or native executable is imported or run. No compiler, native process, Torch process or original qualifier is rerun. API credentials are removed from the environment before network calls and are never passed to artifact storage or written into evidence. The historical failed run remains a failure. The current official success metadata, complete source review and actual complete report receipt are separate claims. This source package alone remains HOLD until all actual windows are received.

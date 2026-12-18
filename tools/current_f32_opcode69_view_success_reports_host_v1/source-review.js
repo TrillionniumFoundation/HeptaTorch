@@ -1,0 +1,58 @@
+async function reviewCurrent3206SuccessReportWindowSources(subject,sourceInputs,identity,runGenericControls){
+"use strict";
+if(runGenericControls===undefined)runGenericControls=false;
+function need(v,r){if(!v)throw Error("Current3206 source review: "+r);}
+function canon(v){if(Array.isArray(v))return "["+v.map(canon).join(",")+"]";if(v&&typeof v==="object")return "{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canon(v[k])).join(",")+"}";return JSON.stringify(v);}
+function eq(a,b){return canon(a)===canon(b);}
+function pin(raw,p,label){need(typeof raw==="string"&&eq(identity(raw),p),"whole source "+label);}
+function body(source,name){const starts=[...source.matchAll(new RegExp("^def "+name+"\\(","gm"))];need(starts.length===1,"single complete body "+name);const at=starts[0].index,first=source.indexOf("\n",at)+1;let end=source.length;for(const m of source.slice(first).matchAll(/^[^\s#]/gm)){end=first+m.index;break;}return source.slice(at,end).trimEnd()+"\n";}
+const NS="tools/current_f32_opcode69_view_success_reports_v1",HOST="tools/current_f32_opcode69_view_success_reports_host_v1",WF=".github/workflows/hia-current-f32-opcode69-view-success-reports.yml";
+const files={};for(const f of subject.files){need(!Object.prototype.hasOwnProperty.call(files,f.path),"one complete physical candidate file");pin(f.content,f.identity,f.path);files[f.path]=f.content;}
+const contract=JSON.parse(files[NS+"/source-contract.json"]),ledger=JSON.parse(files[NS+"/source-ledger.json"]),workflow=JSON.parse(files[WF]),dependencies=JSON.parse(files[HOST+"/dependencies.json"]);
+const producer=Object.fromEntries(Object.entries(files).filter(([n])=>n.startsWith(NS+"/")||n===WF));
+need(Object.keys(producer).length===7,"all six production inputs plus whole workflow");
+const rebuilt=new Function("return ("+files[HOST+"/workflow-generator.js"]+");")()(producer,contract,identity);need(rebuilt===files[WF],"entire workflow generator output");
+for(const[n,p]of Object.entries(dependencies.exact_complete_source_pins))pin(sourceInputs[n],p,"full host input "+n);
+need(eq(Object.keys(sourceInputs).sort(),Object.keys(dependencies.exact_complete_source_pins).sort()),"exact host dependency closure");
+for(const[n,raw]of Object.entries(producer))need(sourceInputs[n]===raw,"same complete producer and admission source "+n);
+const host=new Function("return ("+files[HOST+"/receive.js"]+");")()(identity),admitted=host.admitSources(sourceInputs);
+const oldNS="tools/current_f32_small_reduce_failure_recovery_v1",old=sourceInputs[oldNS+"/receive.py"],original=sourceInputs["tools/scoped_complete2487_binary_pure_values_v1/receive.py"],oldLedger=JSON.parse(sourceInputs[oldNS+"/source-edits.json"]),helpers={};
+for(const[name,p]of Object.entries(oldLedger.copied_complete_helpers)){const a=body(old,name),b=body(original,name);need(a===b,"complete original imported ZIP/custody helper "+name);pin(a,p,"unchanged whole helper "+name);helpers[name]=p;}
+need(Object.keys(helpers).length===12,"all twelve imported original ZIP/custody helpers");
+const oldContract=JSON.parse(sourceInputs[oldNS+"/source-contract.json"]);need(eq(contract.limits,oldContract.limits),"all original container/selection/job/codec limits");
+need(contract.window_limits.maximum_part_raw_bytes===1048576&&contract.window_limits.maximum_part_raw_bytes<=contract.limits.maximum_selected_member_bytes&&contract.window_limits.maximum_window_encoded_characters===4194304&&contract.window_limits.maximum_window_encoded_characters<=contract.limits.maximum_group_encoded_characters&&contract.window_limits.maximum_handoff_raw_bytes===contract.limits.maximum_all_group_raw_bytes,"strict smaller physical byte windows");
+need(eq(Object.fromEntries(Object.entries(contract.groups).map(([k,v])=>[k,v.members.length])),{reports:14,sources:36,manifest:3}),"all53 original logical files");
+const proofNames=["complete-fixed-ZIP-readback.json","complete-fixed-TAR-readback.json","complete-original-stage-custody.json","complete-fixed-group-census.json","complete-official-custody.json","source-admission/source-proof.json","source-admission/original-source-gate/source-proof.json","source-admission/actual-original-source-identities.json","complete-report-structure.json","complete-preparation-receipt.json"];
+for(const name of proofNames)need(files[NS+"/receive.py"].includes(JSON.stringify(name)),"full preparation proof role "+name);
+const ownPins=Object.fromEntries(Object.entries(producer).filter(([n])=>n!==WF).map(([n,v])=>[n,identity(v)]));
+for(const[k,job]of Object.entries(workflow.jobs)){
+ need(job["timeout-minutes"]===30&&job["runs-on"]==="ubuntu-24.04"&&!Object.prototype.hasOwnProperty.call(job,"env"),"each original30min job and no invalid job runner context");
+ need(job.steps[0].with["sparse-checkout"]===NS+"\n"+WF,"only current receiver and workflow checkout");
+ const roots=[{ref:contract.legacy_source_commit,path:".owner69-readonly-legacy",pins:contract.legacy_source_pins},{ref:contract.actual_source_commit,path:".owner69-actual-head",pins:contract.actual_source_pins},{ref:contract.baseline_commit,path:".owner69-original-baseline",pins:contract.baseline_source_pins}];
+ for(let i=0;i<4;i++)need(job.steps[i].uses==="actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"&&job.steps[i].with["persist-credentials"]===false&&job.steps[i].with["fetch-depth"]===1&&job.steps[i].with["sparse-checkout-cone-mode"]===false,"exact immutable checkout scope");
+ for(let i=0;i<3;i++){const row=job.steps[i+1].with,want=roots[i];need(row.ref===want.ref&&row.path===want.path&&eq(row["sparse-checkout"].split("\n"),Object.keys(want.pins)),"every entire immutable original checkout source");}
+ const line=job.steps[4].run.split("\n").filter(x=>x.startsWith("expected="));need(line.length===1&&eq(JSON.parse(line[0].slice(9)),ownPins),"all six complete receiving files pinned at actual preflight");
+ for(const step of job.steps.filter(s=>s.uses?.startsWith("actions/upload-artifact@")))need(step.uses==="actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"&&step.with["include-hidden-files"]===true&&step.with["if-no-files-found"]==="error"&&step.with["retention-days"]===30&&step.with.path.includes("runner.temp"),"complete original upload and exact temporary paths");
+}
+need(workflow.jobs.prepare.steps.length===10&&workflow.jobs.windows.steps.length===7&&workflow.jobs.windows.strategy["fail-fast"]===false&&workflow.jobs.windows.strategy["max-parallel"]===3&&eq(workflow.permissions,{contents:"read",actions:"read"})&&workflow.concurrency["cancel-in-progress"]===false,"one prepare and bounded whole windows");
+const extra=JSON.parse(files[HOST+"/source-review-inputs.json"]),fresh={};
+for(const[n,raw]of Object.entries(extra.complete_actual_source_texts)){pin(raw,contract.actual_source_pins[n],"whole fixed actual source "+n);fresh[n]=identity(raw);}
+pin(extra.complete_original_supervisor_source,contract.baseline_source_pins["tests/current_runtime_process.py"],"whole original ProcessTree and supervisor");
+fresh["baseline/tests/current_runtime_process.py"]=identity(extra.complete_original_supervisor_source);
+const actualQualifier=extra.complete_actual_source_texts["tests/current_f32_opcode69_view_native_v1/qualify.py"],before=files[NS+"/original-qualifier.py"],bridge=contract.original_qualifier_bridge;
+pin(before,bridge.original,"old complete qualifier");pin(actualQualifier,bridge.current,"actual complete qualifier");
+need(before.split(bridge.before).length-1===1&&actualQualifier.split(bridge.after).length-1===1&&before.split(bridge.before).join(bridge.after)===actualQualifier&&actualQualifier.split(bridge.after).join(bridge.before)===before,"whole original qualifier forward and inverse");
+const qualifierPredicates={};for(const name of["tensor_equal","reference_scope","compare","private_environment"]){const a=body(before,name),b=body(actualQualifier,name);need(a===b,"entire unchanged original predicate "+name);qualifierPredicates[name]=identity(a);}
+const actualStage=extra.complete_actual_source_texts["tests/current_f32_opcode69_view_native_v1/stage.py"],actualContract=JSON.parse(extra.complete_actual_source_texts["tests/current_f32_opcode69_view_native_v1/contract.json"]);
+need(eq(actualContract,contract.complete_original_application_contract)&&actualStage.includes('dict(schema="heptatorch.current-f32-small-reduce.stage.v1"'),"whole actual original stage constructor and contract");
+const stage=Object.fromEntries(Object.entries(actualContract.original_stage_inputs).map(([n,p])=>["stage/"+n,p]));
+for(const[n,p]of Object.entries(actualContract.local_inputs))stage["stage/tests/current_f32_opcode69_view_native_v1/"+n]=p;
+stage["stage/tests/current_f32_opcode69_view_native_v1/contract.json"]=identity(extra.complete_actual_source_texts["tests/current_f32_opcode69_view_native_v1/contract.json"]);
+stage["stage/tools/current_runtime/current_f32_small_reduce_validation_v1/common.py"]=actualContract.producer_inputs["tools/current_runtime/current_f32_small_reduce_validation_v1/common.py"];
+need(eq(stage,contract.whole_original_stage_inputs)&&Object.keys(stage).length===35,"entire actual staged source population");
+const oldHost=sourceInputs["tools/current_f32_small_reduce_reports_relay_host_v1/receive.js"],copied={};
+for(const[first,last,label]of[["function binaryPopulation(","function originalRecords(","strict whole binary population"],["function differences(","function receive(","entire original14-field comparison"]]){const complete=oldHost.slice(oldHost.indexOf(first),oldHost.indexOf(last));need(files[HOST+"/receive.js"].includes(complete),"whole original host body unchanged "+label);copied[label]=identity(complete);}
+const storedControls=JSON.parse(files[HOST+"/controls.json"]);need(storedControls.status==="PASS_GENERIC_COMPLETE_BYTE_RECEIVER_CONTROLS_ONLY"&&storedControls.positive_count===4&&storedControls.rejection_count===33&&storedControls.actual_new_archive_received===false&&storedControls.actual_new_report_bytes_received===false,"whole generic controls remain source-only");
+if(runGenericControls){const actual=await host.controls(sourceInputs);need(eq(actual,storedControls),"entire generic control result independently reproduced");}
+return{schema:"heptatorch.current3206.success-reports.complete-source-review.v1",status:"PASS_COMPLETE_PRODUCER_WORKFLOW_AND_HOST_SOURCES_ONLY",complete_production_files:Object.fromEntries(Object.entries(producer).map(([n,v])=>[n,identity(v)])),workflow_generated_whole_equal:true,prepare_steps:10,window_steps:7,original_job_minutes:30,maximum_parallel_windows:3,actual_number_of_windows_known:false,actual_download_cost_known:false,original_archive_downloads_per_actual_preparation:1,original_complete_TAR_scans_per_actual_preparation:1,subsequent_windows_receive_only_the_smaller_handoff:true,entire_original_limits_unchanged:contract.limits,explicit_new_window_limits:contract.window_limits,whole_original_ZIP_custody_helpers_unchanged:helpers,complete_host_admission:admitted,complete_fresh_small_actual_sources:fresh,whole_actual35_stage_source_population:stage,whole_unchanged_original_qualifier_predicates:qualifierPredicates,whole_unchanged_original_host_predicates:copied,complete_original_logical_files:53,complete_original_preparation_proofs:10,complete_preparation_streams:11,complete_generic_control_report:identity(files[HOST+"/controls.json"]),generic_controls_actually_reexecuted_by_this_review:runGenericControls,actual_new_archive_received:false,actual_new_reports_received:false,actual_new_workflow_triggered:false,Python_executed:false,native_executed:false,Torch_executed:false,original_qualifier_reexecuted:false,original_failure_reclassified:false,full_pytorch_rewrite_complete:false,public_qualification:"HOLD"};
+}
