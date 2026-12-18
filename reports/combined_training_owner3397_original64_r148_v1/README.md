@@ -1,0 +1,7 @@
+# Original64 on the complete combined3397 image
+
+All four original16-case populations ran once on source dd5b20e3d5f43402fd264d8d754c30267640ea8448a54a83a2012e2ad5ddeb4a and the actual12533760-byte native e60c66ed129c5d8b5ed6956af5c8ea4343a1461491ca8591158f1bf06e043d98. Native16, legacy sigmoid16, legacy tanh16 and double16 retain the full original observer files, case values, fixed Torch references, numeric fields, tolerances and lifecycle assertions.
+
+The complete original64 joins pass676 snapshots and9464 fields with zero differences or missing snapshots,3492 frames and6984 complete Owner endpoints. Each of the24 full observation files was recovered from the actual remote run through version-pinned complete gzip reads, strict CRC/EOF/size/SHA checks, and exact whole-file binding. Complete raw JSON is stored without parsing and reserialization. The fixed references were reused without running Torch again.
+
+The generic14-field diagnostic keeps its original lifecycle-incomplete flag; each independent unchanged population join supplies its own full original lifecycle qualification. The joined report leaves the separate full cold/custody scope join pending. It grants no broader operator-domain, registry, default-runtime or full PyTorch-rewrite promotion. The original source capsule is tests/combined_training_owner3397_original64_r148_v1. Actual source/cold admissions retain their own complete raw reports.
