@@ -1,0 +1,190 @@
+hia-asm.v1 hepta.hia.program.v8 rmsprop_default_scalar_dtype_v1
+fn owned_rmsprop_initialize(s:mutbuf,key:u64,blob:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,key:u64,blob:u64)
+  c24:u64 = const() {"value":24}
+  oldmask:u64 = call(s,key,c24) {"function":"owned_rmsprop_get_field"}
+  zero:u64 = const() {"value":0}
+  present:bool = compare.ne(oldmask,zero)
+  branch present done() prepare(s,key,blob)
+block prepare(ps:mutbuf,pk:u64,pb:u64)
+  parameter:u64 = call(ps,pk) {"function":"getw"}
+  c8:u64 = const() {"value":8}
+  generation:u64 = call(ps,pk,c8) {"function":"owned_rmsprop_get_field"}
+  retained:u64 = call(ps,parameter,generation) {"function":"private_tensor_retain"}
+  pzero:u64 = const() {"value":0}
+  ok:bool = compare.ne(retained,pzero)
+  branch ok group(ps,pk,pb,parameter) failed()
+block group(gs:mutbuf,gk:u64,gb:u64,gp:u64)
+  gpaddr:u64 = call(gs,gb,gk) {"function":"owned_rmsprop_key_group"}
+  mask:u64 = call(gs,gpaddr) {"function":"owned_rmsprop_expected_mask"}
+  first:u64 = const() {"value":1}
+  jump loop(gs,gk,gp,mask,first)
+block loop(ls:mutbuf,lk:u64,lp:u64,lm:u64,li:u64)
+  four:u64 = const() {"value":4}
+  more:bool = compare.le(li,four)
+  branch more inspect(ls,lk,lp,lm,li) commit(ls,lk,lm)
+block inspect(is:mutbuf,ik:u64,ip:u64,im:u64,ii:u64)
+  one:u64 = const() {"value":1}
+  bit:u64 = int.shl.checked(one,ii)
+  active:u64 = bit.and(im,bit)
+  izero:u64 = const() {"value":0}
+  enabled:bool = compare.ne(active,izero)
+  branch enabled choose(is,ik,ip,im,ii) next(is,ik,ip,im,ii)
+block choose(cs:mutbuf,ck:u64,cp:u64,cm:u64,ci:u64)
+  cone:u64 = const() {"value":1}
+  scalar:bool = compare.eq(ci,cone)
+  branch scalar step(cs,ck,cp,cm,ci) moment(cs,ck,cp,cm,ci)
+block step(ts:mutbuf,tk:u64,tp:u64,tm:u64,ti:u64)
+  scalar_node:u64 = call(ts) {"function":"owned_rmsprop_default_new_step"}
+  jump store(ts,tk,tp,tm,ti,scalar_node)
+block moment(ms:mutbuf,mk:u64,mp:u64,mm:u64,mi:u64)
+  moment_node:u64 = call(ms,mp) {"function":"owned_adam_new_moment"}
+  jump store(ms,mk,mp,mm,mi,moment_node)
+block store(ws:mutbuf,wk:u64,wp:u64,wm:u64,wi:u64,wn:u64)
+  wzero:u64 = const() {"value":0}
+  exists:bool = compare.ne(wn,wzero)
+  branch exists save(ws,wk,wp,wm,wi,wn) failed()
+block save(vs:mutbuf,vk:u64,vp:u64,vm:u64,vi:u64,vn:u64)
+  c16:u64 = const() {"value":16}
+  position:u64 = int.mul.wrap(vi,c16)
+  node_offset:u64 = int.add.wrap(c16,position)
+  saved_node:u64 = call(vs,vk,node_offset,vn) {"function":"owned_rmsprop_put_field"}
+  desc:u64 = call(vs,vn) {"function":"dptr"}
+  c320:u64 = const() {"value":320}
+  incarnation:u64 = call(vs,desc,c320) {"function":"owned_rmsprop_get_field"}
+  veight:u64 = const() {"value":8}
+  gen_offset:u64 = int.add.wrap(node_offset,veight)
+  saved_gen:u64 = call(vs,vk,gen_offset,incarnation) {"function":"owned_rmsprop_put_field"}
+  jump next(vs,vk,vp,vm,vi)
+block next(ns:mutbuf,nk:u64,np:u64,nm:u64,ni:u64)
+  none:u64 = const() {"value":1}
+  after:u64 = int.add.wrap(ni,none)
+  jump loop(ns,nk,np,nm,after)
+block commit(fs:mutbuf,fk:u64,fm:u64)
+  f24:u64 = const() {"value":24}
+  written:u64 = call(fs,fk,f24,fm) {"function":"owned_rmsprop_put_field"}
+  jump done()
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+block done()
+  success:u64 = const() {"value":1}
+  ret(success)
+end
+fn owned_rmsprop_apply(s:mutbuf,blob:u64,group:u64,entry:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,blob:u64,group:u64,entry:u64)
+  parameter:u64 = call(s,entry) {"function":"getw"}
+  c8:u64 = const() {"value":8}
+  generation:u64 = call(s,entry,c8) {"function":"owned_rmsprop_get_field"}
+  desc:u64 = call(s,parameter,generation) {"function":"private_tensor"}
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.ne(desc,zero)
+  branch valid gradient(s,blob,group,entry,parameter,desc) invalid(s)
+block invalid(xs:mutbuf)
+  code:u64 = const() {"value":9}
+  error:u64 = call(xs,code) {"function":"terror"}
+  ret(error)
+block gradient(gs:mutbuf,gb:u64,gg:u64,ge:u64,gp:u64,gd:u64)
+  c360:u64 = const() {"value":360}
+  binding:u64 = call(gs,gd,c360) {"function":"owned_rmsprop_get_field"}
+  gzero:u64 = const() {"value":0}
+  present:bool = compare.ne(binding,gzero)
+  branch present canonical(gs,gb,gg,ge,gp,gd) done()
+block canonical(cs:mutbuf,cb:u64,cg:u64,ce:u64,cp:u64,cd:u64)
+  key:u64 = call(cs,cb,ce) {"function":"owned_rmsprop_key"}
+  czero:u64 = const() {"value":0}
+  exists:bool = compare.ne(key,czero)
+  branch exists state(cs,cg,cp,cd,key) invalid(cs)
+block state(ts:mutbuf,tg:u64,tp:u64,td:u64,tk:u64)
+  c24:u64 = const() {"value":24}
+  mask:u64 = call(ts,tk,c24) {"function":"owned_rmsprop_get_field"}
+  expected:u64 = call(ts,tg) {"function":"owned_rmsprop_expected_mask"}
+  correct:bool = compare.eq(mask,expected)
+  branch correct versions(ts,tg,tp,td,tk) invalid(ts)
+block versions(vs:mutbuf,vg:u64,vp:u64,vd:u64,vk:u64)
+  vzero:u64 = const() {"value":0}
+  ready:u64 = call(vs,vk,vzero) {"function":"owned_rmsprop_versions"}
+  prepared:bool = compare.ne(ready,vzero)
+  branch prepared update(vs,vg,vp,vd,vk) failed()
+block update(us:mutbuf,ug:u64,up:u64,ud:u64,uk:u64)
+  c32:u64 = const() {"value":32}
+  step_node:u64 = call(us,uk,c32) {"function":"owned_rmsprop_get_field"}
+  cfg:u64 = call(us,ug,step_node) {"function":"owned_rmsprop_default_config"}
+  uzero:u64 = const() {"value":0}
+  step_address:u64 = call(us,step_node,uzero) {"function":"taddr"}
+  step_addr:u64 = call(us,step_address) {"function":"object_address"}
+  step_changed:u64 = call(us,step_addr,cfg) {"function":"rmsprop_math_step_at"}
+  c48:u64 = const() {"value":48}
+  square:u64 = call(us,uk,c48) {"function":"owned_rmsprop_get_field"}
+  c64:u64 = const() {"value":64}
+  average:u64 = call(us,uk,c64) {"function":"owned_rmsprop_get_field"}
+  c80:u64 = const() {"value":80}
+  momentum:u64 = call(us,uk,c80) {"function":"owned_rmsprop_get_field"}
+  ueight:u64 = const() {"value":8}
+  count:u64 = call(us,ud,ueight) {"function":"owned_rmsprop_get_field"}
+  jump loop(us,up,uk,cfg,square,average,momentum,count,uzero)
+block loop(ls:mutbuf,lp:u64,lk:u64,lc:u64,lv:u64,la:u64,lm:u64,ln:u64,li:u64)
+  more:bool = compare.lt(li,ln)
+  branch more element(ls,lp,lk,lc,lv,la,lm,ln,li) commit(ls,lk)
+block element(es:mutbuf,ep:u64,ek:u64,ec:u64,ev:u64,ea:u64,em:u64,en:u64,ei:u64)
+  result:u64 = call(es,ep,ev,ea,em,ei,ec) {"function":"owned_rmsprop_element"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ei,one)
+  jump loop(es,ep,ek,ec,ev,ea,em,en,next)
+block commit(fs:mutbuf,fk:u64)
+  fzero:u64 = const() {"value":0}
+  current_error:u64 = call(fs,fzero) {"function":"getw"}
+  no_error:bool = compare.eq(current_error,fzero)
+  branch no_error finish(fs,fk) failed()
+block finish(bs:mutbuf,bk:u64)
+  bone:u64 = const() {"value":1}
+  changed:u64 = call(bs,bk,bone) {"function":"owned_rmsprop_versions"}
+  ret(changed)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+block done()
+  success:u64 = const() {"value":1}
+  ret(success)
+end
+fn command(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
+  opcode:u64 = call(r,rec) {"function":"getr"}
+  setter:u64 = const() {"value":60080}
+  getter:u64 = const() {"value":60081}
+  is_set:bool = compare.eq(opcode,setter)
+  is_get:bool = compare.eq(opcode,getter)
+  selected:bool = bool.or(is_set,is_get)
+  branch selected setting(r,o,s,rec,at,floor) previous(r,o,s,rec,at,floor)
+block setting(nr:readbuf,no:mutbuf,ns:mutbuf,nrec:u64,nat:u64,nfloor:u64)
+  result:u64 = call(nr,no,ns,nrec,nat,nfloor) {"function":"runtime_default_scalar_dtype_command"}
+  ret(result)
+block previous(pr:readbuf,po:mutbuf,ps:mutbuf,prec:u64,pat:u64,pfloor:u64)
+  inherited:u64 = call(pr,po,ps,prec,pat,pfloor) {"function":"default_scalar_previous_command"}
+  ret(inherited)
+end
+fn state_header(s:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf)
+  inherited:u64 = call(s) {"function":"default_scalar_previous_state_header"}
+  zero:u64 = const() {"value":0}
+  good:bool = compare.eq(inherited,zero)
+  branch good size(s) previous(inherited)
+block previous(error:u64)
+  ret(error)
+block size(ss:mutbuf)
+  length:usize = buffer.len(ss)
+  bytes:u64 = int.cast(length) {"mode":"wrap"}
+  zero2:u64 = const() {"value":0}
+  empty:bool = compare.eq(bytes,zero2)
+  branch empty done(zero2) inspect(ss)
+block inspect(ds:mutbuf)
+  dtype:u64 = call(ds) {"function":"runtime_default_scalar_dtype_get"}
+  valid:u64 = call(dtype) {"function":"runtime_default_scalar_dtype_valid"}
+  zero3:u64 = const() {"value":0}
+  accepted:bool = compare.ne(valid,zero3)
+  seven:u64 = const() {"value":7}
+  answer:u64 = select(accepted,zero3,seven)
+  jump done(answer)
+block done(result:u64)
+  ret(result)
+end

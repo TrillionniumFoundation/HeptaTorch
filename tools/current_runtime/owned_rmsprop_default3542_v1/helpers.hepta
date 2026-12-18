@@ -1,0 +1,156 @@
+hia-asm.v1 hepta.hia.program.v8 rmsprop_default_scalar_dtype_v1
+fn runtime_default_scalar_dtype_valid(dtype:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(dtype:u64)
+  zero:u64 = const() {"value":0}
+  four:u64 = const() {"value":4}
+  f32:bool = compare.eq(dtype,zero)
+  f64:bool = compare.eq(dtype,four)
+  accepted:bool = bool.or(f32,f64)
+  one:u64 = const() {"value":1}
+  result:u64 = select(accepted,one,zero)
+  ret(result)
+end
+fn runtime_default_scalar_dtype_get(s:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf)
+  field:u64 = const() {"value":4072}
+  dtype:u64 = call(s,field) {"function":"getw"}
+  ret(dtype)
+end
+fn runtime_default_scalar_dtype_set(s:mutbuf,dtype:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,dtype:u64)
+  valid:u64 = call(dtype) {"function":"runtime_default_scalar_dtype_valid"}
+  zero:u64 = const() {"value":0}
+  accepted:bool = compare.ne(valid,zero)
+  branch accepted commit(s,dtype) invalid(s)
+block commit(cs:mutbuf,cd:u64)
+  field:u64 = const() {"value":4072}
+  stored:u64 = call(cs,field,cd) {"function":"putw"}
+  one:u64 = const() {"value":1}
+  ret(one)
+block invalid(xs:mutbuf)
+  code:u64 = const() {"value":7}
+  result:u64 = call(xs,code) {"function":"terror"}
+  ret(result)
+end
+fn runtime_default_scalar_dtype_command(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
+  opcode:u64 = call(r,rec) {"function":"getr"}
+  eight:u64 = const() {"value":8}
+  arg_at:u64 = int.add.wrap(rec,eight)
+  argument:u64 = call(r,arg_at) {"function":"getr"}
+  two:u64 = const() {"value":2}
+  zero:u64 = const() {"value":0}
+  jump reserved(r,o,s,rec,at,opcode,argument,two,zero)
+block reserved(lr:readbuf,lo:mutbuf,ls:mutbuf,lrec:u64,lat:u64,lop:u64,larg:u64,li:u64,lbad:u64)
+  limit:u64 = const() {"value":8}
+  more:bool = compare.lt(li,limit)
+  branch more word(lr,lo,ls,lrec,lat,lop,larg,li,lbad) choose(lo,ls,lat,lop,larg,lbad)
+block word(wr:readbuf,wo:mutbuf,ws:mutbuf,wrec:u64,wat:u64,wop:u64,warg:u64,wi:u64,wbad:u64)
+  width:u64 = const() {"value":8}
+  displacement:u64 = int.mul.wrap(wi,width)
+  position:u64 = int.add.wrap(wrec,displacement)
+  value:u64 = call(wr,position) {"function":"getr"}
+  bad:u64 = bit.or(wbad,value)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(wi,one)
+  jump reserved(wr,wo,ws,wrec,wat,wop,warg,next,bad)
+block choose(co:mutbuf,cs:mutbuf,cat:u64,cop:u64,carg:u64,cbad:u64)
+  zero2:u64 = const() {"value":0}
+  clean:bool = compare.eq(cbad,zero2)
+  branch clean kind(co,cs,cat,cop,carg) invalid(co,cs,cat,cop)
+block kind(ko:mutbuf,ks:mutbuf,kat:u64,kop:u64,karg:u64)
+  set_code:u64 = const() {"value":60080}
+  setter:bool = compare.eq(kop,set_code)
+  branch setter set(ko,ks,kat,kop,karg) get(ko,ks,kat,kop,karg)
+block set(so:mutbuf,ss:mutbuf,sat:u64,sop:u64,sarg:u64)
+  success:u64 = call(ss,sarg) {"function":"runtime_default_scalar_dtype_set"}
+  jump response(so,ss,sat,sop,success)
+block get(go:mutbuf,gs:mutbuf,gat:u64,gop:u64,garg:u64)
+  get_zero:u64 = const() {"value":0}
+  get_valid:bool = compare.eq(garg,get_zero)
+  branch get_valid query(go,gs,gat,gop) invalid(go,gs,gat,gop)
+block query(qo:mutbuf,qs:mutbuf,qat:u64,qop:u64)
+  current:u64 = call(qs) {"function":"runtime_default_scalar_dtype_get"}
+  jump response(qo,qs,qat,qop,current)
+block invalid(xo:mutbuf,xs:mutbuf,xat:u64,xop:u64)
+  code:u64 = const() {"value":7}
+  failed:u64 = call(xs,code) {"function":"terror"}
+  xzero:u64 = const() {"value":0}
+  jump response(xo,xs,xat,xop,xzero)
+block response(ro:mutbuf,rs:mutbuf,rat:u64,rop:u64,rvalue:u64)
+  rzero:u64 = const() {"value":0}
+  error:u64 = call(rs,rzero) {"function":"getw"}
+  okay:bool = compare.eq(error,rzero)
+  selected:u64 = select(okay,rvalue,rzero)
+  first:u64 = call(ro,rat,rop) {"function":"putw"}
+  e8:u64 = const() {"value":8}
+  eat:u64 = int.add.wrap(rat,e8)
+  second:u64 = call(ro,eat,error) {"function":"putw"}
+  e16:u64 = const() {"value":16}
+  vat:u64 = int.add.wrap(rat,e16)
+  third:u64 = call(ro,vat,selected) {"function":"putw"}
+  e24:u64 = const() {"value":24}
+  pat:u64 = int.add.wrap(rat,e24)
+  fourth:u64 = call(ro,pat,rzero) {"function":"putw"}
+  e32:u64 = const() {"value":32}
+  end:u64 = int.add.wrap(rat,e32)
+  ret(end)
+end
+fn owned_rmsprop_default_new_step(v0:mutbuf) -> (u64) effects(read,write,trap) entry(b0)
+block b0(v0:mutbuf)
+  v1:u64 = const() {"value":0}
+  v2:u64 = const() {"value":128}
+  v3:u64 = const() {"value":1}
+  dtype:u64 = call(v0) {"function":"runtime_default_scalar_dtype_get"}
+  v4:u64 = call(v0,v1,v2,v1,v3,dtype) {"function":"typed_descriptor"}
+  v5:bool = compare.eq(v4,v1)
+  branch v5 b1(v0) b2(v0,v4)
+block b1(v6:mutbuf)
+  v10:u64 = const() {"value":0}
+  ret(v10)
+block b2(v8:mutbuf,v9:u64)
+  v11:u64 = call(v8,v9) {"function":"dptr"}
+  v12:u64 = const() {"value":320}
+  v13:u64 = int.add.wrap(v11,v12)
+  v14:u64 = call(v8,v13) {"function":"getw"}
+  v15:u64 = call(v8,v9,v14) {"function":"private_tensor_retain"}
+  v16:u64 = const() {"value":0}
+  v17:bool = compare.eq(v15,v16)
+  branch v17 b3(v8) b4(v8,v9,v11)
+block b3(v18:mutbuf)
+  v24:u64 = const() {"value":0}
+  ret(v24)
+block b4(v21:mutbuf,v22:u64,v23:u64)
+  v25:u64 = const() {"value":200}
+  v26:u64 = int.add.wrap(v23,v25)
+  v27:u64 = const() {"value":0}
+  v28:u64 = call(v21,v26,v27) {"function":"putw"}
+  ret(v22)
+end
+fn owned_rmsprop_default_config(s:mutbuf,group:u64,step_node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,group:u64,step_node:u64)
+  offset0:u64 = const() {"value":0}
+  lr:u64 = call(s,group,offset0) {"function":"owned_rmsprop_get_field"}
+  offset1:u64 = const() {"value":8}
+  alpha:u64 = call(s,group,offset1) {"function":"owned_rmsprop_get_field"}
+  offset2:u64 = const() {"value":16}
+  eps:u64 = call(s,group,offset2) {"function":"owned_rmsprop_get_field"}
+  offset3:u64 = const() {"value":24}
+  wd:u64 = call(s,group,offset3) {"function":"owned_rmsprop_get_field"}
+  offset4:u64 = const() {"value":32}
+  momentum:u64 = call(s,group,offset4) {"function":"owned_rmsprop_get_field"}
+  offset5:u64 = const() {"value":40}
+  centered:u64 = call(s,group,offset5) {"function":"owned_rmsprop_get_field"}
+  offset6:u64 = const() {"value":48}
+  maximize:u64 = call(s,group,offset6) {"function":"owned_rmsprop_get_field"}
+  scratch:u64 = const() {"value":2080}
+  width:u64 = const() {"value":16}
+  actual_dtype:u64 = call(s,step_node) {"function":"tensor_dtype"}
+  f64_dtype:u64 = const() {"value":4}
+  wide_step:bool = compare.eq(actual_dtype,f64_dtype)
+  flag_zero:u64 = const() {"value":0}
+  flag_one:u64 = const() {"value":1}
+  step_f64:u64 = select(wide_step,flag_one,flag_zero)
+  result:u64 = call(s,scratch,lr,alpha,eps,wd,momentum,centered,maximize,width,step_f64) {"function":"rmsprop_math_config"}
+  ret(result)
+end
