@@ -1,0 +1,210 @@
+{
+  "schema": "heptatorch.affinity3434.original-ordinary-archive-reader-assembly.v1",
+  "original_whole_sources": {
+    "tools/current_f32_small_reduce_failure_recovery_v1/receive.py": {
+      "bytes": 70540,
+      "sha256": "090ecf3932305631fe95d73bca71017f346aa1581ec49e4222669c2f1f4ac0ab"
+    },
+    "tools/current_f32_opcode69_view_success_reports_v1/receive.py": {
+      "bytes": 68324,
+      "sha256": "75300eb6870e23bfa8941decd5cfafd39f54a1ffd514c1ad8a8a33834053fd95"
+    }
+  },
+  "complete_source_assembly": [
+    {
+      "kind": "literal",
+      "source": "\"\"\"Complete fixed ordinary application ZIP/XZ/TAR readers; no archived code is executed.\\nThis module has no CLI. The caller separately binds the finalized official artifact and source lock.\\n\"\"\"\nimport binascii\nimport hashlib\nimport io\nimport lzma\nimport os\nfrom pathlib import Path, PurePosixPath\nimport stat\nimport struct\nimport tarfile\nimport zipfile\nimport zlib\n\n",
+      "identity": {
+        "bytes": 368,
+        "sha256": "ba0eb5dec686bba20d776dd945a96f186a09861e949ccf25a181a3d1dde70dc6"
+      }
+    },
+    {
+      "kind": "fixed_complete_definition",
+      "name": "need",
+      "source": "def need(ok, reason):\n    if not ok:\n        raise AssertionError(\"fixed Owner69 read-only receipt: \" + reason)\n",
+      "offset": 710,
+      "path": "tools/current_f32_small_reduce_failure_recovery_v1/receive.py",
+      "identity": {
+        "bytes": 112,
+        "sha256": "1ae0c1570726c7fe5df146d4dd3346fe78f6ee582adb78f3c58780937a8549c2"
+      },
+      "source_suffix": "\n"
+    },
+    {
+      "kind": "fixed_complete_definition",
+      "name": "identity",
+      "source": "def identity(raw):\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n",
+      "offset": 824,
+      "path": "tools/current_f32_small_reduce_failure_recovery_v1/receive.py",
+      "identity": {
+        "bytes": 91,
+        "sha256": "cef32d23dd2dc9f52e1f0fb4fe9c703aae05b20218b9c76565f368b5763f1b28"
+      },
+      "source_suffix": "\n"
+    },
+    {
+      "kind": "fixed_complete_definition",
+      "name": "read_stable",
+      "source": "def read_stable(path, expected=None):\n    path = Path(path)\n    need(path.is_absolute() and path.resolve(strict=True) == path, \"canonical actual input path\")\n    before = path.lstat()\n    need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1, \"independent ordinary complete input\")\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\", \"st_nlink\")\n    physical = {key: getattr(before, key) for key in fields}\n    with path.open(\"rb\") as stream:\n        need(all(getattr(os.fstat(stream.fileno()), key) == value for key, value in physical.items()),\n             \"opened input is the observed complete physical file\")\n        raw = stream.read()\n        need(all(getattr(os.fstat(stream.fileno()), key) == value for key, value in physical.items()),\n             \"complete input remains physically unchanged through EOF\")\n    after = path.lstat()\n    need(physical == {key: getattr(after, key) for key in fields} and len(raw) == before.st_size,\n         \"all complete input bytes and physical fields remain unchanged\")\n    if expected is not None:\n        need(identity(raw) == expected, \"complete fixed input identity: \" + str(path))\n    return raw, physical\n",
+      "offset": 1391,
+      "path": "tools/current_f32_small_reduce_failure_recovery_v1/receive.py",
+      "identity": {
+        "bytes": 1194,
+        "sha256": "ee80c6ca38915e2c4619523fda8d4c20fa72244c1e65d8befd3d2d991bc6d277"
+      },
+      "source_suffix": "\n"
+    },
+    {
+      "kind": "fixed_complete_definition",
+      "name": "canonical_member",
+      "source": "def canonical_member(name):\n    need(type(name) is str and name and \"\\0\" not in name and \"\\\\\" not in name,\n         \"ordinary complete relative member name\")\n    path = PurePosixPath(name)\n    need(not path.is_absolute() and path.as_posix() == name\n         and not any(part in (\"\", \".\", \"..\") for part in path.parts) and not name.endswith(\"/\"),\n         \"canonical complete relative member path\")\n    return name\n",
+      "offset": 28463,
+      "path": "tools/current_f32_small_reduce_failure_recovery_v1/receive.py",
+      "identity": {
+        "bytes": 414,
+        "sha256": "e6214c41c348e64179c76542200f08b90353d0d4986bda2064f3b1c1f68748c5"
+      },
+      "source_suffix": "\n"
+    },
+    {
+      "kind": "fixed_complete_definition",
+      "name": "extra_fields",
+      "source": "def extra_fields(raw):\n    result, at = {}, 0\n    while at < len(raw):\n        need(at + 4 <= len(raw), \"whole ZIP extra-field header\")\n        key, count = struct.unpack_from(\"<HH\", raw, at)\n        at += 4\n        need(key not in result and at + count <= len(raw), \"unique complete ZIP extra-field extent\")\n        result[key] = raw[at:at + count]\n        at += count\n    need(at == len(raw), \"complete ZIP extra fields through EOF\")\n    return result\n",
+      "offset": 5898,
+      "path": "tools/current_f32_small_reduce_failure_recovery_v1/receive.py",
+      "identity": {
+        "bytes": 454,
+        "sha256": "b1ee698ee9b8fcb5967c18f608eac9a81cff0222274a3dc3dff69d8eddb08532"
+      },
+      "source_suffix": "\n"
+    },
+    {
+      "kind": "fixed_complete_definition",
+      "name": "zip64_fields",
+      "source": "def zip64_fields(extra, fields):\n    pending = [(name, value, bits) for name, value, bits in fields\n               if value == (1 << bits) - 1]\n    values = {name: value for name, value, bits in fields}\n    if not pending:\n        return values\n    need(1 in extra, \"all ZIP64 sentinel values have the complete ZIP64 field\")\n    raw, at = extra[1], 0\n    for name, value, bits in pending:\n        width = 4 if name == \"disk\" else 8\n        need(at + width <= len(raw), \"whole ZIP64 size or offset\")\n        values[name] = int.from_bytes(raw[at:at + width], \"little\")\n        at += width\n    need(at == len(raw), \"all ZIP64 field bytes consumed exactly\")\n    return values\n",
+      "offset": 6354,
+      "path": "tools/current_f32_small_reduce_failure_recovery_v1/receive.py",
+      "identity": {
+        "bytes": 672,
+        "sha256": "40a37ea954155d1e29e3567c3d42a36324a508b19027ed33b2fa280393545fbb"
+      },
+      "source_suffix": "\n"
+    },
+    {
+      "kind": "fixed_complete_definition",
+      "name": "zip_directory",
+      "source": "def zip_directory(raw, expected_names, maximum):\n    need(type(raw) is bytes and len(raw) >= 22, \"whole ordinary ZIP byte string\")\n    end = raw.rfind(b\"PK\\x05\\x06\", max(0, len(raw) - 65557))\n    need(end >= 0 and end + 22 <= len(raw), \"complete ZIP end-of-central-directory record\")\n    disk, first_disk, disk_count, count, size, offset, comment = struct.unpack_from(\"<4H2IH\", raw, end + 4)\n    need(end + 22 + comment == len(raw) and disk == first_disk == 0,\n         \"single-disk ZIP including the entire final comment through EOF\")\n    central_end = end\n    if end >= 20 and raw[end - 20:end - 16] == b\"PK\\x06\\x07\":\n        locator_disk, extended_at, disks = struct.unpack_from(\"<IQI\", raw, end - 16)\n        need(locator_disk == 0 and disks == 1 and extended_at + 56 <= end - 20\n             and raw[extended_at:extended_at + 4] == b\"PK\\x06\\x06\", \"whole single-disk ZIP64 locator\")\n        extended_size = int.from_bytes(raw[extended_at + 4:extended_at + 12], \"little\")\n        need(extended_size >= 44 and extended_at + 12 + extended_size == end - 20,\n             \"complete ZIP64 end record and no unaccounted bytes\")\n        made, needed, zdisk, zfirst, zon_disk, zcount, zsize, zoffset = struct.unpack_from(\n            \"<2H2I4Q\", raw, extended_at + 12)\n        need(zdisk == zfirst == 0 and zon_disk == zcount\n             and disk_count in (zcount, 65535) and count in (zcount, 65535)\n             and size in (zsize, 4294967295) and offset in (zoffset, 4294967295),\n             \"ordinary and ZIP64 complete directory values agree\")\n        count, size, offset, central_end = zcount, zsize, zoffset, extended_at\n    else:\n        need(disk_count == count and count != 65535\n             and size != 4294967295 and offset != 4294967295, \"ordinary complete non-ZIP64 directory\")\n    need(len(expected_names) == len(set(expected_names)) == count\n         and offset + size == central_end and 0 <= offset <= central_end,\n         \"the exact full member census and central-directory physical extent\")\n    rows, at, seen = [], offset, set()\n    for index in range(count):\n        need(at + 46 <= central_end and raw[at:at + 4] == b\"PK\\x01\\x02\",\n             \"every complete central-directory record in producer order\")\n        fields = struct.unpack_from(\"<6H3I5H2I\", raw, at + 4)\n        made, needed, flags, method, mtime, mdate, crc, compressed, expanded, n, x, c, disk0, internal, external, local = fields\n        stop = at + 46 + n + x + c\n        need(stop <= central_end, \"complete central name, extra fields and comment\")\n        name_raw = raw[at + 46:at + 46 + n]\n        name = name_raw.decode(\"utf-8\" if flags & 2048 else \"cp437\", errors=\"strict\")\n        path = PurePosixPath(name)\n        need(name and \"\\0\" not in name and \"\\\\\" not in name and not path.is_absolute()\n             and str(path) == name and not any(part in (\"\", \".\", \"..\") for part in path.parts)\n             and not name.endswith(\"/\") and name not in seen and name in expected_names,\n             \"each exact original normalized ordinary filename once\")\n        need(flags & ~2062 == 0 and flags & 1 == 0 and method in (0, 8),\n             \"unencrypted stored or deflated bytes with only the original supported ZIP flags\")\n        mode = external >> 16\n        need(stat.S_IFMT(mode) in (0, stat.S_IFREG) and not (external & 16),\n             \"no directory, symlink or special ZIP member\")\n        extra_raw = raw[at + 46 + n:at + 46 + n + x]\n        extras = extra_fields(extra_raw)\n        sizes = zip64_fields(extras, ((\"expanded\", expanded, 32), (\"compressed\", compressed, 32),\n                                     (\"local\", local, 32), (\"disk\", disk0, 16)))\n        need(sizes[\"disk\"] == 0 and 0 <= sizes[\"expanded\"] <= maximum\n             and 0 <= sizes[\"compressed\"] <= len(raw) and 0 <= sizes[\"local\"] < offset,\n             \"bounded complete member sizes on the one fixed ZIP disk\")\n        rows.append(dict(name=name, name_raw=name_raw, flags=flags, method=method,\n            crc32=crc, compressed=sizes[\"compressed\"], expanded=sizes[\"expanded\"], local=sizes[\"local\"],\n            mode=mode, external_attributes=external, internal_attributes=internal,\n            central_index=index, central_offset=at, central_bytes=stop-at,\n            central_extra=extra_raw.hex(), central_comment=raw[at + 46 + n + x:stop].hex(),\n            made=made, needed=needed, time=mtime, date=mdate))\n        seen.add(name)\n        at = stop\n    need(at == central_end and seen == set(expected_names), \"all central bytes and all exact original names\")\n    ordered = sorted(rows, key=lambda row: row[\"local\"])\n    need(ordered and ordered[0][\"local\"] == 0, \"no bytes before the first original local file\")\n    for index, row in enumerate(ordered):\n        at = row[\"local\"]\n        boundary = ordered[index + 1][\"local\"] if index + 1 < len(ordered) else offset\n        need(at + 30 <= boundary and raw[at:at + 4] == b\"PK\\x03\\x04\",\n             \"complete nonoverlapping original local ZIP header\")\n        needed, flags, method, mtime, mdate, crc, compressed, expanded, n, x = struct.unpack_from(\n            \"<5H3I2H\", raw, at + 4)\n        start = at + 30 + n + x\n        need(start <= boundary and raw[at + 30:at + 30 + n] == row[\"name_raw\"]\n             and (needed, flags, method, mtime, mdate) ==\n                 (row[\"needed\"], row[\"flags\"], row[\"method\"], row[\"time\"], row[\"date\"]),\n             \"entire local name and central method, flags, version and timestamps agree\")\n        local_extra = raw[at + 30 + n:start]\n        sizes = zip64_fields(extra_fields(local_extra),\n                             ((\"expanded\", expanded, 32), (\"compressed\", compressed, 32)))\n        finish = start + row[\"compressed\"]\n        need(finish <= boundary, \"whole compressed member does not overlap another record\")\n        if flags & 8:\n            need(crc in (0, row[\"crc32\"]) and sizes[\"compressed\"] in (0, row[\"compressed\"])\n                 and sizes[\"expanded\"] in (0, row[\"expanded\"]), \"local streaming placeholders or complete sizes\")\n            descriptor = raw[finish:boundary]\n            if len(descriptor) in (16, 24):\n                need(descriptor[:4] == b\"PK\\x07\\x08\", \"complete optional data-descriptor signature\")\n                descriptor = descriptor[4:]\n            need(len(descriptor) in (12, 20), \"one entire original 32-bit or ZIP64 data descriptor\")\n            actual = struct.unpack(\"<III\" if len(descriptor) == 12 else \"<IQQ\", descriptor)\n            need(actual == (row[\"crc32\"], row[\"compressed\"], row[\"expanded\"]),\n                 \"complete original data descriptor CRC and both sizes\")\n        else:\n            need(finish == boundary and crc == row[\"crc32\"] and sizes[\"compressed\"] == row[\"compressed\"]\n                 and sizes[\"expanded\"] == row[\"expanded\"], \"all complete local sizes and CRC; no hidden inter-member bytes\")\n        row.update(data_start=start, data_end=finish, local_extra=local_extra.hex(),\n                   complete_local_extent=boundary-at, descriptor_bytes=boundary-finish)\n    return rows, dict(bytes=len(raw), entries=count, central_offset=offset,\n        central_bytes=size, central_end=central_end, final_end_record=end,\n        final_comment_bytes=comment, all_physical_ZIP_bytes_accounted_for=True)\n",
+      "offset": 7028,
+      "path": "tools/current_f32_small_reduce_failure_recovery_v1/receive.py",
+      "identity": {
+        "bytes": 7243,
+        "sha256": "dc43a78bd59e668570f5e302250d3204551f666c4508b887e955a978b73e9850"
+      },
+      "source_suffix": "\n"
+    },
+    {
+      "kind": "fixed_complete_definition",
+      "name": "whole_zip",
+      "source": "def whole_zip(raw, expected_names, known_pins, maximum, output=None):\n    rows, geometry = zip_directory(raw, expected_names, maximum)\n    need(set(known_pins) <= set(expected_names), \"every fixed member identity names an exact member\")\n    # This independent standard-library central reader executes no archived code or member payload.\n    with zipfile.ZipFile(io.BytesIO(raw), \"r\") as independent:\n        infos = independent.infolist()\n        need(len(infos) == len(rows), \"independent full standard-library central count\")\n        for info, row in zip(infos, rows):\n            need(info.orig_filename == info.filename == row[\"name\"] and not info.is_dir()\n                 and (info.CRC, info.compress_size, info.file_size, info.header_offset,\n                      info.flag_bits, info.compress_type, info.external_attr) ==\n                     (row[\"crc32\"], row[\"compressed\"], row[\"expanded\"], row[\"local\"],\n                      row[\"flags\"], row[\"method\"], row[\"external_attributes\"]),\n                 \"every independent full central record agrees\")\n    complete = {}\n    for row in rows:\n        target = None\n        if output is not None:\n            destination = output / \"complete-members\" / row[\"name\"]\n            destination.parent.mkdir(parents=True, exist_ok=True)\n            need(destination.resolve() == destination and not destination.exists()\n                 and not destination.is_symlink(), \"one fresh normalized retained member\")\n            target = destination.open(\"xb\")\n        size, crc, sha = 0, 0, hashlib.sha256()\n        decoder = zlib.decompressobj(-15) if row[\"method\"] == 8 else None\n        try:\n            def consume(block):\n                nonlocal size, crc\n                size += len(block)\n                need(size <= row[\"expanded\"] <= maximum, \"complete member never exceeds its exact original extent\")\n                sha.update(block)\n                crc = binascii.crc32(block, crc)\n                if target is not None:\n                    target.write(block)\n            for offset in range(row[\"data_start\"], row[\"data_end\"], 1 << 20):\n                block = raw[offset:min(offset + (1 << 20), row[\"data_end\"])]\n                value = decoder.decompress(block, row[\"expanded\"] - size + 1) if decoder is not None else block\n                consume(value)\n                if decoder is not None:\n                    need(not decoder.unused_data and not decoder.unconsumed_tail,\n                         \"no unused or unconsumed bytes in the complete original raw-deflate member\")\n            if decoder is not None:\n                consume(decoder.flush())\n                need(decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail,\n                     \"complete original raw-deflate EOF without trailing data\")\n            need(size == row[\"expanded\"] and crc & 4294967295 == row[\"crc32\"],\n                 \"every uncompressed original byte, declared extent and CRC32 through EOF\")\n            fact = dict(bytes=size, sha256=sha.hexdigest())\n            if row[\"name\"] in known_pins:\n                need(fact == known_pins[row[\"name\"]], \"one whole independently fixed member identity: \" + row[\"name\"])\n            complete[row[\"name\"]] = dict(identity=fact,\n                original_ZIP_metadata={key: value for key, value in row.items() if key not in (\"name_raw\",)},\n                complete_compressed_extent=True, raw_deflate_EOF_verified=decoder is not None,\n                stored_payload_extent_verified=decoder is None,\n                complete_uncompressed_extent_CRC32_and_SHA256=True)\n        finally:\n            if target is not None:\n                target.close()\n        if output is not None:\n            need(read_stable(destination, fact)[0] is not None, \"complete retained original member independently read through EOF\")\n    return dict(schema=\"heptatorch.guarded2487.pure-values.complete-fixed-ZIP-readback.v1\",\n        status=\"PASS_COMPLETE_FIXED_ZIP_MEMBER_BYTES_ONLY\",\n        ZIP=identity(raw), member_count=len(complete), geometry=geometry, complete_members=complete,\n        complete_ZIP_received=True, all_member_names_modes_offsets_sizes_and_CRC_verified=True,\n        every_compressed_member_through_deflate_EOF=True,\n        every_retained_member_rehashed_in_full=output is not None,\n        archived_code_executed=False, compiler_executed=False, native_executed=False,\n        actual_Torch_executed=False, original_source_gate_reexecuted=False,\n        original_join_reexecuted=False, original_failure_reclassified=False,\n        original_guard_predicate_outcomes_inferred=False, public_qualification=\"HOLD\")\n",
+      "offset": 14273,
+      "path": "tools/current_f32_small_reduce_failure_recovery_v1/receive.py",
+      "identity": {
+        "bytes": 4624,
+        "sha256": "1efcd1cbb48deb30932c0d1dffec683315f7cdde289de05095ad1cc45f941473"
+      },
+      "source_suffix": "\n"
+    },
+    {
+      "kind": "fixed_complete_definition",
+      "name": "stream_stable",
+      "source": "def stream_stable(path, expected=None):\n    path = Path(path)\n    need(path.is_absolute() and path.resolve(strict=True) == path, \"canonical complete streaming file\")\n    before = path.lstat()\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\", \"st_nlink\")\n    physical = {key: getattr(before, key) for key in fields}\n    need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1, \"one ordinary complete streamed file\")\n    count, digest = 0, hashlib.sha256()\n    with path.open(\"rb\") as stream:\n        need(physical == {key: getattr(os.fstat(stream.fileno()), key) for key in fields}, \"same opened streaming file\")\n        while block := stream.read(1048576):\n            count += len(block)\n            need(count <= before.st_size, \"bounded exact entire original extent\")\n            digest.update(block)\n        need(physical == {key: getattr(os.fstat(stream.fileno()), key) for key in fields}, \"same streaming file at EOF\")\n    fact = dict(bytes=count, sha256=digest.hexdigest())\n    need(count == before.st_size and physical == {key: getattr(path.lstat(), key) for key in fields}, \"complete stable streaming EOF\")\n    if expected is not None:\n        need(fact == expected, \"whole streamed identity\")\n    return fact, physical\n",
+      "offset": 3581,
+      "path": "tools/current_f32_opcode69_view_success_reports_v1/receive.py",
+      "identity": {
+        "bytes": 1268,
+        "sha256": "5dff49b31df9ff412f8b90ab16bd38a2ae670b53a6953f815d2716c1ef56adf7"
+      },
+      "source_suffix": "\n"
+    },
+    {
+      "kind": "fixed_complete_definition",
+      "name": "CompleteXZ",
+      "source": "class CompleteXZ:\n    \"\"\"Read one entire fixed XZ stream with a bounded decoder and no concatenation.\"\"\"\n    def __init__(self, path, expected, maximum, memory):\n        self.path = Path(path)\n        need(self.path.is_absolute() and self.path.resolve(strict=True) == self.path,\n             \"canonical complete XZ input\")\n        before = self.path.lstat()\n        self.fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\", \"st_nlink\")\n        self.physical = {key: getattr(before, key) for key in self.fields}\n        need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1\n             and type(expected[\"bytes\"]) is int and before.st_size == expected[\"bytes\"],\n             \"one ordinary independent fixed whole XZ input\")\n        need(type(maximum) is int and maximum > 0 and type(memory) is int and memory > 0,\n             \"explicit complete TAR and XZ decoder bounds\")\n        self.stream = self.path.open(\"rb\")\n        need(all(getattr(os.fstat(self.stream.fileno()), key) == value\n                 for key, value in self.physical.items()), \"opened complete XZ physical input\")\n        self.expected, self.maximum = expected, maximum\n        self.decoder = lzma.LZMADecompressor(format=lzma.FORMAT_XZ, memlimit=memory)\n        self.compressed_hash, self.raw_hash = hashlib.sha256(), hashlib.sha256()\n        self.compressed_count = self.produced = self.delivered = 0\n        self.pending, self.pending_at, self.history = b\"\", 0, b\"\"\n        self.ended = False\n\n    def read(self, count):\n        need(type(count) is int and 0 <= count <= 1 << 20, \"bounded explicit complete XZ read request\")\n        result = bytearray()\n        while len(result) < count:\n            if self.pending_at < len(self.pending):\n                amount = min(count - len(result), len(self.pending) - self.pending_at)\n                result.extend(self.pending[self.pending_at:self.pending_at + amount])\n                self.pending_at += amount\n                continue\n            self.pending, self.pending_at = b\"\", 0\n            if self.ended:\n                break\n            block = b\"\"\n            if self.decoder.needs_input:\n                block = self.stream.read(1 << 20)\n                need(block, \"complete original XZ stream reached decoder EOF before physical EOF\")\n                self.compressed_hash.update(block)\n                self.compressed_count += len(block)\n                need(self.compressed_count <= self.expected[\"bytes\"], \"no compressed byte beyond exact XZ extent\")\n            value = self.decoder.decompress(block, max_length=min(1 << 20, self.maximum - self.produced + 1))\n            self.produced += len(value)\n            need(self.produced <= self.maximum, \"whole uncompressed original TAR remains within its fixed byte bound\")\n            self.pending = value\n            if self.decoder.eof:\n                need(not self.decoder.unused_data and not self.stream.read(1),\n                     \"one complete XZ stream without concatenated streams or trailing bytes\")\n                need(dict(bytes=self.compressed_count, sha256=self.compressed_hash.hexdigest()) == self.expected\n                     and self.decoder.check == lzma.CHECK_CRC64,\n                     \"whole compressed identity and the original XZ CRC64 integrity check\")\n                need(all(getattr(os.fstat(self.stream.fileno()), key) == value\n                         for key, value in self.physical.items())\n                     and self.physical == {key: getattr(self.path.lstat(), key) for key in self.fields},\n                     \"complete compressed physical input unchanged through EOF\")\n                self.ended = True\n        raw = bytes(result)\n        self.delivered += len(raw)\n        self.raw_hash.update(raw)\n        self.history = (self.history + raw)[-32768:]\n        return raw\n\n    def finish(self, last_member_end):\n        need(type(last_member_end) is int and 0 <= last_member_end <= self.delivered\n             and last_member_end >= self.delivered - len(self.history),\n             \"all TAR read-ahead after the last complete member is retained\")\n        buffered_tail = self.history[last_member_end - (self.delivered - len(self.history)):]\n        need(not any(buffered_tail), \"only complete zero TAR records follow the final member\")\n        while block := self.read(1 << 20):\n            need(not any(block), \"every trailing original TAR byte is zero through full XZ EOF\")\n        need(self.ended and self.pending_at == len(self.pending) and self.delivered == self.produced\n             and self.delivered - last_member_end >= 1024 and self.delivered % tarfile.RECORDSIZE == 0,\n             \"two complete zero TAR end records, original record padding, and whole decoder EOF\")\n        return dict(identity=dict(bytes=self.delivered, sha256=self.raw_hash.hexdigest()),\n            compressed_identity=self.expected, compressed_physical=self.physical,\n            complete_XZ_CRC64_and_EOF=True, concatenated_or_trailing_XZ_bytes=False,\n            entire_TAR_including_end_records_and_padding_received=True,\n            final_member_end=last_member_end, zero_tail_bytes=self.delivered - last_member_end)\n\n    def close(self):\n        self.stream.close()\n",
+      "offset": 23246,
+      "path": "tools/current_f32_small_reduce_failure_recovery_v1/receive.py",
+      "identity": {
+        "bytes": 5215,
+        "sha256": "21180b531447203090e1ac718638c2b9f113398400fb795a905e38c69b495b7c"
+      },
+      "source_suffix": "\n"
+    },
+    {
+      "kind": "whole_definition_derivation",
+      "name": "application_complete_tar",
+      "original_name": "window_complete_tar",
+      "path": "tools/current_f32_opcode69_view_success_reports_v1/receive.py",
+      "offset": 24762,
+      "original_source": "def window_complete_tar(path, manifest, selected, contract, output):\n    rows, expected_names = manifest[\"files\"], sorted(manifest[\"files\"])\n    need(set(selected) <= set(rows), \"every full selected TAR member belongs to the original complete manifest\")\n    source = CompleteXZ(path, contract[\"known_zip_member_pins\"][\"evidence.tar.xz\"],\n        contract[\"limits\"][\"maximum_tar_bytes\"], contract[\"limits\"][\"xz_decoder_memory_bytes\"])\n    seen, kept, total, last_end, custody = [], {}, 0, 0, None\n    try:\n        with tarfile.open(fileobj=source, mode=\"r|\", bufsize=tarfile.RECORDSIZE) as archive:\n            for member in archive:\n                name = canonical_member(member.name)\n                need(len(seen) < len(expected_names) and name == expected_names[len(seen)]\n                     and member.offset == last_end and member.offset_data >= member.offset + 512\n                     and member.offset_data % 512 == 0 and member.type == tarfile.REGTYPE\n                     and member.sparse is None and not member.linkname and not archive.pax_headers\n                     and set(member.pax_headers) <= {\"mtime\", \"path\"},\n                     \"every original ordinary TAR member, PAX header and physical extent in fixed producer order\")\n                row = rows[name]\n                need(member.size == row[\"identity\"][\"bytes\"] and member.mode == row[\"mode\"],\n                     \"every whole original TAR declared length and original mode\")\n                extracted = archive.extractfile(member)\n                need(extracted is not None, \"one complete original ordinary TAR payload stream\")\n                destination = output / \"selected\" / name\n                target = None\n                chunks = [] if name == \"stage/stage-custody.json\" else None\n                if name in selected:\n                    destination.parent.mkdir(parents=True, exist_ok=True)\n                    need(destination.resolve() == destination and not destination.exists()\n                         and not destination.is_symlink(), \"fresh complete selected TAR destination\")\n                    target = destination.open(\"xb\")\n                count, sha = 0, hashlib.sha256()\n                try:\n                    with extracted:\n                        while block := extracted.read(1 << 20):\n                            count += len(block)\n                            need(count <= member.size, \"no original TAR payload byte beyond its exact extent\")\n                            sha.update(block)\n                            if target is not None:\n                                target.write(block)\n                            if chunks is not None:\n                                need(count <= contract[\"limits\"][\"maximum_selected_member_bytes\"],\n                                     \"bounded whole original stage custody report\")\n                                chunks.append(block)\n                finally:\n                    if target is not None:\n                        target.close()\n                fact = dict(bytes=count, sha256=sha.hexdigest())\n                need(fact == row[\"identity\"], \"every original payload SHA256 and length through full member EOF: \" + name)\n                if name in selected:\n                    destination.chmod(row[\"mode\"])\n                    saved, physical = stream_stable(destination, fact)\n                    need(saved[\"bytes\"] == count and stat.S_IMODE(physical[\"st_mode\"]) == row[\"mode\"],\n                         \"entire selected original payload independently read back with its original mode\")\n                    kept[name] = dict(identity=fact, received_physical=physical,\n                                      original_physical=row[\"physical\"], original_mode=row[\"mode\"])\n                if chunks is not None:\n                    custody = b\"\".join(chunks)\n                    need(identity(custody) == fact, \"whole original staging custody payload\")\n                need(archive.fileobj.tell() == member.offset_data + member.size,\n                     \"entire ordinary TAR payload ended at its declared physical offset\")\n                padding = archive.fileobj.read((-member.size) % 512)\n                need(len(padding) == (-member.size) % 512 and not any(padding),\n                     \"complete original zero payload padding before the next header\")\n                total += count\n                seen.append(name)\n                last_end = member.offset_data + ((member.size + 511) // 512) * 512\n        whole = source.finish(last_end)\n        need(seen == expected_names and total == manifest[\"file_bytes\"] and set(kept) == set(selected),\n             \"every complete original member, all original payload bytes and all selected files through EOF\")\n    finally:\n        source.close()\n    return dict(schema=\"heptatorch.current-f32-small-reduce.failure-recovery.whole-TAR-readback.v1\",\n        status=\"PASS_COMPLETE_FIXED_ORIGINAL_TAR_BYTES_ONLY\", whole_TAR=whole,\n        original_file_count=len(seen), original_regular_file_bytes=total,\n        original_manifest_file_count=manifest[\"file_count\"], all_original_payloads_whole_rehashed=True,\n        all_original_names_modes_order_and_sizes_verified=True,\n        complete_selected_files=kept, selected_file_count=len(kept),\n        other_original_payloads_read_in_full_but_not_retained_in_current_output=True,\n        original_live_paths_not_reopened_here=True, archived_code_executed=False,\n        compiler_executed=False, native_executed=False, Torch_executed=False,\n        original_qualifier_reexecuted=False, original_failure_reclassified=False,\n        public_qualification=\"HOLD\"), custody\n",
+      "edits": [
+        {
+          "before": "def window_complete_tar(",
+          "after": "def application_complete_tar(",
+          "count": 1,
+          "positions": [
+            {
+              "before_byte_offset": 0,
+              "after_byte_offset": 0
+            }
+          ],
+          "input": {
+            "bytes": 5630,
+            "sha256": "d914b58743339f905db208db309c6797cfca4a69aa1554942598c692742b76a3"
+          },
+          "output": {
+            "bytes": 5635,
+            "sha256": "c5a57d9ca3204edd847675f1f535b70fadc6a55186e22b7aecf4d13358e96515"
+          }
+        },
+        {
+          "before": "name == \"stage/stage-custody.json\"",
+          "after": "name == \"staged-repository/stage-custody.json\"",
+          "count": 1,
+          "positions": [
+            {
+              "before_byte_offset": 1734,
+              "after_byte_offset": 1734
+            }
+          ],
+          "input": {
+            "bytes": 5635,
+            "sha256": "c5a57d9ca3204edd847675f1f535b70fadc6a55186e22b7aecf4d13358e96515"
+          },
+          "output": {
+            "bytes": 5647,
+            "sha256": "f709e2e67b8134d69114cf6fdab5a0e9d2aba7aa6b8412e6012d60ee129f2ae1"
+          }
+        }
+      ],
+      "source": "def application_complete_tar(path, manifest, selected, contract, output):\n    rows, expected_names = manifest[\"files\"], sorted(manifest[\"files\"])\n    need(set(selected) <= set(rows), \"every full selected TAR member belongs to the original complete manifest\")\n    source = CompleteXZ(path, contract[\"known_zip_member_pins\"][\"evidence.tar.xz\"],\n        contract[\"limits\"][\"maximum_tar_bytes\"], contract[\"limits\"][\"xz_decoder_memory_bytes\"])\n    seen, kept, total, last_end, custody = [], {}, 0, 0, None\n    try:\n        with tarfile.open(fileobj=source, mode=\"r|\", bufsize=tarfile.RECORDSIZE) as archive:\n            for member in archive:\n                name = canonical_member(member.name)\n                need(len(seen) < len(expected_names) and name == expected_names[len(seen)]\n                     and member.offset == last_end and member.offset_data >= member.offset + 512\n                     and member.offset_data % 512 == 0 and member.type == tarfile.REGTYPE\n                     and member.sparse is None and not member.linkname and not archive.pax_headers\n                     and set(member.pax_headers) <= {\"mtime\", \"path\"},\n                     \"every original ordinary TAR member, PAX header and physical extent in fixed producer order\")\n                row = rows[name]\n                need(member.size == row[\"identity\"][\"bytes\"] and member.mode == row[\"mode\"],\n                     \"every whole original TAR declared length and original mode\")\n                extracted = archive.extractfile(member)\n                need(extracted is not None, \"one complete original ordinary TAR payload stream\")\n                destination = output / \"selected\" / name\n                target = None\n                chunks = [] if name == \"staged-repository/stage-custody.json\" else None\n                if name in selected:\n                    destination.parent.mkdir(parents=True, exist_ok=True)\n                    need(destination.resolve() == destination and not destination.exists()\n                         and not destination.is_symlink(), \"fresh complete selected TAR destination\")\n                    target = destination.open(\"xb\")\n                count, sha = 0, hashlib.sha256()\n                try:\n                    with extracted:\n                        while block := extracted.read(1 << 20):\n                            count += len(block)\n                            need(count <= member.size, \"no original TAR payload byte beyond its exact extent\")\n                            sha.update(block)\n                            if target is not None:\n                                target.write(block)\n                            if chunks is not None:\n                                need(count <= contract[\"limits\"][\"maximum_selected_member_bytes\"],\n                                     \"bounded whole original stage custody report\")\n                                chunks.append(block)\n                finally:\n                    if target is not None:\n                        target.close()\n                fact = dict(bytes=count, sha256=sha.hexdigest())\n                need(fact == row[\"identity\"], \"every original payload SHA256 and length through full member EOF: \" + name)\n                if name in selected:\n                    destination.chmod(row[\"mode\"])\n                    saved, physical = stream_stable(destination, fact)\n                    need(saved[\"bytes\"] == count and stat.S_IMODE(physical[\"st_mode\"]) == row[\"mode\"],\n                         \"entire selected original payload independently read back with its original mode\")\n                    kept[name] = dict(identity=fact, received_physical=physical,\n                                      original_physical=row[\"physical\"], original_mode=row[\"mode\"])\n                if chunks is not None:\n                    custody = b\"\".join(chunks)\n                    need(identity(custody) == fact, \"whole original staging custody payload\")\n                need(archive.fileobj.tell() == member.offset_data + member.size,\n                     \"entire ordinary TAR payload ended at its declared physical offset\")\n                padding = archive.fileobj.read((-member.size) % 512)\n                need(len(padding) == (-member.size) % 512 and not any(padding),\n                     \"complete original zero payload padding before the next header\")\n                total += count\n                seen.append(name)\n                last_end = member.offset_data + ((member.size + 511) // 512) * 512\n        whole = source.finish(last_end)\n        need(seen == expected_names and total == manifest[\"file_bytes\"] and set(kept) == set(selected),\n             \"every complete original member, all original payload bytes and all selected files through EOF\")\n    finally:\n        source.close()\n    return dict(schema=\"heptatorch.current-f32-small-reduce.failure-recovery.whole-TAR-readback.v1\",\n        status=\"PASS_COMPLETE_FIXED_ORIGINAL_TAR_BYTES_ONLY\", whole_TAR=whole,\n        original_file_count=len(seen), original_regular_file_bytes=total,\n        original_manifest_file_count=manifest[\"file_count\"], all_original_payloads_whole_rehashed=True,\n        all_original_names_modes_order_and_sizes_verified=True,\n        complete_selected_files=kept, selected_file_count=len(kept),\n        other_original_payloads_read_in_full_but_not_retained_in_current_output=True,\n        original_live_paths_not_reopened_here=True, archived_code_executed=False,\n        compiler_executed=False, native_executed=False, Torch_executed=False,\n        original_qualifier_reexecuted=False, original_failure_reclassified=False,\n        public_qualification=\"HOLD\"), custody\n",
+      "identity": {
+        "bytes": 5647,
+        "sha256": "f709e2e67b8134d69114cf6fdab5a0e9d2aba7aa6b8412e6012d60ee129f2ae1"
+      },
+      "source_suffix": "\n"
+    }
+  ],
+  "module": {
+    "bytes": 27313,
+    "sha256": "04df517352307a6d22d7aeb41efea3579bf78fdbd2f206f1bb58d6a6cee66b5e"
+  },
+  "entire_unchanged_definition_count": 10,
+  "whole_derived_definition_count": 1,
+  "whole_forward_and_coordinate_and_global_inverses": true,
+  "only_derived_tar_edits": "function name and exact original current staged-repository custody member",
+  "original_old_source_gate_not_executed": true,
+  "original_binary_controls_not_reexecuted": true,
+  "Python_executed": false,
+  "native_executed": false,
+  "Torch_executed": false
+}

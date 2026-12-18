@@ -1,0 +1,1045 @@
+{
+  "schema": "heptatorch.affinity3434.application-report-preparation.source-review-capsule.v2",
+  "complete_program": "function reviewPreparationV2(packet, identity) {\n  const checks=[];function need(ok,label,details){if(!ok)throw Error(label);checks.push({label,...(details===undefined?{}:{details})});}\n  function canon(v){if(Array.isArray(v))return v.map(canon);if(v&&typeof v===\"object\")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,canon(v[k])]));return v;}\n  const same=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));\n  const ns=\"tools/affinity3434_application_reports_prepare_v2\", files=packet.complete_files;\n  need(Object.keys(files).length===26,\"exact isolated26 production files\");\n  for(const row of packet.production_files){need(same(identity(files[row.path]),{bytes:row.bytes,sha256:row.sha256}),\"whole production identity \"+row.path);need(row.whole_remote_readback===true,\"author whole readback declaration \"+row.path);}\n  const source=files[ns+\"/receive.py\"],parent=files[ns+\"/original_gate_receiver.py\"],c=JSON.parse(files[ns+\"/source-contract.json\"]);\n  need(same(identity(parent),{bytes:38878,sha256:\"6f041de031a0a98748fc66cd872cf1f8bb513be000c6dcf26969ca3d2a8935f2\"}),\"independent complete old receiver identity\");\n  function inverse(original,ledger,expected,label){\n    need(same(identity(original),ledger.input),label+\" full initial identity\");let raw=original;\n    for(const [i,e]of ledger.edits.entries()){\n      need(identity(raw).bytes===raw.length&&e.before.length>0&&e.after.length>0,label+\" exact ASCII coordinate domain \"+i);\n      need(same(identity(raw),e.input)&&raw.split(e.before).length-1===e.count,label+\" full input multiplicity \"+i);\n      const next=raw.replaceAll(e.before,e.after);\n      need(same(identity(next),e.output)&&next.split(e.after).length-1===e.count&&next.replaceAll(e.after,e.before)===raw,label+\" whole forward/global inverse \"+i);\n      let cursor=0,shift=0,positions=[];for(;;){let at=raw.indexOf(e.before,cursor);if(at<0)break;positions.push({before_byte_offset:at,after_byte_offset:at+shift});cursor=at+e.before.length;shift+=e.after.length-e.before.length;}\n      need(same(positions,e.positions),label+\" exact source coordinates \"+i);\n      let inv=next;for(const p of positions.slice().reverse()){need(inv.slice(p.after_byte_offset,p.after_byte_offset+e.after.length)===e.after,label+\" coordinate interval \"+i);inv=inv.slice(0,p.after_byte_offset)+e.before+inv.slice(p.after_byte_offset+e.after.length);}\n      need(inv===raw,label+\" entire coordinate inverse \"+i);raw=next;\n    }\n    need(raw===expected&&same(identity(raw),ledger.output),label+\" whole final output\");return {input:ledger.input,output:ledger.output,edits:ledger.edits.length};\n  }\n  const receiverInverse=inverse(parent,JSON.parse(files[ns+\"/receiver-derivation.json\"]),source,\"receiver\");\n  function defs(s){const a=[...s.matchAll(/^def ([A-Za-z_]\\w*)\\(/gm)],d={};for(let i=0;i<a.length;i++){let end=i+1<a.length?a[i+1].index:s.indexOf('\\nif __name__ == \"__main__\":',a[i].index);if(end<0)end=s.length;d[a[i][1]]=s.slice(a[i].index,end).replace(/\\n+$/,\"\\n\");}return d;}\n  const oldDefs=defs(parent),newDefs=defs(source);\n  for(const name of [\"need\",\"identity\",\"read_stable\",\"compact_summary\",\"emit\",\"write_new\",\"apply_archive_derivation\",\"validate_metadata\",\"official\"])\n    need(oldDefs[name]===newDefs[name],\"unchanged whole old gate function \"+name);\n  const ordinary=JSON.parse(files[ns+\"/ordinary-reader-derivation.json\"]);\n  const names={\"tools/current_f32_small_reduce_failure_recovery_v1/receive.py\":\"original_ordinary_receiver.py\",\n    \"tools/current_f32_opcode69_view_success_reports_v1/receive.py\":\"original_ordinary_success_receiver.py\"};\n  let joined=\"\",unchanged=0,derived=0;\n  for(const row of ordinary.complete_source_assembly){\n    need(same(identity(row.source),row.identity),\"whole ordinary assembly component \"+(row.name||\"literal\"));\n    if(row.kind!==\"literal\"){\n      const p=files[ns+\"/\"+names[row.path]],body=row.original_source||row.source;\n      need(same(identity(p),ordinary.original_whole_sources[row.path]),\"independent whole ordinary parent \"+row.name);\n      need(p.slice(row.offset,row.offset+body.length)===body&&p.split(body).length===2,\"whole ordinary original interval \"+row.name);\n      if(row.kind===\"whole_definition_derivation\"){inverse(body,{input:row.edits[0].input,output:row.identity,edits:row.edits},row.source,\"ordinary TAR\");derived++;}\n      else unchanged++;\n    }\n    joined+=row.source+(row.source_suffix||\"\");\n  }\n  need(joined===files[ns+\"/ordinary_archive_reader.py\"]&&same(identity(joined),ordinary.module)&&unchanged===10&&derived===1,\"complete ordinary11 assembly and only two whole TAR edits\");\n  const diagnostic=JSON.parse(files[ns+\"/diagnostic-source-provenance.json\"]);\n  const diagInverse=inverse(diagnostic.complete_initial_draft,diagnostic.derivation,files[ns+\"/diagnostic.py\"],\"diagnostic\");\n  need(same(identity(files[ns+\"/diagnostic.py\"]),c.actual_diagnostic_source)&&same(identity(files[ns+\"/diagnostic-source-provenance.json\"]),c.diagnostic_source_provenance),\"complete independent Aux diagnostic pins\");\n  for(const [key,row]of Object.entries(diagnostic.complete_original_sources)){\n    const [role,leaf]=key.split(\"/\"),path=c.application_archives[role].namespace+\"/\"+leaf;\n    need(row.commit===c.run_head&&row.repository===c.repository&&row.path===path,\"diagnostic original fixed origin \"+key);\n    need(same(identity(row.complete_text),row.identity)&&same(row.identity,c.application_archives[role].complete_staged_input_pins[\"staged-repository/\"+path]),\"diagnostic whole source/archive stage pin \"+key);\n  }\n  need(c.run_id===50383691952&&c.run_head===\"39a1718248241ca58634e7f2abaada5dd75f2bfc\"&&c.job_id===155442972568&&c.parent_terminal_required===true,\"exact original terminal failed run and original job\");\n  need(same(c.zip,{bytes:171068066,sha256:\"4f85307bcaa75b3722192a2c96b724115c400542bcf7daaed1ea2d98422861b7\"}),\"complete fixed gate ZIP\");\n  need(same(c.application_archives.native22.zip,{bytes:697302850,sha256:\"82c6f3583d07f66a425a6893e12995af17d8a0e5913848365f27d24fe9354421\"}),\"complete fixed native22 ZIP\");\n  need(same(c.application_archives.retained.zip,{bytes:694540607,sha256:\"e813553a039d5541f600a62db2b6b0d1cc23b62b63eb5fe5ef31ef4f9e37079e\"}),\"complete fixed retained ZIP\");\n  need(c.application_archives.native22.artifact_id===17268894573&&c.application_archives.retained.artifact_id===17270281789,\"exact original failed app artifact IDs\");\n  need(c.limits.maximum_member_bytes===16777216&&c.limits.maximum_selected_original_bytes===67108864&&c.limits.maximum_encoded_characters===16777216&&c.limits.maximum_tar_bytes===8589934592,\"original gate per-file/per-other-total/encoding/TAR bounds preserved\");\n  need(same(identity(files[ns+\"/actual-terminal-summary.json\"]),c.actual_terminal_summary),\"entire original official stdout summary bytes\");\n  const summary=JSON.parse(files[ns+\"/actual-terminal-summary.json\"]);let sum=0;\n  for(const [name,pin]of Object.entries(c.known_exact_original_report_pins)){\n    const expected=name===\"application-join/report.json\"?summary.complete_report:(()=>{\n      const m=/^application-join\\/received\\/(native22|retained|normal99)-(application|qualification|binding)\\.json$/.exec(name);\n      need(!!m,\"exact known large report name \"+name);return summary.profiles[m[1]].reports[m[2]].identity;\n    })();\n    need(same(pin,expected),\"complete actually reported original large file pin \"+name);sum+=pin.bytes;\n  }\n  need(Object.keys(c.known_exact_original_report_pins).length===10&&sum===368184806,\"all10 actual complete known reports and exactsum\");\n  need(c.window_plan.maximum_original_gate_selected_bytes===sum+c.limits.maximum_selected_original_bytes,\"known exact extent plus original other-file bound\");\n  need(c.window_plan.maximum_total_export_bytes===sum+c.limits.maximum_total_export_bytes+2*c.application_limits.maximum_selected_total_bytes+c.window_plan.maximum_diagnostic_total_bytes,\"whole new aggregate is the sum of finite explicit envelopes\");\n  need(c.window_plan.part_bytes===1048576&&Math.ceil(c.window_plan.maximum_total_export_bytes/c.window_plan.part_bytes)+c.window_plan.maximum_export_files-1<=c.window_plan.maximum_parts,\"full original intervals and mathematically sufficient finite part census\");\n  need(c.window_plan.maximum_window_part_encoded_characters+c.window_plan.maximum_window_index_encoded_characters===c.limits.maximum_encoded_characters&&c.window_plan.maximum_window_encoded_characters===c.limits.maximum_encoded_characters,\"reserved complete index and old encoded window bound\");\n  need(c.application_limits.maximum_original_zip_bytes>=Math.max(c.application_archives.native22.zip.bytes,c.application_archives.retained.zip.bytes)&&c.application_limits.maximum_tar_bytes===8589934592&&c.application_limits.xz_decoder_memory_bytes===1073741824,\"actual exact app ZIP sizes fit while original TAR/XZ bounds remain\");\n  const requirements={\n    source_proof:['contract[\"parent_terminal_required\"] is True','apply_complete_source_edits(receiver_derivation','Q, ordinary_proof = admit_ordinary_reader','D, diagnostic_proof = admit_diagnostic'],\n    receive_archive:['set(exact) <= set(selected)','all(pins[name] == pin for name, pin in exact.items())','name not in exact','maximum_selected_original_bytes','A.materialize_and_receive'],\n    bind_join_copies:['summary == compact_summary(report, identity(report_raw))','summary == P.parse_json(fixed_summary_raw)','row.get(\"actual_counts\") is None'],\n    receive_application:['\"captured_inputs\"','manifest[\"files\"][name][\"identity\"] == pin','row[\"complete_captured_input\"][\"physical\"]','Q.application_complete_tar(','before == after','\"staged-repository/stage-custody.json\"','\"workflow-archive-context.json\"','target / \"selected/application/qualification/report.json\"'],\n    ordinary_manifest:['set(manifest) ==','set(readback) ==','checksums == dict(','every_member_whole_SHA256_verified','complete_original_inventory_reread','complete_staged_input_pins'],\n    emit_complete_diagnostic:['diagnostic_module.diagnose','application[\"qualifier_raw\"]','complete-read-only-original-failure-diagnostic','for row in chunks:\\n        emit(row)'],\n    prepare_complete_parts:['raw[at:at + contract[\"window_plan\"][\"part_bytes\"]]','identity(compressed) == chunks[0][\"compressed_identity\"]','decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail','restored == part_raw','read_stable(output / name, whole) == (raw, physical)','== list(range(len(parts)))','full_window_host_receipt_pending=True'],\n    main:['for role in (\"native22\", \"retained\"):','before[\"artifacts\"] == after[\"artifacts\"]','diagnostics.append(emit_complete_diagnostic','del application','fourth_application_ZIP_received=False','final_all_application_certification=\"UNKNOWN\"','write_new(output / \"failure.txt\"']\n  };\n  for(const [name,terms]of Object.entries(requirements))for(const text of terms)need(newDefs[name].includes(text),\"complete active interface predicate \"+name+\" :: \"+text);\n  const wi=packet.workflow_generator_input;\n  const rebuilt=new Function(packet.complete_workflow_generator)()({\n    complete_files:Object.fromEntries(wi.source_paths.map(p=>[p,files[p]])),\n    complete_original_workflow:wi.complete_original_workflow,\n    complete_finalization_template:wi.complete_finalization_template\n  },identity);\n  need(same(rebuilt.files,files),\"entire workflow+source-lock generator reproduces all26 complete production outputs\");\n  const lock=JSON.parse(files[ns+\"/source-lock.json\"]),wf=JSON.parse(files[\".github/workflows/hia-affinity3434-application-report-prepare-v2.yml\"]),oldwf=JSON.parse(wi.complete_original_workflow);\n  for(const [path,pin]of Object.entries(lock.files))need(same(identity(files[path]),pin),\"runtime whole source-lock pin \"+path);\n  const w=wf.jobs.prepare,steps=w.steps;need(steps.length===6&&w[\"runs-on\"]===oldwf.jobs.receive[\"runs-on\"]&&w[\"timeout-minutes\"]===oldwf.jobs.receive[\"timeout-minutes\"]&&same(wf.permissions,oldwf.permissions),\"only6-step read-only preparation with original host/time/permissions\");\n  need(steps[0].uses===oldwf.jobs.receive.steps[0].uses&&steps[0].with[\"persist-credentials\"]===false,\"original pinned no-credential checkout\");\n  const lockSHA=identity(files[ns+\"/source-lock.json\"]).sha256;\n  need(steps[1].run.includes(lockSHA)&&steps[2].run.includes(lockSHA)&&steps[1].run.includes(\"--check-only\"),\"complete source-lock pin in both real CLI calls\");\n  for(const i of [3,4])need(steps[i].if===\"always()\"&&steps[i].uses===oldwf.jobs.receive.steps[3].uses&&steps[i].with[\"if-no-files-found\"]===\"error\",\"complete failed-or-successful output persistence \"+i);\n  need(steps[5].if===\"always()\"&&steps[5].run.includes('assert complete,')&&steps[5].run.includes('os.environ[\"PREPARE_OUTCOME\"]==\"success\"'),\"finalized output records never overwrite preparation failure\");\n  need(steps[2].run.includes(\"--handoff \")&&steps[2].run.includes(\"--cache \")&&!steps[2].run.includes(\"qualify.py\")&&!steps[2].run.includes(\"run.py\"),\"actual preparation invocation only, no application replay\");\n  need(wf.on.push.paths.length===2&&wf.on.push.paths[1]===ns+\"/**\",\"isolated publication trigger only\");\n  return {schema:\"heptatorch.affinity3434.application-report-preparation.source-review.v2\",\n    status:\"PASS_COMPLETE_SOURCE_ASSEMBLY_AND_ACTUAL_REPORT_INTERFACE_CHECKS_ONLY\",\n    complete_receiver:identity(source),complete_workflow:identity(files[\".github/workflows/hia-affinity3434-application-report-prepare-v2.yml\"]),\n    receiver_whole_derivation:receiverInverse,ordinary_whole_module:identity(joined),diagnostic_whole_derivation:diagInverse,\n    production_file_count:26,complete_known_large_report_bytes:sum,complete_checks:checks,check_count:checks.length,\n    Python_executed:false,old_generic_controls_reexecuted:false,actual_archive_received:false,\n    actual_diagnosis_executed:false,original_native_or_Torch_or_qualifier_executed:false,qualification:\"HOLD\"};\n}\nreturn reviewPreparationV2;",
+  "complete_result": {
+    "schema": "heptatorch.affinity3434.application-report-preparation.source-review.v2",
+    "status": "PASS_COMPLETE_SOURCE_ASSEMBLY_AND_ACTUAL_REPORT_INTERFACE_CHECKS_ONLY",
+    "complete_receiver": {
+      "bytes": 76417,
+      "sha256": "db8d20e3a7d79d5c1d28eaf23bb86550f0766ec2cb18bccd72b2ea70a712f146"
+    },
+    "complete_workflow": {
+      "bytes": 13677,
+      "sha256": "9f61f3fc466e1592ce6c5cec9d83c1855d37b8623c212523ea005c745390fba7"
+    },
+    "receiver_whole_derivation": {
+      "input": {
+        "bytes": 38878,
+        "sha256": "6f041de031a0a98748fc66cd872cf1f8bb513be000c6dcf26969ca3d2a8935f2"
+      },
+      "output": {
+        "bytes": 76417,
+        "sha256": "db8d20e3a7d79d5c1d28eaf23bb86550f0766ec2cb18bccd72b2ea70a712f146"
+      },
+      "edits": 9
+    },
+    "ordinary_whole_module": {
+      "bytes": 27313,
+      "sha256": "04df517352307a6d22d7aeb41efea3579bf78fdbd2f206f1bb58d6a6cee66b5e"
+    },
+    "diagnostic_whole_derivation": {
+      "input": {
+        "bytes": 26316,
+        "sha256": "cf321f4ff4ef412b6e064330f6e2b7359035cc08b174c270421bdd179bf4e743"
+      },
+      "output": {
+        "bytes": 26677,
+        "sha256": "2d996a3bdcd9c16728a9862ac05e27843e125bdc476667a697763b3ca60a085e"
+      },
+      "edits": 5
+    },
+    "production_file_count": 26,
+    "complete_known_large_report_bytes": 368184806,
+    "complete_checks": [
+      {
+        "label": "exact isolated26 production files"
+      },
+      {
+        "label": "whole production identity tools/affinity3434_application_reports_prepare_v2/archive_reader.py"
+      },
+      {
+        "label": "author whole readback declaration tools/affinity3434_application_reports_prepare_v2/archive_reader.py"
+      },
+      {
+        "label": "whole production identity tools/affinity3434_application_reports_prepare_v2/original_zip_receiver.py"
+      },
+      {
+        "label": "author whole readback declaration tools/affinity3434_application_reports_prepare_v2/original_zip_receiver.py"
+      },
+      {
+        "label": "whole production identity tools/affinity3434_application_reports_prepare_v2/original_download_codec.py"
+      },
+      {
+        "label": "author whole readback declaration tools/affinity3434_application_reports_prepare_v2/original_download_codec.py"
+      },
+      {
+        "label": "whole production identity tools/affinity3434_application_reports_prepare_v2/original_archive.py"
+      },
+      {
+        "label": "author whole readback declaration tools/affinity3434_application_reports_prepare_v2/original_archive.py"
+      },
+      {
+        "label": "whole production identity tools/affinity3434_application_reports_prepare_v2/original_archive_common.py"
+      },
+      {
+        "label": "author whole readback declaration tools/affinity3434_application_reports_prepare_v2/original_archive_common.py"
+      },
+      {
+        "label": "whole production identity tools/affinity3434_application_reports_prepare_v2/original_join.py"
+      },
+      {
+        "label": "author whole readback declaration tools/affinity3434_application_reports_prepare_v2/original_join.py"
+      },
+      {
+        "label": "whole production identity tools/affinity3434_application_reports_prepare_v2/original_workflow.json"
+      },
+      {
+        "label": "author whole readback declaration tools/affinity3434_application_reports_prepare_v2/original_workflow.json"
+      },
+      {
+        "label": "whole production identity tools/affinity3434_application_reports_prepare_v2/original_gate_contract.json"
+      },
+      {
+        "label": "author whole readback declaration tools/affinity3434_application_reports_prepare_v2/original_gate_contract.json"
+      },
+      {
+        "label": "whole production identity tools/affinity3434_application_reports_prepare_v2/original-run.json"
+      },
+      {
+        "label": "author whole readback declaration tools/affinity3434_application_reports_prepare_v2/original-run.json"
+      },
+      {
+        "label": "whole production identity tools/affinity3434_application_reports_prepare_v2/original-jobs.json"
+      },
+      {
+        "label": "author whole readback declaration tools/affinity3434_application_reports_prepare_v2/original-jobs.json"
+      },
+      {
+        "label": "whole production identity tools/affinity3434_application_reports_prepare_v2/original-artifacts.json"
+      },
+      {
+        "label": "author whole readback declaration tools/affinity3434_application_reports_prepare_v2/original-artifacts.json"
+      },
+      {
+        "label": "whole production identity tools/affinity3434_application_reports_prepare_v2/archive-derivation.json"
+      },
+      {
+        "label": "author whole readback declaration tools/affinity3434_application_reports_prepare_v2/archive-derivation.json"
+      },
+      {
+        "label": "whole production identity tools/affinity3434_application_reports_prepare_v2/original_gate_receiver.py"
+      },
+      {
+        "label": "author whole readback declaration tools/affinity3434_application_reports_prepare_v2/original_gate_receiver.py"
+      },
+      {
+        "label": "whole production identity tools/affinity3434_application_reports_prepare_v2/receive.py"
+      },
+      {
+        "label": "author whole readback declaration tools/affinity3434_application_reports_prepare_v2/receive.py"
+      },
+      {
+        "label": "whole production identity tools/affinity3434_application_reports_prepare_v2/receiver-derivation.json"
+      },
+      {
+        "label": "author whole readback declaration tools/affinity3434_application_reports_prepare_v2/receiver-derivation.json"
+      },
+      {
+        "label": "whole production identity tools/affinity3434_application_reports_prepare_v2/ordinary_archive_reader.py"
+      },
+      {
+        "label": "author whole readback declaration tools/affinity3434_application_reports_prepare_v2/ordinary_archive_reader.py"
+      },
+      {
+        "label": "whole production identity tools/affinity3434_application_reports_prepare_v2/ordinary-reader-derivation.json"
+      },
+      {
+        "label": "author whole readback declaration tools/affinity3434_application_reports_prepare_v2/ordinary-reader-derivation.json"
+      },
+      {
+        "label": "whole production identity tools/affinity3434_application_reports_prepare_v2/original_ordinary_receiver.py"
+      },
+      {
+        "label": "author whole readback declaration tools/affinity3434_application_reports_prepare_v2/original_ordinary_receiver.py"
+      },
+      {
+        "label": "whole production identity tools/affinity3434_application_reports_prepare_v2/original_ordinary_success_receiver.py"
+      },
+      {
+        "label": "author whole readback declaration tools/affinity3434_application_reports_prepare_v2/original_ordinary_success_receiver.py"
+      },
+      {
+        "label": "whole production identity tools/affinity3434_application_reports_prepare_v2/diagnostic.py"
+      },
+      {
+        "label": "author whole readback declaration tools/affinity3434_application_reports_prepare_v2/diagnostic.py"
+      },
+      {
+        "label": "whole production identity tools/affinity3434_application_reports_prepare_v2/diagnostic-source-provenance.json"
+      },
+      {
+        "label": "author whole readback declaration tools/affinity3434_application_reports_prepare_v2/diagnostic-source-provenance.json"
+      },
+      {
+        "label": "whole production identity tools/affinity3434_application_reports_prepare_v2/actual-terminal-summary.json"
+      },
+      {
+        "label": "author whole readback declaration tools/affinity3434_application_reports_prepare_v2/actual-terminal-summary.json"
+      },
+      {
+        "label": "whole production identity tools/affinity3434_application_reports_prepare_v2/source-contract.json"
+      },
+      {
+        "label": "author whole readback declaration tools/affinity3434_application_reports_prepare_v2/source-contract.json"
+      },
+      {
+        "label": "whole production identity tools/affinity3434_application_reports_prepare_v2/README.md"
+      },
+      {
+        "label": "author whole readback declaration tools/affinity3434_application_reports_prepare_v2/README.md"
+      },
+      {
+        "label": "whole production identity tools/affinity3434_application_reports_prepare_v2/source-lock.json"
+      },
+      {
+        "label": "author whole readback declaration tools/affinity3434_application_reports_prepare_v2/source-lock.json"
+      },
+      {
+        "label": "whole production identity .github/workflows/hia-affinity3434-application-report-prepare-v2.yml"
+      },
+      {
+        "label": "author whole readback declaration .github/workflows/hia-affinity3434-application-report-prepare-v2.yml"
+      },
+      {
+        "label": "independent complete old receiver identity"
+      },
+      {
+        "label": "receiver full initial identity"
+      },
+      {
+        "label": "receiver exact ASCII coordinate domain 0"
+      },
+      {
+        "label": "receiver full input multiplicity 0"
+      },
+      {
+        "label": "receiver whole forward/global inverse 0"
+      },
+      {
+        "label": "receiver exact source coordinates 0"
+      },
+      {
+        "label": "receiver coordinate interval 0"
+      },
+      {
+        "label": "receiver entire coordinate inverse 0"
+      },
+      {
+        "label": "receiver exact ASCII coordinate domain 1"
+      },
+      {
+        "label": "receiver full input multiplicity 1"
+      },
+      {
+        "label": "receiver whole forward/global inverse 1"
+      },
+      {
+        "label": "receiver exact source coordinates 1"
+      },
+      {
+        "label": "receiver coordinate interval 1"
+      },
+      {
+        "label": "receiver entire coordinate inverse 1"
+      },
+      {
+        "label": "receiver exact ASCII coordinate domain 2"
+      },
+      {
+        "label": "receiver full input multiplicity 2"
+      },
+      {
+        "label": "receiver whole forward/global inverse 2"
+      },
+      {
+        "label": "receiver exact source coordinates 2"
+      },
+      {
+        "label": "receiver coordinate interval 2"
+      },
+      {
+        "label": "receiver entire coordinate inverse 2"
+      },
+      {
+        "label": "receiver exact ASCII coordinate domain 3"
+      },
+      {
+        "label": "receiver full input multiplicity 3"
+      },
+      {
+        "label": "receiver whole forward/global inverse 3"
+      },
+      {
+        "label": "receiver exact source coordinates 3"
+      },
+      {
+        "label": "receiver coordinate interval 3"
+      },
+      {
+        "label": "receiver entire coordinate inverse 3"
+      },
+      {
+        "label": "receiver exact ASCII coordinate domain 4"
+      },
+      {
+        "label": "receiver full input multiplicity 4"
+      },
+      {
+        "label": "receiver whole forward/global inverse 4"
+      },
+      {
+        "label": "receiver exact source coordinates 4"
+      },
+      {
+        "label": "receiver coordinate interval 4"
+      },
+      {
+        "label": "receiver entire coordinate inverse 4"
+      },
+      {
+        "label": "receiver exact ASCII coordinate domain 5"
+      },
+      {
+        "label": "receiver full input multiplicity 5"
+      },
+      {
+        "label": "receiver whole forward/global inverse 5"
+      },
+      {
+        "label": "receiver exact source coordinates 5"
+      },
+      {
+        "label": "receiver coordinate interval 5"
+      },
+      {
+        "label": "receiver entire coordinate inverse 5"
+      },
+      {
+        "label": "receiver exact ASCII coordinate domain 6"
+      },
+      {
+        "label": "receiver full input multiplicity 6"
+      },
+      {
+        "label": "receiver whole forward/global inverse 6"
+      },
+      {
+        "label": "receiver exact source coordinates 6"
+      },
+      {
+        "label": "receiver coordinate interval 6"
+      },
+      {
+        "label": "receiver entire coordinate inverse 6"
+      },
+      {
+        "label": "receiver exact ASCII coordinate domain 7"
+      },
+      {
+        "label": "receiver full input multiplicity 7"
+      },
+      {
+        "label": "receiver whole forward/global inverse 7"
+      },
+      {
+        "label": "receiver exact source coordinates 7"
+      },
+      {
+        "label": "receiver coordinate interval 7"
+      },
+      {
+        "label": "receiver entire coordinate inverse 7"
+      },
+      {
+        "label": "receiver exact ASCII coordinate domain 8"
+      },
+      {
+        "label": "receiver full input multiplicity 8"
+      },
+      {
+        "label": "receiver whole forward/global inverse 8"
+      },
+      {
+        "label": "receiver exact source coordinates 8"
+      },
+      {
+        "label": "receiver coordinate interval 8"
+      },
+      {
+        "label": "receiver entire coordinate inverse 8"
+      },
+      {
+        "label": "receiver whole final output"
+      },
+      {
+        "label": "unchanged whole old gate function need"
+      },
+      {
+        "label": "unchanged whole old gate function identity"
+      },
+      {
+        "label": "unchanged whole old gate function read_stable"
+      },
+      {
+        "label": "unchanged whole old gate function compact_summary"
+      },
+      {
+        "label": "unchanged whole old gate function emit"
+      },
+      {
+        "label": "unchanged whole old gate function write_new"
+      },
+      {
+        "label": "unchanged whole old gate function apply_archive_derivation"
+      },
+      {
+        "label": "unchanged whole old gate function validate_metadata"
+      },
+      {
+        "label": "unchanged whole old gate function official"
+      },
+      {
+        "label": "whole ordinary assembly component literal"
+      },
+      {
+        "label": "whole ordinary assembly component need"
+      },
+      {
+        "label": "independent whole ordinary parent need"
+      },
+      {
+        "label": "whole ordinary original interval need"
+      },
+      {
+        "label": "whole ordinary assembly component identity"
+      },
+      {
+        "label": "independent whole ordinary parent identity"
+      },
+      {
+        "label": "whole ordinary original interval identity"
+      },
+      {
+        "label": "whole ordinary assembly component read_stable"
+      },
+      {
+        "label": "independent whole ordinary parent read_stable"
+      },
+      {
+        "label": "whole ordinary original interval read_stable"
+      },
+      {
+        "label": "whole ordinary assembly component canonical_member"
+      },
+      {
+        "label": "independent whole ordinary parent canonical_member"
+      },
+      {
+        "label": "whole ordinary original interval canonical_member"
+      },
+      {
+        "label": "whole ordinary assembly component extra_fields"
+      },
+      {
+        "label": "independent whole ordinary parent extra_fields"
+      },
+      {
+        "label": "whole ordinary original interval extra_fields"
+      },
+      {
+        "label": "whole ordinary assembly component zip64_fields"
+      },
+      {
+        "label": "independent whole ordinary parent zip64_fields"
+      },
+      {
+        "label": "whole ordinary original interval zip64_fields"
+      },
+      {
+        "label": "whole ordinary assembly component zip_directory"
+      },
+      {
+        "label": "independent whole ordinary parent zip_directory"
+      },
+      {
+        "label": "whole ordinary original interval zip_directory"
+      },
+      {
+        "label": "whole ordinary assembly component whole_zip"
+      },
+      {
+        "label": "independent whole ordinary parent whole_zip"
+      },
+      {
+        "label": "whole ordinary original interval whole_zip"
+      },
+      {
+        "label": "whole ordinary assembly component stream_stable"
+      },
+      {
+        "label": "independent whole ordinary parent stream_stable"
+      },
+      {
+        "label": "whole ordinary original interval stream_stable"
+      },
+      {
+        "label": "whole ordinary assembly component CompleteXZ"
+      },
+      {
+        "label": "independent whole ordinary parent CompleteXZ"
+      },
+      {
+        "label": "whole ordinary original interval CompleteXZ"
+      },
+      {
+        "label": "whole ordinary assembly component application_complete_tar"
+      },
+      {
+        "label": "independent whole ordinary parent application_complete_tar"
+      },
+      {
+        "label": "whole ordinary original interval application_complete_tar"
+      },
+      {
+        "label": "ordinary TAR full initial identity"
+      },
+      {
+        "label": "ordinary TAR exact ASCII coordinate domain 0"
+      },
+      {
+        "label": "ordinary TAR full input multiplicity 0"
+      },
+      {
+        "label": "ordinary TAR whole forward/global inverse 0"
+      },
+      {
+        "label": "ordinary TAR exact source coordinates 0"
+      },
+      {
+        "label": "ordinary TAR coordinate interval 0"
+      },
+      {
+        "label": "ordinary TAR entire coordinate inverse 0"
+      },
+      {
+        "label": "ordinary TAR exact ASCII coordinate domain 1"
+      },
+      {
+        "label": "ordinary TAR full input multiplicity 1"
+      },
+      {
+        "label": "ordinary TAR whole forward/global inverse 1"
+      },
+      {
+        "label": "ordinary TAR exact source coordinates 1"
+      },
+      {
+        "label": "ordinary TAR coordinate interval 1"
+      },
+      {
+        "label": "ordinary TAR entire coordinate inverse 1"
+      },
+      {
+        "label": "ordinary TAR whole final output"
+      },
+      {
+        "label": "complete ordinary11 assembly and only two whole TAR edits"
+      },
+      {
+        "label": "diagnostic full initial identity"
+      },
+      {
+        "label": "diagnostic exact ASCII coordinate domain 0"
+      },
+      {
+        "label": "diagnostic full input multiplicity 0"
+      },
+      {
+        "label": "diagnostic whole forward/global inverse 0"
+      },
+      {
+        "label": "diagnostic exact source coordinates 0"
+      },
+      {
+        "label": "diagnostic coordinate interval 0"
+      },
+      {
+        "label": "diagnostic entire coordinate inverse 0"
+      },
+      {
+        "label": "diagnostic exact ASCII coordinate domain 1"
+      },
+      {
+        "label": "diagnostic full input multiplicity 1"
+      },
+      {
+        "label": "diagnostic whole forward/global inverse 1"
+      },
+      {
+        "label": "diagnostic exact source coordinates 1"
+      },
+      {
+        "label": "diagnostic coordinate interval 1"
+      },
+      {
+        "label": "diagnostic entire coordinate inverse 1"
+      },
+      {
+        "label": "diagnostic exact ASCII coordinate domain 2"
+      },
+      {
+        "label": "diagnostic full input multiplicity 2"
+      },
+      {
+        "label": "diagnostic whole forward/global inverse 2"
+      },
+      {
+        "label": "diagnostic exact source coordinates 2"
+      },
+      {
+        "label": "diagnostic coordinate interval 2"
+      },
+      {
+        "label": "diagnostic entire coordinate inverse 2"
+      },
+      {
+        "label": "diagnostic exact ASCII coordinate domain 3"
+      },
+      {
+        "label": "diagnostic full input multiplicity 3"
+      },
+      {
+        "label": "diagnostic whole forward/global inverse 3"
+      },
+      {
+        "label": "diagnostic exact source coordinates 3"
+      },
+      {
+        "label": "diagnostic coordinate interval 3"
+      },
+      {
+        "label": "diagnostic entire coordinate inverse 3"
+      },
+      {
+        "label": "diagnostic exact ASCII coordinate domain 4"
+      },
+      {
+        "label": "diagnostic full input multiplicity 4"
+      },
+      {
+        "label": "diagnostic whole forward/global inverse 4"
+      },
+      {
+        "label": "diagnostic exact source coordinates 4"
+      },
+      {
+        "label": "diagnostic coordinate interval 4"
+      },
+      {
+        "label": "diagnostic entire coordinate inverse 4"
+      },
+      {
+        "label": "diagnostic whole final output"
+      },
+      {
+        "label": "complete independent Aux diagnostic pins"
+      },
+      {
+        "label": "diagnostic original fixed origin native22/qualify.py"
+      },
+      {
+        "label": "diagnostic whole source/archive stage pin native22/qualify.py"
+      },
+      {
+        "label": "diagnostic original fixed origin native22/native.py"
+      },
+      {
+        "label": "diagnostic whole source/archive stage pin native22/native.py"
+      },
+      {
+        "label": "diagnostic original fixed origin native22/torch_case.py"
+      },
+      {
+        "label": "diagnostic whole source/archive stage pin native22/torch_case.py"
+      },
+      {
+        "label": "diagnostic original fixed origin retained/qualify.py"
+      },
+      {
+        "label": "diagnostic whole source/archive stage pin retained/qualify.py"
+      },
+      {
+        "label": "diagnostic original fixed origin retained/native.py"
+      },
+      {
+        "label": "diagnostic whole source/archive stage pin retained/native.py"
+      },
+      {
+        "label": "diagnostic original fixed origin retained/torch_case.py"
+      },
+      {
+        "label": "diagnostic whole source/archive stage pin retained/torch_case.py"
+      },
+      {
+        "label": "exact original terminal failed run and original job"
+      },
+      {
+        "label": "complete fixed gate ZIP"
+      },
+      {
+        "label": "complete fixed native22 ZIP"
+      },
+      {
+        "label": "complete fixed retained ZIP"
+      },
+      {
+        "label": "exact original failed app artifact IDs"
+      },
+      {
+        "label": "original gate per-file/per-other-total/encoding/TAR bounds preserved"
+      },
+      {
+        "label": "entire original official stdout summary bytes"
+      },
+      {
+        "label": "complete actually reported original large file pin application-join/report.json"
+      },
+      {
+        "label": "exact known large report name application-join/received/native22-application.json"
+      },
+      {
+        "label": "complete actually reported original large file pin application-join/received/native22-application.json"
+      },
+      {
+        "label": "exact known large report name application-join/received/native22-binding.json"
+      },
+      {
+        "label": "complete actually reported original large file pin application-join/received/native22-binding.json"
+      },
+      {
+        "label": "exact known large report name application-join/received/native22-qualification.json"
+      },
+      {
+        "label": "complete actually reported original large file pin application-join/received/native22-qualification.json"
+      },
+      {
+        "label": "exact known large report name application-join/received/normal99-application.json"
+      },
+      {
+        "label": "complete actually reported original large file pin application-join/received/normal99-application.json"
+      },
+      {
+        "label": "exact known large report name application-join/received/normal99-binding.json"
+      },
+      {
+        "label": "complete actually reported original large file pin application-join/received/normal99-binding.json"
+      },
+      {
+        "label": "exact known large report name application-join/received/normal99-qualification.json"
+      },
+      {
+        "label": "complete actually reported original large file pin application-join/received/normal99-qualification.json"
+      },
+      {
+        "label": "exact known large report name application-join/received/retained-application.json"
+      },
+      {
+        "label": "complete actually reported original large file pin application-join/received/retained-application.json"
+      },
+      {
+        "label": "exact known large report name application-join/received/retained-binding.json"
+      },
+      {
+        "label": "complete actually reported original large file pin application-join/received/retained-binding.json"
+      },
+      {
+        "label": "exact known large report name application-join/received/retained-qualification.json"
+      },
+      {
+        "label": "complete actually reported original large file pin application-join/received/retained-qualification.json"
+      },
+      {
+        "label": "all10 actual complete known reports and exactsum"
+      },
+      {
+        "label": "known exact extent plus original other-file bound"
+      },
+      {
+        "label": "whole new aggregate is the sum of finite explicit envelopes"
+      },
+      {
+        "label": "full original intervals and mathematically sufficient finite part census"
+      },
+      {
+        "label": "reserved complete index and old encoded window bound"
+      },
+      {
+        "label": "actual exact app ZIP sizes fit while original TAR/XZ bounds remain"
+      },
+      {
+        "label": "complete active interface predicate source_proof :: contract[\"parent_terminal_required\"] is True"
+      },
+      {
+        "label": "complete active interface predicate source_proof :: apply_complete_source_edits(receiver_derivation"
+      },
+      {
+        "label": "complete active interface predicate source_proof :: Q, ordinary_proof = admit_ordinary_reader"
+      },
+      {
+        "label": "complete active interface predicate source_proof :: D, diagnostic_proof = admit_diagnostic"
+      },
+      {
+        "label": "complete active interface predicate receive_archive :: set(exact) <= set(selected)"
+      },
+      {
+        "label": "complete active interface predicate receive_archive :: all(pins[name] == pin for name, pin in exact.items())"
+      },
+      {
+        "label": "complete active interface predicate receive_archive :: name not in exact"
+      },
+      {
+        "label": "complete active interface predicate receive_archive :: maximum_selected_original_bytes"
+      },
+      {
+        "label": "complete active interface predicate receive_archive :: A.materialize_and_receive"
+      },
+      {
+        "label": "complete active interface predicate bind_join_copies :: summary == compact_summary(report, identity(report_raw))"
+      },
+      {
+        "label": "complete active interface predicate bind_join_copies :: summary == P.parse_json(fixed_summary_raw)"
+      },
+      {
+        "label": "complete active interface predicate bind_join_copies :: row.get(\"actual_counts\") is None"
+      },
+      {
+        "label": "complete active interface predicate receive_application :: \"captured_inputs\""
+      },
+      {
+        "label": "complete active interface predicate receive_application :: manifest[\"files\"][name][\"identity\"] == pin"
+      },
+      {
+        "label": "complete active interface predicate receive_application :: row[\"complete_captured_input\"][\"physical\"]"
+      },
+      {
+        "label": "complete active interface predicate receive_application :: Q.application_complete_tar("
+      },
+      {
+        "label": "complete active interface predicate receive_application :: before == after"
+      },
+      {
+        "label": "complete active interface predicate receive_application :: \"staged-repository/stage-custody.json\""
+      },
+      {
+        "label": "complete active interface predicate receive_application :: \"workflow-archive-context.json\""
+      },
+      {
+        "label": "complete active interface predicate receive_application :: target / \"selected/application/qualification/report.json\""
+      },
+      {
+        "label": "complete active interface predicate ordinary_manifest :: set(manifest) =="
+      },
+      {
+        "label": "complete active interface predicate ordinary_manifest :: set(readback) =="
+      },
+      {
+        "label": "complete active interface predicate ordinary_manifest :: checksums == dict("
+      },
+      {
+        "label": "complete active interface predicate ordinary_manifest :: every_member_whole_SHA256_verified"
+      },
+      {
+        "label": "complete active interface predicate ordinary_manifest :: complete_original_inventory_reread"
+      },
+      {
+        "label": "complete active interface predicate ordinary_manifest :: complete_staged_input_pins"
+      },
+      {
+        "label": "complete active interface predicate emit_complete_diagnostic :: diagnostic_module.diagnose"
+      },
+      {
+        "label": "complete active interface predicate emit_complete_diagnostic :: application[\"qualifier_raw\"]"
+      },
+      {
+        "label": "complete active interface predicate emit_complete_diagnostic :: complete-read-only-original-failure-diagnostic"
+      },
+      {
+        "label": "complete active interface predicate emit_complete_diagnostic :: for row in chunks:\n        emit(row)"
+      },
+      {
+        "label": "complete active interface predicate prepare_complete_parts :: raw[at:at + contract[\"window_plan\"][\"part_bytes\"]]"
+      },
+      {
+        "label": "complete active interface predicate prepare_complete_parts :: identity(compressed) == chunks[0][\"compressed_identity\"]"
+      },
+      {
+        "label": "complete active interface predicate prepare_complete_parts :: decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail"
+      },
+      {
+        "label": "complete active interface predicate prepare_complete_parts :: restored == part_raw"
+      },
+      {
+        "label": "complete active interface predicate prepare_complete_parts :: read_stable(output / name, whole) == (raw, physical)"
+      },
+      {
+        "label": "complete active interface predicate prepare_complete_parts :: == list(range(len(parts)))"
+      },
+      {
+        "label": "complete active interface predicate prepare_complete_parts :: full_window_host_receipt_pending=True"
+      },
+      {
+        "label": "complete active interface predicate main :: for role in (\"native22\", \"retained\"):"
+      },
+      {
+        "label": "complete active interface predicate main :: before[\"artifacts\"] == after[\"artifacts\"]"
+      },
+      {
+        "label": "complete active interface predicate main :: diagnostics.append(emit_complete_diagnostic"
+      },
+      {
+        "label": "complete active interface predicate main :: del application"
+      },
+      {
+        "label": "complete active interface predicate main :: fourth_application_ZIP_received=False"
+      },
+      {
+        "label": "complete active interface predicate main :: final_all_application_certification=\"UNKNOWN\""
+      },
+      {
+        "label": "complete active interface predicate main :: write_new(output / \"failure.txt\""
+      },
+      {
+        "label": "entire workflow+source-lock generator reproduces all26 complete production outputs"
+      },
+      {
+        "label": "runtime whole source-lock pin tools/affinity3434_application_reports_prepare_v2/README.md"
+      },
+      {
+        "label": "runtime whole source-lock pin tools/affinity3434_application_reports_prepare_v2/actual-terminal-summary.json"
+      },
+      {
+        "label": "runtime whole source-lock pin tools/affinity3434_application_reports_prepare_v2/archive-derivation.json"
+      },
+      {
+        "label": "runtime whole source-lock pin tools/affinity3434_application_reports_prepare_v2/archive_reader.py"
+      },
+      {
+        "label": "runtime whole source-lock pin tools/affinity3434_application_reports_prepare_v2/diagnostic-source-provenance.json"
+      },
+      {
+        "label": "runtime whole source-lock pin tools/affinity3434_application_reports_prepare_v2/diagnostic.py"
+      },
+      {
+        "label": "runtime whole source-lock pin tools/affinity3434_application_reports_prepare_v2/ordinary-reader-derivation.json"
+      },
+      {
+        "label": "runtime whole source-lock pin tools/affinity3434_application_reports_prepare_v2/ordinary_archive_reader.py"
+      },
+      {
+        "label": "runtime whole source-lock pin tools/affinity3434_application_reports_prepare_v2/original-artifacts.json"
+      },
+      {
+        "label": "runtime whole source-lock pin tools/affinity3434_application_reports_prepare_v2/original-jobs.json"
+      },
+      {
+        "label": "runtime whole source-lock pin tools/affinity3434_application_reports_prepare_v2/original-run.json"
+      },
+      {
+        "label": "runtime whole source-lock pin tools/affinity3434_application_reports_prepare_v2/original_archive.py"
+      },
+      {
+        "label": "runtime whole source-lock pin tools/affinity3434_application_reports_prepare_v2/original_archive_common.py"
+      },
+      {
+        "label": "runtime whole source-lock pin tools/affinity3434_application_reports_prepare_v2/original_download_codec.py"
+      },
+      {
+        "label": "runtime whole source-lock pin tools/affinity3434_application_reports_prepare_v2/original_gate_contract.json"
+      },
+      {
+        "label": "runtime whole source-lock pin tools/affinity3434_application_reports_prepare_v2/original_gate_receiver.py"
+      },
+      {
+        "label": "runtime whole source-lock pin tools/affinity3434_application_reports_prepare_v2/original_join.py"
+      },
+      {
+        "label": "runtime whole source-lock pin tools/affinity3434_application_reports_prepare_v2/original_ordinary_receiver.py"
+      },
+      {
+        "label": "runtime whole source-lock pin tools/affinity3434_application_reports_prepare_v2/original_ordinary_success_receiver.py"
+      },
+      {
+        "label": "runtime whole source-lock pin tools/affinity3434_application_reports_prepare_v2/original_workflow.json"
+      },
+      {
+        "label": "runtime whole source-lock pin tools/affinity3434_application_reports_prepare_v2/original_zip_receiver.py"
+      },
+      {
+        "label": "runtime whole source-lock pin tools/affinity3434_application_reports_prepare_v2/receive.py"
+      },
+      {
+        "label": "runtime whole source-lock pin tools/affinity3434_application_reports_prepare_v2/receiver-derivation.json"
+      },
+      {
+        "label": "runtime whole source-lock pin tools/affinity3434_application_reports_prepare_v2/source-contract.json"
+      },
+      {
+        "label": "only6-step read-only preparation with original host/time/permissions"
+      },
+      {
+        "label": "original pinned no-credential checkout"
+      },
+      {
+        "label": "complete source-lock pin in both real CLI calls"
+      },
+      {
+        "label": "complete failed-or-successful output persistence 3"
+      },
+      {
+        "label": "complete failed-or-successful output persistence 4"
+      },
+      {
+        "label": "finalized output records never overwrite preparation failure"
+      },
+      {
+        "label": "actual preparation invocation only, no application replay"
+      },
+      {
+        "label": "isolated publication trigger only"
+      }
+    ],
+    "check_count": 322,
+    "Python_executed": false,
+    "old_generic_controls_reexecuted": false,
+    "actual_archive_received": false,
+    "actual_diagnosis_executed": false,
+    "original_native_or_Torch_or_qualifier_executed": false,
+    "qualification": "HOLD"
+  },
+  "source_packet": {
+    "blob": "3ca9857566bf35585c4e91a4caa03f685ef39948",
+    "bytes": 1117207,
+    "sha256": "16f564184b632559f5110d26342fe498bc470e104b9f3846ad0acd959a8fc0b5"
+  },
+  "production_roster": {
+    "blob": "f1f55e3b1ba1b21af5fe3f70b8ca74373f6d9d01",
+    "bytes": 8834,
+    "sha256": "5ba6f623dc5d2420e11202b9150fc9ac761ee700856fdc2c3815d42e0bf373c0"
+  },
+  "invoke": "new Function(complete_program)()(source_packet_parsed, identity)",
+  "reviewer": {
+    "blob": "877ed586b8442e1cb38ce096348e311cf94ad59d",
+    "bytes": 13875,
+    "sha256": "bb363cff56589d07b70096158f5ba42537b1f48c3536c6b714bbadfaa7edf8be"
+  },
+  "result": {
+    "blob": "4ffc0ae3a3caedd7969db32aec5a47d478f9d6cb",
+    "bytes": 32730,
+    "sha256": "e3385ed7472cfe52b8847e5bf00933bcb12e72b45f841e173bb607b6c2d039fb"
+  },
+  "Python_executed": false,
+  "original_qualifier_executed": false,
+  "native_executed": false,
+  "Torch_executed": false,
+  "actual_archive_receive_pending": true
+}
