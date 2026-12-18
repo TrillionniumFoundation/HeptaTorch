@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Read every actual3271 cold product and producer before freezing execution identities."""
+import argparse,hashlib,importlib.util,json,sys,time,traceback
+from pathlib import Path
+HERE=Path(__file__).resolve().parent
+sys.path.insert(0,str(HERE))
+import admission
+def save(path,value):
+ with Path(path).open('x') as f:f.write(json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+'\n')
+def sources(expected):
+ raw=admission.read(HERE/'source-lock.json')
+ admission.need(admission.pin(raw)['sha256']==expected,'complete explicitly pinned observer source lock')
+ lock=json.loads(raw);before={str(HERE/'source-lock.json'):admission.pin(raw)}
+ for name,want in lock['files'].items():
+  path=Path(name);admission.need(not path.is_absolute() and '..' not in path.parts,'contained whole observer source')
+  actual=admission.pin(admission.read(HERE/path));admission.need(actual==want,'every complete actual observer source '+name);before[str(HERE/path)]=actual
+ admission.validate_inverse()
+ return before
+def main():
+ admission.need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,'unchanged isolated complete readback')
+ p=argparse.ArgumentParser(allow_abbrev=False)
+ for name in ('paired','output'):p.add_argument('--'+name,type=Path,required=True)
+ p.add_argument('--source-lock-sha256',required=True);a=p.parse_args()
+ before=sources(a.source_lock_sha256);a.output.mkdir(parents=True,exist_ok=False);started=time.monotonic()
+ result=dict(status='FAIL_COMPLETE_COLD_READBACK_RETAINED',native_application_executed=False,Torch_executed=False,numerical_qualification_transferred=False)
+ try:
+  pair_raw=admission.read(a.paired/'report.json');pair=json.loads(pair_raw)
+  builds={label:admission.pin(admission.read(a.paired/label/'build.json')) for label in ('native-first','native-second')}
+  part=json.loads(admission.read(a.paired/'source/partition.json'))
+  native=admission.pin(admission.read(a.paired/'native-first/heptatorch'))
+  frozen=dict(source=admission.SOURCE,native=native,functions=3271,math_profile='avx2_ha',paired_report=admission.pin(pair_raw),builds=builds,units=part['units_planned'],products=len(pair['builds']['native-first']['products']))
+  proof=admission._admit_observation(a.paired,frozen)
+  admission.need(admission.read(a.paired/'report.json')==pair_raw,'whole actual pair report remains unchanged')
+  admission.need({path:admission.pin(admission.read(path)) for path in before}==before,'entire observer source population unchanged')
+  complete=dict(schema='heptatorch.training-rankn3271.complete-paired-readback.v1',status='PASS_COMPLETE_ACTUAL_PAIR_READBACK',actual=proof,all_observer_sources=before,all_original_source_products_modes_and_processes_read=True,native_application_executed=False,Torch_executed=False,numerical_qualification_transferred=False)
+  save(a.output/'complete-cold-readback.json',complete)
+  profile=dict(schema='heptatorch.training-rankn3271.observed-pair.v1',status='PASS_OBSERVED_COMPLETE_PAIR',**frozen,complete_readback=dict(path=str((a.output/'complete-cold-readback.json').absolute()),**admission.pin(admission.read(a.output/'complete-cold-readback.json'))),native_application_executed=False,Torch_executed=False,numerical_qualification_transferred=False)
+  save(a.output/'execution-lock.json',profile)
+  result.update(status='PASS_OBSERVED_COMPLETE_PAIR',profile=admission.pin(admission.read(a.output/'execution-lock.json')),complete_readback=profile['complete_readback'],native=native,source=admission.SOURCE,units=frozen['units'],products=frozen['products'],all_complete_inputs_unchanged=True)
+ except BaseException:
+  result['traceback']=traceback.format_exc();raise
+ finally:
+  result['elapsed_seconds']=time.monotonic()-started;save(a.output/'report.json',result)
+ print(json.dumps({k:result[k] for k in ('status','source','native','profile','units','products','elapsed_seconds')}),flush=True)
+if __name__=='__main__':main()

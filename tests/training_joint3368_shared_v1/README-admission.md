@@ -1,0 +1,11 @@
+# Complete dense3368 cold admission
+
+The three-argument API is `admission.admit(paired, profile_path, profile_sha256)`. `observe.py --paired PATH --output FRESH_PATH --source-lock-sha256 SHA` performs the complete actual read and only then writes an execution profile. The observer uses the separate immutable `observer-source-lock.json`; later training-consumer files will not change that historical lock.
+
+The reader is an explicit whole-file successor of the complete 3271 reader, itself completely inverted to the original 3227 reader. Both original files and both inverse records are retained. The 25 explicit changes bind the new exact source, three real dense-cold stages, the separately completed source gate, all 34 source-admission files, all 31 complete source-proof inputs and all three actual parent aggregates. This cold run copied previously admitted sources; it did not rerun the older parent producers. No prior numerical qualification is transferred.
+
+Both fresh cold images, all 28 actual units and 91 products (observed, not guessed by the reader), every product's whole bytes and mode, both original build reports and every original process stream remain required. The complete eight-file dense builder, the 20,509-byte diagnostic-preserving Owner source, the exact compiler/linker, all original object/instruction/function/image limits and the entire cold input census are checked. Runtime producer code and numeric/Owner models are not executed by this reader.
+
+Local source checks restored both entire original admission files and the entire original observer, compiled/imported the new modules, checked every one of the ten observer inputs, rejected six malformed profile shapes and ran the real observer CLI help. These are source checks. Actual H admission and the new observed profile remain pending until the one root-controlled observer runs under the original resource wrapper. No copied 3271 execution profile is used.
+
+The initial local generator failed its own inverse-cardinality check before writing an admission module. Its exact source and failed process are retained under evidence; the explicit second generator selects the whole unique cold-stage predicate instead. Neither attempt ran native or Torch.

@@ -1,0 +1,17 @@
+{
+  "host": "desktop",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import gzip,hashlib,json,stat\nfrom pathlib import Path\nout=Path('/tmp/HeptaTorch-training-union-empty48-complete-report-readback-v1');out.mkdir(exist_ok=False)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef read(p):\n a=p.lstat();assert stat.S_ISREG(a.st_mode) and a.st_nlink==1 and not p.is_symlink()\n b=p.read_bytes();z=p.lstat();assert len(b)==a.st_size and all(getattr(a,k)==getattr(z,k) for k in ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns'));return b\nfiles=[];reports=[];before={}\nfor label,p,want in [('native',Path('/tmp/HeptaTorch-training-union-empty48-native-v1/execution/report.json'),dict(bytes=760837,sha256='f8cd1069bd7f28ef50ba9470079fa06d056ae6279aeb76b380ac3b2f0acdf614')),('pure',Path('/tmp/HeptaTorch-training-union-empty48-pure-v1/execution/report.json'),dict(bytes=760854,sha256='89452e27cf85fc5de4c3113e015fb68169f5ad6e1084c10c8a1d0a9345c787fb'))]:\n b=read(p);assert pin(b)==want;before[str(p)]=want;r=json.loads(b);assert r['cases']==r['sessions']==48 and r['failed_cases']==0 and len(r['results'])==48\n assert r['frames']==2736 and r['owner_reads']==7248 and r['actual_sgd_calls']==144 and r['prefix_rollbacks']==336 and r['stale_capability_rejections']==96\n reports.append(r);files.append(dict(label=label,path=str(p),text=b.decode(),**pin(b)))\ndifferences=[k for k in set(reports[0])|set(reports[1]) if reports[0].get(k)!=reports[1].get(k)]\nassert set(differences)=={'mode','schema','status','native_executed_here'} and reports[0]['results']==reports[1]['results']\nraw=json.dumps(dict(schema='heptatorch.training3168.empty48.complete-report-package.v1',files=files,only_mode_metadata_differences=sorted(differences)),sort_keys=True,indent=2).encode()+b'\\n';z=gzip.compress(raw,compresslevel=6,mtime=0)\nwith (out/'complete-native-and-pure-reports.json.gz').open('xb') as f:f.write(z)\nassert all(pin(read(Path(p)))==w for p,w in before.items())\nreport=dict(status='PASS_TWO_COMPLETE_REPORTS_ALL48_RESULTS_IDENTICAL',gzip=pin(z),decoded=pin(raw),original_reports=before,only_mode_metadata_differences=sorted(differences),native_executed_here=False,Torch_executed_here=False)\nwith (out/'report.json').open('x') as f:json.dump(report,f,sort_keys=True,indent=2);f.write('\\n')\nprint(json.dumps(report),flush=True)\n"
+  ],
+  "cwd": "/tmp",
+  "idempotency_key": "heptatorch-union3168-empty48-complete-pair-reports-v1-4136812c206acf7f43",
+  "timeout_seconds": 300,
+  "cpu_quota_percent": 100,
+  "memory_max_bytes": 1073741824,
+  "nice": 10
+}
