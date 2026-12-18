@@ -1422,6 +1422,6 @@ combined-core3670-partition: combined-core3670-source
 COMBINED_CORE3692_SOURCE_OUTPUT ?= build/combined-core3692-source
 .PHONY: combined-core3692-source
 combined-core3692-source: weighted-rmsprop-saved3595-source
-	python3 -I -S -B tools/current_runtime/combined_core3692_v5/source-package/compose.py \
+	python3 -I -S -B tools/current_runtime/combined_core3692_v6/source-package/compose.py \
 	  --parent "$(WEIGHTED_RMSPROP_SAVED3595_SOURCE_OUTPUT)/aggregate.hepta" \
 	  --output "$(COMBINED_CORE3692_SOURCE_OUTPUT)"
