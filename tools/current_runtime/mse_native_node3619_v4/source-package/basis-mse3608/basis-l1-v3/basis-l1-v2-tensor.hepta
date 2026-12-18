@@ -1,0 +1,50 @@
+hia-asm.v1 hepta.hia.program.v8 l1_loss3599_tensor_v1
+fn l1loss3595_tensor(s:mutbuf,input:u64,target:u64,reduction:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,input:u64,target:u64,reduction:u64)
+  max_reduction:u64 = const() {"value":2}
+  accepted_reduction:bool = compare.le(reduction,max_reduction)
+  branch accepted_reduction input_type(s,input,target,reduction) invalid(s)
+block input_type(ins:mutbuf,inx:u64,intarget:u64,inred:u64)
+  input_valid:u64 = call(ins,inx) {"function":"valid_f32"}
+  input_zero:u64 = const() {"value":0}
+  input_ok:bool = compare.ne(input_valid,input_zero)
+  branch input_ok target_type(ins,inx,intarget,inred) failed()
+block target_type(ts:mutbuf,tx:u64,ty:u64,tr:u64)
+  target_valid:u64 = call(ts,ty) {"function":"valid_f32"}
+  target_zero:u64 = const() {"value":0}
+  target_ok:bool = compare.ne(target_valid,target_zero)
+  branch target_ok subtract(ts,tx,ty,tr) failed()
+block subtract(ds:mutbuf,dx:u64,dy:u64,dr:u64)
+  sub_operation:u64 = const() {"value":2}
+  difference:u64 = call(ds,sub_operation,dx,dy) {"function":"binary"}
+  sub_zero:u64 = const() {"value":0}
+  sub_ok:bool = compare.ne(difference,sub_zero)
+  branch sub_ok absolute(ds,difference,dr) failed()
+block absolute(as:mutbuf,ad:u64,ar:u64)
+  abs_operation:u64 = const() {"value":26}
+  absolute_value:u64 = call(as,abs_operation,ad) {"function":"unary"}
+  abs_zero:u64 = const() {"value":0}
+  abs_ok:bool = compare.ne(absolute_value,abs_zero)
+  branch abs_ok reduction_kind(as,absolute_value,ar) failed()
+block reduction_kind(ks:mutbuf,kv:u64,kr:u64)
+  none:u64 = const() {"value":0}
+  unreduced:bool = compare.eq(kr,none)
+  branch unreduced result(kv) aggregate(ks,kv,kr)
+block aggregate(rs:mutbuf,rv:u64,rr:u64)
+  mean:u64 = const() {"value":1}
+  is_mean:bool = compare.eq(rr,mean)
+  mean_operation:u64 = const() {"value":8}
+  sum_operation:u64 = const() {"value":7}
+  reduction_operation:u64 = select(is_mean,mean_operation,sum_operation)
+  reduced:u64 = call(rs,reduction_operation,rv) {"function":"reduce"}
+  ret(reduced)
+block result(value:u64)
+  ret(value)
+block invalid(xs:mutbuf)
+  bad_reduction:u64 = const() {"value":7}
+  rejected:u64 = call(xs,bad_reduction) {"function":"terror"}
+  ret(rejected)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
