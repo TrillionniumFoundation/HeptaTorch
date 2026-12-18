@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,importlib.util,json,os,stat,sys,traceback\nfrom pathlib import Path\nC=json.load(sys.stdin);R=Path(C[\"root\"]);logs=Path(C[\"logs\"]);logs.mkdir(exist_ok=False)\ndef pin(raw):return {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()}\ndef read(p):\n p=Path(p);a=p.lstat();assert stat.S_ISREG(a.st_mode) and a.st_nlink==1 and not p.is_symlink()\n b=p.read_bytes();z=p.lstat();assert len(b)==a.st_size and all(getattr(a,k)==getattr(z,k) for k in (\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\"));return b\ndef save(p,v):\n with Path(p).open(\"x\") as f:f.write(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\")\nsnapshot={p:read(p) for p in C[\"pins\"]}\nfor p,w in C[\"pins\"].items():assert pin(snapshot[p])==w,p\nS=Path(C[\"supervisor\"]);spec=importlib.util.spec_from_file_location(\"unchanged_rankn_process\",S);P=importlib.util.module_from_spec(spec);sys.modules[spec.name]=P;spec.loader.exec_module(P)\nsave(logs/\"request.json\",{\"argv\":C[\"argv\"],\"timeout_seconds\":C[\"timeout_seconds\"],\"cwd\":str(R),\"input_pins\":C[\"pins\"]})\nterminal=P.execute(C[\"argv\"],logs,C[\"timeout_seconds\"],cwd=R,mirror_stderr=True);save(logs/\"terminal.json\",terminal)\nfor ch in (\"stdout\",\"stderr\"):assert pin(read(logs/(\"runner.\"+ch)))=={\"bytes\":terminal[ch+\"_bytes\"],\"sha256\":terminal[ch+\"_sha256\"]}\nassert terminal[\"started\"] and terminal[\"stdout_EOF\"] and terminal[\"stderr_EOF\"] and not any(terminal.get(k) for k in (\"timed_out\",\"forced_cleanup\",\"cleanup_errors\",\"execution_error\",\"terminated_process_groups\",\"running_descendants_after_cleanup\"))\nassert all(read(p)==b for p,b in snapshot.items())\nprint(json.dumps({\"exit_code\":terminal[\"exit_code\"],\"stdout_EOF\":terminal[\"stdout_EOF\"],\"stderr_EOF\":terminal[\"stderr_EOF\"],\"all_inputs_unchanged\":True,\"Torch_executed\":False}),flush=True)\nraise SystemExit(terminal[\"exit_code\"])\n"
+    ],
+    "created_unix_ms": 1797590353016,
+    "cwd": "/tmp",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a288bc0478-774e-4ff0",
+    "idempotency_key": "owned-rankn-adam3449-native48-comparison-v2-20261218-01",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a288bc0478-774e-4ff0",
+    "request_digest": "4a915f3cb6c7bc13709339e4c268d461a44cc405a080057eff5ec220c79736dd",
+    "request_fingerprint": 5373180544798931987,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a288bc0478-774e-4ff0"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a288bc0478-774e-4ff0"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

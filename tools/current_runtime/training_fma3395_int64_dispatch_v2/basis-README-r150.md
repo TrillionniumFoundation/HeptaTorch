@@ -1,0 +1,7 @@
+# Actual a38 source dispatch admission
+
+All 13 original dispatch components passed in a new recovery execution on the complete 3397-function a38 source. The original 480 opcode/dtype argument checks, all whole-source inverse stages and all original proof predicates remain. No native executable or Torch/reference program was run. The complete proof is in `reports/original35_dispatch_domain_r150_v1/r151-recovery/report.json.gz.base64`; decode base64 then gzip and verify the raw and compressed SHA256 values in that directory's index.
+
+The original 23-file runtime package is Git blob `08f334179a2c44256ae4697eef260ea832467e37`. An executor filesystem reset removed the earlier unpublished raw report. The recovery request records that loss and its historical identity without pretending to recover its bytes. All 23 runtime files are unchanged; the recovery launcher restores frozen input files, records new timings and preserves the complete result. Its launcher/request had complete Git POST/GET readback before execution. Its 65 local input files were committed and fully read back before running.
+
+This closes the tested source dispatch predicates. Normal admitted tensor and Owner premises are explicit in the full proof. Original33 integration, full35 native journals, the F64 view population and every original numerical/resource assertion remain separate qualification gates. The historical3335 argument failure and default promotion status are unchanged.
