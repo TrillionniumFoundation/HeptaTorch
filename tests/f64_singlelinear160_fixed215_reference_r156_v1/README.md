@@ -1,0 +1,7 @@
+# Fixed215 F64 add/sub with exactly one gradient leaf
+
+All 80 frozen single-gradient division cases are independently projected to add (selector1) and sub (selector2), for 160 cases /480 events /408 backwards /48 mutations /24 releases. Every original physical input, geometry, gradient side, retained-gradient flag and lifetime action is retained. The 40 former Saved/freed error actions are explicitly renamed backward_without_saved with their original seed index1 and retain_graph=False; expected errors are zero. Actual execution must confirm these success expectations; no numerical qualification is claimed here.
+
+The complete original collector has only its existing operator/graph-name dispatch substitutions and one explicit extension to the seed1/retainFalse action tuple. No numeric value, Version, layout, pointer identity, lifetime snapshot or public None observation is synthesized. All original fixed215 provenance/11 predicates, real PID/argv, lock, CPU/RNG checks, full private/official custody and both EOFs remain required.
+
+The full34-file parent is retained through parent-source-census.json and immutable basis-singlediv80 files. Five immediate source inverses, inherited80/div48 chains and complete cases/worker/run inverses to the original96/fixed215 sources are checked by source-proof.py. population-origin.json contains all160 complete case/action projection rows. The package is source only until the independently authorized actual reference process completes.
