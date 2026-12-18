@@ -1,0 +1,64 @@
+{
+  "request": {
+    "schema": "heptatorch.launch-unknown-future-fence.r142.v1",
+    "original_request_git_blob": "43d64816ffc52bd4f177eec3714f088004c5f508",
+    "original_launch": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"audit_recorded\": true,\n  \"job\": {\n    \"args\": [\n      \"-I\",\n      \"-S\",\n      \"-B\",\n      \"-c\",\n      \"from pathlib import Path\\nimport ast,gzip,hashlib,importlib.util,json,os,stat,sys,traceback\\nC=json.loads(sys.stdin.read());os.umask(0o022);R=Path(C[\\\"root\\\"]);R.mkdir(exist_ok=False)\\ndef pin(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\\ndef read(p):\\n p=Path(p);a=p.lstat();assert stat.S_ISREG(a.st_mode) and not p.is_symlink() and a.st_nlink==1\\n raw=p.read_bytes();b=p.lstat();assert all(getattr(a,k)==getattr(b,k) for k in (\\\"st_dev\\\",\\\"st_ino\\\",\\\"st_mode\\\",\\\"st_nlink\\\",\\\"st_size\\\",\\\"st_mtime_ns\\\",\\\"st_ctime_ns\\\"));return raw\\ndef save(p,v):\\n with p.open(\\\"x\\\") as f:f.write(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\\\"\\\\n\\\")\\n(R/\\\"controller.py\\\").write_text(C.pop(\\\"controller_code\\\"));overlays=C.pop(\\\"overlays\\\");save(R/\\\"request.json\\\",C)\\nbase=Path(C[\\\"basis\\\"]);S=R/\\\"reference\\\";S.mkdir();ir=read(base/\\\"source-index.json\\\");assert pin(ir)==C[\\\"basis_index\\\"]\\nidx=json.loads(ir);assert {p.name for p in base.iterdir()}==set(idx[\\\"files\\\"])|{\\\"source-index.json\\\"}\\noriginal={str(base/\\\"source-index.json\\\"):pin(ir)};changed={x[\\\"name\\\"] for x in overlays}\\nfor name,want in idx[\\\"files\\\"].items():\\n raw=read(base/name);assert pin(raw)==want;original[str(base/name)]=want\\n if name not in changed:(S/name).write_bytes(raw);(S/name).chmod(0o644)\\nfor row in overlays:\\n raw=row[\\\"text\\\"].encode();assert pin(raw)==row[\\\"pin\\\"] and hashlib.sha1(b\\\"blob \\\"+str(len(raw)).encode()+b\\\"\\\\0\\\"+raw).hexdigest()==row[\\\"blob\\\"]\\n with (S/row[\\\"name\\\"]).open(\\\"xb\\\") as f:f.write(raw)\\n (S/row[\\\"name\\\"]).chmod(0o644)\\nindexraw=read(S/\\\"source-index.json\\\");assert pin(indexraw)==C[\\\"source_index\\\"];index=json.loads(indexraw)\\nassert {p.name for p in S.iterdir()}==set(index[\\\"files\\\"])|{\\\"source-index.json\\\"} and len(index[\\\"files\\\"])==24\\nfor name,want in index[\\\"files\\\"].items():\\n raw=read(S/name);assert pin(raw)==want\\n if name.endswith(\\\".py\\\"):ast.parse(raw)\\ninverse=json.loads(read(S/\\\"lowrank-reference-inverse.json\\\"))\\nfor name,basis in ((\\\"worker.py\\\",\\\"basis-rankn-f32-v2-worker.py\\\"),(\\\"run.py\\\",\\\"basis-rankn-f32-v2-run.py\\\"),(\\\"cases.json\\\",\\\"basis-lowrank-sigmoid-cases.json\\\")):\\n row=inverse[\\\"files\\\"][name];before=read(S/basis);after=read(S/name);assert pin(before)==row[\\\"original\\\"] and pin(after)==row[\\\"derived\\\"]\\n current=after.decode()\\n for e in reversed(row[\\\"edits\\\"]):\\n  at=e[\\\"offset\\\"];assert current[at:at+len(e[\\\"after\\\"])]==e[\\\"after\\\"];current=current[:at]+e[\\\"before\\\"]+current[at+len(e[\\\"after\\\"]):]\\n assert current.encode()==before\\nd=json.loads(read(S/\\\"dtype-observer-inverse.json\\\"))[\\\"files\\\"][\\\"original-reference.py\\\"];before=read(S/\\\"basis-f32-v1-original-reference.py\\\");after=read(S/\\\"original-reference.py\\\")\\nassert pin(before)==d[\\\"original\\\"] and pin(after)==d[\\\"derived\\\"] and len(d[\\\"edits\\\"])==1\\nedit=d[\\\"edits\\\"][0];assert edit[\\\"count\\\"]==1 and before.count(edit[\\\"before\\\"].encode())==1 and before.replace(edit[\\\"before\\\"].encode(),edit[\\\"after\\\"].encode(),1)==after\\nassert after.count(edit[\\\"after\\\"].encode())==1 and after.replace(edit[\\\"after\\\"].encode(),edit[\\\"before\\\"].encode(),1)==before\\nassert pin(read(C[\\\"environment\\\"]))==C[\\\"environment_pin\\\"]\\nsup=Path(C[\\\"supervisor\\\"]);assert pin(read(sup))==dict(bytes=9586,sha256=\\\"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523\\\")\\nsp=importlib.util.spec_from_file_location(\\\"unchanged_sigmoid_reference_process\\\",sup);P=importlib.util.module_from_spec(sp);sp.loader.exec_module(P)\\nlogs=R/\\\"process\\\";logs.mkdir();argv=[sys.executable,\\\"-I\\\",\\\"-S\\\",\\\"-B\\\",str(S/\\\"run.py\\\"),\\\"--environment\\\",C[\\\"environment\\\"],\\\"--environment-sha256\\\",C[\\\"environment_pin\\\"][\\\"sha256\\\"],\\\"--source-manifest-sha256\\\",C[\\\"source_index\\\"][\\\"sha256\\\"],\\\"--output\\\",str(R/\\\"actual\\\")]\\nsave(logs/\\\"request.json\\\",dict(argv=argv,cwd=str(R),timeout_seconds=2400))\\nresult=dict(schema=\\\"heptatorch.lowrank-f32-tanh-q60.actual-fixed-reference.r142.v1\\\",status=\\\"FAIL\\\",error=None,source_index=C[\\\"source_index\\\"],full_pytorch_rewrite_complete=False)\\ntry:\\n t=P.execute(argv,logs,2400,cwd=R,mirror_stderr=True);save(logs/\\\"terminal.json\\\",t);result[\\\"terminal\\\"]=t\\n for ch in (\\\"stdout\\\",\\\"stderr\\\"):assert pin(read(logs/(\\\"runner.\\\"+ch)))==dict(bytes=t[ch+\\\"_bytes\\\"],sha256=t[ch+\\\"_sha256\\\"])\\n assert t[\\\"started\\\"] and t[\\\"exit_code\\\"]==0 and t[\\\"stdout_EOF\\\"] and t[\\\"stderr_EOF\\\"] and t[\\\"stderr_bytes\\\"]==0 and not any(t.get(k) for k in (\\\"timed_out\\\",\\\"execution_error\\\",\\\"forced_cleanup\\\",\\\"cleanup_errors\\\",\\\"terminated_process_groups\\\",\\\"running_descendants_after_cleanup\\\"))\\n raw=read(R/\\\"actual/report.json\\\");report=json.loads(raw);assert report[\\\"status\\\"]==\\\"PASS_COMPLETE_FIXED_TORCH16_RANKN_F32_CHAINS_AND_FULL_CUSTODY\\\" and report[\\\"entire_before_after_custody_equal\\\"] and report[\\\"all_inputs_unchanged\\\"]\\n numeric=read(R/\\\"actual/actual-provenance/native-reference.json\\\");assert pin(numeric)==report[\\\"actual_native_reference\\\"]\\n packed=gzip.compress(numeric,mtime=0);(R/\\\"native-reference.json.gz\\\").write_bytes(packed);assert gzip.decompress(packed)==numeric\\n for path,want in original.items():assert pin(read(path))==want\\n for name,want in index[\\\"files\\\"].items():assert pin(read(S/name))==want\\n assert read(S/\\\"source-index.json\\\")==indexraw and pin(read(C[\\\"environment\\\"]))==C[\\\"environment_pin\\\"]\\n result.update(status=\\\"PASS_ACTUAL_LOW_RANK_TANH16_AND_ORIGINAL_CUSTODY\\\",cases=16,actual_report=pin(raw),actual_reference=pin(numeric),actual_reference_gzip=pin(packed),original_eleven_preserved=True,actual_dtype_correction_complete_inverse=True,all_source_inputs_unchanged=True,Torch_executed=True,native_executed=False)\\nexcept BaseException:result[\\\"error\\\"]=traceback.format_exc()\\nsave(R/\\\"report.json\\\",result);print(json.dumps({k:result.get(k) for k in (\\\"status\\\",\\\"cases\\\",\\\"actual_reference\\\",\\\"error\\\")}),flush=True)\\nraise SystemExit(int(result[\\\"status\\\"]!=\\\"PASS_ACTUAL_LOW_RANK_TANH16_AND_ORIGINAL_CUSTODY\\\"))\\n\"\n    ],\n    \"created_unix_ms\": 1797563508368,\n    \"cwd\": \"/data\",\n    \"env_keys\": [],\n    \"executable\": \"/usr/bin/python3\",\n    \"execution_mode\": \"operator\",\n    \"host\": \"desktop\",\n    \"id\": \"1a287226690-774e-414c\",\n    \"idempotency_key\": \"heptatorch-root-f32-tanh-reference-r142-v1\",\n    \"launch_error\": \"Remote launch outcome unavailable\",\n    \"launch_state\": \"launch_unknown\",\n    \"remote_job_dir\": \"/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a287226690-774e-414c\",\n    \"request_digest\": \"181b43b7e49959c77a001a8dd08947bb453f35f37877fea4ca7637449888d4ef\",\n    \"request_fingerprint\": 1737056538374789575,\n    \"ssh_target\": \"desktop-ts\",\n    \"system_jobctl\": false,\n    \"unit\": \"hepta-runtime-job-1a287226690-774e-414c\"\n  },\n  \"launch\": {\n    \"automatic_retry\": false,\n    \"job_id\": \"1a287226690-774e-414c\",\n    \"outcome\": \"unknown\",\n    \"reconcile_via\": \"process_status\",\n    \"state\": \"launch_unknown\",\n    \"status_authoritative\": false\n  },\n  \"local_record_pending\": false,\n  \"reused\": false\n}"
+        }
+      ],
+      "structuredContent": null,
+      "isError": false
+    },
+    "original_job_directory_read": {
+      "status": "fulfilled",
+      "value": {
+        "content": [
+          {
+            "type": "text",
+            "text": "remote helper on desktop-ts failed with 1\nstdout:\n\nstderr:\nTraceback (most recent call last):\n  File \"<string>\", line 358, in <module>\n  File \"<string>\", line 25, in private_job_directory\nFileNotFoundError: [Errno 2] No such file or directory: '1a287226690-774e-414c'"
+          }
+        ],
+        "structuredContent": {
+          "error_code": "INVALID_ARGUMENT"
+        },
+        "isError": true
+      }
+    },
+    "target_directory_census": {
+      "status": "fulfilled",
+      "value": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Path not found: ssh://desktop-ts/data/heptatorch-root-f32-tanh-reference-r142-v1 (resolved to ssh://desktop-ts/data/heptatorch-root-f32-tanh-reference-r142-v1)"
+          }
+        ],
+        "structuredContent": {
+          "error_code": "INVALID_ARGUMENT"
+        },
+        "isError": true
+      }
+    },
+    "historical_execution_and_business_effects": "UNKNOWN",
+    "request": {
+      "host": "desktop",
+      "job_id": "1a287226690-774e-414c",
+      "expected_request_digest": "181b43b7e49959c77a001a8dd08947bb453f35f37877fea4ca7637449888d4ef",
+      "acknowledge_historical_unknown": true
+    }
+  },
+  "receipt": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"audit_recorded\": true,\n  \"business_effects_reverted\": false,\n  \"created_unix_ms\": 1797564590611,\n  \"current_process_quiescence_verified\": false,\n  \"directory_identity\": {\n    \"device\": 2050,\n    \"inode\": 17475986,\n    \"uid\": 1000\n  },\n  \"fence_bytes\": 820,\n  \"fence_sha256\": \"94dbe8239f33490b2c8e4409df216bd7ea6483a95b8469b9880859970f9c660f\",\n  \"future_original_launch_fenced\": true,\n  \"historical_execution_outcome\": \"unknown\",\n  \"job_dir\": \"/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a287226690-774e-414c\",\n  \"job_id\": \"1a287226690-774e-414c\",\n  \"launch_lock_identity\": {\n    \"device\": 2050,\n    \"inode\": 17475987,\n    \"uid\": 1000\n  },\n  \"old_start_helper_sha256\": \"b4a01e3fb1f7f24b174948d804dab7857e339900d36f29436e1023750166c2ec\",\n  \"original_request_must_not_be_replayed\": true,\n  \"request_digest\": \"181b43b7e49959c77a001a8dd08947bb453f35f37877fea4ca7637449888d4ef\",\n  \"retirement_observed_unix_ms\": 1797564590638,\n  \"retirement_publication_confirmed\": true,\n  \"reused_retirement\": false,\n  \"schema\": \"hepta.process-retire-unobserved-result.v1\",\n  \"state\": \"retired_unobserved\",\n  \"unit\": \"hepta-runtime-job-1a287226690-774e-414c\"\n}"
+      }
+    ],
+    "structuredContent": null,
+    "isError": false
+  },
+  "historical_execution": "UNKNOWN"
+}
