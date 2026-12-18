@@ -30,7 +30,7 @@ make unified3424-amsgrad-runtime \
   UNIFIED_LINKER=/absolute/path/to/stack-linker-session
 ```
 
-This target supplies the complete triple parent, the checked builder source directory, and the original process supervisor required by the AMSGrad builder. It produces two fresh native images and compares all product bytes and modes. The native build is separate from executing the optimizer test matrix.
+This target supplies the complete triple parent, the eight-file builder snapshot shipped in `tools/current_runtime/owned_amsgrad3410_v1/builder`, and the original process supervisor required by the AMSGrad builder. `builder-lock.json` checks every snapshot byte. Five of these files differ from the repository's general builder paths, so the target selects the component's reproduced snapshot explicitly. Set `UNIFIED3424_AMSGRAD_BUILDER` only to another directory containing the same eight pinned files. It produces two fresh native images and compares all product bytes and modes. The native build is separate from executing the optimizer test matrix.
 
 The shared FMA source prerequisite executes once when several targets are requested in one invocation, including `make -j8`. This prevents two recipes from trying to create the same FMA source directory. The FMA runtime target now depends on the source target instead of running a second source recipe.
 
@@ -47,6 +47,7 @@ The producers intentionally require new output directories. Choose a new output 
 | `UNIFIED3410_TRIPLE_SOURCE_OUTPUT` | `build/unified3410-triple-source` |
 | `UNIFIED3424_AMSGRAD_SOURCE_OUTPUT` | `build/unified3424-amsgrad-source` |
 | `UNIFIED3424_AMSGRAD_OUTPUT` | `build/unified3424-amsgrad-native` |
+| `UNIFIED3424_AMSGRAD_BUILDER` | `$(CURDIR)/tools/current_runtime/owned_amsgrad3410_v1/builder` |
 
 For example, a new combined source/native invocation can use:
 
