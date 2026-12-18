@@ -1,0 +1,89 @@
+"""Complete finite original17 public path census; this does not execute HIA or native."""
+def plan(recipe, index):
+    events, observations, live = [], [], []
+    query_opcode = "original-dtype/private-aware-202-or-147"
+
+    def event(opcode, label, expected_status=0):
+        events.append(dict(label=label, opcode=opcode, expected_status=expected_status))
+
+    def tensor(label):
+        observations.append(label)
+        event(query_opcode, label + ":query")
+        event(query_opcode, label + ":read")
+
+    def create(name, row):
+        event(147, "create:" + name)
+        live.append(name)
+        if row["requires"]:
+            event(202, "enable-required:" + name)
+
+    event(53, "initial-complete-Owner-audit")
+    for name, row in recipe["inputs"].items():
+        create(name, row)
+        tensor("input:" + name)
+    create("seed", recipe["seed"])
+    tensor("seed-before")
+    completed = True
+    for operation in recipe["operations"]:
+        refusal = recipe.get("forward_refusal", {})
+        status = refusal["error"] if refusal.get("name") == operation["name"] else 0
+        event(32, "forward:" + operation["name"], status)
+        if status:
+            completed = False
+            break
+        live.append(operation["name"])
+        tensor("forward-result:" + operation["name"])
+        event(53, "Owner-after-forward:" + operation["name"])
+    required = [name for name, row in recipe["inputs"].items() if row["requires"]]
+    if completed:
+        event(94, "current-nonleaf-retention-remains-disabled")
+        if "wrong_seed" in recipe:
+            create("wrong-seed", recipe["wrong_seed"])
+            event(57, "wrong-seed-atomic-refusal", recipe["wrong_seed_expected_error"])
+        if "pre_backward_mutation" in recipe:
+            tensor("before-Saved-Version-mutation")
+            event(201, "public-inplace-no-grad-fill")
+            tensor("after-Saved-Version-mutation")
+        failure = recipe.get("backward_expected_error", 0)
+        event(57, "backward-first-retained", failure)
+        if not failure:
+            for name in required:
+                event(91, "first-get-gradient:" + name)
+                live.append("first-gradient:" + name)
+                tensor("first-gradient:" + name)
+            event(53, "Owner-first-backward-all-gradients")
+            for name in required:
+                event(92, "clear-first-binding:" + name)
+            event(53, "Owner-first-clear-with-held-public-gradients")
+            for name in required:
+                tensor("held-first-after-clear:" + name)
+            event(57, "backward-second-freeing")
+            for name in required:
+                event(91, "second-get-gradient:" + name)
+                live.append("second-gradient:" + name)
+                tensor("second-gradient:" + name)
+            for name in required:
+                tensor("held-first-after-second:" + name)
+            for name in required:
+                event(92, "clear-second-binding:" + name)
+            event(53, "Owner-second-clear")
+            event(57, "after-freed-ordinary57", recipe["freed_backward_expected_error"])
+        else:
+            for name in required:
+                event(91, "refused-backward-zero-gradient:" + name)
+    else:
+        for name in required:
+            event(91, "refused-forward-zero-gradient:" + name)
+    tensor("seed-after-all-graph-actions")
+    for name in recipe["inputs"]:
+        tensor("input-final-before-release:" + name)
+    for role in reversed(live):
+        event(202, "release-public:$" + "{" + role + "}")
+        event(147, "released-public-handle-refusal:$" + "{" + role + "}", 1)
+    event(53, "final-complete-Owner-audit")
+    refused = sum(row["expected_status"] != 0 for row in events)
+    return dict(index=index, name=recipe["name"], complete_noninitial_event_templates=events,
+                complete_tensor_observation_labels=observations,
+                public_frames=1 + len(events), public_commands=len(events), refusals=refused,
+                owner_observations=1 + len(events) + 2 * refused, tensors=len(observations),
+                source="independent complete original-runner path census; neither HIA nor native executed")
