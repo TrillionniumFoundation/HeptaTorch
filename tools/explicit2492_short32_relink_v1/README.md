@@ -43,4 +43,22 @@ python3.12 -I -S -B tools/explicit2492_short32_relink_v1/run.py --preflight FRES
 
 The second command is enabled only by the exact actual discovery lock and still performs both full authenticated archive receives before any native tool starts. The first runs the whole original source checker, all original source controls and the complete original CodeType census, then verifies both whole-source receiving inverses and the unchanged original subprocess helper. No current or archived compiler/native/Torch code runs during this source check. The isolated source-only workflow has a30-minute job bound and runs only the isolated Python source-check command after the whole fixed input census. It retains the entire original source gate, all eight new Python sources, full source inverses, complete source stdout/stderr, every input snapshot and always-upload/retry/finalization. It does not run receive, relink, native or Torch. The separate execution workflow supervises each original child stage at7200 seconds, preserves all produced evidence on failure and archives the complete original request, all45 objects, two complete tool admissions, new ELF, process streams and complete Owner traces. The original relink120-second, wire-read120-second, wire-write-ready10-second and finish5-second deadlines remain unchanged. The job and run step are bounded by360 minutes; the source step remains20 minutes.
 
-The workflow .github/workflows/hia-explicit2492-short32-relink-source.yml now requires activation=true and the complete locked discovery contract, while retaining its original eight steps and30-minute source-only job. It still executes no receiver, linker or application. The independent .github/workflows/hia-explicit2492-short32-relink.yml runs the full source gate, then the exact run.py command. Its always-run custody and original whole-TAR/readback/upload/retry/finalizer route retain partial failure evidence without promoting it to a passing case. The eight Python modules, original sources, Owner,44 production units, old tool and old expected outcomes remain byte-for-byte unchanged. The source package itself makes no Python execution, new native application or broader runtime qualification claim.
+The workflow .github/workflows/hia-explicit2492-short32-relink-source.yml now requires activation=true and the complete locked discovery contract, while retaining its original eight steps and30-minute source-only job. It still executes no receiver, linker or application. The independent .github/workflows/hia-explicit2492-short32-relink.yml runs the full source gate, then the exact run.py command. Its always-run custody and original whole-TAR/readback/upload/retry/finalizer route retain partial failure evidence without promoting it to a passing case. The repository context repair changes relink.py while retaining the seven other Python modules, original source dependencies, Owner layout,44 production units, old tool and original expected outcomes. The source package itself makes no Python execution, new native application or broader runtime qualification claim.
+
+## Repository context in the supervised relink child
+
+The original short32 attempt50172778620/job154724932156 stopped before the
+linker call: its relink child raised `KeyError: 'GITHUB_REPOSITORY'` while
+replaying the complete original source receiver. The unchanged ProcessTree
+starts each Python child with PATH, LANG and LC_ALL, so that receiver's required
+repository metadata was absent. The original process receipt records exit1,
+both complete stream EOFs and no forced cleanup.
+
+After reading and validating the complete preflight and fixed source contract,
+relink.py now sets the child's GITHUB_REPOSITORY from their identical repository
+value. An existing different value is rejected. The original receiver's source
+predicate then runs unchanged. This does not forward the coordinator environment;
+the supervisor, its PID/EOF/cleanup checks and the linker's explicit empty-PATH
+environment remain unchanged. The same45 original objects,11,962,817-byte request,
+locked dedicated linker,120-second link budget and7200-second supervised stages
+are retained. Actual retry and new-image case acceptance remain separate results.

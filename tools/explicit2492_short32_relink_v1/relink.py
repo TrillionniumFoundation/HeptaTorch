@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import importlib.util
+import os
 from pathlib import Path
 import struct
 import subprocess
@@ -36,6 +37,11 @@ def main():
     root=args.root.resolve(strict=True)
     preflight_path=args.preflight.resolve(strict=True)
     pre=b.preflight(preflight_path)
+    repository=value["repository"]
+    require(pre["contract"]["repository"]==repository
+            and os.environ.get("GITHUB_REPOSITORY",repository)==repository,
+            "repository context agrees with the complete fixed contract and preflight")
+    os.environ["GITHUB_REPOSITORY"]=repository
     out=args.output.absolute()
     require(out==root/"relink" and not out.exists(),"fresh isolated exact relink evidence root")
     out.mkdir(parents=True,exist_ok=False)
