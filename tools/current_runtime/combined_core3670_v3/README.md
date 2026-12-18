@@ -98,3 +98,8 @@ CE differences. The next common numerical candidate must incorporate its
 reviewed correction before a new cold build. This source-only partition
 publication grants no native, numerical, legacy Owner, or complete PyTorch
 qualification. Previously completed independent matrices remain separate.
+
+The linker checks its patch counter before adding each row. Its exact accepted
+maximum is therefore 32,768 rows. The final planner and controller use
+`<= 32768`; the earlier source-only adapter conservatively left one slot. The
+actual source result remains 32 units and 32,029 external call sites.

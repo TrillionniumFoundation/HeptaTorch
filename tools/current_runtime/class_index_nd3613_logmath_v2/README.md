@@ -1,0 +1,9 @@
+# N-D class-index log-softmax arithmetic correction
+
+This successor is source-qualified only. The original N-D 192-case native executed all cases and frame replays; the unchanged final public comparison found 188 field differences in 45 CE cases. All 96 NLL cases passed. Those original results are retained under immutable commit fb84972986df9c1aef6514a05a2a38e97266714a.
+
+The new source replaces three complete bodies (`softmax_group`, `softmax_forward_group`, `back_softmax_group`) and adds five guarded helpers. The scope is public F32 opcode 21, rank 3 or 4, axis 1. It preserves all old fallbacks, all 18 N-D functions, all generic Saved/gradient/record code, both prior weighted NaN corrections, and the entire parent under an explicit whole-file inverse. The forward gate receives the actual operation explicitly, including no-grad calls.
+
+The new path uses strict sequential class-axis maximum from negative infinity, exact F32 sequential sum, the existing vector/scalar exponential by spatial lane, vector logarithm for every lane including tails, and the existing exact fused negative-product backward arithmetic. The exact source-level model reproduces every old actual CE first-gradient and forward word, and predicts the fixed reference for the corrected path. This diagnosis is not a native qualification and does not change the original comparison policy.
+
+The complete Primary source process returned 0, producing 3618 functions, 11,678,901 bytes, SHA256 a5a01d230cfdd751d5dcf5324f7258d7639216f7eb4dda6217939f3eff20902b. The entire original 19 corruption controls and 16 successor controls execute. Dense blocks, call ABI/DAG, SSA, slot and argument limits remain intact. A fresh double cold build and the unchanged 192 public cases/reference/frames/comparator are still required. The paused private-memory/Owner qualification is not resumed or transferred.

@@ -108,7 +108,7 @@ def main():
              0<count<=64,'whole fixture partition')
         capacity=partition['partition_capacity']
         need(capacity['status']=='PASS_SOURCE_ONLY' and capacity['source']==FIXTURE and capacity['functions']==3670 and
-             capacity['units']==count and capacity['global_patch_capacity']==32768 and capacity['external_call_sites']<32768 and
+             capacity['units']==count and capacity['global_patch_capacity']==32768 and capacity['external_call_sites']<=32768 and
              capacity['complete_original_partition_source_inverse'] and capacity['all_original_unit_limits_preserved'] and
              capacity['whole_aggregate_bytes_unchanged'] and capacity['all_complete_function_bodies_unchanged'] and
              capacity['original_topological_order_unchanged'] and capacity['unchanged_support_sources'] and

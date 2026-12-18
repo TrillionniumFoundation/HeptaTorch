@@ -42,7 +42,7 @@ def pack(runtime,rng,owners,prefix,B,original_partition):
     if proposal<next_distance[end]:next_distance[end]=proposal;back[end]=start
   backs.append(back);frontier.append(dict(core_units=count,external_calls=None if next_distance[n]==infinite else next_distance[n]+fixed_cost))
   distance=next_distance
-  if distance[n]+fixed_cost<PATCH_CAPACITY:break
+  if distance[n]+fixed_cost<=PATCH_CAPACITY:break
  else:raise ValueError('no source partition under all original capacities')
  best[n]=(distance[n],count);ends=[];cursor=n
  for index in reversed(range(count)):
@@ -61,7 +61,7 @@ def pack(runtime,rng,owners,prefix,B,original_partition):
    rows.append(dict(name=name,bytes=len(raw),sha256=B.sha(raw),functions=u['functions'],signatures=len(u['signatures']),blocks=u['blocks'],instructions=u['instructions'],external_calls=c))
   return sum(r['external_calls'] for r in rows),rows
  oldcost,oldrows=census(original);newcost,newrows=census(units)
- assert newcost==best[-1][0]+fixed_cost and newcost<PATCH_CAPACITY
+ assert newcost==best[-1][0]+fixed_cost and newcost<=PATCH_CAPACITY
  report=dict(schema='heptatorch.complete-source-partition-capacity.v1',status='PASS_SOURCE_ONLY',source=pin(runtime),functions=len(core),original_units=len(original),units=len(units),original_external_call_sites=oldcost,external_call_sites=newcost,global_patch_capacity=PATCH_CAPACITY,all_original_unit_limits_preserved=True,original_unit_limits=B.LIMITS,whole_aggregate_bytes_unchanged=True,all_complete_function_bodies_unchanged=True,original_topological_order_unchanged=True,unchanged_support_sources=True,objective=['minimum_unit_count_under_original_capacity','minimum_external_call_sites_at_that_count'],candidate_edges=edges,frontier=frontier,boundaries=ends,original_source_units=oldrows,source_units=newrows,actual_object_relocation_count_verified=False,compiler_executed=False,linker_executed=False,native_executed=False,numerical_qualification_granted=False)
  return units,report
 
