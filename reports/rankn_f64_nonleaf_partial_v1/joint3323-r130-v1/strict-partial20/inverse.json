@@ -1,0 +1,67 @@
+[
+  [
+    "retained16/",
+    "partial20/",
+    5
+  ],
+  [
+    "rankn-nonleaf-fixed16-report.json",
+    "rankn-partial-shared-version-fixed20-report.json",
+    1
+  ],
+  [
+    "PASS_COMPLETE_FIXED_TORCH16_RANKN_CHAINS_AND_FULL_CUSTODY",
+    "PASS_COMPLETE_FIXED_TORCH20_PARTIAL_SHARED_VERSION_AND_FULL_CUSTODY",
+    1
+  ],
+  [
+    "OBSERVED_ALL16_ACTUAL_FIXED_TORCH_RANKN_CHAINS",
+    "OBSERVED_ALL20_ACTUAL_FIXED_TORCH_PARTIAL_SHARED_VERSION_CASES",
+    1
+  ],
+  [
+    "len(reference[\"rows\"]) == 16, \"whole original16 population\")",
+    "len(reference[\"rows\"]) == 20 and sum(c[\"mode\"] == \"shared\" for c in plan[\"cases\"]) == 12 and\n         sum(c[\"mode\"] == \"version6\" for c in plan[\"cases\"]) == 8, \"whole frozen literal20 population\")",
+    1
+  ],
+  [
+    "and native[\"status\"] == \"PASS_COMPLETE_OBSERVATION_ONLY\" and native[\"native_exit_code\"] == 0,",
+    "and native[\"status\"] == \"PASS_COMPLETE_OBSERVATION_ONLY\" and native[\"native_exit_code\"] == 0\n             and target[\"status\"] == \"OBSERVED_ACTUAL_FIXED_TORCH_PARTIAL20_CASE\",",
+    1
+  ],
+  [
+    "        compare(name, \"seed\", native[\"seed\"], target[\"seed\"])",
+    "        compare(name, \"seed\", native[\"seed\"], target[\"seed\"])\n        if spec[\"mode\"] == \"version6\":\n            compare(name, \"root-seed\", native[\"root_seed\"], target[\"root_seed\"])",
+    1
+  ],
+  [
+    "        if completed:\n",
+    "        need(completed, \"every original joint3323 case reached the declared partial58 path\")\n        if spec[\"mode\"] == \"version6\":\n            need(native[\"mutation\"][\"operation\"] == spec[\"mutation\"] and\n                 set(native[\"inputs_after_mutation\"]) == set(target[\"inputs_after_mutation\"]) == set(spec[\"inputs\"]),\n                 \"same actual no-grad fill and complete mutated input population\")\n            for key in spec[\"inputs\"]:\n                compare(name, \"after-mutation/\" + key, native[\"inputs_after_mutation\"][key],\n                        target[\"inputs_after_mutation\"][key])\n            child = spec[\"operations\"][-1]\n            child_kind = 25 if child[\"kind\"] == \"matmul\" else child[\"operation\"]\n            expected = [6, 2, 1, 25] if child[\"kind\"] == \"matmul\" else [6, 1, 0, 25]\n            first, early, second = (native[key] for key in (\"first_error\", \"root_error\", \"second_error\"))\n            need(first[\"status\"] == 0 and first[\"value\"] == 6 and first[\"payload\"] == expected and\n                 native[\"backward\"][\"value\"] == 6,\n                 \"earlier ready nodes and leaves commit before the actual later SavedVersion failure\")\n            need(early[\"status\"] == 0 and early[\"value\"] == 6 and early[\"payload\"] == [6, 0, 0, 25] and\n                 early[\"complete_Owner_equal\"] and early[\"before\"] == early[\"after\"],\n                 \"early root SavedVersion failure preserves every native Owner byte\")\n            if spec[\"partial_retain\"]:\n                need(second[\"status\"] == 0 and second[\"value\"] == 6 and second[\"payload\"] == expected,\n                     \"retained ready nodes and earlier leaves execute again before version6\")\n            else:\n                need(second[\"status\"] == 0 and second[\"value\"] == 10 and\n                     second[\"payload\"] == [10, 0, 0, child_kind] and\n                     second[\"complete_Owner_equal\"] and second[\"before\"] == second[\"after\"],\n                     \"released child fails before visiting any node and preserves every Owner byte\")\n            for phase in (\"first_error\", \"root_error\", \"second_error\"):\n                exception = target[phase][\"exception\"]\n                expected_message = (\"Trying to backward through the graph a second time\"\n                    if phase == \"second_error\" and not spec[\"partial_retain\"] else\n                    \"modified by an inplace operation\")\n                need(exception and exception[\"type\"] == \"RuntimeError\" and\n                     expected_message in exception[\"message\"], \"unchanged actual PyTorch exception \" + phase)\n                need(set(native[phase][\"gradients\"]) == set(target[phase][\"gradients\"]) ==\n                     {key for key,value in spec[\"inputs\"].items() if value[\"requires\"]},\n                     \"complete committed leaf-gradient census after \" + phase)\n                for key in native[phase][\"gradients\"]:\n                    compare(name, phase + \"-gradient/\" + key, native[phase][\"gradients\"][key],\n                            target[phase][\"gradients\"][key])\n            compare(name, \"seed-after\", native[\"seed_after\"], target[\"seed_after\"])\n            compare(name, \"root-seed-after\", native[\"root_seed_after\"], target[\"root_seed_after\"])\n            root_name, child_name = spec[\"held_root\"], child[\"name\"]\n            original_root = native[\"before_partial\"][\"nodes\"][root_name]\n            need(original_root[\"kind\"] == 25 and original_root[\"incoming\"] > 0 and\n                 original_root[\"saved_left\"] and original_root[\"saved_right\"] and original_root[\"released\"] == 0,\n                 \"the actual held root retains its original Saved operands after mutation\")\n            for phase in (\"after_first_error\", \"after_second_error\"):\n                graph = native[phase][\"nodes\"]\n                need(graph[root_name][\"complete_words\"] == original_root[\"complete_words\"] and\n                     graph[root_name][\"node\"] == original_root[\"node\"] and\n                     graph[child_name][\"released\"] == 1 - spec[\"partial_retain\"],\n                     \"failing root and visited child retain the complete declared lifecycle after \" + phase)\n            need(native[\"final_lifetime\"] and not native.get(\"cleanup_errors\") and\n                 not native.get(\"finish_error\"), \"complete original cleanup and lifetime observer succeeded\")\n        if completed and spec[\"mode\"] == \"shared\":\n",
+    1
+  ],
+  [
+    "rows.append(dict(name=name,forward_and_backward_completed=completed,",
+    "rows.append(dict(name=name,mode=spec[\"mode\"],forward_and_backward_completed=completed,",
+    1
+  ],
+  [
+    "    need(incomplete == obs[\"functionality_incomplete\"], \"all observed incomplete functions remain explicit\")",
+    "    need(len(complete) == 20 and not incomplete and incomplete == obs[\"functionality_incomplete\"],\n         \"all original twenty scenarios were actually observed through partial58\")",
+    1
+  ],
+  [
+    "schema=\"heptatorch.rankn-nonleaf-partial58-retained16.strict-fixed-reference-join.v1\"",
+    "schema=\"heptatorch.joint3323.partial58-shared12-version8.strict-fixed20-join.v1\"",
+    1
+  ],
+  [
+    "reference_sha256=a.reference_sha256,cases_observed=16,completed_cases=len(complete),",
+    "reference_sha256=a.reference_sha256,cases_observed=20,completed_cases=len(complete),",
+    1
+  ],
+  [
+    "        original_16_cases_unchanged=True,all_original_native_ownership_assertions_retained=True,",
+    "        original_20_cases_unchanged=True,all_original_native_ownership_assertions_retained=True,\n        version6_cases_observed=8, version6_cases_qualified=all(not r[\"differing_fields\"] for r in rows if r[\"mode\"] == \"version6\"),\n        shared_cases_observed=12, individually_exact_cases=[r[\"name\"] for r in rows if not r[\"differing_fields\"]],",
+    1
+  ]
+]

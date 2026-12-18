@@ -1,0 +1,39 @@
+{
+  "request_blob": "f68e44532b4005f0c4584b5b86129cb4bab31cd6",
+  "start": {
+    "audit_recorded": true,
+    "job": {
+      "args": [
+        "-I",
+        "-S",
+        "-B",
+        "-c",
+        "import hashlib,importlib.util,json,os,stat,sys\nfrom pathlib import Path\nos.umask(0o022)\ndata=json.loads(sys.stdin.read())\nR=Path('/data/heptatorch-native-gap-r5-joint3323-'+data['label']+'-actual-r130-v1');R.mkdir(exist_ok=False)\nOLD=Path(data['source'])\nP=R/'source/tests/rankn_nonleaf_f64_probe_v1';P.mkdir(parents=True)\nB=Path('/data/heptatorch-root-joint3323-r130-v2/native-first')\ndef need(v,m):\n if not v:raise ValueError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef read(p):\n a=p.lstat();need(stat.S_ISREG(a.st_mode) and a.st_nlink==1 and not p.is_symlink(),'ordinary complete input')\n b=p.read_bytes();z=p.lstat();need(all(getattr(a,k)==getattr(z,k) for k in ('st_dev','st_ino','st_mode','st_size','st_mtime_ns','st_ctime_ns')),'stable complete input');return b\ndef save(p,v):p.write_text(json.dumps(v,sort_keys=True,indent=2)+'\\n')\nneed({p.relative_to(OLD).as_posix() for p in OLD.rglob('*') if p.is_file()}==set(data['index']),'whole frozen observer source census')\nfor name,wanted in data['index'].items():\n raw=read(OLD/name);need(pin(raw)==wanted,'complete frozen source '+name)\n q=P/name;q.parent.mkdir(parents=True,exist_ok=True);q.write_bytes(raw);q.chmod(0o644)\nsave(R/'source-index.json',data['index'])\nsource=read(B/'runtime.hepta');image=read(B/'heptatorch');build_raw=read(B/'build.json')\nneed(pin(source)==dict(bytes=10883846,sha256='8b484a36d4e21f2b016b910b26282ae1dad67efea415106ccdf354f78de5c73c'),'exact3323 complete source')\nneed(pin(image)==dict(bytes=12304384,sha256='929d3ba636200419af8dd525eca1a042a3eaa6578b3ae59f3201b7c16e133f12'),'exact3323 actual ELF')\nbuild=json.loads(build_raw)\nneed(build['status']=='PASS_NATIVE_BUILD_ONLY' and build['functions']==3323 and not build['objects_reused'] and build['all_inputs_unchanged']\n and build['source_sha256']==pin(source)['sha256'] and build['native_sha256']==pin(image)['sha256'],'actual independent native build only')\nidentity=dict(source=pin(source),native=pin(image),functions=3323);save(R/'identity3323.json',identity)\nSUP=Path('/data/heptatorch-native-gap-r5-suffix3238-r126-v2/source/reports/rankn_f64_matmul_unary_v1/supervise.py')\nsup=read(SUP);need(pin(sup)==dict(bytes=1946,sha256='0d43ddea41a4960d683e51e30c1ecefa6e545a6ea948c10b50b31693d2f3b4d9'),'whole unchanged observer supervisor')\np=P/'observer-basis/process.py'\nneed(pin(read(p))==dict(bytes=9586,sha256='36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523'),'whole unchanged original process supervisor')\nsp=importlib.util.spec_from_file_location('joint3323_original_process',p);M=importlib.util.module_from_spec(sp);sp.loader.exec_module(M)\nD=R/'native-process';D.mkdir()\nargv=[sys.executable,'-I','-S','-B',str(SUP),'--source',str(P),'--build',str(B),'--identity',str(R/'identity3323.json'),'--output',str(R/data['output'])]\nsave(D/'request.json',dict(argv=argv,cwd=str(R),timeout_seconds=2400))\nt=M.execute(argv,D,2400,cwd=R,mirror_stderr=False);save(D/'terminal.json',t)\nobs_raw=read(R/data['output']/'actual/report.json');obs=json.loads(obs_raw)\nsummary=dict(schema='heptatorch.joint3323.native-gap.frozen-observation.v1',status=obs['status'],scope=data['label'],identity=identity,\n actual_process=t,observation_report=pin(obs_raw),observation_status=obs['status'],observation_failed=obs['observation_failed'],\n functionality_incomplete=obs['functionality_incomplete'],cases=obs['cases'],frames=obs['frames'],complete_Owner_endpoints=obs['complete_Owner_endpoints'],\n source_index=pin(read(R/'source-index.json')),source_observer=str(OLD),source_observer_bytes_unchanged=True,\n frozen3268_qualification_transferred=False,numerically_qualified=False,full_pytorch_rewrite_complete=False)\nif data['label']=='guard48':\n refused=[g for row in obs['rows'] for g in row.get('guard_refusals',[])]\n summary['guard_refusals']=len(refused)\n summary['all48_complete_Owner_rollbacks']=len(refused)==48 and all(g['status']==7 and g['before']==g['after'] and g['complete_Owner_rollback_verified'] for g in refused)\nif data['label']=='retained16':\n summary['retained16_complete']=all(row.get('forward_chain_completed') and row.get('backward',{}).get('status')==0 and row.get('second_backward',{}).get('status')==0 and row.get('after_free',{}).get('status')==0 and row['after_free']['value']==10 and row['after_free']['before']==row['after_free']['after'] and row['after_free']['complete_Owner_equal'] and row['transactional_after_free']['status']==7 for row in obs['rows'])\nsave(R/'actual-observation-summary.json',summary)\nneed(t['exit_code']==0 and t['stderr_bytes']==0 and t['stdout_EOF'] and t['stderr_EOF'] and not t['running_descendants_after_cleanup'] and not t.get('timed_out'),'actual complete original observer process')\nneed(obs['cases']==data['cases'] and not obs['observation_failed'] and not obs['functionality_incomplete'],'all exact partial58 actual cases')\nif data['label']=='guard48':need(summary['all48_complete_Owner_rollbacks'],'all48 exact original guard refusals')\nif data['label']=='retained16':need(summary['retained16_complete'],'all16 retained cycles and after-free rollback')\nfor name,wanted in data['index'].items():need(pin(read(P/name))==wanted and read(P/name)==read(OLD/name),'every frozen source byte unchanged')\nneed(read(B/'runtime.hepta')==source and read(B/'heptatorch')==image and read(B/'build.json')==build_raw and read(SUP)==sup,'entire actual image and supervisor unchanged')\nprint(json.dumps(summary,sort_keys=True),flush=True)\n"
+      ],
+      "created_unix_ms": 1797553438085,
+      "cwd": "/data",
+      "env_keys": [],
+      "executable": "/usr/bin/python3",
+      "execution_mode": "operator",
+      "host": "desktop",
+      "id": "1a28688bd85-774e-3a7a",
+      "idempotency_key": "heptatorch-native-gap-r5-joint3323-retained16-actual-r130-v1",
+      "launch_error": null,
+      "launch_state": "launched",
+      "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a28688bd85-774e-3a7a",
+      "request_digest": "f80c2f720ba06b27379b7f9a44a44190d6bde9e9e74656532fe5ae61e8148739",
+      "request_fingerprint": 17873713187994495000,
+      "ssh_target": "desktop-ts",
+      "system_jobctl": false,
+      "unit": "hepta-runtime-job-1a28688bd85-774e-3a7a"
+    },
+    "launch": {
+      "backend": "systemd",
+      "launcher_pid": null,
+      "ok": true,
+      "unit": "hepta-runtime-job-1a28688bd85-774e-3a7a"
+    },
+    "local_record_pending": false,
+    "reused": false
+  }
+}
