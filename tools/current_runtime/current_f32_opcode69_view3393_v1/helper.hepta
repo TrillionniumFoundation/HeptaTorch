@@ -1,0 +1,51 @@
+fn owner69_f32_strided_view(request:readbuf,state:mutbuf,token:u64,config:u64,minimum:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(request:readbuf,state:mutbuf,token:u64,config:u64,minimum:u64)
+  created:u64 = call(request,state,token,config,minimum) {"function":"rng_strided_view"}
+  initial_zero:u64 = const() {"value":0}
+  constructor_failed:bool = compare.eq(created,initial_zero)
+  branch constructor_failed done(created) error_check(state,token,created)
+block error_check(es:mutbuf,etoken:u64,eview:u64)
+  error_zero:u64 = const() {"value":0}
+  original_error:u64 = call(es,error_zero) {"function":"getw"}
+  error_present:bool = compare.ne(original_error,error_zero)
+  branch error_present done(eview) dtype_check(es,etoken,eview)
+block dtype_check(ds:mutbuf,dtoken:u64,dview:u64)
+  dtype:u64 = call(ds,dview) {"function":"tensor_dtype"}
+  f32:u64 = const() {"value":0}
+  selected_f32:bool = compare.eq(dtype,f32)
+  branch selected_f32 source_node(ds,dtoken,dview) done(dview)
+block source_node(ns:mutbuf,ntoken:u64,nview:u64)
+  source:u64 = call(ns,ntoken) {"function":"public_node"}
+  source_zero:u64 = const() {"value":0}
+  source_failed:bool = compare.eq(source,source_zero)
+  branch source_failed failed(ns) retain(ns,nview,source)
+block retain(rs:mutbuf,rview:u64,rsource:u64)
+  retained:u64 = call(rs,rview,rsource) {"function":"to_view_root_retain"}
+  retain_zero:u64 = const() {"value":0}
+  retain_failed:bool = compare.eq(retained,retain_zero)
+  branch retain_failed failed(rs) gradient_check(rs,rview,rsource)
+block gradient_check(gs:mutbuf,gview:u64,gsource:u64)
+  source_descriptor:u64 = call(gs,gsource) {"function":"dptr"}
+  requires_grad_field:u64 = const() {"value":32}
+  source_requires_at:u64 = int.add.wrap(source_descriptor,requires_grad_field)
+  source_requires:u64 = call(gs,source_requires_at) {"function":"getw"}
+  gradient_zero:u64 = const() {"value":0}
+  gradient_enabled:bool = compare.ne(source_requires,gradient_zero)
+  branch gradient_enabled record_view(gs,gview,gsource) done(gview)
+block record_view(hs:mutbuf,hview:u64,hsource:u64)
+  view_descriptor:u64 = call(hs,hview) {"function":"dptr"}
+  view_requires_field:u64 = const() {"value":32}
+  view_requires_at:u64 = int.add.wrap(view_descriptor,view_requires_field)
+  enabled:u64 = const() {"value":1}
+  set_requires:u64 = call(hs,view_requires_at,enabled) {"function":"putw"}
+  view_operation:u64 = const() {"value":44}
+  no_second_parent:u64 = const() {"value":0}
+  recorded:u64 = call(hs,hview,view_operation,hsource,no_second_parent) {"function":"record"}
+  record_failed:bool = compare.eq(recorded,no_second_parent)
+  branch record_failed failed(hs) done(hview)
+block failed(fs:mutbuf)
+  failure:u64 = const() {"value":0}
+  ret(failure)
+block done(result:u64)
+  ret(result)
+end
