@@ -1,0 +1,11 @@
+# Fixed retained3215 inputs for actual native verification
+
+The four ordered literal parts contain the complete 3,215-function HIA source: 10,471,982 bytes / 71059bb8d003162bfce9c71fd801442f3c2082b778ef575cad60838f1e97d8f5. Join the raw part bytes without separators. The source is the previously published historical3204 retained-gradient component, not the separately published current3390 integration.
+
+The complete hosted native proposal partitions that fixed source into 60 original units. Every complete unit matches the previous frozen proposal, and the sorted manifest matches all 10,842 original bytes. It contains 3,243 native function definitions, 3,226 global exports and the complete module dependency graph. The original Python partitioner remains the independent gate used by the native workflow; this proposal does not claim it has run. Original per-unit and native compiler/linker limits remain unchanged.
+
+partition-planner.js records the complete hosted construction. Its scoped parser is the unchanged 31,169-byte source (SHA256 8dcfe6a65b38c264a4eeb652400b9114bdc2586ea053f3a27c26466c2644ae05) already retained in reports/rankn_f32_retain3379_v1/current-source-v1/module-abi-inputs.json. The original Python parser and partitioner identities are bound in partition-plan.json. The independent rng03 and owners support remain separate modules.
+
+case-index.json binds all six complete source reports already published at commit0af6ce0. They provide 521 public requests, 527 original source entry attempts, 230 whole source states and 107 tensor observations. The native receiving contract carries all complete per-frame replay plans derived from these reports. Growth trials stay source predictions and are not extra public requests.
+
+The planned actual native population is two independent builds and twelve fresh original Owner processes, with 1,054 wire frames and 2,108 whole Owner observations. Initial expected bytes are a fixed protocol fixture; each actual process must start from a genuinely empty Owner and execute the original public initialization. The hosted case reports do not supply a separate current init_state execution receipt. Every native response and entire Owner will be checked independently before qualification. Production remains HOLD.
