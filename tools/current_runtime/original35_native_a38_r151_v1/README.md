@@ -12,7 +12,10 @@ The execution order is:
 1. Generate the entire original Generator portable package. Reapply its whole
    predecessor inverses, including the explicit separate-tool and independent
    process-population overlays. Read the independently built six-process tool
-   bundle completely. This phase forbids process creation and Torch imports.
+   bundle completely. Restore the fixed original26 and original candidate,
+   invoke the generated original cold/tool admission, and replay the complete
+   original package inverse. This phase forbids process creation and Torch
+   imports.
 2. Execute the unchanged F64 view consumer with the exact configured private
    Torch interpreter: 1,124 cases and 1,175 native sessions.
 3. Execute the original physical F64 view reader against every saved stream,

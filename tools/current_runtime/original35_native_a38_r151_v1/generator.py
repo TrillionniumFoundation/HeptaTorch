@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import sys
 import traceback
+import types
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import contract as C
@@ -59,12 +60,25 @@ def main():
         tool_proof = common.readback(Path(config["tool_build"]), C.TOOL_BUILD[1], ledger.bind)
         C.need(tool_proof["status"] == "PASS_ALL_SIX_ORIGINAL_NATIVE_TOOL_PROCESSES_AND_SOURCES"
                and tool_proof["actual_native_processes"] == 6, "complete actual independent tool build readback")
+        original26 = fixtures.restore_original26(candidate, directory / "original26", ledger)
+        original_candidate = fixtures.restore_candidate(candidate, directory / "original-candidate", ledger)
+        reader = C.module(candidate / "tests/current_runtime_generator131.py", "generator_complete_original131_reader")
+        with reader.readers(package, ledger) as readers:
+            actual_arguments = types.SimpleNamespace(repository=candidate, candidate=original_candidate,
+                build_directory=build, tool_build=Path(config["tool_build"]),
+                stack_build=Path(config["stack_build"]), original_package_root=original26,
+                expected_native_sha256=C.NATIVE[1], expected_build_sha256=config["build_sha256"],
+                expected_tool_build_sha256=C.TOOL_BUILD[1])
+            cold_admission = readers["admission"].admit(actual_arguments, ledger)
+            package_inverse = readers["run"].package(ledger)
         C.need(ledger.recheck() is None, "all original source and tool inputs unchanged")
         C.check_inputs(config)
         report.update(status="PASS_COMPLETE_GENERATOR_SOURCE_AND_TOOL_READBACK",
             package=str(package), generated_files=len(files), predecessor_files=len(previous),
             complete_generated_manifest=C.identity(manifest_raw), original_source_inverse=proof,
             predecessor_manifest=previous_manifest, separate_tool_readback=tool_proof,
+            original26=str(original26), original_candidate=str(original_candidate),
+            actual_cold_and_tool_admission=cold_admission, complete_original_package_inverse=package_inverse,
             inputs=ledger.records, all_inputs_unchanged=True)
     except BaseException:
         report["error"] = traceback.format_exc()
