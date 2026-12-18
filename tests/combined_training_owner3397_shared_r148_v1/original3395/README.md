@@ -1,0 +1,9 @@
+# Shared admission for the actual F32/training3395 build
+
+This namespace requires the complete new observed profile and rereads both actual cold trees on every bind. Its source is 11,117,635 bytes / fc490a6d79ef389fb86b2fa4ba7a398589ef7931a8bfe0477a0bd8403ea86795, with the actual 12,525,568-byte ELF 7addbce8a9aab618099a6296349b13db87f8b352fec634f57cddbac648b90d52. The profile is the entire actual 1,210-byte file / 5eab42505342109fe43c55ae745e47d2a8cc837551d6e70c7de933c1885dbd7d.
+
+The original3168,3271,3368 binding bodies and every original admission/observer body are restored by complete-file inverses. All 174 original numeric, reference, Owner and resource helpers are retained byte-for-byte. The source-only check preserves all eight corrupted-profile controls. Its outcome does not grant numerical qualification.
+
+The arguments/configure/source_paths/capture_map/profile/bind_with_profile/bind/read/identity/native_modules APIs and _effective/BINDING_DERIVATION are retained. The six path arguments remain binary, build-report, aggregate, paired-report, build-repository and execution-lock, plus the explicit execution-lock-sha256. Full original profile keys remain available, with compatible native_first, native_second, native_units and native_processes accessors.
+
+Every bind invokes admission.admit on the actual pair, reads all 29 units and all 94 products per build, all complete processes, all 59 transitive source inputs, all 21 new producer files, all 34 original producer files and all four entire source parents, including the explicit whole Q60 and 3392 inverses. It captures every physical input admitted by the actual observer. Every consumer must run its own complete original cases and resource gates on this new build. No previous numerical result or complete PyTorch rewrite is claimed.
