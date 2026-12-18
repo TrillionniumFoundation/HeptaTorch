@@ -1,0 +1,11 @@
+# Combined3353: all three original populations on one native image
+
+The original nonleaf/matmul F32 sixteen, legacy sigmoid sixteen and legacy tanh sixteen all completed on the same native image: source10,979,346B/SHA256 `910e3cf5ac6e1791cbdf193447a8b0038bec43ac831b037bd7de3f1abc7e118f`, native12,394,496B/SHA256 `ad64f8f7855b0ba23e00bea3b8a6174d740180c8e9c75db39edf94e4a65a32e0`. Independent remote source reconstruction and two29-unit cold builds retained94 byte-identical products.
+
+The unchanged14-field comparator finds zero differences and zero missing snapshots across416 tensor snapshots and5,824 fields. The three original observers completed2,272 frames and4,544 complete Owner endpoints. Both backward cycles, held gradients, exact ordinary57/partial58 response conventions, whole-Owner freed-error equality, transactional rollback and final lifetime counts all pass. For the native graph population, the join additionally verifies exact distinct reachable nodes and required leaves in both partial58 rounds. The31-file native observer is copied whole; the two low-rank observers retain their previously fixed legacy ABI code10 expectations.
+
+All original report bytes are retained in version-bound gzip chunks. Each chunk hash, complete compressed hash, gzip CRC/size, complete decompressed hash and each individual file hash was checked before comparison. Parsed JavaScript numbers are not used to replace the original raw64-bit evidence.
+
+The unchanged legacy population join remains archived. The native join has a complete inverse back to that original, changing only the native ABI expectations and graph accounting. Fixed PyTorch references are reused from their actual earlier executions; no expected values or tolerances change. Complete original private-custody files have been independently reconstructed and compared with the actual reference files on desktop; root-level transport of those full12.6MB manifest bytes is tracked separately.
+
+This result qualifies the exact frozen48 populations. Original33/35 integration failures, additional operator-domain coverage and default-runtime promotion remain open. Global coverage counters are unchanged. The interrupted local session78706 remains historically unobserved; this successful remote verification is independent.
