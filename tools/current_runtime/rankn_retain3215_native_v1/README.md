@@ -13,3 +13,9 @@ The six cases cover F32/F64 nonleaf retention, a shared leaf, empty tensors and 
 The original empty-initialization packet was produced for an older fixed source. It remains an explicitly identified protocol prediction. All six reports bind the same expected initialized bytes. Each new native process must start with an empty Owner, execute public initialization, and independently match its complete response and Owner.
 
 Publishing this gate does not assert execution. Native qualification, Torch comparison and the complete PyTorch rewrite remain HOLD pending their evidence. Original transport and native builder stay preserved with complete edit derivations and both inverses. Failures and all attempted artifacts remain available.
+
+## Scoped partition check after the first actual attempt
+
+Run 50246892691 reached the original Python source producer, which reported the exact 3,215-function source and 60 units. The next inherited check still required 55 units and rejected the source before case decoding or decoder controls. Compiler, linker and native execution stages were skipped; the complete failure log and attempted archive are retained.
+
+`scoped_checks.py` derives a dedicated check for the fixed 3215 source and 60 units. It verifies both whole-module and whole-function inverses, adds an exact source/profile guard, and retains every other original partition predicate. It returns a separate namespace; the original 55-unit file, function and namespace remain unchanged. Source admission, both cold builds, runtime binding and replay use the same explicit variant. The next actual run must still pass the complete manifest, unit-byte, input-custody, case and decoder-control gates.

@@ -1,4 +1,4 @@
-"""Admit fixed retained3215 literal source with the unchanged original Python partition gate."""
+"""Admit fixed retained3215 source with the original partition producer and scoped3215 checks."""
 import hashlib
 from pathlib import Path
 import sys
@@ -20,6 +20,12 @@ need, identity, read, decode, save = common.need, common.identity, common.read, 
 def originals(inputs, base, contract):
     path = "tools/current_runtime/scoped_main_typed_triangle_cold_v1/cold.py"
     old = inputs.module(base / path, "public32_fixed_original_cold_checks", contract["base_inputs"][path])
+    scoped = inputs.module(HERE / "scoped_checks.py", "retained3215_explicit_partition_checks",
+                           contract["local_inputs"]["scoped_checks.py"])
+    document = decode(inputs.read(HERE / "source-derivations.json",
+                                  contract["local_inputs"]["source-derivations.json"]))
+    old = scoped.bind(old, inputs.read(base / path, contract["base_inputs"][path]),
+                      contract, document["partition_check"])
     supervisor_path = "tests/current_runtime_process.py"
     supervisor = inputs.module(base / supervisor_path, "public32_fixed_original_supervisor",
                                contract["base_inputs"][supervisor_path])
@@ -122,8 +128,16 @@ def fixture_bundle(inputs, contract):
 
 
 
-def preflight_interfaces(inputs, base, contract):
+def preflight_interfaces(inputs, base, contract, partition_binding):
     import ast
+    need(partition_binding["schema"] == "heptatorch.rankn-retain3215.scoped-original-partition-binding.v1"
+         and partition_binding["fixed_source"] == common.SOURCE
+         and partition_binding["functions"] == 3215
+         and partition_binding["original_units"] == 55 and partition_binding["current_units"] == 60
+         and partition_binding["original55_module_unchanged"] is True
+         and partition_binding["original55_namespace_unchanged"] is True
+         and partition_binding["all_other_original_partition_predicates_preserved"] is True,
+         "entire dedicated3215 original partition-check binding")
     document = decode(inputs.read(HERE / "source-derivations.json",
                                   contract["local_inputs"]["source-derivations.json"]))
     need(document["schema"] == "heptatorch.rankn-retain3215.complete-original-native-interface-derivations.v1",
@@ -170,6 +184,7 @@ def preflight_interfaces(inputs, base, contract):
             compile(raw, str(HERE / name), "exec", dont_inherit=True, optimize=0)
             compiled[name] = identity(raw)
     return dict(transport=identity(current), double_cold_function=identity(cold["complete_derived_body"].encode("ascii")),
+                complete_scoped_partition_check=partition_binding,
                 original_image16_derivation=parent_proof, recorded_builder=identity(recorded),
                 all_whole_source_inverses=True, complete_local_Python_sources_compiled=compiled,
                 compiler_executed=False, native_application_executed=False)
@@ -182,7 +197,7 @@ def admit(output, base, contract):
                               contract["base_inputs"][old.PARTITION])
     need(partition.build.LIMITS == contract["source_partition_limits"],
          "all original source partition, object, link and stack limits")
-    receiving_interfaces = preflight_interfaces(inputs, base, contract)
+    receiving_interfaces = preflight_interfaces(inputs, base, contract, old.retained3215_partition_check_binding)
     plan_raw, plan = published_plan(inputs, contract)
     candidate_raw = literal_source(inputs, contract)
     rng = inputs.read(old.relative(old.RNG), contract["base_inputs"][old.RNG])
@@ -270,7 +285,7 @@ def bind(admission, base, contract):
          and report["complete_fixed_inputs"] == inputs.finish()
          and report["native_executed"] is False and report["model_external_support_appended"] is False,
          "whole same-filesystem actual source admission before native compilation")
-    receiving_interfaces = preflight_interfaces(inputs, base, contract)
+    receiving_interfaces = preflight_interfaces(inputs, base, contract, old.retained3215_partition_check_binding)
     need(report["complete_receiving_interfaces"] == receiving_interfaces,
          "all whole original interface derivations remain exactly bound")
     plan_raw, plan = published_plan(inputs, contract)
