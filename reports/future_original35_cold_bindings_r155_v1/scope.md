@@ -1,0 +1,9 @@
+# Future original35 cold dependency review
+
+The unchanged H2 final 188-file package was read in full. All 52 source inverse chains were restored and forward-replayed exactly to the fixed 206-entry original source registry. The two actual cold builds and their complete 239-entry readback bind the same 8773 source and feed4 native image.
+
+Each build requires 134 distinct physical inputs: 39 shared inputs and 95 files under that build directory. The full239-entry review population is 39 shared + 95 first-build + 95 second-build + 10 outer review inputs. The original public-F64 common wrapper calls this same qualification reader and adds only already-bound source paths.
+
+Five blocking relationships remain in the future full35 consumers: the stale current qualification digest, the stale partition digest, the F64/Half adapter's original bridge builder digest compared directly with the current builder, the corresponding public192 direct builder comparison, and the129-input assertions spread across four consumers. Both immutable source packages were read completely (F64: 110 files; Half: 146 files); both original bridges retain builder 9c93, while the current builder 7cf has an exact registered whole-source inverse. That historical premise can be checked through the existing source-only historical_bind/restore_observer relation while the actual cold reader continues checking the current builder and all portable producers.
+
+No H2 candidate file was changed. The current 31 PASS /2 FAIL original33 result is preserved. No original35 gate, runtime observer, native image, Torch computation or debugger was executed. A future repair must preserve all original source/object/process/EOF/stack predicates, append complete consumer inverse stages, bind all 134 physical files, distinguish original/current/portable builder identities, and retain the remaining family_source prerequisites.
