@@ -1,0 +1,43 @@
+function review3434ReaderFixSource(packet,identity){
+ const checks=[],need=(v,label,detail={})=>{if(!v)throw Error("3434 reader source peer: "+label);checks.push({label,...detail});},same=(a,b,label)=>need(JSON.stringify(a)===JSON.stringify(b),label),ev=s=>new Function("return ("+s+"\n)")();
+ const fixed={
+  reader:{bytes:75021,sha256:"3f7f3497cebd3e2db0f98975817f349c3a824e54f1f3993c62be8bd50ead36e2"},
+  donor:{bytes:21713,sha256:"70cf5f7ea855c9e1ca375fd27e5381256d83f51fe66d4995f364df9cdd0325ee"},
+  decoder:{bytes:41601,sha256:"4ba9afec79cfbf3bedc0631ae322ce39725d632ae3ba7618a46fdca95ac3af9c"},
+  plan:{bytes:54181,sha256:"239953049262377a8dd7ad4ac48224476a7b20610aa93845ecb197d39697237d"},
+  execution_input:{bytes:241003,sha256:"5af73203b6e03d334695d7444401175590d3c559c8e60ca25f45d457e1fc67f2"},
+  execution_derivation:{bytes:372554,sha256:"5d3af1c732763af21e8a7a021d2b9f8e2828bd9ded30281cddf616cacd3a0c10"},
+  actual_coverage_receipt:{bytes:107789,sha256:"c4ad76ba6138b6af09971445f244da02caab4f75e88e4fd5d1ae276c49a39228"}
+ };
+ for(const [role,pin]of Object.entries(fixed)){need(typeof packet.complete_inputs[role]==="string","complete fixed input "+role);same(identity(packet.complete_inputs[role]),pin,"fixed whole input identity "+role);}
+ const original=JSON.parse(packet.complete_inputs.reader),donor=packet.complete_inputs.donor,decoder=JSON.parse(packet.complete_inputs.decoder),plan=JSON.parse(packet.complete_inputs.plan),execution=JSON.parse(packet.complete_inputs.execution_input),derivation=JSON.parse(packet.complete_inputs.execution_derivation),coverageReceipt=JSON.parse(packet.complete_inputs.actual_coverage_receipt),p=packet.complete_source_packet;
+ same(p.complete_original_reader_derivation,original,"complete original reader derivation retained");
+ same(p.complete_fixed_rank2_donor,donor,"complete independently passed donor retained");
+ function occurrences(s,v){need(v.length>0,"nonempty edit source span");const r=[];let pos=0;for(;;){const at=s.indexOf(v,pos);if(at<0)return r;r.push(at);pos=at+v.length;}}
+ function reviewEdits(start,edits,end,label){let current=start;const receipts=[];for(const [ordinal,e]of edits.entries()){same(identity(current),e.input,label+" stage input "+ordinal);same(occurrences(current,e.before),e.positions,label+" whole forward occurrence list "+ordinal);const previous=current;current=current.split(e.before).join(e.after);same(identity(current),e.output,label+" stage output "+ordinal);same(occurrences(current,e.after),e.inverse_positions,label+" whole inverse occurrence list "+ordinal);same(current.split(e.after).join(e.before),previous,label+" global inverse "+ordinal);let coordinate=current;for(const at of [...e.inverse_positions].reverse())coordinate=coordinate.slice(0,at)+e.before+coordinate.slice(at+e.after.length);same(coordinate,previous,label+" coordinate inverse "+ordinal);receipts.push({ordinal,input:e.input,output:e.output,forward_positions:e.positions,inverse_positions:e.inverse_positions,global_and_coordinate_inverse:true});}same(current,end,label+" complete final source");for(const e of [...edits].reverse())current=current.split(e.after).join(e.before);same(current,start,label+" complete reverse original");return receipts;}
+ const originalReaderEdits=reviewEdits(original.complete_original,original.ledger.edits,original.complete_derived,"original reader derivation");
+ const originalDecoderEdits=reviewEdits(decoder.complete_original,decoder.ledger.edits,decoder.complete_derived,"original decoder derivation");
+ const generated=ev(p.complete_lifecycle_generator)({complete_original_reader:original.complete_derived,complete_donor_reader:donor},identity);same(generated,p.complete_lifecycle_generation_result,"complete lifecycle generator replay");
+ const final=ev(p.complete_coverage_generator)({complete_lifecycle_reader:generated.complete_derived_reader,complete_coverage_function:p.complete_coverage_function},identity);same(final,p.complete_final_generation_result,"complete coverage generator replay");
+ same(final.complete_derived_reader,packet.complete_final_reader,"entire final reader raw file");
+ same(identity(packet.complete_final_reader),{bytes:31475,sha256:"f2c59baf179c3fa29e38e9f8b022b06c91a4a7189221934c13b8af8764ec1778"},"final reader exact pin");
+ const completeJointEdits=reviewEdits(original.complete_derived,p.complete_joint_source_edits,packet.complete_final_reader,"four complete strengthening edits");
+ same(p.complete_joint_source_edits,[...generated.complete_edits,...final.complete_edits],"complete exact joint ledger");
+ for(const f of generated.complete_donor_functions){same(donor.slice(f.donor_range[0],f.donor_range[1]),f.complete_body,"complete original donor span "+f.name);same(identity(f.complete_body),f.identity,"whole donor identity "+f.name);need(occurrences(packet.complete_final_reader,f.complete_body).length===1,"entire donor body unchanged exactly once "+f.name);}
+ need(generated.complete_donor_functions.length===5,"all five complete donor functions");
+ need(packet.complete_final_reader.includes(original.complete_derived.slice(0,20241)),"all original input index derivation plan decoder math and event predicates preserved");
+ need(!packet.complete_final_reader.includes("r.coverage.ranknlegacy202_query_lookup??[]"),"obsolete silent coverage-map lookup removed");
+ need(typeof ev(packet.complete_final_reader)==="function","final reader syntax without executing actual data");
+ const actualPlan=ev(plan.complete_planner)(execution.complete_case);same(actualPlan,plan.complete_plan,"entire fixed prospective110 event plan replay");
+ same(identity(JSON.stringify(actualPlan,null,2)+"\n"),plan.plan_identity,"entire prospective plan identity");
+ same(ev(execution.complete_reverse_reference)(execution.complete_case),execution.complete_reference,"complete original independent finite reverse reference");
+ same(derivation.complete_derived_input,execution,"unchanged complete e13 input matches original full d336 derivation");
+ const actualCoverage={blocks:coverageReceipt.coverage.complete_new_blocks,edges:coverageReceipt.coverage.complete_new_edges,calls:coverageReceipt.coverage.complete_new_calls},coverageFn=ev(p.complete_coverage_function),actualCoverageReview=coverageFn(actualCoverage),refusals=[];
+ same(actualCoverage,p.complete_coverage_check_result.complete_actual_filtered_coverage_input,"all actual filtered coverage arrays");
+ same(actualCoverageReview,p.complete_coverage_check_result.complete_actual_review,"complete actual small coverage review");
+ for(const key of ["blocks","edges","calls"])for(const value of actualCoverageReview.required_actual_paths[key]){const test={...actualCoverage,[key]:actualCoverage[key].filter(x=>x!==value)};let error=null;try{coverageFn(test);}catch(e){error=e.message;}need(typeof error==="string"&&error.includes(value),"missing required coverage record refuses "+value);refusals.push({key,missing:value,error});}
+ same(refusals,p.complete_coverage_check_result.complete_missing_record_controls,"all twelve literal coverage controls replay");
+ need(!actualCoverageReview.active_nonempty_branch_observed&&!actualCoverageReview.table_count_branch_observed,"ordinary110 actual nonempty and table paths remain uncovered");
+ need(p.scope.complete_actual_report_loaded===false&&p.scope.actual_semantic_reader_executed===false&&p.scope.HIA_VM_executed===false&&p.scope.ref_modified===false,"honest source-only scope");
+ return {schema:"heptatorch3434.legacy202.reader-strengthening-independent-source-review.v1",status:"PASS_COMPLETE_SOURCE_AND_PROSPECTIVE_PLAN_ONLY",checks,check_count:checks.length,final_reader:identity(packet.complete_final_reader),complete_original_reader_edits:originalReaderEdits,complete_original_decoder_edits:originalDecoderEdits,complete_strengthening_edits:completeJointEdits,complete_preserved_donor_functions:generated.complete_donor_functions.map(x=>({name:x.name,identity:x.identity,donor_range:x.donor_range,whole_body_unchanged:true})),complete_actual_small_coverage_review:actualCoverageReview,complete_coverage_record_refusals:refusals,complete_prospective_plan:actualPlan,unchanged_case:identity(JSON.stringify(execution.complete_case)),unchanged_reference:identity(JSON.stringify(execution.complete_reference)),complete_actual_report_loaded:false,actual_semantic_reader_executed:false,HIA_VM_executed:false,Python_executed:false,native_executed:false,Torch_executed:false,active_gradient_binding_path:"OPEN_NOT_COVERED_BY_ORIGINAL_110",ref_modified:false};
+}
