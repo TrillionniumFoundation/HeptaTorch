@@ -1,0 +1,7 @@
+# Entry-parameter consumer: complete source recovery recipe
+
+This directory preserves the exact cached source recipe after the cloud executor became unavailable. The desktop version changes only two absolute generation paths; the bounded-control version changes only three input/output paths. Their full forward/inverse edit records are included. The original ordered consumer contains 17 complete fixed files, identified by immutable Git blobs in `ordered-basis-manifest.json`. The new header producer is the complete fixed 11-input source package; its optional published control program is separately identified in `entry-producer-manifest.json`.
+
+The recipe constructs a new 37-file consumer for the independently identified bf037 source, preserves all 17 original ordered files, and retains the complete earlier inverse. It does not alter any HIA body or numerical expectation. No cold or numerical qualification is transferred. The source gate fixes the actual exact Python 3.12.16 executable and keeps the original process, memory and output-byte requirements.
+
+The earlier cloud derivation and bounded 5-positive/20-negative checks were observed to pass. The independent heavy control's original header CLI exited zero, while its parent later exited 137 with no final control report. The cloud raw reports were not completely recovered before the executor went offline; those observations are not presented as a complete recovered archive. A fresh desktop execution will have its own identity and complete raw records.
