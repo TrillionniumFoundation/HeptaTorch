@@ -1,0 +1,3 @@
+# Complete combined HIA source request
+
+This exact request hydrates 45 complete published source and builder files in a fresh output directory, verifies the complete immutable Adam3427 parent, and executes the published 3466-function source admission. The original process helper retains both full streams, terminal and all complete input rereads. Both whole component inverses, every original SSA predicate and all fifteen inherited/new corruption controls remain required. The request performs no native application or Torch execution. Actual launch and execution results are separate evidence. Full rewrite remains HOLD.
