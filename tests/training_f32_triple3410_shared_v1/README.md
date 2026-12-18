@@ -1,0 +1,11 @@
+# Complete triple3410 resource-paired admission
+
+This successor keeps the entire 35,051-byte double3395 paired reader as its basis and records all 45 whole-file edits, with forward and reverse reconstruction. The old 7709-byte resource implementation and 9586-byte process supervisor remain byte identical. All native limits, process failure predicates, complete compiler/linker streams, full input sets, modes, final rereads, and both 97-product inventories remain mandatory.
+
+API: `admit(paired_root, expected_native, read, pin, need, *, expected_pair)`. Both identities must come from the newly completed actual resource-observed pair. The original 4914 pair has no dynamic resource sampler receipt and is not admitted by this reader. No numerical qualification follows from source or native-build success.
+
+The full original actual 3410 config (7511 bytes / 39821b040cd8501fc22c2f862dbf44dcbf827ca88c881edd6fa49cfb2b3fd8ef) was physically read and matched the frozen original request. Only its output path changes. The full original portable841→double869→triple3410 source admissions run again, including actual source processes, parent bodies, complete SSA/call checks and corrupt-source controls.
+
+The resource module runs from a separately copied two-file sampler repository. This explicit same-byte ROOT/cwd relocation avoids adding helper files to the frozen source checkout; all source and builder paths stay absolute and unchanged. Disk observation uses the original source repository filesystem, output accounting covers the entire new outer root, and memory sampling remains global. The old resource module's original `derived_process()` independently restores all exact-PID, cleanup and two-stream EOF logic. Startup disk 8 GiB, disk reserve 2 GiB, startup memory 3 GiB, memory reserve 2 GiB, output cap 4 GiB, stop threshold 3584 MiB, 2-second sampling, 3600-second outer and 2400-second phase timeouts are unchanged.
+
+The local source check passed all three whole-file inverses, four entire unchanged read/process functions, eight real original resource-boundary rejections and one removed-EOF source rejection. Physical H source admission and the new resource-observed native pair remain pending at this publication. The original unsuccessful three-path read is retained; it is not treated as a source or numerical failure.
