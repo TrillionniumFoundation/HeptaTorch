@@ -120,6 +120,10 @@ def prepare(admission_path, expected_admission_sha256, output, validation_source
          "the caller binds the complete frozen36bf E48 profile implementation")
     profile_module = module(profile_path, profile_raw, "final3485_real_prepare_profile")
     profile_interface.require_api(profile_module, profile_raw, expected_profile_sha256)
+    origin_path = PACKAGE / "profile_origin.py"
+    origin_raw = origin_path.read_bytes()
+    need(sha(origin_raw) == '865aab5238ccea4c9c0e4acd5078a6af36960abf65df759c86a4b5edfc34c6db', "whole recorded profile-origin selector")
+    origin_bridge = module(origin_path, origin_raw, "E48_recorded_profile_origin_bridge")
     inputs = profile_module.Inputs()
     inputs.bind(Path(__file__).resolve())
     inputs.bind(profile_path, expected_profile_sha256)
@@ -127,6 +131,7 @@ def prepare(admission_path, expected_admission_sha256, output, validation_source
                                               PACKAGE / "derive.py", PACKAGE / "generator_bridge.py",
                                               *resource_bridge.source_paths(),
                                               *profile_module.source_paths(),
+                                              *origin_bridge.source_paths(),
                                               PACKAGE / "context.py", PACKAGE / "policy_bridge.py",
                                               PACKAGE / "fe_bridge.py",
                                               PACKAGE / "basis/original-gates/constructor-domain-pins.json"]))
@@ -145,6 +150,10 @@ def prepare(admission_path, expected_admission_sha256, output, validation_source
     callback_path = Path(callback_row["path"])
     callback = module(callback_path, inputs.bind(callback_path, callback_row["sha256"]), "successor_prepare_inverse")
     prior_profile = receipt["profile"]
+    profile_module, profile_origin_proof = origin_bridge.select_profile(
+        receipt, profile_path, profile_raw, inputs, module,
+        expected_profile_sha256=expected_profile_sha256)
+    profile_interface.require_api(profile_module, profile_raw, expected_profile_sha256)
     profile, replay = profile_module.admit_pair(prior_profile["build_directory"], prior_profile["second_build_directory"],
         callback.verify, expected_build_sha256=(prior_profile["build_sha256"], prior_profile["second_build_sha256"]),
         bind=inputs.bind)
@@ -471,6 +480,7 @@ def prepare(admission_path, expected_admission_sha256, output, validation_source
         remaining_execution_gates=["execute all33 original source-admission gates",
             "complete pinned reference custody", "actual all35 and F64 native executions"],
         inputs=inputs.records)
+    report["profile_implementation_origin"] = profile_origin_proof
     report["coordinator_source_derivations_sha256"] = sha(encoded(coordinator_proof))
     report["resource_attempt_count_fixed"] = False
     report["oracle_lock_scope"] = "each original reference/native producer, released before outer pure readback"

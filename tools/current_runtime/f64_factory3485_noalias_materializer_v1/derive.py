@@ -32,6 +32,7 @@ def source_paths():
            C.HERE/'basis/original-gates/constructor-domain-pins.json']
     paths.extend(C.HERE/name for name in ('dispatch_bridge.py','resource_bridge.py','policy_bridge.py',
                                         'fe_bridge.py','generator_bridge.py','profile_interface.py'))
+    paths.extend(local('profile_origin.py').source_paths())
     return list(dict.fromkeys(paths))
 
 def derive_profile_interface():
@@ -158,6 +159,7 @@ def derive_prepare_execution(original):
     new=old+'''        parameter_policy_source_derivations_sha256=sha(encoded(policy_proof)),
 '''
     rows.append(('bind the complete additional policy inverse',old,new))
+    rows.extend(local('profile_origin.py').prepare_edits())
     current,proof=C.adapt(original,rows)
     need(proof['changed_definitions']==['prepare'],'only actual preparation entry changed')
     proof.update(actual_source=C.SOURCE,whole_c755_inverse_exact=True,
