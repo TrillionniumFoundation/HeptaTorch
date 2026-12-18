@@ -137,7 +137,7 @@ def stage(K, argv, cwd, directory, timeout=1200):
     directory.mkdir(parents=True, exist_ok=False)
     need(type(timeout) is int and timeout == 1200, "unchanged original source/partition deadline")
     need(argv[:4] == [sys.executable, "-I", "-S", "-B"], "fixed isolated Python source process")
-    request = {"argv": argv, "cwd": str(cwd), "timeout_seconds": timeout, "cleanup_timeout_seconds": 15, "address_space_limit_bytes": 4 * (1 << 30), "cpu_affinity_count": 1}
+    request = {"argv": argv, "cwd": str(cwd), "timeout_seconds": timeout, "cleanup_timeout_seconds": 15, "address_space_limit_bytes": 4 * (1 << 30), "cpu_affinity_count": 1, "file_creation_umask": 0o022}
     K.save(directory / "request.json", request)
     start = time.monotonic()
     child = None
@@ -145,7 +145,7 @@ def stage(K, argv, cwd, directory, timeout=1200):
     terminal = {"argv": argv, "pid": None, "exit_code": None, "started": False, "timed_out": False, "stdout_EOF": False, "stderr_EOF": False, "kill_requested": False, "kill_succeeded": False, "cleanup_completed": False}
     error = None
     try:
-        child = subprocess.Popen(argv, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True, preexec_fn=child_limits)
+        child = subprocess.Popen(argv, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True, preexec_fn=child_limits, umask=0o022)
         terminal.update(started=True, pid=child.pid)
         try:
             stdout, stderr = child.communicate(timeout=timeout)
@@ -189,7 +189,7 @@ def read_stage(K, directory, argv, cwd, recorded):
     directory = Path(directory)
     req = K.parse_json(K.read(directory / "request.json", mode=0o644)[0])
     term = K.parse_json(K.read(directory / "terminal.json", mode=0o644)[0])
-    need(K.same(req, {"argv": argv, "cwd": str(cwd), "timeout_seconds": 1200, "cleanup_timeout_seconds": 15, "address_space_limit_bytes": 4 * (1 << 30), "cpu_affinity_count": 1}), "entire exact source command and original source budget")
+    need(K.same(req, {"argv": argv, "cwd": str(cwd), "timeout_seconds": 1200, "cleanup_timeout_seconds": 15, "address_space_limit_bytes": 4 * (1 << 30), "cpu_affinity_count": 1, "file_creation_umask": 0o022}), "entire exact source command and original source budget")
     need(K.same(term, recorded) and term["argv"] == argv and type(term["pid"]) is int and term["pid"] > 0, "whole source terminal and original process")
     need(type(term["exit_code"]) is int and term["exit_code"] == 0 and all(term[k] is True for k in ("started", "stdout_EOF", "stderr_EOF", "cleanup_completed")) and all(term[k] is False for k in ("timed_out", "kill_requested", "kill_succeeded")), "actual successful source process")
     for name in ("stdout", "stderr"):
