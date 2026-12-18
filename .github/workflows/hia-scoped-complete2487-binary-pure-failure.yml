@@ -1,0 +1,94 @@
+{
+  "name": "Fixed failed guarded2487 pure join complete artifact diagnosis",
+  "on": {
+    "push": {
+      "branches": [
+        "main",
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        ".github/workflows/hia-scoped-complete2487-binary-pure-failure.yml",
+        "tools/scoped_complete2487_binary_pure_failure_v1/**",
+        "tools/explicit2492_short32_failure_recovery_v1/recover.py",
+        "tools/scoped_complete2487_binary_pure_failure_v1/original-failed-wrapper.py"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "jobs": {
+    "diagnose": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 30,
+      "steps": [
+        {
+          "name": "Check out the complete fixed failure diagnostic sources",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "sparse-checkout": "tools/scoped_complete2487_binary_pure_failure_v1\n.github/workflows/hia-scoped-complete2487-binary-pure-failure.yml\ntools/explicit2492_short32_failure_recovery_v1/recover.py\ntools/scoped_complete2487_binary_pure_failure_v1/original-failed-wrapper.py",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Pin all complete sources and verify the original representation helpers",
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport hashlib,json,os,stat\nfrom pathlib import Path\npins = {\n  \"tools/explicit2492_short32_failure_recovery_v1/recover.py\": {\n    \"bytes\": 51045,\n    \"sha256\": \"b09997b4bba469271263d1ab217cccfb92dfca400046c16da80d1196beafa507\"\n  },\n  \"tools/scoped_complete2487_binary_pure_failure_v1/original-failed-wrapper.py\": {\n    \"bytes\": 65502,\n    \"sha256\": \"ac4c150c26417833780821da21646a6e2f32b395ce41a05aafd35731ce099099\"\n  },\n  \"tools/scoped_complete2487_binary_pure_failure_v1/diagnose.py\": {\n    \"bytes\": 40346,\n    \"sha256\": \"6a4e4ea2d02907e89d6db3b7d12126c421b83bff79f59e0a44ff92f807e9002f\"\n  },\n  \"tools/scoped_complete2487_binary_pure_failure_v1/source-contract.json\": {\n    \"bytes\": 45554,\n    \"sha256\": \"73174ae595ce8df25f30bdb770d7f1f2c111a33309a6a787bf27313ccfb63bb9\"\n  },\n  \"tools/scoped_complete2487_binary_pure_failure_v1/README.md\": {\n    \"bytes\": 7562,\n    \"sha256\": \"1fe2e84571fbd79d4a3bc88c2f587f311c466fa1ec2be9eadacc9f03b00e66c5\"\n  },\n  \"tools/scoped_complete2487_binary_pure_failure_v1/original-job.log\": {\n    \"bytes\": 69118,\n    \"sha256\": \"4be190af05217ac0d9d7c72de54f81ddf73edf9e45cf8fd8bf3f74ac359aabbe\"\n  },\n  \"tools/scoped_complete2487_binary_pure_failure_v1/source-edits.json\": {\n    \"bytes\": 126158,\n    \"sha256\": \"39cba9e43a148ad305caa9ac0eab8560186f441f002dc5f01e7175f6f8601511\"\n  }\n}\nroot=Path.cwd().resolve(strict=True)\nactual={}\nfields=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\",\"st_nlink\")\nfor relative,expected in sorted(pins.items()):\n    path=root/relative\n    assert path.resolve(strict=True)==path\n    before=path.lstat()\n    physical={key:getattr(before,key) for key in fields}\n    assert stat.S_ISREG(before.st_mode) and before.st_nlink==1\n    with path.open(\"rb\") as stream:\n        assert all(getattr(os.fstat(stream.fileno()),key)==value for key,value in physical.items())\n        raw=stream.read()\n        assert all(getattr(os.fstat(stream.fileno()),key)==value for key,value in physical.items())\n    assert physical=={key:getattr(path.lstat(),key) for key in fields}\n    got=dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\n    assert got==expected,relative\n    if relative.endswith(\".py\"):\n        compile(raw,str(path),\"exec\",dont_inherit=True,optimize=0)\n    actual[relative]=dict(identity=got,physical={key:str(value) for key,value in physical.items()})\nprint(json.dumps(dict(status=\"PASS_COMPLETE_FIXED_PURE_FAILURE_DIAGNOSTIC_SOURCE_PINS\",\n    complete_fixed_inputs=actual,Python_source_compilation_only=True,\n    original_source_gate_reexecuted=False,original_join_reexecuted=False,\n    original_failure_reclassified=False,public_qualification=\"HOLD\"),sort_keys=True),flush=True)\nPY\npython3.12 -I -S -B tools/scoped_complete2487_binary_pure_failure_v1/diagnose.py --check-only --output \"$RUNNER_TEMP/guarded2487-pure-failure/source\"\n"
+        },
+        {
+          "name": "Authenticate the whole fixed failed archive and export complete original diagnostic values",
+          "id": "diagnostic",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\npython3.12 -I -S -B tools/scoped_complete2487_binary_pure_failure_v1/diagnose.py --output \"$RUNNER_TEMP/guarded2487-pure-failure/diagnostic\"\n"
+        },
+        {
+          "name": "Upload every complete original diagnostic file and all source evidence",
+          "id": "evidence",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "guarded2487-pure-failure-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/guarded2487-pure-failure",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "retention-days": 30,
+            "compression-level": 6
+          }
+        },
+        {
+          "name": "Retry the entire diagnostic evidence upload once",
+          "id": "retry",
+          "if": "always() && steps.evidence.outcome == 'failure'",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "guarded2487-pure-failure-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}-retry",
+            "path": "${{ runner.temp }}/guarded2487-pure-failure",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "retention-days": 30,
+            "compression-level": 6
+          }
+        },
+        {
+          "name": "Require the complete finalized diagnostic artifact identity",
+          "if": "always()",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}",
+            "FIRST_OUTCOME": "${{ steps.evidence.outcome }}",
+            "FIRST_ID": "${{ steps.evidence.outputs.artifact-id }}",
+            "FIRST_DIGEST": "${{ steps.evidence.outputs.artifact-digest }}",
+            "RETRY_OUTCOME": "${{ steps.retry.outcome }}",
+            "RETRY_ID": "${{ steps.retry.outputs.artifact-id }}",
+            "RETRY_DIGEST": "${{ steps.retry.outputs.artifact-digest }}",
+            "DIAGNOSTIC_OUTCOME": "${{ steps.diagnostic.outcome }}"
+          },
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport hashlib,importlib.util,json,os,re\nfrom pathlib import Path\nhelper_path=Path(\"tools/explicit2492_short32_failure_recovery_v1/recover.py\")\nraw=helper_path.read_bytes()\nassert dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())=={\"bytes\":51045,\"sha256\":\"b09997b4bba469271263d1ab217cccfb92dfca400046c16da80d1196beafa507\"}\ncontract_path=Path(\"tools/scoped_complete2487_binary_pure_failure_v1/source-contract.json\")\ncontract_raw=contract_path.read_bytes()\nassert dict(bytes=len(contract_raw),sha256=hashlib.sha256(contract_raw).hexdigest())=={\"bytes\":45554,\"sha256\":\"73174ae595ce8df25f30bdb770d7f1f2c111a33309a6a787bf27313ccfb63bb9\"}\nspec=importlib.util.spec_from_file_location(\"fixed_pure_failure_artifact_finalizer\",helper_path)\nhelper=importlib.util.module_from_spec(spec)\nexec(compile(raw,str(helper_path),\"exec\",dont_inherit=True,optimize=0),helper.__dict__)\ncontract=helper.parse_json(contract_raw)\nchosen=\"FIRST\" if os.environ[\"FIRST_OUTCOME\"]==\"success\" else \"RETRY\"\nassert os.environ[chosen+\"_OUTCOME\"]==\"success\",\"no finalized complete diagnostic artifact\"\ntext=os.environ[chosen+\"_ID\"];digest=os.environ[chosen+\"_DIGEST\"]\nassert re.fullmatch(r\"[1-9][0-9]*\",text) and re.fullmatch(r\"[0-9a-f]{64}\",digest)\noutput=Path(os.environ[\"RUNNER_TEMP\"])/\"guarded2487-pure-failure-finalization\"\noutput.mkdir(parents=True,exist_ok=False)\ntoken=os.environ.pop(\"GITHUB_TOKEN\")\ntry:\n    artifact=helper.api_json(contract,\"/actions/artifacts/\"+text,token,output/\"official-artifact.json\")\nfinally:\n    del token\nname=\"guarded2487-pure-failure-diagnostic-\"+os.environ[\"GITHUB_RUN_ID\"]+\"-\"+os.environ[\"GITHUB_RUN_ATTEMPT\"]\nif chosen==\"RETRY\":\n    name+=\"-retry\"\nassert type(artifact[\"id\"]) is type(artifact[\"size_in_bytes\"]) is int\nassert artifact[\"id\"]==int(text) and artifact[\"digest\"]==\"sha256:\"+digest and artifact[\"name\"]==name\nassert artifact[\"expired\"] is False and artifact[\"workflow_run\"][\"id\"]==int(os.environ[\"GITHUB_RUN_ID\"])\nassert artifact[\"workflow_run\"][\"head_sha\"]==os.environ[\"GITHUB_SHA\"]\nassert 0<artifact[\"size_in_bytes\"]<=2<<30\nprint(json.dumps(dict(status=\"COMPLETE_FIXED_PURE_FAILURE_DIAGNOSTIC_UPLOAD_FINALIZED\",\n    artifact_id=int(text),artifact_name=name,bytes=artifact[\"size_in_bytes\"],sha256=digest,\n    diagnostic_step_outcome=os.environ[\"DIAGNOSTIC_OUTCOME\"],original_failure_remains=\"failure\",\n    native_qualification_claimed=False),sort_keys=True),flush=True)\nPY\n"
+        }
+      ]
+    }
+  }
+}
