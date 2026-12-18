@@ -1,0 +1,28 @@
+function executeCurrent3390NonretainingFixture(input){
+ const utility=(function(){
+
+const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+function utf8(s){if(typeof s!=="string")return s;if(!/[^\x00-\x7f]/.test(s)){const out=new Uint8Array(s.length);for(let i=0;i<s.length;i++)out[i]=s.charCodeAt(i);return out;}let n=0;for(const c of s){const v=c.codePointAt(0);n+=v<128?1:v<2048?2:v<65536?3:4;}const out=new Uint8Array(n);let p=0;for(const c of s){let v=c.codePointAt(0);if(v>=0xd800&&v<=0xdfff)v=0xfffd;if(v<128)out[p++]=v;else if(v<2048){out[p++]=0xc0|(v>>6);out[p++]=0x80|(v&63);}else if(v<65536){out[p++]=0xe0|(v>>12);out[p++]=0x80|((v>>6)&63);out[p++]=0x80|(v&63);}else{out[p++]=0xf0|(v>>18);out[p++]=0x80|((v>>12)&63);out[p++]=0x80|((v>>6)&63);out[p++]=0x80|(v&63);}}return out;}
+function digest(input){const a=utf8(input),n=a.length,full=Math.ceil((n+9)/64)*64,data=new Uint8Array(full);data.set(a);data[n]=128;const bits=n*8,hi=Math.floor(bits/4294967296),lo=bits>>>0;for(let i=0;i<4;i++){data[full-8+i]=(hi>>>(24-8*i))&255;data[full-4+i]=(lo>>>(24-8*i))&255;}const H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19],W=new Uint32Array(64),R=(v,k)=>(v>>>k)|(v<<(32-k));for(let o=0;o<full;o+=64){for(let i=0;i<16;i++){const p=o+i*4;W[i]=(data[p]<<24)|(data[p+1]<<16)|(data[p+2]<<8)|data[p+3];}for(let i=16;i<64;i++){const x=W[i-15],y=W[i-2];W[i]=(W[i-16]+(R(x,7)^R(x,18)^(x>>>3))+W[i-7]+(R(y,17)^R(y,19)^(y>>>10)))>>>0;}let[a,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const t1=(h+(R(e,6)^R(e,11)^R(e,25))+((e&f)^(~e&g))+K[i]+W[i])>>>0,t2=((R(a,2)^R(a,13)^R(a,22))+((a&b)^(a&c)^(b&c)))>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;}for(const[i,v]of[a,b,c,d,e,f,g,h].entries())H[i]=(H[i]+v)>>>0;}return H.map(x=>x.toString(16).padStart(8,"0")).join("");}
+function identity(s){const b=utf8(s);return{bytes:b.length,sha256:digest(b)};}return{identity,digest,utf8};
+ })();
+ const rawIdentity=utility.identity,need=(v,m)=>{if(!v)throw Error("fixed current3390 fixture executor: "+m)},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const packetPin={bytes:753888,sha256:"04317cb69621bb1003960628a0cb4ec8de9d7e3188683d2292b00fa74d825080"};
+ need(typeof input.packetRaw==="string"&&eq(rawIdentity(input.packetRaw),packetPin),"complete immutable runner and all17 fixtures");
+ const p=JSON.parse(input.packetRaw),source=input.source;
+ need(eq(rawIdentity(source),{bytes:11114946,sha256:"f4539917249bb2449ceeda894c4b279ffd68af88a96025bac85f30e4a72022d0"}),"entire exact current3390 source");
+ need(Number.isInteger(input.index)&&input.index>=0&&input.index<17&&p.complete_cases.length===17,"one fixed declared case index");
+ const case_=p.complete_cases[input.index],expected=p.complete_reference_results[input.index];
+ need(case_.name===expected.name,"case and independent-reference ordering");
+ const actualReference=eval("("+p.complete_reverse_reference+")")(case_);
+ need(eq(actualReference,expected.reference),"entire recomputed unchanged reference");
+ const immutable=new Set([source,p.complete_source_parser,p.complete_original_engine,p.complete_original_session,p.complete_tensor_capture,p.complete_original_byte_delta,p.complete_original_final_empty_Owner_reader]),memo=new Map();
+ function identity(value){if(typeof value==="string"&&immutable.has(value)){let found=memo.get(value);if(!found){found=rawIdentity(value);memo.set(value,found);}return found;}return rawIdentity(value);}
+ memo.set(source,rawIdentity(source));
+ const parsed=eval("("+p.complete_source_parser+")")(identity).strictSource(source);
+ need(parsed.functions===3390,"all complete current functions");
+ const run=eval("("+p.complete_runner+")"),delta=eval("("+p.complete_original_byte_delta+")"),captureTensor=eval("("+p.complete_tensor_capture+")"),observeEmptyOwner=eval("("+p.complete_original_final_empty_Owner_reader+")");
+ const report=run({definitions:parsed.definitions,engineCode:p.complete_original_engine,sessionCode:p.complete_original_session,case_,identity,delta,reference:expected.reference,captureTensor,observeEmptyOwner,wholeSourceIdentity:p.current_source,mode:"candidate",completeBoundSources:{source,proof:p.complete_current_source_proof},sourceParserCode:p.complete_source_parser,onProgress:input.onProgress});
+ need(eq(report.case,case_)&&eq(report.source,p.current_source)&&report.mode==="candidate","complete actual case and source binding");
+ return{report,execution:{case_index:input.index,case_name:case_.name,runner_packet:packetPin,runner:rawIdentity(p.complete_runner),engine:rawIdentity(p.complete_original_engine),session:rawIdentity(p.complete_original_session),capture:rawIdentity(p.complete_tensor_capture),reference:rawIdentity(JSON.stringify(expected.reference,null,2)+"\n"),source:p.current_source,native_executed:false,Torch_executed:false}};
+}
