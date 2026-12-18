@@ -23,6 +23,7 @@ UNIFIED_MATH_PROFILE ?= baseline
 UNIFIED_OUTPUT ?= build/unified-$(UNIFIED_MATH_PROFILE)-r126
 UNIFIED3294_OUTPUT ?= build/unified3294-r129
 UNIFIED3324_OUTPUT ?= build/unified3324-r133
+UNIFIED3335_OUTPUT ?= build/unified3335-r138
 UNIFIED_COMPILER ?= $(RANKN_COMPILER)
 UNIFIED_LINKER ?= $(RANKN_LINKER)
 COMPILER_SHA256 := c5a9c2b95a3061e080a21298f5b26000936ed9dac519690d845b0699a15744c6
@@ -88,6 +89,16 @@ unified3324-runtime:
 unified3324-source:
 	python3 -I -S -B tools/current_runtime/portable3324_r133_v1/compose.py \
 	  --output "$(UNIFIED3324_OUTPUT)"
+
+.PHONY: unified3335-runtime unified3335-source
+unified3335-runtime:
+	python3 -I -S -B tools/current_runtime/portable3335_r138_v1/build.py \
+	  --output "$(UNIFIED3335_OUTPUT)" \
+	  --compiler "$(UNIFIED_COMPILER)" --linker "$(UNIFIED_LINKER)"
+
+unified3335-source:
+	python3 -I -S -B tools/current_runtime/portable3335_r138_v1/compose.py \
+	  --output "$(UNIFIED3335_OUTPUT)"
 
 current-runtime: current-entropy-linker build/current-runtime/build.json build/current-runtime/heptatorch
 
