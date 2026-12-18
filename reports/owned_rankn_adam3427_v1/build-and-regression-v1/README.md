@@ -1,0 +1,9 @@
+# Actual 3449 regression and lifecycle evidence
+
+All observations in this directory use the 11246732-byte HIA candidate c83684ffa80add4aeaa894b2fb1615324305bbc9c6daaf8206a6a7af9b7db0eb and the independently paired 12660736-byte native image 3d4e735a463a852a3d358c431de0e3337c1bf6befaf0621670d759e8681a6944. They do not transfer the parent image's numerical qualification.
+
+The original 16-case optimizer comparison passed all 187 snapshots and 1962 frames; the original extended 68-case comparison passed all 408 snapshots and 3994 frames. Both kept their original tolerances, signed-zero rules, whole reference reports, and transport. The original five lifecycle cases passed 229 frames and 60 exact values. Six additional rank-5/rank-64 lifecycle cases passed 266 frames and 56 exact values, including None versus defined-zero gradients, independent moment states, version changes, public state reset/drop lifetimes, mixed groups and duplicates, add_group, retained refusal flags, and mutable maximum states with NaN. Complete actual reports, traces, process requests, terminals, streams, product manifests, and the lossless 53-file transport manifest are retained here.
+
+The adjacent counter-fallback audit retains all 214 reachable HIA function bodies and all original admission preconditions. Accepted total, graph, private, and gradient counts are bounded by UINT32_MAX. The maximum two-add sum is 12884901885, below 2^64. The audit documents all potentially error-producing predecessor branches and why none can set a new error before a successful added leaf/plain admission. A pre-existing nonzero error is never cleared.
+
+The 48 new fixed-Torch numerical cases and the original triple-matmul 16-case cross-function regression have separate evidence packages. This directory alone does not claim their completion, CE/NLL joint-image qualification, other dtypes, non-leaf high-rank parameters, arbitrary overlapping layouts, or full PyTorch coverage.
