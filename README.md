@@ -13,17 +13,24 @@ same native image. The new 48-case matrix compares 384 tensor snapshots and
 original evidence files are preserved in the complete, independently verified
 archive.
 
-The combined 3,466-function candidate includes the rank-n optimizer, class-index
-CE/NLL and Int64 argument-order repair. Its
-[actual complete HIA source check](tests/joint_training3466_v1/evidence/actual-H-source-v1/report.json)
-passes both component inverses, all SSA and call checks, and the original dense
-source grammar. Class-index CE/NLL numerical qualification remains open:
-the fixed 203-case reference exposed a first-gradient Version difference and
-non-finite-value differences, and the native observer requires its retained
-handle-lifetime corrections. The
-[complete native preparation and original failure records](tests/class_index_cross_entropy_v1/evidence/native-prepared-v2/publication-manifest.json)
-remain available while those implementation and observer corrections are
-validated. The combined candidate has not been promoted as a qualified runtime.
+The corrected 3,471-function joint candidate combines the rank-n optimizer,
+class-index CE/NLL and Int64 argument-order repair. Its
+[actual HIA source execution](tests/joint_training3471_v1/evidence/actual-H-source-v1/report.json)
+recovers both complete component sources and passes all SSA, call and dense
+source checks. The
+[resource-observed paired native build](tests/joint_training3471_v1/evidence/actual-H-paired-native-v1/publication-manifest.json)
+also passes: 30 compilation units per build, all 97 product byte identities and
+modes equal, and 81 original resource observations. The 12,734,464-byte image
+has SHA256 `06c37b7cd5300cbd17e0b13b734ee9f2d98c6b367a11b93a650c093fbd745f6f`.
+
+Class-index CE/NLL numerical qualification remains open. The corrected HIA
+source addresses first-gradient adoption, non-finite arithmetic and the rank1
+probability-target graph; the original 203-case reference and 12 rollback cases
+remain the numerical gate. The
+[retained original failures](tests/class_index_cross_entropy_v1/evidence/native-prepared-v2/publication-manifest.json)
+and [corrected source](tools/current_runtime/class_index_cross_entropy_v3/README.md)
+record that progression. The new joint image still requires its own complete
+numerical and lifetime regression before runtime promotion.
 
 The [F32 chain build guide](docs/building-f32-chains.md) documents the complete
 source prerequisites, paired-build entries, exact identities and output paths.
