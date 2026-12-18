@@ -21,7 +21,8 @@ OLD_GENERATED = OLD_REPOSITORY / "tools/current_runtime/successor_admission/comm
 OLD_DRIVER = HERE / "basis/bf/full_entry_resource.py"
 OLD_GENERATED_INVERSE = HERE / "basis/bf/generated-source-inverse.json"
 NOALIAS = HERE / "basis/noalias/source.py"
-INPUTS_SHA = "8f773c510e1c96ba3e9c99d6fbd1fc0d7a5cf8b459801d5cf5fcf96706373c44"
+RUNTIME_CALLBACK = HERE / "basis/actual-canonical/repository/tools/current_runtime/f64_factory3485_noalias_original35_v1/source_inverse.py"
+INPUTS_SHA = "3e7947a964adcd90ee0bc81147961f312c8cda3960868960a1896ce8aa08a206"
 SOURCE = dict(bytes=11598882, sha256="e48c4e1a0b19e42a98ac541ee863c3770221a0101f3f802d7306eddc5113a24d")
 PARENT = dict(bytes=11582524, sha256="bf03720529a4afca0dc18f7294f4b60e8335ec8c4c4ba3c87697a0dab3f262e8")
 OLDER_PARENT = dict(bytes=11582508, sha256="8c029f6c60b42868399a68e35f25742d3d593ad6635427e83d4c4cb6b65bb84f")
@@ -62,9 +63,12 @@ def configuration(bind=None):
     need(lock["schema"] == "heptatorch.final3485.noalias-resource37-inputs.v1"
          and lock["source"] == SOURCE and lock["parent"] == PARENT
          and lock["older_parent"] == OLDER_PARENT and lock["canonical"] == CANONICAL
+         and lock["actual_runtime_callback_files"] == 4 and lock["previous_E48_consumer_basis_files"] == 2
+         and lock["previous_E48_consumer_commit"] == "62661e0485bd1b5a3c6ceaaf1b5487e5dcaa8a1b"
+         and lock["runtime_callback_commit"] == "5ec79cdc2fcce42a62415a00554dc4e62ba20ff4"
          and lock["old_commit"] == "61d9f3b37191dbecc655984f13bdf01e18dd1753"
          and lock["noalias_commit"] == "92fb04548cb8d95c6eb9ec708099fff09b948503"
-         and lock["fixed_input_count"] == 188 and lock["original_noalias_controls_files"] == 1 and lock["previous_bf_source_paths"] == 164
+         and lock["fixed_input_count"] == 194 and lock["original_noalias_controls_files"] == 1 and lock["previous_bf_source_paths"] == 164
          and lock["noalias_source_paths"] == 20 and lock["previous_generated_and_test_files"] == 3
          and lock["previous_generated"] == PREVIOUS_GENERATED
          and lock["original149_input_contents_unchanged"] is True
@@ -72,11 +76,11 @@ def configuration(bind=None):
          and all(lock[k] is False for k in ("compiler_executed", "native_executed", "Torch_executed")),
          "complete independent source chain and all original dependency populations")
     rows = lock["files"]
-    need(len(rows) == len({r["path"] for r in rows}) == 188, "all fixed complete dependencies")
+    need(len(rows) == len({r["path"] for r in rows}) == 194, "all fixed complete dependencies")
     need({role: sum(r["role"] == role for r in rows) for role in
-          ("unchanged_bf_fixed_input", "fixed_noalias_source_input", "unchanged_bf_test_and_generated_input", "unchanged_noalias_controls")}
+          ("unchanged_bf_fixed_input", "fixed_noalias_source_input", "unchanged_bf_test_and_generated_input", "unchanged_noalias_controls", "fixed_actual_runtime_callback", "unchanged_E48_consumer_basis")}
          == {"unchanged_bf_fixed_input": 164, "fixed_noalias_source_input": 20,
-             "unchanged_bf_test_and_generated_input": 3, "unchanged_noalias_controls": 1}, "all previous sources and whole test producers")
+             "unchanged_bf_test_and_generated_input": 3, "unchanged_noalias_controls": 1, "fixed_actual_runtime_callback": 4, "unchanged_E48_consumer_basis": 2}, "all previous sources and whole test producers")
     for row in rows:
         path = Path(row["path"])
         need(not path.is_absolute() and ".." not in path.parts and path.as_posix() == row["path"]
@@ -106,7 +110,7 @@ def dependencies(bind=None):
                  and git(raw) == row["git_blob_sha1"], "whole fixed input and Git identity")
         result[str(path)] = dict(**identity(raw), git_blob_sha1=git(raw),
                                 physical={key: getattr(after, key) for key in FIELDS})
-    need(len(result) == 190, "all190 complete bridge input files")
+    need(len(result) == 196, "all196 complete bridge input files")
     return result
 
 
@@ -166,6 +170,22 @@ def validate_noalias_relation(proof):
 
 
 def validate_actual_inverse(report):
+    if report["schema"] == "heptatorch.f64-factory3485.complete3485-to800-inverse.v1":
+        need(report["source_sha256"] == SOURCE["sha256"] and report["source_bytes"] == SOURCE["bytes"]
+             and report["functions"] == 3485 and report["canonical_source_sha256"] == CANONICAL["sha256"]
+             and report["canonical_bytes"] == CANONICAL["bytes"] and report["canonical_functions"] == 800,
+             "the actual runtime callback describes the full E48 source and canonical800")
+        need(len(report["modified"]) == 100 and len(report["added"]) == 2685
+             and not (set(report["modified"]) & set(report["added"])) and report["unchanged_functions"] == 700,
+             "the complete actual runtime function inventory")
+        need(all(report[k] is True for k in ("all_68_original_numerical_bodies_byte_identical",
+             "whole_actual_to_original800_source_chain_verified", "whole_forward_roundtrip_verified",
+             "source_inverse_is_textual_ancestry_not_automatic_behavior_equivalence")),
+             "all whole runtime inverse, forward and original numerical-body predicates")
+        need(all(report[k] is False for k in ("compiler_executed", "Torch_executed",
+             "native_execution_performed", "numerical_qualification_transferred", "full_pytorch_rewrite_complete")),
+             "runtime source evidence does not transfer any execution qualification")
+        return report
     need(report["schema"] == "heptatorch.final3485.noalias-resource37-canonical-inverse.v1"
          and report["source"] == SOURCE and report["parent"] == PARENT
          and report["older_parent"] == OLDER_PARENT and report["canonical"] == CANONICAL
@@ -205,6 +225,17 @@ def verify(actual, bind=None):
     return canonical, report
 
 
+def runtime_callback(bind=None):
+    # Every physical dependency is independently present in the complete input lock.
+    value = module(RUNTIME_CALLBACK, bind, "fixed_actual_E48_runtime_canonical_callback")
+    need(value.SOURCE == SOURCE["sha256"] and value.CANONICAL == CANONICAL["sha256"],
+         "the exact published callback uses actual E48, never BF")
+    need(identity(read(RUNTIME_CALLBACK, bind=bind)) == dict(bytes=3374,
+         sha256="46d85c1b34908fc605998a3497589a67016aabb1bcb43de8504a1e77326f6ed9"),
+         "the complete published actual callback body")
+    return value
+
+
 def source_context(rt, bind):
     need(callable(bind) and all(callable(getattr(rt, name, None)) for name in
          ("actual_source", "restore_canonical", "read")), "whole actual runtime source and original reader APIs")
@@ -217,6 +248,13 @@ def source_context(rt, bind):
     validate_noalias_relation(current_relation)
     canonical, runtime_inverse = rt.restore_canonical(actual, bind)
     validate_actual_inverse(runtime_inverse)
+    need(runtime_inverse["schema"] == "heptatorch.f64-factory3485.complete3485-to800-inverse.v1",
+         "the actual runtime exposes the newly published E48 callback contract")
+    callback = runtime_callback(bind)
+    callback_canonical, callback_report = callback.verify(actual, bind)
+    validate_actual_inverse(callback_report)
+    need(callback_canonical == canonical and callback_report == runtime_inverse,
+         "every actual runtime callback field equals its independently executed complete fixed producer")
     direct_canonical, direct = verify(actual, bind)
     need(canonical == direct_canonical and identity(canonical) == CANONICAL,
          "caller and independent complete canonical800 inverse agree byte for byte")
@@ -242,6 +280,10 @@ def source_context(rt, bind):
 
     relation = dict(actual_source=SOURCE, explicit_BF_subject=PARENT,
         older_8c_subject=OLDER_PARENT, canonical=CANONICAL,
+        actual_runtime_callback=dict(bytes=3374, sha256="46d85c1b34908fc605998a3497589a67016aabb1bcb43de8504a1e77326f6ed9"),
+        actual_runtime_callback_commit="5ec79cdc2fcce42a62415a00554dc4e62ba20ff4",
+        complete_actual_runtime_callback_report_equal=True,
+        all_four_actual_runtime_callback_inputs_bound=True,
         actual_noalias_relation_and_static_gates=current_relation,
         complete_noalias_inverse=reverse, caller_actual_canonical_inverse=runtime_inverse,
         independent_actual_canonical_inverse=direct,
@@ -249,7 +291,7 @@ def source_context(rt, bind):
         old_BF_implementation_and_164_inputs_byte_exact=True,
         old149_input_contents_and_all_old_predicates_preserved=True,
         historical_rejected_parent_not_declared_native_equivalent=True)
-    need(dependencies(bind) == before, "all190 source inputs unchanged through the full source relation")
+    need(dependencies(bind) == before, "all196 source inputs unchanged through the full source relation")
     return old, noalias, ExplicitBFSubject(), actual, parent, canonical, relation, calls, before
 
 
@@ -264,6 +306,12 @@ def validate_result(result, old):
          and result["normal_result_owner_family_conditions_preserved"] is True,
          "distinct actual source and complete old proof with all conditions")
     relation = result["source_relation"]
+    need(relation["actual_runtime_callback"] == dict(bytes=3374,
+         sha256="46d85c1b34908fc605998a3497589a67016aabb1bcb43de8504a1e77326f6ed9")
+         and relation["actual_runtime_callback_commit"] == "5ec79cdc2fcce42a62415a00554dc4e62ba20ff4"
+         and relation["complete_actual_runtime_callback_report_equal"] is True
+         and relation["all_four_actual_runtime_callback_inputs_bound"] is True,
+         "the complete actual canonical callback is bound and actually compared")
     validate_noalias_relation(relation["actual_noalias_relation_and_static_gates"])
     validate_actual_inverse(relation["caller_actual_canonical_inverse"])
     validate_actual_inverse(relation["independent_actual_canonical_inverse"])
@@ -277,7 +325,7 @@ def validate_result(result, old):
     old.validate_result(result["complete_unchanged_BF_resource_proof"], c755)
     need(result["BF_subject_calls"] == dict(actual_source=1, restore_canonical=1),
          "the entire old BF proof actually consumed and restored its full subject")
-    need(len(result["complete_inputs_before"]) == 190
+    need(len(result["complete_inputs_before"]) == 196
          and result["complete_inputs_before"] == result["complete_inputs_after"],
          "all physical inputs completely reread after the actual proof")
     need(all(result[k] is False for k in ("actual_cold_profile_admitted", "compiler_executed",

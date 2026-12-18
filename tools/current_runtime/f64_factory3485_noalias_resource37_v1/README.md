@@ -1,54 +1,21 @@
-# E48 complete resource source proof
+# E48 resource proof with the actual canonical callback
 
-The actual input is the complete11,598,882-byte E48 aggregate. This additional
-layer proves its public-60029 specialization and original static gates, restores
-the complete BF parent, then executes the unchanged BF→8c→canonical800 resource
-proof. The BF and8c aggregates are explicit historical proof subjects; neither is
-presented as the actual root or as an executable equivalent of a rejected build.
+This version binds the exact callback published at `5ec79cdc2fcce42a62415a00554dc4e62ba20ff4` and its four complete physical inputs. It accepts the actual runtime report schema, independently executes that same fixed callback and compares every report field and every canonical byte. The separate E48 → BF → 8c → canonical800 proof still executes in full.
 
-`source_paths()` returns190 whole physical inputs: the producer and lock,164
-unchanged BF sources,20 fixed noalias sources, the unchanged noalias controls and
-three previous test/generated-reader inputs. The full replay binds198 files,
-including all170 previous inputs and the original149 input contents.
+The complete 26,920-byte producer has a seven-edit inverse restoring the previous 22,983-byte consumer. The previous producer and input lock are preserved as fixed basis files. No HIA source, old BF resource predicate, Owner/family/normal-result condition, original numerical population or budget changes.
 
-## APIs
+## API and deployment
 
-* `verify(actual, bind=None)` returns all canonical800 bytes and a complete E48
-  inverse report. It performs the actual E48→BF inverse/forward and the unchanged
-  BF canonical callback. It does not admit a cold profile.
-* `resource_original_domain(rt, bind)` consumes the actual whole runtime source,
-  proves the noalias relation and executes the unchanged complete BF resource
-  proof with an explicitly named BF subject.
-* `resource_half_audit_path(actual, canonical, rt, bind)` checks both complete
-  supplied maps against actual E48/canonical bytes, then executes the entire old
-  half audit. All original Owner/family/normal-result conditions remain required.
-* `derive(raw, rewrite)` accepts only the full25,331-byte BF-generated reader and
-  replaces two whole functions, recording their complete inverse. The original
-  `runtime(bind)` admission call and every other whole definition remain intact.
+`source_paths()` returns 196 exact physical files. Copy every file with its full relative path, bytes and mode. `resource_original_domain(rt, bind)` and `resource_half_audit_path(actual, canonical, rt, bind)` keep their previous signatures. The runtime must supply the complete E48 source and the actual `complete3485-to800-inverse.v1` report from the fixed callback. Old BF or partial reports are rejected.
 
-The current `rt.restore_canonical` contract is the explicit E48 schema returned by
-this package's `verify`. A separately published canonical callback needs an
-explicit integration layer and complete source binding; an old BF report cannot
-stand in for an E48 report.
+`runtime_callback(bind)` loads the fixed actual callback. `verify(actual, bind=None)` remains an additional independent ancestry proof and returns its explicitly different report schema; it is not substituted for the actual runtime callback. `derive(raw, rewrite)` retains the complete prior BF-generated reader, its real `runtime(bind)` loader, every other generated definition and the inverse of the two changed functions.
 
-## Actual source replay
+## Separate actual source result
 
-The first complete replay has authoritative exit0,158.02459602299496 seconds,
-565,456 KiB maximum child RSS,1,740 stdout bytes and empty stderr, both at EOF.
-It executed37 obligations(10 relations+27 retained functions),five fusion
-relations,twelve command domains and the complete half audit. All198 inputs were
-unchanged. The unchanged32 original refusals,36 BF refusals and11 noalias refusals
-passed, as did32 additional source/identity/qualification refusals.
+The new full replay completed with exit 0 in 205.00930044100096 seconds, maximum child RSS 570,672 KiB, 1,748 bytes of stdout and no stderr, both at EOF. All 204 physical input files were unchanged. All 37 obligations, five fusion relations, 12 command domains and the complete half audit were executed again.
 
-The complete report is556,510,470 bytes, SHA256
-`929c13d75d045ac75d9b09b0be392dcae95bed815182538456a4a5c3efdc5b4c`;
-its gzip is12,635,514 bytes, SHA256
-`31a9f632e20e25273e3b7956b11928bd3a884bd7e98abe2ff6afc0bc64c1775a`.
-The original300-second wall/CPU,4 GiB,one-CPU,nice10 process code is preserved by
-a complete inverse. The only supervisor edits select new filenames/output.
+The original 32 refusals, 36 BF refusals and 11 noalias refusals passed unchanged. The previous 32 noalias/interface conditions remain, with one explicit equivalent field mapping to the actual callback schema. Six additional callback refusals bring that set to 38. The entire test producer and supervisor retain their complete inverses, including the original 300-second wall/CPU, 4 GiB, one-CPU and nice-10 limits.
 
-No compiler,native image or Torch was executed or qualified. The original206
-inverses,221 inputs,33 source gates,35/16365 numerical population,F641124/1175,
-all numerical/resource budgets and real cold/profile admission remain separate
-requirements. Full originals and the failed initial derivation-check observation
-are retained in the evidence archive.
+The complete report is 556,502,260 bytes, SHA256 `3741ee7db902c232f0c81db0a4b68e985092f4e46a17e2981f5d264a6ca70baf`. Its gzip is 12,626,369 bytes, SHA256 `41da8883c787177558aaa1e3545e74761aeb96ce53fc4991d3c77dd48cf1dc06`.
+
+This is source evidence. No compiler, native program or Torch was executed. No cold pair, original 7, original 33, full 35/16365 or F64 1124/1175 qualification is inferred. The complete 206 inverses, 221 inputs, real profile admission and original numerical/resource budgets remain required at materialization.
