@@ -1,0 +1,61 @@
+{
+  "schema": "heptatorch.training-rankn3271.original257.controller-inverse.v1",
+  "basis": {
+    "bytes": 3318,
+    "sha256": "f64aa5a09fa9953ce37add017c4eb717ea444f8a31dbfb828730a1f0ed6f948f"
+  },
+  "derived": {
+    "bytes": 4597,
+    "sha256": "9a0fdaf5754a016d038183149e5323e02e649de203189106cc85b2ec6cf3b182"
+  },
+  "edits": [
+    {
+      "before": "CFG=json.loads(sys.stdin.read())",
+      "after": "CFG=json.loads(sys.stdin.read())\nassert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode\nHERE=Path(__file__).resolve().parent\nsys.path.insert(0,str(HERE))\nimport source_check\nsource_inputs_before=source_check.source_inputs()",
+      "count": 1
+    },
+    {
+      "before": "(R/'controller.py').write_text(CFG.pop('controller_code'))",
+      "after": "source_check.validate_configuration(CFG)\nassert CFG['controller_code']==read(Path(__file__)).decode('utf-8')\n(R/'controller.py').write_text(CFG.pop('controller_code'))",
+      "count": 1
+    },
+    {
+      "before": "paired=read(CFG['paired_identity_path']);assert pin(paired)==CFG['paired_identity']\n(R/'paired-build-identity.json').write_bytes(paired)\nq=json.loads(paired)\nassert q['status']=='PASS_COMPLETE_PAIRED_COLD_BUILD_ONLY' and q['actual_terminal']['exit_code']==0\nassert q['source']['sha256']==CFG['identity']['source_sha256'] and q['native']['sha256']==CFG['identity']['native_sha256']\nassert q['functions']==CFG['identity']['functions'] and q['math_profile']==CFG['identity']['math_profile']",
+      "after": "admission=source_check.admission_module()\nprofile_raw=read(CFG['profile_path'])\nassert pin(profile_raw)['sha256']==CFG['profile_sha256']\ncold_before=admission.admit(Path(CFG['paired']),Path(CFG['profile_path']),CFG['profile_sha256'])\nsave(R/'complete-cold-before.json',cold_before)\n(R/'observed-execution-profile.json').write_bytes(profile_raw)\nq=json.loads(profile_raw)\nassert q['source']==cold_before['source'] and q['native']==cold_before['native']\nassert q['functions']==3271 and q['math_profile']=='avx2_ha'\nCFG['build']=str(Path(CFG['paired'])/'native-first')\nCFG['identity']=dict(math_profile=q['math_profile'],functions=q['functions'],source_sha256=cold_before['source']['sha256'],native_sha256=cold_before['native']['sha256'])",
+      "count": 1
+    },
+    {
+      "before": "assert read(process)==raw and pin(read(script))==CFG['runner'] and read(CFG['paired_identity_path'])==paired",
+      "after": "assert read(process)==raw and pin(read(script))==CFG['runner'] and read(CFG['profile_path'])==profile_raw\ncold_after=admission.admit(Path(CFG['paired']),Path(CFG['profile_path']),CFG['profile_sha256'])\nsave(R/'complete-cold-after.json',cold_after)\nassert cold_after==cold_before\nassert source_check.source_inputs()==source_inputs_before\nsave(R/'complete-source-inputs.json',source_inputs_before)",
+      "count": 1
+    },
+    {
+      "before": "save(R/'report.json',summary)",
+      "after": "summary.update(schema='heptatorch.training-rankn3271.original257.complete-native.v1',complete_original_generic_controller_unchanged=True,complete_original_fixture_and_reference_predicates_unchanged=True,complete_cold_before=pin(read(R/'complete-cold-before.json')),complete_cold_after=pin(read(R/'complete-cold-after.json')),complete_original_controller_inverse=True,all_complete_inputs_unchanged=True)\nsave(R/'report.json',summary)",
+      "count": 1
+    }
+  ],
+  "original_request": {
+    "ref": "85d03be5fdc636b4cdc908e69d3c421692e46982",
+    "path": "reports/unified3227_original257_r127_v1/original-request.json",
+    "bytes": 8239,
+    "sha256": "48aac11fa82460925af49fe749c042028babf010f6bb2a77b73588d71f3f9121"
+  },
+  "entire_original_generic_runner_unchanged": {
+    "bytes": 9435,
+    "sha256": "00334e7153f09da0f00e68fd0fcdcf4261c8d4afd11f6ac2d4ee9dd5276f83bc"
+  },
+  "original_resource_limits": {
+    "host": "desktop",
+    "timeout_seconds": 23000,
+    "memory_max_bytes": 3221225472,
+    "cpu_quota_percent": 200,
+    "nice": 10,
+    "cwd": "/data",
+    "controller_timeout_seconds": 21600,
+    "per_group_timeout_seconds": 7200,
+    "initial_disk_reserve_bytes": 2147483648
+  },
+  "candidate_ELF_predicted": false,
+  "native_executed": false
+}
