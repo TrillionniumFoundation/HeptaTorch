@@ -1,28 +1,15 @@
-# Actual Python source gate for the complete 3424-function HIA source
+# Actual CPython source validation for the fixed 3424 aggregate
 
-**Actual result: source composition, original source checks, and the 62-unit partition passed.**
+GitHub Actions run [50327432791](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50327432791), job 155245926983, completed successfully at source commit `c5bc57e7899fb8042b5326f9e1acfa76d446209e`.
 
-GitHub Actions run [50297516526](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50297516526), source job155142910233, executed the immutable source-gate commit d7c2f9ab11b541a48a736b31dcc96dadd998b899. All eight job steps completed successfully.
+The runner used CPython 3.12 to compose the entire 11,231,517-byte HIA aggregate `a0eb42f72a0534fd5b64c8a8adc5b3618e5b21db13a100de6f03d66e9a121d94`, execute the original block, SSA, call and declaration checks, retain the expected original 65-unit refusal under the unchanged 64-object limit, and validate the packed 62-unit representation with the independent original source checker. The recorded aggregate contains 3,424 core functions, 37,355 blocks and 158,241 instructions. All original source, compiler, linker and stack budgets remain fixed.
 
-## Complete received output
+The root received the complete job log and independently reconstructed all 20 original proof streams from all 49 ordered encoded chunks. Every chunk hash, whole compressed hash, zlib end, checksum, original length and original SHA-256 was checked. The separate complete data reader passed 393 checks across the exported composition, complete input identities, 65 original unit records, 62 accepted unit records, four complete process outputs and source reports. The original reports under `original/` retain their exact bytes, including the expected refusal stderr.
 
-The final official log contains all49 original compressed chunks for all20 source-proof members. The complete received members total 1,400,608 bytes. The decoder verifies every chunk hash, original order, text extent, complete compressed identity, zlib EOF and checksum, and full decoded byte identity. No report is reconstructed from a summary.
+The official metadata and upload record agree on artifact 17249685747, 15,505,886 bytes, ZIP SHA-256 `884cc6bd4f340276aa561dd6652e0eaf13a1abb773fdc8db38caf7ae17fd7422`. The root recovered proof bytes from the complete log; it did not download this ZIP. The job log and official metadata are included for that distinction.
 
-The root review then completes196 checks against the independently frozen producer configuration and complete partition plan. It verifies all21 original fixed inputs, both complete composition and gate reports, all62 complete emitted unit identities and signature counts, both original source-check reports, and all four child process receipts with their entire stdout/stderr.
+The two JavaScript reader functions are data-only replay programs. Instantiate the identity and zlib helper bodies with `new Function(text)()`, pass the complete saved log/API evidence to the transport reader, and then pass the resulting complete file map to the semantic reader. Full root execution identities and timings are in `root-execution.json`.
 
-## Established results
+## Qualification
 
-- Whole source: 11,231,760 bytes, SHA256 fe13b79194639806fbb6c2cb005ea4ce9ab0db8cbb1577215d4c718963f9d11e.
-- 3,424 core functions; all3,394 original ABIs and function ordering preserved. The unchanged original body roster contains3,389 functions; five full bodies are replaced and30 functions appended through six exact whole-source transactions.
-- Complete native-unit source accounting: 3,452 definitions and3,435 exports, with37,355 blocks and158,241 instructions.
-- The original65-unit partition was actually run and correctly refused by the unchanged64-object limit. The new62-unit partition and independent source check passed under the same original budgets.
-- Each original child retained600-second supervision, Python isolation, full process streams and EOF checks. The expected refusal exited1; composition, packed partition and independent source checking exited0.
-- The exact original grouping change retains both full forward and inverse derivations.
-
-Official artifact17232729457 is 15,506,057 bytes with ZIP digest17018d92b984246fa549343e25a8a2fc2ab59bb227c80c8be0c431433a5abb4a. The independent official API, final upload receipt, exact run/job/head and complete23-file source-publication tree bindings agree.
-
-## Scope
-
-The complete20 proof members were received through the final original job log. The artifact ZIP itself was not downloaded in this receipt. These results establish actual Python execution of the source composition and partition checks. The compiler, linker, target native application and Torch reference were not executed by this source job.
-
-The native3424 job and application lifecycle cases have their own evidence. Public qualification remains HOLD; this source result does not count as full subsystem acceptance or completion of the full PyTorch rewrite.
+This is actual Python source validation of the fixed a0eb 3424 aggregate. The compiler, linker, HIA native executable and Torch were not executed by this source job. Their separate queued workflows retain their own requirements. This result does not qualify the newer 3434 aggregate or establish a complete PyTorch replacement.
