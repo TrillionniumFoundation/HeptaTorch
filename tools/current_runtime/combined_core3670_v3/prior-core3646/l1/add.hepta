@@ -1,0 +1,166 @@
+fn l1loss3595_tensor(s:mutbuf,input:u64,target:u64,reduction:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,input:u64,target:u64,reduction:u64)
+  max_reduction:u64 = const() {"value":2}
+  accepted_reduction:bool = compare.le(reduction,max_reduction)
+  branch accepted_reduction input_type(s,input,target,reduction) invalid(s)
+block input_type(ins:mutbuf,inx:u64,intarget:u64,inred:u64)
+  input_valid:u64 = call(ins,inx) {"function":"valid_f32"}
+  input_zero:u64 = const() {"value":0}
+  input_ok:bool = compare.ne(input_valid,input_zero)
+  branch input_ok target_type(ins,inx,intarget,inred) failed()
+block target_type(ts:mutbuf,tx:u64,ty:u64,tr:u64)
+  target_valid:u64 = call(ts,ty) {"function":"valid_f32"}
+  target_zero:u64 = const() {"value":0}
+  target_ok:bool = compare.ne(target_valid,target_zero)
+  branch target_ok subtract(ts,tx,ty,tr) failed()
+block subtract(ds:mutbuf,dx:u64,dy:u64,dr:u64)
+  sub_operation:u64 = const() {"value":2}
+  difference:u64 = call(ds,sub_operation,dx,dy) {"function":"binary"}
+  sub_zero:u64 = const() {"value":0}
+  sub_ok:bool = compare.ne(difference,sub_zero)
+  branch sub_ok absolute(ds,difference,dr) failed()
+block absolute(as:mutbuf,ad:u64,ar:u64)
+  abs_operation:u64 = const() {"value":26}
+  absolute_value:u64 = call(as,abs_operation,ad) {"function":"unary"}
+  abs_zero:u64 = const() {"value":0}
+  abs_ok:bool = compare.ne(absolute_value,abs_zero)
+  branch abs_ok reduction_kind(as,absolute_value,ar) failed()
+block reduction_kind(ks:mutbuf,kv:u64,kr:u64)
+  none:u64 = const() {"value":0}
+  unreduced:bool = compare.eq(kr,none)
+  branch unreduced result(kv) aggregate(ks,kv,kr)
+block aggregate(rs:mutbuf,rv:u64,rr:u64)
+  mean:u64 = const() {"value":1}
+  is_mean:bool = compare.eq(rr,mean)
+  mean_operation:u64 = const() {"value":8}
+  sum_operation:u64 = const() {"value":7}
+  reduction_operation:u64 = select(is_mean,mean_operation,sum_operation)
+  reduced:u64 = call(rs,reduction_operation,rv) {"function":"reduce"}
+  ret(reduced)
+block result(value:u64)
+  ret(value)
+block invalid(xs:mutbuf)
+  bad_reduction:u64 = const() {"value":7}
+  rejected:u64 = call(xs,bad_reduction) {"function":"terror"}
+  ret(rejected)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
+fn l1loss3595_emit(s:mutbuf,o:mutbuf,at:u64,result:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,o:mutbuf,at:u64,result:u64)
+  zero:u64 = const() {"value":0}
+  error:u64 = call(s,zero) {"function":"getw"}
+  okay:bool = compare.eq(error,zero)
+  selected:u64 = select(okay,result,zero)
+  opcode:u64 = const() {"value":60120}
+  opcode_write:u64 = call(o,at,opcode) {"function":"putw"}
+  eight:u64 = const() {"value":8}
+  error_at:u64 = int.add.wrap(at,eight)
+  error_write:u64 = call(o,error_at,error) {"function":"putw"}
+  sixteen:u64 = const() {"value":16}
+  result_at:u64 = int.add.wrap(at,sixteen)
+  result_write:u64 = call(o,result_at,selected) {"function":"putw"}
+  twentyfour:u64 = const() {"value":24}
+  payload_at:u64 = int.add.wrap(at,twentyfour)
+  payload_write:u64 = call(o,payload_at,zero) {"function":"putw"}
+  thirtytwo:u64 = const() {"value":32}
+  next:u64 = int.add.wrap(at,thirtytwo)
+  ret(next)
+end
+fn l1loss3595_command(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
+  payload_zero:u64 = const() {"value":0}
+  response_space:u64 = call(s,o,at,payload_zero) {"function":"rankn_response_space"}
+  space_zero:u64 = const() {"value":0}
+  space_ok:bool = compare.ne(response_space,space_zero)
+  branch space_ok header(r,o,s,rec,at) no_space(at)
+block header(hr:readbuf,ho:mutbuf,hs:mutbuf,hrec:u64,hat:u64)
+  eight:u64 = const() {"value":8}
+  version_at:u64 = int.add.wrap(hrec,eight)
+  version:u64 = call(hr,version_at) {"function":"getr"}
+  sixteen:u64 = const() {"value":16}
+  format_at:u64 = int.add.wrap(hrec,sixteen)
+  format:u64 = call(hr,format_at) {"function":"getr"}
+  one:u64 = const() {"value":1}
+  version_ok:bool = compare.eq(version,one)
+  format_ok:bool = compare.eq(format,one)
+  header_ok:bool = bool.and(version_ok,format_ok)
+  branch header_ok reserved(hr,ho,hs,hrec,hat) invalid(ho,hs,hat)
+block reserved(rr:readbuf,ro:mutbuf,rs:mutbuf,rrec:u64,rat:u64)
+  forty_eight:u64 = const() {"value":48}
+  first_at:u64 = int.add.wrap(rrec,forty_eight)
+  first_reserved:u64 = call(rr,first_at) {"function":"getr"}
+  fifty_six:u64 = const() {"value":56}
+  second_at:u64 = int.add.wrap(rrec,fifty_six)
+  second_reserved:u64 = call(rr,second_at) {"function":"getr"}
+  reserved_words:u64 = bit.or(first_reserved,second_reserved)
+  reserved_zero:u64 = const() {"value":0}
+  reserved_ok:bool = compare.eq(reserved_words,reserved_zero)
+  branch reserved_ok reduction(rr,ro,rs,rrec,rat) invalid(ro,rs,rat)
+block reduction(dr:readbuf,do:mutbuf,ds:mutbuf,drec:u64,dat:u64)
+  forty:u64 = const() {"value":40}
+  reduction_at:u64 = int.add.wrap(drec,forty)
+  reduction_value:u64 = call(dr,reduction_at) {"function":"getr"}
+  two:u64 = const() {"value":2}
+  reduction_ok:bool = compare.le(reduction_value,two)
+  branch reduction_ok input(dr,do,ds,drec,dat,reduction_value) invalid(do,ds,dat)
+block input(ir:readbuf,io:mutbuf,is:mutbuf,irec:u64,iat:u64,ired:u64)
+  count_at:u64 = const() {"value":8}
+  initial_nodes:u64 = call(is,count_at) {"function":"getw"}
+  twenty_four:u64 = const() {"value":24}
+  input_at:u64 = int.add.wrap(irec,twenty_four)
+  input_handle:u64 = call(ir,input_at) {"function":"getr"}
+  input_node:u64 = call(is,input_handle) {"function":"rankn_lookup"}
+  input_zero:u64 = const() {"value":0}
+  valid_input:bool = compare.ne(input_node,input_zero)
+  branch valid_input target(ir,io,is,irec,iat,ired,initial_nodes,input_node) failure(io,is,iat)
+block target(tr:readbuf,to:mutbuf,ts:mutbuf,trec:u64,tat:u64,tred:u64,tfirst:u64,tinput:u64)
+  thirty_two:u64 = const() {"value":32}
+  target_at:u64 = int.add.wrap(trec,thirty_two)
+  target_handle:u64 = call(tr,target_at) {"function":"getr"}
+  target_node:u64 = call(ts,target_handle) {"function":"rankn_lookup"}
+  target_zero:u64 = const() {"value":0}
+  valid_target:bool = compare.ne(target_node,target_zero)
+  branch valid_target compute(to,ts,tat,tred,tfirst,tinput,target_node) failure(to,ts,tat)
+block compute(co:mutbuf,cs:mutbuf,cat:u64,cred:u64,cfirst:u64,cinput:u64,ctarget:u64)
+  loss:u64 = call(cs,cinput,ctarget,cred) {"function":"l1loss3595_tensor"}
+  loss_zero:u64 = const() {"value":0}
+  loss_ok:bool = compare.ne(loss,loss_zero)
+  branch loss_ok promote(co,cs,cat,cfirst,loss) failure(co,cs,cat)
+block promote(po:mutbuf,ps:mutbuf,pat:u64,pfirst:u64,ploss:u64)
+  published:u64 = call(ps,ploss) {"function":"publish_tensor"}
+  publish_zero:u64 = const() {"value":0}
+  publish_ok:bool = compare.ne(published,publish_zero)
+  branch publish_ok finish(po,ps,pat,pfirst,ploss) failure(po,ps,pat)
+block finish(zo:mutbuf,zs:mutbuf,zat:u64,zfirst:u64,zloss:u64)
+  public_result:u64 = call(zs,zloss,zfirst) {"function":"rankn_created_result"}
+  response:u64 = call(zs,zo,zat,public_result) {"function":"l1loss3595_emit"}
+  ret(response)
+block invalid(xo:mutbuf,xs:mutbuf,xat:u64)
+  format_error:u64 = const() {"value":7}
+  rejected:u64 = call(xs,format_error) {"function":"terror"}
+  jump failure(xo,xs,xat)
+block failure(fo:mutbuf,fs:mutbuf,fat:u64)
+  failure_zero:u64 = const() {"value":0}
+  failed_response:u64 = call(fs,fo,fat,failure_zero) {"function":"l1loss3595_emit"}
+  ret(failed_response)
+block no_space(unchanged_at:u64)
+  ret(unchanged_at)
+end
+fn l1loss3595_previous_command(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
+  opcode:u64 = call(r,rec) {"function":"getr"}
+  setter:u64 = const() {"value":60080}
+  getter:u64 = const() {"value":60081}
+  is_set:bool = compare.eq(opcode,setter)
+  is_get:bool = compare.eq(opcode,getter)
+  selected:bool = bool.or(is_set,is_get)
+  branch selected setting(r,o,s,rec,at,floor) previous(r,o,s,rec,at,floor)
+block setting(nr:readbuf,no:mutbuf,ns:mutbuf,nrec:u64,nat:u64,nfloor:u64)
+  result:u64 = call(nr,no,ns,nrec,nat,nfloor) {"function":"runtime_default_scalar_dtype_command"}
+  ret(result)
+block previous(pr:readbuf,po:mutbuf,ps:mutbuf,prec:u64,pat:u64,pfloor:u64)
+  inherited:u64 = call(pr,po,ps,prec,pat,pfloor) {"function":"default_scalar_previous_command"}
+  ret(inherited)
+end

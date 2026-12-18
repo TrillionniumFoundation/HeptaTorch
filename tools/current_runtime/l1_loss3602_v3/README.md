@@ -4,12 +4,14 @@ This package composes a 3,602-function HIA runtime from the complete 3,595-funct
 
 The public-loss wire publishes its result tensor before emitting metadata. Three local arithmetic helpers preserve the sign and payload of NaNs and the invalid-operation result of empty means: the L1 scalar subtraction calls the existing exact subtraction primitive, and L1 reduction calls the existing exact addition and division primitives. The local binary and reduction implementations retain the original allocation, layout and autograd recording. All other original arithmetic routes remain byte-for-byte unchanged. Complete inverses bind the old whole functions, composer, builder and verifier.
 
+The current descriptive interface is [interface-effective.json](interface-effective.json). It corrects the historical 3,599-function/prequalification metadata retained in the locked `interface.json` input. The original locked file remains byte-identical for build reproduction; the effective interface records the actual 3,602 functions, three local forward-math helpers and this exact public192 qualification.
+
 ## Reproduce the source
 
 Obtain the exact parent above using the checkout parent-source reproduction chain, then run:
 
 ```sh
-python3 tools/current_runtime/l1_loss3602_v3/compose.py --parent /absolute/path/to/parent3595.hepta --output /absolute/path/to/new-source-directory
+python3 -I -S -B tools/current_runtime/l1_loss3602_v3/compose.py --parent /absolute/path/to/parent3595.hepta --output /absolute/path/to/new-source-directory
 ```
 
 The composer checks all locked inputs, complete parent reconstruction, the function population, call ABI, dense parser, DAG, SSA slots and the original negative controls. The frozen build inputs are in this directory. The exact H execution controller and requests are retained under `evidence/`.
