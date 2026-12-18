@@ -1,0 +1,23 @@
+{
+  "raw": "#!/usr/bin/env python3\n\"\"\"Verify each full original builder inverse and unchanged resource limits.\"\"\"\nimport ast,hashlib,json\nfrom pathlib import Path\nHERE=Path(__file__).resolve().parent\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef need(v,m):\n    if not v:raise ValueError(m)\ndef main():\n    record=json.loads((HERE/\"build-controller-derivations.json\").read_bytes())\n    need(len(record[\"records\"])==4,\"both complete layers of original builders\")\n    results=[]\n    for row in record[\"records\"]:\n        raw=(HERE/row[\"basis\"]).read_bytes();new=(HERE/row[\"target\"]).read_bytes()\n        need(pin(raw)==row[\"original\"] and pin(new)==row[\"derived\"],\"whole builder identities\")\n        text=raw.decode()\n        for change in row[\"changes\"]:\n            need(text.count(change[\"before\"])==change[\"count\"],\"exact forward replacement count\")\n            text=text.replace(change[\"before\"],change[\"after\"])\n        need(text.encode()==new,\"entire derived builder\")\n        for change in reversed(row[\"changes\"]):\n            need(text.count(change[\"after\"])==change[\"count\"],\"exact inverse count\")\n            text=text.replace(change[\"after\"],change[\"before\"])\n        need(text.encode()==raw,\"whole original builder recovered\")\n        before=ast.parse(raw);after=ast.parse(new)\n        for var in (\"BAD\",\"LIMITS\",\"RESOURCE\",\"SUPERVISOR\"):\n            def assignment(tree):\n                return [ast.dump(n.value,include_attributes=False) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id==var for t in n.targets)]\n            need(assignment(before)==assignment(after),\"original \"+var+\" retained\")\n        results.append(dict(target=row[\"target\"],original=row[\"original\"],derived=row[\"derived\"],complete_inverse=True))\n    print(json.dumps(dict(status=\"PASS_COMPLETE_ORIGINAL_BUILD_AND_RESOURCE_INVERSES\",records=results,original_limits_and_failure_predicates_unchanged=True),sort_keys=True))\nif __name__==\"__main__\":main()\n",
+  "changes": [
+    {
+      "before": "len(record[\"records\"])==2",
+      "after": "len(record[\"records\"])==4",
+      "count": 1
+    },
+    {
+      "before": "both original builders",
+      "after": "both complete layers of original builders",
+      "count": 1
+    }
+  ],
+  "original": {
+    "bytes": 1975,
+    "sha256": "8554ce16a88ff0650960db6469e8118d9d8131fe0c6d6c3b471cdae80f054dfa"
+  },
+  "derived": {
+    "bytes": 1994,
+    "sha256": "467d54178af4cb258bda55c14557358cf60370c8525595bd4f5c636bce808b66"
+  }
+}

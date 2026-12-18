@@ -1,0 +1,9 @@
+# Adagrad complete build and reference source preparation
+
+The admitted 3633-function aggregate is 11718419 bytes, SHA256 de0f20d8118312b241c916ee3c9a6a91502ec57916398749217b8bdd6c413577. Its source-only publication is commit 9ae05d7a8ecc24aa2e29976f282fc679063686f0. The complete 3595 parent is reversible byte for byte; only the two optimizer dispatch/audit bodies are wrapped, and every other original function remains unchanged.
+
+This package preserves all 37 complete native-build inputs, including the eight exact frozen builder files read from the qualified 877b parent build. The old build and resource controllers are retained whole, with complete forward and reverse derivations. The original tool pins, phase and resource limits, and terminal/stream checks are unchanged. Primary actually passed the complete build-source gate and complete source partition: 3633 functions, 32 units. H separately passed the same complete build-source gate. These are source results; they do not grant native numerical qualification.
+
+The separate 14-file fixed-reference package is frozen for 48 finite dense Adagrad cases, 384 normal cycles, and 3450 planned snapshots. Primary and H source gates independently require the complete dtype/options product, ordinary None/zero/update paths, initial eager state, lazy state for added groups, group overrides, default scalar dtype changes, all source identities and three complete controller inverses. The actual fixed-reference and native observations are preserved separately when complete; this preparation manifest contains no numerical pass claim.
+
+The reference retains fourteen tensor fields. A separate public native comparison uses twelve exposed fields and complete stdin/stdout frames. Raw native storage and is_view are not asserted by this public interface, and original Owner qualification remains separate. Existing RMSprop and Adam matrices and fixed references are unchanged.

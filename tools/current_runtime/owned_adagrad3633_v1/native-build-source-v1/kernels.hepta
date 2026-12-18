@@ -1,0 +1,373 @@
+fn owned_adagrad_expected_mask(s:mutbuf,group:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,group:u64)
+  both:u64 = const() {"value":6}
+  ret(both)
+end
+fn owned_adagrad_mask_valid(mask:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(mask:u64)
+  zero:u64 = const() {"value":0}
+  both:u64 = const() {"value":6}
+  empty:bool = compare.eq(mask,zero)
+  initialized:bool = compare.eq(mask,both)
+  valid:bool = bool.or(empty,initialized)
+  one:u64 = const() {"value":1}
+  answer:u64 = select(valid,one,zero)
+  ret(answer)
+end
+fn owned_adagrad_scalar(dtype:u64,value:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(dtype:u64,value:u64)
+  f64:u64 = const() {"value":4}
+  wide:bool = compare.eq(dtype,f64)
+  branch wide unchanged(value) convert(value)
+block unchanged(uv:u64)
+  ret(uv)
+block convert(cv:u64)
+  narrow:u64 = call(cv) {"function":"narrow64"}
+  ret(narrow)
+end
+fn owned_adagrad_address(s:mutbuf,node:u64,index:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,index:u64)
+  dtype:u64 = call(s,node) {"function":"tensor_dtype"}
+  f64:u64 = const() {"value":4}
+  wide:bool = compare.eq(dtype,f64)
+  branch wide double(s,node,index) single(s,node,index)
+block double(ds:mutbuf,dn:u64,di:u64)
+  wide_address:u64 = call(ds,dn,di) {"function":"owned_rmsprop_f64_address"}
+  ret(wide_address)
+block single(fs:mutbuf,fn:u64,fi:u64)
+  narrow_address:u64 = call(fs,fn,fi) {"function":"owned_rankn_adam_address"}
+  ret(narrow_address)
+end
+fn owned_adagrad_initial_sum(s:mutbuf,parameter:u64,initial64:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,parameter:u64,initial64:u64)
+  node:u64 = call(s,parameter) {"function":"owned_rmsprop_parameter_moment"}
+  zero:u64 = const() {"value":0}
+  present:bool = compare.ne(node,zero)
+  branch present setup(s,node,initial64) failed()
+block setup(ss:mutbuf,sn:u64,sv:u64)
+  dtype:u64 = call(ss,sn) {"function":"tensor_dtype"}
+  value:u64 = call(dtype,sv) {"function":"owned_adagrad_scalar"}
+  pointer:u64 = call(ss,sn) {"function":"dptr"}
+  c8:u64 = const() {"value":8}
+  count:u64 = call(ss,pointer,c8) {"function":"owned_rmsprop_get_field"}
+  f64:u64 = const() {"value":4}
+  wide:bool = compare.eq(dtype,f64)
+  width:u64 = select(wide,c8,f64)
+  first:u64 = const() {"value":0}
+  jump loop(ss,sn,value,width,count,first)
+block loop(ls:mutbuf,ln:u64,lv:u64,lw:u64,lc:u64,li:u64)
+  more:bool = compare.lt(li,lc)
+  branch more fill(ls,ln,lv,lw,lc,li) done(ln)
+block fill(fs:mutbuf,fn:u64,fv:u64,fw:u64,fc:u64,fi:u64)
+  at:u64 = call(fs,fn,fi) {"function":"owned_adagrad_address"}
+  actual:u64 = call(fs,at) {"function":"object_address"}
+  written:u64 = call(fs,actual,fv,fw) {"function":"rmsprop_math_store_le"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(fi,one)
+  jump loop(fs,fn,fv,fw,fc,next)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+block done(result:u64)
+  ret(result)
+end
+fn owned_adagrad_save_state(s:mutbuf,key:u64,field:u64,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,key:u64,field:u64,node:u64)
+  sixteen:u64 = const() {"value":16}
+  displacement:u64 = int.mul.wrap(field,sixteen)
+  offset:u64 = int.add.wrap(sixteen,displacement)
+  saved_node:u64 = call(s,key,offset,node) {"function":"owned_rmsprop_put_field"}
+  descriptor:u64 = call(s,node) {"function":"dptr"}
+  c320:u64 = const() {"value":320}
+  generation:u64 = call(s,descriptor,c320) {"function":"owned_rmsprop_get_field"}
+  eight:u64 = const() {"value":8}
+  generation_offset:u64 = int.add.wrap(offset,eight)
+  saved_generation:u64 = call(s,key,generation_offset,generation) {"function":"owned_rmsprop_put_field"}
+  one:u64 = const() {"value":1}
+  ret(one)
+end
+fn owned_adagrad_initialize(s:mutbuf,key:u64,blob:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,key:u64,blob:u64)
+  c24:u64 = const() {"value":24}
+  oldmask:u64 = call(s,key,c24) {"function":"owned_rmsprop_get_field"}
+  zero:u64 = const() {"value":0}
+  present:bool = compare.ne(oldmask,zero)
+  branch present done() parameter(s,key,blob)
+block parameter(ps:mutbuf,pk:u64,pb:u64)
+  node:u64 = call(ps,pk) {"function":"getw"}
+  c8:u64 = const() {"value":8}
+  generation:u64 = call(ps,pk,c8) {"function":"owned_rmsprop_get_field"}
+  retained:u64 = call(ps,node,generation) {"function":"private_tensor_retain"}
+  pzero:u64 = const() {"value":0}
+  ready:bool = compare.ne(retained,pzero)
+  branch ready step(ps,pk,pb,node) failed()
+block step(ts:mutbuf,tk:u64,tb:u64,tp:u64)
+  step_node:u64 = call(ts) {"function":"owned_rmsprop_default_new_step"}
+  tzero:u64 = const() {"value":0}
+  has_step:bool = compare.ne(step_node,tzero)
+  branch has_step sum(ts,tk,tb,tp,step_node) failed()
+block sum(vs:mutbuf,vk:u64,vb:u64,vp:u64,vt:u64)
+  initial_offset:u64 = const() {"value":56}
+  initial:u64 = call(vs,vb,initial_offset) {"function":"owned_rmsprop_get_field"}
+  sum_node:u64 = call(vs,vp,initial) {"function":"owned_adagrad_initial_sum"}
+  vzero:u64 = const() {"value":0}
+  has_sum:bool = compare.ne(sum_node,vzero)
+  branch has_sum commit(vs,vk,vt,sum_node) failed()
+block commit(cs:mutbuf,ck:u64,ct:u64,cv:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  saved_step:u64 = call(cs,ck,one,ct) {"function":"owned_adagrad_save_state"}
+  saved_sum:u64 = call(cs,ck,two,cv) {"function":"owned_adagrad_save_state"}
+  mask_offset:u64 = const() {"value":24}
+  mask:u64 = const() {"value":6}
+  stored:u64 = call(cs,ck,mask_offset,mask) {"function":"owned_rmsprop_put_field"}
+  jump done()
+block done()
+  success:u64 = const() {"value":1}
+  ret(success)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
+fn owned_adagrad_eager(s:mutbuf,blob:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,blob:u64)
+  c8:u64 = const() {"value":8}
+  count:u64 = call(s,blob,c8) {"function":"owned_rmsprop_get_field"}
+  first:u64 = const() {"value":0}
+  jump loop(s,blob,count,first)
+block loop(ls:mutbuf,lb:u64,lc:u64,li:u64)
+  more:bool = compare.lt(li,lc)
+  branch more initialize(ls,lb,lc,li) done()
+block initialize(is:mutbuf,ib:u64,ic:u64,ii:u64)
+  entry:u64 = call(is,ib,ii) {"function":"owned_rmsprop_entry_at"}
+  key:u64 = call(is,ib,entry) {"function":"owned_rmsprop_key"}
+  initialized:u64 = call(is,key,ib) {"function":"owned_adagrad_initialize"}
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.ne(initialized,zero)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ii,one)
+  branch valid loop(is,ib,ic,next) failed()
+block done()
+  success:u64 = const() {"value":1}
+  ret(success)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
+fn owned_adagrad_create(r:readbuf,s:mutbuf,kind:u64,defaults:u64,groups:u64,limit:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,s:mutbuf,kind:u64,defaults:u64,groups:u64,limit:u64)
+  handle:u64 = call(r,s,kind,defaults,groups,limit) {"function":"owned_adagrad_create_base"}
+  zero:u64 = const() {"value":0}
+  made:bool = compare.ne(handle,zero)
+  branch made state(s,handle) failed()
+block state(ss:mutbuf,sh:u64)
+  blob:u64 = call(ss,sh) {"function":"owned_adagrad_blob"}
+  initialized:u64 = call(ss,blob) {"function":"owned_adagrad_eager"}
+  szero:u64 = const() {"value":0}
+  valid:bool = compare.ne(initialized,szero)
+  branch valid done(sh) failed()
+block done(result:u64)
+  ret(result)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
+fn owned_adagrad_step_value(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  dtype:u64 = call(s,node) {"function":"tensor_dtype"}
+  f64:u64 = const() {"value":4}
+  wide:bool = compare.eq(dtype,f64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  width:u64 = select(wide,eight,f64)
+  flag:u64 = select(wide,one,zero)
+  at:u64 = call(s,node,zero) {"function":"taddr"}
+  actual:u64 = call(s,at) {"function":"object_address"}
+  old:u64 = call(s,actual,width) {"function":"rmsprop_math_load_le"}
+  updated:u64 = call(old,one,flag) {"function":"rmsprop_math_step_word"}
+  written:u64 = call(s,actual,updated,width) {"function":"rmsprop_math_store_le"}
+  branch wide double(updated) single(updated)
+block double(dv:u64)
+  ret(dv)
+block single(fv:u64)
+  scalar:u64 = call(fv) {"function":"widen32"}
+  ret(scalar)
+end
+fn owned_adagrad_learning_rate(lr64:u64,decay64:u64,step64:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(lr64:u64,decay64:u64,step64:u64)
+  one:u64 = const() {"value":4607182418800017408}
+  previous_step:u64 = call(step64,one) {"function":"sub64"}
+  decay:u64 = call(previous_step,decay64) {"function":"mul64"}
+  denominator:u64 = call(one,decay) {"function":"add64"}
+  result:u64 = call(lr64,denominator) {"function":"div64"}
+  ret(result)
+end
+fn owned_adagrad_config(s:mutbuf,group:u64,step:u64,parameter:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,group:u64,step:u64,parameter:u64)
+  step64:u64 = call(s,step) {"function":"owned_adagrad_step_value"}
+  zero:u64 = const() {"value":0}
+  c8:u64 = const() {"value":8}
+  c16:u64 = const() {"value":16}
+  c24:u64 = const() {"value":24}
+  c32:u64 = const() {"value":32}
+  c40:u64 = const() {"value":40}
+  lr64:u64 = call(s,group,zero) {"function":"owned_rmsprop_get_field"}
+  decay64:u64 = call(s,group,c8) {"function":"owned_rmsprop_get_field"}
+  wd64:u64 = call(s,group,c16) {"function":"owned_rmsprop_get_field"}
+  eps64:u64 = call(s,group,c32) {"function":"owned_rmsprop_get_field"}
+  maximize:u64 = call(s,group,c40) {"function":"owned_rmsprop_get_field"}
+  effective_lr:u64 = call(lr64,decay64,step64) {"function":"owned_adagrad_learning_rate"}
+  dtype:u64 = call(s,parameter) {"function":"tensor_dtype"}
+  lr:u64 = call(dtype,effective_lr) {"function":"owned_adagrad_scalar"}
+  wd:u64 = call(dtype,wd64) {"function":"owned_adagrad_scalar"}
+  eps:u64 = call(dtype,eps64) {"function":"owned_adagrad_scalar"}
+  magnitude_mask:u64 = const() {"value":9223372036854775807}
+  magnitude:u64 = bit.and(wd64,magnitude_mask)
+  has_decay:bool = compare.ne(magnitude,zero)
+  one:u64 = const() {"value":1}
+  decay_enabled:u64 = select(has_decay,one,zero)
+  scratch:u64 = const() {"value":2080}
+  saved_lr:u64 = call(s,scratch,zero,lr) {"function":"owned_rmsprop_put_field"}
+  saved_wd:u64 = call(s,scratch,c8,wd) {"function":"owned_rmsprop_put_field"}
+  saved_eps:u64 = call(s,scratch,c16,eps) {"function":"owned_rmsprop_put_field"}
+  saved_maximize:u64 = call(s,scratch,c24,maximize) {"function":"owned_rmsprop_put_field"}
+  saved_decay:u64 = call(s,scratch,c32,decay_enabled) {"function":"owned_rmsprop_put_field"}
+  ret(scratch)
+end
+fn owned_adagrad_f32_value(s:mutbuf,paddr:u64,gradient:u64,sumaddr:u64,cfg:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,paddr:u64,gradient:u64,sumaddr:u64,cfg:u64)
+  width:u64 = const() {"value":4}
+  parameter:u64 = call(s,paddr,width) {"function":"rmsprop_math_load_le"}
+  previous_sum:u64 = call(s,sumaddr,width) {"function":"rmsprop_math_load_le"}
+  zero:u64 = const() {"value":0}
+  c8:u64 = const() {"value":8}
+  c16:u64 = const() {"value":16}
+  c24:u64 = const() {"value":24}
+  c32:u64 = const() {"value":32}
+  lr:u64 = call(s,cfg,zero) {"function":"owned_rmsprop_get_field"}
+  wd:u64 = call(s,cfg,c8) {"function":"owned_rmsprop_get_field"}
+  eps:u64 = call(s,cfg,c16) {"function":"owned_rmsprop_get_field"}
+  maximize:u64 = call(s,cfg,c24) {"function":"owned_rmsprop_get_field"}
+  wd_enabled:u64 = call(s,cfg,c32) {"function":"owned_rmsprop_get_field"}
+  effective_gradient:u64 = call(parameter,gradient,wd,maximize,wd_enabled) {"function":"rmsprop_math_gradient"}
+  updated_sum:u64 = call(effective_gradient,effective_gradient,previous_sum) {"function":"fmaf"}
+  sum_written:u64 = call(s,sumaddr,updated_sum,width) {"function":"rmsprop_math_store_le"}
+  std:u64 = call(updated_sum,zero,eps,zero) {"function":"rmsprop_math_denominator"}
+  updated_parameter:u64 = call(parameter,effective_gradient,std,zero,lr,zero) {"function":"rmsprop_math_parameter"}
+  parameter_written:u64 = call(s,paddr,updated_parameter,width) {"function":"rmsprop_math_store_le"}
+  one:u64 = const() {"value":1}
+  ret(one)
+end
+fn owned_adagrad_f64_value(s:mutbuf,paddr:u64,gradient:u64,sumaddr:u64,cfg:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,paddr:u64,gradient:u64,sumaddr:u64,cfg:u64)
+  width:u64 = const() {"value":8}
+  parameter:u64 = call(s,paddr,width) {"function":"rmsprop_math_load_le"}
+  previous_sum:u64 = call(s,sumaddr,width) {"function":"rmsprop_math_load_le"}
+  zero:u64 = const() {"value":0}
+  c8:u64 = const() {"value":8}
+  c16:u64 = const() {"value":16}
+  c24:u64 = const() {"value":24}
+  c32:u64 = const() {"value":32}
+  lr:u64 = call(s,cfg,zero) {"function":"owned_rmsprop_get_field"}
+  wd:u64 = call(s,cfg,c8) {"function":"owned_rmsprop_get_field"}
+  eps:u64 = call(s,cfg,c16) {"function":"owned_rmsprop_get_field"}
+  maximize:u64 = call(s,cfg,c24) {"function":"owned_rmsprop_get_field"}
+  wd_enabled:u64 = call(s,cfg,c32) {"function":"owned_rmsprop_get_field"}
+  effective_gradient:u64 = call(parameter,gradient,wd,maximize,wd_enabled) {"function":"rmsprop_f64_math_gradient"}
+  updated_sum:u64 = call(effective_gradient,effective_gradient,previous_sum) {"function":"native_elu_fma64"}
+  sum_written:u64 = call(s,sumaddr,updated_sum,width) {"function":"rmsprop_math_store_le"}
+  std:u64 = call(updated_sum,zero,eps,zero) {"function":"rmsprop_f64_math_denominator"}
+  updated_parameter:u64 = call(parameter,effective_gradient,std,zero,lr,zero) {"function":"rmsprop_f64_math_parameter"}
+  parameter_written:u64 = call(s,paddr,updated_parameter,width) {"function":"rmsprop_math_store_le"}
+  one:u64 = const() {"value":1}
+  ret(one)
+end
+fn owned_adagrad_element(s:mutbuf,parameter:u64,sum:u64,index:u64,cfg:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,parameter:u64,sum:u64,index:u64,cfg:u64)
+  parameter_at:u64 = call(s,parameter,index) {"function":"owned_adagrad_address"}
+  sum_at:u64 = call(s,sum,index) {"function":"owned_adagrad_address"}
+  paddr:u64 = call(s,parameter_at) {"function":"object_address"}
+  sumaddr:u64 = call(s,sum_at) {"function":"object_address"}
+  dtype:u64 = call(s,parameter) {"function":"tensor_dtype"}
+  f64:u64 = const() {"value":4}
+  wide:bool = compare.eq(dtype,f64)
+  branch wide double(s,parameter,index,cfg,paddr,sumaddr) single(s,parameter,index,cfg,paddr,sumaddr)
+block double(ds:mutbuf,dp:u64,di:u64,dc:u64,da:u64,dv:u64)
+  dgradient:u64 = call(ds,dp,di) {"function":"owned_rmsprop_f64_gradient_value"}
+  double_result:u64 = call(ds,da,dgradient,dv,dc) {"function":"owned_adagrad_f64_value"}
+  ret(double_result)
+block single(fs:mutbuf,fp:u64,fi:u64,fc:u64,fa:u64,fv:u64)
+  fgradient:u64 = call(fs,fp,fi) {"function":"owned_rankn_adam_gradient_value"}
+  single_result:u64 = call(fs,fa,fgradient,fv,fc) {"function":"owned_adagrad_f32_value"}
+  ret(single_result)
+end
+fn owned_adagrad_apply(s:mutbuf,blob:u64,group:u64,entry:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,blob:u64,group:u64,entry:u64)
+  parameter:u64 = call(s,entry) {"function":"getw"}
+  c8:u64 = const() {"value":8}
+  generation:u64 = call(s,entry,c8) {"function":"owned_rmsprop_get_field"}
+  descriptor:u64 = call(s,parameter,generation) {"function":"private_tensor"}
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.ne(descriptor,zero)
+  branch valid gradient(s,blob,group,entry,parameter,descriptor) invalid(s)
+block gradient(gs:mutbuf,gb:u64,gg:u64,ge:u64,gp:u64,gd:u64)
+  c360:u64 = const() {"value":360}
+  binding:u64 = call(gs,gd,c360) {"function":"owned_rmsprop_get_field"}
+  gzero:u64 = const() {"value":0}
+  defined:bool = compare.ne(binding,gzero)
+  branch defined canonical(gs,gb,gg,ge,gp,gd) done()
+block canonical(cs:mutbuf,cb:u64,cg:u64,ce:u64,cp:u64,cd:u64)
+  key:u64 = call(cs,cb,ce) {"function":"owned_rmsprop_key"}
+  czero:u64 = const() {"value":0}
+  exists:bool = compare.ne(key,czero)
+  branch exists state(cs,cg,cp,cd,key) invalid(cs)
+block state(ts:mutbuf,tg:u64,tp:u64,td:u64,tk:u64)
+  c24:u64 = const() {"value":24}
+  mask:u64 = call(ts,tk,c24) {"function":"owned_rmsprop_get_field"}
+  expected:u64 = const() {"value":6}
+  correct:bool = compare.eq(mask,expected)
+  branch correct versions(ts,tg,tp,td,tk) invalid(ts)
+block versions(vs:mutbuf,vg:u64,vp:u64,vd:u64,vk:u64)
+  vzero:u64 = const() {"value":0}
+  ready:u64 = call(vs,vk,vzero) {"function":"owned_adagrad_versions"}
+  prepared:bool = compare.ne(ready,vzero)
+  branch prepared update(vs,vg,vp,vd,vk) failed()
+block update(us:mutbuf,ug:u64,up:u64,ud:u64,uk:u64)
+  c32:u64 = const() {"value":32}
+  step_node:u64 = call(us,uk,c32) {"function":"owned_rmsprop_get_field"}
+  cfg:u64 = call(us,ug,step_node,up) {"function":"owned_adagrad_config"}
+  c48:u64 = const() {"value":48}
+  sum:u64 = call(us,uk,c48) {"function":"owned_rmsprop_get_field"}
+  ueight:u64 = const() {"value":8}
+  count:u64 = call(us,ud,ueight) {"function":"owned_rmsprop_get_field"}
+  uzero:u64 = const() {"value":0}
+  jump loop(us,up,uk,cfg,sum,count,uzero)
+block loop(ls:mutbuf,lp:u64,lk:u64,lc:u64,lv:u64,ln:u64,li:u64)
+  more:bool = compare.lt(li,ln)
+  branch more element(ls,lp,lk,lc,lv,ln,li) commit(ls,lk)
+block element(es:mutbuf,ep:u64,ek:u64,ec:u64,ev:u64,en:u64,ei:u64)
+  result:u64 = call(es,ep,ev,ei,ec) {"function":"owned_adagrad_element"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ei,one)
+  jump loop(es,ep,ek,ec,ev,en,next)
+block commit(fs:mutbuf,fk:u64)
+  fzero:u64 = const() {"value":0}
+  current_error:u64 = call(fs,fzero) {"function":"getw"}
+  no_error:bool = compare.eq(current_error,fzero)
+  branch no_error finish(fs,fk) failed()
+block finish(bs:mutbuf,bk:u64)
+  bone:u64 = const() {"value":1}
+  changed:u64 = call(bs,bk,bone) {"function":"owned_adagrad_versions"}
+  ret(changed)
+block invalid(xs:mutbuf)
+  code:u64 = const() {"value":9}
+  error:u64 = call(xs,code) {"function":"terror"}
+  ret(error)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+block done()
+  success:u64 = const() {"value":1}
+  ret(success)
+end
