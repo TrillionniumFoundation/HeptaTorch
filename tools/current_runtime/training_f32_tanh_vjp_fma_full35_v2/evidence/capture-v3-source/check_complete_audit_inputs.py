@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Capture complete original800/audit bodies and compile the explicit preparation repair."""
+import gzip,hashlib,json,os,re,shutil,sys,time,traceback
+from pathlib import Path
+HERE=Path(__file__).resolve().parent
+ROOT=Path("/tmp/HeptaTorch-joint3395-full35-complete-inputs-v1/repository")
+OUT=Path("/tmp/HeptaTorch-fma3395-full35-complete-audit-inputs-v3")
+ACTUAL=Path("/tmp/HeptaTorch-f32-tanh-vjp-fma-paired-v1/build/composed/aggregate.hepta")
+CANONICAL=ROOT/"tools/current_runtime/source/runtime.hepta"
+def need(value,message):
+    if not value:raise ValueError("full original source repair: "+message)
+def sha(raw):return hashlib.sha256(raw).hexdigest()
+def enc(value):return (json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+"\n").encode()
+def read(path,expected=None):
+    need(path.is_absolute() and path.resolve(strict=True)==path and not path.is_symlink(),"real absolute input")
+    a=path.stat();raw=path.read_bytes();z=path.stat()
+    keys=("st_dev","st_ino","st_size","st_mode","st_nlink","st_mtime_ns","st_ctime_ns")
+    need(a.st_nlink==1 and all(getattr(a,k)==getattr(z,k) for k in keys),"whole stable single-link file")
+    if expected is not None:need((len(raw),sha(raw))==expected,"exact full bytes: "+str(path))
+    return raw,dict(path=str(path),bytes=len(raw),sha256=sha(raw),physical={k:getattr(z,k) for k in keys})
+def functions(raw):
+    rows=list(re.finditer(rb"^fn ([A-Za-z_][A-Za-z0-9_]*)\([^\n]*\n.*?^end\n",raw,re.M|re.S))
+    result={m[1].decode():m[0] for m in rows}
+    need(len(result)==len(rows),"unique complete function names")
+    return result
+def record(raw):
+    return dict(bytes=len(raw),sha256=sha(raw),body=raw.decode(),
+                callees=sorted(set(x.decode() for x in re.findall(rb'call\([^\n]*\) \{"function":"([^"]+)"\}',raw))))
+def main():
+    started=time.monotonic();os.umask(0o022)
+    need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and __debug__
+         and sys.version_info[:2]==(3,12),"original isolated asserted CPython3.12")
+    mem=[x.split() for x in Path("/proc/meminfo").read_text().splitlines() if x.startswith("MemAvailable:")]
+    need(len(mem)==1 and mem[0][2]=="kB" and int(mem[0][1])*1024>=2<<30
+         and shutil.disk_usage("/tmp").free>=2<<30,"complete original source reserves")
+    prior_paths=(Path("/tmp/HeptaTorch-fma3395-full35-complete-audit-source-v1"),
+                 Path("/tmp/HeptaTorch-fma3395-full35-complete-audit-inputs-v1"))
+    need(all(not p.exists() and not p.is_symlink() for p in prior_paths),
+         "officially future-fenced old launch has no source/output effects before new identity")
+    need(not OUT.exists(),"fresh evidence output");OUT.mkdir()
+    report=dict(schema="heptatorch.fma3395.complete-original-and-audit-inputs.v1",status="RUNNING",
+                native_executed=False,Torch_executed=False,original33_executed=False,original35_qualified=False)
+    inputs={};failed=False
+    def bound(path,expected=None):
+        raw,row=read(path,expected);inputs[str(path)]=row;return raw
+    def save():(OUT/"report.json").write_bytes(enc(report))
+    save()
+    try:
+        prior_fence_raw=bound(HERE/"prior-4811-official-fence.json")
+        prior_fence=json.loads(prior_fence_raw)
+        need(prior_fence["future_original_launch_fenced"] is True
+             and prior_fence["original_request_must_not_be_replayed"] is True
+             and prior_fence["historical_execution_outcome"]=="unknown"
+             and prior_fence["job_id"]=="1a287ddc85f-774e-4811"
+             and prior_fence["request_digest"]=="789831d9877e284833d663bc4439929e0c3eb5a3028984c7f0fd4b479868b1dd",
+             "complete original official future-fence receipt, historical UNKNOWN preserved")
+        report["prior_unknown"] = dict(job_id=prior_fence["job_id"],request_digest=prior_fence["request_digest"],
+            historical_execution_outcome="unknown",future_original_launch_fenced=True,
+            old_source_and_output_absent=True,old_paths=[str(p) for p in prior_paths],
+            no_claim_of_reverted_business_effects=True)
+        prior_failed_raw=bound(Path("/tmp/HeptaTorch-fma3395-full35-complete-audit-inputs-v2/report.json"),
+            (4007,"dd6999ec2de6efa2a4e03eceaa18f20ae154ed1e1634b568a9dec0b69561a693"))
+        prior_failed=json.loads(prior_failed_raw)
+        need(prior_failed["status"]=="FAIL_COMPLETE_SOURCE_CAPTURE_RETAINED"
+             and prior_failed["all_complete_inputs_unchanged"] is True,
+             "complete actual prior overlap-assumption failure retained unchanged")
+        report["prior_actual_failure"]=dict(job_id="1a287e5fa3d-774e-4849",
+            path="/tmp/HeptaTorch-fma3395-full35-complete-audit-inputs-v2/report.json",
+            bytes=len(prior_failed_raw),sha256=sha(prior_failed_raw),old_failure_not_reclassified=True)
+        actual=bound(ACTUAL,(11117679,"b5a45c8d53ca2ea04921664b6dd9fc2b1338662ea25311f143753ee909f02dc9"))
+        canonical=bound(CANONICAL)
+        need(sha(canonical)=="aab2e736ff0ef4a282ff73fb1a69a95d2ceeea5260bbdada0af5b30cc16dcd3c","entire original800")
+        a,o=functions(actual),functions(canonical);need((len(a),len(o))==(3395,800),"whole populations")
+        rng_path=ROOT/"tools/current_runtime/source/units/rng03.hepta"
+        rng=bound(rng_path,(23515,"7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865"))
+        linked=functions(rng);need(len(linked)==18,"all original linked functions")
+        shared=set(a)&set(linked)
+        need(set(linked)-set(a)=={"round_f16","round_bf16"} and len(shared)==16,
+             "exact two linked-only rounding definitions and sixteen shared original primitives")
+        need(all(a[name]==linked[name] for name in shared),
+             "every shared original aggregate/linked primitive has identical complete body")
+        report["linked_source_relation"]=dict(whole_shared_functions=sorted(shared),
+            distinct_linked_functions=sorted(set(linked)-set(a)),
+            every_shared_body_byte_exact=True,separate_compilation_is_not_duplicate_definition=True)
+        all_actual=dict(a);all_actual.update(linked)
+        roots=("dtype_audit","f64_dtype_audit","scalar_previous_dtype_audit","half_dtype_audit",
+               "so_storage_live","typed_command","typed_fill","command_argument","scalar_previous_command_argument",
+               "ranknmm_restore_v1_previous_argument","rankn_descriptor_valid","rankn_geometry_count",
+               "rankn_views_geometry_valid","rankn_shape_base","rankn_stride_base")
+        seen=set();todo=list(roots)
+        while todo:
+            name=todo.pop()
+            if name in seen:continue
+            need(name in all_actual,"complete actual or linked callee "+name);seen.add(name)
+            todo.extend(record(all_actual[name])["callees"])
+        aliases={}
+        for name in ("dtype_audit","f64_dtype_audit","scalar_previous_dtype_audit","half_dtype_audit",
+                     "typed_command","typed_fill","command_argument","scalar_previous_command_argument"):
+            need(name in a and name in o,"both complete original named bodies "+name)
+            old=o[name];same=[]
+            for candidate,body in a.items():
+                marker=("fn "+candidate+"(").encode();replacement=("fn "+name+"(").encode()
+                need(body.startswith(marker),"whole actual declared header")
+                if replacement+body[len(marker):]==old:same.append(candidate)
+            aliases[name]=dict(actual=record(a[name]),original=record(old),whole_header_only_aliases=same)
+        half_path=ROOT/"tools/current_runtime/half_view_owner_audit/geometry_v2/audit.hepta"
+        half=bound(half_path)
+        draft=bound(HERE/"prepare_execution_generator_wheel_v1.py")
+        inverse=json.loads(bound(HERE/"prepare_execution_generator_wheel_inverse_v1.json"))
+        restored=draft
+        for edit in reversed(inverse["edits"]):
+            before,after=edit["before"].encode(),edit["after"].encode()
+            need(restored.count(after)==edit["count"],"each exact full preparation inverse anchor")
+            restored=restored.replace(after,before,edit["count"])
+        need((len(restored),sha(restored))==(inverse["basis"]["bytes"],inverse["basis"]["sha256"]),"whole original preparation restored")
+        compile(draft,str(HERE/"prepare_execution_generator_wheel_v1.py"),"exec",dont_inherit=True,optimize=0)
+        complete=dict(schema="heptatorch.fma3395.complete-original800-audit-bodies.v1",
+                      actual_source=inputs[str(ACTUAL)],canonical_source=inputs[str(CANONICAL)],
+                      roots=list(roots),actual={n:record(a[n]) for n in sorted(seen) if n in a},
+                      linked={n:record(linked[n]) for n in sorted(linked)},linked_source=inputs[str(rng_path)],
+                      historical={n:record(o[n]) for n in sorted(o)},aliases=aliases,
+                      original_half_audit_source=dict(**inputs[str(half_path)],content=half.decode()),
+                      original_constructor_domain_still_required=True,native_qualification=False)
+        raw=enc(complete);gz=gzip.compress(raw,mtime=0)
+        (OUT/"complete-original-and-audit-bodies.json").write_bytes(raw)
+        (OUT/"complete-original-and-audit-bodies.json.gz").write_bytes(gz)
+        report.update(status="PASS_COMPLETE_BODY_CAPTURE_AND_PREPARATION_COMPILE_ONLY",
+                      actual_callee_count=len(seen),complete_original_functions=len(o),
+                      complete_proof=dict(bytes=len(raw),sha256=sha(raw),gzip=dict(bytes=len(gz),sha256=sha(gz))),
+                      preparation_draft=dict(bytes=len(draft),sha256=sha(draft),whole_original_inverse=True,
+                                             actual_python_compile=True,preparer_executed=False),
+                      audit_whole_aliases={n:r["whole_header_only_aliases"] for n,r in aliases.items()})
+    except BaseException:
+        failed=True;report.update(status="FAIL_COMPLETE_SOURCE_CAPTURE_RETAINED",error=traceback.format_exc())
+        print(report["error"],file=sys.stderr,flush=True)
+    finally:
+        try:
+            for path,row in inputs.items():need(read(Path(path))[1]==row,"all complete physical inputs unchanged")
+            report["all_complete_inputs_unchanged"]=True
+        except BaseException:failed=True;report["readback_error"]=traceback.format_exc()
+        report["inputs"]=inputs;report["elapsed_seconds"]=time.monotonic()-started;save()
+        print(json.dumps({k:v for k,v in report.items() if k not in ("inputs","audit_whole_aliases")},sort_keys=True),flush=True)
+    return int(failed)
+if __name__=="__main__":raise SystemExit(main())
