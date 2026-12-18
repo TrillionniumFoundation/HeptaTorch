@@ -1,0 +1,9 @@
+# Training, private-gradient versions and F32 Q60 math in one native source
+
+The producer joins the complete 3368 training implementation with the 3335 private-gradient version changes and the 3348 F32 nonleaf graph, then incorporates the independent 3351 integer Q60 tanh component. It reads all four fixed parent sources in full, reconstructs the exact observed 3392 source, and verifies all original parent inverses before admitting the 3395 aggregate.
+
+The current source has 3,395 complete functions and 11,117,635 bytes; SHA-256 is `fc490a6d79ef389fb86b2fa4ba7a398589ef7931a8bfe0477a0bd8403ea86795`. The complete training delta remains 178,562 bytes with SHA-256 `018258865bf8b2b8eef64944e9ccb5ac243aac5ae4f86abf2ff41c79fc227316`. The 11 training replacements and 44 training additions are preserved. The Q60 correction changes one F32 forward function and adds three integer functions, while preserving the existing graph, gradient version, Saved, Owner, F64 and 57/58 protocol logic.
+
+Every current function passes the original SSA checker and the native slot limit. The complete internal call ABI and DAG, strict standalone parse, full u64 public dispatch and seven readonly selection closures are checked. The source producer records the complete input population, all parent projections and all before/after source identities. The exact original audit source is retained with a complete inverse for the new producer.
+
+The current invocation consumes the explicitly frozen H parent paths recorded in `compose.py`; it does not regenerate those parent producers. The source capsule and actual source controller are recorded under `reports/f64_training_f32_joint3395_v1`. The Q60 component producer did run again on the complete original3348 source. New cold builds and numerical observations are required for this combined image; previous images' numerical qualification is not transferred. Full PyTorch acceptance remains HOLD.
