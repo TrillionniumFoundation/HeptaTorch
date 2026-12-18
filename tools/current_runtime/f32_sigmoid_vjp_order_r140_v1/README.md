@@ -1,0 +1,5 @@
+# F32 sigmoid backward multiplication order
+
+The original low-rank back_unary used (g * y) * (1 - y). The fixed PyTorch CPU sigmoid backward scalar and vector paths both use (g * (1 - y)) * y. These differ under IEEE binary32 rounding. This producer changes exactly the original b18 numeric block and continues to use the existing subf and mulf primitives, preserving rounding after each operation. Forward computation, dispatch, ordinary backward requests, Saved checks, Owner functions, gradient accumulation and the other 3334 current core functions remain byte-identical.
+
+The complete original and replacement function, exact inverse, complete official BinaryOpsKernel.cpp, source/checker dependencies, and whole-parent inverse are bound. The composer requires the exact 3335 source 07a3ea8703cc5a7ae5b4f79a60678495544ff35cd607396d33a8f2fc12f4ebad. This finite source change does not assert application qualification; actual differential and original consumer results are recorded separately. No global coverage promotion is implied.

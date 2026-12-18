@@ -1,0 +1,9 @@
+# F32 sigmoid VJP operation order
+
+Only the original back_unary sigmoid block changes from (g*y)*(1-y) to (g*(1-y))*y, with the same stepwise F32 primitives. All other 3334 functions and all dispatcher/Saved/Owner functions remain exact. Both complete inverses and two actual identical 29-unit/94-product cold builds are included.
+
+Sixteen actual fixed-Torch cases cover 1,2,7,8,9,16,32,64 elements and both explicit-seed backward entrypoints. Original eleven predicates and complete before/after custody pass. The original 14-field comparison checks 96 available snapshots/1344 fields per image. Baseline has 84 differences; candidate has 12. All 72 eliminated differences are first, second and held gradient logical/storage bytes. All 48 available gradient snapshots (672 fields) match the actual reference. The remaining 12 differences are forward sigmoid bytes and remain open.
+
+Neither native observer run is qualified. Its after-free assertion imported the F64 return convention into the low-rank ABI; actual low-rank native refuses with status10 and unchanged Owner bytes, and the precise original contract is being checked. The first adapter also queried legacy opcode3 results through opcode202; its full failure is preserved. No expectation or tolerance is loosened.
+
+Decode each .json.gz.b64 and gunzip, then verify against its outer report. Exact launches contain every source overlay and dependency identity. Native overlays apply to the complete original tests/rankn_nonleaf_f32_probe_v1 scope; reference overlays apply to the full fixed F32 v2 scope. They are audit overlays, not independent runnable packages. This increment addresses the demonstrated VJP order discrepancy. Forward precision, complete lifecycle observation, broader coverage, canonical promotion and full PyTorch replacement remain incomplete.
