@@ -1,0 +1,11 @@
+# Independent actual a38 original33 v2 candidate
+
+This freezes a second candidate at /data/heptatorch-original35-a38-source33-r151-v2/candidate. The complete first candidate and its actual 30-PASS/3-FAIL execution remain unchanged. The new overlay contains 150 exact paths and restores all 52 complete observer derivation chains to all 206 registered original source identities. The actual a38 source, native image, complete cold producer admission, original33 names and original qualification denominators are unchanged.
+
+The overlay integrates the completed whole Half resource-audit successor, the completed FE Owner-row model and its full source inverses, and the three original resource consumers' extra frame capture/final readback. The resource source boundary now additionally calls the published frame_binding.source_contract. The missing frame-family proof therefore remains an explicit failure, even if all tensor-domain checks pass. No conditional flag is changed to true. This candidate is not represented as original35-qualified or promoted.
+
+Preparation executed with 14 frozen inputs, after full local immutable Git commit/readback, and completed with exit 0 and all input bytes unchanged. The overlay, code, requests and full inverse reports are frozen here before any remote execution. The full existing P supervisor, controller and bootstrap are byte-for-byte unchanged; the new request changes only candidate/output-package locations and exact package identities. All numeric, Torch, original recipe, process and Owner assertions remain required.
+
+The original predecessor used for staging is the unchanged original3335 FE-integrated candidate. The complete first a38 overlay is already published as Git blob bfada6ae6c342f644e80f9ac7d1aa5c4df4f036c (base64 gzip), raw JSON 6185408 bytes / afd7477a351f7daac8f5fda6060721f31cef3519fba1c0db3093aed15f631c97. The new overlay is losslessly stored as overlay-package.json.gz.base64, whose exact raw and compressed identities are in the preparation execution report.
+
+Native tensor and Torch execution are not authorized by this source33 request. The frame-family source obligation is pending; a complete source33 PASS must not be inferred from this preparation result.
