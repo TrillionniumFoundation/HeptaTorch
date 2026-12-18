@@ -1,31 +1,35 @@
 # HeptaTorch
 
-## Current continuation: exact3434 application results
+## Current continuation: native161 passed and isolated semantic repairs
 
-The active continuation contains 3,434 HIA functions and 62 compilation units.
-Its complete source SHA256 is
+The 3,434-function HIA source and its 62-unit native build remain the current
+bounded application baseline. Its complete source SHA256 is
 `28d11035a9f15012ff1d03fceda9fecc4394291cfe059d8bbc5e71a676783718`.
-Both independent native cold builds passed. The default build and complete
-public-contract ledger remain the entry points recorded below.
+The canonical91/owned141 application has now passed actual fixed Torch,
+both independently built native images, complete byte replay and qualification
+in [run50401253086](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50401253086).
+Both complete evidence archives are finalized. The root has received the
+complete official log and metadata; independent reception of all binary
+archive payloads remains a separate task.
 
-| Population | Actual result and remaining work |
+| Population or repair | Actual result and remaining work |
 | --- | --- |
-| Original22 matmul applications | Both native trajectories and the complete byte reader passed. Fixed-Torch qualification failed on the original14 Tensor fields. The exact differing field awaits the complete original pure/reference reports. |
-| Original349 explicit-retain commands | Native execution and complete byte replay passed. Qualification failed because an actual refused Torch backward changed gradient bindings. Recover all before/after values and implement compatible HIA behavior. |
-| Normal99 cat/stack commands | Native/Torch application qualification passed in [run50383691952](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50383691952). All four original artifacts are finalized; complete application payload host receipt is separate. |
-| Active122 legacy-leaf commands | [Run50389022057](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50389022057) completed successfully: fixed Torch, both native images, full byte replay, qualification and both uploads. Scope is `PASS_BOUNDED_ACTIVE122_CURRENT3434_ONLY`; complete artifact payload host receipt remains pending. |
-| New canonical91/owned141 lifecycle | The actual source model passed161 commands and21 refusals. [The native161 profile](tests/legacy_f32_leaf202_public_reference161_native3434_v1/README.md) is published at `1a7b1c045afb14f67d4c06ce405e4f8176c00ca0`; [run50401253086](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50401253086) was queued at this snapshot. Native/Torch success is not yet established. |
-| Three original202 refusal boundaries | One ordinary source execution passed errors7/1/1, preserving all699024 committed Owner bytes at each refusal and completing cleanup. [Complete evidence](reports/legacy_f32_leaf202_3434_v1/public202-refusals-source-v1/README.md) covers these source paths only. |
+| Canonical91/owned141 public161 | The single workflow completed successfully, including both cold builds and the original native/Torch qualifier. Scope is `PASS_BOUNDED_PUBLIC_REFERENCE161_CURRENT3434_ONLY`. [Complete terminal evidence](reports/continuation-state/actual-native161-terminal-v75/root-terminal-findings.json). |
+| Active122 legacy-leaf and normal99 cat/stack | Their original native/Torch applications passed. Their existing bounded results remain; complete binary archive reception is recorded separately. |
+| Original22 matmul and original349 explicit-retain commands | Original native execution and full byte replay passed, while their original Torch qualification failed. The exact current22 field and retained six-binding values still require the original application reports. Report preparation v2 failed before downloading them: the six-source provenance stores identities under `row.identity`, and the receiver additionally read nonexistent top-level fields. The actual failure is retained; its minimal reader repair is in progress. |
+| Original17 application audit | All235 selected original files are received and published. The complete report audit found four Version differences in shared-leaf case5: native1 versus Torch0, among305 Tensor pairs and4270 original field comparisons. The original case15 expected7/actual9 failure remains. This audit did not receive all private ELF or raw Owner CAS payloads. |
+| Ordinary57 shared-leaf repair | An isolated 3,434-function candidate changes one dispatch call to the existing complete DAG graph gate. All3,433 other original function bodies and the Owner remain unchanged. A fresh source regression is comparing the complete original case5 trajectory with its actual fixed-Torch record; native qualification remains pending. |
+| Bool bitwise_not | The 3,435-function source passed its25-command source regression, three atomic refusals, I64 extremes, output lifetime and final empty Owner. [The new native25 profile](tests/bool_not25_native3435_v1/README.md) was published at `3ae87b3da2f15b868b42129f029454540bf30716`. [Run50411623228](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50411623228) was queued at this snapshot; it will compile two new images and collect actual Torch results. |
+| Retained freed-graph ordinary57 | The isolated3,438-function candidate preserves all original3,434 bodies and extends the Owner for one explicit-seed retained root. Its first literal-Owner regression stopped in pressure-fixture preparation: an80-byte temporary geometry allocation exhausted the predicted hole. The complete failure is preserved. The corrected fixture uses the actual extent table and validates unpressured and retrying root-gradient commits; the candidate remains unqualified. |
+| Three original202 refusal boundaries | The existing source regression passed errors7/1/1 with all699024 committed Owner bytes preserved at each refusal and complete cleanup. This remains a finite source result. |
 
-[Complete original application failure evidence](reports/affinity3434_three_application_join_v1/actual-50383691952-terminal/root-actual-failure-findings.json)
-preserves both compatibility failures. The first report receiver also failed
-its actual size bound; separate complete-file window transport is in progress.
-Original17 window4 recovery succeeded, with complete dual-origin receipt still
-pending; the original native expected7/actual9 failure remains. All152 streams
-of the earlier3424 linker-failure evidence are preserved in the repository.
-[Checkpoint V74](reports/continuation-state/checkpoint-v74.json) records the
-actual states and remaining work. Full closure remains **0/2590 native
-declarations, 0/688 derivative declarations and 0/17 complete systems**.
+The Bool, ordinary57 and retained57 candidates are isolated. Their changes
+must be composed and qualified together before any consumer or default-build
+migration. [Checkpoint V75](reports/continuation-state/checkpoint-v75.json)
+records the complete current handoff. Full closure remains
+**0/2590 native declarations, 0/688 derivative declarations and 0/17 complete
+systems**; frontend, accelerators, distributed execution, serialization,
+higher-order autograd and final consumers remain open.
 
 ## Runtime and public acceptance map
 
