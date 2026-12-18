@@ -1,0 +1,3 @@
+# Complete failed BF entry cold originals
+
+The archive retains 222 original files and 26 directories, totaling 865,596,739 bytes, including both complete BF source reports and finite diagnostic originals. The full external source-input tree is excluded. The original cold remains failed; finite diagnostic compilation does not grant cold or application qualification. This is ordinary file transport only, with all ZIP members, SHA256, CRC, modes and EOF checked. No compiler, application image, or Torch numeric execution occurs. Standard Git uses the existing credential helper and a new evidence-only ref. Main CAS and independent complete remote readback remain required.
