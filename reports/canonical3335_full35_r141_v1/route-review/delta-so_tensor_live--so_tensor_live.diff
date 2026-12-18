@@ -1,0 +1,38 @@
+--- canonical-so_tensor_live
++++ so_tensor_live
+@@ -40,8 +40,21 @@
+   owner_encoded:bool = compare.ge(v46,owner_high)
+   branch owner_encoded encoded_empty(v39,v41,v42) ordinary_offset(v39,v41,v42,v46,v49)
+ block encoded_empty(ee_s:mutbuf,ee_row:u64,ee_storage:u64)
+-  ee_valid:u64 = call(ee_s,ee_row,ee_storage) {"function":"so_f64_empty_offset_live"}
+-  ret(ee_valid)
++  ee_offset_field:u64 = const() {"value":32}
++  ee_offset_at:u64 = int.add.wrap(ee_row,ee_offset_field)
++  ee_offset:u64 = call(ee_s,ee_offset_at) {"function":"so_uget"}
++  ee_span_field:u64 = const() {"value":40}
++  ee_span_at:u64 = int.add.wrap(ee_row,ee_span_field)
++  ee_span:u64 = call(ee_s,ee_span_at) {"function":"so_uget"}
++  ee_f32:u64 = call(ee_s,ee_row,ee_storage,ee_offset,ee_span) {"function":"native_float_empty_byte_offset_live"}
++  ee_zero:u64 = const() {"value":0}
++  ee_not_f32:bool = compare.eq(ee_f32,ee_zero)
++  branch ee_not_f32 encoded_f64(ee_s,ee_row,ee_storage) encoded_f32_valid(ee_f32)
++block encoded_f64(ef_s:mutbuf,ef_row:u64,ef_storage:u64)
++  ef_valid:u64 = call(ef_s,ef_row,ef_storage) {"function":"so_f64_empty_offset_live"}
++  ret(ef_valid)
++block encoded_f32_valid(ev_row:u64)
++  ret(ev_row)
+ block ordinary_offset(oo_s:mutbuf,oo_row:u64,oo_storage:u64,oo_offset:u64,oo_span:u64)
+   oo_index_field:u64 = const() {"value":48}
+   oo_index_at:u64 = int.add.wrap(oo_row,oo_index_field)
+@@ -64,7 +77,10 @@
+ block ordinary_byte_guard(ob_s:mutbuf,ob_row:u64,ob_storage:u64,ob_offset:u64,ob_span:u64)
+   v50:u64 = const() {"value":1073741824}
+   v51:bool = compare.gt(ob_offset,v50)
+-  branch v51 b7(ob_s) b8(ob_s,ob_row,ob_storage,ob_offset,ob_span)
++  branch v51 large_f32_offset(ob_s,ob_row,ob_storage,ob_offset,ob_span) b8(ob_s,ob_row,ob_storage,ob_offset,ob_span)
++block large_f32_offset(lf_s:mutbuf,lf_row:u64,lf_storage:u64,lf_offset:u64,lf_span:u64)
++  lf_live:u64 = call(lf_s,lf_row,lf_storage,lf_offset,lf_span) {"function":"native_float_empty_byte_offset_live"}
++  ret(lf_live)
+ block b7(v52:mutbuf)
+   v64:u64 = const() {"value":0}
+   ret(v64)
