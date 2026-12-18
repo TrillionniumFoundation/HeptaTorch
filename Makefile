@@ -28,6 +28,8 @@ UNIFIED3395_SOURCE_OUTPUT ?= build/unified3395-source
 UNIFIED3395_OUTPUT ?= build/unified3395-native
 UNIFIED3395_FMA_SOURCE_OUTPUT ?= build/unified3395-fma-source
 UNIFIED3395_FMA_OUTPUT ?= build/unified3395-fma-native
+UNIFIED3397_SOURCE_OUTPUT ?= build/unified3397-source
+UNIFIED3397_OUTPUT ?= build/unified3397-native
 UNIFIED_COMPILER ?= $(RANKN_COMPILER)
 UNIFIED_LINKER ?= $(RANKN_LINKER)
 COMPILER_SHA256 := c5a9c2b95a3061e080a21298f5b26000936ed9dac519690d845b0699a15744c6
@@ -115,6 +117,16 @@ unified3395-runtime:
 unified3395-source:
 	python3 -I -S -B tools/current_runtime/portable_training_f32_3395_v1/compose.py \
 	  --output "$(UNIFIED3395_SOURCE_OUTPUT)"
+
+.PHONY: unified3397-source unified3397-runtime
+unified3397-source:
+	python3 -I -S -B tools/current_runtime/int64_lowrank_argument_r150_v1/portable.py \
+	  --source-only --output "$(UNIFIED3397_SOURCE_OUTPUT)"
+
+unified3397-runtime:
+	python3 -I -S -B tools/current_runtime/int64_lowrank_argument_r150_v1/portable.py \
+	  --output "$(UNIFIED3397_OUTPUT)" \
+	  --compiler "$(UNIFIED_COMPILER)" --linker "$(UNIFIED_LINKER)"
 
 current-runtime: current-entropy-linker build/current-runtime/build.json build/current-runtime/heptatorch
 
