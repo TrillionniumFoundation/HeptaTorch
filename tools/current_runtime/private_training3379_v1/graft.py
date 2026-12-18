@@ -102,58 +102,192 @@ def whole_construct(source, records):
             original_identity=pin(r["before"]), replacement_identity=pin(r["after"]),
             before=r["before"].decode("utf-8"), after=r["after"].decode("utf-8")) for r in exact])
 
-def closure(roots, calls, definitions):
+def signature_json(signature):
+    return [[part.decode("ascii") for part in fields] for fields in signature]
+
+def resolve_target(scope, name, modules, providers):
+    need(scope in modules, "known complete source module")
+    if name in modules[scope]["definitions"]:
+        return scope, name
+    need(scope == "aggregate" and name in providers,
+         "unprovided scoped native callee: " + scope + "::" + name)
+    provider = providers[name]
+    need(provider in modules and name in modules[provider]["exports"]
+         and name in modules[provider]["definitions"], "complete exported native support provider")
+    return provider, name
+
+def source_value_types(body):
+    values = {}
+    for line in body.decode("ascii").splitlines():
+        if line.startswith(("fn ", "block ")):
+            match = re.match(r"^[^(]+\(([^)]*)\)", line)
+            need(match is not None, "entire typed function or block header")
+            text = match[1]
+        elif line.startswith("  ") and " = " in line:
+            text = line[2:line.index(" = ")]
+        else:
+            continue
+        if text in ("", "_"):
+            continue
+        for item in text.split(","):
+            need(re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*:[A-Za-z_][A-Za-z0-9_]*", item),
+                 "entire typed source value declaration")
+            name, kind = item.split(":")
+            need(name not in values or values[name] == kind.encode("ascii"),
+                 "consistent complete source value type")
+            values[name] = kind.encode("ascii")
+    return values
+
+def scoped_node(scope, name, modules, providers):
+    body = modules[scope]["definitions"][name]
+    types = source_value_types(body)
+    calls, noncalls = [], []
+    for number, raw in enumerate(body.decode("ascii").splitlines(), 1):
+        if " = call(" in raw:
+            match = re.fullmatch(r'  ((?:[A-Za-z_][A-Za-z0-9_]*:[A-Za-z_][A-Za-z0-9_]*)(?:,[A-Za-z_][A-Za-z0-9_]*:[A-Za-z_][A-Za-z0-9_]*)*) = call\(([^)]*)\) \{"function"\s*:\s*"([A-Za-z_][A-Za-z0-9_]*)"\}', raw)
+            need(match is not None, "every complete scoped call instruction is retained")
+            target_scope, target = resolve_target(scope, match[3], modules, providers)
+            signature = modules[target_scope]["signatures"][target]
+            arguments = match[2].split(",") if match[2] else []
+            need(all(argument in types for argument in arguments), "all complete argument types received")
+            argument_types = tuple(types[argument] for argument in arguments)
+            result_types = tuple(item.split(":")[1].encode("ascii") for item in match[1].split(","))
+            need(argument_types == signature[0] and result_types == signature[1],
+                 "complete scoped parameter/result call ABI")
+            calls.append(dict(line=number, instruction=raw, target=match[3],
+                qualified_target=target_scope + "::" + target,
+                complete_callee_body=pin(modules[target_scope]["definitions"][target]),
+                callee_signature=signature_json(signature),
+                argument_types=[kind.decode("ascii") for kind in argument_types],
+                result_types=[kind.decode("ascii") for kind in result_types]))
+        elif raw.startswith("  ") and " = " in raw:
+            # Keep every terminal intrinsic, including reads, writes, allocation, ownership,
+            # traps and unknown operations; effects declarations do not prove harmlessness.
+            noncalls.append(dict(line=number, instruction=raw))
+    need({row["target"] for row in calls} == modules[scope]["calls"][name]
+         and len(calls) == body.count(b" = call("), "all complete scoped call sites represented")
+    return dict(scope=scope, name=name, whole_body=pin(body), complete_body=body.decode("ascii"),
+        signature=signature_json(modules[scope]["signatures"][name]),
+        complete_direct_call_instructions=calls, complete_non_call_intrinsic_instructions=noncalls)
+
+def checked_support(raw, spec, parser, S, C):
+    need(pin(raw) == spec["source_identity"], "complete immutable original native support source")
+    parsed = parser.parse_source(raw, unit=True)
+    need(not parsed["imports"] and parsed["exports"] == spec["exports"]
+         and list(parsed["definitions"]) == spec["function_order"]
+         and len(parsed["definitions"]) == 18, "exact self-contained original support population")
+    need({name: signature_json(parsed["signatures"][name]) for name in parsed["exports"]}
+         == spec["export_signatures"], "all complete original native support export ABIs")
+    need(parser.SUPPORT[spec["module_name"]] == pin(raw)["sha256"],
+         "original native parser binds the identical whole support source")
+    for name, body in parsed["definitions"].items():
+        S.check_function(name, body)
+    texts = {name: body.decode("ascii") for name, body in parsed["definitions"].items()}
+    need(C.check_calls(texts, texts) == {} and not S.external(parsed["definitions"]),
+         "all original support call arities and DAG, with no unresolved dependency")
+    for name in parsed["definitions"]:
+        scoped_node(spec["module_name"], name, {spec["module_name"]: parsed}, {})
+    return parsed
+
+def bind_native_support(fixed, plan, parser, S, C, current, admission, call_ABI):
+    spec = plan["original_native_support"]
+    need(spec["module_name"] == "rng03" and not spec["support_appended_to_core"],
+         "one separately compiled original native provider")
+    raw = read(fixed / spec["source_path"])
+    support = checked_support(raw, spec, parser, S, C)
+    need(not set(support["exports"]) & set(current),
+         "no duplicate global export across core and native support")
+    need(call_ABI == admission["external_calls"] == spec["expected_external_call_arities"]
+         and set(call_ABI) == set(support["exports"])
+         and all(counts == [len(support["signatures"][name][0])]
+                 for name, counts in call_ABI.items()),
+         "all nine original external arities bind only to the original exported provider")
+    manifests = {}
+    for key in ("private3335_manifest_path", "private3335_canonical_manifest_path"):
+        manifest_raw = read(fixed / spec[key])
+        manifest = json.loads(manifest_raw)
+        need(manifest["schema"] == "heptatorch.complete-runtime-source.v1"
+             and manifest["runtime"]["functions"] == 3335
+             and manifest["runtime"]["sha256"] == plan["parents"]["private3335"]["sha256"]
+             and manifest["units"][0]["name"] == "rng03"
+             and manifest["units"][0]["path"] == "units/rng03.hepta"
+             and manifest["units"][0]["sha256"] == pin(raw)["sha256"],
+             "fixed3335 whole native manifests preserve the separate exact provider")
+        manifests[spec[key]] = pin(manifest_raw)
+    provenance = {spec[key]: pin(read(fixed / spec[key])) for key in
+                  ("private3335_source_constructor_path", "original_dense_partitioner_path",
+                   "original_strict_parser_path")}
+    need(all(plan["complete_original_dependency_pins"].get(path) == expected
+             for path, expected in {spec["source_path"]: pin(raw), **manifests, **provenance}.items()),
+         "all complete native provider and partition provenance belongs to the unchanged960 input lock")
+    return support, dict(module_name="rng03", whole_source=pin(raw), complete_source=raw.decode("ascii"),
+        source_path=spec["source_path"], original_manifests=manifests,
+        original_partition_source_pins=provenance, exports=support["exports"],
+        export_signatures=spec["export_signatures"], functions=18,
+        strict_original_parser={key: support[key] for key in ("functions", "blocks", "instructions")},
+        all18_original_SSA_checks_completed=True, complete_support_call_arity_and_DAG_checked=True,
+        no_support_imports_or_unreceived_callees=True, separate_from_core=True)
+
+def closure(roots, modules, providers):
     seen, todo = set(), list(roots)
     while todo:
-        name = todo.pop()
-        if name in seen:
+        scope, name = todo.pop()
+        key = scope + "::" + name
+        if key in seen:
             continue
-        need(name in definitions, "complete transitive native callee is actually defined: " + name)
-        seen.add(name)
-        todo.extend(calls[name] - seen)
+        need(scope in modules and name in modules[scope]["definitions"],
+             "complete scoped transitive native body actually received: " + key)
+        seen.add(key)
+        todo.extend(resolve_target(scope, target, modules, providers)
+                    for target in modules[scope]["calls"][name])
     return sorted(seen)
 
-def transitive_sources(current, private, training, parsed, plan):
+def transitive_sources(current, private, training, parsed, plan, support, support_proof):
     roots = plan["private_changed"] + plan["private_added"]
-    paths = {name: closure([name], parsed["calls"], current) for name in roots}
+    modules = {"aggregate": parsed, "rng03": support}
+    providers = {name: "rng03" for name in support["exports"]}
+    paths = {name: closure([("aggregate", name)], modules, providers) for name in roots}
     all_names = sorted(set().union(*(set(names) for names in paths.values())))
     nodes = {}
     training_set = set(plan["training_changed"]) | set(plan["training_added"])
-    for name in all_names:
-        body = current[name]
-        calls, noncalls = [], []
-        for number, raw in enumerate(body.decode("ascii").splitlines(), 1):
-            if " = call(" in raw:
-                match = re.fullmatch(r'  ((?:[A-Za-z_][A-Za-z0-9_]*:[A-Za-z_][A-Za-z0-9_]*)(?:,[A-Za-z_][A-Za-z0-9_]*:[A-Za-z_][A-Za-z0-9_]*)*) = call\(([^)]*)\) \{"function"\s*:\s*"([A-Za-z_][A-Za-z0-9_]*)"\}', raw)
-                need(match is not None, "every complete transitive call instruction is retained")
-                target = match[3]
-                need(target in current, "no unreceived external body in private-gradient closure")
-                result_types = tuple(item.split(":")[1].encode("ascii") for item in match[1].split(","))
-                need(result_types == parsed["signatures"][target][1], "complete original transitive call result ABI")
-                calls.append(dict(line=number, instruction=raw, target=target,
-                    complete_callee_body=pin(current[target]),
-                    callee_signature=[[part.decode("ascii") for part in fields]
-                                      for fields in parsed["signatures"][target]]))
-            elif raw.startswith("  ") and " = " in raw:
-                # Retain every terminal intrinsic, including reads, writes, allocation, ownership,
-                # traps and unknown operations. Do not infer harmlessness from effects declarations.
-                noncalls.append(dict(line=number, instruction=raw))
-        need({row["target"] for row in calls} == parsed["calls"][name]
-             and len(calls) == body.count(b" = call("), "all source call sites represented without projection")
-        nodes[name] = dict(whole_body=pin(body), complete_body=body.decode("ascii"),
-            signature=[[part.decode("ascii") for part in fields] for fields in parsed["signatures"][name]],
-            complete_direct_call_instructions=calls, complete_non_call_intrinsic_instructions=noncalls,
-            same_complete_private3335_body=name in private and body == private[name],
-            same_complete_training3368_body=name in training and body == training[name],
-            is_original_training_delta=name in training_set)
-    return dict(schema="heptatorch.private-training3379.complete-transitive-source-closure.v1",
-        source_scope="All15 private changed/added roots through every internal callee and terminal intrinsic",
+    for key in all_names:
+        scope, name = key.split("::")
+        node = scoped_node(scope, name, modules, providers)
+        body = modules[scope]["definitions"][name]
+        node.update(same_complete_private3335_body=scope == "aggregate" and name in private and body == private[name],
+                    same_complete_training3368_body=scope == "aggregate" and name in training and body == training[name],
+                    is_original_training_delta=scope == "aggregate" and name in training_set)
+        nodes[key] = node
+    support_nodes = {"rng03::" + name: scoped_node("rng03", name, modules, providers)
+                     for name in support["definitions"]}
+    external_calls = {}
+    for name, targets in parsed["calls"].items():
+        if targets & set(support["exports"]):
+            node = scoped_node("aggregate", name, modules, providers)
+            external_calls[name] = dict(whole_body=pin(current[name]),
+                complete_external_call_instructions=[record for record in node["complete_direct_call_instructions"]
+                                                    if record["qualified_target"].startswith("rng03::")])
+    duplicate_locals = {name: dict(aggregate=pin(current[name]), rng03=pin(support["definitions"][name]),
+        same_complete_bytes=current[name] == support["definitions"][name],
+        aggregate_resolves_to="aggregate::" + name, support_resolves_to="rng03::" + name)
+        for name in sorted(set(current) & set(support["definitions"]))}
+    return dict(schema="heptatorch.private-training3379.complete-transitive-source-closure.v2",
+        source_scope="All15 private roots through every provider-qualified callee and terminal intrinsic",
         complete_root_closures=paths, complete_nodes=nodes, node_count=len(nodes),
-        complete_training_interactions={root: [name for name in names if name in training_set]
-                                       for root, names in paths.items()},
+        core_function_count=len(current), separate_native_support_function_count=len(support["definitions"]),
+        reached_core_nodes=sum(key.startswith("aggregate::") for key in nodes),
+        reached_support_nodes=sum(key.startswith("rng03::") for key in nodes),
+        complete_native_support=support_proof, complete_all18_support_nodes=support_nodes,
+        complete_external_call_sites=external_calls, duplicate_module_local_names=duplicate_locals,
+        complete_training_interactions={root: [key.split("::")[1] for key in names
+            if key.startswith("aggregate::") and key.split("::")[1] in training_set]
+            for root, names in paths.items()},
         all_reachable_function_bodies_received=True,
         all_direct_calls_and_terminal_non_call_instructions_retained=True,
+        all_support_private_calls_resolve_within_support_module=True,
+        every_external_call_parameter_result_and_provider_signature_checked=True,
         buffer_writes_and_error_or_owner_side_effects_not_inferred_from_effects_declarations=True,
+        support_appended_to_aggregate=False, unknown_external_calls_allowed=False,
         no_external_body_omitted=True, native_executed=False, numerical_or_atomicity_qualification=False)
 
 def compose(fixed, parent_paths, output):
@@ -291,7 +425,8 @@ def compose(fixed, parent_paths, output):
     structure = module(fixed / "tools/current_runtime/f64_training_joint3368_v2/structure.py",
                        "private_training3379_original_complete_structure")
     complete_structure = structure.structural(parents["training3368"], candidate)
-    transitive = transitive_sources(current, private, training, parsed, plan)
+    support, support_proof = bind_native_support(fixed, plan, parser, S, C, current, admission, call_ABI)
+    transitive = transitive_sources(current, private, training, parsed, plan, support, support_proof)
     output.mkdir(parents=True, exist_ok=False)
     with (output / "aggregate.hepta").open("xb") as stream:
         stream.write(candidate)
@@ -327,6 +462,9 @@ def compose(fixed, parent_paths, output):
         protected_whole_function_pins=plan["protected_original_function_pins"],
         complete_private_transitive_source_closure=closure_pin,
         transitive_private_nodes=transitive["node_count"],
+        separate_original_native_support=pin(support_proof["complete_source"].encode("ascii")),
+        separate_original_native_support_functions=18,
+        original_support_added_to_core=False, all_original_external_providers_verified=True,
         complete_transitive_training_interactions=transitive["complete_training_interactions"],
         all_original_fixed_dependency_bytes_unchanged=True, all_complete_parent_bytes_unchanged=True,
         compiler_executed=False, native_executed=False, Torch_executed=False,

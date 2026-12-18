@@ -75,3 +75,15 @@ The total encoded inline bound is 16 MiB. An over-bound stream is rejected befor
 The workflow has seven YAML steps and two pinned checkouts, read-only contents/actions permissions, one complete upload retry, and a final official artifact identity check. Every process log, source result, original input, current source, and partial failure record is retained. Source reconstruction alone keeps qualification at HOLD.
 
 Authoring and fixed input receipt used GitHub and pure hosted JavaScript. No H, filesystem, host process, or unattached computer tool was used for this package.
+
+## Original native support module closure
+
+The original source-only constructor incorrectly treated every reachable callee as an aggregate definition. The fixed parent contracts already admit nine external names provided by the separately compiled original rng03 module. The private Version path can reach round_f16 and round_bf16 through the unchanged half arithmetic helpers. This was a source-receiving/checking defect; no HIA arithmetic body is changed by this correction.
+
+The complete 23,515-byte rng03.hepta is already one of the original 960 fixed inputs. Its SHA-256 is 7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865. Both fixed3335 manifests and the original3368 cold-builder lock bind this same module. The nine exports and all eighteen complete support bodies remain separate from the 3379-function aggregate and the original dense partitioner remains unchanged.
+
+The constructor now pins and parses that entire original unit, runs the original SSA and call-DAG checks on all eighteen bodies, and verifies every exported parameter/result/effect signature against the full plan. All original external call names and arities must still equal the fixed3335 admission. Only an aggregate call absent from the aggregate may resolve to one of those nine exports. Calls originating in rng03 resolve within rng03. Its private getw, putw, get4 and put4 bodies cannot be replaced by aggregate functions with the same names.
+
+The complete closure report uses aggregate:: and rng03:: node identities, keeps every reached whole body and every call and terminal intrinsic, and separately retains the entire support unit and all eighteen support nodes. It also verifies every aggregate-to-support argument and result type, records the exact exported provider signature, and records both source identities for any shared local name. Unknown symbols and unexported support helpers are rejected.
+
+The original two independent source constructions, full global and positional inverses, five immutable parent identities, all training-body checks, 960-input lock, original producer limits, 16 MiB encoded export cap, eleven streams, seven YAML steps, and 60-minute source job are unchanged. The historical first constructor and its reviews remain preserved. This source correction does not assert an actual 3379 aggregate hash, native execution or numerical qualification. The five complete fixed parent sources may be received and verified independently if a later candidate stage fails.

@@ -14,8 +14,8 @@ import traceback
 HERE = Path(__file__).resolve(strict=True).parent
 ROOT = HERE.parents[2]
 FIXED_COMMIT = "137438748dd3aef7f19f4b908606554e713de928"
-GRAFT_ID = {"bytes":23026,"sha256":"6131a07d4ea02e199c2911686e83e57ae25425ef5a8f132f7fd461f8d0ab97f5"}
-PLAN_ID = {"bytes":10116,"sha256":"74c8c520da5926231a424df74a74d68ca61d4880b966df4f23f4ac6f3c3dab43"}
+GRAFT_ID = {"bytes":31685,"sha256":"26d2ff2930bd9c447ae4d3fc99473e40282e927d2a855045bf19717473740c1b"}
+PLAN_ID = {"bytes":14984,"sha256":"3515b43b6c53431e5a52261bd2643c09b3ce18616a8f2a6b4b24b6b1cebb8ec7"}
 TRANSPORT_PATH = "tools/explicit2492_short32_failure_recovery_v1/recover.py"
 TRANSPORT_ID = {"bytes":51045,"sha256":"b09997b4bba469271263d1ab217cccfb92dfca400046c16da80d1196beafa507"}
 MAXIMUM_INLINE_CHARACTERS = 16777216
