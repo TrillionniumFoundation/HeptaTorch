@@ -30,9 +30,12 @@ def main():
     need({p.name for p in HERE.iterdir()}==set(index["files"])|{"source-index.json"},"whole frozen native source population")
     for name,want in index["files"].items():need(pin(get(HERE/name))==want,"complete native source "+name)
     case_raw=get(HERE/"cases.json");plan=json.loads(case_raw);need(plan["expected_case_count"]==len(plan["cases"])==12,"all twelve literal cases")
+    prerequisite_spec=importlib.util.spec_from_file_location("exact_image_CE_prerequisite",HERE/"ce_prerequisite.py")
+    prerequisite_module=importlib.util.module_from_spec(prerequisite_spec);prerequisite_spec.loader.exec_module(prerequisite_module)
+    ce_prerequisite=prerequisite_module.admit(ce,binding["source"]["pin"],binding["native"]["pin"],binding["paired"]["pin"],Path(binding["ce_acceptance"]["path"]).parent,get,pin)
     spec=importlib.util.spec_from_file_location("frozen_ce_owned_optimizer_driver",HERE/"driver.py");D=importlib.util.module_from_spec(spec);spec.loader.exec_module(D)
     out=a.output.absolute();out.mkdir(parents=True,exist_ok=False);rows=[]
-    report=dict(schema="heptatorch.ce-optimizer-e2e.actual-native.v1",status="RUNNING",source=binding["source"]["pin"],native=binding["native"]["pin"],paired=binding["paired"]["pin"],binding=pin(raw),case_source=pin(case_raw),source_manifest=pin(index_raw),Torch_executed=False,native_executed=False,numerically_qualified=False,full_pytorch_rewrite_complete=False,rows=rows)
+    report=dict(schema="heptatorch.ce-optimizer-e2e.actual-native.v1",status="RUNNING",source=binding["source"]["pin"],native=binding["native"]["pin"],paired=binding["paired"]["pin"],binding=pin(raw),case_source=pin(case_raw),source_manifest=pin(index_raw),ce_numerical_prerequisite=ce_prerequisite,Torch_executed=False,native_executed=False,numerically_qualified=False,full_pytorch_rewrite_complete=False,rows=rows)
     save(out/"report.json",report)
     for i,case in enumerate(plan["cases"]):
         row=D.observe(Path(binding["native"]["path"]),out/("%02d"%i),case);rows.append(row);report["native_executed"]=True

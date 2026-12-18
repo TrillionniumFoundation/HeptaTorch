@@ -63,8 +63,11 @@ def verify():
         tree=ast.parse(read(HERE/name));fields=next(n for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=="FIELDS" for t in n.targets))
         need(tuple(ast.literal_eval(fields.value))==FIELDS,"no missing or renamed original tensor field")
     need(b"(93," not in read(HERE/"native/driver.py"),"no incorrect retain_grad reserved-slot call")
+    binding_spec=importlib.util.spec_from_file_location("frozen_e2e_CE_binding_controls",HERE/"binding_controls.py")
+    binding_module=importlib.util.module_from_spec(binding_spec);binding_spec.loader.exec_module(binding_module)
+    binding_proof=binding_module.verify(HERE)
     for path,want in inputs.items():need(pin(read(HERE/path))==want,"all complete inputs reread")
-    return dict(schema="heptatorch.ce-optimizer-e2e.source-only-proof.v1",status="PASS_SOURCE_ONLY_FROZEN_E2E12",source_manifest=pin(index_raw),files=len(inputs)+1,unchanged_basis_files=len(bases["files"]),whole_reference_inverses=inverses,counts=counts,full14_fields_preserved=True,native_executed=False,Torch_executed=False,numerically_qualified=False,inputs=inputs)
+    return dict(schema="heptatorch.ce-optimizer-e2e.source-only-proof.v1",status="PASS_SOURCE_ONLY_FROZEN_E2E12",source_manifest=pin(index_raw),files=len(inputs)+1,unchanged_basis_files=len(bases["files"]),whole_reference_inverses=inverses,exact_CE_prerequisite_source_controls=binding_proof,counts=counts,full14_fields_preserved=True,native_executed=False,Torch_executed=False,numerically_qualified=False,inputs=inputs)
 def main():
     ap=argparse.ArgumentParser(allow_abbrev=False);ap.add_argument("--output",type=Path,required=True);a=ap.parse_args();report=verify()
     with a.output.open("x")as f:f.write(json.dumps(report,sort_keys=True,indent=2)+"\n")
