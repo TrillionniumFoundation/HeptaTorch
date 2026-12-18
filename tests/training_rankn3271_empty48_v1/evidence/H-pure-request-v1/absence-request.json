@@ -1,0 +1,17 @@
+{
+  "host": "desktop",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import json,os,subprocess,sys\nfrom pathlib import Path\njob='1a286be393a-774e-3d0b';unit='hepta-runtime-job-'+job;marker='/tmp/HeptaTorch-training-rankn3271-empty48-pure-v1'\ndef identity(pid):\n raw=Path('/proc',str(pid),'stat').read_text();fields=raw[raw.rfind(')')+2:].split();return int(fields[1]),fields[19]\nancestors=set();p=os.getpid()\nwhile p>0 and p not in ancestors:\n ancestors.add(p)\n try:p=identity(p)[0]\n except FileNotFoundError:break\nservice=subprocess.run(['/usr/bin/systemctl','show',unit,'--property=LoadState,ActiveState,SubState,MainPID','--no-pager'],capture_output=True,timeout=10)\nproperties=dict(line.split('=',1) for line in service.stdout.decode().splitlines() if '=' in line)\nmatches=[];errors=[];uid=os.getuid();scanned=0\nfor entry in Path('/proc').iterdir():\n if not entry.name.isdigit() or int(entry.name) in ancestors:continue\n try:\n  if entry.stat().st_uid!=uid:continue\n  before=identity(int(entry.name));command=(entry/'cmdline').read_bytes();after=identity(int(entry.name));scanned+=1\n  if before!=after:errors.append(dict(pid=int(entry.name),reason='process identity changed'));continue\n  if job.encode() in command or marker.encode() in command:matches.append(dict(pid=int(entry.name),parent=before[0],start_identity=before[1]))\n except (FileNotFoundError,ProcessLookupError):continue\n except BaseException as exc:errors.append(dict(pid=int(entry.name),error=type(exc).__name__))\npassed=properties.get('LoadState')=='not-found' and properties.get('ActiveState')=='inactive' and properties.get('MainPID')=='0' and not Path(marker).exists() and not matches and not errors\nresult=dict(status='PASS_CURRENT_ABSENCE_AFTER_ORIGINAL_LAUNCH_FENCE' if passed else 'FAIL_CURRENT_ABSENCE_PRESERVED',original_job_id=job,unit_properties=properties,systemctl_exit_code=service.returncode,systemctl_stderr=service.stderr.decode(),own_uid_processes_scanned=scanned,matching_current_processes=matches,read_errors=errors,original_output_exists=Path(marker).exists(),historical_execution_known=False,no_signals_or_mutations=True)\nprint(json.dumps(result,sort_keys=True),flush=True);raise SystemExit(0 if passed else 1)\n"
+  ],
+  "cwd": "/tmp",
+  "idempotency_key": "heptatorch-training3271-empty48-pure-current-absence-v1-669e363e210e78a3",
+  "timeout_seconds": 45,
+  "cpu_quota_percent": 50,
+  "memory_max_bytes": 268435456,
+  "nice": 10
+}

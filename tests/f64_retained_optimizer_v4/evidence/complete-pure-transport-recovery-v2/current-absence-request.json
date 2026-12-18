@@ -1,0 +1,17 @@
+{
+  "host": "desktop",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-"
+  ],
+  "stdin": "import json,os,subprocess\nfrom pathlib import Path\njob=\"1a286ba3db6-774e-3cc7\";unit=\"hepta-runtime-job-\"+job\nmarkers=[\"/tmp/HeptaTorch-retained96-scope-pure-complete-transport-v1\"]\ndef identity(pid):\n raw=Path(\"/proc\",str(pid),\"stat\").read_text();fields=raw[raw.rfind(\")\")+2:].split();return int(fields[1]),fields[19]\nancestors=set();pid=os.getpid()\nwhile pid>0 and pid not in ancestors:\n ancestors.add(pid)\n try:pid=identity(pid)[0]\n except FileNotFoundError:break\nunits=[]\nfor scope in ([],[\"--user\"]):\n result=subprocess.run([\"/usr/bin/systemctl\"]+scope+[\"show\",unit,\"--property=LoadState,ActiveState,SubState,MainPID,ExecMainPID\",\"--no-pager\"],capture_output=True,timeout=10)\n values=dict(line.split(\"=\",1) for line in result.stdout.decode().splitlines() if \"=\" in line)\n units.append(dict(scope=\"user\" if scope else \"system\",properties=values,exit_code=result.returncode,stderr=result.stderr.decode()))\nmatches=[];errors=[];uid=os.getuid();scanned=0\nfor entry in Path(\"/proc\").iterdir():\n if not entry.name.isdigit() or int(entry.name) in ancestors:continue\n try:\n  if entry.stat().st_uid!=uid:continue\n  before=identity(int(entry.name));command=(entry/\"cmdline\").read_bytes();cgroup=(entry/\"cgroup\").read_bytes();after=identity(int(entry.name));scanned+=1\n  if before!=after:errors.append(dict(pid=int(entry.name),reason=\"process identity changed\"));continue\n  if job.encode() in command or job.encode() in cgroup or any(x.encode() in command for x in markers):matches.append(dict(pid=int(entry.name),parent=before[0],start_identity=before[1]))\n except (FileNotFoundError,ProcessLookupError):continue\n except BaseException as exc:errors.append(dict(pid=int(entry.name),error=type(exc).__name__))\nexists={p:Path(p).exists() or Path(p).is_symlink() for p in markers}\npassed=all(v[\"properties\"].get(\"LoadState\")==\"not-found\" and v[\"properties\"].get(\"ActiveState\")==\"inactive\" and v[\"properties\"].get(\"MainPID\",\"0\")==\"0\" and v[\"properties\"].get(\"ExecMainPID\",\"0\")==\"0\" for v in units) and not any(exists.values()) and not matches and not errors\nout=dict(status=\"PASS_CURRENT_ABSENCE_AFTER_OFFICIAL_FENCE\" if passed else \"FAIL_CURRENT_ABSENCE_RETAINED\",original_job_id=job,units=units,original_artifacts_exist=exists,own_uid_processes_scanned=scanned,matching_processes=matches,read_errors=errors,historical_execution_known=False,no_signals_or_mutations=True)\nprint(json.dumps(out,sort_keys=True),flush=True);raise SystemExit(0 if passed else 1)\n",
+  "cwd": "/tmp",
+  "cpu_quota_percent": 50,
+  "memory_max_bytes": 134217728,
+  "nice": 15,
+  "timeout_seconds": 30,
+  "idempotency_key": "heptatorch-retained96-pure-pack-3cc7-current-absence-after-fence-v1"
+}
