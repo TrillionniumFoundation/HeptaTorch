@@ -1,0 +1,7 @@
+# Actual state-header format delegation
+
+The preceding original33 run completed 32 passes and one source failure. The original source_tag reader searches the public checker body for the exact producer magic; current state_header delegates every call to the complete ua2019_state_header before applying additional family rejection. This package proves that exact real delegation and calls the unchanged original tag reader on that actual callee. It does not change an HIA function, magic value, decoder, Owner equation, numerical assertion, or existing failed result.
+
+The proof pins the complete actual 3395-function physical image, both producer bodies, and all 11 transitive checker bodies. The real 995-byte wrapper is interpreted over all 16 equality-complete u64 classes, including symbolic arbitrary nonzero old returns and arbitrary other families. Every old rejection is returned unchanged, and every current success requires old success. All callee instructions are checked read-only. Eight damaged-source controls are rejected.
+
+Three entire observer edits restore all 17827 original bytes; two preparer edits restore all 58005 prior bytes. The unchanged original206 derivation verifier records this additional complete observer stage. All cold, physical-input, FE97, source33, F64 and original35 gates remain mandatory. Local source proof gives no numerical qualification. H preparation v7 has independent output paths and leaves every previous attempt unchanged.

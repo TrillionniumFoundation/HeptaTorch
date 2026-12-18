@@ -157,3 +157,10 @@ make owned-rmsprop3532-public-replay
 Set `OWNED_RMSPROP3532_PUBLIC_REPLAY_OUTPUT` to a fresh directory to choose the destination, including paths containing spaces. The command restores all 317 files from the eleven checked archive parts, verifies their complete byte identities, and writes `replay-report.json`. It uses Python's standard library and the original exact comparator; it starts no HIA or Torch process and does not rebuild or requalify the current runtime image.
 
 The public matrix covers the original math suite's 25 F32-scalar-step-compatible cases and four public-interface extensions. The original 26-case math suite remains intact, including its separate F64 scalar step case. Public F64 scalar step support has a separate implementation and acceptance gate. These CPU RMSprop results establish this recorded domain; the full operator/subsystem ledger remains authoritative for the rewrite.
+
+
+## RMSprop F32/F64 lazy scalar-step source
+
+`make owned-rmsprop-default3542-source` extends the checked public3532 source with an ambient F32/F64 setting consumed by RMSprop's lazy scalar step. The target depends on `owned-rmsprop3532-source`, so shared parents are built once when both targets are requested. Set `OWNED_RMSPROP_DEFAULT3542_SOURCE_OUTPUT` to a fresh output directory. Only first state initialization uses the current setting; existing states keep their actual dtype across later setting changes.
+
+The complete3542 source is 11,479,796 bytes with SHA256 `e2585890eb2a43c5ad64e7f37384c2dea48f57c90725b1a0c5adedfebc4fce9d`. Root actually recomposed the math3487, public3532 and default3542 stages from the recovered whole joint3471 image: all three exact source hashes and complete parent byte inverses passed. See [the source contract](../tools/current_runtime/owned_rmsprop_default3542_v1/README.md) and [actual root source chain](../reports/owned_rmsprop_default3542_v1/root-source-chain-v1/README.md). The setting currently serves RMSprop scalar state; other factories and optimizers are not covered by this setting. Native and numerical acceptance bind their own exact image.

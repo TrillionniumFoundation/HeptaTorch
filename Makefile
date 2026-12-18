@@ -1304,3 +1304,12 @@ owned-rmsprop3532-public-replay:
 	python3 -I -S -B tests/owned_rmsprop3532_public_v1/recover_evidence.py \
 	  --repository "$(CURDIR)" \
 	  --output "$(OWNED_RMSPROP3532_PUBLIC_REPLAY_OUTPUT)"
+
+
+# Extend the public RMSprop source with F32/F64 lazy scalar-step state.
+OWNED_RMSPROP_DEFAULT3542_SOURCE_OUTPUT ?= build/owned-rmsprop-default3542-source
+.PHONY: owned-rmsprop-default3542-source
+owned-rmsprop-default3542-source: owned-rmsprop3532-source
+	python3 -I -S -B tools/current_runtime/owned_rmsprop_default3542_v1/compose.py \
+	  --parent "$(OWNED_RMSPROP3532_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --output "$(OWNED_RMSPROP_DEFAULT3542_SOURCE_OUTPUT)"
