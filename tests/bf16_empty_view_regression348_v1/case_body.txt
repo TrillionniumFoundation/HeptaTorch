@@ -1,0 +1,62 @@
+  try:
+   layout=expected['layout'];shape=layout['shape'];strides=layout['stride'];offset=layout['offset']
+   count=expected['size'];capacity=offset+sum((n-1)*s for n,s in zip(shape,strides))+1
+   leaf_hex=words_hex([0]*capacity)
+   leaf=create(shape,strides,leaf_hex,'leaf',offset)
+   original_leaf=read_value(leaf)
+   need(original_leaf['hex']==words_hex([0]*count) and original_leaf['shape']==shape and original_leaf['strides']==strides and original_leaf['physical_offset']==offset and original_leaf['full_storage_hex']==leaf_hex,'whole original leaf storage including physical holes')
+   call((202,1,1,leaf),'enable-grad')
+   first_seed_hex=words_hex(expected['seed_words'])
+   first_seed=create(shape,canonical(shape),first_seed_hex,'first-seed',0);seeds.append(first_seed)
+   seed_initial=read_value(first_seed)
+   need(seed_initial['hex']==first_seed_hex and seed_initial['full_storage_hex']==first_seed_hex and seed_initial['strides']==canonical(shape) and seed_initial['physical_offset']==0,'all actual first seed bytes and geometry')
+   first_graph=call((60020,1,1,leaf,0,0,0,0),'first-identity-clone')['value'];clones.append(first_graph)
+   need(first_graph>0 and read_value(first_graph)['hex']==original_leaf['hex'],'actual original clone values')
+   need(call((60025,1,2,first_graph,first_seed,1,0,0),'first-backward')['value']==1,'actual first retained backward')
+   first_gradient=call((60020,1,3,leaf,0,0,0,0),'first-leaf-gradient')['value']
+   need(first_gradient>0,'first leaf gradient exists');held.append(first_gradient)
+   geometry=expected['first_grad_geometry'];first_actual=read_value(first_gradient)
+   first_storage=words_hex(physical_words(expected['first_backward_words'],shape,geometry['stride'],0,count))
+   need(first_actual['hex']==words_hex(expected['first_backward_words']) and first_actual['version']==expected['first_version'],('exact first gradient words and actual reference version',planned['id'],expected['first_version'],first_actual))
+   need(first_actual['shape']==shape and first_actual['strides']==geometry['stride'] and first_actual['physical_offset']==0 and first_actual['full_storage_hex']==first_storage,'all first gradient physical bytes and NOD layout')
+   empty=expected['empty_layout'];g=raw_geometry(6,empty['shape'],empty['stride'],offset,capacity)
+   view=call((211,1,1,leaf,wire.Payload(g),len(g),0,0),'empty-direct-view')['value']
+   need(view>0,'actual empty as-strided view exists')
+   empty_value=read_value(view)
+   need(empty_value['hex']=='' and empty_value['shape']==empty['shape'] and empty_value['strides']==empty['stride'] and empty_value['physical_offset']==offset and empty_value['full_storage_hex']==leaf_hex,'complete empty view metadata shares unchanged leaf storage')
+   empty_seed=create(empty['shape'],empty['seed_stride'],'','empty-seed',0);seeds.append(empty_seed)
+   empty_seed_initial=read_value(empty_seed)
+   need(empty_seed_initial['hex']==empty_seed_initial['full_storage_hex']=='' and empty_seed_initial['shape']==empty['shape'] and empty_seed_initial['strides']==empty['seed_stride'] and empty_seed_initial['physical_offset']==0,'complete empty seed has no physical payload')
+   empty_graph=call((60020,1,1,view,0,0,0,0),'empty-clone')['value'];clones.append(empty_graph)
+   need(empty_graph>0 and read_value(empty_graph)['hex']=='','actual empty clone')
+   need(call((60025,1,2,empty_graph,empty_seed,1,0,0),'empty-backward')['value']==1,'actual empty-view backward')
+   second_gradient=call((60020,1,3,leaf,0,0,0,0),'second-leaf-gradient')['value']
+   need(second_gradient>0,'second leaf gradient exists');held.append(second_gradient)
+   second_actual=read_value(second_gradient)
+   second_storage=words_hex(physical_words(expected['second_backward_words'],shape,geometry['stride'],0,count))
+   need(second_actual['hex']==words_hex(expected['second_backward_words']) and second_actual['version']==expected['second_version'],('every second gradient word and actual reference version',planned['id'],expected['second_version'],second_actual))
+   need(second_actual['shape']==shape and second_actual['strides']==expected['second_grad_strides'] and second_actual['physical_offset']==0 and second_actual['full_storage_hex']==second_storage,'complete second physical layout and every scalar/vector position')
+   held_actual=read_value(first_gradient)
+   need(all(held_actual[k]==second_actual[k]for k in('hex','version','shape','strides','physical_offset','full_storage_hex')),'all held old gradient bytes and alias version update')
+   need(second_actual['version']==first_actual['version']+1,'one actual version increment without normalizing initial version')
+   final_leaf=read_value(leaf)
+   need(all(final_leaf[k]==original_leaf[k]for k in('hex','shape','strides','physical_offset','full_storage_hex')),'all leaf and hole bytes unchanged')
+   for token,initial in ((first_seed,seed_initial),(empty_seed,empty_seed_initial)):
+    actual=read_value(token)
+    need(all(actual[k]==initial[k]for k in('hex','version','shape','strides','physical_offset','full_storage_hex')),'whole immutable input seed across both backwards')
+   for i,token in enumerate(reversed(held)):call((147,1,5,token,0,0,0,0),'release-held-%d'%i)
+   for i,token in enumerate(reversed(clones)):call((60025,1,7,token,0,0,0,0),'release-clone-%d'%i)
+   call((211,1,4,view,0,0,0,0),'release-view')
+   call((211,1,4,leaf,0,0,0,0),'release-leaf')
+   for i,token in enumerate(seeds):call((147,1,5,token,0,0,0,0),'release-seed-%d'%i)
+@@CLEANUP@@
+   result=dict(id=planned['id'],population=planned['population'],original_reference_row=planned['original_row'],status='PASS_EMPTY_VIEW_EXACT_REFERENCE_NATIVE_AND_LIFECYCLE',reference=expected,first=first_actual,second=second_actual,held_alias_after=held_actual,final_live_object_counts=counts,final_descriptor_arena_pages=page_records,all_public_and_autograd_objects_released=True,frames=session.frames,actual_native_executed=True)
+   results.append(result);save(directory/'result.json',result)
+  except BaseException as error:
+   failure=dict(id=planned['id'],error_type=type(error).__name__,error=str(error),traceback=traceback.format_exc(),completed_native_frames=session.frames)
+   failures.append(failure);save(directory/'failure.json',failure)
+  finally:
+   save(directory/'events.json',events)
+   session.finish();total_frames+=session.frames
+  save(output/'progress.json',dict(cases_completed=len(results),failures=failures,frames=total_frames))
+  if failures:break

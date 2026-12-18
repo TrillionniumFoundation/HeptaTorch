@@ -1,0 +1,17 @@
+{
+  "host": "desktop",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-"
+  ],
+  "cwd": "/tmp",
+  "stdin": "import hashlib,json,os,pathlib,stat,zipfile\nroot=pathlib.Path('/tmp/heptatorch-empty2934-native-debug24-c10d-v1')\nout=pathlib.Path('/tmp/heptatorch-empty2934-native-debug24-preservation-c10d-v1');out.mkdir()\ndef census():\n rows={}\n for p in sorted(root.rglob('*')):\n  s=p.lstat();assert not stat.S_ISLNK(s.st_mode)\n  if p.is_dir():continue\n  assert stat.S_ISREG(s.st_mode) and s.st_nlink==1\n  b=p.read_bytes();t=p.stat();assert (s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns)==(t.st_dev,t.st_ino,t.st_size,t.st_mtime_ns,t.st_ctime_ns)\n  rows[str(p.relative_to(root))]={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'mode':stat.S_IMODE(s.st_mode),'physical':[s.st_dev,s.st_ino,s.st_mtime_ns,s.st_ctime_ns]}\n return rows\nbefore=census();archive=out/'HeptaTorch_Empty2934_Debug24_CompleteAttempt_v1.zip'\nmanifest={'schema':'heptatorch.empty2934.debug24.complete-failed-attempt.v1','original_root':str(root),'files':before,'numerical_qualified':False}\nwith zipfile.ZipFile(archive,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=9)as z:\n for name,row in before.items():\n  p=root/name;info=zipfile.ZipInfo('originals/'+name,date_time=(2026,1,1,0,0,0));info.external_attr=(stat.S_IFREG|row['mode'])<<16;info.compress_type=zipfile.ZIP_DEFLATED;z.writestr(info,p.read_bytes())\n z.writestr('manifest.json',json.dumps(manifest,sort_keys=True,indent=2)+'\\n')\nassert census()==before\nwith zipfile.ZipFile(archive)as z:\n assert len(z.namelist())==len(before)+1 and set(z.namelist())=={'originals/'+n for n in before}|{'manifest.json'}\n assert json.loads(z.read('manifest.json'))==manifest\n for name,row in before.items():\n  raw=z.read('originals/'+name);assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']\nwith archive.open('rb')as f:sha=hashlib.file_digest(f,'sha256').hexdigest()\nresult={'status':'PASS_COMPLETE_FAILED_ATTEMPT_ARCHIVE_ONLY','files':len(before),'raw_bytes':sum(r['bytes']for r in before.values()),'archive':str(archive),'archive_bytes':archive.stat().st_size,'archive_sha256':sha,'all_original_bytes_modes_and_physical_identities_unchanged':True,'numerical_qualified':False}\n(out/'manifest.json').write_text(json.dumps(manifest,sort_keys=True,indent=2)+'\\n');(out/'report.json').write_text(json.dumps(result,sort_keys=True,indent=2)+'\\n');print(json.dumps(result),flush=True)\n",
+  "idempotency_key": "heptatorch-empty2934-debug24-preservation-c10d-v1",
+  "cpu_quota_percent": 100,
+  "memory_max_bytes": 536870912,
+  "nice": 10,
+  "timeout_seconds": 180
+}
