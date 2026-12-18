@@ -1,0 +1,7 @@
+# Original successful cold-A binding report
+
+These 23 ordered binary parts are the unchanged 11,967,718-byte gzip produced by original archive job 6075. The original report is 288,169,229 bytes. `parts.json` records complete hashes, offsets, and the exact observed source version. The completed file-only transfer 6368 read every original byte, streamed the complete gzip through CRC/EOF and the original raw SHA, and verified each immutable Git blob by full post-read. It did not rerun binding, compilation, HIA, Torch, or the archive producer.
+
+The raw archive program/report, original terminal and complete streams, new transfer program/launch/terminal/complete report, prior natural-quota failure, and complete transport read observations are preserved alongside. Original binding 5fb3 request/launch/terminal/54-byte stdout remain fixed at commit 2ec80bc858e3bcf47f96fd9a70533aedab32cdc6. Earlier bounded SSH read history remains at 40497d713fcff52df3b7041307c161aa4fe8199b; local-only data lost in earlier resets are not recreated as observations.
+
+At this publication stage the independent cloud whole-part read and joined gzip/raw decode are pending because the cloud executor is offline. Later verification is additive. The complete raw report remains unchanged; no numerical qualification is inferred from transport alone. The 49 Git process summaries are complete in the transport report; their full remote request/stdout files remain in the unique transport output directory.
