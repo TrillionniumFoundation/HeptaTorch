@@ -1,0 +1,159 @@
+{
+  "cases": {
+    "bytes": 72192,
+    "sha256": "d341dd96c5f6443ce5815dcd776843cc696155cd8d74cf4f53c9bbf8207aeef9"
+  },
+  "driver_addition": "\n# The complete original retained-cycle driver above is preserved byte for byte.\nexecute_shared_original = execute\n\ndef execute(torch, case):\n    if case[\"mode\"] == \"shared\":\n        row = execute_shared_original(torch, case)\n        row[\"status\"] = \"OBSERVED_ACTUAL_FIXED_TORCH_PARTIAL20_CASE\"\n        return row\n    need(case[\"mode\"] == \"version6\", \"explicit fixed shared or version6 scope\")\n    tensors = {name: tensor(torch, value) for name, value in case[\"inputs\"].items()}\n    seed = tensor(torch, case[\"seed\"])\n    root_seed = tensor(torch, case[\"root_seed\"])\n    row = dict(name=case[\"name\"], spec=case, inputs={name: observe(t) for name,t in tensors.items()},\n               seed=observe(seed), root_seed=observe(root_seed), operations=[])\n    for operation in case[\"operations\"]:\n        if operation[\"kind\"] == \"matmul\":\n            value = torch.matmul(tensors[operation[\"a\"]], tensors[operation[\"b\"]])\n        else:\n            value = {14:torch.sigmoid, 15:torch.tanh}[operation[\"operation\"]](tensors[operation[\"a\"]])\n        tensors[operation[\"name\"]] = value\n        row[\"operations\"].append(dict(operation=operation, tensor=observe(value)))\n    mutation = case[\"mutation\"]\n    need(mutation[\"kind\"] == \"fill\" and mutation[\"no_grad\"] == 1, \"same actual no-grad literal fill\")\n    with torch.no_grad():\n        tensors[mutation[\"input\"]].fill_(mutation[\"value\"])\n    row[\"inputs_after_mutation\"] = {name:observe(tensors[name]) for name in case[\"inputs\"]}\n    need(row[\"inputs_after_mutation\"][mutation[\"input\"]][\"version\"] ==\n         row[\"inputs\"][mutation[\"input\"]][\"version\"] + 1, \"one actual input version increment\")\n    root = tensors[case[\"held_root\"]]\n    child = tensors[case[\"operations\"][-1][\"name\"]]\n    def gradients():\n        return {name:None if tensors[name].grad is None else observe(tensors[name].grad)\n                for name,value in case[\"inputs\"].items() if value[\"requires\"]}\n    def backward(target, incoming, retain):\n        error = None\n        try:\n            target.backward(incoming, retain_graph=bool(retain))\n        except RuntimeError as exc:\n            error = dict(type=type(exc).__name__, message=str(exc))\n        return dict(exception=error, gradients=gradients())\n    row[\"first_error\"] = backward(child, seed, case[\"partial_retain\"])\n    row[\"root_error\"] = backward(root, root_seed, 0)\n    row[\"second_error\"] = backward(child, seed, case[\"partial_retain\"])\n    for phase in (\"first_error\", \"root_error\"):\n        need(row[phase][\"exception\"] is not None and\n             \"modified by an inplace operation\" in row[phase][\"exception\"][\"message\"],\n             \"actual late and root Saved version errors\")\n    need(row[\"second_error\"][\"exception\"] is not None, \"actual second child failure\")\n    message = row[\"second_error\"][\"exception\"][\"message\"]\n    need((\"modified by an inplace operation\" in message) if case[\"partial_retain\"] else\n         (\"Trying to backward through the graph a second time\" in message),\n         \"actual second child follows retained or consumed Saved policy\")\n    row[\"seed_after\"] = observe(seed)\n    row[\"root_seed_after\"] = observe(root_seed)\n    row[\"status\"] = \"OBSERVED_ACTUAL_FIXED_TORCH_PARTIAL20_CASE\"\n    return row\n",
+  "driver_basis": {
+    "bytes": 3035,
+    "sha256": "967f8f1d74c00d9f7c30e18afc5ef2574f70490d135b2224566c7e3d8a6ec997"
+  },
+  "driver_prefix_preserved": true,
+  "original11_and_full_custody_unchanged": true,
+  "original_cases": {
+    "bytes": 52371,
+    "sha256": "9227821cf03ec57b3e51440c5664aac3575a5742ae4fdf8c09632770dd70bf30"
+  },
+  "run_basis": {
+    "bytes": 10174,
+    "sha256": "3b007d3f7fbef87c4afae05ee3e63322815a4d260633afaa1a2c5207fb3e6a02"
+  },
+  "run_current": {
+    "bytes": 11030,
+    "sha256": "ad6950e2801df2d82682964c7b6581c70a12c3024d9b4cc11936ef0751735c6b"
+  },
+  "run_edits": [
+    {
+      "after": "the complete twenty shared and version6 scenarios",
+      "before": "the complete eight held-root scenarios",
+      "count": 1
+    },
+    {
+      "after": "heptatorch.rankn-partial-shared-version-fixed20.actual-fixed-custody-suite.v1",
+      "before": "heptatorch.rankn-held-partial58-fixed8.actual-fixed-custody-suite.v2",
+      "count": 1
+    },
+    {
+      "after": "rankn-partial-shared-version-fixed20-report.json",
+      "before": "rankn-held-partial58-fixed8-report.json",
+      "count": 1
+    },
+    {
+      "after": "OBSERVED_ALL20_ACTUAL_FIXED_TORCH_PARTIAL_SHARED_VERSION_CASES",
+      "before": "OBSERVED_ALL8_ACTUAL_FIXED_TORCH_HELD58_CASES",
+      "count": 1
+    },
+    {
+      "after": "data[\"cases\"]==20",
+      "before": "data[\"cases\"]==8",
+      "count": 1
+    },
+    {
+      "after": "all actual20 belong",
+      "before": "all actual8 belong",
+      "count": 1
+    },
+    {
+      "after": "data[\"observed_successes\"]==20",
+      "before": "data[\"observed_successes\"]==8",
+      "count": 1
+    },
+    {
+      "after": "len(cases)==20",
+      "before": "len(cases)==8",
+      "count": 1
+    },
+    {
+      "after": "        for spec,row in zip(cases,normalized[\"rows\"],strict=True):\n            need(row[\"spec\"]==spec and row[\"status\"]==\"OBSERVED_ACTUAL_FIXED_TORCH_PARTIAL20_CASE\",\n                 \"whole actual same-case shared or version6 observation\")\n            if spec[\"mode\"]==\"shared\":\n                need(len(row[\"cycles\"])==2 and all(x[\"exception\"] is None for x in row[\"cycles\"])\n                     and row[\"after_free_exception\"][\"type\"]==\"RuntimeError\",\n                     \"both actual shared-graph retained cycles and freed error\")\n            else:\n                need(spec[\"mode\"]==\"version6\" and\n                     all(row[phase][\"exception\"][\"type\"]==\"RuntimeError\"\n                         for phase in (\"first_error\",\"root_error\",\"second_error\")) and\n                     all(\"modified by an inplace operation\" in row[phase][\"exception\"][\"message\"]\n                         for phase in (\"first_error\",\"root_error\")),\n                     \"actual complete late Saved version errors\")\n                message=row[\"second_error\"][\"exception\"][\"message\"]\n                need((\"modified by an inplace operation\" in message) if spec[\"partial_retain\"] else\n                     (\"Trying to backward through the graph a second time\" in message),\n                     \"actual second child failure follows the explicit retain choice\")\n",
+      "before": "        for spec,row in zip(cases,normalized[\"rows\"],strict=True):\n            need(row[\"spec\"]==spec and row[\"status\"]==\"OBSERVED_ACTUAL_FIXED_TORCH_HELD58_CASE\"\n                 and row[\"first_partial\"][\"exception\"] is None\n                 and (row[\"child_backward\"][\"exception\"] is None)==bool(spec[\"partial_retain\"])\n                 and row[\"after_free_root\"][\"exception\"][\"type\"]==\"RuntimeError\"\n                 and row[\"after_free_child\"][\"exception\"][\"type\"]==\"RuntimeError\",\n                 \"whole actual held-root case and both freed graph errors\")\n",
+      "count": 1
+    },
+    {
+      "after": "PASS_COMPLETE_FIXED_TORCH20_PARTIAL_SHARED_VERSION_AND_FULL_CUSTODY",
+      "before": "PASS_COMPLETE_FIXED_TORCH8_HELD58_CASES_AND_FULL_CUSTODY",
+      "count": 2
+    },
+    {
+      "after": "cases=20",
+      "before": "cases=8",
+      "count": 1
+    },
+    {
+      "after": "actual_partial20_report",
+      "before": "actual_held8_report",
+      "count": 1
+    }
+  ],
+  "schema": "heptatorch.partial20.fixed-reference-source.inverse.v1",
+  "whole_inverses": true,
+  "worker_basis": {
+    "bytes": 8126,
+    "sha256": "0a2a9bf0707ac095bd77f77f2aa83e326c58fad006863fbbfbfcb21e23e8d997"
+  },
+  "worker_current": {
+    "bytes": 8237,
+    "sha256": "3998c6a79cc89228cfbddb52e81f01efaa05c049bfc0f2449f13094d8048be6c"
+  },
+  "worker_edits": [
+    {
+      "after": "all twenty shared and version6 partial58 scenarios",
+      "before": "all eight held-root partial58 scenarios",
+      "count": 1
+    },
+    {
+      "after": "heptatorch.rankn-partial-shared-version-fixed20.reference-source.v1",
+      "before": "heptatorch.rankn-held-partial58-fixed8.reference-source.v2",
+      "count": 1
+    },
+    {
+      "after": "heptatorch.rankn-partial-shared-version-fixed20.actual-fixed-Torch.v1",
+      "before": "heptatorch.rankn-held-partial58-fixed8.actual-fixed-Torch.v2",
+      "count": 1
+    },
+    {
+      "after": "heptatorch.rankn-partial58-shared-version.literal20.v1",
+      "before": "heptatorch.rankn-held-partial58.literal8.v1",
+      "count": 1
+    },
+    {
+      "after": "len(plan[\"cases\"])==20",
+      "before": "len(plan[\"cases\"])==8",
+      "count": 1
+    },
+    {
+      "after": "all twenty frozen shared and version6 literal scenarios",
+      "before": "all eight frozen held-root literal scenarios",
+      "count": 1
+    },
+    {
+      "after": "OBSERVED_ACTUAL_FIXED_TORCH_PARTIAL20_CASE",
+      "before": "OBSERVED_ACTUAL_FIXED_TORCH_HELD58_CASE",
+      "count": 1
+    },
+    {
+      "after": "whole actual20 observations",
+      "before": "whole actual8 observations",
+      "count": 1
+    },
+    {
+      "after": "heptatorch.rankn-partial58-shared-version.actual-fixed-reference.v1",
+      "before": "heptatorch.rankn-held-partial58.actual-fixed-reference.v1",
+      "count": 1
+    },
+    {
+      "after": "cases=20",
+      "before": "cases=8",
+      "count": 2
+    },
+    {
+      "after": "OBSERVED_ALL20_ACTUAL_FIXED_TORCH_PARTIAL_SHARED_VERSION_CASES",
+      "before": "OBSERVED_ALL8_ACTUAL_FIXED_TORCH_HELD58_CASES",
+      "count": 2
+    },
+    {
+      "after": "rankn-partial-shared-version-fixed20-report.json",
+      "before": "rankn-held-partial58-fixed8-report.json",
+      "count": 1
+    }
+  ]
+}

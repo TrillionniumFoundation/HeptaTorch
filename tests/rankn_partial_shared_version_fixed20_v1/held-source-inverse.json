@@ -1,0 +1,197 @@
+{
+  "basis_source_files": {
+    "basis-run257.py": {
+      "bytes": 10095,
+      "sha256": "dcc150915f49fce2804e310328195c54a344ecec18c3d7ea4f42cd22d6eb182b"
+    },
+    "basis-worker257.py": {
+      "bytes": 8444,
+      "sha256": "683e14f71f586ba68eafc8e679f18a10ab709224e9a376fa98e5164483086196"
+    },
+    "cases.json": {
+      "bytes": 52371,
+      "sha256": "9227821cf03ec57b3e51440c5664aac3575a5742ae4fdf8c09632770dd70bf30"
+    },
+    "driver.py": {
+      "bytes": 3035,
+      "sha256": "967f8f1d74c00d9f7c30e18afc5ef2574f70490d135b2224566c7e3d8a6ec997"
+    },
+    "original-reference.py": {
+      "bytes": 6738,
+      "sha256": "95a75951d07360b9ca8320ea67fda1d6e4d35732490bbe3f0ba2e3fe1b209253"
+    },
+    "run.py": {
+      "bytes": 9970,
+      "sha256": "d3559bbc09c5c965fc4276f4227eb8b12f4a8412da7b4abcc05a03eb1a62741d"
+    },
+    "runtime-profile.py": {
+      "bytes": 2192,
+      "sha256": "1a31656f18440fc4e434421ceba4b1368b32276e61de02c062a413100954cbff"
+    },
+    "source-inverse.json": {
+      "bytes": 14297,
+      "sha256": "11f63401f63ed29baf8df377b8ca8c2deb6482a90117974d216ccc5bdfd40879"
+    },
+    "worker.py": {
+      "bytes": 8106,
+      "sha256": "a1c541492e18d025e0ffe38367b82e89f8b60eafa0b1d14986c05aa3d7d5ac65"
+    }
+  },
+  "basis_source_index": {
+    "bytes": 1305,
+    "sha256": "cf5fdf610ca57a10e05cb443ae06044a135922bcf7fc3cf75fb8700b0df4e60b"
+  },
+  "case_derived": {
+    "bytes": 32350,
+    "sha256": "2248d1cc03b8e8075345f7866dde6ff644e51570506404657b8ef7523320bea2"
+  },
+  "case_original": {
+    "bytes": 52371,
+    "sha256": "9227821cf03ec57b3e51440c5664aac3575a5742ae4fdf8c09632770dd70bf30"
+  },
+  "complete_four_original_cases_unchanged": true,
+  "derived_sources": {
+    "driver.py": {
+      "derived": {
+        "bytes": 3124,
+        "sha256": "822d56d9d6c8f2873c9b0d7aab6b8d0d4b75f4442d3848ad548dc2a623503325"
+      },
+      "edits": [
+        {
+          "after": "def execute(torch, case):\n    tensors = {name: tensor(torch, value) for name, value in case[\"inputs\"].items()}\n    seed = tensor(torch, case[\"seed\"])\n    root_seed = tensor(torch, case[\"root_seed\"])\n    row = dict(name=case[\"name\"], spec=case,\n        inputs={name: observe(t) for name, t in tensors.items()},\n        seed=observe(seed), root_seed=observe(root_seed), operations=[])\n    for operation in case[\"operations\"]:\n        if operation[\"kind\"] == \"matmul\":\n            value = torch.matmul(tensors[operation[\"a\"]], tensors[operation[\"b\"]])\n        else:\n            need(operation[\"operation\"] in (14, 15), \"unchanged sigmoid/tanh operation\")\n            value = {14: torch.sigmoid, 15: torch.tanh}[operation[\"operation\"]](tensors[operation[\"a\"]])\n        tensors[operation[\"name\"]] = value\n        row[\"operations\"].append(dict(operation=operation, tensor=observe(value)))\n    root = tensors[case[\"held_root\"]]\n    child = tensors[case[\"operations\"][-1][\"name\"]]\n    def gradients():\n        return {name: None if tensors[name].grad is None else observe(tensors[name].grad)\n                for name, value in case[\"inputs\"].items() if value[\"requires\"]}\n    def backward(target, incoming, retain):\n        error = None\n        try:\n            target.backward(incoming, retain_graph=bool(retain))\n        except RuntimeError as exc:\n            error = dict(type=type(exc).__name__, message=str(exc))\n        return dict(exception=error, gradients=gradients())\n    row[\"first_partial\"] = backward(root, root_seed, case[\"partial_retain\"])\n    need(row[\"first_partial\"][\"exception\"] is None, \"actual held-root first backward succeeds\")\n    row[\"child_backward\"] = backward(child, seed, 0)\n    need((row[\"child_backward\"][\"exception\"] is None) == bool(case[\"partial_retain\"]),\n         \"actual child result follows the root retain choice\")\n    row[\"after_free_root\"] = backward(root, root_seed, 0)\n    row[\"after_free_child\"] = backward(child, seed, 0)\n    need(row[\"after_free_root\"][\"exception\"] is not None and\n         row[\"after_free_child\"][\"exception\"] is not None,\n         \"actual freed root and child both raise RuntimeError\")\n    row[\"root_seed_after\"] = observe(root_seed)\n    row[\"seed_after\"] = observe(seed)\n    row[\"status\"] = \"OBSERVED_ACTUAL_FIXED_TORCH_HELD58_CASE\"\n    return row\n",
+          "before": "def execute(torch, case):\n    tensors = {name: tensor(torch, value) for name, value in case[\"inputs\"].items()}\n    seed = tensor(torch, case[\"seed\"])\n    row = dict(name=case[\"name\"], spec=case, inputs={name: observe(t) for name, t in tensors.items()},\n               seed=observe(seed), operations=[], cycles=[], held=[], after_free_exception=None)\n    for operation in case[\"operations\"]:\n        if operation[\"kind\"] == \"matmul\":\n            value = torch.matmul(tensors[operation[\"a\"]], tensors[operation[\"b\"]])\n        else:\n            need(operation[\"operation\"] in (14, 15), \"the unchanged sigmoid/tanh population\")\n            value = {14: torch.sigmoid, 15: torch.tanh}[operation[\"operation\"]](tensors[operation[\"a\"]])\n        tensors[operation[\"name\"]] = value\n        row[\"operations\"].append(dict(operation=operation, tensor=observe(value)))\n    y = tensors[case[\"operations\"][-1][\"name\"]]\n    held = {}\n    for cycle in range(2):\n        error = None\n        try:\n            y.backward(seed, retain_graph=(cycle == 0))\n        except RuntimeError as exc:\n            error = dict(type=type(exc).__name__, message=str(exc))\n        gradients = {}\n        for name, value in case[\"inputs\"].items():\n            if value[\"requires\"]:\n                gradient = tensors[name].grad\n                gradients[name] = None if gradient is None else observe(gradient)\n        row[\"cycles\"].append(dict(exception=error, gradients=gradients))\n        if error:\n            break\n        if cycle == 0:\n            for name, value in case[\"inputs\"].items():\n                if value[\"requires\"] and tensors[name].grad is not None:\n                    held[name] = tensors[name].grad\n                    tensors[name].grad = None\n    row[\"held\"] = {name: observe(value) for name, value in held.items()}\n    try:\n        y.backward(seed)\n    except RuntimeError as exc:\n        row[\"after_free_exception\"] = dict(type=type(exc).__name__, message=str(exc))\n    need(len(row[\"cycles\"]) == 2 and not any(x[\"exception\"] for x in row[\"cycles\"])\n         and row[\"after_free_exception\"] is not None, \"actual retained, freed, and error behavior\")\n    row[\"status\"] = \"OBSERVED_ACTUAL_FIXED_TORCH_RANKN_CHAIN\"\n    return row\n",
+          "count": 1
+        }
+      ],
+      "original": {
+        "bytes": 3035,
+        "sha256": "967f8f1d74c00d9f7c30e18afc5ef2574f70490d135b2224566c7e3d8a6ec997"
+      },
+      "whole_inverse": true
+    },
+    "run.py": {
+      "derived": {
+        "bytes": 10174,
+        "sha256": "3b007d3f7fbef87c4afae05ee3e63322815a4d260633afaa1a2c5207fb3e6a02"
+      },
+      "edits": [
+        {
+          "after": "            need(row[\"spec\"]==spec and row[\"status\"]==\"OBSERVED_ACTUAL_FIXED_TORCH_HELD58_CASE\"\n                 and row[\"first_partial\"][\"exception\"] is None\n                 and (row[\"child_backward\"][\"exception\"] is None)==bool(spec[\"partial_retain\"])\n                 and row[\"after_free_root\"][\"exception\"][\"type\"]==\"RuntimeError\"\n                 and row[\"after_free_child\"][\"exception\"][\"type\"]==\"RuntimeError\",\n                 \"whole actual held-root case and both freed graph errors\")",
+          "before": "            need(row[\"spec\"]==spec and row[\"status\"]==\"OBSERVED_ACTUAL_FIXED_TORCH_RANKN_CHAIN\"\n                 and len(row[\"cycles\"])==2 and not any(c[\"exception\"] for c in row[\"cycles\"])\n                 and row[\"after_free_exception\"] is not None, \"whole actual rankN case and lifecycle\")",
+          "count": 1
+        },
+        {
+          "after": "rankn-held-partial58-fixed8",
+          "before": "rankn-nonleaf-fixed16",
+          "count": 2
+        },
+        {
+          "after": "OBSERVED_ALL8_ACTUAL_FIXED_TORCH_HELD58_CASES",
+          "before": "OBSERVED_ALL16_ACTUAL_FIXED_TORCH_RANKN_CHAINS",
+          "count": 1
+        },
+        {
+          "after": "PASS_COMPLETE_FIXED_TORCH8_HELD58_CASES_AND_FULL_CUSTODY",
+          "before": "PASS_COMPLETE_FIXED_TORCH16_RANKN_CHAINS_AND_FULL_CUSTODY",
+          "count": 2
+        },
+        {
+          "after": "cases=8",
+          "before": "cases=16",
+          "count": 1
+        },
+        {
+          "after": "==8",
+          "before": "==16",
+          "count": 3
+        },
+        {
+          "after": "complete eight held-root scenarios",
+          "before": "complete original 16 rank-N probes",
+          "count": 1
+        },
+        {
+          "after": "all actual8 belong",
+          "before": "all actual16 belong",
+          "count": 1
+        },
+        {
+          "after": "actual_held8_report",
+          "before": "actual_rankn16_report",
+          "count": 1
+        }
+      ],
+      "original": {
+        "bytes": 9970,
+        "sha256": "d3559bbc09c5c965fc4276f4227eb8b12f4a8412da7b4abcc05a03eb1a62741d"
+      },
+      "whole_inverse": true
+    },
+    "worker.py": {
+      "derived": {
+        "bytes": 8126,
+        "sha256": "0a2a9bf0707ac095bd77f77f2aa83e326c58fad006863fbbfbfcb21e23e8d997"
+      },
+      "edits": [
+        {
+          "after": "rankn-held-partial58-fixed8",
+          "before": "rankn-nonleaf-fixed16",
+          "count": 3
+        },
+        {
+          "after": "rankn-held-partial58.actual-fixed-reference.v1",
+          "before": "rankn-nonleaf-f64.actual-fixed-reference.v2",
+          "count": 1
+        },
+        {
+          "after": "heptatorch.rankn-held-partial58.literal8.v1",
+          "before": "heptatorch.rankn-nonleaf-f64.literal-probes.v1",
+          "count": 1
+        },
+        {
+          "after": "OBSERVED_ACTUAL_FIXED_TORCH_HELD58_CASE",
+          "before": "OBSERVED_ACTUAL_FIXED_TORCH_RANKN_CHAIN",
+          "count": 1
+        },
+        {
+          "after": "OBSERVED_ALL8_ACTUAL_FIXED_TORCH_HELD58_CASES",
+          "before": "OBSERVED_ALL16_ACTUAL_FIXED_TORCH_RANKN_CHAINS",
+          "count": 2
+        },
+        {
+          "after": "cases=8",
+          "before": "cases=16",
+          "count": 2
+        },
+        {
+          "after": "==8",
+          "before": "==16",
+          "count": 1
+        },
+        {
+          "after": "all eight held-root partial58 scenarios",
+          "before": "all original 16 rank-N graph probes",
+          "count": 1
+        },
+        {
+          "after": "all eight frozen held-root literal scenarios",
+          "before": "all unchanged original 16 literal probes",
+          "count": 1
+        },
+        {
+          "after": "whole actual8 observations",
+          "before": "whole actual16 observations",
+          "count": 1
+        }
+      ],
+      "original": {
+        "bytes": 8106,
+        "sha256": "a1c541492e18d025e0ffe38367b82e89f8b60eafa0b1d14986c05aa3d7d5ac65"
+      },
+      "whole_inverse": true
+    }
+  },
+  "original11_and_custody_and_audit_unchanged": true,
+  "reference_executed": false,
+  "schema": "heptatorch.rankn-held58.reference-complete-inverse.v1"
+}
