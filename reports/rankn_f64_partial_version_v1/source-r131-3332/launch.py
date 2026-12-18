@@ -1,0 +1,42 @@
+import hashlib,importlib.util,json,os,stat,sys
+from pathlib import Path
+os.umask(0o022)
+data=json.loads(sys.stdin.read())
+R=Path('/data/heptatorch-native-gap-r5-partial3332-r131-v1');R.mkdir(exist_ok=False)
+P=R/'source3332';P.mkdir()
+def need(v,m):
+ if not v:raise ValueError(m)
+def pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())
+def read(p):
+ a=p.lstat();need(stat.S_ISREG(a.st_mode) and a.st_nlink==1 and not p.is_symlink(),'ordinary whole file '+str(p))
+ b=p.read_bytes();z=p.lstat();need(all(getattr(a,k)==getattr(z,k) for k in ('st_dev','st_ino','st_mode','st_size','st_mtime_ns','st_ctime_ns')),'stable entire file '+str(p));return b
+def save(p,v):p.write_text(json.dumps(v,sort_keys=True,indent=2)+'\n')
+save(R/'payload.json',data)
+for name,value in data['files'].items():
+ need('/' not in name and name not in ('.','..'),'complete simple source path')
+ (P/name).write_text(value)
+index=json.loads(read(P/'source-index.json'))
+need(set(data['files'])==set(index['files'])|{'source-index.json'} and len(data['files'])==15,'complete fifteen source inventory')
+for name,wanted in index['files'].items():need(pin(read(P/name))==wanted,'whole source '+name)
+parent=Path('/data/heptatorch-root-joint3323-r130-v2/composed/aggregate.hepta')
+parent_raw=read(parent)
+need(pin(parent_raw)==dict(bytes=10883846,sha256='8b484a36d4e21f2b016b910b26282ae1dad67efea415106ccdf354f78de5c73c'),'entire exact parent')
+process=Path('/data/heptatorch-native-gap-r5-suffix3238-r126-v2/source/tests/rankn_nonleaf_f64_probe_v1/observer-basis/process.py')
+process_raw=read(process)
+need(pin(process_raw)==dict(bytes=9586,sha256='36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523'),'entire original supervisor')
+sp=importlib.util.spec_from_file_location('partial3332_original_process',process);M=importlib.util.module_from_spec(sp);sp.loader.exec_module(M)
+D=R/'source-gate-process';D.mkdir()
+argv=[sys.executable,'-I','-S','-B',str(P/'compose.py'),'--parent',str(parent),'--output',str(R/'source-admission3332')]
+save(D/'request.json',dict(argv=argv,cwd=str(R),timeout_seconds=900))
+t=M.execute(argv,D,900,cwd=R,mirror_stderr=False);save(D/'terminal.json',t)
+summary=dict(schema='heptatorch.partial3332.source-gate.actual.v1',status='FAIL_SOURCE_GATE',actual_process=t,source_index=pin(read(P/'source-index.json')),files=15)
+save(R/'source-gate-summary.json',summary)
+need(t['exit_code']==0 and t['stderr_bytes']==0 and t['stdout_EOF'] and t['stderr_EOF'] and not t['running_descendants_after_cleanup'] and not t.get('timed_out'),'actual source gate child terminal')
+O=R/'source-admission3332';ad_raw=read(O/'source-admission.json');ad=json.loads(ad_raw)
+need(ad['status']=='PASS_COMPLETE_SOURCE_INVERSE' and ad['functions']==3332 and ad['complete_parent_inverse'] and ad['all_inputs_unchanged'] and not ad['numerically_qualified'],'full source admission')
+need(pin(read(O/'aggregate.hepta'))==ad['source'] and pin(read(O/'complete-delta.hepta'))==ad['whole_delta'] and pin(read(O/'whole-parent-inverse.json'))==ad['whole_parent_inverse'],'entire source products')
+need(read(parent)==parent_raw and read(process)==process_raw,'entire parent and supervisor unchanged')
+for name,wanted in index['files'].items():need(pin(read(P/name))==wanted,'every producer input unchanged')
+summary.update(status='PASS_COMPLETE_SOURCE_GATE_ONLY',source=ad['source'],source_admission=pin(ad_raw),whole_delta=ad['whole_delta'],whole_parent_inverse=ad['whole_parent_inverse'],added=ad['added'],changed=ad['changed'],untouched_functions=ad['untouched_functions'],native_built=False,numerically_qualified=False,full_pytorch_rewrite_complete=False)
+save(R/'source-gate-summary.json',summary)
+print(json.dumps(summary,sort_keys=True),flush=True)
