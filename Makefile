@@ -1279,3 +1279,11 @@ unified3471-training-runtime: unified3471-training-source
 	  --compiler "$(UNIFIED_COMPILER)" --linker "$(UNIFIED_LINKER)" \
 	  --supervisor "$(CURDIR)/tools/current_runtime/unified_profiles_r126_v1/process.py" \
 	  --output "$(UNIFIED3471_TRAINING_OUTPUT)"
+
+# RMSprop arithmetic on the complete joint training source; no native/API qualification.
+RMSPROP_MATH_SOURCE_OUTPUT ?= build/rmsprop-math-source
+.PHONY: rmsprop-math-source
+rmsprop-math-source: unified3471-training-source
+	python3 -I -S -B tools/current_runtime/rmsprop_math_f32_v1/compose.py \
+	  --parent "$(UNIFIED3471_TRAINING_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --output "$(RMSPROP_MATH_SOURCE_OUTPUT)"
