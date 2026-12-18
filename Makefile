@@ -1236,3 +1236,24 @@ UNIFIED3478_INT64_SOURCE_OUTPUT ?= build/unified3478-int64-source
 unified3478-int64-source:
 	python3 -I -S -B tools/current_runtime/portable_training3478_int64_checkout_v1/source.py \
 	  --output "$(UNIFIED3478_INT64_SOURCE_OUTPUT)"
+
+# Combine the complete rank-n optimizer, class-index losses and I64 argument fix.
+UNIFIED3466_TRAINING_SOURCE_OUTPUT ?= build/unified3466-training-source
+UNIFIED3466_TRAINING_OUTPUT ?= build/unified3466-training-native
+UNIFIED3466_TRAINING_BUILDER ?= $(UNIFIED3427_ADAM_BUILDER)
+
+.PHONY: unified3466-training-source unified3466-training-runtime
+unified3466-training-source: unified3427-adam-source
+	python3 -I -S -B tools/current_runtime/joint_training3466_v1/compose.py \
+	  --parent "$(UNIFIED3427_ADAM_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --repository "$(CURDIR)" --output "$(UNIFIED3466_TRAINING_SOURCE_OUTPUT)"
+
+unified3466-training-runtime: unified3466-training-source
+	python3 -I -S -B tools/current_runtime/native_path_arguments_v1.py \
+	  --driver tools/current_runtime/joint_training3466_v1/build.py \
+	  --source-work "$(UNIFIED3466_TRAINING_SOURCE_OUTPUT)" \
+	  --parent "$(UNIFIED3427_ADAM_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --builder "$(UNIFIED3466_TRAINING_BUILDER)" \
+	  --compiler "$(UNIFIED_COMPILER)" --linker "$(UNIFIED_LINKER)" \
+	  --supervisor "$(CURDIR)/tools/current_runtime/unified_profiles_r126_v1/process.py" \
+	  --output "$(UNIFIED3466_TRAINING_OUTPUT)"
