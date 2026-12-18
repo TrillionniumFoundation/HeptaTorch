@@ -1,0 +1,9 @@
+# F64 same-shape two-leaf division: actual native48 capsule
+
+This is the frozen execution capsule for source 41f7d49868a11e139b138c82c827042f8264b236e294b5736eea66a0f362850c and native 262adf3c7f3a2e68fd1bc0fa5b9960809470dfd1a2068528c8b8ce9e79ea40d3. The H paired cold build is archived at commit c7e6d6ae9f47fad525120d3002f010ad02afa723; both H builds match both local builds across all 94 product bytes and modes.
+
+The 48 cases are an explicit operation projection of the original frozen two-gradient multiplication cases. Literal inputs, strides, shapes, seeds, shared parents, action sequences and lifetime observations are unchanged. There are 144 events and 126 backward attempts: 114 expected successful backward operations and 12 expected Saved/freed rejections. The original 84 descriptor words, eight tables, raw values, Version, Saved, lifetime, rollback, complete-frame and replay checks remain in force. Full original observer and controller inverses are retained in this capsule.
+
+The fixed215 reference ran once with the pinned Torch 2.15.0+cpu environment. Its complete 3,272,089-byte output, all provenance files, complete historical custody identities, and an integer-lossless readback are archived at commit 4abaea0b5d27e4755738a73febd8e21edf2ea434. The native controller reads these existing results and does not invoke Torch.
+
+The remote request uses the fully uploaded and reread gzip packet, verifies the whole 45-file capsule, then executes the original source/reference/cold admission followed by native48 and complete raw replay under the original resource/process predicates. Physical H paths and every expected byte identity are explicit in probe/runtime-config.json. Launch and terminal records are archived separately. At the time of this source checkpoint native48 has not executed; this checkpoint makes no numerical qualification or full PyTorch completion claim.
