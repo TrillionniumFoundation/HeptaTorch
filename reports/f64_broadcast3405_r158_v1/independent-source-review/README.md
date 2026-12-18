@@ -1,0 +1,17 @@
+# Independent broadcast3405 source and finite mapping review
+
+Actual source reconstruction v2 exited 0 (terminal 22a1ba). The complete candidate 11,177,345-byte bb7ad3f6e78bdead333f53bef749f8abd8cc87353f47271b5989eeecb8822885 source restores its complete 3f534214 parent, then reconstructs exactly. All 3,397 untouched parent functions remain byte-identical; three functions change and five helpers are appended.
+
+The first preparation attempt exited 1 because this review's selected-function list mistakenly requested f64binaryad_leaf_valid. The original source calls f64inplacead_leaf_valid. prepare-v2.py changes only that name, with a complete whole-file inverse. The failed terminal and complete old source are preserved; the HIA candidate was never changed.
+
+The first independent mapping review actually exited 0 (terminal 1f6e07). It interprets exact source control and integer instructions with closed, declared synthetic external contracts, over every frozen one of the 168 cases. It checks 9,360 logical bindex results, 1,488 complete input-stride addresses, sixteen distinct symbolic reductions, thirteen shape boundaries, four declared failure paths and six wrapper routes. It executed 1,134,995 source-model instructions and reached 46 blocks. The 324,819-byte full details include all case maps, complete reduction groups and thirty whole reviewed functions.
+
+The reduction model concatenates opaque input labels. It checks which elements the actual loops visit and their order; it does not evaluate floating-point kernels. Existing geometry, successful allocation and storage contracts are explicit synthetic preconditions. The four failure controls cover geometry rejection, allocation failure, first initialization-store failure and first reduction-store failure. They do not exhaust every possible allocator or memory failure.
+
+The ordinary constructor's new kind-3 Version slot is zero-filled, its reference count is set at offset 24, and the value at offset 16 remains zero. This is a conditional source argument under the original admitted Owner and non-aliasing slot/data contracts. The new reduction writes fresh data and invokes no Version bump. The unchanged computed-leaf layout/copy and accumulation functions still determine final gradient layout and later Version changes. No global Owner or family proof is inferred.
+
+Same-shape binary routing remains on the original compute branch. New leaf wrappers invoke the exact original helper with the same arguments for equal shapes. The full backward function differs only at three add-leaf and four computed-leaf helper names; its other blocks, arguments, Saved handling and order are byte-identical.
+
+All inputs are whole-byte pinned. inputs/package.json contains the complete producer package and its fixed215 ExpandUtils.h and input_metadata.cpp primary-source copies. The candidate archive and the package's parent archive reconstruct both complete sources. The preparation and review requests preserve exact original local paths and code/config pins.
+
+No native executable, Torch, worker, runtime observer, private scan or numerical kernel ran in this review. No numerical runtime, physical Owner, high-rank, default, or global family qualification is transferred. Bitwise reduction parity and actual Version/layout outcomes still require the independently owned original runtime gate. Executor output is the original combined output provided by exec_command/write_stdin, not a fabricated pair of separate streams.
