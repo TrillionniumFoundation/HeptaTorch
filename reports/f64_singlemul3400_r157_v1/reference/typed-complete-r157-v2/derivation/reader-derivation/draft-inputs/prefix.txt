@@ -1,0 +1,98 @@
+ parser=argparse.ArgumentParser(allow_abbrev=False);parser.add_argument("--inputs",type=Path,required=True);parser.add_argument("--custody",type=Path,required=True);parser.add_argument("--output",type=Path,required=True);args=parser.parse_args()
+ need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize,"isolated exact data reader")
+ need(INPUT_PIN is not None,"draft reader requires a separately frozen complete input configuration")
+ input_raw=want(read(args.inputs),INPUT_PIN,"all frozen reconstruction inputs");config=parse(input_raw);raws={}
+ required={"archive-report.json","original-manifest.json","archive-copier.py","archive-packet.json","archive-request.json","archive-launch.json","archive-terminal.json","archive-streams.json","original-reference-terminal.json","original-reference-streams.json","final-native80-packet.json"}
+ need(config["schema"]=="heptatorch.singlemul80.complete-reference-independent-reader.r157.v1" and set(config["frozen_records"])==required,"closed exact reader configuration")
+ for name,row in config["frozen_records"].items():path_safe(name);raws[name]=want(read(row["path"]),row["pin"],"whole frozen record "+name)
+ archive_report=parse(raws["archive-report.json"]);original_manifest=parse(raws["original-manifest.json"]);manifest_raw=raws["original-manifest.json"];root=config["original_root"]
+ need(root=="/data/heptatorch-ng6-singlemul80-fixed-reference-r157-v1" and original_manifest["source_root"]==archive_report["source_root"]==root,"literal original physical reference root")
+ need(archive_report["schema"]=="heptatorch.singlemul80.complete-reference-data-archive.r157.v1" and archive_report["status"]=="PASS_COMPLETE_ORIGINAL_REFERENCE_FILES_ARCHIVED_AND_REREAD" and archive_report["files"]==original_manifest["file_count"]==60 and archive_report["file_bytes"]==original_manifest["total_file_bytes"]==31561800,"entire original60 archive census")
+ need(archive_report["expected_bound_files"]==57 and archive_report["source_files"]==46 and archive_report["actual_result_files"]==11 and archive_report["complete_original_input_tree_unchanged"] and archive_report["every_original_tar_file_and_mode_reread"] and archive_report["audit"]==AUDIT and archive_report["original_numeric_json_reserialized"] is False and archive_report["native_or_Torch_or_observer_executed_here"] is False and archive_report["new_numeric_qualification"] is False,"original completed archive scope")
+ need(pin(manifest_raw)==archive_report["manifest"]["raw"] and original_manifest["original_reference_job"]==archive_report["original_reference_job"]=="1a28a95f308-774e-6289","same entire original reference archive")
+ want(raws["archive-copier.py"],dict(bytes=8490,sha256="6594e7e850887e8e6edc43b6e97dbe63cbf52fb4586f04fe7baf015a198dbcf5"),"complete actual stat nlink admission source")
+ packet_copy_raw=want(raws["archive-packet.json"],dict(bytes=19203,sha256="a3fce6c03fc927ebb0561ba9793bae05ee0394f4bc70df7a46ee26fc9f88c4a4"),"whole actual copier packet")
+ copy_packet=parse(packet_copy_raw);copy_request_raw=want(raws["archive-request.json"],dict(bytes=22340,sha256="bf82669af9edd06feab5eb733e9863fbba72e648f26af58720c1319282ac82f8"),"entire actual copier request");copy_request=parse(copy_request_raw)
+ need(copy_request["stdin"].encode()==packet_copy_raw and copy_packet["files"]["copy.py"]["text"].encode()==raws["archive-copier.py"] and copy_packet["files"]["copy.py"]["pin"]==pin(raws["archive-copier.py"]),"whole frozen copier/request/source relation")
+ copier_config_raw=copy_packet["files"]["config.json"]["text"].encode();want(copier_config_raw,copy_packet["files"]["config.json"]["pin"],"actual archive config");copier_config=parse(copier_config_raw)
+ copy_launch=tool(raws["archive-launch.json"]);job=copy_launch["job"]
+ need(job["id"]=="1a28abfa991-774e-642d" and job["request_digest"]=="fb584270811644ddd936cb2204225ddc593cf554824d7b48af9bc8d88a9bfc8b" and job["args"]==copy_request["args"] and job["cwd"]==copy_request["cwd"] and job["executable"]==copy_request["executable"] and job["host"]==copy_request["host"] and job["idempotency_key"]==copy_request["idempotency_key"] and job["launch_state"]=="launched" and job["launch_error"] is None and copy_launch["launch"]["ok"] is True and copy_launch["reused"] is False,"actual immutable copier launch")
+ copy_terminal=terminal(raws["archive-terminal.json"],raws["archive-streams.json"],"1a28abfa991-774e-642d")
+ copy_stdout=parse(bytes.fromhex(tool(raws["archive-streams.json"])["stdout"]["bytes_hex"]))
+ need(copy_stdout["report"]==pin(raws["archive-report.json"]) and copy_stdout["manifest"]==archive_report["manifest"] and copy_stdout["archive"]==archive_report["archive"],"entire original terminal output binds archive records")
+ need(copier_config["copier"]==pin(raws["archive-copier.py"]) and copier_config["source_root"]==root and copier_config["original_reference_job"]==original_manifest["original_reference_job"],"actual successful copier has original complete stat predicate")
+ # The fixed copier's whole state/read functions admit only st_nlink==1.
+ # The six recorded identity fields themselves are never changed.
+ captured={}
+ need(type(original_manifest["files"]) is list and len(original_manifest["files"])==60 and original_manifest["files"]==archive_report["all_files"],"entire captured60 identity rows")
+ for row in original_manifest["files"]:
+  need(set(row)=={"path","bytes","sha256","mode","original_identity"},"complete actual manifest row shape")
+  name=path_safe(row["path"]);need(name not in captured and len(row["original_identity"])==6 and all(type(x) is int and x>=0 for x in row["original_identity"]),"exact unique identity integers")
+  dev,ino,size,mode,mtime,ctime=row["original_identity"]
+  need(size==row["bytes"] and stat.S_ISREG(mode) and stat.S_IMODE(mode)==row["mode"],"whole recorded physical extent and mode")
+  captured[name]=dict(bytes=size,sha256=row["sha256"],mode=row["mode"],identity=[dev,ino,mode,1,size,mtime,ctime])
+ need(list(captured)==sorted(captured) and sum(r["bytes"] for r in captured.values())==31561800,"whole original string-order file population")
+ need(set(config["transports"])=={"reference","numeric"} and len(config["transports"]["reference"]["parts"])==8 and len(config["transports"]["numeric"]["parts"])==2,"complete original8+2 immutable transports")
+ small_gzip,small_raw,small_parts=reconstruct_transport(config["transports"]["reference"])
+ numeric_gzip,numeric_raw,numeric_parts=reconstruct_transport(config["transports"]["numeric"])
+ need(pin(small_raw)==archive_report["small_files"]["raw"] and pin(small_gzip)==archive_report["small_files"]["gzip"] and pin(numeric_raw)==archive_report["numeric"]["raw"] and pin(numeric_gzip)==archive_report["numeric"]["gzip"],"entire original small/numeric gzip identity join")
+ want(numeric_raw,dict(bytes=4495119,sha256="40879a03de9cfcde01a6f97ced0eda04ec2d62f1f9cecd179e125c065e8d1919"),"all original80 multiplication numeric bytes")
+ need(read(config["small_packet_path"])==small_raw and read(config["small_gzip_path"])==small_gzip and read(config["numeric_path"])==numeric_raw and read(config["numeric_gzip_path"])==numeric_gzip,"complete restored transport outputs")
+ small=parse(small_raw);need(small["source_root"]==root and small["schema"]=="heptatorch.complete-reference-small-file-bundle.r157.v1" and len(small["files"])==57,"entire57 original small files")
+ files={}
+ for name,row in small["files"].items():
+  path_safe(name);need(set(row)=={"bytes","sha256","mode","data_base64"},"entire original small-file encoding")
+  raw=want(base64.b64decode(row["data_base64"],validate=True),{k:row[k] for k in ("bytes","sha256")},"whole exact original small file "+name)
+  path=Path(config["recovered_root"])/name;need(read(path)==raw and stat.S_IMODE(path.stat().st_mode)==row["mode"]==captured[name]["mode"],"all original recovered file bytes and modes")
+  files[name]=raw
+ custody_manifest_raw=want(read(config["custody_manifest"]["path"]),config["custody_manifest"]["pin"],"whole existing custody transport manifest")
+ want(custody_manifest_raw,dict(bytes=22792,sha256="d4ab4c3440c80db06dfdc26b9891aa7ee2fc31dcf15dc155d2952e138833a7eb"),"same original43 custody transport")
+ custody_manifest=parse(custody_manifest_raw);parts=[];parts_report=[]
+ need(len(custody_manifest["parts"])==43,"entire43 original custody parts")
+ for row in custody_manifest["parts"]:
+  raw=want(read(Path(config["custody_parts_root"])/path_safe(row["path"])),{k:row[k] for k in ("bytes","sha256")},"whole custody transport "+row["path"])
+  need(raw.endswith(b"\n") and raw.count(b"\n")==1,"exact base64 LF")
+  data=want(base64.b64decode(raw[:-1],validate=True),{k:row["raw"][k] for k in ("bytes","sha256")},"whole custody fragment")
+  parts.append(data);parts_report.append(dict(path=row["path"],transport=pin(raw),decoded=pin(data),blob=row["blob"]))
+ compressed=want(b"".join(parts),{k:custody_manifest["gzip"][k] for k in ("bytes","sha256")},"whole custody gzip")
+ custody_raw=want(single_gzip(compressed,custody_manifest["original_custody"]["bytes"]),{k:custody_manifest["original_custody"][k] for k in ("bytes","sha256")},"whole exact prior original custody")
+ custody_input_raw=want(read(args.custody),dict(bytes=12636109,sha256="0e033c5195f77e27931f40ab642aaebdc53f109dc1f5d6e2964b83dd1808ba92"),"entire independently restored original custody")
+ need(custody_input_raw==custody_raw and archive_report["complete_private_custody"]["raw"]==pin(custody_raw) and archive_report["complete_private_custody"]["both_original_files_entirely_read_and_equal"],"same complete original custody")
+ files["actual/actual-provenance/native-reference.json"]=numeric_raw
+ files["actual/complete-private-before.json"]=custody_raw;files["actual/complete-private-after.json"]=custody_raw
+ need(set(files)==set(captured) and sum(map(len,files.values()))==31561800,"every original60 file reconstructed without omission")
+ for name,raw in files.items():
+  path=Path(config["complete_root"])/name
+  need(read(path)==raw and stat.S_IMODE(path.stat().st_mode)==captured[name]["mode"],"whole independent complete60 physical tree "+name)
+ packet_raw=files["frozen-package.json"];packet=parse(packet_raw)
+ need(packet["root"]==root and len(packet["files"])==46,"complete actual46-source materialization package")
+ need(single_gzip(files["frozen-package.json.gz"],len(packet_raw))==packet_raw,"whole actual compressed source packet")
+ for name,row in packet["files"].items():need(files["source/"+path_safe(name)]==want(row["text"].encode(),row["pin"],"whole actual source "+name),"exact source materialization")
+ directories=original_manifest["directories"];need(type(directories) is list and len(directories)==len(set(directories)) and "." in directories,"complete original directory-name census")
+ for name in directories:
+  if name!=".":path_safe(name)
+ need({"."}|{p.relative_to(config["complete_root"]).as_posix() for p in Path(config["complete_root"]).rglob("*") if p.is_dir()}==set(directories),"complete independently restored directory names")
+ manifest=dict(source_root=root,file_count=60,payload_bytes=31561800,files=captured,directories=directories,original_directory_modes_captured=False)
+ output=args.output;need(not output.exists(),"fresh bounded restoration output");output.mkdir(mode=0o700,parents=True);artifacts=output/"artifacts";artifacts.mkdir(mode=0o700)
+ reconstructed={};known={}
+ for name,row in captured.items():
+  path_safe(name);want(files[name],{k:row[k] for k in ("bytes","sha256")},"entire original artifact "+name)
+  original=captured_identity(root,name,row);known[original["path"]]=original
+  path=artifacts/name;path.parent.mkdir(mode=0o700,parents=True,exist_ok=True);path.write_bytes(files[name]);path.chmod(row["mode"])
+  need(read(path)==files[name] and stat.S_IMODE(path.stat().st_mode)==row["mode"],"full restored bytes and file mode "+name);reconstructed[name]=dict(pin=pin(files[name]),mode=row["mode"])
+ for name in directories:
+  if name!=".":(artifacts/path_safe(name)).mkdir(mode=0o700,parents=True,exist_ok=True)
+ need({"."}|{p.relative_to(artifacts).as_posix() for p in artifacts.rglob("*") if p.is_dir()}==set(directories),"entire original directory-name census including empty directories")
+ need({p.relative_to(artifacts).as_posix() for p in artifacts.rglob("*") if p.is_file()}==set(files),"exact restored complete file population")
+ archive_path=output/"complete-reference.tar.gz"
+ with archive_path.open("xb") as destination:
+  with gzip.GzipFile(fileobj=destination,mode="wb",filename="",mtime=0,compresslevel=9) as zipped:
+   with tarfile.open(fileobj=zipped,mode="w|",format=tarfile.PAX_FORMAT) as tar:
+    for name in sorted(files):
+     info=tarfile.TarInfo(name);info.size=len(files[name]);info.mode=captured[name]["mode"];info.uid=info.gid=0;info.uname=info.gname="";info.mtime=0;tar.addfile(info,io.BytesIO(files[name]))
+ rebuilt_archive=read(archive_path);archive_identical=pin(rebuilt_archive)==archive_report["archive"]["gzip"]
+ need(archive_identical,"exact compressed original archive independently reconstructed")
+ tar_raw=want(single_gzip(rebuilt_archive,31610880),archive_report["archive"]["raw_tar"],"entire original tar byte identity")
+ with tarfile.open(fileobj=io.BytesIO(tar_raw),mode="r:") as tar:
+  members=tar.getmembers();need(len(members)==60 and [m.name for m in members]==sorted(files),"whole original string-order tar population")
+  for member in members:need(member.isfile() and member.mode==captured[member.name]["mode"] and tar.extractfile(member).read()==files[member.name],"complete original tar member "+member.name)
