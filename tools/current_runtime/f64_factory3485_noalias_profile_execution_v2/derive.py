@@ -302,7 +302,7 @@ def derive(basis, original_manifest_raw, manifest_raw, deployment_raw, integrati
          "only explicit executor routing and archive status dispatch change")
     for anchor in (
         "        need(record=={k:expected[k] for k in record} and len(raw)==row['bytes']\n",
-        "              and hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest()==row['git_blob_sha1'],\n",
+        "             and hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest()==row['git_blob_sha1'],\n",
         "    terminal=runner.process(command,repo,out/'process')\n",
         "        original_process_sha256=RUNNER,timeout_seconds=1200,cleanup_seconds=15,\n",
         "        address_space_bytes=4*(1<<30),original_single_cpu_selection=True,complete_inputs=initial)\n",
