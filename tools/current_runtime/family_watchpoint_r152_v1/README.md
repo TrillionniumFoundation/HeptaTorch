@@ -22,10 +22,15 @@ existing test or native image. Cleanup is restricted to the exact newly forked
 PID/start-time identities with pidfds. This is a capability experiment; it does
 not execute HeptaTorch, prove a38's ABI, or qualify any original resource case.
 
-The source has passed a syntax check. The separately retained initial local
-own-child probe received EPERM; that environment is not used for a further
-attach attempt. The frozen desktop-host request is prepared for the existing
-configured verification host. Request publication is not an execution result.
+The initial local own-child probe received EPERM; that environment was not
+used for another attach attempt. The frozen desktop request subsequently ran
+as original durable job `1a2885e63b8-774e-4c28` and exited 0. Its complete
+6,922-byte report contains both actual TRAP_HWBKPT events, values 217 and 0,
+the complete register/signal records, and the unchanged parent's sole exit0
+observation. The original 202-byte stdout, empty stderr, durable terminal and
+matching terminal witness are retained in `reports/family_watchpoint_r152_v1`.
+`probe_readback.py` checks these complete files against the executed source and
+frozen launch packet. Both source and report keep full-family qualification false.
 
 If this mechanism is supported, a separate implementation must still bind the
 actual a38 entry address, exact argument/return ABI, fresh trial state, every
