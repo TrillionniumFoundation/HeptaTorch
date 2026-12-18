@@ -1416,3 +1416,12 @@ combined-core3670-partition: combined-core3670-source
 	  --owners "$(CURDIR)/tools/current_runtime/combined_core3670_v3/frozen-builder/tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta" \
 	  --name combined-core-public3670 --prefix combinedcore3670 \
 	  --output "$(COMBINED_CORE3670_PARTITION_OUTPUT)"
+
+# Compose the current common source with the dedicated MSE graph and edge slots.
+# Native and public numerical qualification remain separate acceptance gates.
+COMBINED_CORE3692_SOURCE_OUTPUT ?= build/combined-core3692-source
+.PHONY: combined-core3692-source
+combined-core3692-source: weighted-rmsprop-saved3595-source
+	python3 -I -S -B tools/current_runtime/combined_core3692_v5/source-package/compose.py \
+	  --parent "$(WEIGHTED_RMSPROP_SAVED3595_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --output "$(COMBINED_CORE3692_SOURCE_OUTPUT)"
