@@ -1,0 +1,3 @@
+# Actual joint source execution request
+
+The exact request hydrates 33 complete published inputs, verifies the immutable 3427-function Adam parent and original process helper, and runs the published 3444-function source admission under Python -I -S -B. It retains complete stdout, stderr and terminal, then rereads all inputs. Both whole-parent inverses, all 3444 SSA checks, nine CE corruption controls and three joint corruption controls remain required. Native and numerical qualification are not transferred. This request is PREPARED; actual execution evidence is published separately. The full PyTorch rewrite remains HOLD.
