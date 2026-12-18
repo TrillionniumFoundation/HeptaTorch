@@ -1,0 +1,7 @@
+# Complete CPython 3.12.16 runtime for the original full35 gates
+
+This independent runtime supplies the original controller's exact CPython 3.12.16 requirement. The existing fixed215 CPython 3.12.3 environment and its reference qualification remain unchanged. The complete core archive contains the exact executable, standard library, all original extension/bundled shared-library files, 68 directory modes and three internal symbolic links: 1,012 regular files and 82,717,600 regular bytes. Third-party site packages, bytecode caches and the host certificate bundle are not part of this independent core.
+
+The packer reads every original member before and after packing and verifies every tar member. The restore program requires the complete archive, manifest and tar SHA, restores all members into a fresh task directory, runs the actual copied executable and records H's real loaded system dependencies without replacing system files. The complete original full35 resource and numerical predicates are not changed. A successful copy grants runtime-copy qualification only. H restoration and application execution are still pending in this source checkpoint.
+
+The complete archive is saved through the official Library flow under the exact filename HeptaTorch-CPython3.12.16-complete-core-v1.tar.xz. The original creation receipt and actual local metadata check are included; independent Library materialization is pending and is not claimed. The full manifest is losslessly compressed here, with its complete original physical nanosecond values retained.

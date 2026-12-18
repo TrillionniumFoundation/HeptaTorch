@@ -1,0 +1,3 @@
+# Complete original V6 and source33 failure custody
+
+The original 983,318-byte gzip contains all 13 members, including the complete original preparation, cold reader, FE97 proof, source33 report, process request, stdout/stderr and the actual original observer/binding. Its original 32 PASS / 1 FAIL result is retained unchanged. The standalone reader checks the complete gzip CRC/EOF and tar SHA, every member name/type/mode/size/SHA, and independently reads every restored physical member. This archive custody result does not grant original35 or numerical qualification. The later source-tag successor has its own distinct source and execution evidence.
