@@ -1,0 +1,64 @@
+{
+  "launch": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "from pathlib import Path,PurePosixPath\nimport ast,hashlib,importlib.util,json,os,stat,sys,traceback\nC=json.loads(sys.stdin.read())\nproof=C.pop('controller_inverse');basis=C.pop('basis_controller');current=C['controller_code']\nidentity=lambda text:dict(bytes=len(text.encode()),sha256=hashlib.sha256(text.encode()).hexdigest())\nassert identity(basis)==proof['original'] and identity(current)==proof['derived']\nfor edit in reversed(proof['edits']):\n at=edit['offset'];assert current[at:at+len(edit['after'])]==edit['after']\n current=current[:at]+edit['before']+current[at+len(edit['after']):]\nassert current==basis\nos.umask(0o022);R=Path(C['root']);R.mkdir(exist_ok=False)\n(R/'basis-controller.py').write_text(basis)\n(R/'controller-inverse.json').write_text(json.dumps(proof,sort_keys=True,indent=2)+'\\n')\ndef pin(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\ndef read(p):\n p=Path(p);a=p.lstat();assert stat.S_ISREG(a.st_mode) and a.st_nlink==1 and not p.is_symlink()\n raw=p.read_bytes();b=p.lstat()\n assert all(getattr(a,k)==getattr(b,k) for k in ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns'))\n return raw\ndef save(p,q):\n with p.open('x') as f:f.write(json.dumps(q,sort_keys=True,indent=2,allow_nan=False)+'\\n')\n(R/'controller.py').write_text(C.pop('controller_code'));files=C.pop('package');save(R/'request.json',C)\nS=R/'source';S.mkdir()\nfor row in files:\n rel=PurePosixPath(row['name']);assert str(rel)==row['name'] and not rel.is_absolute() and '..' not in rel.parts and row['name'] not in ('','.')\n dest=S.joinpath(*rel.parts);dest.parent.mkdir(parents=True,exist_ok=True)\n raw=row['text'].encode();assert pin(raw)==row['pin'] and hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest()==row['blob']\n with dest.open('xb') as f:f.write(raw)\n dest.chmod(0o644)\n if row['name'].endswith('.py'):ast.parse(raw)\nB=S/'original-builder';parent=Path(C['parent']);sup=Path(C['supervisor'])\nassert pin(read(sup))==dict(bytes=9586,sha256='36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523')\nsp=importlib.util.spec_from_file_location('unchanged_gradassign_process',sup);P=importlib.util.module_from_spec(sp);sp.loader.exec_module(P)\ninputs={str(sup):pin(read(sup)),str(parent):pin(read(parent))}\nfor rel,want in C['builder_pins'].items():assert pin(read(B/rel))==want;inputs[str(B/rel)]=want\nfor key in ('compiler','linker'):\n assert pin(read(C[key]))==C['tool_pins'][key];inputs[C[key]]=C['tool_pins'][key]\ninputs.update({str(S/r['name']):r['pin'] for r in files});save(R/'inputs.json',inputs)\nphases=[]\ndef phase(name,script,args,timeout=2400):\n logs=R/'processes'/name;logs.mkdir(parents=True,exist_ok=False);argv=[sys.executable,'-I','-S','-B',str(script),*map(str,args)]\n save(logs/'request.json',dict(argv=argv,cwd=str(R),timeout_seconds=timeout))\n t=P.execute(argv,logs,timeout,cwd=R,mirror_stderr=True);save(logs/'terminal.json',t);phases.append(dict(phase=name,terminal=t))\n for ch in ('stdout','stderr'):assert pin(read(logs/('runner.'+ch)))==dict(bytes=t[ch+'_bytes'],sha256=t[ch+'_sha256'])\n assert t['exit_code']==0 and t['stderr_bytes']==0 and t['stdout_EOF'] and t['stderr_EOF'] and not any(t.get(k) for k in ('timed_out','execution_error','forced_cleanup','cleanup_errors','terminated_process_groups','running_descendants_after_cleanup'))\n print(json.dumps(dict(phase=name,status='PASS',seconds=t['elapsed_seconds'])),flush=True)\ndef inventory(d):\n rows={}\n for p in sorted(d.rglob('*')):\n  assert not p.is_symlink()\n  if p.is_file() and p.name!='build.json':rows[p.relative_to(d).as_posix()]=dict(mode=stat.S_IMODE(p.stat().st_mode),**pin(read(p)))\n return rows\nresult=dict(schema='heptatorch.partial-empty58.paired-cold.r144.v1',status='FAIL',error=None,actual_native_application_executed=False,numerical_qualification_transferred=False,full_pytorch_rewrite_complete=False)\ntry:\n phase('compose',S/'compose.py',['--parent',parent,'--output',R/'composed'])\n admission=json.loads(read(R/'composed/report.json'));source=pin(read(R/'composed/aggregate.hepta'))\n assert admission['status']=='PASS_COMPLETE_SOURCE_ONLY' and admission['whole_parent_inverse'] and admission['functions']==3340 and admission['source']==source\n B=R/'composed/builder'\n for rel,want in admission['builder_derived'].items():assert pin(read(B/rel))==want;inputs[str(B/rel)]=want\n assert admission['whole_owner_inverse'] and admission['readonly_closure_complete'] and admission['all_other_builder_bytes_unchanged']\n partition=B/'tools/current_runtime/integrated_is_set_to1317_v1'\n phase('partition',partition/'partition_portable.py',['--runtime',R/'composed/aggregate.hepta','--rng',partition/'rng03.hepta','--owners',partition/'owners.hepta','--name','partial-empty58-3340-r144-v1','--prefix','r144empty58','--output',R/'partition'])\n assert json.loads(read(R/'partition/partition.json'))['status']=='SOURCE_CHECKED_NATIVE_NOT_RUN'\n builds={}\n for name in ('native-first','native-second'):\n  d=R/name\n  phase(name,B/'tools/current_runtime/linker_image16_v1/portable.py',['--manifest',R/'partition/manifest.json','--source-root',R/'partition','--compiler',C['compiler'],'--linker',C['linker'],'--output',d])\n  n=json.loads(read(d/'build.json'));binary=pin(read(d/'heptatorch'))\n  assert n['status']=='PASS_NATIVE_BUILD_ONLY' and n['functions']==3340 and n['source_sha256']==source['sha256'] and n['native_sha256']==binary['sha256'] and not n['objects_reused'] and n['all_inputs_unchanged']\n  assert n['compiler_sha256']==C['tool_pins']['compiler']['sha256'] and n['linker_sha256']==C['tool_pins']['linker']['sha256'] and len(n['processes'])==n['units_planned']+1\n  assert n['limits']['image_bytes']==16777216 and n['linker_image16_derivation']['complete_original_source_inverse']\n  assert n['units'][-1]['source_sha256']=='deec48fdf3ae615e3b923fd5040f429d5d1272c90167f911510c3f9f894efd67'\n  assert n['linker_image16_derivation']['original_sha256']=='897156a42208e6de7c749c7153d2f363e0b7eab2747892b330be55d8aa734091'\n  products=inventory(d);required={'heptatorch','runtime.hepta','manifest.json','link.request.bin','link.stderr','toolchain/stack-module-compiler','toolchain/stack-linker-session'}\n  for unit in n['units']:required.update(unit['name']+suffix for suffix in ('.hepta','.o','.stderr'))\n  assert set(products)==required\n  builds[name]=dict(native=binary,build=pin(read(d/'build.json')),units=n['units_planned'],products=products)\n assert builds['native-first']['products']==builds['native-second']['products']\n assert all(pin(read(p))==want for p,want in inputs.items())\n result.update(status='PASS_COMPLETE_PAIRED_COLD_BUILD_ONLY',source=source,native=builds['native-first']['native'],functions=3340,source_admission=pin(read(R/'composed/report.json')),builds=builds,complete_products_identical=True,all_inputs_unchanged=True)\nexcept BaseException:result['error']=traceback.format_exc()\nresult['processes']=phases;save(R/'report.json',result)\nprint(json.dumps({k:result.get(k) for k in ('status','source','native','functions','error')}),flush=True)\nraise SystemExit(int(result['status']!='PASS_COMPLETE_PAIRED_COLD_BUILD_ONLY'))\n"
+    ],
+    "created_unix_ms": 1797565227776,
+    "cwd": "/data",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a2873ca300-774e-4279",
+    "idempotency_key": "heptatorch-root-combined-f32-owner3340-r144-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2873ca300-774e-4279",
+    "request_digest": "f4f8328459a58e172129d9129e6d202635c7925b45697e360b6dd6f1370ab2bd",
+    "request_fingerprint": 17651914283499753000,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2873ca300-774e-4279"
+  },
+  "status_read": {
+    "content": [
+      {
+        "type": "text",
+        "text": "tool call error: tool call failed for `codex_apps/h.process_status`\n\nCaused by:\n    Mcp error: -32603: MCP request timed out"
+      }
+    ],
+    "isError": true
+  },
+  "read_disposition": {
+    "schema": "heptatorch.read-only-transport-observation.r144.v1",
+    "operation": "h_binary_read",
+    "path": "/data/heptatorch-root-combined-f32-owner3340-r144-v1/report.json",
+    "result": "READ_RESPONSE_NOT_OBSERVED",
+    "reason": "The waiting read-only orchestration cell was terminated after a prolonged transport wait.",
+    "original_job_id": "1a2873ca300-774e-4279",
+    "original_job_cancelled": false,
+    "original_job_rerun": false,
+    "execution_outcome_inferred": false
+  },
+  "bounded_read": {
+    "status": "read_response_unobserved",
+    "tool": "mcp__codex_apps__h_binary_read",
+    "args": {
+      "host": "desktop",
+      "path": "/data/heptatorch-root-combined-f32-owner3340-r144-v1/report.json",
+      "offset": 0,
+      "limit": 65536
+    },
+    "started": "2026-12-18T03:50:09.027Z",
+    "deadline_ms": 55000,
+    "original_job_cancelled": false,
+    "execution_outcome_inferred": false
+  },
+  "historical_outcome": "NOT_INFERRED",
+  "original_job_not_cancelled": true,
+  "original_job_not_replayed": true
+}
