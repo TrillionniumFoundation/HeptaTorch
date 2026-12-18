@@ -1,0 +1,29 @@
+function reviewF32Public32ForwardSource(input,identity){
+const need=(v,m)=>{if(!v)throw Error("F32 public32 source: "+m)},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),ev=s=>new Function("return ("+s+"\n);")();
+const p=input.packet,base=input.base,old=input.originalBodies;
+need(Object.keys(old).length===3394,"complete immutable3394 original population");
+for(const[n,body]of Object.entries(p.complete_original_inputs))need(old[n]===body,"entire original donor "+n);
+const made=ev(p.complete_emitter)(p.complete_original_inputs,identity);
+need(eq(made,p.complete_derivation),"complete production generator output and ledgers reproduced");
+need(Object.keys(made.functions).length===8&&Object.keys(made.replacements).length===4,"exact eight additions and four replacements");
+const initial=base.complete_typed_reviewer;let checker=initial;const checkerEdits=[];
+for(const e of p.complete_typed_extensions){need(checker===e.complete_original&&checker.split(e.before).length===2,"whole typed extension original");const next=checker.replace(e.before,e.after);need(next===e.complete_derived&&next.split(e.after).length===2&&next.replace(e.after,e.before)===checker,"whole typed extension dual inverse");checkerEdits.push({original:identity(checker),derived:identity(next),before:e.before,after:e.after});checker=next;}
+need(checker===p.complete_typed_reviewer,"whole final strict typed checker");
+const foundation=Object.fromEntries(base.complete_sources.filter(x=>x.origin==="new").map(x=>[x.name,x.complete_body]));
+need(Object.keys(foundation).length===14,"all independently reviewed foundation helpers");
+const aggregate={...old,...foundation,...made.functions,...made.replacements},providers={...aggregate};
+for(const m of input.rng03.matchAll(/^fn (\w+)\([^\n]*\n[\s\S]*?^end\n/gm))if(!Object.hasOwn(providers,m[1]))providers[m[1]]=m[0];
+need(Object.keys(aggregate).length===3416&&Object.keys(providers).length===3428,"exact aggregate and unique callable provider populations");
+const signature=body=>{const m=/^fn \w+\(([^)]*)\) -> \(([^)]*)\) effects\(([^)]*)\) entry\(\w+\)\n/.exec(body);need(m,"entire source header");return[m[1]?m[1].split(",").map(x=>x.split(":")[1]):[],m[2]?m[2].split(","):[],m[3]?m[3].split(",").sort():[]];};
+const signatures=Object.fromEntries(Object.entries(providers).map(([n,s])=>[n,signature(s)])),calls={};
+for(const [n,body]of Object.entries(providers)){const targets=[...body.matchAll(/\{"function"\s*:\s*"(\w+)"\}/g)].map(m=>m[1]);need(targets.length===body.split(" = call(").length-1,"every complete call "+n);calls[n]=[...new Set(targets)];for(const t of calls[n])need(providers[t],"every complete callee "+n+" -> "+t);}
+const active=new Set,done=new Set;function visit(n){need(!active.has(n),"no static recursion "+n);if(done.has(n))return;active.add(n);for(const t of calls[n])visit(t);active.delete(n);done.add(n);}for(const n of Object.keys(providers))visit(n);
+const typed=ev(checker),typedRows=[...Object.entries(made.functions),...Object.entries(made.replacements)].map(([n,s])=>typed(s,signatures));need(eq(typedRows,p.typed_complete_functions),"all twelve complete typed proofs");
+let unchanged=0;for(const[n,body]of Object.entries(old)){need(eq(signature(body),signature(aggregate[n])),"all original function ABIs "+n);if(!Object.hasOwn(made.replacements,n)){need(body===aggregate[n],"whole unchanged old body "+n);unchanged++;}}
+need(unchanged===3390&&aggregate.matmul===old.matmul&&aggregate.ranknmmad3128_input===old.ranknmmad3128_input,"exact whole originals and global implementation bodies");
+const before='{"function":"matmul"}',after='{"function":"ranknf32dag_public_matmul"}',oldCommand=old.softmin_protocol_previous_command,newCommand=made.replacements.softmin_protocol_previous_command;
+need(oldCommand.split(before).length===2&&newCommand===oldCommand.replace(before,after)&&newCommand.replace(after,before)===oldCommand,"only one complete original public command callsite changed");
+for(const [name,alias]of [["ranknmmad3128_node","ranknf32dag_previous_node"],["ranknmmad3128_selected","ranknf32dag_previous_selected"],["command_argument","ranknf32dag_previous_command_argument"]])need(made.functions[alias]===old[name].replace("fn "+name+"(","fn "+alias+"("),"complete original preserved alias "+name);
+const seen=new Set;function graph(n){if(seen.has(n))return;seen.add(n);for(const t of calls[n])graph(t);}graph("ranknf32dag_graph");need(seen.size===46,"exact read-only graph closure");for(const n of seen){const row=base.complete_sources.find(x=>x.name===n);need(row&&row.complete_body===aggregate[n],"every complete graph closure body unchanged "+n);}
+return{schema:"heptatorch.f32-public32-independent-forward-source-review.v1",status:"PASS_COMPLETE_FORWARD_SOURCE_ONLY_EXECUTION_PENDING",parent:p.parent,component:p.component_v2,complete_donor_bindings:Object.entries(p.complete_original_inputs).map(([name,body])=>({name,...identity(body)})),new_functions:Object.entries(made.functions).map(([name,body])=>({name,...identity(body)})),complete_replacements:Object.entries(made.replacements).map(([name,body])=>({name,original:identity(old[name]),derived:identity(body)})),aggregate_function_count:3416,unique_callable_provider_count:3428,native_partition_definition_count_claimed:false,unchanged_original_bodies:3390,all3394_original_function_ABIs_unchanged:true,complete_whole_generator_reproduced:true,complete_aliases_preserved:true,only_one_public_matmul_callsite_replaced:true,global_matmul_and_input_bodies_unchanged:true,whole_46_function_graph_closure_unchanged:true,complete_typed_proofs:typedRows,typed_checker_whole_extensions:checkerEdits,all_provider_calls_checked:true,complete_provider_call_DAG:true,source_model_executed_by_root:false,ordinary57_not_part_of_this_packet:true,native_executed:false,Torch_executed:false,qualification:"HOLD"};
+}
