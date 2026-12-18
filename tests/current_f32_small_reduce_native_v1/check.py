@@ -144,6 +144,95 @@ def main():
                and qualified(original)[row["definition"]].rstrip(b"\n") == body.rstrip(b"\n")
                == qualified(current)[row["definition"]].rstrip(b"\n"),
                "whole original protected body remains in its exact AST definition")
+    observer, _ = G.local("observer.py")
+    expected_abi = {}
+    for row in provenance["complete_owner_abi_source_witnesses"]:
+        source = reads.bind(baseline / row["path"], row["identity"])
+        for name, text in row["definitions"].items():
+            body = text.encode("ascii")
+            G.need(name not in expected_abi and source.count(body) == 1
+                   and source.count(b"\nfn " + name.encode("ascii") + b"(") + int(source.startswith(b"fn " + name.encode("ascii") + b"(")) == 1,
+                   "one whole original physical-layout definition in a complete fixed source")
+            expected_abi[name] = text
+    G.need(len(expected_abi) == 68, "original61 complete witnesses plus seven constructor dependencies")
+    bridge = provenance["complete_actual_owner_descriptor_bridge"]
+    G.need(bridge["status"] == "PASS_COMPLETE_ACTUAL_DESCRIPTOR_ALIAS_AND_TRANSITIVE_ABI_BRIDGE"
+           and bridge["old_layout_functions"] == 61 and bridge["new_runtime_abi_functions"] == 69
+           and bridge["complete_constructor_functions"] == 28
+           and bridge["actual_native_retry_passed"] is False,
+           "strict actual source bridge without inherited native qualification")
+    historical = expected_abi["typed_descriptor"]
+    alias = "unifiedhalf2876_previous_typed_descriptor"
+    before, after = "fn typed_descriptor(", "fn " + alias + "("
+    retained = bridge["complete_retained_typed_descriptor_alias"]
+    G.need(historical == bridge["complete_original_typed_descriptor"]
+           and historical.startswith(before) and historical.count(before) == 1
+           and retained.startswith(after) and retained.count(after) == 1
+           and historical.replace(before, after, 1) == retained
+           and retained.replace(after, before, 1) == historical
+           and alias not in expected_abi,
+           "entire original descriptor retained with only its unique declaration renamed")
+    expected_abi[alias] = retained
+    expected_abi["typed_descriptor"] = bridge["complete_actual_typed_descriptor_wrapper"]
+    G.need(len(expected_abi) == 69 and observer.SOURCE_ABI == expected_abi,
+           "all exact69 runtime ABI functions with complete original fallback retained")
+    expected_sources = [bridge["parent_source"], bridge["candidate_source"]]
+    G.need(expected_sources == [{key: value["parent_source"][key] for key in ("bytes", "sha256")},
+                               dict(bytes=10447236, sha256="60141d498b3ec6d5f986e880650be525093235726c9530891cca2473d437f743")]
+           and observer.SOURCE_ABI_SOURCE_IDENTITIES == expected_sources,
+           "both exact full source identities remain bound before any native case")
+    for relative, row in bridge["original_stage_sources"].items():
+        source = reads.bind(baseline / relative, {key: row[key] for key in ("bytes", "sha256")})
+        G.need(source == row["whole_original_source"].encode("ascii"),
+               "entire fixed2876 snapshot index, profile, composer and original2908 graft")
+    index = G.parse(bridge["original_stage_sources"]["tools/current_runtime/typed_training2908_v1/source-index.json"]["whole_original_source"].encode("ascii"))
+    G.need(index["functions"] == 2876 and index["snapshot_subject"] == "complete2876_parent"
+           and index["source"] == bridge["source_stage_relation"]["witness_source"],
+           "historical witness snapshot is the entire2876 parent, not the directory's2908 output")
+    closure = bridge["entire_constructor_closure"]
+    G.need(len(closure) == 28 and set(closure) <= set(expected_abi),
+           "all actual constructor dependencies are present in the runtime gate")
+    for name, row in closure.items():
+        G.need(row["complete_body"] == expected_abi[name]
+               and G.identity(row["complete_body"].encode("ascii")) == {key: row[key] for key in ("bytes", "sha256")}
+               and set(row["direct_callees"]) <= set(closure),
+               "complete constructor closure body, identity and no external call")
+    layout = provenance["complete_owner_reader_writer_layout_audit"]
+    for group in layout["reader_fields"]:
+        for name in group["writers"] + group.get("validators", []) + group.get("constructor_dependency_closure", []) + group.get("entrypoint_or_protocol_dependencies", []):
+            G.need(name in expected_abi, "every exact reader field writer and constructor dependency is gated")
+    donor = provenance["complete_actual_owner_descriptor_donor_lineage"]
+    G.need(donor["status"] == "PASS_COMPLETE_ORIGINAL_EMITTER_WRAPPER_AND_EXACT_GRAFT_REDIRECT_STATIC_ONLY"
+           and donor["complete_actual_current_wrapper"] == expected_abi["typed_descriptor"]
+           and donor["original_Python_generator_executed_here"] is False
+           and donor["actual_native_retry_passed"] is False,
+           "complete original donor emission and exact graft source bridge only")
+    for relative, row in donor["full_original_source_files"].items():
+        source = reads.bind(baseline / relative, {key: row[key] for key in ("bytes", "sha256")})
+        G.need(source == row["whole_original_source"].encode("ascii"),
+               "entire original donor producer and emitter source")
+    original_donor = donor["complete_original_Half_wrapper"].encode("ascii")
+    current_donor = donor["complete_actual_current_wrapper"].encode("ascii")
+    redirect = donor["original_graft_redirect"]
+    before_call = b'"function":"halfad2774_previous_typed_descriptor"'
+    after_call = b'"function":"unifiedhalf2876_previous_typed_descriptor"'
+    G.need(redirect["before"].encode("ascii") == before_call
+           and redirect["after"].encode("ascii") == after_call and redirect["count"] == 2
+           and G.identity(original_donor) == redirect["original"]
+           and G.identity(current_donor) == redirect["current"]
+           and positions(original_donor, before_call) == redirect["positions_before"]
+           and positions(current_donor, after_call) == redirect["positions_after"]
+           and original_donor.count(before_call) == current_donor.count(after_call) == 2
+           and not original_donor.count(after_call) and not current_donor.count(before_call)
+           and original_donor.replace(before_call, after_call) == current_donor
+           and current_donor.replace(after_call, before_call) == original_donor,
+           "complete donor-to-current two-call graft and whole global inverse")
+    positional_donor = current_donor
+    for offset in reversed(redirect["positions_after"]):
+        G.need(positional_donor[offset:offset + len(after_call)] == after_call,
+               "exact complete donor redirect position")
+        positional_donor = positional_donor[:offset] + before_call + positional_donor[offset + len(after_call):]
+    G.need(positional_donor == original_donor, "whole independent donor coordinate inverse")
     for row in provenance["whole_source_derivations"]:
         original, current = row["original_text"].encode("ascii"), row["current_text"].encode("ascii")
         G.need(G.identity(original) == row["original"] and G.identity(current) == row["current"]

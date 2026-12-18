@@ -151,6 +151,8 @@ def main():
             source = reads.bind(Path(binding["images"][variant]["source_path"]), binding["images"][variant]["source"])
             source_decoder = G.original_observer_source(source)
             G.need(source_decoder == binding["complete_original_decoder_bodies"], "same full HIA address functions")
+            source_abi = memory.validate_source(source)
+            result.setdefault("complete_owner_source_abi", {})[variant] = source_abi
             runtime = Path(binding["images"][variant]["runtime_path"])
             reads.bind(runtime, binding["images"][variant]["native"])
             for index, item in enumerate(fixture["cases"]):

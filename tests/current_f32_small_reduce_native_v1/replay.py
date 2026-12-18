@@ -164,6 +164,13 @@ def pure_report(native_root, binding, outer, reads):
     G.need(report["complete_actual_code"] ==
            dict(cases=cases_code, observer=memory_code, failure=failure_code, **original_code),
            "actual original native module and observer full 19-field code")
+    expected_abi = {}
+    for variant in ("parent", "candidate"):
+        source = reads.bind(Path(binding["images"][variant]["source_path"]),
+                            binding["images"][variant]["source"])
+        expected_abi[variant] = memory.validate_source(source)
+    G.need(report["complete_owner_source_abi"] == expected_abi,
+           "complete actual parent and candidate Owner ABI source receipts")
     fixture = cases.load()
     result = []
     for number, record in enumerate(report["cases"]):
