@@ -1,0 +1,38 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import base64,gzip,hashlib,json,lzma,os,shutil,stat,subprocess,sys,time\nfrom pathlib import Path\nassert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode\nraw_payload=sys.stdin.buffer.read();p=json.loads(raw_payload)\nS=Path('/tmp/heptatorch-typed-empty-overlap2962-source-c10d-v1')\nO=Path('/tmp/heptatorch-empty-overlap2962-source-git-transport-c10d-v1')\nROOT='reports/typed_empty_overlap2962_v1/source-v1/'\nREPO='TrillionniumFoundation/HeptaTorch'\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef gitsha(b):return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest()\ndef read(path):\n a=path.lstat();assert stat.S_ISREG(a.st_mode)and a.st_nlink==1 and not path.is_symlink()\n b=path.read_bytes();z=path.lstat()\n assert all(getattr(a,k)==getattr(z,k)for k in('st_dev','st_ino','st_mode','st_size','st_mtime_ns','st_ctime_ns','st_nlink'))\n return b\ndef put(path,b):\n path.parent.mkdir(parents=True,exist_ok=True)\n with path.open('xb')as f:f.write(b)\n path.chmod(0o644);assert read(path)==b\ndef dump(path,o):put(path,(json.dumps(o,sort_keys=True,indent=2)+'\\n').encode())\nO.mkdir(exist_ok=False);put(O/'executed.py',p['program'].encode());put(O/'payload.json',raw_payload)\nreceipt_raw=read(S/'receipt.json');assert pin(receipt_raw)==p['receipt']\nreceipt=json.loads(receipt_raw);assert receipt['status']=='PASS_COMPLETE_2960_BYTE_INVERSE_AND_ALL2962_SOURCE_ONLY'and receipt['runtime_qualified']is False\noriginals={};snapshots={}\nfor rel,record in receipt['files'].items():\n file=S/rel;b=read(file);assert pin(b)=={k:record[k]for k in('bytes','sha256')}and stat.S_IMODE(file.stat().st_mode)==record['mode']\n originals[rel]=b;snapshots[str(file)]=b\nassert lzma.decompress(originals['aggregate.hepta.xz'])==originals['aggregate.hepta']\nassert gzip.decompress(originals['source-admission.json.gz'])==originals['source-admission.json']\nadmission=json.loads(originals['source-admission.json']);assert admission['complete2960_byte_inverse']and admission['functions']==2962 and not admission['runtime_qualified']\nuploads={ROOT+rel:raw for rel,raw in originals.items()if rel not in('aggregate.hepta','aggregate.hepta.xz','source-admission.json')}\nuploads[ROOT+'receipt.json']=receipt_raw\nxz=originals['aggregate.hepta.xz'];parts=[]\nfor i,at in enumerate(range(0,len(xz),196608)):\n rel='aggregate-xz/part-%02d.bin'%i;piece=xz[at:at+196608];uploads[ROOT+rel]=piece;parts.append(dict(path=ROOT+rel,offset=at,**pin(piece)))\nuploads[ROOT+'aggregate-xz/manifest.json']=(json.dumps(dict(compressed=pin(xz),decoded=pin(originals['aggregate.hepta']),parts=parts),sort_keys=True,indent=2)+'\\n').encode()\nfor rel,text in p['extras'].items():uploads[ROOT+'evidence/'+rel]=text.encode()\ndiag=Path('/tmp/heptatorch-native2960-full216-empty-original-owner-diagnostic-c10d-v1')\nfor rel in('report.json','executed.py'):\n b=read(diag/rel);uploads[ROOT+'evidence/diagnostic/'+rel]=b;snapshots[str(diag/rel)]=b\nR=Path('/tmp/heptatorch-typed-overlap-viewbounds216-native2960-c10d-v1/full216/actual')\nfor rel in('case-0015/events.json','owners/1b8ac4253ee254f042446cc6bc0f8f26b904152cc9de2a0c2ec3d1f5d3c2a6c5.bin.gz'):\n b=read(R/rel);uploads[ROOT+'evidence/diagnostic/'+rel]=b;snapshots[str(R/rel)]=b\nassert pin(snapshots[str(R/'case-0015/events.json')])==dict(bytes=9549,sha256='e383c320f5215af6dfa985f42ae5ca359d77fd5a8d2015ff6c89e5a95a14abd9')\nowner_gz=snapshots[str(R/'owners/1b8ac4253ee254f042446cc6bc0f8f26b904152cc9de2a0c2ec3d1f5d3c2a6c5.bin.gz')]\nassert pin(owner_gz)==dict(bytes=1404,sha256='d3ad4517b637d8850639ac3bfd41b1157887cba8dac7eca0439887a9d9e1e8b6')\nassert pin(gzip.decompress(owner_gz))==dict(bytes=699024,sha256='1b8ac4253ee254f042446cc6bc0f8f26b904152cc9de2a0c2ec3d1f5d3c2a6c5')\ngh=shutil.which('gh');assert gh\napi_count=0\ndef api(label,args,input_raw=None):\n global api_count\n q=subprocess.run([gh,'api',*args],input=input_raw,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=60,check=False)\n put(O/(label+'.stdout'),q.stdout);put(O/(label+'.stderr'),q.stderr)\n dump(O/(label+'.terminal.json'),dict(argv=[gh,'api',*args],exit_code=q.returncode,stdout=pin(q.stdout),stderr=pin(q.stderr),stdout_EOF=True,stderr_EOF=True))\n api_count+=1\n assert q.returncode==0,(label,q.returncode)\n return q.stdout\nrate=json.loads(api('00-natural-rate',['rate_limit']))\nremaining=rate['resources']['core']['remaining'];assert remaining>=2*len(uploads)+6,('natural rate limit',remaining)\nentries=[]\nfor i,(path,b)in enumerate(sorted(uploads.items())):\n expected=gitsha(b);body=json.dumps(dict(content=base64.b64encode(b).decode(),encoding='base64')).encode()\n created=json.loads(api('%03d-create'%i,['--method','POST','repos/'+REPO+'/git/blobs','--input','-'],body));assert created['sha']==expected\n observed=json.loads(api('%03d-read'%i,['repos/'+REPO+'/git/blobs/'+expected]));assert observed['sha']==expected and observed['encoding']=='base64'\n decoded=base64.b64decode(observed['content']);assert decoded==b and observed['size']==len(b)\n entries.append(dict(path=path,sha=expected,mode='100644',type='blob',**pin(b),whole_post_read_equal=True))\nfor path,b in snapshots.items():assert read(Path(path))==b\nassert read(S/'receipt.json')==receipt_raw\nreport=dict(schema='heptatorch.empty-overlap2962.source-git-blobs.v1',status='PASS_ALL_EXACT_BLOBS_POSTED_AND_WHOLE_READ_BACK',repository=REPO,source=receipt['source'],functions=2962,entries=entries,total_bytes=sum(e['bytes']for e in entries),natural_quota_remaining_before=remaining,api_calls=api_count,all_source_inputs_unchanged=True,reference_or_native_execution=False,git_ref_changed=False)\ndump(O/'report.json',report)\nprint(json.dumps({k:report[k]for k in('status','source','functions','total_bytes','api_calls','natural_quota_remaining_before','git_ref_changed')},sort_keys=True),flush=True)\n"
+    ],
+    "created_unix_ms": 1797568685690,
+    "cwd": "/tmp",
+    "env_keys": [
+      "PYTHONDONTWRITEBYTECODE"
+    ],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a28771667a-774e-438b",
+    "idempotency_key": "heptatorch-empty-overlap2962-source-git-blobs-c10d-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a28771667a-774e-438b",
+    "request_digest": "f6f6c4892255efb1b72e51273635c92e2dfbfb46ebd42dc8f81f5323b3c7b8c3",
+    "request_fingerprint": 17795627070866714545,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a28771667a-774e-438b"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a28771667a-774e-438b"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

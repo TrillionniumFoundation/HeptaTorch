@@ -1,0 +1,111 @@
+fn typed_autograd217_backward(s:mutbuf,root:u64,seed:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,root:u64,seed:u64)
+  a0:u64 = call(s,root) {"function":"u1542_rankn_adview_view_valid"}
+  a1:u64 = const() {"value":1}
+  a2:bool = compare.eq(a0,a1)
+  branch a2 ok0(s,root,seed) bad(s)
+block ok0(s_ok0:mutbuf,root_ok0:u64,seed_ok0:u64)
+  a3:u64 = const() {"value":0}
+  a4:u64 = call(s_ok0,root_ok0,a3) {"function":"graph_edge_enabled"}
+  a5:u64 = const() {"value":1}
+  a6:u64 = call(s_ok0,root_ok0,a5) {"function":"graph_edge_enabled"}
+  a7:u64 = const() {"value":0}
+  a8:u64 = call(s_ok0,root_ok0,a7) {"function":"graph_parent_at"}
+  a9:u64 = const() {"value":1}
+  a10:bool = compare.eq(a4,a9)
+  a11:u64 = const() {"value":0}
+  a12:bool = compare.eq(a6,a11)
+  a13:bool = bool.and(a10,a12)
+  branch a13 ok1(s_ok0,root_ok0,seed_ok0,a8) bad(s_ok0)
+block ok1(s_ok1:mutbuf,root_ok1:u64,seed_ok1:u64,base_ok1:u64)
+  a14:u64 = call(s_ok1,base_ok1) {"function":"u1542_rankn_adview_base_valid"}
+  a15:u64 = const() {"value":1}
+  a16:bool = compare.eq(a14,a15)
+  a17:u64 = call(s_ok1,base_ok1) {"function":"leaflayout2849_geometry"}
+  a18:u64 = const() {"value":1}
+  a19:bool = compare.eq(a17,a18)
+  a20:bool = bool.and(a16,a19)
+  branch a20 ok2(s_ok1,root_ok1,seed_ok1,base_ok1) bad(s_ok1)
+block ok2(s_ok2:mutbuf,root_ok2:u64,seed_ok2:u64,base_ok2:u64)
+  a21:u64 = const() {"value":8}
+  a22:u64 = call(s_ok2,a21) {"function":"getw"}
+  a23:u64 = call(s_ok2,root_ok2,base_ok2,seed_ok2) {"function":"tvjp216_tensor"}
+  a24:u64 = const() {"value":0}
+  a25:bool = compare.ne(a23,a24)
+  branch a25 ok3(s_ok2,root_ok2,seed_ok2,base_ok2,a22,a23) bad(s_ok2)
+block ok3(s_inspect:mutbuf,root_inspect:u64,seed_inspect:u64,base_inspect:u64,floor_inspect:u64,contribution_inspect:u64)
+  root_pointer:u64 = call(s_inspect,root_inspect) {"function":"dptr"}
+  count_offset:u64 = const() {"value":8}
+  count_address:u64 = int.add.wrap(root_pointer,count_offset)
+  root_count:u64 = call(s_inspect,count_address) {"function":"getw"}
+  empty_count:u64 = const() {"value":0}
+  nonempty_root:bool = compare.ne(root_count,empty_count)
+  leaflayout_contiguous:u64 = call(s_inspect,base_inspect) {"function":"strided60015_contiguous"}
+  leaflayout_one:u64 = const() {"value":1}
+  leaflayout_original:bool = compare.eq(leaflayout_contiguous,leaflayout_one)
+  leaflayout_relayout:bool = bool.and(nonempty_root,leaflayout_original)
+  branch leaflayout_relayout relayout(s_inspect,root_inspect,seed_inspect,base_inspect,floor_inspect,contribution_inspect) versioned(s_inspect,root_inspect,seed_inspect,base_inspect,floor_inspect,contribution_inspect)
+block relayout(s_layout:mutbuf,root_layout:u64,seed_layout:u64,base_layout:u64,floor_layout:u64,contribution_layout:u64)
+  base_pointer:u64 = call(s_layout,base_layout) {"function":"dptr"}
+  base_rank:u64 = call(s_layout,base_pointer) {"function":"getw"}
+  original_strides:u64 = call(s_layout,base_layout) {"function":"rankn_stride_base"}
+  gradient_strides:u64 = call(s_layout,contribution_layout) {"function":"rankn_stride_base"}
+  stride_width:u64 = const() {"value":8}
+  stride_bytes:u64 = int.mul.wrap(base_rank,stride_width)
+  copied_strides:u64 = call(s_layout,original_strides,gradient_strides,stride_bytes) {"function":"rankn_copy_same_buffer_bytes"}
+  copy_success:u64 = const() {"value":1}
+  layout_valid:bool = compare.eq(copied_strides,copy_success)
+  branch layout_valid versioned(s_layout,root_layout,seed_layout,base_layout,floor_layout,contribution_layout) bad(s_layout)
+block versioned(s_bump:mutbuf,root_bump:u64,seed_bump:u64,base_bump:u64,floor_bump:u64,contribution_bump:u64)
+  version_updated:u64 = call(s_bump,root_bump,base_bump,contribution_bump) {"function":"leafempty2962_initial"}
+  bump_success:u64 = const() {"value":1}
+  version_valid:bool = compare.eq(version_updated,bump_success)
+  branch version_valid accumulate(s_bump,root_bump,seed_bump,base_bump,floor_bump,contribution_bump) bad(s_bump)
+block accumulate(s_ok3:mutbuf,root_ok3:u64,seed_ok3:u64,base_ok3:u64,floor_ok3:u64,contribution_ok3:u64)
+  accum_layout_p:u64 = call(s_ok3,root_ok3) {"function":"dptr"}
+  accum_layout_field:u64 = const() {"value":8}
+  accum_layout_at:u64 = int.add.wrap(accum_layout_p,accum_layout_field)
+  accum_layout_count:u64 = call(s_ok3,accum_layout_at) {"function":"getw"}
+  accum_layout_zero:u64 = const() {"value":0}
+  accum_layout_empty:bool = compare.eq(accum_layout_count,accum_layout_zero)
+  accum_layout_node:u64 = select(accum_layout_empty,accum_layout_zero,base_ok3)
+  a26:u64 = call(s_ok3,base_ok3,contribution_ok3,accum_layout_node) {"function":"accumlayout2929_accumulate"}
+  a27:u64 = const() {"value":1}
+  a28:bool = compare.eq(a26,a27)
+  branch a28 ok4(s_ok3,root_ok3,seed_ok3,base_ok3,floor_ok3,contribution_ok3) bad(s_ok3)
+block ok4(s_ok4:mutbuf,root_ok4:u64,seed_ok4:u64,base_ok4:u64,floor_ok4:u64,contribution_ok4:u64)
+  a29:u64 = call(s_ok4,floor_ok4) {"function":"finish_command"}
+  a30:u64 = const() {"value":0}
+  a31:u64 = call(s_ok4,a30) {"function":"getw"}
+  a32:u64 = const() {"value":0}
+  a33:bool = compare.eq(a31,a32)
+  branch a33 ok5(s_ok4,root_ok4,seed_ok4,base_ok4,floor_ok4,contribution_ok4) bad(s_ok4)
+block ok5(s_ok5:mutbuf,root_ok5:u64,seed_ok5:u64,base_ok5:u64,floor_ok5:u64,contribution_ok5:u64)
+  a34:u64 = const() {"value":1}
+  ret(a34)
+block bad(s_bad:mutbuf)
+  a35:u64 = const() {"value":9}
+  a36:u64 = call(s_bad,a35) {"function":"terror"}
+  ret(a36)
+end
+fn leafempty2962_initial(s:mutbuf,root:u64,leaf:u64,gradient:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,root:u64,leaf:u64,gradient:u64)
+  root_pointer:u64 = call(s,root) {"function":"dptr"}
+  count_field:u64 = const() {"value":8}
+  count_address:u64 = int.add.wrap(root_pointer,count_field)
+  root_count:u64 = call(s,count_address) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(root_count,zero)
+  branch empty inspect(s,leaf,gradient) original(s,leaf,gradient)
+block inspect(inspect_s:mutbuf,inspect_leaf:u64,inspect_gradient:u64)
+  old_geometry:u64 = call(inspect_s,inspect_leaf) {"function":"leafov1_old_leaflayout2849_geometry"}
+  old_zero:u64 = const() {"value":0}
+  extended:bool = compare.eq(old_geometry,old_zero)
+  branch extended bump(inspect_s,inspect_gradient) original(inspect_s,inspect_leaf,inspect_gradient)
+block original(original_s:mutbuf,original_leaf:u64,original_gradient:u64)
+  old_result:u64 = call(original_s,original_leaf,original_gradient) {"function":"leafversion2873_initial"}
+  ret(old_result)
+block bump(bump_s:mutbuf,bump_gradient:u64)
+  new_result:u64 = call(bump_s,bump_gradient) {"function":"bump_version"}
+  ret(new_result)
+end
