@@ -1,0 +1,9 @@
+# F32 numerical helpers for rank-N nonleaf integration
+
+This append-only component adds three HIA functions to the exact 3335 source. It changes no existing function, graph admission, allocator, public entry, Owner logic, Saved Version checks, or gradient layout policy. The full source gate proves the entire parent byte inverse, both complete function specializations, the exact ordered F32 VJP expression trees, all 3,338 function SSA forms, complete call arities and acyclic direct-call graph, and unchanged external dependencies.
+
+The internal caller contract is operation 14 for sigmoid or 15 for tanh, with F32 words in the low 32 bits. The caller must enforce that operation domain before calling these internal helpers. As in the existing F64 forward helper, the internal branch selects tanh for 15 and the admitted sigmoid route otherwise. forward_word calls the original sigmoidf/tanhf helpers. vjp_word uses each original F32 rounded primitive in the exact order from back_unary: sigmoid computes mulf(g,y), subf(1.0F,y), mulf of those results; tanh computes mulf(y,y), subf(1.0F,that), mulf(g,that). It does not substitute F64 arithmetic or FMA.
+
+words is a complete specialization of ranknf64partialversion_words: all three tensors must share shape and have dtype 0, add is 0 or 1, copy reads the original logical strided word, and addition uses addf before the existing rank-N store. Every previous shape check, loop, offset reader, store-result check and failure path is preserved. It does not select or allocate a gradient layout, change Version counters, or broaden ownership admission.
+
+Run python3 -I -S -B compose.py --parent /absolute/exact3335/aggregate.hepta --output /absolute/new/output. This package is a source component. Native numeric and graph qualification must be performed on its newly integrated image; earlier F32 or F64 qualification is not transferred.
