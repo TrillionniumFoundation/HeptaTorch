@@ -1,0 +1,57 @@
+{
+  "schema": "heptatorch.complete-fixed-validation.smart-git-v4.whole-source-inverse.v1",
+  "parent": {
+    "bytes": 13571,
+    "sha256": "ffc80f7c500e0e8f24fe6039c4b677806bc567b1ad8fae822b74bd4edf0eadce",
+    "commit": "d753aa4038a90d52c5b24086614a9af978d0c6b7"
+  },
+  "candidate": {
+    "bytes": 18880,
+    "sha256": "2b93fb705adf455aa4f94d68f8b35aae6eca9647ac2bbe2d6aacb59ba341fd2f"
+  },
+  "edits": [
+    {
+      "label": "description",
+      "old": "\"\"\"Restore all fixed validation Git blobs through one sparse smart-Git checkout.\"\"\"",
+      "replacement": "\"\"\"Restore the entire fixed validation tree with readonly seed objects and bounded Git fetches.\"\"\""
+    },
+    {
+      "label": "new finite object planning and complete seed recheck",
+      "old": "def run(output,basis_root):",
+      "replacement": "\nSEED_REPORT_PIN=(1015669,\"8917fdeecc9e78b3d69a3df7116c387a7e90a4c0be3acde3aa6936aace126949\")\nSEED_SOURCE=Path(\"/tmp/heptatorch-final3485-validation-transport-c10d-v1/data-v1/validation\")\nMAX_BATCH_BYTES=8*(1<<20)\nMAX_BATCH_OBJECTS=32\ndef object_batches(fixed,matched):\n unique={}\n for name,row in sorted(fixed.items()):\n  need(type(name)is str and name.isascii(),\"fixed ASCII object path\")\n  oid=row[\"sha\"];size=row[\"size\"]\n  need(type(oid)is str and len(oid)==40 and all(c in \"0123456789abcdef\"for c in oid),\"whole object identity\")\n  need(type(size)is int and size>=0,\"whole object byte count\")\n  need(oid not in unique or unique[oid]==size,\"one size per fixed complete object\")\n  unique[oid]=size\n seeded=set()\n for name,row in sorted(matched.items()):\n  need(name in fixed,\"seed belongs to entire original manifest\")\n  pin=fixed[name]\n  need(row[\"git_blob_sha1\"]==pin[\"sha\"]and row[\"bytes\"]==pin[\"size\"],\"seed whole object and byte count\")\n  seeded.add(row[\"git_blob_sha1\"])\n remaining=[dict(sha=oid,size=size)for oid,size in sorted(unique.items())if oid not in seeded]\n batches=[];batch=[];size=0\n for row in remaining:\n  if batch and (len(batch)==MAX_BATCH_OBJECTS or size+row[\"size\"]>MAX_BATCH_BYTES):\n   batches.append(batch);batch=[];size=0\n  batch.append(row);size+=row[\"size\"]\n if batch:batches.append(batch)\n need([row for batch in batches for row in batch]==remaining,\"all distinct missing objects exactly once in fixed order\")\n need(all(0<len(batch)<=MAX_BATCH_OBJECTS and (sum(r[\"size\"]for r in batch)<=MAX_BATCH_BYTES or len(batch)==1)for batch in batches),\"bounded pack requests with only one oversized fixed object\")\n return unique,seeded,batches\ndef seed_recheck(root,matched):\n for name,row in sorted(matched.items()):\n  raw,physical=stable(root/relative(name))\n  need(tuple(physical[k]for k in FIELDS)==tuple(row[\"source_identity\"]),\"unchanged readonly seed physical identity\")\n  need(len(raw)==row[\"bytes\"]and sha(raw)==row[\"sha256\"]and git(raw)==row[\"git_blob_sha1\"]and stat.S_IMODE(physical[\"st_mode\"])==row[\"source_mode\"],\"unchanged whole readonly seed bytes and mode\")\n\ndef run(output,basis_root,seed_root,seed_report):"
+    },
+    {
+      "label": "schema",
+      "old": "schema=\"heptatorch.complete-fixed-validation.smart-git.v2\"",
+      "replacement": "schema=\"heptatorch.complete-fixed-validation.smart-git.v4\""
+    },
+    {
+      "label": "full explicit Git stdin preservation",
+      "old": "   print(json.dumps(dict(stage=label,state=\"starting\")),flush=True)",
+      "replacement": "   if body is not None:put(directory/\"stdin\",body)\n   print(json.dumps(dict(stage=label,state=\"starting\")),flush=True)"
+    },
+    {
+      "label": "whole readonly seeds and native bounded object transfer",
+      "old": "  command(\"11-sparse-object-transfer\",[*prefix,\"checkout\",\"--detach\",COMMIT],limit=900)",
+      "replacement": "  seed_raw,seed_physical=stable(seed_report)\n  need((len(seed_raw),sha(seed_raw))==SEED_REPORT_PIN,\"complete fixed prior observation, never inherited qualification\")\n  observation=json.loads(seed_raw);seed_root=seed_root.absolute()\n  need(seed_root==SEED_SOURCE and seed_root.resolve(strict=True)==seed_root,\"exact independent readonly partial source\")\n  need(observation[\"status\"]==\"OBSERVED_TIMED_OUT_PARTIAL_INPUTS_ONLY\"and observation[\"complete_validation_qualification\"]is False,\"prior timeout remains incomplete\")\n  seed_files,seed_matched,seed_inventory=reader.inventory(seed_root)\n  need(seed_files==fixed and encoded(seed_matched)==encoded(observation[\"matched\"])and encoded(seed_inventory)==encoded(observation[\"inventory\"]),\"all 2829 original entries reread and every prior seed byte, mode and physical identity unchanged\")\n  need(len(seed_matched)==2131 and sum(r[\"bytes\"]for r in seed_matched.values())==414610747 and len(seed_inventory[\"missing\"])==698 and not seed_inventory[\"mismatched\"],\"exact observed partial source without a completeness claim\")\n  put(output/\"seed-observation.json\",seed_raw)\n  report[\"fixed_sources\"][str(seed_report)]=dict(bytes=len(seed_raw),sha256=sha(seed_raw),git_blob_sha1=git(seed_raw),physical=seed_physical)\n  unique,seeded,batches=object_batches(fixed,seed_matched)\n  report[\"readonly_seed\"]=dict(source=str(seed_root),inventory=seed_inventory,matched=seed_matched,unique_objects=len(seeded),historical_qualification_credited=False)\n  report[\"bounded_object_requests\"]=dict(max_bytes=MAX_BATCH_BYTES,max_objects=MAX_BATCH_OBJECTS,oversized_object_rule=\"one fixed object alone\",missing_unique_objects=sum(len(b)for b in batches),missing_unique_bytes=sum(r[\"size\"]for b in batches for r in b),batches=batches,automatic_retries=0)\n  paths=[str(seed_root/relative(name))for name in sorted(seed_matched)]\n  need(all(p.isascii()for p in paths),\"exact ASCII Git quoted path input\")\n  body=b\"\".join((json.dumps(p,ensure_ascii=True)+\"\\n\").encode(\"ascii\")for p in paths)\n  hashed=command(\"10a-readonly-seed-objects\",[*prefix,\"hash-object\",\"-w\",\"--no-filters\",\"--stdin-paths\"],body=body,limit=300)\n  need(hashed==b\"\".join((seed_matched[name][\"git_blob_sha1\"]+\"\\n\").encode(\"ascii\")for name in sorted(seed_matched)),\"native Git inserted every complete verified seed object\")\n  seed_recheck(seed_root,seed_matched)\n  for index,batch_rows in enumerate(batches):\n   wants=b\"\".join((row[\"sha\"]+\"\\n\").encode(\"ascii\")for row in batch_rows)\n   command(\"10b-fixed-object-batch-\"+str(index).zfill(3),[*prefix,\"-c\",\"fetch.negotiationAlgorithm=noop\",\"fetch\",\"origin\",\"--no-tags\",\"--no-write-fetch-head\",\"--recurse-submodules=no\",\"--filter=blob:none\",\"--stdin\"],body=wants,limit=600)\n  command(\"11-sparse-object-transfer\",[*prefix,\"checkout\",\"--detach\",COMMIT],limit=900)\n  need({p.name for p in repository.iterdir()}=={\".git\",\"validation\"},\"only the fixed sparse validation worktree was checked out\")\n  census(repository/\"validation\",manifest)\n  seed_recheck(seed_root,seed_matched)"
+    },
+    {
+      "label": "whole seed final postreads",
+      "old": "  before=census(destination,manifest);all_files,matched,inventory=reader.inventory(destination)",
+      "replacement": "  seed_recheck(seed_root,seed_matched)\n  before=census(destination,manifest);all_files,matched,inventory=reader.inventory(destination)"
+    },
+    {
+      "label": "two explicit readonly seed CLI paths",
+      "old": " a=p.parse_args();return run(a.output,a.basis)",
+      "replacement": " p.add_argument(\"--seed\",type=Path,required=True);p.add_argument(\"--seed-report\",type=Path,required=True)\n a=p.parse_args();return run(a.output,a.basis,a.seed,a.seed_report)"
+    },
+    {
+      "label": "every readonly seed postread after complete final payload gates",
+      "old": "  own,own_physical=stable(Path(__file__).resolve(strict=True))",
+      "replacement": "  seed_recheck(seed_root,seed_matched)\n  own,own_physical=stable(Path(__file__).resolve(strict=True))"
+    }
+  ],
+  "whole_inverse": true,
+  "all_original_manifest_and_final_payload_gates_retained": true,
+  "numerical_budgets_changed": false
+}
