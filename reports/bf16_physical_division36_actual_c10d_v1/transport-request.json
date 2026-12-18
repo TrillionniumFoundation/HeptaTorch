@@ -1,0 +1,18 @@
+{
+  "host": "desktop",
+  "executable": "/usr/bin/python3.12",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import pathlib,json,gzip,hashlib,stat\nsrc=pathlib.Path('/tmp/heptatorch-bf16-physical-div36-c10d-v1/report.json')\nb=src.read_bytes();assert len(b)==1596354 and hashlib.sha256(b).hexdigest()=='46cb9b808a60b6cfef71f7ef34bbb860744b2ce3f7d2c72a4f469e0895bfaa75'\nr=json.loads(b);assert r['status']=='FAIL' and len(r['cases'])==36\nout=pathlib.Path('/tmp/heptatorch-bf16-physical-div36-transport-c10d-v1');out.mkdir()\nz=gzip.compress(b,compresslevel=9,mtime=0);(out/'report.json.gz').write_bytes(z);assert gzip.decompress(z)==b and src.read_bytes()==b\nrows=[]\nfor x in r['cases']:\n if not x['actual_leaf_grad_matches_manual']:\n  a=x['actual_leaf_grad'];m=x['manual_leaf_grad'];rows.append({'layout':x['layout'],'pattern':x['pattern'],'different_fields':[k for k in a if a[k]!=m[k]],'actual':{k:v for k,v in a.items() if k not in ('words','physical_words')},'manual':{k:v for k,v in m.items() if k not in ('words','physical_words')},'words_equal':a['words']==m['words'],'actual_words':a['words'],'manual_words':m['words']})\nmeta={'status':'PRESERVED_FAILED_DIAGNOSTIC_WITHOUT_NUMERICAL_REPLAY','gzip_bytes':len(z),'gzip_sha256':hashlib.sha256(z).hexdigest(),'original_bytes':len(b),'original_sha256':hashlib.sha256(b).hexdigest(),'cases':36,'incoming_equal':r['equalities']['all_logical_and_physical_incoming_equal'],'leaf_mismatches':rows,'native_executed':False,'Torch_executed':False}\n(out/'analysis.json').write_text(json.dumps(meta,sort_keys=True,indent=2)+'\\n');print(json.dumps(meta),flush=True)\n"
+  ],
+  "cwd": "/tmp",
+  "cpu_quota_percent": 100,
+  "memory_max_bytes": 268435456,
+  "nice": 10,
+  "timeout_seconds": 120,
+  "idempotency_key": "heptatorch-bf16-physical-div36-original-report-transport-c10d-v1"
+}
+
