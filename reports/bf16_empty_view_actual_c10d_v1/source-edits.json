@@ -1,0 +1,57 @@
+[
+  {
+    "before": "\"\"\"BF16 AVX2 length/tail diagnostics on the existing fixed Torch reference.\"\"\"",
+    "after": "\"\"\"Actual BF16 empty-as-strided backward layout diagnostics on the fixed reference.\"\"\"",
+    "count": 1
+  },
+  {
+    "before": "OUT=Path(\"/tmp/heptatorch-bf16-avx2-strided-boundaries-c10d-v1\")",
+    "after": "OUT=Path(\"/tmp/heptatorch-bf16-empty-view-boundaries-c10d-v1\")",
+    "count": 1
+  },
+  {
+    "before": "SIZES=[1,2,3,4,7,8,15,16,17,31,32,33,63,64,65]",
+    "after": "SIZES=[31,32,33,63,64,65]",
+    "count": 1
+  },
+  {
+    "before": "\"positive_quiet\":[0x7fc0],\"negative_quiet\":[0xffff],",
+    "after": "\"positive_quiet\":[0x7fc0],\"positive_quiet_payload\":[0x7fc1],\"negative_quiet\":[0xffff],",
+    "count": 1
+  },
+  {
+    "before": "heptatorch.reference-only.bf16-avx2-strided-boundaries.v1",
+    "after": "heptatorch.reference-only.bf16-empty-asstrided-boundaries.v1",
+    "count": 1
+  },
+  {
+    "before": "t.contiguous().view(torch.int16).tolist()",
+    "after": "t.contiguous().view(torch.int16).reshape(-1).tolist()",
+    "count": 1
+  },
+  {
+    "before": "  for stride in (2,3):\n   for size in SIZES:\n    for name,pattern in PATTERNS.items():\n     bits=[pattern[i%len(pattern)]for i in range(size)]\n     backing=torch.zeros((size-1)*stride+1,dtype=torch.bfloat16)\n     seed=backing.as_strided((size,),(stride,))\n     seed.copy_(torch.tensor([signed(x,16)for x in bits],dtype=torch.int16).view(torch.bfloat16))\n     need(words(seed)==bits and seed.stride()==(stride,),\"exact strided input bits\")\n     added=seed+seed;inplace=seed.clone();inplace.add_(seed)\n     dense=seed.contiguous();dense_added=dense+dense\n     leaf=torch.zeros(size,dtype=torch.bfloat16,requires_grad=True)\n     leaf.backward(seed);first=words(leaf.grad);version1=leaf.grad._version\n     leaf.backward(seed);second=words(leaf.grad);version2=leaf.grad._version\n     need(words(seed)==bits,\"incoming seed unchanged\")\n     report[\"cases\"].append(dict(size=size,stride=stride,pattern=name,seed_words=bits,\n      add_words=words(added),inplace_words=words(inplace),dense_control_words=words(dense_added),\n      first_backward_words=first,second_backward_words=second,\n      first_version=version1,second_version=version2,gradient_strides=list(leaf.grad.stride())))\n",
+    "after": "  layouts=[dict(label=\"rank1\",shape=(size,),stride=(stride,),offset=1)\n   for stride in (1,2,3)for size in SIZES]\n  layouts.append(dict(label=\"original_rank6_overlap\",shape=(2,)*6,stride=(2,3,4,8,16,32),offset=1))\n  empty_layouts=[dict(shape=(0,),stride=(1,),seed_stride=(2,)),\n   dict(shape=(2,0,3),stride=(7,3,1),seed_stride=(12,3,1))]\n  for layout in layouts:\n   size=1\n   for dimension in layout[\"shape\"]:size*=dimension\n   capacity=layout[\"offset\"]+sum((n-1)*stride for n,stride in zip(layout[\"shape\"],layout[\"stride\"]))+1\n   for empty_layout in empty_layouts:\n    for name,pattern in PATTERNS.items():\n     backing=torch.zeros(capacity,dtype=torch.bfloat16)\n     leaf=backing.as_strided(layout[\"shape\"],layout[\"stride\"],layout[\"offset\"]).detach().requires_grad_()\n     bits=[pattern[i%len(pattern)]for i in range(size)]\n     seed=torch.tensor([signed(x,16)for x in bits],dtype=torch.int16).view(torch.bfloat16).reshape(layout[\"shape\"])\n     need(words(seed)==bits,\"exact initial incoming bits\")\n     incoming=[]\n     def observe(gradient):\n      incoming.append(dict(shape=list(gradient.shape),stride=list(gradient.stride()),\n       storage_offset=gradient.storage_offset(),storage_bytes=gradient.untyped_storage().nbytes(),\n       contiguous=gradient.is_contiguous(),words=words(gradient)))\n      return None\n     hook=leaf.register_hook(observe)\n     first_graph=leaf.clone(memory_format=torch.preserve_format)\n     first_graph.backward(seed,retain_graph=True)\n     first=words(leaf.grad);version1=leaf.grad._version\n     first_grad_geometry=dict(shape=list(leaf.grad.shape),stride=list(leaf.grad.stride()),\n      storage_offset=leaf.grad.storage_offset(),storage_bytes=leaf.grad.untyped_storage().nbytes(),\n      contiguous=leaf.grad.is_contiguous())\n     dense_control=leaf.grad.detach().clone(memory_format=torch.contiguous_format)\n     dense_control.add_(torch.zeros(layout[\"shape\"],dtype=torch.bfloat16))\n     empty=leaf.as_strided(empty_layout[\"shape\"],empty_layout[\"stride\"],layout[\"offset\"])\n     empty_graph=empty.clone(memory_format=torch.preserve_format)\n     empty_seed=torch.empty_strided(empty_layout[\"shape\"],empty_layout[\"seed_stride\"],dtype=torch.bfloat16)\n     empty_graph.backward(empty_seed,retain_graph=True)\n     second=words(leaf.grad);version2=leaf.grad._version;hook.remove()\n     need(len(incoming)==2 and words(seed)==bits and words(leaf.detach())==[0]*size,\n      \"one complete first and empty backward, immutable seeds/leaf\")\n     report[\"cases\"].append(dict(layout=layout,empty_layout=empty_layout,pattern=name,size=size,\n      seed_words=bits,first_backward_words=first,second_backward_words=second,\n      first_version=version1,second_version=version2,first_grad_geometry=first_grad_geometry,\n      second_grad_strides=list(leaf.grad.stride()),dense_control_words=words(dense_control),\n      incoming=incoming))\n",
+    "count": 1
+  },
+  {
+    "before": "len(report[\"cases\"])==150 and len(report[\"casts\"])==0",
+    "after": "len(report[\"cases\"])==228 and len(report[\"casts\"])==0",
+    "count": 1
+  },
+  {
+    "before": "  report[\"equalities\"]=dict(add_equals_inplace=all(r[\"add_words\"]==r[\"inplace_words\"]for r in report[\"cases\"]),\n    second_backward_equals_add=all(r[\"second_backward_words\"]==r[\"add_words\"]for r in report[\"cases\"]),\n    first_backward_preserves_seed_bits=all(r[\"first_backward_words\"]==r[\"seed_words\"]for r in report[\"cases\"]))\n",
+    "after": "  report[\"equalities\"]=dict(\n    first_backward_preserves_seed_bits=all(r[\"first_backward_words\"]==r[\"seed_words\"]for r in report[\"cases\"]),\n    second_backward_equals_dense_zero_add=all(r[\"second_backward_words\"]==r[\"dense_control_words\"]for r in report[\"cases\"]),\n    second_incoming_is_contiguous_zero=all(r[\"incoming\"][1][\"contiguous\"] and\n      r[\"incoming\"][1][\"shape\"]==list(r[\"layout\"][\"shape\"]) and\n      r[\"incoming\"][1][\"words\"]==[0]*r[\"size\"]for r in report[\"cases\"]),\n    second_version_advances_once=all(r[\"second_version\"]==r[\"first_version\"]+1 for r in report[\"cases\"]))\n",
+    "count": 1
+  },
+  {
+    "before": "PASS_FIXED_TORCH_BF16_STRIDED_BOUNDARY_DIAGNOSTICS_ONLY",
+    "after": "PASS_FIXED_TORCH_BF16_EMPTY_VIEW_BOUNDARY_DIAGNOSTICS_ONLY",
+    "count": 1
+  },
+  {
+    "before": "cases_count=150,casts_count=0",
+    "after": "cases_count=228,casts_count=0",
+    "count": 1
+  }
+]
