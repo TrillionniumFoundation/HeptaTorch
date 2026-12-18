@@ -1,0 +1,53 @@
+fn ranknf32dag_matmul_backward(start_s:mutbuf,start_gradients:u64,start_root:u64,start_node:u64,start_gradient:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_gradients:u64,start_root:u64,start_node:u64,start_gradient:u64)
+  v1:u64 = call(start_s,start_node) {"function":"dptr"}
+  v2:u64 = const() {"value":48}
+  v3:u64 = int.add.wrap(v1,v2)
+  v4:u64 = call(start_s,v3) {"function":"getw"}
+  v5:u64 = const() {"value":56}
+  v6:u64 = int.add.wrap(v1,v5)
+  v7:u64 = call(start_s,v6) {"function":"getw"}
+  v8:u64 = const() {"value":72}
+  v9:u64 = int.add.wrap(v1,v8)
+  v10:u64 = call(start_s,v9) {"function":"getw"}
+  v11:u64 = const() {"value":1}
+  v12:bool = compare.eq(v10,v11)
+  v13:u64 = const() {"value":0}
+  branch v12 left(start_s,start_gradients,start_root,start_node,start_gradient,v4,v7) right_gate(start_s,start_gradients,start_root,start_node,start_gradient,v4,v7,v13)
+block left(left_s:mutbuf,left_gradients:u64,left_root:u64,left_node:u64,left_gradient:u64,left_a:u64,left_b:u64)
+  v14:u64 = const() {"value":0}
+  v15:u64 = call(left_s,left_a,left_b,left_node,left_gradient,v14) {"function":"ranknf32dag_contribution"}
+  v16:u64 = const() {"value":0}
+  v17:bool = compare.ne(v15,v16)
+  branch v17 right_gate(left_s,left_gradients,left_root,left_node,left_gradient,left_a,left_b,v15) zero()
+block right_gate(right_gate_s:mutbuf,right_gate_gradients:u64,right_gate_root:u64,right_gate_node:u64,right_gate_gradient:u64,right_gate_a:u64,right_gate_b:u64,right_gate_lg:u64)
+  v18:u64 = call(right_gate_s,right_gate_node) {"function":"dptr"}
+  v19:u64 = const() {"value":80}
+  v20:u64 = int.add.wrap(v18,v19)
+  v21:u64 = call(right_gate_s,v20) {"function":"getw"}
+  v22:u64 = const() {"value":1}
+  v23:bool = compare.eq(v21,v22)
+  v24:u64 = const() {"value":0}
+  branch v23 right(right_gate_s,right_gate_gradients,right_gate_root,right_gate_node,right_gate_gradient,right_gate_a,right_gate_b,right_gate_lg) deposit_left(right_gate_s,right_gate_gradients,right_gate_root,right_gate_a,right_gate_b,right_gate_lg,v24)
+block right(right_s:mutbuf,right_gradients:u64,right_root:u64,right_node:u64,right_gradient:u64,right_a:u64,right_b:u64,right_lg:u64)
+  v25:u64 = const() {"value":1}
+  v26:u64 = call(right_s,right_a,right_b,right_node,right_gradient,v25) {"function":"ranknf32dag_contribution"}
+  v27:u64 = const() {"value":0}
+  v28:bool = compare.ne(v26,v27)
+  branch v28 deposit_left(right_s,right_gradients,right_root,right_a,right_b,right_lg,v26) zero()
+block deposit_left(deposit_left_s:mutbuf,deposit_left_gradients:u64,deposit_left_root:u64,deposit_left_a:u64,deposit_left_b:u64,deposit_left_lg:u64,deposit_left_rg:u64)
+  v29:u64 = const() {"value":0}
+  v30:u64 = call(deposit_left_s,deposit_left_a,deposit_left_b,v29,deposit_left_lg) {"function":"ranknf64partialversion_matmul_owned"}
+  v31:u64 = call(deposit_left_s,deposit_left_gradients,deposit_left_root,deposit_left_a,deposit_left_lg,v30) {"function":"ranknf32dag_deposit"}
+  v32:u64 = const() {"value":1}
+  v33:bool = compare.eq(v31,v32)
+  branch v33 deposit_right(deposit_left_s,deposit_left_gradients,deposit_left_root,deposit_left_a,deposit_left_b,deposit_left_rg) zero()
+block deposit_right(deposit_right_s:mutbuf,deposit_right_gradients:u64,deposit_right_root:u64,deposit_right_a:u64,deposit_right_b:u64,deposit_right_rg:u64)
+  v34:u64 = const() {"value":1}
+  v35:u64 = call(deposit_right_s,deposit_right_a,deposit_right_b,v34,deposit_right_rg) {"function":"ranknf64partialversion_matmul_owned"}
+  v36:u64 = call(deposit_right_s,deposit_right_gradients,deposit_right_root,deposit_right_b,deposit_right_rg,v35) {"function":"ranknf32dag_deposit"}
+  ret(v36)
+block zero()
+  v37:u64 = const() {"value":0}
+  ret(v37)
+end

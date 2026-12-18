@@ -1,0 +1,101 @@
+fn ranknf32dag_run(start_s:mutbuf,start_o:mutbuf,start_at:u64,start_work:u64,start_gradients:u64,start_marks:u64,start_root:u64,start_retain:u64,start_expected:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_o:mutbuf,start_at:u64,start_work:u64,start_gradients:u64,start_marks:u64,start_root:u64,start_retain:u64,start_expected:u64)
+  jump loop(start_s,start_o,start_at,start_work,start_gradients,start_marks,start_root,start_retain,start_expected)
+block loop(loop_s:mutbuf,loop_o:mutbuf,loop_at:u64,loop_work:u64,loop_gradients:u64,loop_marks:u64,loop_root:u64,loop_retain:u64,loop_expected:u64)
+  v1:u64 = call(loop_s,loop_work) {"function":"getw"}
+  v2:u64 = const() {"value":0}
+  v3:bool = compare.ne(v1,v2)
+  branch v3 pop(loop_s,loop_o,loop_at,loop_work,loop_gradients,loop_marks,loop_root,loop_retain,loop_expected) complete(loop_s,loop_o,loop_at,loop_expected)
+block pop(pop_s:mutbuf,pop_o:mutbuf,pop_at:u64,pop_work:u64,pop_gradients:u64,pop_marks:u64,pop_root:u64,pop_retain:u64,pop_expected:u64)
+  v4:u64 = call(pop_s,pop_work) {"function":"partial_pop"}
+  v5:u64 = const() {"value":0}
+  v6:bool = compare.ne(v4,v5)
+  branch v6 ready(pop_s,pop_o,pop_at,pop_work,pop_gradients,pop_marks,pop_root,pop_retain,pop_expected,v4) zero()
+block ready(ready_s:mutbuf,ready_o:mutbuf,ready_at:u64,ready_work:u64,ready_gradients:u64,ready_marks:u64,ready_root:u64,ready_retain:u64,ready_expected:u64,ready_node:u64)
+  v7:u64 = const() {"value":8}
+  v8:u64 = int.mul.wrap(ready_node,v7)
+  v9:u64 = int.add.wrap(ready_gradients,v8)
+  v10:u64 = call(ready_s,v9) {"function":"getw"}
+  v11:u64 = int.add.wrap(ready_marks,v8)
+  v12:u64 = call(ready_s,v11) {"function":"getw"}
+  v13:u64 = const() {"value":24}
+  v14:u64 = int.add.wrap(ready_work,v13)
+  v15:u64 = int.add.wrap(v14,v8)
+  v16:u64 = call(ready_s,v15) {"function":"getw"}
+  v17:bool = compare.le(ready_node,ready_root)
+  v18:u64 = const() {"value":1}
+  v19:bool = compare.eq(v12,v18)
+  v20:u64 = const() {"value":0}
+  v21:bool = compare.eq(v16,v20)
+  v22:u64 = const() {"value":0}
+  v23:bool = compare.ne(v10,v22)
+  v24:bool = bool.and(v17,v19)
+  v25:bool = bool.and(v24,v21)
+  v26:bool = bool.and(v25,v23)
+  branch v26 apply(ready_s,ready_o,ready_at,ready_work,ready_gradients,ready_marks,ready_root,ready_retain,ready_expected,ready_node,v10) bad(ready_s)
+block apply(apply_s:mutbuf,apply_o:mutbuf,apply_at:u64,apply_work:u64,apply_gradients:u64,apply_marks:u64,apply_root:u64,apply_retain:u64,apply_expected:u64,apply_node:u64,apply_gradient:u64)
+  v27:u64 = call(apply_s,apply_node) {"function":"dptr"}
+  v28:u64 = const() {"value":40}
+  v29:u64 = int.add.wrap(v27,v28)
+  v30:u64 = call(apply_s,v29) {"function":"getw"}
+  v31:u64 = const() {"value":24}
+  v32:u64 = int.add.wrap(apply_at,v31)
+  v33:u64 = call(apply_o,v32,v30) {"function":"putw"}
+  v34:u64 = call(apply_s,apply_gradients,apply_root,apply_node,apply_gradient) {"function":"ranknf32dag_apply"}
+  v35:u64 = const() {"value":1}
+  v36:bool = compare.eq(v34,v35)
+  branch v36 policy(apply_s,apply_o,apply_at,apply_work,apply_gradients,apply_marks,apply_root,apply_retain,apply_expected,apply_node,apply_gradient,v30) zero()
+block policy(policy_s:mutbuf,policy_o:mutbuf,policy_at:u64,policy_work:u64,policy_gradients:u64,policy_marks:u64,policy_root:u64,policy_retain:u64,policy_expected:u64,policy_node:u64,policy_gradient:u64,policy_kind:u64)
+  v37:u64 = const() {"value":0}
+  v38:bool = compare.eq(policy_retain,v37)
+  v39:u64 = const() {"value":0}
+  v40:bool = compare.ne(policy_kind,v39)
+  v41:bool = bool.and(v38,v40)
+  branch v41 release(policy_s,policy_o,policy_at,policy_work,policy_gradients,policy_marks,policy_root,policy_retain,policy_expected,policy_node,policy_gradient,policy_kind) consume(policy_s,policy_o,policy_at,policy_work,policy_gradients,policy_marks,policy_root,policy_retain,policy_expected,policy_node,policy_gradient,policy_kind)
+block release(release_s:mutbuf,release_o:mutbuf,release_at:u64,release_work:u64,release_gradients:u64,release_marks:u64,release_root:u64,release_retain:u64,release_expected:u64,release_node:u64,release_gradient:u64,release_kind:u64)
+  v42:u64 = call(release_s,release_node) {"function":"release_backward_saved_body"}
+  v43:u64 = const() {"value":1}
+  v44:bool = compare.eq(v42,v43)
+  branch v44 consume(release_s,release_o,release_at,release_work,release_gradients,release_marks,release_root,release_retain,release_expected,release_node,release_gradient,release_kind) zero()
+block consume(consume_s:mutbuf,consume_o:mutbuf,consume_at:u64,consume_work:u64,consume_gradients:u64,consume_marks:u64,consume_root:u64,consume_retain:u64,consume_expected:u64,consume_node:u64,consume_gradient:u64,consume_kind:u64)
+  v45:u64 = call(consume_s,consume_gradient) {"function":"dptr"}
+  v46:u64 = const() {"value":0}
+  v47:u64 = const() {"value":200}
+  v48:u64 = int.add.wrap(v45,v47)
+  v49:u64 = call(consume_s,v48,v46) {"function":"putw"}
+  v50:u64 = const() {"value":8}
+  v51:u64 = int.mul.wrap(consume_node,v50)
+  v52:u64 = int.add.wrap(consume_gradients,v51)
+  v53:u64 = const() {"value":0}
+  v54:u64 = call(consume_s,v52,v53) {"function":"putw"}
+  v55:u64 = int.add.wrap(consume_marks,v51)
+  v56:u64 = const() {"value":2}
+  v57:u64 = call(consume_s,v55,v56) {"function":"putw"}
+  v58:u64 = const() {"value":0}
+  v59:bool = compare.eq(consume_kind,v58)
+  v60:u64 = const() {"value":1}
+  v61:u64 = const() {"value":0}
+  v62:u64 = select(v59,v60,v61)
+  v63:u64 = call(consume_o,consume_at,v62) {"function":"ranknf64partial_count"}
+  v64:u64 = const() {"value":1}
+  v65:u64 = call(consume_s,consume_work,consume_marks,consume_node,v64) {"function":"ranknf64partial_edges"}
+  v66:u64 = const() {"value":1}
+  v67:bool = compare.eq(v65,v66)
+  branch v67 loop(consume_s,consume_o,consume_at,consume_work,consume_gradients,consume_marks,consume_root,consume_retain,consume_expected) zero()
+block complete(complete_s:mutbuf,complete_o:mutbuf,complete_at:u64,complete_expected:u64)
+  v68:u64 = const() {"value":8}
+  v69:u64 = int.add.wrap(complete_at,v68)
+  v70:u64 = call(complete_o,v69) {"function":"getw"}
+  v71:bool = compare.eq(v70,complete_expected)
+  branch v71 one() bad(complete_s)
+block one()
+  v72:u64 = const() {"value":1}
+  ret(v72)
+block zero()
+  v73:u64 = const() {"value":0}
+  ret(v73)
+block bad(bad_s:mutbuf)
+  v74:u64 = const() {"value":9}
+  v75:u64 = call(bad_s,v74) {"function":"terror"}
+  ret(v75)
+end

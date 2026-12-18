@@ -1,0 +1,37 @@
+fn ranknf32dag_apply(start_s:mutbuf,start_gradients:u64,start_root:u64,start_node:u64,start_gradient:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_gradients:u64,start_root:u64,start_node:u64,start_gradient:u64)
+  v1:u64 = call(start_s,start_node) {"function":"ranknf32dag_check"}
+  v2:u64 = const() {"value":1}
+  v3:bool = compare.eq(v1,v2)
+  branch v3 kind(start_s,start_gradients,start_root,start_node,start_gradient) zero()
+block kind(kind_s:mutbuf,kind_gradients:u64,kind_root:u64,kind_node:u64,kind_gradient:u64)
+  v4:u64 = call(kind_s,kind_node) {"function":"dptr"}
+  v5:u64 = const() {"value":40}
+  v6:u64 = int.add.wrap(v4,v5)
+  v7:u64 = call(kind_s,v6) {"function":"getw"}
+  v8:u64 = const() {"value":0}
+  v9:bool = compare.eq(v7,v8)
+  branch v9 leaf(kind_s,kind_node,kind_gradient) operation(kind_s,kind_gradients,kind_root,kind_node,kind_gradient,v7)
+block leaf(leaf_s:mutbuf,leaf_node:u64,leaf_gradient:u64)
+  v10:u64 = call(leaf_s,leaf_node,leaf_gradient) {"function":"ranknf32dag_leaf"}
+  ret(v10)
+block operation(operation_s:mutbuf,operation_gradients:u64,operation_root:u64,operation_node:u64,operation_gradient:u64,operation_kind:u64)
+  v11:u64 = const() {"value":25}
+  v12:bool = compare.eq(operation_kind,v11)
+  branch v12 matmul(operation_s,operation_gradients,operation_root,operation_node,operation_gradient) unary(operation_s,operation_gradients,operation_root,operation_node,operation_gradient)
+block matmul(retained_s:mutbuf,retained_gradients:u64,retained_root:u64,retained_node:u64,retained_gradient:u64)
+  retained_capture:u64 = call(retained_s,retained_node,retained_gradient) {"function":"ranknretain_v1_capture"}
+  retained_one:u64 = const() {"value":1}
+  retained_complete:bool = compare.eq(retained_capture,retained_one)
+  branch retained_complete retained_matmul(retained_s,retained_gradients,retained_root,retained_node,retained_gradient) zero()
+block retained_matmul(matmul_s:mutbuf,matmul_gradients:u64,matmul_root:u64,matmul_node:u64,matmul_gradient:u64)
+  v13:u64 = call(matmul_s,matmul_gradients,matmul_root,matmul_node,matmul_gradient) {"function":"ranknf32dag_matmul_backward"}
+  ret(v13)
+block unary(unary_s:mutbuf,unary_gradients:u64,unary_root:u64,unary_node:u64,unary_gradient:u64)
+  unsupported_kind:u64 = const() {"value":9}
+  v14:u64 = call(unary_s,unsupported_kind) {"function":"terror"}
+  ret(v14)
+block zero()
+  v15:u64 = const() {"value":0}
+  ret(v15)
+end

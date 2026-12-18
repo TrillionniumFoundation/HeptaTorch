@@ -1,0 +1,42 @@
+fn backward_command(s:mutbuf,handle:u64,seedhandle:u64,retain:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,handle:u64,seedhandle:u64,retain:u64)
+  v1:u64 = const() {"value":0}
+  v2:u64 = call(s,v1) {"function":"getw"}
+  v3:bool = compare.eq(v2,v1)
+  v4:u64 = const() {"value":1}
+  v5:bool = compare.le(retain,v4)
+  v6:bool = bool.and(v3,v5)
+  branch v6 lookup(s,handle,seedhandle,retain,v2) previous(s,handle,seedhandle,retain)
+block lookup(lookup_s:mutbuf,lookup_handle:u64,lookup_seedhandle:u64,lookup_retain:u64,lookup_saved:u64)
+  v7:u64 = call(lookup_s,lookup_handle) {"function":"rankn_previous_public_node"}
+  v8:u64 = const() {"value":0}
+  v9:bool = compare.ne(v7,v8)
+  branch v9 select(lookup_s,lookup_handle,lookup_seedhandle,lookup_retain,lookup_saved,v7) restore(lookup_s,lookup_handle,lookup_seedhandle,lookup_retain,lookup_saved)
+block select(select_s:mutbuf,select_handle:u64,select_seedhandle:u64,select_retain:u64,select_saved:u64,select_node:u64)
+  v10:u64 = call(select_s,select_node) {"function":"ranknf32dag_extended"}
+  v11:u64 = const() {"value":1}
+  v12:bool = compare.eq(v10,v11)
+  branch v12 seed(select_s,select_node,select_seedhandle,select_retain) restore(select_s,select_handle,select_seedhandle,select_retain,select_saved)
+block seed(seed_s:mutbuf,seed_node:u64,seed_seedhandle:u64,seed_retain:u64)
+  v13:u64 = const() {"value":0}
+  v14:bool = compare.eq(seed_seedhandle,v13)
+  branch v14 execute(seed_s,seed_node,v13,seed_retain) explicit(seed_s,seed_node,seed_seedhandle,seed_retain)
+block explicit(explicit_s:mutbuf,explicit_node:u64,explicit_seedhandle:u64,explicit_retain:u64)
+  v15:u64 = call(explicit_s,explicit_seedhandle) {"function":"rankn_previous_public_node"}
+  v16:u64 = const() {"value":0}
+  v17:bool = compare.ne(v15,v16)
+  branch v17 execute(explicit_s,explicit_node,v15,explicit_retain) zero()
+block execute(execute_s:mutbuf,execute_node:u64,execute_seed:u64,execute_retain:u64)
+  v18:u64 = call(execute_s,execute_node,execute_seed,execute_retain) {"function":"ranknf32dag_execute"}
+  ret(v18)
+block restore(restore_s:mutbuf,restore_handle:u64,restore_seedhandle:u64,restore_retain:u64,restore_saved:u64)
+  v19:u64 = const() {"value":0}
+  v20:u64 = call(restore_s,v19,restore_saved) {"function":"putw"}
+  jump previous(restore_s,restore_handle,restore_seedhandle,restore_retain)
+block previous(previous_s:mutbuf,previous_handle:u64,previous_seedhandle:u64,previous_retain:u64)
+  v21:u64 = call(previous_s,previous_handle,previous_seedhandle,previous_retain) {"function":"ranknf32dag_previous_backward_command"}
+  ret(v21)
+block zero()
+  v22:u64 = const() {"value":0}
+  ret(v22)
+end
