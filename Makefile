@@ -21,6 +21,7 @@ RANKN_LINKER ?= $(HEPTA_STACK_BUILD)/native/stack-linker-session
 RANKN_SOURCE_TEST_OUTPUT ?= build/rankn-source-tests
 UNIFIED_MATH_PROFILE ?= baseline
 UNIFIED_OUTPUT ?= build/unified-$(UNIFIED_MATH_PROFILE)-r126
+UNIFIED3294_OUTPUT ?= build/unified3294-r129
 UNIFIED_COMPILER ?= $(RANKN_COMPILER)
 UNIFIED_LINKER ?= $(RANKN_LINKER)
 COMPILER_SHA256 := c5a9c2b95a3061e080a21298f5b26000936ed9dac519690d845b0699a15744c6
@@ -66,6 +67,16 @@ unified-runtime:
 unified-source:
 	python3 -I -S -B tools/current_runtime/unified_profiles_r126_v1/compose.py \
 	  --math-profile "$(UNIFIED_MATH_PROFILE)" --output "$(UNIFIED_OUTPUT)"
+
+.PHONY: unified3294-runtime unified3294-source
+unified3294-runtime:
+	python3 -I -S -B tools/current_runtime/portable3294_r129_v1/build.py \
+	  --output "$(UNIFIED3294_OUTPUT)" \
+	  --compiler "$(UNIFIED_COMPILER)" --linker "$(UNIFIED_LINKER)"
+
+unified3294-source:
+	python3 -I -S -B tools/current_runtime/portable3294_r129_v1/compose.py \
+	  --output "$(UNIFIED3294_OUTPUT)"
 
 current-runtime: current-entropy-linker build/current-runtime/build.json build/current-runtime/heptatorch
 
