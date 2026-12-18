@@ -1,0 +1,11 @@
+# ScalarType diagnostics with unchanged Owner rollback
+
+The exact joint3323 runtime receives one read-only native helper. All 3323 prior runtime functions remain byte-identical. The helper validates the returned response bounds, response magic/version/status, successful-command index, matching request/response opcode, empty error payload, request format, and the exact native type error value. It accepts only opcodes61100/61101 and their existing format or semantic errors.
+
+The Owner unit changes only step_impl. The existing ordinary success path is unchanged. On an authenticated type diagnostic, the new branch drops the trial Owner and returns the original Owner with the original complete response length. All other failures take the complete existing refusal/retry/failed path. The old semantic-commit and generator paths are unchanged. A complete whole-file inverse recovers the original Owner unit, and all other nine Owner function bodies remain identical.
+
+This profile selects a new exact Owner support SHA256. It derives separate copies of the partition build gate and input32 build gate by changing only that constant. The image16 wrapper changes only the exact input32 source identity. Whole-file inverses recover all three original builders. All compiler/linker identities, resource limits, process requirements, stack inspection, complete source signatures and module checks remain enforced. The eight original builder inputs are read and verified intact; the selected copies are written under the new output directory.
+
+Run compose.py with --parent (the exact joint3323 aggregate), --builder-root (the original eight-file builder tree), and a fresh --output. The output includes aggregate.hepta, owners.hepta, the derived builder tree and a complete source report. All input files and both parent sets are rechecked unchanged.
+
+Source and cold-build success do not transfer numerical or runtime qualification. The original ScalarType diagnostic failure and unchanged observers are retained for the actual comparison. The independent shared-leaf gradient Version defect remains a separate open behavior until its own native fix is validated. This profile does not promote the canonical manifest or full-contract counters.

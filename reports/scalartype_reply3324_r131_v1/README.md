@@ -1,0 +1,11 @@
+# Native ScalarType diagnostic retention: source and cold builds
+
+The earlier 3308 native observation showed that the type handler's complete error record was discarded by step_impl after entry returned. Its original failed branch correctly dropped the trial Owner, then overwrote the response with reply_error and returned 32 bytes. That failed observation and its unchanged parser remain preserved.
+
+This profile adds one read-only diagnostic validator to the exact 3323 runtime. It validates response bounds, magic, version, status, command index, matching opcodes, empty payload, request formatting, and the exact error result of the native ScalarType kernel. Only authenticated 61100/61101 errors use the new step_impl branch, which drops the trial Owner and returns the original Owner with the original complete response length. Every other error retains the original refusal/retry/failed path. All 3323 previous runtime functions and nine other Owner functions are unchanged.
+
+The Owner unit has a complete original-file inverse. Three independent builder copies update only their exact dependency identities, one edit each. The original eight builder files remain unchanged, and their complete source bytes and original image16 derivation are checked. Compiler/linker identities, 120-second tool timeout, module/object/image/stack limits, native ABI checks, complete product comparison and process cleanup gates remain enforced.
+
+Actual job 1a28692f316-774e-3ae9 completed with authoritative exit 0, 1670 stdout bytes and empty stderr, both durable and fully read. Two fresh cold builds compiled 63 units each. All 196 files, including modes, matched. Runtime source: 10890086 bytes, SHA256 bc040a9fe493c4e3ac94d959a82414c1f0df10f0efb9df39954e16465eae7548. Owner source: 20509 bytes, SHA256 7270186475f7cabcf7ebd35d70b7a17f47e1d7335cc50fb9e5d72da04ece3806. Native image: 12312576 bytes, SHA256 d28d7c4608dd4bb3f14f668f87d9ce720fd7b81202517818c4bf80ebf8e899aa.
+
+These records establish full source admission and paired cold builds. Actual type-matrix results and Owner rollback observations are published separately; source intent alone does not qualify behavior. The shared-leaf gradient Version mismatch is a separate open defect. Canonical promotion and complete-declaration counters remain independently gated.

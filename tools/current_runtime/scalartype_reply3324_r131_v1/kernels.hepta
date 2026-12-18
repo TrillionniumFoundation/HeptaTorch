@@ -1,0 +1,136 @@
+fn scalartypereply3323_valid_size(s:readbuf,o:mutbuf,n:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:readbuf,o:mutbuf,n:u64)
+  os:usize = buffer.len(o)
+  ol:u64 = int.cast(os) {"mode":"wrap"}
+  ss:usize = buffer.len(s)
+  sl:u64 = int.cast(ss) {"mode":"wrap"}
+  sixtyfour:u64 = const() {"value":64}
+  ninety_six:u64 = const() {"value":96}
+  enough_output:bool = compare.ge(n,sixtyfour)
+  in_output:bool = compare.le(n,ol)
+  enough_request:bool = compare.ge(sl,ninety_six)
+  bounded:bool = bool.and(enough_output,in_output)
+  initial_ok:bool = bool.and(bounded,enough_request)
+  branch initial_ok header(s,o,n,sl) zero()
+block header(hs:readbuf,ho:mutbuf,hn:u64,hl:u64)
+  hzero:u64 = const() {"value":0}
+  heigh:u64 = const() {"value":8}
+  htwentyfour:u64 = const() {"value":24}
+  magic:u64 = call(ho,hzero) {"function":"getw"}
+  protocol:u64 = call(ho,heigh) {"function":"getw"}
+  status:u64 = call(ho,htwentyfour) {"function":"getw"}
+  magic_expected:u64 = const() {"value":3688536413609874504}
+  protocol_expected:u64 = const() {"value":3}
+  status_expected:u64 = const() {"value":7}
+  magic_ok:bool = compare.eq(magic,magic_expected)
+  protocol_ok:bool = compare.eq(protocol,protocol_expected)
+  status_ok:bool = compare.eq(status,status_expected)
+  envelope_ok:bool = bool.and(magic_ok,protocol_ok)
+  header_ok:bool = bool.and(envelope_ok,status_ok)
+  branch header_ok counts(hs,ho,hn,hl) zero()
+block counts(cs:readbuf,co:mutbuf,cn:u64,cl:u64)
+  csixteen:u64 = const() {"value":16}
+  ceight:u64 = const() {"value":8}
+  cthirtytwo:u64 = const() {"value":32}
+  csix:u64 = const() {"value":6}
+  index:u64 = call(co,csixteen) {"function":"getw"}
+  commands:u64 = call(cs,ceight) {"function":"getr"}
+  request_remaining:u64 = int.sub.wrap(cl,cthirtytwo)
+  available:u64 = int.shr.checked(request_remaining,csix)
+  commands_fit:bool = compare.le(commands,available)
+  index_exists:bool = compare.lt(index,commands)
+  counts_ok:bool = bool.and(commands_fit,index_exists)
+  branch counts_ok record(cs,co,cn,index) zero()
+block record(rs:readbuf,ro:mutbuf,rn:u64,ri:u64)
+  rthirtytwo:u64 = const() {"value":32}
+  reight:u64 = const() {"value":8}
+  rsixteen:u64 = const() {"value":16}
+  rtwentyfour:u64 = const() {"value":24}
+  record_at:u64 = int.sub.wrap(rn,rthirtytwo)
+  error_at:u64 = int.add.wrap(record_at,reight)
+  value_at:u64 = int.add.wrap(record_at,rsixteen)
+  length_at:u64 = int.add.wrap(record_at,rtwentyfour)
+  opcode:u64 = call(ro,record_at) {"function":"getw"}
+  record_error:u64 = call(ro,error_at) {"function":"getw"}
+  value:u64 = call(ro,value_at) {"function":"getw"}
+  length:u64 = call(ro,length_at) {"function":"getw"}
+  cast_opcode:u64 = const() {"value":61100}
+  promote_opcode:u64 = const() {"value":61101}
+  seven:u64 = const() {"value":7}
+  rzero:u64 = const() {"value":0}
+  is_cast:bool = compare.eq(opcode,cast_opcode)
+  is_promote:bool = compare.eq(opcode,promote_opcode)
+  is_type:bool = bool.or(is_cast,is_promote)
+  is_error:bool = compare.eq(record_error,seven)
+  no_payload:bool = compare.eq(length,rzero)
+  record_kind:bool = bool.and(is_type,is_error)
+  record_ok:bool = bool.and(record_kind,no_payload)
+  branch record_ok request(rs,rn,ri,opcode,value) zero()
+block request(qs:readbuf,qn:u64,qi:u64,qop:u64,qvalue:u64)
+  qthirtytwo:u64 = const() {"value":32}
+  qsixtyfour:u64 = const() {"value":64}
+  qdelta:u64 = int.mul.wrap(qi,qsixtyfour)
+  qpos:u64 = int.add.wrap(qthirtytwo,qdelta)
+  qactual:u64 = call(qs,qpos) {"function":"getr"}
+  qmatches:bool = compare.eq(qactual,qop)
+  branch qmatches format_check(qs,qn,qpos,qop,qvalue) zero()
+block format_check(fs:readbuf,fnbytes:u64,fp:u64,fop:u64,fvalue:u64)
+  feight:u64 = const() {"value":8}
+  fthirtytwo:u64 = const() {"value":32}
+  fforty:u64 = const() {"value":40}
+  ffortyeight:u64 = const() {"value":48}
+  ffiftysix:u64 = const() {"value":56}
+  fversion_at:u64 = int.add.wrap(fp,feight)
+  fres32:u64 = int.add.wrap(fp,fthirtytwo)
+  fres40:u64 = int.add.wrap(fp,fforty)
+  fres48:u64 = int.add.wrap(fp,ffortyeight)
+  fres56:u64 = int.add.wrap(fp,ffiftysix)
+  fversion:u64 = call(fs,fversion_at) {"function":"getr"}
+  fw32:u64 = call(fs,fres32) {"function":"getr"}
+  fw40:u64 = call(fs,fres40) {"function":"getr"}
+  fw48:u64 = call(fs,fres48) {"function":"getr"}
+  fw56:u64 = call(fs,fres56) {"function":"getr"}
+  fone:u64 = const() {"value":1}
+  fzero:u64 = const() {"value":0}
+  flo:u64 = bit.or(fw32,fw40)
+  fhi:u64 = bit.or(fw48,fw56)
+  fwords:u64 = bit.or(flo,fhi)
+  fversion_ok:bool = compare.eq(fversion,fone)
+  freserved_ok:bool = compare.eq(fwords,fzero)
+  formatted:bool = bool.and(fversion_ok,freserved_ok)
+  branch formatted arguments(fs,fnbytes,fp,fop,fvalue) format_error(fnbytes,fvalue)
+block format_error(en:u64,ev:u64)
+  ezero:u64 = const() {"value":0}
+  format_matches:bool = compare.eq(ev,ezero)
+  branch format_matches done(en) zero()
+block arguments(asource:readbuf,an:u64,ap:u64,aop:u64,avalue:u64)
+  asixteen:u64 = const() {"value":16}
+  atwentyfour:u64 = const() {"value":24}
+  apos:u64 = int.add.wrap(ap,asixteen)
+  bpos:u64 = int.add.wrap(ap,atwentyfour)
+  first:u64 = call(asource,apos) {"function":"getr"}
+  second:u64 = call(asource,bpos) {"function":"getr"}
+  acastcode:u64 = const() {"value":61100}
+  a_is_cast:bool = compare.eq(aop,acastcode)
+  branch a_is_cast cast(an,avalue,first,second) promote(an,avalue,first,second)
+block cast(castn:u64,castvalue:u64,casta:u64,castb:u64)
+  cast_expected:u64 = call(casta,castb) {"function":"scalartype3294_can_cast"}
+  jump check(castn,castvalue,cast_expected)
+block promote(promoten:u64,promotevalue:u64,promotea:u64,promoteb:u64)
+  promote_expected:u64 = call(promotea,promoteb) {"function":"scalartype3294_promote_types"}
+  jump check(promoten,promotevalue,promote_expected)
+block check(kn:u64,kv:u64,expected:u64)
+  base:u64 = const() {"value":257}
+  ceiling:u64 = const() {"value":263}
+  lower_ok:bool = compare.ge(expected,base)
+  upper_ok:bool = compare.le(expected,ceiling)
+  equal:bool = compare.eq(kv,expected)
+  valid_error:bool = bool.and(lower_ok,upper_ok)
+  exact_error:bool = bool.and(valid_error,equal)
+  branch exact_error done(kn) zero()
+block done(count:u64)
+  ret(count)
+block zero()
+  nothing:u64 = const() {"value":0}
+  ret(nothing)
+end
