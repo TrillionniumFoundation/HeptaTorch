@@ -1,0 +1,11 @@
+# Exact data readback of the first failed addition/subtraction160 run
+
+This request preserves the original 156 recorded successes and four recorded failures (126, 128, 132, 134). It does not rerun the original native observer, Torch reference, or original copy task. The later corrected native160 run is a separate execution and has separate evidence.
+
+The complete original gzip has already been retrieved in 26 independently pinned transport parts. All 40 original response files, including 14 transport errors, remain part of the input set. Local reader attempts are preserved: v2 exposed a Path-order reconstruction mistake, corrected by restoring the original Path ordering; other local attempts ended with exit137 without a completed reader report. The executor subsequently reported offline. No authoritative cause is assigned to those exit137 results.
+
+The H request runs the exact frozen v6 data reader with only its input/output directory binding changed. It restores the original 74-file capsule from the unchanged original source files and requires the entire historical capsule SHA to match. It restores each historical successful transport-wrapper byte sequence from the same immutable gzip and requires every complete archived response SHA to match. This is restoration of already archived data, not a claim that new filesystem API receipts were observed. All 58 input files must match before the unchanged reader runs.
+
+The reader preserves whole gzip CRC/EOF, exact original 90,748,439-byte JSON encoding, every integer and decimal token, all 160 ordered result/transport records, original source-capture identities, the four complete failure traces, the zero sentinels used by the original failed aggregate, and explicit scope limits. Output is losslessly compressed to avoid repeatedly materializing large duplicate raw artifacts. Every derived record is decompressed and compared to its entire original record before acceptance. The raw-frame/Owner physical replay is not performed by this reader.
+
+The independent v4 static review is published separately under reports/failed160_reader_static_review_r157_v1. It did not execute the reader and does not grant an actual readback result. This request checkpoint is NOT_STARTED.
