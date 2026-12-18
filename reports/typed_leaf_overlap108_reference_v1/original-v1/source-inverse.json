@@ -1,0 +1,87 @@
+{
+  "actual_Torch_executed": false,
+  "basis": {
+    "bytes": 12843,
+    "sha256": "7b40bf239f1a0ddea0a36a3a4e6b50f1ab13689319645f904580bcaabd0ad0ef"
+  },
+  "complete_inverse_equal": true,
+  "edits": [
+    {
+      "count": 1,
+      "new": "Fixed actual Half/BF16 overlapping leaf, identity clone and direct-view observations.",
+      "offset": 26,
+      "old": "Fixed Half first as-strided backward and the complete physical count-division domain."
+    },
+    {
+      "count": 1,
+      "new": "/tmp/heptatorch-typed-overlap108-reference-c10d-v1",
+      "offset": 498,
+      "old": "/tmp/heptatorch-f16-physical-div36-c10d-v1"
+    },
+    {
+      "count": 1,
+      "new": "heptatorch.reference-only.typed-overlap108.v1",
+      "offset": 1931,
+      "old": "heptatorch.reference-only.f16-physical-count-division36.v1"
+    },
+    {
+      "count": 1,
+      "new": "need(t.dtype in (torch.float16,torch.bfloat16),\"fixed typed output\")",
+      "offset": 3317,
+      "old": "need(t.dtype==torch.float16,\"F16 output\")"
+    },
+    {
+      "count": 1,
+      "new": "torch.empty(0,dtype=tensor.dtype).set_",
+      "offset": 5127,
+      "old": "torch.empty(0,dtype=torch.float16).set_"
+    },
+    {
+      "count": 1,
+      "new": "  layouts=[\n   dict(label='pair_collision',shape=[2,2],stride=[1,1],offset=1),\n   dict(label='zero_axis',shape=[2],stride=[0],offset=1),\n   dict(label='row_broadcast',shape=[2,3],stride=[0,1],offset=1),\n   dict(label='column_broadcast',shape=[3,2],stride=[1,0],offset=1),\n   dict(label='holey_four_way_collision',shape=[4,4],stride=[2,2],offset=1),\n   dict(label='rank6_zero_axis',shape=[2]*6,stride=[0,1,2,4,8,16],offset=1),\n   dict(label='rank6_binomial_counts',shape=[2]*6,stride=[1]*6,offset=1),\n   dict(label='rank6_collision_vector_tail_holes',shape=[2]*6,stride=[1,1,2,4,8,32],offset=1),\n   dict(label='rank6_all_zero',shape=[2]*6,stride=[0]*6,offset=1)]\n  for dtype_id,dtype,finite_words,mixed in (\n   (5,torch.float16,[0x3c00,0xc000,0x4300,0x3400],[0x7e01,0xfe02,0x7c01,0xfc02,0x7c00,0xfc00,0,0x8000,1,0x8001,0x03ff,0x83ff,0x3c00,0xbc00,0x3555,0xb555]),\n   (6,torch.bfloat16,[0x3f80,0xc000,0x4060,0x3e80],[0x7fc1,0xffc2,0x7f81,0xff82,0x7f80,0xff80,0,0x8000,1,0x8001,0x007f,0x807f,0x3f80,0xbf80,0x3eab,0xbeab])):\n   positives=[int(x)&0xffff for x in torch.tensor([1,2,3,4],dtype=dtype).view(torch.int16).tolist()]\n   patterns=dict(positive_integers=positives,mixed_special=mixed,signed_zero=[0,0x8000])\n   for layout in layouts:\n    shape=layout['shape'];strides=layout['stride'];offset=layout['offset'];count=math.prod(shape)\n    addresses=[sum(i*s for i,s in zip(coords,strides))for coords in itertools.product(*(range(n)for n in shape))]\n    extent=max(addresses)+1;counts=[addresses.count(i)for i in range(extent)]\n    need(len(addresses)==count and len(set(addresses))<count and sum(counts)==count,'complete genuinely overlapping leaf domain')\n    for route in ('identity','direct_view'):\n     for name,pattern in patterns.items():\n      leaf_physical=[0x3555]*(offset+extent+3)\n      for address in set(addresses):leaf_physical[offset+address]=finite_words[address%4]\n      backing=torch.tensor([signed(x,16)for x in leaf_physical],dtype=torch.int16).view(dtype)\n      leaf=backing.as_strided(shape,strides,offset).detach().requires_grad_()\n      need(leaf.is_leaf and leaf.requires_grad,'actual detached overlapping leaf')\n      leaf_before=observe_tensor(leaf)\n      incoming=[]\n      def observe(gradient):\n       incoming.append(observe_tensor(gradient))\n       return None\n      hook=leaf.register_hook(observe)\n      view=leaf if route=='identity' else leaf.as_strided(shape,strides,offset)\n      current=view;clones=[]\n      for unused in range(2):\n       current=current.clone(memory_format=torch.preserve_format);current.retain_grad();clones.append(current)\n      clone_before=[observe_tensor(t)for t in clones]\n      need(all(t['shape']==shape and t['stride']==canonical(shape)and t['storage_offset']==0 and t['storage_bytes']==2*count for t in clone_before),'actual clone produces complete fresh contiguous geometry from overlapping source')\n      row=dict(id='d%d-%s-%s-%s'%(dtype_id,layout['label'],route,name),dtype=dtype_id,layout=layout,route=route,pattern=name,size=count,physical_extent=extent,all_relative_physical_addresses=addresses,exact_integer_physical_multiplicities=counts,leaf=leaf_before,view=observe_tensor(view),clones=clone_before,steps=[],actual_incoming=[])\n      held=[];seeds=[];seed_specs=[]\n      for step,rotation in enumerate((0,5,11)):\n       bits=[pattern[(i+rotation)%len(pattern)]for i in range(count)];seed_strides=[2*x for x in canonical(shape)]\n       seed_addresses=[1+sum(i*s for i,s in zip(coords,seed_strides))for coords in itertools.product(*(range(n)for n in shape))]\n       seed_physical=[0x3555]*(max(seed_addresses)+4)\n       for address,word in zip(seed_addresses,bits):seed_physical[address]=word\n       seed_backing=torch.tensor([signed(x,16)for x in seed_physical],dtype=torch.int16).view(dtype)\n       seed=seed_backing.as_strided(shape,seed_strides,1);before=observe_tensor(seed);seeds.append(seed);seed_specs.append(before)\n       need(words(seed)==bits and before['physical_words']==seed_physical,'entire actual holey seed including all padding and Version')\n       current.backward(seed,retain_graph=True)\n       need(len(incoming)==step+1,'exactly one leaf hook per original backward without retaining its tensor')\n       grads=[leaf.grad,*[t.grad for t in clones]]\n       need(all(g is not None for g in grads),'all actual leaf and retained clone gradients exist')\n       observations=[observe_tensor(g)for g in grads]\n       need(all(t['shape']==shape and t['stride']==canonical(shape)and t['storage_offset']==0 and t['storage_bytes']==2*count for t in observations),'actual overlapping leaf and both retained gradients obey contiguous gradient layout')\n       held.extend(grads)\n       record=dict(index=step,seed=before,seed_words=bits,leaf=observations[0],clones=observations[1:],incoming=incoming[-1],held=[observe_tensor(g)for g in held],same_tensor_identity=[[a is b for b in held]for a in held],same_storage_identity=[[a.untyped_storage().data_ptr()==b.untyped_storage().data_ptr()for b in held]for a in held])\n       if step==1:\n        leaf.grad=None\n        for clone in clones:clone.grad=None\n        record['cleared']=True\n       row['steps'].append(record)\n      hook.remove();row['actual_incoming']=incoming;row['held_final']=[observe_tensor(g)for g in held]\n      row['leaf_after']=observe_tensor(leaf);row['clones_after']=[observe_tensor(t)for t in clones];row['seeds_after']=[observe_tensor(t)for t in seeds]\n      need(row['leaf_after']==leaf_before and row['clones_after']==clone_before and row['seeds_after']==seed_specs,'all original input leaf, clone and seed physical words, holes, geometry and Versions unchanged')\n      row['inputs_unchanged']=True;report['cases'].append(row)\n",
+      "offset": 5662,
+      "old": "  layouts=[dict(label='contiguous64',shape=(64,),stride=(1,),offset=1),\n   dict(label='transpose2x32',shape=(2,32),stride=(1,2),offset=1),\n   dict(label='rank6_powers_two_holes',shape=(2,)*6,stride=(2,4,8,16,32,64),offset=1)]\n  layouts.extend(dict(label='rank6_conservative_overlap_scale%d'%scale,shape=(2,)*6,\n   stride=tuple(scale*s for s in (2,3,4,8,16,32)),offset=1)for scale in (1,2,3))\n  for layout in layouts:\n   shape=layout['shape'];strides=layout['stride'];offset=layout['offset'];size=math.prod(shape)\n   addresses=[sum(i*s for i,s in zip(coords,strides))for coords in itertools.product(*(range(n)for n in shape))]\n   need(len(addresses)==len(set(addresses))==size==64,'complete injective actual address domain')\n   extent=max(addresses)+1;capacity=offset+extent+3\n   maybe,overlap_steps=maybe_overlapping(shape,strides)\n   for name,pattern in PATTERNS.items():\n    leaf_physical=[0x3555]*capacity\n    for i,address in enumerate(addresses):leaf_physical[offset+address]=(0x3c00,0xc000,0x4300,0x3400)[i%4]\n    backing=torch.tensor([signed(x,16)for x in leaf_physical],dtype=torch.int16).view(torch.float16)\n    leaf=backing.as_strided(shape,strides,offset).detach().requires_grad_()\n    bits=[pattern[i%len(pattern)]for i in range(size)];seed_strides=[2*x for x in canonical(shape)]\n    seed_addresses=[1+sum(i*s for i,s in zip(coords,seed_strides))for coords in itertools.product(*(range(n)for n in shape))]\n    seed_physical=[0x3555]*(max(seed_addresses)+4)\n    for address,word in zip(seed_addresses,bits):seed_physical[address]=word\n    seed_backing=torch.tensor([signed(x,16)for x in seed_physical],dtype=torch.int16).view(torch.float16)\n    seed=seed_backing.as_strided(shape,seed_strides,1)\n    leaf_before=observe_tensor(leaf);seed_before=observe_tensor(seed)\n    need(words(seed)==bits and seed_before['physical_words']==seed_physical,'exact holey seed including all physical holes')\n    incoming=[]\n    def observe(gradient):\n     incoming.append(observe_tensor(gradient))\n     return None\n    hook=leaf.register_hook(observe)\n    direct=leaf.as_strided(shape,strides,offset);clones=[];current=direct\n    for unused in range(2):\n     current=current.clone(memory_format=torch.preserve_format);current.retain_grad();clones.append(current)\n    current.backward(seed,retain_graph=True);hook.remove()\n    need(len(incoming)==1,'exactly one actual leaf hook without retaining its Tensor')\n    actual_grad=observe_tensor(leaf.grad);actual_clone_grads=[observe_tensor(t.grad)for t in clones]\n    storage=torch.zeros(extent,dtype=torch.float16);storage_zero=observe_tensor(storage)\n    indices=torch.arange(extent,dtype=torch.int64).as_strided(shape,strides,0).reshape(-1)\n    need(indices.tolist()==addresses,'every fixed-source flattened physical index')\n    count=None;count_before=None;count_after=None;counterfactual=None\n    if maybe:\n     storage.index_add_(0,indices,seed.reshape(-1));before_div=observe_tensor(storage)\n     count=torch.zeros_like(storage,memory_format=torch.contiguous_format);count_before=observe_tensor(count)\n     count.index_add_(0,indices,torch.ones((1,),dtype=seed.dtype).expand_as(indices));count_after=observe_tensor(count)\n     expected_count=[0]*extent\n     for address in addresses:expected_count[address]=0x3c00\n     need(count_after['physical_words']==expected_count,'F16 count is one at all and only actual addresses')\n     compact=storage.as_strided(shape,strides,0).contiguous().reshape(-1).clone()\n     compact_count=count.as_strided(shape,strides,0).contiguous().reshape(-1).clone()\n     compact_before=observe_tensor(compact);compact.div_(compact_count)\n     counterfactual=dict(label='logical64_compaction_before_division_is_not_the_original_storage_domain',\n      before=compact_before,count=observe_tensor(compact_count),after=observe_tensor(compact))\n     storage.div_(count)\n    else:\n     storage.as_strided(shape,strides,0).copy_(seed);before_div=None\n    manual=storage.as_strided(shape,strides,0);manual_incoming=observe_tensor(manual)\n    manual_grad=observe_tensor(manual.clone(memory_format=torch.preserve_format if sorted(addresses)==list(range(size)) else torch.contiguous_format))\n    leaf_after=observe_tensor(leaf);seed_after=observe_tensor(seed)\n    need(leaf_before==leaf_after and seed_before==seed_after,'all original leaf and seed words, holes, geometry and Version unchanged')\n    row=dict(layout=layout,pattern=name,size=size,seed_words=bits,seed=seed_before,leaf=leaf_before,\n     physical_extent=extent,all_relative_physical_addresses=addresses,maybe_overlap=maybe,\n     original_conservative_predicate_steps=overlap_steps,actual_incoming=incoming[0],actual_leaf_grad=actual_grad,\n     actual_retained_clone_gradients=actual_clone_grads,manual_storage_initial=storage_zero,\n     manual_storage_before_division=before_div,manual_count_initial=count_before,manual_count=count_after,\n     manual_storage_final=observe_tensor(storage),manual_incoming=manual_incoming,manual_leaf_grad=manual_grad,\n     counterfactual=counterfactual,inputs_unchanged=True,\n     actual_incoming_matches_manual=equal_values(incoming[0],manual_incoming),\n     actual_leaf_grad_matches_manual=equal_values(actual_grad,manual_grad),\n     incoming_version_matches_manual=incoming[0]['version']==manual_incoming['version'],\n     historical_bf16_32_lane_prefix_elements=(extent//32)*32 if maybe else None,\n     historical_bf16_32_lane_tail_elements=extent%32 if maybe else None)\n    if counterfactual is not None:\n     counterfactual['logical_result_equals_actual']=counterfactual['after']['words']==actual_grad['words']\n    report['cases'].append(row)\n"
+    },
+    {
+      "count": 1,
+      "new": "len(report[\"cases\"])==108",
+      "offset": 11447,
+      "old": "len(report[\"cases\"])==36"
+    },
+    {
+      "count": 1,
+      "new": "  report[\"equalities\"]=dict(all_actual_seed_leaf_and_clone_storage_unchanged=all(r[\"inputs_unchanged\"]for r in report[\"cases\"]),all_three_backwards_captured=all(len(r[\"steps\"])==len(r[\"actual_incoming\"])==3 for r in report[\"cases\"]))\n  need(all(report[\"equalities\"].values()),\"complete actual observations and input immutability\")\n",
+      "offset": 11828,
+      "old": "  report[\"equalities\"]=dict(\n    all_logical_and_physical_incoming_equal=all(r[\"actual_incoming_matches_manual\"]for r in report[\"cases\"]),\n    all_logical_and_physical_leaf_grad_equal=all(r[\"actual_leaf_grad_matches_manual\"]for r in report[\"cases\"]),\n    all_actual_seed_and_leaf_storage_unchanged=all(r[\"inputs_unchanged\"]for r in report[\"cases\"]),\n    all_incoming_versions_equal=all(r[\"incoming_version_matches_manual\"]for r in report[\"cases\"]))\n  need(all(report[\"equalities\"].values()),\"complete actual fixed-source manual equality including Versions\")\n"
+    },
+    {
+      "count": 1,
+      "new": "PASS_FIXED_TORCH_TYPED_OVERLAP108_OBSERVATIONS_ONLY",
+      "offset": 12183,
+      "old": "PASS_FIXED_TORCH_F16_PHYSICAL_DIVISION36_OBSERVATIONS_ONLY"
+    },
+    {
+      "count": 1,
+      "new": "cases_count=108,backward_calls=324,casts_count=0",
+      "offset": 12236,
+      "old": "cases_count=36,casts_count=0"
+    }
+  ],
+  "source": {
+    "bytes": 12728,
+    "sha256": "f649783de280e3c78368a8dd205b01645418c49e5a65ebce125b24ea047ede66"
+  },
+  "status": "PASS_COMPLETE_REFERENCE_SOURCE_INVERSE_ONLY",
+  "unchanged_function_ASTs": [
+    "need",
+    "sha",
+    "enc",
+    "identity",
+    "save",
+    "verify_core",
+    "canonical",
+    "maybe_overlapping",
+    "equal_values",
+    "signed"
+  ]
+}

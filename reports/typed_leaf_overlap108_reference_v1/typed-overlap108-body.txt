@@ -1,0 +1,66 @@
+  layouts=[
+   dict(label='pair_collision',shape=[2,2],stride=[1,1],offset=1),
+   dict(label='zero_axis',shape=[2],stride=[0],offset=1),
+   dict(label='row_broadcast',shape=[2,3],stride=[0,1],offset=1),
+   dict(label='column_broadcast',shape=[3,2],stride=[1,0],offset=1),
+   dict(label='holey_four_way_collision',shape=[4,4],stride=[2,2],offset=1),
+   dict(label='rank6_zero_axis',shape=[2]*6,stride=[0,1,2,4,8,16],offset=1),
+   dict(label='rank6_binomial_counts',shape=[2]*6,stride=[1]*6,offset=1),
+   dict(label='rank6_collision_vector_tail_holes',shape=[2]*6,stride=[1,1,2,4,8,32],offset=1),
+   dict(label='rank6_all_zero',shape=[2]*6,stride=[0]*6,offset=1)]
+  for dtype_id,dtype,finite_words,mixed in (
+   (5,torch.float16,[0x3c00,0xc000,0x4300,0x3400],[0x7e01,0xfe02,0x7c01,0xfc02,0x7c00,0xfc00,0,0x8000,1,0x8001,0x03ff,0x83ff,0x3c00,0xbc00,0x3555,0xb555]),
+   (6,torch.bfloat16,[0x3f80,0xc000,0x4060,0x3e80],[0x7fc1,0xffc2,0x7f81,0xff82,0x7f80,0xff80,0,0x8000,1,0x8001,0x007f,0x807f,0x3f80,0xbf80,0x3eab,0xbeab])):
+   positives=[int(x)&0xffff for x in torch.tensor([1,2,3,4],dtype=dtype).view(torch.int16).tolist()]
+   patterns=dict(positive_integers=positives,mixed_special=mixed,signed_zero=[0,0x8000])
+   for layout in layouts:
+    shape=layout['shape'];strides=layout['stride'];offset=layout['offset'];count=math.prod(shape)
+    addresses=[sum(i*s for i,s in zip(coords,strides))for coords in itertools.product(*(range(n)for n in shape))]
+    extent=max(addresses)+1;counts=[addresses.count(i)for i in range(extent)]
+    need(len(addresses)==count and len(set(addresses))<count and sum(counts)==count,'complete genuinely overlapping leaf domain')
+    for route in ('identity','direct_view'):
+     for name,pattern in patterns.items():
+      leaf_physical=[0x3555]*(offset+extent+3)
+      for address in set(addresses):leaf_physical[offset+address]=finite_words[address%4]
+      backing=torch.tensor([signed(x,16)for x in leaf_physical],dtype=torch.int16).view(dtype)
+      leaf=backing.as_strided(shape,strides,offset).detach().requires_grad_()
+      need(leaf.is_leaf and leaf.requires_grad,'actual detached overlapping leaf')
+      leaf_before=observe_tensor(leaf)
+      incoming=[]
+      def observe(gradient):
+       incoming.append(observe_tensor(gradient))
+       return None
+      hook=leaf.register_hook(observe)
+      view=leaf if route=='identity' else leaf.as_strided(shape,strides,offset)
+      current=view;clones=[]
+      for unused in range(2):
+       current=current.clone(memory_format=torch.preserve_format);current.retain_grad();clones.append(current)
+      clone_before=[observe_tensor(t)for t in clones]
+      need(all(t['shape']==shape and t['stride']==canonical(shape)and t['storage_offset']==0 and t['storage_bytes']==2*count for t in clone_before),'actual clone produces complete fresh contiguous geometry from overlapping source')
+      row=dict(id='d%d-%s-%s-%s'%(dtype_id,layout['label'],route,name),dtype=dtype_id,layout=layout,route=route,pattern=name,size=count,physical_extent=extent,all_relative_physical_addresses=addresses,exact_integer_physical_multiplicities=counts,leaf=leaf_before,view=observe_tensor(view),clones=clone_before,steps=[],actual_incoming=[])
+      held=[];seeds=[];seed_specs=[]
+      for step,rotation in enumerate((0,5,11)):
+       bits=[pattern[(i+rotation)%len(pattern)]for i in range(count)];seed_strides=[2*x for x in canonical(shape)]
+       seed_addresses=[1+sum(i*s for i,s in zip(coords,seed_strides))for coords in itertools.product(*(range(n)for n in shape))]
+       seed_physical=[0x3555]*(max(seed_addresses)+4)
+       for address,word in zip(seed_addresses,bits):seed_physical[address]=word
+       seed_backing=torch.tensor([signed(x,16)for x in seed_physical],dtype=torch.int16).view(dtype)
+       seed=seed_backing.as_strided(shape,seed_strides,1);before=observe_tensor(seed);seeds.append(seed);seed_specs.append(before)
+       need(words(seed)==bits and before['physical_words']==seed_physical,'entire actual holey seed including all padding and Version')
+       current.backward(seed,retain_graph=True)
+       need(len(incoming)==step+1,'exactly one leaf hook per original backward without retaining its tensor')
+       grads=[leaf.grad,*[t.grad for t in clones]]
+       need(all(g is not None for g in grads),'all actual leaf and retained clone gradients exist')
+       observations=[observe_tensor(g)for g in grads]
+       need(all(t['shape']==shape and t['stride']==canonical(shape)and t['storage_offset']==0 and t['storage_bytes']==2*count for t in observations),'actual overlapping leaf and both retained gradients obey contiguous gradient layout')
+       held.extend(grads)
+       record=dict(index=step,seed=before,seed_words=bits,leaf=observations[0],clones=observations[1:],incoming=incoming[-1],held=[observe_tensor(g)for g in held],same_tensor_identity=[[a is b for b in held]for a in held],same_storage_identity=[[a.untyped_storage().data_ptr()==b.untyped_storage().data_ptr()for b in held]for a in held])
+       if step==1:
+        leaf.grad=None
+        for clone in clones:clone.grad=None
+        record['cleared']=True
+       row['steps'].append(record)
+      hook.remove();row['actual_incoming']=incoming;row['held_final']=[observe_tensor(g)for g in held]
+      row['leaf_after']=observe_tensor(leaf);row['clones_after']=[observe_tensor(t)for t in clones];row['seeds_after']=[observe_tensor(t)for t in seeds]
+      need(row['leaf_after']==leaf_before and row['clones_after']==clone_before and row['seeds_after']==seed_specs,'all original input leaf, clone and seed physical words, holes, geometry and Versions unchanged')
+      row['inputs_unchanged']=True;report['cases'].append(row)
