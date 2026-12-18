@@ -1,0 +1,3 @@
+# Independent spatial192 pure comparison
+
+Reexecute the complete original156 public96 pure source gate from exact original bytes, then the full spatial192 producer gate. Admit all actual producer/source/build/resource records and every original fixed Torch custody file. Replay every ordinary stdin/stdout frame with the unchanged public decoder and driver, comparing all 12 exposed fields exactly before and after replay. No backend runs in this worker; its original process/Torch audit guard is unchanged. The legacy private fourteen-field native qualification is separate and remains open. All192 cases,384 backwards,2850 snapshots and34200 fields are mandatory, including NaN payloads and signed zeros.

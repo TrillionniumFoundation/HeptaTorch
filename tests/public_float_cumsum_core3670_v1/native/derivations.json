@@ -1,0 +1,255 @@
+{
+  "schema": "heptatorch.public-cumsum224.complete-file-inverses.v1",
+  "records": [
+    {
+      "basis": {
+        "bytes": 15425,
+        "sha256": "a417b7ea1b545e2306624e03e9d9d82faa3cb23d6fb212e6950cbd9c2a59d6dd"
+      },
+      "derived": {
+        "bytes": 9087,
+        "sha256": "de58263a6789046b2d185c6bb94574fe69494e65356831e730d6e3ff61efcba6"
+      },
+      "changes": [
+        {
+          "before": "\"\"\"Independent ordinary-public-protocol replay of all 192 original F64 recipes.\"\"\"",
+          "after": "\"\"\"All224 fixed float and I64 cumsum cases, complete paired admission, ordinary public I/O and exact replay.\"\"\"",
+          "count": 1
+        },
+        {
+          "before": "from transport import Live, Replay",
+          "after": "from engine import Observer, SCOPE",
+          "count": 1
+        },
+        {
+          "before": "PUBLIC_FIELDS = frozenset(('dtype', 'shape', 'strides', 'numel', 'element_size', 'storage_bytes',\n                           'storage_offset', 'version', 'requires_grad', 'is_leaf', 'logical_bytes_hex'))\nREFERENCE_FIELDS = PUBLIC_FIELDS | {'is_view', 'grad_fn'}\nSCOPE = dict(numerical_cases=192, unchanged_literal_recipes=64,\n             operations=['any', 'all', 'sum_bool'], public_tensor_fields=sorted(PUBLIC_FIELDS),\n             unobserved_reference_fields=['grad_fn', 'is_view'], public_stdio_only=True,\n             original_Owner_qualification=False, original_allocation_controls_qualified=False,\n             original_packet_controls_qualified=False, original_boundary_controls_qualified=False,\n             original_generator131_qualification=False, original35_qualification=False,\n             original_F64_view1124_qualification=False, family_capture_qualification=False,\n             fresh_Torch_capture=False, historical_numerical_qualification_transferred=False)\n\n\nclass Observer:\n    def __init__(self, session, wire, cases, expected_status):\n        self.session, self.wire, self.cases, self.expected_status = session, wire, cases, expected_status\n        self.checks = 0\n\n    def check(self, name, actual, expected):\n        self.checks += 1\n        if actual != expected:\n            raise AssertionError(dict(rule=name, actual=actual, expected=expected))\n\n    def exchange(self, commands):\n        return self.wire.parse(self.session.exchange(self.wire.packet(commands)))\n\n    def one(self, *command):\n        status, records = self.exchange([command])\n        self.check('public command acceptance', status, 0)\n        self.check('one matching public response', [r['opcode'] for r in records], [command[0]])\n        return records[0]\n\n    def create(self, spec):\n        shape = spec['shape']\n        raw = self.cases.raw_input(spec)\n        common.need(spec['native_dtype'] == 4 and spec['requires_grad'] is False\n                    and len(shape) <= 4 and len(raw) == 8 * math.prod(shape), 'whole literal public F64 factory input')\n        cfg = struct.pack('<8Q', len(shape), 0, *shape, *([0]*(4-len(shape))), 160, len(raw))\n        packet = b'HTORCH03' + struct.pack('<3Q', 1, 160+len(raw), 0)\n        packet += struct.pack('<8Q', 97, 4, 96, 0, 0, 0, 0, 0) + cfg + raw\n        status, records = self.wire.parse(self.session.exchange(packet))\n        self.check('ordinary public typed factory status', status, 0)\n        self.check('ordinary public typed factory response', [r['opcode'] for r in records], [97])\n        return records[0]['value']\n\n    def tensor(self, token):\n        meta = self.wire.meta(self.one(13, token))\n        typed = self.one(96, token, 0)\n        self.check('complete public dtype metadata width', len(typed['payload']), 32)\n        dtype, width, incarnation, leaf = struct.unpack('<4Q', typed['payload'])\n        common.need(dtype in (0, 1, 2, 3, 4) and width == {0: 4, 1: 1, 2: 8, 3: 8, 4: 8}[dtype]\n                    and leaf in (0, 1) and 0 <= meta['rank'] <= 4 and meta['requires_grad'] in (0, 1),\n                    'bounded complete public tensor metadata')\n        record = self.one(98, token, 0, meta['numel'])\n        self.check('complete public element count', record['value'], meta['numel'])\n        self.check('complete public logical byte count', len(record['payload']), meta['numel']*width)\n        self.check('public shape and count', math.prod(meta['shape'][:meta['rank']]), meta['numel'])\n        self.check('public storage offset alignment', meta['storage_offset'] % width, 0)\n        common.need(meta['storage_id'] > 0 and meta['version_id'] > 0, 'public storage/version handles')\n        public = dict(dtype={0:'torch.float32', 1:'torch.bool', 2:'torch.int64', 3:'torch.float64', 4:'torch.float64'}[dtype],\n                      shape=meta['shape'][:meta['rank']], strides=meta['strides'][:meta['rank']],\n                      numel=meta['numel'], element_size=width, storage_bytes=meta['storage_bytes'],\n                      storage_offset=meta['storage_offset']//width, version=meta['version'],\n                      requires_grad=bool(meta['requires_grad']), is_leaf=bool(leaf),\n                      logical_bytes_hex=record['payload'].hex())\n        identities = dict(tensor=token, storage=meta['storage_id'], version=meta['version_id'], incarnation=incarnation)\n        return public, identities\n\n    def expected(self, row):\n        self.check('complete fixed reference field census', set(row), REFERENCE_FIELDS)\n        return {name: row[name] for name in PUBLIC_FIELDS}\n\n    def case(self, row):\n        spec = row['spec']\n        self.check('same original literal recipe', spec, self.cases.CASES[row['index']])\n        generator = self.one(60, 1729)['value']\n        rng = self.one(63, generator)['payload']\n        self.check('whole public RNG state', len(rng), 5056)\n        source = self.create(spec)\n        before, source_identity = self.tensor(source)\n        self.check('all exposed source metadata and raw bytes', before, self.expected(row['input']))\n        axes = spec['axes']\n        payload = 0 if not axes else self.wire.Payload(struct.pack('<'+'q'*len(axes), *axes))\n        command = (self.cases.OPERATIONS[spec['operation']], source,\n                   self.cases.MASK if axes is None else len(axes), payload, int(spec['keepdim']), 1, 0, 0)\n        status, records = self.exchange([command])\n        self.check('unchanged original Torch error mapping', status, self.expected_status(row))\n        self.check('entire publicly exposed source unchanged', self.tensor(source), (before, source_identity))\n        observed = dict(index=row['index'], name=spec['name'], accepted=status == 0,\n                        reference_error_status=self.expected_status(row), input=before)\n        if status == 0:\n            self.check('one original logical operation result', [r['opcode'] for r in records], [command[0]])\n            result = records[0]['value']\n            actual, result_identity = self.tensor(result)\n            self.check('all exposed Torch result metadata and exact bytes', actual, self.expected(row['result']))\n            self.check('fresh public Tensor/Storage/Version handles',\n                       [result_identity[name] != source_identity[name] for name in ('tensor', 'storage', 'version')], [True]*3)\n            self.one(41, source)\n            self.check('entire public result survives input release', self.tensor(result), (actual, result_identity))\n            self.one(41, result)\n            observed['result'] = actual\n            observed['fresh_public_identities'] = True\n            observed['public_result_survived_input_release'] = True\n        else:\n            self.check('original rejection returns no result records', records, [])\n            self.one(41, source)\n            observed['result'] = None\n            observed['reference_error'] = row['error']\n        self.check('complete public RNG bytes unchanged', self.one(63, generator)['payload'], rng)\n        self.one(66, generator)\n        return observed\n\n\n",
+          "after": "# The complete ordinary224 observer is engine.Observer; original192 observer is retained as the full inverse basis.\n\n\n",
+          "count": 1
+        },
+        {
+          "before": "'unmodified full35 startup/final resource reserves'",
+          "after": "'unchanged original public-gate startup/final resource reserves'",
+          "count": 1
+        },
+        {
+          "before": "observer = Observer(session, wire, cases, expected_status)",
+          "after": "observer = Observer(session)",
+          "count": 1
+        },
+        {
+          "before": "observer.case(row)",
+          "after": "observer.case(row, cases[index])",
+          "count": 1
+        },
+        {
+          "before": "def main():\n",
+          "after": "def main():\n    global Live, Replay\n",
+          "count": 1
+        },
+        {
+          "before": "    ap.add_argument('--source-lock-sha256', required=True)\n",
+          "after": "    ap.add_argument('--source-lock-sha256', required=True)\n    ap.add_argument('--production-package', type=Path, required=True)\n    ap.add_argument('--cold-root', type=Path, required=True)\n    ap.add_argument('--parent', type=Path, required=True)\n    ap.add_argument('--native-sha256', required=True)\n    ap.add_argument('--native-bytes', type=int, required=True)\n",
+          "count": 1
+        },
+        {
+          "before": "    common.need(args.phase == 'source' or args.reference_root is not None, 'complete archived reference root')",
+          "after": "    common.need(args.reference_root is not None, 'complete actual224 reference root')",
+          "count": 1
+        },
+        {
+          "before": "schema='heptatorch.public-protocol192.independent.v1'",
+          "after": "schema='heptatorch.public-cumsum224.independent.v1'",
+          "count": 1
+        },
+        {
+          "before": "        binary, admitted = common.candidate_admission(args.repository, inputs)",
+          "after": "        binary, admitted = common.candidate_admission(args, inputs)\n        common.NATIVE=args.native_sha256;common.NATIVE_BYTES=args.native_bytes\n        from transport import Live, Replay\n        report['native_sha256']=common.NATIVE",
+          "count": 1
+        },
+        {
+          "before": "        reference_root = output/'reference' if args.phase == 'source' else args.reference_root.resolve(strict=True)\n        reference, cases, expected_status, reference_proof = common.reference_admission(\n            args.repository, reference_root, sources, inputs, create=args.phase == 'source')\n        report.update(reference_root=str(reference_root), reference_admission=reference_proof)\n        wire, wire_proof = common.load_wire(sources)\n        report['complete_original_public_wire_functions'] = wire_proof\n",
+          "after": "        reference_root=args.reference_root.resolve(strict=True)\n        reader=common.module(HERE/'reference_admission.py',sources['reference_admission.py'],'public_cumsum_existing_reference')\n        reference,reference_proof=reader.admit(common.ENVIRONMENT,common.REFERENCE_PACKAGE,reference_root,inputs)\n        cases=json.loads(inputs.bind(common.REFERENCE_PACKAGE/'cases.json',common.CASE_PIN))['cases']\n        report.update(reference_root=str(reference_root),reference_admission=reference_proof)\n        wire,wire_proof=common.load_wire(sources)\n        expected_status=None\n        report['complete_original_public_wire_functions']=wire_proof\n",
+          "count": 1
+        },
+        {
+          "before": "len(cases.CASES) == 192 and len(reference['rows']) == 192",
+          "after": "len(cases) == 224 and len(reference['rows']) == 224",
+          "count": 1
+        },
+        {
+          "before": "len(report['cases']) == 192 and all(row['status'] == 'PASS' for row in report['cases'])",
+          "after": "len(report['cases']) == 224 and all(row['status'] == 'PASS' for row in report['cases'])",
+          "count": 1
+        },
+        {
+          "before": "'all 192 actual public results and original error outcomes'",
+          "after": "'all224 actual public results and original error outcomes'",
+          "count": 1
+        },
+        {
+          "before": "PASS_PUBLIC_PROTOCOL192",
+          "after": "PASS_PUBLIC_CUMSUM224",
+          "count": 3
+        },
+        {
+          "before": "        _, after = common.candidate_admission(args.repository, inputs)",
+          "after": "        _, after = common.candidate_admission(args, inputs)",
+          "count": 1
+        },
+        {
+          "before": "FAIL_PUBLIC_PROTOCOL192",
+          "after": "FAIL_PUBLIC_CUMSUM224",
+          "count": 1
+        }
+      ],
+      "whole_source_inverse": true,
+      "original_resources_frame_deadlines_cleanup_and_complete_replay_retained": true,
+      "basis_file": "basis/run_original.py",
+      "derived_file": "run.py"
+    },
+    {
+      "basis": {
+        "bytes": 5807,
+        "sha256": "2e973d342c2c5f0e0f3156b6946ee9cb1f485bbce1b14f1b9909002c473c014d"
+      },
+      "derived": {
+        "bytes": 6295,
+        "sha256": "a303c1dc67560ac3b866305a48ca54c0f58425f8509174fb866802622269f743"
+      },
+      "changes": [
+        {
+          "before": "/tmp/HeptaTorch-I64-full35-original-tool-source-cache-v1/repository/tests/current_runtime_process.py",
+          "after": "/data/heptatorch-root-unified257-inputs-r126-v1/fixtures/process.py",
+          "count": 1
+        },
+        {
+          "before": "    ap.add_argument('--source-lock-sha256', required=True)\n",
+          "after": "    ap.add_argument('--source-lock-sha256', required=True)\n    ap.add_argument('--production-package', type=Path, required=True)\n    ap.add_argument('--cold-root', type=Path, required=True)\n    ap.add_argument('--parent', type=Path, required=True)\n    ap.add_argument('--native-sha256', required=True)\n    ap.add_argument('--native-bytes', type=int, required=True)\n",
+          "count": 1
+        },
+        {
+          "before": "args.phase != 'execute' or args.reference_root is not None",
+          "after": "args.reference_root is not None",
+          "count": 1
+        },
+        {
+          "before": "heptatorch.public-protocol192.original-supervisor.v1",
+          "after": "heptatorch.public-cumsum224.original-supervisor.v1",
+          "count": 1
+        },
+        {
+          "before": "    base = ['--repository', str(args.repository), '--source-lock-sha256', args.source_lock_sha256]\n",
+          "after": "    base = ['--repository', str(args.repository), '--source-lock-sha256', args.source_lock_sha256]\n    for name in ('production_package','cold_root','parent','native_sha256','native_bytes'):\n        base += ['--'+name.replace('_','-'),str(getattr(args,name))]\n",
+          "count": 1
+        },
+        {
+          "before": "core+[str(HERE/'run.py'), '--phase', 'source', *base,\n                                                '--output', str(output/'source-result')]",
+          "after": "core+[str(HERE/'run.py'), '--phase', 'source', *base,\n                                                '--reference-root',str(args.reference_root),\n                                                '--output', str(output/'source-result')]",
+          "count": 1
+        },
+        {
+          "before": "PASS_PUBLIC_PROTOCOL192",
+          "after": "PASS_PUBLIC_CUMSUM224",
+          "count": 4
+        },
+        {
+          "before": "len(native['cases']) == 192",
+          "after": "len(native['cases']) == 224",
+          "count": 1
+        },
+        {
+          "before": "cases=192",
+          "after": "cases=224",
+          "count": 1
+        },
+        {
+          "before": "FAIL_PUBLIC_PROTOCOL192",
+          "after": "FAIL_PUBLIC_CUMSUM224",
+          "count": 1
+        }
+      ],
+      "whole_source_inverse": true,
+      "original_supervisor_and_all_phase_deadlines_unchanged": true,
+      "basis_file": "basis/wrapper_original.py",
+      "derived_file": "wrapper.py"
+    },
+    {
+      "basis_file": "basis/transport_original.py",
+      "derived_file": "transport.py",
+      "basis": {
+        "bytes": 7981,
+        "sha256": "78ac2fe3883072c0403f0bfb424840e925015dd88ef0ba75b7a59af38867de0f"
+      },
+      "derived": {
+        "bytes": 7999,
+        "sha256": "bb79797068526474f69afdab2f4023deaa5b94805cdd8404189b0078bad680ab"
+      },
+      "changes": [
+        {
+          "before": "from common import Inputs, NATIVE, need, save, sha",
+          "after": "from common import Inputs, NATIVE, NATIVE_BYTES, need, save, sha",
+          "count": 1
+        },
+        {
+          "before": "dict(bytes=12525568, sha256=NATIVE)",
+          "after": "dict(bytes=NATIVE_BYTES, sha256=NATIVE)",
+          "count": 1
+        }
+      ],
+      "whole_source_inverse": true
+    },
+    {
+      "schema": "heptatorch.cumsum.reference-complete-readonly-inverse.v1",
+      "basis": {
+        "bytes": 8504,
+        "sha256": "e712b85ddcad2a714ea69082beb091cb0dea7c3db7c42161f41c9e52162d8f44"
+      },
+      "derived": {
+        "bytes": 9521,
+        "sha256": "59d21f849de0a82332bdfe6fc0a2aee239a692726ffe4f99f05e1664b4208ef8"
+      },
+      "changes": [
+        {
+          "before": "\"\"\"Hold the original fixed Torch lock across complete custody and public float cumsum observations.\"\"\"",
+          "after": "\"\"\"Read the complete existing224 capture with every original custody and provenance predicate; execute no Torch.\"\"\"",
+          "count": 1
+        },
+        {
+          "before": "import argparse,fcntl,hashlib,importlib.util,json,sys,traceback",
+          "after": "import argparse,fcntl,hashlib,importlib.util,json,sys,traceback,types",
+          "count": 1
+        },
+        {
+          "before": "def main():\n    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,\"actual isolated supervisor\")\n    ap=argparse.ArgumentParser(allow_abbrev=False)\n    ap.add_argument(\"--environment\",type=Path,required=True)\n    ap.add_argument(\"--environment-sha256\",required=True)\n    ap.add_argument(\"--source-manifest-sha256\",required=True)\n    ap.add_argument(\"--output\",type=Path,required=True)\n    a=ap.parse_args();out=a.output.absolute();out.mkdir(parents=True,exist_ok=False)\n",
+          "after": "def admit(environment,reference_package,reference_root,gate_inputs):\n    global HERE\n    HERE=Path(reference_package).resolve(strict=True)\n    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,\"actual isolated supervisor\")\n    a=types.SimpleNamespace(environment=Path(environment).resolve(strict=True),environment_sha256=\"0bcabca9503c2122877412a2fc07b60d0c0c575e700dd0a715a8b702e4318cc0\",source_manifest_sha256=\"379695cc5282a4855c69b225a04c4c47cc87eff0faa374e0960618ae7575aa19\")\n    out=Path(reference_root).resolve(strict=True)\n    archived_outer=json.loads(gate_inputs.bind(out/\"report.json\",dict(bytes=17403,sha256=\"e64c5eea5584831fda998d1dcf18adcbbdb7d8df762a135189b233be4e096929\")))\n",
+          "count": 1
+        },
+        {
+          "before": "        original=load(basis,\"amsgrad_original_reference_coordinator\");T=original.common\n",
+          "after": "        gate_inputs.bind(package/\"common.py\",dict(bytes=4977,sha256=\"a2ae30cea112c9baa8678aaf970ca01d63e11b7255e885ff4c8958c75c10b471\"))\n        original=load(basis,\"amsgrad_original_reference_coordinator\");T=original.common\n        original_read=T.read\n        def read_bound(path,expected=None):\n            raw=original_read(path,expected)\n            need(type(raw) is bytes and gate_inputs.bind(path,expected)==raw,\"every immutable original read in current full input ledger\")\n            return raw\n        T.read=read_bound\n",
+          "count": 1
+        },
+        {
+          "before": "        directory=out/\"process\";directory.mkdir()\n        intent={\"argv\":command,\"cwd\":str(repository),\"timeout_seconds\":1200};T.save(directory/\"request-intent.json\",intent)\n",
+          "after": "        directory=out/\"process\"\n        intent={\"argv\":command,\"cwd\":str(repository),\"timeout_seconds\":1200}\n",
+          "count": 1
+        },
+        {
+          "before": "        receipt=None\n        with lock_path.open(\"r+b\") as lock:\n            fcntl.flock(lock,fcntl.LOCK_EX)\n            before=custody.verify(a.environment,a.environment_sha256);T.save(out/\"complete-private-before.json\",before);del before\n            try:receipt=process.execute(command,directory,1200,cwd=repository,mirror_stderr=False)\n            except BaseException:result[\"actual_process_error\"]=traceback.format_exc()\n            finally:\n                after=custody.verify(a.environment,a.environment_sha256);T.save(out/\"complete-private-after.json\",after);del after\n            original.equal_files(out/\"complete-private-before.json\",out/\"complete-private-after.json\")\n            need(T.identity(lock_path)==lock_before,\"original full lock unchanged\")\n",
+          "after": "        receipt=json.loads(T.read(directory/\"runner.json\"))\n        before_raw=gate_inputs.bind(out/\"complete-private-before.json\",T.simple(archived_outer[\"before\"]))\n        after_raw=gate_inputs.bind(out/\"complete-private-after.json\",T.simple(archived_outer[\"after\"]))\n        need(before_raw==after_raw,\"every byte of the full original captured before/after custody\")\n        original.equal_files(out/\"complete-private-before.json\",out/\"complete-private-after.json\")\n        current_custody=custody.verify(a.environment,a.environment_sha256)\n        need(current_custody==json.loads(before_raw),\"all actual17467 files and12567 official members still match the entire captured custody\")\n        del current_custody,before_raw,after_raw\n        need(T.identity(lock_path)==lock_before,\"original full lock unchanged\")\n",
+          "count": 1
+        },
+        {
+          "before": "    (out/\"report.json\").write_text(json.dumps(result,sort_keys=True,indent=2,allow_nan=False)+\"\\n\")\n    print(json.dumps({k:result.get(k) for k in (\"status\",\"cases\",\"snapshots\",\"error\")}),flush=True)\n    return int(result[\"status\"]!=\"PASS_FIXED_TORCH_PUBLIC_CUMSUM_AND_FULL_CUSTODY\")\nif __name__==\"__main__\":raise SystemExit(main())\n",
+          "after": "    need(result.get(\"status\")==\"PASS_FIXED_TORCH_PUBLIC_CUMSUM_AND_FULL_CUSTODY\" and not result.get(\"error\"),\"complete original reference admission: \"+str(result.get(\"error\")))\n    need(result==archived_outer,\"whole original successful capture summary rebuilt from complete records\")\n    return data,dict(status=\"PASS_COMPLETE_EXISTING224_REFERENCE_AND_CURRENT_CUSTODY\",original_outer=pin(gate_inputs.bind(out/\"report.json\")),full_raw=pin(data_raw),cases=224,snapshots=660,private_files=17467,official_members=12567,original_eleven_predicates=True,entire_original_capture_summary_equal=True,current_complete_custody_matches_capture=True,Torch_executed=False,native_executed=False)\n",
+          "count": 1
+        }
+      ],
+      "whole_source_inverse": true,
+      "original_capture_and_provenance_predicates_preserved": true,
+      "fresh_Torch_execution": false,
+      "basis_file": "basis/reference_run_original.py",
+      "derived_file": "reference_admission.py"
+    }
+  ]
+}

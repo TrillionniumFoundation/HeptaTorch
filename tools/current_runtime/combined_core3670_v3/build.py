@@ -101,11 +101,21 @@ def main():
              not proof['numerical_qualification_transferred'],
              'all six complete stages, dependent parents and eight whole-source inverses')
         part=builder/'tools/current_runtime/integrated_is_set_to1317_v1';units=a.output/'partition'
-        phase('partition',part/'partition_portable.py',['--runtime',source/'aggregate.hepta','--rng',part/'rng03.hepta',
+        phase('partition',HERE/'partition.py',['--runtime',source/'aggregate.hepta','--rng',part/'rng03.hepta',
             '--owners',part/'owners.hepta','--name','combined-core-public3670','--prefix','combinedcore3670','--output',units])
         partition=json.loads(read(units/'partition.json'));count=partition['units_planned']
         need(partition['status']=='SOURCE_CHECKED_NATIVE_NOT_RUN' and partition['source_sha256']==FIXTURE['sha256'] and
              0<count<=64,'whole fixture partition')
+        capacity=partition['partition_capacity']
+        need(capacity['status']=='PASS_SOURCE_ONLY' and capacity['source']==FIXTURE and capacity['functions']==3670 and
+             capacity['units']==count and capacity['global_patch_capacity']==32768 and capacity['external_call_sites']<32768 and
+             capacity['complete_original_partition_source_inverse'] and capacity['all_original_unit_limits_preserved'] and
+             capacity['whole_aggregate_bytes_unchanged'] and capacity['all_complete_function_bodies_unchanged'] and
+             capacity['original_topological_order_unchanged'] and capacity['unchanged_support_sources'] and
+             capacity['partition_derivation']['complete_original_file_inverse'] and
+             capacity['partition_derivation']['original_outer_source_manifest_body_ABI_DAG_and_unit_checks_preserved'] and
+             capacity['partition_derivation']['all_original_limits_preserved'] and not capacity['numerical_qualification_granted'],
+             'complete original partition inverse and unchanged source under original global patch capacity')
         partition_products=inventory(units);products=[];builds={}
         for name in ('native-first','native-second'):
             output=a.output/name

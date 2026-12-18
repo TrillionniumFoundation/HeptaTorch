@@ -71,3 +71,30 @@ composition reconstructs the full donor bytes; it does not rerun or claim the
 individual donor source-producer gates. The new combined source must complete
 its own paired build and each normal public matrix on that exact new image.
 Full PyTorch replacement remains open.
+
+## Source-only partition capacity successor
+
+The first actual 3,670-function build, durable job `1a28ad92643-774e-64de`,
+compiled all 32 units and failed at linking with exit code 2. Its complete
+231-file record is retained separately. The original linker, resource limits,
+and all eight frozen builder files remain unchanged.
+
+`partition.py` derives the entire original 7,800-byte partitioner reversibly.
+It retains the original topological function order and all complete function
+bodies, then chooses contiguous units with dynamic programming. It minimizes
+the unit count whose source external-call census fits the existing 32,768
+patch capacity, and minimizes external calls at that unit count. Every
+original source, signature, module dependency and per-unit limit check stays
+active. The derived controller also requires the complete partition inverse.
+
+The actual pure source gate keeps the exact aggregate
+`a0e5eda426372c0b7b76e8edb5c7809ee26ddd6f321c9a56cbae4b9b2a259db5`
+and 32 units, reducing source external call sites from 32,951 to 32,029.
+This is a source-level count. The successor has not yet passed an actual
+compiler/linker pair or a numerical matrix. No capacity constant was raised.
+
+The N-D donor's separate strict numerical comparison currently has unresolved
+CE differences. The next common numerical candidate must incorporate its
+reviewed correction before a new cold build. This source-only partition
+publication grants no native, numerical, legacy Owner, or complete PyTorch
+qualification. Previously completed independent matrices remain separate.

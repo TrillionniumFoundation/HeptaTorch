@@ -1,0 +1,238 @@
+{
+  "schema": "heptatorch.fixed-pytorch-nonlast-logsoftmax-source-review.v1",
+  "scope": {
+    "source_review_only": true,
+    "pytorch_reference_executed": false,
+    "hia_executed": false,
+    "compiler_or_linker_executed": false,
+    "existing_expected_or_case_population_changed": false,
+    "mathematical_bitwise_qualification": false
+  },
+  "repository": "pytorch/pytorch",
+  "commit": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+  "sources": [
+    {
+      "path": "aten/src/ATen/native/cpu/LogSoftmaxKernelImpl.h",
+      "ref": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+      "bytes": 13150,
+      "sha256": "ab5448a3ce29cb943507683ce4825e5280e7b7b6c0e19a3fc5cedc405bb47d29",
+      "git_blob": "b8af353e8866cf41561bfe9f888ce7fcacd85e2a"
+    },
+    {
+      "path": "aten/src/ATen/native/cpu/SoftMaxKernel.cpp",
+      "ref": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+      "bytes": 44938,
+      "sha256": "8a49d0f097857b201af82c01c0d3da5edbc12fec9eb3bd8c496638069f67dcef",
+      "git_blob": "5423bef3211d806cd99be23866708afae7fcdd5e"
+    },
+    {
+      "path": "aten/src/ATen/cpu/vec/functional.h",
+      "ref": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+      "bytes": 102,
+      "sha256": "3f39e95c3c5008c8c2f055fabd7abca29072ab93d8d49125c796e5bba908b6d0",
+      "git_blob": "388b3170d5b55a8c4bdd3af4ff982397fb323cb6"
+    },
+    {
+      "path": "aten/src/ATen/cpu/vec/functional_base.h",
+      "ref": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+      "bytes": 15485,
+      "sha256": "94e5875c338b5ac9471587e2b82535e13d5beed8a6483c0f503d782d71000d8c",
+      "git_blob": "bca8a719818db846b99d3b5bcabaa905680a59f3"
+    },
+    {
+      "path": "aten/src/ATen/cpu/vec/vec256/vec256_float.h",
+      "ref": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+      "bytes": 29839,
+      "sha256": "cbb3e06a833ad6cbd6a63b2c8358b9a7b59bc4866278596a9956e65c02634131",
+      "git_blob": "f3af1a0b5b893e815f12a4a664086542889dc198"
+    },
+    {
+      "path": "aten/src/ATen/cpu/vec/vec_base.h",
+      "ref": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+      "bytes": 50139,
+      "sha256": "c45a367eefc32c9bddf3372529da89b384cd8fdea42d5eb16eda116e10417589",
+      "git_blob": "92149916a54fb08850ea42cba13342b4ca220296"
+    }
+  ],
+  "reviewed_dispatch": {
+    "dtype": "F32; the opmath-equal overload also covers F64 but the explicit vector helper inspected here is AVX2 F32",
+    "axis": "non-last dimension",
+    "layout": "outer_size is product of dimensions before dim; inner_size is product after dim; contiguous indexing is outer*C*inner + class*inner + spatial",
+    "anchors": [
+      [
+        "aten/src/ATen/native/cpu/SoftMaxKernel.cpp",
+        891,
+        909
+      ],
+      [
+        "aten/src/ATen/native/cpu/SoftMaxKernel.cpp",
+        995,
+        998
+      ]
+    ]
+  },
+  "facts": [
+    {
+      "id": "chunk",
+      "anchors": [
+        [
+          "aten/src/ATen/native/cpu/LogSoftmaxKernelImpl.h",
+          105,
+          112
+        ]
+      ],
+      "text": "Chunk maximum is max(floor(128*1024/dim_size/sizeof(scalar_t)), Vec::size()), rounded down to a multiple of Vec::size(); chunk_size is min(maximum, inner_size). SIMD lanes are independent spatial positions, while class dimension is visited serially."
+    },
+    {
+      "id": "max",
+      "anchors": [
+        [
+          "aten/src/ATen/native/cpu/LogSoftmaxKernelImpl.h",
+          138,
+          168
+        ],
+        [
+          "aten/src/ATen/cpu/vec/vec256/vec256_float.h",
+          581,
+          606
+        ]
+      ],
+      "text": "Initialize maximum to negative infinity. For each class in ascending order select data only if data>old_max. Both AVX2 ordered comparison and scalar comparison reject unordered inputs. Thus input NaNs do not replace max, all-NaN columns retain -infinity at this phase, and equal operands retain the earlier maximum. This differs from last-axis vec::maximum, which propagates NaN."
+    },
+    {
+      "id": "sum",
+      "anchors": [
+        [
+          "aten/src/ATen/native/cpu/LogSoftmaxKernelImpl.h",
+          139,
+          148
+        ],
+        [
+          "aten/src/ATen/native/cpu/LogSoftmaxKernelImpl.h",
+          170,
+          188
+        ],
+        [
+          "aten/src/ATen/cpu/vec/vec_base.h",
+          1195,
+          1199
+        ],
+        [
+          "aten/src/ATen/cpu/vec/vec256/vec256_float.h",
+          616,
+          635
+        ]
+      ],
+      "text": "Initialize sum to positive zero in scalar_t. Accumulate classes in ascending order as old_sum + exp(input-max), storing each class's sum back to scalar_t. No across-class vector tree or double accumulator is present for F32. Generic operator+= is exactly a=a+b; AVX2 float addition is _mm256_add_ps(a,b). No explicit NaN canonicalizer or selected NaN operand appears in this loop."
+    },
+    {
+      "id": "exp-tail",
+      "anchors": [
+        [
+          "aten/src/ATen/native/cpu/LogSoftmaxKernelImpl.h",
+          175,
+          187
+        ],
+        [
+          "aten/src/ATen/cpu/vec/vec256/vec256_float.h",
+          262,
+          284
+        ]
+      ],
+      "text": "Complete Vec::size() spatial groups use Vec::exp. Remaining spatial positions use std::exp(scalar_t). For AVX2 F32 the vector width is eight. When AT_VEC_CUSTOM_MATH is absent, Vec::exp delegates to Sleef_expf8_u10; when the macro is defined the header provides an out-of-line declaration, so this review does not identify that implementation."
+    },
+    {
+      "id": "log-tail",
+      "anchors": [
+        [
+          "aten/src/ATen/native/cpu/LogSoftmaxKernelImpl.h",
+          190,
+          191
+        ],
+        [
+          "aten/src/ATen/cpu/vec/functional_base.h",
+          342,
+          364
+        ],
+        [
+          "aten/src/ATen/cpu/vec/vec256/vec256_float.h",
+          116,
+          135
+        ],
+        [
+          "aten/src/ATen/cpu/vec/vec256/vec256_float.h",
+          407,
+          429
+        ]
+      ],
+      "text": "All sums, including final short tails, pass through vec::map(Vec::log). map uses a partial vector load, applies the same vector function, then partial store. For AVX2 F32 masked loads set unused lanes to zero and masked stores omit them. There is no scalar std::log tail here. Without AT_VEC_CUSTOM_MATH, Vec::log is Sleef_logf8_u10."
+    },
+    {
+      "id": "forward-order",
+      "anchors": [
+        [
+          "aten/src/ATen/native/cpu/LogSoftmaxKernelImpl.h",
+          193,
+          209
+        ]
+      ],
+      "text": "Both vector and scalar output expressions are (input-max)-log_sum in that order; the source does not pre-add max+log_sum."
+    },
+    {
+      "id": "backward",
+      "anchors": [
+        [
+          "aten/src/ATen/native/cpu/SoftMaxKernel.cpp",
+          417,
+          498
+        ]
+      ],
+      "text": "Backward likewise initializes each spatial sum to +0 and accumulates grad_output in ascending class order. It computes grad_output - exp(log_softmax_output)*sum. Complete spatial vector groups use vector exp; the short tail uses std::exp. Source alone does not establish whether the fixed build contracts multiply/subtract into FMA."
+    },
+    {
+      "id": "lastdim-difference",
+      "anchors": [
+        [
+          "aten/src/ATen/native/cpu/LogSoftmaxKernelImpl.h",
+          51,
+          75
+        ],
+        [
+          "aten/src/ATen/cpu/vec/functional_base.h",
+          244,
+          265
+        ]
+      ],
+      "text": "The last-axis function uses vec::reduce_all and map_reduce_all across class entries, and vec::maximum; its reduction and NaN-max behavior must not be substituted for the non-last-axis serial class loop."
+    }
+  ],
+  "avx2_f32_examples": [
+    {
+      "inner_size": 1,
+      "exp": "scalar std::exp",
+      "log": "one partial vector call"
+    },
+    {
+      "inner_size": 7,
+      "exp": "seven scalar std::exp calls per class",
+      "log": "one partial vector call"
+    },
+    {
+      "inner_size": 8,
+      "exp": "one full vector call per class",
+      "log": "one full vector call"
+    },
+    {
+      "inner_size": 9,
+      "exp": "eight vector lanes plus one scalar std::exp per class",
+      "log": "one full and one partial vector call"
+    }
+  ],
+  "limits": [
+    "The reviewed header is the official complete 13150-byte object; an external local copy with an extra newline is not used as its identity.",
+    "AVX2 vector helper conclusions are conditional on the actual dispatch and AT_VEC_CUSTOM_MATH configuration; this review did not read the fixed build flags or custom-math implementation.",
+    "C++/intrinsic operand spelling establishes the source path, not an independently observed both-NaN payload/sign precedence for the compiled wheel.",
+    "No assertion about scalar libm, vector Sleef, or compiler FMA bitwise agreement is made without the original actual reference.",
+    "The existing 192 population, raw reference, and strict comparator must remain unchanged."
+  ]
+}
