@@ -1,0 +1,175 @@
+{
+  "Torch_executed": false,
+  "basis": {
+    "bytes": 37218,
+    "sha256": "35f1c015c886775be7387fc64cf06158d7dc95e298c28ef6a55638ed1b04e6ac"
+  },
+  "changes": [
+    {
+      "after": "STATES=(\"step\",\"exp_avg\",\"exp_avg_sq\",\"max_exp_avg_sq\")",
+      "before": "STATES=(\"step\",\"square_avg\",\"grad_avg\",\"momentum_buffer\")",
+      "occurrences": 1
+    },
+    {
+      "after": "OPTIONS=(\"lr\",\"beta1\",\"beta2\",\"eps\",\"weight_decay\",\"amsgrad\",\"maximize\")",
+      "before": "OPTIONS=(\"lr\",\"alpha\",\"eps\",\"weight_decay\",\"momentum\",\"centered\",\"maximize\")",
+      "occurrences": 1
+    },
+    {
+      "after": "def scalar_option_words(options):\n    values=[options[\"lr\"],*options[\"betas\"],options[\"eps\"],options[\"weight_decay\"]]\n    return tuple(struct.unpack(\"<I\",struct.pack(\"<f\",x))[0] for x in values)+(int(options[\"amsgrad\"]),int(options[\"maximize\"]),0)\n",
+      "before": "def scalar_option_words(options):\n    return tuple(struct.unpack(\"<Q\",struct.pack(\"<d\",options[k]))[0] for k in OPTIONS[:5])+tuple(int(options[k]) for k in OPTIONS[5:])+(0,)\n",
+      "occurrences": 1
+    },
+    {
+      "after": "def optimizer_create_frame(frame,options,parameter,kind):\n    \"\"\"Verify the kind-1/2 payload, inherited group options and actual membership.\"\"\"\n    need(kind in (1,2) and frame[\"commands\"]==[command_words((71,kind,96,160))] and len(frame[\"body\"])==256,\n         \"complete actual Adam/AdamW creation packet\")\n    need(struct.unpack_from(\"<8Q\",frame[\"body\"],96)==scalar_option_words(options) and\n         struct.unpack_from(\"<12Q\",frame[\"body\"],160)==tuple([1,1,0]+[0]*8+[parameter]),\n         \"every actual F32 scalar option and one-group parameter word\")\n    value,payload=frame[\"responses\"][0]\n    need(value>0 and payload==wire_words([1,1,1,0]),\"complete actual Adam/AdamW create response\")\n    return value\n",
+      "before": "def optimizer_create_frame(frame,options,parameter):\n    \"\"\"Verify the kind-4 payload, inherited group options and actual membership.\"\"\"\n    need(frame[\"commands\"]==[command_words((71,4,96,160))] and len(frame[\"body\"])==256,\n         \"complete actual RMSprop creation packet\")\n    need(struct.unpack_from(\"<8Q\",frame[\"body\"],96)==scalar_option_words(options) and\n         struct.unpack_from(\"<12Q\",frame[\"body\"],160)==tuple([1,1,0]+[0]*8+[parameter]),\n         \"every actual binary64 option and one-group parameter word\")\n    value,payload=frame[\"responses\"][0]\n    need(value>0 and payload==wire_words([1,1,1,0]),\"complete actual RMSprop create response\")\n    return value\n",
+      "occurrences": 1
+    },
+    {
+      "after": "def state_inventory_response(response,mask):\n    value,payload=response;slots=4 if mask&16 else 3\n    need(len(payload)==16+16*slots,\"complete original three-slot or active AMSGrad inventory\")\n    words=struct.unpack(\"<\"+\"Q\"*(2+2*slots),payload)\n    need(words[0]>0 and words[1]==mask and value==int(bool(mask)),\"actual lazy state mask and entry generation\")\n    for field in range(1,slots+1):\n        generation,publication=words[2*field:2*field+2]\n        if mask&(1<<field):need(generation>0,\"positive active state incarnation\")\n        else:need(generation==publication==0,\"both absent state fields are zero\")\n    return words\n",
+      "before": "def state_inventory_response(response,mask):\n    value,payload=response\n    need(len(payload)==80,\"all four actual RMSprop state slots\")\n    words=struct.unpack(\"<10Q\",payload)\n    need(words[0]>0 and words[1]==mask and value==int(bool(mask)),\"actual lazy state mask and entry generation\")\n    for field in range(1,5):\n        generation,publication=words[2*field:2*field+2]\n        if mask&(1<<field):need(generation>0,\"positive active state incarnation\")\n        else:need(generation==publication==0,\"both absent state fields are zero\")\n    return words\n",
+      "occurrences": 1
+    },
+    {
+      "after": "self.mask=30 if options[\"amsgrad\"] else 14",
+      "before": "self.mask=6|(8 if options[\"centered\"] else 0)|(16 if options[\"momentum\"]>0 else 0)",
+      "occurrences": 1
+    },
+    {
+      "after": "expected_words==list(words[2:10])",
+      "before": "expected_words==[f\"{x:016x}\" for x in words[2:10]]",
+      "occurrences": 1
+    },
+    {
+      "after": "    def phase(self,expected,initialized,fresh_gradient=False):\n        need(set(expected)=={\"parameter\",\"gradient\",\"state_mask\",\"state\"},\"complete declared public training phase\")\n        gradient=self.gradient(None if fresh_gradient else self.current_gradient,fresh=fresh_gradient)\n        if fresh_gradient:self.current_gradient=gradient\n        mask=self.mask if initialized else 0\n        need(expected[\"state_mask\"]==mask and set(expected[\"state\"])==(set(self.names) if initialized else set()),\n             \"all report slots match the actual Adam lazy-state transition\")\n        words=state_inventory_response(self.one((76,self.optimizer,0,0),empty=False),mask)\n        if self.entry_generation is None:self.entry_generation=words[0]\n        need(words[0]==self.entry_generation,\"same actual optimizer parameter-state entry generation\")\n        tokens=[]\n        for field,name in enumerate(self.names,1):\n            pair=words[2*field:2*field+2]\n            if pair:generation,publication=pair\n            else:\n                need(field==4 and mask==0 and len(words)==8,\"no fourth inventory pair before lazy AMSGrad initialization\")\n                generation=publication=0\n            token=self.one((77,self.optimizer,0,0,field))[0]\n            need(bool(token)==initialized,\"actual optional state publication follows lazy initialization\")\n            if not initialized:continue\n            self.keep(token);tokens.append(token)\n            need(publication in (0,token),\"inventory and publication name the same actual state Tensor\")\n            if name in self.held_states:\n                need(self.held_states[name]==token and self.state_generations[name]==generation,\n                     \"state Tensor and incarnation persist across every update and None skip\")\n            else:self.held_states[name]=token;self.state_generations[name]=generation\n            snapshot=self.snapshot(token,expected[\"state\"][name])\n            need(snapshot[\"dtype\"]==0,\"all original Adam scalar-step and moment states are F32\")\n        after=state_inventory_response(self.one((76,self.optimizer,0,0),empty=False),mask)\n        need(after[:2]==words[:2],\"state reads preserve actual mask and entry incarnation\")\n        for field in range(1,(len(after)-2)//2+1):\n            name=STATES[field-1]\n            pair=(words[2*field],self.held_states[name]) if mask&(1<<field) else (0,0)\n            need(after[2*field:2*field+2]==pair,\"all exposed actual state publication pairs\")\n        self.snapshot(self.parameter,expected[\"parameter\"])\n        if gradient:self.snapshot(gradient,expected[\"gradient\"])\n        else:need(expected[\"gradient\"] is None,\"actual absent gradient has no reported Tensor\")\n        storages=[self.identities[self.parameter][0]]+[self.identities[t][0] for t in tokens]\n        need(len(storages)==len(set(storages)) and len(tokens)==len(set(tokens)),\n             \"independent actual parameter and all moment storage\")\n        return gradient\n",
+      "before": "    def phase(self,expected,initialized,fresh_gradient=False):\n        need(set(expected)=={\"parameter\",\"gradient\",\"state_mask\",\"state\"},\"complete declared training phase\")\n        gradient=self.gradient(None if fresh_gradient else self.current_gradient,fresh=fresh_gradient)\n        if fresh_gradient:self.current_gradient=gradient\n        mask=self.mask if initialized else 0\n        need(expected[\"state_mask\"]==mask and set(expected[\"state\"])==(set(self.names) if initialized else set()),\n             \"all four report slots match the actual lazy-state transition\")\n        words=state_inventory_response(self.one((76,self.optimizer,0,0),empty=False),mask)\n        if self.entry_generation is None:self.entry_generation=words[0]\n        need(words[0]==self.entry_generation,\"same actual optimizer parameter-state entry generation\")\n        tokens=[]\n        for field,name in enumerate(STATES,1):\n            generation,publication=words[2*field:2*field+2]\n            if not (self.mask&(1<<field)):continue\n            token=self.one((77,self.optimizer,0,0,field))[0]\n            need(bool(token)==initialized,\"actual optional state publication follows lazy initialization\")\n            if not initialized:continue\n            self.keep(token);tokens.append(token)\n            need(publication in (0,token),\"inventory and publication name the same actual state Tensor\")\n            if name in self.held_states:\n                need(self.held_states[name]==token and self.state_generations[name]==generation,\n                     \"state Tensor and incarnation persist across every update and None skip\")\n            else:self.held_states[name]=token;self.state_generations[name]=generation\n            snapshot=self.snapshot(token,expected[\"state\"][name])\n            need(snapshot[\"dtype\"]==(self.spec[\"default_scalar_dtype\"] if name==\"step\" else 0),\n                 \"actual scalar-step and F32 moment dtype roles\")\n        after=state_inventory_response(self.one((76,self.optimizer,0,0),empty=False),mask)\n        need(after[:2]==words[:2],\"state reads preserve actual mask and entry incarnation\")\n        for field,name in enumerate(STATES,1):\n            pair=(words[2*field],self.held_states[name]) if mask&(1<<field) else (0,0)\n            need(after[2*field:2*field+2]==pair,\"all four actual state publication pairs\")\n        self.snapshot(self.parameter,expected[\"parameter\"])\n        if gradient:self.snapshot(gradient,expected[\"gradient\"])\n        else:need(expected[\"gradient\"] is None,\"actual absent gradient has no reported Tensor\")\n        storages=[self.identities[self.parameter][0]]+[self.identities[t][0] for t in tokens]\n        need(len(storages)==len(set(storages)) and len(tokens)==len(set(tokens)),\"independent actual parameter and moment storage\")\n        return gradient\n",
+      "occurrences": 1
+    },
+    {
+      "after": "    def run(self):\n        row,spec=self.row,self.spec\n        need(row[\"error\"] is None and not row.get(\"cleanup_errors\") and not row.get(\"finish_error\"),\n             \"normal complete observation without cleanup errors\")\n        self.one((53,),value=1)\n        self.parameter=self.factory(spec[\"parameter\"]);self.target=self.factory(spec[\"target\"])\n        need(spec[\"algorithm\"] in (\"Adam\",\"AdamW\"),\"frozen optimizer algorithm\")\n        kind=1 if spec[\"algorithm\"]==\"Adam\" else 2\n        creation=self.take([(71,kind,96,160)],payload=True)\n        self.optimizer=optimizer_create_frame(creation,spec[\"options\"],self.parameter,kind)\n        need(spec[\"scalar_mode\"]==\"wire_f32\" and row[\"wire_config_words\"]==list(self.options),\n             \"actual F32 scalar payload matches the frozen case and report\")\n        need(set(row[\"inputs\"])=={\"parameter\",\"target\"},\"complete original initial input population\")\n        for name,token in ((\"parameter\",self.parameter),(\"target\",self.target)):\n            self.snapshot(token,row[\"inputs\"][name])\n        need(len(row[\"cycles\"])==len(spec[\"cycles\"])==8,\"all eight complete saved training cycles\")\n        updates=0\n        for wanted,event in zip(spec[\"cycles\"],row[\"cycles\"],strict=True):\n            need(event[\"index\"]==wanted[\"index\"] and event[\"action\"]==wanted[\"action\"],\"exact next declared cycle\")\n            action=wanted[\"action\"];fresh=False\n            if action==\"none\":\n                self.one((73,self.optimizer,1),value=1);self.current_gradient=0\n            elif action==\"zero_grad\":\n                need(self.current_gradient>0,\"defined actual gradient before zero_grad\")\n                self.gradient(self.current_gradient);self.one((73,self.optimizer,0),value=1)\n            elif action==\"ce\":\n                self.one((73,self.optimizer,1),value=1);self.current_gradient=0\n                response=self.one((63271,1,self.parameter,self.target,spec[\"reduction\"],spec[\"ignore_index\"]&((1<<64)-1),0,0))\n                loss=self.keep(response[0]);seed=self.factory(wanted[\"seed\"])\n                need(set(event[\"forward\"])=={\"loss\",\"seed\"},\"complete actual unweighted CE forward population\")\n                self.snapshot(loss,event[\"forward\"][\"loss\"]);self.snapshot(seed,event[\"forward\"][\"seed\"])\n                opcode=wanted[\"backward_opcode\"]\n                value,payload=self.one((opcode,loss,seed,0),empty=False)\n                if opcode==57:need(value==1 and not payload,\"complete actual ordinary backward success\")\n                else:need(opcode==58 and value==0 and payload==wire_words([0,3,1,0]),\n                          \"complete actual partial backward success and visits\")\n                self.drop(loss);self.drop(seed);fresh=True\n            else:raise ValueError(\"undeclared saved training action\")\n            if action!=\"ce\":need(event[\"forward\"] is None,\"no forward operation on None or defined-zero cycles\")\n            before=event[\"before_step\"];after=event[\"after_step\"]\n            self.phase(before,updates>0,fresh_gradient=fresh)\n            self.inventory(event[\"option_words\"])\n            if action==\"zero_grad\":need(before[\"gradient\"][\"logical_hex\"]==\"00\"*24,\n                                       \"all six actual defined gradient elements are positive zero\")\n            self.one((72,self.optimizer),value=1)\n            if action!=\"none\":updates+=1\n            gradient=self.phase(after,updates>0)\n            if action==\"none\":need(before==after and after[\"gradient\"] is None,\n                                   \"actual None step preserves every parameter and state field\")\n            else:\n                step=after[\"state\"][\"step\"]\n                need(step[\"shape\"]==[] and step[\"dtype\"]==0 and\n                     struct.unpack(\"<f\",bytes.fromhex(step[\"logical_hex\"]))[0]==updates,\n                     \"exact actual F32 scalar-step increment for each defined gradient\")\n            same=None if not gradient or self.previous_gradient is None else gradient==self.previous_gradient\n            need(event[\"gradient_same_as_previous\"] is same,\n                 \"reported gradient identity is derived from actual public handles\")\n            if gradient:self.previous_gradient=gradient\n        self.snapshot(self.target,row[\"target_after\"])\n        need(len(self.held_gradients)==len(row[\"held_gradients\"])==3,\n             \"all three distinct actual backward gradient handles retained\")\n        for token,snapshot in zip(self.held_gradients,row[\"held_gradients\"],strict=True):self.snapshot(token,snapshot)\n        self.one((73,self.optimizer,1),value=1);self.current_gradient=0;self.one((78,self.optimizer),value=1)\n        held=row[\"held_states_after_optimizer_release\"]\n        need(set(held)==set(self.names),\"all actual state Tensors retained after normal optimizer release\")\n        for name in self.names:self.snapshot(self.held_states[name],held[name])\n        need(updates==row[\"updates\"]==spec[\"expected_updates\"]==5,\"all five actual defined-gradient updates\")\n        need(self.snapshots==row[\"snapshot_count\"]==row[\"snapshots\"]==spec[\"expected_snapshot_count\"],\n             \"all actual same-handle snapshots consumed\")\n        for token in list(reversed(self.owned)):self.drop(token)\n        self.one((53,),value=1)\n        need(not self.owned and self.at==len(self.frames)==row[\"frames\"] and len(self.literal_snapshots)==5,\n             \"every saved command and literal snapshot consumed and every retained Tensor normally released\")\n        slots=len(self.names)\n        expected={53:2,97:5,71:1,13:self.snapshots,96:self.snapshots,94:self.snapshots,\n                  98:self.snapshots,74:8,75:8,76:32,77:16*slots,91:18,73:9,63271:3,57:2,58:1,\n                  41:11+slots,72:8,78:1}\n        need(dict(self.opcodes)==expected and self.at==185+45*slots,\n             \"complete independently derived Adam public command and frame census\")\n        return dict(frames=self.at,snapshots=self.snapshots,literal_factories=len(self.factories),\n                    group_inventories=self.opcodes[74],state_inventories=self.opcodes[76],state_publications=self.opcodes[77],\n                    gradient_queries=self.opcodes[91],dtype_queries=self.opcodes[60081],dtype_updates=self.opcodes[60080],\n                    held_gradient_identities=len(self.held_gradients),held_state_identities=len(self.held_states),\n                    all_commands_consumed=True,every_snapshot_bound_to_actual_handle=True,\n                    complete_literal_requests_exact=True,all_native_observer_assertions_replayed=True)\n",
+      "before": "    def run(self):\n        row,spec=self.row,self.spec\n        need(row[\"error\"] is None and not row.get(\"cleanup_errors\") and not row.get(\"finish_error\"),\"normal complete observation without cleanup errors\")\n        self.one((53,),value=1)\n        self.default_dtype(0);self.set_default(spec[\"default_scalar_dtype\"]);self.default_dtype(spec[\"default_scalar_dtype\"])\n        self.parameter=self.factory(spec[\"parameter\"]);self.target=self.factory(spec[\"target\"]);self.weight=self.factory(spec[\"weight\"])\n        creation=self.take([(71,4,96,160)],payload=True)\n        self.optimizer=optimizer_create_frame(creation,spec[\"options\"],self.parameter)\n        need(spec[\"scalar_mode\"]==\"wire_f64\" and row[\"wire_config_words\"]==[f\"{x:016x}\" for x in self.options],\n             \"actual binary64 option payload matches the frozen case and report\")\n        need(set(row[\"inputs\"])=={\"parameter\",\"target\",\"weight\"},\"complete initial input population\")\n        for name,token in ((\"parameter\",self.parameter),(\"target\",self.target),(\"weight\",self.weight)):\n            self.snapshot(token,row[\"inputs\"][name])\n        need(len(row[\"cycles\"])==len(spec[\"cycles\"])==8,\"all eight complete saved training cycles\")\n        updates=0\n        for wanted,event in zip(spec[\"cycles\"],row[\"cycles\"],strict=True):\n            need(event[\"index\"]==wanted[\"index\"] and event[\"action\"]==wanted[\"action\"],\"exact next declared cycle\")\n            self.default_dtype(spec[\"default_scalar_dtype\"])\n            action=wanted[\"action\"];fresh=False\n            if action==\"none\":\n                self.one((73,self.optimizer,1));self.current_gradient=0\n            elif action==\"zero_grad\":\n                need(self.current_gradient>0,\"defined actual gradient before zero_grad\")\n                self.gradient(self.current_gradient);self.one((73,self.optimizer,0))\n            elif action==\"ce\":\n                self.one((73,self.optimizer,1));self.current_gradient=0\n                response=self.one((63271,2,self.parameter,self.target,spec[\"reduction\"],spec[\"ignore_index\"]&((1<<64)-1),self.weight,0))\n                loss=self.keep(response[0]);seed=self.factory(wanted[\"seed\"])\n                need(set(event[\"forward\"])=={\"loss\",\"seed\"},\"complete actual weighted CE forward population\")\n                self.snapshot(loss,event[\"forward\"][\"loss\"]);self.snapshot(seed,event[\"forward\"][\"seed\"])\n                opcode=wanted[\"backward_opcode\"]\n                value,payload=self.one((opcode,loss,seed,0),empty=False)\n                if opcode==57:need(value==1 and not payload,\"complete actual ordinary backward success\")\n                else:need(opcode==58 and value==0 and payload==wire_words([0,3,1,0]),\"complete actual partial backward success and visits\")\n                self.drop(loss);self.drop(seed);fresh=True\n            else:raise ValueError(\"undeclared saved training action\")\n            if action!=\"ce\":need(event[\"forward\"] is None,\"no forward operation on None or defined-zero cycles\")\n            before=event[\"before_step\"];after=event[\"after_step\"]\n            self.phase(before,updates>0,fresh_gradient=fresh)\n            self.inventory(event[\"option_words\"])\n            if action==\"zero_grad\":need(before[\"gradient\"][\"logical_hex\"]==\"00\"*24,\"all six actual defined gradient elements are positive zero\")\n            need(self.one((72,self.optimizer))[0]!=0,\"normal public optimizer step response\")\n            if action!=\"none\":updates+=1\n            gradient=self.phase(after,updates>0)\n            self.default_dtype(spec[\"default_scalar_dtype\"])\n            if action==\"none\":need(before==after and after[\"gradient\"] is None,\"actual None step preserves every parameter and state field\")\n            else:\n                step=after[\"state\"][\"step\"];fmt=\"<f\" if step[\"dtype\"]==0 else \"<d\"\n                need(step[\"shape\"]==[] and struct.unpack(fmt,bytes.fromhex(step[\"logical_hex\"]))[0]==updates,\n                     \"exact actual scalar-step increment for each defined gradient\")\n            same=None if not gradient or self.previous_gradient is None else gradient==self.previous_gradient\n            need(event[\"gradient_same_as_previous\"] is same,\"reported gradient identity is derived from actual public handles\")\n            if gradient:self.previous_gradient=gradient\n        self.snapshot(self.target,row[\"target_after\"]);self.snapshot(self.weight,row[\"weight_after\"])\n        need(len(self.held_gradients)==len(row[\"held_gradients\"])==3,\"all three distinct actual backward gradient handles retained\")\n        for token,snapshot in zip(self.held_gradients,row[\"held_gradients\"],strict=True):self.snapshot(token,snapshot)\n        self.one((73,self.optimizer,1));self.current_gradient=0;self.one((78,self.optimizer))\n        self.default_dtype(spec[\"default_scalar_dtype\"])\n        held=row[\"held_states_after_optimizer_release\"]\n        need(set(held)==set(self.names),\"all actual state Tensors retained after normal optimizer release\")\n        for name in self.names:self.snapshot(self.held_states[name],held[name])\n        need(updates==row[\"updates\"]==spec[\"expected_updates\"]==5,\"all five actual defined-gradient updates\")\n        need(self.snapshots==row[\"snapshot_count\"]==row[\"snapshots\"]==spec[\"expected_snapshot_count\"],\"all actual same-handle snapshots consumed\")\n        for token in list(reversed(self.owned)):self.drop(token)\n        self.set_default(0);self.one((53,),value=1)\n        need(not self.owned and self.at==len(self.frames)==row[\"frames\"] and len(self.literal_snapshots)==6,\n             \"every saved command and literal snapshot consumed and every retained Tensor normally released\")\n        need(self.default_trace==row[\"default_dtype_trace\"]==[0]+[spec[\"default_scalar_dtype\"]]*18,\"all nineteen reported dtype queries reconstructed from actual responses\")\n        slots=len(self.names)\n        expected={53:2,60080:2,60081:19,97:6,71:1,13:self.snapshots,96:self.snapshots,94:self.snapshots,\n                  98:self.snapshots,74:8,75:8,76:32,77:16*slots,91:18,73:9,63271:3,57:2,58:1,\n                  41:12+slots,72:8,78:1}\n        need(dict(self.opcodes)==expected and self.at==212+45*slots,\"complete independently derived command and frame census\")\n        return dict(frames=self.at,snapshots=self.snapshots,literal_factories=len(self.factories),\n                    group_inventories=self.opcodes[74],state_inventories=self.opcodes[76],state_publications=self.opcodes[77],\n                    gradient_queries=self.opcodes[91],dtype_queries=self.opcodes[60081],dtype_updates=self.opcodes[60080],\n                    held_gradient_identities=len(self.held_gradients),held_state_identities=len(self.held_states),\n                    all_commands_consumed=True,every_snapshot_bound_to_actual_handle=True,\n                    complete_literal_requests_exact=True,all_native_observer_assertions_replayed=True)\n",
+      "occurrences": 1
+    },
+    {
+      "after": "plan[\"expected_case_count\"]==12 and plan[\"expected_cycle_count\"]==96 and plan[\"expected_snapshot_count\"]==1044",
+      "before": "plan[\"expected_case_count\"]==48 and plan[\"expected_cycle_count\"]==384 and plan[\"expected_snapshot_count\"]==3936",
+      "occurrences": 1
+    },
+    {
+      "after": "terminal(Nouter[\"process\"],a.native/\"control\",1800)",
+      "before": "terminal(Nouter[\"process\"],a.native/\"control\",1200)",
+      "occurrences": 1
+    },
+    {
+      "after": "N[\"cases\"]==12 and N[\"cycles\"]==96 and N[\"snapshots\"]==1044",
+      "before": "N[\"cases\"]==48 and N[\"cycles\"]==384 and N[\"snapshots\"]==3936",
+      "occurrences": 1
+    },
+    {
+      "after": "PASS_FIXED_TORCH_CE_OWNED_OPTIMIZER_E2E_AND_FULL_CUSTODY",
+      "before": "PASS_FIXED_TORCH_WEIGHTED_CE_RMSPROP_E2E_AND_FULL_CUSTODY",
+      "occurrences": 1
+    },
+    {
+      "after": "actual-provenance/ce-optimizer-report.json",
+      "before": "actual-provenance/weighted-rmsprop-report.json",
+      "occurrences": 1
+    },
+    {
+      "after": "OBSERVED_FIXED_TORCH_CE_OWNED_OPTIMIZER_E2E",
+      "before": "OBSERVED_FIXED_TORCH_WEIGHTED_CE_RMSPROP_E2E",
+      "occurrences": 1
+    },
+    {
+      "after": "R[\"cases\"]==12 and R[\"cycles\"]==96 and R[\"snapshots\"]==1044",
+      "before": "R[\"cases\"]==48 and R[\"cycles\"]==384 and R[\"snapshots\"]==3936",
+      "occurrences": 1
+    },
+    {
+      "after": "    need(pin(Rraw)==dict(bytes=753398,sha256=\"b14dd1d04c10c5aa5c031495421e31b9a2be342e9ec43234d33aaf1d6886c86b\") and\n         pin(plan_raw)==dict(bytes=24548,sha256=\"173918a537c3b44476612e75d909998361e8b897fef8751df1b78c73d56ab0bb\"),\n         \"the unchanged original actual reference and literal case bytes\")\n    need(R[\"source_manifest\"]==outer[\"source_manifest\"]",
+      "before": "    need(R[\"source_manifest\"]==outer[\"source_manifest\"]",
+      "occurrences": 1
+    },
+    {
+      "after": "        expected_mask=sum(1<<field for field,name in enumerate(STATES,1) if name in r[\"state\"])\n        need(set(r)=={\"parameter\",\"gradient\",\"state\"} and set(n)=={\"parameter\",\"gradient\",\"state_mask\",\"state\"} and\n             n[\"state_mask\"]==expected_mask,\"actual public mask agrees with the original reference state population\")",
+      "before": "        need(n[\"state_mask\"]==r[\"state_mask\"],\"same state mask\")",
+      "occurrences": 1
+    },
+    {
+      "after": "len(N[\"rows\"])==len(R[\"rows\"])==len(plan[\"cases\"])==12",
+      "before": "len(N[\"rows\"])==len(R[\"rows\"])==len(plan[\"cases\"])==48",
+      "occurrences": 1
+    },
+    {
+      "after": "        declared=list(scalar_option_words(spec[\"options\"]));actual=r[\"actual_options\"]\n        need(n[\"wire_config_words\"]==declared,\"all eight actual F32 optimizer option words\")\n        numeric=[actual[\"lr\"],*actual[\"betas\"],actual[\"eps\"],actual[\"weight_decay\"]]\n        need(numeric==[struct.unpack(\"<f\",struct.pack(\"<I\",word))[0] for word in declared[:5]] and\n             actual[\"amsgrad\"]==spec[\"options\"][\"amsgrad\"] and actual[\"maximize\"]==spec[\"options\"][\"maximize\"],\n             \"actual fixed Torch options equal the original exact F32 wire scalars\")\n",
+      "before": "        need(n[\"default_dtype_trace\"]==r[\"default_dtype_trace\"]==[0]+[spec[\"default_scalar_dtype\"]]*18,\"all real default-scalar queries\")\n        need(n[\"wire_config_words\"]==r[\"wire_config_words\"] and r[\"actual_options\"]==spec[\"options\"],\"same actual optimizer options\")\n",
+      "occurrences": 1
+    },
+    {
+      "after": "nc[\"option_words\"]==n[\"wire_config_words\"]",
+      "before": "nc[\"option_words\"]==rc[\"option_words\"]==n[\"wire_config_words\"]",
+      "occurrences": 1
+    },
+    {
+      "after": "tensor(n[\"target_after\"],r[\"target_after\"],name+\"/target-after\")",
+      "before": "tensor(n[\"target_after\"],r[\"target_after\"],name+\"/target-after\");tensor(n[\"weight_after\"],r[\"weight_after\"],name+\"/weight-after\")",
+      "occurrences": 1
+    },
+    {
+      "after": "counts[\"snapshots\"]==counts[\"replayed_snapshots\"]==1044 and counts[\"field_comparisons\"]==12528",
+      "before": "counts[\"snapshots\"]==counts[\"replayed_snapshots\"]==3936 and counts[\"field_comparisons\"]==47232",
+      "occurrences": 1
+    },
+    {
+      "after": "    need(counts[\"float32_words\"]==4944 and counts[\"exact_i64_words\"]==48 and counts[\"exact_float64_step_words\"]==0 and\n         counts[\"exact_float32_words\"]+counts[\"within_frozen_tolerance_words\"]==4944,\n         \"all original finite F32 and exact I64 logical words accounted for\")\n    wire_totals={name:sum(row[name] for row in wire_case_reports) for name in",
+      "before": "    wire_totals={name:sum(row[name] for row in wire_case_reports) for name in",
+      "occurrences": 1
+    },
+    {
+      "after": "wire_totals==dict(frames=4110,snapshots=1044,literal_factories=60,group_inventories=96,\n         state_inventories=384,state_publications=672,gradient_queries=216,dtype_queries=0,dtype_updates=0,\n         held_gradient_identities=36,held_state_identities=42)",
+      "before": "wire_totals==dict(frames=16656,snapshots=3936,literal_factories=288,group_inventories=384,\n         state_inventories=1536,state_publications=2304,gradient_queries=864,dtype_queries=912,dtype_updates=96,\n         held_gradient_identities=144,held_state_identities=144)",
+      "occurrences": 1
+    },
+    {
+      "after": "heptatorch.ce-adam-adamw-public3595.complete-public-e2e-join.v1",
+      "before": "heptatorch.weighted-ce-rmsprop-saved-geometry.public-e2e-join.v2",
+      "occurrences": 1
+    },
+    {
+      "after": "PASS_CE_ADAM_ADAMW12_PUBLIC_FIELDS_AND_COMPLETE_TRAFFIC",
+      "before": "PASS_WEIGHTED_CE_RMSPROP48_PUBLIC_FIELDS_AND_COMPLETE_TRAFFIC",
+      "occurrences": 1
+    },
+    {
+      "after": "cases=12,cycles=96,",
+      "before": "cases=48,cycles=384,",
+      "occurrences": 1
+    },
+    {
+      "after": "original_14_field_CE_E2E_matrix_replaced=False,legacy_fourteen_field_Owner_qualification='OPEN',independent_public_qualification=True,full_PyTorch_rewrite_complete=False)",
+      "before": "original_14_field_CE_E2E_matrix_replaced=False,full_PyTorch_rewrite_complete=False)",
+      "occurrences": 1
+    }
+  ],
+  "complete_original_file_inverse": true,
+  "complete_transport_replay_wrapper_byte_identical": true,
+  "derived": {
+    "bytes": 38302,
+    "sha256": "0460983d163d92b5a23bd13d5f5ab75beb5e8d6eeaf4181cdbd7602d66a39f50"
+  },
+  "group_comparison_body_byte_identical": true,
+  "native_executed": false,
+  "schema": "heptatorch.public-adam-e2e12.reader-source-derivation.v1",
+  "tensor_numeric_policy_body_byte_identical": true,
+  "unchanged_primitive_functions": [
+    "audit",
+    "need",
+    "pin",
+    "wire_words",
+    "command_words",
+    "decode_saved_frames",
+    "literal_factory_frame",
+    "group_inventory_response",
+    "tensor_frames"
+  ]
+}

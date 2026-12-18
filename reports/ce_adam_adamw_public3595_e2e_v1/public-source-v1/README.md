@@ -1,0 +1,9 @@
+# Independent public Adam and AdamW E2E12 source admission
+
+This package freezes 32 source files for the additional ordinary public stdin/stdout matrix on the corrected Saved geometry production image. It preserves the original twelve plans, 96 cycles, 1044 reference snapshots, ten reference producer files, and numerical tolerance byte for byte. The old fourteen-field/physical Owner qualification remains OPEN and is not conferred by this public projection. The historical source-preparation binding is preserved separately and is not used by this independent observer.
+
+Primary and H independently executed the same pure source checker against the original fixed reference report. Their complete 6132-byte proofs are identical. The H source stage is the unique durable job 1a28a2dc98e-774e-5f34, authoritative exit 0 with complete 816-byte stdout and empty stderr. The failed transport-only status read is preserved alongside the successful authoritative reconciliation. No native or Torch computation was performed by these source checks.
+
+The actual runtime requires the exact full 3595-function source (11610531 bytes, SHA256 44ccd9f062f180a3e9a540f9e83b04396ddf0b554a5e88e555f1431676002b15), production image (13115392 bytes, SHA256 877b59840454996307adf1cce9fcbdb04907398e8de589ecf6d633ab0f56c6c7), paired report, both fresh builds, all 100 product identities, original compiler/process/resource limits, and complete fixed-reference custody.
+
+The new reader requires all 4110 saved frames and all 12528 public fields, 4944 F32 values and 48 I64 values. This source publication does not claim that the new native matrix or reference join has run or passed. The 192 historical public-state response controls establish reader parsing only; the 60 factory and twelve optimizer request controls explicitly use publication stubs and do not qualify the production image.
