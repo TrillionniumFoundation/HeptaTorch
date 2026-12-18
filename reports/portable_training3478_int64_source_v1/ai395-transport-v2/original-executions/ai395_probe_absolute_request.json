@@ -1,0 +1,18 @@
+{
+  "host": "ai395",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import hashlib,json,os,platform,shutil,sys,traceback,urllib.request\nfrom pathlib import Path\nR=Path('/tmp/heptatorch-e891-ai395-resource-c10d-v1')\nR.mkdir(exist_ok=False)\nreport={'schema':'heptatorch.e891.ai395.resource-and-fixed-transport-probe.v1','status':'RUNNING','source_or_native_executed':False,'Torch_imported':False}\ntry:\n mem={}\n for line in Path('/proc/meminfo').read_text().splitlines():\n  key,rest=line.split(':',1)\n  if key in ('MemAvailable','MemTotal','SwapFree','SwapTotal'):mem[key]=int(rest.split()[0])*1024\n free=shutil.disk_usage(R).free\n exe=Path(sys.executable).resolve(strict=True);raw=exe.read_bytes()\n report.update(platform=platform.platform(),machine=platform.machine(),memory_bytes=mem,free_bytes=free,python={'path':str(exe),'version':sys.version,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()},gh_path=shutil.which('gh'),git_path=shutil.which('git'))\n assert platform.system()=='Linux' and platform.machine()=='x86_64'\n assert free>=21*(1<<30),'original initial disk floor'\n assert mem['MemAvailable']>=4*(1<<30),'source-only memory admission'\n expected={'bytes':12091,'sha256':'62dea9fff5d7925f97f384a12b6e74bf41621dbc868aa6787cd79efe6091bc98'}\n url='https://raw.githubusercontent.com/TrillionniumFoundation/HeptaTorch/56e03613804e667beff33c3c358cb8608c21a09a/tools/current_runtime/portable_training3478_int64_source_v1/common.py'\n request=urllib.request.Request(url,headers={'User-Agent':'HeptaTorch-Source-Transport-Probe/1'})\n with urllib.request.urlopen(request,timeout=20) as response:data=response.read(expected['bytes']+1)\n actual={'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()}\n assert actual==expected,'whole immutable Git source transport'\n with (R/'fixed-common.py.original').open('xb') as stream:stream.write(data)\n report.update(status='PASS_RESOURCE_AND_ONE_FIXED_SOURCE_TRANSPORT_ONLY',fixed_git_commit='56e03613804e667beff33c3c358cb8608c21a09a',fixed_transport=actual)\nexcept BaseException:\n report.update(status='FAIL_RESOURCE_OR_FIXED_TRANSPORT_PROBE',error=traceback.format_exc())\nfinally:\n with (R/'report.json').open('x') as stream:stream.write(json.dumps(report,sort_keys=True,indent=2)+'\\n')\n print(json.dumps(report,sort_keys=True))\nsys.exit(0 if report['status'].startswith('PASS_') else 1)\n"
+  ],
+  "cwd": "/tmp",
+  "env": {},
+  "idempotency_key": "heptatorch-e891-ai395-resource-absolute-c10d-v1",
+  "timeout_seconds": 60,
+  "cpu_quota_percent": 100,
+  "memory_max_bytes": 536870912,
+  "nice": 10
+}
