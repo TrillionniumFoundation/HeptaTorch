@@ -1,0 +1,7 @@
+# Two complete cold builds for the admitted3368 HIA source
+
+This driver compiles the actual 11,037,028-byte source5652f9c16954f41c17ab67f0b2a9aad674cdfcb8208a502ba92c596c87a7169c after the full v2 source gate passed. It binds the entire302415-byte source proof, all34 source admission files, the three complete parent sources, all8 fixed dense-r132 builder files, both native tools and the unchanged process supervisor.
+
+Both builds use fresh output directories and compile every partition unit; no object reuse is accepted. Complete modes and bytes of every unit source, object, compiler stderr, final image, manifest, link request, linker stderr and copied tool are compared. After the second build, both complete product trees and both build reports are read again. Only the root build.json is excluded from the cross-build product comparison; nested files with that name remain visible. Special files and hard/symbolic links are rejected.
+
+The original per-compiler120-second gate,64-object limit,16MiB image limit,32MiB linker input implementation,8192-instruction and256-function limits remain unchanged. The outer original3600-second full process resource gate and3900-second H limit retain the4GiB memory ceiling and all original disk/memory monitoring and cleanup predicates. Source admission, paired cold compilation and actual numerical execution are separate results; this driver never transfers an older image's numerical qualification.
