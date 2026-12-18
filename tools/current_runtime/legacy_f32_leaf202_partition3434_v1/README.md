@@ -1,0 +1,7 @@
+# Exact3434 legacy F32 leaf202 source and partition gate
+
+This isolated gate reconstructs the complete 11,274,792-byte source 28d11035a9f15012ff1d03fceda9fecc4394291cfe059d8bbc5e71a676783718 from the exact a0eb 3,424-function parent. One complete query lookup is replaced, ten complete named functions are appended, and all 3,423 other bodies, every original ABI and complete declaration order are verified. Both complete-source inverses are required.
+
+All 35 original DAG typed/CFG/SSA/effect checks remain under their original helper. A separate strict helper checks the ten new functions and changed lookup, including exact mutable buffer length, checked right shift and distinct mutable call operands. The complete fixed source index, original composition report and candidate definition package are bound, and all 371 original dependency bodies are checked against the complete parent. The nine guard call closures are read only; the final wrapper retains the original audit and is explicitly not declared read only.
+
+The original strict parser, block and SSA slot limits, complete call graph, separate rng03/owners modules and original partition budgets remain unchanged. Original contiguous grouping emits 65 units and must still refuse at the 64-object limit. The original dependency-constrained packing emits 62 complete units under the same thresholds. Every unit and import/export ABI is checked. The full original compiler/native and PyTorch qualifications remain separate. SOURCE/HOLD until actual Python and native reports are received.
