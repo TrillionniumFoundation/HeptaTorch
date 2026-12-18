@@ -91,3 +91,37 @@ The source checker runs the whole original grouped source gate and all its numer
 The whole original `population`, `refusal_memory`, `capture`, `refuse`, `domain_memory`, `execute`, nested `execute.observe`, `inventory` and `process_proof` remain byte-identical. The new entry changes only current image binding, explicit scope, actual code census and failure/initialization bookkeeping. Three original native helpers are copied whole; the unused grouped main entry is not exposed as an auxiliary executable.
 
 Every original source, both complete cold builds, full private reference installation, every request/response stream, every lossless Owner CAS manifest/block and all partial failure reports are retained in the final archive. The always-run archive reader reads every selected member. Failed source, compiler, numerical, reference, EOF or cleanup gates remain failed even when archival succeeds.
+
+## Complete recursive producer inventory repair
+
+The unchanged original producer recursively requires258 complete source paths.
+The original625-entry fixed map omitted20 of those paths: the18 canonical and
+workflow sources also required by the first16 receiver, plus both complete
+original reference-budget workflow files. The fixed map now contains645 files.
+All625 existing identities are unchanged; all20 additions retain their exact
+original complete bytes. Together with12 local files and both workflows, the
+current complete source census contains659 files.
+
+The source checker calls the original native_admission.source_inventory before
+any cold, private reference or native process. The original all-path identity
+predicate is unchanged. It also verifies a whole historical307cdedf checker
+inverse and preserves every other original complete definition. Runtime
+admission, all8 recipes,48 typed backwards,128 phases,208 refused frames,
+102 corruption controls in each native/pure process, original statuses and
+600-second native/pure and3600-second private-reference deadlines are unchanged.
+
+The historical native8 run50103440246/job154480867407 remains failed. Its
+complete authenticated1,039,851-byte log prefix contains the full traceback
+through launch.py112, native_admission.py72 and source_inventory line40,
+ending at the unchanged all-path identity predicate. The exact prefix SHA256 is
+6b85548c509354804c18099e2ad4cfe04b55e1366d9ffdeea5fd7e8487d6e055.
+This establishes that actual source-admission failure; it does not claim receipt
+of the entire18,262,329-byte log or a successful repaired native retry. The older explicit2492
+release-root late-invalid status9 versus expected7 failure also remains failed.
+The original expected7, every full Owner and EOF/cleanup predicate remain intact.
+
+The old diagnostic receivers retain their original639 archived source identities
+and fixed oldrun artifacts. Those archive expectations are not rewritten as new
+source identities. Current first16 and full3104 consumers instead receive an
+explicit same-checkout physical-parent and pin cascade; no old native evidence
+is transferred to this source repair.

@@ -1,0 +1,757 @@
+{
+  "schema": "heptatorch.aux20.atomic-source-cascade.verifier-construction.v1",
+  "caller_contract": "All inputs are complete immutable UTF8 strings. verifier(load,identity,pythonDefinitions) uses load keys listed below. It does not execute Python, HIA, Torch, shell, network or CI.",
+  "identity_code": "\nconst K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];\nfunction utf8(s){if(typeof s!==\"string\")return s;if(!/[^\\x00-\\x7f]/.test(s)){const out=new Uint8Array(s.length);for(let i=0;i<s.length;i++)out[i]=s.charCodeAt(i);return out;}let n=0;for(const c of s){const v=c.codePointAt(0);n+=v<128?1:v<2048?2:v<65536?3:4;}const out=new Uint8Array(n);let p=0;for(const c of s){let v=c.codePointAt(0);if(v>=0xd800&&v<=0xdfff)v=0xfffd;if(v<128)out[p++]=v;else if(v<2048){out[p++]=0xc0|(v>>6);out[p++]=0x80|(v&63);}else if(v<65536){out[p++]=0xe0|(v>>12);out[p++]=0x80|((v>>6)&63);out[p++]=0x80|(v&63);}else{out[p++]=0xf0|(v>>18);out[p++]=0x80|((v>>12)&63);out[p++]=0x80|((v>>6)&63);out[p++]=0x80|(v&63);}}return out;}\nfunction digest(input){const a=utf8(input),n=a.length,full=Math.ceil((n+9)/64)*64,data=new Uint8Array(full);data.set(a);data[n]=128;const bits=n*8,hi=Math.floor(bits/4294967296),lo=bits>>>0;for(let i=0;i<4;i++){data[full-8+i]=(hi>>>(24-8*i))&255;data[full-4+i]=(lo>>>(24-8*i))&255;}const H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19],W=new Uint32Array(64),R=(v,k)=>(v>>>k)|(v<<(32-k));for(let o=0;o<full;o+=64){for(let i=0;i<16;i++){const p=o+i*4;W[i]=(data[p]<<24)|(data[p+1]<<16)|(data[p+2]<<8)|data[p+3];}for(let i=16;i<64;i++){const x=W[i-15],y=W[i-2];W[i]=(W[i-16]+(R(x,7)^R(x,18)^(x>>>3))+W[i-7]+(R(y,17)^R(y,19)^(y>>>10)))>>>0;}let[a,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const t1=(h+(R(e,6)^R(e,11)^R(e,25))+((e&f)^(~e&g))+K[i]+W[i])>>>0,t2=((R(a,2)^R(a,13)^R(a,22))+((a&b)^(a&c)^(b&c)))>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;}for(const[i,v]of[a,b,c,d,e,f,g,h].entries())H[i]=(H[i]+v)>>>0;}return H.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");}\nfunction identity(s){const b=utf8(s);return{bytes:b.length,sha256:digest(b)};}return{identity,digest,utf8};",
+  "python_definition_scanner_code": "function pythonDefinitions(t) {\n const lines=t.match(/.*(?:\\n|$)/g).filter(Boolean), starts=[], codeLines=[], groupEnd=[];\n let quote=\"\", triple=false, escape=false, brackets=0, continued=false, active=-1;\n for(let i=0;i<lines.length;i++){\n  const line=lines[i];let masked=\"\",atStartString=!!quote,depthBefore=brackets;\n  for(let j=0;j<line.length;j++){\n   const c=line[j];\n   if(quote){\n    if(escape){escape=false;masked+=c===\"\\n\"?\"\\n\":\" \";continue;}\n    if(c===\"\\\\\"){escape=true;masked+=\" \";continue;}\n    if(triple&&line.slice(j,j+3)===quote.repeat(3)){masked+=\"   \";j+=2;quote=\"\";triple=false;continue;}\n    if(!triple&&c===quote){masked+=\" \";quote=\"\";continue;}\n    masked+=c===\"\\n\"?\"\\n\":\" \";continue;\n   }\n   if(c===\"#\"){masked+=\" \".repeat(line.slice(j).replace(/\\n$/,\"\").length)+(line.endsWith(\"\\n\")?\"\\n\":\"\");break;}\n   if(c==='\"'||c===\"'\"){quote=c;triple=line.slice(j,j+3)===c.repeat(3);masked+=\"X\";if(triple){masked+=\"  \";j+=2;}continue;}\n   if(\"([{\".includes(c))brackets++;\n   else if(\")]}\".includes(c))brackets--;\n   masked+=c;\n  }\n  codeLines.push(masked);\n  if(active<0&&!atStartString&&depthBefore===0&&!continued&&masked.trim()) {active=i;starts.push(i);}\n  const continuation=/\\\\\\s*$/.test(masked.trimEnd());\n  if(active>=0&&!quote&&brackets===0&&!continuation){groupEnd[active]=i+1;active=-1;}\n  continued=continuation;\n }\n if(quote||brackets||active>=0)throw Error(\"unfinished lexical Python source\");\n const items=[];\n for(const i of starts){\n  const m=/^([ \\t]*)(?:async\\s+)?(def|class)\\s+([A-Za-z_]\\w*)\\b/.exec(codeLines[i]);if(!m)continue;\n  const indent=m[1].length;let boundary=lines.length;\n  for(const j of starts){if(j<=i)continue;let lead=/^[ \\t]*/.exec(codeLines[j])[0].length;if(lead<=indent){boundary=j;break;}}\n  let end=groupEnd[i];for(const j of starts)if(j>i&&j<boundary)end=groupEnd[j];\n  const parents=items.filter(x=>x.line<i&&x.end>i&&x.indent<indent).sort((a,b)=>a.indent-b.indent);\n  const name=parents.map(x=>x.bare).concat(m[3]).join(\".\");\n  if(items.some(x=>x.name===name))throw Error(\"duplicate lexical definition \"+name);\n  items.push({name,bare:m[3],kind:m[2],line:i,end,indent,body:lines.slice(i,end).join(\"\")});\n }\n return Object.fromEntries(items.map(x=>[x.name,x]));\n}",
+  "complete_verifier_code": "function verifyCascade(load,baseIdentity,scan){\nconst memo=new Map(),identity=s=>{if(!memo.has(s))memo.set(s,baseIdentity(s));return memo.get(s)},need=(v,m)=>{if(!v)throw Error(m)},sort=o=>Object.fromEntries(Object.entries(o).sort(([a],[b])=>a.localeCompare(b))),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),mapEq=(a,b)=>eq(sort(a),sort(b));\nconst read=p=>{const s=load(\"new:\"+p)??load(\"fixed:\"+p);need(typeof s===\"string\",\"complete source \"+p);return s;},at=(s,p)=>{need(typeof p===\"string\"&&p.length>0,\"nonempty fragment\");let out=[];for(let i=s.indexOf(p);i>=0;i=s.indexOf(p,i+1))out.push(i);return out;};\nfunction whole(r,current){\n const original=r.original_text;need(typeof original===\"string\"&&identity(original).bytes===original.length&&identity(current).bytes===current.length,\"ASCII whole sources\");\n need(eq(identity(original),r.original)&&eq(identity(current),r.current),\"endpoint identity \"+(r.path||\"step\"));\n let s=original,stages=[];\n for(const e of r.edits){need(e.before&&e.after&&e.before!==e.after,\"proper whole interval\");const pp=at(s,e.before),qq=pp.map((p,i)=>p+i*(e.after.length-e.before.length));need(eq(pp,e.positions)&&pp.length===e.count&&eq(identity(s),e.input),\"exact original positions/input \"+e.label);let positional=s;for(const p of pp.slice().reverse()){need(positional.slice(p,p+e.before.length)===e.before,\"forward interval\");positional=positional.slice(0,p)+e.after+positional.slice(p+e.before.length);}const next=s.split(e.before).join(e.after);need(positional===next&&eq(at(next,e.after),qq)&&eq(qq,e.inverse_positions)&&eq(identity(next),e.output),\"two full forwards \"+e.label);s=next;stages.push({label:e.label,count:e.count,input:e.input,output:e.output,positions:pp,inverse_positions:qq});}\n need(s===current,\"whole forward final\");\n for(const e of r.edits.slice().reverse()){need(eq(identity(s),e.output)&&eq(at(s,e.after),e.inverse_positions),\"reverse entire interval census\");let positional=s;for(const p of e.inverse_positions.slice().reverse()){need(positional.slice(p,p+e.after.length)===e.after,\"reverse interval\");positional=positional.slice(0,p)+e.before+positional.slice(p+e.after.length);}const next=s.split(e.after).join(e.before);need(positional===next&&eq(identity(next),e.input),\"two complete inverses\");s=next;}\n need(s===original,\"entire inverse final\");return{path:r.path,original:r.original,current:r.current,edits:r.edits.length,positions:r.edits.reduce((a,e)=>a+e.count,0),stages,whole_forward:true,whole_position_inverse:true,whole_global_inverse:true};\n}\nconst defs=s=>Object.fromEntries(Object.entries(scan(s)).map(([n,v])=>[n,identity(v.body)]));\nfunction defRecord(r,current){const before=scan(r.original_text),after=scan(current),preserved={};for(const[n,v]of Object.entries(before))if(after[n]?.body===v.body)preserved[n]=identity(v.body);need(mapEq(defs(r.original_text),r.complete_original_definitions)&&mapEq(defs(current),r.complete_current_definitions),\"complete lexical inventories \"+r.path);need(mapEq(preserved,r.preserved_complete_definitions),\"all preserved complete defs \"+r.path);return{original:defs(r.original_text),current:defs(current),preserved};}\nfunction literal(raw,name){const startMatch=new RegExp(\"(^|\\\\n)[ \\\\t]*\"+name+\"[ \\\\t]*=[ \\\\t]*\\\\{\",\"g\").exec(raw);need(startMatch,\"literal assignment \"+name);const start=startMatch.index+startMatch[0].lastIndexOf(\"{\");let depth=0,quote=false,escape=false;for(let i=start;i<raw.length;i++){const c=raw[i];if(quote){if(escape)escape=false;else if(c===\"\\\\\")escape=true;else if(c==='\"')quote=false;}else if(c==='\"')quote=true;else if(c===\"{\")depth++;else if(c===\"}\"&&--depth===0)return JSON.parse(raw.slice(start,i+1));}throw Error(\"literal EOF\");}\nfunction steps(raw){const mm=[...raw.matchAll(/^      -(?:\\n| name:)/gm)],out=mm.map((m,i)=>raw.slice(m.index,mm[i+1]?.index??raw.length));need(mm.length,\"complete workflow steps\");return out;}\nconst C={},full={},contracts={},sourceProofs={},workflowProofs={},definitionProofs={},stepProofs={},pinProofs={};\nfor(const k of [\"aux\",\"case12\",\"groups\"]){\n const ns=\"tests/scoped_main_typed_triangle_\"+k+\"_v1/\",cp=ns+\"contract.json\",now=JSON.parse(read(cp)),old=JSON.parse(load(\"old:\"+cp));C[k]=now;\n const changed=Object.keys({...old,...now}).filter(n=>!eq(old[n],now[n])),allowed={aux:[\"fixed_inputs\",\"local_inputs\",\"complete_fixed_source_inputs\",\"complete_local_sources\",\"complete_workflow_sources\",\"complete_source_inventory_expected\",\"recursive_producer_inventory_repair\"],case12:[\"fixed_inputs\",\"local_inputs\",\"shared_auxiliary_source_parent\",\"historical_shared_auxiliary_source_parent\",\"same_checkout_auxiliary_source_parent\"],groups:[\"fixed_inputs\",\"synchronized_auxiliary20_inventory_repair\"]}[k];\n need(eq(changed.slice().sort(),allowed.slice().sort()),\"only contract source fields \"+k);\n const local={};for(const[p,pin]of Object.entries(now.local_inputs)){need(eq(identity(read(ns+p)),pin),\"whole local pin \"+ns+p);local[ns+p]=pin;}local[cp]=identity(read(cp));\n const all={...now.fixed_inputs,...local};for(const p of now.workflow_paths)all[p]=identity(read(p));need(Object.keys(all).length===({aux:659,case12:675,groups:697}[k]),\"full unique census \"+k);full[k]=sort(all);\n const common=read(ns+\"common.py\"),fixed=literal(common,\"FIXED\");for(const[p,pin]of Object.entries(fixed))need(eq(now.fixed_inputs[p],pin),\"common FIXED fully inside contract \"+p);\n need(Object.keys(literal(common,\"MODEL_INPUTS\")).length===0,\"empty preexisting MODEL_INPUTS\");\n const localNames=common.match(/LOCAL_NAMES = \\(([^\\n]+)\\)/);need(localNames,\"complete local names\");const names=[...localNames[1].matchAll(/\"([^\"]+)\"/g)].map(m=>m[1]);need(eq(names.slice().sort(),[...Object.keys(now.local_inputs),\"contract.json\"].sort()),\"entire local physical census\");\n contracts[k]={changed_fields:changed,fixed:Object.keys(now.fixed_inputs).length,local:Object.keys(local).length,workflows:now.workflow_paths.length,full:Object.keys(all).length,unchanged_runtime_fields:Object.keys(old).filter(n=>!changed.includes(n)),limits:Object.fromEntries(Object.entries(now).filter(([n,v])=>/timeout|sessions|calls|phases|frames|status|qualified|complete_3104|functions|units/.test(n)&&typeof v!==\"object\"))};\n const sp=ns+\"source-edits.json\",ledger=JSON.parse(read(sp));sourceProofs[k]=[];definitionProofs[k]={};\n for(const r of ledger.whole_sources){const raw=read(r.path);sourceProofs[k].push(whole(r,raw));definitionProofs[k][r.path]=defRecord(r,raw);if(r.original_ref){const physical=load(\"read:\"+r.original_ref+\":\"+r.original_path);if(physical!==undefined)need(physical===r.original_text,\"complete remote parent bytes \"+r.path);}else need(read(r.original_path)===r.original_text,\"complete same-checkout parent bytes \"+r.path);}\n const wf=JSON.parse(read(\"reports/scoped_main_typed_triangle_\"+k+\"_v1/workflow-edits.json\")),oldWf=JSON.parse(load(\"old:reports/scoped_main_typed_triangle_\"+k+\"_v1/workflow-edits.json\")),raw=read(wf.path),oldRaw=load(\"old:\"+wf.path);\n need(wf.original_text===load(\"read:\"+wf.original_ref+\":\"+wf.original_path),\"entire remote workflow original \"+k);\n need(eq(wf.edits.slice(0,oldWf.edits.length),oldWf.edits),\"all prior complete workflow derivation stages retained \"+k);workflowProofs[k]=whole(wf,raw);\n let direct=oldRaw;for(const e of wf.edits.slice(oldWf.edits.length)){need(eq(identity(direct),e.input),\"direct current parent \"+k);direct=direct.split(e.before).join(e.after);need(eq(identity(direct),e.output),\"direct current stage \"+k);}need(direct===raw,\"direct old published workflow equals exact new workflow \"+k);\n const oldSteps=steps(oldRaw),newSteps=steps(raw);need(oldSteps.length===newSteps.length,\"no workflow step removal \"+k);const changedSteps=[];for(let i=0;i<oldSteps.length;i++)if(oldSteps[i]!==newSteps[i])changedSteps.push(i);need(eq(changedSteps,k===\"aux\"?[2,16]:[2]),\"only expected full steps change \"+k);\n stepProofs[k]={count:newSteps.length,changed_steps:changedSteps,all_other_steps_byte_identical:true,steps:newSteps.map((s,i)=>({index:i,current:identity(s),original:identity(oldSteps[i]),unchanged:s===oldSteps[i]}))};\n const pins=literal(raw,k===\"groups\"?\"current_group_source_pins\":\"pins\");pinProofs[k]={pins:Object.keys(pins).length,bindings:[]};for(const[p,pin]of Object.entries(pins)){need(eq(all[p],pin),\"exact literal map against complete inventory \"+k+\":\"+p);pinProofs[k].bindings.push({path:p,...pin});}\n if(k!==\"groups\"){\n  need(newSteps.length===(k===\"aux\"?20:21),\"complete unchanged stage population \"+k);\n  for(const r of wf.complete_original_cold_steps){need(wf.original_text.includes(r.before)&&raw.includes(r.after)&&eq(identity(r.before),r.original)&&eq(identity(r.after),r.current),\"complete original cold step physical presence \"+k);}\n  for(const r of wf.complete_original_reference_steps){need(raw.includes(r.current_text),\"complete reference stage physical presence \"+k);whole(r,r.current_text);}\n  need(wf.original_job_timeout_minutes===360&&wf.current_job_timeout_minutes===360,\"original job limit360\");\n }else{\n  need(eq(wf.native_execution_activation,oldWf.native_execution_activation)&&wf.native_execution_activation.enabled===false,\"full grouped activation unchanged HOLD\");\n  need(mapEq(wf.complete_current_literal_source_pins,pins),\"group literal source map declared exactly\");\n  need(eq(wf.complete_current_source_inventory_paths.slice().sort(),Object.keys(all).sort()),\"all697 exact paths declared\");\n  for(const[j,v]of Object.entries(wf.complete_jobs)){for(const r of v.steps){need(wf.original_text.includes(r.original_text)&&raw.includes(r.current_text),\"complete grouped original/current step membership \"+j);whole(r,r.current_text);}}\n }\n}\nneed(mapEq(full.aux,C.case12.fixed_inputs),\"all659 auxiliary sources equal case12 fixed inputs\");\nneed(mapEq(full.case12,C.groups.fixed_inputs),\"all675 case12 sources equal group fixed inputs\");\nconst oldAux=JSON.parse(load(\"old:tests/scoped_main_typed_triangle_aux_v1/contract.json\"));for(const[p,pin]of Object.entries(oldAux.fixed_inputs))need(eq(C.aux.fixed_inputs[p],pin),\"all625 prior fixed pins unchanged\");\nconst added=Object.keys(C.aux.fixed_inputs).filter(p=>!(p in oldAux.fixed_inputs));need(added.length===20,\"all20 missing source files\");for(const p of added)need(eq(identity(read(p)),C.aux.fixed_inputs[p]),\"all20 complete remote originals\");\nconst repair=JSON.parse(read(\"tests/scoped_main_typed_triangle_aux_v1/source-edits.json\")).authored_source_repair;need(repair.original_text===load(\"old:tests/scoped_main_typed_triangle_aux_v1/check.py\"),\"whole actual old sourcechecker matches historical repair\");const repairProof=whole(repair,read(repair.path)),repairDefinitions=defRecord(repair,read(repair.path)),before=scan(repair.original_text),after=scan(read(repair.path)),changedDefs=Object.keys(before).filter(n=>before[n].body!==after[n]?.body);need(eq(Object.keys(before),Object.keys(after))&&eq(changedDefs,[\"source_check\"]),\"one complete changed Python definition\");\nconst caseLedger=JSON.parse(read(\"tests/scoped_main_typed_triangle_case12_v1/source-edits.json\")),oldCaseLedger=JSON.parse(load(\"old:tests/scoped_main_typed_triangle_case12_v1/source-edits.json\"));need(eq(caseLedger.whole_sources.slice(0,10),oldCaseLedger.whole_sources.slice(0,10)),\"all ten old case12 derivations unchanged\");need(eq(caseLedger.whole_sources[10].historical_parent_derivation,oldCaseLedger.whole_sources[10]),\"entire previous case12 checker derivation retained\");\nconst originalProducerSet=load(\"auxPeer\").prior_full_source_evidence_reused.complete_producer_path_sets.grouped;need(originalProducerSet.length===258&&originalProducerSet.every(p=>p in full.aux),\"all258 original recursive producer paths present\");need(eq(originalProducerSet.filter(p=>!(p in oldAux.fixed_inputs)).sort(),added.slice().sort()),\"exact original producer20 missing file diagnosis\");\nconst prefix=load(\"prefix\"),prefixRaw=prefix.complete_received_prefix_text;need(eq(identity(prefixRaw),{bytes:1039851,sha256:\"6b85548c509354804c18099e2ad4cfe04b55e1366d9ffdeea5fd7e8487d6e055\"}),\"complete authenticated actual prefix\");need(prefixRaw.includes(load(\"auxPacket\").complete_original_traceback),\"entire actual original traceback preserved\");\nconst pythonDefinitions={};let unchangedCount=0;for(const k of [\"aux\",\"case12\",\"groups\"]){for(const p of Object.keys(C[k].local_inputs).filter(p=>p.endsWith(\".py\"))){const path=\"tests/scoped_main_typed_triangle_\"+k+\"_v1/\"+p,raw=read(path),defsNow=scan(raw);pythonDefinitions[path]=Object.fromEntries(Object.entries(defsNow).map(([n,v])=>[n,identity(v.body)]));unchangedCount+=Object.keys(defsNow).length-(path===repair.path?1:0);}}\nreturn{schema:\"heptatorch.aux20.atomic-source-cascade.independent-peer.v1\",status:\"PASS_COMPLETE_SOURCE_INVENTORY_AND_CASCADE_ONLY\",contracts,whole_source_inverses:sourceProofs,whole_workflow_inverses:workflowProofs,complete_definition_inventories:definitionProofs,complete_current_python_definitions:pythonDefinitions,all_other_qualified_definitions_unchanged:unchangedCount,only_changed_definition:repair.path+\"::source_check\",authored_checker_inverse:repairProof,authored_checker_definition_inventories:repairDefinitions,steps:stepProofs,complete_literal_pin_bindings:pinProofs,complete_inventory_maps:full,all659_auxiliary_sources_equal_case12_fixed:true,all675_case12_sources_equal_group_fixed:true,all625_original_fixed_identities_unchanged:true,added20:added.map(path=>({path,...identity(read(path))})),complete_original_recursive_producer_paths:originalProducerSet,actual_complete_traceback:load(\"auxPacket\").complete_original_traceback,actual_log_prefix_only:true,Python_executed:false,native_executed:false,Torch_executed:false,actual_repaired_native_success:false,full3104_activation:false,public_qualification:\"HOLD\",memoized_whole_source_count:memo.size};\n}",
+  "readback_input_identities": {
+    "frozen_new_roster": {
+      "blob": "935d695a6018c6e5feb98c37d3a0b7b8e82da3bc",
+      "bytes": 6581,
+      "sha256": "544c3bdb41300ed71524f3d41340e43b0e3dabb9d975d77c21ced53bfc0fd251"
+    },
+    "original13_roster": {
+      "blob": "e021f4de4b6ce1d2866a37ca5a4f1c44a703dcb2",
+      "bytes": 5256,
+      "sha256": "4ccfa6a9347bde5239d7f1a88e2c961f93c3d7b89696c1ed9a41341ca8b00498"
+    },
+    "changed_sources": [
+      {
+        "kind": "new",
+        "path": "tests/scoped_main_typed_triangle_aux_v1/check.py",
+        "bytes": 19818,
+        "sha256": "bb91dbe9cfc4ef3f9e1495416d22e4c540a00a4073c84a2c3239de916aaf034c"
+      },
+      {
+        "kind": "old",
+        "path": "tests/scoped_main_typed_triangle_aux_v1/check.py",
+        "bytes": 17991,
+        "sha256": "97d9d52639b3d6fdbd74f9bc3448286461feb6c5bc508abb4ae08d05cb33af61"
+      },
+      {
+        "kind": "new",
+        "path": "tests/scoped_main_typed_triangle_aux_v1/source-edits.json",
+        "bytes": 233934,
+        "sha256": "f4ce80b9915534fa222dc1dfc8646e93ac6dd02b536b639fb20cd608358cb8a9"
+      },
+      {
+        "kind": "old",
+        "path": "tests/scoped_main_typed_triangle_aux_v1/source-edits.json",
+        "bytes": 190904,
+        "sha256": "d774682841492546d8aa32de263df669e54e676fe9154687d6b501f865693adf"
+      },
+      {
+        "kind": "new",
+        "path": "tests/scoped_main_typed_triangle_aux_v1/README.md",
+        "bytes": 11320,
+        "sha256": "744f27e76518f858935ba014ae53f1bf92112cee4f90365863a14409fd66d92c"
+      },
+      {
+        "kind": "old",
+        "path": "tests/scoped_main_typed_triangle_aux_v1/README.md",
+        "bytes": 9155,
+        "sha256": "9ed2614f02c9eadc96db4a8169d20b3fc792efc79f2a1576df7601be9b19aba3"
+      },
+      {
+        "kind": "new",
+        "path": "tests/scoped_main_typed_triangle_aux_v1/contract.json",
+        "bytes": 119277,
+        "sha256": "e9d108a92e3737d7dc6d0de1958ef41ef79554f8d6cc073d3b52e575b6ac07c3"
+      },
+      {
+        "kind": "old",
+        "path": "tests/scoped_main_typed_triangle_aux_v1/contract.json",
+        "bytes": 113240,
+        "sha256": "a584553ad6c246ec1d750c433e64024fa17364a0d02f17950a730d030bda33fc"
+      },
+      {
+        "kind": "new",
+        "path": ".github/workflows/hia-scoped-main-typed-triangle-aux.yml",
+        "bytes": 85422,
+        "sha256": "8bed7d17610263b22626e91d42389efa49560e5a8d4a5b41981f8e575326d8aa"
+      },
+      {
+        "kind": "old",
+        "path": ".github/workflows/hia-scoped-main-typed-triangle-aux.yml",
+        "bytes": 83575,
+        "sha256": "3b84d709d94eb2da0a2a396846e83f424e129503727ecab0baef318c09041a48"
+      },
+      {
+        "kind": "new",
+        "path": "reports/scoped_main_typed_triangle_aux_v1/workflow-edits.json",
+        "bytes": 479864,
+        "sha256": "c4a51951509bd874bda049c737751fab99c9ca8f9305d0a2d56908acfa9723f0"
+      },
+      {
+        "kind": "old",
+        "path": "reports/scoped_main_typed_triangle_aux_v1/workflow-edits.json",
+        "bytes": 339000,
+        "sha256": "657fa496c0997e73fd6605630472a4ad5c40a06c0026311fff8ce1c3eba1783d"
+      },
+      {
+        "kind": "new",
+        "path": "tests/scoped_main_typed_triangle_case12_v1/source-edits.json",
+        "bytes": 397553,
+        "sha256": "ac269df1083424170832ac00860bdc4b6e3367b3d86fc5b063fc4686bd492352"
+      },
+      {
+        "kind": "old",
+        "path": "tests/scoped_main_typed_triangle_case12_v1/source-edits.json",
+        "bytes": 334271,
+        "sha256": "db486a5589e5f911a4e7bd20c494c5c457d4fbbcbe6282946ace4f9217652a8b"
+      },
+      {
+        "kind": "new",
+        "path": "tests/scoped_main_typed_triangle_case12_v1/contract.json",
+        "bytes": 120726,
+        "sha256": "31892185343ce0b97a176ba9478d4c798badf18697215efc58985d7a52f16dc6"
+      },
+      {
+        "kind": "old",
+        "path": "tests/scoped_main_typed_triangle_case12_v1/contract.json",
+        "bytes": 120229,
+        "sha256": "8ba8aa0671b46e682eb14974478d4b4d78708bc349622d623d47c23154ad4d16"
+      },
+      {
+        "kind": "new",
+        "path": ".github/workflows/hia-scoped-main-typed-triangle-case12.yml",
+        "bytes": 87895,
+        "sha256": "98c6776c28c2c836be406f0d1f6945de31afd112169ebd50bc884695bee50437"
+      },
+      {
+        "kind": "old",
+        "path": ".github/workflows/hia-scoped-main-typed-triangle-case12.yml",
+        "bytes": 87895,
+        "sha256": "e3306dac7d36f9cda4d9202532a8a3513f8039ca58018dc72bf6646eee5dbff6"
+      },
+      {
+        "kind": "new",
+        "path": "reports/scoped_main_typed_triangle_case12_v1/workflow-edits.json",
+        "bytes": 667439,
+        "sha256": "5d708df55e7bd252169174c8c5da27ab0150f5fe5ddb7cd73e7f07407a18186e"
+      },
+      {
+        "kind": "old",
+        "path": "reports/scoped_main_typed_triangle_case12_v1/workflow-edits.json",
+        "bytes": 658123,
+        "sha256": "b0b76dd633f6bb74a40e4d38d012ebbdda04001e103baa2ff74e79cbe5a509f0"
+      },
+      {
+        "kind": "new",
+        "path": "tests/scoped_main_typed_triangle_groups_v1/contract.json",
+        "bytes": 128623,
+        "sha256": "e09149ea9f810888d6586147e4d9a5cd35570cb365903d05aad85e2c5665421f"
+      },
+      {
+        "kind": "old",
+        "path": "tests/scoped_main_typed_triangle_groups_v1/contract.json",
+        "bytes": 127604,
+        "sha256": "a6b6c0f68499cd774352107cac41b3635878f4115f64c0d45c36fecad441cf8a"
+      },
+      {
+        "kind": "new",
+        "path": ".github/workflows/hia-scoped-main-typed-triangle-groups2877.yml",
+        "bytes": 422884,
+        "sha256": "c828fe6e9e4cdded2d2923c3ca19bedaab198afe6f7917cfe73e1506b7177f95"
+      },
+      {
+        "kind": "old",
+        "path": ".github/workflows/hia-scoped-main-typed-triangle-groups2877.yml",
+        "bytes": 422883,
+        "sha256": "f0f5203e4f48a483b23b35650bff0d78dcc5246cc02c19640978337b16c03bd3"
+      },
+      {
+        "kind": "new",
+        "path": "reports/scoped_main_typed_triangle_groups_v1/workflow-edits.json",
+        "bytes": 3459001,
+        "sha256": "89820449dfbe97622049234b59bdcf275d90903a8d80afc7de077e5133993f86"
+      },
+      {
+        "kind": "old",
+        "path": "reports/scoped_main_typed_triangle_groups_v1/workflow-edits.json",
+        "bytes": 3434200,
+        "sha256": "214bedee75cb520cc61fcafce20372e3d4e2d2a842400cedb922ba594bd4f3ad"
+      }
+    ],
+    "original_sources": [
+      {
+        "path": "tests/scoped_main_typed_triangle_aux_v1/common.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 11448,
+        "sha256": "462a42e9626f9c15dab8b1be43efbc3aaa4c211dd5e7f2882885354407504a8f"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_aux_v1/cold_binding.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 13213,
+        "sha256": "9d6b6acd6689505577b15f5a1da489d2a724f8b2b6bd4010993a154e65ca982e"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_aux_v1/native_admission.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 7144,
+        "sha256": "c6d89188179283e9648120a12144ec62ebf18203c86528f3c3cb162055ebca25"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_aux_v1/binding.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 4275,
+        "sha256": "2657071ea1c4b357a17607578e64f2efa58686017bf83e0796525d89c2f63bf0"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_aux_v1/native.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 4946,
+        "sha256": "e5ba44b86bf8a10c2cbf9c5937a3c3c7004a58980b2290a1b120ae1e9a693f36"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_aux_v1/negative.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 28400,
+        "sha256": "b676a9ac59fedd2eb4efb565b48f1136bc437c021c6cc2013902cd13587de104"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_aux_v1/launch.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 11189,
+        "sha256": "00dccd3cfbe7fb257340357301d09122a47e7ab0d01132b15a1b70d4b97da666"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_aux_v1/qualify.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 17091,
+        "sha256": "3693776ef29bf4b38f32862503e859bef90bd93e58b01c2443f539fdd6c6de5a"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_case12_v1/common.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 11467,
+        "sha256": "87086da566a5f2af97c79d8b191a179252bddc94b50b5a5b89c09dbf049dbee1"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_case12_v1/cold_binding.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 13207,
+        "sha256": "8363248835cf83169b582c20743b2199a1ad584baa2d82325a590b946560faec"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_case12_v1/native_admission.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 7111,
+        "sha256": "fe1822f7ddc25f0104a222a016866c05ce9534d5df79da24150cdeff5ee0a96b"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_case12_v1/binding.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 4257,
+        "sha256": "103fd4bcb3b9986a846af2c4450fd16608aa628ce9b7e43fc89c4d8c8d19cb0c"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_case12_v1/plan.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 9978,
+        "sha256": "56ef4312815030e44e6a0e369deb2fc76ca7939f2f750e792d88757b8755aa2f"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_case12_v1/native.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 14706,
+        "sha256": "c9b39e8e221b40dd61cdd74edccc5d1a71c2abf0c243710e527bdca7dc008805"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_case12_v1/replay.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 15116,
+        "sha256": "ec8f13beb57749d114e56f66f6afe2bc3059bfbd70dbf70a54c4407ad8c7d89a"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_case12_v1/reference.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 10915,
+        "sha256": "270343c608fdaa7634fd07c2bda9f542cffc10892203e877342ec2e420faee7c"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_case12_v1/launch.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 11174,
+        "sha256": "2a26244a4a2d23b858ddde5284120752d666099fd94ee5576a50c7d40c7633c0"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_case12_v1/qualify.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 21064,
+        "sha256": "779aa932cc20d667472e4c1992ac940ec5ab449b9ca2500097de2f45e3e7ba09"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_case12_v1/check.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 21660,
+        "sha256": "b9d78f6617b8a2e9f4ec1c5f52714ac3504688326137287e9ae7bd2ab7e28c36"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_case12_v1/README.md",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 12047,
+        "sha256": "47ed816576cc2bbd21ce981bdd5bff06c0a302748564658bee974e136360ba70"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_groups_v1/common.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 11664,
+        "sha256": "384f49f24c58b0fdbc2ce9bbca1063fce1fee9751779ab1d85569417ab3fe6bf"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_groups_v1/physical.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 8224,
+        "sha256": "9652e3fdcf0d23bfc18b2d92d009b427d5dd9c52ab73c3d8fde8b6dccf8e2b6c"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_groups_v1/cold_binding.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 17786,
+        "sha256": "134e593e080991b4a239126702b0860b0f091efcfa96a4702fe7d7e07d0916f9"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_groups_v1/native_admission.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 7588,
+        "sha256": "4fabb42b5586bf5266d3ac14b5dedd66c694c72ffd83eda895f689d4341184fb"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_groups_v1/binding.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 12495,
+        "sha256": "49af2dea28bed88d41f0843a10642b976a9edccf2c395d75716f0a493e926184"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_groups_v1/plan.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 9130,
+        "sha256": "998b3b01eaf684b37de9fc69893f4af0ec2bf5fb7c9835668d2df04f1fde95e4"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_groups_v1/native.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 14568,
+        "sha256": "d39999b9082974f1f940419ed44bf2aef8f23f5a38648f627f011ea18b608807"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_groups_v1/replay.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 15097,
+        "sha256": "cbeebc437f307e2a9038eb52f8cb02483bb6e7012bd114aa0c0652f70acd3317"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_groups_v1/reference.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 10911,
+        "sha256": "538e535ad0d6ff49bd16f945f8f1fdd641523708b29d30b0f586e1444c68b15b"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_groups_v1/resources.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 25356,
+        "sha256": "508c35a749307008c963e553ec1f7b4827ecd90b21eef4b037523878bc5b4a88"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_groups_v1/negative.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 28414,
+        "sha256": "f99c2030ae6488de17761fb198c6ba37cec8604388ac0780e059d6aaa9327bda"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_groups_v1/check.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 33462,
+        "sha256": "38bcde35f25fb9169fb25082b7200ba5b38778fd0916780be889f7b42b69f01e"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_groups_v1/launch.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 14546,
+        "sha256": "47ad393be70bced3eb37c673d1c1fe39541fc8c388158001ac4541aa24f9c80b"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_groups_v1/qualify.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 40184,
+        "sha256": "6783b80afdb3f6e8ad3fdfcd83ed4aafb4815111aaa0ceb59d3e84183d77ab12"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_groups_v1/groups.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 25677,
+        "sha256": "d8635ee9194e61987b6a4c49504dc18c885434cf8c70af16c494f1b6849db093"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_groups_v1/transport.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 24583,
+        "sha256": "d8215f91b09a53a33615b0eeef4c4d761bd06ce58448dff900dfa05176ea3431"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_groups_v1/custody.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 9849,
+        "sha256": "eec93ab5ec393f4f6e86158876189d2c5954da3b61837eb408a32d5ad590e19c"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_groups_v1/source-edits.json",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 632936,
+        "sha256": "9b20bbd31862da81b56fae650effe72599a6714fe53b4ce9d872221a8f4764b6"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_groups_v1/README.md",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 12641,
+        "sha256": "c89b41d9aab5d072855dfe8c8db241f6d14cc465fb9077ec1299aefb47820c05"
+      },
+      {
+        "path": ".github/workflows/hia-typed-triangle-reference-budget.yml",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 22479,
+        "sha256": "fbd0ce5d5d7290ef5bb3f6f153a579006071b1af19ed8034dcf1ba34836f5909"
+      },
+      {
+        "path": "tests/typed_triangle_canonical_leaf2440_v1/README.md",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 10088,
+        "sha256": "8049d3ebc2321631d6dae1cef60c941d05c9799dbf568baf84cfb5030e6cf171"
+      },
+      {
+        "path": "tests/typed_triangle_canonical_leaf2440_v1/base_observer.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 13535,
+        "sha256": "012a92edd3a8ef9b3a0b020bbe468707235b724162101e769f0ff57d7a08ff17"
+      },
+      {
+        "path": "tests/typed_triangle_canonical_leaf2440_v1/launch.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 7992,
+        "sha256": "8337514fe994ffad27d2def4766c01287097a07d48ba44cd95259313c8c375c7"
+      },
+      {
+        "path": "tests/typed_triangle_canonical_leaf2440_v1/native-source-edits.json",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 224072,
+        "sha256": "b16227597750b130ca3ed0fb8e939ad631f1103ec09aad004dfe7ea4df070b3c"
+      },
+      {
+        "path": "tests/typed_triangle_canonical_leaf2440_v1/native.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 11399,
+        "sha256": "3db3665c5c5437944ef6cb76758adae560cc187ce44af77e42fa29c1a6bedc1e"
+      },
+      {
+        "path": "tests/typed_triangle_canonical_leaf2440_v1/negative.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 19182,
+        "sha256": "00ac865a1f70f251589a278a18bb2436c92b82ed181b2aad8052c29e10dda494"
+      },
+      {
+        "path": "tests/typed_triangle_canonical_leaf2440_v1/observer.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 24104,
+        "sha256": "9eb4df3f74d9eb38e237d8af7e1ad5dbc8d44d66fee45a46624177abb839ec13"
+      },
+      {
+        "path": "tests/typed_triangle_canonical_leaf2440_v1/program.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 35912,
+        "sha256": "531930918b4f48091d3eb7a9d194b6ba772e2914e3da039ceaeaba46cf633e25"
+      },
+      {
+        "path": "tests/typed_triangle_canonical_leaf2440_v1/qualify.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 22560,
+        "sha256": "abd2e163294e7fe415269a8dc463f4032bb119b7d8b4187ac054584ae6b3dccd"
+      },
+      {
+        "path": "tests/typed_triangle_canonical_leaf2440_v1/receiving-edits.json",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 506924,
+        "sha256": "86fcf107fa162d7de7541992190f794050099d6be7058376cc43813c5642d2e7"
+      },
+      {
+        "path": "tests/typed_triangle_canonical_leaf2440_v1/replay.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 11360,
+        "sha256": "efdd86e3672ca6613e2897caa7b99da2d64cbefb38e7d1288bfc6346cbbc548a"
+      },
+      {
+        "path": "tests/typed_triangle_canonical_leaf2440_v1/resources.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 21917,
+        "sha256": "d9d174ba9e894707a98e6cb91887142312fd399487587e59ba02f6103744c984"
+      },
+      {
+        "path": "tests/typed_triangle_canonical_leaf2440_v1/source.py",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 29886,
+        "sha256": "e1d866806d5e967abf196561abd70571f2255a692a83aff617fd66c5f3c1fc26"
+      },
+      {
+        "path": "tests/typed_triangle_canonical_leaf2440_v1/workflow-edits.json",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 269476,
+        "sha256": "5c7fc2e071983e6b2a34c5595c1f5f7c5c2f7c5b60a22b487e38cfa06c4a03ea"
+      },
+      {
+        "path": "tests/typed_triangle_initial_page_v1/workflow-edits.json",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 8424,
+        "sha256": "e4a6af8c95f877e94b5a5f1f1384b37d9e97d30ec59765c65f8623158d3ab31a"
+      },
+      {
+        "path": "tests/typed_triangle_launch_v2/README.md",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 2502,
+        "sha256": "96815d4155304aadc0c9c371dcd6b75aa4e67f98b544df8cc6055362b6631f50"
+      },
+      {
+        "path": "tests/typed_triangle_launch_v2/workflow-edits.json",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 4595,
+        "sha256": "a81e67c85a4276abf376be3a53619f30293d26b8808e489ef4379c88abdb3aab"
+      },
+      {
+        "path": "tests/typed_triangle_reference_budget_v1/workflow-edits.json",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 8962,
+        "sha256": "663f538c17d188de3a5c5cd297cdc68e92bf11c70a0f45c366a468f89779c318"
+      },
+      {
+        "path": "tests/typed_triangle_scoped_complete2487_v1/workflow-edits.json",
+        "ref": "3ca08abaa4d5748ecaed9cd16fc87e9fcd47ce2b",
+        "kind": "fixed",
+        "bytes": 382563,
+        "sha256": "0972a4539d0134592921e0955d651f03ea27d728c1c1e7ef496a7c3bc969323c"
+      },
+      {
+        "path": "tests/scoped_common2778_coexist225_v1/common.py",
+        "ref": "20471eb1eef1d2014fa14971fdf190321e46afd1",
+        "kind": "parent",
+        "bytes": 14848,
+        "sha256": "6ee44df1f504c408b2993cf02a5826aacbf8bcc6dff4ed7a0324687ebe5a6e01"
+      },
+      {
+        "path": "tests/scoped_common2778_coexist225_v1/binding.py",
+        "ref": "20471eb1eef1d2014fa14971fdf190321e46afd1",
+        "kind": "parent",
+        "bytes": 13036,
+        "sha256": "dfdfeba782445d0e8700aa850aa3d402d62c89565a4b6fe83aeb8fd0636e4d0a"
+      },
+      {
+        "path": "tests/typed_triangle_session_groups_v1/negative.py",
+        "ref": "20471eb1eef1d2014fa14971fdf190321e46afd1",
+        "kind": "parent",
+        "bytes": 27841,
+        "sha256": "a265f3c5a99b18799592972cd66ce0beeecafd8c4199021e9057a24b70025f1c"
+      },
+      {
+        "path": "tests/typed_triangle_session_groups_v1/native.py",
+        "ref": "20471eb1eef1d2014fa14971fdf190321e46afd1",
+        "kind": "parent",
+        "bytes": 13391,
+        "sha256": "2ab0b13ad12f783fbee9d5280a181251a69bc62b6976559b20d4bb3e5d0d3136"
+      },
+      {
+        "path": "tests/typed_triangle_session_groups_v1/source.py",
+        "ref": "20471eb1eef1d2014fa14971fdf190321e46afd1",
+        "kind": "parent",
+        "bytes": 23981,
+        "sha256": "5bb41b28f3f8090ba8b8f115892d26d9270e48885cb217c26f133a159a5dfb9e"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_aux_v1/common.py",
+        "ref": "307cdedf3d8b4d02f7d1432a6c341af83e3dfe59",
+        "kind": "parent",
+        "bytes": 11448,
+        "sha256": "462a42e9626f9c15dab8b1be43efbc3aaa4c211dd5e7f2882885354407504a8f"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_aux_v1/cold_binding.py",
+        "ref": "307cdedf3d8b4d02f7d1432a6c341af83e3dfe59",
+        "kind": "parent",
+        "bytes": 13213,
+        "sha256": "9d6b6acd6689505577b15f5a1da489d2a724f8b2b6bd4010993a154e65ca982e"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_aux_v1/native_admission.py",
+        "ref": "307cdedf3d8b4d02f7d1432a6c341af83e3dfe59",
+        "kind": "parent",
+        "bytes": 7144,
+        "sha256": "c6d89188179283e9648120a12144ec62ebf18203c86528f3c3cb162055ebca25"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_aux_v1/binding.py",
+        "ref": "307cdedf3d8b4d02f7d1432a6c341af83e3dfe59",
+        "kind": "parent",
+        "bytes": 4275,
+        "sha256": "2657071ea1c4b357a17607578e64f2efa58686017bf83e0796525d89c2f63bf0"
+      },
+      {
+        "path": "tests/typed_triangle_session_groups_v1/plan.py",
+        "ref": "da46de1c8a805d34a51775a7b6afae8448a6734a",
+        "kind": "parent",
+        "bytes": 8734,
+        "sha256": "4f48137f258cc08c47137109880f3771ef1515f7f7acaa47e51edc314b39ab83"
+      },
+      {
+        "path": "tests/typed_triangle_session_groups_v1/native.py",
+        "ref": "da46de1c8a805d34a51775a7b6afae8448a6734a",
+        "kind": "parent",
+        "bytes": 13391,
+        "sha256": "2ab0b13ad12f783fbee9d5280a181251a69bc62b6976559b20d4bb3e5d0d3136"
+      },
+      {
+        "path": "tests/typed_triangle_session_groups_v1/replay.py",
+        "ref": "da46de1c8a805d34a51775a7b6afae8448a6734a",
+        "kind": "parent",
+        "bytes": 14589,
+        "sha256": "725f2c6f488d90be35d9b0300e9ebc49488932a75a747e19b1857f0e373c9a9e"
+      },
+      {
+        "path": "tests/typed_triangle60011_v2/reference_custody.py",
+        "ref": "da46de1c8a805d34a51775a7b6afae8448a6734a",
+        "kind": "parent",
+        "bytes": 10748,
+        "sha256": "328c85fff080cd9d1114742c73b3f354416b2f55182e10e37fb7be44fed5261e"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_aux_v1/launch.py",
+        "ref": "307cdedf3d8b4d02f7d1432a6c341af83e3dfe59",
+        "kind": "parent",
+        "bytes": 11189,
+        "sha256": "00dccd3cfbe7fb257340357301d09122a47e7ab0d01132b15a1b70d4b97da666"
+      },
+      {
+        "path": "tests/scoped_main_typed_triangle_aux_v1/qualify.py",
+        "ref": "307cdedf3d8b4d02f7d1432a6c341af83e3dfe59",
+        "kind": "parent",
+        "bytes": 17091,
+        "sha256": "3693776ef29bf4b38f32862503e859bef90bd93e58b01c2443f539fdd6c6de5a"
+      },
+      {
+        "path": "tests/typed_triangle_session_groups_v1/source.py",
+        "ref": "307cdedf3d8b4d02f7d1432a6c341af83e3dfe59",
+        "kind": "parent",
+        "bytes": 23981,
+        "sha256": "5bb41b28f3f8090ba8b8f115892d26d9270e48885cb217c26f133a159a5dfb9e"
+      },
+      {
+        "path": ".github/workflows/hia-scoped-main-typed-triangle-cold.yml",
+        "ref": "20471eb1eef1d2014fa14971fdf190321e46afd1",
+        "kind": "parent",
+        "bytes": 29962,
+        "sha256": "a8f69c343aa8e798918e8edf2316f9f34633f72a96d4b97bbdcd4eeae304ec54"
+      },
+      {
+        "path": ".github/workflows/hia-scoped-main-typed-triangle-cold.yml",
+        "ref": "307cdedf3d8b4d02f7d1432a6c341af83e3dfe59",
+        "kind": "parent",
+        "bytes": 29962,
+        "sha256": "a8f69c343aa8e798918e8edf2316f9f34633f72a96d4b97bbdcd4eeae304ec54"
+      },
+      {
+        "path": ".github/workflows/hia-typed-triangle-session-groups2492.yml",
+        "ref": "88a77926b24999c9119588f37fca0f6194cc5ece",
+        "kind": "parent",
+        "bytes": 256151,
+        "sha256": "9ec8a29b48e23dc109acdad2ea40c21564d6d215f2e695740090ae4bc1357124"
+      }
+    ],
+    "source_packet": {
+      "blob": "9426dbb469255b64f8db148513202402e8df60b3",
+      "bytes": 1031223,
+      "sha256": "da588e6e58082cccc7374bf87f52b919de2a73a3ab4ac3d303c47c09445420d9"
+    },
+    "source_peer": {
+      "blob": "30179bcc9cf2010976d61217db6f17ce218d99cc",
+      "bytes": 142064,
+      "sha256": "829b1adf069b287246990e28d9565c4eb932c81281c9e8ba52548c4be920e851",
+      "scope_reused": "Original258 recursive path derivation reused; all20 previously missing files and all current consumer sources freshly read by this reviewer."
+    },
+    "actual_prefix": {
+      "blob": "89734422aad56ebea5aaf13cf608f034c3b8356c",
+      "bytes": 1080429,
+      "sha256": "77bf511cc63d93ff1289989761643d5f3474ddb2a3e5cfbf15b7bfb6c3df8655"
+    }
+  },
+  "store_keys": {
+    "new": "new:<candidate path>",
+    "old": "old:<candidate path>",
+    "fixed": "fixed:<unchanged source path>",
+    "historical": "read:<commit>:<historical path>",
+    "original_roster": "roster",
+    "auxiliary_packet": "auxPacket",
+    "auxiliary_peer": "auxPeer",
+    "actual_prefix": "prefix"
+  },
+  "execution_status": "PASS_COMPLETE_SOURCE_INVENTORY_AND_CASCADE_ONLY",
+  "independent_hosted_JavaScript_executed": true,
+  "Python_executed": false,
+  "native_executed": false,
+  "Torch_executed": false,
+  "public_qualification": "HOLD"
+}

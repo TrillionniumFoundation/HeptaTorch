@@ -217,6 +217,23 @@ def source_check(current_module=None):
             compile(raw,str(ROOT/relative),"exec",dont_inherit=True,optimize=0)
     ledger = inputs.json(HERE / "source-edits.json")
     derivations = physical_derivations(inputs,ledger)
+    repair = ledger["authored_source_repair"]
+    need(repair["path"] == (HERE/"check.py").relative_to(ROOT).as_posix()
+         and repair["original_ref"] == "307cdedf3d8b4d02f7d1432a6c341af83e3dfe59"
+         and repair["original_git_blob"] == "f548c58fb6f926958fa24ea4a53190a42694933c"
+         and repair["original"] == dict(bytes=17991,
+             sha256="97d9d52639b3d6fdbd74f9bc3448286461feb6c5bc508abb4ae08d05cb33af61"),
+         "the complete fixed historical auxiliary source checker before this repair")
+    authored_original = repair["original_text"].encode("utf-8")
+    authored_current = inputs.read(Path(__file__).resolve())
+    authored_proof = inverse(authored_original,authored_current,repair)
+    authored_before,authored_after = definitions(authored_original),definitions(authored_current)
+    need(set(authored_before) == set(authored_after)
+         and all(authored_after[name] == value for name,value in authored_before.items()
+                 if name != "source_check")
+         and complete_definition_inventory(authored_original) == repair["complete_original_definitions"]
+         and complete_definition_inventory(authored_current) == repair["complete_current_definitions"],
+         "the whole source-checker inverse and every other complete original definition")
     workflow = workflow_derivation(inputs,contract)
     original_path = ROOT / "tests/typed_triangle_session_groups_v1/source.py"
     original = common.load(original_path,"typed2877_complete_original_auxiliary_source_guard",
@@ -236,6 +253,12 @@ def source_check(current_module=None):
         codes[name] = common.actual_code(module,path,inputs.read(path))
     codes["common"] = common.actual_code(common,HERE/"common.py",inputs.read(HERE/"common.py"))
     codes["check"] = common.actual_code(current_module,Path(__file__).resolve(),inputs.read(Path(__file__).resolve()))
+    producer_inputs = modules["native_admission"].reference.Inputs()
+    producer_inventory = modules["native_admission"].source_inventory(producer_inputs)
+    need(producer_inventory == before,
+         "the entire original recursive producer inventory is admitted by the complete current source census")
+    for name, fact in producer_inputs.recheck().items():
+        inputs.read(Path(name), fact)
     negative = modules["negative"]
     recipes = negative.domain_fixtures.cases()
     coverage = negative.domain_fixtures.coverage(recipes)
@@ -272,6 +295,8 @@ def source_check(current_module=None):
         status="PASS_COMPLETE_TYPED2877_AUXILIARY_SOURCE_ONLY",
         candidate=contract["candidate"],functions=2877,units=55,
         application_sources=before,complete_original_source_gate=original_proof,
+        complete_actual_recursive_producer_inventory=producer_inventory,
+        complete_authored_source_repair=authored_proof,
         complete_physical_derivations=derivations,complete_workflow_derivation=workflow,
         complete_actual_module_code=codes,actual_auxiliary_predicates=actual_census,
         complete_current_domain_observer=observer,complete_population=recipes,coverage=coverage,
