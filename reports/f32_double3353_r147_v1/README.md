@@ -25,3 +25,7 @@ These are exact16 numerical and lifecycle results for the pinned source and nati
 The additional data-only remote join `1a2877ea425-774e-441a` returned `launch_unknown`. Exact-key reconciliation retained the same ID, and remote metadata reads reported a missing job directory. Its frozen request and all observed records are retained under `unobserved-data-join/`; no output from it is used as evidence, and it has not been replayed. Completed cold, native, reference, comparison, and full custody transport evidence remains independently available.
 
 The earlier local3351 double observation remains a separate historical result. Its unavailable local raw report is not substituted for this independently executed combined3353 observation.
+
+## Completed scoped evidence join
+
+`scoped/report.json` records `PASS_SCOPED_DOUBLE16_ORIGINAL_SOURCE_COLD_NUMERICS_LIFECYCLE_AND_CUSTODY`. The separately frozen V8 verifier consumed 97 complete inputs, checked the complete cold/native/comparator controller inverses, joined every actual process and exact source/image identity, and reconstructed all 43 custody parts again before comparing every recovered original byte. The executed original Python comparator retains its full integer precision for Owner and lifecycle records. All 260 tensor snapshots and 3,640 fields pass on this exact image. The scoped result leaves the global runtime, default selection, and accepted counters unchanged. It uses no output from unobserved remote job441a.
