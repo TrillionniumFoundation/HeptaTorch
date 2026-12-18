@@ -1,5 +1,17 @@
 # 当前 HIA 重写审计
 
+## 当前 exact3434 后继：实际结果与未闭合事项
+
+3434函数 HIA 源与62单元的双冷编译已经成功。122命令 legacy-leaf 应用在固定 PyTorch、两份原生映像、完整字节回读和最终比较中全部通过；官方运行50389022057成功结束，两份归档均完成。完整归档的主机端独立接收仍待完成。
+
+原运行50383691952也已结束：normal99通过；native22与349命令显式保留流程均在原生执行及字节回读后，于实际 PyTorch 兼容比较失败。前者触发原14项 Tensor 字段比较，具体字段尚待完整 pure/reference 原件；后者触发拒绝 backward 后六个梯度绑定保持不变的断言，实际 PyTorch 已出现副作用。应依据实际原值修复 HIA 的布局或执行语义，并保留原失败。
+
+新 canonical91/owned141 源流程通过161命令、162次原入口试验、21次拒绝和72份完整 Owner。其独立原生应用已发布，运行50401253086结果尚未返回。三项原202错误7/1/1也已通过普通构造、调用和释放路径，逐字节保持699024B committed Owner并完成空对象检查；此结果只覆盖相应源模型路径。
+
+证据接收尚有工作：原17缺失window4恢复成功、双来源接收继续进行；原3424的152条完整输入输出已保存；三应用报告接收器在真实大文件容量处拒绝，正在以独立分窗接收器处理，并从原native22/retained归档获取完整纯回读和PyTorch报告以先定位差异。
+
+默认800构建与显式历史profile保持各自的原来源。全量2590原生声明、688导数、17系统的完整闭合仍为0/0/0；完整前端、加速器、分布式、序列化、高阶AD和最终消费者迁移继续开放。详见[当前README](../README.md)、[V74检查点](../reports/continuation-state/checkpoint-v74.json)及[原失败完整记录](../reports/affinity3434_three_application_join_v1/actual-50383691952-terminal/root-actual-failure-findings.json)。
+
 ## Genuine-view gather sharing and lifetime qualification (2026-12-13)
 
 The exact standalone1660 image now passes a new **1,312-case** genuine-view
