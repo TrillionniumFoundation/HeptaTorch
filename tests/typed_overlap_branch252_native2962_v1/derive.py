@@ -18,102 +18,102 @@ def dump(path, value):
     path.write_text(json.dumps(value, sort_keys=True, indent=2) + '\n')
 
 
-HELPERS = '''   def relations(values):
-    tensors=[(x['node'],x['descriptor_words'][40])for x in values]
-    storages=[x['descriptor_words'][27]for x in values]
-    return ([[a==b for b in tensors]for a in tensors],[[a==b for b in storages]for a in storages])
-   def stable_value(value):
-    return (value['node'],value['descriptor_words'][40],value['descriptor_words'][27],
-     value['shape'],value['strides'],value['physical_offset'],value['version'],value['hex'],value['full_storage_hex'])
+HELPERS = '''  def relations(values):
+   tensors=[(x['node'],x['descriptor_words'][40])for x in values]
+   storages=[x['descriptor_words'][27]for x in values]
+   return ([[a==b for b in tensors]for a in tensors],[[a==b for b in storages]for a in storages])
+  def stable_value(value):
+   return (value['node'],value['descriptor_words'][40],value['descriptor_words'][27],
+    value['shape'],value['strides'],value['physical_offset'],value['version'],value['hex'],value['full_storage_hex'])
 '''
 
-FORWARD = '''    need(expected['route']=='branched_direct_view','complete two-view shared-leaf route')
-    for branch_index,view_spec in enumerate(expected['views']):
-     geo=raw_geometry(dtype,view_spec['shape'],view_spec['stride'],view_spec['storage_offset'],capacity)
-     view=call((211,1,1,leaf,wire.Payload(geo),len(geo),0,0),'overlapping-direct-view-%d'%branch_index)['value']
-     need(view>0,'actual overlapping direct view');views.append(view)
-     check_tensor_actual(read_value(view),view_spec,dtype,'entire direct alias geometry')
-     current=view;branch=[]
-     for depth in range(2):
-      clone_index=2*branch_index+depth
-      current=call((60020,1,1,current,0,0,0,0),'clone-%d'%clone_index)['value']
-      need(current>0,'actual nonaliasing typed clone');clones.append(current);branch.append(current)
-      check_tensor_actual(read_value(current),expected['clones'][clone_index],dtype,'observed forward clone including permutation')
-      need(call((60025,1,8,current,0,0,0,0),'retain-%d'%clone_index)['value']==1,'actual clone retain')
-      need(call((60025,1,9,current,0,0,0,0),'retained-query-%d'%clone_index,True)['value']==1,'retained flag and complete readonly Owner')
-     branches.append(branch)
-    need(len(views)==2 and len(set(views))==2 and len(clones)==4,'two distinct actual view handles and four clones')
-    targets=[leaf,*clones];target_names=expected['target_names']
-    input_tokens=[leaf,*views,*clones]
-    input_before=[read_value(token)for token in input_tokens]
-    input_tensor_before,input_storage_before=relations(input_before)
-    need(input_tensor_before==expected['input_same_tensor_identity_before']and input_storage_before==expected['input_storage_cdata_identity_before'],'all actual seven-input Tensor and StorageImpl relations')
-    for j,target in enumerate(targets):
+FORWARD = '''   need(expected['route']=='branched_direct_view','complete two-view shared-leaf route')
+   for branch_index,view_spec in enumerate(expected['views']):
+    geo=raw_geometry(dtype,view_spec['shape'],view_spec['stride'],view_spec['storage_offset'],capacity)
+    view=call((211,1,1,leaf,wire.Payload(geo),len(geo),0,0),'overlapping-direct-view-%d'%branch_index)['value']
+    need(view>0,'actual overlapping direct view');views.append(view)
+    check_tensor_actual(read_value(view),view_spec,dtype,'entire direct alias geometry')
+    current=view;branch=[]
+    for depth in range(2):
+     clone_index=2*branch_index+depth
+     current=call((60020,1,1,current,0,0,0,0),'clone-%d'%clone_index)['value']
+     need(current>0,'actual nonaliasing typed clone');clones.append(current);branch.append(current)
+     check_tensor_actual(read_value(current),expected['clones'][clone_index],dtype,'observed forward clone including permutation')
+     need(call((60025,1,8,current,0,0,0,0),'retain-%d'%clone_index)['value']==1,'actual clone retain')
+     need(call((60025,1,9,current,0,0,0,0),'retained-query-%d'%clone_index,True)['value']==1,'retained flag and complete readonly Owner')
+    branches.append(branch)
+   need(len(views)==2 and len(set(views))==2 and len(clones)==4,'two distinct actual view handles and four clones')
+   targets=[leaf,*clones];target_names=expected['target_names']
+   input_tokens=[leaf,*views,*clones]
+   input_before=[read_value(token)for token in input_tokens]
+   input_tensor_before,input_storage_before=relations(input_before)
+   need(input_tensor_before==expected['input_same_tensor_identity_before']and input_storage_before==expected['input_storage_cdata_identity_before'],'all actual seven-input Tensor and StorageImpl relations')
+   for j,target in enumerate(targets):
+    family=60020 if j==0 else 60025
+    need(call((family,1,3,target,0,0,0,0),'initial-null-gradient-%d'%j)['value']==0,'all initial gradients are absent')
+   observations=[];last_tokens=[None]*5
+   for step in expected['steps']:
+    i=step['index'];branch_index=step['branch_index']
+    before_values=[None if token is None else read_value(token)for token in last_tokens]
+    for j,(actual,wanted)in enumerate(zip(before_values,step['gradients_before'])):
+     need((actual is None)==(wanted is None),'exact gradient nullability before backward')
+     if actual is not None:check_tensor_actual(actual,wanted,dtype,'before step%d gradient%d'%(i,j))
+    need(call((60025,1,2,branches[branch_index][-1],seeds[i],1,0,0),'backward-%d'%i)['value']==1,'actual selected-branch retained backward')
+    observed=[];current_tokens=[]
+    for j,(target,wanted)in enumerate(zip(targets,step['gradients'])):
      family=60020 if j==0 else 60025
-     need(call((family,1,3,target,0,0,0,0),'initial-null-gradient-%d'%j)['value']==0,'all initial gradients are absent')
-    observations=[];last_tokens=[None]*5
-    for step in expected['steps']:
-     i=step['index'];branch_index=step['branch_index']
-     before_values=[None if token is None else read_value(token)for token in last_tokens]
-     for j,(actual,wanted)in enumerate(zip(before_values,step['gradients_before'])):
-      need((actual is None)==(wanted is None),'exact gradient nullability before backward')
-      if actual is not None:check_tensor_actual(actual,wanted,dtype,'before step%d gradient%d'%(i,j))
-     need(call((60025,1,2,branches[branch_index][-1],seeds[i],1,0,0),'backward-%d'%i)['value']==1,'actual selected-branch retained backward')
-     observed=[];current_tokens=[]
-     for j,(target,wanted)in enumerate(zip(targets,step['gradients'])):
+     token=call((family,1,3,target,0,0,0,0),'gradient-%d-%d'%(i,j))['value']
+     if wanted is None:
+      need(token==0,'unvisited gradient remains absent');observed.append(None);current_tokens.append(None)
+     else:
+      need(token>0,'actual bound gradient');held.append(token);current_tokens.append(token)
+      held_labels.append(dict(step=i,target_index=j,target=target_names[j]))
+      actual=read_value(token);check_tensor_actual(actual,wanted,dtype,'step%d gradient%d'%(i,j));observed.append(actual)
+    need([v is not None for v in observed]==step['gradient_presence'],'all five gradient target presence states')
+    for j in step['unvisited_targets']:
+     need((observed[j]is None)==(before_values[j]is None),'unvisited branch nullability unchanged')
+     if observed[j]is not None:need(stable_value(observed[j])==stable_value(before_values[j]),'unvisited actual Tensor incarnation, storage, all words, geometry and Version unchanged')
+    need(held_labels==step['held_labels'],'all actual held observations preserve target identity and order')
+    held_observed=[read_value(token)for token in held]
+    need(len(held_observed)==len(step['held']),'every original held gradient is present')
+    for j,(actual,wanted)in enumerate(zip(held_observed,step['held'])):check_tensor_actual(actual,wanted,dtype,'step%d held%d'%(i,j))
+    tensor_alias,storage_alias=relations(held_observed)
+    need(tensor_alias==step['same_tensor_identity']and storage_alias==step['same_storage_cdata_identity'],'all actual held tensor incarnations and StorageImpl identities')
+    record=dict(index=i,branch_index=branch_index,gradients_before=before_values,gradients=observed,gradient_presence=[v is not None for v in observed],held=held_observed,held_labels=list(held_labels),same_tensor_identity=tensor_alias,same_storage_cdata_identity=storage_alias,original_reference_data_ptr_identity=step['same_storage_identity'],unvisited_branch_unchanged=True)
+    last_tokens=current_tokens
+    if step.get('cleared'):
+     for j,target in enumerate(targets):
       family=60020 if j==0 else 60025
-      token=call((family,1,3,target,0,0,0,0),'gradient-%d-%d'%(i,j))['value']
-      if wanted is None:
-       need(token==0,'unvisited gradient remains absent');observed.append(None);current_tokens.append(None)
-      else:
-       need(token>0,'actual bound gradient');held.append(token);current_tokens.append(token)
-       held_labels.append(dict(step=i,target_index=j,target=target_names[j]))
-       actual=read_value(token);check_tensor_actual(actual,wanted,dtype,'step%d gradient%d'%(i,j));observed.append(actual)
-     need([v is not None for v in observed]==step['gradient_presence'],'all five gradient target presence states')
-     for j in step['unvisited_targets']:
-      need((observed[j]is None)==(before_values[j]is None),'unvisited branch nullability unchanged')
-      if observed[j]is not None:need(stable_value(observed[j])==stable_value(before_values[j]),'unvisited actual Tensor incarnation, storage, all words, geometry and Version unchanged')
-     need(held_labels==step['held_labels'],'all actual held observations preserve target identity and order')
-     held_observed=[read_value(token)for token in held]
-     need(len(held_observed)==len(step['held']),'every original held gradient is present')
-     for j,(actual,wanted)in enumerate(zip(held_observed,step['held'])):check_tensor_actual(actual,wanted,dtype,'step%d held%d'%(i,j))
-     tensor_alias,storage_alias=relations(held_observed)
-     need(tensor_alias==step['same_tensor_identity']and storage_alias==step['same_storage_cdata_identity'],'all actual held tensor incarnations and StorageImpl identities')
-     record=dict(index=i,branch_index=branch_index,gradients_before=before_values,gradients=observed,gradient_presence=[v is not None for v in observed],held=held_observed,held_labels=list(held_labels),same_tensor_identity=tensor_alias,same_storage_cdata_identity=storage_alias,original_reference_data_ptr_identity=step['same_storage_identity'],unvisited_branch_unchanged=True)
-     last_tokens=current_tokens
-     if step.get('cleared'):
-      for j,target in enumerate(targets):
-       family=60020 if j==0 else 60025
-       need(call((family,1,4,target,0,0,0,0),'clear-gradient-%d'%j)['value']==1,'original complete gradient clear sequence')
-      for j,target in enumerate(targets):
-       family=60020 if j==0 else 60025
-       need(call((family,1,3,target,0,0,0,0),'verify-null-after-clear-%d'%j)['value']==0,'every leaf and retained clone gradient actually cleared')
-      last_tokens=[None]*5
-      after_clear=[read_value(token)for token in held]
-      for j,(actual,wanted)in enumerate(zip(after_clear,step['held_after_clear'])):check_tensor_actual(actual,wanted,dtype,'clear held%d'%j)
-      need([stable_value(v)for v in after_clear]==[stable_value(v)for v in held_observed],'clearing all five gradients preserves every held allocation and Version')
-      record.update(cleared=True,held_after_clear=after_clear,gradients_after_clear=[None]*5)
-     observations.append(record)
+      need(call((family,1,4,target,0,0,0,0),'clear-gradient-%d'%j)['value']==1,'original complete gradient clear sequence')
+     for j,target in enumerate(targets):
+      family=60020 if j==0 else 60025
+      need(call((family,1,3,target,0,0,0,0),'verify-null-after-clear-%d'%j)['value']==0,'every leaf and retained clone gradient actually cleared')
+     last_tokens=[None]*5
+     after_clear=[read_value(token)for token in held]
+     for j,(actual,wanted)in enumerate(zip(after_clear,step['held_after_clear'])):check_tensor_actual(actual,wanted,dtype,'clear held%d'%j)
+     need([stable_value(v)for v in after_clear]==[stable_value(v)for v in held_observed],'clearing all five gradients preserves every held allocation and Version')
+     record.update(cleared=True,held_after_clear=after_clear,gradients_after_clear=[None]*5)
+    observations.append(record)
 '''
 
-FINAL = '''    held_final=[read_value(token)for token in held]
-    need(len(held_final)==11 and held_labels==expected['held_labels_final'],'all eleven final held observations')
-    for j,(actual,wanted)in enumerate(zip(held_final,expected['held_final'])):check_tensor_actual(actual,wanted,dtype,'final held%d'%j)
-    final_tensor_alias,final_storage_alias=relations(held_final)
-    need(final_tensor_alias==expected['held_final_same_tensor_identity']and final_storage_alias==expected['held_final_same_storage_cdata_identity'],'complete final held Tensor and StorageImpl identities')
-    final_leaf=read_value(leaf);check_tensor_actual(final_leaf,expected['leaf_after'],dtype,'immutable complete leaf after all backwards')
-    final_seeds=[read_value(token)for token in seeds]
-    for j,(actual,wanted)in enumerate(zip(final_seeds,expected['seeds_after'])):check_tensor_actual(actual,wanted,dtype,'immutable complete seed%d'%j)
-    final_clones=[read_value(token)for token in clones]
-    for j,(actual,wanted)in enumerate(zip(final_clones,expected['clones_after'])):check_tensor_actual(actual,wanted,dtype,'immutable complete clone%d'%j)
-    final_views=[read_value(token)for token in views]
-    for j,(actual,wanted)in enumerate(zip(final_views,expected['views_after'])):check_tensor_actual(actual,wanted,dtype,'immutable complete view%d'%j)
-    input_after=[final_leaf,*final_views,*final_clones]
-    input_tensor_after,input_storage_after=relations(input_after)
-    need(input_tensor_after==expected['input_same_tensor_identity_after']==input_tensor_before and input_storage_after==expected['input_storage_cdata_identity_after']==input_storage_before,'all original seven-input identities unchanged')
-    for i,token in enumerate(reversed(held)):call((147,1,5,token,0,0,0,0),'release-held-%d'%i)
-    for i,token in enumerate(reversed(clones)):call((60025,1,7,token,0,0,0,0),'release-clone-%d'%i)
-    for i,view in enumerate(reversed(views)):call((211,1,4,view,0,0,0,0),'release-view-%d'%i)
+FINAL = '''   held_final=[read_value(token)for token in held]
+   need(len(held_final)==11 and held_labels==expected['held_labels_final'],'all eleven final held observations')
+   for j,(actual,wanted)in enumerate(zip(held_final,expected['held_final'])):check_tensor_actual(actual,wanted,dtype,'final held%d'%j)
+   final_tensor_alias,final_storage_alias=relations(held_final)
+   need(final_tensor_alias==expected['held_final_same_tensor_identity']and final_storage_alias==expected['held_final_same_storage_cdata_identity'],'complete final held Tensor and StorageImpl identities')
+   final_leaf=read_value(leaf);check_tensor_actual(final_leaf,expected['leaf_after'],dtype,'immutable complete leaf after all backwards')
+   final_seeds=[read_value(token)for token in seeds]
+   for j,(actual,wanted)in enumerate(zip(final_seeds,expected['seeds_after'])):check_tensor_actual(actual,wanted,dtype,'immutable complete seed%d'%j)
+   final_clones=[read_value(token)for token in clones]
+   for j,(actual,wanted)in enumerate(zip(final_clones,expected['clones_after'])):check_tensor_actual(actual,wanted,dtype,'immutable complete clone%d'%j)
+   final_views=[read_value(token)for token in views]
+   for j,(actual,wanted)in enumerate(zip(final_views,expected['views_after'])):check_tensor_actual(actual,wanted,dtype,'immutable complete view%d'%j)
+   input_after=[final_leaf,*final_views,*final_clones]
+   input_tensor_after,input_storage_after=relations(input_after)
+   need(input_tensor_after==expected['input_same_tensor_identity_after']==input_tensor_before and input_storage_after==expected['input_storage_cdata_identity_after']==input_storage_before,'all original seven-input identities unchanged')
+   for i,token in enumerate(reversed(held)):call((147,1,5,token,0,0,0,0),'release-held-%d'%i)
+   for i,token in enumerate(reversed(clones)):call((60025,1,7,token,0,0,0,0),'release-clone-%d'%i)
+   for i,view in enumerate(reversed(views)):call((211,1,4,view,0,0,0,0),'release-view-%d'%i)
 '''
 
 
@@ -165,6 +165,10 @@ def derive(observer, bound, reference, compressed, reader, population):
     reference_data, population_data = json.loads(reference), json.loads(population)
     rows = verifier.verify(reference_data, population_data)
     assert rows is reference_data['cases'] and len(rows) == 252
+    return _construct_sources(observer, bound, reference, compressed, reader, population)
+
+
+def _construct_sources(observer, bound, reference, compressed, reader, population):
     source = Derivation(observer)
     old_tree = ast.parse(observer)
     old_text = observer.decode('ascii')
@@ -186,12 +190,12 @@ def derive(observer, bound, reference, compressed, reader, population):
  return [dict(id=row['id'],dtype=row['dtype'],population=row['dtype'],original_row=i,original_reference_status=report['status'],expected=row)for i,row in enumerate(rows)]'''.replace('REFERENCE_PIN', repr(pin(reference)))
     source.change('complete-reference-plan', ast.get_source_segment(old_text, old_plan), plan)
     source.change('branch-owned-object-lists', 'events=[];held=[];clones=[];seeds=[]', 'events=[];held=[];clones=[];seeds=[];views=[];branches=[];held_labels=[]')
-    source.change('actual-identity-relations', "   def read_value(token):\n    memory,_=owner('observe-value');return tensor(memory,token)\n", "   def read_value(token):\n    memory,_=owner('observe-value');return tensor(memory,token)\n" + HELPERS)
-    start = source.text.index('    view=None;current=leaf\n')
-    end = source.text.index('    held_final=[read_value(token)for token in held]\n', start)
+    source.change('actual-identity-relations', "  def read_value(token):\n   memory,_=owner('observe-value');return tensor(memory,token)\n", "  def read_value(token):\n   memory,_=owner('observe-value');return tensor(memory,token)\n" + HELPERS)
+    start = source.text.index('   view=None;current=leaf\n')
+    end = source.text.index('   held_final=[read_value(token)for token in held]\n', start)
     source.change('two-branches-and-five-gradient-lifecycle', source.text[start:end], FORWARD)
-    start = source.text.index('    held_final=[read_value(token)for token in held]\n')
-    end = source.text.index("    call((211,1,4,leaf,0,0,0,0),'release-leaf')", start)
+    start = source.text.index('   held_final=[read_value(token)for token in held]\n')
+    end = source.text.index("   call((211,1,4,leaf,0,0,0,0),'release-leaf')", start)
     source.change('complete-final-identities-and-release-two-views', source.text[start:end], FINAL)
     source.change('result-five-targets', 'final_view=final_view,final_live_object_counts=counts', 'final_views=final_views,held_labels=held_labels,input_same_tensor_identity_before=input_tensor_before,input_storage_cdata_identity_before=input_storage_before,input_same_tensor_identity_after=input_tensor_after,input_storage_cdata_identity_after=input_storage_after,hook_callback_execution_qualified=False,final_live_object_counts=counts')
     source.change('explicit-gradient-comparison-scope', 'complete_fixed_reference_environment_verified_here=False,full_pytorch_rewrite_complete=False', 'complete_fixed_reference_environment_verified_here=False,hook_callback_execution_qualified=False,original168_qualification_granted=False,full_pytorch_rewrite_complete=False')
