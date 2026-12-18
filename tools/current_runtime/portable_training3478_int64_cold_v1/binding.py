@@ -8,7 +8,7 @@ import sys
 import types
 
 HERE = Path(__file__).resolve().parent
-CUSTODY_SHA256 = "121fecc58ddfcb80fd7fd913f3d353fb59b54d3174bddff76f1c89de86cb57dd"
+CUSTODY_SHA256 = "f0e404c1ccb696eda9ae59445a5604dd144e7bb05f7d8f3892eb2641fff69b7e"
 PROFILE_NAME = "portable3478_int64_source_derived_cold"
 
 
@@ -25,6 +25,21 @@ def custody():
 
 def exact_int(K, value, expected, label):
     K.need(type(value) is int and value == expected, label)
+
+
+def check_creation_receipt(K, value):
+    K.need(set(value) == {"schema", "requested_umask", "inherited_umask", "mask_before_restore",
+                         "observed_restored_umask", "original_argv_restored", "backend_returned_normally"},
+           "complete dedicated process creation receipt")
+    K.need(value["schema"] == "heptatorch.e891.cold-creation-mode-receipt.v1", "creation receipt schema")
+    for name in ("requested_umask", "mask_before_restore"):
+        exact_int(K, value[name], 0o022, "exact creation mask: " + name)
+    K.need(type(value["inherited_umask"]) is int and 0 <= value["inherited_umask"] <= 0o777,
+           "actual original process umask")
+    exact_int(K, value["observed_restored_umask"], value["inherited_umask"], "actual restored original umask")
+    K.need(value["original_argv_restored"] is True and value["backend_returned_normally"] is True,
+           "original argv restored after complete backend")
+    return value
 
 
 def original_reader(K, parent_consumer, expected_lock):
@@ -82,6 +97,9 @@ def bind(directory, source_package, expected_source_report_sha256, expected_succ
     for field in ("native_executed", "Torch_executed", "runtime_qualified", "component_numerical_qualification_transferred", "full_pytorch_rewrite_complete", "objects_reused", "historical_parent_receipts_used_as_current_physical_evidence", "retained_compiler_or_linker_rebuilt", "native_application_executed", "double_cold_qualified", "original876_35_F64_qualified", "full_argument_domain_qualification"):
         K.need(top[field] is False, "independent build-only scope: " + field)
     B = K.load(HERE / "build.py", "e891_complete_fixed_build_context")
+    K.need(K.same(top["creation_policy"], B.CREATION_POLICY), "entire fixed dedicated-process creation policy")
+    creation_raw, creation_record = K.read(directory / "provenance/creation-policy.json", mode=0o644)
+    creation = check_creation_receipt(K, K.parse_json(creation_raw))
     context, derived, original_raw = context_from_top(K, B, top, source_package, expected_source_report_sha256, expected_successor_report_sha256, expected_lock_sha256)
     p = {name: Path(value) for name, value in context["paths"].items()}
     prepared = p["prepared"]
@@ -155,6 +173,7 @@ def bind(directory, source_package, expected_source_report_sha256, expected_succ
         K.need(K.same(current, saved) and K.same(current, child), "all complete source results equal before, after and now")
     plan = K.parse_json(K.read(directory / "provenance/plan.json")[0])
     K.need(plan["schema"] == "heptatorch.portable3478-int64.cold-plan.v1" and plan["status"] == "SOURCE_PLAN_ONLY_NATIVE_NOT_STARTED" and plan["profile"] == K.PROFILE and K.same(plan["source"], K.SOURCE) and K.same(plan["parent_source"], K.PARENT_SOURCE) and K.same(plan["context"], context), "entire fixed profile and original execution context")
+    K.need(K.same(plan["creation_policy"], B.CREATION_POLICY), "exact original source and tool creation policy")
     expected = B.command_plan(context, directory, plan["python_argv0"])
     for name in ("commands", "original_builder_argv", "cwd"):
         K.need(K.same(plan[name], expected[name]), "complete fixed original execution plan: " + name)
@@ -179,7 +198,7 @@ def bind(directory, source_package, expected_source_report_sha256, expected_succ
         K.need(type(row["free_bytes"]) is int and row["free_bytes"] >= required and row["passed"] is True, "actual disk admission with no reduced threshold")
     ending, _, _ = context_from_top(K, B, top, source_package, expected_source_report_sha256, expected_successor_report_sha256, expected_lock_sha256)
     K.need(K.same(ending, context) and K.same(before, K.census(directory)), "all complete source inputs and cold originals retain their actual physical identities")
-    return {"schema": "heptatorch.portable3478-int64.full-cold-binding.v1", "status": "PASS_COMPLETE_SOURCE_DERIVED_E891_COLD_BINDING", "profile": K.PROFILE, "build_report": top_record, "source": K.SOURCE, "parent_source": K.PARENT_SOURCE, "native_sha256": native["native_sha256"], "functions": 3478, "units": 30, "native_compile_and_link_processes": 31, "source_input_count": 77, "original_direct_roles": 33, "successor_producer_inputs": 18, "actual_successor_admission_callees": 193, "complete_source_replay": current, "complete_native_artifact_binding": native, "complete_support": support, "original_outer_processes": original_processes, "explicit_source_replay_processes": replay_processes, "whole_builder_inverse": proof, "whole_artifact_reader_inverse": reader_inverse, "consumer_inputs": consumer_inputs, "entire_current_source_context": context, "whole_cold_census": before, "historical_parent_binding_executed": False, "historical_qualification_transferred": False, "runtime_qualified": False, "original876_35_F64_qualified": False, "full_argument_domain_qualification": False}
+    return {"schema": "heptatorch.portable3478-int64.full-cold-binding.v1", "status": "PASS_COMPLETE_SOURCE_DERIVED_E891_COLD_BINDING", "profile": K.PROFILE, "build_report": top_record, "source": K.SOURCE, "parent_source": K.PARENT_SOURCE, "native_sha256": native["native_sha256"], "functions": 3478, "units": 30, "native_compile_and_link_processes": 31, "source_input_count": 77, "original_direct_roles": 33, "successor_producer_inputs": 18, "actual_successor_admission_callees": 193, "complete_source_replay": current, "creation_policy_record": creation_record, "complete_creation_policy": creation, "complete_native_artifact_binding": native, "complete_support": support, "original_outer_processes": original_processes, "explicit_source_replay_processes": replay_processes, "whole_builder_inverse": proof, "whole_artifact_reader_inverse": reader_inverse, "consumer_inputs": consumer_inputs, "entire_current_source_context": context, "whole_cold_census": before, "historical_parent_binding_executed": False, "historical_qualification_transferred": False, "runtime_qualified": False, "original876_35_F64_qualified": False, "full_argument_domain_qualification": False}
 
 
 def pair(first, second, source_package, first_parent_report, first_successor_report, second_parent_report, second_successor_report, expected_lock):

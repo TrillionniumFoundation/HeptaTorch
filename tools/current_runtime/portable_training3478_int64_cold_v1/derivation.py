@@ -59,7 +59,7 @@ def transform(original, changes):
 def derive_custody(original):
     need(pin(original) == PREVIOUS_CUSTODY, "entire unchanged a7 custody source")
     parent_line = 'SOURCE = {"bytes": 11522765, "sha256": "a7d96720b8d61387df347ca8c3508c64512d99fe0d51430f5ed802adddf595a1"}'
-    after_line = 'PARENT_SOURCE = {"bytes": 11522765, "sha256": "a7d96720b8d61387df347ca8c3508c64512d99fe0d51430f5ed802adddf595a1"}\nSOURCE = {"bytes": 11523263, "sha256": "e8910472b0e8d32a9881ddd00184fcbb93196810ffcd6bb592bcb814c4c8a921"}\nPARENT_CONSUMER_LOCK = "939f56c31888721ef3f8a2de93c5976e01adfca88b3199b78cc13e6d0a366a7f"\nSUCCESSOR_SOURCE_LOCK = "bd9ee65324e2e175c111776d123984c9a84c6cd4d9b34ff55a80ffc827fda6fe"'
+    after_line = 'PARENT_SOURCE = {"bytes": 11522765, "sha256": "a7d96720b8d61387df347ca8c3508c64512d99fe0d51430f5ed802adddf595a1"}\nSOURCE = {"bytes": 11523263, "sha256": "e8910472b0e8d32a9881ddd00184fcbb93196810ffcd6bb592bcb814c4c8a921"}\nPARENT_CONSUMER_LOCK = "939f56c31888721ef3f8a2de93c5976e01adfca88b3199b78cc13e6d0a366a7f"\nSUCCESSOR_SOURCE_LOCK = "2d340982d5728954448d6bcba73c882a38ed605c60d112e52b4669e0d377f828"'
     derived, proof = transform(original, [
         (parent_line, after_line, 1),
         ('PROFILE = "SOURCE_DERIVED_FRESH_COLD_3478"', 'PROFILE = "SOURCE_DERIVED_FRESH_COLD_3478_INT64_ARGUMENT"', 1),

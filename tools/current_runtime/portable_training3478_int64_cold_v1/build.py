@@ -12,11 +12,12 @@ import traceback
 import types
 
 HERE = Path(__file__).resolve().parent
-CUSTODY_SHA256 = "121fecc58ddfcb80fd7fd913f3d353fb59b54d3174bddff76f1c89de86cb57dd"
-SUCCESSOR_COMMON = {"bytes": 12091, "sha256": "62dea9fff5d7925f97f384a12b6e74bf41621dbc868aa6787cd79efe6091bc98"}
+CUSTODY_SHA256 = "f0e404c1ccb696eda9ae59445a5604dd144e7bb05f7d8f3892eb2641fff69b7e"
+SUCCESSOR_COMMON = {"bytes": 12164, "sha256": "03a9648848f924eab56c189dbd779c0981e92e4ffb5a9a3c83b08ef8041099e4"}
 DISK_FLOOR_BYTES = 20 * (1 << 30)
 WORK_RESERVE_BYTES = 1 << 30
 INITIAL_FREE_BYTES = DISK_FLOOR_BYTES + WORK_RESERVE_BYTES
+CREATION_POLICY = {"file_creation_umask": 0o022, "scope": "dedicated_cold_backend_process", "restore_original_in_finally": True}
 
 
 def custody():
@@ -139,8 +140,29 @@ def preflight(args):
         path = Path(value)
         K.need(not output.is_relative_to(path) and not path.is_relative_to(output), "fresh cold is outside every immutable source input")
     _, python_record = K.read(Path(sys.executable).resolve(strict=True))
-    plan = {"schema": "heptatorch.portable3478-int64.cold-plan.v1", "status": "SOURCE_PLAN_ONLY_NATIVE_NOT_STARTED", "profile": K.PROFILE, "source": K.SOURCE, "parent_source": K.PARENT_SOURCE, "context": context, "python_argv0": sys.executable, "python_executable": python_record, **command_plan(context, output, sys.executable), "units": 30, "planned_native_compile_and_link_processes": 31, "original_native_tool_timeout_seconds": 120, "original_disk_floor_bytes": DISK_FLOOR_BYTES, "initial_work_reserve_bytes": WORK_RESERVE_BYTES, "required_initial_free_bytes": INITIAL_FREE_BYTES, "current_disk_admission": disk_result(shutil.disk_usage(output.parent).free, True), "full_source_replay_performed_by_this_plan": False, "compiler_executed": False, "native_application_executed": False, "Torch_executed": False, "historical_parent_binding_executed": False, "historical_qualification_transferred": False, "runtime_qualified": False}
+    plan = {"schema": "heptatorch.portable3478-int64.cold-plan.v1", "status": "SOURCE_PLAN_ONLY_NATIVE_NOT_STARTED", "profile": K.PROFILE, "source": K.SOURCE, "parent_source": K.PARENT_SOURCE, "context": context, "creation_policy": CREATION_POLICY, "python_argv0": sys.executable, "python_executable": python_record, **command_plan(context, output, sys.executable), "units": 30, "planned_native_compile_and_link_processes": 31, "original_native_tool_timeout_seconds": 120, "original_disk_floor_bytes": DISK_FLOOR_BYTES, "initial_work_reserve_bytes": WORK_RESERVE_BYTES, "required_initial_free_bytes": INITIAL_FREE_BYTES, "current_disk_admission": disk_result(shutil.disk_usage(output.parent).free, True), "full_source_replay_performed_by_this_plan": False, "compiler_executed": False, "native_application_executed": False, "Torch_executed": False, "historical_parent_binding_executed": False, "historical_qualification_transferred": False, "runtime_qualified": False}
     return plan, derived, original
+
+
+def run_backend(K, backend, argv):
+    """Set creation policy only in this dedicated process and restore on all exits."""
+    original_argv = sys.argv
+    original_umask = os.umask(0o022)
+    try:
+        sys.argv = argv
+        backend.main()
+    finally:
+        try:
+            active_umask = os.umask(original_umask)
+        finally:
+            sys.argv = original_argv
+    observed_restored_umask = os.umask(original_umask)
+    K.need(active_umask == 0o022 and observed_restored_umask == original_umask and sys.argv is original_argv,
+           "actual dedicated creation policy and original process state restored")
+    return {"schema": "heptatorch.e891.cold-creation-mode-receipt.v1", "requested_umask": 0o022,
+            "inherited_umask": original_umask, "mask_before_restore": active_umask,
+            "observed_restored_umask": observed_restored_umask,
+            "original_argv_restored": True, "backend_returned_normally": True}
 
 
 def execute(args):
@@ -213,16 +235,12 @@ def execute(args):
         K.need(native_binding is not None and set(source_processes) == set(support_results) == {"before", "after"} and K.same(source_results["before"], source_results["after"]) and K.same(support_results["before"], support_results["after"]), "all complete before/after predicates actually consumed")
         K.save(out / "provenance/closure-after.json", ending)
         record = lambda path: K.read(path)[1]
-        return {"profile": K.PROFILE, "consumer_package": str(HERE), "consumer_lock_sha256": context["consumer_lock_sha256"], "consumer_inputs_before": context["consumer_inputs"], "consumer_inputs_after": ending["consumer_inputs"], "source_package": p["source_package"], "source_lock_sha256": K.SOURCE_LOCK, "source_report_sha256": context["parent_report_sha256"], "prepared_source_root": p["prepared"], "parent_consumer_package": p["parent_consumer"], "successor_consumer_package": p["successor_consumer"], "successor_source_root": p["successor_prepared"], "successor_module_root": p["successor_module"], "successor_source_report_sha256": context["successor_report_sha256"], "successor_source_lock_sha256": K.SUCCESSOR_SOURCE_LOCK, "complete_source_closure_files": 77, "complete_successor_producer_files": 18, "actual_successor_admission_callees": 193, "source_replay_processes": source_processes, "disk_observations": observations, "complete_artifact_binding": record(out / "native-artifact-binding.json"), "executed_builder": record(out / "provenance/derived-builder.py"), "builder_derivation": record(out / "provenance/builder-inverse.json"), "artifact_reader_derivation": record(out / "provenance/artifact-reader-inverse.json"), "original_builder_context": record(original_path), "parent_aggregate": record(out / "parent-aggregate.hepta"), "successor_source_admission": record(Path(p["successor_prepared"]) / "report.json"), "successor_support_before": record(out / "e891-support-before.json"), "successor_support_after": record(out / "e891-support-after.json"), "closure_before": record(out / "provenance/closure-before.json"), "closure_after": record(out / "provenance/closure-after.json"), "historical_parent_native_binding": "NOT_EXECUTED_NOT_TRANSFERRED", "historical_parent_binding_executed": False, "historical_parent_receipts_used_as_current_physical_evidence": False, "retained_compiler_or_linker_rebuilt": False, "native_compile_and_link_processes_executed": 31, "native_application_executed": False, "double_cold_qualified": False, "original876_35_F64_qualified": False, "full_argument_domain_qualification": False}
+        return {"profile": K.PROFILE, "creation_policy": CREATION_POLICY, "consumer_package": str(HERE), "consumer_lock_sha256": context["consumer_lock_sha256"], "consumer_inputs_before": context["consumer_inputs"], "consumer_inputs_after": ending["consumer_inputs"], "source_package": p["source_package"], "source_lock_sha256": K.SOURCE_LOCK, "source_report_sha256": context["parent_report_sha256"], "prepared_source_root": p["prepared"], "parent_consumer_package": p["parent_consumer"], "successor_consumer_package": p["successor_consumer"], "successor_source_root": p["successor_prepared"], "successor_module_root": p["successor_module"], "successor_source_report_sha256": context["successor_report_sha256"], "successor_source_lock_sha256": K.SUCCESSOR_SOURCE_LOCK, "complete_source_closure_files": 77, "complete_successor_producer_files": 18, "actual_successor_admission_callees": 193, "source_replay_processes": source_processes, "disk_observations": observations, "complete_artifact_binding": record(out / "native-artifact-binding.json"), "executed_builder": record(out / "provenance/derived-builder.py"), "builder_derivation": record(out / "provenance/builder-inverse.json"), "artifact_reader_derivation": record(out / "provenance/artifact-reader-inverse.json"), "original_builder_context": record(original_path), "parent_aggregate": record(out / "parent-aggregate.hepta"), "successor_source_admission": record(Path(p["successor_prepared"]) / "report.json"), "successor_support_before": record(out / "e891-support-before.json"), "successor_support_after": record(out / "e891-support-after.json"), "closure_before": record(out / "provenance/closure-before.json"), "closure_after": record(out / "provenance/closure-after.json"), "historical_parent_native_binding": "NOT_EXECUTED_NOT_TRANSFERRED", "historical_parent_binding_executed": False, "historical_parent_receipts_used_as_current_physical_evidence": False, "retained_compiler_or_linker_rebuilt": False, "native_compile_and_link_processes_executed": 31, "native_application_executed": False, "double_cold_qualified": False, "original876_35_F64_qualified": False, "full_argument_domain_qualification": False}
 
     backend.__dict__.update(_PORTABLE_BEGIN=begin, _PORTABLE_SOURCE_BINDING=source_binding, _PORTABLE_FLOOR=floor, _PORTABLE_FULL_NATIVE_CHECK=artifact_binding, _PORTABLE_REPORT=additional, _PORTABLE_BUILDER_PATH=HERE / "build.py", _E891_APPLY_SOURCE=apply_source, _E891_SUPPORT=check_support)
     exec(compile(derived, str(original_path) + ":explicit-e891-fresh-cold", "exec", dont_inherit=True, optimize=0), backend.__dict__)
-    original_argv = sys.argv
-    sys.argv = plan["original_builder_argv"]
-    try:
-        backend.main()
-    finally:
-        sys.argv = original_argv
+    creation_receipt = run_backend(K, backend, plan["original_builder_argv"])
+    K.save(output / "provenance/creation-policy.json", creation_receipt)
     K.need(K.read(original_path)[0] == original_raw, "complete original builder remains unchanged")
     return K.parse_json(K.read(output / "build.json")[0])
 
