@@ -1,0 +1,36 @@
+function replayRetainedFreed57SourceCandidate(packet) {
+ const id=new Function(packet.complete_identity_utility)().identity;
+ const need=(x,m)=>{if(!x)throw Error("retained freed57 candidate replay: "+m);};
+ const raw=x=>JSON.stringify(x,null,2)+"\n";
+ const ev=s=>new Function("return ("+s+");")();
+ const first=ev(packet.complete_original_generator)(packet.complete_original_Owner,id);
+ const derived=ev(packet.complete_SSA_deriver)(first,id,ev(packet.complete_SSA_normalizer));
+ need(raw(derived)===raw(packet.complete_candidate),"entire original generator and SSA derivation candidate equal");
+ const primitives=ev(packet.complete_original_source_parser)(id);
+ const typed=ev(packet.complete_typed_interface_reviewer)(derived,packet.complete_direct_callee_bodies,id,primitives);
+ need(raw(typed)===packet.complete_typed_interface_review_raw,"entire typed/ABI/Owner result equal");
+ const boundary=ev(packet.complete_commit_boundary_reviewer)(derived,packet.complete_admission_closure,packet.complete_selected_current_functions,packet.complete_source_index,id);
+ need(raw(boundary)===packet.complete_commit_boundary_review_raw,"entire commit-boundary result equal");
+ const roots=packet.complete_admission_source_review.roots;
+ const parsed=ev(packet.complete_original_admission_typed_checker)(packet.complete_admission_closure,id,roots);
+ const original=packet.complete_admission_source_review;
+ for(const key of ["census","all_opcodes","complete_checked_call_edges","complete_checked_CFG_edges","dependency_order"])need(raw(parsed[key])===raw(original[key]),"entire original admission "+key);
+ const lineageNames=new Set(packet.complete_current3434_composition.complete_unchanged_names);
+ need(packet.complete_admission_closure.length===66&&packet.complete_admission_closure.every(row=>lineageNames.has(row.name)&&id(row.body).bytes===row.bytes&&id(row.body).sha256===row.sha256),"66 entire unchanged admission bodies");
+ const C=packet.complete_contract;
+ need(raw(C.complete_Owner_derivation)===raw(derived.complete_Owner_derivation),"complete source contract Owner derivation");
+ need(raw(C.parent_source)===raw(packet.complete_source_index.parent)&&raw(C.candidate_source)===raw(packet.complete_source_index.source),"contract binds exact parent and candidate");
+ need(raw(C.helpers)===raw(derived.helper_identity)&&raw(C.candidate_Owner)===raw(derived.candidate_Owner_identity),"contract whole code identities");
+ need(C.composer_identity.sha256===id(packet.complete_composer).sha256&&C.composer_identity.bytes===id(packet.complete_composer).bytes,"complete composer identity");
+ const fileMap=new Map(packet.files.map(f=>[f.path,f]));
+ need(fileMap.size===packet.files.length,"complete unique file paths");
+ for(const f of packet.files)need(id(f.content).bytes===f.bytes&&id(f.content).sha256===f.sha256,"whole proposed file "+f.path);
+ const NS="tools/current_runtime/retained_freed57_error_commit_v1/";
+ need(fileMap.get(NS+"candidate.hepta").content===derived.complete_candidate_helpers,"published helper bytes");
+ need(fileMap.get(NS+"owners.hepta").content===derived.complete_candidate_Owner,"published Owner bytes");
+ need(fileMap.get(NS+"contract.json").content===raw(C),"published contract bytes");
+ need(fileMap.get(NS+"compose.js").content===packet.complete_composer,"published composer bytes");
+ need(fileMap.get(NS+"README.md").content===packet.complete_README,"published README bytes");
+ need(!packet.files.some(f=>f.path.startsWith(".github/workflows/")),"no workflow mutation");
+ return {schema:"HEPTATORCH_RETAINED_FREED57_COMPLETE_STATIC_REPLAY_V1",status:"PASS_SOURCE_REPLAY_EXECUTION_OPEN",candidate_source:C.candidate_source,candidate_functions:3438,helpers:derived.helper_identity,Owner:derived.candidate_Owner_identity,typed_interface_check_count:typed.check_count,typed_result:id(raw(typed)),commit_boundary_check_count:boundary.check_count,boundary_result:id(raw(boundary)),original_admission:{complete_functions:66,complete_bytes:original.full_whole_body_bytes,census:parsed.census,checked_calls:parsed.complete_checked_call_edges.length,checked_CFG_edges:parsed.complete_checked_CFG_edges.length,all_nonelapsed_semantic_fields_replayed:true,author_recorded_elapsed_ms:original.source_elapsed_ms,author_elapsed_not_reproduced:true},original_Owner_source_edits:3,whole_Owner_forward_and_two_inverses:true,unchanged_Owner_definitions:9,original_aggregate_functions_preserved:3434,whole_proposed_files:packet.files.map(f=>({path:f.path,bytes:f.bytes,sha256:f.sha256})),qualification:{whole_source_stream_replayed_in_this_entry:false,new_HIA_VM:false,CPython:false,native_compile:false,native_application:false,Torch:false,actual_six_binding_report_received:false,Bool3435_combined:false,original_FAILURE_retained:true}};
+}
