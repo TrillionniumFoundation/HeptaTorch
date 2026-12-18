@@ -1,0 +1,13 @@
+# Exact diagnosis of the 3395 F32 tanh backward mismatch
+
+The original strict run completed all 16 functional cases and 2,688 field comparisons, retaining all ownership and lifetime checks. Four prefix-tanh cases (rank 5/rank 64, backward 57/backward 58) contain 24 field differences. Every difference is the same final gradient word, repeated in first, second and held gradient snapshots and their logical/storage representations. The complete original failed report remains unchanged in tests/training_f32_joint3395_nonleaf16_v1/evidence/actual-strict-failure-v1.
+
+The observed saved tanh words are 3dfeacc9, be7acbf5, 3eec9a9f, 3f22991f, bf0dfa3f and 3eb77a9f. The matrix product's incoming gradients are exactly 1/4, -1/8, -11/32, 11/16, -21/32 and -29/32. Their binary products and sums are exact; the mismatch appears in the last tanh derivative.
+
+For the final saved word 0x3eb77a9f, the exact square is 144588095221441 times 2^-50. Its rounded F32 square is 0x3e03808a. The exact complement is 981311811621183 times 2^-50. Rounding that complement once produces 0x3f5f1fdd; subtracting the already-rounded square produces 0x3f5f1fde. Multiplying by the exact upstream gradient -29/32 then produces the reference word 0xbf4a34e0 or the original native word 0xbf4a34e1 respectively.
+
+reproduce.js implements exact dyadic arithmetic and round-to-nearest, ties-to-even F32 encoding with BigInt. It independently reproduces all six native words with split rounding and all six original reference words with fused rounding. Seven normal/subnormal/tie/overflow controls also execute. The original-difference-binding.json observation binds all 24 complete original output vectors, their case names and phases to this result. Run with node tools/reviews/f32_tanh_backward_rounding_v1/reproduce.js.
+
+The fixed upstream source is [BinaryOpsKernel.cpp](https://github.com/pytorch/pytorch/blob/31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457/aten/src/ATen/native/cpu/BinaryOpsKernel.cpp). It expresses the tanh backward product through a complement of the square. The exact arithmetic above identifies the rounding behavior of the retained oracle. The source expression alone does not assert identical compiler contraction on every target.
+
+The proposed correction is to compute the complement with the existing F32 fused multiply-add on negative y, y and one, then preserve the existing final multiplication by the upstream gradient. This analysis supplies no new native qualification. The repaired image must pass the unchanged original 16 cases and the other required shared-image gates. Reference values and tolerances remain unchanged.
