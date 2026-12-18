@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import gzip,hashlib,json,stat,sys,traceback\nfrom pathlib import Path\nAUDIT=dict(process_attempts=0,network_attempts=0)\ndef audit(event,args):\n if event in (\"subprocess.Popen\",\"os.system\",\"os.fork\",\"os.forkpty\",\"os.posix_spawn\",\"os.posix_spawnp\") or event.startswith((\"os.exec\",\"os.spawn\")):AUDIT[\"process_attempts\"]+=1;raise RuntimeError(\"data-only metadata reader forbids execution\")\n if event.startswith(\"socket.\"):AUDIT[\"network_attempts\"]+=1;raise RuntimeError(\"data-only metadata reader forbids network\")\nsys.addaudithook(audit)\ndef need(v,m):\n if not v:raise ValueError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ninputs={}\ndef read(p,want=None):\n p=Path(p);a=p.lstat();need(stat.S_ISREG(a.st_mode) and not p.is_symlink() and a.st_nlink==1,\"ordinary full input\")\n b=p.read_bytes();z=p.lstat();need(len(b)==a.st_size and all(getattr(a,k)==getattr(z,k) for k in (\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")),\"stable whole input\")\n actual=pin(b);need(want is None or actual==want,\"complete frozen input \"+str(p));need(str(p) not in inputs or inputs[str(p)]==actual,\"input changed\");inputs[str(p)]=actual;return b\ndef write(p,b):\n with p.open(\"xb\") as f:f.write(b)\n need(p.read_bytes()==b,\"complete create-only output\");return pin(b)\nraw=sys.stdin.buffer.read();need(pin(raw)=={\"bytes\":2321,\"sha256\":\"d3ff4077f6d1e4663c521836818f1e1b0a87d85519fc330d9deee0f54e0804d5\"},\"whole frozen metadata-copy configuration\");C=json.loads(raw);R=Path(C[\"root\"]);O=Path(C[\"output\"]);O.mkdir(parents=True,exist_ok=False);write(O/\"config.json\",raw)\nresult=dict(schema=C[\"schema\"],status=\"FAIL_RETAINED\",compiler_executed=False,linker_executed=False,native_executed=False,Torch_executed=False)\ntry:\n package=json.loads(read(R/\"frozen-package.json\",C[\"packet\"]))\n for name,row in package[\"files\"].items():need(read(R/name,row[\"pin\"])==row[\"text\"].encode(),\"whole frozen source file \"+name)\n values={name:read(R/name) for name in C[\"files\"]};outer=json.loads(values[\"report.json\"]);paired=json.loads(values[\"paired/report.json\"])\n need(outer[\"status\"]==\"PASS_IDENTICAL_DIV3399_SOURCE_TWO_COLD_BUILDS_AND_ALL94_LOCAL_PRODUCTS\" and paired[\"status\"]==\"PASS_COMPLETE_PAIRED_COLD_BUILD\" and outer[\"source\"]==paired[\"source\"]==C[\"source\"] and outer[\"native\"]==paired[\"native\"]==C[\"native\"],\"complete successful source and both actual cold builds\")\n need(outer[\"all_inputs_unchanged\"] and paired[\"all_inputs_unchanged\"] and paired[\"partition_units\"]==29 and paired[\"product_count\"]==94 and outer[\"complete_products_and_modes_match_both_local_builds\"],\"whole cross-host product predicates\")\n for row in (outer,paired):\n  for path,want in row[\"inputs\"].items():read(path,want)\n read(R/\"source-out/aggregate.hepta\",C[\"source\"])\n for name,want in C[\"source_artifacts\"].items():read(R/\"source-out\"/(name.replace(\"_\",\"-\")+\".json\"),want)\n for name in (\"native-first\",\"native-second\"):read(R/\"paired\"/name/\"heptatorch\",C[\"native\"])\n packet=dict(schema=\"heptatorch.f64div3399.actual-cold-complete-texts.r154.v2\",files={name:dict(pin=pin(value),text=value.decode()) for name,value in values.items()})\n data=(json.dumps(packet,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode();g=gzip.compress(data,compresslevel=9,mtime=0);need(gzip.decompress(g)==data,\"whole gzip round trip\")\n gp=write(O/\"metadata-packet.json.gz\",g)\n for path,want in list(inputs.items()):need(pin(read(path))==want,\"all complete inputs reread\")\n need(AUDIT==dict(process_attempts=0,network_attempts=0),\"no child or network\")\n result.update(status=\"PASS_COMPLETE_ACTUAL_DIV3399_COLD_METADATA_COPY_ONLY\",source=C[\"source\"],native=C[\"native\"],files=len(values),metadata=pin(data),gzip=gp,inputs=inputs,all_inputs_unchanged=True,audit=AUDIT)\nexcept BaseException:result[\"error\"]=traceback.format_exc()\nwrite(O/\"report.json\",(json.dumps(result,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode());print(json.dumps(result),flush=True)\nraise SystemExit(int(result[\"status\"]!=\"PASS_COMPLETE_ACTUAL_DIV3399_COLD_METADATA_COPY_ONLY\"))\n"
+    ],
+    "created_unix_ms": 1797598909697,
+    "cwd": "/tmp",
+    "env_keys": [],
+    "executable": "/usr/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a2893e9501-774e-55cb",
+    "idempotency_key": "heptatorch-ng6-f64div3399-existing-cold-metadata-copy-r154-v2",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2893e9501-774e-55cb",
+    "request_digest": "59bc1983e5c395f17246efc32c8f6ed25f7a5f9f038df7afa4900c8b42b1d5ba",
+    "request_fingerprint": 6466071219283400000,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2893e9501-774e-55cb"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2893e9501-774e-55cb"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
