@@ -1,0 +1,38 @@
+{
+  "basis": {
+    "bytes": 27537,
+    "sha256": "d4de09e3e6231a6fe053d441de387400aa2b461e14189665531093565f66525d"
+  },
+  "candidate": {
+    "bytes": 32924,
+    "sha256": "ad508b6325e3585ded09d351e520ba21de07e2d8d04fdcacaeaf81761debde11"
+  },
+  "edits": [
+    [
+      "def main():\n",
+      "def verify_failed_transport(selected_root, manifest, expected_run):\n    need(expected_run == 50257926347, \"exact failed first transport run\")\n    prefix = \"actual/evidence/\"\n    q = load(selected_root, prefix + \"qualification.json\")\n    need(q[\"status\"] == \"FAIL_EXISTING_ARTIFACT_TRANSPORT_PRESERVED\"\n         and q[\"transport_run_id\"] == str(expected_run)\n         and q[\"original_reference_run\"] == 50251042279\n         and q[\"original_reference_commit\"] == \"38964dd5b1c2bb69e2bb860b7fa15644c9799719\"\n         and q[\"original_artifact_id\"] == 17206034707\n         and q[\"original_artifact\"] == dict(bytes=698953419,\n             sha256=\"8e8078fa2c1fd34ef9eee30fc00710ce63df86cf43bf7019ff76f5d21bf8e946\"),\n         \"exact original failed transport and immutable successful reference\")\n    for key in (\"new_Torch_executed\", \"new_HIA_native_executed\",\n                \"original_reference_restarted\", \"candidate2962_qualified\",\n                \"whole_original_artifact_verified\"):\n        need(q[key] is False, \"no new numerical execution or unobserved artifact claim\")\n    need(\"parts\" not in q and \"parts_index\" not in q and \"actual_reference_report\" not in q\n         and q.get(\"preservation_error\") is None\n         and q[\"error\"].endswith(\"AssertionError: clean bounded ordinary file process original-job-log\\n\"),\n         \"failure preserved before original ZIP download\")\n    expected_lock = dict(bytes=904,\n        sha256=\"9bf57dcc270e089fcbf7af1caf23334752952e338b715ea3109063e045fd6d9c\")\n    for stage, status in ((\"plan\", \"PASS_TRANSPORT_SOURCE_PLAN_ONLY\"),\n                          (\"controls\", \"PASS_TRANSPORT_SMALL_FILE_CONTROLS_ONLY\"),\n                          (\"actual\", \"FAIL_EXISTING_ARTIFACT_TRANSPORT_PRESERVED\")):\n        at = stage + \"/evidence/\"\n        need(load(selected_root, at + \"qualification.json\")[\"status\"] == status,\n             \"complete actual source and control terminal \" + stage)\n        need(stable(selected_root / at / \"input-lock.json\")[0] == expected_lock,\n             \"exact original three-input lock \" + stage)\n        lock = load(selected_root, at + \"input-lock.json\")\n        need(len(lock[\"files\"]) == 3, \"all immutable source inputs\")\n        for name, identity in lock[\"files\"].items():\n            need(stable(selected_root / at / \"source\" / name)[0] == identity,\n                 \"complete original source \" + stage + \"/\" + name)\n    need(len(q[\"processes\"]) == 2, \"exact two successful calls before the failed log read\")\n    actual = []\n    for index, (name, seconds, maximum) in enumerate(\n            ((\"natural-rate\", 30, 1 << 20), (\"original-job\", 60, 1 << 20),\n             (\"original-job-log\", 60, 4 << 20))):\n        at = prefix + \"processes/\" + name + \"/\"\n        terminal = load(selected_root, at + \"terminal.json\")\n        request = load(selected_root, at + \"request.json\")\n        need(terminal[\"argv\"] == request[\"argv\"]\n             and request[\"timeout_seconds\"] == seconds and request[\"RLIMIT_FSIZE\"] == maximum\n             and request[\"RLIMIT_AS\"] is None and request[\"Torch_HIA_executed\"] is False\n             and request[\"environment_values_recorded\"] is False\n             and len(request[\"inherited_CPU_affinity\"]) == 1 and request[\"nice\"] >= 10\n             and terminal[\"timed_out\"] is False and terminal[\"error\"] is None\n             and terminal[\"file_streams_closed_after_wait\"] is True,\n             \"complete fixed request and clean stream closure \" + name)\n        for stream in (\"stdout\", \"stderr\"):\n            need(stable(selected_root / at / stream)[0] == terminal[stream],\n                 \"entire original process stream \" + name + \"/\" + stream)\n        if index < 2:\n            need(terminal == q[\"processes\"][index] and terminal[\"exit_code\"] == 0,\n                 \"successful actual preliminary API read\")\n        else:\n            need(terminal[\"exit_code\"] == 1\n                 and terminal[\"argv\"] == [\"/usr/bin/gh\", \"api\", \"--method\", \"GET\",\n                     \"repos/TrillionniumFoundation/HeptaTorch/actions/jobs/154986201490/logs\"]\n                 and terminal[\"stdout\"][\"bytes\"] == 0\n                 and (selected_root / at / \"stderr\").read_bytes()\n                 == b\"the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway\\n\",\n                 \"exact observed terminal-escape refusal, not a numerical failure\")\n        actual.append(terminal)\n    original = load(selected_root, prefix + \"processes/original-job/stdout\")\n    need(original[\"id\"] == 154986201490 and original[\"run_id\"] == 50251042279\n         and original[\"status\"] == \"completed\" and original[\"conclusion\"] == \"success\",\n         \"the original reference succeeded independently\")\n    need(not any(name.startswith(\"actual/download-process\") or name.startswith(\"actual/parts\")\n                 for name in manifest), \"no unobserved original ZIP or parts\")\n    return dict(transport_failed=True, failure_stage=\"original-job-log\",\n        failure_exit_code=1, failure_stderr=actual[-1][\"stderr\"],\n        all_three_original_process_streams_read=True,\n        original_reference_run=50251042279, original_reference_job=154986201490,\n        original_reference_authoritative_success=True,\n        actual_original_reference_report_consumed=False, actual_original_ZIP_consumed=False,\n        candidate2962_qualified=False, no_numerical_execution_added=True)\n\ndef main():\n"
+    ],
+    [
+      "numerical = verify_reference(selected_root, manifest, args.run_id)",
+      "numerical = verify_failed_transport(selected_root, manifest, args.run_id)"
+    ],
+    [
+      "FAIL_TRANSPORT252_SMALL_EVIDENCE_READBACK",
+      "FAIL_BRANCH252_FAILED_TRANSPORT_ARCHIVE_READBACK"
+    ],
+    [
+      "PASS_TRANSPORT252_SMALL_EVIDENCE_READBACK",
+      "PASS_BRANCH252_FAILED_TRANSPORT_ARCHIVE_READBACK"
+    ],
+    [
+      "reference=numerical)",
+      "failure=numerical)"
+    ],
+    [
+      "(\"status\", \"original_files\", \"reference\", \"error\")",
+      "(\"status\", \"original_files\", \"failure\", \"error\")"
+    ]
+  ],
+  "scope": "Only verify the preserved failed transport archive. No successful reference report admission is claimed.",
+  "whole_archive_reader_unchanged": true
+}

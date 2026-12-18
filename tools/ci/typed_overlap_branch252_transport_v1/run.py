@@ -246,7 +246,7 @@ def main():
                  and original_job["status"]=="completed" and original_job["conclusion"]=="success",
                  "authoritative original completed job")
             log_stage=evidence/"processes"/"original-job-log"
-            result["processes"].append(process([gh,"api","--method","GET",
+            result["processes"].append(process([gh,"api","--allow-escape-sequences","--method","GET",
                 "repos/"+REPO+"/actions/jobs/154986201490/logs"],log_stage,60,file_limit=4<<20))
             need((log_stage/"stdout").stat().st_size>0,"whole existing original job log")
             result["original_job_log"]=pin(log_stage/"stdout")
@@ -256,7 +256,7 @@ def main():
             metadata=json.loads((metadata_stage/"stdout").read_bytes());check_meta(metadata)
             save(evidence/"original-artifact-metadata.json",metadata)
             download_stage=out/"download-process"
-            result["processes"].append(process([gh,"api","--method","GET",
+            result["processes"].append(process([gh,"api","--allow-escape-sequences","--method","GET",
                 "repos/"+REPO+"/actions/artifacts/"+str(ARTIFACT_ID)+"/zip"],
                 download_stage,600,file_limit=EXPECTED["bytes"]))
             archive=download_stage/"stdout"
