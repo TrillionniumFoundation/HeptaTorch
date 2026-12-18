@@ -1,0 +1,13 @@
+function reconstructOriginalSources(index,readPart,B,gunzip){
+ const need=(x,m)=>{if(!x)throw Error(m);};
+ need(index.parts.length===35&&index.gzip.bytes===2279987&&index.raw.bytes===13618532,"entire original source transport");
+ const zip=new Uint8Array(index.gzip.bytes);let at=0;const parts=[];
+ for(let i=0;i<index.parts.length;i++){const p=index.parts[i];need(p.ordinal===i&&p.offset===at,"contiguous ordered chunks");const text=readPart(i);const bytes=B.unb64(text);need(bytes.length===p.bytes&&B.sha256(bytes)===p.sha256,"complete chunk identity");zip.set(bytes,at);at+=bytes.length;parts.push({ordinal:i,blob_sha:p.blob_sha,bytes:p.bytes,sha256:p.sha256});}
+ need(at===zip.length&&B.sha256(zip)===index.gzip.sha256,"complete gzip identity");
+ const raw=gunzip(zip,index.raw.bytes);need(raw.length===index.raw.bytes&&B.sha256(raw)===index.raw.sha256,"full decompressed source identity");
+ const segments=[{name:"actual",offset:0,bytes:10930800,sha256:"07a3ea8703cc5a7ae5b4f79a60678495544ff35cd607396d33a8f2fc12f4ebad",count:3335},{name:"canonical",offset:10930800,bytes:2664217,sha256:"aab2e736ff0ef4a282ff73fb1a69a95d2ceeea5260bbdada0af5b30cc16dcd3c",count:800},{name:"rng03",offset:13595017,bytes:23515,sha256:"7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865",count:18}];
+ const sources={},bodies={},result=[];
+ for(const s of segments){const bytes=raw.subarray(s.offset,s.offset+s.bytes);need(B.sha256(bytes)===s.sha256,"complete source slice "+s.name);const text=B.decode(bytes),found={},parts=[];let end=0;const pattern=/^fn ([A-Za-z_][A-Za-z0-9_]*)\([^\n]*\n[\s\S]*?^end\n/gm;for(const m of text.matchAll(pattern)){if(!parts.length){const header=text.slice(0,m.index);need(header==="hia-asm.v1 hepta.hia.program.v8 heptatorch_runtime\n"||s.name==="rng03"&&header.startsWith("hia-asm.v1 "),"complete source header");parts.push(header);end=m.index;}need(m.index===end&&!Object.hasOwn(found,m[1]),"contiguous unique complete function");found[m[1]]=m[0];parts.push(m[0]);end=m.index+m[0].length;}
+ need(end===text.length&&Object.keys(found).length===s.count&&parts.join("")===text,"full function census and exact reconstruction "+s.name);sources[s.name]=text;bodies[s.name]=found;result.push({...s,complete_bytes_reconstructed:true});}
+ return{sources,bodies,report:{schema:"heptatorch.root-complete-original3335-source-readback.r149.v1",gzip:index.gzip,raw:index.raw,parts,sources:result,full_crc_size_and_sha256_checked:true,all_functions_reassembled_byte_for_byte:true,source_modified:false,native_executed:false,Torch_executed:false}};
+}
