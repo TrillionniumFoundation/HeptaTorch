@@ -1,0 +1,45 @@
+fn ranknshared147_query_lookup(s:mutbuf,handle:u64,action:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,handle:u64,action:u64)
+  query_action:u64 = const() {"value":2}
+  read_action:u64 = const() {"value":3}
+  is_query:bool = compare.eq(action,query_action)
+  is_read:bool = compare.eq(action,read_action)
+  is_observation:bool = bool.or(is_query,is_read)
+  branch is_observation resolve(s,handle) previous(s,handle)
+block resolve(resolve_s:mutbuf,resolve_handle:u64)
+  public_node:u64 = call(resolve_s,resolve_handle) {"function":"rankn_previous_public_node"}
+  no_node:u64 = const() {"value":0}
+  live:bool = compare.ne(public_node,no_node)
+  branch live fields(resolve_s,resolve_handle,public_node) zero()
+block fields(fields_s:mutbuf,fields_handle:u64,fields_node:u64)
+  descriptor:u64 = call(fields_s,fields_node) {"function":"dptr"}
+  rank:u64 = call(fields_s,descriptor) {"function":"getw"}
+  dtype_offset:u64 = const() {"value":576}
+  dtype_at:u64 = int.add.wrap(descriptor,dtype_offset)
+  dtype:u64 = call(fields_s,dtype_at) {"function":"getw"}
+  private_offset:u64 = const() {"value":400}
+  private_at:u64 = int.add.wrap(descriptor,private_offset)
+  private_count:u64 = call(fields_s,private_at) {"function":"getw"}
+  inline_rank:u64 = const() {"value":4}
+  high_rank:bool = compare.gt(rank,inline_rank)
+  f32_dtype:u64 = const() {"value":0}
+  f32:bool = compare.eq(dtype,f32_dtype)
+  one_private:u64 = const() {"value":1}
+  shared:bool = compare.gt(private_count,one_private)
+  shared_f32:bool = bool.and(shared,f32)
+  selected:bool = bool.and(shared_f32,high_rank)
+  branch selected validate(fields_s,fields_handle,fields_node) previous(fields_s,fields_handle)
+block validate(validate_s:mutbuf,validate_handle:u64,validate_node:u64)
+  plain:u64 = call(validate_s,validate_node) {"function":"ranknmmad3128_plain"}
+  valid_one:u64 = const() {"value":1}
+  valid:bool = compare.eq(plain,valid_one)
+  branch valid done(validate_node) previous(validate_s,validate_handle)
+block previous(previous_s:mutbuf,previous_handle:u64)
+  original:u64 = call(previous_s,previous_handle) {"function":"rankn_lookup"}
+  ret(original)
+block done(done_node:u64)
+  ret(done_node)
+block zero()
+  zero_result:u64 = const() {"value":0}
+  ret(zero_result)
+end
