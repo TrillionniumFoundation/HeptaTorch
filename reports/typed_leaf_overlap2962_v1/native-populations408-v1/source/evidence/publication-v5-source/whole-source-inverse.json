@@ -1,0 +1,44 @@
+[
+  {
+    "label": "fresh-output-root",
+    "new": "O=Path('/tmp/heptatorch-bound2962-full408-git-publication-c10d-v5')",
+    "offset": 415,
+    "old": "O=Path('/tmp/heptatorch-bound2962-full408-git-publication-c10d-v4')"
+  },
+  {
+    "label": "strict-complete-Git-object-readers",
+    "new": "def parse_git_tree(raw):\n result={}\n for item in raw.split(b'\\0'):\n  if not item:continue\n  metadata,name=item.split(b'\\t',1);mode,kind,sha=metadata.decode().split();name=name.decode()\n  assert name not in result and len(sha)==40 and all(c in '0123456789abcdef'for c in sha)\n  result[name]=(mode,kind,sha)\n return result\ndef verify_local_blobs(raw,entries,uploads):\n at=0\n for row in entries:\n  end=raw.index(b'\\n',at);header=raw[at:end]\n  data=uploads[row['path']]\n  assert header==('%s blob %d'%(row['sha'],len(data))).encode(),'complete owned blob header'\n  start=end+1;finish=start+len(data)\n  assert raw[start:finish]==data and raw[finish:finish+1]==b'\\n','every complete owned blob payload'\n  at=finish+1\n assert at==len(raw),'complete owned blob EOF'\n return True\nsnapshots={}\n",
+    "offset": 905,
+    "old": "snapshots={}\n"
+  },
+  {
+    "label": "preserve-all-failed-v4-process-originals",
+    "new": " previous_v4=Path('/tmp/heptatorch-bound2962-full408-git-publication-c10d-v4')\n previous_report=read(previous_v4/'report.json')\n assert pin(previous_report)==dict(bytes=52296,sha256='7be2d7b87151cd0777531f090bf8416a93d0461b668b69f743e719cc065a03ff')\n previous_result=json.loads(previous_report)\n assert previous_result['status']=='FAIL'and previous_result['ref_changed']is False and previous_result['ref_change_status']=='not_requested'and previous_result['files']==119 and previous_result['total_bytes']==3103455\n failed_manifest={};failed_archive=io.BytesIO()\n with zipfile.ZipFile(failed_archive,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=9)as archive:\n  for path in sorted(previous_v4.iterdir()):\n   if path.name=='git':continue\n   b=read(path);mode=stat.S_IMODE(path.stat().st_mode)\n   info=zipfile.ZipInfo(path.name,date_time=(1980,1,1,0,0,0));info.create_system=3;info.external_attr=(stat.S_IFREG|mode)<<16;info.compress_type=zipfile.ZIP_DEFLATED\n   archive.writestr(info,b);failed_manifest[path.name]=dict(**pin(b),mode=mode)\n failed_zip=failed_archive.getvalue()\n with zipfile.ZipFile(io.BytesIO(failed_zip))as archive:\n  assert len(archive.infolist())==len(failed_manifest)and set(archive.namelist())==set(failed_manifest)\n  for info in archive.infolist():\n   row=failed_manifest[info.filename];assert pin(archive.read(info))=={k:row[k]for k in('bytes','sha256')}and stat.S_IMODE(info.external_attr>>16)==row['mode']\n  assert archive.testzip()is None\n uploads[R+'normal-git-v4-failure/complete-process-originals.zip']=failed_zip\n uploads[R+'normal-git-v4-failure/complete-process-manifest.json']=(json.dumps(dict(schema='heptatorch.normal-git-v4.complete-process-log-custody.v1',archive=pin(failed_zip),files=failed_manifest,excluded_subtree='git',scope='Every complete original top-level process log, script, payload and report; the bare Git object store is excluded.',original_result='FAIL',original_ref_change_requested=False,native_rerun=False),sort_keys=True,indent=2)+'\\n').encode()\n import os,signal\n",
+    "offset": 7266,
+    "old": " import os,signal\n"
+  },
+  {
+    "label": "entire-local-owned-blob-readback",
+    "new": " local_blobs,unused,local_terminal=command('verify-all-owned-blob-bytes',['--git-dir='+str(repository),'cat-file','--batch'],('\\n'.join(row['sha']for row in entries)+'\\n').encode())\n assert verify_local_blobs(local_blobs,entries,uploads)\n result['whole_owned_local_object_readback_complete']=True\n succeeded=False\n",
+    "offset": 11975,
+    "old": " succeeded=False\n"
+  },
+  {
+    "label": "complete-base-tree-parser",
+    "new": "  existing=parse_git_tree(listing)\n",
+    "offset": 12829,
+    "old": "  existing={}\n  for item in listing.split(b'\\0'):\n   if item:\n    metadata,name=item.split(b'\\t',1);mode,kind,sha=metadata.decode().split();existing[name.decode()]=(mode,kind,sha)\n"
+  },
+  {
+    "label": "partial-clone-existing-object-references",
+    "new": "command(label+'write-tree',['--git-dir='+str(repository),'write-tree','--missing-ok'])",
+    "offset": 13366,
+    "old": "command(label+'write-tree',['--git-dir='+str(repository),'write-tree'])"
+  },
+  {
+    "label": "exact-whole-result-tree-equality",
+    "new": "  tree=stdout.decode().strip();assert len(tree)==40\n  after_listing,unused,after_terminal=command(label+'complete-tree-after',['--git-dir='+str(repository),'ls-tree','-r','-z','--full-tree',tree])\n  wanted=dict(existing);wanted.update({row['path']:(row['mode'],row['type'],row['sha'])for row in entries})\n  assert parse_git_tree(after_listing)==wanted,'entire base tree preserved with only the exact owned additions'\n  result['entire_base_and_candidate_tree_exactly_verified']=True\n",
+    "offset": 13453,
+    "old": "  tree=stdout.decode().strip();assert len(tree)==40\n"
+  }
+]
