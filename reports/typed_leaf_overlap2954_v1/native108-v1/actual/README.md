@@ -1,0 +1,7 @@
+# Actual2954 original frozen108 native result
+
+The sole original native job `1a287211cbb-774e-413c` completed with exit 0, no timeout, no cancellation and no retry. Its complete 84-byte stdout and empty stderr reached EOF. The original wrapper reports `PASS_BOUND_FULL108_NATIVE_REFERENCE_GATE`: 108 cases, 324 planned backwards and 4,536 complete native frames, on the 11,182,080-byte image SHA256 `4120fc46c8aa96fc169df094816772f863b03703f1cdf5cbf78c2431c7599531`.
+
+Both complete cold-binding reports are 2,175,864 bytes, SHA256 `7738f401a3215ac1e8747eee1cd63fb7226b9de086e7ba58ac8601582b030f6d`, and the original wrapper checks their full equality. The actual detailed native report is 26,744,721 bytes, SHA256 `9ef84e1f7bed8642a86d37eb3b5b23b2023b688c0171574ef02e7d557079b860`. Its complete archive is being preserved separately; this increment publishes the original terminal, exact request, complete bound report and deployment records without claiming archive restoration has already finished.
+
+Frozen observer sources are in commit `673c00c8c29ea551c6fed20240c9712ea9e0cd99`. Production cold builder and full binder records are in commit `b15e24c97780d321051fd991d09fb48d7ce3481b`. Original source derivation is in `2f7ea677e741f53f74ab8b7485dc4c12a94936e8`. SSH read failures were retained and did not cause another native attempt. This result qualifies only the frozen108 population on this image. It does not grant original876, joint35, different-view216, subsystem or complete-PyTorch qualification.
