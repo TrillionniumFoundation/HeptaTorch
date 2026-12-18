@@ -1,0 +1,9 @@
+# Original252 successor build admission
+
+This directory prepares a source-only adapter for the new3485 image. The actual2962 numerical PASS remains separate. No new3485 fixture or numerical qualification has been produced here because the complete new source/cold/binder identities have not yet arrived from their build owner.
+
+`derive_adapter.py` accepts the entire fixed fifteen-file original252 source tree and its exact manifest. It changes only the two whole image pins in the fixture and the explicit image/binder identity and full-binding status in the outer wrapper. It keeps all thirteen other files unchanged, retains the entire old tree, and records exact positional whole-file reverse and forward transformations. The original four Owner functions, actual Storage pointer observations, original factory147, entire cleanup,252/756 population,3600-second child bound and20-GiB floor remain unchanged.
+
+The build owner must supply an immutable full profile with new native and binder bytes/SHA256, `bind(build_json, binary)` API, full success status, exact source pin, complete build and binding report pins, build schema, partition name, symbol prefix, object/process/input/artifact census. The full binder must consume the new complete source/artifact chain; replacing an old native hash alone is insufficient. `--profile-sha256` must come from the independently frozen build evidence. The adapter itself does not grant cold or numerical qualification and does not independently execute the binder. The derived original wrapper invokes the complete new binder both before and after any separately authorized native execution.
+
+The old reference is Half/BFloat16. Its factory147 must remain the original path; the new F64 factory60029 is not substituted into this fixed population. The new profile's F64-specific behavior needs its own population, separately from these original252 cases.
