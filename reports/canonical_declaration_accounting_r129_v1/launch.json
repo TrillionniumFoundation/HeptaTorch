@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "from pathlib import Path,PurePosixPath\nimport ast,hashlib,json,os,stat,subprocess,sys\nos.umask(0o022)\nq=json.load(sys.stdin);root=Path(\"/data/heptatorch-canonical-declaration-accounting-r129-v1\");assert not root.exists();root.mkdir();repo=root/\"repository\";repo.mkdir()\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\nfor name,text in q[\"files\"].items():\n rel=PurePosixPath(name);assert not rel.is_absolute() and \"..\" not in rel.parts\n b=text.encode();assert pin(b)==q[\"pins\"][name]\n p=repo/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b);p.chmod(0o644)\n assert p.stat().st_nlink==1 and stat.S_IMODE(p.stat().st_mode)==0o644\n if name.endswith(\".py\"):ast.parse(b)\nresults={}\nfor label,extra,wanted in [(\"accounting\",[],0),(\"require-complete\",[\"--require-complete\"],2)]:\n command=[sys.executable,\"-I\",\"-S\",\"-B\",str(repo/\"tools/check_acceptance.py\"),\"--root\",str(repo)]+extra\n p=subprocess.run(command,cwd=repo,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=120)\n (root/(label+\".stdout\")).write_bytes(p.stdout);(root/(label+\".stderr\")).write_bytes(p.stderr)\n result=dict(argv=command,exit_code=p.returncode,stdout=pin(p.stdout),stderr=pin(p.stderr),stdout_EOF=True,stderr_EOF=True)\n (root/(label+\".process.json\")).write_text(json.dumps(result,indent=2,sort_keys=True)+\"\\n\")\n result[\"report\"]=json.loads(p.stdout);results[label]=result\n assert p.returncode==wanted and not p.stderr\n a=result[\"report\"];assert a[\"accounting_status\"]==\"PASS\" and a[\"whole_project_status\"]==\"HOLD\"\n assert a[\"full_upstream_schema_parity_count\"]==a[\"full_derivative_declaration_parity_count\"]==a[\"registered_full_contract_verifiers\"]==0\n assert a[\"native_schema_inventory_count\"]==2590 and a[\"derivative_declaration_inventory_count\"]==688 and a[\"open_full_subsystem_gates\"]==17\n assert not a[\"whole_pytorch_rewrite_complete\"]\nfor name,wanted in q[\"pins\"].items():assert pin((repo/name).read_bytes())==wanted\nmanifest=json.loads((repo/\"tools/current_runtime/source/manifest.json\").read_bytes())\nreport=dict(schema=\"heptatorch.canonical-declaration-accounting-audit.r129.v1\",status=\"PASS_UNCHANGED_ACCOUNTING_STILL_HOLD\",repository_ref=\"2d3671e70f3cb322a9e9c24e3b266601300be361\",inputs=q[\"pins\"],results=results,canonical_manifest=dict(pin=q[\"pins\"][\"tools/current_runtime/source/manifest.json\"],name=manifest[\"name\"],functions=manifest[\"runtime\"][\"functions\"],source_sha256=manifest[\"runtime\"][\"sha256\"],image_sha256=manifest[\"expected_native_sha256\"],units=len(manifest[\"units\"])),runtime_executed=False,build_executed=False,registry_modified=False,ledger_modified=False,all_inputs_unchanged=True)\nb=(json.dumps(report,indent=2,sort_keys=True)+\"\\n\").encode();(root/\"report.json\").write_bytes(b)\nprint(json.dumps(dict(status=report[\"status\"],report=pin(b),default_exit=results[\"accounting\"][\"exit_code\"],require_complete_exit=results[\"require-complete\"][\"exit_code\"],canonical_functions=manifest[\"runtime\"][\"functions\"],parity_native=0,parity_derivative=0,open_subsystems=17),sort_keys=True),flush=True)\n"
+    ],
+    "created_unix_ms": 1797552709529,
+    "cwd": "/data",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a2867d9f99-774e-399a",
+    "idempotency_key": "heptatorch-canonical-declaration-accounting-r129-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2867d9f99-774e-399a",
+    "request_digest": "11d61553a12cd622ab794d3798fe916c988c8789305bbfb42d0b9728dfa70d67",
+    "request_fingerprint": 1285238192591394338,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2867d9f99-774e-399a"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2867d9f99-774e-399a"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
