@@ -29,7 +29,8 @@ def main():
         required_suites=groups, required_cases=cases, required_cases_total=16365,
         required_f64_cases=1124, required_f64_sessions=1175,
         config=C.identity(config_raw), candidate=str(candidate), build=str(build),
-        source33_report=config["source33_report_pin"], processes=[],
+        source33_report=config["source33_report_pin"],
+        source33_execution_report=config["source33_execution_report_pin"], processes=[],
         native_and_reference_stage_requested=False, original35_qualified=False,
         full_pytorch_rewrite_complete=False, default_runtime_promoted=False)
     started = time.monotonic()

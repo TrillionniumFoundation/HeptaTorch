@@ -7,6 +7,13 @@ candidate directory, then rechecks every recorded source input, byte count,
 hash and mode. The complete observer and native-build inputs must also be
 individually frozen in the execution configuration.
 
+The source gate also requires `source33_execution_report_pin`. The controller
+binds the actual source33 execution report, unchanged original supervisor,
+exact child argv, exit0, both complete streams at EOF, empty stderr, and all
+33 serialized stage proofs. A source summary without its complete clean
+process terminal cannot admit native execution. Every input must be a stable,
+single-link regular file.
+
 The execution order is:
 
 1. Generate the entire original Generator portable package. Reapply its whole
