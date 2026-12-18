@@ -1,0 +1,3 @@
+function(a){
+const nblocks=Math.ceil(a.length/65535)||1,out=new Uint8Array(10+a.length+nblocks*5+8);out.set([31,139,8,0,0,0,0,0,0,255]);let pos=10,src=0;for(let i=0;i<nblocks;i++){const n=Math.min(65535,a.length-src);out[pos++]=i===nblocks-1?1:0;out[pos++]=n&255;out[pos++]=(n>>>8)&255;out[pos++]=(~n)&255;out[pos++]=((~n)>>>8)&255;out.set(a.subarray(src,src+n),pos);pos+=n;src+=n;}let crc=0xffffffff;for(const x of a){crc^=x;for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}crc=(crc^0xffffffff)>>>0;for(let i=0;i<4;i++)out[pos++]=(crc>>>(8*i))&255;for(let i=0;i<4;i++)out[pos++]=(a.length>>>(8*i))&255;if(pos!==out.length)throw Error("gzip allocation");return out;
+}
