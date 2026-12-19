@@ -1,0 +1,33 @@
+function buildMain3722Controllers(parent,identity,archiveHelper){
+"use strict";
+const files={},derivations={};const need=(x,m)=>{if(!x)throw Error("main3722 controllers: "+m);};
+function derive(name,work){const original=parent[name];need(typeof original==="string","whole parent "+name);let current=original;const edits=[];
+ function edit(before,after,label,expected=1){const positions=[];for(let p=0;;){const q=current.indexOf(before,p);if(q<0)break;positions.push(q);p=q+before.length;}
+ need(before&&before!==after&&positions.length===expected,"exact edit occurrences "+name+" "+label);
+ const old=current;current=current.split(before).join(after);need(current.split(after).length-1===expected&&current.split(after).join(before)===old,"whole global inverse");
+ let reverse=current;for(let i=positions.length-1;i>=0;i--){const p=positions[i]+i*(after.length-before.length);need(reverse.slice(p,p+after.length)===after,"whole inverse coordinate");reverse=reverse.slice(0,p)+before+reverse.slice(p+after.length);}need(reverse===old,"whole coordinate inverse");
+ edits.push({label,before,after,positions,occurrences:expected,original:identity(old),derived:identity(current)});}
+ function labels(){for(const [a,b]of [["retained_boolordinary57_int64_3439_affinity","main_ordinary3722_affinity"],["RETAINED_BOOL_ORDINARY57_INT64_3439_AFFINITY","MAIN_ORDINARY3722_AFFINITY"]]){const n=current.split(a).length-1;if(n)edit(a,b,"explicit fixed target identity labels",n);}}
+ work(edit,labels);let inverse=current;for(const e of [...edits].reverse())inverse=inverse.split(e.after).join(e.before);need(inverse===original,"entire controller source inverse");
+ files[name]=current;derivations[name]={original:identity(original),derived:identity(current),edits,complete_original_source_inverse:true};}
+derive("common.py",(edit,labels)=>{labels();
+ edit('SOURCE = dict(bytes=11299969, sha256="9e6dc820385807e5a357a23bd912653a3a339d33c03f1c5529ae83beb2d3cf51")','SOURCE = dict(bytes=11977298, sha256="ebefba25924a7b1e169ff2e83b5d22778a869b2ee9fe19751ce658691095a0be")',"exact fixed entire main source");
+ edit('and contract["candidate"] == SOURCE and contract["functions"] == 3439\n         and contract["units"] == 62 and contract["cold_builds"] == 2\n         and contract["expected_application_compiler_linker_children"] == 126,','and contract["candidate"] == SOURCE and contract["functions"] == 3722\n         and type(contract["units"]) is int and 3 <= contract["units"] <= 64\n         and contract["cold_builds"] == 2\n         and contract["expected_application_compiler_linker_children"] == 2 * (contract["units"] + 1),',"all fixed plan objects and both complete compiler/linker populations");});
+const common=identity(files["common.py"]);need(common.bytes===6221&&common.sha256==="926f7291dc25ab101ccda7003ccfa5ec9effcedcfa3f2e2363da9f1ba3a6a9b8","already frozen common exact");
+for(const name of ["native_build.py","cold.py","stage.py","run.py","archive.py"])derive(name,(edit,labels)=>{labels();edit(identity(parent["common.py"]).sha256,common.sha256,"entire derived common import pin");
+ if(name==="native_build.py")edit('only_additional_native_source_change_is_Owner_support_pin=True)','only_additional_native_source_change_is_Owner_support_pin=False,\n                 Owner_support_source_unchanged=True)',"retain original entire nineteen-import Owner");
+ if(name==="cold.py"){
+ edit('and report["actual_process_recording_derivation"]["original_Owner_support_source"] == contract["original_Owner_source"],','and report["actual_process_recording_derivation"]["original_Owner_support_source"] == contract["original_Owner_source"]\n         and contract["Owner_source"] == contract["original_Owner_source"]\n         and report["actual_process_recording_derivation"]["Owner_support_source_unchanged"] is True,',"both full Owner identities equal original");
+ edit('need(len(report["processes"]) == 63, "all62 compiler invocations and one linker")','need(len(report["processes"]) == contract["units"] + 1,\n         "all fixed-plan compiler invocations and one linker")',"all real fixed plan compiler and linker children");
+ edit('need(total == contract["expected_application_compiler_linker_children"] == 126,','need(total == contract["expected_application_compiler_linker_children"] == 2 * (contract["units"] + 1),',"both actual complete cold process populations");
+ edit('functions=3439, units_per_cold=62, independently_produced_objects=124,','functions=3722, units_per_cold=contract["units"], independently_produced_objects=2 * contract["units"],',"entire new source and object census");}
+ if(name==="archive.py"){
+ edit("def emit(root):\n",archiveHelper+"def emit(root):\n","complete main report sidecar verifier");
+ edit('    names.append("admission/int64-composition/source-admission.json")','    names.append("admission/int64-composition/source-admission.json")\n    names.extend(main_composition_report_members(root))\n    names.extend("admission/" + name for name in ("affinity/manifest.json", "affinity/partition.json"))\n    names.extend("admission/processes/main-compose/" + name\n                 for name in ("runner.json", "runner.stdout", "runner.stderr"))',"all main composition bytes through ordered bounded pieces plus actual partition reports");
+ }
+});
+const oldLedger=JSON.parse(parent["native-build-edits.json"]);need(oldLedger.edits.length===5&&oldLedger.edits.at(-1).label==="bind_the_entire_literal_candidate_Owner_support_source","complete original native process ledger");
+const removed=oldLedger.edits.at(-1),ledger={...oldLedger,current:removed.before_source,edits:oldLedger.edits.slice(0,-1)};need(ledger.edits.length===4&&ledger.edits.at(-1).after_source.sha256===ledger.current.sha256,"all four original actual process observation stages retained");
+files["native-build-edits.json"]=JSON.stringify(ledger,null,2)+"\n";
+return{files,receipt:{schema:"heptatorch.main3722.complete-native-controller-derivation.v2",complete_original_files:parent,complete_current_files:files,complete_derivations:derivations,common,original_native_recording_ledger:oldLedger,ordinary_native_recording_ledger:ledger,removed_Owner_support_pin_edit:removed,all_original_process_recording_edits_unchanged:true,recorded_builder:ledger.current,all_original_inline_limits_unchanged:true,all_original_native_budget_and_process_predicates_preserved:true,original_originals_and_check_native_still_required:true,all_current_source_and_plan_acceptance_still_required:true,actual_legal_plan_pending:true,Python_executed:false,compiler_executed:false,linker_executed:false,native_executed:false,Torch_executed:false,qualification:"HOLD"}};
+}

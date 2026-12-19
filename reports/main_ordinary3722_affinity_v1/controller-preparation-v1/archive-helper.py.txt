@@ -1,0 +1,37 @@
+def main_composition_report_members(root):
+    directory = root / "admission/main-composition"
+    index_path = directory / "source-admission.parts/index.json"
+    if not index_path.exists():
+        return []
+    index_raw = read(index_path)[0]
+    index = decode(index_raw)
+    whole = read(directory / "source-admission.json")[0]
+    need(index["schema"] == "heptatorch.complete-report-ordered-parts.v1"
+         and index["whole_path"] == "source-admission.json"
+         and index["whole"] == identity(whole)
+         and index["encoding"] == "utf-8"
+         and index["maximum_part_bytes"] == 900000
+         and index["join"] == "concatenate complete part bytes in ordinal order without separators"
+         and type(index["parts_count"]) is int
+         and index["parts_count"] == len(index["parts"]) > 0,
+         "complete producer report sidecar index, with no whole report truncation")
+    names = ["admission/main-composition/source-admission.parts/index.json"]
+    pieces, offset = [], 0
+    for ordinal, row in enumerate(index["parts"]):
+        relative = "source-admission.parts/part-" + str(ordinal).zfill(3) + ".txt"
+        need(type(row["ordinal"]) is int and row["ordinal"] == ordinal
+             and type(row["offset"]) is int and row["offset"] == offset
+             and row["path"] == relative
+             and type(row["bytes"]) is int and 0 < row["bytes"] <= 900000,
+             "complete canonical original report part")
+        raw = read(common.relative(directory, relative),
+                   dict(bytes=row["bytes"], sha256=row["sha256"]))[0]
+        raw.decode("utf-8")
+        pieces.append(raw)
+        offset += len(raw)
+        names.append("admission/main-composition/" + relative)
+    need(offset == len(whole) and b"".join(pieces) == whole,
+         "every whole producer report byte recovered from the bounded inline members")
+    return names
+
+

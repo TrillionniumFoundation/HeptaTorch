@@ -1,0 +1,13 @@
+# main3722 independent source admission preparation
+
+The three files belong to tools/current_runtime/main_ordinary3722_affinity_native_v1. The exact source is11977298 bytes / ebefba25924a7b1e169ff2e83b5d22778a869b2ee9fe19751ce658691095a0be, derived from fixed3692 by two replacements and thirty additions. The final legal partition is still pending. No Python, whole HIA load, VM, native or Torch execution is claimed.
+
+compose.py keeps --parent/--base/--output. It actually reconstructs all32 stages when later executed, checks both whole inverses, every original body/ABI, all block and SSA checks at2047, calls/DAG, all8 published source parts and original19708-byte/19-import Owner. source.py preserves originals/check_partition/bind/admit and the eight original SOURCE_FIELDS. Every supervised source child retains the original check_receipt and1800-second limit. Original Python check_sources is also called directly on all actual partition units.
+
+Admission directories: complete-main/aggregate.hepta; main-composition/aggregate.hepta; complete-source/composed.hepta; affinity/{manifest,partition}.json; affinity-independent/build.json. The cold interface remains proof.complete_partition.current.complete_original_source_check.
+
+Every field of main-composition/source-admission.json is retained. Its complete lossless UTF8 representation is additionally saved as source-admission.parts/index.json and ordered part-NNN.txt files, each at most900000 bytes. Whole SHA/bytes, offsets and all piece identities are explicit. Both composer and bind reassemble and compare all bytes. The proof references this complete report once instead of embedding another full copy. Original archive1MiB member/4MiB total-inline limits stay unchanged.
+
+The final source_plan_path must identify the fixed heptatorch.main-ordinary.complete-grouping-emission.v1 report, with original manifest_raw/manifest_identity/manifest, full unit_roster, dependency map and actual call counts. The partitioner must emit the existing SOURCE_CHECKED_NATIVE_NOT_RUN fields and frozen_complete_plan. The strict original external-call limit remains <32768. Root's fixed new common.py is6221/926f7291dc25ab101ccda7003ccfa5ec9effcedcfa3f2e2363da9f1ba3a6a9b8.
+
+The225-check source preparation replays all code edits and both whole-source inverses, fixes all actual input pins and verifies interface/sidecar rules. It does not run the later Python composer or a whole-source planner, and does not fabricate a valid unit count. Old3439 retained qualification and the532 closure claim are not inherited. Original failures and author source correction locators are preserved.

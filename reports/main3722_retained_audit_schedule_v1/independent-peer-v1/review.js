@@ -1,0 +1,66 @@
+function reviewRetainedAuditScheduleBoundary(input,U){
+"use strict";
+const checks=[];
+function canon(x){if(Array.isArray(x))return "["+x.map(canon).join(",")+"]";if(x&&typeof x==="object")return "{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canon(x[k])).join(",")+"}";return JSON.stringify(x);}
+function same(a,b){return canon(a)===canon(b);}
+function check(label,ok,evidence){const row={ordinal:checks.length,label,pass:ok===true,evidence};checks.push(row);if(!row.pass)throw Error(JSON.stringify(row));}
+const current=input.fixed.complete_current_functions;
+for(const [name,row]of Object.entries(current))check("whole provided current body "+name,same(U.identity(row.complete_body),row.identity),{identity:row.identity,offset:row.offset});
+const original=current.ua2019_dtype_original_gradient_audit.complete_body;
+const prefix="hia-asm.v1 hepta.hia.program.v8 main3722_retained_audit_fragment\n";
+check("exact one-function fragment header",input.fragment.startsWith(prefix),{prefix});
+const candidate=input.fragment.slice(prefix.length);
+check("candidate equals entire retained donor body",candidate===input.fixed.complete_donor_audit&&same(U.identity(candidate),input.fixed.donor_audit_identity),{identity:U.identity(candidate),donor_source:input.fixed.donor_source});
+function blocks(raw){
+ const out={};const matches=[...raw.matchAll(/^block ([A-Za-z_][A-Za-z0-9_]*)\(([^\n]*)\)\n([\s\S]*?)(?=^block |^end\n)/gm)];
+ for(const m of matches){if(out[m[1]])throw Error("duplicate block");const lines=m[3].trimEnd().split("\n"),term=lines[lines.length-1],targets=[...term.matchAll(/\b([A-Za-z_][A-Za-z0-9_]*)\(([^()]*)\)/g)].map(x=>x[1]);out[m[1]]={raw:m[0],params:m[2],term,targets:term.startsWith("  ret(")?[]:targets,calls:[...m[3].matchAll(/\{"function":"([^"]+)"\}/g)].map(x=>x[1])};}return out;
+}
+const old=blocks(original),b=blocks(candidate),names=Object.keys(b);
+check("original full ABI retained",candidate.split("\n")[0]===original.split("\n")[0],{header:candidate.split("\n")[0]});
+const changed=Object.keys(old).filter(n=>old[n].raw!==b[n]?.raw);
+check("only three existing audit blocks changed",same(changed,["b31","b47","b54"]),{changed});
+const unchanged=[];
+for(const [n,row]of Object.entries(old))if(!changed.includes(n)){check("complete unchanged original block "+n,b[n]?.raw===row.raw,{identity:U.identity(row.raw)});unchanged.push(n);}
+for(const [n,row]of Object.entries(b))check("all actual CFG destinations present "+n,row.targets.every(t=>Object.hasOwn(b,t)),{targets:row.targets,terminal:row.term});
+function reachable(start){const seen=new Set(),todo=[start];while(todo.length){const n=todo.pop();if(seen.has(n))continue;seen.add(n);for(const t of b[n].targets)todo.push(t);}return [...seen].sort();}
+const reach=reachable("b0"),pred=Object.fromEntries(names.map(n=>[n,[]]));
+for(const [n,row]of Object.entries(b))for(const t of row.targets)pred[t].push(n);
+let dom=Object.fromEntries(reach.map(n=>[n,new Set(n==="b0"?[n]:reach)])),changedDom=true;
+while(changedDom){changedDom=false;for(const n of reach){if(n==="b0")continue;const ps=pred[n].filter(p=>dom[p]);let next=new Set(ps.length?[...dom[ps[0]]].filter(x=>ps.every(p=>dom[p].has(x))):[]);next.add(n);if(!same([...next].sort(),[...dom[n]].sort())){dom[n]=next;changedDom=true;}}}
+check("count writes dominated by completed binding and shared census",["b31","retained_shared_finish","retained_count_scan","retained_count_binding"].every(n=>dom.retained_count_write.has(n)),{dominators:[...dom.retained_count_write].sort()});
+check("binding pass enters shared census only with no accumulated error",b.b31.raw.includes('retained_all_valid:bool = compare.eq(v190,retained_count_zero)')&&b.b31.term==='  branch retained_all_valid retained_shared_scan(v189,v190,v360) b51(v189,v190,v360)',{block:b.b31.raw});
+check("shared pass enters count only with no accumulated error",b.retained_shared_finish.raw.includes('shared_finish_valid:bool = compare.eq(shared_finish_error,shared_finish_zero)')&&b.retained_shared_finish.term==='  branch shared_finish_valid retained_count_scan(shared_finish_s,shared_finish_error,shared_finish_one) b51(shared_finish_s,shared_finish_error,shared_finish_one)',{block:b.retained_shared_finish.raw});
+check("previous immediate count block now performs only original advance",b.b47.raw==='block b47(v330:mutbuf,v331:u64,v332:u64,v335:u64)\n  jump b50(v330,v331,v332)\n',{old:old.b47.raw,current:b.b47.raw});
+const oldShape=current.ranknmmad3128_audit_shape.complete_body,oldCount=current.ranknshared3230_binding_count.complete_body;
+check("precondition component has not broadened current leaf family",oldShape.includes('"function":"ranknmmad3128_leaf"')&&oldCount.includes('"function":"ranknmmad3128_leaf"')&&!candidate.includes('"function":"ranknretain_v1_target"'),{audit_shape:U.identity(oldShape),binding_count:U.identity(oldCount),scope:"normal current leaf rules remain; future retained target routes not installed"});
+check("exact original shared rank and count selector retained",b.retained_shared_select.raw.includes('shared_select_high:bool = compare.gt(shared_select_rank,shared_select_four)')&&b.retained_shared_select.raw.includes('shared_select_multiple:bool = compare.gt(shared_select_count,shared_select_one)')&&b.retained_shared_select.raw.includes('shared_select_required:bool = bool.and(shared_select_high,shared_select_multiple)'),{block:b.retained_shared_select.raw});
+check("shared audit load only occurs before counting",names.filter(n=>b[n].calls.includes("ranknshared3230_audit_load")).join(",")==="retained_shared_verify"&&!reachable("retained_count_scan").includes("retained_shared_verify"),{audit_load_blocks:names.filter(n=>b[n].calls.includes("ranknshared3230_audit_load"))});
+check("old audit_store absent from whole candidate",!candidate.includes('"function":"ranknshared3230_audit_store"'),{former_store:U.identity(current.ranknshared3230_audit_store.complete_body)});
+const afterCount=reachable("retained_count_scan"),afterCountCalls=[...new Set(afterCount.flatMap(n=>b[n].calls))].sort();
+check("count and comparison cleanup cannot reenter typed graph validators",same(afterCountCalls,["dptr","getw","putw"]),{blocks:afterCount,complete_direct_calls:afterCountCalls});
+check("only one direct tally write before the original cleanup",names.filter(n=>b[n].calls.includes("putw")).join(",")==="retained_count_write,b58",{all_putw_blocks:names.filter(n=>b[n].calls.includes("putw"))});
+check("tally population uses live304 and nonzero384 exactly",b.retained_count_live.raw.includes('{"value":304}')&&b.retained_count_live.raw.includes('live_present:bool = compare.ne(live_value,live_zero)')&&b.retained_count_binding.raw.includes('{"value":384}')&&b.retained_count_binding.raw.includes('binding_present:bool = compare.ne(binding_gradient,binding_zero)'),{live:b.retained_count_live.raw,binding:b.retained_count_binding.raw});
+check("each validated binding tallies the referenced gradient once",b.retained_count_write.raw.includes('call(write_s,write_gradient) {"function":"dptr"}')&&b.retained_count_write.raw.includes('{"value":416}')&&b.retained_count_write.raw.includes('write_count:u64 = int.add.wrap(write_previous,write_one)')&&b.retained_count_write.raw.includes('call(write_s,write_at,write_count) {"function":"putw"}')&&b.retained_count_write.term==='  jump retained_count_next(write_s,write_error,write_node)',{block:b.retained_count_write.raw});
+check("count loop index increases and stops at original descriptor limit",b.retained_count_scan.raw.includes('{"value":8}')&&b.retained_count_scan.raw.includes('count_more:bool = compare.lt(count_node,count_limit)')&&b.retained_count_next.raw.includes('next_node_value:u64 = int.add.wrap(next_node,next_one)'),{scan:b.retained_count_scan.raw,next:b.retained_count_next.raw});
+check("final live comparison uses raw416 and full private400",b.b54.raw.includes('v387:u64 = const() {"value":400}')&&b.b54.raw.includes('v390:u64 = const() {"value":416}')&&b.b54.raw.includes('v392:u64 = call(v379,v391) {"function":"getw"}')&&b.b54.raw.includes('v395:u64 = select(v393,v394,v380)'),{old:old.b54.raw,current:b.b54.raw});
+check("all failure returns keep original9 and full cleanup tail",b.b5.raw===old.b5.raw&&b.b11.raw===old.b11.raw&&["b51","b52","b53","b55","b56","b57","b58"].every(n=>b[n].raw===old[n].raw)&&b.b58.raw.includes('v425:u64 = call(v418,v423,v424) {"function":"putw"}'),{early_rejects:[b.b5.raw,b.b11.raw],complete_cleanup_tail:candidate.slice(candidate.indexOf("block b51"))});
+const directReturns=names.filter(n=>b[n].term.startsWith("  ret("));
+check("no new early return bypasses original cleanup after any tally",same(directReturns,["b5","b11","b53"])&&reachable("retained_count_write").filter(n=>directReturns.includes(n)).join(",")==="b53",{normal_return_blocks:directReturns,post_tally_returns:reachable("retained_count_write").filter(n=>directReturns.includes(n))});
+const graph=current.main3692dag_ranknf32dag_graph.complete_body,g=blocks(graph);
+check("graph normal preflight requires error0 before graph selection",g.start.raw.includes('v3:bool = compare.eq(v2,v1)')&&g.start.term==='  branch v3 select_root(s,root,v2) return(s,v2,v1)',{block:g.start.raw});
+check("graph preflights zero416 before mark_root",g.preflight_word.raw.includes('{"value":416}')&&g.preflight_word.raw.includes('v14:bool = compare.eq(v12,v13)')&&g.preflight_word.term.includes("return(preflight_word_s,preflight_word_saved,v13)"),{block:g.preflight_word.raw});
+check("graph direct mark and cleanup write same416 locations",g.mark_root.raw.includes('{"value":416}')&&g.cleanup_word.raw.includes('{"value":416}')&&g.cleanup_word.raw.includes('v70:u64 = const() {"value":0}')&&g.cleanup_word.raw.includes('call(cleanup_word_s,v72,v70) {"function":"putw"}'),{mark_root:g.mark_root.raw,cleanup_word:g.cleanup_word.raw});
+check("graph normal return restores exact saved original error",g.return.raw.includes('v76:u64 = const() {"value":0}')&&g.return.raw.includes('call(return_s,v76,return_saved) {"function":"putw"}')&&g.return.term==='  ret(return_result)',{block:g.return.raw});
+check("graph writes never invoked by later raw tally code",!afterCountCalls.some(n=>n.includes("graph")||n.includes("audit")||n.includes("binding")||n.includes("shape")), {complete_direct_calls:afterCountCalls});
+const beforeShared=reachable("retained_shared_scan");
+check("shared load and all typed validation are before first tally and may restore scratch",b.retained_shared_verify.calls.includes("ranknshared3230_audit_load")&&b.b44.calls.includes("ranknmmad3128_audit_shape")&&b.b39.calls.includes("ranknmmad3128_audit_private")&&afterCount.every(n=>!["b39","b44","retained_shared_verify"].includes(n)),{typed_before_tally:["b39","b44","retained_shared_verify"],future_target_guard_requirement:"All normal-return dependencies must restore header error and any416 scratch before returning; no trap-finally claim."});
+return{schema:"heptatorch.main3722.retained-audit-schedule-independent-peer.v1",status:"PASS_SCHEDULING_SOURCE_BOUNDARY_ONLY",checks:checks.length,complete_checks:checks,source:input.fixed.current_source,current_audit:U.identity(original),candidate_audit:U.identity(candidate),original_unchanged_blocks:unchanged,complete_candidate_CFG:Object.fromEntries(Object.entries(b).map(([n,r])=>[n,{targets:r.targets,calls:r.calls}])),count_reachable_blocks:afterCount,count_phase_direct_callees:afterCountCalls,
+scope:{normal_canonical_stable_Owner_layout:true,ordinary_binding_rules_preserved:true,only_audit_function_replaced:true,main_header_default_dtype_untouched:true,graph_transitive_restoration_claimed:false,standalone_mark_parent_readonly_claimed:false,trap_cleanup_claimed:false,corrupt_Owner_constructed:false},
+reasoning:[
+"Original error0 validation completes before any tally; high-rank/shared private counts are independently validated with their exact old selector while416 remains reusable scratch.",
+"Every subsequent live nonzero gradient binding contributes once to raw416. The post-count region calls only dptr/getw/putw, so it cannot run graph validation that consumes or clears tally scratch.",
+"The original b51..b58 loop still checks all private counts and zeroes416 on every descriptor before normal b53 return. Original b5/b11 header refusals occur before tally and remain byte-identical.",
+"A graph validator may temporarily mark416 during the first two passes. This ordering is sufficient only when its normal-return dependency closure restores the scratch and saved error; the supplied graph body implements that return/cleanup structure, but the17-body input is not a full transitive graph proof.",
+"This prerequisite still has leaf-only audit_shape/binding_count. It does not itself install retained public routes or claim retained functionality. Future target-helper integration remains independently reviewable."
+],runtime_qualification:"HOLD",Python_executed:false,HIA_VM_executed:false,native_executed:false,Torch_executed:false,author_219_controls_repeated:false,new_controls_executed:false,no_confirmed_schedule_blocker:true};
+}
