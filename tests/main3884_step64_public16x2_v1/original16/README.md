@@ -1,0 +1,9 @@
+# Original Adam16 on current3884
+
+This subprofile preserves the entire original 16 F32-parameter cases, public wire, resource runner, complete saved-frame reader, exact comparator and seven complete historical fixed-Torch reports from a7a029babf953cef2336aef795b95ece3a129156. The original c55d failure is not changed. The reference remains 2,234,928 bytes / afa35abf595e9ad5589265211a93e7f75bfc0891a93f1a2802fc986ebd5923b1, and it is not reexecuted.
+
+The original cold reader changes only its fixed source/namespace/common identity, function count, phase status and schema bindings to the existing3884 producer. All source/ABI/63-unit/130-product/128-child/8-tool-child/physical predicates remain. Native observation, all field comparisons, numerical tolerances, signed-zero checks, cleanup and process budgets are unchanged. The full native observe body is exact; the original complete comparator and wire are exact files. Legacy schema labels inside the unchanged comparator/resource report are preserved and are bounded by the returned exact3884 source and current image identities.
+
+The existing outer controller calls this subcontroller in process, preserving its complete official outer environment. Each original native/reader child still uses the original supervisor and timeouts. The original inner context bridge remains: its complete outer context is carried in the manifest-pinned production binding and matched to the full current run/cold identities. This does not substitute ambient environment for the stored proof.
+
+Every side runs all16 cases and saves failures independently. The original mode-preserving archive always runs once an original run record exists, and the entire subprofile and archive remain beneath the current3884 application tree. Source preparation is not new native or numerical qualification.

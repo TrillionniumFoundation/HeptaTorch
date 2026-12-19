@@ -46,8 +46,18 @@ def main():
         provenance=G.decode(inputs.read(HERE/"source-provenance.json"))
         check(provenance["schema"]=="heptatorch.main3884.float-step32.complete-source-derivation.v1"
             and provenance["source"]==G.SOURCE,"entire exact source provenance")
+        extension=G.decode(inputs.read(HERE/"original16-source-provenance.json"))
+        check(extension["schema"]=="heptatorch.step3884.original-adam16.complete-source-extension.v1"
+              and extension["source"]==G.SOURCE,"complete additive original16 derivation")
         for row in provenance["complete_derived_files"]:
             actual=inputs.read(HERE/row["name"]).decode("utf-8","strict")
+            if row["name"] in extension["changed_existing_sources"]:
+                extra=extension["changed_existing_sources"][row["name"]]
+                check(actual==extra["complete_after"]
+                      and apply(extra["complete_before"],extra["edits"])==actual
+                      and invert(actual,extra["edits"])==extra["complete_before"],
+                      "complete additive source inverse "+row["name"])
+                actual=invert(actual,extra["edits"])
             check(actual==row["complete_after"] and apply(row["complete_before"],row["edits"])==actual
                 and invert(actual,row["edits"])==row["complete_before"],"whole forward and inverse "+row["name"])
             check(G.identity(row["complete_before"].encode())==row["before_identity"]
@@ -98,7 +108,10 @@ def main():
         check(c["current_runtime_image"] is None and c["current_runtime_ELF"] is None
             and c["current_runtime_stack"] is None and c["Torch_executed"] is False
             and c["old_image_qualification_inherited"] is False,"no historical runtime or fresh Torch qualification transferred")
-        report.update(status="PASS_COMPLETE_STEP32_APPLICATION_SOURCE_ONLY",checks=checks,check_count=len(checks),
+        E=G.module(HERE/"original16_source.py","step3884_original16_source_admission",c["local_inputs"]["original16_source.py"])
+        original16_source=E.admit(HERE,G,c,inputs,check,extension)
+        report["complete_original16_source_admission"]=original16_source
+        report.update(status="PASS_COMPLETE_STEP32_AND_ORIGINAL_ADAM16_APPLICATION_SOURCE_ONLY",checks=checks,check_count=len(checks),
             complete_inputs=inputs.finish(),contract=cp,profiles=["f32step16","f64step16"],
             original_case_objects_unchanged=True,original_native_observe_bodies_unchanged=True,
             original_complete_pure_readers_and_comparators_unchanged=True,

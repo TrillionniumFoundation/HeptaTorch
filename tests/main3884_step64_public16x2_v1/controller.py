@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run both original F32/F64 step16 suites on both current3884 cold images and retain every outcome."""
+"""Run the original32 F64-parameter and original16 F32-parameter cases on both current3884 images."""
 import argparse,hashlib,importlib.util,json,sys,traceback
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
@@ -31,7 +31,7 @@ def main():
            output==gate/"applications/step16x2" and not output.exists(),
            "one fresh application directory included in original complete native archive")
     output.mkdir(parents=True,exist_ok=False)
-    report=dict(schema="heptatorch.step3884.actual-double-cold-float-step32.v1",
+    report=dict(schema="heptatorch.step3884.actual-double-cold-original48.v1",
         status="FAIL_OR_INCOMPLETE",source=G.SOURCE,images=None,profiles={},phases=[],
         expected_populations=None,actual_total_native_case_processes=None,actual_cycles=None,
         actual_snapshots=None,actual_public_fields=None,actual_frames=None,
@@ -65,7 +65,8 @@ def main():
                "complete current official outer context")
         G.save(output/"outer-context.json",dict(schema="heptatorch.step3884.application-outer-context.v1",context=outer))
         report["actual_outer_context"]=outer
-        report["expected_populations"]=c["expected_populations"]
+        report["expected_original_step32_populations"]=c["expected_populations"]
+        report["expected_populations"]=c["combined_expected_populations"]
         report["contract"]=G.identity(contract_raw)
         checkpoint()
         def command(label,argv):
@@ -185,6 +186,89 @@ def main():
                     result["complete_failure"]=traceback.format_exc()
                 finally:
                     G.save(target/"result.json",result);checkpoint()
+
+        # The original Adam16 controller keeps its original four supervised phases.
+        # Calling it in this process preserves the complete outer workflow context.
+        original16=output/"original-adam16"
+        original16_archive=output/"original-adam16-archive"
+        extension=dict(status="FAIL_OR_INCOMPLETE",controller_returncode=None,
+            complete_run=None,complete_archive=None,actual_counts=None,
+            actual_Torch_reexecuted=False,original_failure_conclusions_changed=False)
+        report["original_adam16"]=extension
+        try:
+            E=G.module(HERE/"original16/controller.py","step3884_original_adam16_controller",
+                       c["local_inputs"]["original16/controller.py"])
+            previous_argv=sys.argv
+            try:
+                sys.argv=[str(HERE/"original16/controller.py"),
+                    "--producer-root",str(producer),"--gate-root",str(gate),
+                    "--base",str(base),"--upstream",str(upstream),"--output",str(original16),
+                    "--contract-sha256",c["local_inputs"]["original16/contract.json"]["sha256"]]
+                extension["controller_returncode"]=E.main()
+            finally:sys.argv=previous_argv
+            original_raw=inputs.read(original16/"run.json");original_result=G.decode(original_raw)
+            extension["complete_run"]=G.identity(original_raw)
+            extension["reported_original_status"]=original_result["status"]
+            G.need(extension["controller_returncode"]==0
+                and original_result["status"]=="PASS_ORIGINAL_ADAM16_ON_BOTH_CURRENT_COLD_IMAGES"
+                and original_result["source"]==G.SOURCE
+                and original_result["actual_native"]==binding["images"]["a"]["identity"]==binding["images"]["b"]["identity"]
+                and original_result["original_fixed_reference"]==c["original_adam16_replay"]["fixed_reference"]
+                and original_result["historical_reference_reexecuted"] is False
+                and original_result["runtime_image_inherited"] is False
+                and original_result["all_complete_source_inputs_unchanged"] is True
+                and original_result["qualification"]=="ORIGINAL_ADAM16_PUBLIC_SCOPE_ONLY",
+                "all original16 cases on exactly these two complete current images")
+            G.need(set(original_result["sides"])=={"a","b"}
+                and (original_result["native_case_processes_actual"],original_result["cycles_actual"],
+                     original_result["snapshots_actual"],original_result["frames_actual"])==(32,256,6208,25024),
+                "original16 full two-image counts retain original case and observer populations")
+            for side in ("a","b"):
+                side_result=original_result["sides"][side]
+                G.need(side_result["status"]=="PASS_ORIGINAL_ADAM16_CURRENT_IMAGE"
+                    and side_result["comparison_executed"] is True
+                    and side_result["counters"]["snapshots"]==side_result["counters"]["replayed_snapshots"]==3104
+                    and side_result["counters"]["field_comparisons"]==37248
+                    and side_result["counters"]["replayed_frames"]==12512,
+                    "all complete original16 numeric and independent saved-frame comparisons "+side)
+            extension["actual_counts"]=dict(cases=32,cycles=256,snapshots=6208,fields=74496,frames=25024)
+            extension["status"]="PASS_ORIGINAL_ADAM16_CURRENT_PAIR"
+        except BaseException:
+            extension["complete_failure"]=traceback.format_exc()
+        finally:
+            if (original16/"run.json").is_file():
+                try:
+                    A=G.module(HERE/"original16/archive.py","step3884_original_adam16_archive",
+                               c["local_inputs"]["original16/archive.py"])
+                    previous_argv=sys.argv
+                    try:
+                        sys.argv=[str(HERE/"original16/archive.py"),"--producer-root",str(producer),
+                            "--root",str(original16),"--output",str(original16_archive),
+                            "--contract-sha256",c["local_inputs"]["original16/contract.json"]["sha256"]]
+                        A.main()
+                    finally:sys.argv=previous_argv
+                    archive_raw=inputs.read(original16_archive/"complete-archive.json")
+                    archived=G.decode(archive_raw)
+                    extension["complete_archive"]=G.identity(archive_raw)
+                    G.need(archived["status"]=="PASS_COMPLETE_MODE_PRESERVING_ATTEMPTED_EVIDENCE_ARCHIVE"
+                        and archived["independent_every_payload_readback"] is True
+                        and archived["all_original_payloads_unchanged"] is True
+                        and archived["earlier_failure_conclusions_changed"] is False
+                        and archived["actual_Torch_reexecuted"] is False
+                        and archived["qualification"]=="TRANSPORT_ONLY",
+                        "entire original16 archive preserves all attempted bytes without reclassification")
+                    extension["archive_status"]=archived["status"]
+                except BaseException:
+                    extension["archive_failure"]=traceback.format_exc()
+                    extension["status"]="FAIL_RETAINED"
+            else:
+                extension["archive_state"]="NOT_ATTEMPTED_NO_ORIGINAL_RUN_REPORT"
+                extension["status"]="FAIL_RETAINED"
+            if (original16/"run.json").is_file():
+                original_raw=inputs.read(original16/"run.json")
+                extension["complete_run"]=G.identity(original_raw)
+                extension["reported_original_status"]=G.decode(original_raw)["status"]
+            G.save(output/"original-adam16-extension.json",extension);checkpoint()
         B=G.module(HERE/"build_admission.py","step3884_final_whole_cold_rebind",c["local_inputs"]["build_admission.py"])
         final_binding=B.admit(producer,gate,base,upstream,outer,c)
         initial_binding=dict(binding);initial_binding.pop("outer_context_input")
@@ -192,11 +276,16 @@ def main():
         report["complete_final_source_inputs"]=fixed.finish()
         report["complete_application_inputs"]=inputs.finish()
         successes=[x for side in report["profiles"].values() for x in side.values()]
-        complete=len(successes)==4 and all(x["status"]=="PASS_COMPLETE_CURRENT_IMAGE_PUBLIC_SCOPE" for x in successes)
+        complete=(len(successes)==4 and all(x["status"]=="PASS_COMPLETE_CURRENT_IMAGE_PUBLIC_SCOPE" for x in successes)
+                  and report["original_adam16"]["status"]=="PASS_ORIGINAL_ADAM16_CURRENT_PAIR")
         if complete:
             totals={k:sum(x["actual_counts"][k] for x in successes) for k in ("cases","cycles","snapshots","fields","frames")}
             G.need(totals==c["expected_populations"]["both_images"],"actual complete populations equal both frozen plans")
-            report.update(status="PASS_CURRENT3884_ORIGINAL_F32STEP16_AND_F64STEP16_ON_BOTH_COLD_IMAGES",
+            report["actual_original_step32_populations"]=dict(totals)
+            original16_counts=report["original_adam16"]["actual_counts"]
+            totals={key:totals[key]+original16_counts[key] for key in totals}
+            G.need(totals==c["combined_expected_populations"]["both_images"],"all original48 cases on both current images")
+            report.update(status="PASS_CURRENT3884_ORIGINAL32_AND_ORIGINAL_ADAM16_ON_BOTH_COLD_IMAGES",
                 actual_total_native_case_processes=totals["cases"],actual_cycles=totals["cycles"],
                 actual_snapshots=totals["snapshots"],actual_public_fields=totals["fields"],
                 actual_frames=totals["frames"],all_inputs_unchanged=True,
