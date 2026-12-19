@@ -1,0 +1,44 @@
+function reviewBoolOrdinary57NativeGate(packet,identity){
+ "use strict";const checks=[],need=(v,m)=>{if(!v)throw Error("Bool+ordinary57 gate review: "+m);checks.push(m);};
+ const canon=v=>Array.isArray(v)?v.map(canon):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canon(v[k])])):v;
+ const eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+ const input=packet.complete_input,old=JSON.parse(input.complete_original_contract);
+ need(eq(identity(packet.complete_generator),packet.generator_identity),"whole fixed generator");
+ const result=new Function(packet.complete_generator+"\nreturn buildBoolOrdinary57NativeGate;")()(input,identity);
+ need(eq(Object.keys(result.files).sort(),Object.keys(packet.complete_production_files).sort()),"complete output path set");
+ for(const[p,raw]of Object.entries(result.files)){need(raw===packet.complete_production_files[p],"whole generated output "+p);const row=packet.production_roster.find(r=>r.path===p);need(row&&eq(identity(raw),{bytes:row.bytes,sha256:row.sha256}),"whole output pin "+p);}
+ need(eq(identity(JSON.stringify(result.report,null,2)+"\n"),packet.expected_author_report),"entire author review report");
+ const ns="tools/current_runtime/bool_ordinary57_affinity_native3435_v1",short=Object.fromEntries(Object.entries(result.files).map(([p,r])=>[p.slice(ns.length+1),r])),c=JSON.parse(short["contract.json"]),provenance=JSON.parse(short["source-derivations.json"]);
+ need(eq(c.candidate,{bytes:11275912,sha256:"598566eadd843a8c754f0e1c21b5db16a9259e93b0e9bfd186a852778015e01a"})&&c.source_publication_commit===input.source_publication_commit&&c.whole_source_publication_commit===input.source_publication_commit,"whole new source and fixed publication");
+ need(c.workflow_path===".github/workflows/hia-bool-ordinary57-affinity3435-native22.yml","sole intended application workflow");
+ need(c.schema==="heptatorch.boolordinary57_3435_affinity.complete-native-build-contract.v1"&&c.functions===3435&&c.units===62&&c.cold_builds===2&&c.expected_application_compiler_linker_children===126,"strict fixed source and full build population");
+ for(const k of["base_inputs","limits","source_partition_limits","compiler","linker","recorded_builder","native_tool_timeout_seconds","outer_phase_timeout_seconds","original_toolchain_phase_timeout_seconds","rng_path","owners_path","parent","original3434_gate_namespace"])
+  need(eq(c[k],old[k]),"entire unchanged original contract field "+k);
+ need(c.limits.objects===64&&c.limits.link_bytes===33554432&&c.limits.image_bytes===16777216&&c.native_tool_timeout_seconds===120&&c.outer_phase_timeout_seconds===1800&&c.original_toolchain_phase_timeout_seconds===600,"original64 object and input32/image16 plus process budgets");
+ for(const[p,pin]of Object.entries(old.repository_inputs))need(eq(c.repository_inputs[p],pin),"entire unchanged inherited repo input "+p);
+ for(const[p,pin]of Object.entries(c.local_inputs))need(eq(identity(short[p]),pin),"every local dependency including full provenance "+p);
+ need(Object.keys(c.local_inputs).length===10&&Object.keys(short).length===11,"complete11 native gate files");
+ need(short["native-build-edits.json"]===input.complete_original_files["native-build-edits.json"],"whole original physical subprocess instrumentation ledger");
+ const allEdits=[];for(const[name,l]of Object.entries(provenance.complete_derivations)){
+  const original=input.complete_original_files[name];need(eq(identity(original),l.original),"whole original derivation source "+name);let forward=original;
+  for(const e of l.edits){need(forward.split(e.before).length===2&&forward.indexOf(e.before)===e.at&&eq(identity(forward),e.before_source),"whole forward context "+name);forward=forward.replace(e.before,e.after);need(eq(identity(forward),e.after_source),"whole intermediate output "+name);}
+  need(forward===short[name]&&eq(identity(forward),l.current),"complete final forward output "+name);let global=forward,coordinate=forward;
+  for(const e of l.edits.slice().reverse()){need(global.split(e.after).length===2&&coordinate.slice(e.at,e.at+e.after.length)===e.after,"both inverse contexts "+name);global=global.replace(e.after,e.before);coordinate=coordinate.slice(0,e.at)+e.before+coordinate.slice(e.at+e.after.length);}
+  need(global===coordinate&&global===original,"two exact full-file inverses "+name);allEdits.push({file:name,edits:l.edits.length,original:l.original,current:l.current});
+ }
+ function defs(raw){const starts=[...raw.matchAll(/^(?:def|class) ([A-Za-z_]\w*)[(:]/gm)],out={};for(let i=0;i<starts.length;i++){const at=starts[i].index;let end=starts[i+1]?.index??raw.indexOf('if __name__',at);if(end<0)end=raw.length;out[starts[i][1]]=raw.slice(at,end);}return out;}
+ const preserved=[];
+ for(const name of Object.keys(provenance.complete_derivations)){const a=defs(input.complete_original_files[name]),b=defs(short[name]);need(eq(Object.keys(a),Object.keys(b)),"complete original top-level definition set "+name);for(const n of Object.keys(a))if(a[n]===b[n])preserved.push({file:name,name:n,identity:identity(a[n])});}
+ for(const n of["need","identity","unique","decode","canonical","state","read","relative","save","write_new","Inputs","environment","apply_edits"])need(defs(short["common.py"])[n]===defs(input.complete_original_files["common.py"])[n],"whole common physical/JSON/custody definition "+n);
+ need(defs(short["native_build.py"]).main===defs(input.complete_original_files["native_build.py"]).main,"entire native build main argv/env/EOF/limits/finally logic");
+ for(const n of["originals","original_parent","check_partition"])need(defs(short["source.py"])[n]===defs(input.complete_original_files["source.py"])[n],"whole inherited source helper "+n);
+ const source=short["source.py"];
+ for(const token of['parent.admit(parent_output, base, parent_contract)','parent.bind(admission / "original3434", base, parent_contract)','and value["functions"] == 3434','and composition["unchanged_original_functions"] == 3432','and composition["changed_original_functions"] == ["rankn_i64_unary_tensor", "backward_command"]','and composition["bool_parent"] == contract["bool_parent"]','and composition["ordinary57_original"] == lock["ordinary57_original"]','and composition["ordinary57_candidate"] == lock["ordinary57_candidate"]','and composition["complete_Bool_parent_inverse"] is True','and composition["retained3438_combined"] is False','and composition["all22_qualified"] is False','source_call_sites=38629, predicted_external_source_call_sites=32060','PASS_BOOL_ORDINARY57_3435_AFFINITY_SOURCE_ADMISSION_ONLY'])need(source.includes(token),"explicit strict source binding "+token);
+ for(const[file,token]of[["cold.py","PASS_EXACT_BOOL_ORDINARY57_3435_AFFINITY_DOUBLE_COLD_BUILD_ONLY"],["run.py","PASS_COMPLETE_BOOL_ORDINARY57_3435_AFFINITY_DOUBLE_COLD_BUILD_ONLY"],["archive.py","COMPLETE_BOOL_ORDINARY57_3435_AFFINITY_NATIVE_PROOF_EXPORT"]])need(short[file].includes(token),"exact new stage status "+file);
+ const plan=JSON.parse(input.complete_composition_and_partition_files["complete-plan.json"]);
+ need(c.partition_name===plan.manifest.name&&c.partition_prefix===plan.prefix&&eq(plan.source,c.candidate),"complete manifest/name/source binding");
+ need(c.composer_namespace==="tools/current_runtime/bool_ordinary57_affinity3435_v1"&&c.source_plan_path===c.composer_namespace+"/complete-plan.json"&&c.partitioner_path===c.composer_namespace+"/partition_portable.py"&&c.affinity_builder_path===c.composer_namespace+"/build_portable.py","actual seven-file source paths");
+ need(Object.entries(input.complete_composition_and_partition_files).every(([p,s])=>eq(c.repository_inputs[c.composer_namespace+"/"+p],identity(s))),"all seven complete source pins");
+ need(c.qualification==="HOLD"&&c.application_executed===false&&c.Torch_executed===false&&c.runtime_qualified===false&&c.full_pytorch_rewrite_complete===false,"no inherited runtime or full-rewrite qualification");
+ return{schema:"heptatorch.bool-ordinary57.native-gate-complete-review.v1",status:"PASS_COMPLETE_GATE_SOURCE_REPLAY_AND_INTERFACES_ONLY",source:c.candidate,source_publication_commit:c.source_publication_commit,complete_file_pins:Object.fromEntries(Object.entries(short).map(([p,s])=>[p,identity(s)])),complete_derivation_census:allEdits,complete_unchanged_definition_pins:preserved,whole_original_budget_contract:old.limits,whole_original_source_budget_contract:old.source_partition_limits,checks,check_count:checks.length,author_generator_report_reproduced:packet.expected_author_report,source_component_execution_only:true,Python_executed:false,compiler_executed:false,linker_executed:false,native_executed:false,Torch_executed:false,qualification:"HOLD"};
+}
