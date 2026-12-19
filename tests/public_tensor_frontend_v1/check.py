@@ -88,7 +88,7 @@ def check(args):
            and b"self._wire.Session(self._executable" in api
            and b"self._session.finish()" in api
            and b"_values.load_dtype(dtype_runtime" in api
-           and b"(202, 1, 2, value._handle)" in api
+           and b"(13, value._handle, 0)" in api
            and b"(2, 1, left._handle, right._handle)" in api
            and b"(41, handle)" in api and b"(39, value._handle, start, amount)" in api,
            "complete actual runtime/dtype/command/close interfaces")

@@ -204,7 +204,7 @@ def read_session(row, c, contract, build_proof):
             c.need(ordinal == 1 and status == 0 and records == [], "one actual empty initialization")
             continue
         opcode = words[0]
-        c.need(opcode in (1, 2, 39, 41, 202), "only the finite original public ABI")
+        c.need(opcode in (1, 2, 13, 39, 41), "only the finite original public ABI")
         if status:
             c.need(opcode == 2 and status == 2 and words[1] == 1
                    and words[2] in active and words[3] in active
@@ -241,19 +241,22 @@ def read_session(row, c, contract, build_proof):
             active[handle] = value
             history[handle] = value
             entry["new_handle"] = handle
-        elif opcode == 202:
-            c.need(words[1:3] == (1, 2) and words[3] in active and words[4:] == (0, 0, 0, 0)
-                   and len(req) == 96 and record["value"] == words[3], "exact actual rank-n query")
-            value = active[words[3]]
+        elif opcode == 13:
+            c.need(words[1] in active and words[2:] == (0,) * 6
+                   and len(req) == 96 and record["value"] == words[1], "exact native public13 mode0")
+            value = active[words[1]]
             payload = record["payload"]
+            c.need(len(payload) == 128, "whole public13 16-word response")
+            fields = struct.unpack("<16Q", payload)
             rank = len(value["shape"])
-            c.need(len(payload) == 112 + 16 * rank, "entire native query byte extent")
-            fields = struct.unpack("<" + "Q" * (14 + 2 * rank), payload)
-            c.need(fields[:4] == (1, 0, rank, number(value["shape"])) and fields[9] == 0
-                   and list(fields[14:14 + rank]) == value["shape"]
-                   and fields[5] >= number(value["shape"]) and fields[6] and fields[7],
-                   "full actual F32 native shape/dtype/Storage/Version metadata")
-            observations.append(dict(frame=ordinal, handle=words[3], kind="query", words=list(fields)))
+            c.need(fields[:3] == (rank, number(value["shape"]), 0)
+                   and list(fields[3:3 + rank]) == value["shape"]
+                   and fields[11] >> 32 and fields[12] >> 32
+                   and (fields[11] >> 24) & 255 == 2 and (fields[12] >> 24) & 255 == 3
+                   and fields[14] % 4 == fields[15] % 4 == 0
+                   and fields[15] // 4 >= number(value["shape"]),
+                   "complete native shape/F32-domain/Storage/Version metadata")
+            observations.append(dict(frame=ordinal, handle=words[1], kind="query", words=list(fields)))
         elif opcode == 39:
             c.need(words[1] in active and words[4:] == (0, 0, 0, 0) and len(req) == 96,
                    "exact native logical read request")
@@ -378,7 +381,7 @@ def review_observation(contract, installed, directory, side):
         queries = [row for row in by_pid[capture["pid"]]["complete_native_queries_and_reads"]
                    if row["kind"] == "query" and row["handle"] == capture["handle"]
                    and capture["first_frame"] <= row["frame"] <= capture["last_frame"]]
-        c.need(queries and all(row["words"][14 + len(shape):] == capture["strides"] for row in queries),
+        c.need(queries and all(row["words"][7:7 + len(shape)] == capture["strides"] for row in queries),
                "every returned stride is read from the actual full native query")
     primary = sessions[0]
     c.need(len(primary["complete_native_refusals"]) == 1
@@ -470,7 +473,7 @@ def read(args):
                "exact source-owned observer command and all real directories")
         owned = process_receipt(record, c, contract)
         result = review_observation(contract, installed, record["output"], record["side"])
-        c.need(result == report["complete_readback"][index], "entire independent observation re-read agrees")
+        c.need(c.canonical(result) == c.canonical(report["complete_readback"][index]), "entire independent observation re-read agrees")
         complete.append(dict(process=owned, full_native_readback=result))
     c.recheck(observed)
     result = dict(schema="heptatorch.public.tensor-two-cold-readback.v1",

@@ -21,7 +21,7 @@ import weakref
 from . import values as _values
 
 _HERE = Path(__file__).resolve().parent
-_SPEC = {"bytes":4713,"sha256":"5e8cdafa81df88e7b534b2cfd4218219ac5a8bc615a1f78c602187cf5ffff1ad"}
+_SPEC = {"bytes":4701,"sha256":"ac760ade891c1158f91fb1233abcffeadd0cf73e9778fe3cfd371472b5a1252b"}
 _ACTIVE = ContextVar("heptatorch_f32_runtime", default=None)
 _KEY = object()
 _FIELDS = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns", "st_nlink")
@@ -544,25 +544,29 @@ class Runtime:
 
     def _metadata_locked(self, value):
         self._require_tensor(value)
-        record, = self._exchange_locked([(202, 1, 2, value._handle)])
+        record, = self._exchange_locked([(13, value._handle, 0)])
         payload = record["payload"]
-        _need(record["value"] == value._handle and len(payload) >= 112 and len(payload) % 8 == 0,
-              "complete native rank-n query header")
-        words = struct.unpack("<" + "Q" * (len(payload) // 8), payload)
-        rank = words[2]
-        _need(words[0] == 1 and words[1] == 0 and rank <= 4
-              and len(words) == 14 + 2 * rank and words[9] == 0,
-              "actual version1 F32 untracked descriptor and exact query length")
-        shape, strides = tuple(words[14:14 + rank]), tuple(words[14 + rank:])
+        _need(record["value"] == value._handle and len(payload) == 128,
+              "complete native public13 low-rank metadata")
+        words = struct.unpack("<16Q", payload)
+        rank = words[0]
+        _need(rank <= 4 and words[2] == 0 and words[14] % 4 == 0
+              and words[15] % 4 == 0 and words[11] >> 32 and words[12] >> 32
+              and (words[11] >> 24) & 255 == 2 and (words[12] >> 24) & 255 == 3,
+              "native rank, boolean flag, F32 byte units and typed Storage/Version")
+        shape, strides = tuple(words[3:3 + rank]), tuple(words[7:7 + rank])
         count = 1
         for size in shape:
             count *= size
-        _need(count == words[3], "native shape and element count agree")
-        return dict(dtype_code=words[1], shape=shape, strides=strides, numel=words[3],
-                    storage_offset=words[4], storage_numel=words[5],
-                    storage=words[6], version_handle=words[7], version=words[8],
-                    requires_grad=words[9], retained=words[10], base=words[11],
-                    geometry=words[12:14], native_query=payload.hex())
+        _need(count == words[1], "native shape and element count agree")
+        # public13 has no dtype field. Every admitted constructor/operator in
+        # this finite source-owned profile is closed over native F32 tensors.
+        return dict(dtype_code=0, dtype_provenance="source-owned F32 operation domain",
+                    shape=shape, strides=strides, numel=words[1],
+                    storage_offset=words[14] // 4, storage_numel=words[15] // 4,
+                    storage=words[11], version_handle=words[12], version=words[13],
+                    requires_grad=words[2], native_query_opcode=13,
+                    native_query=payload.hex())
 
     def _metadata(self, value):
         with self._lock:

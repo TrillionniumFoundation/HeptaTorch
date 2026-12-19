@@ -105,7 +105,8 @@ Initialization and close retain the original exception when Session or dtype cle
 | --- | --- |
 | Create CPU F32 | Public 1 |
 | Add two Tensors | Public 2, operation 1 |
-| Shape, dtype, strides and count | Public 202, version 1, action 2 |
+| Shape, strides, count, Storage and Version | Public 13, mode 0 |
+| dtype | Original native float32 namespace, fixed by the source-owned F32 operation domain |
 | Logical binary32 read | Public 39 |
 | Release one public handle | Public 41 |
 

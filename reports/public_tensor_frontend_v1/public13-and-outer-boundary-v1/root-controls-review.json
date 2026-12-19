@@ -1,0 +1,294 @@
+{
+  "schema": "heptatorch.root.complete-outer-CPython-controls-source-review.v1",
+  "exact_edits": {
+    "before": {
+      "bytes": 15007,
+      "sha256": "ddab21a1e48667161eed874b80b65bfdda0a581aea005e0b76515ef4cc80e768"
+    },
+    "after": {
+      "bytes": 38489,
+      "sha256": "311d0c3dd58584fff2cc952c9f752468f1c916a85334065237806a9bf404c497"
+    },
+    "edits": [
+      {
+        "offset": 259,
+        "before": "the actual runtime-boundary predicate. No native process or numerical kernel runs.\n",
+        "after": "the actual runtime-boundary predicate. No native process or numerical kernel runs.\nOuter controls call the full original CLI verifier on non-native disk fixtures,\nuse the exact final observation return expression, and stop each original outer\nreader before result writing. Observation and process execution remain fixtures.\n"
+      },
+      {
+        "offset": 587,
+        "before": "import argparse\n",
+        "after": "import argparse\nimport ast\n"
+      },
+      {
+        "offset": 700,
+        "before": "import sys\n",
+        "after": "import sys\nimport tempfile\n"
+      },
+      {
+        "offset": 4969,
+        "before": "\ndef check():\n",
+        "after": "\nOUTER_OLD = 'result == report[\"complete_readback\"][index]'\nOUTER_NEW = 'c.canonical(result) == c.canonical(report[\"complete_readback\"][index])'\nOUTER_MESSAGES = (\n    \"entire independent observation re-read agrees\",\n    \"entire independent readback and actual supervised observer PID\",\n)\n\n\ndef outer_cli_fixture(current, c, root):\n    \"\"\"Call the full original CLI verifier on explicit non-native disk fixtures.\"\"\"\n    root = root.resolve(strict=True)\n    source = b\"NON_NATIVE_VERIFY_COMPLETED_JSON_FIXTURE_SOURCE\\n\"\n    image = b\"\\x7fELFNON_NATIVE_JSON_FIXTURE_NEVER_EXECUTE\\n\"\n    profile = dict(name=\"NON_NATIVE_VERIFY_COMPLETED_SERIALIZATION_FIXTURE\",\n        run_schema=\"NON_NATIVE_REGISTRY_FIXTURE_V1\", run_status=\"PASS_NON_NATIVE_REGISTRY\",\n        source=identity(source), native=identity(image), functions=1, units=1,\n        limits=dict(non_native_fixture_only=True), phases=[])\n    written = {}\n\n    def write(name, raw, executable=False):\n        path = root / name\n        path.parent.mkdir(parents=True, exist_ok=True)\n        with path.open(\"xb\") as stream:\n            stream.write(raw)\n        if executable:\n            path.chmod(0o700)\n        received, fact = current.read_file(path, identity(raw))\n        need(received == raw, \"whole explicit non-native file fixture\")\n        written[name] = fact\n        return identity(raw)\n\n    def document(name, value):\n        return write(name, c.canonical(value))\n\n    write(\"admission/complete-source/composed.hepta\", source)\n    products = {\n        \"heptatorch\": image,\n        \"runtime.hepta\": source,\n        \"manifest.json\": c.canonical(dict(non_native_fixture_only=True)),\n        \"link.request.bin\": b\"NON_NATIVE_REQUEST_NOT_SUBMITTED\\n\",\n        \"fixture_unit.hepta\": b\"NON_NATIVE_UNIT_NOT_COMPILED\\n\",\n        \"fixture_unit.o\": b\"NON_NATIVE_OBJECT_NOT_LINKED\\n\",\n    }\n    builds = {}\n    for side in (\"a\", \"b\"):\n        for name, raw in products.items():\n            write(\"cold/\" + side + \"/native/\" + name, raw, name == \"heptatorch\")\n        build = dict(\n            processes=[dict(non_native_fixture_only=True, ordinal=i) for i in range(2)],\n            units=[dict(name=\"fixture_unit\")], source_sha256=profile[\"source\"][\"sha256\"],\n            functions=1, blocks=1, instructions=1, units_planned=1,\n            complete_core_bodies_matched=1, global_exports=[\"fixture_only\"],\n            module_dependencies=dict(fixture_unit=[]), limits=profile[\"limits\"],\n            native_bytes=len(image), native_sha256=profile[\"native\"][\"sha256\"],\n            stack=dict(non_native_fixture_only=True),\n            linker_image16_derivation=dict(non_native_fixture_only=True),\n            qualified_streamed_linker_derivation=dict(non_native_fixture_only=True))\n        builds[side] = document(\"cold/\" + side + \"/native/build.json\", build)\n    cold = dict(status=\"PASS_NON_NATIVE_PHASE_cold\",\n        native=profile[\"native\"], source=profile[\"source\"],\n        functions=1, units_per_cold=1, independently_produced_objects=2,\n        application_compiler_linker_children=4, separately_recorded_fresh_linker_children=8,\n        original_global_source_prediction_accepted=False, application_executed=False,\n        Torch_executed=False, runtime_qualified=False, original_build_reports=builds,\n        complete_compared_files=[dict(path=name, identity=identity(raw), distinct_inodes=True)\n                                 for name, raw in products.items()])\n    phase_rows = []\n    for ordinal, name in enumerate(current.PHASES):\n        path = \"cold/result.json\" if name == \"cold\" else \"phases/%02d-%s.json\" % (ordinal, name)\n        status = \"PASS_NON_NATIVE_PHASE_\" + name\n        pin = document(path, cold if name == \"cold\" else\n                       dict(status=status, non_native_fixture_only=True))\n        profile[\"phases\"].append(dict(name=name, path=path, status=status))\n        phase_rows.append(dict(phase=name, status=\"PASS\", report_path=path,\n            producer_status=status, all_fixed_inputs_unchanged=True,\n            complete_producer_report=pin))\n    registry = dict(schema=profile[\"run_schema\"], status=profile[\"run_status\"],\n        source=profile[\"source\"], failed_phases=[], runtime_qualified=False,\n        full_pytorch_rewrite_complete=False, application_executed=False,\n        Torch_executed=False, phases=phase_rows)\n    document(\"run.json\", registry)\n    proof = current.verify_completed(SimpleNamespace(profile=profile, output=root))\n    received = c.decode(c.canonical(proof))\n    need(proof[\"profile\"] == profile[\"name\"]\n         and type(proof[\"image_physical_facts\"][\"a\"][\"physical\"]) is tuple\n         and type(proof[\"image_physical_facts\"][\"b\"][\"physical\"]) is tuple\n         and all(len(proof[\"image_physical_facts\"][s][\"physical\"]) == 7 for s in (\"a\", \"b\"))\n         and all(type(received[\"image_physical_facts\"][s][\"physical\"]) is list for s in (\"a\", \"b\"))\n         and received != proof and c.canonical(received) == c.canonical(proof),\n         \"the complete original verify_completed return has the actual JSON representation boundary\")\n    for name, original in written.items():\n        need(current.read_file(root / name, original[\"identity\"])[1] == original,\n             \"every non-native disk fixture remains byte and physical identical\")\n    return proof, dict(non_native_fixture_only=True,\n        complete_fixture_profile=profile, complete_fixture_files=written,\n        complete_original_verify_completed_return=proof,\n        original_verify_completed_function_called=True, original_read_file_function_called=True,\n        placeholder_ELF_prefix_was_never_executed=True, native_processes_started=0)\n\n\ndef outer_return_expression(source, filename):\n    tree = ast.parse(source, filename=filename)\n    functions = [node for node in tree.body\n                 if isinstance(node, ast.FunctionDef) and node.name == \"review_observation\"]\n    need(len(functions) == 1, \"one complete current observation reader\")\n    fn = functions[0]\n    returns = [node for node in fn.body if isinstance(node, ast.Return)]\n    need(len(returns) == 1 and fn.body[-1] is returns[0],\n         \"the exact final complete observation return\")\n    expression = returns[0].value\n    need(isinstance(expression, ast.Call) and isinstance(expression.func, ast.Name)\n         and expression.func.id == \"dict\" and not expression.args\n         and all(keyword.arg is not None for keyword in expression.keywords),\n         \"explicit complete original return fields without inferred or omitted fields\")\n    names = [keyword.arg for keyword in expression.keywords]\n    need(len(names) == len(set(names)) and \"complete_original_build_readback\" in names,\n         \"all original observation fields and complete proof retained\")\n    code = compile(ast.Expression(body=expression), filename, \"eval\",\n                   dont_inherit=True, optimize=0)\n    return code, names, ast.get_source_segment(source, returns[0])\n\n\ndef outer_observation_fixture(code, fields, c, root, proof, side):\n    report_path = root / (\"fixture-observation-\" + side + \".json\")\n    fixture_path = root / (\"fixture-plan-\" + side + \".json\")\n    c.dump(report_path, dict(non_native_fixture_only=True, side=side))\n    c.dump(fixture_path, dict(non_native_fixture_only=True, ordered_steps=[1, 2]))\n    unused, report_file = c.whole(report_path)\n    unused, fixture_file = c.whole(fixture_path)\n    sessions = [dict(non_native_fixture_only=True, ordinal=i, pid=7000 + i,\n                     complete_created_handles=[2 * i + 1, 2 * i + 2]) for i in range(3)]\n    captures = [dict(non_native_fixture_only=True, ordinal=i, words=[i, i + 1]) for i in range(2)]\n    host = [dict(non_native_fixture_only=True, exception=\"FixtureRejection\")]\n    cases = [dict(non_native_fixture_only=True, name=\"case-\" + str(i),\n                  actions=[\"fixture-start\", \"fixture-stop\"]) for i in range(2)]\n    report = dict(actual_parent_pid=8000 + (side == \"b\"), captures=captures,\n        host_rejections=host, lifetime=dict(non_native_fixture_only=True,\n                                          ordered_events=[\"fixture-open\", \"fixture-close\"]))\n    environment = dict(side=side, report_file=report_file, fixture_file=fixture_file,\n        proof=proof, sessions=sessions, report=report, wanted_cases=cases,\n        rollback=dict(non_native_fixture_only=True, preserved_words=[3, 4]),\n        cases=cases, captures=captures, host=host,\n        returned_report=dict(non_native_fixture_only=True, closed=True, events=[5, 6]),\n        controls=dict(non_native_fixture_only=True, checked_names=[\"fixture-a\", \"fixture-b\"]),\n        fixture=dict(cases=cases))\n    result = eval(code, {\"__builtins__\": dict(dict=dict, len=len, sum=sum)}, environment)\n    need(list(result) == fields and result[\"complete_original_build_readback\"] is proof,\n         \"exact original return expression preserves every field and the whole live CLI proof\")\n    return result\n\n\ndef outer_reverse_keys(value):\n    if isinstance(value, dict):\n        return {key: outer_reverse_keys(child) for key, child in reversed(list(value.items()))}\n    if isinstance(value, list):\n        return [outer_reverse_keys(child) for child in value]\n    return value\n\n\ndef outer_sequences(value, path=()):\n    if isinstance(value, dict):\n        for key in sorted(value):\n            yield from outer_sequences(value[key], path + (key,))\n    elif isinstance(value, list):\n        if len(value) > 1 and value != list(reversed(value)):\n            yield path\n        for index, child in enumerate(value):\n            yield from outer_sequences(child, path + (index,))\n\n\ndef outer_get(value, path):\n    for key in path:\n        value = value[key]\n    return value\n\n\ndef outer_invoke(original, c, contract, installed, observed, args, installation_pin,\n                 producer, live, expected, rejected_side=None):\n    \"\"\"Exercise the unchanged read code with explicit process/observation fixtures.\"\"\"\n    c.dump(args.application / \"report.json\", producer)\n    raw, unused = c.whole(args.application / \"report.json\")\n    checks, events = [], []\n\n    def installation(path):\n        need(path == args.installation, \"the original read uses the exact fixture installation\")\n        c.whole(path, installation_pin)\n        return contract, installed, observed\n\n    def predicate(condition, message):\n        checks.append(dict(message=message, passed=bool(condition)))\n        if not condition:\n            raise BoundaryRejected(message)\n\n    def receipt(record, support, selected_contract):\n        need(support is helper_value and selected_contract is contract\n             and record == producer[\"records\"][len(events) // 2],\n             \"only the explicit non-native process receipt fixture is substituted\")\n        events.append(dict(kind=\"non-native-process-fixture\", side=record[\"side\"]))\n        return dict(non_native_fixture_only=True, side=record[\"side\"])\n\n    def observation(selected_contract, selected_installed, output, side):\n        need(selected_contract is contract and selected_installed is installed\n             and side in (\"a\", \"b\")\n             and output == str(args.application.resolve() / side / \"actual\")\n             and events[-1] == dict(kind=\"non-native-process-fixture\", side=side),\n             \"the original reader requests the complete source-derived observation fixture\")\n        events.append(dict(kind=\"original-return-expression-fixture\", side=side))\n        return live[side]\n\n    def recheck(value):\n        need(value is observed and events == [\n            dict(kind=kind, side=side) for side in (\"a\", \"b\")\n            for kind in (\"non-native-process-fixture\", \"original-return-expression-fixture\")\n        ], \"both original outer predicates completed before the exact fixture stopping point\")\n        raise BoundaryReached()\n\n    helper_value = SimpleNamespace(installation=installation, whole=c.whole,\n        decode=c.decode, canonical=c.canonical, need=predicate, recheck=recheck)\n    globals_copy = dict(original.__globals__, helper=lambda: helper_value,\n                        process_receipt=receipt, review_observation=observation)\n    selected = FunctionType(original.__code__, globals_copy, original.__name__,\n                            original.__defaults__, original.__closure__)\n    try:\n        selected(args)\n    except BoundaryReached:\n        result = \"ACCEPTED_COMPLETE_OUTER_BOUNDARY_FIXTURE\"\n    except BoundaryRejected:\n        result = \"REJECTED_COMPLETE_OUTER_BOUNDARY_FIXTURE\"\n    else:\n        raise ValueError(\"outer fixture continued beyond the exact post-comparison stopping point\")\n    need(result == expected, \"the actual complete outer predicate has the expected fixture result\")\n    if rejected_side is None:\n        need(result == \"ACCEPTED_COMPLETE_OUTER_BOUNDARY_FIXTURE\" and len(checks) == 5\n             and all(row[\"passed\"] for row in checks) and len(events) == 4,\n             \"both a and b complete original predicates accept the whole fixture\")\n    else:\n        count = 3 if rejected_side == \"a\" else 5\n        need(rejected_side in (\"a\", \"b\") and len(checks) == count\n             and all(row[\"passed\"] for row in checks[:-1])\n             and checks[-1][\"passed\"] is False\n             and checks[-1][\"message\"] in OUTER_MESSAGES\n             and events[-1] == dict(kind=\"original-return-expression-fixture\", side=rejected_side),\n             \"rejection is from the selected complete outer predicate, not an earlier fixture gate\")\n    need(c.whole(args.application / \"report.json\")[0] == raw,\n         \"the complete persisted producer report is unchanged by the actual read function\")\n    return dict(result=result, rejected_side=rejected_side,\n        complete_predicate_checks=checks, complete_fixture_events=events,\n        complete_persisted_producer=identity(raw),\n        complete_live_conclusion_identities={side: identity(c.canonical(live[side]))\n                                             for side in (\"a\", \"b\")},\n        original_read_code_used=True, non_native_process_receipt_fixture=True,\n        exact_original_final_return_expression_fixture=True,\n        stopped_before_result_writer=True, native_processes_started=0)\n\n\ndef check_outer_reader(module, c, current, production_contract, reader_raw, profile, filename, root):\n    root = root.resolve(strict=True)\n    build_root = root / \"non-native-build\"\n    build_root.mkdir()\n    proof, cli_fixture = outer_cli_fixture(current, c, build_root)\n    source = reader_raw.decode(\"utf-8\")\n    need(source.count(OUTER_NEW) == 1 and OUTER_OLD not in source,\n         \"the exact complete current outer comparison\")\n    code, fields, return_source = outer_return_expression(source, str(ROOT / \"tests\" / profile / filename))\n    live = {side: outer_observation_fixture(code, fields, c, root, proof, side)\n            for side in (\"a\", \"b\")}\n    persisted = {side: c.decode(c.canonical(live[side])) for side in (\"a\", \"b\")}\n    need(all(live[side] != persisted[side]\n             and c.canonical(live[side]) == c.canonical(persisted[side]) for side in (\"a\", \"b\")),\n         \"both complete source-derived conclusions cross the actual tuple/list JSON boundary\")\n    application = root / \"application\"\n    application.mkdir()\n    package = root / \"non-native-package\"\n    package.mkdir()\n    installation_path = root / \"non-native-installation.json\"\n    installation_pin = c.dump(installation_path, dict(non_native_fixture_only=True))\n    args = SimpleNamespace(installation=installation_path, application=application,\n                           output=root / \"must-not-be-written.json\")\n    fixture_contract = dict(production_contract, source=proof[\"source\"], native=proof[\"native\"])\n    installed = dict(package_root=str(package), non_native_fixture_only=True)\n    observed = dict(non_native_fixture_only=True)\n    autograd = \"actual_observer_pid\" in fields\n    observer = \"baseline_observe.py\" if filename == \"baseline_readback.py\" else \"observe.py\"\n    records = []\n    for side in (\"a\", \"b\"):\n        output = application / side / \"actual\"\n        output.mkdir(parents=True)\n        argv = [sys.executable, \"-I\", \"-S\", \"-B\", str(module.HERE / observer),\n            \"--installation\", str(installation_path.resolve()), \"--build\", str(build_root),\n            \"--side\", side, \"--output\", str(output)]\n        records.append(dict(side=side, actual_argv=argv, output=str(output),\n            actual_cwd=str(package), actual=dict(qualification_pid=8000 + (side == \"b\"))))\n    producer = dict(\n        status=(\"PASS_FINITE_PUBLIC_TENSOR_AUTOGRAD_BOTH_COLD_APPLICATIONS\" if autograd\n                else \"PASS_FINITE_PUBLIC_TENSOR_BOTH_COLD_APPLICATIONS\"),\n        expected_owned_processes=2, actual_owned_processes_started=2, records=records,\n        installation=str(installation_path.resolve()), source=proof[\"source\"],\n        native=proof[\"native\"], build=str(build_root),\n        complete_readback=[persisted[side] for side in (\"a\", \"b\")],\n        non_native_fixture_only=True)\n    old_namespace = dict(__name__=\"proof_boundary_outer_old_fixture\",\n                         __file__=str(ROOT / \"tests\" / profile / filename))\n    old_source = source.replace(OUTER_NEW, OUTER_OLD)\n    need(old_source.replace(OUTER_OLD, OUTER_NEW) == source,\n         \"the original outer direct comparison is recovered by one full-source inverse\")\n    exec(compile(old_source, str(ROOT / \"tests\" / profile / filename),\n                 \"exec\", dont_inherit=True, optimize=0), old_namespace)\n    accepted = \"ACCEPTED_COMPLETE_OUTER_BOUNDARY_FIXTURE\"\n    rejected = \"REJECTED_COMPLETE_OUTER_BOUNDARY_FIXTURE\"\n\n    def run(function, report, conclusions, expected, side=None):\n        return outer_invoke(function, c, fixture_contract, installed, observed, args,\n                            installation_pin, report, conclusions, expected, side)\n\n    old_controls = [\n        dict(name=\"old-direct-a-rejects-live-CLI-tuples\",\n             **run(old_namespace[\"read\"], producer, live, rejected, \"a\")),\n        dict(name=\"old-direct-b-rejects-live-CLI-tuples-after-a-lists\",\n             **run(old_namespace[\"read\"], producer,\n                   dict(a=persisted[\"a\"], b=live[\"b\"]), rejected, \"b\")),\n    ]\n    positive = []\n    for name, conclusions in (\n        (\"both-live-original-CLI-tuples\", live),\n        (\"both-already-serialized-complete-lists\", persisted),\n        (\"all-mapping-key-orders-reversed-arrays-preserved\",\n         {side: outer_reverse_keys(live[side]) for side in (\"a\", \"b\")}),\n    ):\n        positive.append(dict(name=name, **run(module.read, producer, conclusions, accepted)))\n    negative = []\n    for index, side in enumerate((\"a\", \"b\")):\n        conclusion = persisted[side]\n        for path, value in leaves(conclusion):\n            mutation = changed(value)\n            report = copy.deepcopy(producer)\n            set_leaf(report[\"complete_readback\"][index], path, mutation)\n            negative.append(dict(name=\"complete-leaf:\" + side + \":\" + repr(path),\n                changed_path=list(path), before=value, after=mutation,\n                **run(module.read, report, live, rejected, side)))\n        for field in conclusion:\n            report = copy.deepcopy(producer)\n            del report[\"complete_readback\"][index][field]\n            negative.append(dict(name=\"missing-complete-field:\" + side + \":\" + field,\n                changed_path=[field], **run(module.read, report, live, rejected, side)))\n        for name in (\"extra-complete-field\", \"extra-nested-proof-field\", \"appended-session\"):\n            report = copy.deepcopy(producer)\n            target = report[\"complete_readback\"][index]\n            if name == \"extra-complete-field\":\n                target[\"unexpected_fixture_field\"] = True\n            elif name == \"extra-nested-proof-field\":\n                target[\"complete_original_build_readback\"][\"unexpected_fixture_field\"] = True\n            else:\n                target[\"complete_sessions\"].append(dict(unexpected_fixture_session=True))\n            negative.append(dict(name=name + \":\" + side,\n                **run(module.read, report, live, rejected, side)))\n        for path in outer_sequences(conclusion):\n            report = copy.deepcopy(producer)\n            outer_get(report[\"complete_readback\"][index], path).reverse()\n            negative.append(dict(name=\"reordered-complete-sequence:\" + side + \":\" + repr(path),\n                changed_path=list(path), **run(module.read, report, live, rejected, side)))\n        if autograd:\n            report = copy.deepcopy(producer)\n            report[\"records\"][index][\"actual\"][\"qualification_pid\"] += 1\n            negative.append(dict(name=\"independent-supervised-PID:\" + side,\n                complete_conclusions_still_equal=True,\n                **run(module.read, report, live, rejected, side)))\n    need(len({entry[\"name\"] for entry in negative}) == len(negative)\n         and not args.output.exists(), \"all outer refusal controls are distinct and stopped before output\")\n    return dict(profile=profile, reader=\"tests/\" + profile + \"/\" + filename,\n        function=\"read\", complete_reader_source=identity(reader_raw),\n        non_native_fixture_only=True, complete_CLI_fixture=cli_fixture,\n        complete_original_return_expression=return_source,\n        complete_original_return_field_names=fields,\n        complete_original_return_expression_fixtures=live,\n        complete_serialized_producer_fixture=producer,\n        complete_old_direct_comparison_rejections=old_controls,\n        complete_positive_controls=positive, complete_negative_controls=negative,\n        old_direct_comparison_rejections=len(old_controls),\n        positive_count=len(positive), negative_count=len(negative),\n        every_complete_return_leaf_mutated_on_both_sides=True,\n        every_top_level_return_field_deleted_on_both_sides=True,\n        every_nontrivial_fixture_sequence_order_refused_on_both_sides=True,\n        original_verify_completed_called=True, full_review_observation_executed=False,\n        only_original_final_return_expression_evaluated=True,\n        original_read_function_code_used=True,\n        original_process_receipt_replaced_by_explicit_non_native_fixture=True,\n        actual_native_processes=0, native_or_Torch_application_qualified=False)\n\n\ndef check():\n"
+      },
+      {
+        "offset": 27414,
+        "before": "    records, source_bindings = [], []\n",
+        "after": "    records, source_bindings, outer_records = [], [], []\n"
+      },
+      {
+        "offset": 34389,
+        "before": "                positive_count=len(positive), negative_count=len(negative)))\n        c.recheck(inputs)\n",
+        "after": "                positive_count=len(positive), negative_count=len(negative)))\n            with tempfile.TemporaryDirectory(prefix=\"heptatorch-non-native-outer-proof-\") as directory:\n                outer_records.append(check_outer_reader(module, c, current, contract, reader_raw,\n                                                        profile, filename, Path(directory)))\n        c.recheck(inputs)\n"
+      },
+      {
+        "offset": 35528,
+        "before": "        complete_records=records, complete_profile_source_bindings=source_bindings,\n",
+        "after": "        complete_records=records, complete_profile_source_bindings=source_bindings,\n        original_outer_readers=len(outer_records),\n        outer_old_direct_comparison_rejections=sum(row[\"old_direct_comparison_rejections\"] for row in outer_records),\n        actual_outer_positive_controls=sum(row[\"positive_count\"] for row in outer_records),\n        actual_outer_negative_controls=sum(row[\"negative_count\"] for row in outer_records),\n        complete_outer_report_controls=outer_records,\n"
+      },
+      {
+        "offset": 37909,
+        "before": "        old_direct_comparison_rejections=result[\"old_direct_comparison_rejections\"],\n",
+        "after": "        old_direct_comparison_rejections=result[\"old_direct_comparison_rejections\"],\n        original_outer_readers=result[\"original_outer_readers\"],\n        outer_old_direct_comparison_rejections=result[\"outer_old_direct_comparison_rejections\"],\n        actual_outer_positive_controls=result[\"actual_outer_positive_controls\"],\n        actual_outer_negative_controls=result[\"actual_outer_negative_controls\"],\n"
+      }
+    ],
+    "whole_forward": true,
+    "whole_inverse": true
+  },
+  "manual": {
+    "whole_38489_bytes_read": true,
+    "eight_whole_edits_independently_forward_reversed": true,
+    "complete_original_verify_completed_compared_to_fixture_setup": true,
+    "three_original_return_expressions_compared_to_fixture_environment": true,
+    "all_original_outer_reader_code_compared_to_fixture_execution": true,
+    "original_inner_controls_retained": true,
+    "CPython_executed_here": false,
+    "non_native_file_and_boundary_fixtures_only": true,
+    "actual_CPython_required": true
+  },
+  "source_parent_binding": {
+    "status": "PASS_ALL_PUBLISHED_PATHS_BOUND_TO_COMPLETE_GIT_TREE",
+    "tree": "0a54f9a03c38c1455a54b96fd026c54c2bab5fe3",
+    "checked": 54,
+    "complete_tree_objects": 21,
+    "rows": [
+      {
+        "path": "tools/public_tensor_proof_boundary_v1/check.py",
+        "blob_sha": "e895886d07db4fd267b6e41e32f847b8c7aaf602"
+      },
+      {
+        "path": "tools/public_tensor_frontend_v1/package/heptatorch/_tensor_sources/runtime_cli/current.py",
+        "blob_sha": "0920157fdaab63a4c300ffbc3ac302f5e0ba6b16"
+      },
+      {
+        "path": "tools/public_tensor_frontend_v1/package/heptatorch/_tensor_sources/runtime_cli/current-profiles.json",
+        "blob_sha": "fc5c6168f6ec57f0a3f3fb92235ce1123eb2260f"
+      },
+      {
+        "path": "tools/public_tensor_frontend_v1/package/heptatorch/_tensor_sources/owned_sessions/client.py",
+        "blob_sha": "be3c2f608bea3971be3e0bd72a1322f5f64f2106"
+      },
+      {
+        "path": "tools/public_tensor_frontend_v1/package/heptatorch/_tensor_sources/tensor_objects/protocol.py",
+        "blob_sha": "e856c2f9b6b4a00bf3de5a389bf1ba2ddcc21f8c"
+      },
+      {
+        "path": "tools/public_tensor_frontend_v1/package/heptatorch/profiles/tensor_f32_main3777_v1.json",
+        "blob_sha": "e6f6228ebd9b8279020ed6427ae1fb44fc8dc96c"
+      },
+      {
+        "path": "tools/public_tensor_frontend_v1/package/heptatorch/tensors.py",
+        "blob_sha": "d46a12569e57434cfe722b2e5b69c03362645d20"
+      },
+      {
+        "path": "tests/public_tensor_frontend_v1/common.py",
+        "blob_sha": "c4c989ac6cfe77c94a8f073a737c61b65cb276e1"
+      },
+      {
+        "path": "tests/public_tensor_frontend_v1/fixtures.json",
+        "blob_sha": "f9176c6ed20f65004cabf0968ad8c4b5413955ea"
+      },
+      {
+        "path": "tests/public_tensor_frontend_v1/observe.py",
+        "blob_sha": "7f02c99dac59205365f39acd9698176cfb3f4a44"
+      },
+      {
+        "path": "tests/public_tensor_frontend_v1/readback.py",
+        "blob_sha": "8f9e64ddc72eb7975aae9f19f8d876ce7f94003d"
+      },
+      {
+        "path": "tests/public_tensor_frontend_v1/run.py",
+        "blob_sha": "a3de84c154535563030463fd6abe8c1057aef23a"
+      },
+      {
+        "path": "tests/public_tensor_frontend_v1/check.py",
+        "blob_sha": "5958e1c30e2d68d0b4a504eb4b63086a49674390"
+      },
+      {
+        "path": "tools/public_tensor_frontend_v1/install.py",
+        "blob_sha": "143bdb60805074cbb4e7314fb1639e18c64bc93a"
+      },
+      {
+        "path": "tools/public_tensor_frontend_v1/current-ABI.json",
+        "blob_sha": "11653833ce5d9cc3e8c631389e91bac9067632a2"
+      },
+      {
+        "path": "tools/public_tensor_frontend_v1/README.md",
+        "blob_sha": "3d850a04ad6e57077cc1ccdf12734e671e5e816b"
+      },
+      {
+        "path": "tools/public_tensor_frontend_v1/package/heptatorch/_tensor_journal.py",
+        "blob_sha": "239debce87f4813ea00963361fafb10428e016dc"
+      },
+      {
+        "path": "tools/public_tensor_frontend_v1/contract.json",
+        "blob_sha": "c0b5bc9262df663736f7baffc13c063cf2c12963"
+      },
+      {
+        "path": "tools/public_tensor_autograd_frontend_v1/package/heptatorch/_tensor_sources/runtime_cli/current.py",
+        "blob_sha": "0920157fdaab63a4c300ffbc3ac302f5e0ba6b16"
+      },
+      {
+        "path": "tools/public_tensor_autograd_frontend_v1/package/heptatorch/_tensor_sources/runtime_cli/current-profiles.json",
+        "blob_sha": "fc5c6168f6ec57f0a3f3fb92235ce1123eb2260f"
+      },
+      {
+        "path": "tools/public_tensor_autograd_frontend_v1/package/heptatorch/_tensor_sources/owned_sessions/client.py",
+        "blob_sha": "be3c2f608bea3971be3e0bd72a1322f5f64f2106"
+      },
+      {
+        "path": "tools/public_tensor_autograd_frontend_v1/package/heptatorch/_tensor_sources/tensor_objects/protocol.py",
+        "blob_sha": "e856c2f9b6b4a00bf3de5a389bf1ba2ddcc21f8c"
+      },
+      {
+        "path": "tools/public_tensor_autograd_frontend_v1/package/heptatorch/tensors.py",
+        "blob_sha": "04cf916e6d006fd994402dd3f5f77c874a0a0c72"
+      },
+      {
+        "path": "tools/public_tensor_autograd_frontend_v1/package/heptatorch/profiles/tensor_f32_autograd_main3777_v1.json",
+        "blob_sha": "3240cecf05edafc25baf7971b82e3b2fc094ac23"
+      },
+      {
+        "path": "tests/public_tensor_autograd_frontend_v1/common.py",
+        "blob_sha": "2ecb71db6fe3532034acd471f047bf32b509269e"
+      },
+      {
+        "path": "tools/public_tensor_autograd_frontend_v1/install.py",
+        "blob_sha": "8bd20da33af34586df2f44b213d525e0ad08e89e"
+      },
+      {
+        "path": "tests/public_tensor_autograd_frontend_v1/original-first-fixtures.json",
+        "blob_sha": "f9176c6ed20f65004cabf0968ad8c4b5413955ea"
+      },
+      {
+        "path": "tests/public_tensor_autograd_frontend_v1/baseline-fixtures.json",
+        "blob_sha": "6f4a0cb2af9fbdd9bbf9b7eec5a846c0d5bc3db4"
+      },
+      {
+        "path": "tests/public_tensor_autograd_frontend_v1/baseline_observe.py",
+        "blob_sha": "05827521c960b1ae501ef3573a714cc366b8381e"
+      },
+      {
+        "path": "tests/public_tensor_autograd_frontend_v1/baseline_readback.py",
+        "blob_sha": "073875f78249f33f83b1bd592d9fea619a650124"
+      },
+      {
+        "path": "tests/public_tensor_autograd_frontend_v1/baseline_run.py",
+        "blob_sha": "2ba62b1dfdfe1f50a8b44c25ad9ecd7e2b8dd73a"
+      },
+      {
+        "path": "tests/public_tensor_autograd_reference_v1/common.py",
+        "blob_sha": "e5ac0e31ca4bf20aae0257ec8d1211dcbbdf571f"
+      },
+      {
+        "path": "tests/public_tensor_autograd_reference_v1/reference.py",
+        "blob_sha": "c773d06bebdacd518e9aba64ce155973f5b38b7c"
+      },
+      {
+        "path": "tests/public_tensor_autograd_reference_v1/read.py",
+        "blob_sha": "35aa7f49e8c5f7bee91d0c04c342ca31ecea5ff9"
+      },
+      {
+        "path": "tests/public_tensor_autograd_reference_v1/run.py",
+        "blob_sha": "f65075cee6ceb85b0fe33f3f9dfdb73c01292925"
+      },
+      {
+        "path": "tests/public_tensor_autograd_reference_v1/fixtures.json",
+        "blob_sha": "96bad3774d38050a734f6f5a3acdbfc5ecaa7adf"
+      },
+      {
+        "path": "tests/public_tensor_autograd_reference_v1/source-contract.json",
+        "blob_sha": "1cf0a63d62df22db2fafe041067c4985735dd561"
+      },
+      {
+        "path": "tests/public_tensor_autograd_frontend_v1/autograd-fixtures.json",
+        "blob_sha": "96bad3774d38050a734f6f5a3acdbfc5ecaa7adf"
+      },
+      {
+        "path": "tests/public_tensor_autograd_frontend_v1/observe.py",
+        "blob_sha": "98e5b63f55a563175980562332e6f2a3a563bbb8"
+      },
+      {
+        "path": "tests/public_tensor_autograd_frontend_v1/readback.py",
+        "blob_sha": "5f76ebce175007659616115e5fbb72761c5f0e95"
+      },
+      {
+        "path": "tests/public_tensor_autograd_frontend_v1/run.py",
+        "blob_sha": "dee8f38dc6c347467f38ef72192fb44b9b868aff"
+      },
+      {
+        "path": "tests/public_tensor_autograd_frontend_v1/check.py",
+        "blob_sha": "4f9990c3d6f28f36987e1099c80ebba8e8b90578"
+      },
+      {
+        "path": "tests/public_tensor_autograd_frontend_v1/reference_stage.py",
+        "blob_sha": "d0b6649eed264ca6fd832a23cfad1a16c4eb02fa"
+      },
+      {
+        "path": "tests/public_tensor_autograd_frontend_v1/qualify.py",
+        "blob_sha": "8a81707c317b6d24273ff1d552e345259e51076b"
+      },
+      {
+        "path": "tools/public_tensor_autograd_frontend_v1/current-ABI.json",
+        "blob_sha": "60ab4fb350f3a5c7a24b0752cd67c79956f26cf0"
+      },
+      {
+        "path": "tools/public_tensor_autograd_frontend_v1/README.md",
+        "blob_sha": "90b022b694746194128d50df964a8942c4eeb56a"
+      },
+      {
+        "path": "tools/public_tensor_autograd_frontend_v1/source-derivations.json",
+        "blob_sha": "bf879555ffaca0ff7a167f968bf39403446dce47"
+      },
+      {
+        "path": "tools/public_tensor_autograd_frontend_v1/package/heptatorch/_tensor_journal.py",
+        "blob_sha": "239debce87f4813ea00963361fafb10428e016dc"
+      },
+      {
+        "path": "tests/public_tensor_autograd_frontend_v1/ownership_controls.py",
+        "blob_sha": "3280f577c373dcf8a4f9b1513efe78ae5d753b81"
+      },
+      {
+        "path": "tools/public_tensor_autograd_frontend_v1/contract.json",
+        "blob_sha": "4cc531cc1f0571cfc230fbe693cb63ca6c2fa0bf"
+      },
+      {
+        "path": ".github/workflows/hia-public-tensor-frontend.yml",
+        "blob_sha": "14d6061846744fe5c9d33cb2d21b3c3dc1efdf81"
+      },
+      {
+        "path": ".github/workflows/hia-public-tensor-journal.yml",
+        "blob_sha": "2f71e3c2a651ce08f7c082e8f984953fed51f45b"
+      },
+      {
+        "path": ".github/workflows/hia-public-tensor-proof-boundary.yml",
+        "blob_sha": "6f3aeb17a3d84352960452e67a478a2da4989947"
+      },
+      {
+        "path": ".github/workflows/hia-public-tensor-autograd-frontend.yml",
+        "blob_sha": "ab5d87bf278a6743110e83cbd2f459a775b17107"
+      }
+    ]
+  },
+  "complete_source_file": "40df5b1ad3d1c06acef4fad1a9f6568cc35fc4e1",
+  "complete_input_file": "35a972efab4da131bee5bfa35ef8ed91c78ef415"
+}

@@ -473,7 +473,7 @@ def read(args):
                "exact source-owned observer command and all real directories")
         owned = process_receipt(record, c, contract)
         result = review_observation(contract, installed, record["output"], record["side"])
-        c.need(result == report["complete_readback"][index], "entire independent observation re-read agrees")
+        c.need(c.canonical(result) == c.canonical(report["complete_readback"][index]), "entire independent observation re-read agrees")
         complete.append(dict(process=owned, full_native_readback=result))
     c.recheck(observed)
     result = dict(schema="heptatorch.public.tensor-two-cold-readback.v1",

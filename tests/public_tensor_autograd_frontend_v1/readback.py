@@ -864,7 +864,7 @@ def read(args):
                "exact source-owned autograd observer command and all real directories")
         owned = process_receipt(record, c, contract)
         result = review_observation(contract, installed, record["output"], record["side"])
-        c.need(result == report["complete_readback"][index]
+        c.need(c.canonical(result) == c.canonical(report["complete_readback"][index])
                and result["actual_observer_pid"] == record["actual"]["qualification_pid"],
                "entire independent readback and actual supervised observer PID")
         complete.append(dict(process=owned, full_native_readback=result))
