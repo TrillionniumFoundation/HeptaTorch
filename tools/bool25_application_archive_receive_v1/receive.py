@@ -423,6 +423,33 @@ def export(D, contract, selected, output):
     need(len(inventory_raw)<=limits["maximum_part_bytes"],"complete inventory in one bounded original stream")
     initial=D.binary_chunks(PREFIX+"export-inventory.json",inventory_raw,"bool25-application-complete-export-inventory")
     encoded += sum(len(x["encoded"]) for x in initial)
+    transport_bounds=dict(total_export_bytes=total+len(inventory_raw)<=limits["maximum_total_export_bytes"],
+        encoded_characters=encoded<=limits["maximum_encoded_characters"])
+    if not all(transport_bounds.values()):
+        metadata_encoded=sum(len(row["encoded"]) for row in initial)
+        need(metadata_encoded<=limits["maximum_encoded_characters"],
+             "complete inventory diagnostic alone preserves original encoded bound")
+        diagnostic=dict(schema="heptatorch.bool25.complete-transport-bound-diagnostic.v1",
+            status="ORIGINAL_BOOL25_EXPORT_BOUND_FAILURE_PRESERVED",
+            complete_inventory=identity(inventory_raw),inventory_member=PREFIX+"export-inventory.json",
+            inventory_role="bool25-application-complete-export-inventory",
+            inventory_compressed_identity=initial[0]["compressed_identity"],
+            inventory_chunks=len(initial),inventory_encoded_characters=metadata_encoded,
+            complete_original_report_file_count=len(records),complete_original_report_bytes=total,
+            total_export_bytes_including_inventory=total+len(inventory_raw),
+            total_encoded_characters=encoded,complete_bounds=transport_bounds,
+            failed_bounds=[name for name,value in transport_bounds.items() if not value],
+            original_limits=limits,original_archive_member_count=contract["original_file_count"],
+            whole_original_ZIP=contract["zip"],whole_original_manifest=contract["manifest"],
+            original_run=contract["run_id"],original_job=contract["job_id"],
+            original_head=contract["run_head"],original_artifact=contract["artifact_id"],
+            original_report_payload_emitted=False,original_acceptance_changed=False,
+            archived_code_executed=False,native_executed=False,Torch_executed=False,
+            qualification="HOLD")
+        dump(output/"transport-bound-diagnostic.json",diagnostic)
+        print(json.dumps(diagnostic,sort_keys=True,separators=(",",":")),flush=True)
+        for row in initial:
+            print(json.dumps(row,sort_keys=True,separators=(",",":")),flush=True)
     need(total+len(inventory_raw)<=limits["maximum_total_export_bytes"]
          and encoded<=limits["maximum_encoded_characters"],
          "complete separately bounded transport plan before emitting any partial original payload")
