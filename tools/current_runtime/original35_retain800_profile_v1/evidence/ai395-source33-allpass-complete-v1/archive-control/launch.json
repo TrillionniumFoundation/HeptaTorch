@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "from pathlib import Path\nimport hashlib,io,json,lzma,stat,sys,tarfile\nR=Path(\"/tmp/HeptaTorch-original35-ai395-source33-allpass-complete-records-v1\");R.mkdir(parents=True,exist_ok=False)\ndef sha(b):return hashlib.sha256(b).hexdigest()\ndef blob(b):return hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()\ndef fact(p):\n s=p.lstat();assert stat.S_ISREG(s.st_mode)and not p.is_symlink()and s.st_nlink==1\n h=hashlib.sha256();n=0\n with p.open(\"rb\")as f:\n  while b:=f.read(1<<20):h.update(b);n+=len(b)\n q=p.lstat();assert(s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns)==(q.st_dev,q.st_ino,q.st_size,q.st_mtime_ns,q.st_ctime_ns)\n return dict(bytes=n,sha256=h.hexdigest(),mode=stat.S_IMODE(s.st_mode))\npayload=json.loads(sys.stdin.read());T=R/\"original-tool-records\";T.mkdir()\nfor row in payload[\"files\"]:\n rel=Path(row[\"path\"]);assert not rel.is_absolute()and\"..\"not in rel.parts;b=row[\"content\"].encode();assert len(b)==row[\"bytes\"]and sha(b)==row[\"sha256\"];p=T/rel;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b);p.chmod(0o644)\nfiles={}\ndef add(n,p):assert n not in files;files[n]=p\ndef tree(label,p):\n for q in sorted(p.rglob(\"*\")):\n  assert not q.is_symlink()\n  if q.is_file():add(label+\"/\"+q.relative_to(p).as_posix(),q)\ntree(\"tool-records\",T)\ntree(\"failed-v2\",Path(\"/tmp/HeptaTorch-original35-retain800-ai395-remaining33-header-source-v2\"))\ntree(\"complete-v3\",Path(\"/tmp/HeptaTorch-original35-retain800-ai395-remaining33-header-source-v3\"))\nC=Path(\"/tmp/HeptaTorch-original35-retain800-ai395-complete33-reference-physical-v2/candidate\");B=Path(\"/tmp/HeptaTorch-original35-retain800-ai395-complete33-reference-physical-v1/candidate\")\nA=Path(\"/tmp/HeptaTorch-original35-retain800-ai395-remaining33-header-source-v3/actual-v1\")\nraw=(A/\"report.json\").read_bytes();assert len(raw)==3698 and sha(raw)==\"5234ff53dccb315bb8b74663ba8ce152091f235aa4f47d80f76a95af375334f3\";top=json.loads(raw);assert top[\"status\"]==\"PASS_ALL_ORIGINAL33_SOURCE_GATES_ONLY\"and top[\"original_stage_count\"]==33 and not top[\"failures\"]\nraw33=(A/\"original33/report.json\").read_bytes();assert len(raw33)==511065 and sha(raw33)==\"1ea4e741a628aafeb8fc23c54d51f7476830681bd81b393bdd75b8c829d1a735\";j=json.loads(raw33);assert len(j[\"stages\"])==33 and all(x[\"status\"]==\"PASS_SOURCE_ADMISSION_ONLY\"for x in j[\"stages\"])\nintegration=json.loads((A/\"integrated/report.json\").read_bytes());expected=integration[\"derived_files\"];assert len(expected)==18807\ndelta=[];unchanged=[]\nfor rel,want in sorted(expected.items()):\n p=C/rel;actual=fact(p);assert actual==want\n if(B/rel).is_file()and fact(B/rel)==actual:unchanged.append(dict(path=rel,**actual));continue\n add(\"complete-candidate-delta/\"+rel,p);delta.append(dict(path=rel,**actual))\nassert len(delta)==10 and len(unchanged)==18797\narchive=R/\"complete-records.tar.xz\";rows=[];physical={}\nwith lzma.open(archive,\"wb\",preset=6)as f:\n with tarfile.open(fileobj=f,mode=\"w|\",format=tarfile.PAX_FORMAT)as t:\n  for name,p in sorted(files.items()):\n   s=p.lstat();b=p.read_bytes();q=p.lstat();keys=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\",\"st_nlink\");assert all(getattr(s,k)==getattr(q,k)for k in keys)and stat.S_ISREG(s.st_mode)and not p.is_symlink()\n   physical[str(p)]={k:getattr(s,k)for k in keys};row=dict(path=name,original_path=str(p),bytes=len(b),sha256=sha(b),git_blob=blob(b),mode=stat.S_IMODE(s.st_mode),source_identity=physical[str(p)]);rows.append(row);m=tarfile.TarInfo(name);m.size=len(b);m.mode=row[\"mode\"];m.mtime=0;t.addfile(m,io.BytesIO(b))\nwanted={x[\"path\"]:x for x in rows};seen=set()\nwith tarfile.open(archive,\"r:xz\")as t:\n for m in t:\n  assert m.isfile()and m.name in wanted and m.name not in seen;b=t.extractfile(m).read();x=wanted[m.name];assert len(b)==x[\"bytes\"]and sha(b)==x[\"sha256\"]and blob(b)==x[\"git_blob\"]and m.mode==x[\"mode\"];seen.add(m.name)\nassert seen==set(wanted)\nfor name,identity in physical.items():\n s=Path(name).lstat();assert all(getattr(s,k)==v for k,v in identity.items())\nreport=dict(schema=\"heptatorch.original35.source33-allpass-complete-original-records.v1\",status=\"PASS_COMPLETE_ORIGINALS_AND_FULL_TAR_REREAD\",member_count=len(rows),member_bytes=sum(x[\"bytes\"]for x in rows),files=rows,archive=fact(archive),source_stages_pass=33,source_stages_fail=0,candidate_files=18807,candidate_delta_files=delta,unchanged_candidate_copies_explicitly_not_duplicated=unchanged,original206_whole_inverses=206,original_groups=35,original_cases=16365,mandatory_F64_cases=1124,mandatory_F64_sessions=1175,source_sha256=top[\"source_sha256\"],native_sha256=top[\"native_sha256\"],Torch_executed=False,native_executed=False,numerical_qualification=False,formal_original35_gate=\"OPEN\")\nb=(json.dumps(report,sort_keys=True,indent=2)+\"\\n\").encode();(R/\"index.json\").write_bytes(b);(R/\"index.json.xz\").write_bytes(lzma.compress(b,preset=6))\nprint(json.dumps(dict(status=report[\"status\"],members=len(rows),member_bytes=report[\"member_bytes\"],archive=report[\"archive\"],index=dict(bytes=len(b),sha256=sha(b)),compressed_index=fact(R/\"index.json.xz\"),delta=len(delta),explicit_unchanged=len(unchanged)),sort_keys=True),flush=True)\n"
+    ],
+    "created_unix_ms": 1797709669473,
+    "cwd": "/tmp",
+    "env_keys": [],
+    "executable": "/tmp/HeptaTorch-original35-ai395-cpython31216-v3/actual-v1/runtime/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a28fd8a461-774e-9906",
+    "idempotency_key": "heptatorch-original35-ai395-source33-allpass-complete-original-records-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a28fd8a461-774e-9906",
+    "request_digest": "7cc2bc3390f58f0f4ad8fb98428d77bb11c50f6537276419fc0a6d73a9750778",
+    "request_fingerprint": 8989954735846297359,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a28fd8a461-774e-9906"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a28fd8a461-774e-9906"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

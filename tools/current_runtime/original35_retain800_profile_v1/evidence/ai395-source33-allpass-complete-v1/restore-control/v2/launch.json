@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "from pathlib import Path\nimport hashlib,json,stat,subprocess,sys\nR=Path('/tmp/HeptaTorch-original35-ai395-source33-allpass-public-packet-v2')\nR.mkdir(exist_ok=False);P=R/'package';P.mkdir()\npayload=json.loads(sys.stdin.read())\ndef sha(b):return hashlib.sha256(b).hexdigest()\ndef blob(b):return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest()\nfor row in payload['files']:\n rel=Path(row['path']);assert not rel.is_absolute()and'..'not in rel.parts;b=row['content'].encode()\n assert len(b)==row['bytes']and sha(b)==row['sha256'];p=P/rel;p.parent.mkdir(parents=True,exist_ok=True)\n with p.open('xb')as f:f.write(b)\n p.chmod(0o644);assert p.read_bytes()==b\nA=Path('/tmp/HeptaTorch-original35-ai395-source33-allpass-complete-records-v1')\nfor row in payload['parts']:\n path=A/('complete-records.tar.xz'if row['kind']=='archive'else'index.json.xz')\n s=path.stat()\n with path.open('rb')as f:f.seek(row['offset']);b=f.read(row['bytes'])\n assert all(getattr(path.stat(),k)==getattr(s,k)for k in ('st_dev','st_ino','st_mode','st_size','st_mtime_ns','st_ctime_ns','st_nlink')) and len(b)==row['bytes']and sha(b)==row['sha256']and blob(b)==row['git_blob']\n with(P/row['path']).open('xb')as f:f.write(b)\n (P/row['path']).chmod(0o644)\nassert len([p for p in P.rglob('*')if p.is_file()])==15\nresult=subprocess.run([sys.executable,'-I','-S','-B',str(P/'restore.py'),'--output',str(R/'actual-restore-v1')],cwd=P,timeout=900,check=True)\nreport=R/'actual-restore-v1/restore-report.json';raw=report.read_bytes();j=json.loads(raw)\nassert j['status']=='PASS_ALL313_FULL_BYTES_SHA_GIT_BLOB_AND_MODES'and j['original_count']==313\nprint(json.dumps(dict(status='PASS_ACTUAL_PUBLIC_ALL313_RESTORE',bytes=len(raw),sha256=sha(raw),git_blob=blob(raw))),flush=True)\n"
+    ],
+    "created_unix_ms": 1797712243097,
+    "cwd": "/tmp",
+    "env_keys": [],
+    "executable": "/tmp/HeptaTorch-original35-ai395-cpython31216-v3/actual-v1/runtime/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a28fffe999-774e-9aa7",
+    "idempotency_key": "heptatorch-original35-source33-allpass-public-restorer-v2",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a28fffe999-774e-9aa7",
+    "request_digest": "b15d02d1bcd2da80268fd9bda35b14e7fada6d82b97d46e3e49bdbd7789e794f",
+    "request_fingerprint": 12780374417386691200,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a28fffe999-774e-9aa7"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a28fffe999-774e-9aa7"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
