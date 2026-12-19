@@ -1,0 +1,212 @@
+{
+  "schema": "heptatorch.main3908.metadata-receiver.root-source-review.v1",
+  "status": "PASS_SOURCE_ONLY",
+  "checks": [
+    "complete nine files plus source lock",
+    "whole fixed source receive.py",
+    "whole fixed source contract.json",
+    "whole fixed source original_controller.py",
+    "whole fixed source original_download.py",
+    "whole fixed source original_zip.py",
+    "whole fixed source original-run.json",
+    "whole fixed source original-jobs.json",
+    "whole fixed source original-artifacts.json",
+    "whole fixed source README.md",
+    "complete original immutable helper original_download.py",
+    "complete original immutable helper original_controller.py",
+    "complete original immutable helper original_zip.py",
+    "current complete official original failure",
+    "only original export step13 failed",
+    "original phase step5passed",
+    "original phase step6passed",
+    "original phase step7passed",
+    "original phase step8passed",
+    "original phase step9passed",
+    "original phase step10passed",
+    "original phase step11passed",
+    "original phase step12passed",
+    "exact official original ZIP metadata",
+    "original export caps preserved",
+    "exact source checkout and read-only credentials",
+    "whole failure exports and artifacts always preserved",
+    "existing token-separated official redirect downloader",
+    "new metadata scope does not run old fixed artifact assumptions or parse TAR payloads",
+    "full ZIP membership checked without overclaiming TAR report semantics"
+  ],
+  "check_count": 30,
+  "original_source_template": {
+    "blob": "cf1ac5fd52714222660af2d5b1f1134b25b5c175",
+    "bytes": 11828,
+    "sha256": "2cef37fbdce73385d987b187016ffa90f474b4c75dcd45746376993183788df4"
+  },
+  "complete_original_source": "#!/usr/bin/env python3\n\"\"\"Receive the complete fixed failed Autograd subtree without executing its code.\"\"\"\nimport argparse\nimport hashlib\nimport importlib.util\nimport json\nimport os\nfrom pathlib import Path\nimport stat\nimport sys\nimport traceback\nimport zipfile\n\nHERE = Path(__file__).resolve(strict=True).parent\n\ndef need(value, why):\n    if not value:\n        raise ValueError(\"Autograd533 original receiver: \" + why)\n\ndef identity(raw):\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n\ndef load_module(name, raw):\n    path = HERE / name\n    spec = importlib.util.spec_from_file_location(\"autograd533_\" + name.replace(\".\", \"_\"), path)\n    value = importlib.util.module_from_spec(spec)\n    exec(compile(raw, str(path), \"exec\", dont_inherit=True, optimize=0), value.__dict__)\n    return value\n\ndef inputs(expected_lock):\n    lock_path = HERE / \"source-lock.json\"\n    lock_raw = lock_path.read_bytes()\n    need(hashlib.sha256(lock_raw).hexdigest() == expected_lock, \"whole fixed source lock\")\n    lock = json.loads(lock_raw)\n    need(lock[\"schema\"] == \"heptatorch.autograd533.receiver-source-lock.v1\", \"fixed source-lock schema\")\n    actual = {p.name for p in HERE.iterdir() if p.is_file()}\n    need(actual == set(lock[\"files\"]) | {\"source-lock.json\"}, \"exact complete source population\")\n    raw = {}\n    for name, pin in lock[\"files\"].items():\n        path = HERE / name\n        before = path.lstat()\n        need(path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode)\n             and before.st_nlink == 1, \"ordinary canonical receiver input\")\n        value = path.read_bytes()\n        after = path.lstat()\n        fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_nlink\", \"st_mtime_ns\", \"st_ctime_ns\")\n        need(all(getattr(before, k) == getattr(after, k) for k in fields)\n             and identity(value) == pin, \"every whole fixed source input\")\n        if name.endswith(\".py\"):\n            compile(value, str(path), \"exec\", dont_inherit=True, optimize=0)\n        raw[name] = value\n    return lock_raw, lock, raw\n\ndef receive(R, D, Z, contract, output, cache):\n    token = os.environ.get(\"GH_TOKEN\", \"\")\n    need(bool(token), \"read-only Actions token\")\n    before = R.official(D, contract, token, output, \"before\")\n    path = cache / \"original.zip\"\n    downloaded = D.download(contract, token, path)\n    R.save(output / \"download.json\", dict(complete_original_ZIP=downloaded,\n        original_artifact=contract[\"artifact_id\"], native_reexecuted=False))\n    raw, physical = R.stable(path, contract[\"zip\"], contract[\"limits\"][\"whole_ZIP_bytes\"])\n    rows, geometry = Z.zip_directory(raw, contract[\"ZIP_members\"],\n                                    contract[\"limits\"][\"maximum_expanded_ZIP_total_bytes\"])\n    by_name = {row[\"name\"]: row for row in rows}\n    need(by_name[\"manifest.json\"][\"expanded\"] <= contract[\"limits\"][\"maximum_manifest_bytes\"]\n         and by_name[\"SHA256SUMS\"][\"expanded\"] <= contract[\"limits\"][\"maximum_checksums_bytes\"],\n         \"complete bounded original metadata\")\n    with zipfile.ZipFile(path, \"r\") as archive:\n        manifest_raw = archive.read(\"manifest.json\")\n        sums = archive.read(\"SHA256SUMS\")\n    manifest = D.parse_json(manifest_raw)\n    members = D.member_table(manifest, contract)\n    need(sum(row[\"size\"] for row in members.values()\n             if row[\"kind\"] == \"file\" and \"hardlink_to\" not in row)\n         == contract[\"original_regular_payload_bytes\"], \"actual original whole payload census\")\n    tar_pin = dict(bytes=manifest[\"archive\"][\"size\"], sha256=contract[\"tar_sha256\"])\n    need(by_name[\"native-evidence.tar\"][\"expanded\"] == tar_pin[\"bytes\"]\n         and sums == (contract[\"tar_sha256\"] + \"  native-evidence.tar\\n\"\n             + identity(manifest_raw)[\"sha256\"] + \"  manifest.json\\n\").encode(\"ascii\"),\n         \"both original checksum lines and TAR extent\")\n    whole_zip = Z.whole_zip(raw, contract[\"ZIP_members\"],\n        {\"native-evidence.tar\": tar_pin, \"manifest.json\": identity(manifest_raw),\n         \"SHA256SUMS\": identity(sums)}, contract[\"limits\"][\"maximum_expanded_ZIP_total_bytes\"])\n    need(whole_zip[\"ZIP\"] == contract[\"zip\"] and whole_zip[\"geometry\"] == geometry,\n         \"complete original ZIP and every member\")\n    del raw\n    R.save(output / \"complete-ZIP-readback.json\", whole_zip)\n    R.write_raw(output / \"original-manifest.json\", manifest_raw)\n    R.write_raw(output / \"original-SHA256SUMS\", sums)\n    selected = sorted(name for name, row in members.items()\n                      if name.startswith(contract[\"selected_prefix\"]) and row[\"kind\"] == \"file\")\n    need(selected and set(contract[\"required_members\"]) <= set(selected),\n         \"complete original failed application, Owner, request, stdout and stderr\")\n    total = sum(members[name][\"size\"] for name in selected)\n    selection = dict(schema=\"heptatorch.autograd533.complete-subtree-selection.v1\",\n        original_prefix=contract[\"selected_prefix\"], complete_file_count=len(selected),\n        complete_payload_bytes=total, complete_original_rows=[members[name] for name in selected],\n        original_failure_reclassified=False)\n    R.save(output / \"selection.json\", selection)\n    need(len(selected) <= contract[\"limits\"][\"maximum_export_files\"] - 20\n         and total <= contract[\"limits\"][\"maximum_selected_total_bytes\"]\n         and all(members[name][\"size\"] <= contract[\"limits\"][\"maximum_selected_member_bytes\"]\n                 for name in selected), \"complete selected subtree retains the original bounded limits\")\n    destinations = {name: output / \"selected\" / (format(i, \"04d\") + \".bin\")\n                    for i, name in enumerate(selected)}\n    terminals = {}\n    for name, destination in destinations.items():\n        terminal = name\n        while \"hardlink_to\" in members[terminal]:\n            terminal = members[terminal][\"hardlink_to\"]\n        terminals.setdefault(terminal, []).append(destination)\n    visited = []\n    def visitor(event, row, sink):\n        if event == \"begin\" and row[\"path\"] in terminals:\n            visited.append(row[\"path\"])\n            return D.MultipleFiles(terminals[row[\"path\"]])\n        return None\n    with zipfile.ZipFile(path, \"r\") as archive:\n        tar = D.parse_tar(archive, manifest, members, visitor)\n    need(tar == tar_pin and set(visited) == set(terminals),\n         \"all original TAR bytes, headers, modes, links, payloads, padding and EOF\")\n    received = []\n    for name, destination in destinations.items():\n        pin = dict(bytes=members[name][\"size\"], sha256=members[name][\"sha256\"])\n        value, state = R.stable(destination, pin, contract[\"limits\"][\"maximum_selected_member_bytes\"])\n        received.append(dict(original_path=name, stored_path=destination.relative_to(output).as_posix(),\n            identity=pin, complete_original_manifest_row=members[name],\n            new_extracted_physical=state, every_original_payload_byte_received=True))\n    final_zip = R.stable_digest(path, contract[\"zip\"], physical)\n    after = R.official(D, contract, token, output, \"after\")\n    need(before == after, \"all original official job and artifact fields unchanged\")\n    result = dict(schema=\"heptatorch.autograd533.complete-original-subtree-receipt.v1\",\n        status=\"PASS_COMPLETE_ORIGINAL_AUTOGRAD_FAILURE_BYTES_ONLY\",\n        original_run=contract[\"original\"], complete_ZIP=contract[\"zip\"], complete_TAR=tar,\n        complete_original_manifest=identity(manifest_raw), original_member_count=len(members),\n        complete_original_payload_bytes=contract[\"original_regular_payload_bytes\"],\n        selected_prefix=contract[\"selected_prefix\"], complete_selected_files=received,\n        complete_selected_file_count=len(received), complete_selected_bytes=total,\n        complete_actual_source_manifest_bindings=contract[\"source_pins\"],\n        original_ZIP_rehashed_after_reception=final_zip, original_failure_reclassified=False,\n        original_owner_predicate_changed=False, archived_application_code_executed=False,\n        native_reexecuted=False, Torch_reexecuted=False, autograd_qualified=False)\n    R.save(output / \"result.json\", result)\n    return result\n\ndef main():\n    need(__debug__ and sys.version_info[:2] == (3, 12) and sys.flags.isolated\n         and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize,\n         \"CPython3.12 -I -S -B without optimization\")\n    parser = argparse.ArgumentParser(allow_abbrev=False)\n    parser.add_argument(\"--phase\", choices=(\"receive\", \"export\"), required=True)\n    parser.add_argument(\"--source-lock-sha256\", required=True)\n    parser.add_argument(\"--output\", type=Path, required=True)\n    parser.add_argument(\"--cache\", type=Path, required=True)\n    args = parser.parse_args()\n    lock_raw, lock, raw = inputs(args.source_lock_sha256)\n    R = load_module(\"original_controller.py\", raw[\"original_controller.py\"])\n    D = load_module(\"original_download.py\", raw[\"original_download.py\"])\n    Z = load_module(\"original_zip.py\", raw[\"original_zip.py\"])\n    contract = D.parse_json(raw[\"contract.json\"])\n    need(contract[\"schema\"] == \"heptatorch.public.tensor-autograd533-failure-receive.v1\"\n         and os.environ[\"GITHUB_REPOSITORY\"] == contract[\"repository\"]\n         and os.environ[\"GITHUB_REF\"] == \"refs/heads/hia/continuation-20261215\",\n         \"exact repository, source branch and fixed original failed run\")\n    temp = Path(os.environ[\"RUNNER_TEMP\"]).resolve(strict=True)\n    output, cache = args.output.absolute(), args.cache.absolute()\n    need(output == temp / \"hia-autograd533-original-receipt\"\n         and cache == temp / \"hia-autograd533-original-cache\",\n         \"fixed isolated output and cache outside all producer sources\")\n    if args.phase == \"export\":\n        output.mkdir(parents=True, exist_ok=True)\n        return R.export_complete(D, contract, output)\n    need(not output.exists() and not cache.exists(), \"fresh original receipt directories\")\n    output.mkdir()\n    cache.mkdir()\n    try:\n        source = {}\n        for name, value in raw.items():\n            current, state = R.stable(HERE / name, lock[\"files\"][name])\n            need(current == value, \"whole receiver source before actual receipt\")\n            source[name] = dict(identity=identity(value), physical=state)\n        R.save(output / \"source-before.json\", dict(complete_sources=source,\n            complete_source_lock=identity(lock_raw), original_helpers_unchanged=True))\n        R.save(output / \"workflow-context.json\", {key: os.environ.get(key) for key in\n            (\"GITHUB_REPOSITORY\", \"GITHUB_SHA\", \"GITHUB_REF\", \"GITHUB_RUN_ID\",\n             \"GITHUB_RUN_ATTEMPT\", \"GITHUB_JOB\", \"GITHUB_WORKFLOW_REF\")})\n        result = receive(R, D, Z, contract, output, cache)\n        for name, value in raw.items():\n            current, state = R.stable(HERE / name, lock[\"files\"][name])\n            need(current == value and state == source[name][\"physical\"],\n                 \"whole receiver source and physical custody unchanged\")\n        R.save(output / \"source-after.json\", dict(complete_sources=source,\n            complete_source_lock=identity(lock_raw), complete_source_bytes_unchanged=True))\n        print(json.dumps(dict(status=result[\"status\"], files=result[\"complete_selected_file_count\"],\n            bytes=result[\"complete_selected_bytes\"], original_failure_reclassified=False,\n            native_reexecuted=False, autograd_qualified=False), sort_keys=True), flush=True)\n        return result\n    except BaseException as error:\n        R.save(output / \"failure.json\", dict(status=\"FAIL_ORIGINAL_AUTOGRAD_RECEIPT\",\n            exception_type=type(error).__name__, exception=str(error),\n            complete_traceback=traceback.format_exc(), original_failure_reclassified=False,\n            native_reexecuted=False, autograd_qualified=False))\n        raise\n\nif __name__ == \"__main__\":\n    main()\n",
+  "complete_current_source": "#!/usr/bin/env python3\n\"\"\"Receive one fixed native3908 ZIP and its complete report metadata only.\"\"\"\nimport argparse\nimport hashlib\nimport importlib.util\nimport json\nimport os\nfrom pathlib import Path\nimport stat\nimport sys\nimport traceback\nimport zipfile\n\nHERE = Path(__file__).resolve(strict=True).parent\n\ndef need(value, why):\n    if not value:\n        raise ValueError(\"Native3908 original metadata receiver: \" + why)\n\ndef identity(raw):\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n\ndef load_module(name, raw):\n    path = HERE / name\n    spec = importlib.util.spec_from_file_location(\"native3908_\" + name.replace(\".\", \"_\"), path)\n    value = importlib.util.module_from_spec(spec)\n    exec(compile(raw, str(path), \"exec\", dont_inherit=True, optimize=0), value.__dict__)\n    return value\n\ndef inputs(expected_lock):\n    lock_path = HERE / \"source-lock.json\"\n    lock_raw = lock_path.read_bytes()\n    need(hashlib.sha256(lock_raw).hexdigest() == expected_lock, \"whole fixed source lock\")\n    lock = json.loads(lock_raw)\n    need(lock[\"schema\"] == \"heptatorch.main3908.metadata-receiver-source-lock.v1\", \"fixed source-lock schema\")\n    actual = {p.name for p in HERE.iterdir() if p.is_file()}\n    need(actual == set(lock[\"files\"]) | {\"source-lock.json\"}, \"exact complete source population\")\n    raw = {}\n    for name, pin in lock[\"files\"].items():\n        path = HERE / name\n        before = path.lstat()\n        need(path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode)\n             and before.st_nlink == 1, \"ordinary canonical receiver input\")\n        value = path.read_bytes()\n        after = path.lstat()\n        fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_nlink\", \"st_mtime_ns\", \"st_ctime_ns\")\n        need(all(getattr(before, k) == getattr(after, k) for k in fields)\n             and identity(value) == pin, \"every whole fixed source input\")\n        if name.endswith(\".py\"):\n            compile(value, str(path), \"exec\", dont_inherit=True, optimize=0)\n        raw[name] = value\n    return lock_raw, lock, raw\n\ndef official(R, D, contract, token, output, label):\n    fixed = contract[\"original\"]\n    prefix = \"/actions/runs/\" + str(fixed[\"run_id\"])\n    run = D.api_json(contract, prefix, token, output / (label + \"-run.json\"))\n    jobs = D.api_json(contract, prefix + \"/attempts/1/jobs?per_page=100\", token, output / (label + \"-jobs.json\"))\n    artifacts = D.api_json(contract, prefix + \"/artifacts?per_page=100\", token, output / (label + \"-artifacts.json\"))\n    keys = (\"id\", \"head_sha\", \"run_attempt\", \"workflow_id\", \"path\", \"event\", \"status\", \"conclusion\")\n    need(tuple(run[k] for k in keys) == (fixed[\"run_id\"], fixed[\"head\"], 1, fixed[\"workflow_id\"],\n         fixed[\"path\"], \"push\", \"completed\", \"failure\"), \"exact original failed run\")\n    need(jobs[\"total_count\"] == len(jobs[\"jobs\"]) == 1, \"whole original job population\")\n    job = jobs[\"jobs\"][0]\n    need(job[\"id\"] == fixed[\"job_id\"] and job[\"head_sha\"] == fixed[\"head\"]\n         and job[\"run_id\"] == fixed[\"run_id\"] and job[\"run_attempt\"] == 1\n         and job[\"status\"] == \"completed\" and job[\"conclusion\"] == \"failure\", \"exact original failed job\")\n    need([s[\"number\"] for s in job[\"steps\"] if s[\"conclusion\"] == \"failure\"] == [13]\n         and all(next(s for s in job[\"steps\"] if s[\"number\"] == n)[\"conclusion\"] == \"success\"\n                 for n in range(5, 13)), \"native phases passed; inline export failure preserved\")\n    need(artifacts[\"total_count\"] == len(artifacts[\"artifacts\"]) == 1, \"entire original artifact population\")\n    artifact = artifacts[\"artifacts\"][0]\n    need(artifact[\"id\"] == contract[\"artifact_id\"] and artifact[\"name\"] == contract[\"artifact_name\"]\n         and artifact[\"size_in_bytes\"] == contract[\"zip\"][\"bytes\"]\n         and artifact[\"digest\"] == \"sha256:\" + contract[\"zip\"][\"sha256\"]\n         and artifact[\"expired\"] is False and artifact[\"workflow_run\"][\"id\"] == fixed[\"run_id\"]\n         and artifact[\"workflow_run\"][\"head_sha\"] == fixed[\"head\"], \"complete fixed artifact identity\")\n    frozen = [D.parse_json(R.stable(HERE / name)[0]) for name in\n              (\"original-run.json\", \"original-jobs.json\", \"original-artifacts.json\")]\n    need({k: run[k] for k in keys} == {k: frozen[0][k] for k in keys}\n         and jobs == frozen[1] and artifacts == frozen[2], \"all complete official job and artifact fields unchanged\")\n    value = dict(run={k: run[k] for k in keys}, complete_jobs=jobs, complete_artifacts=artifacts)\n    R.save(output / (label + \"-binding.json\"), value)\n    return value\n\ndef receive(R, D, Z, contract, output, cache):\n    token = os.environ.get(\"GH_TOKEN\", \"\")\n    need(bool(token), \"read-only Actions token\")\n    before = official(R, D, contract, token, output, \"before\")\n    path = cache / \"original.zip\"\n    downloaded = D.download(contract, token, path)\n    R.save(output / \"download.json\", dict(complete_original_ZIP=downloaded,\n           original_artifact=contract[\"artifact_id\"], native_reexecuted=False))\n    raw, physical = R.stable(path, contract[\"zip\"], contract[\"limits\"][\"whole_ZIP_bytes\"])\n    rows, geometry = Z.zip_directory(raw, contract[\"ZIP_members\"],\n                                    contract[\"limits\"][\"maximum_expanded_ZIP_total_bytes\"])\n    table = {row[\"name\"]: row for row in rows}\n    need(table[\"complete-archive.json\"][\"expanded\"] <= contract[\"limits\"][\"maximum_manifest_bytes\"]\n         and table[\"complete-export-plan.json\"][\"expanded\"] <= 1048576,\n         \"whole original manifest and originally bounded export inventory\")\n    with zipfile.ZipFile(path, \"r\") as archive:\n        archive_raw = archive.read(\"complete-archive.json\")\n        plan_raw = archive.read(\"complete-export-plan.json\")\n    archived, plan = D.parse_json(archive_raw), D.parse_json(plan_raw)\n    need(archived[\"schema\"] == \"heptatorch.main3908.call-forwarders.complete-attempted-native-evidence-archive.v1\"\n         and archived[\"status\"] == \"PASS_COMPLETE_MODE_PRESERVING_ATTEMPTED_EVIDENCE_ARCHIVE\"\n         and archived[\"independent_every_payload_readback\"] is True\n         and archived[\"earlier_failure_conclusions_changed\"] is False\n         and archived[\"runtime_qualified\"] is False, \"entire original archive receipt and qualification boundary\")\n    known = {\"complete-archive.json\": identity(archive_raw), \"complete-export-plan.json\": identity(plan_raw),\n             \"complete-evidence.tar.gz\": archived[\"archive\"]}\n    whole = Z.whole_zip(raw, contract[\"ZIP_members\"], known,\n                       contract[\"limits\"][\"maximum_expanded_ZIP_total_bytes\"])\n    need(whole[\"ZIP\"] == contract[\"zip\"] and whole[\"geometry\"] == geometry,\n         \"whole original ZIP, all three complete members, CRC and deflate EOF\")\n    del raw\n    R.save(output / \"complete-ZIP-readback.json\", whole)\n    R.write_raw(output / \"original-complete-archive.json\", archive_raw)\n    R.write_raw(output / \"original-complete-export-plan.json\", plan_raw)\n    original = {}\n    for row in archived[\"complete_files\"]:\n        name = row[\"path\"]\n        need(type(name) is str and name and not name.startswith(\"/\")\n             and all(p not in (\"\", \".\", \"..\") for p in name.split(\"/\"))\n             and name not in original, \"unique normalized entire archive roster\")\n        original[name] = row\n    need(plan[\"schema\"] == \"heptatorch.main3908.call-forwarders.complete-report-export-plan.v1\"\n         and plan[\"qualification\"] == \"TRANSPORT_ONLY\"\n         and plan[\"original_global_encoded_character_cap\"] == 4194304\n         and plan[\"original_raw_stream_cap\"] == 1048576\n         and plan[\"raw_part_bytes\"] == 900000 and plan[\"original_chunk_characters\"] == 16384\n         and plan[\"all_whole_file_bytes_retained\"] is True\n         and plan[\"no_qualification_promoted\"] is True, \"entire original export contract\")\n    names, raw_total, parts, encoded_total = set(), 0, 0, 0\n    for row in plan[\"complete_files\"]:\n        name, pin = row[\"path\"], row[\"complete_identity\"]\n        need(name not in names and name in original and pin == original[name][\"identity\"]\n             and row[\"complete_original_physical\"] == original[name][\"physical\"]\n             and pin[\"bytes\"] <= 16777216, \"all complete report identities match original full archive\")\n        names.add(name)\n        at = 0\n        for index, part in enumerate(row[\"complete_parts\"]):\n            need(part[\"part_index\"] == index and part[\"start\"] == at\n                 and part[\"end_exclusive\"] == at + part[\"complete_identity\"][\"bytes\"]\n                 and part[\"complete_identity\"][\"bytes\"] <= 900000\n                 and part[\"member\"] == \"reports/\" + name + \".part-\" + str(index).zfill(4) + \".utf8\",\n                 \"all ordered whole original report ranges\")\n            at = part[\"end_exclusive\"]\n            encoded_total += part[\"encoded_characters\"]\n            parts += 1\n        need(row[\"complete_parts\"] and at == pin[\"bytes\"], \"whole report EOF coverage\")\n        raw_total += pin[\"bytes\"]\n    need(raw_total == plan[\"whole_selected_bytes\"] <= 67108864\n         and parts == plan[\"complete_part_streams\"], \"entire proposed original report population\")\n    final_zip = R.stable_digest(path, contract[\"zip\"], physical)\n    after = official(R, D, contract, token, output, \"after\")\n    need(before == after, \"all complete official provenance unchanged after whole reception\")\n    result = dict(schema=\"heptatorch.main3908.complete-native-report-metadata-receipt.v1\",\n        status=\"PASS_COMPLETE_ORIGINAL_ZIP_AND_REPORT_METADATA_ONLY\",\n        original_run=contract[\"original\"], complete_ZIP=contract[\"zip\"],\n        complete_original_archive_manifest=identity(archive_raw), complete_original_export_plan=identity(plan_raw),\n        complete_original_archive=archived[\"archive\"], archive_roster_files=len(original),\n        proposed_report_files=len(names), proposed_report_parts=parts, proposed_report_raw_bytes=raw_total,\n        proposed_report_encoded_characters_without_plan=encoded_total,\n        complete_original_ZIP_final_readback=final_zip, original_failure_reclassified=False,\n        actual_TAR_payload_reports_received=False, actual_ELF_stack_or_behavior_recomputed=False,\n        archived_code_executed=False, native_reexecuted=False, Torch_reexecuted=False,\n        full_original_qualification=False, complete_selected_file_count=2,\n        complete_selected_bytes=len(archive_raw) + len(plan_raw), runtime_qualified=False)\n    R.save(output / \"result.json\", result)\n    return result\n\ndef main():\n    need(__debug__ and sys.version_info[:2] == (3, 12) and sys.flags.isolated\n         and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize,\n         \"CPython3.12 -I -S -B without optimization\")\n    parser = argparse.ArgumentParser(allow_abbrev=False)\n    parser.add_argument(\"--phase\", choices=(\"receive\", \"export\"), required=True)\n    parser.add_argument(\"--source-lock-sha256\", required=True)\n    parser.add_argument(\"--output\", type=Path, required=True)\n    parser.add_argument(\"--cache\", type=Path, required=True)\n    args = parser.parse_args()\n    lock_raw, lock, raw = inputs(args.source_lock_sha256)\n    R = load_module(\"original_controller.py\", raw[\"original_controller.py\"])\n    D = load_module(\"original_download.py\", raw[\"original_download.py\"])\n    Z = load_module(\"original_zip.py\", raw[\"original_zip.py\"])\n    contract = D.parse_json(raw[\"contract.json\"])\n    need(contract[\"schema\"] == \"heptatorch.main3908.complete-native-report-metadata-receive.v1\"\n         and os.environ[\"GITHUB_REPOSITORY\"] == contract[\"repository\"]\n         and os.environ[\"GITHUB_REF\"] == \"refs/heads/hia/continuation-20261215\",\n         \"exact repository, source branch and fixed original failed run\")\n    temp = Path(os.environ[\"RUNNER_TEMP\"]).resolve(strict=True)\n    output, cache = args.output.absolute(), args.cache.absolute()\n    need(output == temp / \"hia-main3908-original-metadata-receipt\"\n         and cache == temp / \"hia-main3908-original-metadata-cache\",\n         \"fixed isolated output and cache outside all producer sources\")\n    if args.phase == \"export\":\n        output.mkdir(parents=True, exist_ok=True)\n        return R.export_complete(D, contract, output)\n    need(not output.exists() and not cache.exists(), \"fresh original receipt directories\")\n    output.mkdir()\n    cache.mkdir()\n    try:\n        source = {}\n        for name, value in raw.items():\n            current, state = R.stable(HERE / name, lock[\"files\"][name])\n            need(current == value, \"whole receiver source before actual receipt\")\n            source[name] = dict(identity=identity(value), physical=state)\n        R.save(output / \"source-before.json\", dict(complete_sources=source,\n            complete_source_lock=identity(lock_raw), original_helpers_unchanged=True))\n        R.save(output / \"workflow-context.json\", {key: os.environ.get(key) for key in\n            (\"GITHUB_REPOSITORY\", \"GITHUB_SHA\", \"GITHUB_REF\", \"GITHUB_RUN_ID\",\n             \"GITHUB_RUN_ATTEMPT\", \"GITHUB_JOB\", \"GITHUB_WORKFLOW_REF\")})\n        result = receive(R, D, Z, contract, output, cache)\n        for name, value in raw.items():\n            current, state = R.stable(HERE / name, lock[\"files\"][name])\n            need(current == value and state == source[name][\"physical\"],\n                 \"whole receiver source and physical custody unchanged\")\n        R.save(output / \"source-after.json\", dict(complete_sources=source,\n            complete_source_lock=identity(lock_raw), complete_source_bytes_unchanged=True))\n        print(json.dumps(dict(status=result[\"status\"], files=result[\"complete_selected_file_count\"],\n            bytes=result[\"complete_selected_bytes\"], original_failure_reclassified=False,\n            native_reexecuted=False, runtime_qualified=False), sort_keys=True), flush=True)\n        return result\n    except BaseException as error:\n        R.save(output / \"failure.json\", dict(status=\"FAIL_ORIGINAL_MAIN3908_METADATA_RECEIPT\",\n            exception_type=type(error).__name__, exception=str(error),\n            complete_traceback=traceback.format_exc(), original_failure_reclassified=False,\n            native_reexecuted=False, runtime_qualified=False))\n        raise\n\nif __name__ == \"__main__\":\n    main()\n",
+  "complete_contract": {
+    "schema": "heptatorch.main3908.complete-native-report-metadata-receive.v1",
+    "repository": "TrillionniumFoundation/HeptaTorch",
+    "original": {
+      "run_id": 50541854499,
+      "job_id": 155951286411,
+      "head": "70104e04014a1e7523b84389d7058629495dc709",
+      "attempt": 1,
+      "workflow_id": 460761220,
+      "path": ".github/workflows/hia-main3884-call-forwarders-native.yml",
+      "event": "push",
+      "failure_step": 13,
+      "complete_original_artifact_ids": [
+        17330789273
+      ]
+    },
+    "artifact_id": 17330789273,
+    "artifact_name": "hia-main3908-call-forwarders-50541854499-1",
+    "zip": {
+      "bytes": 136846701,
+      "sha256": "a5458407f14324592fad68a8a03e9eeca8a0e6fc0409acdf8719dc24ed6b3093"
+    },
+    "ZIP_members": [
+      "complete-evidence.tar.gz",
+      "complete-archive.json",
+      "complete-export-plan.json"
+    ],
+    "limits": {
+      "whole_ZIP_bytes": 136846701,
+      "maximum_expanded_ZIP_total_bytes": 536870912,
+      "maximum_manifest_bytes": 16777216,
+      "maximum_selected_member_bytes": 16777216,
+      "maximum_selected_total_bytes": 67108864,
+      "maximum_export_files": 256,
+      "maximum_export_raw_bytes": 402653184,
+      "maximum_encoded_characters": 4194304,
+      "raw_part_bytes": 675000,
+      "maximum_stream_bytes": 1048576,
+      "chunk_characters": 16384,
+      "official_metadata_bytes": 33554432
+    },
+    "scope": "Entire existing ZIP and complete original archive manifest/export plan only. TAR payload semantics remain pending. No native replay.",
+    "original_failure_reclassified": false,
+    "full_original_qualification": false
+  },
+  "complete_source_lock": {
+    "schema": "heptatorch.main3908.metadata-receiver-source-lock.v1",
+    "files": {
+      "receive.py": {
+        "bytes": 14183,
+        "sha256": "7ab70f1199d5727bb65a773f1afe857f706b5e99091b629c813d3673a8c1e768"
+      },
+      "contract.json": {
+        "bytes": 1552,
+        "sha256": "ff26aee60cd0381ff2e8f0ff11693415070b679124774da89105efa9006fc175"
+      },
+      "original_controller.py": {
+        "bytes": 44356,
+        "sha256": "08f4b831f63da8273513e3724547c096ae7e26ca3600be352ec8d3556f60b171"
+      },
+      "original_download.py": {
+        "bytes": 51045,
+        "sha256": "b09997b4bba469271263d1ab217cccfb92dfca400046c16da80d1196beafa507"
+      },
+      "original_zip.py": {
+        "bytes": 37225,
+        "sha256": "8aa9b145e77f22bb600886982cdedb6c8023765df0b181a3bc4b49c60404e8c2"
+      },
+      "original-run.json": {
+        "bytes": 13731,
+        "sha256": "e41c17b4f3a0de18a7e49229168f65f0e1ab9a93203f75e0f8efede9a78da714"
+      },
+      "original-jobs.json": {
+        "bytes": 5179,
+        "sha256": "f4de1af131a60c70a8aa235c5a7e7de71c39dcd2ed5a1996e580a489e909e940"
+      },
+      "original-artifacts.json": {
+        "bytes": 792,
+        "sha256": "bab3537098e70b7f5bdd801263bf31c8ccf9703e6241229cf2a2c22a2553baaa"
+      },
+      "README.md": {
+        "bytes": 1104,
+        "sha256": "3fbd57de126006cc8f86c6f33dfce6de568602f33affb8366a7f9981f870b847"
+      }
+    }
+  },
+  "complete_workflow": {
+    "name": "HIA exact3908 complete existing native artifact metadata receive",
+    "on": {
+      "push": {
+        "branches": [
+          "hia/continuation-20261215"
+        ],
+        "paths": [
+          ".github/workflows/hia-main3908-native-report-metadata-receive.yml",
+          "tools/main3908_native_report_metadata_receive_v1/**"
+        ]
+      }
+    },
+    "permissions": {
+      "contents": "read",
+      "actions": "read"
+    },
+    "jobs": {
+      "receive": {
+        "runs-on": "ubuntu-24.04",
+        "timeout-minutes": 20,
+        "steps": [
+          {
+            "name": "Checkout exact immutable metadata receiver sources",
+            "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+            "with": {
+              "ref": "${{ github.sha }}",
+              "persist-credentials": false,
+              "sparse-checkout": "tools/main3908_native_report_metadata_receive_v1\n.github/workflows/hia-main3908-native-report-metadata-receive.yml",
+              "sparse-checkout-cone-mode": false
+            }
+          },
+          {
+            "name": "Admit all ten complete source files with exact CPython",
+            "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport hashlib,json,os,stat,sys\nfrom pathlib import Path\nPINS={\"tools/main3908_native_report_metadata_receive_v1/receive.py\":{\"bytes\":14183,\"sha256\":\"7ab70f1199d5727bb65a773f1afe857f706b5e99091b629c813d3673a8c1e768\"},\"tools/main3908_native_report_metadata_receive_v1/contract.json\":{\"bytes\":1552,\"sha256\":\"ff26aee60cd0381ff2e8f0ff11693415070b679124774da89105efa9006fc175\"},\"tools/main3908_native_report_metadata_receive_v1/original_controller.py\":{\"bytes\":44356,\"sha256\":\"08f4b831f63da8273513e3724547c096ae7e26ca3600be352ec8d3556f60b171\"},\"tools/main3908_native_report_metadata_receive_v1/original_download.py\":{\"bytes\":51045,\"sha256\":\"b09997b4bba469271263d1ab217cccfb92dfca400046c16da80d1196beafa507\"},\"tools/main3908_native_report_metadata_receive_v1/original_zip.py\":{\"bytes\":37225,\"sha256\":\"8aa9b145e77f22bb600886982cdedb6c8023765df0b181a3bc4b49c60404e8c2\"},\"tools/main3908_native_report_metadata_receive_v1/original-run.json\":{\"bytes\":13731,\"sha256\":\"e41c17b4f3a0de18a7e49229168f65f0e1ab9a93203f75e0f8efede9a78da714\"},\"tools/main3908_native_report_metadata_receive_v1/original-jobs.json\":{\"bytes\":5179,\"sha256\":\"f4de1af131a60c70a8aa235c5a7e7de71c39dcd2ed5a1996e580a489e909e940\"},\"tools/main3908_native_report_metadata_receive_v1/original-artifacts.json\":{\"bytes\":792,\"sha256\":\"bab3537098e70b7f5bdd801263bf31c8ccf9703e6241229cf2a2c22a2553baaa\"},\"tools/main3908_native_report_metadata_receive_v1/README.md\":{\"bytes\":1104,\"sha256\":\"3fbd57de126006cc8f86c6f33dfce6de568602f33affb8366a7f9981f870b847\"},\"tools/main3908_native_report_metadata_receive_v1/source-lock.json\":{\"bytes\":1328,\"sha256\":\"b3f146c3a1708340ceb10cdf6e4ec9d37cec70c025484693cf1120098bce8f9f\"}}\nassert __debug__ and sys.implementation.name==\"cpython\" and tuple(sys.version_info[:3])==(3,12,3)\nassert sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize\nroot=Path.cwd().resolve(strict=True)\nfields=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")\nfor name,pin in PINS.items():\n    path=root/name\n    before=path.lstat()\n    assert path.resolve(strict=True)==path and stat.S_ISREG(before.st_mode) and before.st_nlink==1\n    with path.open(\"rb\") as stream:\n        opened=os.fstat(stream.fileno())\n        raw=stream.read()\n        after=os.fstat(stream.fileno())\n    final=path.lstat()\n    assert all(getattr(before,k)==getattr(opened,k)==getattr(after,k)==getattr(final,k) for k in fields)\n    assert {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()}==pin,name\n    if name.endswith(\".py\"):\n        compile(raw,str(path),\"exec\",dont_inherit=True,optimize=0)\nprint(json.dumps({\"status\":\"PASS_COMPLETE_FIXED_NATIVE3908_METADATA_RECEIVER_SOURCE_ONLY\",\"files\":len(PINS),\"native_executed\":False},sort_keys=True))\nPY\n"
+          },
+          {
+            "name": "Receive the entire fixed ZIP and complete original report metadata",
+            "env": {
+              "GH_TOKEN": "${{ github.token }}"
+            },
+            "run": "set -euo pipefail\npython3.12 -I -S -B tools/main3908_native_report_metadata_receive_v1/receive.py --source-lock-sha256 b3f146c3a1708340ceb10cdf6e4ec9d37cec70c025484693cf1120098bce8f9f --output \"$RUNNER_TEMP/hia-main3908-original-metadata-receipt\" --cache \"$RUNNER_TEMP/hia-main3908-original-metadata-cache\" --phase receive\n"
+          },
+          {
+            "name": "Export every complete original metadata and success or failure report",
+            "if": "always()",
+            "run": "set -euo pipefail\npython3.12 -I -S -B tools/main3908_native_report_metadata_receive_v1/receive.py --source-lock-sha256 b3f146c3a1708340ceb10cdf6e4ec9d37cec70c025484693cf1120098bce8f9f --output \"$RUNNER_TEMP/hia-main3908-original-metadata-receipt\" --cache \"$RUNNER_TEMP/hia-main3908-original-metadata-cache\" --phase export\n"
+          },
+          {
+            "name": "Preserve the whole received ZIP and every complete receiver result",
+            "if": "always()",
+            "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+            "with": {
+              "name": "hia-main3908-native-report-metadata-${{ github.run_id }}-${{ github.run_attempt }}",
+              "path": "${{ runner.temp }}/hia-main3908-original-metadata-receipt\n${{ runner.temp }}/hia-main3908-original-metadata-cache",
+              "include-hidden-files": true,
+              "if-no-files-found": "error",
+              "retention-days": 30
+            }
+          }
+        ]
+      }
+    }
+  },
+  "complete_unchanged_helpers": {
+    "original_download.py": {
+      "bytes": 51045,
+      "sha256": "b09997b4bba469271263d1ab217cccfb92dfca400046c16da80d1196beafa507"
+    },
+    "original_controller.py": {
+      "bytes": 44356,
+      "sha256": "08f4b831f63da8273513e3724547c096ae7e26ca3600be352ec8d3556f60b171"
+    },
+    "original_zip.py": {
+      "bytes": 37225,
+      "sha256": "8aa9b145e77f22bb600886982cdedb6c8023765df0b181a3bc4b49c60404e8c2"
+    }
+  },
+  "actual_ZIP_received_this_review": false,
+  "actual_TAR_reports_received_this_review": false,
+  "native_executed": false,
+  "full_original_qualification": false
+}

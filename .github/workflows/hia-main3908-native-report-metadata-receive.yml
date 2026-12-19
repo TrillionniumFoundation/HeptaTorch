@@ -1,0 +1,64 @@
+{
+  "name": "HIA exact3908 complete existing native artifact metadata receive",
+  "on": {
+    "push": {
+      "branches": [
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        ".github/workflows/hia-main3908-native-report-metadata-receive.yml",
+        "tools/main3908_native_report_metadata_receive_v1/**"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "jobs": {
+    "receive": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 20,
+      "steps": [
+        {
+          "name": "Checkout exact immutable metadata receiver sources",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "ref": "${{ github.sha }}",
+            "persist-credentials": false,
+            "sparse-checkout": "tools/main3908_native_report_metadata_receive_v1\n.github/workflows/hia-main3908-native-report-metadata-receive.yml",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Admit all ten complete source files with exact CPython",
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport hashlib,json,os,stat,sys\nfrom pathlib import Path\nPINS={\"tools/main3908_native_report_metadata_receive_v1/receive.py\":{\"bytes\":14183,\"sha256\":\"7ab70f1199d5727bb65a773f1afe857f706b5e99091b629c813d3673a8c1e768\"},\"tools/main3908_native_report_metadata_receive_v1/contract.json\":{\"bytes\":1552,\"sha256\":\"ff26aee60cd0381ff2e8f0ff11693415070b679124774da89105efa9006fc175\"},\"tools/main3908_native_report_metadata_receive_v1/original_controller.py\":{\"bytes\":44356,\"sha256\":\"08f4b831f63da8273513e3724547c096ae7e26ca3600be352ec8d3556f60b171\"},\"tools/main3908_native_report_metadata_receive_v1/original_download.py\":{\"bytes\":51045,\"sha256\":\"b09997b4bba469271263d1ab217cccfb92dfca400046c16da80d1196beafa507\"},\"tools/main3908_native_report_metadata_receive_v1/original_zip.py\":{\"bytes\":37225,\"sha256\":\"8aa9b145e77f22bb600886982cdedb6c8023765df0b181a3bc4b49c60404e8c2\"},\"tools/main3908_native_report_metadata_receive_v1/original-run.json\":{\"bytes\":13731,\"sha256\":\"e41c17b4f3a0de18a7e49229168f65f0e1ab9a93203f75e0f8efede9a78da714\"},\"tools/main3908_native_report_metadata_receive_v1/original-jobs.json\":{\"bytes\":5179,\"sha256\":\"f4de1af131a60c70a8aa235c5a7e7de71c39dcd2ed5a1996e580a489e909e940\"},\"tools/main3908_native_report_metadata_receive_v1/original-artifacts.json\":{\"bytes\":792,\"sha256\":\"bab3537098e70b7f5bdd801263bf31c8ccf9703e6241229cf2a2c22a2553baaa\"},\"tools/main3908_native_report_metadata_receive_v1/README.md\":{\"bytes\":1104,\"sha256\":\"3fbd57de126006cc8f86c6f33dfce6de568602f33affb8366a7f9981f870b847\"},\"tools/main3908_native_report_metadata_receive_v1/source-lock.json\":{\"bytes\":1328,\"sha256\":\"b3f146c3a1708340ceb10cdf6e4ec9d37cec70c025484693cf1120098bce8f9f\"}}\nassert __debug__ and sys.implementation.name==\"cpython\" and tuple(sys.version_info[:3])==(3,12,3)\nassert sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize\nroot=Path.cwd().resolve(strict=True)\nfields=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")\nfor name,pin in PINS.items():\n    path=root/name\n    before=path.lstat()\n    assert path.resolve(strict=True)==path and stat.S_ISREG(before.st_mode) and before.st_nlink==1\n    with path.open(\"rb\") as stream:\n        opened=os.fstat(stream.fileno())\n        raw=stream.read()\n        after=os.fstat(stream.fileno())\n    final=path.lstat()\n    assert all(getattr(before,k)==getattr(opened,k)==getattr(after,k)==getattr(final,k) for k in fields)\n    assert {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()}==pin,name\n    if name.endswith(\".py\"):\n        compile(raw,str(path),\"exec\",dont_inherit=True,optimize=0)\nprint(json.dumps({\"status\":\"PASS_COMPLETE_FIXED_NATIVE3908_METADATA_RECEIVER_SOURCE_ONLY\",\"files\":len(PINS),\"native_executed\":False},sort_keys=True))\nPY\n"
+        },
+        {
+          "name": "Receive the entire fixed ZIP and complete original report metadata",
+          "env": {
+            "GH_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\npython3.12 -I -S -B tools/main3908_native_report_metadata_receive_v1/receive.py --source-lock-sha256 b3f146c3a1708340ceb10cdf6e4ec9d37cec70c025484693cf1120098bce8f9f --output \"$RUNNER_TEMP/hia-main3908-original-metadata-receipt\" --cache \"$RUNNER_TEMP/hia-main3908-original-metadata-cache\" --phase receive\n"
+        },
+        {
+          "name": "Export every complete original metadata and success or failure report",
+          "if": "always()",
+          "run": "set -euo pipefail\npython3.12 -I -S -B tools/main3908_native_report_metadata_receive_v1/receive.py --source-lock-sha256 b3f146c3a1708340ceb10cdf6e4ec9d37cec70c025484693cf1120098bce8f9f --output \"$RUNNER_TEMP/hia-main3908-original-metadata-receipt\" --cache \"$RUNNER_TEMP/hia-main3908-original-metadata-cache\" --phase export\n"
+        },
+        {
+          "name": "Preserve the whole received ZIP and every complete receiver result",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-main3908-native-report-metadata-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/hia-main3908-original-metadata-receipt\n${{ runner.temp }}/hia-main3908-original-metadata-cache",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}
