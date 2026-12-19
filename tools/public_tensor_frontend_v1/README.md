@@ -11,7 +11,7 @@ Canonical/default profiles and all global coverage counts remain unchanged.
 
 ## Use
 
-The source installer adds six files to a package already installed and admitted
+The source installer adds seven files to a package already installed and admitted
 by the original dtype installer. It preserves all four existing package files.
 The source checkout keeps these new files beneath
 `tools/public_tensor_frontend_v1/package/`, so publishing this layer does not
@@ -75,6 +75,29 @@ responses, original transport receipt, dtype traces, source/image custody and
 public events are preserved. Failed initialization, transport and closure are
 recorded. A failed close waits the original five seconds, then terminates only
 that owned child if needed. No public success is inferred from cleanup.
+
+## Request journals
+
+Requests append one complete `STARTED` record and one complete terminal record to
+`request-events.jsonl`. Each record is synchronized and independently read back;
+its prefix digest and exact request ordinal preserve the complete order. The
+journal writer keeps only counters and the current request. The unchanged Session
+still retains its original wire records and in-memory rows.
+
+While the Runtime is open, `runtime-state.json` reports its current counters and
+the complete journal identity. `admission.json` stores the complete immutable
+build and source admission once. On termination, all request records are read
+independently and `runtime.json` contains the original complete final report,
+including every `complete_request_events` field. The separate native reader joins
+all appended events, the complete final report and every original wire frame.
+
+A failed write is retained as a failed journal. A partial or unfinished log is
+never reported as a successful complete native history. Journal cleanup errors
+are attached to the original exception. These changes preserve the original
+numerical, Owner, dtype and process-closure gates; their actual workflow result
+is still required for this changed frontend.
+
+Initialization and close retain the original exception when Session or dtype cleanup also raises. Each secondary cleanup failure is attached to the original exception before the complete failed checkpoint and journal close are attempted. A failed cleanup does not supply a successful native exit.
 
 ## Public protocol
 

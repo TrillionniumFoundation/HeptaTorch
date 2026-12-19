@@ -74,8 +74,8 @@ def install(args):
             stream.write(raw)
         installed[name] = c.whole(destination, pin)[1]
         observed[str(source)] = source_fact
-    c.need(len(installed) == 6 and not set(installed) & set(before),
-           "six explicit new files; no original package replacement")
+    c.need(len(installed) == 7 and not set(installed) & set(before),
+           "seven explicit new files; no original package replacement")
     for name, fact in before.items():
         c.need(c.whole(legacy / name, fact["identity"])[1] == fact, "original dtype file unchanged")
     original_input_readback = old.finish(ctx)

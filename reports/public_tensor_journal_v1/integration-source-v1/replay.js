@@ -1,0 +1,43 @@
+async function replayTensorJournalIntegrationSources(packet,readBlob){
+ const identityRaw=await readBlob("b941e0e007540b1c2e7e4badf2867f0d30449de3");
+ const U=new Function(identityRaw)(),checks=[],seen={},gh=x=>"$"+"{{ "+x+" }}";
+ const need=(x,label)=>{checks.push({label,pass:!!x});if(!x)throw Error("Tensor journal integration replay: "+label);};
+ need(U.identity(identityRaw).bytes===2494&&U.identity(identityRaw).sha256==="df6157fb5c58533df8e1d3212c5b3d78f74c41ca80e0397bb9f048e261906565","complete identity program");
+ const get=async row=>{const sha=row.blob||row.blob_sha;need(/^[0-9a-f]{40}$/.test(sha),"fixed Git blob locator");const raw=Object.hasOwn(seen,sha)?seen[sha]:await readBlob(sha);need(typeof raw==="string"&&U.identity(raw).bytes===row.bytes&&U.identity(raw).sha256===row.sha256,"whole immutable file "+(row.path||sha));seen[sha]=raw;return raw;};
+ const ready=JSON.parse(await get(packet.ready)),delta=JSON.parse(await get(packet.component_delta));
+ const received={},rows=ready.complete_source_files;
+ for(let at=0;at<rows.length;at+=6){const results=await Promise.allSettled(rows.slice(at,at+6).map(async row=>{received[row.path]=await get(row);}));for(const r of results)if(r.status!=="fulfilled")throw r.reason;}
+ const base="reports/public_tensor_journal_v1/integration-source-v1";
+ const input=JSON.parse(received[base+"/complete-input.json"]),expected=received[base+"/complete-derivation.json"];
+ const derived=new Function("return ("+received[base+"/derive.js"]+");")()(input,U);
+ need(JSON.stringify(derived,null,2)+"\n"===expected,"entire eighteen-file source derivation byte equal");
+ need(derived.complete_edits.length===21&&derived.all_seventeen_parent_files_recovered===true,"complete twenty-one edit inverse and all seventeen parent files");
+ const source="tools/public_tensor_frontend_v1",tests="tests/public_tensor_journal_v1",component="tools/public_tensor_journal_v1",wfPath=".github/workflows/hia-public-tensor-journal.yml";
+ const expectedBodies={};
+ for(const [path,raw] of Object.entries(derived.complete_files))if(input.complete_parent_files[path]!==raw)expectedBodies[path]=raw;
+ for(const path of [component+"/README.md",component+"/source-contract.json",wfPath])expectedBodies[path]=delta.complete_after[path];
+ expectedBodies[delta.original_runtime_fixture_path]=input.complete_parent_files[source+"/package/heptatorch/tensors.py"];
+ expectedBodies[delta.integration_test_path]=received[delta.integration_test_path];
+ need(Object.keys(expectedBodies).length===14,"all fourteen changed or new source files");
+ for(const [path,raw] of Object.entries(expectedBodies))need(received[path]===raw,"whole published production or fixture "+path);
+ for(const p of [component+"/package/heptatorch/_tensor_journal.py",tests+"/check.py"])need(delta.complete_before[p]===delta.complete_after[p],"unchanged complete original journal implementation and actual checks "+p);
+ const before=JSON.parse(delta.complete_before[wfPath]),after=JSON.parse(delta.complete_after[wfPath]);
+ need(before.jobs.journal.steps.length===5&&after.jobs.journal.steps.length===6,"original five steps plus explicit Runtime fixture");
+ need(JSON.stringify(before.permissions)===JSON.stringify(after.permissions)&&before.jobs.journal["runs-on"]===after.jobs.journal["runs-on"]&&before.jobs.journal["timeout-minutes"]===after.jobs.journal["timeout-minutes"],"unchanged permissions, host and runtime budget");
+ need(JSON.stringify(before.jobs.journal.steps[2])===JSON.stringify(after.jobs.journal.steps[2]),"all original actual journal test commands unchanged");
+ const b=before.jobs.journal.steps[1].run,a=after.jobs.journal.steps[1].run;
+ const br=b.match(/pins=(\{[\s\S]*?\n\})\nroot=/),ar=a.match(/pins=(\{[\s\S]*?\n\})\nroot=/);
+ need(!!br&&!!ar&&b.replace(br[1],ar[1])===a,"whole source admission script differs only in complete source dictionary");
+ const all={...delta.complete_after,...derived.complete_files,[delta.integration_test_path]:received[delta.integration_test_path],[delta.original_runtime_fixture_path]:expectedBodies[delta.original_runtime_fixture_path]};
+ delete all[wfPath];delete all[".github/workflows/hia-public-tensor-frontend.yml"];
+ const pins=JSON.parse(ar[1]);need(Object.keys(pins).length===23&&Object.keys(all).length===23,"all twenty-three actual unit workflow inputs");
+ for(const [path,raw] of Object.entries(all))need(JSON.stringify(U.identity(raw))===JSON.stringify(pins[path]),"entire actual source pin "+path);
+ need(after.jobs.journal.steps[0].with.ref===gh("github.sha")&&after.jobs.journal.steps[0].with["persist-credentials"]===false,"same exact workflow source commit without persistent credentials");
+ const newStep=after.jobs.journal.steps[3];
+ need(newStep.run==="set -euo pipefail\npython3.12 -I -S -B tests/public_tensor_journal_v1/integration.py --runtime tools/public_tensor_frontend_v1/package/heptatorch/tensors.py --journal tools/public_tensor_frontend_v1/package/heptatorch/_tensor_journal.py --original-runtime tests/public_tensor_journal_v1/fixtures/original-tensors.py --output \"$RUNNER_TEMP/heptatorch-tensor-journal-integration\"\n","exact actual Runtime fixture CLI and separate output");
+ need(after.jobs.journal.steps[4].if==="always()"&&after.jobs.journal.steps[5].if==="always()"&&after.jobs.journal.steps[5].with.path===before.jobs.journal.steps[4].with.path+"\n"+gh("runner.temp")+"/heptatorch-tensor-journal-integration","both complete report trees retained on success or failure");
+ const contract=JSON.parse(derived.complete_files[source+"/contract.json"]);
+ need(contract.installed_package["heptatorch/_tensor_journal.py"].sha256===U.identity(delta.complete_before[component+"/package/heptatorch/_tensor_journal.py"]).sha256,"installed journal is the complete original tested component source");
+ need(derived.original_workflow_steps===52&&JSON.stringify(derived.changed_workflow_step_ordinals)==="[14]"&&derived.entire_original_Tensor_class_unchanged===true,"all original numerical workflow steps and public Tensor class retained");
+ return {schema:"heptatorch.public.tensor-journal.integration-root-source-replay.v1",status:"PASS_COMPLETE_SOURCE_DERIVATION_AND_WORKFLOW_BINDINGS_ONLY",checks:checks.length,complete_checks:checks,complete_core_derivation:U.identity(expected),complete_source_file_count:rows.length,changed_or_new_source_files:14,complete_forward_inverse_edits:21,all_seventeen_parent_files_recovered:true,all_eighteen_derived_files_equal:true,all_twenty_three_unit_source_pins_equal:true,original_native_workflow_steps:52,changed_native_workflow_step_ordinals:[14],original_journal_actual_tests_unchanged:true,complete_original_terminal_runtime_byte_compatibility:"PENDING_ACTUAL_CPYTHON_FIXTURE",new_native_qualification:"PENDING",Python_executed:false,native_executed:false,original_Session_changed:false};
+}

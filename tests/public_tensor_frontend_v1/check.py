@@ -75,8 +75,10 @@ def check(args):
         c.whole(package / name, expected)
     spec = c.decode(c.whole(package / "heptatorch/profiles/tensor_f32_main3777_v1.json")[0])
     c.need(spec["source"] == contract["source"] and spec["native"] == contract["native"]
-           and spec["Owner"] == contract["Owner"] and len(spec["helper_sources"]) == 4,
-           "one fixed runtime catalogue with unchanged original wire helpers")
+           and spec["Owner"] == contract["Owner"] and len(spec["helper_sources"]) == 5
+           and set(spec["helper_sources"]) == {"current", "catalog", "client", "protocol", "journal"}
+           and spec["helper_sources"]["journal"]["identity"] == contract["request_journal"]["source"],
+           "four original helpers and one complete source-bound journal")
     api = c.whole(package / "heptatorch/tensors.py")[0]
     tree = ast.parse(api)
     imports = [alias.name for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names]
