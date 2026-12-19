@@ -275,7 +275,7 @@ def review_case(ctx, record, upstream):
     library_raw = inputs.read(library)
     object_raw = inputs.read(runtime / "public-dtype-object.o")
     inspection = modules["elf"].shared_library(library_raw, object_raw)
-    need(inspection == cold["library"]["inspection"], "whole original ELF inspection remains exact")
+    need(canonical(inspection) == canonical(cold["library"]["inspection"]), "whole original ELF inspection remains exact")
     call_binary, object_binary = cold["call_adapter"]["binary"], cold["object_adapter"]["binary"]
     if kind == "arguments":
         conclusion = modules["compare"].bridge(directory, library, inspection,
