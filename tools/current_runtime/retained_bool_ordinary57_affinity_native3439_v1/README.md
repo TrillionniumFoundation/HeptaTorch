@@ -1,0 +1,11 @@
+# Complete3439 retained + Bool + ordinary57 double-cold native build
+
+This isolated controller consumes the complete11,299,471-byte e4c81b5c source and the unchanged23,247-byte literal candidate Owner. The fixed parent3435 source gate remains complete. A separately supervised CPython composition appends exactly the four retained helpers, reconstructs both complete Owner inverses, verifies all532 retained source dependencies, the20 imported Owner ABIs, original block/call gates and original2047 SSA limit, then compares every published source byte.
+
+Exactly62 source units are regenerated and reparsed for admission and independently for both cold builds. Each native build uses the original fixed compiler, input32/image16 linker preparation and original process/resource acceptance gates. The only extra change to the recorded native builder is the exact Owner SUPPORT SHA; the existing four actual-argument observation edits remain unchanged. Its full5-edit forward and both inverses are retained. Both produced images and all original128 compiled/source/request artifacts must match with distinct physical files.
+
+Budgets remain two cold builds,126 application compiler/linker children,120 seconds per native tool,1800 seconds per outer phase and600 seconds per original toolchain phase. All source/object/signature/blocks/instruction/stack/image/input limits retain their original values. The source prediction32127 is below32768; only the actual linker can qualify the resulting objects and image.
+
+Workflow: .github/workflows/hia-retained-bool-ordinary57-affinity3439-native.yml. Source is fixed by contract and complete repository/local pins. The actual workflow is additionally captured and compared by the original controller across every phase, avoiding a circular workflow/contract hash.
+
+Qualification remains HOLD until this exact gate executes. It does not run an application, HIA VM or Torch. No historical native success is inherited. The Bool25 CI application step failure is preserved; reference executes first and its native execution remains unknown. The independent Int64 argument fix is excluded. The original113-frame fixture has a separate3439 source input preparation; applications and exact retained Torch comparison remain separate gates.
