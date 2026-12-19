@@ -1,0 +1,103 @@
+name: Receive fixed phase75 public dtype child failure bytes
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-public-dtype-child-failure-phase75-receive.yml
+      - tools/public_dtype_child_failure_phase75_receive_v1/**
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-public-dtype-child-failure-phase75-receive-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  receive-original-failure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the exact receiver and all original fixed inputs
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/public_dtype_child_failure_phase75_receive_v1/
+            /.github/workflows/hia-public-dtype-child-failure-phase75-receive.yml
+
+      - name: Verify every full source pin and compile all Python without executing archived code
+        id: source
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root = Path.cwd().resolve()
+          path = root / "tools/public_dtype_child_failure_phase75_receive_v1/source-lock.json"
+          raw = path.read_bytes()
+          assert hashlib.sha256(raw).hexdigest() == "94140ea6f6ba0c9db821d5021f26715ff212308e9274ba4bf04622fcec3f7e04"
+          lock = json.loads(raw)
+          assert lock["schema"] == "heptatorch.public.dtype-child-failure-phase75-source-lock.v1"
+          assert lock["archived_code_executed"] is False
+          compiled = []
+          for name, expected in lock["files"].items():
+              source = (root / name).read_bytes()
+              assert dict(bytes=len(source), sha256=hashlib.sha256(source).hexdigest()) == expected, name
+              if name.endswith(".py"):
+                  compile(source, str(root / name), "exec", dont_inherit=True, optimize=0)
+                  compiled.append(name)
+          print(json.dumps(dict(status="PASS_ALL_FIXED_RECEIVER_SOURCE_BYTES_AND_COMPILE_ONLY",
+              files=len(lock["files"]), complete_Python_paths=compiled,
+              archived_code_executed=False, native_executed=False), sort_keys=True))
+          PY
+
+      - name: Receive the complete original ZIP and exact phase75 child diagnostics
+        id: receive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/public_dtype_child_failure_phase75_receive_v1/receive.py \
+            --producer-root "$GITHUB_WORKSPACE" \
+            --output "$RUNNER_TEMP/hia-public-dtype-child-phase75-failure/receipt" \
+            --cache "$RUNNER_TEMP/hia-public-dtype-child-phase75-failure-cache" \
+            --source-lock-sha256 "94140ea6f6ba0c9db821d5021f26715ff212308e9274ba4bf04622fcec3f7e04"
+
+      - name: Save every complete received file and every actual receiver failure
+        id: evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-public-dtype-child-phase75-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-public-dtype-child-phase75-failure
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Require the complete diagnostic artifact identity without upgrading the original failed job
+        if: always()
+        env:
+          ARTIFACT_OUTCOME: ${{ steps.evidence.outcome }}
+          ARTIFACT_ID: ${{ steps.evidence.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ steps.evidence.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          [[ "$ARTIFACT_OUTCOME" == success ]]
+          [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          printf 'Original failed dtype evidence: artifact %s, SHA-256 %s.\n' "$ARTIFACT_ID" "$ARTIFACT_DIGEST" >> "$GITHUB_STEP_SUMMARY"
+          printf 'This is a read-only phase75 receipt of run 50498801739 step28 failure. The original77 selection remains incomplete; both large successful argument journals are deferred with complete fixed identities. No original native process, HIA compiler, linker, Torch observer, or public dtype regression was repeated. Original failure and Owner predicates remain unchanged; public dtype qualification remains HOLD.\n' >> "$GITHUB_STEP_SUMMARY"
