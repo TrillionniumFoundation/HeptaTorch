@@ -6,12 +6,14 @@
 | --- | --- | --- | --- |
 | 3811 | 12,464,498 bytes; `73eefbf346434958dedcac19cb06f910058551d9321be9d5d761b194edcdd859` | 13,209,600 bytes; `8b007c312300b34c4f3411b378c38bd66db1ee064969806761d3f36bac84aef3` | Independently reproducible scalar65/66 optimizer runtime with platform-compatible power |
 | 3815 | 12,485,885 bytes; `0a950cd8417319322cf736180b8811cebb04004469d59160d104caf4f34f01e1` | 13,225,984 bytes; `837200aed19f567a2cf0c782589f0e60fca06c13dde6197ea530e25e64123a4f` | 3811 plus the qualified F64 leaf-view metadata/lifetime delta |
+| 3825 / HTOPT067 | 12,532,492 bytes; `bd87beab1f2916bdd0335d06a451a36e07f33560ed5f1f0c434a605349a21406` | 13,320,192 bytes; `0999296c7173ca5fe216fa0a871fd975c0b8219a44b81a449292ba1b4975a9fd` | 3811 plus actual floating-point step-word bias correction and preserved older protocols |
+| 3822 | 12,496,776 bytes; `8299b017cee0cb67efb698e876da99ef4e6e5a12b27e20f73186f188dee9944a` | 13,234,176 bytes; `de2443f987bbcd2db644d194ba63c85611e548833246c952b1bf0a74973c4d4e` | 3815 plus genuine F64 leaf-view AD admission and corrected public audit |
 
-Both sources build through 31 units with 66 products per independent build. The native image budget remains 16 MiB. The 3815 source changes three existing function bodies and adds four functions; the other 3,808 parent bodies remain byte-identical. Its projection and partition preserve all complete reachable function bodies and the original unit limits.
+These candidates build through 31 units with 66 products per independent build. The native image budget remains 16 MiB. The 3815 source changes three existing function bodies and adds four functions; the other 3,808 parent bodies remain byte-identical. Its projection and partition preserve all complete reachable function bodies and the original unit limits.
 
 The [3811 portable entry](../tools/current_runtime/optimizer_scalar66_powcompat3811_v1/README.md) restores its source and original toolchain from committed inputs. Its default all-matrix reproduction with beta27 has completed all 11 phases, reproducing every frozen product byte and mode. The root Makefile exposes this entry as `native3811-reproduce`; the canonical800 default target remains separately bound to its historical full-gate source.
 
-## Closed scoped blockers
+## Implemented components and observed results
 
 ### Full binary64 optimizer options and mixed parameters
 
@@ -44,6 +46,23 @@ The large-step test initializes optimizer state through a real update, obtains t
 
 The unchanged large-step plan, reference, observer body, wire reader and comparator also pass on [joint3815](../tests/adam_large_step_f64_public16_v1/joint3815-v1/). Its admission reconstructs the whole source delta, verifies both complete builds and checks all 66 product modes on both sides.
 
+### Floating-point step boundaries on HTOPT067
+
+The new HIA step path consumes the actual post-add F32/F64 scalar representation. Bias correction no longer converts that value through a u32 integer exponent. The complete 3811 source inverse and old HTOPT064/065/066 contracts remain preserved. The [complete 3825 cold archive](../tools/current_runtime/optimizer_scalar67_step64_v1/evidence/complete-actual-native-v3/) retains all 1,225 original files, all compiler/linker inputs and outputs, both native builds and the earlier failed compile diagnostics. It has been independently restored and verified.
+
+| New boundary matrix | Cases / cycles | Snapshots / fields | Frames | Actual outcome |
+| --- | --- | --- | ---: | --- |
+| F32 scalar steps at 2^24 and 2^32, F64 parameters | 16 / 128 | 3,168 / 38,016 | 12,728 | Exact agreement; complete original reference, native frames and pure replay archived |
+| F64 scalar steps across 2^32 and at 2^53 | 16 / 128 | 3,168 / 38,016 | 12,744 | Exact agreement observed; full original reference and actual terminal receipts archived; complete native traffic recovery or fresh H reproduction remains in progress |
+
+The [complete F32 result](../tests/adam_f32_step_boundary_public16_v1/evidence/native-success-v2/) compares 6,352 F64 words and 576 F32 words. It preserves five independent tamper controls and a pure reader with zero process or Torch import attempts. The complete archive contains 185 original files and 16,343,651 bytes. Its separate [reference archive](../tests/adam_f32_step_boundary_public16_v1/evidence/reference-originals-v1/) retains all ten original files, all eleven original provenance predicates and equal full before/after custody reports.
+
+The public F32 state is filled to 16,777,215, then a real optimizer update reaches 16,777,216. Later additions retain that rounded value while Version advances. Public fills to 4,294,967,296 likewise retain the F32 value through real updates. None gradients preserve every observed field. State identity, gradient reuse, group addition and normal release checks are unchanged.
+
+The first F32 consumer incorrectly put dtype zero in opcode204's Scalar-kind field. Its [complete failed run](../tests/adam_f32_step_boundary_public16_v1/evidence/invalid-scalar-kind-native-v1/) is retained. The corrected consumer sends kind4 and the exact binary64 Python-float input; the original runtime converts it into the target F32 scalar. The observer and saved-traffic reader preserve whole-file inverses. No expected tensor, arithmetic comparison, frame count or runtime body changed for this correction.
+
+The [F64 reference and execution history](../tests/adam_step_word_f64_public16_v1/evidence/complete-actual-reference-v1/) preserve the actual zero-difference terminal, all ten complete reference originals and the exact hashes of the previously observed native/pure reports. Primary disconnected before those native per-frame files were archived. Their historical success is recorded separately from complete recoverable native evidence. A new H execution must retain its own fresh original frames; it cannot be represented as recovery of the old process.
+
 ### Genuine F64 leaf views and held-state lifetime
 
 The earlier full14 matrix failed while setting `requires_grad` on a genuine F64 view of an untracked plain base. The repaired runtime validates the live base, generation, Storage and Version relationships and the precise leaf-view state before accepting that public transition. The global derivative contract remains independently tracked.
@@ -54,15 +73,30 @@ The [fresh3815 public evidence](../tools/current_runtime/f64_leaf_view_joint3815
 | --- | --- |
 | F64 genuine leaf-view wide8 | 8 cases, 64 cycles, 1,552 snapshots, all 21,728 original14 fields, 9,756 frames, zero differences |
 | Storage164 | 164 cases, 9,094 frames, 25,164 checks, native and pure replay pass |
+| Mixed48 genuine leaf views | 48 cases, 384 cycles, 9,312 snapshots, all 130,368 original14 fields, 58,560 frames, zero differences |
 
 The raw public evidence archive explicitly identifies its included receipts. Full ELF/object preservation belongs to the corresponding separate cold-build archive. The earlier reset-lost 3815 raw output was not used as recovered evidence: the source, dual build and original tests were actually run again.
 
+The [mixed48 complete raw archive](../tests/adam_mixed48_public14_joint3815_v1/evidence/complete-raw-v1/) preserves all 415 original files and complete pure replay. The [four older matrices on 3815](../tests/optimizer_joint3815_regressions_v1/actual-v1/) also pass all eight native/pure phases: public48, wide8, beta27 and boundary88. Their unchanged mathematical comparisons contain zero differences.
+
+### Genuine leaf-view differentiation and audit
+
+The new 3822 source permits clone/add/mul through validated genuine F64 leaf views and preserves their real untracked ancestors. The extension invokes the original complete leaf-view predicate, retains the existing numel bound, and leaves Saved creation, mutation-version checking, graph checks and gradient arithmetic unchanged.
+
+The 3821 diagnostic exposed a separate audit failure after successful backward execution: its dtype audit accepted only the older view-state encoding. The 3822 fix routes that rejected state through the complete required-gradient leaf-view validator. All previous accepted paths and errors remain present, with the entire previous function retained.
+
+The [complete corrected diagnostic](../tests/f64_leaf_view_ad_public_diagnostic3815_v1/evidence/audit-corrected84-complete-raw-v1/) records all 84 cases, 3,132 frames and 492 snapshots. All 42 F64 cases complete their finite forward/two-backward or actual Saved-mutation refusal paths; untracked ancestors, every public audit and normal release succeed. Six F32 opcode201 fill refusals remain in that unchanged diagnostic. Its finite analytic checks do not substitute for a full fixed-Torch AD comparison. A separate [original84 fixed-reference plan](../tests/f64_leaf_view_ad_public84_v1/) preserves all cases and defines 504 snapshots, 72 successful backwards, twelve real Saved errors and all fourteen Tensor fields.
+
 ## Remaining implementation work near the active candidate
 
-1. **F64 step beyond the u32 exponent domain.** The 065/066 step helper rejects a post-update IEEE exponent above 1054, and its power helper separately rejects integer exponents above 4,294,967,295. The next explicit protocol version must use the actual updated F64 step word while preserving the older versions' contracts. Public state fills around 2^32 and the representable-step behavior around 2^53 need their own fixed-reference execution.
-2. **Wider genuine-view training.** The eight-case full14 matrix establishes its specific metadata and optimizer behavior. Mixed48 genuine-view coverage and actual differentiation through F64 leaf views require their own native requests, fixed references and full replay.
-3. **Storage tail semantics.** The preserved strict Storage8 result is six passing and two failing cases. The two length-nine MSE cases differ in bytes outside the logical tensor extent. Their original full-storage expectations remain unchanged. Any deterministic allocation/fill contract needs explicit reference observations and an implementation with its own scope.
-4. **Whole-runtime successor qualification.** The canonical800 35-group and F64-view results belong to their recorded source and image. Successor owner tables, source admission, numerical contracts and original refusal/success mappings need complete same-image qualification before those gates can be promoted.
+1. **One integrated step-word and leaf-view AD image.** Combine the complete 3825 step delta and 3822 view/AD/audit delta, preserve all source inverses and original build limits, and execute the old and new matrices on that actual image. The legacy HTOPT065/066 matrices must keep their original requests.
+2. **Complete fixed-Torch AD qualification.** Execute the original84 reference and all native public fields, resolve the F32 fill path explicitly, and preserve full traffic, Saved-error and lifecycle evidence.
+3. **Storage tail semantics.** The preserved strict Storage8 result is six passing and two failing cases. The two length-nine MSE cases differ in bytes outside the logical tensor extent. The fixed source shows conditional initialization, and the original observation did not capture both controlling flags. Original expectations and failures remain unchanged; allocator residual bytes cannot be inferred as a mathematical MSE result.
+4. **Whole-runtime successor qualification.** The canonical800 35-group and F64-view results belong to their recorded source and image. The successor needs full source/projection/partition admission, owner and generator contracts, every original source gate, the 1,124-case / 1,175-session F64-view execution and all 35 groups before that qualification can move.
+
+### Current execution recovery
+
+After Primary went offline, the [H recovery record](../reports/primary_offline_H_recovery_v1/) independently restored all 1,225 complete 067 cold originals and every byte/mode into new physical paths. The exact Git checkout, recovery requests, original control streams and authoritative successful H terminal receipts are preserved. New native runs use separate outputs and fresh evidence. The fixed Torch reference environment and its original lock/custody remain separate from these restored compiler inputs.
 
 ## Full-contract blockers
 
