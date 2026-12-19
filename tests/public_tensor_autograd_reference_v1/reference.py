@@ -14,7 +14,7 @@ import weakref
 HERE = Path(__file__).resolve().parent
 _path = HERE / "common.py"
 _raw = _path.read_bytes()
-if hashlib.sha256(_raw).hexdigest() != "af4c19d3974e0c56735de0f4244d9f6bf35937804e89ac7fc27954fc8bf45c3f":
+if hashlib.sha256(_raw).hexdigest() != "bfec31d9c1ec4db5198646b5d4f7705fd146fd00f6e47c1d2ae9d79888a8b449":
     raise ValueError("complete source-owned reference helper")
 _spec = importlib.util.spec_from_file_location("public_autograd_reference_common", _path)
 C = importlib.util.module_from_spec(_spec)
@@ -23,6 +23,25 @@ exec(compile(_raw, str(_path), "exec", dont_inherit=True, optimize=0), C.__dict_
 
 def binary(values):
     return struct.pack("<" + str(len(values)) + "f", *values)
+
+
+def expected_binary(expected):
+    numeric = struct.pack("<" + "f" * len(expected["values"]), *expected["values"])
+    if "values_binary32_hex" not in expected:
+        return numeric
+    encoded = expected["values_binary32_hex"]
+    if type(encoded) is not str:
+        raise ValueError("expected binary32 hex must be a string")
+    explicit = bytes.fromhex(encoded)
+    if explicit.hex() != encoded or len(explicit) != len(numeric):
+        raise ValueError("expected binary32 hex must be canonical and complete")
+    for offset in range(0, len(numeric), 4):
+        numeric_word, = struct.unpack_from("<I", numeric, offset)
+        explicit_word, = struct.unpack_from("<I", explicit, offset)
+        if numeric_word != explicit_word and (
+                numeric_word & 0x7fffffff or explicit_word & 0x7fffffff):
+            raise ValueError("explicit expected bits may only specify the sign of zero")
+    return explicit
 
 
 def full_tensor(torch, value):
@@ -76,7 +95,7 @@ def main():
                and tensor["element_size"] == 4 and tensor["shape"] == expected["shape"]
                and tensor["numel"] == len(expected["values"])
                and tensor["requires_grad"] is expected["requires_grad"]
-               and logical == binary(expected["values"]), "complete actual reference observation: " + label)
+               and logical == expected_binary(expected), "complete actual reference observation: " + label)
         if expected["strides"] is not None:
             C.need(tensor["strides"] == expected["strides"], "reference nonempty strides: " + label)
         if tensor["numel"] == 1:
@@ -262,8 +281,8 @@ def main():
             held_gradient_survives_parent_release=True, native_Owner_lifetime_not_inferred=True)
         exceptions = [event["actual_exception"] for row in report["cases"] for event in row["actions"]
                       if "actual_exception" in event]
-        C.need(len(report["cases"]) == 26 and sum(len(row["actions"]) for row in report["cases"]) == 265
-               and len(report["captures"]) == 142 and len(exceptions) == 4
+        C.need(len(report["cases"]) == 28 and sum(len(row["actions"]) for row in report["cases"]) == 295
+               and len(report["captures"]) == 158 and len(exceptions) == 4
                and all(row["type"] == "RuntimeError" for row in exceptions),
                "entire finite original autograd population")
         helper.finish_reference(state)
@@ -271,7 +290,7 @@ def main():
         report.update(status="PASS_FINITE_PUBLIC_AUTOGRAD_PINNED_REFERENCE",
             complete_official_wheel_after_numerical_program=True,
             complete_source_inputs=observed, complete_raw_inputs=reads.unchanged(),
-            complete_cases=26, complete_actions=265, complete_captures=142,
+            complete_cases=28, complete_actions=295, complete_captures=158,
             actual_semantic_refusals=exceptions)
     except BaseException as error:
         report["failure"] = dict(type=type(error).__name__, message=str(error), traceback=traceback.format_exc())

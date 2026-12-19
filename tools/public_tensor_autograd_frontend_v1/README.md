@@ -90,7 +90,7 @@ requires_grad=True is newly supported, the prior unsupported-True host case is
 explicitly replaced with rejection of requires_grad=1; this single fixture and
 observer edit is retained with its complete inverse.
 
-The complete fixture now has 26 trajectories and 265 source-owned actions. The
+The complete fixture now has 28 trajectories and 295 source-owned actions. The
 original 16 trajectories and all 153 original actions remain exact. It covers
 ranks zero through four, an empty tensor, scalar and explicit seeds, shared
 parents, repeated accumulation, clearing with an old held gradient, loss of an
@@ -100,8 +100,19 @@ scalar and broadcast multiplication, shared operands and repeat accumulation,
 untracked operands, rank-four and empty ReLU, explicit seeds, native retained
 intermediates, composition, and an incompatible-shape multiplication refusal.
 Each side retains the original six host-only rejections and adds four mul/relu
-host rejections. The returned-gradient lifetime is unchanged. All 142 public captures per side
+host rejections. The returned-gradient lifetime is unchanged. All 158 public captures per side
 are recovered from the actual original request/response bytes.
+
+Two further cases preserve all 26 prior trajectories and their exact actions.
+The negative-weight composition checks gradient [+0, -0, 2, -1], including the
+held gradient after binding clear and parent release. The negative-upstream
+ReLU case checks [+0, +0, -4]. Optional `values_binary32_hex` records exact
+little-endian expected bits so JSON regeneration cannot erase a zero sign.
+Each of the four original value readers admits this field only when its
+complete length matches and every changed word differs solely in zero sign.
+Actual native/reference payloads and their byte-for-byte comparison are
+unchanged. The fixed HIA and Torch source analysis predicts these results;
+the appended native and Torch cases still require actual execution.
 
 The pure reader accounts for every initialization frame, public request,
 native result, full query record, logical payload, public generation, release,
@@ -111,8 +122,8 @@ Owner rollback, and the entire
 internal descriptor Storage/Hold pairs are not falsely assumed absent.
 No accepted native frame is omitted from the semantic trace.
 
-A separate real pinned Torch process executes the same 26 fixture trajectories
-and 142 captures. It uses the complete original 2.15.0+cpu wheel and git pin,
+A separate real pinned Torch process executes the same 28 fixture trajectories
+and 158 captures. It uses the complete original 2.15.0+cpu wheel and git pin,
 AVX2 dispatch, one thread, original 300-second supervisor, all eleven original
 provenance predicates, and complete before/after wheel custody. The unchanged
 private installation is reused; its full source, wheel and pip reports are

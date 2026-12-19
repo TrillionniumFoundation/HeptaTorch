@@ -66,6 +66,25 @@ def bits(values):
     return struct.pack("<" + "f" * len(values), *values)
 
 
+def expected_binary(expected):
+    numeric = struct.pack("<" + "f" * len(expected["values"]), *expected["values"])
+    if "values_binary32_hex" not in expected:
+        return numeric
+    encoded = expected["values_binary32_hex"]
+    if type(encoded) is not str:
+        raise ValueError("expected binary32 hex must be a string")
+    explicit = bytes.fromhex(encoded)
+    if explicit.hex() != encoded or len(explicit) != len(numeric):
+        raise ValueError("expected binary32 hex must be canonical and complete")
+    for offset in range(0, len(numeric), 4):
+        numeric_word, = struct.unpack_from("<I", numeric, offset)
+        explicit_word, = struct.unpack_from("<I", explicit, offset)
+        if numeric_word != explicit_word and (
+                numeric_word & 0x7fffffff or explicit_word & 0x7fffffff):
+            raise ValueError("explicit expected bits may only specify the sign of zero")
+    return explicit
+
+
 def request(raw, c):
     magic, count, size, reserved = struct.unpack_from("<8s3Q", raw)
     c.need(magic == b"HTORCH03" and size == len(raw) and reserved == 0
@@ -359,7 +378,7 @@ class TraceCursor:
         queries = [self.query(handle, expected, label + "/metadata-" + str(i)) for i in range(6)]
         c.need(all(value == queries[0] for value in queries), "all six complete repeated native metadata records")
         c.need(row["strides"] == queries[0][7:7 + len(expected["shape"])], "actual returned stride tuple")
-        wanted, actual = bits(expected["values"]), bytearray()
+        wanted, actual = expected_binary(expected), bytearray()
         count = number(expected["shape"])
         for start in range(0, count, 131072) if count else (0,):
             amount = min(131072, count - start)
@@ -659,8 +678,8 @@ def review_observation(contract, installed, directory, side):
         c.need(returned_report[key] is True, "original actual lifetime assertion: " + key)
     expected_raw_captures = [event["capture"] for row in report["cases"] for event in row["actions"] if "capture" in event]
     expected_raw_captures += returned_report["captures"]
-    c.need(report["captures"] == expected_raw_captures and len(captures) == len(expected_raw_captures) == 142,
-           "all 142 whole observations, including every original capture")
+    c.need(report["captures"] == expected_raw_captures and len(captures) == len(expected_raw_captures) == 158,
+           "all 158 whole observations, including every original capture")
     for session, cursor in zip(sessions, cursors):
         session["complete_frame_meanings"] = cursor.done()
     wanted_refusals = [action["native_status"] for case in fixture["cases"] for action in case["actions"]
@@ -743,8 +762,8 @@ def read(args):
     result = dict(schema="heptatorch.public.tensor-autograd-two-cold-readback.v1",
         status="PASS_FINITE_PUBLIC_TENSOR_AUTOGRAD_MAIN3777_SOURCE_OWNED_API",
         complete_original_producer=report_file, complete_two_cold_readback=complete,
-        native_sessions=6, actual_complete_math_cases=52, actual_fixture_actions=530,
-        actual_native_refusals=8, actual_public_observations=284,
+        native_sessions=6, actual_complete_math_cases=56, actual_fixture_actions=590,
+        actual_native_refusals=8, actual_public_observations=316,
         actual_owned_observer_processes=2, full_frontend_qualified=False,
         native_executed=False, Torch_executed=False, canonical_default_changed=False,
         global_coverage_counts_changed=False, complete_original_dtype_gate_required=True,

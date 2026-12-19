@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent
 def helper():
     path = HERE / "common.py"
     raw = path.read_bytes()
-    if hashlib.sha256(raw).hexdigest() != "af4c19d3974e0c56735de0f4244d9f6bf35937804e89ac7fc27954fc8bf45c3f":
+    if hashlib.sha256(raw).hexdigest() != "bfec31d9c1ec4db5198646b5d4f7705fd146fd00f6e47c1d2ae9d79888a8b449":
         raise ValueError("complete reference helper")
     spec = importlib.util.spec_from_file_location("public_autograd_reference_read_support", path)
     value = importlib.util.module_from_spec(spec)
@@ -22,13 +22,32 @@ def binary(values):
     return struct.pack("<" + str(len(values)) + "f", *values)
 
 
+def expected_binary(expected):
+    numeric = struct.pack("<" + "f" * len(expected["values"]), *expected["values"])
+    if "values_binary32_hex" not in expected:
+        return numeric
+    encoded = expected["values_binary32_hex"]
+    if type(encoded) is not str:
+        raise ValueError("expected binary32 hex must be a string")
+    explicit = bytes.fromhex(encoded)
+    if explicit.hex() != encoded or len(explicit) != len(numeric):
+        raise ValueError("expected binary32 hex must be canonical and complete")
+    for offset in range(0, len(numeric), 4):
+        numeric_word, = struct.unpack_from("<I", numeric, offset)
+        explicit_word, = struct.unpack_from("<I", explicit, offset)
+        if numeric_word != explicit_word and (
+                numeric_word & 0x7fffffff or explicit_word & 0x7fffffff):
+            raise ValueError("explicit expected bits may only specify the sign of zero")
+    return explicit
+
+
 def observation(c, output, row, label, expected, reads):
     c.need(row["label"] == label, "complete reference capture order")
     data = row["complete_tensor"]
     raw = reads.bind(output / "observations" / (label + ".f32"))
     c.need(c.whole(row["complete_values"]["path"], c.identity(raw))[1] == row["complete_values"]
            and row["complete_values"]["path"] == str(output / "observations" / (label + ".f32"))
-           and raw == binary(expected["values"]) == bytes.fromhex(data["logical_values_hex"])
+           and raw == expected_binary(expected) == bytes.fromhex(data["logical_values_hex"])
            and c.identity(raw) == data["logical_values_identity"],
            "every complete reference raw value and original path")
     shape, strides = expected["shape"], data["strides"]
@@ -101,7 +120,7 @@ def read(reference, execution):
            and all(type(x) is bool and x for x in qualification["original_checks"].values()),
            "all eleven original predicates independently recomputed")
     captures, exceptions = [], []
-    c.need(len(report["cases"]) == len(fixture["cases"]) == 26, "complete case population")
+    c.need(len(report["cases"]) == len(fixture["cases"]) == 28, "complete case population")
     for case, wanted in zip(report["cases"], fixture["cases"]):
         c.need(case["name"] == wanted["name"] and case["all_local_roles_released"] is True
                and len(case["actions"]) == len(wanted["actions"]), "complete case actions and release")
@@ -159,9 +178,9 @@ def read(reference, execution):
            "complete returned gradient metadata and values unchanged")
     original_captures = [event["capture"] for case in report["cases"] for event in case["actions"]
                          if "capture" in event] + life["captures"]
-    c.need(report["captures"] == original_captures and len(captures) == report["complete_captures"] == 142
-           and report["complete_cases"] == 26 and report["complete_actions"] == 265
-           and sum(len(row["actions"]) for row in report["cases"]) == 265
+    c.need(report["captures"] == original_captures and len(captures) == report["complete_captures"] == 158
+           and report["complete_cases"] == 28 and report["complete_actions"] == 295
+           and sum(len(row["actions"]) for row in report["cases"]) == 295
            and report["actual_semantic_refusals"] == exceptions and len(exceptions) == 4,
            "entire case/capture/action/refusal census")
     c.need(report["complete_source_inputs"] == observed, "unchanged same-workspace complete reference sources")
@@ -169,7 +188,7 @@ def read(reference, execution):
     result = dict(schema="heptatorch.public.tensor-autograd-reference-readback.v1",
         status="PASS_COMPLETE_FINITE_PUBLIC_AUTOGRAD_REFERENCE_READBACK",
         original_reference_qualification=qualification, complete_original_reference=report,
-        source_fixture=contract["fixture"], captures=captures, cases=26, actions=265,
+        source_fixture=contract["fixture"], captures=captures, cases=28, actions=295,
         actual_semantic_refusals=exceptions, actual_reference_report=reads.rows[str(reference / "report.json")],
         input_custody=reads.unchanged(), native_executed_by_reader=False,
         Torch_executed_by_reader=False, full_frontend_qualified=False,

@@ -34,6 +34,25 @@ def binary(values):
     return struct.pack("<" + "f" * len(values), *values)
 
 
+def expected_binary(expected):
+    numeric = struct.pack("<" + "f" * len(expected["values"]), *expected["values"])
+    if "values_binary32_hex" not in expected:
+        return numeric
+    encoded = expected["values_binary32_hex"]
+    if type(encoded) is not str:
+        raise ValueError("expected binary32 hex must be a string")
+    explicit = bytes.fromhex(encoded)
+    if explicit.hex() != encoded or len(explicit) != len(numeric):
+        raise ValueError("expected binary32 hex must be canonical and complete")
+    for offset in range(0, len(numeric), 4):
+        numeric_word, = struct.unpack_from("<I", numeric, offset)
+        explicit_word, = struct.unpack_from("<I", explicit, offset)
+        if numeric_word != explicit_word and (
+                numeric_word & 0x7fffffff or explicit_word & 0x7fffffff):
+            raise ValueError("explicit expected bits may only specify the sign of zero")
+    return explicit
+
+
 def observe(args):
     c = helper()
     contract, installed, observed = c.installation(args.installation)
@@ -95,7 +114,7 @@ def observe(args):
         raw = binary(values)
         c.need(shape == expected["shape"] and numel == len(expected["values"])
                and requires is expected["requires_grad"] and dtype is runtime.dtypes.float32
-               and raw == binary(expected["values"]), "complete finite public autograd observation: " + label)
+               and raw == expected_binary(expected), "complete finite public autograd observation: " + label)
         if expected["strides"] is not None:
             c.need(strides == expected["strides"], "finite nonempty strides: " + label)
         if numel == 1:

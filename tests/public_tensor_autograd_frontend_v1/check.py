@@ -111,8 +111,8 @@ def check(args):
            "all original baseline numerical and native refusal objects unchanged")
     autograd = c.decode(c.whole(HERE / "autograd-fixtures.json")[0])
     c.need(autograd["schema"] == "heptatorch.public.tensor-autograd-fixtures.v1"
-           and len(autograd["cases"]) == 26
-           and sum(len(row["actions"]) for row in autograd["cases"]) == 265
+           and len(autograd["cases"]) == 28
+           and sum(len(row["actions"]) for row in autograd["cases"]) == 295
            and len(autograd["host_rejections"]) == 10
            and [action["native_status"] for row in autograd["cases"] for action in row["actions"]
                 if "native_status" in action] == [5, 2, 5, 2],
@@ -124,6 +124,22 @@ def check(args):
            and spec["domain"]["requires_grad"] == [False, True],
            "closed F32 creation/add/sum/mul/relu autograd domain")
     derivations = c.decode(c.whole(ROOT / "tools/public_tensor_autograd_frontend_v1/source-derivations.json")[0])
+    signed_zero = derivations["signed_zero_extension"]
+    signed_zero_parent_raw = signed_zero["complete_parent_fixture"].encode("utf-8")
+    signed_zero_parent = c.decode(signed_zero_parent_raw)
+    c.need(c.identity(signed_zero_parent_raw) == signed_zero["parent_fixture_identity"]
+           and len(signed_zero_parent["cases"]) == 26
+           and autograd["cases"][:26] == signed_zero_parent["cases"]
+           and autograd["host_rejections"] == signed_zero_parent["host_rejections"]
+           and autograd["lifetime"] == signed_zero_parent["lifetime"]
+           and autograd["native_final_audit"] == signed_zero_parent["native_final_audit"],
+           "all original twenty-six cases and every prior boundary remain complete")
+    c.need(autograd["signed_zero_extension"]["appended_case_names"] ==
+               ["mul_relu_negative_weight_signed_zero", "relu_negative_upstream_selects_positive_zero"]
+           and [row["name"] for row in autograd["cases"][26:]] ==
+               autograd["signed_zero_extension"]["appended_case_names"]
+           and signed_zero["actual_values_normalized"] is False,
+           "two explicit signed-zero cases; actual raw values are never normalized")
     extension = derivations["basic_operations_extension"]
     parent_fixture_raw = extension["complete_parent_fixture"].encode("utf-8")
     parent_fixture = c.decode(parent_fixture_raw)
