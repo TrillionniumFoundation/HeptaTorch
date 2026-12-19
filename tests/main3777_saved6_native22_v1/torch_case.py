@@ -181,8 +181,8 @@ def compare_trajectory(actual_native, actual_reference, item, original_tensor_eq
     need(actual_native["name"] == actual_reference["name"] == item["recipe"]["name"]
          and actual_native["recipe"] == actual_reference["recipe"] == item["recipe"],
          "same entire declared22 literal recipe")
-    need(actual_native["source"] == {"bytes": 11342766, "sha256": "79ff500283b3ef68021f6a0b2839f809e7c875a5efcae0fd4f4cc8cc286f6932"},
-         "actual exact Bool+ordinary57 3435 native source binding")
+    need(actual_native["source"] == {"bytes": 12194906, "sha256": "038670f5dc55eb0e623c5c1b34f85ad7cb396b740d2927ddd9bce5388c828d42"},
+         "actual exact main3777 native source binding")
     left, right = actual_native["observations"], actual_reference["observations"]
     expected_labels = item["plan"]["complete_tensor_observation_labels"]
     need([r["label"] for r in left] == [r["label"] for r in right] == expected_labels,
