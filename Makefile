@@ -1491,3 +1491,6 @@ include tools/current_runtime/optimizer_scalar66_powcompat3811_v1/Makefile.inc
 
 # Reconstruct and pair-build the combined floating-step and F64 leaf-view runtime.
 include tools/current_runtime/combined_scalar67_ad3836_v1/portable/Makefile.inc
+
+# Complete joint3836 build retaining every canonical800 definition.
+include tools/current_runtime/combined_scalar67_ad3836_v1/portable-retain800/Makefile.inc
