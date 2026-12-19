@@ -64,3 +64,7 @@ source, image, admission and native process records.
 
 Complete Python/C++ PyTorch object and API compatibility remains tracked by the
 repository's `frontend-dispatch` contract.
+
+## Completed native execution
+
+The [complete actual3838 record](../../tests/native_python_session_v1/evidence/H-actual-v1/) contains four test sessions and the public example: 49 complete request/response frame pairs across five cleanly closed native processes. The executed checks cover F32 backward, atomic rollback and recovery, exactly one MiB of request data, and four concurrent Python callers. All 43 original records are archived and have passed independent whole-byte, mode and gzip CRC/EOF restoration. The native phase took 4.306 seconds and the public example took 0.583 seconds; these are scoped run durations, not performance benchmarks.

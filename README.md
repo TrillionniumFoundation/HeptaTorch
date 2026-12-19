@@ -1,6 +1,6 @@
 # HeptaTorch
 
-HeptaTorch develops a HIA-native tensor, automatic differentiation and training runtime toward complete PyTorch compatibility. Tensor arithmetic, state updates, allocation and public command execution run in native HIA machine code. Python currently composes source, coordinates builds and drives independent validation.
+HeptaTorch develops a HIA-native tensor, automatic differentiation and training runtime toward complete PyTorch compatibility. Tensor arithmetic, state updates, allocation and public command execution run in native HIA machine code. Python composes source, coordinates builds, drives independent validation and exposes the public native session through a standard-library client.
 
 The current build candidate is **3838 / HTOPT067**. Its complete public entry passes all eight direct phases, including source reconstruction, paired native builds and both physical admissions. The original84 differentiation run currently passes 78 cases and fails six Saved-mutation cases; the next source repair must resolve those observed failures. The **3837 baseline** retains its five frozen optimizer matrices and complete sixteen-case F64 step-word qualification. Exact source/image identities and observed results are in the [current implementation record](docs/runtime-progress.md). The [full acceptance ledger](compatibility/full-acceptance.json) remains **HOLD** for the complete upstream contract.
 
@@ -16,6 +16,17 @@ make native3838-retain800-build \
 The [complete public entry](tools/current_runtime/f32_saved_fill_incoming3838_v1/portable-retain800/) has a [successful end-to-end execution](tools/current_runtime/f32_saved_fill_incoming3838_v1/evidence/public-entry-H-v2-actual/) from 333 fixed Git files. All eight direct phases completed in 1,156.478 seconds; the full 3,838-definition source, 800 canonical definitions, 31 units, 66 product pairs, 64 compiler/linker receipts and fourteen original limits are preserved. The executable is `/tmp/heptatorch3838-build/native/build/native-first/heptatorch`. Set `HT3838_RETAIN800_PYTHON` to select another compatible Python executable.
 
 The complete execution archive contains all 65 declared original records, including the full previous/current physical admission reports. Its successful build is separate from the six observed AD failures described below.
+
+## Use the native Python client
+
+The [Python client](bindings/python/) submits atomic commands to the persistent HIA process. After building the current candidate:
+
+```sh
+python3 -I -S -B examples/native_session.py \
+  --binary /tmp/heptatorch3838-build/native/build/native-first/heptatorch
+```
+
+The example performs creation, multiplication, sum, backward and gradient read in one native frame. Its [completed actual execution](tests/native_python_session_v1/evidence/H-actual-v1/) returns sum 13 and gradient [4,6]. Four additional native sessions verify rollback/recovery, the exact 1 MiB request boundary and concurrent callers; all 49 complete frame pairs and all five clean process terminals are archived. Tensor computation and state changes stay in HIA.
 
 ## Build the 3837 numerical baseline
 
