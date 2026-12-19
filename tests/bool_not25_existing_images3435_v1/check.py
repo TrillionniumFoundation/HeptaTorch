@@ -85,6 +85,20 @@ def main():
         for name in ("cases.py", "observer.py", "torch_case.py", "native.py", "replay.py", "reference.py", "qualify.py", "cold_binding.py"):
             module, actual = G.local(name)
             code[name] = actual
+        try:
+            G.local("receipt_download.py")
+        except ValueError as error:
+            G.need(str(error) == "unchanged original plain class",
+                   "the unchanged generic loader retains its exact original class rule")
+        else:
+            raise ValueError("generic plain-class loader unexpectedly accepted inheritance")
+        materializer, materializer_code = G.local("receipt_materialize.py")
+        downloader, downloader_code = materializer.load_download()
+        G.need(downloader.NoRedirect().redirect_request(None, None, 302, "Found", {},
+                   "https://example.invalid/never-requested") is None,
+               "the actual pinned redirect handler refuses automatic redirects without network access")
+        code["receipt_materialize.py"] = materializer_code
+        code["receipt_download.py"] = downloader_code
         cases, _ = G.local("cases.py")
         fixture = cases.load()
         item = fixture["cases"][0]

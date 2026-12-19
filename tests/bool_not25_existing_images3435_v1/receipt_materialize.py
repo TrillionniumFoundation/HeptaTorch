@@ -30,6 +30,74 @@ MAX_EXPANDED = 512 << 20
 MAX_FILES = 1024
 
 
+def load_download():
+    """Load only the fixed receipt downloader and bind its exact redirect-handler base."""
+    import ast
+    import types
+    import urllib.request
+    path = HERE / "receipt_download.py"
+    expected = G.contract()["local_inputs"]["receipt_download.py"]
+    G.need(expected == dict(bytes=51045, sha256="b09997b4bba469271263d1ab217cccfb92dfca400046c16da80d1196beafa507"),
+           "one unchanged complete receipt downloader source")
+    raw, physical = G.C.read(path)
+    G.need(G.identity(raw) == expected, "complete fixed download module before import")
+    tree = ast.parse(raw, filename=str(path))
+    kinds = (ast.FunctionDef, ast.AsyncFunctionDef)
+    functions = {node.name: node for node in tree.body if isinstance(node, kinds)}
+    classes = {node.name: node for node in tree.body if isinstance(node, ast.ClassDef)}
+    G.need(len(functions) + len(classes) == sum(isinstance(node, kinds + (ast.ClassDef,)) for node in tree.body)
+           and set(classes) == {"WholeStream", "NoRedirect", "MultipleFiles"},
+           "complete unique fixed downloader definition inventory")
+    for node in list(functions.values()) + list(classes.values()):
+        G.need(not node.decorator_list, "fixed undecorated download definitions")
+    base_ast = ast.dump(ast.parse("urllib.request.HTTPRedirectHandler", mode="eval").body, include_attributes=False)
+    for name, node in classes.items():
+        G.need(not node.keywords, "fixed download classes have no metaclass keywords")
+        if name == "NoRedirect":
+            G.need(len(node.bases) == 1 and ast.dump(node.bases[0], include_attributes=False) == base_ast,
+                   "only the fixed urllib.request.HTTPRedirectHandler inheritance")
+        else:
+            G.need(not node.bases, "the other two original download classes remain plain")
+    compiled = compile(raw, str(path), "exec", dont_inherit=True, optimize=0)
+    codes = {item.co_name: item for item in compiled.co_consts
+             if isinstance(item, types.CodeType) and item.co_name in set(functions) | set(classes)}
+    G.need(set(codes) == set(functions) | set(classes), "whole fixed download code inventory")
+    module_name = "bool25_fixed_receipt_download"
+    spec = importlib.util.spec_from_file_location(module_name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = module
+    spec.loader.exec_module(module)
+    actual_functions = {key: value for key, value in vars(module).items()
+                        if isinstance(value, types.FunctionType) and value.__module__ == module_name}
+    actual_classes = {key: value for key, value in vars(module).items()
+                      if isinstance(value, type) and value.__module__ == module_name}
+    G.need(set(actual_functions) == set(functions) and set(actual_classes) == set(classes),
+           "every original download function and class actually loaded")
+    proof = {}
+    for name, function in actual_functions.items():
+        expected_code = G.C.code_value(codes[name])
+        G.need(G.C.code_value(function.__code__) == expected_code, "all19 actual download code fields " + name)
+        proof[name] = expected_code
+    for name, node in classes.items():
+        cls = actual_classes[name]
+        bases = (urllib.request.HTTPRedirectHandler,) if name == "NoRedirect" else (object,)
+        G.need(type(cls) is type and cls.__bases__ == bases, "exact actual fixed downloader class bases " + name)
+        methods = {part.name: part for part in node.body if isinstance(part, kinds)}
+        G.need(len(methods) == sum(isinstance(part, kinds) for part in node.body)
+               and all(not part.decorator_list for part in methods.values()),
+               "complete undecorated original downloader methods")
+        method_codes = {part.co_name: part for part in codes[name].co_consts
+                        if isinstance(part, types.CodeType) and part.co_name in methods}
+        actual_methods = {key: value for key, value in vars(cls).items() if isinstance(value, types.FunctionType)}
+        G.need(set(method_codes) == set(methods) == set(actual_methods), "all original downloader methods actually present")
+        for key, function in actual_methods.items():
+            expected_code = G.C.code_value(method_codes[key])
+            G.need(G.C.code_value(function.__code__) == expected_code, "all19 actual download method fields " + name + "." + key)
+            proof[name + "." + key] = expected_code
+    G.need(G.C.read(path) == (raw, physical), "complete download bytes and physical identity unchanged after load")
+    return module, proof
+
+
 def official(R, admission, token, output, label):
     target = output / label
     target.mkdir(parents=True, exist_ok=False)
@@ -85,7 +153,7 @@ def materialize(provided_zip, output):
            and len(expected["zip"]["sha256"]) == 64,
            "one bounded exact whole actual receipt artifact")
     P, pcode = G.local("receipt_zip_reader.py")
-    R, rcode = G.local("receipt_download.py")
+    R, rcode = load_download()
     token = os.environ["GH_TOKEN"]
     before = official(R, admission, token, output, "official-before")
     zip_path = output / "complete-original-receipt.zip"

@@ -1,0 +1,90 @@
+{
+  "receipt_materialize.py": {
+    "original": {
+      "bytes": 10598,
+      "sha256": "af38f2a2598aa0def6c4bd74415f4882bec4248801706e12fc01ca0327955d74"
+    },
+    "edits": [
+      {
+        "at": 988,
+        "before": "def official(R, admission, token, output, label):",
+        "after": "def load_download():\n    \"\"\"Load only the fixed receipt downloader and bind its exact redirect-handler base.\"\"\"\n    import ast\n    import types\n    import urllib.request\n    path = HERE / \"receipt_download.py\"\n    expected = G.contract()[\"local_inputs\"][\"receipt_download.py\"]\n    G.need(expected == dict(bytes=51045, sha256=\"b09997b4bba469271263d1ab217cccfb92dfca400046c16da80d1196beafa507\"),\n           \"one unchanged complete receipt downloader source\")\n    raw, physical = G.C.read(path)\n    G.need(G.identity(raw) == expected, \"complete fixed download module before import\")\n    tree = ast.parse(raw, filename=str(path))\n    kinds = (ast.FunctionDef, ast.AsyncFunctionDef)\n    functions = {node.name: node for node in tree.body if isinstance(node, kinds)}\n    classes = {node.name: node for node in tree.body if isinstance(node, ast.ClassDef)}\n    G.need(len(functions) + len(classes) == sum(isinstance(node, kinds + (ast.ClassDef,)) for node in tree.body)\n           and set(classes) == {\"WholeStream\", \"NoRedirect\", \"MultipleFiles\"},\n           \"complete unique fixed downloader definition inventory\")\n    for node in list(functions.values()) + list(classes.values()):\n        G.need(not node.decorator_list, \"fixed undecorated download definitions\")\n    base_ast = ast.dump(ast.parse(\"urllib.request.HTTPRedirectHandler\", mode=\"eval\").body, include_attributes=False)\n    for name, node in classes.items():\n        G.need(not node.keywords, \"fixed download classes have no metaclass keywords\")\n        if name == \"NoRedirect\":\n            G.need(len(node.bases) == 1 and ast.dump(node.bases[0], include_attributes=False) == base_ast,\n                   \"only the fixed urllib.request.HTTPRedirectHandler inheritance\")\n        else:\n            G.need(not node.bases, \"the other two original download classes remain plain\")\n    compiled = compile(raw, str(path), \"exec\", dont_inherit=True, optimize=0)\n    codes = {item.co_name: item for item in compiled.co_consts\n             if isinstance(item, types.CodeType) and item.co_name in set(functions) | set(classes)}\n    G.need(set(codes) == set(functions) | set(classes), \"whole fixed download code inventory\")\n    module_name = \"bool25_fixed_receipt_download\"\n    spec = importlib.util.spec_from_file_location(module_name, path)\n    module = importlib.util.module_from_spec(spec)\n    sys.modules[module_name] = module\n    spec.loader.exec_module(module)\n    actual_functions = {key: value for key, value in vars(module).items()\n                        if isinstance(value, types.FunctionType) and value.__module__ == module_name}\n    actual_classes = {key: value for key, value in vars(module).items()\n                      if isinstance(value, type) and value.__module__ == module_name}\n    G.need(set(actual_functions) == set(functions) and set(actual_classes) == set(classes),\n           \"every original download function and class actually loaded\")\n    proof = {}\n    for name, function in actual_functions.items():\n        expected_code = G.C.code_value(codes[name])\n        G.need(G.C.code_value(function.__code__) == expected_code, \"all19 actual download code fields \" + name)\n        proof[name] = expected_code\n    for name, node in classes.items():\n        cls = actual_classes[name]\n        bases = (urllib.request.HTTPRedirectHandler,) if name == \"NoRedirect\" else (object,)\n        G.need(type(cls) is type and cls.__bases__ == bases, \"exact actual fixed downloader class bases \" + name)\n        methods = {part.name: part for part in node.body if isinstance(part, kinds)}\n        G.need(len(methods) == sum(isinstance(part, kinds) for part in node.body)\n               and all(not part.decorator_list for part in methods.values()),\n               \"complete undecorated original downloader methods\")\n        method_codes = {part.co_name: part for part in codes[name].co_consts\n                        if isinstance(part, types.CodeType) and part.co_name in methods}\n        actual_methods = {key: value for key, value in vars(cls).items() if isinstance(value, types.FunctionType)}\n        G.need(set(method_codes) == set(methods) == set(actual_methods), \"all original downloader methods actually present\")\n        for key, function in actual_methods.items():\n            expected_code = G.C.code_value(method_codes[key])\n            G.need(G.C.code_value(function.__code__) == expected_code, \"all19 actual download method fields \" + name + \".\" + key)\n            proof[name + \".\" + key] = expected_code\n    G.need(G.C.read(path) == (raw, physical), \"complete download bytes and physical identity unchanged after load\")\n    return module, proof\n\n\ndef official(R, admission, token, output, label):",
+        "before_source": {
+          "bytes": 10598,
+          "sha256": "af38f2a2598aa0def6c4bd74415f4882bec4248801706e12fc01ca0327955d74"
+        },
+        "after_source": {
+          "bytes": 15213,
+          "sha256": "127e1568c047112f2795d39579ea718ae118d30dd69c0fce537e5ebbd9eb1c4b"
+        }
+      },
+      {
+        "at": 9165,
+        "before": "    R, rcode = G.local(\"receipt_download.py\")",
+        "after": "    R, rcode = load_download()",
+        "before_source": {
+          "bytes": 15213,
+          "sha256": "127e1568c047112f2795d39579ea718ae118d30dd69c0fce537e5ebbd9eb1c4b"
+        },
+        "after_source": {
+          "bytes": 15198,
+          "sha256": "d5fe7870fb6662f1a495ee04062cdf4ce264757d6bf8ab3641bb1b87ae8f9ab6"
+        }
+      }
+    ],
+    "current": {
+      "bytes": 15198,
+      "sha256": "d5fe7870fb6662f1a495ee04062cdf4ce264757d6bf8ab3641bb1b87ae8f9ab6"
+    }
+  },
+  "check.py": {
+    "original": {
+      "bytes": 7640,
+      "sha256": "425816db3b0851c6e7b5c74c209c41be94814f298e0b82200de08698f1f38400"
+    },
+    "edits": [
+      {
+        "at": 4280,
+        "before": "        cases, _ = G.local(\"cases.py\")",
+        "after": "        try:\n            G.local(\"receipt_download.py\")\n        except ValueError as error:\n            G.need(str(error) == \"unchanged original plain class\",\n                   \"the unchanged generic loader retains its exact original class rule\")\n        else:\n            raise ValueError(\"generic plain-class loader unexpectedly accepted inheritance\")\n        materializer, materializer_code = G.local(\"receipt_materialize.py\")\n        downloader, downloader_code = materializer.load_download()\n        G.need(downloader.NoRedirect().redirect_request(None, None, 302, \"Found\", {},\n                   \"https://example.invalid/never-requested\") is None,\n               \"the actual pinned redirect handler refuses automatic redirects without network access\")\n        code[\"receipt_materialize.py\"] = materializer_code\n        code[\"receipt_download.py\"] = downloader_code\n        cases, _ = G.local(\"cases.py\")",
+        "before_source": {
+          "bytes": 7640,
+          "sha256": "425816db3b0851c6e7b5c74c209c41be94814f298e0b82200de08698f1f38400"
+        },
+        "after_source": {
+          "bytes": 8512,
+          "sha256": "3fdcc5ecdeeabd55e29d069586f8c99bb55d937e18387661c65f2746850169b8"
+        }
+      }
+    ],
+    "current": {
+      "bytes": 8512,
+      "sha256": "3fdcc5ecdeeabd55e29d069586f8c99bb55d937e18387661c65f2746850169b8"
+    }
+  },
+  "README.md": {
+    "original": {
+      "bytes": 2474,
+      "sha256": "83a6c858a2826158c57105185257130634728f7b737f4713b134f53b70895568"
+    },
+    "edits": [
+      {
+        "at": 2164,
+        "before": "Source preparation is not application success.",
+        "after": "Run50434553475 reached receipt loading and failed before any download or application: the fixed downloader contains NoRedirect(urllib.request.HTTPRedirectHandler), which the unchanged generic plain-class loader rejects. The receipt materializer now uses a dedicated loader for exactly that unchanged 51,045-byte downloader. It verifies the whole source, the exact one inherited base, both original plain classes, every actual function and method's complete19 code fields, and unchanged physical input after import. The source gate reproduces the old rejection, loads through this dedicated entry, and invokes the real redirect handler without network access. The generic loader, downloader, ZIP reader, artifact and native image pins, all25 operations and all14 compared fields are unchanged.\n\nSource preparation is not application success.",
+        "before_source": {
+          "bytes": 2474,
+          "sha256": "83a6c858a2826158c57105185257130634728f7b737f4713b134f53b70895568"
+        },
+        "after_source": {
+          "bytes": 3268,
+          "sha256": "d4faff6ad125f33713d60b0c9c851441740bb560b742221fa146fcdeab46268b"
+        }
+      }
+    ],
+    "current": {
+      "bytes": 3268,
+      "sha256": "d4faff6ad125f33713d60b0c9c851441740bb560b742221fa146fcdeab46268b"
+    }
+  }
+}
