@@ -54,9 +54,26 @@ def verify(build_root,producer_root,config):
     linker=inputs.module(producer_root/NAMESPACE/"linker.py","adam16_actual_linker_reader",contract["local_inputs"]["linker.py"])
     run=inputs.module(producer_root/NAMESPACE/"run.py","adam16_actual_run_reader",contract["local_inputs"]["run.py"])
     original,_=source.originals(inputs,base,contract)
-    registry=obj(build_root/"run.json")
+    registry_raw=inputs.read(build_root/"run.json")
+    registry=C.decode(registry_raw)
+    current_context=run.workflow_context()
+    if config["native_binding_pending"] is False:
+        need(config.get("native") is not None
+             and pin(registry_raw)==config["production"]["resource_report"]
+             and pin(inputs.read(build_root/"cold/result.json"))==config["production"]["paired_report"],
+             "complete current run and cold bytes already verified by the outer admission")
+        outer_context=config["outer_workflow_context"]
+        need(type(outer_context) is dict and (not current_context or current_context==outer_context),
+             "all present process context fields equal the complete verified outer context")
+        current_context=outer_context
+    need(type(current_context) is dict and set(current_context)=={
+             "GITHUB_REPOSITORY","GITHUB_SHA","GITHUB_REF","GITHUB_RUN_ID",
+             "GITHUB_RUN_ATTEMPT","GITHUB_JOB","GITHUB_WORKFLOW_REF"}
+         and all(type(value) is str and value for value in current_context.values())
+         and current_context["GITHUB_REPOSITORY"]=="TrillionniumFoundation/HeptaTorch",
+         "complete exact official outer workflow context")
     need(registry["status"]=="PASS_COMPLETE_MAIN3777_ADAM_ORDER_QUALIFIED_STREAMED_LINKER_DOUBLE_COLD_BUILD_ONLY"
-         and registry["source"]==SOURCE and registry["context"]==run.workflow_context()
+         and registry["source"]==SOURCE and registry["context"]==current_context
          and registry["failed_phases"]==[] and registry["earlier_failure_conclusions_changed"] is False
          and registry["qualification"]=="HOLD" and registry["runtime_qualified"] is False
          and registry["application_executed"] is False and registry["Torch_executed"] is False
@@ -148,6 +165,7 @@ def verify(build_root,producer_root,config):
     return dict(schema="heptatorch.main3777-adam-order.same-workspace-cold-binding.v1",
         status="PASS_EXACT_SUCCESSOR_TWO_COLD_BINDING_ONLY",source=SOURCE,Owner_source=contract["Owner_source"],
         native=actual["native"],images=images,side=config["image_side"],
+        actual_workflow_context=current_context,
         current_run=pin(C.read(build_root/"run.json")[0]),current_cold=pin(C.read(build_root/"cold/result.json")[0]),
         source_phase=pin(admitted_raw),fresh_linker_pair=pin(C.read(build_root/"linker-bind/result.json")[0]),
         runtime_compiler_linker_children=128,separate_fresh_linker_native_children=8,

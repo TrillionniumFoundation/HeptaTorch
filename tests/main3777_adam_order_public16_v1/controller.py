@@ -10,7 +10,7 @@ import traceback
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[1]
-BINDING={"bytes":12073,"sha256":"41cd89298493c6cb83bd9d8f5d6e8ab22eb7e41bca9e279f6445f667377887c1"}
+BINDING={"bytes":13308,"sha256":"3f2a34d73fabcbb436594ab67ef9bdae623036e9c45fbbdc145592bff0d64fbe"}
 
 def load_binding():
     path=HERE/"build_admission.py";raw=path.read_bytes()
@@ -105,6 +105,7 @@ def main():
                 need(binding["source"]==B.SOURCE and binding["runtime_compiler_linker_children"]==128
                      and binding["separate_fresh_linker_native_children"]==8,"current complete cold inputs")
                 config.update(native=binding["native"],native_binding_pending=False,
+                    outer_workflow_context=binding["actual_workflow_context"],
                     production=dict(resource_report=binding["current_run"],paired_report=binding["current_cold"]))
                 result["complete_initial_cold_binding"]=binding
                 report["actual_native"]=binding["native"]
