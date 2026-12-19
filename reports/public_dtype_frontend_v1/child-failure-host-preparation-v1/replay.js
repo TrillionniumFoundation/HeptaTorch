@@ -1,0 +1,8 @@
+async function replayDtypeChildHostPreparation(packet,readBlob){
+ const iRaw=await readBlob(packet.identity.blob_sha),U=new Function(iRaw)();
+ function same(raw,pin,label){const q=U.identity(raw);if(q.bytes!==pin.bytes||q.sha256!==pin.sha256)throw Error("whole preparation input "+label);}
+ same(iRaw,packet.identity,"identity");const raws={};for(const k of ["review_program","review_input","review_result","control_program","control_input","control_result"]){raws[k]=await readBlob(packet[k].blob_sha);same(raws[k],packet[k],k);}
+ const source=await new Function("return ("+raws.review_program+");")()(JSON.parse(raws.review_input),U),sourceRaw=JSON.stringify(source,null,2)+"\n";if(sourceRaw!==raws.review_result)throw Error("entire source review not byte equal");
+ let controls=null;if(packet.reexecute_bounded_controls===true){controls=await new Function("return ("+raws.control_program+");")()(JSON.parse(raws.control_input),U);if(JSON.stringify(controls,null,2)+"\n"!==raws.control_result)throw Error("entire bounded synthetic result not byte equal");}
+ return{schema:"heptatorch.public.dtype-child-host.preparation-replay.v1",status:"PASS_COMPLETE_SOURCE_PREPARATION_REPLAY_ONLY",source_checks:source.checks_passed,complete_source_result:source,bounded_control_result_identity:U.identity(raws.control_result),bounded_controls_reexecuted:controls!==null,complete_reexecuted_bounded_controls:controls,actual_receiver_or_child_received:false,actual_read_count:0,Python_or_native_or_Torch_executed:false};
+}
