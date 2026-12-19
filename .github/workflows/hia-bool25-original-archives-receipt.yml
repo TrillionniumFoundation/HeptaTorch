@@ -20,10 +20,6 @@
     "receive": {
       "runs-on": "ubuntu-24.04",
       "timeout-minutes": 30,
-      "env": {
-        "BOOL_RECEIPT_ROOT": "${{ runner.temp }}/hia-bool25-original-receipt",
-        "BOOL_RECEIPT_CACHE": "${{ runner.temp }}/hia-bool25-original-receipt-cache"
-      },
       "steps": [
         {
           "name": "Checkout only the fixed read-only Bool archive receiver",
@@ -38,13 +34,19 @@
         {
           "name": "Verify complete receiver bytes and all original source bindings",
           "id": "source",
+          "env": {
+            "BOOL_RECEIPT_ROOT": "${{ runner.temp }}/hia-bool25-original-receipt",
+            "BOOL_RECEIPT_CACHE": "${{ runner.temp }}/hia-bool25-original-receipt-cache"
+          },
           "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport hashlib,json,os,stat,sys\nfrom pathlib import Path\nassert __debug__ and sys.implementation.name==\"cpython\" and sys.version_info[:2]==(3,12)\nassert sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize\nroot=Path.cwd().resolve(strict=True)\nexpected=json.loads(\"{\\\"tools/bool_not25_actual50411623228_receipt_v1/receive.py\\\":{\\\"bytes\\\":34882,\\\"sha256\\\":\\\"667192c418630dee62cf7b904fa7de61e096be51da191c091abd91b1303c1667\\\"},\\\"tools/bool_not25_actual50411623228_receipt_v1/diagnose.py\\\":{\\\"bytes\\\":10304,\\\"sha256\\\":\\\"282442b4f89845c40a2c743700198bda851ad3e3e0da93efc20f2ceffbbc7cdc\\\"},\\\"tools/bool_not25_actual50411623228_receipt_v1/ordinary_archive_reader.py\\\":{\\\"bytes\\\":27313,\\\"sha256\\\":\\\"04df517352307a6d22d7aeb41efea3579bf78fdbd2f206f1bb58d6a6cee66b5e\\\"},\\\"tools/bool_not25_actual50411623228_receipt_v1/original_zip_receiver.py\\\":{\\\"bytes\\\":37225,\\\"sha256\\\":\\\"8aa9b145e77f22bb600886982cdedb6c8023765df0b181a3bc4b49c60404e8c2\\\"},\\\"tools/bool_not25_actual50411623228_receipt_v1/original_download_codec.py\\\":{\\\"bytes\\\":51045,\\\"sha256\\\":\\\"b09997b4bba469271263d1ab217cccfb92dfca400046c16da80d1196beafa507\\\"},\\\"tools/bool_not25_actual50411623228_receipt_v1/archive_reader.py\\\":{\\\"bytes\\\":15682,\\\"sha256\\\":\\\"f80408c548ac19416e79450fff2406e996835fb4d6180950967ed5fffad532a3\\\"},\\\"tools/bool_not25_actual50411623228_receipt_v1/contract.json\\\":{\\\"bytes\\\":24719,\\\"sha256\\\":\\\"6b2a62d55ce98442d733fa7ecbad299497c7cd9299f5f88406926a5cb8239869\\\"},\\\"tools/bool_not25_actual50411623228_receipt_v1/source-evidence.json\\\":{\\\"bytes\\\":362207,\\\"sha256\\\":\\\"eb23eb2ae4ff3ef8cd66ed9d63d340e383eb56e635d9d3450661f4f329b7990b\\\"},\\\"tools/bool_not25_actual50411623228_receipt_v1/original-official.json\\\":{\\\"bytes\\\":23989,\\\"sha256\\\":\\\"b6e84d436b126261788f232a61f0f9ab73d2c8f8a8920e941cf0c382ba120c12\\\"},\\\"tools/bool_not25_actual50411623228_receipt_v1/README.md\\\":{\\\"bytes\\\":4731,\\\"sha256\\\":\\\"70262e9b512de956fe03fff7dd70a9185926d1db88cb358a50edd16dbed9ee83\\\"},\\\"tools/bool_not25_actual50411623228_receipt_v1/source-lock.json\\\":{\\\"bytes\\\":1944,\\\"sha256\\\":\\\"05bade9ef0973bd494867c32d214a1e963d1f6d5e852cd084465b16aa3858ec6\\\"}}\")\nfor name,pin in sorted(expected.items()):\n path=root/name\n assert path.resolve(strict=True)==path\n before=path.lstat()\n assert stat.S_ISREG(before.st_mode) and before.st_nlink==1\n raw=path.read_bytes()\n after=path.lstat()\n fields=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\",\"st_nlink\")\n assert tuple(getattr(before,k) for k in fields)==tuple(getattr(after,k) for k in fields)\n assert dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())==pin\n if name.endswith(\".py\"): compile(raw,str(path),\"exec\",dont_inherit=True,optimize=0)\nprint(json.dumps(dict(status=\"PASS_FIXED_BOOL_RECEIPT_FULL_SOURCE_BYTES_ONLY\",files=len(expected),original_archives_received=False),sort_keys=True),flush=True)\nPY\nmkdir \"$BOOL_RECEIPT_ROOT\"\npython3.12 -I -S -B tools/bool_not25_actual50411623228_receipt_v1/receive.py --source-lock-sha256 05bade9ef0973bd494867c32d214a1e963d1f6d5e852cd084465b16aa3858ec6 --output \"$BOOL_RECEIPT_ROOT/source\" --check-only\n"
         },
         {
           "name": "Read only both fixed original archives and emit the complete original first observation",
           "run": "set -euo pipefail\npython3.12 -I -S -B tools/bool_not25_actual50411623228_receipt_v1/receive.py --source-lock-sha256 05bade9ef0973bd494867c32d214a1e963d1f6d5e852cd084465b16aa3858ec6 --output \"$BOOL_RECEIPT_ROOT/actual\" --cache \"$BOOL_RECEIPT_CACHE\"\n",
           "env": {
-            "GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}"
+            "GH_TOKEN": "${{ secrets.GITHUB_TOKEN }}",
+            "BOOL_RECEIPT_ROOT": "${{ runner.temp }}/hia-bool25-original-receipt",
+            "BOOL_RECEIPT_CACHE": "${{ runner.temp }}/hia-bool25-original-receipt-cache"
           }
         },
         {
