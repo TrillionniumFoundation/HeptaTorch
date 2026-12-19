@@ -1,0 +1,3 @@
+# Complete physical Wide4 preparation after source-only repair
+
+The full prior preparer and its complete source package are retained. The only two replacements bind the corrected package commit and its complete 36-member inner source lock. All 18842 original files, 1750264671 original bytes, exact modes and physical rechecks remain. The original installed source check runs under the unchanged 1200-second timeout; the new four-case Torch producer is not run here. `run.py` verifies the entire package and full inverse before executing the preparer. Pass --reference-package to the inner package directory from the actual repaired source execution, not the outer repair evidence directory.
