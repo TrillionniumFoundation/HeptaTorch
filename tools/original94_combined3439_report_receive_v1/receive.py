@@ -13,7 +13,7 @@ import traceback
 HERE = Path(__file__).resolve(strict=True).parent
 ROOT = HERE.parents[1]
 NAMESPACE = "tools/original94_combined3439_report_receive_v1"
-CONTRACT_PIN = {"bytes":100672,"sha256":"baa17f2b0c565d6084ba92d873e765eb6a6de5e1385439460d960259be80a79c"}
+CONTRACT_PIN = {"bytes":102016,"sha256":"6fba565f1856e03c5ddcd75e6a937f8a8e9c43b4842893e849b47cfb7f710a8d"}
 PREFIX = "original94-report-receive/"
 FIELDS = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns", "st_nlink")
 
@@ -269,7 +269,7 @@ def selection_diagnostic(D, contract, table, selected, historical, output, bound
         complete_additional_original_selection=contract["additional_original_selection"],
         complete_historical_report_matches=historical,unchanged_limits=contract["limits"],
         original_selection_unchanged=True,original_inventory_bound_by_fixed_ZIP=True,
-        original_inventory_identity_previously_known=False,complete_TAR_received=False,
+        original_inventory_identity_previously_known=contract["original_manifest_identity_previously_received"],complete_TAR_received=False,
         original_report_bodies_received=False,official_after_received=False,
         native_executed=False,Torch_executed=False,compiler_executed=False,
         archived_code_executed=False,original_qualification_recomputed=False,qualification="HOLD")
@@ -349,6 +349,16 @@ def selection_diagnostic(D, contract, table, selected, historical, output, bound
     need(emitted==encoded,"complete original diagnostic encoded extent")
     return inventory
 
+def original_member_within_limit(contract, name, actual):
+    if actual["bytes"] <= contract["limits"]["maximum_original_member_bytes"]:
+        return True
+    return any(
+        exception["manifest"] == contract["manifest"]
+        and name == exception["path"]
+        and actual == exception["identity"]
+        for exception in contract["exact_original_member_size_exceptions"]
+    )
+
 def select(contract, rows, D, output):
     table={row["path"]:row for row in rows}
     selected=set(contract["required_original_members"])
@@ -366,12 +376,12 @@ def select(contract, rows, D, output):
         selected.update(matches)
     limits=contract["limits"]
     bounds=dict(selected_file_count=len(selected)<=limits["maximum_selected_file_count"],
-        original_member_bytes=all(table[name]["identity"]["bytes"]<=limits["maximum_original_member_bytes"] for name in selected),
+        original_member_bytes=all(original_member_within_limit(contract,name,table[name]["identity"]) for name in selected),
         selected_original_bytes=sum(table[name]["identity"]["bytes"] for name in selected)<=limits["maximum_selected_original_bytes"])
     if not all(bounds.values()):
         selection_diagnostic(D,contract,table,selected,historical,output,bounds)
     need(len(selected)<=limits["maximum_selected_file_count"]
-         and all(table[n]["identity"]["bytes"]<=limits["maximum_original_member_bytes"] for n in selected)
+         and all(original_member_within_limit(contract,n,table[n]["identity"]) for n in selected)
          and sum(table[n]["identity"]["bytes"] for n in selected)<=limits["maximum_selected_original_bytes"],
          "fixed whole selected report population and byte bounds; never truncate fields")
     return sorted(selected),historical
@@ -501,8 +511,9 @@ def archive(Z,A,D,contract,zip_path,cache,output):
     outer=cache/"ZIP/complete-members"
     manifest_pin=zipped["complete_members"]["complete-archive.json"]["identity"]
     manifest_raw,_=stable(outer/"complete-archive.json",manifest_pin)
-    need(len(manifest_raw)<=contract["limits"]["maximum_manifest_bytes"],
-         "whole original archive inventory within unchanged manifest bound")
+    need(identity(manifest_raw)==contract["manifest"]
+         and len(manifest_raw)<=contract["limits"]["maximum_manifest_bytes"],
+         "whole fixed original archive inventory within unchanged manifest bound")
     inventory=parse(manifest_raw)
     rows,headers,payload_end,tar_extent=A.rows_and_extent(inventory,contract["complete_original_file_count"])
     need(inventory["archive"]==contract["gzip"]
@@ -547,7 +558,7 @@ def archive(Z,A,D,contract,zip_path,cache,output):
         complete_original_inventory_identity=manifest_pin,
         complete_original_native_inputs=facts,complete_original_report_pins=contract["original_report_pins"],
         complete_historical_report_matches=historical,
-        original_inventory_identity_previously_known=False,
+        original_inventory_identity_previously_known=contract["original_manifest_identity_previously_received"],
         original_inventory_identity_bound_by_fixed_ZIP=True,
         complete_original_application_contract=inventory["complete_application_contract"],
         complete_original_workflow=inventory["complete_workflow"],
@@ -567,6 +578,7 @@ def export(D, contract, selected, output):
     need(len(paths)==len(set(paths)),"complete original and receiving reports each selected once")
     limits=contract["limits"]
     inventory_expected=parse(stable(output/"complete-ZIP-readback.json")[0])["complete_members"]["complete-archive.json"]["identity"]
+    need(inventory_expected==contract["manifest"],"same full fixed original manifest at export")
     selected_readback=parse(stable(output/"complete-selected-file-readback.json")[0])
     need(set(selected_readback)==set(selected),"all original selected saved-file bindings")
     records,total,encoded=[],0,0
@@ -579,8 +591,13 @@ def export(D, contract, selected, output):
         else:
             expected=inventory_expected if name=="complete-original-archive.json" else None
             raw,physical=stable(output/name,expected)
-        bound=limits["maximum_complete_TAR_proof_bytes"] if name=="complete-TAR-readback.json" else limits["maximum_original_member_bytes"]
-        need(len(raw)<=bound,"whole report size bound without field removal")
+        if name=="complete-TAR-readback.json":
+            need(len(raw)<=limits["maximum_complete_TAR_proof_bytes"],
+                 "whole report size bound without field removal")
+        else:
+            need(original_member_within_limit(contract,
+                     name[len("selected/"):] if name.startswith("selected/") else None, identity(raw)),
+                 "whole report size bound or exact original manifest/path/identity exception without field removal")
         parts=[]
         for index,start in enumerate(range(0,max(1,len(raw)),limits["maximum_part_bytes"])):
             part=raw[start:start+limits["maximum_part_bytes"]]
