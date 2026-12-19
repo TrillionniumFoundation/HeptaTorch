@@ -1,0 +1,1659 @@
+{
+  "schema": "heptatorch.main3908.performance-source-publication.v1",
+  "status": "PASS_COMPLETE_SOURCE_ASSEMBLY_ONLY",
+  "complete_files": {
+    "tools/current_runtime/main3908_performance_v1/metrics.py": "\"\"\"Actual same-process wall and waited-child CPU observations; no performance claims.\"\"\"\nimport math\nimport os\nimport platform\nimport resource\nimport threading\nimport time\n\nCPU_FIELDS = (\"ru_utime\", \"ru_stime\")\nCOUNT_FIELDS = (\"ru_minflt\", \"ru_majflt\", \"ru_nswap\", \"ru_inblock\", \"ru_oublock\",\n                \"ru_msgsnd\", \"ru_msgrcv\", \"ru_nsignals\", \"ru_nvcsw\", \"ru_nivcsw\")\nRAW_FIELDS = CPU_FIELDS + (\"ru_maxrss\", \"ru_ixrss\", \"ru_idrss\", \"ru_isrss\") + COUNT_FIELDS\n\n\ndef need(ok, reason):\n    if not ok:\n        raise ValueError(reason)\n\n\ndef usage(which):\n    raw = resource.getrusage(which)\n    result = {name: getattr(raw, name) for name in RAW_FIELDS}\n    need(all(type(result[name]) is float and math.isfinite(result[name]) and result[name] >= 0\n             for name in CPU_FIELDS), \"finite actual CPU counters\")\n    need(all(type(result[name]) is int and result[name] >= 0 for name in RAW_FIELDS\n             if name not in CPU_FIELDS), \"actual integer resource counters\")\n    return result\n\n\ndef snapshot():\n    need(threading.active_count() == 1, \"one sequential measurement thread\")\n    wall = time.monotonic_ns()\n    own = usage(resource.RUSAGE_SELF)\n    children = usage(resource.RUSAGE_CHILDREN)\n    need(type(wall) is int and wall >= 0, \"actual integer monotonic clock\")\n    return dict(monotonic_ns=str(wall), self=own, waited_children=children,\n                pid=os.getpid(), thread_count=threading.active_count())\n\n\ndef delta(before, after):\n    need(set(before) == set(after) == {\"monotonic_ns\", \"self\", \"waited_children\", \"pid\", \"thread_count\"},\n         \"complete actual measurement endpoints\")\n    need(before[\"pid\"] == after[\"pid\"] and before[\"thread_count\"] == after[\"thread_count\"] == 1,\n         \"same single Python observer process throughout\")\n    for point in (before, after):\n        need(type(point[\"monotonic_ns\"]) is str and point[\"monotonic_ns\"].isdecimal()\n             and str(int(point[\"monotonic_ns\"])) == point[\"monotonic_ns\"],\n             \"canonical lossless integer nanosecond clock\")\n    elapsed = int(after[\"monotonic_ns\"]) - int(before[\"monotonic_ns\"])\n    need(elapsed >= 0, \"monotonic actual wall endpoints\")\n    result = dict(wall_nanoseconds=str(elapsed), wall_seconds=elapsed / 1000000000,\n                  CPU_units=\"seconds\", wall_clock=\"time.monotonic_ns\")\n    for who in (\"self\", \"waited_children\"):\n        need(set(before[who]) == set(after[who]) == set(RAW_FIELDS),\n             \"complete raw resource fields retained\")\n        current = {}\n        for name in CPU_FIELDS:\n            left, right = before[who][name], after[who][name]\n            need(type(left) is float and type(right) is float\n                 and math.isfinite(left) and math.isfinite(right)\n                 and 0 <= left <= right, \"monotonic finite actual CPU \" + who + \"/\" + name)\n            current[name] = right - left\n        for name in COUNT_FIELDS:\n            left, right = before[who][name], after[who][name]\n            need(type(left) is int and type(right) is int and 0 <= left <= right,\n                 \"monotonic complete actual count \" + who + \"/\" + name)\n            current[name] = right - left\n        current[\"cpu_seconds\"] = current[\"ru_utime\"] + current[\"ru_stime\"]\n        current[\"maxrss_before\"] = before[who][\"ru_maxrss\"]\n        current[\"maxrss_after\"] = after[who][\"ru_maxrss\"]\n        current[\"maxrss_interpretation\"] = \"cumulative OS high-water counters; not a per-sample peak or delta\"\n        result[who] = current\n    result[\"observer_plus_waited_children_cpu_seconds\"] = (\n        result[\"self\"][\"cpu_seconds\"] + result[\"waited_children\"][\"cpu_seconds\"])\n    return result\n\n\ndef host():\n    from pathlib import Path\n    boot = Path(\"/proc/sys/kernel/random/boot_id\").read_bytes()\n    need(boot.endswith(b\"\\n\") and len(boot) == 37, \"actual complete Linux boot identity\")\n    clock = time.get_clock_info(\"monotonic\")\n    need(clock.monotonic and not clock.adjustable and clock.resolution > 0,\n         \"actual monotonic performance clock properties\")\n    return dict(system=platform.uname()._asdict(),\n                python=platform.python_version(), python_implementation=platform.python_implementation(),\n                boot_id=boot.decode(\"ascii\").strip(), cpu_affinity=sorted(os.sched_getaffinity(0)),\n                cpu_count=os.cpu_count(), monotonic_clock=dict(\n                    implementation=clock.implementation, resolution_seconds=clock.resolution,\n                    monotonic=clock.monotonic, adjustable=clock.adjustable),\n                load_average=list(os.getloadavg()),\n                uncontrolled_host_activity_possible=True)\n\n\ndef same_machine(before, after):\n    keys = (\"system\", \"python\", \"python_implementation\", \"boot_id\",\n            \"cpu_affinity\", \"cpu_count\", \"monotonic_clock\")\n    need(all(before[key] == after[key] for key in keys), \"same host, kernel, Python and CPU affinity\")\n    return True\n\n\ndef describe_pair(baseline, candidate):\n    need(baseline[\"accepted\"] is True and candidate[\"accepted\"] is True,\n         \"ratios only for two complete accepted actual original processes\")\n    need(baseline[\"phase\"] == candidate[\"phase\"]\n         and baseline[\"variant\"] == \"main3884\" and candidate[\"variant\"] == \"main3908\",\n         \"same semantic phase and exact two fixed source roles\")\n    same_machine(baseline[\"host_before\"], candidate[\"host_before\"])\n    same_machine(baseline[\"host_before\"], baseline[\"host_after\"])\n    same_machine(candidate[\"host_before\"], candidate[\"host_after\"])\n    out = {}\n    fields = ((\"wall_seconds\",), (\"self\", \"cpu_seconds\"),\n              (\"waited_children\", \"cpu_seconds\"),\n              (\"observer_plus_waited_children_cpu_seconds\",))\n    for path in fields:\n        left, right = baseline[\"delta\"], candidate[\"delta\"]\n        for name in path:\n            left, right = left[name], right[name]\n        need(type(left) in (int, float) and type(right) in (int, float)\n             and math.isfinite(left) and math.isfinite(right) and left >= 0 and right >= 0,\n             \"finite actual comparison value\")\n        out[\".\".join(path)] = dict(baseline=left, candidate=right, candidate_minus_baseline=right-left,\n            candidate_over_baseline=None if left == 0 else right/left,\n            ratio_state=\"UNDEFINED_ZERO_BASELINE\" if left == 0 else \"OBSERVED_RATIO_ONLY\")\n    return dict(phase=baseline[\"phase\"], samples_per_variant=1, comparisons=out,\n        prewarm_runs=0, fixed_order_is_a_possible_confounder=True,\n        statistical_significance_assessed=False, faster_conclusion=False,\n        isolated_HIA_call_cost_measured=False, qualification=\"OBSERVATION_ONLY\")\n",
+    "tools/current_runtime/main3908_performance_v1/run.py": "#!/usr/bin/env python3\n\"\"\"Bounded, same-host observations of the two complete original build/application pipelines.\"\"\"\nimport argparse\nimport hashlib\nimport json\nfrom pathlib import Path\nimport sys\nimport traceback\nimport types\n\nHERE = Path(__file__).resolve().parent\nROOT = HERE.parents[2]\nNATIVE = ROOT / \"tools/current_runtime/main3884_call_forwarders_native_v1\"\nCOMMON = dict(bytes=6306, sha256=\"39ade6bcba4686e86e77b5c7f32d1608e564208114a3edde09b25e602da435a8\")\nraw = (NATIVE / \"common.py\").read_bytes()\nif dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest()) != COMMON:\n    raise ValueError(\"entire unchanged native common\")\nC = types.ModuleType(\"main3908_performance_original_common\")\nC.__file__ = str(NATIVE / \"common.py\")\nexec(compile(raw, C.__file__, \"exec\", dont_inherit=True, optimize=0), C.__dict__)\nC.need((NATIVE / \"common.py\").read_bytes() == raw, \"whole common unchanged during import\")\nNORMAL = (\"source\", \"linker-source\", \"toolchain\", \"streamed-a\", \"streamed-b\", \"linker-bind\", \"cold\")\nCOUNT_KEYS = (\"cases\", \"cycles\", \"snapshots\", \"fields\", \"frames\")\nCONTEXT_KEYS = (\"GITHUB_REPOSITORY\", \"GITHUB_SHA\", \"GITHUB_REF\", \"GITHUB_RUN_ID\",\n                \"GITHUB_RUN_ATTEMPT\", \"GITHUB_JOB\", \"GITHUB_WORKFLOW_REF\")\n\n\ndef context():\n    import os\n    values = {key: os.environ[key] for key in CONTEXT_KEYS if key in os.environ}\n    C.need(set(values) == set(CONTEXT_KEYS)\n           and values[\"GITHUB_REPOSITORY\"] == \"TrillionniumFoundation/HeptaTorch\",\n           \"complete real official context; no synthetic environment injection\")\n    return values\n\n\ndef original_report(inputs, root, relative):\n    path = C.relative(root, relative)\n    C.need(path.stat().st_size <= 64 * 1024 * 1024,\n           \"explicit performance metadata read bound, without changing an original producer\")\n    raw = inputs.read(path)\n    return C.decode(raw), C.identity(raw)\n\n\ndef activation(inputs, contract):\n    C.need(contract[\"execution_enabled\"] is True,\n           \"performance remains disabled until complete actual3908 behavior qualification\")\n    row = contract[\"required_current_behavior_qualification\"]\n    C.need(type(row) is dict and row[\"publication\"] and len(row[\"publication\"]) == 40,\n           \"actual independently published current behavior receipt\")\n    raw = inputs.read(C.relative(ROOT, row[\"path\"]), row[\"identity\"])\n    q = C.decode(raw)\n    C.need(q[\"schema\"] == \"heptatorch.main3908.original48.actual-performance-prerequisite.v1\"\n           and q[\"status\"] == \"PASS_COMPLETE_ORIGINAL48_ACTUAL_RECEIPT\"\n           and q[\"source\"] == contract[\"variants\"][\"main3908\"][\"source\"]\n           and q[\"Owner_source\"] == contract[\"Owner_source\"]\n           and q[\"complete_original_report_bytes_received\"] is True\n           and q[\"all_original_numeric_and_resource_predicates_passed\"] is True\n           and q[\"official_success_alone_used\"] is False\n           and q[\"expected_populations\"] == contract[\"expected_populations\"]\n           and q[\"runtime_image\"] == row[\"runtime_image\"],\n           \"complete received original behavior prerequisite; never infer it from a run summary\")\n    C.need(set(q[\"whole_qualification_inputs\"]) == {\"original_application_report\", \"host_input\",\n                                                  \"host_program\", \"host_result\"},\n           \"complete original report and independently replayed host evidence\")\n    for role, item in q[\"whole_qualification_inputs\"].items():\n        body = inputs.read(C.relative(ROOT, item[\"path\"]), item[\"identity\"])\n        if role == \"original_application_report\":\n            actual = C.decode(body)\n            C.need(actual[\"status\"] == contract[\"variants\"][\"main3908\"][\"application_status\"]\n                   and actual[\"source\"] == contract[\"variants\"][\"main3908\"][\"source\"]\n                   and actual[\"all_inputs_unchanged\"] is True\n                   and actual[\"actual_total_native_case_processes\"] == 96\n                   and actual[\"actual_cycles\"] == 768\n                   and actual[\"actual_snapshots\"] == 18880\n                   and actual[\"actual_public_fields\"] == 226560\n                   and actual[\"actual_frames\"] == 75968,\n                   \"whole original current application report and all complete counts\")\n    return C.identity(raw)\n\n\ndef bind_variants(inputs, contract, base, upstream, historical):\n    C.need(base == ROOT / \".toolchain/object-stream-baseline\"\n           and upstream == ROOT / \".toolchain/hepta\"\n           and historical == ROOT / \".toolchain/step3884-historical-reference\"\n           and all(path.resolve(strict=True) == path for path in (base, upstream, historical)),\n           \"the three exact original complete source checkouts\")\n    variants = {}\n    for name in (\"main3884\", \"main3908\"):\n        fixed = contract[\"variants\"][name]\n        native_root = C.relative(ROOT, fixed[\"native_namespace\"])\n        app_root = C.relative(ROOT, fixed[\"application_namespace\"])\n        native_raw = inputs.read(native_root / \"contract.json\", fixed[\"native_contract\"])\n        app_raw = inputs.read(app_root / \"contract.json\", fixed[\"application_contract\"])\n        native, app = C.decode(native_raw), C.decode(app_raw)\n        C.need(native[\"candidate\"] == app[\"source\"] == fixed[\"source\"]\n               and native[\"compiler\"] == contract[\"compiler\"]\n               and native[\"linker\"] == contract[\"linker\"]\n               and native[\"Owner_source\"] == app[\"Owner_source\"] == contract[\"Owner_source\"]\n               and native[\"limits\"] == contract[\"native_limits\"]\n               and native[\"source_partition_limits\"] == contract[\"source_partition_limits\"]\n               and app[\"original_resource_limits\"] == contract[\"application_resource_limits\"]\n               and app[\"combined_expected_populations\"][\"both_images\"] == contract[\"expected_populations\"],\n               \"complete fixed source, tools, Owner, original budgets and original48 cases \" + name)\n        C.need(app[\"native_producer\"][\"contract\"] == fixed[\"native_contract\"]\n               and native[\"baseline_commit\"] == contract[\"baseline_commit\"]\n               and native[\"upstream_commit\"] == contract[\"upstream_commit\"],\n               \"all original source and toolchain lineages \" + name)\n        for path, pin in native[\"local_inputs\"].items():\n            inputs.read(C.relative(native_root, path), pin)\n        for path, pin in app[\"local_inputs\"].items():\n            inputs.read(C.relative(app_root, path), pin)\n        R = inputs.module(native_root / \"run.py\", \"performance_original_run_\" + name,\n                          native[\"local_inputs\"][\"run.py\"])\n        A = inputs.module(app_root / \"controller.py\", \"performance_original_application_\" + name,\n                          app[\"local_inputs\"][\"controller.py\"])\n        C.need(R.NORMAL == NORMAL and R.workflow_context() == context(),\n               \"the complete original phases and unchanged official context \" + name)\n        variants[name] = dict(fixed=fixed, native=native, app=app, run=R, application=A,\n                              native_root=native_root, app_root=app_root)\n    left, right = variants[\"main3884\"], variants[\"main3908\"]\n    for path in (\"original16/cases.json\", \"f32step16/cases.json\", \"f64step16/cases.json\"):\n        C.need(inputs.read(left[\"app_root\"] / path) == inputs.read(right[\"app_root\"] / path),\n               \"every complete original case byte shared by both variants: \" + path)\n    C.need(left[\"native\"][\"original_global_source_prediction\"] ==\n           dict(threshold=32768, predicate=\"external_calls < 32768\", external_calls=40265, accepted=False)\n           and right[\"native\"][\"original_global_source_prediction\"] ==\n           dict(threshold=32768, predicate=\"external_calls < 32768\", external_calls=32732, accepted=True),\n           \"original baseline strict-gate refusal preserved separately from candidate acceptance\")\n    return variants\n\n\ndef full_tools(inputs, variant_root, contract):\n    compiler = variant_root / \"streamed-linker/toolchain/hepta-stack-budget/native/stack-module-compiler\"\n    linkers = {side: variant_root / \"streamed-linker\" / (\"cold-\" + side)\n                     / \"generator-session-linker-object-stream\" for side in (\"a\", \"b\")}\n    facts = {}\n    for key, path, pin in [(\"compiler\", compiler, contract[\"compiler\"])] + [\n            (\"linker-\" + side, path, contract[\"linker\"]) for side, path in linkers.items()]:\n        raw = inputs.read(path, pin)\n        facts[key] = dict(path=str(path), identity=C.identity(raw), physical=inputs.facts[str(path)])\n    return facts\n\n\ndef verify_cold(inputs, name, variant, root, required_image):\n    cold, pin = original_report(inputs, root, \"cold/result.json\")\n    units = variant[\"native\"][\"units\"]\n    C.need(cold[\"status\"] == variant[\"run\"].EXPECTED[\"cold\"][1]\n           and cold[\"source\"] == variant[\"fixed\"][\"source\"]\n           and cold[\"functions\"] == variant[\"native\"][\"functions\"]\n           and cold[\"units_per_cold\"] == units\n           and cold[\"independently_produced_objects\"] == 2 * units\n           and cold[\"application_compiler_linker_children\"] == 2 * (units + 1)\n           and cold[\"separately_recorded_fresh_linker_children\"] == 8\n           and cold[\"all_fixed_inputs_unchanged\"] is True\n           and len(cold[\"complete_compared_files\"]) == 4 + 2 * units,\n           \"entire original accepted double-cold result and actual process/product population\")\n    C.need(cold[\"original_global_source_prediction_accepted\"] ==\n           variant[\"native\"][\"original_global_source_prediction\"][\"accepted\"]\n           and cold[\"predicted_external_source_calls\"] ==\n           variant[\"native\"][\"original_global_source_prediction\"][\"external_calls\"],\n           \"each original source prediction is preserved; no baseline refusal reclassification\")\n    if name == \"main3908\":\n        C.need(cold[\"actual_ELF_relocation_rows_independently_counted_here\"] is True\n               and cold[\"actual_ELF_relocation_rows_per_cold\"] == 32732\n               and cold[\"unchanged_strict_global_relocation_limit\"] == 32768\n               and cold[\"native\"] == required_image,\n               \"actual current strict ELF/stack gate and independently qualified image\")\n    images, builds, processes = {}, {}, {}\n    for side in (\"a\", \"b\"):\n        path = root / \"cold\" / side / \"native\"\n        raw = inputs.read(path / \"heptatorch\", cold[\"native\"])\n        build, build_pin = original_report(inputs, path, \"build.json\")\n        C.need(build_pin == cold[\"original_build_reports\"][side]\n               and build[\"native_bytes\"] == len(raw)\n               and build[\"native_sha256\"] == C.identity(raw)[\"sha256\"]\n               and len(build[\"units\"]) == units\n               and len(build[\"processes\"]) == units + 1\n               and build[\"limits\"] == variant[\"native\"][\"limits\"],\n               \"all complete original per-image build reports and actual unchanged limits\")\n        images[side] = dict(path=str(path / \"heptatorch\"), identity=C.identity(raw),\n                            physical=inputs.facts[str(path / \"heptatorch\")])\n        builds[side] = build_pin\n        processes[side] = build[\"processes\"]\n    C.need(inputs.raw[images[\"a\"][\"path\"]] == inputs.raw[images[\"b\"][\"path\"]]\n           and (images[\"a\"][\"physical\"][\"stat\"][\"st_dev\"], images[\"a\"][\"physical\"][\"stat\"][\"st_ino\"])\n           != (images[\"b\"][\"physical\"][\"stat\"][\"st_dev\"], images[\"b\"][\"physical\"][\"stat\"][\"st_ino\"]),\n           \"whole identical current double-cold executable bytes and distinct actual files\")\n    return dict(complete_cold_report=pin, native=cold[\"native\"], images=images,\n                complete_build_reports=builds,\n                complete_original_native_process_rows=processes,\n                complete_original_partition_native_supervisor_rows=cold[\"supervised_processes\"],\n                original_global_source_prediction=variant[\"native\"][\"original_global_source_prediction\"],\n                original_acceptance_predicates_executed=True,\n                individual_native_process_rows_have_CPU_measurements=False)\n\n\ndef run_application(variant, root, base, upstream, historical):\n    previous = sys.argv\n    try:\n        sys.argv = [str(variant[\"app_root\"] / \"controller.py\"),\n            \"--producer-root\", str(ROOT), \"--gate-root\", str(root),\n            \"--base\", str(base), \"--upstream\", str(upstream),\n            \"--historical-root\", str(historical),\n            \"--output\", str(root / \"applications/step16x2\"),\n            \"--contract-sha256\", variant[\"fixed\"][\"application_contract\"][\"sha256\"]]\n        return variant[\"application\"].main()\n    finally:\n        sys.argv = previous\n\n\ndef verify_application(inputs, variant, root, code, cold, contract):\n    actual, pin = original_report(inputs, root, \"applications/step16x2/report.json\")\n    expected = contract[\"expected_populations\"]\n    values = (actual.get(\"actual_total_native_case_processes\"), actual.get(\"actual_cycles\"),\n              actual.get(\"actual_snapshots\"), actual.get(\"actual_public_fields\"),\n              actual.get(\"actual_frames\"))\n    C.need(code == 0 and actual[\"status\"] == variant[\"fixed\"][\"application_status\"]\n           and actual[\"source\"] == variant[\"fixed\"][\"source\"]\n           and actual[\"contract\"] == variant[\"fixed\"][\"application_contract\"]\n           and actual[\"all_inputs_unchanged\"] is True\n           and actual[\"historical_reference_reexecuted\"] is False\n           and actual[\"Torch_executed\"] is False\n           and actual[\"old_image_qualification_inherited\"] is False\n           and values == tuple(expected[key] for key in COUNT_KEYS),\n           \"every original48 case, exact public field, negative boundary and resource predicate\")\n    C.need(set(actual[\"images\"]) == {\"a\", \"b\"}\n           and all(actual[\"images\"][side][\"identity\"] == cold[\"native\"] for side in (\"a\", \"b\")),\n           \"actual application used the two complete executables just built in this workspace\")\n    return dict(complete_application_report=pin, expected_counts=expected,\n                actual_counts=dict(zip(COUNT_KEYS, values)), images=actual[\"images\"],\n                complete_original_report_path=str(root / \"applications/step16x2/report.json\"),\n                all_original_comparison_and_resource_predicates_executed=True,\n                complete_original_application_phase_rows=actual[\"phases\"],\n                complete_original_profile_receipts=actual[\"profiles\"],\n                complete_original_adam16_extension=actual[\"original_adam16\"],\n                individual_original_phase_CPU_inferred=False,\n                current_reference_reexecuted=False, archived_reference_reused=True)\n\n\ndef observe(metrics, variant, phase, root, action, verify):\n    row = dict(schema=\"heptatorch.main3908.actual-performance-observation.v1\",\n               variant=variant, phase=phase, accepted=False,\n               action_returned=False, raw_before=None, raw_after=None, delta=None,\n               host_before=None, host_after=None, verification=None,\n               complete_failure=None, measurement_failure=None, verification_failure=None)\n    path = root / \"observations\" / (phase + \"-\" + variant + \".json\")\n    value = None\n    try:\n        row[\"host_before\"] = metrics.host()\n        C.save(path, row)\n        row[\"raw_before\"] = metrics.snapshot()\n        try:\n            value = action()\n            row[\"action_returned\"] = True\n        except BaseException:\n            row[\"complete_failure\"] = traceback.format_exc()\n        finally:\n            try:\n                row[\"raw_after\"] = metrics.snapshot()\n                row[\"host_after\"] = metrics.host()\n                metrics.same_machine(row[\"host_before\"], row[\"host_after\"])\n                row[\"delta\"] = metrics.delta(row[\"raw_before\"], row[\"raw_after\"])\n            except BaseException:\n                row[\"measurement_failure\"] = traceback.format_exc()\n            C.save(path, row)\n        if row[\"action_returned\"] and row[\"measurement_failure\"] is None:\n            try:\n                row[\"verification\"] = verify(value)\n                row[\"accepted\"] = True\n            except BaseException:\n                row[\"verification_failure\"] = traceback.format_exc()\n    except BaseException:\n        row[\"measurement_failure\"] = traceback.format_exc()\n    finally:\n        C.save(path, row)\n    return row\n\n\ndef execute(args):\n    C.environment()\n    root = args.output.absolute()\n    base, upstream, historical = (getattr(args, key).absolute()\n                                  for key in (\"base\", \"upstream\", \"historical_root\"))\n    C.need(not root.exists() and root.parent.resolve(strict=True) == root.parent\n           and not root.is_relative_to(ROOT) and not ROOT.is_relative_to(root),\n           \"fresh canonical performance output separate from every source checkout\")\n    root.mkdir()\n    (root / \"observations\").mkdir()\n    report = dict(schema=\"heptatorch.main3908.same-host-original48-performance.v1\",\n        status=\"FAIL_OR_INCOMPLETE\", context=context(),\n        source_only_preparation_is_not_performance=True,\n        phases=[], observations=[], comparisons={}, complete_failure=None,\n        cleanup_failures=[], original_failure_conclusions_changed=False,\n        old_global_source_refusal_reclassified=False, Torch_executed=False,\n        current_reference_reexecuted=False, samples_per_variant=1, warmup_runs=0,\n        build_order=[\"main3884\", \"main3908\"], application_order=[\"main3908\", \"main3884\"],\n        isolated_HIA_call_cost_measured=False, statistical_significance_assessed=False,\n        faster_conclusion=False, qualification=\"HOLD\")\n    inputs, variants, successful_preparation, cold = C.Inputs(), {}, set(), {}\n    code = 1\n    try:\n        contract_raw = inputs.read(HERE / \"contract.json\")\n        C.need(C.identity(contract_raw)[\"sha256\"] == args.contract_sha256,\n               \"complete externally pinned performance contract\")\n        contract = C.decode(contract_raw)\n        C.need(contract[\"schema\"] == \"heptatorch.main3908.same-host-performance-contract.v1\"\n               and contract[\"sampling\"] == dict(\n                   samples_per_variant=1, warmup_runs=0,\n                   build_order=[\"main3884\", \"main3908\"],\n                   application_order=[\"main3908\", \"main3884\"])\n               and contract[\"original_components_modified\"] is False,\n               \"one explicit bounded sampling plan and unchanged original pipelines\")\n        for path, pin in contract[\"local_inputs\"].items():\n            inputs.read(C.relative(HERE, path), pin)\n        for path, pin in contract[\"repository_inputs\"].items():\n            inputs.read(C.relative(ROOT, path), pin)\n        metrics = inputs.module(HERE / \"metrics.py\", \"main3908_performance_metrics\",\n                                contract[\"local_inputs\"][\"metrics.py\"])\n        report[\"contract\"] = C.identity(contract_raw)\n        report[\"activation\"] = activation(inputs, contract)\n        workflow_path = C.relative(ROOT, contract[\"workflow_path\"])\n        workflow_raw = inputs.read(workflow_path)\n        report[\"actual_performance_workflow\"] = dict(\n            path=str(workflow_path), identity=C.identity(workflow_raw),\n            physical=inputs.facts[str(workflow_path)], context=context())\n        variants = bind_variants(inputs, contract, base, upstream, historical)\n        report[\"complete_original_component_workflows\"] = {}\n        for name, variant in variants.items():\n            path = C.relative(ROOT, variant[\"native\"][\"workflow_path\"])\n            data = inputs.read(path)\n            report[\"complete_original_component_workflows\"][name] = dict(\n                path=str(path), identity=C.identity(data), physical=inputs.facts[str(path)],\n                interpretation=\"Pinned original component source; this is not the executing workflow.\")\n        interpreter = Path(sys.executable).resolve(strict=True)\n        interpreter_raw = inputs.read(interpreter)\n        report[\"complete_actual_observer_interpreter\"] = dict(path=str(interpreter),\n            identity=C.identity(interpreter_raw), physical=inputs.facts[str(interpreter)])\n        report[\"initial_host\"] = metrics.host()\n        C.save(root / \"run.json\", report)\n        # Source admission and toolchain preparation are original complete stages, outside timed cold samples.\n        for name in report[\"build_order\"]:\n            variant = variants[name]\n            target = root / name\n            try:\n                for phase in NORMAL[:-1]:\n                    row = dict(variant=name, phase=phase, status=\"STARTED\")\n                    report[\"phases\"].append(row)\n                    C.save(root / \"run.json\", report)\n                    value = variant[\"run\"].execute(phase, target, base, upstream, variant[\"native\"])\n                    C.need(value[\"status\"] == \"PASS\", \"complete original prerequisite phase\")\n                    row.update(status=\"PASS\", complete_original_phase=value)\n                    C.save(root / \"run.json\", report)\n                variant[\"complete_actual_tools\"] = full_tools(inputs, target, contract)\n                successful_preparation.add(name)\n            except BaseException:\n                report[\"phases\"].append(dict(variant=name, phase=\"preparation-failure\",\n                    status=\"FAIL\", complete_failure=traceback.format_exc()))\n                C.save(root / \"run.json\", report)\n        if successful_preparation == {\"main3884\", \"main3908\"}:\n            # Both toolchains were independently built. Compare the actual entire tools, not filenames.\n            for key in (\"compiler\", \"linker-a\", \"linker-b\"):\n                left = variants[\"main3884\"][\"complete_actual_tools\"][key][\"path\"]\n                right = variants[\"main3908\"][\"complete_actual_tools\"][key][\"path\"]\n                C.need(inputs.raw[left] == inputs.raw[right],\n                       \"same entire actual fixed tool for both source variants: \" + key)\n            report[\"complete_actual_tools\"] = {\n                name: variant[\"complete_actual_tools\"] for name, variant in variants.items()}\n        else:\n            C.need(False, \"both complete original toolchain preparations must pass before timing\")\n        for name in report[\"build_order\"]:\n            variant, target = variants[name], root / name\n            row = observe(metrics, name, \"double-cold\", root,\n                lambda: variant[\"run\"].execute(\"cold\", target, base, upstream, variant[\"native\"]),\n                lambda result: verify_cold(inputs, name, variant, target,\n                    contract[\"required_current_behavior_qualification\"][\"runtime_image\"]))\n            report[\"observations\"].append(row)\n            if row[\"accepted\"]:\n                cold[name] = row[\"verification\"]\n            C.save(root / \"run.json\", report)\n        for name in report[\"application_order\"]:\n            if name not in cold:\n                report[\"phases\"].append(dict(variant=name, phase=\"original48-application\",\n                    status=\"NOT_ATTEMPTED_NO_ACCEPTED_COLD_BUILD\"))\n                continue\n            variant, target = variants[name], root / name\n            row = observe(metrics, name, \"original48-application\", root,\n                lambda: run_application(variant, target, base, upstream, historical),\n                lambda result: verify_application(inputs, variant, target, result, cold[name], contract))\n            report[\"observations\"].append(row)\n            C.save(root / \"run.json\", report)\n        C.need(len(report[\"observations\"]) == 4\n               and all(row[\"accepted\"] for row in report[\"observations\"]),\n               \"both entire original double-cold and original48 pipelines completed successfully\")\n        for phase in (\"double-cold\", \"original48-application\"):\n            pair = {row[\"variant\"]: row for row in report[\"observations\"] if row[\"phase\"] == phase}\n            report[\"comparisons\"][phase] = metrics.describe_pair(pair[\"main3884\"], pair[\"main3908\"])\n        report[\"all_timed_original_pipelines_passed\"] = True\n    except BaseException:\n        report[\"complete_failure\"] = traceback.format_exc()\n    finally:\n        # Preserve each original final custody phase even after an application failure.\n        for name, variant in variants.items():\n            target = root / name\n            if not (target / \"run.json\").is_file():\n                continue\n            try:\n                value = variant[\"run\"].execute(\"custody\", target, base, upstream, variant[\"native\"])\n                C.need(value[\"status\"] == \"PASS\", \"complete original final custody\")\n                report[\"phases\"].append(dict(variant=name, phase=\"custody\", status=\"PASS\",\n                                             complete_original_phase=value))\n            except BaseException:\n                report[\"cleanup_failures\"].append(dict(variant=name, complete_failure=traceback.format_exc()))\n        try:\n            report[\"complete_unchanged_bound_inputs\"] = inputs.finish()\n            report[\"all_bound_inputs_physically_unchanged\"] = True\n        except BaseException:\n            report[\"cleanup_failures\"].append(dict(phase=\"whole-input-readback\",\n                                                   complete_failure=traceback.format_exc()))\n        if (report.get(\"all_timed_original_pipelines_passed\") is True\n                and report[\"complete_failure\"] is None and not report[\"cleanup_failures\"]):\n            report.update(status=\"PASS_COMPLETE_ORIGINAL_PIPELINES_WITH_ACTUAL_TIMING_OBSERVATIONS\",\n                          qualification=\"BOUNDED_SAME_HOST_OBSERVATIONS_ONLY\")\n            code = 0\n        C.save(root / \"run.json\", report)\n        print(C.canonical({key: report[key] for key in\n              (\"status\", \"qualification\", \"samples_per_variant\", \"warmup_runs\",\n               \"faster_conclusion\", \"complete_failure\", \"cleanup_failures\")}), flush=True)\n    return code\n\n\ndef main():\n    parser = argparse.ArgumentParser(allow_abbrev=False, description=__doc__)\n    for key in (\"base\", \"upstream\", \"historical-root\", \"output\"):\n        parser.add_argument(\"--\" + key, type=Path, required=True)\n    parser.add_argument(\"--contract-sha256\", required=True)\n    return execute(parser.parse_args())\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+    "tools/current_runtime/main3908_performance_v1/archive.py": "#!/usr/bin/env python3\n\"\"\"Archive both complete original pipelines with the unchanged bounded-window transport.\"\"\"\nimport argparse\nimport hashlib\nfrom pathlib import Path\nimport sys\nimport traceback\nimport types\n\nHERE = Path(__file__).resolve().parent\nROOT = HERE.parents[2]\nCOMMON = ROOT / \"tools/current_runtime/main3884_call_forwarders_native_v1/common.py\"\ndata = COMMON.read_bytes()\nif len(data) != 6306 or hashlib.sha256(data).hexdigest() != \"39ade6bcba4686e86e77b5c7f32d1608e564208114a3edde09b25e602da435a8\":\n    raise ValueError(\"entire original common source\")\nC = types.ModuleType(\"main3908_performance_archive_common\")\nC.__file__ = str(COMMON)\nexec(compile(data, C.__file__, \"exec\", dont_inherit=True, optimize=0), C.__dict__)\nC.need(COMMON.read_bytes() == data, \"whole original common unchanged\")\n\n\ndef main():\n    C.environment()\n    parser = argparse.ArgumentParser(allow_abbrev=False, description=__doc__)\n    for key in (\"base\", \"root\", \"output\"):\n        parser.add_argument(\"--\" + key, type=Path, required=True)\n    parser.add_argument(\"--contract-sha256\", required=True)\n    args = parser.parse_args()\n    source, root, output = args.base.absolute(), args.root.absolute(), args.output.absolute()\n    C.need(root.resolve(strict=True) == root and source.resolve(strict=True) == source\n           and not output.exists() and not output.is_relative_to(root),\n           \"original canonical source/evidence paths and fresh external archive\")\n    inputs = C.Inputs()\n    raw = inputs.read(HERE / \"contract.json\")\n    C.need(C.identity(raw)[\"sha256\"] == args.contract_sha256,\n           \"whole workflow-pinned independent performance contract\")\n    contract = C.decode(raw)\n    C.need(contract[\"schema\"] == \"heptatorch.main3908.same-host-performance-contract.v1\",\n           \"explicit performance archive scope\")\n    for name, pin in contract[\"local_inputs\"].items():\n        inputs.read(C.relative(HERE, name), pin)\n    for name, pin in contract[\"repository_inputs\"].items():\n        inputs.read(C.relative(ROOT, name), pin)\n    original = contract[\"archive_component\"]\n    path = C.relative(ROOT, original[\"path\"])\n    component = inputs.module(path, \"main3908_performance_original_archive_windows\",\n                              original[\"identity\"])\n    native = contract[\"variants\"][\"main3908\"][\"native_contract\"]\n    inputs.read(C.relative(ROOT, original[\"native_contract_path\"]), native)\n    inputs.read(C.relative(ROOT, original[\"transport_contract_path\"]), original[\"transport_contract\"])\n    observed, physical = C.read(root / \"run.json\")\n    run = C.decode(observed)\n    C.need(run[\"schema\"] == \"heptatorch.main3908.same-host-original48-performance.v1\",\n           \"complete original independent performance run, including failures\")\n    receipt = dict(schema=\"heptatorch.main3908.complete-performance-evidence-archive.v1\",\n        status=\"FAIL_OR_INCOMPLETE\", performance_contract=C.identity(raw),\n        complete_performance_run=C.identity(observed), original_performance_run_physical=physical,\n        reported_performance_status=run[\"status\"], actual_run_root=str(root),\n        original_archive_component=original,\n        original_native_and_application_source_changed=False,\n        every_attempted_original_pipeline_byte_required=True,\n        original4MiB_global_cap_unchanged=True, original_refusals_reclassified=False,\n        current_application_or_native_executed=False, Torch_executed=False,\n        complete_host_receipt=False, qualification=\"TRANSPORT_ONLY\")\n    code = 1\n    previous = sys.argv\n    try:\n        sys.argv = [str(path), \"--base\", str(source), \"--root\", str(root), \"--output\", str(output),\n                    \"--contract-sha256\", native[\"sha256\"],\n                    \"--transport-contract-sha256\", original[\"transport_contract\"][\"sha256\"]]\n        component.main()\n        archive_raw, archive_physical = C.read(output / \"complete-archive.json\")\n        archive = C.decode(archive_raw)\n        C.need(archive[\"status\"] == \"PASS_COMPLETE_MODE_PRESERVING_ATTEMPTED_EVIDENCE_ARCHIVE\"\n               and archive[\"independent_every_payload_readback\"] is True\n               and archive[\"all_original_payloads_unchanged\"] is True\n               and archive[\"earlier_failure_conclusions_changed\"] is False,\n               \"unchanged original complete archive and every payload readback\")\n        rows = [row for row in archive[\"complete_files\"] if row[\"path\"] == \"run.json\"]\n        C.need(len(rows) == 1 and rows[0][\"identity\"] == C.identity(observed)\n               and rows[0][\"physical\"] == physical[\"stat\"]\n               and C.read(root / \"run.json\") == (observed, physical),\n               \"entire immutable attempted performance report is in the complete archive\")\n        receipt.update(status=\"PASS_COMPLETE_PERFORMANCE_ARCHIVE_TRANSPORT_ONLY\",\n            complete_original_archive_report=C.identity(archive_raw),\n            complete_original_archive_report_physical=archive_physical,\n            archive=archive[\"archive\"], complete_archived_files=len(archive[\"complete_files\"]),\n            all_complete_source_inputs=inputs.finish())\n        code = 0\n    except BaseException:\n        receipt[\"complete_failure\"] = traceback.format_exc()\n    finally:\n        sys.argv = previous\n        if output.is_dir():\n            C.save(output / \"performance-scope.json\", receipt)\n        print(C.canonical({key: receipt.get(key) for key in\n              (\"status\", \"qualification\", \"archive\", \"complete_archived_files\", \"complete_failure\")}), flush=True)\n    return code\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+    "tools/current_runtime/main3908_performance_v1/check_source.py": "#!/usr/bin/env python3\n\"\"\"Compile fixed sources and run finite measurement-protocol controls; never run a native pipeline.\"\"\"\nimport argparse\nimport ast\nimport copy\nimport hashlib\nfrom pathlib import Path\nimport sys\nimport tempfile\nimport types\n\nHERE = Path(__file__).resolve().parent\nROOT = HERE.parents[2]\nCOMMON = ROOT / \"tools/current_runtime/main3884_call_forwarders_native_v1/common.py\"\nraw = COMMON.read_bytes()\nif len(raw) != 6306 or hashlib.sha256(raw).hexdigest() != \"39ade6bcba4686e86e77b5c7f32d1608e564208114a3edde09b25e602da435a8\":\n    raise ValueError(\"complete unchanged original common\")\nC = types.ModuleType(\"main3908_performance_source_common\")\nC.__file__ = str(COMMON)\nexec(compile(raw, C.__file__, \"exec\", dont_inherit=True, optimize=0), C.__dict__)\nC.need(COMMON.read_bytes() == raw, \"unchanged imported common bytes\")\n\n\ndef controls(M, R, contract):\n    passed = []\n    def check(value, name):\n        C.need(value, \"measurement protocol control: \" + name)\n        passed.append(name)\n    def refuse(action, name):\n        try:\n            action()\n        except ValueError:\n            passed.append(name)\n        else:\n            raise ValueError(\"required measurement refusal did not occur: \" + name)\n    def endpoint(clock, user, system, child_user, child_system):\n        own = {key: 0 for key in M.RAW_FIELDS}\n        children = dict(own)\n        own.update(ru_utime=user, ru_stime=system, ru_maxrss=100)\n        children.update(ru_utime=child_user, ru_stime=child_system, ru_maxrss=200)\n        return dict(monotonic_ns=clock, self=own, waited_children=children, pid=17, thread_count=1)\n    before = endpoint(\"9007199254740993000\", 1.0, 2.0, 2.0, 3.0)\n    after = endpoint(\"9007199254865993000\", 1.25, 2.125, 2.5, 3.25)\n    after[\"self\"][\"ru_maxrss\"] = 110\n    after[\"waited_children\"][\"ru_maxrss\"] = 250\n    d = M.delta(before, after)\n    check(d[\"wall_nanoseconds\"] == \"125000000\" and d[\"wall_seconds\"] == 0.125,\n          \"lossless nanosecond endpoints beyond binary64 integer precision\")\n    check(d[\"self\"][\"cpu_seconds\"] == 0.375 and d[\"waited_children\"][\"cpu_seconds\"] == 0.75\n          and d[\"observer_plus_waited_children_cpu_seconds\"] == 1.125,\n          \"separate actual counter roles and explicit additive total\")\n    check(d[\"self\"][\"maxrss_before\"] == 100 and d[\"self\"][\"maxrss_after\"] == 110\n          and \"delta\" not in d[\"self\"][\"maxrss_interpretation\"].split(\";\")[0],\n          \"raw cumulative maxrss endpoints do not become a sample peak\")\n    cases = []\n    x = copy.deepcopy(after); x[\"monotonic_ns\"] = \"9007199254740992999\"\n    cases.append((x, \"negative wall duration\"))\n    x = copy.deepcopy(after); x[\"monotonic_ns\"] = 9007199254865993000\n    cases.append((x, \"numeric clock instead of exact decimal string\"))\n    x = copy.deepcopy(after); x[\"monotonic_ns\"] = \"09007199254865993000\"\n    cases.append((x, \"noncanonical decimal clock\"))\n    x = copy.deepcopy(after); x[\"self\"][\"ru_utime\"] = float(\"nan\")\n    cases.append((x, \"nonfinite CPU counter\"))\n    x = copy.deepcopy(after); x[\"self\"][\"ru_utime\"] = 0.5\n    cases.append((x, \"decreasing own CPU counter\"))\n    x = copy.deepcopy(after); x[\"waited_children\"][\"ru_stime\"] = 2.0\n    cases.append((x, \"decreasing waited-child CPU counter\"))\n    x = copy.deepcopy(after); x[\"self\"][\"ru_minflt\"] = -1\n    cases.append((x, \"negative resource count\"))\n    x = copy.deepcopy(after); x[\"pid\"] = 18\n    cases.append((x, \"different observer process\"))\n    x = copy.deepcopy(after); x[\"thread_count\"] = 2\n    cases.append((x, \"concurrent measurement thread\"))\n    x = copy.deepcopy(after); del x[\"self\"][\"ru_nivcsw\"]\n    cases.append((x, \"missing raw resource field\"))\n    for point, name in cases:\n        refuse(lambda point=point: M.delta(before, point), name)\n    host = dict(system={\"system\": \"CONTROL_NOT_AN_ACTUAL_HOST\"}, python=\"3.12\",\n                python_implementation=\"CPython\", boot_id=\"CONTROL\", cpu_affinity=[0],\n                cpu_count=1, monotonic_clock={\"monotonic\": True}, load_average=[0, 0, 0])\n    def sample(name, value):\n        return dict(accepted=True, phase=\"CONTROL_ONLY\", variant=name,\n                    host_before=host, host_after=host, delta=value)\n    dd = copy.deepcopy(d)\n    dd[\"wall_seconds\"] *= 2\n    for who in (\"self\", \"waited_children\"):\n        dd[who][\"cpu_seconds\"] *= 2\n    dd[\"observer_plus_waited_children_cpu_seconds\"] *= 2\n    pair = M.describe_pair(sample(\"main3884\", d), sample(\"main3908\", dd))\n    check(pair[\"comparisons\"][\"wall_seconds\"][\"candidate_over_baseline\"] == 2\n          and pair[\"faster_conclusion\"] is False\n          and pair[\"statistical_significance_assessed\"] is False,\n          \"one observed ratio never declares statistical significance or faster qualification\")\n    zero = copy.deepcopy(d); zero[\"wall_seconds\"] = 0.0\n    check(M.describe_pair(sample(\"main3884\", zero), sample(\"main3908\", d))[\"comparisons\"]\n          [\"wall_seconds\"][\"candidate_over_baseline\"] is None,\n          \"undefined ratio has no invented finite value\")\n    other = sample(\"main3908\", d); other[\"accepted\"] = False\n    refuse(lambda: M.describe_pair(sample(\"main3884\", d), other), \"failed original process has no comparison ratio\")\n    other = sample(\"main3908\", d); other[\"host_after\"] = dict(host, cpu_affinity=[1])\n    refuse(lambda: M.describe_pair(sample(\"main3884\", d), other), \"changed CPU affinity\")\n    class NoRead:\n        def read(self, *args):\n            raise AssertionError(\"disabled prerequisite must not read a fabricated actual receipt\")\n    disabled = dict(contract, execution_enabled=False)\n    refuse(lambda: R.activation(NoRead(), disabled), \"disabled profile refuses before receipt access\")\n    missing = dict(contract, execution_enabled=True, required_current_behavior_qualification=None)\n    refuse(lambda: R.activation(NoRead(), missing), \"missing actual original48 qualification refuses before native\")\n    with tempfile.TemporaryDirectory(prefix=\"main3908-performance-source-controls-\") as temp:\n        root = Path(temp); (root / \"observations\").mkdir()\n        class FakeMetrics:\n            def __init__(self, fail_after=False):\n                self.events=[]; self.calls=0; self.fail_after=fail_after\n            def host(self):\n                self.events.append(\"host\"); return host\n            def snapshot(self):\n                self.calls += 1; self.events.append(\"counter\")\n                if self.calls == 2 and self.fail_after:\n                    raise ValueError(\"CONTROL_AFTER_COUNTER_FAILURE\")\n                return before if self.calls == 1 else after\n            def same_machine(self, left, right):\n                return M.same_machine(left, right)\n            def delta(self, left, right):\n                return M.delta(left, right)\n        fake = FakeMetrics()\n        def action():\n            fake.events.append(\"action\"); return 7\n        def verify(value):\n            fake.events.append(\"verify\"); C.need(value == 7, \"control returned value\"); return {\"control\": True}\n        row = R.observe(fake, \"main3884\", \"control-success\", root, action, verify)\n        check(row[\"accepted\"] is True and fake.events ==\n              [\"host\", \"counter\", \"action\", \"counter\", \"host\", \"verify\"],\n              \"both real boundary callbacks surround the unchanged action exactly once\")\n        fake = FakeMetrics(fail_after=True)\n        def fail_action():\n            raise ValueError(\"CONTROL_PRIMARY_ACTION_FAILURE\")\n        row = R.observe(fake, \"main3908\", \"control-double-failure\", root, fail_action, verify)\n        check(row[\"accepted\"] is False and \"CONTROL_PRIMARY_ACTION_FAILURE\" in row[\"complete_failure\"]\n              and \"CONTROL_AFTER_COUNTER_FAILURE\" in row[\"measurement_failure\"],\n              \"primary process failure survives a separate after-counter failure\")\n        fake = FakeMetrics()\n        def fail_verify(value):\n            raise ValueError(\"CONTROL_FULL_ORIGINAL_PREDICATE_FAILURE\")\n        row = R.observe(fake, \"main3884\", \"control-verify-failure\", root, lambda: 7, fail_verify)\n        check(row[\"accepted\"] is False and row[\"action_returned\"] is True\n              and \"CONTROL_FULL_ORIGINAL_PREDICATE_FAILURE\" in row[\"verification_failure\"],\n              \"a returned process is not accepted before full functional verification\")\n    # These are actual OS-counter interface checks only, not native/application timing samples.\n    first, second = M.snapshot(), M.snapshot()\n    observed = M.delta(first, second)\n    check(first[\"pid\"] == second[\"pid\"] and int(observed[\"wall_nanoseconds\"]) >= 0,\n          \"CPython on the actual runner supplies the complete OS-counter API\")\n    return dict(control_count=len(passed), complete_controls=passed,\n                controls_are_native_or_application_samples=False,\n                synthetic_control_host_is_actual_evidence=False,\n                actual_counter_interface_endpoints={\"before\":first, \"after\":second},\n                original_native_executed=False, original_application_executed=False,\n                Torch_executed=False, performance_measured=False)\n\n\ndef main():\n    C.environment()\n    parser = argparse.ArgumentParser(allow_abbrev=False)\n    parser.add_argument(\"--output\", type=Path, required=True)\n    parser.add_argument(\"--contract-sha256\", required=True)\n    args = parser.parse_args()\n    output = args.output.absolute()\n    C.need(not output.exists() and output.parent.resolve(strict=True) == output.parent,\n           \"fresh canonical finite-source-control report\")\n    output.mkdir()\n    inputs = C.Inputs()\n    report = dict(schema=\"heptatorch.main3908.performance-source-check.v1\",\n                  status=\"FAIL_OR_INCOMPLETE\", performance_measured=False,\n                  native_executed=False, application_executed=False, Torch_executed=False)\n    try:\n        raw = inputs.read(HERE / \"contract.json\")\n        C.need(C.identity(raw)[\"sha256\"] == args.contract_sha256,\n               \"complete source-control contract pin\")\n        contract = C.decode(raw)\n        C.need(contract[\"schema\"] == \"heptatorch.main3908.same-host-performance-contract.v1\"\n               and contract[\"original_components_modified\"] is False\n               and contract[\"sampling\"][\"samples_per_variant\"] == 1\n               and contract[\"sampling\"][\"warmup_runs\"] == 0,\n               \"explicit bounded source-only performance preparation\")\n        trees = {}\n        for name, pin in contract[\"local_inputs\"].items():\n            path = C.relative(HERE, name); body = inputs.read(path, pin)\n            if path.suffix == \".py\":\n                compile(body, str(path), \"exec\", dont_inherit=True, optimize=0)\n                trees[str(path)] = ast.parse(body, filename=str(path))\n        for name, pin in contract[\"repository_inputs\"].items():\n            path = C.relative(ROOT, name); body = inputs.read(path, pin)\n            if path.suffix == \".py\":\n                compile(body, str(path), \"exec\", dont_inherit=True, optimize=0)\n                trees[str(path)] = ast.parse(body, filename=str(path))\n        for name, item in contract[\"variants\"].items():\n            native_path = C.relative(ROOT, item[\"native_namespace\"])\n            app_path = C.relative(ROOT, item[\"application_namespace\"])\n            native = C.decode(inputs.read(native_path / \"contract.json\", item[\"native_contract\"]))\n            app = C.decode(inputs.read(app_path / \"contract.json\", item[\"application_contract\"]))\n            C.need(native[\"candidate\"] == app[\"source\"] == item[\"source\"]\n                   and native[\"compiler\"] == contract[\"compiler\"]\n                   and native[\"linker\"] == contract[\"linker\"]\n                   and native[\"Owner_source\"] == app[\"Owner_source\"] == contract[\"Owner_source\"]\n                   and native[\"limits\"] == contract[\"native_limits\"]\n                   and native[\"source_partition_limits\"] == contract[\"source_partition_limits\"]\n                   and app[\"original_resource_limits\"] == contract[\"application_resource_limits\"]\n                   and app[\"combined_expected_populations\"][\"both_images\"] == contract[\"expected_populations\"],\n                   \"complete whole original component contracts and unchanged budgets\")\n            functions = {node.name:node for node in trees[str(native_path/\"run.py\")].body\n                         if isinstance(node, ast.FunctionDef)}\n            C.need([a.arg for a in functions[\"execute\"].args.args] ==\n                   [\"phase\", \"root\", \"base\", \"upstream\", \"contract\"],\n                   \"actual complete original native execute API\")\n            original = {node.name:node for node in trees[str(app_path/\"controller.py\")].body\n                        if isinstance(node, ast.FunctionDef)}\n            C.need(original[\"main\"].args.args == [], \"actual original application main API\")\n        left = C.relative(ROOT, contract[\"variants\"][\"main3884\"][\"application_namespace\"])\n        right = C.relative(ROOT, contract[\"variants\"][\"main3908\"][\"application_namespace\"])\n        for name in contract[\"shared_fixture_paths\"]:\n            C.need(inputs.read(left / name) == inputs.read(right / name),\n                   \"complete byte-identical original fixture: \" + name)\n        M = inputs.module(HERE / \"metrics.py\", \"main3908_performance_source_metrics\",\n                          contract[\"local_inputs\"][\"metrics.py\"])\n        R = inputs.module(HERE / \"run.py\", \"main3908_performance_source_driver\",\n                          contract[\"local_inputs\"][\"run.py\"])\n        report[\"finite_controls\"] = controls(M, R, contract)\n        report[\"complete_bound_inputs\"] = inputs.finish()\n        report[\"compiled_complete_python_sources\"] = sorted(trees)\n        report[\"contract\"] = C.identity(raw)\n        report[\"execution_enabled\"] = contract[\"execution_enabled\"]\n        report.update(status=\"PASS_COMPLETE_PERFORMANCE_SOURCE_AND_FINITE_PROTOCOL_CONTROLS_ONLY\",\n                      qualification=\"SOURCE_ONLY_NOT_NATIVE_OR_PERFORMANCE\")\n    except BaseException:\n        import traceback\n        report[\"complete_failure\"] = traceback.format_exc()\n        raise\n    finally:\n        C.save(output / \"report.json\", report)\n        print(C.canonical({key:report.get(key) for key in\n              (\"status\",\"qualification\",\"performance_measured\",\"complete_failure\")}), flush=True)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+    "tools/current_runtime/main3908_performance_v1/README.md": "# Same-host observations for original3884 and call-forwarder3908\n\nThis is an independent, disabled performance profile. It does not change either HIA source, any original native/application controller, the Owner, a fixture, a comparator, a supervisor, or an existing workflow.\n\nThe profile may be activated only after the complete original3908 double-cold and 48 × 2 application reports have been received and independently qualified. The official success of run50545500536 is an observed prerequisite event, not this complete host qualification. The preparation contract has execution_enabled=false and required_current_behavior_qualification=null. The separate source-control job compiles fixed files and exercises finite protocol controls; it does not build or execute a native image.\n\n## Fixed comparison\n\nThe baseline is the full original3884 source, 12,706,504 bytes / d6dd286c47414d25e48b042fd69e1fe8ffcb1806d72fe0a1640e119c21b842d6. The candidate is the full3908 source, 12,839,315 bytes / b43c58aa8cda154755ad5843a3e66b0d113c68cb842ab9eff4ac794350910165. Their exact published native and application contracts are separate inputs.\n\nBoth use the complete compiler 729,088 bytes / b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f, the qualified streamed linker 454,656 bytes / 410f1890d5108d41ea212162fcee29b29ec084d38c348ed8bcf32e8f6f397196, and the unchanged Owner 26,483 bytes / 09274f88c68676e369501fbd3883a1799bea857786e6a962dfb8dfb4b177cc19. The compiler and both linker images are freshly produced by each original pipeline before the measurements. Their full executable bytes are compared across variants.\n\nThe baseline retains its original 40,265 external-call prediction and rejected strict <32768 source gate. Its original streamed-linker build remains a distinct baseline contract. The candidate retains 32,732 actual required relocation rows below the unchanged strict32768 gate, all original ELF/stack checks,64 objects, and its24 real forwarding functions. This profile does not convert the baseline prediction into a pass, increase a limit, or infer runtime cost from static call counts.\n\n## Samples and order\n\nThere is one complete double-cold observation per variant, each containing its original two independent builds. There is one complete48 × 2 application observation per variant. There are zero additional warmup runs. Preparation of the complete original source and qualified tools occurs before the timed cold observations.\n\nThe order is explicit and sequential:\n\n- Build observations: original3884, then3908.\n- Application observations:3908, then original3884.\n- Original final custody runs after the application attempts for both variants.\n\nEach application executes all original48 cases on both newly built images:96 case processes,768 cycles,18,880 snapshots,226,560 public-field comparisons and75,968 protocol frames. All three entire fixture files, historical reference bytes, zero-tolerance/signed-zero comparisons, negative cases, process cleanup and resource predicates remain in their original controllers. Historical reference restoration is included; Torch is not rerun.\n\nThe measurement is the elapsed duration of the entire original function call. The cold sample includes partitioning, compilation/linking and original verification. The application sample includes source/reference/image admission, actual original case processes, comparison and the original16 nested archive. Preparation is reported separately. Checkpoint output and the new outer receipt check occur outside the timed interval.\n\nThis initial profile does not provide repeated statistical samples or random order. There may be cache/order effects and unrelated host activity. Zero warmups does not imply an empty operating-system cache. The result reports observed ratios only; faster_conclusion and statistical_significance_assessed stay false. No isolated per-HIA-call cost is claimed.\n\n## Actual counters and original boundaries\n\nThe wrapper calls each original run.execute and controller.main in the same sequential CPython process. It preserves the actual complete GitHub environment used by the original outer controllers. The unchanged original supervisors still create their children with the original restricted PATH/LANG/LC_ALL environment and enforce the original PID/incarnation, EOF, deadline and cleanup rules.\n\nWall time uses two actual time.monotonic_ns endpoints stored as canonical decimal strings. resource.getrusage supplies complete before/after records for RUSAGE_SELF and RUSAGE_CHILDREN. The report separates observer CPU from terminated-and-waited child CPU and retains both raw records. It does not invent CPU measurements for individual old process rows that contain only elapsed_seconds. Memory maxrss values are raw cumulative OS high-water counters, not per-sample peaks or differences.\n\nThe same-host check records the actual Linux boot identity, uname, CPython version, affinity, CPU count, monotonic-clock properties and load average. Host identity/affinity must remain equal; load may change and is preserved. A primary process failure, counter failure and functional-verification failure are separate complete fields. Failed processes produce no accepted ratio.\n\nOriginal limits remain intact: each original outer phase1800s, toolchain phase600s, native tool120s, application observer child1200s, original resource group3600s, wire request/response120s and final EOF15s. Both original numeric resource contracts are compared in full, including8GiB startup disk,2GiB reserves,3GiB startup memory,4GiB group output and2s sampling. The new job retains360 minutes and the original8MiB stack setting. No original timed child is given a larger budget.\n\n## Source and workflow provenance\n\nThe executing performance workflow is captured separately from the original component workflow files. Original run.py still reads its declared workflow source exactly as before. Those files are pinned component provenance; the report never represents them as the workflow that executed this experiment. The actual GitHub context and complete performance workflow bytes are retained independently.\n\nAll source/component inputs are reread physically after the work. Both original final custody phases are attempted even if an application fails. The independent performance run has its own output root; no previous receipts are overwritten or reused as new observations.\n\n## Complete evidence\n\nThe archive wrapper calls the entire published bounded-window archive component without changing it. Its complete TAR includes the independent run, every measurement endpoint and all attempted files under both original native/application trees. Its original export selection is retained relative to this new root; reports not selected for inline transport remain in the complete TAR.\n\nThe original4MiB global inline refusal remains recorded, and each successor window still includes its complete indices within4MiB. The original16MiB file,64MiB selected,900,000-byte part,1MiB stream and16,384-character chunk limits remain unchanged. The new artifact upload also includes the complete raw performance tree and its preflight report alongside the archive directory. Thus an archive-stage failure cannot discard earlier attempted pipeline bytes. These upload paths are outside the timed interval. The full original artifact and all failures are uploaded even if a later transport step fails. A small performance-scope receipt identifies this distinct archive use; transport is never application or performance qualification.\n\n## Activation dependency\n\nActivation requires a separately published full host qualification, not an expected hash or summary. The contract must pin its complete prerequisite JSON and the complete original application report, host input, host program and host result. The prerequisite must bind the exact3908 source/Owner, received original bytes, all original numeric/resource predicates, complete96-case counts and an actually qualified image. The actual image is then rechecked against both new3908 cold builds.\n\nNo measured performance or new runtime qualification is claimed by this source package. The real counters, source controls and complete functional outcomes will come from a later explicitly activated CI job.\n",
+    "tools/current_runtime/main3908_performance_v1/contract.json": "{\n  \"Owner_source\": {\n    \"bytes\": 26483,\n    \"sha256\": \"09274f88c68676e369501fbd3883a1799bea857786e6a962dfb8dfb4b177cc19\"\n  },\n  \"application_executed\": false,\n  \"application_resource_limits\": {\n    \"disk_reserve_bytes\": 2147483648,\n    \"group_output_cap_bytes\": 4294967296,\n    \"memory_reserve_bytes\": 2147483648,\n    \"sample_interval_seconds\": 2,\n    \"schema\": \"heptatorch.f32-triple3410.paired-resource.v1\",\n    \"startup_disk_bytes\": 8589934592,\n    \"startup_memory_bytes\": 3221225472,\n    \"stop_before_group_bytes\": 3758096384,\n    \"timeout_seconds\": 3600\n  },\n  \"archive_component\": {\n    \"complete_TAR_scope\": \"Every file beneath the independent performance root, including both complete original native and application output trees.\",\n    \"identity\": {\n      \"bytes\": 34216,\n      \"sha256\": \"e0a155e69beb85f5ccd3ffb75f17c246423c293b35f09c65c0bcb094844e64f5\"\n    },\n    \"inline_scope\": \"The unchanged original export selection relative to this performance root; the full archive separately retains all other bodies.\",\n    \"max_windows\": 64,\n    \"native_contract_path\": \"tools/current_runtime/main3884_call_forwarders_native_v1/contract.json\",\n    \"old_global_cap_changed\": false,\n    \"old_global_cap_refusal_reclassified\": false,\n    \"path\": \"tools/current_runtime/main3908_original48_application_gate_v1/archive_windows.py\",\n    \"raw_part_bytes\": 900000,\n    \"raw_stream_bytes\": 1048576,\n    \"transport_contract\": {\n      \"bytes\": 25016,\n      \"sha256\": \"38771d616c955a413ba101ce25e3163942f8f0e875e33000448602e0e3d860ba\"\n    },\n    \"transport_contract_path\": \"tools/current_runtime/main3908_original48_application_gate_v1/contract.json\",\n    \"whole_file_bytes\": 16777216,\n    \"whole_selected_bytes\": 67108864,\n    \"window_encoded_character_cap\": 4194304\n  },\n  \"baseline_commit\": \"6c31c2b753f923276a2e9138709f6cb3974bcfda\",\n  \"budgets\": {\n    \"application_observer_child_seconds\": 1200,\n    \"finish_EOF_seconds\": 15,\n    \"job_timeout_minutes\": 360,\n    \"metadata_file_read_bytes\": 67108864,\n    \"native_tool_seconds\": 120,\n    \"original_resource_group_seconds\": 3600,\n    \"outer_phase_seconds\": 1800,\n    \"request_response_seconds\": 120,\n    \"toolchain_phase_seconds\": 600\n  },\n  \"compiler\": {\n    \"bytes\": 729088,\n    \"sha256\": \"b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f\"\n  },\n  \"execution_enabled\": false,\n  \"expected_finite_CPython_protocol_controls\": 23,\n  \"expected_populations\": {\n    \"cases\": 96,\n    \"cycles\": 768,\n    \"fields\": 226560,\n    \"frames\": 75968,\n    \"snapshots\": 18880\n  },\n  \"historical_reference_commit\": \"b9fce978e015a616e846d98bddafaba52b2df14b\",\n  \"linker\": {\n    \"bytes\": 454656,\n    \"sha256\": \"410f1890d5108d41ea212162fcee29b29ec084d38c348ed8bcf32e8f6f397196\"\n  },\n  \"local_inputs\": {\n    \"README.md\": {\n      \"bytes\": 8290,\n      \"sha256\": \"eb886577881e34f9e0614c2b7e5afc1204334e7e2e48e46f67ada8f99f19c77a\"\n    },\n    \"archive.py\": {\n      \"bytes\": 5583,\n      \"sha256\": \"e97452f9e1bc969db98384ae38f6bcbcd8330f421342200a9d763e32e4cb8a17\"\n    },\n    \"check_source.py\": {\n      \"bytes\": 14288,\n      \"sha256\": \"8f157d25bc17ace77a1d6dd63bcc95c6f7befa21e2267e5b63df9c51e1593100\"\n    },\n    \"metrics.py\": {\n      \"bytes\": 6618,\n      \"sha256\": \"837821d7459f033005e3c36351615894a5fccd671ee49c5e502b63852e91f7bc\"\n    },\n    \"run.py\": {\n      \"bytes\": 26148,\n      \"sha256\": \"36e3abec3ce66965c775105d25fb5b472887a67afba99bc745dc7be9e62efd02\"\n    }\n  },\n  \"namespace\": \"tools/current_runtime/main3908_performance_v1\",\n  \"native_executed\": false,\n  \"native_limits\": {\n    \"blocks\": 2560,\n    \"blocks_per_function\": 256,\n    \"functions\": 256,\n    \"image_bytes\": 16777216,\n    \"instructions\": 8192,\n    \"link_bytes\": 33554432,\n    \"object_bytes\": 1048576,\n    \"objects\": 64,\n    \"parameters\": 16,\n    \"results\": 3,\n    \"source_bytes\": 1048576,\n    \"stack_bytes\": 8388608,\n    \"stack_path_bytes\": 8384512,\n    \"stack_reserve_bytes\": 4096\n  },\n  \"observed_current_behavior_pending_complete_host_receipt\": {\n    \"activation_allowed_from_this_row\": false,\n    \"complete_host_qualification_received\": false,\n    \"head_sha\": \"d55c09edd8c77e1924d14a832266094072d8769e\",\n    \"job_id\": 155962646572,\n    \"official_summary_received_from_root\": true,\n    \"run_id\": 50545500536\n  },\n  \"original_components_modified\": false,\n  \"performance_measured\": false,\n  \"preparation_publication\": \"d55c09edd8c77e1924d14a832266094072d8769e\",\n  \"qualification\": \"SOURCE_ONLY_HOLD_ACTUAL_ORIGINAL48_RECEIPT\",\n  \"repository_inputs\": {\n    \".github/workflows/hia-main3884-call-forwarders-native.yml\": {\n      \"bytes\": 123970,\n      \"sha256\": \"d826965d159d4bd882226579c44f3e14bcbf8a36db0a6bf99aa4112d8847fa9a\"\n    },\n    \".github/workflows/hia-main3884-step64-native.yml\": {\n      \"bytes\": 107150,\n      \"sha256\": \"9696c67f80132146f4d43fcef39ef39e819ba44b5800d8e748948b29d8e24701\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/README.md\": {\n      \"bytes\": 5457,\n      \"sha256\": \"c725314db5ac3c4256a467446397a6d3a38994073d1d516a13f606fc29dfd39d\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/basis-resource.py\": {\n      \"bytes\": 7709,\n      \"sha256\": \"20b20146ed9bd14c3ebf2f82fe5dd0ac8ecfaa80d8bd3c21994a4ab673a71aa3\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/basis-supervisor.py\": {\n      \"bytes\": 9586,\n      \"sha256\": \"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/build_admission.py\": {\n      \"bytes\": 11382,\n      \"sha256\": \"38ee397dc30f474ab975d91851436e6dfc93858fbf197216a472e8dd2c3b3b40\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/check_source.py\": {\n      \"bytes\": 16673,\n      \"sha256\": \"c7a687176826a64c25515bb0f7628ba851ae7ec4b85a56f5616006e3c2f79832\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/common.py\": {\n      \"bytes\": 3798,\n      \"sha256\": \"03816bf5112209761911e89a19adac391d568965d0f57988ce9181d5452a99c9\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/contract.json\": {\n      \"bytes\": 149087,\n      \"sha256\": \"bb4044ce766a93ec6dffb152446c36e2a1e01185ebdccd0caa84be31c65ef322\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/controller.py\": {\n      \"bytes\": 22064,\n      \"sha256\": \"e6030643f1e6ad83121691dad57ae429e53f8fe3baf6a611f8f11c213c9dbb63\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/f32step16/cases.json\": {\n      \"bytes\": 58691,\n      \"sha256\": \"546f02450f64bb9a761db8aacf03aaae820d07bb520d21924ff1bb5db467e9ea\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/f32step16/compare_component.py\": {\n      \"bytes\": 7900,\n      \"sha256\": \"59705ae64464b0a4031d65f8434707d4144cd79dcf8e3a780c27785c8664070e\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/f32step16/historical-source-lock.json\": {\n      \"bytes\": 7702,\n      \"sha256\": \"62a7f790617b7e3cf690d8c18395e61b1770244fb271f1f8e5d7065e6b89dd45\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/f32step16/native.py\": {\n      \"bytes\": 19097,\n      \"sha256\": \"e29fdf01cdc543acb46a3832ae4c755a6641353ee44e217924271d81ae9b9d62\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/f32step16/public_wire.py\": {\n      \"bytes\": 8160,\n      \"sha256\": \"506b327e0c9daf03703072f86811553055d63a5346a1cdf91007c4483545bfa5\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/f32step16/reader.py\": {\n      \"bytes\": 62144,\n      \"sha256\": \"a901d18ff29dd9c4ef5ba111b17e80d99b8c696408f9f719c44ca643c066e4d3\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/f32step16/source-lock.json\": {\n      \"bytes\": 1228,\n      \"sha256\": \"170e2cf476ace583795d46713e2a1523e01e8a23d2f0fc186b1d6716dbd05b26\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/f64step16/cases.json\": {\n      \"bytes\": 59298,\n      \"sha256\": \"052e9d9cacf2187b60041ed54c56e03ed464a921bd3540c6dfe525dd41a62e1e\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/f64step16/compare_component.py\": {\n      \"bytes\": 7874,\n      \"sha256\": \"fa833635549e8bf90970df98dd60f57de990ac8476ef900eb344614fd81a714a\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/f64step16/historical-source-lock.json\": {\n      \"bytes\": 5397,\n      \"sha256\": \"179e483eb3b7ea57e6d013733fa5e3810aaa4900bd758bf1cea126198044b591\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/f64step16/native.py\": {\n      \"bytes\": 19031,\n      \"sha256\": \"4fdeb8b3c0cdfeb96057d274393b9d6e8313822394369e5d72bbf7415a4f8e0a\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/f64step16/public_wire.py\": {\n      \"bytes\": 8160,\n      \"sha256\": \"506b327e0c9daf03703072f86811553055d63a5346a1cdf91007c4483545bfa5\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/f64step16/reader.py\": {\n      \"bytes\": 62094,\n      \"sha256\": \"4f0d896f56ce3b1a2c3e9b687438b98e618d7b42095980d21d83427e9488c547\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/f64step16/source-lock.json\": {\n      \"bytes\": 1222,\n      \"sha256\": \"533e33d31e120780d752222a24f84adf857fec2167797c168b276ad4c2f1b623\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/forwarder-source-derivation.json\": {\n      \"bytes\": 886982,\n      \"sha256\": \"37bee217d039e20393447d465fe72b6855940cf45876c06bd900dc182fbd590e\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/historical-inputs.json\": {\n      \"bytes\": 50114,\n      \"sha256\": \"5103c8eaee4f06e4229a03e3e19b3fd5035aa4e2ab2e01fa1ef329d413c177fe\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/observe_resource.py\": {\n      \"bytes\": 8914,\n      \"sha256\": \"8dfb2cd2d7e4430cfaeda924bf311d57ec6fd1a300006e041017bc58416d5c5b\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/original16-source-provenance.json\": {\n      \"bytes\": 230048,\n      \"sha256\": \"1b946b7d50670a774702025637f58cbd500449b59046a471bb311e5d867147a4\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/original16/README.md\": {\n      \"bytes\": 2025,\n      \"sha256\": \"9f3aa7264a7dfabe34ca8857cc882e7cd6dc3dcb4be5138df7ae1d70e4695aa3\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/original16/archive.py\": {\n      \"bytes\": 5494,\n      \"sha256\": \"7a51821278a49658e865146b9da7fb16bb78d15ea304cc401fba20db14985672\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/original16/basis-resource.py\": {\n      \"bytes\": 7709,\n      \"sha256\": \"20b20146ed9bd14c3ebf2f82fe5dd0ac8ecfaa80d8bd3c21994a4ab673a71aa3\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/original16/basis-supervisor.py\": {\n      \"bytes\": 9586,\n      \"sha256\": \"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/original16/build_admission.py\": {\n      \"bytes\": 14003,\n      \"sha256\": \"49c2d70a0717390430794763c296eda072c108c5bff00e23288747a758441cf8\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/original16/cases.json\": {\n      \"bytes\": 50144,\n      \"sha256\": \"df2acae232d181da2bf6d40c51de05d15f662c472edfd8ec7fb3fb3910ec1e55\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/original16/compare.py\": {\n      \"bytes\": 49558,\n      \"sha256\": \"bc1d172e439dd392e6c2d1461aa9eeb416ca48862669054cc32cf8c2122d83bd\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/original16/contract.json\": {\n      \"bytes\": 63007,\n      \"sha256\": \"82c2fa4ab2f0e228e6049c4a6b37e2486f8c4b5add954fa47f391a346a38c680\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/original16/controller.py\": {\n      \"bytes\": 13762,\n      \"sha256\": \"da6aceb56bc0e4c953f26759dfbab6e0c2d58a08e6db7c1482d9d40a8ce1e426\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/original16/native.py\": {\n      \"bytes\": 17044,\n      \"sha256\": \"1bce2176cf16f6eff183c05144e680ff90904d4d8561d0932102966901bae178\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/original16/public_wire.py\": {\n      \"bytes\": 8001,\n      \"sha256\": \"718eb838bd5ad27dde5648963e42de51dfbd54ba37b5b205a746a76e797d6151\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/original16/reference-observed/actual-provenance/adam-default-step-report.json\": {\n      \"bytes\": 2234928,\n      \"sha256\": \"afa35abf595e9ad5589265211a93e7f75bfc0891a93f1a2802fc986ebd5923b1\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/original16/reference-observed/actual-provenance/report.json\": {\n      \"bytes\": 17313,\n      \"sha256\": \"223aa833f62feb8b941671f45d02cf823d4930e5ef551615d2e07777367c0dc6\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/original16/reference-observed/process/request-intent.json\": {\n      \"bytes\": 676,\n      \"sha256\": \"2a73f3ade8f5d6ec8156e25f9ea7933a07ef4c13670e2f6fd62d7121b505845a\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/original16/reference-observed/process/runner.json\": {\n      \"bytes\": 1349,\n      \"sha256\": \"084d38614328bbf87e8071f777337fe9a98056a3604a7f05740ba5d6fcf4eade\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/original16/reference-observed/process/runner.stderr\": {\n      \"bytes\": 0,\n      \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/original16/reference-observed/process/runner.stdout\": {\n      \"bytes\": 230,\n      \"sha256\": \"471eb3f548c90a8c325f6f6be8b2af8af2d947ccccfab84afeb5c6c936bb7053\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/original16/reference-observed/report.json\": {\n      \"bytes\": 21790,\n      \"sha256\": \"6ce158446c010a693278f85c88697ee989d89cef228d9f3bcae8696a77aabcbe\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/original16/reference-source/collect.py\": {\n      \"bytes\": 5138,\n      \"sha256\": \"f3cb6af0898557762d9288f78383c2da2c40bc02c2a430f8135e82462bb58810\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/original16/reference-source/contract.json\": {\n      \"bytes\": 2847,\n      \"sha256\": \"0261d144cea88b5ce99745226d9ac24249709ce018799a8d9f53a7b9523afd30\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/original16/reference-source/driver.py\": {\n      \"bytes\": 7268,\n      \"sha256\": \"cac25ca549032e9313ec365397480fb5ae825353830874ae1e5160dfa3478627\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/original16/reference-source/run_reference.py\": {\n      \"bytes\": 8687,\n      \"sha256\": \"5a58168bc2c038bcde4b3ffe6278b5c8e1cff7e57abfa385a64d7558601371f6\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/original16/reference-source/source-index.json\": {\n      \"bytes\": 2708,\n      \"sha256\": \"eb90e9fc720ce47840aeb3d936481b146fc5127b2158ba52481c29aef8067821\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/original16/run_native.py\": {\n      \"bytes\": 7035,\n      \"sha256\": \"46da0f249e3fa103787916c8a6153360eed907d821c02f9f0bd2491b6ffd13f8\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/original16_source.py\": {\n      \"bytes\": 6455,\n      \"sha256\": \"737a78d00b3d01aaf015a84d0e4d9de0c6fe52ecbf57a532cbd277e971ca55e7\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/reference.py\": {\n      \"bytes\": 10784,\n      \"sha256\": \"8c92b2d8118e3a9dad09af149b0bf9698ad4480379ef9ecdcacea13e0149eacc\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/run_native.py\": {\n      \"bytes\": 8099,\n      \"sha256\": \"8e92e2e78683affc5a36599396fb1d6a47f375d85624a2cbfa159580006f31be\"\n    },\n    \"tests/main3884_call_forwarders_public48_v1/source-provenance.json\": {\n      \"bytes\": 300492,\n      \"sha256\": \"8512b4c23eae36897e71f68afc416424eace14c953ae5fbdeefaff8d6d28f9c8\"\n    },\n    \"tests/main3884_step64_public16x2_v1/README.md\": {\n      \"bytes\": 5841,\n      \"sha256\": \"e411fa24778c98a6eb34b714c9d6c7003319322ad7f5b7893f744ead4320aafc\"\n    },\n    \"tests/main3884_step64_public16x2_v1/basis-resource.py\": {\n      \"bytes\": 7709,\n      \"sha256\": \"20b20146ed9bd14c3ebf2f82fe5dd0ac8ecfaa80d8bd3c21994a4ab673a71aa3\"\n    },\n    \"tests/main3884_step64_public16x2_v1/basis-supervisor.py\": {\n      \"bytes\": 9586,\n      \"sha256\": \"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523\"\n    },\n    \"tests/main3884_step64_public16x2_v1/build_admission.py\": {\n      \"bytes\": 10742,\n      \"sha256\": \"94b7e72d0daf1c935ecac43d8d074e934cefeb71ad551876a38a901712d966af\"\n    },\n    \"tests/main3884_step64_public16x2_v1/check_source.py\": {\n      \"bytes\": 9836,\n      \"sha256\": \"0745f47bfa575b228544066e177eef5b115cb2653ec1a9fe9ce4ca949f4c7ee4\"\n    },\n    \"tests/main3884_step64_public16x2_v1/common.py\": {\n      \"bytes\": 3800,\n      \"sha256\": \"ef45d278ef8b51f421ff40d4619df8af7d91ebabc9ef9c26e989d8272b977d23\"\n    },\n    \"tests/main3884_step64_public16x2_v1/contract.json\": {\n      \"bytes\": 117671,\n      \"sha256\": \"91bbcd23813d5f79d6b839eec971f1adc0ca8c6b259e95e048fe97fe20097a79\"\n    },\n    \"tests/main3884_step64_public16x2_v1/controller.py\": {\n      \"bytes\": 22044,\n      \"sha256\": \"88313495fab9f120f0747a50451472ab7b154cdd73de5065659fb6d6a15e1edb\"\n    },\n    \"tests/main3884_step64_public16x2_v1/f32step16/cases.json\": {\n      \"bytes\": 58691,\n      \"sha256\": \"546f02450f64bb9a761db8aacf03aaae820d07bb520d21924ff1bb5db467e9ea\"\n    },\n    \"tests/main3884_step64_public16x2_v1/f32step16/compare_component.py\": {\n      \"bytes\": 7900,\n      \"sha256\": \"59705ae64464b0a4031d65f8434707d4144cd79dcf8e3a780c27785c8664070e\"\n    },\n    \"tests/main3884_step64_public16x2_v1/f32step16/historical-source-lock.json\": {\n      \"bytes\": 7702,\n      \"sha256\": \"62a7f790617b7e3cf690d8c18395e61b1770244fb271f1f8e5d7065e6b89dd45\"\n    },\n    \"tests/main3884_step64_public16x2_v1/f32step16/native.py\": {\n      \"bytes\": 19097,\n      \"sha256\": \"cb365cbacc1905a223b2fc5991d72ce111ea7445fa0ace24bf4889d9578d9b61\"\n    },\n    \"tests/main3884_step64_public16x2_v1/f32step16/public_wire.py\": {\n      \"bytes\": 8160,\n      \"sha256\": \"506b327e0c9daf03703072f86811553055d63a5346a1cdf91007c4483545bfa5\"\n    },\n    \"tests/main3884_step64_public16x2_v1/f32step16/reader.py\": {\n      \"bytes\": 62144,\n      \"sha256\": \"a901d18ff29dd9c4ef5ba111b17e80d99b8c696408f9f719c44ca643c066e4d3\"\n    },\n    \"tests/main3884_step64_public16x2_v1/f32step16/source-lock.json\": {\n      \"bytes\": 1228,\n      \"sha256\": \"0e1e236acdc97b197a1d5feab601566fd792acc021d8572a96e85a18e65d8514\"\n    },\n    \"tests/main3884_step64_public16x2_v1/f64step16/cases.json\": {\n      \"bytes\": 59298,\n      \"sha256\": \"052e9d9cacf2187b60041ed54c56e03ed464a921bd3540c6dfe525dd41a62e1e\"\n    },\n    \"tests/main3884_step64_public16x2_v1/f64step16/compare_component.py\": {\n      \"bytes\": 7874,\n      \"sha256\": \"fa833635549e8bf90970df98dd60f57de990ac8476ef900eb344614fd81a714a\"\n    },\n    \"tests/main3884_step64_public16x2_v1/f64step16/historical-source-lock.json\": {\n      \"bytes\": 5397,\n      \"sha256\": \"179e483eb3b7ea57e6d013733fa5e3810aaa4900bd758bf1cea126198044b591\"\n    },\n    \"tests/main3884_step64_public16x2_v1/f64step16/native.py\": {\n      \"bytes\": 19031,\n      \"sha256\": \"9f85519a1a67031eafe1b730e4e498ce9c2dd2c09bfb5f88327a8b528ffb7470\"\n    },\n    \"tests/main3884_step64_public16x2_v1/f64step16/public_wire.py\": {\n      \"bytes\": 8160,\n      \"sha256\": \"506b327e0c9daf03703072f86811553055d63a5346a1cdf91007c4483545bfa5\"\n    },\n    \"tests/main3884_step64_public16x2_v1/f64step16/reader.py\": {\n      \"bytes\": 62094,\n      \"sha256\": \"4f0d896f56ce3b1a2c3e9b687438b98e618d7b42095980d21d83427e9488c547\"\n    },\n    \"tests/main3884_step64_public16x2_v1/f64step16/source-lock.json\": {\n      \"bytes\": 1222,\n      \"sha256\": \"d205571467b50cfed2119b32c36074ec10afdcfabf8a499f3e0e26deff159a9e\"\n    },\n    \"tests/main3884_step64_public16x2_v1/historical-inputs.json\": {\n      \"bytes\": 50114,\n      \"sha256\": \"5103c8eaee4f06e4229a03e3e19b3fd5035aa4e2ab2e01fa1ef329d413c177fe\"\n    },\n    \"tests/main3884_step64_public16x2_v1/observe_resource.py\": {\n      \"bytes\": 8914,\n      \"sha256\": \"ab238b618f6a0ba1f258334d03430a635f9b024122defbff71d37410b882376e\"\n    },\n    \"tests/main3884_step64_public16x2_v1/original16-source-provenance.json\": {\n      \"bytes\": 230048,\n      \"sha256\": \"1b946b7d50670a774702025637f58cbd500449b59046a471bb311e5d867147a4\"\n    },\n    \"tests/main3884_step64_public16x2_v1/original16/README.md\": {\n      \"bytes\": 1833,\n      \"sha256\": \"b3242e35fcc57bb622040d061e8adb518ea0e818f07bf97b60130f618419ae3a\"\n    },\n    \"tests/main3884_step64_public16x2_v1/original16/archive.py\": {\n      \"bytes\": 5494,\n      \"sha256\": \"8d00da4ce71394876e6b2ed37a5c7510aad2872378f54510d98fe996f0865185\"\n    },\n    \"tests/main3884_step64_public16x2_v1/original16/basis-resource.py\": {\n      \"bytes\": 7709,\n      \"sha256\": \"20b20146ed9bd14c3ebf2f82fe5dd0ac8ecfaa80d8bd3c21994a4ab673a71aa3\"\n    },\n    \"tests/main3884_step64_public16x2_v1/original16/basis-supervisor.py\": {\n      \"bytes\": 9586,\n      \"sha256\": \"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523\"\n    },\n    \"tests/main3884_step64_public16x2_v1/original16/build_admission.py\": {\n      \"bytes\": 13287,\n      \"sha256\": \"1180fa28b0fee478361bfc93e967ff43fdaf20b251681c4cb98446e2937f0515\"\n    },\n    \"tests/main3884_step64_public16x2_v1/original16/cases.json\": {\n      \"bytes\": 50144,\n      \"sha256\": \"df2acae232d181da2bf6d40c51de05d15f662c472edfd8ec7fb3fb3910ec1e55\"\n    },\n    \"tests/main3884_step64_public16x2_v1/original16/compare.py\": {\n      \"bytes\": 49558,\n      \"sha256\": \"a45a785e4250175847a4e16856f2d0d2a616ae92cc9380a2dd44fd983330cd97\"\n    },\n    \"tests/main3884_step64_public16x2_v1/original16/contract.json\": {\n      \"bytes\": 41445,\n      \"sha256\": \"a948026386a73ed16fa6f92bbb6e273a5eac5a4bc7a307858092349c123aab04\"\n    },\n    \"tests/main3884_step64_public16x2_v1/original16/controller.py\": {\n      \"bytes\": 13755,\n      \"sha256\": \"d7e110e2bc7572fd1c9e83941471148ba0b12f695466c71f4c2f22a2787a3ee6\"\n    },\n    \"tests/main3884_step64_public16x2_v1/original16/native.py\": {\n      \"bytes\": 17029,\n      \"sha256\": \"77d065113540c09a883b287b4643dc5b0ac2ebe7efb983990e4f4efa50ef01b6\"\n    },\n    \"tests/main3884_step64_public16x2_v1/original16/public_wire.py\": {\n      \"bytes\": 8001,\n      \"sha256\": \"718eb838bd5ad27dde5648963e42de51dfbd54ba37b5b205a746a76e797d6151\"\n    },\n    \"tests/main3884_step64_public16x2_v1/original16/reference-observed/actual-provenance/adam-default-step-report.json\": {\n      \"bytes\": 2234928,\n      \"sha256\": \"afa35abf595e9ad5589265211a93e7f75bfc0891a93f1a2802fc986ebd5923b1\"\n    },\n    \"tests/main3884_step64_public16x2_v1/original16/reference-observed/actual-provenance/report.json\": {\n      \"bytes\": 17313,\n      \"sha256\": \"223aa833f62feb8b941671f45d02cf823d4930e5ef551615d2e07777367c0dc6\"\n    },\n    \"tests/main3884_step64_public16x2_v1/original16/reference-observed/process/request-intent.json\": {\n      \"bytes\": 676,\n      \"sha256\": \"2a73f3ade8f5d6ec8156e25f9ea7933a07ef4c13670e2f6fd62d7121b505845a\"\n    },\n    \"tests/main3884_step64_public16x2_v1/original16/reference-observed/process/runner.json\": {\n      \"bytes\": 1349,\n      \"sha256\": \"084d38614328bbf87e8071f777337fe9a98056a3604a7f05740ba5d6fcf4eade\"\n    },\n    \"tests/main3884_step64_public16x2_v1/original16/reference-observed/process/runner.stderr\": {\n      \"bytes\": 0,\n      \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n    },\n    \"tests/main3884_step64_public16x2_v1/original16/reference-observed/process/runner.stdout\": {\n      \"bytes\": 230,\n      \"sha256\": \"471eb3f548c90a8c325f6f6be8b2af8af2d947ccccfab84afeb5c6c936bb7053\"\n    },\n    \"tests/main3884_step64_public16x2_v1/original16/reference-observed/report.json\": {\n      \"bytes\": 21790,\n      \"sha256\": \"6ce158446c010a693278f85c88697ee989d89cef228d9f3bcae8696a77aabcbe\"\n    },\n    \"tests/main3884_step64_public16x2_v1/original16/reference-source/collect.py\": {\n      \"bytes\": 5138,\n      \"sha256\": \"f3cb6af0898557762d9288f78383c2da2c40bc02c2a430f8135e82462bb58810\"\n    },\n    \"tests/main3884_step64_public16x2_v1/original16/reference-source/contract.json\": {\n      \"bytes\": 2847,\n      \"sha256\": \"0261d144cea88b5ce99745226d9ac24249709ce018799a8d9f53a7b9523afd30\"\n    },\n    \"tests/main3884_step64_public16x2_v1/original16/reference-source/driver.py\": {\n      \"bytes\": 7268,\n      \"sha256\": \"cac25ca549032e9313ec365397480fb5ae825353830874ae1e5160dfa3478627\"\n    },\n    \"tests/main3884_step64_public16x2_v1/original16/reference-source/run_reference.py\": {\n      \"bytes\": 8687,\n      \"sha256\": \"5a58168bc2c038bcde4b3ffe6278b5c8e1cff7e57abfa385a64d7558601371f6\"\n    },\n    \"tests/main3884_step64_public16x2_v1/original16/reference-source/source-index.json\": {\n      \"bytes\": 2708,\n      \"sha256\": \"eb90e9fc720ce47840aeb3d936481b146fc5127b2158ba52481c29aef8067821\"\n    },\n    \"tests/main3884_step64_public16x2_v1/original16/run_native.py\": {\n      \"bytes\": 7035,\n      \"sha256\": \"46da0f249e3fa103787916c8a6153360eed907d821c02f9f0bd2491b6ffd13f8\"\n    },\n    \"tests/main3884_step64_public16x2_v1/original16_source.py\": {\n      \"bytes\": 6455,\n      \"sha256\": \"737a78d00b3d01aaf015a84d0e4d9de0c6fe52ecbf57a532cbd277e971ca55e7\"\n    },\n    \"tests/main3884_step64_public16x2_v1/reference.py\": {\n      \"bytes\": 10784,\n      \"sha256\": \"48ff09b13cc1d2f1e688cc18349475e2938274e1e8faf158c9eb2b29c69af567\"\n    },\n    \"tests/main3884_step64_public16x2_v1/run_native.py\": {\n      \"bytes\": 8095,\n      \"sha256\": \"891db233d84d172d57c92b9f396803cb3fd547c43cd51e8d4969062fba7b13e9\"\n    },\n    \"tests/main3884_step64_public16x2_v1/source-provenance.json\": {\n      \"bytes\": 300492,\n      \"sha256\": \"8512b4c23eae36897e71f68afc416424eace14c953ae5fbdeefaff8d6d28f9c8\"\n    },\n    \"tools/current_runtime/main3884_call_forwarders_native_v1/README.md\": {\n      \"bytes\": 4930,\n      \"sha256\": \"424a80207eba073e2eb663c1008ee0945f26f01eb6332d00e67ecd744d562a5d\"\n    },\n    \"tools/current_runtime/main3884_call_forwarders_native_v1/archive.py\": {\n      \"bytes\": 13852,\n      \"sha256\": \"d40a31447b7fe040af9d56e787b0e31f1df0e2e837e4cc340c561a61062d0270\"\n    },\n    \"tools/current_runtime/main3884_call_forwarders_native_v1/cold.py\": {\n      \"bytes\": 12407,\n      \"sha256\": \"562c17169a7e0b452804ffd7adf61ada71fe882107f26f7c40f6b8ad078b188f\"\n    },\n    \"tools/current_runtime/main3884_call_forwarders_native_v1/common.py\": {\n      \"bytes\": 6306,\n      \"sha256\": \"39ade6bcba4686e86e77b5c7f32d1608e564208114a3edde09b25e602da435a8\"\n    },\n    \"tools/current_runtime/main3884_call_forwarders_native_v1/compose.py\": {\n      \"bytes\": 5379,\n      \"sha256\": \"c1e81e70d4668908763bf633e8dcc58f2711f83176ab97a23f93a2fbf4b8d0b0\"\n    },\n    \"tools/current_runtime/main3884_call_forwarders_native_v1/contract.json\": {\n      \"bytes\": 180629,\n      \"sha256\": \"311c6082e025d74f4678661954ead455a9c98e0f997ed1b78b2328ee6f1ca206\"\n    },\n    \"tools/current_runtime/main3884_call_forwarders_native_v1/custody.py\": {\n      \"bytes\": 3551,\n      \"sha256\": \"e9359ff4e11de131398ac84f858c0aa0634ae9c52d9866b0cec58cabab9df424\"\n    },\n    \"tools/current_runtime/main3884_call_forwarders_native_v1/linker.py\": {\n      \"bytes\": 22354,\n      \"sha256\": \"41d475870b7255c8c6dd8ca79c8202989192f439e9e287aed444663572d52042\"\n    },\n    \"tools/current_runtime/main3884_call_forwarders_native_v1/native-build-edits.json\": {\n      \"bytes\": 6571,\n      \"sha256\": \"a0cc17ef4a29e01d0bd2edb0bfe63536cac304d21ea53411da891a43941943b2\"\n    },\n    \"tools/current_runtime/main3884_call_forwarders_native_v1/native_build.py\": {\n      \"bytes\": 7299,\n      \"sha256\": \"e65903bb2fd0d61259523107258bc2329ec61d0ddefdea6add015a9a23c001dc\"\n    },\n    \"tools/current_runtime/main3884_call_forwarders_native_v1/qualified-linker.json\": {\n      \"bytes\": 7244,\n      \"sha256\": \"0b43966e5f9e4558e36f0813f7d9bb5d3fc3cc71e3d6f6fb5829fbaca58d750d\"\n    },\n    \"tools/current_runtime/main3884_call_forwarders_native_v1/relocations.py\": {\n      \"bytes\": 19878,\n      \"sha256\": \"a8b2d9113743a342dfd1929b93de36cab2f44589c0608070cc2f9fd9421a28c4\"\n    },\n    \"tools/current_runtime/main3884_call_forwarders_native_v1/run.py\": {\n      \"bytes\": 9615,\n      \"sha256\": \"41ff4f8babc0d511e7182e86d99d6295b137ee2e37f5dab489e02d015390c530\"\n    },\n    \"tools/current_runtime/main3884_call_forwarders_native_v1/source-preflight-context-edits.json\": {\n      \"bytes\": 1401,\n      \"sha256\": \"6faeac8eac41d1eec26c30914f094818879606570038ae92dd844d5f2be880c8\"\n    },\n    \"tools/current_runtime/main3884_call_forwarders_native_v1/source-qualification.json\": {\n      \"bytes\": 47524,\n      \"sha256\": \"fdf9e1594a1bcefb12c8e33d04b086797d659f5f33b1a1555595dc60116229ad\"\n    },\n    \"tools/current_runtime/main3884_call_forwarders_native_v1/source.py\": {\n      \"bytes\": 33022,\n      \"sha256\": \"ebc63767cecab78c4602482ec1340d7e34c9cd2d68b9e65e3e76d67e8edf0b34\"\n    },\n    \"tools/current_runtime/main3884_call_forwarders_native_v1/source_preflight.py\": {\n      \"bytes\": 22458,\n      \"sha256\": \"79a2ca23f5320244d7c0e2cbf36c9323ba79fd0b1f528ebeaa1855b123d4cdb4\"\n    },\n    \"tools/current_runtime/main3884_call_forwarders_native_v1/source_receipt.py\": {\n      \"bytes\": 17423,\n      \"sha256\": \"787f9386215adb8596e1c59067f4ca7131df9e6028bf2dfc7f04998daa0b9d97\"\n    },\n    \"tools/current_runtime/main3884_call_forwarders_native_v1/stage.py\": {\n      \"bytes\": 4799,\n      \"sha256\": \"dbff11de3b8745a3c6a6629b6d8ac8e8212771e8e7615b831b8dfb8e59459a08\"\n    },\n    \"tools/current_runtime/main3884_step64_native_v1/README.md\": {\n      \"bytes\": 3225,\n      \"sha256\": \"9c43d16be73d995ed9abbea088cdeddd1374b0c99fba0d3072c13386e889317f\"\n    },\n    \"tools/current_runtime/main3884_step64_native_v1/archive.py\": {\n      \"bytes\": 13554,\n      \"sha256\": \"f597be0ee6e0b4e827bfc32384f56134e8537641f27986495ae2d5693cd146e2\"\n    },\n    \"tools/current_runtime/main3884_step64_native_v1/cold.py\": {\n      \"bytes\": 10989,\n      \"sha256\": \"7a324f69686cc56957c8f7d986ef24e787e36808bfe63dce782873e5c8576c5b\"\n    },\n    \"tools/current_runtime/main3884_step64_native_v1/common.py\": {\n      \"bytes\": 6147,\n      \"sha256\": \"ea71e8ba96d9394b62aa8a16785609a21b78f32950227685be51c6fca30e049f\"\n    },\n    \"tools/current_runtime/main3884_step64_native_v1/compose.py\": {\n      \"bytes\": 4629,\n      \"sha256\": \"cd891f20e0acafdc3862ebe2de2119d696ef3069af467441646fd4fe7906ae99\"\n    },\n    \"tools/current_runtime/main3884_step64_native_v1/contract.json\": {\n      \"bytes\": 134751,\n      \"sha256\": \"85a8ee9a6dd23c54dd4acee65a5625c0d1657609eb90872c327d8d566854062a\"\n    },\n    \"tools/current_runtime/main3884_step64_native_v1/custody.py\": {\n      \"bytes\": 3551,\n      \"sha256\": \"ee55a8314c23380415bac5072a9f14d977ac15bc93c8547ed8e0fc5eaed80acb\"\n    },\n    \"tools/current_runtime/main3884_step64_native_v1/linker.py\": {\n      \"bytes\": 22354,\n      \"sha256\": \"e5ebaec2670bfd56c0ab42bab53cf04428798d764f3e4d49fb9ccc1010b52275\"\n    },\n    \"tools/current_runtime/main3884_step64_native_v1/native-build-edits.json\": {\n      \"bytes\": 6571,\n      \"sha256\": \"a0cc17ef4a29e01d0bd2edb0bfe63536cac304d21ea53411da891a43941943b2\"\n    },\n    \"tools/current_runtime/main3884_step64_native_v1/native_build.py\": {\n      \"bytes\": 7299,\n      \"sha256\": \"7d9b7d99093200b38d62dcadf77dd152e89041f83a917537d78bb10d5ef15ac3\"\n    },\n    \"tools/current_runtime/main3884_step64_native_v1/qualified-linker.json\": {\n      \"bytes\": 7244,\n      \"sha256\": \"0b43966e5f9e4558e36f0813f7d9bb5d3fc3cc71e3d6f6fb5829fbaca58d750d\"\n    },\n    \"tools/current_runtime/main3884_step64_native_v1/run.py\": {\n      \"bytes\": 9643,\n      \"sha256\": \"de0f4a809968fe5805b3659de03d1b917d5265b883c8d49a116e957bed5b3d0a\"\n    },\n    \"tools/current_runtime/main3884_step64_native_v1/source-preflight-context-edits.json\": {\n      \"bytes\": 40983,\n      \"sha256\": \"f69a1c371e492220d65e6534cfad036335403111d92a28274c14e89b58e7eee0\"\n    },\n    \"tools/current_runtime/main3884_step64_native_v1/source-qualification.json\": {\n      \"bytes\": 27485,\n      \"sha256\": \"7791d3fada648029d9ffa23ae22dd34f614b134f3fab3e292c46668424e9ea49\"\n    },\n    \"tools/current_runtime/main3884_step64_native_v1/source.py\": {\n      \"bytes\": 31881,\n      \"sha256\": \"d7d152fea3df472dc720fcfd95b5cbe0b2435f5bd9af2eb1edcbd7ebb6bd5e0f\"\n    },\n    \"tools/current_runtime/main3884_step64_native_v1/source_preflight.py\": {\n      \"bytes\": 18494,\n      \"sha256\": \"e2e689a74b1e807176efc3105a516709b380fa521da8a490aa350e8b538601f4\"\n    },\n    \"tools/current_runtime/main3884_step64_native_v1/source_receipt.py\": {\n      \"bytes\": 15506,\n      \"sha256\": \"76dcea8614e1c529487ad417ce4f9b1f182e348b0699d3bbbf36029fd0dfdf4a\"\n    },\n    \"tools/current_runtime/main3884_step64_native_v1/stage.py\": {\n      \"bytes\": 4800,\n      \"sha256\": \"469e5b2876d7684a7ddeb1794ae77f76784feee617e0d95259a468d49d4b6ba5\"\n    },\n    \"tools/current_runtime/main3908_original48_application_gate_v1/README.md\": {\n      \"bytes\": 4497,\n      \"sha256\": \"28ad00bc9da702b9e09e3dbf645fdc900afec774a630c9e38a0746764f9b44b4\"\n    },\n    \"tools/current_runtime/main3908_original48_application_gate_v1/archive-derivation.json\": {\n      \"bytes\": 74205,\n      \"sha256\": \"26e2c5289c453b42ee98ecaa7ef3c5f93ba22de6dd89dea6c7902433ed26941d\"\n    },\n    \"tools/current_runtime/main3908_original48_application_gate_v1/archive_windows.py\": {\n      \"bytes\": 34216,\n      \"sha256\": \"e0a155e69beb85f5ccd3ffb75f17c246423c293b35f09c65c0bcb094844e64f5\"\n    },\n    \"tools/current_runtime/main3908_original48_application_gate_v1/contract.json\": {\n      \"bytes\": 25016,\n      \"sha256\": \"38771d616c955a413ba101ce25e3163942f8f0e875e33000448602e0e3d860ba\"\n    },\n    \"tools/current_runtime/main3908_original48_application_gate_v1/source_check.py\": {\n      \"bytes\": 10347,\n      \"sha256\": \"defe4687318ff906e81250f1f1f5371b2e07b53fd5c27e492c98f41e6c41f7fb\"\n    }\n  },\n  \"required_current_behavior_qualification\": null,\n  \"sampling\": {\n    \"application_order\": [\n      \"main3908\",\n      \"main3884\"\n    ],\n    \"build_order\": [\n      \"main3884\",\n      \"main3908\"\n    ],\n    \"samples_per_variant\": 1,\n    \"warmup_runs\": 0\n  },\n  \"schema\": \"heptatorch.main3908.same-host-performance-contract.v1\",\n  \"shared_fixture_paths\": [\n    \"original16/cases.json\",\n    \"f32step16/cases.json\",\n    \"f64step16/cases.json\"\n  ],\n  \"source_partition_limits\": {\n    \"blocks\": 2560,\n    \"blocks_per_function\": 256,\n    \"functions\": 256,\n    \"instructions\": 8192,\n    \"link_bytes\": 8388608,\n    \"object_bytes\": 1048576,\n    \"objects\": 64,\n    \"parameters\": 16,\n    \"results\": 3,\n    \"source_bytes\": 1048576,\n    \"stack_bytes\": 8388608,\n    \"stack_path_bytes\": 8384512,\n    \"stack_reserve_bytes\": 4096\n  },\n  \"timing_scope\": {\n    \"CPU\": \"Actual same-process resource.getrusage endpoints: RUSAGE_SELF and RUSAGE_CHILDREN (terminated and waited children), separately retained.\",\n    \"application\": \"The entire original original48 controller: source admission, historical reference restoration, image admission,96 case processes, exact comparisons and its nested original16 evidence archive.\",\n    \"build\": \"The entire original cold phase: two independently built images, partitioning and all original native/ELF/stack validation.\",\n    \"faster_conclusion\": false,\n    \"individual_compiler_CPU_inferred\": false,\n    \"isolated_HIA_call_cost_measured\": false,\n    \"maxrss\": \"Raw cumulative OS high-water counters only, never a per-stage peak or subtraction.\",\n    \"original_controller_wall_receipts_preserved\": true,\n    \"other_host_activity_may_interfere\": true,\n    \"source_and_toolchain_preparation_timed\": false,\n    \"statistical_significance_assessed\": false,\n    \"warmup_zero_does_not_imply_empty_OS_caches\": true\n  },\n  \"upstream_commit\": \"f33d8da316de8fdf27b504371f1a5310997ff548\",\n  \"variants\": {\n    \"main3884\": {\n      \"actual_build_children_expected\": 128,\n      \"actual_fresh_linker_children_expected\": 8,\n      \"application_contract\": {\n        \"bytes\": 117671,\n        \"sha256\": \"91bbcd23813d5f79d6b839eec971f1adc0ca8c6b259e95e048fe97fe20097a79\"\n      },\n      \"application_namespace\": \"tests/main3884_step64_public16x2_v1\",\n      \"application_status\": \"PASS_CURRENT3884_ORIGINAL32_AND_ORIGINAL_ADAM16_ON_BOTH_COLD_IMAGES\",\n      \"functions\": 3884,\n      \"native_contract\": {\n        \"bytes\": 134751,\n        \"sha256\": \"85a8ee9a6dd23c54dd4acee65a5625c0d1657609eb90872c327d8d566854062a\"\n      },\n      \"native_namespace\": \"tools/current_runtime/main3884_step64_native_v1\",\n      \"original_component_workflow\": \".github/workflows/hia-main3884-step64-native.yml\",\n      \"original_global_source_prediction\": {\n        \"accepted\": false,\n        \"external_calls\": 40265,\n        \"predicate\": \"external_calls < 32768\",\n        \"threshold\": 32768\n      },\n      \"source\": {\n        \"bytes\": 12706504,\n        \"sha256\": \"d6dd286c47414d25e48b042fd69e1fe8ffcb1806d72fe0a1640e119c21b842d6\"\n      },\n      \"units\": 63\n    },\n    \"main3908\": {\n      \"actual_build_children_expected\": 130,\n      \"actual_fresh_linker_children_expected\": 8,\n      \"application_contract\": {\n        \"bytes\": 149087,\n        \"sha256\": \"bb4044ce766a93ec6dffb152446c36e2a1e01185ebdccd0caa84be31c65ef322\"\n      },\n      \"application_namespace\": \"tests/main3884_call_forwarders_public48_v1\",\n      \"application_status\": \"PASS_CURRENT3908_ORIGINAL32_AND_ORIGINAL_ADAM16_ON_BOTH_COLD_IMAGES\",\n      \"functions\": 3908,\n      \"native_contract\": {\n        \"bytes\": 180629,\n        \"sha256\": \"311c6082e025d74f4678661954ead455a9c98e0f997ed1b78b2328ee6f1ca206\"\n      },\n      \"native_namespace\": \"tools/current_runtime/main3884_call_forwarders_native_v1\",\n      \"original_component_workflow\": \".github/workflows/hia-main3884-call-forwarders-native.yml\",\n      \"original_global_source_prediction\": {\n        \"accepted\": true,\n        \"external_calls\": 32732,\n        \"predicate\": \"external_calls < 32768\",\n        \"threshold\": 32768\n      },\n      \"source\": {\n        \"bytes\": 12839315,\n        \"sha256\": \"b43c58aa8cda154755ad5843a3e66b0d113c68cb842ab9eff4ac794350910165\"\n      },\n      \"units\": 64\n    }\n  },\n  \"workflow_path\": \".github/workflows/hia-main3908-same-host-performance.yml\"\n}\n",
+    ".github/workflows/hia-main3908-same-host-performance.yml": "name: \"HIA original3884 versus3908 bounded same-host observations\"\non:\n  workflow_dispatch: {}\n  push:\n    branches:\n      - \"main\"\n      - \"hia/continuation-20261215\"\n    paths:\n      - \"tools/current_runtime/main3908_performance_v1/**\"\n      - \".github/workflows/hia-main3908-same-host-performance.yml\"\npermissions:\n  contents: \"read\"\nconcurrency:\n  group: \"main3908-performance-${{ github.ref }}\"\n  cancel-in-progress: false\njobs:\n  source:\n    runs-on: \"ubuntu-24.04\"\n    timeout-minutes: 30\n    steps:\n      -\n        name: \"Check out all exact performance and unchanged component sources\"\n        uses: \"actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\"\n        with:\n          ref: \"${{ github.sha }}\"\n          persist-credentials: false\n          fetch-depth: 1\n          filter: \"blob:none\"\n          sparse-checkout: |\n            .github/workflows\n            tests/main3884_call_forwarders_public48_v1\n            tests/main3884_step64_public16x2_v1\n            tools/current_runtime/main3884_call_forwarders_native_v1\n            tools/current_runtime/main3884_step64_native_v1\n            tools/current_runtime/main3908_original48_application_gate_v1\n            tools/current_runtime/main3908_performance_v1\n          # COMPLETE_ACTUAL_BEHAVIOR_RECEIPT_PATHS_PENDING\n      -\n        name: \"Compile whole fixed sources and execute finite CPU-counter protocol controls only\"\n        run: |\n          set -euo pipefail\n          python3.12 -I -S -B - <<'PY'\n          import ast, hashlib, json\n          from pathlib import Path\n          pins = {\n            \"tools/current_runtime/main3908_performance_v1/README.md\": {\n              \"bytes\": 8290,\n              \"sha256\": \"eb886577881e34f9e0614c2b7e5afc1204334e7e2e48e46f67ada8f99f19c77a\"\n            },\n            \"tools/current_runtime/main3908_performance_v1/archive.py\": {\n              \"bytes\": 5583,\n              \"sha256\": \"e97452f9e1bc969db98384ae38f6bcbcd8330f421342200a9d763e32e4cb8a17\"\n            },\n            \"tools/current_runtime/main3908_performance_v1/check_source.py\": {\n              \"bytes\": 14288,\n              \"sha256\": \"8f157d25bc17ace77a1d6dd63bcc95c6f7befa21e2267e5b63df9c51e1593100\"\n            },\n            \"tools/current_runtime/main3908_performance_v1/contract.json\": {\n              \"bytes\": 37254,\n              \"sha256\": \"6b2d7152cbf1b9f990362a1ff4f4a4eed8fe616501508469d9bda1a47125369a\"\n            },\n            \"tools/current_runtime/main3908_performance_v1/metrics.py\": {\n              \"bytes\": 6618,\n              \"sha256\": \"837821d7459f033005e3c36351615894a5fccd671ee49c5e502b63852e91f7bc\"\n            },\n            \"tools/current_runtime/main3908_performance_v1/run.py\": {\n              \"bytes\": 26148,\n              \"sha256\": \"36e3abec3ce66965c775105d25fb5b472887a67afba99bc745dc7be9e62efd02\"\n            }\n          }\n          for name, expected in pins.items():\n              raw = Path(name).read_bytes()\n              assert dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest()) == expected, name\n              if name.endswith(\".py\"):\n                  compile(raw, name, \"exec\", dont_inherit=True, optimize=0)\n                  ast.parse(raw, filename=name)\n          print(json.dumps({\"status\":\"COMPLETE_PERFORMANCE_SOURCE_PINS_ONLY\",\"files\":len(pins),\"native_executed\":False},sort_keys=True))\n          PY\n          python3.12 -I -S -B tools/current_runtime/main3908_performance_v1/check_source.py --output \"$RUNNER_TEMP/hia-main3908-performance-source\" --contract-sha256 6b2d7152cbf1b9f990362a1ff4f4a4eed8fe616501508469d9bda1a47125369a\n      -\n        name: \"Preserve the complete source-control report and any original failure\"\n        if: \"always()\"\n        uses: \"actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\"\n        with:\n          name: \"main3908-performance-source-${{ github.run_id }}-${{ github.run_attempt }}\"\n          path: \"${{ runner.temp }}/hia-main3908-performance-source/\"\n          if-no-files-found: \"error\"\n          include-hidden-files: true\n          retention-days: 14\n          compression-level: 6\n  measurement:\n    needs: \"source\"\n    if: \"false\"\n    runs-on: \"ubuntu-24.04\"\n    timeout-minutes: 360\n    steps:\n      -\n        name: \"Check out both entire fixed pipelines and the independent performance profile\"\n        uses: \"actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\"\n        with:\n          ref: \"${{ github.sha }}\"\n          persist-credentials: false\n          fetch-depth: 1\n          filter: \"blob:none\"\n          sparse-checkout: |\n            .github/workflows\n            reports/main3884_call_forwarders_source_v1/actual-50535865227-v1\n            reports/main3884_step64_v1/actual-source-50495080374-v1\n            tests/main3884_call_forwarders_public48_v1\n            tests/main3884_step64_public16x2_v1\n            tools/current_runtime/linker_image16_object_stream_native_v1\n            tools/current_runtime/linker_image16_object_stream_v1\n            tools/current_runtime/main3777_streamed_linker_native_v1\n            tools/current_runtime/main3870_wide_adam_source_v1\n            tools/current_runtime/main3884_call_forwarders_native_v1\n            tools/current_runtime/main3884_call_forwarders_preflight_v1\n            tools/current_runtime/main3884_call_forwarders_source_v1\n            tools/current_runtime/main3884_step64_native_v1\n            tools/current_runtime/main3884_step64_preflight_v1\n            tools/current_runtime/main3884_step64_source_v1\n            tools/current_runtime/main3908_original48_application_gate_v1\n            tools/current_runtime/main3908_performance_v1\n          # COMPLETE_ACTUAL_BEHAVIOR_RECEIPT_PATHS_PENDING\n      -\n        name: \"Check out the fixed original toolchain and all215 inputs\"\n        uses: \"actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\"\n        with:\n          ref: \"6c31c2b753f923276a2e9138709f6cb3974bcfda\"\n          path: \".toolchain/object-stream-baseline\"\n          persist-credentials: false\n          fetch-depth: 1\n          filter: \"blob:none\"\n          sparse-checkout: |\n            tools\n            tests\n            validation\n            compatibility\n            .github/workflows\n            reports/cross_family_add_v2\n            reports/f32_factory_explicit_modes_v1\n            reports/legacy_autograd_session_v1\n            reports/public_leaf_canonical_handle_v1\n            reports/scoped_common2778_source_recovery_v1\n            reports/scoped_common2778_union_v1\n            reports/scoped_complete2487_v1\n      -\n        name: \"Check out the fixed upstream HIA compiler source\"\n        uses: \"actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\"\n        with:\n          repository: \"TrillionniumFoundation/Hepta\"\n          ref: \"f33d8da316de8fdf27b504371f1a5310997ff548\"\n          path: \".toolchain/hepta\"\n          persist-credentials: false\n          fetch-depth: 1\n          filter: \"blob:none\"\n          sparse-checkout: |\n            hepta\n            tools\n            examples/hia_bootstrap\n            docs\n      -\n        name: \"Check out the fixed complete original F32-step16 and F64-step16 sources and reference transports\"\n        uses: \"actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\"\n        with:\n          ref: \"b9fce978e015a616e846d98bddafaba52b2df14b\"\n          path: \".toolchain/step3884-historical-reference\"\n          persist-credentials: false\n          fetch-depth: 1\n          filter: \"blob:none\"\n          sparse-checkout: |\n            tests/adam_f32_step_boundary_public16_v1/native-prepared-v2/package\n            tests/adam_f32_step_boundary_public16_v1/evidence/reference-originals-v1\n            tests/adam_step_word_f64_public16_v1/pure-prepared-v1/package\n            tests/adam_step_word_f64_public16_v1/evidence/complete-actual-reference-v1\n      -\n        name: \"Recheck every fixed component before any actual performance process\"\n        run: |\n          set -euo pipefail\n          python3.12 -I -S -B - <<'PY'\n          import ast, hashlib, json\n          from pathlib import Path\n          pins = {\n            \"tools/current_runtime/main3908_performance_v1/README.md\": {\n              \"bytes\": 8290,\n              \"sha256\": \"eb886577881e34f9e0614c2b7e5afc1204334e7e2e48e46f67ada8f99f19c77a\"\n            },\n            \"tools/current_runtime/main3908_performance_v1/archive.py\": {\n              \"bytes\": 5583,\n              \"sha256\": \"e97452f9e1bc969db98384ae38f6bcbcd8330f421342200a9d763e32e4cb8a17\"\n            },\n            \"tools/current_runtime/main3908_performance_v1/check_source.py\": {\n              \"bytes\": 14288,\n              \"sha256\": \"8f157d25bc17ace77a1d6dd63bcc95c6f7befa21e2267e5b63df9c51e1593100\"\n            },\n            \"tools/current_runtime/main3908_performance_v1/contract.json\": {\n              \"bytes\": 37254,\n              \"sha256\": \"6b2d7152cbf1b9f990362a1ff4f4a4eed8fe616501508469d9bda1a47125369a\"\n            },\n            \"tools/current_runtime/main3908_performance_v1/metrics.py\": {\n              \"bytes\": 6618,\n              \"sha256\": \"837821d7459f033005e3c36351615894a5fccd671ee49c5e502b63852e91f7bc\"\n            },\n            \"tools/current_runtime/main3908_performance_v1/run.py\": {\n              \"bytes\": 26148,\n              \"sha256\": \"36e3abec3ce66965c775105d25fb5b472887a67afba99bc745dc7be9e62efd02\"\n            }\n          }\n          for name, expected in pins.items():\n              raw = Path(name).read_bytes()\n              assert dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest()) == expected, name\n              if name.endswith(\".py\"):\n                  compile(raw, name, \"exec\", dont_inherit=True, optimize=0)\n                  ast.parse(raw, filename=name)\n          print(json.dumps({\"status\":\"COMPLETE_PERFORMANCE_SOURCE_PINS_ONLY\",\"files\":len(pins),\"native_executed\":False},sort_keys=True))\n          PY\n          python3.12 -I -S -B tools/current_runtime/main3908_performance_v1/check_source.py --output \"$RUNNER_TEMP/hia-main3908-performance-before\" --contract-sha256 6b2d7152cbf1b9f990362a1ff4f4a4eed8fe616501508469d9bda1a47125369a\n      -\n        name: \"Observe the complete original cold and original48 pipelines on this same runner\"\n        id: \"observe\"\n        run: |\n          set -euo pipefail\n          ulimit -s 8192\n          python3.12 -I -S -B tools/current_runtime/main3908_performance_v1/run.py --base \"$GITHUB_WORKSPACE/.toolchain/object-stream-baseline\" --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" --historical-root \"$GITHUB_WORKSPACE/.toolchain/step3884-historical-reference\" --output \"$RUNNER_TEMP/hia-main3908-performance\" --contract-sha256 6b2d7152cbf1b9f990362a1ff4f4a4eed8fe616501508469d9bda1a47125369a\n      -\n        name: \"Archive every attempted byte through the unchanged bounded-window component\"\n        if: \"always()\"\n        id: \"archive\"\n        run: |\n          set -euo pipefail\n          python3.12 -I -S -B tools/current_runtime/main3908_performance_v1/archive.py --base \"$GITHUB_WORKSPACE/.toolchain/object-stream-baseline\" --root \"$RUNNER_TEMP/hia-main3908-performance\" --output \"$RUNNER_TEMP/hia-main3908-performance-artifact\" --contract-sha256 6b2d7152cbf1b9f990362a1ff4f4a4eed8fe616501508469d9bda1a47125369a\n      -\n        name: \"Upload both complete original pipelines and all performance observations\"\n        if: \"always()\"\n        id: \"upload\"\n        continue-on-error: true\n        uses: \"actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\"\n        with:\n          name: \"hia-main3908-performance-${{ github.run_id }}-${{ github.run_attempt }}\"\n          path: |\n            ${{ runner.temp }}/hia-main3908-performance-artifact/\n            ${{ runner.temp }}/hia-main3908-performance/\n            ${{ runner.temp }}/hia-main3908-performance-before/\n          include-hidden-files: true\n          if-no-files-found: \"error\"\n          retention-days: 14\n          compression-level: 6\n      -\n        name: \"Retry only this failed evidence upload once\"\n        if: \"always() && steps.upload.outcome == 'failure'\"\n        id: \"retry\"\n        continue-on-error: true\n        uses: \"actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\"\n        with:\n          name: \"hia-main3908-performance-${{ github.run_id }}-${{ github.run_attempt }}\"\n          path: |\n            ${{ runner.temp }}/hia-main3908-performance-artifact/\n            ${{ runner.temp }}/hia-main3908-performance/\n            ${{ runner.temp }}/hia-main3908-performance-before/\n          include-hidden-files: true\n          if-no-files-found: \"error\"\n          retention-days: 14\n          compression-level: 6\n          overwrite: true\n      -\n        name: \"Require a finalized complete artifact identity without changing prior failures\"\n        if: \"always()\"\n        env:\n          FIRST_OUTCOME: \"${{ steps.upload.outcome }}\"\n          FIRST_ID: \"${{ steps.upload.outputs.artifact-id }}\"\n          FIRST_DIGEST: \"${{ steps.upload.outputs.artifact-digest }}\"\n          FIRST_URL: \"${{ steps.upload.outputs.artifact-url }}\"\n          RETRY_OUTCOME: \"${{ steps.retry.outcome }}\"\n          RETRY_ID: \"${{ steps.retry.outputs.artifact-id }}\"\n          RETRY_DIGEST: \"${{ steps.retry.outputs.artifact-digest }}\"\n          RETRY_URL: \"${{ steps.retry.outputs.artifact-url }}\"\n        run: |\n          set -euo pipefail\n          python3.12 -I -S -B - <<'PY'\n          import json, os, re\n          selected = \"FIRST\" if os.environ[\"FIRST_OUTCOME\"] == \"success\" else \"RETRY\"\n          assert os.environ[selected + \"_OUTCOME\"] == \"success\", \"complete artifact upload did not finalize\"\n          artifact_id, digest, url = [os.environ[selected + suffix] for suffix in (\"_ID\", \"_DIGEST\", \"_URL\")]\n          assert artifact_id.isdecimal() and re.fullmatch(r\"[0-9a-f]{64}\", digest) and url.startswith(\"https://github.com/\"), \"actual complete artifact identity\"\n          print(json.dumps({\"status\":\"COMPLETE_MAIN3908_PERFORMANCE_EVIDENCE_UPLOAD_FINALIZED\",\"artifact_id\":int(artifact_id),\"digest\":digest,\"url\":url,\"earlier_failure_conclusions_changed\":False},sort_keys=True))\n          PY\n\n"
+  },
+  "complete_file_identities": {
+    "tools/current_runtime/main3908_performance_v1/metrics.py": {
+      "bytes": 6618,
+      "sha256": "837821d7459f033005e3c36351615894a5fccd671ee49c5e502b63852e91f7bc"
+    },
+    "tools/current_runtime/main3908_performance_v1/run.py": {
+      "bytes": 26148,
+      "sha256": "36e3abec3ce66965c775105d25fb5b472887a67afba99bc745dc7be9e62efd02"
+    },
+    "tools/current_runtime/main3908_performance_v1/archive.py": {
+      "bytes": 5583,
+      "sha256": "e97452f9e1bc969db98384ae38f6bcbcd8330f421342200a9d763e32e4cb8a17"
+    },
+    "tools/current_runtime/main3908_performance_v1/check_source.py": {
+      "bytes": 14288,
+      "sha256": "8f157d25bc17ace77a1d6dd63bcc95c6f7befa21e2267e5b63df9c51e1593100"
+    },
+    "tools/current_runtime/main3908_performance_v1/README.md": {
+      "bytes": 8290,
+      "sha256": "eb886577881e34f9e0614c2b7e5afc1204334e7e2e48e46f67ada8f99f19c77a"
+    },
+    "tools/current_runtime/main3908_performance_v1/contract.json": {
+      "bytes": 37254,
+      "sha256": "6b2d7152cbf1b9f990362a1ff4f4a4eed8fe616501508469d9bda1a47125369a"
+    },
+    ".github/workflows/hia-main3908-same-host-performance.yml": {
+      "bytes": 14078,
+      "sha256": "5a971a464970dc747261c93a104a2a2208de10e9bb96226360f33188051a3006"
+    }
+  },
+  "original_component_inputs": {
+    "tools/current_runtime/main3884_step64_native_v1/contract.json": {
+      "bytes": 134751,
+      "sha256": "85a8ee9a6dd23c54dd4acee65a5625c0d1657609eb90872c327d8d566854062a"
+    },
+    "tools/current_runtime/main3884_step64_native_v1/archive.py": {
+      "bytes": 13554,
+      "sha256": "f597be0ee6e0b4e827bfc32384f56134e8537641f27986495ae2d5693cd146e2"
+    },
+    "tools/current_runtime/main3884_step64_native_v1/cold.py": {
+      "bytes": 10989,
+      "sha256": "7a324f69686cc56957c8f7d986ef24e787e36808bfe63dce782873e5c8576c5b"
+    },
+    "tools/current_runtime/main3884_step64_native_v1/common.py": {
+      "bytes": 6147,
+      "sha256": "ea71e8ba96d9394b62aa8a16785609a21b78f32950227685be51c6fca30e049f"
+    },
+    "tools/current_runtime/main3884_step64_native_v1/compose.py": {
+      "bytes": 4629,
+      "sha256": "cd891f20e0acafdc3862ebe2de2119d696ef3069af467441646fd4fe7906ae99"
+    },
+    "tools/current_runtime/main3884_step64_native_v1/custody.py": {
+      "bytes": 3551,
+      "sha256": "ee55a8314c23380415bac5072a9f14d977ac15bc93c8547ed8e0fc5eaed80acb"
+    },
+    "tools/current_runtime/main3884_step64_native_v1/linker.py": {
+      "bytes": 22354,
+      "sha256": "e5ebaec2670bfd56c0ab42bab53cf04428798d764f3e4d49fb9ccc1010b52275"
+    },
+    "tools/current_runtime/main3884_step64_native_v1/native_build.py": {
+      "bytes": 7299,
+      "sha256": "7d9b7d99093200b38d62dcadf77dd152e89041f83a917537d78bb10d5ef15ac3"
+    },
+    "tools/current_runtime/main3884_step64_native_v1/native-build-edits.json": {
+      "bytes": 6571,
+      "sha256": "a0cc17ef4a29e01d0bd2edb0bfe63536cac304d21ea53411da891a43941943b2"
+    },
+    "tools/current_runtime/main3884_step64_native_v1/qualified-linker.json": {
+      "bytes": 7244,
+      "sha256": "0b43966e5f9e4558e36f0813f7d9bb5d3fc3cc71e3d6f6fb5829fbaca58d750d"
+    },
+    "tools/current_runtime/main3884_step64_native_v1/README.md": {
+      "bytes": 3225,
+      "sha256": "9c43d16be73d995ed9abbea088cdeddd1374b0c99fba0d3072c13386e889317f"
+    },
+    "tools/current_runtime/main3884_step64_native_v1/run.py": {
+      "bytes": 9643,
+      "sha256": "de0f4a809968fe5805b3659de03d1b917d5265b883c8d49a116e957bed5b3d0a"
+    },
+    "tools/current_runtime/main3884_step64_native_v1/source_preflight.py": {
+      "bytes": 18494,
+      "sha256": "e2e689a74b1e807176efc3105a516709b380fa521da8a490aa350e8b538601f4"
+    },
+    "tools/current_runtime/main3884_step64_native_v1/source_receipt.py": {
+      "bytes": 15506,
+      "sha256": "76dcea8614e1c529487ad417ce4f9b1f182e348b0699d3bbbf36029fd0dfdf4a"
+    },
+    "tools/current_runtime/main3884_step64_native_v1/source-preflight-context-edits.json": {
+      "bytes": 40983,
+      "sha256": "f69a1c371e492220d65e6534cfad036335403111d92a28274c14e89b58e7eee0"
+    },
+    "tools/current_runtime/main3884_step64_native_v1/source-qualification.json": {
+      "bytes": 27485,
+      "sha256": "7791d3fada648029d9ffa23ae22dd34f614b134f3fab3e292c46668424e9ea49"
+    },
+    "tools/current_runtime/main3884_step64_native_v1/source.py": {
+      "bytes": 31881,
+      "sha256": "d7d152fea3df472dc720fcfd95b5cbe0b2435f5bd9af2eb1edcbd7ebb6bd5e0f"
+    },
+    "tools/current_runtime/main3884_step64_native_v1/stage.py": {
+      "bytes": 4800,
+      "sha256": "469e5b2876d7684a7ddeb1794ae77f76784feee617e0d95259a468d49d4b6ba5"
+    },
+    "tests/main3884_step64_public16x2_v1/contract.json": {
+      "bytes": 117671,
+      "sha256": "91bbcd23813d5f79d6b839eec971f1adc0ca8c6b259e95e048fe97fe20097a79"
+    },
+    "tests/main3884_step64_public16x2_v1/common.py": {
+      "bytes": 3800,
+      "sha256": "ef45d278ef8b51f421ff40d4619df8af7d91ebabc9ef9c26e989d8272b977d23"
+    },
+    "tests/main3884_step64_public16x2_v1/build_admission.py": {
+      "bytes": 10742,
+      "sha256": "94b7e72d0daf1c935ecac43d8d074e934cefeb71ad551876a38a901712d966af"
+    },
+    "tests/main3884_step64_public16x2_v1/run_native.py": {
+      "bytes": 8095,
+      "sha256": "891db233d84d172d57c92b9f396803cb3fd547c43cd51e8d4969062fba7b13e9"
+    },
+    "tests/main3884_step64_public16x2_v1/observe_resource.py": {
+      "bytes": 8914,
+      "sha256": "ab238b618f6a0ba1f258334d03430a635f9b024122defbff71d37410b882376e"
+    },
+    "tests/main3884_step64_public16x2_v1/controller.py": {
+      "bytes": 22044,
+      "sha256": "88313495fab9f120f0747a50451472ab7b154cdd73de5065659fb6d6a15e1edb"
+    },
+    "tests/main3884_step64_public16x2_v1/reference.py": {
+      "bytes": 10784,
+      "sha256": "48ff09b13cc1d2f1e688cc18349475e2938274e1e8faf158c9eb2b29c69af567"
+    },
+    "tests/main3884_step64_public16x2_v1/check_source.py": {
+      "bytes": 9836,
+      "sha256": "0745f47bfa575b228544066e177eef5b115cb2653ec1a9fe9ce4ca949f4c7ee4"
+    },
+    "tests/main3884_step64_public16x2_v1/f32step16/native.py": {
+      "bytes": 19097,
+      "sha256": "cb365cbacc1905a223b2fc5991d72ce111ea7445fa0ace24bf4889d9578d9b61"
+    },
+    "tests/main3884_step64_public16x2_v1/f32step16/cases.json": {
+      "bytes": 58691,
+      "sha256": "546f02450f64bb9a761db8aacf03aaae820d07bb520d21924ff1bb5db467e9ea"
+    },
+    "tests/main3884_step64_public16x2_v1/f32step16/public_wire.py": {
+      "bytes": 8160,
+      "sha256": "506b327e0c9daf03703072f86811553055d63a5346a1cdf91007c4483545bfa5"
+    },
+    "tests/main3884_step64_public16x2_v1/f32step16/reader.py": {
+      "bytes": 62144,
+      "sha256": "a901d18ff29dd9c4ef5ba111b17e80d99b8c696408f9f719c44ca643c066e4d3"
+    },
+    "tests/main3884_step64_public16x2_v1/f32step16/compare_component.py": {
+      "bytes": 7900,
+      "sha256": "59705ae64464b0a4031d65f8434707d4144cd79dcf8e3a780c27785c8664070e"
+    },
+    "tests/main3884_step64_public16x2_v1/f32step16/historical-source-lock.json": {
+      "bytes": 7702,
+      "sha256": "62a7f790617b7e3cf690d8c18395e61b1770244fb271f1f8e5d7065e6b89dd45"
+    },
+    "tests/main3884_step64_public16x2_v1/f32step16/source-lock.json": {
+      "bytes": 1228,
+      "sha256": "0e1e236acdc97b197a1d5feab601566fd792acc021d8572a96e85a18e65d8514"
+    },
+    "tests/main3884_step64_public16x2_v1/f64step16/native.py": {
+      "bytes": 19031,
+      "sha256": "9f85519a1a67031eafe1b730e4e498ce9c2dd2c09bfb5f88327a8b528ffb7470"
+    },
+    "tests/main3884_step64_public16x2_v1/f64step16/cases.json": {
+      "bytes": 59298,
+      "sha256": "052e9d9cacf2187b60041ed54c56e03ed464a921bd3540c6dfe525dd41a62e1e"
+    },
+    "tests/main3884_step64_public16x2_v1/f64step16/public_wire.py": {
+      "bytes": 8160,
+      "sha256": "506b327e0c9daf03703072f86811553055d63a5346a1cdf91007c4483545bfa5"
+    },
+    "tests/main3884_step64_public16x2_v1/f64step16/reader.py": {
+      "bytes": 62094,
+      "sha256": "4f0d896f56ce3b1a2c3e9b687438b98e618d7b42095980d21d83427e9488c547"
+    },
+    "tests/main3884_step64_public16x2_v1/f64step16/compare_component.py": {
+      "bytes": 7874,
+      "sha256": "fa833635549e8bf90970df98dd60f57de990ac8476ef900eb344614fd81a714a"
+    },
+    "tests/main3884_step64_public16x2_v1/f64step16/historical-source-lock.json": {
+      "bytes": 5397,
+      "sha256": "179e483eb3b7ea57e6d013733fa5e3810aaa4900bd758bf1cea126198044b591"
+    },
+    "tests/main3884_step64_public16x2_v1/f64step16/source-lock.json": {
+      "bytes": 1222,
+      "sha256": "d205571467b50cfed2119b32c36074ec10afdcfabf8a499f3e0e26deff159a9e"
+    },
+    "tests/main3884_step64_public16x2_v1/basis-resource.py": {
+      "bytes": 7709,
+      "sha256": "20b20146ed9bd14c3ebf2f82fe5dd0ac8ecfaa80d8bd3c21994a4ab673a71aa3"
+    },
+    "tests/main3884_step64_public16x2_v1/basis-supervisor.py": {
+      "bytes": 9586,
+      "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+    },
+    "tests/main3884_step64_public16x2_v1/historical-inputs.json": {
+      "bytes": 50114,
+      "sha256": "5103c8eaee4f06e4229a03e3e19b3fd5035aa4e2ab2e01fa1ef329d413c177fe"
+    },
+    "tests/main3884_step64_public16x2_v1/source-provenance.json": {
+      "bytes": 300492,
+      "sha256": "8512b4c23eae36897e71f68afc416424eace14c953ae5fbdeefaff8d6d28f9c8"
+    },
+    "tests/main3884_step64_public16x2_v1/README.md": {
+      "bytes": 5841,
+      "sha256": "e411fa24778c98a6eb34b714c9d6c7003319322ad7f5b7893f744ead4320aafc"
+    },
+    "tests/main3884_step64_public16x2_v1/original16/native.py": {
+      "bytes": 17029,
+      "sha256": "77d065113540c09a883b287b4643dc5b0ac2ebe7efb983990e4f4efa50ef01b6"
+    },
+    "tests/main3884_step64_public16x2_v1/original16/compare.py": {
+      "bytes": 49558,
+      "sha256": "a45a785e4250175847a4e16856f2d0d2a616ae92cc9380a2dd44fd983330cd97"
+    },
+    "tests/main3884_step64_public16x2_v1/original16/build_admission.py": {
+      "bytes": 13287,
+      "sha256": "1180fa28b0fee478361bfc93e967ff43fdaf20b251681c4cb98446e2937f0515"
+    },
+    "tests/main3884_step64_public16x2_v1/original16/public_wire.py": {
+      "bytes": 8001,
+      "sha256": "718eb838bd5ad27dde5648963e42de51dfbd54ba37b5b205a746a76e797d6151"
+    },
+    "tests/main3884_step64_public16x2_v1/original16/run_native.py": {
+      "bytes": 7035,
+      "sha256": "46da0f249e3fa103787916c8a6153360eed907d821c02f9f0bd2491b6ffd13f8"
+    },
+    "tests/main3884_step64_public16x2_v1/original16/basis-resource.py": {
+      "bytes": 7709,
+      "sha256": "20b20146ed9bd14c3ebf2f82fe5dd0ac8ecfaa80d8bd3c21994a4ab673a71aa3"
+    },
+    "tests/main3884_step64_public16x2_v1/original16/basis-supervisor.py": {
+      "bytes": 9586,
+      "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+    },
+    "tests/main3884_step64_public16x2_v1/original16/cases.json": {
+      "bytes": 50144,
+      "sha256": "df2acae232d181da2bf6d40c51de05d15f662c472edfd8ec7fb3fb3910ec1e55"
+    },
+    "tests/main3884_step64_public16x2_v1/original16/reference-observed/actual-provenance/report.json": {
+      "bytes": 17313,
+      "sha256": "223aa833f62feb8b941671f45d02cf823d4930e5ef551615d2e07777367c0dc6"
+    },
+    "tests/main3884_step64_public16x2_v1/original16/reference-observed/report.json": {
+      "bytes": 21790,
+      "sha256": "6ce158446c010a693278f85c88697ee989d89cef228d9f3bcae8696a77aabcbe"
+    },
+    "tests/main3884_step64_public16x2_v1/original16/reference-observed/process/request-intent.json": {
+      "bytes": 676,
+      "sha256": "2a73f3ade8f5d6ec8156e25f9ea7933a07ef4c13670e2f6fd62d7121b505845a"
+    },
+    "tests/main3884_step64_public16x2_v1/original16/reference-observed/process/runner.json": {
+      "bytes": 1349,
+      "sha256": "084d38614328bbf87e8071f777337fe9a98056a3604a7f05740ba5d6fcf4eade"
+    },
+    "tests/main3884_step64_public16x2_v1/original16/reference-observed/process/runner.stdout": {
+      "bytes": 230,
+      "sha256": "471eb3f548c90a8c325f6f6be8b2af8af2d947ccccfab84afeb5c6c936bb7053"
+    },
+    "tests/main3884_step64_public16x2_v1/original16/reference-observed/process/runner.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tests/main3884_step64_public16x2_v1/original16/reference-observed/actual-provenance/adam-default-step-report.json": {
+      "bytes": 2234928,
+      "sha256": "afa35abf595e9ad5589265211a93e7f75bfc0891a93f1a2802fc986ebd5923b1"
+    },
+    "tests/main3884_step64_public16x2_v1/original16/reference-source/driver.py": {
+      "bytes": 7268,
+      "sha256": "cac25ca549032e9313ec365397480fb5ae825353830874ae1e5160dfa3478627"
+    },
+    "tests/main3884_step64_public16x2_v1/original16/reference-source/contract.json": {
+      "bytes": 2847,
+      "sha256": "0261d144cea88b5ce99745226d9ac24249709ce018799a8d9f53a7b9523afd30"
+    },
+    "tests/main3884_step64_public16x2_v1/original16/reference-source/source-index.json": {
+      "bytes": 2708,
+      "sha256": "eb90e9fc720ce47840aeb3d936481b146fc5127b2158ba52481c29aef8067821"
+    },
+    "tests/main3884_step64_public16x2_v1/original16/reference-source/run_reference.py": {
+      "bytes": 8687,
+      "sha256": "5a58168bc2c038bcde4b3ffe6278b5c8e1cff7e57abfa385a64d7558601371f6"
+    },
+    "tests/main3884_step64_public16x2_v1/original16/reference-source/collect.py": {
+      "bytes": 5138,
+      "sha256": "f3cb6af0898557762d9288f78383c2da2c40bc02c2a430f8135e82462bb58810"
+    },
+    "tests/main3884_step64_public16x2_v1/original16/controller.py": {
+      "bytes": 13755,
+      "sha256": "d7e110e2bc7572fd1c9e83941471148ba0b12f695466c71f4c2f22a2787a3ee6"
+    },
+    "tests/main3884_step64_public16x2_v1/original16/archive.py": {
+      "bytes": 5494,
+      "sha256": "8d00da4ce71394876e6b2ed37a5c7510aad2872378f54510d98fe996f0865185"
+    },
+    "tests/main3884_step64_public16x2_v1/original16/README.md": {
+      "bytes": 1833,
+      "sha256": "b3242e35fcc57bb622040d061e8adb518ea0e818f07bf97b60130f618419ae3a"
+    },
+    "tests/main3884_step64_public16x2_v1/original16/contract.json": {
+      "bytes": 41445,
+      "sha256": "a948026386a73ed16fa6f92bbb6e273a5eac5a4bc7a307858092349c123aab04"
+    },
+    "tests/main3884_step64_public16x2_v1/original16_source.py": {
+      "bytes": 6455,
+      "sha256": "737a78d00b3d01aaf015a84d0e4d9de0c6fe52ecbf57a532cbd277e971ca55e7"
+    },
+    "tests/main3884_step64_public16x2_v1/original16-source-provenance.json": {
+      "bytes": 230048,
+      "sha256": "1b946b7d50670a774702025637f58cbd500449b59046a471bb311e5d867147a4"
+    },
+    "tools/current_runtime/main3884_call_forwarders_native_v1/contract.json": {
+      "bytes": 180629,
+      "sha256": "311c6082e025d74f4678661954ead455a9c98e0f997ed1b78b2328ee6f1ca206"
+    },
+    "tools/current_runtime/main3884_call_forwarders_native_v1/README.md": {
+      "bytes": 4930,
+      "sha256": "424a80207eba073e2eb663c1008ee0945f26f01eb6332d00e67ecd744d562a5d"
+    },
+    "tools/current_runtime/main3884_call_forwarders_native_v1/archive.py": {
+      "bytes": 13852,
+      "sha256": "d40a31447b7fe040af9d56e787b0e31f1df0e2e837e4cc340c561a61062d0270"
+    },
+    "tools/current_runtime/main3884_call_forwarders_native_v1/cold.py": {
+      "bytes": 12407,
+      "sha256": "562c17169a7e0b452804ffd7adf61ada71fe882107f26f7c40f6b8ad078b188f"
+    },
+    "tools/current_runtime/main3884_call_forwarders_native_v1/common.py": {
+      "bytes": 6306,
+      "sha256": "39ade6bcba4686e86e77b5c7f32d1608e564208114a3edde09b25e602da435a8"
+    },
+    "tools/current_runtime/main3884_call_forwarders_native_v1/compose.py": {
+      "bytes": 5379,
+      "sha256": "c1e81e70d4668908763bf633e8dcc58f2711f83176ab97a23f93a2fbf4b8d0b0"
+    },
+    "tools/current_runtime/main3884_call_forwarders_native_v1/custody.py": {
+      "bytes": 3551,
+      "sha256": "e9359ff4e11de131398ac84f858c0aa0634ae9c52d9866b0cec58cabab9df424"
+    },
+    "tools/current_runtime/main3884_call_forwarders_native_v1/linker.py": {
+      "bytes": 22354,
+      "sha256": "41d475870b7255c8c6dd8ca79c8202989192f439e9e287aed444663572d52042"
+    },
+    "tools/current_runtime/main3884_call_forwarders_native_v1/native-build-edits.json": {
+      "bytes": 6571,
+      "sha256": "a0cc17ef4a29e01d0bd2edb0bfe63536cac304d21ea53411da891a43941943b2"
+    },
+    "tools/current_runtime/main3884_call_forwarders_native_v1/native_build.py": {
+      "bytes": 7299,
+      "sha256": "e65903bb2fd0d61259523107258bc2329ec61d0ddefdea6add015a9a23c001dc"
+    },
+    "tools/current_runtime/main3884_call_forwarders_native_v1/qualified-linker.json": {
+      "bytes": 7244,
+      "sha256": "0b43966e5f9e4558e36f0813f7d9bb5d3fc3cc71e3d6f6fb5829fbaca58d750d"
+    },
+    "tools/current_runtime/main3884_call_forwarders_native_v1/relocations.py": {
+      "bytes": 19878,
+      "sha256": "a8b2d9113743a342dfd1929b93de36cab2f44589c0608070cc2f9fd9421a28c4"
+    },
+    "tools/current_runtime/main3884_call_forwarders_native_v1/run.py": {
+      "bytes": 9615,
+      "sha256": "41ff4f8babc0d511e7182e86d99d6295b137ee2e37f5dab489e02d015390c530"
+    },
+    "tools/current_runtime/main3884_call_forwarders_native_v1/source-preflight-context-edits.json": {
+      "bytes": 1401,
+      "sha256": "6faeac8eac41d1eec26c30914f094818879606570038ae92dd844d5f2be880c8"
+    },
+    "tools/current_runtime/main3884_call_forwarders_native_v1/source-qualification.json": {
+      "bytes": 47524,
+      "sha256": "fdf9e1594a1bcefb12c8e33d04b086797d659f5f33b1a1555595dc60116229ad"
+    },
+    "tools/current_runtime/main3884_call_forwarders_native_v1/source.py": {
+      "bytes": 33022,
+      "sha256": "ebc63767cecab78c4602482ec1340d7e34c9cd2d68b9e65e3e76d67e8edf0b34"
+    },
+    "tools/current_runtime/main3884_call_forwarders_native_v1/source_preflight.py": {
+      "bytes": 22458,
+      "sha256": "79a2ca23f5320244d7c0e2cbf36c9323ba79fd0b1f528ebeaa1855b123d4cdb4"
+    },
+    "tools/current_runtime/main3884_call_forwarders_native_v1/source_receipt.py": {
+      "bytes": 17423,
+      "sha256": "787f9386215adb8596e1c59067f4ca7131df9e6028bf2dfc7f04998daa0b9d97"
+    },
+    "tools/current_runtime/main3884_call_forwarders_native_v1/stage.py": {
+      "bytes": 4799,
+      "sha256": "dbff11de3b8745a3c6a6629b6d8ac8e8212771e8e7615b831b8dfb8e59459a08"
+    },
+    "tests/main3884_call_forwarders_public48_v1/contract.json": {
+      "bytes": 149087,
+      "sha256": "bb4044ce766a93ec6dffb152446c36e2a1e01185ebdccd0caa84be31c65ef322"
+    },
+    "tests/main3884_call_forwarders_public48_v1/common.py": {
+      "bytes": 3798,
+      "sha256": "03816bf5112209761911e89a19adac391d568965d0f57988ce9181d5452a99c9"
+    },
+    "tests/main3884_call_forwarders_public48_v1/build_admission.py": {
+      "bytes": 11382,
+      "sha256": "38ee397dc30f474ab975d91851436e6dfc93858fbf197216a472e8dd2c3b3b40"
+    },
+    "tests/main3884_call_forwarders_public48_v1/run_native.py": {
+      "bytes": 8099,
+      "sha256": "8e92e2e78683affc5a36599396fb1d6a47f375d85624a2cbfa159580006f31be"
+    },
+    "tests/main3884_call_forwarders_public48_v1/observe_resource.py": {
+      "bytes": 8914,
+      "sha256": "8dfb2cd2d7e4430cfaeda924bf311d57ec6fd1a300006e041017bc58416d5c5b"
+    },
+    "tests/main3884_call_forwarders_public48_v1/controller.py": {
+      "bytes": 22064,
+      "sha256": "e6030643f1e6ad83121691dad57ae429e53f8fe3baf6a611f8f11c213c9dbb63"
+    },
+    "tests/main3884_call_forwarders_public48_v1/reference.py": {
+      "bytes": 10784,
+      "sha256": "8c92b2d8118e3a9dad09af149b0bf9698ad4480379ef9ecdcacea13e0149eacc"
+    },
+    "tests/main3884_call_forwarders_public48_v1/check_source.py": {
+      "bytes": 16673,
+      "sha256": "c7a687176826a64c25515bb0f7628ba851ae7ec4b85a56f5616006e3c2f79832"
+    },
+    "tests/main3884_call_forwarders_public48_v1/f32step16/native.py": {
+      "bytes": 19097,
+      "sha256": "e29fdf01cdc543acb46a3832ae4c755a6641353ee44e217924271d81ae9b9d62"
+    },
+    "tests/main3884_call_forwarders_public48_v1/f32step16/cases.json": {
+      "bytes": 58691,
+      "sha256": "546f02450f64bb9a761db8aacf03aaae820d07bb520d21924ff1bb5db467e9ea"
+    },
+    "tests/main3884_call_forwarders_public48_v1/f32step16/public_wire.py": {
+      "bytes": 8160,
+      "sha256": "506b327e0c9daf03703072f86811553055d63a5346a1cdf91007c4483545bfa5"
+    },
+    "tests/main3884_call_forwarders_public48_v1/f32step16/reader.py": {
+      "bytes": 62144,
+      "sha256": "a901d18ff29dd9c4ef5ba111b17e80d99b8c696408f9f719c44ca643c066e4d3"
+    },
+    "tests/main3884_call_forwarders_public48_v1/f32step16/compare_component.py": {
+      "bytes": 7900,
+      "sha256": "59705ae64464b0a4031d65f8434707d4144cd79dcf8e3a780c27785c8664070e"
+    },
+    "tests/main3884_call_forwarders_public48_v1/f32step16/historical-source-lock.json": {
+      "bytes": 7702,
+      "sha256": "62a7f790617b7e3cf690d8c18395e61b1770244fb271f1f8e5d7065e6b89dd45"
+    },
+    "tests/main3884_call_forwarders_public48_v1/f32step16/source-lock.json": {
+      "bytes": 1228,
+      "sha256": "170e2cf476ace583795d46713e2a1523e01e8a23d2f0fc186b1d6716dbd05b26"
+    },
+    "tests/main3884_call_forwarders_public48_v1/f64step16/native.py": {
+      "bytes": 19031,
+      "sha256": "4fdeb8b3c0cdfeb96057d274393b9d6e8313822394369e5d72bbf7415a4f8e0a"
+    },
+    "tests/main3884_call_forwarders_public48_v1/f64step16/cases.json": {
+      "bytes": 59298,
+      "sha256": "052e9d9cacf2187b60041ed54c56e03ed464a921bd3540c6dfe525dd41a62e1e"
+    },
+    "tests/main3884_call_forwarders_public48_v1/f64step16/public_wire.py": {
+      "bytes": 8160,
+      "sha256": "506b327e0c9daf03703072f86811553055d63a5346a1cdf91007c4483545bfa5"
+    },
+    "tests/main3884_call_forwarders_public48_v1/f64step16/reader.py": {
+      "bytes": 62094,
+      "sha256": "4f0d896f56ce3b1a2c3e9b687438b98e618d7b42095980d21d83427e9488c547"
+    },
+    "tests/main3884_call_forwarders_public48_v1/f64step16/compare_component.py": {
+      "bytes": 7874,
+      "sha256": "fa833635549e8bf90970df98dd60f57de990ac8476ef900eb344614fd81a714a"
+    },
+    "tests/main3884_call_forwarders_public48_v1/f64step16/historical-source-lock.json": {
+      "bytes": 5397,
+      "sha256": "179e483eb3b7ea57e6d013733fa5e3810aaa4900bd758bf1cea126198044b591"
+    },
+    "tests/main3884_call_forwarders_public48_v1/f64step16/source-lock.json": {
+      "bytes": 1222,
+      "sha256": "533e33d31e120780d752222a24f84adf857fec2167797c168b276ad4c2f1b623"
+    },
+    "tests/main3884_call_forwarders_public48_v1/basis-resource.py": {
+      "bytes": 7709,
+      "sha256": "20b20146ed9bd14c3ebf2f82fe5dd0ac8ecfaa80d8bd3c21994a4ab673a71aa3"
+    },
+    "tests/main3884_call_forwarders_public48_v1/basis-supervisor.py": {
+      "bytes": 9586,
+      "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+    },
+    "tests/main3884_call_forwarders_public48_v1/historical-inputs.json": {
+      "bytes": 50114,
+      "sha256": "5103c8eaee4f06e4229a03e3e19b3fd5035aa4e2ab2e01fa1ef329d413c177fe"
+    },
+    "tests/main3884_call_forwarders_public48_v1/source-provenance.json": {
+      "bytes": 300492,
+      "sha256": "8512b4c23eae36897e71f68afc416424eace14c953ae5fbdeefaff8d6d28f9c8"
+    },
+    "tests/main3884_call_forwarders_public48_v1/README.md": {
+      "bytes": 5457,
+      "sha256": "c725314db5ac3c4256a467446397a6d3a38994073d1d516a13f606fc29dfd39d"
+    },
+    "tests/main3884_call_forwarders_public48_v1/original16/native.py": {
+      "bytes": 17044,
+      "sha256": "1bce2176cf16f6eff183c05144e680ff90904d4d8561d0932102966901bae178"
+    },
+    "tests/main3884_call_forwarders_public48_v1/original16/compare.py": {
+      "bytes": 49558,
+      "sha256": "bc1d172e439dd392e6c2d1461aa9eeb416ca48862669054cc32cf8c2122d83bd"
+    },
+    "tests/main3884_call_forwarders_public48_v1/original16/build_admission.py": {
+      "bytes": 14003,
+      "sha256": "49c2d70a0717390430794763c296eda072c108c5bff00e23288747a758441cf8"
+    },
+    "tests/main3884_call_forwarders_public48_v1/original16/public_wire.py": {
+      "bytes": 8001,
+      "sha256": "718eb838bd5ad27dde5648963e42de51dfbd54ba37b5b205a746a76e797d6151"
+    },
+    "tests/main3884_call_forwarders_public48_v1/original16/run_native.py": {
+      "bytes": 7035,
+      "sha256": "46da0f249e3fa103787916c8a6153360eed907d821c02f9f0bd2491b6ffd13f8"
+    },
+    "tests/main3884_call_forwarders_public48_v1/original16/basis-resource.py": {
+      "bytes": 7709,
+      "sha256": "20b20146ed9bd14c3ebf2f82fe5dd0ac8ecfaa80d8bd3c21994a4ab673a71aa3"
+    },
+    "tests/main3884_call_forwarders_public48_v1/original16/basis-supervisor.py": {
+      "bytes": 9586,
+      "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+    },
+    "tests/main3884_call_forwarders_public48_v1/original16/cases.json": {
+      "bytes": 50144,
+      "sha256": "df2acae232d181da2bf6d40c51de05d15f662c472edfd8ec7fb3fb3910ec1e55"
+    },
+    "tests/main3884_call_forwarders_public48_v1/original16/reference-observed/actual-provenance/report.json": {
+      "bytes": 17313,
+      "sha256": "223aa833f62feb8b941671f45d02cf823d4930e5ef551615d2e07777367c0dc6"
+    },
+    "tests/main3884_call_forwarders_public48_v1/original16/reference-observed/report.json": {
+      "bytes": 21790,
+      "sha256": "6ce158446c010a693278f85c88697ee989d89cef228d9f3bcae8696a77aabcbe"
+    },
+    "tests/main3884_call_forwarders_public48_v1/original16/reference-observed/process/request-intent.json": {
+      "bytes": 676,
+      "sha256": "2a73f3ade8f5d6ec8156e25f9ea7933a07ef4c13670e2f6fd62d7121b505845a"
+    },
+    "tests/main3884_call_forwarders_public48_v1/original16/reference-observed/process/runner.json": {
+      "bytes": 1349,
+      "sha256": "084d38614328bbf87e8071f777337fe9a98056a3604a7f05740ba5d6fcf4eade"
+    },
+    "tests/main3884_call_forwarders_public48_v1/original16/reference-observed/process/runner.stdout": {
+      "bytes": 230,
+      "sha256": "471eb3f548c90a8c325f6f6be8b2af8af2d947ccccfab84afeb5c6c936bb7053"
+    },
+    "tests/main3884_call_forwarders_public48_v1/original16/reference-observed/process/runner.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tests/main3884_call_forwarders_public48_v1/original16/reference-observed/actual-provenance/adam-default-step-report.json": {
+      "bytes": 2234928,
+      "sha256": "afa35abf595e9ad5589265211a93e7f75bfc0891a93f1a2802fc986ebd5923b1"
+    },
+    "tests/main3884_call_forwarders_public48_v1/original16/reference-source/driver.py": {
+      "bytes": 7268,
+      "sha256": "cac25ca549032e9313ec365397480fb5ae825353830874ae1e5160dfa3478627"
+    },
+    "tests/main3884_call_forwarders_public48_v1/original16/reference-source/contract.json": {
+      "bytes": 2847,
+      "sha256": "0261d144cea88b5ce99745226d9ac24249709ce018799a8d9f53a7b9523afd30"
+    },
+    "tests/main3884_call_forwarders_public48_v1/original16/reference-source/source-index.json": {
+      "bytes": 2708,
+      "sha256": "eb90e9fc720ce47840aeb3d936481b146fc5127b2158ba52481c29aef8067821"
+    },
+    "tests/main3884_call_forwarders_public48_v1/original16/reference-source/run_reference.py": {
+      "bytes": 8687,
+      "sha256": "5a58168bc2c038bcde4b3ffe6278b5c8e1cff7e57abfa385a64d7558601371f6"
+    },
+    "tests/main3884_call_forwarders_public48_v1/original16/reference-source/collect.py": {
+      "bytes": 5138,
+      "sha256": "f3cb6af0898557762d9288f78383c2da2c40bc02c2a430f8135e82462bb58810"
+    },
+    "tests/main3884_call_forwarders_public48_v1/original16/controller.py": {
+      "bytes": 13762,
+      "sha256": "da6aceb56bc0e4c953f26759dfbab6e0c2d58a08e6db7c1482d9d40a8ce1e426"
+    },
+    "tests/main3884_call_forwarders_public48_v1/original16/archive.py": {
+      "bytes": 5494,
+      "sha256": "7a51821278a49658e865146b9da7fb16bb78d15ea304cc401fba20db14985672"
+    },
+    "tests/main3884_call_forwarders_public48_v1/original16/README.md": {
+      "bytes": 2025,
+      "sha256": "9f3aa7264a7dfabe34ca8857cc882e7cd6dc3dcb4be5138df7ae1d70e4695aa3"
+    },
+    "tests/main3884_call_forwarders_public48_v1/original16/contract.json": {
+      "bytes": 63007,
+      "sha256": "82c2fa4ab2f0e228e6049c4a6b37e2486f8c4b5add954fa47f391a346a38c680"
+    },
+    "tests/main3884_call_forwarders_public48_v1/original16_source.py": {
+      "bytes": 6455,
+      "sha256": "737a78d00b3d01aaf015a84d0e4d9de0c6fe52ecbf57a532cbd277e971ca55e7"
+    },
+    "tests/main3884_call_forwarders_public48_v1/original16-source-provenance.json": {
+      "bytes": 230048,
+      "sha256": "1b946b7d50670a774702025637f58cbd500449b59046a471bb311e5d867147a4"
+    },
+    "tests/main3884_call_forwarders_public48_v1/forwarder-source-derivation.json": {
+      "bytes": 886982,
+      "sha256": "37bee217d039e20393447d465fe72b6855940cf45876c06bd900dc182fbd590e"
+    },
+    ".github/workflows/hia-main3884-step64-native.yml": {
+      "bytes": 107150,
+      "sha256": "9696c67f80132146f4d43fcef39ef39e819ba44b5800d8e748948b29d8e24701"
+    },
+    ".github/workflows/hia-main3884-call-forwarders-native.yml": {
+      "bytes": 123970,
+      "sha256": "d826965d159d4bd882226579c44f3e14bcbf8a36db0a6bf99aa4112d8847fa9a"
+    },
+    "tools/current_runtime/main3908_original48_application_gate_v1/archive_windows.py": {
+      "bytes": 34216,
+      "sha256": "e0a155e69beb85f5ccd3ffb75f17c246423c293b35f09c65c0bcb094844e64f5"
+    },
+    "tools/current_runtime/main3908_original48_application_gate_v1/source_check.py": {
+      "bytes": 10347,
+      "sha256": "defe4687318ff906e81250f1f1f5371b2e07b53fd5c27e492c98f41e6c41f7fb"
+    },
+    "tools/current_runtime/main3908_original48_application_gate_v1/archive-derivation.json": {
+      "bytes": 74205,
+      "sha256": "26e2c5289c453b42ee98ecaa7ef3c5f93ba22de6dd89dea6c7902433ed26941d"
+    },
+    "tools/current_runtime/main3908_original48_application_gate_v1/README.md": {
+      "bytes": 4497,
+      "sha256": "28ad00bc9da702b9e09e3dbf645fdc900afec774a630c9e38a0746764f9b44b4"
+    },
+    "tools/current_runtime/main3908_original48_application_gate_v1/contract.json": {
+      "bytes": 25016,
+      "sha256": "38771d616c955a413ba101ce25e3163942f8f0e875e33000448602e0e3d860ba"
+    }
+  },
+  "existing_production_files_modified": [],
+  "complete_new_workflow_step_sources": {
+    "source": [
+      "        name: \"Check out all exact performance and unchanged component sources\"\n        uses: \"actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\"\n        with:\n          ref: \"${{ github.sha }}\"\n          persist-credentials: false\n          fetch-depth: 1\n          filter: \"blob:none\"\n          sparse-checkout: |\n            .github/workflows\n            tests/main3884_call_forwarders_public48_v1\n            tests/main3884_step64_public16x2_v1\n            tools/current_runtime/main3884_call_forwarders_native_v1\n            tools/current_runtime/main3884_step64_native_v1\n            tools/current_runtime/main3908_original48_application_gate_v1\n            tools/current_runtime/main3908_performance_v1\n          # COMPLETE_ACTUAL_BEHAVIOR_RECEIPT_PATHS_PENDING\n",
+      "        name: \"Compile whole fixed sources and execute finite CPU-counter protocol controls only\"\n        run: |\n          set -euo pipefail\n          python3.12 -I -S -B - <<'PY'\n          import ast, hashlib, json\n          from pathlib import Path\n          pins = {\n            \"tools/current_runtime/main3908_performance_v1/README.md\": {\n              \"bytes\": 8290,\n              \"sha256\": \"eb886577881e34f9e0614c2b7e5afc1204334e7e2e48e46f67ada8f99f19c77a\"\n            },\n            \"tools/current_runtime/main3908_performance_v1/archive.py\": {\n              \"bytes\": 5583,\n              \"sha256\": \"e97452f9e1bc969db98384ae38f6bcbcd8330f421342200a9d763e32e4cb8a17\"\n            },\n            \"tools/current_runtime/main3908_performance_v1/check_source.py\": {\n              \"bytes\": 14288,\n              \"sha256\": \"8f157d25bc17ace77a1d6dd63bcc95c6f7befa21e2267e5b63df9c51e1593100\"\n            },\n            \"tools/current_runtime/main3908_performance_v1/contract.json\": {\n              \"bytes\": 37254,\n              \"sha256\": \"6b2d7152cbf1b9f990362a1ff4f4a4eed8fe616501508469d9bda1a47125369a\"\n            },\n            \"tools/current_runtime/main3908_performance_v1/metrics.py\": {\n              \"bytes\": 6618,\n              \"sha256\": \"837821d7459f033005e3c36351615894a5fccd671ee49c5e502b63852e91f7bc\"\n            },\n            \"tools/current_runtime/main3908_performance_v1/run.py\": {\n              \"bytes\": 26148,\n              \"sha256\": \"36e3abec3ce66965c775105d25fb5b472887a67afba99bc745dc7be9e62efd02\"\n            }\n          }\n          for name, expected in pins.items():\n              raw = Path(name).read_bytes()\n              assert dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest()) == expected, name\n              if name.endswith(\".py\"):\n                  compile(raw, name, \"exec\", dont_inherit=True, optimize=0)\n                  ast.parse(raw, filename=name)\n          print(json.dumps({\"status\":\"COMPLETE_PERFORMANCE_SOURCE_PINS_ONLY\",\"files\":len(pins),\"native_executed\":False},sort_keys=True))\n          PY\n          python3.12 -I -S -B tools/current_runtime/main3908_performance_v1/check_source.py --output \"$RUNNER_TEMP/hia-main3908-performance-source\" --contract-sha256 6b2d7152cbf1b9f990362a1ff4f4a4eed8fe616501508469d9bda1a47125369a\n",
+      "        name: \"Preserve the complete source-control report and any original failure\"\n        if: \"always()\"\n        uses: \"actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\"\n        with:\n          name: \"main3908-performance-source-${{ github.run_id }}-${{ github.run_attempt }}\"\n          path: \"${{ runner.temp }}/hia-main3908-performance-source/\"\n          if-no-files-found: \"error\"\n          include-hidden-files: true\n          retention-days: 14\n          compression-level: 6\n"
+    ],
+    "measurement": [
+      "        name: \"Check out both entire fixed pipelines and the independent performance profile\"\n        uses: \"actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\"\n        with:\n          ref: \"${{ github.sha }}\"\n          persist-credentials: false\n          fetch-depth: 1\n          filter: \"blob:none\"\n          sparse-checkout: |\n            .github/workflows\n            reports/main3884_call_forwarders_source_v1/actual-50535865227-v1\n            reports/main3884_step64_v1/actual-source-50495080374-v1\n            tests/main3884_call_forwarders_public48_v1\n            tests/main3884_step64_public16x2_v1\n            tools/current_runtime/linker_image16_object_stream_native_v1\n            tools/current_runtime/linker_image16_object_stream_v1\n            tools/current_runtime/main3777_streamed_linker_native_v1\n            tools/current_runtime/main3870_wide_adam_source_v1\n            tools/current_runtime/main3884_call_forwarders_native_v1\n            tools/current_runtime/main3884_call_forwarders_preflight_v1\n            tools/current_runtime/main3884_call_forwarders_source_v1\n            tools/current_runtime/main3884_step64_native_v1\n            tools/current_runtime/main3884_step64_preflight_v1\n            tools/current_runtime/main3884_step64_source_v1\n            tools/current_runtime/main3908_original48_application_gate_v1\n            tools/current_runtime/main3908_performance_v1\n          # COMPLETE_ACTUAL_BEHAVIOR_RECEIPT_PATHS_PENDING\n",
+      "        name: \"Check out the fixed original toolchain and all215 inputs\"\n        uses: \"actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\"\n        with:\n          ref: \"6c31c2b753f923276a2e9138709f6cb3974bcfda\"\n          path: \".toolchain/object-stream-baseline\"\n          persist-credentials: false\n          fetch-depth: 1\n          filter: \"blob:none\"\n          sparse-checkout: |\n            tools\n            tests\n            validation\n            compatibility\n            .github/workflows\n            reports/cross_family_add_v2\n            reports/f32_factory_explicit_modes_v1\n            reports/legacy_autograd_session_v1\n            reports/public_leaf_canonical_handle_v1\n            reports/scoped_common2778_source_recovery_v1\n            reports/scoped_common2778_union_v1\n            reports/scoped_complete2487_v1\n",
+      "        name: \"Check out the fixed upstream HIA compiler source\"\n        uses: \"actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\"\n        with:\n          repository: \"TrillionniumFoundation/Hepta\"\n          ref: \"f33d8da316de8fdf27b504371f1a5310997ff548\"\n          path: \".toolchain/hepta\"\n          persist-credentials: false\n          fetch-depth: 1\n          filter: \"blob:none\"\n          sparse-checkout: |\n            hepta\n            tools\n            examples/hia_bootstrap\n            docs\n",
+      "        name: \"Check out the fixed complete original F32-step16 and F64-step16 sources and reference transports\"\n        uses: \"actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\"\n        with:\n          ref: \"b9fce978e015a616e846d98bddafaba52b2df14b\"\n          path: \".toolchain/step3884-historical-reference\"\n          persist-credentials: false\n          fetch-depth: 1\n          filter: \"blob:none\"\n          sparse-checkout: |\n            tests/adam_f32_step_boundary_public16_v1/native-prepared-v2/package\n            tests/adam_f32_step_boundary_public16_v1/evidence/reference-originals-v1\n            tests/adam_step_word_f64_public16_v1/pure-prepared-v1/package\n            tests/adam_step_word_f64_public16_v1/evidence/complete-actual-reference-v1\n",
+      "        name: \"Recheck every fixed component before any actual performance process\"\n        run: |\n          set -euo pipefail\n          python3.12 -I -S -B - <<'PY'\n          import ast, hashlib, json\n          from pathlib import Path\n          pins = {\n            \"tools/current_runtime/main3908_performance_v1/README.md\": {\n              \"bytes\": 8290,\n              \"sha256\": \"eb886577881e34f9e0614c2b7e5afc1204334e7e2e48e46f67ada8f99f19c77a\"\n            },\n            \"tools/current_runtime/main3908_performance_v1/archive.py\": {\n              \"bytes\": 5583,\n              \"sha256\": \"e97452f9e1bc969db98384ae38f6bcbcd8330f421342200a9d763e32e4cb8a17\"\n            },\n            \"tools/current_runtime/main3908_performance_v1/check_source.py\": {\n              \"bytes\": 14288,\n              \"sha256\": \"8f157d25bc17ace77a1d6dd63bcc95c6f7befa21e2267e5b63df9c51e1593100\"\n            },\n            \"tools/current_runtime/main3908_performance_v1/contract.json\": {\n              \"bytes\": 37254,\n              \"sha256\": \"6b2d7152cbf1b9f990362a1ff4f4a4eed8fe616501508469d9bda1a47125369a\"\n            },\n            \"tools/current_runtime/main3908_performance_v1/metrics.py\": {\n              \"bytes\": 6618,\n              \"sha256\": \"837821d7459f033005e3c36351615894a5fccd671ee49c5e502b63852e91f7bc\"\n            },\n            \"tools/current_runtime/main3908_performance_v1/run.py\": {\n              \"bytes\": 26148,\n              \"sha256\": \"36e3abec3ce66965c775105d25fb5b472887a67afba99bc745dc7be9e62efd02\"\n            }\n          }\n          for name, expected in pins.items():\n              raw = Path(name).read_bytes()\n              assert dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest()) == expected, name\n              if name.endswith(\".py\"):\n                  compile(raw, name, \"exec\", dont_inherit=True, optimize=0)\n                  ast.parse(raw, filename=name)\n          print(json.dumps({\"status\":\"COMPLETE_PERFORMANCE_SOURCE_PINS_ONLY\",\"files\":len(pins),\"native_executed\":False},sort_keys=True))\n          PY\n          python3.12 -I -S -B tools/current_runtime/main3908_performance_v1/check_source.py --output \"$RUNNER_TEMP/hia-main3908-performance-before\" --contract-sha256 6b2d7152cbf1b9f990362a1ff4f4a4eed8fe616501508469d9bda1a47125369a\n",
+      "        name: \"Observe the complete original cold and original48 pipelines on this same runner\"\n        id: \"observe\"\n        run: |\n          set -euo pipefail\n          ulimit -s 8192\n          python3.12 -I -S -B tools/current_runtime/main3908_performance_v1/run.py --base \"$GITHUB_WORKSPACE/.toolchain/object-stream-baseline\" --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" --historical-root \"$GITHUB_WORKSPACE/.toolchain/step3884-historical-reference\" --output \"$RUNNER_TEMP/hia-main3908-performance\" --contract-sha256 6b2d7152cbf1b9f990362a1ff4f4a4eed8fe616501508469d9bda1a47125369a\n",
+      "        name: \"Archive every attempted byte through the unchanged bounded-window component\"\n        if: \"always()\"\n        id: \"archive\"\n        run: |\n          set -euo pipefail\n          python3.12 -I -S -B tools/current_runtime/main3908_performance_v1/archive.py --base \"$GITHUB_WORKSPACE/.toolchain/object-stream-baseline\" --root \"$RUNNER_TEMP/hia-main3908-performance\" --output \"$RUNNER_TEMP/hia-main3908-performance-artifact\" --contract-sha256 6b2d7152cbf1b9f990362a1ff4f4a4eed8fe616501508469d9bda1a47125369a\n",
+      "        name: \"Upload both complete original pipelines and all performance observations\"\n        if: \"always()\"\n        id: \"upload\"\n        continue-on-error: true\n        uses: \"actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\"\n        with:\n          name: \"hia-main3908-performance-${{ github.run_id }}-${{ github.run_attempt }}\"\n          path: |\n            ${{ runner.temp }}/hia-main3908-performance-artifact/\n            ${{ runner.temp }}/hia-main3908-performance/\n            ${{ runner.temp }}/hia-main3908-performance-before/\n          include-hidden-files: true\n          if-no-files-found: \"error\"\n          retention-days: 14\n          compression-level: 6\n",
+      "        name: \"Retry only this failed evidence upload once\"\n        if: \"always() && steps.upload.outcome == 'failure'\"\n        id: \"retry\"\n        continue-on-error: true\n        uses: \"actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\"\n        with:\n          name: \"hia-main3908-performance-${{ github.run_id }}-${{ github.run_attempt }}\"\n          path: |\n            ${{ runner.temp }}/hia-main3908-performance-artifact/\n            ${{ runner.temp }}/hia-main3908-performance/\n            ${{ runner.temp }}/hia-main3908-performance-before/\n          include-hidden-files: true\n          if-no-files-found: \"error\"\n          retention-days: 14\n          compression-level: 6\n          overwrite: true\n",
+      "        name: \"Require a finalized complete artifact identity without changing prior failures\"\n        if: \"always()\"\n        env:\n          FIRST_OUTCOME: \"${{ steps.upload.outcome }}\"\n          FIRST_ID: \"${{ steps.upload.outputs.artifact-id }}\"\n          FIRST_DIGEST: \"${{ steps.upload.outputs.artifact-digest }}\"\n          FIRST_URL: \"${{ steps.upload.outputs.artifact-url }}\"\n          RETRY_OUTCOME: \"${{ steps.retry.outcome }}\"\n          RETRY_ID: \"${{ steps.retry.outputs.artifact-id }}\"\n          RETRY_DIGEST: \"${{ steps.retry.outputs.artifact-digest }}\"\n          RETRY_URL: \"${{ steps.retry.outputs.artifact-url }}\"\n        run: |\n          set -euo pipefail\n          python3.12 -I -S -B - <<'PY'\n          import json, os, re\n          selected = \"FIRST\" if os.environ[\"FIRST_OUTCOME\"] == \"success\" else \"RETRY\"\n          assert os.environ[selected + \"_OUTCOME\"] == \"success\", \"complete artifact upload did not finalize\"\n          artifact_id, digest, url = [os.environ[selected + suffix] for suffix in (\"_ID\", \"_DIGEST\", \"_URL\")]\n          assert artifact_id.isdecimal() and re.fullmatch(r\"[0-9a-f]{64}\", digest) and url.startswith(\"https://github.com/\"), \"actual complete artifact identity\"\n          print(json.dumps({\"status\":\"COMPLETE_MAIN3908_PERFORMANCE_EVIDENCE_UPLOAD_FINALIZED\",\"artifact_id\":int(artifact_id),\"digest\":digest,\"url\":url,\"earlier_failure_conclusions_changed\":False},sort_keys=True))\n          PY\n\n"
+    ]
+  },
+  "original_workflow_bodies_unchanged_in_repository": true,
+  "planned_finite_CPython_controls": 23,
+  "actual_CPython_controls_executed": false,
+  "native_executed": false,
+  "application_executed": false,
+  "performance_measured": false,
+  "qualification": "SOURCE_ONLY_HOLD_ACTUAL_ORIGINAL48_RECEIPT",
+  "check_count": 245,
+  "checks": [
+    {
+      "label": "one independent namespace and workflow",
+      "passed": true
+    },
+    {
+      "label": "source-only actual receipt HOLD remains explicit",
+      "passed": true
+    },
+    {
+      "label": "no edits to original producer components",
+      "passed": true
+    },
+    {
+      "label": "whole original native contract main3884",
+      "passed": true
+    },
+    {
+      "label": "whole original application contract main3884",
+      "passed": true
+    },
+    {
+      "label": "source is complete and unchanged main3884",
+      "passed": true
+    },
+    {
+      "label": "application source is complete and unchanged main3884",
+      "passed": true
+    },
+    {
+      "label": "compiler is complete and unchanged main3884",
+      "passed": true
+    },
+    {
+      "label": "linker is complete and unchanged main3884",
+      "passed": true
+    },
+    {
+      "label": "native Owner is complete and unchanged main3884",
+      "passed": true
+    },
+    {
+      "label": "application Owner is complete and unchanged main3884",
+      "passed": true
+    },
+    {
+      "label": "native limits is complete and unchanged main3884",
+      "passed": true
+    },
+    {
+      "label": "partition limits is complete and unchanged main3884",
+      "passed": true
+    },
+    {
+      "label": "application resource is complete and unchanged main3884",
+      "passed": true
+    },
+    {
+      "label": "entire populations is complete and unchanged main3884",
+      "passed": true
+    },
+    {
+      "label": "source prediction is complete and unchanged main3884",
+      "passed": true
+    },
+    {
+      "label": "actual original build shape main3884",
+      "passed": true
+    },
+    {
+      "label": "original application calls its exact original native producer main3884",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_step64_native_v1/archive.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_step64_native_v1/cold.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_step64_native_v1/common.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_step64_native_v1/compose.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_step64_native_v1/custody.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_step64_native_v1/linker.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_step64_native_v1/native_build.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_step64_native_v1/native-build-edits.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_step64_native_v1/qualified-linker.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_step64_native_v1/README.md",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_step64_native_v1/run.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_step64_native_v1/source_preflight.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_step64_native_v1/source_receipt.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_step64_native_v1/source-preflight-context-edits.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_step64_native_v1/source-qualification.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_step64_native_v1/source.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_step64_native_v1/stage.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/common.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/build_admission.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/run_native.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/observe_resource.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/controller.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/reference.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/check_source.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/f32step16/native.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/f32step16/cases.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/f32step16/public_wire.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/f32step16/reader.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/f32step16/compare_component.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/f32step16/historical-source-lock.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/f32step16/source-lock.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/f64step16/native.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/f64step16/cases.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/f64step16/public_wire.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/f64step16/reader.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/f64step16/compare_component.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/f64step16/historical-source-lock.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/f64step16/source-lock.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/basis-resource.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/basis-supervisor.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/historical-inputs.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/source-provenance.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/README.md",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/original16/native.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/original16/compare.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/original16/build_admission.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/original16/public_wire.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/original16/run_native.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/original16/basis-resource.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/original16/basis-supervisor.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/original16/cases.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/original16/reference-observed/actual-provenance/report.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/original16/reference-observed/report.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/original16/reference-observed/process/request-intent.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/original16/reference-observed/process/runner.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/original16/reference-observed/process/runner.stdout",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/original16/reference-observed/process/runner.stderr",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/original16/reference-observed/actual-provenance/adam-default-step-report.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/original16/reference-source/driver.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/original16/reference-source/contract.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/original16/reference-source/source-index.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/original16/reference-source/run_reference.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/original16/reference-source/collect.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/original16/controller.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/original16/archive.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/original16/README.md",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/original16/contract.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/original16_source.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_step64_public16x2_v1/original16-source-provenance.json",
+      "passed": true
+    },
+    {
+      "label": "entire original component workflow main3884",
+      "passed": true
+    },
+    {
+      "label": "whole original native contract main3908",
+      "passed": true
+    },
+    {
+      "label": "whole original application contract main3908",
+      "passed": true
+    },
+    {
+      "label": "source is complete and unchanged main3908",
+      "passed": true
+    },
+    {
+      "label": "application source is complete and unchanged main3908",
+      "passed": true
+    },
+    {
+      "label": "compiler is complete and unchanged main3908",
+      "passed": true
+    },
+    {
+      "label": "linker is complete and unchanged main3908",
+      "passed": true
+    },
+    {
+      "label": "native Owner is complete and unchanged main3908",
+      "passed": true
+    },
+    {
+      "label": "application Owner is complete and unchanged main3908",
+      "passed": true
+    },
+    {
+      "label": "native limits is complete and unchanged main3908",
+      "passed": true
+    },
+    {
+      "label": "partition limits is complete and unchanged main3908",
+      "passed": true
+    },
+    {
+      "label": "application resource is complete and unchanged main3908",
+      "passed": true
+    },
+    {
+      "label": "entire populations is complete and unchanged main3908",
+      "passed": true
+    },
+    {
+      "label": "source prediction is complete and unchanged main3908",
+      "passed": true
+    },
+    {
+      "label": "actual original build shape main3908",
+      "passed": true
+    },
+    {
+      "label": "original application calls its exact original native producer main3908",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_call_forwarders_native_v1/README.md",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_call_forwarders_native_v1/archive.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_call_forwarders_native_v1/cold.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_call_forwarders_native_v1/common.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_call_forwarders_native_v1/compose.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_call_forwarders_native_v1/custody.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_call_forwarders_native_v1/linker.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_call_forwarders_native_v1/native-build-edits.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_call_forwarders_native_v1/native_build.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_call_forwarders_native_v1/qualified-linker.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_call_forwarders_native_v1/relocations.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_call_forwarders_native_v1/run.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_call_forwarders_native_v1/source-preflight-context-edits.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_call_forwarders_native_v1/source-qualification.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_call_forwarders_native_v1/source.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_call_forwarders_native_v1/source_preflight.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_call_forwarders_native_v1/source_receipt.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tools/current_runtime/main3884_call_forwarders_native_v1/stage.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/common.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/build_admission.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/run_native.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/observe_resource.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/controller.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/reference.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/check_source.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/f32step16/native.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/f32step16/cases.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/f32step16/public_wire.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/f32step16/reader.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/f32step16/compare_component.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/f32step16/historical-source-lock.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/f32step16/source-lock.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/f64step16/native.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/f64step16/cases.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/f64step16/public_wire.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/f64step16/reader.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/f64step16/compare_component.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/f64step16/historical-source-lock.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/f64step16/source-lock.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/basis-resource.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/basis-supervisor.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/historical-inputs.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/source-provenance.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/README.md",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/original16/native.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/original16/compare.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/original16/build_admission.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/original16/public_wire.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/original16/run_native.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/original16/basis-resource.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/original16/basis-supervisor.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/original16/cases.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/original16/reference-observed/actual-provenance/report.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/original16/reference-observed/report.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/original16/reference-observed/process/request-intent.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/original16/reference-observed/process/runner.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/original16/reference-observed/process/runner.stdout",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/original16/reference-observed/process/runner.stderr",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/original16/reference-observed/actual-provenance/adam-default-step-report.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/original16/reference-source/driver.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/original16/reference-source/contract.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/original16/reference-source/source-index.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/original16/reference-source/run_reference.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/original16/reference-source/collect.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/original16/controller.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/original16/archive.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/original16/README.md",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/original16/contract.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/original16_source.py",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/original16-source-provenance.json",
+      "passed": true
+    },
+    {
+      "label": "complete original local input tests/main3884_call_forwarders_public48_v1/forwarder-source-derivation.json",
+      "passed": true
+    },
+    {
+      "label": "entire original component workflow main3908",
+      "passed": true
+    },
+    {
+      "label": "baseline failed strict prediction is not promoted",
+      "passed": true
+    },
+    {
+      "label": "candidate strict original limit unchanged",
+      "passed": true
+    },
+    {
+      "label": "complete original48 by2 population for each variant",
+      "passed": true
+    },
+    {
+      "label": "one explicit order and no fabricated warmup",
+      "passed": true
+    },
+    {
+      "label": "all original process budgets",
+      "passed": true
+    },
+    {
+      "label": "whole original source input parent_common",
+      "passed": true
+    },
+    {
+      "label": "original source is an exact repository contract input parent_common",
+      "passed": true
+    },
+    {
+      "label": "whole original source input parent_source",
+      "passed": true
+    },
+    {
+      "label": "original source is an exact repository contract input parent_source",
+      "passed": true
+    },
+    {
+      "label": "whole original source input parent_run",
+      "passed": true
+    },
+    {
+      "label": "original source is an exact repository contract input parent_run",
+      "passed": true
+    },
+    {
+      "label": "whole original source input parent_stage",
+      "passed": true
+    },
+    {
+      "label": "original source is an exact repository contract input parent_stage",
+      "passed": true
+    },
+    {
+      "label": "whole original source input parent_cold",
+      "passed": true
+    },
+    {
+      "label": "original source is an exact repository contract input parent_cold",
+      "passed": true
+    },
+    {
+      "label": "whole original source input parent_native_build",
+      "passed": true
+    },
+    {
+      "label": "original source is an exact repository contract input parent_native_build",
+      "passed": true
+    },
+    {
+      "label": "whole original source input current_common",
+      "passed": true
+    },
+    {
+      "label": "original source is an exact repository contract input current_common",
+      "passed": true
+    },
+    {
+      "label": "whole original source input current_run",
+      "passed": true
+    },
+    {
+      "label": "original source is an exact repository contract input current_run",
+      "passed": true
+    },
+    {
+      "label": "whole original source input current_stage",
+      "passed": true
+    },
+    {
+      "label": "original source is an exact repository contract input current_stage",
+      "passed": true
+    },
+    {
+      "label": "whole original source input current_cold",
+      "passed": true
+    },
+    {
+      "label": "original source is an exact repository contract input current_cold",
+      "passed": true
+    },
+    {
+      "label": "whole original source input current_native_build",
+      "passed": true
+    },
+    {
+      "label": "original source is an exact repository contract input current_native_build",
+      "passed": true
+    },
+    {
+      "label": "whole original source input parent_app_controller",
+      "passed": true
+    },
+    {
+      "label": "original source is an exact repository contract input parent_app_controller",
+      "passed": true
+    },
+    {
+      "label": "whole original source input current_app_controller",
+      "passed": true
+    },
+    {
+      "label": "original source is an exact repository contract input current_app_controller",
+      "passed": true
+    },
+    {
+      "label": "whole original source input parent_resource",
+      "passed": true
+    },
+    {
+      "label": "original source is an exact repository contract input parent_resource",
+      "passed": true
+    },
+    {
+      "label": "whole original source input supervisor",
+      "passed": true
+    },
+    {
+      "label": "original source is an exact repository contract input supervisor",
+      "passed": true
+    },
+    {
+      "label": "whole original source input resource",
+      "passed": true
+    },
+    {
+      "label": "original source is an exact repository contract input resource",
+      "passed": true
+    },
+    {
+      "label": "whole original source input parent_linker",
+      "passed": true
+    },
+    {
+      "label": "original source is an exact repository contract input parent_linker",
+      "passed": true
+    },
+    {
+      "label": "whole original source input current_linker",
+      "passed": true
+    },
+    {
+      "label": "original source is an exact repository contract input current_linker",
+      "passed": true
+    },
+    {
+      "label": "whole original source input parent_admission",
+      "passed": true
+    },
+    {
+      "label": "original source is an exact repository contract input parent_admission",
+      "passed": true
+    },
+    {
+      "label": "whole original source input current_admission",
+      "passed": true
+    },
+    {
+      "label": "original source is an exact repository contract input current_admission",
+      "passed": true
+    },
+    {
+      "label": "whole original source input parent_original16_admission",
+      "passed": true
+    },
+    {
+      "label": "original source is an exact repository contract input parent_original16_admission",
+      "passed": true
+    },
+    {
+      "label": "whole original source input current_original16_admission",
+      "passed": true
+    },
+    {
+      "label": "original source is an exact repository contract input current_original16_admission",
+      "passed": true
+    },
+    {
+      "label": "whole original source input window_archive",
+      "passed": true
+    },
+    {
+      "label": "original source is an exact repository contract input window_archive",
+      "passed": true
+    },
+    {
+      "label": "whole original source input native_archive",
+      "passed": true
+    },
+    {
+      "label": "original source is an exact repository contract input native_archive",
+      "passed": true
+    },
+    {
+      "label": "all authored production files exactly present",
+      "passed": true
+    },
+    {
+      "label": "complete new source metrics.py",
+      "passed": true
+    },
+    {
+      "label": "complete new source run.py",
+      "passed": true
+    },
+    {
+      "label": "complete new source archive.py",
+      "passed": true
+    },
+    {
+      "label": "complete new source check_source.py",
+      "passed": true
+    },
+    {
+      "label": "complete new source README.md",
+      "passed": true
+    },
+    {
+      "label": "original cold/main direct call and actual context retained",
+      "passed": true
+    },
+    {
+      "label": "new driver does not replace original child supervision",
+      "passed": true
+    },
+    {
+      "label": "actual wall and complete OS CPU endpoints",
+      "passed": true
+    },
+    {
+      "label": "three distinct complete failure channels",
+      "passed": true
+    },
+    {
+      "label": "no unmeasured or unsupported speed claim",
+      "passed": true
+    },
+    {
+      "label": "all18 original d55 steps preserved as immutable input",
+      "passed": true
+    },
+    {
+      "label": "all three entire original checkout steps",
+      "passed": true
+    },
+    {
+      "label": "complete3 source-only and10 inactive measurement steps",
+      "passed": true
+    },
+    {
+      "label": "measurement cannot activate from source-only preparation",
+      "passed": true
+    },
+    {
+      "label": "all six exact workflow contract references include archive and both complete pin maps",
+      "passed": true
+    },
+    {
+      "label": "all three original dependency checkout steps are whole-byte unchanged",
+      "passed": true
+    }
+  ]
+}

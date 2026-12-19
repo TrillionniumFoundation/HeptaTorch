@@ -1,0 +1,196 @@
+{
+  "schema": "heptatorch.main3908.same-host-performance-ready.v1",
+  "repository": "TrillionniumFoundation/HeptaTorch",
+  "namespace": "tools/current_runtime/main3908_performance_v1",
+  "workflow_path": ".github/workflows/hia-main3908-same-host-performance.yml",
+  "status": "SOURCE_READY_EXECUTION_DISABLED",
+  "preparation_publication": "d55c09edd8c77e1924d14a832266094072d8769e",
+  "complete_identity_source": "\nconst K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];\nfunction utf8(s){if(typeof s!==\"string\")return s;if(!/[^\\x00-\\x7f]/.test(s)){const out=new Uint8Array(s.length);for(let i=0;i<s.length;i++)out[i]=s.charCodeAt(i);return out;}let n=0;for(const c of s){const v=c.codePointAt(0);n+=v<128?1:v<2048?2:v<65536?3:4;}const out=new Uint8Array(n);let p=0;for(const c of s){let v=c.codePointAt(0);if(v>=0xd800&&v<=0xdfff)v=0xfffd;if(v<128)out[p++]=v;else if(v<2048){out[p++]=0xc0|(v>>6);out[p++]=0x80|(v&63);}else if(v<65536){out[p++]=0xe0|(v>>12);out[p++]=0x80|((v>>6)&63);out[p++]=0x80|(v&63);}else{out[p++]=0xf0|(v>>18);out[p++]=0x80|((v>>12)&63);out[p++]=0x80|((v>>6)&63);out[p++]=0x80|(v&63);}}return out;}\nfunction digest(input){const a=utf8(input),n=a.length,full=Math.ceil((n+9)/64)*64,data=new Uint8Array(full);data.set(a);data[n]=128;const bits=n*8,hi=Math.floor(bits/4294967296),lo=bits>>>0;for(let i=0;i<4;i++){data[full-8+i]=(hi>>>(24-8*i))&255;data[full-4+i]=(lo>>>(24-8*i))&255;}const H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19],W=new Uint32Array(64),R=(v,k)=>(v>>>k)|(v<<(32-k));for(let o=0;o<full;o+=64){for(let i=0;i<16;i++){const p=o+i*4;W[i]=(data[p]<<24)|(data[p+1]<<16)|(data[p+2]<<8)|data[p+3];}for(let i=16;i<64;i++){const x=W[i-15],y=W[i-2];W[i]=(W[i-16]+(R(x,7)^R(x,18)^(x>>>3))+W[i-7]+(R(y,17)^R(y,19)^(y>>>10)))>>>0;}let[a,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const t1=(h+(R(e,6)^R(e,11)^R(e,25))+((e&f)^(~e&g))+K[i]+W[i])>>>0,t2=((R(a,2)^R(a,13)^R(a,22))+((a&b)^(a&c)^(b&c)))>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;}for(const[i,v]of[a,b,c,d,e,f,g,h].entries())H[i]=(H[i]+v)>>>0;}return H.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");}\nfunction identity(s){const b=utf8(s);return{bytes:b.length,sha256:digest(b)};}return{identity,digest,utf8};",
+  "complete_replay_loader": "async function replayMain3908PerformanceReady(ready,fetchRaw){\n  const U=new Function(ready.complete_identity_source)(), checks=[],cache=new Map(),rows=new Map();\n  function need(ok,label){checks.push({label,pass:!!ok});if(!ok)throw Object.assign(new Error(label),{complete_checks:checks});}\n  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\n  function get(pin){\n    need(pin&&/^[0-9a-f]{40}$/.test(pin.blob)&&Number.isSafeInteger(pin.bytes)&&/^[0-9a-f]{64}$/.test(pin.sha256),\"complete immutable replay input locator\");\n    if(!cache.has(pin.blob)){\n      const promise=(async()=>{\n        const raw=await fetchRaw(pin.blob);\n        if(typeof raw!==\"string\")throw Error(\"complete UTF8 Git blob required \"+pin.blob);\n        const actual=U.identity(raw);\n        if(actual.bytes!==pin.bytes||actual.sha256!==pin.sha256)throw Error(\"whole immutable input mismatch \"+pin.blob);\n        rows.set(pin.blob,{blob:pin.blob,...actual,complete_bytes_read:true});\n        return raw;\n      })();\n      cache.set(pin.blob,promise);\n    }\n    return cache.get(pin.blob).then(raw=>{\n      const a=U.identity(raw);if(a.bytes!==pin.bytes||a.sha256!==pin.sha256)throw Error(\"whole requested input \"+pin.blob);return raw;\n    });\n  }\n  need(ready.schema===\"heptatorch.main3908.same-host-performance-ready.v1\",\"exact source-only performance ready\");\n  const keys=Object.keys(ready.replay_inputs),out=await Promise.allSettled(keys.map(k=>get(ready.replay_inputs[k])));\n  const raw={};out.forEach((v,i)=>{if(v.status!==\"fulfilled\")throw v.reason;raw[keys[i]]=v.value;});\n  const input=JSON.parse(raw.assembly_input),saved=JSON.parse(raw.assembly_result);\n  const generator=new Function(\"return (\"+raw.assembler+\");\")();\n  const actual=generator(input,U),actualRaw=JSON.stringify(actual,null,2)+\"\\n\";\n  need(actualRaw===raw.assembly_result,\"whole source assembly245 result byte-for-byte reproduced\");\n  need(actual.actual_CPython_controls_executed===false&&actual.native_executed===false&&actual.application_executed===false&&actual.performance_measured===false,\"source replay never became execution\");\n  const review=new Function(\"return (\"+raw.reviewer+\");\")()(input,actual,U),reviewRaw=JSON.stringify(review,null,2)+\"\\n\";\n  need(reviewRaw===raw.review_result,\"whole independent1099 interface review byte-for-byte reproduced\");\n  const production=JSON.parse(raw.production_roster);\n  need(Array.isArray(production)&&production.length===7&&new Set(production.map(x=>x.path)).size===7,\"entire seven-file production roster\");\n  const bodies=await Promise.allSettled(production.map(x=>get(x)));\n  for(let i=0;i<production.length;i++){\n    if(bodies[i].status!==\"fulfilled\")throw bodies[i].reason;\n    const row=production[i],body=bodies[i].value;\n    need(actual.complete_files[row.path]===body,\"entire immutable generated production file \"+row.path);\n  }\n  const before=JSON.parse(raw.beforeimages);\n  need(before.existing_production_replacements.length===0&&before.new_production_paths.length===7,\"all original production untouched\");\n  for(const [key,row]of Object.entries(before.original_component_files)){\n    const src=input.complete_original_component_sources[key];\n    need(src.path===row.path&&src.original_blob===row.blob&&src.publication===row.publication&&same(src.identity,row.identity)&&same(U.identity(src.complete_source),row.identity),\"complete original beforeimage \"+key);\n  }\n  const ledgerKeys=[\"run_refinement\",\"interpreter_refinement\",\"phase_rows_refinement\",\"archive_refinement\",\"upload_refinement\",\"reviewer_correction\",\"reviewer_documentation_refinement\"];\n  const ledgerReport={};\n  for(const key of ledgerKeys){\n    const value=JSON.parse(raw[key]),edits=value.edits||[value.edit];\n    let forward=value.complete_before;\n    for(const [index,e]of edits.entries()){\n      need(forward.slice(e.at,e.at+e.before.length)===e.before&&forward.split(e.before).length===2,\"one exact complete authored refinement \"+key+\"/\"+index);\n      if(e.before_source)need(same(U.identity(forward),e.before_source),\"whole refinement before pin \"+key+\"/\"+index);\n      forward=forward.slice(0,e.at)+e.after+forward.slice(e.at+e.before.length);\n      if(e.after_source)need(same(U.identity(forward),e.after_source),\"whole refinement after pin \"+key+\"/\"+index);\n    }\n    need(forward===value.complete_after,\"whole authored refinement output \"+key);\n    let coordinate=forward,global=forward;\n    for(const [index,e]of [...edits].reverse().entries()){\n      need(coordinate.slice(e.at,e.at+e.after.length)===e.after&&global.split(e.after).length===2,\"two complete inverse contexts \"+key+\"/\"+index);\n      coordinate=coordinate.slice(0,e.at)+e.before+coordinate.slice(e.at+e.after.length);\n      global=global.replace(e.after,e.before);\n    }\n    need(coordinate===value.complete_before&&global===value.complete_before,\"whole coordinate and global source inverses \"+key);\n    ledgerReport[key]={before:U.identity(value.complete_before),after:U.identity(value.complete_after),edits:edits.length,both_whole_inverses:true};\n  }\n  const ns=\"tools/current_runtime/main3908_performance_v1\";\n  need(JSON.parse(raw.run_refinement).complete_after===JSON.parse(raw.interpreter_refinement).complete_before\n    &&JSON.parse(raw.interpreter_refinement).complete_after===JSON.parse(raw.phase_rows_refinement).complete_before\n    &&JSON.parse(raw.phase_rows_refinement).complete_after===actual.complete_files[ns+\"/run.py\"],\"entire retained driver evolution ends at exact final production\");\n  need(JSON.parse(raw.archive_refinement).complete_after===actual.complete_files[ns+\"/archive.py\"],\"entire archive refinement ends at final production\");\n  need(JSON.parse(raw.upload_refinement).complete_after===raw.assembler,\"entire upload-only generator refinement ends at exact assembler\");\n  need(JSON.parse(raw.reviewer_correction).complete_after===JSON.parse(raw.reviewer_documentation_refinement).complete_before\n    &&JSON.parse(raw.reviewer_documentation_refinement).complete_after===raw.reviewer,\"complete source-reader correction chain\");\n  const failure=JSON.parse(raw.reader_first_failure);\n  need(failure.status===\"SOURCE_READER_FAILED_NOT_PYTHON_OR_NATIVE\"&&failure.production_modified===false&&failure.error===\"Error: whole original dependency checkout 1\",\"original source-reader newline failure preserved\");\n  need(raw.author_writer_failure.length>0,\"original pre-dispatch writer failure retained as its complete frozen report\");\n  const result={\n    schema:\"heptatorch.main3908.performance-source-fresh-replay.v1\",\n    status:\"PASS_SOURCE_ONLY_FRESH_REPLAY\",\n    assembly_checks:actual.check_count,interface_checks:review.check_count,\n    complete_assembly_output:U.identity(actualRaw),complete_interface_output:U.identity(reviewRaw),\n    production_files:production,complete_beforeimage_map:U.identity(raw.beforeimages),\n    complete_authored_refinement_inverses:ledgerReport,\n    all_complete_received_unique_inputs:[...rows.values()].sort((a,b)=>a.blob.localeCompare(b.blob)),\n    original_production_modified:false,actual_CPython_controls_executed:false,\n    native_executed:false,application_executed:false,performance_measured:false,\n    qualification:\"SOURCE_ONLY_HOLD_COMPLETE_ACTUAL_ORIGINAL48_RECEIPT\",\n    check_count:checks.length,complete_checks:checks\n  };\n  if(ready.expected_replay_identity){\n    const pin=U.identity(JSON.stringify(result,null,2)+\"\\n\");\n    if(!same(pin,ready.expected_replay_identity))throw Error(\"whole ready replay result mismatch\");\n  }\n  return result;\n}",
+  "loader": {
+    "blob": "9df02f10e010beb44e152ffd7e3ecf2e321b4f95",
+    "bytes": 7477,
+    "sha256": "2da1513e0fbd9ea6b1bed9fd3927e9dbff3eed8bdf8db041062111b6972bde77",
+    "whole_readback": true
+  },
+  "replay_inputs": {
+    "assembly_input": {
+      "blob": "a672028b75376b1f7dbd5678555f87ffa2e834c3",
+      "bytes": 1360056,
+      "sha256": "f614806aa85a95a8044a2603c6c70e8b29d4fb3d6011b5e34fbfbed8ed6bc60c",
+      "whole_readback": true
+    },
+    "assembler": {
+      "blob": "ea945c53a14bfa86870b209865a8b0fd00aa9769",
+      "bytes": 14091,
+      "sha256": "415ce4aa042ccff3211162eca3616a693c1d1f701d59b63caff6e16b5fbfdd46",
+      "whole_readback": true
+    },
+    "assembly_result": {
+      "blob": "590ae619a154fe97be4e6be57b043c3679ab8f1d",
+      "bytes": 195098,
+      "sha256": "b62242107766ef14e936c329f5aa8f5adf8440545c86b2a71ea1ac82dae90628",
+      "whole_readback": true
+    },
+    "reviewer": {
+      "blob": "f71721dc7dabb8a6c4db3006a9232e48d4d38856",
+      "bytes": 23945,
+      "sha256": "6bea8342245fa1b1b00254884c4b9016278dac0828e077405c2d4a566e583c9d",
+      "whole_readback": true
+    },
+    "review_result": {
+      "blob": "902045e31bf994edbfdd07559f22a9f22deefc7d",
+      "bytes": 162611,
+      "sha256": "d53a38dcd99d4a3b693e00f54ec444b34781e47fbf821befc2913dc3ea8f578f",
+      "whole_readback": true
+    },
+    "production_roster": {
+      "blob": "f38d2481b68cef7b33bfa60584208407ccb8608e",
+      "bytes": 1865,
+      "sha256": "d2f80f73608a381a7ebb24038f257109bf072ee3e564091b0208e37a6a2dab24",
+      "whole_readback": true
+    },
+    "beforeimages": {
+      "blob": "b4d726c545f30ebd463ec47a1e3c6eae6d21460e",
+      "bytes": 15911,
+      "sha256": "d9e2d1393fa45a22d1affbdaba462f66c6085b68630c160bfbb91a20c79b4b8f",
+      "whole_readback": true
+    },
+    "run_refinement": {
+      "blob": "e57e408c7deb15b44a04d1fc31faa74a3a524df6",
+      "bytes": 57830,
+      "sha256": "ce1e716b61df11298bea9beb9dc8263ebc57975d90639960d39e04b1c289bd3f",
+      "whole_readback": true
+    },
+    "interpreter_refinement": {
+      "blob": "52662f7ab0beb9b1676e4bc510dbd7d3a01f8124",
+      "bytes": 54670,
+      "sha256": "0e54270319505cf3ae428486799882307e9ff54f81ad3a20ce0626d18d89f5e8",
+      "whole_readback": true
+    },
+    "phase_rows_refinement": {
+      "blob": "2c59ebc42c76ffb834ddc1e0d98328d7855867cf",
+      "bytes": 55652,
+      "sha256": "ac0639e2734a83e935763519d9d6693860e22a1f887a6e950e1f266ffb611708",
+      "whole_readback": true
+    },
+    "archive_refinement": {
+      "blob": "4c86ba36553236f976c812cef17aa814e4a350f2",
+      "bytes": 11937,
+      "sha256": "bca54de87cda6727a7755bdd8616000653a889ea19d6df8ad98feb8ba094d336",
+      "whole_readback": true
+    },
+    "upload_refinement": {
+      "blob": "23c2d9cd29838042136de6008ad4ed2c27f0b4ff",
+      "bytes": 29741,
+      "sha256": "1fe7b13cfd996c840891a5e44e04567ac13c0d25d2a1eb038a24cdc8f251c352",
+      "whole_readback": true
+    },
+    "reviewer_correction": {
+      "blob": "155e9e757c299988019d57ad1249e0fc3f9d5589",
+      "bytes": 50814,
+      "sha256": "6dc75b2af8e5e50c3264cf79ea2642ea3f2f72e6832a4e52bb2aee6f67738073",
+      "whole_readback": true
+    },
+    "reviewer_documentation_refinement": {
+      "blob": "75983ba983c8c9b42643fa521dc68132e9f2f3c6",
+      "bytes": 50657,
+      "sha256": "19f8f2c54e85140e9db2fad4a87f101d51f25a5f9f5f2caa3cbc8cc94f78fe85",
+      "whole_readback": true
+    },
+    "reader_first_failure": {
+      "blob": "e82d787a4bd9f05c1ff2e445b930d66b5aef404f",
+      "bytes": 72362,
+      "sha256": "4c5dc1f38a5a88a8a63bb67ab563bd780a55c0fd2b93cef814465353a80a0ff9",
+      "whole_readback": true
+    },
+    "author_writer_failure": {
+      "blob": "ccea843030f045c6d46f9a85933a9e80d8ce6acc",
+      "bytes": 14903,
+      "sha256": "30f61adcd7964222737ccb9ec9c2cec6c3da33ae01b1612245696b2c61a3674d",
+      "whole_readback": true
+    }
+  },
+  "production_files": 7,
+  "limits_changed": false,
+  "original_production_files_modified": [],
+  "complete_beforeimages": "assembly-input.json has all24 original source bodies, both original native/application contracts and both complete original workflows.",
+  "qualification": "SOURCE_ONLY_HOLD_COMPLETE_ACTUAL_ORIGINAL48_RECEIPT",
+  "expected_replay_identity": {
+    "bytes": 20628,
+    "sha256": "13f00018f2c0d2fee1aabcd455af2fd6e9b7327b7819340dae2dc265fe0cda76"
+  },
+  "planned_CPython_controls": 23,
+  "actual_CPython_controls_executed": false,
+  "native_executed": false,
+  "application_executed": false,
+  "performance_measured": false,
+  "measured_samples": null,
+  "original_failures_preserved": true,
+  "full_actual_behavior_receipt_required": true,
+  "future_activation_inputs": [
+    "whole published original application report",
+    "complete independently replayed host input, program and result",
+    "complete published actual prerequisite containing all source/Owner/image/96-case bindings",
+    "new precise contract/WF activation and both sparse-checkout prerequisite path rows"
+  ],
+  "interpretation": "One complete double-cold and one complete original48x2 application observation per variant, same runner/compiler/Owner; fixed opposite phase order, no warmup, original limits. Separate actual wall/self CPU/waited-child CPU. Observation only; no faster or statistical claim.",
+  "source_fresh_replay_pending": false,
+  "fresh_replay_result": {
+    "blob": "dde07698bbebf3e4a86693ba9e5e947b812097fa",
+    "bytes": 20628,
+    "sha256": "13f00018f2c0d2fee1aabcd455af2fd6e9b7327b7819340dae2dc265fe0cda76",
+    "whole_readback": true
+  },
+  "fresh_replay": {
+    "complete_unique_remote_blobs": 23,
+    "complete_bytes": 2284402,
+    "source_checks": 245,
+    "independent_interface_checks": 1099,
+    "loader_checks": 100,
+    "complete_result_byte_identity": {
+      "bytes": 20628,
+      "sha256": "13f00018f2c0d2fee1aabcd455af2fd6e9b7327b7819340dae2dc265fe0cda76"
+    }
+  },
+  "publication": {
+    "roster": {
+      "blob": "be366ce131d4b0c870903e433bd3f1324afe7040",
+      "bytes": 7727,
+      "sha256": "395d6e8b0dc3ccb16a05c8e0560c79a274c26d750cd4aa9fbd53e2a7afae4b87",
+      "whole_readback": true
+    },
+    "files": 27,
+    "ready_path": "reports/main3908_performance_v1/source-preparation-v1/ready.json",
+    "roster_path": "reports/main3908_performance_v1/source-preparation-v1/publication-roster.json",
+    "roster_excludes_own_and_ready_paths": true
+  },
+  "known_source_author_failures": {
+    "generator_writer": {
+      "kind": "pre-dispatch JavaScript syntax failure; corrected without running Python or changing original production",
+      "pin": {
+        "blob": "ccea843030f045c6d46f9a85933a9e80d8ce6acc",
+        "bytes": 14903,
+        "sha256": "30f61adcd7964222737ccb9ec9c2cec6c3da33ae01b1612245696b2c61a3674d",
+        "whole_readback": true
+      }
+    },
+    "interface_reader": {
+      "kind": "first SOURCE reviewer expected one extra workflow delimiter newline; production steps were already byte-identical",
+      "pin": {
+        "blob": "e82d787a4bd9f05c1ff2e445b930d66b5aef404f",
+        "bytes": 72362,
+        "sha256": "4c5dc1f38a5a88a8a63bb67ab563bd780a55c0fd2b93cef814465353a80a0ff9",
+        "whole_readback": true
+      },
+      "corrected_with_complete_inverse": {
+        "blob": "155e9e757c299988019d57ad1249e0fc3f9d5589",
+        "bytes": 50814,
+        "sha256": "6dc75b2af8e5e50c3264cf79ea2642ea3f2f72e6832a4e52bb2aee6f67738073",
+        "whole_readback": true
+      }
+    }
+  },
+  "independent_agent_peer": "NOT_REQUIRED_FOR_THIS_AUTHOR_PACKAGE; no unreceived independent peer claimed",
+  "replay_entry": "await new Function('return (' + ready.complete_replay_loader + ');')()(ready, readCompleteGitBlobRawString)"
+}

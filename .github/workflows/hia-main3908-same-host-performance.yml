@@ -1,0 +1,286 @@
+name: "HIA original3884 versus3908 bounded same-host observations"
+on:
+  workflow_dispatch: {}
+  push:
+    branches:
+      - "main"
+      - "hia/continuation-20261215"
+    paths:
+      - "tools/current_runtime/main3908_performance_v1/**"
+      - ".github/workflows/hia-main3908-same-host-performance.yml"
+permissions:
+  contents: "read"
+concurrency:
+  group: "main3908-performance-${{ github.ref }}"
+  cancel-in-progress: false
+jobs:
+  source:
+    runs-on: "ubuntu-24.04"
+    timeout-minutes: 30
+    steps:
+      -
+        name: "Check out all exact performance and unchanged component sources"
+        uses: "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        with:
+          ref: "${{ github.sha }}"
+          persist-credentials: false
+          fetch-depth: 1
+          filter: "blob:none"
+          sparse-checkout: |
+            .github/workflows
+            tests/main3884_call_forwarders_public48_v1
+            tests/main3884_step64_public16x2_v1
+            tools/current_runtime/main3884_call_forwarders_native_v1
+            tools/current_runtime/main3884_step64_native_v1
+            tools/current_runtime/main3908_original48_application_gate_v1
+            tools/current_runtime/main3908_performance_v1
+          # COMPLETE_ACTUAL_BEHAVIOR_RECEIPT_PATHS_PENDING
+      -
+        name: "Compile whole fixed sources and execute finite CPU-counter protocol controls only"
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, json
+          from pathlib import Path
+          pins = {
+            "tools/current_runtime/main3908_performance_v1/README.md": {
+              "bytes": 8290,
+              "sha256": "eb886577881e34f9e0614c2b7e5afc1204334e7e2e48e46f67ada8f99f19c77a"
+            },
+            "tools/current_runtime/main3908_performance_v1/archive.py": {
+              "bytes": 5583,
+              "sha256": "e97452f9e1bc969db98384ae38f6bcbcd8330f421342200a9d763e32e4cb8a17"
+            },
+            "tools/current_runtime/main3908_performance_v1/check_source.py": {
+              "bytes": 14288,
+              "sha256": "8f157d25bc17ace77a1d6dd63bcc95c6f7befa21e2267e5b63df9c51e1593100"
+            },
+            "tools/current_runtime/main3908_performance_v1/contract.json": {
+              "bytes": 37254,
+              "sha256": "6b2d7152cbf1b9f990362a1ff4f4a4eed8fe616501508469d9bda1a47125369a"
+            },
+            "tools/current_runtime/main3908_performance_v1/metrics.py": {
+              "bytes": 6618,
+              "sha256": "837821d7459f033005e3c36351615894a5fccd671ee49c5e502b63852e91f7bc"
+            },
+            "tools/current_runtime/main3908_performance_v1/run.py": {
+              "bytes": 26148,
+              "sha256": "36e3abec3ce66965c775105d25fb5b472887a67afba99bc745dc7be9e62efd02"
+            }
+          }
+          for name, expected in pins.items():
+              raw = Path(name).read_bytes()
+              assert dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest()) == expected, name
+              if name.endswith(".py"):
+                  compile(raw, name, "exec", dont_inherit=True, optimize=0)
+                  ast.parse(raw, filename=name)
+          print(json.dumps({"status":"COMPLETE_PERFORMANCE_SOURCE_PINS_ONLY","files":len(pins),"native_executed":False},sort_keys=True))
+          PY
+          python3.12 -I -S -B tools/current_runtime/main3908_performance_v1/check_source.py --output "$RUNNER_TEMP/hia-main3908-performance-source" --contract-sha256 6b2d7152cbf1b9f990362a1ff4f4a4eed8fe616501508469d9bda1a47125369a
+      -
+        name: "Preserve the complete source-control report and any original failure"
+        if: "always()"
+        uses: "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
+        with:
+          name: "main3908-performance-source-${{ github.run_id }}-${{ github.run_attempt }}"
+          path: "${{ runner.temp }}/hia-main3908-performance-source/"
+          if-no-files-found: "error"
+          include-hidden-files: true
+          retention-days: 14
+          compression-level: 6
+  measurement:
+    needs: "source"
+    if: "false"
+    runs-on: "ubuntu-24.04"
+    timeout-minutes: 360
+    steps:
+      -
+        name: "Check out both entire fixed pipelines and the independent performance profile"
+        uses: "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        with:
+          ref: "${{ github.sha }}"
+          persist-credentials: false
+          fetch-depth: 1
+          filter: "blob:none"
+          sparse-checkout: |
+            .github/workflows
+            reports/main3884_call_forwarders_source_v1/actual-50535865227-v1
+            reports/main3884_step64_v1/actual-source-50495080374-v1
+            tests/main3884_call_forwarders_public48_v1
+            tests/main3884_step64_public16x2_v1
+            tools/current_runtime/linker_image16_object_stream_native_v1
+            tools/current_runtime/linker_image16_object_stream_v1
+            tools/current_runtime/main3777_streamed_linker_native_v1
+            tools/current_runtime/main3870_wide_adam_source_v1
+            tools/current_runtime/main3884_call_forwarders_native_v1
+            tools/current_runtime/main3884_call_forwarders_preflight_v1
+            tools/current_runtime/main3884_call_forwarders_source_v1
+            tools/current_runtime/main3884_step64_native_v1
+            tools/current_runtime/main3884_step64_preflight_v1
+            tools/current_runtime/main3884_step64_source_v1
+            tools/current_runtime/main3908_original48_application_gate_v1
+            tools/current_runtime/main3908_performance_v1
+          # COMPLETE_ACTUAL_BEHAVIOR_RECEIPT_PATHS_PENDING
+      -
+        name: "Check out the fixed original toolchain and all215 inputs"
+        uses: "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        with:
+          ref: "6c31c2b753f923276a2e9138709f6cb3974bcfda"
+          path: ".toolchain/object-stream-baseline"
+          persist-credentials: false
+          fetch-depth: 1
+          filter: "blob:none"
+          sparse-checkout: |
+            tools
+            tests
+            validation
+            compatibility
+            .github/workflows
+            reports/cross_family_add_v2
+            reports/f32_factory_explicit_modes_v1
+            reports/legacy_autograd_session_v1
+            reports/public_leaf_canonical_handle_v1
+            reports/scoped_common2778_source_recovery_v1
+            reports/scoped_common2778_union_v1
+            reports/scoped_complete2487_v1
+      -
+        name: "Check out the fixed upstream HIA compiler source"
+        uses: "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        with:
+          repository: "TrillionniumFoundation/Hepta"
+          ref: "f33d8da316de8fdf27b504371f1a5310997ff548"
+          path: ".toolchain/hepta"
+          persist-credentials: false
+          fetch-depth: 1
+          filter: "blob:none"
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      -
+        name: "Check out the fixed complete original F32-step16 and F64-step16 sources and reference transports"
+        uses: "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        with:
+          ref: "b9fce978e015a616e846d98bddafaba52b2df14b"
+          path: ".toolchain/step3884-historical-reference"
+          persist-credentials: false
+          fetch-depth: 1
+          filter: "blob:none"
+          sparse-checkout: |
+            tests/adam_f32_step_boundary_public16_v1/native-prepared-v2/package
+            tests/adam_f32_step_boundary_public16_v1/evidence/reference-originals-v1
+            tests/adam_step_word_f64_public16_v1/pure-prepared-v1/package
+            tests/adam_step_word_f64_public16_v1/evidence/complete-actual-reference-v1
+      -
+        name: "Recheck every fixed component before any actual performance process"
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, json
+          from pathlib import Path
+          pins = {
+            "tools/current_runtime/main3908_performance_v1/README.md": {
+              "bytes": 8290,
+              "sha256": "eb886577881e34f9e0614c2b7e5afc1204334e7e2e48e46f67ada8f99f19c77a"
+            },
+            "tools/current_runtime/main3908_performance_v1/archive.py": {
+              "bytes": 5583,
+              "sha256": "e97452f9e1bc969db98384ae38f6bcbcd8330f421342200a9d763e32e4cb8a17"
+            },
+            "tools/current_runtime/main3908_performance_v1/check_source.py": {
+              "bytes": 14288,
+              "sha256": "8f157d25bc17ace77a1d6dd63bcc95c6f7befa21e2267e5b63df9c51e1593100"
+            },
+            "tools/current_runtime/main3908_performance_v1/contract.json": {
+              "bytes": 37254,
+              "sha256": "6b2d7152cbf1b9f990362a1ff4f4a4eed8fe616501508469d9bda1a47125369a"
+            },
+            "tools/current_runtime/main3908_performance_v1/metrics.py": {
+              "bytes": 6618,
+              "sha256": "837821d7459f033005e3c36351615894a5fccd671ee49c5e502b63852e91f7bc"
+            },
+            "tools/current_runtime/main3908_performance_v1/run.py": {
+              "bytes": 26148,
+              "sha256": "36e3abec3ce66965c775105d25fb5b472887a67afba99bc745dc7be9e62efd02"
+            }
+          }
+          for name, expected in pins.items():
+              raw = Path(name).read_bytes()
+              assert dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest()) == expected, name
+              if name.endswith(".py"):
+                  compile(raw, name, "exec", dont_inherit=True, optimize=0)
+                  ast.parse(raw, filename=name)
+          print(json.dumps({"status":"COMPLETE_PERFORMANCE_SOURCE_PINS_ONLY","files":len(pins),"native_executed":False},sort_keys=True))
+          PY
+          python3.12 -I -S -B tools/current_runtime/main3908_performance_v1/check_source.py --output "$RUNNER_TEMP/hia-main3908-performance-before" --contract-sha256 6b2d7152cbf1b9f990362a1ff4f4a4eed8fe616501508469d9bda1a47125369a
+      -
+        name: "Observe the complete original cold and original48 pipelines on this same runner"
+        id: "observe"
+        run: |
+          set -euo pipefail
+          ulimit -s 8192
+          python3.12 -I -S -B tools/current_runtime/main3908_performance_v1/run.py --base "$GITHUB_WORKSPACE/.toolchain/object-stream-baseline" --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --historical-root "$GITHUB_WORKSPACE/.toolchain/step3884-historical-reference" --output "$RUNNER_TEMP/hia-main3908-performance" --contract-sha256 6b2d7152cbf1b9f990362a1ff4f4a4eed8fe616501508469d9bda1a47125369a
+      -
+        name: "Archive every attempted byte through the unchanged bounded-window component"
+        if: "always()"
+        id: "archive"
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/main3908_performance_v1/archive.py --base "$GITHUB_WORKSPACE/.toolchain/object-stream-baseline" --root "$RUNNER_TEMP/hia-main3908-performance" --output "$RUNNER_TEMP/hia-main3908-performance-artifact" --contract-sha256 6b2d7152cbf1b9f990362a1ff4f4a4eed8fe616501508469d9bda1a47125369a
+      -
+        name: "Upload both complete original pipelines and all performance observations"
+        if: "always()"
+        id: "upload"
+        continue-on-error: true
+        uses: "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
+        with:
+          name: "hia-main3908-performance-${{ github.run_id }}-${{ github.run_attempt }}"
+          path: |
+            ${{ runner.temp }}/hia-main3908-performance-artifact/
+            ${{ runner.temp }}/hia-main3908-performance/
+            ${{ runner.temp }}/hia-main3908-performance-before/
+          include-hidden-files: true
+          if-no-files-found: "error"
+          retention-days: 14
+          compression-level: 6
+      -
+        name: "Retry only this failed evidence upload once"
+        if: "always() && steps.upload.outcome == 'failure'"
+        id: "retry"
+        continue-on-error: true
+        uses: "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
+        with:
+          name: "hia-main3908-performance-${{ github.run_id }}-${{ github.run_attempt }}"
+          path: |
+            ${{ runner.temp }}/hia-main3908-performance-artifact/
+            ${{ runner.temp }}/hia-main3908-performance/
+            ${{ runner.temp }}/hia-main3908-performance-before/
+          include-hidden-files: true
+          if-no-files-found: "error"
+          retention-days: 14
+          compression-level: 6
+          overwrite: true
+      -
+        name: "Require a finalized complete artifact identity without changing prior failures"
+        if: "always()"
+        env:
+          FIRST_OUTCOME: "${{ steps.upload.outcome }}"
+          FIRST_ID: "${{ steps.upload.outputs.artifact-id }}"
+          FIRST_DIGEST: "${{ steps.upload.outputs.artifact-digest }}"
+          FIRST_URL: "${{ steps.upload.outputs.artifact-url }}"
+          RETRY_OUTCOME: "${{ steps.retry.outcome }}"
+          RETRY_ID: "${{ steps.retry.outputs.artifact-id }}"
+          RETRY_DIGEST: "${{ steps.retry.outputs.artifact-digest }}"
+          RETRY_URL: "${{ steps.retry.outputs.artifact-url }}"
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import json, os, re
+          selected = "FIRST" if os.environ["FIRST_OUTCOME"] == "success" else "RETRY"
+          assert os.environ[selected + "_OUTCOME"] == "success", "complete artifact upload did not finalize"
+          artifact_id, digest, url = [os.environ[selected + suffix] for suffix in ("_ID", "_DIGEST", "_URL")]
+          assert artifact_id.isdecimal() and re.fullmatch(r"[0-9a-f]{64}", digest) and url.startswith("https://github.com/"), "actual complete artifact identity"
+          print(json.dumps({"status":"COMPLETE_MAIN3908_PERFORMANCE_EVIDENCE_UPLOAD_FINALIZED","artifact_id":int(artifact_id),"digest":digest,"url":url,"earlier_failure_conclusions_changed":False},sort_keys=True))
+          PY
+
