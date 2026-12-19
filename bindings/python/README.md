@@ -19,6 +19,31 @@ The example sends creation, multiplication, summation, backward, gradient read,
 value read and object audit in one frame. It returns the sum of squares of
 `[2, 3]` and its gradient.
 
+## Tensor objects
+
+`TensorSession` owns the native process; its `Tensor` objects refer to actual native handles. Add `bindings/python` to the import path for your application:
+
+```python
+from heptatorch import TensorSession
+
+with TensorSession("/tmp/heptatorch3838-build/native/build/native-first/heptatorch") as session:
+    x = session.tensor([2.0, 3.0], requires_grad=True)
+    loss = (x * x).sum()
+    loss.backward()
+    print(loss.item())       # 13.0
+    print(x.grad.tolist())   # [4.0, 6.0]
+    x.sgd_(0.125)
+    print(x.tolist())        # [1.5, 2.25]
+```
+
+The complete runnable example is `examples/native_tensor.py`. Its [actual execution](../../tests/native_python_tensor_v1/evidence/H-actual-v1/) and all 21 interface cases pass against the full 3838 image and physical admission. The cases and example use 23 native processes and 358 complete frame pairs.
+
+The interface includes literal/byte constructors, zeros/ones/full, F32/F64/int64/bool dtypes, live metadata, Tensor arithmetic, scalar operands, unary operations, matrix multiplication, sum/mean, transpose, explicit-shape view, clone, detach, Linear and MSE. Integer data infers int64, boolean-only data infers bool, and floating or empty data defaults to float32. `from_bytes` preserves literal little-endian payload bits.
+
+`backward` uses the native default Saved-release command; `retain_graph=True` uses its explicit native retention flag. `grad` returns a real native Tensor or `None`, and assignment/clearing changes the actual native gradient binding. `zero_grad(set_to_none=False)` invokes native gradient zeroing. The explicit `sgd_` method takes a binary32 learning rate and an F32 parameter; it is separate from a complete `torch.optim.SGD` object implementation.
+
+All Tensor operands must belong to the same session. Tensor release is explicit; the session context releases its complete native owner. Concurrent high-level calls are serialized. Large logical reads use bounded native ranges. The current literal object profile exposes rank 0..4, four dtypes, one-axis reductions and explicit nonnegative view dimensions; the low-level command client remains available for other native profiles. Higher-order graph construction and floating scalar promotion for integral tensors raise explicit errors. Full frontend coverage remains open in the repository acceptance ledger.
+
 ## Client API
 
 Add `bindings/python` to your application's Python import path, then import

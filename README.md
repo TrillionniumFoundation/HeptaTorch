@@ -17,16 +17,18 @@ The [complete public entry](tools/current_runtime/f32_saved_fill_incoming3838_v1
 
 The complete execution archive contains all 65 declared original records, including the full previous/current physical admission reports. Its successful build is separate from the six observed AD failures described below.
 
-## Use the native Python client
+## Use Python Tensor objects
 
-The [Python client](bindings/python/) submits atomic commands to the persistent HIA process. After building the current candidate:
+The [Python client](bindings/python/) exposes Tensor objects backed by the persistent HIA process:
 
 ```sh
-python3 -I -S -B examples/native_session.py \
+python3 -I -S -B examples/native_tensor.py \
   --binary /tmp/heptatorch3838-build/native/build/native-first/heptatorch
 ```
 
-The example performs creation, multiplication, sum, backward and gradient read in one native frame. Its [completed actual execution](tests/native_python_session_v1/evidence/H-actual-v1/) returns sum 13 and gradient [4,6]. Four additional native sessions verify rollback/recovery, the exact 1 MiB request boundary and concurrent callers; all 49 complete frame pairs and all five clean process terminals are archived. Tensor computation and state changes stay in HIA.
+The example computes `loss = (x * x).sum()`, calls `loss.backward()`, reads the real `x.grad` Tensor and applies an explicit SGD step. Its [actual execution](tests/native_python_tensor_v1/evidence/H-actual-v1/) returns loss 13, gradient [4,6] and updated parameters [1.5,2.25]. All 21 interface cases and the example pass, covering 358 complete frame pairs across 23 native processes. Arithmetic, differentiation, allocation, aliases and mutations run in HIA.
+
+The lower-level `NativeSession` client also remains available for arbitrary public commands and explicitly versioned profiles. Its [separate qualification](tests/native_python_session_v1/evidence/H-actual-v1/) preserves all 49 original frame pairs.
 
 ## Build the 3837 numerical baseline
 

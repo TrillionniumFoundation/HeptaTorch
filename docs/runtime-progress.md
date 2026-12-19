@@ -142,6 +142,12 @@ The standard-library [native client](../bindings/python/) and [public example](.
 
 The complete archive preserves 43 original files / 2,203,445 bytes and passed independent whole-byte, file-mode and gzip CRC/EOF restoration. This establishes the public command transport and these executed cases. Complete PyTorch Python/C++ object semantics, original84 and original35 remain governed by their separate acceptance contracts.
 
+### Python Tensor objects with native computation and gradients
+
+The [Tensor client](../bindings/python/) exposes actual native handles, metadata, value reads and gradient Tensor bindings. The [21-case native exercise and public example](../tests/native_python_tensor_v1/evidence/H-actual-v1/) pass on the admitted 3838 image: 358 complete frame pairs across 23 clean native processes. The native phase takes 5.397 seconds and the example 0.604 seconds in this observed execution.
+
+The finite exercised surface includes F32/F64 arithmetic and gradients, exact F64 payload import, full-width int64 and bool data, default/retained backward, seeded gradients, real gradient assignment/clearing, strided views, clone/detach, reductions, Linear/MSE, explicit F32 SGD, multi-frame reads and concurrent callers. Host-side code formats requests and Python return values; the numerical, derivative and ownership operations execute in HIA. The full frontend subsystem remains HOLD.
+
 ## Remaining implementation work near the active candidate
 
 1. **Complete fixed-Torch AD qualification.** Keep every original 84 case, all 504 expected snapshots, 72 successful backwards, twelve real Saved errors and all fourteen fields. The complete current physical admission now passes; the unchanged observer/comparator records 78 passing and six failing cases on 3838, with 492 of the required 504 snapshots. Complete a Saved-only reference census and repeat the same original84 population. Preserve both generations of six failures and every original expected byte.

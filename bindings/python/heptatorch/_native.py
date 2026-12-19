@@ -30,6 +30,7 @@ _STATUS_NAMES = {
     7: "invalid argument or incompatible native state",
     8: "reference, version or reset-counter exhaustion",
     9: "native object obligation inconsistency",
+    10: "Saved data for this backward graph has already been released",
     100: "malformed native application request",
 }
 
