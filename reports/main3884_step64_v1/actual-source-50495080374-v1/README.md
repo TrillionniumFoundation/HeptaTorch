@@ -1,0 +1,13 @@
+# Complete actual current3884 source preflight
+
+The original run 50495080374, job 155805965089, executed at 6c9506951a174155f13de471ee8fb4a9abf98000. All original source workflow steps completed successfully. This directory preserves the entire 786,588-byte job log, full official metadata, the exact producing controller and input manifest, and all 13 original report bodies: 3,503,615 bytes in 16 complete original report parts from all 55 log chunks.
+
+receive.js received every original compressed stream through its exact base64/zlib extent, compressed SHA-256, Adler32, inflated part SHA-256, whole report SHA-256 and EOF. Its 373 checks passed. Reports no larger than 900,000 bytes retain their complete original path under original-reports. The larger source-admission report is preserved in four original byte parts under original-report-parts, with every interval and whole identity in complete-original-report-roster.json.
+
+review-v2.js independently checks the complete received source reports, original 118 input identities and physical records, all 3,912 scoped function bodies, all 43,559 calls, all 63 emitted unit identities, complete donor and dispatch derivations, both full manifests, and the original source-only boundaries. It passes 37,136 predicates. The original 14 edit-derived bodies and two literal bodies are compared against the whole frozen component and donor source. review.js and root-semantic-format-correction.json preserve the initial host wrapper's incorrect assumption that literal bodies also have edit arrays. Original CI and original report bytes were unchanged.
+
+The checked aggregate is 12,706,504 bytes, SHA-256 d6dd286c47414d25e48b042fd69e1fe8ffcb1806d72fe0a1640e119c21b842d6. The complete source has 3,884 core functions plus 28 support functions, 63 units and 3,895 global exports. The existing 40,265 external-source-call prediction exceeds the old 32,768 predicate; its original refusal remains explicit.
+
+This is actual CPython source reconstruction and original check-only validation. The compiler, linker, HIA VM, native application and Torch were not executed by this gate. No current3884 ELF, stack or numerical qualification is claimed. The artifact identity is preserved, but its ZIP was not downloaded by this host.
+
+For a complete fresh source replay, evaluate replay.js as a function body and call its result with the whole ready.json object, a whole immutable-blob reader, and the original identity engine. It reassembles every report from original immutable bytes and repeats the complete semantic review. The original transport report and whole official job log remain available to rerun the compressed-stream receiver separately.
