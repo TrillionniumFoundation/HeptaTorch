@@ -1,0 +1,11 @@
+# Explicit reference-environment successor for the original public N-D 192 cases
+
+This is a prepared independent source package. It has not yet executed its source gate or the full physical environment admission. It grants no numerical qualification.
+
+The original 13,053-byte reference reader is preserved in full. Five explicit whole-file edits retain every historical reference/source/eleven-provenance/process/mode predicate. They redirect only the reference-lock lookup to the original native producer, introduce a separate complete current environment proof, and make the successor status and scope explicit. The original current-environment failure (6d98) remains a recorded failure; no old file, inode, manifest, or PASS is rewritten.
+
+The distinct new environment is the actual 6d99 restoration. Its original-member, official-wheel-member, split-manifest, immutable pins, and fixed producer source are byte-identical to the original environment. The original 6e11 collector executes the unchanged 7,112-byte eleven-predicate observer, with actual private Python, complete original custody before/after, unchanged source inverses and original process receipts. This successor reads those results; it does not run Torch or recollect the old 192 observations.
+
+At admission the complete original custody verifier is executed on the new environment under its real shared lock. All 17,467 private members must correspond to the same preserved archive bytes and modes, with genuine separate paths and identities and one link each; all 12,567 official member comparisons must match. Every original eleven-predicate expected/observed/source-equivalence field must agree, apart from the explicitly checked physical lock path. Fourteen corruptions of the complete actual records must be rejected. These physical controls remain pending until actual execution.
+
+The old 3,860,028-byte N-D reference, all 48 original reference files, 192 cases, 384 cycles, 2,850 snapshots, all original observer fields and numerical expectations remain unchanged. The old source gates still execute through the preserved reader. Ordinary public numerical comparison and traffic replay remain subsequent gates; no private-memory or original fourteen-field qualification is granted.
