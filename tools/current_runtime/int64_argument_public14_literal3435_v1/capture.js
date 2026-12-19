@@ -34,6 +34,17 @@ function captureExplicitRetained3424Tensor(raw,handle,expectedRetainedFlag) {
  const logical=new Uint8Array(count*width);
  for(let i=0;i<count;i++){let n=BigInt(i),from=d[29];for(let axis=rank-1;axis>=0;axis--){need(shape[axis]>0n,"nonempty indexed axis");from+=(n%shape[axis])*strides[axis]*BigInt(width);n/=shape[axis];}need(n===0n&&from+BigInt(width)<=BigInt(physical.length),"full strided logical read bounds");logical.set(physical.slice(Number(from),Number(from)+width),i*width);}
  need(d[51]===0n||d[51]===1n,"exact public view-flag domain; all84 words retained for original Owner audit");
- const query=[1n,BigInt(dtype),BigInt(rank),d[1],d[29]/BigInt(width),sw[3]/BigInt(width),d[27],d[28],vw[2],d[4],d[51],0n,rank>4?d[13]:0n,rank>4?d[14]:0n,...shape,...strides];
- return {retained_enabled:expectedRetainedFlag,handle:String(handle),node:String(node),descriptor_offset:at,complete_descriptor_words:d.map(String),complete_tensor_row:tensor.words.map(String),complete_storage_row:sw.map(String),complete_Version_row:vw.map(String),rank,dtype,width,numel:String(d[1]),shape:shape.map(Number),strides:strides.map(Number),offset_bytes:String(d[29]),requires_grad:String(d[4]),physical_hex:hex(physical),logical_hex:hex(logical),geometry,complete_expected_public_query:query.map(String),capture_scope:"All84 descriptor words and entire Tensor/Storage/Version/geometry bytes. Other live Owner objects remain in the complete state witness and are checked by original public53, not inferred absent here."};
+ let baseHandle=0n,baseView=null;
+ if(d[51]===1n){
+  need(d[83]===1n&&d[80]>0n&&d[80]<q(8)&&d[81]>0n,"normal view has exact private base node/generation");
+  const baseNode=d[80],basePage=q(4096+8*Number(baseNode>>8n));
+  need((basePage&TAG)!==0n,"complete base descriptor page pointer");
+  const baseAt=dataBase+Number(basePage&MASK)+672*Number(baseNode&255n),bd=words(baseAt,84);
+  need(bd[40]===d[81]&&bd[40]<d[40]&&bd[30]===1n&&bd[38]===1n&&bd[75]>0n,"live earlier exact-generation held base descriptor");
+  need(bd[51]===0n&&bd[83]===0n&&bd[72]===d[72]&&bd[27]===d[27]&&bd[28]===d[28],"base is owning with identical dtype Storage and Version");
+  const bt=row(1,bd[24]);need(bt.words[6]===baseNode&&bt.words[2]===bd[27]&&bt.words[3]===bd[28]&&bt.words[4]===bd[29],"entire live public base Tensor binding");
+  baseHandle=bd[24];baseView={handle:String(baseHandle),node:String(baseNode),descriptor_offset:baseAt,complete_descriptor_words:bd.map(String),complete_tensor_row:bt.words.map(String)};
+ }else need(d[83]===0n,"normal owning tensor has no private view flags");
+ const query=[1n,BigInt(dtype),BigInt(rank),d[1],d[29]/BigInt(width),sw[3]/BigInt(width),d[27],d[28],vw[2],d[4],d[51],baseHandle,rank>4?d[13]:0n,rank>4?d[14]:0n,...shape,...strides];
+ return {retained_enabled:expectedRetainedFlag,handle:String(handle),node:String(node),descriptor_offset:at,complete_descriptor_words:d.map(String),complete_tensor_row:tensor.words.map(String),complete_storage_row:sw.map(String),complete_Version_row:vw.map(String),rank,dtype,width,numel:String(d[1]),shape:shape.map(Number),strides:strides.map(Number),offset_bytes:String(d[29]),requires_grad:String(d[4]),physical_hex:hex(physical),logical_hex:hex(logical),geometry,complete_expected_public_query:query.map(String),complete_normal_view_base:baseView,capture_scope:"All84 descriptor words and entire Tensor/Storage/Version/geometry bytes. Other live Owner objects remain in the complete state witness and are checked by original public53, not inferred absent here."};
 }
