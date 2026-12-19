@@ -1,0 +1,76 @@
+{
+  "name": "Receive fixed Bool25 window0 receipt ZIP in two bounded blob transports",
+  "on": {
+    "workflow_dispatch": {},
+    "push": {
+      "branches": [
+        "main",
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        "tools/bool25_window0_receipt_zip_relay_v1/**",
+        ".github/workflows/hia-bool25-window0-receipt-zip-relay.yml"
+      ]
+    }
+  },
+  "permissions": {
+    "actions": "read",
+    "contents": "write"
+  },
+  "jobs": {
+    "relay": {
+      "name": "Complete fixed Bool0 receipt; two bounded transports; no refs",
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 90,
+      "steps": [
+        {
+          "name": "Checkout only complete immutable relay sources",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "ref": "${{ github.sha }}",
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "filter": "blob:none",
+            "sparse-checkout": "tools/bool25_window0_receipt_zip_relay_v1\n.github/workflows"
+          }
+        },
+        {
+          "name": "Verify every whole source and compile-only Python entry",
+          "run": "python3.12 -I -S -B - <<'PY'\nimport ast,hashlib,json\nfrom pathlib import Path\np=Path('tools/bool25_window0_receipt_zip_relay_v1')\nassert hashlib.sha256((p/'relay.py').read_bytes()).hexdigest() == '93b5d1271a9cba215f46b45c11c95b66d39f793bb9e088e8d1256cfc3a7b360f'\nassert hashlib.sha256((p/'source-lock.json').read_bytes()).hexdigest() == 'eeb03039074c9b710dca36af2d6063018c651417e57bac379e5c39372834e32e'\nlock=json.loads((p/'source-lock.json').read_bytes())\nfor name,pin in lock['files'].items():\n    f=p/name\n    assert f.is_file() and not f.is_symlink()\n    raw=f.read_bytes()\n    assert {'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()} == pin\n    if name.endswith('.py'):\n        ast.parse(raw,filename=name)\n        compile(raw,name,'exec',dont_inherit=True,optimize=0)\nprint(json.dumps({'status':'PASS_COMPLETE_FIXED_BOOL0_RELAY_SOURCE_ONLY','files':len(lock['files']),'native_executed':False},sort_keys=True))\nPY\n"
+        },
+        {
+          "name": "Receive one fixed Bool0 receipt and publish two complete bounded transports",
+          "env": {
+            "GH_TOKEN": "${{ github.token }}",
+            "RELAY_OUTPUT": "${{ runner.temp }}/hia-bool25-window0-receipt-zip-relay",
+            "RELAY_CACHE": "${{ runner.temp }}/hia-bool25-window0-receipt-zip-relay-cache"
+          },
+          "run": "set -euo pipefail\nulimit -s 8192\npython3.12 -I -S -B tools/bool25_window0_receipt_zip_relay_v1/relay.py --source-lock-sha256 eeb03039074c9b710dca36af2d6063018c651417e57bac379e5c39372834e32e --output \"$RELAY_OUTPUT\" --cache \"$RELAY_CACHE\"\n"
+        },
+        {
+          "name": "Always preserve complete bounded relay evidence and failures",
+          "if": "always()",
+          "id": "receipt",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-bool25-window0-receipt-zip-relay-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/hia-bool25-window0-receipt-zip-relay/",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "retention-days": 30,
+            "compression-level": 6
+          }
+        },
+        {
+          "name": "Record bounded relay evidence artifact identity",
+          "if": "always() && steps.receipt.outcome == 'success'",
+          "env": {
+            "RECEIPT_ID": "${{ steps.receipt.outputs.artifact-id }}",
+            "RECEIPT_DIGEST": "${{ steps.receipt.outputs.artifact-digest }}"
+          },
+          "run": "python3.12 -I -S -B - <<'PY'\nimport json,os,re\nassert re.fullmatch('[1-9][0-9]*',os.environ['RECEIPT_ID'])\nassert re.fullmatch('[0-9a-f]{64}',os.environ['RECEIPT_DIGEST'])\nprint(json.dumps(dict(status='BOOL25_FIXED_WINDOW0_RECEIPT_ZIP_RELAY_ARTIFACT',artifact_id=int(os.environ['RECEIPT_ID']),sha256=os.environ['RECEIPT_DIGEST']),sort_keys=True))\nPY\n"
+        }
+      ]
+    }
+  }
+}
