@@ -1,0 +1,7 @@
+# Actual portable3837 complete read-only admission
+
+Primary session 49102 completed with exit 0 in 190.126647965 seconds under the original 1200-second supervisor. The exact 29-file admission-memory-v2 source and all original source/native/physical gates remained unchanged after the prior SIGKILL. This archive contains all nine original worker report, complete stdout/stderr, request, process terminal, resource, and SDK records, totaling 1845964 bytes. It preserves the complete 1836497-byte admission report and every physical ledger member. Restore verifies gzip CRC/EOF, whole raw identities, original mode0644, exact population, full terminal/stream association, audit0, and finite scope. No compiler, native program, or Torch collector ran during admission or archival.
+
+The original source has 3837 functions, its retained projection has 3633, and both native builds retain 31 units, 66 products per side, 64 compiler/linker processes, and 31560 external calls under32768. The original14 resource predicates and 1200/3600 build budgets are preserved. This result grants current cold/source admission only; original14, original35 and the full PyTorch rewrite remain unqualified by this packet.
+
+The preceding complete failures (15174 and9872, both SIGKILL) are retained in immutable predecessor packets and are not relabeled as timeout or OOM. The successful worker observed peak RSS425588 KiB.
