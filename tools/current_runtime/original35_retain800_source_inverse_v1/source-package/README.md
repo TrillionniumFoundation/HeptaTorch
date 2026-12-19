@@ -1,0 +1,7 @@
+# Full retained3632 source inverse for original35
+
+The callback source_inverse.py implements the original verify(actual_bytes, bind) interface. It verifies the actual compiled projection's complete fixed bytes, replays both full projection inverses, reconstructs the unchanged full3836 parent, performs the entire3836-to3700 roundtrip, and invokes the complete unchanged3700-to3395-to800 callback twice. All original800 definitions must exist in the supplied actual projection, and all68 original numerical bodies remain byte-identical. Whole old callbacks and policy are preserved as complete basis files.
+
+policy.json explicitly binds each physical whole source and the original14-file retain800 adapter package. No native image, Torch reference, or process-memory capture is used. The check driver runs five negative controls and a pure-process/Torch audit under the unchanged9586-byte supervisor with1200 seconds; the H outer bound remains3600 seconds. Textual ancestry grants no numerical qualification. Original35/16365, same-imageF64/1124/1175,188 references,11 provenance obligations,206/221/2829 source populations and14 Owner/lifetime requirements remain intact.
+
+Run Python with -I -S -B against run_supervised.py, supplying --source for the complete retained3632 aggregate, --expected-source-lock-sha256 for this full package and --output for a fresh directory. The original profile loader must pin source_inverse.py before calling verify; all its dependent policy and original source files are independently bound in full.
