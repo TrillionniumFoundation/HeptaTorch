@@ -1,0 +1,9 @@
+# Adam scalar-order successor: independent native build
+
+SOURCE_DRAFT / HOLD. This isolated source is12,195,074 bytes with SHA256 c55d5622e9b5c7ff249b8f254175187d34876fec56748a888859d60cc11e2d53. Its only two scalar-body edits and one group38 change do not inherit the baseline8492 image or its qualification.
+
+The source phase executes the unchanged3777 ancestor producer, the unchanged focused Adam checker with all four controls, the published successor producer, the frozen63 partition and the original portable check-only builder. It preserves every complete ancestor/current composition, admission, source and process report, with original900000-byte report sidecars where produced. The unsorted published literal manifest is pinned separately from the original builder's sorted canonical manifest; their entire decoded objects must agree.
+
+The seven original stages remain source, linker-source, toolchain, streamed-a, streamed-b, linker-bind and cold. Each current runtime cold build uses all63 modules and the unchanged26483-byte21-import Owner. The original qualified streamed-linker finite gate is historical; eight fresh linker-build native children are separate from the128 current runtime compiler/linker children. No original budget or native acceptance predicate is raised. The old global external-call predicate remains false at38028 versus strict32768 and is not renamed a pass.
+
+The draft contract disables native execution and records the successor sourcepreflight result and runtime image as null until separately admitted actual evidence exists. No app/Torch execution or runtime qualification is established by this source package. The separate Adam16 application uses the entire original16case/128cycle/3104snapshot contract on each produced image, preserving public wire/EOF cleanup and zero-tolerance field comparisons. Fixed historical Torch reference bytes are explicitly distinct from a fresh Torch process.

@@ -1,0 +1,11 @@
+# Adam native16 composition-roster interface correction
+
+The original disabled source draft is preserved by ready 495dc9f59a584bfc306bab2c8fca2ed319eba3be and its complete64-file roster. Its finite source replay passed. A later independent interface review found a separate deterministic rejection: the producer's complete composition table has four fields per unit, while the full ABI plan has ten. No native process executed this draft.
+
+This correction changes source.py in two exact reversible edits. It binds the complete original and current63-unit plans, requires the only differing row to remain original ordinal39/group38, and compares both complete composition tables with the exact producer projection {name,path,source,changed}. The current group38 whole ABI row remains bound to the composing contract. The existing literal partition, all full ABI records, independent original check_sources, complete source/body inverses, limits, cold-build and image checks remain intact.
+
+Only source.py and the necessary pins in the native contract, application contract and workflow change. All other38 production files are the same immutable blobs. Both contract execution flags remain false and the workflow job retains if:false. Current source c55d5622e9b5c7ff249b8f254175187d34876fec56748a888859d60cc11e2d53 and Owner09274f88 are unchanged. The prior baseline image is not assigned to this successor.
+
+The correction generator completes370 source/shape/inverse checks. The fresh replay reads54 entire unique blobs (7,600,666 bytes), reproduces the complete correction result, and checks every final production file. It does not execute Python, HIA, native code or Torch, and does not repeat the earlier133/917/268 source replay. A later activation requires the complete actual20-report CPython source-preflight semantic receipt and an explicit separately reversible contract/workflow change; official success alone is insufficient.
+
+Replay: instantiate U with new Function(ready.complete_identity_source)(), then call replayAdamNative16RosterCorrection(ready, fetchRaw, U). fetchRaw receives a Git blob SHA and returns the complete original text. Serialize the result with JSON.stringify(result) plus LF. The complete check list and unique input rows are sorted independently of network completion order.
