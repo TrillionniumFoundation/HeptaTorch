@@ -1,10 +1,20 @@
-# Build and qualify the current HIA runtime
+# Build and qualify HIA runtime candidates
+
+For the independently reproducible 3811 optimizer runtime, use the [portable entry](../tools/current_runtime/optimizer_scalar66_powcompat3811_v1/README.md):
+
+```sh
+make native3811-reproduce HT3811_OUTPUT=/tmp/heptatorch3811-fresh HT3811_BETA27=1
+```
+
+The [current implementation record](runtime-progress.md) binds 3811 and the 3815 F64 leaf-view integration to their exact source, native images and executed matrices. That entry restores its own committed toolchain and references, builds two complete images, and runs its frozen optimizer regressions. The procedure below retains the canonical800 full-gate baseline and its original qualification scope.
+
+## Canonical800 full-gate baseline
 
 This page gives the canonical800 build and full qualification procedure. Its recorded complete run is retained in the [current audit](current-audit.md). Later component qualifications keep their own exact source/ELF scope: [actual2831 original Generator131](../reports/common2831_generator131_hosted_actual_v1/README.md), [actual2849 original Saved4/17/10](../tests/saved_owner2849_v1/README.md), and [actual2849 expanded96](../reports/typed_leaf_capacity2849_actual96_v1/qualification.json). The [original816 regression adapter](../tests/original816_native2849_v1/README.md) preserves its complete populations. These records do not replace the full35 or F64-view successor gates below.
 
 ## Source and tools
 
-The canonical application is [`tools/current_runtime/source/runtime.hepta`](../tools/current_runtime/source/runtime.hepta). Its [manifest](../tools/current_runtime/source/manifest.json) fixes complete functions, ordered units and native object/image identities. The current candidate has **800 core functions in 15 units (13 core, RNG and owner support)**. HIA machine code performs all tensor numerical work, allocation, ownership, AD, RNG and command execution in a static Linux x86-64 ELF.
+The canonical application is [`tools/current_runtime/source/runtime.hepta`](../tools/current_runtime/source/runtime.hepta). Its [manifest](../tools/current_runtime/source/manifest.json) fixes complete functions, ordered units and native object/image identities. The canonical800 full-gate baseline has **800 core functions in 15 units (13 core, RNG and owner support)**. HIA machine code performs all tensor numerical work, allocation, ownership, AD, RNG and command execution in a static Linux x86-64 ELF.
 
 Use Hepta source commit `f33d8da316de8fdf27b504371f1a5310997ff548`. The exact bootstrap sequence in [Current HIA Runtime CI](../.github/workflows/current-runtime.yml) reproduces the initial compiler, expanded profile, borrowed modules, owned ABI2, interactive sessions, ABI3 stack tools and entropy linker. Its initial bootstrap uses Python and GNU ld.
 

@@ -1485,3 +1485,6 @@ combined-core3700-adam-order-runtime: combined-core3700-adam-order-verify
 	  --supervisor "$(CURDIR)/tools/current_runtime/combined_core3700_adam_order_v1/native-package/native-basis-process.py" \
 	  --repository "$(CURDIR)" \
 	  --output "$(COMBINED_CORE3700_ADAM_ORDER_NATIVE_OUTPUT)"
+
+# Reproduce the qualified optimizer candidate from committed inputs.
+include tools/current_runtime/optimizer_scalar66_powcompat3811_v1/Makefile.inc
