@@ -1,0 +1,33 @@
+function deriveRetainedInt643439LiteralPreparation(oldRaw,oldWrapper,sourcePackage,sourcePublication,identity){
+"use strict";let checks=0;const need=(v,m)=>{checks++;if(!v)throw Error("retained Int64 literal preparation: "+m);},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+need(same(identity(oldRaw),{bytes:563190,sha256:"28e00a0890a123d9f7c7fe1417cd81a759a404d5be684b1e7e1bedb807628d4e"}),"whole a994 predecessor preparation");
+need(same(identity(oldWrapper),{bytes:5057,sha256:"a31cd53691f17adb1e681025a63f2ab572c16e0f7c33f09485b8ae1c347cac01"}),"whole a994 predecessor wrapper");
+need(sourcePublication==="ce82af886ec3a956a7d2eafa6ce824935bd04620","fixed published combined Int64 source");
+const old=JSON.parse(oldRaw),ix=sourcePackage.source_index;
+need(same(ix.source,{bytes:11299969,sha256:"9e6dc820385807e5a357a23bd912653a3a339d33c03f1c5529ae83beb2d3cf51"})&&ix.functions===3439&&ix.unchanged_other_functions===3438,"exact complete combined Int64 source");
+need(same(ix.Owner,identity(old.complete_candidate_Owner))&&ix.retained_dependencies===532,"literal Owner and complete retained closure binding");
+const before=' need(same(source_identity,{bytes:11299471,sha256:"e4c81b5cb6a2483aa82779ec85f02ef919bd1a6905d672f1f936ec4cd8851894"}),"exact combined3439 source");';
+const after=' need(same(source_identity,{bytes:11299969,sha256:"9e6dc820385807e5a357a23bd912653a3a339d33c03f1c5529ae83beb2d3cf51"}),"exact combined3439 Int64 source");';
+const at=old.complete_runner.indexOf(before);need(at>=0&&old.complete_runner.split(before).length===2,"unique original runner source guard");
+const runner=old.complete_runner.replace(before,after);
+need(runner.replace(after,before)===old.complete_runner&&runner.slice(0,at)+before+runner.slice(at+after.length)===old.complete_runner,"both entire runner inverses");
+const index={...old.complete_candidate_source_index,schema:"HEPTATORCH_RETAINED_BOOL_ORDINARY57_INT64_3439_LITERAL_SOURCE_PARTS_V1",source:ix.source,parent:{bytes:11276410,sha256:"3fde9c0e479cd05307b0ee11f3d1242be93853f83237053b8741f80544858d7e"},parts:ix.parts,source_definition:{kind:"append-four-unchanged-retained-helpers-to-exact-published-Bool-ordinary57-Int64",complete_current_Int64_prefix_unchanged:true,complete_inverse:"Remove the exact 23,559-byte suffix to recover the actual public14 standalone Int64 source, 11,276,410 bytes / 3fde9c0e479cd05307b0ee11f3d1242be93853f83237053b8741f80544858d7e."},prior_3439_source_index:old.complete_candidate_source_index.original_source_index,qualification:{static_whole_composition:true,combined_source_VM:false,combined_literal_Owner_execution:false,Python:false,native:false,Torch:false,original_Bool25_reference_failure_preserved:true,original22_negative_state_failure_preserved:true,independent_I64_argument_repair_included:true,public_qualification:"HOLD"}};
+need(index.complete_unchanged_original_names.length===3435&&index.new_functions.length===4&&new Set([...index.complete_unchanged_original_names,...index.new_functions]).size===3439,"complete unchanged function order");
+const changes={schema:"retainedfreed57.literal-Owner-public-regression.preparation3439Int64.v1",candidate_publication:sourcePublication,candidate_package:"7fbfc29c7ac4463c5100cc9638de3d131ebf3da6",complete_candidate_source_index:index,complete_runner:runner,whole_code_identities:{...old.whole_code_identities,complete_runner:identity(runner)}};
+const field=(k,v)=>"  "+JSON.stringify(k)+": "+JSON.stringify(v,null,2).replace(/\n/g,"\n  ")+",";
+let raw=oldRaw;const edits=[];
+for(const[k,v]of Object.entries(changes)){const b=field(k,old[k]),a=field(k,v),at=raw.indexOf(b);need(at>=0&&raw.split(b).length===2,"exact complete preparation field "+k);const next=raw.slice(0,at)+a+raw.slice(at+b.length);edits.push({field:k,at,before:b,after:a,original:identity(raw),current:identity(next)});raw=next;}
+let global=raw,coordinate=raw;
+for(const e of edits.slice().reverse()){need(global.split(e.after).length===2&&coordinate.slice(e.at,e.at+e.after.length)===e.after,"unique preparation inverse "+e.field);global=global.replace(e.after,e.before);coordinate=coordinate.slice(0,e.at)+e.before+coordinate.slice(e.at+e.after.length);need(global===coordinate&&same(identity(global),e.original),"complete preparation inverse identity "+e.field);}
+need(global===oldRaw&&coordinate===oldRaw,"both complete preparation inverses");
+const current=JSON.parse(raw);
+for(const k of Object.keys(old)){if(!Object.hasOwn(changes,k))need(same(current[k],old[k]),"unchanged full preparation field "+k);}
+for(const[k,pin]of Object.entries(old.whole_code_identities))if(k!=="complete_runner")need(current[k]===old[k]&&same(current.whole_code_identities[k],pin),"unchanged complete original executable source "+k);
+need(same(current.complete_fixture,old.complete_fixture)&&same(current.fixture_identity,old.fixture_identity),"entire original113 fixture and mathematics");
+const wb='p.schema==="retainedfreed57.literal-Owner-public-regression.preparation3439.v1"',wa='p.schema==="retainedfreed57.literal-Owner-public-regression.preparation3439Int64.v1"',wat=oldWrapper.indexOf(wb);
+need(wat>=0&&oldWrapper.split(wb).length===2,"unique wrapper schema");
+const wrapper=oldWrapper.replace(wb,wa);
+need(wrapper.replace(wa,wb)===oldWrapper&&wrapper.slice(0,wat)+wb+wrapper.slice(wat+wa.length)===oldWrapper,"both entire wrapper inverses");
+new Function("return ("+runner+");")();new Function("return ("+wrapper+");")();
+return {preparation:current,complete_preparation:raw,complete_wrapper:wrapper,report:{schema:"heptatorch.retained-int64-3439.literal-preparation-derivation.v1",status:"PASS_SOURCE_BINDING_PREPARATION",checks,original_preparation:identity(oldRaw),current_preparation:identity(raw),original_wrapper:identity(oldWrapper),current_wrapper:identity(wrapper),original_runner:identity(old.complete_runner),current_runner:identity(runner),runner_source_guard_edit:{at,before,after,whole_global_and_coordinate_inverse:true},complete_preparation_edits:edits,wrapper_schema_edit:{at:wat,before:wb,after:wa,whole_global_and_coordinate_inverse:true},all13_other_whole_code_fields_unchanged:true,entire_fixture_and_all_original_expectations_unchanged:true,Owner:identity(current.complete_candidate_Owner),source:index.source,prefix:index.parent,retained_helper_suffix:index.helper_identity,source_publication:sourcePublication,HIA_VM_executed:false,native_executed:false,Torch_executed:false}};
+}
