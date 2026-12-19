@@ -6,4 +6,4 @@ The independent standard-library-only reader restores and hashes every original 
 
 Actual archive: 49,168 bytes, SHA256 525a37ea486d78c02c26f7fa6171c7b85e22a2728b08ae6d10770a217d63dd91. The archive collector completed authoritatively; the independent restoration terminal is zero. The reader does not execute the native runtime or import Torch and grants no additional numerical or full PyTorch qualification.
 
-Restore using Python with `-I -S -B`; run `restore.py --help` for its explicit index/archive/output arguments. Preserve the original collector and restoration records alongside the complete archive.
+Restore using Python with `-I -S -B`; run `restore.py --input <archive-directory> --output <new-directory>`. Preserve the original collector and restoration records alongside the complete archive.
