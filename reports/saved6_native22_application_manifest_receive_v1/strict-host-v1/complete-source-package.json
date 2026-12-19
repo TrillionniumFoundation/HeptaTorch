@@ -1,0 +1,708 @@
+{
+  "schema": "heptatorch.saved6-native22.manifest-strict-host-complete-source.v1",
+  "status": "SOURCE_ONLY_ACTUAL_RECEIVING_NOT_YET_CALLED",
+  "complete_transport_source": "function createSaved6ManifestTransport(identity, originalChunkReader, strictJSON, strictUTF8, fixedProfile) {\n \"use strict\";\n const P=fixedProfile,need=(v,m)=>{if(!v)throw Error(\"Saved6 manifest transport: \"+m);};\n const object=v=>v!==null&&typeof v===\"object\"&&!Array.isArray(v);\n const keys=(v,expected)=>object(v)&&Object.keys(v).sort().join(\"\\0\")===expected.slice().sort().join(\"\\0\");\n const eq=(a,b)=>{if(a===b)return true;if(typeof a!==typeof b||a===null||b===null)return false;\n  if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>eq(v,b[i]));\n  if(typeof a===\"object\")return keys(a,Object.keys(b))&&Object.keys(a).every(k=>eq(a[k],b[k]));return false;};\n const pin=(value,max=8589934592)=>{need(keys(value,[\"bytes\",\"sha256\"])&&Number.isSafeInteger(value.bytes)&&value.bytes>=0&&value.bytes<=max&&/^[0-9a-f]{64}$/.test(value.sha256),\"whole bytes/SHA256 identity\");return value;};\n const parse=raw=>{const got=strictJSON(typeof raw===\"string\"?raw:strictUTF8.decode(raw));need(got.stats.complete_parse&&got.stats.duplicate_keys_rejected&&got.stats.exact_nonfinite_number_tokens===0,\"whole lossless JSON with no duplicate keys or nonfinite numbers\");return got;};\n let admitted=null;\n function admitSources(files){\n  need(object(files),\"complete source files\");const expected=[...P.source_files,...P.primitives];\n  need(keys(files,expected.map(r=>r.path)),\"all fixed producer and unchanged primitive sources exactly once\");\n  const rows=[];for(const row of expected){need(typeof files[row.path]===\"string\"&&eq(identity(files[row.path]),{bytes:row.bytes,sha256:row.sha256}),\"whole fixed source \"+row.path);rows.push({path:row.path,identity:{bytes:row.bytes,sha256:row.sha256}});}\n  const C=parse(files[P.namespace+\"source-contract.json\"]).value,L=parse(files[P.namespace+\"source-lock.json\"]).value;\n  const W=parse(files[P.receiving.workflow]).value;\n  need(eq(identity(files[P.namespace+\"source-contract.json\"]),P.contract)&&eq(identity(files[P.namespace+\"source-lock.json\"]),P.source_lock),\"complete contract and whole lock pins\");\n  need(C.run_id===50449630902&&C.job_id===155664561455&&C.artifact_id===17296064646&&C.run_head===\"7dfa15c1b3d11448c3221cfacfe5c265e054f6a1\",\"exact original successful application source binding\");\n  need(C.mode===\"COMPLETE_MANIFEST_AND_SELECTION_ONLY\"&&C.original_file_count===63024&&C.original_file_bytes===3243132332,\"explicit complete first-manifest scope\");\n  need(C.limits.maximum_encoded_characters===33554432&&C.limits.maximum_part_bytes===900000&&C.limits.maximum_original_stream_bytes===1048576&&C.limits.chunk_characters===16384,\"all unchanged complete original byte transport bounds\");\n  need(C.limits.maximum_selected_file_count===2048&&C.limits.maximum_original_member_bytes===67108864&&C.limits.maximum_selected_original_bytes===268435456,\"original selection bounds remain observations\");\n  need(Object.keys(L.files).length===30&&W.jobs.receive.steps.length===5,\"whole original receiving lock and five-step workflow\");\n  for(const [path,value]of Object.entries(L.files))need(eq(value,identity(files[path])),\"all source-lock inputs whole-bound \"+path);\n  admitted={contract:C,lock:L,workflow:W,source_receipt:{schema:\"heptatorch.saved6.manifest-host-source-admission.v1\",status:\"PASS_FIXED_SOURCE_ONLY\",\n    complete_inputs:rows,source_lock:P.source_lock,producer_workflow:identity(files[P.receiving.workflow]),\n    fixed_receiving:P.receiving,compiler_executed:false,native_executed:false,Torch_executed:false,qualification:\"HOLD\"}};\n  return admitted.source_receipt;\n }\n function receivingMetadata(official){\n  need(keys(official,[\"run\",\"jobs\",\"artifacts\",\"log\"]),\"one complete receiving official input set\");\n  const parsed={};for(const role of [\"run\",\"jobs\",\"artifacts\",\"log\"]){const row=official[role];need(typeof row.raw===\"string\"&&eq(identity(row.raw),pin(row.identity)),\"whole captured receiving \"+role);if(role!==\"log\")parsed[role]=parse(row.raw).value;}\n  const r=parsed.run,j=parsed.jobs,a=parsed.artifacts,F=P.receiving;\n  need(r.id===F.run_id&&r.head_sha===F.head&&r.run_attempt===1&&r.workflow_id===F.workflow_id&&r.path===F.workflow&&r.head_branch===F.branch&&r.event===\"push\",\"exact receiving run identity\");\n  need(r.status===\"completed\"&&r.conclusion===\"success\"&&r.repository.id===F.repository_id&&r.head_repository.id===F.repository_id&&r.repository.full_name===F.repository&&r.head_repository.full_name===F.repository,\"official receiving terminal success and repository\");\n  need(j.total_count===1&&j.jobs.length===1,\"entire receiving single-job page\");\n  const job=j.jobs[0];need(job.id===F.job_id&&job.run_id===F.run_id&&job.head_sha===F.head&&job.run_attempt===1&&job.status===\"completed\"&&job.conclusion===\"success\",\"exact receiving terminal job\");\n  const names=[\"Set up job\",...admitted.workflow.jobs.receive.steps.map(s=>s.name),\"Post \"+admitted.workflow.jobs.receive.steps[0].name,\"Complete job\"];\n  need(eq(job.steps.map(s=>s.name),names),\"all required official receiving steps including final post steps\");\n  let prior=0;for(const step of job.steps){need(Number.isSafeInteger(step.number)&&step.number>prior&&step.status===\"completed\"&&step.conclusion===\"success\",\"every required official step successful with its original ordinal\");prior=step.number;}\n  need(a.total_count===1&&a.artifacts.length===1,\"entire receiving artifact page\");\n  const artifact=a.artifacts[0];need(Number.isSafeInteger(artifact.id)&&artifact.id>0&&artifact.expired===false&&Number.isSafeInteger(artifact.size_in_bytes)&&artifact.size_in_bytes>0&&/^sha256:[0-9a-f]{64}$/.test(artifact.digest),\"actual complete receiving artifact metadata\");\n  need(artifact.workflow_run.id===F.run_id&&artifact.workflow_run.head_sha===F.head&&artifact.workflow_run.repository_id===F.repository_id,\"receiving artifact is from exact terminal run\");\n  need(artifact.name===\"hia-saved6-native22-manifest-receive-\"+F.run_id+\"-\"+F.attempt,\"exact current artifact name from fixed workflow\");\n  return {run:r,job,artifact,official_identities:Object.fromEntries(Object.entries(official).map(([k,v])=>[k,v.identity]))};\n }\n async function receive(official,persistPart,auditMetadata,checkpoint){\n  need(admitted!==null,\"fixed source admission precedes all actual receiving\");\n  need(typeof persistPart===\"function\"&&typeof auditMetadata===\"function\",\"explicit immutable whole-part persistence and complete metadata audit callbacks\");\n  const meta=receivingMetadata(official),C=admitted.contract,limits=C.limits;\n  const rows=originalChunkReader.records(official.log.raw);\n  const artifactRows=rows.filter(row=>row.value.status===\"SAVED6_NATIVE22_MANIFEST_RECEIPT_ARTIFACT\");\n  need(artifactRows.length===1&&keys(artifactRows[0].value,[\"status\",\"artifact_id\",\"sha256\"])&&artifactRows[0].value.artifact_id===meta.artifact.id&&\"sha256:\"+artifactRows[0].value.sha256===meta.artifact.digest,\"whole actual upload receipt equals complete official artifact\");\n  const end=rows.filter(r=>r.value.status===\"PASS_COMPLETE_ORIGINAL_SAVED6_NATIVE22_MANIFEST_BYTES_ONLY\");\n  const errors=rows.filter(r=>r.value.status===\"FAIL_COMPLETE_ORIGINAL_SAVED6_NATIVE22_MANIFEST_RECEIPT\");\n  need(end.length===1&&errors.length===0,\"one complete successful manifest receipt result and no discarded failure\");\n  const result=end[0].value;\n  need(result.schema===\"heptatorch.saved6-native22.application-manifest-receive.result.v1\"&&result.original_run===C.run_id&&result.original_job===C.job_id&&result.original_head===C.run_head&&result.original_artifact===C.artifact_id,\"whole producer result original run binding\");\n  for(const flag of [\"native_executed\",\"Torch_executed\",\"compiler_executed\",\"archived_code_executed\",\"original_failure_reclassified\",\"original_qualification_recomputed\",\"application_report_body_received\",\"original_XZ_decoded\",\"actual_native_ELF_bytes_exported\"])need(result[flag]===false,\"original scope flag \"+flag);\n  need(result.qualification===\"HOLD\"&&eq(result.whole_original_ZIP,C.zip)&&eq(result.whole_original_XZ,C.archive)&&eq(result.whole_original_manifest,C.manifest),\"first-stage result retains archive/source and HOLD scope\");\n  need(result.complete_original_manifest_members===C.original_file_count&&result.complete_original_manifest_file_bytes===C.original_file_bytes,\"complete original manifest census\");\n  for(const row of rows)if(Object.prototype.hasOwnProperty.call(row.value,\"encoded\")||Object.prototype.hasOwnProperty.call(row.value,\"original_member\"))need(row.value.status===\"COMPLETE_ORIGINAL_BINARY_ZLIB_CHUNK\"&&typeof row.value.original_member===\"string\"&&row.value.original_member.startsWith(P.prefix),\"no malformed or undeclared encoded record is filtered away\");\n  const chunks=rows.filter(r=>r.value.status===\"COMPLETE_ORIGINAL_BINARY_ZLIB_CHUNK\");\n  need(chunks.length>0,\"original complete metadata chunks exist\");\n  for(const row of chunks)need(typeof row.value.original_member===\"string\"&&row.value.original_member.startsWith(P.prefix),\"no unknown original chunk source\");\n  const globalEncoded=chunks.reduce((n,r)=>n+r.value.encoded.length,0);\n  need(globalEncoded<=limits.maximum_encoded_characters&&globalEncoded===result.complete_export.encoded_characters,\"all complete encoded metadata within unchanged global bound\");\n  const format={chunkCharacters:16384,chunkMetadata:true,maximumPayloadBytes:1048576,maximumEncodedCharacters:P.strict_original_stream_encoded_bound};\n  const inventoryMember=P.prefix+\"export-inventory.json\",inventoryPin=pin(result.complete_export.inventory,limits.maximum_part_bytes);\n  const decoded=originalChunkReader.decodeChunks(rows,inventoryMember,\"saved6-native22-manifest-complete-export-inventory\",inventoryPin,format);\n  const inventory=parse(decoded.bytes).value;\n  need(inventory.schema===\"heptatorch.saved6-native22.application-manifest-receive.complete-export.v1\"&&inventory.status===\"COMPLETE_SAVED6_NATIVE22_MANIFEST_SELECTION_BYTE_EXPORT_PLAN\",\"complete original export inventory schema/status\");\n  need(inventory.original_run===C.run_id&&inventory.original_job===C.job_id&&inventory.original_head===C.run_head&&inventory.original_attempt===1&&inventory.original_artifact===C.artifact_id,\"original export inventory binding\");\n  need(eq(inventory.whole_original_ZIP,C.zip)&&eq(inventory.whole_original_manifest,C.manifest)&&eq(inventory.whole_original_XZ,C.archive)&&eq(inventory.limits,limits),\"all fixed archive identities and transport limits\");\n  need(inventory.file_count===17&&Array.isArray(inventory.files)&&inventory.files.length===17&&eq(inventory.files.map(r=>r.path),P.expected_metadata_paths),\"all seventeen original metadata files in exact producer order\");\n  for(const flag of [\"application_report_body_received\",\"original_XZ_decoded\",\"original_reports_truncated\",\"original_bytes_changed\",\"compiler_executed\",\"native_executed\",\"Torch_executed\",\"archived_code_executed\"])need(inventory[flag]===false,\"complete export scope \"+flag);\n  need(inventory.qualification===\"HOLD\"&&inventory.original_archive_member_count===C.original_file_count,\"whole manifest inventory scope\");\n  const wanted=[inventoryMember],receipts=[],documents=Object.create(null);let bytes=0,partCount=0,observedChunks=decoded.chunks.length,observedEncoded=decoded.chunks.reduce((n,r)=>n+r.value.encoded.length,0);\n  const savedInventory=await persistPart({file:\"export-inventory.json\",ordinal:-1,index:0,start:0,end:decoded.bytes.length,identity:inventoryPin},decoded.bytes);\n  need(savedInventory&&eq(savedInventory.identity,inventoryPin)&&savedInventory.whole_remote_readback_equal===true,\"complete export inventory immutable byte readback\");\n  for(let ordinal=0;ordinal<inventory.files.length;ordinal++){\n   const file=inventory.files[ordinal],expectedName=P.expected_metadata_paths[ordinal];\n   need(keys(file,[\"ordinal\",\"path\",\"identity\",\"physical\",\"part_count\",\"parts\",\"complete_original_bytes_preserved\",\"byte_encoding\"])&&file.ordinal===ordinal&&file.path===expectedName&&file.byte_encoding===\"raw\"&&file.complete_original_bytes_preserved===true,\"exact complete original file metadata row\");\n   pin(file.identity,C.manifest.bytes+65536);\n   need(keys(file.physical,[\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\",\"st_nlink\"])&&Object.values(file.physical).every(v=>typeof v===\"string\"&&/^(0|[1-9][0-9]*)$/.test(v))&&BigInt(file.physical.st_size)===BigInt(file.identity.bytes)&&BigInt(file.physical.st_nlink)===1n&&(BigInt(file.physical.st_mode)&61440n)===32768n,\"all seven complete transport physical fields\");\n   need(file.part_count===file.parts.length&&file.part_count===Math.ceil(Math.max(1,file.identity.bytes)/limits.maximum_part_bytes),\"complete file part census\");\n   const whole=new Uint8Array(file.identity.bytes),stored=[];let at=0;\n   for(let index=0;index<file.parts.length;index++){\n    const part=file.parts[index],member=P.prefix+\"files/\"+String(ordinal).padStart(4,\"0\")+\"/part-\"+String(index).padStart(4,\"0\")+\".bin\";\n    need(keys(part,[\"index\",\"start\",\"end\",\"member\",\"identity\",\"compressed_identity\",\"chunk_count\",\"encoded_characters\"])&&part.index===index&&part.start===at&&part.member===member,\"exact complete part fields/order/name\");\n    pin(part.identity,limits.maximum_part_bytes);pin(part.compressed_identity,P.strict_original_stream_encoded_bound);\n    need(part.identity.bytes===Math.min(limits.maximum_part_bytes,file.identity.bytes-at)&&part.end===at+part.identity.bytes,\"every original byte in one complete contiguous part\");\n    wanted.push(member);\n    const got=originalChunkReader.decodeChunks(rows,member,\"saved6-native22-manifest-complete-byte-part\",part.identity,format);\n    need(got.chunks.length===part.chunk_count&&eq(got.proof.compressed_identity,part.compressed_identity)&&got.chunks.reduce((n,r)=>n+r.value.encoded.length,0)===part.encoded_characters,\"entire original compressed part metadata\");\n    whole.set(got.bytes,at);at=part.end;observedChunks+=got.chunks.length;observedEncoded+=part.encoded_characters;partCount++;\n    const storedPart=await persistPart({file:file.path,ordinal,index,start:part.start,end:part.end,identity:part.identity},got.bytes);\n    need(storedPart&&eq(storedPart.identity,part.identity)&&storedPart.whole_remote_readback_equal===true,\"every decoded original part saved and fully reread\");\n    stored.push({index,start:part.start,end:part.end,identity:part.identity,original_member:member,complete_transport_proof:got.proof,persistence:storedPart});\n    if(checkpoint)await checkpoint({status:\"COMPLETE_ORIGINAL_METADATA_PART_PERSISTED\",ordinal,index,file:file.path,identity:part.identity,persistence:storedPart});\n   }\n   need(at===file.identity.bytes&&eq(identity(whole),file.identity),\"complete reconstructed original file SHA256 and byte extent\");\n   const parsed=parse(whole);documents[file.path]={value:parsed.value,identity:file.identity,parse_statistics:parsed.stats};\n   receipts.push({ordinal,path:file.path,identity:file.identity,parts:stored,original_transport_physical:file.physical,complete_lossless_JSON:parsed.stats});\n   bytes+=file.identity.bytes;\n   if(checkpoint)await checkpoint({status:\"COMPLETE_ORIGINAL_METADATA_FILE_RECEIVED\",ordinal,path:file.path,identity:file.identity,part_count:stored.length});\n  }\n  need(new Set(wanted).size===wanted.length&&chunks.length===observedChunks&&eq([...new Set(chunks.map(r=>r.value.original_member))],wanted),\"all original chunks consumed in exact file/part order without extras\");\n  need(globalEncoded===observedEncoded&&bytes===inventory.complete_bytes&&bytes===result.complete_export.complete_bytes&&bytes+inventoryPin.bytes<=limits.maximum_total_export_bytes,\"entire original raw and encoded global extents\");\n  need(result.complete_export.complete_files===17&&result.complete_export.complete_parts===partCount,\"original final complete export counts\");\n  const semantic=auditMetadata(documents,C,admitted.lock,admitted.source_receipt,meta,result,inventory);\n  return {schema:\"heptatorch.saved6-native22.manifest-strict-host-receipt.v1\",status:\"PASS_COMPLETE_ACTUAL_MANIFEST_METADATA_ONLY\",\n   complete_source_admission:admitted.source_receipt,complete_receiving_official:meta,\n   complete_inventory_identity:inventoryPin,inventory_persistence:savedInventory,\n   files:receipts,file_count:receipts.length,complete_original_bytes:bytes,original_chunk_count:chunks.length,\n   original_encoded_characters:observedEncoded,complete_part_count:partCount,\n   complete_original_producer_result:result,complete_metadata_audit:semantic,\n   current_actual_native_images_requalified:false,original_application_report_bodies_received:false,\n   original_XZ_decoded:false,original_application_repeated:false,original_qualification_recomputed:false,\n   native_executed:false,Torch_executed:false,qualification:\"HOLD\"};\n }\n return Object.freeze({admitSources,receive});\n}\n",
+  "complete_metadata_audit_source": "function auditSaved6ManifestMetadata(documents,C,lock,sourceReceipt,official,producerResult,inventory) {\n \"use strict\";\n const counters=Object.create(null);let count=0;\n const need=(value,label,subject=\"\")=>{if(!value)throw Error(\"Saved6 manifest audit: \"+label+(subject?\" [\"+subject+\"]\":\"\"));count++;counters[label]=(counters[label]||0)+1;};\n const obj=v=>v!==null&&typeof v===\"object\"&&!Array.isArray(v);\n const keys=(v,names)=>obj(v)&&Object.keys(v).sort().join(\"\\0\")===names.slice().sort().join(\"\\0\");\n function equal(a,b){if(a===b)return true;if(typeof a!==typeof b||a===null||b===null)return false;\n  if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>equal(v,b[i]));\n  return typeof a===\"object\"&&keys(a,Object.keys(b))&&Object.keys(a).every(k=>equal(a[k],b[k]));}\n function natural(value){if(typeof value===\"number\"){need(Number.isSafeInteger(value)&&value>=0,\"exact nonnegative integer\");return BigInt(value);}\n  need(keys(value,[\"exact_integer\"])&&typeof value.exact_integer===\"string\"&&/^(0|[1-9][0-9]*)$/.test(value.exact_integer),\"lossless original large nonnegative integer\");return BigInt(value.exact_integer);}\n function pin(value){need(keys(value,[\"bytes\",\"sha256\"])&&Number.isSafeInteger(value.bytes)&&value.bytes>=0&&value.bytes<=8589934592&&typeof value.sha256===\"string\"&&/^[0-9a-f]{64}$/.test(value.sha256),\"whole original byte identity\");return value;}\n const fields=[\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\"];\n function physical(value,expected,asText){need(keys(value,fields),\"all seven original physical fields\");const parsed={};\n  for(const key of fields){const v=value[key];if(asText){need(typeof v===\"string\"&&/^(0|[1-9][0-9]*)$/.test(v),\"canonical transport physical decimal\");parsed[key]=BigInt(v);}else parsed[key]=natural(v);}\n  need(parsed.st_nlink===1n&&(parsed.st_mode&61440n)===32768n&&parsed.st_size===BigInt(expected),\"ordinary independent whole physical file\");return parsed;}\n function pythonCompare(a,b){let i=0,j=0;while(i<a.length&&j<b.length){const x=a.codePointAt(i),y=b.codePointAt(j);if(x!==y)return x<y?-1:1;i+=x>65535?2:1;j+=y>65535?2:1;}return i<a.length?1:j<b.length?-1:0;}\n function safeName(name){need(typeof name===\"string\"&&name.length>0&&!name.startsWith(\"/\")&&!name.includes(\"\\\\\")&&!name.includes(\"\\0\")&&name.split(\"/\").every(v=>v!==\"\"&&v!==\".\"&&v!==\"..\"),\"normalized complete original manifest path\",name);\n  for(let i=0;i<name.length;i++){const c=name.charCodeAt(i);if(c>=55296&&c<=56319){need(i+1<name.length&&name.charCodeAt(i+1)>=56320&&name.charCodeAt(i+1)<=57343,\"valid paired Unicode path scalar\",name);i++;}else need(!(c>=56320&&c<=57343),\"no isolated Unicode path scalar\",name);}return name;}\n const get=name=>{need(Object.prototype.hasOwnProperty.call(documents,name),\"complete required metadata file\",name);return documents[name].value;};\n const originalManifest=get(\"complete-original-manifest.json\");\n need(equal(documents[\"complete-original-manifest.json\"].identity,C.manifest),\"entire exact original manifest bytes received\");\n need(originalManifest.schema===\"heptatorch.current-f32-small-reduce.whole-native-evidence.v1\"&&obj(originalManifest.files)&&originalManifest.file_count===C.original_file_count&&originalManifest.file_bytes===C.original_file_bytes&&originalManifest.root===C.original_application_root,\"fixed complete original manifest schema/root/population\");\n const names=Object.keys(originalManifest.files);\n need(names.length===63024&&C.original_file_count<=65536&&C.original_file_bytes<=8589934592,\"entire original member census within original archive bounds\");\n let total=0,previous=null;\n for(const name of names){\n  safeName(name);need(previous===null||pythonCompare(previous,name)<0,\"strict original sorted unique member order\",name);previous=name;\n  const row=originalManifest.files[name];need(keys(row,[\"identity\",\"physical\",\"mode\"]),\"entire original manifest row fields\",name);pin(row.identity);\n  const p=physical(row.physical,row.identity.bytes,false);\n  need(Number.isSafeInteger(row.mode)&&row.mode>=0&&BigInt(row.mode)===(p.st_mode&4095n),\"full original permission mode\",name);total+=row.identity.bytes;\n }\n need(total===C.original_file_bytes&&total===3243132332,\"sum of every original file extent\");\n need(equal(get(\"original-checksums.json\"),{archive:C.archive,manifest:C.manifest})&&equal(documents[\"original-checksums.json\"].identity,C.checksums),\"entire original checksums bytes and values\");\n need(equal(get(\"original-archive-readback.json\"),C.complete_original_archive_readback),\"entire original pre-existing archive readback\");\n const zipped=get(\"complete-ZIP-readback.json\");\n need(zipped.schema===\"heptatorch.guarded2487.pure-values.complete-fixed-ZIP-readback.v1\"&&zipped.status===\"PASS_COMPLETE_FIXED_ZIP_MEMBER_BYTES_ONLY\"&&equal(zipped.ZIP,C.zip)&&zipped.member_count===4&&keys(zipped.complete_members,C.zip_members),\"whole fixed ZIP report and complete exact four-member census\");\n for(const flag of [\"complete_ZIP_received\",\"all_member_names_modes_offsets_sizes_and_CRC_verified\",\"every_compressed_member_through_deflate_EOF\",\"every_retained_member_rehashed_in_full\"])need(zipped[flag]===true,\"original ZIP complete receipt flag \"+flag);\n for(const flag of [\"archived_code_executed\",\"compiler_executed\",\"native_executed\",\"actual_Torch_executed\",\"original_source_gate_reexecuted\",\"original_join_reexecuted\",\"original_failure_reclassified\",\"original_guard_predicate_outcomes_inferred\"])need(zipped[flag]===false,\"original ZIP scope \"+flag);\n for(const [name,row]of Object.entries(zipped.complete_members)){\n  pin(row.identity);need(row.complete_compressed_extent===true&&row.complete_uncompressed_extent_CRC32_and_SHA256===true,\"entire original compressed/uncompressed member received\",name);\n  need((row.raw_deflate_EOF_verified===true&&row.stored_payload_extent_verified===false)||(row.raw_deflate_EOF_verified===false&&row.stored_payload_extent_verified===true),\"exact original ZIP storage method receipt\",name);\n  need(row.original_ZIP_metadata.name===name&&row.original_ZIP_metadata.expanded===row.identity.bytes,\"complete original ZIP named member extent\",name);\n }\n for(const [name,p]of [[\"manifest.json\",C.manifest],[\"checksums.json\",C.checksums],[\"evidence.tar.xz\",C.archive]])need(equal(zipped.complete_members[name].identity,p),\"complete independently pinned ZIP member \"+name);\n need(equal(documents[\"original-archive-readback.json\"].identity,zipped.complete_members[\"readback.json\"].identity),\"whole original readback bytes bound by complete ZIP\");\n const controls=get(\"source-admission/controls.json\");\n need(keys(controls,[\"ZIP\",\"XZ_PAX\"]),\"complete original parser-control groups\");\n const zx=controls.ZIP;\n need(zx.positive_count===3&&zx.rejection_count===12&&zx.complete_positive_fixtures.length===3&&zx.complete_rejections.length===12&&zx.actual_fixed_artifact_executed_by_controls===false,\"complete original ZIP generic control census only\");\n need(equal(zx.complete_positive_fixtures.map(v=>v.name),[\"ordinary\",\"streaming-descriptors\",\"streaming-ZIP64-local-and-descriptors\"]),\"all original positive ZIP fixtures\");\n const zNames=[\"trailing-ZIP-byte\",\"wrong-complete-member-census\",\"wrong-member-name\",\"duplicate-expected-name\",\"encrypted-central-flag\",\"symlink-central-mode\",\"overlapping-local-offset\",\"wrong-central-CRC\",\"reserved-raw-deflate-block\",\"trailing-byte-inside-compressed-member\",\"wrong-fixed-whole-member-identity\",\"complete-member-size-over-bound\"];\n need(equal(zx.complete_rejections.map(v=>v.name),zNames),\"all original negative ZIP fixture names\");\n for(const row of zx.complete_positive_fixtures)need(row.fixture_not_actual_archive===true,\"ZIP synthetic scope retained\");\n for(const row of zx.complete_rejections)need(row.rejected===true&&row.fixture_not_actual_archive===true&&typeof row.error_type===\"string\"&&typeof row.message===\"string\",\"complete actual ZIP refusal record\");\n const xx=controls.XZ_PAX,xc=[\"complete ordinary PAX TAR fixture\",\"entire CRC64 XZ fixture\",\"trailing XZ byte\",\"second XZ stream\",\"truncated XZ footer\",\"changed XZ footer CRC\",\"fixed compressed SHA mismatch\",\"bounded expanded extent\",\"changed original header checksum\",\"changed complete original payload\",\"nonzero original file padding\",\"nonzero trailing TAR bytes\",\"missing final TAR record\",\"changed complete original mode\",\"changed complete original census\",\"repeated original TAR name\"];\n need(xx.schema===\"heptatorch.application.xz-pax-reader-controls.v1\"&&xx.status===\"PASS_COMPLETE_XZ_PAX_READER_CONTROLS_ONLY\"&&xx.check_count===16&&equal(xx.complete_checks.map(v=>v.name),xc),\"complete actual XZ/PAX synthetic parser checks\");\n xx.complete_checks.forEach((row,i)=>need(i<2?row.pass_===true:row.rejected===true,\"original XZ/PAX check outcome\"));\n need(xx.synthetic_parser_fixtures_only===true&&xx.original_artifact_received===false&&xx.native_executed===false&&xx.Torch_executed===false&&xx.qualification===\"HOLD\",\"no parser-control qualification transfer\");\n const admission=get(\"source-admission/report.json\");\n need(admission.schema===\"heptatorch.saved6-native22.application-manifest-receive.source-admission.v1\"&&admission.status===\"PASS_FIXED_SAVED6_NATIVE22_MANIFEST_RECEIVER_SOURCE_ONLY\",\"complete actual receiving source report\");\n need(admission.current_run===50458661266&&admission.current_head===\"5322964a86d856ef7cb8030c7c5d6fb5c01318b6\"&&admission.current_attempt===1,\"actual receiving source admitted at fixed head\");\n need(admission.original_run===C.run_id&&admission.original_head===C.run_head&&admission.original_job===C.job_id&&admission.original_attempt===1,\"actual source report original execution binding\");\n need(equal(admission.source_lock,sourceReceipt.source_lock)&&keys(admission.complete_fixed_inputs,Object.keys(lock.files))&&Object.keys(lock.files).length===30,\"entire actual locked receiving source set\");\n for(const [path,p]of Object.entries(lock.files)){const row=admission.complete_fixed_inputs[path];need(keys(row,[\"identity\",\"physical\"])&&equal(row.identity,p),\"complete original locked source identity\",path);physical(row.physical,p.bytes,true);}\n physical(admission.complete_source_lock_physical,sourceReceipt.source_lock.bytes,true);\n need(equal(admission.complete_parser_controls,controls)&&admission.archived_code_executed===false&&admission.native_executed===false&&admission.Torch_executed===false&&admission.qualification===\"HOLD\",\"source controls and receiving scope cross-binding\");\n function originalOfficial(phase){\n  const run=get(\"official/\"+phase+\"/run.json\"),jobs=get(\"official/\"+phase+\"/jobs.json\"),arts=get(\"official/\"+phase+\"/artifacts.json\"),artifact=get(\"official/\"+phase+\"/artifact.json\");\n  need(run.id===C.run_id&&run.head_sha===C.run_head&&run.run_attempt===1&&run.status===\"completed\"&&run.conclusion===\"success\"&&run.event===\"push\"&&run.workflow_id===C.workflow_id&&run.path===C.original_workflow&&run.head_branch===C.branch,\"complete original official run \"+phase);\n  need(run.repository.id===C.repository_id&&run.head_repository.id===C.repository_id&&run.repository.full_name===C.repository&&run.head_repository.full_name===C.repository,\"entire original repository binding \"+phase);\n  need(jobs.total_count===1&&jobs.jobs.length===1,\"original entire single job page \"+phase);\n  const job=jobs.jobs[0];need(job.id===C.job_id&&job.run_id===C.run_id&&job.run_attempt===1&&job.head_sha===C.run_head&&job.status===\"completed\"&&job.conclusion===\"success\"&&equal(job.steps,C.complete_original_steps),\"entire original successful job and all original steps \"+phase);\n  need(arts.total_count===2&&arts.artifacts.length===2&&equal(arts,C.complete_fixed_artifacts)&&equal(artifact,C.complete_fixed_artifact)&&arts.artifacts.filter(v=>v.id===C.artifact_id).length===1&&equal(arts.artifacts.find(v=>v.id===C.artifact_id),artifact),\"entire original artifact page and exact selected artifact \"+phase);\n  need(artifact.expired===false&&artifact.size_in_bytes===C.zip.bytes&&artifact.digest===\"sha256:\"+C.zip.sha256,\"complete exact available original ZIP \"+phase);\n  return {original_run:run.id,original_job:job.id,original_head:run.head_sha,original_attempt:1,original_status:run.status,original_conclusion:run.conclusion,complete_original_steps:job.steps,complete_original_artifact:artifact};\n }\n const before=originalOfficial(\"before\"),after=originalOfficial(\"after\");\n for(const role of [\"run\",\"jobs\",\"artifacts\",\"artifact\"])need(equal(get(\"official/before/\"+role+\".json\"),get(\"official/after/\"+role+\".json\")),\"whole original official object unchanged through first-manifest receipt \"+role);\n const custody=get(\"complete-official-custody.json\");\n need(equal(custody.before,before)&&equal(custody.after,after)&&equal(before,after)&&custody.complete_original_metadata_equal===true&&equal(custody.complete_fixed_source_inputs,admission.complete_fixed_inputs),\"complete reported before/after official and source custody\");\n const binding=get(\"complete-original-source-binding.json\");\n need(binding.schema===\"heptatorch.saved6-native22.application-original-manifest-bindings.v1\"&&binding.status===\"PASS_ORIGINAL47_STAGED_IDENTITIES_IN_COMPLETE_MANIFEST_ONLY\"&&equal(binding.complete_expected_staged_inputs,C.expected_staged_inputs)&&Object.keys(C.expected_staged_inputs).length===47,\"entire fixed47 original staged source roster\");\n need(keys(binding.complete_actual_original_staged_rows,Object.keys(C.expected_staged_inputs)),\"exact original47 manifest source row set\");\n for(const [path,p]of Object.entries(C.expected_staged_inputs)){\n  need(Object.prototype.hasOwnProperty.call(originalManifest.files,path)&&equal(originalManifest.files[path].identity,p),\"every original staged source identity in whole manifest\",path);\n  need(equal(binding.complete_actual_original_staged_rows[path],originalManifest.files[path]),\"every original staged full physical row cross-bound\",path);\n }\n need(equal(binding.original_source,C.original_source)&&equal(binding.original_Owner,C.original_Owner)&&equal(binding.reported_image_identity_to_check_after_complete_binding_receipt,C.reported_native_image),\"fixed source/Owner and explicitly future image identity\");\n need(equal(binding.original_manifest,C.manifest)&&equal(binding.whole_original_ZIP,C.zip)&&equal(binding.whole_original_XZ,C.archive),\"all source-binding archive identities\");\n for(const flag of [\"source_and_Owner_bytes_received_in_this_profile\",\"current_actual_image_identities_received_in_this_profile\",\"original_XZ_decoded\",\"original_TAR_member_bytes_received\",\"archived_code_executed\",\"native_executed\",\"Torch_executed\"])need(binding[flag]===false,\"source binding retains first-manifest scope \"+flag);\n need(binding.qualification===\"HOLD\",\"no source identity claim promotes current images\");\n const plan=get(\"complete-selection-diagnostic.json\"),required=new Set(C.required_original_members),rows=originalManifest.files,chosen=new Set();\n need(required.size===C.required_original_members.length&&required.size===324,\"entire unique original required report population\");\n const own=(n)=>Object.prototype.hasOwnProperty.call(rows,n);\n for(const n of required)if(own(n))chosen.add(n);\n const recipe=C.additional_original_selection;\n for(const n of names)if(n.startsWith(recipe.all_native_files_below)||n.startsWith(recipe.all_process_receipts_below)||n.startsWith(recipe.source_process_receipts_below)||(n.startsWith(recipe.reference_custody_json_below)&&(n.endsWith(\".json\")||n.endsWith(\".jsonl\"))))chosen.add(n);\n const selected=[...chosen].sort(pythonCompare),missing=[...required].filter(n=>!own(n)).sort(pythonCompare);\n let selectedBytes=0,largest=0;const oversized=[];\n for(const n of selected){need(!n.startsWith(\"application/cold-binding/images/\")&&!n.startsWith(\"application/private-file-snapshots/\"),\"selected report population excludes native image and installed private snapshots\",n);\n  const p=rows[n].identity;selectedBytes+=p.bytes;largest=Math.max(largest,p.bytes);if(p.bytes>C.limits.maximum_original_member_bytes)oversized.push({path:n,identity:p});}\n const bounds={required_original_members:missing.length===0,selected_file_count:selected.length<=C.limits.maximum_selected_file_count,original_member_bytes:oversized.length===0,selected_original_bytes:selectedBytes<=C.limits.maximum_selected_original_bytes};\n const failed=Object.keys(bounds).filter(k=>!bounds[k]).sort(pythonCompare);\n need(plan.schema===\"heptatorch.saved6-native22.complete-selection-diagnostic.v1\"&&plan.status===\"COMPLETE_ACTUAL_MANIFEST_AND_REPORT_SELECTION_ONLY\"&&plan.original_run===C.run_id&&plan.original_job===C.job_id&&plan.original_artifact===C.artifact_id,\"whole current selection schema and original binding\");\n need(equal(plan.original_manifest,C.manifest)&&equal(plan.whole_original_ZIP,C.zip)&&equal(plan.unchanged_limits,C.limits),\"complete original selection archive/limits\");\n need(plan.chosen_files.length===selected.length&&plan.chosen_file_count===selected.length&&plan.chosen_total_bytes===selectedBytes&&plan.chosen_maximum_member_bytes===largest,\"independent whole original selection cardinality and byte sums\");\n for(let i=0;i<selected.length;i++)need(keys(plan.chosen_files[i],[\"path\",\"identity\"])&&plan.chosen_files[i].path===selected[i]&&equal(plan.chosen_files[i].identity,rows[selected[i]].identity),\"every selected original complete path/identity\",selected[i]);\n need(equal(plan.missing_required_members,missing)&&equal(plan.failed_bounds,failed)&&equal(plan.complete_bounds,bounds),\"all independent missing-role and failed-bound facts without suppression\");\n for(const flag of [\"original_selection_derived_from_complete_manifest\",\"all_complete_original_member_identities_received\"])need(plan[flag]===true,\"complete selection facts scope \"+flag);\n for(const flag of [\"original_selected_report_bytes_received\",\"original_XZ_decoded\",\"original_limits_changed\",\"native_executed\",\"Torch_executed\",\"archived_code_executed\"])need(plan[flag]===false,\"original selection remains metadata-only \"+flag);\n need(plan.qualification===\"HOLD\",\"selection metadata retains HOLD\");\n need(equal(producerResult.complete_selection_plan,documents[\"complete-selection-diagnostic.json\"].identity)&&producerResult.selected_file_count===selected.length&&producerResult.selected_total_bytes===selectedBytes&&producerResult.selected_maximum_member_bytes===largest&&equal(producerResult.missing_required_members,missing)&&equal(producerResult.failed_selection_bounds,failed),\"whole original producer final counts reproduce entire actual manifest selection\");\n return {schema:\"heptatorch.saved6-native22.complete-manifest-independent-audit.v1\",status:\"PASS_METADATA_ONLY\",\n  check_count:count,check_families:counters,whole_original_manifest:C.manifest,\n  complete_manifest_files:names.length,complete_manifest_file_bytes:total,complete_staged_source_rows:47,\n  entire_original_receiving_inputs:30,original_ZIP:C.zip,original_XZ:C.archive,\n  receiving_run:official.run.id,receiving_job:official.job.id,original_run:C.run_id,\n  complete_actual_selection:{chosen_file_count:selected.length,chosen_total_bytes:selectedBytes,chosen_maximum_member_bytes:largest,missing_required_members:missing,failed_bounds:failed,complete_bounds:bounds,complete_oversized_members:oversized,complete_selection_original_file:{path:\"complete-selection-diagnostic.json\",identity:documents[\"complete-selection-diagnostic.json\"].identity,all_original_selected_rows_preserved:true}},\n  original_limits:C.limits,ready_for_exact_body_profile:missing.length===0&&failed.length===0,\n  reported_native_image_is_only_future_binding:C.reported_native_image,\n  original_XZ_decoded_here:false,original_member_bodies_received_here:false,\n  original_qualification_recomputed:false,native_executed:false,Torch_executed:false,qualification:\"HOLD\"};\n}\n",
+  "complete_actual_driver_source": "async function receiveSaved6ManifestActual(packet, completeSources, official, adapters) {\n \"use strict\";\n const need=(ok,why)=>{if(!ok)throw Error(\"Saved6 actual persistence: \"+why);};\n need(typeof adapters.createTextBlob===\"function\"&&typeof adapters.readTextBlob===\"function\",\"only immutable blob create/read capabilities\");\n const U=new Function(completeSources[\"primitives/identity.js\"])();\n const identity=x=>typeof x===\"string\"?U.identity(x):{bytes:x.length,sha256:U.digest(x)};\n const withoutIdentity={...completeSources};delete withoutIdentity[\"primitives/identity.js\"];\n need(U.identity(completeSources[\"primitives/identity.js\"]).sha256===packet.identity_provider.sha256\n  &&U.identity(completeSources[\"primitives/identity.js\"]).bytes===packet.identity_provider.bytes,\"complete fixed identity provider\");\n const parse=new Function(completeSources[\"primitives/strict-json.js\"])();\n const codec=new Function(completeSources[\"primitives/codec.js\"])();\n const utf8=new Function(completeSources[\"primitives/strict-utf8.js\"]+\"\\nreturn createStrictUtf8;\")()();\n const chunks=new Function(completeSources[\"primitives/original-chunk-receiver.js\"]+\"\\nreturn createShort32FailureReceiver;\")()(identity,codec,parse,null);\n const host=new Function(packet.complete_transport_source+\"\\nreturn createSaved6ManifestTransport;\")()(identity,chunks,parse,utf8,packet.complete_profile);\n const audit=new Function(packet.complete_metadata_audit_source+\"\\nreturn auditSaved6ManifestMetadata;\")();\n const source=host.admitSources(withoutIdentity);\n function b64(bytes){\n  const alphabet=\"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\",out=[];let text=\"\";\n  for(let n=0;n<bytes.length;n+=3){const left=bytes.length-n,a=bytes[n],b=left>1?bytes[n+1]:0,c=left>2?bytes[n+2]:0;\n   text+=alphabet[a>>>2]+alphabet[((a&3)<<4)|(b>>>4)]+(left>1?alphabet[((b&15)<<2)|(c>>>6)]:\"=\")+(left>2?alphabet[c&63]:\"=\");\n   if(text.length>=16384){out.push(text);text=\"\";}\n  }if(text)out.push(text);return out.join(\"\");\n }\n async function freeze(path,raw){\n  const sha=await adapters.createTextBlob(raw);need(typeof sha===\"string\"&&/^[0-9a-f]{40}$/.test(sha),\"real immutable Git blob locator\");\n  const back=await adapters.readTextBlob(sha);need(typeof back===\"string\"&&back===raw,\"entire remote byte-for-byte UTF-8 envelope readback\");\n  return {path,blob_sha:sha,...identity(raw),encoding:\"utf-8\",whole_remote_readback_equal:true};\n }\n const prefix=\"reports/saved6_native22_application_manifest_receive_v1/actual-50458661266/\";\n const stored=[],checkpoints=[];let latest=null;\n const state={schema:\"heptatorch.saved6.manifest-actual-persistence-checkpoint.v1\",\n  receiving:packet.complete_profile.receiving,status:\"RECEIVING_COMPLETE_ORIGINAL_METADATA\",\n  complete_source_admission:source,official_input_identities:Object.fromEntries(Object.entries(official).map(([k,v])=>[k,v.identity])),\n  completed_original_parts:stored,transport_result:null,source_or_transport_failure:null,\n  original_application_rerun:false,native_rerun:false,Torch_rerun:false,qualification:\"HOLD\"};\n async function checkpoint(event){\n  state.last_completed_event=event;\n  const raw=JSON.stringify(state,null,2)+\"\\n\";\n  latest=await freeze(prefix+\"checkpoints/checkpoint-\"+String(checkpoints.length).padStart(4,\"0\")+\".json\",raw);\n  checkpoints.push(latest);\n  if(adapters.onCheckpoint)await adapters.onCheckpoint({event,checkpoint:latest,completed_parts:stored.length});\n }\n async function persistPart(meta,bytes){\n  need(identity(bytes).bytes===meta.identity.bytes&&identity(bytes).sha256===meta.identity.sha256,\"whole accepted original payload identity before write\");\n  const encoded=b64(bytes),decoded=codec.decodeBase64(encoded);\n  need(identity(decoded).bytes===meta.identity.bytes&&identity(decoded).sha256===meta.identity.sha256,\"complete original part base64 custody roundtrip\");\n  const envelope={schema:\"heptatorch.saved6.complete-original-metadata-byte-envelope.v1\",\n   original_file:meta.file,original_file_ordinal:meta.ordinal,original_part_index:meta.index,\n   original_start:meta.start,original_end:meta.end,complete_identity:meta.identity,encoding:\"base64\",base64:encoded};\n  const path=prefix+\"raw-parts/\"+(meta.ordinal<0?\"inventory\":String(meta.ordinal).padStart(4,\"0\"))+\"/part-\"+String(meta.index).padStart(4,\"0\")+\".base64.json\";\n  const raw=JSON.stringify(envelope,null,2)+\"\\n\",pin=await freeze(path,raw);\n  const record={file:meta.file,ordinal:meta.ordinal,index:meta.index,start:meta.start,end:meta.end,identity:meta.identity,\n   envelope:pin,whole_remote_readback_equal:true};\n  stored.push(record);await checkpoint({status:\"RAW_ORIGINAL_PART_FULLY_SAVED_AND_READ_BACK\",ordinal:meta.ordinal,index:meta.index,identity:meta.identity,envelope:pin});\n  return record;\n }\n let result;\n try{\n  await checkpoint({status:\"COMPLETE_SOURCE_ADMITTED_RECEIVE_NOT_YET_CALLED\"});\n  result=await host.receive(official,persistPart,audit);\n  state.transport_result={status:result.status,file_count:result.file_count,\n   complete_original_bytes:result.complete_original_bytes,complete_part_count:result.complete_part_count,\n   original_chunk_count:result.original_chunk_count,original_encoded_characters:result.original_encoded_characters};\n  state.status=\"PASS_COMPLETE_ORIGINAL_MANIFEST_METADATA_ONLY\";\n  const raw=JSON.stringify(result,null,2)+\"\\n\",bytes=utf8.encode(raw),receiptParts=[];\n  for(let index=0,start=0;start<bytes.length;index++,start+=900000){\n   const part=bytes.subarray(start,Math.min(bytes.length,start+900000));\n   receiptParts.push(await persistPart({file:\"complete-host-receipt.json\",ordinal:17,index,start,end:start+part.length,identity:identity(part)},part));\n  }\n  const receiptIndex={schema:\"heptatorch.saved6.complete-host-receipt-index.v1\",identity:identity(bytes),parts:receiptParts};\n  const receiptIndexPin=await freeze(prefix+\"complete-host-receipt-index.json\",JSON.stringify(receiptIndex,null,2)+\"\\n\");\n  state.complete_host_receipt_index=receiptIndexPin;\n  await checkpoint({status:\"COMPLETE_STRICT_HOST_RECEIPT_FROZEN\",identity:identity(bytes),index:receiptIndexPin});\n  const custody={schema:\"heptatorch.saved6.manifest-actual-whole-custody.v1\",status:\"PASS_COMPLETE_ORIGINAL_MANIFEST_METADATA_ONLY\",\n   receiving:packet.complete_profile.receiving,complete_host_receipt:receiptIndex,complete_host_receipt_index:receiptIndexPin,\n   complete_original_file_count:result.file_count,complete_original_bytes:result.complete_original_bytes,\n   complete_original_part_count:result.complete_part_count,complete_raw_parts:stored,\n   complete_final_checkpoint:latest,complete_checkpoints:checkpoints,\n   all_original_metadata_saved:true,all_original_parts_remote_readback_equal:true,\n   original_XZ_decoded:false,original_application_report_bodies_received:false,\n   native_executed:false,Torch_executed:false,qualification:\"HOLD\"};\n  const custodyPin=await freeze(prefix+\"complete-custody.json\",JSON.stringify(custody,null,2)+\"\\n\");\n  return {custody,custody_pin:custodyPin,summary:{status:custody.status,files:result.file_count,\n   original_bytes:result.complete_original_bytes,manifest:result.complete_metadata_audit.whole_original_manifest,\n   selection:result.complete_metadata_audit.complete_actual_selection,qualification:\"HOLD\"}};\n }catch(error){\n  state.status=state.transport_result!==null?\"STRICT_MANIFEST_RECEIPT_PASSED_FINAL_PERSISTENCE_FAILURE\":\"RECEIVING_OR_PART_PERSISTENCE_FAILURE_PRESERVED\";\n  state.source_or_transport_failure={type:error?.name||\"Error\",message:String(error),stack:error?.stack||null};\n  await checkpoint({status:\"ACTUAL_FAILURE_PRESERVED_AFTER_LAST_COMPLETE_PART\"});\n  const raw=JSON.stringify(state,null,2)+\"\\n\",failurePin=await freeze(prefix+\"failure.json\",raw);\n  return {status:state.status,failure_pin:failurePin,complete_error:state.source_or_transport_failure,\n   complete_parts:stored,last_complete_checkpoint:latest,original_application_rerun:false,qualification:\"HOLD\"};\n }\n}\n",
+  "complete_loader_source": "async function loadSaved6ManifestHostSources(packet,fetchWholeBlob,U){\n \"use strict\";const identity=typeof U===\"function\"?U:U.identity;\n const rows=[...packet.complete_profile.source_files,...packet.complete_profile.primitives,\n  {path:\"primitives/identity.js\",...packet.identity_provider}];\n const sources=Object.create(null),receipts=[];\n for(const row of rows){\n  if(typeof row.blob_sha!==\"string\"||!/^[0-9a-f]{40}$/.test(row.blob_sha))throw Error(\"exact immutable source blob locator\");\n  const raw=await fetchWholeBlob(row.blob_sha),pin=identity(raw);\n  if(typeof raw!==\"string\"||pin.bytes!==row.bytes||pin.sha256!==row.sha256)throw Error(\"whole fixed host source mismatch: \"+row.path);\n  sources[row.path]=raw;receipts.push({path:row.path,blob_sha:row.blob_sha,identity:pin});\n }\n return {complete_sources:sources,complete_source_receipt:receipts};\n}\n",
+  "complete_profile": {
+    "schema": "heptatorch.saved6-native22.manifest-strict-host-profile.v1",
+    "receiving": {
+      "run_id": 50458661266,
+      "job_id": 155692920028,
+      "head": "5322964a86d856ef7cb8030c7c5d6fb5c01318b6",
+      "workflow_id": 460135859,
+      "attempt": 1,
+      "workflow": ".github/workflows/hia-saved6-native22-application-manifest-receive.yml",
+      "branch": "hia/continuation-20261215",
+      "repository": "TrillionniumFoundation/HeptaTorch",
+      "repository_id": 1458991568
+    },
+    "namespace": "tools/saved6_native22_application_manifest_receive_v1/",
+    "prefix": "saved6-native22-application-manifest/",
+    "contract": {
+      "bytes": 43777,
+      "sha256": "fef726da03f70a6188142c595a298eb80ef95e3e5322775e2a8495767ff1d114"
+    },
+    "source_lock": {
+      "bytes": 6167,
+      "sha256": "f3b03dd233847f2084f7a3fef6c550975edc820258e57823a6f64ea8abfee8e1"
+    },
+    "source_files": [
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/receive.py",
+        "blob_sha": "69329541f2ecbaa163cbed476d38aca3f5d12029",
+        "bytes": 28130,
+        "sha256": "f96dd300985780cd59578917afe8f204bf591cc91bbfec9ac7ffce37fa0de729"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/archive_xz.py",
+        "blob_sha": "b70cb623f9bf8341b56cc2f7d202f49dd377f4e0",
+        "bytes": 15557,
+        "sha256": "a01a2a5c90187e941bb2bc65d4d0eb7b3b1c7a3f38e27ade7a6e476f977eb331"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original_zip_receiver.py",
+        "blob_sha": "44d06c4bb786b18953c251177a15e815e297b6f5",
+        "bytes": 70540,
+        "sha256": "090ecf3932305631fe95d73bca71017f346aa1581ec49e4222669c2f1f4ac0ab"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original_download.py",
+        "blob_sha": "c5c4224595b69ed9560ed01386f4e73028dc0912",
+        "bytes": 51045,
+        "sha256": "b09997b4bba469271263d1ab217cccfb92dfca400046c16da80d1196beafa507"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/basis-driver.py",
+        "blob_sha": "8250c8c422a3d509c09bdd2ae61f9a5b99a9c47a",
+        "bytes": 31696,
+        "sha256": "bc10fc8ba61a71c7edffed8b1b83c77eaa5903c6b12156cd13d46d0ab587de9e"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/basis-bool-profile.json",
+        "blob_sha": "0aa6f52f5cdbb85fff710364a483886dfecf5cea",
+        "bytes": 20414,
+        "sha256": "85ebdedb3618477ed330515e8db2a3268a17e68d4572c7efba4a49e266bbb5c3"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/source-contract.json",
+        "blob_sha": "75e4f382469b529192529ed2fe47a0480f37df96",
+        "bytes": 43777,
+        "sha256": "fef726da03f70a6188142c595a298eb80ef95e3e5322775e2a8495767ff1d114"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-workflow.json",
+        "blob_sha": "4419271809daa7ba7e413e0c8a76e3cbf4ac7687",
+        "bytes": 75013,
+        "sha256": "ba62016540de4810c5ec550f3f0571cfab6e444034a0315662a375febf63c416"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-application-contract.json",
+        "blob_sha": "681d8451ce9f343c06e80ca9264ff6c7890e3b3d",
+        "bytes": 62593,
+        "sha256": "59796bdb7e81679cbaf926682beb5d759a199d8f4d958b6d73d7e20736f3d44f"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-archive.py",
+        "blob_sha": "4d310a9e06bd84b54595827b379f0834291e6500",
+        "bytes": 9348,
+        "sha256": "392f63e3a6d421192f808b1c386bea5dafedf86b31c8015775cf931549cf7939"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-common.py",
+        "blob_sha": "8d88f3397525ea0553cb0908a367f34b98b7e24f",
+        "bytes": 11754,
+        "sha256": "92d487b5a44f47ac00a58bcd78616711ef3fd2be9fef7488bcceb8b451d76acf"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-stage.py",
+        "blob_sha": "9c7d6200bde7acccd896ffd883082fb3c8df2082",
+        "bytes": 3993,
+        "sha256": "db32c08227bc5a75b68f6579b454736621455b9206cef7c29b291145dc71006b"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-run.py",
+        "blob_sha": "f9f220c8c97a79e42c5944cc550dbe51f2378f96",
+        "bytes": 13879,
+        "sha256": "bec476270abfd7b5fbc0d1446a131e9745b0ccf64e8f4950dd2b749e1742625b"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-native.py",
+        "blob_sha": "0cc1225049d59257db5812d2ffc475ebd62a6710",
+        "bytes": 17406,
+        "sha256": "58be2b7dc1d191c45c38f834df97f0e1b252e6fdc0b8b6a9e46a97d128cdf316"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-replay.py",
+        "blob_sha": "83a7856936d950557a9731a4b3eb636e9895e2b5",
+        "bytes": 20231,
+        "sha256": "2348bf88cd572a958fa9d9638c7684782811f12b1b69773a275b8f3ef63be275"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-qualify.py",
+        "blob_sha": "e1edd08739cd450fd967c797b4923925f942a73a",
+        "bytes": 15389,
+        "sha256": "e376c17585401e3291a64cb7375a83ed9314a69e224756f4120ce3d7dec4a8af"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-reference.py",
+        "blob_sha": "efcc5c9a6c53eaad0e252b3ec458144058c69c3b",
+        "bytes": 7936,
+        "sha256": "6575171ad09183119b52511874671339c1e54cc7f8efccf8eaee84fccb8b4701"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-cold-binding.py",
+        "blob_sha": "68f8ea3b4ff5d401e7cad41493d7b071790d32ea",
+        "bytes": 15014,
+        "sha256": "32dedeb579622f76777d94ce588ac5845342be407c5b91db5316118b5765fff8"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-runner.py",
+        "blob_sha": "2ca0612efcddf719f00a31aa2908a82828e5c2db",
+        "bytes": 15155,
+        "sha256": "46fc0e34d248edc292291507efd775c2204178b46f866dffa332d6eeca105bab"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-run.json",
+        "blob_sha": "876fe83241edab0fa63d48b848111c187934a7d8",
+        "bytes": 14276,
+        "sha256": "0ef22671db8e732b4f9f21bd8a2aa6d6f4f512177b1187f45d28fd0bba7b9b4d"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-jobs.json",
+        "blob_sha": "d19deabcbdba1dacc6e7ebf360b875e89ef5e3aa",
+        "bytes": 6689,
+        "sha256": "500ed3eef5a304cebddab3f4b97803cbc574a4a3eba6a6ad1e093db9d4e4c266"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-artifacts.json",
+        "blob_sha": "4d956e7d1a3c42c718c85ca9cf2bf7fcfbc82712",
+        "bytes": 1555,
+        "sha256": "057b56af5303ecadee80181e4da5aac66cb3911ab96920aad26792bd2252340e"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-log-index.json",
+        "blob_sha": "ec44435b84f0892b859edd5e5d235fcd74ad96f4",
+        "bytes": 1819,
+        "sha256": "08824aff77487595422ea867a17e210755cb63b95da5ed1a6476fabe19b905bd"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-job.part-0.log",
+        "blob_sha": "316ed44ead04040a7a779e906a36778421aded17",
+        "bytes": 800800,
+        "sha256": "e6e151cfe195a7a990aa66ac0d34d68888aeedb15d850abbbe59b6be5e872e71"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-job.part-1.log",
+        "blob_sha": "2c1f457983ea211304aa26e2bbf21e929f32082f",
+        "bytes": 800000,
+        "sha256": "195c927bb84d71bd4f583de2d000cddf62ebc73a9a037171a2aaae3cec0400d5"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-job.part-2.log",
+        "blob_sha": "c2eb0ddba412634636789c24af73759c2fee40ef",
+        "bytes": 800002,
+        "sha256": "46e386f3e961e2767bcc8826bed69134d7a06f18d858dcfce0f40e4fde7498eb"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-job.part-3.log",
+        "blob_sha": "93d65575d946fb7ff8e76cb8f2a092b022b5c66c",
+        "bytes": 800000,
+        "sha256": "85786d5f195dfed0b7e78443cd82f6f4b8488de522e1fa857027bbb9cc2d3e32"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-job.part-4.log",
+        "blob_sha": "be6d02216fab139bd80c743025a382c284b58ac0",
+        "bytes": 105644,
+        "sha256": "2e3102c8b465e3ad0bfd609ccb20d3607fcc296523015b74943ebbdf918e359f"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/source-construction.json",
+        "blob_sha": "1bb63954547a14a12712182939fbd551954bd90f",
+        "bytes": 63293,
+        "sha256": "0fc8eeeb58c82246f038b4a35b937f5acd15dfdd7f11832c6a1aa144ca94954b"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/README.md",
+        "blob_sha": "89329ed08cd0e5991268f5c80036b83797b816b5",
+        "bytes": 3207,
+        "sha256": "6a3a4e9101a75e7c55a42653a0626a05559f180f46da9806bec3f020d769139c"
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/source-lock.json",
+        "blob_sha": "17c617eebaa7221094342dd1f0769abd3e9a249d",
+        "bytes": 6167,
+        "sha256": "f3b03dd233847f2084f7a3fef6c550975edc820258e57823a6f64ea8abfee8e1"
+      },
+      {
+        "path": ".github/workflows/hia-saved6-native22-application-manifest-receive.yml",
+        "blob_sha": "85e743c7415a9fd36ee5f3308c37c00597792aef",
+        "bytes": 4157,
+        "sha256": "40b733d4b10d69846b7ba77851e714d173ea3e4d85a00b8ad6b69d68f342350a"
+      }
+    ],
+    "primitives": [
+      {
+        "path": "primitives/codec.js",
+        "bytes": 5115,
+        "sha256": "4bed8fdda28f8d8074e85250f163c7965f56c335330a6997bfa66169793827fe",
+        "blob_sha": "2f6d1bda2be3cd8f73f33cd0cf0f788f3cd7b1d2"
+      },
+      {
+        "path": "primitives/strict-json.js",
+        "bytes": 2852,
+        "sha256": "92b2851d6a877f5e55fd29c3b85531446cebe5f1f46e0d0dc649788be73f7212",
+        "blob_sha": "851945886d191bd33ef28657c50041462abdf29b"
+      },
+      {
+        "path": "primitives/strict-utf8.js",
+        "bytes": 2921,
+        "sha256": "8830a593b9653d7ff48192fcb965198ee317c3e116be7ba8a8d09e62b28416eb",
+        "blob_sha": "0818d7a67e16fccc0c25aef21639e698082bfe11"
+      },
+      {
+        "path": "primitives/original-chunk-receiver.js",
+        "bytes": 54859,
+        "sha256": "338aaaa42d552d2c99731463aec55b98e652c1c3d1f959a0dac9d6a4b427bb76",
+        "blob_sha": "8bfa268686ee974e00bf0cf45cc50357945d3b6b"
+      }
+    ],
+    "expected_metadata_paths": [
+      "source-admission/report.json",
+      "source-admission/controls.json",
+      "complete-original-manifest.json",
+      "original-archive-readback.json",
+      "original-checksums.json",
+      "complete-ZIP-readback.json",
+      "complete-original-source-binding.json",
+      "complete-selection-diagnostic.json",
+      "complete-official-custody.json",
+      "official/before/run.json",
+      "official/before/jobs.json",
+      "official/before/artifacts.json",
+      "official/before/artifact.json",
+      "official/after/run.json",
+      "official/after/jobs.json",
+      "official/after/artifacts.json",
+      "official/after/artifact.json"
+    ],
+    "strict_original_stream_encoded_bound": 2097152,
+    "source_only_until_actual_receive": true,
+    "original_application_rerun": false,
+    "native_rerun": false,
+    "qualification": "HOLD"
+  },
+  "identity_provider": {
+    "blob_sha": "b941e0e007540b1c2e7e4badf2867f0d30449de3",
+    "bytes": 2494,
+    "sha256": "df6157fb5c58533df8e1d3212c5b3d78f74c41ca80e0397bb9f048e261906565"
+  },
+  "complete_source_admission": {
+    "schema": "heptatorch.saved6.manifest-host-source-admission.v1",
+    "status": "PASS_FIXED_SOURCE_ONLY",
+    "complete_inputs": [
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/receive.py",
+        "identity": {
+          "bytes": 28130,
+          "sha256": "f96dd300985780cd59578917afe8f204bf591cc91bbfec9ac7ffce37fa0de729"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/archive_xz.py",
+        "identity": {
+          "bytes": 15557,
+          "sha256": "a01a2a5c90187e941bb2bc65d4d0eb7b3b1c7a3f38e27ade7a6e476f977eb331"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original_zip_receiver.py",
+        "identity": {
+          "bytes": 70540,
+          "sha256": "090ecf3932305631fe95d73bca71017f346aa1581ec49e4222669c2f1f4ac0ab"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original_download.py",
+        "identity": {
+          "bytes": 51045,
+          "sha256": "b09997b4bba469271263d1ab217cccfb92dfca400046c16da80d1196beafa507"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/basis-driver.py",
+        "identity": {
+          "bytes": 31696,
+          "sha256": "bc10fc8ba61a71c7edffed8b1b83c77eaa5903c6b12156cd13d46d0ab587de9e"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/basis-bool-profile.json",
+        "identity": {
+          "bytes": 20414,
+          "sha256": "85ebdedb3618477ed330515e8db2a3268a17e68d4572c7efba4a49e266bbb5c3"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/source-contract.json",
+        "identity": {
+          "bytes": 43777,
+          "sha256": "fef726da03f70a6188142c595a298eb80ef95e3e5322775e2a8495767ff1d114"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-workflow.json",
+        "identity": {
+          "bytes": 75013,
+          "sha256": "ba62016540de4810c5ec550f3f0571cfab6e444034a0315662a375febf63c416"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-application-contract.json",
+        "identity": {
+          "bytes": 62593,
+          "sha256": "59796bdb7e81679cbaf926682beb5d759a199d8f4d958b6d73d7e20736f3d44f"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-archive.py",
+        "identity": {
+          "bytes": 9348,
+          "sha256": "392f63e3a6d421192f808b1c386bea5dafedf86b31c8015775cf931549cf7939"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-common.py",
+        "identity": {
+          "bytes": 11754,
+          "sha256": "92d487b5a44f47ac00a58bcd78616711ef3fd2be9fef7488bcceb8b451d76acf"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-stage.py",
+        "identity": {
+          "bytes": 3993,
+          "sha256": "db32c08227bc5a75b68f6579b454736621455b9206cef7c29b291145dc71006b"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-run.py",
+        "identity": {
+          "bytes": 13879,
+          "sha256": "bec476270abfd7b5fbc0d1446a131e9745b0ccf64e8f4950dd2b749e1742625b"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-native.py",
+        "identity": {
+          "bytes": 17406,
+          "sha256": "58be2b7dc1d191c45c38f834df97f0e1b252e6fdc0b8b6a9e46a97d128cdf316"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-replay.py",
+        "identity": {
+          "bytes": 20231,
+          "sha256": "2348bf88cd572a958fa9d9638c7684782811f12b1b69773a275b8f3ef63be275"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-qualify.py",
+        "identity": {
+          "bytes": 15389,
+          "sha256": "e376c17585401e3291a64cb7375a83ed9314a69e224756f4120ce3d7dec4a8af"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-reference.py",
+        "identity": {
+          "bytes": 7936,
+          "sha256": "6575171ad09183119b52511874671339c1e54cc7f8efccf8eaee84fccb8b4701"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-cold-binding.py",
+        "identity": {
+          "bytes": 15014,
+          "sha256": "32dedeb579622f76777d94ce588ac5845342be407c5b91db5316118b5765fff8"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-runner.py",
+        "identity": {
+          "bytes": 15155,
+          "sha256": "46fc0e34d248edc292291507efd775c2204178b46f866dffa332d6eeca105bab"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-run.json",
+        "identity": {
+          "bytes": 14276,
+          "sha256": "0ef22671db8e732b4f9f21bd8a2aa6d6f4f512177b1187f45d28fd0bba7b9b4d"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-jobs.json",
+        "identity": {
+          "bytes": 6689,
+          "sha256": "500ed3eef5a304cebddab3f4b97803cbc574a4a3eba6a6ad1e093db9d4e4c266"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-artifacts.json",
+        "identity": {
+          "bytes": 1555,
+          "sha256": "057b56af5303ecadee80181e4da5aac66cb3911ab96920aad26792bd2252340e"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-log-index.json",
+        "identity": {
+          "bytes": 1819,
+          "sha256": "08824aff77487595422ea867a17e210755cb63b95da5ed1a6476fabe19b905bd"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-job.part-0.log",
+        "identity": {
+          "bytes": 800800,
+          "sha256": "e6e151cfe195a7a990aa66ac0d34d68888aeedb15d850abbbe59b6be5e872e71"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-job.part-1.log",
+        "identity": {
+          "bytes": 800000,
+          "sha256": "195c927bb84d71bd4f583de2d000cddf62ebc73a9a037171a2aaae3cec0400d5"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-job.part-2.log",
+        "identity": {
+          "bytes": 800002,
+          "sha256": "46e386f3e961e2767bcc8826bed69134d7a06f18d858dcfce0f40e4fde7498eb"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-job.part-3.log",
+        "identity": {
+          "bytes": 800000,
+          "sha256": "85786d5f195dfed0b7e78443cd82f6f4b8488de522e1fa857027bbb9cc2d3e32"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/original-job.part-4.log",
+        "identity": {
+          "bytes": 105644,
+          "sha256": "2e3102c8b465e3ad0bfd609ccb20d3607fcc296523015b74943ebbdf918e359f"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/source-construction.json",
+        "identity": {
+          "bytes": 63293,
+          "sha256": "0fc8eeeb58c82246f038b4a35b937f5acd15dfdd7f11832c6a1aa144ca94954b"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/README.md",
+        "identity": {
+          "bytes": 3207,
+          "sha256": "6a3a4e9101a75e7c55a42653a0626a05559f180f46da9806bec3f020d769139c"
+        }
+      },
+      {
+        "path": "tools/saved6_native22_application_manifest_receive_v1/source-lock.json",
+        "identity": {
+          "bytes": 6167,
+          "sha256": "f3b03dd233847f2084f7a3fef6c550975edc820258e57823a6f64ea8abfee8e1"
+        }
+      },
+      {
+        "path": ".github/workflows/hia-saved6-native22-application-manifest-receive.yml",
+        "identity": {
+          "bytes": 4157,
+          "sha256": "40b733d4b10d69846b7ba77851e714d173ea3e4d85a00b8ad6b69d68f342350a"
+        }
+      },
+      {
+        "path": "primitives/codec.js",
+        "identity": {
+          "bytes": 5115,
+          "sha256": "4bed8fdda28f8d8074e85250f163c7965f56c335330a6997bfa66169793827fe"
+        }
+      },
+      {
+        "path": "primitives/strict-json.js",
+        "identity": {
+          "bytes": 2852,
+          "sha256": "92b2851d6a877f5e55fd29c3b85531446cebe5f1f46e0d0dc649788be73f7212"
+        }
+      },
+      {
+        "path": "primitives/strict-utf8.js",
+        "identity": {
+          "bytes": 2921,
+          "sha256": "8830a593b9653d7ff48192fcb965198ee317c3e116be7ba8a8d09e62b28416eb"
+        }
+      },
+      {
+        "path": "primitives/original-chunk-receiver.js",
+        "identity": {
+          "bytes": 54859,
+          "sha256": "338aaaa42d552d2c99731463aec55b98e652c1c3d1f959a0dac9d6a4b427bb76"
+        }
+      }
+    ],
+    "source_lock": {
+      "bytes": 6167,
+      "sha256": "f3b03dd233847f2084f7a3fef6c550975edc820258e57823a6f64ea8abfee8e1"
+    },
+    "producer_workflow": {
+      "bytes": 4157,
+      "sha256": "40b733d4b10d69846b7ba77851e714d173ea3e4d85a00b8ad6b69d68f342350a"
+    },
+    "fixed_receiving": {
+      "run_id": 50458661266,
+      "job_id": 155692920028,
+      "head": "5322964a86d856ef7cb8030c7c5d6fb5c01318b6",
+      "workflow_id": 460135859,
+      "attempt": 1,
+      "workflow": ".github/workflows/hia-saved6-native22-application-manifest-receive.yml",
+      "branch": "hia/continuation-20261215",
+      "repository": "TrillionniumFoundation/HeptaTorch",
+      "repository_id": 1458991568
+    },
+    "compiler_executed": false,
+    "native_executed": false,
+    "Torch_executed": false,
+    "qualification": "HOLD"
+  },
+  "actual_official_log_index": {
+    "path": "reports/saved6_native22_application_manifest_receive_v1/actual-50458661266/official/job-log-index.json",
+    "blob_sha": "1a93fb8caf7570e3e5d26db6d18eb38f56f65690",
+    "bytes": 5111,
+    "sha256": "1089d80708652b300dd5956583478a931f1482343d0340970bc607d853240ec7",
+    "encoding": "utf-8",
+    "whole_remote_readback_equal": true
+  },
+  "official_inputs_and_parts": [
+    {
+      "path": "reports/saved6_native22_application_manifest_receive_v1/actual-50458661266/official/run.json",
+      "blob_sha": "2ee91ae9751ebc8c3967fe220422ce78d0b1ea54",
+      "bytes": 13828,
+      "sha256": "40e3607c886bb437e949184cea777d2ea44bc5f55619eb855ae5f49022fa12a8",
+      "encoding": "utf-8",
+      "role": "run",
+      "whole_remote_readback_equal": true
+    },
+    {
+      "path": "reports/saved6_native22_application_manifest_receive_v1/actual-50458661266/official/jobs.json",
+      "blob_sha": "e932f372d8654b0b859cafe774dfe19c3e51fbbf",
+      "bytes": 2603,
+      "sha256": "e9e08f9032b0b0aa216cd08c47fff1de9f40fd155b59652b738fb7a3240b3f80",
+      "encoding": "utf-8",
+      "role": "jobs",
+      "whole_remote_readback_equal": true
+    },
+    {
+      "path": "reports/saved6_native22_application_manifest_receive_v1/actual-50458661266/official/artifacts.json",
+      "blob_sha": "ec553eac772c2e59f3d8b314a328fba779fcf657",
+      "bytes": 798,
+      "sha256": "a7abbde2294526ee4d08cea84b636af51bb2cce02cf40f5e29917279f4fe8140",
+      "encoding": "utf-8",
+      "role": "artifacts",
+      "whole_remote_readback_equal": true
+    },
+    {
+      "path": "reports/saved6_native22_application_manifest_receive_v1/actual-50458661266/official/job.part-0.log",
+      "blob_sha": "3036338509482f85637f9e54d84f61c4653b17f9",
+      "bytes": 896800,
+      "sha256": "37ec2f31a549cf8c7bffed48596cf3df5070640cd71b0b1c9071896883f4b221",
+      "encoding": "utf-8",
+      "role": "log-part",
+      "whole_remote_readback_equal": true,
+      "ordinal": 0,
+      "offset": 0
+    },
+    {
+      "path": "reports/saved6_native22_application_manifest_receive_v1/actual-50458661266/official/job.part-1.log",
+      "blob_sha": "d3d0c940f462280c532a7703559b821e1c4804bf",
+      "bytes": 894234,
+      "sha256": "4e8b2d672231442dd949c6700e8076feaf64ef5d80d20b2bfe1fdbfb9b861236",
+      "encoding": "utf-8",
+      "role": "log-part",
+      "whole_remote_readback_equal": true,
+      "ordinal": 1,
+      "offset": 896800
+    },
+    {
+      "path": "reports/saved6_native22_application_manifest_receive_v1/actual-50458661266/official/job.part-2.log",
+      "blob_sha": "74e8e89fe8c92506507fc1b6768b2fd930048a8a",
+      "bytes": 893993,
+      "sha256": "19c2aafb57abd5e16f520e8e32bc1917d1e80a4edadd3aafb0e3b3cb69839f14",
+      "encoding": "utf-8",
+      "role": "log-part",
+      "whole_remote_readback_equal": true,
+      "ordinal": 2,
+      "offset": 1791034
+    },
+    {
+      "path": "reports/saved6_native22_application_manifest_receive_v1/actual-50458661266/official/job.part-3.log",
+      "blob_sha": "bdd27472de9bc1efd783996fb3de4fe2b6b06b65",
+      "bytes": 893340,
+      "sha256": "c7a415e70c7b5549e8160a4739b39135430c035124eee007924fffc365b06a2f",
+      "encoding": "utf-8",
+      "role": "log-part",
+      "whole_remote_readback_equal": true,
+      "ordinal": 3,
+      "offset": 2685027
+    },
+    {
+      "path": "reports/saved6_native22_application_manifest_receive_v1/actual-50458661266/official/job.part-4.log",
+      "blob_sha": "cb275d43c434295335995c9e4ebf0faaa54ff0fb",
+      "bytes": 890994,
+      "sha256": "18d5be93cda333bd0412145cb8b9d9f7c2303a6acce84c05da43c8aa14628514",
+      "encoding": "utf-8",
+      "role": "log-part",
+      "whole_remote_readback_equal": true,
+      "ordinal": 4,
+      "offset": 3578367
+    },
+    {
+      "path": "reports/saved6_native22_application_manifest_receive_v1/actual-50458661266/official/job.part-5.log",
+      "blob_sha": "e59c7cd0f6683de02e5b0938bcc6902d15e37777",
+      "bytes": 889692,
+      "sha256": "cbea1c0cfc79c42a58a71be9e1d6ca34824bf0e352375228b4a14955ea1915dc",
+      "encoding": "utf-8",
+      "role": "log-part",
+      "whole_remote_readback_equal": true,
+      "ordinal": 5,
+      "offset": 4469361
+    },
+    {
+      "path": "reports/saved6_native22_application_manifest_receive_v1/actual-50458661266/official/job.part-6.log",
+      "blob_sha": "6afdbce51bc784a2c01aa32dff4d4aa55e04438c",
+      "bytes": 883013,
+      "sha256": "916dc767bd6e08b75411d8802e1bce5d4760b94dbe1a36b8f9d0c557eb8bf512",
+      "encoding": "utf-8",
+      "role": "log-part",
+      "whole_remote_readback_equal": true,
+      "ordinal": 6,
+      "offset": 5359053
+    },
+    {
+      "path": "reports/saved6_native22_application_manifest_receive_v1/actual-50458661266/official/job.part-7.log",
+      "blob_sha": "da2ee53007b04c5d5e344d60f63be9065875839f",
+      "bytes": 578649,
+      "sha256": "a087edb5b647efe9920a40324f8847557e72e1a1cbdd6d7185912801ceefdec2",
+      "encoding": "utf-8",
+      "role": "log-part",
+      "whole_remote_readback_equal": true,
+      "ordinal": 7,
+      "offset": 6242066
+    }
+  ],
+  "original_native_or_application_repeated": false,
+  "original_XZ_decoded": false,
+  "original_application_report_bodies_received": false,
+  "actual_receive_executed": false,
+  "qualification": "HOLD",
+  "complete_whole_population_source_revision": {
+    "complete_original": "function createSaved6ManifestTransport(identity, originalChunkReader, strictJSON, strictUTF8, fixedProfile) {\n \"use strict\";\n const P=fixedProfile,need=(v,m)=>{if(!v)throw Error(\"Saved6 manifest transport: \"+m);};\n const object=v=>v!==null&&typeof v===\"object\"&&!Array.isArray(v);\n const keys=(v,expected)=>object(v)&&Object.keys(v).sort().join(\"\\0\")===expected.slice().sort().join(\"\\0\");\n const eq=(a,b)=>{if(a===b)return true;if(typeof a!==typeof b||a===null||b===null)return false;\n  if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>eq(v,b[i]));\n  if(typeof a===\"object\")return keys(a,Object.keys(b))&&Object.keys(a).every(k=>eq(a[k],b[k]));return false;};\n const pin=(value,max=8589934592)=>{need(keys(value,[\"bytes\",\"sha256\"])&&Number.isSafeInteger(value.bytes)&&value.bytes>=0&&value.bytes<=max&&/^[0-9a-f]{64}$/.test(value.sha256),\"whole bytes/SHA256 identity\");return value;};\n const parse=raw=>{const got=strictJSON(typeof raw===\"string\"?raw:strictUTF8.decode(raw));need(got.stats.complete_parse&&got.stats.duplicate_keys_rejected&&got.stats.exact_nonfinite_number_tokens===0,\"whole lossless JSON with no duplicate keys or nonfinite numbers\");return got;};\n let admitted=null;\n function admitSources(files){\n  need(object(files),\"complete source files\");const expected=[...P.source_files,...P.primitives];\n  need(keys(files,expected.map(r=>r.path)),\"all fixed producer and unchanged primitive sources exactly once\");\n  const rows=[];for(const row of expected){need(typeof files[row.path]===\"string\"&&eq(identity(files[row.path]),{bytes:row.bytes,sha256:row.sha256}),\"whole fixed source \"+row.path);rows.push({path:row.path,identity:{bytes:row.bytes,sha256:row.sha256}});}\n  const C=parse(files[P.namespace+\"source-contract.json\"]).value,L=parse(files[P.namespace+\"source-lock.json\"]).value;\n  const W=parse(files[P.receiving.workflow]).value;\n  need(eq(identity(files[P.namespace+\"source-contract.json\"]),P.contract)&&eq(identity(files[P.namespace+\"source-lock.json\"]),P.source_lock),\"complete contract and whole lock pins\");\n  need(C.run_id===50449630902&&C.job_id===155664561455&&C.artifact_id===17296064646&&C.run_head===\"7dfa15c1b3d11448c3221cfacfe5c265e054f6a1\",\"exact original successful application source binding\");\n  need(C.mode===\"COMPLETE_MANIFEST_AND_SELECTION_ONLY\"&&C.original_file_count===63024&&C.original_file_bytes===3243132332,\"explicit complete first-manifest scope\");\n  need(C.limits.maximum_encoded_characters===33554432&&C.limits.maximum_part_bytes===900000&&C.limits.maximum_original_stream_bytes===1048576&&C.limits.chunk_characters===16384,\"all unchanged complete original byte transport bounds\");\n  need(C.limits.maximum_selected_file_count===2048&&C.limits.maximum_original_member_bytes===67108864&&C.limits.maximum_selected_original_bytes===268435456,\"original selection bounds remain observations\");\n  need(Object.keys(L.files).length===30&&W.jobs.receive.steps.length===5,\"whole original receiving lock and five-step workflow\");\n  for(const [path,value]of Object.entries(L.files))need(eq(value,identity(files[path])),\"all source-lock inputs whole-bound \"+path);\n  admitted={contract:C,lock:L,workflow:W,source_receipt:{schema:\"heptatorch.saved6.manifest-host-source-admission.v1\",status:\"PASS_FIXED_SOURCE_ONLY\",\n    complete_inputs:rows,source_lock:P.source_lock,producer_workflow:identity(files[P.receiving.workflow]),\n    fixed_receiving:P.receiving,compiler_executed:false,native_executed:false,Torch_executed:false,qualification:\"HOLD\"}};\n  return admitted.source_receipt;\n }\n function receivingMetadata(official){\n  need(keys(official,[\"run\",\"jobs\",\"artifacts\",\"log\"]),\"one complete receiving official input set\");\n  const parsed={};for(const role of [\"run\",\"jobs\",\"artifacts\",\"log\"]){const row=official[role];need(typeof row.raw===\"string\"&&eq(identity(row.raw),pin(row.identity)),\"whole captured receiving \"+role);if(role!==\"log\")parsed[role]=parse(row.raw).value;}\n  const r=parsed.run,j=parsed.jobs,a=parsed.artifacts,F=P.receiving;\n  need(r.id===F.run_id&&r.head_sha===F.head&&r.run_attempt===1&&r.workflow_id===F.workflow_id&&r.path===F.workflow&&r.head_branch===F.branch&&r.event===\"push\",\"exact receiving run identity\");\n  need(r.status===\"completed\"&&r.conclusion===\"success\"&&r.repository.id===F.repository_id&&r.head_repository.id===F.repository_id&&r.repository.full_name===F.repository&&r.head_repository.full_name===F.repository,\"official receiving terminal success and repository\");\n  need(j.total_count===1&&j.jobs.length===1,\"entire receiving single-job page\");\n  const job=j.jobs[0];need(job.id===F.job_id&&job.run_id===F.run_id&&job.head_sha===F.head&&job.run_attempt===1&&job.status===\"completed\"&&job.conclusion===\"success\",\"exact receiving terminal job\");\n  const names=[\"Set up job\",...admitted.workflow.jobs.receive.steps.map(s=>s.name),\"Post \"+admitted.workflow.jobs.receive.steps[0].name,\"Complete job\"];\n  need(eq(job.steps.map(s=>s.name),names),\"all required official receiving steps including final post steps\");\n  let prior=0;for(const step of job.steps){need(Number.isSafeInteger(step.number)&&step.number>prior&&step.status===\"completed\"&&step.conclusion===\"success\",\"every required official step successful with its original ordinal\");prior=step.number;}\n  need(a.total_count===1&&a.artifacts.length===1,\"entire receiving artifact page\");\n  const artifact=a.artifacts[0];need(Number.isSafeInteger(artifact.id)&&artifact.id>0&&artifact.expired===false&&Number.isSafeInteger(artifact.size_in_bytes)&&artifact.size_in_bytes>0&&/^sha256:[0-9a-f]{64}$/.test(artifact.digest),\"actual complete receiving artifact metadata\");\n  need(artifact.workflow_run.id===F.run_id&&artifact.workflow_run.head_sha===F.head&&artifact.workflow_run.repository_id===F.repository_id,\"receiving artifact is from exact terminal run\");\n  need(artifact.name===\"hia-saved6-native22-manifest-receive-\"+F.run_id+\"-\"+F.attempt,\"exact current artifact name from fixed workflow\");\n  return {run:r,job,artifact,official_identities:Object.fromEntries(Object.entries(official).map(([k,v])=>[k,v.identity]))};\n }\n async function receive(official,persistPart,auditMetadata,checkpoint){\n  need(admitted!==null,\"fixed source admission precedes all actual receiving\");\n  need(typeof persistPart===\"function\"&&typeof auditMetadata===\"function\",\"explicit immutable whole-part persistence and complete metadata audit callbacks\");\n  const meta=receivingMetadata(official),C=admitted.contract,limits=C.limits;\n  const rows=originalChunkReader.records(official.log.raw);\n  const artifactRows=rows.filter(row=>row.value.status===\"SAVED6_NATIVE22_MANIFEST_RECEIPT_ARTIFACT\");\n  need(artifactRows.length===1&&keys(artifactRows[0].value,[\"status\",\"artifact_id\",\"sha256\"])&&artifactRows[0].value.artifact_id===meta.artifact.id&&\"sha256:\"+artifactRows[0].value.sha256===meta.artifact.digest,\"whole actual upload receipt equals complete official artifact\");\n  const end=rows.filter(r=>r.value.status===\"PASS_COMPLETE_ORIGINAL_SAVED6_NATIVE22_MANIFEST_BYTES_ONLY\");\n  const errors=rows.filter(r=>r.value.status===\"FAIL_COMPLETE_ORIGINAL_SAVED6_NATIVE22_MANIFEST_RECEIPT\");\n  need(end.length===1&&errors.length===0,\"one complete successful manifest receipt result and no discarded failure\");\n  const result=end[0].value;\n  need(result.schema===\"heptatorch.saved6-native22.application-manifest-receive.result.v1\"&&result.original_run===C.run_id&&result.original_job===C.job_id&&result.original_head===C.run_head&&result.original_artifact===C.artifact_id,\"whole producer result original run binding\");\n  for(const flag of [\"native_executed\",\"Torch_executed\",\"compiler_executed\",\"archived_code_executed\",\"original_failure_reclassified\",\"original_qualification_recomputed\",\"application_report_body_received\",\"original_XZ_decoded\",\"actual_native_ELF_bytes_exported\"])need(result[flag]===false,\"original scope flag \"+flag);\n  need(result.qualification===\"HOLD\"&&eq(result.whole_original_ZIP,C.zip)&&eq(result.whole_original_XZ,C.archive)&&eq(result.whole_original_manifest,C.manifest),\"first-stage result retains archive/source and HOLD scope\");\n  need(result.complete_original_manifest_members===C.original_file_count&&result.complete_original_manifest_file_bytes===C.original_file_bytes,\"complete original manifest census\");\n  const chunks=rows.filter(r=>r.value.status===\"COMPLETE_ORIGINAL_BINARY_ZLIB_CHUNK\");\n  need(chunks.length>0,\"original complete metadata chunks exist\");\n  for(const row of chunks)need(typeof row.value.original_member===\"string\"&&row.value.original_member.startsWith(P.prefix),\"no unknown original chunk source\");\n  const globalEncoded=chunks.reduce((n,r)=>n+r.value.encoded.length,0);\n  need(globalEncoded<=limits.maximum_encoded_characters&&globalEncoded===result.complete_export.encoded_characters,\"all complete encoded metadata within unchanged global bound\");\n  const format={chunkCharacters:16384,chunkMetadata:true,maximumPayloadBytes:1048576,maximumEncodedCharacters:P.strict_original_stream_encoded_bound};\n  const inventoryMember=P.prefix+\"export-inventory.json\",inventoryPin=pin(result.complete_export.inventory,limits.maximum_part_bytes);\n  const decoded=originalChunkReader.decodeChunks(rows,inventoryMember,\"saved6-native22-manifest-complete-export-inventory\",inventoryPin,format);\n  const inventory=parse(decoded.bytes).value;\n  need(inventory.schema===\"heptatorch.saved6-native22.application-manifest-receive.complete-export.v1\"&&inventory.status===\"COMPLETE_SAVED6_NATIVE22_MANIFEST_SELECTION_BYTE_EXPORT_PLAN\",\"complete original export inventory schema/status\");\n  need(inventory.original_run===C.run_id&&inventory.original_job===C.job_id&&inventory.original_head===C.run_head&&inventory.original_attempt===1&&inventory.original_artifact===C.artifact_id,\"original export inventory binding\");\n  need(eq(inventory.whole_original_ZIP,C.zip)&&eq(inventory.whole_original_manifest,C.manifest)&&eq(inventory.whole_original_XZ,C.archive)&&eq(inventory.limits,limits),\"all fixed archive identities and transport limits\");\n  need(inventory.file_count===17&&Array.isArray(inventory.files)&&inventory.files.length===17&&eq(inventory.files.map(r=>r.path),P.expected_metadata_paths),\"all seventeen original metadata files in exact producer order\");\n  for(const flag of [\"application_report_body_received\",\"original_XZ_decoded\",\"original_reports_truncated\",\"original_bytes_changed\",\"compiler_executed\",\"native_executed\",\"Torch_executed\",\"archived_code_executed\"])need(inventory[flag]===false,\"complete export scope \"+flag);\n  need(inventory.qualification===\"HOLD\"&&inventory.original_archive_member_count===C.original_file_count,\"whole manifest inventory scope\");\n  const wanted=[inventoryMember],receipts=[],documents=Object.create(null);let bytes=0,partCount=0,observedChunks=decoded.chunks.length,observedEncoded=decoded.chunks.reduce((n,r)=>n+r.value.encoded.length,0);\n  const savedInventory=await persistPart({file:\"export-inventory.json\",ordinal:-1,index:0,start:0,end:decoded.bytes.length,identity:inventoryPin},decoded.bytes);\n  need(savedInventory&&eq(savedInventory.identity,inventoryPin)&&savedInventory.whole_remote_readback_equal===true,\"complete export inventory immutable byte readback\");\n  for(let ordinal=0;ordinal<inventory.files.length;ordinal++){\n   const file=inventory.files[ordinal],expectedName=P.expected_metadata_paths[ordinal];\n   need(keys(file,[\"ordinal\",\"path\",\"identity\",\"physical\",\"part_count\",\"parts\",\"complete_original_bytes_preserved\",\"byte_encoding\"])&&file.ordinal===ordinal&&file.path===expectedName&&file.byte_encoding===\"raw\"&&file.complete_original_bytes_preserved===true,\"exact complete original file metadata row\");\n   pin(file.identity,C.manifest.bytes+65536);\n   need(keys(file.physical,[\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\",\"st_nlink\"])&&Object.values(file.physical).every(v=>typeof v===\"string\"&&/^(0|[1-9][0-9]*)$/.test(v))&&BigInt(file.physical.st_size)===BigInt(file.identity.bytes)&&BigInt(file.physical.st_nlink)===1n&&(BigInt(file.physical.st_mode)&61440n)===32768n,\"all seven complete transport physical fields\");\n   need(file.part_count===file.parts.length&&file.part_count===Math.ceil(Math.max(1,file.identity.bytes)/limits.maximum_part_bytes),\"complete file part census\");\n   const whole=new Uint8Array(file.identity.bytes),stored=[];let at=0;\n   for(let index=0;index<file.parts.length;index++){\n    const part=file.parts[index],member=P.prefix+\"files/\"+String(ordinal).padStart(4,\"0\")+\"/part-\"+String(index).padStart(4,\"0\")+\".bin\";\n    need(keys(part,[\"index\",\"start\",\"end\",\"member\",\"identity\",\"compressed_identity\",\"chunk_count\",\"encoded_characters\"])&&part.index===index&&part.start===at&&part.member===member,\"exact complete part fields/order/name\");\n    pin(part.identity,limits.maximum_part_bytes);pin(part.compressed_identity,P.strict_original_stream_encoded_bound);\n    need(part.identity.bytes===Math.min(limits.maximum_part_bytes,file.identity.bytes-at)&&part.end===at+part.identity.bytes,\"every original byte in one complete contiguous part\");\n    wanted.push(member);\n    const got=originalChunkReader.decodeChunks(rows,member,\"saved6-native22-manifest-complete-byte-part\",part.identity,format);\n    need(got.chunks.length===part.chunk_count&&eq(got.proof.compressed_identity,part.compressed_identity)&&got.chunks.reduce((n,r)=>n+r.value.encoded.length,0)===part.encoded_characters,\"entire original compressed part metadata\");\n    whole.set(got.bytes,at);at=part.end;observedChunks+=got.chunks.length;observedEncoded+=part.encoded_characters;partCount++;\n    const storedPart=await persistPart({file:file.path,ordinal,index,start:part.start,end:part.end,identity:part.identity},got.bytes);\n    need(storedPart&&eq(storedPart.identity,part.identity)&&storedPart.whole_remote_readback_equal===true,\"every decoded original part saved and fully reread\");\n    stored.push({index,start:part.start,end:part.end,identity:part.identity,original_member:member,complete_transport_proof:got.proof,persistence:storedPart});\n    if(checkpoint)await checkpoint({status:\"COMPLETE_ORIGINAL_METADATA_PART_PERSISTED\",ordinal,index,file:file.path,identity:part.identity,persistence:storedPart});\n   }\n   need(at===file.identity.bytes&&eq(identity(whole),file.identity),\"complete reconstructed original file SHA256 and byte extent\");\n   const parsed=parse(whole);documents[file.path]={value:parsed.value,identity:file.identity,parse_statistics:parsed.stats};\n   receipts.push({ordinal,path:file.path,identity:file.identity,parts:stored,original_transport_physical:file.physical,complete_lossless_JSON:parsed.stats});\n   bytes+=file.identity.bytes;\n   if(checkpoint)await checkpoint({status:\"COMPLETE_ORIGINAL_METADATA_FILE_RECEIVED\",ordinal,path:file.path,identity:file.identity,part_count:stored.length});\n  }\n  need(new Set(wanted).size===wanted.length&&chunks.length===observedChunks&&eq([...new Set(chunks.map(r=>r.value.original_member))],wanted),\"all original chunks consumed in exact file/part order without extras\");\n  need(globalEncoded===observedEncoded&&bytes===inventory.complete_bytes&&bytes===result.complete_export.complete_bytes&&bytes+inventoryPin.bytes<=limits.maximum_total_export_bytes,\"entire original raw and encoded global extents\");\n  need(result.complete_export.complete_files===17&&result.complete_export.complete_parts===partCount,\"original final complete export counts\");\n  const semantic=auditMetadata(documents,C,admitted.lock,admitted.source_receipt,meta,result,inventory);\n  return {schema:\"heptatorch.saved6-native22.manifest-strict-host-receipt.v1\",status:\"PASS_COMPLETE_ACTUAL_MANIFEST_METADATA_ONLY\",\n   complete_source_admission:admitted.source_receipt,complete_receiving_official:meta,\n   complete_inventory_identity:inventoryPin,inventory_persistence:savedInventory,\n   files:receipts,file_count:receipts.length,complete_original_bytes:bytes,original_chunk_count:chunks.length,\n   original_encoded_characters:observedEncoded,complete_part_count:partCount,\n   complete_original_producer_result:result,complete_metadata_audit:semantic,\n   current_actual_native_images_requalified:false,original_application_report_bodies_received:false,\n   original_XZ_decoded:false,original_application_repeated:false,original_qualification_recomputed:false,\n   native_executed:false,Torch_executed:false,qualification:\"HOLD\"};\n }\n return Object.freeze({admitSources,receive});\n}\n",
+    "complete_final": "function createSaved6ManifestTransport(identity, originalChunkReader, strictJSON, strictUTF8, fixedProfile) {\n \"use strict\";\n const P=fixedProfile,need=(v,m)=>{if(!v)throw Error(\"Saved6 manifest transport: \"+m);};\n const object=v=>v!==null&&typeof v===\"object\"&&!Array.isArray(v);\n const keys=(v,expected)=>object(v)&&Object.keys(v).sort().join(\"\\0\")===expected.slice().sort().join(\"\\0\");\n const eq=(a,b)=>{if(a===b)return true;if(typeof a!==typeof b||a===null||b===null)return false;\n  if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>eq(v,b[i]));\n  if(typeof a===\"object\")return keys(a,Object.keys(b))&&Object.keys(a).every(k=>eq(a[k],b[k]));return false;};\n const pin=(value,max=8589934592)=>{need(keys(value,[\"bytes\",\"sha256\"])&&Number.isSafeInteger(value.bytes)&&value.bytes>=0&&value.bytes<=max&&/^[0-9a-f]{64}$/.test(value.sha256),\"whole bytes/SHA256 identity\");return value;};\n const parse=raw=>{const got=strictJSON(typeof raw===\"string\"?raw:strictUTF8.decode(raw));need(got.stats.complete_parse&&got.stats.duplicate_keys_rejected&&got.stats.exact_nonfinite_number_tokens===0,\"whole lossless JSON with no duplicate keys or nonfinite numbers\");return got;};\n let admitted=null;\n function admitSources(files){\n  need(object(files),\"complete source files\");const expected=[...P.source_files,...P.primitives];\n  need(keys(files,expected.map(r=>r.path)),\"all fixed producer and unchanged primitive sources exactly once\");\n  const rows=[];for(const row of expected){need(typeof files[row.path]===\"string\"&&eq(identity(files[row.path]),{bytes:row.bytes,sha256:row.sha256}),\"whole fixed source \"+row.path);rows.push({path:row.path,identity:{bytes:row.bytes,sha256:row.sha256}});}\n  const C=parse(files[P.namespace+\"source-contract.json\"]).value,L=parse(files[P.namespace+\"source-lock.json\"]).value;\n  const W=parse(files[P.receiving.workflow]).value;\n  need(eq(identity(files[P.namespace+\"source-contract.json\"]),P.contract)&&eq(identity(files[P.namespace+\"source-lock.json\"]),P.source_lock),\"complete contract and whole lock pins\");\n  need(C.run_id===50449630902&&C.job_id===155664561455&&C.artifact_id===17296064646&&C.run_head===\"7dfa15c1b3d11448c3221cfacfe5c265e054f6a1\",\"exact original successful application source binding\");\n  need(C.mode===\"COMPLETE_MANIFEST_AND_SELECTION_ONLY\"&&C.original_file_count===63024&&C.original_file_bytes===3243132332,\"explicit complete first-manifest scope\");\n  need(C.limits.maximum_encoded_characters===33554432&&C.limits.maximum_part_bytes===900000&&C.limits.maximum_original_stream_bytes===1048576&&C.limits.chunk_characters===16384,\"all unchanged complete original byte transport bounds\");\n  need(C.limits.maximum_selected_file_count===2048&&C.limits.maximum_original_member_bytes===67108864&&C.limits.maximum_selected_original_bytes===268435456,\"original selection bounds remain observations\");\n  need(Object.keys(L.files).length===30&&W.jobs.receive.steps.length===5,\"whole original receiving lock and five-step workflow\");\n  for(const [path,value]of Object.entries(L.files))need(eq(value,identity(files[path])),\"all source-lock inputs whole-bound \"+path);\n  admitted={contract:C,lock:L,workflow:W,source_receipt:{schema:\"heptatorch.saved6.manifest-host-source-admission.v1\",status:\"PASS_FIXED_SOURCE_ONLY\",\n    complete_inputs:rows,source_lock:P.source_lock,producer_workflow:identity(files[P.receiving.workflow]),\n    fixed_receiving:P.receiving,compiler_executed:false,native_executed:false,Torch_executed:false,qualification:\"HOLD\"}};\n  return admitted.source_receipt;\n }\n function receivingMetadata(official){\n  need(keys(official,[\"run\",\"jobs\",\"artifacts\",\"log\"]),\"one complete receiving official input set\");\n  const parsed={};for(const role of [\"run\",\"jobs\",\"artifacts\",\"log\"]){const row=official[role];need(typeof row.raw===\"string\"&&eq(identity(row.raw),pin(row.identity)),\"whole captured receiving \"+role);if(role!==\"log\")parsed[role]=parse(row.raw).value;}\n  const r=parsed.run,j=parsed.jobs,a=parsed.artifacts,F=P.receiving;\n  need(r.id===F.run_id&&r.head_sha===F.head&&r.run_attempt===1&&r.workflow_id===F.workflow_id&&r.path===F.workflow&&r.head_branch===F.branch&&r.event===\"push\",\"exact receiving run identity\");\n  need(r.status===\"completed\"&&r.conclusion===\"success\"&&r.repository.id===F.repository_id&&r.head_repository.id===F.repository_id&&r.repository.full_name===F.repository&&r.head_repository.full_name===F.repository,\"official receiving terminal success and repository\");\n  need(j.total_count===1&&j.jobs.length===1,\"entire receiving single-job page\");\n  const job=j.jobs[0];need(job.id===F.job_id&&job.run_id===F.run_id&&job.head_sha===F.head&&job.run_attempt===1&&job.status===\"completed\"&&job.conclusion===\"success\",\"exact receiving terminal job\");\n  const names=[\"Set up job\",...admitted.workflow.jobs.receive.steps.map(s=>s.name),\"Post \"+admitted.workflow.jobs.receive.steps[0].name,\"Complete job\"];\n  need(eq(job.steps.map(s=>s.name),names),\"all required official receiving steps including final post steps\");\n  let prior=0;for(const step of job.steps){need(Number.isSafeInteger(step.number)&&step.number>prior&&step.status===\"completed\"&&step.conclusion===\"success\",\"every required official step successful with its original ordinal\");prior=step.number;}\n  need(a.total_count===1&&a.artifacts.length===1,\"entire receiving artifact page\");\n  const artifact=a.artifacts[0];need(Number.isSafeInteger(artifact.id)&&artifact.id>0&&artifact.expired===false&&Number.isSafeInteger(artifact.size_in_bytes)&&artifact.size_in_bytes>0&&/^sha256:[0-9a-f]{64}$/.test(artifact.digest),\"actual complete receiving artifact metadata\");\n  need(artifact.workflow_run.id===F.run_id&&artifact.workflow_run.head_sha===F.head&&artifact.workflow_run.repository_id===F.repository_id,\"receiving artifact is from exact terminal run\");\n  need(artifact.name===\"hia-saved6-native22-manifest-receive-\"+F.run_id+\"-\"+F.attempt,\"exact current artifact name from fixed workflow\");\n  return {run:r,job,artifact,official_identities:Object.fromEntries(Object.entries(official).map(([k,v])=>[k,v.identity]))};\n }\n async function receive(official,persistPart,auditMetadata,checkpoint){\n  need(admitted!==null,\"fixed source admission precedes all actual receiving\");\n  need(typeof persistPart===\"function\"&&typeof auditMetadata===\"function\",\"explicit immutable whole-part persistence and complete metadata audit callbacks\");\n  const meta=receivingMetadata(official),C=admitted.contract,limits=C.limits;\n  const rows=originalChunkReader.records(official.log.raw);\n  const artifactRows=rows.filter(row=>row.value.status===\"SAVED6_NATIVE22_MANIFEST_RECEIPT_ARTIFACT\");\n  need(artifactRows.length===1&&keys(artifactRows[0].value,[\"status\",\"artifact_id\",\"sha256\"])&&artifactRows[0].value.artifact_id===meta.artifact.id&&\"sha256:\"+artifactRows[0].value.sha256===meta.artifact.digest,\"whole actual upload receipt equals complete official artifact\");\n  const end=rows.filter(r=>r.value.status===\"PASS_COMPLETE_ORIGINAL_SAVED6_NATIVE22_MANIFEST_BYTES_ONLY\");\n  const errors=rows.filter(r=>r.value.status===\"FAIL_COMPLETE_ORIGINAL_SAVED6_NATIVE22_MANIFEST_RECEIPT\");\n  need(end.length===1&&errors.length===0,\"one complete successful manifest receipt result and no discarded failure\");\n  const result=end[0].value;\n  need(result.schema===\"heptatorch.saved6-native22.application-manifest-receive.result.v1\"&&result.original_run===C.run_id&&result.original_job===C.job_id&&result.original_head===C.run_head&&result.original_artifact===C.artifact_id,\"whole producer result original run binding\");\n  for(const flag of [\"native_executed\",\"Torch_executed\",\"compiler_executed\",\"archived_code_executed\",\"original_failure_reclassified\",\"original_qualification_recomputed\",\"application_report_body_received\",\"original_XZ_decoded\",\"actual_native_ELF_bytes_exported\"])need(result[flag]===false,\"original scope flag \"+flag);\n  need(result.qualification===\"HOLD\"&&eq(result.whole_original_ZIP,C.zip)&&eq(result.whole_original_XZ,C.archive)&&eq(result.whole_original_manifest,C.manifest),\"first-stage result retains archive/source and HOLD scope\");\n  need(result.complete_original_manifest_members===C.original_file_count&&result.complete_original_manifest_file_bytes===C.original_file_bytes,\"complete original manifest census\");\n  for(const row of rows)if(Object.prototype.hasOwnProperty.call(row.value,\"encoded\")||Object.prototype.hasOwnProperty.call(row.value,\"original_member\"))need(row.value.status===\"COMPLETE_ORIGINAL_BINARY_ZLIB_CHUNK\"&&typeof row.value.original_member===\"string\"&&row.value.original_member.startsWith(P.prefix),\"no malformed or undeclared encoded record is filtered away\");\n  const chunks=rows.filter(r=>r.value.status===\"COMPLETE_ORIGINAL_BINARY_ZLIB_CHUNK\");\n  need(chunks.length>0,\"original complete metadata chunks exist\");\n  for(const row of chunks)need(typeof row.value.original_member===\"string\"&&row.value.original_member.startsWith(P.prefix),\"no unknown original chunk source\");\n  const globalEncoded=chunks.reduce((n,r)=>n+r.value.encoded.length,0);\n  need(globalEncoded<=limits.maximum_encoded_characters&&globalEncoded===result.complete_export.encoded_characters,\"all complete encoded metadata within unchanged global bound\");\n  const format={chunkCharacters:16384,chunkMetadata:true,maximumPayloadBytes:1048576,maximumEncodedCharacters:P.strict_original_stream_encoded_bound};\n  const inventoryMember=P.prefix+\"export-inventory.json\",inventoryPin=pin(result.complete_export.inventory,limits.maximum_part_bytes);\n  const decoded=originalChunkReader.decodeChunks(rows,inventoryMember,\"saved6-native22-manifest-complete-export-inventory\",inventoryPin,format);\n  const inventory=parse(decoded.bytes).value;\n  need(inventory.schema===\"heptatorch.saved6-native22.application-manifest-receive.complete-export.v1\"&&inventory.status===\"COMPLETE_SAVED6_NATIVE22_MANIFEST_SELECTION_BYTE_EXPORT_PLAN\",\"complete original export inventory schema/status\");\n  need(inventory.original_run===C.run_id&&inventory.original_job===C.job_id&&inventory.original_head===C.run_head&&inventory.original_attempt===1&&inventory.original_artifact===C.artifact_id,\"original export inventory binding\");\n  need(eq(inventory.whole_original_ZIP,C.zip)&&eq(inventory.whole_original_manifest,C.manifest)&&eq(inventory.whole_original_XZ,C.archive)&&eq(inventory.limits,limits),\"all fixed archive identities and transport limits\");\n  need(inventory.file_count===17&&Array.isArray(inventory.files)&&inventory.files.length===17&&eq(inventory.files.map(r=>r.path),P.expected_metadata_paths),\"all seventeen original metadata files in exact producer order\");\n  for(const flag of [\"application_report_body_received\",\"original_XZ_decoded\",\"original_reports_truncated\",\"original_bytes_changed\",\"compiler_executed\",\"native_executed\",\"Torch_executed\",\"archived_code_executed\"])need(inventory[flag]===false,\"complete export scope \"+flag);\n  need(inventory.qualification===\"HOLD\"&&inventory.original_archive_member_count===C.original_file_count,\"whole manifest inventory scope\");\n  const wanted=[inventoryMember],receipts=[],documents=Object.create(null);let bytes=0,partCount=0,observedChunks=decoded.chunks.length,observedEncoded=decoded.chunks.reduce((n,r)=>n+r.value.encoded.length,0);\n  const savedInventory=await persistPart({file:\"export-inventory.json\",ordinal:-1,index:0,start:0,end:decoded.bytes.length,identity:inventoryPin},decoded.bytes);\n  need(savedInventory&&eq(savedInventory.identity,inventoryPin)&&savedInventory.whole_remote_readback_equal===true,\"complete export inventory immutable byte readback\");\n  for(let ordinal=0;ordinal<inventory.files.length;ordinal++){\n   const file=inventory.files[ordinal],expectedName=P.expected_metadata_paths[ordinal];\n   need(keys(file,[\"ordinal\",\"path\",\"identity\",\"physical\",\"part_count\",\"parts\",\"complete_original_bytes_preserved\",\"byte_encoding\"])&&file.ordinal===ordinal&&file.path===expectedName&&file.byte_encoding===\"raw\"&&file.complete_original_bytes_preserved===true,\"exact complete original file metadata row\");\n   pin(file.identity,C.manifest.bytes+65536);\n   need(keys(file.physical,[\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\",\"st_nlink\"])&&Object.values(file.physical).every(v=>typeof v===\"string\"&&/^(0|[1-9][0-9]*)$/.test(v))&&BigInt(file.physical.st_size)===BigInt(file.identity.bytes)&&BigInt(file.physical.st_nlink)===1n&&(BigInt(file.physical.st_mode)&61440n)===32768n,\"all seven complete transport physical fields\");\n   need(file.part_count===file.parts.length&&file.part_count===Math.ceil(Math.max(1,file.identity.bytes)/limits.maximum_part_bytes),\"complete file part census\");\n   const whole=new Uint8Array(file.identity.bytes),stored=[];let at=0;\n   for(let index=0;index<file.parts.length;index++){\n    const part=file.parts[index],member=P.prefix+\"files/\"+String(ordinal).padStart(4,\"0\")+\"/part-\"+String(index).padStart(4,\"0\")+\".bin\";\n    need(keys(part,[\"index\",\"start\",\"end\",\"member\",\"identity\",\"compressed_identity\",\"chunk_count\",\"encoded_characters\"])&&part.index===index&&part.start===at&&part.member===member,\"exact complete part fields/order/name\");\n    pin(part.identity,limits.maximum_part_bytes);pin(part.compressed_identity,P.strict_original_stream_encoded_bound);\n    need(part.identity.bytes===Math.min(limits.maximum_part_bytes,file.identity.bytes-at)&&part.end===at+part.identity.bytes,\"every original byte in one complete contiguous part\");\n    wanted.push(member);\n    const got=originalChunkReader.decodeChunks(rows,member,\"saved6-native22-manifest-complete-byte-part\",part.identity,format);\n    need(got.chunks.length===part.chunk_count&&eq(got.proof.compressed_identity,part.compressed_identity)&&got.chunks.reduce((n,r)=>n+r.value.encoded.length,0)===part.encoded_characters,\"entire original compressed part metadata\");\n    whole.set(got.bytes,at);at=part.end;observedChunks+=got.chunks.length;observedEncoded+=part.encoded_characters;partCount++;\n    const storedPart=await persistPart({file:file.path,ordinal,index,start:part.start,end:part.end,identity:part.identity},got.bytes);\n    need(storedPart&&eq(storedPart.identity,part.identity)&&storedPart.whole_remote_readback_equal===true,\"every decoded original part saved and fully reread\");\n    stored.push({index,start:part.start,end:part.end,identity:part.identity,original_member:member,complete_transport_proof:got.proof,persistence:storedPart});\n    if(checkpoint)await checkpoint({status:\"COMPLETE_ORIGINAL_METADATA_PART_PERSISTED\",ordinal,index,file:file.path,identity:part.identity,persistence:storedPart});\n   }\n   need(at===file.identity.bytes&&eq(identity(whole),file.identity),\"complete reconstructed original file SHA256 and byte extent\");\n   const parsed=parse(whole);documents[file.path]={value:parsed.value,identity:file.identity,parse_statistics:parsed.stats};\n   receipts.push({ordinal,path:file.path,identity:file.identity,parts:stored,original_transport_physical:file.physical,complete_lossless_JSON:parsed.stats});\n   bytes+=file.identity.bytes;\n   if(checkpoint)await checkpoint({status:\"COMPLETE_ORIGINAL_METADATA_FILE_RECEIVED\",ordinal,path:file.path,identity:file.identity,part_count:stored.length});\n  }\n  need(new Set(wanted).size===wanted.length&&chunks.length===observedChunks&&eq([...new Set(chunks.map(r=>r.value.original_member))],wanted),\"all original chunks consumed in exact file/part order without extras\");\n  need(globalEncoded===observedEncoded&&bytes===inventory.complete_bytes&&bytes===result.complete_export.complete_bytes&&bytes+inventoryPin.bytes<=limits.maximum_total_export_bytes,\"entire original raw and encoded global extents\");\n  need(result.complete_export.complete_files===17&&result.complete_export.complete_parts===partCount,\"original final complete export counts\");\n  const semantic=auditMetadata(documents,C,admitted.lock,admitted.source_receipt,meta,result,inventory);\n  return {schema:\"heptatorch.saved6-native22.manifest-strict-host-receipt.v1\",status:\"PASS_COMPLETE_ACTUAL_MANIFEST_METADATA_ONLY\",\n   complete_source_admission:admitted.source_receipt,complete_receiving_official:meta,\n   complete_inventory_identity:inventoryPin,inventory_persistence:savedInventory,\n   files:receipts,file_count:receipts.length,complete_original_bytes:bytes,original_chunk_count:chunks.length,\n   original_encoded_characters:observedEncoded,complete_part_count:partCount,\n   complete_original_producer_result:result,complete_metadata_audit:semantic,\n   current_actual_native_images_requalified:false,original_application_report_bodies_received:false,\n   original_XZ_decoded:false,original_application_repeated:false,original_qualification_recomputed:false,\n   native_executed:false,Torch_executed:false,qualification:\"HOLD\"};\n }\n return Object.freeze({admitSources,receive});\n}\n",
+    "before": "  const chunks=rows.filter(r=>r.value.status===\"COMPLETE_ORIGINAL_BINARY_ZLIB_CHUNK\");\n",
+    "after": "  for(const row of rows)if(Object.prototype.hasOwnProperty.call(row.value,\"encoded\")||Object.prototype.hasOwnProperty.call(row.value,\"original_member\"))need(row.value.status===\"COMPLETE_ORIGINAL_BINARY_ZLIB_CHUNK\"&&typeof row.value.original_member===\"string\"&&row.value.original_member.startsWith(P.prefix),\"no malformed or undeclared encoded record is filtered away\");\n  const chunks=rows.filter(r=>r.value.status===\"COMPLETE_ORIGINAL_BINARY_ZLIB_CHUNK\");\n",
+    "original_identity": {
+      "bytes": 16393,
+      "sha256": "24547344f79e1711b02f668b028b1b55347b3481b26bb28de2bf9bd1eaacb181"
+    },
+    "final_identity": {
+      "bytes": 16763,
+      "sha256": "567450b99b8a399b8e277e9d30cff80571ffb95567a6f6f1568de188d8148241"
+    },
+    "whole_forward_and_inverse_equal": true,
+    "reason": "Keep the original binaryPopulation refusal for all encoded/original_member-bearing records; no actual receive has yet run."
+  }
+}
