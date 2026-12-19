@@ -1,0 +1,7 @@
+# Complete cumprod3844 paired native build
+
+The controller derives the entire 3,844-function source from the fixed 3,840-function parent, retains the original 800 selected definitions, runs the original projection and 32-unit partition, repairs that complete partition to 31 units, and repeats every complete grammar, ABI, SSA, import, dependency and resource check before compiling twice. It does not enlarge the 31-unit, 66-product, 64 compiler/linker process, per-unit or native image bounds. All 66 products must have identical whole bytes and modes across the two cold builds.
+
+The first additional source checker incorrectly required the current 800 selected function bodies to equal their historical canonical bodies. That assertion failed: 128 bodies already differ in the fixed 3,840-function parent. The original projection gate selects the canonical 800 names. Version 2 preserves that selection and additionally compares every selected whole body with the current fixed parent. The failed checker and its actual process result are retained. All original gates are unchanged.
+
+The complete local source run passed with 31 units and 30,931 external calls. This source result does not grant numerical qualification. The first full paired native controller invocation is prepared by this commit; its execution, original streams and result must be preserved separately. The frozen 90-case floating cumprod comparison remains required, and all full PyTorch subsystem completion gates remain open.
