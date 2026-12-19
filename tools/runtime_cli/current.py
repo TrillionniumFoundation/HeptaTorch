@@ -10,10 +10,11 @@ import re
 import stat
 import subprocess
 import sys
+import types
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-CATALOG_IDENTITY = {"bytes":6635,"sha256":"93839db60292053615c879a95299820a103ad21c87ee84815224da05ad2f6f6a"}
+CATALOG_IDENTITY = {"bytes":14616,"sha256":"e190e029760d9a482a58bfe1527d231bf556e8b21178705f33ac425ab51d66ee"}
 PHASES = ("source", "linker-source", "toolchain", "streamed-a",
           "streamed-b", "linker-bind", "cold", "custody")
 STAT_FIELDS = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns",
@@ -71,7 +72,7 @@ def catalog():
     raw, unused = read_file(HERE / "current-profiles.json", CATALOG_IDENTITY)
     value = decode(raw)
     need(value["schema"] == "heptatorch.public-current-native.profiles.v1"
-         and value["default_profile"] is None and set(value["profiles"]) == {"main3777"},
+         and value["default_profile"] is None and set(value["profiles"]) == {"main3777", "main3908"},
          "fixed explicit current runtime catalog")
     return value
 
@@ -79,7 +80,7 @@ def catalog():
 def parser():
     p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     p.add_argument("--list", "--list-profiles", action="store_true", dest="list_profiles")
-    p.add_argument("--profile", choices=("main3777",))
+    p.add_argument("--profile", choices=("main3777", "main3908"))
     p.add_argument("--baseline-root", type=Path,
                    help="Complete original HeptaTorch baseline checkout.")
     p.add_argument("--upstream-root", type=Path,
@@ -168,7 +169,7 @@ def check_inputs(plan):
          and contract["functions"] == plan.profile["functions"]
          and contract["units"] == plan.profile["units"]
          and contract["cold_builds"] == 2
-         and contract["expected_application_compiler_linker_children"] == 128
+         and contract["expected_application_compiler_linker_children"] == 2 * (plan.profile["units"] + 1)
          and contract["limits"] == plan.profile["limits"]
          and contract["outer_phase_timeout_seconds"] == 1800
          and contract["original_toolchain_phase_timeout_seconds"] == 600
@@ -221,6 +222,55 @@ def run_phases(plan, runner=None):
     return primary, rows
 
 
+def verify_relocations(plan, cold, builds):
+    """Reread the whole original actual3908 audit through its unchanged fixed reader."""
+    p = plan.profile
+    if "relocation_reader" not in p:
+        return {}
+    expectation = p["relocation_expectation"]
+    contract_path = relative(plan.repository, p["contract"])
+    contract_raw, contract_fact = read_file(contract_path, p["fixed_controller_inputs"][p["contract"]])
+    contract = decode(contract_raw)
+    need(contract["original_global_source_prediction"] == {
+             "accepted": True, "external_calls": expectation["external_calls"],
+             "predicate": "external_calls < 32768", "threshold": expectation["strict_limit"]}
+         and cold["predicted_external_source_calls"] == expectation["external_calls"]
+         and cold["actual_ELF_relocation_rows_independently_counted_here"] is True
+         and cold["actual_ELF_relocation_rows_per_cold"] == expectation["external_calls"]
+         and cold["unchanged_strict_global_relocation_limit"] == expectation["strict_limit"]
+         and cold["parent_original_global_source_prediction_accepted"] is False,
+         "original strict actual relocation admission and unchanged parent conclusion")
+    source_path = relative(plan.repository, contract["source_plan_path"])
+    source_raw, source_fact = read_file(source_path, contract["repository_inputs"][contract["source_plan_path"]])
+    source_plan = decode(source_raw)
+    reader_path = relative(plan.repository, p["relocation_reader"])
+    reader_raw, reader_fact = read_file(reader_path, p["fixed_controller_inputs"][p["relocation_reader"]])
+    reader = types.ModuleType("heptatorch_current_fixed_relocation_reader")
+    reader.__file__ = str(reader_path)
+    exec(compile(reader_raw, str(reader_path), "exec", dont_inherit=True, optimize=0), reader.__dict__)
+    audits = {}
+    for side in ("a", "b"):
+        audits[side] = reader.readback(plan.output / "cold" / side / "native",
+            contract, source_plan, builds[side], cold["complete_actual_ELF_and_stack_audits"][side])
+        need(audits[side]["status"] == "PASS_COMPLETE_ACTUAL_ELF_ROWS_AND_ORIGINAL_MACHINE_STACK"
+             and audits[side]["actual_ELF_relocation_rows"] == expectation["external_calls"]
+             and audits[side]["all_source_calls"] == expectation["all_source_calls"]
+             and audits[side]["strict_limit"] == expectation["strict_limit"]
+             and audits[side]["actual_ELF_relocation_rows"] < audits[side]["strict_limit"],
+             "complete original actual relocation row population under the same strict limit")
+    for key in ("original_machine_stack", "complete_forwarder_frame_records"):
+        need(audits["a"][key] == audits["b"][key], "both original complete cold audits: " + key)
+    for path, original, fact in ((contract_path, contract_raw, contract_fact),
+                                 (source_path, source_raw, source_fact),
+                                 (reader_path, reader_raw, reader_fact)):
+        need(read_file(path, fact["identity"]) == (original, fact),
+             "whole fixed relocation reader inputs unchanged: " + str(path))
+    return {"actual_ELF_relocation_rows_per_cold": expectation["external_calls"],
+            "original_strict_global_relocation_limit": expectation["strict_limit"],
+            "all_source_call_sites": expectation["all_source_calls"],
+            "complete_original_relocation_readbacks": audits}
+
+
 def verify_completed(plan):
     p, root = plan.profile, plan.output
     registry = decode(read_file(root / "run.json")[0])
@@ -246,7 +296,8 @@ def verify_completed(plan):
          and cold["independently_produced_objects"] == 2 * units
          and cold["application_compiler_linker_children"] == 2 * (units + 1)
          and cold["separately_recorded_fresh_linker_children"] == 8
-         and cold["original_global_source_prediction_accepted"] is False
+         and cold["original_global_source_prediction_accepted"]
+         is p.get("original_global_source_prediction_accepted", False)
          and cold["application_executed"] is False and cold["Torch_executed"] is False
          and cold["runtime_qualified"] is False,
          "complete original current native build population")
@@ -291,8 +342,10 @@ def verify_completed(plan):
                  and af["physical"][2] & 0o111 and bf["physical"][2] & 0o111,
                  "both complete recorded executable images")
             image_facts = {"a": af, "b": bf}
+    relocation_result = verify_relocations(plan, cold, builds)
     return {
-        "status": "PASS_CURRENT3777_PUBLIC_DOUBLE_COLD_BUILD_ONLY",
+        **relocation_result,
+        "status": p.get("public_build_status", "PASS_CURRENT3777_PUBLIC_DOUBLE_COLD_BUILD_ONLY"),
         "profile": p["name"], "source": p["source"], "native": p["native"],
         "units_per_cold": units, "fresh_runtime_children": 2 * (units + 1),
         "fresh_linker_children": 8, "whole_cold_products_compared": len(products),

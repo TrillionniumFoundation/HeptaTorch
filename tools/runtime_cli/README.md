@@ -1,6 +1,6 @@
 # One entry for complete HIA runtime builds
 
-For the complete current3777 runtime, use [the current native entry](current.md). It delegates the original double-cold controller and preserves all eight phase records and all 130 cold-product comparisons. The earlier profiles documented below remain available through `build.py`.
+For the complete current3908 or retained current3777 runtime, use [the current native entry](current.md) with an explicit profile. It preserves all eight original phase records and the complete 132/130 cold-product comparisons. The 3908 profile also rereads both whole original ELF relocation and machine-stack audits. The earlier profiles documented below remain available through `build.py`.
 
 
 `build.py` selects an existing complete runtime builder by an explicit profile.

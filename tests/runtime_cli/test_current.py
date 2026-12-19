@@ -80,7 +80,7 @@ class CurrentLauncherTests(unittest.TestCase):
         command = [sys.executable, "-I", "-S", "-B", str(ROOT / "tools/runtime_cli/current.py")]
         listed = subprocess.run(command + ["--list"], cwd=self.root, capture_output=True, check=False)
         self.assertEqual(listed.returncode, 0, listed.stderr.decode())
-        self.assertEqual(set(json.loads(listed.stdout)["profiles"]), {"main3777"})
+        self.assertEqual(set(json.loads(listed.stdout)["profiles"]), {"main3777", "main3908"})
         out = self.root / "not created"
         planned = subprocess.run(command + ["--profile", "main3777",
             "--baseline-root", "missing baseline", "--upstream-root", "missing upstream",
@@ -145,16 +145,17 @@ class CurrentLauncherTests(unittest.TestCase):
         self.assertEqual(code, 130)
         self.assertEqual(rows[-1]["status"], "PASS")
 
-    def fixture_inputs(self):
-        p = copy.deepcopy(self.profile)
+    def fixture_inputs(self, profile=None):
+        p = copy.deepcopy(self.profile if profile is None else profile)
         p["controller"], p["contract"] = "controller.py", "contract.json"
         plan = self.plan(p)
         for directory in (plan.repository, plan.baseline, plan.upstream):
             directory.mkdir()
         controller = b"# bounded source admission fixture\n"
         contract = {
-            "native_execution_enabled": True, "candidate": p["source"], "functions": 3777,
-            "units": 63, "cold_builds": 2, "expected_application_compiler_linker_children": 128,
+            "native_execution_enabled": True, "candidate": p["source"], "functions": p["functions"],
+            "units": p["units"], "cold_builds": 2,
+            "expected_application_compiler_linker_children": 2 * (p["units"] + 1),
             "limits": p["limits"], "outer_phase_timeout_seconds": 1800,
             "original_toolchain_phase_timeout_seconds": 600, "native_tool_timeout_seconds": 120}
         raw = (json.dumps(contract) + "\n").encode()
@@ -182,9 +183,9 @@ class CurrentLauncherTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             M.check_inputs(plan)
 
-    def fixture_completed(self, name="report fixture"):
+    def fixture_completed(self, name="report fixture", profile=None):
         """Create small, explicitly synthetic records; no compiler or image is executed."""
-        p = copy.deepcopy(self.profile)
+        p = copy.deepcopy(self.profile if profile is None else profile)
         p["units"] = 1
         source = b"bounded synthetic source for reader tests\n"
         binary = b"\x7fELF bounded synthetic bytes; never executed\n"
@@ -210,8 +211,8 @@ class CurrentLauncherTests(unittest.TestCase):
                     path.chmod(0o755)
             products.append({"path": filename, "identity": M.identity(raw), "distinct_inodes": True})
         build = {"units": [{"name": "fixture_unit"}], "source_sha256": p["source"]["sha256"],
-                 "functions": 3777, "blocks": 1, "instructions": 1, "units_planned": 1,
-                 "complete_core_bodies_matched": 3777, "global_exports": 1,
+                 "functions": p["functions"], "blocks": 1, "instructions": 1, "units_planned": 1,
+                 "complete_core_bodies_matched": p["functions"], "global_exports": 1,
                  "module_dependencies": {}, "limits": p["limits"],
                  "native_sha256": p["native"]["sha256"], "native_bytes": p["native"]["bytes"],
                  "stack": {}, "linker_image16_derivation": {},
@@ -219,9 +220,10 @@ class CurrentLauncherTests(unittest.TestCase):
         build_pins = {side: put_json(plan.output / "cold" / side / "native/build.json", build)
                       for side in ("a", "b")}
         cold = {"status": p["phases"][6]["status"], "native": p["native"], "source": p["source"],
-                "functions": 3777, "units_per_cold": 1, "independently_produced_objects": 2,
+                "functions": p["functions"], "units_per_cold": 1, "independently_produced_objects": 2,
                 "application_compiler_linker_children": 4, "separately_recorded_fresh_linker_children": 8,
-                "original_global_source_prediction_accepted": False, "application_executed": False,
+                "original_global_source_prediction_accepted": p.get("original_global_source_prediction_accepted", False),
+                "application_executed": False,
                 "Torch_executed": False, "runtime_qualified": False,
                 "original_build_reports": build_pins, "complete_compared_files": products}
         rows = []
@@ -295,6 +297,133 @@ class CurrentLauncherTests(unittest.TestCase):
         self.assertEqual(saved["exit_status"], 29)
         self.assertEqual(saved["status"], "FAIL_ORIGINAL_CURRENT_NATIVE_BUILD")
         self.assertEqual(saved["phases"][-1]["status"], "PASS")
+
+    def test_main3908_real_catalog_and_dry_run(self):
+        p = M.catalog()["profiles"]["main3908"]
+        self.assertEqual((p["functions"], p["units"]), (3908, 64))
+        self.assertEqual(len(p["fixed_controller_inputs"]), 20)
+        self.assertEqual(p["native"], {"bytes": 14401536,
+            "sha256": "29e86f95955720263a44ddb444487bf2b62c7447282fd3e038afd5860ec8f166"})
+        self.assertEqual(p["relocation_expectation"],
+                         {"all_source_calls": 43583, "external_calls": 32732, "strict_limit": 32768})
+        output = self.root / "main3908 planned only"
+        result = subprocess.run([sys.executable, "-I", "-S", "-B",
+            str(ROOT / "tools/runtime_cli/current.py"), "--profile", "main3908",
+            "--baseline-root", "missing baseline", "--upstream-root", "missing upstream",
+            "--output", str(output), "--dry-run"], cwd=self.root, capture_output=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        plan = json.loads(result.stdout)
+        self.assertEqual((plan["functions"], plan["units"]), (3908, 64))
+        self.assertEqual([row["phase"] for row in plan["commands"]], list(M.PHASES))
+        self.assertTrue(all(row["argv"][4].endswith(p["controller"]) for row in plan["commands"]))
+        self.assertFalse(output.exists())
+
+    def test_main3908_preflight_requires_all130_original_children(self):
+        plan = self.fixture_inputs(M.catalog()["profiles"]["main3908"])
+        self.assertEqual(len(M.check_inputs(plan)), 2)
+        path = plan.repository / plan.profile["contract"]
+        contract = json.loads(path.read_bytes())
+        contract["expected_application_compiler_linker_children"] = 128
+        raw = (json.dumps(contract) + "\n").encode()
+        path.write_bytes(raw)
+        plan.profile["fixed_controller_inputs"][plan.profile["contract"]] = M.identity(raw)
+        with self.assertRaisesRegex(ValueError, "exact activated controller"):
+            M.check_inputs(plan)
+
+    def relocation_fixture(self):
+        """Bounded synthetic reader interface; real64-object audits are a separate native CI gate."""
+        p = copy.deepcopy(M.catalog()["profiles"]["main3908"])
+        p["contract"], p["relocation_reader"] = "contract.json", "reader.py"
+        plan = self.plan(p)
+        plan.repository.mkdir()
+        def put(name, raw):
+            path = plan.repository / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(raw)
+            return M.identity(raw)
+        source = (json.dumps({"unit_roster": [{"name": "bounded_fixture"}]}) + "\n").encode()
+        source_pin = put("source-plan.json", source)
+        contract = {"source_plan_path": "source-plan.json",
+                    "repository_inputs": {"source-plan.json": source_pin},
+                    "original_global_source_prediction": {
+                        "accepted": True, "external_calls": 32732,
+                        "predicate": "external_calls < 32768", "threshold": 32768}}
+        reader = (
+            "def readback(directory, contract, plan, original_report, expected):\n"
+            "    assert plan['unit_roster'] == [{'name': 'bounded_fixture'}]\n"
+            "    assert original_report['side'] == directory.parent.name\n"
+            "    if (directory / 'fixture-audit.bin').read_bytes() != b'complete bounded fixture':\n"
+            "        raise ValueError('original reader refused its complete input')\n"
+            "    return expected\n").encode()
+        p["fixed_controller_inputs"] = {
+            p["contract"]: put(p["contract"], (json.dumps(contract) + "\n").encode()),
+            p["relocation_reader"]: put(p["relocation_reader"], reader)}
+        expected = {"status": "PASS_COMPLETE_ACTUAL_ELF_ROWS_AND_ORIGINAL_MACHINE_STACK",
+                    "actual_ELF_relocation_rows": 32732, "all_source_calls": 43583,
+                    "strict_limit": 32768, "original_machine_stack": {"synthetic": True},
+                    "complete_forwarder_frame_records": [{"synthetic": True}]}
+        cold = {"predicted_external_source_calls": 32732,
+                "actual_ELF_relocation_rows_independently_counted_here": True,
+                "actual_ELF_relocation_rows_per_cold": 32732,
+                "unchanged_strict_global_relocation_limit": 32768,
+                "parent_original_global_source_prediction_accepted": False,
+                "complete_actual_ELF_and_stack_audits": {side: copy.deepcopy(expected) for side in ("a", "b")}}
+        builds = {}
+        for side in ("a", "b"):
+            directory = plan.output / "cold" / side / "native"
+            directory.mkdir(parents=True)
+            (directory / "fixture-audit.bin").write_bytes(b"complete bounded fixture")
+            builds[side] = {"side": side}
+        return plan, cold, builds
+
+    def test_main3908_fixed_original_reader_receives_both_complete_cold_inputs(self):
+        plan, cold, builds = self.relocation_fixture()
+        result = M.verify_relocations(plan, cold, builds)
+        self.assertEqual(result["actual_ELF_relocation_rows_per_cold"], 32732)
+        self.assertEqual(result["complete_original_relocation_readbacks"],
+                         cold["complete_actual_ELF_and_stack_audits"])
+        source = plan.repository / "source-plan.json"
+        source.write_bytes(source.read_bytes() + b" ")
+        with self.assertRaisesRegex(ValueError, "whole file identity"):
+            M.verify_relocations(plan, cold, builds)
+
+    def test_main3908_original_reader_refusal_and_strict_limit_propagate(self):
+        plan, cold, builds = self.relocation_fixture()
+        audit = plan.output / "cold/b/native/fixture-audit.bin"
+        audit.write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "original reader refused"):
+            M.verify_relocations(plan, cold, builds)
+        audit.write_bytes(b"complete bounded fixture")
+        cold["complete_actual_ELF_and_stack_audits"]["b"]["actual_ELF_relocation_rows"] = 32768
+        with self.assertRaisesRegex(ValueError, "complete original actual relocation"):
+            M.verify_relocations(plan, cold, builds)
+        audit.unlink()
+        with self.assertRaises(FileNotFoundError):
+            M.verify_relocations(plan, cold, builds)
+
+    def test_main3908_complete_public_readback_delegates_original_audit(self):
+        p = M.catalog()["profiles"]["main3908"]
+        plan, unused_registry, cold, build, unused_write = self.fixture_completed(profile=p)
+        audit = {"bounded_reader_interface": True}
+        with mock.patch.object(M, "verify_relocations", return_value=audit) as reader:
+            result = M.verify_completed(plan)
+        reader.assert_called_once_with(plan, cold, {"a": build, "b": build})
+        self.assertEqual(result["status"], "PASS_CURRENT3908_PUBLIC_DOUBLE_COLD_BUILD_ONLY")
+        self.assertTrue(result["bounded_reader_interface"])
+        with mock.patch.object(M, "verify_relocations", side_effect=ValueError("original audit refused")):
+            with self.assertRaisesRegex(ValueError, "original audit refused"):
+                M.verify_completed(plan)
+        self.assertFalse(result["runtime_qualified"])
+
+    def test_main3908_original_prediction_cannot_reuse_parent_false(self):
+        plan, registry, cold, unused_build, put_json = self.fixture_completed(
+            profile=M.catalog()["profiles"]["main3908"])
+        cold["original_global_source_prediction_accepted"] = False
+        registry["phases"][6]["complete_producer_report"] = put_json(plan.output / "cold/result.json", cold)
+        put_json(plan.output / "run.json", registry)
+        with mock.patch.object(M, "verify_relocations", side_effect=AssertionError("reader must not start")):
+            with self.assertRaisesRegex(ValueError, "complete original current native build population"):
+                M.verify_completed(plan)
 
     def test_strict_metadata_and_relative_paths(self):
         for raw in (b'{"x":1,"x":2}', b'{"x":NaN}', b'{"x":Infinity}'):
