@@ -5,6 +5,7 @@ function createFixedReceiptCollectionZIPAdmission(createZIPReader,codec,UTF8,par
  const same=(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b));
  const fields=(x,ks,l)=>need(x&&typeof x==="object"&&!Array.isArray(x)&&same(Object.keys(x).sort(),[...ks].sort()),l);
  const id=b=>({bytes:b.length,sha256:U.digest(b)}),eqbytes=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+ function frozenCopy(value){if(value===null||typeof value!=="object")return value;const copy=Array.isArray(value)?value.map(frozenCopy):Object.fromEntries(Object.entries(value).map(([key,item])=>[key,frozenCopy(item)]));return Object.freeze(copy);}
  async function receive(P,intake,bindings,onMember,onEvent){
   need(typeof onMember==="function"&&(onEvent===undefined||typeof onEvent==="function"),"complete member callback required before any body decode");
   const zip=intake.zip_bytes,C=P.complete_relay_contract,W=C.windows[0],reader=createZIPReader(codec,UTF8,U),structure=reader.inspect(zip,P.ZIP_profile);
@@ -41,13 +42,14 @@ function createFixedReceiptCollectionZIPAdmission(createZIPReader,codec,UTF8,par
    need(same(r.expanded,declared.get(r.name))&&memberLimit(r.name,bytes.length,r.expanded),"actual entire CRC/SHA member equals original producer and exact size exception");
    const expected=P.complete_known_original_member_identities[r.name];
    if(expected){need(same(expected,r.expanded),"complete independently preknown original member "+r.name);preknown++;}
-   const observed={profile_id:P.profile_id,window:W.index,...r};
+   const expectedMemberBytes=r.expanded.bytes,expectedMemberSHA256=r.expanded.sha256;
+   const observed=frozenCopy({profile_id:P.profile_id,window:W.index,...r,expanded:{bytes:expectedMemberBytes,sha256:expectedMemberSHA256}});
    bindings.onMember(observed,bytes);
-   await onMember(observed,bytes);
-   need(same(id(bytes),r.expanded),"callback preserves complete expanded original bytes "+r.name);
+   await onMember(frozenCopy(observed),bytes);
+   need(bytes.length===expectedMemberBytes&&U.digest(bytes)===expectedMemberSHA256,"callback preserves complete expanded original bytes "+r.name);
    total+=bytes.length;need(Number.isSafeInteger(total)&&total<=C.limits.maximum_combined_expanded_bytes,"complete decoded member total within actual384MiB");
    receipts.push({...observed,complete_bytes_delivered_to_callback:true,callback_storage_claim_independently_verified:false});
-   if(onEvent)await onEvent({phase:"complete-original-member",profile:P.profile_id,ordinal,name:r.name,identity:r.expanded,complete_member_count:structure.entries.length});
+   if(onEvent)await onEvent({phase:"complete-original-member",profile:P.profile_id,ordinal,name:r.name,identity:frozenCopy(observed.expanded),complete_member_count:structure.entries.length});
   }
   need(receipts.length===P.complete_expected_paths.length&&total===structure.total_uncompressed_bytes&&preknown===Object.keys(P.complete_known_original_member_identities).length,"all exact full original members/preknown pins consumed");
   need(same(id(zip),W.zip),"entire original ZIP remains byte-identical after all decode callbacks");
