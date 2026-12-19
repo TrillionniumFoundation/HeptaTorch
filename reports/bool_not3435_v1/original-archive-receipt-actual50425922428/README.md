@@ -1,0 +1,9 @@
+# Original Bool archive receipt: actual result
+
+The fixed read-only receipt run 50425922428, attempt 1, head 40667f56ca2256d2e3e948b3762fa4a9be974c05 completed successfully. All four planned steps and the official job concluded success. Original failed application 50411623228 remains failed.
+
+The unchanged published stdout host read the full official terminal log and metadata, reconstructed the complete 20,284-byte original diagnostic with its original numeric tokens, and passed all 57 independent field/predicate/coordinate checks. Only logical_bytes_hex differs: the original fixture and raw physical-coordinate reconstruction give 0000020100ff; the old actual Torch observer returned 000001010001. All other original fourteen-field comparisons agree, including raw storage 0d0001000002ff09, offset 1, strides, is_view false, and version 0. The raw diagnostic is authoritative; parsed JavaScript numeric views may round large integers.
+
+The producer reports both complete immutable original archives were received, and the new output archive is artifact 17287460441, 10,862,752 bytes, SHA256 e349f377d26846e67cdd94ed6238b15fc318cdac6aff8bb783245050fbe85a06. This host received the full original diagnostic from the official log, not the ZIP payload or full selected reports. It does not convert the original application to PASS and executes no compiler, native or Torch.
+
+Actual-input lists all immutable full raw metadata/log blobs and the unchanged host/input dependencies. The replay entry takes those exact strings and identity tools and requires the complete returned result to match the frozen actual result. The archived physical observation now supports proceeding with the separately prepared observer correction, but its new Torch/native qualification still requires actual execution with the fixed original images.
