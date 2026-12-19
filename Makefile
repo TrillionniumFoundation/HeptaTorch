@@ -1437,3 +1437,51 @@ combined-core3700-source: combined-core3692-source
 	  --adam-package "$(CURDIR)/tools/current_runtime/adam_default_step3695_v1/source-package" \
 	  --mse-package "$(CURDIR)/tools/current_runtime/mse_sum_order3697_v1/source" \
 	  --output "$(COMBINED_CORE3700_SOURCE_OUTPUT)"
+
+# Reconstruct and verify the immutable two-tail Adam-order successor.
+COMBINED_CORE3700_ADAM_ORDER_SOURCE_OUTPUT ?= build/combined-core3700-adam-order-source
+COMBINED_CORE3700_ADAM_ORDER_NATIVE_OUTPUT ?= build/combined-core3700-adam-order-native
+COMBINED_CORE3700_ADAM_ORDER_BUILDER ?= $(CURDIR)/tools/current_runtime/combined_core3692_v6/native-package/source-package/basis-core3692/basis-core3675/basis-core3670/frozen-builder
+.PHONY: combined-core3700-adam-order-source combined-core3700-adam-order-verify combined-core3700-adam-order-runtime
+combined-core3700-adam-order-source: combined-core3700-source
+	python3 -I -S -B tools/current_runtime/combined_core3700_adam_order_v1/source-package/compose.py \
+	  --parent "$(WEIGHTED_RMSPROP_SAVED3595_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --actual-parent "$(COMBINED_CORE3692_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --basis-package "$(CURDIR)/tools/current_runtime/combined_core3692_v6/native-package" \
+	  --common-package "$(CURDIR)/tools/current_runtime/combined_core3700_v2/native-package" \
+	  --adam-package "$(CURDIR)/tools/current_runtime/adam_default_step3695_v1/source-package" \
+	  --mse-package "$(CURDIR)/tools/current_runtime/mse_sum_order3697_v1/source" \
+	  --patch-package "$(CURDIR)/tools/current_runtime/adam_addcdiv_order3700_v1/source-package" \
+	  --actual-common "$(COMBINED_CORE3700_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --output "$(COMBINED_CORE3700_ADAM_ORDER_SOURCE_OUTPUT)"
+
+combined-core3700-adam-order-verify: combined-core3700-adam-order-source
+	python3 -I -S -B tools/current_runtime/combined_core3700_adam_order_v1/native-package/verify_build.py \
+	  --basis-native "$(CURDIR)/tools/current_runtime/combined_core3692_v6/native-package" \
+	  --adam-native "$(CURDIR)/tools/current_runtime/adam_default_step3695_v1/native-package" \
+	  --common-native "$(CURDIR)/tools/current_runtime/combined_core3700_v2/native-package" \
+	  --adam-package "$(CURDIR)/tools/current_runtime/adam_default_step3695_v1/source-package" \
+	  --mse-package "$(CURDIR)/tools/current_runtime/mse_sum_order3697_v1/source" \
+	  --patch-package "$(CURDIR)/tools/current_runtime/adam_addcdiv_order3700_v1/source-package" \
+	  --parent "$(WEIGHTED_RMSPROP_SAVED3595_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --actual-parent "$(COMBINED_CORE3692_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --actual-common "$(COMBINED_CORE3700_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --source-output "$(COMBINED_CORE3700_ADAM_ORDER_SOURCE_OUTPUT)"
+
+# Preserve the full physical preflight before the original sampled paired build.
+combined-core3700-adam-order-runtime: combined-core3700-adam-order-verify
+	python3 -I -S -B tools/current_runtime/combined_core3700_adam_order_v1/native-package/resource_build.py \
+	  --parent "$(WEIGHTED_RMSPROP_SAVED3595_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --actual-parent "$(COMBINED_CORE3692_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --actual-common "$(COMBINED_CORE3700_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --basis-native "$(CURDIR)/tools/current_runtime/combined_core3692_v6/native-package" \
+	  --common-native "$(CURDIR)/tools/current_runtime/combined_core3700_v2/native-package" \
+	  --adam-package "$(CURDIR)/tools/current_runtime/adam_default_step3695_v1/source-package" \
+	  --mse-package "$(CURDIR)/tools/current_runtime/mse_sum_order3697_v1/source" \
+	  --patch-package "$(CURDIR)/tools/current_runtime/adam_addcdiv_order3700_v1/source-package" \
+	  --builder "$(COMBINED_CORE3700_ADAM_ORDER_BUILDER)" \
+	  --compiler "$(UNIFIED_COMPILER)" \
+	  --linker "$(UNIFIED_LINKER)" \
+	  --supervisor "$(CURDIR)/tools/current_runtime/combined_core3700_adam_order_v1/native-package/native-basis-process.py" \
+	  --repository "$(CURDIR)" \
+	  --output "$(COMBINED_CORE3700_ADAM_ORDER_NATIVE_OUTPUT)"
