@@ -1,0 +1,7 @@
+# Actual Int64 public14 source execution: normal-view observer failure
+
+The exact original literal Owner run completed four cases (rank1, rank3, rank4 and rank5), then stopped at command80, left_offset/before:a:query. All49 captured Tensor observations matched their original14 expected fields. The first query on a normal offset view differed in one extra protocol word: the owning-only observer expected query word11 to be0, while the actual query returned the live public base handle21491613697. That value exactly matches the preceding public base-create response. The entire committed Owner is unchanged across this read-only query.
+
+The complete5,013,478-byte run report is preserved in complete/part-*.jsonpart and indexed with whole SHA-256 in complete/index.json. It contains all80 actual public requests/responses,28 complete Owner states, original instruction/import traces and the exact failure. diagnosis.json binds the entire failed frame, successful14-field observation, base-create frame and complete unchanged HIA query functions. The original source and14-case plan remain unchanged. The observer must model the normal-view base-handle field before the remaining cases can execute. This failed run is preserved independently of any corrected successor.
+
+This was actual source interpretation in the hosted runtime. No Python, native image or Torch execution occurred, and no full-PyTorch acceptance is claimed.
