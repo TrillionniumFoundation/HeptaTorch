@@ -1,0 +1,13 @@
+# Original84 genuine view factory correction
+
+This package preserves all 84 cases, the fixed Torch factory and its two held ancestors, 504 Tensor snapshots, all 14 fields, 72 backward calls and 12 real Saved-version errors. The complete observer, ancestor observer, analytic controls, cleanup, wire transport and existing strict comparator are unchanged.
+
+The old 147/action6 constructor is a detached alias. The current full 3836 source confirms that it is not the true reshape/view operation needed for the second held ancestor. F32 now encodes the existing 113 reshape. F64 uses the existing 111 as_strided interface only for the fixed nonempty contiguous raw-flat to shape domain: rank 0, 1 or 2 here, offset zero, exact product, conventional positive dense strides, and an untracked ordinary literal base. Both paths preserve the next 159 transpose(0,0), final-only requires setting, and both public ancestor handles. No HIA source is changed.
+
+The source check executes the actual Python factory and frame encoder against all 42 view cases. It decodes all four public frames per case, checks 1134 geometry fields against the complete unchanged fixed reference, replays all three whole driver inverses, checks 284 complete current HIA function bodies against the 3836 definition census, checks the 20 selected full route/alias/root-retention bodies, and rejects eight source-domain or malformed-encoding controls. The original six F32 mutation cases retain the separately proved Scalar204 correction. This check does not execute or interpret HIA, run native code, or collect Torch.
+
+The existing 111 implementation validates the public source, validates ordinary bounds, retains the same Storage and Version via bind_alias, and retains the true root via to_view_root_retain. With an untracked source it does not add an autograd edge. The final requires operation is unchanged. These are source observations; the complete actual gradient/version/ancestor lifetime and full 14-field qualification remain pending the next native execution.
+
+F64 opcode113 remains rejected by the existing to_command dtype guard. This factory correction does not implement F64 reshape. That is a separate product blocker requiring its own source change and native matrix.
+
+The prior strict 3822 result remains FAIL: 39 cases passed, 45 failed, 363 recorded differences. The 81 present-field differences were ancestor is_view values. No prior report, reference, expectation or failure is rewritten. Final qualification must use the new actual image retaining the complete original800 definitions and the full independent admission.
