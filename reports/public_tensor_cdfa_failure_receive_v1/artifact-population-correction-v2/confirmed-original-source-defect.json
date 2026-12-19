@@ -1,0 +1,190 @@
+{
+  "schema": "heptatorch.cdfa-actual-two-artifact-source-defect.v1",
+  "status": "SOURCE_FAILED_ORIGINAL_DRAFT_PRESERVED",
+  "old_ready": {
+    "blob": "562b77a1f64cc18bcb4be40feeffdb68428b60b6",
+    "bytes": 17980,
+    "sha256": "bff94f68b02653393658df00670ca9467e95511c79758cae09c43313ef56b050"
+  },
+  "old_review": {
+    "blob": "5815288361cf8d4017c80fc5020024a6d52ae0be",
+    "bytes": 40198,
+    "sha256": "a54aa34838195513fc7ad3f018dbe087b7434f59e2f1ffadb5942c372342ff99",
+    "whole_readback": true
+  },
+  "old_fresh_replay": {
+    "blob": "094ef95bfbdfc78419bf96ea1b6a3e5271b7096b",
+    "bytes": 50096,
+    "sha256": "dce4145ee3f6094496ecfcc8dd7c4ce34a04e3dbf4a259f25d374284928616ce",
+    "whole_readback": true
+  },
+  "prior_unknown": {
+    "blob": "13ec6f12bc9ea897b919f9140456c922b1a31eda",
+    "bytes": 1538,
+    "sha256": "bfba3814b68cfc0ec9a1be78f973ebd2db390dd07a2c2938baedb174e121e79c",
+    "whole_readback": true
+  },
+  "complete_profiles": {
+    "autograd": {
+      "complete_old_official": "def official(D, contract, token, output, label):\n    fixed = contract[\"original\"]\n    prefix = \"/actions/runs/\" + str(fixed[\"run_id\"])\n    run = D.api_json(contract, prefix, token, output / (label + \"-run.json\"))\n    jobs = D.api_json(contract, prefix + \"/attempts/\" + str(fixed[\"attempt\"]) + \"/jobs?per_page=100\",\n                      token, output / (label + \"-jobs.json\"))\n    artifacts = D.api_json(contract, prefix + \"/artifacts?per_page=100\",\n                           token, output / (label + \"-artifacts.json\"))\n    keys = (\"id\", \"head_sha\", \"run_attempt\", \"workflow_id\", \"path\", \"event\", \"status\", \"conclusion\")\n    expected = (fixed[\"run_id\"], fixed[\"head\"], fixed[\"attempt\"], fixed[\"workflow_id\"],\n                fixed[\"path\"], fixed[\"event\"], \"completed\", \"failure\")\n    need(tuple(run[key] for key in keys) == expected\n         and jobs[\"total_count\"] == len(jobs[\"jobs\"]) == 1,\n         \"the exact original completed failed attempt and whole job list\")\n    job = jobs[\"jobs\"][0]\n    need(job[\"id\"] == fixed[\"job_id\"] and job[\"run_id\"] == fixed[\"run_id\"]\n         and job[\"run_attempt\"] == fixed[\"attempt\"] and job[\"head_sha\"] == fixed[\"head\"]\n         and job[\"status\"] == \"completed\" and job[\"conclusion\"] == \"failure\",\n         \"the exact original failed job\")\n    failures = [row for row in job[\"steps\"] if row[\"conclusion\"] == \"failure\"]\n    need(len(failures) == 1 and failures[0][\"number\"] == fixed[\"failure_step\"],\n         \"the original step44 baseline refusal remains a failure\")\n    need(artifacts[\"total_count\"] == len(artifacts[\"artifacts\"]) == 1,\n         \"the complete original one-artifact list\")\n    artifact = artifacts[\"artifacts\"][0]\n    need(artifact[\"id\"] == contract[\"artifact_id\"]\n         and artifact[\"name\"] == contract[\"artifact_name\"]\n         and artifact[\"size_in_bytes\"] == contract[\"zip\"][\"bytes\"]\n         and artifact[\"digest\"] == \"sha256:\" + contract[\"zip\"][\"sha256\"]\n         and artifact[\"expired\"] is False\n         and artifact[\"workflow_run\"][\"id\"] == fixed[\"run_id\"]\n         and artifact[\"workflow_run\"][\"head_sha\"] == fixed[\"head\"],\n         \"the fixed original artifact identity and originating failed run\")\n    frozen = [D.parse_json(stable(HERE / name)[0]) for name in\n              (\"original-run.json\", \"original-jobs.json\", \"original-artifacts.json\")]\n    need({key: run[key] for key in keys} == {key: frozen[0][key] for key in keys}\n         and job == frozen[1][\"jobs\"][0] and artifacts == frozen[2],\n         \"all original job and artifact fields match the complete previously received official objects\")\n    binding = dict(run={key: run[key] for key in keys}, complete_job=job,\n                   complete_artifact=artifact, complete_original_artifact_population=artifacts)\n    save(output / (label + \"-binding.json\"), binding)\n    return binding\n\n\n",
+      "complete_new_official": "def official(D, contract, token, output, label):\n    fixed = contract[\"original\"]\n    prefix = \"/actions/runs/\" + str(fixed[\"run_id\"])\n    run = D.api_json(contract, prefix, token, output / (label + \"-run.json\"))\n    jobs = D.api_json(contract, prefix + \"/attempts/\" + str(fixed[\"attempt\"]) + \"/jobs?per_page=100\",\n                      token, output / (label + \"-jobs.json\"))\n    artifacts = D.api_json(contract, prefix + \"/artifacts?per_page=100\",\n                           token, output / (label + \"-artifacts.json\"))\n    keys = (\"id\", \"head_sha\", \"run_attempt\", \"workflow_id\", \"path\", \"event\", \"status\", \"conclusion\")\n    expected = (fixed[\"run_id\"], fixed[\"head\"], fixed[\"attempt\"], fixed[\"workflow_id\"],\n                fixed[\"path\"], fixed[\"event\"], \"completed\", \"failure\")\n    need(tuple(run[key] for key in keys) == expected\n         and jobs[\"total_count\"] == len(jobs[\"jobs\"]) == 1,\n         \"the exact original completed failed attempt and whole job list\")\n    job = jobs[\"jobs\"][0]\n    need(job[\"id\"] == fixed[\"job_id\"] and job[\"run_id\"] == fixed[\"run_id\"]\n         and job[\"run_attempt\"] == fixed[\"attempt\"] and job[\"head_sha\"] == fixed[\"head\"]\n         and job[\"status\"] == \"completed\" and job[\"conclusion\"] == \"failure\",\n         \"the exact original failed job\")\n    failures = [row for row in job[\"steps\"] if row[\"conclusion\"] == \"failure\"]\n    need(len(failures) == 1 and failures[0][\"number\"] == fixed[\"failure_step\"],\n         \"the original step44 baseline refusal remains a failure\")\n    need(artifacts[\"total_count\"] == len(artifacts[\"artifacts\"]) == 2\n         and [item[\"id\"] for item in artifacts[\"artifacts\"]] == fixed[\"complete_original_artifact_ids\"],\n         \"both complete original artifacts, including the excluded build-only artifact\")\n    candidates = [item for item in artifacts[\"artifacts\"] if item[\"id\"] == contract[\"artifact_id\"]]\n    need(len(candidates) == 1, \"only the exact original dtype artifact contains this baseline\")\n    artifact = candidates[0]\n    need(artifact[\"id\"] == contract[\"artifact_id\"]\n         and artifact[\"name\"] == contract[\"artifact_name\"]\n         and artifact[\"size_in_bytes\"] == contract[\"zip\"][\"bytes\"]\n         and artifact[\"digest\"] == \"sha256:\" + contract[\"zip\"][\"sha256\"]\n         and artifact[\"expired\"] is False\n         and artifact[\"workflow_run\"][\"id\"] == fixed[\"run_id\"]\n         and artifact[\"workflow_run\"][\"head_sha\"] == fixed[\"head\"],\n         \"the fixed original artifact identity and originating failed run\")\n    frozen = [D.parse_json(stable(HERE / name)[0]) for name in\n              (\"original-run.json\", \"original-jobs.json\", \"original-artifacts.json\")]\n    need({key: run[key] for key in keys} == {key: frozen[0][key] for key in keys}\n         and job == frozen[1][\"jobs\"][0] and artifacts == frozen[2],\n         \"all original job and artifact fields match the complete previously received official objects\")\n    binding = dict(run={key: run[key] for key in keys}, complete_job=job,\n                   complete_artifact=artifact, complete_original_artifact_population=artifacts)\n    save(output / (label + \"-binding.json\"), binding)\n    return binding\n\n\n",
+      "old_receiver": {
+        "bytes": 44031,
+        "sha256": "ad0351d925a720570f890d6164279bab5b03c15b4ba3ffcc76e6361657ed6723"
+      },
+      "new_receiver": {
+        "bytes": 44356,
+        "sha256": "08f4b831f63da8273513e3724547c096ae7e26ca3600be352ec8d3556f60b171"
+      },
+      "complete_original_artifacts": {
+        "total_count": 2,
+        "artifacts": [
+          {
+            "id": 17324157074,
+            "node_id": "MDg6QXJ0aWZhY3QxNzMyNDE1NzA3NA==",
+            "name": "hia-public-dtype-frontend-50521162492-1",
+            "size_in_bytes": 1596931524,
+            "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/17324157074",
+            "archive_download_url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/17324157074/zip",
+            "expired": false,
+            "digest": "sha256:9dd5645cbafb67de81fd551fa4bc2712cc7349a581a31573c925e26439fa4596",
+            "created_at": "2026-12-19T18:31:58Z",
+            "updated_at": "2026-12-19T18:31:58Z",
+            "expires_at": "2027-01-02T18:30:35Z",
+            "workflow_run": {
+              "id": 50521162492,
+              "repository_id": 1458991568,
+              "head_repository_id": 1458991568,
+              "head_branch": "hia/continuation-20261215",
+              "head_sha": "cdfa249ff7989d94ce123a155ee094a267777c16"
+            }
+          },
+          {
+            "id": 17323683745,
+            "node_id": "MDg6QXJ0aWZhY3QxNzMyMzY4Mzc0NQ==",
+            "name": "hia-main3777-qualified-streamed-50521162492-1",
+            "size_in_bytes": 110295255,
+            "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/17323683745",
+            "archive_download_url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/17323683745/zip",
+            "expired": false,
+            "digest": "sha256:73e755c0f01fb930347947ddc32d2375d29807072f2e156de5cee174bc3ef402",
+            "created_at": "2026-12-19T18:29:58Z",
+            "updated_at": "2026-12-19T18:29:58Z",
+            "expires_at": "2027-01-02T18:29:54Z",
+            "workflow_run": {
+              "id": 50521162492,
+              "repository_id": 1458991568,
+              "head_repository_id": 1458991568,
+              "head_branch": "hia/continuation-20261215",
+              "head_sha": "cdfa249ff7989d94ce123a155ee094a267777c16"
+            }
+          }
+        ]
+      },
+      "complete_original_artifact_file": {
+        "bytes": 1554,
+        "sha256": "7e051e887d619ccc0c67dd415cd22b54f454dbe3c3db20093b7058d722941f10"
+      },
+      "original_artifact_ids": [
+        17324157074,
+        17323683745
+      ],
+      "selected_artifact_id": 17324157074,
+      "actual_selected_ordinal": 0,
+      "old_generator_before_literal": "need(artifacts[\"total_count\"] == len(artifacts[\"artifacts\"]) == 1,\n          \"the complete original one-artifact list\")\n    artifact = artifacts[\"artifacts\"][0]",
+      "old_literal_matches_parent": false,
+      "corrected_generator_before_literal": "need(artifacts[\"total_count\"] == len(artifacts[\"artifacts\"]) == 1,\n         \"the complete original one-artifact list\")\n    artifact = artifacts[\"artifacts\"][0]",
+      "corrected_literal_matches_parent": true,
+      "old_generated_one_artifact_gate_present": true,
+      "old_gate_condition_for_complete_original_count": false,
+      "entire_receiver_outside_official_unchanged": true,
+      "contract_entire_bytes_unchanged": true
+    },
+    "tensor": {
+      "complete_old_official": "def official(D, contract, token, output, label):\n    fixed = contract[\"original\"]\n    prefix = \"/actions/runs/\" + str(fixed[\"run_id\"])\n    run = D.api_json(contract, prefix, token, output / (label + \"-run.json\"))\n    jobs = D.api_json(contract, prefix + \"/attempts/\" + str(fixed[\"attempt\"]) + \"/jobs?per_page=100\",\n                      token, output / (label + \"-jobs.json\"))\n    artifacts = D.api_json(contract, prefix + \"/artifacts?per_page=100\",\n                           token, output / (label + \"-artifacts.json\"))\n    keys = (\"id\", \"head_sha\", \"run_attempt\", \"workflow_id\", \"path\", \"event\", \"status\", \"conclusion\")\n    expected = (fixed[\"run_id\"], fixed[\"head\"], fixed[\"attempt\"], fixed[\"workflow_id\"],\n                fixed[\"path\"], fixed[\"event\"], \"completed\", \"failure\")\n    need(tuple(run[key] for key in keys) == expected\n         and jobs[\"total_count\"] == len(jobs[\"jobs\"]) == 1,\n         \"the exact original completed failed attempt and whole job list\")\n    job = jobs[\"jobs\"][0]\n    need(job[\"id\"] == fixed[\"job_id\"] and job[\"run_id\"] == fixed[\"run_id\"]\n         and job[\"run_attempt\"] == fixed[\"attempt\"] and job[\"head_sha\"] == fixed[\"head\"]\n         and job[\"status\"] == \"completed\" and job[\"conclusion\"] == \"failure\",\n         \"the exact original failed job\")\n    failures = [row for row in job[\"steps\"] if row[\"conclusion\"] == \"failure\"]\n    need(len(failures) == 1 and failures[0][\"number\"] == fixed[\"failure_step\"],\n         \"the original step44 baseline refusal remains a failure\")\n    need(artifacts[\"total_count\"] == len(artifacts[\"artifacts\"]) == 1,\n         \"the complete original one-artifact list\")\n    artifact = artifacts[\"artifacts\"][0]\n    need(artifact[\"id\"] == contract[\"artifact_id\"]\n         and artifact[\"name\"] == contract[\"artifact_name\"]\n         and artifact[\"size_in_bytes\"] == contract[\"zip\"][\"bytes\"]\n         and artifact[\"digest\"] == \"sha256:\" + contract[\"zip\"][\"sha256\"]\n         and artifact[\"expired\"] is False\n         and artifact[\"workflow_run\"][\"id\"] == fixed[\"run_id\"]\n         and artifact[\"workflow_run\"][\"head_sha\"] == fixed[\"head\"],\n         \"the fixed original artifact identity and originating failed run\")\n    frozen = [D.parse_json(stable(HERE / name)[0]) for name in\n              (\"original-run.json\", \"original-jobs.json\", \"original-artifacts.json\")]\n    need({key: run[key] for key in keys} == {key: frozen[0][key] for key in keys}\n         and job == frozen[1][\"jobs\"][0] and artifacts == frozen[2],\n         \"all original job and artifact fields match the complete previously received official objects\")\n    binding = dict(run={key: run[key] for key in keys}, complete_job=job,\n                   complete_artifact=artifact, complete_original_artifact_population=artifacts)\n    save(output / (label + \"-binding.json\"), binding)\n    return binding\n\n\n",
+      "complete_new_official": "def official(D, contract, token, output, label):\n    fixed = contract[\"original\"]\n    prefix = \"/actions/runs/\" + str(fixed[\"run_id\"])\n    run = D.api_json(contract, prefix, token, output / (label + \"-run.json\"))\n    jobs = D.api_json(contract, prefix + \"/attempts/\" + str(fixed[\"attempt\"]) + \"/jobs?per_page=100\",\n                      token, output / (label + \"-jobs.json\"))\n    artifacts = D.api_json(contract, prefix + \"/artifacts?per_page=100\",\n                           token, output / (label + \"-artifacts.json\"))\n    keys = (\"id\", \"head_sha\", \"run_attempt\", \"workflow_id\", \"path\", \"event\", \"status\", \"conclusion\")\n    expected = (fixed[\"run_id\"], fixed[\"head\"], fixed[\"attempt\"], fixed[\"workflow_id\"],\n                fixed[\"path\"], fixed[\"event\"], \"completed\", \"failure\")\n    need(tuple(run[key] for key in keys) == expected\n         and jobs[\"total_count\"] == len(jobs[\"jobs\"]) == 1,\n         \"the exact original completed failed attempt and whole job list\")\n    job = jobs[\"jobs\"][0]\n    need(job[\"id\"] == fixed[\"job_id\"] and job[\"run_id\"] == fixed[\"run_id\"]\n         and job[\"run_attempt\"] == fixed[\"attempt\"] and job[\"head_sha\"] == fixed[\"head\"]\n         and job[\"status\"] == \"completed\" and job[\"conclusion\"] == \"failure\",\n         \"the exact original failed job\")\n    failures = [row for row in job[\"steps\"] if row[\"conclusion\"] == \"failure\"]\n    need(len(failures) == 1 and failures[0][\"number\"] == fixed[\"failure_step\"],\n         \"the original step44 baseline refusal remains a failure\")\n    need(artifacts[\"total_count\"] == len(artifacts[\"artifacts\"]) == 2\n         and [item[\"id\"] for item in artifacts[\"artifacts\"]] == fixed[\"complete_original_artifact_ids\"],\n         \"both complete original artifacts, including the excluded build-only artifact\")\n    candidates = [item for item in artifacts[\"artifacts\"] if item[\"id\"] == contract[\"artifact_id\"]]\n    need(len(candidates) == 1, \"only the exact original dtype artifact contains this baseline\")\n    artifact = candidates[0]\n    need(artifact[\"id\"] == contract[\"artifact_id\"]\n         and artifact[\"name\"] == contract[\"artifact_name\"]\n         and artifact[\"size_in_bytes\"] == contract[\"zip\"][\"bytes\"]\n         and artifact[\"digest\"] == \"sha256:\" + contract[\"zip\"][\"sha256\"]\n         and artifact[\"expired\"] is False\n         and artifact[\"workflow_run\"][\"id\"] == fixed[\"run_id\"]\n         and artifact[\"workflow_run\"][\"head_sha\"] == fixed[\"head\"],\n         \"the fixed original artifact identity and originating failed run\")\n    frozen = [D.parse_json(stable(HERE / name)[0]) for name in\n              (\"original-run.json\", \"original-jobs.json\", \"original-artifacts.json\")]\n    need({key: run[key] for key in keys} == {key: frozen[0][key] for key in keys}\n         and job == frozen[1][\"jobs\"][0] and artifacts == frozen[2],\n         \"all original job and artifact fields match the complete previously received official objects\")\n    binding = dict(run={key: run[key] for key in keys}, complete_job=job,\n                   complete_artifact=artifact, complete_original_artifact_population=artifacts)\n    save(output / (label + \"-binding.json\"), binding)\n    return binding\n\n\n",
+      "old_receiver": {
+        "bytes": 44015,
+        "sha256": "0335b0c4e3dd22d627446bb686c59032f0a9ffdc6b05c3db45a3c1518490c434"
+      },
+      "new_receiver": {
+        "bytes": 44340,
+        "sha256": "52e69df51ae9b0495961c6ccd62851f683744c843f1e15508d0321a84b482b6b"
+      },
+      "complete_original_artifacts": {
+        "total_count": 2,
+        "artifacts": [
+          {
+            "id": 17324091892,
+            "node_id": "MDg6QXJ0aWZhY3QxNzMyNDA5MTg5Mg==",
+            "name": "hia-main3777-qualified-streamed-50521162504-1",
+            "size_in_bytes": 110287998,
+            "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/17324091892",
+            "archive_download_url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/17324091892/zip",
+            "expired": false,
+            "digest": "sha256:23bfdcb41c3f4ac0cae61df6d6f73f73653ddfc563b7315beb604f23a3e80a7b",
+            "created_at": "2026-12-19T18:32:37Z",
+            "updated_at": "2026-12-19T18:32:37Z",
+            "expires_at": "2027-01-02T18:32:33Z",
+            "workflow_run": {
+              "id": 50521162504,
+              "repository_id": 1458991568,
+              "head_repository_id": 1458991568,
+              "head_branch": "hia/continuation-20261215",
+              "head_sha": "cdfa249ff7989d94ce123a155ee094a267777c16"
+            }
+          },
+          {
+            "id": 17323603873,
+            "node_id": "MDg6QXJ0aWZhY3QxNzMyMzYwMzg3Mw==",
+            "name": "hia-public-dtype-frontend-50521162504-1",
+            "size_in_bytes": 1596454096,
+            "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/17323603873",
+            "archive_download_url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/17323603873/zip",
+            "expired": false,
+            "digest": "sha256:5f138fee9a035d25ffcbb439a159761b34cb7a1194b712d95b1ec449985e7a5f",
+            "created_at": "2026-12-19T18:34:47Z",
+            "updated_at": "2026-12-19T18:34:47Z",
+            "expires_at": "2027-01-02T18:33:17Z",
+            "workflow_run": {
+              "id": 50521162504,
+              "repository_id": 1458991568,
+              "head_repository_id": 1458991568,
+              "head_branch": "hia/continuation-20261215",
+              "head_sha": "cdfa249ff7989d94ce123a155ee094a267777c16"
+            }
+          }
+        ]
+      },
+      "complete_original_artifact_file": {
+        "bytes": 1554,
+        "sha256": "c745e789b201e9beb4a902c294ab9801d1402966853fe5dabdd730d44daa7637"
+      },
+      "original_artifact_ids": [
+        17324091892,
+        17323603873
+      ],
+      "selected_artifact_id": 17323603873,
+      "actual_selected_ordinal": 1,
+      "old_generator_before_literal": "need(artifacts[\"total_count\"] == len(artifacts[\"artifacts\"]) == 1,\n          \"the complete original one-artifact list\")\n    artifact = artifacts[\"artifacts\"][0]",
+      "old_literal_matches_parent": false,
+      "corrected_generator_before_literal": "need(artifacts[\"total_count\"] == len(artifacts[\"artifacts\"]) == 1,\n         \"the complete original one-artifact list\")\n    artifact = artifacts[\"artifacts\"][0]",
+      "corrected_literal_matches_parent": true,
+      "old_generated_one_artifact_gate_present": true,
+      "old_gate_condition_for_complete_original_count": false,
+      "entire_receiver_outside_official_unchanged": true,
+      "contract_entire_bytes_unchanged": true
+    }
+  },
+  "finding": "Unchecked replacement used a ten-space indentation literal; the complete parent has nine. Both generated official functions retained an impossible one-artifact gate against the two complete frozen original rows.",
+  "scope": "Source and exact-original-metadata proof; no generated receiver or archived code was executed during this diagnosis.",
+  "old_limited_source_check_passes_retained": true,
+  "old_new_receiver_execution_observed": false,
+  "new_actual_generated_Python_controls_required_before_download": {
+    "positive_per_profile": 1,
+    "refusals_per_profile": 10
+  },
+  "original_application_failures_unchanged": true,
+  "archive_received": false,
+  "ref_written": false
+}

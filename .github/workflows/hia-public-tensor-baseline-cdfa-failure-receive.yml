@@ -1,0 +1,126 @@
+name: Receive two fixed cdfa Tensor failure originals without execution
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-public-tensor-baseline-cdfa-failure-receive.yml
+      - tools/public_tensor_baseline_cdfa_failure_receive_v1/**
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-public-tensor-baseline-cdfa-failure-receive-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  receive-original-failure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - profile: autograd
+            source_lock_sha256: 0e4569a4ec87fd145bfb16fc3f4c8a35b3344286e03a07203b3e9fc99b7d027a
+          - profile: tensor
+            source_lock_sha256: 574ba09677b37f5fa8e14865b588e404a01b0f86400c5b607be67ee3f182a033
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      RECEIVE_PROFILE: ${{ matrix.profile }}
+      SOURCE_LOCK_SHA256: ${{ matrix.source_lock_sha256 }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the exact two fixed receiver profiles
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/public_tensor_baseline_cdfa_failure_receive_v1/
+            /.github/workflows/hia-public-tensor-baseline-cdfa-failure-receive.yml
+
+      - name: Verify every complete fixed source and compile without executing archived code
+        id: source
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path.cwd().resolve()
+          profile = os.environ["RECEIVE_PROFILE"]
+          assert profile in ("autograd", "tensor")
+          prefix = "tools/public_tensor_baseline_cdfa_failure_receive_v1/" + profile + "/"
+          location = root / prefix
+          path = location / "source-lock.json"
+          raw = path.read_bytes()
+          assert hashlib.sha256(raw).hexdigest() == os.environ["SOURCE_LOCK_SHA256"]
+          lock = json.loads(raw)
+          assert lock["schema"] == "heptatorch.public.tensor-baseline-cdfa-source-lock.v1"
+          assert lock["archived_code_executed"] is False
+          actual = {p.relative_to(root).as_posix() for p in location.rglob("*") if p.is_file()}
+          assert actual == set(lock["files"]) | {prefix + "source-lock.json"}
+          compiled = []
+          for name, expected in lock["files"].items():
+              assert name.startswith(prefix) and ".." not in Path(name).parts
+              source = (root / name).read_bytes()
+              assert dict(bytes=len(source), sha256=hashlib.sha256(source).hexdigest()) == expected, name
+              if name.endswith(".py"):
+                  compile(source, str(root / name), "exec", dont_inherit=True, optimize=0)
+                  compiled.append(name)
+          print(json.dumps(dict(status="PASS_COMPLETE_FIXED_RECEIVER_SOURCES_AND_COMPILE_ONLY",
+              profile=profile, files=len(lock["files"]), complete_Python_paths=compiled,
+              archived_code_executed=False, native_executed=False), sort_keys=True))
+          PY
+          python3.12 -I -S -B "tools/public_tensor_baseline_cdfa_failure_receive_v1/$RECEIVE_PROFILE/source-controls.py" \
+            --source-root "$GITHUB_WORKSPACE/tools/public_tensor_baseline_cdfa_failure_receive_v1/$RECEIVE_PROFILE" \
+            --source-lock-sha256 "$SOURCE_LOCK_SHA256" \
+            --output "$RUNNER_TEMP/hia-public-tensor-cdfa-original/$RECEIVE_PROFILE/official-controls"
+
+      - name: Receive complete fixed original ZIP and exact failure diagnostics
+        id: receive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          case "$RECEIVE_PROFILE" in autograd|tensor) ;; *) exit 2 ;; esac
+          python3.12 -I -S -B "tools/public_tensor_baseline_cdfa_failure_receive_v1/$RECEIVE_PROFILE/receive.py" \
+            --producer-root "$GITHUB_WORKSPACE" \
+            --output "$RUNNER_TEMP/hia-public-tensor-cdfa-original/$RECEIVE_PROFILE/receipt" \
+            --cache "$RUNNER_TEMP/hia-public-tensor-cdfa-original-cache/$RECEIVE_PROFILE" \
+            --source-lock-sha256 "$SOURCE_LOCK_SHA256"
+
+      - name: Save every complete selected byte and every actual receiver failure
+        id: evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-public-tensor-cdfa-original-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-public-tensor-cdfa-original/${{ matrix.profile }}
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Require complete diagnostic artifact identity without changing either original failure
+        if: always()
+        env:
+          ARTIFACT_OUTCOME: ${{ steps.evidence.outcome }}
+          ARTIFACT_ID: ${{ steps.evidence.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ steps.evidence.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          [[ "$ARTIFACT_OUTCOME" == success ]]
+          [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          printf 'Fixed %s original diagnostic artifact %s, SHA-256 %s.\n' "$RECEIVE_PROFILE" "$ARTIFACT_ID" "$ARTIFACT_DIGEST" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Read-only original cdfa failure bytes only. Original failed Tensor and Autograd jobs remain failed. No archived Python, HIA compiler, native runtime, Torch observer or mathematical test was repeated. Complete original Owner and application predicates remain unchanged; public qualification remains HOLD.\n' >> "$GITHUB_STEP_SUMMARY"
