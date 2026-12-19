@@ -1,0 +1,13 @@
+"use strict";
+const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto"),vm=require("node:vm");
+if(process.argv.length!==4)throw Error("usage: node replay.cjs <repository> <new-output.json>");
+const root=path.resolve(process.argv[2]),output=path.resolve(process.argv[3]);
+const read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const pin=s=>{const b=Buffer.from(s,"utf8");return{bytes:b.length,sha256:crypto.createHash("sha256").update(b).digest("hex"),git_sha:crypto.createHash("sha1").update(Buffer.concat([Buffer.concat([Buffer.from("blob "+b.length),Buffer.from([0])]),b])).digest("hex")};};
+const prefix="tools/current_runtime/floating_scan_autograd3924_v1/",manifest=read(prefix+"publication-manifest.json"),rows=JSON.parse(manifest).files;
+const files=Object.fromEntries(rows.map(r=>[r.path,read(r.path)]));
+const check=vm.runInNewContext(fs.readFileSync(path.join(__dirname,"review-core.js"),"utf8")+"\nreview3924",Object.create(null),{timeout:1000});
+const interpreter=vm.runInNewContext(files[prefix+"diagnostic-v1/source-word-interpreter.js"]+"\nreplayPureHiaWord",Object.create(null),{timeout:1000});
+const input={manifest,files,actual_case:read("tests/floating_scan_autograd480_v1/evidence/diagnostic3920-originals-v1/native/case-123-result.json"),actual_compare:read("tests/floating_scan_autograd480_v1/evidence/diagnostic3920-originals-v1/pure/report.json"),parent_layout:read("tools/current_runtime/scan3920_unit_evacuation_v1/evidence/actual-v4/report.json")};
+const report=check(input,pin,interpreter);fs.writeFileSync(output,JSON.stringify(report,null,2)+"\n",{flag:"wx",mode:0o644});
+console.log(JSON.stringify({status:report.status,full_runtime_expected_functions:report.full_runtime_expected_functions,native_executed:false,Torch_executed:false}));

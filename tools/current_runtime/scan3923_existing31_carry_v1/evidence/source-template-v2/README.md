@@ -1,0 +1,15 @@
+# Complete-function carry from the actual 3920 31-unit layout
+
+Status: PREPARED_NOT_EXECUTED. This successor retains the entire original template and adds a complete recomputation of every original111 move's body, two full unit metrics, external-call delta and intermediate module DAG. Its two recorded edits reverse to the complete15733-byte predecessor. The complete inverse was actually replayed in V8; Python and the new-source capacity run remain pending.
+
+Render only after the integrated source and unchanged projection have actually passed. Pass the actual complete projected bytes/SHA and the independently measured projected function count to render.cjs. The template has exactly two substitutions. The old3716 count remains an identity check for the immutable3920 parent only. The final candidate uses the separate current count and complete current bodies.
+
+## Exact argument roles
+
+--parent is the immutable3920 final31 partition, /tmp/HeptaTorch-scan3920-partition-repair-H-v4/actual/partition. --parent-report is its complete actual/report.json (829280/71535705...). --original, --refined and --repacked are the immutable3920 original32, refined32 and failed repaired31 directories under /tmp/HeptaTorch-scan3920-native-H-v1. These three arguments reconstruct the actual old111 moves and MUST NOT be substituted with the new3924 original32 trees. --basis is the original capacity directory containing partition.py and frozen-builder. --runtime is the new verified projected aggregate, for integrated3924-v2 /tmp/HeptaTorch-scan3924-native-H-v2/reachable/aggregate.hepta. --output must be a new independent directory.
+
+The template validates all108 original physical inputs against the complete old report, reruns the unchanged capacity algorithm, reconstructs all90 original32 core-unit files and29 parent31 core-unit files, then measures the current full definitions and call graph. New helpers are placed into the29 core groups and at most512 whole-function relief moves are attempted. If the new module graph, complete current bodies or any original limit cannot fit, it fails. It does not increase any original limit, skip a missing input or grant native qualification.
+
+The root's independent generated strict31 checker must separately use the new3924 original-partition and refined32 trees. That checker binds the new fixed source-index, recomposes the entire parent3845 + current18 math +78 common bodies /17 hooks, checks the original retain800 projection, then reconstructs every complete NEW original32 unit from the carried31 definitions. This is distinct from the immutable3920 inverse recorded here. Both proofs remain required.
+
+The eventual paired builder retains31 modules,66 complete products per side,64 compiler/linker processes, all14 original limits,1200-second phases, whole object/stack/link/source checks and zero numeric qualification until the fixed-reference consumers actually run. The render wrapper is prepared and parsed as JavaScript only; it was not run as a Node process in this offline session.
