@@ -1,0 +1,18 @@
+python3 -I -S -B - <<'PY'
+import base64,hashlib,json,zlib
+from pathlib import Path
+root=Path('/run/heptatorch-optimizer-f64-workbench-v4')
+compressed=base64.b64decode((root/'beta27-complete-mathematics.json.gz.b64').read_bytes().strip(),validate=True)
+assert len(compressed)==74526 and hashlib.sha256(compressed).hexdigest()=='70c12fcf7c6575d6dd8c07462a3b9b1784779f6b0b2110f2649526b3fbdddfa1'
+d=zlib.decompressobj(31);raw=d.decompress(compressed)+d.flush()
+assert d.eof and not d.unused_data and not d.unconsumed_tail and len(raw)==2359675 and hashlib.sha256(raw).hexdigest()=='da47d3740d6e13b083dbf1275972d1d1c022758d40ba2830296e421a7067825a'
+r=json.loads(raw);plan=json.loads((root/'beta27-reference-source-v1/cases.json').read_bytes())
+assert r['status']=='OBSERVED_FIXED_TORCH_ADAM_BETA27_POWER_F64_PUBLIC16' and r['cases']==16 and r['cycles']==128 and r['snapshots']==3104 and len(r['rows'])==16
+assert [x['spec'] for x in r['rows']]==plan['cases'] and sum(len(x['cycles']) for x in r['rows'])==128 and sum(x['snapshot_count'] for x in r['rows'])==3104
+assert r['audit']==r['original_audit']=={'process_attempts':0} and r['rng_unchanged'] and r['inputs_unchanged']
+p=root/'beta27-complete-fixed-reference-report.json'
+with p.open('xb') as f:f.write(raw)
+p.chmod(0o644)
+assert p.read_bytes()==raw
+print(json.dumps({'status':r['status'],'path':str(p),'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'cases':r['cases'],'cycles':r['cycles'],'snapshots':r['snapshots']}))
+PY

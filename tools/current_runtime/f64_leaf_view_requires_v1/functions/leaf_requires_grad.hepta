@@ -1,0 +1,47 @@
+fn leaf_requires_grad(start_s:mutbuf,start_handle:u64,start_flag:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_handle:u64,start_flag:u64)
+  node:u64 = call(start_s,start_handle) {"function":"public_node"}
+  zero:u64 = const() {"value":0}
+  live:bool = compare.ne(node,zero)
+  branch live select(start_s,start_handle,start_flag,node) absent()
+block select(select_s:mutbuf,select_handle:u64,select_flag:u64,select_node:u64)
+  pointer:u64 = call(select_s,select_node) {"function":"dptr"}
+  dtype_offset:u64 = const() {"value":576}
+  dtype_at:u64 = int.add.wrap(pointer,dtype_offset)
+  dtype:u64 = call(select_s,dtype_at) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  f64:bool = compare.eq(dtype,four)
+  view_offset:u64 = const() {"value":408}
+  view_at:u64 = int.add.wrap(pointer,view_offset)
+  view:u64 = call(select_s,view_at) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  is_view:bool = compare.eq(view,one)
+  selected:bool = bool.and(f64,is_view)
+  branch selected flag(select_s,select_handle,select_flag,select_node) previous(select_s,select_handle,select_flag)
+block flag(flag_s:mutbuf,flag_handle:u64,flag_value:u64,flag_node:u64)
+  flag_one:u64 = const() {"value":1}
+  boolean:bool = compare.le(flag_value,flag_one)
+  branch boolean validate(flag_s,flag_handle,flag_value,flag_node) bad_flag(flag_s)
+block validate(validate_s:mutbuf,validate_handle:u64,validate_flag:u64,validate_node:u64)
+  admitted:u64 = call(validate_s,validate_node) {"function":"f64leafview_valid_v1"}
+  admitted_one:u64 = const() {"value":1}
+  valid_view:bool = compare.eq(admitted,admitted_one)
+  branch valid_view enable(validate_s,validate_handle,validate_flag) bad_view(validate_s)
+block enable(enable_s:mutbuf,enable_handle:u64,enable_flag:u64)
+  enabled:u64 = call(enable_s,enable_handle,enable_flag) {"function":"f64leafview_apply_v1"}
+  ret(enabled)
+block previous(previous_s:mutbuf,previous_handle:u64,previous_flag:u64)
+  inherited:u64 = call(previous_s,previous_handle,previous_flag) {"function":"f64leafview_previous_requires_v1"}
+  ret(inherited)
+block bad_flag(flag_error_s:mutbuf)
+  seven:u64 = const() {"value":7}
+  flag_error:u64 = call(flag_error_s,seven) {"function":"terror"}
+  ret(flag_error)
+block bad_view(view_error_s:mutbuf)
+  five:u64 = const() {"value":5}
+  view_error:u64 = call(view_error_s,five) {"function":"terror"}
+  ret(view_error)
+block absent()
+  absent_zero:u64 = const() {"value":0}
+  ret(absent_zero)
+end
