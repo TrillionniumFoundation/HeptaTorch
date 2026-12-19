@@ -1,0 +1,37 @@
+import hashlib,json,os,stat,subprocess,sys,time,traceback
+from pathlib import Path
+def need(v,m):
+ if not v:raise ValueError(m)
+def pin(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+def encoded(x):return (json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+"\n").encode()
+def save(p,b):
+ with p.open("xb") as f:f.write(b)
+ p.chmod(0o644)
+os.umask(0o022)
+payload_raw=sys.stdin.buffer.read();payload=json.loads(payload_raw)
+root=Path("/tmp/HeptaTorch-adam-true-f64-parameter-reference16-source-H-v1")
+root.mkdir(parents=True,exist_ok=False);package=root/"package";package.mkdir()
+save(root/"producer-input.json",payload_raw)
+result=dict(schema="heptatorch.adam-true-f64-parameter.reference-source-actual.v1",status="FAIL",Torch_executed=False,native_executed=False)
+try:
+ need(len(payload["files"])==33,"complete prepared package")
+ for name,row in payload["files"].items():
+  need(not Path(name).is_absolute() and ".." not in Path(name).parts and "\\" not in name,"closed normalized package path")
+  raw=row["content"].encode();need(pin(raw)==row["identity"],"complete prepared source")
+  path=package/name;path.parent.mkdir(parents=True,exist_ok=True);save(path,raw)
+  need(stat.S_IMODE(path.stat().st_mode)==0o644 and path.stat().st_nlink==1,"exact source mode and population")
+ request=dict(argv=[sys.executable,"-I","-S","-B",str(package/"check_source.py"),"--output",str(root/"source-validation.json")],cwd=str(root),timeout_seconds=1200)
+ save(root/"source-request.json",encoded(request));started=time.monotonic()
+ run=subprocess.run(request["argv"],cwd=root,capture_output=True,timeout=1200)
+ save(root/"source.stdout",run.stdout);save(root/"source.stderr",run.stderr)
+ terminal=dict(exit_code=run.returncode,stdout_EOF=True,stderr_EOF=True,timed_out=False,elapsed_seconds=time.monotonic()-started,stdout=pin(run.stdout),stderr=pin(run.stderr))
+ save(root/"source-terminal.json",encoded(terminal))
+ need(run.returncode==0 and not run.stderr,"actual complete isolated source gate")
+ raw=(root/"source-validation.json").read_bytes();validation=json.loads(raw)
+ need(validation["status"]=="PASS_ADAM_TRUE_F64_PARAMETER_REFERENCE_SOURCE_ONLY" and validation["cases"]==16 and validation["cycles"]==128 and validation["planned_snapshots"]==3104,"entire source gate result")
+ for name,row in payload["files"].items():need((package/name).read_bytes()==row["content"].encode(),"all source bytes unchanged")
+ result.update(status="PASS_ACTUAL_TRUE_F64_PARAMETER_REFERENCE_SOURCE_ONLY",source_index=payload["files"]["source-index.json"]["identity"],source_validation=pin(raw),cases=16,cycles=128,planned_snapshots=3104,source_files=33,all_source_bytes_unchanged=True,request=request,terminal=terminal)
+except BaseException:result["error"]=traceback.format_exc()
+save(root/"report.json",encoded(result))
+print(json.dumps(result),flush=True)
+raise SystemExit(int(result["status"]!="PASS_ACTUAL_TRUE_F64_PARAMETER_REFERENCE_SOURCE_ONLY"))
