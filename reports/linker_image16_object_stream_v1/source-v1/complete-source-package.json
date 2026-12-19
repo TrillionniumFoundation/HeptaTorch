@@ -1,0 +1,233 @@
+{
+  "schema": "heptatorch.linker-image16.object-streamed-source-package.v1",
+  "status": "SOURCE_CANDIDATE_WITH_COMPLETE_REPLAY; NOT_NATIVE_QUALIFIED",
+  "scope": "Full fixed compiler/linker capacity investigation and exact two-function bounded object-streamed linker candidate",
+  "complete_identity_utility": "\nconst K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];\nfunction utf8(s){if(typeof s!==\"string\")return s;if(!/[^\\x00-\\x7f]/.test(s)){const out=new Uint8Array(s.length);for(let i=0;i<s.length;i++)out[i]=s.charCodeAt(i);return out;}let n=0;for(const c of s){const v=c.codePointAt(0);n+=v<128?1:v<2048?2:v<65536?3:4;}const out=new Uint8Array(n);let p=0;for(const c of s){let v=c.codePointAt(0);if(v>=0xd800&&v<=0xdfff)v=0xfffd;if(v<128)out[p++]=v;else if(v<2048){out[p++]=0xc0|(v>>6);out[p++]=0x80|(v&63);}else if(v<65536){out[p++]=0xe0|(v>>12);out[p++]=0x80|((v>>6)&63);out[p++]=0x80|(v&63);}else{out[p++]=0xf0|(v>>18);out[p++]=0x80|((v>>12)&63);out[p++]=0x80|((v>>6)&63);out[p++]=0x80|(v&63);}}return out;}\nfunction digest(input){const a=utf8(input),n=a.length,full=Math.ceil((n+9)/64)*64,data=new Uint8Array(full);data.set(a);data[n]=128;const bits=n*8,hi=Math.floor(bits/4294967296),lo=bits>>>0;for(let i=0;i<4;i++){data[full-8+i]=(hi>>>(24-8*i))&255;data[full-4+i]=(lo>>>(24-8*i))&255;}const H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19],W=new Uint32Array(64),R=(v,k)=>(v>>>k)|(v<<(32-k));for(let o=0;o<full;o+=64){for(let i=0;i<16;i++){const p=o+i*4;W[i]=(data[p]<<24)|(data[p+1]<<16)|(data[p+2]<<8)|data[p+3];}for(let i=16;i<64;i++){const x=W[i-15],y=W[i-2];W[i]=(W[i-16]+(R(x,7)^R(x,18)^(x>>>3))+W[i-7]+(R(y,17)^R(y,19)^(y>>>10)))>>>0;}let[a,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const t1=(h+(R(e,6)^R(e,11)^R(e,25))+((e&f)^(~e&g))+K[i]+W[i])>>>0,t2=((R(a,2)^R(a,13)^R(a,22))+((a&b)^(a&c)^(b&c)))>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;}for(const[i,v]of[a,b,c,d,e,f,g,h].entries())H[i]=(H[i]+v)>>>0;}return H.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");}\nfunction identity(s){const b=utf8(s);return{bytes:b.length,sha256:digest(b)};}return{identity,digest,utf8};",
+  "complete_replay_loader": "function createObjectStreamedLinkerReplay(){\n return{replay:async function(packet,readBlobRawString){\n  const need=(ok,message)=>{if(!ok)throw Error(\"complete streamed linker replay: \"+message);};\n  const identity=new Function(packet.complete_identity_utility)().identity,raws={};\n  const entries=Object.entries(packet.dependencies),settled=await Promise.allSettled(entries.map(async([key,pin])=>{const raw=await readBlobRawString(pin.blob);need(typeof raw===\"string\",\"complete raw string \"+key);const got=identity(raw);need(got.bytes===pin.bytes&&got.sha256===pin.sha256,\"entire dependency identity \"+key);return{key,raw};}));\n  for(let i=0;i<settled.length;i++){const r=settled[i];need(r.status===\"fulfilled\",\"dependency \"+entries[i][0]+(r.status===\"rejected\"?\": \"+String(r.reason):\"\"));raws[r.value.key]=r.value.raw;}\n  const input=JSON.parse(raws.fixed_input),candidate=JSON.parse(raws.source_candidate),checker=JSON.parse(raws.original_checker),derivation=JSON.parse(raws.isolated_checker_derivation),contract=JSON.parse(raws.contract);\n  const generate=new Function(\"return (\"+raws.generator+\");\")(),rebuilt=generate(input,identity);\n  need(JSON.stringify(rebuilt,null,2)+\"\\n\"===raws.source_candidate,\"whole source generator result exact equality\");\n  need(candidate.complete_candidate_HIA===raws.candidate_HIA,\"full production literal same derived candidate\");\n  need(JSON.stringify(contract.capacity)===JSON.stringify(candidate.new_capacity_contract),\"complete distinct capacity contract binding\");\n  need(contract.source_files.length===2&&contract.source_files.every(x=>{const raw=x.path===\"candidate.hepta\"?raws.candidate_HIA:x.path===\"compose.py\"?raws.composer:null;return raw!==null&&identity(raw).bytes===x.bytes&&identity(raw).sha256===x.sha256;}),\"both production source files exact pins\");\n  const arch=new Function(\"return (\"+raws.architecture_reviewer+\");\")()(input,identity);\n  need(JSON.stringify(arch,null,2)+\"\\n\"===raws.architecture_result,\"full fixed architecture report byte equality\");\n  const stream=new Function(\"return (\"+raws.candidate_reviewer+\");\")()(input,candidate,checker,derivation,identity);\n  need(JSON.stringify(stream,null,2)+\"\\n\"===raws.candidate_result,\"full candidate semantic source report byte equality\");\n  need(arch.check_count===389&&stream.check_count===6676,\"unchanged actual complete review censuses\");\n  need(!stream.execution.native_compiler&&!stream.execution.native_linker&&!stream.execution.HIA_interpreter&&!stream.execution.Python&&!stream.execution.Torch,\"source-only execution boundary\");\n  return{schema:\"heptatorch.linker-image16.object-streamed-complete-replay.v1\",status:\"PASS_COMPLETE_FIXED_SOURCE_AND_CANDIDATE_SOURCE_REPLAY_ONLY\",dependencies:Object.fromEntries(entries.map(([key,pin])=>[key,{...pin,complete_raw_received:true}])),complete_generator_result_identity:identity(raws.source_candidate),complete_architecture_result_identity:identity(raws.architecture_result),complete_candidate_result_identity:identity(raws.candidate_result),architecture_checks:arch.check_count,candidate_checks:stream.check_count,candidate_source:candidate.candidate,all_42_unchanged_functions:42,complete_architecture_result:arch,complete_candidate_result:stream,execution:{hosted_JS_source_checks:true,Python:false,HIA_interpreter:false,native_compiler:false,native_linker:false,Torch:false},qualification:\"HOLD_PENDING_NEW_PROFILE_NATIVE_VALIDATION\"};\n }};\n}",
+  "dependencies": {
+    "fixed_input": {
+      "blob": "ab391f25099e6de9556976356f37bbc2724a1564",
+      "bytes": 1381059,
+      "sha256": "b50a1663d0281cfe88dec369f994cc4adbda255cc302f9d2fbb52198ecaf9575"
+    },
+    "source_candidate": {
+      "blob": "0fa48833cbd56ed564efa72cebd89383b6969c0e",
+      "bytes": 470110,
+      "sha256": "526dfc3926c071c3f379245182cb0d5cde43fbf267fe54dc7287f7c3de668d9a"
+    },
+    "generator": {
+      "blob": "42b8e84aa82e7893df1a50297d5d2abf97fa08fa",
+      "bytes": 12017,
+      "sha256": "2b46144a3e77d7f94bfd45ce4a891f64dbb15aae34fa5fc46e810e278cf2bb59"
+    },
+    "original_checker": {
+      "blob": "99eb95a191c183693316ed8438b7aedd18c7667c",
+      "bytes": 25038,
+      "sha256": "cc90cdf477ada76300732445ef80e5ab92ef198a4c7efe5d6090c0431bd917a8"
+    },
+    "isolated_checker_derivation": {
+      "blob": "219642ae3f2ba11b582ca3c6cb965eed4219e277",
+      "bytes": 12473,
+      "sha256": "930d3aa4e328ff05ed44127843ea6a0a378c3ad5ed650413b583441098eeabf2"
+    },
+    "architecture_reviewer": {
+      "blob": "2f61b3706695b19f49a634f6b809971f21d4d302",
+      "bytes": 25533,
+      "sha256": "36ca2751c089f5b69df08689501d0433c7dc203bc48318f6875c652a6f000501"
+    },
+    "architecture_result": {
+      "blob": "b3ef6cde6fd8c576b397e80ecb84088aaaff4c64",
+      "bytes": 407520,
+      "sha256": "218fa263f240c2220fe4282ca87ee66485acdbe8d09ab2942e68dd200cf3eaa0"
+    },
+    "candidate_reviewer": {
+      "blob": "32d69cebcfd2beb48774b3fdc13ccd7325302ec4",
+      "bytes": 22924,
+      "sha256": "e50e5d70e9177945dec7abe7f5ffb28510558e226ded0030521c236e8eaac08e"
+    },
+    "candidate_result": {
+      "blob": "4aaebe9bd2a0497e94fedc9b72c1d42ca6d0c728",
+      "bytes": 1847296,
+      "sha256": "065267f923a4eafaf5223f2a2fee60a3b54c947e9ae158ba2c47f1acf780c960"
+    },
+    "candidate_HIA": {
+      "blob": "0daadb95a22b40f078cb946ed7bdcb1ad957c383",
+      "bytes": 310378,
+      "sha256": "d3f1fb0d584b07e3a4406082268e04597a4a83aa914743c57858ef282896924b"
+    },
+    "composer": {
+      "blob": "77c2716cbee898e3f14f11c4335b5bacea6e8c99",
+      "bytes": 6551,
+      "sha256": "f438b1138165a1b57491e38fc43ff3b86b3b9de8cec24d66ee15a9c499b17ae5"
+    },
+    "contract": {
+      "blob": "c32b96c450a840a559ece7bbdb3064c96076eb38",
+      "bytes": 4011,
+      "sha256": "deb1e81fefc88d30f1010dd6a75e41bfb0aaa219dcfa48124c23ed5e94d477e3"
+    },
+    "readme": {
+      "blob": "6559481e76343f2fdf1238f0c1c5867ea1174e32",
+      "bytes": 8111,
+      "sha256": "1def6aa674ddba5d62f08186b911fcebce70038a5d622fc1facf213a4db7203f"
+    }
+  },
+  "historical_review_refusals": {
+    "architecture_manifest_identity": {
+      "blob": "78b50dcbe702cea0fd1ba0bc75e990acb45416f0",
+      "bytes": 54049,
+      "sha256": "c30f1425437dc1693e368b792c073b14c6b271748598db3b2cb1f3ca033a20fe"
+    },
+    "aggregate_parser_rejects_module_exports": {
+      "blob": "1c4e2c697f21148b7d349774c5b6dbb319f6c006",
+      "bytes": 409,
+      "sha256": "fdcf531f56117aefd2260c9118ad96f7f76781d5e9a35099ee212c795d35a7ac"
+    },
+    "source_reviewer_carrier_normalization": {
+      "blob": "e426940de4370653a0d50b880cea96e01248f990",
+      "bytes": 72365,
+      "sha256": "6f517618e46cbece6d2f8611202df4e85f6927e53e970ca99c1026ac52971261"
+    }
+  },
+  "publication_namespaces": {
+    "candidate": "tools/current_runtime/linker_image16_object_stream_v1",
+    "source_review": "reports/linker_image16_object_stream_v1/source-v1",
+    "fixed_architecture": "reports/main_ordinary3722_partition_v1/fixed-linker-architecture-v1"
+  },
+  "capacity_route": "Two passes with unchanged per-object 32768-row table; complete first pass before any output; explicit whole-request count bound; exact old module-DAG and stack gates preserved",
+  "native_actions_executed": false,
+  "old_profile_or_refs_modified": false,
+  "qualification": "HOLD_PENDING_NEW_PROFILE_NATIVE_VALIDATION",
+  "actual_complete_replay_result": {
+    "blob": "37be02babddbb92866cd5af89d8b0da4b97faf08",
+    "bytes": 2460500,
+    "sha256": "95fdfe9ac3084b932ae146664b30fe527d945a9d1410569e7850f883ec9b9e24"
+  },
+  "complete_publication_files_except_this_capsule": [
+    {
+      "path": "reports/main_ordinary3722_partition_v1/fixed-linker-architecture-v1/input.json",
+      "blob": "ab391f25099e6de9556976356f37bbc2724a1564",
+      "bytes": 1381059,
+      "sha256": "b50a1663d0281cfe88dec369f994cc4adbda255cc302f9d2fbb52198ecaf9575"
+    },
+    {
+      "path": "reports/main_ordinary3722_partition_v1/fixed-linker-architecture-v1/identity.js",
+      "blob": "b941e0e007540b1c2e7e4badf2867f0d30449de3",
+      "bytes": 2494,
+      "sha256": "df6157fb5c58533df8e1d3212c5b3d78f74c41ca80e0397bb9f048e261906565"
+    },
+    {
+      "path": "reports/main_ordinary3722_partition_v1/fixed-linker-architecture-v1/review.js",
+      "blob": "2f61b3706695b19f49a634f6b809971f21d4d302",
+      "bytes": 25533,
+      "sha256": "36ca2751c089f5b69df08689501d0433c7dc203bc48318f6875c652a6f000501"
+    },
+    {
+      "path": "reports/main_ordinary3722_partition_v1/fixed-linker-architecture-v1/report.json",
+      "blob": "b3ef6cde6fd8c576b397e80ecb84088aaaff4c64",
+      "bytes": 407520,
+      "sha256": "218fa263f240c2220fe4282ca87ee66485acdbe8d09ab2942e68dd200cf3eaa0"
+    },
+    {
+      "path": "reports/main_ordinary3722_partition_v1/fixed-linker-architecture-v1/reviewer-correction.json",
+      "blob": "78b50dcbe702cea0fd1ba0bc75e990acb45416f0",
+      "bytes": 54049,
+      "sha256": "c30f1425437dc1693e368b792c073b14c6b271748598db3b2cb1f3ca033a20fe"
+    },
+    {
+      "path": "reports/main_ordinary3722_partition_v1/fixed-linker-architecture-v1/README.md",
+      "blob": "7e6eda16c9e780f7b83f25da382b3fadc66a6902",
+      "bytes": 2885,
+      "sha256": "81f8ac7df6b21c6a464f3c09412abe1701a6140eca1ff2fc7922a521b96cf0cd"
+    },
+    {
+      "path": "tools/current_runtime/linker_image16_object_stream_v1/candidate.hepta",
+      "blob": "0daadb95a22b40f078cb946ed7bdcb1ad957c383",
+      "bytes": 310378,
+      "sha256": "d3f1fb0d584b07e3a4406082268e04597a4a83aa914743c57858ef282896924b"
+    },
+    {
+      "path": "tools/current_runtime/linker_image16_object_stream_v1/compose.py",
+      "blob": "77c2716cbee898e3f14f11c4335b5bacea6e8c99",
+      "bytes": 6551,
+      "sha256": "f438b1138165a1b57491e38fc43ff3b86b3b9de8cec24d66ee15a9c499b17ae5"
+    },
+    {
+      "path": "tools/current_runtime/linker_image16_object_stream_v1/contract.json",
+      "blob": "c32b96c450a840a559ece7bbdb3064c96076eb38",
+      "bytes": 4011,
+      "sha256": "deb1e81fefc88d30f1010dd6a75e41bfb0aaa219dcfa48124c23ed5e94d477e3"
+    },
+    {
+      "path": "tools/current_runtime/linker_image16_object_stream_v1/README.md",
+      "blob": "6559481e76343f2fdf1238f0c1c5867ea1174e32",
+      "bytes": 8111,
+      "sha256": "1def6aa674ddba5d62f08186b911fcebce70038a5d622fc1facf213a4db7203f"
+    },
+    {
+      "path": "reports/linker_image16_object_stream_v1/source-v1/complete-source-candidate.json",
+      "blob": "0fa48833cbd56ed564efa72cebd89383b6969c0e",
+      "bytes": 470110,
+      "sha256": "526dfc3926c071c3f379245182cb0d5cde43fbf267fe54dc7287f7c3de668d9a"
+    },
+    {
+      "path": "reports/linker_image16_object_stream_v1/source-v1/derive.js",
+      "blob": "42b8e84aa82e7893df1a50297d5d2abf97fa08fa",
+      "bytes": 12017,
+      "sha256": "2b46144a3e77d7f94bfd45ce4a891f64dbb15aae34fa5fc46e810e278cf2bb59"
+    },
+    {
+      "path": "reports/linker_image16_object_stream_v1/source-v1/review.js",
+      "blob": "32d69cebcfd2beb48774b3fdc13ccd7325302ec4",
+      "bytes": 22924,
+      "sha256": "e50e5d70e9177945dec7abe7f5ffb28510558e226ded0030521c236e8eaac08e"
+    },
+    {
+      "path": "reports/linker_image16_object_stream_v1/source-v1/review.json",
+      "blob": "4aaebe9bd2a0497e94fedc9b72c1d42ca6d0c728",
+      "bytes": 1847296,
+      "sha256": "065267f923a4eafaf5223f2a2fee60a3b54c947e9ae158ba2c47f1acf780c960"
+    },
+    {
+      "path": "reports/linker_image16_object_stream_v1/source-v1/original-source-parser-and-typed-checker.json",
+      "blob": "99eb95a191c183693316ed8438b7aedd18c7667c",
+      "bytes": 25038,
+      "sha256": "cc90cdf477ada76300732445ef80e5ab92ef198a4c7efe5d6090c0431bd917a8"
+    },
+    {
+      "path": "reports/linker_image16_object_stream_v1/source-v1/isolated-checker-derivation.json",
+      "blob": "219642ae3f2ba11b582ca3c6cb965eed4219e277",
+      "bytes": 12473,
+      "sha256": "930d3aa4e328ff05ed44127843ea6a0a378c3ad5ed650413b583441098eeabf2"
+    },
+    {
+      "path": "reports/linker_image16_object_stream_v1/source-v1/initial-module-parser-refusal.json",
+      "blob": "1c4e2c697f21148b7d349774c5b6dbb319f6c006",
+      "bytes": 409,
+      "sha256": "fdcf531f56117aefd2260c9118ad96f7f76781d5e9a35099ee212c795d35a7ac"
+    },
+    {
+      "path": "reports/linker_image16_object_stream_v1/source-v1/reviewer-correction.json",
+      "blob": "e426940de4370653a0d50b880cea96e01248f990",
+      "bytes": 72365,
+      "sha256": "6f517618e46cbece6d2f8611202df4e85f6927e53e970ca99c1026ac52971261"
+    },
+    {
+      "path": "reports/linker_image16_object_stream_v1/source-v1/replay.js",
+      "blob": "da68073776b39b69c69fcc340d224afe36ad0883",
+      "bytes": 3408,
+      "sha256": "75396bfde29dd48e3e6ee1b79002bc3956497c5b787a05c72b511d5669842b55"
+    },
+    {
+      "path": "reports/linker_image16_object_stream_v1/source-v1/replay-inputs.json",
+      "blob": "cd7d12f621437f0e7ced047803eb97a5c17eda84",
+      "bytes": 2405,
+      "sha256": "8af71be791b65a6b30e82bec756297518b54571b133b0f5c91a77db7730b1dd3"
+    },
+    {
+      "path": "reports/linker_image16_object_stream_v1/source-v1/complete-replay-result.json",
+      "blob": "37be02babddbb92866cd5af89d8b0da4b97faf08",
+      "bytes": 2460500,
+      "sha256": "95fdfe9ac3084b932ae146664b30fe527d945a9d1410569e7850f883ec9b9e24"
+    }
+  ]
+}
