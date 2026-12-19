@@ -1,0 +1,468 @@
+{
+  "schema": "retainedfreed57.portable-six-input-adapter.complete-source-package.v1",
+  "status": "SOURCE_REVIEW_PASS_NOT_EXECUTED",
+  "namespace": "tools/current_runtime/retained_freed57_literal_owner_portable_v1/",
+  "complete_driver": "\"use strict\";\n// Portable filesystem adapter. The six frozen source inputs and execution wrapper\n// are unchanged. This file does not resume from a captured Owner or run native code.\nconst fs = require(\"node:fs/promises\");\nconst path = require(\"node:path\");\nconst crypto = require(\"node:crypto\");\nconst BINDINGS = {\n  \"schema\": \"retainedfreed57.portable-six-inputs.v1\",\n  \"candidate_publication\": \"da81643e8d434088d0860efbd09c96bdebb9b9b4\",\n  \"preparation\": {\n    \"file\": \"preparation.json\",\n    \"blob\": \"07349f2c859c62d58459dc9a146340dd5fc46af2\",\n    \"bytes\": 563339,\n    \"sha256\": \"9352afd7e8069544fb3778f11b479a657cfc97f5ec92a4224350ced472700796\"\n  },\n  \"wrapper\": {\n    \"file\": \"execution-wrapper.js\",\n    \"blob\": \"2c9966286445414a6b780160cf529c03d0c8fc2d\",\n    \"bytes\": 5053,\n    \"sha256\": \"1a3c7ccc5322de40c86a872d389ac6e737dddedb74b9b7f633c4a923d70a34e6\"\n  },\n  \"parts\": [\n    {\n      \"file\": \"aggregate.part-0.hepta\",\n      \"part\": 0,\n      \"blob\": \"9247c69f66af1cae235281a1ccf8b30f92a98bef\",\n      \"bytes\": 3000000,\n      \"sha256\": \"a3f875c4878f186a847450032bc06dbd7bbcecdd160b8fc3de4f33f2176528c7\"\n    },\n    {\n      \"file\": \"aggregate.part-1.hepta\",\n      \"part\": 1,\n      \"blob\": \"570f042c3786ceeb636644ae4138a0b6e1a2d0a4\",\n      \"bytes\": 3000000,\n      \"sha256\": \"7060fa941d4cd2891ada77579bd4ebbce8cb225179509e1e03ad4aa2d521a1c9\"\n    },\n    {\n      \"file\": \"aggregate.part-2.hepta\",\n      \"part\": 2,\n      \"blob\": \"8eaa4a6875ab374d68907969bf80488d456278a4\",\n      \"bytes\": 3000000,\n      \"sha256\": \"d087437100b32d5cd203eac8a42ce13d171a847188395e2bb787bb8b886666e6\"\n    },\n    {\n      \"file\": \"aggregate.part-3.hepta\",\n      \"part\": 3,\n      \"blob\": \"c78ddeb8e2c47123c647fcbbe61882f4aa96c917\",\n      \"bytes\": 2298351,\n      \"sha256\": \"2112dbce80b5c05e724b7a50c42a51a2a23b076f689b627656ba91f3a1649671\"\n    }\n  ],\n  \"source\": {\n    \"bytes\": 11298351,\n    \"sha256\": \"c8e33d5cdd7e8029aeaf481ece43ff41af1aeed19c17dc16c3af2c95f030e2fc\"\n  },\n  \"Owner\": {\n    \"bytes\": 23247,\n    \"sha256\": \"4e0ee386d17eb8fcc08a1549cc14131a666be8dc9aea0fba987eff9e2796119d\"\n  },\n  \"runner\": {\n    \"bytes\": 24281,\n    \"sha256\": \"187b99b58bd71801bee44cbc0f5d19f37bb2bbaed9b831a82c6d39eddb9d1abf\"\n  },\n  \"numeric_engine\": {\n    \"bytes\": 7993,\n    \"sha256\": \"9a9237cd7d69b5d92a6d0a1e8016bb6d2be1c2cb66e89b59753a8a906749688e\"\n  },\n  \"Owner_interpreter\": {\n    \"bytes\": 13638,\n    \"sha256\": \"c8dd22ee70a808834733e24294234d5cb80f3ea7f66972d3aa68892e15c6f242\"\n  },\n  \"fixture\": {\n    \"bytes\": 5506,\n    \"sha256\": \"e1f8315e1bc9e79342e921c4ef216fd586c6626854a2641adeed765dd35b972e\"\n  }\n};\n\nfunction need(ok, message) { if (!ok) throw new Error(\"portable retained57: \" + message); }\nfunction pin(raw) {\n  const bytes = typeof raw === \"string\" ? Buffer.from(raw, \"utf8\") : raw;\n  return {bytes: bytes.length, sha256: crypto.createHash(\"sha256\").update(bytes).digest(\"hex\")};\n}\nfunction same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }\nfunction errorView(error) {\n  return {name: error.name || \"Error\", message: String(error.message || error),\n    code: error.code === undefined ? null : String(error.code),\n    stack: typeof error.stack === \"string\" ? error.stack : null};\n}\nfunction losslessText(bytes, label) {\n  const raw = bytes.toString(\"utf8\");\n  need(Buffer.from(raw, \"utf8\").equals(bytes), \"complete valid UTF-8: \" + label);\n  return raw;\n}\nfunction parseArguments(argv) {\n  const options = {};\n  for (let i = 0; i < argv.length; i++) {\n    const key = argv[i];\n    need(key === \"--input-root\" || key === \"--output\", \"unknown argument \" + key);\n    need(options[key] === undefined && i + 1 < argv.length, \"duplicate/missing argument \" + key);\n    options[key] = argv[++i];\n    need(options[key].length > 0, \"empty argument \" + key);\n  }\n  need(options[\"--input-root\"] && options[\"--output\"], \"require --input-root and --output\");\n  return {inputRoot: path.resolve(options[\"--input-root\"]), outputRoot: path.resolve(options[\"--output\"])};\n}\nasync function readExactInput(inputRoot, entry) {\n  need(/^[A-Za-z0-9._-]+$/.test(entry.file), \"fixed input basename\");\n  const filename = path.join(inputRoot, entry.file);\n  const stat = await fs.lstat(filename);\n  need(stat.isFile() && !stat.isSymbolicLink() && stat.size === entry.bytes,\n    \"regular exact-size input \" + entry.file);\n  const bytes = await fs.readFile(filename);\n  need(same(pin(bytes), {bytes: entry.bytes, sha256: entry.sha256}),\n    \"whole immutable input SHA \" + entry.file);\n  return losslessText(bytes, entry.file);\n}\nasync function createLocalStore(outputRoot) {\n  // mkdir is exclusive: never use a prior execution directory and never resume.\n  await fs.mkdir(outputRoot, {recursive: false});\n  await fs.mkdir(path.join(outputRoot, \"objects\"));\n  await fs.mkdir(path.join(outputRoot, \"partial-writes\"));\n  const journal = await fs.open(path.join(outputRoot, \"io-journal.jsonl\"), \"wx\");\n  const attempts = [], publications = [];\n  let serial = 0, journalClosed = false;\n  async function record(row) {\n    const complete = {ordinal: attempts.length, ...row};\n    attempts.push(complete);\n    await journal.writeFile(JSON.stringify(complete) + \"\\n\", \"utf8\");\n    await journal.sync();\n  }\n  async function one(raw, label) {\n    need(typeof raw === \"string\", \"whole raw string for local archive\");\n    const bytes = Buffer.from(raw, \"utf8\"), identity = pin(bytes);\n    need(losslessText(bytes, label) === raw, \"lossless source serialization \" + label);\n    const filename = identity.sha256 + \".utf8\";\n    const relative = \"objects/\" + filename, target = path.join(outputRoot, relative);\n    const temporary = path.join(outputRoot, \"partial-writes\", String(serial++) + \".partial\");\n    let handle = null;\n    try {\n      handle = await fs.open(temporary, \"wx\");\n      await handle.writeFile(bytes);\n      await handle.sync();\n      await handle.close(); handle = null;\n      try {\n        // Hard-link creation is exclusive. Existing same-hash objects are accepted\n        // only after complete readback equality; an incomplete temporary file is\n        // retained on failure, never advertised as a complete object.\n        await fs.link(temporary, target);\n      } catch (error) {\n        if (error.code !== \"EEXIST\") throw error;\n      }\n      const stat = await fs.lstat(target);\n      need(stat.isFile() && !stat.isSymbolicLink() && stat.size === identity.bytes,\n        \"complete regular local object \" + label);\n      const readback = await fs.readFile(target);\n      need(readback.equals(bytes) && same(pin(readback), identity),\n        \"complete local object readback \" + label);\n      await record({label, operation: \"write-fsync-exclusive-link-whole-readback\",\n        status: \"FULL_BYTES_EQUAL\", relative_path: relative, ...identity});\n      await fs.unlink(temporary);\n      return {storage: \"local_file\", relative_path: relative, ...identity,\n        whole_readback: true, published_to_git: false};\n    } catch (error) {\n      if (handle) { try { await handle.close(); } catch (_) {} }\n      try { await record({label, operation: \"write-or-readback\", status: \"FAILED\",\n        identity, temporary_relative_path: path.relative(outputRoot, temporary),\n        complete_error: errorView(error)}); } catch (journalError) {\n        process.stderr.write(JSON.stringify({status: \"JOURNAL_WRITE_FAILED\",\n          original_error: errorView(error), journal_error: errorView(journalError)}) + \"\\n\");\n      }\n      throw error;\n    }\n  }\n  async function freezeRaw(raw, label) {\n    const whole = pin(raw), step = /^[\\x00-\\x7f]*$/.test(raw) ? 3000000 : 900000;\n    if (raw.length <= step) {\n      const locator = await one(raw, label);\n      publications.push({label, locator});\n      return locator;\n    }\n    const parts = [];\n    let start = 0, covered = 0;\n    while (start < raw.length) {\n      let end = Math.min(start + step, raw.length);\n      if (end < raw.length && raw.charCodeAt(end - 1) >= 0xd800 &&\n          raw.charCodeAt(end - 1) <= 0xdbff) end--;\n      const part = await one(raw.slice(start, end), label + \":part\" + parts.length);\n      parts.push({part: parts.length, relative_path: part.relative_path,\n        start_byte: covered, end_byte: covered + part.bytes,\n        start_utf16: start, end_utf16: end, bytes: part.bytes,\n        sha256: part.sha256, whole_readback: true});\n      covered += part.bytes; start = end;\n    }\n    need(covered === whole.bytes, \"complete ordered local byte coverage\");\n    const index = {schema: \"heptatorch.complete-ordered-local-raw-parts.v1\",\n      label, whole, parts,\n      raw_join: \"Concatenate all complete raw UTF-8 parts in ordinal order with no separator.\",\n      whole_readback: true, published_to_git: false};\n    const indexLocator = await one(JSON.stringify(index, null, 2) + \"\\n\", label + \":index\");\n    const locator = {storage: \"local_files\", index: indexLocator, whole, parts,\n      whole_readback: true, published_to_git: false};\n    publications.push({label, locator});\n    return locator;\n  }\n  async function close() {\n    if (!journalClosed) { await journal.sync(); await journal.close(); journalClosed = true; }\n  }\n  return {one, freezeRaw, close, attempts, publications};\n}\nasync function main() {\n  const argv = process.argv.slice(2);\n  if (argv.length === 1 && argv[0] === \"--help\") {\n    process.stdout.write(\"node run.cjs --input-root PATH/inputs --output NEW_DIRECTORY\\n\");\n    return;\n  }\n  const {inputRoot, outputRoot} = parseArguments(argv);\n  const rootStat = await fs.lstat(inputRoot);\n  need(rootStat.isDirectory() && !rootStat.isSymbolicLink(), \"regular input root\");\n  need(inputRoot !== outputRoot && !inputRoot.startsWith(outputRoot + path.sep) &&\n    !outputRoot.startsWith(inputRoot + path.sep), \"separate input and new output directories\");\n  const entries = [BINDINGS.preparation, BINDINGS.wrapper, ...BINDINGS.parts];\n  need(entries.length === 6 && new Set(entries.map(x => x.file)).size === 6 &&\n    new Set(entries.map(x => x.blob)).size === 6, \"exact six immutable inputs\");\n  // Read the two small inputs now. The unchanged wrapper requests each complete\n  // aggregate part through readBlobRawString and performs its original full parse.\n  const preparationRaw = await readExactInput(inputRoot, BINDINGS.preparation);\n  const wrapperRaw = await readExactInput(inputRoot, BINDINGS.wrapper);\n  const packet = JSON.parse(preparationRaw);\n  const originalIdentity = new Function(packet.complete_identity_utility)().identity;\n  need(same(originalIdentity(preparationRaw), pin(preparationRaw)) &&\n    same(originalIdentity(wrapperRaw), pin(wrapperRaw)), \"original identity bootstrap\");\n  need(same(originalIdentity(packet.complete_candidate_Owner), BINDINGS.Owner) &&\n    same(originalIdentity(packet.complete_runner), BINDINGS.runner) &&\n    same(originalIdentity(packet.complete_original_core_engine), BINDINGS.numeric_engine) &&\n    same(originalIdentity(packet.complete_owner_interpreter), BINDINGS.Owner_interpreter) &&\n    same(originalIdentity(JSON.stringify(packet.complete_fixture)), BINDINGS.fixture),\n    \"unchanged candidate Owner/runner/engine/interpreter/fixture\");\n  need(same(packet.complete_candidate_source_index.source, BINDINGS.source) &&\n    packet.complete_candidate_source_index.parts.length === 4, \"fixed complete source index\");\n  for (let i = 0; i < 4; i++) {\n    const expected = BINDINGS.parts[i], actual = packet.complete_candidate_source_index.parts[i];\n    need(actual.part === i && expected.part === i && actual.blob === expected.blob &&\n      actual.bytes === expected.bytes && actual.sha256 === expected.sha256, \"source part \" + i);\n  }\n  const partsByBlob = new Map(BINDINGS.parts.map(x => [x.blob, x]));\n  const requested = [];\n  const archive = await createLocalStore(outputRoot);\n  let executed = false, exitFailure = false;\n  try {\n    const context = await archive.one(JSON.stringify({\n      schema: \"retainedfreed57.portable-local-source-context.v1\",\n      status: \"START_NOT_RESULT\", created_UTC: new Date().toISOString(),\n      process: {version: process.version, versions: process.versions,\n        platform: process.platform, arch: process.arch, argv: process.argv},\n      exact_six_inputs: BINDINGS, input_root: inputRoot,\n      output_root: outputRoot, resume: false, injected_Owner: false,\n      boundary: \"Hosted source interpretation using unchanged HIA/Owner/runner/engine. No native, Python, or Torch execution.\"\n    }, null, 2) + \"\\n\", \"portable-context\");\n    const result = await new Function(\"return (\" + wrapperRaw + \");\")()({\n      packet,\n      preparation_locator: {blob: BINDINGS.preparation.blob, bytes: BINDINGS.preparation.bytes,\n        sha256: BINDINGS.preparation.sha256},\n      wrapper_locator: {blob: BINDINGS.wrapper.blob, bytes: BINDINGS.wrapper.bytes,\n        sha256: BINDINGS.wrapper.sha256},\n      readBlobRawString: async blob => {\n        const entry = partsByBlob.get(blob);\n        need(entry && requested.length < 4 && entry.part === requested.length,\n          \"unchanged wrapper exact ordered four-part read\");\n        const raw = await readExactInput(inputRoot, entry);\n        need(same(originalIdentity(raw), {bytes: entry.bytes, sha256: entry.sha256}),\n          \"original complete-part identity\");\n        requested.push(blob);\n        return raw;\n      },\n      freezeRaw: async (raw, label) => {\n        if (label === \"final\") {\n          const envelope = JSON.parse(raw);\n          const status = envelope.complete_report && envelope.complete_report.status;\n          exitFailure = status !== \"PASS_FINITE_LITERAL_OWNER_SOURCE_REGRESSION\";\n        }\n        return archive.freezeRaw(raw, label);\n      },\n      notifyProgress: value => process.stdout.write(JSON.stringify({source_progress: value}) + \"\\n\")\n    });\n    executed = true;\n    need(requested.length === 4, \"all four complete source parts consumed exactly once\");\n    const complete = await archive.one(JSON.stringify({\n      schema: \"retainedfreed57.portable-local-complete-result-locators.v1\",\n      status: exitFailure ? \"SOURCE_EXECUTION_FAILED_COMPLETE_RESULT_PRESERVED\" :\n        \"COMPLETE_SOURCE_EXECUTION_PASS_NATIVE_PENDING\",\n      portable_context: context, exact_six_inputs: BINDINGS, result,\n      complete_publications: archive.publications,\n      no_Owner_snapshot_resume: true, native: false, Python: false, Torch: false\n    }, null, 2) + \"\\n\", \"portable-result-locators\");\n    process.stdout.write(JSON.stringify({complete_result: complete, exit_failure: exitFailure}) + \"\\n\");\n    if (exitFailure) process.exitCode = 1;\n  } catch (error) {\n    const failure = {schema: \"retainedfreed57.portable-local-adapter-failure.v1\",\n      status: \"ADAPTER_FAILED_NO_PASS\", complete_error: errorView(error),\n      unchanged_wrapper_returned: executed, requested_source_parts: requested,\n      complete_successful_publications: archive.publications,\n      exact_six_inputs: BINDINGS, native: false, Torch: false};\n    try {\n      const locator = await archive.one(JSON.stringify(failure, null, 2) + \"\\n\", \"portable-adapter-failure\");\n      process.stderr.write(JSON.stringify({adapter_failure: locator}) + \"\\n\");\n    } catch (preservationError) {\n      process.stderr.write(JSON.stringify({unpreserved_adapter_failure: failure,\n        preservation_error: errorView(preservationError)}) + \"\\n\");\n    }\n    process.exitCode = 1;\n  } finally {\n    await archive.close();\n  }\n}\nif (require.main === module) {\n  main().catch(error => {\n    process.stderr.write(JSON.stringify({status: \"PORTABLE_START_OR_CLOSE_FAILED_NO_PASS\",\n      complete_error: errorView(error)}) + \"\\n\");\n    process.exitCode = 1;\n  });\n}\n",
+  "complete_template": "\"use strict\";\n// Portable filesystem adapter. The six frozen source inputs and execution wrapper\n// are unchanged. This file does not resume from a captured Owner or run native code.\nconst fs = require(\"node:fs/promises\");\nconst path = require(\"node:path\");\nconst crypto = require(\"node:crypto\");\nconst BINDINGS = __PINNED_INPUT_BINDINGS__;\n\nfunction need(ok, message) { if (!ok) throw new Error(\"portable retained57: \" + message); }\nfunction pin(raw) {\n  const bytes = typeof raw === \"string\" ? Buffer.from(raw, \"utf8\") : raw;\n  return {bytes: bytes.length, sha256: crypto.createHash(\"sha256\").update(bytes).digest(\"hex\")};\n}\nfunction same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }\nfunction errorView(error) {\n  return {name: error.name || \"Error\", message: String(error.message || error),\n    code: error.code === undefined ? null : String(error.code),\n    stack: typeof error.stack === \"string\" ? error.stack : null};\n}\nfunction losslessText(bytes, label) {\n  const raw = bytes.toString(\"utf8\");\n  need(Buffer.from(raw, \"utf8\").equals(bytes), \"complete valid UTF-8: \" + label);\n  return raw;\n}\nfunction parseArguments(argv) {\n  const options = {};\n  for (let i = 0; i < argv.length; i++) {\n    const key = argv[i];\n    need(key === \"--input-root\" || key === \"--output\", \"unknown argument \" + key);\n    need(options[key] === undefined && i + 1 < argv.length, \"duplicate/missing argument \" + key);\n    options[key] = argv[++i];\n    need(options[key].length > 0, \"empty argument \" + key);\n  }\n  need(options[\"--input-root\"] && options[\"--output\"], \"require --input-root and --output\");\n  return {inputRoot: path.resolve(options[\"--input-root\"]), outputRoot: path.resolve(options[\"--output\"])};\n}\nasync function readExactInput(inputRoot, entry) {\n  need(/^[A-Za-z0-9._-]+$/.test(entry.file), \"fixed input basename\");\n  const filename = path.join(inputRoot, entry.file);\n  const stat = await fs.lstat(filename);\n  need(stat.isFile() && !stat.isSymbolicLink() && stat.size === entry.bytes,\n    \"regular exact-size input \" + entry.file);\n  const bytes = await fs.readFile(filename);\n  need(same(pin(bytes), {bytes: entry.bytes, sha256: entry.sha256}),\n    \"whole immutable input SHA \" + entry.file);\n  return losslessText(bytes, entry.file);\n}\nasync function createLocalStore(outputRoot) {\n  // mkdir is exclusive: never use a prior execution directory and never resume.\n  await fs.mkdir(outputRoot, {recursive: false});\n  await fs.mkdir(path.join(outputRoot, \"objects\"));\n  await fs.mkdir(path.join(outputRoot, \"partial-writes\"));\n  const journal = await fs.open(path.join(outputRoot, \"io-journal.jsonl\"), \"wx\");\n  const attempts = [], publications = [];\n  let serial = 0, journalClosed = false;\n  async function record(row) {\n    const complete = {ordinal: attempts.length, ...row};\n    attempts.push(complete);\n    await journal.writeFile(JSON.stringify(complete) + \"\\n\", \"utf8\");\n    await journal.sync();\n  }\n  async function one(raw, label) {\n    need(typeof raw === \"string\", \"whole raw string for local archive\");\n    const bytes = Buffer.from(raw, \"utf8\"), identity = pin(bytes);\n    need(losslessText(bytes, label) === raw, \"lossless source serialization \" + label);\n    const filename = identity.sha256 + \".utf8\";\n    const relative = \"objects/\" + filename, target = path.join(outputRoot, relative);\n    const temporary = path.join(outputRoot, \"partial-writes\", String(serial++) + \".partial\");\n    let handle = null;\n    try {\n      handle = await fs.open(temporary, \"wx\");\n      await handle.writeFile(bytes);\n      await handle.sync();\n      await handle.close(); handle = null;\n      try {\n        // Hard-link creation is exclusive. Existing same-hash objects are accepted\n        // only after complete readback equality; an incomplete temporary file is\n        // retained on failure, never advertised as a complete object.\n        await fs.link(temporary, target);\n      } catch (error) {\n        if (error.code !== \"EEXIST\") throw error;\n      }\n      const stat = await fs.lstat(target);\n      need(stat.isFile() && !stat.isSymbolicLink() && stat.size === identity.bytes,\n        \"complete regular local object \" + label);\n      const readback = await fs.readFile(target);\n      need(readback.equals(bytes) && same(pin(readback), identity),\n        \"complete local object readback \" + label);\n      await record({label, operation: \"write-fsync-exclusive-link-whole-readback\",\n        status: \"FULL_BYTES_EQUAL\", relative_path: relative, ...identity});\n      await fs.unlink(temporary);\n      return {storage: \"local_file\", relative_path: relative, ...identity,\n        whole_readback: true, published_to_git: false};\n    } catch (error) {\n      if (handle) { try { await handle.close(); } catch (_) {} }\n      try { await record({label, operation: \"write-or-readback\", status: \"FAILED\",\n        identity, temporary_relative_path: path.relative(outputRoot, temporary),\n        complete_error: errorView(error)}); } catch (journalError) {\n        process.stderr.write(JSON.stringify({status: \"JOURNAL_WRITE_FAILED\",\n          original_error: errorView(error), journal_error: errorView(journalError)}) + \"\\n\");\n      }\n      throw error;\n    }\n  }\n  async function freezeRaw(raw, label) {\n    const whole = pin(raw), step = /^[\\x00-\\x7f]*$/.test(raw) ? 3000000 : 900000;\n    if (raw.length <= step) {\n      const locator = await one(raw, label);\n      publications.push({label, locator});\n      return locator;\n    }\n    const parts = [];\n    let start = 0, covered = 0;\n    while (start < raw.length) {\n      let end = Math.min(start + step, raw.length);\n      if (end < raw.length && raw.charCodeAt(end - 1) >= 0xd800 &&\n          raw.charCodeAt(end - 1) <= 0xdbff) end--;\n      const part = await one(raw.slice(start, end), label + \":part\" + parts.length);\n      parts.push({part: parts.length, relative_path: part.relative_path,\n        start_byte: covered, end_byte: covered + part.bytes,\n        start_utf16: start, end_utf16: end, bytes: part.bytes,\n        sha256: part.sha256, whole_readback: true});\n      covered += part.bytes; start = end;\n    }\n    need(covered === whole.bytes, \"complete ordered local byte coverage\");\n    const index = {schema: \"heptatorch.complete-ordered-local-raw-parts.v1\",\n      label, whole, parts,\n      raw_join: \"Concatenate all complete raw UTF-8 parts in ordinal order with no separator.\",\n      whole_readback: true, published_to_git: false};\n    const indexLocator = await one(JSON.stringify(index, null, 2) + \"\\n\", label + \":index\");\n    const locator = {storage: \"local_files\", index: indexLocator, whole, parts,\n      whole_readback: true, published_to_git: false};\n    publications.push({label, locator});\n    return locator;\n  }\n  async function close() {\n    if (!journalClosed) { await journal.sync(); await journal.close(); journalClosed = true; }\n  }\n  return {one, freezeRaw, close, attempts, publications};\n}\nasync function main() {\n  const argv = process.argv.slice(2);\n  if (argv.length === 1 && argv[0] === \"--help\") {\n    process.stdout.write(\"node run.cjs --input-root PATH/inputs --output NEW_DIRECTORY\\n\");\n    return;\n  }\n  const {inputRoot, outputRoot} = parseArguments(argv);\n  const rootStat = await fs.lstat(inputRoot);\n  need(rootStat.isDirectory() && !rootStat.isSymbolicLink(), \"regular input root\");\n  need(inputRoot !== outputRoot && !inputRoot.startsWith(outputRoot + path.sep) &&\n    !outputRoot.startsWith(inputRoot + path.sep), \"separate input and new output directories\");\n  const entries = [BINDINGS.preparation, BINDINGS.wrapper, ...BINDINGS.parts];\n  need(entries.length === 6 && new Set(entries.map(x => x.file)).size === 6 &&\n    new Set(entries.map(x => x.blob)).size === 6, \"exact six immutable inputs\");\n  // Read the two small inputs now. The unchanged wrapper requests each complete\n  // aggregate part through readBlobRawString and performs its original full parse.\n  const preparationRaw = await readExactInput(inputRoot, BINDINGS.preparation);\n  const wrapperRaw = await readExactInput(inputRoot, BINDINGS.wrapper);\n  const packet = JSON.parse(preparationRaw);\n  const originalIdentity = new Function(packet.complete_identity_utility)().identity;\n  need(same(originalIdentity(preparationRaw), pin(preparationRaw)) &&\n    same(originalIdentity(wrapperRaw), pin(wrapperRaw)), \"original identity bootstrap\");\n  need(same(originalIdentity(packet.complete_candidate_Owner), BINDINGS.Owner) &&\n    same(originalIdentity(packet.complete_runner), BINDINGS.runner) &&\n    same(originalIdentity(packet.complete_original_core_engine), BINDINGS.numeric_engine) &&\n    same(originalIdentity(packet.complete_owner_interpreter), BINDINGS.Owner_interpreter) &&\n    same(originalIdentity(JSON.stringify(packet.complete_fixture)), BINDINGS.fixture),\n    \"unchanged candidate Owner/runner/engine/interpreter/fixture\");\n  need(same(packet.complete_candidate_source_index.source, BINDINGS.source) &&\n    packet.complete_candidate_source_index.parts.length === 4, \"fixed complete source index\");\n  for (let i = 0; i < 4; i++) {\n    const expected = BINDINGS.parts[i], actual = packet.complete_candidate_source_index.parts[i];\n    need(actual.part === i && expected.part === i && actual.blob === expected.blob &&\n      actual.bytes === expected.bytes && actual.sha256 === expected.sha256, \"source part \" + i);\n  }\n  const partsByBlob = new Map(BINDINGS.parts.map(x => [x.blob, x]));\n  const requested = [];\n  const archive = await createLocalStore(outputRoot);\n  let executed = false, exitFailure = false;\n  try {\n    const context = await archive.one(JSON.stringify({\n      schema: \"retainedfreed57.portable-local-source-context.v1\",\n      status: \"START_NOT_RESULT\", created_UTC: new Date().toISOString(),\n      process: {version: process.version, versions: process.versions,\n        platform: process.platform, arch: process.arch, argv: process.argv},\n      exact_six_inputs: BINDINGS, input_root: inputRoot,\n      output_root: outputRoot, resume: false, injected_Owner: false,\n      boundary: \"Hosted source interpretation using unchanged HIA/Owner/runner/engine. No native, Python, or Torch execution.\"\n    }, null, 2) + \"\\n\", \"portable-context\");\n    const result = await new Function(\"return (\" + wrapperRaw + \");\")()({\n      packet,\n      preparation_locator: {blob: BINDINGS.preparation.blob, bytes: BINDINGS.preparation.bytes,\n        sha256: BINDINGS.preparation.sha256},\n      wrapper_locator: {blob: BINDINGS.wrapper.blob, bytes: BINDINGS.wrapper.bytes,\n        sha256: BINDINGS.wrapper.sha256},\n      readBlobRawString: async blob => {\n        const entry = partsByBlob.get(blob);\n        need(entry && requested.length < 4 && entry.part === requested.length,\n          \"unchanged wrapper exact ordered four-part read\");\n        const raw = await readExactInput(inputRoot, entry);\n        need(same(originalIdentity(raw), {bytes: entry.bytes, sha256: entry.sha256}),\n          \"original complete-part identity\");\n        requested.push(blob);\n        return raw;\n      },\n      freezeRaw: async (raw, label) => {\n        if (label === \"final\") {\n          const envelope = JSON.parse(raw);\n          const status = envelope.complete_report && envelope.complete_report.status;\n          exitFailure = status !== \"PASS_FINITE_LITERAL_OWNER_SOURCE_REGRESSION\";\n        }\n        return archive.freezeRaw(raw, label);\n      },\n      notifyProgress: value => process.stdout.write(JSON.stringify({source_progress: value}) + \"\\n\")\n    });\n    executed = true;\n    need(requested.length === 4, \"all four complete source parts consumed exactly once\");\n    const complete = await archive.one(JSON.stringify({\n      schema: \"retainedfreed57.portable-local-complete-result-locators.v1\",\n      status: exitFailure ? \"SOURCE_EXECUTION_FAILED_COMPLETE_RESULT_PRESERVED\" :\n        \"COMPLETE_SOURCE_EXECUTION_PASS_NATIVE_PENDING\",\n      portable_context: context, exact_six_inputs: BINDINGS, result,\n      complete_publications: archive.publications,\n      no_Owner_snapshot_resume: true, native: false, Python: false, Torch: false\n    }, null, 2) + \"\\n\", \"portable-result-locators\");\n    process.stdout.write(JSON.stringify({complete_result: complete, exit_failure: exitFailure}) + \"\\n\");\n    if (exitFailure) process.exitCode = 1;\n  } catch (error) {\n    const failure = {schema: \"retainedfreed57.portable-local-adapter-failure.v1\",\n      status: \"ADAPTER_FAILED_NO_PASS\", complete_error: errorView(error),\n      unchanged_wrapper_returned: executed, requested_source_parts: requested,\n      complete_successful_publications: archive.publications,\n      exact_six_inputs: BINDINGS, native: false, Torch: false};\n    try {\n      const locator = await archive.one(JSON.stringify(failure, null, 2) + \"\\n\", \"portable-adapter-failure\");\n      process.stderr.write(JSON.stringify({adapter_failure: locator}) + \"\\n\");\n    } catch (preservationError) {\n      process.stderr.write(JSON.stringify({unpreserved_adapter_failure: failure,\n        preservation_error: errorView(preservationError)}) + \"\\n\");\n    }\n    process.exitCode = 1;\n  } finally {\n    await archive.close();\n  }\n}\nif (require.main === module) {\n  main().catch(error => {\n    process.stderr.write(JSON.stringify({status: \"PORTABLE_START_OR_CLOSE_FAILED_NO_PASS\",\n      complete_error: errorView(error)}) + \"\\n\");\n    process.exitCode = 1;\n  });\n}\n",
+  "complete_original_wrapper": "async function executeRetainedFreed57LiteralOwnerRegression(input) {\n const p=input.packet,id=new Function(p.complete_identity_utility)().identity,need=(x,m)=>{if(!x)throw Error(\"retained57 source execution binding: \"+m);},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),evaluate=code=>new Function(\"return (\"+code+\");\")();\n need(p.schema===\"retainedfreed57.literal-Owner-public-regression.preparation.v1\"&&p.status===\"SOURCE_PREPARATION_COMPLETE_EXECUTION_PENDING\",\"exact frozen preparation schema\");\n for(const[k,pin]of Object.entries(p.whole_code_identities))need(same(id(p[k]),pin),\"whole fixed code \"+k);\n need(same(id(JSON.stringify(p.complete_fixture)),p.fixture_identity),\"whole fixed fixture\");\n need(same(evaluate(p.complete_reverse_reference)(p.complete_fixture.case),p.complete_fixture.reference),\"unchanged complete mathematical reference\");\n const ix=p.complete_candidate_source_index;\n need(ix.function_count===3438&&ix.original_function_count===3434&&ix.parts.length===4,\"exact candidate census\");\n const received=[],parts=[];\n for(let ordinal=0;ordinal<4;ordinal++){\n  const part=ix.parts[ordinal];need(part.part===ordinal,\"ordered complete source parts\");\n  const raw=await input.readBlobRawString(part.blob);need(typeof raw===\"string\"&&same(id(raw),{bytes:part.bytes,sha256:part.sha256}),\"complete immutable source part\"+ordinal);\n  received.push({part:ordinal,blob:part.blob,bytes:part.bytes,sha256:part.sha256,whole_bytes_received:true});parts.push(raw);\n }\n let whole=parts.join(\"\");parts.length=0;need(same(id(whole),ix.source),\"complete candidate3438 source SHA\");\n const parser=evaluate(p.complete_source_parser)(id),parsed=parser.strictSource(whole),names=Object.keys(parsed.definitions);\n need(parsed.functions===3438&&names.length===3438,\"entire candidate parse\");\n need(same(names.slice(0,3434),ix.complete_unchanged_original_names)&&same(names.slice(3434),ix.new_functions),\"original whole function order and exact four helpers\");\n const originalPrefix=whole.slice(0,ix.parent.bytes);need(same(id(originalPrefix),ix.parent)&&same(id(whole.slice(ix.parent.bytes)),ix.helper_identity),\"exact append-only original inverse\");\n const start={schema:\"retainedfreed57.literal-Owner-source-execution.start.v1\",status:\"START_NOT_RESULT\",source:ix.source,Owner_source:id(p.complete_candidate_Owner),preparation:input.preparation_locator,execution_wrapper:input.wrapper_locator,received_complete_source_parts:received,parsed_functions:parsed.functions,original_whole_prefix_inverse:ix.parent,core_engine:id(p.complete_original_core_engine),owner_interpreter:id(p.complete_owner_interpreter),runner:id(p.complete_runner),fixture:p.fixture_identity,source_native_boundary:\"Literal candidate Owner and aggregate HIA interpreted in hosted JS; no Python, native or Torch; no Owner injection; normal public construction only.\",started_UTC:new Date().toISOString()};\n const startLocator=await input.freezeRaw(JSON.stringify(start,null,2)+\"\\n\",\"start\");\n if(input.notifyProgress)input.notifyProgress({start:startLocator,source:ix.source});\n const started=Date.now(),checkpoints=[];\n let rawResult;\n try{\n  const report=await evaluate(p.complete_runner)({definitions:parsed.definitions,source_identity:ix.source,owner_source:p.complete_candidate_Owner,engine_code:p.complete_original_core_engine,owner_interpreter_code:p.complete_owner_interpreter,identity:id,delta:evaluate(p.complete_byte_delta),capture_tensor:evaluate(p.complete_tensor_capture),query_plan:evaluate(p.complete_query_plan),empty_owner_reader:evaluate(p.complete_final_empty_Owner_reader),fixture:p.complete_fixture,onProgress:input.notifyProgress,onCheckpoint:async data=>{\n   const locator=await input.freezeRaw(JSON.stringify({schema:\"retainedfreed57.complete-in-progress-source-capture.v1\",start:startLocator,label:data.label,elapsed_ms:Date.now()-started,complete_partial_report:data.partial_report},null,2)+\"\\n\",\"checkpoint:\"+data.label);\n   checkpoints.push({label:data.label,locator});if(input.notifyProgress)input.notifyProgress({checkpoint:data.label,locator,public_frames:data.public_frames,states:data.states});\n  }});\n  rawResult=JSON.stringify({schema:\"retainedfreed57.complete-literal-Owner-source-execution.v1\",start:startLocator,preparation:input.preparation_locator,wrapper:input.wrapper_locator,elapsed_ms:Date.now()-started,complete_checkpoint_locators:checkpoints,complete_report:report},null,2)+\"\\n\";\n }catch(error){\n  rawResult=JSON.stringify({schema:\"retainedfreed57.complete-literal-Owner-source-execution.v1\",status:\"EXECUTION_WRAPPER_FAILED_NO_PASS\",start:startLocator,preparation:input.preparation_locator,wrapper:input.wrapper_locator,elapsed_ms:Date.now()-started,complete_checkpoint_locators:checkpoints,error:{name:error.name,message:error.message,stack:error.stack},native:false,Torch:false},null,2)+\"\\n\";\n }\n const resultLocator=await input.freezeRaw(rawResult,\"final\");\n whole=null;\n return{start:startLocator,result:resultLocator,complete_checkpoint_locators:checkpoints,elapsed_ms:Date.now()-started,report_raw_identity:id(rawResult)};\n}",
+  "complete_input_bindings": {
+    "schema": "retainedfreed57.portable-six-inputs.v1",
+    "candidate_publication": "da81643e8d434088d0860efbd09c96bdebb9b9b4",
+    "preparation": {
+      "file": "preparation.json",
+      "blob": "07349f2c859c62d58459dc9a146340dd5fc46af2",
+      "bytes": 563339,
+      "sha256": "9352afd7e8069544fb3778f11b479a657cfc97f5ec92a4224350ced472700796"
+    },
+    "wrapper": {
+      "file": "execution-wrapper.js",
+      "blob": "2c9966286445414a6b780160cf529c03d0c8fc2d",
+      "bytes": 5053,
+      "sha256": "1a3c7ccc5322de40c86a872d389ac6e737dddedb74b9b7f633c4a923d70a34e6"
+    },
+    "parts": [
+      {
+        "file": "aggregate.part-0.hepta",
+        "part": 0,
+        "blob": "9247c69f66af1cae235281a1ccf8b30f92a98bef",
+        "bytes": 3000000,
+        "sha256": "a3f875c4878f186a847450032bc06dbd7bbcecdd160b8fc3de4f33f2176528c7"
+      },
+      {
+        "file": "aggregate.part-1.hepta",
+        "part": 1,
+        "blob": "570f042c3786ceeb636644ae4138a0b6e1a2d0a4",
+        "bytes": 3000000,
+        "sha256": "7060fa941d4cd2891ada77579bd4ebbce8cb225179509e1e03ad4aa2d521a1c9"
+      },
+      {
+        "file": "aggregate.part-2.hepta",
+        "part": 2,
+        "blob": "8eaa4a6875ab374d68907969bf80488d456278a4",
+        "bytes": 3000000,
+        "sha256": "d087437100b32d5cd203eac8a42ce13d171a847188395e2bb787bb8b886666e6"
+      },
+      {
+        "file": "aggregate.part-3.hepta",
+        "part": 3,
+        "blob": "c78ddeb8e2c47123c647fcbbe61882f4aa96c917",
+        "bytes": 2298351,
+        "sha256": "2112dbce80b5c05e724b7a50c42a51a2a23b076f689b627656ba91f3a1649671"
+      }
+    ],
+    "source": {
+      "bytes": 11298351,
+      "sha256": "c8e33d5cdd7e8029aeaf481ece43ff41af1aeed19c17dc16c3af2c95f030e2fc"
+    },
+    "Owner": {
+      "bytes": 23247,
+      "sha256": "4e0ee386d17eb8fcc08a1549cc14131a666be8dc9aea0fba987eff9e2796119d"
+    },
+    "runner": {
+      "bytes": 24281,
+      "sha256": "187b99b58bd71801bee44cbc0f5d19f37bb2bbaed9b831a82c6d39eddb9d1abf"
+    },
+    "numeric_engine": {
+      "bytes": 7993,
+      "sha256": "9a9237cd7d69b5d92a6d0a1e8016bb6d2be1c2cb66e89b59753a8a906749688e"
+    },
+    "Owner_interpreter": {
+      "bytes": 13638,
+      "sha256": "c8dd22ee70a808834733e24294234d5cb80f3ea7f66972d3aa68892e15c6f242"
+    },
+    "fixture": {
+      "bytes": 5506,
+      "sha256": "e1f8315e1bc9e79342e921c4ef216fd586c6626854a2641adeed765dd35b972e"
+    }
+  },
+  "complete_readme": "# Portable literal-Owner source regression\n\nThis directory contains a filesystem adapter for the exact six immutable inputs of the completed V3 regression. The input set is four whole HIA parts, the complete V3 preparation JSON, and the original execution wrapper. The preparation already contains the exact 24,281-byte runner, 23,247-byte candidate Owner, 13,638-byte Owner interpreter, original 7,993-byte numeric engine, fixture, source parser, capture, byte-delta, and final empty-Owner reader. There are no third-party runtime dependencies. The adapter uses only Node standard modules fs/promises, path, and crypto.\n\n## Invocation\n\n    node run.cjs --input-root ./inputs --output /absolute/path/to/new-result-directory\n\nRun from this directory or supply the correct input path. Both arguments are required. The output directory must not exist and must be separate from the six input files. No resume argument exists. Every invocation starts through the original wrapper and original public constructors from an empty Owner. Do not use a captured Owner as input. No execution is requested for the already completed regression.\n\n## Exact input and output handling\n\nThe driver embeds all six file identities, refuses symlink or wrong-sized input files, reads every source part completely, checks UTF-8 roundtrip and SHA-256, and cross-checks the original identity function. The original wrapper still parses all 3,438 functions, verifies the append-only original 3,434-function prefix, and applies the same runner/Owner/engine instruction limits. None of these six source inputs are rewritten by the adapter.\n\nCheckpoint storage is the only execution-hook adaptation: complete raw UTF-8 strings are saved as content-addressed files. ASCII parts use the original 3,000,000-character bound; other text uses the original 900,000-character bound without splitting a surrogate pair. Every file is written to a new temporary file, fsynced, exclusively linked into objects, and completely read back. Existing same-hash objects require exact byte equality. The ordered index covers every byte and pins the complete raw string. The output directory and its io-journal.jsonl form the local archive; preserving the entire directory preserves the START, all checkpoints, final result, and adapter failures. A failed write is not retried silently. Local paths explicitly state published_to_git=false and are not presented as GitHub blobs.\n\nThe driver records the actual Node version and platform at a future invocation. This package was only parsed and reviewed as source in hosted JavaScript. Node, filesystem calls, HIA, native machine code, Python, and Torch have not been executed for this adapter. No portable execution result is being claimed. The separate completed hosted source regression is pinned by final index 5ffefa23368aaeb5bff5241f8bb7212e63c5216d; its actual source status does not certify this filesystem adapter.\n\n## Preserved qualification boundaries\n\nThe finite hosted result covers freed-root retained-gradient error commits, one real internal capacity retry, and complete normal cleanup. Host allocation failure was not injected or observed. Downstream Version-failure semantics remain open. Bool3435 and ordinary57 composition remain separate. A future portable run is still source interpretation; it is not native/Torch acceptance.\n",
+  "complete_manifest": "{\n  \"schema\": \"retainedfreed57.portable-six-inputs.v1\",\n  \"candidate_publication\": \"da81643e8d434088d0860efbd09c96bdebb9b9b4\",\n  \"preparation\": {\n    \"file\": \"preparation.json\",\n    \"blob\": \"07349f2c859c62d58459dc9a146340dd5fc46af2\",\n    \"bytes\": 563339,\n    \"sha256\": \"9352afd7e8069544fb3778f11b479a657cfc97f5ec92a4224350ced472700796\"\n  },\n  \"wrapper\": {\n    \"file\": \"execution-wrapper.js\",\n    \"blob\": \"2c9966286445414a6b780160cf529c03d0c8fc2d\",\n    \"bytes\": 5053,\n    \"sha256\": \"1a3c7ccc5322de40c86a872d389ac6e737dddedb74b9b7f633c4a923d70a34e6\"\n  },\n  \"parts\": [\n    {\n      \"file\": \"aggregate.part-0.hepta\",\n      \"part\": 0,\n      \"blob\": \"9247c69f66af1cae235281a1ccf8b30f92a98bef\",\n      \"bytes\": 3000000,\n      \"sha256\": \"a3f875c4878f186a847450032bc06dbd7bbcecdd160b8fc3de4f33f2176528c7\"\n    },\n    {\n      \"file\": \"aggregate.part-1.hepta\",\n      \"part\": 1,\n      \"blob\": \"570f042c3786ceeb636644ae4138a0b6e1a2d0a4\",\n      \"bytes\": 3000000,\n      \"sha256\": \"7060fa941d4cd2891ada77579bd4ebbce8cb225179509e1e03ad4aa2d521a1c9\"\n    },\n    {\n      \"file\": \"aggregate.part-2.hepta\",\n      \"part\": 2,\n      \"blob\": \"8eaa4a6875ab374d68907969bf80488d456278a4\",\n      \"bytes\": 3000000,\n      \"sha256\": \"d087437100b32d5cd203eac8a42ce13d171a847188395e2bb787bb8b886666e6\"\n    },\n    {\n      \"file\": \"aggregate.part-3.hepta\",\n      \"part\": 3,\n      \"blob\": \"c78ddeb8e2c47123c647fcbbe61882f4aa96c917\",\n      \"bytes\": 2298351,\n      \"sha256\": \"2112dbce80b5c05e724b7a50c42a51a2a23b076f689b627656ba91f3a1649671\"\n    }\n  ],\n  \"source\": {\n    \"bytes\": 11298351,\n    \"sha256\": \"c8e33d5cdd7e8029aeaf481ece43ff41af1aeed19c17dc16c3af2c95f030e2fc\"\n  },\n  \"Owner\": {\n    \"bytes\": 23247,\n    \"sha256\": \"4e0ee386d17eb8fcc08a1549cc14131a666be8dc9aea0fba987eff9e2796119d\"\n  },\n  \"runner\": {\n    \"bytes\": 24281,\n    \"sha256\": \"187b99b58bd71801bee44cbc0f5d19f37bb2bbaed9b831a82c6d39eddb9d1abf\"\n  },\n  \"numeric_engine\": {\n    \"bytes\": 7993,\n    \"sha256\": \"9a9237cd7d69b5d92a6d0a1e8016bb6d2be1c2cb66e89b59753a8a906749688e\"\n  },\n  \"Owner_interpreter\": {\n    \"bytes\": 13638,\n    \"sha256\": \"c8dd22ee70a808834733e24294234d5cb80f3ea7f66972d3aa68892e15c6f242\"\n  },\n  \"fixture\": {\n    \"bytes\": 5506,\n    \"sha256\": \"e1f8315e1bc9e79342e921c4ef216fd586c6626854a2641adeed765dd35b972e\"\n  },\n  \"entry\": \"run.cjs\",\n  \"input_directory\": \"inputs\",\n  \"input_count\": 6,\n  \"dependencies\": [\n    \"node:fs/promises\",\n    \"node:path\",\n    \"node:crypto\"\n  ],\n  \"execution_status\": \"SOURCE_ONLY_NOT_EXECUTED\",\n  \"completed_hosted_source_result\": {\n    \"blob\": \"5ffefa23368aaeb5bff5241f8bb7212e63c5216d\",\n    \"bytes\": 3053,\n    \"sha256\": \"a46819d020ccae28fa0cb77faa8f4775cdaf6dafdf609fc0027904ccaa105275\"\n  }\n}\n",
+  "complete_review_program": "function reviewRetainedPortableSixInputAdapter(input, identity) {\n const {preparation, original_wrapper, complete_driver, complete_template, bindings}=input;\n const checks=[];function need(ok,name){checks.push({name,pass:!!ok});if(!ok)throw Error(name);}\n const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\n need(complete_template.split(\"__PINNED_INPUT_BINDINGS__\").length===2,\"one complete input-binding marker\");\n need(complete_template.replace(\"__PINNED_INPUT_BINDINGS__\",JSON.stringify(bindings,null,2))===complete_driver,\"whole driver deterministically assembled\");\n new Function(complete_driver);need(true,\"hosted JavaScript grammar parses complete CommonJS source without executing it\");\n need(same(identity(original_wrapper),{bytes:5053,sha256:\"1a3c7ccc5322de40c86a872d389ac6e737dddedb74b9b7f633c4a923d70a34e6\"}),\"original complete execution wrapper unchanged\");\n need(bindings.preparation.blob===\"07349f2c859c62d58459dc9a146340dd5fc46af2\"&&bindings.preparation.bytes===563339&&bindings.preparation.sha256===\"9352afd7e8069544fb3778f11b479a657cfc97f5ec92a4224350ced472700796\",\"exact V3 preparation immutable identity\");\n need(same(identity(original_wrapper),{bytes:bindings.wrapper.bytes,sha256:bindings.wrapper.sha256})&&bindings.wrapper.blob===\"2c9966286445414a6b780160cf529c03d0c8fc2d\",\"exact unchanged wrapper binding\");\n const entries=[bindings.preparation,bindings.wrapper,...bindings.parts];\n need(entries.length===6&&new Set(entries.map(x=>x.file)).size===6,\"exact six input files\");\n need(new Set(entries.map(x=>x.blob)).size===6,\"six different complete immutable blobs\");\n for(let i=0;i<4;i++){const actual=preparation.complete_candidate_source_index.parts[i],expected=bindings.parts[i];need(expected.part===i&&actual.part===i&&actual.blob===expected.blob&&actual.bytes===expected.bytes&&actual.sha256===expected.sha256,\"complete source part \"+i);}\n for(const [name,key]of [[\"Owner\",\"complete_candidate_Owner\"],[\"runner\",\"complete_runner\"],[\"numeric_engine\",\"complete_original_core_engine\"],[\"Owner_interpreter\",\"complete_owner_interpreter\"]])need(same(identity(preparation[key]),bindings[name]),\"unchanged complete \"+name);\n need(same(identity(JSON.stringify(preparation.complete_fixture)),bindings.fixture),\"unchanged complete fixture\");\n need(same(preparation.complete_candidate_source_index.source,bindings.source),\"complete candidate aggregate identity\");\n for(const [key,pin]of Object.entries(preparation.whole_code_identities))need(same(identity(preparation[key]),pin),\"original preparation complete code pin \"+key);\n const deps=[...complete_driver.matchAll(/require\\(\"([^\"]+)\"\\)/g)].map(x=>x[1]);\n need(same(deps,[\"node:fs/promises\",\"node:path\",\"node:crypto\"]),\"only three standard Node module dependencies\");\n for(const text of ['await fs.mkdir(outputRoot, {recursive: false})','await fs.open(temporary, \"wx\")','await handle.sync()','await fs.link(temporary, target)','readback.equals(bytes)','whole_readback: true, published_to_git: false','status: \"ADAPTER_FAILED_NO_PASS\"','new Function(\"return (\" + wrapperRaw + \");\")()','freezeRaw: async (raw, label)','requested.length === 4','no_Owner_snapshot_resume: true','process.exitCode = 1'])need(complete_driver.includes(text),\"full source contains required adapter operation \"+text);\n need(!/child_process|worker_threads|fetch\\(|https\\.|http\\.|spawn\\(|execFile|eval\\(/.test(complete_driver),\"no process/network/eval substitute\");\n need(!complete_driver.includes(\"complete_original_JS_Session_not_used\"),\"old manual Session not selected by adapter\");\n need(complete_driver.includes('const whole = pin(raw), step = /^[\\\\x00-\\\\x7f]*$/.test(raw) ? 3000000 : 900000;')&&complete_driver.includes(\"end--\")&&complete_driver.includes('covered === whole.bytes'),\"same exact whole raw segmentation and full byte coverage\");\n need(complete_driver.includes('exitFailure = status !== \"PASS_FINITE_LITERAL_OWNER_SOURCE_REGRESSION\";'),\"failed source report cannot yield successful process status\");\n return{schema:\"retainedfreed57.portable-six-input-adapter.source-review.v1\",status:\"PASS_SOURCE_ONLY_NODE_NOT_EXECUTED\",checks:checks.length,complete_checks:checks,driver:identity(complete_driver),wrapper:identity(original_wrapper),six_inputs:entries,dependencies:deps,claims:{complete_source_inputs_unchanged:true,syntax_parsed:true,Node_executed:false,HIA_executed:false,native_executed:false,Torch_executed:false,filesystem_behavior_executed:false,new_workflow:false},scope:\"Complete source and immutable-binding review only. Filesystem calls are reviewable implementation and have not been executed in this environment.\"};\n}",
+  "complete_review_result": {
+    "schema": "retainedfreed57.portable-six-input-adapter.source-review.v1",
+    "status": "PASS_SOURCE_ONLY_NODE_NOT_EXECUTED",
+    "checks": 49,
+    "complete_checks": [
+      {
+        "name": "one complete input-binding marker",
+        "pass": true
+      },
+      {
+        "name": "whole driver deterministically assembled",
+        "pass": true
+      },
+      {
+        "name": "hosted JavaScript grammar parses complete CommonJS source without executing it",
+        "pass": true
+      },
+      {
+        "name": "original complete execution wrapper unchanged",
+        "pass": true
+      },
+      {
+        "name": "exact V3 preparation immutable identity",
+        "pass": true
+      },
+      {
+        "name": "exact unchanged wrapper binding",
+        "pass": true
+      },
+      {
+        "name": "exact six input files",
+        "pass": true
+      },
+      {
+        "name": "six different complete immutable blobs",
+        "pass": true
+      },
+      {
+        "name": "complete source part 0",
+        "pass": true
+      },
+      {
+        "name": "complete source part 1",
+        "pass": true
+      },
+      {
+        "name": "complete source part 2",
+        "pass": true
+      },
+      {
+        "name": "complete source part 3",
+        "pass": true
+      },
+      {
+        "name": "unchanged complete Owner",
+        "pass": true
+      },
+      {
+        "name": "unchanged complete runner",
+        "pass": true
+      },
+      {
+        "name": "unchanged complete numeric_engine",
+        "pass": true
+      },
+      {
+        "name": "unchanged complete Owner_interpreter",
+        "pass": true
+      },
+      {
+        "name": "unchanged complete fixture",
+        "pass": true
+      },
+      {
+        "name": "complete candidate aggregate identity",
+        "pass": true
+      },
+      {
+        "name": "original preparation complete code pin complete_candidate_Owner",
+        "pass": true
+      },
+      {
+        "name": "original preparation complete code pin complete_original_Owner",
+        "pass": true
+      },
+      {
+        "name": "original preparation complete code pin complete_owner_interpreter",
+        "pass": true
+      },
+      {
+        "name": "original preparation complete code pin complete_runner",
+        "pass": true
+      },
+      {
+        "name": "original preparation complete code pin complete_original_core_engine",
+        "pass": true
+      },
+      {
+        "name": "original preparation complete code pin complete_original_JS_Session_not_used",
+        "pass": true
+      },
+      {
+        "name": "original preparation complete code pin complete_tensor_capture",
+        "pass": true
+      },
+      {
+        "name": "original preparation complete code pin complete_query_plan",
+        "pass": true
+      },
+      {
+        "name": "original preparation complete code pin complete_byte_delta",
+        "pass": true
+      },
+      {
+        "name": "original preparation complete code pin complete_final_empty_Owner_reader",
+        "pass": true
+      },
+      {
+        "name": "original preparation complete code pin complete_source_parser",
+        "pass": true
+      },
+      {
+        "name": "original preparation complete code pin complete_reverse_reference",
+        "pass": true
+      },
+      {
+        "name": "original preparation complete code pin complete_identity_utility",
+        "pass": true
+      },
+      {
+        "name": "original preparation complete code pin complete_capacity_diagnosis_program",
+        "pass": true
+      },
+      {
+        "name": "only three standard Node module dependencies",
+        "pass": true
+      },
+      {
+        "name": "full source contains required adapter operation await fs.mkdir(outputRoot, {recursive: false})",
+        "pass": true
+      },
+      {
+        "name": "full source contains required adapter operation await fs.open(temporary, \"wx\")",
+        "pass": true
+      },
+      {
+        "name": "full source contains required adapter operation await handle.sync()",
+        "pass": true
+      },
+      {
+        "name": "full source contains required adapter operation await fs.link(temporary, target)",
+        "pass": true
+      },
+      {
+        "name": "full source contains required adapter operation readback.equals(bytes)",
+        "pass": true
+      },
+      {
+        "name": "full source contains required adapter operation whole_readback: true, published_to_git: false",
+        "pass": true
+      },
+      {
+        "name": "full source contains required adapter operation status: \"ADAPTER_FAILED_NO_PASS\"",
+        "pass": true
+      },
+      {
+        "name": "full source contains required adapter operation new Function(\"return (\" + wrapperRaw + \");\")()",
+        "pass": true
+      },
+      {
+        "name": "full source contains required adapter operation freezeRaw: async (raw, label)",
+        "pass": true
+      },
+      {
+        "name": "full source contains required adapter operation requested.length === 4",
+        "pass": true
+      },
+      {
+        "name": "full source contains required adapter operation no_Owner_snapshot_resume: true",
+        "pass": true
+      },
+      {
+        "name": "full source contains required adapter operation process.exitCode = 1",
+        "pass": true
+      },
+      {
+        "name": "no process/network/eval substitute",
+        "pass": true
+      },
+      {
+        "name": "old manual Session not selected by adapter",
+        "pass": true
+      },
+      {
+        "name": "same exact whole raw segmentation and full byte coverage",
+        "pass": true
+      },
+      {
+        "name": "failed source report cannot yield successful process status",
+        "pass": true
+      }
+    ],
+    "driver": {
+      "bytes": 15526,
+      "sha256": "987a10ec0f25c7c92a47001098629dc6d207052e12a380e1441e27b11fa9d092"
+    },
+    "wrapper": {
+      "bytes": 5053,
+      "sha256": "1a3c7ccc5322de40c86a872d389ac6e737dddedb74b9b7f633c4a923d70a34e6"
+    },
+    "six_inputs": [
+      {
+        "file": "preparation.json",
+        "blob": "07349f2c859c62d58459dc9a146340dd5fc46af2",
+        "bytes": 563339,
+        "sha256": "9352afd7e8069544fb3778f11b479a657cfc97f5ec92a4224350ced472700796"
+      },
+      {
+        "file": "execution-wrapper.js",
+        "blob": "2c9966286445414a6b780160cf529c03d0c8fc2d",
+        "bytes": 5053,
+        "sha256": "1a3c7ccc5322de40c86a872d389ac6e737dddedb74b9b7f633c4a923d70a34e6"
+      },
+      {
+        "file": "aggregate.part-0.hepta",
+        "part": 0,
+        "blob": "9247c69f66af1cae235281a1ccf8b30f92a98bef",
+        "bytes": 3000000,
+        "sha256": "a3f875c4878f186a847450032bc06dbd7bbcecdd160b8fc3de4f33f2176528c7"
+      },
+      {
+        "file": "aggregate.part-1.hepta",
+        "part": 1,
+        "blob": "570f042c3786ceeb636644ae4138a0b6e1a2d0a4",
+        "bytes": 3000000,
+        "sha256": "7060fa941d4cd2891ada77579bd4ebbce8cb225179509e1e03ad4aa2d521a1c9"
+      },
+      {
+        "file": "aggregate.part-2.hepta",
+        "part": 2,
+        "blob": "8eaa4a6875ab374d68907969bf80488d456278a4",
+        "bytes": 3000000,
+        "sha256": "d087437100b32d5cd203eac8a42ce13d171a847188395e2bb787bb8b886666e6"
+      },
+      {
+        "file": "aggregate.part-3.hepta",
+        "part": 3,
+        "blob": "c78ddeb8e2c47123c647fcbbe61882f4aa96c917",
+        "bytes": 2298351,
+        "sha256": "2112dbce80b5c05e724b7a50c42a51a2a23b076f689b627656ba91f3a1649671"
+      }
+    ],
+    "dependencies": [
+      "node:fs/promises",
+      "node:path",
+      "node:crypto"
+    ],
+    "claims": {
+      "complete_source_inputs_unchanged": true,
+      "syntax_parsed": true,
+      "Node_executed": false,
+      "HIA_executed": false,
+      "native_executed": false,
+      "Torch_executed": false,
+      "filesystem_behavior_executed": false,
+      "new_workflow": false
+    },
+    "scope": "Complete source and immutable-binding review only. Filesystem calls are reviewable implementation and have not been executed in this environment."
+  },
+  "complete_roster": {
+    "schema": "retainedfreed57.portable-six-input-adapter.publication-roster.v1",
+    "files": [
+      {
+        "path": "tools/current_runtime/retained_freed57_literal_owner_portable_v1/run.cjs",
+        "blob": "a61099167167b039fd76624a90cc37bbed2ad4dd",
+        "bytes": 15526,
+        "sha256": "987a10ec0f25c7c92a47001098629dc6d207052e12a380e1441e27b11fa9d092",
+        "mode": "100644",
+        "type": "blob"
+      },
+      {
+        "path": "tools/current_runtime/retained_freed57_literal_owner_portable_v1/inputs.json",
+        "blob": "f92607322ce75e3cd7e851daf51a3e926f253703",
+        "bytes": 2657,
+        "sha256": "5ed11e8f88dd16b0560ee7b09135edf59d3745ccd693dc0e0b65fda6e8642185",
+        "mode": "100644",
+        "type": "blob"
+      },
+      {
+        "path": "tools/current_runtime/retained_freed57_literal_owner_portable_v1/README.md",
+        "blob": "b6dd62d4d2c7a27bd5e82b805446a0864558b767",
+        "bytes": 3346,
+        "sha256": "4f10c50eaf960b6a7b6e08dae1f3ee3d2d0908a7880b151b896b0f5966950262",
+        "mode": "100644",
+        "type": "blob"
+      },
+      {
+        "path": "tools/current_runtime/retained_freed57_literal_owner_portable_v1/source-review.js",
+        "blob": "ab6fbaf569ab3de8b843ed04a4d8cffbcdc06853",
+        "bytes": 4594,
+        "sha256": "88e2fa0e3e1beb521731ea69f88cc46fdffb1816ca50233d2ac2cd67d7f50815",
+        "mode": "100644",
+        "type": "blob"
+      },
+      {
+        "path": "tools/current_runtime/retained_freed57_literal_owner_portable_v1/source-review.json",
+        "blob": "1a5fd9de127b41436fd11c41c949df99e379b5e7",
+        "bytes": 7454,
+        "sha256": "4e19307d73cb1c84176fb75e51b67516bffd750c0c46fa2614bcb744de6b740c",
+        "mode": "100644",
+        "type": "blob"
+      },
+      {
+        "path": "tools/current_runtime/retained_freed57_literal_owner_portable_v1/inputs/preparation.json",
+        "blob": "07349f2c859c62d58459dc9a146340dd5fc46af2",
+        "bytes": 563339,
+        "sha256": "9352afd7e8069544fb3778f11b479a657cfc97f5ec92a4224350ced472700796",
+        "mode": "100644",
+        "type": "blob",
+        "unchanged_immutable_input": true
+      },
+      {
+        "path": "tools/current_runtime/retained_freed57_literal_owner_portable_v1/inputs/execution-wrapper.js",
+        "blob": "2c9966286445414a6b780160cf529c03d0c8fc2d",
+        "bytes": 5053,
+        "sha256": "1a3c7ccc5322de40c86a872d389ac6e737dddedb74b9b7f633c4a923d70a34e6",
+        "mode": "100644",
+        "type": "blob",
+        "unchanged_immutable_input": true
+      },
+      {
+        "path": "tools/current_runtime/retained_freed57_literal_owner_portable_v1/inputs/aggregate.part-0.hepta",
+        "blob": "9247c69f66af1cae235281a1ccf8b30f92a98bef",
+        "bytes": 3000000,
+        "sha256": "a3f875c4878f186a847450032bc06dbd7bbcecdd160b8fc3de4f33f2176528c7",
+        "mode": "100644",
+        "type": "blob",
+        "unchanged_immutable_input": true
+      },
+      {
+        "path": "tools/current_runtime/retained_freed57_literal_owner_portable_v1/inputs/aggregate.part-1.hepta",
+        "blob": "570f042c3786ceeb636644ae4138a0b6e1a2d0a4",
+        "bytes": 3000000,
+        "sha256": "7060fa941d4cd2891ada77579bd4ebbce8cb225179509e1e03ad4aa2d521a1c9",
+        "mode": "100644",
+        "type": "blob",
+        "unchanged_immutable_input": true
+      },
+      {
+        "path": "tools/current_runtime/retained_freed57_literal_owner_portable_v1/inputs/aggregate.part-2.hepta",
+        "blob": "8eaa4a6875ab374d68907969bf80488d456278a4",
+        "bytes": 3000000,
+        "sha256": "d087437100b32d5cd203eac8a42ce13d171a847188395e2bb787bb8b886666e6",
+        "mode": "100644",
+        "type": "blob",
+        "unchanged_immutable_input": true
+      },
+      {
+        "path": "tools/current_runtime/retained_freed57_literal_owner_portable_v1/inputs/aggregate.part-3.hepta",
+        "blob": "c78ddeb8e2c47123c647fcbbe61882f4aa96c917",
+        "bytes": 2298351,
+        "sha256": "2112dbce80b5c05e724b7a50c42a51a2a23b076f689b627656ba91f3a1649671",
+        "mode": "100644",
+        "type": "blob",
+        "unchanged_immutable_input": true
+      }
+    ],
+    "file_count": 11,
+    "total_bytes": 11900320,
+    "source_input_count": 6,
+    "new_small_file_count": 5,
+    "source_only": true,
+    "actual_Node_execution": false,
+    "root_sole_publisher": true
+  },
+  "roster": {
+    "blob": "476716404254769dbab4be64f7c824266472456a",
+    "bytes": 4123,
+    "sha256": "2505e5da0234b017586600cab93f7b8db3652aa449037b96664976578c067760",
+    "whole_readback": true
+  },
+  "actual_completed_hosted_source_index": {
+    "blob": "5ffefa23368aaeb5bff5241f8bb7212e63c5216d",
+    "bytes": 3053,
+    "sha256": "a46819d020ccae28fa0cb77faa8f4775cdaf6dafdf609fc0027904ccaa105275"
+  },
+  "no_new_execution": true
+}
