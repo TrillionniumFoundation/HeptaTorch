@@ -116,7 +116,7 @@ def check(args):
            and sum(len(row["actions"]) for row in autograd["cases"]) == 408
            and len(autograd["host_rejections"]) == 16
            and [action["native_status"] for row in autograd["cases"] for action in row["actions"]
-                if "native_status" in action] == [5, 2, 5, 2, 2, 7],
+                if "native_status" in action] == [5, 2, 5, 2, 2, 10],
            "entire finite public autograd and refusal matrix")
     c.need(spec["profile"] == "main3777-f32-autograd-v1"
            and spec["autograd_contract"]["Python_gradient_math"] is False
@@ -176,7 +176,7 @@ def check(args):
                "every pre-existing method remains exact: " + class_name)
     c.need(spec["autograd_contract"]["ordinary_operations"] == ["create", "add", "sum", "mul", "relu", "matmul", "retain_grad"]
            and spec["autograd_contract"]["created_node_operations"] == [0, 1, 3, 5, 7, 25]
-           and spec["autograd_contract"]["selected_matmul_DAG_not_admitted"] is False
+           and spec["autograd_contract"]["selected_matmul_DAG_not_admitted"] is True
            and spec["autograd_contract"]["existing_canonical_grad_protocol_unchanged"] is True
            and extension["actual_runtime_execution"] is False
            and matmul["actual_runtime_execution"] is False,
@@ -219,18 +219,72 @@ def check(args):
            and lineage["complete_historical_case"] == matmul["complete_historical_case"]
            and lineage["complete_historical_case"]["recipe"]["freed_backward_expected_error"] == 10
            and lineage["current_error_derivation"]["historical_freed_status"] == 10
-           and lineage["current_error_derivation"]["current_freed_status"] == 7
+           and lineage["current_error_derivation"]["current_freed_status"] == 10
            and lineage["current_error_derivation"]["complete_current_check"] ==
-               expected_bodies["main3692dag_ranknf32dag_check"]
+               expected_bodies["history_original_partial_check_node"]
            and lineage["current_error_derivation"]["complete_current_backward_dispatch"] ==
                expected_bodies["backward_command"],
-           "original legacy refusal remains original; current selected-DAG error is bound to full current HIA")
+           "original legacy refusal and exact current low-rank route are bound to the complete current HIA")
     c.need(b"if value._grad_acquires:" in api
            and b"self._balance_grad_acquire_locked(handle)" in api
            and b"result._matmul_operand = True" in api
-           and b'result._grad_acquires = fact["requires_grad"] == 1' in api
+           and b"result._grad_acquires = False" in api
+           and b'result._matmul_operand = fact["requires_grad"] == 1' in api
            and b"self._matmul_operand, self._grad_acquires = False, False" in api,
            "source-owned provenance and separate canonical and selected return paths")
+    route = abi["canonical_matmul_route"]
+    correction = derivations["legacy_matmul_route_correction"]
+    c.need(route["source"] == contract["source"] and route["Owner"] == contract["Owner"]
+           and route["domain"]["ranks"] == [0, 1, 2, 3, 4]
+           and route["selection"]["successful_requires_grad_descriptor_keeps_nonzero_fields"] == [160, 256]
+           and route["selection"]["source_induction_excludes_selected_graph_in_this_domain"] is True
+           and route["publication"]["repeated_existing_handle_acquires_reference"] is False
+           and route["publication"]["extra_public41_per_repeated_getter"] == 0
+           and route["publication"]["tracked_matmul_output_remains_eligible_operand"] is True
+           and route["backward"]["wrong_seed_status"] == 2
+           and route["backward"]["freed_status"] == 10
+           and correction["complete_source_route"] == route
+           and lineage["current_error_derivation"]["source_route"] == route,
+           "entire fixed low-rank selection, canonical publication and exact backward contract")
+    body_rows = {row["name"]: row for row in abi["complete_selected_functions"]}
+    c.need(len(body_rows) == len(abi["complete_selected_functions"])
+           and all(name in body_rows for name in route["complete_body_names"]),
+           "all complete route bodies have unique original source bindings")
+    for caller, callee in route["complete_direct_edges"]:
+        c.need(callee in body_rows[caller]["callees"], "complete source route edge: " + caller + " -> " + callee)
+    previous_fixture_raw = correction["complete_previous_fixture"].encode("utf-8")
+    previous_fixture = c.decode(previous_fixture_raw)
+    c.need(c.identity(previous_fixture_raw) == correction["previous_fixture_identity"]
+           and previous_fixture["cases"][28]["name"] == "matmul_original_rank2_triple_and_refusals"
+           and previous_fixture["cases"][28]["actions"][34]["native_status"] == 7
+           and previous_fixture["cases"][28]["actions"][34]["torch_exception"] == "RuntimeError",
+           "the exact previously failed fixture is retained unchanged")
+    previous_fixture["cases"][28]["actions"][34]["native_status"] = 10
+    c.need(previous_fixture["cases"] == autograd["cases"]
+           and previous_fixture["host_rejections"] == autograd["host_rejections"]
+           and previous_fixture["lifetime"] == autograd["lifetime"]
+           and previous_fixture["native_final_audit"] == autograd["native_final_audit"],
+           "only one exact refusal code changes; every numerical, Owner and lifetime assertion remains")
+    previous_runtime = correction["complete_previous_runtime"]
+    c.need(c.identity(previous_runtime.encode("utf-8")) == correction["previous_runtime_identity"],
+           "complete pre-correction Runtime retained")
+    previous_runtime_tree = ast.parse(previous_runtime)
+    previous_runtime_class = next(node for node in previous_runtime_tree.body
+                                  if isinstance(node, ast.ClassDef) and node.name == "Runtime")
+    current_runtime_class = next(node for node in tree.body
+                                 if isinstance(node, ast.ClassDef) and node.name == "Runtime")
+    previous_runtime_methods = method_rows(previous_runtime_class, previous_runtime)
+    current_runtime_methods = method_rows(current_runtime_class, api.decode("utf-8"))
+    c.need(set(previous_runtime_methods) == set(current_runtime_methods)
+           and all((old != current_runtime_methods[key]) is (key == ("_matmul", 0))
+                   for key, old in previous_runtime_methods.items()),
+           "only _matmul changes; both original cached-gradient balance and exception branches stay exact")
+    controls_raw = c.whole(HERE / "ownership_controls.py")[0]
+    c.need(contract["matmul_ownership_extension"]["explicit_non_native_ownership_fixture"]["cases"] == 12
+           and b"api.Runtime._matmul(tracked, left, tracked.right)" in controls_raw
+           and b"api.Runtime._grad(tracked, left)" in controls_raw
+           and b"canonical-lowrank-untracked-matmul-boundary" in controls_raw,
+           "two production-method fixtures append to all ten existing non-native ownership controls")
     for path, row in derivations["complete_file_derivations"].items():
         parent = row["complete_parent"]
         current = row["complete_current"]

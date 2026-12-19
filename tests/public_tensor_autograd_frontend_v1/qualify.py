@@ -52,7 +52,7 @@ def qualify(args):
                and current["actual_complete_math_cases"] == 64 and current["actual_fixture_actions"] == 816
                and current["actual_public_observations"] == 440 and current["actual_native_refusals"] == 12
                and current["native_sessions"] == 6 and current["actual_owned_observer_processes"] == 2,
-               "all original and appended trajectories, selected reference balances and complete lifetimes on both images")
+               "all original and appended trajectories, canonical low-rank publications and complete lifetimes on both images")
         reference_root = args.reference_root.resolve(strict=True)
         contract_raw, contract_file = c.whole(reference_root / REFERENCE / "source-contract.json",
                                              contract["reference_contract"])
@@ -123,12 +123,12 @@ def qualify(args):
                     requires_grad=actual["requires_grad"], dtype="float32",
                     native_file=native_fact, reference_file=reference_fact, all_logical_bytes_equal=True))
             outcome["complete_comparisons"].append(dict(side=side, complete_public_fields=comparisons,
-                actual_native_validation_refusals=[5, 2, 5, 2, 2, 7],
+                actual_native_validation_refusals=[5, 2, 5, 2, 2, 10],
                 actual_reference_exception_classes=[row["type"] for row in reference["actual_semantic_refusals"]],
                 all_three_committed_Owner_rollbacks_received=True,
                 additional_mul_shape_Owner_rollback_received=True,
                 additional_matmul_wrong_seed_Owner_rollback_received=True,
-                selected_gradient_acquire_balance_count=11,
+                selected_gradient_acquire_balance_count=0,
                 explicit_non_native_ownership_controls=received["complete_non_native_ownership_controls"]))
         c.recheck(observed)
         outcome.update(status="PASS_FINITE_PUBLIC_TENSOR_AUTOGRAD_NATIVE_AND_PINNED_REFERENCE",

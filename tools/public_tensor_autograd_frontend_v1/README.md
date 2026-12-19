@@ -196,49 +196,59 @@ and incomplete outputs must be preserved; a source PASS or an uploaded archive
 cannot supply missing behavioral qualification. The canonical/default runtime
 and global coverage or acceptance counts remain unchanged.
 
-## Selected matmul gradient references
+## Canonical low-rank matmul gradient references
 
-The four additional trajectories preserve the complete preceding 28 case objects.
-They add 113 actions and 62 captures per side: the original rank-two triple
-matmul values and explicit seed, repeated selected-gradient reads and clearing,
-close/GC followed by a new native public generation, and accumulation that
-replaces a binding while the old public gradient stays live. Six host-only
-boundaries reject invalid, foreign, closed or unadmitted-provenance operands.
-There are 16 host-only refusals per side in total.
+The four appended trajectories preserve all preceding 28 case objects. Their
+113 actions and 62 captures per side keep the original rank-two triple matmul,
+explicit seed, repeated gradient reads, clear/held-gradient checks, close/GC
+and native generation checks, and retained accumulation with an old public
+gradient still alive. All 32 cases, 408 actions, 220 captures and 16 host-only
+boundaries per side remain required.
 
-Matmul uses the original public32 command; retain_grad uses public93. The pure
-reader classifies selected publications from their actual tracked public32
-origin and requires each repeated selected public91 to be immediately followed
-by one matching successful public41. It checks all eleven balancing pairs per
-side, complete new-generation tokens, no unfinished acquisition, every ordinary
-drop, and the original final Owner census and EOF. Clear does not release an
-externally held gradient. Closing a parent does not invalidate a separately
-owned public gradient. Repeated backward may replace a retained binding: the
-old wrapper still observes the old values and the new wrapper owns the new
-publication. Runtime.close retires every remaining live publication using the
-unchanged close path.
+The source-owned operand domain starts with Runtime.tensor leaves of rank 0..4.
+Successful tracked public32 outputs retain their original inline workspace and
+hold. Those nonzero descriptor fields exclude the new selected-DAG layout;
+the separate rank-n selector requires a parent rank greater than four. This
+also holds for successful zero-element tracked descriptors. Consequently the
+admitted public91 route is the original canonical publication. A repeated live
+gradient returns the same wrapper with no extra public41. Tracked matmul
+outputs still remain eligible for the next matmul. Other operation results,
+gradient wrappers and untracked matmul results are not silently admitted as
+new matmul operands.
 
-The original inherited Saved6 case retains its historical freed-backward status
-10. Full current HIA dispatch and DAG-check source establish status 7 for the
-new current3777 selected-DAG fixture. The old record is not rewritten. The new
-mismatched-seed refusal requires complete committed Owner equality; the freed
-selected error preserves its actual state and is not represented as a generic
-rollback guarantee.
+The original failed run 50533530899 is preserved. Its case29 action34 received
+public57 status10 at frame1847 while the fixture wrongly required7. Full current
+legacy source and the recovered Owner snapshot establish the route: retained
+inline metadata makes the selected-DAG selector decline, and the old saved-state
+preflight returns exactly10 after release. The repaired fixture changes that
+single status from7 to10; RuntimeError, all numerical literals and every Owner
+rollback requirement are unchanged. The historical case already required10.
+The pure reader requires the full exact refusal sequence [5,2,5,2,2,10], with
+zero additional acquired-reference balances. It still accounts for every real
+release, queued finalizer, new public generation, final native census and EOF.
 
-Ten additional checks run the actual Python _grad method with an explicitly
-non-native exchange fixture. The original eight cover canonical reuse, selected
-reuse, absent and first publications, NativeError, I/O failure, and malformed
-release values or payload. Two further controls expire a real cached weakref
-inside the labelled exchange and call the production GC release-queue callback.
-They require exactly one balancing attempt, retain the queued old reference,
-and preserve the validation exception if that balance also fails. An uncertain
-balance poisons the Runtime and is never retried. These controls create no
-Runtime, Session, Owner, HIA process or Torch tensor.
-Their complete records are kept separately and checked by the pure reader.
-They provide Python ownership/error-path evidence only; the four original
-native matmul trajectories remain mandatory.
+Retained backward reserves a new private gradient descriptor. Accumulation reads
+the old binding and writes the new descriptor before retaining the new binding
+and releasing the old binding reference. Clearing a binding does not clear an
+independently held public reference. The source supports the required held
+gradient behavior; cases30..32 still require fresh actual execution and are not
+declared passed from this source review.
 
-All new production numerical work and backward propagation use the existing HIA
-runtime. The Torch process is a separate reference. This source package alone
-does not establish successful native execution or broaden the complete Tensor
-compatibility claim.
+The two production _grad balancing branches and their primary-error/cleanup
+handling are unchanged. Their selected getter behavior remains covered by the
+same ten explicit non-native fixtures, and is not enabled for this finite
+low-rank production domain. Two new explicit non-native controls call the
+complete production _matmul and _grad methods: three tracked matmuls followed by
+two canonical reads must send no balancing release, and an untracked result
+must be refused as a chained operand before another request. They create no
+Runtime, Session, Owner, HIA process or Torch tensor. Complete records for all
+twelve controls are checked independently by the pure reader.
+
+The 1861 recovered original request/response frames were checked against every
+terminal journal event without another native execution or archive expansion.
+The wider interrupted 222-file intake remains incomplete; this repair does not
+claim its unknown batch was received. The full selected HIA source bodies,
+source derivations, failed fixture and original evidence are retained.
+Actual behavior on the repaired package, both cold images and the pinned Torch
+reference remains required. No canonical/default runtime or global count is
+changed.

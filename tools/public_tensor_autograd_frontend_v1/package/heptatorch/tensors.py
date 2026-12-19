@@ -1,7 +1,7 @@
 """Finite public Tensor objects backed by the fixed main3777 HIA service.
 
 Importing executes no native image. Runtime admits the original complete cold
-builds and owns one persistent native session. CPU F32 rank0..4 creation, add, sum, mul, relu, selected matmul and ordinary first-order autograd
+builds and owns one persistent native session. CPU F32 rank0..4 creation, add, sum, mul, relu, legacy matmul and ordinary first-order autograd
 are exposed here; every numerical and gradient operation runs in HIA.
 """
 from contextvars import ContextVar
@@ -21,7 +21,7 @@ import weakref
 from . import values as _values
 
 _HERE = Path(__file__).resolve().parent
-_SPEC = {"bytes":7512,"sha256":"e133c8744063591af009a8d6f6d2d29e7e8fa98f0408770e65943d9e05c26514"}
+_SPEC = {"bytes":7755,"sha256":"6b560392e8855cf72ebf166be40b455b0339d4f0ef1ec768dca37893860fcb8d"}
 _ACTIVE = ContextVar("heptatorch_f32_runtime", default=None)
 _KEY = object()
 _FIELDS = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns", "st_nlink")
@@ -717,12 +717,13 @@ class Runtime:
             result = self._adopt_locked(record)
             try:
                 fact = self._metadata_locked(result)
-                # Native32 plus this closed operand provenance selects the
-                # fixed F32 kind25 graph exactly when requires_grad is one.
-                # Untracked results remain valid tensors, but are not silently
-                # classified as another admissible graph input.
-                result._grad_acquires = fact["requires_grad"] == 1
-                result._matmul_operand = result._grad_acquires
+                # Successful F32 rank0..4 descriptors keep their original
+                # inline workspace and hold, including empty tensors. This
+                # closed provenance therefore uses the canonical legacy91
+                # publication; it does not acquire an extra public reference.
+                # Tracked results remain eligible for another native32.
+                result._grad_acquires = False
+                result._matmul_operand = fact["requires_grad"] == 1
                 return result
             except BaseException as primary:
                 try:
