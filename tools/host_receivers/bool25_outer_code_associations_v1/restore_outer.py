@@ -108,8 +108,10 @@ def main():
         with log_path.open("r", encoding="utf-8", errors="strict", newline="") as log, outer_path.open("xb") as restored:
             need(physical(os.fstat(log.fileno())) == log_physical, "log scan opened identity")
             for line_number, line in enumerate(log, 1):
-                if line_number == 1:
-                    line = line.removeprefix("\ufeff")
+                if line.startswith("\ufeff"):
+                    need(STAMP.match(line[1:]) is not None, "BOM only before original log timestamp")
+                    result.setdefault("original_log_BOM_boundaries", []).append(line_number)
+                    line = line[1:]
                 matched = STAMP.match(line)
                 if not matched:
                     continue
