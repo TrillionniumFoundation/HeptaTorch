@@ -10,7 +10,7 @@ function captureExplicitRetained3424Tensor(raw,handle,expectedRetainedFlag) {
  const tensor=row(1,handle),node=tensor.words[6];need(node>0n&&node<q(8),"live descriptor index");
  const page=q(4096+8*Number(node>>8n));need((page&TAG)!==0n,"page pointer logical tag");
  const at=dataBase+Number(page&MASK)+672*Number(node&255n),d=words(at,84);
- const rank=Number(d[0]),dtype=Number(d[72]),width=dtype===0?4:(dtype===4||dtype===2)?8:dtype===3?1:0;
+ const rank=Number(d[0]),dtype=Number(d[72]),width=dtype===0?4:(dtype===4||dtype===2)?8:dtype===1?1:0;
  need(width>0&&rank>=0&&rank<=64&&d[24]===BigInt(handle)&&d[30]===1n&&d[38]===1n&&d[40]>0n,"full live typed descriptor");
  const storage=row(2,d[27]),version=row(3,d[28]),sw=storage.words,vw=version.words;
  const start=dataBase+Number(sw[2]);need(sw[3]<=sw[4]&&start>=dataBase&&start+Number(sw[4])<=raw.length&&sw[5]>0n&&sw[7]===0n,"complete storage allocation bounds");
