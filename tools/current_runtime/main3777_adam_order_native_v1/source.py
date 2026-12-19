@@ -384,6 +384,10 @@ def bind(admission, base, contract):
          "whole current source composition is the actual native candidate")
     literal_raw, literal, literal_parts = complete_report(inputs, literal_root, "source-admission.json")
     composition = composition_binding(inputs, admission, contract, plan, literal)
+    frozen_facts_raw = inputs.read(common.relative(common.ROOT, contract["facts_path"]),
+                                  contract["repository_inputs"][contract["facts_path"]])
+    rebuilt_facts_raw = (json.dumps(decode(frozen_facts_raw), indent=2, sort_keys=True,
+                                   allow_nan=False) + "\n").encode()
     need(literal["schema"] == "heptatorch.main3777-adam-order.complete-source-admission.v1"
          and literal["status"] == "PASS_COMPLETE_MAIN3777_ADAM_ORDER_SOURCE_ADMISSION_ONLY"
          and literal["source"] == common.SOURCE and literal["parent_source"] == contract["parent_source"]
@@ -392,7 +396,8 @@ def bind(admission, base, contract):
          and literal["source_index"] == contract["repository_inputs"][contract["source_index_path"]]
          and literal["complete_original_plan"] == contract["repository_inputs"][contract["ancestor_plan_path"]]
          and literal["complete_frozen_facts"] == contract["repository_inputs"][contract["facts_path"]]
-         and literal["complete_rebuilt_facts"] == plan["complete_grouping"]["complete_facts_identity"],
+         and literal["complete_frozen_facts"] == plan["complete_grouping"]["complete_facts_identity"]
+         and literal["complete_rebuilt_facts"] == identity(rebuilt_facts_raw),
          "complete current literal admission and every original body/ABI/call fact")
     need(all(literal[key] is True for key in
              ("original_ancestor_prepare_executed", "original_patch_checker_executed",
