@@ -1,0 +1,261 @@
+{
+  "schema": "heptatorch.main3727.frozen64-portable-partitioner-full-derivation.v1",
+  "complete_original": "#!/usr/bin/env python3\n\"\"\"Partition complete HIA source into reproducible, independently compiled units.\"\"\"\n\nimport argparse\nimport importlib.util\nimport json\nfrom pathlib import Path\nimport re\n\n\nHERE = Path(__file__).resolve().parent\nROOT = HERE.parents[2]\nspec = importlib.util.spec_from_file_location(\"current_runtime_build\", HERE / \"build_portable.py\")\nbuild = importlib.util.module_from_spec(spec)\nspec.loader.exec_module(build)\n\nPLAN_PATH = HERE / \"complete-plan.json\"\nPLAN_RAW = build.read_file(PLAN_PATH)\nbuild.require(len(PLAN_RAW) == 1694410 and build.sha(PLAN_RAW) == \"b80e696dcac08e79a47c0f2fd80a687ae5e7c8d6117f0e32fb79b442a57341d7\",\n              \"whole frozen complete3439 retained Bool and ordinary57 affinity plan\")\nPLAN = json.loads(PLAN_RAW, object_pairs_hook=build.unique_object)\nbuild.require(PLAN[\"schema\"] == \"heptatorch.retained-bool-ordinary57-3439.complete-call-affinity-partition.v1\"\n              and PLAN[\"source\"] == {\"bytes\":11299471,\"sha256\":\"e4c81b5cb6a2483aa82779ec85f02ef919bd1a6905d672f1f936ec4cd8851894\"}\n              and PLAN[\"complete_function_count\"] == 3439 and PLAN[\"units_planned\"] == 62\n              and PLAN[\"total_native_defined_functions\"] == 3467\n              and PLAN[\"unchanged_original_builder_limits\"] == build.LIMITS,\n              \"fixed complete source and every original builder limit\")\n\n\ndef partition(runtime, rng, owners, prefix):\n    core = build.parse_source(runtime)[\"definitions\"]\n    support = build.parse_source(rng, unit=True)\n    external = set(support[\"exports\"])\n    ordered, done, active = [], set(), set()\n\n    def visit(name):\n        if name in external:\n            return\n        build.require(name in core and name not in active, \"missing or cyclic function: \" + name)\n        if name in done:\n            return\n        active.add(name)\n        for called in sorted(set(build.CALL.findall(core[name]))):\n            visit(called.decode(\"ascii\"))\n        active.remove(name)\n        done.add(name)\n        ordered.append(name)\n\n    for name in core:\n        visit(name)\n    build.require(dict(bytes=len(runtime), sha256=build.sha(runtime)) == PLAN[\"source\"]\n                  and prefix == PLAN[\"prefix\"]\n                  and ordered == PLAN[\"whole_original_topological_function_order\"],\n                  \"whole source and original complete topology before frozen grouping\")\n    frozen = PLAN[\"dependency_constrained_regrouping\"][\"complete_groups\"]\n    build.require(isinstance(frozen, list) and len(frozen) == 60\n                  and all(isinstance(group, list) and group for group in frozen),\n                  \"complete sixty nonempty frozen groups\")\n    groups = [list(group) for group in frozen]\n    assigned, positions = {}, {name: i for i, name in enumerate(ordered)}\n    for index, names in enumerate(groups):\n        build.require(len(names) <= 65 and all(isinstance(name, str) and name in core for name in names),\n                      \"original function group bound and complete known members\")\n        build.require(len(set(names)) == len(names)\n                      and names == sorted(names, key=positions.__getitem__),\n                      \"unique original topology within each frozen group\")\n        ni = sum(core[name].count(b\" = \") for name in names)\n        nb = sum(len(re.findall(rb\"^block \", core[name], re.M)) for name in names)\n        called = {value.decode(\"ascii\") for name in names for value in build.CALL.findall(core[name])}\n        build.require(ni <= 3600 and nb <= 1000\n                      and len(set(names) | called) <= build.LIMITS[\"functions\"],\n                      \"all unchanged original packing and signature limits\")\n        for name in names:\n            build.require(name not in assigned, \"each complete function assigned once\")\n            assigned[name] = index\n    build.require(set(assigned) == set(core) and len(assigned) == 3439,\n                  \"entire original function population without omission or duplication\")\n    build.require(len(groups) + 2 <= build.LIMITS[\"objects\"],\n                  \"complete partition exceeds the original native object limit\")\n    for name, index in assigned.items():\n        for called in build.CALL.findall(core[name]):\n            callee = called.decode(\"ascii\")\n            build.require(callee in external or assigned[callee] <= index,\n                          \"complete module dependency points to a later unit\")\n    units = [(\"rng03\", rng)]\n    for i, names in enumerate(groups):\n        calls = {callee.decode(\"ascii\") for name in names for callee in build.CALL.findall(core[name])}\n        declarations = []\n        for name in sorted(calls - set(names)):\n            body = support[\"definitions\"][name] if name in external else core[name]\n            declarations.append(re.sub(rb\" entry\\(\\w+\\)$\", b\" external()\", body.split(b\"\\n\")[0]) + b\"\\n\")\n        module = f\"{prefix}_{i:02d}\"\n        source = (f\"hia-asm.v1 hepta.hia.program.v8 {module}\\nexports({','.join(names)})\\n\".encode()\n                  + b\"\".join(declarations) + b\"\".join(core[name] for name in names))\n        units.append((module, source))\n    units.append((\"owners\", owners))\n    return units\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--runtime\", type=Path, required=True)\n    parser.add_argument(\"--rng\", type=Path, default=HERE.parent / \"source/units/rng03.hepta\")\n    parser.add_argument(\"--owners\", type=Path, default=HERE / \"owners.hepta\")\n    parser.add_argument(\"--name\", required=True)\n    parser.add_argument(\"--prefix\", required=True)\n    parser.add_argument(\"--expected-build\", type=Path, help=\"Require every old source/object/ELF pin when reproducing a known build.\")\n    parser.add_argument(\"--output\", type=Path, required=True)\n    args = parser.parse_args()\n    build.require(re.fullmatch(build.NAME, args.prefix.encode(\"ascii\")), \"invalid module prefix\")\n    inputs = {p.resolve(): build.read_file(p.resolve())\n              for p in (Path(__file__), HERE / \"build_portable.py\", PLAN_PATH, args.runtime, args.rng, args.owners)}\n    runtime, rng, owners = [inputs[p.resolve()] for p in (args.runtime, args.rng, args.owners)]\n    build.require(inputs[PLAN_PATH.resolve()] == PLAN_RAW, \"same complete frozen plan physical input\")\n    build.require(build.sha(rng) == build.SUPPORT[\"rng03\"], \"RNG support pin mismatch\")\n    build.require(build.sha(owners) == build.SUPPORT[\"owners\"], \"owner support pin mismatch\")\n    units = partition(runtime, rng, owners, args.prefix)\n    parsed = build.parse_source(runtime)\n    manifest = {\"schema\": \"heptatorch.complete-runtime-source.v1\", \"name\": args.name,\n                \"runtime\": {\"path\": \"runtime.hepta\", \"sha256\": build.sha(runtime),\n                            **{k: parsed[k] for k in (\"functions\", \"blocks\", \"instructions\")}},\n                \"units\": [{\"name\": name, \"path\": f\"units/{name}.hepta\", \"sha256\": build.sha(raw)}\n                          for name, raw in units]}\n    build.require(manifest == PLAN[\"manifest\"]\n                  and build.json_bytes(manifest) == PLAN[\"manifest_raw\"].encode(\"ascii\"),\n                  \"complete emitted affinity manifest equals frozen complete plan\")\n    build.require(len(units) == len(PLAN[\"unit_roster\"]) == 62,\n                  \"every original support and current core unit emitted\")\n    total_calls, external_calls, total_definitions = 0, 0, 0\n    for (name, raw), wanted in zip(units, PLAN[\"unit_roster\"]):\n        parsed_unit = build.parse_source(raw, unit=True)\n        imports = {key: [[value.decode(\"ascii\") for value in part] for part in signature]\n                   for key, signature in parsed_unit[\"imports\"].items()}\n        actual = dict(name=name, path=\"units/\" + name + \".hepta\",\n                      source=dict(bytes=len(raw), sha256=build.sha(raw)),\n                      functions=parsed_unit[\"functions\"], signatures=len(parsed_unit[\"signatures\"]),\n                      blocks=parsed_unit[\"blocks\"], instructions=parsed_unit[\"instructions\"],\n                      exports=parsed_unit[\"exports\"], imports=imports,\n                      complete_defined_function_order=list(parsed_unit[\"definitions\"]))\n        build.require(actual == wanted, \"whole actual unit ABI body order and cost: \" + name)\n        total_definitions += parsed_unit[\"functions\"]\n        for body in parsed_unit[\"definitions\"].values():\n            calls = build.CALL.findall(body)\n            build.require(len(calls) == body.count(b\" = call(\"), \"all source calls consumed\")\n            total_calls += len(calls)\n            external_calls += sum(value.decode(\"ascii\") not in parsed_unit[\"definitions\"] for value in calls)\n    build.require(total_definitions == 3467 and total_calls == 38699\n                  and external_calls == 32127 and external_calls < 32768,\n                  \"whole module-qualified source call census within unchanged linker prediction bound\")\n    if args.expected_build:\n        old_raw = build.read_file(args.expected_build.resolve())\n        inputs[args.expected_build.resolve()] = old_raw\n        old = json.loads(old_raw, object_pairs_hook=build.unique_object)\n        build.require(old[\"status\"] in {\"PASS\", \"PASS_NATIVE_BUILD_ONLY\"} and old[\"compiler_sha256\"] == build.COMPILER\n                      and old[\"linker_sha256\"] == build.LINKER and old[\"link_exit\"] == 0,\n                      \"expected build must be a successful build with the same native tools\")\n        build.require(old[\"source_sha256\"] == build.sha(runtime), \"expected aggregate source mismatch\")\n        build.require(len(old[\"units\"]) == len(units), \"expected unit count mismatch\")\n        for expected, entry in zip(old[\"units\"], manifest[\"units\"]):\n            build.require(expected[\"name\"] == entry[\"name\"] and expected[\"source_sha256\"] == entry[\"sha256\"],\n                          \"repartitioned source mismatch: \" + entry[\"name\"])\n            entry[\"expected_object_sha256\"] = build.digest(expected[\"object_sha256\"])\n        manifest[\"expected_native_sha256\"] = build.digest(old[\"native_sha256\"])\n    out = args.output.resolve()\n    out.mkdir(parents=True, exist_ok=False)\n    (out / \"units\").mkdir()\n    (out / \"runtime.hepta\").write_bytes(runtime)\n    for name, raw in units:\n        (out / \"units\" / (name + \".hepta\")).write_bytes(raw)\n    (out / \"manifest.json\").write_bytes(build.json_bytes(manifest))\n    _, _, summary = build.check_sources(manifest, out, build.read_file)\n    for path, raw in inputs.items():\n        build.require(build.read_file(path) == raw, \"partition input changed: \" + str(path))\n    report = {\"schema\": \"heptatorch.complete-runtime-partition.v1\", \"status\": \"SOURCE_CHECKED_NATIVE_NOT_RUN\",\n              **summary, \"manifest_sha256\": build.sha((out / \"manifest.json\").read_bytes()),\n              \"compiler_executed\": False, \"runtime_executed\": False,\n              \"original_unit_pins_reproduced\": bool(args.expected_build),\n              \"frozen_complete_plan\": {\"bytes\":len(PLAN_RAW), \"sha256\":build.sha(PLAN_RAW)},\n              \"all_frozen_unit_identities_and_ABIs_reparsed\": True,\n              \"complete_source_call_sites\": total_calls,\n              \"predicted_external_source_call_sites\": external_calls,\n              \"actual_ELF_relocation_rows_received\": False,\n              \"inputs\": {str(p): build.sha(raw) for p, raw in inputs.items()}}\n    (out / \"partition.json\").write_bytes(build.json_bytes(report))\n    print(json.dumps({k: report[k] for k in (\"status\", \"source_sha256\", \"functions\", \"units_planned\", \"original_unit_pins_reproduced\")}))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+  "complete_current": "#!/usr/bin/env python3\n\"\"\"Reproduce the fixed main3727 64-unit source plan; streamed native qualification remains separate.\"\"\"\n\nimport argparse\nimport importlib.util\nimport json\nfrom pathlib import Path\nimport re\n\n\nHERE = Path(__file__).resolve().parent\nROOT = HERE.parents[2]\nspec = importlib.util.spec_from_file_location(\"current_runtime_build\", HERE / \"build_portable.py\")\nbuild = importlib.util.module_from_spec(spec)\nspec.loader.exec_module(build)\n\nPLAN_PATH = HERE / \"complete-plan.json\"\nPLAN_RAW = build.read_file(PLAN_PATH)\nbuild.require(len(PLAN_RAW) == 1913694 and build.sha(PLAN_RAW) == \"5b4975cf4d4d2245ac91c040801ee12a51e456c1e979dc16f2a1929f2913198a\",\n              \"whole frozen current3727 complete64 emitted source plan\")\nPLAN = json.loads(PLAN_RAW, object_pairs_hook=build.unique_object)\nbuild.require(PLAN[\"schema\"] == \"heptatorch.main-ordinary.complete-grouping-emission.v1\"\n              and PLAN[\"source\"] == {\"bytes\":11992049,\"sha256\":\"98d165ad55f57230f8c56617aca23fde128e73682375fbddfc945ba818d36836\"}\n              and PLAN[\"complete_function_count\"] == 3727 and PLAN[\"units_planned\"] == 64\n              and PLAN[\"total_native_defined_functions\"] == 3755\n              and PLAN[\"unchanged_original_builder_limits\"] == build.LIMITS,\n              \"fixed complete source and every original builder limit\")\n\n\ndef partition(runtime, rng, owners, prefix):\n    core = build.parse_source(runtime)[\"definitions\"]\n    support = build.parse_source(rng, unit=True)\n    external = set(support[\"exports\"])\n    ordered, done, active = [], set(), set()\n\n    def visit(name):\n        if name in external:\n            return\n        build.require(name in core and name not in active, \"missing or cyclic function: \" + name)\n        if name in done:\n            return\n        active.add(name)\n        for called in sorted(set(build.CALL.findall(core[name]))):\n            visit(called.decode(\"ascii\"))\n        active.remove(name)\n        done.add(name)\n        ordered.append(name)\n\n    for name in core:\n        visit(name)\n    build.require(dict(bytes=len(runtime), sha256=build.sha(runtime)) == PLAN[\"source\"]\n                  and prefix == PLAN[\"prefix\"]\n                  and ordered == PLAN[\"whole_original_topological_function_order\"],\n                  \"whole source and original complete topology before frozen grouping\")\n    frozen = PLAN[\"complete_grouping\"][\"complete_groups\"]\n    build.require(isinstance(frozen, list) and len(frozen) == 62\n                  and all(isinstance(group, list) and group for group in frozen),\n                  \"complete sixty-two nonempty frozen groups\")\n    groups = [list(group) for group in frozen]\n    assigned, positions = {}, {name: i for i, name in enumerate(ordered)}\n    for index, names in enumerate(groups):\n        build.require(len(names) <= 65 and all(isinstance(name, str) and name in core for name in names),\n                      \"original function group bound and complete known members\")\n        build.require(len(set(names)) == len(names)\n                      and names == sorted(names, key=positions.__getitem__),\n                      \"unique original topology within each frozen group\")\n        ni = sum(core[name].count(b\" = \") for name in names)\n        nb = sum(len(re.findall(rb\"^block \", core[name], re.M)) for name in names)\n        called = {value.decode(\"ascii\") for name in names for value in build.CALL.findall(core[name])}\n        build.require(ni <= 3600 and nb <= 1000\n                      and len(set(names) | called) <= build.LIMITS[\"functions\"],\n                      \"all unchanged original packing and signature limits\")\n        for name in names:\n            build.require(name not in assigned, \"each complete function assigned once\")\n            assigned[name] = index\n    build.require(set(assigned) == set(core) and len(assigned) == 3727,\n                  \"entire original function population without omission or duplication\")\n    build.require(len(groups) + 2 <= build.LIMITS[\"objects\"],\n                  \"complete partition exceeds the original native object limit\")\n    for name, index in assigned.items():\n        for called in build.CALL.findall(core[name]):\n            callee = called.decode(\"ascii\")\n            build.require(callee in external or assigned[callee] <= index,\n                          \"complete module dependency points to a later unit\")\n    units = [(\"rng03\", rng)]\n    for i, names in enumerate(groups):\n        calls = {callee.decode(\"ascii\") for name in names for callee in build.CALL.findall(core[name])}\n        declarations = []\n        for name in sorted(calls - set(names)):\n            body = support[\"definitions\"][name] if name in external else core[name]\n            declarations.append(re.sub(rb\" entry\\(\\w+\\)$\", b\" external()\", body.split(b\"\\n\")[0]) + b\"\\n\")\n        module = f\"{prefix}_{i:02d}\"\n        source = (f\"hia-asm.v1 hepta.hia.program.v8 {module}\\nexports({','.join(names)})\\n\".encode()\n                  + b\"\".join(declarations) + b\"\".join(core[name] for name in names))\n        units.append((module, source))\n    units.append((\"owners\", owners))\n    return units\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--runtime\", type=Path, required=True)\n    parser.add_argument(\"--rng\", type=Path, default=HERE / \"units/rng03.hepta\")\n    parser.add_argument(\"--owners\", type=Path, default=HERE / \"units/owners.hepta\")\n    parser.add_argument(\"--name\", required=True)\n    parser.add_argument(\"--prefix\", required=True)\n    parser.add_argument(\"--expected-build\", type=Path, help=\"Require every old source/object/ELF pin when reproducing a known build.\")\n    parser.add_argument(\"--output\", type=Path, required=True)\n    args = parser.parse_args()\n    build.require(re.fullmatch(build.NAME, args.prefix.encode(\"ascii\")), \"invalid module prefix\")\n    inputs = {p.resolve(): build.read_file(p.resolve())\n              for p in (Path(__file__), HERE / \"build_portable.py\", PLAN_PATH, args.runtime, args.rng, args.owners)}\n    runtime, rng, owners = [inputs[p.resolve()] for p in (args.runtime, args.rng, args.owners)]\n    build.require(inputs[PLAN_PATH.resolve()] == PLAN_RAW, \"same complete frozen plan physical input\")\n    build.require(build.sha(rng) == build.SUPPORT[\"rng03\"], \"RNG support pin mismatch\")\n    build.require(build.sha(owners) == build.SUPPORT[\"owners\"], \"owner support pin mismatch\")\n    units = partition(runtime, rng, owners, args.prefix)\n    parsed = build.parse_source(runtime)\n    manifest = {\"schema\": \"heptatorch.complete-runtime-source.v1\", \"name\": args.name,\n                \"runtime\": {\"path\": \"runtime.hepta\", \"sha256\": build.sha(runtime),\n                            **{k: parsed[k] for k in (\"functions\", \"blocks\", \"instructions\")}},\n                \"units\": [{\"name\": name, \"path\": f\"units/{name}.hepta\", \"sha256\": build.sha(raw)}\n                          for name, raw in units]}\n    build.require(manifest == PLAN[\"manifest\"]\n                  and build.json_bytes(manifest) == PLAN[\"manifest_raw\"].encode(\"ascii\"),\n                  \"complete emitted affinity manifest equals frozen complete plan\")\n    build.require(len(units) == len(PLAN[\"unit_roster\"]) == 64,\n                  \"every original support and current core unit emitted\")\n    total_calls, external_calls, total_definitions = 0, 0, 0\n    for (name, raw), wanted in zip(units, PLAN[\"unit_roster\"]):\n        parsed_unit = build.parse_source(raw, unit=True)\n        imports = {key: [[value.decode(\"ascii\") for value in part] for part in signature]\n                   for key, signature in parsed_unit[\"imports\"].items()}\n        actual = dict(name=name, path=\"units/\" + name + \".hepta\",\n                      source=dict(bytes=len(raw), sha256=build.sha(raw)),\n                      functions=parsed_unit[\"functions\"], signatures=len(parsed_unit[\"signatures\"]),\n                      blocks=parsed_unit[\"blocks\"], instructions=parsed_unit[\"instructions\"],\n                      exports=parsed_unit[\"exports\"], imports=imports,\n                      complete_defined_function_order=list(parsed_unit[\"definitions\"]))\n        build.require(actual == wanted, \"whole actual unit ABI body order and cost: \" + name)\n        total_definitions += parsed_unit[\"functions\"]\n        for body in parsed_unit[\"definitions\"].values():\n            calls = build.CALL.findall(body)\n            build.require(len(calls) == body.count(b\" = call(\"), \"all source calls consumed\")\n            total_calls += len(calls)\n            external_calls += sum(value.decode(\"ascii\") not in parsed_unit[\"definitions\"] for value in calls)\n    original_global_prediction_accepted = external_calls < 32768\n    build.require(total_definitions == 3755 and total_calls == 41525\n                  and external_calls == 34942 and not original_global_prediction_accepted\n                  and PLAN[\"source_call_prediction\"][\"all_calls\"] == total_calls\n                  and PLAN[\"source_call_prediction\"][\"external_calls\"] == external_calls\n                  and PLAN[\"source_call_prediction\"][\"original_strict_threshold\"] == 32768\n                  and PLAN[\"source_call_prediction\"][\"original_global_prediction_accepted\"] is False,\n                  \"whole source census; preserve original global prediction refusal\")\n    build.require(PLAN[\"native_linker_requirement\"][\"qualification\"] == \"HOLD\"\n                  and PLAN[\"native_linker_requirement\"][\"actual_binary_identity\"] is None\n                  and PLAN[\"native_linker_requirement\"][\"actual_full_native_receipt_required\"] is True,\n                  \"source plan carries no unreceived native identity or native qualification\")\n    if args.expected_build:\n        old_raw = build.read_file(args.expected_build.resolve())\n        inputs[args.expected_build.resolve()] = old_raw\n        old = json.loads(old_raw, object_pairs_hook=build.unique_object)\n        build.require(old[\"status\"] in {\"PASS\", \"PASS_NATIVE_BUILD_ONLY\"} and old[\"compiler_sha256\"] == build.COMPILER\n                      and old[\"linker_sha256\"] == build.LINKER and old[\"link_exit\"] == 0,\n                      \"expected build must be a successful build with the same native tools\")\n        build.require(old[\"source_sha256\"] == build.sha(runtime), \"expected aggregate source mismatch\")\n        build.require(len(old[\"units\"]) == len(units), \"expected unit count mismatch\")\n        for expected, entry in zip(old[\"units\"], manifest[\"units\"]):\n            build.require(expected[\"name\"] == entry[\"name\"] and expected[\"source_sha256\"] == entry[\"sha256\"],\n                          \"repartitioned source mismatch: \" + entry[\"name\"])\n            entry[\"expected_object_sha256\"] = build.digest(expected[\"object_sha256\"])\n        manifest[\"expected_native_sha256\"] = build.digest(old[\"native_sha256\"])\n    out = args.output.resolve()\n    out.mkdir(parents=True, exist_ok=False)\n    (out / \"units\").mkdir()\n    (out / \"runtime.hepta\").write_bytes(runtime)\n    for name, raw in units:\n        (out / \"units\" / (name + \".hepta\")).write_bytes(raw)\n    (out / \"manifest.json\").write_bytes(build.json_bytes(manifest))\n    _, _, summary = build.check_sources(manifest, out, build.read_file)\n    for path, raw in inputs.items():\n        build.require(build.read_file(path) == raw, \"partition input changed: \" + str(path))\n    report = {\"schema\": \"heptatorch.complete-runtime-partition.v1\", \"status\": \"SOURCE_CHECKED_NATIVE_NOT_RUN\",\n              **summary, \"manifest_sha256\": build.sha((out / \"manifest.json\").read_bytes()),\n              \"compiler_executed\": False, \"runtime_executed\": False,\n              \"original_unit_pins_reproduced\": bool(args.expected_build),\n              \"frozen_complete_plan\": {\"bytes\":len(PLAN_RAW), \"sha256\":build.sha(PLAN_RAW)},\n              \"all_frozen_unit_identities_and_ABIs_reparsed\": True,\n              \"complete_source_call_sites\": total_calls,\n              \"predicted_external_source_call_sites\": external_calls,\n              \"original_global_prediction_accepted\": original_global_prediction_accepted,\n              \"streamed_linker_native_qualification\": \"HOLD\",\n              \"actual_ELF_relocation_rows_received\": False,\n              \"inputs\": {str(p): build.sha(raw) for p, raw in inputs.items()}}\n    (out / \"partition.json\").write_bytes(build.json_bytes(report))\n    print(json.dumps({k: report[k] for k in (\"status\", \"source_sha256\", \"functions\", \"units_planned\", \"original_unit_pins_reproduced\")}))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+  "original": {
+    "bytes": 11549,
+    "sha256": "96e67a82141908d0d881de5e6dfa8d4aac29a2c3a0e2e9c6925a35023b952ba0"
+  },
+  "current": {
+    "bytes": 12459,
+    "sha256": "200f77671c058036c182d0e3f39e43863cebfbb5fd5222f2407338c0c011208d"
+  },
+  "complete_edits": [
+    {
+      "ordinal": 0,
+      "offset": 23,
+      "before": "\"\"\"Partition complete HIA source into reproducible, independently compiled units.\"\"\"",
+      "after": "\"\"\"Reproduce the fixed main3727 64-unit source plan; streamed native qualification remains separate.\"\"\"",
+      "input": {
+        "bytes": 11549,
+        "sha256": "96e67a82141908d0d881de5e6dfa8d4aac29a2c3a0e2e9c6925a35023b952ba0"
+      },
+      "output": {
+        "bytes": 11568,
+        "sha256": "d5fba49780d50deed72b0f569e0be3cca66da0d34a172265c0a59ba09753c534"
+      }
+    },
+    {
+      "ordinal": 1,
+      "offset": 546,
+      "before": "len(PLAN_RAW) == 1694410 and build.sha(PLAN_RAW) == \"b80e696dcac08e79a47c0f2fd80a687ae5e7c8d6117f0e32fb79b442a57341d7\"",
+      "after": "len(PLAN_RAW) == 1913694 and build.sha(PLAN_RAW) == \"5b4975cf4d4d2245ac91c040801ee12a51e456c1e979dc16f2a1929f2913198a\"",
+      "input": {
+        "bytes": 11568,
+        "sha256": "d5fba49780d50deed72b0f569e0be3cca66da0d34a172265c0a59ba09753c534"
+      },
+      "output": {
+        "bytes": 11568,
+        "sha256": "cfb182c3249aaa5f4c13df3c605871e25a90ed615b23dc1ba4f4630a52c8be2f"
+      }
+    },
+    {
+      "ordinal": 2,
+      "offset": 680,
+      "before": "\"whole frozen complete3439 retained Bool and ordinary57 affinity plan\"",
+      "after": "\"whole frozen current3727 complete64 emitted source plan\"",
+      "input": {
+        "bytes": 11568,
+        "sha256": "cfb182c3249aaa5f4c13df3c605871e25a90ed615b23dc1ba4f4630a52c8be2f"
+      },
+      "output": {
+        "bytes": 11555,
+        "sha256": "9742ea2eaf1dc3515ad17d09bf18fe43e196f682bce6249987d72e3049438828"
+      }
+    },
+    {
+      "ordinal": 3,
+      "offset": 838,
+      "before": "\"heptatorch.retained-bool-ordinary57-3439.complete-call-affinity-partition.v1\"",
+      "after": "\"heptatorch.main-ordinary.complete-grouping-emission.v1\"",
+      "input": {
+        "bytes": 11555,
+        "sha256": "9742ea2eaf1dc3515ad17d09bf18fe43e196f682bce6249987d72e3049438828"
+      },
+      "output": {
+        "bytes": 11533,
+        "sha256": "08c0220f23ed0fb01b311455c7afb1ada3a36986ba228f23a29266a5dccf9561"
+      }
+    },
+    {
+      "ordinal": 4,
+      "offset": 931,
+      "before": "{\"bytes\":11299471,\"sha256\":\"e4c81b5cb6a2483aa82779ec85f02ef919bd1a6905d672f1f936ec4cd8851894\"}",
+      "after": "{\"bytes\":11992049,\"sha256\":\"98d165ad55f57230f8c56617aca23fde128e73682375fbddfc945ba818d36836\"}",
+      "input": {
+        "bytes": 11533,
+        "sha256": "08c0220f23ed0fb01b311455c7afb1ada3a36986ba228f23a29266a5dccf9561"
+      },
+      "output": {
+        "bytes": 11533,
+        "sha256": "3a123d4ab7ab06769ff86d40d1bceb0540db874b1eeb85e0ced8fa316d27b63a"
+      }
+    },
+    {
+      "ordinal": 5,
+      "offset": 1044,
+      "before": "PLAN[\"complete_function_count\"] == 3439 and PLAN[\"units_planned\"] == 62",
+      "after": "PLAN[\"complete_function_count\"] == 3727 and PLAN[\"units_planned\"] == 64",
+      "input": {
+        "bytes": 11533,
+        "sha256": "3a123d4ab7ab06769ff86d40d1bceb0540db874b1eeb85e0ced8fa316d27b63a"
+      },
+      "output": {
+        "bytes": 11533,
+        "sha256": "9e028cc02ad888c8a8e389685d445bebcb43619018d04614a4d4eab73897c2b3"
+      }
+    },
+    {
+      "ordinal": 6,
+      "offset": 1134,
+      "before": "PLAN[\"total_native_defined_functions\"] == 3467",
+      "after": "PLAN[\"total_native_defined_functions\"] == 3755",
+      "input": {
+        "bytes": 11533,
+        "sha256": "9e028cc02ad888c8a8e389685d445bebcb43619018d04614a4d4eab73897c2b3"
+      },
+      "output": {
+        "bytes": 11533,
+        "sha256": "b14933225d07b8e07cff1dffb7b46629e943dc90670afc68ae6c107996ba98eb"
+      }
+    },
+    {
+      "ordinal": 7,
+      "offset": 2353,
+      "before": "PLAN[\"dependency_constrained_regrouping\"][\"complete_groups\"]",
+      "after": "PLAN[\"complete_grouping\"][\"complete_groups\"]",
+      "input": {
+        "bytes": 11533,
+        "sha256": "b14933225d07b8e07cff1dffb7b46629e943dc90670afc68ae6c107996ba98eb"
+      },
+      "output": {
+        "bytes": 11517,
+        "sha256": "44278f12575e78630205fdcc202fb80a4fab33e3c3ad48f175d8161f294b5126"
+      }
+    },
+    {
+      "ordinal": 8,
+      "offset": 2416,
+      "before": "isinstance(frozen, list) and len(frozen) == 60",
+      "after": "isinstance(frozen, list) and len(frozen) == 62",
+      "input": {
+        "bytes": 11517,
+        "sha256": "44278f12575e78630205fdcc202fb80a4fab33e3c3ad48f175d8161f294b5126"
+      },
+      "output": {
+        "bytes": 11517,
+        "sha256": "12d4ffc3ba4e64b6f1d40cd55b5b4a9546afb6f386f6fdddcb27694d5a2b2031"
+      }
+    },
+    {
+      "ordinal": 9,
+      "offset": 2563,
+      "before": "\"complete sixty nonempty frozen groups\"",
+      "after": "\"complete sixty-two nonempty frozen groups\"",
+      "input": {
+        "bytes": 11517,
+        "sha256": "12d4ffc3ba4e64b6f1d40cd55b5b4a9546afb6f386f6fdddcb27694d5a2b2031"
+      },
+      "output": {
+        "bytes": 11521,
+        "sha256": "29456f4462ade010eec6ffc622083377f199df95df03fef348bd1154c8489eba"
+      }
+    },
+    {
+      "ordinal": 10,
+      "offset": 3785,
+      "before": "set(assigned) == set(core) and len(assigned) == 3439",
+      "after": "set(assigned) == set(core) and len(assigned) == 3727",
+      "input": {
+        "bytes": 11521,
+        "sha256": "29456f4462ade010eec6ffc622083377f199df95df03fef348bd1154c8489eba"
+      },
+      "output": {
+        "bytes": 11521,
+        "sha256": "d7ac230e7e68447ac4c57a739dbff36671c6e00c028287ab1a48f55ce0993988"
+      }
+    },
+    {
+      "ordinal": 11,
+      "offset": 5303,
+      "before": "HERE.parent / \"source/units/rng03.hepta\"",
+      "after": "HERE / \"units/rng03.hepta\"",
+      "input": {
+        "bytes": 11521,
+        "sha256": "d7ac230e7e68447ac4c57a739dbff36671c6e00c028287ab1a48f55ce0993988"
+      },
+      "output": {
+        "bytes": 11507,
+        "sha256": "a94ffa7d44ff35229bdd7b5de88678f06196926398e093c64567d01656585f2a"
+      }
+    },
+    {
+      "ordinal": 12,
+      "offset": 5378,
+      "before": "default=HERE / \"owners.hepta\"",
+      "after": "default=HERE / \"units/owners.hepta\"",
+      "input": {
+        "bytes": 11507,
+        "sha256": "a94ffa7d44ff35229bdd7b5de88678f06196926398e093c64567d01656585f2a"
+      },
+      "output": {
+        "bytes": 11513,
+        "sha256": "cdb08ec33d10276d38e968eebbc7349e56ba4cd103bd6fc2790abeb78bf973c5"
+      }
+    },
+    {
+      "ordinal": 13,
+      "offset": 7146,
+      "before": "len(units) == len(PLAN[\"unit_roster\"]) == 62",
+      "after": "len(units) == len(PLAN[\"unit_roster\"]) == 64",
+      "input": {
+        "bytes": 11513,
+        "sha256": "cdb08ec33d10276d38e968eebbc7349e56ba4cd103bd6fc2790abeb78bf973c5"
+      },
+      "output": {
+        "bytes": 11513,
+        "sha256": "4250da3bc0e09d40a4e1bdb852cec467700c1426e4a36be7f4d4cd57de86c66b"
+      }
+    },
+    {
+      "ordinal": 14,
+      "offset": 8597,
+      "before": "    build.require(total_definitions == 3467 and total_calls == 38699\n                  and external_calls == 32127 and external_calls < 32768,\n                  \"whole module-qualified source call census within unchanged linker prediction bound\")",
+      "after": "    original_global_prediction_accepted = external_calls < 32768\n    build.require(total_definitions == 3755 and total_calls == 41525\n                  and external_calls == 34942 and not original_global_prediction_accepted\n                  and PLAN[\"source_call_prediction\"][\"all_calls\"] == total_calls\n                  and PLAN[\"source_call_prediction\"][\"external_calls\"] == external_calls\n                  and PLAN[\"source_call_prediction\"][\"original_strict_threshold\"] == 32768\n                  and PLAN[\"source_call_prediction\"][\"original_global_prediction_accepted\"] is False,\n                  \"whole source census; preserve original global prediction refusal\")\n    build.require(PLAN[\"native_linker_requirement\"][\"qualification\"] == \"HOLD\"\n                  and PLAN[\"native_linker_requirement\"][\"actual_binary_identity\"] is None\n                  and PLAN[\"native_linker_requirement\"][\"actual_full_native_receipt_required\"] is True,\n                  \"source plan carries no unreceived native identity or native qualification\")",
+      "input": {
+        "bytes": 11513,
+        "sha256": "4250da3bc0e09d40a4e1bdb852cec467700c1426e4a36be7f4d4cd57de86c66b"
+      },
+      "output": {
+        "bytes": 12307,
+        "sha256": "f59375f6c19a48a90c46524305a135f50537699e4d700f33ba54691bba676996"
+      }
+    },
+    {
+      "ordinal": 15,
+      "offset": 11923,
+      "before": "              \"actual_ELF_relocation_rows_received\": False,\n              \"inputs\":",
+      "after": "              \"original_global_prediction_accepted\": original_global_prediction_accepted,\n              \"streamed_linker_native_qualification\": \"HOLD\",\n              \"actual_ELF_relocation_rows_received\": False,\n              \"inputs\":",
+      "input": {
+        "bytes": 12307,
+        "sha256": "f59375f6c19a48a90c46524305a135f50537699e4d700f33ba54691bba676996"
+      },
+      "output": {
+        "bytes": 12459,
+        "sha256": "200f77671c058036c182d0e3f39e43863cebfbb5fd5222f2407338c0c011208d"
+      }
+    }
+  ],
+  "coordinate_inverse_equal": true,
+  "global_inverse_equal": true,
+  "builder": {
+    "bytes": 18770,
+    "sha256": "6515caba66bbe7fd7c69573f25a0161603ceb8bb4209c829118e07c85645fead"
+  },
+  "whole_builder_unchanged": true,
+  "unchanged_original_builder_functions": [
+    "read_file",
+    "parse_source",
+    "check_sources",
+    "signature",
+    "relative",
+    "run"
+  ],
+  "old_global_prediction_refusal_preserved": true,
+  "new_namespace_only": true,
+  "original_compiler_linker_stack_object_limits_unchanged": true,
+  "Python_executed": false,
+  "native_executed": false,
+  "Torch_executed": false,
+  "qualification": "HOLD"
+}
