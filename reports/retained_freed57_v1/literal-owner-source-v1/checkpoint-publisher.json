@@ -1,0 +1,139 @@
+{
+  "schema": "heptatorch.retained57.immutable-checkpoint-publication-recovery.v2",
+  "status": "SOURCE_ONLY_NO_NEW_HIA_EXECUTION",
+  "parent": {
+    "blob": "798f98b6c044b44d11c16f67d7d50d4a5e418ddc",
+    "bytes": 67570,
+    "sha256": "a4e895d79320430dc4a22f7d67913250c28b0d67ac5b6a4a4bb336d6ae1e4cdf",
+    "whole_readback": true
+  },
+  "original_v2_failure": {
+    "index": {
+      "blob": "0b213abf9094307c05e2aea20b8a4634d33949ab",
+      "bytes": 1339,
+      "sha256": "e1f4afaedb41e50889e8129393a1f6aa3ec8f60f0ba2010a1c79974480aa2e50"
+    },
+    "whole": {
+      "bytes": 6549612,
+      "sha256": "4850d2f1a289b146fbd1db0fb09799f5db76528bfc0bcc6f4ca193207a49c8fa"
+    },
+    "parts": [
+      {
+        "part": 0,
+        "blob": "181397ca44adb0dbf088da4fd1c6c9b1d37ec54d",
+        "start_byte": 0,
+        "end_byte": 3000000,
+        "start_utf16": 0,
+        "end_utf16": 3000000,
+        "bytes": 3000000,
+        "sha256": "1f7bd71a0a57144c681db357545f1b5cab28f6a5c2eed64f7e9e434a6f967963",
+        "whole_readback": true
+      },
+      {
+        "part": 1,
+        "blob": "539b5e3563085077b85bdf8fb65c0e9f65bb172e",
+        "start_byte": 3000000,
+        "end_byte": 6000000,
+        "start_utf16": 3000000,
+        "end_utf16": 6000000,
+        "bytes": 3000000,
+        "sha256": "69f7fbf79a30b280d2d26480c7274bac99972b7c9bb48eaecd2cc1102d97ee37",
+        "whole_readback": true
+      },
+      {
+        "part": 2,
+        "blob": "91f0828ab72644a2acb7c7ab182b278a48986f11",
+        "start_byte": 6000000,
+        "end_byte": 6549612,
+        "start_utf16": 6000000,
+        "end_utf16": 6549612,
+        "bytes": 549612,
+        "sha256": "cf5b96346aa2c94f0bd3eab6d66bd8f7782739a56b778f200c603eedf465dd6b",
+        "whole_readback": true
+      }
+    ],
+    "whole_readback": true
+  },
+  "complete_original_program": "function createRetainedOwnerRegressionPublisher(input) {\n const {identity,createBlob,readBlob,save,notify}=input,attempts=[],publications=[];\n const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\n const deny=value=>/\\b403\\b|\\b401\\b|rate.limit|retry.after|permission|forbidden|approval|access.denied/i.test(typeof value===\"string\"?value:JSON.stringify(value));\n const errorView=e=>({name:e.name||\"Error\",message:String(e.message||e),stack:typeof e.stack===\"string\"?e.stack:null});\n function record(row){attempts.push(row);save(\"publication_attempts\",attempts);}\n async function one(raw,label){\n  const pin=identity(raw);let blob=null;\n  for(let attempt=1;attempt<=3;attempt++){\n   let result;\n   try{result=await createBlob(raw);}catch(error){const view=errorView(error);record({label,operation:\"create\",attempt,identity:pin,status:\"THREW\",complete_error:view});if(deny(view)||attempt===3)throw error;continue;}\n   const sha=result&&result.structuredContent&&result.structuredContent.sha;\n   if(!/^[0-9a-f]{40}$/.test(sha||\"\")){\n    record({label,operation:\"create\",attempt,identity:pin,status:\"MISSING_USABLE_SHA\",complete_response:result});\n    if(deny(result)||attempt===3)throw Error(\"immutable publication missing usable SHA after bounded same-byte attempts: \"+label);\n    continue;\n   }\n   blob=sha;record({label,operation:\"create\",attempt,identity:pin,status:\"CREATED\",blob});break;\n  }\n  save(\"last_created\",{label,blob,...pin});\n  for(let attempt=1;attempt<=3;attempt++){\n   let result;\n   try{result=await readBlob(blob);}catch(error){const view=errorView(error);record({label,operation:\"readback\",attempt,blob,identity:pin,status:\"THREW\",complete_error:view});if(deny(view)||attempt===3)throw error;continue;}\n   const content=result&&result.structuredContent&&result.structuredContent.content;\n   if(typeof content!==\"string\"){\n    record({label,operation:\"readback\",attempt,blob,identity:pin,status:\"MISSING_COMPLETE_RAW_CONTENT\",complete_response:result});\n    if(deny(result)||attempt===3)throw Error(\"whole immutable readback missing complete bytes: \"+label);\n    continue;\n   }\n   const actual=identity(content);\n   if(content!==raw||!same(actual,pin)){record({label,operation:\"readback\",attempt,blob,identity:pin,status:\"BYTE_MISMATCH\",actual});throw Error(\"whole immutable readback byte mismatch: \"+label);}\n   record({label,operation:\"readback\",attempt,blob,identity:pin,status:\"FULL_BYTES_EQUAL\"});\n   return{blob,...pin,whole_readback:true};\n  }\n  throw Error(\"unreachable publication completion\");\n }\n async function freezeRaw(raw,label){\n  const whole=identity(raw),step=/^[\\x00-\\x7f]*$/.test(raw)?3000000:900000;\n  if(raw.length<=step){const locator=await one(raw,label);publications.push({label,locator});save(\"publications\",publications);if(notify)notify({frozen:label,locator});return locator;}\n  const parts=[];let start=0,byte=0;\n  while(start<raw.length){\n   let end=Math.min(start+step,raw.length);\n   if(end<raw.length&&raw.charCodeAt(end-1)>=0xd800&&raw.charCodeAt(end-1)<=0xdbff)end--;\n   const p=await one(raw.slice(start,end),label+\":part\"+parts.length);\n   parts.push({part:parts.length,blob:p.blob,start_byte:byte,end_byte:byte+p.bytes,start_utf16:start,end_utf16:end,bytes:p.bytes,sha256:p.sha256,whole_readback:true});\n   byte+=p.bytes;start=end;save(\"freeze_in_progress\",{label,whole,parts:parts.slice(),covered_bytes:byte});\n  }\n  if(byte!==whole.bytes)throw Error(\"complete ordered immutable byte coverage\");\n  const index={schema:\"heptatorch.complete-ordered-immutable-raw-parts.v1\",label,whole,parts,raw_join:\"Concatenate complete raw UTF-8 parts in order with no separator.\",whole_readback:true};\n  const indexLoc=await one(JSON.stringify(index,null,2)+\"\\n\",label+\":index\");\n  const locator={index:{blob:indexLoc.blob,bytes:indexLoc.bytes,sha256:indexLoc.sha256},whole,parts,whole_readback:true};\n  publications.push({label,locator});save(\"publications\",publications);if(notify)notify({frozen:label,index:locator.index,whole,part_count:parts.length});return locator;\n }\n return{freezeRaw,one,attempts,publications,semantics:{max_create_attempts_per_identical_raw:3,max_readback_attempts_per_same_blob:3,no_execution_retry_inside_publication:true,no_owner_or_runner_mutation:true,denied_or_rate_limited_response_fails_without_retry:true,whole_byte_mismatch_fails_without_retry:true,all_failed_tool_responses_preserved:true}};\n}",
+  "complete_candidate_program": "function createRetainedOwnerRegressionPublisher(input) {\n const {identity,createBlob,readBlob,save,notify}=input,attempts=[],publications=[];\n const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\n const deny=value=>/\\b403\\b|\\b401\\b|\\b413\\b|\\b422\\b|rate.limit|retry.after|permission|forbidden|approval|access.denied|too.large|size.limit|maximum.size|payload.limit/i.test(typeof value===\"string\"?value:JSON.stringify(value));\n const transient=value=>!deny(value)&&/\\b408\\b|\\b500\\b|\\b502\\b|\\b503\\b|\\b504\\b|temporar(?:y|ily).*(?:unavailable|failure)|service.unavailable|gateway.timeout|transport.closed|connection.reset|ECONNRESET|broken.pipe|timed.out/i.test(typeof value===\"string\"?value:JSON.stringify(value));\n const errorView=e=>({name:e.name||\"Error\",message:String(e.message||e),stack:typeof e.stack===\"string\"?e.stack:null});\n function record(row){attempts.push(row);save(\"publication_attempts\",attempts);}\n async function one(raw,label){\n  const pin=identity(raw);let blob=null;\n  for(let attempt=1;attempt<=3;attempt++){\n   let result;\n   try{result=await createBlob(raw);}catch(error){const view=errorView(error);record({label,operation:\"create\",attempt,identity:pin,status:\"THREW\",complete_error:view});if(!transient(view)||attempt===3)throw error;continue;}\n   const sha=result&&result.structuredContent&&result.structuredContent.sha;\n   if(!/^[0-9a-f]{40}$/.test(sha||\"\")){\n    record({label,operation:\"create\",attempt,identity:pin,status:\"MISSING_USABLE_SHA\",complete_response:result});\n    if(!transient(result)||attempt===3)throw Error(\"immutable publication missing usable SHA; complete response saved; only explicit transient failures retry: \"+label);\n    continue;\n   }\n   blob=sha;record({label,operation:\"create\",attempt,identity:pin,status:\"CREATED\",blob,complete_response:result});break;\n  }\n  save(\"last_created\",{label,blob,...pin});\n  for(let attempt=1;attempt<=3;attempt++){\n   let result;\n   try{result=await readBlob(blob);}catch(error){const view=errorView(error);record({label,operation:\"readback\",attempt,blob,identity:pin,status:\"THREW\",complete_error:view});if(!transient(view)||attempt===3)throw error;continue;}\n   const content=result&&result.structuredContent&&result.structuredContent.content;\n   if(typeof content!==\"string\"){\n    record({label,operation:\"readback\",attempt,blob,identity:pin,status:\"MISSING_COMPLETE_RAW_CONTENT\",complete_response:result});\n    if(!transient(result)||attempt===3)throw Error(\"whole immutable readback missing complete bytes: \"+label);\n    continue;\n   }\n   const actual=identity(content);\n   if(content!==raw||!same(actual,pin)){record({label,operation:\"readback\",attempt,blob,identity:pin,status:\"BYTE_MISMATCH\",actual});throw Error(\"whole immutable readback byte mismatch: \"+label);}\n   record({label,operation:\"readback\",attempt,blob,identity:pin,status:\"FULL_BYTES_EQUAL\"});\n   return{blob,...pin,whole_readback:true};\n  }\n  throw Error(\"unreachable publication completion\");\n }\n async function freezeRaw(raw,label){\n  const whole=identity(raw),step=/^[\\x00-\\x7f]*$/.test(raw)?3000000:900000;\n  if(raw.length<=step){const locator=await one(raw,label);publications.push({label,locator});save(\"publications\",publications);if(notify)notify({frozen:label,locator});return locator;}\n  const parts=[];let start=0,byte=0;\n  while(start<raw.length){\n   let end=Math.min(start+step,raw.length);\n   if(end<raw.length&&raw.charCodeAt(end-1)>=0xd800&&raw.charCodeAt(end-1)<=0xdbff)end--;\n   const p=await one(raw.slice(start,end),label+\":part\"+parts.length);\n   parts.push({part:parts.length,blob:p.blob,start_byte:byte,end_byte:byte+p.bytes,start_utf16:start,end_utf16:end,bytes:p.bytes,sha256:p.sha256,whole_readback:true});\n   byte+=p.bytes;start=end;save(\"freeze_in_progress\",{label,whole,parts:parts.slice(),covered_bytes:byte});\n  }\n  if(byte!==whole.bytes)throw Error(\"complete ordered immutable byte coverage\");\n  const index={schema:\"heptatorch.complete-ordered-immutable-raw-parts.v1\",label,whole,parts,raw_join:\"Concatenate complete raw UTF-8 parts in order with no separator.\",whole_readback:true};\n  const indexLoc=await one(JSON.stringify(index,null,2)+\"\\n\",label+\":index\");\n  const locator={index:{blob:indexLoc.blob,bytes:indexLoc.bytes,sha256:indexLoc.sha256},whole,parts,whole_readback:true};\n  publications.push({label,locator});save(\"publications\",publications);if(notify)notify({frozen:label,index:locator.index,whole,part_count:parts.length});return locator;\n }\n return{freezeRaw,one,attempts,publications,semantics:{max_create_attempts_per_identical_raw:3,max_readback_attempts_per_same_blob:3,no_execution_retry_inside_publication:true,no_owner_or_runner_mutation:true,denied_or_rate_limited_response_fails_without_retry:true,whole_byte_mismatch_fails_without_retry:true,all_failed_tool_responses_preserved:true,all_create_responses_preserved:true,unknown_error_fails_without_retry:true,retry_only_explicit_transport_or_server_transience:true}};\n}",
+  "complete_derivation": {
+    "edits": [
+      {
+        "at": 201,
+        "before": "const deny=value=>/\\b403\\b|\\b401\\b|rate.limit|retry.after|permission|forbidden|approval|access.denied/i.test(typeof value===\"string\"?value:JSON.stringify(value));",
+        "after": "const deny=value=>/\\b403\\b|\\b401\\b|\\b413\\b|\\b422\\b|rate.limit|retry.after|permission|forbidden|approval|access.denied|too.large|size.limit|maximum.size|payload.limit/i.test(typeof value===\"string\"?value:JSON.stringify(value));\n const transient=value=>!deny(value)&&/\\b408\\b|\\b500\\b|\\b502\\b|\\b503\\b|\\b504\\b|temporar(?:y|ily).*(?:unavailable|failure)|service.unavailable|gateway.timeout|transport.closed|connection.reset|ECONNRESET|broken.pipe|timed.out/i.test(typeof value===\"string\"?value:JSON.stringify(value));"
+      },
+      {
+        "at": 1215,
+        "before": "if(deny(view)||attempt===3)throw error;continue;",
+        "after": "if(!transient(view)||attempt===3)throw error;continue;"
+      },
+      {
+        "at": 2030,
+        "before": "if(deny(view)||attempt===3)throw error;continue;",
+        "after": "if(!transient(view)||attempt===3)throw error;continue;"
+      },
+      {
+        "at": 1506,
+        "before": "if(deny(result)||attempt===3)throw Error(\"immutable publication missing usable SHA after bounded same-byte attempts: \"+label);",
+        "after": "if(!transient(result)||attempt===3)throw Error(\"immutable publication missing usable SHA; complete response saved; only explicit transient failures retry: \"+label);"
+      },
+      {
+        "at": 1693,
+        "before": "blob=sha;record({label,operation:\"create\",attempt,identity:pin,status:\"CREATED\",blob});break;",
+        "after": "blob=sha;record({label,operation:\"create\",attempt,identity:pin,status:\"CREATED\",blob,complete_response:result});break;"
+      },
+      {
+        "at": 2403,
+        "before": "if(deny(result)||attempt===3)throw Error(\"whole immutable readback missing complete bytes: \"+label);",
+        "after": "if(!transient(result)||attempt===3)throw Error(\"whole immutable readback missing complete bytes: \"+label);"
+      },
+      {
+        "at": 4762,
+        "before": "all_failed_tool_responses_preserved:true",
+        "after": "all_failed_tool_responses_preserved:true,all_create_responses_preserved:true,unknown_error_fails_without_retry:true,retry_only_explicit_transport_or_server_transience:true"
+      }
+    ],
+    "old": {
+      "bytes": 4376,
+      "sha256": "a0bb41853b8b413a0f773e73af5afd40cca340f7ebb9cb246583ff9ce093e9b3"
+    },
+    "candidate": {
+      "bytes": 4938,
+      "sha256": "26bf50203204f2f7d026d55f411b8f7a22be4ecf92d22dd490b9b21fa42055a1"
+    },
+    "whole_coordinate_inverse": {
+      "bytes": 4376,
+      "sha256": "a0bb41853b8b413a0f773e73af5afd40cca340f7ebb9cb246583ff9ce093e9b3"
+    }
+  },
+  "transport_boundary": {
+    "original_missing_SHA_response_unavailable": true,
+    "original_cause": "UNKNOWN",
+    "final_result_three_parts_created_and_fully_read_back": [
+      3000000,
+      3000000,
+      549612
+    ],
+    "size_limit_inferred": false,
+    "immutable_content_and_verification_caps_unchanged": true,
+    "max_attempts": 3,
+    "unknown_or_permission_or_approval_or_size_or_rate_limit_error_stops": true,
+    "explicit_transient_error_same_raw_only": true
+  },
+  "actual_HIA_retry": "PENDING",
+  "unchanged_runner": {
+    "bytes": 24244,
+    "sha256": "9ccf9cead87100c0cbfbb93663ceae34a792eb77e8e585ba8cf48c473c165cef"
+  },
+  "unchanged_preparation": {
+    "blob": "982e2198a93e1711cddb6baad726fbb497443bae",
+    "bytes": 509915,
+    "sha256": "3cccf3b9667eae56a7ce6c270028b2ab4674c1d3080dcc9cb4f10cf6c11cfd87"
+  },
+  "unchanged_wrapper": {
+    "blob": "2c9966286445414a6b780160cf529c03d0c8fc2d",
+    "bytes": 5053,
+    "sha256": "1a3c7ccc5322de40c86a872d389ac6e737dddedb74b9b7f633c4a923d70a34e6"
+  }
+}
