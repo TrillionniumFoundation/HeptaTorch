@@ -1,0 +1,11 @@
+function proveBool25StructuredSourceDeltas(input,candidate,identity){
+ function canonical(x){if(x===null||typeof x!=="object")return JSON.stringify(x);if(Array.isArray(x))return "["+x.map(canonical).join(",")+"]";return "{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canonical(x[k])).join(",")+"}";}
+ let checks=0;function need(v,s){if(!v)throw Error(s);checks++;}
+ function diff(a,b,path,rows){if(canonical(a)===canonical(b))return;if(a&&b&&typeof a==="object"&&typeof b==="object"&&Array.isArray(a)===Array.isArray(b)&&(!Array.isArray(a)||a.length===b.length)){for(const k of new Set([...Object.keys(a),...Object.keys(b)])){if(!Object.hasOwn(a,k)||!Object.hasOwn(b,k)){rows.push({path:[...path,k],before_present:Object.hasOwn(a,k),after_present:Object.hasOwn(b,k),...(Object.hasOwn(a,k)?{before:a[k]}:{}),...(Object.hasOwn(b,k)?{after:b[k]}:{})});}else diff(a[k],b[k],[...path,k],rows);}return;}rows.push({path,before_present:true,after_present:true,before:a,after:b});}
+ function apply(root,e,reverse){let p=root;for(const k of e.path.slice(0,-1))p=p[k];const k=e.path.at(-1),from=reverse?"after":"before",to=reverse?"before":"after";need(Object.hasOwn(p,k)===e[from+"_present"],"actual field presence");if(e[from+"_present"])need(canonical(p[k])===canonical(e[from]),"entire actual field value");if(e[to+"_present"])p[k]=JSON.parse(JSON.stringify(e[to]));else delete p[k];}
+ const originals=Object.fromEntries(input.complete_original_files.map(r=>[r.key,r.content])),rows=[];
+ for(const [name,before,after]of [["contract",originals["source-contract.json"],candidate.files[input.new_namespace+"/source-contract.json"]],["workflow",originals["workflow.yml"],candidate.files[input.new_workflow]]]){
+  const a=JSON.parse(before),b=JSON.parse(after),edits=[];diff(a,b,[],edits);let x=JSON.parse(before);for(const e of edits)apply(x,e,false);need(JSON.stringify(x,null,2)+"\n"===after,"complete exact JSON forward "+name);for(const e of edits.slice().reverse())apply(x,e,true);need(JSON.stringify(x,null,2)+"\n"===before,"complete exact JSON inverse "+name);rows.push({name,original:identity(before),current:identity(after),edits,complete_forward:true,complete_reverse:true});
+ }
+ return{status:"PASS_COMPLETE_CONTRACT_AND_WORKFLOW_FIELD_INVERSES",checks,complete_derivations:rows,Python_executed:false,native_executed:false,Torch_executed:false};
+}
