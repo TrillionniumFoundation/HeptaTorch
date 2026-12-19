@@ -1,0 +1,15 @@
+def validate_preflight(p,outer,*,expected_preflight):
+ need(p['schema']=='heptatorch.original800.retain-projection-preflight.v1'and p['status']=='PASS_ORIGINAL800_PROJECTION_AND_ORIGINAL_CAPACITY_SOURCE_ONLY','actual original complete capacity preflight')
+ need(p['source']==SOURCE and p['original_projection']==ORIGINAL_PROJECTION and p['projected']==PROJECTED and p['source_lock']==PROJECTION_LOCK and p['functions']==3633,'whole projected source and adapter identities')
+ need(p['original_negative_controls']==ORIGINAL_NEGATIVE and p['adapter_negative_controls']==ADAPTER_NEGATIVE,'all five original and six adapter refusals')
+ need(p['complete_two_layer_inverse']and p['all_original800_in_actual_partition']and p['additional_roots']==['conv_no_grad_forward','conv_term_forward']and p['added_functions']==['conv_term_forward','conv_no_grad_forward'],'complete original800 retention and both inverses')
+ cap=p['partition_capacity'];need(cap['status']=='PASS_SOURCE_ONLY'and cap['units']==len(p['units'])==31 and cap['external_call_sites']==31560 and cap['global_patch_capacity']==32768,'original31 units and32768 global call capacity')
+ need(cap['external_call_sites']<=cap['global_patch_capacity']and cap['conservative_instruction_ceiling']==7000 and max(x['instructions']for x in cap['source_units'])<=7000,'original global and per-unit capacities')
+ need(cap['all_complete_function_bodies_unchanged']and cap['all_original_unit_limits_preserved']and cap['original_unit_limits']==PARTITION_LIMITS and cap['complete_original_partition_source_inverse']and cap['partition_derivation']['complete_original_file_inverse'],'complete original partition and limits')
+ need(p['unchanged_required_image_capacity_bytes']==16777216 and p['pure_source_audit']==dict(process_attempts=0,Torch_import_attempts=0),'original image boundary and source audit')
+ need(not any(p[k]for k in ('compiler_executed','linker_executed','native_executed','Torch_executed','original35_qualified','original_F64_1124_1175_qualified','whole_pytorch_rewrite_complete')),'source-only scope')
+ run=p['original_partition_execution'];need(run['exit_code']==0 and run['stderr']==pin(b'')and run['mode']=='complete_original_main_in_same_checked_process','actual entire partition execution')
+ for name,want,count in [('full3836',SOURCE,3837),('original3630',ORIGINAL_PROJECTION,3631),('retained800',PROJECTED,3633)]:
+  x=p['whole_source_checks'][name];need(x['source']==want and x['functions']==count and x['complete_original_parser_and_all_function_checks']and x['complete_call_DAG']and x['highest_ssa_slot']<=2047,'whole original source checks '+name)
+ need(outer['schema']=='heptatorch.original800.supervised-retain-projection.v1'and outer['status']=='PASS_SUPERVISED_SOURCE_PREFLIGHT_ONLY'and outer['inner_report']==expected_preflight and outer['source_lock']==PROJECTION_LOCK and outer['original_phase_seconds']==1200,'original complete source supervisor')
+ receipt(outer['terminal'],1200)
