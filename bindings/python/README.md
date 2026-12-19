@@ -1,0 +1,66 @@
+# Python access to the HIA native session
+
+This standard-library module exposes the existing persistent owned Tensor
+protocol. HIA performs tensor arithmetic, differentiation, allocation, alias
+and version management, and atomic frame rollback.
+
+## Run the example
+
+From the repository root:
+
+~~~sh
+make native3838-retain800-build \
+  HT3838_RETAIN800_OUTPUT=/tmp/heptatorch3838-build
+python3 -I -S -B examples/native_session.py \
+  --binary /tmp/heptatorch3838-build/native/build/native-first/heptatorch
+~~~
+
+The example sends creation, multiplication, summation, backward, gradient read,
+value read and object audit in one frame. It returns the sum of squares of
+`[2, 3]` and its gradient.
+
+## Client API
+
+Add `bindings/python` to your application's Python import path, then import
+`NativeSession`, `Payload` and `reference` from `heptatorch`.
+
+- `session.request(commands)` submits one atomic frame and returns `Response`
+  objects with `opcode`, `value` and raw `payload`.
+- `session.command(opcode, *fields)` submits one command.
+- `Payload(data, alignment)` appends bytes and supplies their absolute offset.
+  Alignments are 1, 2, 4 and 8.
+- `reference(n)` refers to an earlier command's actual result in the same frame.
+  Returned handles retain all 64 bits.
+- `session.exchange(body)` sends an explicitly encoded public application body
+  for additional versioned profiles without changing its bytes.
+
+Ordinary packets use `HTORCH03`. Versioned query2/query3 inspection and the
+documented wide-optimizer commands use their original single-command envelopes.
+Contracts are in [the Tensor protocol](../../tools/tensor_objects/PROTOCOL.md)
+and the corresponding runtime source and qualification records.
+
+Use a context manager or call `close()`. A rejected atomic frame raises
+`NativeError` with its integer `status`; the session remains usable. Transport
+failures and timeouts close the owned process without retrying a request whose
+commit outcome may be unknown. Calls from multiple threads are serialized.
+
+`timeout` is one absolute deadline for the complete request and response.
+`expected_sha256` checks the complete executable before launch; normal close
+checks its unchanged bytes again. `trace_directory` creates complete binary
+request/response streams, a streaming frame index, stderr and a terminal record.
+Tracing is optional; frame events do not accumulate in memory.
+
+## Validation and scope
+
+Packet checks compare 42 complete bodies with the frozen public producer. They
+retain 13 caller-boundary refusals, an atomic-refusal-record check and nine
+private-process controls for fragmented responses, full-width values, rejection,
+bad envelopes/opcodes/extents, EOF, stderr, deadlines and trace failure.
+
+`tests/native_python_session_v1/run_native.py` separately exercises four actual
+HIA sessions: differentiation, atomic rollback/recovery, the exact 1 MiB request
+boundary, and concurrent callers. Its result belongs to its own complete
+source, image, admission and native process records.
+
+Complete Python/C++ PyTorch object and API compatibility remains tracked by the
+repository's `frontend-dispatch` contract.
