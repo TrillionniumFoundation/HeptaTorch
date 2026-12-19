@@ -1,0 +1,63 @@
+fn saved6prefix_v1_prepare(q:readbuf,s:mutbuf,capacity:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(q:readbuf,s:mutbuf,capacity:u64)
+  a_request:u64 = call(q,capacity) {"function":"saved6prefix_v1_request"}
+  a_one:u64 = const() {"value":1}
+  a_match:bool = compare.eq(a_request,a_one)
+  branch a_match select_root(q,s) no()
+block select_root(b_q:readbuf,b_s:mutbuf)
+  b_root:u64 = call(b_q,b_s) {"function":"saved6prefix_v1_select"}
+  b_zero:u64 = const() {"value":0}
+  b_selected:bool = compare.ne(b_root,b_zero)
+  branch b_selected preaudit(b_q,b_s,b_root) no()
+block preaudit(c_q:readbuf,c_s:mutbuf,c_root:u64)
+  c_audit:u64 = call(c_s) {"function":"retainedfreed57_v1_audit"}
+  c_zero:u64 = const() {"value":0}
+  c_good:bool = compare.eq(c_audit,c_zero)
+  branch c_good seed(c_q,c_s,c_root) refuse(c_s,c_audit)
+block seed(d_q:readbuf,d_s:mutbuf,d_root:u64)
+  d_at:u64 = const() {"value":48}
+  d_handle:u64 = call(d_q,d_at) {"function":"getr"}
+  d_seed:u64 = call(d_s,d_handle) {"function":"rankn_previous_public_node"}
+  d_zero:u64 = const() {"value":0}
+  d_live:bool = compare.ne(d_seed,d_zero)
+  branch d_live execute(d_s,d_root,d_seed) failed(d_s)
+block execute(e_s:mutbuf,e_root:u64,e_seed:u64)
+  e_retain:u64 = const() {"value":1}
+  e_prepared:u64 = call(e_s,e_root,e_seed,e_retain) {"function":"saved6prefix_v1_execute"}
+  e_zero:u64 = const() {"value":0}
+  e_error:u64 = call(e_s,e_zero) {"function":"getw"}
+  e_one:u64 = const() {"value":1}
+  e_done:bool = compare.eq(e_prepared,e_one)
+  e_clean:bool = compare.eq(e_error,e_zero)
+  e_good:bool = bool.and(e_done,e_clean)
+  branch e_good clear_alias(e_s,e_root) failed(e_s)
+block clear_alias(f_s:mutbuf,f_root:u64)
+  f_at:u64 = const() {"value":80}
+  f_zero:u64 = const() {"value":0}
+  f_cleared:u64 = call(f_s,f_at,f_zero) {"function":"putw"}
+  f_probed:u64 = call(f_s,f_root) {"function":"saved6prefix_v1_probe"}
+  f_two:u64 = const() {"value":2}
+  f_still_stale:bool = compare.eq(f_probed,f_two)
+  branch f_still_stale audit(f_s) failed(f_s)
+block audit(g_s:mutbuf)
+  g_status:u64 = call(g_s) {"function":"retainedfreed57_v1_audit"}
+  g_zero:u64 = const() {"value":0}
+  g_pass:bool = compare.eq(g_status,g_zero)
+  branch g_pass prepared() refuse(g_s,g_status)
+block prepared()
+  h_one:u64 = const() {"value":1}
+  ret(h_one)
+block refuse(i_s:mutbuf,i_status:u64)
+  i_refused:u64 = call(i_s,i_status) {"function":"terror"}
+  i_zero:u64 = const() {"value":0}
+  ret(i_zero)
+block failed(j_s:mutbuf)
+  j_zero:u64 = const() {"value":0}
+  j_error:u64 = call(j_s,j_zero) {"function":"getw"}
+  j_missing:bool = compare.eq(j_error,j_zero)
+  j_corrupt:u64 = const() {"value":9}
+  branch j_missing refuse(j_s,j_corrupt) no()
+block no()
+  k_zero:u64 = const() {"value":0}
+  ret(k_zero)
+end

@@ -1,0 +1,108 @@
+{
+  "schema": "heptatorch.saved6_prefix_commit.original_VJP_fresh_contribution_sources.v1",
+  "source": {
+    "bytes": 11274792,
+    "sha256": "28d11035a9f15012ff1d03fceda9fecc4394291cfe059d8bbc5e71a676783718"
+  },
+  "source_plan": {
+    "blob": "8a83a3b15d0d5e2055c33639e232dc732bbbb96c",
+    "bytes": 1168267,
+    "sha256": "c270a91af37ea8402378b561757e1c2d1c73de05e1f4a84c9cfdefe075e4d426"
+  },
+  "complete_functions": [
+    {
+      "name": "ranknf32dag_allocate",
+      "complete_body": "fn ranknf32dag_allocate(s:mutbuf,left:u64,right:u64,action:u64) -> (u64) effects(read,write,trap) entry(start)\nblock start(s:mutbuf,left:u64,right:u64,action:u64)\n  left_admitted:u64 = call(s,left) {\"function\":\"ranknf32dag_allocate_admit\"}\n  zero:u64 = const() {\"value\":0}\n  left_valid:bool = compare.ne(left_admitted,zero)\n  branch left_valid admit_right(s,left,right,action) failed(s)\nblock admit_right(ar_s:mutbuf,ar_left:u64,ar_right:u64,ar_action:u64)\n  right_admitted:u64 = call(ar_s,ar_right) {\"function\":\"ranknf32dag_allocate_admit\"}\n  ar_zero:u64 = const() {\"value\":0}\n  right_valid:bool = compare.ne(right_admitted,ar_zero)\n  branch right_valid geometry(ar_s,ar_left,ar_right,ar_action) failed(ar_s)\nblock geometry(ge_s:mutbuf,ge_left:u64,ge_right:u64,ge_action:u64)\n  left_p:u64 = call(ge_s,ge_left) {\"function\":\"dptr\"}\n  right_p:u64 = call(ge_s,ge_right) {\"function\":\"dptr\"}\n  left_rank:u64 = call(ge_s,left_p) {\"function\":\"getw\"}\n  right_rank:u64 = call(ge_s,right_p) {\"function\":\"getw\"}\n  left_larger:bool = compare.ge(left_rank,right_rank)\n  output_rank:u64 = select(left_larger,left_rank,right_rank)\n  header_bytes:u64 = const() {\"value\":64}\n  axis_bytes:u64 = const() {\"value\":16}\n  array_bytes:u64 = int.mul.wrap(output_rank,axis_bytes)\n  geometry_bytes:u64 = int.add.wrap(header_bytes,array_bytes)\n  geo:u64 = call(ge_s,geometry_bytes) {\"function\":\"alloc\"}\n  ge_zero:u64 = const() {\"value\":0}\n  allocation_error:u64 = call(ge_s,ge_zero) {\"function\":\"getw\"}\n  allocated:bool = compare.eq(allocation_error,ge_zero)\n  branch allocated shape(ge_s,ge_left,ge_right,ge_action,left_rank,right_rank,output_rank,geo) failed(ge_s)\nblock shape(sh_s:mutbuf,sh_left:u64,sh_right:u64,sh_action:u64,sh_lrank:u64,sh_rrank:u64,sh_orank:u64,sh_geo:u64)\n  hold_field:u64 = const() {\"value\":80}\n  hold:u64 = call(sh_s,hold_field) {\"function\":\"getw\"}\n  left_shape:u64 = call(sh_s,sh_left) {\"function\":\"rankn_shape_base\"}\n  right_shape:u64 = call(sh_s,sh_right) {\"function\":\"rankn_shape_base\"}\n  header:u64 = const() {\"value\":64}\n  output_shape:u64 = int.add.wrap(sh_geo,header)\n  encoded_rank:u64 = call(sh_s,sh_lrank,left_shape,sh_rrank,right_shape,output_shape) {\"function\":\"rankn_checked_broadcast_shape\"}\n  sh_one:u64 = const() {\"value\":1}\n  expected_rank:u64 = int.add.wrap(sh_orank,sh_one)\n  compatible:bool = compare.eq(encoded_rank,expected_rank)\n  branch compatible count(sh_s,sh_left,sh_right,sh_action,sh_orank,sh_geo,hold,output_shape) shape_error(sh_s)\nblock count(co_s:mutbuf,co_left:u64,co_right:u64,co_action:u64,co_rank:u64,co_geo:u64,co_hold:u64,co_shape:u64)\n  encoded_count:u64 = call(co_s,co_rank,co_shape) {\"function\":\"rankn_i64_binary_count\"}\n  co_zero:u64 = const() {\"value\":0}\n  count_valid:bool = compare.ne(encoded_count,co_zero)\n  branch count_valid strides(co_s,co_left,co_right,co_action,co_rank,co_geo,co_hold,co_shape,encoded_count) failed(co_s)\nblock strides(st_s:mutbuf,st_left:u64,st_right:u64,st_action:u64,st_rank:u64,st_geo:u64,st_hold:u64,st_shape:u64,st_encoded_count:u64)\n  st_one:u64 = const() {\"value\":1}\n  elements:u64 = int.sub.wrap(st_encoded_count,st_one)\n  width:u64 = const() {\"value\":8}\n  shape_bytes:u64 = int.mul.wrap(st_rank,width)\n  output_strides:u64 = int.add.wrap(st_shape,shape_bytes)\n  strides_written:u64 = call(st_s,st_left,st_right,st_rank,st_shape,output_strides,st_action) {\"function\":\"rankn_to_copy_layout\"}\n  st_zero:u64 = const() {\"value\":0}\n  strides_valid:bool = compare.ne(strides_written,st_zero)\n  branch strides_valid descriptor(st_s,st_left,st_right,st_action,st_rank,st_geo,st_hold,elements) failed(st_s)\nblock descriptor(de_s:mutbuf,de_left:u64,de_right:u64,de_action:u64,de_rank:u64,de_geo:u64,de_hold:u64,de_count:u64)\n  dtype:u64 = call(de_s,de_left) {\"function\":\"tensor_dtype\"}\n  de_zero:u64 = const() {\"value\":0}\n  node:u64 = call(de_s,dtype,de_rank,de_count,de_count,de_zero,de_geo,de_hold,de_zero) {\"function\":\"rankn_make_descriptor\"}\n  made:bool = compare.ne(node,de_zero)\n  branch made empty_gate(de_s,de_left,de_right,de_action,de_count,node) failed(de_s)\nblock empty_gate(eg_s:mutbuf,eg_left:u64,eg_right:u64,eg_action:u64,eg_count:u64,eg_node:u64)\n  eg_zero:u64 = const() {\"value\":0}\n  empty:bool = compare.eq(eg_count,eg_zero)\n  branch empty validate(eg_s,eg_node) fill(eg_s,eg_left,eg_right,eg_action,eg_node)\nblock fill(fi_s:mutbuf,fi_left:u64,fi_right:u64,fi_action:u64,fi_node:u64)\n  filled:u64 = call(fi_s,fi_left,fi_right,fi_node,fi_action) {\"function\":\"ranknmmad3128_zero_fill\"}\n  fi_zero:u64 = const() {\"value\":0}\n  complete:bool = compare.ne(filled,fi_zero)\n  branch complete validate(fi_s,fi_node) failed(fi_s)\nblock validate(va_s:mutbuf,va_node:u64)\n  valid:u64 = call(va_s,va_node) {\"function\":\"rankn_descriptor_valid\"}\n  va_one:u64 = const() {\"value\":1}\n  checked:bool = compare.eq(valid,va_one)\n  branch checked done(va_node) corrupt(va_s)\nblock done(done_node:u64)\n  ret(done_node)\nblock shape_error(se_s:mutbuf)\n  shape_status:u64 = const() {\"value\":2}\n  shape_result:u64 = call(se_s,shape_status) {\"function\":\"terror\"}\n  ret(shape_result)\nblock failed(fa_s:mutbuf)\n  fa_zero:u64 = const() {\"value\":0}\n  failure:u64 = call(fa_s,fa_zero) {\"function\":\"getw\"}\n  missing_error:bool = compare.eq(failure,fa_zero)\n  branch missing_error corrupt(fa_s) zero_result()\nblock corrupt(cr_s:mutbuf)\n  corrupt_status:u64 = const() {\"value\":9}\n  corrupt_result:u64 = call(cr_s,corrupt_status) {\"function\":\"terror\"}\n  ret(corrupt_result)\nblock zero_result()\n  result_zero:u64 = const() {\"value\":0}\n  ret(result_zero)\nend\n",
+      "identity": {
+        "bytes": 5508,
+        "sha256": "a0818bafeaab75d839abb1a3c90765c8ead01b79826348337ac70ca656fb6fa3"
+      },
+      "unit": {
+        "name": "legacy202_3434_v1_48",
+        "path": "units/legacy202_3434_v1_48.hepta",
+        "blob": "1d8ab794a722b314e27e832db94108ba7f54cbde",
+        "bytes": 185622,
+        "sha256": "7a5fcd1223c5fc79e79818c869143e5f48bc3a2a0d8fc15cfb19d7308f9a51d7",
+        "complete_remote_readback": true
+      },
+      "unit_offset": 132249,
+      "complete_callees": [
+        "ranknf32dag_allocate_admit",
+        "dptr",
+        "getw",
+        "alloc",
+        "rankn_shape_base",
+        "rankn_checked_broadcast_shape",
+        "rankn_i64_binary_count",
+        "rankn_to_copy_layout",
+        "tensor_dtype",
+        "rankn_make_descriptor",
+        "ranknmmad3128_zero_fill",
+        "rankn_descriptor_valid",
+        "terror"
+      ]
+    },
+    {
+      "name": "ranknf32dag_matmul_backward",
+      "complete_body": "fn ranknf32dag_matmul_backward(start_s:mutbuf,start_gradients:u64,start_root:u64,start_node:u64,start_gradient:u64) -> (u64) effects(read,write,trap) entry(start)\nblock start(start_s:mutbuf,start_gradients:u64,start_root:u64,start_node:u64,start_gradient:u64)\n  v1:u64 = call(start_s,start_node) {\"function\":\"dptr\"}\n  v2:u64 = const() {\"value\":48}\n  v3:u64 = int.add.wrap(v1,v2)\n  v4:u64 = call(start_s,v3) {\"function\":\"getw\"}\n  v5:u64 = const() {\"value\":56}\n  v6:u64 = int.add.wrap(v1,v5)\n  v7:u64 = call(start_s,v6) {\"function\":\"getw\"}\n  v8:u64 = const() {\"value\":72}\n  v9:u64 = int.add.wrap(v1,v8)\n  v10:u64 = call(start_s,v9) {\"function\":\"getw\"}\n  v11:u64 = const() {\"value\":1}\n  v12:bool = compare.eq(v10,v11)\n  v13:u64 = const() {\"value\":0}\n  branch v12 left(start_s,start_gradients,start_root,start_node,start_gradient,v4,v7) right_gate(start_s,start_gradients,start_root,start_node,start_gradient,v4,v7,v13)\nblock left(left_s:mutbuf,left_gradients:u64,left_root:u64,left_node:u64,left_gradient:u64,left_a:u64,left_b:u64)\n  v14:u64 = const() {\"value\":0}\n  v15:u64 = call(left_s,left_a,left_b,left_node,left_gradient,v14) {\"function\":\"ranknf32dag_contribution\"}\n  v16:u64 = const() {\"value\":0}\n  v17:bool = compare.ne(v15,v16)\n  branch v17 right_gate(left_s,left_gradients,left_root,left_node,left_gradient,left_a,left_b,v15) zero()\nblock right_gate(right_gate_s:mutbuf,right_gate_gradients:u64,right_gate_root:u64,right_gate_node:u64,right_gate_gradient:u64,right_gate_a:u64,right_gate_b:u64,right_gate_lg:u64)\n  v18:u64 = call(right_gate_s,right_gate_node) {\"function\":\"dptr\"}\n  v19:u64 = const() {\"value\":80}\n  v20:u64 = int.add.wrap(v18,v19)\n  v21:u64 = call(right_gate_s,v20) {\"function\":\"getw\"}\n  v22:u64 = const() {\"value\":1}\n  v23:bool = compare.eq(v21,v22)\n  v24:u64 = const() {\"value\":0}\n  branch v23 right(right_gate_s,right_gate_gradients,right_gate_root,right_gate_node,right_gate_gradient,right_gate_a,right_gate_b,right_gate_lg) deposit_left(right_gate_s,right_gate_gradients,right_gate_root,right_gate_a,right_gate_b,right_gate_lg,v24)\nblock right(right_s:mutbuf,right_gradients:u64,right_root:u64,right_node:u64,right_gradient:u64,right_a:u64,right_b:u64,right_lg:u64)\n  v25:u64 = const() {\"value\":1}\n  v26:u64 = call(right_s,right_a,right_b,right_node,right_gradient,v25) {\"function\":\"ranknf32dag_contribution\"}\n  v27:u64 = const() {\"value\":0}\n  v28:bool = compare.ne(v26,v27)\n  branch v28 deposit_left(right_s,right_gradients,right_root,right_a,right_b,right_lg,v26) zero()\nblock deposit_left(deposit_left_s:mutbuf,deposit_left_gradients:u64,deposit_left_root:u64,deposit_left_a:u64,deposit_left_b:u64,deposit_left_lg:u64,deposit_left_rg:u64)\n  v29:u64 = const() {\"value\":0}\n  v30:u64 = call(deposit_left_s,deposit_left_a,deposit_left_b,v29,deposit_left_lg) {\"function\":\"ranknf64partialversion_matmul_owned\"}\n  v31:u64 = call(deposit_left_s,deposit_left_gradients,deposit_left_root,deposit_left_a,deposit_left_lg,v30) {\"function\":\"ranknf32dag_deposit\"}\n  v32:u64 = const() {\"value\":1}\n  v33:bool = compare.eq(v31,v32)\n  branch v33 deposit_right(deposit_left_s,deposit_left_gradients,deposit_left_root,deposit_left_a,deposit_left_b,deposit_left_rg) zero()\nblock deposit_right(deposit_right_s:mutbuf,deposit_right_gradients:u64,deposit_right_root:u64,deposit_right_a:u64,deposit_right_b:u64,deposit_right_rg:u64)\n  v34:u64 = const() {\"value\":1}\n  v35:u64 = call(deposit_right_s,deposit_right_a,deposit_right_b,v34,deposit_right_rg) {\"function\":\"ranknf64partialversion_matmul_owned\"}\n  v36:u64 = call(deposit_right_s,deposit_right_gradients,deposit_right_root,deposit_right_b,deposit_right_rg,v35) {\"function\":\"ranknf32dag_deposit\"}\n  ret(v36)\nblock zero()\n  v37:u64 = const() {\"value\":0}\n  ret(v37)\nend\n",
+      "identity": {
+        "bytes": 3726,
+        "sha256": "d50823794d22733e230967193e5b6a9e53eec201d3a4dfe6052850730ce5c60e"
+      },
+      "unit": {
+        "name": "legacy202_3434_v1_49",
+        "path": "units/legacy202_3434_v1_49.hepta",
+        "blob": "2f95e97113be18eb33919157c0eeb678e8f99e9e",
+        "bytes": 273564,
+        "sha256": "9812178aa9328b21b5e4a97678c993a60299721130415d5ba57edaff5dbedf37",
+        "complete_remote_readback": true
+      },
+      "unit_offset": 47977,
+      "complete_callees": [
+        "dptr",
+        "getw",
+        "ranknf32dag_contribution",
+        "ranknf64partialversion_matmul_owned",
+        "ranknf32dag_deposit"
+      ]
+    },
+    {
+      "name": "ranknf32dag_contribution",
+      "complete_body": "fn ranknf32dag_contribution(start_s:mutbuf,start_a:u64,start_b:u64,start_output:u64,start_seed:u64,start_side:u64) -> (u64) effects(read,write,trap) entry(start)\nblock start(start_s:mutbuf,start_a:u64,start_b:u64,start_output:u64,start_seed:u64,start_side:u64)\n  v1:u64 = const() {\"value\":0}\n  v2:bool = compare.eq(start_side,v1)\n  v3:u64 = select(v2,start_a,start_b)\n  v4:u64 = const() {\"value\":1}\n  v5:u64 = call(start_s,v3,v3,v4) {\"function\":\"ranknf32dag_allocate\"}\n  v6:u64 = const() {\"value\":0}\n  v7:bool = compare.ne(v5,v6)\n  branch v7 layout(start_s,start_a,start_b,start_output,start_seed,start_side,v5) zero()\nblock layout(layout_s:mutbuf,layout_a:u64,layout_b:u64,layout_output:u64,layout_seed:u64,layout_side:u64,layout_gradient:u64)\n  v8:u64 = call(layout_s,layout_a,layout_b,layout_side,layout_gradient) {\"function\":\"ranknf64partialversion_raw_layout\"}\n  v9:u64 = const() {\"value\":1}\n  v10:bool = compare.eq(v8,v9)\n  branch v10 context(layout_s,layout_a,layout_b,layout_output,layout_seed,layout_side,layout_gradient) zero()\nblock context(context_s:mutbuf,context_a:u64,context_b:u64,context_output:u64,context_seed:u64,context_side:u64,context_gradient:u64)\n  v11:u64 = const() {\"value\":112}\n  v12:u64 = call(context_s,v11) {\"function\":\"alloc\"}\n  v13:u64 = const() {\"value\":0}\n  v14:u64 = call(context_s,v13) {\"function\":\"getw\"}\n  v15:u64 = const() {\"value\":0}\n  v16:bool = compare.eq(v14,v15)\n  branch v16 prepare(context_s,context_a,context_b,context_output,context_seed,context_side,context_gradient,v12) zero()\nblock prepare(prepare_s:mutbuf,prepare_a:u64,prepare_b:u64,prepare_output:u64,prepare_seed:u64,prepare_side:u64,prepare_gradient:u64,prepare_context:u64)\n  v17:u64 = const() {\"value\":80}\n  v18:u64 = call(prepare_s,v17) {\"function\":\"getw\"}\n  v19:u64 = call(prepare_s,prepare_a) {\"function\":\"dptr\"}\n  v20:u64 = call(prepare_s,prepare_b) {\"function\":\"dptr\"}\n  v21:u64 = call(prepare_s,prepare_output) {\"function\":\"dptr\"}\n  v22:u64 = call(prepare_s,v19) {\"function\":\"getw\"}\n  v23:u64 = call(prepare_s,v20) {\"function\":\"getw\"}\n  v24:u64 = call(prepare_s,prepare_a) {\"function\":\"rankn_shape_base\"}\n  v25:u64 = call(prepare_s,prepare_b) {\"function\":\"rankn_shape_base\"}\n  v26:u64 = const() {\"value\":1}\n  v27:u64 = int.sub.wrap(v22,v26)\n  v28:u64 = const() {\"value\":8}\n  v29:u64 = int.mul.wrap(v27,v28)\n  v30:u64 = int.add.wrap(v24,v29)\n  v31:u64 = call(prepare_s,v30) {\"function\":\"getw\"}\n  v32:u64 = const() {\"value\":1}\n  v33:bool = compare.gt(v22,v32)\n  v34:u64 = const() {\"value\":1}\n  v35:bool = compare.gt(v23,v34)\n  v36:u64 = const() {\"value\":2}\n  v37:u64 = int.sub.wrap(v22,v36)\n  v38:u64 = const() {\"value\":0}\n  v39:u64 = select(v33,v37,v38)\n  v40:u64 = const() {\"value\":8}\n  v41:u64 = int.mul.wrap(v39,v40)\n  v42:u64 = int.add.wrap(v24,v41)\n  v43:u64 = call(prepare_s,v42) {\"function\":\"getw\"}\n  v44:u64 = const() {\"value\":1}\n  v45:u64 = select(v33,v43,v44)\n  v46:u64 = const() {\"value\":1}\n  v47:u64 = int.sub.wrap(v23,v46)\n  v48:u64 = const() {\"value\":8}\n  v49:u64 = int.mul.wrap(v47,v48)\n  v50:u64 = int.add.wrap(v25,v49)\n  v51:u64 = call(prepare_s,v50) {\"function\":\"getw\"}\n  v52:u64 = const() {\"value\":1}\n  v53:u64 = select(v35,v51,v52)\n  v54:u64 = const() {\"value\":2}\n  v55:bool = compare.gt(v22,v54)\n  v56:u64 = const() {\"value\":2}\n  v57:u64 = int.sub.wrap(v22,v56)\n  v58:u64 = const() {\"value\":0}\n  v59:u64 = select(v55,v57,v58)\n  v60:u64 = const() {\"value\":2}\n  v61:bool = compare.gt(v23,v60)\n  v62:u64 = const() {\"value\":2}\n  v63:u64 = int.sub.wrap(v23,v62)\n  v64:u64 = const() {\"value\":0}\n  v65:u64 = select(v61,v63,v64)\n  v66:bool = compare.gt(v59,v65)\n  v67:u64 = select(v66,v59,v65)\n  v68:u64 = const() {\"value\":576}\n  v69:u64 = int.add.wrap(v21,v68)\n  v70:u64 = call(prepare_s,v69) {\"function\":\"getw\"}\n  v71:u64 = call(prepare_s,prepare_output) {\"function\":\"rankn_shape_base\"}\n  v72:u64 = const() {\"value\":8}\n  v73:u64 = int.add.wrap(v21,v72)\n  v74:u64 = call(prepare_s,v73) {\"function\":\"getw\"}\n  v75:u64 = call(prepare_s,prepare_a,prepare_b) {\"function\":\"ranknmmad3128_fold_route\"}\n  v76:u64 = call(prepare_s,prepare_context,prepare_a) {\"function\":\"putw\"}\n  v77:u64 = const() {\"value\":8}\n  v78:u64 = int.add.wrap(prepare_context,v77)\n  v79:u64 = call(prepare_s,v78,prepare_b) {\"function\":\"putw\"}\n  v80:u64 = const() {\"value\":16}\n  v81:u64 = int.add.wrap(prepare_context,v80)\n  v82:u64 = call(prepare_s,v81,prepare_output) {\"function\":\"putw\"}\n  v83:u64 = const() {\"value\":24}\n  v84:u64 = int.add.wrap(prepare_context,v83)\n  v85:u64 = call(prepare_s,v84,prepare_seed) {\"function\":\"putw\"}\n  v86:u64 = const() {\"value\":32}\n  v87:u64 = int.add.wrap(prepare_context,v86)\n  v88:u64 = call(prepare_s,v87,prepare_gradient) {\"function\":\"putw\"}\n  v89:u64 = const() {\"value\":40}\n  v90:u64 = int.add.wrap(prepare_context,v89)\n  v91:u64 = call(prepare_s,v90,prepare_side) {\"function\":\"putw\"}\n  v92:u64 = const() {\"value\":48}\n  v93:u64 = int.add.wrap(prepare_context,v92)\n  v94:u64 = call(prepare_s,v93,v70) {\"function\":\"putw\"}\n  v95:u64 = const() {\"value\":56}\n  v96:u64 = int.add.wrap(prepare_context,v95)\n  v97:u64 = call(prepare_s,v96,v31) {\"function\":\"putw\"}\n  v98:u64 = const() {\"value\":64}\n  v99:u64 = int.add.wrap(prepare_context,v98)\n  v100:u64 = call(prepare_s,v99,v67) {\"function\":\"putw\"}\n  v101:u64 = const() {\"value\":72}\n  v102:u64 = int.add.wrap(prepare_context,v101)\n  v103:u64 = call(prepare_s,v102,v45) {\"function\":\"putw\"}\n  v104:u64 = const() {\"value\":80}\n  v105:u64 = int.add.wrap(prepare_context,v104)\n  v106:u64 = call(prepare_s,v105,v53) {\"function\":\"putw\"}\n  v107:u64 = const() {\"value\":88}\n  v108:u64 = int.add.wrap(prepare_context,v107)\n  v109:u64 = call(prepare_s,v108,v71) {\"function\":\"putw\"}\n  v110:u64 = const() {\"value\":96}\n  v111:u64 = int.add.wrap(prepare_context,v110)\n  v112:u64 = call(prepare_s,v111,v74) {\"function\":\"putw\"}\n  v113:u64 = const() {\"value\":104}\n  v114:u64 = int.add.wrap(prepare_context,v113)\n  v115:u64 = call(prepare_s,v114,v75) {\"function\":\"putw\"}\n  v116:u64 = call(prepare_s,prepare_context) {\"function\":\"ranknmmad3128_contract\"}\n  v117:u64 = call(prepare_s,v18) {\"function\":\"hold_release\"}\n  v118:u64 = const() {\"value\":1}\n  v119:bool = compare.eq(v116,v118)\n  v120:u64 = const() {\"value\":1}\n  v121:bool = compare.eq(v117,v120)\n  v122:bool = bool.and(v119,v121)\n  v123:u64 = const() {\"value\":0}\n  v124:u64 = select(v122,prepare_gradient,v123)\n  ret(v124)\nblock zero()\n  v125:u64 = const() {\"value\":0}\n  ret(v125)\nend\n",
+      "identity": {
+        "bytes": 6397,
+        "sha256": "03a4483b51765c24d9d5bb5672909175b19772b1191d84973e9fe2e5bec3afd9"
+      },
+      "unit": {
+        "name": "legacy202_3434_v1_49",
+        "path": "units/legacy202_3434_v1_49.hepta",
+        "blob": "2f95e97113be18eb33919157c0eeb678e8f99e9e",
+        "bytes": 273564,
+        "sha256": "9812178aa9328b21b5e4a97678c993a60299721130415d5ba57edaff5dbedf37",
+        "complete_remote_readback": true
+      },
+      "unit_offset": 35073,
+      "complete_callees": [
+        "ranknf32dag_allocate",
+        "ranknf64partialversion_raw_layout",
+        "alloc",
+        "getw",
+        "dptr",
+        "rankn_shape_base",
+        "ranknmmad3128_fold_route",
+        "putw",
+        "ranknmmad3128_contract",
+        "hold_release"
+      ]
+    }
+  ],
+  "no_exact_ranknf32dag_pair_in_published_whole_function_assignment": true,
+  "actual_pair_successor": "ranknf32dag_contribution",
+  "original_selection_failure": {
+    "error": "ranknf32dag_allocate_admit external not complete",
+    "reason": "Unrequested extra dependency was in a different original group; complete function selector refused external header. Corrected selection follows exact assignment and keeps only the three requested implemented functions.",
+    "HIA_changed": false
+  },
+  "latest_parent_body_binding_by_whole_composer_pending": true,
+  "VM_executed": false
+}

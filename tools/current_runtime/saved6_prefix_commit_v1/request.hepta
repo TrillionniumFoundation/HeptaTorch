@@ -1,0 +1,65 @@
+fn saved6prefix_v1_request(rf_start_q:readbuf,rf_start_capacity:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(rf_start_q:readbuf,rf_start_capacity:u64)
+  rf_start_actual_size:usize = buffer.len(rf_start_q)
+  rf_start_expected_size:usize = const() {"value":96}
+  rf_start_size_ok:bool = compare.eq(rf_start_actual_size,rf_start_expected_size)
+  rf_start_output_minimum:u64 = const() {"value":64}
+  rf_start_capacity_ok:bool = compare.ge(rf_start_capacity,rf_start_output_minimum)
+  rf_start_envelope_ok:bool = bool.and(rf_start_size_ok,rf_start_capacity_ok)
+  branch rf_start_envelope_ok header(rf_start_q) no()
+block header(rf_header_header_q:readbuf)
+  rf_header_frame_status:u64 = call(rf_header_header_q) {"function":"frame_valid"}
+  rf_header_zero:u64 = const() {"value":0}
+  rf_header_valid:bool = compare.eq(rf_header_frame_status,rf_header_zero)
+  rf_header_count_at:u64 = const() {"value":8}
+  rf_header_count:u64 = call(rf_header_header_q,rf_header_count_at) {"function":"getr"}
+  rf_header_one:u64 = const() {"value":1}
+  rf_header_single:bool = compare.eq(rf_header_count,rf_header_one)
+  rf_header_opcode_at:u64 = const() {"value":32}
+  rf_header_opcode:u64 = call(rf_header_header_q,rf_header_opcode_at) {"function":"getr"}
+  rf_header_ordinary_backward:u64 = const() {"value":57}
+  rf_header_selected:bool = compare.eq(rf_header_opcode,rf_header_ordinary_backward)
+  rf_header_a:bool = bool.and(rf_header_valid,rf_header_single)
+  rf_header_b:bool = bool.and(rf_header_a,rf_header_selected)
+  branch rf_header_b fields(rf_header_header_q) no()
+block fields(rf_fields_fields_q:readbuf)
+  rf_fields_root_at:u64 = const() {"value":40}
+  rf_fields_root:u64 = call(rf_fields_fields_q,rf_fields_root_at) {"function":"getr"}
+  rf_fields_seed_at:u64 = const() {"value":48}
+  rf_fields_seed:u64 = call(rf_fields_fields_q,rf_fields_seed_at) {"function":"getr"}
+  rf_fields_retain_at:u64 = const() {"value":56}
+  rf_fields_retain:u64 = call(rf_fields_fields_q,rf_fields_retain_at) {"function":"getr"}
+  rf_fields_one:u64 = const() {"value":1}
+  rf_fields_retain_valid:bool = compare.eq(rf_fields_retain,rf_fields_one)
+  rf_fields_zero:u64 = const() {"value":0}
+  rf_fields_root_live:bool = compare.ne(rf_fields_root,rf_fields_zero)
+  rf_fields_explicit_seed:bool = compare.ne(rf_fields_seed,rf_fields_zero)
+  rf_fields_shift:u64 = const() {"value":24}
+  rf_fields_root_kind:u64 = int.shr.checked(rf_fields_root,rf_fields_shift)
+  rf_fields_seed_kind:u64 = int.shr.checked(rf_fields_seed,rf_fields_shift)
+  rf_fields_result_tag:u64 = const() {"value":254}
+  rf_fields_root_literal:bool = compare.ne(rf_fields_root_kind,rf_fields_result_tag)
+  rf_fields_seed_literal:bool = compare.ne(rf_fields_seed_kind,rf_fields_result_tag)
+  rf_fields_reserved0_at:u64 = const() {"value":64}
+  rf_fields_reserved0:u64 = call(rf_fields_fields_q,rf_fields_reserved0_at) {"function":"getr"}
+  rf_fields_reserved1_at:u64 = const() {"value":72}
+  rf_fields_reserved1:u64 = call(rf_fields_fields_q,rf_fields_reserved1_at) {"function":"getr"}
+  rf_fields_reserved2_at:u64 = const() {"value":80}
+  rf_fields_reserved2:u64 = call(rf_fields_fields_q,rf_fields_reserved2_at) {"function":"getr"}
+  rf_fields_reserved3_at:u64 = const() {"value":88}
+  rf_fields_reserved3:u64 = call(rf_fields_fields_q,rf_fields_reserved3_at) {"function":"getr"}
+  rf_fields_reserved01:u64 = bit.or(rf_fields_reserved0,rf_fields_reserved1)
+  rf_fields_reserved23:u64 = bit.or(rf_fields_reserved2,rf_fields_reserved3)
+  rf_fields_reserved:u64 = bit.or(rf_fields_reserved01,rf_fields_reserved23)
+  rf_fields_clean:bool = compare.eq(rf_fields_reserved,rf_fields_zero)
+  rf_fields_a:bool = bool.and(rf_fields_retain_valid,rf_fields_root_live)
+  rf_fields_b:bool = bool.and(rf_fields_a,rf_fields_explicit_seed)
+  rf_fields_c:bool = bool.and(rf_fields_b,rf_fields_root_literal)
+  rf_fields_d:bool = bool.and(rf_fields_c,rf_fields_seed_literal)
+  rf_fields_e:bool = bool.and(rf_fields_d,rf_fields_clean)
+  rf_fields_result:u64 = select(rf_fields_e,rf_fields_one,rf_fields_zero)
+  ret(rf_fields_result)
+block no()
+  rf_no_declined:u64 = const() {"value":0}
+  ret(rf_no_declined)
+end
