@@ -1,0 +1,89 @@
+{
+  "name": "Preserve complete original Bool25 window1 log and receipt metadata",
+  "on": {
+    "push": {
+      "branches": [
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        "tools/bool25_window1_original_receipt_custody_v1/**",
+        ".github/workflows/hia-bool25-window1-original-receipt-custody.yml"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "actions": "read",
+    "contents": "write"
+  },
+  "concurrency": {
+    "group": "bool25-window1-original-receipt-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "custody": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 30,
+      "steps": [
+        {
+          "name": "Checkout fixed Bool window1 log and metadata custody sources",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "sparse-checkout": "/tools/bool25_window1_original_receipt_custody_v1/\n/.github/workflows/hia-bool25-window1-original-receipt-custody.yml\n",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Verify all whole fixed window1 custody sources",
+          "id": "source",
+          "run": "set -euo pipefail\nulimit -s 8192\npython3.12 -I -S -B - <<'PY'\nimport hashlib,json,os,stat,sys\nfrom pathlib import Path\nassert __debug__ and sys.implementation.name==\"cpython\" and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize and sys.version_info[:2]==(3,12)\npins = {\"tools/bool25_window1_original_receipt_custody_v1/capture.py\":{\"bytes\":29123,\"sha256\":\"51676b70e01e877f8e22c8c8912ba4a444e4d9b3d72916692d04f29a0dec5d69\"},\"tools/bool25_window1_original_receipt_custody_v1/receipt_metadata.py\":{\"bytes\":28162,\"sha256\":\"7c9c6b1e4c9dbb4d5f2a061548657f60200a934da328196858de99a6ea3084dd\"},\"tools/bool25_window1_original_receipt_custody_v1/contract.json\":{\"bytes\":17590,\"sha256\":\"0c47d04a690ec52d52851b314bed377ab78f5dc5ad7bcc516536b37a683ea393\"},\"tools/bool25_window1_original_receipt_custody_v1/README.md\":{\"bytes\":5999,\"sha256\":\"6e35a8c18f31ae29396e6e7f79597f4235a237e8b05ed15526221ec36364482f\"},\"tools/bool25_window1_original_receipt_custody_v1/original-run.json\":{\"bytes\":13770,\"sha256\":\"b4a75c97d48eddb4d1fe1079ab4cc4f5e24c22cb6da296940833ef740d632b8e\"},\"tools/bool25_window1_original_receipt_custody_v1/original-jobs.json\":{\"bytes\":5574,\"sha256\":\"70a65a03363908a97345040aca3803d375841e009926c612a5ec25a7fd324a53\"},\"tools/bool25_window1_original_receipt_custody_v1/original-artifacts.json\":{\"bytes\":1543,\"sha256\":\"ed68ea5dc129a2c613f31a7f775ce9da1095d1f23149666c9f2fea413469438a\"},\"tools/bool25_window1_original_receipt_custody_v1/original-dedicated-log-failure.json\":{\"bytes\":447,\"sha256\":\"fb9ccdeb28b65404dbd3d2ab75e23b0d56d05c877699c146ec5cb267ff4f56e0\"},\"tools/bool25_window1_original_receipt_custody_v1/original-body-receive.py\":{\"bytes\":48313,\"sha256\":\"ac37b3f87084b0d203d27378510206d0971807114b3e40cf1ef44593df65cd0e\"},\"tools/bool25_window1_original_receipt_custody_v1/original-body-contract.json\":{\"bytes\":22934,\"sha256\":\"040ab689992f6cb1df62269bb6550d093acd605ed734f6943be033f5e1e0a532\"},\"tools/bool25_window1_original_receipt_custody_v1/original-body-source-lock.json\":{\"bytes\":3035,\"sha256\":\"5e05bea093b327f603f73a92bc7cca6006f18d52428a690e28d889cad4f0569d\"},\"tools/bool25_window1_original_receipt_custody_v1/original-body-workflow.json\":{\"bytes\":9159,\"sha256\":\"e2f15e639116fb0e397ec2a8801b3ee1cf8e71743a982bb5df8bce5a8bca5be2\"},\"tools/bool25_window1_original_receipt_custody_v1/original-failed-export-inventory.json\":{\"bytes\":400404,\"sha256\":\"ebd3d9b7f64b169093427fa81680344003f94822b992140e726e9d3f1ac24268\"},\"tools/bool25_window1_original_receipt_custody_v1/original-transport-bound-diagnostic.json\":{\"bytes\":2169,\"sha256\":\"fb3feab2db3abee5f43e3bfaf5437bab04dc9ae1963c5a96ba1ad54ac8ad4684\"},\"tools/bool25_window1_original_receipt_custody_v1/original_zip_receiver.py\":{\"bytes\":37225,\"sha256\":\"8aa9b145e77f22bb600886982cdedb6c8023765df0b181a3bc4b49c60404e8c2\"},\"tools/bool25_window1_original_receipt_custody_v1/original_download.py\":{\"bytes\":51045,\"sha256\":\"b09997b4bba469271263d1ab217cccfb92dfca400046c16da80d1196beafa507\"},\"tools/bool25_window1_original_receipt_custody_v1/source-lock.json\":{\"bytes\":2419,\"sha256\":\"7ed4391a609607391f2b266d4e16db221bc9ec8e50487c510ff10418de3373fe\"}}\nroot=Path.cwd().resolve()\nfields=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\",\"st_nlink\")\nfor name,pin in pins.items():\n    path=root/name\n    before=path.lstat()\n    assert stat.S_ISREG(before.st_mode) and before.st_nlink==1 and path.resolve(strict=True)==path\n    with path.open(\"rb\") as stream:\n        assert all(getattr(os.fstat(stream.fileno()),k)==getattr(before,k) for k in fields)\n        raw=stream.read()\n        after=os.fstat(stream.fileno())\n    assert all(getattr(before,k)==getattr(after,k)==getattr(path.lstat(),k) for k in fields)\n    assert len(raw)==before.st_size==pin[\"bytes\"] and hashlib.sha256(raw).hexdigest()==pin[\"sha256\"]\n    if name.endswith(\".py\"):\n        compile(raw,str(path),\"exec\",dont_inherit=True,optimize=0)\nassert {x.name for x in (root/\"tools/bool25_window1_original_receipt_custody_v1\").iterdir()}=={Path(x).name for x in pins}\nprint(json.dumps(dict(status=\"PASS_COMPLETE_FIXED_BOOL_WINDOW1_CUSTODY_SOURCES\",complete_files=len(pins),archived_code_executed=False,qualification=\"HOLD\"),sort_keys=True),flush=True)\nPY\n"
+        },
+        {
+          "name": "Preserve the entire original successful window1 job log",
+          "id": "log",
+          "env": {
+            "GH_TOKEN": "${{ github.token }}",
+            "CAPTURE_ROOT": "${{ runner.temp }}/bool25-window1-original-receipt/log"
+          },
+          "run": "set -euo pipefail\nulimit -s 8192\npython3.12 -I -S -B tools/bool25_window1_original_receipt_custody_v1/capture.py --source-lock-sha256 7ed4391a609607391f2b266d4e16db221bc9ec8e50487c510ff10418de3373fe --output \"$CAPTURE_ROOT\" --kind log\n"
+        },
+        {
+          "name": "Preserve the22 original window1 receipt metadata files",
+          "id": "metadata",
+          "if": "always() && steps.source.outcome == 'success'",
+          "env": {
+            "GH_TOKEN": "${{ github.token }}",
+            "CAPTURE_ROOT": "${{ runner.temp }}/bool25-window1-original-receipt/metadata"
+          },
+          "run": "set -euo pipefail\nulimit -s 8192\npython3.12 -I -S -B tools/bool25_window1_original_receipt_custody_v1/capture.py --source-lock-sha256 7ed4391a609607391f2b266d4e16db221bc9ec8e50487c510ff10418de3373fe --output \"$CAPTURE_ROOT\" --kind metadata\n"
+        },
+        {
+          "name": "Preserve complete original bytes all readbacks and acquisition failures",
+          "id": "evidence",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "bool25-window1-original-receipt-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/bool25-window1-original-receipt/",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "retention-days": 30,
+            "compression-level": 6
+          }
+        },
+        {
+          "name": "Record complete Bool window1 custody artifact identity",
+          "if": "always() && steps.evidence.outputs.artifact-id != ''",
+          "env": {
+            "CAPTURE_ARTIFACT_ID": "${{ steps.evidence.outputs.artifact-id }}",
+            "CAPTURE_ARTIFACT_DIGEST": "${{ steps.evidence.outputs.artifact-digest }}",
+            "CAPTURE_ARTIFACT_URL": "${{ steps.evidence.outputs.artifact-url }}"
+          },
+          "run": "python3.12 -I -S -B - <<'PY'\nimport json,os,re\nv={k:os.environ[k] for k in ('CAPTURE_ARTIFACT_ID','CAPTURE_ARTIFACT_DIGEST','CAPTURE_ARTIFACT_URL')}\nassert re.fullmatch(r'[1-9][0-9]*',v['CAPTURE_ARTIFACT_ID']) and re.fullmatch(r'[0-9a-f]{64}',v['CAPTURE_ARTIFACT_DIGEST'])\nprint(json.dumps(dict(status='COMPLETE_BOOL_WINDOW1_ORIGINAL_RECEIPT_CUSTODY_ARTIFACT',**v),sort_keys=True),flush=True)\nPY\n"
+        }
+      ]
+    }
+  }
+}
