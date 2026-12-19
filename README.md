@@ -2,9 +2,9 @@
 
 HeptaTorch develops a HIA-native tensor, automatic differentiation and training runtime toward complete PyTorch compatibility. Tensor arithmetic, state updates, allocation and public command execution run in native HIA machine code. Python currently composes source, coordinates builds and drives independent validation.
 
-The combined runtime is **3836 / HTOPT067**. It integrates actual floating-point step words with genuine F64 leaf-view metadata, differentiation and the audit repair. Its retained800 projection preserves every original canonical definition, and the actual native image passes all five frozen optimizer regression matrices. Exact sources, images and the remaining AD and whole-runtime work are tracked in the [current implementation record](docs/runtime-progress.md). The [full acceptance ledger](compatibility/full-acceptance.json) remains **HOLD** for the complete upstream contract.
+The active combined runtime is **3837 / HTOPT067**. It integrates the public F32 fill and untracked F64 reshape deltas with the floating-point step-word and genuine leaf-view work. Its image passes all five frozen optimizer matrices and the complete sixteen-case F64 step-word matrix. The **3838 successor** repairs the F32 live-Saved incoming-counter path and has passed its full source and paired native builds; the original84 differentiation qualification remains in progress. Exact source/image identities and observed results are in the [current implementation record](docs/runtime-progress.md). The [full acceptance ledger](compatibility/full-acceptance.json) remains **HOLD** for the complete upstream contract.
 
-## Build and reproduce the combined runtime
+## Build and reproduce the qualified 3836 baseline
 
 On Linux x86-64 with Python 3.11 or newer, choose a new output directory:
 
@@ -28,8 +28,14 @@ The original [3811 reproduction entry](tools/current_runtime/optimizer_scalar66_
 
 ## Current results
 
+The [complete3837 five-matrix archive](tests/joint3837_frozen_public_matrices_v1/evidence/complete-originals-v1/) preserves all 3,257 original files and 849,434,472 bytes. The [independent portable3837 admission](tools/current_runtime/joint3837_portable_admission_v1/actual-primary-J-v3/) rereads the complete physical input population and verifies every original source, capacity, paired-product and process gate. The [public3837 build entry](tools/current_runtime/joint3837_fill_reshape_v1/portable-retain800/) has its full input closure published and is undergoing independent end-to-end qualification. The 3836 commands above retain their completed public build-and-regression qualification.
+
 | Source/image | Executed scope | Result |
 | --- | --- | --- |
+| 3837 retain800 | Five unchanged matrices: 176 cases, including 205,632 exact numerical fields and 88 boundary transactions | All comparisons and original boundary assertions pass; complete originals archived |
+| 3837 / HTOPT067 | F64 step-word matrix: 16 cases, 128 cycles, 3,168 snapshots, 38,016 fields and 12,744 frames | Zero differences; complete native and pure originals archived |
+| 3837 portable admission | 1,317 physical paths, 31 units, 66 product pairs and 64 compiler/linker receipts | Full source/capacity/native admission passes under the original 1,200-second budget |
+| 3838 incoming-counter successor | Complete 3,838-definition source and paired 13,365,248-byte native image | Source/build gates pass; original84 numerical and lifetime qualification remains pending |
 | 3836 retain800 | Four unchanged numerical matrices: 88 cases, 704 cycles, 17,136 snapshots and 205,632 public field checks | Exact agreement; all 14 tamper controls pass |
 | 3836 retain800 | 88 boundary cases, 8,976 native frames and complete pure replay | All original transaction assertions pass |
 | 3836 retain800 | Public paired build: 31 units, all 66 product pairs, 64 compiler/linker processes | Identical full images; every original800 definition retained |
@@ -59,6 +65,12 @@ The new optimizer results do not transfer the historical 35-suite qualification 
 
 | Path | Contents |
 | --- | --- |
+| [Joint3837 source and public build](tools/current_runtime/joint3837_fill_reshape_v1/) | Complete fill/reshape source deltas, preserved parent inverses and public build preparation |
+| [Joint3837 complete admission](tools/current_runtime/joint3837_portable_admission_v1/actual-primary-J-v3/) | Complete physical source, capacity, object-stack and paired-native admission |
+| [Joint3837 five-matrix originals](tests/joint3837_frozen_public_matrices_v1/evidence/complete-originals-v1/) | All 3,257 originals, references, public traffic and full replay |
+| [F64 step-word result on3837](tests/adam_step_word_f64_joint3837_v1/evidence/) | All 38,016 fields, native frames and strict pure comparison |
+| [3838 incoming-counter repair](tools/current_runtime/f32_saved_fill_incoming3838_v1/) | One metadata-callee change, one complete counter validator, original source gates and paired build records |
+| [F64 reshape qualification](tests/f64_reshape113_public36_v1/) | Full 24-case reference and twelve-refusal native protocol preparation |
 | [Combined3836 HIA source](tools/current_runtime/combined_scalar67_ad3836_v1/source-package/) | Complete integration of step words, leaf views, differentiation and audit with original inverses |
 | [Retained800 public entry](tools/current_runtime/combined_scalar67_ad3836_v1/portable-retain800/) | Fresh source reconstruction, independent paired build and complete five-matrix reproduction |
 | [Five-matrix actual result](tests/joint3836_frozen_public_matrices_v1/evidence/actual-retain800-v1/) | Zero exact numerical differences and complete boundary transaction replay on b689e489 |
