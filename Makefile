@@ -1497,3 +1497,6 @@ include tools/current_runtime/combined_scalar67_ad3836_v1/portable-retain800/Mak
 
 # Complete joint3837 public fill/reshape successor retaining canonical800.
 include tools/current_runtime/joint3837_fill_reshape_v1/Makefile.inc
+
+# Complete joint3838 public build with current physical source/native admission.
+include tools/current_runtime/f32_saved_fill_incoming3838_v1/Makefile.inc
