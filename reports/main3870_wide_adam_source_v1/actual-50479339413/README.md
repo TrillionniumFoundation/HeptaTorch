@@ -1,0 +1,9 @@
+# Current3870: complete actual source-preflight receipt
+
+Actual GitHub run 50479339413 and job 155757776477 completed successfully at source commit 9dcf7638f34aed44f97ab37365f894eec74dbba0. The unchanged published receiver consumed the complete official run/jobs/artifacts responses and complete 780,301-byte job log. All 49 official checks, 1,188 transport checks and 20,459 actual source-semantic checks passed.
+
+All thirteen original reports are retained byte for byte: 3,467,415 report bytes transported through 16 streams and 55 chunks. The complete 8,247,367-byte host result is under `complete-host-result/` as four ordered UTF-8 parts and a complete identity manifest. Concatenation without separators must have SHA-256 b6cfc35354d2ee9899f07a77e0d38a901f294b1fd6b22ebaff0733002259282e. Separate complete official, transport and semantic reviews are provided for direct inspection.
+
+The actual reports bind the 12,638,503-byte a7f0 source, all 107 source inputs before and after execution, six composition stages, all 3,898 scoped functions, every expected body and call relationship, and all 63 modules. Their original source checker reports 43,366 calls and a highest SSA slot of 1,504, within its unchanged 2,047 bound. The complete independent 109-check source transport peer and root replay are included.
+
+The original strict global call prediction remains false: 39,504 external calls exceed the old 32,768 threshold. The separately qualified streaming-linker path must establish native build acceptance. This receipt establishes the actual CPython source-preflight stage. It does not contain newly built runtime images, ELF/stack results, application results, the original artifact ZIP bytes, or a transfer of an older image's qualification. The next gate is the current3870 native producer and its original application suites.
