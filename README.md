@@ -1,118 +1,41 @@
 # HeptaTorch
 
-## Current continuation: Saved6 source and native gate published; original3439 cold reports recovered
+## Current continuation: merged3777 source published
 
-The complete **3,727-function HIA source** is published at
-[`2a8d400f`](https://github.com/TrillionniumFoundation/HeptaTorch/commit/2a8d400f76156e0bb9035dd3ad5f6bef1388740f).
-Its [complete source and composition report](reports/main3722_retained_compat_v1/whole-source-v1)
-contain **11,992,049 bytes**, SHA-256
-`98d165ad55f57230f8c56617aca23fde128e73682375fbddfc945ba818d36836`.
-Thirty existing function bodies were replaced and five added; the other
-3,692 bodies, every original ABI and the original function order remain
-byte-identical. The complete source review passed 7,638 checks. Exact-source
-Owner VM, native and Torch application results remain pending.
+The complete **3,777-function HIA source** is published at [382b418c](https://github.com/TrillionniumFoundation/HeptaTorch/commit/382b418c128f624f62e83543ebcf56ab334060cb).
+The [composer](tools/current_runtime/main3727_saved6_core_v1) and [complete evidence](reports/main3727_saved6_core_v1/source-v1) bind 12,194,906 bytes, SHA-256 `038670f5dc55eb0e623c5c1b34f85ad7cb396b740d2927ddd9bce5388c828d42`.
 
-### Saved6 prefix-gradient implementation
+The merge adds 50 functions and changes 8 dispatch bodies. All 3,719 other main3727 bodies, every original ABI and all 348 earlier main additions are preserved. The 26,483-byte Owner binds 21 imports. Root reproduced the complete composition and **502,325 source checks**, including 42,145 core call sites and both whole-source inverses. Exact3777 native execution and application qualification remain pending.
 
-The separate [Saved6 source](tools/current_runtime/saved6_prefix_commit_v1)
-adds six HIA helpers to the exact Int64-repaired3439 parent and three explicit
-Owner edits. Its complete **3,445-function source** is11,342,766 bytes,
-SHA-256 `79ff500283b3ef68021f6a0b2839f809e7c875a5efcae0fd4f4cc8cc286f6932`.
-All3,439 parent bodies and ABIs remain unchanged. Complete source, exact
-arithmetic and independent reviews passed 718, 203 and 1,483 checks; each full
-result was replayed by root.
+### Native integration and actual runs
 
-The [63-object partition](tools/current_runtime/saved6_prefix_partition3445_v1)
-preserves all60 previous core objects plus RNG and adds one six-helper object.
-Its source prediction is32,249 external calls, below the original strict
-32,768 gate. This is a source prediction; actual ELF relocation results are
-pending. The complete partition replay passed 212,894 checks.
+| Component | Current state and complete evidence |
+| --- | --- |
+| Main3727 portable64-unit package | [Published source](tools/current_runtime/main3727_streamed_linker_source_v1); root read 84 complete files and replayed 168 mapping checks and 16 reversible edits. Its 34,942 predicted external calls exceed the original strict 32,768 gate. |
+| Main3777 partition | A new complete source-specific partition and unit emission are in progress, within the original compiler budgets and 64-object maximum. |
+| Object-streamed HIA linker | [Run50450120809](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50450120809) failed. The request-format repair is published at [6fe9c58b](https://github.com/TrillionniumFoundation/HeptaTorch/commit/6fe9c58becbc23c47ffcf5c085bc89b1b7512f70), with all HIA bodies and expected outcomes unchanged. A fresh real gate is required before assigning a qualified linker identity. |
+| Saved6 native3445 | [Run50448104649](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50448104649) completed successfully. Complete source, compilation, linking and custody reports are being independently received. |
+| Saved6 new22-case application | [Published contract](tests/rankn_f32_dag22_saved6_native3445_v1); root replayed 1,303 source, 230 workflow and 1,344 semantic checks. [Run50449630902](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50449630902) completed successfully; complete application-report intake is next. Cases 13 and 21 use the explicit Saved6 behavior; the other 20 case objects remain unchanged. |
 
-The [isolated native workflow](.github/workflows/hia-saved6-prefix3445-native.yml)
-was published at
-[`90321083`](https://github.com/TrillionniumFoundation/HeptaTorch/commit/9032108337b80ec7e4123495d5a5622302b643a2).
-It binds the entire source, all21 Owner imports, the original fixed tools and
-two fresh63-unit builds, with128 planned compiler/linker children. All original
-native limits and process predicates are retained. The independent 732-check
-controller review and 126-check portable review were fully replayed.
-[Run50448104649](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50448104649)
-is queued in the saved snapshot.
+### Complete original evidence and report receipt
 
-A separately named22-case application contract is being connected to those
-fresh images. Its29 source files passed a complete 1,303-check derivation and
-interface review. Only cases13 and21 specify the newly explicit Saved6
-prefix-gradient behavior; the other20 original cases and all29 semantic
-negative events remain. Actual Torch before/after observations are retained
-before any explicit gradient clearing. Application execution remains pending.
+[Original3439 recovery](reports/retained_bool_ordinary57_affinity_native3439_v1/actual-recovery50441851755) contains 58 complete files totaling 16,191,694 bytes. Root replayed 655 transport and 1,235 native-report checks.
+[Int64-repaired3439 recovery](reports/retained_bool_ordinary57_int64_affinity_native3439_v1/actual-recovery50442551084) contains 58 files totaling 17,840,860 bytes; root replayed 109 receiving-source, 659 transport and 1,235 native-report checks. The original archival failures remain recorded.
 
-### Actual original3439 build evidence
+The original Bool25 run50443446004 and Original94 run50443760887 completed successfully. Their complete archived application report bodies are being received before further qualification.
 
-The [complete recovery of original3439 reports](reports/retained_bool_ordinary57_affinity_native3439_v1/actual-recovery50441851755)
-is received: **58 files,16,191,694 bytes**, all200 compressed log chunks and
-73 complete report parts. Root verified 655 transport checks and 1,235 complete
-native-report consistency checks, including all 304 input snapshots across
-source, cold, custody and all six phases.
+* The [Bool25 receiver](tools/bool25_application_archive_receive_v1) binds the complete fixed ZIP/XZ/PAX archive and 58,420 files. Root reproduced its 310-check source review. Its first receiving run50454704235 failed before creating a job; [22ee683b](https://github.com/TrillionniumFoundation/HeptaTorch/commit/22ee683b31eb6dcdde69fed705052e4364f36603) moves runner context references to the consuming steps. Corrected [run50454870743](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50454870743) completed with failure at the selected-report bounds. [5630a9d9](https://github.com/TrillionniumFoundation/HeptaTorch/commit/5630a9d9886b6a3ce9cb06e6cf56157919d98216) preserves that failure and adds complete manifest/selection diagnostics; [run50455797814](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50455797814) is queued.
+* The [Original94 receiver](tools/original94_combined3439_report_receive_v1), published at371927dd, binds 7,817 original members, 327 source inputs and complete principal/subreports, process records and fixed reference reports. Root reproduced 430 construction and 112 interface checks and read all 30 inputs. [Run50455017356](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50455017356) is queued.
 
-The original native run50426987819 built the exact source
-`e4c81b5cb6a2483aa82779ec85f02ef919bd1a6905d672f1f936ec4cd8851894`
-twice. Each cold build produced62 objects. All 126 recorded compiler/linker
-children completed successfully, and both final images are12,693,504 bytes,
-SHA-256 `2ebedfdded4b096acd5309dd754a39f56cc0e87b20bc8b383102f4752f5bcca0`.
-The required stack is343,056 bytes. The original workflow remains failed at
-its archival step12. Its internal build result is now available in full;
-the resulting application image was not executed by that build gate.
-
-The separate Int64-native3439 recovery run50442551084 is now successful.
-Its complete inner reports are being received. The new Bool25 loader-fix run
-50443446004 and Original94 archive-fix run50443760887 remain queued in the
-saved snapshots. Their previous failed runs retain their original outcomes.
-
-The original combined22 application failure also remains recorded:
-cases13 and21 reached a Saved-Version error after Torch had already bound a
-gradient to leaf c. Native returned status6 without changing its committed
-Owner. The complete642-check actual diagnostic is retained separately.
-The new Saved6 profile is evaluated against its own explicit contract.
-
-### Main source capacity work
-
-| Exact source | Legal object count | Predicted external calls | Original strict32,768 gate |
-| --- | --- | --- | --- |
-| main3722 | 63 | 34,235 after244 whole-function moves/swaps | Still open |
-| main3727 | 64 | 34,942 after12 moves/swaps | Still open |
-
-Each plan preserves complete function bodies and ABIs with whole inverse
-checks. The optimized3722 mapping cannot be transferred directly to3727:
-that source creates a module cycle and puts3,606 instructions into one group,
-above the unchanged3,600 packing limit.
-
-A separate [object-streamed image16 linker](tools/current_runtime/linker_image16_object_stream_v1)
-is published at
-[`e23830d6`](https://github.com/TrillionniumFoundation/HeptaTorch/commit/e23830d671b219505f39a862f71fafe02044a6ea).
-Only f0 and f4 change; all42 other complete function bodies, including f5,
-are unchanged. The design validates all objects before output writes and
-reuses the existing32,768-row patch table per object, while retaining the
-global overlap bitmap and existing request/image/workspace limits.
-The source reviews passed 389 architecture checks and 6,676 candidate checks.
-An actual native build and relocation-boundary comparison remain required
-before this profile can support the larger aggregate.
+Both receiving profiles preserve all original native/application limits and export complete original bytes.
 
 ### Full rewrite acceptance
 
-Whole-project acceptance remains **HOLD: 0/2,590 native declarations,
-0/688 derivative declarations and 0/17 system gates**. The remaining work
-includes exact-source application qualification, main aggregate integration,
-the public frontend, higher-order derivatives, accelerators, distributed
-execution, serialization and the complete system gates.
+The current [ledger](compatibility/full-acceptance.json) and [registry](tools/acceptance_contracts.py) retain **HOLD: 0/2,590 complete native declarations, 0/688 derivative declarations and 0/17 complete system gates**. Exact-source application qualification, public frontend integration, higher-order derivatives, accelerators, distributed execution, serialization and final system integration remain open.
 
-The observed independent main-branch run50437549442 uses the committed
-800-function,15-unit `current800_public_f64_view` manifest and remains in
-progress in the saved snapshot. This continuation has not promoted its new
-candidate sources into that default profile.
+The independent main run50437549442 still selects the committed 800-function,15-unit `current800_public_f64_view` profile. Its latest official status is queued after an earlier in-progress observation; the cause is unestablished. This continuation has not promoted the new candidate into that default.
 
-The complete continuation state and official run snapshots are in
-[checkpoint-v82.json](reports/continuation-state/checkpoint-v82.json) and
-[continuation_v82](reports/continuation_v82). The historical runtime map and
-evidence follow unchanged.
+[checkpoint-v83.json](reports/continuation-state/checkpoint-v83.json) and [continuation_v83](reports/continuation_v83) retain the current state and exact official snapshots. The historical map and evidence below remain byte-identical.
 
 ## Runtime and public acceptance map
 
