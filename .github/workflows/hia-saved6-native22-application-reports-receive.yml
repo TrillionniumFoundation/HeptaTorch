@@ -1,0 +1,96 @@
+{
+  "name": "Receive complete original Saved6 native22 report windows without replay",
+  "on": {
+    "push": {
+      "branches": [
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        "tools/saved6_native22_application_reports_receive_v1/**",
+        ".github/workflows/hia-saved6-native22-application-reports-receive.yml"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "hia-saved6-native22-report-windows-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "receive": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 90,
+      "defaults": {
+        "run": {
+          "shell": "bash"
+        }
+      },
+      "steps": [
+        {
+          "name": "Checkout only exact Saved6 native22 complete-report receiver sources",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "sparse-checkout": "tools/saved6_native22_application_reports_receive_v1\n",
+            "sparse-checkout-cone-mode": true,
+            "fetch-depth": 1
+          }
+        },
+        {
+          "name": "Verify whole receiving entry and complete source lock",
+          "run": "set -euo pipefail\nulimit -s 8192\npython3.12 -I -S -B - <<'PY'\nimport hashlib,sys\nfrom pathlib import Path\nassert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode\nexpected={\"tools/saved6_native22_application_reports_receive_v1/receive.py\":{\"bytes\":41798,\"sha256\":\"1e341f00dff58ce5f88ca8352ac0a560a886c386e09fa9436dbf57f0a2381f2c\"},\"tools/saved6_native22_application_reports_receive_v1/source-lock.json\":{\"bytes\":6554,\"sha256\":\"247736ba7bea93162cbf2948a3cdeabfd51875a936f5e8f2b378d6bb0ec0038b\"}}\nfor name,pin in expected.items():\n p=Path(name).resolve(strict=True);raw=p.read_bytes()\n assert dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())==pin\nprint('PASS_FIXED_RECEIVER_ENTRY_AND_COMPLETE_LOCK')\nPY\n"
+        },
+        {
+          "name": "Receive one exact complete original report window with full archive readback",
+          "env": {
+            "GH_TOKEN": "${{ github.token }}",
+            "SAVED6_BODY_WINDOW": "${{ matrix.window }}",
+            "SAVED6_BODY_OUTPUT": "${{ runner.temp }}/hia-saved6-native22-reports-window-${{ matrix.window }}",
+            "SAVED6_BODY_CACHE": "${{ runner.temp }}/hia-saved6-native22-reports-cache-window-${{ matrix.window }}"
+          },
+          "run": "set -euo pipefail\nulimit -s 8192\npython3.12 -I -S -B tools/saved6_native22_application_reports_receive_v1/receive.py --source-lock-sha256 247736ba7bea93162cbf2948a3cdeabfd51875a936f5e8f2b378d6bb0ec0038b --window \"$SAVED6_BODY_WINDOW\" --output \"$SAVED6_BODY_OUTPUT\" --cache \"$SAVED6_BODY_CACHE\"\n"
+        },
+        {
+          "name": "Always preserve all attempted complete receiver outputs",
+          "if": "always()",
+          "id": "receipt",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-saved6-native22-reports-${{ github.run_id }}-${{ github.run_attempt }}-window-${{ matrix.window }}",
+            "path": "${{ runner.temp }}/hia-saved6-native22-reports-window-${{ matrix.window }}/",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "retention-days": 30,
+            "compression-level": 6
+          }
+        },
+        {
+          "name": "Record complete receipt artifact identity",
+          "if": "always() && steps.receipt.outcome == 'success'",
+          "env": {
+            "RECEIPT_ID": "${{ steps.receipt.outputs.artifact-id }}",
+            "RECEIPT_DIGEST": "${{ steps.receipt.outputs.artifact-digest }}",
+            "SAVED6_BODY_WINDOW": "${{ matrix.window }}"
+          },
+          "run": "python3.12 -I -S -B - <<'PY'\nimport json,os,re\nassert re.fullmatch('[1-9][0-9]*',os.environ['RECEIPT_ID'])\nassert re.fullmatch('[0-9a-f]{64}',os.environ['RECEIPT_DIGEST'])\nassert os.environ['SAVED6_BODY_WINDOW'] in ('0','1','2')\nprint(json.dumps(dict(status='SAVED6_NATIVE22_REPORT_WINDOW_RECEIPT_ARTIFACT',window=int(os.environ['SAVED6_BODY_WINDOW']),artifact_id=int(os.environ['RECEIPT_ID']),sha256=os.environ['RECEIPT_DIGEST']),sort_keys=True))\nPY\n"
+        }
+      ],
+      "name": "Original Saved6 report window ${{ matrix.window }}",
+      "strategy": {
+        "fail-fast": false,
+        "max-parallel": 1,
+        "matrix": {
+          "window": [
+            0,
+            1,
+            2
+          ]
+        }
+      }
+    }
+  }
+}
