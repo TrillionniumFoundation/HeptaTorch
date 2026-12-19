@@ -1,0 +1,9 @@
+# Independent fixed-Torch near-one beta power boundary
+
+This immutable package prepares 16 new cases from the frozen wide-options F64 reference8. Every Adam/AdamW, AMSGrad and maximize combination is copied twice. Only the new case name and either default beta1 or default beta2 change. The exact binary64 input is (2^27 - 1)/2^27, word 3feffffffc000000. Default group0 inherits that beta; both other parameter-group overrides remain byte-for-byte represented by their original complete values.
+
+The new plan declares 128 cycles and 3,104 snapshots before observation. Parameters, gradients, actions, lazy step dtype, held-state lifetime, versions and every other case field are unchanged. The entire existing wide64 driver.py, including execute and tensor, is unchanged. The complete original46 source package contains the original33 and20 ancestors, and every original source gate is actually run. Complete run/collect inverses permit only explicit namespace, report filename and population edits.
+
+The power-boundary motivation is a possible one-ULP difference at integer exponent3. No hand-computed power or update value is used as an expected result. The independent fixed Torch process must observe the complete matrix using the unchanged original eleven predicates, current custody of17,467 private files and12,567 official members, and the existing exclusive strict-oracle.lock. The original child1200-second and outer3600-second limits remain unchanged. All prior F32/F6416 and wide8 references are retained and are not sampled again.
+
+All14 reference fields and12 public native fields, exact signed zero, and zero F32/F64 tolerances remain unchanged. This prepared source alone grants no native numeric qualification or general power-domain closure. The target matrix retains the original observed positive integer step range1 through5. A complete native trace and strict join to these new actual fixed observations are still required.
