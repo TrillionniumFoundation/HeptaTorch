@@ -1,0 +1,9 @@
+# Genuine F64 leaf-view AD: source candidate3821
+
+The unchanged3815 public84 diagnostic found F64 genuine-view clone refusal (status7) and requires-grad add/mul refusal (status5), while plain F64 and F32 controls worked. This candidate adds a real AD leaf class for the existing fully validated F64 genuine leaf-view domain. It does not replace a validator with a success constant or erase a version condition.
+
+Four complete old functions are retained under declaration-only aliases: f64ad_node_valid, f64inplacead_leaf_valid, clone, and command_argument. Two new predicates call the entire unchanged f64leafview_valid_v1 and preserve the original F64 kernel numel<=256 domain. That predicate retains full geometry, gradient binding, live Storage/Version/generation, genuine-view flags, kind0 and untracked plain ancestor checks. Clone uses the existing memory-format copy/record path; the opcode18 argument wrapper resolves the public handle before validating the node. Other commands and all old accepted paths retain complete original functions.
+
+Saved creation, record_body, graph_saved_check, f64ad_saved_valid, binary/inplace Saved checks, view refresh, original lifetime and all mathematical kernels are unchanged. The full source parser, all call arities/DAG, SSA1504,3811 unchanged old bodies, whole parent inverse and six source corruption controls have actually passed. Public forward/backward and Saved mutation behavior on this candidate remain PENDING. Original Owner table/35 qualification remains OPEN.
+
+The paired builder is a seven-edit complete inverse of the actual3815 builder. Its full phase function and basis-path functions are AST-identical; original31 units,32768 relocations,1200s phase limits,image16MiB,link32MiB,objects64 and parameters16 remain required. No candidate native build has run at publication time.

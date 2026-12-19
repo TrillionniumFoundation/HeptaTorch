@@ -1,0 +1,5 @@
+# Corrected public AD84: complete diagnostic evidence
+
+All 84 cases ran on unchanged image 837200ae. The complete 604-member archive contains all original case directories, 2,589 complete public request/response frames, child PID/exit/EOF records, reports and the exact source package. The archiver independently joins every frame to its original ledger and reopens every archive member to verify whole bytes, SHA and mode.
+
+Actual counts: 33 no-grad forward controls, 27 forward-and-two-backward controls, 21 public refusals, and 3 backward refusals after observed in-place Saved-input mutation. Six of the 21 refusals are F64 view clone; nine are F64 requires-view add/mul including the three mutation variants; six F32 mutation controls reject public fill before backward. These are preserved diagnostic outcomes, not a passed fixed-Torch qualification. Outer tool stdout was truncated in its returned SDK; the full structured report, all 84 per-case result files and all child raw streams are present. No source expectations, HIA functions or previously frozen outcomes were changed.
