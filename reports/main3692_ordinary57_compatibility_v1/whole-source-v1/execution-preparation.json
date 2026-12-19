@@ -1,0 +1,223 @@
+{
+  "schema": "heptatorch.main3692.whole-composition-execution-preparation.v1",
+  "status": "SOURCE_PREPARED_NOT_EXECUTED",
+  "complete_parent_loader": "async function assembleMain3692FixedParents(readBlob,identity,mainIndexRaw,donorIndexRaw,onPart){\n const pins={\n  main:{index:{bytes:3172,sha256:\"5878000269dc5eec48e0249521a916def67d8d51db12dcf2c1d2a2ab0def37ef\"},source:{bytes:11877133,sha256:\"24e1539a478c9a4c5409392c2e0bd775bb5532cb352d20193488f7ff9d4d3de3\"}},\n  donor:{index:{bytes:2063,sha256:\"aa6e8384a17935c856e471cc85d9cf4bfa3e3712e7aa4cd989e1047e92c83e72\"},source:{bytes:11275912,sha256:\"598566eadd843a8c754f0e1c21b5db16a9259e93b0e9bfd186a852778015e01a\"}}\n };\n const same=(a,b)=>a&&b&&a.bytes===b.bytes&&a.sha256===b.sha256;\n async function one(name,indexRaw){\n  if(typeof indexRaw!==\"string\"||!same(identity(indexRaw),pins[name].index))throw Error(\"fixed complete source index \"+name);\n  const index=JSON.parse(indexRaw);\n  if(index.parts.length!==4||!same(index.source,pins[name].source))throw Error(\"four fixed source parts \"+name);\n  let raw=\"\",offset=0;const receipt=[];\n  for(let i=0;i<4;i++){\n   const row=index.parts[i];\n   if((name===\"main\"?row.ordinal:row.part)!==i||row.offset!==offset||!/^[0-9a-f]{40}$/.test(row.blob))throw Error(\"part order and offset \"+name+\" \"+i);\n   const part=await readBlob(row.blob);\n   if(typeof part!==\"string\"||!same(identity(part),row)||/[^\\x00-\\x7f]/.test(part))throw Error(\"whole source part identity \"+name+\" \"+i);\n   raw+=part;offset+=row.bytes;receipt.push({parent:name,ordinal:i,offset:row.offset,blob:row.blob,bytes:row.bytes,sha256:row.sha256,complete_remote_read:true});\n   if(onPart)await onPart(receipt[receipt.length-1]);\n  }\n  if(offset!==pins[name].source.bytes||!same(identity(raw),pins[name].source))throw Error(\"complete parent SHA \"+name);\n  return {name,raw,identity:pins[name].source,receipt};\n }\n const results=await Promise.allSettled([one(\"main\",mainIndexRaw),one(\"donor\",donorIndexRaw)]);\n for(const r of results)if(r.status!==\"fulfilled\")throw r.reason;\n return {main:results[0].value.raw,donor:results[1].value.raw,receipt:results.flatMap(r=>r.value.receipt),parents:{main:pins.main.source,donor:pins.donor.source}};\n}\n",
+  "complete_whole_binder": "function bindMain3692SevenEntryDraftToCompleteParents(input,identity,P){\n const EXPECT={\n  main:{bytes:11877133,sha256:\"24e1539a478c9a4c5409392c2e0bd775bb5532cb352d20193488f7ff9d4d3de3\"},\n  donor:{bytes:11275912,sha256:\"598566eadd843a8c754f0e1c21b5db16a9259e93b0e9bfd186a852778015e01a\"},\n  draft:{bytes:930303,sha256:\"99f7b7adebbbf547dd709c04c73843845de38b5d4d5ea4d2d3f7f4f54b9fa218\"},\n  plan:{bytes:4326648,sha256:\"01b2782d814378ba5c0f195e7ca0de2da74997539723770a4f1090c7ae18b4e0\"},\n  audit:{bytes:2399478,sha256:\"dcbd8b6b52e90890c3a99673530d25d223fb8999d172823e4e07f39efe54e8c5\"},\n  supplement:{bytes:51772,sha256:\"5857271af61c10b6ce927f8890975a3d565b763dcc0f2f0b06d8d12e5dd63633\"}\n };\n const checks=[];\n function check(ok,name,detail=null){if(!ok)throw Error(\"main3692 whole binding: \"+name);checks.push({name,pass:true,detail});}\n const eq=P.eq;\n check(input&&eq(Object.keys(input).sort(),Object.keys(EXPECT).sort()),\"exact six complete source inputs\");\n for(const k of Object.keys(EXPECT))check(typeof input[k]===\"string\"&&eq(identity(input[k]),EXPECT[k]),\"whole input identity \"+k,EXPECT[k]);\n const main=P.strictSource(input.main),donor=P.strictSource(input.donor),draft=JSON.parse(input.draft),plan=JSON.parse(input.plan),audit=JSON.parse(input.audit),sup=JSON.parse(input.supplement);\n check(main.functions===3692&&donor.functions===3435,\"whole original function censuses\",{main:main.functions,donor:donor.functions});\n check(draft.schema===\"heptatorch.main3692.seven-entry-source-draft.v1\"&&draft.whole_source_composed===false&&draft.source_only_review_complete===false&&draft.qualification===\"HOLD\",\"frozen unqualified draft\");\n check(eq(draft.parents,{main:EXPECT.main,donor:EXPECT.donor}),\"draft exact parent identities\");\n check(draft.replacements.length===2&&draft.additions.length===30&&draft.complete_derivations.length===32,\"two entries and thirty additions\");\n const rep=new Map(draft.replacements.map(x=>[x.name,x])),add=new Map(draft.additions.map(x=>[x.name,x]));\n check(rep.size===2&&add.size===30&&eq([...rep.keys()],[\"backward_command\",\"gradient_assign\"]),\"finite original replacement names\");\n const actualDifferences={};\n for(const name of donor.order)if(Object.hasOwn(main.definitions,name)&&main.definitions[name]!==donor.definitions[name]){\n  actualDifferences[name]={main:identity(main.definitions[name]),donor:identity(donor.definitions[name]),main_signature:main.signatures[name],donor_signature:donor.signatures[name]};\n }\n check(Object.keys(actualDifferences).length===87&&eq(actualDifferences,audit.complete_parent_audit.complete_shared_differences)&&eq(actualDifferences,draft.complete_shared_differences),\"all eighty-seven exact whole-parent conflicts\");\n check(eq(draft.complete_conflict_dispositions.map(x=>x.name),Object.keys(actualDifferences)),\"one explicit disposition for every conflict in parent order\");\n for(const row of draft.complete_conflict_dispositions){\n  const proof=actualDifferences[row.name],body=rep.has(row.name)?rep.get(row.name).after:main.definitions[row.name];\n  check(eq(row.main,proof.main)&&eq(row.donor,proof.donor)&&eq(row.main_signature,proof.main_signature)&&eq(row.donor_signature,proof.donor_signature),\"conflict source identity \"+row.name);\n  check(eq(row.candidate,identity(body))&&row.disposition===(rep.has(row.name)?\"replace_explicit\":\"preserve_main\"),\"conflict exact candidate disposition \"+row.name);\n }\n check(plan.complete_function_rows.length===511,\"complete original worker function population\");\n for(const row of plan.complete_function_rows){\n  check(donor.definitions[row.donor]===row.complete_original_body&&eq(identity(donor.definitions[row.donor]),row.donor_identity),\"whole donor worker body \"+row.donor);\n  if(Object.hasOwn(main.definitions,row.target)){\n   check(main.definitions[row.target]===row.complete_target_body&&eq(identity(main.definitions[row.target]),row.target_identity),\"whole current main worker target \"+row.target);\n  }else check(add.has(row.target)&&typeof row.complete_target_body===\"string\",\"explicit added worker target \"+row.target);\n }\n for(const item of sup.complete_sources){\n  const parent=item.part.parent===\"main3692\"?main:item.part.parent===\"donor3435\"?donor:null;\n  check(parent!==null,\"supplement explicit original parent \"+item.part.parent);\n  for(const [name,row]of Object.entries(item.functions))check(parent.definitions[name]===row.body&&eq(identity(row.body),row.identity),\"whole supplemental source \"+name);\n }\n let editCount=0;\n for(const row of draft.complete_derivations){\n  const parent=row.source_parent===\"main\"?main:row.source_parent===\"donor\"?donor:null;\n  check(parent!==null&&parent.definitions[row.original_name]===row.complete_original&&eq(identity(row.complete_original),row.original),\"derivation original parent \"+row.target);\n  let body=row.complete_original;\n  for(const stage of row.complete_source_stages){body=P.stage(body,stage);editCount++;}\n  check(body===row.complete_derived&&eq(identity(body),row.derived),\"all whole-body edits and both inverses \"+row.target);\n  const current=rep.get(row.target)?.after??add.get(row.target)?.body;\n  check(current===body,\"derived function is exact candidate \"+row.target);\n }\n check(editCount===79,\"complete authored whole-line derivation count\",editCount);\n for(const [name,row]of Object.entries(draft.complete_protected_current_main_bodies)){\n  check(main.definitions[name]===row.complete_body&&eq(identity(row.complete_body),row.identity)&&!rep.has(name),\"protected complete current main body \"+name,row.identity);\n }\n for(const row of draft.complete_alias_relationships){\n  check(donor.definitions[row.original_name]===row.complete_original&&main.definitions[row.current_main_alias]===row.complete_alias,\"complete original and main alias \"+row.original_name);\n  check(eq(identity(row.complete_original),row.original)&&eq(identity(row.complete_alias),row.alias)&&row.complete_alias===row.complete_original.replace(\"fn \"+row.original_name+\"(\",\"fn \"+row.current_main_alias+\"(\"),\"declaration-only alias inverse \"+row.current_main_alias);\n }\n for(const row of draft.replacements)check(main.definitions[row.name]===row.before&&eq(identity(row.before),row.original)&&eq(identity(row.after),row.derived)&&eq(P.strictSource(\"hia-asm.v1 hepta.hia.program.v8 single\\n\"+row.after).signatures[row.name],main.signatures[row.name]),\"replacement whole body and ABI \"+row.name);\n for(const row of draft.additions)check(!Object.hasOwn(main.definitions,row.name)&&eq(identity(row.body),row.identity),\"new appended function and complete pin \"+row.name);\n const reverse={};\n for(const n of main.order)for(const c of main.calls[n])(reverse[c]??=[]).push(n);\n const affected=new Set(),todo=[...rep.keys()];\n while(todo.length)for(const caller of reverse[todo.pop()]||[])if(!affected.has(caller)){affected.add(caller);todo.push(caller);}\n const ordered=main.order.filter(n=>affected.has(n));\n const callers=ordered.map(name=>{\n  const body=main.definitions[name],direct=main.calls[name].filter(n=>rep.has(n)),sites=[];\n  for(const m of body.matchAll(/^.*call\\([^\\n]*\\) \\{\"function\":\"([^\"]+)\"\\}.*$/gm))if(rep.has(m[1]))sites.push({offset_in_function:m.index,callee:m[1],complete_line:m[0]});\n  check(direct.every(n=>sites.some(s=>s.callee===n)),\"complete direct changed-entry call sites \"+name);\n  return {name,identity:identity(body),ABI:main.signatures[name],complete_callees:main.calls[name],direct_changed_entries:direct,complete_changed_entry_call_sites:sites,source_action:\"preserve_exact_main_body\",runtime_regression_status:\"PENDING\",complete_body:direct.length?body:null};\n });\n const clearNames=new Set([\"gradient_assign\",\"ranknmmad3128_selected\",\"ranknmmad3128_node\",\"ranknmmad3128_unbind\",\"ranknmmad3128_binding_node\",\"gradient_unbind\",\"graph_collect\"]);\n const clearTodo=[\"gradient_assign\"];\n while(clearTodo.length){\n  const n=clearTodo.pop();\n  for(const c of main.calls[n]||[])if(/gradient_assign$/.test(c)&&!clearNames.has(c)){clearNames.add(c);clearTodo.push(c);}\n }\n const clearRecords=Object.fromEntries([...clearNames].filter(n=>Object.hasOwn(main.definitions,n)).map(n=>[n,{identity:identity(main.definitions[n]),ABI:main.signatures[n],complete_callees:main.calls[n],complete_body:main.definitions[n]}]));\n const lock={\n  schema:\"heptatorch.main3692.reviewed-function-conflict-lock.v1\",\n  source_only_review_complete:true,\n  parents:{main:EXPECT.main,donor:EXPECT.donor},\n  complete_shared_differences:actualDifferences,\n  root_dispositions:draft.root_dispositions,\n  replacements:draft.replacements,\n  additions:draft.additions,\n  complete_original_transitive_callers:ordered,\n  complete_original_caller_records:callers,\n  complete_conflict_dispositions:draft.complete_conflict_dispositions,\n  original_draft:EXPECT.draft,\n  review_scope:\"Complete source identity, derivation, conflict dispositions and unchanged caller census only; full candidate composition and runtime semantics remain separate gates.\",\n  semantic_runtime_qualification:false,\n  qualification:\"HOLD\"\n };\n const report={\n  schema:\"heptatorch.main3692.whole-parent-conflict-binding.v1\",\n  status:\"PASS_COMPLETE_WHOLE_PARENT_SOURCE_BINDING_ONLY\",\n  complete_input_identities:EXPECT,\n  main_functions:main.functions,donor_functions:donor.functions,\n  complete_checks:checks,check_count:checks.length,\n  original_conflict_count:87,replacement_count:2,addition_count:30,\n  complete_function_derivations:32,complete_original_edit_count:editCount,\n  complete_original_transitive_callers:ordered,\n  complete_original_caller_records:callers,\n  complete_original_clear_assignment_sources:clearRecords,\n  planned_candidate_functions:3722,\n  planned_candidate_bytes:input.main.length+draft.replacements.reduce((n,r)=>n+r.after.length-r.before.length,0)+draft.additions.reduce((n,r)=>n+r.body.length,0),\n  actual_candidate_identity:null,whole_candidate_composed:false,\n  Python_executed:false,HIA_VM_executed:false,native_executed:false,Torch_executed:false,\n  qualification:\"HOLD\",retained_latest_next_layer_included:false\n };\n return {lock,report};\n}\n",
+  "complete_original_composer": "function createMain3692CompatibilityComposer(identity, primitives) {\n  const MAIN={bytes:11877133,sha256:\"24e1539a478c9a4c5409392c2e0bd775bb5532cb352d20193488f7ff9d4d3de3\"};\n  const DONOR={bytes:11275912,sha256:\"598566eadd843a8c754f0e1c21b5db16a9259e93b0e9bfd186a852778015e01a\"};\n  const ROOTS=[\"backward_command\",\"ranknmmad3128_input\",\"ranknmmad3128_backward\",\"ranknf64suffix_preflight\",\"ranknf64prefix_contains\",\"gradient_assign\",\"gradient_direct\"];\n  const RANK={bytes:2920,sha256:\"f2c94049d2191f7b0c1aef947ca0df77cc6473d328ee09420fd1197ca65771cf\"};\n  const need=(v,m)=>{if(!v)throw Error(\"main3692 isolated compatibility: \"+m);};\n  const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x===\"object\"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;\n  const equal=(a,b)=>JSON.stringify(stable(a))===JSON.stringify(stable(b));\n  const count=(s,t)=>s.split(t).length-1;\n  const source=(raw,want,n)=>{need(typeof raw===\"string\"&&equal(identity(raw),want),\"complete fixed \"+n+\" aggregate\");return primitives.strictSource(raw);};\n  const closure=(parsed,roots)=>{const seen=new Set(),todo=[...roots],external=new Set();while(todo.length){const n=todo.pop();if(seen.has(n))continue;if(!Object.hasOwn(parsed.definitions,n)){external.add(n);continue;}seen.add(n);todo.push(...parsed.calls[n]);}return {names:parsed.order.filter(n=>seen.has(n)),external:[...external].sort()};};\n  const records=(parsed,names)=>Object.fromEntries(names.map(n=>[n,{...identity(parsed.definitions[n]),signature:parsed.signatures[n],callees:parsed.calls[n]}]));\n  function parents(mainRaw,donorRaw){\n    const main=source(mainRaw,MAIN,\"main3692\"),donor=source(donorRaw,DONOR,\"Boolordinary3435\");\n    need(main.functions===3692&&donor.functions===3435,\"both complete function censuses\");\n    need(ROOTS.every(n=>Object.hasOwn(main.definitions,n)&&Object.hasOwn(donor.definitions,n)),\"seven complete parent entries\");\n    need(equal(identity(main.definitions.gradient_direct),RANK),\"complete corrected MSE rank guard retained\");\n    primitives.callGraph(main.definitions,main.definitions);primitives.callGraph(donor.definitions,donor.definitions);\n    const shared=donor.order.filter(n=>Object.hasOwn(main.definitions,n));\n    const differences=shared.filter(n=>main.definitions[n]!==donor.definitions[n]);\n    const mainClosure=closure(main,ROOTS),donorClosure=closure(donor,ROOTS);\n    return {main,donor,audit:{schema:\"heptatorch.main3692.compatibility-parent-audit.v1\",main:MAIN,donor:DONOR,roots:ROOTS,main_functions:3692,donor_functions:3435,\n      shared_identical:shared.filter(n=>main.definitions[n]===donor.definitions[n]),\n      complete_shared_differences:Object.fromEntries(differences.map(n=>[n,{main:identity(main.definitions[n]),donor:identity(donor.definitions[n]),main_signature:main.signatures[n],donor_signature:donor.signatures[n]}])),\n      only_main:main.order.filter(n=>!Object.hasOwn(donor.definitions,n)),only_donor:donor.order.filter(n=>!Object.hasOwn(main.definitions,n)),\n      main_entry_closure:records(main,mainClosure.names),main_external:mainClosure.external,donor_entry_closure:records(donor,donorClosure.names),donor_external:donorClosure.external,\n      native_executed:false,Torch_executed:false,qualification_transferred:false}};\n  }\n  function auditParents(mainRaw,donorRaw){return parents(mainRaw,donorRaw).audit;}\n  function compose(mainRaw,donorRaw,lock) {\n    const {main,donor,audit}=parents(mainRaw,donorRaw);\n    need(lock&&lock.schema===\"heptatorch.main3692.reviewed-function-conflict-lock.v1\"&&lock.source_only_review_complete===true,\"explicit completed source conflict lock\");\n    need(equal(lock.parents,{main:MAIN,donor:DONOR}),\"exact two whole parents\");\n    need(equal(lock.complete_shared_differences,audit.complete_shared_differences),\"no omitted or unreviewed full-function conflict\");\n    need(equal(Object.keys(lock.root_dispositions).sort(),[...ROOTS].sort()),\"all seven entry dispositions\");\n    need(Array.isArray(lock.replacements)&&Array.isArray(lock.additions)&&lock.replacements.length>0,\"explicit finite source change population\");\n    const replacedNames=lock.replacements.map(r=>r.name),addedNames=lock.additions.map(r=>r.name);\n    need(new Set(replacedNames).size===replacedNames.length&&new Set(addedNames).size===addedNames.length,\"unique function edits\");\n    need(!replacedNames.includes(\"gradient_direct\"),\"final main MSE rank body cannot be replaced\");\n    let raw=mainRaw;const ledger=[];\n    for(const row of lock.replacements){\n      need(Object.hasOwn(main.definitions,row.name)&&row.before===main.definitions[row.name]&&equal(identity(row.before),row.original),\"whole original main replacement\");\n      need(typeof row.after===\"string\"&&row.after!==row.before&&equal(identity(row.after),row.derived),\"whole complete replacement body\");\n      primitives.originalFunctionChecks(row.name,row.after);\n      const single=primitives.strictSource(\"hia-asm.v1 hepta.hia.program.v8 isolated_change\\n\"+row.after);\n      need(single.functions===1&&single.order[0]===row.name&&equal(single.signatures[row.name],main.signatures[row.name]),\"preserved original entry ABI\");\n      need(count(raw,row.before)===1&&count(raw,row.after)===0,\"unambiguous complete replacement\");\n      const at=raw.indexOf(row.before),before=identity(raw);raw=raw.slice(0,at)+row.after+raw.slice(at+row.before.length);\n      ledger.push({kind:\"replace\",name:row.name,offset_in_stage:at,before:row.before,after:row.after,original:before,derived:identity(raw)});\n    }\n    for(const row of lock.additions){\n      need(!Object.hasOwn(main.definitions,row.name)&&typeof row.body===\"string\"&&equal(identity(row.body),row.identity),\"new complete appended function\");\n      primitives.originalFunctionChecks(row.name,row.body);\n      const single=primitives.strictSource(\"hia-asm.v1 hepta.hia.program.v8 isolated_addition\\n\"+row.body);\n      need(single.functions===1&&single.order[0]===row.name&&count(raw,row.body)===0,\"one exact new appended definition\");\n      const at=raw.length,before=identity(raw);raw+=row.body;\n      ledger.push({kind:\"append\",name:row.name,offset_in_stage:at,before:\"\",after:row.body,original:before,derived:identity(raw)});\n    }\n    const candidate=primitives.strictSource(raw);\n    need(equal(candidate.order,[...main.order,...addedNames]),\"all original main function order and explicit append order\");\n    const changed=main.order.filter(n=>main.definitions[n]!==candidate.definitions[n]);\n    need(equal([...changed].sort(),[...replacedNames].sort()),\"no hidden original function modification\");\n    for(const n of main.order)if(!replacedNames.includes(n))need(candidate.definitions[n]===main.definitions[n],\"complete main body preservation \"+n);\n    need(candidate.definitions.gradient_direct===main.definitions.gradient_direct&&equal(identity(candidate.definitions.gradient_direct),RANK),\"MSE rank correction remains exact\");\n    const calls=primitives.callGraph(main.definitions,candidate.definitions);\n    const reverse={};for(const n of main.order)for(const callee of main.calls[n])(reverse[callee]??=[]).push(n);\n    const consumers=new Set(),todo=[...replacedNames];while(todo.length){const n=todo.pop();for(const caller of reverse[n]||[])if(!consumers.has(caller)){consumers.add(caller);todo.push(caller);}}\n    const affected=main.order.filter(n=>consumers.has(n));\n    need(equal(affected,lock.complete_original_transitive_callers),\"all affected original main consumers explicitly reviewed\");\n    for(const root of ROOTS){const disposition=lock.root_dispositions[root];need([\"preserve_main\",\"replace_explicit\"].includes(disposition),\"exact root decision\");need((disposition===\"replace_explicit\")===replacedNames.includes(root),\"root decision matches actual edit\");}\n    let restored=raw;\n    for(const row of [...ledger].reverse()){\n      need(equal(identity(restored),row.derived)&&restored.slice(row.offset_in_stage,row.offset_in_stage+row.after.length)===row.after,\"complete stage coordinate inverse\");\n      if(row.kind===\"append\")need(row.offset_in_stage+row.after.length===restored.length,\"complete appended suffix\");\n      else need(count(restored,row.after)===1,\"complete replacement global inverse\");\n      const coordinate=restored.slice(0,row.offset_in_stage)+row.before+restored.slice(row.offset_in_stage+row.after.length);\n      const global=row.kind===\"append\"?restored.slice(0,-row.after.length):restored.replace(row.after,row.before);\n      need(global===coordinate&&equal(identity(coordinate),row.original),\"both whole-source inverses\");\n      restored=coordinate;\n    }\n    need(restored===mainRaw,\"entire main aggregate recovered unchanged\");\n    return {source:raw,report:{schema:\"heptatorch.main3692.isolated-compatibility-composition.v1\",status:\"SOURCE_COMPOSED_UNQUALIFIED\",parents:{main:MAIN,donor:DONOR},source:identity(raw),functions:candidate.functions,\n      replaced:replacedNames,added:addedNames,unchanged_main_functions:main.functions-changed.length,complete_original_transitive_callers:affected,whole_source_global_and_coordinate_inverse:true,\n      final_MSE_rank_guard_unchanged:true,whole_call_ABI_and_DAG:calls,complete_derivation:ledger,Python_executed:false,HIA_VM_executed:false,native_executed:false,Torch_executed:false,whole_PyTorch_complete:false,qualification:\"HOLD\"}};\n  }\n  return {auditParents,compose,required_parents:{main:MAIN,donor:DONOR},entry_roots:ROOTS};\n}",
+  "complete_original_identity": "\nconst K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];\nfunction utf8(s){if(typeof s!==\"string\")return s;if(!/[^\\x00-\\x7f]/.test(s)){const out=new Uint8Array(s.length);for(let i=0;i<s.length;i++)out[i]=s.charCodeAt(i);return out;}let n=0;for(const c of s){const v=c.codePointAt(0);n+=v<128?1:v<2048?2:v<65536?3:4;}const out=new Uint8Array(n);let p=0;for(const c of s){let v=c.codePointAt(0);if(v>=0xd800&&v<=0xdfff)v=0xfffd;if(v<128)out[p++]=v;else if(v<2048){out[p++]=0xc0|(v>>6);out[p++]=0x80|(v&63);}else if(v<65536){out[p++]=0xe0|(v>>12);out[p++]=0x80|((v>>6)&63);out[p++]=0x80|(v&63);}else{out[p++]=0xf0|(v>>18);out[p++]=0x80|((v>>12)&63);out[p++]=0x80|((v>>6)&63);out[p++]=0x80|(v&63);}}return out;}\nfunction digest(input){const a=utf8(input),n=a.length,full=Math.ceil((n+9)/64)*64,data=new Uint8Array(full);data.set(a);data[n]=128;const bits=n*8,hi=Math.floor(bits/4294967296),lo=bits>>>0;for(let i=0;i<4;i++){data[full-8+i]=(hi>>>(24-8*i))&255;data[full-4+i]=(lo>>>(24-8*i))&255;}const H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19],W=new Uint32Array(64),R=(v,k)=>(v>>>k)|(v<<(32-k));for(let o=0;o<full;o+=64){for(let i=0;i<16;i++){const p=o+i*4;W[i]=(data[p]<<24)|(data[p+1]<<16)|(data[p+2]<<8)|data[p+3];}for(let i=16;i<64;i++){const x=W[i-15],y=W[i-2];W[i]=(W[i-16]+(R(x,7)^R(x,18)^(x>>>3))+W[i-7]+(R(y,17)^R(y,19)^(y>>>10)))>>>0;}let[a,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const t1=(h+(R(e,6)^R(e,11)^R(e,25))+((e&f)^(~e&g))+K[i]+W[i])>>>0,t2=((R(a,2)^R(a,13)^R(a,22))+((a&b)^(a&c)^(b&c)))>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;}for(const[i,v]of[a,b,c,d,e,f,g,h].entries())H[i]=(H[i]+v)>>>0;}return H.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");}\nfunction identity(s){const b=utf8(s);return{bytes:b.length,sha256:digest(b)};}return{identity,digest,utf8};",
+  "complete_original_parser": "function makeRetainProductionReviewPrimitives(identity) {\n const need=(ok,message)=>{if(!ok)throw Error(\"retained production review: \"+message);};\n const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value===\"object\"?Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])])):value;\n const eq=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));\n const count=(s,x)=>s.split(x).length-1;\n const NAME=\"[A-Za-z_][A-Za-z_0-9]*\";\n const HEADER=new RegExp(\"fn (\"+NAME+\")\\\\(([^\\\\n]*)\\\\) -> \\\\(([^\\\\n]*)\\\\) effects\\\\(([^\\\\n]*)\\\\) (external\\\\(\\\\)|entry\\\\(\"+NAME+\"\\\\))\\\\n\",\"y\");\n function strictSource(raw) {\n  need(typeof raw===\"string\"&&!/[^\\x00-\\x7f]/.test(raw),\"complete ASCII source\");\n  const first=new RegExp(\"^hia-asm.v1 hepta.hia.program.v8 \"+NAME+\"\\\\n\").exec(raw);\n  need(first,\"original program header\");\n  let cursor=first[0].length;need(!raw.startsWith(\"exports(\",cursor),\"aggregate exports forbidden\");\n  const definitions={},signatures={},calls={},order=[];\n  while(cursor<raw.length){\n   HEADER.lastIndex=cursor;const m=HEADER.exec(raw);need(m,\"unparsed HIA top-level bytes at \"+cursor);\n   const name=m[1];need(!Object.hasOwn(signatures,name),\"duplicate function \"+name);\n   const args=m[2]?m[2].split(\",\"):[],results=m[3]?m[3].split(\",\"):[],effects=m[4]?m[4].split(\",\"):[];\n   need(args.every(a=>new RegExp(\"^\"+NAME+\":\"+NAME+\"$\").test(a)),\"original parameter spelling\");\n   need(args.length<=16&&results.length<=3&&new Set(effects).size===effects.length,\"original signature limits \"+name);\n   signatures[name]=[args.map(a=>a.split(\":\")[1]),results,[...effects].sort()];\n   need(m[5]!==\"external()\",\"aggregate imports forbidden\");\n   const end=raw.indexOf(\"\\nend\\n\",HEADER.lastIndex);need(end>=0,\"unterminated function \"+name);\n   const body=raw.slice(cursor,end+5),blocks=[...body.matchAll(new RegExp(\"^block \"+NAME+\"\\\\(([^\\\\n]*)\\\\)$\",\"gm\"))];\n   need(blocks.length>0&&blocks.length<=256,\"original block bound \"+name);\n   need(blocks.every(b=>!b[1]||b[1].split(\",\").length<=16),\"original block parameter bound \"+name);\n   const targets=[...body.matchAll(new RegExp('\\\\{\"function\"\\\\s*:\\\\s*\"('+NAME+')\"\\\\}',\"g\"))].map(x=>x[1]);\n   need(targets.length===count(body,\" = call(\"),\"complete original call syntax \"+name);\n   definitions[name]=body;calls[name]=[...new Set(targets)];order.push(name);cursor=end+5;\n  }\n  need(order.length>0,\"nonempty source\");\n  return {definitions,signatures,calls,order,imports:{},exports:[],functions:order.length,blocks:[...raw.matchAll(/^block /gm)].length,instructions:count(raw,\" = \")};\n }\n function originalFunctionChecks(name,body) {\n  const whole=[...body.matchAll(/^fn ([A-Za-z_][A-Za-z0-9_]*)\\([^\\n]*\\n[\\s\\S]*?^end\\n/gm)];\n  need(whole.length===1&&whole[0][1]===name,\"one whole named function \"+name);\n  const single=[...body.matchAll(/^  ([A-Za-z_][A-Za-z0-9_]*):[A-Za-z0-9_]+ =/gm)].map(m=>m[1]);\n  const blockRows=[...body.matchAll(/^block ([A-Za-z_][A-Za-z0-9_]*)\\(([^\\n]*)\\)$/gm)];\n  const blocks={};for(const m of blockRows)blocks[m[1]]=m[2]?m[2].split(\",\"):[];\n  need(Object.keys(blocks).length===blockRows.length,\"unique block labels \"+name);\n  const params=Object.values(blocks).flatMap(x=>x.map(p=>p.split(\":\",1)[0])),all=[...single,...params];\n  need(new Set(all).size===all.length,\"unique SSA definitions \"+name);\n  need(Object.values(blocks).every(x=>x.length<=16),\"native block argument bound \"+name);\n  for(const line of body.split(\"\\n\")){\n   let n=0;if(line.startsWith(\"  jump \"))n=1;else if(line.startsWith(\"  branch \"))n=2;else continue;\n   const targets=[...line.matchAll(/([A-Za-z_][A-Za-z0-9_]*)\\(([^()]*)\\)/g)];need(targets.length===n,\"whole jump/branch syntax \"+name);\n   for(const t of targets)need(Object.hasOwn(blocks,t[1])&&blocks[t[1]].length===(t[2]?t[2].split(\",\").length:0),\"declared block target and arity \"+name);\n  }\n  const head=new RegExp(\"^fn \"+NAME+\"\\\\(([^\\\\n]*)\\\\) -> \\\\([^\\\\n]*\\\\) effects\\\\([^\\\\n]*\\\\) entry\\\\(\"+NAME+\"\\\\)\\\\n\").exec(body);\n  need(head,\"complete defined typed HIA function \"+name);\n  const names=new Set(),add=raw=>{\n   if(!raw)return;\n   for(const part of raw.split(\",\")){\n    const m=new RegExp(\"^(\"+NAME+\"):(\"+NAME+\")$\").exec(part.trim());need(m,\"unsupported typed declaration spelling \"+name);\n    names.add(m[1]);\n   }\n  };\n  add(head[1]);\n  for(const line of body.slice(head[0].length).split(\"\\n\")){\n   if(line.startsWith(\"block \")){const m=new RegExp(\"^block \"+NAME+\"\\\\(([^\\\\n]*)\\\\)$\").exec(line);need(m,\"complete block declaration \"+name);add(m[1]);}\n   else if(line.startsWith(\"  \")&&line.includes(\" = \")){\n    let lhs=line.slice(0,line.indexOf(\" = \")).trim();if(lhs===\"_\")continue;\n    if(lhs.startsWith(\"(\")){need(lhs.endsWith(\")\"),\"complete multi-result declaration \"+name);lhs=lhs.slice(1,-1);}\n    add(lhs);\n   }\n  }\n  const highest_slot=Math.max(0,names.size-1);need(highest_slot<=2047,\"original SSA slot bound \"+name);\n  return {highest_slot,blocks:blockRows.length,typed_names:names.size};\n }\n function callGraph(oldDefs,currentDefs) {\n  const arity={},edges={},external={},original_external={};\n  for(const [name,body] of Object.entries(currentDefs)){\n   const m=/^fn \\w+\\(([^)]*)\\)/.exec(body);need(m,\"call checker function header\");arity[name]=m[1]?m[1].split(\",\").length:0;edges[name]=new Set();\n  }\n  let sites=0;\n  const scan=(defs,old)=>{\n   for(const [name,body] of Object.entries(defs)){\n    for(const m of body.matchAll(/\\bcall\\(([^\\n)]*)\\) \\{\"function\":\"(\\w+)\"\\}/g)){\n     const a=m[1]?m[1].split(\",\").length:0,target=m[2];\n     if(!old)sites++;\n     if(Object.hasOwn(defs,target)){if(!old){need(arity[target]===a,\"complete native call arity \"+name+\" -> \"+target);edges[name].add(target);}}\n     else {const map=old?original_external:external;(map[target]??=new Set()).add(a);}\n    }\n   }\n  };\n  scan(currentDefs,false);scan(oldDefs,true);\n  const flat=x=>Object.fromEntries(Object.keys(x).sort().map(n=>[n,[...x[n]].sort((a,b)=>a-b)]));\n  need(eq(flat(external),flat(original_external)),\"unchanged exact external dependency set\");\n  const active=new Set(),done=new Set();let maximumDepth=0;\n  const visit=(name,depth)=>{\n   need(!active.has(name),\"native call graph is acyclic \"+name);if(done.has(name))return;active.add(name);maximumDepth=Math.max(maximumDepth,depth);\n   for(const target of edges[name])visit(target,depth+1);active.delete(name);done.add(name);\n  };\n  for(const name of Object.keys(currentDefs))visit(name,1);\n  return {functions:done.size,unique_internal_edges:Object.values(edges).reduce((a,s)=>a+s.size,0),whole_call_sites:sites,external:flat(external),acyclic:true,maximum_DFS_depth:maximumDepth};\n }\n function stage(body,record) {\n  need(eq(Object.keys(record).sort(),[\"before\",\"after\",\"occurrences\",\"positions\",\"original\",\"derived\"].sort()),\"exact derivation stage fields\");\n  const {before,after,occurrences:n,positions}=record;\n  need(typeof before===\"string\"&&typeof after===\"string\"&&before&&after&&before!==after&&!/[^\\x00-\\x7f]/.test(before+after)&&Number.isInteger(n)&&n>0,\"nonempty exact edit\");\n  need(Array.isArray(positions)&&positions.length===n&&positions.every((x,i)=>Number.isInteger(x)&&x>=0&&(!i||x>positions[i-1])),\"complete ordered edit positions\");\n  need(eq(identity(body),record.original)&&count(body,before)===n,\"whole original edit source and occurrences\");\n  let cursor=0,found=[];for(;;){const at=body.indexOf(before,cursor);if(at<0)break;found.push(at);cursor=at+before.length;}\n  need(eq(found,positions),\"all original edit positions\");\n  const result=body.split(before).join(after);\n  need(eq(identity(result),record.derived)&&count(result,after)===n&&result.split(after).join(before)===body,\"whole edit global inverse\");\n  let inverse=result;\n  for(let i=n-1;i>=0;i--){const at=positions[i]+i*(after.length-before.length);need(inverse.slice(at,at+after.length)===after,\"whole edit inverse interval\");inverse=inverse.slice(0,at)+before+inverse.slice(at+after.length);}\n  need(inverse===body,\"whole edit coordinate inverse\");return result;\n }\n function derive(body,row) {need(eq(identity(body),row.original),\"complete original function pin\");for(const e of row.stages)body=stage(body,e);need(eq(identity(body),row.derived),\"complete derived function pin\");return body;}\n return {need,eq,count,strictSource,originalFunctionChecks,callGraph,stage,derive};\n}",
+  "exact_inputs": {
+    "main_index": {
+      "blob": "228c7fc2e7219a145201b3ee29c76ba19799180f",
+      "bytes": 3172,
+      "sha256": "5878000269dc5eec48e0249521a916def67d8d51db12dcf2c1d2a2ab0def37ef"
+    },
+    "donor_index": {
+      "blob": "32324381bb17a24f135be0fe369ea8524f898fbd",
+      "bytes": 2063,
+      "sha256": "aa6e8384a17935c856e471cc85d9cf4bfa3e3712e7aa4cd989e1047e92c83e72"
+    },
+    "draft": {
+      "blob": "e37bcc633b784f67b7313309c317b41a7526b268",
+      "bytes": 930303,
+      "sha256": "99f7b7adebbbf547dd709c04c73843845de38b5d4d5ea4d2d3f7f4f54b9fa218"
+    },
+    "plan": {
+      "blob": "3eacb8e322058168d34f61f0fc98145b55e41168",
+      "bytes": 4326648,
+      "sha256": "01b2782d814378ba5c0f195e7ca0de2da74997539723770a4f1090c7ae18b4e0"
+    },
+    "audit": {
+      "blob": "04502dfcbf13853a912e7675ec9a250ec65c0b42",
+      "bytes": 2399478,
+      "sha256": "dcbd8b6b52e90890c3a99673530d25d223fb8999d172823e4e07f39efe54e8c5"
+    },
+    "supplement": {
+      "blob": "74464b8bf2decea42ad4f01f8b89482a8212aef7",
+      "bytes": 51772,
+      "sha256": "5857271af61c10b6ce927f8890975a3d565b763dcc0f2f0b06d8d12e5dd63633"
+    }
+  },
+  "complete_main_index": {
+    "schema": "heptatorch.main3692.exact-source-index.v1",
+    "status": "PASS_HOSTED_EXACT_SOURCE_RECONSTRUCTION",
+    "fixed_commit": "34da88afacfc5680dc3274f8082edca87be4206a",
+    "source": {
+      "bytes": 11877133,
+      "sha256": "24e1539a478c9a4c5409392c2e0bd775bb5532cb352d20193488f7ff9d4d3de3"
+    },
+    "functions": 3692,
+    "encoding": "utf-8",
+    "join": "concatenate complete parts in ordinal order without separator",
+    "parts": [
+      {
+        "ordinal": 0,
+        "offset": 0,
+        "blob": "c62b86017edb7124f406ac5b4dc6efb1a72d21ff",
+        "bytes": 3000000,
+        "sha256": "94967da8d2b8ae4273a2eea17db77e7a80ce41211f60563b153542a9a4e85ff4"
+      },
+      {
+        "ordinal": 1,
+        "offset": 3000000,
+        "blob": "eab7b91a4410989ad7f338b87e0e0ee644dee041",
+        "bytes": 3000000,
+        "sha256": "f2fa0981fc606a3b7e19e35d1f788c9589a7b30c0577cd710df4b6a068d5f55b"
+      },
+      {
+        "ordinal": 2,
+        "offset": 6000000,
+        "blob": "7d6c871671e07f53a1a68efe1f70437a6a40abd8",
+        "bytes": 3000000,
+        "sha256": "2cfd050758194673c687852a490cd3edfc9793e9df45759c13a381c03d7f1f0b"
+      },
+      {
+        "ordinal": 3,
+        "offset": 9000000,
+        "blob": "a06170b4ad2f02d709bae32a77d93993d92a85ac",
+        "bytes": 2877133,
+        "sha256": "d065080e3a9d9f77d5928b140acf96afdad6b226cd2d7bd2bfd5fbde0e3eb2fa"
+      }
+    ],
+    "preparation": {
+      "blob": "f38f3387f5513083b32c92346bfae2f2f9ee5e31",
+      "bytes": 922052,
+      "sha256": "fd5031de19ce72264cc444dd257bb851d17d59aedff0264aa9bc6f227687b999"
+    },
+    "complete_report": {
+      "blob": "2ace5db9e59ad41cf08aa987a6bedc12a21a84a2",
+      "bytes": 980,
+      "sha256": "75195f5dc5b10fcb97440633aee54f530a8934782676a70669129b14ce9395af",
+      "report_identity": {
+        "bytes": 6438911,
+        "sha256": "8ebeeeede2185de8c6276c415a30702abfef04b27919a9070c045eb8ca1c9195"
+      }
+    },
+    "stage_reports": [
+      {
+        "phase": "previous_core3692",
+        "source": {
+          "bytes": 11877005,
+          "sha256": "dc5e18abb348e81a22c59872f10e4794fb6fbc335262ab6be7ab55647b7ebde1"
+        },
+        "functions": 3692,
+        "report": {
+          "blob": "ee799c370a29e3b4ebbe7b4569f89fffd5e6fce7",
+          "bytes": 1572560,
+          "sha256": "2e24680b1c5a607d037e480e3cde2e29fa416e228f58ff26d3e415a23b823c9c"
+        }
+      },
+      {
+        "phase": "mse3619_v5",
+        "source": {
+          "bytes": 11677464,
+          "sha256": "5b59a4533856cb19be23f712406b87d8c45028aec45e3ae0cf0962bd15ca36ae"
+        },
+        "functions": 3619,
+        "report": {
+          "blob": "ee6796f7461a5575e0d07ccc22e4d1c14dc4dd4e",
+          "bytes": 817551,
+          "sha256": "57b2b5f3acd2d4aea7730e41fdd6bb6c1488aff2fe417b26b5763ada52630658"
+        }
+      }
+    ],
+    "common_parent_index": "f28fe1ac6efbc3093e1c0f526b85233048545fb7",
+    "MSE_parent_index": "4a283e16bd696c2688307dd001366ed2033d2709",
+    "execution": {
+      "hosted_JS": true,
+      "original_Python_composers": false,
+      "physical_file_admission": false,
+      "HIA_VM": false,
+      "native": false,
+      "Torch": false
+    },
+    "qualification": "SOURCE ONLY; exact committed ancestor reconstructed and every original whole-source inverse executed; no prior numerical, platform, or native qualification transferred"
+  },
+  "complete_donor_index": {
+    "schema": "heptatorch.bool-ordinary57.complete-source-parts.v1",
+    "status": "COMPLETE_SOURCE_DERIVED_EXECUTION_PENDING",
+    "source": {
+      "bytes": 11275912,
+      "sha256": "598566eadd843a8c754f0e1c21b5db16a9259e93b0e9bfd186a852778015e01a"
+    },
+    "bool_parent": {
+      "bytes": 11275915,
+      "sha256": "b01d747c89c3fd15930322046b49e1010f1164ba3d8071ad82b9bcc06b9b2e72"
+    },
+    "original3434": {
+      "bytes": 11274792,
+      "sha256": "28d11035a9f15012ff1d03fceda9fecc4394291cfe059d8bbc5e71a676783718"
+    },
+    "function_count": 3435,
+    "parts": [
+      {
+        "part": 0,
+        "offset": 0,
+        "blob": "39406f246217f02279b7c8db9330c3cf74321364",
+        "bytes": 3000000,
+        "sha256": "1bdb96de79d8ba5f276c6b636f7a674504786b06a9c954dbd15e49b071a430f0",
+        "whole_remote_readback": true
+      },
+      {
+        "part": 1,
+        "offset": 3000000,
+        "blob": "e185f65b73ff5a3fce261277f0219f2081fdf767",
+        "bytes": 3000000,
+        "sha256": "66987fba65b1f4f480b797abb640e6f3723e22d0d0f1da03e3afbe6d3d441d91",
+        "whole_remote_readback": true
+      },
+      {
+        "part": 2,
+        "offset": 6000000,
+        "blob": "fb6aa148bd5d98a68f548cb9ddd89e37041829c6",
+        "bytes": 3000000,
+        "sha256": "c00671f59ff997fbd2d044c44239b432d3b4e2fe3be4f0676307d6f89221f394",
+        "whole_remote_readback": true
+      },
+      {
+        "part": 3,
+        "offset": 9000000,
+        "blob": "eb4e3258563849c01de6c79542b562cfd3a37661",
+        "bytes": 2275912,
+        "sha256": "24ccee5643e5f41ede954a40270044d78b322d565762601d27102926c75e56fa",
+        "whole_remote_readback": true
+      }
+    ],
+    "concatenation": "in part order without separators",
+    "composition_generator": {
+      "blob": "3b8c36cdb1720b85a7a617e4db60b8041206616d",
+      "bytes": 8013,
+      "sha256": "898ba7d6dc8ec88e9f9985ec2bc7d1650c740df369a69d6c77f81e512d333d8a"
+    },
+    "qualification": {
+      "HIA_VM_executed": false,
+      "Python_executed": false,
+      "native_executed": false,
+      "Torch_executed": false,
+      "all22_qualified": false,
+      "retained3438_combined": false,
+      "public_qualification": "HOLD"
+    }
+  },
+  "binder": {
+    "blob": "b1dfc10f7913801943a0f062379b340500e6054f",
+    "bytes": 9999,
+    "sha256": "692b62d9037bcd60ba3b7aa5f42f20529fee53f8be0ea367c581619a1a1cc743"
+  },
+  "original_composer_preparation": {
+    "blob": "b0281f156f92a2c903d8842af544358b120bcea1",
+    "bytes": 27290,
+    "sha256": "ea31adc0a1fad79249f00125514bf1abb90bc7fea19c5b9c4d1f32797e755e27"
+  },
+  "call_sequence": [
+    "assembleMain3692FixedParents(readBlob,I.identity,mainIndexRaw,donorIndexRaw,onPart)",
+    "bindMain3692SevenEntryDraftToCompleteParents({main,donor,draft,plan,audit,supplement},I.identity,P)",
+    "Persist complete binding report/lock, inspect complete direct caller and clear-chain source records",
+    "createMain3692CompatibilityComposer(I.identity,P).compose(main,donor,lock)",
+    "Persist complete candidate parts, complete composition report and source binding; no VM or native execution"
+  ],
+  "current_draft_functions": 3722,
+  "qualification": "HOLD",
+  "latest_retained_layer_included": false,
+  "reference_or_default_updates": false
+}
