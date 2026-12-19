@@ -1,0 +1,552 @@
+{
+  "schema": "heptatorch.main3777.portable-source-preparation-derivation.v1",
+  "status": "PASS_SOURCE_DERIVATION_ONLY",
+  "complete_original": "\"\"\"Admit every exact main3727 body and both original support modules before native compilation.\"\"\"\nimport hashlib\nfrom pathlib import Path\nimport sys\nimport types\nHERE = Path(__file__).resolve().parent\n_common_path = HERE / \"common.py\"\n_common_raw = _common_path.read_bytes()\nif hashlib.sha256(_common_raw).hexdigest() != \"2e400daf3e8fdf5b52a4dcae4804f373ada6f82fd3a0120e581a8518a973fe57\":\n    raise ValueError(\"whole fixed local common module changed\")\ncommon = types.ModuleType(\"main3727_complete_common\")\ncommon.__file__ = str(_common_path)\nexec(compile(_common_raw, str(_common_path), \"exec\", dont_inherit=True, optimize=0), common.__dict__)\nif _common_path.read_bytes() != _common_raw:\n    raise ValueError(\"common source changed during import\")\nneed, identity, read, decode, save = common.need, common.identity, common.read, common.decode, common.save\n\nimport argparse\nfrom collections import Counter\nimport re\n\nEXPECTED_EXTERNAL = {\"cg_putw\": [3], \"rng_next\": [1], \"rng_next64\": [1],\n                     \"rng_restore\": [3], \"rng_seed\": [2], \"rng_unit32\": [1],\n                     \"rng_unit64\": [1], \"round_bf16\": [1], \"round_f16\": [1]}\n\n\ndef abi(signature):\n    return [[item.decode(\"ascii\") for item in part] for part in signature]\n\n\ndef function_fact(name, body, signature, ordinal, builder):\n    called = [value.decode(\"ascii\") for value in builder.CALL.findall(body)]\n    need(len(called) == body.count(b\" = call(\"), \"every complete actual call: \" + name)\n    return dict(name=name, ordinal=ordinal, body=identity(body),\n                header=body.split(b\"\\n\", 1)[0].decode(\"ascii\") + \"\\n\",\n                ABI=abi(signature), instructions=body.count(b\" = \"),\n                blocks=len(re.findall(rb\"^block \", body, re.M)),\n                calls=[[target, count] for target, count in sorted(Counter(called).items())],\n                call_sites=len(called))\n\n\ndef compose(output, base, contract):\n    inputs = common.bind_inputs(base, contract)\n    builder_path = contract[\"affinity_builder_path\"]\n    builder = inputs.module(common.relative(common.ROOT, builder_path),\n                            \"main3727_whole_original_portable_source_checker\",\n                            contract[\"repository_inputs\"][builder_path])\n    need(builder.LIMITS == contract[\"source_partition_limits\"]\n         and builder.SUPPORT[\"owners\"] == contract[\"Owner_source\"][\"sha256\"]\n         and builder.SUPPORT[\"rng03\"] == contract[\"RNG_source\"][\"sha256\"],\n         \"unchanged original portable parser, limits and original support pins\")\n    plan_path = contract[\"source_plan_path\"]\n    plan_raw = inputs.read(common.relative(common.ROOT, plan_path),\n                           contract[\"repository_inputs\"][plan_path])\n    plan = decode(plan_raw)\n    index_path = contract[\"source_index_path\"]\n    source_index = decode(inputs.read(common.relative(common.ROOT, index_path),\n                                     contract[\"repository_inputs\"][index_path]))\n    need(source_index[\"source\"] == common.SOURCE and source_index[\"functions\"] == 3727\n         and len(source_index[\"parts\"]) == len(contract[\"source_parts\"]) == 4,\n         \"whole published current3727 literal index\")\n    pieces, offset = [], 0\n    for ordinal, (row, original) in enumerate(zip(contract[\"source_parts\"], source_index[\"parts\"])):\n        need(row[\"ordinal\"] == original[\"ordinal\"] == ordinal\n             and row[\"offset\"] == original[\"offset\"] == offset\n             and row[\"blob\"] == original[\"blob_sha\"]\n             and row[\"bytes\"] == original[\"bytes\"] and row[\"sha256\"] == original[\"sha256\"],\n             \"complete original part order, range and identity\")\n        raw = inputs.read(common.relative(common.ROOT, row[\"path\"]),\n                          dict(bytes=row[\"bytes\"], sha256=row[\"sha256\"]))\n        pieces.append(raw)\n        offset += len(raw)\n    source = b\"\".join(pieces)\n    need(offset == len(source) == common.SOURCE[\"bytes\"] and identity(source) == common.SOURCE,\n         \"entire current3727 source, without gaps, overlaps or altered bytes\")\n    parsed = builder.parse_source(source)\n    need({key: parsed[key] for key in (\"functions\", \"blocks\", \"instructions\")} ==\n         {\"functions\": 3727, \"blocks\": 39639, \"instructions\": 168497},\n         \"all complete actual main3727 source counts\")\n    checker_paths = contract[\"basis_checker_paths\"]\n    structure = inputs.module(common.relative(common.ROOT, checker_paths[\"structure\"]),\n                              \"main3727_original_structure_checker\",\n                              contract[\"repository_inputs\"][checker_paths[\"structure\"]])\n    calls = inputs.module(common.relative(common.ROOT, checker_paths[\"calls\"]),\n                          \"main3727_original_call_checker\",\n                          contract[\"repository_inputs\"][checker_paths[\"calls\"]])\n    ssa = inputs.module(common.relative(common.ROOT, checker_paths[\"ssa\"]),\n                        \"main3727_original_ssa_slot_checker\",\n                        contract[\"repository_inputs\"][checker_paths[\"ssa\"]])\n    need(ssa.LIMIT == 2047, \"unchanged original per-function SSA slot limit\")\n    core, slots = [], {}\n    for ordinal, (name, body) in enumerate(parsed[\"definitions\"].items()):\n        structure.check_function(name, body)\n        slots[name] = ssa.highest_slot(body)\n        need(slots[name] <= ssa.LIMIT, \"original SSA slot capacity: \" + name)\n        core.append(function_fact(name, body, parsed[\"signatures\"][name], ordinal, builder))\n    text = {name: body.decode(\"ascii\") for name, body in parsed[\"definitions\"].items()}\n    external = calls.check_calls(text, text)\n    need(external == EXPECTED_EXTERNAL,\n         \"all original current core call arities, acyclic graph and exact nine external interfaces\")\n    support, support_slots, providers, exported = [], {}, dict(parsed[\"signatures\"]), set(parsed[\"definitions\"])\n    for name, path, expected in (\n        (\"rng03\", contract[\"rng_path\"], contract[\"RNG_source\"]),\n        (\"owners\", contract[\"owners_path\"], contract[\"Owner_source\"]),\n    ):\n        raw = inputs.read(common.relative(common.ROOT, path), expected)\n        unit = builder.parse_source(raw, unit=True)\n        definitions, unit_slots = [], {}\n        for ordinal, (fn, body) in enumerate(unit[\"definitions\"].items()):\n            structure.check_function(fn, body)\n            unit_slots[fn] = ssa.highest_slot(body)\n            need(unit_slots[fn] <= ssa.LIMIT, \"original support SSA slot capacity: \" + name + \"::\" + fn)\n            definitions.append(function_fact(fn, body, unit[\"signatures\"][fn], ordinal, builder))\n        for fn in unit[\"exports\"]:\n            need(fn not in exported, \"unique current global provider: \" + fn)\n            exported.add(fn)\n            providers[fn] = unit[\"signatures\"][fn]\n        for fn, signature in unit[\"imports\"].items():\n            need(fn in providers and providers[fn] == signature,\n                 \"complete original support import ABI bound to actual current provider: \" + name + \"::\" + fn)\n        if name == \"owners\":\n            need(unit[\"functions\"] == 10 and unit[\"exports\"] == [\"step\", \"close\"]\n                 and len(unit[\"imports\"]) == 19 and not any(\"freed57\" in fn for fn in unit[\"imports\"]),\n                 \"original19708-byte19-import Owner, no substituted retained Owner\")\n        support_slots[name] = unit_slots\n        support.append(dict(name=name, source=identity(raw), functions=unit[\"functions\"],\n                            blocks=unit[\"blocks\"], instructions=unit[\"instructions\"],\n                            complete_defined_function_order=list(unit[\"definitions\"]),\n                            exports=unit[\"exports\"], imports={fn: abi(sig) for fn, sig in unit[\"imports\"].items()},\n                            definitions=definitions))\n    facts_path = contract[\"facts_path\"]\n    facts_raw = inputs.read(common.relative(common.ROOT, facts_path),\n                            contract[\"repository_inputs\"][facts_path])\n    facts = decode(facts_raw)\n    rebuilt = dict(schema=\"heptatorch.complete-module-qualified-call-cost-facts.v1\",\n                   source=common.SOURCE, core=core,\n                   aggregate={key: parsed[key] for key in (\"functions\", \"blocks\", \"instructions\")},\n                   support=support, exact_original_scoped_parser=contract[\"original_scoped_parser\"],\n                   complete_body_bytes_preserved=True,\n                   native_executed=False, actual_ELF_relocation_rows_received=False)\n    need(rebuilt == facts and identity(builder.json_bytes(rebuilt)) ==\n         plan[\"complete_grouping\"][\"complete_facts_identity\"],\n         \"every actual current body, header, ABI, order and callee multiplicity matches complete frozen facts\")\n    need(len(core) == 3727 and sum(row[\"functions\"] for row in support) == 28\n         and len(exported) == 3738,\n         \"complete module-qualified function population and unique global exports\")\n    output.mkdir(parents=True, exist_ok=False)\n    common.write_new(output / \"aggregate.hepta\", source)\n    report = dict(schema=\"heptatorch.main3727.complete-literal-source-admission.v1\",\n        status=\"PASS_COMPLETE_MAIN3727_LITERAL_SOURCE_ADMISSION_ONLY\",\n        source=common.SOURCE, functions=3727, blocks=39639, instructions=168497,\n        source_index=contract[\"repository_inputs\"][index_path],\n        published_literal_parts_equal=True, complete_original_body_facts_equal=True,\n        complete_original_facts=identity(facts_raw),\n        complete_rebuilt_facts=identity(builder.json_bytes(rebuilt)),\n        complete_core_highest_ssa_slots=slots, complete_support_highest_ssa_slots=support_slots,\n        original_block_checker_executed=True, original_ssa_slot_checker_executed=True,\n        original_ssa_slot_limit=ssa.LIMIT,\n        original_call_DAG_and_arity_checked=True, exact_external_interfaces=external,\n        Owner_source=contract[\"Owner_source\"], RNG_source=contract[\"RNG_source\"],\n        complete_support_import_ABIs={row[\"name\"]: row[\"imports\"] for row in support},\n        independent_support_definitions=28, unique_global_exports=3738,\n        old_global_prediction_accepted=False,\n        complete_inputs=inputs.finish(), all_inputs_unchanged=True,\n        Python_executed=True, HIA_VM_executed=False, native_executed=False,\n        Torch_executed=False, runtime_qualified=False, qualification=\"HOLD\")\n    save(output / \"source-admission.json\", report)\n    return report\n\n\ndef main():\n    common.environment()\n    parser = argparse.ArgumentParser(allow_abbrev=False, description=__doc__)\n    parser.add_argument(\"--base\", type=Path, required=True)\n    parser.add_argument(\"--output\", type=Path, required=True)\n    args = parser.parse_args()\n    contract = decode(read(HERE / \"contract.json\")[0])\n    result = compose(args.output.absolute(), args.base.absolute(), contract)\n    print(common.canonical({key: result[key] for key in\n                           (\"status\", \"source\", \"functions\", \"Owner_source\", \"native_executed\")}), flush=True)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+  "complete_candidate": "\"\"\"Recompose and admit the complete published main3777 source and its exact Owner.\nThis entry executes Python source checks only. It does not run HIA or native tools.\n\"\"\"\nimport argparse\nfrom collections import Counter\nimport hashlib\nimport json\nfrom pathlib import Path\nimport re\nimport stat\nimport types\n\nHERE = Path(__file__).resolve().parent\nROOT = HERE.parents[2]\nLOCK_PIN = {\"bytes\":27255,\"sha256\":\"171e4ed0ff5b2995ac8d07f2ea987d8ddde135ccf42138c7275d8182fd99ff94\"}\nBUILDER_PIN = {\"bytes\":18770,\"sha256\":\"d5bf98ca77428f406e35b99d12726f90e19d7fd80a1f75c2038c6ac4555b0e20\"}\nSOURCE = {\"bytes\": 12194906, \"sha256\": \"038670f5dc55eb0e623c5c1b34f85ad7cb396b740d2927ddd9bce5388c828d42\"}\n\n\ndef need(value, message):\n    if not value:\n        raise ValueError(\"fixed main3777 source preparation: \" + message)\n\n\ndef identity(raw):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest()}\n\n\ndef unique_object(pairs):\n    result = {}\n    for key, value in pairs:\n        need(key not in result, \"duplicate JSON key: \" + key)\n        result[key] = value\n    return result\n\n\ndef decode(raw):\n    return json.loads(raw.decode(\"utf-8\", \"strict\"), object_pairs_hook=unique_object,\n                      parse_constant=lambda value: (_ for _ in ()).throw(ValueError(\"nonfinite JSON: \" + value)))\n\n\ndef physical(path):\n    row = path.stat()\n    need(stat.S_ISREG(row.st_mode) and row.st_nlink == 1, \"regular single-link source: \" + str(path))\n    return {\"device\": row.st_dev, \"inode\": row.st_ino, \"mode\": row.st_mode,\n            \"links\": row.st_nlink, \"bytes\": row.st_size,\n            \"mtime_ns\": row.st_mtime_ns, \"ctime_ns\": row.st_ctime_ns}\n\n\ndef bootstrap_builder():\n    path = HERE / \"build_portable.py\"\n    need(not path.is_symlink(), \"fixed builder is not a symlink\")\n    before = physical(path)\n    raw = path.read_bytes()\n    need(identity(raw) == BUILDER_PIN and physical(path) == before, \"complete fixed builder and physical file\")\n    module = types.ModuleType(\"main3777_original_portable_builder\")\n    module.__file__ = str(path)\n    exec(compile(raw, str(path), \"exec\", dont_inherit=True, optimize=0), module.__dict__)\n    need(module.read_file(path) == raw and physical(path) == before, \"builder unchanged during import\")\n    return module\n\n\nclass Inputs:\n    def __init__(self, root, builder):\n        self.root, self.builder, self.records = root, builder, {}\n\n    def read(self, path, expected=None):\n        path = Path(path)\n        relative = path.relative_to(self.root).as_posix()\n        safe = self.builder.relative(self.root, relative)\n        need(safe == path and not safe.is_symlink(), \"exact source path within producer root\")\n        before = physical(safe)\n        raw = self.builder.read_file(safe)\n        need(physical(safe) == before, \"source physical identity unchanged during read\")\n        current = {\"path\": relative, \"identity\": identity(raw), \"physical\": before}\n        if expected is not None:\n            need(current[\"identity\"] == {\"bytes\": expected[\"bytes\"], \"sha256\": expected[\"sha256\"]},\n                 \"complete pinned input: \" + relative)\n        if relative in self.records:\n            need(current == self.records[relative], \"same complete source file reread: \" + relative)\n        self.records[relative] = current\n        return raw\n\n    def relative(self, name, expected=None):\n        return self.read(self.builder.relative(self.root, name), expected)\n\n    def module(self, name, label, expected):\n        path = self.builder.relative(self.root, name)\n        raw = self.read(path, expected)\n        module = types.ModuleType(label)\n        module.__file__ = str(path)\n        exec(compile(raw, str(path), \"exec\", dont_inherit=True, optimize=0), module.__dict__)\n        need(self.read(path, expected) == raw, \"whole imported source remains unchanged\")\n        return module\n\n    def finish(self):\n        for name, row in list(self.records.items()):\n            self.relative(name, row[\"identity\"])\n        return dict(sorted(self.records.items()))\n\n\ndef join_source(inputs, specification):\n    index_raw = inputs.relative(specification[\"index\"][\"path\"], specification[\"index\"])\n    index = decode(index_raw)\n    need(index[\"schema\"] == specification[\"schema\"]\n         and index[\"source\"] == specification[\"source\"]\n         and index[\"functions\"] == specification[\"functions\"]\n         and len(index[\"parts\"]) == len(specification[\"parts\"]),\n         \"complete fixed source index and population\")\n    pieces, offset = [], 0\n    for ordinal, (row, actual) in enumerate(zip(specification[\"parts\"], index[\"parts\"])):\n        need(row[\"ordinal\"] == actual[specification[\"ordinal_key\"]] == ordinal\n             and row[\"offset\"] == actual[\"offset\"] == offset\n             and row[\"blob\"] == actual[specification[\"blob_key\"]]\n             and row[\"bytes\"] == actual[\"bytes\"] and row[\"sha256\"] == actual[\"sha256\"],\n             \"exact indexed source part range, order and complete identity\")\n        if \"path\" in actual:\n            need(actual[\"path\"] == row[\"path\"], \"published complete part path\")\n        raw = inputs.relative(row[\"path\"], row)\n        raw.decode(\"ascii\", \"strict\")\n        pieces.append(raw)\n        offset += len(raw)\n    source = b\"\".join(pieces)\n    need(offset == len(source) and identity(source) == specification[\"source\"],\n         \"whole source reconstructed without gaps or overlaps\")\n    return source, index_raw\n\n\nEXPECTED_EXTERNAL = {\"cg_putw\": [3], \"rng_next\": [1], \"rng_next64\": [1],\n                     \"rng_restore\": [3], \"rng_seed\": [2], \"rng_unit32\": [1],\n                     \"rng_unit64\": [1], \"round_bf16\": [1], \"round_f16\": [1]}\n\n\ndef abi(signature):\n    return [[item.decode(\"ascii\") for item in part] for part in signature]\n\n\ndef function_fact(name, body, signature, ordinal, builder):\n    called = [value.decode(\"ascii\") for value in builder.CALL.findall(body)]\n    need(len(called) == body.count(b\" = call(\"), \"every complete actual call: \" + name)\n    return dict(name=name, ordinal=ordinal, body=identity(body),\n                header=body.split(b\"\\n\", 1)[0].decode(\"ascii\") + \"\\n\",\n                ABI=abi(signature), instructions=body.count(b\" = \"),\n                blocks=len(re.findall(rb\"^block \", body, re.M)),\n                calls=[[target, count] for target, count in sorted(Counter(called).items())],\n                call_sites=len(called))\n\n\ndef prepare(output, producer_root):\n    need(producer_root == ROOT and producer_root.is_dir(), \"exact producer checkout root\")\n    builder = bootstrap_builder()\n    inputs = Inputs(producer_root, builder)\n    lock_raw = inputs.read(HERE / \"source-lock.json\", LOCK_PIN)\n    lock = decode(lock_raw)\n    need(lock[\"schema\"] == \"heptatorch.main3777.portable-source-preparation-lock.v1\"\n         and lock[\"source\"] == SOURCE and lock[\"functions\"] == 3777\n         and lock[\"units\"] == 63 and lock[\"core_groups\"] == 61,\n         \"exact complete preparation lock\")\n    for path, expected in lock[\"core_component_files\"].items():\n        inputs.relative(path, expected)\n    inputs.read(Path(__file__))\n    inputs.relative(lock[\"builder_path\"], BUILDER_PIN)\n    inputs.relative(lock[\"partitioner_path\"], lock[\"current_files\"][lock[\"partitioner_path\"]])\n    need(builder.LIMITS == lock[\"original_builder_limits\"]\n         and builder.SUPPORT[\"owners\"] == lock[\"Owner_source\"][\"sha256\"]\n         and builder.SUPPORT[\"rng03\"] == lock[\"RNG_source\"][\"sha256\"],\n         \"unchanged original portable parser, limits and exact support pins\")\n    plan_raw = inputs.relative(lock[\"source_plan_path\"], lock[\"current_files\"][lock[\"source_plan_path\"]])\n    plan = decode(plan_raw)\n    config = decode(inputs.relative(lock[\"config_path\"], lock[\"current_files\"][lock[\"config_path\"]]))\n    need(plan[\"schema\"] == \"heptatorch.main-ordinary.complete-grouping-emission.v1\"\n         and plan[\"source\"] == SOURCE and plan[\"complete_function_count\"] == 3777\n         and plan[\"units_planned\"] == 63 and plan[\"total_native_defined_functions\"] == 3805\n         and plan[\"global_exports\"] == 3788 and plan[\"complete_import_declarations_checked\"] == 5513\n         and plan[\"complete_grouping\"][\"complete_config\"] == config\n         and plan[\"unchanged_original_builder_limits\"] == builder.LIMITS\n         and plan[\"unchanged_original_packing_limits\"] == lock[\"original_packing_limits\"]\n         and len(plan[\"complete_grouping\"][\"complete_groups\"]) == 61\n         and plan[\"all_core_bodies_matched\"] is True\n         and plan[\"whole_original_support_units_unchanged\"] is True,\n         \"exact actual emitted63 plan, complete grouping, support and original limits\")\n    need(plan[\"source_call_prediction\"][\"all_calls\"] == 42250\n         and plan[\"source_call_prediction\"][\"external_calls\"] == 38026\n         and plan[\"source_call_prediction\"][\"original_strict_threshold\"] == 32768\n         and plan[\"source_call_prediction\"][\"original_global_prediction_accepted\"] is False\n         and not (38026 < 32768)\n         and plan[\"native_linker_requirement\"] == lock[\"native_linker_requirement\"]\n         and plan[\"native_linker_requirement\"][\"qualification\"] == \"HOLD\"\n         and plan[\"native_linker_requirement\"][\"actual_binary_identity\"] is None,\n         \"old global prediction is refused; no unreceived native qualification\")\n    parent_main, _ = join_source(inputs, lock[\"parents\"][\"main\"])\n    parent_donor, _ = join_source(inputs, lock[\"parents\"][\"donor\"])\n    composer = inputs.module(lock[\"core_composer\"][\"path\"], \"main3777_exact_published_composer\",\n                             lock[\"core_composer\"])\n    candidate, composed_owner, composition = composer.compose(parent_main.decode(\"ascii\"), parent_donor.decode(\"ascii\"))\n    source, owner_raw = candidate.encode(\"ascii\"), composed_owner.encode(\"ascii\")\n    del parent_main, parent_donor, candidate, composed_owner\n    published, index_raw = join_source(inputs, lock[\"source_parts\"])\n    need(source == published and identity(source) == SOURCE\n         and identity(owner_raw) == lock[\"Owner_source\"],\n         \"actual whole two-parent composition equals all five published parts and exact Owner\")\n    del published\n    need(index_raw == inputs.relative(lock[\"source_parts\"][\"published_index\"][\"path\"],\n                                      lock[\"source_parts\"][\"published_index\"]),\n         \"whole copied source index equals the fixed published source index\")\n    need(owner_raw == inputs.relative(lock[\"owners_path\"], lock[\"Owner_source\"]),\n         \"entire composed26483 Owner equals frozen support module\")\n    need(composition[\"status\"] == \"PASS_EXACT_LITERAL_HIA_SOURCE_COMPOSITION_ONLY\"\n         and composition[\"source\"] == SOURCE and composition[\"Owner_source\"] == lock[\"Owner_source\"]\n         and composition[\"functions\"] == 3777 and composition[\"original_functions\"] == 3727\n         and len(composition[\"added\"]) == 50 and len(composition[\"changed\"]) == 8\n         and composition[\"all348_main_added_bodies_unchanged\"] is True\n         and composition[\"all3727_main_ABIs_unchanged\"] is True\n         and all(composition[key] is True for key in\n                 (\"whole_global_forward\", \"whole_global_inverse\", \"whole_coordinate_inverse\"))\n         and len(composition[\"complete_body_checks\"]) == 3727,\n         \"complete original main preservation and all composition inverses\")\n    parsed = builder.parse_source(source)\n    need({key: parsed[key] for key in (\"functions\", \"blocks\", \"instructions\")} ==\n         {\"functions\": 3777, \"blocks\": 40065, \"instructions\": 171456},\n         \"all complete actual main3777 source counts\")\n    checker_paths = lock[\"basis_checker_paths\"]\n    structure = inputs.module(checker_paths[\"structure\"],\n                              \"main3777_original_structure_checker\",\n                              lock[\"core_component_files\"][checker_paths[\"structure\"]])\n    calls = inputs.module(checker_paths[\"calls\"],\n                          \"main3777_original_call_checker\",\n                          lock[\"core_component_files\"][checker_paths[\"calls\"]])\n    ssa = inputs.module(checker_paths[\"ssa\"],\n                        \"main3777_original_ssa_slot_checker\",\n                        lock[\"core_component_files\"][checker_paths[\"ssa\"]])\n    need(ssa.LIMIT == 2047, \"unchanged original per-function SSA slot limit\")\n    core, slots = [], {}\n    for ordinal, (name, body) in enumerate(parsed[\"definitions\"].items()):\n        structure.check_function(name, body)\n        slots[name] = ssa.highest_slot(body)\n        need(slots[name] <= ssa.LIMIT, \"original SSA slot capacity: \" + name)\n        core.append(function_fact(name, body, parsed[\"signatures\"][name], ordinal, builder))\n    text = {name: body.decode(\"ascii\") for name, body in parsed[\"definitions\"].items()}\n    external = calls.check_calls(text, text)\n    need(external == EXPECTED_EXTERNAL,\n         \"all original current core call arities, acyclic graph and exact nine external interfaces\")\n    support, support_slots, providers, exported = [], {}, dict(parsed[\"signatures\"]), set(parsed[\"definitions\"])\n    for name, path, expected in (\n        (\"rng03\", lock[\"rng_path\"], lock[\"RNG_source\"]),\n        (\"owners\", lock[\"owners_path\"], lock[\"Owner_source\"]),\n    ):\n        raw = inputs.relative(path, expected)\n        unit = builder.parse_source(raw, unit=True)\n        definitions, unit_slots = [], {}\n        for ordinal, (fn, body) in enumerate(unit[\"definitions\"].items()):\n            structure.check_function(fn, body)\n            unit_slots[fn] = ssa.highest_slot(body)\n            need(unit_slots[fn] <= ssa.LIMIT, \"original support SSA slot capacity: \" + name + \"::\" + fn)\n            definitions.append(function_fact(fn, body, unit[\"signatures\"][fn], ordinal, builder))\n        for fn in unit[\"exports\"]:\n            need(fn not in exported, \"unique current global provider: \" + fn)\n            exported.add(fn)\n            providers[fn] = unit[\"signatures\"][fn]\n        for fn, signature in unit[\"imports\"].items():\n            need(fn in providers and providers[fn] == signature,\n                 \"complete original support import ABI bound to actual current provider: \" + name + \"::\" + fn)\n        if name == \"owners\":\n            need(unit[\"functions\"] == 10 and unit[\"exports\"] == [\"step\", \"close\"]\n                 and len(unit[\"imports\"]) == 21\n                 and {\"retainedfreed57_v1_prepare\", \"saved6prefix_v1_prepare\"}.issubset(unit[\"imports\"]),\n                 \"exact26483-byte21-import Owner; every import ABI is bound to the merged core\")\n        support_slots[name] = unit_slots\n        support.append(dict(name=name, source=identity(raw), functions=unit[\"functions\"],\n                            blocks=unit[\"blocks\"], instructions=unit[\"instructions\"],\n                            complete_defined_function_order=list(unit[\"definitions\"]),\n                            exports=unit[\"exports\"], imports={fn: abi(sig) for fn, sig in unit[\"imports\"].items()},\n                            definitions=definitions))\n    facts_path = lock[\"facts_path\"]\n    facts_raw = inputs.relative(facts_path, lock[\"current_files\"][facts_path])\n    facts = decode(facts_raw)\n    rebuilt = dict(schema=\"heptatorch.complete-module-qualified-call-cost-facts.v1\",\n                   source=SOURCE, core=core,\n                   aggregate={key: parsed[key] for key in (\"functions\", \"blocks\", \"instructions\")},\n                   support=support, exact_original_scoped_parser=lock[\"original_scoped_parser\"],\n                   complete_body_bytes_preserved=True,\n                   native_executed=False, actual_ELF_relocation_rows_received=False)\n    need(rebuilt == facts and identity(builder.json_bytes(rebuilt)) ==\n         plan[\"complete_grouping\"][\"complete_facts_identity\"],\n         \"every actual current body, header, ABI, order and callee multiplicity matches complete frozen facts\")\n    need(len(core) == 3777 and sum(row[\"functions\"] for row in support) == 28\n         and len(exported) == 3788,\n         \"complete module-qualified function population and unique global exports\")\n    output.mkdir(parents=True, exist_ok=False)\n    (output / \"aggregate.hepta\").write_bytes(source)\n    (output / \"owners.hepta\").write_bytes(owner_raw)\n    need(builder.read_file(output / \"aggregate.hepta\") == source\n         and builder.read_file(output / \"owners.hepta\") == owner_raw,\n         \"whole candidate and exact Owner output readback\")\n    composition_parts = composer.write_report(output / \"composition.json\", composition)\n    need(composition_parts[\"whole\"] == identity((output / \"composition.json\").read_bytes()),\n         \"complete composition report and its ordered parts\")\n    report = dict(schema=\"heptatorch.main3777.complete-literal-source-admission.v1\",\n        status=\"PASS_COMPLETE_MAIN3777_LITERAL_SOURCE_ADMISSION_ONLY\",\n        source=SOURCE, functions=3777, blocks=40065, instructions=171456,\n        source_index=identity(index_raw),\n        actual_two_parent_composition_executed=True,\n        complete_composition_report=composition_parts[\"whole\"],\n        complete_composition_report_path=\"composition.json\",\n        complete_composition_parts=composition_parts,\n        complete_plan=identity(plan_raw),\n        complete_preparation_lock=identity(lock_raw),\n        all348_main_added_bodies_unchanged=True, all3727_main_ABIs_unchanged=True,\n        published_literal_parts_equal=True, complete_original_body_facts_equal=True,\n        complete_original_facts=identity(facts_raw),\n        complete_rebuilt_facts=identity(builder.json_bytes(rebuilt)),\n        complete_core_highest_ssa_slots=slots, complete_support_highest_ssa_slots=support_slots,\n        original_block_checker_executed=True, original_ssa_slot_checker_executed=True,\n        original_ssa_slot_limit=ssa.LIMIT,\n        original_call_DAG_and_arity_checked=True, exact_external_interfaces=external,\n        Owner_source=lock[\"Owner_source\"], RNG_source=lock[\"RNG_source\"],\n        complete_support_import_ABIs={row[\"name\"]: row[\"imports\"] for row in support},\n        independent_support_definitions=28, unique_global_exports=3788,\n        old_global_prediction_accepted=False,\n        complete_inputs=inputs.finish(), all_inputs_unchanged=True,\n        Python_executed=True, HIA_VM_executed=False, native_executed=False,\n        Torch_executed=False, runtime_qualified=False, qualification=\"HOLD\")\n    composer.write_report(output / \"source-admission.json\", report)\n    return report\n\n\ndef main():\n    parser = argparse.ArgumentParser(allow_abbrev=False, description=__doc__)\n    parser.add_argument(\"--producer-root\", type=Path, required=True)\n    parser.add_argument(\"--output\", type=Path, required=True)\n    args = parser.parse_args()\n    result = prepare(args.output.absolute(), args.producer_root.resolve())\n    print(json.dumps({key: result[key] for key in\n                     (\"status\", \"source\", \"functions\", \"Owner_source\", \"native_executed\")},\n                     sort_keys=True), flush=True)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+  "original": {
+    "bytes": 11007,
+    "sha256": "e9d1b82e0d84295c415cee1404e1dbf6e1d80bee878491bd5b93f67658f398e8"
+  },
+  "candidate": {
+    "bytes": 18924,
+    "sha256": "38f8b7cd3323f17aa2b563ae6b02d479c74256076b29b13f7ee4aa75130e1e7c"
+  },
+  "complete_edits": [
+    {
+      "label": "standalone fixed-byte source input custody",
+      "offset": 0,
+      "before": "\"\"\"Admit every exact main3727 body and both original support modules before native compilation.\"\"\"\nimport hashlib\nfrom pathlib import Path\nimport sys\nimport types\nHERE = Path(__file__).resolve().parent\n_common_path = HERE / \"common.py\"\n_common_raw = _common_path.read_bytes()\nif hashlib.sha256(_common_raw).hexdigest() != \"2e400daf3e8fdf5b52a4dcae4804f373ada6f82fd3a0120e581a8518a973fe57\":\n    raise ValueError(\"whole fixed local common module changed\")\ncommon = types.ModuleType(\"main3727_complete_common\")\ncommon.__file__ = str(_common_path)\nexec(compile(_common_raw, str(_common_path), \"exec\", dont_inherit=True, optimize=0), common.__dict__)\nif _common_path.read_bytes() != _common_raw:\n    raise ValueError(\"common source changed during import\")\nneed, identity, read, decode, save = common.need, common.identity, common.read, common.decode, common.save\n\nimport argparse\nfrom collections import Counter\nimport re\n\n",
+      "after": "\"\"\"Recompose and admit the complete published main3777 source and its exact Owner.\nThis entry executes Python source checks only. It does not run HIA or native tools.\n\"\"\"\nimport argparse\nfrom collections import Counter\nimport hashlib\nimport json\nfrom pathlib import Path\nimport re\nimport stat\nimport types\n\nHERE = Path(__file__).resolve().parent\nROOT = HERE.parents[2]\nLOCK_PIN = {\"bytes\":27255,\"sha256\":\"171e4ed0ff5b2995ac8d07f2ea987d8ddde135ccf42138c7275d8182fd99ff94\"}\nBUILDER_PIN = {\"bytes\":18770,\"sha256\":\"d5bf98ca77428f406e35b99d12726f90e19d7fd80a1f75c2038c6ac4555b0e20\"}\nSOURCE = {\"bytes\": 12194906, \"sha256\": \"038670f5dc55eb0e623c5c1b34f85ad7cb396b740d2927ddd9bce5388c828d42\"}\n\n\ndef need(value, message):\n    if not value:\n        raise ValueError(\"fixed main3777 source preparation: \" + message)\n\n\ndef identity(raw):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest()}\n\n\ndef unique_object(pairs):\n    result = {}\n    for key, value in pairs:\n        need(key not in result, \"duplicate JSON key: \" + key)\n        result[key] = value\n    return result\n\n\ndef decode(raw):\n    return json.loads(raw.decode(\"utf-8\", \"strict\"), object_pairs_hook=unique_object,\n                      parse_constant=lambda value: (_ for _ in ()).throw(ValueError(\"nonfinite JSON: \" + value)))\n\n\ndef physical(path):\n    row = path.stat()\n    need(stat.S_ISREG(row.st_mode) and row.st_nlink == 1, \"regular single-link source: \" + str(path))\n    return {\"device\": row.st_dev, \"inode\": row.st_ino, \"mode\": row.st_mode,\n            \"links\": row.st_nlink, \"bytes\": row.st_size,\n            \"mtime_ns\": row.st_mtime_ns, \"ctime_ns\": row.st_ctime_ns}\n\n\ndef bootstrap_builder():\n    path = HERE / \"build_portable.py\"\n    need(not path.is_symlink(), \"fixed builder is not a symlink\")\n    before = physical(path)\n    raw = path.read_bytes()\n    need(identity(raw) == BUILDER_PIN and physical(path) == before, \"complete fixed builder and physical file\")\n    module = types.ModuleType(\"main3777_original_portable_builder\")\n    module.__file__ = str(path)\n    exec(compile(raw, str(path), \"exec\", dont_inherit=True, optimize=0), module.__dict__)\n    need(module.read_file(path) == raw and physical(path) == before, \"builder unchanged during import\")\n    return module\n\n\nclass Inputs:\n    def __init__(self, root, builder):\n        self.root, self.builder, self.records = root, builder, {}\n\n    def read(self, path, expected=None):\n        path = Path(path)\n        relative = path.relative_to(self.root).as_posix()\n        safe = self.builder.relative(self.root, relative)\n        need(safe == path and not safe.is_symlink(), \"exact source path within producer root\")\n        before = physical(safe)\n        raw = self.builder.read_file(safe)\n        need(physical(safe) == before, \"source physical identity unchanged during read\")\n        current = {\"path\": relative, \"identity\": identity(raw), \"physical\": before}\n        if expected is not None:\n            need(current[\"identity\"] == {\"bytes\": expected[\"bytes\"], \"sha256\": expected[\"sha256\"]},\n                 \"complete pinned input: \" + relative)\n        if relative in self.records:\n            need(current == self.records[relative], \"same complete source file reread: \" + relative)\n        self.records[relative] = current\n        return raw\n\n    def relative(self, name, expected=None):\n        return self.read(self.builder.relative(self.root, name), expected)\n\n    def module(self, name, label, expected):\n        path = self.builder.relative(self.root, name)\n        raw = self.read(path, expected)\n        module = types.ModuleType(label)\n        module.__file__ = str(path)\n        exec(compile(raw, str(path), \"exec\", dont_inherit=True, optimize=0), module.__dict__)\n        need(self.read(path, expected) == raw, \"whole imported source remains unchanged\")\n        return module\n\n    def finish(self):\n        for name, row in list(self.records.items()):\n            self.relative(name, row[\"identity\"])\n        return dict(sorted(self.records.items()))\n\n\ndef join_source(inputs, specification):\n    index_raw = inputs.relative(specification[\"index\"][\"path\"], specification[\"index\"])\n    index = decode(index_raw)\n    need(index[\"schema\"] == specification[\"schema\"]\n         and index[\"source\"] == specification[\"source\"]\n         and index[\"functions\"] == specification[\"functions\"]\n         and len(index[\"parts\"]) == len(specification[\"parts\"]),\n         \"complete fixed source index and population\")\n    pieces, offset = [], 0\n    for ordinal, (row, actual) in enumerate(zip(specification[\"parts\"], index[\"parts\"])):\n        need(row[\"ordinal\"] == actual[specification[\"ordinal_key\"]] == ordinal\n             and row[\"offset\"] == actual[\"offset\"] == offset\n             and row[\"blob\"] == actual[specification[\"blob_key\"]]\n             and row[\"bytes\"] == actual[\"bytes\"] and row[\"sha256\"] == actual[\"sha256\"],\n             \"exact indexed source part range, order and complete identity\")\n        if \"path\" in actual:\n            need(actual[\"path\"] == row[\"path\"], \"published complete part path\")\n        raw = inputs.relative(row[\"path\"], row)\n        raw.decode(\"ascii\", \"strict\")\n        pieces.append(raw)\n        offset += len(raw)\n    source = b\"\".join(pieces)\n    need(offset == len(source) and identity(source) == specification[\"source\"],\n         \"whole source reconstructed without gaps or overlaps\")\n    return source, index_raw\n\n\n",
+      "original": {
+        "bytes": 11007,
+        "sha256": "e9d1b82e0d84295c415cee1404e1dbf6e1d80bee878491bd5b93f67658f398e8"
+      },
+      "candidate": {
+        "bytes": 15494,
+        "sha256": "e399182b4b8a0aaa5f2b5a60710fb98cd9907c83f1fbef6f280cf9464f276355"
+      }
+    },
+    {
+      "label": "actual whole two-parent composer and five literal parts",
+      "offset": 6362,
+      "before": "def compose(output, base, contract):\n    inputs = common.bind_inputs(base, contract)\n    builder_path = contract[\"affinity_builder_path\"]\n    builder = inputs.module(common.relative(common.ROOT, builder_path),\n                            \"main3727_whole_original_portable_source_checker\",\n                            contract[\"repository_inputs\"][builder_path])\n    need(builder.LIMITS == contract[\"source_partition_limits\"]\n         and builder.SUPPORT[\"owners\"] == contract[\"Owner_source\"][\"sha256\"]\n         and builder.SUPPORT[\"rng03\"] == contract[\"RNG_source\"][\"sha256\"],\n         \"unchanged original portable parser, limits and original support pins\")\n    plan_path = contract[\"source_plan_path\"]\n    plan_raw = inputs.read(common.relative(common.ROOT, plan_path),\n                           contract[\"repository_inputs\"][plan_path])\n    plan = decode(plan_raw)\n    index_path = contract[\"source_index_path\"]\n    source_index = decode(inputs.read(common.relative(common.ROOT, index_path),\n                                     contract[\"repository_inputs\"][index_path]))\n    need(source_index[\"source\"] == common.SOURCE and source_index[\"functions\"] == 3727\n         and len(source_index[\"parts\"]) == len(contract[\"source_parts\"]) == 4,\n         \"whole published current3727 literal index\")\n    pieces, offset = [], 0\n    for ordinal, (row, original) in enumerate(zip(contract[\"source_parts\"], source_index[\"parts\"])):\n        need(row[\"ordinal\"] == original[\"ordinal\"] == ordinal\n             and row[\"offset\"] == original[\"offset\"] == offset\n             and row[\"blob\"] == original[\"blob_sha\"]\n             and row[\"bytes\"] == original[\"bytes\"] and row[\"sha256\"] == original[\"sha256\"],\n             \"complete original part order, range and identity\")\n        raw = inputs.read(common.relative(common.ROOT, row[\"path\"]),\n                          dict(bytes=row[\"bytes\"], sha256=row[\"sha256\"]))\n        pieces.append(raw)\n        offset += len(raw)\n    source = b\"\".join(pieces)\n    need(offset == len(source) == common.SOURCE[\"bytes\"] and identity(source) == common.SOURCE,\n         \"entire current3727 source, without gaps, overlaps or altered bytes\")\n    parsed = builder.parse_source(source)\n",
+      "after": "def prepare(output, producer_root):\n    need(producer_root == ROOT and producer_root.is_dir(), \"exact producer checkout root\")\n    builder = bootstrap_builder()\n    inputs = Inputs(producer_root, builder)\n    lock_raw = inputs.read(HERE / \"source-lock.json\", LOCK_PIN)\n    lock = decode(lock_raw)\n    need(lock[\"schema\"] == \"heptatorch.main3777.portable-source-preparation-lock.v1\"\n         and lock[\"source\"] == SOURCE and lock[\"functions\"] == 3777\n         and lock[\"units\"] == 63 and lock[\"core_groups\"] == 61,\n         \"exact complete preparation lock\")\n    for path, expected in lock[\"core_component_files\"].items():\n        inputs.relative(path, expected)\n    inputs.read(Path(__file__))\n    inputs.relative(lock[\"builder_path\"], BUILDER_PIN)\n    inputs.relative(lock[\"partitioner_path\"], lock[\"current_files\"][lock[\"partitioner_path\"]])\n    need(builder.LIMITS == lock[\"original_builder_limits\"]\n         and builder.SUPPORT[\"owners\"] == lock[\"Owner_source\"][\"sha256\"]\n         and builder.SUPPORT[\"rng03\"] == lock[\"RNG_source\"][\"sha256\"],\n         \"unchanged original portable parser, limits and exact support pins\")\n    plan_raw = inputs.relative(lock[\"source_plan_path\"], lock[\"current_files\"][lock[\"source_plan_path\"]])\n    plan = decode(plan_raw)\n    config = decode(inputs.relative(lock[\"config_path\"], lock[\"current_files\"][lock[\"config_path\"]]))\n    need(plan[\"schema\"] == \"heptatorch.main-ordinary.complete-grouping-emission.v1\"\n         and plan[\"source\"] == SOURCE and plan[\"complete_function_count\"] == 3777\n         and plan[\"units_planned\"] == 63 and plan[\"total_native_defined_functions\"] == 3805\n         and plan[\"global_exports\"] == 3788 and plan[\"complete_import_declarations_checked\"] == 5513\n         and plan[\"complete_grouping\"][\"complete_config\"] == config\n         and plan[\"unchanged_original_builder_limits\"] == builder.LIMITS\n         and plan[\"unchanged_original_packing_limits\"] == lock[\"original_packing_limits\"]\n         and len(plan[\"complete_grouping\"][\"complete_groups\"]) == 61\n         and plan[\"all_core_bodies_matched\"] is True\n         and plan[\"whole_original_support_units_unchanged\"] is True,\n         \"exact actual emitted63 plan, complete grouping, support and original limits\")\n    need(plan[\"source_call_prediction\"][\"all_calls\"] == 42250\n         and plan[\"source_call_prediction\"][\"external_calls\"] == 38026\n         and plan[\"source_call_prediction\"][\"original_strict_threshold\"] == 32768\n         and plan[\"source_call_prediction\"][\"original_global_prediction_accepted\"] is False\n         and not (38026 < 32768)\n         and plan[\"native_linker_requirement\"] == lock[\"native_linker_requirement\"]\n         and plan[\"native_linker_requirement\"][\"qualification\"] == \"HOLD\"\n         and plan[\"native_linker_requirement\"][\"actual_binary_identity\"] is None,\n         \"old global prediction is refused; no unreceived native qualification\")\n    parent_main, _ = join_source(inputs, lock[\"parents\"][\"main\"])\n    parent_donor, _ = join_source(inputs, lock[\"parents\"][\"donor\"])\n    composer = inputs.module(lock[\"core_composer\"][\"path\"], \"main3777_exact_published_composer\",\n                             lock[\"core_composer\"])\n    candidate, composed_owner, composition = composer.compose(parent_main.decode(\"ascii\"), parent_donor.decode(\"ascii\"))\n    source, owner_raw = candidate.encode(\"ascii\"), composed_owner.encode(\"ascii\")\n    del parent_main, parent_donor, candidate, composed_owner\n    published, index_raw = join_source(inputs, lock[\"source_parts\"])\n    need(source == published and identity(source) == SOURCE\n         and identity(owner_raw) == lock[\"Owner_source\"],\n         \"actual whole two-parent composition equals all five published parts and exact Owner\")\n    del published\n    need(index_raw == inputs.relative(lock[\"source_parts\"][\"published_index\"][\"path\"],\n                                      lock[\"source_parts\"][\"published_index\"]),\n         \"whole copied source index equals the fixed published source index\")\n    need(owner_raw == inputs.relative(lock[\"owners_path\"], lock[\"Owner_source\"]),\n         \"entire composed26483 Owner equals frozen support module\")\n    need(composition[\"status\"] == \"PASS_EXACT_LITERAL_HIA_SOURCE_COMPOSITION_ONLY\"\n         and composition[\"source\"] == SOURCE and composition[\"Owner_source\"] == lock[\"Owner_source\"]\n         and composition[\"functions\"] == 3777 and composition[\"original_functions\"] == 3727\n         and len(composition[\"added\"]) == 50 and len(composition[\"changed\"]) == 8\n         and composition[\"all348_main_added_bodies_unchanged\"] is True\n         and composition[\"all3727_main_ABIs_unchanged\"] is True\n         and all(composition[key] is True for key in\n                 (\"whole_global_forward\", \"whole_global_inverse\", \"whole_coordinate_inverse\"))\n         and len(composition[\"complete_body_checks\"]) == 3727,\n         \"complete original main preservation and all composition inverses\")\n    parsed = builder.parse_source(source)\n",
+      "original": {
+        "bytes": 15494,
+        "sha256": "e399182b4b8a0aaa5f2b5a60710fb98cd9907c83f1fbef6f280cf9464f276355"
+      },
+      "candidate": {
+        "bytes": 18248,
+        "sha256": "89efc1b125619785448e074bde54d89953188ce9c277a4b3e8b782c7e4fa7e40"
+      }
+    },
+    {
+      "label": "whole actual3777 counts",
+      "offset": 11410,
+      "before": "{\"functions\": 3727, \"blocks\": 39639, \"instructions\": 168497}",
+      "after": "{\"functions\": 3777, \"blocks\": 40065, \"instructions\": 171456}",
+      "original": {
+        "bytes": 18248,
+        "sha256": "89efc1b125619785448e074bde54d89953188ce9c277a4b3e8b782c7e4fa7e40"
+      },
+      "candidate": {
+        "bytes": 18248,
+        "sha256": "2b5ed27b35ca5f45c4d6bc926d577cee1f23af2bceb99046a3e758d2ec42f74c"
+      }
+    },
+    {
+      "label": "count label",
+      "offset": 11481,
+      "before": "\"all complete actual main3727 source counts\"",
+      "after": "\"all complete actual main3777 source counts\"",
+      "original": {
+        "bytes": 18248,
+        "sha256": "2b5ed27b35ca5f45c4d6bc926d577cee1f23af2bceb99046a3e758d2ec42f74c"
+      },
+      "candidate": {
+        "bytes": 18248,
+        "sha256": "e4ae4e12ed09b0f67535baefdc321f9eee5f66f090ea65ce527eacebb745588e"
+      }
+    },
+    {
+      "label": "original checker paths",
+      "offset": 11531,
+      "before": "checker_paths = contract[\"basis_checker_paths\"]",
+      "after": "checker_paths = lock[\"basis_checker_paths\"]",
+      "original": {
+        "bytes": 18248,
+        "sha256": "e4ae4e12ed09b0f67535baefdc321f9eee5f66f090ea65ce527eacebb745588e"
+      },
+      "candidate": {
+        "bytes": 18244,
+        "sha256": "85bddfc0ff4708d7f627056d13afe7f2f774a4ee7324a0f996dc42e3ff85bcac"
+      }
+    },
+    {
+      "label": "exact relative checker module structure",
+      "offset": 11591,
+      "before": "inputs.module(common.relative(common.ROOT, checker_paths[\"structure\"])",
+      "after": "inputs.module(checker_paths[\"structure\"]",
+      "original": {
+        "bytes": 18244,
+        "sha256": "85bddfc0ff4708d7f627056d13afe7f2f774a4ee7324a0f996dc42e3ff85bcac"
+      },
+      "candidate": {
+        "bytes": 18214,
+        "sha256": "11178a75171b4e065aa8561c3deb03a1e0971db8626e81556ec632884d651c42"
+      }
+    },
+    {
+      "label": "complete checker pin structure",
+      "offset": 11732,
+      "before": "contract[\"repository_inputs\"][checker_paths[\"structure\"]]",
+      "after": "lock[\"core_component_files\"][checker_paths[\"structure\"]]",
+      "original": {
+        "bytes": 18214,
+        "sha256": "11178a75171b4e065aa8561c3deb03a1e0971db8626e81556ec632884d651c42"
+      },
+      "candidate": {
+        "bytes": 18213,
+        "sha256": "205597094fc529b840a50a897271ba5fb58470b98f82c5350a32f661dd6fe821"
+      }
+    },
+    {
+      "label": "module label structure",
+      "offset": 11663,
+      "before": "\"main3727_original_structure_checker\"",
+      "after": "\"main3777_original_structure_checker\"",
+      "original": {
+        "bytes": 18213,
+        "sha256": "205597094fc529b840a50a897271ba5fb58470b98f82c5350a32f661dd6fe821"
+      },
+      "candidate": {
+        "bytes": 18213,
+        "sha256": "75306e8dcb93539857ea63f76e723c19b6a443abc3f3acd199a3c03b408cf1e3"
+      }
+    },
+    {
+      "label": "exact relative checker module calls",
+      "offset": 11802,
+      "before": "inputs.module(common.relative(common.ROOT, checker_paths[\"calls\"])",
+      "after": "inputs.module(checker_paths[\"calls\"]",
+      "original": {
+        "bytes": 18213,
+        "sha256": "75306e8dcb93539857ea63f76e723c19b6a443abc3f3acd199a3c03b408cf1e3"
+      },
+      "candidate": {
+        "bytes": 18183,
+        "sha256": "30b8c1b2c3eaa029c5cd29429a20c2894bb48b6aa1dea96533bf077a125660af"
+      }
+    },
+    {
+      "label": "complete checker pin calls",
+      "offset": 11926,
+      "before": "contract[\"repository_inputs\"][checker_paths[\"calls\"]]",
+      "after": "lock[\"core_component_files\"][checker_paths[\"calls\"]]",
+      "original": {
+        "bytes": 18183,
+        "sha256": "30b8c1b2c3eaa029c5cd29429a20c2894bb48b6aa1dea96533bf077a125660af"
+      },
+      "candidate": {
+        "bytes": 18182,
+        "sha256": "d0e4f40af6f98c859677df52a7829872f079100c78a7064f22c1ab5f16ab3aee"
+      }
+    },
+    {
+      "label": "module label calls",
+      "offset": 11866,
+      "before": "\"main3727_original_call_checker\"",
+      "after": "\"main3777_original_call_checker\"",
+      "original": {
+        "bytes": 18182,
+        "sha256": "d0e4f40af6f98c859677df52a7829872f079100c78a7064f22c1ab5f16ab3aee"
+      },
+      "candidate": {
+        "bytes": 18182,
+        "sha256": "641d3845afea6705219df204cd0545773c5452f22b0232292d7958bef3036287"
+      }
+    },
+    {
+      "label": "exact relative checker module ssa",
+      "offset": 11990,
+      "before": "inputs.module(common.relative(common.ROOT, checker_paths[\"ssa\"])",
+      "after": "inputs.module(checker_paths[\"ssa\"]",
+      "original": {
+        "bytes": 18182,
+        "sha256": "641d3845afea6705219df204cd0545773c5452f22b0232292d7958bef3036287"
+      },
+      "candidate": {
+        "bytes": 18152,
+        "sha256": "c416eeff6883c71d836771d3a5bcee0757941dfd3227a7a5ad6ce6ad0cf452de"
+      }
+    },
+    {
+      "label": "complete checker pin ssa",
+      "offset": 12112,
+      "before": "contract[\"repository_inputs\"][checker_paths[\"ssa\"]]",
+      "after": "lock[\"core_component_files\"][checker_paths[\"ssa\"]]",
+      "original": {
+        "bytes": 18152,
+        "sha256": "c416eeff6883c71d836771d3a5bcee0757941dfd3227a7a5ad6ce6ad0cf452de"
+      },
+      "candidate": {
+        "bytes": 18151,
+        "sha256": "036f5e9dcc71dc440a6c1c9274feeefef6b8542dac7c658f56be78e29223ec6e"
+      }
+    },
+    {
+      "label": "module label ssa",
+      "offset": 12050,
+      "before": "\"main3727_original_ssa_slot_checker\"",
+      "after": "\"main3777_original_ssa_slot_checker\"",
+      "original": {
+        "bytes": 18151,
+        "sha256": "036f5e9dcc71dc440a6c1c9274feeefef6b8542dac7c658f56be78e29223ec6e"
+      },
+      "candidate": {
+        "bytes": 18151,
+        "sha256": "e2ddbbada1072bc582aaf0ed3cfc4ea30158ed4c69aa5482f2e24106a517ac01"
+      }
+    },
+    {
+      "label": "fixed source lock field rng_path",
+      "offset": 13042,
+      "before": "contract[\"rng_path\"]",
+      "after": "lock[\"rng_path\"]",
+      "original": {
+        "bytes": 18151,
+        "sha256": "e2ddbbada1072bc582aaf0ed3cfc4ea30158ed4c69aa5482f2e24106a517ac01"
+      },
+      "candidate": {
+        "bytes": 18147,
+        "sha256": "c482bb44f4efca1f9f65964a9c5f15f6daa42cc385b7c00c97e76f34d6583f25"
+      }
+    },
+    {
+      "label": "fixed source lock field RNG_source",
+      "offset": 17019,
+      "before": "contract[\"RNG_source\"]",
+      "after": "lock[\"RNG_source\"]",
+      "original": {
+        "bytes": 18147,
+        "sha256": "c482bb44f4efca1f9f65964a9c5f15f6daa42cc385b7c00c97e76f34d6583f25"
+      },
+      "candidate": {
+        "bytes": 18143,
+        "sha256": "0bdf891a6896133680d59cce2cfacea863256719237acc2057f6586a01c21a0f"
+      }
+    },
+    {
+      "label": "fixed source lock field RNG_source",
+      "offset": 13060,
+      "before": "contract[\"RNG_source\"]",
+      "after": "lock[\"RNG_source\"]",
+      "original": {
+        "bytes": 18143,
+        "sha256": "0bdf891a6896133680d59cce2cfacea863256719237acc2057f6586a01c21a0f"
+      },
+      "candidate": {
+        "bytes": 18139,
+        "sha256": "e573df1b0b17d91f212afd292f1934478500c494a824d7853ceb018088dfde89"
+      }
+    },
+    {
+      "label": "fixed source lock field owners_path",
+      "offset": 13100,
+      "before": "contract[\"owners_path\"]",
+      "after": "lock[\"owners_path\"]",
+      "original": {
+        "bytes": 18139,
+        "sha256": "e573df1b0b17d91f212afd292f1934478500c494a824d7853ceb018088dfde89"
+      },
+      "candidate": {
+        "bytes": 18135,
+        "sha256": "1dca769208de78d6465769613caac599f437867615b75925bc6d2f93b15d5479"
+      }
+    },
+    {
+      "label": "fixed source lock field Owner_source",
+      "offset": 16974,
+      "before": "contract[\"Owner_source\"]",
+      "after": "lock[\"Owner_source\"]",
+      "original": {
+        "bytes": 18135,
+        "sha256": "1dca769208de78d6465769613caac599f437867615b75925bc6d2f93b15d5479"
+      },
+      "candidate": {
+        "bytes": 18131,
+        "sha256": "559e3a8561d3c3c9d6cf879ba9976528a3aa6622d7144cc5f104d56a723471bf"
+      }
+    },
+    {
+      "label": "fixed source lock field Owner_source",
+      "offset": 13121,
+      "before": "contract[\"Owner_source\"]",
+      "after": "lock[\"Owner_source\"]",
+      "original": {
+        "bytes": 18131,
+        "sha256": "559e3a8561d3c3c9d6cf879ba9976528a3aa6622d7144cc5f104d56a723471bf"
+      },
+      "candidate": {
+        "bytes": 18127,
+        "sha256": "cf16315f6c174bc5a693c1ec044f12e7a74c01450bea3abfe34ca1e9acd4fd40"
+      }
+    },
+    {
+      "label": "fixed source lock field facts_path",
+      "offset": 14907,
+      "before": "contract[\"facts_path\"]",
+      "after": "lock[\"facts_path\"]",
+      "original": {
+        "bytes": 18127,
+        "sha256": "cf16315f6c174bc5a693c1ec044f12e7a74c01450bea3abfe34ca1e9acd4fd40"
+      },
+      "candidate": {
+        "bytes": 18123,
+        "sha256": "9ad750040874f6055fec7f53daa142475595d726ad0cef58fab74f4dab35f8d9"
+      }
+    },
+    {
+      "label": "fixed source lock field original_scoped_parser",
+      "offset": 15399,
+      "before": "contract[\"original_scoped_parser\"]",
+      "after": "lock[\"original_scoped_parser\"]",
+      "original": {
+        "bytes": 18123,
+        "sha256": "9ad750040874f6055fec7f53daa142475595d726ad0cef58fab74f4dab35f8d9"
+      },
+      "candidate": {
+        "bytes": 18119,
+        "sha256": "072d7abd4c6a5da1d8698477d309cdb78380aef5d0d6ea03fb65ec83f1e3546c"
+      }
+    },
+    {
+      "label": "exact complete support read",
+      "offset": 13159,
+      "before": "raw = inputs.read(common.relative(common.ROOT, path), expected)",
+      "after": "raw = inputs.relative(path, expected)",
+      "original": {
+        "bytes": 18119,
+        "sha256": "072d7abd4c6a5da1d8698477d309cdb78380aef5d0d6ea03fb65ec83f1e3546c"
+      },
+      "candidate": {
+        "bytes": 18093,
+        "sha256": "a318430b119748ce0e6831d1a0ffdaa37d6b4098b73449327d9962325d44254a"
+      }
+    },
+    {
+      "label": "actual complete merged Owner interface",
+      "offset": 14218,
+      "before": "and len(unit[\"imports\"]) == 19 and not any(\"freed57\" in fn for fn in unit[\"imports\"]),\n                 \"original19708-byte19-import Owner, no substituted retained Owner\")",
+      "after": "and len(unit[\"imports\"]) == 21\n                 and {\"retainedfreed57_v1_prepare\", \"saved6prefix_v1_prepare\"}.issubset(unit[\"imports\"]),\n                 \"exact26483-byte21-import Owner; every import ABI is bound to the merged core\")",
+      "original": {
+        "bytes": 18093,
+        "sha256": "a318430b119748ce0e6831d1a0ffdaa37d6b4098b73449327d9962325d44254a"
+      },
+      "candidate": {
+        "bytes": 18155,
+        "sha256": "c4d5c518f81517ea5e41583b63cb0b22accb7e90622b586ccd9a78ba72fa5a41"
+      }
+    },
+    {
+      "label": "complete actual cost facts input",
+      "offset": 14978,
+      "before": "inputs.read(common.relative(common.ROOT, facts_path),\n                            contract[\"repository_inputs\"][facts_path])",
+      "after": "inputs.relative(facts_path, lock[\"current_files\"][facts_path])",
+      "original": {
+        "bytes": 18155,
+        "sha256": "c4d5c518f81517ea5e41583b63cb0b22accb7e90622b586ccd9a78ba72fa5a41"
+      },
+      "candidate": {
+        "bytes": 18093,
+        "sha256": "52c02f4a699ed9b636ee89bc3de9a80bf71a80cda04d61f69a7ede4b01fe485c"
+      }
+    },
+    {
+      "label": "fixed3777 whole source constant",
+      "offset": 16264,
+      "before": "common.SOURCE",
+      "after": "SOURCE",
+      "original": {
+        "bytes": 18093,
+        "sha256": "52c02f4a699ed9b636ee89bc3de9a80bf71a80cda04d61f69a7ede4b01fe485c"
+      },
+      "candidate": {
+        "bytes": 18086,
+        "sha256": "a96a51fdb7c33779700912e9b63513361ada7b17e0c7347e707a45793bc25847"
+      }
+    },
+    {
+      "label": "fixed3777 whole source constant",
+      "offset": 15182,
+      "before": "common.SOURCE",
+      "after": "SOURCE",
+      "original": {
+        "bytes": 18086,
+        "sha256": "a96a51fdb7c33779700912e9b63513361ada7b17e0c7347e707a45793bc25847"
+      },
+      "candidate": {
+        "bytes": 18079,
+        "sha256": "2d45b68069e42c0a3976982c0cce98444f7a80b310e5a7d90b118074c2639f94"
+      }
+    },
+    {
+      "label": "core population",
+      "offset": 15793,
+      "before": "len(core) == 3727",
+      "after": "len(core) == 3777",
+      "original": {
+        "bytes": 18079,
+        "sha256": "2d45b68069e42c0a3976982c0cce98444f7a80b310e5a7d90b118074c2639f94"
+      },
+      "candidate": {
+        "bytes": 18079,
+        "sha256": "8b193c4ab444e73c457e45d79e76e1b9e7393edebafa5570178ef1c917c0585a"
+      }
+    },
+    {
+      "label": "unique export population",
+      "offset": 15875,
+      "before": "len(exported) == 3738",
+      "after": "len(exported) == 3788",
+      "original": {
+        "bytes": 18079,
+        "sha256": "8b193c4ab444e73c457e45d79e76e1b9e7393edebafa5570178ef1c917c0585a"
+      },
+      "candidate": {
+        "bytes": 18079,
+        "sha256": "da465a81ba3102415504034757103eba479260408a2dfbd235de9a51cb3af1ce"
+      }
+    },
+    {
+      "label": "complete output and lossless composition report",
+      "offset": 15982,
+      "before": "    output.mkdir(parents=True, exist_ok=False)\n    common.write_new(output / \"aggregate.hepta\", source)\n",
+      "after": "    output.mkdir(parents=True, exist_ok=False)\n    (output / \"aggregate.hepta\").write_bytes(source)\n    (output / \"owners.hepta\").write_bytes(owner_raw)\n    need(builder.read_file(output / \"aggregate.hepta\") == source\n         and builder.read_file(output / \"owners.hepta\") == owner_raw,\n         \"whole candidate and exact Owner output readback\")\n    composition_parts = composer.write_report(output / \"composition.json\", composition)\n    need(composition_parts[\"whole\"] == identity((output / \"composition.json\").read_bytes()),\n         \"complete composition report and its ordered parts\")\n",
+      "original": {
+        "bytes": 18079,
+        "sha256": "da465a81ba3102415504034757103eba479260408a2dfbd235de9a51cb3af1ce"
+      },
+      "candidate": {
+        "bytes": 18566,
+        "sha256": "d0e434f5740ddf4a0f48e7f15deed8b49c926eda3df02073bd7c25693cb97929"
+      }
+    },
+    {
+      "label": "new source admission schema",
+      "offset": 16591,
+      "before": "schema=\"heptatorch.main3727.complete-literal-source-admission.v1\"",
+      "after": "schema=\"heptatorch.main3777.complete-literal-source-admission.v1\"",
+      "original": {
+        "bytes": 18566,
+        "sha256": "d0e434f5740ddf4a0f48e7f15deed8b49c926eda3df02073bd7c25693cb97929"
+      },
+      "candidate": {
+        "bytes": 18566,
+        "sha256": "c3262bacde30e44a3b456a3da6136292c95362c9f10414b7714c843442e726ee"
+      }
+    },
+    {
+      "label": "new source-only status",
+      "offset": 16666,
+      "before": "status=\"PASS_COMPLETE_MAIN3727_LITERAL_SOURCE_ADMISSION_ONLY\"",
+      "after": "status=\"PASS_COMPLETE_MAIN3777_LITERAL_SOURCE_ADMISSION_ONLY\"",
+      "original": {
+        "bytes": 18566,
+        "sha256": "c3262bacde30e44a3b456a3da6136292c95362c9f10414b7714c843442e726ee"
+      },
+      "candidate": {
+        "bytes": 18566,
+        "sha256": "93ef188d47ecb65fc0c0d677fe19e241c4320f8aa5372a5efc06f45c6e7d3cad"
+      }
+    },
+    {
+      "label": "actual source report counts",
+      "offset": 16752,
+      "before": "functions=3727, blocks=39639, instructions=168497",
+      "after": "functions=3777, blocks=40065, instructions=171456",
+      "original": {
+        "bytes": 18566,
+        "sha256": "93ef188d47ecb65fc0c0d677fe19e241c4320f8aa5372a5efc06f45c6e7d3cad"
+      },
+      "candidate": {
+        "bytes": 18566,
+        "sha256": "2af0af3befa31ce85cfba7515c58079c56dbba52410d2cb9cb3572c7edc4c111"
+      }
+    },
+    {
+      "label": "complete source provenance report",
+      "offset": 16811,
+      "before": "source_index=contract[\"repository_inputs\"][index_path],",
+      "after": "source_index=identity(index_raw),\n        actual_two_parent_composition_executed=True,\n        complete_composition_report=composition_parts[\"whole\"],\n        complete_composition_report_path=\"composition.json\",\n        complete_composition_parts=composition_parts,\n        complete_plan=identity(plan_raw),\n        complete_preparation_lock=identity(lock_raw),\n        all348_main_added_bodies_unchanged=True, all3727_main_ABIs_unchanged=True,",
+      "original": {
+        "bytes": 18566,
+        "sha256": "2af0af3befa31ce85cfba7515c58079c56dbba52410d2cb9cb3572c7edc4c111"
+      },
+      "candidate": {
+        "bytes": 18955,
+        "sha256": "3ddd7e205079cf21d2e24b561a6752e57ffc8c10baab8711f3a1f034054d8494"
+      }
+    },
+    {
+      "label": "complete global export report",
+      "offset": 17982,
+      "before": "unique_global_exports=3738",
+      "after": "unique_global_exports=3788",
+      "original": {
+        "bytes": 18955,
+        "sha256": "3ddd7e205079cf21d2e24b561a6752e57ffc8c10baab8711f3a1f034054d8494"
+      },
+      "candidate": {
+        "bytes": 18955,
+        "sha256": "be787783142318b1e790c9d340363f085d5515cdb6e874bdfe0f0d33e4ec3b5f"
+      }
+    },
+    {
+      "label": "full admission and complete lossless sidecars",
+      "offset": 18277,
+      "before": "    save(output / \"source-admission.json\", report)\n",
+      "after": "    composer.write_report(output / \"source-admission.json\", report)\n",
+      "original": {
+        "bytes": 18955,
+        "sha256": "be787783142318b1e790c9d340363f085d5515cdb6e874bdfe0f0d33e4ec3b5f"
+      },
+      "candidate": {
+        "bytes": 18972,
+        "sha256": "cf9136a60e5ef096cbb22f5253494cb2103f5bd3360261d7eab7c79eac70c3c4"
+      }
+    },
+    {
+      "label": "standalone producer-root CLI",
+      "offset": 18365,
+      "before": "def main():\n    common.environment()\n    parser = argparse.ArgumentParser(allow_abbrev=False, description=__doc__)\n    parser.add_argument(\"--base\", type=Path, required=True)\n    parser.add_argument(\"--output\", type=Path, required=True)\n    args = parser.parse_args()\n    contract = decode(read(HERE / \"contract.json\")[0])\n    result = compose(args.output.absolute(), args.base.absolute(), contract)\n    print(common.canonical({key: result[key] for key in\n                           (\"status\", \"source\", \"functions\", \"Owner_source\", \"native_executed\")}), flush=True)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "after": "def main():\n    parser = argparse.ArgumentParser(allow_abbrev=False, description=__doc__)\n    parser.add_argument(\"--producer-root\", type=Path, required=True)\n    parser.add_argument(\"--output\", type=Path, required=True)\n    args = parser.parse_args()\n    result = prepare(args.output.absolute(), args.producer_root.resolve())\n    print(json.dumps({key: result[key] for key in\n                     (\"status\", \"source\", \"functions\", \"Owner_source\", \"native_executed\")},\n                     sort_keys=True), flush=True)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "original": {
+        "bytes": 18972,
+        "sha256": "cf9136a60e5ef096cbb22f5253494cb2103f5bd3360261d7eab7c79eac70c3c4"
+      },
+      "candidate": {
+        "bytes": 18924,
+        "sha256": "38f8b7cd3323f17aa2b563ae6b02d479c74256076b29b13f7ee4aa75130e1e7c"
+      }
+    }
+  ],
+  "unchanged_complete_helpers": [
+    {
+      "name": "abi",
+      "bytes": 97,
+      "sha256": "cf82c4fe424c380c64259718b5f1e5e4c861961d8e0bf76c66bc9fb817516782"
+    },
+    {
+      "name": "function_fact",
+      "bytes": 631,
+      "sha256": "2f8a22cf76dd194f88d6ff7c2575cb6acab5c0b407710a986a4353ea4e97d141"
+    }
+  ],
+  "whole_forward_and_coordinate_inverse": true,
+  "Python_executed": false,
+  "HIA_VM_executed": false,
+  "native_executed": false,
+  "Torch_executed": false,
+  "qualification": "HOLD"
+}
