@@ -1,0 +1,5 @@
+# Exact F64 comparison component: complete original failure and success
+
+This packet retains all 24 actual records from job 781c (compiler exit 0, linker exit 2, no numeric observation) and all 31 actual records from job 7863 (compiler/linker/native exit 0). The successor changes only the entry signature to the actual four-argument session ABI plus its source pin/output root. Both jobs use the identical 576-case oracle. The gzip archive contains every complete original file, its mode, bytes, SHA256, and original physical identity. The independent V8 review recomputes all 576 requests and 2,304 exact returned u64 words using DataView and BigInt, preserving negative zero and NaN payloads. This grants only comparison-helper component qualification, not whole Adam, whole F64 parameter, or Torch NaN qualification.
+
+The read-only 789f collector also retained parent and reference archives. This packet carries its full report and original SDK custody while publishing only the complete component group. No producer was repeated.
