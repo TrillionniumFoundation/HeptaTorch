@@ -1,0 +1,3 @@
+# Original36 strict continuation
+
+Original9645 source and all36 native observations completed, but its frozen pure reader rejected the actual3840 source because its one source identity still selected3838. That complete historical FAIL remains unchanged. The independently frozen four-edit whole-inverse successor keeps every comparison function, original24 reference,12 refusals,14 fields and all21 controls unchanged. Original9779 re-read the same15179957-byte native report and all942 public frames, under the original1200-second pure supervisor, and returned36 PASS /0 differences. No native process or reference collector was repeated. Complete native/raw archive transfer is tracked separately.
