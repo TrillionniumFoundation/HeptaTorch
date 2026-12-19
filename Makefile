@@ -1500,3 +1500,6 @@ include tools/current_runtime/joint3837_fill_reshape_v1/Makefile.inc
 
 # Complete joint3838 public build with current physical source/native admission.
 include tools/current_runtime/f32_saved_fill_incoming3838_v1/Makefile.inc
+
+# Complete fresh3844 current public build, preserving all three physical admissions.
+include tools/current_runtime/float_cumprod3844_v1/Makefile.inc

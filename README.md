@@ -2,9 +2,26 @@
 
 HeptaTorch develops a HIA-native tensor, automatic differentiation and training runtime toward complete PyTorch compatibility. Tensor arithmetic, state updates, allocation and public command execution run in native HIA machine code. Python composes source, coordinates builds, drives independent validation and exposes the public native session through a standard-library client.
 
-The public build entry currently selects **3838 / HTOPT067** and passes all eight direct phases, including source reconstruction, paired native builds and both physical admissions. The **3844 floating-cumprod successor** now passes complete physical admission, all 90 frozen F32/F64 forward cases, and the unchanged 21-case Python Tensor regression plus its public example. The forward matrix compares 450 complete snapshots and 6,300 fields with zero differences. The **3840 Saved-reference repair** separately passes every original84 differentiation case, including the six failures previously observed on 3838, and the complete original36 reshape/refusal comparison. Public cold-build integration and the remaining whole-runtime qualifications are continuing. Exact identities and results are in the [current implementation record](docs/runtime-progress.md). The [full acceptance ledger](compatibility/full-acceptance.json) remains **HOLD** for the complete upstream contract.
+The current public build selects **3844 / HTOPT067**. Its single command has completed the full fresh 3838 → Saved-reference repair3840 → floating-cumprod3844 chain, including all three complete physical admissions and paired native builds. The same 3844 source and image also pass the frozen 90-case forward matrix, all 84 original leaf-view/Saved differentiation cases, the complete 36-case reshape/refusal matrix, and the unchanged 21-case Python Tensor regression with its public example. These are specific completed qualifications. The [full acceptance ledger](compatibility/full-acceptance.json) remains **HOLD** for all 17 complete subsystem contracts; the historical whole-runtime qualification does not transfer automatically. Exact identities and results are in the [current implementation record](docs/runtime-progress.md).
 
-## Build the current 3838 candidate
+## Build the current 3844 runtime
+
+On Linux x86-64 with Python 3.11 or newer, choose a new output directory:
+
+```sh
+make native3844-retain800-build \
+  HT3844_RETAIN800_OUTPUT=/tmp/heptatorch3844-build
+```
+
+`make native-current-build` selects this same entry. Set `HT3844_RETAIN800_PYTHON` to choose another compatible Python executable. The historical `make` and `make test` procedures retain their separately qualified canonical800 behavior.
+
+The [complete public entry](tools/current_runtime/float_cumprod3844_v1/portable-retain800/) restores all 539 frozen repository inputs and its closed four-file entry, builds each of the three successive runtimes, and executes every original source, partition, native and physical admission gate. The [actual public execution](tools/current_runtime/float_cumprod3844_v1/evidence/public99b9-original-control-v1/) records all three complete physical admissions and their exact input identities, together with the authoritative controller streams. All 552 actual physical inputs were read again in full.
+
+The final runtime retains all 800 canonical definitions, 31 compilation units, 66 byte-and-mode-identical product pairs, 64 compiler/linker receipts and all fourteen original limits. Its full source SHA256 is `7fa7698f10af69faf394a76c063987657fd3c2c7a51b188694d8a393f1a563bb`; the 13,398,016-byte executable SHA256 is `918b1bdf51d933aac6b056b02892d7a57eaccfccdce7841f012ef6cf6e9cdf8f`.
+
+The executable is `/tmp/heptatorch3844-build/current3844/actual/native/native-first/heptatorch`. The top `report.json` records its exact source, build, admission and basis paths. This command performs the complete build and physical admissions; the separately executed numerical matrices below retain their own references and raw traffic.
+
+## Reproduce the historical 3838 candidate
 
 On Linux x86-64 with Python 3.11 or newer, choose a new output directory:
 
@@ -23,7 +40,7 @@ The [Python client](bindings/python/) exposes Tensor objects backed by the persi
 
 ```sh
 python3 -I -S -B examples/native_tensor.py \
-  --binary /tmp/heptatorch3838-build/native/build/native-first/heptatorch
+  --binary /tmp/heptatorch3844-build/current3844/actual/native/native-first/heptatorch
 ```
 
 The example computes `loss = (x * x).sum()`, calls `loss.backward()`, reads the real `x.grad` Tensor and applies an explicit SGD step. Its [actual execution](tests/native_python_tensor_v1/evidence/H-actual-v1/) returns loss 13, gradient [4,6] and updated parameters [1.5,2.25]. All 21 interface cases and the example pass, covering 358 complete frame pairs across 23 native processes. Arithmetic, differentiation, allocation, aliases and mutations run in HIA.
@@ -75,8 +92,8 @@ The [complete3837 five-matrix archive](tests/joint3837_frozen_public_matrices_v1
 | 3844 repaired paired build | Complete 3,844-function source; original32 partition preserved, 31 repaired units, 30,931 external calls, all 66 product pairs | Both complete cold builds pass with identical product bytes and modes; original resource limits retained |
 | 3844 full physical admission | 115 source files, 3,710 physical inputs, all 31 units, 66 product pairs and 64 compiler/linker receipts | PASS in 501.409 seconds under the original 1,200-second budget; complete parent admission and original object/stack/link-frame readers retained |
 | 3844 Python Tensor regression | All original 21 cases and the public native example | 21 PASS; exact loss 13, gradient [4, 6] and SGD result [1.5, 2.25]; original case bodies and expectations unchanged |
-| 3840 original84 differentiation | All 84 cases, 504 snapshots, 7,056 fields, 72 backwards and twelve real Saved errors | Zero differences; all six earlier F32 Saved-mutation failures pass with the original expectations |
-| 3840 original36 reshape | 24 positive cases, twelve exact refusals, 179 native snapshots and 942 frames | Zero differences across all 2,240 fixed-reference fields and 126 refusal atomic fields; all 21 negative controls reject |
+| 3844 original84 leaf-view AD | All 84 cases, 504 snapshots, 7,056 fields, 72 backwards and twelve real Saved errors | Zero differences; all six earlier F32 Saved-mutation failures pass with the original expectations |
+| 3844 original36 reshape | 24 positive cases, twelve exact refusals, 179 native snapshots and 942 frames | Zero differences across all 2,240 fixed-reference fields and 126 refusal atomic fields; all 21 negative controls reject |
 | 3837 retain800 | Five unchanged matrices: 176 cases, including 205,632 exact numerical fields and 88 boundary transactions | All comparisons and original boundary assertions pass; complete originals archived |
 | 3837 / HTOPT067 | F64 step-word matrix: 16 cases, 128 cycles, 3,168 snapshots, 38,016 fields and 12,744 frames | Zero differences; complete native and pure originals archived |
 | 3837 portable admission | 1,317 physical paths, 31 units, 66 product pairs and 64 compiler/linker receipts | Full source/capacity/native admission passes under the original 1,200-second budget |
@@ -104,7 +121,7 @@ Every numerical result binds its own whole source, native image, public traffic 
 
 The frozen inventory contains **2,590 native declarations, 688 derivative declarations and 17 complete subsystem contracts**. Finite matrices and HIA function counts measure implemented and tested scope; complete-declaration and subsystem closure require their full contracts.
 
-Immediate work integrates the admitted3844 runtime into the public cold-build entry, executes the unchanged whole-runtime AD/reshape and integer controls on that exact image, and completes the original source, F64-view and 35-group gates. Broader open work includes complete dtype/layout and alias semantics, higher-order/forward AD, module and optimizer state dictionaries, Python/C++ frontends, serialization, accelerators, distributed execution, compiler/export integration, data pipelines and platform packaging. The complete [blocker map](docs/runtime-progress.md#full-contract-blockers) retains all 17 gates.
+The complete 3844 public cold-build chain and its original84 AD/original36 reshape matrices have executed successfully. Current work implements tracked floating scans, extends integer and resource qualifications, and completes the original source, F64-view and 35-group gates. Broader open work includes complete dtype/layout and alias semantics, higher-order/forward AD, module and optimizer state dictionaries, Python/C++ frontends, serialization, accelerators, distributed execution, compiler/export integration, data pipelines and platform packaging. The complete [blocker map](docs/runtime-progress.md#full-contract-blockers) retains all 17 gates.
 
 The new optimizer results do not transfer the historical 35-suite qualification to their images. Canonical800 retains its own completed **35 groups / 16,365 cases**, plus the separate **1,124-case F64-view gate**. Each successor needs its own corresponding execution before that qualification can move.
 
