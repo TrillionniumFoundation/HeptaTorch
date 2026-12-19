@@ -1,0 +1,61 @@
+{
+  "name": "Tensor request journal actual CPython persistence",
+  "on": {
+    "push": {
+      "branches": [
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        "tools/public_tensor_journal_v1/**",
+        "tests/public_tensor_journal_v1/**",
+        ".github/workflows/hia-public-tensor-journal.yml"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "jobs": {
+    "journal": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 5,
+      "steps": [
+        {
+          "name": "Check out the complete current source",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "ref": "${{ github.sha }}",
+            "persist-credentials": false,
+            "sparse-checkout": "tools/public_tensor_journal_v1\ntests/public_tensor_journal_v1\n.github/workflows/hia-public-tensor-journal.yml"
+          }
+        },
+        {
+          "name": "Read all fixed source bytes and compile the actual Python",
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport hashlib,json,os,stat,sys\nfrom pathlib import Path\nassert __debug__ and sys.implementation.name==\"cpython\" and sys.version_info[:2]==(3,12)\nassert sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize\npins={\n  \"tools/public_tensor_journal_v1/package/heptatorch/_tensor_journal.py\": {\n    \"bytes\": 10229,\n    \"sha256\": \"a440f5cb508ebf00d7cf8dae6d96f66c8753dc7ee57afa41f77cfd03f77eba2d\"\n  },\n  \"tests/public_tensor_journal_v1/check.py\": {\n    \"bytes\": 18959,\n    \"sha256\": \"d646fb591552cd59db6deb24b330b8c09214977690237463a597d8fa30c52321\"\n  },\n  \"tools/public_tensor_journal_v1/README.md\": {\n    \"bytes\": 1660,\n    \"sha256\": \"9c9f577dfbd492bfd1548e7133bda3f0a3b4cd7125c08c6f28ce9a1ca70e52b9\"\n  },\n  \"tools/public_tensor_journal_v1/source-contract.json\": {\n    \"bytes\": 1768,\n    \"sha256\": \"84ce9c960108d0f19e060801ac49c0f2c70061f569f43652ab3941969ef5f420\"\n  }\n}\nroot=Path.cwd().resolve(strict=True)\nfields=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\",\"st_nlink\")\nchecked={}\nfor name,pin in pins.items():\n    path=root/name\n    before=path.lstat()\n    assert path.resolve(strict=True)==path and stat.S_ISREG(before.st_mode) and before.st_nlink==1\n    physical={k:getattr(before,k) for k in fields}\n    with path.open(\"rb\") as stream:\n        assert {k:getattr(os.fstat(stream.fileno()),k) for k in fields}==physical\n        raw=stream.read()\n        assert {k:getattr(os.fstat(stream.fileno()),k) for k in fields}==physical\n    assert {k:getattr(path.lstat(),k) for k in fields}==physical\n    assert {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()}==pin,name\n    if name.endswith(\".py\"):\n        compile(raw,str(path),\"exec\",dont_inherit=True,optimize=0)\n    checked[name]=pin\nprint(json.dumps({\"status\":\"PASS_COMPLETE_TENSOR_JOURNAL_SOURCE_PINS_ONLY\",\"files\":checked},sort_keys=True),flush=True)\nPY\n"
+        },
+        {
+          "name": "Exercise real persistence and refusal cases",
+          "run": "set -euo pipefail\npython3.12 -I -S -B tests/public_tensor_journal_v1/check.py --source tools/public_tensor_journal_v1/package/heptatorch/_tensor_journal.py --output \"$RUNNER_TEMP/heptatorch-tensor-journal-checks\"\n"
+        },
+        {
+          "name": "Record the complete actual report identity",
+          "if": "always()",
+          "run": "python3.12 -I -S -B - <<'PY'\nimport hashlib,json,os\nfrom pathlib import Path\np=Path(os.environ[\"RUNNER_TEMP\"])/\"heptatorch-tensor-journal-checks/report.json\"\nif p.is_file():\n    raw=p.read_bytes()\n    print(json.dumps({\"status\":\"COMPLETE_ACTUAL_JOURNAL_REPORT_IDENTITY\",\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()},sort_keys=True),flush=True)\nelse:\n    print(json.dumps({\"status\":\"ACTUAL_JOURNAL_REPORT_ABSENT\",\"qualification\":\"HOLD\"}),flush=True)\nPY\n"
+        },
+        {
+          "name": "Preserve every actual file and failure",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "heptatorch-tensor-journal-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/heptatorch-tensor-journal-checks",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}
