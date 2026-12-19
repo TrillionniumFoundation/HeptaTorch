@@ -2,9 +2,22 @@
 
 HeptaTorch develops a HIA-native tensor, automatic differentiation and training runtime toward complete PyTorch compatibility. Tensor arithmetic, state updates, allocation and public command execution run in native HIA machine code. Python currently composes source, coordinates builds and drives independent validation.
 
-The active combined runtime is **3837 / HTOPT067**. It integrates the public F32 fill and untracked F64 reshape deltas with the floating-point step-word and genuine leaf-view work. Its image passes all five frozen optimizer matrices and the complete sixteen-case F64 step-word matrix. The **3838 successor** repairs the F32 live-Saved incoming-counter path and has passed its full source and paired native builds; the original84 differentiation qualification remains in progress. Exact source/image identities and observed results are in the [current implementation record](docs/runtime-progress.md). The [full acceptance ledger](compatibility/full-acceptance.json) remains **HOLD** for the complete upstream contract.
+The current build candidate is **3838 / HTOPT067**. Its complete public entry passes all eight direct phases, including source reconstruction, paired native builds and both physical admissions. The original84 differentiation run currently passes 78 cases and fails six Saved-mutation cases; the next source repair must resolve those observed failures. The **3837 baseline** retains its five frozen optimizer matrices and complete sixteen-case F64 step-word qualification. Exact source/image identities and observed results are in the [current implementation record](docs/runtime-progress.md). The [full acceptance ledger](compatibility/full-acceptance.json) remains **HOLD** for the complete upstream contract.
 
-## Build the current 3837 runtime
+## Build the current 3838 candidate
+
+On Linux x86-64 with Python 3.11 or newer, choose a new output directory:
+
+```sh
+make native3838-retain800-build \
+  HT3838_RETAIN800_OUTPUT=/tmp/heptatorch3838-build
+```
+
+The [complete public entry](tools/current_runtime/f32_saved_fill_incoming3838_v1/portable-retain800/) has a [successful end-to-end execution](tools/current_runtime/f32_saved_fill_incoming3838_v1/evidence/public-entry-H-v2-actual/) from 333 fixed Git files. All eight direct phases completed in 1,156.478 seconds; the full 3,838-definition source, 800 canonical definitions, 31 units, 66 product pairs, 64 compiler/linker receipts and fourteen original limits are preserved. The executable is `/tmp/heptatorch3838-build/native/build/native-first/heptatorch`. Set `HT3838_RETAIN800_PYTHON` to select another compatible Python executable.
+
+The complete execution archive contains all 65 declared original records, including the full previous/current physical admission reports. Its successful build is separate from the six observed AD failures described below.
+
+## Build the 3837 numerical baseline
 
 On Linux x86-64 with Python 3.11 or newer, choose a new output directory:
 
@@ -15,7 +28,7 @@ make native3837-retain800-build \
 
 The [complete public entry](tools/current_runtime/joint3837_fill_reshape_v1/portable-retain800/) has executed successfully from 232 immutable Git inputs. Its [fresh end-to-end execution](tools/current_runtime/joint3837_fill_reshape_v1/evidence/public-entry-H-v3-actual/) completed in 495.842 seconds, reconstructed the full 3,837-definition source and produced two byte-identical native images. All 800 canonical definitions, 31 compilation units, 66 product pairs, 64 compiler/linker process receipts and fourteen original limits are retained. The executable is `/tmp/heptatorch3837-build/native/build/native-first/heptatorch`. Set `HT3837_RETAIN800_PYTHON` to select another compatible Python executable.
 
-This command builds the current candidate. The completed numerical qualifications are listed below; the 3836 command separately reproduces its five original matrices in one invocation.
+This command reproduces the 3837 baseline. Its completed numerical qualifications are listed below; the 3836 command separately reproduces its five original matrices in one invocation.
 
 ## Build and reproduce the qualified 3836 baseline
 
@@ -49,7 +62,8 @@ The [complete3837 five-matrix archive](tests/joint3837_frozen_public_matrices_v1
 | 3837 / HTOPT067 | F64 step-word matrix: 16 cases, 128 cycles, 3,168 snapshots, 38,016 fields and 12,744 frames | Zero differences; complete native and pure originals archived |
 | 3837 portable admission | 1,317 physical paths, 31 units, 66 product pairs and 64 compiler/linker receipts | Full source/capacity/native admission passes under the original 1,200-second budget |
 | 3837 public build entry | Fresh immutable Git inputs, complete parent/source/projection/paired build | All six phases pass; 495.842 seconds; original limits retained |
-| 3838 incoming-counter successor | Fresh H execution of the complete source, projection and paired 13,365,248-byte native image | Source/build gates pass; complete current admission and original84 numerical/lifetime qualification remain pending |
+| 3838 public entry and admission | Eight direct phases from 333 fixed Git files; paired 13,365,248-byte images; complete previous/current physical admissions | PASS; 1,156.478 seconds; all 65 original execution records restored and archived |
+| 3838 original84 differentiation | Every original case retained; 3,132 frames and 589 raw replays | 78 PASS / 6 FAIL; Saved mutation remains an active product blocker |
 | 3836 retain800 | Four unchanged numerical matrices: 88 cases, 704 cycles, 17,136 snapshots and 205,632 public field checks | Exact agreement; all 14 tamper controls pass |
 | 3836 retain800 | 88 boundary cases, 8,976 native frames and complete pure replay | All original transaction assertions pass |
 | 3836 retain800 | Public paired build: 31 units, all 66 product pairs, 64 compiler/linker processes | Identical full images; every original800 definition retained |
