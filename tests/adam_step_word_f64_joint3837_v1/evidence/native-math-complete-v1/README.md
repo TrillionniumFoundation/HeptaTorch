@@ -1,0 +1,5 @@
+# Complete joint3837 F64 native observation report
+
+The seven canonical base64 chunks contain the complete original 4,584,217-byte report, without dropping any input, numerical row, or nested admission field. `reassemble.py --package THIS_DIRECTORY --output NEW_DIRECTORY` must be run with `python3 -I -S -B`. It checks all chunk and full-file hashes, gzip CRC/EOF, the exact original bytes, all 16 rows, and the frozen image, source, plan, and input counts. It does not execute native code, collect Torch, or perform a numerical comparison.
+
+The producer is native job 1a28e8f38d9-774e-8bfe; the separate read-only transport is 1a28e994d52-774e-8c73. The actual native supervision and pure request are frozen in commit 3a79640cbd00c3a1b9357ea1f0600d944c4b7c58, `tests/adam_step_word_f64_joint3837_v1/evidence/native-actual-pure-prepared-v1/publication-manifest.json`. Numeric strict qualification is recorded separately. The local restoration helper's initial source-versus-source-index field mistake and complete correction are preserved; original producer bytes were not changed.
