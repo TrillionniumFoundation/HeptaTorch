@@ -1,0 +1,15 @@
+# Bool116 original receipt: first actual finite-reader failure
+
+The single root-authorized hosted call ran in cell g22:52 using source publication 45302ab1a2685642b8e0dd0868f58770175192cd, unchanged host c3e97e7223d953c90a42ec3fe47abcb51d7a2091 and unchanged loader inputs 4f4b42adf9fe0cc48c8df8291731cb86a8053583. The durable START and complete driver are included.
+
+All 46 fixed original ZIP parts were received. The entire 30,660,103-byte ZIP has SHA-256 f9fd0dd2229249442d3361290c0dff5f4258a3d363708832ca6f9bf58b10094e. Every central/local header, original name, directory, descriptor, extent and EOF report equals the previously received V3 structure for all 209 members. Only the selected 116 members were expanded this pass, totaling 3,981,850 original bytes. Their 120 canonical-base64 storage parts were captured before creation, created once, then read back in full and checked against complete original identities.
+
+The actual semantic reader then failed at check 37,372 in referenceScope: Bool25 finite reader: whole actual semantic F32 refusal and every observed field. The complete original stack and complete failed terminal output are retained. No individual compared field is identified by this packet, and this failure is not labeled as a product error or a reader error. The full finite semantic suite has not passed.
+
+The complete inner result is 890,718 bytes / f57008400d7e2ebfd4f70a284ef766d54fcaf6fc0445a55c872a627870fd1abf. The complete host return is 999,006 bytes / d0b300cc89a3b9bae205f35b86aa5bbd9ed0131acd10639639598d43f057a682. Both were preserved before any further investigation, in original canonical-base64 parts and complete readable JSON blobs. The driver audit and all 125 original publication responses are included. There were no unknown creation outcomes, no creation retries and no driver or audit-storage failures. The first 124 publication events are in the audit; the independent all-publications file also contains the audit's own final publication, avoiding a circular self-claim.
+
+The index maps every stored part to its exact original member name, raw range, raw identity, base64 identity, Git blob and complete creation/readback receipt. Source/profile/ZIP part origins remain pinned in the unchanged published loader inputs and the full result. The original 209-member receipt and original ZIP blobs are referenced rather than redundantly republished here.
+
+No archived Python, native HIA application, Torch or original application was run. No second ZIP decoder or semantic pass was started. The four source-compilation associations, outer observer process receipt, private-wheel/environment and other previously declared full-qualification boundaries remain HOLD. Existing original failures are unchanged. The current3777 image receives no qualification from this historical Bool receipt.
+
+A follow-up may inspect these already saved 116 original members and the exact original reference sources. Any revised semantic-only execution requires separate root review and authorization. The first actual failure must remain intact.
