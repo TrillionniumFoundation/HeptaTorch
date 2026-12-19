@@ -80,6 +80,17 @@ jobs:
             tools/current_runtime/saved6_prefix_partition3445_v1
             tools/current_runtime/source/units
       -
+        name: "Check out exact18f historical Bool25 source inputs without modifying current repairs"
+        uses: "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        with:
+          ref: "18f0367eec1feb33136857abf5932028988214ad"
+          path: ".toolchain/main3777-bool25-historical"
+          persist-credentials: false
+          fetch-depth: 1
+          filter: "blob:none"
+          sparse-checkout: |
+            tests/bool_not25_existing_images3435_v1
+      -
         name: "Check out the fixed original toolchain and all215 inputs"
         uses: "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
         with:
@@ -669,8 +680,8 @@ jobs:
               "sha256": "06bf415d10df3ed8ea04f563855d99ee9f4399e787daaa56a1c1e903e9f2cbff"
             },
             "tests/main3777_bool25_v1/check.py": {
-              "bytes": 14214,
-              "sha256": "75a1469fd969c1fc557bc8a78e1648cf913f77cc4b6a08928ca2f6d6dd07df69"
+              "bytes": 16608,
+              "sha256": "51d11a02c27263e0d9a6c7ee506aaad480b67676de7cd0c50d988df55d27b433"
             },
             "tests/main3777_bool25_v1/cold_binding.py": {
               "bytes": 17904,
@@ -689,8 +700,8 @@ jobs:
               "sha256": "45534a50befc13d0c71247664c65ee320cf94de67f0ef2698535b5f2d2880e46"
             },
             "tests/main3777_bool25_v1/contract.json": {
-              "bytes": 75422,
-              "sha256": "3e2e6f00495bbbaa8dbd7aab524578535e887bd9f25bf5102c6eb5315ac8a46c"
+              "bytes": 82417,
+              "sha256": "dba2d2e2c9ed72c01368735ef2329adf981f0062492a363e94293e3082d6c6c9"
             },
             "tests/main3777_bool25_v1/failure.py": {
               "bytes": 12598,
@@ -721,8 +732,8 @@ jobs:
               "sha256": "2440a1a4cd98548d2213e7252256ab74080ac7b543a0bdd2d2ab0817032e91c5"
             },
             "tests/main3777_bool25_v1/README.md": {
-              "bytes": 1465,
-              "sha256": "7526e70f15d1e4c2a327e5866f3a223e76ef8762551321a801d1446ace68efaa"
+              "bytes": 2517,
+              "sha256": "7e91c4cb89396cbf42059eaad315007965f5a70cff45cb460ffc07187d73ff4e"
             },
             "tests/main3777_bool25_v1/receipt-admission.json": {
               "bytes": 3492,
@@ -753,8 +764,8 @@ jobs:
               "sha256": "912e9f44dc36e5a8d87fd3c5316456eb04bf3291ba3bd5de1d4c800db25da77f"
             },
             "tests/main3777_bool25_v1/source-provenance.json": {
-              "bytes": 113018,
-              "sha256": "29c4ac378f368c0c46884cf7cf5f6cd06ee085b346c1d5def41f2425b84758e3"
+              "bytes": 133134,
+              "sha256": "862dd15ca81ce453fc007ea2a5224fa57e2626cad4d2362930e493cb7786952a"
             },
             "tests/main3777_bool25_v1/source-public-events.json": {
               "bytes": 14174,
@@ -2153,8 +2164,34 @@ jobs:
               "sha256": "7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865"
             }
           }
+          historical_namespace = "tests/bool_not25_existing_images3435_v1/"
+          historical_root = Path(".toolchain/main3777-bool25-historical")
+          current_repaired_inputs = {
+            "tests/bool_not25_existing_images3435_v1/check.py": {
+              "bytes": 8512,
+              "sha256": "3fdcc5ecdeeabd55e29d069586f8c99bb55d937e18387661c65f2746850169b8"
+            },
+            "tests/bool_not25_existing_images3435_v1/contract.json": {
+              "bytes": 26900,
+              "sha256": "36b6035c832ad17a2ab2b5ac78b528c9c7ad508f255dad2d918af7b0681e8720"
+            },
+            "tests/bool_not25_existing_images3435_v1/README.md": {
+              "bytes": 3268,
+              "sha256": "d4faff6ad125f33713d60b0c9c851441740bb560b742221fa146fcdeab46268b"
+            },
+            "tests/bool_not25_existing_images3435_v1/receipt_materialize.py": {
+              "bytes": 15198,
+              "sha256": "d5fe7870fb6662f1a495ee04062cdf4ce264757d6bf8ab3641bb1b87ae8f9ab6"
+            },
+            "tests/bool_not25_existing_images3435_v1/source-provenance.json": {
+              "bytes": 828064,
+              "sha256": "f0bcf57311c6d2a3e0a288280e1f673e2cf60d9a03fd72a6bbcfb1584ffc9f2e"
+            }
+          }
+          assert len([name for name in pins if name.startswith(historical_namespace)]) == 29
+          assert len(current_repaired_inputs) == 5
           for name, pin in pins.items():
-              path = Path(name)
+              path = historical_root / name if name.startswith(historical_namespace) else Path(name)
               assert path.is_file() and not path.is_symlink(), name
               raw = path.read_bytes()
               assert {'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()} == pin, name
@@ -2162,7 +2199,16 @@ jobs:
                   code = textwrap.dedent(raw.decode("utf-8")) if name in ["tests/int64_original94_combined3439_v1/historical-reference-block.py","tests/main3777_original94_v1/historical-reference-block.py"] else raw
                   ast.parse(code, filename=name)
                   compile(code, name, 'exec', dont_inherit=True, optimize=0)
+          for name, pin in current_repaired_inputs.items():
+              path = Path(name)
+              assert path.is_file() and not path.is_symlink(), name
+              current_raw = path.read_bytes()
+              assert {'bytes':len(current_raw),'sha256':hashlib.sha256(current_raw).hexdigest()} == pin, name
+              if name.endswith('.py'):
+                  ast.parse(current_raw, filename=name)
+                  compile(current_raw, name, 'exec', dont_inherit=True, optimize=0)
           print(json.dumps({'status':'PASS_COMPLETE_MAIN3777_STREAMED_LINKER_PRODUCTION_PINS','files':len(pins),'native_executed':False},sort_keys=True))
+          print(json.dumps({'status':'PASS_EXACT_BOOL25_HISTORICAL_AND_CURRENT_SOURCE_IDENTITIES','historical_files':29,'current_repaired_files':5,'current_source_files_overwritten':False,'native_executed':False},sort_keys=True))
           PY
           set -euo pipefail
           python3.12 -I -S -B tools/current_runtime/main3777_matrix_native_v1/run.py --phase source --base "$GITHUB_WORKSPACE/.toolchain/object-stream-baseline" --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --root "$RUNNER_TEMP/hia-main3777-matrix-native"
@@ -2366,6 +2412,7 @@ jobs:
           argv = [sys.executable, "-I", "-S", "-B", str(here / "check.py"),
                   "--baseline", str(producer / ".toolchain/affinity3434-reference-base"),
                   "--producer-root", str(producer), "--original-root", str(original_root),
+                  "--historical-bool25-root", str(producer / ".toolchain/main3777-bool25-historical"),
                   "--reference-source", str(producer / ".toolchain/int64-fixed92-reference"),
                   "--output", str(root / "source-admission")]
           receipt = G.C.stage(supervisor, staged, root, "source-admission", argv, 900)

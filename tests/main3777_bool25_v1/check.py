@@ -88,11 +88,36 @@ def replay_file(raw, rows):
 
 def historical_gate(args, value, reads, output):
     origin = value["historical_application"]
+    checkout = value["historical_source_checkout"]
+    G.need(value["profile_name"] == "bool25"
+           and checkout["publication"] == origin["publication"] == "18f0367eec1feb33136857abf5932028988214ad"
+           and checkout["path"] == ".toolchain/main3777-bool25-historical"
+           and checkout["namespace"] == origin["namespace"] == "tests/bool_not25_existing_images3435_v1",
+           "one exact separate historical Bool25 source checkout")
+    historical_root = args.historical_bool25_root
+    G.need(historical_root != args.producer_root
+           and historical_root == relative(args.producer_root, checkout["path"]).resolve(strict=True),
+           "actual CLI names the independent immutable historical checkout")
+    prefix = origin["namespace"] + "/"
+    historical_namespace_inputs = {path: pin for path, pin in value["historical_inputs"].items() if path.startswith(prefix)}
+    G.need(len(historical_namespace_inputs) == 29 and historical_namespace_inputs == checkout["complete_namespace_inputs"],
+           "all29 original namespace files retain their exact full identities")
+    historical_here = relative(historical_root, origin["namespace"])
+    G.need({p.name for p in historical_here.iterdir()} == {path[len(prefix):] for path in historical_namespace_inputs}
+           and all("/" not in path[len(prefix):] for path in historical_namespace_inputs),
+           "complete immutable historical namespace without extra or missing files")
+    current_repaired = {}
+    G.need(len(checkout["current_repaired_inputs"]) == 5
+           and set(checkout["current_repaired_inputs"]) <= set(historical_namespace_inputs),
+           "exact five current repaired files are separately preserved")
+    for path, pin in sorted(checkout["current_repaired_inputs"].items()):
+        current_repaired[path] = G.identity(reads.bind(relative(args.producer_root, path), pin))
     root = output / "historical-root"
     root.mkdir()
     copied = {}
     for path, pin in sorted(value["historical_inputs"].items()):
-        original = relative(args.producer_root, path)
+        source_root = historical_root if path.startswith(prefix) else args.producer_root
+        original = relative(source_root, path)
         raw = reads.bind(original, pin)
         target = relative(root, path)
         write_once(target, raw)
@@ -140,6 +165,10 @@ def historical_gate(args, value, reads, output):
         G.need(reads.bind(Path(row["original_path"]), row["identity"]) ==
                G.C.read(Path(row["copied_path"]))[0], "every source and copy unchanged")
     return dict(original_publication=origin["publication"], original_contract=origin["contract"],
+                complete_historical_source_checkout=dict(publication=checkout["publication"],
+                    path=str(historical_root), namespace=origin["namespace"],
+                    complete_namespace_inputs=historical_namespace_inputs, current_repaired_inputs=current_repaired,
+                    original_namespace_files=29, current_repaired_files_preserved=5),
                 original_check=expected, invocation=list(argv), original_main_invoked_in_same_process=True,
                 argv_restored=sys.argv is old_argv, complete_input_copies=copied,
                 complete_original_report=report, complete_original_report_identity=G.identity(report_raw),
@@ -231,10 +260,10 @@ def main():
            and not sys.flags.optimize and sys.implementation.name == "cpython"
            and sys.version_info[:2] == (3, 12), "CPython3.12 -I -S -B source-only gate")
     parser = argparse.ArgumentParser(allow_abbrev=False)
-    for name in ("baseline", "producer-root", "original-root", "reference-source", "output"):
+    for name in ("baseline", "producer-root", "original-root", "reference-source", "historical-bool25-root", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     args = parser.parse_args()
-    for name in ("baseline", "producer_root", "original_root", "reference_source"):
+    for name in ("baseline", "producer_root", "original_root", "reference_source", "historical_bool25_root"):
         setattr(args, name, getattr(args, name).resolve(strict=True))
     output = args.output.absolute()
     G.need(not output.is_relative_to(G.ROOT) and not output.exists(), "new source evidence outside source tree")
