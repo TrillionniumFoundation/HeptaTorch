@@ -1,0 +1,143 @@
+# Ordinary native Tensor autograd candidate
+
+This independent namespace extends the first public Tensor package with
+requires_grad, sum(), backward(), grad, and gradient clearing. The package sends
+the existing public HIA commands to the same persistent native process. It does
+not implement gradients, reductions, numerical kernels, or a Tape in Python.
+
+## Source and execution scope
+
+The only admitted runtime is the source-owned main3777 profile:
+12194906 source bytes, SHA256
+038670f5dc55eb0e623c5c1b34f85ad7cb396b740d2927ddd9bce5388c828d42;
+13737984 image bytes, SHA256
+8492f4f85a287332f01fa81be95cf321a75894a6e1b0df86413668edde80e0cd.
+The original 26483-byte Owner, SHA256
+09274f88c68676e369501fbd3883a1799bea857786e6a962dfb8dfb4b177cc19,
+keeps its 21 imports and four-argument step signature. Every new execution must
+pass the complete current source, two cold builds, native product readback, and
+original process/custody gates. Historical image success does not qualify this
+new public entry.
+
+The finite domain is CPU float32, ranks zero through four, ordinary public1
+creation, addition, all-element sum, and ordinary first-order backward.
+requires_grad and retain_graph must be actual bool objects. An explicit seed
+must be a live Tensor in the same Runtime; the original HIA code checks shape.
+Implicit seeds use the original native scalar rule. Higher-order gradients,
+arbitrary operators, selected matmul/DAG getter ownership, and other dtypes are
+outside this source-owned profile.
+
+After actual qualification and installation, the ordinary API has this form:
+
+    from heptatorch.tensors import Runtime
+
+    with Runtime(qualified_build, dtype_runtime=qualified_dtype) as runtime:
+        x = runtime.tensor([1.0, 2.0], requires_grad=True)
+        middle = x + x
+        loss = middle.sum()
+        loss.backward()
+        gradient = x.grad
+        assert gradient.tolist() == [2.0, 2.0]
+        x.grad = None
+        assert gradient.tolist() == [2.0, 2.0]
+        gradient.close()
+        loss.close()
+        middle.close()
+        x.close()
+
+These values are an example of the intended finite API, not a substitute for the
+actual CI receipts. The explicit build and dtype roots are authenticated by the
+unchanged source-owned runtime catalogue and full original dtype admission.
+
+## Public commands and lifetimes
+
+Creation sends public1 with the original boolean flag. Addition sends public2,
+operation1. Sum sends public4, operation7. Metadata uses the complete 128-byte
+public13 mode0 record; logical reads use public39. Public13 has no dtype word.
+The dtype is justified only by the closed float32 construction and gradient
+domain and the original native dtype namespace.
+
+Backward sends public57 with the actual output, optional same-Owner seed, and
+retain flag. Gradient access uses public91; clearing uses public92 with zero.
+The ordinary low-rank getter publishes a canonical handle without another
+acquire when it is already public. The wrapper reuses the one live Python
+wrapper for that handle. Closed publications are drained before another getter,
+so native generation changes remain visible. The selected matmul/DAG getter has
+different acquire behavior and is not admitted by this API.
+
+A gradient wrapper independently owns its public native reference. Clearing its
+leaf binding does not close a held gradient. Tensor wrappers strongly retain
+their Runtime; the Runtime uses weak wrapper references and queues finalizer
+drops until a safe native frame boundary. Graph/Tape and Storage ownership stay
+inside HIA. Parent Python objects can be released while a gradient remains live.
+The final public drop and original Owner close/EOF are both checked. Public
+reference counts are never inferred from Python reference counts.
+
+The API preserves the candidate Owner's existing error behavior. It does not
+restore a saved Owner after failure. Three precisely scoped fixture refusals
+require whole committed Owner byte equality: an implicit seed for a nonscalar,
+a mismatched explicit seed shape, and an untracked scalar root. They are not a
+claim that all ordinary backward failures are transactional; the existing
+selected retained/Saved error commit path remains unchanged.
+
+## Complete finite execution gate
+
+The original eight Tensor numerical cases, native add refusal, chunk-boundary
+read, host argument boundaries, and lifetime tests run on both cold images
+through this new package. Their numerical case objects are unchanged. Because
+requires_grad=True is newly supported, the prior unsupported-True host case is
+explicitly replaced with rejection of requires_grad=1; this single fixture and
+observer edit is retained with its complete inverse.
+
+The new fixture has 16 trajectories and 153 source-owned actions. It covers
+ranks zero through four, an empty tensor, scalar and explicit seeds, shared
+parents, repeated accumulation, clearing with an old held gradient, loss of an
+intermediate public wrapper, canonical getter reuse and re-publication, and
+the three native validation refusals. Each side also has six host-only
+rejections and a returned-gradient lifetime. All 76 public captures per side
+are recovered from the actual original request/response bytes.
+
+The pure reader accounts for every initialization frame, public request,
+native result, full query record, logical payload, public generation, release,
+and final EOF. It checks all three complete Owner rollbacks and the entire
+12-word allocator census. Tensor, Version, Saved and Scratch must be empty;
+internal descriptor Storage/Hold pairs are not falsely assumed absent.
+No accepted native frame is omitted from the semantic trace.
+
+A separate real pinned Torch process executes the same 16 fixture trajectories
+and 76 captures. It uses the complete original 2.15.0+cpu wheel and git pin,
+AVX2 dispatch, one thread, original 300-second supervisor, all eleven original
+provenance predicates, and complete before/after wheel custody. The unchanged
+private installation is reused; its full source, wheel and pip reports are
+copied to a fresh reference source root without filtering. The full same pip
+report contains both requested Torch and NumPy rows and is bound to both
+original report roles. No Torch import occurs in the production package.
+
+The final reader joins the complete original baseline, both new native
+trajectories, and this actual reference process. It compares shapes, numel,
+requires_grad, float32 dtype, every logical binary32 value, and nonempty strides.
+All additional original query and reference metadata is retained. Empty strides,
+native generations, Owner counts, and Python reference counts are not equated.
+
+## Derivations, failures, and qualification
+
+The first public Tensor production files are unchanged. This namespace keeps
+complete parent/current source images, every coordinate edit, and full forward
+and inverse recovery. The original Session, wire protocol, runtime catalogue,
+HIA functions, Owner, compiler, linker and numerical budgets are unchanged.
+
+The dtype prerequisite uses the complete canonical-ELF representation repair
+published at c4f1a0488f6a2093b6b2c2ac7ac4f39620f1d280. Its historical parent and
+original failed run are retained. The new workflow checks out the dtype and
+autograd sources at the same exact workflow commit, then verifies every full
+declared file. It does not claim the historical parent contains repaired bytes.
+
+The initial draft still uses the first Tensor journal implementation. Its
+cumulative write-cost issue remains recorded. The independent linear journal
+work is a separate source layer and is not silently incorporated here.
+
+All current author results are source/derivation evidence. No new Python,
+HIA, native or Torch execution is claimed by this preparation. Actual failures
+and incomplete outputs must be preserved; a source PASS or an uploaded archive
+cannot supply missing behavioral qualification. The canonical/default runtime
+and global coverage or acceptance counts remain unchanged.
