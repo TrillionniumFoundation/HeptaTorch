@@ -1,0 +1,67 @@
+{
+  "derived_sha256": "a49c4737bee7e5aec594989a2bd1fcef3285f5408aa76e32309d2fa54749394d",
+  "original_sha256": "7c624be519525b1bc0cf0ddddd8dfbc5b74cf0623f144f5e8daed7c754bb8ff3",
+  "replacements": [
+    {
+      "after": "f64_grad_factory_control.cases",
+      "before": "f64_half_controls.cases",
+      "count": 1,
+      "label": "one explicit reference namespace"
+    },
+    {
+      "after": "def observe(torch, spec, out):\n    values = {'root': torch.tensor(struct.unpack('<2d', bytes.fromhex(spec['factory']['raw_hex'])),\n                                  dtype=torch.float64, requires_grad=True)}\n    root_identity = values['root']._cdata\n    storage_identity = values['root'].untyped_storage()._cdata\n    weak = {'root': weakref.ref(values['root'])}\n    def snapshot(label):\n        return dict(label=label, tensors={name: tensor(torch, value, out) for name, value in values.items()},\n            aliases={name: dict(shared_original_storage=value.untyped_storage()._cdata == storage_identity,\n                                original_root_base=value._base is None and value._cdata == root_identity)\n                     for name, value in values.items()},\n            gradient_is_none={name: value.grad is None for name, value in values.items()},\n            actual_Torch_Tensor_liveness={name: item() is not None for name, item in weak.items()})\n    stages = [snapshot('base')]\n    values.pop('root')\n    stages.append(snapshot('release-public-root'))\n    assert all(item() is None for item in weak.values())\n    return dict(**spec, stages=stages, Torch_accepted=True, all_public_handles_released=True,\n                host_expected_values_computed=False)\n",
+      "before": "def observe(torch, dtype, native_dtype, out):\n    values = {'root': torch.zeros((1,), dtype=dtype)}\n    root_identity = values['root']._cdata\n    storage_identity = values['root'].untyped_storage()._cdata\n    weak = {'root': weakref.ref(values['root'])}\n\n    def snapshot(label):\n        return dict(label=label, tensors={name: tensor(torch, value, out) for name, value in values.items()},\n            aliases={name: dict(shared_original_storage=value.untyped_storage()._cdata == storage_identity,\n                original_root_base=(value._base is None if name == 'root' else\n                    value._base is not None and value._base._cdata == root_identity))\n                for name, value in values.items()},\n            actual_Torch_Tensor_liveness={name: item() is not None for name, item in weak.items()})\n\n    stages = [snapshot('base')]\n    values['view'] = values['root'].as_strided((1,), (1,), 0)\n    weak['view'] = weakref.ref(values['view'])\n    assert values['view']._cdata != root_identity\n    stages.append(snapshot('view'))\n    values['view'][0] = 1.0\n    stages.append(snapshot('write-through-view'))\n    values.pop('root')\n    stages.append(snapshot('release-public-root'))\n    values.pop('view')\n    stages.append(snapshot('release-view'))\n    assert all(item() is None for item in weak.values())\n    return dict(name='canonical800-refused-half-view-111-successor-dtype%d' % native_dtype,\n        native_dtype=native_dtype, original_request=dict(opcode=111, shape=[1], strides=[1], offset=0),\n        factory=dict(native_dtype=native_dtype, shape=[1], raw_hex='0000'),\n        mutation=dict(index=0, value=1.0, raw_word=0x3c00 if native_dtype == 5 else 0x3f80),\n        stages=stages, Torch_accepted=True, all_public_handles_released=True,\n        host_expected_values_computed=False)\n",
+      "count": 1,
+      "label": "one constructor observation function"
+    },
+    {
+      "after": "import weakref\nimport struct\n",
+      "before": "import weakref\n",
+      "count": 1,
+      "label": "literal binary64 input decoder"
+    },
+    {
+      "after": "OBSERVED_EXPLICIT_F64_GRAD_FACTORY_SUCCESSOR1",
+      "before": "OBSERVED_EXPLICIT_HALF_VIEW_SUCCESSORS2",
+      "count": 1,
+      "label": "explicit new finite reference status"
+    },
+    {
+      "after": "heptatorch.original35.f64-grad-factory-reference.v1",
+      "before": "heptatorch.canonical933.f64-packet-half-reference.v1",
+      "count": 1,
+      "label": "separate reference schema"
+    },
+    {
+      "after": "expected_cases=1,",
+      "before": "expected_cases=2,",
+      "count": 1,
+      "label": "one added control rather than two Half controls"
+    },
+    {
+      "after": "        for spec in CASES:\n            row = observe(torch, spec, out)\n            assert all(row[key] == value for key, value in spec.items())\n            report['rows'].append(row)\n            (out / 'case0.json').write_text(json.dumps(row, indent=2, sort_keys=True) + '\\n')\n            assert bytes(torch.get_rng_state().tolist()) == rng",
+      "before": "        for dtype, native_dtype in ((torch.float16, 5), (torch.bfloat16, 6)):\n            row = observe(torch, dtype, native_dtype, out)\n            spec = CASES[len(report['rows'])]\n            assert all(row[key] == value for key, value in spec.items())\n            report['rows'].append(row)\n            (out / ('dtype%d.json' % native_dtype)).write_text(json.dumps(row, indent=2, sort_keys=True) + '\\n')\n            assert bytes(torch.get_rng_state().tolist()) == rng",
+      "count": 1,
+      "label": "actual one-case producer loop"
+    },
+    {
+      "after": "status=STATUS, cases=1,",
+      "before": "status=STATUS, cases=2,",
+      "count": 1,
+      "label": "one complete observed case"
+    },
+    {
+      "after": "original35_f64_grad_factory_reference",
+      "before": "canonical933_f64_half_view_reference",
+      "count": 1,
+      "label": "separate producer role"
+    },
+    {
+      "after": "Observe one supported F64 requires-grad factory under the original strict custody.",
+      "before": "Observe two explicit Half/BF16 successors with the original strict wheel custody.",
+      "count": 1,
+      "label": "accurate independent scope docstring"
+    }
+  ],
+  "whole_file_inverse_exact": true
+}
