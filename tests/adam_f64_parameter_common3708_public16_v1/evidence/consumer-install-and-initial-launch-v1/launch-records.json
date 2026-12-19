@@ -1,0 +1,244 @@
+{
+  "install": {
+    "request": {
+      "host": "desktop",
+      "executable": "/usr/bin/python3",
+      "args": [
+        "-I",
+        "-S",
+        "-B",
+        "-c",
+        "#!/usr/bin/env python3\n\"\"\"Materialize exactly357 frozen sources and24 actual source-only reports into a new root.\"\"\"\nimport argparse,hashlib,json,os,stat,zlib\nfrom pathlib import Path\nARCHIVE=dict(bytes=1469026,sha256='aec6600da3c10602d4ab778fc4f522aa6324a2820fc8bbbeec60c75f11864195')\nRAW=dict(bytes=3246136,sha256='4646a45386d73a06a214b0173679b7c76dd38b6d58832e2dde7475f1a24c9cf7')\nMANIFESTS={'f32':dict(bytes=28386,sha256='58bad63ab74b7b566e9aad5029e0914f48b28783baed97140233dc9e82dd079f'),'f64':dict(bytes=30597,sha256='cdbd546807fc38cf0b3c3f7d51a06acb18573adb209ba2015abab4cec6aeaa08')}\ndef pin(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\ndef unique(pairs):\n out={}\n for key,value in pairs:\n  if key in out:raise ValueError('duplicate JSON key')\n  out[key]=value\n return out\ndef main():\n p=argparse.ArgumentParser(allow_abbrev=False);p.add_argument('--archive',required=True,type=Path);p.add_argument('--output',required=True,type=Path);a=p.parse_args();os.umask(0o022)\n assert not a.output.exists() and not a.output.is_symlink()\n before=a.archive.lstat();assert stat.S_ISREG(before.st_mode) and before.st_nlink==1 and not a.archive.is_symlink()\n packed=a.archive.read_bytes();after=a.archive.lstat();assert all(getattr(before,k)==getattr(after,k) for k in ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns'))\n assert pin(packed)==ARCHIVE;decoder=zlib.decompressobj(31);raw=decoder.decompress(packed)+decoder.flush()\n assert decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail and pin(raw)==RAW\n doc=json.loads(raw,object_pairs_hook=unique);assert doc['schema']=='heptatorch.complete-utf8-source-bundle.v1'\n files,blobs=doc['files'],doc['blobs'];assert len(files)==382 and len(blobs)==114\n assert sum(n.startswith('sources/f32/') for n in files)==172 and sum(n.startswith('sources/f64/') for n in files)==185\n assert {n for group in doc['groups'].values() for n in group}==set(files)\n for digest,text in blobs.items():assert type(text) is str and hashlib.sha256(text.encode()).hexdigest()==digest\n for name,want in files.items():\n  relative=Path(name);assert not relative.is_absolute() and '..' not in relative.parts and relative.as_posix()==name and '\\\\' not in name\n  assert name.startswith(('sources/','actual-source-gates/')) and want['mode']==0o644\n  assert pin(blobs[want['sha256']].encode())=={k:want[k] for k in ('bytes','sha256')}\n for variant,want in MANIFESTS.items():assert {k:files['sources/'+variant+'/source-manifest.json'][k] for k in ('bytes','sha256')}==want\n a.output.mkdir(parents=True,exist_ok=False)\n for name,want in files.items():\n  target=a.output/name;target.parent.mkdir(parents=True,exist_ok=True)\n  with target.open('xb') as stream:stream.write(blobs[want['sha256']].encode())\n  target.chmod(0o644);assert pin(target.read_bytes())=={k:want[k] for k in ('bytes','sha256')}\n  s=target.lstat();assert stat.S_ISREG(s.st_mode) and s.st_nlink==1 and stat.S_IMODE(s.st_mode)==0o644\n assert {f.relative_to(a.output).as_posix() for f in a.output.rglob('*') if f.is_file()}==set(files)\n report=dict(status='PASS_COMPLETE357_FROZEN_SOURCES_AND24_ACTUAL_SOURCE_ONLY_REPORTS_INSTALLED',archive=ARCHIVE,uncompressed=RAW,files=files,source_files=357,original_physical_inodes_claimed=False,source_gates_reexecuted=False,compiler_executed=False,native_executed=False,Torch_executed=False,numerical_qualification_granted=False)\n (a.output/'installation-report.json').write_text(json.dumps(report,sort_keys=True,indent=2)+'\\n')\n print(json.dumps({k:report[k] for k in ('status','archive','uncompressed','source_files')}),flush=True)\nif __name__=='__main__':main()\n",
+        "--archive",
+        "/tmp/HeptaTorch-adam-f64-core3708-public16-consumers-bundle-v1.json.gz",
+        "--output",
+        "/tmp/HeptaTorch-adam-f64-core3708-public16-consumers-H-v1"
+      ],
+      "cwd": "/tmp",
+      "timeout_seconds": 1200,
+      "idempotency_key": "heptatorch-adam-f64-core3708-public16-consumers-install-v1"
+    },
+    "launch_sdk": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"audit_recorded\": true,\n  \"job\": {\n    \"args\": [\n      \"-I\",\n      \"-S\",\n      \"-B\",\n      \"-c\",\n      \"#!/usr/bin/env python3\\n\\\"\\\"\\\"Materialize exactly357 frozen sources and24 actual source-only reports into a new root.\\\"\\\"\\\"\\nimport argparse,hashlib,json,os,stat,zlib\\nfrom pathlib import Path\\nARCHIVE=dict(bytes=1469026,sha256='aec6600da3c10602d4ab778fc4f522aa6324a2820fc8bbbeec60c75f11864195')\\nRAW=dict(bytes=3246136,sha256='4646a45386d73a06a214b0173679b7c76dd38b6d58832e2dde7475f1a24c9cf7')\\nMANIFESTS={'f32':dict(bytes=28386,sha256='58bad63ab74b7b566e9aad5029e0914f48b28783baed97140233dc9e82dd079f'),'f64':dict(bytes=30597,sha256='cdbd546807fc38cf0b3c3f7d51a06acb18573adb209ba2015abab4cec6aeaa08')}\\ndef pin(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\\ndef unique(pairs):\\n out={}\\n for key,value in pairs:\\n  if key in out:raise ValueError('duplicate JSON key')\\n  out[key]=value\\n return out\\ndef main():\\n p=argparse.ArgumentParser(allow_abbrev=False);p.add_argument('--archive',required=True,type=Path);p.add_argument('--output',required=True,type=Path);a=p.parse_args();os.umask(0o022)\\n assert not a.output.exists() and not a.output.is_symlink()\\n before=a.archive.lstat();assert stat.S_ISREG(before.st_mode) and before.st_nlink==1 and not a.archive.is_symlink()\\n packed=a.archive.read_bytes();after=a.archive.lstat();assert all(getattr(before,k)==getattr(after,k) for k in ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns'))\\n assert pin(packed)==ARCHIVE;decoder=zlib.decompressobj(31);raw=decoder.decompress(packed)+decoder.flush()\\n assert decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail and pin(raw)==RAW\\n doc=json.loads(raw,object_pairs_hook=unique);assert doc['schema']=='heptatorch.complete-utf8-source-bundle.v1'\\n files,blobs=doc['files'],doc['blobs'];assert len(files)==382 and len(blobs)==114\\n assert sum(n.startswith('sources/f32/') for n in files)==172 and sum(n.startswith('sources/f64/') for n in files)==185\\n assert {n for group in doc['groups'].values() for n in group}==set(files)\\n for digest,text in blobs.items():assert type(text) is str and hashlib.sha256(text.encode()).hexdigest()==digest\\n for name,want in files.items():\\n  relative=Path(name);assert not relative.is_absolute() and '..' not in relative.parts and relative.as_posix()==name and '\\\\\\\\' not in name\\n  assert name.startswith(('sources/','actual-source-gates/')) and want['mode']==0o644\\n  assert pin(blobs[want['sha256']].encode())=={k:want[k] for k in ('bytes','sha256')}\\n for variant,want in MANIFESTS.items():assert {k:files['sources/'+variant+'/source-manifest.json'][k] for k in ('bytes','sha256')}==want\\n a.output.mkdir(parents=True,exist_ok=False)\\n for name,want in files.items():\\n  target=a.output/name;target.parent.mkdir(parents=True,exist_ok=True)\\n  with target.open('xb') as stream:stream.write(blobs[want['sha256']].encode())\\n  target.chmod(0o644);assert pin(target.read_bytes())=={k:want[k] for k in ('bytes','sha256')}\\n  s=target.lstat();assert stat.S_ISREG(s.st_mode) and s.st_nlink==1 and stat.S_IMODE(s.st_mode)==0o644\\n assert {f.relative_to(a.output).as_posix() for f in a.output.rglob('*') if f.is_file()}==set(files)\\n report=dict(status='PASS_COMPLETE357_FROZEN_SOURCES_AND24_ACTUAL_SOURCE_ONLY_REPORTS_INSTALLED',archive=ARCHIVE,uncompressed=RAW,files=files,source_files=357,original_physical_inodes_claimed=False,source_gates_reexecuted=False,compiler_executed=False,native_executed=False,Torch_executed=False,numerical_qualification_granted=False)\\n (a.output/'installation-report.json').write_text(json.dumps(report,sort_keys=True,indent=2)+'\\\\n')\\n print(json.dumps({k:report[k] for k in ('status','archive','uncompressed','source_files')}),flush=True)\\nif __name__=='__main__':main()\\n\",\n      \"--archive\",\n      \"/tmp/HeptaTorch-adam-f64-core3708-public16-consumers-bundle-v1.json.gz\",\n      \"--output\",\n      \"/tmp/HeptaTorch-adam-f64-core3708-public16-consumers-H-v1\"\n    ],\n    \"created_unix_ms\": 1797666665668,\n    \"cwd\": \"/tmp\",\n    \"env_keys\": [],\n    \"executable\": \"/usr/bin/python3\",\n    \"execution_mode\": \"operator\",\n    \"host\": \"desktop\",\n    \"id\": \"1a28d4874c4-774e-7bfc\",\n    \"idempotency_key\": \"heptatorch-adam-f64-core3708-public16-consumers-install-v1\",\n    \"launch_error\": null,\n    \"launch_state\": \"launched\",\n    \"remote_job_dir\": \"/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a28d4874c4-774e-7bfc\",\n    \"request_digest\": \"91e795b7dd0f822f92bc1ee23b1d76c189640eb2ef4cb9f4325f4d71ec9fd6b8\",\n    \"request_fingerprint\": 10513536472040047151,\n    \"ssh_target\": \"desktop-ts\",\n    \"system_jobctl\": false,\n    \"unit\": \"hepta-runtime-job-1a28d4874c4-774e-7bfc\"\n  },\n  \"launch\": {\n    \"backend\": \"systemd\",\n    \"launcher_pid\": null,\n    \"ok\": true,\n    \"unit\": \"hepta-runtime-job-1a28d4874c4-774e-7bfc\"\n  },\n  \"local_record_pending\": false,\n  \"reused\": false\n}"
+        }
+      ],
+      "structuredContent": null,
+      "isError": false
+    },
+    "authority_sdk": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"at_unix_ms\": 1797666668532,\n  \"audit_recorded\": true,\n  \"automatic_retry\": false,\n  \"cancelled\": false,\n  \"exit_code\": 0,\n  \"job_id\": \"1a28d4874c4-774e-7bfc\",\n  \"launch_nonce\": \"deaa7ae8d43fdcfcd951401d564c01e8\",\n  \"log_bytes\": {\n    \"stderr\": {\n      \"seen\": 0,\n      \"stored\": 0\n    },\n    \"stdout\": {\n      \"seen\": 333,\n      \"stored\": 333\n    }\n  },\n  \"log_errors\": {\n    \"stderr\": null,\n    \"stdout\": null\n  },\n  \"log_synced\": {\n    \"stderr\": true,\n    \"stdout\": true\n  },\n  \"log_truncated\": {\n    \"stderr\": false,\n    \"stdout\": false\n  },\n  \"output_complete\": true,\n  \"output_durable\": true,\n  \"state\": \"succeeded\",\n  \"terminal_publication_confirmed\": true,\n  \"terminal_publication_protocol\": 1,\n  \"timed_out\": false\n}"
+        }
+      ],
+      "structuredContent": null,
+      "isError": false
+    },
+    "complete_streams_sdk": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"audit_recorded\": true,\n  \"job_id\": \"1a28d4874c4-774e-7bfc\",\n  \"stderr\": {\n    \"bytes_hex\": \"\",\n    \"eof\": true,\n    \"next_offset\": 0,\n    \"offset\": 0,\n    \"size\": 0,\n    \"text\": \"\"\n  },\n  \"stdout\": {\n    \"bytes_hex\": \"7b22737461747573223a2022504153535f434f4d504c4554453335375f46524f5a454e5f534f55524345535f414e4432345f41435455414c5f534f555243455f4f4e4c595f5245504f5254535f494e5354414c4c4544222c202261726368697665223a207b226279746573223a20313436393032362c2022736861323536223a202261656336363030646133633130363032643461623737386663346635323261613633323461323832306663386262626565633630633735663131383634313935227d2c2022756e636f6d70726573736564223a207b226279746573223a20333234363133362c2022736861323536223a202234363436613435333836643733613036613231346230313733363739623763373664643338623664353838333265326464653734373566316132346339636637227d2c2022736f757263655f66696c6573223a203335377d0a\",\n    \"eof\": true,\n    \"next_offset\": 333,\n    \"offset\": 0,\n    \"size\": 333,\n    \"text\": \"{\\\"status\\\": \\\"PASS_COMPLETE357_FROZEN_SOURCES_AND24_ACTUAL_SOURCE_ONLY_REPORTS_INSTALLED\\\", \\\"archive\\\": {\\\"bytes\\\": 1469026, \\\"sha256\\\": \\\"aec6600da3c10602d4ab778fc4f522aa6324a2820fc8bbbeec60c75f11864195\\\"}, \\\"uncompressed\\\": {\\\"bytes\\\": 3246136, \\\"sha256\\\": \\\"4646a45386d73a06a214b0173679b7c76dd38b6d58832e2dde7475f1a24c9cf7\\\"}, \\\"source_files\\\": 357}\\n\"\n  }\n}"
+        }
+      ],
+      "structuredContent": null,
+      "isError": false
+    }
+  },
+  "f32": {
+    "request": {
+      "host": "desktop",
+      "executable": "/usr/bin/python3",
+      "args": [
+        "-I",
+        "-S",
+        "-B",
+        "-c",
+        "#!/usr/bin/env python3\n\"\"\"Run the complete source gate then the unchanged original native resource controller.\"\"\"\nimport argparse,hashlib,importlib.util,json,os,stat,sys\nfrom pathlib import Path\nROOT=Path('/tmp/HeptaTorch-adam-f64-core3708-public16-consumers-H-v1')\nBUILD=Path('/tmp/HeptaTorch-combined-core3708-adam-f64-native-H-v1/native-sampled-v1')\nREPOSITORY=Path('/tmp/HeptaTorch-joint-training3471-H-v1/repository')\nMANIFESTS={'f32':dict(bytes=28386,sha256='58bad63ab74b7b566e9aad5029e0914f48b28783baed97140233dc9e82dd079f'),'f64':dict(bytes=30597,sha256='cdbd546807fc38cf0b3c3f7d51a06acb18573adb209ba2015abab4cec6aeaa08')}\nOUTPUTS={'f32':Path('/tmp/HeptaTorch-adam-f64-core3708-original-f32-public16-native-H-v1'),'f64':Path('/tmp/HeptaTorch-adam-f64-core3708-true-f64-public16-native-H-v1')}\nSUPERVISOR=dict(bytes=9586,sha256='36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523')\nBAD=('timed_out','error','execution_error','resource_violation','forced_cleanup','cleanup_errors','terminated_process_groups','running_descendants_after_cleanup')\ndef need(value,message):\n if not value:raise ValueError(message)\ndef pin(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\ndef read(path,want):\n a=path.lstat();need(stat.S_ISREG(a.st_mode) and a.st_nlink==1 and not path.is_symlink() and stat.S_IMODE(a.st_mode)==0o644,'ordinary complete mode0644 source')\n raw=path.read_bytes();b=path.lstat();need(all(getattr(a,k)==getattr(b,k) for k in ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')) and pin(raw)==want,'stable whole original source');return raw\ndef save(path,value):\n with path.open('x') as f:f.write(json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+'\\n')\ndef main():\n p=argparse.ArgumentParser(allow_abbrev=False);p.add_argument('--variant',choices=('f32','f64'),required=True);a=p.parse_args()\n need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,'isolated unchanged native launch')\n os.umask(0o022);source=ROOT/'sources'/a.variant;output=OUTPUTS[a.variant];output.mkdir(parents=True,exist_ok=False)\n manifest_raw=read(source/'source-manifest.json',MANIFESTS[a.variant]);manifest=json.loads(manifest_raw)\n names={q.relative_to(source).as_posix() for q in source.rglob('*') if q.is_file()}\n need(names==set(manifest['files'])|{'source-manifest.json'},'complete closed actual frozen consumer source tree')\n for name,want in manifest['files'].items():read(source/name,want)\n supervisor=source/'native/basis-process.py';read(supervisor,SUPERVISOR)\n spec=importlib.util.spec_from_file_location('f64_original_source_gate_supervisor',supervisor);P=importlib.util.module_from_spec(spec);spec.loader.exec_module(P)\n gate=output/'source-gate';gate.mkdir()\n argv=[sys.executable,'-I','-S','-B',str(source/'check_source.py'),'--output',str(gate/'report.json')]\n save(output/'source-request.json',dict(argv=argv,timeout_seconds=1200,cwd=str(ROOT)))\n terminal=P.execute(argv,output/'source-control',1200,cwd=ROOT)\n save(output/'source-control/terminal.json',terminal)\n need(terminal['started'] and terminal['exit_code']==0 and terminal['stdout_EOF'] and terminal['stderr_EOF'] and terminal['stderr_bytes']==0 and terminal['timeout_seconds']==1200 and not any(terminal.get(k) for k in BAD),'complete original source gate terminal and budget')\n for stream in ('stdout','stderr'):\n  raw=(output/'source-control'/('runner.'+stream)).read_bytes();need(pin(raw)==dict(bytes=terminal[stream+'_bytes'],sha256=terminal[stream+'_sha256']),'entire original source gate streams')\n actual=json.loads((gate/'report.json').read_bytes());need(actual['status']=='PASS_COMPLETE3708_CONSUMER_SOURCES_AND_ALL_ORIGINAL_GATES' and actual['variant']==a.variant and not actual['native_executed'] and not actual['Torch_executed'],'whole actual source gate passed')\n for name,want in manifest['files'].items():read(source/name,want)\n native_manifest=manifest['files']['native/native-source-manifest.json']\n argv=[sys.executable,'-I','-S','-B',str(source/'native/run_native.py'),'--build-output',str(BUILD),'--supervisor',str(supervisor),'--repository',str(REPOSITORY),'--output',str(output/'native-sampled-v1'),'--manifest-sha256',native_manifest['sha256']]\n save(output/'native-request.json',dict(argv=argv,outer_timeout_seconds=1800,original_child_timeout_seconds=1200,original_resource_timeout_seconds=3600,umask='022',source_manifest=MANIFESTS[a.variant],native_manifest=native_manifest))\n os.execv(sys.executable,argv)\nif __name__=='__main__':main()\n",
+        "--variant",
+        "f32"
+      ],
+      "cwd": "/tmp",
+      "timeout_seconds": 1800,
+      "idempotency_key": "heptatorch-adam-f64-core3708-public16-native-f32-v1"
+    },
+    "launch_sdk": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"audit_recorded\": true,\n  \"job\": {\n    \"args\": [\n      \"-I\",\n      \"-S\",\n      \"-B\",\n      \"-c\",\n      \"#!/usr/bin/env python3\\n\\\"\\\"\\\"Run the complete source gate then the unchanged original native resource controller.\\\"\\\"\\\"\\nimport argparse,hashlib,importlib.util,json,os,stat,sys\\nfrom pathlib import Path\\nROOT=Path('/tmp/HeptaTorch-adam-f64-core3708-public16-consumers-H-v1')\\nBUILD=Path('/tmp/HeptaTorch-combined-core3708-adam-f64-native-H-v1/native-sampled-v1')\\nREPOSITORY=Path('/tmp/HeptaTorch-joint-training3471-H-v1/repository')\\nMANIFESTS={'f32':dict(bytes=28386,sha256='58bad63ab74b7b566e9aad5029e0914f48b28783baed97140233dc9e82dd079f'),'f64':dict(bytes=30597,sha256='cdbd546807fc38cf0b3c3f7d51a06acb18573adb209ba2015abab4cec6aeaa08')}\\nOUTPUTS={'f32':Path('/tmp/HeptaTorch-adam-f64-core3708-original-f32-public16-native-H-v1'),'f64':Path('/tmp/HeptaTorch-adam-f64-core3708-true-f64-public16-native-H-v1')}\\nSUPERVISOR=dict(bytes=9586,sha256='36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523')\\nBAD=('timed_out','error','execution_error','resource_violation','forced_cleanup','cleanup_errors','terminated_process_groups','running_descendants_after_cleanup')\\ndef need(value,message):\\n if not value:raise ValueError(message)\\ndef pin(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\\ndef read(path,want):\\n a=path.lstat();need(stat.S_ISREG(a.st_mode) and a.st_nlink==1 and not path.is_symlink() and stat.S_IMODE(a.st_mode)==0o644,'ordinary complete mode0644 source')\\n raw=path.read_bytes();b=path.lstat();need(all(getattr(a,k)==getattr(b,k) for k in ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')) and pin(raw)==want,'stable whole original source');return raw\\ndef save(path,value):\\n with path.open('x') as f:f.write(json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+'\\\\n')\\ndef main():\\n p=argparse.ArgumentParser(allow_abbrev=False);p.add_argument('--variant',choices=('f32','f64'),required=True);a=p.parse_args()\\n need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,'isolated unchanged native launch')\\n os.umask(0o022);source=ROOT/'sources'/a.variant;output=OUTPUTS[a.variant];output.mkdir(parents=True,exist_ok=False)\\n manifest_raw=read(source/'source-manifest.json',MANIFESTS[a.variant]);manifest=json.loads(manifest_raw)\\n names={q.relative_to(source).as_posix() for q in source.rglob('*') if q.is_file()}\\n need(names==set(manifest['files'])|{'source-manifest.json'},'complete closed actual frozen consumer source tree')\\n for name,want in manifest['files'].items():read(source/name,want)\\n supervisor=source/'native/basis-process.py';read(supervisor,SUPERVISOR)\\n spec=importlib.util.spec_from_file_location('f64_original_source_gate_supervisor',supervisor);P=importlib.util.module_from_spec(spec);spec.loader.exec_module(P)\\n gate=output/'source-gate';gate.mkdir()\\n argv=[sys.executable,'-I','-S','-B',str(source/'check_source.py'),'--output',str(gate/'report.json')]\\n save(output/'source-request.json',dict(argv=argv,timeout_seconds=1200,cwd=str(ROOT)))\\n terminal=P.execute(argv,output/'source-control',1200,cwd=ROOT)\\n save(output/'source-control/terminal.json',terminal)\\n need(terminal['started'] and terminal['exit_code']==0 and terminal['stdout_EOF'] and terminal['stderr_EOF'] and terminal['stderr_bytes']==0 and terminal['timeout_seconds']==1200 and not any(terminal.get(k) for k in BAD),'complete original source gate terminal and budget')\\n for stream in ('stdout','stderr'):\\n  raw=(output/'source-control'/('runner.'+stream)).read_bytes();need(pin(raw)==dict(bytes=terminal[stream+'_bytes'],sha256=terminal[stream+'_sha256']),'entire original source gate streams')\\n actual=json.loads((gate/'report.json').read_bytes());need(actual['status']=='PASS_COMPLETE3708_CONSUMER_SOURCES_AND_ALL_ORIGINAL_GATES' and actual['variant']==a.variant and not actual['native_executed'] and not actual['Torch_executed'],'whole actual source gate passed')\\n for name,want in manifest['files'].items():read(source/name,want)\\n native_manifest=manifest['files']['native/native-source-manifest.json']\\n argv=[sys.executable,'-I','-S','-B',str(source/'native/run_native.py'),'--build-output',str(BUILD),'--supervisor',str(supervisor),'--repository',str(REPOSITORY),'--output',str(output/'native-sampled-v1'),'--manifest-sha256',native_manifest['sha256']]\\n save(output/'native-request.json',dict(argv=argv,outer_timeout_seconds=1800,original_child_timeout_seconds=1200,original_resource_timeout_seconds=3600,umask='022',source_manifest=MANIFESTS[a.variant],native_manifest=native_manifest))\\n os.execv(sys.executable,argv)\\nif __name__=='__main__':main()\\n\",\n      \"--variant\",\n      \"f32\"\n    ],\n    \"created_unix_ms\": 1797666696760,\n    \"cwd\": \"/tmp\",\n    \"env_keys\": [],\n    \"executable\": \"/usr/bin/python3\",\n    \"execution_mode\": \"operator\",\n    \"host\": \"desktop\",\n    \"id\": \"1a28d48ee38-774e-7bfe\",\n    \"idempotency_key\": \"heptatorch-adam-f64-core3708-public16-native-f32-v1\",\n    \"launch_error\": \"Remote launch outcome unavailable\",\n    \"launch_state\": \"launch_unknown\",\n    \"remote_job_dir\": \"/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a28d48ee38-774e-7bfe\",\n    \"request_digest\": \"501911ae5f61c1126721e3f46d2239ac6b8e98c4c60e01ea8fe17adaf2a2249b\",\n    \"request_fingerprint\": 5771663838074224914,\n    \"ssh_target\": \"desktop-ts\",\n    \"system_jobctl\": false,\n    \"unit\": \"hepta-runtime-job-1a28d48ee38-774e-7bfe\"\n  },\n  \"launch\": {\n    \"automatic_retry\": false,\n    \"job_id\": \"1a28d48ee38-774e-7bfe\",\n    \"outcome\": \"unknown\",\n    \"reconcile_via\": \"process_status\",\n    \"state\": \"launch_unknown\",\n    \"status_authoritative\": false\n  },\n  \"local_record_pending\": false,\n  \"reused\": false\n}"
+        }
+      ],
+      "structuredContent": null,
+      "isError": false
+    },
+    "initial_read_only_lookup_sdk": {
+      "content": [
+        {
+          "type": "text",
+          "text": "remote helper on desktop-ts failed with 1\nstdout:\n\nstderr:\nTraceback (most recent call last):\n  File \"<string>\", line 358, in <module>\n  File \"<string>\", line 25, in private_job_directory\nFileNotFoundError: [Errno 2] No such file or directory: '1a28d48ee38-774e-7bfe'"
+        }
+      ],
+      "structuredContent": {
+        "error_code": "INVALID_ARGUMENT"
+      },
+      "isError": true
+    }
+  },
+  "f64": {
+    "request": {
+      "host": "desktop",
+      "executable": "/usr/bin/python3",
+      "args": [
+        "-I",
+        "-S",
+        "-B",
+        "-c",
+        "#!/usr/bin/env python3\n\"\"\"Run the complete source gate then the unchanged original native resource controller.\"\"\"\nimport argparse,hashlib,importlib.util,json,os,stat,sys\nfrom pathlib import Path\nROOT=Path('/tmp/HeptaTorch-adam-f64-core3708-public16-consumers-H-v1')\nBUILD=Path('/tmp/HeptaTorch-combined-core3708-adam-f64-native-H-v1/native-sampled-v1')\nREPOSITORY=Path('/tmp/HeptaTorch-joint-training3471-H-v1/repository')\nMANIFESTS={'f32':dict(bytes=28386,sha256='58bad63ab74b7b566e9aad5029e0914f48b28783baed97140233dc9e82dd079f'),'f64':dict(bytes=30597,sha256='cdbd546807fc38cf0b3c3f7d51a06acb18573adb209ba2015abab4cec6aeaa08')}\nOUTPUTS={'f32':Path('/tmp/HeptaTorch-adam-f64-core3708-original-f32-public16-native-H-v1'),'f64':Path('/tmp/HeptaTorch-adam-f64-core3708-true-f64-public16-native-H-v1')}\nSUPERVISOR=dict(bytes=9586,sha256='36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523')\nBAD=('timed_out','error','execution_error','resource_violation','forced_cleanup','cleanup_errors','terminated_process_groups','running_descendants_after_cleanup')\ndef need(value,message):\n if not value:raise ValueError(message)\ndef pin(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\ndef read(path,want):\n a=path.lstat();need(stat.S_ISREG(a.st_mode) and a.st_nlink==1 and not path.is_symlink() and stat.S_IMODE(a.st_mode)==0o644,'ordinary complete mode0644 source')\n raw=path.read_bytes();b=path.lstat();need(all(getattr(a,k)==getattr(b,k) for k in ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')) and pin(raw)==want,'stable whole original source');return raw\ndef save(path,value):\n with path.open('x') as f:f.write(json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+'\\n')\ndef main():\n p=argparse.ArgumentParser(allow_abbrev=False);p.add_argument('--variant',choices=('f32','f64'),required=True);a=p.parse_args()\n need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,'isolated unchanged native launch')\n os.umask(0o022);source=ROOT/'sources'/a.variant;output=OUTPUTS[a.variant];output.mkdir(parents=True,exist_ok=False)\n manifest_raw=read(source/'source-manifest.json',MANIFESTS[a.variant]);manifest=json.loads(manifest_raw)\n names={q.relative_to(source).as_posix() for q in source.rglob('*') if q.is_file()}\n need(names==set(manifest['files'])|{'source-manifest.json'},'complete closed actual frozen consumer source tree')\n for name,want in manifest['files'].items():read(source/name,want)\n supervisor=source/'native/basis-process.py';read(supervisor,SUPERVISOR)\n spec=importlib.util.spec_from_file_location('f64_original_source_gate_supervisor',supervisor);P=importlib.util.module_from_spec(spec);spec.loader.exec_module(P)\n gate=output/'source-gate';gate.mkdir()\n argv=[sys.executable,'-I','-S','-B',str(source/'check_source.py'),'--output',str(gate/'report.json')]\n save(output/'source-request.json',dict(argv=argv,timeout_seconds=1200,cwd=str(ROOT)))\n terminal=P.execute(argv,output/'source-control',1200,cwd=ROOT)\n save(output/'source-control/terminal.json',terminal)\n need(terminal['started'] and terminal['exit_code']==0 and terminal['stdout_EOF'] and terminal['stderr_EOF'] and terminal['stderr_bytes']==0 and terminal['timeout_seconds']==1200 and not any(terminal.get(k) for k in BAD),'complete original source gate terminal and budget')\n for stream in ('stdout','stderr'):\n  raw=(output/'source-control'/('runner.'+stream)).read_bytes();need(pin(raw)==dict(bytes=terminal[stream+'_bytes'],sha256=terminal[stream+'_sha256']),'entire original source gate streams')\n actual=json.loads((gate/'report.json').read_bytes());need(actual['status']=='PASS_COMPLETE3708_CONSUMER_SOURCES_AND_ALL_ORIGINAL_GATES' and actual['variant']==a.variant and not actual['native_executed'] and not actual['Torch_executed'],'whole actual source gate passed')\n for name,want in manifest['files'].items():read(source/name,want)\n native_manifest=manifest['files']['native/native-source-manifest.json']\n argv=[sys.executable,'-I','-S','-B',str(source/'native/run_native.py'),'--build-output',str(BUILD),'--supervisor',str(supervisor),'--repository',str(REPOSITORY),'--output',str(output/'native-sampled-v1'),'--manifest-sha256',native_manifest['sha256']]\n save(output/'native-request.json',dict(argv=argv,outer_timeout_seconds=1800,original_child_timeout_seconds=1200,original_resource_timeout_seconds=3600,umask='022',source_manifest=MANIFESTS[a.variant],native_manifest=native_manifest))\n os.execv(sys.executable,argv)\nif __name__=='__main__':main()\n",
+        "--variant",
+        "f64"
+      ],
+      "cwd": "/tmp",
+      "timeout_seconds": 1800,
+      "idempotency_key": "heptatorch-adam-f64-core3708-public16-native-f64-v1"
+    },
+    "launch_sdk": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"audit_recorded\": true,\n  \"job\": {\n    \"args\": [\n      \"-I\",\n      \"-S\",\n      \"-B\",\n      \"-c\",\n      \"#!/usr/bin/env python3\\n\\\"\\\"\\\"Run the complete source gate then the unchanged original native resource controller.\\\"\\\"\\\"\\nimport argparse,hashlib,importlib.util,json,os,stat,sys\\nfrom pathlib import Path\\nROOT=Path('/tmp/HeptaTorch-adam-f64-core3708-public16-consumers-H-v1')\\nBUILD=Path('/tmp/HeptaTorch-combined-core3708-adam-f64-native-H-v1/native-sampled-v1')\\nREPOSITORY=Path('/tmp/HeptaTorch-joint-training3471-H-v1/repository')\\nMANIFESTS={'f32':dict(bytes=28386,sha256='58bad63ab74b7b566e9aad5029e0914f48b28783baed97140233dc9e82dd079f'),'f64':dict(bytes=30597,sha256='cdbd546807fc38cf0b3c3f7d51a06acb18573adb209ba2015abab4cec6aeaa08')}\\nOUTPUTS={'f32':Path('/tmp/HeptaTorch-adam-f64-core3708-original-f32-public16-native-H-v1'),'f64':Path('/tmp/HeptaTorch-adam-f64-core3708-true-f64-public16-native-H-v1')}\\nSUPERVISOR=dict(bytes=9586,sha256='36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523')\\nBAD=('timed_out','error','execution_error','resource_violation','forced_cleanup','cleanup_errors','terminated_process_groups','running_descendants_after_cleanup')\\ndef need(value,message):\\n if not value:raise ValueError(message)\\ndef pin(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\\ndef read(path,want):\\n a=path.lstat();need(stat.S_ISREG(a.st_mode) and a.st_nlink==1 and not path.is_symlink() and stat.S_IMODE(a.st_mode)==0o644,'ordinary complete mode0644 source')\\n raw=path.read_bytes();b=path.lstat();need(all(getattr(a,k)==getattr(b,k) for k in ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')) and pin(raw)==want,'stable whole original source');return raw\\ndef save(path,value):\\n with path.open('x') as f:f.write(json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+'\\\\n')\\ndef main():\\n p=argparse.ArgumentParser(allow_abbrev=False);p.add_argument('--variant',choices=('f32','f64'),required=True);a=p.parse_args()\\n need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,'isolated unchanged native launch')\\n os.umask(0o022);source=ROOT/'sources'/a.variant;output=OUTPUTS[a.variant];output.mkdir(parents=True,exist_ok=False)\\n manifest_raw=read(source/'source-manifest.json',MANIFESTS[a.variant]);manifest=json.loads(manifest_raw)\\n names={q.relative_to(source).as_posix() for q in source.rglob('*') if q.is_file()}\\n need(names==set(manifest['files'])|{'source-manifest.json'},'complete closed actual frozen consumer source tree')\\n for name,want in manifest['files'].items():read(source/name,want)\\n supervisor=source/'native/basis-process.py';read(supervisor,SUPERVISOR)\\n spec=importlib.util.spec_from_file_location('f64_original_source_gate_supervisor',supervisor);P=importlib.util.module_from_spec(spec);spec.loader.exec_module(P)\\n gate=output/'source-gate';gate.mkdir()\\n argv=[sys.executable,'-I','-S','-B',str(source/'check_source.py'),'--output',str(gate/'report.json')]\\n save(output/'source-request.json',dict(argv=argv,timeout_seconds=1200,cwd=str(ROOT)))\\n terminal=P.execute(argv,output/'source-control',1200,cwd=ROOT)\\n save(output/'source-control/terminal.json',terminal)\\n need(terminal['started'] and terminal['exit_code']==0 and terminal['stdout_EOF'] and terminal['stderr_EOF'] and terminal['stderr_bytes']==0 and terminal['timeout_seconds']==1200 and not any(terminal.get(k) for k in BAD),'complete original source gate terminal and budget')\\n for stream in ('stdout','stderr'):\\n  raw=(output/'source-control'/('runner.'+stream)).read_bytes();need(pin(raw)==dict(bytes=terminal[stream+'_bytes'],sha256=terminal[stream+'_sha256']),'entire original source gate streams')\\n actual=json.loads((gate/'report.json').read_bytes());need(actual['status']=='PASS_COMPLETE3708_CONSUMER_SOURCES_AND_ALL_ORIGINAL_GATES' and actual['variant']==a.variant and not actual['native_executed'] and not actual['Torch_executed'],'whole actual source gate passed')\\n for name,want in manifest['files'].items():read(source/name,want)\\n native_manifest=manifest['files']['native/native-source-manifest.json']\\n argv=[sys.executable,'-I','-S','-B',str(source/'native/run_native.py'),'--build-output',str(BUILD),'--supervisor',str(supervisor),'--repository',str(REPOSITORY),'--output',str(output/'native-sampled-v1'),'--manifest-sha256',native_manifest['sha256']]\\n save(output/'native-request.json',dict(argv=argv,outer_timeout_seconds=1800,original_child_timeout_seconds=1200,original_resource_timeout_seconds=3600,umask='022',source_manifest=MANIFESTS[a.variant],native_manifest=native_manifest))\\n os.execv(sys.executable,argv)\\nif __name__=='__main__':main()\\n\",\n      \"--variant\",\n      \"f64\"\n    ],\n    \"created_unix_ms\": 1797666738320,\n    \"cwd\": \"/tmp\",\n    \"env_keys\": [],\n    \"executable\": \"/usr/bin/python3\",\n    \"execution_mode\": \"operator\",\n    \"host\": \"desktop\",\n    \"id\": \"1a28d499090-774e-7c00\",\n    \"idempotency_key\": \"heptatorch-adam-f64-core3708-public16-native-f64-v1\",\n    \"launch_error\": null,\n    \"launch_state\": \"launched\",\n    \"remote_job_dir\": \"/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a28d499090-774e-7c00\",\n    \"request_digest\": \"5d5acb5c0dc9bb9168d75b2214915941212c2918aa0b773b60926e22ed50201e\",\n    \"request_fingerprint\": 6726912589660011409,\n    \"ssh_target\": \"desktop-ts\",\n    \"system_jobctl\": false,\n    \"unit\": \"hepta-runtime-job-1a28d499090-774e-7c00\"\n  },\n  \"launch\": {\n    \"backend\": \"systemd\",\n    \"launcher_pid\": null,\n    \"ok\": true,\n    \"unit\": \"hepta-runtime-job-1a28d499090-774e-7c00\"\n  },\n  \"local_record_pending\": false,\n  \"reused\": false\n}"
+        }
+      ],
+      "structuredContent": null,
+      "isError": false
+    }
+  },
+  "upload": {
+    "base": {
+      "host": "desktop",
+      "path": "/tmp/HeptaTorch-adam-f64-core3708-public16-consumers-bundle-v1.json.gz",
+      "upload_id": "aec6600da3c10602d4ab778fc4f522aa6324",
+      "expected_version": "absent",
+      "sha256": "aec6600da3c10602d4ab778fc4f522aa6324a2820fc8bbbeec60c75f11864195",
+      "size": 1469026
+    },
+    "commit_sdk": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"committed\":true,\"mode\":384,\"reused\":false,\"sha256\":\"aec6600da3c10602d4ab778fc4f522aa6324a2820fc8bbbeec60c75f11864195\",\"size\":1469026,\"version\":\"2050:37018328:1469026:1797666642442604266:1797666650100369992\"}"
+        }
+      ],
+      "structuredContent": null,
+      "isError": false
+    },
+    "chunk_sdk_by_offset": {
+      "0": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"next_offset\":180000,\"upload_id\":\"aec6600da3c10602d4ab778fc4f522aa6324\",\"visible\":false}"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      },
+      "180000": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"next_offset\":360000,\"upload_id\":\"aec6600da3c10602d4ab778fc4f522aa6324\",\"visible\":false}"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      },
+      "360000": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"next_offset\":540000,\"upload_id\":\"aec6600da3c10602d4ab778fc4f522aa6324\",\"visible\":false}"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      },
+      "540000": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"next_offset\":720000,\"upload_id\":\"aec6600da3c10602d4ab778fc4f522aa6324\",\"visible\":false}"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      },
+      "720000": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Broken pipe (os error 32)"
+          }
+        ],
+        "structuredContent": {
+          "error_code": "INVALID_ARGUMENT"
+        },
+        "isError": true
+      },
+      "900000": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"next_offset\":1080000,\"upload_id\":\"aec6600da3c10602d4ab778fc4f522aa6324\",\"visible\":false}"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      },
+      "1080000": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"next_offset\":1260000,\"upload_id\":\"aec6600da3c10602d4ab778fc4f522aa6324\",\"visible\":false}"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      },
+      "1260000": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"next_offset\":1440000,\"upload_id\":\"aec6600da3c10602d4ab778fc4f522aa6324\",\"visible\":false}"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      },
+      "1440000": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"next_offset\":1469026,\"upload_id\":\"aec6600da3c10602d4ab778fc4f522aa6324\",\"visible\":false}"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      }
+    },
+    "reconcile720000": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"next_offset\":900000,\"upload_id\":\"aec6600da3c10602d4ab778fc4f522aa6324\",\"visible\":false}"
+        }
+      ],
+      "structuredContent": null,
+      "isError": false
+    }
+  }
+}
