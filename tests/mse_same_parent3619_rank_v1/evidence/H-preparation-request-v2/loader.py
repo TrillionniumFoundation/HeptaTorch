@@ -1,0 +1,1 @@
+from pathlib import Path;import hashlib,os,sys;p=Path('/tmp/HeptaTorch-mse63-rank-source-v2-bootstrap.py');b=p.read_bytes();assert len(b)==7861 and hashlib.sha256(b).hexdigest()=='2de0e21fe79cfe367b5e1a5308d00100a14b058403fabd70faac69ccf70beebb';os.execv(sys.executable,[sys.executable,'-I','-S','-B',str(p)])

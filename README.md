@@ -2,35 +2,21 @@
 
 ## Integrated CPU source and original regression matrices
 
-The current integrated HIA source candidate contains 3,692 functions. Its
-leading-axis MSE rank correction changes `gradient_direct` while preserving
-3,691 function bodies. The complete source gate passed seventeen whole-source
-inverses, the original parser and ABI checks, and four added rejection controls.
-Use `make -j4 combined-core3692-source` to reconstruct it; the
-[current build guide](docs/building-common3692.md) records the source and proof
-identities and the original limits.
+The current integrated HIA source candidate contains 3,692 functions. Its leading-axis MSE rank correction changes `gradient_direct` and preserves 3,691 function bodies. The complete source gate passed seventeen whole-source inverses, the original parser and ABI checks, and four added rejection controls. Use `make -j4 combined-core3692-source`; the [build guide](docs/building-common3692.md) records the complete source, pinned dependencies and original limits.
 
-Two original public matrices have also completed native execution and strict
-reference comparison on the same **common3675** image:
+The following original public matrices have complete native execution and fixed-reference comparisons. Each result binds its own source and image.
 
-| Original matrix | Actual execution and comparison | Result |
+| Matrix and image | Actual execution and comparison | Result |
 | --- | --- | --- |
-| [Spatial class-index CE/NLL public192](tests/class_index_common3675_public192_pure_v2/evidence/actual-complete-strict-public192-v1/original/report.json) | 192 cases, 384 backward cycles, 2,850 snapshots, 34,200 public fields and 9,444 frames | PASS; both actual and replayed comparison records agree |
-| [Float cumsum public224](tests/public_float_cumsum_core3675_v2/evidence/actual-H-native-pure-v1/original/outer-report.json) | 212 accepted cases and 12 expected errors, 4,396 frames and 20,812 checks | PASS under the original comparison and process gates |
+| [MSE public192, rank-corrected standalone3619](tests/mse_native_node3619_public192_v2/evidence/complete-strict-pass-v1/README.md) | 192 cases, 288 backward cycles, 1,680 snapshots, 20,160 fields, 6,624 frames; all 6,146 float words exact | PASS; 0 differences and 0 tolerated words; the previous six signed-zero differences are resolved |
+| [Spatial class-index CE/NLL public192, common3675](tests/class_index_common3675_public192_pure_v2/evidence/actual-complete-strict-public192-v1/original/report.json) | 192 cases, 384 backward cycles, 2,850 snapshots, 34,200 public fields and 9,444 frames | PASS; actual and replayed comparison records agree |
+| [Float cumsum public224, common3675](tests/public_float_cumsum_core3675_v2/evidence/complete-original-reports-v1/README.md) | 212 accepted cases, 12 expected errors, 4,396 frames and 20,812 checks | PASS; both complete original reports retained |
 
-These results bind the 11,825,347-byte source
-`35f957734d1597250b3a448ad442916084d1e016c1b947364cd230138793ab06`
-and the 13,385,728-byte native image
-`47309913ebf4403ec3fdc01788d497299bca77d97195e4b856a5bde6a060e4fe`.
-The original fixed references, full case populations, public traffic and
-comparison rules are retained. Each successor image requires its own actual
-regression; the new MSE rank image and integrated3692 image have separate
-native qualification work.
+The standalone MSE result binds source `5b59a4533856cb19be23f712406b87d8c45028aec45e3ae0cf0962bd15ca36ae` and native image `a2141e495b2f597e30d77a7fb70045fae51114ffa8a92926d7622ef7973b2796`. The common3675 results bind source `35f957734d1597250b3a448ad442916084d1e016c1b947364cd230138793ab06` and native image `47309913ebf4403ec3fdc01788d497299bca77d97195e4b856a5bde6a060e4fe`. The original references, case populations and comparison policies are retained.
 
-The [full target ledger](compatibility/full-acceptance.json) remains **HOLD:
-0/2,590 complete native declarations, 0/688 complete derivative declarations,
-and 0/17 complete subsystems**. The original fourteen-field lifetime gate and
-complete original35 gate retain their own requirements.
+The [new common3692 build package](tools/current_runtime/combined_core3692_v6/native-package) has passed complete source admission and independent full-file inverse review. Its fresh Linux paired build and numerical regressions are separate requirements; results from standalone or earlier images do not transfer.
+
+The [full target ledger](compatibility/full-acceptance.json) remains **HOLD: 0/2,590 complete native declarations, 0/688 complete derivative declarations, and 0/17 complete subsystems**. The original fourteen-field lifetime gate and complete original35 gate retain their own requirements.
 
 ## Current CPU weighted training implementation
 
