@@ -1,0 +1,7 @@
+# Complete Adagrad48 native observation and original strict-reader request
+
+The exact common3675 image completed all 48 original cases, 384 cycles, 3450 snapshots and 14723 saved public frames in job 1a28bbb4566-774e-69e0. The unchanged original process and resource gates passed, including 40 resource samples, both complete EOFs, empty stderr and normal exit 0. This packet includes the complete original source proof, resource report and terminals, plus the exact authoritative SDK payloads and full durable streams. The complete 2508477-byte native observation remains on the operator host at its pinned path and has not yet been independently transferred in this packet.
+
+The actual previous pure-reader request for job 1a28aa04afa-774e-6312 was recovered as all 1638 original bytes. It proves the original 1200-second durable budget. Six explicit source substitutions preserve its complete loader inverse while targeting the current source/native observations; the old fixed 61d5 reference path stays unchanged. The current 55676-byte comparer is unchanged from the frozen common3675 source. Its original arithmetic, zero tolerance, signed-zero checks, full frame replay and custody gates are retained. No strict numerical pass is claimed before actual execution.
+
+The original failed 6981 execution remains in the prior-failure packet. Read-only metadata deadline and inventory-budget errors here do not affect either producer and do not grant replay. No original native or Torch execution was replayed.
