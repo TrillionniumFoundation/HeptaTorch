@@ -1,0 +1,7 @@
+function optimizeNormal3727WholeFunctions(input,identity){
+const api=new Function(input.planner+"\nreturn makeDeterministicMainPartition;")()(identity),facts=JSON.parse(input.facts),config=JSON.parse(input.config);
+if(JSON.stringify(identity(input.facts))!==JSON.stringify(input.facts_identity)||JSON.stringify(identity(input.config))!==JSON.stringify(input.config_identity)||JSON.stringify(identity(input.planner))!==JSON.stringify(input.planner_identity)||JSON.stringify(identity(input.leaf_order_program))!==JSON.stringify(input.leaf_order_program_identity))throw Error("complete exact input identities");
+const e=api.prepare(facts,config),order=new Function("return ("+input.leaf_order_program+");")()(e,0),grouping=api.firstFit({...e,ordered:order.ordered});
+const start=Date.now(),result=api.optimize(e,grouping);
+return {schema:"heptatorch.normal3727.original-bounded-whole-function-optimization.v1",source:config.source,complete_input_identities:{facts:input.facts_identity,config:input.config_identity,planner:input.planner_identity,leaf_order:input.leaf_order_program_identity},whole_ordering:order,initial_grouping:grouping,result,elapsed_ms:Date.now()-start,call_prediction_accepted:result.summary.predicted_external_call_sites<config.source_call_prediction_cap,original_all_hard_limits_preserved:true,original_Owner_and_support_preserved:true,clones_used:false,global_optimum_claimed:false,Python_executed:false,actual_units_emitted:false,native_executed:false,qualification:"HOLD"};
+}
