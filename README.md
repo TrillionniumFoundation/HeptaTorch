@@ -4,6 +4,10 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 The current public build selects **3844 / HTOPT067**. Its single command has completed the full fresh 3838 → Saved-reference repair3840 → floating-cumprod3844 chain, including all three complete physical admissions and paired native builds. The same 3844 source and image also pass the frozen 90-case forward matrix, all 84 original leaf-view/Saved differentiation cases, the complete 36-case reshape/refusal matrix, and the unchanged 21-case Python Tensor regression with its public example. These are specific completed qualifications. The [full acceptance ledger](compatibility/full-acceptance.json) remains **HOLD** for all 17 complete subsystem contracts; the historical whole-runtime qualification does not transfer automatically. Exact identities and results are in the [current implementation record](docs/runtime-progress.md).
 
+The integrated **3924 tracked-scan candidate** has passed complete source admission and two fresh 31-unit native builds, with all 66 product pairs identical and all fourteen limits retained. Its unchanged 480-case differentiation matrix is the next numerical gate. The [complete source and paired-build record](tools/current_runtime/scan3924_namespaced_strict31_v3/) preserves the earlier failed checker and its exact namespace correction.
+
+The successor **b689 original35 execution** traversed all 35 groups and executed 13,798 of 16,365 required cases: 19 groups passed and 16 failed. Its [complete terminal record](tools/current_runtime/original35_retain800_profile_v1/evidence/original35-baseline-complete-terminal-small-v1/) preserves every reported failure; fixes and subsequent finite reruns retain their separate identities. The historical canonical800 qualification remains a separate result.
+
 ## Build the current 3844 runtime
 
 On Linux x86-64 with Python 3.11 or newer, choose a new output directory:
@@ -88,6 +92,9 @@ The [complete3837 five-matrix archive](tests/joint3837_frozen_public_matrices_v1
 
 | Source/image | Executed scope | Result |
 | --- | --- | --- |
+| 3924 tracked scans | Complete 3,924-function source, 3,720-function retained projection, 31 units and 31,894 external calls | Complete independent source gate and two identical cold builds PASS; fixed480 numerical qualification pending |
+| 3845 storage-growth successor | Complete public source/build/admission entry; 31 units, 66 product pairs and 64 compiler/linker processes | Original public execution PASS; complete large physical-record readback is being archived |
+| b689 original35 successor execution | 35 groups traversed; 13,798/16,365 cases executed | 19 groups PASS / 16 FAIL; remaining cases and all original failures retained |
 | 3844 floating cumprod | 90 frozen F32/F64 cases, 450 complete snapshots, 6,300 fields and 3,184 public frames | Zero differences against the fixed PyTorch reference; includes NaN payloads, signed zeros, subnormal rounding, empty/noncontiguous/broadcast inputs and F32 double-accumulator recovery |
 | 3844 repaired paired build | Complete 3,844-function source; original32 partition preserved, 31 repaired units, 30,931 external calls, all 66 product pairs | Both complete cold builds pass with identical product bytes and modes; original resource limits retained |
 | 3844 full physical admission | 115 source files, 3,710 physical inputs, all 31 units, 66 product pairs and 64 compiler/linker receipts | PASS in 501.409 seconds under the original 1,200-second budget; complete parent admission and original object/stack/link-frame readers retained |
