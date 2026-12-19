@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent
 def helper():
     path = HERE / "common.py"
     raw = path.read_bytes()
-    if hashlib.sha256(raw).hexdigest() != "3221b1008d3b20a125e938bd6d83b0f7a68443fc2630b68abd485a41bfdbbc2d":
+    if hashlib.sha256(raw).hexdigest() != "af4c19d3974e0c56735de0f4244d9f6bf35937804e89ac7fc27954fc8bf45c3f":
         raise ValueError("complete reference helper")
     spec = importlib.util.spec_from_file_location("public_autograd_reference_read_support", path)
     value = importlib.util.module_from_spec(spec)
@@ -101,7 +101,7 @@ def read(reference, execution):
            and all(type(x) is bool and x for x in qualification["original_checks"].values()),
            "all eleven original predicates independently recomputed")
     captures, exceptions = [], []
-    c.need(len(report["cases"]) == len(fixture["cases"]) == 16, "complete case population")
+    c.need(len(report["cases"]) == len(fixture["cases"]) == 26, "complete case population")
     for case, wanted in zip(report["cases"], fixture["cases"]):
         c.need(case["name"] == wanted["name"] and case["all_local_roles_released"] is True
                and len(case["actions"]) == len(wanted["actions"]), "complete case actions and release")
@@ -125,6 +125,14 @@ def read(reference, execution):
                 else:
                     c.need(event["backward_returned_None"] is True and "actual_exception" not in event,
                            "actual successful reference backward")
+            elif action["op"] == "mul_refusal":
+                error = event["actual_exception"]
+                c.need(action["native_status"] == 2 and error["type"] == action["torch_exception"] == "RuntimeError"
+                       and type(error["message"]) is str and error["message"]
+                       and event["complete_leaf_bindings_equal"] is True
+                       and event["complete_leaf_bindings_before"] == event["complete_leaf_bindings_after"],
+                       "complete original reference multiplication shape refusal")
+                exceptions.append(error)
             elif action["op"] == "grad" and action["expected"] is None:
                 c.need(event["gradient_is_none"] is True, "actual absent gradient")
             elif action["op"] == "same_grad":
@@ -151,17 +159,17 @@ def read(reference, execution):
            "complete returned gradient metadata and values unchanged")
     original_captures = [event["capture"] for case in report["cases"] for event in case["actions"]
                          if "capture" in event] + life["captures"]
-    c.need(report["captures"] == original_captures and len(captures) == report["complete_captures"] == 76
-           and report["complete_cases"] == 16 and report["complete_actions"] == 153
-           and sum(len(row["actions"]) for row in report["cases"]) == 153
-           and report["actual_semantic_refusals"] == exceptions and len(exceptions) == 3,
+    c.need(report["captures"] == original_captures and len(captures) == report["complete_captures"] == 142
+           and report["complete_cases"] == 26 and report["complete_actions"] == 265
+           and sum(len(row["actions"]) for row in report["cases"]) == 265
+           and report["actual_semantic_refusals"] == exceptions and len(exceptions) == 4,
            "entire case/capture/action/refusal census")
     c.need(report["complete_source_inputs"] == observed, "unchanged same-workspace complete reference sources")
     c.recheck(observed)
     result = dict(schema="heptatorch.public.tensor-autograd-reference-readback.v1",
         status="PASS_COMPLETE_FINITE_PUBLIC_AUTOGRAD_REFERENCE_READBACK",
         original_reference_qualification=qualification, complete_original_reference=report,
-        source_fixture=contract["fixture"], captures=captures, cases=16, actions=153,
+        source_fixture=contract["fixture"], captures=captures, cases=26, actions=265,
         actual_semantic_refusals=exceptions, actual_reference_report=reads.rows[str(reference / "report.json")],
         input_custody=reads.unchanged(), native_executed_by_reader=False,
         Torch_executed_by_reader=False, full_frontend_qualified=False,

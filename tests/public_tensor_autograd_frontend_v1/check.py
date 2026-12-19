@@ -90,6 +90,8 @@ def check(args):
            and b"_values.load_dtype(dtype_runtime" in api
            and b"(13, value._handle, 0)" in api
            and b"(2, 1, left._handle, right._handle)" in api
+           and b"(2, 3, left._handle, right._handle)" in api
+           and b"(3, 5, value._handle)" in api
            and b"(41, handle)" in api and b"(39, value._handle, start, amount)" in api
            and b"(4, 7, value._handle)" in api
            and b"(57, value._handle, seed, int(retain_graph))" in api
@@ -109,19 +111,51 @@ def check(args):
            "all original baseline numerical and native refusal objects unchanged")
     autograd = c.decode(c.whole(HERE / "autograd-fixtures.json")[0])
     c.need(autograd["schema"] == "heptatorch.public.tensor-autograd-fixtures.v1"
-           and len(autograd["cases"]) == 16
-           and sum(len(row["actions"]) for row in autograd["cases"]) == 153
-           and len(autograd["host_rejections"]) == 6
+           and len(autograd["cases"]) == 26
+           and sum(len(row["actions"]) for row in autograd["cases"]) == 265
+           and len(autograd["host_rejections"]) == 10
            and [action["native_status"] for row in autograd["cases"] for action in row["actions"]
-                if "native_status" in action] == [5, 2, 5],
+                if "native_status" in action] == [5, 2, 5, 2],
            "entire finite public autograd and refusal matrix")
     c.need(spec["profile"] == "main3777-f32-autograd-v1"
            and spec["autograd_contract"]["Python_gradient_math"] is False
            and spec["autograd_contract"]["higher_order_autograd"] is False
            and spec["domain"]["ranks"] == [0, 1, 2, 3, 4]
            and spec["domain"]["requires_grad"] == [False, True],
-           "closed creation/add/sum autograd domain")
+           "closed F32 creation/add/sum/mul/relu autograd domain")
     derivations = c.decode(c.whole(ROOT / "tools/public_tensor_autograd_frontend_v1/source-derivations.json")[0])
+    extension = derivations["basic_operations_extension"]
+    parent_fixture_raw = extension["complete_parent_fixture"].encode("utf-8")
+    parent_fixture = c.decode(parent_fixture_raw)
+    c.need(c.identity(parent_fixture_raw) == extension["parent_fixture_identity"]
+           and len(parent_fixture["cases"]) == 16 and len(parent_fixture["host_rejections"]) == 6
+           and autograd["cases"][:16] == parent_fixture["cases"]
+           and autograd["host_rejections"][:6] == parent_fixture["host_rejections"]
+           and autograd["lifetime"] == parent_fixture["lifetime"]
+           and autograd["native_final_audit"] == parent_fixture["native_final_audit"],
+           "all complete original sixteen cases, six host boundaries, lifetime and audits unchanged")
+    parent_api = extension["complete_parent_runtime"]
+    c.need(c.identity(parent_api.encode("utf-8")) == extension["parent_runtime_identity"],
+           "complete fixed journal/autograd Runtime parent")
+    parent_tree = ast.parse(parent_api)
+    for class_name, added in (("Tensor", {"mul", "relu", "__mul__"}), ("Runtime", {"_mul", "_relu"})):
+        parent_class = next(node for node in parent_tree.body if isinstance(node, ast.ClassDef) and node.name == class_name)
+        current_class = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == class_name)
+        parent_methods = [node for node in parent_class.body if isinstance(node, ast.FunctionDef)]
+        current_methods = [node for node in current_class.body if isinstance(node, ast.FunctionDef)]
+        retained_methods = [node for node in current_methods if node.name not in added]
+        c.need(len(retained_methods) == len(parent_methods)
+               and [node.name for node in retained_methods] == [node.name for node in parent_methods]
+               and all(ast.get_source_segment(parent_api, before) ==
+                       ast.get_source_segment(api.decode("utf-8"), after)
+                       for before, after in zip(parent_methods, retained_methods))
+               and {node.name for node in current_methods} - {node.name for node in parent_methods} == added,
+               "every pre-existing method remains exact: " + class_name)
+    c.need(spec["autograd_contract"]["ordinary_operations"] == ["create", "add", "sum", "mul", "relu"]
+           and spec["autograd_contract"]["created_node_operations"] == [0, 1, 3, 5, 7]
+           and spec["autograd_contract"]["selected_matmul_DAG_not_admitted"] is True
+           and extension["actual_runtime_execution"] is False,
+           "the source-only ordinary domain does not claim selected-DAG ownership")
     for path, row in derivations["complete_file_derivations"].items():
         parent = row["complete_parent"]
         current = row["complete_current"]

@@ -1,7 +1,7 @@
 """Finite public Tensor objects backed by the fixed main3777 HIA service.
 
 Importing executes no native image. Runtime admits the original complete cold
-builds and owns one persistent native session. CPU F32 rank0..4 creation, add, sum and ordinary first-order autograd
+builds and owns one persistent native session. CPU F32 rank0..4 creation, add, sum, mul, relu and ordinary first-order autograd
 are exposed here; every numerical and gradient operation runs in HIA.
 """
 from contextvars import ContextVar
@@ -21,7 +21,7 @@ import weakref
 from . import values as _values
 
 _HERE = Path(__file__).resolve().parent
-_SPEC = {"bytes":6070,"sha256":"e8f4eeab11987fada4be86bc4b473031ae149aa0eaf73173707ed1bcf9b637d7"}
+_SPEC = {"bytes":6476,"sha256":"c204c9b29fe8f269b7c94673a505c94007793d8802d768db68531542aa94dca2"}
 _ACTIVE = ContextVar("heptatorch_f32_runtime", default=None)
 _KEY = object()
 _FIELDS = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns", "st_nlink")
@@ -176,6 +176,14 @@ class Tensor:
     def add(self, other):
         return self._live()._add(self, other)
 
+    def mul(self, other):
+        """Multiply Tensor operands through the native F32 broadcast operation."""
+        return self._live()._mul(self, other)
+
+    def relu(self):
+        """Apply native F32 ReLU, preserving the input shape."""
+        return self._live()._relu(self)
+
     def sum(self):
         """Reduce all elements through the original native sum operation."""
         return self._live()._sum(self)
@@ -205,6 +213,11 @@ class Tensor:
         if not isinstance(other, Tensor):
             return NotImplemented
         return self.add(other)
+
+    def __mul__(self, other):
+        if not isinstance(other, Tensor):
+            return NotImplemented
+        return self.mul(other)
 
     def close(self):
         if self._closed:
@@ -637,6 +650,35 @@ class Runtime:
             self._require_tensor(left)
             self._require_tensor(right)
             record, = self._exchange_locked([(2, 1, left._handle, right._handle)])
+            result = self._adopt_locked(record)
+            try:
+                self._metadata_locked(result)
+                return result
+            except BaseException:
+                result.close()
+                raise
+
+    def _mul(self, left, right):
+        with self._lock:
+            self._check_open()
+            self._drain_locked()
+            self._require_tensor(left)
+            self._require_tensor(right)
+            record, = self._exchange_locked([(2, 3, left._handle, right._handle)])
+            result = self._adopt_locked(record)
+            try:
+                self._metadata_locked(result)
+                return result
+            except BaseException:
+                result.close()
+                raise
+
+    def _relu(self, value):
+        with self._lock:
+            self._check_open()
+            self._drain_locked()
+            self._require_tensor(value)
+            record, = self._exchange_locked([(3, 5, value._handle)])
             result = self._adopt_locked(record)
             try:
                 self._metadata_locked(result)

@@ -204,7 +204,7 @@ def load_session(row, c, contract, build_proof):
             c.need(ordinal == 1 and status == 0 and records == [], "one original empty initialization")
             continue
         opcode = words[0]
-        c.need(opcode in (1, 2, 4, 13, 39, 41, 53, 54, 57, 91, 92), "closed source-owned autograd ABI")
+        c.need(opcode in (1, 2, 3, 4, 13, 39, 41, 53, 54, 57, 91, 92), "closed source-owned autograd ABI")
         if opcode != 1:
             c.need(len(req) == 96, "complete fixed command without a hidden payload")
         if opcode == 1:
@@ -213,8 +213,11 @@ def load_session(row, c, contract, build_proof):
                    and words[7] == 96 and len(req) == 96 + 4 * number(words[3:3 + rank]),
                    "whole original F32 constructor rank/flag/shape/payload")
         elif opcode == 2:
-            c.need(words[1] == 1 and words[2] in active and words[3] in active
-                   and words[4:] == (0,) * 4, "actual original add operands")
+            c.need(words[1] in (1, 3) and words[2] in active and words[3] in active
+                   and words[4:] == (0,) * 4, "actual source-bound add or mul operands")
+        elif opcode == 3:
+            c.need(words[1] == 5 and words[2] in active and words[3:] == (0,) * 5,
+                   "the exact native F32 ReLU command")
         elif opcode == 4:
             c.need(words[1] == 7 and words[2] in active and words[3:] == (0,) * 5,
                    "original all-element sum command")
@@ -233,13 +236,15 @@ def load_session(row, c, contract, build_proof):
         elif opcode == 92:
             c.need(words[1] in active and words[2:] == (0,) * 6, "original binding-clear command")
         if status:
-            c.need(opcode == 57 and status in (2, 5), "only finite fixture-owned backward refusals")
+            c.need((opcode == 57 and status in (2, 5))
+                   or (opcode == 2 and words[1] == 3 and status == 2),
+                   "only the original backward refusals or the fixed mul shape refusal")
             refusals.append(item)
             continue
         c.need(len(records) == 1 and records[0]["opcode"] == opcode, "one full original native result")
         record = records[0]
         item["result"] = dict(value=record["value"], payload=c.identity(record["payload"]))
-        if opcode in (1, 2, 4, 91):
+        if opcode in (1, 2, 3, 4, 91):
             handle = record["value"]
             c.need(record["payload"] == b"", "native handle result has no payload")
             if opcode == 91 and handle == 0:
@@ -432,6 +437,34 @@ def review_trajectory(case, row, cursor, fixture, captures):
             cursor.query(handle, action["expected"], label + "/add-metadata")
             roles[action["id"]] = tokens[action["id"]] = handle
             live.add(handle)
+        elif op == "mul":
+            c.need(action["method"] in ("operator", "method"), "exact public multiplication interface")
+            record = cursor.take((2, 3, roles[action["left"]], roles[action["right"]]), label)
+            handle = record["value"]
+            cursor.query(handle, action["expected"], label + "/mul-metadata")
+            roles[action["id"]] = tokens[action["id"]] = handle
+            live.add(handle)
+        elif op == "relu":
+            record = cursor.take((3, 5, roles[action["input"]]), label)
+            handle = record["value"]
+            cursor.query(handle, action["expected"], label + "/relu-metadata")
+            roles[action["id"]] = tokens[action["id"]] = handle
+            live.add(handle)
+        elif op == "mul_refusal":
+            c.need(action["native_status"] == 2 and action["complete_Owner_rollback"] is True,
+                   "only the fixed complete multiplication refusal")
+            cursor.take((2, 3, roles[action["left"]], roles[action["right"]]), label, status=2)
+            c.need(event["native_refusal"]["status"] == 2
+                   and event["native_refusal"]["opcodes"] == [2], "original multiplication error")
+            before, first = c.whole(event["Owner_before"]["complete_file"]["path"])
+            after, second = c.whole(event["Owner_after"]["complete_file"]["path"])
+            descriptor = event["Owner_before"]["descriptor"]
+            c.need(before == after and first == event["Owner_before"]["complete_file"]
+                   and second == event["Owner_after"]["complete_file"]
+                   and descriptor == event["Owner_after"]["descriptor"]
+                   and descriptor["length"] == len(before) and descriptor["live"] == 1
+                   and event["complete_Owner_equal"] is True,
+                   "independent complete shape-refusal Owner rollback")
         elif op == "sum":
             record = cursor.take((4, 7, roles[action["input"]]), label)
             handle = record["value"]
@@ -555,7 +588,7 @@ def review_observation(contract, installed, directory, side):
                "complete unchanged original dtype close receipt")
     c.need([row["name"] for row in report["cases"]] == [case["name"] for case in fixture["cases"]]
            and all(row["pid"] == sessions[0]["pid"] for row in report["cases"]),
-           "entire ordered sixteen-case finite matrix in the primary native Owner")
+           "entire original sixteen plus ten new cases in the primary native Owner")
     captures, cases = [], []
     primary, secondary, returned = cursors
     for case, row in zip(fixture["cases"], report["cases"]):
@@ -564,7 +597,7 @@ def review_observation(contract, installed, directory, side):
     host = report["host_rejections"]
     c.need([row["name"] for row in host] == [row["name"] for row in fixture["host_rejections"]]
            and [row["type"] for row in host] == [row["type"] for row in fixture["host_rejections"]],
-           "the six original host-only operand/flag boundaries")
+           "the six original host boundaries followed by four new operand boundaries")
     tracked = expected_tensor([1], [1], True)
     plain = expected_tensor([1], [1], False)
     x = primary.take((1, 1, 1, 1, 0, 0, 0, 96), "host/tracked", payload=bits([1]))["value"]
@@ -581,6 +614,12 @@ def review_observation(contract, installed, directory, side):
     secondary.query(foreign, plain, "host/foreign-metadata")
     c.need(host[5]["native_frames_before"] == host[5]["native_frames_after"] == [primary.at, secondary.at],
            "a foreign Owner seed is rejected without a request to either native process")
+    c.need(len(host) == 10, "all original and appended host boundaries")
+    for row in host[6:9]:
+        c.need(row["native_frames_before"] == row["native_frames_after"] == [primary.at],
+               "new local mul/relu boundary sends no native request")
+    c.need(host[9]["native_frames_before"] == host[9]["native_frames_after"] == [primary.at, secondary.at],
+           "cross-Owner multiplication sends no request to either process")
     secondary.take((41, foreign), "host/foreign-close")
     secondary.audit(report["secondary_audit"], "secondary", zero_indices)
     primary.take((41, x), "host/tracked-close")
@@ -620,15 +659,15 @@ def review_observation(contract, installed, directory, side):
         c.need(returned_report[key] is True, "original actual lifetime assertion: " + key)
     expected_raw_captures = [event["capture"] for row in report["cases"] for event in row["actions"] if "capture" in event]
     expected_raw_captures += returned_report["captures"]
-    c.need(report["captures"] == expected_raw_captures and len(captures) == len(expected_raw_captures) == 76,
-           "all seventy-six whole observations, with no additional omitted capture")
+    c.need(report["captures"] == expected_raw_captures and len(captures) == len(expected_raw_captures) == 142,
+           "all 142 whole observations, including every original capture")
     for session, cursor in zip(sessions, cursors):
         session["complete_frame_meanings"] = cursor.done()
     wanted_refusals = [action["native_status"] for case in fixture["cases"] for action in case["actions"]
                        if "native_status" in action]
-    c.need([row["status"] for row in sessions[0]["complete_native_refusals"]] == wanted_refusals == [5, 2, 5]
+    c.need([row["status"] for row in sessions[0]["complete_native_refusals"]] == wanted_refusals == [5, 2, 5, 2]
            and sessions[1]["complete_native_refusals"] == sessions[2]["complete_native_refusals"] == [],
-           "all three precise actual public57 refusals and no other failed frame")
+           "the three original public57 refusals and one exact public2 mul refusal")
     return dict(status="PASS_FINITE_PUBLIC_TENSOR_AUTOGRAD_COMPLETE_NATIVE_READBACK",
         side=side, original_observation=report_file, fixture=fixture_file,
         actual_observer_pid=report["actual_parent_pid"],
@@ -636,7 +675,7 @@ def review_observation(contract, installed, directory, side):
         complete_cases=cases, complete_public_captures=captures,
         complete_host_rejections=host, complete_returned_lifetime=returned_report,
         actual_math_cases=len(cases), actual_fixture_actions=sum(len(case["actions"]) for case in fixture["cases"]),
-        actual_public_observations=len(captures), actual_native_sessions=3, actual_native_refusals=3,
+        actual_public_observations=len(captures), actual_native_sessions=3, actual_native_refusals=4,
         native_executed=False, Torch_executed=False, Python_production_gradient_math=False,
         full_frontend_qualified=False, global_coverage_counts_changed=False)
 
@@ -704,8 +743,8 @@ def read(args):
     result = dict(schema="heptatorch.public.tensor-autograd-two-cold-readback.v1",
         status="PASS_FINITE_PUBLIC_TENSOR_AUTOGRAD_MAIN3777_SOURCE_OWNED_API",
         complete_original_producer=report_file, complete_two_cold_readback=complete,
-        native_sessions=6, actual_complete_math_cases=32, actual_fixture_actions=306,
-        actual_native_refusals=6, actual_public_observations=152,
+        native_sessions=6, actual_complete_math_cases=52, actual_fixture_actions=530,
+        actual_native_refusals=8, actual_public_observations=284,
         actual_owned_observer_processes=2, full_frontend_qualified=False,
         native_executed=False, Torch_executed=False, canonical_default_changed=False,
         global_coverage_counts_changed=False, complete_original_dtype_gate_required=True,

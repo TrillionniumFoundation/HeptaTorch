@@ -14,7 +14,7 @@ import weakref
 HERE = Path(__file__).resolve().parent
 _path = HERE / "common.py"
 _raw = _path.read_bytes()
-if hashlib.sha256(_raw).hexdigest() != "3221b1008d3b20a125e938bd6d83b0f7a68443fc2630b68abd485a41bfdbbc2d":
+if hashlib.sha256(_raw).hexdigest() != "af4c19d3974e0c56735de0f4244d9f6bf35937804e89ac7fc27954fc8bf45c3f":
     raise ValueError("complete source-owned reference helper")
 _spec = importlib.util.spec_from_file_location("public_autograd_reference_common", _path)
 C = importlib.util.module_from_spec(_spec)
@@ -110,6 +110,30 @@ def main():
             elif op == "add":
                 value = objects[action["left"]] + objects[action["right"]]
                 objects[action["id"]] = value
+            elif op == "mul":
+                C.need(action["method"] in ("operator", "method"), "fixed reference mul interface")
+                value = (objects[action["left"]] * objects[action["right"]]
+                         if action["method"] == "operator"
+                         else objects[action["left"]].mul(objects[action["right"]]))
+                objects[action["id"]] = value
+            elif op == "relu":
+                value = objects[action["input"]].relu()
+                objects[action["id"]] = value
+            elif op == "mul_refusal":
+                C.need(action["torch_exception"] == "RuntimeError" and action["native_status"] == 2,
+                       "the fixed multiply shape boundary")
+                before = leaf_bindings(objects)
+                try:
+                    objects[action["left"]].mul(objects[action["right"]])
+                except BaseException as error:
+                    C.need(type(error).__name__ == "RuntimeError", "original Torch shape refusal class")
+                    event["actual_exception"] = dict(type=type(error).__name__, message=str(error))
+                else:
+                    raise ValueError("incompatible reference multiplication unexpectedly succeeded")
+                after = leaf_bindings(objects)
+                C.need(before == after, "shape refusal preserves every complete reference leaf binding")
+                event.update(complete_leaf_bindings_before=before, complete_leaf_bindings_after=after,
+                             complete_leaf_bindings_equal=True)
             elif op == "sum":
                 value = objects[action["input"]].sum()
                 objects[action["id"]] = value
@@ -238,8 +262,8 @@ def main():
             held_gradient_survives_parent_release=True, native_Owner_lifetime_not_inferred=True)
         exceptions = [event["actual_exception"] for row in report["cases"] for event in row["actions"]
                       if "actual_exception" in event]
-        C.need(len(report["cases"]) == 16 and sum(len(row["actions"]) for row in report["cases"]) == 153
-               and len(report["captures"]) == 76 and len(exceptions) == 3
+        C.need(len(report["cases"]) == 26 and sum(len(row["actions"]) for row in report["cases"]) == 265
+               and len(report["captures"]) == 142 and len(exceptions) == 4
                and all(row["type"] == "RuntimeError" for row in exceptions),
                "entire finite original autograd population")
         helper.finish_reference(state)
@@ -247,7 +271,7 @@ def main():
         report.update(status="PASS_FINITE_PUBLIC_AUTOGRAD_PINNED_REFERENCE",
             complete_official_wheel_after_numerical_program=True,
             complete_source_inputs=observed, complete_raw_inputs=reads.unchanged(),
-            complete_cases=16, complete_actions=153, complete_captures=76,
+            complete_cases=26, complete_actions=265, complete_captures=142,
             actual_semantic_refusals=exceptions)
     except BaseException as error:
         report["failure"] = dict(type=type(error).__name__, message=str(error), traceback=traceback.format_exc())

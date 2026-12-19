@@ -1,7 +1,7 @@
 # Ordinary native Tensor autograd candidate
 
 This independent namespace extends the first public Tensor package with
-requires_grad, sum(), backward(), grad, and gradient clearing. The package sends
+requires_grad, sum(), backward(), grad, gradient clearing, mul(), operator *, and relu(). The package sends
 the existing public HIA commands to the same persistent native process. It does
 not implement gradients, reductions, numerical kernels, or a Tape in Python.
 
@@ -20,7 +20,7 @@ original process/custody gates. Historical image success does not qualify this
 new public entry.
 
 The finite domain is CPU float32, ranks zero through four, ordinary public1
-creation, addition, all-element sum, and ordinary first-order backward.
+creation, addition, multiplication, ReLU, all-element sum, and ordinary first-order backward.
 requires_grad and retain_graph must be actual bool objects. An explicit seed
 must be a live Tensor in the same Runtime; the original HIA code checks shape.
 Implicit seeds use the original native scalar rule. Higher-order gradients,
@@ -52,7 +52,8 @@ unchanged source-owned runtime catalogue and full original dtype admission.
 ## Public commands and lifetimes
 
 Creation sends public1 with the original boolean flag. Addition sends public2,
-operation1. Sum sends public4, operation7. Metadata uses the complete 128-byte
+operation1. Multiplication sends public2, operation3; ReLU sends public3, operation5.
+Sum sends public4, operation7. Metadata uses the complete 128-byte
 public13 mode0 record; logical reads use public39. Public13 has no dtype word.
 The dtype is justified only by the closed float32 construction and gradient
 domain and the original native dtype namespace.
@@ -89,23 +90,29 @@ requires_grad=True is newly supported, the prior unsupported-True host case is
 explicitly replaced with rejection of requires_grad=1; this single fixture and
 observer edit is retained with its complete inverse.
 
-The new fixture has 16 trajectories and 153 source-owned actions. It covers
+The complete fixture now has 26 trajectories and 265 source-owned actions. The
+original 16 trajectories and all 153 original actions remain exact. It covers
 ranks zero through four, an empty tensor, scalar and explicit seeds, shared
 parents, repeated accumulation, clearing with an old held gradient, loss of an
 intermediate public wrapper, canonical getter reuse and re-publication, and
-the three native validation refusals. Each side also has six host-only
-rejections and a returned-gradient lifetime. All 76 public captures per side
+the three original native backward refusals. Ten appended trajectories add
+scalar and broadcast multiplication, shared operands and repeat accumulation,
+untracked operands, rank-four and empty ReLU, explicit seeds, native retained
+intermediates, composition, and an incompatible-shape multiplication refusal.
+Each side retains the original six host-only rejections and adds four mul/relu
+host rejections. The returned-gradient lifetime is unchanged. All 142 public captures per side
 are recovered from the actual original request/response bytes.
 
 The pure reader accounts for every initialization frame, public request,
 native result, full query record, logical payload, public generation, release,
-and final EOF. It checks all three complete Owner rollbacks and the entire
+and final EOF. It checks the three original complete Owner rollbacks, the additional shape-refusal
+Owner rollback, and the entire
 12-word allocator census. Tensor, Version, Saved and Scratch must be empty;
 internal descriptor Storage/Hold pairs are not falsely assumed absent.
 No accepted native frame is omitted from the semantic trace.
 
-A separate real pinned Torch process executes the same 16 fixture trajectories
-and 76 captures. It uses the complete original 2.15.0+cpu wheel and git pin,
+A separate real pinned Torch process executes the same 26 fixture trajectories
+and 142 captures. It uses the complete original 2.15.0+cpu wheel and git pin,
 AVX2 dispatch, one thread, original 300-second supervisor, all eleven original
 provenance predicates, and complete before/after wheel custody. The unchanged
 private installation is reused; its full source, wheel and pip reports are
@@ -155,8 +162,9 @@ published journal fixtures explicitly use a non-native Session; they do not
 supply HIA execution evidence. Original Session rows are still retained by that
 unchanged transport. This source composition addresses repeated journal writes,
 and makes no constant-memory claim for the entire Runtime. The original 57
-workflow steps, eight baseline cases, sixteen autograd trajectories, reference
-process, numerical predicates and all original execution budgets are retained.
+workflow steps, eight baseline cases, all sixteen original autograd trajectories,
+reference process, numerical predicates and all original execution budgets are
+retained. The ten appended trajectories run in those same original processes.
 
 All current author results are source/derivation evidence. No new Python,
 HIA, native or Torch execution is claimed by this preparation. Actual failures
