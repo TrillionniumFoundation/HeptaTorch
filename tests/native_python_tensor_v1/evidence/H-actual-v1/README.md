@@ -16,6 +16,15 @@ The examples and cases exercise:
 - Pre-wire rejection of invalid caller data, cross-session operands and unsupported higher-order graphs.
 - Public Tensor release, including a gradient Tensor that outlives its leaf.
 
-The complete original source payload, both original phase terminals, the full result and case report, and authoritative outer state and streams are present here. All original binary request/response streams and transport reports remain under `/tmp/HeptaTorch-native-python-tensor3838-v1` on the declared execution host; their complete archive is being collected separately without rerunning native computations.
+The [complete original archive](complete-originals-v1/) preserves all 172 declared files and 1,360,119 original bytes: all 358 exact request/response frame pairs, frame indexes, 23 native transport terminals, every case report, both direct phase control directories and the original source payload. Collector job 1a28f6548e5-774e-942d completed successfully and independently parsed every owned frame. The Primary restoration verified the complete gzip CRC/EOF, envelope, and every original byte and file mode.
+
+Restore all original records into a new directory:
+
+```sh
+python3 tests/native_python_tensor_v1/evidence/H-actual-v1/complete-originals-v1/restore.py \
+  --output /tmp/heptatorch-native-tensor-records
+```
+
+Collection and restoration execute no further native numerical work. The original image remains pinned by the actual execution and complete physical admission.
 
 The scope is the public native Tensor interface and these 21 executed cases. Original84, original35 and full Python/C++ PyTorch compatibility retain their own required qualification.
