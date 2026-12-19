@@ -1,0 +1,11 @@
+# Original qualification reader for the actual common3700 image
+
+This independent source/file capsule preserves every byte of the original 7,806-byte qualification reader through the five explicit adaptations already specified by the complete builder bridge. It preserves the complete 18,770-byte source checker through its original four adaptations. Every other qualification function remains byte-equivalent, and the original build, source, object, stack, EOF, link-request and tool identity predicates execute.
+
+The qualification source manifest is the real original partition manifest. Both native directories and their existing build.json files remain unchanged. The five candidate Python/source files are created only in a new candidate-repository. No replacement build.json, reconstructed historical inode, Git HEAD, or numerical observation is manufactured.
+
+The actual runner first rereads all 75 original profile sources and all 24 physical copy origins. It executes the entire observed profile main entry again with the same callback and physical builds. The complete profile and admission must reproduce the earlier original bytes. It then executes the full derived qualification admit_build entry once for each original build, preserving every one of the 146 file roles per build and 250 distinct roles across both. The original complete receipts are returned without projection, and all file bytes and identities are reread.
+
+The complete original profile source gate and callback source gate remain separate required controller phases. Each of the original three child phases keeps its 1,200-second budget; the outer controller retains 3,600 seconds. The final phase contains both the original full profile replay and the new file-reader entry. There is no compiler, native runtime, Torch, process-memory, or Owner-capture execution.
+
+A successful result establishes source and recorded-build-file admission only. Original35/16,365 numerical cases, the original fourteen fields and Owner/lifecycle gates, the same-image F64 1,124/1,175 cases, all original 188 references and eleven provenance checks remain independently required. The original 206/221/2,829 source populations and coordinator-specific full source inverses still need migration. Public twelve-field matrices do not substitute for those requirements.
