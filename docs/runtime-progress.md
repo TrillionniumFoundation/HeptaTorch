@@ -4,6 +4,7 @@
 
 | Candidate | HIA source | Native image | Current role |
 | --- | --- | --- | --- |
+| 3844 floating-cumprod successor | 12,608,599 bytes; `7fa7698f10af69faf394a76c063987657fd3c2c7a51b188694d8a393f1a563bb` | 13,398,016 bytes; `918b1bdf51d933aac6b056b02892d7a57eaccfccdce7841f012ef6cf6e9cdf8f` | Complete source and paired native build PASS; all90 frozen F32/F64 forward cumprod cases PASS; complete physical/public admission integration in progress |
 | 3838 incoming-counter successor | 12,576,479 bytes; `59845fcaf77e9e1577d073106f699ef53fd3014a963938d713d8aed438c40dec` | 13,365,248 bytes; `616260077276cc99de3aaeb30ef8aad03a3f6e226805e7b738f7efee127fa7ff` | Complete public entry, source, paired build and current physical admission pass; original84 is 78 PASS / 6 FAIL |
 | 3837 retain800 / HTOPT067 | 12,572,609 bytes; `e8565547c6ae0882adf74c865305c7ab6d21f9072569f7046d54ce0ede906323` | 13,361,152 bytes; `c201ef5f16b96f73cd9859c68520f56d575b5778462df615653c4999598efa25` | Public fill/reshape integration; five frozen matrices, F64 step16 and independent portable physical admission pass |
 | 3836 retain800 / HTOPT067 | 12,564,779 bytes; `1b15b7fcfa5a5c0196c2fc14c707b818b62d284c49920c9c0fc2f545e70071d0` | 13,352,960 bytes; `b689e489a4c3aae20161effccabfa24cea4a04051c8ef4806aba22d37489b057` | Combined step-word, leaf-view AD and audit runtime; retains all canonical800 definitions; five original regression matrices pass |
@@ -17,6 +18,18 @@ These candidates build through 31 units with 66 products per independent build. 
 The [3811 portable entry](../tools/current_runtime/optimizer_scalar66_powcompat3811_v1/README.md) restores its source and original toolchain from committed inputs. Its default all-matrix reproduction with beta27 has completed all 11 phases, reproducing every frozen product byte and mode. The root Makefile exposes this entry as `native3811-reproduce`; the canonical800 default target remains separately bound to its historical full-gate source.
 
 ## Implemented components and observed results
+
+### Floating cumprod3844
+
+The [3844 HIA source derivation](../tools/current_runtime/float_cumprod3844_v1/source-package/derive.py) preserves every other 3,839 whole function body in the fixed3840 parent. It adds four complete helpers, retains the old integer kernel and routes F32/F64 through the existing typed storage and stride primitives. Both floating dtypes accumulate in binary64; F32 results narrow at each output position while the accumulator remains binary64. Scalars preserve their original word and empty inputs retain their full shape semantics.
+
+The original greedy partition produced32 units and failed the unchanged31-unit boundary. The [complete partition repair](../tools/current_runtime/whole_function_partition_repair3844_v1/) preserves every function body and full original unit inverses, moves whole functions, and reapplies the unchanged capacity packing algorithm to the refined dependency order. The resulting31 units contain30,931 external call sites under the original32,768 bound. The [actual paired build](../tools/current_runtime/float_cumprod3844_v1/evidence/paired-native-actual-v1/) independently repeats projection, original partition, repair, every complete grammar/ABI/SSA gate and both cold builds. All66 products match in complete bytes and modes. No image, stack, unit or process bound was increased.
+
+The [actual native90 comparison](../tests/float_cumprod_public90_v1/evidence/native3844-actual-v1/) executed90 native processes and3,184 public frames. All450 snapshots and6,300 original fields match the separately frozen PyTorch reference exactly. Cases cover every axis of ranks0–4, empty inputs, transposes, storage offsets, noncontiguous and zero strides, signed zeros, infinities, NaN payload order, signaling NaNs, subnormal rounding, and F32 overflow/underflow recovery with a binary64 accumulator. Each result survives release of all source tensors, and each case finishes with a successful public ownership audit and clean native exit.
+
+The [complete fixed-reference archive](../tests/float_cumprod_public90_v1/evidence/complete-fixed-reference-v1/) preserves all23 original files and27,108,882 bytes, including whole before/after custody inventories and every original reference observation. Primary independently checked the full XZ stream, original per-file bytes, modes and integer identity metadata and restored the entire population. The old3838 floating rejection run remains preserved: all90 requests return the original status7 without changing their inputs. Its180 input snapshots and2,520 fields match the same reference before execution.
+
+This qualifies the declared floating forward scope on the pinned3844 image. Grad-tracked cumprod remains unsupported; its autograd implementation, complete physical/public admission, original whole-runtime groups, accelerators and all17 full subsystem gates remain outstanding. These scoped results do not transfer older image qualifications.
 
 ### Joint3837 and the live-Saved3838 repair
 

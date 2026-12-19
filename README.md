@@ -2,7 +2,7 @@
 
 HeptaTorch develops a HIA-native tensor, automatic differentiation and training runtime toward complete PyTorch compatibility. Tensor arithmetic, state updates, allocation and public command execution run in native HIA machine code. Python composes source, coordinates builds, drives independent validation and exposes the public native session through a standard-library client.
 
-The current build candidate is **3838 / HTOPT067**. Its complete public entry passes all eight direct phases, including source reconstruction, paired native builds and both physical admissions. The original84 differentiation run currently passes 78 cases and fails six Saved-mutation cases; the next source repair must resolve those observed failures. The **3837 baseline** retains its five frozen optimizer matrices and complete sixteen-case F64 step-word qualification. Exact source/image identities and observed results are in the [current implementation record](docs/runtime-progress.md). The [full acceptance ledger](compatibility/full-acceptance.json) remains **HOLD** for the complete upstream contract.
+The public build entry currently selects **3838 / HTOPT067**. The **3844 floating-cumprod successor** has completed identical paired native builds and all 90 frozen F32/F64 forward cases, comparing 450 complete snapshots and 6,300 fields with zero differences. Its complete physical admission and public entry integration are in progress. Its complete public entry passes all eight direct phases, including source reconstruction, paired native builds and both physical admissions. The original84 differentiation run currently passes 78 cases and fails six Saved-mutation cases; the next source repair must resolve those observed failures. The **3837 baseline** retains its five frozen optimizer matrices and complete sixteen-case F64 step-word qualification. Exact source/image identities and observed results are in the [current implementation record](docs/runtime-progress.md). The [full acceptance ledger](compatibility/full-acceptance.json) remains **HOLD** for the complete upstream contract.
 
 ## Build the current 3838 candidate
 
@@ -71,6 +71,8 @@ The [complete3837 five-matrix archive](tests/joint3837_frozen_public_matrices_v1
 
 | Source/image | Executed scope | Result |
 | --- | --- | --- |
+| 3844 floating cumprod | 90 frozen F32/F64 cases, 450 complete snapshots, 6,300 fields and 3,184 public frames | Zero differences against the fixed PyTorch reference; includes NaN payloads, signed zeros, subnormal rounding, empty/noncontiguous/broadcast inputs and F32 double-accumulator recovery |
+| 3844 repaired paired build | Complete 3,844-function source; original32 partition preserved, 31 repaired units, 30,931 external calls, all 66 product pairs | Both complete cold builds pass with identical product bytes and modes; original resource limits retained |
 | 3837 retain800 | Five unchanged matrices: 176 cases, including 205,632 exact numerical fields and 88 boundary transactions | All comparisons and original boundary assertions pass; complete originals archived |
 | 3837 / HTOPT067 | F64 step-word matrix: 16 cases, 128 cycles, 3,168 snapshots, 38,016 fields and 12,744 frames | Zero differences; complete native and pure originals archived |
 | 3837 portable admission | 1,317 physical paths, 31 units, 66 product pairs and 64 compiler/linker receipts | Full source/capacity/native admission passes under the original 1,200-second budget |
@@ -106,6 +108,9 @@ The new optimizer results do not transfer the historical 35-suite qualification 
 
 | Path | Contents |
 | --- | --- |
+| [3844 floating cumprod implementation](tools/current_runtime/float_cumprod3844_v1/) | Whole parent/source inverses, complete partition repair and identical paired native builds |
+| [Floating cumprod90 actual result](tests/float_cumprod_public90_v1/evidence/native3844-actual-v1/) | All 90 cases and 450 complete snapshots with exact fixed-reference comparison |
+| [Complete cumprod reference originals](tests/float_cumprod_public90_v1/evidence/complete-fixed-reference-v1/) | All 23 original files and 27,108,882 bytes, independently restored with original modes and metadata |
 | [Joint3837 source and public build](tools/current_runtime/joint3837_fill_reshape_v1/) | Complete fill/reshape source deltas, preserved parent inverses and public build preparation |
 | [Joint3837 complete admission](tools/current_runtime/joint3837_portable_admission_v1/actual-primary-J-v3/) | Complete physical source, capacity, object-stack and paired-native admission |
 | [Joint3837 five-matrix originals](tests/joint3837_frozen_public_matrices_v1/evidence/complete-originals-v1/) | All 3,257 originals, references, public traffic and full replay |
