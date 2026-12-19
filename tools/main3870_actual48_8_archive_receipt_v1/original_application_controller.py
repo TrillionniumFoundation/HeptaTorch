@@ -1,0 +1,212 @@
+#!/usr/bin/env python3
+"""Run all original48/8 cases on both current3870 cold images and retain every outcome."""
+import argparse,hashlib,importlib.util,json,sys,traceback
+from pathlib import Path
+HERE=Path(__file__).resolve().parent
+def common():
+    path=HERE/"common.py";raw=path.read_bytes()
+    assert hashlib.sha256(raw).hexdigest()=="8bc9f2810179c9124affacbb60c2cdc95e0006eec3035985d48caa91eaea38f8"
+    value=importlib.util.module_from_spec(importlib.util.spec_from_file_location("wide3870_complete_application_controller",path))
+    exec(compile(raw,str(path),"exec",dont_inherit=True,optimize=0),value.__dict__)
+    assert path.read_bytes()==raw
+    return value
+G=common()
+def main():
+    G.environment();p=argparse.ArgumentParser(allow_abbrev=False)
+    for key in ("producer-root","gate-root","base","upstream","historical-root","output"):
+        p.add_argument("--"+key,type=Path,required=True)
+    p.add_argument("--contract-sha256",required=True);a=p.parse_args()
+    producer=a.producer_root.absolute();gate=a.gate_root.absolute();base=a.base.absolute()
+    upstream=a.upstream.absolute();historical=a.historical_root.absolute();output=a.output.absolute()
+    G.need(all(x.resolve(strict=True)==x and x.is_dir() for x in (producer,gate,base,upstream,historical)),
+           "canonical existing distinct workspace roots")
+    G.need(len({producer,gate,base,upstream,historical})==5
+           and base==producer/".toolchain/object-stream-baseline"
+           and upstream==producer/".toolchain/hepta"
+           and historical==producer/".toolchain/wide3870-historical-reference",
+           "exact original sibling toolchain checkouts and separate fixed historical checkout")
+    G.need(not gate.is_relative_to(producer) and not producer.is_relative_to(gate),
+           "gate output separate from the current producer and its fixed checkout children")
+    G.need(HERE==producer/"tests/main3870_wide_adam_public48_8_v1" and
+           output==gate/"applications/wide48-8" and not output.exists(),
+           "one fresh application directory included in original complete native archive")
+    output.mkdir(parents=True,exist_ok=False)
+    report=dict(schema="heptatorch.wide3870.actual-double-cold-public48-wide8.v1",
+        status="FAIL_OR_INCOMPLETE",source=G.SOURCE,images=None,profiles={},phases=[],
+        expected_populations=None,actual_total_native_case_processes=None,actual_cycles=None,
+        actual_snapshots=None,actual_public_fields=None,actual_frames=None,
+        historical_reference_reexecuted=False,Torch_executed=False,
+        compiler_or_linker_executed_here=False,original_Adam16_gate_unchanged=True,
+        old_image_qualification_inherited=False,original14_qualified=False,qualification="HOLD")
+    inputs=G.Inputs();serial=0;code=1
+    def checkpoint():
+        nonlocal serial
+        G.save(output/"progress"/f"{serial:03d}.json",report);serial+=1
+    try:
+        contract_raw=inputs.read(HERE/"contract.json")
+        G.need(G.identity(contract_raw)["sha256"]==a.contract_sha256,"complete externally pinned application contract")
+        c=G.decode(contract_raw)
+        G.need(c["schema"]=="heptatorch.wide3870.public48-wide8.application-contract.v1"
+               and c["source"]==G.SOURCE and c["execution_enabled"] is True,
+               "explicit current application activation")
+        for name,pin in c["local_inputs"].items():inputs.read(G.relative(HERE,name),pin)
+        n=c["native_producer"];where=G.relative(producer,n["namespace"])
+        native_raw=inputs.read(where/"contract.json",n["contract"]);native=G.decode(native_raw)
+        G.need(native["native_execution_enabled"] is True and native["candidate"]==G.SOURCE,
+               "current independent native contract is active")
+        C=G.module(where/"common.py","wide3870_outer_native_helpers",native["local_inputs"]["common.py"])
+        fixed=C.bind_inputs(base,native)
+        S=fixed.module(where/"source.py","wide3870_original_outer_receipts",native["local_inputs"]["source.py"])
+        original,P=S.originals(fixed,base,native)
+        G.need(G.identity(inputs.read(HERE/"basis-supervisor.py"))==c["basis_supervisor"],
+               "complete original PID/incarnation/EOF supervisor retained")
+        outer=G.context()
+        G.need(set(outer)==set(c["context_keys"]) and outer["GITHUB_REPOSITORY"]=="TrillionniumFoundation/HeptaTorch",
+               "complete current official outer context")
+        G.save(output/"outer-context.json",dict(schema="heptatorch.wide3870.application-outer-context.v1",context=outer))
+        report["actual_outer_context"]=outer
+        report["expected_populations"]=c["expected_populations"]
+        report["contract"]=G.identity(contract_raw)
+        checkpoint()
+        def command(label,argv):
+            directory=output/"processes"/label;directory.mkdir(parents=True,exist_ok=False)
+            row=dict(label=label,status="STARTED",argv=argv,cwd=str(producer),timeout_seconds=1800,
+                     terminal=None,complete_failure=None)
+            report["phases"].append(row);checkpoint()
+            passed=False
+            try:
+                receipt=P.execute(argv,directory,1800,cwd=producer)
+                row["terminal"]=receipt
+                G.need(receipt["argv"]==argv and receipt["timeout_seconds"]==1800,
+                       "actual original complete child invocation")
+                original.check_receipt(receipt,directory)
+                row["status"]="PASS";passed=True
+            except BaseException:
+                row["status"]="FAIL";row["complete_failure"]=traceback.format_exc()
+                if (directory/"runner.json").is_file():
+                    row["terminal"]=G.decode(G.read(directory/"runner.json")[0])
+                G.save(directory/"controller-failure.json",dict(complete_traceback=row["complete_failure"]))
+            finally:
+                if row["terminal"] is not None:
+                    for stream in ("stdout","stderr"):
+                        path=directory/("runner."+stream)
+                        if path.is_file():
+                            data,_=G.read(path)
+                            G.need(G.identity(data)==dict(bytes=row["terminal"][stream+"_bytes"],
+                                   sha256=row["terminal"][stream+"_sha256"]),"whole actual child stream")
+                checkpoint()
+            return passed
+        source_out=output/"source-admission"
+        G.need(command("source",[sys.executable,"-I","-S","-B",str(HERE/"check_source.py"),
+                   "--output",str(source_out)]),"complete current application source admission")
+        reference_out=output/"historical-reference"
+        G.need(command("reference-restoration",[sys.executable,"-I","-S","-B",str(HERE/"reference.py"),
+                   "--historical-root",str(historical),"--output",str(reference_out)]),
+                   "every original historical archive member verified before any native use")
+        reference_raw=inputs.read(reference_out/"report.json");reference=G.decode(reference_raw)
+        G.need(reference["status"]=="PASS_COMPLETE_HISTORICAL_REFERENCE_BYTES_AND_SOURCE_ONLY"
+               and reference["Torch_executed"] is False and reference["current_native_executed"] is False,
+               "complete original reference is preserved historical observation only")
+        binding_out=output/"image-admission"
+        G.need(command("image-admission",[sys.executable,"-I","-S","-B",str(HERE/"build_admission.py"),
+                   "--producer-root",str(producer),"--gate-root",str(gate),"--base",str(base),
+                   "--upstream",str(upstream),"--context",str(output/"outer-context.json"),"--output",str(binding_out)]),
+                   "same current double-cold source/toolchain and complete image evidence")
+        binding_path=binding_out/"report.json"
+        binding_raw=inputs.read(binding_path);binding=G.decode(binding_raw);binding_pin=G.identity(binding_raw)
+        G.need(binding["status"]=="PASS_CURRENT3870_COMPLETE_SOURCE_TOOL_AND_DOUBLE_COLD_BINDING_ONLY"
+               and binding["source"]==G.SOURCE and binding["native_producer_contract"]==n["contract"],
+               "entire current actual image admission")
+        report.update(images=binding["images"],complete_image_binding=binding_pin,
+                      complete_reference_restoration=G.identity(reference_raw))
+        for side in ("a","b"):
+            report["profiles"][side]={}
+            for profile in ("public48","wide8"):
+                wanted=c["profiles"][profile];target=output/side/profile;target.mkdir(parents=True)
+                result=dict(status="FAIL_OR_INCOMPLETE",image_side=side,profile=profile,
+                    native_wrapper_attempted=False,pure_comparison_attempted=False,
+                    native_resource_report=None,complete_native_report=None,
+                    complete_comparison=None,actual_counts=None,qualification="HOLD")
+                report["profiles"][side][profile]=result;checkpoint()
+                try:
+                    native_out=target/"observed"
+                    result["native_wrapper_attempted"]=True
+                    native_ok=command(side+"/"+profile+"/native",[
+                        sys.executable,"-I","-S","-B",str(HERE/"observe_resource.py"),
+                        "--binding",str(binding_path),"--binding-sha256",binding_pin["sha256"],
+                        "--profile",profile,"--side",side,"--repository",str(producer),"--output",str(native_out)])
+                    if (native_out/"report.json").is_file():
+                        nr=inputs.read(native_out/"report.json");observed=G.decode(nr)
+                        result["native_resource_report"]=G.identity(nr)
+                        result["actual_native_resource_status"]=observed["status"]
+                    else:observed=None
+                    raw_native_path=native_out/"native/report.json"
+                    if raw_native_path.is_file():
+                        actual_raw=inputs.read(raw_native_path);actual=G.decode(actual_raw)
+                        result["complete_native_report"]=G.identity(actual_raw)
+                        result["actual_native_status"]=actual["status"]
+                        result["actual_native_failed_cases"]=actual.get("failed_cases")
+                        result["actual_native_case_processes"]=actual.get("native_case_processes_actual")
+                        qualification=target/"qualification"
+                        ref=reference["complete_references"][profile]
+                        G.need(ref["identity"]==wanted["reference"],"entire original fixed reference for exact comparison")
+                        inputs.read(Path(ref["path"]),wanted["reference"])
+                        result["pure_comparison_attempted"]=True
+                        pure_ok=command(side+"/"+profile+"/pure",[
+                            sys.executable,"-I","-S","-B",str(HERE/profile/"compare_component.py"),
+                            "--native",str(native_out/"native"),"--reference",ref["path"],"--output",str(qualification)])
+                        if (qualification/"report.json").is_file():
+                            qr=inputs.read(qualification/"report.json");q=G.decode(qr)
+                            result["complete_comparison"]=G.identity(qr)
+                            result["actual_comparison_status"]=q["status"]
+                            result["actual_differences"]=q["differences"]
+                            if native_ok and pure_ok:
+                                G.need(observed is not None and observed["status"]=="PASS_RESOURCE_OBSERVED_PUBLIC_NATIVE_ONLY",
+                                       "complete original sampled resource predicates")
+                                G.need(q["status"]=="PASS_EXACT_FROZEN_PUBLIC12_FIELDS" and q["difference_count"]==0
+                                       and q["differences"]==[] and q["all_inputs_unchanged"] is True
+                                       and q["reference"]==wanted["reference"]
+                                       and q["native"]==G.identity(actual_raw)
+                                       and q["audit"]==dict(process_attempts=0,Torch_import_attempts=0),
+                                       "all original exact public fields and pure replay")
+                                G.need((q["cases"],q["cycles"],q["snapshots"],q["fields"],q["frames"])==
+                                       (wanted["case_count"],wanted["cycle_count"],wanted["snapshot_count"],
+                                        wanted["snapshot_count"]*12,wanted["frame_count"])
+                                       and q["negative_controls"]==c["original_comparator_negative_controls"]
+                                       and q["is_view_and_storage_hex_qualification"] is False
+                                       and q["original14_qualified"] is False,
+                                       "complete original population, controls and twelve-field scope")
+                                result.update(status="PASS_COMPLETE_CURRENT_IMAGE_PUBLIC_SCOPE",
+                                    actual_counts={k:q[k] for k in ("cases","cycles","snapshots","fields","frames")},
+                                    qualification="EXACT_ORIGINAL_PUBLIC12_FIELDS_WITH_ARCHIVED14")
+                        else:result["comparison_report_state"]="MISSING_AFTER_ACTUAL_ATTEMPT"
+                    else:result["pure_comparison_state"]="NOT_ATTEMPTED_NO_NATIVE_REPORT"
+                except BaseException:
+                    result["complete_failure"]=traceback.format_exc()
+                finally:
+                    G.save(target/"result.json",result);checkpoint()
+        B=G.module(HERE/"build_admission.py","wide3870_final_whole_cold_rebind",c["local_inputs"]["build_admission.py"])
+        final_binding=B.admit(producer,gate,base,upstream,outer,c)
+        initial_binding=dict(binding);initial_binding.pop("outer_context_input")
+        G.need(final_binding==initial_binding,"all complete current build inputs/custody unchanged through all applications")
+        report["complete_final_source_inputs"]=fixed.finish()
+        report["complete_application_inputs"]=inputs.finish()
+        successes=[x for side in report["profiles"].values() for x in side.values()]
+        complete=len(successes)==4 and all(x["status"]=="PASS_COMPLETE_CURRENT_IMAGE_PUBLIC_SCOPE" for x in successes)
+        if complete:
+            totals={k:sum(x["actual_counts"][k] for x in successes) for k in ("cases","cycles","snapshots","fields","frames")}
+            G.need(totals==c["expected_populations"]["both_images"],"actual complete populations equal both frozen plans")
+            report.update(status="PASS_CURRENT3870_ORIGINAL48_AND8_ON_BOTH_COLD_IMAGES",
+                actual_total_native_case_processes=totals["cases"],actual_cycles=totals["cycles"],
+                actual_snapshots=totals["snapshots"],actual_public_fields=totals["fields"],
+                actual_frames=totals["frames"],all_inputs_unchanged=True,
+                qualification="EXACT_ORIGINAL_PUBLIC12_FIELDS_WITH_ARCHIVED14")
+            code=0
+    except BaseException:
+        report["complete_failure"]=traceback.format_exc()
+    finally:
+        G.save(output/"report.json",report)
+        print(json.dumps({k:report.get(k) for k in ("schema","status","source","actual_total_native_case_processes",
+              "actual_cycles","actual_snapshots","actual_public_fields","actual_frames","qualification","complete_failure")},sort_keys=True),flush=True)
+    return code
+if __name__=="__main__":raise SystemExit(main())
