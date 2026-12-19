@@ -248,7 +248,108 @@ def metadata(contract, run, jobs, artifacts, artifact):
         original_attempt=1,complete_original_steps=job["steps"],
         complete_original_artifact=artifact,complete_original_artifacts=artifacts)
 
-def select(contract, rows):
+def selection_diagnostic(D, contract, table, selected, historical, output, bounds):
+    zipped=parse(stable(output/"complete-ZIP-readback.json")[0])
+    manifest_pin=zipped["complete_members"]["complete-archive.json"]["identity"]
+    chosen=[dict(path=name,identity=table[name]["identity"]) for name in sorted(selected)]
+    plan=dict(schema="heptatorch.original94.complete-selection-diagnostic.v1",
+        status="ORIGINAL_SELECTION_BOUND_FAILURE_PRESERVED",
+        original_run=contract["run_id"],original_job=contract["job_id"],
+        original_head=contract["run_head"],original_artifact=contract["artifact_id"],
+        whole_original_ZIP=contract["zip"],whole_original_gzip=contract["gzip"],
+        complete_original_inventory_identity=manifest_pin,
+        complete_original_archive_member_count=contract["complete_original_file_count"],
+        chosen_files=chosen,chosen_file_count=len(chosen),
+        chosen_total_bytes=sum(row["identity"]["bytes"] for row in chosen),
+        chosen_maximum_member_bytes=max((row["identity"]["bytes"] for row in chosen),default=0),
+        oversized_members=[row for row in chosen
+            if row["identity"]["bytes"]>contract["limits"]["maximum_original_member_bytes"]],
+        complete_bounds=bounds,failed_bounds=sorted(key for key,value in bounds.items() if not value),
+        required_original_members=contract["required_original_members"],
+        complete_additional_original_selection=contract["additional_original_selection"],
+        complete_historical_report_matches=historical,unchanged_limits=contract["limits"],
+        original_selection_unchanged=True,original_inventory_bound_by_fixed_ZIP=True,
+        original_inventory_identity_previously_known=False,complete_TAR_received=False,
+        original_report_bodies_received=False,official_after_received=False,
+        native_executed=False,Torch_executed=False,compiler_executed=False,
+        archived_code_executed=False,original_qualification_recomputed=False,qualification="HOLD")
+    plan_pin=dump(output/"complete-selection-diagnostic.json",plan)
+    print(json.dumps(dict(status="ORIGINAL94_SELECTION_BOUND_FAILURE_DIAGNOSTIC",
+        complete_selection_diagnostic=plan_pin,complete_original_inventory=manifest_pin,
+        chosen_file_count=plan["chosen_file_count"],chosen_total_bytes=plan["chosen_total_bytes"],
+        chosen_maximum_member_bytes=plan["chosen_maximum_member_bytes"],
+        failed_bounds=plan["failed_bounds"],complete_bounds=bounds,
+        unchanged_limits=contract["limits"],original_failure_preserved=True,
+        complete_TAR_received=False,original_report_bodies_received=False,qualification="HOLD"),
+        sort_keys=True,separators=(",",":"),allow_nan=False),flush=True)
+    expected={"complete-original-archive.json":manifest_pin,
+              "complete-selection-diagnostic.json":plan_pin}
+    files,total,encoded=[],0,0
+    limits=contract["limits"]
+    for name,pin0 in expected.items():
+        raw,physical=stable(output/name,pin0)
+        need(len(raw)<=limits["maximum_manifest_bytes"]
+             and len(raw)<=limits["maximum_original_member_bytes"],
+             "whole diagnostic metadata within unchanged manifest and single-file bounds")
+        parts=[]
+        for index,start in enumerate(range(0,max(1,len(raw)),limits["maximum_part_bytes"])):
+            value=raw[start:start+limits["maximum_part_bytes"]]
+            need(len(value)<=limits["maximum_original_stream_bytes"],
+                 "unchanged original diagnostic stream extent")
+            member="original94-selection-diagnostic/"+name+"/part-"+("%04d"%index)+".bin"
+            chunks=D.binary_chunks(member,value,"original94-complete-selection-diagnostic-byte-part")
+            chars=sum(len(chunk["encoded"]) for chunk in chunks)
+            need(chunks and all(len(chunk["encoded"])<=limits["chunk_characters"] for chunk in chunks),
+                 "unchanged original complete diagnostic chunk extent")
+            parts.append(dict(index=index,start=start,end=start+len(value),member=member,
+                identity=identity(value),compressed_identity=chunks[0]["compressed_identity"],
+                chunk_count=len(chunks),encoded_characters=chars))
+            encoded+=chars
+        total+=len(raw)
+        files.append(dict(path=name,identity=identity(raw),
+            physical={key:str(value) for key,value in physical.items()},parts=parts))
+    inventory=dict(schema="heptatorch.original94.complete-selection-diagnostic-export.v1",
+        status="COMPLETE_ORIGINAL_MANIFEST_AND_SELECTION_DIAGNOSTIC",
+        original_run=contract["run_id"],original_job=contract["job_id"],
+        original_head=contract["run_head"],original_artifact=contract["artifact_id"],
+        whole_original_ZIP=contract["zip"],whole_original_gzip=contract["gzip"],
+        whole_original_inventory=manifest_pin,files=files,file_count=len(files),
+        complete_bytes=total,encoded_characters=encoded,unchanged_limits=limits,
+        original_failed_bound_preserved=True,complete_TAR_received=False,
+        original_report_bodies_received=False,native_executed=False,Torch_executed=False,
+        compiler_executed=False,archived_code_executed=False,qualification="HOLD")
+    dump(output/"complete-selection-diagnostic-export.json",inventory)
+    inventory_raw,_=stable(output/"complete-selection-diagnostic-export.json")
+    need(len(inventory_raw)<=limits["maximum_part_bytes"]
+         and total+len(inventory_raw)<=limits["maximum_total_export_bytes"]
+         and encoded<=limits["maximum_encoded_characters"],
+         "entire diagnostic transport planned within unchanged bounds before any payload emission")
+    print(json.dumps(inventory,sort_keys=True,separators=(",",":"),allow_nan=False),flush=True)
+    emitted=0
+    for record in files:
+        raw,physical=stable(output/record["path"],record["identity"])
+        need({key:str(value) for key,value in physical.items()}==record["physical"],
+             "same whole original diagnostic file before emission")
+        cursor=0
+        for part in record["parts"]:
+            value=raw[part["start"]:part["end"]]
+            need(part["start"]==cursor and identity(value)==part["identity"],
+                 "complete contiguous original diagnostic byte intervals")
+            chunks=D.binary_chunks(part["member"],value,"original94-complete-selection-diagnostic-byte-part")
+            need(len(chunks)==part["chunk_count"]
+                 and chunks[0]["compressed_identity"]==part["compressed_identity"]
+                 and sum(len(chunk["encoded"]) for chunk in chunks)==part["encoded_characters"],
+                 "complete original diagnostic compressed bytes and chunks unchanged")
+            for chunk in chunks:
+                print(json.dumps(chunk,sort_keys=True,separators=(",",":"),allow_nan=False),flush=True)
+                emitted+=len(chunk["encoded"])
+            cursor=part["end"]
+        need(cursor==len(raw) and stable(output/record["path"],record["identity"])==(raw,physical),
+             "whole original diagnostic file unchanged through physical EOF")
+    need(emitted==encoded,"complete original diagnostic encoded extent")
+    return inventory
+
+def select(contract, rows, D, output):
     table={row["path"]:row for row in rows}
     selected=set(contract["required_original_members"])
     need(selected<=set(table),"all complete original application and child reports exist")
@@ -264,6 +365,11 @@ def select(contract, rows):
         historical[role]=matches
         selected.update(matches)
     limits=contract["limits"]
+    bounds=dict(selected_file_count=len(selected)<=limits["maximum_selected_file_count"],
+        original_member_bytes=all(table[name]["identity"]["bytes"]<=limits["maximum_original_member_bytes"] for name in selected),
+        selected_original_bytes=sum(table[name]["identity"]["bytes"] for name in selected)<=limits["maximum_selected_original_bytes"])
+    if not all(bounds.values()):
+        selection_diagnostic(D,contract,table,selected,historical,output,bounds)
     need(len(selected)<=limits["maximum_selected_file_count"]
          and all(table[n]["identity"]["bytes"]<=limits["maximum_original_member_bytes"] for n in selected)
          and sum(table[n]["identity"]["bytes"] for n in selected)<=limits["maximum_selected_original_bytes"],
@@ -386,7 +492,7 @@ def cross_bind_reports(contract, output, proof):
         original_qualifier_executed=False,original_bounded_qualification=join["application_qualification"],
         original_Torch_repeated=False,native_executed=False,Torch_executed=False,qualification="HOLD")
 
-def archive(Z,A,contract,zip_path,cache,output):
+def archive(Z,A,D,contract,zip_path,cache,output):
     raw,_=stable(zip_path,contract["zip"])
     zipped=Z.whole_zip(raw,contract["zip_members"],{"complete-evidence.tar.gz":contract["gzip"]},
                        contract["limits"]["maximum_outer_member_bytes"],cache/"ZIP")
@@ -420,7 +526,8 @@ def archive(Z,A,contract,zip_path,cache,output):
     for name,pin0 in contract["original_report_pins"].items():
         need(name in table and table[name]["identity"]==pin0,
              "every full original94 report independently pinned by complete official log")
-    selected,historical=select(contract,rows)
+    write(output/"complete-original-archive.json",manifest_raw)
+    selected,historical=select(contract,rows,D,output)
     tar=A.materialize_and_receive(Z,inventory,outer/"complete-evidence.tar.gz",contract["gzip"],
                                   contract["complete_original_file_count"],selected,cache,output/"selected")
     selected_readback={}
@@ -431,7 +538,6 @@ def archive(Z,A,contract,zip_path,cache,output):
         selected_readback[name]=dict(identity=identity(value),
             current_transport_physical={k:str(v) for k,v in physical.items()},
             entire_original_TAR_member_bytes_equal=True)
-    write(output/"complete-original-archive.json",manifest_raw)
     dump(output/"complete-TAR-readback.json",tar)
     dump(output/"complete-selected-file-readback.json",selected_readback)
     dump(output/"complete-original-source-bindings.json",dict(
@@ -557,7 +663,7 @@ def main():
         before,before_proof=official(D,contract,token,output/"official/before")
         zip_path=cache/"complete-original.zip"
         D.download(contract,token,zip_path)
-        selected,zipped,tar=archive(Z,A,contract,zip_path,cache,output)
+        selected,zipped,tar=archive(Z,A,D,contract,zip_path,cache,output)
         after,after_proof=official(D,contract,token,output/"official/after")
         need(before==after and before_proof==after_proof,
              "all complete original official metadata unchanged across actual receipt")
