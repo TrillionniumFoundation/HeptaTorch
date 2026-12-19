@@ -1,0 +1,13 @@
+# Original3908 complete native report recovery
+
+This read-only workflow recovers artifact 17330789273 from failed native run 50541854499, attempt 1, head 70104e04014a1e7523b84389d7058629495dc709. The original export failure remains a failure. No compiler, linker, application, Torch or archived program is executed.
+
+The already received complete export plan contains 85 reports, 114 original UTF-8 streams, 33,665,062 raw bytes and 6,714,624 base64 characters before the index. Consecutive whole-file windows cover ordinals 0–19, 20–67 and 68–84 exactly once. Their original encoded totals are 3,085,004, 3,041,288 and 588,332. Each keeps the original 4 MiB encoded cap. Additional stricter allocations are 3 MiB for original reports and 1 MiB for new proof and inventory. Actual complete counts are measured before emission; any over-budget window fails with its proposed full inventory retained.
+
+Each window verifies the whole fixed ZIP and all three members, strict gzip CRC/ISIZE/EOF, then every one of the 3,480 original TAR files. The original parser checks exact PAX/header bytes, modes, every payload SHA, order, alignment, final zero padding and EOF. Original payload bytes total 586,145,026; the exact metadata-derived TAR extent is 590,919,680. Only the selected whole reports are extracted. Current extracted physical records are explicitly separate from original physical metadata.
+
+The two original metadata files are complete fixed source inputs and must equal the ZIP members byte for byte; their already received bytes are referenced instead of printed repeatedly. All new proof files, including the entire 3,480-row TAR readback, are exported. Original report ranges, raw and compressed hashes, level-9 zlib bytes, encoded counts, roles and twelve-field chunks remain exact. Empty reports keep a complete nonempty zlib stream.
+
+Three matrix jobs run sequentially with fail-fast false. CPython 3.12.3 uses -I -S -B. Every complete source input is pinned. Receive and export are separate steps; export and artifact preservation run with always(). The uploaded artifact contains the full selected/proof/attempted-output tree. The original ZIP remains unchanged at artifact 17330789273; temporary ZIP/gzip/TAR cache is not uploaded again. Failure or cancellation never promotes qualification. Cancellation can prevent upload; absent windows remain unreceived.
+
+This is source preparation only. No Python, original report payload, original ZIP/gzip/TAR, native or Torch has been executed or decoded by this preparation. Actual transport still requires independent source, process, ELF, stack and numerical qualification.
