@@ -24,10 +24,6 @@
     "receive": {
       "runs-on": "ubuntu-24.04",
       "timeout-minutes": 30,
-      "env": {
-        "BOOL25_RECEIVE_OUTPUT": "${{ runner.temp }}/bool25-complete-application-report-receive",
-        "BOOL25_RECEIVE_CACHE": "${{ runner.temp }}/bool25-complete-application-report-cache"
-      },
       "steps": [
         {
           "name": "Checkout the exact immutable Bool25 application report receiver",
@@ -48,14 +44,20 @@
           "name": "Read the fixed original ZIP XZ PAX and complete application reports",
           "id": "receive",
           "env": {
-            "GH_TOKEN": "${{ github.token }}"
+            "GH_TOKEN": "${{ github.token }}",
+            "BOOL25_RECEIVE_OUTPUT": "${{ runner.temp }}/bool25-complete-application-report-receive",
+            "BOOL25_RECEIVE_CACHE": "${{ runner.temp }}/bool25-complete-application-report-cache"
           },
           "run": "set -euo pipefail\nulimit -s 8192\npython3.12 -I -S -B tools/bool25_application_archive_receive_v1/receive.py --source-lock-sha256 1377ec7baa0ed99e068d7bd01dce38070aba80d830e4bc3e6f208df6f00b218d --output \"$BOOL25_RECEIVE_OUTPUT\" --cache \"$BOOL25_RECEIVE_CACHE\"\n"
         },
         {
           "name": "Retain exact receiver workflow context and any original failure",
           "if": "always()",
-          "run": "python3.12 -I -S -B - <<'PY'\nimport json,os\nfrom pathlib import Path\nroot=Path(os.environ[\"BOOL25_RECEIVE_OUTPUT\"])\nroot.mkdir(parents=True,exist_ok=True)\nvalue=dict(schema=\"heptatorch.bool25.application-report-receiver.workflow-context.v1\",official_context={k:os.environ[k] for k in (\"GITHUB_REPOSITORY\",\"GITHUB_SHA\",\"GITHUB_REF\",\"GITHUB_RUN_ID\",\"GITHUB_RUN_ATTEMPT\",\"GITHUB_JOB\",\"GITHUB_WORKFLOW_REF\")},result_exists=(root/\"result.json\").is_file(),archived_code_executed=False,native_executed=False,Torch_executed=False,qualification=\"HOLD\")\nwith (root/\"workflow-context.json\").open(\"x\") as stream:\n    stream.write(json.dumps(value,sort_keys=True,indent=2)+\"\\n\")\nPY\n"
+          "run": "python3.12 -I -S -B - <<'PY'\nimport json,os\nfrom pathlib import Path\nroot=Path(os.environ[\"BOOL25_RECEIVE_OUTPUT\"])\nroot.mkdir(parents=True,exist_ok=True)\nvalue=dict(schema=\"heptatorch.bool25.application-report-receiver.workflow-context.v1\",official_context={k:os.environ[k] for k in (\"GITHUB_REPOSITORY\",\"GITHUB_SHA\",\"GITHUB_REF\",\"GITHUB_RUN_ID\",\"GITHUB_RUN_ATTEMPT\",\"GITHUB_JOB\",\"GITHUB_WORKFLOW_REF\")},result_exists=(root/\"result.json\").is_file(),archived_code_executed=False,native_executed=False,Torch_executed=False,qualification=\"HOLD\")\nwith (root/\"workflow-context.json\").open(\"x\") as stream:\n    stream.write(json.dumps(value,sort_keys=True,indent=2)+\"\\n\")\nPY\n",
+          "env": {
+            "BOOL25_RECEIVE_OUTPUT": "${{ runner.temp }}/bool25-complete-application-report-receive",
+            "BOOL25_RECEIVE_CACHE": "${{ runner.temp }}/bool25-complete-application-report-cache"
+          }
         },
         {
           "name": "Preserve all whole received reports source proofs and failure evidence",
