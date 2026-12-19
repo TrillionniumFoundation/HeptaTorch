@@ -1425,3 +1425,15 @@ combined-core3692-source: weighted-rmsprop-saved3595-source
 	python3 -I -S -B tools/current_runtime/combined_core3692_v6/source-package/compose.py \
 	  --parent "$(WEIGHTED_RMSPROP_SAVED3595_SOURCE_OUTPUT)/aggregate.hepta" \
 	  --output "$(COMBINED_CORE3692_SOURCE_OUTPUT)"
+
+# Join the MSE reduction and Adam default-step fixes under the original source gates.
+COMBINED_CORE3700_SOURCE_OUTPUT ?= build/combined-core3700-source
+.PHONY: combined-core3700-source
+combined-core3700-source: combined-core3692-source
+	python3 -I -S -B tools/current_runtime/combined_core3700_v2/source-package/compose.py \
+	  --parent "$(WEIGHTED_RMSPROP_SAVED3595_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --actual-parent "$(COMBINED_CORE3692_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --basis-package "$(CURDIR)/tools/current_runtime/combined_core3692_v6/native-package" \
+	  --adam-package "$(CURDIR)/tools/current_runtime/adam_default_step3695_v1/source-package" \
+	  --mse-package "$(CURDIR)/tools/current_runtime/mse_sum_order3697_v1/source" \
+	  --output "$(COMBINED_CORE3700_SOURCE_OUTPUT)"
