@@ -1,0 +1,185 @@
+{
+  "schema": "heptatorch.lossless-json-array-sink.derivation.v1",
+  "status": "SOURCE_DERIVED_ONLY",
+  "original": {
+    "bytes": 2852,
+    "sha256": "92b2851d6a877f5e55fd29c3b85531446cebe5f1f46e0d0dc649788be73f7212"
+  },
+  "current": {
+    "bytes": 6037,
+    "sha256": "9417faee6623bbeef30447eeba26d773987442102ee4768232248bb8e5521e91"
+  },
+  "complete_edits": [
+    {
+      "label": "new explicitly scoped entry",
+      "at": 0,
+      "before": "function parseLargeLosslessJson(text){",
+      "after": "function parseLosslessJsonWithArraySink(text, options, onElement){",
+      "original": {
+        "bytes": 2852,
+        "sha256": "92b2851d6a877f5e55fd29c3b85531446cebe5f1f46e0d0dc649788be73f7212"
+      },
+      "current": {
+        "bytes": 2880,
+        "sha256": "5c0e4a333f3ce30beb26c8bb36f55cfeaa8ac78526009170688794d027a3b459"
+      }
+    },
+    {
+      "label": "explicit input, element, selector and callback contract",
+      "at": 67,
+      "before": " if(typeof text!==\"string\")throw Error(\"complete JSON text required\");",
+      "after": " if(typeof text!==\"string\")throw Error(\"complete JSON text required\");\n if(!options||!Array.isArray(options.arrayPaths)||options.arrayPaths.length<1||options.arrayPaths.length>64)throw Error(\"one to64 explicit array paths required\");\n const maximumInputCharacters=options.maximumInputCharacters,maximumElementCharacters=options.maximumElementCharacters;\n if(!Number.isSafeInteger(maximumInputCharacters)||maximumInputCharacters<1||text.length>maximumInputCharacters)throw Error(\"complete input character bound\");\n if(!Number.isSafeInteger(maximumElementCharacters)||maximumElementCharacters<1||maximumElementCharacters>maximumInputCharacters)throw Error(\"explicit element character bound\");\n if(typeof onElement!==\"function\")throw Error(\"synchronous element reviewer required\");\n const selected=new Map(),streamedArrays=[];let selectedElements=0,largestElement=0,activeElement=null;\n const validPart=x=>typeof x===\"string\"||(Number.isSafeInteger(x)&&x>=0);\n for(const path of options.arrayPaths){\n  if(!Array.isArray(path)||path.length>512||!path.every(validPart))throw Error(\"typed JSON array path required\");\n  const key=JSON.stringify(path);if(selected.has(key))throw Error(\"duplicate selected array path\");\n  for(const previous of selected.values()){const n=Math.min(previous.path.length,path.length);if(previous.path.slice(0,n).every((v,i)=>v===path[i]))throw Error(\"selected array paths must not overlap\");}\n  selected.set(key,{path:path.slice(),seen:false});\n }\n function bound(){if(activeElement&&at-activeElement.start>maximumElementCharacters)fail(\"selected array element character bound\");}",
+      "original": {
+        "bytes": 2880,
+        "sha256": "5c0e4a333f3ce30beb26c8bb36f55cfeaa8ac78526009170688794d027a3b459"
+      },
+      "current": {
+        "bytes": 4411,
+        "sha256": "4264a44abf50fe3fd86de99d365299e67b2524a56b2c70014bc5ff97646f5765"
+      }
+    },
+    {
+      "label": "preserve whitespace grammar with per-element bound",
+      "at": 1917,
+      "before": "function space(){while(at<n){const c=text.charCodeAt(at);if(c===32||c===9||c===10||c===13)at++;else break;}}",
+      "after": "function space(){while(at<n){const c=text.charCodeAt(at);if(c===32||c===9||c===10||c===13)at++;else break;}bound();}",
+      "original": {
+        "bytes": 4411,
+        "sha256": "4264a44abf50fe3fd86de99d365299e67b2524a56b2c70014bc5ff97646f5765"
+      },
+      "current": {
+        "bytes": 4419,
+        "sha256": "fe98032b55954b4692a4ba7da30d433c920899f9821b3ca22c9f6a12842e95a9"
+      }
+    },
+    {
+      "label": "bound complete strings before materializing",
+      "at": 2325,
+      "before": "at=end+1;try{return JSON.parse(text.slice(start,at));}",
+      "after": "at=end+1;bound();try{return JSON.parse(text.slice(start,at));}",
+      "original": {
+        "bytes": 4419,
+        "sha256": "fe98032b55954b4692a4ba7da30d433c920899f9821b3ca22c9f6a12842e95a9"
+      },
+      "current": {
+        "bytes": 4427,
+        "sha256": "eea6abb6ede5a9f15e219046ced4d6e56640bb00f735578c73cff67910eade4e"
+      }
+    },
+    {
+      "label": "retain structural recursion with typed path",
+      "at": 2435,
+      "before": "function value(depth){",
+      "after": "function value(depth,path){",
+      "original": {
+        "bytes": 4427,
+        "sha256": "eea6abb6ede5a9f15e219046ced4d6e56640bb00f735578c73cff67910eade4e"
+      },
+      "current": {
+        "bytes": 4432,
+        "sha256": "da82223805c265dbfc47cac3790d0d8e817008002fdbbdd499264706f7af6e27"
+      }
+    },
+    {
+      "label": "selected path type binding",
+      "at": 2549,
+      "before": "space();tokens++;const c=text[at];",
+      "after": "space();tokens++;const c=text[at];const selectedHere=path===null?undefined:selected.get(JSON.stringify(path));if(selectedHere&&c!==\"[\")fail(\"selected path must name an array\");",
+      "original": {
+        "bytes": 4432,
+        "sha256": "da82223805c265dbfc47cac3790d0d8e817008002fdbbdd499264706f7af6e27"
+      },
+      "current": {
+        "bytes": 4574,
+        "sha256": "e6bf5516dfad10b2638adbaeea16373e05e3d9127f5e1ec9096efd82d2fdc7b8"
+      }
+    },
+    {
+      "label": "object path propagation; original duplicate-key check unchanged",
+      "at": 3027,
+      "before": "obj[key]=value(depth+1);",
+      "after": "obj[key]=value(depth+1,path===null?null:path.concat([key]));",
+      "original": {
+        "bytes": 4574,
+        "sha256": "e6bf5516dfad10b2638adbaeea16373e05e3d9127f5e1ec9096efd82d2fdc7b8"
+      },
+      "current": {
+        "bytes": 4610,
+        "sha256": "9a3de555d1f47323fae5effefd83ed3668a097a7105329f694795d32575e446d"
+      }
+    },
+    {
+      "label": "consume every selected element without retaining the selected array",
+      "at": 3189,
+      "before": "  if(c===\"[\"){at++;space();const arr=[];if(text[at]===\"]\"){at++;return arr;}while(true){arr.push(value(depth+1));space();const d=text[at++];if(d===\"]\")return arr;if(d!==\",\")fail(\"JSON array separator required\");}}",
+      "after": "  if(c===\"[\"){\n   const begin=at;at++;space();\n   if(selectedHere){\n    if(selectedHere.seen)fail(\"selected array encountered twice\");selectedHere.seen=true;\n    let count=0;\n    if(text[at]!==\"]\"){\n     while(true){\n      space();const start=at;activeElement={start};\n      const element=value(depth+1,null);bound();const end=at;\n      const context={array_path:path.slice(),index:count,start_character:start,end_character:end,element_characters:end-start};\n      const returned=onElement(element,context);\n      if(returned!==undefined)fail(\"array reviewer must finish synchronously and return undefined\");\n      activeElement=null;selectedElements++;largestElement=Math.max(largestElement,end-start);count++;\n      space();const d=text[at++];if(d===\"]\")break;if(d!==\",\")fail(\"JSON array separator required\");\n     }\n    }else at++;\n    streamedArrays.push({path:path.slice(),elements:count,start_character:begin,end_character:at,complete_array_characters:at-begin});\n    return null;\n   }\n   const arr=[];if(text[at]===\"]\"){at++;return arr;}\n   while(true){arr.push(value(depth+1,path===null?null:path.concat([arr.length])));space();const d=text[at++];if(d===\"]\")return arr;if(d!==\",\")fail(\"JSON array separator required\");}\n  }",
+      "original": {
+        "bytes": 4610,
+        "sha256": "9a3de555d1f47323fae5effefd83ed3668a097a7105329f694795d32575e446d"
+      },
+      "current": {
+        "bytes": 5628,
+        "sha256": "72205a266617f434b12ca2895a382ca25de976fb861cc6e20ce7502739866a61"
+      }
+    },
+    {
+      "label": "bound number token before numeric conversion",
+      "at": 4657,
+      "before": "const raw=m[0];at=number.lastIndex;",
+      "after": "const raw=m[0];at=number.lastIndex;bound();",
+      "original": {
+        "bytes": 5628,
+        "sha256": "72205a266617f434b12ca2895a382ca25de976fb861cc6e20ce7502739866a61"
+      },
+      "current": {
+        "bytes": 5636,
+        "sha256": "7cf31210e44bc58bff56b9238be54bb2c142744e0918224c7024a2c6297af6e4"
+      }
+    },
+    {
+      "label": "complete original EOF plus every explicit selector consumed",
+      "at": 5180,
+      "before": " const result=value(0);space();if(at!==n)fail(\"extra JSON data\");",
+      "after": " const result=value(0,[]);space();if(at!==n)fail(\"extra JSON data\");\n for(const row of selected.values())if(!row.seen)fail(\"selected array path not present\");\n const sink={schema:\"heptatorch.lossless-json-array-sink.v1\",complete_original_value_materialized:false,selected_arrays_replaced_with_null:true,selected_elements_retained_by_parser:0,selected_elements:selectedElements,largest_element_characters:largestElement,arrays:streamedArrays};",
+      "original": {
+        "bytes": 5636,
+        "sha256": "7cf31210e44bc58bff56b9238be54bb2c142744e0918224c7024a2c6297af6e4"
+      },
+      "current": {
+        "bytes": 6013,
+        "sha256": "29927be80e497bf0cdc23e93b3899df25eee8e84e4f47df3096858794cd69950"
+      }
+    },
+    {
+      "label": "mark output as partial materialization without weakening complete parse statistics",
+      "at": 5623,
+      "before": " return {value:result,stats:{",
+      "after": " return {value:result,array_sink:sink,stats:{",
+      "original": {
+        "bytes": 6013,
+        "sha256": "29927be80e497bf0cdc23e93b3899df25eee8e84e4f47df3096858794cd69950"
+      },
+      "current": {
+        "bytes": 6029,
+        "sha256": "a39750f3d3230f47fdedf7294375546977b5c3e9c0f34cab8c349c9b25482282"
+      }
+    },
+    {
+      "label": "return new entry only",
+      "at": 5997,
+      "before": "}return parseLargeLosslessJson;",
+      "after": "}return parseLosslessJsonWithArraySink;",
+      "original": {
+        "bytes": 6029,
+        "sha256": "a39750f3d3230f47fdedf7294375546977b5c3e9c0f34cab8c349c9b25482282"
+      },
+      "current": {
+        "bytes": 6037,
+        "sha256": "9417faee6623bbeef30447eeba26d773987442102ee4768232248bb8e5521e91"
+      }
+    }
+  ],
+  "whole_forward_and_reverse": true,
+  "original_parser_changed": false,
+  "complete_original_value_materialized": false
+}

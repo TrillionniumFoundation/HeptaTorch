@@ -1,0 +1,185 @@
+{
+  "schema": "heptatorch.lossless-json-array-sink.derivation.v1",
+  "status": "SOURCE_DERIVED_ONLY",
+  "original": {
+    "bytes": 2852,
+    "sha256": "92b2851d6a877f5e55fd29c3b85531446cebe5f1f46e0d0dc649788be73f7212"
+  },
+  "current": {
+    "bytes": 5981,
+    "sha256": "7f6363813ffb9d4a863b31c23b194737358c57fa6fbc4b26e3c7c1846aeb44e9"
+  },
+  "complete_edits": [
+    {
+      "label": "new explicitly scoped entry",
+      "at": 0,
+      "before": "function parseLargeLosslessJson(text){",
+      "after": "function parseLosslessJsonWithArraySink(text, options, onElement){",
+      "original": {
+        "bytes": 2852,
+        "sha256": "92b2851d6a877f5e55fd29c3b85531446cebe5f1f46e0d0dc649788be73f7212"
+      },
+      "current": {
+        "bytes": 2880,
+        "sha256": "5c0e4a333f3ce30beb26c8bb36f55cfeaa8ac78526009170688794d027a3b459"
+      }
+    },
+    {
+      "label": "explicit input, element, selector and callback contract",
+      "at": 67,
+      "before": " if(typeof text!==\"string\")throw Error(\"complete JSON text required\");",
+      "after": " if(typeof text!==\"string\")throw Error(\"complete JSON text required\");\n if(!options||!Array.isArray(options.arrayPaths)||options.arrayPaths.length<1||options.arrayPaths.length>64)throw Error(\"one to64 explicit array paths required\");\n if(!Number.isSafeInteger(options.maximumInputCharacters)||options.maximumInputCharacters<1||text.length>options.maximumInputCharacters)throw Error(\"complete input character bound\");\n if(!Number.isSafeInteger(options.maximumElementCharacters)||options.maximumElementCharacters<1||options.maximumElementCharacters>options.maximumInputCharacters)throw Error(\"explicit element character bound\");\n if(typeof onElement!==\"function\")throw Error(\"synchronous element reviewer required\");\n const selected=new Map(),streamedArrays=[];let selectedElements=0,largestElement=0,activeElement=null;\n const validPart=x=>typeof x===\"string\"||(Number.isSafeInteger(x)&&x>=0);\n for(const path of options.arrayPaths){\n  if(!Array.isArray(path)||path.length>512||!path.every(validPart))throw Error(\"typed JSON array path required\");\n  const key=JSON.stringify(path);if(selected.has(key))throw Error(\"duplicate selected array path\");\n  for(const previous of selected.values()){const n=Math.min(previous.path.length,path.length);if(previous.path.slice(0,n).every((v,i)=>v===path[i]))throw Error(\"selected array paths must not overlap\");}\n  selected.set(key,{path:path.slice(),seen:false});\n }\n function bound(){if(activeElement&&at-activeElement.start>options.maximumElementCharacters)fail(\"selected array element character bound\");}",
+      "original": {
+        "bytes": 2880,
+        "sha256": "5c0e4a333f3ce30beb26c8bb36f55cfeaa8ac78526009170688794d027a3b459"
+      },
+      "current": {
+        "bytes": 4355,
+        "sha256": "582631a557405276ee707b53daf104d77a96184d99cf5bcd93c0eed2d20b7b83"
+      }
+    },
+    {
+      "label": "preserve whitespace grammar with per-element bound",
+      "at": 1861,
+      "before": "function space(){while(at<n){const c=text.charCodeAt(at);if(c===32||c===9||c===10||c===13)at++;else break;}}",
+      "after": "function space(){while(at<n){const c=text.charCodeAt(at);if(c===32||c===9||c===10||c===13)at++;else break;}bound();}",
+      "original": {
+        "bytes": 4355,
+        "sha256": "582631a557405276ee707b53daf104d77a96184d99cf5bcd93c0eed2d20b7b83"
+      },
+      "current": {
+        "bytes": 4363,
+        "sha256": "6f9c5b684158c83fa0defb6b265edccaf1ed49254b1576954894ec848a3d2b34"
+      }
+    },
+    {
+      "label": "bound complete strings before materializing",
+      "at": 2269,
+      "before": "at=end+1;try{return JSON.parse(text.slice(start,at));}",
+      "after": "at=end+1;bound();try{return JSON.parse(text.slice(start,at));}",
+      "original": {
+        "bytes": 4363,
+        "sha256": "6f9c5b684158c83fa0defb6b265edccaf1ed49254b1576954894ec848a3d2b34"
+      },
+      "current": {
+        "bytes": 4371,
+        "sha256": "8628a4f6f93d863fd21a46174d6ec6382b3b1639399b961f6f19d6b22862a89b"
+      }
+    },
+    {
+      "label": "retain structural recursion with typed path",
+      "at": 2379,
+      "before": "function value(depth){",
+      "after": "function value(depth,path){",
+      "original": {
+        "bytes": 4371,
+        "sha256": "8628a4f6f93d863fd21a46174d6ec6382b3b1639399b961f6f19d6b22862a89b"
+      },
+      "current": {
+        "bytes": 4376,
+        "sha256": "c87c470f46209b714bfb49c90d198ff8ae83fc76bae1d714435000d924f89767"
+      }
+    },
+    {
+      "label": "selected path type binding",
+      "at": 2493,
+      "before": "space();tokens++;const c=text[at];",
+      "after": "space();tokens++;const c=text[at];const selectedHere=path===null?undefined:selected.get(JSON.stringify(path));if(selectedHere&&c!==\"[\")fail(\"selected path must name an array\");",
+      "original": {
+        "bytes": 4376,
+        "sha256": "c87c470f46209b714bfb49c90d198ff8ae83fc76bae1d714435000d924f89767"
+      },
+      "current": {
+        "bytes": 4518,
+        "sha256": "8ad3ae064c6a11db6b769d4f9c7804c973d63a275b558d461e565703efffcf3a"
+      }
+    },
+    {
+      "label": "object path propagation; original duplicate-key check unchanged",
+      "at": 2971,
+      "before": "obj[key]=value(depth+1);",
+      "after": "obj[key]=value(depth+1,path===null?null:path.concat([key]));",
+      "original": {
+        "bytes": 4518,
+        "sha256": "8ad3ae064c6a11db6b769d4f9c7804c973d63a275b558d461e565703efffcf3a"
+      },
+      "current": {
+        "bytes": 4554,
+        "sha256": "a61676ec9155ebc87c27096d7cf16a7b6741845562de1132bbdea9731ca41cc4"
+      }
+    },
+    {
+      "label": "consume every selected element without retaining the selected array",
+      "at": 3133,
+      "before": "  if(c===\"[\"){at++;space();const arr=[];if(text[at]===\"]\"){at++;return arr;}while(true){arr.push(value(depth+1));space();const d=text[at++];if(d===\"]\")return arr;if(d!==\",\")fail(\"JSON array separator required\");}}",
+      "after": "  if(c===\"[\"){\n   const begin=at;at++;space();\n   if(selectedHere){\n    if(selectedHere.seen)fail(\"selected array encountered twice\");selectedHere.seen=true;\n    let count=0;\n    if(text[at]!==\"]\"){\n     while(true){\n      space();const start=at;activeElement={start};\n      const element=value(depth+1,null);bound();const end=at;\n      const context={array_path:path.slice(),index:count,start_character:start,end_character:end,element_characters:end-start};\n      const returned=onElement(element,context);\n      if(returned!==undefined)fail(\"array reviewer must finish synchronously and return undefined\");\n      activeElement=null;selectedElements++;largestElement=Math.max(largestElement,end-start);count++;\n      space();const d=text[at++];if(d===\"]\")break;if(d!==\",\")fail(\"JSON array separator required\");\n     }\n    }else at++;\n    streamedArrays.push({path:path.slice(),elements:count,start_character:begin,end_character:at,complete_array_characters:at-begin});\n    return null;\n   }\n   const arr=[];if(text[at]===\"]\"){at++;return arr;}\n   while(true){arr.push(value(depth+1,path===null?null:path.concat([arr.length])));space();const d=text[at++];if(d===\"]\")return arr;if(d!==\",\")fail(\"JSON array separator required\");}\n  }",
+      "original": {
+        "bytes": 4554,
+        "sha256": "a61676ec9155ebc87c27096d7cf16a7b6741845562de1132bbdea9731ca41cc4"
+      },
+      "current": {
+        "bytes": 5572,
+        "sha256": "7da9294d37d3f8594586e5b318fd8568482654babab40cb8bf472c8167bcfaa4"
+      }
+    },
+    {
+      "label": "bound number token before numeric conversion",
+      "at": 4601,
+      "before": "const raw=m[0];at=number.lastIndex;",
+      "after": "const raw=m[0];at=number.lastIndex;bound();",
+      "original": {
+        "bytes": 5572,
+        "sha256": "7da9294d37d3f8594586e5b318fd8568482654babab40cb8bf472c8167bcfaa4"
+      },
+      "current": {
+        "bytes": 5580,
+        "sha256": "4c908e924bcec2fcbdb6fb5b842bf2e3999051ebd789f9caaa5290612445f324"
+      }
+    },
+    {
+      "label": "complete original EOF plus every explicit selector consumed",
+      "at": 5124,
+      "before": " const result=value(0);space();if(at!==n)fail(\"extra JSON data\");",
+      "after": " const result=value(0,[]);space();if(at!==n)fail(\"extra JSON data\");\n for(const row of selected.values())if(!row.seen)fail(\"selected array path not present\");\n const sink={schema:\"heptatorch.lossless-json-array-sink.v1\",complete_original_value_materialized:false,selected_arrays_replaced_with_null:true,selected_elements_retained_by_parser:0,selected_elements:selectedElements,largest_element_characters:largestElement,arrays:streamedArrays};",
+      "original": {
+        "bytes": 5580,
+        "sha256": "4c908e924bcec2fcbdb6fb5b842bf2e3999051ebd789f9caaa5290612445f324"
+      },
+      "current": {
+        "bytes": 5957,
+        "sha256": "c2db56ff1716242fed3781baa5132c3277f4b7103ebdf66d045f57eb1473b108"
+      }
+    },
+    {
+      "label": "mark output as partial materialization without weakening complete parse statistics",
+      "at": 5567,
+      "before": " return {value:result,stats:{",
+      "after": " return {value:result,array_sink:sink,stats:{",
+      "original": {
+        "bytes": 5957,
+        "sha256": "c2db56ff1716242fed3781baa5132c3277f4b7103ebdf66d045f57eb1473b108"
+      },
+      "current": {
+        "bytes": 5973,
+        "sha256": "2fb1700cbb20e55c1c3c6bff1b8ca0c64d3d43d755a4bb61c458c384ed94a0c9"
+      }
+    },
+    {
+      "label": "return new entry only",
+      "at": 5941,
+      "before": "}return parseLargeLosslessJson;",
+      "after": "}return parseLosslessJsonWithArraySink;",
+      "original": {
+        "bytes": 5973,
+        "sha256": "2fb1700cbb20e55c1c3c6bff1b8ca0c64d3d43d755a4bb61c458c384ed94a0c9"
+      },
+      "current": {
+        "bytes": 5981,
+        "sha256": "7f6363813ffb9d4a863b31c23b194737358c57fa6fbc4b26e3c7c1846aeb44e9"
+      }
+    }
+  ],
+  "whole_forward_and_reverse": true,
+  "original_parser_changed": false,
+  "complete_original_value_materialized": false
+}
