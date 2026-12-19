@@ -1,0 +1,175 @@
+{
+  "schema": "heptatorch.bool25-original116.stored-semantic-driver-derivation.v2",
+  "complete_original_driver": "\"use strict\";\nasync function executeBool116OneAuthorizedAttempt(context, tools, helpers) {\n    const prefix=\"BOOL116_ACTUAL_V1\";\n    const U=helpers.U,UTF8=helpers.UTF8,Git=helpers.Git;\n    function need(ok,label){if(!ok)throw Error(\"Bool116 authorized driver: \"+label);}\n    const prior=load(prefix+\":guard\");\n    need(prior&&prior.state===\"START_DURABLE_NOT_EXECUTED\"&&prior.start_blob===context.start.blob_sha,\n         \"single immutable START and no earlier decoder attempt\");\n    const guard={...prior,state:\"EXECUTING_ONCE\",execution_calls:1};\n    store(prefix+\":guard\",guard);\n    const captures=[],reads=[],progress=[];\n    store(prefix+\":captures\",captures);store(prefix+\":reads\",reads);store(prefix+\":progress\",progress);\n    function pin(raw){return U.identity(raw);}\n    function hashEqual(a,b){return a.bytes===b.bytes&&a.sha256===b.sha256;}\n    function saveCapture(capture){\n        store(prefix+\":capture:\"+capture.ordinal,capture);\n        store(prefix+\":capture-count\",captures.length);\n    }\n    async function fetchBlob(sha) {\n        const ordinal=reads.length,request={ordinal,blob_sha:sha,status:\"STARTED\"};\n        reads.push(request);store(prefix+\":reads\",reads);\n        let response;\n        try{response=await tools.mcp__codex_apps__github_fetch_blob({\n            repository_full_name:context.repository,blob_sha:sha});}\n        catch(error){request.status=\"TOOL_EXCEPTION\";request.error={message:String(error),stack:error.stack||\"\"};\n            store(prefix+\":failed-read:\"+ordinal,request);store(prefix+\":reads\",reads);throw error;}\n        const raw=response.structuredContent&&response.structuredContent.content;\n        if(response.isError===true||typeof raw!==\"string\"){\n            request.status=\"FAILED_COMPLETE_RESPONSE_SAVED\";store(prefix+\":failed-read-response:\"+ordinal,response);\n            store(prefix+\":reads\",reads);throw Error(\"complete immutable blob unavailable \"+sha);\n        }\n        request.status=\"COMPLETE_UTF8_RECEIVED\";request.identity=pin(raw);store(prefix+\":reads\",reads);\n        return raw;\n    }\n    async function publish(encoded,label) {\n        need(typeof encoded===\"string\"&&typeof label===\"string\",\"whole immutable text publication\");\n        const bytes=UTF8.encode(encoded),id=pin(bytes),expected=Git.gitBlob(bytes);\n        need(id.bytes<=900000&&/^[0-9a-f]{40}$/.test(expected),\"bounded exact canonical publication\");\n        const capture={ordinal:captures.length,label,complete_text:encoded,identity:id,expected_git_sha:expected,\n            status:\"CAPTURED_SYNCHRONOUSLY_BEFORE_CREATE\",create_attempt_count:0};\n        captures.push(capture);saveCapture(capture);\n        notify({stage:\"durable-publication-captured\",ordinal:capture.ordinal,label,bytes:id.bytes,sha256:id.sha256,expected_git_sha:expected});\n        let response=null,exception=null;\n        capture.create_attempt_count=1;capture.status=\"ONE_CREATE_IN_FLIGHT\";saveCapture(capture);\n        try{response=await tools.mcp__codex_apps__github_create_blob({\n            repository_full_name:context.repository,content:encoded,encoding:\"utf-8\"});}\n        catch(error){exception={message:String(error),stack:error.stack||\"\"};}\n        capture.complete_create_response=response;capture.complete_create_exception=exception;\n        capture.status=\"CREATE_RESPONSE_CAPTURED\";saveCapture(capture);\n        const returned=response&&response.structuredContent&&response.structuredContent.sha;\n        if(returned!==undefined&&returned!==expected) {\n            capture.status=\"FAIL_WRONG_CREATED_GIT_ID\";saveCapture(capture);\n            throw Error(\"created blob differs from expected immutable Git ID \"+label);\n        }\n        let fresh,readResponse;\n        try{\n            readResponse=await tools.mcp__codex_apps__github_fetch_blob({\n                repository_full_name:context.repository,blob_sha:expected});\n            fresh=readResponse.structuredContent&&readResponse.structuredContent.content;\n        }catch(error){\n            capture.readback_exception={message:String(error),stack:error.stack||\"\"};\n            capture.status=\"FAIL_READBACK_AFTER_ONE_CREATE_NO_RETRY\";saveCapture(capture);throw error;\n        }\n        if(readResponse.isError===true||typeof fresh!==\"string\"){\n            capture.complete_failed_readback_response=readResponse;\n            capture.status=\"FAIL_READBACK_AFTER_ONE_CREATE_NO_RETRY\";saveCapture(capture);\n            throw Error(\"whole immutable readback unavailable \"+label);\n        }\n        capture.remote_readback_identity=pin(fresh);\n        need(fresh===encoded&&hashEqual(capture.remote_readback_identity,id)&&\n            Git.gitBlob(UTF8.encode(fresh))===expected,\"whole remote text and Git SHA exact \"+label);\n        capture.status=returned===expected&&response.isError!==true?\n            \"PASS_ONE_CREATE_AND_COMPLETE_READBACK\":\"PASS_READ_ONLY_PROBE_AFTER_UNKNOWN_CREATE\";\n        capture.complete_remote_readback_verified=true;saveCapture(capture);\n        return{blob_sha:expected,bytes:id.bytes,sha256:id.sha256,\n            expected_git_sha:expected,create_attempt_count:1,\n            complete_creation_response:response,complete_creation_exception:exception,\n            disposition:capture.status,complete_remote_readback_verified:true};\n    }\n    function b64(raw) {\n        const abc=\"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\",parts=[];\n        let out=\"\";for(let i=0;i<raw.length;i+=3){const left=raw.length-i;\n            const n=(raw[i]<<16)|((left>1?raw[i+1]:0)<<8)|(left>2?raw[i+2]:0);\n            out+=abc[(n>>>18)&63]+abc[(n>>>12)&63]+(left>1?abc[(n>>>6)&63]:\"=\")+(left>2?abc[n&63]:\"=\");\n            if(out.length>=16384){parts.push(out);out=\"\";}\n        }if(out)parts.push(out);return parts.join(\"\");\n    }\n    async function freezeJSON(raw,label) {\n        const bytes=UTF8.encode(raw);need(bytes.length<=16777216,\"bounded whole returned JSON\");\n        const rows=[];let at=0;\n        do{\n            const end=Math.min(at+675000,bytes.length),part=bytes.subarray(at,end),encoded=b64(part);\n            const saved=await publish(encoded,label+\".part-\"+String(rows.length).padStart(4,\"0\")+\".b64\");\n            rows.push({index:rows.length,start:at,end,raw_identity:pin(part),base64_identity:pin(encoded),...saved});\n            at=end;\n        }while(at<bytes.length);\n        return{label,identity:pin(bytes),encoding:\"canonical-base64\",complete_parts:rows,complete_remote_readback_verified:true};\n    }\n    let outcome=null,failure=null;\n    try{\n        const startRaw=await fetchBlob(context.start.blob_sha);\n        need(hashEqual(pin(startRaw),context.start),\"durable START full identity\");\n        const start=JSON.parse(startRaw);\n        need(start.execution_attempt===1&&start.execute_actual_member_decoding===true&&\n            start.original_host.blob_sha===\"c3e97e7223d953c90a42ec3fe47abcb51d7a2091\"&&\n            start.original_loader_inputs.blob_sha===\"4f4b42adf9fe0cc48c8df8291731cb86a8053583\",\n            \"exact root-authorized fixed host and inputs\");\n        const hostRaw=await fetchBlob(start.original_host.blob_sha),inputsRaw=await fetchBlob(start.original_loader_inputs.blob_sha);\n        need(hashEqual(pin(hostRaw),start.original_host)&&hashEqual(pin(inputsRaw),start.original_loader_inputs),\n             \"entire original host and input identities\");\n        notify({stage:\"single-actual-host-call\",START:context.start.blob_sha,execution_calls:1,selected_members:116,original_ZIP_parts:46});\n        store(prefix+\":actual-call-started\",true);\n        outcome=await new Function(hostRaw+\";return loadBool25Original116;\")()(JSON.parse(inputsRaw),{\n            fetchBlob,publish,onProgress:async event=>{\n                progress.push(event);store(prefix+\":progress\",progress);store(prefix+\":last-progress\",event);\n                if(event.index===1||event.index===event.count||event.index%10===0)\n                    notify({stage:\"actual-progress\",...event});\n            }\n        },{execute_actual_member_decoding:true});\n        const raw=JSON.stringify(outcome,null,2)+\"\\n\";\n        store(prefix+\":complete_host_return\",outcome);store(prefix+\":complete_host_return_raw\",raw);\n        store(prefix+\":guard\",{...guard,state:\"HOST_RETURN_CAPTURED_SYNCHRONOUSLY\",host_result_identity:pin(raw)});\n        const frozen=await freezeJSON(raw,\"complete-host-return.json\");\n        store(prefix+\":complete_host_return_origin\",frozen);\n    }catch(error){\n        failure={name:error.name,message:error.message,stack:error.stack||\"\"};\n        store(prefix+\":complete_driver_failure\",failure);\n        store(prefix+\":guard\",{...guard,state:\"FAILED_NO_RESTART\",complete_failure:failure});\n    }\n    const captureMetadata=captures.map(({complete_text,...rest})=>rest);\n    const audit={schema:\"heptatorch.bool25-original116.actual-driver-audit.v1\",START:context.start,\n        source_host:context.host,source_loader_inputs:context.loader_inputs,execution_calls:1,\n        complete_read_events:reads,complete_publication_events:captureMetadata,complete_progress:progress,\n        complete_host_return_origin:load(prefix+\":complete_host_return_origin\")||null,\n        complete_driver_failure:failure,archive_program_executed:false,native_executed:false,\n        repeated_decoder:false,qualification:\"HOLD_FULL_ORIGINAL_QUALIFIER_BOUNDARIES\"};\n    const auditRaw=JSON.stringify(audit,null,2)+\"\\n\";\n    store(prefix+\":complete_audit\",audit);store(prefix+\":complete_audit_raw\",auditRaw);\n    let auditOrigin=null,auditFailure=null;\n    try{auditOrigin=await freezeJSON(auditRaw,\"complete-driver-audit.json\");store(prefix+\":complete_audit_origin\",auditOrigin);}\n    catch(error){auditFailure={message:String(error),stack:error.stack||\"\"};store(prefix+\":audit_save_failure\",auditFailure);}\n    const status=failure||auditFailure?\"FAIL_PRESERVED_NO_RESTART\":\n        (outcome&&outcome.complete_receive_result&&outcome.complete_receive_result.result.status);\n    const terminal={schema:\"heptatorch.bool25-original116.actual-driver-terminal.v1\",status,\n        START:context.start,complete_host_return_origin:load(prefix+\":complete_host_return_origin\")||null,\n        complete_audit_origin:auditOrigin,complete_driver_failure:failure,audit_save_failure:auditFailure,\n        published_capture_count:captures.length,read_count:reads.length,execution_calls:1,\n        qualification:\"HOLD_FULL_ORIGINAL_QUALIFIER_BOUNDARIES\"};\n    store(prefix+\":complete_terminal\",terminal);\n    store(prefix+\":guard\",{...guard,state:\"TERMINAL_PRESERVED_NO_RESTART\",status});\n    notify({stage:\"actual-terminal\",status,selected_members:outcome?.complete_receive_result?.result.complete_selected_member_readbacks?.length||0,\n        inner_failure:outcome?.complete_receive_result?.result.complete_failure||null,\n        complete_host_return_origin:terminal.complete_host_return_origin,complete_audit_origin:auditOrigin,\n        complete_driver_failure:failure,audit_save_failure:auditFailure});\n    return terminal;\n}\n",
+  "original_driver_identity": {
+    "bytes": 10945,
+    "sha256": "3744fc9f499b63c4e7d84b0d6524dde986df1614217bd8de2b9fa61b32cd8da9"
+  },
+  "complete_current_driver": "\"use strict\";\nasync function executeBool116StoredSemanticAuthorizedAttempt(context, tools, helpers) {\n    const prefix=\"BOOL116_SEMANTIC_V2\";\n    const U=helpers.U,UTF8=helpers.UTF8,Git=helpers.Git;\n    function need(ok,label){if(!ok)throw Error(\"Bool116 stored-semantic authorized driver: \"+label);}\n    const prior=load(prefix+\":guard\");\n    need(prior&&prior.state===\"START_DURABLE_NOT_EXECUTED\"&&prior.start_blob===context.start.blob_sha,\n         \"single immutable START and no earlier semantic attempt\");\n    const guard={...prior,state:\"EXECUTING_ONCE\",execution_calls:1};\n    store(prefix+\":guard\",guard);\n    const captures=[],reads=[],progress=[];\n    store(prefix+\":captures\",captures);store(prefix+\":reads\",reads);store(prefix+\":progress\",progress);\n    function pin(raw){return U.identity(raw);}\n    function hashEqual(a,b){return a.bytes===b.bytes&&a.sha256===b.sha256;}\n    function saveCapture(capture){\n        store(prefix+\":capture:\"+capture.ordinal,capture);\n        store(prefix+\":capture-count\",captures.length);\n    }\n    async function fetchBlob(sha) {\n        const ordinal=reads.length,request={ordinal,blob_sha:sha,status:\"STARTED\"};\n        reads.push(request);store(prefix+\":reads\",reads);\n        let response;\n        try{response=await tools.mcp__codex_apps__github_fetch_blob({\n            repository_full_name:context.repository,blob_sha:sha});}\n        catch(error){request.status=\"TOOL_EXCEPTION\";request.error={message:String(error),stack:error.stack||\"\"};\n            store(prefix+\":failed-read:\"+ordinal,request);store(prefix+\":reads\",reads);throw error;}\n        const raw=response.structuredContent&&response.structuredContent.content;\n        if(response.isError===true||typeof raw!==\"string\"){\n            request.status=\"FAILED_COMPLETE_RESPONSE_SAVED\";store(prefix+\":failed-read-response:\"+ordinal,response);\n            store(prefix+\":reads\",reads);throw Error(\"complete immutable blob unavailable \"+sha);\n        }\n        request.status=\"COMPLETE_UTF8_RECEIVED\";request.identity=pin(raw);store(prefix+\":reads\",reads);\n        return raw;\n    }\n    async function publish(encoded,label) {\n        need(typeof encoded===\"string\"&&typeof label===\"string\",\"whole immutable text publication\");\n        const bytes=UTF8.encode(encoded),id=pin(bytes),expected=Git.gitBlob(bytes);\n        need(id.bytes<=900000&&/^[0-9a-f]{40}$/.test(expected),\"bounded exact canonical publication\");\n        const capture={ordinal:captures.length,label,complete_text:encoded,identity:id,expected_git_sha:expected,\n            status:\"CAPTURED_SYNCHRONOUSLY_BEFORE_CREATE\",create_attempt_count:0};\n        captures.push(capture);saveCapture(capture);\n        notify({stage:\"durable-publication-captured\",ordinal:capture.ordinal,label,bytes:id.bytes,sha256:id.sha256,expected_git_sha:expected});\n        let response=null,exception=null;\n        capture.create_attempt_count=1;capture.status=\"ONE_CREATE_IN_FLIGHT\";saveCapture(capture);\n        try{response=await tools.mcp__codex_apps__github_create_blob({\n            repository_full_name:context.repository,content:encoded,encoding:\"utf-8\"});}\n        catch(error){exception={message:String(error),stack:error.stack||\"\"};}\n        capture.complete_create_response=response;capture.complete_create_exception=exception;\n        capture.status=\"CREATE_RESPONSE_CAPTURED\";saveCapture(capture);\n        const returned=response&&response.structuredContent&&response.structuredContent.sha;\n        if(returned!==undefined&&returned!==expected) {\n            capture.status=\"FAIL_WRONG_CREATED_GIT_ID\";saveCapture(capture);\n            throw Error(\"created blob differs from expected immutable Git ID \"+label);\n        }\n        let fresh,readResponse;\n        try{\n            readResponse=await tools.mcp__codex_apps__github_fetch_blob({\n                repository_full_name:context.repository,blob_sha:expected});\n            fresh=readResponse.structuredContent&&readResponse.structuredContent.content;\n        }catch(error){\n            capture.readback_exception={message:String(error),stack:error.stack||\"\"};\n            capture.status=\"FAIL_READBACK_AFTER_ONE_CREATE_NO_RETRY\";saveCapture(capture);throw error;\n        }\n        if(readResponse.isError===true||typeof fresh!==\"string\"){\n            capture.complete_failed_readback_response=readResponse;\n            capture.status=\"FAIL_READBACK_AFTER_ONE_CREATE_NO_RETRY\";saveCapture(capture);\n            throw Error(\"whole immutable readback unavailable \"+label);\n        }\n        capture.remote_readback_identity=pin(fresh);\n        need(fresh===encoded&&hashEqual(capture.remote_readback_identity,id)&&\n            Git.gitBlob(UTF8.encode(fresh))===expected,\"whole remote text and Git SHA exact \"+label);\n        capture.status=returned===expected&&response.isError!==true?\n            \"PASS_ONE_CREATE_AND_COMPLETE_READBACK\":\"PASS_READ_ONLY_PROBE_AFTER_UNKNOWN_CREATE\";\n        capture.complete_remote_readback_verified=true;saveCapture(capture);\n        return{blob_sha:expected,bytes:id.bytes,sha256:id.sha256,\n            expected_git_sha:expected,create_attempt_count:1,\n            complete_creation_response:response,complete_creation_exception:exception,\n            disposition:capture.status,complete_remote_readback_verified:true};\n    }\n    function b64(raw) {\n        const abc=\"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\",parts=[];\n        let out=\"\";for(let i=0;i<raw.length;i+=3){const left=raw.length-i;\n            const n=(raw[i]<<16)|((left>1?raw[i+1]:0)<<8)|(left>2?raw[i+2]:0);\n            out+=abc[(n>>>18)&63]+abc[(n>>>12)&63]+(left>1?abc[(n>>>6)&63]:\"=\")+(left>2?abc[n&63]:\"=\");\n            if(out.length>=16384){parts.push(out);out=\"\";}\n        }if(out)parts.push(out);return parts.join(\"\");\n    }\n    async function freezeJSON(raw,label) {\n        const bytes=UTF8.encode(raw);need(bytes.length<=16777216,\"bounded whole returned JSON\");\n        const rows=[];let at=0;\n        do{\n            const end=Math.min(at+675000,bytes.length),part=bytes.subarray(at,end),encoded=b64(part);\n            const saved=await publish(encoded,label+\".part-\"+String(rows.length).padStart(4,\"0\")+\".b64\");\n            rows.push({index:rows.length,start:at,end,raw_identity:pin(part),base64_identity:pin(encoded),...saved});\n            at=end;\n        }while(at<bytes.length);\n        return{label,identity:pin(bytes),encoding:\"canonical-base64\",complete_parts:rows,complete_remote_readback_verified:true};\n    }\n    let outcome=null,failure=null;\n    try{\n        const startRaw=await fetchBlob(context.start.blob_sha);\n        need(hashEqual(pin(startRaw),context.start),\"durable START full identity\");\n        const start=JSON.parse(startRaw);\n        need(start.execution_attempt===1&&start.execute_actual_semantic_review===true&&\n            start.semantic_host.blob_sha===\"97fde7ceb5c881a81af8d7940e578e13d9d1e508\"&&\n            start.semantic_inputs.blob_sha===\"e64a81f919c65e832777ad229d15ec075e07311f\",\n            \"exact root-authorized semantic-only host and stored-member inputs\");\n        const hostRaw=await fetchBlob(start.semantic_host.blob_sha),inputsRaw=await fetchBlob(start.semantic_inputs.blob_sha);\n        need(hashEqual(pin(hostRaw),start.semantic_host)&&hashEqual(pin(inputsRaw),start.semantic_inputs),\n             \"entire fixed semantic-only host and input identities\");\n        notify({stage:\"single-stored-semantic-host-call\",START:context.start.blob_sha,execution_calls:1,selected_members:116,stored_member_parts:120,original_ZIP_parts:0});\n        store(prefix+\":actual-call-started\",true);\n        outcome=await new Function(hostRaw+\";return loadBool116StoredSemanticOnly;\")()(JSON.parse(inputsRaw),{\n            fetchBlob,saveResult:async raw=>{\n                store(prefix+\":complete_inner_result_raw\",raw);\n                store(prefix+\":complete_inner_result_identity\",pin(raw));\n                return await freezeJSON(raw,\"complete-inner-semantic-result.json\");\n            },onProgress:async event=>{\n                progress.push(event);store(prefix+\":progress\",progress);store(prefix+\":last-progress\",event);\n                if(event.index===1||event.index===event.count||event.index%10===0)\n                    notify({stage:\"actual-progress\",...event});\n            }\n        },{execute_actual_semantic_review:true});\n        const raw=JSON.stringify(outcome,null,2)+\"\\n\";\n        store(prefix+\":complete_host_return\",outcome);store(prefix+\":complete_host_return_raw\",raw);\n        store(prefix+\":guard\",{...guard,state:\"HOST_RETURN_CAPTURED_SYNCHRONOUSLY\",host_result_identity:pin(raw)});\n        const frozen=await freezeJSON(raw,\"complete-host-return.json\");\n        store(prefix+\":complete_host_return_origin\",frozen);\n    }catch(error){\n        failure={name:error.name,message:error.message,stack:error.stack||\"\"};\n        store(prefix+\":complete_driver_failure\",failure);\n        store(prefix+\":guard\",{...guard,state:\"FAILED_NO_RESTART\",complete_failure:failure});\n    }\n    const captureMetadata=captures.map(({complete_text,...rest})=>rest);\n    const audit={schema:\"heptatorch.bool25-original116.stored-semantic-driver-audit.v2\",START:context.start,\n        source_semantic_host:context.host,source_semantic_inputs:context.loader_inputs,execution_calls:1,\n        complete_read_events:reads,complete_publication_events:captureMetadata,complete_progress:progress,\n        complete_host_return_origin:load(prefix+\":complete_host_return_origin\")||null,\n        complete_driver_failure:failure,archive_program_executed:false,native_executed:false,\n        ZIP_decoder_executed:false,original_ZIP_parts_fetched:0,repeated_semantic_call:false,qualification:\"HOLD_FULL_ORIGINAL_QUALIFIER_BOUNDARIES\"};\n    const auditRaw=JSON.stringify(audit,null,2)+\"\\n\";\n    store(prefix+\":complete_audit\",audit);store(prefix+\":complete_audit_raw\",auditRaw);\n    let auditOrigin=null,auditFailure=null;\n    try{auditOrigin=await freezeJSON(auditRaw,\"complete-driver-audit.json\");store(prefix+\":complete_audit_origin\",auditOrigin);}\n    catch(error){auditFailure={message:String(error),stack:error.stack||\"\"};store(prefix+\":audit_save_failure\",auditFailure);}\n    const status=failure||auditFailure?\"FAIL_PRESERVED_NO_RESTART\":\n        (outcome&&outcome.result&&outcome.result.status);\n    const terminal={schema:\"heptatorch.bool25-original116.stored-semantic-driver-terminal.v2\",status,\n        START:context.start,complete_host_return_origin:load(prefix+\":complete_host_return_origin\")||null,\n        complete_audit_origin:auditOrigin,complete_driver_failure:failure,audit_save_failure:auditFailure,\n        published_capture_count:captures.length,read_count:reads.length,execution_calls:1,\n        qualification:\"HOLD_FULL_ORIGINAL_QUALIFIER_BOUNDARIES\"};\n    store(prefix+\":complete_terminal\",terminal);\n    store(prefix+\":guard\",{...guard,state:\"TERMINAL_PRESERVED_NO_RESTART\",status});\n    notify({stage:\"actual-terminal\",status,selected_members:outcome?.result.complete_original_member_readbacks?.length||0,\n        inner_failure:outcome?.result.complete_failure||null,\n        complete_host_return_origin:terminal.complete_host_return_origin,complete_audit_origin:auditOrigin,\n        complete_driver_failure:failure,audit_save_failure:auditFailure});\n    return terminal;\n}\n",
+  "current_driver_identity": {
+    "bytes": 11279,
+    "sha256": "f67ee8509ebccc3dc0a4ac5e0c9f7cc8f6a5ec4a4ecd8f1207ee6495a829421a"
+  },
+  "complete_edits": [
+    {
+      "ordinal": 0,
+      "offset": 29,
+      "old": "executeBool116OneAuthorizedAttempt",
+      "replacement": "executeBool116StoredSemanticAuthorizedAttempt"
+    },
+    {
+      "ordinal": 1,
+      "offset": 106,
+      "old": "const prefix=\"BOOL116_ACTUAL_V1\";",
+      "replacement": "const prefix=\"BOOL116_SEMANTIC_V2\";"
+    },
+    {
+      "ordinal": 2,
+      "offset": 247,
+      "old": "Bool116 authorized driver: ",
+      "replacement": "Bool116 stored-semantic authorized driver: "
+    },
+    {
+      "ordinal": 3,
+      "offset": 453,
+      "old": "single immutable START and no earlier decoder attempt",
+      "replacement": "single immutable START and no earlier semantic attempt"
+    },
+    {
+      "ordinal": 4,
+      "offset": 6753,
+      "old": "start.execute_actual_member_decoding===true",
+      "replacement": "start.execute_actual_semantic_review===true"
+    },
+    {
+      "ordinal": 5,
+      "offset": 6811,
+      "old": "start.original_host",
+      "replacement": "start.semantic_host"
+    },
+    {
+      "ordinal": 6,
+      "offset": 7081,
+      "old": "start.original_host",
+      "replacement": "start.semantic_host"
+    },
+    {
+      "ordinal": 7,
+      "offset": 7213,
+      "old": "start.original_host",
+      "replacement": "start.semantic_host"
+    },
+    {
+      "ordinal": 8,
+      "offset": 6899,
+      "old": "start.original_loader_inputs",
+      "replacement": "start.semantic_inputs"
+    },
+    {
+      "ordinal": 9,
+      "offset": 7130,
+      "old": "start.original_loader_inputs",
+      "replacement": "start.semantic_inputs"
+    },
+    {
+      "ordinal": 10,
+      "offset": 7246,
+      "old": "start.original_loader_inputs",
+      "replacement": "start.semantic_inputs"
+    },
+    {
+      "ordinal": 11,
+      "offset": 6843,
+      "old": "c3e97e7223d953c90a42ec3fe47abcb51d7a2091",
+      "replacement": "97fde7ceb5c881a81af8d7940e578e13d9d1e508"
+    },
+    {
+      "ordinal": 12,
+      "offset": 6933,
+      "old": "4f4b42adf9fe0cc48c8df8291731cb86a8053583",
+      "replacement": "e64a81f919c65e832777ad229d15ec075e07311f"
+    },
+    {
+      "ordinal": 13,
+      "offset": 6989,
+      "old": "exact root-authorized fixed host and inputs",
+      "replacement": "exact root-authorized semantic-only host and stored-member inputs"
+    },
+    {
+      "ordinal": 14,
+      "offset": 7306,
+      "old": "entire original host and input identities",
+      "replacement": "entire fixed semantic-only host and input identities"
+    },
+    {
+      "ordinal": 15,
+      "offset": 7370,
+      "old": "notify({stage:\"single-actual-host-call\",START:context.start.blob_sha,execution_calls:1,selected_members:116,original_ZIP_parts:46});",
+      "replacement": "notify({stage:\"single-stored-semantic-host-call\",START:context.start.blob_sha,execution_calls:1,selected_members:116,stored_member_parts:120,original_ZIP_parts:0});"
+    },
+    {
+      "ordinal": 16,
+      "offset": 7638,
+      "old": "loadBool25Original116;",
+      "replacement": "loadBool116StoredSemanticOnly;"
+    },
+    {
+      "ordinal": 17,
+      "offset": 7709,
+      "old": "fetchBlob,publish,onProgress:async event=>{",
+      "replacement": "fetchBlob,saveResult:async raw=>{\n                store(prefix+\":complete_inner_result_raw\",raw);\n                store(prefix+\":complete_inner_result_identity\",pin(raw));\n                return await freezeJSON(raw,\"complete-inner-semantic-result.json\");\n            },onProgress:async event=>{"
+    },
+    {
+      "ordinal": 18,
+      "offset": 8284,
+      "old": "},{execute_actual_member_decoding:true});",
+      "replacement": "},{execute_actual_semantic_review:true});"
+    },
+    {
+      "ordinal": 19,
+      "offset": 9085,
+      "old": "heptatorch.bool25-original116.actual-driver-audit.v1",
+      "replacement": "heptatorch.bool25-original116.stored-semantic-driver-audit.v2"
+    },
+    {
+      "ordinal": 20,
+      "offset": 9177,
+      "old": "source_host:context.host,source_loader_inputs:context.loader_inputs",
+      "replacement": "source_semantic_host:context.host,source_semantic_inputs:context.loader_inputs"
+    },
+    {
+      "ordinal": 21,
+      "offset": 9571,
+      "old": "repeated_decoder:false,qualification:",
+      "replacement": "ZIP_decoder_executed:false,original_ZIP_parts_fetched:0,repeated_semantic_call:false,qualification:"
+    },
+    {
+      "ordinal": 22,
+      "offset": 10232,
+      "old": "(outcome&&outcome.complete_receive_result&&outcome.complete_receive_result.result.status);",
+      "replacement": "(outcome&&outcome.result&&outcome.result.status);"
+    },
+    {
+      "ordinal": 23,
+      "offset": 10310,
+      "old": "heptatorch.bool25-original116.actual-driver-terminal.v1",
+      "replacement": "heptatorch.bool25-original116.stored-semantic-driver-terminal.v2"
+    },
+    {
+      "ordinal": 24,
+      "offset": 10948,
+      "old": "outcome?.complete_receive_result?.result.complete_selected_member_readbacks?.length||0",
+      "replacement": "outcome?.result.complete_original_member_readbacks?.length||0"
+    },
+    {
+      "ordinal": 25,
+      "offset": 11033,
+      "old": "outcome?.complete_receive_result?.result.complete_failure||null",
+      "replacement": "outcome?.result.complete_failure||null"
+    }
+  ],
+  "entire_coordinate_inverse_equal": true,
+  "source_syntax_compiled_only": true,
+  "execution_started": false,
+  "original_ZIP_inputs_read": false
+}
