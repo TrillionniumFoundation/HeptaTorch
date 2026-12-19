@@ -1,0 +1,15 @@
+# combined22 original negative diagnostic stdout host
+
+This receiver is fixed to read-only receipt run50433232958, job155611575510, attempt1, head4490137b647faa0a4c87f9f4174b1e170593558b. The original failed application is run50419639592 at head665af54df3d146bd48b41fa6cb0774b9f5b0d05e. Neither application nor qualifier is run again.
+
+After the receiving run is actually terminal, obtain the complete official run JSON, full jobs JSON, full artifacts JSON and entire job log. Supply their unchanged text to receiveCombined22OriginalDiagnostic as actual.run_raw, jobs_raw, artifacts_raw and job_log_raw, together with the complete source and input blobs fixed in dependencies.json. A queued snapshot is refused before diagnostic parsing; no attempt or result is fabricated.
+
+The host validates the twelve complete producer sources, complete source lock, all original source evidence and unchanged nine bounds. It receives all original diagnostic chunks in order, verifies each SHA256 and coordinate, canonical base64, full zlib framing, output size, Adler32 and deflate EOF. The whole diagnostic hash and exact JSON bytes are preserved. The parsed convenient view may round unsafe JavaScript integers; diagnostic_raw is authoritative and all before/after/difference checks use exact number tokens.
+
+The complete six-report interval index is reconstructed with original Python formatting and whole SHA256. Every ordered coordinate, final interval, file identity and total is checked. This is receipt of the index, not receipt of those six full original reports or their part payloads. Their full byte transfer can follow separately.
+
+For a complete producer diagnostic, the host checks all22 original fixture names, all29 original semantic-negative events, all449 reported reference observation counts, every required leaf's complete before/after values, every recursive difference, both original native negative frames, and the full offending case records. It recomputes the first nonempty negative event. The producer's global first comparison is retained verbatim, but is not claimed independently recomputed from all six unreceived original report files. UNKNOWN remains UNKNOWN, with its complete original diagnostic.
+
+Early full diagnostic emission does not imply successful receipt of the native-build archive. The field both_original_archives_reported_received_with_successful_receiving_run becomes true only when the actual run/job, all four original steps and the final receipt/artifact metadata succeed. The host itself does not download either original ZIP and does not claim to have rehashed those payloads. Original application/qualification failure remains FAIL and qualification remains HOLD.
+
+The shared5115-byte codec and2182-byte strict lexical parser are retained exactly. The source review and actual queued-refusal check do not repeat historical codec controls, create actual-looking synthetic diagnostics or execute Python, HIA, native images or Torch. Full immutable source inputs and a standalone entry are provided for root replay and eventual actual receipt.
