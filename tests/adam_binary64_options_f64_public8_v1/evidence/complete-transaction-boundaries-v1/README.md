@@ -1,0 +1,7 @@
+# Complete HTOPT065 transaction and counter boundaries
+
+All 144 actual native cases passed: 96 rejected invalid second-parameter step values, 32 supported large F32/F64 step boundaries, and 16 preserved legacy65 mixed-dtype refusals. Invalid subsequent state counters leave every earlier parameter, gradient, step, moment, maximum moment and version exactly unchanged. Restoring the counter permits the next update. Version 0, 2 and uint64 maximum refusals were also checked without initializing lazy state.
+
+The separate pure replay consumes all 15,360 complete saved frames, binds each request/response to its ledger, and reproduces every observation and assertion for 5,280 snapshots without spawning a process or importing Torch. This is a public API rollback and counter contract qualification. It does not claim a new fixed-Torch numerical comparison or original14/original35/full-rewrite acceptance.
+
+The source, plan and original public wire were frozen at main 9609a7790065e92a2611acc5e9ede62a9af191d3 before execution. The unchanged native b795bfe9 and complete HIA source 6b017e06 are available in the complete fresh archive at main 36631fbbcf84188f6888d49a23357c0061b5bce1. This packet contains every whole boundary source, native observation, binary frame stream, ledger and pure result. Join archive-index.json parts and use restore.py to restore all manifest members after hash, CRC and EOF checks.
