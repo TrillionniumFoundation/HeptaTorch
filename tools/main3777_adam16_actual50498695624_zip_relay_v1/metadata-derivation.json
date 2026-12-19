@@ -1,0 +1,55 @@
+{
+  "schema": "heptatorch.adam16.actual50498695624.metadata-source-derivation.v1",
+  "complete_original_source": "def validate_metadata(contract, run, jobs, artifacts, artifact=None):\n    require(run[\"id\"] == contract[\"run_id\"] and run[\"head_sha\"] == contract[\"run_head\"]\n            and run[\"repository\"][\"full_name\"] == contract[\"repository\"]\n            and run[\"head_repository\"][\"full_name\"] == contract[\"repository\"]\n            and run[\"repository\"][\"id\"] == contract[\"repository_id\"]\n            and run[\"head_repository\"][\"id\"] == contract[\"repository_id\"]\n            and run[\"workflow_id\"] == contract[\"workflow_id\"] and run[\"run_attempt\"] == 1\n            and run[\"event\"] == \"push\" and run[\"head_branch\"] == contract[\"branch\"]\n            and run[\"path\"] == contract[\"original_workflow\"]\n            and (run[\"status\"], run[\"conclusion\"]) == (\"completed\", \"success\"),\n            \"exact original successful terminal run and attempt\")\n    require(type(jobs[\"total_count\"]) is int and jobs[\"total_count\"] == len(jobs[\"jobs\"]) == 1,\n            \"complete original single-job metadata page\")\n    job = jobs[\"jobs\"][0]\n    require(job[\"id\"] == contract[\"job_id\"] and job[\"run_id\"] == run[\"id\"]\n            and job[\"head_sha\"] == contract[\"run_head\"] and job[\"run_attempt\"] == 1\n            and job[\"name\"] == \"native\" and job[\"head_branch\"] == contract[\"branch\"]\n            and (job[\"status\"], job[\"conclusion\"]) == (\"completed\", \"success\"),\n            \"exact original successful producing job\")\n    require(job[\"steps\"] == contract[\"complete_original_steps\"],\n            \"all original completed step records, numbers, timestamps and conclusions preserved\")\n    require(type(artifacts[\"total_count\"]) is int\n            and artifacts[\"total_count\"] == len(artifacts[\"artifacts\"]) == 1\n            and artifacts[\"artifacts\"] == [contract[\"complete_fixed_artifact\"]],\n            \"whole original single-artifact metadata page and exact finalized artifact\")\n    fixed = contract[\"complete_fixed_artifact\"]\n    require(fixed[\"id\"] == contract[\"artifact_id\"] and fixed[\"expired\"] is False\n            and fixed[\"size_in_bytes\"] == contract[\"zip\"][\"bytes\"]\n            and fixed[\"digest\"] == \"sha256:\" + contract[\"zip\"][\"sha256\"]\n            and fixed[\"workflow_run\"][\"id\"] == contract[\"run_id\"]\n            and fixed[\"workflow_run\"][\"head_sha\"] == contract[\"run_head\"]\n            and fixed[\"workflow_run\"][\"repository_id\"] == contract[\"repository_id\"]\n            and fixed[\"workflow_run\"][\"head_repository_id\"] == contract[\"repository_id\"]\n            and fixed[\"workflow_run\"][\"head_branch\"] == contract[\"branch\"],\n            \"fixed artifact whole ZIP identity and complete original run association\")\n    if artifact is not None:\n        require(artifact == contract[\"complete_fixed_artifact\"],\n                \"complete direct artifact endpoint equals its fixed original list record\")\n    return dict(original_run=run[\"id\"], original_job=job[\"id\"], run_attempt=1,\n                head=run[\"head_sha\"], original_run_conclusion=\"success\",\n                original_job_conclusion=\"success\", complete_original_steps=job[\"steps\"],\n                complete_fixed_artifact=artifacts[\"artifacts\"][0],\n                metadata_substituted_for_inner_reports=False)\n\n\n",
+  "complete_derived_source": "def validate_metadata(contract, run, jobs, artifacts, artifact=None):\n    require(run[\"id\"] == contract[\"run_id\"] and run[\"head_sha\"] == contract[\"run_head\"]\n            and run[\"repository\"][\"full_name\"] == contract[\"repository\"]\n            and run[\"head_repository\"][\"full_name\"] == contract[\"repository\"]\n            and run[\"repository\"][\"id\"] == contract[\"repository_id\"]\n            and run[\"head_repository\"][\"id\"] == contract[\"repository_id\"]\n            and run[\"workflow_id\"] == contract[\"workflow_id\"] and run[\"run_attempt\"] == 1\n            and run[\"event\"] == \"push\" and run[\"head_branch\"] == contract[\"branch\"]\n            and run[\"path\"] == contract[\"original_workflow\"]\n            and (run[\"status\"], run[\"conclusion\"]) == (\"completed\", \"failure\"),\n            \"exact original failed terminal run and attempt\")\n    require(type(jobs[\"total_count\"]) is int and jobs[\"total_count\"] == len(jobs[\"jobs\"]) == 1,\n            \"complete original single-job metadata page\")\n    job = jobs[\"jobs\"][0]\n    require(job[\"id\"] == contract[\"job_id\"] and job[\"run_id\"] == run[\"id\"]\n            and job[\"head_sha\"] == contract[\"run_head\"] and job[\"run_attempt\"] == 1\n            and job[\"name\"] == \"native\" and job[\"head_branch\"] == contract[\"branch\"]\n            and (job[\"status\"], job[\"conclusion\"]) == (\"completed\", \"failure\"),\n            \"exact original failed producing job\")\n    require(job[\"steps\"] == contract[\"complete_original_steps\"],\n            \"all original completed step records, numbers, timestamps and conclusions preserved\")\n    require(type(artifacts[\"total_count\"]) is int\n            and artifacts[\"total_count\"] == len(artifacts[\"artifacts\"]) == 2\n            and artifacts[\"artifacts\"] == contract[\"complete_original_artifacts\"]\n            and [row for row in artifacts[\"artifacts\"] if row[\"id\"] == contract[\"artifact_id\"]]\n                == [contract[\"complete_fixed_artifact\"]],\n            \"whole original two-artifact metadata page and exact selected application artifact\")\n    fixed = contract[\"complete_fixed_artifact\"]\n    require(fixed[\"id\"] == contract[\"artifact_id\"] and fixed[\"expired\"] is False\n            and fixed[\"size_in_bytes\"] == contract[\"zip\"][\"bytes\"]\n            and fixed[\"digest\"] == \"sha256:\" + contract[\"zip\"][\"sha256\"]\n            and fixed[\"workflow_run\"][\"id\"] == contract[\"run_id\"]\n            and fixed[\"workflow_run\"][\"head_sha\"] == contract[\"run_head\"]\n            and fixed[\"workflow_run\"][\"repository_id\"] == contract[\"repository_id\"]\n            and fixed[\"workflow_run\"][\"head_repository_id\"] == contract[\"repository_id\"]\n            and fixed[\"workflow_run\"][\"head_branch\"] == contract[\"branch\"],\n            \"fixed artifact whole ZIP identity and complete original run association\")\n    if artifact is not None:\n        require(artifact == contract[\"complete_fixed_artifact\"],\n                \"complete direct artifact endpoint equals its fixed original list record\")\n    return dict(original_run=run[\"id\"], original_job=job[\"id\"], run_attempt=1,\n                head=run[\"head_sha\"], original_run_conclusion=\"failure\",\n                original_job_conclusion=\"failure\", complete_original_steps=job[\"steps\"],\n                complete_fixed_artifact=fixed,\n                complete_original_artifacts=artifacts[\"artifacts\"],\n                metadata_substituted_for_inner_reports=False)\n\n\n",
+  "edits": [
+    {
+      "offset": 703,
+      "complete_before": "(run[\"status\"], run[\"conclusion\"]) == (\"completed\", \"success\")",
+      "complete_after": "(run[\"status\"], run[\"conclusion\"]) == (\"completed\", \"failure\")"
+    },
+    {
+      "offset": 779,
+      "complete_before": "\"exact original successful terminal run and attempt\"",
+      "complete_after": "\"exact original failed terminal run and attempt\""
+    },
+    {
+      "offset": 1269,
+      "complete_before": "(job[\"status\"], job[\"conclusion\"]) == (\"completed\", \"success\")",
+      "complete_after": "(job[\"status\"], job[\"conclusion\"]) == (\"completed\", \"failure\")"
+    },
+    {
+      "offset": 1345,
+      "complete_before": "\"exact original successful producing job\"",
+      "complete_after": "\"exact original failed producing job\""
+    },
+    {
+      "offset": 1597,
+      "complete_before": "            and artifacts[\"total_count\"] == len(artifacts[\"artifacts\"]) == 1\n            and artifacts[\"artifacts\"] == [contract[\"complete_fixed_artifact\"]],\n            \"whole original single-artifact metadata page and exact finalized artifact\")",
+      "complete_after": "            and artifacts[\"total_count\"] == len(artifacts[\"artifacts\"]) == 2\n            and artifacts[\"artifacts\"] == contract[\"complete_original_artifacts\"]\n            and [row for row in artifacts[\"artifacts\"] if row[\"id\"] == contract[\"artifact_id\"]]\n                == [contract[\"complete_fixed_artifact\"]],\n            \"whole original two-artifact metadata page and exact selected application artifact\")"
+    },
+    {
+      "offset": 3054,
+      "complete_before": "original_run_conclusion=\"success\"",
+      "complete_after": "original_run_conclusion=\"failure\""
+    },
+    {
+      "offset": 3105,
+      "complete_before": "original_job_conclusion=\"success\"",
+      "complete_after": "original_job_conclusion=\"failure\""
+    },
+    {
+      "offset": 3194,
+      "complete_before": "complete_fixed_artifact=artifacts[\"artifacts\"][0]",
+      "complete_after": "complete_fixed_artifact=fixed,\n                complete_original_artifacts=artifacts[\"artifacts\"]"
+    }
+  ],
+  "unchanged_official_function": "def official(R, contract, token, directory):\n    directory.mkdir(parents=True, exist_ok=False)\n    base = \"/actions/runs/\" + str(contract[\"run_id\"])\n    values = {}\n    for name, suffix in (\n        (\"run\", base + \"/attempts/1\"),\n        (\"jobs\", base + \"/attempts/1/jobs?per_page=100\"),\n        (\"artifacts\", base + \"/artifacts?per_page=100\"),\n        (\"artifact\", \"/actions/artifacts/\" + str(contract[\"artifact_id\"]))):\n        values[name] = R.api_json(contract, suffix, token, directory / (name + \".json\"))\n    return values, validate_metadata(contract, values[\"run\"], values[\"jobs\"],\n                                     values[\"artifacts\"], values[\"artifact\"])\n\n\n",
+  "original_complete_module": {
+    "blob_sha": "b3d5075ac8fe688d0e13869055aee06c13be4503",
+    "bytes": 35175,
+    "sha256": "4afc851536273238a27baf52124bb206c7a0730cf7dc3c0f928a5bc42ede3c50"
+  },
+  "complete_forward": true,
+  "complete_reverse": true
+}
