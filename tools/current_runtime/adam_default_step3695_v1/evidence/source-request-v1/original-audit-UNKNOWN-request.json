@@ -1,0 +1,14 @@
+{
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import hashlib,json,re,stat,sys\nfrom pathlib import Path\nsource=Path('/tmp/HeptaTorch-combined-core3692-v6-native-H-v1/native-sampled-v1/build/source/aggregate.hepta')\noutput=Path('/tmp/HeptaTorch-optimizer-contract-audit-core3692-v1')\ndef pin(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\nbefore=source.lstat()\nassert stat.S_ISREG(before.st_mode) and before.st_nlink==1 and not source.is_symlink()\nraw=source.read_bytes();after=source.lstat()\nassert pin(raw)==dict(bytes=11877133,sha256='24e1539a478c9a4c5409392c2e0bd775bb5532cb352d20193488f7ff9d4d3de3')\nassert all(getattr(before,k)==getattr(after,k) for k in ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns'))\nmatches=list(re.finditer(rb'^fn ([A-Za-z_][A-Za-z0-9_]*)\\([^\\n]* entry\\([^\\n]*\\)\\n.*?^end\\n',raw,re.M|re.S))\nfunctions={m[1].decode():m[0] for m in matches}\nassert len(functions)==len(matches)==3692\nnames=[\"owned_adam_new_step\",\"owned_adam_step_exponent\",\"owned_adam_apply\",\"owned_amsgrad_apply\",\"owned_adam_audit_state\",\"owned_amsgrad_audit_state3\",\"owned_amsgrad_audit_state4\",\"owned_adam_initialize\",\"owned_amsgrad_initialize\",\"owned_adam_config\",\"owned_adam_versions_ready\",\"runtime_default_scalar_dtype_get\",\"owned_rmsprop_default_new_step\",\"owned_rmsprop_default_config\",\"owned_adagrad_step_value\",\"native_targeted_grad_commit_error\",\"native_targeted_grad_error_single_request\"]\nroots=set(names);absent=sorted(roots-set(functions))\ncallers={name:sorted(n for n,b in functions.items() if ('\"function\":\"'+name+'\"').encode() in b) for name in names if name in functions}\nselected=roots&set(functions)\nselected|={n for values in callers.values() for n in values}\nfiles={}\noutput.mkdir(mode=0o700)\nfor name in sorted(selected):\n data=functions[name];path=output/(name+'.hepta')\n with path.open('xb') as stream:stream.write(data)\n path.chmod(0o644);assert path.read_bytes()==data\n files[path.name]=pin(data)\nreport=dict(schema='heptatorch.optimizer3692.complete-function-contract-audit.v1',status='SOURCE_EXTRACTED_ONLY',source_path=str(source),source=pin(raw),functions=3692,selected_functions=len(selected),requested=names,absent=absent,callers=callers,files=files,native_executed=False,Torch_executed=False,source_modified=False,numerical_qualification_granted=False)\ndata=(json.dumps(report,sort_keys=True,indent=2)+'\\n').encode()\nwith (output/'report.json').open('xb') as stream:stream.write(data)\nassert pin(source.read_bytes())==report['source']\nprint(json.dumps(dict(status=report['status'],functions=3692,selected=len(selected),absent=absent,report=pin(data))),flush=True)\n"
+  ],
+  "cwd": "/tmp",
+  "executable": "/usr/bin/python3",
+  "host": "desktop",
+  "idempotency_key": "heptatorch-optimizer3692-contract-audit-v1-9b34dca23d5df24b",
+  "timeout_seconds": 1200
+}
