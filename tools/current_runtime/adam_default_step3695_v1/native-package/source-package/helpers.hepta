@@ -1,0 +1,133 @@
+fn adam_default_previous_step_exponent(v0:mutbuf,v1:u64) -> (u64) effects(read,write,trap) entry(b0)
+block b0(v0:mutbuf,v1:u64)
+  v2:u64 = const() {"value":0}
+  v3:u64 = call(v0,v1,v2) {"function":"tget"}
+  v4:u64 = const() {"value":1065353216}
+  v5:u64 = call(v3,v4) {"function":"addf"}
+  v6:u64 = const() {"value":23}
+  v7:u64 = int.shr.checked(v5,v6)
+  v8:u64 = const() {"value":255}
+  v9:u64 = bit.and(v7,v8)
+  v10:u64 = const() {"value":2147483648}
+  v11:u64 = bit.and(v5,v10)
+  v12:bool = compare.ne(v11,v2)
+  v13:u64 = const() {"value":127}
+  v14:bool = compare.lt(v9,v13)
+  v15:bool = bool.or(v12,v14)
+  v16:u64 = const() {"value":158}
+  v17:bool = compare.gt(v9,v16)
+  v18:bool = bool.or(v15,v17)
+  branch v18 b1(v0) b2(v0,v5,v9)
+block b1(v19:mutbuf)
+  v27:u64 = const() {"value":7}
+  v28:u64 = call(v19,v27) {"function":"terror"}
+  ret(v28)
+block b2(v23:mutbuf,v25:u64,v26:u64)
+  v29:u64 = const() {"value":8388607}
+  v30:u64 = bit.and(v25,v29)
+  v31:u64 = const() {"value":8388608}
+  v32:u64 = bit.or(v30,v31)
+  v33:u64 = const() {"value":150}
+  v34:bool = compare.ge(v26,v33)
+  branch v34 b3(v23,v26,v32) b4(v23,v26,v32)
+block b3(v35:mutbuf,v38:u64,v39:u64)
+  v45:u64 = const() {"value":150}
+  v46:u64 = int.sub.wrap(v38,v45)
+  v47:u64 = int.shl.checked(v39,v46)
+  ret(v47)
+block b4(v40:mutbuf,v43:u64,v44:u64)
+  v48:u64 = const() {"value":150}
+  v49:u64 = int.sub.wrap(v48,v43)
+  v50:u64 = const() {"value":1}
+  v51:u64 = int.shl.checked(v50,v49)
+  v52:u64 = int.sub.wrap(v51,v50)
+  v53:u64 = bit.and(v44,v52)
+  v54:u64 = const() {"value":0}
+  v55:bool = compare.ne(v53,v54)
+  branch v55 b5(v40) b6(v40,v44,v49)
+block b5(v56:mutbuf)
+  v68:u64 = const() {"value":7}
+  v69:u64 = call(v56,v68) {"function":"terror"}
+  ret(v69)
+block b6(v62:mutbuf,v66:u64,v67:u64)
+  v70:u64 = int.shr.checked(v66,v67)
+  ret(v70)
+end
+fn adam_default_f64_step_exponent(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  at:u64 = call(s,node,zero) {"function":"taddr"}
+  actual:u64 = call(s,at) {"function":"object_address"}
+  old:u64 = call(s,actual,eight) {"function":"rmsprop_math_load_le"}
+  updated:u64 = call(old,one,one) {"function":"rmsprop_math_step_word"}
+  shift52:u64 = const() {"value":52}
+  upper:u64 = int.shr.checked(updated,shift52)
+  exponent_mask:u64 = const() {"value":2047}
+  exponent:u64 = bit.and(upper,exponent_mask)
+  sign_mask:u64 = const() {"value":9223372036854775808}
+  sign:u64 = bit.and(updated,sign_mask)
+  negative:bool = compare.ne(sign,zero)
+  lower:u64 = const() {"value":1023}
+  below:bool = compare.lt(exponent,lower)
+  upper_limit:u64 = const() {"value":1054}
+  above:bool = compare.gt(exponent,upper_limit)
+  low_bad:bool = bool.or(negative,below)
+  bad:bool = bool.or(low_bad,above)
+  branch bad invalid(s) integral(s,updated,exponent)
+block integral(i_s:mutbuf,i_word:u64,i_exponent:u64)
+  fraction_mask:u64 = const() {"value":4503599627370495}
+  fraction:u64 = bit.and(i_word,fraction_mask)
+  implicit:u64 = const() {"value":4503599627370496}
+  mantissa:u64 = bit.or(fraction,implicit)
+  bias_plus_fraction:u64 = const() {"value":1075}
+  shift:u64 = int.sub.wrap(bias_plus_fraction,i_exponent)
+  i_one:u64 = const() {"value":1}
+  power:u64 = int.shl.checked(i_one,shift)
+  remainder_mask:u64 = int.sub.wrap(power,i_one)
+  remainder:u64 = bit.and(mantissa,remainder_mask)
+  i_zero:u64 = const() {"value":0}
+  fractional:bool = compare.ne(remainder,i_zero)
+  branch fractional invalid(i_s) accepted(mantissa,shift)
+block accepted(a_mantissa:u64,a_shift:u64)
+  result:u64 = int.shr.checked(a_mantissa,a_shift)
+  ret(result)
+block invalid(x_s:mutbuf)
+  code:u64 = const() {"value":7}
+  failed:u64 = call(x_s,code) {"function":"terror"}
+  ret(failed)
+end
+fn adam_default_increment_step(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  dtype:u64 = call(s,node) {"function":"tensor_dtype"}
+  zero:u64 = const() {"value":0}
+  single:bool = compare.eq(dtype,zero)
+  branch single f32(s,node) other(s,node,dtype)
+block f32(f_s:mutbuf,f_node:u64)
+  f_zero:u64 = const() {"value":0}
+  f_at:u64 = call(f_s,f_node,f_zero) {"function":"taddr"}
+  f_old:u64 = call(f_s,f_node,f_zero) {"function":"tget"}
+  f_one:u64 = const() {"value":1065353216}
+  f_new:u64 = call(f_old,f_one) {"function":"addf"}
+  f_written:u64 = call(f_s,f_at,f_new) {"function":"put4"}
+  ret(f_written)
+block other(o_s:mutbuf,o_node:u64,o_dtype:u64)
+  four:u64 = const() {"value":4}
+  wide:bool = compare.eq(o_dtype,four)
+  branch wide f64(o_s,o_node) invalid(o_s)
+block f64(d_s:mutbuf,d_node:u64)
+  d_zero:u64 = const() {"value":0}
+  d_one:u64 = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  d_at:u64 = call(d_s,d_node,d_zero) {"function":"taddr"}
+  actual:u64 = call(d_s,d_at) {"function":"object_address"}
+  d_old:u64 = call(d_s,actual,eight) {"function":"rmsprop_math_load_le"}
+  d_new:u64 = call(d_old,d_one,d_one) {"function":"rmsprop_math_step_word"}
+  d_written:u64 = call(d_s,actual,d_new,eight) {"function":"rmsprop_math_store_le"}
+  ret(d_written)
+block invalid(x_s:mutbuf)
+  error:u64 = const() {"value":9}
+  failed:u64 = call(x_s,error) {"function":"terror"}
+  ret(failed)
+end
