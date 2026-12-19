@@ -1,0 +1,87 @@
+{
+  "name": "Receive complete original Bool25 application reports",
+  "on": {
+    "push": {
+      "branches": [
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        "tools/bool25_application_archive_receive_v1/**",
+        ".github/workflows/hia-bool25-application-report-receive.yml"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "bool25-application-report-receive-${{ github.run_id }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "receive": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 30,
+      "env": {
+        "BOOL25_RECEIVE_OUTPUT": "${{ runner.temp }}/bool25-complete-application-report-receive",
+        "BOOL25_RECEIVE_CACHE": "${{ runner.temp }}/bool25-complete-application-report-cache"
+      },
+      "steps": [
+        {
+          "name": "Checkout the exact immutable Bool25 application report receiver",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "sparse-checkout-cone-mode": false,
+            "sparse-checkout": "/tools/bool25_application_archive_receive_v1/\n",
+            "ref": "${{ github.sha }}"
+          }
+        },
+        {
+          "name": "Verify every whole receiving source and compile all Python before acquisition",
+          "run": "set -euo pipefail\nulimit -s 8192\npython3.12 -I -S -B - <<'PY'\nimport hashlib, os, stat, sys\nfrom pathlib import Path\nassert __debug__ and sys.version_info[:2] == (3,12) and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize\nexpected = {\"tools/bool25_application_archive_receive_v1/archive_xz.py\":{\"bytes\":15557,\"sha256\":\"a01a2a5c90187e941bb2bc65d4d0eb7b3b1c7a3f38e27ade7a6e476f977eb331\"},\"tools/bool25_application_archive_receive_v1/receive.py\":{\"bytes\":25040,\"sha256\":\"d7b31f7621369f120321a309da5616ad26c44f8d71470a763f94ebf805afa0c0\"},\"tools/bool25_application_archive_receive_v1/source-contract.json\":{\"bytes\":20414,\"sha256\":\"85ebdedb3618477ed330515e8db2a3268a17e68d4572c7efba4a49e266bbb5c3\"},\"tools/bool25_application_archive_receive_v1/original_zip_receiver.py\":{\"bytes\":37225,\"sha256\":\"8aa9b145e77f22bb600886982cdedb6c8023765df0b181a3bc4b49c60404e8c2\"},\"tools/bool25_application_archive_receive_v1/original_download.py\":{\"bytes\":51045,\"sha256\":\"b09997b4bba469271263d1ab217cccfb92dfca400046c16da80d1196beafa507\"},\"tools/bool25_application_archive_receive_v1/original-run.json\":{\"bytes\":13787,\"sha256\":\"1e2d3fbb24a311ac1896e4d364f80d5df1543ccda59b8d8297f5fd8220cb422e\"},\"tools/bool25_application_archive_receive_v1/original-jobs.json\":{\"bytes\":4635,\"sha256\":\"b894c0df6f2bda63baa405f86e616fd96d3630bb37972b89cc41cd251fc7c7fb\"},\"tools/bool25_application_archive_receive_v1/original-artifacts.json\":{\"bytes\":798,\"sha256\":\"cb23b1ee07c34e2693c7833d48f6c72c78a22edddfcb1c4cc2f18727d044e8fe\"},\"tools/bool25_application_archive_receive_v1/original-job.log\":{\"bytes\":96305,\"sha256\":\"7e1054f1b9589cd95bb323c5d6411154cab605e0f98ae727729648d29d614392\"},\"tools/bool25_application_archive_receive_v1/original-workflow.json\":{\"bytes\":30064,\"sha256\":\"55daf2279dd3e0d57184aa7da69429ec64919dc8bb4b4fac9dd5a0a8b4fea187\"},\"tools/bool25_application_archive_receive_v1/original-application-contract.json\":{\"bytes\":26900,\"sha256\":\"36b6035c832ad17a2ab2b5ac78b528c9c7ad508f255dad2d918af7b0681e8720\"},\"tools/bool25_application_archive_receive_v1/original-application-archive.py\":{\"bytes\":9348,\"sha256\":\"392f63e3a6d421192f808b1c386bea5dafedf86b31c8015775cf931549cf7939\"},\"tools/bool25_application_archive_receive_v1/README.md\":{\"bytes\":3938,\"sha256\":\"67f96a581ed561511c4e3535c6f1aa418493c204439762e1ca6b131dbfe3066a\"},\"tools/bool25_application_archive_receive_v1/source-lock.json\":{\"bytes\":2506,\"sha256\":\"f55f755599f8d5164e9a982fe5f268e6b01d06922d04b6eb5a01d865f568ead1\"}}\nfields=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\",\"st_nlink\")\nfor name,pin in expected.items():\n    path=Path.cwd()/name\n    before=path.lstat()\n    assert path.resolve(strict=True)==path and not path.is_symlink() and stat.S_ISREG(before.st_mode) and before.st_nlink==1\n    with path.open(\"rb\") as stream:\n        opened=os.fstat(stream.fileno())\n        raw=stream.read()\n        closed=os.fstat(stream.fileno())\n    states=[{k:getattr(x,k) for k in fields} for x in (before,opened,closed,path.lstat())]\n    assert all(x==states[0] for x in states) and len(raw)==before.st_size\n    assert dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())==pin\n    if name.endswith(\".py\"):\n        compile(raw,str(path),\"exec\",dont_inherit=True,optimize=0)\nprint(\"PASS_COMPLETE_BOOL25_REPORT_RECEIVER_SOURCE_PINS\",len(expected),flush=True)\nPY\n"
+        },
+        {
+          "name": "Read the fixed original ZIP XZ PAX and complete application reports",
+          "id": "receive",
+          "env": {
+            "GH_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\nulimit -s 8192\npython3.12 -I -S -B tools/bool25_application_archive_receive_v1/receive.py --source-lock-sha256 f55f755599f8d5164e9a982fe5f268e6b01d06922d04b6eb5a01d865f568ead1 --output \"$BOOL25_RECEIVE_OUTPUT\" --cache \"$BOOL25_RECEIVE_CACHE\"\n"
+        },
+        {
+          "name": "Retain exact receiver workflow context and any original failure",
+          "if": "always()",
+          "run": "python3.12 -I -S -B - <<'PY'\nimport json,os\nfrom pathlib import Path\nroot=Path(os.environ[\"BOOL25_RECEIVE_OUTPUT\"])\nroot.mkdir(parents=True,exist_ok=True)\nvalue=dict(schema=\"heptatorch.bool25.application-report-receiver.workflow-context.v1\",official_context={k:os.environ[k] for k in (\"GITHUB_REPOSITORY\",\"GITHUB_SHA\",\"GITHUB_REF\",\"GITHUB_RUN_ID\",\"GITHUB_RUN_ATTEMPT\",\"GITHUB_JOB\",\"GITHUB_WORKFLOW_REF\")},result_exists=(root/\"result.json\").is_file(),archived_code_executed=False,native_executed=False,Torch_executed=False,qualification=\"HOLD\")\nwith (root/\"workflow-context.json\").open(\"x\") as stream:\n    stream.write(json.dumps(value,sort_keys=True,indent=2)+\"\\n\")\nPY\n"
+        },
+        {
+          "name": "Preserve all whole received reports source proofs and failure evidence",
+          "id": "evidence",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "bool25-complete-app-reports-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/bool25-complete-application-report-receive/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "retention-days": 30,
+            "compression-level": 6
+          }
+        },
+        {
+          "name": "Record the official complete receiving artifact identity",
+          "if": "always() && steps.evidence.outputs.artifact-id != ''",
+          "env": {
+            "RECEIVED_ARTIFACT_ID": "${{ steps.evidence.outputs.artifact-id }}",
+            "RECEIVED_ARTIFACT_DIGEST": "${{ steps.evidence.outputs.artifact-digest }}",
+            "RECEIVED_ARTIFACT_URL": "${{ steps.evidence.outputs.artifact-url }}"
+          },
+          "run": "python3.12 -I -S -B - <<'PY'\nimport json,os,re\nvalue={k:os.environ[k] for k in (\"RECEIVED_ARTIFACT_ID\",\"RECEIVED_ARTIFACT_DIGEST\",\"RECEIVED_ARTIFACT_URL\")}\nassert re.fullmatch(r\"[1-9][0-9]*\",value[\"RECEIVED_ARTIFACT_ID\"]) and re.fullmatch(r\"[0-9a-f]{64}\",value[\"RECEIVED_ARTIFACT_DIGEST\"])\nprint(json.dumps(dict(status=\"COMPLETE_BOOL25_APPLICATION_REPORT_RECEIVE_ARTIFACT\",**value),sort_keys=True),flush=True)\nPY\n"
+        }
+      ]
+    }
+  }
+}

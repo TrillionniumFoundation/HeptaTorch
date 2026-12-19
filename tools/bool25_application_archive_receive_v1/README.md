@@ -1,0 +1,25 @@
+# Complete original Bool25 application report receiver
+
+This receiver reads the already completed Bool25 run `50443446004`, job `155644930832`, attempt 1, at commit `bcd7d37aefcdc01b2b15485387492e7e54957ec5`. The original run reports `PASS_ACTUAL_BOOL_NOT25_CURRENT3435_NATIVE_AND_REFERENCE` and `PASS_BOUNDED_BOOL_NOT25_CURRENT3435_ONLY`. Its original application failure and loader failure remain separately recorded in the fixed profile.
+
+## Complete artifact custody
+
+The fixed artifact is `17295030277`. Its complete ZIP is 723241636 bytes, SHA-256 `c5c84e8a61dd8b8225ad3a0087237b60ff7008e68c5375b273ce031cfbe13571`. It contains the complete 719141168-byte `evidence.tar.xz`, the complete 30113850-byte original manifest, checksums and readback. The original archive has 58420 files containing 3336315337 file bytes.
+
+The receiver validates the official run, all job steps and artifact metadata before and after acquisition. The original ZIP and download helpers remain byte-identical. The XZ reader validates one complete CRC64 stream, exact compressed EOF and the bounded decoder. The PAX/TAR reader validates every original manifest row in order, every complete file hash and mode, local extended headers, ordinary headers, zero file padding, two EOF blocks and record padding.
+
+Every selected original report is read back from its persisted file and compared with both the original manifest identity and the complete TAR-read record. `complete-selected-file-readback.json` retains these identities and physical observations. Export requires the same whole selected bytes and physical file. The complete materialized TAR is also hashed and compared with the decoded XZ identity.
+
+## Complete report transport
+
+The fixed selection includes the required original application reports, native command results and binary observations, complete application process records, source admission and reference custody. Every original archive file is validated even when it is outside the selected report export.
+
+The full original manifest and every selected file are exported as contiguous raw-byte parts of at most 900000 bytes using the unchanged zlib/base64 codec and 16384-character chunks. The entire export inventory and encoded size are planned before the first payload is printed. The separate application transport profile allows at most 2048 selected files, 64 MiB per original selected file, 256 MiB selected original bytes, 384 MiB total export bytes and 32 MiB encoded characters. All original compiler, native, reference and older recovery limits remain unchanged.
+
+## Execution and evidence
+
+The workflow `.github/workflows/hia-bool25-application-report-receive.yml` checks out its exact commit, verifies every complete receiving source and compiles the Python sources before acquisition. It uses CPython 3.12 with `-I -S -B`, read-only repository/actions permissions and one fixed run/artifact profile. Its complete output, workflow context and failure records are uploaded even if receipt fails.
+
+The final receiver incorporates six reversible source edits reviewed independently. The complete 310-check source review and root replay are retained under `reports/bool25_application_archive_receive_v1/independent-xz-source-peer-v1/`. The original draft driver and full edit records are preserved in the peer input. Python controls, actual downloading and archive decoding must be established by the new receiver workflow; source review alone does not establish that execution.
+
+This receiver does not execute archived code, a compiler, native images or Torch. A successful receipt establishes complete original report bytes. Interpretation of those reports and wider PyTorch/HIA qualification remain separate work. The current overall qualification remains `HOLD`.
