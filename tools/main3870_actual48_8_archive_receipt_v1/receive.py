@@ -367,7 +367,7 @@ def github_output(values):
             "ordinary current GitHub output file")
     with path.open("a", encoding="utf-8") as stream:
         for name, value in values.items():
-            require(re.fullmatch("[a-z_]+", name) and "\n" not in str(value) and "\r" not in str(value),
+            require(re.fullmatch("[a-z_][a-z0-9_]*", name) and "\n" not in str(value) and "\r" not in str(value),
                     "bounded exact current workflow output")
             stream.write(name + "=" + str(value) + "\n")
 
