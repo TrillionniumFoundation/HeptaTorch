@@ -1,9 +1,9 @@
-# Frozen public matrices on joint3836
+# Five frozen public regression matrices on joint3836 retain800
 
-The controller calls the complete unchanged original `observe` and `case` functions for public48, wide8, beta27, boundary88 and F32 step-boundary16. It verifies all 132 legacy and 48 F32 source files, full plans, exact frame/snapshot counts, and the separate complete joint source/build admission.
+This package binds the complete joint HIA source (1b15b7fc), retained800 projection (8556f9bf), actual paired native image (b689e489), and the complete v4 read-only admission (19e9fdda). Every native matrix calls the complete admission again before executing its original public observer.
 
-The native image and admission module binding are intentionally pending until their actual complete build/admission is available. `run_native.py` refuses execution while `native_binding_pending` is true.
+The unchanged public48, wide8, beta27 and F32 step16 plans contain 17,136 snapshots and compare 205,632 original fields against all four unchanged fixed references. Boundary88 preserves its 88 original transaction and refusal cases, 3,064 snapshots and 8,976 frames. All original negative controls and pure saved-traffic readers remain present.
 
-Original numerical comparators, public wires and saved-frame readers are reused byte-for-byte. The boundary reader changes only its complete image selector, with the original full file and exact reversible edit retained. Every original transaction assertion and all process/Torch prohibition hooks in pure comparison remain unchanged.
+run_all.py executes the original 3825 source/consumer admission first, then all five native and pure pairs under the original process supervisor and original 1,200-second phase budgets. The legacy basis and the new candidate basis are explicit separate arguments. The source contains a complete inverse to the previous all-matrix controller. boundary_pure.py changes only the pinned image selector, with its entire prior reader and one-edit inverse retained.
 
-Numerical qualification requires actual native traffic and successful original pure comparison on this same image. The original35 and complete PyTorch gates remain separate.
+The prepared entry is ready for actual execution; this source publication does not claim an observed numerical result. Full14, the original35 groups, the separate F64-view suite, and the full PyTorch contract remain independently qualified.
