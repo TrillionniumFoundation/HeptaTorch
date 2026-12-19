@@ -1,0 +1,15 @@
+# Fixed phase75 dtype failure host receiver
+
+This receiver consumes the complete log export from tools/public_dtype_child_failure_phase75_receive_v1. Its source-owned contract is the fixed 75-file first phase of the original 77-file selection. Both oversized successful argument journals stay pending with their complete original paths, sizes and SHA-256 values. Neither original failure is reclassified.
+
+The unchanged base64, zlib EOF/Adler, UTF-8, lossless JSON, SHA-256 and twelve-field chunk implementations are fixed by their full original identities. All per-stream, per-chunk, complete-file, 256-file, 384 MiB raw and 4 MiB encoded limits remain. Empty files retain their complete original non-empty compressed stream. Every raw part is saved as canonical base64 to an immutable whole-readback blob and every whole original file is rehashed from all contiguous parts.
+
+The exact added phase_scope field is admitted in both complete inventory and final exporter receipt. All 75 original files are compared with the actual prior manifest scope, including the entire 1,475-byte first/objects-process/stderr.raw. The host retains full diagnostic text only when its complete bytes are valid UTF-8. Binary data remains complete in immutable parts.
+
+The whole original manifest is not sent a second time. The host verifies the complete new manifest-reference report, all 25 prior whole-byte part references, the exact prior receipt identity, fresh cache identity/physical claims, the entire 77-row selection report and the original unchanged size refusal. This is a reference to previously received full bytes. The current host does not independently receive the multi-gigabyte original ZIP/TAR or replay all 43,838 manifest rows; that boundary remains explicit.
+
+receiveDtypePhase75Actual(packet, readBlob, persistPart) rejects pending actual input before any read or write. readBlob receives a Git blob SHA and returns its entire UTF-8 content. persistPart(encoded, metadata) must save all canonical base64 text and return its blob_sha, bytes, sha256 and complete_remote_UTF8_readback_verified true. No filesystem, subprocess or archived code is used.
+
+The pending actual-profile has null run/head/job/workflow IDs and enabled false. After Root publishes the producer, activateDtypePhase75Profile binds complete strict official run/jobs to that exact published head, source lock, contract and five-step workflow. Its output allows later receipt only; it does not claim completion. Freeze that full profile and update only its receive-inputs locator, then supply immutable complete official run/jobs/artifacts/log locators. Actual receipt still requires a terminal run and full byte custody; an official failed receiver keeps all decoded bytes and reports failure.
+
+Source construction checks the three full forward/inverse derivations, unchanged complete process/Owner review loop and immutable-byte reader, source contract load and the pending guard. No generic codec controls, Python, native child, Torch, archive or actual phase log was executed here. Actual dtype qualification remains false.
