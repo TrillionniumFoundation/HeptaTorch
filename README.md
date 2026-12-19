@@ -1,59 +1,69 @@
 # HeptaTorch
 
-## Current continuation: Int64 source pass; retained3439 integration; actual22 mismatch
+## Current continuation: retained113 passed; main compatibility and native applications advancing
 
-The Int64 argument repair completed **14 unchanged cases, 245 public commands,
-5 refusals, 148 Tensor observations and 79 complete Owner states** under the
-original literal Owner interpreter. All 14 final empty-Owner checks and the
-original final close passed, with zero host live bytes. The
-[complete actual report and independent 152,492-check byte review](reports/int64_argument_public14_literal3435_v1/run3/README.md)
-are published at
-[`a59a5bd`](https://github.com/TrillionniumFoundation/HeptaTorch/commit/a59a5bdde8666adcb0b94b47e9085b4fe4fc29b0).
-Both earlier observer failures are preserved. Their corrections changed the
-normal-view base-handle observation and Bool dtype width; original HIA, Owner,
-14-field mathematical expectations, commands and budgets stayed exact.
+The **latest Int64-integrated 3,439-function HIA source** completed the original
+literal Owner regression from empty: **113 public frames, 72 complete states,
+124 Tensor observations, three retained boundaries and six negative frames**.
+The [complete actual output and independent byte review](reports/retained_bool_ordinary57_int64_3439_v1/literal-owner-run2/README.md)
+are published at [`017c8be6`](https://github.com/TrillionniumFoundation/HeptaTorch/commit/017c8be6744fcf38b0121b3fd31f05f4818b380a).
+All **889,948** byte, ABI, public-transaction and ownership checks passed.
+All 229 allocated buffers were dropped, all 1,020 loans ended, and final live
+bytes were zero. The complete 21,220,001-byte final output and four complete
+intermediate checkpoints remain available. The original fixture, mathematical
+expectations, refusal contracts and capacity retry are unchanged. Native and
+Torch qualification for this exact source remain separate gates.
 
-The repair is now integrated with retained graphs, Bool and ordinary57 in the
-[3,439-function source and all 62 native units](reports/retained_bool_ordinary57_int64_3439_v1/README.md),
-published at
-[`ce82af8`](https://github.com/TrillionniumFoundation/HeptaTorch/commit/ce82af886ec3a956a7d2eafa6ce824935bd04620).
-Root replay passed 8,405 whole-source checks and 3,799 partition checks.
-Only the complete argument function and its existing unit13 change; the other
-3,438 bodies, 61 whole units, all ABIs, 532 retained dependencies and the original
-23,247-byte Owner remain exact. The author's complete emission/reparse passed
-212,265 source checks. Native compilation and the original94 application are
-separate gates for this exact source.
+The [Int64 argument regression](reports/int64_argument_public14_literal3435_v1/run3/README.md)
+previously passed 14 unchanged cases, 245 public commands, five refusals,
+148 Tensor observations and 79 whole states, followed by 152,492 independent
+byte checks. Its repair is present in the
+[complete current source and all62 native units](reports/retained_bool_ordinary57_int64_3439_v1/README.md).
+The current double-cold native gate is published at
+[`7b105ca0`](https://github.com/TrillionniumFoundation/HeptaTorch/commit/7b105ca0e37a90bafe07d4a4aff632b30b747455);
+unique run50430604148/job155602844386 is queued in the latest official response.
 
-The earlier **original22 combined3435 CI actually ran both native images and
-fixed Torch**. Both cold builds, all 22 reference trajectories, all 22 native
-trajectories on both images, and the byte/EOF reader passed. The final original
-qualifier failed because a Torch negative event did not leave every leaf
-gradient unbound. [Complete terminal evidence](reports/rankn_f32_dag22_bool_ordinary57_native3435_v1/actual-run50419639592/README.md)
-is published at
-[`6e6d1e8`](https://github.com/TrillionniumFoundation/HeptaTorch/commit/6e6d1e8bbc4db66d54356a71b950722d0240aefc).
-The exact failing case and complete leaf observations require the original
-archives. The original negative predicate and failure remain preserved.
+### Main source integration
 
-| Workstream | Verified result and remaining gate |
+The [complete Saved3595/main3692 recovery](reports/main3692_exact_recovery_v1/source-v1)
+is published at [`028a4c90`](https://github.com/TrillionniumFoundation/HeptaTorch/commit/028a4c90c8d91b34a4e6aa124e353bca569e5e2b).
+Root received all50 complete delivery files, 62,525,204 bytes, and reparsed both
+whole sources. The main aggregate contains 3,692 functions; its complete seven
+construction stages and 6,438,911-byte final construction report are preserved.
+
+The [ordinary gradient compatibility source](reports/main3692_ordinary57_compatibility_v1/source-draft-v1/README.md),
+published at [`539cb6e8`](https://github.com/TrillionniumFoundation/HeptaTorch/commit/539cb6e8952dfda895da86623acefa9dd981b354),
+passed 4,927 source derivation checks and 613 independent bindings against the
+complete actual main source. Two entry bodies and30 added helpers preserve the
+original main numeric fallback, owned-aware wrappers, MSE count/rank checks and
+the current2,474-byte Int64 admission. All87 shared differences have explicit
+source dispositions. Whole-source composition is in progress;3,722 is the
+planned population, with no final aggregate identity asserted yet. The latest
+retained helpers and23,247-byte Owner require a separate integration layer,
+including current-main retain setter/getter/audit and gradient-clear behavior.
+
+### Actual application failures and the next executions
+
+| Workstream | Current concrete result |
 | --- | --- |
-| Canonical91/owned141 public161 | Run50401253086 passed its finite fixed-Torch/native qualifier on source3434. |
-| Retained3438 literal Owner | [Complete source regression](https://github.com/TrillionniumFoundation/HeptaTorch/commit/28168e8de84b19dda69cf9c5b228ec40f284bed9) passed 113 frames, 72 whole states, 124 observations, 2g/3g/4g, capacity retry and final cleanup. Its separate portable Node driver is published. |
-| Retained3439 native | All 62 source units and the independent double-cold gate are published. Run50426987819/job155590871709 at `7be3750` is still queued in the latest official response. |
-| Retained3439 plus Int64 | Complete source and all 62 units published at `ce82af8`. Independent native gate and unchanged 94 cases are in preparation: 80 normal, 11 matmul refusals, one UInt64 factory-only refusal, two native resource controls; 92 reference cases. |
-| Bool25 original archives | Original reference-input failure is preserved. Unique receipt run50425922428 is pending. Strict stdout host and conditional reuse of the two existing immutable images are published; actual receipt fields are still required. |
-| Original current22/retained report receipt | Run50412297854 attempt1 failed at checkout. Attempt2/job155576342134 is the sole retry. [Strict hostV4](tools/affinity3434_application_reports_prepare_host_v4) binds that exact attempt and rejects the observed queued state. |
-| Main compatibility | Fixed main3692 whole source has been reconstructed by the parallel source-recovery work. Root receipt of the final package and all seven entry dispositions is pending. The later Adam3695/MSEsum3697 side components leave the fixed common3692 package intact. |
+| Bool25 archived failure | [Complete original diagnostic and actual host replay](reports/bool_not3435_v1/original-archive-receipt-actual50425922428/README.md) at `13fde6f2`: successful receipt run50425922428,57 independent diagnostic checks. Only `logical_bytes_hex` differs; the other13 fields agree. The old observer converted raw Bool bytes `0x02`/`0xff` to `0x01` before the operator ran. |
+| Bool25 corrected application | [Existing-image application](tests/bool_not25_existing_images3435_v1/README.md) at `18f0367e`: all30 production files reproduced exactly and233 source/interface checks passed. Unique run50434553475/job155615893807 is queued. It receives the complete actual archive, reconstructs the original source, copies both original ELF images to independent fresh paths and runs the original25/14-field fixed-Torch application. It starts no compiler or linker. |
+| Original combined22 | Original run50419639592 completed both cold builds, fixed Torch22 and both native22 trajectories; its final negative-state assertion failed. [New complete original archive receiver](tools/bool_ordinary57_native22_actual50419639592_receipt_v1) at `4490137b`, unique run50433232958/job155611575510, is queued. It must recover all29 negative events and their complete per-leaf observations before the partial-error gradient behavior is repaired. |
+| Original affinity3434 reports | [Actual attempt2 receipt](reports/affinity3434_application_reports_prepare_host_v4/actual-run50412297854-attempt2) at `aea93330` received both complete diagnostic documents. Original native22 first differs at case5, first-gradient:a, Version1 versus Torch0. The retained diagnostic preserves the original post-error retained-gradient change. The84-file/595-part bulk plan is recorded; its nine full windows are still pending. |
+| Original94 on current3439 | Complete source generation for the original94 adapter, original seven-phase runner and historical92 reference reader has been replayed. The final application workflow is being assembled for the same physical producer workspace: two fresh builds,94 native recipes plus one prerequisite factory process per image. Historical fixed-Torch92 receipt is distinct from executing Torch in that new job. |
+| Canonical91/owned141 public161 | Run50401253086 retains its finite fixed-Torch/native qualification on exact source3434. |
+| Interrupted retained run1 | Its complete71-frame/40-state checkpoint and unknown infrastructure interruption remain at `3cb36943`. The successful current113-frame run restarted from empty. |
 
-[Checkpoint V78](reports/continuation-state/checkpoint-v78.json) binds current
-publications, actual failures, exact run tuples and open gates.
-[Checkpoint V77](reports/continuation-state/checkpoint-v77.json) retains the
-previous state. The original17 case15 failure and the different current22
-positive case15 remain distinct.
+[Checkpoint V79](reports/continuation-state/checkpoint-v79.json) records complete
+source identities, actual failures, current run tuples and remaining gates.
+[Checkpoint V78](reports/continuation-state/checkpoint-v78.json) preserves the
+preceding state. Original17 case15 and the separate current22 positive case15
+remain distinct records.
 
-Whole-project acceptance remains **0/2,590 native declarations, 0/688 derivative
-declarations and 0/17 complete systems**. These finite source/native results
-do not complete frontend and consumer migration, accelerator backends,
-distributed execution, serialization or whole-system acceptance.
+Whole-project acceptance remains **0/2,590 native declarations,0/688 derivative
+declarations and0/17 complete systems**. Frontend and consumer migration,
+accelerator backends, distributed execution, serialization and complete system
+acceptance remain open.
 
 ## Runtime and public acceptance map
 
