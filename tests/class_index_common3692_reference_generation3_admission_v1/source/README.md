@@ -1,0 +1,3 @@
+# Independent original eleven generation3 reference admission
+
+The entire original ND192 reference reader and all 14 complete custody bijection controls remain byte-identical. The complete previous source gate is executed and retained. Only current custody and its original eleven actual coordinator are explicitly bound to the independently restored project generation3. Original observations are not recollected; old missing source and failed custody remain unchanged. Actual source modes and all six physical identity integers are checked. This package starts no Torch, native process, or process-memory path.
