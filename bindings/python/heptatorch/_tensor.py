@@ -491,15 +491,50 @@ class Tensor:
     def mean(self, dim=None, keepdim=False):
         return self._reduce(8, dim, keepdim)
 
+    def cumprod(self, dim):
+        """Compute an inclusive product through the native scan command."""
+        with self._session._gate:
+            return self._session._wrap(self._session.native.command(
+                194, 1, 1, self._session._handle(self), _integer(dim, "dim")))
+
+    def cumsum(self, dim):
+        """Compute an inclusive sum through the native scan command."""
+        with self._session._gate:
+            return self._session._wrap(self._session.native.command(
+                193, 1, 1, self._session._handle(self), _integer(dim, "dim")))
+
+    def as_strided(self, size, stride, storage_offset=None):
+        """Create a native Storage alias with explicit nonnegative strides."""
+        shape = _shape(size)
+        strides = tuple(_integer(x, "stride") for x in stride)
+        if len(strides) != len(shape) or any(x < 0 or x >= 1 << 63 for x in strides):
+            raise ValueError("one nonnegative signed 64-bit stride is required per dimension")
+        if storage_offset is not None:
+            storage_offset = _integer(storage_offset, "storage_offset")
+            if not 0 <= storage_offset < 1 << 63:
+                raise ValueError("storage_offset must be a nonnegative signed 64-bit integer")
+        with self._session._gate:
+            handle = self._session._handle(self)
+            if storage_offset is None:
+                storage_offset = self.storage_offset()
+            padding = (0,) * (4 - len(shape))
+            data = struct.pack("<10Q", len(shape), *(shape + padding),
+                               *(strides + padding), storage_offset)
+            return self._session._wrap(self._session.native.command(
+                111, handle, Payload(data), len(data)))
+
     def __matmul__(self, other):
         with self._session._gate:
             return self._session._wrap(self._session.native.command(
                 32, self._session._handle(self), self._session._handle(other)))
 
     def transpose(self, dim0, dim1):
+        first, second = _integer(dim0, "dim0"), _integer(dim1, "dim1")
         with self._session._gate:
-            return self._session._wrap(self._session.native.command(
-                6, self._session._handle(self), _integer(dim0, "dim0"), _integer(dim1, "dim1")))
+            handle = self._session._handle(self)
+            command = ((6, handle, first, second) if self.dtype is float32
+                       else (159, 1, 1, handle, first, second))
+            return self._session._wrap(self._session.native.command(*command))
 
     def t(self):
         rank = self.ndim

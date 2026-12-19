@@ -38,7 +38,11 @@ with TensorSession("/tmp/heptatorch3838-build/native/build/native-first/heptator
 
 The complete runnable example is `examples/native_tensor.py`. Its [actual execution](../../tests/native_python_tensor_v1/evidence/H-actual-v1/) and all 21 interface cases pass against the full 3838 image and physical admission. The cases and example use 23 native processes and 358 complete frame pairs.
 
+The [unchanged21-case successor regression](../../tests/native_python_tensor3844_v1/evidence/H-actual-v1/) and public example also pass on the fully admitted3844 image. The original case bodies, expected results and process budgets are unchanged. Its actual example returns loss 13, gradient `[4, 6]` and the post-SGD values `[1.5, 2.25]`.
+
 The interface includes literal/byte constructors, zeros/ones/full, F32/F64/int64/bool dtypes, live metadata, Tensor arithmetic, scalar operands, unary operations, matrix multiplication, sum/mean, transpose, explicit-shape view, clone, detach, Linear and MSE. Integer data infers int64, boolean-only data infers bool, and floating or empty data defaults to float32. `from_bytes` preserves literal little-endian payload bits.
+
+`cumprod(dim)` and `cumsum(dim)` dispatch to the native inclusive scan commands. The3844 image adds untracked F32/F64 `cumprod`: all90 frozen cases pass, including empty, scalar, noncontiguous and zero-stride inputs, exact NaN payloads and F32 double-accumulator recovery. `as_strided(size, stride, storage_offset=None)` uses native element strides and offsets. F32 transpose keeps its existing gradient route; other supported dtypes use the native typed transpose. Grad-tracked floating `cumprod` remains an explicit native refusal while its backward implementation is pending. Use the3844 image for the newly qualified floating scan scope; the public3838 build shown above retains its own existing operations.
 
 `backward` uses the native default Saved-release command; `retain_graph=True` uses its explicit native retention flag. `grad` returns a real native Tensor or `None`, and assignment/clearing changes the actual native gradient binding. `zero_grad(set_to_none=False)` invokes native gradient zeroing. The explicit `sgd_` method takes a binary32 learning rate and an F32 parameter; it is separate from a complete `torch.optim.SGD` object implementation.
 
