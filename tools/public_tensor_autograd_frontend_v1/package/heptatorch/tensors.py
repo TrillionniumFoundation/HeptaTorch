@@ -21,7 +21,7 @@ import weakref
 from . import values as _values
 
 _HERE = Path(__file__).resolve().parent
-_SPEC = {"bytes":5167,"sha256":"b1a8f2d3675be61ec7f88bce88198604c4da89ef7fd10db5e53cea1d268a6780"}
+_SPEC = {"bytes":6070,"sha256":"e8f4eeab11987fada4be86bc4b473031ae149aa0eaf73173707ed1bcf9b637d7"}
 _ACTIVE = ContextVar("heptatorch_f32_runtime", default=None)
 _KEY = object()
 _FIELDS = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns", "st_nlink")
@@ -100,6 +100,7 @@ def _dump(path, value):
         os.fsync(stream.fileno())
     temporary.replace(path)
     _need(path.read_bytes() == raw, "complete public journal readback")
+    return _identity(raw)
 
 
 def _flat(data):
@@ -245,7 +246,8 @@ class Runtime:
         _need(side in ("a", "b"), "select one of the two cold images")
         self._closed, self._broken = True, False
         self._session, self._dtypes = None, None
-        self._handles, self._pending, self._events = {}, [], []
+        self._handles, self._pending = {}, []
+        self._eventlog, self._eventlog_reader, self._admission_identity = None, None, None
         self._lock, self._context_token = threading.RLock(), None
         self._pid, self._observed, self._proof = os.getpid(), [], None
         self._side, self._errors = side, []
@@ -264,11 +266,20 @@ class Runtime:
         except BaseException as error:
             self._errors.append(dict(stage="initialization", type=type(error).__name__, message=str(error)))
             if self._session is not None:
-                self._terminate_after_failure()
+                try:
+                    self._terminate_after_failure()
+                except BaseException as cleanup_error:
+                    error.add_note("native Runtime initialization cleanup also failed: "
+                                   + repr(cleanup_error))
             if self._dtypes is not None and not self._dtypes._native._closed:
-                self._dtypes._native.close()
+                try:
+                    self._dtypes._native.close()
+                except BaseException as cleanup_error:
+                    error.add_note("native dtype initialization cleanup also failed: "
+                                   + repr(cleanup_error))
             self._closed = True
-            self._save("FAIL_INITIALIZATION")
+            self._save_failure("FAIL_INITIALIZATION", error)
+            self._close_eventlog_after_failure(error)
             raise
 
     def _load(self, build, dtype_runtime):
@@ -317,6 +328,10 @@ class Runtime:
               and self._wire.transport.REQUEST_MAGIC == b"HTOWNR01"
               and self._wire.transport.RESPONSE_MAGIC == b"HTOWNS01",
               "unchanged persistent Owner transport")
+        journal_path, journal_raw = modules["journal"]
+        journal_module = _module(journal_path, journal_raw, "heptatorch_append_request_journal")
+        self._eventlog_reader = journal_module.read_event_log
+        self._eventlog = journal_module.EventJournal(self._journal / "request-events.jsonl")
         self._dtypes = _values.load_dtype(dtype_runtime, receipts=self._journal / "dtype")
         _need(self._dtypes._heptatorch_profile_token is _values._TOKEN
               and not self._dtypes._native._closed, "the original live native dtype namespace")
@@ -345,7 +360,75 @@ class Runtime:
             _, new = _read(old["path"], old["identity"])
             _need(new == old, "source or image custody changed during runtime use")
 
+    def _event_history(self, *, require_terminal):
+        if self._eventlog is None:
+            return [], None
+        state = self._eventlog.snapshot()
+        _need(not state["failed"], "request journal has an uncommitted failed write")
+        if state["closed"]:
+            proof = self._eventlog_reader(self._eventlog.path, state["identity"],
+                                         require_terminal=require_terminal)
+            _need(all(proof[key] == state[key]
+                      for key in ("records", "started", "finished", "open_ordinal")),
+                  "closed complete journal agrees with its committed counters")
+        else:
+            proof = self._eventlog.read_complete(require_terminal=require_terminal)
+        events = proof.pop("complete_request_events")
+        return events, proof
+
+    def _save_failure(self, status, original_error):
+        try:
+            self._save(status)
+        except BaseException as journal_error:
+            original_error.add_note("request journal checkpoint also failed: "
+                + repr(journal_error) + "; retained files: " + str(self._journal))
+
+    def _close_eventlog_after_failure(self, original_error):
+        if self._eventlog is not None:
+            try:
+                self._eventlog.close()
+            except BaseException as journal_error:
+                original_error.add_note("request journal close also failed: " + repr(journal_error))
+
     def _save(self, status):
+        if self._admission_identity is None:
+            self._admission_identity = _dump(self._journal / "admission.json", dict(
+                schema="heptatorch.public.tensor-runtime-admission.v1",
+                complete_original_build_readback=self._proof,
+                complete_source_and_image_inputs=self._observed))
+        final = self._closed or self._broken
+        events = None
+        if final:
+            try:
+                events, proof = self._event_history(
+                    require_terminal=status == "CLOSED_ORIGINAL_NATIVE_EOF_AND_EXIT_ZERO")
+            except BaseException as journal_error:
+                if status == "CLOSED_ORIGINAL_NATIVE_EOF_AND_EXIT_ZERO":
+                    raise
+                self._broken = True
+                proof = dict(status="INCOMPLETE_OR_FAILED_REQUEST_JOURNAL",
+                    complete_request_history_received=False,
+                    error=dict(type=type(journal_error).__name__, message=str(journal_error)),
+                    committed_writer_state=None if self._eventlog is None else self._eventlog.snapshot())
+                if not any(item.get("stage") == "request-journal-readback" for item in self._errors):
+                    self._errors.append(dict(stage="request-journal-readback",
+                        type=type(journal_error).__name__, message=str(journal_error)))
+            if proof is not None:
+                _dump(self._journal / "request-events-readback.json", proof)
+            if self._closed and self._eventlog is not None:
+                self._eventlog.close()
+        _dump(self._journal / "runtime-state.json", dict(
+            schema="heptatorch.public.tensor-runtime-live-state.v1", status=status,
+            immutable_admission=self._admission_identity,
+            journal=None if self._eventlog is None else self._eventlog.snapshot(),
+            child_pid=getattr(self._session, "pid", None),
+            native_frames=getattr(self._session, "frames", 0),
+            native_exit_code=getattr(self._session, "exit_code", None),
+            pending_release_count=len(self._pending), tracked_public_handle_count=len(self._handles),
+            closed=self._closed, broken_transport=self._broken, errors=self._errors,
+            terminal_checkpoint_requested=final))
+        if not final:
+            return
         _dump(self._journal / "runtime.json", dict(
             schema="heptatorch.public.tensor-autograd-runtime.v1", status=status,
             profile="main3777-f32-autograd-v1", source=getattr(self, "_spec", {}).get("source"),
@@ -354,7 +437,7 @@ class Runtime:
             native_frames=getattr(self._session, "frames", 0),
             native_exit_code=getattr(self._session, "exit_code", None),
             complete_original_build_readback=self._proof, complete_source_and_image_inputs=self._observed,
-            complete_request_events=self._events, pending_release_count=len(self._pending),
+            complete_request_events=events, pending_release_count=len(self._pending),
             tracked_public_handles=sorted(self._handles), closed=self._closed,
             broken_transport=self._broken, errors=self._errors,
             numerical_kernels_in_HIA=True, Python_numerical_kernels=False,
@@ -368,10 +451,10 @@ class Runtime:
     def _exchange_locked(self, commands):
         self._check_open()
         opcodes = [command[0] for command in commands]
-        row = dict(ordinal=len(self._events), opcodes=opcodes, status="STARTED")
-        self._events.append(row)
-        self._save("OPEN_REQUEST_IN_PROGRESS")
+        row, terminal_written = None, False
         try:
+            row = self._eventlog.start(opcodes)
+            self._save("OPEN_REQUEST_IN_PROGRESS")
             raw = self._session.exchange(self._wire.packet(commands))
             status, records = self._wire.parse(raw)
             row.update(native_frame=self._session.frames, response=_identity(raw),
@@ -379,21 +462,33 @@ class Runtime:
             if status:
                 _need(not records, "refused frames publish no trial result")
                 row["status"] = "NATIVE_REFUSAL"
+                self._eventlog.finish(row)
+                terminal_written = True
                 self._save("OPEN")
                 raise NativeError(status, opcodes)
             _need(len(records) == len(commands)
                   and [record["opcode"] for record in records] == opcodes,
                   "complete original response sequence")
             row["status"] = "SUCCESS"
+            self._eventlog.finish(row)
+            terminal_written = True
             self._save("OPEN")
             return records
         except NativeError:
             raise
         except BaseException as error:
             self._broken = True
-            row.update(status="TRANSPORT_OR_PROTOCOL_FAILURE",
-                       error=dict(type=type(error).__name__, message=str(error)))
-            self._save("FAILED_TRANSPORT")
+            if row is not None and not terminal_written:
+                row.update(status="TRANSPORT_OR_PROTOCOL_FAILURE",
+                           error=dict(type=type(error).__name__, message=str(error)))
+                try:
+                    self._eventlog.finish(row)
+                except BaseException as journal_error:
+                    self._errors.append(dict(stage="request-journal-write",
+                        type=type(journal_error).__name__, message=str(journal_error)))
+                    error.add_note("terminal request journal also failed: " + repr(journal_error))
+            self._errors.append(dict(stage="request", type=type(error).__name__, message=str(error)))
+            self._save_failure("FAILED_TRANSPORT", error)
             raise
 
     def _release_locked(self, handle):
@@ -695,9 +790,14 @@ class Runtime:
                 self._save("CLOSED_ORIGINAL_NATIVE_EOF_AND_EXIT_ZERO")
             except BaseException as error:
                 self._errors.append(dict(stage="close", type=type(error).__name__, message=str(error)))
-                self._terminate_after_failure()
+                try:
+                    self._terminate_after_failure()
+                except BaseException as cleanup_error:
+                    error.add_note("native Runtime failure cleanup also failed: "
+                                   + repr(cleanup_error))
                 self._closed = True
-                self._save("FAIL_NATIVE_CLOSURE")
+                self._save_failure("FAIL_NATIVE_CLOSURE", error)
+                self._close_eventlog_after_failure(error)
                 raise
             finally:
                 if self._closed:
@@ -708,6 +808,8 @@ class Runtime:
                             value._finalizer.detach()
                     self._handles.clear()
                     self._pending.clear()
+                    if self._eventlog is not None:
+                        self._eventlog.close()
 
     def __enter__(self):
         self._check_open()

@@ -75,8 +75,10 @@ def check(args):
         c.whole(package / name, expected)
     spec = c.decode(c.whole(package / "heptatorch/profiles/tensor_f32_autograd_main3777_v1.json")[0])
     c.need(spec["source"] == contract["source"] and spec["native"] == contract["native"]
-           and spec["Owner"] == contract["Owner"] and len(spec["helper_sources"]) == 4,
-           "one fixed runtime catalogue with unchanged original wire helpers")
+           and spec["Owner"] == contract["Owner"] and len(spec["helper_sources"]) == 5
+           and set(spec["helper_sources"]) == {"current", "catalog", "client", "protocol", "journal"}
+           and spec["helper_sources"]["journal"]["identity"] == contract["request_journal"]["source"],
+           "four original helpers and one complete source-bound journal")
     api = c.whole(package / "heptatorch/tensors.py")[0]
     tree = ast.parse(api)
     imports = [alias.name for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names]
@@ -138,6 +140,43 @@ def check(args):
                and c.identity(current.encode("utf-8")) == row["current_identity"]
                and c.whole(ROOT / path)[0] == current.encode("utf-8"),
                "whole original and current source with all coordinate inverses")
+    journal_composition = derivations["complete_journal_composition"]
+    c.need(journal_composition["autograd_publication"] ==
+               "678e71afb9641dcda514ef0b2adf306ca6833583"
+           and journal_composition["journal_publication"] ==
+               "9b6224e9fe448fe688b19701ba008fab74f8db56"
+           and journal_composition["current_runtime"] == c.identity(api)
+           and journal_composition["current_profile"] == c.identity(
+               c.whole(package / "heptatorch/profiles/tensor_f32_autograd_main3777_v1.json")[0])
+           and c.whole(package / "heptatorch/_tensor_journal.py",
+                       contract["request_journal"]["source"])[0] ==
+               journal_composition["complete_journal_module"].encode("utf-8"),
+           "exact same native autograd package plus complete published journal module")
+    c.need(set(journal_composition["complete_runtime_branches"]) ==
+               {"journal_then_autograd", "autograd_then_journal"},
+           "both explicit complete Runtime composition orders")
+    for name, branch in journal_composition["complete_runtime_branches"].items():
+        forward = branch["complete_parent"]
+        for edit in branch["complete_edits"]:
+            at, before, after = edit["offset"], edit["before"], edit["after"]
+            c.need(forward[at:at + len(before)] == before,
+                   "whole journal/autograd forward coordinate: " + name)
+            forward = forward[:at] + after + forward[at + len(before):]
+        inverse = api.decode("utf-8")
+        for edit in reversed(branch["complete_edits"]):
+            at, before, after = edit["offset"], edit["before"], edit["after"]
+            c.need(inverse[at:at + len(after)] == after,
+                   "whole journal/autograd inverse coordinate: " + name)
+            inverse = inverse[:at] + before + inverse[at + len(after):]
+        c.need(forward.encode("utf-8") == api and inverse == branch["complete_parent"]
+               and c.identity(inverse.encode("utf-8")) == branch["parent_identity"],
+               "entire current Runtime and both exact published parent inverse images")
+    c.need(derivations["complete_current_profile"].encode("utf-8") ==
+               c.whole(package / "heptatorch/profiles/tensor_f32_autograd_main3777_v1.json")[0]
+           and spec["request_journal"]["original_final_request_array_preserved"] is True
+           and spec["request_journal"]["complete_original_Session_unchanged"] is True
+           and b"self._events" not in api,
+           "same autograd profile and original final event fields with append-only request storage")
     reference_path = ROOT / "tests/public_tensor_autograd_reference_v1/source-contract.json"
     reference_raw = c.whole(reference_path, contract["reference_contract"])[0]
     reference = c.decode(reference_raw)

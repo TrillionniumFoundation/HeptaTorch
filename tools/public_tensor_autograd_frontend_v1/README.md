@@ -132,9 +132,31 @@ original failed run are retained. The new workflow checks out the dtype and
 autograd sources at the same exact workflow commit, then verifies every full
 declared file. It does not claim the historical parent contains repaired bytes.
 
-The initial draft still uses the first Tensor journal implementation. Its
-cumulative write-cost issue remains recorded. The independent linear journal
-work is a separate source layer and is not silently incorporated here.
+The request journal is now composed explicitly with the complete journal V2
+source published at 9b6224e9fe448fe688b19701ba008fab74f8db56. This is the same
+autograd package, profile, native image and Owner. Its complete Runtime can be
+derived in either order: journal plus autograd, or autograd plus journal. Both
+whole-file inverses recover their exact published parent. The public Tensor
+class and every autograd numerical/Owner method remain unchanged.
+
+Each request appends its full original STARTED and terminal event to
+request-events.jsonl. During an open session, runtime-state.json contains
+constant-sized counters and the immutable admission proof is written once.
+At termination the complete log is read back before the original runtime.json
+and its entire complete_request_events array are produced. Both the baseline
+and autograd pure readers independently reconstruct every event, verify the
+prefix hash chain, compare all terminal fields, and read all four journal files
+again with their complete physical identities. No request, native response,
+Owner state, or refusal record is dropped.
+
+The three inherited initialization/close cleanup calls retain the original
+exception and attach cleanup failures as exception notes. The independently
+published journal fixtures explicitly use a non-native Session; they do not
+supply HIA execution evidence. Original Session rows are still retained by that
+unchanged transport. This source composition addresses repeated journal writes,
+and makes no constant-memory claim for the entire Runtime. The original 57
+workflow steps, eight baseline cases, sixteen autograd trajectories, reference
+process, numerical predicates and all original execution budgets are retained.
 
 All current author results are source/derivation evidence. No new Python,
 HIA, native or Torch execution is claimed by this preparation. Actual failures

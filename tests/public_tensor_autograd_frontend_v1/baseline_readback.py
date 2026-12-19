@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Independently parse every public Tensor frame, result and lifetime receipt."""
 import argparse
+import hashlib
 import importlib.util
 from pathlib import Path
 import struct
@@ -76,10 +77,83 @@ def request(raw, c):
     return struct.unpack_from("<8Q", raw, 32)
 
 
+def read_request_journal(root, runtime, c):
+    raw, raw_fact = c.whole(root / "request-events.jsonl")
+    proof_raw, proof_fact = c.whole(root / "request-events-readback.json")
+    state_raw, state_fact = c.whole(root / "runtime-state.json")
+    admission_raw, admission_fact = c.whole(root / "admission.json")
+    proof, state, admission = c.decode(proof_raw), c.decode(state_raw), c.decode(admission_raw)
+    digest = hashlib.sha256()
+    events, pending, sequence, starts, finishes = [], None, 0, 0, 0
+    for line in raw.splitlines(keepends=True):
+        c.need(len(line) <= 1048576 and line.endswith(b"\n"), "whole bounded request-log record")
+        value = c.decode(line)
+        c.need(set(value) == {"schema", "sequence", "previous_sha256", "phase", "event"}
+               and value["schema"] == "heptatorch.public.tensor-request-log.v1"
+               and type(value["sequence"]) is int and value["sequence"] == sequence
+               and value["previous_sha256"] == digest.hexdigest(),
+               "complete independent request-log prefix and record order")
+        event = value["event"]
+        c.need(type(event) is dict and type(event.get("ordinal")) is int
+               and type(event.get("opcodes")) is list
+               and all(type(op) is int and 0 <= op <= 65535 for op in event["opcodes"]),
+               "complete typed original request-log event")
+        if value["phase"] == "start":
+            c.need(pending is None and event == dict(
+                ordinal=starts, opcodes=event["opcodes"], status="STARTED"),
+                "one original request start in exact ordinal order")
+            events.append(event)
+            pending = event
+            starts += 1
+        else:
+            c.need(value["phase"] == "finish" and pending is not None
+                   and event["ordinal"] == pending["ordinal"]
+                   and event["opcodes"] == pending["opcodes"]
+                   and event["status"] in ("SUCCESS", "NATIVE_REFUSAL", "TRANSPORT_OR_PROTOCOL_FAILURE"),
+                   "complete original terminal event for the open request")
+            events[-1] = event
+            pending = None
+            finishes += 1
+        digest.update(line)
+        sequence += 1
+    c.need(pending is None and events == runtime["complete_request_events"]
+           and starts == finishes == runtime["native_frames"]
+           and sequence == 2 * starts, "every original final request field equals the complete append log")
+    expected = dict(schema="heptatorch.public.tensor-request-log.v1",
+        identity=c.identity(raw), physical=raw_fact["physical"],
+        records=sequence, started=starts, finished=finishes, open_ordinal=None,
+        all_complete_records_read=True, expected_identity_checked=True)
+    c.need(proof == expected, "complete producer readback equals independent bytes and physical records")
+    c.need(state["schema"] == "heptatorch.public.tensor-runtime-live-state.v1"
+           and state["status"] == runtime["status"] and state["closed"] is True
+           and state["broken_transport"] is False and state["errors"] == []
+           and state["terminal_checkpoint_requested"] is True
+           and state["child_pid"] == runtime["child_pid"]
+           and state["native_frames"] == runtime["native_frames"]
+           and state["native_exit_code"] == runtime["native_exit_code"]
+           and state["pending_release_count"] == 0 and state["tracked_public_handle_count"] == 0,
+           "complete live-state terminal checkpoint agrees with the original final runtime")
+    c.need(state["journal"] == dict(schema="heptatorch.public.tensor-request-log.v1",
+        path=str(root / "request-events.jsonl"), identity=c.identity(raw), records=sequence,
+        started=starts, finished=finishes, open_ordinal=None, failed=False, closed=True),
+        "whole committed final writer identity and all counters")
+    c.need(state["immutable_admission"] == c.identity(admission_raw)
+           and admission == dict(schema="heptatorch.public.tensor-runtime-admission.v1",
+                complete_original_build_readback=runtime["complete_original_build_readback"],
+                complete_source_and_image_inputs=runtime["complete_source_and_image_inputs"]),
+           "one complete immutable admission agrees with the original final full fields")
+    files = [raw_fact, proof_fact, state_fact, admission_fact]
+    for fact in files:
+        c.need(c.whole(fact["path"], fact["identity"])[1] == fact,
+               "complete request-journal evidence unchanged after independent replay")
+    return expected, files
+
+
 def read_session(row, c, contract, build_proof):
     root = Path(row["journal"])
     runtime_raw, runtime_file = c.whole(root / "runtime.json")
     runtime = c.decode(runtime_raw)
+    journal_proof, journal_files = read_request_journal(root, runtime, c)
     c.need(runtime["schema"] == "heptatorch.public.tensor-autograd-runtime.v1"
            and runtime["status"] == "CLOSED_ORIGINAL_NATIVE_EOF_AND_EXIT_ZERO"
            and runtime["child_pid"] == row["pid"] and runtime["side"] == row["side"]
@@ -219,14 +293,15 @@ def read_session(row, c, contract, build_proof):
     c.need(lifetime["object_by_export"] == dict(
         heptatorch_dtype_property=counts[0], heptatorch_dtype_object=counts[1]),
         "original per-export native callback counts")
-    facts = [runtime_file, transport_file, request_file, response_file, lifetime_file, object_file, argument_file]
+    facts = [runtime_file, transport_file, request_file, response_file, lifetime_file, object_file, argument_file] + journal_files
     return dict(pid=row["pid"], label=row["label"], side=row["side"], frames=len(log),
         complete_frames=log, complete_native_queries_and_reads=observations,
         complete_created_handles=[dict(handle=handle, shape=value["shape"],
             expected_binary32=c.identity(value["data"]), created_frame=value["created_frame"],
             origin=value["origin"]) for handle, value in history.items()],
         complete_native_refusals=refuses, complete_released_handles=released,
-        complete_input_files=facts, native_exit_code=0, public_handles_remaining=0,
+        complete_input_files=facts, complete_request_journal=journal_proof,
+        native_exit_code=0, public_handles_remaining=0,
         explicit_Owner_close_probe_executed=False), history
 
 
