@@ -1488,3 +1488,6 @@ combined-core3700-adam-order-runtime: combined-core3700-adam-order-verify
 
 # Reproduce the qualified optimizer candidate from committed inputs.
 include tools/current_runtime/optimizer_scalar66_powcompat3811_v1/Makefile.inc
+
+# Reconstruct and pair-build the combined floating-step and F64 leaf-view runtime.
+include tools/current_runtime/combined_scalar67_ad3836_v1/portable/Makefile.inc
