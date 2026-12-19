@@ -1,0 +1,9 @@
+# Exact Int64 public14 literal Owner source regression
+
+This runner executes the original 14 mathematical cases and all 245 planned public commands against the complete 3,435-function source published in 5cbc0e1d910c1854fd89be87b27d3513b4bfceb7. The fixed whole source is 11,276,410 bytes, SHA-256 3fde9c0e479cd05307b0ee11f3d1242be93853f83237053b8741f80544858d7e; its existing complete part locators are in preparation.json.
+
+The literal original 19-import Owner and original numeric interpreter execute every step, retry and close. The only interpreter edit changes its import-census guard from the retained candidate's 20 to the original Owner's 19. Two explicit observer edits admit ordinary Int64/Bool storage widths and normal views. Both original observer/interpreter sources and all exact changes with whole inverses are included. No HIA instruction or mathematical case expectation changes in this preparation.
+
+The runner checks all 14 original Tensor fields, entire public query/read outputs, actual view Storage/Version sharing, unchanged input descriptors and typed rows, complete Owner equality for refusals and reads, and original final empty-Owner invariants after each case. Complete requests, responses, state deltas and literal instruction/import traces are returned, including on the first failure. `on_progress` and `on_checkpoint` callbacks only receive results and do not control HIA behavior. Call `runInt64Public14LiteralOwner` with every complete string named in input_paths plus the concatenated fixed source. The function is async; retain its entire returned report before interpreting the outcome.
+
+This publication is preparation. It does not claim an executed source regression, native execution, a Torch comparison, or complete PyTorch compatibility. Subsequent actual execution evidence is stored separately so preparation is never mistaken for a passing run.
