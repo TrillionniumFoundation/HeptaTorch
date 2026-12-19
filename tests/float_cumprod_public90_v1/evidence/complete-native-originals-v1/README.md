@@ -1,0 +1,7 @@
+# Complete floating-cumprod native originals
+
+The immutable archive contains every regular file from the complete native3844 run, the successful parent3838 refusal run, and the earlier failed parent run: 1,803 files and 6,281,383 original bytes. This includes all full process streams, request/response frame bytes, per-case observations, sources and producer records. The first failed transpose routing run remains present with all 72 process records, including its one aborted terminal.
+
+Primary independently restored every file, verified the full original index and XZ CRC64/EOF, preserved every recorded original integer nanosecond identity, checked all restored modes, and reconstructed all 5,198 successful native request/response frames. The 90 new-native processes account for 3,184 frames; the 90 parent refusal processes account for 2,014 frames, with exactly one atomic dtype refusal in every parent case. All successful process terminals are clean; every final public opcode53 audit returns value 1 with no payload. The first independent reader's incorrect audit-value expectation and its complete correction are retained.
+
+Restore with `python3 -I -S -B restore_and_verify.py --input . --output /a/new/directory`. The reader never launches native programs or imports Torch. These are complete original observations and independent byte/protocol recovery, not additional numerical executions or a full PyTorch qualification.
