@@ -1,0 +1,7 @@
+# Actual Metadata10 full-header binding: PASS
+
+All ten original cat metadata recipes passed on b689 and the independent physical reader passed. It replayed 791 complete original frames, 152 Tensor observations, 228 owner observations and 84 trace owner archives, enforcing 814 original assertions. Every original metadata comparison, including unshifted gradient versions, used the unchanged fixed Torch reference and all eleven provenance checks. The physical reader reproduced the entire 1,507-entry original driver input census; the outer worker independently preserved its own 1,506-entry input census.
+
+The native group retained 1200 seconds. The native worker and independent reader both exited zero with complete empty stderr and clean EOFs. The authoritative outer job `1a290a0b8cb-774e-9f52` succeeded with 16,018 stdout bytes and zero stderr, complete and durable. No reference generation or compiler execution occurred.
+
+These are complete original aggregate/readback reports, their source check, native and pure supervision records, and unmodified SDK streams. Every original report byte was independently recovered and verified after bounded gzip transport. Individual raw case frames and owner archives remain in the immutable actual directory; they are referenced and completely rechecked by the pure report, but are not all copied into this publication. The previous failed original35 report remains unchanged. This finite b689-image pass does not grant full PyTorch or 3924-image qualification.
