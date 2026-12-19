@@ -1,0 +1,9 @@
+# Independent fixed-Torch F64 step-word reference16
+
+This new matrix preserves the complete original 71/58/46/33/20 source ancestry and observes 16 Adam/AdamW × AMSGrad × maximize × selected default beta cases, 128 ordinary update cycles and 3,168 full reference snapshots. The selected beta is the largest binary64 number below one; all other parameter-group choices, gradients, parameter values, lazy initialization and held state/release observations remain unchanged.
+
+Each case creates F64 steps using the public default dtype. After the original warmup, cycle2 fills the existing held step to 2^32−2; the following ordinary updates exercise 2^32−1 and the crossing into 2^32. Cycle6 fills the same Tensor to 2^53−1; cycles6/7 observe actual F64 addition and its stagnation at 2^53 while retaining real version increments. This reference collects these values directly from fixed Torch. No HIA or independently computed update/power value becomes an expected observation.
+
+The whole driver is reversed to its exact original with one execute-function replacement, containing only the input-domain assertion change from value<2**32 to value<2**53. Setter, identity, snapshot, version and all other observation bodies are unchanged. There are two explicit public fills and four fill snapshots per case, adding32 snapshots compared with the already frozen large-step16 parent. Only the new HTOPT067/version1 native consumer will claim this new input domain; old065/066 remain frozen.
+
+The original 11 predicates, 17,467 private files, 12,567 official members, complete before/after custody, exact physical environment identity and original lock remain mandatory. Private child timeout1200 and outer timeout3600 are unchanged. No old16/48/84/beta27/large-step reference is resampled. This F64-step matrix makes no F32-step2^24 qualification claim; that is an independent subsequent matrix.

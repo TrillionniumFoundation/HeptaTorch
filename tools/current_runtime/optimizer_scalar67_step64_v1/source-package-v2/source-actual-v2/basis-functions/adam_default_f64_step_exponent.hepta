@@ -1,0 +1,45 @@
+fn adam_default_f64_step_exponent(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  at:u64 = call(s,node,zero) {"function":"taddr"}
+  actual:u64 = call(s,at) {"function":"object_address"}
+  old:u64 = call(s,actual,eight) {"function":"rmsprop_math_load_le"}
+  updated:u64 = call(old,one,one) {"function":"rmsprop_math_step_word"}
+  shift52:u64 = const() {"value":52}
+  upper:u64 = int.shr.checked(updated,shift52)
+  exponent_mask:u64 = const() {"value":2047}
+  exponent:u64 = bit.and(upper,exponent_mask)
+  sign_mask:u64 = const() {"value":9223372036854775808}
+  sign:u64 = bit.and(updated,sign_mask)
+  negative:bool = compare.ne(sign,zero)
+  lower:u64 = const() {"value":1023}
+  below:bool = compare.lt(exponent,lower)
+  upper_limit:u64 = const() {"value":1054}
+  above:bool = compare.gt(exponent,upper_limit)
+  low_bad:bool = bool.or(negative,below)
+  bad:bool = bool.or(low_bad,above)
+  branch bad invalid(s) integral(s,updated,exponent)
+block integral(i_s:mutbuf,i_word:u64,i_exponent:u64)
+  fraction_mask:u64 = const() {"value":4503599627370495}
+  fraction:u64 = bit.and(i_word,fraction_mask)
+  implicit:u64 = const() {"value":4503599627370496}
+  mantissa:u64 = bit.or(fraction,implicit)
+  bias_plus_fraction:u64 = const() {"value":1075}
+  shift:u64 = int.sub.wrap(bias_plus_fraction,i_exponent)
+  i_one:u64 = const() {"value":1}
+  power:u64 = int.shl.checked(i_one,shift)
+  remainder_mask:u64 = int.sub.wrap(power,i_one)
+  remainder:u64 = bit.and(mantissa,remainder_mask)
+  i_zero:u64 = const() {"value":0}
+  fractional:bool = compare.ne(remainder,i_zero)
+  branch fractional invalid(i_s) accepted(mantissa,shift)
+block accepted(a_mantissa:u64,a_shift:u64)
+  result:u64 = int.shr.checked(a_mantissa,a_shift)
+  ret(result)
+block invalid(x_s:mutbuf)
+  code:u64 = const() {"value":7}
+  failed:u64 = call(x_s,code) {"function":"terror"}
+  ret(failed)
+end

@@ -1,0 +1,44 @@
+fn adam_scalar67_step_word(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  dtype:u64 = call(s,node) {"function":"tensor_dtype"}
+  zero:u64 = const() {"value":0}
+  narrow:bool = compare.eq(dtype,zero)
+  branch narrow f32(s,node) other(s,node,dtype)
+block f32(f_s:mutbuf,f_node:u64)
+  f_zero:u64 = const() {"value":0}
+  f_old:u64 = call(f_s,f_node,f_zero) {"function":"tget"}
+  f_one:u64 = const() {"value":1065353216}
+  f_updated:u64 = call(f_old,f_one) {"function":"addf"}
+  f_wide:u64 = call(f_updated) {"function":"widen32"}
+  jump validate(f_s,f_wide)
+block other(o_s:mutbuf,o_node:u64,o_dtype:u64)
+  four:u64 = const() {"value":4}
+  wide:bool = compare.eq(o_dtype,four)
+  branch wide f64(o_s,o_node) unsupported(o_s)
+block f64(d_s:mutbuf,d_node:u64)
+  d_zero:u64 = const() {"value":0}
+  d_one:u64 = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  at:u64 = call(d_s,d_node,d_zero) {"function":"taddr"}
+  actual:u64 = call(d_s,at) {"function":"object_address"}
+  old:u64 = call(d_s,actual,eight) {"function":"rmsprop_math_load_le"}
+  updated:u64 = call(old,d_one,d_one) {"function":"rmsprop_math_step_word"}
+  jump validate(d_s,updated)
+block validate(v_s:mutbuf,v_word:u64)
+  valid:u64 = call(v_word) {"function":"adam_scalar67_exponent_word_valid"}
+  v_zero:u64 = const() {"value":0}
+  integral:bool = compare.ne(valid,v_zero)
+  nonzero:bool = compare.ne(v_word,v_zero)
+  allowed:bool = bool.and(integral,nonzero)
+  branch allowed accepted(v_word) invalid(v_s)
+block accepted(a_word:u64)
+  ret(a_word)
+block invalid(i_s:mutbuf)
+  code:u64 = const() {"value":7}
+  failed:u64 = call(i_s,code) {"function":"terror"}
+  ret(failed)
+block unsupported(u_s:mutbuf)
+  dtype_error:u64 = const() {"value":9}
+  refused:u64 = call(u_s,dtype_error) {"function":"terror"}
+  ret(refused)
+end
