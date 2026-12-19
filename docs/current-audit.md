@@ -1,18 +1,22 @@
 # 当前 HIA 重写审计
 
-## 当前进度：161命令原生验收通过，三项语义修复并行推进
+## 当前进度：共享叶子源码修复通过，组合版原生构建已接入
 
-3434函数 HIA 源与62编译单元的独立双冷编译已通过。canonical91/owned141 的161命令应用在官方运行50401253086中完成：固定 Torch、两套原生映像、完整字节回读、最终比较和两份完整归档全部成功。根端已接收完整官方日志及运行元数据；二进制归档全部原始载荷的独立接收仍单独记录。原active122与normal99应用的有限验收结果保持有效。
+ordinary57 共享叶子修复已经通过完整原 case5 轨迹：106 个公共命令、107 次入口调用、54 份完整 Owner 和23组 Tensor 观测。对照原实际固定 Torch 记录，322项原始字段全部一致，原先四处 Version=1 已变为对应的0。根端独立重建全部54份 Owner、核对全部322项字段；最终空 Owner 与14项原子拒绝也通过。完整源码和执行证据已推送到 [742fa06](https://github.com/TrillionniumFoundation/HeptaTorch/commit/742fa060b5bf4fe75d682eb994d96ba4f0c768bb)。这项结果限定于源码执行的原case5。
 
-原native22和349命令显式保留流程仍存在实际兼容失败。两者原生执行与字节回读均通过；前者在14项Tensor字段比较失败，后者在拒绝backward后六个梯度绑定保持不变的假设上失败。最新报告准备器在读取归档前发现源码接口错误：六项provenance以row.identity保存bytes/sha256，接收器另一次校验误读顶层字段并抛出KeyError。完整失败已保存，正在只修正这两个读取；当前22和retained的具体原值尚未取回。
+Bool3435 与 ordinary57 已合成为同一3435函数源码，SHA256为 `598566eadd843a8c754f0e1c21b5db16a9259e93b0e9bfd186a852778015e01a`。完整源码及62单元计划在 [eeddfc9](https://github.com/TrillionniumFoundation/HeptaTorch/commit/eeddfc9ab57e190247628332983673262e93f944)，原生构建合同在 [9cf013b](https://github.com/TrillionniumFoundation/HeptaTorch/commit/9cf013b150bb545310224fc3d0d838994e37c078)。60个单元逐字不变；unit09只调整原依赖顺序，unit49修改已批准的调用并移除88字节未使用外部声明。所有函数分组、原Owner、两次冷编译、126个编译/链接子进程及原有预算保持。完整22用例正在接到这组固定输入，原524490字节 fixtures 原样保留。
 
-原17的235份选定原始文件已经完整接收。实际报告审计对305组Tensor做4270项原字段比较，发现共享叶子case5有四处Version差异：native为1，Torch为0。根端独立从原始载荷复核case5全部23组、322项字段，确认同四处差异；其余318项一致。case15原expected7/actual9失败继续保留。选定报告的完整接收不等于全部私有ELF与Owner CAS已接收。旧审计读取器把原始Tensor记录当作比较记录的问题也已单独修正并保留首次失败。
+根端执行完整组合复核时发生共享托管环境替换，未取得完整结果，该次不计为通过。恢复后，根端独立复核两份完整变化单元与62单元计划，共1271项源码检查，并完整重跑原生gate的255项生成器与接口复核，加27项已发布源码绑定。作者此前完整62单元生成、解析及201413项源码检查保留原始记录；源码检查计数不代表原生测试数量。
 
-共享叶子ordinary57候选只把backward_command的一处调用改到已有完整DAG graph gate，其余3433个函数、完整Owner和原extended gate不变。正在从空Owner执行完整case5并对照原实际Torch记录，尚未取得原生验收。Bool bitwise_not的3435源已通过25命令源码回归；新的双冷编译及原生/Torch验收任务50411623228已入队。保留根梯度的3438候选也已发布；首次实际Owner解释执行止于容量压力夹具，真实空闲表显示80字节临时geometry先占用了预期孔洞。修订夹具保持HIA、Owner和解释器不变，先验证无压力错误7后的根梯度提交，再验证容量增长重试。
+保留根梯度3438候选的[前三次完整执行](../reports/retained_freed57_v1/literal-owner-source-v1/README.md)已发布到 [dddd816](https://github.com/TrillionniumFoundation/HeptaTorch/commit/dddd816fdd18a1d222b2897bb75641137443bd9c)。首次止于夹具遗漏80字节临时geometry的分配顺序；第二次已经实际提交2g，随后保存检查点失败，旧工具原始返回未保存，原因未知；第三次达到78帧、44份完整状态、124组Tensor观测，并实际提交2g、3g、4g。第三轮先遇到真实容量错误3，再从同一原提交状态重试扩容，最终只累加一次。其他五个绑定、旧持有梯度及原完整Owner检查均通过。该次最终停在错误形状种子的状态码断言，实际2与测试误填7不符，清理阶段尚未完成。
 
-三项候选尚未组合为同一个已验收映像。默认800构建、显式历史profile和当前有限应用基线各有独立来源。全量2590原生声明、688导数、17完整系统的闭合仍为0/0/0；完整前端、加速器、分布式、序列化、高阶AD和消费者迁移继续开放。
+原始fixture与八个完整HIA函数共同确定：种子shape校验先于freed/Saved校验，错误种子应返回2，合法种子遇到已释放图才返回7。V3只将该处期望改为原fixture字段。根端复现6598项完整诊断，并独立核对10项整runner正逆变换与Owner不变关系。新执行从空Owner继续，先前所有FAIL与环境中断保留，候选仍为HOLD。它尚未加入Bool/ordinary57组合映像。
 
-详见[当前README](../README.md)、[V75检查点](../reports/continuation-state/checkpoint-v75.json)、[161官方完整终态](../reports/continuation-state/actual-native161-terminal-v75/root-terminal-findings.json)、[准备器实际失败](../reports/continuation-state/actual-report-prepare-v2-failure-v75/complete-failure-evidence.json)及[Bool原生25验收源码](../tests/bool_not25_native3435_v1/README.md)。
+原161命令应用已通过固定Torch、双原生映像、完整回读和最终资格检查；active122及normal99原有限结果继续有效。独立Bool25任务50411623228仍排队。原current22与retained报告准备器的两处嵌套identity读取修复已推61e1452，唯一后继任务50412297854排队，严格host-v3固定其head/run/attempt及31项完整源码，尚未调用实际报告接收。原当前22具体不一致字段、retained六绑定原值仍待取得。
+
+原17中case15的expected7/actual9失败继续保留；当前22已有的positive case15属于另一份已发布fixture，两套原始记录分别保存。默认800构建与历史profile维持原来源。此continuation的全量闭合仍为0/2590原生声明、0/688导数、0/17完整系统；前端、加速器、分布式、序列化、高阶AD和最终消费者迁移继续开放。同仓main仍有并行开发，正在只读核对其新增实现和集成依赖。
+
+详见[当前README](../README.md)、[V76检查点](../reports/continuation-state/checkpoint-v76.json)、[组合原生gate](../tools/current_runtime/bool_ordinary57_affinity_native3435_v1/README.md)及[保留图完整原始执行](../reports/retained_freed57_v1/literal-owner-source-v1/README.md)。
 
 ## Genuine-view gather sharing and lifetime qualification (2026-12-13)
 
