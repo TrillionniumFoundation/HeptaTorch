@@ -186,7 +186,71 @@ def official(D, contract, token, directory):
         result[name]=D.api_json(contract,suffix,token,directory/(name+".json"))
     return result, metadata(contract,**result)
 
-def select(contract, rows):
+def selection_diagnostic(D, contract, rows, chosen, output, bounds):
+    records=[dict(path=name,identity=rows[name]["identity"]) for name in sorted(chosen)]
+    plan=dict(schema="heptatorch.bool25.complete-selection-diagnostic.v1",
+        status="ORIGINAL_SELECTION_BOUND_FAILURE_PRESERVED",
+        original_manifest=contract["manifest"],whole_original_ZIP=contract["zip"],
+        chosen_files=records,chosen_file_count=len(records),
+        chosen_total_bytes=sum(r["identity"]["bytes"] for r in records),
+        chosen_maximum_member_bytes=max((r["identity"]["bytes"] for r in records),default=0),
+        failed_bounds=sorted(k for k,v in bounds.items() if not v),
+        complete_bounds=bounds,unchanged_limits=contract["limits"],
+        original_selection_unchanged=True,qualification="HOLD")
+    dump(output/"complete-selection-diagnostic.json",plan)
+    paths=["complete-original-manifest.json","complete-selection-diagnostic.json"]
+    files,total,encoded=[],0,0
+    for name in paths:
+        expected=contract["manifest"] if name=="complete-original-manifest.json" else None
+        raw,physical=stable(output/name,expected)
+        need(len(raw)<=contract["manifest"]["bytes"]+65536,"complete diagnostic bounded by fixed original manifest extent")
+        parts=[]
+        for index,start in enumerate(range(0,max(1,len(raw)),contract["limits"]["maximum_part_bytes"])):
+            value=raw[start:start+contract["limits"]["maximum_part_bytes"]]
+            member="bool25-selection-diagnostic/"+name+"/part-"+("%04d"%index)+".bin"
+            chunks=D.binary_chunks(member,value,"bool25-complete-selection-diagnostic-byte-part")
+            chars=sum(len(c["encoded"]) for c in chunks)
+            need(chunks and all(len(c["encoded"])<=contract["limits"]["chunk_characters"] for c in chunks),
+                 "unchanged bounded original diagnostic chunks")
+            parts.append(dict(index=index,start=start,end=start+len(value),member=member,
+                identity=identity(value),compressed_identity=chunks[0]["compressed_identity"],
+                chunk_count=len(chunks),encoded_characters=chars))
+            encoded+=chars
+        total+=len(raw)
+        files.append(dict(path=name,identity=identity(raw),
+            physical={k:str(v) for k,v in physical.items()},parts=parts))
+    inventory=dict(schema="heptatorch.bool25.complete-selection-diagnostic-export.v1",
+        status="COMPLETE_ORIGINAL_MANIFEST_AND_SELECTION_DIAGNOSTIC",
+        files=files,file_count=len(files),complete_bytes=total,
+        encoded_characters=encoded,original_run=contract["run_id"],
+        original_artifact=contract["artifact_id"],original_manifest=contract["manifest"],
+        original_failed_bound_preserved=True,qualification="HOLD")
+    need(encoded<=contract["limits"]["maximum_encoded_characters"],
+         "complete diagnostic transport planned before any emission")
+    dump(output/"complete-selection-diagnostic-export.json",inventory)
+    print(json.dumps(inventory,sort_keys=True,separators=(",",":"),allow_nan=False),flush=True)
+    emitted=0
+    for record in files:
+        raw,physical=stable(output/record["path"],record["identity"])
+        need({k:str(v) for k,v in physical.items()}==record["physical"],"same complete original diagnostic file")
+        cursor=0
+        for part in record["parts"]:
+            value=raw[part["start"]:part["end"]]
+            need(part["start"]==cursor and identity(value)==part["identity"],"all original diagnostic bytes once")
+            chunks=D.binary_chunks(part["member"],value,"bool25-complete-selection-diagnostic-byte-part")
+            need(len(chunks)==part["chunk_count"] and chunks[0]["compressed_identity"]==part["compressed_identity"]
+                 and sum(len(c["encoded"]) for c in chunks)==part["encoded_characters"],
+                 "complete original compressed diagnostic bytes unchanged")
+            for chunk in chunks:
+                print(json.dumps(chunk,sort_keys=True,separators=(",",":"),allow_nan=False),flush=True)
+                emitted+=len(chunk["encoded"])
+            cursor=part["end"]
+        need(cursor==len(raw) and stable(output/record["path"],record["identity"])==(raw,physical),
+             "complete original diagnostic file unchanged through EOF")
+    need(emitted==encoded,"complete diagnostic encoded extent")
+    return inventory
+
+def select(contract, rows, D, output):
     chosen=set(contract["required_original_members"])
     need(chosen <= set(rows), "all exact required original application reports are present")
     recipe=contract["additional_original_selection"]
@@ -198,16 +262,19 @@ def select(contract, rows):
                 and name.endswith((".json",".jsonl")))):
             chosen.add(name)
     limits=contract["limits"]
-    need(len(chosen)<=limits["maximum_selected_file_count"]
-         and all(rows[n]["identity"]["bytes"]<=limits["maximum_original_member_bytes"] for n in chosen)
-         and sum(rows[n]["identity"]["bytes"] for n in chosen)<=limits["maximum_selected_original_bytes"],
+    bounds=dict(selected_file_count=len(chosen)<=limits["maximum_selected_file_count"],
+        original_member_bytes=all(rows[n]["identity"]["bytes"]<=limits["maximum_original_member_bytes"] for n in chosen),
+        selected_original_bytes=sum(rows[n]["identity"]["bytes"] for n in chosen)<=limits["maximum_selected_original_bytes"])
+    if not all(bounds.values()):
+        selection_diagnostic(D,contract,rows,chosen,output,bounds)
+    need(all(bounds.values()),
          "bounded complete original reports and native wire/Owner bytes; no partial fields")
     need(not any(n.startswith("application/cold-binding/images/") or
                  n.startswith("application/private-file-snapshots/") for n in chosen),
          "report receipt contains no native executable or installed-library byte snapshots")
     return sorted(chosen)
 
-def archive(Z, X, contract, zip_path, cache, output):
+def archive(Z, D, X, contract, zip_path, cache, output):
     raw, _ = stable(zip_path,contract["zip"])
     known={"evidence.tar.xz":contract["archive"],"manifest.json":contract["manifest"],
            "checksums.json":contract["checksums"]}
@@ -232,7 +299,8 @@ def archive(Z, X, contract, zip_path, cache, output):
         "application/cold-binding/images/"+side+"/runtime.hepta" for side in ("a","b")]
     need(all(name in rows and rows[name]["identity"]==contract["original_source"] for name in source_names),
          "same exact original3435 whole source and both actual application source copies")
-    chosen=select(contract,rows)
+    write(output/"complete-original-manifest.json",manifest_raw)
+    chosen=select(contract,rows,D,output)
     tar_path=cache/"complete-original.tar"
     xz_path=outer/"evidence.tar.xz"
     xz_before=xz_path.stat()
@@ -265,7 +333,6 @@ def archive(Z, X, contract, zip_path, cache, output):
     need(dict(bytes=tar_count,sha256=tar_hash.hexdigest())==xz["expanded"]
          and all(getattr(tar_before,k)==getattr(tar_path.stat(),k) for k in FIELDS),
          "whole materialized decoded TAR reread matches exact XZ bytes")
-    write(output/"complete-original-manifest.json",manifest_raw)
     write(output/"original-archive-readback.json",readback_raw)
     write(output/"original-checksums.json",stable(outer/"checksums.json",contract["checksums"])[0])
     dump(output/"complete-XZ-readback.json",xz)
@@ -398,7 +465,7 @@ def main():
         before,before_proof=official(D,contract,token,output/"official/before")
         zip_path=cache/"complete-original.zip"
         D.download(contract,token,zip_path)
-        selected,zipped,xz,tar=archive(Z,X,contract,zip_path,cache,output)
+        selected,zipped,xz,tar=archive(Z,D,X,contract,zip_path,cache,output)
         after,after_proof=official(D,contract,token,output/"official/after")
         need(before==after and before_proof==after_proof,"all complete original official metadata unchanged")
         for name,record in source_inputs.items():
