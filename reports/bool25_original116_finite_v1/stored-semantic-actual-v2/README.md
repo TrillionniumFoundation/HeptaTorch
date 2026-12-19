@@ -1,0 +1,9 @@
+# Bool25 original 116 stored semantic review, V2
+
+The one authorized hosted execution g22:96 completed with PASS_STORED_ORIGINAL116_FINITE_SEMANTICS_ONLY. It reread the 120 already preserved canonical-base64 parts, reconstructed all 116 original members (3,981,850 bytes), and performed 92,797 finite semantic checks. It did not reread ZIP parts, execute native code, run Torch, or repeat the original application.
+
+The review covers 52 original frames, 64 complete Owner observations, 32 complete Owner byte pairs, 6 refusals, and 10 Tensor observations with all 14 fields. Complete original reports, every check result, the terminal record, full source/input reads, and all five original publication responses are preserved in the referenced complete records. The original first failure at check 37,372 remains in publication e646fdac981dc1fcb3728d02c60b5cb2d46e5e45. The reviewed minimal reference subtype correction is published at 8229a8c99e0fea302ab4ecbd1d897a0db8bf0efa; the stored-only execution source is published at b7f43b0468d38f36359ce33f63a2e4772cc7d31e.
+
+Full qualification remains HOLD_FULL_ORIGINAL_SOURCE_PROCESS_PRIVATE_WHEEL_AND_OUTER_REPORT_JOIN. Four compilation associations, raw outer process/Owner evidence, private-wheel/environment admission, and the full large outer-report join remain distinct unfinished checks. No prior failure was reclassified. Window 1's independently preserved metadata is not denied by window 0's packet-scoped status.
+
+The index binds all plaintext result identities to the five canonical-base64 publication parts. All five parts were captured before creation, created once, and completely reread; no unknown-write retry occurred. The existing complete member index (5048daa3ecd51b7dbe0841b3ba877ff268bc25cb) references the original 120 data parts. They are reused by immutable identity and are not duplicated here.
