@@ -1,0 +1,10 @@
+function createNative3908HostJSON() {
+"use strict";
+function need(v,m){if(!v)throw Error("native3908 exact JSON: "+m);}
+function marker(v){if(!v||typeof v!=="object"||Array.isArray(v)||Object.keys(v).length!==1)return null;for(const k of ["exact_integer","exact_decimal","exact_number"])if(typeof v[k]==="string")return k;return null;}
+function write(v){if(v===null)return"null";const k=marker(v);if(k){const s=v[k];need((k==="exact_integer"?/^-?(?:0|[1-9][0-9]*)$/:/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$/).test(s),"complete numeric literal");return s;}if(typeof v==="bigint")return v.toString();if(typeof v==="number"){need(Number.isFinite(v),"finite Number");need(!Number.isInteger(v)||Number.isSafeInteger(v),"unsafe Number prohibited");return Object.is(v,-0)?"-0":JSON.stringify(v);}if(typeof v==="boolean"||typeof v==="string")return JSON.stringify(v);if(Array.isArray(v))return"["+v.map(write).join(",")+"]";need(v&&typeof v==="object","supported complete JSON value");return"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+write(v[k])).join(",")+"}";}
+function equal(a,b){if(a===b)return true;if(a===null||b===null||typeof a!=="object"||typeof b!=="object"||Array.isArray(a)!==Array.isArray(b))return false;const ak=Object.keys(a).sort(),bk=Object.keys(b).sort();return ak.length===bk.length&&ak.every((k,i)=>k===bk[i]&&equal(a[k],b[k]));}
+function integer(v){if(typeof v==="number"){need(Number.isSafeInteger(v),"safe integer value");return BigInt(v);}need(marker(v)==="exact_integer","exact integer token");return BigInt(v.exact_integer);}
+function frozenCopy(v){if(v===null||typeof v!=="object")return v;const o=Array.isArray(v)?v.map(frozenCopy):Object.fromEntries(Object.entries(v).map(([k,x])=>[k,frozenCopy(x)]));return Object.freeze(o);}
+return Object.freeze({write,equal,integer,frozenCopy});
+}
