@@ -1,0 +1,133 @@
+{
+  "files": [
+    {
+      "after": {
+        "bytes": 10461,
+        "sha256": "350c474fa01c34978b4b13830a7ebcc739a2c3a8d526b033fcc93d8fbd6439ab"
+      },
+      "basis_path": "basis/public_wire.py",
+      "before": {
+        "bytes": 8160,
+        "sha256": "14cf449ebe88f58e1357868ae5e53ed67817aa4d7b7824e1edb03b9b6ff1d98b"
+      },
+      "edits": [
+        {
+          "after": "BASIS_FIELDS=('dtype','element_size','shape','strides','numel','storage_bytes','storage_offset',\n        'version','requires_grad','is_leaf','retains_grad','logical_hex')\nFIELDS=BASIS_FIELDS+('is_view','storage_hex')",
+          "before": "FIELDS=('dtype','element_size','shape','strides','numel','storage_bytes','storage_offset',\n        'version','requires_grad','is_leaf','retains_grad','logical_hex')"
+        },
+        {
+          "after": "    wide=any(c[0] in (71,72,79) for c in commands)\n    inspect=any(c[0]==96 and len(c)>2 and c[2]==2 for c in commands)\n    storage=any(c[0]==96 and len(c)>2 and c[2]==3 for c in commands)\n    versioned=wide or inspect or storage\n    need(not versioned or len(commands)==1,'one complete explicitly versioned public command')\n    magic=b'HTOPT065' if wide else b'HTINSP01' if inspect else b'HTSTOR01' if storage else b'HTORCH03'\n    body=magic+Q([len(commands),end+len(data),int(versioned)])+records+data\n",
+          "before": "    wide=any(c[0] in (71,72,79) for c in commands)\n    need(not wide or len(commands)==1,'one versioned optimizer command')\n    body=(b'HTOPT065' if wide else b'HTORCH03')+Q([len(commands),end+len(data),int(wide)])+records+data\n"
+        },
+        {
+          "after": "    def tensor(self,token):\n        rows=self.run([(13,token),(96,token,0),(94,token)])\n        need(len(rows[0]['payload'])==128 and len(rows[1]['payload'])==32,'complete public Tensor metadata')\n        words=list(struct.unpack('<16Q',rows[0]['payload']))\n        dtype,width,generation,leaf=struct.unpack('<4Q',rows[1]['payload'])\n        rank,count,requires=words[:3]\n        need(rank<=4 and (dtype,width) in ((0,4),(4,8)) and generation>0 and requires in (0,1) and leaf in (0,1),\n             'declared CPU F32/F64 parameter and state public profile')\n        shape=words[3:3+rank];strides=words[7:7+rank]\n        storage_id,version_id,version,offset,storage_bytes=words[11:]\n        need(math.prod(shape)==count and offset%width==0,'public shape and offset')\n        data=self.one((98,token,0,count))\n        need(data['value']==count and len(data['payload'])==width*count,'all public logical tensor bytes')\n        need(all(math.isfinite(x) for x in struct.unpack('<'+('f' if dtype==0 else 'd')*count,data['payload'])),'finite actual native tensor')\n        retained=rows[2]['value'];need(retained in (0,1) and not rows[2]['payload'],'public retains_grad flag')\n        identity=dict(storage=storage_id,version=version_id,generation=generation)\n        if token in self.identities:need(self.identities[token]==identity,'stable published Tensor storage/version/incarnation identity')\n        else:self.identities[token]=identity\n        inspected=self.one((96,token,2))\n        need(inspected['value']==dtype and len(inspected['payload'])==40,'complete direct version1 inspection response')\n        dtype2,width2,generation2,leaf2,is_view=struct.unpack('<5Q',inspected['payload'])\n        need((dtype2,width2,generation2,leaf2)==(dtype,width,generation,leaf) and is_view in (0,1),\n             'independent new inspection preserves all four original typed fields and exposes actual view flag')\n        storage=self.one((96,token,3))\n        need(storage['value']==storage_bytes and len(storage['payload'])==storage_bytes,\n             'all actual initialized tensor-owned Storage bytes through the versioned public getter')\n        self.snapshots+=1\n        return dict(dtype=dtype,element_size=width,shape=shape,strides=strides,numel=count,storage_bytes=storage_bytes,\n            storage_offset=offset//width,version=version,requires_grad=bool(requires),is_leaf=bool(leaf),\n            retains_grad=bool(retained),logical_hex=data['payload'].hex(),is_view=bool(is_view),storage_hex=storage['payload'].hex())\n",
+          "before": "    def tensor(self,token):\n        rows=self.run([(13,token),(96,token,0),(94,token)])\n        need(len(rows[0]['payload'])==128 and len(rows[1]['payload'])==32,'complete public Tensor metadata')\n        words=list(struct.unpack('<16Q',rows[0]['payload']))\n        dtype,width,generation,leaf=struct.unpack('<4Q',rows[1]['payload'])\n        rank,count,requires=words[:3]\n        need(rank<=4 and (dtype,width) in ((0,4),(4,8)) and generation>0 and requires in (0,1) and leaf in (0,1),\n             'declared CPU F32/F64 parameter and state public profile')\n        shape=words[3:3+rank];strides=words[7:7+rank]\n        storage_id,version_id,version,offset,storage_bytes=words[11:]\n        need(math.prod(shape)==count and offset%width==0,'public shape and offset')\n        data=self.one((98,token,0,count))\n        need(data['value']==count and len(data['payload'])==width*count,'all public logical tensor bytes')\n        need(all(math.isfinite(x) for x in struct.unpack('<'+('f' if dtype==0 else 'd')*count,data['payload'])),'finite actual native tensor')\n        retained=rows[2]['value'];need(retained in (0,1) and not rows[2]['payload'],'public retains_grad flag')\n        identity=dict(storage=storage_id,version=version_id,generation=generation)\n        if token in self.identities:need(self.identities[token]==identity,'stable published Tensor storage/version/incarnation identity')\n        else:self.identities[token]=identity\n        self.snapshots+=1\n        return dict(dtype=dtype,element_size=width,shape=shape,strides=strides,numel=count,storage_bytes=storage_bytes,\n            storage_offset=offset//width,version=version,requires_grad=bool(requires),is_leaf=bool(leaf),\n            retains_grad=bool(retained),logical_hex=data['payload'].hex())\n"
+        },
+        {
+          "after": "    def create(self,description,requires=None):\n        shape=description['shape'];values=description['values'];dtype=description.get('dtype',0)\n        need(dtype in (0,4) and len(shape)<=4 and math.prod(shape)==len(values),'finite explicit F32/F64 factory profile')\n        raw=struct.pack('<'+('f' if dtype==0 else 'd')*len(values),*values)\n        flag=int(description.get('requires',False) if requires is None else requires)\n        need(flag in (0,1),'original ordinary requires_grad flag')\n        # Match the observable factory contract using a real flat no-grad\n        # literal, dense geometry alias, identity transpose view and leaf setter.\n        cfg=Q([1,0,len(values),0,0,0,160,len(raw)])\n        body=b'HTORCH03'+Q([1,160+len(raw),0])+Q([97,dtype,96,0,0,0,0,0])+cfg+raw\n        row=self.issue(body,[97])[0];base=row['value']\n        need(base>0 and not row['payload'],'real public flat literal base')\n        reshaped=view=0\n        try:\n            stride=1;strides=[]\n            for size in reversed(shape):strides.append(stride);stride*=max(1,size)\n            strides.reverse();geometry=Q([dtype,len(shape),0,len(values),*shape,*strides])\n            aliased=self.one((147,1,6,base,Payload(geometry),len(geometry)))\n            reshaped=aliased['value'];need(reshaped>0 and reshaped!=base and not aliased['payload'],'distinct public dense geometry alias')\n            viewed=self.one((159,1,1,reshaped,0,0))\n            view=viewed['value'];need(view>0 and view not in (base,reshaped) and not viewed['payload'],'real public identity transpose view')\n            enabled=self.one((90,view,flag))\n            need(enabled['value']==view and not enabled['payload'],'public leaf requires_grad preserves the view handle')\n        except BaseException:\n            if view:self.one((41,view))\n            raise\n        finally:\n            if reshaped:self.one((41,reshaped))\n            self.one((41,base))\n        return view\n",
+          "before": "    def create(self,description,requires=None):\n        shape=description['shape'];values=description['values'];dtype=description.get('dtype',0)\n        need(dtype in (0,4) and len(shape)<=4 and math.prod(shape)==len(values),'finite explicit F32/F64 factory profile')\n        raw=struct.pack('<'+('f' if dtype==0 else 'd')*len(values),*values)\n        flag=int(description.get('requires',False) if requires is None else requires)\n        cfg=Q([len(shape),flag,*shape,*([0]*(4-len(shape))),160,len(raw)])\n        body=b'HTORCH03'+Q([1,160+len(raw),0])+Q([97,dtype,96,0,0,0,0,0])+cfg+raw\n        row=self.issue(body,[97])[0];need(row['value']>0 and not row['payload'],'real public literal Tensor')\n        return row['value']\n"
+        }
+      ],
+      "path": "public_wire.py"
+    },
+    {
+      "after": {
+        "bytes": 61547,
+        "sha256": "69c888d84c0cead38b815274a252d63939f3cc69cf2d9d5d9f1cc5ad3e04b3b0"
+      },
+      "basis_path": "basis/reader.py",
+      "before": {
+        "bytes": 59066,
+        "sha256": "055c04d4603a922a0ffcff14aad585fb84c0885031e3067fce0f8f0b58afd57e"
+      },
+      "edits": [
+        {
+          "after": "BASIS_FIELDS=(\"dtype\",\"element_size\",\"shape\",\"strides\",\"numel\",\"storage_bytes\",\"storage_offset\",\"version\",\"requires_grad\",\"is_leaf\",\"retains_grad\",\"logical_hex\")\nFIELDS=BASIS_FIELDS+(\"is_view\",\"storage_hex\")\nFULL=FIELDS",
+          "before": "FIELDS=(\"dtype\",\"element_size\",\"shape\",\"strides\",\"numel\",\"storage_bytes\",\"storage_offset\",\"version\",\"requires_grad\",\"is_leaf\",\"retains_grad\",\"logical_hex\")\nFULL=FIELDS+(\"is_view\",\"storage_hex\")"
+        },
+        {
+          "after": "        first=struct.unpack_from(\"<8Q\",body,32) if len(body)>=96 else (0,)*8\n        wide=first[0] in (71,72,79);inspect=first[0]==96 and first[2]==2;storage=first[0]==96 and first[2]==3\n        versioned=wide or inspect or storage\n        expected_magic=b\"HTOPT065\" if wide else b\"HTINSP01\" if inspect else b\"HTSTOR01\" if storage else b\"HTORCH03\"\n        need((magic,flags)==(expected_magic,int(versioned)) and (not versioned or count==1) and\n             (not (inspect or storage) or (len(body)==96 and first[3:]==(0,)*5)) and total==len(body) and 0<count and\n",
+          "before": "        wide=struct.unpack_from(\"<Q\",body,32)[0] in (71,72,79) if len(body)>=40 else False\n        need((magic,flags)==((b\"HTOPT065\",1) if wide else (b\"HTORCH03\",0)) and (not wide or count==1) and total==len(body) and 0<count and\n"
+        },
+        {
+          "after": "def tensor_frames(metadata,data,inspection,storage_frame,token,identities):\n    \"\"\"Recover every direct public field for this exact published Tensor.\"\"\"\n    need(metadata[\"commands\"]==[command_words((13,token)),command_words((96,token,0)),command_words((94,token))] and\n         len(metadata[\"body\"])==224,\"exact same-handle public Tensor metadata request\")\n    values=metadata[\"responses\"]\n    need(len(values)==3 and len(values[0][1])==128 and len(values[1][1])==32 and not values[2][1],\n         \"complete public Tensor metadata response\")\n    words=struct.unpack(\"<16Q\",values[0][1]);dtype,width,generation,leaf=struct.unpack(\"<4Q\",values[1][1])\n    rank,numel,requires=words[:3];shape=list(words[3:3+rank]);strides=list(words[7:7+rank])\n    storage,version_id,version,offset,storage_bytes=words[11:];retains=values[2][0]\n    need(rank<=4 and (dtype,width) in ((0,4),(4,8)) and generation>0 and requires in (0,1) and\n         leaf in (0,1) and retains in (0,1) and math.prod(shape)==numel and offset%width==0,\n         \"all actual public Tensor field domains\")\n    identity=(storage,version_id,generation)\n    need(token not in identities or identities[token]==identity,\"stable actual Tensor storage/version/incarnation identity\")\n    identities[token]=identity\n    need(data[\"commands\"]==[command_words((98,token,0,numel))] and len(data[\"body\"])==96,\n         \"exact next complete logical read for the same Tensor\")\n    count,payload=data[\"responses\"][0]\n    need(count==numel and len(payload)==width*numel,\"all actual logical Tensor bytes\")\n    if dtype!=2:\n        need(all(math.isfinite(x) for x in struct.unpack(\"<\"+(\"f\" if dtype==0 else \"d\")*numel,payload)),\n             \"all saved floating Tensor values finite\")\n    need(inspection['commands']==[command_words((96,token,2))] and len(inspection['body'])==96,'exact direct inspection request')\n    ivalue,iraw=inspection['responses'][0]\n    need(ivalue==dtype and len(iraw)==40,'whole direct inspection response')\n    dtype2,width2,generation2,leaf2,is_view=struct.unpack('<5Q',iraw)\n    need((dtype2,width2,generation2,leaf2)==(dtype,width,generation,leaf) and is_view in (0,1),'new field from actual public inspection, all original fields equal')\n    need(storage_frame['commands']==[command_words((96,token,3))] and len(storage_frame['body'])==96,'exact complete Storage query')\n    svalue,sraw=storage_frame['responses'][0]\n    need(svalue==storage_bytes and len(sraw)==storage_bytes,'every actual initialized Storage byte')\n    return dict(dtype=dtype,element_size=width,shape=shape,strides=strides,numel=numel,storage_bytes=storage_bytes,\n                storage_offset=offset//width,version=version,requires_grad=bool(requires),is_leaf=bool(leaf),\n                retains_grad=bool(retains),logical_hex=payload.hex(),is_view=bool(is_view),storage_hex=sraw.hex())\n",
+          "before": "def tensor_frames(metadata,data,token,identities):\n    \"\"\"Recover the twelve exposed fields for this exact published Tensor.\"\"\"\n    need(metadata[\"commands\"]==[command_words((13,token)),command_words((96,token,0)),command_words((94,token))] and\n         len(metadata[\"body\"])==224,\"exact same-handle public Tensor metadata request\")\n    values=metadata[\"responses\"]\n    need(len(values)==3 and len(values[0][1])==128 and len(values[1][1])==32 and not values[2][1],\n         \"complete public Tensor metadata response\")\n    words=struct.unpack(\"<16Q\",values[0][1]);dtype,width,generation,leaf=struct.unpack(\"<4Q\",values[1][1])\n    rank,numel,requires=words[:3];shape=list(words[3:3+rank]);strides=list(words[7:7+rank])\n    storage,version_id,version,offset,storage_bytes=words[11:];retains=values[2][0]\n    need(rank<=4 and (dtype,width) in ((0,4),(4,8)) and generation>0 and requires in (0,1) and\n         leaf in (0,1) and retains in (0,1) and math.prod(shape)==numel and offset%width==0,\n         \"all actual public Tensor field domains\")\n    identity=(storage,version_id,generation)\n    need(token not in identities or identities[token]==identity,\"stable actual Tensor storage/version/incarnation identity\")\n    identities[token]=identity\n    need(data[\"commands\"]==[command_words((98,token,0,numel))] and len(data[\"body\"])==96,\n         \"exact next complete logical read for the same Tensor\")\n    count,payload=data[\"responses\"][0]\n    need(count==numel and len(payload)==width*numel,\"all actual logical Tensor bytes\")\n    if dtype!=2:\n        need(all(math.isfinite(x) for x in struct.unpack(\"<\"+(\"f\" if dtype==0 else \"d\")*numel,payload)),\n             \"all saved floating Tensor values finite\")\n    return dict(dtype=dtype,element_size=width,shape=shape,strides=strides,numel=numel,storage_bytes=storage_bytes,\n                storage_offset=offset//width,version=version,requires_grad=bool(requires),is_leaf=bool(leaf),\n                retains_grad=bool(retains),logical_hex=payload.hex())\n"
+        },
+        {
+          "after": "    for opcode in (13,96,94,98):count[opcode]=snapshots\n    count[96]+=2*snapshots\n    count[147]+=count[97];count[159]+=count[97];count[90]+=count[97];count[41]+=2*count[97]\n",
+          "before": "    for opcode in (13,96,94,98):count[opcode]=snapshots\n"
+        },
+        {
+          "after": "    def factory(self,description):\n        literal=literal_description(description);width=4 if literal['dtype']==0 else 8\n        count=len(bytes.fromhex(literal['raw_hex']))//width\n        base_literal=dict(literal,shape=[count],requires=0)\n        frame=self.take([(97,literal['dtype'],96)],payload=True)\n        base=literal_factory_frame(frame,base_literal)\n        need(base not in self.owned,'new flat literal publication distinct from all held Tensors')\n        self.keep(base);shape=literal['shape'];strides=[];step=1\n        for size in reversed(shape):strides.append(step);step*=max(1,size)\n        strides.reverse();geometry=wire_words([literal['dtype'],len(shape),0,count,*shape,*strides])\n        alias=self.take([(147,1,6,base,96,len(geometry))],payload=True)\n        need(len(alias['body'])==96+len(geometry) and alias['body'][96:]==geometry,'complete actual dense alias geometry over the literal base')\n        shaped,payload=alias['responses'][0]\n        need(shaped>0 and shaped!=base and shaped not in self.owned and not payload,'distinct actual geometry alias')\n        self.keep(shaped)\n        token,payload=self.one((159,1,1,shaped,0,0))\n        need(token>0 and token not in self.owned and not payload,'distinct real public view')\n        self.one((90,token,literal['requires']),value=token)\n        self.drop(shaped);self.drop(base)\n        self.factories.append(token);self.literal_descriptions[token]=literal\n        return self.keep(token)\n",
+          "before": "    def factory(self,description):\n        literal=literal_description(description)\n        frame=self.take([(97,literal['dtype'],96)],payload=True)\n        token=literal_factory_frame(frame,literal)\n        need(token not in self.owned,'new literal publication distinct from all held Tensors')\n        self.factories.append(token);self.literal_descriptions[token]=literal\n        return self.keep(token)\n"
+        },
+        {
+          "after": "        inspection=self.take([(96,token,2)])\n        storage=self.take([(96,token,3)])\n        actual=tensor_frames(metadata,data,inspection,storage,token,self.identities)\n",
+          "before": "        actual=tensor_frames(metadata,data,token,self.identities)\n"
+        }
+      ],
+      "path": "reader.py"
+    },
+    {
+      "after": {
+        "bytes": 3339,
+        "sha256": "96233bfaaaeab89de289c129f9730f25c8a2d536b8bacc6d9bd79d1276ced056"
+      },
+      "basis_path": "basis/run_native.py",
+      "before": {
+        "bytes": 3333,
+        "sha256": "3447e58dff11695e95334892777bf13d528c0a2c52ef69a5079b0f3505023197"
+      },
+      "edits": [
+        {
+          "after": "schema='heptatorch.scalar65.wide8-direct-public14-native.v1'",
+          "before": "schema='heptatorch.scalar65.wide8-native-component.v1'"
+        }
+      ],
+      "path": "run_native.py"
+    },
+    {
+      "after": {
+        "bytes": 7608,
+        "sha256": "d367fd0de36efc2d82cc4731c2a584e90d628be05d6f8f73965b9c3e37967ffd"
+      },
+      "basis_path": "basis/compare_component.py",
+      "before": {
+        "bytes": 7071,
+        "sha256": "aafd8dcb9f7cd40fbe6992e6c4e249803b0d073e6fbb8fbc3342543fae7c7d5b"
+      },
+      "edits": [
+        {
+          "after": " assert tuple(plan['native_tensor_fields'])==C.BASIS_FIELDS and set(plan['original_tensor_fields'])==set(C.FULL)\n",
+          "before": " assert tuple(plan['native_tensor_fields'])==C.FIELDS and set(plan['original_tensor_fields'])==set(C.FULL)\n"
+        },
+        {
+          "after": " assert len(snapshots)==1552 and total_fields==1552*14 and sum(r['frames'] for r in replays)==native['frames']\n",
+          "before": " assert len(snapshots)==1552 and total_fields==1552*12 and sum(r['frames'] for r in replays)==native['frames']\n"
+        },
+        {
+          "after": "status='PASS_EXACT_FIXED_PUBLIC14_FIELDS' if not diffs else 'FAIL_EXACT_PUBLIC14_FIELDS'",
+          "before": "status='PASS_EXACT_FROZEN_PUBLIC12_FIELDS' if not diffs else 'FAIL_EXACT_PUBLIC12_FIELDS'"
+        },
+        {
+          "after": "schema='heptatorch.scalar65.wide8-direct-public14.v1'",
+          "before": "schema='heptatorch.scalar65.wide8-exact-component.v1'"
+        },
+        {
+          "after": "is_view_and_storage_hex_qualification=not bool(diffs),direct_public_fields=14,old_owner_tables_qualified=False,original14_qualified=False",
+          "before": "is_view_and_storage_hex_qualification=False,original14_qualified=False"
+        },
+        {
+          "after": "   else:raise AssertionError('mutated ledger accepted')\n   for field,replacement in (('is_view',False),('storage_hex','00')):\n    badrow=copy.deepcopy(nrow);badrow['initial']['parameters'][0]['parameter'][field]=replacement\n    assert replacement!=nrow['initial']['parameters'][0]['parameter'][field]\n    try:C.SavedAdamDefaultReader(frames,badrow,declared).run()\n    except (ValueError,AssertionError):controls.append('changed_reported_'+field+'_rejected')\n    else:raise AssertionError('mutated direct field accepted')\n",
+          "before": "   else:raise AssertionError('mutated ledger accepted')\n"
+        }
+      ],
+      "path": "compare_component.py"
+    }
+  ],
+  "frozen_cases_unchanged": true,
+  "native_observe_complete_body_unchanged": true,
+  "reference_observer_unchanged": true,
+  "schema": "heptatorch.wide8-public14.whole-derivation.v1",
+  "whole_original_reader_kept": true
+}
