@@ -1,0 +1,45 @@
+{
+  "schema": "heptatorch.scan3920.independent31.source-derivation.v1",
+  "basis": {
+    "bytes": 7974,
+    "sha256": "253b313583bc48eb071ffb4fce5947b00d875840ed7b531c0225feafded9a849"
+  },
+  "derived": {
+    "bytes": 9844,
+    "sha256": "8e9eb32659c0cc7082c9192618b48dfa36370eef9739bff56d199b2c14615f65"
+  },
+  "edits": [
+    {
+      "before": "import hashlib,importlib.util,json,re,stat,sys",
+      "after": "import argparse,hashlib,importlib.util,json,re,stat,sys"
+    },
+    {
+      "before": " package=ROOT/\"projection-package\";P=",
+      "after": " parser=argparse.ArgumentParser(allow_abbrev=False);parser.add_argument(\"--partition\",type=Path,required=True);parser.add_argument(\"--manifest-sha256\",required=True);parser.add_argument(\"--external-calls\",type=int,required=True);parser.add_argument(\"--output\",type=Path,required=True);args=parser.parse_args()\n need(re.fullmatch(r\"[0-9a-f]{64}\",args.manifest_sha256)is not None and 0<=args.external_calls<=32768,\"bounded exact candidate binding\")\n partition=args.partition.resolve(strict=True);output=args.output.absolute();need(not output.exists()and not output.is_symlink(),\"fresh independent source proof\")\n package=ROOT/\"projection-package\";P="
+    },
+    {
+      "before": " rr=json.loads(read(ROOT/\"repaired31/report.json\"));ref=json.loads(read(ROOT/\"refined32/report.json\"))\n need(rr[\"units\"]==31 and rr[\"functions\"]==3716 and rr[\"all_current_aggregate_and_function_bytes_unchanged\"]and all(v[\"whole_original_unit_inverse\"]for v in rr[\"whole_input_unit_inverse\"].values()),\"complete repacked source and inverses\")",
+      "after": " ref=json.loads(read(ROOT/\"refined32/report.json\"))"
+    },
+    {
+      "before": " partition=ROOT/\"repaired31\";need(read(partition/\"runtime.hepta\")==projected,\"actual compiler aggregate unchanged\")\n manifest=json.loads(read(partition/\"manifest.json\"));need(len(manifest[\"units\"])==policy[\"budgets\"][\"units\"]==31,\"original31 boundary\")",
+      "after": " need(read(partition/\"runtime.hepta\")==projected,\"actual compiler aggregate unchanged\")\n manifest_raw=read(partition/\"manifest.json\");need(pin(manifest_raw)[\"sha256\"]==args.manifest_sha256,\"entire frozen candidate manifest\")\n manifest=json.loads(manifest_raw);need(len(manifest[\"units\"])==policy[\"budgets\"][\"units\"]==31,\"original31 boundary\")"
+    },
+    {
+      "before": " need(external==rr[\"external_calls\"]and external<=policy[\"budgets\"][\"global_external_calls\"]==32768,\"entire external relocation budget\")",
+      "after": " need(external==args.external_calls and external<=policy[\"budgets\"][\"global_external_calls\"]==32768,\"entire external relocation budget\")\n old_root=ROOT/\"original-partition\";old_manifest=json.loads(read(old_root/\"manifest.json\"))\n need(len(old_manifest[\"units\"])==32,\"preserved whole original32 partition\")\n _,_,old_checked=D.check_sources(old_manifest,old_root,lambda p,expected=None:read(p))\n candidate_definitions={}\n for row in manifest[\"units\"]:\n  for n,b in D.parse_source(read(partition/row[\"path\"]),unit=True)[\"definitions\"].items():\n   need(n not in candidate_definitions,\"one actual candidate definition\");candidate_definitions[n]=b\n old_definitions={};inverse={}\n for row in old_manifest[\"units\"]:\n  raw=read(old_root/row[\"path\"]);need(pin(raw)[\"sha256\"]==row[\"sha256\"],\"whole fixed original unit\")\n  definitions=D.parse_source(raw,unit=True)[\"definitions\"];recovered=raw\n  for n,b in definitions.items():\n   need(n not in old_definitions and n in candidate_definitions and candidate_definitions[n]==b,\"whole original function and ownership\")\n   need(recovered.count(b)==1,\"one whole original body occurrence\");recovered=recovered.replace(b,candidate_definitions[n],1);old_definitions[n]=b\n  need(recovered==raw,\"whole original unit reconstructed from candidate bodies\")\n  inverse[row[\"name\"]]=dict(source=pin(raw),functions=list(definitions),whole_original_unit_inverse=True)\n need(candidate_definitions==old_definitions,\"identical complete original32 and final31 function populations\")"
+    },
+    {
+      "before": "original_source_check=checked,original_limits=D.LIMITS",
+      "after": "original_source_check=checked,original_partition_check=old_checked,whole_original32_unit_inverse=inverse,candidate_manifest=pin(manifest_raw),original_limits=D.LIMITS"
+    },
+    {
+      "before": " with(ROOT/\"complete-source.json\").open(\"x\")as f:",
+      "after": " with output.open(\"x\")as f:"
+    }
+  ],
+  "whole_basis_inverse": true,
+  "public31_gate_preserved": true,
+  "original_limits_unchanged": true,
+  "numerical_qualification": false
+}
