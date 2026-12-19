@@ -1,0 +1,9 @@
+# Actual complete76 with explicit getter binding
+
+The unique ai395 run 1a2904472eb-774e-9d97 succeeded with complete 969-byte stdout, empty stderr, durable terminal records and no timeout or cancellation. All original26 + scalar32 + direct14 + input4 cases passed on the unchanged b689 native image: 76 cases, 82503 frames, 481580 assertions, zero failed cases. The original 900-second group budget and 7200-second child settings remain.
+
+The separately frozen explicit-getter76-source-v1 package changes only five semantic grad_fn/edge-getter request sites to public13 mode1 and three exact support-source bindings. The complete original references, actual numeric and ownership observations, gradient-presence and identity comparisons, Saved/Version/Storage/weak-lifetime assertions and transport source remain. Ordinary metadata requests remain mode0. This result does not change the earlier mode0 execution's real 61/76 outcome or its 15 failure records.
+
+The original frozen_sources function's report is preserved as original-source-bindings.json. Its statements concern the intact original frozen source directory. The separate explicit-getter-binding.json declares every executed getter source change and complete inverse; it must be read together with that original report. The runner executes the whole original main and all four original populations, using the explicit getter readers selected by the declared binding.
+
+This packet contains complete reports and original process-text records, including the exact native report and lossless retrieval records. The full per-case raw-frame archive is preserved separately and is not claimed to be included in this small packet. Native qualification remains limited to the exact b689 source and image. Full35 and the full PyTorch goal remain OPEN.
