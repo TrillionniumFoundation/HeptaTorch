@@ -1,0 +1,91 @@
+fn probe_word(o:mutbuf,at:u64,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(o:mutbuf,at:u64,value:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(o,at,value,zero)
+block loop(lo:mutbuf,la:u64,lv:u64,li:u64)
+  eight:u64 = const() {"value":8}
+  more:bool = compare.lt(li,eight)
+  branch more store(lo,la,lv,li) done()
+block store(so:mutbuf,sa:u64,sv:u64,si:u64)
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(si,bits)
+  shifted:u64 = int.shr.checked(sv,shift)
+  byte:u8 = int.cast(shifted) {"mode":"wrap"}
+  pos:u64 = int.add.wrap(sa,si)
+  off:usize = int.cast(pos) {"mode":"wrap"}
+  _ = buffer.store(so,off,byte)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(si,one)
+  jump loop(so,sa,sv,next)
+block done()
+  result:u64 = const() {"value":0}
+  ret(result)
+end
+fn step(input:readbuf,output:mutbuf,state:buffer,entropy:readbuf) -> (buffer,u32) effects(alloc,read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf,state:buffer,entropy:readbuf)
+  length:usize = buffer.len(input)
+  minimum:usize = const() {"value":32}
+  has_header:bool = compare.ge(length,minimum)
+  branch has_header header(input,output,state,length) failure(state)
+block header(hi:readbuf,ho:mutbuf,hs:buffer,hl:usize)
+  zero:u64 = const() {"value":0}
+  magic:u64 = call(hi,zero) {"function":"getr"}
+  expected:u64 = const() {"value":3544434406609145683}
+  good_magic:bool = compare.eq(magic,expected)
+  length_at:u64 = const() {"value":24}
+  payload:u64 = call(hi,length_at) {"function":"getr"}
+  input64:u64 = int.cast(hl) {"mode":"wrap"}
+  header32:u64 = const() {"value":32}
+  available:u64 = int.sub.wrap(input64,header32)
+  same:bool = compare.eq(payload,available)
+  capacity:usize = buffer.len(ho)
+  capacity64:u64 = int.cast(capacity) {"mode":"wrap"}
+  fits:bool = compare.ge(capacity64,input64)
+  a:bool = bool.and(good_magic,same)
+  valid:bool = bool.and(a,fits)
+  branch valid allocate(hi,ho,hs,payload) failure(hs)
+block allocate(ai:readbuf,ao:mutbuf,ast:buffer,an:u64)
+  amount:usize = int.cast(an) {"mode":"wrap"}
+  fixture:buffer,ok:bool = buffer.try_new(amount)
+  branch ok execute(ai,ao,ast,fixture,amount) allocation_failed(ast,fixture)
+block allocation_failed(fs:buffer,ff:buffer)
+  _ = owner.drop(ff)
+  jump failure(fs)
+block execute(ei:readbuf,eo:mutbuf,es:buffer,ef:buffer,en:usize)
+  writable:mutbuf = borrow.mut(ef)
+  target:usize = const() {"value":0}
+  source:usize = const() {"value":32}
+  _ = buffer.copy_range(writable,ei,target,source,en)
+  kind_at:u64 = const() {"value":8}
+  request_at:u64 = const() {"value":16}
+  kind:u64 = call(ei,kind_at) {"function":"getr"}
+  request:u64 = call(ei,request_at) {"function":"getr"}
+  result:u64 = call(writable,kind,request) {"function":"storage_capacity"}
+  error_at:u64 = const() {"value":0}
+  slots_at:u64 = const() {"value":48}
+  pool_at:u64 = const() {"value":56}
+  error:u64 = call(writable,error_at) {"function":"getw"}
+  slots:u64 = call(writable,slots_at) {"function":"getw"}
+  pool:u64 = call(writable,pool_at) {"function":"getw"}
+  _ = loan.end(writable)
+  readable:readbuf = borrow.read(ef)
+  _ = buffer.copy_range(eo,readable,source,target,en)
+  _ = loan.end(readable)
+  out0:u64 = call(eo,error_at,result) {"function":"probe_word"}
+  out1:u64 = call(eo,kind_at,error) {"function":"probe_word"}
+  out2:u64 = call(eo,request_at,slots) {"function":"probe_word"}
+  out24:u64 = const() {"value":24}
+  out3:u64 = call(eo,out24,pool) {"function":"probe_word"}
+  _ = owner.drop(ef)
+  total:usize = int.add.wrap(en,source)
+  returned:u32 = int.cast(total) {"mode":"wrap"}
+  ret(es,returned)
+block failure(st:buffer)
+  failure_result:u32 = const() {"value":0}
+  ret(st,failure_result)
+end
+fn close(state:buffer) -> () effects(alloc,trap) entry(start)
+block start(state:buffer)
+  _ = owner.drop(state)
+  ret()
+end
