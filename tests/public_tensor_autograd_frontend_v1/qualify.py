@@ -49,10 +49,10 @@ def qualify(args):
                and baseline["native_sessions"] == 6 and baseline["actual_owned_observer_processes"] == 2,
                "all original eight baseline fixtures, host checks, add refusals and full lifetimes on both images")
         c.need(current["status"] == "PASS_FINITE_PUBLIC_TENSOR_AUTOGRAD_MAIN3777_SOURCE_OWNED_API"
-               and current["actual_complete_math_cases"] == 56 and current["actual_fixture_actions"] == 590
-               and current["actual_public_observations"] == 316 and current["actual_native_refusals"] == 8
+               and current["actual_complete_math_cases"] == 64 and current["actual_fixture_actions"] == 816
+               and current["actual_public_observations"] == 440 and current["actual_native_refusals"] == 12
                and current["native_sessions"] == 6 and current["actual_owned_observer_processes"] == 2,
-               "all original twenty-six plus two signed-zero trajectories and complete native lifetimes on both images")
+               "all original and appended trajectories, selected reference balances and complete lifetimes on both images")
         reference_root = args.reference_root.resolve(strict=True)
         contract_raw, contract_file = c.whole(reference_root / REFERENCE / "source-contract.json",
                                              contract["reference_contract"])
@@ -87,7 +87,7 @@ def qualify(args):
         outcome["original_reference_controller"] = reference_controller_file
         outcome["original_reference_qualification"] = reference["original_reference_qualification"]
         refs = reference["captures"]
-        c.need(len(refs) == 158, "complete reference capture population")
+        c.need(len(refs) == 220, "complete reference capture population")
         label_map = {
             "returned-gradient": "returned-gradient-before-parent-release",
             "gradient-after-parent-GC": "returned-gradient-after-parent-release"}
@@ -99,8 +99,8 @@ def qualify(args):
                    and received["complete_original_build_readback"] == earlier["complete_original_build_readback"],
                    "same complete source-owned two cold images for baseline and autograd")
             captures = received["complete_public_captures"]
-            c.need(len(captures) == 158 and received["actual_native_refusals"] == 4,
-                   "one complete native capture list, three original backward refusals and one mul refusal per side")
+            c.need(len(captures) == 220 and received["actual_native_refusals"] == 6,
+                   "one complete native capture list and all exact native refusal classes per side")
             comparisons = []
             for actual, wanted in zip(captures, refs):
                 reference_label = label_map.get(actual["label"], actual["label"])
@@ -123,14 +123,17 @@ def qualify(args):
                     requires_grad=actual["requires_grad"], dtype="float32",
                     native_file=native_fact, reference_file=reference_fact, all_logical_bytes_equal=True))
             outcome["complete_comparisons"].append(dict(side=side, complete_public_fields=comparisons,
-                actual_native_validation_refusals=[5, 2, 5, 2],
+                actual_native_validation_refusals=[5, 2, 5, 2, 2, 7],
                 actual_reference_exception_classes=[row["type"] for row in reference["actual_semantic_refusals"]],
                 all_three_committed_Owner_rollbacks_received=True,
-                additional_mul_shape_Owner_rollback_received=True))
+                additional_mul_shape_Owner_rollback_received=True,
+                additional_matmul_wrong_seed_Owner_rollback_received=True,
+                selected_gradient_acquire_balance_count=11,
+                explicit_non_native_ownership_controls=received["complete_non_native_ownership_controls"]))
         c.recheck(observed)
         outcome.update(status="PASS_FINITE_PUBLIC_TENSOR_AUTOGRAD_NATIVE_AND_PINNED_REFERENCE",
-            actual_native_observations=316, actual_reference_observations=158,
-            original_baseline_cases=16, autograd_cases=56, original_reference_predicates=11,
+            actual_native_observations=440, actual_reference_observations=220,
+            original_baseline_cases=16, autograd_cases=64, original_reference_predicates=11,
             actual_native_sessions_received=12, actual_owned_native_observers_received=4,
             actual_reference_processes_received=1, current_actual_execution_not_inherited_from_historical_image=True,
             Python_production_gradient_math=False, complete_inputs=observed)

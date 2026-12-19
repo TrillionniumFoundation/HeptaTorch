@@ -204,6 +204,7 @@ def load_session(row, c, contract, build_proof):
            and transport["responses_before_stdin_eof"] is True
            and len(transport["rows"]) == len(requests), "every complete real frame and native EOF receipt")
     active, history, released, refusals, log, decoded = {}, {}, [], [], [], []
+    pending_acquire, acquire_balances = None, []
     for ordinal, (req, res, event, delivered) in enumerate(zip(
             requests, responses, runtime["complete_request_events"], transport["rows"]), 1):
         words = request(req, c)
@@ -223,7 +224,10 @@ def load_session(row, c, contract, build_proof):
             c.need(ordinal == 1 and status == 0 and records == [], "one original empty initialization")
             continue
         opcode = words[0]
-        c.need(opcode in (1, 2, 3, 4, 13, 39, 41, 53, 54, 57, 91, 92), "closed source-owned autograd ABI")
+        c.need(opcode in (1, 2, 3, 4, 13, 32, 39, 41, 53, 54, 57, 91, 92, 93), "closed source-owned autograd ABI")
+        if pending_acquire is not None:
+            c.need(opcode == 41 and words[1] == pending_acquire and status == 0,
+                   "selected native91 acquisition is immediately balanced without another operation")
         if opcode != 1:
             c.need(len(req) == 96, "complete fixed command without a hidden payload")
         if opcode == 1:
@@ -242,6 +246,9 @@ def load_session(row, c, contract, build_proof):
                    "original all-element sum command")
         elif opcode == 13:
             c.need(words[1] in active and words[2:] == (0,) * 6, "entire original low-rank query command")
+        elif opcode == 32:
+            c.need(words[1] in active and words[2] in active and words[3:] == (0,) * 5,
+                   "complete original native32 operands and reserved words")
         elif opcode == 39:
             c.need(words[1] in active and words[4:] == (0,) * 4 and words[3] <= 131072,
                    "entire native logical read command")
@@ -252,10 +259,10 @@ def load_session(row, c, contract, build_proof):
         elif opcode == 57:
             c.need(words[1] in active and (words[2] == 0 or words[2] in active)
                    and words[3] in (0, 1) and words[4:] == (0,) * 4, "original root/seed/retain command")
-        elif opcode == 92:
-            c.need(words[1] in active and words[2:] == (0,) * 6, "original binding-clear command")
+        elif opcode in (92, 93):
+            c.need(words[1] in active and words[2:] == (0,) * 6, "original binding-clear or retain-hook command")
         if status:
-            c.need((opcode == 57 and status in (2, 5))
+            c.need((opcode == 57 and status in (2, 5, 7))
                    or (opcode == 2 and words[1] == 3 and status == 2),
                    "only the original backward refusals or the fixed mul shape refusal")
             refusals.append(item)
@@ -263,7 +270,7 @@ def load_session(row, c, contract, build_proof):
         c.need(len(records) == 1 and records[0]["opcode"] == opcode, "one full original native result")
         record = records[0]
         item["result"] = dict(value=record["value"], payload=c.identity(record["payload"]))
-        if opcode in (1, 2, 3, 4, 91):
+        if opcode in (1, 2, 3, 4, 32, 91):
             handle = record["value"]
             c.need(record["payload"] == b"", "native handle result has no payload")
             if opcode == 91 and handle == 0:
@@ -272,8 +279,14 @@ def load_session(row, c, contract, build_proof):
             c.need(0 < handle < 1 << 64 and handle >> 32
                    and (handle >> 24) & 255 == 1 and handle & 0xffffff, "actual public Tensor token format")
             if handle in active:
-                c.need(opcode == 91, "only canonical gradient publication may reuse a live token")
-                item["canonical_live_handle"] = handle
+                c.need(opcode == 91, "only gradient publication may reuse a live token")
+                if active[words[1]]["origin"] == 32:
+                    c.need(active[words[1]]["latest_query"][2] == 1,
+                           "selected kind25 origin and original requires-grad query")
+                    pending_acquire = handle
+                    item["acquired_live_gradient_handle"] = handle
+                else:
+                    item["canonical_live_handle"] = handle
             else:
                 c.need(handle not in history, "a republished slot has a fresh generation")
                 value = dict(handle=handle, created_frame=ordinal, origin=opcode)
@@ -297,15 +310,20 @@ def load_session(row, c, contract, build_proof):
                    "complete logical read range and F32 payload")
         elif opcode == 41:
             c.need(record["value"] == 1 and record["payload"] == b"", "one successful public release")
-            active.pop(words[1])
-            released.append(words[1])
-            item["released_handle"] = words[1]
-        elif opcode in (53, 57, 92):
+            if pending_acquire == words[1]:
+                item["balanced_gradient_acquire"] = words[1]
+                acquire_balances.append(dict(frame=ordinal, handle=words[1]))
+                pending_acquire = None
+            else:
+                active.pop(words[1])
+                released.append(words[1])
+                item["released_handle"] = words[1]
+        elif opcode in (53, 57, 92, 93):
             c.need(record["value"] == 1 and record["payload"] == b"", "complete original success code")
         elif opcode == 54:
             c.need(record["value"] == 1 and len(record["payload"]) == 96, "entire twelve-word native statistics")
             item["whole_statistics_words"] = list(struct.unpack("<12Q", record["payload"]))
-    c.need(not active and len(released) == len(history) and set(released) == set(history),
+    c.need(pending_acquire is None and not active and len(released) == len(history) and set(released) == set(history),
            "every actual public token is released exactly once including gradient republication")
     lifetime_raw, lifetime_file = c.whole(root / "dtype/native-close.json")
     lifetime = c.decode(lifetime_raw)
@@ -328,6 +346,7 @@ def load_session(row, c, contract, build_proof):
     proof = dict(pid=row["pid"], label=row["label"], side=row["side"], frames=len(log),
         complete_frames=log, complete_public_tokens=[value for value in history.values()],
         complete_native_refusals=refusals, complete_released_handles=released,
+        complete_gradient_acquire_balances=acquire_balances,
         complete_input_files=facts, complete_request_journal=journal_proof,
         native_exit_code=0, public_handles_remaining=0,
         explicit_Owner_close_probe_executed=False)
@@ -436,6 +455,7 @@ def review_trajectory(case, row, cursor, fixture, captures):
     c.need(row["name"] == case["name"] and len(row["actions"]) == len(case["actions"]),
            "entire ordered finite autograd trajectory")
     roles, tokens, live, pending, proof = {}, {}, set(), [], []
+    selected = set()
     for ordinal, (action, event) in enumerate(zip(case["actions"], row["actions"])):
         label = case["name"] + "-" + str(ordinal)
         c.need(event["ordinal"] == ordinal and event["operation"] == action["op"]
@@ -484,6 +504,18 @@ def review_trajectory(case, row, cursor, fixture, captures):
                    and descriptor["length"] == len(before) and descriptor["live"] == 1
                    and event["complete_Owner_equal"] is True,
                    "independent complete shape-refusal Owner rollback")
+        elif op == "matmul":
+            record = cursor.take((32, roles[action["left"]], roles[action["right"]]), label)
+            handle = record["value"]
+            cursor.query(handle, action["expected"], label + "/matmul-metadata")
+            roles[action["id"]] = tokens[action["id"]] = handle
+            live.add(handle)
+            if action["expected"]["requires_grad"]:
+                selected.add(handle)
+        elif op == "retain_grad":
+            record = cursor.take((93, roles[action["target"]]), label)
+            c.need(record["value"] == 1 and event["retain_grad_returned_None"] is True,
+                   "complete original retain-grad success")
         elif op == "sum":
             record = cursor.take((4, 7, roles[action["input"]]), label)
             handle = record["value"]
@@ -510,6 +542,13 @@ def review_trajectory(case, row, cursor, fixture, captures):
                        and descriptor["length"] == len(before) and descriptor["live"] == 1
                        and event["complete_Owner_equal"] is True, "complete actual committed Owner rollback")
         elif op == "grad":
+            drain = action.get("drains_pending", [])
+            c.need(pending == [tokens[name] for name in drain],
+                   "the fixture accounts for every queued release before native91")
+            for name in drain:
+                token = pending.pop(0)
+                cursor.take((41, token), label + "/queued-close-" + name)
+                live.remove(token)
             record = cursor.take((91, roles[action["target"]]), label)
             if action["expected"] is None:
                 c.need(record["value"] == 0 and event["gradient_is_none"] is True, "actual absent native gradient")
@@ -518,16 +557,25 @@ def review_trajectory(case, row, cursor, fixture, captures):
                 c.need(handle != 0, "actual native gradient publication")
                 if handle not in live:
                     cursor.query(handle, action["expected"], label + "/gradient-metadata")
+                elif roles[action["target"]] in selected:
+                    cursor.take((41, handle), label + "/balance-selected-acquisition")
                 if "native_new_generation_from" in action:
                     old = tokens[action["native_new_generation_from"]]
                     c.need(handle != old and event["prior_public_token"] == old
                            and event["new_public_token"] == handle, "new publication rejects the old public token")
+                if "distinct_gradient_from" in action:
+                    old = roles[action["distinct_gradient_from"]]
+                    c.need(old in live and old != handle and event["prior_held_public_token"] == old
+                           and event["new_binding_public_token"] == handle,
+                           "new native retained binding is distinct from the still-live old gradient")
                 roles[action["id"]] = tokens[action["id"]] = handle
                 live.add(handle)
         elif op == "same_grad":
             record = cursor.take((91, roles[action["target"]]), label)
             c.need(record["value"] == roles[action["existing"]] == event["handle"]
-                   and event["same_live_wrapper"] is True, "canonical publication shares the existing wrapper")
+                   and event["same_live_wrapper"] is True, "native publication shares the existing wrapper")
+            if roles[action["target"]] in selected:
+                cursor.take((41, record["value"]), label + "/balance-selected-acquisition")
         elif op == "clear":
             record = cursor.take((92, roles[action["target"]], 0), label)
             c.need(record["value"] == 1 and event["binding_clear_returned"] is True,
@@ -588,6 +636,53 @@ def review_observation(contract, installed, directory, side):
            and report["Python_gradient_math"] is False and report["Torch_imported"] is False
            and report["full_frontend_qualified"] is False and report["global_coverage_counts_changed"] is False,
            "complete finite actual ordinary autograd observation")
+    controls = report["non_native_ownership_controls"]
+    control_names = ["canonical-existing", "selected-existing", "selected-absent", "selected-first-publication",
+        "selected-release-native-error", "selected-release-transport-error",
+        "selected-release-wrong-value", "selected-release-wrong-payload",
+        "selected-expired-cached-weakref", "selected-expired-cached-weakref-balance-error"]
+    c.need(set(controls) == {"schema", "status", "complete_cases", "actual_Python_execution",
+               "actual_Runtime_or_Session_created", "HIA_or_native_executed", "Torch_executed",
+               "numerical_qualification"}
+           and controls["schema"] == "heptatorch.public.tensor-matmul.non-native-ownership-controls.v1"
+           and controls["status"] == "PASS_EXPLICIT_NON_NATIVE_GETTER_OWNERSHIP_FIXTURES"
+           and controls["actual_Python_execution"] is True
+           and controls["actual_Runtime_or_Session_created"] is False
+           and controls["HIA_or_native_executed"] is False
+           and controls["Torch_executed"] is False and controls["numerical_qualification"] is False
+           and [row["name"] for row in controls["complete_cases"]] == control_names,
+           "ten explicitly non-native getter fixtures are separate from all native evidence")
+    rh, gh = (1 << 32) + (1 << 24) + 1, (1 << 32) + (1 << 24) + 2
+    control_errors = [
+        ("NativeError", "HIA tensor request refused with status 2 for opcodes (41,)"),
+        ("OSError", "labelled exchange failure"),
+        ("RuntimeError", "HeptaTorch Tensor: one complete native release of the extra gradient acquisition"),
+        ("RuntimeError", "HeptaTorch Tensor: one complete native release of the extra gradient acquisition")]
+    for ordinal, row in enumerate(controls["complete_cases"][:8]):
+        selected, existing, failed = ordinal != 0, ordinal in (0, 1, 4, 5, 6, 7), ordinal >= 4
+        balance = selected and existing
+        errors = [] if not failed else [dict(stage="gradient_acquire_balance",
+            type=control_errors[ordinal - 4][0], message=control_errors[ordinal - 4][1], handle=gh)]
+        wanted = dict(name=control_names[ordinal], selected_getter=selected,
+            complete_commands=[[91, rh]] + ([[41, gh]] if balance else []),
+            balance_only=balance, existing_wrapper_preserved=existing,
+            first_publication_adopted=ordinal == 3, original_exception_preserved=failed,
+            broken_runtime=failed, complete_errors=errors, passed=True)
+        c.need(row == wanted, "entire bounded non-native control result including exact exception and command")
+    for offset, row in enumerate(controls["complete_cases"][8:]):
+        failed = offset == 1
+        notes = ["cached native91 wrapper validation cleanup also failed: "
+                 "OSError('labelled expired-wrapper balance failure')"] if failed else []
+        errors = [dict(stage="gradient_acquire_balance", type="OSError",
+            message="labelled expired-wrapper balance failure", handle=gh)] if failed else []
+        wanted = dict(name=control_names[8 + offset], selected_getter=True,
+            complete_commands=[[91, rh], [41, gh]], balance_only=True,
+            dead_cached_weakref_verified=True, queued_original_release_preserved=True,
+            balance_attempt_count=1, original_exception_preserved=True,
+            complete_primary_error=dict(type="RuntimeError",
+                message="HeptaTorch Tensor: canonical native91 publication has one live wrapper",
+                notes=notes), broken_runtime=failed, complete_errors=errors, passed=True)
+        c.need(row == wanted, "entire expired-weakref exception, queue and single-balance record")
     cli = c.module(Path(installed["package_root"]) / "heptatorch/_tensor_sources/runtime_cli/current.py",
         "public_autograd_current_cli_pure", contract["installed_package"]["heptatorch/_tensor_sources/runtime_cli/current.py"])
     profile = cli.catalog()["profiles"]["main3777"]
@@ -607,7 +702,7 @@ def review_observation(contract, installed, directory, side):
                "complete unchanged original dtype close receipt")
     c.need([row["name"] for row in report["cases"]] == [case["name"] for case in fixture["cases"]]
            and all(row["pid"] == sessions[0]["pid"] for row in report["cases"]),
-           "entire original sixteen plus ten new cases in the primary native Owner")
+           "entire original and appended finite cases in the primary native Owner")
     captures, cases = [], []
     primary, secondary, returned = cursors
     for case, row in zip(fixture["cases"], report["cases"]):
@@ -633,12 +728,23 @@ def review_observation(contract, installed, directory, side):
     secondary.query(foreign, plain, "host/foreign-metadata")
     c.need(host[5]["native_frames_before"] == host[5]["native_frames_after"] == [primary.at, secondary.at],
            "a foreign Owner seed is rejected without a request to either native process")
-    c.need(len(host) == 10, "all original and appended host boundaries")
+    c.need(len(host) == 16, "all original and appended host boundaries")
     for row in host[6:9]:
         c.need(row["native_frames_before"] == row["native_frames_after"] == [primary.at],
                "new local mul/relu boundary sends no native request")
     c.need(host[9]["native_frames_before"] == host[9]["native_frames_after"] == [primary.at, secondary.at],
            "cross-Owner multiplication sends no request to either process")
+    for row in host[10:13]:
+        c.need(row["native_frames_before"] == row["native_frames_after"] == [primary.at],
+               "new local matmul/retain boundary sends no request")
+    c.need(host[13]["native_frames_before"] == host[13]["native_frames_after"] == [primary.at, secondary.at],
+           "cross-Owner matmul sends no request")
+    unselected = primary.take((2, 1, x, x), "host/unselected-add")["value"]
+    primary.query(unselected, expected_tensor([1], [2], True), "host/unselected-add-metadata")
+    for row in host[14:16]:
+        c.need(row["native_frames_before"] == row["native_frames_after"] == [primary.at],
+               "unadmitted operation provenance sends no matmul or retain request")
+    primary.take((41, unselected), "host/unselected-close")
     secondary.take((41, foreign), "host/foreign-close")
     secondary.audit(report["secondary_audit"], "secondary", zero_indices)
     primary.take((41, x), "host/tracked-close")
@@ -678,23 +784,27 @@ def review_observation(contract, installed, directory, side):
         c.need(returned_report[key] is True, "original actual lifetime assertion: " + key)
     expected_raw_captures = [event["capture"] for row in report["cases"] for event in row["actions"] if "capture" in event]
     expected_raw_captures += returned_report["captures"]
-    c.need(report["captures"] == expected_raw_captures and len(captures) == len(expected_raw_captures) == 158,
-           "all 158 whole observations, including every original capture")
+    c.need(report["captures"] == expected_raw_captures and len(captures) == len(expected_raw_captures) == 220,
+           "all 220 whole observations, including every original capture")
     for session, cursor in zip(sessions, cursors):
         session["complete_frame_meanings"] = cursor.done()
+    c.need(len(sessions[0]["complete_gradient_acquire_balances"]) == 11
+           and sessions[1]["complete_gradient_acquire_balances"] == sessions[2]["complete_gradient_acquire_balances"] == [],
+           "all eleven new selected acquisitions are balanced; original canonical paths remain unchanged")
     wanted_refusals = [action["native_status"] for case in fixture["cases"] for action in case["actions"]
                        if "native_status" in action]
-    c.need([row["status"] for row in sessions[0]["complete_native_refusals"]] == wanted_refusals == [5, 2, 5, 2]
+    c.need([row["status"] for row in sessions[0]["complete_native_refusals"]] == wanted_refusals == [5, 2, 5, 2, 2, 7]
            and sessions[1]["complete_native_refusals"] == sessions[2]["complete_native_refusals"] == [],
-           "the three original public57 refusals and one exact public2 mul refusal")
+           "every original refusal plus exact wrong-seed and selected-DAG-freed boundaries")
     return dict(status="PASS_FINITE_PUBLIC_TENSOR_AUTOGRAD_COMPLETE_NATIVE_READBACK",
         side=side, original_observation=report_file, fixture=fixture_file,
         actual_observer_pid=report["actual_parent_pid"],
         complete_original_build_readback=proof, complete_sessions=sessions,
         complete_cases=cases, complete_public_captures=captures,
         complete_host_rejections=host, complete_returned_lifetime=returned_report,
+        complete_non_native_ownership_controls=controls,
         actual_math_cases=len(cases), actual_fixture_actions=sum(len(case["actions"]) for case in fixture["cases"]),
-        actual_public_observations=len(captures), actual_native_sessions=3, actual_native_refusals=4,
+        actual_public_observations=len(captures), actual_native_sessions=3, actual_native_refusals=6,
         native_executed=False, Torch_executed=False, Python_production_gradient_math=False,
         full_frontend_qualified=False, global_coverage_counts_changed=False)
 
@@ -762,8 +872,8 @@ def read(args):
     result = dict(schema="heptatorch.public.tensor-autograd-two-cold-readback.v1",
         status="PASS_FINITE_PUBLIC_TENSOR_AUTOGRAD_MAIN3777_SOURCE_OWNED_API",
         complete_original_producer=report_file, complete_two_cold_readback=complete,
-        native_sessions=6, actual_complete_math_cases=56, actual_fixture_actions=590,
-        actual_native_refusals=8, actual_public_observations=316,
+        native_sessions=6, actual_complete_math_cases=64, actual_fixture_actions=816,
+        actual_native_refusals=12, actual_public_observations=440,
         actual_owned_observer_processes=2, full_frontend_qualified=False,
         native_executed=False, Torch_executed=False, canonical_default_changed=False,
         global_coverage_counts_changed=False, complete_original_dtype_gate_required=True,

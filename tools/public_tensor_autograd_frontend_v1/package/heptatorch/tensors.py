@@ -1,7 +1,7 @@
 """Finite public Tensor objects backed by the fixed main3777 HIA service.
 
 Importing executes no native image. Runtime admits the original complete cold
-builds and owns one persistent native session. CPU F32 rank0..4 creation, add, sum, mul, relu and ordinary first-order autograd
+builds and owns one persistent native session. CPU F32 rank0..4 creation, add, sum, mul, relu, selected matmul and ordinary first-order autograd
 are exposed here; every numerical and gradient operation runs in HIA.
 """
 from contextvars import ContextVar
@@ -21,7 +21,7 @@ import weakref
 from . import values as _values
 
 _HERE = Path(__file__).resolve().parent
-_SPEC = {"bytes":6476,"sha256":"c204c9b29fe8f269b7c94673a505c94007793d8802d768db68531542aa94dca2"}
+_SPEC = {"bytes":7512,"sha256":"e133c8744063591af009a8d6f6d2d29e7e8fa98f0408770e65943d9e05c26514"}
 _ACTIVE = ContextVar("heptatorch_f32_runtime", default=None)
 _KEY = object()
 _FIELDS = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns", "st_nlink")
@@ -131,11 +131,15 @@ def _queue_release(reference, handle):
 
 class Tensor:
     """One public native handle strongly retaining its Runtime."""
-    __slots__ = ("_runtime", "_handle", "_closed", "_finalizer", "__weakref__")
+    __slots__ = ("_runtime", "_handle", "_closed", "_finalizer",
+                 "_matmul_operand", "_grad_acquires", "__weakref__")
 
     def __init__(self, runtime, handle, key=None):
         _need(key is _KEY, "Tensor handles come only from the native runtime")
         self._runtime, self._handle, self._closed = runtime, handle, False
+        # These flags follow admitted creation paths, never a caller-provided
+        # dtype/kind claim. Public13 has neither a dtype nor an operation kind.
+        self._matmul_operand, self._grad_acquires = False, False
         self._finalizer = weakref.finalize(self, _queue_release, weakref.ref(runtime), handle)
 
     def _live(self):
@@ -184,6 +188,14 @@ class Tensor:
         """Apply native F32 ReLU, preserving the input shape."""
         return self._live()._relu(self)
 
+    def matmul(self, other):
+        """Native matmul for leaves and prior tracked matmul results."""
+        return self._live()._matmul(self, other)
+
+    def retain_grad(self):
+        """Enable the original HIA hook for an admitted leaf or matmul node."""
+        return self._live()._retain_grad(self)
+
     def sum(self):
         """Reduce all elements through the original native sum operation."""
         return self._live()._sum(self)
@@ -194,7 +206,7 @@ class Tensor:
 
     @property
     def grad(self):
-        """The canonical live native gradient object, or None."""
+        """The live native gradient wrapper, with its native reference balanced."""
         return self._live()._grad(self)
 
     @grad.setter
@@ -218,6 +230,11 @@ class Tensor:
         if not isinstance(other, Tensor):
             return NotImplemented
         return self.mul(other)
+
+    def __matmul__(self, other):
+        if not isinstance(other, Tensor):
+            return NotImplemented
+        return self.matmul(other)
 
     def close(self):
         if self._closed:
@@ -576,6 +593,7 @@ class Runtime:
                 _need(fact["shape"] == tuple(shape) and fact["numel"] == len(flat)
                       and fact["requires_grad"] == int(requires_grad),
                       "native creation returned its exact shape, count and requires-grad flag")
+                result._matmul_operand = True
                 return result
             except BaseException:
                 result.close()
@@ -687,6 +705,59 @@ class Runtime:
                 result.close()
                 raise
 
+    def _matmul(self, left, right):
+        with self._lock:
+            self._check_open()
+            self._require_tensor(left)
+            self._require_tensor(right)
+            if not left._matmul_operand or not right._matmul_operand:
+                raise NotImplementedError("matmul currently accepts created leaves and tracked matmul results")
+            self._drain_locked()
+            record, = self._exchange_locked([(32, left._handle, right._handle)])
+            result = self._adopt_locked(record)
+            try:
+                fact = self._metadata_locked(result)
+                # Native32 plus this closed operand provenance selects the
+                # fixed F32 kind25 graph exactly when requires_grad is one.
+                # Untracked results remain valid tensors, but are not silently
+                # classified as another admissible graph input.
+                result._grad_acquires = fact["requires_grad"] == 1
+                result._matmul_operand = result._grad_acquires
+                return result
+            except BaseException as primary:
+                try:
+                    result.close()
+                except BaseException as cleanup:
+                    primary.add_note("matmul metadata failure cleanup: " + type(cleanup).__name__ + ": " + str(cleanup))
+                raise
+
+    def _retain_grad(self, value):
+        with self._lock:
+            self._check_open()
+            self._require_tensor(value)
+            if not value._matmul_operand:
+                raise NotImplementedError("retain_grad currently accepts created leaves and tracked matmul results")
+            self._drain_locked()
+            record, = self._exchange_locked([(93, value._handle)])
+            _need(record["value"] == 1 and not record["payload"],
+                  "complete original public93 retain-grad result")
+            return None
+
+    def _balance_grad_acquire_locked(self, handle):
+        # This release balances only the reference just returned by selected
+        # native91. It must neither unregister nor close the existing wrapper.
+        try:
+            record, = self._exchange_locked([(41, handle)])
+            _need(record["value"] == 1 and not record["payload"],
+                  "one complete native release of the extra gradient acquisition")
+        except BaseException as error:
+            # Whether a failed transport committed the release is unknown.
+            # Do not retry it or return a seemingly valid wrapper.
+            self._broken = True
+            self._errors.append(dict(stage="gradient_acquire_balance",
+                type=type(error).__name__, message=str(error), handle=handle))
+            raise
+
     def _sum(self, value):
         with self._lock:
             self._check_open()
@@ -732,10 +803,23 @@ class Runtime:
                 return None
             reference = self._handles.get(handle)
             if reference is not None:
-                existing = reference()
-                _need(existing is not None and not existing._closed,
-                      "canonical native91 publication has one live wrapper")
-                self._require_tensor(existing)
+                try:
+                    existing = reference()
+                    _need(existing is not None and not existing._closed,
+                          "canonical native91 publication has one live wrapper")
+                    self._require_tensor(existing)
+                except BaseException as error:
+                    # The cached weakref may expire while native91 is in flight.
+                    # Only the selected getter acquired a new native reference.
+                    if value._grad_acquires:
+                        try:
+                            self._balance_grad_acquire_locked(handle)
+                        except BaseException as cleanup_error:
+                            error.add_note("cached native91 wrapper validation cleanup also failed: "
+                                           + repr(cleanup_error))
+                    raise
+                if value._grad_acquires:
+                    self._balance_grad_acquire_locked(handle)
                 return existing
             result = self._adopt_locked(record)
             try:

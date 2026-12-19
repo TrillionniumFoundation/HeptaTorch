@@ -1,7 +1,8 @@
 # Ordinary native Tensor autograd candidate
 
 This independent namespace extends the first public Tensor package with
-requires_grad, sum(), backward(), grad, gradient clearing, mul(), operator *, and relu(). The package sends
+requires_grad, sum(), backward(), grad, gradient clearing, mul(), operator *, relu(),
+matmul(), operator @, and retain_grad(). The package sends
 the existing public HIA commands to the same persistent native process. It does
 not implement gradients, reductions, numerical kernels, or a Tape in Python.
 
@@ -20,12 +21,16 @@ original process/custody gates. Historical image success does not qualify this
 new public entry.
 
 The finite domain is CPU float32, ranks zero through four, ordinary public1
-creation, addition, multiplication, ReLU, all-element sum, and ordinary first-order backward.
+creation, addition, multiplication, ReLU, all-element sum, tracked matrix multiplication,
+and ordinary first-order backward.
 requires_grad and retain_graph must be actual bool objects. An explicit seed
 must be a live Tensor in the same Runtime; the original HIA code checks shape.
 Implicit seeds use the original native scalar rule. Higher-order gradients,
-arbitrary operators, selected matmul/DAG getter ownership, and other dtypes are
-outside this source-owned profile.
+arbitrary operators and other dtypes are outside this source-owned profile.
+Matmul operands must come from this Runtime's public1 creation or a previous
+tracked matmul result. Add, sum, mul, ReLU and gradient wrappers are not admitted
+as matmul operands in this finite version. Shape and native dtype validation
+remain inside the unchanged HIA command.
 
 After actual qualification and installation, the ordinary API has this form:
 
@@ -64,7 +69,13 @@ The ordinary low-rank getter publishes a canonical handle without another
 acquire when it is already public. The wrapper reuses the one live Python
 wrapper for that handle. Closed publications are drained before another getter,
 so native generation changes remain visible. The selected matmul/DAG getter has
-different acquire behavior and is not admitted by this API.
+different acquire behavior. A tracked public32 result records that provenance.
+Every selected getter returns one owned native reference. When its public handle
+already has a live Python wrapper, the Runtime sends exactly one public41 to
+balance that extra acquire, then returns the existing wrapper. A first publication
+keeps its one reference. Canonical leaf getters never receive this balancing drop.
+A failed balance poisons the Runtime and preserves the original exception; it
+never retries an uncertain release or silently declares a successful gradient read.
 
 A gradient wrapper independently owns its public native reference. Clearing its
 leaf binding does not close a held gradient. Tensor wrappers strongly retain
@@ -90,7 +101,7 @@ requires_grad=True is newly supported, the prior unsupported-True host case is
 explicitly replaced with rejection of requires_grad=1; this single fixture and
 observer edit is retained with its complete inverse.
 
-The complete fixture now has 28 trajectories and 295 source-owned actions. The
+The complete fixture now has 32 trajectories and 408 source-owned actions. The
 original 16 trajectories and all 153 original actions remain exact. It covers
 ranks zero through four, an empty tensor, scalar and explicit seeds, shared
 parents, repeated accumulation, clearing with an old held gradient, loss of an
@@ -100,7 +111,7 @@ scalar and broadcast multiplication, shared operands and repeat accumulation,
 untracked operands, rank-four and empty ReLU, explicit seeds, native retained
 intermediates, composition, and an incompatible-shape multiplication refusal.
 Each side retains the original six host-only rejections and adds four mul/relu
-host rejections. The returned-gradient lifetime is unchanged. All 158 public captures per side
+host rejections. The returned-gradient lifetime is unchanged. All 220 public captures per side
 are recovered from the actual original request/response bytes.
 
 Two further cases preserve all 26 prior trajectories and their exact actions.
@@ -122,8 +133,8 @@ Owner rollback, and the entire
 internal descriptor Storage/Hold pairs are not falsely assumed absent.
 No accepted native frame is omitted from the semantic trace.
 
-A separate real pinned Torch process executes the same 28 fixture trajectories
-and 158 captures. It uses the complete original 2.15.0+cpu wheel and git pin,
+A separate real pinned Torch process executes the same 32 fixture trajectories
+and 220 captures. It uses the complete original 2.15.0+cpu wheel and git pin,
 AVX2 dispatch, one thread, original 300-second supervisor, all eleven original
 provenance predicates, and complete before/after wheel custody. The unchanged
 private installation is reused; its full source, wheel and pip reports are
@@ -155,7 +166,9 @@ source published at 9b6224e9fe448fe688b19701ba008fab74f8db56. This is the same
 autograd package, profile, native image and Owner. Its complete Runtime can be
 derived in either order: journal plus autograd, or autograd plus journal. Both
 whole-file inverses recover their exact published parent. The public Tensor
-class and every autograd numerical/Owner method remain unchanged.
+class and autograd methods remained exact in that journal-only composition.
+The present matmul extension records the additional whole-method differences
+and restores both complete journal/autograd parents with explicit inverses.
 
 Each request appends its full original STARTED and terminal event to
 request-events.jsonl. During an open session, runtime-state.json contains
@@ -175,10 +188,57 @@ unchanged transport. This source composition addresses repeated journal writes,
 and makes no constant-memory claim for the entire Runtime. The original 57
 workflow steps, eight baseline cases, all sixteen original autograd trajectories,
 reference process, numerical predicates and all original execution budgets are
-retained. The ten appended trajectories run in those same original processes.
+retained. All appended trajectories run in those same original processes.
 
 All current author results are source/derivation evidence. No new Python,
 HIA, native or Torch execution is claimed by this preparation. Actual failures
 and incomplete outputs must be preserved; a source PASS or an uploaded archive
 cannot supply missing behavioral qualification. The canonical/default runtime
 and global coverage or acceptance counts remain unchanged.
+
+## Selected matmul gradient references
+
+The four additional trajectories preserve the complete preceding 28 case objects.
+They add 113 actions and 62 captures per side: the original rank-two triple
+matmul values and explicit seed, repeated selected-gradient reads and clearing,
+close/GC followed by a new native public generation, and accumulation that
+replaces a binding while the old public gradient stays live. Six host-only
+boundaries reject invalid, foreign, closed or unadmitted-provenance operands.
+There are 16 host-only refusals per side in total.
+
+Matmul uses the original public32 command; retain_grad uses public93. The pure
+reader classifies selected publications from their actual tracked public32
+origin and requires each repeated selected public91 to be immediately followed
+by one matching successful public41. It checks all eleven balancing pairs per
+side, complete new-generation tokens, no unfinished acquisition, every ordinary
+drop, and the original final Owner census and EOF. Clear does not release an
+externally held gradient. Closing a parent does not invalidate a separately
+owned public gradient. Repeated backward may replace a retained binding: the
+old wrapper still observes the old values and the new wrapper owns the new
+publication. Runtime.close retires every remaining live publication using the
+unchanged close path.
+
+The original inherited Saved6 case retains its historical freed-backward status
+10. Full current HIA dispatch and DAG-check source establish status 7 for the
+new current3777 selected-DAG fixture. The old record is not rewritten. The new
+mismatched-seed refusal requires complete committed Owner equality; the freed
+selected error preserves its actual state and is not represented as a generic
+rollback guarantee.
+
+Ten additional checks run the actual Python _grad method with an explicitly
+non-native exchange fixture. The original eight cover canonical reuse, selected
+reuse, absent and first publications, NativeError, I/O failure, and malformed
+release values or payload. Two further controls expire a real cached weakref
+inside the labelled exchange and call the production GC release-queue callback.
+They require exactly one balancing attempt, retain the queued old reference,
+and preserve the validation exception if that balance also fails. An uncertain
+balance poisons the Runtime and is never retried. These controls create no
+Runtime, Session, Owner, HIA process or Torch tensor.
+Their complete records are kept separately and checked by the pure reader.
+They provide Python ownership/error-path evidence only; the four original
+native matmul trajectories remain mandatory.
+
+All new production numerical work and backward propagation use the existing HIA
+runtime. The Torch process is a separate reference. This source package alone
+does not establish successful native execution or broaden the complete Tensor
+compatibility claim.

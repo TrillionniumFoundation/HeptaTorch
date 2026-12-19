@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent
 def helper():
     path = HERE / "common.py"
     raw = path.read_bytes()
-    if hashlib.sha256(raw).hexdigest() != "bfec31d9c1ec4db5198646b5d4f7705fd146fd00f6e47c1d2ae9d79888a8b449":
+    if hashlib.sha256(raw).hexdigest() != "eb10e0788db1974108d9c131b202884ff6c9b97f4b94e3112f1ca6e35dd9513b":
         raise ValueError("complete reference helper")
     spec = importlib.util.spec_from_file_location("public_autograd_reference_read_support", path)
     value = importlib.util.module_from_spec(spec)
@@ -120,7 +120,7 @@ def read(reference, execution):
            and all(type(x) is bool and x for x in qualification["original_checks"].values()),
            "all eleven original predicates independently recomputed")
     captures, exceptions = [], []
-    c.need(len(report["cases"]) == len(fixture["cases"]) == 28, "complete case population")
+    c.need(len(report["cases"]) == len(fixture["cases"]) == 32, "complete case population")
     for case, wanted in zip(report["cases"], fixture["cases"]):
         c.need(case["name"] == wanted["name"] and case["all_local_roles_released"] is True
                and len(case["actions"]) == len(wanted["actions"]), "complete case actions and release")
@@ -152,6 +152,16 @@ def read(reference, execution):
                        and event["complete_leaf_bindings_before"] == event["complete_leaf_bindings_after"],
                        "complete original reference multiplication shape refusal")
                 exceptions.append(error)
+            elif action["op"] == "retain_grad":
+                c.need(event["retain_grad_returned_None"] is True, "actual original retained hook result")
+            elif action["op"] == "grad" and "distinct_gradient_from" in action:
+                preceding = [item["capture"]["complete_tensor"]["tensor_identity"]
+                    for item in case["actions"][:ordinal]
+                    if item["complete_fixture_action"].get("id") == action["distinct_gradient_from"]]
+                c.need(len(preceding) == 1 and event["prior_held_tensor_identity"] == preceding[0]
+                       and event["new_binding_tensor_identity"] == event["capture"]["complete_tensor"]["tensor_identity"]
+                       and event["prior_held_tensor_identity"] != event["new_binding_tensor_identity"],
+                       "complete actual held and replacement TensorImpl identities")
             elif action["op"] == "grad" and action["expected"] is None:
                 c.need(event["gradient_is_none"] is True, "actual absent gradient")
             elif action["op"] == "same_grad":
@@ -178,17 +188,17 @@ def read(reference, execution):
            "complete returned gradient metadata and values unchanged")
     original_captures = [event["capture"] for case in report["cases"] for event in case["actions"]
                          if "capture" in event] + life["captures"]
-    c.need(report["captures"] == original_captures and len(captures) == report["complete_captures"] == 158
-           and report["complete_cases"] == 28 and report["complete_actions"] == 295
-           and sum(len(row["actions"]) for row in report["cases"]) == 295
-           and report["actual_semantic_refusals"] == exceptions and len(exceptions) == 4,
+    c.need(report["captures"] == original_captures and len(captures) == report["complete_captures"] == 220
+           and report["complete_cases"] == 32 and report["complete_actions"] == 408
+           and sum(len(row["actions"]) for row in report["cases"]) == 408
+           and report["actual_semantic_refusals"] == exceptions and len(exceptions) == 6,
            "entire case/capture/action/refusal census")
     c.need(report["complete_source_inputs"] == observed, "unchanged same-workspace complete reference sources")
     c.recheck(observed)
     result = dict(schema="heptatorch.public.tensor-autograd-reference-readback.v1",
         status="PASS_COMPLETE_FINITE_PUBLIC_AUTOGRAD_REFERENCE_READBACK",
         original_reference_qualification=qualification, complete_original_reference=report,
-        source_fixture=contract["fixture"], captures=captures, cases=28, actions=295,
+        source_fixture=contract["fixture"], captures=captures, cases=32, actions=408,
         actual_semantic_refusals=exceptions, actual_reference_report=reads.rows[str(reference / "report.json")],
         input_custody=reads.unchanged(), native_executed_by_reader=False,
         Torch_executed_by_reader=False, full_frontend_qualified=False,

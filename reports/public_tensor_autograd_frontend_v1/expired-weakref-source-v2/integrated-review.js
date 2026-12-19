@@ -1,0 +1,42 @@
+function reviewMatmulWeakrefIntegratedSource(I,repair,R,prior,U){
+ const T="tools/public_tensor_autograd_frontend_v1/",A="tests/public_tensor_autograd_frontend_v1/",F="tests/public_tensor_autograd_reference_v1/",W=".github/workflows/hia-public-tensor-autograd-frontend.yml",S=R.complete_files,checks=[];
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),need=(x,m)=>{if(!x)throw Error(m);checks.push(m);};
+ const runtime=T+"package/heptatorch/tensors.py",expected=[runtime,A+"readback.py",T+"README.md",T+"source-derivations.json",T+"contract.json",W,A+"ownership_controls.py"],changed=[];
+ need(eq(Object.keys(S),Object.keys(prior))&&Object.keys(S).length===33,"same complete33 production population");
+ for(const[p,raw]of Object.entries(S)){if(raw!==prior[p])changed.push(p);else need(eq(U.identity(raw),U.identity(prior[p])),"whole unchanged candidate source "+p);}
+ need(eq(changed,expected),"exact seven candidate source changes");
+ for(const p of [runtime,A+"readback.py",A+"ownership_controls.py",T+"README.md"])need(S[p]===repair.complete_files[p],"complete minimal repair output "+p);
+ const e=repair.complete_Runtime_followup_edit;
+ need(prior[runtime].slice(e.offset,e.offset+e.before.length)===e.before&&prior[runtime].slice(0,e.offset)+e.after+prior[runtime].slice(e.offset+e.before.length)===S[runtime],"one whole Runtime edit forward");
+ need(S[runtime].slice(e.offset,e.offset+e.after.length)===e.after&&S[runtime].slice(0,e.offset)+e.before+S[runtime].slice(e.offset+e.after.length)===prior[runtime],"one whole Runtime edit inverse");
+ need(eq(I.complete_Runtime_edits.at(-1),e),"complete parent coordinate chain includes last minimal repair");
+ const fixture=JSON.parse(S[A+"autograd-fixtures.json"]),c=JSON.parse(S[T+"contract.json"]),oldc=JSON.parse(prior[T+"contract.json"]),d=JSON.parse(S[T+"source-derivations.json"]);
+ need(S[A+"autograd-fixtures.json"]===prior[A+"autograd-fixtures.json"]&&S[F+"fixtures.json"]===prior[F+"fixtures.json"],"both entire native/reference fixtures unchanged");
+ need(fixture.cases.length===32&&fixture.cases.reduce((n,x)=>n+x.actions.length,0)===408&&fixture.cases.reduce((n,x)=>n+x.actions.filter(a=>a.expected!=null).length,0)===218,"complete32cases408actions218case-captures");
+ need(S[A+"observe.py"].includes('capture(gradient, "returned-gradient",')&&S[A+"observe.py"].includes('capture(gradient, "gradient-after-parent-GC",')&&S[A+"readback.py"].includes('len(returned_report["captures"]) == 2')&&S[A+"readback.py"].includes('expected_raw_captures += returned_report["captures"]'),"two unchanged returned-lifetime captures complete original220");
+ need(c.planned_finite_application.explicit_non_native_ownership_controls_per_side===10&&c.matmul_ownership_extension.explicit_non_native_ownership_fixture.cases===10,"both complete contract non-native counts ten");
+ need(c.planned_finite_application.selected_same_handle_acquires_balanced_per_side===11&&c.matmul_ownership_extension.selected_balancing_frames_per_side===11,"same native eleven balancing frames");
+ for(const k of ["source","native","Owner","planned_complete_execution","unchanged_native_limits","unchanged_public_frame_limits","qualification_seconds","cleanup_seconds","process_owner","environment","planned_reference"])need(eq(c[k],oldc[k]),"whole original contract boundary "+k);
+ function method(raw,name){const start=raw.indexOf("class Runtime:");need(start>=0,"complete Runtime class boundary");raw=raw.slice(start);const a=raw.indexOf("    def "+name+"("),b=raw.indexOf("\n    def ",a+10);need(a>=0,"method exists "+name);return raw.slice(a,b<0?raw.length:b);}
+ const grad=method(S[runtime],"_grad"),close=method(S[runtime],"close"),exchange=method(S[runtime],"_exchange_locked"),balance=method(S[runtime],"_balance_grad_acquire_locked");
+ need(grad.split("self._balance_grad_acquire_locked(handle)").length===3,"two exclusive single-balance source branches");
+ need(grad.includes('                    raise\n                if value._grad_acquires:'),"exceptional branch reraises primary before success branch");
+ need(balance===method(prior[runtime],"_balance_grad_acquire_locked")&&balance.includes("self._broken = True")&&balance.includes('stage="gradient_acquire_balance"'),"unchanged original helper poisons unknown balance and records exact failure");
+ need(close.indexOf("self._check_open()")<close.indexOf("self._drain_locked()")&&exchange.indexOf("self._check_open()")<exchange.indexOf("self._session.exchange("),"open check dominates any later queued release/native request");
+ need(method(S[runtime],"_check_open").includes("not self._closed and not self._broken"),"original open gate rejects poisoned Runtime");
+ const controls=S[A+"ownership_controls.py"],oldcontrols=prior[A+"ownership_controls.py"],at=oldcontrols.indexOf('    return dict(schema=');
+ need(at>0&&controls.slice(0,at)===oldcontrols.slice(0,at),"entire first eight control implementations unchanged");
+ for(const token of ["weakref.finalize(self.gradient, api._queue_release,","weakref.ref(self), gradient_handle)","self.gradient = None","self._pending != [gradient_handle] or self.expiry.alive",'type(error) is not RuntimeError or str(error) != primary_message or error is failure','getattr(error, "__notes__", []) != notes','fixture.calls != [[91, root_handle], [41, gradient_handle]]','fixture._broken is not (failure is not None)','fixture._handles != fixture.original_handles'])need(controls.includes(token),"complete explicit non-native error assertion "+token);
+ need(S[A+"observe.py"].includes("from heptatorch import tensors as api")&&S[A+"observe.py"].includes('Path(api.__file__).resolve() == package / "heptatorch/tensors.py"'),"actual installed module supplies production release queue callback");
+ const pure=S[A+"readback.py"];
+ for(const token of ['controls["complete_cases"][:8]','controls["complete_cases"][8:]','"selected-expired-cached-weakref-balance-error"','"OSError(\'labelled expired-wrapper balance failure\')"','balance_attempt_count=1','queued_original_release_preserved=True','row == wanted'])need(pure.includes(token),"exact independent control output "+token);
+ need(d.complete_journal_composition.current_runtime.sha256===U.identity(S[runtime]).sha256&&d.complete_file_derivations[runtime].complete_current===S[runtime],"complete journal/runtime derivations bind new body");
+ for(const[name,b]of Object.entries(d.complete_journal_composition.complete_runtime_branches))need(eq(b.complete_edits.at(-1),e),"both complete original ordering branches end in repair "+name);
+ for(const[p,pin]of Object.entries(c.production_files))need(eq(pin,U.identity(S[p])),"whole contract source pin "+p);
+ for(const[p,pin]of Object.entries(c.installed_package))need(eq(pin,U.identity(S[T+"package/"+p])),"whole installed source pin "+p);
+ const oldSteps=prior[W].slice(prior[W].indexOf("    steps:\n")).split(/(?=^      -(?: |$))/m),newSteps=S[W].slice(S[W].indexOf("    steps:\n")).split(/(?=^      -(?: |$))/m),diff=[];
+ need(oldSteps.length===58&&newSteps.length===58,"complete57 workflow steps");for(let k=0;k<oldSteps.length;k++)if(oldSteps[k]!==newSteps[k])diff.push(k);need(eq(diff,[14]),"only original source pin step14 changed");
+ const line=newSteps[14].split("\n").find(x=>x.startsWith("          pins = ")),pins=JSON.parse(line.slice("          pins = ".length));
+ for(const[p,pin]of Object.entries(pins))need(eq(pin,U.identity(S[p])),"whole workflow source pin "+p);
+ return{schema:"heptatorch.public-tensor-matmul.expired-weakref-integrated-source-review.v2",status:"PASS_COMPLETE_SOURCE_REPAIR_AND_ALL_BOUNDARIES_ONLY",checks,check_count:checks.length,changed_from_held_candidate:changed,production_files:33,unchanged_from_held_candidate:26,Runtime:U.identity(S[runtime]),controls:U.identity(controls),pure_reader:U.identity(pure),fixture:U.identity(S[A+"autograd-fixtures.json"]),baseline_cases_per_side:8,native_cases_per_side:32,actions_per_side:408,captures_per_side:220,planned_non_native_controls:10,original_non_native_controls:8,additional_non_native_controls:2,native_release_balances_per_side:11,workflow_steps:57,Python_executed:false,HIA_executed:false,native_executed:false,Torch_executed:false,actual_race_or_leak_observed:false,original_draft_retained:true};
+}

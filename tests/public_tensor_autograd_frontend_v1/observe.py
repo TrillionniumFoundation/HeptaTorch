@@ -214,6 +214,14 @@ def observe(args):
                 event["Owner_after"] = dict(descriptor={k: after[k] for k in ("pointer", "length", "live")},
                                             complete_file=c.whole(after_path)[1])
                 event["complete_Owner_equal"] = True
+            elif op == "matmul":
+                value = objects[action["left"]] @ objects[action["right"]]
+                objects[action["id"]] = value
+                tokens[action["id"]] = value._handle
+            elif op == "retain_grad":
+                result = objects[action["target"]].retain_grad()
+                c.need(result is None, "ordinary retained hook calls native public93")
+                event["retain_grad_returned_None"] = True
             elif op == "sum":
                 value = objects[action["input"]].sum()
                 objects[action["id"]] = value
@@ -257,11 +265,18 @@ def observe(args):
                         c.need(value._handle != old, "closed canonical publication is not a stale token")
                         event["prior_public_token"] = old
                         event["new_public_token"] = value._handle
+                    if "distinct_gradient_from" in action:
+                        old = objects[action["distinct_gradient_from"]]
+                        c.need(not old._closed and value is not old and value._handle != old._handle,
+                               "new retained binding has a distinct live public gradient")
+                        event["prior_held_public_token"] = old._handle
+                        event["new_binding_public_token"] = value._handle
+                        del old
                     objects[action["id"]] = value
                     tokens[action["id"]] = value._handle
             elif op == "same_grad":
                 got = objects[action["target"]].grad
-                c.need(got is objects[action["existing"]], "one live wrapper for repeated canonical publication")
+                c.need(got is objects[action["existing"]], "one live wrapper after the exact native getter ownership is balanced")
                 event.update(same_live_wrapper=True, handle=got._handle)
                 del got
             elif op == "clear":
@@ -318,6 +333,10 @@ def observe(args):
 
     save()
     try:
+        controls = c.module(HERE / "ownership_controls.py", "public_matmul_explicit_non_native_controls",
+            contract["production_files"]["tests/public_tensor_autograd_frontend_v1/ownership_controls.py"])
+        report["non_native_ownership_controls"] = controls.run(api)
+        save()
         runtime = api.Runtime(args.build, dtype_runtime=dtype_runtime, side=args.side)
         primary = session(runtime, "primary")
         with runtime:
@@ -340,6 +359,15 @@ def observe(args):
                 host_refusal("closed_mul_operand", lambda: x.mul(seed), RuntimeError, (runtime,))
                 host_refusal("closed_relu_input", lambda: seed.relu(), RuntimeError, (runtime,))
                 host_refusal("cross_Owner_mul", lambda: x.mul(foreign), ValueError, (runtime, other))
+                host_refusal("non_tensor_matmul", lambda: x.matmul([1]), TypeError, (runtime,))
+                host_refusal("closed_matmul_operand", lambda: x.matmul(seed), RuntimeError, (runtime,))
+                host_refusal("closed_retain_input", lambda: seed.retain_grad(), RuntimeError, (runtime,))
+                host_refusal("cross_Owner_matmul", lambda: x.matmul(foreign), ValueError, (runtime, other))
+                unselected = x + x
+                host_refusal("unselected_matmul_operand", lambda: x.matmul(unselected), NotImplementedError, (runtime,))
+                host_refusal("unselected_retain_input", lambda: unselected.retain_grad(), NotImplementedError, (runtime,))
+                unselected.close()
+                del unselected
                 foreign.close()
                 report["secondary_audit"] = audit(other, "secondary")
             finish(other, secondary)

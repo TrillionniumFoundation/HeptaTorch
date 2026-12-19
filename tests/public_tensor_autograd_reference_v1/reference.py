@@ -14,7 +14,7 @@ import weakref
 HERE = Path(__file__).resolve().parent
 _path = HERE / "common.py"
 _raw = _path.read_bytes()
-if hashlib.sha256(_raw).hexdigest() != "bfec31d9c1ec4db5198646b5d4f7705fd146fd00f6e47c1d2ae9d79888a8b449":
+if hashlib.sha256(_raw).hexdigest() != "eb10e0788db1974108d9c131b202884ff6c9b97f4b94e3112f1ca6e35dd9513b":
     raise ValueError("complete source-owned reference helper")
 _spec = importlib.util.spec_from_file_location("public_autograd_reference_common", _path)
 C = importlib.util.module_from_spec(_spec)
@@ -153,6 +153,13 @@ def main():
                 C.need(before == after, "shape refusal preserves every complete reference leaf binding")
                 event.update(complete_leaf_bindings_before=before, complete_leaf_bindings_after=after,
                              complete_leaf_bindings_equal=True)
+            elif op == "matmul":
+                value = objects[action["left"]] @ objects[action["right"]]
+                objects[action["id"]] = value
+            elif op == "retain_grad":
+                C.need(objects[action["target"]].retain_grad() is None,
+                       "actual reference retained-gradient hook")
+                event["retain_grad_returned_None"] = True
             elif op == "sum":
                 value = objects[action["input"]].sum()
                 objects[action["id"]] = value
@@ -173,7 +180,7 @@ def main():
                 after = leaf_bindings(objects)
                 event.update(complete_leaf_bindings_before=before, complete_leaf_bindings_after=after)
                 if "torch_exception" in action:
-                    C.need(before == after, "these three validation refusals preserve complete leaf gradients")
+                    C.need(before == after, "these fixed validation or root-freed refusals preserve complete leaf gradients")
                     event["complete_leaf_bindings_equal"] = True
                 del root, seed
             elif op == "grad":
@@ -183,6 +190,13 @@ def main():
                     event["gradient_is_none"] = True
                 else:
                     C.need(value is not None, "actual reference gradient")
+                    if "distinct_gradient_from" in action:
+                        old = objects[action["distinct_gradient_from"]]
+                        C.need(value is not old and value._cdata != old._cdata,
+                               "actual retained replacement has a new TensorImpl while old remains held")
+                        event["prior_held_tensor_identity"] = str(old._cdata)
+                        event["new_binding_tensor_identity"] = str(value._cdata)
+                        del old
                     objects[action["id"]] = value
                     if "native_new_generation_from" in action:
                         event["native_generation_not_translated_to_Python_identity"] = True
@@ -281,8 +295,8 @@ def main():
             held_gradient_survives_parent_release=True, native_Owner_lifetime_not_inferred=True)
         exceptions = [event["actual_exception"] for row in report["cases"] for event in row["actions"]
                       if "actual_exception" in event]
-        C.need(len(report["cases"]) == 28 and sum(len(row["actions"]) for row in report["cases"]) == 295
-               and len(report["captures"]) == 158 and len(exceptions) == 4
+        C.need(len(report["cases"]) == 32 and sum(len(row["actions"]) for row in report["cases"]) == 408
+               and len(report["captures"]) == 220 and len(exceptions) == 6
                and all(row["type"] == "RuntimeError" for row in exceptions),
                "entire finite original autograd population")
         helper.finish_reference(state)
@@ -290,7 +304,7 @@ def main():
         report.update(status="PASS_FINITE_PUBLIC_AUTOGRAD_PINNED_REFERENCE",
             complete_official_wheel_after_numerical_program=True,
             complete_source_inputs=observed, complete_raw_inputs=reads.unchanged(),
-            complete_cases=28, complete_actions=295, complete_captures=158,
+            complete_cases=32, complete_actions=408, complete_captures=220,
             actual_semantic_refusals=exceptions)
     except BaseException as error:
         report["failure"] = dict(type=type(error).__name__, message=str(error), traceback=traceback.format_exc())
