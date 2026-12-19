@@ -159,7 +159,7 @@ def read_session(row, c, contract, build_proof):
            and runtime["child_pid"] == row["pid"] and runtime["side"] == row["side"]
            and runtime["native_exit_code"] == row["native_exit_code"] == 0
            and runtime["source"] == contract["source"] and runtime["native"] == contract["native"]
-           and runtime["complete_original_build_readback"] == build_proof
+           and c.canonical(runtime["complete_original_build_readback"]) == c.canonical(build_proof)
            and runtime["closed"] is True and runtime["broken_transport"] is False
            and runtime["pending_release_count"] == 0 and runtime["tracked_public_handles"] == []
            and runtime["errors"] == [] and runtime["numerical_kernels_in_HIA"] is True
