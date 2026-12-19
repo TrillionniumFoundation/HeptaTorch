@@ -1,0 +1,35 @@
+fn owned_rmsprop_real_rankn_public(s:mutbuf,handle:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,handle:u64)
+  node:u64 = call(s,handle) {"function":"rankn_previous_public_node"}
+  zero:u64 = const() {"value":0}
+  live:bool = compare.ne(node,zero)
+  branch live inspect(s,handle,node) failed()
+block inspect(is:mutbuf,ih:u64,inode:u64)
+  pointer:u64 = call(is,inode) {"function":"dptr"}
+  rank:u64 = call(is,pointer) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  high:bool = compare.gt(rank,four)
+  branch high leaf(is,inode) previous(is,ih)
+block previous(ps:mutbuf,ph:u64)
+  inherited:u64 = call(ps,ph) {"function":"owned_rmsprop_real_public"}
+  ret(inherited)
+block leaf(ls:mutbuf,ln:u64)
+  valid_leaf:u64 = call(ls,ln) {"function":"owned_rankn_adam_leaf"}
+  one:u64 = const() {"value":1}
+  accepted:bool = compare.eq(valid_leaf,one)
+  branch accepted layout(ls,ln) refused(ls)
+block layout(xs:mutbuf,xn:u64)
+  nonoverlap:u64 = call(xs,xn) {"function":"rankn_as_strided_vjp_nonoverlap"}
+  layout_one:u64 = const() {"value":1}
+  layout_ok:bool = compare.eq(nonoverlap,layout_one)
+  branch layout_ok done(xn) refused(xs)
+block done(result:u64)
+  ret(result)
+block refused(es:mutbuf)
+  code:u64 = const() {"value":7}
+  error:u64 = call(es,code) {"function":"terror"}
+  ret(error)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

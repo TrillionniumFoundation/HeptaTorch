@@ -1,0 +1,21 @@
+fn private_tensor(s:mutbuf,node:u64,inc:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,inc:u64)
+  inherited:u64 = call(s,node,inc) {"function":"owned_rankn_adam_previous_private_tensor"}
+  zero:u64 = const() {"value":0}
+  accepted:bool = compare.ne(inherited,zero)
+  branch accepted done(inherited) identity(s,node,inc)
+block identity(is:mutbuf,inode:u64,ii:u64)
+  physical:u64 = call(is,inode,ii) {"function":"rankn_previous_private_tensor"}
+  identity_zero:u64 = const() {"value":0}
+  live:bool = compare.ne(physical,identity_zero)
+  branch live extended(is,inode,physical) done(identity_zero)
+block extended(es:mutbuf,en:u64,ep:u64)
+  structural:u64 = call(es,en) {"function":"owned_rankn_adam_any"}
+  one:u64 = const() {"value":1}
+  valid:bool = compare.eq(structural,one)
+  empty:u64 = const() {"value":0}
+  result:u64 = select(valid,ep,empty)
+  ret(result)
+block done(value:u64)
+  ret(value)
+end
