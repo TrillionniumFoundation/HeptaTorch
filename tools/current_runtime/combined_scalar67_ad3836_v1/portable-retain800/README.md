@@ -28,3 +28,21 @@ The complete previous portable build module and the14 explicit edits are retaine
 ## Current qualification scope
 
 This committed entry is prepared for its fresh public Make execution. Source preflight has executed; numerical and whole35 qualification must come from the exact new image and its full original tests. This entry builds native HIA and does not collect a new Torch reference. The F64 reshape113 implementation is a separate source successor and is not included in this fixed3836 source.
+
+## Fresh build and all five public regression matrices
+
+The root Makefile also exposes:
+
+```sh
+make native3836-retain800-reproduce \
+  HT3836_RETAIN800_PYTHON=python3 \
+  HT3836_RETAIN800_REPRO_OUTPUT=/absolute/path/to/new-regression-output
+```
+
+The default reproduction output is `build/joint3836-retain800-regressions`. Use a fresh output directory. The entry first reconstructs the complete source and performs both cold builds, then restores every frozen matrix input and runs all eleven original source/native/pure phases. It accepts no substituted reference and never resamples Torch.
+
+The committed input restorer verifies all original members of the previous public48/wide8 and beta27 archives. It also runs the unchanged F32 archive reassembler and complete ten-original verifier, preserving all eleven reference-provenance predicates and before/after custody. It materializes all 132 legacy source files, all 48 F32 source files and all four complete mathematical references. Fresh checkout execution of this preparation has passed.
+
+The matrices are public48, wide8, beta27, F32 step16 and boundary88. Each native observer calls the complete v4 source/projection/paired-image admission. The first four compare all 205,632 original fields; boundary88 executes all original transaction assertions. Full original35 and F64-view qualification remain separate.
+
+The standalone public `native3836-retain800-build` has actually reproduced the 13,352,960-byte image `b689e489a4c3aae20161effccabfa24cea4a04051c8ef4806aba22d37489b057` from a fresh committed checkout. Both builds contain all original800 definitions, with all 66 product pairs equal and all original limits preserved. The new combined reproduction entry is published for its own complete execution; its eventual numerical result must be attached to that execution.
