@@ -1,0 +1,60 @@
+fn rankn_strided60014_command(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
+  eight:u64 = const() {"value":8}
+  version_at:u64 = int.add.wrap(rec,eight)
+  version:u64 = call(r,version_at) {"function":"getr"}
+  sixteen:u64 = const() {"value":16}
+  action_at:u64 = int.add.wrap(rec,sixteen)
+  action:u64 = call(r,action_at) {"function":"getr"}
+  one:u64 = const() {"value":1}
+  version_valid:bool = compare.eq(version,one)
+  action_valid:bool = compare.eq(action,one)
+  header_valid:bool = bool.and(version_valid,action_valid)
+  branch header_valid reserved(r,o,s,rec,at,floor) format(s,o,at)
+block reserved(re_r:readbuf,re_o:mutbuf,re_s:mutbuf,re_rec:u64,re_at:u64,re_floor:u64)
+  forty_eight:u64 = const() {"value":48}
+  reserved0_at:u64 = int.add.wrap(re_rec,forty_eight)
+  reserved0:u64 = call(re_r,reserved0_at) {"function":"getr"}
+  fifty_six:u64 = const() {"value":56}
+  reserved1_at:u64 = int.add.wrap(re_rec,fifty_six)
+  reserved1:u64 = call(re_r,reserved1_at) {"function":"getr"}
+  combined:u64 = bit.or(reserved0,reserved1)
+  reserved_zero:u64 = const() {"value":0}
+  reserved_valid:bool = compare.eq(combined,reserved_zero)
+  branch reserved_valid geometry(re_r,re_o,re_s,re_rec,re_at,re_floor) format(re_s,re_o,re_at)
+block geometry(ge_r:readbuf,ge_o:mutbuf,ge_s:mutbuf,ge_rec:u64,ge_at:u64,ge_floor:u64)
+  thirty_two:u64 = const() {"value":32}
+  geometry_at:u64 = int.add.wrap(ge_rec,thirty_two)
+  geometry_offset:u64 = call(ge_r,geometry_at) {"function":"getr"}
+  forty:u64 = const() {"value":40}
+  bytes_at:u64 = int.add.wrap(ge_rec,forty)
+  geometry_bytes:u64 = call(ge_r,bytes_at) {"function":"getr"}
+  range_result:u64 = call(ge_r,geometry_offset,geometry_bytes,ge_floor) {"function":"rankn_wire_range"}
+  range_one:u64 = const() {"value":1}
+  range_valid:bool = compare.eq(range_result,range_one)
+  branch range_valid lookup(ge_r,ge_o,ge_s,ge_rec,ge_at,geometry_offset,geometry_bytes) format(ge_s,ge_o,ge_at)
+block lookup(lu_r:readbuf,lu_o:mutbuf,lu_s:mutbuf,lu_rec:u64,lu_at:u64,lu_geometry:u64,lu_bytes:u64)
+  twenty_four:u64 = const() {"value":24}
+  handle_at:u64 = int.add.wrap(lu_rec,twenty_four)
+  handle:u64 = call(lu_r,handle_at) {"function":"getr"}
+  source:u64 = call(lu_s,handle) {"function":"rankn_expand225_lookup"}
+  missing:u64 = const() {"value":0}
+  present:bool = compare.ne(source,missing)
+  branch present create(lu_r,lu_o,lu_s,lu_at,lu_geometry,lu_bytes,source) failed(lu_s,lu_o,lu_at)
+block create(cr_r:readbuf,cr_o:mutbuf,cr_s:mutbuf,cr_at:u64,cr_geometry:u64,cr_bytes:u64,cr_source:u64)
+  node_counter:u64 = const() {"value":8}
+  startnode:u64 = call(cr_s,node_counter) {"function":"getw"}
+  output:u64 = call(cr_r,cr_s,cr_source,cr_geometry,cr_bytes) {"function":"rankn_strided60014_make"}
+  result:u64 = call(cr_s,output,startnode) {"function":"rankn_created_result"}
+  no_payload:u64 = const() {"value":0}
+  response:u64 = call(cr_s,cr_o,cr_at,result,no_payload) {"function":"rankn_strided60014_emit_response"}
+  ret(response)
+block format(fo_s:mutbuf,fo_o:mutbuf,fo_at:u64)
+  format_status:u64 = const() {"value":7}
+  format_error:u64 = call(fo_s,format_status) {"function":"terror"}
+  jump failed(fo_s,fo_o,fo_at)
+block failed(fa_s:mutbuf,fa_o:mutbuf,fa_at:u64)
+  no_result:u64 = const() {"value":0}
+  failed_response:u64 = call(fa_s,fa_o,fa_at,no_result,no_result) {"function":"rankn_strided60014_emit_response"}
+  ret(failed_response)
+end

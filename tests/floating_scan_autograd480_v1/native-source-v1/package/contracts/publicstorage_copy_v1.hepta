@@ -1,0 +1,109 @@
+fn publicstorage_copy_v1(s:mutbuf,o:mutbuf,at:u64,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,o:mutbuf,at:u64,node:u64)
+  state_length:usize = buffer.len(s)
+  state_bytes:u64 = int.cast(state_length) {"mode":"wrap"}
+  state_minimum:u64 = const() {"value":139408}
+  header_readable:bool = compare.ge(state_bytes,state_minimum)
+  branch header_readable state_header(s,o,at,node) invalid(s)
+block state_header(sh_s:mutbuf,sh_o:mutbuf,sh_at:u64,sh_node:u64)
+  header_status:u64 = call(sh_s) {"function":"so_state_header"}
+  header_zero:u64 = const() {"value":0}
+  header_valid:bool = compare.eq(header_status,header_zero)
+  branch header_valid owner(sh_s,sh_o,sh_at,sh_node) invalid(sh_s)
+block owner(ow_s:mutbuf,ow_o:mutbuf,ow_at:u64,ow_node:u64)
+  descriptor:u64 = call(ow_s,ow_node) {"function":"dptr"}
+  handle_field:u64 = const() {"value":192}
+  handle_at:u64 = int.add.wrap(descriptor,handle_field)
+  public_handle:u64 = call(ow_s,handle_at) {"function":"getw"}
+  tensor_row:u64 = call(ow_s,public_handle) {"function":"so_tensor_live"}
+  owner_zero:u64 = const() {"value":0}
+  owner_live:bool = compare.ne(tensor_row,owner_zero)
+  branch owner_live binding(ow_s,ow_o,ow_at,ow_node,descriptor,tensor_row) invalid(ow_s)
+block binding(bi_s:mutbuf,bi_o:mutbuf,bi_at:u64,bi_node:u64,bi_descriptor:u64,bi_row:u64)
+  index_field:u64 = const() {"value":48}
+  index_at:u64 = int.add.wrap(bi_row,index_field)
+  owner_node:u64 = call(bi_s,index_at) {"function":"so_uget"}
+  node_equal:bool = compare.eq(owner_node,bi_node)
+  owner_storage_field:u64 = const() {"value":16}
+  owner_storage_at:u64 = int.add.wrap(bi_row,owner_storage_field)
+  storage_token:u64 = call(bi_s,owner_storage_at) {"function":"so_uget"}
+  descriptor_storage_field:u64 = const() {"value":216}
+  descriptor_storage_at:u64 = int.add.wrap(bi_descriptor,descriptor_storage_field)
+  descriptor_storage:u64 = call(bi_s,descriptor_storage_at) {"function":"getw"}
+  storage_equal:bool = compare.eq(storage_token,descriptor_storage)
+  owner_version_field:u64 = const() {"value":24}
+  owner_version_at:u64 = int.add.wrap(bi_row,owner_version_field)
+  version_token:u64 = call(bi_s,owner_version_at) {"function":"so_uget"}
+  descriptor_version_field:u64 = const() {"value":224}
+  descriptor_version_at:u64 = int.add.wrap(bi_descriptor,descriptor_version_field)
+  descriptor_version:u64 = call(bi_s,descriptor_version_at) {"function":"getw"}
+  version_equal:bool = compare.eq(version_token,descriptor_version)
+  binding_first:bool = bool.and(node_equal,storage_equal)
+  binding_valid:bool = bool.and(binding_first,version_equal)
+  branch binding_valid storage(bi_s,bi_o,bi_at,storage_token) invalid(bi_s)
+block storage(st_s:mutbuf,st_o:mutbuf,st_at:u64,st_token:u64)
+  storage_row:u64 = call(st_s,st_token) {"function":"so_storage_live"}
+  storage_zero:u64 = const() {"value":0}
+  storage_valid:bool = compare.ne(storage_row,storage_zero)
+  branch storage_valid extent(st_s,st_o,st_at,storage_row) invalid(st_s)
+block extent(ex_s:mutbuf,ex_o:mutbuf,ex_at:u64,ex_row:u64)
+  base_field:u64 = const() {"value":16}
+  base_at:u64 = int.add.wrap(ex_row,base_field)
+  allocation_base:u64 = call(ex_s,base_at) {"function":"so_uget"}
+  bytes_field:u64 = const() {"value":24}
+  bytes_at:u64 = int.add.wrap(ex_row,bytes_field)
+  requested_bytes:u64 = call(ex_s,bytes_at) {"function":"so_uget"}
+  extent_field:u64 = const() {"value":32}
+  extent_at:u64 = int.add.wrap(ex_row,extent_field)
+  allocated_extent:u64 = call(ex_s,extent_at) {"function":"so_uget"}
+  arena_bytes:u64 = call(ex_s,bytes_field) {"function":"so_uget"}
+  base_inside:bool = compare.le(allocation_base,arena_bytes)
+  branch base_inside bounds(ex_s,ex_o,ex_at,allocation_base,requested_bytes,allocated_extent,arena_bytes) invalid(ex_s)
+block bounds(bo_s:mutbuf,bo_o:mutbuf,bo_at:u64,bo_base:u64,bo_bytes:u64,bo_extent:u64,bo_arena:u64)
+  arena_remaining:u64 = int.sub.wrap(bo_arena,bo_base)
+  extent_inside:bool = compare.le(bo_extent,arena_remaining)
+  requested_inside:bool = compare.le(bo_bytes,bo_extent)
+  both_inside:bool = bool.and(extent_inside,requested_inside)
+  branch both_inside aligned(bo_s,bo_o,bo_at,bo_base,bo_bytes,bo_extent) invalid(bo_s)
+block aligned(al_s:mutbuf,al_o:mutbuf,al_at:u64,al_base:u64,al_bytes:u64,al_extent:u64)
+  alignment_mask:u64 = const() {"value":15}
+  base_remainder:u64 = bit.and(al_base,alignment_mask)
+  alignment_zero:u64 = const() {"value":0}
+  base_aligned:bool = compare.eq(base_remainder,alignment_zero)
+  expected_extent:u64 = call(al_bytes) {"function":"so_align16"}
+  extent_equal:bool = compare.eq(al_extent,expected_extent)
+  allocation_valid:bool = bool.and(base_aligned,extent_equal)
+  branch allocation_valid response(al_s,al_o,al_at,al_base,al_bytes) invalid(al_s)
+block response(re_s:mutbuf,re_o:mutbuf,re_at:u64,re_base:u64,re_bytes:u64)
+  response_available:u64 = call(re_s,re_o,re_at,re_bytes) {"function":"rankn_response_space"}
+  response_one:u64 = const() {"value":1}
+  response_valid:bool = compare.eq(response_available,response_one)
+  branch response_valid prepare(re_s,re_o,re_at,re_base,re_bytes) failed()
+block prepare(pr_s:mutbuf,pr_o:mutbuf,pr_at:u64,pr_base:u64,pr_bytes:u64)
+  tagged_high:u64 = const() {"value":9223372036854775808}
+  source_base:u64 = int.add.wrap(tagged_high,pr_base)
+  record_bytes:u64 = const() {"value":32}
+  response_base:u64 = int.add.wrap(pr_at,record_bytes)
+  copy_zero:u64 = const() {"value":0}
+  jump copy(pr_s,pr_o,source_base,response_base,pr_bytes,copy_zero)
+block copy(co_s:mutbuf,co_o:mutbuf,co_source:u64,co_destination:u64,co_bytes:u64,co_index:u64)
+  more:bool = compare.lt(co_index,co_bytes)
+  branch more byte(co_s,co_o,co_source,co_destination,co_bytes,co_index) done(co_bytes)
+block byte(by_s:mutbuf,by_o:mutbuf,by_source:u64,by_destination:u64,by_bytes:u64,by_index:u64)
+  source_at:u64 = int.add.wrap(by_source,by_index)
+  destination_at:u64 = int.add.wrap(by_destination,by_index)
+  byte_width:u64 = const() {"value":1}
+  value:u64 = call(by_s,source_at,byte_width) {"function":"typed_load"}
+  written:u64 = call(by_o,destination_at,byte_width,value) {"function":"typed_store"}
+  next_index:u64 = int.add.wrap(by_index,byte_width)
+  jump copy(by_s,by_o,by_source,by_destination,by_bytes,next_index)
+block done(result:u64)
+  ret(result)
+block invalid(invalid_s:mutbuf)
+  internal_error:u64 = const() {"value":9}
+  rejected:u64 = call(invalid_s,internal_error) {"function":"terror"}
+  ret(rejected)
+block failed()
+  failure_zero:u64 = const() {"value":0}
+  ret(failure_zero)
+end
