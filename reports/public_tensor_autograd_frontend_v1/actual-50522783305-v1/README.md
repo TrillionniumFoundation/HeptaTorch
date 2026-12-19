@@ -1,0 +1,13 @@
+# Original e209 Autograd terminal failure
+
+This packet preserves the complete official run 50522783305, job 155895648838, attempt 1, head e2096550858d6d387041d7fe6b83632b93e500b9, two original artifact descriptors, and the entire 2,233,886-byte job log.
+
+The official job records steps 34 and 35 (ordinary public dtype execution and readback) as successful. The first and only failure is step 44, the ordinary Tensor baseline. The traceback reaches baseline_readback.py line 157 inside read_session and reports: actual original persistent session and honest closure boundary. All steps 45 through 50 are skipped, including actual autograd, pinned Torch and the final join. Archive upload success does not change this failure.
+
+The complete immutable source predicate has multiple clauses. Its original direct Python comparison of the saved build proof is present. This packet does not receive runtime.json, the original observed build proof, supervisor receipts, requests, stdout, stderr or any ZIP bytes; it therefore does not identify an observed failing inner clause or equate this result to the separate tuple/list source defect. The whole source call order shows that execution reached review_observation after process_receipt returned, but that is not an independent readback of the process receipt.
+
+The large dtype artifact, which contains the baseline files, is 17326170444, 1,597,052,729 bytes, SHA-256 30c6bf22afec7b1d7de1234751cc3d2f1a02f695eb2abf5d0641ebc7dd2179bc. The separate native-build artifact is 17324749758, 110,295,556 bytes, SHA-256 419bb31f0faf21f73127e093e986a63d606e5d61753157db9079f7173d03ca47. The producer log reports a mode-preserving TAR readback of 44,284 members and 4,079,272,719 payload bytes, SHA-256 4d6d2ffb7d21dc380cc4f108576c63cc7e787b208e3304059608861ae753b0db. These are complete original producer statements, not host archive-byte receipts.
+
+The pure hosted review checks 210 official/source/traceback/archive-record conditions. The fresh replay reads 15 unique immutable blobs, compares all 11 complete official and source originals against the self-contained input, and reproduces the entire 74,200-byte result exactly. It executes no archived code, Python, native program, Torch or archive decoder. It changes no production files, contract pins or refs.
+
+Replay entry: replayPublicAutogradE209Terminal(JSON.parse(replayInputsRaw), {fetchBlob}), where fetchBlob returns the complete UTF-8 Git blob string. The loader verifies the original identity helper, the full reviewer input, each complete original, and the exact expected report. The original failure remains failure.
