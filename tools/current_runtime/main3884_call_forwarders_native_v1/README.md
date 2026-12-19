@@ -22,7 +22,7 @@ Full source reports, actual ELF audits, failures and physical custody remain in 
 
 ## Activation and scope
 
-This draft is disabled. A complete independently received actual 3908 CPython source-preflight receipt, its original reports and official metadata must be pinned in source-qualification.json and the contract before activation. Official success alone is insufficient. The original source verifier is preserved with exactly two reversible context-reading edits because the unchanged outer supervisor intentionally omits GITHUB variables from its child environment. Native compose checks both full inverses before using that verifier.
+Native execution is enabled from the complete actual source-preflight evidence published at `b2ac0930680356438c8eaa0cf238e76cf04da0da`. Original run 50535865227 produced all 17 reports: 10,680,173 bytes in 26 parts and 136 chunks. Their complete immutable bytes passed 2,001 transport checks and 93,749 source-report checks. The new runtime image, actual ELF rows, machine-stack bounds, numerical behavior and performance remain unqualified until their independent gates execute. The actual source receipt, every original report and all official metadata are pinned in source-qualification.json and the contract; official success alone remains insufficient. The original source verifier is preserved with exactly two reversible context-reading edits because the unchanged outer supervisor intentionally omits GITHUB variables from its child environment. Native compose checks both full inverses before using that verifier.
 
 No compiler, native image, HIA program or Torch was executed to prepare this source package. The old 3884 image is not reused or promoted to the candidate. current800 and the default entry remain unchanged.
 
