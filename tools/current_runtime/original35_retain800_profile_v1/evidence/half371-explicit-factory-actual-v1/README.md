@@ -1,0 +1,5 @@
+# Actual complete Half371 on b689
+
+The original 371 cases executed under the frozen 1200-second group budget. The only newly admitted controls are the two original requires-grad factory slots, backed by the actual independent fixed reference. The original 46 protocol controls, two allocation refusals and recoveries, all other unary and 108/109 conversion checks remain. The original pure physical replay actually completed: 371 sessions, 11649 frames, 38998 assertions, 2805 owner snapshots and 4 mapping reads. No host expected arithmetic is computed. The original full35 failure remains a required bound input and is not reclassified.
+
+This compact packet contains the complete physical qualification, complete durable source/native tool records and final native stdout. The separate 9218230-byte outer report and 9406102-byte native report are identified here; their complete physical archive is pending transfer. This packet does not claim that those large reports or the full raw archive are present. Qualification is limited to source 8556f9bf and native b689e489. The full project remains HOLD.
