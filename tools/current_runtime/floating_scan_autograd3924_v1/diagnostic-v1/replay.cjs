@@ -1,0 +1,16 @@
+"use strict";
+const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm"),crypto=require("node:crypto");
+const root=__dirname,read=n=>fs.readFileSync(path.join(root,n),"utf8"),report=JSON.parse(read("source-path-report.json"));
+const pin=s=>({bytes:Buffer.byteLength(s,"utf8"),sha256:crypto.createHash("sha256").update(s,"utf8").digest("hex")});
+const equal=(a,b,m)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(m);};
+const interpreter=read("source-word-interpreter.js");equal(pin(interpreter),report.source_interpreter,"whole interpreter pin");
+const replay=vm.runInNewContext(interpreter+"\nreplayPureHiaWord",Object.create(null),{timeout:1000});
+const functions=Object.fromEntries(Object.keys(report.source_functions).map(n=>{const source=read(n+".hepta");equal(pin(source),report.source_functions[n],"whole function "+n);return[n,source];}));
+const words=report.actual_case.first_gradient.logical_hex.match(/.{16}/g);
+const fromLE=s=>BigInt("0x"+s.match(/../g).reverse().join("")),toLE=v=>v.toString(16).padStart(16,"0").match(/../g).reverse().join("");
+const old=words.map(s=>toLE(replay(functions,"add64",[fromLE(s),fromLE(s)]).value)).join("");
+const fixed=words.map(s=>toLE(replay(functions,"publiccumsum3595_add",[fromLE(s),fromLE(s)]).value)).join("");
+equal(old,report.actual_case.second_gradient.logical_hex,"original HIA branch reproduces actual failure");
+equal(old,report.fixed_reference_difference.native,"original diagnostic binding");
+equal(fixed,report.fixed_reference_difference.reference,"candidate HIA branch reproduces fixed expected bits");
+console.log(JSON.stringify({status:"PASS_ACTUAL_COUNTEREXAMPLE_SOURCE_PATH_DIAGNOSTIC",words:words.length,native_runtime_executed:false,Torch_executed:false,production_qualified:false}));
