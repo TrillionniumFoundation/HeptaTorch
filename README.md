@@ -2,28 +2,37 @@
 
 HeptaTorch develops a HIA-native tensor, automatic differentiation and training runtime toward complete PyTorch compatibility. Tensor arithmetic, state updates, allocation and public command execution run in native HIA machine code. Python currently composes source, coordinates builds and drives independent validation.
 
-The reproducible optimizer entry is **3811**, and **3815** adds genuine F64 leaf-view metadata and lifetime support. Current development candidates are **3825 / HTOPT067**, which handles actual floating-point step words, and **3822**, which adds F64 leaf-view differentiation and the corresponding audit repair. Their exact source, image and validation scopes are tracked in the [current implementation record](docs/runtime-progress.md). The [full acceptance ledger](compatibility/full-acceptance.json) remains **HOLD** for the complete upstream contract.
+The combined runtime is **3836 / HTOPT067**. It integrates actual floating-point step words with genuine F64 leaf-view metadata, differentiation and the audit repair. Its retained800 projection preserves every original canonical definition, and the actual native image passes all five frozen optimizer regression matrices. Exact sources, images and the remaining AD and whole-runtime work are tracked in the [current implementation record](docs/runtime-progress.md). The [full acceptance ledger](compatibility/full-acceptance.json) remains **HOLD** for the complete upstream contract.
 
-## Build and reproduce the optimizer candidate
+## Build and reproduce the combined runtime
 
 On Linux x86-64 with Python 3.11 or newer, choose a new output directory:
 
 ```sh
-make native3811-reproduce \
-  HT3811_OUTPUT=/tmp/heptatorch3811-fresh \
-  HT3811_BETA27=1
+make native3836-retain800-build \
+  HT3836_RETAIN800_OUTPUT=/tmp/heptatorch3836-build
 ```
 
-This command restores pinned inputs from committed archives, reconstructs the complete HIA source, builds two independent native images, verifies all 66 products, and runs the frozen public48, wide8, boundary88 and beta27 matrices. The [complete entry has passed all 11 phases](tests/optimizer_scalar66_powcompat3811_portable_v1/checkpoint-v1/complete-run-report.json) from a fresh directory. Reference observations are recovered from their original records; this command does not sample a new Torch reference.
+This public entry has actually reconstructed the full 3,836-definition HIA source and produced two byte-identical native images from a fresh Git checkout. It retains all 800 canonical definitions, verifies all 66 product pairs and preserves all original compiler, linker, stack and image limits. The executable is written to `/tmp/heptatorch3836-build/native/build/native-first/heptatorch`.
 
-The executable is written to `/tmp/heptatorch3811-fresh/work/build-v2/native-first/heptatorch`. It accepts the framed public tensor/optimizer protocol used by the included consumers. The [portable build guide](tools/current_runtime/optimizer_scalar66_powcompat3811_v1/README.md) documents explicit compiler, linker and reference overrides, complete bounds and expected outputs.
+To reconstruct the runtime and execute all five frozen public matrices in one command:
 
-The historical `make`/`make test` targets retain the canonical800 full-gate procedure. Its source/image qualification is separately documented in [current-runtime.md](docs/current-runtime.md).
+```sh
+make native3836-retain800-reproduce \
+  HT3836_RETAIN800_REPRO_OUTPUT=/tmp/heptatorch3836-regressions
+```
+
+This entry restores every frozen compiler and source input, all 180 original consumer source files and all four complete fixed mathematical references. It runs the original source admission and all five native/pure pairs with their original phase budgets. The executable is under `build/native/build/native-first/heptatorch` within the selected reproduction output. The [portable guide](tools/current_runtime/combined_scalar67_ad3836_v1/portable-retain800/README.md) records the exact build and consumer identities. A [fresh checkout executed this complete public command](tools/current_runtime/combined_scalar67_ad3836_v1/evidence/public-reproduction-retain800-actual-v1/) in 740.924 seconds and reproduced all five matrices with zero numeric differences. The separate [standalone execution](tests/joint3836_frozen_public_matrices_v1/evidence/actual-retain800-v1/) provides an independent run on the same complete image.
+
+The original [3811 reproduction entry](tools/current_runtime/optimizer_scalar66_powcompat3811_v1/README.md) remains available as `native3811-reproduce`. The historical `make` and `make test` targets retain the separately qualified canonical800 procedure in [current-runtime.md](docs/current-runtime.md).
 
 ## Current results
 
 | Source/image | Executed scope | Result |
 | --- | --- | --- |
+| 3836 retain800 | Four unchanged numerical matrices: 88 cases, 704 cycles, 17,136 snapshots and 205,632 public field checks | Exact agreement; all 14 tamper controls pass |
+| 3836 retain800 | 88 boundary cases, 8,976 native frames and complete pure replay | All original transaction assertions pass |
+| 3836 retain800 | Public paired build: 31 units, all 66 product pairs, 64 compiler/linker processes | Identical full images; every original800 definition retained |
 | 3811 | F32 and mixed parameter/default-step matrix: 48 cases, 384 cycles, 111,744 public field checks | Exact agreement |
 | 3811 | Full binary64 optimizer options with F64 parameters: 8 cases, 64 cycles, 18,624 field checks | Exact agreement |
 | 3811 | 88 boundary cases, 8,976 native frames and complete pure replay | All declared transaction checks pass |
@@ -42,7 +51,7 @@ Every numerical result binds its own whole source, native image, public traffic 
 
 The frozen inventory contains **2,590 native declarations, 688 derivative declarations and 17 complete subsystem contracts**. Finite matrices and HIA function counts measure implemented and tested scope; complete-declaration and subsystem closure require their full contracts.
 
-Immediate work combines the new step-word and leaf-view AD implementations in one native image, runs the unchanged older protocol matrices, completes all fourteen-field AD comparisons, and bridges the original whole-runtime source and execution gates. Broader open work includes complete dtype/layout and alias semantics, higher-order/forward AD, module and optimizer state dictionaries, Python/C++ frontends, serialization, accelerators, distributed execution, compiler/export integration, data pipelines and platform packaging. The complete [blocker map](docs/runtime-progress.md#full-contract-blockers) retains all 17 gates.
+Immediate work completes the original fourteen-field AD comparisons, including F32 mutation with live Saved dependencies; qualifies the new F64 untracked reshape path; and executes the original whole-runtime source, F64-view and 35-group gates on the combined image. Broader open work includes complete dtype/layout and alias semantics, higher-order/forward AD, module and optimizer state dictionaries, Python/C++ frontends, serialization, accelerators, distributed execution, compiler/export integration, data pipelines and platform packaging. The complete [blocker map](docs/runtime-progress.md#full-contract-blockers) retains all 17 gates.
 
 The new optimizer results do not transfer the historical 35-suite qualification to their images. Canonical800 retains its own completed **35 groups / 16,365 cases**, plus the separate **1,124-case F64-view gate**. Each successor needs its own corresponding execution before that qualification can move.
 
@@ -50,6 +59,11 @@ The new optimizer results do not transfer the historical 35-suite qualification 
 
 | Path | Contents |
 | --- | --- |
+| [Combined3836 HIA source](tools/current_runtime/combined_scalar67_ad3836_v1/source-package/) | Complete integration of step words, leaf views, differentiation and audit with original inverses |
+| [Retained800 public entry](tools/current_runtime/combined_scalar67_ad3836_v1/portable-retain800/) | Fresh source reconstruction, independent paired build and complete five-matrix reproduction |
+| [Five-matrix actual result](tests/joint3836_frozen_public_matrices_v1/evidence/actual-retain800-v1/) | Zero exact numerical differences and complete boundary transaction replay on b689e489 |
+| [Fresh public reproduction](tools/current_runtime/combined_scalar67_ad3836_v1/evidence/public-reproduction-retain800-actual-v1/) | One public Make command restores, builds and executes all five matrices |
+| [Complete public build originals](tools/current_runtime/combined_scalar67_ad3836_v1/evidence/public-make-retain800-complete-v1/) | All 3,387 original files and 934,572,159 bytes, independently archive-verified |
 | [3811 HIA source](runtime/torch_core/adam_scalar66_powcompat3811_v1/) | Whole source, exact derivation, arithmetic leaves and preserved inverses |
 | [Platform power implementation](tools/current_runtime/optimizer_platform_power_v1/) | Native HIA log/exp/power implementation, upstream MIT attribution and complete qualification |
 | [Portable optimizer entry](tools/current_runtime/optimizer_scalar66_powcompat3811_v1/) | Source recovery, paired build, original regression consumers and Make target |

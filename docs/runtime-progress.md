@@ -4,6 +4,7 @@
 
 | Candidate | HIA source | Native image | Current role |
 | --- | --- | --- | --- |
+| 3836 retain800 / HTOPT067 | 12,564,779 bytes; `1b15b7fcfa5a5c0196c2fc14c707b818b62d284c49920c9c0fc2f545e70071d0` | 13,352,960 bytes; `b689e489a4c3aae20161effccabfa24cea4a04051c8ef4806aba22d37489b057` | Combined step-word, leaf-view AD and audit runtime; retains all canonical800 definitions; five original regression matrices pass |
 | 3811 | 12,464,498 bytes; `73eefbf346434958dedcac19cb06f910058551d9321be9d5d761b194edcdd859` | 13,209,600 bytes; `8b007c312300b34c4f3411b378c38bd66db1ee064969806761d3f36bac84aef3` | Independently reproducible scalar65/66 optimizer runtime with platform-compatible power |
 | 3815 | 12,485,885 bytes; `0a950cd8417319322cf736180b8811cebb04004469d59160d104caf4f34f01e1` | 13,225,984 bytes; `837200aed19f567a2cf0c782589f0e60fca06c13dde6197ea530e25e64123a4f` | 3811 plus the qualified F64 leaf-view metadata/lifetime delta |
 | 3825 / HTOPT067 | 12,532,492 bytes; `bd87beab1f2916bdd0335d06a451a36e07f33560ed5f1f0c434a605349a21406` | 13,320,192 bytes; `0999296c7173ca5fe216fa0a871fd975c0b8219a44b81a449292ba1b4975a9fd` | 3811 plus actual floating-point step-word bias correction and preserved older protocols |
@@ -14,6 +15,30 @@ These candidates build through 31 units with 66 products per independent build. 
 The [3811 portable entry](../tools/current_runtime/optimizer_scalar66_powcompat3811_v1/README.md) restores its source and original toolchain from committed inputs. Its default all-matrix reproduction with beta27 has completed all 11 phases, reproducing every frozen product byte and mode. The root Makefile exposes this entry as `native3811-reproduce`; the canonical800 default target remains separately bound to its historical full-gate source.
 
 ## Implemented components and observed results
+
+### Combined3836 source and retained800 build
+
+The complete 3825 step-word delta and 3822 leaf-view AD/audit delta now form one 3,836-definition HIA source. Its independent source admission retains every previous source inverse and all original source rejection controls. The first 3,630-definition reachable projection excluded `conv_no_grad_forward` and `conv_term_forward`, both required by the original canonical800 membership gate. The retained800 adapter preserves the unchanged original projector, adds those two complete original bodies and verifies both full projection inverses. All five original projector controls and six adapter controls remain active.
+
+The resulting projection is 11,423,800 bytes, SHA256 `8556f9bf6817808afeaace78bbf7e95288583a2df89607944745827b8a1484d2`, with 3,632 definitions and no missing original800 member. Its 31-unit plan uses 31,533 external call sites under the unchanged 32,768 limit. The largest planned unit has 6,993 instructions under the original 7,000 planning boundary. Both complete native builds retain all 14 original limits, all 66 identical product pairs and all 64 successful compiler/linker processes.
+
+The [complete read-only admission](../tools/current_runtime/combined_scalar67_ad3836_v1/evidence/retain800-complete-admission-v1/) checks all 654 physical inputs and the entire source, projection, preflight, partition, object-stack and native-product evidence. It executes neither Torch nor a new native program. Its first retained800 version failed while replaying an original negative control because the adapter closure variable was absent; the v4 correction reconstructs that original closure and retains the failed execution, the whole source inverse and every original rejection control.
+
+The public `native3836-retain800-build` entry has independently reconstructed the same `b689e489` image from a fresh committed checkout. Its four actual phases restored all complete inputs, composed the source, ran preflight and performed both cold builds. The [portable entry](../tools/current_runtime/combined_scalar67_ad3836_v1/portable-retain800/) also exposes `native3836-retain800-reproduce`, restoring all fixed references before running the entire five-matrix procedure. The [actual fresh public reproduction](../tools/current_runtime/combined_scalar67_ad3836_v1/evidence/public-reproduction-retain800-actual-v1/) completed that command in 740.924 seconds with authoritative exit zero and complete streams. Both fresh native images reproduce the same full `b689e489` bytes, and all five matrices pass. The separate [complete public build archive](../tools/current_runtime/combined_scalar67_ad3836_v1/evidence/public-make-retain800-complete-v1/) preserves all 3,387 original files and 934,572,159 bytes, with every member and mode independently verified.
+
+### Five unchanged matrices on the combined image
+
+The [actual retained800 execution](../tests/joint3836_frozen_public_matrices_v1/evidence/actual-retain800-v1/) passes all eleven original source/native/pure phases:
+
+| Matrix | Cases | Cycles | Snapshots | Compared fields | Frames | Outcome |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Public48 | 48 | 384 | 9,312 | 111,744 | 37,536 | Zero differences |
+| Wide8 | 8 | 64 | 1,552 | 18,624 | 6,252 | Zero differences |
+| Beta27 | 16 | 128 | 3,104 | 37,248 | 12,504 | Zero differences |
+| F32 step16 | 16 | 128 | 3,168 | 38,016 | 12,728 | Zero differences |
+| Boundary88 | 88 | — | 3,064 | Original transaction assertions | 8,976 | All pass |
+
+The four numerical matrices compare 205,632 original fields and preserve all fourteen tamper controls. Every native component rechecks the complete retained800 admission. Each pure comparator reports zero process and Torch import attempts. The original consumer bodies, plans, public commands, reference bytes, signed-zero policy and 1,200-second phase budgets are unchanged. Complete result and process receipts are committed; full raw case and input archival is a separate explicit package.
 
 ### Full binary64 optimizer options and mixed parameters
 
@@ -53,7 +78,7 @@ The new HIA step path consumes the actual post-add F32/F64 scalar representation
 | New boundary matrix | Cases / cycles | Snapshots / fields | Frames | Actual outcome |
 | --- | --- | --- | ---: | --- |
 | F32 scalar steps at 2^24 and 2^32, F64 parameters | 16 / 128 | 3,168 / 38,016 | 12,728 | Exact agreement; complete original reference, native frames and pure replay archived |
-| F64 scalar steps across 2^32 and at 2^53 | 16 / 128 | 3,168 / 38,016 | 12,744 | Exact agreement observed; full original reference and actual terminal receipts archived; complete native traffic recovery or fresh H reproduction remains in progress |
+| F64 scalar steps across 2^32 and at 2^53 | 16 / 128 | 3,168 / 38,016 | 12,744 | Exact agreement in a fresh H execution and strict replay; original reference and complete execution receipts preserved |
 
 The [complete F32 result](../tests/adam_f32_step_boundary_public16_v1/evidence/native-success-v2/) compares 6,352 F64 words and 576 F32 words. It preserves five independent tamper controls and a pure reader with zero process or Torch import attempts. The complete archive contains 185 original files and 16,343,651 bytes. Its separate [reference archive](../tests/adam_f32_step_boundary_public16_v1/evidence/reference-originals-v1/) retains all ten original files, all eleven original provenance predicates and equal full before/after custody reports.
 
@@ -61,7 +86,7 @@ The public F32 state is filled to 16,777,215, then a real optimizer update reach
 
 The first F32 consumer incorrectly put dtype zero in opcode204's Scalar-kind field. Its [complete failed run](../tests/adam_f32_step_boundary_public16_v1/evidence/invalid-scalar-kind-native-v1/) is retained. The corrected consumer sends kind4 and the exact binary64 Python-float input; the original runtime converts it into the target F32 scalar. The observer and saved-traffic reader preserve whole-file inverses. No expected tensor, arithmetic comparison, frame count or runtime body changed for this correction.
 
-The [F64 reference and execution history](../tests/adam_step_word_f64_public16_v1/evidence/complete-actual-reference-v1/) preserve the actual zero-difference terminal, all ten complete reference originals and the exact hashes of the previously observed native/pure reports. Primary disconnected before those native per-frame files were archived. Their historical success is recorded separately from complete recoverable native evidence. A new H execution must retain its own fresh original frames; it cannot be represented as recovery of the old process.
+The [F64 reference and execution history](../tests/adam_step_word_f64_public16_v1/evidence/complete-actual-reference-v1/) preserve the actual zero-difference terminal, all ten complete reference originals and the exact hashes of the previously observed native/pure reports. Primary disconnected before those native per-frame files were archived. Their historical success is recorded separately from complete recoverable native evidence. A [fresh H native execution and complete strict replay](../tests/adam_step_word_f64_public16_v1/evidence/H-reproduction-complete-strict-v1/) subsequently reproduced all 38,016 fields with zero differences. It has its own actual process identity and fresh original frames; it is recorded separately from the lost Primary process. Its [complete recoverable archive](../tests/adam_step_word_f64_public16_v1/evidence/H-reproduction-complete-originals-v2/) now preserves all 196 originals and explicitly joins 135 whole frozen cold inputs. Independent restoration verified every one of the 1,225 members in the original cold archive before physically restoring those 135 referenced inputs.
 
 ### Genuine F64 leaf views and held-state lifetime
 
@@ -89,10 +114,10 @@ The [complete corrected diagnostic](../tests/f64_leaf_view_ad_public_diagnostic3
 
 ## Remaining implementation work near the active candidate
 
-1. **One integrated step-word and leaf-view AD image.** Combine the complete 3825 step delta and 3822 view/AD/audit delta, preserve all source inverses and original build limits, and execute the old and new matrices on that actual image. The legacy HTOPT065/066 matrices must keep their original requests.
-2. **Complete fixed-Torch AD qualification.** Execute the original84 reference and all native public fields, resolve the F32 fill path explicitly, and preserve full traffic, Saved-error and lifecycle evidence.
-3. **Storage tail semantics.** The preserved strict Storage8 result is six passing and two failing cases. The two length-nine MSE cases differ in bytes outside the logical tensor extent. The fixed source shows conditional initialization, and the original observation did not capture both controlling flags. Original expectations and failures remain unchanged; allocator residual bytes cannot be inferred as a mathematical MSE result.
-4. **Whole-runtime successor qualification.** The canonical800 35-group and F64-view results belong to their recorded source and image. The successor needs full source/projection/partition admission, owner and generator contracts, every original source gate, the 1,124-case / 1,175-session F64-view execution and all 35 groups before that qualification can move.
+1. **Complete fixed-Torch AD qualification.** Keep every original84 case, all 504 expected snapshots and all fourteen fields. Complete the F32 public no-grad mutation path while retaining live Saved records and the original backward Version error; preserve full public traffic, fixed expectations and lifetime checks.
+2. **F64 untracked reshape.** The new whole-body HIA change has passed full-source and original retained800 capacity admission. Complete its own paired native build and the full positive/refusal matrix before assigning numerical qualification. Tracked F64 reshape remains a separate open contract.
+3. **Whole-runtime successor qualification.** Complete the source/profile bridge and every original source gate, owner and generator contract, the 1,124-case / 1,175-session F64-view execution and all 35 groups. The original complete frozen source and validation trees have been located; their entire original inventories must pass before execution. Successful finite optimizer suites do not transfer this qualification.
+4. **Storage tail semantics.** The preserved strict Storage8 result remains six passing and two failing cases. The two length-nine MSE cases differ in bytes outside the logical tensor extent. The original observation did not capture both initialization flags. Keep the original expectations and failures while resolving the allocator-observation contract.
 
 ### Current execution recovery
 
