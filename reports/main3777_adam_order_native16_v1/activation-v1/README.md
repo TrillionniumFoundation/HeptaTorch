@@ -1,0 +1,9 @@
+# Exact Adam source activation
+
+The corrected disabled42-file source is preserved at dd7e5900a402da94b810d60d2682986358c24384. This activation changes two contracts, two READMEs and the existing workflow only. All37 other complete production files, including the corrected four-field unit projection, all original Adam16 numeric comparisons and historical reference bytes, remain identical.
+
+Actual source prerequisite: publication6c974311d17f4b92e5f89702a44804c4d4fd4c7e, run50467371758/job155720445999/attempt1. Four complete pinned ready/transport/semantic/root-identical replay reports bind20 original reports/28streams/123chunks/10,868,211bytes and876+138620+275checks. The exact original source-preflight workflow is also a required whole input; all21 source identities in the semantic receipt match the native contract. Both independent final source peers are pinned. The workflow rereads these whole proofs before invoking the first native phase. Historical source custody is not represented as current native execution.
+
+417 hosted JavaScript source assertions and14 complete edit transactions, each forward/global inverse/coordinate inverse, passed. The first source-generator run rejected its own assumption that the old native contract already contained the historical source workflow. That source-only failure and its five precise generator corrections are preserved. No Python/native/Torch process, workflow dispatch or ref write occurred here.
+
+Activation permits future independent double-cold63-unit execution:128 runtime children plus8 fresh qualified-linker build children, then original16cases per image against the fixed historical reference. New actual images/results remain null. Baseline8492, old source PASS and previous application results are not reused as new runtime qualification. All original budgets/Owner/zero-tolerance/error/EOF policies remain fixed.
