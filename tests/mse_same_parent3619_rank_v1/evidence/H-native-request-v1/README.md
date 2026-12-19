@@ -1,0 +1,5 @@
+# Original same-parent63 on the rank-corrected MSE image
+
+This new request runs the original 63 cases through the complete generated native package admitted by source/cold preparation job `1a28bacff73-774e-697e`. It reads the existing 306 frozen source files in place and rechecks the original source gate before native execution. The full original 4,381-byte controller is retained with an eight-edit whole-file inverse. Its source phase remains 1,200 seconds, native phase 2,100 seconds, inner native phase 1,800 seconds, and the complete original resource sampler and supervisor remain unchanged. The new durable outer request has a 3,600-second envelope.
+
+The frozen same-parent cases, actual same-handle checks, 12 public fields, exact zero/NaN/Inf comparisons, and original finite tolerance policy are unchanged. The original reference's first and repeated gradient versions remain 1 and 2. The reference is not recollected. This request does not yet claim numerical success; the later pure phase must replay the original traffic and compare all 63 cases.
