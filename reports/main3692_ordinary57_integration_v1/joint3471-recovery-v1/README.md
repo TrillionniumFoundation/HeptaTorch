@@ -1,0 +1,9 @@
+# Exact joint3471 whole-source recovery
+
+Recovered the original 11,316,532-byte joint3471 source (SHA256 5df78f18e9d8296457ecd1a226485342dd83ccb4a39f6af26b8ec751cad25c6f) from the complete published optimizer132 archive. This was one hosted JavaScript transport decode. No Python, HIA VM, native image, or Torch code was executed, and the archived qualification was not replayed or transferred.
+
+All seven original encoded and raw part identities, the complete 3,249,456-byte XZ, its header/index/footer CRC32 checks, all58 LZMA2 chunks including EOS, the complete CRC64 block check, and the 55,024,753-byte expanded JSON SHA256 passed. The archive reader consumed the entire JSON and checked all441 unique decoded contents and all510 member lengths, modes, and original physical-path mappings. It selected image/aggregate.hepta only after its whole identity and archive mapping matched.
+
+Four aggregate parts concatenate in ordinal order without separators. Each part, the index, complete receipt, and source package was read back remotely in full. The complete source-receiver package preserves every old decoder body and appends an isolated fixed-profile driver with typed output/dictionary storage. It contains the full original/new receiver, every exact source edit and inverse, the MIT notice, the original restore program, complete framing, and the fixed primary CRC64 implementation sources. A local parser-source comma construction failure before any archive parse is retained explicitly; the corrected source was frozen before the one complete decode.
+
+The 55 MB expanded buffer and archive payload work objects were released. This source unlocks the original weighted/RMSprop producer chain; corrected Saved3595 and final main3692 have not yet been constructed at this stage. Runtime and compatibility status remain HOLD.
