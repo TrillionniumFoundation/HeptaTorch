@@ -114,15 +114,23 @@ class ReceivingBridge:
 
 
 def route_observer(legacy_root, kind, public, runtime, calls):
+    need(kind in ("arguments", "objects"), "one exact original observer hook")
     name, hook = ("capture", "load") if kind == "arguments" else ("object_capture", "module")
     observer, original_raw = original(legacy_root, name)
     original_load = getattr(observer, hook)
     original_bridge_path = Path(legacy_root).resolve(strict=True) / "tools/public_dtype_object_v1/bridge.py"
-    def receiving_module(path, module_name, raw):
-        loaded = original_load(path, module_name, raw)
-        if Path(path).resolve(strict=True) == original_bridge_path:
-            need(identity(raw) == public._catalogue()[0]["sources"]["tools/public_dtype_object_v1/bridge.py"],
+    def receiving_module(path, second, third):
+        raw, module_name = (third, second) if hook == "load" else (second, third)
+        is_bridge = Path(path).resolve(strict=True) == original_bridge_path
+        if is_bridge:
+            need(type(raw) is bytes and type(module_name) is str,
+                 "both original loader signatures carry bytes source and a text module name")
+            need(Path(path).read_bytes() == raw
+                 and identity(raw) == public._catalogue()[0]["sources"]["tools/public_dtype_object_v1/bridge.py"],
                  "only the exact original bridge dependency is routed")
+        loaded = original_load(path, second, third)
+        if is_bridge:
+            need(Path(path).read_bytes() == raw, "the complete compiled bridge bytes remain unchanged")
             return ReceivingBridge(loaded, public, runtime, calls)
         return loaded
     setattr(observer, hook, receiving_module)
