@@ -1,0 +1,42 @@
+async function receiveFixedReceiptCollectionPackage(packet,readBlobRawString,onEvent,onMember){
+ "use strict";
+ const need=(v,l)=>{if(!v)throw Error(l);};
+ need(packet&&packet.schema==="heptatorch.fixed-receipt-collection.host-execution-inputs.v1"&&["window2","bool0"].includes(packet.profile_id),"exact fixed collection execution inputs");
+ need(packet.actual&&packet.actual.collection_origin&&packet.actual.relay_admission,"actual complete collection origin/context required; SOURCE_ONLY pending cannot execute");
+ need(typeof readBlobRawString==="function"&&typeof onMember==="function"&&(onEvent===undefined||typeof onEvent==="function"),"complete immutable blob reader and raw member callback required");
+ const keys=["identity","utf8","strict_json","array_sink","codec","zip_reader","git_identity","intake","official_custody","original_bindings","ZIP_admission","profile"],pins=packet.dependencies;
+ need(pins&&JSON.stringify(Object.keys(pins))===JSON.stringify(keys),"complete ordered fixed host dependency population");
+ const expectedProfile={window2:{blob_sha:"b71c7fdd08d13ccc2b3c058b78550c11ce481cec",bytes:427613,sha256:"9cc8509f2d26d5e9262e25f42de94be841b29f1d51f7639fbd788149f186bf26"},bool0:{blob_sha:"4d2e0bd7988f04c45c9b50a42f698af2225b5578",bytes:562083,sha256:"5c054ee5582b8fa7dda4fb321519126adf999ac36fa9211ca355b9c0fbfab1e0"}}[packet.profile_id];
+ need(pins.profile.blob_sha===expectedProfile.blob_sha&&pins.profile.bytes===expectedProfile.bytes&&pins.profile.sha256===expectedProfile.sha256,"no generic ZIP target or arbitrary source profile");
+ const fixedDependencies={"identity":{"blob_sha":"b941e0e007540b1c2e7e4badf2867f0d30449de3","bytes":2494,"sha256":"df6157fb5c58533df8e1d3212c5b3d78f74c41ca80e0397bb9f048e261906565"},"utf8":{"blob_sha":"0818d7a67e16fccc0c25aef21639e698082bfe11","bytes":2921,"sha256":"8830a593b9653d7ff48192fcb965198ee317c3e116be7ba8a8d09e62b28416eb"},"strict_json":{"blob_sha":"851945886d191bd33ef28657c50041462abdf29b","bytes":2852,"sha256":"92b2851d6a877f5e55fd29c3b85531446cebe5f1f46e0d0dc649788be73f7212"},"array_sink":{"blob_sha":"8f33726081d7f89d2d460f1bdd27c78b0bfe8ee4","bytes":6037,"sha256":"9417faee6623bbeef30447eeba26d773987442102ee4768232248bb8e5521e91"},"codec":{"blob_sha":"800a2b7e03c55c2b82a0bf9d1a9fb285af084fdc","bytes":9401,"sha256":"a6af879dfd7b1c5ffd27bbc6c3c421d28980f0ebbefb47363adb60f3f38b82b9"},"zip_reader":{"blob_sha":"fc2e124c6722026f6f0bf868fd6c9d0d50b707a3","bytes":15283,"sha256":"1d2f67d3913f4212a057e3c31c3f606d321ebe5cacc3899c269ab5c84e67218c"},"git_identity":{"blob_sha":"b571c825e9933f2685f82dd4f7dc8ef97f3e4c90","bytes":1648,"sha256":"2e38f1044a2fb2a2a88cef9695183afdfb75672fe69df4396ffbc19372de3914"},"intake":{"blob_sha":"2c0afa16c8822906456cdd0749dc619ef3d40440","bytes":15541,"sha256":"6cb153e9b16932002fa2f5d7995a304e9a1489391e59cd06f2e85ac2daad5d1f"},"official_custody":{"blob_sha":"d8ceadbc6c54e491bb7d25039488ac87358804e4","bytes":4432,"sha256":"19d911fd4260adabbfc93f478ff154db2fa76d152906c8338a28300b3a5cc548"},"original_bindings":{"blob_sha":"8c6519526c532b5913983e6b94b5eae72cbacd4e","bytes":26326,"sha256":"3c6144a017fad68feafeff0b97cd9a83450e4810564ceeccd7d98bcabd936de3"},"ZIP_admission":{"blob_sha":"c52fe839af7637d398c10148ab3231b089dd61d4","bytes":9231,"sha256":"0f5c12e071f2c114a575e5d90039b0a7b5bda0c498bc5c4ad5ee25ccaa09ddf9"}};
+ for(const [name,p]of Object.entries(fixedDependencies))need(pins[name]&&Object.keys(pins[name]).sort().join(",")==="blob_sha,bytes,sha256"&&pins[name].blob_sha===p.blob_sha&&pins[name].bytes===p.bytes&&pins[name].sha256===p.sha256,"all complete executable dependencies fixed independently of actual metadata "+name);
+ const sources={},sourceReadbacks=[],progress=[];
+ let stage="source",received=null,official=null,decoded=null,original=null;
+ async function event(row){progress.push(row);if(onEvent)await onEvent(row);}
+ try{
+  const first=await readBlobRawString(pins.identity.blob_sha),U=new Function(first)();
+  for(const k of keys){
+   const p=pins[k];need(p&&/^[0-9a-f]{40}$/.test(p.blob_sha)&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&/^[0-9a-f]{64}$/.test(p.sha256),"complete source locator "+k);
+   const raw=k==="identity"?first:await readBlobRawString(p.blob_sha);
+   need(typeof raw==="string","entire immutable UTF8 source "+k);
+   const actual=U.identity(raw);need(actual.bytes===p.bytes&&actual.sha256===p.sha256,"whole immutable host dependency "+k);
+   sources[k]=raw;sourceReadbacks.push({key:k,...p});await event({phase:"whole-host-source",key:k,identity:actual});
+  }
+  const UTF8=new Function(sources.utf8+"\nreturn createStrictUtf8;")()(),parseJSON=new Function(sources.strict_json)(),sink=new Function(sources.array_sink)(),factory=raw=>new Function("return ("+raw+");")();
+  const codec=factory(sources.codec)(),Git=factory(sources.git_identity)(UTF8),core=factory(sources.zip_reader);
+  for(const p of sourceReadbacks)need(Git.gitBlob(UTF8.encode(sources[p.key]))===p.blob_sha,"every complete host dependency Git SHA1 "+p.key);
+  const P=parseJSON(sources.profile).value;need(P.profile_id===packet.profile_id&&P.actual===null&&P.qualification==="HOLD_ACTUAL_RECEIPT_AND_APPLICATION_SEMANTICS","fixed source profile retains its own pre-execution state");
+  const intake=factory(sources.intake)(codec,UTF8,parseJSON,Git,U),bindingFactory=factory(sources.original_bindings)(codec,UTF8,parseJSON,sink,U),ZIP=factory(sources.ZIP_admission)(core,codec,UTF8,sink,U);
+  stage="complete-Git-collection";
+  const raw=await readBlobRawString(packet.actual.collection_origin.blob_sha);
+  received=await intake.receive(raw,packet.actual.collection_origin,packet.actual.relay_admission,P,readBlobRawString,event);
+  stage="official-custody";official=factory(sources.official_custody)(P,received,parseJSON,U);
+  stage="original-inventory-admission";const bindings=bindingFactory.prepare(P,received);
+  stage="complete-original-ZIP-members";decoded=await ZIP.receive(P,received,bindings,onMember,event);
+  stage="complete-original-inventory-bindings";original=bindings.finishInventory();
+  return{schema:"heptatorch.fixed-receipt-collection.complete-host-execution.v1",status:"PASS_COMPLETE_FIXED_ZIP_AND_ORIGINAL_BODY_BYTES_ONLY",profile_id:P.profile_id,complete_execution_source_readbacks:sourceReadbacks,complete_actual_collection:received.complete_original_collection,complete_original_partition_indexes:received.complete_original_partitions,complete_Git_transport_receipt:received.receipt,complete_official_custody_receipt:official,complete_ZIP_member_receipt:decoded,complete_original_inventory_binding_receipt:original,complete_progress_events:progress,complete_original_receipt_ZIPs:1,complete_original_member_files:decoded.complete_member_count,complete_original_raw_ZIP_parts:P.complete_raw_ZIP_parts.length,complete_original_application_selected_files:P.profile_id==="bool0"?187:null,Bool_window1_own_metadata_log_and_transport_received:false,all_original_report_windows_received:false,original_global_and_combined_failures_preserved:true,original_single32MiB_transport_passed:false,original_application_semantics_recomputed:false,original_qualification_recomputed:false,original_failure_reclassified:false,callback_storage_claim_independently_verified:false,archived_code_executed:false,Python_executed:false,native_executed:false,Torch_executed:false,refs_written:false,qualification:"HOLD_COMPLETE_APPLICATION_SEMANTIC_REVIEW"};
+ }catch(error){
+  const safe=String(error&&error.message||error).replace(/https?:\/\/[^\s"']+/g,"[URL omitted]");
+  return{schema:"heptatorch.fixed-receipt-collection.complete-host-execution.v1",status:"FAIL_FIXED_RECEIPT_COLLECTION_HOST_ADMISSION",profile_id:packet.profile_id,failed_stage:stage,failure:{type:String(error&&error.name||"Error"),message:safe},complete_execution_source_readbacks:sourceReadbacks,complete_progress_events:progress,complete_Git_transport_receipt:received?received.receipt:null,complete_official_custody_receipt:official,complete_ZIP_member_receipt:decoded,complete_original_inventory_binding_receipt:original,actual_collection_origin:packet.actual.collection_origin,actual_relay_admission:packet.actual.relay_admission,original_receipt_failure_reclassified:false,original_application_semantics_recomputed:false,original_qualification_recomputed:false,archived_code_executed:false,Python_executed:false,native_executed:false,Torch_executed:false,refs_written:false,qualification:"HOLD_FIRST_ACTUAL_FAILURE_PRESERVED"};
+ }
+}
