@@ -10,7 +10,7 @@ import tarfile
 import sys
 
 HERE=Path(__file__).resolve().parent
-BINDING={"bytes":12073,"sha256":"41cd89298493c6cb83bd9d8f5d6e8ab22eb7e41bca9e279f6445f667377887c1"}
+BINDING={"bytes":13308,"sha256":"3f2a34d73fabcbb436594ab67ef9bdae623036e9c45fbbdc145592bff0d64fbe"}
 
 def files_below(root):
     names = []
