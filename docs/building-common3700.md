@@ -54,3 +54,15 @@ The [37-file MSE192 factory](../tests/mse_common3700_public192_v1/factory-prepar
 The parent common3692 image has an independently completed paired build and original MSE192 comparison. The original same-parent63 comparison retains four forward-loss NaN-word differences that the MSE reduction fix addresses. The Adam extension creates lazy scalar step state using the actual default dtype and preserves the dtype of existing state. Its new matrix covers delayed initialization, default-dtype changes, None/zero gradients, added parameter groups and retained state identity.
 
 The combined source has completed its own paired native build; unchanged strict regressions remain required on that actual image. The complete original35 and fourteen-field lifetime gates retain their original predicates and dependencies. The full rewrite acceptance ledger remains unchanged.
+
+## Completed common3700 observation and active strict checks
+
+The complete 6ea8 paired build reports are archived in `tools/current_runtime/combined_core3700_v2/evidence/actual-H-paired-v1/`: both independent builds have 32 units and 103 identical recorded products, all 66 compiler/linker receipts pass, and the unchanged resource sampler records 167 samples. The root full-report join is in `reports/public_hia_validation_wave_v44/common3700-cold-record-join.json`.
+
+MSE192 native job 6f78 completed with 192 cases, 288 cycles, 1680 snapshots and 6624 public frames on source e9f1ce5f / image 020fe49a. The original full streams and outer reports are under `tests/mse_common3700_public192_v1/evidence/actual-H-native-v2/`. Independent strict comparison remains pending. Pure launch700f remains historically UNKNOWN; its future execution is officially fenced. A separate request preserves the original comparer and2100-second budget while using independent v2 outputs.
+
+The unchanged same-parent63 observer has a new complete common3700 preparation. Its142 original source members and37 factory members are independently hashed and checked against their closed source locks. The original FAIL4 remains retained until a new full native/reference comparison resolves it.
+
+The separate Adam16 default-step matrix exposed72 F32 parameter differences in the original Adam arithmetic path; AdamW observations matched. An isolated HIA scalar-order correction is in progress. This finding does not change the frozen common3700 image or fixed16 reference.
+
+Original35, original14 Owner/lifetime, and full PyTorch acceptance remain open. None of these finite public profiles grants full-framework qualification.
