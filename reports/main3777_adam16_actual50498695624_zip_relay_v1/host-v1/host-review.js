@@ -1,0 +1,55 @@
+function reviewAdam16CompleteHostSources(input){
+"use strict";
+const U=new Function(input.complete_identity_source)(),checks=[],controls=[];
+const need=(v,m)=>{if(!v)throw Error("Adam16 host source review: "+m);checks.push({ordinal:checks.length+1,check:m});};
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pin=raw=>U.identity(raw);
+for(const [name,r]of Object.entries(input.host_codecs))need(same(pin(r.raw),{bytes:r.bytes,sha256:r.sha256}),"whole original immutable dependency "+name);
+for(const name of ["original_cpython_tarfile","complete_original_public_wire","complete_original_observer","complete_original_archive","complete_original_gzip_tar_reader"]){const r=input[name];need(same(pin(r.raw),{bytes:r.bytes,sha256:r.sha256}),"complete primary/source original "+name);}
+const make=raw=>new Function("return ("+raw+");")();
+const UTF8=make(input.host_codecs.utf8.raw)(),codec=make(input.host_codecs.zip_codec.raw)(),parseJSON=new Function(input.host_codecs.json.raw)(),S=make(input.host_codecs.stream_sha.raw)();
+const F=make(input.host_codecs.chunk_receiver.raw),Z=make(input.host_codecs.zip_reader.raw),T=make(input.current_gzip_tar),W=make(input.current_wire),H=make(input.current_host);
+const tar=T(codec,UTF8,U,parseJSON),wire=W(U,UTF8,parseJSON),host=H(U,UTF8,codec,parseJSON,S,F,Z,T,W,input.complete_production_files);
+need(typeof host.receive==="function"&&typeof host.originalMetadata==="function"&&typeof tar.receive==="function"&&typeof wire.receive==="function","all actual factory and dependency APIs instantiate without data receipt");
+need(tar.limits.maximum_original_TAR_bytes===8589934592&&tar.limits.existing_codec_complete_buffer_bytes===268435456,"unchanged original TAR gate and stricter existing hosted decoder domain");
+const py=input.original_cpython_tarfile.raw;
+for(const phrase of ['def create_pax_header(self, info, encoding):','def _create_header(info, format, encoding, errors):','def _create_pax_generic_header(cls, pax_headers, type, encoding):','("name", "path", LENGTH_NAME)','buf = buf[:-364] + bytes("%06o\\0" % chksum, "ascii") + buf[-357:]','info["name"] = "././@PaxHeader"'])need(py.includes(phrase),"complete fixed CPython PAX/header source "+phrase);
+for(const phrase of ['octal(mode&4095,8)','octal(size,12)','UTF8.encode("ustar\\0"+"00")','new Uint8Array(155)','need(at===500','sum.toString(8).padStart(6,"0")+"\\0"','header("././@PaxHeader",record.length,0,"x")','header(name,size,mode,"0")','Math.ceil((at+1024)/10240)*10240'])need(input.current_gzip_tar.includes(phrase),"exact independently encoded ordinary producer header rule "+phrase);
+for(const phrase of ['raw[0]===31&&raw[1]===139&&raw[2]===8','(raw[3]&224)===0','for(const flag of [8,16])','u16(at)===(codec.crc32(raw.subarray(0,at))&65535)','codec.inflateRawDeflate(raw.subarray(at,end),expected)','decoded.consumed_bytes===end-at','codec.crc32(bytes)===u32(end)','(expected%4294967296)===u32(end+4)','samePin(pin(gzipBytes),expectedGzip'])need(input.current_gzip_tar.includes(phrase),"whole gzip structure/CRC/EOF source check "+phrase);
+for(const phrase of ['a.complete_files.length===310','Object.keys(row).sort().join(",")==="identity,mode,path,physical"','samePin(pin(value),e.identity','equal(tar.subarray(e.header_offset,e.payload_offset),e.header)','tar[at]===0','tar[i]===0','samePin(pin(tar),whole','original_failure_reclassified:false'])need(input.current_gzip_tar.includes(phrase),"all original TAR bytes and failure-scope check "+phrase);
+need(input.current_gzip_tar.includes('copy.length===size&&U.digest(copy)===hash')&&input.current_gzip_tar.includes('JSON.parse(JSON.stringify(receipt))'),"independent callback input bytes and copied original file receipts");
+const oldWire=input.complete_original_public_wire.raw;
+need(oldWire.indexOf("rows=parse(raw)")<oldWire.indexOf("self.rows.append")&&oldWire.includes("need(error==0 and at+size<=len(raw)")&&oldWire.includes("need(status==0"),"original journal appends only after complete successful public response parse");
+need(input.current_wire.includes('accepted=s.status==="0"&&s.records.every(v=>v.error==="0")&&same(opcodes,observed)')&&input.current_wire.includes('successful.length===journal.length'),"refused raw frames are separated from success-only original journal");
+for(const needle of ['"HTOWNR01"','"HTOWNS01"','"HTORCH03"','"HTORSP03"','u64(body,8)===3n','at===bytes.length','cursor===body.length','u64(body,cursor+8).toString()','complete_payload_hex:hex(payload)','first_native_nonzero_response:first','numerical_root_cause_proven:false'])need(input.current_wire.includes(needle),"complete exact original wire field/extent "+needle);
+const delta=input.host_callback_delta;let x=delta.complete_before;
+for(const e of delta.edits){need(x.slice(e.offset,e.offset+e.complete_before.length)===e.complete_before,"complete case callback forward source interval");x=x.slice(0,e.offset)+e.complete_after+x.slice(e.offset+e.complete_before.length);}
+need(x===delta.complete_after&&x===input.current_host,"complete callback-isolated current host source");
+for(const e of delta.edits.slice().reverse()){need(x.slice(e.offset,e.offset+e.complete_after.length)===e.complete_after,"complete case callback reverse source interval");x=x.slice(0,e.offset)+e.complete_before+x.slice(e.offset+e.complete_after.length);}
+need(x===delta.complete_before,"all original host source restored by inverse");
+for(const needle of ['frozenCopy(fixture.cases[ordinal])','frozenCopy(actualPins)','frozenCopy(detailed)','frozenCopy(config.native)','same(pin(callbackFiles[name]),want)','caseReceipts.push(frozenCopy(saved))'])need(input.current_host.includes(needle),"all complete case callback state isolated "+needle);
+for(const needle of ['expected.run===50506952078','expected.head==="11022f140029f4e77aac5a23a0658cd97f17f0dd"','Number.isSafeInteger(expected.job)','run.status==="completed"&&run.conclusion==="success"','job.status==="completed"&&job.conclusion==="success"','artifact.expired===false','ledger.stream_count===14','encoded<=4194304','maximumPayloadBytes:1048576,maximumEncodedCharacters:1048576','all_limits,c.limits','[675000,675000,382762][i]','same(pin(zip),c.zip)','expected_entry_count:2','every original','original_failure_reclassified:false'])if(needle!=="every original")need(input.current_host.includes(needle),"fixed receiving source/whole bytes/census "+needle);
+need(!input.current_host.includes("fetch(")&&!input.current_host.includes("tools.")&&!input.current_host.includes("subprocess"),"host is data-only and performs no network/process action");
+need(input.actual_relay_expected.run===50506952078&&input.actual_relay_expected.job===null&&input.actual_relay_expected.workflow===null,"actual job/workflow missing remains explicit pending");
+
+function qword(n){n=BigInt(n);const a=new Uint8Array(8);for(let i=0;i<8;i++){a[i]=Number(n&255n);n>>=8n;}need(n===0n,"finite source fixture unsigned word");return a;}
+function concat(values){const out=new Uint8Array(values.reduce((n,v)=>n+v.length,0));let at=0;for(const v of values){out.set(v,at);at+=v.length;}return out;}
+function request(op){const body=concat([UTF8.encode("HTORCH03"),qword(1),qword(96),qword(0),qword(op),...Array.from({length:7},()=>qword(0))]);return concat([UTF8.encode("HTOWNR01"),qword(body.length),body]);}
+function response(op,error,value){const body=concat([UTF8.encode("HTORSP03"),qword(3),qword(1),qword(0),qword(op),qword(error),qword(value),qword(0)]);return concat([UTF8.encode("HTOWNS01"),qword(body.length),body]);}
+const q=[request(53),request(72),request(78)],r=[response(53,0,1),response(72,7,0),response(78,0,18446744073709551615n)];
+const empty=new Uint8Array(0),requestBytes=concat(q),responseBytes=concat(r),pid=101;
+const journal=[0,2].map((index,at)=>({frame:at+1,pid,opcodes:[index===0?53:78],request:pin(q[index]),response:pin(r[index])}));
+const transport={pid,exit_code:0,stdin_closed_normally:true,stdout_EOF:true,stderr_EOF:true,stderr:pin(empty),stdout_after_final_response:pin(empty),frames:2,native:{bytes:1,sha256:"0".repeat(64)},requests:pin(requestBytes),responses:pin(responseBytes),only_public_protocol_used:true,process_memory_accessed:false};
+const report={name:"synthetic_source_only_fixture",status:"FAIL",error:"synthetic source-only refused record",actual_pid:pid,frames:2,snapshots:0,only_public_protocol_used:true,process_memory_accessed:false,Torch_executed:false};
+const fixture={request_bytes:requestBytes,response_bytes:responseBytes,stderr_bytes:empty,stdout_after_eof_bytes:empty,transport_raw:JSON.stringify(transport),frames_raw:JSON.stringify(journal),report_raw:JSON.stringify(report)};
+const observed=wire.receive(fixture);
+need(observed.complete_request_frames===3&&observed.complete_response_frames===3&&observed.original_successful_journal_frames===2,"three original-style wire frames retain two successful journal rows");
+need(observed.first_native_nonzero_response.wire_ordinal===1&&observed.first_native_nonzero_response.response.records[0].error==="7","precise refused record remains outside original success-only journal");
+need(observed.complete_paired_wire_frames[2].response.records[0].value==="18446744073709551615","full unsigned response word retained without Number rounding");
+need(observed.original_case_status==="FAIL"&&observed.application_qualification==="HOLD"&&observed.numerical_root_cause_proven===false,"source control cannot transfer failure or numerical qualification");
+controls.push({name:"success-refusal-cleanup journal mapping",status:"PASS_SOURCE_ONLY",complete_fixture:{...fixture,request_bytes:Array.from(requestBytes),response_bytes:Array.from(responseBytes),stderr_bytes:[],stdout_after_eof_bytes:[]},complete_result:observed,HIA_or_process_execution:false});
+function refusal(name,change){let caught=null;try{wire.receive(change(fixture));}catch(error){caught=String(error.message);}need(caught!==null,"targeted exact-source refusal "+name);controls.push({name,status:"PASS_READER_REFUSAL_ONLY",error:caught,actual_archive_or_process_executed:false});}
+refusal("journal PID mismatch",f=>({...f,frames_raw:JSON.stringify(journal.map((v,i)=>i? v:{...v,pid:pid+1}))}));
+refusal("whole successful frame hash mismatch",f=>({...f,frames_raw:JSON.stringify(journal.map((v,i)=>i? v:{...v,response:{...v.response,sha256:"0".repeat(64)}}))}));
+refusal("incomplete final response bytes",f=>({...f,response_bytes:f.response_bytes.subarray(0,f.response_bytes.length-1)}));
+return {schema:"heptatorch.adam16.actual50498695624.complete-host-source-review.v1",status:"PASS_FINITE_SOURCE_AND_WIRE_READER_CONTROLS_ONLY",checks,check_count:checks.length,complete_targeted_controls:controls,complete_source_identities:{host:pin(input.current_host),gzip_TAR:pin(input.current_gzip_tar),case_wire:pin(input.current_wire),primary_CPython_tarfile:pin(py),original_public_wire:pin(oldWire)},actual_relay_expected:input.actual_relay_expected,original_failure_preserved:true,actual_ZIP_received:false,actual_native_Torch_or_archived_code_executed:false,original_application_qualification:"HOLD",actual_F64_failure_cause:null};
+}
