@@ -1,0 +1,11 @@
+# Saved6 prefix-gradient native build
+
+This isolated build gate consumes the exact 3,445-function HIA source (79ff500283b3ef68021f6a0b2839f809e7c875a5efcae0fd4f4cc8cc286f6932) and the 26,483-byte Owner (09274f88c68676e369501fbd3883a1799bea857786e6a962dfb8dfb4b177cc19). It first executes the entire unchanged latest3439 source gate. The strict literal composer then preserves all 3,439 old bodies and ABIs, adds six helpers, and verifies three exact Owner edits and both inverse forms.
+
+The original structural, call-arity, complete DAG and 2,047-slot checks run on the new source. All ten Owner bodies are checked with the original structural/SSA checkers and all 21 imports are bound to the actual complete source. The frozen partition preserves sixty old core units and RNG, adds one helper unit and changes the Owner. It uses 63 objects and the original strict source relocation prediction bound of 32,768. Actual ELF rows are independently produced by the unchanged compiler.
+
+Two fresh cold builds invoke 63 compiler children and one linker each. All original process arguments, EOF checks, timeouts, source/object/module/input/image/stack budgets, empty native child PATH, full physical input custody, deterministic whole-byte comparisons and stack checks remain in force. The original image16 builder has one additional exact Owner support-pin edit; the other five recorded edits are preserved. A successful build qualifies the exact build only. New public/native/PyTorch application trajectories remain separate.
+
+The evidence archive retains every attempted byte and its original file mode, even when a stage fails. Complete large JSON proof reports are exported as UTF-8 ordered sidecars under the unchanged 1 MiB payload and 4 MiB encoded stream limits; the original whole report remains in the archive. The exact executed archiver is pinned and copied into that archive. The old 22-case profile and its failure remain immutable.
+
+The authoring environment has not executed Python, the compiler, this candidate, or PyTorch. The push-triggered workflow performs the receiving syntax checks, original source checks and two cold builds; inspect its exact terminal result before asserting build or runtime qualification.
