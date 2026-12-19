@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,os,stat,subprocess,sys,time\nfrom pathlib import Path\np=json.load(sys.stdin); root=Path(p[\"root\"]); assert not root.exists()\nroot.mkdir(parents=True); package=root/\"package\"; package.mkdir()\nfor r in p[\"files\"]:\n q=Path(r[\"path\"]); assert not q.is_absolute() and \"..\" not in q.parts\n raw=r[\"content\"].encode(\"utf-8\"); assert len(raw)==r[\"bytes\"] and hashlib.sha256(raw).hexdigest()==r[\"sha256\"]\n dst=package/q;dst.parent.mkdir(parents=True,exist_ok=True)\n with dst.open(\"xb\") as f:f.write(raw)\n dst.chmod(r[\"mode\"])\n assert dst.read_bytes()==raw and stat.S_IMODE(dst.stat().st_mode)==r[\"mode\"]\n(root/\"publication-manifest.json\").write_text(p[\"manifest\"])\n(root/\"prepare-input.json\").write_text(json.dumps(p,indent=2,sort_keys=True)+\"\\n\")\ncmd=[sys.executable,\"-I\",\"-S\",\"-B\",str(package/\"check_source.py\"),\"--repository\",p[\"repository\"],\"--output\",str(root/\"source-check.json\")]\nprint(json.dumps({\"state\":\"SOURCE_CHECK_STARTING\",\"argv\":cmd,\"source_files\":len(p[\"files\"])}),flush=True)\nstart=time.monotonic()\nwith (root/\"source-check.stdout\").open(\"xb\") as out,(root/\"source-check.stderr\").open(\"xb\") as err:\n result=subprocess.run(cmd,stdin=subprocess.DEVNULL,stdout=out,stderr=err,cwd=p[\"repository\"],timeout=1200)\nreport={\"schema\":\"heptatorch.original270.header-source-materialization.v1\",\"source_package_commit\":p[\"commit\"],\"argv\":cmd,\"exit_code\":result.returncode,\"elapsed_seconds\":time.monotonic()-start,\"files\":[{\"path\":r[\"path\"],\"bytes\":r[\"bytes\"],\"sha256\":r[\"sha256\"],\"mode\":r[\"mode\"]} for r in p[\"files\"]],\"native_executed\":False,\"Torch_executed\":False}\nfor name in (\"source-check.stdout\",\"source-check.stderr\",\"source-check.json\"):\n q=root/name\n if q.is_file():\n  raw=q.read_bytes();report[name]={\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()}\n(root/\"prepare-report.json\").write_text(json.dumps(report,indent=2,sort_keys=True)+\"\\n\")\nprint(json.dumps({k:report[k] for k in (\"schema\",\"exit_code\",\"native_executed\",\"Torch_executed\")}),flush=True)\nraise SystemExit(result.returncode)\n"
+    ],
+    "created_unix_ms": 1797719473398,
+    "cwd": "/tmp",
+    "env_keys": [],
+    "executable": "/tmp/HeptaTorch-original35-ai395-cpython31216-v3/actual-v1/runtime/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a2906e3cf6-774e-9e1a",
+    "idempotency_key": "heptatorch-original270-b689-header-source-v3-1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2906e3cf6-774e-9e1a",
+    "request_digest": "3fadb19a3aa5795b4352fa792bc327c04e6cbaed53d32580e9eaeab6eb298fad",
+    "request_fingerprint": 4588518871327406427,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2906e3cf6-774e-9e1a"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2906e3cf6-774e-9e1a"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
