@@ -41,8 +41,16 @@ The v2 source requires complete closed source populations and original 0644 mode
 
 Output includes `aggregate.hepta`, `source-admission.json`, the complete component outputs and partition report. The paired compiler/linker build and original numerical matrices have their own execution records.
 
+## Recorded source and cold execution
+
+The v2 source preflight completed under job `1a28c039e03-774e-6dff`. Its [complete outer report](../tools/current_runtime/combined_core3700_v2/evidence/actual-H-preflight-v2/report.json) records 3,700 functions, 32 partition units and 32,355 external calls against the unchanged 32,768 limit. Fourteen complete build-source inverses, seventeen direct ancestor inverses, six source-corruption controls, seven proof-corruption controls and both closed-directory/mode controls passed. The original failed preflight caused by a 0600 component copy remains [separate evidence](../tools/current_runtime/combined_core3700_v2/evidence/actual-H-preflight-mode-fail-v1/); the successor uses a fresh byte-identical 0644 copy.
+
+The paired cold job `1a28c0c6c7c-774e-6ea8` has succeeded with exit code zero and complete durable stdout and stderr. The [original request and launch](../tools/current_runtime/combined_core3700_v2/evidence/H-native-request-v1/) retain the original 1,200-second phase and 3,600-second outer budgets. Its actual source proof must be taken from this cold output, because the complete proof records the actual physical partition paths.
+
+The [37-file MSE192 factory](../tests/mse_common3700_public192_v1/factory-preparation-v1/) passed actual source verification under job `1a28c093fff-774e-6e75`; its [original report and full readback](../tests/mse_common3700_public192_v1/evidence/actual-Mac-factory-source-v1/) preserve all four whole-factory inverses, both complete rank predicates, all original controller/comparer bytes and three actual CLI checks. The native request binds the complete new cold output and rechecks the original 192 cases, 288 backward cycles, 1,680 snapshots and 6,624 frames. Job `1a28c13b5cf-774e-6f2e` is its unique new launch. Numerical qualification awaits that run and the unchanged strict comparer.
+
 ## Qualification scope
 
 The parent common3692 image has an independently completed paired build and original MSE192 comparison. The original same-parent63 comparison retains four forward-loss NaN-word differences that the MSE reduction fix addresses. The Adam extension creates lazy scalar step state using the actual default dtype and preserves the dtype of existing state. Its new matrix covers delayed initialization, default-dtype changes, None/zero gradients, added parameter groups and retained state identity.
 
-The combined source requires its own native build and unchanged strict regressions. The complete original35 and fourteen-field lifetime gates retain their original predicates and dependencies. The full rewrite acceptance ledger remains unchanged.
+The combined source has completed its own paired native build; unchanged strict regressions remain required on that actual image. The complete original35 and fourteen-field lifetime gates retain their original predicates and dependencies. The full rewrite acceptance ledger remains unchanged.
