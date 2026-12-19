@@ -1,0 +1,11 @@
+# Integrated 3924 scan-autograd candidate, revision 2
+
+Status: **PREPARED_NOT_EXECUTED**. The complete candidate combines the source-passed3923 lifecycle/output-mutation repair, the isolated preserving-NaN F64 gradient accumulation fork, and the one-instruction cumprod first-zero product-order repair. The population remains3924 functions: the math fix changes one of the existing18 math bodies and adds no function.
+
+All78 common bodies,17 parent hooks,40 complete original-body inverses, and the complete3923 common-source inverse are retained. The full original18 math module is a pinned input. Its replacement has the same18 function names and order; only `cumprodad3845_lane` changes, and both the whole body and complete module invert exactly. The unchanged full parent source is still reconstructed byte-for-byte before the original ABI/grammar/SSA/call-graph gates are accepted. Original parser and checker inputs remain fixed.
+
+Root independently replayed the published source model for all240 cumprod inputs. All240 whole output pins match the published model. Only cases95 and207 change,14 words each; original model words equal the actual diagnostic native output, and new words equal the fixed reference. The source model uses explicit primitive floating arithmetic models and does not grant native, lifecycle or original31 qualification.
+
+The projection preparation derives only source and projection identities from this exact source package after an actual successful full-source gate. It preserves the original12 projection-tool files, the full policy inverse, canonical800 selection and original budgets. New actual aggregate/projected hashes are deliberately not fabricated before execution.
+
+The normal audited H process-start request was refused by the execution service with `request audit unavailable; dispatch refused`; no job identifier was returned. The exact request and original error are preserved for an idempotent retry. Remaining execution is: full-source gate, original retained800 projection and capacity, a rechecked31-unit layout, independent whole-source31 gate, two unchanged cold native builds, and the complete fixed480/raw-frame replay. No full PyTorch rewrite gate is marked closed by this preparation.
