@@ -1,0 +1,7 @@
+# Complete actual retain800 source and preflight
+
+This archive preserves every file of the frozen14-source package, the whole actual preflight tree, all original removed bodies and both projections, the complete two-layer inverse, every actual partition unit and capacity record, and all original process/H controls. It additionally contains the whole fixed full3836 source, canonical800 source, and the unchanged complete source planner basis needed for fresh reproduction. No compiler, linker, runtime or Torch was executed by this source preflight.
+
+The original3630 projection remains separate and unchanged. The retained3632 projection adds exactly two original convolution bodies. Actual original31-unit planning passed with31533 external calls; all800 old definitions are present. The16MiB image limit and all numerical gates require the separate new cold image and its actual gate executions.
+
+Use restore.py --verify-only --report PATH for complete transport and member verification, or --output FRESH_PATH --report PATH to restore all full files. Use restored run/source-package/run_supervised.py with explicit --source inputs/full3836.hepta, --basis inputs/build-basis, --canonical-source inputs/canonical800.hepta, and source-lock7daf46933962929cf76ce912952456d481ce488994afbf8896bbbc9ae9a9bede to repeat the source preflight into a new output directory. Restored copies do not inherit original physical identities or qualification.
