@@ -14,7 +14,7 @@ import traceback
 HERE = Path(__file__).resolve(strict=True).parent
 ROOT = HERE.parents[1]
 NAMESPACE = "tools/bool25_application_archive_receive_v1"
-CONTRACT_PIN = {"bytes":20414,"sha256":"85ebdedb3618477ed330515e8db2a3268a17e68d4572c7efba4a49e266bbb5c3"}
+CONTRACT_PIN = {"bytes":21025,"sha256":"44bfa51bb3920863ca9b255615b76c7fd6455d0a41343d3d28f01745df7f3474"}
 PREFIX = "bool25-application-report-receive/"
 
 def need(value, message):
@@ -250,6 +250,14 @@ def selection_diagnostic(D, contract, rows, chosen, output, bounds):
     need(emitted==encoded,"complete diagnostic encoded extent")
     return inventory
 
+def original_member_within_limit(contract, name, actual):
+    if actual["bytes"] <= contract["limits"]["maximum_original_member_bytes"]:
+        return True
+    exception = contract["exact_original_member_size_exception"]
+    return (exception["manifest"] == contract["manifest"]
+            and name == exception["path"]
+            and actual == exception["identity"])
+
 def select(contract, rows, D, output):
     chosen=set(contract["required_original_members"])
     need(chosen <= set(rows), "all exact required original application reports are present")
@@ -263,7 +271,7 @@ def select(contract, rows, D, output):
             chosen.add(name)
     limits=contract["limits"]
     bounds=dict(selected_file_count=len(chosen)<=limits["maximum_selected_file_count"],
-        original_member_bytes=all(rows[n]["identity"]["bytes"]<=limits["maximum_original_member_bytes"] for n in chosen),
+        original_member_bytes=all(original_member_within_limit(contract,n,rows[n]["identity"]) for n in chosen),
         selected_original_bytes=sum(rows[n]["identity"]["bytes"] for n in chosen)<=limits["maximum_selected_original_bytes"])
     if not all(bounds.values()):
         selection_diagnostic(D,contract,rows,chosen,output,bounds)
@@ -380,7 +388,9 @@ def export(D, contract, selected, output):
             expected=contract["manifest"] if name=="complete-original-manifest.json" else (
                 contract["checksums"] if name=="original-checksums.json" else None)
             raw,physical=stable(output/name,expected)
-        need(len(raw)<=limits["maximum_original_member_bytes"],"whole report size bound without field removal")
+        need(original_member_within_limit(contract,
+                 name[len("selected/"):] if name.startswith("selected/") else None, identity(raw)),
+             "whole report size bound or exact original manifest/path/identity exception without field removal")
         parts=[]
         for index,start in enumerate(range(0,max(1,len(raw)),limits["maximum_part_bytes"])):
             part=raw[start:start+limits["maximum_part_bytes"]]
