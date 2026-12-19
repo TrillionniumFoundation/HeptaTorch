@@ -1,0 +1,9 @@
+# F64 genuine leaf-view AD: complete dtype audit domain
+
+This successor preserves the failed 3821 image and changes one additional complete function: f64_dtype_audit. Its old view-state check accepts only flag0/1; a tracked genuine leaf view has view408=1 and flags664=3. The previous candidate reaches correct analytic gradients but then public audit53 rejects9. The full failed84 run and all3132 public frames are retained in 829889f1a2e60e9d6330759c9ab8baaa969886f5.
+
+Only the old rejection of that view-state pair gains a guarded branch through f64leafviewad_requires_v1. The guard invokes the entire existing genuine-leaf-view predicate, the original256 element capacity, and requires_grad==1. All original accepted paths and the original error remain. The old5009-byte audit is retained under a declaration-only alias; the sole354-byte branch addition has a complete forward/reverse record. Global graph/gradient audit, full ViewInfo audit, Saved token/version checks, graph recording, and all other old bodies remain byte-identical.
+
+The actual whole source gate passes3822 functions,3810 unchanged parent functions, full3815 and failed3821 reverse projections, fullcall ABI/DAG, originalSSA1504 and8 rejection controls. The source is12496776 bytes SHA2568299b017cee0cb67efb698e876da99ef4e6e5a12b27e20f73186f188dee9944a; its complete proof83478 bytes SHA256c60815c182936c0d524f0a38d6c9b1449c2c589689edc39c36fa3d572e2dc486 is included. The12-file native package retains the original31-unit requirement,16MiB image,32MiB link input,32768 external-call capacity and1200-second phase limit, with all six full controller edits reversed and original run()/pin()/basis_path() ASTs unchanged.
+
+At publication this grants source qualification only. New double-build and ordinary public84 re-execution are pending. FixedTorch AD, original Owner tables and original35 remain unqualified.
