@@ -130,7 +130,7 @@ def specifications():
 def request(objects, trailing=False):
     need(1 <= len(objects) <= 64 and all(0 < len(obj) <= MIB for obj in objects),
          "original object count and per-object byte limits")
-    raw = (b"HIASTKS1" + struct.pack("<3Q", len(objects), 4, 0) + b"step"
+    raw = (b"HIACGS01" + struct.pack("<3Q", len(objects), 4, 0) + b"step"
            + b"".join(struct.pack("<Q", len(obj)) + obj for obj in objects))
     if trailing:
         raw += b"\0"
