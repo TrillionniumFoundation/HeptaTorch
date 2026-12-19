@@ -1,0 +1,5 @@
+# Complete portable3837 admission source
+
+The 25-source J/E package preserves all original16 sources and full inverses. The original J and E are recovered exactly; 18 explicit J edits bind the actual parent build and complete cold source-capacity evidence. The entire 12000-byte original partition/products/processes/stack/frame/phase checker tail is unchanged. All14 limits, original31units,66 products per side,64 compiler/linker processes,1200 phases and3600 outer timeout remain. Original parent v4 must actually execute, and its complete raw report must equal the preserved source-stage result without changing physical identities. The E module used for replay is the exact module under the actual native controller root, so its complete physical input ledger remains identical.
+
+API remains J.admit(source_root,build_root,basis,read,*,source_package=None). The original CLI is wholly unchanged and owns its audit hook only inside main. Source-only gate passed all original16-source and new whole-inverse controls; full native admission remains pending the sole root native build. No numerical qualification is granted.

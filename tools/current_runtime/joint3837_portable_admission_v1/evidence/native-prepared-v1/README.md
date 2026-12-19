@@ -1,0 +1,3 @@
+# Portable3837 native preparation
+
+Source-only. No new native or Torch run. Complete historical11 sources and both failed candidates remain preserved. v1 rejected the original implicit-one guard inverse format; v2 rejected the known three-field adaptation member schema against four-field original lock rows. v3 explicitly handles only these exact formats. All 742 binding inputs were reread with physical identities; all original19 corruption controls passed. Original6835 builder,9586 supervisor,1200/3600 budgets,31units,66 products and14limits remain. The prepared command is not an execution receipt. Full J admission is pending.
