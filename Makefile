@@ -1494,3 +1494,6 @@ include tools/current_runtime/combined_scalar67_ad3836_v1/portable/Makefile.inc
 
 # Complete joint3836 build retaining every canonical800 definition.
 include tools/current_runtime/combined_scalar67_ad3836_v1/portable-retain800/Makefile.inc
+
+# Complete joint3837 public fill/reshape successor retaining canonical800.
+include tools/current_runtime/joint3837_fill_reshape_v1/Makefile.inc
