@@ -1,9 +1,0 @@
-# Original35 profile adapter for the exact common3700 cold image
-
-This source-only successor keeps the complete original3395 profile, original build bridge, original generic reader, original qualification file and old dense-partition inverse. Nine explicit whole-file edits adapt the profile; six adapt the bridge; the original qualification recipe retains five whole-file edits. No build.json, historical execution-lock, or old physical identity is manufactured.
-
-The actual twelve-source receipt reader independently checks the original current3700 source, paired products and recorded resource execution. The capacity helper independently replays the exact 8,991-byte producer wrapper, its complete 7,800-byte predecessor and original source checker under the original 32,768 external-call limit. Every actual partition unit is then checked against both native builds. These runtime checks are required; this preparation does not claim they have executed.
-
-The qualification source manifest is the genuine original build/partition/manifest.json, with whole bytes equal to the original copies in both native directories. This retains all 146 distinct source, compiler, object, link, stderr and whole-producer path roles. Using native-first as both the source and output tree would merge 34 original path roles; the preparation correction preserves the original candidate and its full inverse.
-
-The full current-to-canonical800 inverse callback remains mandatory. Same-image F64 1124/1175, all original188 references and11 provenance checks, 206/221/2829 source populations, all35/16365 original numeric cases, and all fourteen original fields/Owner checks remain independent required gates. The paused private Owner capture is not resumed. No numerical qualification is inherited from another image or from public twelve-field matrices.

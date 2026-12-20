@@ -1,1 +1,0 @@
-async function readTailPaced(limit) { const run=eval("("+load("r157_tail_reader_source")+")"); let result; for(let i=0;i<limit;i++){result=await run(1);if(result.complete||result.error_part!==undefined)return result;if(i+1<limit)await new Promise(resolve=>setTimeout(resolve,2500));}return result;}
