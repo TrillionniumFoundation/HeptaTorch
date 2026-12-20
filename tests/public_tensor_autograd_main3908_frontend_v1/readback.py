@@ -843,7 +843,7 @@ def review_observation(contract, installed, directory, side):
            "all admitted low-rank getters are canonical and have exactly zero acquired-reference balances")
     wanted_refusals = [action["native_status"] for case in fixture["cases"] for action in case["actions"]
                        if "native_status" in action]
-    c.need([row["status"] for row in sessions[0]["complete_native_refusals"]] == wanted_refusals == [5, 2, 5, 2, 2, 10]
+    c.need([row["status"] for row in sessions[0]["complete_native_refusals"]] == wanted_refusals == [5, 2, 5, 2, 2, 10, 2]
            and sessions[1]["complete_native_refusals"] == sessions[2]["complete_native_refusals"] == [],
            "every original refusal plus exact wrong-seed and legacy-inline-freed boundaries")
     return dict(status="PASS_FINITE_PUBLIC_TENSOR_AUTOGRAD_COMPLETE_NATIVE_READBACK",
