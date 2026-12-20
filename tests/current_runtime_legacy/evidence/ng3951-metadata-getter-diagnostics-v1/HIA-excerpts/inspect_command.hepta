@@ -1,0 +1,40 @@
+fn inspect_command(v0:readbuf,v1:mutbuf,v2:mutbuf,v3:u64,v4:u64) -> (u64) effects(read,write,trap) entry(b0)
+block b0(v0:readbuf,v1:mutbuf,v2:mutbuf,v3:u64,v4:u64)
+  gm_opcode:u64 = call(v0,v3) {"function":"getr"}
+  gm_thirteen:u64 = const() {"value":13}
+  gm_is_meta:bool = compare.eq(gm_opcode,gm_thirteen)
+  branch gm_is_meta b_lookup(v0,v1,v2,v3,v4) b_encode(v0,v1,v2,v3,v4)
+block b_lookup(gr:readbuf,gw:mutbuf,gs:mutbuf,gc:u64,go:u64)
+  g_eight:u64 = const() {"value":8}
+  g_arg:u64 = int.add.wrap(gc,g_eight)
+  g_raw:u64 = call(gr,g_arg) {"function":"getr"}
+  g_handle:u64 = call(gs,g_raw) {"function":"resolve_handle"}
+  g_node:u64 = call(gs,g_handle) {"function":"public_node"}
+  g_zero:u64 = const() {"value":0}
+  g_error:u64 = call(gs,g_zero) {"function":"getw"}
+  g_valid:bool = compare.ne(g_node,g_zero)
+  g_clean:bool = compare.eq(g_error,g_zero)
+  g_ready:bool = bool.and(g_valid,g_clean)
+  branch g_ready b_mode(gr,gw,gs,gc,go,g_handle) b_encode(gr,gw,gs,gc,go)
+block b_mode(mr:readbuf,mw:mutbuf,ms:mutbuf,mc:u64,mo:u64,mh:u64)
+  m_sixteen:u64 = const() {"value":16}
+  m_at:u64 = int.add.wrap(mc,m_sixteen)
+  m_mode:u64 = call(mr,m_at) {"function":"getr"}
+  m_one:u64 = const() {"value":1}
+  m_invalid:bool = compare.gt(m_mode,m_one)
+  branch m_invalid b_invalid(mr,mw,ms,mc,mo) b_choose(mr,mw,ms,mc,mo,mh,m_mode)
+block b_choose(cr:readbuf,cw:mutbuf,cs:mutbuf,cc:u64,co:u64,ch:u64,cm:u64)
+  c_one:u64 = const() {"value":1}
+  c_refresh:bool = compare.eq(cm,c_one)
+  branch c_refresh b_refresh(cr,cw,cs,cc,co,ch) b_encode(cr,cw,cs,cc,co)
+block b_refresh(rr:readbuf,rw:mutbuf,rs:mutbuf,rc:u64,ro:u64,rh:u64)
+  r_node:u64 = call(rs,rh) {"function":"to_view_public"}
+  jump b_encode(rr,rw,rs,rc,ro)
+block b_invalid(ir:readbuf,iw:mutbuf,is:mutbuf,ic:u64,io:u64)
+  i_bad_mode:u64 = const() {"value":4}
+  i_error:u64 = call(is,i_bad_mode) {"function":"terror"}
+  jump b_encode(ir,iw,is,ic,io)
+block b_encode(er:readbuf,ew:mutbuf,es:mutbuf,ec:u64,eo:u64)
+  e_result:u64 = call(er,ew,es,ec,eo) {"function":"view_previous_inspect_command"}
+  ret(e_result)
+end
