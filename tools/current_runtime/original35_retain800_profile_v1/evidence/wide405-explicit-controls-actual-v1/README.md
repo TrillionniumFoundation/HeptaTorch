@@ -1,7 +1,0 @@
-# Actual complete original Wide405 and full physical replay
-
-The fixed b689/8556 successor completed all405 original cases,10629 frames,37987 assertions,3006 owner snapshots and4 mapping reads. The complete original pure reader replayed all405 sessions, all46 protocol controls and both allocation refusals with identical-request recovery. Physical qualification29273 bytes/7c493918 is included in full, along with the original supervised1200-second process receipt, complete actual case404 record and full durable source/native streams.
-
-Only four exact old F64 unary slots and one exact F64 factory slot have explicit supported semantics, backed by actual immutable Torch references. Every original recipe and old negation result remains. Original I64 refusals,108/109 refusal+rollback, existing F64 sqrt and ReLU, same-frame rollback, stale/invalid handles and original owner/cleanup predicates all executed. The full actual raw comparison is exact; no numerical tolerance is introduced.
-
-This compact packet does not yet contain the separate full outer/native reports or every physical per-case output. Those complete originals and their bound input maps are pending the combined Half371/Wide405 archive. Original Git text copies use0644; raw original file mode metadata is retained. The historical whole35 FAIL is unchanged, and no qualification is transferred to newer images. The full project remains HOLD.
