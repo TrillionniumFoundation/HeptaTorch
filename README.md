@@ -2,9 +2,11 @@
 
 HeptaTorch develops a HIA-native tensor, automatic differentiation and training runtime toward complete PyTorch compatibility. Tensor arithmetic, state updates, allocation and public command execution run in native HIA machine code. Python composes source, coordinates builds, drives independent validation and exposes the public native session through a standard-library client.
 
+The latest explicit **3949 F64 view/matmul candidate** has a [public build-and-reproduction entry](tools/current_runtime/f64_matmul_public_v1/). Its completed public invocation composes five source stages, runs two fresh 31-unit native builds, compares all 34 native products, and passes **363 / 363** numerical and lifecycle checks on the new output. It implements tracked F64 permutation and bounded strided views, binary operations through those views, and matrix-multiplication gradients through shared and overlapping views.
+
 The current public build selects **3844 / HTOPT067**. Its single command has completed the full fresh 3838 → Saved-reference repair3840 → floating-cumprod3844 chain, including all three complete physical admissions and paired native builds. The same 3844 source and image also pass the frozen 90-case forward matrix, all 84 original leaf-view/Saved differentiation cases, the complete 36-case reshape/refusal matrix, and the unchanged 21-case Python Tensor regression with its public example. These are specific completed qualifications. The [full acceptance ledger](compatibility/full-acceptance.json) remains **HOLD** for all 17 complete subsystem contracts; the historical whole-runtime qualification does not transfer automatically. Exact identities and results are in the [current implementation record](docs/runtime-progress.md).
 
-The integrated **3924 tracked-scan / rank-5 audit candidate** now passes the complete fixed 480-case differentiation matrix and all 25 original rejection controls: 5,976 snapshots and 83,664 fields match exactly. Four fresh 31-unit native builds across Primary and H produce the same image and all 66 product bytes/modes, with every original resource limit retained. The [complete passing480 archive](tests/floating_scan_autograd480_v1/rank5-primary-v3-full480-v1/) preserves all 3,445 original records; the [rank-5 audit repair and cold-build evidence](tools/current_runtime/scan3924_rank5_view_audit_v3/) preserves the source inverses and both hosts' complete reports. A fresh portable3924 public entry is being qualified.
+The integrated **3924 tracked-scan / rank-5 audit candidate** now passes the complete fixed 480-case differentiation matrix and all 25 original rejection controls: 5,976 snapshots and 83,664 fields match exactly. Four fresh 31-unit native builds across Primary and H produce the same image and all 66 product bytes/modes, with every original resource limit retained. The [complete passing480 archive](tests/floating_scan_autograd480_v1/rank5-primary-v3-full480-v1/) preserves all 3,445 original records; the [rank-5 audit repair and cold-build evidence](tools/current_runtime/scan3924_rank5_view_audit_v3/) preserves the source inverses and both hosts' complete reports. The later [3940 public scan/view entry](tools/current_runtime/scan_view_integration_v1/) has also completed its own [original480 execution and original25 controls](tests/floating_scan_autograd480_v1/public-lifecycle3940-full480-v1/). Each execution retains its distinct source, image and physical identity.
 
 The successor **b689 original35 execution** traversed all 35 groups and executed 13,798 of 16,365 required cases: 19 groups passed and 16 failed. Its [complete terminal record](tools/current_runtime/original35_retain800_profile_v1/evidence/original35-baseline-complete-terminal-small-v1/) preserves every reported failure; fixes and subsequent finite reruns retain their separate identities. The historical canonical800 qualification remains a separate result.
 
@@ -24,6 +26,35 @@ The [complete public entry](tools/current_runtime/float_cumprod3844_v1/portable-
 The final runtime retains all 800 canonical definitions, 31 compilation units, 66 byte-and-mode-identical product pairs, 64 compiler/linker receipts and all fourteen original limits. Its full source SHA256 is `7fa7698f10af69faf394a76c063987657fd3c2c7a51b188694d8a393f1a563bb`; the 13,398,016-byte executable SHA256 is `918b1bdf51d933aac6b056b02892d7a57eaccfccdce7841f012ef6cf6e9cdf8f`.
 
 The executable is `/tmp/heptatorch3844-build/current3844/actual/native/native-first/heptatorch`. The top `report.json` records its exact source, build, admission and basis paths. This command performs the complete build and physical admissions; the separately executed numerical matrices below retain their own references and raw traffic.
+
+## Build and reproduce the latest F64 view/matmul candidate
+
+The [3949 public entry](tools/current_runtime/f64_matmul_public_v1/) composes the integrated scan/view lifecycle, F64 permutation, binary-view, strided-view and matmul-view stages. Select the completed 3924 basis directory and its complete HIA aggregate:
+
+```sh
+make -f Makefile \
+  -f tools/current_runtime/f64_matmul_public_v1/Makefile.inc \
+  native-f64-matmul-reproduce \
+  HT_F64_MATMUL_BASIS=/absolute/path/to/completed/native-first \
+  HT_F64_MATMUL_AGGREGATE=/absolute/path/to/3924/aggregate.hepta \
+  HT_F64_MATMUL_OUTPUT=/absolute/path/to/new-output
+```
+
+The output directory must be new. The entry checks all 182 frozen repository inputs before and after execution. Its completed run took 142.921012717 seconds with zero stderr and all 14 phases successful. Both builds produced the same 13,774,848-byte image, SHA-256 `393661764a92a71e63155589a9f5f357e4146744fdcd0b459afd79daa09cde91`.
+
+| Matrix on the new public output | Result |
+| --- | ---: |
+| F64 view matmul forward, gradients and lifetime controls | 18 / 18 |
+| F64 strided gradients and refusal controls | 16 / 16 |
+| F64 permutation gradients | 8 / 8 |
+| Binary permutation gradients | 9 / 9 |
+| Existing integration regressions | 260 / 260 |
+| Existing F64 lifecycle matrix | 52 / 52 |
+| Total | 363 / 363 |
+
+The [HIA implementation](tools/current_runtime/f64_matmul_view_ad_v1/) preserves independent coordinate-contraction and Jacobian expectations, the original failing baseline and complete function inverses. The public entry preserves all 3,418 original execution files. The earlier [strided public entry](tools/current_runtime/f64_strided_public_v1/) retains its separate 345-case qualification.
+
+The admitted F64 view path uses dense tracked leaf parents, ranks through four and at most 256 elements. Overlap accumulates gradients in view order. Three unsupported derived-view activation cases in lifecycle52 remain clean-refusal controls. Nested/non-leaf parents, late activation semantics, larger dimensions and full API/device/distributed parity remain implementation work.
 
 ## Reproduce the historical 3838 candidate
 
@@ -196,4 +227,3 @@ The new optimizer results do not transfer the historical 35-suite qualification 
 | [Canonical runtime guide](docs/current-runtime.md) | Canonical800 tools, full35 and original F64-view qualification |
 
 The [history index](docs/history.md) retains older development lines. The previous long-form progress page remains available at its [immutable Git revision](https://github.com/TrillionniumFoundation/HeptaTorch/blob/6ca5981bbd6617a9d89f3ddf8ece06755412d9e0/README.md). Current instructions and implementation status are maintained here and in the linked implementation record.
-
