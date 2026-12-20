@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run the fixed getw source binding and refusal controls without native execution."""
 import argparse
+import ast
 import copy
 import importlib.util
 from pathlib import Path
@@ -18,6 +19,69 @@ def helper():
     value = importlib.util.module_from_spec(spec)
     exec(compile(path.read_bytes(), str(path), "exec", dont_inherit=True, optimize=0), value.__dict__)
     return value
+
+
+def abs_callee_order_regression(c, contract, inputs, previous):
+    """Exercise the current source predicate on one whole original HIA body."""
+    checker_name = "tests/public_tensor_autograd_main3908_frontend_v1/abs_source.py"
+    checker_raw, checker_fact = c.whole(ROOT / checker_name,
+        contract["production_files"][checker_name])
+    inputs[checker_fact["path"]] = checker_fact
+    source = checker_raw.decode("ascii", "strict")
+    tree = ast.parse(source, filename=checker_name)
+    selected = [node for node in ast.walk(tree)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+        and isinstance(node.func.value, ast.Name) and node.func.value.id == "c"
+        and node.func.attr == "need" and len(node.args) == 2
+        and isinstance(node.args[1], ast.BinOp) and isinstance(node.args[1].op, ast.Add)
+        and isinstance(node.args[1].left, ast.Constant)
+        and node.args[1].left.value == "all direct calls, multiplicities and complete typed signature: "]
+    c.need(len(selected) == 1, "one complete actual Abs callee/multiplicity/ABI predicate")
+    predicate = selected[0].args[0]
+    code = compile(ast.fix_missing_locations(ast.Expression(body=copy.deepcopy(predicate))),
+        checker_name + ":callee-order-regression", "eval", dont_inherit=True, optimize=0)
+    extension_raw, extension_fact = c.whole(
+        ROOT / "tools/public_tensor_autograd_main3908_frontend_v1/abs-extension.json",
+        contract["absolute_value_extension"]["source_extension"])
+    inputs[extension_fact["path"]] = extension_fact
+    rows = c.decode(extension_raw)["complete_current_HIA_source"]["complete_selected_functions"]
+    selected_rows = [row for row in rows if row["name"] == "softmin_protocol_previous_command"]
+    c.need(len(selected_rows) == 1, "one complete original softmin source row")
+    row = selected_rows[0]
+    names = re.findall(r'\{"function":"([A-Za-z0-9_]+)"\}', row["body"])
+    reverse = list(reversed(names))
+    c.need(len(names) == 113 and len(set(names)) == 49 and names != reverse
+           and list(dict.fromkeys(names)) != row["callees"]
+           and sorted(set(names)) == row["callees"],
+           "the actual failure distinguishes occurrence order from canonical unique order")
+    wrong_signature = copy.deepcopy(row)
+    c.need(wrong_signature["ABI"][1] == ["u64"], "original complete typed result")
+    wrong_signature["ABI"][1] = ["u32"]
+    cases = [
+        ("original_call_order", names, row, True),
+        ("same_multiset_reversed_call_order", reverse, row, True),
+        ("one_original_call_removed", names[:-1], row, False),
+        ("changed_complete_typed_result", names, wrong_signature, False),
+    ]
+    results = []
+    for name, candidate_names, candidate_row, expected in cases:
+        scope = dict(__builtins__={"sorted": sorted, "set": set, "list": list,
+            "dict": dict, "len": len}, names=candidate_names, row=candidate_row,
+            previous=previous, c=c)
+        actual = eval(code, scope, scope)
+        c.need(type(actual) is bool and actual is expected,
+               "actual compiled Abs predicate: " + name)
+        results.append(dict(name=name, expected=expected, actual=actual))
+    return dict(schema="heptatorch.public.abs-callee-order-regression.v1",
+        status="PASS_ACTUAL_PREDICATE_ORDER_ACCEPTANCE_AND_EXACT_REFUSALS",
+        source_checker=c.identity(checker_raw), source_extension=c.identity(extension_raw),
+        body={key: row[key] for key in ("name", "module", "offset", "bytes", "sha256", "ABI")},
+        complete_predicate_source=ast.get_source_segment(source, predicate),
+        original_calls=len(names), distinct_original_calls=len(set(names)),
+        complete_controls=results, complete_control_count=len(results),
+        original_body_and_module_checks_unchanged=True,
+        Python_source_predicate_executed=True, HIA_executed=False,
+        Tensor_executed=False, Torch_executed=False, full_frontend_qualified=False)
 
 
 def run(args):
@@ -63,6 +127,7 @@ def run(args):
         subtraction=subtraction, division=division, square=square, sqrt=sqrt)
     negation = neg_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs,
         absolute=absolute, subtraction=subtraction, division=division, square=square, sqrt=sqrt)
+    abs_order_regression = abs_callee_order_regression(c, contract, inputs, neg_guard)
     before_input = c.identity(c.canonical(inputs))
     controls = []
 
@@ -166,6 +231,7 @@ def run(args):
     result = dict(schema="heptatorch.public.autograd.main3908-getw-source-controls.v1",
         status="PASS_GETW_SOURCE_BINDING_AND_EXACT_REFUSAL_CONTROLS_ONLY",
         complete_controls=controls, complete_control_count=len(controls),
+        abs_callee_order_regression=abs_order_regression,
         original_selected_interfaces=len(old_rows), current_selected_interfaces=len(new_rows),
         expected_forwarded_calls=326, complete_inputs=inputs,
         initial_input_census_identity=before_input,

@@ -294,7 +294,7 @@ def bind(c, root, native, package, contract, abi, api, spec, modules, inputs, pr
                "complete original abs source span and whole unit: " + row["name"])
         calls = re.findall(rb'\{"function":"([A-Za-z0-9_]+)"\}', body)
         names = [name.decode("ascii") for name in calls]
-        c.need(list(dict.fromkeys(names)) == row["callees"]
+        c.need(sorted(set(names)) == row["callees"]
                and {name: names.count(name) for name in set(names)} == dict(row["complete_callee_multiplicities"])
                and len(row["complete_callee_multiplicities"]) == len(set(names))
                and previous.signature(c, row["name"], row["body"]) == row["ABI"],
