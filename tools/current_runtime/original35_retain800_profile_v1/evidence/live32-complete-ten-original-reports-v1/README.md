@@ -1,0 +1,5 @@
+# Complete original live32 reports
+
+This packet contains all ten original report/process files, totaling 21,992,938 bytes, in the original verified 656,496-byte XZ archive. The preserved original32 mathematical execution and both physical readers passed on b689; capture performed no new native or Torch work. Source/archive identities and all original 0600 member modes are preserved by index.json. Run `python3 -I -S -B recover.py --output NEW_DIRECTORY` to restore and independently reread all ten members. The complete restoration was actually run on Primary and its original report is included.
+
+The 32 cases, 2,132 frames, 17,455 exact binary32 words, 1,137,600 serialized state bytes, 238 version comparisons, 166 gradient-presence comparisons, and all 11 reference provenance checks are retained in their full original reports. H outer streams are now fully retained. This is a complete report archive; the larger archive containing every referenced raw frame and physical input remains pending. Whole35 and full PyTorch rewrite remain OPEN. No result transfers to another image.

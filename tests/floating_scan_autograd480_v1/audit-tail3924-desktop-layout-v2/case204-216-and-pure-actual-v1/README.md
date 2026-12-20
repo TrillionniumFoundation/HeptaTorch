@@ -1,0 +1,5 @@
+# Complete case 204 / 216 raw comparison and actual pure replay
+
+All seven original files for each representative case are preserved, including every request and response byte, frames manifest, transport receipt, stderr and stdout EOF bytes, and complete result. Case 204 (F64 nonlast axis, 297 elements) passes. Case 216 (F64 rank5 genuine leaf view) completes both backwards and all fourteen snapshots, then opcode 53 returns header 9 at frame 87. All six releases and the audit after release pass. These are observed outcomes, with no changed expectations.
+
+The unchanged pure-v2 reader completed under unique a698 and the original 1200-second budget, with authoritative exit 1, complete durable logs, no truncation or timeout. It replayed 480 cases / 40,656 frames, reports zero differing fields and zero missing snapshots, and retains eight native observation failures. The full 1,761,915-byte pure report remains at the pinned H path for complete archive transfer; the original summary and all streams are here. No native or Torch execution occurred in the pure reader. This does not grant complete numerical acceptance while the audit failures remain.
