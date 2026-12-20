@@ -1,0 +1,34 @@
+function reviewMain3908GlobalRoot01RecoveryBoundary(input,U,git){
+"use strict";
+const checks=[];function need(v,m){checks.push({label:m,pass:v===true});if(v!==true)throw Error(m);}
+const raw=input.complete_raw,pins=input.complete_pins;
+for(const key of Object.keys(pins)){const s=raw[key],p=pins[key];need(typeof s==="string","entire saved "+key);const got=U.identity(s);need(got.bytes===p.bytes&&got.sha256===p.sha256&&git(s)===p.blob_sha,"whole immutable "+key);}
+const a=JSON.parse(raw.assessment),ret=JSON.parse(raw.original_return),r=ret.complete_review_return.complete_result,cp=JSON.parse(raw.native_checkpoint),im=JSON.parse(raw.image),src=JSON.parse(raw.application_source),fin=JSON.parse(raw.final_native),cap=JSON.parse(raw.capture);
+need(input.publication==="4b90b7f6f4ad5497867945c72243896ef4fc1c76","actual failed publication");
+need(ret.status==="FAIL_COMPLETE_GLOBAL_RESULT_STORAGE"&&r.status==="FAIL_OR_INCOMPLETE_COMPLETE_GLOBAL_ORIGINAL_REVIEW","old actual failure unmodified");
+need(r.complete_state.original_files_read===86&&r.complete_state.original_bytes_read===74998353&&r.complete_original_read_roster.length===274,"all old completed byte reads retained");
+need(r.complete_state.new_case_reviews===0&&r.complete_case_results.length===0&&r.complete_state.prior_case_results_reused===0,"no completed new case or reused finite case claimed");
+need(r.complete_publications.length===4&&r.complete_state.published_reports===4,"all four durable original outputs");
+need(cp.complete_read_original_ordinals.length===49&&cp.complete_state.original_files_read===49&&cp.complete_state.original_bytes_read===46160600,"durable49 complete semantic prefix");
+const prefix=r.complete_new_original_receipts.slice(0,49),tail=r.complete_new_original_receipts.slice(49);
+need(JSON.stringify(prefix.map(x=>x.ordinal))===JSON.stringify(cp.complete_read_original_ordinals),"exact original insertion-order prefix");
+need(prefix.reduce((n,x)=>n+x.identity.bytes,0)===46160600&&tail.length===37&&tail.reduce((n,x)=>n+x.identity.bytes,0)===28837753,"exact49 versus37 byte boundary");
+need(JSON.stringify(r.complete_new_original_receipts.map(x=>x.ordinal))===JSON.stringify(ret.complete_original_ordinals_restored),"complete86 original order");
+for(let i=0;i<4;i++){const p=r.complete_publications[i],key=["application_source","image","final_native","native_checkpoint"][i],want=pins[key];need(p.blob_sha===want.blob_sha&&p.bytes===want.bytes&&p.sha256===want.sha256&&p.complete_remote_readback_verified===true,"complete original publication "+i);}
+need(cp.complete_published_reports.length===3&&JSON.stringify(cp.complete_published_reports)===JSON.stringify(r.complete_publications.slice(0,3)),"checkpoint exact three earlier full reports");
+need(im.complete_review.native_source_and_image_report_binding_complete===true&&im.complete_review.actual_ELF_binary_bytes_received===false&&im.complete_review.global_qualification==="HOLD","image report qualification boundary");
+need(cp.global_qualification==="HOLD"&&r.global_qualification==="HOLD"&&r.actual_native_source_and_image_bound===false,"old outcome remains global HOLD");
+need(cap.complete_value.stage==="PERSIST_CAPTURED_RETURN_ONLY"&&cap.complete_value.outer_failed===true,"independent outer persistence failure retained");
+const c=cap.complete_value.complete_error_aware_capture;need(c.complete_events.length===8&&c.complete_string_vault.length===2,"all eight original Root events and two complete vault strings");
+for(const row of c.complete_string_vault)need(U.identity(row.complete_text).bytes===row.identity.bytes&&U.identity(row.complete_text).sha256===row.identity.sha256,"complete captured vault "+row.index);
+need(c.complete_string_vault.some(x=>x.complete_text===raw.original_return),"entire executor return independently captured");
+const event=c.complete_events[6];need(event.kind==="complete-original-exceptions-after-catch","exact final exception event");
+const errors=event.complete_value.complete_value.complete_value;
+need(errors.length===3,"all three original timeout events");
+const expected=["1fad490edb97c22e8ef2a64b1567a27fa24910b1","e7829f349ff1aa1c4ed24377e9afcbc27620d285","8f32be46bbfcb6ad42a15363959bf8fd1193297b"];
+errors.forEach((e,i)=>{need(e.operation==="mcp__codex_apps__github_fetch_blob"&&e.complete_request.blob_sha===expected[i],"exact failed original GET "+i);need(e.complete_original_thrown_value.message==="45 second immutable Git outcome unknown; no automatic retry"&&typeof e.complete_original_thrown_value.stack==="string","complete original timeout and stack "+i);});
+need(c.original_throw_present===false&&c.original_return_present===false&&c.remote_persistence_performed===false&&c.complete_secondary_errors.length===0,"exact original capture-only flags, no invented return/throw wrapper");
+const registry=im.complete_review.complete_original_raw_JSON_reconstructions.registry.identity;
+need(registry.bytes===2083278&&registry.sha256==="d0f535f3e8075ca54c7348caf829e4ad870b082fdc6331041b6aca3e5fbfa72c","original K snapshot exact raw identity, not value identity");
+return {schema:"heptatorch.main3908.global1071.root01-recovery-boundary-SOURCE.v1",status:"PASS_SAVED_EVIDENCE_BOUNDARY_ONLY",publication:input.publication,complete_inputs:pins,complete_checks:checks,checks:checks.length,old_actual_status:ret.status,old_semantic_status:r.status,complete_old_byte_prefix:prefix.map(x=>({ordinal:x.ordinal,path:x.path,identity:x.identity})),complete_old_uncheckpointed_reads:tail.map(x=>({ordinal:x.ordinal,path:x.path,identity:x.identity})),old_restored_files:86,old_restored_bytes:74998353,old_read_roster:274,reusable_semantic_prefix:{files:49,bytes:46160600,checkpoint:pins.native_checkpoint,reports:r.complete_publications.slice(0,3),whole_case_reviews:0},uncheckpointed_byte_evidence:{files:37,bytes:28837753,semantic_completion_claimed:false},complete_original_timeouts:errors,complete_K_restore:{roots:im.complete_review.roots,snapshot:registry,outer_context:im.complete_review.context},source_context_keys:Object.keys(src),final_native_context_keys:Object.keys(fin),minimum_explicit_bridge_original_rereads:[1001,935],bridge_rereads_reason:"The complete application master and outer-context raw values were local variables; the original four published reports do not contain those complete values. Re-read exactly these two existing originals only under a new Root-authorized stage. They are not counted as new logical originals.",remaining_logical_originals:798,old_scope_restarted:false,old_unknown_writes_retried:false,actual_payload_reads:0,actual_native_executions:0,new_STARTs:0,refs_written:0,global_qualification:"HOLD"};
+}
