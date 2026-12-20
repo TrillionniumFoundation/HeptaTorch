@@ -1,0 +1,125 @@
+fn f64binary_broadcast_vjp_v1(s:mutbuf,node:u64,seed:u64,side:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,seed:u64,side:u64)
+  one:u64 = const() {"value":1}
+  bounded:bool = compare.le(side,one)
+  branch bounded fields(s,node,seed,side) bad(s)
+block fields(fs:mutbuf,fnode:u64,fg:u64,sidef:u64)
+  p:u64 = call(fs,fnode) {"function":"dptr"}
+  oo:u64 = const() {"value":40}
+  oa:u64 = int.add.wrap(p,oo)
+  operation:u64 = call(fs,oa) {"function":"getw"}
+  lo:u64 = const() {"value":48}
+  la:u64 = int.add.wrap(p,lo)
+  left:u64 = call(fs,la) {"function":"getw"}
+  ro:u64 = const() {"value":56}
+  ra:u64 = int.add.wrap(p,ro)
+  right:u64 = call(fs,ra) {"function":"getw"}
+  noff:u64 = const() {"value":8}
+  na:u64 = int.add.wrap(p,noff)
+  total:u64 = call(fs,na) {"function":"getw"}
+  z:u64 = const() {"value":0}
+  is_left:bool = compare.eq(sidef,z)
+  parent:u64 = select(is_left,left,right)
+  pp:u64 = call(fs,parent) {"function":"dptr"}
+  rank:u64 = call(fs,pp) {"function":"getw"}
+  poff:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(pp,poff)
+  pna:u64 = int.add.wrap(pp,noff)
+  parent_count:u64 = call(fs,pna) {"function":"getw"}
+  direct:bool = compare.eq(total,parent_count)
+  own:u64 = const() {"value":1}
+  dtype:u64 = const() {"value":4}
+  result:u64 = call(fs,rank,shape,z,own,dtype) {"function":"typed_descriptor"}
+  allocated:bool = compare.ne(result,z)
+  branch allocated initialize(fs,fnode,fg,parent,result,left,right,operation,total,sidef,direct,parent_count,z) no()
+block initialize(zs:mutbuf,zn:u64,zg:u64,zt:u64,zy:u64,zl:u64,zr:u64,zo:u64,zc:u64,zside:u64,zdirect:bool,zcount:u64,zi:u64)
+  zmore:bool = compare.lt(zi,zcount)
+  branch zmore zero_element(zs,zn,zg,zt,zy,zl,zr,zo,zc,zside,zdirect,zcount,zi) ready(zs,zn,zg,zt,zy,zl,zr,zo,zc,zside,zdirect)
+block zero_element(es:mutbuf,en:u64,eg:u64,et:u64,ey:u64,el:u64,er:u64,eo:u64,ec:u64,eside:u64,edirect:bool,ecount:u64,ei:u64)
+  ea:u64 = call(es,ey,ei) {"function":"taddr"}
+  ez:u64 = const() {"value":0}
+  ew:u64 = const() {"value":8}
+  written:u64 = call(es,ea,ew,ez) {"function":"typed_store"}
+  eone:u64 = const() {"value":1}
+  eok:bool = compare.eq(written,eone)
+  enext:u64 = int.add.wrap(ei,eone)
+  branch eok initialize(es,en,eg,et,ey,el,er,eo,ec,eside,edirect,ecount,enext) no()
+block ready(rs:mutbuf,rn:u64,rg:u64,rt:u64,ry:u64,rl:u64,rr:u64,roperation:u64,rc:u64,rside:u64,rdirect:bool)
+  rz:u64 = const() {"value":0}
+  jump loop(rs,rn,rg,rt,ry,rl,rr,roperation,rc,rz,rside,rdirect)
+block loop(ls:mutbuf,ln:u64,lg:u64,lt:u64,ly:u64,ll:u64,lr:u64,lop:u64,lc:u64,li:u64,lside:u64,ldirect:bool)
+  more:bool = compare.lt(li,lc)
+  branch more element(ls,ln,lg,lt,ly,ll,lr,lop,lc,li,lside,ldirect) done(ly)
+block element(vs:mutbuf,vn:u64,vg:u64,vt:u64,vy:u64,vl:u64,vr:u64,vop:u64,vc:u64,vi:u64,vside:u64,vdirect:bool)
+  value:u64 = call(vs,vg,vi) {"function":"tget"}
+  two:u64 = const() {"value":2}
+  additive:bool = compare.le(vop,two)
+  branch additive addsub(vs,vn,vg,vt,vy,vl,vr,vop,vc,vi,vside,vdirect,value) product_kind(vs,vn,vg,vt,vy,vl,vr,vop,vc,vi,vside,vdirect,value)
+block addsub(as:mutbuf,an:u64,ag:u64,atarget:u64,ay:u64,al:u64,ar:u64,aop:u64,ac:u64,ai:u64,aside:u64,adirect:bool,av:u64)
+  atwo:u64 = const() {"value":2}
+  sub:bool = compare.eq(aop,atwo)
+  aone:u64 = const() {"value":1}
+  right_side:bool = compare.eq(aside,aone)
+  negate:bool = bool.and(sub,right_side)
+  sign:u64 = const() {"value":9223372036854775808}
+  negative:u64 = bit.xor(av,sign)
+  contribution:u64 = select(negate,negative,av)
+  jump accumulate(as,an,ag,atarget,ay,al,ar,aop,ac,ai,aside,adirect,contribution)
+block product_kind(ps:mutbuf,pn:u64,pg:u64,pt:u64,py:u64,pl:u64,pr:u64,pop:u64,pc:u64,pi:u64,pside:u64,pdirect:bool,pv:u64)
+  three:u64 = const() {"value":3}
+  mul:bool = compare.eq(pop,three)
+  branch mul multiply(ps,pn,pg,pt,py,pl,pr,pop,pc,pi,pside,pdirect,pv) divide(ps,pn,pg,pt,py,pl,pr,pop,pc,pi,pside,pdirect,pv)
+block multiply(ms:mutbuf,mn:u64,mg:u64,mt:u64,my:u64,ml:u64,mr:u64,mop:u64,mc:u64,mi:u64,mside:u64,mdirect:bool,mv:u64)
+  mz:u64 = const() {"value":0}
+  mleft:bool = compare.eq(mside,mz)
+  other:u64 = select(mleft,mr,ml)
+  other_index:u64 = call(ms,mn,other,mi) {"function":"bindex"}
+  other_value:u64 = call(ms,other,other_index) {"function":"tget"}
+  priority:u64 = const() {"value":1}
+  product:u64 = call(mv,other_value,priority) {"function":"half_mul_f64"}
+  jump accumulate(ms,mn,mg,mt,my,ml,mr,mop,mc,mi,mside,mdirect,product)
+block divide(ds:mutbuf,dn:u64,dg:u64,dt:u64,dy:u64,dl:u64,dr:u64,dop:u64,dc:u64,di:u64,dside:u64,ddirect:bool,dv:u64)
+  denominator_index:u64 = call(ds,dn,dr,di) {"function":"bindex"}
+  denominator:u64 = call(ds,dr,denominator_index) {"function":"tget"}
+  dz:u64 = const() {"value":0}
+  dleft:bool = compare.eq(dside,dz)
+  branch dleft divide_left(ds,dn,dg,dt,dy,dl,dr,dop,dc,di,dside,ddirect,dv,denominator) divide_right(ds,dn,dg,dt,dy,dl,dr,dop,dc,di,dside,ddirect,dv,denominator)
+block divide_left(ds1:mutbuf,dn1:u64,dg1:u64,dt1:u64,dy1:u64,dl1:u64,dr1:u64,dop1:u64,dc1:u64,di1:u64,dside1:u64,ddirect1:bool,dv1:u64,den1:u64)
+  quotient:u64 = call(dv1,den1) {"function":"half_div_f64"}
+  jump accumulate(ds1,dn1,dg1,dt1,dy1,dl1,dr1,dop1,dc1,di1,dside1,ddirect1,quotient)
+block divide_right(ds2:mutbuf,dn2:u64,dg2:u64,dt2:u64,dy2:u64,dl2:u64,dr2:u64,dop2:u64,dc2:u64,di2:u64,dside2:u64,ddirect2:bool,dv2:u64,den2:u64)
+  numerator_index:u64 = call(ds2,dn2,dl2,di2) {"function":"bindex"}
+  numerator:u64 = call(ds2,dl2,numerator_index) {"function":"tget"}
+  ratio:u64 = call(numerator,den2) {"function":"half_div_f64"}
+  second_ratio:u64 = call(ratio,den2) {"function":"half_div_f64"}
+  dsign:u64 = const() {"value":9223372036854775808}
+  negative_grad:u64 = bit.xor(dv2,dsign)
+  dpriority:u64 = const() {"value":1}
+  right_contribution:u64 = call(negative_grad,second_ratio,dpriority) {"function":"half_mul_f64"}
+  jump accumulate(ds2,dn2,dg2,dt2,dy2,dl2,dr2,dop2,dc2,di2,dside2,ddirect2,right_contribution)
+block accumulate(bs:mutbuf,bn:u64,bg:u64,bt:u64,by:u64,bl:u64,br:u64,bop:u64,bc:u64,bi:u64,bside:u64,bdirect:bool,bv:u64)
+  parent_index:u64 = call(bs,bn,bt,bi) {"function":"bindex"}
+  destination:u64 = call(bs,by,parent_index) {"function":"taddr"}
+  branch bdirect store(bs,bn,bg,bt,by,bl,br,bop,bc,bi,bside,bdirect,destination,bv) sum(bs,bn,bg,bt,by,bl,br,bop,bc,bi,bside,bdirect,destination,bv,parent_index)
+block sum(ss:mutbuf,sn:u64,sg:u64,st:u64,sy:u64,sl:u64,sr:u64,sop:u64,sc:u64,si:u64,sside:u64,sdirect:bool,sa:u64,sv:u64,sindex:u64)
+  previous:u64 = call(ss,sy,sindex) {"function":"tget"}
+  sone:u64 = const() {"value":1}
+  added:u64 = call(previous,sv,sone,sone) {"function":"half_addsub_f64"}
+  jump store(ss,sn,sg,st,sy,sl,sr,sop,sc,si,sside,sdirect,sa,added)
+block store(ws:mutbuf,wn:u64,wg:u64,wt:u64,wy:u64,wl:u64,wr:u64,wop:u64,wc:u64,wi:u64,wside:u64,wdirect:bool,wa:u64,wv:u64)
+  width:u64 = const() {"value":8}
+  stored:u64 = call(ws,wa,width,wv) {"function":"typed_store"}
+  wone:u64 = const() {"value":1}
+  wrote:bool = compare.eq(stored,wone)
+  next_index:u64 = int.add.wrap(wi,wone)
+  branch wrote loop(ws,wn,wg,wt,wy,wl,wr,wop,wc,next_index,wside,wdirect) no()
+block done(dyfinal:u64)
+  ret(dyfinal)
+block no()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+block bad(bads:mutbuf)
+  code:u64 = const() {"value":7}
+  refused:u64 = call(bads,code) {"function":"terror"}
+  ret(refused)
+end
