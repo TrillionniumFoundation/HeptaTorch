@@ -2,7 +2,7 @@
 
 HeptaTorch develops a HIA-native tensor, automatic differentiation and training runtime toward complete PyTorch compatibility. Tensor arithmetic, state updates, allocation and public command execution run in native HIA machine code. Python composes source, coordinates builds, drives independent validation and exposes the public native session through a standard-library client.
 
-The latest explicit **3949 F64 view/matmul candidate** has a [public build-and-reproduction entry](tools/current_runtime/f64_matmul_public_v1/). Its completed public invocation composes five source stages, runs two fresh 31-unit native builds, compares all 34 native products, and passes **363 / 363** numerical and lifecycle checks on the new output. It implements tracked F64 permutation and bounded strided views, binary operations through those views, and matrix-multiplication gradients through shared and overlapping views.
+The latest implemented **3951 F64 clone/dirty-view candidate** passes **535 / 535 actual native cases**, including 42 new interactions between version-dirty leaf views and ordinary views of tracked clones. Its [HIA implementation and complete originals](tools/current_runtime/f64_clone_dirty_view_ad_v1/) preserve the actual failing parent baseline, whole-function inverses and all sixteen source/build/test archives. The completed [3950 public clone-parent entry](tools/current_runtime/f64_clone_parent_public_v1/) separately reconstructs six source stages, performs two fresh 31-unit builds and passes 435 / 435 checks. The 3951 combined candidate and the 3950 public entry retain their distinct qualifications.
 
 The current public build selects **3844 / HTOPT067**. Its single command has completed the full fresh 3838 → Saved-reference repair3840 → floating-cumprod3844 chain, including all three complete physical admissions and paired native builds. The same 3844 source and image also pass the frozen 90-case forward matrix, all 84 original leaf-view/Saved differentiation cases, the complete 36-case reshape/refusal matrix, and the unchanged 21-case Python Tensor regression with its public example. These are specific completed qualifications. The [full acceptance ledger](compatibility/full-acceptance.json) remains **HOLD** for all 17 complete subsystem contracts; the historical whole-runtime qualification does not transfer automatically. Exact identities and results are in the [current implementation record](docs/runtime-progress.md).
 
@@ -27,7 +27,22 @@ The final runtime retains all 800 canonical definitions, 31 compilation units, 6
 
 The executable is `/tmp/heptatorch3844-build/current3844/actual/native/native-first/heptatorch`. The top `report.json` records its exact source, build, admission and basis paths. This command performs the complete build and physical admissions; the separately executed numerical matrices below retain their own references and raw traffic.
 
-## Build and reproduce the latest F64 view/matmul candidate
+## Build and reproduce the public F64 clone-parent candidate
+
+The [3950 public entry](tools/current_runtime/f64_clone_parent_public_v1/) reconstructs all six source stages from the completed 3924 basis:
+
+```sh
+make -f Makefile \
+  -f tools/current_runtime/f64_clone_parent_public_v1/Makefile.inc \
+  native-f64-clone-parent-reproduce \
+  HT_F64_CLONE_PARENT_BASIS=/absolute/path/to/completed/native-first \
+  HT_F64_CLONE_PARENT_AGGREGATE=/absolute/path/to/3924/aggregate.hepta \
+  HT_F64_CLONE_PARENT_OUTPUT=/absolute/path/to/new-output
+```
+
+Its new execution passed all 17 phases and 435 cases in 154.160933971 seconds with exit zero and empty stderr. The entry checks 207 repository inputs and preserves 69 fixed basis files. Two fresh 31-unit builds produce 34 byte-identical native products: 31 objects, the executable and two tool snapshots. Both complete link requests are checked separately. The 4,111 original execution files total 431,656,597 bytes; independent restoration and a separate reader verify the complete source, build and matrix records. All fourteen resource limits remain unchanged.
+
+## Build and reproduce the earlier F64 view/matmul candidate
 
 The [3949 public entry](tools/current_runtime/f64_matmul_public_v1/) composes the integrated scan/view lifecycle, F64 permutation, binary-view, strided-view and matmul-view stages. Select the completed 3924 basis directory and its complete HIA aggregate:
 
@@ -54,7 +69,27 @@ The output directory must be new. The entry checks all 182 frozen repository inp
 
 The [HIA implementation](tools/current_runtime/f64_matmul_view_ad_v1/) preserves independent coordinate-contraction and Jacobian expectations, the original failing baseline and complete function inverses. The public entry preserves all 3,418 original execution files. The earlier [strided public entry](tools/current_runtime/f64_strided_public_v1/) retains its separate 345-case qualification.
 
-The admitted F64 view path uses dense tracked leaf parents, ranks through four and at most 256 elements. Overlap accumulates gradients in view order. Three unsupported derived-view activation cases in lifecycle52 remain clean-refusal controls. Nested/non-leaf parents, late activation semantics, larger dimensions and full API/device/distributed parity remain implementation work.
+The 3949 public entry admits dense tracked leaf parents, ranks through four and at most 256 elements. Overlap accumulates gradients in view order. Its three unsupported derived-view activation cases remain clean-refusal controls. The later 3950/3951 increments below add tracked clone parents and version-dirty late activation. General nonleaf parents, unmutated late-activation arithmetic, larger dimensions and full API/device/distributed parity remain implementation work.
+
+## Clone-parent and Version-dirty view increments
+
+The [clone-parent implementation](tools/current_runtime/f64_clone_parent_view_v1/) adds native view construction and reverse-gradient propagation through a bounded chain of owning F64 clones. Its actual matrix passes 435 cases: the existing 363 plus 36 clone-view and 36 clone-matmul cases. The two new matrices passed 2/36 and 0/36 on the fixed parent, then 36/36 each on the new image. Complete source, both baselines, the new cold build and all numerical originals are published in nine archives.
+
+The [Version-dirty leaf-view implementation](tools/current_runtime/f64_version_dirty_view_ad_v1/) separately passes 403 cases. It records the reverse view edge when the original dense owning leaf has enabled gradients and the view's stored Version is older than the real shared Version. Complete geometry, owner, alias and state checks still apply. Unmutated views without a reverse edge remain a separate semantic requirement.
+
+The [combined 3951 implementation](tools/current_runtime/f64_clone_dirty_view_ad_v1/) preserves all six clone-parent function changes and restricts its new lazy rebase to the original leaf-parent predicate. Its 535 cases are a deduplicated union of 493 prior cases plus 42 new mixed add/multiply/matmul interactions. These interactions test both operand orders, one- and two-level clone chains, retained gradients, existing root gradients, Saved-version rejection, rollback and freed-graph behavior. The fixed clone-only image passed 0/42; the combined image passed 42/42 with the same independent expectations. These counts describe separate actual executions and are not added to one another.
+
+Both complete source forms, all 31 units and all fourteen limits are preserved. The combined image is 13,795,328 bytes with SHA-256 `866b2872d65d328d915a7991456d3b215d32d4651426f5b37ac408d9b5564cac`. Root independently regenerated all 34 source/manifest/unit products and verified the sixteen published archives, containing 8,216 original member occurrences. Duplicate members across archives are evidence copies, not additional cases.
+
+The earlier strided image also has a separate [original84 plus reshape36 complete record](tests/saved3840_public84_reshape36_v1/evidence/f64strided3949-single-cold-complete-originals-v1/): all 120 cases and 39 original negative controls pass, with 4,140 frames and 9,296 compared fields. This record is explicitly a single-cold functional execution.
+
+The [fixed-checkout entry](tools/current_runtime/fixed3924_basis_v1/) can restore the frozen 3924 basis before invoking the existing matmul public entry:
+
+```sh
+make -f tools/current_runtime/fixed3924_basis_v1/Makefile.inc \
+  native-f64-matmul-checkout-reproduce \
+  HT_F64_MATMUL_CHECKOUT_OUTPUT=/absolute/path/to/new-output
+```
 
 ## Reproduce the historical 3838 candidate
 
@@ -190,7 +225,7 @@ Every numerical result binds its own whole source, native image, public traffic 
 
 The frozen inventory contains **2,590 native declarations, 688 derivative declarations and 17 complete subsystem contracts**. Finite matrices and HIA function counts measure implemented and tested scope; complete-declaration and subsystem closure require their full contracts.
 
-The complete 3844 public cold-build chain and its original84 AD/original36 reshape matrices have executed successfully. Current work brings the qualified tracked-scan3924 image into a fresh public build, repeats the original public Tensor/forward/AD/reshape regressions on that image, extends integer and resource qualifications, and completes the F64-view and 35-group gates. Broader open work includes complete dtype/layout and alias semantics, higher-order/forward AD, module and optimizer state dictionaries, Python/C++ frontends, serialization, accelerators, distributed execution, compiler/export integration, data pipelines and platform packaging. The complete [blocker map](docs/runtime-progress.md#full-contract-blockers) retains all 17 gates.
+The complete 3844 public cold-build chain and its original84 AD/original36 reshape matrices have executed successfully. Current work integrates the completed scan, clone-parent and Version-dirty view semantics into the fixed 3951 candidate, completes its public reproduction, and executes the original 33 source admissions, 1,124-case F64-view gate and 35-group qualification on that same image. Broader open work includes complete dtype/layout and alias semantics, higher-order/forward AD, module and optimizer state dictionaries, Python/C++ frontends, serialization, accelerators, distributed execution, compiler/export integration, data pipelines and platform packaging. The complete [blocker map](docs/runtime-progress.md#full-contract-blockers) retains all 17 gates.
 
 The new optimizer results do not transfer the historical 35-suite qualification to their images. Canonical800 retains its own completed **35 groups / 16,365 cases**, plus the separate **1,124-case F64-view gate**. Each successor needs its own corresponding execution before that qualification can move.
 
