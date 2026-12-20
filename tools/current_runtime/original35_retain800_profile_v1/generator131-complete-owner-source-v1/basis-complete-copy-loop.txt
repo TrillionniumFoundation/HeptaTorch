@@ -1,0 +1,18 @@
+        for parent,dirs,files in os.walk(basis,followlinks=False):
+            dirs.sort();files.sort()
+            for name in dirs:
+                p=Path(parent)/name
+                need(not p.is_symlink(),"no implicit directory alias")
+            for name in files:
+                original=Path(parent)/name
+                relative=original.relative_to(basis)
+                before=identity(original)
+                pin=digest(original)
+                target=destination/relative
+                target.parent.mkdir(parents=True,exist_ok=True)
+                shutil.copy2(original,target,follow_symlinks=False)
+                need(identity(original)==before and digest(target)==pin
+                     and identity(target)[3]==before[3],"whole independent source copy "+str(relative))
+                records.append(dict(path=relative.as_posix(),original_path=str(original),
+                                    bytes=pin["bytes"],sha256=pin["sha256"],mode=before[3],
+                                    original_identity=before))
