@@ -1,0 +1,9 @@
+# Complete original31 paired build on Primary
+
+The entire rank-five view-audit source gate and both original31 cold builds completed. The source is 12,854,503 bytes / 41a6dbef4b37d58df498b299510cc48de7046b121919da03e83208aa45092398; the retained compiler aggregate is 11,713,524 bytes / 23776d1aed3f3e5a8c8a5bb0cbb8581ea094578223a7179ede0e8ba0a13753b4. All31 module placements are preserved from v2, unit03 adds one import, and the unchanged relocation budget is 31,898 of32,768 calls.
+
+Both native images are 13,639,680 bytes / e9aeb0563896bf01912041ef66cd18b2a9f02267496be52549178e5faf294603. All64 original compiler/linker processes exited0 with both EOFs, no objects were reused, and every one of the66 paired products was reread completely and matched in bytes and mode. The independent root verifier also reread all66 products and both complete build reports. All14 native limits and original1200-second phase supervision remain unchanged. The complete six original source/build reports are included without reserializing their physical identities.
+
+The earlier Primary tool session15154 was interrupted before a complete paired receipt was observed. Its output directory remains unchanged and its paired status is UNKNOWN. The fresh isolated output paired-native-v3-resume-v1 completed through the original supervisor and its full request, process streams, receipt and tool terminal are preserved here. Its source, modules and objects were independently checked; no earlier interrupted build result is reused.
+
+The separate H paired request and original launch are retained as pending records. They do not substitute for its terminal evidence. The full480 native observer and unchanged pure comparison are the next numerical gate; this packet grants complete source and cold-build admission only. Public default3844 and all17 full-subsystem gates remain unchanged.
