@@ -1,7 +1,0 @@
-# Actual fixed Wide405 unary4 reference
-
-The new four-case fixed Torch reference completed with exit0 and original strict custody/readback, under the unchanged300-second child and1200-second outer budgets and the original oracle lock. The exact original input is Wide case404, F64 [1,-0], unary opcodes12,13,14,15. Full report42048 bytes/b4d6f084 and full process receipt1202 bytes/9595ef81 are included. No native math is qualified by this packet, and no old reference was resampled.
-
-Source v2 joba021 failed with a syntax error before any math; the complete failure is retained. Source v3 joba0d2 applies only the exact lexical repair and passed all36 package members and old source inverses. Preparationa0f5 copied and rechecked all18842 original files/1750264671 bytes and the36 new files. Historical launch_unknown9fb0 was officially future-fenced; its past execution outcome remains unknown. None of those records is replayed or relabelled as a mathematical result.
-
-This compact packet contains the complete reference report, original process receipt and locator, completed source/preparation reports and raw durable tool records. The separate observed blob files, full custody output tree, complete11107088-byte copy index and all bound inputs are pending the complete physical archive. Git text copies are0644; original modes and full physical records are retained separately. The entire project remains HOLD.

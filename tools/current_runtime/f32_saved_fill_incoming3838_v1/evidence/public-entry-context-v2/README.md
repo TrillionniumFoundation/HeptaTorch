@@ -1,9 +1,0 @@
-# Stable-report context binding for the public3838 entry
-
-The public build.py remains byte-identical at16293/fae59c78eecd347c4cb831405fed10dd0834d05a7117cef6daef5a06c3a375b4. This update adds the independently checked3323-byte context-helper-v2 and selects it in candidate.json. All328 original dependency rows remain unchanged, including the complete previous3065-byte helper; the new closure has329 dependencies. Complete reversal of the added row and selected path reproduces the entire original candidate and source-lock bytes.
-
-The old helper compared complete stat_result values, including atime. An isolated real-file reproduction demonstrates that reading can change only atime/atime_ns and cause that old predicate to reject. The actual9131 attempt failed at stable actual report before launching the J worker, but did not record individual field differences; this package does not attribute its exact original failure exclusively to atime. The replacement retains dev/ino/mode/nlink/uid/gid/size/mtime_ns/ctime_ns and compares two complete byte reads. All38 J/E source files, native bodies, original counts, limits and budgets remain unchanged.
-
-Public attempt915d had materialized all332 initial Git inputs when the root explicitly cancelled it to replace the demonstrated defective dependency. Authoritative state is cancelled, exit-15, complete123 stdout bytes, zero stderr and no timeout. That attempt is not recorded as a product failure or completed execution. Its partial H tree remains at the original path; this package preserves the original launch and cancellation records and complete outer streams, not a full archive of that partial tree.
-
-A separate new public execution is required. Source-lock/CLI checks pass with the corrected closure; no runtime or numerical qualification is inferred from them.
