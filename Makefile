@@ -1503,3 +1503,6 @@ include tools/current_runtime/f32_saved_fill_incoming3838_v1/Makefile.inc
 
 # Complete fresh3844 current public build, preserving all three physical admissions.
 include tools/current_runtime/float_cumprod3844_v1/Makefile.inc
+
+# Complete tracked-leaf3924 public cold build; original current default remains3844.
+include tools/current_runtime/scan3924_portable_entry_v1/Makefile.inc
