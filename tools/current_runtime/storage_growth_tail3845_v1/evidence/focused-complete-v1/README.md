@@ -1,3 +1,0 @@
-# Complete focused component evidence
-
-The archive preserves 64 complete original files and 319,753,122 raw bytes, including both actual before/after component builds, all 430 completed v2 native frame requests and responses, and the original incomplete v1 driver run and its complete inverse. Full archive members and modes were independently read back. V1 reused a mutated VM fixture; its partial after trace remains historical and has no fabricated terminal receipt. The original 24 MiB whole-runtime release failure is preserved separately. Component success does not grant whole-runtime resource qualification.
