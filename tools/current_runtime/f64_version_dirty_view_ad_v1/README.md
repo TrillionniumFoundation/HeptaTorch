@@ -2,13 +2,23 @@
 
 This increment creates the first real backward edge for a previously unrecorded F64 view whose shared Version changed before its dense leaf base enabled gradients. The recovered projected source is 11,870,837 bytes / `9d92c0cac5bd623aec3ce4d3b829942897205ba1d8f1be5505727d394d833420`; the full aggregate is 13,011,816 bytes / `15bc4a35d24399088c61eb30e0171a82d9cbf457569a04213b5ce483348293b8`. Both complete sources were reconstructed and inverted byte for byte.
 
+## Fresh physical qualification
+
+A new, independent recovery execution has now passed all 403 frozen cases on its own freshly compiled image: 32 new Version-dirty-view cases and all 371 prior cases (260 frontend/leaf/shape, 52 F64 lifecycle, 16 strided, 9 binary, 8 permutation, 22 scan lifecycle, and 4 frozen reconstructed F64 controls). All test sources, assertions, and the independent 32-case expectation matrix are unchanged. The native image is 13,783,040 bytes / `5d25cb752a79546922214610374bc25e43c2cc57b12ab6560735f56898efb19b`. All 32 compiler/linker processes exited successfully under the original 120/1200-second limits; no object reuse was used.
+
+The C parent runtime/full aggregate, all 31 units, parser, and manifest were restored byte for byte. A new C admission report explicitly records that the old C report itself was not restored. The successor source admission is 30,970 bytes / `25b50cf2f6adc165361b8f7bfd84b6dadd2a99230e9040430e88dde1d682d942`. The fresh combined report is 10,412 bytes / `f0c3ef284c53b8f94572c52de27efb8274382e4766c94a8af2be3ebcbfc01413`.
+
+Twelve complete stage archives contain the new parent admission, successor admission, cold build, combined execution, and all eight per-suite executions. Every archive member, mode, byte count, hash, and population was reread before publication. Archive member occurrences overlap where the combined archive also retains the per-suite raw outputs. They are not additional tests. `verify_physical_archives.py --repository <checkout>` checks every published file and decodes and verifies every complete original archive without executing native code.
+
+This new physical result does not change the unknown outcome of the old 371-case process. The historical 32-case terminal observations and missing-custody disclosure below remain separate. The equal image hash alone is not used to transfer any physical qualification.
+
 ## Evidence status after the executor restart
 
 The original cold build completed all 32 compiler/linker processes. The resulting image `5d25cb752a79546922214610374bc25e43c2cc57b12ab6560735f56898efb19b` completed the frozen new matrix with 32/32 PASS. Complete cached terminal SDK observations are preserved under `evidence/primary-offline-cached-v1`.
 
 The executor then restarted and cleared `/run`. The full original image, source-admission report, raw process frames, and archives for that physical run were lost. The subsequently launched 371-case old regression run has an unknown outcome: its terminal report was never retrieved. Cached terminal observations are not complete physical custody. This package does not claim those 371 cases passed, does not replay the unknown run, and transfers no old physical qualification to a new execution.
 
-The HIA source, source preparer, 32-case checker, and independent expected matrix were recovered with their recorded exact hashes. `recover_source.py` is a new recovery tool, not the lost original generator. It requires both complete target source hashes before writing its delta. Fresh source admission, native compilation, and numerical execution need their own physical identities and complete evidence.
+The HIA source, source preparer, 32-case checker, and independent expected matrix were recovered with their recorded exact hashes. `recover_source.py` is a new recovery tool, not the lost original generator. It requires both complete target source hashes before writing its delta. Fresh source admission, native compilation, and numerical execution require their own physical identities and complete evidence; the new qualification above supplies those records separately.
 
 ## Source changes and boundaries
 
