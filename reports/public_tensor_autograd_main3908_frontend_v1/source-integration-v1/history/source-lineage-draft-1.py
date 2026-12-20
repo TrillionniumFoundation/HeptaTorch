@@ -1,0 +1,185 @@
+"""Bind the complete historical Autograd lineage to the fixed main3908 core."""
+import ast
+import re
+
+
+def transform(c, parent, current, edits, label):
+    forward = parent
+    for edit in edits:
+        at, before, after = edit["offset"], edit["before"], edit["after"]
+        c.need(type(at) is int and at >= 0 and forward[at:at + len(before)] == before,
+               "exact forward coordinate: " + label)
+        forward = forward[:at] + after + forward[at + len(before):]
+    inverse = current
+    for edit in reversed(edits):
+        at, before, after = edit["offset"], edit["before"], edit["after"]
+        c.need(inverse[at:at + len(after)] == after, "exact inverse coordinate: " + label)
+        inverse = inverse[:at] + before + inverse[at + len(after):]
+    c.need(forward == current and inverse == parent, "complete two-way source transform: " + label)
+
+
+def methods(c, raw, name):
+    tree = ast.parse(raw)
+    node = next(item for item in tree.body if isinstance(item, ast.ClassDef) and item.name == name)
+    rows, counts = {}, {}
+    for item in node.body:
+        if isinstance(item, ast.FunctionDef):
+            ordinal = counts.get(item.name, 0)
+            counts[item.name] = ordinal + 1
+            rows[(item.name, ordinal)] = ast.get_source_segment(raw, item)
+    c.need(bool(rows), "complete class methods: " + name)
+    return node, rows
+
+
+def bind(c, root, package, contract, current_abi, current_api, current_spec):
+    namespace = root / "tools/public_tensor_autograd_main3908_frontend_v1"
+    complete_raw = c.whole(namespace / "source-derivations.json", contract["source_derivations"])[0]
+    record = c.decode(complete_raw)
+    c.need(record["schema"] == "heptatorch.public.autograd.main3908-complete-lineage.v1",
+           "explicit historical source and current binding schema")
+    parent_raw = record["complete_parent_source_derivations"].encode("utf-8")
+    c.need(c.identity(parent_raw) == record["parent_source_derivations_identity"],
+           "whole corrected parent source-derivations bytes")
+    parent = c.decode(parent_raw)
+    integration = record["current3908_integration"]
+    c.need(len(parent["complete_file_derivations"]) == 21
+           and set(integration["complete_file_rebindings"]) == set(parent["complete_file_derivations"]),
+           "all twenty-one original source derivations remain present")
+    for path, old in parent["complete_file_derivations"].items():
+        row = integration["complete_file_rebindings"][path]
+        c.need(row["complete_parent"] == old["complete_current"]
+               and row["parent_identity"] == old["current_identity"],
+               "new source binding starts from the whole exact historical result: " + path)
+        transform(c, row["complete_parent"], row["complete_current"], row["complete_edits"], path)
+        c.need(c.identity(row["complete_parent"].encode("utf-8")) == row["parent_identity"]
+               and c.identity(row["complete_current"].encode("utf-8")) == row["current_identity"]
+               and c.whole(root / row["path"], row["current_identity"])[0]
+                    == row["complete_current"].encode("utf-8"),
+               "whole current production source and original before-image: " + path)
+    core = c.decode(c.whole(namespace / "package-derivations.json")[0])
+    original_api = core["complete_original_API"]
+    original_profile = core["complete_original_profile"]
+    original_abi_raw = core["complete_parent_ABI"].encode("utf-8")
+    original_abi = c.decode(original_abi_raw)
+    current_profile = c.whole(package / "heptatorch/profiles/tensor_f32_autograd_main3908_v1.json")[0]
+    c.need(current_api == core["complete_current_API"].encode("utf-8")
+           and c.identity(current_api) == core["current_API_identity"]
+           and c.identity(original_api.encode("utf-8")) == core["original_API_identity"]
+           and current_profile == core["complete_current_profile"].encode("utf-8")
+           and c.identity(current_profile) == core["current_profile_identity"]
+           and c.identity(original_profile.encode("utf-8")) == core["original_profile_identity"]
+           and c.identity(original_abi_raw) == current_abi["parent_complete_ABI_identity"],
+           "entire frozen old and current Runtime, profiles and ABI")
+    transform(c, original_api, current_api.decode("utf-8"), core["complete_API_edits"],
+              "fixed core Runtime six edits")
+    c.need(len(core["complete_API_edits"]) == 6
+           and current_abi["source"] == contract["source"]
+           and current_abi["Owner"] == original_abi["Owner"] == contract["Owner"],
+           "fixed core source and unchanged complete Owner")
+    original_tensor, original_tensor_methods = methods(c, original_api, "Tensor")
+    current_tensor, current_tensor_methods = methods(c, current_api.decode("utf-8"), "Tensor")
+    c.need(ast.get_source_segment(original_api, original_tensor) ==
+               ast.get_source_segment(current_api.decode("utf-8"), current_tensor)
+           and original_tensor_methods == current_tensor_methods,
+           "whole original Tensor class remains byte-identical")
+    unused, old_runtime_methods = methods(c, original_api, "Runtime")
+    unused, new_runtime_methods = methods(c, current_api.decode("utf-8"), "Runtime")
+    c.need(set(old_runtime_methods) == set(new_runtime_methods)
+           and {key for key in old_runtime_methods if old_runtime_methods[key] != new_runtime_methods[key]}
+               == {("_load", 0), ("_save", 0)},
+           "only native admission and the saved profile literal change")
+    c.need(old_runtime_methods[("_save", 0)].replace('profile="main3777-f32-autograd-v1"',
+               'profile="main3908-f32-autograd-v1"') == new_runtime_methods[("_save", 0)]
+           and new_runtime_methods[("_load", 0)] == core["complete_new_autograd3908_admission_method"],
+           "entire saved report method and complete new admission method")
+    historical_runtime_path = "tools/public_tensor_autograd_frontend_v1/package/heptatorch/tensors.py"
+    historical_profile_path = "tools/public_tensor_autograd_frontend_v1/package/heptatorch/profiles/tensor_f32_autograd_main3777_v1.json"
+    c.need(parent["complete_file_derivations"][historical_runtime_path]["complete_current"] == original_api
+           and parent["complete_file_derivations"][historical_profile_path]["complete_current"] == original_profile
+           and parent["complete_current_profile"] == original_profile,
+           "core before-images are exactly the corrected full historical lineage")
+    old_rows = {row["name"]: row for row in original_abi["complete_selected_functions"]}
+    new_rows = {row["name"]: row for row in current_abi["complete_selected_functions"]}
+    binding = current_abi["current3908_rebinding"]
+    c.need(len(old_rows) == len(original_abi["complete_selected_functions"]) == 204
+           and len(new_rows) == len(current_abi["complete_selected_functions"]) == 221
+           and set(old_rows) <= set(new_rows)
+           and all(new_rows[name]["ABI"] == row["ABI"] for name, row in old_rows.items())
+           and binding["source"] == contract["source"] and binding["native"] == contract["native"]
+           and binding["parent_source"] == original_abi["source"]
+           and binding["parent_ABI"] == c.identity(original_abi_raw),
+           "complete current names and all204 original typed interfaces")
+    unchanged = [name for name, row in old_rows.items() if row["body"] == new_rows[name]["body"]]
+    forwarded = {row["name"]: row for row in binding["complete_forwarder_target_inverse"]}
+    forwarders = {row["name"]: row for row in binding["exact_transparent_forwarders"]}
+    c.need(len(unchanged) == 172 and len(forwarded) == 31 and len(forwarders) == 13
+           and set(unchanged) | set(forwarded) | {"entry"} == set(old_rows)
+           and not set(unchanged) & set(forwarded),
+           "exact172 unchanged plus31 transparent-call substitutions and one entry")
+    for name, row in forwarders.items():
+        expected = ("fn " + name + "(v0:mutbuf,v1:u64) -> (u64) effects(read,write,trap) entry(b0)\n"
+                    "block b0(v0:mutbuf,v1:u64)\n"
+                    "  v2:u64 = call(v0,v1) {\"function\":\"getw\"}\n"
+                    "  ret(v2)\nend\n")
+        c.need(new_rows[name]["body"] == expected
+               and c.identity(expected.encode("ascii")) == {key: row[key] for key in ("bytes", "sha256")}
+               and new_rows[name]["callees"] == ["getw"], "whole exact forwarding body: " + name)
+    sites = 0
+    for name, row in forwarded.items():
+        body = new_rows[name]["body"]
+        c.need(row["original_identity"] == c.identity(old_rows[name]["body"].encode("ascii"))
+               and row["current_identity"] == c.identity(body.encode("ascii")),
+               "whole before/after HIA source for " + name)
+        matches = list(re.finditer(r'\{"function":"(main3884calls_getw_[0-9]+)"\}', body))
+        c.need([dict(offset=m.start(1), forwarder=m.group(1)) for m in matches] == row["replacements"],
+               "all and only complete forwarding call-target coordinates: " + name)
+        restored = body
+        for match in reversed(matches):
+            c.need(match.group(1) in forwarders, "known complete transparent getw forwarding body")
+            restored = restored[:match.start(1)] + "getw" + restored[match.end(1):]
+        c.need(restored == old_rows[name]["body"], "whole original HIA body recovered: " + name)
+        sites += len(matches)
+    c.need(sites == 326 and new_rows["getw"]["body"] == old_rows["getw"]["body"],
+           "all326 exact substitutions reach unchanged getw")
+    wrappers = [
+        ("entry", "adam_scalar67_previous_entry", "adam_scalar67_versioned_entry", 3978420459511174216),
+        ("adam_scalar67_previous_entry", "adam_scalar66_previous_entry", "adam_scalar66_versioned_entry", 3906362865473246280),
+        ("adam_scalar66_previous_entry", "adam_scalar65_previous_entry", "adam_scalar65_versioned_entry", 3834305271435318344),
+        ("adam_scalar65_previous_entry", "adam_scalar64_previous_entry", "adam_scalar64_versioned_entry", 3762247677397390408)]
+    normal_magic = int.from_bytes(b"HTORCH03", "little")
+    for name, previous, selected, magic in wrappers:
+        body = new_rows[name]["body"]
+        c.need(magic != normal_magic and '{"value":' + str(magic) + '}' in body
+               and new_rows[name]["callees"] == ["getr", selected, previous]
+               and body.count('{"function":"' + previous + '"}') == 1
+               and body.count('{"function":"' + selected + '"}') == 1,
+               "exact non-HTORCH03 dispatch and its normal fallback: " + name)
+        if name == "adam_scalar65_previous_entry":
+            c.need("  branch v15 wide(v8,v9,v10,v11) old(v8,v9,v10,v11)\n" in body
+                   and body.endswith('block old(v21:readbuf,v22:mutbuf,v23:mutbuf,v24:mutbuf)\n'
+                       '  v25:u32 = call(v21,v22,v23,v24) {"function":"adam_scalar64_previous_entry"}\n'
+                       '  ret(v25)\nend\n'), "complete original fourth fallback block")
+        else:
+            c.need("  branch p14 selected(p7,p8,p9,p10) previous(p7,p8,p9,p10)\n" in body
+                   and body.endswith('block previous(p20:readbuf,p21:mutbuf,p22:mutbuf,p23:mutbuf)\n'
+                       '  p24:u32 = call(p20,p21,p22,p23) {"function":"' + previous + '"}\n'
+                       '  ret(p24)\nend\n'), "complete exact fallback block: " + name)
+    terminal = new_rows["adam_scalar64_previous_entry"]["body"]
+    c.need(terminal.replace("fn adam_scalar64_previous_entry(", "fn entry(", 1) == old_rows["entry"]["body"],
+           "entire original HTORCH03 entry after the four bounded dispatch wrappers")
+    c.need(current_abi["canonical_matmul_route"] == original_abi["canonical_matmul_route"]
+           and binding["parent_canonical_matmul_route_retained"] is True
+           and binding["complete_transitive_HIA_closure_reproved"] is False,
+           "historical route identity remains separate from current body rebinding")
+    route = original_abi["canonical_matmul_route"]
+    for caller, callee in route["complete_direct_edges"]:
+        c.need(callee in new_rows[caller]["callees"], "retained route edge in current source: " + caller)
+    c.need(original_abi["complete_support_module"] == current_abi["complete_support_module"],
+           "complete original Owner source is unchanged")
+    return dict(parent=parent, integration=integration, original_api=original_api,
+        original_profile=original_profile, original_abi=original_abi,
+        admission=dict(original_interfaces=204, current_interfaces=221,
+            whole_bodies_equal=172, exact_forwarded_bodies=31, exact_forwarded_calls=326,
+            whole_forwarders=13, dispatch_wrappers=4, whole_original_entry_recovered=True,
+            historical_route_retained=True, complete_transitive_closure_reproved=False,
+            actual_HIA_executed=False, actual_Tensor_executed=False))
