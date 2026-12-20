@@ -1,0 +1,197 @@
+{
+  "added": [
+    "Tensor.permute",
+    "Tensor.reshape",
+    "Tensor.squeeze",
+    "Tensor.unsqueeze",
+    "_axis",
+    "_reshape_shape"
+  ],
+  "after": {
+    "bytes": 29831,
+    "sha256": "a756e6f4630929a1614a0e123483e97a33945d1ec2734c905f89ab0e97e35429"
+  },
+  "before": {
+    "bytes": 24411,
+    "sha256": "5ef05ff3968a37cd008ece8728817017fca95e66b7e9d15408cadfb0922eeb58"
+  },
+  "changed_existing": [
+    "Tensor.view"
+  ],
+  "edits": [
+    {
+      "after": [
+        "\n",
+        "\n",
+        "def _reshape_shape(shape):\n",
+        "    \"\"\"Validate the signed shape sent to native shape inference.\"\"\"\n",
+        "    if len(shape) == 1 and isinstance(shape[0], (tuple, list)):\n",
+        "        shape = shape[0]\n",
+        "    shape = tuple(_integer(x, \"dimension\") for x in shape)\n",
+        "    if len(shape) > 4 or any(x < -1 or x > 262144 for x in shape):\n",
+        "        raise ValueError(\"native reshape has rank 0..4 and dimensions -1..262144\")\n",
+        "    if shape.count(-1) > 1:\n",
+        "        raise ValueError(\"only one reshape dimension may be inferred\")\n",
+        "    if math.prod(x for x in shape if x != -1) > 16777216:\n",
+        "        raise ValueError(\"native Tensor exceeds the element bound\")\n",
+        "    return shape\n",
+        "\n",
+        "\n",
+        "def _axis(dim, rank, *, insertion=False, scalar=False):\n",
+        "    dim = _integer(dim, \"dim\")\n",
+        "    bound = rank + 1 if insertion else max(rank, int(scalar))\n",
+        "    if not -bound <= dim < bound:\n",
+        "        raise IndexError(\"dimension is outside the Tensor rank\")\n",
+        "    return dim + bound if dim < 0 else dim\n"
+      ],
+      "after_range": [
+        58,
+        80
+      ],
+      "before": [],
+      "before_range": [
+        58,
+        58
+      ],
+      "range_unit": "line"
+    },
+    {
+      "after": [
+        "    def permute(self, *dims):\n",
+        "        \"\"\"Return a native Storage alias with the axes in the requested order.\"\"\"\n",
+        "        if len(dims) == 1 and isinstance(dims[0], (tuple, list)):\n",
+        "            dims = dims[0]\n",
+        "        dims = tuple(_integer(x, \"dimension\") for x in dims)\n",
+        "        if len(dims) > 64:\n",
+        "            raise ValueError(\"a native permutation has at most 64 axes\")\n",
+        "        with self._session._gate:\n",
+        "            handle = self._session._handle(self)\n",
+        "            meta = self.metadata()\n",
+        "            rank = len(meta.shape)\n",
+        "            if len(dims) != rank:\n",
+        "                raise ValueError(\"permute requires one dimension per Tensor axis\")\n",
+        "            axes = tuple(_axis(x, rank) for x in dims)\n",
+        "            if len(set(axes)) != rank:\n",
+        "                raise ValueError(\"permute dimensions must be unique\")\n",
+        "            payload = Payload(struct.pack(\"<\" + str(rank) + \"q\", *axes))\n",
+        "            command = ((116, handle, rank, payload if rank else 0)\n",
+        "                       if meta.dtype is float32 and not self._rankn\n",
+        "                       else (159, 1, 2, handle, payload, rank))\n",
+        "            return self._session._wrap(self._session.native.command(*command), rankn=self._rankn)\n",
+        "\n",
+        "    def unsqueeze(self, dim):\n",
+        "        \"\"\"Insert a singleton dimension while preserving native Storage ownership.\"\"\"\n",
+        "        dim = _integer(dim, \"dim\")\n",
+        "        with self._session._gate:\n",
+        "            handle = self._session._handle(self)\n",
+        "            meta = self.metadata()\n",
+        "            rank = len(meta.shape)\n",
+        "            axis = _axis(dim, rank, insertion=True)\n",
+        "            if rank == 64:\n",
+        "                raise ValueError(\"unsqueeze would exceed native rank 64\")\n",
+        "            if meta.dtype is float32 and not self._rankn and rank < 4:\n",
+        "                stride = meta.shape[axis] * meta.strides[axis] if axis < rank else 1\n",
+        "                return self.as_strided(meta.shape[:axis] + (1,) + meta.shape[axis:],\n",
+        "                                       meta.strides[:axis] + (stride,) + meta.strides[axis:])\n",
+        "            return self._session._wrap(self._session.native.command(\n",
+        "                161, 1, 1, handle, axis), rankn=self._rankn or rank == 4)\n",
+        "\n",
+        "    def squeeze(self, dim=None):\n",
+        "        \"\"\"Remove selected singleton dimensions through native view commands.\"\"\"\n",
+        "        if dim is None:\n",
+        "            dims = None\n",
+        "        elif isinstance(dim, (tuple, list)):\n",
+        "            dims = tuple(_integer(x, \"dimension\") for x in dim)\n",
+        "        else:\n",
+        "            dims = (_integer(dim, \"dimension\"),)\n",
+        "        if dims is not None and len(dims) > 64:\n",
+        "            raise ValueError(\"a native squeeze selects at most 64 axes\")\n",
+        "        with self._session._gate:\n",
+        "            handle = self._session._handle(self)\n",
+        "            meta = self.metadata()\n",
+        "            rank = len(meta.shape)\n",
+        "            axes = tuple(range(rank)) if dims is None else tuple(\n",
+        "                _axis(x, rank, scalar=True) for x in dims)\n",
+        "            if len(set(axes)) != len(axes):\n",
+        "                raise ValueError(\"squeeze dimensions must be unique\")\n",
+        "            selected = set(axes)\n",
+        "            if meta.dtype is float32 and not self._rankn:\n",
+        "                kept = [(size, stride) for axis, (size, stride)\n",
+        "                        in enumerate(zip(meta.shape, meta.strides))\n",
+        "                        if axis not in selected or size != 1]\n",
+        "                return self.as_strided(tuple(size for size, stride in kept),\n",
+        "                                       tuple(stride for size, stride in kept))\n",
+        "            # Scalar dimensions -1/0 denote the unchanged scalar view.\n",
+        "            if not rank or dims is None:\n",
+        "                command = (161, 1, 2, handle)\n",
+        "            elif len(axes) == 1:\n",
+        "                command = (161, 1, 3, handle, axes[0])\n",
+        "            else:\n",
+        "                payload = Payload(struct.pack(\"<\" + str(len(axes)) + \"q\", *axes))\n",
+        "                command = (161, 1, 4, handle, payload, len(axes))\n",
+        "            return self._session._wrap(self._session.native.command(*command), rankn=self._rankn)\n",
+        "\n"
+      ],
+      "after_range": [
+        585,
+        659
+      ],
+      "before": [],
+      "before_range": [
+        563,
+        563
+      ],
+      "range_unit": "line"
+    },
+    {
+      "after": [
+        "        shape = _reshape_shape(shape)\n",
+        "        with self._session._gate:\n",
+        "            if -1 in shape:\n",
+        "                data = struct.pack(\"<5q\", len(shape), *(shape + (0,) * (4 - len(shape))))\n",
+        "                return self._session._wrap(self._session.native.command(\n",
+        "                    112, self._session._handle(self), Payload(data), len(data)))\n",
+        "            return self._session._wrap(self._session.native.command(\n",
+        "                17, self._session._handle(self), len(shape), *(shape + (0,) * (4 - len(shape)))))\n",
+        "\n",
+        "    def reshape(self, *shape):\n",
+        "        \"\"\"Use native shape inference, aliasing, or a native contiguous copy.\"\"\"\n",
+        "        shape = _reshape_shape(shape)\n",
+        "        data = struct.pack(\"<5q\", len(shape), *(shape + (0,) * (4 - len(shape))))\n"
+      ],
+      "after_range": [
+        666,
+        679
+      ],
+      "before": [
+        "        if len(shape) == 1 and isinstance(shape[0], (tuple, list)):\n",
+        "            shape = shape[0]\n",
+        "        shape = _shape(shape, max_rank=4)\n"
+      ],
+      "before_range": [
+        570,
+        573
+      ],
+      "range_unit": "line"
+    },
+    {
+      "after": [
+        "                113, self._session._handle(self), Payload(data), len(data)))\n"
+      ],
+      "after_range": [
+        681,
+        682
+      ],
+      "before": [
+        "                17, self._session._handle(self), len(shape), *(shape + (0,) * (4 - len(shape)))))\n"
+      ],
+      "before_range": [
+        575,
+        576
+      ],
+      "range_unit": "line"
+    }
+  ],
+  "full_byte_inverse_verified": true,
+  "untouched_functions": 82
+}
