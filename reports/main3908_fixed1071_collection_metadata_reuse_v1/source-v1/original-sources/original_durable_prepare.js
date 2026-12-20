@@ -1,0 +1,32 @@
+async function prepareFixed1071DurableBatchSource(input,readWholeSource){
+"use strict";
+const FIXED={"profile":{"blob_sha":"e3f661d95cc6b14c66d0f4ad436babbf91dadc1f","bytes":5061,"sha256":"300cc424b90388ea3d3d60ac8164aae7ce627b1de1be712703ae0df73388857b"},"utilities":{"identity":{"blob_sha":"b941e0e007540b1c2e7e4badf2867f0d30449de3","bytes":2494,"sha256":"df6157fb5c58533df8e1d3212c5b3d78f74c41ca80e0397bb9f048e261906565"},"utf8":{"blob_sha":"0818d7a67e16fccc0c25aef21639e698082bfe11","bytes":2921,"sha256":"8830a593b9653d7ff48192fcb965198ee317c3e116be7ba8a8d09e62b28416eb"},"git":{"blob_sha":"b571c825e9933f2685f82dd4f7dc8ef97f3e4c90","bytes":1648,"sha256":"2e38f1044a2fb2a2a88cef9695183afdfb75672fe69df4396ffbc19372de3914"},"json":{"blob_sha":"851945886d191bd33ef28657c50041462abdf29b","bytes":2852,"sha256":"92b2851d6a877f5e55fd29c3b85531446cebe5f1f46e0d0dc649788be73f7212"}}};
+const checked=[],cache=new Map(),sources={};
+function need(v,s){if(!v)throw Error("fixed1071 durable-batch SOURCE: "+s);}
+const bare=p=>({blob_sha:p.blob_sha,bytes:p.bytes,sha256:p.sha256}),same=(a,b)=>a&&b&&a.blob_sha===b.blob_sha&&a.bytes===b.bytes&&a.sha256===b.sha256;
+need(input&&input.schema==="heptatorch.Root.fixed1071.durable-batch-source-input.v1"&&typeof readWholeSource==="function","exact source input/read interface");
+need(same(input.complete_profile,FIXED.profile),"fixed complete source profile");
+need(input.batch_source_publication===null||/^[0-9a-f]{40}$/.test(input.batch_source_publication),"pending null or actual new SOURCE publication");
+for(const k of ["actual_GO","actual_START","actual_invocation","original_logs","payloads"])need(input[k]===null,"SOURCE input has no actual capability "+k);
+need(Object.keys(input.complete_utilities).sort().join(",")==="git,identity,json,utf8","exact original four utility roles");
+for(const k of ["identity","utf8","git","json"]){need(same(input.complete_utilities[k],FIXED.utilities[k]),"exact original utility "+k);sources[k]=await readWholeSource(FIXED.utilities[k],"original-utility/"+k);need(typeof sources[k]==="string"&&sources[k].length===FIXED.utilities[k].bytes,"whole ASCII bootstrap source");}
+const U=new Function(sources.identity)(),T=new Function(sources.utf8+";return createStrictUtf8();")(),G=new Function(sources.git+";return createReceiptGitBlobIdentity;")()(T),J=new Function(sources.json)();
+function verify(raw,p,role){need(typeof raw==="string","whole source text "+role);const i=U.identity(raw);need(i.bytes===p.bytes&&i.sha256===p.sha256&&G.gitBlob(T.encode(raw))===p.blob_sha,"entire source bytes SHA Git "+role);checked.push({role,complete_source:bare(p)});cache.set(p.blob_sha,raw);return raw;}
+for(const k of ["identity","utf8","git","json"])verify(sources[k],FIXED.utilities[k],"original-utility/"+k);
+async function get(p,role){if(cache.has(p.blob_sha)){const raw=cache.get(p.blob_sha);need(same({blob_sha:G.gitBlob(T.encode(raw)),...U.identity(raw)},p),"same complete pin on source reuse");return raw;}return verify(await readWholeSource(p,role),p,role);}
+const rawProfile=await get(FIXED.profile,"new-profile"),parsed=J(rawProfile),profile=parsed.value;
+need(parsed.stats.complete_parse&&parsed.stats.duplicate_keys_rejected&&parsed.stats.all_unsafe_numeric_lexemes_preserved,"whole strict profile");
+need(profile.schema==="heptatorch.Root.fixed1071.durable-batch-profile.v1"&&profile.actual_execution_enabled===false&&profile.actual_GO===null&&profile.actual_START===null&&profile.actual_invocations===0,"disabled SOURCE profile");
+for(const [name,p]of Object.entries(profile.complete_original_sources))sources[name]=await get(p,"original-source/"+name);
+sources.program=await get(profile.complete_program,"new-durable-batch-program");
+const oldProfile=J(sources.original_profile).value;
+need(oldProfile.original_sources.plan_admission.blob_sha==="2b1ce2780ec33afa9461383268c72f617d3d3ccf"&&oldProfile.original_sources.collection_join.blob_sha==="b82ced78b5193990e2da7adbb62155def6b3adfe"&&oldProfile.original_sources.window.blob_sha==="40c74ffcc79090a28d88455c73cb85b886363715","original Plan Join Window exact");
+const oldInput={schema:"heptatorch.main3908.fixed1071.collection-convergence-source-input.v1",complete_profile:profile.complete_original_sources.original_profile,complete_utilities:oldProfile.utilities,source_publication:profile.original_source_publication,original_logs:null,payloads:null,execution_start:null,actual_invocation:null};
+const oldPrepare=new Function(sources.original_prepare+";return prepareMain3908Fixed1071PreservedCollection;")();
+const prepared=await oldPrepare(oldInput,async(p,role)=>{need(cache.has(p.blob_sha),"original source already fully verified "+role);const raw=cache.get(p.blob_sha);need(same({blob_sha:G.gitBlob(T.encode(raw)),...U.identity(raw)},p),"original exact cached source");return raw;});
+need(prepared.source_receipt.original_Plan_admit_calls===0&&prepared.source_receipt.original_CollectionJoin_calls===0&&prepared.source_receipt.window_calls===0,"original prepare invoked no metadata admission or Join");
+const C=new Function(sources.original_envelope+";return createDptrMetadataCaptureCodec;")()(U,J),Capture=new Function(sources.Error_aware_capture+";return createFixed1071RootErrorAwareCapture;")(),Make=new Function(sources.program+";return createFixed1071DurableBatchInvoker;")(),core=Make(U,T,G,C,Capture,{complete_program:profile.complete_program});
+const result={schema:"heptatorch.Root.fixed1071.durable-batch-prepared-SOURCE.v1",status:"PASS_EXACT_SOURCE_BINDINGS_ACTUAL_HOLD",complete_input_identity:{blob_sha:G.gitBlob(T.encode(JSON.stringify(input)+"\n")),...U.identity(JSON.stringify(input)+"\n")},complete_profile:bare(FIXED.profile),complete_sources:checked,complete_original_prepared_source:prepared.source_receipt,requirements:core.requirements(),original_Plan_admit_calls:0,original_CollectionJoin_calls:0,original_Window_calls:0,actual_tool_calls:0,actual_payload_or_log_reads:0,actual_STARTs:0,actual_decoders:0,refs_written:false,whole_project_status:"HOLD"};
+async function runActual(scope,blobTools,state,onCheckpoint){need(input.batch_source_publication!==null&&scope.batch_source_publication===input.batch_source_publication,"actual published new SOURCE required");return core.invoke(prepared,blobTools,state,scope,onCheckpoint);}
+return Object.freeze({source_receipt:result,requirements:core.requirements,runActual,snapshot:core.snapshot,originalThrown:core.originalThrown,originalReturned:core.originalReturned});
+}
