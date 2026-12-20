@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "from pathlib import Path\nimport hashlib,json,os,runpy,stat,sys\ndef need(v,m):\n if not v:raise ValueError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef ident(s):return[s.st_dev,s.st_ino,s.st_mode,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns]\ndef read(p,want):\n s=p.lstat();need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and not p.is_symlink(),\"ordinary complete original\")\n b=p.read_bytes();need(ident(s)==ident(p.lstat()) and pin(b)==want,\"whole unchanged original\");return b\nroot=Path(\"/tmp/HeptaTorch-scan3924-f64-audit-tail-H-v1\");old=Path(\"/tmp/HeptaTorch-scan3924-native-H-v2\")\ncarry=Path(\"/tmp/HeptaTorch-scan3924-complete31-carry-H-v1/actual/partition\")\nwanted=dict(bytes=11711768,sha256=\"c1419a962f49451cbe6ed3351fb139344ca159454fe7ec8b742c7969331b6424\")\nfirst=old/\"paired-native-v3/native-first\";second=old/\"paired-native-v3/native-second\"\nraw=read(first/\"runtime.hepta\",wanted);need(read(second/\"runtime.hepta\",wanted)==raw,\"both original cold compiler aggregates identical\")\nfor directory,expected in[(first,dict(bytes=48230,sha256=\"e08652c175012f3638fdb0ea8d29c33dffc53ce97a394c820feb7723a164355c\")),(second,dict(bytes=48222,sha256=\"3e311659153b0f47253280c01db3b317606f4810b47f28686930c48976197bf2\"))]:\n report=json.loads(read(directory/\"build.json\",expected));need(report[\"status\"]==\"PASS_NATIVE_BUILD_ONLY\" and report[\"source_sha256\"]==wanted[\"sha256\"] and report[\"native_sha256\"]==\"b47e9aac4c797c3f4a7218b25309127dba97b022166eb1dd83ddd6275ad73315\",\"both exact original source bindings\")\ntargets=[old/\"reachable/aggregate.hepta\",carry/\"runtime.hepta\",old/\"original-partition/runtime.hepta\"]\nfor partition in[carry,old/\"original-partition\"]:\n record=json.loads((partition/\"manifest.json\").read_bytes())[\"runtime\"]\n need(record[\"path\"]==\"runtime.hepta\" and record[\"sha256\"]==wanted[\"sha256\"] and record[\"functions\"]==3720,\"exact existing partition manifest source binding\")\nfor target in targets:need(not target.exists() and not target.is_symlink() and target.parent.is_dir(),\"restore only explicit missing original aggregate\")\nos.umask(0o022);rows=[]\nfor target in targets:\n with target.open(\"xb\")as f:f.write(raw)\n need(target.read_bytes()==raw and stat.S_IMODE(target.stat().st_mode)==0o644,\"whole restored source bytes and mode\")\n rows.append(dict(path=str(target),content=wanted,new_physical=ident(target.stat()),historical_physical_identity_transferred=False))\nneed(read(first/\"runtime.hepta\",wanted)==raw and read(second/\"runtime.hepta\",wanted)==raw,\"whole donor aggregates remain unchanged\")\nrecord=dict(schema=\"heptatorch.scan3924.exact-missing-derived-source-restoration.v3\",status=\"PASS_THREE_EXACT_ORIGINAL_DERIVED_SOURCES_RESTORED\",donors=[str(first/\"runtime.hepta\"),str(second/\"runtime.hepta\")],restored=rows,previous_native_qualification_transferred=False,native_executed=False)\nwith(root/\"missing-original-projection-restoration-v3.json\").open(\"x\")as f:json.dump(record,f,sort_keys=True,indent=2);f.write(\"\\n\")\nprint(json.dumps(record,sort_keys=True),flush=True)\nsys.argv=[str(root/\"source/check.py\"),\"--source-lock-sha256\",\"ed938599e9191f088b9757eec55ec75722e497fa99d57ba11ec37bf32dd80ce7\",\"--prepare\",\"--output\",str(root/\"prepared-source-v3.json\")]\nrunpy.run_path(str(root/\"source/check.py\"),run_name=\"__main__\")\n"
+    ],
+    "created_unix_ms": 1797724692166,
+    "cwd": "/tmp",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a290bddec6-774e-a259",
+    "idempotency_key": "heptatorch-root-scan3924-audit-tail-dual-cold-original-source-restore-v3",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a290bddec6-774e-a259",
+    "request_digest": "eb44f034a05aeccbb2fedfc2789a9562699a51bf14f1549211da141123773e3a",
+    "request_fingerprint": 16952939006148668619,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a290bddec6-774e-a259"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a290bddec6-774e-a259"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
