@@ -1,9 +1,0 @@
-# Independent review of the F64 scan leaf-view audit tail
-
-The complete 5,363-byte original and 6,396-byte successor differ by one declared insertion around the old genuine_leaf_view block. Forward and reverse byte reconstruction passed. The 4,831-byte earlier audit prefix and 468-byte original legacy body and tail remain unchanged. All 54 combinations of predecessor validity and exact/non-exact validator returns retain old acceptance; the only new accepting branch requires view_state==1 and requires_grad==1.
-
-The full 12,852,747-byte e622 aggregate was read and checked locally. Its 3,924 function declarations and 180 selected complete bodies agree with the recorded hashes. The complete scanad3845_view_state call closure has 174 functions and no missing callee. The report retains its one potential write path, tversion to terror to putw on an invalid Version; this is not a blanket assertion that every malformed-state path is read-only. No validator has been replaced with a constant, and all existing lifetime, storage, geometry, version, gradient-binding and earlier audit checks remain.
-
-No additional mathematical change or concrete source blocker was found in this narrow successor. This is source review, not runtime qualification. The exact previous 480 results remain FAIL due to 16 audit53 refusals despite all 83,664 fields comparing exactly. New paired native and full unchanged 480 validation remain required. Desktop9e83 remains UNKNOWN.
-
-The full old-tail diagnosis is frozen at6468cc320ccc781910892e32a4f1ae3620b6fb0c. Complete original Primary records are frozen at64a8312d086e2f6471aecc88676968fa540bf186. The full 174-function closure was read from the exact aggregate; this review freezes its identity list and selected target bodies, not a replacement copy of the entire predecessor source.
