@@ -131,6 +131,7 @@ def check(args):
            and b"(2, 3, left._handle, right._handle)" in api
            and b"(3, 5, value._handle)" in api
            and b"(3, 6, value._handle)" in api
+           and b"(3, 26, value._handle)" in api
            and b"(41, handle)" in api and b"(39, value._handle, start, amount)" in api
            and b"(4, 7, value._handle)" in api
            and b"(57, value._handle, seed, int(retain_graph))" in api
@@ -151,9 +152,9 @@ def check(args):
            "all original baseline numerical and native refusal objects unchanged")
     autograd = c.decode(c.whole(HERE / "autograd-fixtures.json")[0])
     c.need(autograd["schema"] == "heptatorch.public.tensor-autograd-fixtures.v1"
-           and len(autograd["cases"]) == 40
-           and sum(len(row["actions"]) for row in autograd["cases"]) == 508
-           and len(autograd["host_rejections"]) == 18
+           and len(autograd["cases"]) == 48
+           and sum(len(row["actions"]) for row in autograd["cases"]) == 608
+           and len(autograd["host_rejections"]) == 20
            and [action["native_status"] for row in autograd["cases"] for action in row["actions"]
                 if "native_status" in action] == [5, 2, 5, 2, 2, 10],
            "entire finite public autograd and refusal matrix")
@@ -169,9 +170,13 @@ def check(args):
         contract["production_files"]["tests/public_tensor_autograd_main3908_frontend_v1/source_lineage.py"])
     neg_guard = c.module(HERE / "neg_source.py", "public_autograd3908_complete_neg_source",
         contract["production_files"]["tests/public_tensor_autograd_main3908_frontend_v1/neg_source.py"])
-    negation = neg_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs)
+    abs_guard = c.module(HERE / "abs_source.py", "public_autograd3908_complete_abs_source",
+        contract["production_files"]["tests/public_tensor_autograd_main3908_frontend_v1/abs_source.py"])
+    absolute = abs_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs, neg_guard)
+    negation = neg_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs,
+        absolute=absolute)
     lineage_proof = binder.bind(c, ROOT, package, contract, abi, api, spec,
-        native, source_plan, inputs, negation=negation)
+        native, source_plan, inputs, negation=negation, absolute=absolute)
     derivations = lineage_proof["parent"]
     integration = lineage_proof["integration"]
     historical_abi = lineage_proof["original_abi"]
@@ -416,6 +421,7 @@ def check(args):
         complete_current_selected_interfaces=selected, complete_inputs=inputs,
         complete_original_lineage_and_current3908_binding=lineage_proof["admission"],
         complete_negation_source_admission=negation["admission"],
+        complete_absolute_value_source_admission=absolute["admission"],
         complete_original_numerical_Runtime_retained=True,
         source_lineage_actual_Tensor_execution=False,
         source=contract["source"], native=contract["native"], Owner=contract["Owner"],

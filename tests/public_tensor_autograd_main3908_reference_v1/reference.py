@@ -15,7 +15,7 @@ import warnings
 HERE = Path(__file__).resolve().parent
 _path = HERE / "common.py"
 _raw = _path.read_bytes()
-if hashlib.sha256(_raw).hexdigest() != "c849c181bc1274161a8c56f3977071f67dfedd0072861f03032d2b1a3e93ba07":
+if hashlib.sha256(_raw).hexdigest() != "c8266401cef93826628f959c4f38f776a62a0a5d51f51230ad5318e642d49adb":
     raise ValueError("complete source-owned reference helper")
 _spec = importlib.util.spec_from_file_location("public_autograd_reference_common", _path)
 C = importlib.util.module_from_spec(_spec)
@@ -248,6 +248,11 @@ def main():
                 value = (-objects[action["input"]] if action["method"] == "operator"
                          else objects[action["input"]].neg())
                 objects[action["id"]] = value
+            elif op == "abs":
+                C.need(action["method"] in ("operator", "method"), "fixed reference abs interface")
+                value = (abs(objects[action["input"]]) if action["method"] == "operator"
+                         else objects[action["input"]].abs())
+                objects[action["id"]] = value
             elif op == "relu":
                 value = objects[action["input"]].relu()
                 objects[action["id"]] = value
@@ -408,8 +413,8 @@ def main():
             held_gradient_survives_parent_release=True, native_Owner_lifetime_not_inferred=True)
         exceptions = [event["actual_exception"] for row in report["cases"] for event in row["actions"]
                       if "actual_exception" in event]
-        C.need(len(report["cases"]) == 40 and sum(len(row["actions"]) for row in report["cases"]) == 508
-               and len(report["captures"]) == 277 and len(exceptions) == 6
+        C.need(len(report["cases"]) == 48 and sum(len(row["actions"]) for row in report["cases"]) == 608
+               and len(report["captures"]) == 334 and len(exceptions) == 6
                and all(row["type"] == "RuntimeError" for row in exceptions),
                "entire finite original autograd population")
         helper.finish_reference(state)
@@ -417,7 +422,7 @@ def main():
         report.update(status="PASS_FINITE_PUBLIC_AUTOGRAD_PINNED_REFERENCE",
             complete_official_wheel_after_numerical_program=True,
             complete_source_inputs=observed, complete_raw_inputs=reads.unchanged(),
-            complete_cases=40, complete_actions=508, complete_captures=277,
+            complete_cases=48, complete_actions=608, complete_captures=334,
             actual_semantic_refusals=exceptions)
     except BaseException as error:
         report["failure"] = dict(type=type(error).__name__, message=str(error), traceback=traceback.format_exc())

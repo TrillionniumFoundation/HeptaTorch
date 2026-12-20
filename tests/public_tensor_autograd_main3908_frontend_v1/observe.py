@@ -192,6 +192,12 @@ def observe(args):
                          else objects[action["input"]].neg())
                 objects[action["id"]] = value
                 tokens[action["id"]] = value._handle
+            elif op == "abs":
+                c.need(action["method"] in ("operator", "method"), "fixed public abs interface")
+                value = (abs(objects[action["input"]]) if action["method"] == "operator"
+                         else objects[action["input"]].abs())
+                objects[action["id"]] = value
+                tokens[action["id"]] = value._handle
             elif op == "relu":
                 value = objects[action["input"]].relu()
                 objects[action["id"]] = value
@@ -376,6 +382,8 @@ def observe(args):
                 del unselected
                 host_refusal("closed_neg_method", lambda: seed.neg(), RuntimeError, (runtime,))
                 host_refusal("closed_neg_operator", lambda: -seed, RuntimeError, (runtime,))
+                host_refusal("closed_abs_method", lambda: seed.abs(), RuntimeError, (runtime,))
+                host_refusal("closed_abs_operator", lambda: abs(seed), RuntimeError, (runtime,))
                 foreign.close()
                 report["secondary_audit"] = audit(other, "secondary")
             finish(other, secondary)

@@ -58,7 +58,7 @@ def expected_words(c, expected):
     return list(struct.unpack("<" + "I" * len(values), explicit))
 
 
-def bind(c, root, native, package, contract, abi, api, spec, modules, inputs):
+def bind(c, root, native, package, contract, abi, api, spec, modules, inputs, *, absolute=None):
     namespace = root / "tools/public_tensor_autograd_main3908_frontend_v1"
     raw, fact = c.whole(namespace / "neg-extension.json", contract["negation_extension"]["source_extension"])
     inputs[fact["path"]] = fact
@@ -79,8 +79,21 @@ def bind(c, root, native, package, contract, abi, api, spec, modules, inputs):
     parent_profile = extension["complete_parent_profile"]
     current_profile, profile_fact = c.whole(
         package / "heptatorch/profiles/tensor_f32_autograd_main3908_v1.json",
-        extension["current_profile_identity"])
+        extension["current_profile_identity"] if absolute is None else absolute["current_profile_identity"])
     inputs[profile_fact["path"]] = profile_fact
+    if absolute is not None:
+        c.need(absolute["schema"] == "heptatorch.public.abs-verified-beforeimages.v1"
+               and absolute["source_extension_identity"] == contract["absolute_value_extension"]["source_extension"]
+               and c.identity(api) == absolute["current_API_identity"]
+               and c.identity(current_profile) == absolute["current_profile_identity"]
+               and c.decode(current_profile) == spec
+               and absolute["parent_API_identity"] == extension["current_API_identity"]
+               and absolute["parent_profile_identity"] == extension["current_profile_identity"],
+               "abs source layer proves exact current bytes and the complete Neg beforeimages")
+        api = absolute["complete_parent_API"].encode("utf-8")
+        current_api = api.decode("utf-8", "strict")
+        current_profile = absolute["complete_parent_profile"].encode("utf-8")
+        spec = c.decode(current_profile)
     c.need(c.identity(api) == extension["current_API_identity"]
            and c.identity(parent_api.encode("utf-8")) == extension["parent_API_identity"]
            and c.identity(parent_profile.encode("utf-8")) == extension["parent_profile_identity"]
@@ -140,8 +153,15 @@ def bind(c, root, native, package, contract, abi, api, spec, modules, inputs):
     parent_fixture = c.decode(parent_fixture_raw)
     fixture_raw, fixture_fact = c.whole(
         root / "tests/public_tensor_autograd_main3908_frontend_v1/autograd-fixtures.json",
-        extension["current_fixture_identity"])
+        extension["current_fixture_identity"] if absolute is None else absolute["current_fixture_identity"])
     inputs[fixture_fact["path"]] = fixture_fact
+    if absolute is not None:
+        c.need(absolute["parent_fixture_identity"] == extension["current_fixture_identity"]
+               and c.identity(fixture_raw) == absolute["current_fixture_identity"],
+               "actual complete abs fixture bound before original forty-case Neg replay")
+        fixture_raw = absolute["complete_parent_fixture"].encode("utf-8")
+        c.need(c.identity(fixture_raw) == extension["current_fixture_identity"],
+               "complete verified Neg fixture beforeimage identity")
     fixture = c.decode(fixture_raw)
     c.need(c.identity(parent_fixture_raw) == extension["parent_fixture_identity"]
            and len(parent_fixture["cases"]) == 32 and len(parent_fixture["host_rejections"]) == 16
