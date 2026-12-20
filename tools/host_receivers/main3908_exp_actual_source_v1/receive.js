@@ -1,8 +1,8 @@
-function createExp3908SourcePreflightLogReceiver(U,T,Codec,J,G,profile){
+function createExp3908SourcePreflightLogReceiverV2(U,T,Codec,J,G,profile){
 "use strict";
 const limits={chunk_characters:16384,part_bytes:900000,single_report_bytes:8388608,total_encoded_characters:16777216,total_report_bytes:33554432};
 const expectedNames=["input-custody-before.json","prepared/source/composition.json","prepared/source/source-admission.json","prepared/source/source-admission.json.parts/index.json","prepared/partition/manifest.json","prepared/partition/partition.json","prepared/independent-check-only/build.json","prepared/independent-check-only/manifest.json","prepared/report.json","prepared/report.json.parts/index.json","input-custody-after.json","result.json","workflow-context.json","prepared/parent-preparation/report.json","prepared/parent-preparation/source/composition.json","prepared/parent-preparation/source/source-admission.json","prepared/parent-preparation/source/source-admission.json.parts/index.json"];
-const events=[],parts=[],files=new Map(),checks=[];let used=false,terminal=null,manifestOriginal=null,manifestCompleteRaw=null,originalThrowPresent=false,originalThrow;
+const events=[],parts=[],files=new Map(),checks=[],transportMarkers=[];let used=false,terminal=null,manifestOriginal=null,manifestCompleteRaw=null,originalThrowPresent=false,originalThrow;
 function need(value,label){if(!value)throw Error("Exp3908 complete original SOURCE receipt: "+label);checks.push(label);}
 function id(raw){return {blob_sha:G(raw),...U.identity(raw)};}
 function equal(a,b){return a&&b&&a.bytes===b.bytes&&a.sha256===b.sha256&&(!b.blob_sha||a.blob_sha===b.blob_sha);}
@@ -15,15 +15,23 @@ need(typeof profile.execution_id==="string"&&profile.execution_id.length>0&&prof
 need(profile.expected_files.length===17&&profile.expected_files.every((r,i)=>r.path===expectedNames[i]),"all17 fixed report paths");
 need(JSON.stringify(profile.limits)===JSON.stringify(limits),"unchanged exporter hard bounds");
 need(profile.expected_missing.length===1&&profile.expected_missing[0]==="prepared/failure.json","original optional failure absence declared");
-function receive(raw,authorization,onPart){
+const wantedPreserved=profile.preserved_parts??[],wantedMarkers=profile.original_transport_prefix_markers??[];
+need(Array.isArray(wantedPreserved)&&wantedPreserved.length<=26&&wantedPreserved.every((r,i)=>r.ordinal===i),"bounded exact preserved original prefix");
+need(Array.isArray(wantedMarkers)&&wantedMarkers.length<=16,"bounded declared original transport markers");
+function receive(raw,authorization,onPart,preservedParts=[]){
  need(!used,"one receive from retained instance");used=true;
  try{
   need(authorization==="ROOT_RECEIVE_COMPLETE_EXP_SOURCE_REPORTS_ONCE_V1","explicit Root original-byte receipt authorization");
   whole(raw,profile.original_log,"complete original job log");
+  need(Array.isArray(preservedParts)&&preservedParts.length===wantedPreserved.length&&preservedParts.every((r,i)=>r.ordinal===i&&typeof r.complete_raw==="string"),"all declared original preserved parts supplied");
   let manifest=null,eof=null,manifestLine=null,eofLine=null;const chunks=[];
   const lines=raw.split("\n");
   for(let ordinal=0;ordinal<lines.length;ordinal++){
-   const match=/^\d{4}-\d{2}-\d{2}T[\d:.]+Z (\{.*\})$/.exec(lines[ordinal]);if(!match)continue;
+   const hasBOM=lines[ordinal].charCodeAt(0)===0xfeff;
+   const transportLine=hasBOM?lines[ordinal].slice(1):lines[ordinal];
+   const match=/^\d{4}-\d{2}-\d{2}T[\d:.]+Z (\{.*\})$/.exec(transportLine);
+   if(hasBOM){const expected=wantedMarkers[transportMarkers.length];need(match&&expected&&expected.line===ordinal&&equal(id(lines[ordinal]),expected.complete_original_line),"exact declared BOM before original timestamp");transportMarkers.push({line:ordinal,prefix_codepoint:"U+FEFF",prefix_UTF8_hex:"efbbbf",complete_original_line:id(lines[ordinal]),removed_only_for_timestamp_framing:true,JSON_payload_changed:false});}
+   if(!match)continue;
    const parsed=J(match[1]),row=parsed.value;
    need(parsed.stats.complete_parse&&parsed.stats.duplicate_keys_rejected,"complete original JSON line "+ordinal);
    if(row.schema==="heptatorch.main3908.exp.source-preflight.complete-export.v1"){
@@ -37,6 +45,7 @@ function receive(raw,authorization,onPart){
    }
   }
   need(manifest&&eof&&manifestLine<eofLine,"complete original manifest and EOF order");
+  need(transportMarkers.length===wantedMarkers.length,"all and only declared original transport markers");
   whole(manifestCompleteRaw,profile.complete_manifest,"complete exact original exporter manifest bytes");
   need(equal(U.identity(manifestCompleteRaw),eof.manifest)&&eof.files===17&&eof.all_exported_bytes_unchanged===true,"original EOF binds complete unchanged manifest");
   need(manifest.status==="COMPLETE_MAIN3908_EXP_SOURCE_PREFLIGHT_REPORT_EXPORT"&&manifest.native_executed===false&&manifest.result_exists===true,"actual source export terminal fields");
@@ -67,11 +76,18 @@ function receive(raw,authorization,onPart){
     totalEncoded+=encoded.length;need(totalEncoded<=limits.total_encoded_characters,"cumulative encoded bound");
     const compressed=Codec.decodeBase64(encoded);
     need(compressed.length===meta.compressed_identity.bytes&&U.digest(compressed)===meta.compressed_identity.sha256,"whole compressed original part");
-    const event={ordinal:events.length,path:row.path,part:partOrdinal,original_compressed_identity:meta.compressed_identity,expected_original_identity:meta.identity,decoder_entered:true,decoder_returned:false,decoder_thrown:false};
+    const preserved=wantedPreserved[parts.length],event={ordinal:events.length,path:row.path,part:partOrdinal,original_compressed_identity:meta.compressed_identity,expected_original_identity:meta.identity,decoder_entered:!preserved,decoder_returned:false,decoder_thrown:false,reused_complete_original_part:!!preserved};
     events.push(event);
-    let bytes;
-    try{bytes=Codec.inflateZlib(compressed,meta.identity.bytes);event.decoder_returned=true;}catch(e){event.decoder_thrown=true;originalThrowPresent=true;originalThrow=e;throw e;}
-    const text=T.decode(bytes),record={ordinal:parts.length,path:row.path,part:partOrdinal,start:meta.start,end:meta.end,complete_raw:text,complete_pin:id(text)};
+    let bytes,text;
+    if(preserved){
+     need(preserved.original_path===row.path&&preserved.original_part===partOrdinal&&preserved.start===meta.start&&preserved.end===meta.end,"preserved original part exact coordinates");
+     text=preservedParts[parts.length].complete_raw;whole(text,preserved,"complete prior original decoded part");
+     bytes=T.encode(text);event.complete_preserved_original=preserved;
+    }else{
+     try{bytes=Codec.inflateZlib(compressed,meta.identity.bytes);event.decoder_returned=true;}catch(e){event.decoder_thrown=true;originalThrowPresent=true;originalThrow=e;throw e;}
+     text=T.decode(bytes);
+    }
+    const record={ordinal:parts.length,path:row.path,part:partOrdinal,start:meta.start,end:meta.end,complete_raw:text,complete_pin:id(text),reused_complete_original_part:!!preserved};
     parts.push(record);
     if(typeof onPart==="function"){const returned=onPart(record);need(returned===undefined,"synchronous complete original part persistence");}
     need(bytes.length===meta.identity.bytes&&U.digest(bytes)===meta.identity.sha256&&equal(record.complete_pin,meta.identity),"complete decoded original part bytes");
@@ -84,9 +100,9 @@ function receive(raw,authorization,onPart){
   }
   need(chunkAt===chunks.length,"all original chunks consumed exactly once");
   need(totalBytes===manifest.total_report_bytes&&totalEncoded===manifest.total_encoded_characters,"exact whole original export totals");
-  terminal={schema:"heptatorch.main3908.exp.original-source-log-receipt.v1",status:"PASS_COMPLETE17_ORIGINAL_SOURCE_REPORT_BYTES",execution_id:profile.execution_id,mode:profile.mode,original_log:profile.original_log,complete_manifest:id(manifestCompleteRaw),files:[...files.values()].map(({path,complete_pin,parse_stats,original_physical})=>({path,complete_pin,parse_stats,original_physical})),whole_files:files.size,whole_bytes:totalBytes,original_parts:parts.length,original_chunks:chunks.length,encoded_characters:totalEncoded,decoder_calls:events.length,checks:checks.length,complete_checks:checks,missing:manifest.missing,original_report_strings_untouched:true,original_log_api_calls:0,Git_CREATES:0,ref_writes:0,native_executed:false,Torch_executed:false,numerical_qualified:false,source_semantic_qualification:false,qualification:"ORIGINAL_SOURCE_REPORT_BYTES_ONLY"};
+  terminal={schema:"heptatorch.main3908.exp.original-source-log-receipt.v1",status:"PASS_COMPLETE17_ORIGINAL_SOURCE_REPORT_BYTES",execution_id:profile.execution_id,mode:profile.mode,original_log:profile.original_log,complete_manifest:id(manifestCompleteRaw),files:[...files.values()].map(({path,complete_pin,parse_stats,original_physical})=>({path,complete_pin,parse_stats,original_physical})),whole_files:files.size,whole_bytes:totalBytes,original_parts:parts.length,original_chunks:chunks.length,encoded_characters:totalEncoded,decoder_calls:events.filter(e=>e.decoder_entered).length,reused_complete_original_parts:events.filter(e=>e.reused_complete_original_part).length,complete_original_transport_prefix_markers:transportMarkers,checks:checks.length,complete_checks:checks,missing:manifest.missing,original_report_strings_untouched:true,original_log_api_calls:0,Git_CREATES:0,ref_writes:0,native_executed:false,Torch_executed:false,numerical_qualified:false,source_semantic_qualification:false,qualification:"ORIGINAL_SOURCE_REPORT_BYTES_ONLY"};
   return terminal;
- }catch(e){originalThrowPresent=true;originalThrow=e;terminal={schema:"heptatorch.main3908.exp.original-source-log-receipt.v1",status:"ORIGINAL_SOURCE_REPORT_RECEIVE_FAILED",execution_id:profile.execution_id,mode:profile.mode,completed_files:files.size,completed_parts:parts.length,decoder_calls:events.length,checks:checks.length,automatic_retry:false};throw e;}
+ }catch(e){originalThrowPresent=true;originalThrow=e;terminal={schema:"heptatorch.main3908.exp.original-source-log-receipt.v1",status:"ORIGINAL_SOURCE_REPORT_RECEIVE_FAILED",execution_id:profile.execution_id,mode:profile.mode,completed_files:files.size,completed_parts:parts.length,decoder_calls:events.filter(e=>e.decoder_entered).length,reused_complete_original_parts:events.filter(e=>e.reused_complete_original_part).length,checks:checks.length,automatic_retry:false};throw e;}
 }
-return Object.freeze({receive,snapshot:()=>({terminal,events:events.map(e=>({...e})),parts:parts.map(({complete_raw,...r})=>r),original_manifest_line:manifestOriginal,complete_manifest_raw:manifestCompleteRaw,original_throw_present:originalThrowPresent}),completeFile:path=>files.get(path),completePart:ordinal=>parts[ordinal],originalThrown:()=>({present:originalThrowPresent,value:originalThrow})});
+return Object.freeze({receive,snapshot:()=>({terminal,events:events.map(e=>({...e})),parts:parts.map(({complete_raw,...r})=>r),complete_original_transport_prefix_markers:transportMarkers.map(r=>({...r})),original_manifest_line:manifestOriginal,complete_manifest_raw:manifestCompleteRaw,original_throw_present:originalThrowPresent}),completeFile:path=>files.get(path),completePart:ordinal=>parts[ordinal],originalThrown:()=>({present:originalThrowPresent,value:originalThrow})});
 }
