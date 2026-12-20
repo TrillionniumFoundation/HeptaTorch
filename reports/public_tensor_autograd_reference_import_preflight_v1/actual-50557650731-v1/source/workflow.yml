@@ -1,0 +1,62 @@
+name: CPython Autograd three reference importer preflight
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-public-tensor-autograd-reference-import-preflight.yml
+      - tools/public_tensor_autograd_reference_import_preflight_v1/**
+      - reports/public_tensor_autograd_reference_helper_repair_v1/candidate-tree/**
+      - reports/public_tensor_autograd_reference_helper_repair_v1/before-tree/**
+permissions:
+  contents: read
+concurrency:
+  group: hia-autograd-reference-import-preflight-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  importers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the complete immutable candidate and before trees
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/public_tensor_autograd_reference_import_preflight_v1/
+            /reports/public_tensor_autograd_reference_helper_repair_v1/candidate-tree/
+            /reports/public_tensor_autograd_reference_helper_repair_v1/before-tree/
+      - name: Verify the complete short preflight program and source lock
+        run: |
+          python3.12 -I -S -B - <<'PY'
+          from pathlib import Path
+          import hashlib
+          pins = {"tools/public_tensor_autograd_reference_import_preflight_v1/check.py":{"bytes":12811,"sha256":"0a76a1d141f8b9f343ce2ac9bd16411e02393be44124d187f25aaf657598a03b"},"tools/public_tensor_autograd_reference_import_preflight_v1/source-lock.json":{"bytes":9728,"sha256":"97a984b744f48ed44dfd805a3ba58eaa4b744178105efd349e00aaa701f632eb"}}
+          for name, expected in pins.items():
+              path = Path(name)
+              raw = path.read_bytes()
+              assert path.resolve().is_file() and len(raw) == expected['bytes']
+              assert hashlib.sha256(raw).hexdigest() == expected['sha256']
+          PY
+      - name: Execute all three original refusals and corrected real imports
+        run: |
+          python3.12 -I -S -B tools/public_tensor_autograd_reference_import_preflight_v1/check.py \
+            --source-root "$GITHUB_WORKSPACE" \
+            --output "$RUNNER_TEMP/hia-autograd-reference-import-preflight"
+      - name: Preserve the complete actual PASS or failure report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-autograd-reference-import-preflight-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-autograd-reference-import-preflight
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14

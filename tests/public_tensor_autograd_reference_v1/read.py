@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent
 def helper():
     path = HERE / "common.py"
     raw = path.read_bytes()
-    if hashlib.sha256(raw).hexdigest() != "eb10e0788db1974108d9c131b202884ff6c9b97f4b94e3112f1ca6e35dd9513b":
+    if hashlib.sha256(raw).hexdigest() != "66f28c4abba0fc4749a05865605cced4e3e21b7496c3fa15abcf4786009f6ecc":
         raise ValueError("complete reference helper")
     spec = importlib.util.spec_from_file_location("public_autograd_reference_read_support", path)
     value = importlib.util.module_from_spec(spec)
