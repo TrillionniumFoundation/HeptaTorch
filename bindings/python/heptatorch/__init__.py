@@ -35,3 +35,6 @@ __all__ += [
 
 from ._functional_ops import neg, relu, sqrt, exp, log, sigmoid, tanh, clone, matmul
 __all__ += ["neg", "relu", "sqrt", "exp", "log", "sigmoid", "tanh", "clone", "matmul"]
+
+from ._functional import cumsum, cumprod, detach, mean, numel, sum
+__all__ += ["cumsum", "cumprod", "detach", "mean", "numel", "sum"]

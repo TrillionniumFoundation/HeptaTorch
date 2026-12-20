@@ -12,6 +12,9 @@ from ._native import MAX_BODY_BYTES, NativeError, NativeSession, Payload, Protoc
 from . import _rankn
 
 
+_REDUCTION_UNSPECIFIED = object()
+
+
 class DType(Enum):
     float32 = 0
     bool = 1
@@ -509,6 +512,12 @@ class Tensor:
         return self._unary(15)
 
     def _reduce(self, operation, dim, keepdim):
+        if dim is _REDUCTION_UNSPECIFIED:
+            if keepdim is not _REDUCTION_UNSPECIFIED:
+                raise TypeError("keepdim requires an explicit dim; use dim=None to reduce all dimensions")
+            dim = None
+        if keepdim is _REDUCTION_UNSPECIFIED:
+            keepdim = False
         keep = _flag(keepdim, "keepdim")
         with self._session._gate:
             handle = self._session._handle(self)
@@ -516,17 +525,29 @@ class Tensor:
                 return self._session._wrap(self._session.native.command(
                     20, 18 if operation == 7 else 19, handle, _integer(dim, "dim"), keep))
             commands = [(4, operation, handle)]
+            result_index, rankn = 0, False
             if keep:
-                rank = self.ndim
+                meta = self.metadata()
+                rank = len(meta.shape)
                 if rank:
-                    commands.append((17, reference(1), rank, *((1,) * rank),
-                                     *((0,) * (4 - rank))))
-            return self._session._wrap(self._session.native.request(commands)[-1])
+                    if meta.dtype is float32 and not self._rankn:
+                        commands.append((17, reference(1), rank, *((1,) * rank),
+                                         *((0,) * (4 - rank))))
+                    else:
+                        for axis in range(rank):
+                            commands.append((161, 1, 1, reference(len(commands)), axis))
+                    result_index, rankn = len(commands) - 1, rank > 4
+                    # The final view owns the graph/storage references it needs.
+                    # Retire the temporary public handles in the same transaction.
+                    for index in reversed(range(result_index)):
+                        commands.append((41, reference(index + 1)))
+            rows = self._session.native.request(commands)
+            return self._session._wrap(rows[result_index], rankn=rankn)
 
-    def sum(self, dim=None, keepdim=False):
+    def sum(self, dim=_REDUCTION_UNSPECIFIED, keepdim=_REDUCTION_UNSPECIFIED):
         return self._reduce(7, dim, keepdim)
 
-    def mean(self, dim=None, keepdim=False):
+    def mean(self, dim=_REDUCTION_UNSPECIFIED, keepdim=_REDUCTION_UNSPECIFIED):
         return self._reduce(8, dim, keepdim)
 
     def cumprod(self, dim):

@@ -1,5 +1,5 @@
-"""Functional shape operations backed by the owned HIA Tensor session."""
-from ._tensor import Tensor
+"""Functional tensor operations backed by the owned HIA Tensor session."""
+from ._tensor import Tensor, _REDUCTION_UNSPECIFIED
 
 
 _UNSPECIFIED = object()
@@ -61,3 +61,33 @@ def transpose(input, dim0, dim1):
 def unsqueeze(input, dim):
     """Insert a singleton dimension through the native view commands."""
     return _input(input, "unsqueeze").unsqueeze(dim)
+
+
+def sum(input, dim=_REDUCTION_UNSPECIFIED, keepdim=_REDUCTION_UNSPECIFIED):
+    """Reduce values with the native Tensor sum command."""
+    return _input(input, "sum").sum(dim, keepdim)
+
+
+def mean(input, dim=_REDUCTION_UNSPECIFIED, keepdim=_REDUCTION_UNSPECIFIED):
+    """Reduce values with the native Tensor mean command."""
+    return _input(input, "mean").mean(dim, keepdim)
+
+
+def cumsum(input, dim):
+    """Compute an inclusive sum along a dimension in the native runtime."""
+    return _input(input, "cumsum").cumsum(dim)
+
+
+def cumprod(input, dim):
+    """Compute an inclusive product along a dimension in the native runtime."""
+    return _input(input, "cumprod").cumprod(dim)
+
+
+def detach(input):
+    """Return a native storage alias without an autograd relationship."""
+    return _input(input, "detach").detach()
+
+
+def numel(input):
+    """Read the logical element count from native Tensor metadata."""
+    return _input(input, "numel").numel()
