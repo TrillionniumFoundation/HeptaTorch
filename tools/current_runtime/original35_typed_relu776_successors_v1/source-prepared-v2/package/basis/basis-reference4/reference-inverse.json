@@ -1,0 +1,52 @@
+{
+  "original_sha256": "9bc492a5a30e0a20743eb0fcb07088e1ab1d449318ebc9344467f6a2701ba40d",
+  "derived_sha256": "eaa3bd0cf3fc236b7a502744526f283e1c87fd8529025c07620390884c805a31",
+  "replacements": [
+    {
+      "before": "def observe(torch, spec, out):\n    dtype = {5:torch.float16, 6:torch.bfloat16}[spec['native_dtype']]\n    values = {'root': torch.frombuffer(bytearray.fromhex(spec['factory']['raw_hex']), dtype=dtype)\n                      .clone().requires_grad_(True)}\n    root_identity = values['root']._cdata\n    storage_identity = values['root'].untyped_storage()._cdata\n    weak = {'root': weakref.ref(values['root'])}\n    def snapshot(label):\n        return dict(label=label, tensors={name: tensor(torch, value, out) for name, value in values.items()},\n            aliases={name: dict(shared_original_storage=value.untyped_storage()._cdata == storage_identity,\n                                original_root_base=value._base is None and value._cdata == root_identity)\n                     for name, value in values.items()},\n            gradient_is_none={name: value.grad is None for name, value in values.items()},\n            actual_Torch_Tensor_liveness={name: item() is not None for name, item in weak.items()})\n    stages = [snapshot('base')]\n    values.pop('root')\n    stages.append(snapshot('release-public-root'))\n    assert all(item() is None for item in weak.values())\n    return dict(**spec, stages=stages, Torch_accepted=True, all_public_handles_released=True,\n                host_expected_values_computed=False)\n\n",
+      "after": "def observe(torch, spec, out):\n    assert spec['native_dtype'] == 4\n    dtype = torch.float64\n    values = {'root': torch.frombuffer(bytearray.fromhex(spec['input']['raw_hex']), dtype=dtype)\n                      .clone()}\n    root_identity = values['root']._cdata\n    storage_identity = values['root'].untyped_storage()._cdata\n    weak = {'root': weakref.ref(values['root'])}\n    def snapshot(label):\n        return dict(label=label, tensors={name: tensor(torch, value, out) for name, value in values.items()},\n            aliases={name: dict(shared_original_storage=value.untyped_storage()._cdata == storage_identity,\n                                original_root_base=value._base is None and value._cdata == root_identity)\n                     for name, value in values.items()},\n            gradient_is_none={name: value.grad is None for name, value in values.items()},\n            actual_Torch_Tensor_liveness={name: item() is not None for name, item in weak.items()})\n    stages = [snapshot('base')]\n    values['result'] = getattr(torch, spec['operation'])(values['root'])\n    weak['result'] = weakref.ref(values['result'])\n    stages.append(snapshot('apply-unary'))\n    values.pop('root')\n    stages.append(snapshot('release-public-root'))\n    values.pop('result')\n    stages.append(snapshot('release-public-result'))\n    assert all(item() is None for item in weak.values())\n    return dict(**spec, stages=stages, Torch_accepted=True, all_public_handles_released=True,\n                host_expected_values_computed=False)\n\n",
+      "count": 1
+    },
+    {
+      "before": "original35_half_grad_factory_control",
+      "after": "original35_wide_unary_controls4",
+      "count": 1
+    },
+    {
+      "before": "OBSERVED_EXPLICIT_HALF_GRAD_FACTORY_SUCCESSORS2",
+      "after": "OBSERVED_EXPLICIT_WIDE_F64_UNARY_SUCCESSORS4",
+      "count": 1
+    },
+    {
+      "before": "heptatorch.original35.half-grad-factory-reference.v1",
+      "after": "heptatorch.original35.wide-f64-unary-reference.v1",
+      "count": 1
+    },
+    {
+      "before": "expected_cases=2",
+      "after": "expected_cases=4",
+      "count": 1
+    },
+    {
+      "before": "status=STATUS, cases=2",
+      "after": "status=STATUS, cases=4",
+      "count": 1
+    },
+    {
+      "before": "original35_half_grad_factory_reference",
+      "after": "original35_wide_f64_unary_reference",
+      "count": 1
+    },
+    {
+      "before": "\"\"\"Observe the two original Half requires-grad factory controls under complete strict custody.\"\"\"",
+      "after": "\"\"\"Observe four original Wide405 F64 unary controls under complete strict custody.\"\"\"",
+      "count": 1
+    },
+    {
+      "before": "        ROOT / 'compatibility/pytorch-reference-requirements.txt', Path(sys.executable).resolve()]",
+      "after": "        ROOT / 'compatibility/pytorch-reference-requirements.txt', Path(sys.executable).resolve(),\n        ROOT / 'tests/wide_neg/cases.py']",
+      "count": 1
+    }
+  ],
+  "whole_file_inverse_exact": true
+}
