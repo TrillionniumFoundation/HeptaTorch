@@ -8,7 +8,8 @@ import struct
 import threading
 import weakref
 
-from ._native import MAX_BODY_BYTES, NativeSession, Payload, ProtocolError, reference
+from ._native import MAX_BODY_BYTES, NativeError, NativeSession, Payload, ProtocolError, reference
+from . import _rankn
 
 
 class DType(Enum):
@@ -46,12 +47,12 @@ def _integer(value, name):
     return operator.index(value)
 
 
-def _shape(shape):
+def _shape(shape, *, max_rank=64):
     if isinstance(shape, numbers.Integral):
         shape = (shape,)
     result = tuple(_integer(x, "dimension") for x in shape)
-    if len(result) > 4 or any(x < 0 or x > 262144 for x in result):
-        raise ValueError("native literal shapes have rank 0..4 and dimensions 0..262144")
+    if len(result) > max_rank or any(x < 0 or x > 262144 for x in result):
+        raise ValueError(f"native shapes have rank 0..{max_rank} and dimensions 0..262144")
     if math.prod(result) > 16777216:
         raise ValueError("native Tensor exceeds the element bound")
     return result
@@ -59,8 +60,8 @@ def _shape(shape):
 
 def _flatten(data, depth=0):
     if isinstance(data, (list, tuple)):
-        if depth >= 4:
-            raise ValueError("native literal tensors have rank at most four")
+        if depth >= 64:
+            raise ValueError("native literal tensors have rank at most 64")
         if not data:
             return (0,), []
         children = [_flatten(x, depth + 1) for x in data]
@@ -146,7 +147,7 @@ class TensorSession:
             raise ProtocolError("Tensor or its native session has been released")
         return tensor._handle
 
-    def _wrap(self, row):
+    def _wrap(self, row, *, rankn=False):
         handle = row.value
         if row.payload or not 0 < handle < 1 << 64 or not handle >> 32 \
                 or (handle >> 24) & 255 != 1:
@@ -155,8 +156,10 @@ class TensorSession:
         if found is not None:
             if found._released:
                 raise ProtocolError("native operation republished a released handle")
+            found._rankn = found._rankn or rankn
             return found
         result = Tensor(self, handle, _key=_TOKEN)
+        result._rankn = rankn
         self._tensors[handle] = result
         return result
 
@@ -166,33 +169,34 @@ class TensorSession:
         requires = _flag(requires_grad, "requires_grad")
         shape, values = _flatten(data)
         shape, dtype = _shape(shape), _dtype(dtype, values)
-        command = _literal(_pack(values, dtype), shape, dtype, requires)
+        commands = _rankn.literal_commands(_pack(values, dtype), shape, dtype, requires, _literal)
         with self._gate:
-            return self._wrap(self.native.request([command])[0])
+            return self._wrap(self.native.request(commands)[0], rankn=len(shape) > 4)
 
     def from_bytes(self, data, shape, *, dtype=float32, requires_grad=False):
         """Import literal little-endian values without a Python floating-point conversion."""
         if not isinstance(data, (bytes, bytearray, memoryview)):
             raise TypeError("data must be bytes-like")
-        dtype = _dtype(dtype, [])
-        command = _literal(bytes(data), _shape(shape), dtype,
-                           _flag(requires_grad, "requires_grad"))
+        shape, dtype = _shape(shape), _dtype(dtype, [])
+        commands = _rankn.literal_commands(bytes(data), shape, dtype,
+                                          _flag(requires_grad, "requires_grad"), _literal)
         with self._gate:
-            return self._wrap(self.native.request([command])[0])
+            return self._wrap(self.native.request(commands)[0], rankn=len(shape) > 4)
 
     def full(self, shape, fill_value, *, dtype=None, requires_grad=False):
         shape, dtype = _shape(shape), _dtype(dtype, [fill_value])
         flag = _flag(requires_grad, "requires_grad")
-        if dtype is float32:
+        if dtype is float32 and len(shape) <= 4:
             bits = struct.unpack("<I", _pack([fill_value], dtype))[0]
-            command = (38, len(shape), flag, *(shape + (0,) * (4 - len(shape))), bits)
+            commands = [(38, len(shape), flag, *(shape + (0,) * (4 - len(shape))), bits)]
         else:
             count = math.prod(shape)
-            if 160 + count * dtype.itemsize > MAX_BODY_BYTES:
+            overhead = 160 if len(shape) <= 4 else 32 + 64 * (1 + flag) + 32 + 16 * len(shape)
+            if overhead + count * dtype.itemsize > MAX_BODY_BYTES:
                 raise ValueError("typed literal fill exceeds the native request bound")
-            command = _literal(_pack([fill_value], dtype) * count, shape, dtype, flag)
+            commands = _rankn.literal_commands(_pack([fill_value], dtype) * count, shape, dtype, flag, _literal)
         with self._gate:
-            return self._wrap(self.native.request([command])[0])
+            return self._wrap(self.native.request(commands)[0], rankn=len(shape) > 4)
 
     def zeros(self, shape, *, dtype=float32, requires_grad=False):
         return self.full(shape, 0, dtype=dtype, requires_grad=requires_grad)
@@ -234,12 +238,13 @@ class TensorSession:
 class Tensor:
     """A public native handle. Python holds no numerical Tensor implementation."""
 
-    __slots__ = ("_session", "_handle", "_released", "__weakref__")
+    __slots__ = ("_session", "_handle", "_released", "_rankn", "__weakref__")
 
     def __init__(self, session, handle, *, _key=None):
         if _key is not _TOKEN:
             raise TypeError("create a Tensor through TensorSession.tensor or native operations")
         self._session, self._handle, self._released = session, handle, False
+        self._rankn = False
 
     def __repr__(self):
         state = "released" if self._released or self._session.closed else "live"
@@ -248,7 +253,16 @@ class Tensor:
     def metadata(self):
         with self._session._gate:
             handle = self._session._handle(self)
-            meta, typed = self._session.native.request([(13, handle), (96, handle, 0)])
+            if self._rankn:
+                return _rankn.metadata(self, handle)
+            try:
+                meta, typed = self._session.native.request([(13, handle), (96, handle, 0)])
+            except NativeError as error:
+                if error.status != 7:
+                    raise
+                result = _rankn.metadata(self, handle)
+                self._rankn = True
+                return result
             if meta.value != handle or len(meta.payload) != 128 or len(typed.payload) != 32:
                 raise ProtocolError("incomplete native Tensor metadata")
             words = struct.unpack("<16Q", meta.payload)
@@ -325,7 +339,7 @@ class Tensor:
             row = self._session.native.command(91, self._session._handle(self))
             if row.value == 0 and not row.payload:
                 return None
-            return self._session._wrap(row)
+            return self._session._wrap(row, rankn=self._rankn)
 
     @grad.setter
     def grad(self, value):
@@ -367,6 +381,8 @@ class Tensor:
         """Read every logical element through the bounded native public getter."""
         with self._session._gate:
             meta = self.metadata()
+            if self._rankn:
+                return meta, _rankn.values(self, meta)
             data = bytearray()
             per_frame = (MAX_BODY_BYTES - 64) // meta.dtype.itemsize
             for start in range(0, meta.numel, per_frame):
@@ -495,13 +511,13 @@ class Tensor:
         """Compute an inclusive product through the native scan command."""
         with self._session._gate:
             return self._session._wrap(self._session.native.command(
-                194, 1, 1, self._session._handle(self), _integer(dim, "dim")))
+                194, 1, 1, self._session._handle(self), _integer(dim, "dim")), rankn=self._rankn)
 
     def cumsum(self, dim):
         """Compute an inclusive sum through the native scan command."""
         with self._session._gate:
             return self._session._wrap(self._session.native.command(
-                193, 1, 1, self._session._handle(self), _integer(dim, "dim")))
+                193, 1, 1, self._session._handle(self), _integer(dim, "dim")), rankn=self._rankn)
 
     def as_strided(self, size, stride, storage_offset=None):
         """Create a native Storage alias with explicit nonnegative strides."""
@@ -515,6 +531,14 @@ class Tensor:
                 raise ValueError("storage_offset must be a nonnegative signed 64-bit integer")
         with self._session._gate:
             handle = self._session._handle(self)
+            if self._rankn or len(shape) > 4:
+                meta = self.metadata()
+                if storage_offset is None:
+                    storage_offset = meta.storage_offset_bytes // meta.dtype.itemsize
+                config = _rankn.geometry(shape, strides, meta.dtype,
+                                         storage_offset, meta.storage_bytes // meta.dtype.itemsize)
+                return self._session._wrap(self._session.native.command(
+                    60014, 1, 1, handle, Payload(config), len(config)), rankn=True)
             if storage_offset is None:
                 storage_offset = self.storage_offset()
             padding = (0,) * (4 - len(shape))
@@ -532,9 +556,10 @@ class Tensor:
         first, second = _integer(dim0, "dim0"), _integer(dim1, "dim1")
         with self._session._gate:
             handle = self._session._handle(self)
-            command = ((6, handle, first, second) if self.dtype is float32
+            dtype = self.dtype
+            command = ((6, handle, first, second) if dtype is float32 and not self._rankn
                        else (159, 1, 1, handle, first, second))
-            return self._session._wrap(self._session.native.command(*command))
+            return self._session._wrap(self._session.native.command(*command), rankn=self._rankn)
 
     def t(self):
         rank = self.ndim
@@ -545,7 +570,7 @@ class Tensor:
     def view(self, *shape):
         if len(shape) == 1 and isinstance(shape[0], (tuple, list)):
             shape = shape[0]
-        shape = _shape(shape)
+        shape = _shape(shape, max_rank=4)
         with self._session._gate:
             return self._session._wrap(self._session.native.command(
                 17, self._session._handle(self), len(shape), *(shape + (0,) * (4 - len(shape)))))
@@ -569,7 +594,15 @@ class Tensor:
 
     def release(self):
         with self._session._gate:
-            self._session.native.command(41, self._session._handle(self))
+            handle = self._session._handle(self)
+            try:
+                row = self._session.native.command(147, 1, 5, handle) if self._rankn else self._session.native.command(41, handle)
+            except NativeError as error:
+                if error.status != 7 or self._rankn:
+                    raise
+                row = self._session.native.command(147, 1, 5, handle)
+            if row.value != 1 or row.payload:
+                raise ProtocolError("native Tensor release did not succeed")
             self._released = True
 
     def __len__(self):
