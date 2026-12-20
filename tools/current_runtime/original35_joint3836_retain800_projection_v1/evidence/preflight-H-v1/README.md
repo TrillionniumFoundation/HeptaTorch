@@ -1,7 +1,0 @@
-# Actual original800 projection and capacity preflight
-
-The complete frozen adapter a8dd41829b32fcf645b5ebab1dd399a2dfe0ca3b actually ran on H job 1a28e1aa982-774e-8721. Its authoritative terminal is succeeded/exit0, with2649 stdout bytes, no stderr, complete durable logs, and no timeout or cancellation. The unchanged original9586-byte supervisor records a46.82843572786078-second child under the original1200-second bound; the outer H bound remained3600 seconds.
-
-The unchanged original project actually produced3630 functions and passed all five original refusal controls. The outer adapter preserved its entire output and added only conv_term_forward and conv_no_grad_forward. The resulting3632-function projection is11423800 bytes, SHA-2568556f9bf6817808afeaace78bbf7e95288583a2df89607944745827b8a1484d2. Both whole inverses and all six additional refusal controls passed. All original800 definitions are present in the actual partition input.
-
-The complete original capacity main planned31 units,31533 external calls, at most6993 instructions per unit, and highestSSA slot1504. The original7000/32768/2047 bounds and original unit checks are preserved. The16MiB image requirement remains a future actual cold-build gate: no compiler, linker, native image, or Torch ran in this preflight. Original35 and same-imageF641124/1175 qualification have not been granted. Full project and partition artifacts are being sealed separately; the files here are complete original reports and process records.
