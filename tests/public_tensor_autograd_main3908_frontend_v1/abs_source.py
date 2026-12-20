@@ -301,7 +301,9 @@ def bind(c, root, native, package, contract, abi, api, spec, modules, inputs, pr
                "all direct calls, multiplicities and complete typed signature: " + row["name"])
         if row["name"] in original:
             c.need(all(row[key] == original[row["name"]][key]
-                       for key in ("name", "module", "offset", "body", "bytes", "sha256", "ABI", "callees")),
+                       for key in ("name", "module", "offset", "body", "bytes", "sha256", "ABI"))
+                   and original[row["name"]]["callees"] == list(dict.fromkeys(names))
+                   and row["callees"] == sorted(original[row["name"]]["callees"]),
                    "existing selected221 evidence unchanged: " + row["name"])
     outside = sorted({name for row in rows for name in row["callees"] if name not in bodies})
     c.need(outside == hia["complete_unexpanded_callee_boundary"],
