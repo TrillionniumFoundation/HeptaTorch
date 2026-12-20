@@ -1,3 +1,0 @@
-# Complete original32 reports
-
-Reads the fixed completed b689 original32 reports and both entire original1800-second process receipts. It verifies the exact original32/2132/17455/1137600/238/166 counts, original11 fixed-reference checks, and equality of both complete physical reader results. All complete report bytes and modes are retained in one archive and reread in full; every original is rechecked. It does not run Torch or native code. All raw per-frame and bound-input archival work remains explicitly separate and pending. Source-only preparation is not an archive or new runtime qualification.
