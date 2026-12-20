@@ -1,7 +1,7 @@
 """Finite public Tensor objects backed by the fixed main3908 HIA service.
 
 Importing executes no native image. Runtime admits the original complete cold
-builds and owns one persistent native session. CPU F32 rank0..4 creation, add, sum, mul, relu, neg, abs, sub, div, square, sqrt, legacy matmul and ordinary first-order autograd
+builds and owns one persistent native session. CPU F32 rank0..4 creation, add, sum, mul, relu, neg, abs, sub, div, square, sqrt, exp, legacy matmul and ordinary first-order autograd
 are exposed here; every numerical and gradient operation runs in HIA.
 """
 from contextvars import ContextVar
@@ -21,7 +21,7 @@ import weakref
 from . import values as _values
 
 _HERE = Path(__file__).resolve().parent
-_SPEC = {"bytes":23709,"sha256":"c4214272a3f103a89958eafe940b9f7acea41aa140eaf32f1d7db61ffc3898cc"}
+_SPEC = {"bytes":30470,"sha256":"88a2886422c875c8933e1d4090a144c9731d30de4488b401ac3c7f1f1956c6ee"}
 _ACTIVE = ContextVar("heptatorch_f32_runtime", default=None)
 _KEY = object()
 _FIELDS = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns", "st_nlink")
@@ -200,6 +200,10 @@ class Tensor:
         """Negate through native F32 operation6, preserving shape and zero signs."""
         return self._live()._neg(self)
 
+    def exp(self):
+        """Compute the exponential through the native F32 unary operation."""
+        return self._live()._exp(self)
+
     def sqrt(self):
         """Compute the square root through the native F32 unary operation."""
         return self._live()._sqrt(self)
@@ -302,7 +306,7 @@ class Tensor:
 class Runtime:
     """One source-owned main3908 process and Owner.
 
-    build is the complete current.py --profile main3908 output. dtype_runtime
+    build is the complete private current.py --profile main3908-exp output. dtype_runtime
     is an original cold directory admitted by heptatorch.values. Caller hashes
     are not accepted. An omitted journal creates and retains a private folder.
     """
@@ -358,8 +362,10 @@ class Runtime:
         self._spec = spec = _decode(raw)
         _need(spec["schema"] == "heptatorch.public.tensor-main3908.autograd-spec.v1"
               and spec["profile"] == "main3908-f32-autograd-v1"
-              and spec["native"]["bytes"] == 14401536
-              and spec["source"]["bytes"] == 12839315,
+              and spec["native_variant"] == "main3908-exp"
+              and spec["native_execution_enabled"] is True
+              and isinstance(spec["native"], dict)
+              and spec["source"] == {"bytes":12837451,"sha256":"71a61e77af2afcd6bfc3f229b9636fbd73a6ef876e4a92e5f0b6c861d01cc26b"},
               "the exact source-owned Tensor runtime profile")
         modules = {}
         for name, item in spec["helper_sources"].items():
@@ -371,14 +377,18 @@ class Runtime:
         self._observed.append(dtype_fact)
         current_path, current_raw = modules["current"]
         current = _module(current_path, current_raw, "heptatorch_original_main3908_cli")
-        selected = current.catalog()["profiles"]["main3908"]
+        selected = current.catalog()["profiles"]["main3908-exp"]
         _need(selected["source"] == spec["source"] and selected["native"] == spec["native"]
               and selected["functions"] == 3908 and selected["units"] == 64
-              and selected["native_evidence_run"] == 50545500536,
+              and selected["native_execution_enabled"] is True
+              and selected["native_evidence_publication"] == spec["native_evidence_publication"]
+              and selected["native_evidence_run"] == spec["native_evidence_run"]
+              and selected["native_evidence_job"] == spec["native_evidence_job"]
+              and selected["old_image_qualification_transferred"] is False,
               "the complete original source-owned runtime catalogue")
         build = Path(build).resolve(strict=True)
         _need(build.is_dir(), "the complete actual current3908 build directory")
-        # The unchanged3908 reader receives its complete bundled repository. It validates
+        # The complete3908 reader receives the explicit new-source repository. It validates
         # eight complete reports, both65-child builds and all132 complete cold
         # products, including byte equality and distinct physical identities.
         self._proof = current.verify_completed(SimpleNamespace(profile=selected, output=build,
@@ -387,9 +397,9 @@ class Runtime:
               and self._proof["whole_cold_products_compared"] == 132
               and self._proof["fresh_runtime_children"] == 130
               and self._proof["fresh_linker_children"] == 8
-              and self._proof["actual_ELF_relocation_rows_per_cold"] == 32732
+              and self._proof["actual_ELF_relocation_rows_per_cold"] == 32729
               and self._proof["original_strict_global_relocation_limit"] == 32768
-              and self._proof["all_source_call_sites"] == 43583,
+              and self._proof["all_source_call_sites"] == 43561,
               "complete original double-cold readback")
         self._build = build
         self._executable = build / "cold" / self._side / "native/heptatorch"
@@ -516,7 +526,9 @@ class Runtime:
             broken_transport=self._broken, errors=self._errors,
             numerical_kernels_in_HIA=True, Python_numerical_kernels=False,
             public_dtype_table_added=False, original_session_source_unchanged=True,
-            original_HIA_source_unchanged=True, native_source_or_image_hashes_from_caller=False,
+            original_HIA_source_unchanged=False, native_variant="main3908-exp",
+            original_Owner_source_unchanged=True, old_image_qualification_transferred=False,
+            native_source_or_image_hashes_from_caller=False,
             original_input_and_response_body_bytes=1 << 20,
             original_read_deadline_seconds=120, original_close_deadline_seconds=5,
             explicit_Owner_close_probe_executed=False, full_frontend_qualified=False,
@@ -800,6 +812,23 @@ class Runtime:
                     result.close()
                 except BaseException as cleanup:
                     primary.add_note("neg metadata failure cleanup: " + type(cleanup).__name__ + ": " + str(cleanup))
+                raise
+
+    def _exp(self, value):
+        with self._lock:
+            self._check_open()
+            self._drain_locked()
+            self._require_tensor(value)
+            record, = self._exchange_locked([(3, 12, value._handle)])
+            result = self._adopt_locked(record)
+            try:
+                self._metadata_locked(result)
+                return result
+            except BaseException as primary:
+                try:
+                    result.close()
+                except BaseException as cleanup:
+                    primary.add_note("exp metadata failure cleanup: " + type(cleanup).__name__ + ": " + str(cleanup))
                 raise
 
     def _sqrt(self, value):

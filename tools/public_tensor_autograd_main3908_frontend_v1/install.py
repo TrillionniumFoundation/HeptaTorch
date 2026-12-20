@@ -74,8 +74,8 @@ def install(args):
             stream.write(raw)
         installed[name] = c.whole(destination, pin)[1]
         observed[str(source)] = source_fact
-    c.need(len(installed) == 11 and not set(installed) & set(before),
-           "eleven explicit new files; no original dtype package replacement")
+    c.need(len(installed) == 15 and not set(installed) & set(before),
+           "fifteen explicit Tensor files including four new Exp source helpers; no original dtype replacement")
     for name, fact in before.items():
         c.need(c.whole(legacy / name, fact["identity"])[1] == fact, "original dtype file unchanged")
     original_input_readback = old.finish(ctx)

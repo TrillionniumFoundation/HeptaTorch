@@ -3,7 +3,20 @@ import ast
 import re
 
 
-def bind(c, root, native, package, contract, abi, api, spec, modules, inputs, previous, *, sqrt=None):
+def bind(c, root, native, package, contract, abi, api, spec, modules, inputs, previous, *, sqrt=None, exp=None):
+
+    if exp is not None:
+        c.need(exp["schema"] == "heptatorch.public.exp-verified-beforeimages.v1"
+               and exp["source_extension_identity"] == contract["exp_extension"]["source_extension"]
+               and exp["current_source"] == contract["source"]
+               and exp["current_native"] == contract["native"] is None
+               and exp["native_variant"] == contract["native_variant"] == "main3908-exp"
+               and exp["native_execution_enabled"] is contract["native_execution_enabled"] is False
+               and exp["historical_source"] == abi["source"]
+               and exp["admission"]["complete_public221_bodies_unchanged"] is True
+               and exp["admission"]["old_image_qualification_transferred"] is False,
+               "complete new Exp binding precedes this historical source layer")
+        contract = dict(contract, source=exp["historical_source"], native=exp["historical_native"])
     namespace = root / "tools/public_tensor_autograd_main3908_frontend_v1"
     raw, fact = c.whole(namespace / "square-extension.json",
         contract["square_extension"]["source_extension"])
@@ -31,9 +44,24 @@ def bind(c, root, native, package, contract, abi, api, spec, modules, inputs, pr
     current_api = api.decode("utf-8", "strict")
     current_profile, profile_fact = c.whole(
         package / "heptatorch/profiles/tensor_f32_autograd_main3908_v1.json",
+        exp["current_profile_identity"] if exp is not None else (
         sqrt["current_profile_identity"] if sqrt is not None else
-        (extension["current_profile_identity"]))
+        (extension["current_profile_identity"])))
     inputs[profile_fact["path"]] = profile_fact
+
+    if exp is not None:
+        c.need(c.identity(api) == exp["current_API_identity"]
+               and current_api == api.decode("ascii", "strict")
+               and c.identity(current_profile) == exp["current_profile_identity"]
+               and c.decode(current_profile) == spec,
+               "entire physical Exp API/profile are bound before historical projection")
+        api = exp["complete_parent_API"].encode("ascii", "strict")
+        current_api = api.decode("ascii")
+        current_profile = exp["complete_parent_profile"].encode("ascii", "strict")
+        c.need(c.identity(api) == exp["parent_API_identity"]
+               and c.identity(current_profile) == exp["parent_profile_identity"],
+               "entire Sqrt API/profile beforeimages from the verified Exp source layer")
+        spec = c.decode(current_profile)
     if sqrt is not None:
         c.need(sqrt["schema"] == "heptatorch.public.sqrt-verified-beforeimages.v1"
                and sqrt["source_extension_identity"] == contract["sqrt_extension"]["source_extension"]
@@ -156,9 +184,17 @@ def bind(c, root, native, package, contract, abi, api, spec, modules, inputs, pr
     parent_fixture = c.decode(parent_fixture_raw)
     fixture_raw, fixture_fact = c.whole(
         root / "tests/public_tensor_autograd_main3908_frontend_v1/autograd-fixtures.json",
+        exp["current_fixture_identity"] if exp is not None else (
         sqrt["current_fixture_identity"] if sqrt is not None else
-        (extension["current_fixture_identity"]))
+        (extension["current_fixture_identity"])))
     inputs[fixture_fact["path"]] = fixture_fact
+
+    if exp is not None:
+        c.need(c.identity(fixture_raw) == exp["current_fixture_identity"],
+               "entire physical88-case Exp fixture before any historical projection")
+        fixture_raw = exp["complete_parent_fixture"].encode("ascii", "strict")
+        c.need(c.identity(fixture_raw) == exp["parent_fixture_identity"],
+               "complete80-case Sqrt fixture and every original token")
     if sqrt is not None:
         c.need(c.identity(fixture_raw) == sqrt["current_fixture_identity"]
                and sqrt["parent_fixture_identity"] == extension["current_fixture_identity"],

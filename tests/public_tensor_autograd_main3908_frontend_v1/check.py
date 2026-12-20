@@ -42,7 +42,7 @@ def check(args):
         inputs[str(frontend / name)] = fact
         original.append(fact)
     abi = c.decode(c.whole(ROOT / "tools/public_tensor_autograd_main3908_frontend_v1/current-ABI.json")[0])
-    c.need(abi["source"] == contract["source"] and abi["Owner"] == contract["Owner"],
+    c.need(abi["source"] == contract["exp_extension"]["historical_source"] and abi["Owner"] == contract["Owner"],
            "selected complete native interface identity")
     modules = {}
     for item in abi["complete_module_origins"]:
@@ -75,46 +75,56 @@ def check(args):
         c.whole(package / name, expected)
     spec = c.decode(c.whole(package / "heptatorch/profiles/tensor_f32_autograd_main3908_v1.json")[0])
     c.need(spec["source"] == contract["source"] and spec["native"] == contract["native"]
-           and spec["Owner"] == contract["Owner"] and len(spec["helper_sources"]) == 9
+           and spec["Owner"] == contract["Owner"] and len(spec["helper_sources"]) == 13
            and set(spec["helper_sources"]) == {"current", "catalog", "client", "protocol", "journal",
-               "relocation_reader", "relocation_common", "native_contract", "source_plan"}
+               "relocation_reader", "relocation_common", "native_contract", "source_plan",
+               "exp_relocation_reader", "exp_relocation_common", "exp_native_contract", "exp_source_plan"}
            and spec["helper_sources"]["journal"]["identity"] == contract["request_journal"]["source"],
-           "fixed public3908 launcher and all nine complete helper sources")
+           "private explicit Exp launcher and all thirteen complete helper sources")
     public_root = package / "heptatorch"
     cli_item = spec["helper_sources"]["current"]
     cli = c.module(public_root / cli_item["path"],
         "public_tensor3908_bundled_current_cli", cli_item["identity"])
     catalogue = cli.catalog()
-    selected_profile = catalogue["profiles"]["main3908"]
+    selected_profile = catalogue["profiles"]["main3908-exp"]
     c.need(selected_profile["source"] == contract["source"]
            and selected_profile["native"] == contract["native"]
            and selected_profile["functions"] == 3908
            and selected_profile["units"] == 64
            and selected_profile["relocation_expectation"] == dict(
-               all_source_calls=43583, external_calls=32732, strict_limit=32768),
+               all_source_calls=43561, external_calls=32729, strict_limit=32768),
            "bundled original public3908 catalogue and exact relocation scope")
-    reader_item = spec["helper_sources"]["relocation_reader"]
+    reader_item = spec["helper_sources"]["exp_relocation_reader"]
     reader = c.module(public_root / reader_item["path"],
         "public_tensor3908_bundled_relocation_reader", reader_item["identity"])
     c.need(reader.common.SOURCE == contract["source"]
            and reader.GLOBAL_LIMIT == 32768
-           and reader.EXPECTED_ALL_CALLS == 43583
-           and reader.EXPECTED_EXTERNAL_CALLS == 32732,
+           and reader.EXPECTED_ALL_CALLS == 43561
+           and reader.EXPECTED_EXTERNAL_CALLS == 32729,
            "complete relocation reader resolves its exact bundled common module")
     native_contract = c.decode(c.whole(
-        public_root / spec["helper_sources"]["native_contract"]["path"],
-        spec["helper_sources"]["native_contract"]["identity"])[0])
+        public_root / spec["helper_sources"]["exp_native_contract"]["path"],
+        spec["helper_sources"]["exp_native_contract"]["identity"])[0])
+    current_source_plan = c.decode(c.whole(
+        public_root / spec["helper_sources"]["exp_source_plan"]["path"],
+        spec["helper_sources"]["exp_source_plan"]["identity"])[0])
     source_plan = c.decode(c.whole(
         public_root / spec["helper_sources"]["source_plan"]["path"],
         spec["helper_sources"]["source_plan"]["identity"])[0])
     c.need(native_contract["candidate"] == contract["source"]
            and native_contract["repository_inputs"][native_contract["source_plan_path"]]
-               == spec["helper_sources"]["source_plan"]["identity"]
-           and source_plan["source"] == contract["source"]
+               == spec["helper_sources"]["exp_source_plan"]["identity"]
+           and current_source_plan["source"] == contract["source"]
+           and current_source_plan["units_planned"] == 64
+           and current_source_plan["predicted_external_call_sites"] == 32729
+           and current_source_plan["total_call_sites"] == 43561
+           and source_plan["source"] == contract["exp_extension"]["historical_source"]
            and source_plan["units_planned"] == 64
            and source_plan["predicted_external_call_sites"] == 32732
-           and source_plan["total_call_sites"] == 43583,
-           "complete bundled native contract and source plan agree")
+           and source_plan["total_call_sites"] == 43583
+           and native_contract["native_execution_enabled"] is False
+           and native_contract["actual_native_identity"] is None,
+           "complete new Exp source and explicit separate historical getw source plan")
     api = c.whole(package / "heptatorch/tensors.py")[0]
     tree = ast.parse(api)
     imports = [alias.name for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names]
@@ -122,7 +132,7 @@ def check(args):
            "production uses no substitute numerical package")
     c.need(b"current.verify_completed(SimpleNamespace(profile=selected, output=build," in api
            and b'repository=_HERE / "_tensor_sources")' in api
-           and b'self._proof["actual_ELF_relocation_rows_per_cold"] == 32732' in api
+           and b'self._proof["actual_ELF_relocation_rows_per_cold"] == 32729' in api
            and b"self._wire.Session(self._executable" in api
            and b"self._session.finish()" in api
            and b"_values.load_dtype(dtype_runtime" in api
@@ -136,6 +146,7 @@ def check(args):
            and b"(3, 26, value._handle)" in api
            and b"(3, 16, value._handle)" in api
            and b"(3, 11, value._handle)" in api
+           and b"(3, 12, value._handle)" in api
            and b"(41, handle)" in api and b"(39, value._handle, start, amount)" in api
            and b"(4, 7, value._handle)" in api
            and b"(57, value._handle, seed, int(retain_graph))" in api
@@ -156,9 +167,9 @@ def check(args):
            "all original baseline numerical and native refusal objects unchanged")
     autograd = c.decode(c.whole(HERE / "autograd-fixtures.json")[0])
     c.need(autograd["schema"] == "heptatorch.public.tensor-autograd-fixtures.v1"
-           and len(autograd["cases"]) == 80
-           and sum(len(row["actions"]) for row in autograd["cases"]) == 1036
-           and len(autograd["host_rejections"]) == 38
+           and len(autograd["cases"]) == 88
+           and sum(len(row["actions"]) for row in autograd["cases"]) == 1127
+           and len(autograd["host_rejections"]) == 41
            and [action["native_status"] for row in autograd["cases"] for action in row["actions"]
                 if "native_status" in action] == [5, 2, 5, 2, 2, 10, 2, 2],
            "entire finite public autograd and refusal matrix")
@@ -176,24 +187,27 @@ def check(args):
         contract["production_files"]["tests/public_tensor_autograd_main3908_frontend_v1/neg_source.py"])
     abs_guard = c.module(HERE / "abs_source.py", "public_autograd3908_complete_abs_source",
         contract["production_files"]["tests/public_tensor_autograd_main3908_frontend_v1/abs_source.py"])
+    exp_guard = c.module(HERE / "exp_source.py", "public_autograd3908_complete_exp_source",
+        contract["production_files"]["tests/public_tensor_autograd_main3908_frontend_v1/exp_source.py"])
+    exp = exp_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs, neg_guard)
     sqrt_guard = c.module(HERE / "sqrt_source.py", "public_autograd3908_complete_sqrt_source",
         contract["production_files"]["tests/public_tensor_autograd_main3908_frontend_v1/sqrt_source.py"])
-    sqrt = sqrt_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs, neg_guard)
+    sqrt = sqrt_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs, neg_guard, exp=exp)
     square_guard = c.module(HERE / "square_source.py", "public_autograd3908_complete_square_source",
         contract["production_files"]["tests/public_tensor_autograd_main3908_frontend_v1/square_source.py"])
-    square = square_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs, neg_guard, sqrt=sqrt)
+    square = square_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs, neg_guard, sqrt=sqrt, exp=exp)
     div_guard = c.module(HERE / "div_source.py", "public_autograd3908_complete_div_source",
         contract["production_files"]["tests/public_tensor_autograd_main3908_frontend_v1/div_source.py"])
-    division = div_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs, neg_guard, square=square, sqrt=sqrt)
+    division = div_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs, neg_guard, square=square, sqrt=sqrt, exp=exp)
     sub_guard = c.module(HERE / "sub_source.py", "public_autograd3908_complete_sub_source",
         contract["production_files"]["tests/public_tensor_autograd_main3908_frontend_v1/sub_source.py"])
-    subtraction = sub_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs, neg_guard, division=division, square=square, sqrt=sqrt)
+    subtraction = sub_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs, neg_guard, division=division, square=square, sqrt=sqrt, exp=exp)
     absolute = abs_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs, neg_guard,
-        subtraction=subtraction, division=division, square=square, sqrt=sqrt)
+        subtraction=subtraction, division=division, square=square, sqrt=sqrt, exp=exp)
     negation = neg_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs,
-        absolute=absolute, subtraction=subtraction, division=division, square=square, sqrt=sqrt)
+        absolute=absolute, subtraction=subtraction, division=division, square=square, sqrt=sqrt, exp=exp)
     lineage_proof = binder.bind(c, ROOT, package, contract, abi, api, spec,
-        native, source_plan, inputs, negation=negation, absolute=absolute, subtraction=subtraction, division=division, square=square, sqrt=sqrt)
+        native, source_plan, inputs, negation=negation, absolute=absolute, subtraction=subtraction, division=division, square=square, sqrt=sqrt, exp=exp)
     derivations = lineage_proof["parent"]
     integration = lineage_proof["integration"]
     historical_abi = lineage_proof["original_abi"]
@@ -443,6 +457,8 @@ def check(args):
         complete_division_source_admission=division["admission"],
         complete_square_source_admission=square["admission"],
         complete_sqrt_source_admission=sqrt["admission"],
+        complete_exp_source_admission=exp["admission"],
+        native_variant="main3908-exp", old_image_qualification_transferred=False,
         complete_original_numerical_Runtime_retained=True,
         source_lineage_actual_Tensor_execution=False,
         source=contract["source"], native=contract["native"], Owner=contract["Owner"],

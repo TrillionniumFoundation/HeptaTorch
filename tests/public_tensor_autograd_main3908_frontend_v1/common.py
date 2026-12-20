@@ -90,10 +90,16 @@ def sources():
     contract = decode(raw)
     need(contract["schema"] == "heptatorch.public.tensor-autograd-front-end-contract.v1"
          and contract["runtime_profile"] == "main3908-f32-autograd-v1"
-         and contract["native"] == dict(bytes=14401536,
-             sha256="29e86f95955720263a44ddb444487bf2b62c7447282fd3e038afd5860ec8f166")
-         and contract["source"] == dict(bytes=12839315,
+         and contract["native"] is None
+         and contract["native_variant"] == "main3908-exp"
+         and contract["native_execution_enabled"] is False
+         and contract["old_image_qualification_transferred"] is False
+         and contract["source"] == dict(bytes=12837451,
+             sha256="71a61e77af2afcd6bfc3f229b9636fbd73a6ef876e4a92e5f0b6c861d01cc26b")
+         and contract["exp_extension"]["historical_source"] == dict(bytes=12839315,
              sha256="b43c58aa8cda154755ad5843a3e66b0d113c68cb842ab9eff4ac794350910165")
+         and contract["exp_extension"]["historical_native"] == dict(bytes=14401536,
+             sha256="29e86f95955720263a44ddb444487bf2b62c7447282fd3e038afd5860ec8f166")
          and contract["full_frontend_qualified"] is False
          and contract["canonical_default_changed"] is False, "fixed finite source contract")
     observed = {str(path): fact}

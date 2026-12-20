@@ -1,0 +1,22 @@
+# Exp42 reader-dispatch successor for run 50660731861
+
+This is a SOURCE candidate based on the actual five-file repair published at 81b5a8adcfbc5e9a0457ffbf0e08ba74bf333305. It updates the frozen Exp42 candidate f0213d3d023da8c1493f09aa9da42dad98ac77d8. Exactly five candidate bodies change; the other 37 are byte-for-byte identical. The complete42 roster includes the current five published beforeimages, the other30 existing beforeimages, and the same seven new paths. Root owns all branch publication and activation.
+
+The reader changes only three existing expressions: binary commands admit1/2/3/4; unary commands admit5/6/11/12/16/26; the existing binary shape-refusal branch admits2/3/4 with exactly status2. Active-handle tests, reserved words, numerical comparisons, Owner rollback, RuntimeError, saved-frame and lifecycle checks remain in the complete original reader. Exp12 was also absent from this candidate's early reader gate; its complete API and later trajectory handling already contained it. The actual first failing saved wire frame remains unknown and is not inferred from the outer traceback.
+
+The existing published AST control function is inserted unchanged into the Exp controls, with an explicit exp=True call. It reads the complete reader/API/fixture and compiles only the three actual reader predicates under isolated CPython3.12 when that future workflow runs. It defines32 future controls. This package's32 JavaScript cases are explicitly NON_NATIVE and are not CPython, HIA, Tensor or Torch results.
+
+All21 historical file rebindings are checked in both directions. Only the complete reader row gains the three edits; the other20 rows, historical sections, Exp extension, API, profile, fixture and native/source contracts are unchanged. The main contract receives five exact identity substitutions. The two existing workflow pin maps receive eight substitutions. The four SOURCE steps,52 native steps,three shared warning steps and quoted false native gate remain unchanged. The candidate retains83 direct class methods,88 cases,1127 actions,604 captures,206 grad actions,all eight original native refusal codes and baseline8.
+
+Reproduction:
+- Load replay-input-stable.json in full.
+- Evaluate replay-source.js as a function named replayExp42DispatchCascade.
+- Call await replayExp42DispatchCascade(input, readPinRaw, U, Git, capture).
+- readPinRaw accepts a complete pin object and returns the entire immutable UTF8 SOURCE text. It must expose only readonly Git blob access. U and Git are the complete identity.js and git-blob-identity.js helpers. Optional capture accepts (path, raw, pin).
+- All96 permitted source objects are fixed before I/O. Each direct source read is at most2,000,000 bytes. Every larger source is reconstructed from its original complete manifest and ordered parts; never GET the9.1MB lineage aggregate.
+
+The stable generator passes2459 checks, including32 explicitly NON_NATIVE predicate cases. Its complete517,776-byte result and all five generated files are equal in the519-check SOURCE replayer. The complete source-value roster has96 objects /27,458,321 bytes. The first remote attempt completed95 full immutable reads and received an UNKNOWN response on the last-batch contract read. That complete failure is retained. One subsequent readonly GET recovered that exact contract and matched every byte. Final SOURCE completion reused the fixed immutable bodies and the two newly read-back generator/result metadata objects; it is not described as a second96-GET remote attempt.
+
+Two generator false refusals, source-input/piece-interface and JavaScript compilation corrections, the unretained first mismatched result fact, and the deterministic check-order correction remain in the complete histories. The ordering correction changed116 label positions only: the full check multiset, every other result field,all five production bodies and all13 storage outputs stayed identical. The final loader captures the entire result before comparison.
+
+Publish a consistent complete42 candidate set if Root approves; do not publish these five Exp bodies over the live81b5 baseline alone. Preserve the original f0213 author/evidence package as its historical predecessor. This package does not activate a native job or transfer any old image qualification. Current native image is null; native/Torch/CPython execution, payload/log reads, START and ref writes by this task are all zero. The remaining production Exp callsite regressions and contract VERIFIERS are not filled by these finite dispatch checks.

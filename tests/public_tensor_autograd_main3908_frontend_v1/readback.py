@@ -178,6 +178,10 @@ def load_session(row, c, contract, build_proof):
            and runtime["child_pid"] == row["pid"] and runtime["side"] == row["side"]
            and runtime["native_exit_code"] == row["native_exit_code"] == 0
            and runtime["source"] == contract["source"] and runtime["native"] == contract["native"]
+           and runtime["native_variant"] == contract["native_variant"] == "main3908-exp"
+           and runtime["original_HIA_source_unchanged"] is False
+           and runtime["original_Owner_source_unchanged"] is True
+           and runtime["old_image_qualification_transferred"] is False
            and c.canonical(runtime["complete_original_build_readback"]) == c.canonical(build_proof)
            and runtime["closed"] is True and runtime["broken_transport"] is False
            and runtime["pending_release_count"] == 0 and runtime["tracked_public_handles"] == []
@@ -236,7 +240,7 @@ def load_session(row, c, contract, build_proof):
             c.need(words[1] in (1, 2, 3, 4) and words[2] in active and words[3] in active
                    and words[4:] == (0,) * 4, "actual source-bound add or mul operands")
         elif opcode == 3:
-            c.need(words[1] in (5, 6, 11, 16, 26) and words[2] in active and words[3:] == (0,) * 5,
+            c.need(words[1] in (5, 6, 11, 12, 16, 26) and words[2] in active and words[3:] == (0,) * 5,
                    "the exact native F32 ReLU, neg or abs command")
         elif opcode == 4:
             c.need(words[1] == 7 and words[2] in active and words[3:] == (0,) * 5,
@@ -512,6 +516,12 @@ def review_trajectory(case, row, cursor, fixture, captures):
             cursor.query(handle, action["expected"], label + "/sqrt-metadata")
             roles[action["id"]] = tokens[action["id"]] = handle
             live.add(handle)
+        elif op == "exp":
+            record = cursor.take((3, 12, roles[action["input"]]), label)
+            handle = record["value"]
+            cursor.query(handle, action["expected"], label + "/exp-metadata")
+            roles[action["id"]] = tokens[action["id"]] = handle
+            live.add(handle)
         elif op == "relu":
             record = cursor.take((3, 5, roles[action["input"]]), label)
             handle = record["value"]
@@ -685,7 +695,10 @@ def review_observation(contract, installed, directory, side):
            and report["side"] == side and report["output"] == str(directory)
            and report["package_root"] == installed["package_root"] and report["fixture"] == fixture_file
            and report["source"] == contract["source"] and report["native"] == contract["native"]
-           and report["Owner"] == contract["Owner"] and report["original_HIA_unchanged"] is True
+           and report["Owner"] == contract["Owner"] and report["original_HIA_unchanged"] is False
+           and report["native_variant"] == contract["native_variant"] == "main3908-exp"
+           and report["old_image_qualification_transferred"] is False
+           and report["original_Owner_unchanged"] is True
            and report["Python_gradient_math"] is False and report["Torch_imported"] is False
            and report["full_frontend_qualified"] is False and report["global_coverage_counts_changed"] is False,
            "complete finite actual ordinary autograd observation")
@@ -756,7 +769,7 @@ def review_observation(contract, installed, directory, side):
            "both complete production-method non-native route controls, no hidden frame or weakened refusal")
     cli = c.module(Path(installed["package_root"]) / "heptatorch/_tensor_sources/runtime_cli/current.py",
         "public_autograd_current_cli_pure", contract["installed_package"]["heptatorch/_tensor_sources/runtime_cli/current.py"])
-    profile = cli.catalog()["profiles"]["main3908"]
+    profile = cli.catalog()["profiles"]["main3908-exp"]
     c.need(profile["source"] == contract["source"] and profile["native"] == contract["native"],
            "the unchanged complete source-owned runtime catalogue")
     proof = cli.verify_completed(SimpleNamespace(profile=profile, output=Path(report["build"]),
@@ -800,7 +813,7 @@ def review_observation(contract, installed, directory, side):
     secondary.query(foreign, plain, "host/foreign-metadata")
     c.need(host[5]["native_frames_before"] == host[5]["native_frames_after"] == [primary.at, secondary.at],
            "a foreign Owner seed is rejected without a request to either native process")
-    c.need(len(host) == 38, "all original and appended host boundaries")
+    c.need(len(host) == 41, "all original and appended host boundaries")
     for row in host[6:9]:
         c.need(row["native_frames_before"] == row["native_frames_after"] == [primary.at],
                "new local mul/relu boundary sends no native request")
@@ -843,6 +856,9 @@ def review_observation(contract, installed, directory, side):
     for row in host[35:38]:
         c.need(row["native_frames_before"] == row["native_frames_after"] == [primary.at],
                "closed, extra-argument and out-keyword sqrt boundaries send no native request")
+    for row in host[38:41]:
+        c.need(row["native_frames_before"] == row["native_frames_after"] == [primary.at],
+               "closed, extra-argument and out-keyword exp boundaries send no native request")
     secondary.take((41, foreign), "host/foreign-close")
     secondary.audit(report["secondary_audit"], "secondary", zero_indices)
     primary.take((41, x), "host/tracked-close")
@@ -882,8 +898,8 @@ def review_observation(contract, installed, directory, side):
         c.need(returned_report[key] is True, "original actual lifetime assertion: " + key)
     expected_raw_captures = [event["capture"] for row in report["cases"] for event in row["actions"] if "capture" in event]
     expected_raw_captures += returned_report["captures"]
-    c.need(report["captures"] == expected_raw_captures and len(captures) == len(expected_raw_captures) == 558,
-           "all 558 whole observations, including every original capture")
+    c.need(report["captures"] == expected_raw_captures and len(captures) == len(expected_raw_captures) == 604,
+           "all 604 whole observations, including every original capture")
     for session, cursor in zip(sessions, cursors):
         session["complete_frame_meanings"] = cursor.done()
     c.need(all(row["complete_gradient_acquire_balances"] == [] for row in sessions),
@@ -969,8 +985,8 @@ def read(args):
     result = dict(schema="heptatorch.public.tensor-autograd-two-cold-readback.v1",
         status="PASS_FINITE_PUBLIC_TENSOR_AUTOGRAD_MAIN3908_SOURCE_OWNED_API",
         complete_original_producer=report_file, complete_two_cold_readback=complete,
-        native_sessions=6, actual_complete_math_cases=160, actual_fixture_actions=2072,
-        actual_native_refusals=16, actual_public_observations=1116,
+        native_sessions=6, actual_complete_math_cases=176, actual_fixture_actions=2254,
+        actual_native_refusals=16, actual_public_observations=1208,
         actual_owned_observer_processes=2, full_frontend_qualified=False,
         native_executed=False, Torch_executed=False, canonical_default_changed=False,
         global_coverage_counts_changed=False, complete_original_dtype_gate_required=True,

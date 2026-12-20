@@ -87,7 +87,8 @@ def observe(args):
         package_root=str(package), fixture=fixture_fact, output=str(output),
         actual_parent_pid=os.getpid(), original_argv=list(sys.orig_argv),
         sessions=[], cases=[], captures=[], host_rejections=[], returned=None,
-        original_HIA_unchanged=True, Python_gradient_math=False, Torch_imported=False,
+        original_HIA_unchanged=False, native_variant="main3908-exp",
+        old_image_qualification_transferred=False, original_Owner_unchanged=True, Python_gradient_math=False, Torch_imported=False,
         full_frontend_qualified=False, global_coverage_counts_changed=False)
 
     def save():
@@ -218,6 +219,10 @@ def observe(args):
                 tokens[action["id"]] = value._handle
             elif op == "sqrt":
                 value = objects[action["input"]].sqrt()
+                objects[action["id"]] = value
+                tokens[action["id"]] = value._handle
+            elif op == "exp":
+                value = objects[action["input"]].exp()
                 objects[action["id"]] = value
                 tokens[action["id"]] = value._handle
             elif op == "relu":
@@ -472,6 +477,9 @@ def observe(args):
                 host_refusal("closed_sqrt_method", lambda: seed.sqrt(), RuntimeError, (runtime,))
                 host_refusal("sqrt_extra_argument", lambda: x.sqrt(2), TypeError, (runtime,))
                 host_refusal("sqrt_out_keyword", lambda: x.sqrt(out=x), TypeError, (runtime,))
+                host_refusal("closed_exp_method", lambda: seed.exp(), RuntimeError, (runtime,))
+                host_refusal("exp_extra_argument", lambda: x.exp(2), TypeError, (runtime,))
+                host_refusal("exp_out_keyword", lambda: x.exp(out=x), TypeError, (runtime,))
                 foreign.close()
                 report["secondary_audit"] = audit(other, "secondary")
             finish(other, secondary)

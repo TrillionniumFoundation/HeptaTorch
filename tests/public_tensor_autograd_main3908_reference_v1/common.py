@@ -90,8 +90,8 @@ def sources():
     raw, fact = whole(path)
     contract = decode(raw)
     need(contract["schema"] == "heptatorch.public.tensor-autograd-reference-contract.v1"
-         and contract["fixture"]["sha256"] == "39b429f49ae9e84d237be513135a02bfa10645d50c3999be225b3574d92f6277"
-         and contract["fixture"]["bytes"] == 402782
+         and contract["fixture"]["sha256"] == "b46f51b0b9ad9726ec268f585e4dc4ffebe2170d9eb2e893abc7e2d18a787a1f"
+         and contract["fixture"]["bytes"] == 435449
          and contract["pinned_Torch"]["version"] == "2.15.0+cpu"
          and contract["pinned_Torch"]["git_version"] == "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e"
          and contract["allow_unverified_local"] is False

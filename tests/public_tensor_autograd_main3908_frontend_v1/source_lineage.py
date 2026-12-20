@@ -190,7 +190,21 @@ def bind_getw_providers(c, root, native, inputs, contract, source_plan,
     return result
 
 def bind(c, root, package, contract, current_abi, current_api, current_spec,
-         native, source_plan, inputs, *, negation=None, absolute=None, subtraction=None, division=None, square=None, sqrt=None):
+         native, source_plan, inputs, *, negation=None, absolute=None, subtraction=None, division=None, square=None, sqrt=None, exp=None):
+
+    if exp is not None:
+        c.need(exp["schema"] == "heptatorch.public.exp-verified-beforeimages.v1"
+               and exp["source_extension_identity"] == contract["exp_extension"]["source_extension"]
+               and exp["current_source"] == contract["source"]
+               and exp["current_native"] == contract["native"] is None
+               and exp["native_variant"] == contract["native_variant"] == "main3908-exp"
+               and exp["native_execution_enabled"] is contract["native_execution_enabled"] is False
+               and exp["historical_source"] == current_abi["source"]
+               and exp["admission"]["complete_public221_bodies_unchanged"] is True
+               and exp["admission"]["old_image_qualification_transferred"] is False,
+               "complete new Exp binding precedes this historical source layer")
+        contract = dict(contract, source=exp["historical_source"], native=exp["historical_native"])
+
     namespace = root / "tools/public_tensor_autograd_main3908_frontend_v1"
     complete_raw = c.whole(namespace / "source-derivations.json", contract["source_derivations"])[0]
     record = c.decode(complete_raw)
@@ -221,6 +235,21 @@ def bind(c, root, package, contract, current_abi, current_api, current_spec,
     original_abi_raw = core["complete_parent_ABI"].encode("utf-8")
     original_abi = c.decode(original_abi_raw)
     current_profile = c.whole(package / "heptatorch/profiles/tensor_f32_autograd_main3908_v1.json")[0]
+
+    if exp is not None:
+        c.need(sqrt is not None
+               and c.identity(current_api) == exp["current_API_identity"]
+               and c.identity(current_profile) == exp["current_profile_identity"]
+               and c.decode(current_profile) == current_spec
+               and exp["parent_API_identity"] == sqrt["current_API_identity"]
+               and exp["parent_profile_identity"] == sqrt["current_profile_identity"],
+               "entire Exp current bytes precede the complete Sqrt and historical layers")
+        current_api = exp["complete_parent_API"].encode("ascii", "strict")
+        current_profile = exp["complete_parent_profile"].encode("ascii", "strict")
+        c.need(c.identity(current_api) == exp["parent_API_identity"]
+               and c.identity(current_profile) == exp["parent_profile_identity"],
+               "exact complete Sqrt beforeimages retain the original Owner and historical native source")
+        current_spec = c.decode(current_profile)
     if sqrt is not None:
         c.need(square is not None and division is not None and subtraction is not None
                and absolute is not None and negation is not None

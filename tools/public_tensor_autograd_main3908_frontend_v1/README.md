@@ -1,3 +1,15 @@
+# Exp source-only continuation of the public main3908 Tensor API
+
+This candidate adds Tensor.exp() and Runtime._exp() through native public3/op12/kind12. It binds the new 12,837,451-byte Exp HIA source and keeps the native image unset. The private main3908-exp catalogue now binds the complete published actual CPython SOURCE receipt. Runtime admission and the native workflow remain disabled until the independent new native image evidence is received and explicitly bound. Historical main3908 image evidence does not activate this candidate.
+
+The complete fixture contains 88 cases, 1,127 actions and 604 captures per image, including the two original lifecycle captures. All original 80 cases and 8 baseline cases are retained. The fixed Torch reference, binary32 words, zero signs, strict stderr custody, native refusal codes and Owner/Session behavior remain mandatory. The new gradient follows the original ordered multiplication of upstream gradient by the saved rounded F32 output.
+
+The separate four-step SOURCE-only workflow job compiles the complete consumer sources and runs the actual source-parser and pending-admission controls without native or Torch execution. The source checks bind all 64 units and 442 selected complete bodies. They preserve the original 221-interface evidence and each historical layer by explicit complete beforeimages. New source controls exercise the actual parser and pending-admission methods; this package does not claim those controls or native/Torch execution have already run. All 16 affected callers / 17 callsites still require regression on the new image.
+
+The complete prior documentation below is retained as historical source provenance.
+
+---
+
 # Public native F32 Tensor.sqrt integration
 
 Tensor.sqrt() adds the existing native square-root operation to the current3908 public Tensor interface. It uses public3/op11, preserves native rank0..4 shape/layout, and creates the original kind11 graph node. Runtime._sqrt uses the same lock, Owner check, result adoption and metadata-failure cleanup as the preceding unary interface. No numerical Python fallback is imported.

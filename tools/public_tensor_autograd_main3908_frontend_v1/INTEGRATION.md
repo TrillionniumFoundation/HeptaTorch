@@ -1,3 +1,15 @@
+# Exp integration: explicit new source, pending new image
+
+Parent production publication: 1202144d735dd3f2cabfb1aea8bd8403ce3352ae. New source publication: 6305ec7f34cf8b64033b88d962d6fc36bd79fa2d. Native SOURCE-admission successor: d1bf1b0b69b05c4706596e8edb8f8c5ed7adcd3a. The complete actual CPython SOURCE receipt is bound from publication 2954cb36c7a73f192bfc34af39843391b008a55f; no native image or numerical qualification is transferred.
+
+The source integration retains 83 direct class methods, 88 cases / 1,127 actions / 604 captures / 206 explicit grad actions, 41 host boundaries and the exact eight original native refusal codes. The 13 helper sources form a 15-file Tensor package alongside the unchanged dtype package. Runtime._load and Runtime._save explicitly distinguish the new source and pending native identity; every original arithmetic and lifetime method remains intact.
+
+The private provider has an explicit main3908-exp entry and leaves the existing catalogue entries unchanged. The original canonical public CLI is not modified. The 52-step frontend job, separate 4-step SOURCE-only job and 3-step shared warning workflow retain all numerical, reference, Owner, resource and archive duties; the frontend job is disabled while the new actual source/image qualification is absent. The full original 21-file lineage and all historical reversals remain embedded. Historical Sqrt/Div/Sub/Abs/Neg and getw checks run on verified full beforeimages after the complete new-source binding.
+
+Original resource caps, strict external-call limit 32,768, 64 objects, double-cold 130+8 processes / 132 products, ELF/stack checks and the per-window archive caps remain in force. Static source results do not qualify a native image, nonfinite behavior, affected caller regressions or the final frontend.
+
+## Complete historical integration document
+
 # Complete Sqrt consumer integration
 
 ## Published parent and exact candidates

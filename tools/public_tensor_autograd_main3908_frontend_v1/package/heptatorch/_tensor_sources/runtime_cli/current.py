@@ -14,7 +14,7 @@ import types
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-CATALOG_IDENTITY = {"bytes":14616,"sha256":"e190e029760d9a482a58bfe1527d231bf556e8b21178705f33ac425ab51d66ee"}
+CATALOG_IDENTITY = {"bytes":58251,"sha256":"4e4e3c916fcb4ffa76b9650fb44d59b763244f349abf07b9e2f98f450baed5ac"}
 PHASES = ("source", "linker-source", "toolchain", "streamed-a",
           "streamed-b", "linker-bind", "cold", "custody")
 STAT_FIELDS = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns",
@@ -72,15 +72,45 @@ def catalog():
     raw, unused = read_file(HERE / "current-profiles.json", CATALOG_IDENTITY)
     value = decode(raw)
     need(value["schema"] == "heptatorch.public-current-native.profiles.v1"
-         and value["default_profile"] is None and set(value["profiles"]) == {"main3777", "main3908"},
+         and value["default_profile"] is None and set(value["profiles"]) == {"main3777", "main3908", "main3908-exp"},
          "fixed explicit current runtime catalog")
     return value
+
+
+def require_exp_activation(profile):
+    """New Exp source never inherits an old source or image qualification."""
+    if profile["name"] != "main3908-exp":
+        return
+    q = profile.get("source_preflight_actual_receipt")
+    image = profile.get("native")
+    need(profile.get("native_execution_enabled") is True
+         and profile.get("old_image_qualification_transferred") is False
+         and isinstance(image, dict) and set(image) == {"bytes", "sha256"}
+         and type(image["bytes"]) is int and 0 < image["bytes"] <= profile["limits"]["image_bytes"]
+         and isinstance(image["sha256"], str) and re.fullmatch(r"[0-9a-f]{64}", image["sha256"])
+         and isinstance(profile.get("native_evidence_publication"), str)
+         and re.fullmatch(r"[0-9a-f]{40}", profile["native_evidence_publication"])
+         and type(profile.get("native_evidence_run")) is int and profile["native_evidence_run"] > 0
+         and type(profile.get("native_evidence_job")) is int and profile["native_evidence_job"] > 0
+         and profile["native_evidence_run"] != 50545500536
+         and isinstance(q, dict)
+         and q.get("schema") == "heptatorch.main3908.exp.fixed-complete-actual-source-preflight-qualification.v1"
+         and q.get("status") == "PASS_BOUND_COMPLETE_ACTUAL_MAIN3908_EXP_SOURCE_REPORTS_ONLY"
+         and q.get("source") == profile["source"]
+         and q.get("actual_CPython_source_report_qualification") is True
+         and q.get("complete_reports_independently_received") is True
+         and q.get("old_image_qualification_transferred") is False
+         and isinstance(q.get("publication"), str)
+         and re.fullmatch(r"[0-9a-f]{40}", q["publication"])
+         and isinstance(q.get("source_publication"), str)
+         and re.fullmatch(r"[0-9a-f]{40}", q["source_publication"]),
+         "new Exp runtime requires its complete actual source and independent native image qualification")
 
 
 def parser():
     p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     p.add_argument("--list", "--list-profiles", action="store_true", dest="list_profiles")
-    p.add_argument("--profile", choices=("main3777", "main3908"))
+    p.add_argument("--profile", choices=("main3777", "main3908", "main3908-exp"))
     p.add_argument("--baseline-root", type=Path,
                    help="Complete original HeptaTorch baseline checkout.")
     p.add_argument("--upstream-root", type=Path,
@@ -151,6 +181,7 @@ def make_plan(args, profiles, caller=None):
 
 
 def check_inputs(plan):
+    require_exp_activation(plan.profile)
     for path in (plan.repository, plan.baseline, plan.upstream):
         need(path.is_dir() and path.resolve(strict=True) == path,
              "canonical existing source checkout required: " + str(path))
@@ -238,7 +269,13 @@ def verify_relocations(plan, cold, builds):
          and cold["actual_ELF_relocation_rows_independently_counted_here"] is True
          and cold["actual_ELF_relocation_rows_per_cold"] == expectation["external_calls"]
          and cold["unchanged_strict_global_relocation_limit"] == expectation["strict_limit"]
-         and cold["parent_original_global_source_prediction_accepted"] is False,
+         and cold["parent_original_global_source_prediction_accepted"]
+         is p.get("parent_original_global_source_prediction_accepted", False)
+         and (p["name"] != "main3908-exp" or
+              (contract["parent_original_global_source_prediction"]["accepted"] is True
+               and contract["parent_original_global_source_prediction"]["external_calls"] == 32732
+               and contract["historical3884_original_global_source_prediction"]["accepted"] is False
+               and cold["historical3884_original_global_source_prediction_accepted"] is False)),
          "original strict actual relocation admission and unchanged parent conclusion")
     source_path = relative(plan.repository, contract["source_plan_path"])
     source_raw, source_fact = read_file(source_path, contract["repository_inputs"][contract["source_plan_path"]])
@@ -273,6 +310,7 @@ def verify_relocations(plan, cold, builds):
 
 def verify_completed(plan):
     p, root = plan.profile, plan.output
+    require_exp_activation(p)
     registry = decode(read_file(root / "run.json")[0])
     need(registry["schema"] == p["run_schema"] and registry["status"] == p["run_status"]
          and registry["source"] == p["source"] and registry["failed_phases"] == []

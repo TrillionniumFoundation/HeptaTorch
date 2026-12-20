@@ -38,7 +38,8 @@ def run(args):
         build=str(build), installation=str(args.installation.resolve()), output=str(output),
         expected_owned_processes=2, actual_owned_processes_started=0, records=[], complete_readback=[],
         qualification_seconds=180, cleanup_seconds=3, environment=contract["environment"],
-        original_dtype_gate_unchanged=True, original_HIA_source_unchanged=True,
+        original_dtype_gate_unchanged=True, original_HIA_source_unchanged=False,
+        native_variant="main3908-exp", old_image_qualification_transferred=False,
         full_frontend_qualified=False, canonical_default_changed=False,
         global_coverage_counts_changed=False)
     def save():

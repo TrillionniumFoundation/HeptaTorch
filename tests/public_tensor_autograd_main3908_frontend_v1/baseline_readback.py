@@ -159,6 +159,10 @@ def read_session(row, c, contract, build_proof):
            and runtime["child_pid"] == row["pid"] and runtime["side"] == row["side"]
            and runtime["native_exit_code"] == row["native_exit_code"] == 0
            and runtime["source"] == contract["source"] and runtime["native"] == contract["native"]
+           and runtime["native_variant"] == contract["native_variant"] == "main3908-exp"
+           and runtime["original_HIA_source_unchanged"] is False
+           and runtime["original_Owner_source_unchanged"] is True
+           and runtime["old_image_qualification_transferred"] is False
            and c.canonical(runtime["complete_original_build_readback"]) == c.canonical(build_proof)
            and runtime["closed"] is True and runtime["broken_transport"] is False
            and runtime["pending_release_count"] == 0 and runtime["tracked_public_handles"] == []
@@ -323,7 +327,7 @@ def review_observation(contract, installed, directory, side):
            "complete finite actual public API observation")
     cli = c.module(Path(installed["package_root"]) / "heptatorch/_tensor_sources/runtime_cli/current.py",
         "public_tensor_current_cli_pure", contract["installed_package"]["heptatorch/_tensor_sources/runtime_cli/current.py"])
-    profile = cli.catalog()["profiles"]["main3908"]
+    profile = cli.catalog()["profiles"]["main3908-exp"]
     c.need(profile["source"] == contract["source"] and profile["native"] == contract["native"],
            "the complete unchanged native source-owned catalogue")
     proof = cli.verify_completed(SimpleNamespace(profile=profile, output=Path(report["build"]),
