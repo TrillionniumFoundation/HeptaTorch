@@ -38,3 +38,7 @@ __all__ += ["neg", "relu", "sqrt", "exp", "log", "sigmoid", "tanh", "clone", "ma
 
 from ._functional import cumsum, cumprod, detach, mean, numel, sum
 __all__ += ["cumsum", "cumprod", "detach", "mean", "numel", "sum"]
+
+from ._functional_binary import add, sub, mul, div
+
+__all__ += ["add", "sub", "mul", "div"]
