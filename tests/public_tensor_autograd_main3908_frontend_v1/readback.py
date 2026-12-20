@@ -233,10 +233,10 @@ def load_session(row, c, contract, build_proof):
                    and words[7] == 96 and len(req) == 96 + 4 * number(words[3:3 + rank]),
                    "whole original F32 constructor rank/flag/shape/payload")
         elif opcode == 2:
-            c.need(words[1] in (1, 2, 3) and words[2] in active and words[3] in active
+            c.need(words[1] in (1, 2, 3, 4) and words[2] in active and words[3] in active
                    and words[4:] == (0,) * 4, "actual source-bound add or mul operands")
         elif opcode == 3:
-            c.need(words[1] in (5, 6, 26) and words[2] in active and words[3:] == (0,) * 5,
+            c.need(words[1] in (5, 6, 11, 16, 26) and words[2] in active and words[3:] == (0,) * 5,
                    "the exact native F32 ReLU, neg or abs command")
         elif opcode == 4:
             c.need(words[1] == 7 and words[2] in active and words[3:] == (0,) * 5,
@@ -260,7 +260,7 @@ def load_session(row, c, contract, build_proof):
             c.need(words[1] in active and words[2:] == (0,) * 6, "original binding-clear or retain-hook command")
         if status:
             c.need((opcode == 57 and status in (2, 5, 10))
-                   or (opcode == 2 and words[1] in (2, 3) and status == 2),
+                   or (opcode == 2 and words[1] in (2, 3, 4) and status == 2),
                    "only the original backward refusals or the fixed mul shape refusal")
             refusals.append(item)
             continue

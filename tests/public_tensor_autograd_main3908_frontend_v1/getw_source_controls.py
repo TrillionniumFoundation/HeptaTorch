@@ -186,6 +186,155 @@ def abs_selected221_order_regression(c, contract, inputs):
         actual_Tensor_executed=False, actual_Torch_executed=False, full_frontend_qualified=False)
 
 
+def readback_dispatch_regression(c, contract, inputs, *, exp=False):
+    """Compile only the three actual reader predicates; execute no Tensor code."""
+    reader_name = "tests/public_tensor_autograd_main3908_frontend_v1/readback.py"
+    api_name = "tools/public_tensor_autograd_main3908_frontend_v1/package/heptatorch/tensors.py"
+    fixture_name = "tests/public_tensor_autograd_main3908_frontend_v1/autograd-fixtures.json"
+    saved = {}
+    for name in (reader_name, api_name, fixture_name):
+        raw, fact = c.whole(ROOT / name, contract["production_files"][name])
+        inputs[fact["path"]] = fact
+        saved[name] = raw
+    source = saved[reader_name].decode("utf-8", "strict")
+    tree = ast.parse(source, filename=reader_name)
+    sessions = [node for node in tree.body
+                if isinstance(node, ast.FunctionDef) and node.name == "load_session"]
+    c.need(len(sessions) == 1, "one complete original load_session definition")
+    reasons = {
+        "binary": "actual source-bound add or mul operands",
+        "unary": "the exact native F32 ReLU, neg or abs command",
+        "refusal": "only the original backward refusals or the fixed mul shape refusal",
+    }
+    expressions, programs = {}, {}
+    for kind, reason in reasons.items():
+        selected = [node for node in ast.walk(sessions[0])
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+            and isinstance(node.func.value, ast.Name) and node.func.value.id == "c"
+            and node.func.attr == "need" and len(node.args) == 2
+            and isinstance(node.args[1], ast.Constant) and node.args[1].value == reason]
+        c.need(len(selected) == 1, "one complete actual reader predicate: " + kind)
+        expression = selected[0].args[0]
+        expressions[kind] = ast.get_source_segment(source, expression)
+        programs[kind] = compile(ast.fix_missing_locations(ast.Expression(
+            body=copy.deepcopy(expression))), reader_name + ":dispatch-" + kind,
+            "eval", dont_inherit=True, optimize=0)
+    api_tree = ast.parse(saved[api_name], filename=api_name)
+    runtimes = [node for node in api_tree.body
+                if isinstance(node, ast.ClassDef) and node.name == "Runtime"]
+    c.need(len(runtimes) == 1, "one complete source Runtime class")
+    methods = {node.name: node for node in runtimes[0].body
+               if isinstance(node, ast.FunctionDef)}
+    expected = {"_add": (2, 1), "_sub": (2, 2), "_mul": (2, 3),
+                "_div": (2, 4), "_relu": (3, 5), "_neg": (3, 6),
+                "_sqrt": (3, 11), "_square": (3, 16), "_abs": (3, 26)}
+    if exp:
+        expected["_exp"] = (3, 12)
+    bound = []
+    for name, pair in expected.items():
+        c.need(name in methods, "fixed actual Runtime method: " + name)
+        calls = [node for node in ast.walk(methods[name])
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+            and isinstance(node.func.value, ast.Name) and node.func.value.id == "self"
+            and node.func.attr == "_exchange_locked"]
+        c.need(len(calls) == 1 and len(calls[0].args) == 1 and not calls[0].keywords
+               and isinstance(calls[0].args[0], ast.List)
+               and len(calls[0].args[0].elts) == 1
+               and isinstance(calls[0].args[0].elts[0], ast.Tuple),
+               "one exact literal native exchange: " + name)
+        words = calls[0].args[0].elts[0].elts
+        c.need(len(words) == (4 if pair[0] == 2 else 3)
+               and all(isinstance(node, ast.Constant) and type(node.value) is int
+                       for node in words[:2])
+               and tuple(node.value for node in words[:2]) == pair,
+               "complete source-bound command pair: " + name)
+        bound.append(dict(method=name, native_command=list(pair),
+            complete_call_source=ast.get_source_segment(
+                saved[api_name].decode("utf-8", "strict"), calls[0])))
+    fixture = c.decode(saved[fixture_name])
+    operations = [action["op"] for case in fixture["cases"] for action in case["actions"]]
+    c.need(len(fixture["cases"]) == (88 if exp else 80)
+           and len(operations) == (1127 if exp else 1036),
+           "complete unchanged fixture case/action population")
+    required = ("add", "sub", "mul", "div", "relu", "neg", "abs", "square", "sqrt",
+                "sub_refusal", "mul_refusal", "div_refusal") + (("exp",) if exp else ())
+    c.need(all(name in operations for name in required),
+           "every admitted operator and fixed binary shape refusal has an original fixture")
+
+    active = (4311744513, 4311744514)
+    left, right, dead = active[0], active[1], 4311744515
+    rows = []
+    def evaluate(kind, name, words, opcode, status, expected_value, program=None):
+        scope = dict(__builtins__={}, words=tuple(words), active=active,
+                     opcode=opcode, status=status)
+        actual = eval(program if program is not None else programs[kind], scope, scope)
+        c.need(type(actual) is bool and actual is expected_value,
+               "actual compiled reader dispatch predicate: " + name)
+        rows.append(dict(name=name, predicate=kind, words=list(words),
+            active=list(active), opcode=opcode, status=status,
+            expected=expected_value, actual=actual,
+            archived_predicate=program is not None))
+    binary = lambda code, a=left, b=right, tail=0: (2, code, a, b, tail, 0, 0, 0)
+    unary = lambda code, a=left, tail=0: (3, code, a, tail, 0, 0, 0, 0)
+    for code in (1, 2, 3, 4):
+        evaluate("binary", "binary_code_" + str(code), binary(code), 2, 0, True)
+    for code in (5, 6, 11, 16, 26) + ((12,) if exp else ()):
+        evaluate("unary", "unary_code_" + str(code), unary(code), 3, 0, True)
+    for code in (2, 3, 4):
+        evaluate("refusal", "binary_shape_status2_code_" + str(code),
+                 binary(code), 2, 2, True)
+    for status in (2, 5, 10):
+        evaluate("refusal", "backward_status_" + str(status),
+                 (57, left, 0, 0, 0, 0, 0, 0), 57, status, True)
+    refused = [
+        ("binary", "unknown_binary_code", binary(5), 2, 0),
+        ("binary", "binary_dead_left", binary(4, a=dead), 2, 0),
+        ("binary", "binary_dead_right", binary(4, b=dead), 2, 0),
+        ("binary", "binary_reserved_word", binary(4, tail=1), 2, 0),
+        ("unary", "unknown_unary_code", unary(7), 3, 0),
+        ("unary", "unary_dead_handle", unary(11, a=dead), 3, 0),
+        ("unary", "unary_reserved_word", unary(16, tail=1), 3, 0),
+        ("refusal", "add_shape_status_is_not_admitted", binary(1), 2, 2),
+        ("refusal", "div_wrong_status", binary(4), 2, 5),
+        ("refusal", "unary_shape_status_is_not_admitted", unary(11), 3, 2),
+        ("refusal", "backward_wrong_status", (57, left, 0, 0, 0, 0, 0, 0), 57, 7),
+    ]
+    if not exp:
+        refused.append(("unary", "unpublished_exp_code", unary(12), 3, 0))
+    for kind, name, words, opcode, status in refused:
+        evaluate(kind, name, words, opcode, status, False)
+    archived = {
+        "binary": "words[1] in (1, 2, 3) and words[2] in active and words[3] in active and words[4:] == (0,) * 4",
+        "unary": "words[1] in (5, 6, 26) and words[2] in active and words[3:] == (0,) * 5",
+        "refusal": "(opcode == 57 and status in (2, 5, 10)) or (opcode == 2 and words[1] in (2, 3) and status == 2)",
+    }
+    old_cases = [("binary", "archived_div_refused", binary(4), 2, 0),
+                 ("unary", "archived_sqrt_refused", unary(11), 3, 0),
+                 ("unary", "archived_square_refused", unary(16), 3, 0),
+                 ("refusal", "archived_div_shape_refused", binary(4), 2, 2)]
+    if exp:
+        old_cases.append(("unary", "archived_exp_refused", unary(12), 3, 0))
+    for kind, name, words, opcode, status in old_cases:
+        program = compile(archived[kind], reader_name + ":archived-" + kind,
+                          "eval", dont_inherit=True, optimize=0)
+        evaluate(kind, name, words, opcode, status, False, program=program)
+    return dict(schema="heptatorch.public.autograd-reader-dispatch-source-controls.v1",
+        status="PASS_ACTUAL_THREE_SOURCE_PREDICATES_ONLY",
+        complete_reader_identity=c.identity(saved[reader_name]),
+        complete_API_identity=c.identity(saved[api_name]),
+        complete_fixture_identity=c.identity(saved[fixture_name]),
+        complete_actual_predicates=expressions, complete_archived_predicates=archived,
+        complete_source_bound_commands=bound,
+        fixture_operations={name: operations.count(name) for name in sorted(set(operations))},
+        complete_controls=rows, complete_control_count=len(rows),
+        Exp_source_candidate=exp, active_and_reserved_word_checks_preserved=True,
+        original_numeric_Owner_and_lifecycle_predicates_unchanged=True,
+        original_actual_run=50660731861, original_actual_run_failure_preserved=True,
+        original_actual_first_failed_wire_frame=None, actual_wire_received=False,
+        Python_source_predicates_executed=True, actual_Tensor_executed=False,
+        actual_HIA_executed=False, actual_Torch_executed=False, full_frontend_qualified=False)
+
+
 def run(args):
     c = helper()
     c.need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
@@ -231,6 +380,7 @@ def run(args):
         absolute=absolute, subtraction=subtraction, division=division, square=square, sqrt=sqrt)
     abs_order_regression = abs_callee_order_regression(c, contract, inputs, neg_guard)
     abs_selected_regression = abs_selected221_order_regression(c, contract, inputs)
+    reader_dispatch_regression = readback_dispatch_regression(c, contract, inputs)
     before_input = c.identity(c.canonical(inputs))
     controls = []
 
@@ -336,6 +486,7 @@ def run(args):
         complete_controls=controls, complete_control_count=len(controls),
         abs_callee_order_regression=abs_order_regression,
         abs_selected221_order_regression=abs_selected_regression,
+        readback_dispatch_regression=reader_dispatch_regression,
         original_selected_interfaces=len(old_rows), current_selected_interfaces=len(new_rows),
         expected_forwarded_calls=326, complete_inputs=inputs,
         initial_input_census_identity=before_input,
