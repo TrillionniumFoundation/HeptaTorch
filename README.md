@@ -2,7 +2,7 @@
 
 HeptaTorch develops a HIA-native tensor, automatic differentiation and training runtime toward complete PyTorch compatibility. Tensor arithmetic, state updates, allocation and public command execution run in native HIA machine code. Python composes source, coordinates builds, drives independent validation and exposes the public native session through a standard-library client.
 
-The latest implemented **3951 F64 clone/dirty-view candidate** passes **535 / 535 actual native cases**, including 42 new interactions between version-dirty leaf views and ordinary views of tracked clones. Its [HIA implementation and complete originals](tools/current_runtime/f64_clone_dirty_view_ad_v1/) preserve the actual failing parent baseline, whole-function inverses and all sixteen source/build/test archives. The completed [3950 public clone-parent entry](tools/current_runtime/f64_clone_parent_public_v1/) separately reconstructs six source stages, performs two fresh 31-unit builds and passes 435 / 435 checks. The 3951 combined candidate and the 3950 public entry retain their distinct qualifications.
+The latest **3951 F64 clone/dirty-view public candidate** passes **535 / 535 actual native cases** after seven source stages and two fresh 31-unit builds. Its [public reproduction entry](tools/current_runtime/f64_clone_dirty_public_v1/) retains all 4,992 execution originals. The [HIA implementation](tools/current_runtime/f64_clone_dirty_view_ad_v1/) separately preserves the failing parent baseline, whole-function inverses and sixteen source/build/test archives. The [original-format direct cold pair](tools/current_runtime/original35_ng3951_direct_v1/) also passes both original build readers and the complete canonical800 inverse, providing build records for the original35 continuation.
 
 The current public build selects **3844 / HTOPT067**. Its single command has completed the full fresh 3838 → Saved-reference repair3840 → floating-cumprod3844 chain, including all three complete physical admissions and paired native builds. The same 3844 source and image also pass the frozen 90-case forward matrix, all 84 original leaf-view/Saved differentiation cases, the complete 36-case reshape/refusal matrix, and the unchanged 21-case Python Tensor regression with its public example. These are specific completed qualifications. The [full acceptance ledger](compatibility/full-acceptance.json) remains **HOLD** for all 17 complete subsystem contracts; the historical whole-runtime qualification does not transfer automatically. Exact identities and results are in the [current implementation record](docs/runtime-progress.md).
 
@@ -26,6 +26,21 @@ The [complete public entry](tools/current_runtime/float_cumprod3844_v1/portable-
 The final runtime retains all 800 canonical definitions, 31 compilation units, 66 byte-and-mode-identical product pairs, 64 compiler/linker receipts and all fourteen original limits. Its full source SHA256 is `7fa7698f10af69faf394a76c063987657fd3c2c7a51b188694d8a393f1a563bb`; the 13,398,016-byte executable SHA256 is `918b1bdf51d933aac6b056b02892d7a57eaccfccdce7841f012ef6cf6e9cdf8f`.
 
 The executable is `/tmp/heptatorch3844-build/current3844/actual/native/native-first/heptatorch`. The top `report.json` records its exact source, build, admission and basis paths. This command performs the complete build and physical admissions; the separately executed numerical matrices below retain their own references and raw traffic.
+
+## Build and reproduce the combined F64 candidate
+
+The [3951 public entry](tools/current_runtime/f64_clone_dirty_public_v1/) reconstructs seven source stages from the completed 3924 basis:
+
+```sh
+make -f Makefile \
+  -f tools/current_runtime/f64_clone_dirty_public_v1/Makefile.inc \
+  native-f64-clone-dirty-reproduce \
+  HT_F64_CLONE_DIRTY_BASIS=/absolute/path/to/completed/native-first \
+  HT_F64_CLONE_DIRTY_AGGREGATE=/absolute/path/to/3924/aggregate.hepta \
+  HT_F64_CLONE_DIRTY_OUTPUT=/absolute/path/to/new-output
+```
+
+Its actual invocation passed all 22 phases and 535 cases in 299.748538344 seconds with exit zero and empty stderr. The entry checks 242 repository inputs and 69 fixed basis files. Two fresh 31-unit builds produce 34 identical native products; both complete link requests are checked separately. All 14 resource limits and original phase budgets are preserved. Independent readers verify all 4,992 originals / 479,102,933 bytes and the complete execution records.
 
 ## Build and reproduce the public F64 clone-parent candidate
 
@@ -90,6 +105,20 @@ make -f tools/current_runtime/fixed3924_basis_v1/Makefile.inc \
   native-f64-matmul-checkout-reproduce \
   HT_F64_MATMUL_CHECKOUT_OUTPUT=/absolute/path/to/new-output
 ```
+
+The [completed clean-checkout execution](tools/current_runtime/fixed3924_basis_v1/evidence/clean-checkout-H-v2-complete-v1/) ran the unchanged entry above on H: 69 basis files, 182 staged inputs, both 31-unit builds and all 363 cases passed. All 3,544 originals / 390,521,208 bytes and independent restoration records are published.
+
+## Original-format builds for the full qualification
+
+The [NG3951 direct cold-pair entry](tools/current_runtime/original35_ng3951_direct_v1/) executes the unchanged original builder twice, admits both actual build.json files with the original strict reader, compares 66 complete source/native products and recovers every canonical800 definition through a whole-source inverse. Independent restoration verifies all 393 registered inputs and 563 originals / 332,244,812 bytes.
+
+```sh
+python3 -I -S -B tools/current_runtime/original35_ng3951_direct_v1/verify.py \
+  --restore /absolute/path/to/new-restoration \
+  --report /absolute/path/to/new-audit.json
+```
+
+The restored package includes the executed fresh-build driver. Original source33, F64 1,124 cases / 1,175 sessions, and all 35 groups / 16,365 cases remain the required same-build continuation. The default runtime remains 3844.
 
 ## Reproduce the historical 3838 candidate
 
