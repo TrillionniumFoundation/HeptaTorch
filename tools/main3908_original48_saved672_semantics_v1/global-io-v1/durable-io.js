@@ -6,7 +6,7 @@ need(state&&typeof state.get==="function"&&typeof state.set==="function"&&typeof
 need(typeof tools.mcp__codex_apps__github_fetch_blob==="function"&&typeof tools.mcp__codex_apps__github_create_blob==="function","only immutable Git blob read/create API");
 function id(p){return{bytes:p.bytes,sha256:p.sha256};}
 function same(a,b){return a.bytes===b.bytes&&a.sha256===b.sha256;}
-function fullError(e){return{name:String(e.name||"Error"),message:String(e.message||e),complete_stack:typeof e.stack==="string"?e.stack:null};}
+function fullError(e){if(e===null||e===undefined)return{name:"NonErrorThrow",message:String(e),complete_stack:null,complete_thrown_value:e===null?{type:"null",value:null}:{type:"undefined"}};return{name:String(e.name||"Error"),message:String(e.message||e),complete_stack:typeof e.stack==="string"?e.stack:null};}
 function put(key,value){
 try{return state.set(key,value);}catch(original){
  const record={ordinal:stateFailures.length,key,complete_value:value,complete_original_exception:fullError(original)};stateFailures.push(record);
@@ -15,13 +15,13 @@ try{return state.set(key,value);}catch(original){
 }
 }
 function capture(label,value){need(typeof label==="string"&&label.length<=200,"bounded complete capture label");put(namespace+":capture:"+label,value);return true;}
-function fail(message,response,row,thrown=null){const e=Error("main3908 complete-global durable IO: "+message);e.complete_tool_response=response;e.detail={complete_IO_record:row,complete_original_exception:thrown?fullError(thrown):null,all_IO:records.slice(),unknown_creates:unknown.slice(),quarantined};capture("failure-"+records.length,{complete_tool_response:response,complete_error:fullError(e),complete_detail:e.detail});throw e;}
+function fail(message,response,row,originalException=null){const e=Error("main3908 complete-global durable IO: "+message);e.complete_tool_response=response;e.detail={complete_IO_record:row,complete_original_exception:originalException,all_IO:records.slice(),unknown_creates:unknown.slice(),quarantined};capture("failure-"+records.length,{complete_tool_response:response,complete_error:fullError(e),complete_detail:e.detail});throw e;}
 function explicit404(r){return r?.isError===true&&r.structuredContent?.error_code==="NOT_FOUND"&&String(r.structuredContent?.error_data?.status)==="404";}
 function rawContent(r){return !r?.isError&&typeof r?.structuredContent?.content==="string"?r.structuredContent.content:null;}
 async function get(sha,label){
 const row={ordinal:records.length,operation:"GET_GIT_BLOB",label,blob_sha:sha,status:"DISPATCHED"};records.push(row);put(namespace+":IO",records);let response;
 try{response=await tools.mcp__codex_apps__github_fetch_blob({repository_full_name:repo,blob_sha:sha});}
-catch(e){row.status="THROWN_READ";row.complete_exception=fullError(e);put(namespace+":IO",records);fail("complete read threw",null,row,e);}
+catch(e){row.status="THROWN_READ";row.complete_exception=fullError(e);put(namespace+":IO",records);fail("complete read threw",null,row,row.complete_exception);}
 capture("tool-response-"+row.ordinal,{complete_response:response});row.complete_tool_response_JSON_identity=U.identity(JSON.stringify(response));row.explicit_not_found=explicit404(response);
 const raw=rawContent(response);
 if(raw!==null){row.status="BODY_RECEIVED";row.complete_body_identity=U.identity(raw);row.complete_tool_response_body_is_recoverable_by_immutable_blob=true;capture("tool-response-"+row.ordinal,{verified_response_body_identity:row.complete_body_identity,blob_sha:sha,complete_tool_response_JSON_identity:row.complete_tool_response_JSON_identity,full_success_body_not_duplicated_in_memory:true});}
@@ -42,12 +42,12 @@ function verify(g){if(g.raw===null)return false;if(g.raw!==raw||!same(U.identity
 if(verify(probe)){const result={...expected,complete_remote_readback_verified:true,existed_before:true,creation_status:"PREEXISTING_VERIFIED"};put(key,{phase:"VERIFIED",expected,result});capture(label,{complete_raw:null,expected,result,complete_bytes_saved_as_immutable_blob:true});return result;}
 if(!probe.row.explicit_not_found)fail("unknown initial publication read",probe.response,probe.row);
 if(quarantined||old?.phase==="CREATE_DISPATCHED"||old?.phase==="UNKNOWN_CREATE_OUTCOME")fail("read-only recovery required; do not recreate unknown mutation",probe.response,probe.row);
-const row={ordinal:records.length,operation:"CREATE_GIT_BLOB",label,expected,status:"DISPATCHED"};records.push(row);put(key,{phase:"CREATE_DISPATCHED",expected,complete_raw:raw});put(namespace+":IO",records);let response,thrown=null;
+const row={ordinal:records.length,operation:"CREATE_GIT_BLOB",label,expected,status:"DISPATCHED"};records.push(row);put(key,{phase:"CREATE_DISPATCHED",expected,complete_raw:raw});put(namespace+":IO",records);let response,thrown,didThrow=false;
 try{response=await tools.mcp__codex_apps__github_create_blob({repository_full_name:repo,encoding:"utf-8",content:raw});}
-catch(e){thrown=e;response=null;}
-row.complete_tool_response=response;if(thrown)row.complete_exception=fullError(thrown);
-const known=!thrown&&!response?.isError&&response?.structuredContent?.sha===expected.blob_sha;
-if(!known){row.status="UNKNOWN_CREATE_OUTCOME";quarantined=true;unknown.push({expected,label,complete_tool_response:response,complete_exception:thrown?fullError(thrown):null});put(key,{phase:"UNKNOWN_CREATE_OUTCOME",expected,complete_raw:raw,complete_tool_response:response});put(namespace+":IO",records);capture("unknown-create-"+row.ordinal,{complete_raw:raw,expected,complete_tool_response:response,complete_exception:thrown?fullError(thrown):null});const recovery=await get(expected.blob_sha,"readonly-unknown-create-recovery/"+label);const found=verify(recovery);row.readonly_recovery={whole_found:found,complete_tool_response:found?null:recovery.response};fail("unknown create retained; execution stopped after one read-only probe",response,row,thrown);}
+catch(e){didThrow=true;thrown=e;response=null;}
+row.complete_tool_response=response;if(didThrow)row.complete_exception=fullError(thrown);
+const known=!didThrow&&!response?.isError&&response?.structuredContent?.sha===expected.blob_sha;
+if(!known){row.status="UNKNOWN_CREATE_OUTCOME";quarantined=true;unknown.push({expected,label,complete_tool_response:response,complete_exception:didThrow?row.complete_exception:null});put(key,{phase:"UNKNOWN_CREATE_OUTCOME",expected,complete_raw:raw,complete_tool_response:response});put(namespace+":IO",records);capture("unknown-create-"+row.ordinal,{complete_raw:raw,expected,complete_tool_response:response,complete_exception:didThrow?row.complete_exception:null});const recovery=await get(expected.blob_sha,"readonly-unknown-create-recovery/"+label);const found=verify(recovery);row.readonly_recovery={whole_found:found,complete_tool_response:found?null:recovery.response};fail("unknown create retained; execution stopped after one read-only probe",response,row,didThrow?row.complete_exception:null);}
 row.status="CREATED";put(key,{phase:"CREATED",expected,complete_raw:raw,complete_tool_response:response});put(namespace+":IO",records);const back=await get(expected.blob_sha,"complete-readback/"+label);
 if(!verify(back))fail("created blob complete readback unavailable",back.response,back.row);
 const result={...expected,complete_remote_readback_verified:true,existed_before:false,creation_status:"CREATED_AND_VERIFIED"};put(key,{phase:"VERIFIED",expected,result});capture(label,{complete_raw:null,expected,result,complete_bytes_saved_as_immutable_blob:true});put(namespace+":IO",records);return result;
