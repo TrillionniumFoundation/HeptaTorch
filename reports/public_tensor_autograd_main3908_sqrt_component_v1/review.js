@@ -1,0 +1,101 @@
+function reviewMain3908SqrtComponent(input,U,M){
+"use strict";
+const checks=[],caseRows=[],wordRows=[];const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),id=x=>U.identity(x);
+function need(ok,label){if(!ok)throw Error(label);checks.push({label,pass:true});}
+const C=JSON.parse(input.composition),S=JSON.parse(input.source_cut),W=JSON.parse(input.word_controls),after=C.complete_after,before=C.complete_before,old=JSON.parse(before.fixture),current=JSON.parse(after.fixture),add=JSON.parse(input.additions),profile=JSON.parse(after.profile),oldProfile=JSON.parse(before.profile);
+need(C.status==="PASS_SOURCE_COMPOSITION_ONLY"&&S.status==="PASS_COMPLETE_SELECTED_SOURCE_ONLY","whole source component statuses");
+need(C.Square_publication==="60f9b939a655307a00fe84bac2ac17e4fd583602"&&S.Square_publication===C.Square_publication,"real Square production parent");
+need(C.logical_Square_Ready===S.logical_Square_Ready&&C.logical_Square_Ready==="c9e98ef1871b97e073ceed090569eb81d6003988","same complete parent source Ready");
+need(input.baseline===before.baseline&&input.baseline===after.baseline,"complete eight baseline cases unchanged");
+need(same(id(input.baseline),{bytes:3451,sha256:"8ab5893f5047ca20de2ec2a6a31833a700813981a23744a77e718ca585db879f"}),"exact original baseline identity");
+need(old.cases.length===72&&current.cases.length===80&&add.cases.length===8,"exact whole case populations72 to80");
+for(let i=0;i<72;i++)need(same(current.cases[i],old.cases[i]),"unchanged complete prior case "+i);
+need(same(current.cases.slice(72),add.cases),"exact eight appended sqrt cases");
+need(same(current.host_rejections.slice(0,old.host_rejections.length),old.host_rejections)&&same(current.host_rejections.slice(old.host_rejections.length),add.host_rejections),"complete35 old host refusals and exact three additions");
+for(const k of Object.keys(old))if(k!=="cases"&&k!=="host_rejections")need(same(current[k],old[k]),"complete prior fixture root unchanged "+k);
+need(Object.keys(current).length===Object.keys(old).length+1&&current.sqrt_extension?.native_executed===false&&current.sqrt_extension?.consumer_integration_complete===false,"one explicit pending sqrt fixture metadata extension");
+function methods(raw){
+ const lines=raw.split("\n"),result=[],classes=[];let cls=null,start=-1,occ={};
+ for(let i=0;i<lines.length;i++){const c=/^class (NativeError|Tensor|Runtime)(?:\([^)]*\))?:$/.exec(lines[i]);if(c){cls=c[1];start=i;classes.push(cls);occ={};continue;}if(cls&&/^\S/.test(lines[i])&&i!==start){cls=null;continue;}if(!cls)continue;const m=/^    def ([A-Za-z_][A-Za-z0-9_]*)\(/.exec(lines[i]);if(!m)continue;let first=i;while(first>start&&/^    @/.test(lines[first-1]))first--;let end=i+1;while(end<lines.length&&!/^\S/.test(lines[end])&&!/^    (?:def |@)/.test(lines[end]))end++;while(end>i+1&&lines[end-1]==="")end--;const n=occ[m[1]]||0;occ[m[1]]=n+1;result.push({key:cls+"."+m[1]+"#"+n,class:cls,body:lines.slice(first,end).join("\n")+"\n"});}
+ need(same(classes,["NativeError","Tensor","Runtime"]),"all direct class domains parsed without module nested pairs");return result;
+}
+const oldMethods=methods(before.API),newMethods=methods(after.API),nm=Object.fromEntries(newMethods.map(x=>[x.key,x]));
+need(oldMethods.length===79&&newMethods.length===81,"real direct ClassDef methods79 to81");
+for(const row of oldMethods)need(nm[row.key]?.body===row.body,"whole old method preserved "+row.key);
+need(same(newMethods.filter(x=>!oldMethods.some(y=>y.key===x.key)).map(x=>x.key),["Tensor.sqrt#0","Runtime._sqrt#0"]),"only two public/runtime methods added");
+for(const [cls,count]of [["NativeError",1],["Tensor",36],["Runtime",44]])need(newMethods.filter(x=>x.class===cls).length===count,"exact class method count "+cls);
+const nested=/^    def pairs\(items\):$/gm;need([...before.API.matchAll(nested)].length===1&&[...after.API.matchAll(nested)].length===1,"one unchanged module-local _decode.pairs separate from classes");
+const sqrt=nm["Runtime._sqrt#0"].body,square=nm["Runtime._square#0"].body;
+need(sqrt===square.replace("def _square(","def _sqrt(").replace("[(3, 16,","[(3, 11,").replace('"square metadata failure cleanup: ','"sqrt metadata failure cleanup: '),"whole existing unary lock/drain/Owner/metadata/cleanup path");
+need(nm["Tensor.sqrt#0"].body==='    def sqrt(self):\n        """Compute the square root through the native F32 unary operation."""\n        return self._live()._sqrt(self)\n',"complete public method exact no arguments/out/fallback");
+need(!sqrt.includes("_matmul_operand")&&!sqrt.includes("_grad_acquires")&&!/\b(?:float|sum|pow|sqrt)\(/.test(sqrt.replace("def _sqrt(","def _native("))&&!sqrt.includes("torch"),"no new ownership domain or host arithmetic");
+need(profile.domain.sqrt==="public3 operation11; shape-preserving native F32 square root","explicit fixed sqrt domain");
+need(profile.autograd_contract.created_node_operations.at(-1)===11&&profile.autograd_contract.ordinary_operations.at(-1)==="sqrt","exact node kind11 and operation");
+const restored=JSON.parse(after.profile);delete restored.sqrt_extension;delete restored.domain.sqrt;restored.autograd_contract.created_node_operations.pop();restored.autograd_contract.ordinary_operations.pop();restored.autograd_contract.metadata_dtype_origin=restored.autograd_contract.metadata_dtype_origin.replace("/square/sqrt/gradient","/square/gradient");need(same(restored,oldProfile),"complete prior profile restored without widening any prior domain");
+for(const field of ["nonfinite_runtime_or_Torch_equivalence_qualified","zero_input_backward_qualified","Python_gradient_math","actual_native_executed","actual_reference_executed","actual_lifecycle_qualified"])need(profile.sqrt_extension[field]===false,"explicit SOURCE-only false "+field);
+need(same(profile.sqrt_extension.ranks,[0,1,2,3,4])&&profile.sqrt_extension.first_order_only===true&&profile.sqrt_extension.sqrt_results_not_matmul_operands===true&&profile.sqrt_extension.sqrt_results_not_new_retain_grad_targets===true,"exact low-rank first-order provenance closure");
+let inverse={...after};for(const e of C.complete_edits.slice().reverse()){const raw=inverse[e.file];need(same(id(raw),e.after_whole),"whole reverse before "+e.label);need(raw.slice(e.offset,e.offset+e.after.length)===e.after,"exact reverse coordinate "+e.label);const back=raw.slice(0,e.offset)+e.before+raw.slice(e.offset+e.after.length);need(same(id(back),e.before_whole),"whole reverse after "+e.label);inverse[e.file]=back;}
+for(const k of Object.keys(before))need(inverse[k]===before[k],"complete whole parent restored "+k);
+let forward={...before};for(const e of C.complete_edits){const raw=forward[e.file];need(same(id(raw),e.before_whole)&&raw.slice(e.offset,e.offset+e.before.length)===e.before,"whole forward and coordinate "+e.label);forward[e.file]=raw.slice(0,e.offset)+e.after+raw.slice(e.offset+e.before.length);need(same(id(forward[e.file]),e.after_whole),"whole forward result "+e.label);}for(const k of Object.keys(after))need(forward[k]===after[k],"whole forward candidate "+k);
+need(C.complete_edits.length===8&&C.complete_source_checks.length===57&&C.complete_source_checks.every(x=>x.pass===true),"exact component construction evidence");
+need(same(S.request,[3,11])&&S.created_kind===11&&S.complete_selected_functions.length===279&&S.complete_module_origins.length===42&&S.additional_complete_function_names.length===45,"complete fixed sqrt native source population");
+need(S.complete_source_checks.length===5030&&S.complete_source_checks.every(x=>x.pass===true),"complete source construction checks");
+need(S.scope.HIA_modified===false&&S.scope.actual_native_executed===false&&S.scope.actual_Torch_executed===false&&S.scope.whole_transitive_closure_claimed===false,"selected full-body source boundary is explicit");
+const by=Object.fromEntries(S.complete_selected_functions.map(x=>[x.name,x]));
+for(const [role,name,...snippets]of S.complete_branch_evidence)for(let i=0;i<snippets.length;i++)need(by[name].body.includes(snippets[i]),"selected full source exact branch "+role+"/"+i);
+need(by.back_unary.body.includes('v120:u64 = call(v103,v104,v109) {"function":"tget"}\n  v121:u64 = call(v119,v120) {"function":"mulf"}\n  v122:u64 = call(v110,v121) {"function":"divf"}'),"gradient uses rounded output then double then division without reassociation");
+need(by.saved_create.callees.includes("so_storage_retain")&&by.saved_create.callees.includes("so_version_retain")&&by.saved_release.callees.includes("so_storage_release")&&by.saved_release.callees.includes("so_version_release"),"complete Saved output storage/version ownership source chain");
+need(by.record_body.callees.includes("node_retain")&&by.history_original_partial_check_node.callees.includes("graph_saved_check")&&by.graph_saved_check.callees.includes("so_saved_check"),"retained parent and unchanged released/version preflight");
+need(W.status==="PASS_NON_NATIVE_SOURCE_WORD_CONTROLS"&&W.checks===150&&W.complete_checks.length===150&&W.complete_word_rows.length===150&&W.fixture_or_runtime_qualification===false&&W.native_or_Torch_invoked===false,"bounded exact arithmetic controls not actual native qualification");
+need(same(W.complete_word_model,{path:"reports/public_tensor_autograd_main3908_sqrt_component_v1/word-model.js",blob_sha:"74d735f17085909583cfbe2b86fcda2b2f432bff",bytes:5657,sha256:"e6dbfc294f76136f61b04d1de01a22893dee350a91fd41a6ac1ff347593a3ad0"}),"one exact mathematical source model");
+for(const r of W.complete_word_rows){if(r.operation==="sqrt"){need(r.result===M.exactSqrtReference(r.word),"independent dyadic sqrt row "+r.word);}else if(r.operation==="sqrt-special-source-branch"){need(r.result===r.expected&&r.expected===(r.word===0x7f800000?r.word:0x7fc00000),"source nonfinite branch row "+r.word);}else{need(r.operation==="sqrt-gradient"&&r.output===M.exactSqrtReference(r.input)&&r.rounded_double_output===M.exactMulReference(0x40000000,r.output)&&r.result===M.exactDivReference(r.seed,r.rounded_double_output)&&r.exact_reference===r.result,"independent ordered rational gradient row "+r.input+"/"+r.seed);}}
+function shapeStride(shape){let stride=1;const out=Array(shape.length);for(let i=shape.length-1;i>=0;i--){out[i]=stride;stride*=shape[i];}return shape.includes(0)?null:out;}
+function literalWords(values,label){need(Array.isArray(values),label+" full numeric values array");return values.map((v,i)=>{need(typeof v==="number"&&Number.isFinite(v)&&Object.is(Math.fround(v),v),label+" exact finite binary32 literal "+i);return M.bits(v);});}
+function expected(e,node,label){need(e&&typeof e==="object"&&Array.isArray(e.shape)&&Array.isArray(e.values),label+" complete expected metadata");need(e.shape.length<=4&&e.shape.every(n=>Number.isSafeInteger(n)&&n>=0),label+" bounded rank dimensions");need(e.shape.reduce((n,d)=>n*d,1)===e.values.length,label+" complete element population");const literal=literalWords(e.values,label),hex=M.hexWords(literal);need(e.values_binary32_hex===hex,label+" explicit complete expected binary32 bytes");need(same(e.shape,node.shape)&&e.requires_grad===node.req&&same(e.strides,shapeStride(node.shape)),label+" exact expected metadata");need(M.hexWords(node.words)===hex,label+" exact independent finite source value");wordRows.push({label,shape:e.shape,expected_binary32_hex:hex,independent_binary32_hex:M.hexWords(node.words),source_consistency_only:true});}
+let sqrtActions=0,gradActions=0,captures=0,backwardActions=0,noneCount=0,generations=0,sameGradActions=0,heldAfterClose=0;
+for(const c of add.cases){
+ const objects=new Map(),nodes=[],bindings=new Map(),closed=new Set(),forgotten=new Set();let serial=0,localGrad=0,localBack=0,localCapture=0,localSqrt=0;
+ function get(key){const n=objects.get(key);need(!!n&&!closed.has(key),c.name+" live public fixture label "+key);return n;}
+ function publish(key,n){need(!objects.has(key),c.name+" unique public fixture label "+key);objects.set(key,n);}
+ function node(op,shape,words,req,parents=[]){const n={serial:serial++,op,shape:shape.slice(),words:words.slice(),req,parents,graphAvailable:true};nodes.push(n);return n;}
+ function backward(root,seed,retain){
+  need(root.req&&root.graphAvailable,c.name+" differentiable still-available fixture graph");const order=[],seen=new Set();function visit(n){if(seen.has(n))return;seen.add(n);for(const p of n.parents)visit(p);order.push(n);}visit(root);const incoming=new Map([[root,seed.slice()]]);
+  function contribute(n,words){if(!n.req)return;need(words.length===n.words.length,c.name+" complete per-element gradient contribution");if(!incoming.has(n))incoming.set(n,words.slice());else incoming.set(n,incoming.get(n).map((w,i)=>M.exactAddReference(w,words[i])));}
+  for(const n of order.slice().reverse()){const g=incoming.get(n);if(!g)continue;
+   if(n.op==="sqrt"){need(n.words.every(w=>(w&0x7fffffff)!==0),c.name+" no zero-input backward in finite fixture");contribute(n.parents[0],g.map((w,i)=>M.exactDivReference(w,M.exactMulReference(0x40000000,n.words[i]))));}
+   else if(n.op==="add"){need(same(n.parents[0].shape,n.parents[1].shape),c.name+" same-shape shared branch fixture");contribute(n.parents[0],g);contribute(n.parents[1],g);}
+   else if(n.op==="sum")contribute(n.parents[0],n.parents[0].words.map(()=>g[0]));
+   else need(n.op==="create",c.name+" supported finite source fixture graph operation");
+  }
+  for(const n of order)if(n.op==="create"&&n.req&&incoming.has(n)){const g=incoming.get(n);if(bindings.has(n))bindings.get(n).words=bindings.get(n).words.map((w,i)=>M.exactAddReference(w,g[i]));else{const value=node("gradient",n.shape,g,false);value.generation=++generations;bindings.set(n,value);}}
+  if(!retain)for(const n of order)if(n.op!=="create")n.graphAvailable=false;
+ }
+ for(let ai=0;ai<c.actions.length;ai++){const a=c.actions[ai],label=c.name+"/"+ai+"/"+a.op;let observed=null;
+  if(a.op==="create"){need(typeof a.requires_grad==="boolean",label+" exact requires flag");observed=node("create",a.shape,literalWords(a.values,label),a.requires_grad);publish(a.id,observed);}
+  else if(a.op==="sqrt"){const x=get(a.input);observed=node("sqrt",x.shape,x.words.map(w=>M.exactSqrtReference(w)),x.req,[x]);publish(a.id,observed);sqrtActions++;localSqrt++;}
+  else if(a.op==="add"){const a0=get(a.left),a1=get(a.right);need(same(a0.shape,a1.shape),label+" no broadcast added by new fixture");observed=node("add",a0.shape,a0.words.map((w,i)=>M.exactAddReference(w,a1.words[i])),a0.req||a1.req,[a0,a1]);publish(a.id,observed);}
+  else if(a.op==="sum"){const x=get(a.input);let sum=0;for(const w of x.words)sum=M.exactAddReference(sum,w);observed=node("sum",[],[sum],x.req,[x]);publish(a.id,observed);}
+  else if(a.op==="backward"){const root=get(a.root);let seed;if(a.seed===null){need(root.words.length===1,label+" scalar default seed");seed=[0x3f800000];}else{const s=get(a.seed);need(same(s.shape,root.shape)&&s.req===false,label+" exact explicit seed shape and no gradient requirement");seed=s.words;}need(typeof a.retain_graph==="boolean",label+" boolean retain flag");backward(root,seed,a.retain_graph);backwardActions++;localBack++;}
+  else if(a.op==="grad"){const n=get(a.target),g=bindings.get(n)||null;gradActions++;localGrad++;if(a.expected===null){need(g===null,label+" absent gradient binding");need(n.op==="create"||n.req===false,label+" no new intentionally unretained tracked nonleaf warning");noneCount++;}else{need(!!g,label+" existing gradient binding");if(a.distinct_gradient_from)need(get(a.distinct_gradient_from)!==g,label+" explicit distinct gradient generation");publish(a.id,g);observed=g;}}
+  else if(a.op==="same_grad"){need(bindings.get(get(a.target))===get(a.existing),label+" exact cached gradient fixture object");sameGradActions++;}
+  else if(a.op==="clear"){need(["assignment","zero_grad"].includes(a.method),label+" original clear syntax");bindings.delete(get(a.target));}
+  else if(a.op==="capture"){observed=get(a.target);if(observed.op==="gradient"&&closed.size)heldAfterClose++;}
+  else if(a.op==="close"){for(const key of a.targets){get(key);closed.add(key);}}
+  else if(a.op==="forget"){get(a.target);forgotten.add(a.target);objects.delete(a.target);}
+  else if(a.op==="collect")need(forgotten.size>0,label+" explicit public wrapper forgotten before collection");
+  else throw Error("unhandled new fixture action "+a.op);
+  if(a.expected!==undefined&&a.expected!==null){need(!!observed,label+" complete observed fixture node");expected(a.expected,observed,label);captures++;localCapture++;}
+ }
+ need([...objects.keys()].every(k=>closed.has(k)),c.name+" all remaining public labels closed");
+ caseRows.push({name:c.name,actions:c.actions.length,captures:localCapture,grad_actions:localGrad,backward_actions:localBack,sqrt_actions:localSqrt,full_finite_word_and_metadata_consistency:true,actual_native_executed:false,actual_Torch_executed:false,actual_lifecycle_qualified:false});
+}
+need(caseRows.length===8&&captures===46&&gradActions===15&&backwardActions===9&&sqrtActions===9&&sameGradActions===8,"exact full new finite population");
+need(noneCount===6&&generations===8&&heldAfterClose===8,"explicit absent observations and planned independent held-gradient coverage");
+need(add.native_refusals_added===0&&add.zero_input_backward_cases===0&&add.nonfinite_cases===0,"no native refusal removed and no unsupported nonfinite fixture qualification");
+need(same(add.host_rejections,[{name:"closed_sqrt_method",type:"RuntimeError"},{name:"sqrt_extra_argument",type:"TypeError"},{name:"sqrt_out_keyword",type:"TypeError"}]),"three exact original-language host refusals");
+const all=current.cases.flatMap(c=>c.actions);need(all.length===1036&&all.filter(a=>a.expected!==undefined&&a.expected!==null).length+2===558&&all.filter(a=>a.op==="grad").length===191,"all80 complete current action/capture/gradient census");
+need(all.filter(a=>a.op==="same_grad").length===83&&all.filter(a=>a.op==="backward").length===91,"all current same-gradient/backward census");
+function lexicalZeros(raw){let i=0,negativeZero=0,numberTokens=0,stringTokens=0;while(i<raw.length){if(raw[i]==='"'){i++;while(i<raw.length){if(raw[i]==="\\"){i+=2;continue;}if(raw[i++]==='"')break;}stringTokens++;continue;}const m=/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/.exec(raw.slice(i));if(m){numberTokens++;if(m[0][0]==="-"&&Object.is(Number(m[0]),-0))negativeZero++;i+=m[0].length;continue;}i++;}return{numeric_negative_zero_tokens:negativeZero,complete_number_tokens:numberTokens,complete_string_tokens:stringTokens};}
+const oldZeros=lexicalZeros(before.fixture),addZeros=lexicalZeros(input.additions),newZeros=lexicalZeros(after.fixture);need(newZeros.numeric_negative_zero_tokens===oldZeros.numeric_negative_zero_tokens+addZeros.numeric_negative_zero_tokens,"lexical numeric negative zeros preserved outside JSON strings");
+return{schema:"heptatorch.public.tensor-main3908.sqrt-component-review.v1",status:"PASS_SOURCE_AND_NEW_FINITE_FIXTURE_CONSISTENCY_ONLY",complete_checks:checks,complete_new_case_consistency:caseRows,complete_new_expected_word_checks:wordRows,method_counts:{parent_direct:79,current_direct:81,NativeError:1,Tensor:36,Runtime:44,independent_nested_decode_pairs:1},complete_population:C.complete_population,new_population:{cases:8,actions:91,captures,grad_actions:gradActions,sqrt_actions:sqrtActions,backward_actions:backwardActions,same_grad_actions:sameGradActions,absent_grad_observations:noneCount,expected_leaf_gradient_generations:generations,held_gradient_captures_after_close:heldAfterClose},literal_lexical_census:{parent:oldZeros,additions:addZeros,current:newZeros},whole_source_case_map:caseRows.map((c,i)=>({name:c.name,case_index:72+i,forward:"sqrtf",backward:"back_unary kind11",Saved:"output descriptor+296",actual:false})),word_model_is_not_a_runtime_emulator:true,scope:{Square_publication:C.Square_publication,Python_executed:false,native_executed:false,Torch_executed:false,nonfinite_actual_qualified:false,zero_input_backward_qualified:false,Owner_or_lifecycle_actual_qualified:false,consumer_integration:false,full_frontend_qualified:false}};
+}

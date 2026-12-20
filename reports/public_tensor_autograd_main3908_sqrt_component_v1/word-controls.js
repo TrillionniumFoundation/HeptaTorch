@@ -1,0 +1,9 @@
+function runMain3908SqrtWordControls(M,modelPin){
+"use strict";
+const checks=[],rows=[];function need(ok,label){if(!ok)throw Error(label);checks.push(label);}
+const finite=[0,0x80000000,1,2,3,0x7fffff,0x800000,0x800001,0x3d800000,0x3e800000,0x3f000000,0x3f7fffff,0x3f800000,0x3f800001,0x40000000,0x40400000,0x40800000,0x41100000,0x41800000,0x43800000,0x7e800000,0x7f7fffff];
+for(const word of finite){const result=M.sqrtWord(word),exact_reference=M.exactSqrtReference(word);need(result===exact_reference,"sqrt "+word.toString(16));rows.push({operation:"sqrt",word,result,exact_reference});}
+for(const word of [0x7f800000,0xff800000,0xbf800000,0x80000001,0x7fc12345,0xffc12345,0x7f800001,0xff800001]){const result=M.sqrtWord(word),expected=word===0x7f800000?word:0x7fc00000;need(result===expected,"special "+word.toString(16));rows.push({operation:"sqrt-special-source-branch",word,result,expected});}
+for(const input of finite.filter(w=>w!==0&&w!==0x80000000))for(const seed of [0,0x80000000,0x3f800000,0xbf800000,0x40000000,0x40400000]){const output=M.sqrtWord(input),rounded_double_output=M.mulWord(0x40000000,output),referenceDouble=M.exactMulReference(0x40000000,output),result=M.divWord(seed,rounded_double_output),exact_reference=M.exactDivReference(seed,referenceDouble);need(rounded_double_output===referenceDouble&&result===exact_reference,"gradient "+input.toString(16)+"/"+seed.toString(16));rows.push({operation:"sqrt-gradient",input,output,seed,rounded_double_output,result,exact_reference});}
+return{schema:"heptatorch.main3908.sqrt-component.bounded-word-controls.v1",status:"PASS_NON_NATIVE_SOURCE_WORD_CONTROLS",checks:checks.length,complete_checks:checks,complete_word_rows:rows,complete_word_model:modelPin,fixture_or_runtime_qualification:false,native_or_Torch_invoked:false,random_inputs:false};
+}
