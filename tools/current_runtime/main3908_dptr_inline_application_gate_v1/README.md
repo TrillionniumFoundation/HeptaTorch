@@ -1,0 +1,11 @@
+# Independent dptr-inline3908 complete report windows
+
+This transport accompanies the new64-object dptr-inline source and its unchanged48 original behavior cases on each cold image. It preserves the original archive/global-export implementation and every original default cap. The new namespace binds the complete current native contract, current application contract and whole source identities. The original3908 profile at `d55c09edd8c77e1924d14a832266094072d8769e` remains unchanged.
+
+The complete original TAR receives every attempted native and application file, including original stdout/stderr, all case bytes, full reports and failures. Every TAR payload is read back and compared to its unchanged complete original physical file. Application runs only after all seven normal build phases and before the always-attempted custody phase. No producer image or body is reconstructed from a summary.
+
+The original exporter first computes its complete selected population and original4MiB global limit. A refusal remains an explicit original failure record. The distinct window transport covers every original selected part exactly once in original order. Each window repeats the full original export plan and includes its complete index within4MiB. Whole streams are not split between windows; original UTF8 report parts remain at most900,000 bytes, each raw stream at most1MiB, chunks16,384 characters, files16MiB and selected raw total64MiB. The explicit64-window ceiling,65,536-byte raw index cap and131,072-character index reserve remain unchanged.
+
+All six original archive/codec/export definitions and the complete32 protocol controls are byte-preserved. The current native archive differs from its parent only in the whole local common-module binding; both complete versions remain pinned. The executable source step parses and compiles the real current files before running the unchanged controls. No Python or archive was executed while deriving this package.
+
+The old global4MiB failures, old native outcomes and all previous source failures remain retained. New window success does not reclassify an old global failure, imply complete host reception or qualify runtime/performance. Actual complete new source reports remain a separate activation prerequisite; native, behavior and every actual collection must still execute and be received.

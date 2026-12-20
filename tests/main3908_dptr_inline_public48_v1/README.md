@@ -1,0 +1,11 @@
+# All48 original cases on each dptr-inline3908 cold image
+
+This independent application consumes only the newly admitted13,712,857-byte dptr-inline source `75f59c2b1e25f6a59802d71a00292200017e5e38eeea010337cf74fae5740a38` and its same-workspace fresh double-cold images. The complete original3908 application at `d55c09edd8c77e1924d14a832266094072d8769e` remains a pinned parent. Its entire source gate runs before the new application, including its unchanged3884 ancestor gate.
+
+The three original sixteen-case fixture files, every original native numerical observe body, all strict readers/wires/comparators and all resource limits are byte-preserved. Each current image runs32 F64-parameter cases covering F32 and F64 steps plus the16 original F32-parameter Adam cases. Totals remain96 cases,768 cycles,18,880 snapshots,226,560 exact public-field comparisons and75,968 frames. Signed zero is compared by the original rules; no numerical or error predicate is replaced. The complete original fixedTorch reports remain historical references, and no reference process is rerun or renamed as fresh.
+
+The current native binding rechecks every original source, toolchain,128 object,132 paired-product,130 runtime-child,8 fresh-linker-child, ELF and machine-stack predicate. Both complete current images must match each other while retaining distinct physical identities. The exact actual relocation count becomes31,671 per cold image and still must be strictly below32,768. No old image is accepted as the new candidate.
+
+The normal native phases complete before application admission. Original before/after files, full process receipts, all native outputs, failure reports and original16's complete archive are retained. Always-attempted outer custody follows the application, and the independent bounded-window transport preserves the original global4MiB refusal while keeping all application bytes in the complete same-job TAR.
+
+This package is disabled until the complete actual new source-preflight reports are received and bound. Static source derivation is not native, numerical, or performance qualification. Every modified source has its full original/current text and exact forward/coordinate reverse ledger; all unchanged original inputs remain whole pinned files. The original3908 namespace, Owner, public CLI and earlier failures remain unchanged.
