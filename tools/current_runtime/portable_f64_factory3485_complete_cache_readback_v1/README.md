@@ -1,3 +1,0 @@
-# Complete-cache sidecar readback
-
-This explicit source derivation adds complete fixed dense-loader observation validation to the previous independent sidecar verifier. The complete previous source and a whole inverse are retained. It binds the separate90-file source candidate and every declared executed derivative, full initial/final report, actual source records and streamed full original result. It does not execute bind or source.verify, remove a hook, run a child, or grant runtime qualification. Event counts, order and elapsed values are constrained original observations rather than independently remeasured execution.
