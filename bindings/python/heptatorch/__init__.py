@@ -17,3 +17,7 @@ __all__ += [
     "DType", "Tensor", "TensorMetadata", "TensorSession", "bool",
     "float32", "float64", "int64", "tensor",
 ]
+
+from . import optim
+__all__ += ["optim"]
+
