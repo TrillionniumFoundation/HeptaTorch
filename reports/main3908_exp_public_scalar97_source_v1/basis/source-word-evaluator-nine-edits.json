@@ -1,0 +1,492 @@
+{
+  "schema": "heptatorch.exp.scalar-evaluator-exact-derivation.v1",
+  "source_only": true,
+  "complete_before": "function createMain3908ExpHigherPrecisionSourceReplay(completeBodies){\n\"use strict\";\nconst required=[\"add64\",\"expf\",\"ltf\",\"mul64\",\"multiply_high\",\"narrow64\",\"native_elu_fma64\",\"native_elu_pack128\",\"native_elu_shift128_high\",\"native_elu_shift128_low\",\"pack64\",\"packf\",\"shrjam\",\"sub64\",\"trans64_2448_exp\",\"trans64_2448_exp_scale\",\"trans64_2448_exp_tail\",\"widen32\"];\nconst names=Object.keys(completeBodies).sort();\nif(JSON.stringify(names)!==JSON.stringify(required))throw Error(\"exact eighteen original/candidate arithmetic bodies\");\nconst allowed=new Set([\"const\",\"bit.and\",\"bit.or\",\"bit.xor\",\"int.add.wrap\",\"int.sub.wrap\",\"int.mul.wrap\",\"int.shr.checked\",\"int.shl.checked\",\"compare.eq\",\"compare.ne\",\"compare.lt\",\"compare.le\",\"compare.gt\",\"compare.ge\",\"bool.or\",\"bool.and\",\"select\",\"call\"]);\nconst functions={};const mask=(1n<<64n)-1n;\nfunction args(raw){return raw===\"\"?[]:raw.split(\",\");}\nfunction params(raw){return args(raw).map(x=>{const m=/^([A-Za-z_][A-Za-z0-9_]*):(u64|bool)$/.exec(x);if(!m)throw Error(\"fixed arithmetic parameter\");return{name:m[1],type:m[2]};});}\nfor(const name of required){\n const raw=completeBodies[name];if(typeof raw!==\"string\"||!raw.endsWith(\"\\nend\\n\"))throw Error(\"complete arithmetic definition \"+name);\n const lines=raw.slice(0,-1).split(\"\\n\"),head=/^fn ([A-Za-z_][A-Za-z0-9_]*)\\(([^)]*)\\) -> \\(u64\\) effects\\(read,write,trap\\) entry\\(([A-Za-z_][A-Za-z0-9_]*)\\)$/.exec(lines[0]);\n if(!head||head[1]!==name||lines[lines.length-1]!==\"end\")throw Error(\"fixed arithmetic header \"+name);\n const blocks={};let current=null;\n for(const line of lines.slice(1,-1)){\n  const b=/^block ([A-Za-z_][A-Za-z0-9_]*)\\(([^)]*)\\)$/.exec(line);\n  if(b){if(blocks[b[1]])throw Error(\"duplicate block\");current={params:params(b[2]),instructions:[]};blocks[b[1]]=current;continue;}\n  if(!current)throw Error(\"instruction without block\");let m;\n  if((m=/^  ([A-Za-z_][A-Za-z0-9_]*):(u64|bool) = ([a-z.]+)\\(([^)]*)\\)(?: (\\{.*\\}))?$/.exec(line))){\n   if(!allowed.has(m[3]))throw Error(\"non-arithmetic opcode \"+m[3]);\n   let attr=m[5]?JSON.parse(m[5].replace(/(\"value\":)([0-9]+)/g,'$1\"$2\"')):null;\n   if(m[3]===\"const\"&&(!attr||Object.keys(attr).join(\",\")!==\"value\"||typeof attr.value!==\"string\"||!/^(0|[1-9][0-9]*)$/.test(attr.value)||BigInt(attr.value)>mask||m[5]!==('{\"value\":'+attr.value+'}')))throw Error(\"lossless original u64 constant\");\n   if(m[3]===\"call\"&&(!attr||Object.keys(attr).join(\",\")!==\"function\"||!required.includes(attr.function)))throw Error(\"unexpanded arithmetic callee\");\n   if(![\"const\",\"call\"].includes(m[3])&&attr!==null)throw Error(\"unexpected arithmetic attribute\");\n   current.instructions.push({kind:\"assign\",target:m[1],type:m[2],op:m[3],args:args(m[4]),attr});continue;\n  }\n  if((m=/^  jump ([A-Za-z_][A-Za-z0-9_]*)\\(([^)]*)\\)$/.exec(line))){current.instructions.push({kind:\"jump\",target:m[1],args:args(m[2])});continue;}\n  if((m=/^  branch ([A-Za-z_][A-Za-z0-9_]*) ([A-Za-z_][A-Za-z0-9_]*)\\(([^)]*)\\) ([A-Za-z_][A-Za-z0-9_]*)\\(([^)]*)\\)$/.exec(line))){current.instructions.push({kind:\"branch\",condition:m[1],yes:m[2],yesArgs:args(m[3]),no:m[4],noArgs:args(m[5])});continue;}\n  if((m=/^  ret\\(([A-Za-z_][A-Za-z0-9_]*)\\)$/.exec(line))){current.instructions.push({kind:\"ret\",value:m[1]});continue;}\n  throw Error(\"unparsed complete arithmetic source line \"+name+\": \"+line);\n }\n functions[name]={params:params(head[2]),entry:head[3],blocks};\n}\nfunction evaluate(name,argv){\n let steps=0;const calls={};\n function invoke(n,values,depth){\n  if(depth>16)throw Error(\"bounded arithmetic call depth\");const f=functions[n];if(!f||f.params.length!==values.length)throw Error(\"fixed arithmetic call arity\");\n  calls[n]=(calls[n]||0)+1;let block=f.entry,passed=values;\n  for(;;){\n   const b=f.blocks[block];if(!b||b.params.length!==passed.length)throw Error(\"fixed arithmetic block arity\");\n   const env=new Map();b.params.forEach((p,i)=>env.set(p.name,passed[i]));\n   const read=k=>{if(!env.has(k))throw Error(\"missing complete SSA value \"+n+\"/\"+k);return env.get(k);};\n   let transferred=false;\n   for(const a of b.instructions){\n    if(++steps>20000)throw Error(\"bounded complete arithmetic instruction count\");\n    if(a.kind===\"ret\"){const result=read(a.value);if(typeof result!==\"bigint\")throw Error(\"u64 return\");return result;}\n    if(a.kind===\"jump\"){block=a.target;passed=a.args.map(read);transferred=true;break;}\n    if(a.kind===\"branch\"){const c=read(a.condition);if(typeof c!==\"boolean\")throw Error(\"bool branch\");block=c?a.yes:a.no;passed=(c?a.yesArgs:a.noArgs).map(read);transferred=true;break;}\n    const v=a.args.map(read);let x;\n    switch(a.op){\n    case\"const\":x=BigInt(a.attr.value);break;\n    case\"bit.and\":x=v[0]&v[1];break;case\"bit.or\":x=v[0]|v[1];break;case\"bit.xor\":x=v[0]^v[1];break;\n    case\"int.add.wrap\":x=(v[0]+v[1])&mask;break;case\"int.sub.wrap\":x=(v[0]-v[1])&mask;break;case\"int.mul.wrap\":x=(v[0]*v[1])&mask;break;\n    case\"int.shr.checked\":if(v[1]>=64n)throw Error(\"checked source shift\");x=v[0]>>v[1];break;\n    case\"int.shl.checked\":if(v[1]>=64n)throw Error(\"checked source shift\");x=(v[0]<<v[1])&mask;break;\n    case\"compare.eq\":x=v[0]===v[1];break;case\"compare.ne\":x=v[0]!==v[1];break;case\"compare.lt\":x=v[0]<v[1];break;case\"compare.le\":x=v[0]<=v[1];break;case\"compare.gt\":x=v[0]>v[1];break;case\"compare.ge\":x=v[0]>=v[1];break;\n    case\"bool.or\":x=v[0]||v[1];break;case\"bool.and\":x=v[0]&&v[1];break;case\"select\":x=v[0]?v[1]:v[2];break;\n    case\"call\":x=invoke(a.attr.function,v,depth+1);break;\n    default:throw Error(\"bounded arithmetic opcode\");\n    }\n    if(a.type===\"u64\"&&(typeof x!==\"bigint\"||x<0n||x>mask))throw Error(\"u64 arithmetic result\");\n    if(a.type===\"bool\"&&typeof x!==\"boolean\")throw Error(\"bool arithmetic result\");\n    if(env.has(a.target))throw Error(\"duplicate arithmetic SSA target\");env.set(a.target,x);\n   }\n   if(!transferred)throw Error(\"missing arithmetic block terminator\");\n  }\n }\n if(!required.includes(name)||!Array.isArray(argv)||argv.some(x=>typeof x!==\"bigint\"||x<0n||x>mask))throw Error(\"bounded arithmetic input\");\n const result=invoke(name,argv,0);return{word:result<=0xffffffffn?Number(result):null,word_decimal:result.toString(),word_hex:\"0x\"+result.toString(16).padStart(16,\"0\"),complete_steps:steps,complete_calls:calls};\n}\nreturn{evaluate,complete_arithmetic_names:required,scope:\"NON_NATIVE bounded evaluation of seventeen unchanged original HIA helpers and one proposed expf body; exact u64 constants; no HIA compiler, native image, Torch, Owner, or application execution\"};\n}",
+  "complete_after": "function createMain3908ExpScalarCallerSourceReplay(completeBodies){\n\"use strict\";\nconst required=[\"add64\",\"addf\",\"divf\",\"expf\",\"ltf\",\"mul64\",\"multiply_high\",\"narrow64\",\"native_elu_fma64\",\"native_elu_pack128\",\"native_elu_shift128_high\",\"native_elu_shift128_low\",\"negf\",\"pack64\",\"packf\",\"shrjam\",\"sigmoidf\",\"sub64\",\"trans64_2448_exp\",\"trans64_2448_exp_scale\",\"trans64_2448_exp_tail\",\"widen32\"];\nconst names=Object.keys(completeBodies).sort();\nif(JSON.stringify(names)!==JSON.stringify(required))throw Error(\"exact twenty-two current scalar caller arithmetic bodies\");\nconst allowed=new Set([\"const\",\"bit.and\",\"bit.or\",\"bit.xor\",\"int.add.wrap\",\"int.sub.wrap\",\"int.mul.wrap\",\"int.div.checked\",\"int.rem.checked\",\"int.shr.checked\",\"int.shl.checked\",\"compare.eq\",\"compare.ne\",\"compare.lt\",\"compare.le\",\"compare.gt\",\"compare.ge\",\"bool.or\",\"bool.and\",\"select\",\"call\"]);\nconst functions={};const mask=(1n<<64n)-1n;\nfunction args(raw){return raw===\"\"?[]:raw.split(\",\");}\nfunction params(raw){return args(raw).map(x=>{const m=/^([A-Za-z_][A-Za-z0-9_]*):(u64|bool)$/.exec(x);if(!m)throw Error(\"fixed arithmetic parameter\");return{name:m[1],type:m[2]};});}\nfor(const name of required){\n const raw=completeBodies[name];if(typeof raw!==\"string\"||!raw.endsWith(\"\\nend\\n\"))throw Error(\"complete arithmetic definition \"+name);\n const lines=raw.slice(0,-1).split(\"\\n\"),head=/^fn ([A-Za-z_][A-Za-z0-9_]*)\\(([^)]*)\\) -> \\(u64\\) effects\\(read,write,trap\\) entry\\(([A-Za-z_][A-Za-z0-9_]*)\\)$/.exec(lines[0]);\n if(!head||head[1]!==name||lines[lines.length-1]!==\"end\")throw Error(\"fixed arithmetic header \"+name);\n const blocks={};let current=null;\n for(const line of lines.slice(1,-1)){\n  const b=/^block ([A-Za-z_][A-Za-z0-9_]*)\\(([^)]*)\\)$/.exec(line);\n  if(b){if(blocks[b[1]])throw Error(\"duplicate block\");current={params:params(b[2]),instructions:[]};blocks[b[1]]=current;continue;}\n  if(!current)throw Error(\"instruction without block\");let m;\n  if((m=/^  ([A-Za-z_][A-Za-z0-9_]*):(u64|bool) = ([a-z.]+)\\(([^)]*)\\)(?: (\\{.*\\}))?$/.exec(line))){\n   if(!allowed.has(m[3]))throw Error(\"non-arithmetic opcode \"+m[3]);\n   let attr=m[5]?JSON.parse(m[5].replace(/(\"value\":)([0-9]+)/g,'$1\"$2\"')):null;\n   if(m[3]===\"const\"&&(!attr||Object.keys(attr).join(\",\")!==\"value\"||typeof attr.value!==\"string\"||!/^(0|[1-9][0-9]*)$/.test(attr.value)||BigInt(attr.value)>mask||m[5]!==('{\"value\":'+attr.value+'}')))throw Error(\"lossless original u64 constant\");\n   if(m[3]===\"call\"&&(!attr||Object.keys(attr).join(\",\")!==\"function\"||!required.includes(attr.function)))throw Error(\"unexpanded arithmetic callee\");\n   if(![\"const\",\"call\"].includes(m[3])&&attr!==null)throw Error(\"unexpected arithmetic attribute\");\n   current.instructions.push({kind:\"assign\",target:m[1],type:m[2],op:m[3],args:args(m[4]),attr});continue;\n  }\n  if((m=/^  jump ([A-Za-z_][A-Za-z0-9_]*)\\(([^)]*)\\)$/.exec(line))){current.instructions.push({kind:\"jump\",target:m[1],args:args(m[2])});continue;}\n  if((m=/^  branch ([A-Za-z_][A-Za-z0-9_]*) ([A-Za-z_][A-Za-z0-9_]*)\\(([^)]*)\\) ([A-Za-z_][A-Za-z0-9_]*)\\(([^)]*)\\)$/.exec(line))){current.instructions.push({kind:\"branch\",condition:m[1],yes:m[2],yesArgs:args(m[3]),no:m[4],noArgs:args(m[5])});continue;}\n  if((m=/^  ret\\(([A-Za-z_][A-Za-z0-9_]*)\\)$/.exec(line))){current.instructions.push({kind:\"ret\",value:m[1]});continue;}\n  throw Error(\"unparsed complete arithmetic source line \"+name+\": \"+line);\n }\n functions[name]={params:params(head[2]),entry:head[3],blocks};\n}\nfunction evaluate(name,argv){\n let steps=0;const calls={},block_entries={};\n function invoke(n,values,depth){\n  if(depth>16)throw Error(\"bounded arithmetic call depth\");const f=functions[n];if(!f||f.params.length!==values.length)throw Error(\"fixed arithmetic call arity\");\n  calls[n]=(calls[n]||0)+1;let block=f.entry,passed=values;\n  for(;;){\n   block_entries[n+\"/\"+block]=(block_entries[n+\"/\"+block]||0)+1;\n   const b=f.blocks[block];if(!b||b.params.length!==passed.length)throw Error(\"fixed arithmetic block arity\");\n   const env=new Map();b.params.forEach((p,i)=>env.set(p.name,passed[i]));\n   const read=k=>{if(!env.has(k))throw Error(\"missing complete SSA value \"+n+\"/\"+k);return env.get(k);};\n   let transferred=false;\n   for(const a of b.instructions){\n    if(++steps>20000)throw Error(\"bounded complete arithmetic instruction count\");\n    if(a.kind===\"ret\"){const result=read(a.value);if(typeof result!==\"bigint\")throw Error(\"u64 return\");return result;}\n    if(a.kind===\"jump\"){block=a.target;passed=a.args.map(read);transferred=true;break;}\n    if(a.kind===\"branch\"){const c=read(a.condition);if(typeof c!==\"boolean\")throw Error(\"bool branch\");block=c?a.yes:a.no;passed=(c?a.yesArgs:a.noArgs).map(read);transferred=true;break;}\n    const v=a.args.map(read);let x;\n    switch(a.op){\n    case\"const\":x=BigInt(a.attr.value);break;\n    case\"bit.and\":x=v[0]&v[1];break;case\"bit.or\":x=v[0]|v[1];break;case\"bit.xor\":x=v[0]^v[1];break;\n    case\"int.add.wrap\":x=(v[0]+v[1])&mask;break;case\"int.sub.wrap\":x=(v[0]-v[1])&mask;break;case\"int.mul.wrap\":x=(v[0]*v[1])&mask;break;\n    case\"int.div.checked\":if(v[1]===0n)throw Error(\"checked source division by zero\");x=v[0]/v[1];break;\n    case\"int.rem.checked\":if(v[1]===0n)throw Error(\"checked source remainder by zero\");x=v[0]%v[1];break;\n    case\"int.shr.checked\":if(v[1]>=64n)throw Error(\"checked source shift\");x=v[0]>>v[1];break;\n    case\"int.shl.checked\":if(v[1]>=64n)throw Error(\"checked source shift\");x=(v[0]<<v[1])&mask;break;\n    case\"compare.eq\":x=v[0]===v[1];break;case\"compare.ne\":x=v[0]!==v[1];break;case\"compare.lt\":x=v[0]<v[1];break;case\"compare.le\":x=v[0]<=v[1];break;case\"compare.gt\":x=v[0]>v[1];break;case\"compare.ge\":x=v[0]>=v[1];break;\n    case\"bool.or\":x=v[0]||v[1];break;case\"bool.and\":x=v[0]&&v[1];break;case\"select\":x=v[0]?v[1]:v[2];break;\n    case\"call\":x=invoke(a.attr.function,v,depth+1);break;\n    default:throw Error(\"bounded arithmetic opcode\");\n    }\n    if(a.type===\"u64\"&&(typeof x!==\"bigint\"||x<0n||x>mask))throw Error(\"u64 arithmetic result\");\n    if(a.type===\"bool\"&&typeof x!==\"boolean\")throw Error(\"bool arithmetic result\");\n    if(env.has(a.target))throw Error(\"duplicate arithmetic SSA target\");env.set(a.target,x);\n   }\n   if(!transferred)throw Error(\"missing arithmetic block terminator\");\n  }\n }\n if(!required.includes(name)||!Array.isArray(argv)||argv.some(x=>typeof x!==\"bigint\"||x<0n||x>mask))throw Error(\"bounded arithmetic input\");\n const result=invoke(name,argv,0);return{word:result<=0xffffffffn?Number(result):null,word_decimal:result.toString(),word_hex:\"0x\"+result.toString(16).padStart(16,\"0\"),complete_steps:steps,complete_calls:calls,complete_block_entries:block_entries};\n}\nreturn{evaluate,complete_arithmetic_names:required,scope:\"NON_NATIVE bounded evaluation of twenty-two exact current HIA arithmetic bodies for expf and both sigmoidf branches; exact u64 constants/checked division; no HIA compiler, native image, Torch, Owner, or application execution\"};\n}",
+  "complete_edits": [
+    {
+      "label": "factory namespace",
+      "offset": 9,
+      "before": "createMain3908ExpHigherPrecisionSourceReplay",
+      "after": "createMain3908ExpScalarCallerSourceReplay"
+    },
+    {
+      "label": "exact22 complete arithmetic bodies",
+      "offset": 82,
+      "before": "const required=[\"add64\",\"expf\",\"ltf\",\"mul64\",\"multiply_high\",\"narrow64\",\"native_elu_fma64\",\"native_elu_pack128\",\"native_elu_shift128_high\",\"native_elu_shift128_low\",\"pack64\",\"packf\",\"shrjam\",\"sub64\",\"trans64_2448_exp\",\"trans64_2448_exp_scale\",\"trans64_2448_exp_tail\",\"widen32\"];",
+      "after": "const required=[\"add64\",\"addf\",\"divf\",\"expf\",\"ltf\",\"mul64\",\"multiply_high\",\"narrow64\",\"native_elu_fma64\",\"native_elu_pack128\",\"native_elu_shift128_high\",\"native_elu_shift128_low\",\"negf\",\"pack64\",\"packf\",\"shrjam\",\"sigmoidf\",\"sub64\",\"trans64_2448_exp\",\"trans64_2448_exp_scale\",\"trans64_2448_exp_tail\",\"widen32\"];"
+    },
+    {
+      "label": "closed body census diagnostic",
+      "offset": 506,
+      "before": "exact eighteen original/candidate arithmetic bodies",
+      "after": "exact twenty-two current scalar caller arithmetic bodies"
+    },
+    {
+      "label": "checked division opcodes",
+      "offset": 656,
+      "before": "\"int.mul.wrap\",\"int.shr.checked\"",
+      "after": "\"int.mul.wrap\",\"int.div.checked\",\"int.rem.checked\",\"int.shr.checked\""
+    },
+    {
+      "label": "branch capture",
+      "offset": 3482,
+      "before": "let steps=0;const calls={};",
+      "after": "let steps=0;const calls={},block_entries={};"
+    },
+    {
+      "label": "complete block entries",
+      "offset": 3798,
+      "before": "const b=f.blocks[block];if(!b||b.params.length!==passed.length)",
+      "after": "block_entries[n+\"/\"+block]=(block_entries[n+\"/\"+block]||0)+1;\n   const b=f.blocks[block];if(!b||b.params.length!==passed.length)"
+    },
+    {
+      "label": "exact checked div rem",
+      "offset": 5031,
+      "before": "case\"int.shr.checked\":if(v[1]>=64n)",
+      "after": "case\"int.div.checked\":if(v[1]===0n)throw Error(\"checked source division by zero\");x=v[0]/v[1];break;\n    case\"int.rem.checked\":if(v[1]===0n)throw Error(\"checked source remainder by zero\");x=v[0]%v[1];break;\n    case\"int.shr.checked\":if(v[1]>=64n)"
+    },
+    {
+      "label": "full branch result",
+      "offset": 6548,
+      "before": "complete_steps:steps,complete_calls:calls};",
+      "after": "complete_steps:steps,complete_calls:calls,complete_block_entries:block_entries};"
+    },
+    {
+      "label": "explicit source scope",
+      "offset": 6689,
+      "before": "NON_NATIVE bounded evaluation of seventeen unchanged original HIA helpers and one proposed expf body; exact u64 constants; no HIA compiler, native image, Torch, Owner, or application execution",
+      "after": "NON_NATIVE bounded evaluation of twenty-two exact current HIA arithmetic bodies for expf and both sigmoidf branches; exact u64 constants/checked division; no HIA compiler, native image, Torch, Owner, or application execution"
+    }
+  ],
+  "complete_inverse": "function createMain3908ExpHigherPrecisionSourceReplay(completeBodies){\n\"use strict\";\nconst required=[\"add64\",\"expf\",\"ltf\",\"mul64\",\"multiply_high\",\"narrow64\",\"native_elu_fma64\",\"native_elu_pack128\",\"native_elu_shift128_high\",\"native_elu_shift128_low\",\"pack64\",\"packf\",\"shrjam\",\"sub64\",\"trans64_2448_exp\",\"trans64_2448_exp_scale\",\"trans64_2448_exp_tail\",\"widen32\"];\nconst names=Object.keys(completeBodies).sort();\nif(JSON.stringify(names)!==JSON.stringify(required))throw Error(\"exact eighteen original/candidate arithmetic bodies\");\nconst allowed=new Set([\"const\",\"bit.and\",\"bit.or\",\"bit.xor\",\"int.add.wrap\",\"int.sub.wrap\",\"int.mul.wrap\",\"int.shr.checked\",\"int.shl.checked\",\"compare.eq\",\"compare.ne\",\"compare.lt\",\"compare.le\",\"compare.gt\",\"compare.ge\",\"bool.or\",\"bool.and\",\"select\",\"call\"]);\nconst functions={};const mask=(1n<<64n)-1n;\nfunction args(raw){return raw===\"\"?[]:raw.split(\",\");}\nfunction params(raw){return args(raw).map(x=>{const m=/^([A-Za-z_][A-Za-z0-9_]*):(u64|bool)$/.exec(x);if(!m)throw Error(\"fixed arithmetic parameter\");return{name:m[1],type:m[2]};});}\nfor(const name of required){\n const raw=completeBodies[name];if(typeof raw!==\"string\"||!raw.endsWith(\"\\nend\\n\"))throw Error(\"complete arithmetic definition \"+name);\n const lines=raw.slice(0,-1).split(\"\\n\"),head=/^fn ([A-Za-z_][A-Za-z0-9_]*)\\(([^)]*)\\) -> \\(u64\\) effects\\(read,write,trap\\) entry\\(([A-Za-z_][A-Za-z0-9_]*)\\)$/.exec(lines[0]);\n if(!head||head[1]!==name||lines[lines.length-1]!==\"end\")throw Error(\"fixed arithmetic header \"+name);\n const blocks={};let current=null;\n for(const line of lines.slice(1,-1)){\n  const b=/^block ([A-Za-z_][A-Za-z0-9_]*)\\(([^)]*)\\)$/.exec(line);\n  if(b){if(blocks[b[1]])throw Error(\"duplicate block\");current={params:params(b[2]),instructions:[]};blocks[b[1]]=current;continue;}\n  if(!current)throw Error(\"instruction without block\");let m;\n  if((m=/^  ([A-Za-z_][A-Za-z0-9_]*):(u64|bool) = ([a-z.]+)\\(([^)]*)\\)(?: (\\{.*\\}))?$/.exec(line))){\n   if(!allowed.has(m[3]))throw Error(\"non-arithmetic opcode \"+m[3]);\n   let attr=m[5]?JSON.parse(m[5].replace(/(\"value\":)([0-9]+)/g,'$1\"$2\"')):null;\n   if(m[3]===\"const\"&&(!attr||Object.keys(attr).join(\",\")!==\"value\"||typeof attr.value!==\"string\"||!/^(0|[1-9][0-9]*)$/.test(attr.value)||BigInt(attr.value)>mask||m[5]!==('{\"value\":'+attr.value+'}')))throw Error(\"lossless original u64 constant\");\n   if(m[3]===\"call\"&&(!attr||Object.keys(attr).join(\",\")!==\"function\"||!required.includes(attr.function)))throw Error(\"unexpanded arithmetic callee\");\n   if(![\"const\",\"call\"].includes(m[3])&&attr!==null)throw Error(\"unexpected arithmetic attribute\");\n   current.instructions.push({kind:\"assign\",target:m[1],type:m[2],op:m[3],args:args(m[4]),attr});continue;\n  }\n  if((m=/^  jump ([A-Za-z_][A-Za-z0-9_]*)\\(([^)]*)\\)$/.exec(line))){current.instructions.push({kind:\"jump\",target:m[1],args:args(m[2])});continue;}\n  if((m=/^  branch ([A-Za-z_][A-Za-z0-9_]*) ([A-Za-z_][A-Za-z0-9_]*)\\(([^)]*)\\) ([A-Za-z_][A-Za-z0-9_]*)\\(([^)]*)\\)$/.exec(line))){current.instructions.push({kind:\"branch\",condition:m[1],yes:m[2],yesArgs:args(m[3]),no:m[4],noArgs:args(m[5])});continue;}\n  if((m=/^  ret\\(([A-Za-z_][A-Za-z0-9_]*)\\)$/.exec(line))){current.instructions.push({kind:\"ret\",value:m[1]});continue;}\n  throw Error(\"unparsed complete arithmetic source line \"+name+\": \"+line);\n }\n functions[name]={params:params(head[2]),entry:head[3],blocks};\n}\nfunction evaluate(name,argv){\n let steps=0;const calls={};\n function invoke(n,values,depth){\n  if(depth>16)throw Error(\"bounded arithmetic call depth\");const f=functions[n];if(!f||f.params.length!==values.length)throw Error(\"fixed arithmetic call arity\");\n  calls[n]=(calls[n]||0)+1;let block=f.entry,passed=values;\n  for(;;){\n   const b=f.blocks[block];if(!b||b.params.length!==passed.length)throw Error(\"fixed arithmetic block arity\");\n   const env=new Map();b.params.forEach((p,i)=>env.set(p.name,passed[i]));\n   const read=k=>{if(!env.has(k))throw Error(\"missing complete SSA value \"+n+\"/\"+k);return env.get(k);};\n   let transferred=false;\n   for(const a of b.instructions){\n    if(++steps>20000)throw Error(\"bounded complete arithmetic instruction count\");\n    if(a.kind===\"ret\"){const result=read(a.value);if(typeof result!==\"bigint\")throw Error(\"u64 return\");return result;}\n    if(a.kind===\"jump\"){block=a.target;passed=a.args.map(read);transferred=true;break;}\n    if(a.kind===\"branch\"){const c=read(a.condition);if(typeof c!==\"boolean\")throw Error(\"bool branch\");block=c?a.yes:a.no;passed=(c?a.yesArgs:a.noArgs).map(read);transferred=true;break;}\n    const v=a.args.map(read);let x;\n    switch(a.op){\n    case\"const\":x=BigInt(a.attr.value);break;\n    case\"bit.and\":x=v[0]&v[1];break;case\"bit.or\":x=v[0]|v[1];break;case\"bit.xor\":x=v[0]^v[1];break;\n    case\"int.add.wrap\":x=(v[0]+v[1])&mask;break;case\"int.sub.wrap\":x=(v[0]-v[1])&mask;break;case\"int.mul.wrap\":x=(v[0]*v[1])&mask;break;\n    case\"int.shr.checked\":if(v[1]>=64n)throw Error(\"checked source shift\");x=v[0]>>v[1];break;\n    case\"int.shl.checked\":if(v[1]>=64n)throw Error(\"checked source shift\");x=(v[0]<<v[1])&mask;break;\n    case\"compare.eq\":x=v[0]===v[1];break;case\"compare.ne\":x=v[0]!==v[1];break;case\"compare.lt\":x=v[0]<v[1];break;case\"compare.le\":x=v[0]<=v[1];break;case\"compare.gt\":x=v[0]>v[1];break;case\"compare.ge\":x=v[0]>=v[1];break;\n    case\"bool.or\":x=v[0]||v[1];break;case\"bool.and\":x=v[0]&&v[1];break;case\"select\":x=v[0]?v[1]:v[2];break;\n    case\"call\":x=invoke(a.attr.function,v,depth+1);break;\n    default:throw Error(\"bounded arithmetic opcode\");\n    }\n    if(a.type===\"u64\"&&(typeof x!==\"bigint\"||x<0n||x>mask))throw Error(\"u64 arithmetic result\");\n    if(a.type===\"bool\"&&typeof x!==\"boolean\")throw Error(\"bool arithmetic result\");\n    if(env.has(a.target))throw Error(\"duplicate arithmetic SSA target\");env.set(a.target,x);\n   }\n   if(!transferred)throw Error(\"missing arithmetic block terminator\");\n  }\n }\n if(!required.includes(name)||!Array.isArray(argv)||argv.some(x=>typeof x!==\"bigint\"||x<0n||x>mask))throw Error(\"bounded arithmetic input\");\n const result=invoke(name,argv,0);return{word:result<=0xffffffffn?Number(result):null,word_decimal:result.toString(),word_hex:\"0x\"+result.toString(16).padStart(16,\"0\"),complete_steps:steps,complete_calls:calls};\n}\nreturn{evaluate,complete_arithmetic_names:required,scope:\"NON_NATIVE bounded evaluation of seventeen unchanged original HIA helpers and one proposed expf body; exact u64 constants; no HIA compiler, native image, Torch, Owner, or application execution\"};\n}",
+  "whole_before": {
+    "bytes": 6486,
+    "sha256": "e5e22c43511c0d4e00b96800b70c39ec46134bcc7ca406d81a8c5e678cf1f07c"
+  },
+  "whole_after": {
+    "bytes": 6918,
+    "sha256": "edb4fbf2facb462e69ecb0976858a316c0af2451da11d86c074cb9013cb34b93"
+  },
+  "complete_current22_body_bindings": [
+    {
+      "name": "add64",
+      "bytes": 4440,
+      "sha256": "c5e2519ee32c0a22cb1d841add2ff95214b8d1100c5ec5c65984740db6f20231",
+      "ABI": [
+        [
+          "u64",
+          "u64"
+        ],
+        [
+          "u64"
+        ],
+        [
+          "read",
+          "trap",
+          "write"
+        ]
+      ]
+    },
+    {
+      "name": "addf",
+      "bytes": 4424,
+      "sha256": "389ccfd5419bd9103d61082f5300aca355ee463f242dc8679958799aeef9d68f",
+      "ABI": [
+        [
+          "u64",
+          "u64"
+        ],
+        [
+          "u64"
+        ],
+        [
+          "read",
+          "trap",
+          "write"
+        ]
+      ]
+    },
+    {
+      "name": "divf",
+      "bytes": 4886,
+      "sha256": "1c22565a84a1abbd2b3e60a3242f75563c9aa0a8948bab397a06d20e5b92203b",
+      "ABI": [
+        [
+          "u64",
+          "u64"
+        ],
+        [
+          "u64"
+        ],
+        [
+          "read",
+          "trap",
+          "write"
+        ]
+      ]
+    },
+    {
+      "name": "expf",
+      "bytes": 1048,
+      "sha256": "f5c72356f44c6985d8c729a38c6baf050fcf922901743941a1d56c293545f9b3",
+      "ABI": [
+        [
+          "u64"
+        ],
+        [
+          "u64"
+        ],
+        [
+          "read",
+          "trap",
+          "write"
+        ]
+      ]
+    },
+    {
+      "name": "ltf",
+      "bytes": 1572,
+      "sha256": "3eafda2e76380164cc4a24fa0c4854565a4bd0e2e453d18d6fecd8e24699d220",
+      "ABI": [
+        [
+          "u64",
+          "u64"
+        ],
+        [
+          "u64"
+        ],
+        [
+          "read",
+          "trap",
+          "write"
+        ]
+      ]
+    },
+    {
+      "name": "mul64",
+      "bytes": 4354,
+      "sha256": "fe024dcd4c67e8032735d785d0a681cd80b132bf44548627ff85748cc38dc8d8",
+      "ABI": [
+        [
+          "u64",
+          "u64"
+        ],
+        [
+          "u64"
+        ],
+        [
+          "read",
+          "trap",
+          "write"
+        ]
+      ]
+    },
+    {
+      "name": "multiply_high",
+      "bytes": 800,
+      "sha256": "da0c6d0b768e49268d356248069002407160ecf3e1443ba51978f6f2eba93e4b",
+      "ABI": [
+        [
+          "u64",
+          "u64"
+        ],
+        [
+          "u64"
+        ],
+        [
+          "read",
+          "trap",
+          "write"
+        ]
+      ]
+    },
+    {
+      "name": "narrow64",
+      "bytes": 1242,
+      "sha256": "3029a5e73680ba1c58af23eaf56ca3adfd167d6fe954db1160a288a60079c410",
+      "ABI": [
+        [
+          "u64"
+        ],
+        [
+          "u64"
+        ],
+        [
+          "read",
+          "trap",
+          "write"
+        ]
+      ]
+    },
+    {
+      "name": "native_elu_fma64",
+      "bytes": 7494,
+      "sha256": "2fadda32a5b1439382e8fda6ad5c59fffa0894e708f74fa7d33c0dc0bb2b80ba",
+      "ABI": [
+        [
+          "u64",
+          "u64",
+          "u64"
+        ],
+        [
+          "u64"
+        ],
+        [
+          "read",
+          "trap",
+          "write"
+        ]
+      ]
+    },
+    {
+      "name": "native_elu_pack128",
+      "bytes": 1423,
+      "sha256": "45f053fcde5fb031c993cfdfab4bd92606e80a096d2c021cac48b953d0c53e25",
+      "ABI": [
+        [
+          "u64",
+          "u64",
+          "u64",
+          "u64"
+        ],
+        [
+          "u64"
+        ],
+        [
+          "read",
+          "trap",
+          "write"
+        ]
+      ]
+    },
+    {
+      "name": "native_elu_shift128_high",
+      "bytes": 374,
+      "sha256": "58bf1b21e6bf8a255da2f01375a2c42f7746d401938e894eecec3a0a07d15443",
+      "ABI": [
+        [
+          "u64",
+          "u64",
+          "u64"
+        ],
+        [
+          "u64"
+        ],
+        [
+          "read",
+          "trap",
+          "write"
+        ]
+      ]
+    },
+    {
+      "name": "native_elu_shift128_low",
+      "bytes": 1852,
+      "sha256": "1d4eb2ba5f23be9f48a8f88bbce832a62f4e564004f5fd1147afc9f105774a32",
+      "ABI": [
+        [
+          "u64",
+          "u64",
+          "u64"
+        ],
+        [
+          "u64"
+        ],
+        [
+          "read",
+          "trap",
+          "write"
+        ]
+      ]
+    },
+    {
+      "name": "negf",
+      "bytes": 223,
+      "sha256": "f565c106bbbc04045328f5958bbabe8046f8b7b5c591fcd17469eeca66a1f9d9",
+      "ABI": [
+        [
+          "u64"
+        ],
+        [
+          "u64"
+        ],
+        [
+          "read",
+          "trap",
+          "write"
+        ]
+      ]
+    },
+    {
+      "name": "pack64",
+      "bytes": 2837,
+      "sha256": "1ac3d0eea9643c8e0f8bfc7929dbe73aaa62737a4659872ff1075aa9b2f1c215",
+      "ABI": [
+        [
+          "u64",
+          "u64",
+          "u64"
+        ],
+        [
+          "u64"
+        ],
+        [
+          "read",
+          "trap",
+          "write"
+        ]
+      ]
+    },
+    {
+      "name": "packf",
+      "bytes": 2781,
+      "sha256": "7a8648f69d2dd3b640006ef8ff3ea686db2492ce570e731a17b27c0323b3dc63",
+      "ABI": [
+        [
+          "u64",
+          "u64",
+          "u64"
+        ],
+        [
+          "u64"
+        ],
+        [
+          "read",
+          "trap",
+          "write"
+        ]
+      ]
+    },
+    {
+      "name": "shrjam",
+      "bytes": 818,
+      "sha256": "901c729d9c3c5f4a1400418f86707072656ed836629f09e9e58f1a1bd818216f",
+      "ABI": [
+        [
+          "u64",
+          "u64"
+        ],
+        [
+          "u64"
+        ],
+        [
+          "read",
+          "trap",
+          "write"
+        ]
+      ]
+    },
+    {
+      "name": "sigmoidf",
+      "bytes": 904,
+      "sha256": "38d50bc06df448fba8238fc797b67e5f0a759f0ad9b0db8ef7230ef1b8cad0ea",
+      "ABI": [
+        [
+          "u64"
+        ],
+        [
+          "u64"
+        ],
+        [
+          "read",
+          "trap",
+          "write"
+        ]
+      ]
+    },
+    {
+      "name": "sub64",
+      "bytes": 225,
+      "sha256": "450aee7ad5e8961222abb644396f15045503cb50448b16f77c9fca4c2d8479de",
+      "ABI": [
+        [
+          "u64",
+          "u64"
+        ],
+        [
+          "u64"
+        ],
+        [
+          "read",
+          "trap",
+          "write"
+        ]
+      ]
+    },
+    {
+      "name": "trans64_2448_exp",
+      "bytes": 4828,
+      "sha256": "fe9f95255a84fd3766f19a652c6920d59eb286be12a91d27e66a956a1fc4ef6c",
+      "ABI": [
+        [
+          "u64"
+        ],
+        [
+          "u64"
+        ],
+        [
+          "read",
+          "trap",
+          "write"
+        ]
+      ]
+    },
+    {
+      "name": "trans64_2448_exp_scale",
+      "bytes": 29479,
+      "sha256": "0ea03c937ceae7f1253566a092c13efeb462eb436945c31959a65b66d31ceee7",
+      "ABI": [
+        [
+          "u64"
+        ],
+        [
+          "u64"
+        ],
+        [
+          "read",
+          "trap",
+          "write"
+        ]
+      ]
+    },
+    {
+      "name": "trans64_2448_exp_tail",
+      "bytes": 29525,
+      "sha256": "4f3c4e6ffee779af566d4f3da4167938c6841d8cfa7f2d005a012efaae78af11",
+      "ABI": [
+        [
+          "u64"
+        ],
+        [
+          "u64"
+        ],
+        [
+          "read",
+          "trap",
+          "write"
+        ]
+      ]
+    },
+    {
+      "name": "widen32",
+      "bytes": 2225,
+      "sha256": "de6205b438ace7d6fc6700ddf120b4a040a9d808653dcc12f5a8ab810f659dde",
+      "ABI": [
+        [
+          "u64"
+        ],
+        [
+          "u64"
+        ],
+        [
+          "read",
+          "trap",
+          "write"
+        ]
+      ]
+    }
+  ],
+  "native_executed": false,
+  "CPython_executed": false
+}

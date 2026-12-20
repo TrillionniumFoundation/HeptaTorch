@@ -1,0 +1,76 @@
+
+has(D,["signature_text(parsed[\"signatures\"][name])",'signature_text(parsed["signatures"][exported_name])',"signature_text(sig)",
+ 'machine["records"][want[24]]','list(values) == want','record["imported"] is bool(imported)',
+ "S.inspect(source, raw)","E.audit_object(raw, parsed, expected)","E.readback(directory, contract, plan",
+ 'image[start:start+len(code)] == code',"relocations == 32729 < 32768","image[:PAGE] == prefix",
+ "same opened admitted image","2|0x100000","pointer != BASE","no alternate mapping",
+ "self._anonymous(STACK+2*PAGE,0)","self.libc.mprotect(self.stack+PAGE,STACK,1|2)",
+ "self.libc.mprotect(self.bridge,PAGE,1|4)",'"native_executed_here":False','"overall_qualification":"HOLD"'],
+ "complete immutable source/object/image/ABI gate");
+has(D,["NOT_ENTERED_START_JOURNAL_FAILED","UNKNOWN_NATIVE_CALL_OUTCOME",'record.update(status="RETURNED"',
+ 'record["journal_error"]',"self.blocked = True","self.owners==0","Secondary mapping cleanup failure"],"truthful failures/no retry");
+has(R,['config["execution_enabled"] is True and args.execute_unchanged_image_private_helper',
+ "out.mkdir(parents=True,exist_ok=False)",'save_new(out/"attempt-start.json",report)',
+ 'A.admit(producer,paths["gate_root"]',"mapped=direct.MappedImage","owner.finite_cases(Session,direct,mapped",
+ '"overall_qualification":"HOLD"','save_new(out/"complete-attempt.json",report)',
+ "resource.setrlimit(resource.RLIMIT_CPU,(120,120))"],"separate disabled actual entry");
+yes(R.indexOf('save_new(out/"attempt-start.json",report)')<R.indexOf("mapped=direct.MappedImage"),"durable attempt START before mapping");
+yes(D.indexOf("self.save_call(record)")<D.indexOf("self.invoke(self.image"),"durable per-call START before invocation");
+has(CP,["original parser returns bytes","direct.typed_interfaces(raw,one,detail,machine)","for index in range(40):",
+ "start-failure","invoke-failure","return-failure","MappedImage.__new__","target.invoke=invoke",'"native_or_HIA_executed":False'],
+ "future real CPython bytes-boundary and clearly NON_NATIVE fake controls");
+const expectedBridge=[
+ ["push rbp","55"],["push rbx","53"],["push r12","4154"],["push r13","4155"],["push r14","4156"],["push r15","4157"],
+ ["mov r11,rsp","4989e3"],["mov rax,rdi","4889f8"],["mov rdi,rsi","4889f7"],["mov rsi,rdx","4889d6"],
+ ["mov rsp,rcx","4889cc"],["push r11","4153"],["sub rsp,8","4883ec08"],["cld","fc"],["call rax","ffd0"],
+ ["cld","fc"],["add rsp,8","4883c408"],["mov rsp,[rsp]","488b2424"],["pop r15","415f"],["pop r14","415e"],
+ ["pop r13","415d"],["pop r12","415c"],["pop rbx","5b"],["pop rbp","5d"],["ret","c3"]];
+const bridge=Array.from(D.slice(D.indexOf("BRIDGE = ("),D.indexOf("BRIDGE_BYTES = ")).matchAll(/\("([^"]+)","([0-9a-f]+)"\)/g),m=>[m[1],m[2]]);
+yes(eq(bridge,expectedBridge),"complete bridge25 instruction/opcode table");
+const bridgeModels=[];
+for(const seed of [0n,0xfedcba9876543210n]){
+ const names=["rbp","rbx","r12","r13","r14","r15"],r={rsp:0x7fffffffe008n,rdi:0x401000n,rsi:0x700000n,rdx:0x710000n,rcx:0x900000n};
+ names.forEach((name,i)=>r[name]=BigInt.asUintN(64,seed+BigInt(i+1)*0x1111111111111111n));
+ const original={...r},mem=new Map(),events=[];let df=true;
+ for(const [ins] of bridge){
+  const [op,text]=ins.split(" "),a=(text||"").split(",");
+  if(op==="push"){r.rsp-=8n;mem.set(r.rsp,r[a[0]]);}
+  else if(op==="pop"){r[a[0]]=mem.get(r.rsp);r.rsp+=8n;}
+  else if(op==="mov")r[a[0]]=a[1]==="[rsp]"?mem.get(r.rsp):r[a[1]];
+  else if(op==="sub")r.rsp-=BigInt(a[1]);
+  else if(op==="add")r.rsp+=BigInt(a[1]);
+  else if(op==="cld")df=false;
+  else if(op==="call"){
+   yes(r.rax===original.rdi&&r.rdi===original.rsi&&r.rsi===original.rdx,"NON_NATIVE symbolic private ABI arguments/results");
+   yes(r.rsp%16n===0n&&!df,"NON_NATIVE aligned private call and clear direction flag");
+   events.push({entry:r.rax.toString(),args:r.rdi.toString(),results:r.rsi.toString(),rsp:r.rsp.toString()});
+   for(const n of ["rax","rcx","rdx","rdi","rsi","r8","r9","r10","r11",...names])r[n]=0xdeadbeefn;
+   df=true;
+  }else if(op==="ret")yes(r.rsp===original.rsp&&names.every(n=>r[n]===original[n])&&!df,"NON_NATIVE all six callee-saved registers and old RSP restored");
+  else throw new Error("unsupported bridge model instruction");
+ }
+ const strings=x=>Object.fromEntries(Object.entries(x).map(([k,v])=>[k,v.toString()]));
+ bridgeModels.push({seed:seed.toString(),complete_before:strings(original),complete_after:strings(r),events,native_executed:false});
+}
+const old=get("frozen_before_direct_image.py"),oldContract=JSON.parse(get("frozen_before_contract.json"));
+yes(old.includes('args, results, effects = parsed["signatures"][name]')&&D.includes('args, results, effects = signature_text(parsed["signatures"][name])'),"frozen bytes/string SOURCE mistake retained");
+yes(oldContract.local_inputs["direct_image.py"].bytes===22115&&C.local_inputs["direct_image.py"].bytes===23244,"frozen original and corrected body pins");
+const selected={};for(const n of required.concat(["native_softmin_protocol_mode","make_trial","step_impl","tensor_step"]))selected[n]=bodies[n];
+return {
+ schema:"heptatorch.exp.unchanged-image-helper-source-review.v1",status:"PASS_BOUNDED_SOURCE_AND_NON_NATIVE_SYMBOLIC_ABI_ONLY",
+ checks:checks.length,complete_checks:checks,complete_read_roster:reads,complete_selected_unit_body_bindings:bindings,
+ complete_direct_source_bodies:selected,complete17_source_callsite_census:sites,
+ production_reachability:{helper:C.helper,complete_incoming:incoming,production_operation:20,exp_branch_operation:21,
+  production_exp_site_reachable:false,direct_helper_is_separate:true},
+ complete_original_prefix_derivation:{headers,constant_writes:writes,holes,template_identity:U.identity(template)},
+ complete_original_ABI_sources:{function_start:start,copy_argument:copyArg,return_results:ret,module_interface:originalInterface},
+ complete_bridge_instruction_table:bridge,complete_non_native_bridge_models:bridgeModels,current_contract:C,
+ current_candidates:input.inputs.filter(r=>r.path.startsWith("tools/current_runtime/main3908_exp_direct_helper_v1/")),
+ history:{frozen_before_direct:input.inputs.find(r=>r.role==="frozen_before_direct_image.py"),frozen_before_contract:input.inputs.find(r=>r.role==="frozen_before_contract.json"),
+  runtime_replacement:input.runtime_replacement,unexecuted_draft_interface_mismatch_retained:true},
+ qualifications:{CPython_source_controls_executed:false,real_ELF_read:false,image_read:false,image_mapped:false,
+  native_or_HIA_executed:false,Torch_executed:false,production_entry_coverage:false,private_helper56_actual:false,all17site_actual:false,overall:"HOLD"},
+ remaining:["actual CPython source controls","published exact actual Exp SOURCE qualification","fresh current two-image ELF/stack admission",
+ "separate explicit direct-helper authorization and actual56","other production caller regressions; direct helper is not a production entry hit"]
+};
+}

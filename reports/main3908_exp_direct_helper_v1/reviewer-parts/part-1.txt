@@ -1,0 +1,70 @@
+async function reviewExpSameImageHelperSource(inputRaw, readRaw, U, gitBlobSha) {
+"use strict";
+const input=JSON.parse(inputRaw),checks=[],reads=[],S={};
+const yes=(v,label)=>{if(!v)throw new Error(label);checks.push(label);};
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const has=(raw,list,label)=>{for(const text of list)yes(raw.includes(text),label+": "+text);};
+yes(input.schema==="heptatorch.exp.unchanged-image-helper-source-input.v1"&&input.inputs.length===38,"fixed38 whole sources");
+yes(input.scope.source_only&&!input.scope.native_executed&&!input.scope.image_bytes_read&&!input.scope.original_joblogs_read&&!input.scope.actual_start,"SOURCE only");
+yes(new Set(input.inputs.map(r=>r.role)).size===38,"unique input roles");
+for(let at=0;at<38;at+=4){
+ const pins=input.inputs.slice(at,at+4),settled=await Promise.allSettled(pins.map(p=>readRaw(p)));
+ for(let j=0;j<pins.length;j++){
+  const p=pins[j],r=settled[j];yes(r.status==="fulfilled","whole callback "+p.role);
+  yes(typeof r.value==="string"&&eq(U.identity(r.value),{bytes:p.bytes,sha256:p.sha256}),"whole byte/SHA "+p.role);
+  yes(gitBlobSha(r.value,U)===p.blob_sha,"whole Git "+p.role);
+  S[p.role]=r.value;reads.push({...p,entire_body:true});
+ }
+}
+const get=role=>{yes(typeof S[role]==="string","source role "+role);return S[role];};
+const C=JSON.parse(get("contract.json")),P=JSON.parse(get("plan")),F=JSON.parse(get("facts"));
+const D=get("direct_image.py"),O=get("private_owner.py"),R=get("observe.py"),CP=get("check_source.py");
+yes(eq(C.source,P.source)&&eq(P.source,F.source),"one current source identity");
+yes(C.execution_enabled===false&&C.actual_image_identity===null&&C.actual_direct_helper_result===null&&C.overall==="HOLD","disabled actual/native");
+yes(C.all17site_qualification===false&&C.direct_helper_counts_as_production_entry===false&&C.production_exp_site_reachable===false,"scope remains separate");
+for(const [name,pin] of Object.entries(C.local_inputs))yes(eq(U.identity(get(name)),pin),"local pin "+name);
+yes(eq(C.source_plan,U.identity(get("plan"))),"complete plan binding");
+for(const [key,role] of [["application_contract","application_contract.json"],["application_admission","application_build_admission.py"],["application_common","application_common.py"],["public_wire","application_original16/public_wire.py"],["native_contract","native_contract"]])
+ yes(eq(C[key],U.identity(get(role))),"dependency pin "+key);
+const all=F.core.concat(...F.support.map(s=>s.definitions));
+yes(F.core.length===3908&&all.length===3936&&all.reduce((n,r)=>n+r.call_sites,0)===43561,"entire function and call census");
+const incoming=[],sites=[];
+for(const r of all)for(const [n,count] of r.calls){
+ if(n===C.helper)incoming.push({caller:r.name,multiplicity:count});
+ if(n==="expf")sites.push({caller:r.name,sites:count});
+}
+yes(eq(incoming,[{caller:"native_softmin_protocol_mode",multiplicity:1}]),"only one complete production incoming edge");
+yes(sites.length===16&&sites.reduce((n,r)=>n+r.sites,0)===17,"complete16caller17site census");
+yes(P.global_exports===3919&&P.total_native_defined_functions===3936&&P.complete_function_count===3908&&P.complete_import_declarations_checked===6085&&P.unit_roster.length===64&&P.total_call_sites===43561&&P.predicted_external_call_sites===32729,"complete plan populations");
+const providers={};
+for(const u of P.unit_roster)for(const n of u.exports){yes(!Object.hasOwn(providers,n),"unique global "+n);providers[n]=u.name;}
+yes(Object.keys(providers).length===3919&&providers[C.helper]==="main_callforward_3908_v1_32","actual declared object export");
+const facts=Object.fromEntries(F.core.map(r=>[r.name,r])),bodies={},bindings=[],unitNames=[];
+function parseUnit(raw){
+ const first=/^hia-asm\.v1 hepta\.hia\.program\.v8 [A-Za-z_][A-Za-z_0-9]*\nexports\(([^\n]*)\)\n/.exec(raw);
+ yes(!!first,"scoped whole unit envelope");let at=first[0].length;
+ const defs={},imports={},sigs={},exports=first[1].split(",");
+ while(at<raw.length){
+  const m=/^fn ([A-Za-z_][A-Za-z_0-9]*)\(([^\n]*)\) -> \(([^\n]*)\) effects\(([^\n]*)\) (external\(\)|entry\([A-Za-z_][A-Za-z_0-9]*\))\n/.exec(raw.slice(at));
+  yes(!!m,"scoped header at "+at);const n=m[1],abi=[m[2]?m[2].split(",").map(x=>x.split(":")[1]):[],m[3]?m[3].split(","):[],m[4]?m[4].split(",").sort():[]];
+  yes(!Object.hasOwn(sigs,n),"one typed declaration "+n);sigs[n]=abi;
+  if(m[5]==="external()"){imports[n]=abi;at+=m[0].length;continue;}
+  const end=raw.indexOf("\nend\n",at+m[0].length);yes(end>=0,"definition EOF "+n);defs[n]=raw.slice(at,end+5);at=end+5;
+ }
+ yes(at===raw.length&&exports.every(n=>Object.hasOwn(defs,n)),"unit full EOF and exports");return{defs,imports,sigs,exports};
+}
+const prefix="tools/current_runtime/main3908_exp_source_v1/units/";
+for(const pin of input.inputs.filter(r=>r.path.startsWith(prefix))){
+ const name=pin.path.slice(prefix.length,-6),raw=get(pin.role),u=P.unit_roster.find(r=>r.name===name),p=parseUnit(raw);
+ yes(!!u&&eq(u.source,U.identity(raw)),"whole selected unit "+name);unitNames.push(name);
+ yes(eq(p.exports,u.exports)&&Object.keys(p.defs).length===u.functions&&Object.keys(p.sigs).length===u.signatures,"full selected interface "+name);
+ const f=name==="owners"?Object.fromEntries(F.support.find(s=>s.name===name).definitions.map(r=>[r.name,r])):facts;
+ for(const [n,body] of Object.entries(p.defs)){
+  const r=f[n];yes(!!r&&eq(U.identity(body),r.body)&&eq(p.sigs[n],r.ABI),"whole definition/ABI "+n);
+  const calls={};for(const m of body.matchAll(/\{"function"\s*:\s*"([A-Za-z_][A-Za-z_0-9]*)"\}/g))calls[m[1]]=(calls[m[1]]??0)+1;
+  const rows=Object.entries(calls).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
+  yes(eq(rows,r.calls)&&rows.reduce((n,r)=>n+r[1],0)===(body.match(/ = call\(/g)||[]).length,"all direct call occurrences "+n);
+  bodies[n]=body;bindings.push({unit:name,name:n,body:r.body,ABI:r.ABI,calls:r.calls});
+ }
+}
+yes(unitNames.length===8,"eight whole selected unit images");
