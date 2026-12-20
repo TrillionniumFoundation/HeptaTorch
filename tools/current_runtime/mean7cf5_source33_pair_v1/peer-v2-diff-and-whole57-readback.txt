@@ -1,0 +1,95 @@
+--- original-unexecuted.py
++++ executed-v2.py
+@@ -46,13 +46,16 @@
+  ('before','to_command'):'c38b085f36d434ce7ea3c49072fd4def17a3d881',
+  ('before','shape_alias'):'5849a99f896b6e68efe3cdcdafa60028442bddb5',
+  ('after','to_command'):'9603c76419d28e17bb54deda57cd64e7fc3364fa',
+  ('after','shape_alias'):'c4a992598a6e4e0cdfced7e7d127503216706f9e'}
+ def main():
+- parser=argparse.ArgumentParser(allow_abbrev=False);parser.add_argument('--output',type=Path,required=True);a=parser.parse_args()
++ parser=argparse.ArgumentParser(allow_abbrev=False);parser.add_argument('--output',type=Path,required=True)
++ parser.add_argument('--other-writes-reserve-bytes',type=int,required=True);a=parser.parse_args()
+  need(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and not sys.flags.optimize,'run -I -S -B')
+- need(shutil.disk_usage(HERE).free>=230000000,'100 MB minimum reserve plus bounded lineage outputs and shared publishing budget')
++ need(a.other_writes_reserve_bytes>=0,'explicit nonnegative concurrent writing budget')
++ free_start=shutil.disk_usage(HERE).free
++ need(free_start>=100000000+26000000+a.other_writes_reserve_bytes,'100 MB minimum reserve plus26 MB lineage outputs and the confirmed concurrent writing budget')
+  a.output.mkdir(parents=True,exist_ok=False)
+  started=time.monotonic();inputs=Inputs();copies={};published={}
+  report=dict(schema='heptatorch.source33.mean-complete-source-lineage.v1',status='RUNNING',source_sha256=NEW,
+   source33_qualified=False,owner_domains_qualified=False,original35_qualified=False,numerical_qualification_transferred=False,
+   native_executed=False,compiler_executed=False,Torch_executed=False,default_modified=False,full_pytorch_rewrite_complete=False)
+@@ -203,14 +206,42 @@
+   old_module=module(old_admission/'transition.py',old_transition,'original0613_to800')
+   restored,old_proof=old_module.restore(original,canonical,old_delta,json.loads(old_contract))
+   need(restored==canonical and old_proof['whole_source_inverse_exact'] and old_proof['whole_round_trip_exact'],'fresh complete original0613 canonical round trip')
+   snapshot=json.loads(bind(HERE/'reference/successor-inputs-after.json','69051a7c9d92c776a215baeddd30780d7d53d37dac6f7af66c5f24b972621605'))
+   need(snapshot['files_count']==57 and len(snapshot['files'])==57 and snapshot['matched_before'] is True,'retained original57 input closure')
++  recovery=[];extra=[]
++  original_tools=MIDDLE_ROOT.parents[4]/'native-second-v1/toolchain'
++  need(str(original_tools)=='/workspace/scratch/d5c0a953b5f8/HeptaTorch-numeric-clone-release-recovery-v1/native-second-v1/toolchain','exact original frozen tool location')
+   for spelling,row in snapshot['files'].items():
+    path=Path(spelling);raw=bind(path,row['sha256']);s=path.lstat()
+    observed=[s.st_dev,s.st_ino,s.st_mode,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns]
+    need(len(raw)==row['bytes'] and physical(path)['mode']==row['mode'] and observed==row['physical'],'all original57 identities still exact after the new cold pair')
++   if path==MEAN/'candidate-v4/tools/current_runtime/source/manifest.json':
++    saved=HERE/'reference/previous-manifest.json'
++   elif path.is_relative_to(MEAN/'candidate-v4'):
++    saved=HERE/'candidate'/path.relative_to(MEAN/'candidate-v4')
++   elif path.is_relative_to(original_tools):
++    need(path.name in ('stack-module-compiler','stack-linker-session'),'only two original native tools')
++    saved=HERE/'toolchain'/path.name
++   elif path.is_relative_to(MEAN/'delta-v4'):
++    saved=a.output/'inputs/mean'/path.relative_to(MEAN/'delta-v4')
++   elif path==MEAN/'source/materialize.py':
++    saved=a.output/'inputs/mean/materialize.py'
++   else:
++    need(path.is_relative_to(MEAN),'all extra frozen inputs are within the exact mean source root')
++    rel=path.relative_to(MEAN).as_posix()
++    need(rel.startswith('frozen/bindings/') or rel in ('source/generate.py','source/freeze_successor_inputs.py','tests/run_mean.py','tests/frozen-matrix.json'),'explicit frozen57 extra input population')
++    take(path,'frozen57/'+rel,row['sha256']);saved=a.output/'inputs/frozen57'/rel;extra.append(rel)
++   need(bind(saved,row['sha256'])==raw and physical(saved)['mode']==row['mode'],'every original57 input has a complete same-byte and same-mode recoverable local member')
++   recovery.append(dict(original_path=spelling,bytes=len(raw),sha256=sha(raw),mode=row['mode'],original_physical=row['physical'],
++    recovery_member=saved.relative_to(HERE).as_posix(),recovery_physical=physical(saved),whole_bytes_equal=True))
++  need(len(recovery)==57 and len(extra)==10 and sum(p.startswith('frozen/bindings/') for p in extra)==6
++   and sorted(p for p in extra if not p.startswith('frozen/bindings/'))==['source/freeze_successor_inputs.py','source/generate.py','tests/frozen-matrix.json','tests/run_mean.py'],'exact ten additionally preserved original57 input files')
++  frozen_closure=dict(schema='heptatorch.source33.original57-complete-recovery.v1',status='PASS_ALL57_FULL_BYTES_AND_MODES_HAVE_COMPLETE_LOCAL_RECOVERY_MEMBERS',
++   files=57,extra_copied_files=extra,all_original_identities_unchanged=True,rows=recovery,
++   source33_qualified=False,original35_qualified=False,native_executed=False)
++  put(a.output/'frozen57-recovery.json',enc(frozen_closure))
+   inputs.recheck()
+   increment=dict(schema='heptatorch.source33.mean-source-increment-inverse.v1',
+    status='PASS_COMPLETE6C5E_36E91_D666_0613_CANONICAL800_INVERSES_ONLY',source_sha256=NEW,base_source_sha256=BASE,
+    middle_source_sha256=MIDDLE,previous_source_sha256=OLD,canonical_source_sha256=CANONICAL,
+    functions=3748,previous_functions=3747,canonical_functions=800,changed_from36e91=[n for n,_,_ in mean],
+@@ -262,22 +293,26 @@
+    local_build_or_lineage_success_does_not_override_any_original_predicate=True)
+   put(a.output/'source33-prerequisites.json',enc(unresolved))
+   inputs.recheck()
+   for rel,row in copies.items():
+    p=a.output/'inputs'/rel;need(physical(p)==row['copy_physical'] and sha(p.read_bytes())==row['sha256'],'complete copied input remains exact')
++  output_bytes=sum(p.stat().st_size for p in a.output.rglob('*') if p.is_file())
++  need(output_bytes<=26000000,'full source proof stays within the measured26 MB writing budget')
+   free=shutil.disk_usage(HERE).free;need(free>=100000000,'at least100 MB remains after full source proof')
+   report.update(status='PASS_WHOLE_CURRENT_SOURCE_TO_CANONICAL800_ONLY',functions=3748,units=31,canonical_functions=800,
+    changed_canonical_functions=len(inverse['changed_functions']),added_canonical_functions=len(inverse['added_functions']),
+    unchanged_canonical_functions=inverse['unchanged_functions'],increment_inverse_sha256=sha(increment_raw),
+    actual_profile_sha256=sha(enc(new_profile)),transition_implementation_sha256=sha(transition),source_transition_sha256=sha(enc(contract)),
+    delta_sha256=sha(delta),canonical_inverse_sha256=sha(enc(inverse)),source_component_original_sha256=sha(component_raw),
+    source_component_derived_for_transition_only=True,old_pair_profile_sha256=PROFILE,actual_pair_report_sha256=PAIR,
+    fresh_four_body_inverse_executed=True,fresh_all31_whole_unit_lineage_executed=True,fresh_five_source_chain_executed=True,
+-   original_frozen57_rechecked_after_new_colds=True,
++   original_frozen57_rechecked_after_new_colds=True,complete_local_recovery_for_all57_inputs=True,
++   frozen57_recovery_sha256=sha(enc(frozen_closure)),
+    new_physical_source_inverse_executed=True,all_inputs_unchanged=True,inputs=inputs.records,copied_inputs=copies,
+    published_input_dependency_sha256=sha(enc(dependency)),published_input_count=len(published),
+-   retained_original33_boundary_sha256=sha(enc(unresolved)),free_after=free,elapsed_seconds=time.monotonic()-started)
++   retained_original33_boundary_sha256=sha(enc(unresolved)),free_before=free_start,free_after=free,
++   confirmed_other_writes_reserve_bytes=a.other_writes_reserve_bytes,source_proof_output_bytes_before_report=output_bytes,maximum_source_proof_output_budget=26000000,elapsed_seconds=time.monotonic()-started)
+   put(a.output/'report.json',enc(report))
+   print(json.dumps({k:report[k] for k in ('status','source_sha256','functions','units','canonical_functions','changed_canonical_functions',
+    'added_canonical_functions','unchanged_canonical_functions','actual_profile_sha256','free_after','elapsed_seconds')},sort_keys=True))
+   return 0
+  except BaseException:
+
+{"status": "INDEPENDENT_COMPLETE57_RECOVERY_BYTES_MODES_PASS", "files": 57, "extra": 10, "checker_bytes": 27014, "checker_sha256": "03e435e4b4bf33d6f09bf3df6bad7ea52013fb41b1680472d562ca4556ea6c67", "native_executed": false, "checker_executed": false}
