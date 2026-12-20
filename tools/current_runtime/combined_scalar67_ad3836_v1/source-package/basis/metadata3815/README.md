@@ -1,1 +1,0 @@
-The unchanged seven-function leaf-view delta from actual3790 is applied to exact3811. Every three old whole body and seven resulting whole bodies must match the independently tested donor. All other 3808 parent bodies remain byte-identical; the entire3811 source is recovered exactly. No numerical qualification is inherited.\n
