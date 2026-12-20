@@ -58,6 +58,28 @@ def _shape(shape, *, max_rank=64):
     return result
 
 
+def _reshape_shape(shape):
+    """Validate the signed shape sent to native shape inference."""
+    if len(shape) == 1 and isinstance(shape[0], (tuple, list)):
+        shape = shape[0]
+    shape = tuple(_integer(x, "dimension") for x in shape)
+    if len(shape) > 4 or any(x < -1 or x > 262144 for x in shape):
+        raise ValueError("native reshape has rank 0..4 and dimensions -1..262144")
+    if shape.count(-1) > 1:
+        raise ValueError("only one reshape dimension may be inferred")
+    if math.prod(x for x in shape if x != -1) > 16777216:
+        raise ValueError("native Tensor exceeds the element bound")
+    return shape
+
+
+def _axis(dim, rank, *, insertion=False, scalar=False):
+    dim = _integer(dim, "dim")
+    bound = rank + 1 if insertion else max(rank, int(scalar))
+    if not -bound <= dim < bound:
+        raise IndexError("dimension is outside the Tensor rank")
+    return dim + bound if dim < 0 else dim
+
+
 def _flatten(data, depth=0):
     if isinstance(data, (list, tuple)):
         if depth >= 64:
@@ -561,6 +583,80 @@ class Tensor:
                        else (159, 1, 1, handle, first, second))
             return self._session._wrap(self._session.native.command(*command), rankn=self._rankn)
 
+    def permute(self, *dims):
+        """Return a native Storage alias with the axes in the requested order."""
+        if len(dims) == 1 and isinstance(dims[0], (tuple, list)):
+            dims = dims[0]
+        dims = tuple(_integer(x, "dimension") for x in dims)
+        if len(dims) > 64:
+            raise ValueError("a native permutation has at most 64 axes")
+        with self._session._gate:
+            handle = self._session._handle(self)
+            meta = self.metadata()
+            rank = len(meta.shape)
+            if len(dims) != rank:
+                raise ValueError("permute requires one dimension per Tensor axis")
+            axes = tuple(_axis(x, rank) for x in dims)
+            if len(set(axes)) != rank:
+                raise ValueError("permute dimensions must be unique")
+            payload = Payload(struct.pack("<" + str(rank) + "q", *axes))
+            command = ((116, handle, rank, payload if rank else 0)
+                       if meta.dtype is float32 and not self._rankn
+                       else (159, 1, 2, handle, payload, rank))
+            return self._session._wrap(self._session.native.command(*command), rankn=self._rankn)
+
+    def unsqueeze(self, dim):
+        """Insert a singleton dimension while preserving native Storage ownership."""
+        dim = _integer(dim, "dim")
+        with self._session._gate:
+            handle = self._session._handle(self)
+            meta = self.metadata()
+            rank = len(meta.shape)
+            axis = _axis(dim, rank, insertion=True)
+            if rank == 64:
+                raise ValueError("unsqueeze would exceed native rank 64")
+            if meta.dtype is float32 and not self._rankn and rank < 4:
+                stride = meta.shape[axis] * meta.strides[axis] if axis < rank else 1
+                return self.as_strided(meta.shape[:axis] + (1,) + meta.shape[axis:],
+                                       meta.strides[:axis] + (stride,) + meta.strides[axis:])
+            return self._session._wrap(self._session.native.command(
+                161, 1, 1, handle, axis), rankn=self._rankn or rank == 4)
+
+    def squeeze(self, dim=None):
+        """Remove selected singleton dimensions through native view commands."""
+        if dim is None:
+            dims = None
+        elif isinstance(dim, (tuple, list)):
+            dims = tuple(_integer(x, "dimension") for x in dim)
+        else:
+            dims = (_integer(dim, "dimension"),)
+        if dims is not None and len(dims) > 64:
+            raise ValueError("a native squeeze selects at most 64 axes")
+        with self._session._gate:
+            handle = self._session._handle(self)
+            meta = self.metadata()
+            rank = len(meta.shape)
+            axes = tuple(range(rank)) if dims is None else tuple(
+                _axis(x, rank, scalar=True) for x in dims)
+            if len(set(axes)) != len(axes):
+                raise ValueError("squeeze dimensions must be unique")
+            selected = set(axes)
+            if meta.dtype is float32 and not self._rankn:
+                kept = [(size, stride) for axis, (size, stride)
+                        in enumerate(zip(meta.shape, meta.strides))
+                        if axis not in selected or size != 1]
+                return self.as_strided(tuple(size for size, stride in kept),
+                                       tuple(stride for size, stride in kept))
+            # Scalar dimensions -1/0 denote the unchanged scalar view.
+            if not rank or dims is None:
+                command = (161, 1, 2, handle)
+            elif len(axes) == 1:
+                command = (161, 1, 3, handle, axes[0])
+            else:
+                payload = Payload(struct.pack("<" + str(len(axes)) + "q", *axes))
+                command = (161, 1, 4, handle, payload, len(axes))
+            return self._session._wrap(self._session.native.command(*command), rankn=self._rankn)
+
     def t(self):
         rank = self.ndim
         if rank > 2:
@@ -568,12 +664,22 @@ class Tensor:
         return self.transpose(0, 1 if rank == 2 else 0)
 
     def view(self, *shape):
-        if len(shape) == 1 and isinstance(shape[0], (tuple, list)):
-            shape = shape[0]
-        shape = _shape(shape, max_rank=4)
+        shape = _reshape_shape(shape)
         with self._session._gate:
+            if -1 in shape:
+                data = struct.pack("<5q", len(shape), *(shape + (0,) * (4 - len(shape))))
+                return self._session._wrap(self._session.native.command(
+                    112, self._session._handle(self), Payload(data), len(data)))
             return self._session._wrap(self._session.native.command(
                 17, self._session._handle(self), len(shape), *(shape + (0,) * (4 - len(shape)))))
+
+    def reshape(self, *shape):
+        """Use native shape inference, aliasing, or a native contiguous copy."""
+        shape = _reshape_shape(shape)
+        data = struct.pack("<5q", len(shape), *(shape + (0,) * (4 - len(shape))))
+        with self._session._gate:
+            return self._session._wrap(self._session.native.command(
+                113, self._session._handle(self), Payload(data), len(data)))
 
     def clone(self):
         with self._session._gate:
