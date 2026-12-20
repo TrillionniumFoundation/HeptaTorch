@@ -1,0 +1,77 @@
+fn f64ad_compute(s:mutbuf,x:u64,op:u64) -> (u64) effects(read,write,trap) entry(admit)
+block admit(s:mutbuf,x:u64,op:u64)
+  dtype:u64 = call(s,x) {"function":"tensor_dtype"}
+  f64:u64 = const() {"value":4}
+  first:u64 = const() {"value":12}
+  last:u64 = const() {"value":15}
+  dtype_ok:bool = compare.eq(dtype,f64)
+  op_lo:bool = compare.ge(op,first)
+  op_hi:bool = compare.le(op,last)
+  op_ok:bool = bool.and(op_lo,op_hi)
+  admitted:bool = bool.and(dtype_ok,op_ok)
+  branch admitted descriptor(s,x,op) unsupported(s)
+block descriptor(sd:mutbuf,xd:u64,od:u64)
+  p:u64 = call(sd,xd) {"function":"dptr"}
+  grad_at:u64 = const() {"value":32}
+  grad_ptr:u64 = int.add.wrap(p,grad_at)
+  grad:u64 = call(sd,grad_ptr) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  ad_limit:u64 = const() {"value":1}
+  grad_ok:bool = compare.le(grad,ad_limit)
+  branch grad_ok allocate(sd,xd,p,od) no_ad(sd)
+block no_ad(sg:mutbuf)
+  codeg:u64 = const() {"value":5}
+  errg:u64 = call(sg,codeg) {"function":"terror"}
+  ret(errg)
+block unsupported(su:mutbuf)
+  codeu:u64 = const() {"value":7}
+  erru:u64 = call(su,codeu) {"function":"terror"}
+  ret(erru)
+block allocate(sa:mutbuf,xa:u64,pa:u64,oa:u64)
+  rank:u64 = call(sa,pa) {"function":"getw"}
+  shape_at:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(pa,shape_at)
+  zeroa:u64 = const() {"value":0}
+  dtypea:u64 = const() {"value":4}
+  leaf:u64 = const() {"value":1}
+  y:u64 = call(sa,rank,shape,zeroa,leaf,dtypea) {"function":"typed_descriptor"}
+  failed:bool = compare.eq(y,zeroa)
+  branch failed failure() layout(sa,xa,pa,y,oa)
+block failure()
+  zerof:u64 = const() {"value":0}
+  ret(zerof)
+block layout(sq:mutbuf,xq:u64,pq:u64,yq:u64,oq:u64)
+  readyq:u64 = call(sq,yq,xq,xq) {"function":"integer_pointwise_layout"}
+  zeroq:u64 = const() {"value":0}
+  failedq:bool = compare.eq(readyq,zeroq)
+  branch failedq failure() start(sq,xq,pq,yq,oq)
+block start(ss:mutbuf,xs:u64,ps:u64,ys:u64,os:u64)
+  count_at:u64 = const() {"value":8}
+  count_ptr:u64 = int.add.wrap(ps,count_at)
+  count:u64 = call(ss,count_ptr) {"function":"getw"}
+  zeros:u64 = const() {"value":0}
+  jump loop(ss,xs,ys,count,zeros,os)
+block loop(sl:mutbuf,xl:u64,yl:u64,nl:u64,il:u64,ol:u64)
+  more:bool = compare.lt(il,nl)
+  branch more element(sl,xl,yl,nl,il,ol) done(yl)
+block element(se:mutbuf,xe:u64,ye:u64,ne:u64,ie:u64,oe:u64)
+  w:u64 = call(se,xe,ie) {"function":"tget"}
+  tanh_op:u64 = const() {"value":15}
+  use_precise_tanh:bool = compare.eq(oe,tanh_op)
+  branch use_precise_tanh precise_element(se,xe,ye,ne,ie,oe,w) legacy_element(se,xe,ye,ne,ie,oe,w)
+block precise_element(hp_sp:mutbuf,hp_xp:u64,hp_yp:u64,hp_np:u64,hp_ip:u64,hp_op:u64,hp_wp:u64)
+  precise_value:u64 = call(hp_wp) {"function":"f64ad_precise_tanh_word"}
+  jump store_element(hp_sp,hp_xp,hp_yp,hp_np,hp_ip,hp_op,precise_value)
+block legacy_element(hp_sv:mutbuf,hp_xv:u64,hp_yv:u64,hp_nv:u64,hp_iv:u64,hp_ov:u64,hp_wv:u64)
+  legacy_value:u64 = call(hp_wv,hp_ov) {"function":"trans64_2448_word"}
+  jump store_element(hp_sv,hp_xv,hp_yv,hp_nv,hp_iv,hp_ov,legacy_value)
+block store_element(hp_st:mutbuf,hp_xt:u64,hp_yt:u64,hp_nt:u64,hp_it:u64,hp_ot:u64,value:u64)
+  address:u64 = call(hp_st,hp_yt,hp_it) {"function":"taddr"}
+  size:u64 = const() {"value":8}
+  stored:u64 = call(hp_st,address,size,value) {"function":"typed_store"}
+  onee:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(hp_it,onee)
+  jump loop(hp_st,hp_xt,hp_yt,hp_nt,next,hp_ot)
+block done(yd:u64)
+  ret(yd)
+end
