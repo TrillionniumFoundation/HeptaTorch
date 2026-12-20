@@ -1,5 +1,0 @@
-# Preserve the original reference environment
-
-The v2 fresh reference completed the unchanged 12,567-member preparation, then failed the original AVX2/one-thread predicate before observing any numerical cases. The unchanged generic process supervisor intentionally supplies only PATH/LANG/LC_ALL, so the five original reference variables provided to the outer H job did not reach its child.
-
-The v3 process uses a small explicitly pinned exec wrapper to supply the exact original ATEN_CPU_CAPABILITY, OMP_NUM_THREADS, MKL_NUM_THREADS, OPENBLAS_NUM_THREADS and PYTHONDONTWRITEBYTECODE values. It then execs the exact bound reference interpreter and original observer argv. The supervisor, all 40 reference source inputs, all 21,422 recipes, all original numerical and provenance predicates, 1,800-second timeout, 100% CPU quota and 4 GiB memory limit remain unchanged. Complete original v2 failure and terminal records are retained. This is a new independently identified execution, not a replacement of its failed history.
