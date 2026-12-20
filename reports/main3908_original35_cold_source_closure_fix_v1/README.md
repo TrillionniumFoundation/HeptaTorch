@@ -1,0 +1,13 @@
+# Original35 cold source closure repair
+
+Only `.github/workflows/hia-main3908-original35-native.yml` is a production afterimage. The original failed run50626739859 at b3dbba44 remains failed. Both saved complete tracebacks stop in native `common.bind_inputs` at `path.lstat()` for missing `.github/workflows/hia-linker-image16-object-stream-native.yml`. Source and custody have null inner process receipts. The later28-file diagnostic byte reception is not native qualification.
+
+The repair adds the sole absent sparse path and supplements the unchanged510-source identity loop with the complete original cold source contracts. Its304 current native inputs overlap92 of the original510; the212 additional current inputs total87359896 bytes. The distinct current union is722/173147883 bytes. All215 baseline inputs/77789692 bytes and the original upstream contract are also verified. Nested12-streamed,207-source and118-parent maps agree exactly. These are frozen metadata-derived identities; the hosted reviewer did not read the additional212 bodies or run CPython.
+
+Both changes are complete exact source edits with forward, coordinate inverse and global inverse proofs. The original510/85787987 map, all18 step names and order,360-minute job limit, all phase commands and three always/failure/archive blocks remain unchanged. Source receipts and mandatory fresh active402 still precede reference, original eight-phase cold build, inputs, Generator source/preparation, F64 and original35. No native/controller/profile/contract/numerical/Owner/ABI/resource source changes.
+
+The final reviewer passes954 SOURCE checks including11 explicitly NON_NATIVE metadata refusals. Fresh34-object reads/1808104 bytes reproduce the whole296033-byte result exactly. Reproduce using `replayOriginal35ColdSourceClosure` from `replay.js`, complete `replay-input.json`, and an async whole-Git-blob reader.
+
+The exact added Python block is included as report source `cold-source-inputs.py`; the workflow runs its inline copy. It is not a separate runtime dependency. Three source-author construction/reviewer mistakes are preserved with full corrections. An optional scope-report CREATE returned UNKNOWN and its single exact-SHA GET returned explicit404. That CREATE was not retried; the complete raw and responses are preserved, and its scope is inline in Ready rather than presented as an existing blob.
+
+Root owns ref publication. Publishing the one workflow path triggers its unchanged push rule. No job-log API, archive decode, Python/native/Torch run, START, dispatch or ref write was performed by this source repair. All new actual results remain pending.
