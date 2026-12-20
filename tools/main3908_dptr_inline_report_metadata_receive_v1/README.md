@@ -1,0 +1,13 @@
+# Fixed dptr-inline3908 native and original48 artifact metadata
+
+This independent read-only receiver binds original run50565526262, job156025504997, attempt1, source e40a5a28ec24898d6cdaec5b0925b8fc8e356282 and artifact17344668147. It verifies the complete194576333-byte ZIP, every central/local/descriptor extent, all eleven members, their complete CRC32/SHA-256 and raw-deflate EOF. It never opens the gzip/TAR payload or executes archived code.
+
+Eight original metadata members are retained byte for byte: complete archive manifest, native export plan, preserved original inline attempt, both native window indices, complete window collection and the original empty stdout/stderr. The gzip190485661-byte payload and native window logs4061320/3699065 bytes are hashed as complete ZIP members. Their bodies are not substituted for full application-case files.
+
+The complete original log records4616 TAR members and96 application-case processes. These are original producer declarations until the complete manifest and case payloads are received and independently checked. The actual number and total bytes of required case/support originals remain unknown here. In particular no old1071-member or672-case-file population is reused. Original global7376856>4194304 encoded refusal stays FAIL; the two explicit windows never reclassify it.
+
+All three original download, ZIP and export helpers are byte-identical. The complete producer writer and window contract are source-owned inputs; producer Python is compiled for syntax only, not executed. General16MiB metadata-member,64MiB selected,256-file,384MiB raw export,1MiB stream,16KiB chunk,4MiB encoded and512MiB expanded-ZIP bounds are unchanged. Only the independently fixed ZIP's exact extent changes. Complete metadata plus export inventory must fit all bounds before any chunk prints. Every refusal preserves whole cache and full failure.
+
+The five-step CPython3.12.3 -I -S -B workflow admits all twelve source files, receives once, always attempts complete bounded export and always uploads the complete receipt and original ZIP cache. It has contents/actions read permissions. Root alone publishes refs. This source package has not executed Python, downloaded a ZIP or decoded an application report.
+
+Next admission requires the whole4616-row manifest, original native plan and both complete window indices. Then an explicitly fixed member/part plan can cover all required native, ELF/stack, Owner/process,96-case wire/JSON/journal and reference originals within unchanged per-window bounds. Counts and oversized identities must come from those original bytes. Numerical/ELF/stack/custody qualification remains HOLD; no native or Torch rerun is authorized.
