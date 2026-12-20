@@ -1,0 +1,39 @@
+function deriveCandidateF64View(input,U) {
+ const original=input.original,provider=input.provider,selection=input.profile;
+ if(U.identity(original).sha256!=="663758824eecdc0ce6a1013cd723b61f5600db7020ab64fbbe99c5563e7a6217")throw Error("complete original F64 run");
+ if(selection.name!=="main3908"||selection.candidate.functions!==3908||selection.candidate.units!==64)throw Error("explicit candidate");
+ let current=original;const edits=[];
+ function edit(before,after,reason){if(current.split(before).length!==2)throw Error("unique full edit "+reason);const at=current.indexOf(before),old=current;current=current.slice(0,at)+after+current.slice(at+before.length);edits.push({reason,at,before,after,before_source:U.identity(old),after_source:U.identity(current)});}
+ edit("SOURCE = 'aab2e736ff0ef4a282ff73fb1a69a95d2ceeea5260bbdada0af5b30cc16dcd3c'\nIMAGE = '083a92ad78977396f6d2cacff7b7f559cec4871dfcfb67624db48b6f8d64c3d5'",
+ "SOURCE = '"+selection.candidate.source.sha256+"'\nIMAGE = '"+selection.candidate.native.sha256+"'\nFIXTURE_SOURCE = 'aab2e736ff0ef4a282ff73fb1a69a95d2ceeea5260bbdada0af5b30cc16dcd3c'",
+ "explicit candidate identity and separately named original fixture source");
+ edit("def profile(repository, build, build_sha, inputs):","def profile(repository, build, build_sha, inputs, candidate_context):","required explicit candidate context");
+ edit("    inputs.bind(Path(sys.executable).resolve(strict=True))\n","    inputs.bind(Path(sys.executable).resolve(strict=True))\n    inputs.bind(Path(__file__).resolve(strict=True))\n","whole derived candidate adapter source custody");
+ edit("    qualification = module(ROOT / 'tools/current_runtime/qualification.py', 'f64_views_actual_build', inputs.bind)\n    built = qualification.admit_build(build, inputs.bind, build_sha)\n    require(built['source_sha256'] == SOURCE and built['native_sha256'] == IMAGE\n            and built['functions'] == 800 and len(built['units']) == 15,\n            'one exact complete800 native build for every new and retained view request')",
+ "    provider_path = ROOT / 'tools/current_runtime/main3908_original35_qualification_v1/candidate.py'\n    inputs.bind(provider_path, '"+provider.sha256+"')\n    qualification = module(provider_path, 'f64_views_explicit_candidate_build', inputs.bind)\n    candidate = qualification.from_context(Path(candidate_context), inputs.bind)\n    require(candidate.repository == repository and candidate.build == build,\n            'the explicit candidate context selects this exact physical build')\n    built = candidate.admit_build(build, build_sha)\n    require(built['source_sha256'] == SOURCE and built['native_sha256'] == IMAGE\n            and built['functions'] == 3908 and len(built['units']) == 64,\n            'one exact complete3908 native build for every new and retained view request')",
+ "actual candidate admission replaces canonical build admission without a synthetic envelope");
+ edit("    source = inputs.bind(ROOT / 'tools/current_runtime/source/runtime.hepta', SOURCE)\n","    source = inputs.bind(ROOT / 'tools/current_runtime/source/runtime.hepta', FIXTURE_SOURCE)\n","unchanged canonical800 bytes remain historical fixture source");
+ edit("    require(proof['source_sha256'] == SOURCE and proof['functions'] == 800\n","    require(proof['source_sha256'] == FIXTURE_SOURCE and proof['functions'] == 800\n","original797-to800 proof has its own real source identity");
+ edit("    return built, dict(complete_source_inverse=proof, original_domain_source_paths=route,\n                       physical_observer_source_relations=family_native.source_relations())",
+ "    return built, dict(candidate_profile='main3908', complete_candidate_build=candidate.proof,\n        inherited_fixture_source_lineage=dict(complete_source_inverse=proof,\n            original_domain_source_paths=route, source_sha256=FIXTURE_SOURCE,\n            scope='Original800 fixture provenance; current3908 body equality is not inferred.'),\n        physical_observer_source_relations=family_native.source_relations(),\n        original_numerical_and_resource_predicates_unchanged=True,\n        current_source_equivalence_inferred_from_historical_proof=False)",
+ "separate complete historical provenance from complete current actual build proof");
+ edit("def qualify(report, repository, build, build_sha, output, inputs):","def qualify(report, repository, build, build_sha, output, inputs, candidate_context):","explicit candidate context also required for full physical replay");
+ edit("    built, proof = profile(repository, build, build_sha, inputs)\n","    built, proof = profile(repository, build, build_sha, inputs, candidate_context)\n","same candidate in replay admission");
+ edit("    p.add_argument('--build-directory', type=Path, required=True)\n","    p.add_argument('--candidate-context', type=Path, required=True)\n    p.add_argument('--build-directory', type=Path, required=True)\n","explicit candidate CLI argument; original arguments unchanged");
+ edit("        built, proof = profile(ROOT, build, args.expected_build_sha256, inputs)\n","        built, proof = profile(ROOT, build, args.expected_build_sha256, inputs, args.candidate_context)\n","same explicit candidate before any native or Torch child");
+ let global_inverse=current,coordinate_inverse=current;
+ for(const e of [...edits].reverse()){if(global_inverse.split(e.after).length!==2||coordinate_inverse.slice(e.at,e.at+e.after.length)!==e.after)throw Error("complete inverse");global_inverse=global_inverse.replace(e.after,e.before);coordinate_inverse=coordinate_inverse.slice(0,e.at)+e.before+coordinate_inverse.slice(e.at+e.after.length);}
+ if(global_inverse!==original||coordinate_inverse!==original)throw Error("whole inverse");
+ function definition(source,name){const start=source.indexOf("def "+name+"(");if(start<0)throw Error("function missing");let end=source.indexOf("\ndef ",start+1);if(end<0)end=source.indexOf("\nif __name__",start+1);if(end<0)end=source.length;return source.slice(start,end);}
+ const same=["module","references","execute_plan"].map(name=>{if(definition(original,name)!==definition(current,name))throw Error("original function changed "+name);return{name,identity:U.identity(definition(original,name))};});
+ let expectedQual=definition(original,"qualify").replace("def qualify(report, repository, build, build_sha, output, inputs):","def qualify(report, repository, build, build_sha, output, inputs, candidate_context):").replace("profile(repository, build, build_sha, inputs)","profile(repository, build, build_sha, inputs, candidate_context)");
+ if(expectedQual!==definition(current,"qualify"))throw Error("numeric physical replay function changed");
+ let expectedMain=definition(original,"main").replace("    p.add_argument('--build-directory', type=Path, required=True)\n","    p.add_argument('--candidate-context', type=Path, required=True)\n    p.add_argument('--build-directory', type=Path, required=True)\n").replace("profile(ROOT, build, args.expected_build_sha256, inputs)","profile(ROOT, build, args.expected_build_sha256, inputs, args.candidate_context)");
+ if(expectedMain!==definition(current,"main"))throw Error("original main execution bodies changed");
+ return{schema:"heptatorch.original35.candidate-f64-view-source-derivation.v1",status:"SOURCE_ONLY_RUNTIME_PENDING",
+    original:U.identity(original),current:U.identity(current),complete_original:original,complete_current:current,edits,
+    complete_global_inverse:true,complete_coordinate_inverse:true,unchanged_functions:same,
+    complete_qualify_preserved_except_explicit_context:true,complete_main_preserved_except_explicit_context:true,
+    required_comparisons:1124,required_native_sessions:1175,actual_native_executed:false,actual_Torch_executed:false,
+    actual_reference_received:false,runtime_qualified:false,original_f64_view_source_unchanged:true};
+}

@@ -1,0 +1,14 @@
+async function replayMain3908PartialSourceReady(ready,readBlobRawString,U) {
+"use strict";const need=(v,m)=>{if(!v)throw Error(m);},records=new Map(),cache=new Map();
+function check(raw,pin,label){need(typeof raw==="string","whole raw UTF8 source "+label);const id=U.identity(raw);need(id.bytes===pin.bytes&&id.sha256===pin.sha256,"whole byte identity "+label);return raw;}
+async function read(pin,label){const key=pin.blob_sha;need(/^[0-9a-f]{40}$/.test(key),"immutable complete Git locator");if(!cache.has(key)){cache.set(key,Promise.resolve(readBlobRawString(key)).then(raw=>check(raw,pin,label)));records.set(key,{blob_sha:key,bytes:pin.bytes,sha256:pin.sha256});}return check(await cache.get(key),pin,label);}
+need(ready.schema==="heptatorch.main3908.original35.partial-source-ready.v1"&&ready.runtime_qualified===false,"source-only ready");
+const program=await read(ready.package_generator,"whole package generator"),inputRaw=await read(ready.package_input,"whole package input"),reviewer=await read(ready.source_reviewer,"whole finite reviewer"),expected=await read(ready.source_review,"whole expected finite result");
+const input=JSON.parse(inputRaw),production={},originals={};need(input.canonical_parent===ready.canonical_parent,"same fixed complete parent");
+async function rows(list,target,label){for(let at=0;at<list.length;at+=4){const slice=list.slice(at,at+4),settled=await Promise.allSettled(slice.map(async row=>[row.path,await read(row,label+" "+row.path)]));for(const result of settled){if(result.status!=="fulfilled")throw result.reason;const[path,raw]=result.value;need(!Object.hasOwn(target,path),"distinct complete source path");target[path]=raw;}}}
+await rows(ready.production_files,production,"production");await rows(ready.original_inputs,originals,"canonical original");
+const providerDelta=JSON.parse(await read(ready.provider_ABI_fix,"complete ABI boundary and both inverses"));
+const result=new Function(reviewer+"\nreturn reviewMain3908PartialSourcePackage;")()({program,input,production,originals,provider_delta:providerDelta},U);
+const raw=JSON.stringify(result);need(raw===expected,"entire source review result byte-exact");
+return {schema:"heptatorch.main3908.original35.partial-source-replay.v1",status:"PASS_COMPLETE_PARTIAL_SOURCE_REPLAY_ONLY",complete_source_review:result,complete_source_review_identity:U.identity(raw),fresh_unique_blob_count:records.size,complete_read_bytes:[...records.values()].reduce((a,r)=>a+r.bytes,0),complete_original_blobs:[...records.values()].sort((a,b)=>a.blob_sha.localeCompare(b.blob_sha)),CPython_executed:false,native_executed:false,Torch_executed:false,runtime_qualified:false,complete_original35_runtime_qualification:false};
+}

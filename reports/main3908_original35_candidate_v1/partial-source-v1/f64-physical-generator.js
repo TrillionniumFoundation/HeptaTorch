@@ -1,0 +1,12 @@
+function deriveMain3908F64Physical(input,U){
+"use strict";const need=(x,m)=>{if(!x)throw Error(m);};
+const original=input.original;need(U.identity(original).sha256==="d1d100abb82085ea2c2cacc788fc4a7f92c574c5f91b9f035aafaa49b7d68e30","complete original F64 physical reader");
+let raw=original;const edits=[];
+function edit(before,after,label){need(before!==after&&raw.split(before).length===2,"unique full edit "+label);const position=raw.indexOf(before),old=raw;raw=raw.slice(0,position)+after+raw.slice(position+before.length);edits.push({label,before,after,character_offset:position,input:U.identity(old),output:U.identity(raw)});}
+edit("from f64_view.run import Inputs, qualify, require","from main3908_original35_candidate_v1.f64_view import Inputs, qualify, require","explicit derived same-image physical replay");
+edit("    p.add_argument('--build-directory', type=Path, required=True)","    p.add_argument('--candidate-context', type=Path, required=True)\n    p.add_argument('--build-directory', type=Path, required=True)","required same candidate context");
+edit("                         args.expected_build_sha256, directory, inputs)","                         args.expected_build_sha256, directory, inputs, args.candidate_context)","pass exact context to unchanged original replay predicates");
+let global=raw,coordinate=raw;for(const e of [...edits].reverse()){need(global.split(e.after).length===2,"global inverse unique");global=global.replace(e.after,e.before);need(coordinate.slice(e.character_offset,e.character_offset+e.after.length)===e.after,"coordinate inverse");coordinate=coordinate.slice(0,e.character_offset)+e.before+coordinate.slice(e.character_offset+e.after.length);}
+need(global===original&&coordinate===original,"complete two inverses");
+return {schema:"heptatorch.main3908.f64-physical-source-derivation.v1",path:"tests/main3908_original35_candidate_v1/qualify_f64_view.py",original_path:"tests/f64_view/qualify.py",complete_before:original,complete_after:raw,before:U.identity(original),after:U.identity(raw),edits,whole_global_inverse:true,whole_coordinate_inverse:true,original_audit_hook_unchanged:true,all_original_physical_predicates_unchanged:true,native_executed:false,Torch_executed:false};
+}
