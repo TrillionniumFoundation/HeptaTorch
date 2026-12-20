@@ -681,6 +681,26 @@ class Tensor:
             return self._session._wrap(self._session.native.command(
                 113, self._session._handle(self), Payload(data), len(data)))
 
+    def flatten(self, start_dim=0, end_dim=-1):
+        """Collapse an axis range using native reshape and its alias/copy rules."""
+        start_dim = _integer(start_dim, "start_dim")
+        end_dim = _integer(end_dim, "end_dim")
+        with self._session._gate:
+            self._session._handle(self)
+            shape = self.metadata().shape
+            start = _axis(start_dim, len(shape), scalar=True)
+            end = _axis(end_dim, len(shape), scalar=True)
+            if start > end:
+                raise RuntimeError("flatten() has invalid args: start_dim cannot come after end_dim")
+            if not shape:
+                return self.reshape(1)
+            if start == end:
+                return self
+            # An explicit product preserves empty shapes such as (0, 1, 3, 0).
+            # Inferring a -1 here would make the native reshape ambiguous.
+            flattened = shape[:start] + (math.prod(shape[start:end + 1]),) + shape[end + 1:]
+            return self.reshape(flattened)
+
     def clone(self):
         with self._session._gate:
             return self._session._wrap(self._session.native.command(18, self._session._handle(self)))
