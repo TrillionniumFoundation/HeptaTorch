@@ -1,0 +1,65 @@
+{
+  "name": "HIA original Tensor3908 complete report receipt",
+  "on": {
+    "push": {
+      "branches": [
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        "tools/public_tensor3908_original_report_receive_v1/**",
+        ".github/workflows/hia-public-tensor3908-original-report-receive.yml"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "jobs": {
+    "receive": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 30,
+      "steps": [
+        {
+          "name": "Checkout exact receiver source head",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "ref": "${{ github.sha }}",
+            "persist-credentials": false,
+            "sparse-checkout": "tools/public_tensor3908_original_report_receive_v1",
+            "sparse-checkout-cone-mode": true
+          }
+        },
+        {
+          "name": "Compile and bind every complete fixed receiver input",
+          "run": "python3 -I -S -B - <<'PY'\nimport hashlib, json, os, pathlib, stat, sys\nroot = pathlib.Path(os.environ[\"GITHUB_WORKSPACE\"]) / \"tools/public_tensor3908_original_report_receive_v1\"\nraw = (root / \"source-lock.json\").read_bytes()\nassert hashlib.sha256(raw).hexdigest() == \"b9b0fe42345f18bc76c0303eda192dde1fca0be5e59c303e53a02eb71af8ad11\"\nlock = json.loads(raw)\nassert {p.name for p in root.iterdir() if p.is_file()} == set(lock[\"files\"]) | {\"source-lock.json\"}\nfor name, pin in lock[\"files\"].items():\n    path = root / name\n    before = path.lstat()\n    assert path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode) and before.st_nlink == 1\n    value = path.read_bytes()\n    after = path.lstat()\n    assert all(getattr(before, k) == getattr(after, k) for k in (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_nlink\", \"st_mtime_ns\", \"st_ctime_ns\")) and {\"bytes\": len(value), \"sha256\": hashlib.sha256(value).hexdigest()} == pin\n    if name.endswith(\".py\"):\n        compile(value, str(path), \"exec\", dont_inherit=True, optimize=0)\nassert sys.version_info[:2] == (3, 12) and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize\nprint(json.dumps({\"status\": \"PASS_COMPLETE_FIXED_RECEIVER_SOURCE_BINDING_ONLY\", \"files\": len(lock[\"files\"]), \"native_reexecuted\": False}, sort_keys=True))\nPY\npython3 -I -S -B tools/public_tensor3908_original_report_receive_v1/check.py --source-lock-sha256 b9b0fe42345f18bc76c0303eda192dde1fca0be5e59c303e53a02eb71af8ad11 --output \"$RUNNER_TEMP/hia-public-tensor3908-zip-controls\"\n"
+        },
+        {
+          "name": "Receive whole original Tensor3908 reports and journals",
+          "env": {
+            "GH_TOKEN": "${{ github.token }}"
+          },
+          "run": "python3 -I -S -B - <<'PY'\nimport hashlib, json, os, pathlib, stat, sys\nroot = pathlib.Path(os.environ[\"GITHUB_WORKSPACE\"]) / \"tools/public_tensor3908_original_report_receive_v1\"\nraw = (root / \"source-lock.json\").read_bytes()\nassert hashlib.sha256(raw).hexdigest() == \"b9b0fe42345f18bc76c0303eda192dde1fca0be5e59c303e53a02eb71af8ad11\"\nlock = json.loads(raw)\nassert {p.name for p in root.iterdir() if p.is_file()} == set(lock[\"files\"]) | {\"source-lock.json\"}\nfor name, pin in lock[\"files\"].items():\n    path = root / name\n    before = path.lstat()\n    assert path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode) and before.st_nlink == 1\n    value = path.read_bytes()\n    after = path.lstat()\n    assert all(getattr(before, k) == getattr(after, k) for k in (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_nlink\", \"st_mtime_ns\", \"st_ctime_ns\")) and {\"bytes\": len(value), \"sha256\": hashlib.sha256(value).hexdigest()} == pin\n    if name.endswith(\".py\"):\n        compile(value, str(path), \"exec\", dont_inherit=True, optimize=0)\nassert sys.version_info[:2] == (3, 12) and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize\nsource = root / \"receive.py\"\nraw = source.read_bytes()\nassert {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest()} == lock[\"files\"][\"receive.py\"]\nsys.argv = [str(source), \"--phase\", \"receive\", \"--source-lock-sha256\", \"b9b0fe42345f18bc76c0303eda192dde1fca0be5e59c303e53a02eb71af8ad11\", \"--output\", os.path.join(os.environ[\"RUNNER_TEMP\"], \"hia-public-tensor3908-original-receipt\"), \"--cache\", os.path.join(os.environ[\"RUNNER_TEMP\"], \"hia-public-tensor3908-original-cache\")]\nexec(compile(raw, str(source), \"exec\", dont_inherit=True, optimize=0), {\"__name__\": \"__main__\", \"__file__\": str(source)})\nPY"
+        },
+        {
+          "name": "Always export complete original bytes and any receipt failure",
+          "if": "${{ always() }}",
+          "run": "python3 -I -S -B - <<'PY'\nimport hashlib, json, os, pathlib, stat, sys\nroot = pathlib.Path(os.environ[\"GITHUB_WORKSPACE\"]) / \"tools/public_tensor3908_original_report_receive_v1\"\nraw = (root / \"source-lock.json\").read_bytes()\nassert hashlib.sha256(raw).hexdigest() == \"b9b0fe42345f18bc76c0303eda192dde1fca0be5e59c303e53a02eb71af8ad11\"\nlock = json.loads(raw)\nassert {p.name for p in root.iterdir() if p.is_file()} == set(lock[\"files\"]) | {\"source-lock.json\"}\nfor name, pin in lock[\"files\"].items():\n    path = root / name\n    before = path.lstat()\n    assert path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode) and before.st_nlink == 1\n    value = path.read_bytes()\n    after = path.lstat()\n    assert all(getattr(before, k) == getattr(after, k) for k in (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_nlink\", \"st_mtime_ns\", \"st_ctime_ns\")) and {\"bytes\": len(value), \"sha256\": hashlib.sha256(value).hexdigest()} == pin\n    if name.endswith(\".py\"):\n        compile(value, str(path), \"exec\", dont_inherit=True, optimize=0)\nassert sys.version_info[:2] == (3, 12) and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize\nsource = root / \"receive.py\"\nraw = source.read_bytes()\nassert {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest()} == lock[\"files\"][\"receive.py\"]\nsys.argv = [str(source), \"--phase\", \"export\", \"--source-lock-sha256\", \"b9b0fe42345f18bc76c0303eda192dde1fca0be5e59c303e53a02eb71af8ad11\", \"--output\", os.path.join(os.environ[\"RUNNER_TEMP\"], \"hia-public-tensor3908-original-receipt\"), \"--cache\", os.path.join(os.environ[\"RUNNER_TEMP\"], \"hia-public-tensor3908-original-cache\")]\nexec(compile(raw, str(source), \"exec\", dont_inherit=True, optimize=0), {\"__name__\": \"__main__\", \"__file__\": str(source)})\nPY"
+        },
+        {
+          "name": "Always retain original receipt and failures",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-public-tensor3908-original-receipt-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/hia-public-tensor3908-original-receipt\n${{ runner.temp }}/hia-public-tensor3908-zip-controls",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}
