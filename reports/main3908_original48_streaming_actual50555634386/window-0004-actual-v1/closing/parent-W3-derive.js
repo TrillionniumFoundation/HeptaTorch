@@ -1,0 +1,65 @@
+function deriveMain3908Window3ActualLedger(parent,U){
+"use strict";
+if(U.identity(parent).bytes!==13839||U.identity(parent).sha256!=="2c7799c1099c8b836f09de53dab8e9175faa078d7a5fc6b6a69c180e6bcd503d")throw Error("exact full W2 ledger required");
+let raw=parent;const edits=[];
+function replace(label,from,to,count=1){
+ if(!from.length||raw.split(from).length-1!==count)throw Error("exact ledger edit count "+label);
+ for(let i=0;i<count;i++){const offset=raw.indexOf(from);edits.push({ordinal:edits.length,label,offset,before:from,after:to});raw=raw.slice(0,offset)+to+raw.slice(offset+from.length);}
+}
+function line(label,marker,after){const rows=raw.split("\n").filter(x=>x.includes(marker));if(rows.length!==1)throw Error("one complete ledger line "+label);replace(label,rows[0],after);}
+replace("function name","reviewMain3908Fixed1071Window2Ledger","reviewMain3908Fixed1071Window3Ledger");
+replace("error context","fixed1071 window2 actual ledger: ","fixed1071 window3 actual ledger: ");
+line("complete lossless metadata statistics","const data={};for",
+'const data={},parseStats={};for(const [name,pin]of Object.entries(input.pins)){const raw=input.complete_raw[name];need(typeof raw==="string"&&eq(U.identity(raw),identity(pin)),"entire frozen "+name);const parsed=parseJSON(raw);need(parsed.stats.complete_parse&&parsed.stats.duplicate_keys_rejected&&parsed.stats.all_unsafe_numeric_lexemes_preserved,"complete lossless original metadata "+name);data[name]=parsed.value;parseStats[name]=parsed.stats;}');
+replace("current window value comparisons",".window===2",".window===3",8);
+replace("producer exact job","155998393565","155998393466",3);
+replace("window terminal text","one exact byte-only window2 terminal","one exact byte-only window3 terminal");
+replace("window producer text","entire original window2 and actual producer job","entire original window3 and actual producer job");
+line("actual input and required prior binding",'need(pinEq(a.window_input.execution_start',
+'need(pinEq(a.window_input.execution_start,input.pins.START)&&a.window_input.window===3&&eq(Object.keys(a.window_input.prior_part_receipt_pins),["704"])&&pinEq(a.window_input.prior_part_receipt_pins["704"],input.pins.prior704),"independent START and exact real previous-part704 dependency");\nneed(pinEq(s.complete_prior_part704_index,input.pins.prior704)&&pinEq(b.complete_prior_part704_index,input.pins.prior704)&&pinEq(o.complete_prior_part704.complete_index,input.pins.prior704)&&o.complete_prior_part704.complete_raw===input.complete_raw.prior704&&eq(o.complete_prior_part704.complete_identity,identity(input.pins.prior704)),"entire prior704 raw index preserved in START bundle input and outer");');
+replace("exact Root GO status","GO_ONE_ORIGINAL_WINDOW2_EXECUTION","GO_ONE_ORIGINAL_WINDOW3_EXECUTION");
+replace("Root original preparation commit","fedeff38a9c9c6fd9e770f080eb47aa2792fbcee","30c767accc62f0ba25684fed63114fa0a1aaa08e",2);
+line("bare identity includes prior before START","const bare={window:2",
+'const bare={window:3,complete_official_pins:a.window_input.complete_official_pins,prior_part_receipt_pins:a.window_input.prior_part_receipt_pins,complete_host_profile:a.window_input.complete_host_profile};');
+line("exact terminal new populations","need(t.original_part_count===",
+'need(t.original_part_count===149&&t.finished_whole_file_count===126&&t.complete_part_indexes.length===149&&t.complete_finished_files.length===126&&w.complete_parts.length===149,"all149 original new parts and126 finishing whole files");');
+replace("plan window ordinal","const pw=p.complete_windows[2];","const pw=p.complete_windows[3];");
+line("original window3 census","need(pw.parts===",
+'need(pw.parts===149&&pw.files===127&&pw.first_part===705&&pw.last_part===853&&pw.raw===17361068&&pw.encoded_before_delivery===2366768,"original fixed window plan census");');
+line("complete IO actual census","need(events.length===",
+'need(events.length===604&&events.every((e,i)=>e.ordinal===i),"all604 sequential original IO events");');
+line("complete publication and read census","need(publications.length===",
+'need(publications.length===427&&reads.length===177,"all427 payload publications and177 complete reads");');
+line("exact reuse and new publication census",'need(publications.filter(e=>e.status===',
+'need(publications.filter(e=>e.status==="PASS_REUSED_AFTER_ENTIRE_READBACK").length===22&&publications.filter(e=>e.status==="PASS_ENTIRE_REMOTE_READBACK").length===405,"22 full-readback reuse and405 complete publication operations");');
+replace("new window publication labels","window-2/","window-3/",4);
+line("entire original index population","need(pinEq(input.pins.original_index",
+'need(pinEq(input.pins.original_index,w.complete_index)&&originalIndex.window===3&&originalIndex.complete_parts.length===149&&originalIndex.complete_files.length===127,"entire original127-file/149-part decoded index");');
+line("bind incoming prior original and seed grouped intervals","const grouped=new Map();",
+'const incoming=data.prior704;\nneed(input.pins.prior704.blob_sha==="f6505928d0f82aedc36d902785a7424a7fe3120a"&&incoming.schema==="heptatorch.main3908.fixed1071.complete-part-index.v1"&&incoming.original_run===50555634386&&incoming.complete_part.ordinal===704&&incoming.complete_part.file_ordinal===688&&incoming.complete_part.part_index===0&&incoming.complete_part.window===2&&incoming.complete_start.blob_sha==="6327822768fabb2eaad5825e0f08a1967ba4a4d3"&&eq(incoming.complete_data_plan,t.complete_data_plan),"exact complete prior W2 index under same original plan");\nneed(incoming.complete_part.raw_identity.bytes===675000&&incoming.complete_part.raw_identity.sha256==="1bd233245085c88f7793cb391b04bbfd3a25e3cd1eb18508defa23015c3b1e9f"&&incoming.all_original_byte_hashes_and_roundtrip_verified===true&&incoming.native_or_application_qualified===false,"entire previously received prior704 byte identity and scope");\nneed(reads.filter(e=>pinEq(e.pin,input.pins.prior704)).length===1&&reads.filter(e=>pinEq(e.pin,incoming.complete_part.complete_canonical_base64_blob)).length===1&&!byLabel.has("raw-parts/0704.base64")&&!byLabel.has("window-3/part-index-0704.json"),"one saved prior index and base64 read, no prior byte re-publication or original stream");\nconst grouped=new Map([[688,[incoming.complete_part]]]);');
+replace("new-part loop","for(let i=0;i<197;i++){","for(let i=0;i<149;i++){");
+replace("first new part coordinate","const ordinal=508+i,r=w.complete_parts[i]","const ordinal=705+i,r=w.complete_parts[i]");
+replace("whole-file loop","for(let i=0;i<180;i++){","for(let i=0;i<126;i++){");
+replace("first whole coordinate","const ordinal=508+i,f=t.complete_finished_files[i]","const ordinal=688+i,f=t.complete_finished_files[i]");
+const oldDeferred=raw.slice(raw.indexOf("const deferred=grouped.get(688),prior=data.part704;"),raw.indexOf('need(w.checks===936'));
+if(!oldDeferred.startsWith("const deferred=")||!oldDeferred.endsWith("\n"))throw Error("complete original deferred block boundaries");
+replace("full incoming whole receipt and outgoing deferred accounting",oldDeferred,
+'const joined=data.first_whole_receipt;\nneed(pinEq(input.pins.first_whole_receipt,t.complete_finished_files[0].complete_receipt)&&joined.schema==="heptatorch.main3908.fixed1071.complete-file-byte-receipt.v1"&&joined.status==="PASS_COMPLETE_ORIGINAL_FILE_BYTES_ONLY"&&joined.ordinal===688&&eq(joined.complete_original_identity,p.complete_files[688].complete_identity)&&eq(joined.complete_parts,grouped.get(688)),"entire actual incoming whole688 receipt combines original704 and new705..711");\nneed(joined.original_mode===originalIndex.complete_files[0].original_mode&&eq(joined.original_physical,originalIndex.complete_files[0].original_physical)&&joined.whole_file_SHA_and_EOF_verified===true&&joined.arbitrary_bytes_not_assumed_UTF8===true&&joined.whole_file_buffer_allocated===false&&joined.native_or_application_qualified===false,"whole688 complete physical lexemes and original byte-only constraints");\nconst deferred=grouped.get(814),outgoing=data.part853;\nneed(grouped.size===127&&deferred.length===1&&deferred[0].ordinal===853&&p.complete_files[814].first_part_ordinal===853&&p.complete_files[814].last_part_ordinal===856&&p.complete_files[814].complete_part_count===4,"file814 is incomplete and deferred across W3/W4");\nneed(!t.complete_finished_files.some(f=>f.ordinal===814)&&!byLabel.has("whole-files/0814.json"),"no fabricated whole-file814 completion");\nneed(outgoing.schema==="heptatorch.main3908.fixed1071.complete-part-index.v1"&&outgoing.original_run===50555634386&&eq(outgoing.complete_part,deferred[0])&&pinEq(outgoing.complete_start,input.pins.START)&&pinEq(input.pins.part853,t.complete_part_indexes.at(-1).complete_index),"complete durable prior853 index for W4");\nneed(bytes===17361068&&partBytes===17361068&&bytes===partBytes+incoming.complete_part.raw_identity.bytes-deferred[0].raw_identity.bytes&&incoming.complete_part.raw_identity.bytes===675000&&deferred[0].raw_identity.bytes===675000&&caseFiles===0&&caseBytes===0,"all new plus incoming minus deferred original bytes exactly accounted");\n');
+line("transport complete checks","need(w.checks===",
+'need(w.checks===765&&w.complete_checks.length===765&&w.all_parts_persisted===true,"all765 actual window transport checks preserved");');
+line("actual inclusive budgets","need(w.complete_encoded_characters===",
+'need(w.complete_encoded_characters===2378224&&w.complete_raw_bytes_including_index_and_proof===17589218&&e.complete_encoded_characters_including_all_indices_and_proof===2378224&&e.complete_raw_bytes_including_index_and_proof===17589218&&e.complete_raw_part_bytes===17361068&&e.complete_files_including_index_and_proof===129&&e.complete_chunk_count===272,"actual complete encoded/raw/files/chunks census");');
+line("wrapper input reads include prior index","need(o.complete_loader_input_reads.length===",
+'need(o.complete_loader_input_reads.length===25&&o.complete_loader_input_reads.every((r,i)=>r.ordinal===i&&r.status==="PASS_COMPLETE_BYTES_AND_GIT")&&o.complete_loader_input_reads.filter(r=>pinEq(r.pin,input.pins.prior704)).length===1,"all25 complete source, input and wrapper prior-index reads");');
+replace("all prior windows isolated","windows0_and1_restarted:false","windows0_and1_and2_restarted:false");
+replace("outer all prior windows isolated","o.original_windows0_and1_restarted===false","o.original_windows0_and1_and2_restarted===false");
+replace("next window not started flag","window3_started:false","window4_started:false");
+replace("outer next window not started flag","o.window3_started===false","o.window4_started===false");
+line("complete W3 result with original counters and prior proof","return{schema:",
+'return{schema:"heptatorch.main3908.fixed1071.window3.complete-ledger.v1",status:"PASS_COMPLETE_ACTUAL_WINDOW3_METADATA_AND_BYTE_RECEIPTS_ONLY",actual_cell:"g2:171",checks:checks.length,complete_checks:checks,complete_original_inputs:input.pins,complete_lossless_parse_statistics:parseStats,source_publication:"30c767accc62f0ba25684fed63114fa0a1aaa08e",authorization_publication:"1cff210c9302f119cab0373752bea72436b3d882",original_run:50555634386,original_job:155998393466,window:3,first_file:688,last_file:813,first_part:705,last_part:853,original_parts:149,original_files:126,original_referenced_files:127,original_bytes:bytes,original_part_bytes:partBytes,received_previous_part704:input.pins.prior704,complete_joined_whole688:input.pins.first_whole_receipt,deferred_original_file:814,window4_prior_part853:input.pins.part853,case_priority_files:caseFiles,case_priority_bytes:caseBytes,actual_transport_checks:w.checks,complete_encoded_characters:w.complete_encoded_characters,complete_raw_bytes_including_metadata:w.complete_raw_bytes_including_index_and_proof,complete_source_reads:25,complete_payload_reads:177,complete_payload_publications:427,complete_reused_publications_after_whole_readback:22,unknown_create_outcomes:0,publication_metadata_only_review:true,no_raw_part_reread_or_reinflation_in_this_review:true,original16MiB_global_predicate_passed:false,original_failure_reclassified:false,prior_windows0_and1_and2_restarted:false,window4_started:false,full1071_received:false,native_or_application_or_numerical_qualified:false};');
+let inverse=raw;
+for(let i=edits.length-1;i>=0;i--){const e=edits[i];if(inverse.slice(e.offset,e.offset+e.after.length)!==e.after)throw Error("exact ledger coordinate inverse "+i);inverse=inverse.slice(0,e.offset)+e.before+inverse.slice(e.offset+e.after.length);}
+if(inverse!==parent)throw Error("entire original W2 ledger not restored");
+if(typeof new Function("return ("+raw+");")()!=="function")throw Error("complete current ledger not a function");
+return{schema:"heptatorch.main3908.fixed1071.window3-ledger-complete-source-derivation.v1",status:"PASS_COMPLETE_SOURCE_COORDINATE_EDITS_AND_INVERSE_ONLY",complete_before:parent,complete_after:raw,complete_inverse:inverse,complete_before_identity:U.identity(parent),complete_after_identity:U.identity(raw),complete_edits:edits,actual_original_window_reexecuted:false,original_payload_parts_read:false};
+}
