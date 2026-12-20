@@ -1,7 +1,7 @@
 """Finite public Tensor objects backed by the fixed main3908 HIA service.
 
 Importing executes no native image. Runtime admits the original complete cold
-builds and owns one persistent native session. CPU F32 rank0..4 creation, add, sum, mul, relu, neg, abs, sub, div, legacy matmul and ordinary first-order autograd
+builds and owns one persistent native session. CPU F32 rank0..4 creation, add, sum, mul, relu, neg, abs, sub, div, square, legacy matmul and ordinary first-order autograd
 are exposed here; every numerical and gradient operation runs in HIA.
 """
 from contextvars import ContextVar
@@ -21,7 +21,7 @@ import weakref
 from . import values as _values
 
 _HERE = Path(__file__).resolve().parent
-_SPEC = {"bytes":18328,"sha256":"61951dd28ff4e9466afb0269ff6830cb7184beb9407e7bc067b77ac7069c3dbd"}
+_SPEC = {"bytes":20728,"sha256":"522600b7c01f652cd8f7950e4cc6842bdbf2bd38106154117f0afb02ea3072bc"}
 _ACTIVE = ContextVar("heptatorch_f32_runtime", default=None)
 _KEY = object()
 _FIELDS = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns", "st_nlink")
@@ -199,6 +199,10 @@ class Tensor:
     def neg(self):
         """Negate through native F32 operation6, preserving shape and zero signs."""
         return self._live()._neg(self)
+
+    def square(self):
+        """Square each value through the native F32 unary operation."""
+        return self._live()._square(self)
 
     def abs(self):
         """Apply native F32 absolute value to a contiguous, zero-offset Tensor."""
@@ -792,6 +796,23 @@ class Runtime:
                     result.close()
                 except BaseException as cleanup:
                     primary.add_note("neg metadata failure cleanup: " + type(cleanup).__name__ + ": " + str(cleanup))
+                raise
+
+    def _square(self, value):
+        with self._lock:
+            self._check_open()
+            self._drain_locked()
+            self._require_tensor(value)
+            record, = self._exchange_locked([(3, 16, value._handle)])
+            result = self._adopt_locked(record)
+            try:
+                self._metadata_locked(result)
+                return result
+            except BaseException as primary:
+                try:
+                    result.close()
+                except BaseException as cleanup:
+                    primary.add_note("square metadata failure cleanup: " + type(cleanup).__name__ + ": " + str(cleanup))
                 raise
 
     def _abs(self, value):

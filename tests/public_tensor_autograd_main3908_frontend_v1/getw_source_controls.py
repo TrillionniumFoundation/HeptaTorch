@@ -47,16 +47,19 @@ def run(args):
     abs_guard = c.module(HERE / "abs_source.py", "public_autograd3908_getw_abs_source",
         contract["production_files"]["tests/public_tensor_autograd_main3908_frontend_v1/abs_source.py"])
     modules = {}
+    square_guard = c.module(HERE / "square_source.py", "public_autograd3908_getw_square_source",
+        contract["production_files"]["tests/public_tensor_autograd_main3908_frontend_v1/square_source.py"])
+    square = square_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs, neg_guard)
     div_guard = c.module(HERE / "div_source.py", "public_autograd3908_getw_div_source",
         contract["production_files"]["tests/public_tensor_autograd_main3908_frontend_v1/div_source.py"])
-    division = div_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs, neg_guard)
+    division = div_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs, neg_guard, square=square)
     sub_guard = c.module(HERE / "sub_source.py", "public_autograd3908_getw_sub_source",
         contract["production_files"]["tests/public_tensor_autograd_main3908_frontend_v1/sub_source.py"])
-    subtraction = sub_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs, neg_guard, division=division)
+    subtraction = sub_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs, neg_guard, division=division, square=square)
     absolute = abs_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs, neg_guard,
-        subtraction=subtraction, division=division)
+        subtraction=subtraction, division=division, square=square)
     negation = neg_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs,
-        absolute=absolute, subtraction=subtraction, division=division)
+        absolute=absolute, subtraction=subtraction, division=division, square=square)
     before_input = c.identity(c.canonical(inputs))
     controls = []
 
@@ -88,7 +91,7 @@ def run(args):
         raise AssertionError("the original selected lookup unexpectedly succeeded")
 
     proof = lineage.bind(c, ROOT, package, contract, abi, api, spec, native, plan, inputs,
-        negation=negation, absolute=absolute, subtraction=subtraction, division=division)
+        negation=negation, absolute=absolute, subtraction=subtraction, division=division, square=square)
     c.need(proof["admission"]["exact_forwarded_calls"] == 326
            and proof["admission"]["getw_source_binding"]["original_provider"]["body"]
                == proof["admission"]["getw_source_binding"]["current_provider"]["body"],
@@ -153,7 +156,7 @@ def run(args):
            "single-site source-control input has exactly325 substitutions")
     reject("missing_one_of_the_original326_sites",
         lambda: lineage.bind(c, ROOT, package, contract, shortened, api, spec, native, plan, inputs,
-            negation=negation, absolute=absolute, subtraction=subtraction, division=division),
+            negation=negation, absolute=absolute, subtraction=subtraction, division=division, square=square),
         "all326 exact substitutions reach unchanged getw")
 
     c.recheck(inputs)

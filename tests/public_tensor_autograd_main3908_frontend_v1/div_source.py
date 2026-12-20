@@ -3,7 +3,7 @@ import ast
 import re
 
 
-def bind(c, root, native, package, contract, abi, api, spec, modules, inputs, previous):
+def bind(c, root, native, package, contract, abi, api, spec, modules, inputs, previous, *, square=None):
     namespace = root / "tools/public_tensor_autograd_main3908_frontend_v1"
     raw, fact = c.whole(namespace / "div-extension.json",
         contract["division_extension"]["source_extension"])
@@ -31,8 +31,22 @@ def bind(c, root, native, package, contract, abi, api, spec, modules, inputs, pr
     current_api = api.decode("utf-8", "strict")
     current_profile, profile_fact = c.whole(
         package / "heptatorch/profiles/tensor_f32_autograd_main3908_v1.json",
-        extension["current_profile_identity"])
+        square["current_profile_identity"] if square is not None else
+        (extension["current_profile_identity"]))
     inputs[profile_fact["path"]] = profile_fact
+    if square is not None:
+        c.need(square["schema"] == "heptatorch.public.square-verified-beforeimages.v1"
+               and square["source_extension_identity"] == contract["square_extension"]["source_extension"]
+               and c.identity(api) == square["current_API_identity"]
+               and c.identity(current_profile) == square["current_profile_identity"]
+               and c.decode(current_profile) == spec
+               and square["parent_API_identity"] == extension["current_API_identity"]
+               and square["parent_profile_identity"] == extension["current_profile_identity"],
+               "whole actual Square layer precedes the exact complete Div beforeimages")
+        api = square["complete_parent_API"].encode("ascii", "strict")
+        current_api = api.decode("ascii", "strict")
+        current_profile = square["complete_parent_profile"].encode("ascii", "strict")
+        spec = c.decode(current_profile)
     c.need(c.identity(api) == extension["current_API_identity"]
            and c.identity(parent_api.encode("ascii", "strict")) == extension["parent_API_identity"]
            and c.identity(parent_profile.encode("ascii", "strict")) == extension["parent_profile_identity"]
@@ -161,8 +175,16 @@ def bind(c, root, native, package, contract, abi, api, spec, modules, inputs, pr
     parent_fixture = c.decode(parent_fixture_raw)
     fixture_raw, fixture_fact = c.whole(
         root / "tests/public_tensor_autograd_main3908_frontend_v1/autograd-fixtures.json",
-        extension["current_fixture_identity"])
+        square["current_fixture_identity"] if square is not None else
+        (extension["current_fixture_identity"]))
     inputs[fixture_fact["path"]] = fixture_fact
+    if square is not None:
+        c.need(c.identity(fixture_raw) == square["current_fixture_identity"]
+               and square["parent_fixture_identity"] == extension["current_fixture_identity"],
+               "whole actual72 fixture joined to exact64-case Div beforeimage")
+        fixture_raw = square["complete_parent_fixture"].encode("ascii", "strict")
+        c.need(c.identity(fixture_raw) == extension["current_fixture_identity"],
+               "entire original Div fixture preserves every token and value")
     previous.transform(c, parent_fixture_raw.decode("ascii"), fixture_raw.decode("ascii", "strict"),
         extension["complete_fixture_edits"])
     fixture = c.decode(fixture_raw)

@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent
 def helper():
     path = HERE / "common.py"
     raw = path.read_bytes()
-    if hashlib.sha256(raw).hexdigest() != "b1355f6409c3783a23432a1005dc109ae8ca160a3ac275b45dec2ab4ab9aac42":
+    if hashlib.sha256(raw).hexdigest() != "6eac08bd23b5a31898f00b96cd66b649ea515b82d616e34069e5ee9e95f88e00":
         raise ValueError("complete reference helper")
     spec = importlib.util.spec_from_file_location("public_autograd_reference_read_support", path)
     value = importlib.util.module_from_spec(spec)
@@ -213,7 +213,7 @@ def read(reference, execution):
            and all(type(x) is bool and x for x in qualification["original_checks"].values()),
            "all eleven original predicates independently recomputed")
     captures, exceptions, gradient_accesses = [], [], []
-    c.need(len(report["cases"]) == len(fixture["cases"]) == 64, "complete case population")
+    c.need(len(report["cases"]) == len(fixture["cases"]) == 72, "complete case population")
     for case, wanted in zip(report["cases"], fixture["cases"]):
         c.need(case["name"] == wanted["name"] and case["all_local_roles_released"] is True
                and len(case["actions"]) == len(wanted["actions"]), "complete case actions and release")
@@ -300,9 +300,9 @@ def read(reference, execution):
            "complete returned gradient metadata and values unchanged")
     original_captures = [event["capture"] for case in report["cases"] for event in case["actions"]
                          if "capture" in event] + life["captures"]
-    c.need(report["captures"] == original_captures and len(captures) == report["complete_captures"] == 468
-           and report["complete_cases"] == 64 and report["complete_actions"] == 859
-           and sum(len(row["actions"]) for row in report["cases"]) == 859
+    c.need(report["captures"] == original_captures and len(captures) == report["complete_captures"] == 512
+           and report["complete_cases"] == 72 and report["complete_actions"] == 945
+           and sum(len(row["actions"]) for row in report["cases"]) == 945
            and report["actual_semantic_refusals"] == exceptions and len(exceptions) == 8,
            "entire case/capture/action/refusal census")
     c.need(len(gradient_accesses) == sum(action["op"] == "grad"
@@ -313,7 +313,7 @@ def read(reference, execution):
     result = dict(schema="heptatorch.public.tensor-autograd-reference-readback.v1",
         status="PASS_COMPLETE_FINITE_PUBLIC_AUTOGRAD_REFERENCE_READBACK",
         original_reference_qualification=qualification, complete_original_reference=report,
-        source_fixture=contract["fixture"], captures=captures, cases=64, actions=859,
+        source_fixture=contract["fixture"], captures=captures, cases=72, actions=945,
         actual_semantic_refusals=exceptions, actual_reference_report=reads.rows[str(reference / "report.json")],
         complete_gradient_accesses=gradient_accesses,
         intentional_nonleaf_warnings=sum(len(row["complete_warnings"]) for row in gradient_accesses),

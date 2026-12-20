@@ -1,39 +1,31 @@
-# Complete Div consumer integration
+# Complete Square consumer integration
 
-## Exact parent chain
+## Exact source parent
 
-Original Sub production is the complete26-file publication abbf621eb5a8d0fa10e1902fbfc290340e93a879. The separately published refusal-census repair ff3d7e41bd047e0d1ba22c02dd84f38d00e96b0c changes only its readback expression and necessary source-derivations, contract and workflow pins. The subsequent seven-file AST method-census repair at 07a69aa9a81c773a5175f8402814fc68eecc465d preserves the complete real ClassDef.body method census and separately binds _decode.pairs. This integration uses all seven complete AST repair after-images on top of the four-file refusal repair. The original misclassification and all complete failed source results remain immutable history. The three fixed Div candidate API/profile/fixture texts remain unchanged.
+The entire published Div27 afterimage at1352eeebb347f6c07702da5f58e6b6779ceb57b9 is the parent, including both Sub source repairs. The Square API, profile and fixture remain exact candidates from Ready9b40c5662a262e1b92e8010dfa76ff44cc5281dd. Their published component and independent review remain SOURCE-only.
 
-Each changed source has its entire parent identity, ordered exact edits and whole-text inverse. The21 original source rows, complete historical parents, journal composition, earlier source failures and old native reports remain intact. Native and reference use identical full fixture bytes.
+Every changed source has a complete beforeimage, ordered exact edits and whole reverse. The only new source files are square-extension.json and square_source.py. All21 historical source rows, original source parents, journal composition, prior failures and saved actual records remain intact.
 
-## Complete source layers
+## Verified projection
 
-The new division guard reads and binds the physical API/profile/fixture, proves the fixed component, and verifies typed definitions, byte offsets, call order and complete module identities against the unchanged current3908 plan. It returns full verified Sub API/profile/fixture before-images.
+The new guard binds the physical API, profile and fixture, the current64-unit plan,234 complete bodies at exact offsets,38 full modules,289 direct edges and original Owner. It returns the exact Div beforeimages.
 
-Existing Sub, Abs and Neg guards apply their original predicates to those before-images in order. The historical source-lineage verifier retains its original ABI, current3908 rebinding, complete Owner and getw guards. Each added layer is explicit; no historical closure is relabelled as a new complete native closure.
+Existing guards project Square to Div, then through the original Sub/Abs/Neg layers. source_lineage.py retains the complete204/221 typed-interface checks, original Owner repair and326 getw comparison. Both source entrypoints use the same Square proof and preserve all11 getw controls. Selected functions are not represented as a reproof of the whole transitive closure.
 
-Both check.py and getw_source_controls.py load the same division guard and pass the same verified proof to all preceding layers. The original compile checks,326 forwarded sites and11 specific getw controls remain mandatory. Actual CI compiles every Python file listed by the whole source contract.
+## Complete observers
 
-## Actual observation interfaces
+The native observer calls Tensor.square; the wire reader requires public3/op16, exact handles and full metadata. The reference calls the real pinned Torch Tensor.square. Host refusals preserve complete frame identities. All prior cases, gradients, signed-zero tokens, clear/held-gradient and release checks remain.
 
-The native observer sends div and div_refusal through the ordinary API. Its wire reader requires public2/op4, original operand handles, complete metadata and each public capture. The native shape refusal stores whole Owner before/after bytes and requires equality. Host boundaries remain separate and require no added native frame.
+The warning policy, three functions and14030-byte controls are byte exact. The final qualifier requires both72-case cold-image results, the full945-action/512-capture reference and original baseline8 per image. Actual nonfinite qualification remains pending.
 
-The pinned Torch observer uses real .div or /. All old numeric, leaf-gradient, retained-gradient, clear/held-gradient, release and error assertions remain. Updated common-module and contract pins bind the entire64-case fixture and its exact counts throughout runner, reader and qualifier.
+## Complete pins and unchanged workflow bodies
 
-The three gradient-warning helpers, policy constants and14030-byte control file remain exact. Strict empty-stderr custody remains required. No source plan is claimed as an observed warning count or an actual reference run.
+Installed package count11 and helper count9 remain. Contracts bind both identical fixtures, all affected Python files, whole lineage and both new Square files. Previous source-checker identities remain explicit beforeimages.
 
-## Contracts and workflow preservation
+Current and parent lineages use complete contiguous bounded UTF8 storage with whole bytes/SHA/Git identities. The complete edit ledger preserves every reverse. The main52-step workflow changes only its pin dictionary; the shared3-step warning workflow changes only main3908 pins. Main3777, native64 objects,132 cold products,130 runtime plus8 linker children, compiler/ELF/stack requirements, strict32768 external-call bound, budgets and archive commands remain exact.
 
-The installed package stays at11 files with9 complete helpers. API/profile identities change together. The contract adds only div-extension.json and div_source.py, updates every affected whole-source pin and binds both copies of the complete source-derivations identity.
+## Source findings retained
 
-The lineage keeps every complete historical source and appends precise edits to the corresponding current rows. Its large current and parent text use ordered bounded storage pieces with complete bytes/SHA/Git identities. The full edit ledger is retained with all exact inverses.
+A draft guard incorrectly assumed saved_create directly called node_retain and saved_release directly called node_release. Full bodies show node retention in record_body, node release through binary_saved_release, and separate Saved storage/version retain/release. The complete false draft and exact correction are retained. No frozen candidate or HIA source changed.
 
-The main52-step workflow (46 inline plus six bare sequence entries) changes only its source pin dictionary. Native construction, ELF/stack, original baseline, full native/reference math, resource limits and failure archive commands remain exact. The shared3-step warning workflow changes only main3908 source pins; the main3777 variant is unchanged.
-
-## Deliberate boundaries
-
-Current3908 source/image and original64 objects remain fixed. No HIA function or relocation is added. External calls stay32732 below the strict32768 limit; no new capacity or speed claim follows from this API change.
-
-The full population is64 autograd cases,859 actions,468 captures,163 grad actions,32 host boundaries and eight native refusals per image, alongside all baseline8 cases. The finite fixtures do not qualify every nonfinite input. Actual binary32 signs and the right gradient's original two-division rounding order remain intact.
-
-Hosted generators and SOURCE review do not execute Python/native/Torch, fetch actual logs or payloads, or write refs. The one separately delegated Sub repair publication is historical input; Div publication remains Root-owned and actual execution stays separate.
+SOURCE replay executes no Python/native/Torch, fetches no actual log or payload, creates no START and writes no refs. Actual qualification awaits the complete workflow and receipts.

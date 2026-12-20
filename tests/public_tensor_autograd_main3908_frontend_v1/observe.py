@@ -212,6 +212,10 @@ def observe(args):
                          else objects[action["input"]].abs())
                 objects[action["id"]] = value
                 tokens[action["id"]] = value._handle
+            elif op == "square":
+                value = objects[action["input"]].square()
+                objects[action["id"]] = value
+                tokens[action["id"]] = value._handle
             elif op == "relu":
                 value = objects[action["input"]].relu()
                 objects[action["id"]] = value
@@ -458,6 +462,9 @@ def observe(args):
                 host_refusal("closed_div_right", lambda: x.div(seed), RuntimeError, (runtime,))
                 host_refusal("cross_Owner_div", lambda: x.div(foreign), ValueError, (runtime, other))
                 host_refusal("closed_div_operator", lambda: seed / x, RuntimeError, (runtime,))
+                host_refusal("closed_square_method", lambda: seed.square(), RuntimeError, (runtime,))
+                host_refusal("square_extra_argument", lambda: x.square(2), TypeError, (runtime,))
+                host_refusal("square_out_keyword", lambda: x.square(out=x), TypeError, (runtime,))
                 foreign.close()
                 report["secondary_audit"] = audit(other, "secondary")
             finish(other, secondary)
