@@ -1,7 +1,0 @@
-# Complete original scalar67 paired native build
-
-This packet preserves all1225 original files (465 distinct whole-byte blobs), including both actual fresh builds, every object/source/request/stream/image, the complete original input package and exact compiler/linker, current whole3825 source, immutable whole3811 parent, the original failed compile and focused effect diagnostic. All original raw reports and historical physical identities are retained unchanged.
-
-The archive is29594060 bytes, split into57 independently pinned base64 parts smaller than1MiB. It expands to the complete149808210-byte JSON archive and319770636 bytes of materialized files. The supplied restorer actually reassembled all1225 files into new physical objects and independently checked full gzip CRC/EOF, all content/modes and every paired product. Historical inodes are evidence only and are not claimed for restored files.
-
-Actual source bd87beab1f2916bdd0335d06a451a36e07f33560ed5f1f0c434a605349a21406 (12532492B), actual image0999296c7173ca5fe216fa0a871fd975c0b8219a44b81a449292ba1b4975a9fd (13320192B).31units,66products per build,64 actual compiler/linker processes,31355 external calls within32768, original1200-second phase/3600-second outer limits. Complete actual limits and source/lifetime provenance remain in original records. This build packet itself grants no numerical/API parity beyond successful paired construction.
