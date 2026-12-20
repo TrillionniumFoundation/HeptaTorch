@@ -1,0 +1,68 @@
+def read_reference(inputs):
+    original_sources(inputs)
+    oldpath=list(sys.path);sys.path.insert(0,str(UNARY/"tests"))
+    try:
+        reader=module(UNARY/"tests/original35_wide_unary_controls4/reader.py","typedrelu776_strict_unary4_reader",inputs,
+                      "f19f76196ed5523ee9ef48055567acf3b843e79447d192424a3bcaa0ca3577dd")
+        unary=reader.read_locator(UNARY,inputs)
+    finally:sys.path[:]=oldpath
+    require(unary["report_sha256"]==REFERENCE_SHA and unary["locator"]["process_sha256"]==
+            "9595ef8115038c13411e9c30ac7afbec5c88f04ef7018694559e63b4772e2368",
+            "one complete actual fixed four-case reference and supervisor")
+    reader=module(ORIGINAL/"tests/f64_grad_factory_control/reader.py","typedrelu776_original_f64_factory_reader",inputs,
+                  "6012c850fbd5c9559696606be07916865b60c20e17291f0ef556a8b5d5e84fae")
+    f64=reader.read_locator(ORIGINAL,inputs)
+    require(f64["report_sha256"]==FACTORY_SHA,"original actual single F64 factory reference unchanged")
+    oldpath=list(sys.path);sys.path.insert(0,str(FACTORY/"tests"))
+    try:
+        reader=module(FACTORY/"tests/original35_half_grad_factory_control/reader.py","typedrelu776_original_half_factory_reader",inputs,
+                      "7cc88bde51670e704c364fd08910471fc1dc4de96fb39380d97310b53dd2d0cb")
+        half=reader.read_locator(FACTORY,inputs)
+    finally:sys.path[:]=oldpath
+    require(half["report_sha256"]==HALF_FACTORY_SHA and half["locator"]["process_sha256"]==
+            "777cada7163bd13341dc5f6dfe983a650226db25b67e56b51b6acaed3d2fea42",
+            "original actual two Half factories and original supervising process unchanged")
+    cases=module(ORIGINAL/"tests/typed_relu/cases.py","typedrelu776_full_original_literal_cases",inputs,
+                 "385968517dbd6f5ecd5606384fb8b8920544e0195fc4bf349dc0df76524538ac")
+    require(len(cases.CASES)==776 and cases.CASE_SHA256==
+            "117a548388a0ca08715e5922abb2ea0bf4b1d3b346ee3212238316400378367f",
+            "all original776 literal recipes unchanged")
+    original=cases.CASES[404];controls={};labels=[]
+    literal=dict(dtype=4,shape=[2],strides=None,offset=0,storage_count=2,
+                 words=[0x3ff0000000000000,0x8000000000000000])
+    require(original==dict(name="relu-successor-unsupported-F64-neg",operation="relu",input=literal,controls=True),
+            "every original case404 field equals the explicit input crosswalk")
+    for index,(observed,operation)in enumerate(zip(unary["report"]["rows"],(12,13,14,15))):
+        require(observed["group"]=="wide_neg" and observed["original_case_index"]==404 and
+                observed["original_case_name"]=="successor-unsupported-F64-neg" and
+                observed["original_request"]==dict(opcode=3,operation=operation,reserved=[0,0,0,0,0]) and
+                observed["original_expected_status"]==7,
+                "same actual unary request; preserve its original reference attribution")
+        before=observed["stages"][0]["tensors"]["root"];after=observed["stages"][1]["tensors"]["result"]
+        require(cases.raw_input(original["input"])==unary["blob"](before["logical"])==
+                bytes.fromhex(observed["input"]["raw_hex"]) and observed["input"]==
+                dict(native_dtype=4,shape=[2],requires_grad=False,raw_hex="000000000000f03f0000000000000080"),
+                "all literal bits and dtype geometry including signed zero are identical")
+        label="typed-relu-404-unary-"+str(operation)
+        mapping=dict(group="typed_relu",label=label,original_case_index=404,original_case_name=original["name"],
+            reference_case_index=index,reference_case_name=observed["name"],reference_original_group="wide_neg",
+            opcode=3,operation=operation,native_dtype=4,shape=[2],strides=None,storage_offset=0,storage_count=2,
+            element_size=8,raw_input_bytes=16,raw_input_sha256=sha(cases.raw_input(original["input"])),
+            original_recipe_sha256=sha((json.dumps(original,sort_keys=True,separators=(",",":"))+"\n").encode()))
+        controls[404,operation]=dict(original_spec=original,row=dict(input=before,result=after),mapping=mapping)
+        labels.append(label)
+    require(len(controls)==len(labels)==4,"all four and no additional original unary slots")
+    for at,dtype,raw_hex,name in ((404,4,"000000000000f03f0000000000000080","relu-successor-unsupported-F64-neg"),
+            (774,5,"003c0080","relu-successor-unsupported-half5-neg"),
+            (775,6,"803f0080","relu-successor-unsupported-half6-neg")):
+        raw=bytes.fromhex(raw_hex);width=2 if dtype in (5,6)else 8
+        literal=dict(dtype=dtype,shape=[2],strides=None,offset=0,storage_count=2,
+                     words=[int.from_bytes(raw[i:i+width],"little")for i in (0,width)])
+        require(cases.CASES[at]==dict(name=name,operation="relu",input=literal,controls=True),
+                "every original floating factory input recipe and actual typed-ReLU slot")
+        reference=f64 if dtype==4 else half
+        match=[r for r in reference["report"]["rows"]if r["factory"]==
+               dict(native_dtype=dtype,shape=[2],requires_grad=True,raw_hex=raw_hex)]
+        require(len(match)==1 and reference["blob"](match[0]["stages"][0]["tensors"]["root"]["logical"])==raw,
+                "one complete independently observed identical factory input; no host values")
+    return dict(unary=dict(unary,controls=controls,labels=labels),factory=dict(f64=f64,half=half))
