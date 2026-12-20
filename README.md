@@ -51,6 +51,36 @@ The example computes `loss = (x * x).sum()`, calls `loss.backward()`, reads the 
 
 The lower-level `NativeSession` client also remains available for arbitrary public commands and explicitly versioned profiles. Its [separate qualification](tests/native_python_session_v1/evidence/H-actual-v1/) preserves all 49 original frame pairs.
 
+## Native modules, optimizer and leaf candidates
+
+The [plain SGD optimizer object](tests/native_python_optim_v1/) provides native
+parameter groups, gradient clearing, closures and configuration state. Its
+25-case matrix passes on both tracked3924 and the detached-F64 candidate;
+all parameter updates execute in one HIA transaction.
+
+The [detached-leaf3924 entry](tools/current_runtime/detached_leaf3924_v1/) adds
+four HIA repairs for F64 detached owners, same-frame canonical handles and
+rank-N leaf gradient dispatch. Its unchanged 50-case detached-leaf and 24-case
+reference matrices pass, together with the existing rank-N26 and Tensor21
+regressions. The guide records exact source/image identities and the public
+build-and-reproduction command.
+
+The [Module and Parameter interface](tests/native_python_nn_v1/) adds registered
+parameters, buffers and child modules, traversal, state aliases, Sequential,
+native activations and MSELoss. Its unchanged 16-case matrix and five-step
+training example pass on the [F64 scalar-sum candidate](tools/current_runtime/f64_sum_ad_v1/),
+along with 30 analytic reduction and autograd cases. That candidate implements
+all-element F64 sum for ranks 0 through 4 in native HIA, including seed handling,
+gradient accumulation, Saved checks and release lifetime.
+
+The [rank-N alias mutation repair](tools/current_runtime/alias_mutation_dispatch_v1/)
+admits validated F32 fill through rank 64. On its separately built image, the
+fixed shared-Version matrix improves from 26/32 to 28/32; all detached-leaf50,
+rank-N26 and Tensor21 regressions pass. Its original F64 view and root-lifecycle
+failures remain recorded. Each linked guide identifies the exact executed
+source and image; combined-runtime qualification and the full acceptance
+ledger remain open.
+
 ## Build the 3837 numerical baseline
 
 On Linux x86-64 with Python 3.11 or newer, choose a new output directory:
@@ -166,3 +196,4 @@ The new optimizer results do not transfer the historical 35-suite qualification 
 | [Canonical runtime guide](docs/current-runtime.md) | Canonical800 tools, full35 and original F64-view qualification |
 
 The [history index](docs/history.md) retains older development lines. The previous long-form progress page remains available at its [immutable Git revision](https://github.com/TrillionniumFoundation/HeptaTorch/blob/6ca5981bbd6617a9d89f3ddf8ece06755412d9e0/README.md). Current instructions and implementation status are maintained here and in the linked implementation record.
+
