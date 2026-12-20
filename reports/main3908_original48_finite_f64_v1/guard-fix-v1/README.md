@@ -1,0 +1,11 @@
+# Explicit F64 claim guard: first SOURCE layer
+
+The independent finding is frozen at 5bbd75db2f5d34c71c0d5ee9b888c9dd783eafc4. This subsequent package is authored by that reviewer as a repair. It changes one literal in a new F64-owned copy of the original durable IO: the claim guard accepts main3908-finite-F64: instead of main3908-finite-F32:. The original F32 file fcf6895c3a26fbf6e7ccaeebc5a8b8530ae9b5af remains unchanged.
+
+Exactly four production afterimages are supplied: the new F64 durable-io.js, source-profile.json, load.js and pending-input.json. Each carries its complete before/after and exact inverse. The other twelve runtime modules and seven existing F64 production paths remain exact. The source plan contains no IO dependency, so its entire 18e67d1118c369824b11dfae0b17f930b7fd2b8d identity remains unchanged in this first layer. Both actual reference fields in that plan are still null.
+
+The complete generator produces 45 source checks and four exact reversible edits. Six explicitly NON_NATIVE in-memory claim scenarios produce twelve checks, including the original F64 rejection, fixed F64 acceptance, repeated-claim preservation, old F32 rejection, original length cap and unchanged F32 acceptance. No Git tool, original data, START or numeric path is called. Complete expected rejection error stacks are retained. The fresh source replay compares the whole 455,832-byte generator result and all four complete production afterimages; it reads the saved controls as complete evidence without rerunning those controls.
+
+The actual reference829 receipt aa45a22afef521ec5aa52feab68d0a13ee324d66 and W8 publication da9473ca89701e3a544d6c9527ec5feb6ab2c66c have already passed the separate complete metadata review. Their insertion into a successor plan/profile/loader is a distinct authorized SOURCE layer, to follow this guard-only package. This layer does not activate F64 execution.
+
+The inherited durable IO exception/capture behavior is unchanged by this one-literal repair. In particular, this package does not claim to fix the separately documented null/undefined exception boundary. Actual execution still requires explicit Root authorization and all requested exact source/receipt bindings. Native, Torch, case/reference payloads, START and refs remain untouched.

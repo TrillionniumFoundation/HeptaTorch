@@ -1,0 +1,78 @@
+function reviewMain3908F64PreActualInterfaces(I,U,git,parse){
+"use strict";
+const checks=[],findings=[],identities=[];
+function need(v,label){checks.push({label,passed:!!v});if(!v)throw Error("F64 pre-actual SOURCE peer: "+label);}
+function equal(a,b){if(a===b)return true;if(!a||!b||typeof a!=="object"||typeof b!=="object"||Array.isArray(a)!==Array.isArray(b))return false;const x=Object.keys(a).sort(),y=Object.keys(b).sort();return x.length===y.length&&x.every((k,i)=>k===y[i]&&equal(a[k],b[k]));}
+const identity=p=>({bytes:p.bytes,sha256:p.sha256}),clean=p=>({blob_sha:p.blob_sha,bytes:p.bytes,sha256:p.sha256});
+function source(role){const x=I[role];need(x&&typeof x.raw==="string"&&equal(U.identity(x.raw),identity(x.pin))&&git(x.raw)===x.pin.blob_sha,"whole immutable source/metadata "+role);identities.push({role,...clean(x.pin)});return x.raw;}
+function document(role){const r=parse(source(role));need(r.stats.complete_parse&&r.stats.all_unsafe_numeric_lexemes_preserved,"complete lossless source/metadata "+role);return r.value;}
+const ready=document("ready"),profile=document("profile"),plan=document("plan"),pending=document("pending"),roster=document("production_roster"),receipt=document("reference829_receipt"),w8=document("published_W8_ready"),terminal=document("W8_terminal");
+const prep=source("preparation"),executor=source("executor"),loader=source("loader"),saved=source("saved_files"),context=source("finite_context"),controls=source("original_controls"),durable=source("durable_io"),caseReader=source("finite_case"),jsonTypes=source("json_types"),trace=source("public_trace"),readme=source("readme");
+need(ready.schema==="heptatorch.main3908.original48.finite-F64.SOURCE-ready.v1"&&ready.status==="SOURCE_READY_COMPLETE_REFERENCE829_AND_ACTUAL_GO_PENDING","original F64 source-only Ready retained");
+need(profile.schema==="heptatorch.main3908.original48.finite-F64-source-profile.v1"&&profile.status==="SOURCE_ONLY_ACTUAL_PENDING"&&profile.execution_enabled===false&&profile.actual_START===null&&profile.global_qualification==="HOLD","source-disabled profile retained");
+need(plan.profile==="f64step16"&&plan.execution_enabled===false&&plan.reference_receipt_ready===false&&equal(plan.missing_original_receipt_ordinals,[829]),"old fixed plan explicitly lacks actual reference receipt");
+need(profile.required_reference_receipt.saved_whole_receipt===null&&profile.required_reference_receipt.receipt_publication===null&&plan.required_reference_receipt.saved_whole_receipt===null&&plan.required_reference_receipt.receipt_publication===null,"no automatic activation from newly available receipt");
+need(equal(identity(profile.finite_plan),identity(I.plan.pin))&&profile.finite_plan.blob_sha===I.plan.pin.blob_sha,"whole source profile-to-plan pin");
+need(pending.execute_actual_saved_original_bytes===false&&pending.execution_id===null&&pending.execution_start===null&&pending.prior_execution===null&&equal(pending.complete_prior_case_results,[])&&equal(pending.source_profile,identity(I.profile.pin)),"complete genuine inactive input");
+const byRole={saved_files:"saved_files",finite_context:"finite_context",original_controls:"original_controls",executor:"executor",durable_io:"durable_io",finite_case:"finite_case",json_types:"json_types",public_trace:"public_trace"};
+for(const[k,role]of Object.entries(byRole))need(equal(clean(profile.complete_sources[k]),clean(I[role].pin))&&equal(clean(ready.runtime.complete_runtime_source_pins[k]),clean(I[role].pin)),"exact runtime module pin "+role);
+need(Object.keys(profile.complete_sources).length===13,"all13 fixed runtime modules retained");
+const wantedOrder=Array.from({length:16},(_,i)=>i+16).concat(Array.from({length:16},(_,i)=>i+48));
+need(equal(profile.case_ordinals,wantedOrder)&&equal(plan.complete_cases.map(c=>c.ordinal),wantedOrder),"all32 original case ordinals");
+need(equal(plan.expected_population,{cases:32,cycles:256,snapshots:6336,fields:76032,frames:25488})&&equal(profile.expected_population,plan.expected_population),"complete source-derived F64 population");
+need(plan.complete_originals.length===227&&new Set(plan.complete_originals.map(r=>r.complete_original.ordinal)).size===227&&plan.complete_original_bytes===26353648,"all227 unique selected originals");
+for(const c of plan.complete_cases){need(c.profile==="f64step16"&&c.original_file_ordinals.length===7&&c.complete_original_bytes<=657886,"complete bounded original seven-file case "+c.ordinal);}
+const expected=plan.complete_originals.find(r=>r.complete_original.ordinal===829).complete_original;
+need(receipt.schema==="heptatorch.main3908.fixed1071.complete-file-byte-receipt.v1"&&receipt.status==="PASS_COMPLETE_ORIGINAL_FILE_BYTES_ONLY"&&receipt.ordinal===829&&receipt.kind==="original"&&receipt.case_priority===false,"actual saved reference829 receipt scope");
+for(const k of["path","original_mode","original_physical","case_priority"])need(equal(receipt[k],expected[k]),"original reference full metadata "+k);
+need(equal(receipt.complete_original_identity,expected.complete_identity)&&equal(receipt.complete_original_identity,ready.source_derived_population.reference.identity)&&receipt.complete_original_identity.bytes===2431594,"entire fixed reference829 identity");
+need(equal(Object.keys(receipt.original_physical).sort(),["st_ctime_ns","st_dev","st_ino","st_mode","st_mtime_ns","st_nlink","st_size"])&&equal(receipt.original_physical.st_mtime_ns,{exact_integer:"1797718206031175406"})&&equal(receipt.original_physical.st_ctime_ns,{exact_integer:"1797718206031175406"}),"all seven actual fields and unsafe timestamp lexemes retained");
+need(receipt.complete_parts.length===4&&equal(receipt.complete_parts.map(p=>p.ordinal),[940,941,942,943]),"all four saved reference parts");
+let offset=0;
+for(let j=0;j<4;j++){const got=receipt.complete_parts[j],p=expected.complete_parts[j];for(const k of["ordinal","file_ordinal","part_index","window","start","end_exclusive","member","role","raw_identity"])need(equal(got[k],p[k]),"whole original reference part "+j+"/"+k);need(p.start===offset&&p.end_exclusive===p.start+p.raw_identity.bytes&&p.raw_identity.bytes<=675000&&p.window===8,"contiguous bounded reference part "+j);offset=p.end_exclusive;const t=got.complete_original_transport,b=got.complete_canonical_base64_blob;need(equal(t.complete_identity,p.raw_identity)&&equal(t.compressed_identity,p.compressed_identity)&&t.member===p.member&&t.role===p.role&&t.chunks===p.chunk_count&&t.original_chunk_characters===16384,"exact original transport metadata "+j);for(const k of["producer_chunk_text_hash_and_roundtrip_fields_present","complete_original_chunk_fields_verified","complete_base64_and_deflate_extent_verified","Adler32_verified","whole_compressed_and_raw_SHA256_verified"])need(t[k]===true,"retained original transport flag "+j+"/"+k);need(b.complete_remote_readback_verified===true&&equal(identity(b),got.complete_canonical_base64_identity)&&b.bytes===4*Math.ceil(p.raw_identity.bytes/3)&&b.bytes<=900000,"unread saved original payload locator "+j);}
+need(offset===2431594&&receipt.whole_file_SHA_and_EOF_verified===true&&receipt.arbitrary_bytes_not_assumed_UTF8===true&&receipt.all_unsafe_original_integer_lexemes_preserved_in_original_bytes===true&&receipt.whole_file_buffer_allocated===false&&receipt.original16MiB_global_predicate_passed===false&&receipt.numerical_semantics_checked===false&&receipt.native_or_application_qualified===false,"complete original byte receipt and historical global rejection preserved");
+need(w8.original_run===50555634386&&w8.window===8&&w8.status==="PASS_COMPLETE_ORIGINAL_WINDOW_AND_FINISHED_FILE_BYTES_ONLY"&&equal(clean(w8.complete_terminal),clean(I.W8_terminal.pin)),"actual W8 publication terminal joins");
+const fromReady=w8.complete_finished_whole_file_receipts.find(f=>f.ordinal===829),fromTerminal=terminal.complete_finished_files.find(f=>f.ordinal===829);
+need(equal(fromReady,fromTerminal)&&equal(clean(fromReady.complete_receipt),clean(I.reference829_receipt.pin))&&equal(fromReady.complete_original_identity,expected.complete_identity),"published W8 complete reference receipt bound exactly");
+function contains(raw,text,label){need(raw.includes(text),label);}
+function before(raw,a,b,label){const x=raw.indexOf(a),y=raw.indexOf(b);need(x>=0&&y>x,label);}
+before(executor,'if(I.execute_actual_saved_original_bytes!==true)','need(plan.reference_receipt_ready===true',"genuine pending returns before actual prerequisites");
+before(executor,'need(plan.reference_receipt_ready===true','io.claim(',"actual complete reference/publication gate precedes claim");
+before(executor,'startPin=await publish("START"','files=createFiles(',"durable full START before original-reader construction");
+before(executor,'files=createFiles(','files.readOriginal(829)',"reference read only after authorized saved reader");
+contains(executor,'GO_FINITE_F64_ORIGINAL32_COMPARISON_ONLY',"explicit finite-only Root authorization");
+contains(executor,'authorization.native_or_Torch_execution_allowed===false&&authorization.original_log_or_archive_reads_allowed===false&&authorization.global_qualification_allowed===false',"native/archive/global scopes forbidden");
+contains(executor,'io.capture(label,{complete_raw:raw,expected});const got=await io.publish(label,raw,expected)',"complete result capture precedes each publication");
+contains(executor,'io.capture("complete-terminal-before-publication",{complete_raw:raw,expected:',"complete terminal capture precedes final publication");
+contains(saved,'authorization.complete_durable_START_readback_verified===true',"saved reader requires durable START readback");
+contains(saved,'r.complete_identity.bytes<=2431594&&r.complete_parts.length<=4',"whole input bound equals original F64 reference");
+contains(saved,'b.bytes<=900000',"unchanged canonical base64 bound");
+contains(saved,'p.raw_identity.bytes<=675000',"unchanged original raw part bound");
+contains(saved,'!restored.has(n)',"whole original cannot be silently reread");
+contains(saved,'at===output.length&&eq(U.identity(output),r.complete_identity)',"complete raw EOF and whole identity");
+contains(context,'C.profiles.f64step16.parameter_dtype===4&&C.profiles.f64step16.initial_step_dtype===4&&F.parameter_dtype===4',"fixed original parameter and initial step dtype");
+contains(context,'["st_dev","st_ino","st_mode","st_nlink","st_size","st_mtime_ns","st_ctime_ns"]',"all seven physical fields kept");
+contains(context,'P.parse(raw,"complete original F64 mathematics")',"same injected P parses original reference");
+contains(context,'P.parse(raw,"complete current F64 aggregate "+side)',"same injected P parses native aggregate");
+contains(loader,'const T=factory(raw.public_trace,"createMain3908Original48PublicTrace")(U,P,"f64step16")',"same P passed to complete original F64 public trace");
+contains(loader,'const E={U,P,T,UTF8,plan,C,F,',"same P passed through all readers");
+for(const stage of["source_and_aggregate_binding","exit_and_streams","wire_and_public_lifecycle","exact_public_comparison"])contains(caseReader,'attempt("'+stage+'"',"original finite stage retained "+stage);
+contains(caseReader,'compared.fields===12*a.fixture.expected_snapshot_count',"all original public12 fields");
+contains(caseReader,'zero_tolerance_unchanged:true',"exact original numeric tolerance retained");
+contains(controls,'["changed_request_magic_rejected","changed_reported_tensor_bytes_rejected","changed_response_ledger_rejected","changed_public_fill_scalar_word_rejected","changed_reported_public_fill_value_rejected"]',"all five original refusal names/order");
+contains(executor,'negative_controls:10',"two full original five-control sets");
+contains(prep,'I.reference_receipt_publication',"future source plan explicitly consumes actual receipt publication");
+const caller='io.claim("main3908-finite-F64:"+I.execution_id)',guard='name.startsWith("main3908-finite-F32:")',loaderSite='actualIO=factory(raw.durable_io,"createMain3908FiniteGithubIO")(U,git,io.tools,io.state,"main3908-finite-F64/"+I.execution_id)';
+contains(executor,caller,"actual F64 claim call exists");
+contains(durable,guard,"shared durable implementation still restricts F32");
+contains(loader,loaderSite,"loader invokes that exact shared durable IO directly");
+const requested="main3908-finite-F64:SOURCE_ONLY_STATIC_COUNTEREXAMPLE",accepted="main3908-finite-F32:";
+need(requested.startsWith(accepted)===false,"actual F64 prefix fails exact inherited guard");
+function location(raw,text){const at=raw.indexOf(text);return{character_offset:at,line:raw.slice(0,at).split("\n").length,complete_expression:text};}
+findings.push({kind:"CONFIRMED_SOURCE_INTERFACE_BLOCKER",id:"F64_CLAIM_REJECTED_BY_UNCHANGED_F32_DURABLE_IO",complete_executor:I.executor.pin,complete_loader:I.loader.pin,complete_IO:I.durable_io.pin,executor:location(executor,caller),loader:location(loader,loaderSite),guard:location(durable,guard),static_counterexample:{requested,required_prefix:accepted,startsWith_result:false,actual_IO_or_state_calls:0},consequence:"Once a reviewed plan admits reference829, actual F64 execution still fails at claim before START or original reads. Pending SOURCE branch never reaches this check.",required_fix:"Explicit F64-owned durable guard derivation plus exact profile/loader cascade, retaining frozen F32 implementation and every numerical/resource predicate."});
+contains(durable,'function fullError(e){return{name:String(e.name||"Error")',"unchanged inherited IO null/undefined failure formatter remains");
+contains(durable,'let response,thrown=null;',"unchanged inherited CREATE falsy sentinel remains");
+const oldReceiptBlock=prep.slice(prep.indexOf('if(referenceReceived){'),prep.indexOf('\nelse need(I.reference_receipt_publication'));
+need(oldReceiptBlock.startsWith('if(referenceReceived){')&&oldReceiptBlock.endsWith('}}'),"entire original future reference receipt block available");
+return{schema:"heptatorch.main3908.finite-F64.pre-actual-interface-peer.result.v1",status:"SOURCE_BLOCKED_F64_GUARD_RECEIPT829_METADATA_PASS",checks:checks.length,complete_checks:checks,complete_findings:findings,complete_input_identities:identities,complete_reference829_metadata:{whole_receipt:I.reference829_receipt.pin,whole_original_identity:receipt.complete_original_identity,complete_original_physical:receipt.original_physical,complete_part_ordinals:[940,941,942,943],source_plan:I.plan.pin,published_W8_ready:I.published_W8_ready.pin,published_W8_terminal:I.W8_terminal.pin,all_complete_metadata_fields_match:true,original_payloads_read:0},inherited_IO_followup:{shared_source:I.durable_io.pin,known_original_Dptr_null_GET_evidence:"b0d5a5e6259041b691df525139c6170e00faf35a",new_counterexample_not_executed:true,description:"This F64 package retains the previously identified null/undefined throw and state-capture limitations of fcf689. Root should retain typed original exceptions in the chosen actual IO binding; this SOURCE peer does not repeat those controls or modify that source."},scope:{independent_of_current_F64_package_author:true,reviewer_contributed_ancestor840_helpers:true,ancestor_numeric_algorithms_not_reaudited:true,source_only:true,full25MB_preparation_not_repeated:true,actual_loader_calls:0,actual_executor_calls:0,actual_IO_or_state_calls:0,actual_original_payload_reads:0,actual_START_created:false,case_or_reference_numeric_comparisons:0,native_or_Torch_executed:false,refs_written:false,production_changed:false,global_qualification:"HOLD"}};
+}
