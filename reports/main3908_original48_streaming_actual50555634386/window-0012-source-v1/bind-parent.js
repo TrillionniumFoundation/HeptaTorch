@@ -1,0 +1,61 @@
+async function bindMain3908Window12PublishedParent(input,readBlobRaw){
+"use strict";
+if(!input||input.schema!=="heptatorch.main3908.fixed1071.window12.late-parent-input.v1"||input.source_only!==true)throw Error("W12 late parent: explicit SOURCE input required");
+if(input.W11_parent===null)return{schema:"heptatorch.main3908.fixed1071.window12.late-parent.pending.v1",status:"HOLD_REAL_PUBLISHED_W11_TERMINAL_REQUIRED",W11_parent:null,metadata_reads:0,actual_prior_part_receipt_pins:{},W12_original_log_pin:null,actual_GO_or_START_created:false,payload_reads:0,codec_calls:0,refs_written:false};
+const checks=[],reads=[],cache=new Map();function need(v,m){if(!v)throw Error("W12 late parent: "+m);checks.push(m);}
+const parent=input.W11_parent;
+need(Object.keys(parent).sort().join(",")==="complete_terminal,publication"&&typeof parent.publication==="string"&&/^[0-9a-f]{40}$/.test(parent.publication),"exact real parent publication and terminal pin");
+const pin=p=>({blob_sha:p.blob_sha,bytes:p.bytes,sha256:p.sha256}),id=p=>({bytes:p.bytes,sha256:p.sha256});
+let U,T,G;function check(raw,p,role){const a=U.identity(raw);need(a.bytes===p.bytes&&a.sha256===p.sha256&&G.gitBlob(T.encode(raw))===p.blob_sha,"whole SOURCE/metadata identity "+role);}
+async function get(p,role){
+ need(p&&/^[0-9a-f]{40}$/.test(p.blob_sha)&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&p.bytes<=(role==="original-Plan"?3145728:1048576)&&/^[0-9a-f]{64}$/.test(p.sha256),"bounded complete SOURCE/metadata pin "+role);
+ if(cache.has(p.blob_sha)){const r=cache.get(p.blob_sha);need(r.pin.bytes===p.bytes&&r.pin.sha256===p.sha256,"one complete identity per blob");return r.raw;}
+ const raw=await readBlobRaw(p);need(typeof raw==="string","complete metadata text "+role);cache.set(p.blob_sha,{raw,pin:pin(p)});reads.push({role,...pin(p)});if(U&&T&&G)check(raw,p,role);return raw;
+}
+const ir=await get(input.utilities.identity,"identity"),tr=await get(input.utilities.utf8,"utf8"),gr=await get(input.utilities.git,"git");
+U=new Function(ir)();T=new Function(tr+";return createStrictUtf8();")();G=new Function("return ("+gr+");")()(T);for(const r of reads)check(cache.get(r.blob_sha).raw,r,r.role);
+const parse=new Function(await get(input.utilities.json,"lossless-JSON"))();
+function value(raw,role){const p=parse(raw);need(p.stats.complete_parse&&p.stats.duplicate_keys_rejected&&p.stats.all_unsafe_numeric_lexemes_preserved,"complete lossless metadata "+role);return p.value;}
+const fixed=value(await get(input.fixed_source_input,"fixed-W12-source-input"),"fixed-input"),prepared=value(await get(input.complete_source_preparation,"complete-W12-source-preparation"),"prepared");
+need(fixed.schema==="heptatorch.main3908.fixed1071.window12.source-input.v1"&&fixed.source_only===true&&fixed.actual_W11_parent===null&&prepared.status==="SOURCE_READY_W12_PRODUCER_QUEUED_REAL_W11_PARENT_PENDING"&&prepared.actual_W11_parent===null,"frozen null/HOLD history retained");
+for(const key of ["identity","utf8","git","json"])need(JSON.stringify(pin(input.utilities[key]))===JSON.stringify(pin(fixed.utilities[key])),"exact source utility "+key);
+const Plan=new Function((await get(fixed.original_plan_interface,"unchanged-plan-interface"))+";return createMain3908Fixed1071PlanAdmission;")()(U,parse),eq=Plan.equal;
+need(eq(prepared.complete_source_input,fixed)&&prepared.actual_IO_calls===0&&prepared.payload_reads===0&&prepared.codec_calls===0&&prepared.actual_GO_or_START_created===false,"whole preparation binds fixed SOURCE and zero actual");
+const plan=value(await get(fixed.original_plan,"original-Plan"),"Plan"),profile=value(await get(fixed.original_profile,"unchanged-profile"),"profile"),w11template=value(await get(fixed.previous_W11_source_input,"unchanged-W11-source-template"),"W11-template"),executorRaw=await get(fixed.original_executor,"unchanged-original-executor");
+need(eq(pin(profile.complete_sources.executor),pin(fixed.original_executor))&&eq(pin(profile.complete_sources.plan_admission),pin(fixed.original_plan_interface))&&eq(profile.limits,prepared.all_original_limits),"unchanged parser/executor and all original budgets");
+const t=value(await get(parent.complete_terminal,"published-W11-terminal"),"W11-terminal"),w=plan.complete_windows[11],finishing=w.file_ordinals.filter(o=>Math.max(...plan.complete_files[o].complete_parts.map(p=>p.window))===11);
+need(t.schema==="heptatorch.main3908.fixed1071.actual-window-terminal.v1"&&t.status==="PASS_COMPLETE_ORIGINAL_WINDOW_AND_FINISHED_FILE_BYTES_ONLY"&&t.window===11&&t.original_part_count===11&&t.finished_whole_file_count===2&&eq(t.complete_data_plan,id(fixed.original_plan)),"published W11 byte-only terminal, never a source placeholder");
+need(eq(finishing,[841,842])&&eq(t.complete_part_indexes.map(r=>r.ordinal),w.complete_part_ordinals)&&eq(t.complete_finished_files.map(r=>r.ordinal),finishing),"all11 actual W11 indexes and two complete whole files");
+for(const key of ["originalZIP_or_TAR_redecoded","native_or_Torch_executed","numerical_semantics_checked","full_application_qualified"])need(t[key]===false,"parent byte-only boundary "+key);
+need(eq(Object.keys(t.complete_official_originals).sort(),["artifacts","jobs","log","run"]),"four complete parent official identities");
+for(const role of ["run","jobs","artifacts"])need(eq(pin(t.complete_official_originals[role]),pin(w11template.window_input.complete_official_pins[role])),"actual W11 preserves approved official snapshot "+role);
+const log=t.complete_official_originals.log;need(log&&/^[0-9a-f]{40}$/.test(log.blob_sha)&&Number.isSafeInteger(log.bytes)&&log.bytes>0&&log.bytes<=profile.limits.maximum_log_bytes&&/^[0-9a-f]{64}$/.test(log.sha256),"parent log identity only, never read its body");
+const start=value(await get(t.complete_start,"saved-W11-START-metadata"),"W11-START");
+let forbidden=0;const deny=()=>{forbidden++;throw Error("late metadata binder cannot invoke actual executor/IO");};
+const E=new Function(executorRaw+";return createMain3908Fixed1071ActualExecutor;")()(U,parse,{equal:eq,data:deny},{receiveWindow:deny,finalizeFile:deny},{read:deny,publish:deny,snapshot:deny},deny,deny);
+const originalInput={...w11template.window_input,complete_official_pins:t.complete_official_originals},expectedInput=U.identity(JSON.stringify(E.bare(originalInput))+"\n");
+need(eq(t.complete_input_identity,expectedInput)&&start.schema==="heptatorch.main3908.fixed1071.actual-window-START.v1"&&start.status==="START"&&start.window===11&&start.actual_run===50555634386&&eq(start.complete_input_identity,expectedInput)&&eq(start.complete_host_profile,w11template.window_input.complete_host_profile)&&start.one_original_decoding_attempt_only===true&&start.originalZIP_received_again===false&&start.native_or_Torch_executed===false&&forbidden===0,"existing full W11 START binds exact source template and actual official pins; only pure bare() called");
+const window=value(await get(t.complete_window_result,"saved-W11-window-metadata"),"W11-window");
+need(window.schema==="heptatorch.main3908.fixed1071.actual-window-host.v1","exact unchanged Window producer schema");
+need(window.status==="PASS_COMPLETE_WINDOW_ORIGINAL_PART_BYTES_ONLY"&&window.window===11&&window.actual_job===155998393446&&window.all_parts_persisted===true&&window.complete_parts.length===11&&eq(window.complete_parts.map(p=>p.ordinal),w.complete_part_ordinals)&&window.original_ZIP_or_TAR_received_here===false&&window.original_failure_reclassified===false&&window.native_or_Torch_executed===false&&window.application_qualified===false,"same complete original W11 window metadata and false numerical scope");
+const byOrdinal=new Map(window.complete_parts.map(p=>[p.ordinal,p]));
+for(const r of window.complete_parts){const p=plan.complete_parts[r.ordinal];for(const key of ["ordinal","file_ordinal","part_index","window","start","end_exclusive","member","role","raw_identity"])need(eq(r[key],p[key]),"parent original part "+r.ordinal+"/"+key);const tr=r.complete_original_transport;need(tr&&tr.member===p.member&&tr.role===p.role&&eq(tr.complete_identity,p.raw_identity)&&eq(tr.compressed_identity,p.compressed_identity)&&tr.chunks===p.chunk_count&&tr.original_chunk_characters===16384&&tr.complete_original_chunk_fields_verified===true&&tr.whole_compressed_and_raw_SHA256_verified===true,"parent complete transport metadata "+r.ordinal);}
+const whole=[];
+for(const row of t.complete_finished_files){
+ const f=plan.complete_files[row.ordinal],r=value(await get(row.complete_receipt,"saved-whole-file-"+row.ordinal+"-metadata"),"whole-"+row.ordinal);
+ need(row.path===f.path&&row.kind===f.kind&&eq(row.complete_original_identity,f.complete_identity)&&r.schema==="heptatorch.main3908.fixed1071.complete-file-byte-receipt.v1"&&r.status==="PASS_COMPLETE_ORIGINAL_FILE_BYTES_ONLY"&&r.ordinal===f.ordinal&&r.path===f.path&&r.kind===f.kind&&eq(r.complete_original_identity,f.complete_identity)&&r.original_mode===f.original_mode&&eq(r.original_physical,f.original_physical),"entire whole parent file identity and lossless physical fields "+f.ordinal);
+ need(r.complete_parts.length===f.complete_parts.length&&r.whole_file_SHA_and_EOF_verified===true&&r.whole_file_buffer_allocated===false&&r.original16MiB_global_predicate_passed===false&&r.numerical_semantics_checked===false&&r.native_or_application_qualified===false,"all whole-file scope and global failure predicates "+f.ordinal);
+ for(let i=0;i<f.complete_parts.length;i++){const p=f.complete_parts[i],x=r.complete_parts[i];need(x.ordinal===p.ordinal&&x.file_ordinal===p.file_ordinal&&x.part_index===p.part_index&&x.window===p.window&&x.start===p.start&&x.end_exclusive===p.end_exclusive&&eq(x.raw_identity,p.raw_identity),"complete saved interval metadata "+p.ordinal);if(p.window===11)need(eq(x,byOrdinal.get(p.ordinal)),"same received W11 part in whole receipt "+p.ordinal);}
+ whole.push({ordinal:f.ordinal,complete_receipt:pin(row.complete_receipt),complete_original_identity:f.complete_identity});
+}
+const forW13={};
+for(const ordinal of [1032,1033]){
+ const rows=t.complete_part_indexes.filter(r=>r.ordinal===ordinal);need(rows.length===1,"one saved unfinished carry index "+ordinal);
+ const row=rows[0],r=value(await get(row.complete_index,"saved-W11-carry-index-"+ordinal),"carry-"+ordinal);
+ need(r.schema==="heptatorch.main3908.fixed1071.complete-part-index.v1"&&r.original_run===50555634386&&eq(r.complete_data_plan,id(fixed.original_plan))&&eq(r.complete_start,t.complete_start)&&eq(r.complete_part,byOrdinal.get(ordinal))&&r.all_original_byte_hashes_and_roundtrip_verified===true&&r.native_or_application_qualified===false&&row.file_ordinal===843&&row.part_index===ordinal-1032,"complete existing W11 carry index for later W13 "+ordinal);
+ forW13[String(ordinal)]=row.complete_index;
+}
+const template=value(prepared.complete_future_loader_input_raw,"W12-source-template");
+need(template.window_input.window===12&&eq(template.window_input.prior_part_receipt_pins,{})&&template.window_input.complete_official_pins.log===null&&!Object.hasOwn(template.window_input,"execution_start"),"W12 still has no prior, log, or START; W11 two indexes are for W13");
+return{schema:"heptatorch.main3908.fixed1071.window12.late-parent-source-binding.v1",status:"PASS_W11_SAVED_BYTE_METADATA_BOUND_W12_PRODUCER_AND_ROOT_AUTHORIZATION_HOLD",complete_parent_binding:{publication:parent.publication,complete_terminal:pin(parent.complete_terminal),complete_start:pin(t.complete_start),complete_window_result:pin(t.complete_window_result),complete_finished_files:whole},W11_carry_to_preserve_for_W13:forW13,these_W11_carry_pins_are_not_W12_prior_inputs:true,complete_future_loader_input_raw:prepared.complete_future_loader_input_raw,W12_actual_prior_part_receipt_pins:{},W12_producer_success_qualified:false,W12_actual_GO:null,W12_actual_START:null,W12_actual_log_pin:null,complete_read_ledger:reads,source_and_saved_metadata_checks:checks.length,complete_checks:checks,existing_parent_metadata_only:true,parent_original_bodies_independently_reread:false,original_executor_run_called:false,original_loader_called:false,actual_IO_calls:forbidden,original_log_API_calls:0,original_log_blob_reads:0,canonical_part_body_reads:0,codec_calls:0,actual_GO_or_START_created:false,native_or_Torch_executed:false,refs_written:false};
+}
