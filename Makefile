@@ -1510,3 +1510,6 @@ include tools/current_runtime/scan3924_portable_entry_v1/Makefile.inc
 
 # Detached F64 and rank-N leaf repair from the complete tracked3924 entry.
 include tools/current_runtime/detached_leaf3924_v1/Makefile.inc
+
+# Integrated lifecycle scan/view candidate, with explicit frozen basis inputs.
+include tools/current_runtime/scan_view_integration_v1/Makefile.inc
