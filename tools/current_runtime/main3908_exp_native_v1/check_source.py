@@ -110,6 +110,72 @@ def main():
             raise ValueError("disabled contract accepted")
         reader=inputs.module(HERE/"source_receipt.py","exp_actual_source_receipt_reader",
                              c["local_inputs"]["source_receipt.py"])
+        relocation_path = c["source_namespace"] + "/model.json"
+        relocation_raw = inputs.read(C.relative(C.ROOT, relocation_path), c["repository_inputs"][relocation_path])
+        relocation_model = C.decode(relocation_raw)["complete_body_relocations"]
+        facts_path = c["source_namespace"] + "/facts.json"
+        relocation_facts_raw = inputs.read(C.relative(C.ROOT, facts_path), c["repository_inputs"][facts_path])
+        relocation_facts = C.decode(relocation_facts_raw)
+        named = {row["name"]:row for row in relocation_model}
+        facts_rows = [named[row["name"]] for row in relocation_facts["core"] if row["name"] in named]
+        check(len(named) == len(facts_rows) == 19 and facts_rows != relocation_model,
+              "NON_NATIVE original19 complete rows have distinct facts and model enumeration orders")
+        controls = []
+        def relocation_control(label, actual_rows, model_rows, admission_rows, accepted):
+            before = json.dumps([actual_rows, model_rows, admission_rows], separators=(",", ":"), allow_nan=False)
+            failure = None
+            try:
+                reader.verify_relocations(actual_rows, model_rows, admission_rows)
+                passed = True
+            except ValueError as error:
+                passed = False
+                failure = str(error)
+            check(passed is accepted and before == json.dumps(
+                      [actual_rows, model_rows, admission_rows], separators=(",", ":"), allow_nan=False),
+                  "NON_NATIVE strict complete relocation control: " + label)
+            controls.append(dict(label=label, expected_accepted=accepted, accepted=passed,
+                                 complete_failure=failure, facts_definition_rows=actual_rows,
+                                 model_plan_rows=model_rows, admission_plan_rows=admission_rows,
+                                 all_original_control_input_values_unchanged=True))
+        def copy_rows(rows):
+            return json.loads(json.dumps(rows, allow_nan=False))
+        relocation_control("original facts order differs from original model/admission order",
+                           copy_rows(facts_rows), copy_rows(relocation_model), copy_rows(relocation_model), True)
+        relocation_control("same complete rows in model order",
+                           copy_rows(relocation_model), copy_rows(relocation_model), copy_rows(relocation_model), True)
+        relocation_control("missing one complete facts row", copy_rows(facts_rows[:-1]),
+                           copy_rows(relocation_model), copy_rows(relocation_model), False)
+        duplicate = copy_rows(facts_rows)
+        duplicate[-1] = copy_rows(facts_rows)[0]
+        relocation_control("duplicate name with19 rows", duplicate,
+                           copy_rows(relocation_model), copy_rows(relocation_model), False)
+        for field in ("name", "before_module", "after_module", "complete_body_identity", "body_changed", "ABI"):
+            changed = copy_rows(facts_rows)
+            if field == "complete_body_identity":
+                changed[0][field]["sha256"] = "0" * 64
+            elif field == "body_changed":
+                changed[0][field] = True
+            elif field == "ABI":
+                changed[0][field][0].append("u64")
+            else:
+                changed[0][field] += "_changed"
+            relocation_control("changed complete " + field, changed,
+                               copy_rows(relocation_model), copy_rows(relocation_model), False)
+        changed_size = copy_rows(facts_rows)
+        changed_size[0]["complete_body_identity"]["bytes"] += 1
+        relocation_control("changed complete body bytes", changed_size,
+                           copy_rows(relocation_model), copy_rows(relocation_model), False)
+        extra = copy_rows(facts_rows)
+        extra[0]["unbound_field"] = False
+        relocation_control("extra unbound row field", extra,
+                           copy_rows(relocation_model), copy_rows(relocation_model), False)
+        relocation_control("admission changes the original model plan order", copy_rows(facts_rows),
+                           copy_rows(relocation_model), list(reversed(copy_rows(relocation_model))), False)
+        report["complete_non_native_relocation_controls"] = dict(
+            schema="heptatorch.main3908.exp.complete-relocation-order-controls.v1",
+            model_input=C.identity(relocation_raw), facts_input=C.identity(relocation_facts_raw),
+            cases=controls, positive_cases=2, negative_cases=11,
+            actual_source_reports_modified=False, native_executed=False, Torch_executed=False)
         pending=dict(receipt)
         pending["status"]="HOLD_MISSING_COMPLETE_ACTUAL_EXP_SOURCE_REPORTS"
         pending["actual_CPython_source_report_qualification"]=False
@@ -134,10 +200,10 @@ def main():
                   "NON_NATIVE missing actual SOURCE receipt refuses before any official/report/image reads")
         else:
             raise ValueError("missing actual SOURCE receipt accepted")
-        if c["native_execution_enabled"]:
+        if receipt["actual_CPython_source_report_qualification"] is True:
             qualified=reader.verify(inputs,c)
             check(qualified["source_only"] is True and qualified["native_image"] is None,
-                  "active profile binds complete independently received actual SOURCE reports")
+                  "qualified SOURCE receipt binds all complete reports independently of native activation")
             report["complete_actual_source_receipt"]=qualified
         else:
             check(receipt["status"]=="HOLD_MISSING_COMPLETE_ACTUAL_EXP_SOURCE_REPORTS"
@@ -148,7 +214,9 @@ def main():
                   "unactivated source package records missing actual qualification without fabricated reports")
         report.update(status="PASS_COMPLETE_MAIN3908_EXP_NATIVE_SOURCE_BINDINGS_ONLY",
                       complete_contract=C.identity(contract_raw),complete_fixed_inputs=inputs.finish(),
-                      checks_count=len(checks),source_qualification_available=c["native_execution_enabled"],
+                      checks_count=len(checks),
+                      source_qualification_available=receipt["actual_CPython_source_report_qualification"],
+                      native_execution_enabled=c["native_execution_enabled"],
                       actual_original_composer_invoked=False,actual_native_gate_invoked=False)
         code=0
     except BaseException:

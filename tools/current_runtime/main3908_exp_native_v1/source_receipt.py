@@ -28,6 +28,41 @@ REPORTS = (
     "prepared/parent-preparation/source/source-admission.json.parts/index.json")
 
 
+def verify_relocations(moved, model_rows, admission_rows):
+    """Keep both original orders; compare the independent facts by unique complete name."""
+    fields = {"name", "before_module", "after_module", "complete_body_identity", "body_changed", "ABI"}
+    def keyed(rows, label):
+        need(type(rows) is list and len(rows) == 19, "all19 relocation rows: " + label)
+        result = {}
+        for row in rows:
+            need(type(row) is dict and set(row) == fields
+                 and type(row["name"]) is str and bool(row["name"])
+                 and row["name"] not in result
+                 and type(row["before_module"]) is str and bool(row["before_module"])
+                 and type(row["after_module"]) is str and bool(row["after_module"])
+                 and row["before_module"] != row["after_module"]
+                 and row["body_changed"] is False,
+                 "unique complete unchanged relocation row: " + label)
+            body, abi = row["complete_body_identity"], row["ABI"]
+            need(type(body) is dict and set(body) == {"bytes", "sha256"}
+                 and type(body["bytes"]) is int and body["bytes"] > 0
+                 and type(body["sha256"]) is str and len(body["sha256"]) == 64
+                 and all(char in "0123456789abcdef" for char in body["sha256"])
+                 and type(abi) is list and len(abi) == 3
+                 and all(type(part) is list and all(type(item) is str for item in part) for part in abi),
+                 "complete relocation body identity and typed ABI: " + label)
+            result[row["name"]] = row
+        need(len(result) == 19, "nineteen unique relocation names: " + label)
+        return result
+    actual, modeled, admitted = (keyed(rows, label) for rows, label in
+                                ((moved, "facts definition order"), (model_rows, "model plan order"),
+                                 (admission_rows, "actual admission plan order")))
+    need(model_rows == admission_rows,
+         "all19 model/admission complete relocation rows in original plan order")
+    need(actual == modeled == admitted,
+         "all19 exact definition relocations and whole original ABIs")
+
+
 def verify(inputs, contract):
     qualification_raw = inputs.read(HERE / "source-qualification.json",
                                     contract["local_inputs"]["source-qualification.json"])
@@ -280,8 +315,7 @@ def verify(inputs, contract):
             need(fact == old[name], "relocated function whole body unchanged")
             moved.append(dict(name=name, before_module=old_provider[name], after_module=new_provider[name],
                               complete_body_identity=fact["body"], body_changed=False, ABI=fact["ABI"]))
-    need(len(moved) == 19 and moved == model["complete_body_relocations"] == admission["complete_body_relocations"],
-         "all19 exact definition relocations and whole original ABIs")
+    verify_relocations(moved, model["complete_body_relocations"], admission["complete_body_relocations"])
     callers = [dict(name=name, original_module=old_provider[name], current_module=new_provider[name],
                     multiplicity=dict(fact["calls"])["expf"], body=fact["body"],
                     complete_body_unchanged=fact == old[name])
