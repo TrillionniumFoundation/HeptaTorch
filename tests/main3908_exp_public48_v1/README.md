@@ -1,0 +1,11 @@
+# Original 48 cases on the independent Exp3908 native profile
+
+This new namespace derives the complete application gate from the fixed Dptr3908 template at e40a5a28ec24898d6cdaec5b0925b8fc8e356282. It requires freshly built Exp3908 images from tools/current_runtime/main3908_exp_native_v1 and does not inherit a parent image, ELF, machine-stack result, or numerical qualification.
+
+The original F32-step16, F64-step16 and original Adam16 case files, all numerical observers, strict comparators, wire readers, five refusal controls, historical reference identities, process supervision, and all resource limits are preserved. Each of the two distinct cold images must execute all 48 cases: together 96 cases, 768 cycles, 18,880 snapshots, 226,560 public fields, and 75,968 protocol frames. The seven build phases precede application admission and the later custody phase. The complete native source/ELF/stack readers require 64 objects, 130 runtime children, eight separate fresh linker children, and 132 paired products, with exactly 32,729 external call relocations below the unchanged strict 32,768 limit.
+
+exp-source-derivation.json contains complete changed source bodies, exact coordinate edits and reverses, all unchanged parent file identities, and the complete new contract fields. The current source checker also executes the unchanged parent Dptr3908 SOURCE gate in the same isolated CPython process. That historical SOURCE check does not substitute an old native image. Earlier inline-source-derivation.json and forwarder-source-derivation.json remain original historical bytes.
+
+The contract is disabled. The new complete Exp SOURCE receipt, source publication, native image, ELF and stack remain unqualified until their actual gates and complete reports are independently received. Activating the native/application contracts requires an explicit new derivation with the actual Exp receipt; it cannot be achieved by reusing a Dptr source qualification.
+
+The 17 existing expf callsites have their own regression requirement. Passing this original 48-case gate cannot close those callsite regressions or establish an all-binary32 numerical claim. The historical reference bodies are copied by their existing immutable Git identities; this SOURCE construction does not read or rerun those original observations.
