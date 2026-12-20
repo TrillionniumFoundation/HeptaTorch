@@ -62,12 +62,7 @@ the exact original and replacement bodies for review.
 
 ## Evidence and scope
 
-This increment is a source/results publication. Its reports and archive indexes
-retain the actual fresh builds, both failing baseline matrices, all passing
-matrices and the command-line timeout validation error that occurred before a
-regression process was created. The complete original payloads are in nine
-verified archives; their separate Git payload publication follows this source
-increment. `publication-manifest.json` states the current payload-transfer status.
+The complete original payloads are published under `complete-archives-v1`. Its nine archives contain 32,887,024 compressed bytes and restore 4,082 original file occurrences totaling 203,172,940 bytes. Independent restoration checked every original byte and mode, including both failing baseline matrices. Every Git payload file was read back in full. The original source/results manifest records the first publication stage; the complete archive manifest and readback records record the finished payload transfer.
 
 The supported parent chain here consists of dense F64 clone nodes ending at a
 leaf and uses the existing bounded view geometry. Arbitrary nonleaf view parents,
