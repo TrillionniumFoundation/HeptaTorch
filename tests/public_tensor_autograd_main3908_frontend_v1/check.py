@@ -130,6 +130,7 @@ def check(args):
            and b"(2, 1, left._handle, right._handle)" in api
            and b"(2, 3, left._handle, right._handle)" in api
            and b"(3, 5, value._handle)" in api
+           and b"(3, 6, value._handle)" in api
            and b"(41, handle)" in api and b"(39, value._handle, start, amount)" in api
            and b"(4, 7, value._handle)" in api
            and b"(57, value._handle, seed, int(retain_graph))" in api
@@ -150,9 +151,9 @@ def check(args):
            "all original baseline numerical and native refusal objects unchanged")
     autograd = c.decode(c.whole(HERE / "autograd-fixtures.json")[0])
     c.need(autograd["schema"] == "heptatorch.public.tensor-autograd-fixtures.v1"
-           and len(autograd["cases"]) == 32
-           and sum(len(row["actions"]) for row in autograd["cases"]) == 408
-           and len(autograd["host_rejections"]) == 16
+           and len(autograd["cases"]) == 40
+           and sum(len(row["actions"]) for row in autograd["cases"]) == 508
+           and len(autograd["host_rejections"]) == 18
            and [action["native_status"] for row in autograd["cases"] for action in row["actions"]
                 if "native_status" in action] == [5, 2, 5, 2, 2, 10],
            "entire finite public autograd and refusal matrix")
@@ -166,8 +167,11 @@ def check(args):
     current_tree = tree
     binder = c.module(HERE / "source_lineage.py", "public_autograd3908_complete_lineage",
         contract["production_files"]["tests/public_tensor_autograd_main3908_frontend_v1/source_lineage.py"])
+    neg_guard = c.module(HERE / "neg_source.py", "public_autograd3908_complete_neg_source",
+        contract["production_files"]["tests/public_tensor_autograd_main3908_frontend_v1/neg_source.py"])
+    negation = neg_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs)
     lineage_proof = binder.bind(c, ROOT, package, contract, abi, api, spec,
-        native, source_plan, inputs)
+        native, source_plan, inputs, negation=negation)
     derivations = lineage_proof["parent"]
     integration = lineage_proof["integration"]
     historical_abi = lineage_proof["original_abi"]
@@ -176,6 +180,10 @@ def check(args):
     # source_lineage already bound each before-image to the current production file.
     api = lineage_proof["original_api"].encode("utf-8")
     tree = ast.parse(api)
+    # The new layer proved all original cases and profiles complete; replay the old
+    # historical assertions on those exact before-images, retaining each old gate.
+    autograd = c.decode(negation["complete_parent_fixture"].encode("utf-8"))
+    spec = c.decode(negation["complete_parent_profile"].encode("utf-8"))
     signed_zero = derivations["signed_zero_extension"]
     signed_zero_parent_raw = signed_zero["complete_parent_fixture"].encode("utf-8")
     signed_zero_parent = c.decode(signed_zero_parent_raw)
@@ -407,6 +415,7 @@ def check(args):
         complete_compiled_python=compiled, complete_original_dtype_files=original,
         complete_current_selected_interfaces=selected, complete_inputs=inputs,
         complete_original_lineage_and_current3908_binding=lineage_proof["admission"],
+        complete_negation_source_admission=negation["admission"],
         complete_original_numerical_Runtime_retained=True,
         source_lineage_actual_Tensor_execution=False,
         source=contract["source"], native=contract["native"], Owner=contract["Owner"],

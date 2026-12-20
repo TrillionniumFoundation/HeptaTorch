@@ -1,0 +1,2141 @@
+{
+  "schema": "heptatorch.public.neg-author-reader-spelling-repair.v1",
+  "original_complete_program": "function reviewNegationSourcePackage(data,U) {\n const N=\"tools/public_tensor_autograd_main3908_frontend_v1/\",T=\"tests/public_tensor_autograd_main3908_frontend_v1/\",R=\"tests/public_tensor_autograd_main3908_reference_v1/\",W=\".github/workflows/hia-public-tensor-autograd-main3908-frontend.yml\";\n const p=data.complete_parent_sources,o=data.complete_result,f=o.files,c=data.context,checks=[];\n function need(value,label){checks.push({ordinal:checks.length,label,pass:!!value});if(!value){const e=Error(label);e.complete_source_failure={schema:\"heptatorch.public.neg-source-review-failure.v1\",complete_checks:checks};throw e;}}\n function eq(a,b){if(Object.is(a,b))return true;if(typeof a!==typeof b||a===null||b===null)return false;if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>eq(x,b[i]));if(typeof a===\"object\"){const ka=Object.keys(a),kb=Object.keys(b);return ka.length===kb.length&&ka.every(k=>Object.hasOwn(b,k)&&eq(a[k],b[k]));}return false;}\n function id(raw){return U.identity(raw);}\n function same(a,b,label){need(eq(a,b),label);}\n function unchangedFields(before,after,except,label){same(Object.keys(after).filter(k=>!except.includes(k)),Object.keys(before).filter(k=>!except.includes(k)),label+\"/keys\");for(const k of Object.keys(before))if(!except.includes(k))same(after[k],before[k],label+\"/\"+k);}\n function inverse(before,after,edits,label){let current=before;for(const [j,e]of edits.entries()){need(Number.isSafeInteger(e.offset)&&e.offset>=0&&current.slice(e.offset,e.offset+e.before.length)===e.before,label+\"/forward-coordinate/\"+j);current=current.slice(0,e.offset)+e.after+current.slice(e.offset+e.before.length);}same(current,after,label+\"/whole-forward\");current=after;for(const [j,e]of [...edits].reverse().entries()){need(current.slice(e.offset,e.offset+e.after.length)===e.after,label+\"/reverse-coordinate/\"+j);current=current.slice(0,e.offset)+e.before+current.slice(e.offset+e.after.length);}same(current,before,label+\"/whole-reverse\");}\n function methodMap(raw,name){const start=raw.indexOf(\"class \"+name+\":\");need(start>=0,\"class/\"+name);let end=raw.indexOf(\"\\nclass \",start+1);if(end<0)end=raw.length;const part=raw.slice(start,end),lines=part.split(\"\\n\"),out={},seen={};for(let i=0;i<lines.length;i++){const m=/^    def ([A-Za-z0-9_]+)\\(/.exec(lines[i]);if(!m)continue;let j=i+1;for(;j<lines.length;j++){if(lines[j].trim()===\"\"||lines[j].trimStart().startsWith(\"#\"))continue;const spaces=lines[j].match(/^ */)[0].length;if(spaces<=4)break;}const ordinal=seen[m[1]]||0;seen[m[1]]=ordinal+1;out[m[1]]=(out[m[1]]||[]);out[m[1]].push(lines.slice(i,j).join(\"\\n\").trimEnd());}return out;}\n function topDef(raw,name){const token=\"def \"+name+\"(\",at=raw.indexOf(token);need(at>=0&&raw.indexOf(token,at+token.length)<0,\"one-top-definition/\"+name);const tail=raw.slice(at);const end=tail.slice(1).search(/\\n(?=def |class |if __name__)/);return(end<0?tail:tail.slice(0,end+1)).trimEnd();}\n need(o.status===\"PASS_COMPLETE_NEG_SOURCE_DERIVATION_ONLY\",\"source-only generation status\");\n need(Object.keys(f).length===23&&Object.keys(p).length===21&&Object.keys(o.complete_file_derivations).length===21,\"23 outputs/21 complete beforeimages\");\n const prodByPath=Object.fromEntries(data.production_roster.files.map(x=>[x.path,x]));\n let editCount=0;\n for(const[path,raw]of Object.entries(f)){\n  const row=prodByPath[path];need(row&&row.bytes===id(raw).bytes&&row.sha256===id(raw).sha256,\"whole-production/\"+path);\n  if(path in p){const d=o.complete_file_derivations[path];same(d.parent_identity,id(p[path]),\"before-identity/\"+path);same(d.current_identity,id(raw),\"after-identity/\"+path);inverse(p[path],raw,d.complete_edits,\"complete-edits/\"+path);editCount+=d.complete_edits.length;}\n  else need([N+\"neg-extension.json\",T+\"neg_source.py\"].includes(path),\"only-two-new-sources/\"+path);\n }\n need(editCount===53,\"exact53 sequential source edits\");\n const oldAPI=p[N+\"package/heptatorch/tensors.py\"],api=f[N+\"package/heptatorch/tensors.py\"];\n const originalMethodCounts={};\n for(const name of [\"Tensor\",\"Runtime\"]){\n  const before=methodMap(oldAPI,name),after=methodMap(api,name);\n  for(const [key,bodies]of Object.entries(before))same(after[key],bodies,\"all-original-methods/\"+name+\"/\"+key);\n  const expected=name===\"Tensor\"?[\"__neg__\",\"neg\"]:[\"_neg\"];\n  same(Object.keys(after).filter(k=>!(k in before)).sort(),expected,\"only-added-methods/\"+name);\n  originalMethodCounts[name]=Object.values(before).reduce((n,a)=>n+a.length,0);\n }\n const tm=methodMap(api,\"Tensor\"),rm=methodMap(api,\"Runtime\");\n need(tm.neg[0].endsWith(\"return self._live()._neg(self)\")&&tm.__neg__[0].endsWith(\"return self.neg()\"),\"method/operator share live-owner path\");\n const required=['with self._lock:','self._check_open()','self._drain_locked()','self._require_tensor(value)','record, = self._exchange_locked([(3, 6, value._handle)])','result = self._adopt_locked(record)','self._metadata_locked(result)','return result','except BaseException as primary:','result.close()','primary.add_note('];\n let at=-1;for(const item of required){const next=rm._neg[0].indexOf(item,at+1);need(next>at,\"new-native-operation-order/\"+item);at=next;}\n need(!rm._neg[0].includes(\"_matmul_operand\")&&!rm._neg[0].includes(\"_grad_acquires\")&&!rm._neg[0].includes(\"retain_grad\")&&!rm._neg[0].includes(\"_cache\"),\"no new cache/ownership eligibility mutation\");\n const spec=JSON.parse(f[N+\"package/heptatorch/profiles/tensor_f32_autograd_main3908_v1.json\"]),oldSpec=JSON.parse(p[N+\"package/heptatorch/profiles/tensor_f32_autograd_main3908_v1.json\"]);\n unchangedFields(oldSpec,spec,[\"domain\",\"autograd_contract\",\"negation_extension\"],\"profile\");\n unchangedFields(oldSpec.domain,spec.domain,[\"neg\"],\"profile/domain\");\n unchangedFields(oldSpec.autograd_contract,spec.autograd_contract,[\"ordinary_operations\",\"created_node_operations\",\"metadata_dtype_origin\"],\"profile/autograd\");\n same(spec.autograd_contract.created_node_operations,[...oldSpec.autograd_contract.created_node_operations,6],\"only new graphkind6\");\n same(spec.autograd_contract.ordinary_operations,[...oldSpec.autograd_contract.ordinary_operations,\"neg\"],\"only new ordinary neg operator\");\n need(spec.negation_extension.first_order_only===true&&spec.autograd_contract.higher_order_autograd===false,\"no higher-order qualification\");\n need(spec.negation_extension.neg_results_not_matmul_operands&&spec.negation_extension.neg_results_not_new_retain_grad_targets,\"neg output eligibility stays closed\");\n const fxRaw=f[T+\"autograd-fixtures.json\"],fx=JSON.parse(fxRaw),oldFx=JSON.parse(p[T+\"autograd-fixtures.json\"]);\n same(f[R+\"fixtures.json\"],fxRaw,\"whole native/reference fixture exactly identical\");\n need(oldFx.cases.length===32&&fx.cases.length===40,\"original32 and new8\");\n for(let i=0;i<32;i++)same(fx.cases[i],oldFx.cases[i],\"complete-old-case/\"+i);\n same(fx.host_rejections.slice(0,16),oldFx.host_rejections,\"all16 old host boundaries\");\n unchangedFields(oldFx,fx,[\"cases\",\"host_rejections\",\"negation_extension\"],\"fixture-metadata\");\n same(fx.host_rejections.slice(16).map(x=>x.name),[\"closed_neg_method\",\"closed_neg_operator\"],\"two closed interfaces\");\n need(fx.cases.reduce((n,x)=>n+x.actions.length,0)===508&&fx.host_rejections.length===18,\"40/508/18 population\");\n need(fx.cases.reduce((n,x)=>n+x.actions.filter(a=>a.expected!==undefined&&a.expected!==null).length,0)+2===277,\"275 action captures plus2 original returned-lifetime captures\");\n same(fx.cases.flatMap(x=>x.actions.filter(a=>\"native_status\"in a).map(a=>a.native_status)),[5,2,5,2,2,10],\"six complete native refusals unchanged\");\n const added=fx.cases.slice(32),addedActions=added.flatMap(x=>x.actions);\n need(addedActions.length===100&&addedActions.filter(a=>a.expected!=null).length===57,\"new100 actions/57 captures\");\n need(addedActions.some(a=>a.op===\"backward\"&&a.seed)&&addedActions.some(a=>a.op===\"retain_grad\")&&addedActions.some(a=>a.op===\"clear_grad\"),\"explicit seed/retain/clear actually present\");\n const neg=addedActions.filter(a=>a.op===\"neg\");need(neg.length===12&&new Set(neg.map(a=>a.method)).size===2,\"all12 real neg operations use both APIs\");\n const ranks=[...new Set(neg.map(a=>a.expected.shape.length))].sort();same(ranks,[0,1,2,3,4],\"new neg ranks0..4\");\n need(addedActions.some(a=>a.values&&a.values.some(v=>Object.is(v,-0)))&&fxRaw.includes(\"-0.0\"),\"negativezero input preserved in full JSON source\");\n const baseline=JSON.parse(c.baseline);need(baseline.cases.length===8,\"whole original8 baseline retained\");\n const extension=JSON.parse(f[N+\"neg-extension.json\"]);\n same(extension.baseline_fixture_identity,id(c.baseline),\"whole baseline pin\");\n same(extension.complete_parent_API,oldAPI,\"extension complete parent API\");\n same(extension.complete_parent_profile,p[N+\"package/heptatorch/profiles/tensor_f32_autograd_main3908_v1.json\"],\"extension complete parent profile\");\n same(extension.complete_parent_fixture,p[T+\"autograd-fixtures.json\"],\"extension complete parent fixture\");\n same(extension.current_API_identity,id(api),\"extension actual API pin\");same(extension.current_profile_identity,id(f[N+\"package/heptatorch/profiles/tensor_f32_autograd_main3908_v1.json\"]),\"extension actual profile pin\");same(extension.current_fixture_identity,id(fxRaw),\"extension actual fixture pin\");\n const h=extension.complete_current_HIA_source,abi=JSON.parse(c.current_ABI),plan=JSON.parse(c.plan);\n same(h.source,plan.source,\"HIA source/wholeplan\");same(h.source,abi.source,\"HIA source/originalABI\");same(h.source_plan,id(c.plan),\"whole original64 plan pin\");\n need(plan.units_planned===64&&plan.total_call_sites===43583&&plan.predicted_external_call_sites===32732,\"original64/43583/32732 boundaries\");\n const planRows=Object.fromEntries(plan.unit_roster.map(x=>[\"tools/current_runtime/main3884_call_forwarders_source_v1/\"+x.path,x]));\n for(const item of h.complete_module_origins){need(typeof c.modules[item.path]===\"string\",\"complete original module/\"+item.path);same(id(c.modules[item.path]),{bytes:item.bytes,sha256:item.sha256},\"whole modulepin/\"+item.path);same(planRows[item.path].source,id(c.modules[item.path]),\"original plan row/\"+item.path);}\n need(h.complete_module_origins.length===12,\"12 full source modules\");\n const bodies=[...h.complete_selected_route_bodies,...h.complete_additional_bodies],map=Object.fromEntries(bodies.map(r=>[r.name,r])),oldMap=Object.fromEntries(abi.complete_selected_functions.map(r=>[r.name,r]));\n need(bodies.length===35&&Object.keys(map).length===35&&h.complete_additional_bodies.length===9,\"35 exact bodies/9 supplementary sources\");\n for(const row of bodies){const module=c.modules[row.module];need(row.offset>=0&&module.slice(row.offset,row.offset+row.bytes)===row.body,\"complete original body offset/\"+row.name);same(id(row.body),{bytes:row.bytes,sha256:row.sha256},\"complete body SHA/\"+row.name);same([...new Set([...row.body.matchAll(/\\{\"function\":\"([A-Za-z0-9_]+)\"\\}/g)].map(x=>x[1]))],row.callees,\"complete actual callees/\"+row.name);need(row.body.startsWith(\"fn \"+row.name+\"(\")&&row.body.endsWith(\"end\\n\"),\"complete named body/\"+row.name);if(row.name in oldMap)same(row,oldMap[row.name],\"whole selected221 row/\"+row.name);}\n for(const[a,b]of h.complete_direct_edges)need(map[a]&&map[b]&&map[a].callees.includes(b),\"actual-source-edge/\"+a+\"/\"+b);\n need(h.complete_forward_route.length===22&&h.complete_forward_route[20]===\"trans64_2448_previous_unary\"&&h.complete_forward_route[21]===\"native_f32_negative_preserve\",\"actual F32 forward not fallback unary\");\n for(let i=1;i<h.complete_forward_route.length;i++)need(h.complete_direct_edges.some(([a,b])=>a===h.complete_forward_route[i-1]&&b===h.complete_forward_route[i]),\"whole-forward-route/\"+i);\n need(map.native_f32_negative_preserve.body.includes(\"value:u64 = bit.xor(word,negative_sign_mask)\")&&map.back_unary.body.includes('v99:u64 = call(v96) {\"function\":\"negf\"}')&&map.back_unary.body.includes(\"v100:u64 = select(v98,v99,v96)\"),\"forward and backward use original exact sign-bit operations\");\n same([...new Set(bodies.flatMap(r=>r.callees).filter(n=>!(n in map)))].sort(),h.direct_successors_not_expanded,\"all129 unexpanded direct successors named\");\n need(h.direct_successors_not_expanded.length===129&&!h.complete_transitive_closure_reproved&&!h.original_HIA_modified,\"limited selection not whole closure or HIA mutation\");\n const bc=JSON.parse(p[N+\"contract.json\"]),ac=JSON.parse(f[N+\"contract.json\"]);\n const allowed=[\"production_files\",\"installed_package\",\"autograd_fixture\",\"reference_contract\",\"source_derivations\",\"planned_finite_application\",\"planned_reference\",\"canonical_publication_scope\",\"negation_extension\"];\n unchangedFields(bc,ac,allowed,\"complete-contract\");\n same(ac.source,h.source,\"contract original source\");same(ac.native,h.native,\"contract original image\");same(ac.Owner,h.Owner,\"contract original Owner\");\n for(const[path,pin]of Object.entries(ac.production_files)){if(path in f)same(pin,id(f[path]),\"current contract/source/\"+path);else same(pin,bc.production_files[path],\"unchanged contract/source/\"+path);}\n same(Object.keys(ac.production_files).filter(k=>!(k in bc.production_files)),[N+\"neg-extension.json\",T+\"neg_source.py\"],\"only two new contract paths\");\n for(const[rel,pin]of Object.entries(ac.installed_package)){const path=N+\"package/\"+rel;if(path in f)same(pin,id(f[path]),\"installed exact source/\"+rel);else same(pin,bc.installed_package[rel],\"all unchanged installed helpers/\"+rel);}\n need(Object.keys(ac.installed_package).length===11&&Object.keys(ac.production_files).length===44,\"complete11 installed helpers/44 source files\");\n same(ac.autograd_fixture,id(fxRaw),\"contract current fixture\");same(ac.reference_contract,id(f[R+\"source-contract.json\"]),\"contract current reference\");same(ac.source_derivations,id(f[N+\"source-derivations.json\"]),\"contract whole derivations\");\n const br=JSON.parse(p[R+\"source-contract.json\"]),ar=JSON.parse(f[R+\"source-contract.json\"]);\n unchangedFields(br,ar,[\"fixture\",\"complete_reference_files\",\"finite_population\",\"negation_extension\"],\"reference-contract\");\n same(ar.fixture,id(fxRaw),\"reference same exact full fixture\");for(const[path,pin]of Object.entries(ar.complete_reference_files))same(pin,id(f[path]),\"all complete reference sources/\"+path);\n const commonId=id(f[R+\"common.py\"]);for(const name of [\"reference.py\",\"read.py\",\"run.py\"]){need(f[R+name].includes(commonId.sha256)&&!f[R+name].includes(id(p[R+\"common.py\"]).sha256),\"all3 exact reference importer hashes/\"+name);}\n for(const path of [T+\"observe.py\",R+\"reference.py\"]){need(f[path].includes('elif op == \"neg\":')&&f[path].includes(\"else objects[action[\\\"input\\\"]].neg())\")&&f[path].includes('-objects[action[\"input\"]]'),\"actual native/reference method and operator/\"+path);}\n need(f[T+\"readback.py\"].includes('cursor.take((3, 6, roles[action[\"input\"]]), label)')&&f[T+\"readback.py\"].includes('cursor.query(handle, action[\"expected\"], label + \"/neg-metadata\")'),\"pure wire exact request/result/metadata\");\n const gp=p[T+\"getw_source_controls.py\"],gn=f[T+\"getw_source_controls.py\"];\n need(o.complete_file_derivations[T+\"getw_source_controls.py\"].complete_edits.length===3,\"only3 necessary getw consumer edits\");\n for(const literal of ['len(old_rows) == 204 and len(new_rows) == 221','sum(len(item[\"replacements\"]) for item in inverse) == 325','\"all326 exact substitutions reach unchanged getw\"','before_input = c.identity(c.canonical(inputs))','c.recheck(inputs)'])need(gp.includes(literal)&&gn.includes(literal),\"original getw-control predicate/\"+literal);\n same([...gp.matchAll(/(?:reject|controls\\.append)\\((?:\"|dict\\(name=\")([^\"]+)/g)].map(m=>m[1]),[...gn.matchAll(/(?:reject|controls\\.append)\\((?:\"|dict\\(name=\")([^\"]+)/g)].map(m=>m[1]),\"all original control names and order\");\n need((gn.match(/negation=negation/g)||[]).length===2&&gn.includes('neg_guard.bind(c, ROOT, native, package, contract, abi, api, spec, {}, inputs)'),\"full source admission before both positive and325-site bind\");\n const bl=p[T+\"source_lineage.py\"],al=f[T+\"source_lineage.py\"];\n for(const name of [\"getw_definition\",\"verify_getw_providers\",\"bind_getw_providers\"])same(topDef(al,name),topDef(bl,name),\"entire unchanged getw helper/\"+name);\n need(al.includes(\"native, source_plan, inputs, *, negation=None\")&&al.includes('current_api = negation[\"complete_parent_API\"].encode(\"utf-8\")')&&al.includes('current_profile = negation[\"complete_parent_profile\"].encode(\"utf-8\")'),\"explicit complete verified beforeimage bridge\");\n need(f[T+\"check.py\"].indexOf(\"negation = neg_guard.bind\")<f[T+\"check.py\"].indexOf(\"lineage_proof = binder.bind\")&&f[T+\"check.py\"].includes(\"native, source_plan, inputs, negation=negation)\"),\"main source checker uses same verified bridge\");\n const ol=JSON.parse(p[N+\"source-derivations.json\"]),nl=JSON.parse(f[N+\"source-derivations.json\"]);\n unchangedFields(ol,nl,[\"current3908_integration\",\"negation_extension\"],\"source-history\");\n unchangedFields(ol.current3908_integration,nl.current3908_integration,[\"complete_file_rebindings\"],\"source-current-integration\");\n const orows=ol.current3908_integration.complete_file_rebindings,nrows=nl.current3908_integration.complete_file_rebindings;same(Object.keys(nrows),Object.keys(orows),\"all21 original derivation keys\");\n let changed=0;for(const[key,before]of Object.entries(orows)){const after=nrows[key];unchangedFields(before,after,[\"complete_current\",\"current_identity\",\"complete_edits\"],\"complete-lineage/\"+key);same(after.complete_edits.slice(0,before.complete_edits.length),before.complete_edits,\"all original exact edits/\"+key);const extra=after.complete_edits.slice(before.complete_edits.length);if(extra.length){changed++;same(extra,o.complete_file_derivations[before.path].complete_edits,\"only actual source delta appended/\"+key);same(after.complete_current,f[before.path],\"whole lineage current source/\"+key);}else same(after,before,\"whole untouched history/\"+key);same(after.current_identity,id(after.complete_current),\"whole history identity/\"+key);inverse(after.complete_parent,after.complete_current,after.complete_edits,\"entire historical two-stage inverse/\"+key);}\n need(changed===12&&o.changed_history_rows===12,\"exact12 extended histories/all21 kept\");\n const bp=JSON.parse(p[N+\"package-contract.json\"]),ap=JSON.parse(f[N+\"package-contract.json\"]);unchangedFields(bp,ap,[\"installed_package\",\"planned_captures_per_image\",\"planned_total_cases\",\"planned_total_actions\",\"application_gate_status\",\"negation_extension\"],\"package-contract\");\n same(ap.installed_package,ac.installed_package,\"installed package contract all11 pins\");\n need(ap.planned_total_cases===40&&ap.planned_total_actions===508&&ap.planned_captures_per_image===277,\"package full planned population\");\n const wbefore=p[W],wafter=f[W],wd=o.complete_file_derivations[W];need(wd.complete_edits.length===1,\"one whole workflow pin-dictionary edit\");\n const allPins=raw=>[...raw.matchAll(/^\\s*pins = (\\{.*\\})$/gm)].map(m=>JSON.parse(m[1]));\n const wpb=allPins(wbefore),wpa=allPins(wafter);need(wpb.length===3&&wpa.length===3,\"three complete workflow source dictionaries\");\n const ix=wpb.findIndex(x=>N+\"contract.json\"in x);need(ix>=0,\"one correct frontend pins dictionary\");for(let i=0;i<3;i++){if(i!==ix)same(wpa[i],wpb[i],\"all other whole WF pin dictionaries/\"+i);}\n for(const[path,pin]of Object.entries(wpa[ix])){if(path in f)same(pin,id(f[path]),\"workflow current pin/\"+path);else same(pin,wpb[ix][path],\"workflow unchanged prerequisite/\"+path);}\n for(const path of Object.keys(wpb[ix]))need(path in wpa[ix],\"no dropped workflow input/\"+path);\n same(wafter.match(/^      - .+$/gm),wbefore.match(/^      - .+$/gm),\"all52 original step labels/order\");\n need((wafter.match(/^      - /gm)||[]).length===52,\"exact52 workflow steps\");\n need(wafter.replace(wd.complete_edits[0].after,wd.complete_edits[0].before)===wbefore,\"all full52 workflow blocks unchanged outside exact current pin dictionary\");\n const names=added.map(x=>x.name);\n return{schema:\"heptatorch.public.tensor-neg-complete-source-review.v1\",status:\"PASS_COMPLETE_NEG_SOURCE_AND_EXACT_HISTORY_ONLY\",\n counts:{checks:checks.length,production_files:23,new_files:2,complete_beforeimages:21,sequential_edits:53,old_history_rows:21,extended_history_rows:12,original_methods:originalMethodCounts,original_cases:32,appended_cases:8,cases_per_side:40,actions_per_side:508,captures_per_side:277,baseline_cases_per_side:8,host_boundaries_per_side:18,native_refusals_per_side:6,original_workflow_steps:52,installed_files:11,current_production_pins:44,HIA_bodies:35,HIA_modules:12,HIA_edges:h.complete_direct_edges.length,unexpanded_direct_successors:129},\n complete_added_case_names:names,complete_original_module_bindings:h.complete_module_origins,complete_production_identities:Object.entries(f).map(([path,raw])=>({path,...id(raw)})),complete_check_results:checks,\n exact_integration_ledger_identity:id(JSON.stringify(o.complete_file_derivations,null,2)+\"\\n\"),\n original_failed_getw_source_run_reclassified:false,prior22file_candidate_superseded:true,\n HIA_or_Owner_changed:false,Python_executed:false,native_executed:false,Torch_executed:false,actual_signed_zero_reference_pass_claimed:false,numeric_qualified:false,higher_order_autograd_claimed:false,full_frontend_qualified:false,refs_written:false};\n}",
+  "complete_original_failure": {
+    "error": "Error: explicit seed/retain/clear actually present",
+    "stack": "Error: explicit seed/retain/clear actually present\n    at need (eval at <anonymous> (exec_main.mjs:5:18), <anonymous>:6:104)\n    at reviewNegationSourcePackage (eval at <anonymous> (exec_main.mjs:5:18), <anonymous>:58:2)\n    at exec_main.mjs:5:84",
+    "complete_failure": {
+      "schema": "heptatorch.public.neg-source-review-failure.v1",
+      "complete_checks": [
+        {
+          "ordinal": 0,
+          "label": "source-only generation status",
+          "pass": true
+        },
+        {
+          "ordinal": 1,
+          "label": "23 outputs/21 complete beforeimages",
+          "pass": true
+        },
+        {
+          "ordinal": 2,
+          "label": "whole-production/tests/public_tensor_autograd_main3908_frontend_v1/observe.py",
+          "pass": true
+        },
+        {
+          "ordinal": 3,
+          "label": "before-identity/tests/public_tensor_autograd_main3908_frontend_v1/observe.py",
+          "pass": true
+        },
+        {
+          "ordinal": 4,
+          "label": "after-identity/tests/public_tensor_autograd_main3908_frontend_v1/observe.py",
+          "pass": true
+        },
+        {
+          "ordinal": 5,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/observe.py/forward-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 6,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/observe.py/forward-coordinate/1",
+          "pass": true
+        },
+        {
+          "ordinal": 7,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/observe.py/whole-forward",
+          "pass": true
+        },
+        {
+          "ordinal": 8,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/observe.py/reverse-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 9,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/observe.py/reverse-coordinate/1",
+          "pass": true
+        },
+        {
+          "ordinal": 10,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/observe.py/whole-reverse",
+          "pass": true
+        },
+        {
+          "ordinal": 11,
+          "label": "whole-production/tests/public_tensor_autograd_main3908_frontend_v1/readback.py",
+          "pass": true
+        },
+        {
+          "ordinal": 12,
+          "label": "before-identity/tests/public_tensor_autograd_main3908_frontend_v1/readback.py",
+          "pass": true
+        },
+        {
+          "ordinal": 13,
+          "label": "after-identity/tests/public_tensor_autograd_main3908_frontend_v1/readback.py",
+          "pass": true
+        },
+        {
+          "ordinal": 14,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/readback.py/forward-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 15,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/readback.py/forward-coordinate/1",
+          "pass": true
+        },
+        {
+          "ordinal": 16,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/readback.py/forward-coordinate/2",
+          "pass": true
+        },
+        {
+          "ordinal": 17,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/readback.py/forward-coordinate/3",
+          "pass": true
+        },
+        {
+          "ordinal": 18,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/readback.py/forward-coordinate/4",
+          "pass": true
+        },
+        {
+          "ordinal": 19,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/readback.py/forward-coordinate/5",
+          "pass": true
+        },
+        {
+          "ordinal": 20,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/readback.py/whole-forward",
+          "pass": true
+        },
+        {
+          "ordinal": 21,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/readback.py/reverse-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 22,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/readback.py/reverse-coordinate/1",
+          "pass": true
+        },
+        {
+          "ordinal": 23,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/readback.py/reverse-coordinate/2",
+          "pass": true
+        },
+        {
+          "ordinal": 24,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/readback.py/reverse-coordinate/3",
+          "pass": true
+        },
+        {
+          "ordinal": 25,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/readback.py/reverse-coordinate/4",
+          "pass": true
+        },
+        {
+          "ordinal": 26,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/readback.py/reverse-coordinate/5",
+          "pass": true
+        },
+        {
+          "ordinal": 27,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/readback.py/whole-reverse",
+          "pass": true
+        },
+        {
+          "ordinal": 28,
+          "label": "whole-production/tests/public_tensor_autograd_main3908_reference_v1/common.py",
+          "pass": true
+        },
+        {
+          "ordinal": 29,
+          "label": "before-identity/tests/public_tensor_autograd_main3908_reference_v1/common.py",
+          "pass": true
+        },
+        {
+          "ordinal": 30,
+          "label": "after-identity/tests/public_tensor_autograd_main3908_reference_v1/common.py",
+          "pass": true
+        },
+        {
+          "ordinal": 31,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/common.py/forward-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 32,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/common.py/forward-coordinate/1",
+          "pass": true
+        },
+        {
+          "ordinal": 33,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/common.py/whole-forward",
+          "pass": true
+        },
+        {
+          "ordinal": 34,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/common.py/reverse-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 35,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/common.py/reverse-coordinate/1",
+          "pass": true
+        },
+        {
+          "ordinal": 36,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/common.py/whole-reverse",
+          "pass": true
+        },
+        {
+          "ordinal": 37,
+          "label": "whole-production/tests/public_tensor_autograd_main3908_reference_v1/reference.py",
+          "pass": true
+        },
+        {
+          "ordinal": 38,
+          "label": "before-identity/tests/public_tensor_autograd_main3908_reference_v1/reference.py",
+          "pass": true
+        },
+        {
+          "ordinal": 39,
+          "label": "after-identity/tests/public_tensor_autograd_main3908_reference_v1/reference.py",
+          "pass": true
+        },
+        {
+          "ordinal": 40,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/reference.py/forward-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 41,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/reference.py/forward-coordinate/1",
+          "pass": true
+        },
+        {
+          "ordinal": 42,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/reference.py/forward-coordinate/2",
+          "pass": true
+        },
+        {
+          "ordinal": 43,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/reference.py/forward-coordinate/3",
+          "pass": true
+        },
+        {
+          "ordinal": 44,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/reference.py/forward-coordinate/4",
+          "pass": true
+        },
+        {
+          "ordinal": 45,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/reference.py/whole-forward",
+          "pass": true
+        },
+        {
+          "ordinal": 46,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/reference.py/reverse-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 47,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/reference.py/reverse-coordinate/1",
+          "pass": true
+        },
+        {
+          "ordinal": 48,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/reference.py/reverse-coordinate/2",
+          "pass": true
+        },
+        {
+          "ordinal": 49,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/reference.py/reverse-coordinate/3",
+          "pass": true
+        },
+        {
+          "ordinal": 50,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/reference.py/reverse-coordinate/4",
+          "pass": true
+        },
+        {
+          "ordinal": 51,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/reference.py/whole-reverse",
+          "pass": true
+        },
+        {
+          "ordinal": 52,
+          "label": "whole-production/tests/public_tensor_autograd_main3908_reference_v1/read.py",
+          "pass": true
+        },
+        {
+          "ordinal": 53,
+          "label": "before-identity/tests/public_tensor_autograd_main3908_reference_v1/read.py",
+          "pass": true
+        },
+        {
+          "ordinal": 54,
+          "label": "after-identity/tests/public_tensor_autograd_main3908_reference_v1/read.py",
+          "pass": true
+        },
+        {
+          "ordinal": 55,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/read.py/forward-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 56,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/read.py/forward-coordinate/1",
+          "pass": true
+        },
+        {
+          "ordinal": 57,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/read.py/forward-coordinate/2",
+          "pass": true
+        },
+        {
+          "ordinal": 58,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/read.py/forward-coordinate/3",
+          "pass": true
+        },
+        {
+          "ordinal": 59,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/read.py/forward-coordinate/4",
+          "pass": true
+        },
+        {
+          "ordinal": 60,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/read.py/forward-coordinate/5",
+          "pass": true
+        },
+        {
+          "ordinal": 61,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/read.py/whole-forward",
+          "pass": true
+        },
+        {
+          "ordinal": 62,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/read.py/reverse-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 63,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/read.py/reverse-coordinate/1",
+          "pass": true
+        },
+        {
+          "ordinal": 64,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/read.py/reverse-coordinate/2",
+          "pass": true
+        },
+        {
+          "ordinal": 65,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/read.py/reverse-coordinate/3",
+          "pass": true
+        },
+        {
+          "ordinal": 66,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/read.py/reverse-coordinate/4",
+          "pass": true
+        },
+        {
+          "ordinal": 67,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/read.py/reverse-coordinate/5",
+          "pass": true
+        },
+        {
+          "ordinal": 68,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/read.py/whole-reverse",
+          "pass": true
+        },
+        {
+          "ordinal": 69,
+          "label": "whole-production/tests/public_tensor_autograd_main3908_reference_v1/run.py",
+          "pass": true
+        },
+        {
+          "ordinal": 70,
+          "label": "before-identity/tests/public_tensor_autograd_main3908_reference_v1/run.py",
+          "pass": true
+        },
+        {
+          "ordinal": 71,
+          "label": "after-identity/tests/public_tensor_autograd_main3908_reference_v1/run.py",
+          "pass": true
+        },
+        {
+          "ordinal": 72,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/run.py/forward-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 73,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/run.py/whole-forward",
+          "pass": true
+        },
+        {
+          "ordinal": 74,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/run.py/reverse-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 75,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/run.py/whole-reverse",
+          "pass": true
+        },
+        {
+          "ordinal": 76,
+          "label": "whole-production/tests/public_tensor_autograd_main3908_frontend_v1/qualify.py",
+          "pass": true
+        },
+        {
+          "ordinal": 77,
+          "label": "before-identity/tests/public_tensor_autograd_main3908_frontend_v1/qualify.py",
+          "pass": true
+        },
+        {
+          "ordinal": 78,
+          "label": "after-identity/tests/public_tensor_autograd_main3908_frontend_v1/qualify.py",
+          "pass": true
+        },
+        {
+          "ordinal": 79,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/qualify.py/forward-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 80,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/qualify.py/forward-coordinate/1",
+          "pass": true
+        },
+        {
+          "ordinal": 81,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/qualify.py/forward-coordinate/2",
+          "pass": true
+        },
+        {
+          "ordinal": 82,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/qualify.py/forward-coordinate/3",
+          "pass": true
+        },
+        {
+          "ordinal": 83,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/qualify.py/forward-coordinate/4",
+          "pass": true
+        },
+        {
+          "ordinal": 84,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/qualify.py/forward-coordinate/5",
+          "pass": true
+        },
+        {
+          "ordinal": 85,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/qualify.py/whole-forward",
+          "pass": true
+        },
+        {
+          "ordinal": 86,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/qualify.py/reverse-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 87,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/qualify.py/reverse-coordinate/1",
+          "pass": true
+        },
+        {
+          "ordinal": 88,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/qualify.py/reverse-coordinate/2",
+          "pass": true
+        },
+        {
+          "ordinal": 89,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/qualify.py/reverse-coordinate/3",
+          "pass": true
+        },
+        {
+          "ordinal": 90,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/qualify.py/reverse-coordinate/4",
+          "pass": true
+        },
+        {
+          "ordinal": 91,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/qualify.py/reverse-coordinate/5",
+          "pass": true
+        },
+        {
+          "ordinal": 92,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/qualify.py/whole-reverse",
+          "pass": true
+        },
+        {
+          "ordinal": 93,
+          "label": "whole-production/tools/public_tensor_autograd_main3908_frontend_v1/package/heptatorch/tensors.py",
+          "pass": true
+        },
+        {
+          "ordinal": 94,
+          "label": "before-identity/tools/public_tensor_autograd_main3908_frontend_v1/package/heptatorch/tensors.py",
+          "pass": true
+        },
+        {
+          "ordinal": 95,
+          "label": "after-identity/tools/public_tensor_autograd_main3908_frontend_v1/package/heptatorch/tensors.py",
+          "pass": true
+        },
+        {
+          "ordinal": 96,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/package/heptatorch/tensors.py/forward-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 97,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/package/heptatorch/tensors.py/forward-coordinate/1",
+          "pass": true
+        },
+        {
+          "ordinal": 98,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/package/heptatorch/tensors.py/forward-coordinate/2",
+          "pass": true
+        },
+        {
+          "ordinal": 99,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/package/heptatorch/tensors.py/forward-coordinate/3",
+          "pass": true
+        },
+        {
+          "ordinal": 100,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/package/heptatorch/tensors.py/forward-coordinate/4",
+          "pass": true
+        },
+        {
+          "ordinal": 101,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/package/heptatorch/tensors.py/whole-forward",
+          "pass": true
+        },
+        {
+          "ordinal": 102,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/package/heptatorch/tensors.py/reverse-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 103,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/package/heptatorch/tensors.py/reverse-coordinate/1",
+          "pass": true
+        },
+        {
+          "ordinal": 104,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/package/heptatorch/tensors.py/reverse-coordinate/2",
+          "pass": true
+        },
+        {
+          "ordinal": 105,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/package/heptatorch/tensors.py/reverse-coordinate/3",
+          "pass": true
+        },
+        {
+          "ordinal": 106,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/package/heptatorch/tensors.py/reverse-coordinate/4",
+          "pass": true
+        },
+        {
+          "ordinal": 107,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/package/heptatorch/tensors.py/whole-reverse",
+          "pass": true
+        },
+        {
+          "ordinal": 108,
+          "label": "whole-production/tools/public_tensor_autograd_main3908_frontend_v1/package/heptatorch/profiles/tensor_f32_autograd_main3908_v1.json",
+          "pass": true
+        },
+        {
+          "ordinal": 109,
+          "label": "before-identity/tools/public_tensor_autograd_main3908_frontend_v1/package/heptatorch/profiles/tensor_f32_autograd_main3908_v1.json",
+          "pass": true
+        },
+        {
+          "ordinal": 110,
+          "label": "after-identity/tools/public_tensor_autograd_main3908_frontend_v1/package/heptatorch/profiles/tensor_f32_autograd_main3908_v1.json",
+          "pass": true
+        },
+        {
+          "ordinal": 111,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/package/heptatorch/profiles/tensor_f32_autograd_main3908_v1.json/forward-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 112,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/package/heptatorch/profiles/tensor_f32_autograd_main3908_v1.json/whole-forward",
+          "pass": true
+        },
+        {
+          "ordinal": 113,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/package/heptatorch/profiles/tensor_f32_autograd_main3908_v1.json/reverse-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 114,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/package/heptatorch/profiles/tensor_f32_autograd_main3908_v1.json/whole-reverse",
+          "pass": true
+        },
+        {
+          "ordinal": 115,
+          "label": "whole-production/tests/public_tensor_autograd_main3908_frontend_v1/autograd-fixtures.json",
+          "pass": true
+        },
+        {
+          "ordinal": 116,
+          "label": "before-identity/tests/public_tensor_autograd_main3908_frontend_v1/autograd-fixtures.json",
+          "pass": true
+        },
+        {
+          "ordinal": 117,
+          "label": "after-identity/tests/public_tensor_autograd_main3908_frontend_v1/autograd-fixtures.json",
+          "pass": true
+        },
+        {
+          "ordinal": 118,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/autograd-fixtures.json/forward-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 119,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/autograd-fixtures.json/whole-forward",
+          "pass": true
+        },
+        {
+          "ordinal": 120,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/autograd-fixtures.json/reverse-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 121,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/autograd-fixtures.json/whole-reverse",
+          "pass": true
+        },
+        {
+          "ordinal": 122,
+          "label": "whole-production/tests/public_tensor_autograd_main3908_reference_v1/fixtures.json",
+          "pass": true
+        },
+        {
+          "ordinal": 123,
+          "label": "before-identity/tests/public_tensor_autograd_main3908_reference_v1/fixtures.json",
+          "pass": true
+        },
+        {
+          "ordinal": 124,
+          "label": "after-identity/tests/public_tensor_autograd_main3908_reference_v1/fixtures.json",
+          "pass": true
+        },
+        {
+          "ordinal": 125,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/fixtures.json/forward-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 126,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/fixtures.json/whole-forward",
+          "pass": true
+        },
+        {
+          "ordinal": 127,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/fixtures.json/reverse-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 128,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/fixtures.json/whole-reverse",
+          "pass": true
+        },
+        {
+          "ordinal": 129,
+          "label": "whole-production/tools/public_tensor_autograd_main3908_frontend_v1/neg-extension.json",
+          "pass": true
+        },
+        {
+          "ordinal": 130,
+          "label": "only-two-new-sources/tools/public_tensor_autograd_main3908_frontend_v1/neg-extension.json",
+          "pass": true
+        },
+        {
+          "ordinal": 131,
+          "label": "whole-production/tests/public_tensor_autograd_main3908_frontend_v1/neg_source.py",
+          "pass": true
+        },
+        {
+          "ordinal": 132,
+          "label": "only-two-new-sources/tests/public_tensor_autograd_main3908_frontend_v1/neg_source.py",
+          "pass": true
+        },
+        {
+          "ordinal": 133,
+          "label": "whole-production/tests/public_tensor_autograd_main3908_frontend_v1/source_lineage.py",
+          "pass": true
+        },
+        {
+          "ordinal": 134,
+          "label": "before-identity/tests/public_tensor_autograd_main3908_frontend_v1/source_lineage.py",
+          "pass": true
+        },
+        {
+          "ordinal": 135,
+          "label": "after-identity/tests/public_tensor_autograd_main3908_frontend_v1/source_lineage.py",
+          "pass": true
+        },
+        {
+          "ordinal": 136,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/source_lineage.py/forward-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 137,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/source_lineage.py/forward-coordinate/1",
+          "pass": true
+        },
+        {
+          "ordinal": 138,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/source_lineage.py/whole-forward",
+          "pass": true
+        },
+        {
+          "ordinal": 139,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/source_lineage.py/reverse-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 140,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/source_lineage.py/reverse-coordinate/1",
+          "pass": true
+        },
+        {
+          "ordinal": 141,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/source_lineage.py/whole-reverse",
+          "pass": true
+        },
+        {
+          "ordinal": 142,
+          "label": "whole-production/tests/public_tensor_autograd_main3908_frontend_v1/check.py",
+          "pass": true
+        },
+        {
+          "ordinal": 143,
+          "label": "before-identity/tests/public_tensor_autograd_main3908_frontend_v1/check.py",
+          "pass": true
+        },
+        {
+          "ordinal": 144,
+          "label": "after-identity/tests/public_tensor_autograd_main3908_frontend_v1/check.py",
+          "pass": true
+        },
+        {
+          "ordinal": 145,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/check.py/forward-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 146,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/check.py/forward-coordinate/1",
+          "pass": true
+        },
+        {
+          "ordinal": 147,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/check.py/forward-coordinate/2",
+          "pass": true
+        },
+        {
+          "ordinal": 148,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/check.py/forward-coordinate/3",
+          "pass": true
+        },
+        {
+          "ordinal": 149,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/check.py/forward-coordinate/4",
+          "pass": true
+        },
+        {
+          "ordinal": 150,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/check.py/whole-forward",
+          "pass": true
+        },
+        {
+          "ordinal": 151,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/check.py/reverse-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 152,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/check.py/reverse-coordinate/1",
+          "pass": true
+        },
+        {
+          "ordinal": 153,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/check.py/reverse-coordinate/2",
+          "pass": true
+        },
+        {
+          "ordinal": 154,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/check.py/reverse-coordinate/3",
+          "pass": true
+        },
+        {
+          "ordinal": 155,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/check.py/reverse-coordinate/4",
+          "pass": true
+        },
+        {
+          "ordinal": 156,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/check.py/whole-reverse",
+          "pass": true
+        },
+        {
+          "ordinal": 157,
+          "label": "whole-production/tests/public_tensor_autograd_main3908_frontend_v1/getw_source_controls.py",
+          "pass": true
+        },
+        {
+          "ordinal": 158,
+          "label": "before-identity/tests/public_tensor_autograd_main3908_frontend_v1/getw_source_controls.py",
+          "pass": true
+        },
+        {
+          "ordinal": 159,
+          "label": "after-identity/tests/public_tensor_autograd_main3908_frontend_v1/getw_source_controls.py",
+          "pass": true
+        },
+        {
+          "ordinal": 160,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/getw_source_controls.py/forward-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 161,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/getw_source_controls.py/forward-coordinate/1",
+          "pass": true
+        },
+        {
+          "ordinal": 162,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/getw_source_controls.py/forward-coordinate/2",
+          "pass": true
+        },
+        {
+          "ordinal": 163,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/getw_source_controls.py/whole-forward",
+          "pass": true
+        },
+        {
+          "ordinal": 164,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/getw_source_controls.py/reverse-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 165,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/getw_source_controls.py/reverse-coordinate/1",
+          "pass": true
+        },
+        {
+          "ordinal": 166,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/getw_source_controls.py/reverse-coordinate/2",
+          "pass": true
+        },
+        {
+          "ordinal": 167,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_frontend_v1/getw_source_controls.py/whole-reverse",
+          "pass": true
+        },
+        {
+          "ordinal": 168,
+          "label": "whole-production/tests/public_tensor_autograd_main3908_reference_v1/source-contract.json",
+          "pass": true
+        },
+        {
+          "ordinal": 169,
+          "label": "before-identity/tests/public_tensor_autograd_main3908_reference_v1/source-contract.json",
+          "pass": true
+        },
+        {
+          "ordinal": 170,
+          "label": "after-identity/tests/public_tensor_autograd_main3908_reference_v1/source-contract.json",
+          "pass": true
+        },
+        {
+          "ordinal": 171,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/source-contract.json/forward-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 172,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/source-contract.json/whole-forward",
+          "pass": true
+        },
+        {
+          "ordinal": 173,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/source-contract.json/reverse-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 174,
+          "label": "complete-edits/tests/public_tensor_autograd_main3908_reference_v1/source-contract.json/whole-reverse",
+          "pass": true
+        },
+        {
+          "ordinal": 175,
+          "label": "whole-production/tools/public_tensor_autograd_main3908_frontend_v1/package-contract.json",
+          "pass": true
+        },
+        {
+          "ordinal": 176,
+          "label": "before-identity/tools/public_tensor_autograd_main3908_frontend_v1/package-contract.json",
+          "pass": true
+        },
+        {
+          "ordinal": 177,
+          "label": "after-identity/tools/public_tensor_autograd_main3908_frontend_v1/package-contract.json",
+          "pass": true
+        },
+        {
+          "ordinal": 178,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/package-contract.json/forward-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 179,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/package-contract.json/whole-forward",
+          "pass": true
+        },
+        {
+          "ordinal": 180,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/package-contract.json/reverse-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 181,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/package-contract.json/whole-reverse",
+          "pass": true
+        },
+        {
+          "ordinal": 182,
+          "label": "whole-production/tools/public_tensor_autograd_main3908_frontend_v1/README.md",
+          "pass": true
+        },
+        {
+          "ordinal": 183,
+          "label": "before-identity/tools/public_tensor_autograd_main3908_frontend_v1/README.md",
+          "pass": true
+        },
+        {
+          "ordinal": 184,
+          "label": "after-identity/tools/public_tensor_autograd_main3908_frontend_v1/README.md",
+          "pass": true
+        },
+        {
+          "ordinal": 185,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/README.md/forward-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 186,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/README.md/whole-forward",
+          "pass": true
+        },
+        {
+          "ordinal": 187,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/README.md/reverse-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 188,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/README.md/whole-reverse",
+          "pass": true
+        },
+        {
+          "ordinal": 189,
+          "label": "whole-production/tools/public_tensor_autograd_main3908_frontend_v1/INTEGRATION.md",
+          "pass": true
+        },
+        {
+          "ordinal": 190,
+          "label": "before-identity/tools/public_tensor_autograd_main3908_frontend_v1/INTEGRATION.md",
+          "pass": true
+        },
+        {
+          "ordinal": 191,
+          "label": "after-identity/tools/public_tensor_autograd_main3908_frontend_v1/INTEGRATION.md",
+          "pass": true
+        },
+        {
+          "ordinal": 192,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/INTEGRATION.md/forward-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 193,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/INTEGRATION.md/whole-forward",
+          "pass": true
+        },
+        {
+          "ordinal": 194,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/INTEGRATION.md/reverse-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 195,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/INTEGRATION.md/whole-reverse",
+          "pass": true
+        },
+        {
+          "ordinal": 196,
+          "label": "whole-production/tools/public_tensor_autograd_main3908_frontend_v1/source-derivations.json",
+          "pass": true
+        },
+        {
+          "ordinal": 197,
+          "label": "before-identity/tools/public_tensor_autograd_main3908_frontend_v1/source-derivations.json",
+          "pass": true
+        },
+        {
+          "ordinal": 198,
+          "label": "after-identity/tools/public_tensor_autograd_main3908_frontend_v1/source-derivations.json",
+          "pass": true
+        },
+        {
+          "ordinal": 199,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/source-derivations.json/forward-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 200,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/source-derivations.json/whole-forward",
+          "pass": true
+        },
+        {
+          "ordinal": 201,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/source-derivations.json/reverse-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 202,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/source-derivations.json/whole-reverse",
+          "pass": true
+        },
+        {
+          "ordinal": 203,
+          "label": "whole-production/tools/public_tensor_autograd_main3908_frontend_v1/contract.json",
+          "pass": true
+        },
+        {
+          "ordinal": 204,
+          "label": "before-identity/tools/public_tensor_autograd_main3908_frontend_v1/contract.json",
+          "pass": true
+        },
+        {
+          "ordinal": 205,
+          "label": "after-identity/tools/public_tensor_autograd_main3908_frontend_v1/contract.json",
+          "pass": true
+        },
+        {
+          "ordinal": 206,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/contract.json/forward-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 207,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/contract.json/whole-forward",
+          "pass": true
+        },
+        {
+          "ordinal": 208,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/contract.json/reverse-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 209,
+          "label": "complete-edits/tools/public_tensor_autograd_main3908_frontend_v1/contract.json/whole-reverse",
+          "pass": true
+        },
+        {
+          "ordinal": 210,
+          "label": "whole-production/.github/workflows/hia-public-tensor-autograd-main3908-frontend.yml",
+          "pass": true
+        },
+        {
+          "ordinal": 211,
+          "label": "before-identity/.github/workflows/hia-public-tensor-autograd-main3908-frontend.yml",
+          "pass": true
+        },
+        {
+          "ordinal": 212,
+          "label": "after-identity/.github/workflows/hia-public-tensor-autograd-main3908-frontend.yml",
+          "pass": true
+        },
+        {
+          "ordinal": 213,
+          "label": "complete-edits/.github/workflows/hia-public-tensor-autograd-main3908-frontend.yml/forward-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 214,
+          "label": "complete-edits/.github/workflows/hia-public-tensor-autograd-main3908-frontend.yml/whole-forward",
+          "pass": true
+        },
+        {
+          "ordinal": 215,
+          "label": "complete-edits/.github/workflows/hia-public-tensor-autograd-main3908-frontend.yml/reverse-coordinate/0",
+          "pass": true
+        },
+        {
+          "ordinal": 216,
+          "label": "complete-edits/.github/workflows/hia-public-tensor-autograd-main3908-frontend.yml/whole-reverse",
+          "pass": true
+        },
+        {
+          "ordinal": 217,
+          "label": "exact53 sequential source edits",
+          "pass": true
+        },
+        {
+          "ordinal": 218,
+          "label": "class/Tensor",
+          "pass": true
+        },
+        {
+          "ordinal": 219,
+          "label": "class/Tensor",
+          "pass": true
+        },
+        {
+          "ordinal": 220,
+          "label": "all-original-methods/Tensor/__init__",
+          "pass": true
+        },
+        {
+          "ordinal": 221,
+          "label": "all-original-methods/Tensor/_live",
+          "pass": true
+        },
+        {
+          "ordinal": 222,
+          "label": "all-original-methods/Tensor/shape",
+          "pass": true
+        },
+        {
+          "ordinal": 223,
+          "label": "all-original-methods/Tensor/dtype",
+          "pass": true
+        },
+        {
+          "ordinal": 224,
+          "label": "all-original-methods/Tensor/requires_grad",
+          "pass": true
+        },
+        {
+          "ordinal": 225,
+          "label": "all-original-methods/Tensor/numel",
+          "pass": true
+        },
+        {
+          "ordinal": 226,
+          "label": "all-original-methods/Tensor/stride",
+          "pass": true
+        },
+        {
+          "ordinal": 227,
+          "label": "all-original-methods/Tensor/tolist",
+          "pass": true
+        },
+        {
+          "ordinal": 228,
+          "label": "all-original-methods/Tensor/item",
+          "pass": true
+        },
+        {
+          "ordinal": 229,
+          "label": "all-original-methods/Tensor/add",
+          "pass": true
+        },
+        {
+          "ordinal": 230,
+          "label": "all-original-methods/Tensor/mul",
+          "pass": true
+        },
+        {
+          "ordinal": 231,
+          "label": "all-original-methods/Tensor/relu",
+          "pass": true
+        },
+        {
+          "ordinal": 232,
+          "label": "all-original-methods/Tensor/matmul",
+          "pass": true
+        },
+        {
+          "ordinal": 233,
+          "label": "all-original-methods/Tensor/retain_grad",
+          "pass": true
+        },
+        {
+          "ordinal": 234,
+          "label": "all-original-methods/Tensor/sum",
+          "pass": true
+        },
+        {
+          "ordinal": 235,
+          "label": "all-original-methods/Tensor/backward",
+          "pass": true
+        },
+        {
+          "ordinal": 236,
+          "label": "all-original-methods/Tensor/grad",
+          "pass": true
+        },
+        {
+          "ordinal": 237,
+          "label": "all-original-methods/Tensor/zero_grad",
+          "pass": true
+        },
+        {
+          "ordinal": 238,
+          "label": "all-original-methods/Tensor/__add__",
+          "pass": true
+        },
+        {
+          "ordinal": 239,
+          "label": "all-original-methods/Tensor/__mul__",
+          "pass": true
+        },
+        {
+          "ordinal": 240,
+          "label": "all-original-methods/Tensor/__matmul__",
+          "pass": true
+        },
+        {
+          "ordinal": 241,
+          "label": "all-original-methods/Tensor/close",
+          "pass": true
+        },
+        {
+          "ordinal": 242,
+          "label": "all-original-methods/Tensor/__enter__",
+          "pass": true
+        },
+        {
+          "ordinal": 243,
+          "label": "all-original-methods/Tensor/__exit__",
+          "pass": true
+        },
+        {
+          "ordinal": 244,
+          "label": "all-original-methods/Tensor/__repr__",
+          "pass": true
+        },
+        {
+          "ordinal": 245,
+          "label": "only-added-methods/Tensor",
+          "pass": true
+        },
+        {
+          "ordinal": 246,
+          "label": "class/Runtime",
+          "pass": true
+        },
+        {
+          "ordinal": 247,
+          "label": "class/Runtime",
+          "pass": true
+        },
+        {
+          "ordinal": 248,
+          "label": "all-original-methods/Runtime/__init__",
+          "pass": true
+        },
+        {
+          "ordinal": 249,
+          "label": "all-original-methods/Runtime/_load",
+          "pass": true
+        },
+        {
+          "ordinal": 250,
+          "label": "all-original-methods/Runtime/journal",
+          "pass": true
+        },
+        {
+          "ordinal": 251,
+          "label": "all-original-methods/Runtime/closed",
+          "pass": true
+        },
+        {
+          "ordinal": 252,
+          "label": "all-original-methods/Runtime/dtypes",
+          "pass": true
+        },
+        {
+          "ordinal": 253,
+          "label": "all-original-methods/Runtime/_check_open",
+          "pass": true
+        },
+        {
+          "ordinal": 254,
+          "label": "all-original-methods/Runtime/_recheck",
+          "pass": true
+        },
+        {
+          "ordinal": 255,
+          "label": "all-original-methods/Runtime/_event_history",
+          "pass": true
+        },
+        {
+          "ordinal": 256,
+          "label": "all-original-methods/Runtime/_save_failure",
+          "pass": true
+        },
+        {
+          "ordinal": 257,
+          "label": "all-original-methods/Runtime/_close_eventlog_after_failure",
+          "pass": true
+        },
+        {
+          "ordinal": 258,
+          "label": "all-original-methods/Runtime/_save",
+          "pass": true
+        },
+        {
+          "ordinal": 259,
+          "label": "all-original-methods/Runtime/_exchange_locked",
+          "pass": true
+        },
+        {
+          "ordinal": 260,
+          "label": "all-original-methods/Runtime/_release_locked",
+          "pass": true
+        },
+        {
+          "ordinal": 261,
+          "label": "all-original-methods/Runtime/_drain_locked",
+          "pass": true
+        },
+        {
+          "ordinal": 262,
+          "label": "all-original-methods/Runtime/_require_tensor",
+          "pass": true
+        },
+        {
+          "ordinal": 263,
+          "label": "all-original-methods/Runtime/_adopt_locked",
+          "pass": true
+        },
+        {
+          "ordinal": 264,
+          "label": "all-original-methods/Runtime/tensor",
+          "pass": true
+        },
+        {
+          "ordinal": 265,
+          "label": "all-original-methods/Runtime/_metadata_locked",
+          "pass": true
+        },
+        {
+          "ordinal": 266,
+          "label": "all-original-methods/Runtime/_metadata",
+          "pass": true
+        },
+        {
+          "ordinal": 267,
+          "label": "all-original-methods/Runtime/_read_values",
+          "pass": true
+        },
+        {
+          "ordinal": 268,
+          "label": "all-original-methods/Runtime/_tolist",
+          "pass": true
+        },
+        {
+          "ordinal": 269,
+          "label": "all-original-methods/Runtime/_add",
+          "pass": true
+        },
+        {
+          "ordinal": 270,
+          "label": "all-original-methods/Runtime/_mul",
+          "pass": true
+        },
+        {
+          "ordinal": 271,
+          "label": "all-original-methods/Runtime/_relu",
+          "pass": true
+        },
+        {
+          "ordinal": 272,
+          "label": "all-original-methods/Runtime/_matmul",
+          "pass": true
+        },
+        {
+          "ordinal": 273,
+          "label": "all-original-methods/Runtime/_retain_grad",
+          "pass": true
+        },
+        {
+          "ordinal": 274,
+          "label": "all-original-methods/Runtime/_balance_grad_acquire_locked",
+          "pass": true
+        },
+        {
+          "ordinal": 275,
+          "label": "all-original-methods/Runtime/_sum",
+          "pass": true
+        },
+        {
+          "ordinal": 276,
+          "label": "all-original-methods/Runtime/_backward",
+          "pass": true
+        },
+        {
+          "ordinal": 277,
+          "label": "all-original-methods/Runtime/_grad",
+          "pass": true
+        },
+        {
+          "ordinal": 278,
+          "label": "all-original-methods/Runtime/_clear_grad",
+          "pass": true
+        },
+        {
+          "ordinal": 279,
+          "label": "all-original-methods/Runtime/_close_tensor",
+          "pass": true
+        },
+        {
+          "ordinal": 280,
+          "label": "all-original-methods/Runtime/collect",
+          "pass": true
+        },
+        {
+          "ordinal": 281,
+          "label": "all-original-methods/Runtime/_terminate_after_failure",
+          "pass": true
+        },
+        {
+          "ordinal": 282,
+          "label": "all-original-methods/Runtime/close",
+          "pass": true
+        },
+        {
+          "ordinal": 283,
+          "label": "all-original-methods/Runtime/__enter__",
+          "pass": true
+        },
+        {
+          "ordinal": 284,
+          "label": "all-original-methods/Runtime/__exit__",
+          "pass": true
+        },
+        {
+          "ordinal": 285,
+          "label": "all-original-methods/Runtime/__del__",
+          "pass": true
+        },
+        {
+          "ordinal": 286,
+          "label": "only-added-methods/Runtime",
+          "pass": true
+        },
+        {
+          "ordinal": 287,
+          "label": "class/Tensor",
+          "pass": true
+        },
+        {
+          "ordinal": 288,
+          "label": "class/Runtime",
+          "pass": true
+        },
+        {
+          "ordinal": 289,
+          "label": "method/operator share live-owner path",
+          "pass": true
+        },
+        {
+          "ordinal": 290,
+          "label": "new-native-operation-order/with self._lock:",
+          "pass": true
+        },
+        {
+          "ordinal": 291,
+          "label": "new-native-operation-order/self._check_open()",
+          "pass": true
+        },
+        {
+          "ordinal": 292,
+          "label": "new-native-operation-order/self._drain_locked()",
+          "pass": true
+        },
+        {
+          "ordinal": 293,
+          "label": "new-native-operation-order/self._require_tensor(value)",
+          "pass": true
+        },
+        {
+          "ordinal": 294,
+          "label": "new-native-operation-order/record, = self._exchange_locked([(3, 6, value._handle)])",
+          "pass": true
+        },
+        {
+          "ordinal": 295,
+          "label": "new-native-operation-order/result = self._adopt_locked(record)",
+          "pass": true
+        },
+        {
+          "ordinal": 296,
+          "label": "new-native-operation-order/self._metadata_locked(result)",
+          "pass": true
+        },
+        {
+          "ordinal": 297,
+          "label": "new-native-operation-order/return result",
+          "pass": true
+        },
+        {
+          "ordinal": 298,
+          "label": "new-native-operation-order/except BaseException as primary:",
+          "pass": true
+        },
+        {
+          "ordinal": 299,
+          "label": "new-native-operation-order/result.close()",
+          "pass": true
+        },
+        {
+          "ordinal": 300,
+          "label": "new-native-operation-order/primary.add_note(",
+          "pass": true
+        },
+        {
+          "ordinal": 301,
+          "label": "no new cache/ownership eligibility mutation",
+          "pass": true
+        },
+        {
+          "ordinal": 302,
+          "label": "profile/keys",
+          "pass": true
+        },
+        {
+          "ordinal": 303,
+          "label": "profile/schema",
+          "pass": true
+        },
+        {
+          "ordinal": 304,
+          "label": "profile/profile",
+          "pass": true
+        },
+        {
+          "ordinal": 305,
+          "label": "profile/source",
+          "pass": true
+        },
+        {
+          "ordinal": 306,
+          "label": "profile/native",
+          "pass": true
+        },
+        {
+          "ordinal": 307,
+          "label": "profile/Owner",
+          "pass": true
+        },
+        {
+          "ordinal": 308,
+          "label": "profile/native_evidence_publication",
+          "pass": true
+        },
+        {
+          "ordinal": 309,
+          "label": "profile/native_evidence_run",
+          "pass": true
+        },
+        {
+          "ordinal": 310,
+          "label": "profile/source_owned_catalogue",
+          "pass": true
+        },
+        {
+          "ordinal": 311,
+          "label": "profile/helper_sources",
+          "pass": true
+        },
+        {
+          "ordinal": 312,
+          "label": "profile/dtype_values",
+          "pass": true
+        },
+        {
+          "ordinal": 313,
+          "label": "profile/dtype_frontend_publication",
+          "pass": true
+        },
+        {
+          "ordinal": 314,
+          "label": "profile/actual_entry",
+          "pass": true
+        },
+        {
+          "ordinal": 315,
+          "label": "profile/source_only",
+          "pass": true
+        },
+        {
+          "ordinal": 316,
+          "label": "profile/public_Tensor_API_executed",
+          "pass": true
+        },
+        {
+          "ordinal": 317,
+          "label": "profile/full_frontend_qualified",
+          "pass": true
+        },
+        {
+          "ordinal": 318,
+          "label": "profile/global_coverage_counts_changed",
+          "pass": true
+        },
+        {
+          "ordinal": 319,
+          "label": "profile/request_journal",
+          "pass": true
+        },
+        {
+          "ordinal": 320,
+          "label": "profile/current_cli_publication",
+          "pass": true
+        },
+        {
+          "ordinal": 321,
+          "label": "profile/current_cli_actual_run",
+          "pass": true
+        },
+        {
+          "ordinal": 322,
+          "label": "profile/current_cli_actual_receipt_publication",
+          "pass": true
+        },
+        {
+          "ordinal": 323,
+          "label": "profile/original_relocation_readback",
+          "pass": true
+        },
+        {
+          "ordinal": 324,
+          "label": "profile/parent_autograd_profile",
+          "pass": true
+        },
+        {
+          "ordinal": 325,
+          "label": "profile/current_finite_autograd_execution",
+          "pass": true
+        },
+        {
+          "ordinal": 326,
+          "label": "profile/domain/keys",
+          "pass": true
+        },
+        {
+          "ordinal": 327,
+          "label": "profile/domain/device",
+          "pass": true
+        },
+        {
+          "ordinal": 328,
+          "label": "profile/domain/dtype",
+          "pass": true
+        },
+        {
+          "ordinal": 329,
+          "label": "profile/domain/ranks",
+          "pass": true
+        },
+        {
+          "ordinal": 330,
+          "label": "profile/domain/requires_grad",
+          "pass": true
+        },
+        {
+          "ordinal": 331,
+          "label": "profile/domain/creation",
+          "pass": true
+        },
+        {
+          "ordinal": 332,
+          "label": "profile/domain/add",
+          "pass": true
+        },
+        {
+          "ordinal": 333,
+          "label": "profile/domain/sum",
+          "pass": true
+        },
+        {
+          "ordinal": 334,
+          "label": "profile/domain/metadata",
+          "pass": true
+        },
+        {
+          "ordinal": 335,
+          "label": "profile/domain/read",
+          "pass": true
+        },
+        {
+          "ordinal": 336,
+          "label": "profile/domain/release",
+          "pass": true
+        },
+        {
+          "ordinal": 337,
+          "label": "profile/domain/backward",
+          "pass": true
+        },
+        {
+          "ordinal": 338,
+          "label": "profile/domain/grad_get",
+          "pass": true
+        },
+        {
+          "ordinal": 339,
+          "label": "profile/domain/grad_clear",
+          "pass": true
+        },
+        {
+          "ordinal": 340,
+          "label": "profile/domain/input_response_body_bytes",
+          "pass": true
+        },
+        {
+          "ordinal": 341,
+          "label": "profile/domain/mul",
+          "pass": true
+        },
+        {
+          "ordinal": 342,
+          "label": "profile/domain/relu",
+          "pass": true
+        },
+        {
+          "ordinal": 343,
+          "label": "profile/domain/matmul",
+          "pass": true
+        },
+        {
+          "ordinal": 344,
+          "label": "profile/domain/retain_grad",
+          "pass": true
+        },
+        {
+          "ordinal": 345,
+          "label": "profile/autograd/keys",
+          "pass": true
+        },
+        {
+          "ordinal": 346,
+          "label": "profile/autograd/creation_and_properties",
+          "pass": true
+        },
+        {
+          "ordinal": 347,
+          "label": "profile/autograd/ordinary_add_and_sum_only",
+          "pass": true
+        },
+        {
+          "ordinal": 348,
+          "label": "profile/autograd/implicit_seed",
+          "pass": true
+        },
+        {
+          "ordinal": 349,
+          "label": "profile/autograd/explicit_seed",
+          "pass": true
+        },
+        {
+          "ordinal": 350,
+          "label": "profile/autograd/retain_graph",
+          "pass": true
+        },
+        {
+          "ordinal": 351,
+          "label": "profile/autograd/higher_order_autograd",
+          "pass": true
+        },
+        {
+          "ordinal": 352,
+          "label": "profile/autograd/Python_gradient_math",
+          "pass": true
+        },
+        {
+          "ordinal": 353,
+          "label": "profile/autograd/public91_repeated_getter",
+          "pass": true
+        },
+        {
+          "ordinal": 354,
+          "label": "profile/autograd/public91_after_public_release",
+          "pass": true
+        },
+        {
+          "ordinal": 355,
+          "label": "profile/autograd/grad_clear",
+          "pass": true
+        },
+        {
+          "ordinal": 356,
+          "label": "profile/autograd/Tape",
+          "pass": true
+        },
+        {
+          "ordinal": 357,
+          "label": "profile/autograd/error_commit",
+          "pass": true
+        },
+        {
+          "ordinal": 358,
+          "label": "profile/autograd/selected_matmul_DAG_not_admitted",
+          "pass": true
+        },
+        {
+          "ordinal": 359,
+          "label": "profile/autograd/matmul_operand_domain",
+          "pass": true
+        },
+        {
+          "ordinal": 360,
+          "label": "profile/autograd/selected_grad_acquire_failure",
+          "pass": true
+        },
+        {
+          "ordinal": 361,
+          "label": "profile/autograd/retained_matmul",
+          "pass": true
+        },
+        {
+          "ordinal": 362,
+          "label": "profile/autograd/existing_canonical_grad_protocol_unchanged",
+          "pass": true
+        },
+        {
+          "ordinal": 363,
+          "label": "profile/autograd/canonical_matmul_route",
+          "pass": true
+        },
+        {
+          "ordinal": 364,
+          "label": "only new graphkind6",
+          "pass": true
+        },
+        {
+          "ordinal": 365,
+          "label": "only new ordinary neg operator",
+          "pass": true
+        },
+        {
+          "ordinal": 366,
+          "label": "no higher-order qualification",
+          "pass": true
+        },
+        {
+          "ordinal": 367,
+          "label": "neg output eligibility stays closed",
+          "pass": true
+        },
+        {
+          "ordinal": 368,
+          "label": "whole native/reference fixture exactly identical",
+          "pass": true
+        },
+        {
+          "ordinal": 369,
+          "label": "original32 and new8",
+          "pass": true
+        },
+        {
+          "ordinal": 370,
+          "label": "complete-old-case/0",
+          "pass": true
+        },
+        {
+          "ordinal": 371,
+          "label": "complete-old-case/1",
+          "pass": true
+        },
+        {
+          "ordinal": 372,
+          "label": "complete-old-case/2",
+          "pass": true
+        },
+        {
+          "ordinal": 373,
+          "label": "complete-old-case/3",
+          "pass": true
+        },
+        {
+          "ordinal": 374,
+          "label": "complete-old-case/4",
+          "pass": true
+        },
+        {
+          "ordinal": 375,
+          "label": "complete-old-case/5",
+          "pass": true
+        },
+        {
+          "ordinal": 376,
+          "label": "complete-old-case/6",
+          "pass": true
+        },
+        {
+          "ordinal": 377,
+          "label": "complete-old-case/7",
+          "pass": true
+        },
+        {
+          "ordinal": 378,
+          "label": "complete-old-case/8",
+          "pass": true
+        },
+        {
+          "ordinal": 379,
+          "label": "complete-old-case/9",
+          "pass": true
+        },
+        {
+          "ordinal": 380,
+          "label": "complete-old-case/10",
+          "pass": true
+        },
+        {
+          "ordinal": 381,
+          "label": "complete-old-case/11",
+          "pass": true
+        },
+        {
+          "ordinal": 382,
+          "label": "complete-old-case/12",
+          "pass": true
+        },
+        {
+          "ordinal": 383,
+          "label": "complete-old-case/13",
+          "pass": true
+        },
+        {
+          "ordinal": 384,
+          "label": "complete-old-case/14",
+          "pass": true
+        },
+        {
+          "ordinal": 385,
+          "label": "complete-old-case/15",
+          "pass": true
+        },
+        {
+          "ordinal": 386,
+          "label": "complete-old-case/16",
+          "pass": true
+        },
+        {
+          "ordinal": 387,
+          "label": "complete-old-case/17",
+          "pass": true
+        },
+        {
+          "ordinal": 388,
+          "label": "complete-old-case/18",
+          "pass": true
+        },
+        {
+          "ordinal": 389,
+          "label": "complete-old-case/19",
+          "pass": true
+        },
+        {
+          "ordinal": 390,
+          "label": "complete-old-case/20",
+          "pass": true
+        },
+        {
+          "ordinal": 391,
+          "label": "complete-old-case/21",
+          "pass": true
+        },
+        {
+          "ordinal": 392,
+          "label": "complete-old-case/22",
+          "pass": true
+        },
+        {
+          "ordinal": 393,
+          "label": "complete-old-case/23",
+          "pass": true
+        },
+        {
+          "ordinal": 394,
+          "label": "complete-old-case/24",
+          "pass": true
+        },
+        {
+          "ordinal": 395,
+          "label": "complete-old-case/25",
+          "pass": true
+        },
+        {
+          "ordinal": 396,
+          "label": "complete-old-case/26",
+          "pass": true
+        },
+        {
+          "ordinal": 397,
+          "label": "complete-old-case/27",
+          "pass": true
+        },
+        {
+          "ordinal": 398,
+          "label": "complete-old-case/28",
+          "pass": true
+        },
+        {
+          "ordinal": 399,
+          "label": "complete-old-case/29",
+          "pass": true
+        },
+        {
+          "ordinal": 400,
+          "label": "complete-old-case/30",
+          "pass": true
+        },
+        {
+          "ordinal": 401,
+          "label": "complete-old-case/31",
+          "pass": true
+        },
+        {
+          "ordinal": 402,
+          "label": "all16 old host boundaries",
+          "pass": true
+        },
+        {
+          "ordinal": 403,
+          "label": "fixture-metadata/keys",
+          "pass": true
+        },
+        {
+          "ordinal": 404,
+          "label": "fixture-metadata/schema",
+          "pass": true
+        },
+        {
+          "ordinal": 405,
+          "label": "fixture-metadata/source_profile",
+          "pass": true
+        },
+        {
+          "ordinal": 406,
+          "label": "fixture-metadata/lifetime",
+          "pass": true
+        },
+        {
+          "ordinal": 407,
+          "label": "fixture-metadata/native_final_audit",
+          "pass": true
+        },
+        {
+          "ordinal": 408,
+          "label": "fixture-metadata/oracle_scope",
+          "pass": true
+        },
+        {
+          "ordinal": 409,
+          "label": "fixture-metadata/actual_native_executed",
+          "pass": true
+        },
+        {
+          "ordinal": 410,
+          "label": "fixture-metadata/actual_Torch_executed",
+          "pass": true
+        },
+        {
+          "ordinal": 411,
+          "label": "fixture-metadata/full_frontend_qualified",
+          "pass": true
+        },
+        {
+          "ordinal": 412,
+          "label": "fixture-metadata/global_coverage_counts_changed",
+          "pass": true
+        },
+        {
+          "ordinal": 413,
+          "label": "fixture-metadata/basic_operations_extension",
+          "pass": true
+        },
+        {
+          "ordinal": 414,
+          "label": "fixture-metadata/signed_zero_extension",
+          "pass": true
+        },
+        {
+          "ordinal": 415,
+          "label": "fixture-metadata/matmul_extension",
+          "pass": true
+        },
+        {
+          "ordinal": 416,
+          "label": "two closed interfaces",
+          "pass": true
+        },
+        {
+          "ordinal": 417,
+          "label": "40/508/18 population",
+          "pass": true
+        },
+        {
+          "ordinal": 418,
+          "label": "275 action captures plus2 original returned-lifetime captures",
+          "pass": true
+        },
+        {
+          "ordinal": 419,
+          "label": "six complete native refusals unchanged",
+          "pass": true
+        },
+        {
+          "ordinal": 420,
+          "label": "new100 actions/57 captures",
+          "pass": true
+        },
+        {
+          "ordinal": 421,
+          "label": "explicit seed/retain/clear actually present",
+          "pass": false
+        }
+      ]
+    },
+    "program": {
+      "bytes": 21202,
+      "sha256": "7ad50dd9a6dd555bf5766f44a25f5db0ec377c1fa7ccdf79f61b9c6a4cfdeb2e"
+    }
+  },
+  "complete_current_program": "function reviewNegationSourcePackage(data,U) {\n const N=\"tools/public_tensor_autograd_main3908_frontend_v1/\",T=\"tests/public_tensor_autograd_main3908_frontend_v1/\",R=\"tests/public_tensor_autograd_main3908_reference_v1/\",W=\".github/workflows/hia-public-tensor-autograd-main3908-frontend.yml\";\n const p=data.complete_parent_sources,o=data.complete_result,f=o.files,c=data.context,checks=[];\n function need(value,label){checks.push({ordinal:checks.length,label,pass:!!value});if(!value){const e=Error(label);e.complete_source_failure={schema:\"heptatorch.public.neg-source-review-failure.v1\",complete_checks:checks};throw e;}}\n function eq(a,b){if(Object.is(a,b))return true;if(typeof a!==typeof b||a===null||b===null)return false;if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>eq(x,b[i]));if(typeof a===\"object\"){const ka=Object.keys(a),kb=Object.keys(b);return ka.length===kb.length&&ka.every(k=>Object.hasOwn(b,k)&&eq(a[k],b[k]));}return false;}\n function id(raw){return U.identity(raw);}\n function same(a,b,label){need(eq(a,b),label);}\n function unchangedFields(before,after,except,label){same(Object.keys(after).filter(k=>!except.includes(k)),Object.keys(before).filter(k=>!except.includes(k)),label+\"/keys\");for(const k of Object.keys(before))if(!except.includes(k))same(after[k],before[k],label+\"/\"+k);}\n function inverse(before,after,edits,label){let current=before;for(const [j,e]of edits.entries()){need(Number.isSafeInteger(e.offset)&&e.offset>=0&&current.slice(e.offset,e.offset+e.before.length)===e.before,label+\"/forward-coordinate/\"+j);current=current.slice(0,e.offset)+e.after+current.slice(e.offset+e.before.length);}same(current,after,label+\"/whole-forward\");current=after;for(const [j,e]of [...edits].reverse().entries()){need(current.slice(e.offset,e.offset+e.after.length)===e.after,label+\"/reverse-coordinate/\"+j);current=current.slice(0,e.offset)+e.before+current.slice(e.offset+e.after.length);}same(current,before,label+\"/whole-reverse\");}\n function methodMap(raw,name){const start=raw.indexOf(\"class \"+name+\":\");need(start>=0,\"class/\"+name);let end=raw.indexOf(\"\\nclass \",start+1);if(end<0)end=raw.length;const part=raw.slice(start,end),lines=part.split(\"\\n\"),out={},seen={};for(let i=0;i<lines.length;i++){const m=/^    def ([A-Za-z0-9_]+)\\(/.exec(lines[i]);if(!m)continue;let j=i+1;for(;j<lines.length;j++){if(lines[j].trim()===\"\"||lines[j].trimStart().startsWith(\"#\"))continue;const spaces=lines[j].match(/^ */)[0].length;if(spaces<=4)break;}const ordinal=seen[m[1]]||0;seen[m[1]]=ordinal+1;out[m[1]]=(out[m[1]]||[]);out[m[1]].push(lines.slice(i,j).join(\"\\n\").trimEnd());}return out;}\n function topDef(raw,name){const token=\"def \"+name+\"(\",at=raw.indexOf(token);need(at>=0&&raw.indexOf(token,at+token.length)<0,\"one-top-definition/\"+name);const tail=raw.slice(at);const end=tail.slice(1).search(/\\n(?=def |class |if __name__)/);return(end<0?tail:tail.slice(0,end+1)).trimEnd();}\n need(o.status===\"PASS_COMPLETE_NEG_SOURCE_DERIVATION_ONLY\",\"source-only generation status\");\n need(Object.keys(f).length===23&&Object.keys(p).length===21&&Object.keys(o.complete_file_derivations).length===21,\"23 outputs/21 complete beforeimages\");\n const prodByPath=Object.fromEntries(data.production_roster.files.map(x=>[x.path,x]));\n let editCount=0;\n for(const[path,raw]of Object.entries(f)){\n  const row=prodByPath[path];need(row&&row.bytes===id(raw).bytes&&row.sha256===id(raw).sha256,\"whole-production/\"+path);\n  if(path in p){const d=o.complete_file_derivations[path];same(d.parent_identity,id(p[path]),\"before-identity/\"+path);same(d.current_identity,id(raw),\"after-identity/\"+path);inverse(p[path],raw,d.complete_edits,\"complete-edits/\"+path);editCount+=d.complete_edits.length;}\n  else need([N+\"neg-extension.json\",T+\"neg_source.py\"].includes(path),\"only-two-new-sources/\"+path);\n }\n need(editCount===53,\"exact53 sequential source edits\");\n const oldAPI=p[N+\"package/heptatorch/tensors.py\"],api=f[N+\"package/heptatorch/tensors.py\"];\n const originalMethodCounts={};\n for(const name of [\"Tensor\",\"Runtime\"]){\n  const before=methodMap(oldAPI,name),after=methodMap(api,name);\n  for(const [key,bodies]of Object.entries(before))same(after[key],bodies,\"all-original-methods/\"+name+\"/\"+key);\n  const expected=name===\"Tensor\"?[\"__neg__\",\"neg\"]:[\"_neg\"];\n  same(Object.keys(after).filter(k=>!(k in before)).sort(),expected,\"only-added-methods/\"+name);\n  originalMethodCounts[name]=Object.values(before).reduce((n,a)=>n+a.length,0);\n }\n const tm=methodMap(api,\"Tensor\"),rm=methodMap(api,\"Runtime\");\n need(tm.neg[0].endsWith(\"return self._live()._neg(self)\")&&tm.__neg__[0].endsWith(\"return self.neg()\"),\"method/operator share live-owner path\");\n const required=['with self._lock:','self._check_open()','self._drain_locked()','self._require_tensor(value)','record, = self._exchange_locked([(3, 6, value._handle)])','result = self._adopt_locked(record)','self._metadata_locked(result)','return result','except BaseException as primary:','result.close()','primary.add_note('];\n let at=-1;for(const item of required){const next=rm._neg[0].indexOf(item,at+1);need(next>at,\"new-native-operation-order/\"+item);at=next;}\n need(!rm._neg[0].includes(\"_matmul_operand\")&&!rm._neg[0].includes(\"_grad_acquires\")&&!rm._neg[0].includes(\"retain_grad\")&&!rm._neg[0].includes(\"_cache\"),\"no new cache/ownership eligibility mutation\");\n const spec=JSON.parse(f[N+\"package/heptatorch/profiles/tensor_f32_autograd_main3908_v1.json\"]),oldSpec=JSON.parse(p[N+\"package/heptatorch/profiles/tensor_f32_autograd_main3908_v1.json\"]);\n unchangedFields(oldSpec,spec,[\"domain\",\"autograd_contract\",\"negation_extension\"],\"profile\");\n unchangedFields(oldSpec.domain,spec.domain,[\"neg\"],\"profile/domain\");\n unchangedFields(oldSpec.autograd_contract,spec.autograd_contract,[\"ordinary_operations\",\"created_node_operations\",\"metadata_dtype_origin\"],\"profile/autograd\");\n same(spec.autograd_contract.created_node_operations,[...oldSpec.autograd_contract.created_node_operations,6],\"only new graphkind6\");\n same(spec.autograd_contract.ordinary_operations,[...oldSpec.autograd_contract.ordinary_operations,\"neg\"],\"only new ordinary neg operator\");\n need(spec.negation_extension.first_order_only===true&&spec.autograd_contract.higher_order_autograd===false,\"no higher-order qualification\");\n need(spec.negation_extension.neg_results_not_matmul_operands&&spec.negation_extension.neg_results_not_new_retain_grad_targets,\"neg output eligibility stays closed\");\n const fxRaw=f[T+\"autograd-fixtures.json\"],fx=JSON.parse(fxRaw),oldFx=JSON.parse(p[T+\"autograd-fixtures.json\"]);\n same(f[R+\"fixtures.json\"],fxRaw,\"whole native/reference fixture exactly identical\");\n need(oldFx.cases.length===32&&fx.cases.length===40,\"original32 and new8\");\n for(let i=0;i<32;i++)same(fx.cases[i],oldFx.cases[i],\"complete-old-case/\"+i);\n same(fx.host_rejections.slice(0,16),oldFx.host_rejections,\"all16 old host boundaries\");\n unchangedFields(oldFx,fx,[\"cases\",\"host_rejections\",\"negation_extension\"],\"fixture-metadata\");\n same(fx.host_rejections.slice(16).map(x=>x.name),[\"closed_neg_method\",\"closed_neg_operator\"],\"two closed interfaces\");\n need(fx.cases.reduce((n,x)=>n+x.actions.length,0)===508&&fx.host_rejections.length===18,\"40/508/18 population\");\n need(fx.cases.reduce((n,x)=>n+x.actions.filter(a=>a.expected!==undefined&&a.expected!==null).length,0)+2===277,\"275 action captures plus2 original returned-lifetime captures\");\n same(fx.cases.flatMap(x=>x.actions.filter(a=>\"native_status\"in a).map(a=>a.native_status)),[5,2,5,2,2,10],\"six complete native refusals unchanged\");\n const added=fx.cases.slice(32),addedActions=added.flatMap(x=>x.actions);\n need(addedActions.length===100&&addedActions.filter(a=>a.expected!=null).length===57,\"new100 actions/57 captures\");\n need(addedActions.some(a=>a.op===\"backward\"&&a.seed)&&addedActions.some(a=>a.op===\"retain_grad\")&&addedActions.some(a=>a.op===\"clear\"),\"explicit seed/retain/clear actually present\");\n const neg=addedActions.filter(a=>a.op===\"neg\");need(neg.length===12&&new Set(neg.map(a=>a.method)).size===2,\"all12 real neg operations use both APIs\");\n const ranks=[...new Set(neg.map(a=>a.expected.shape.length))].sort();same(ranks,[0,1,2,3,4],\"new neg ranks0..4\");\n need(addedActions.some(a=>a.values&&a.values.some(v=>Object.is(v,-0)))&&fxRaw.includes(\"-0.0\"),\"negativezero input preserved in full JSON source\");\n const baseline=JSON.parse(c.baseline);need(baseline.cases.length===8,\"whole original8 baseline retained\");\n const extension=JSON.parse(f[N+\"neg-extension.json\"]);\n same(extension.baseline_fixture_identity,id(c.baseline),\"whole baseline pin\");\n same(extension.complete_parent_API,oldAPI,\"extension complete parent API\");\n same(extension.complete_parent_profile,p[N+\"package/heptatorch/profiles/tensor_f32_autograd_main3908_v1.json\"],\"extension complete parent profile\");\n same(extension.complete_parent_fixture,p[T+\"autograd-fixtures.json\"],\"extension complete parent fixture\");\n same(extension.current_API_identity,id(api),\"extension actual API pin\");same(extension.current_profile_identity,id(f[N+\"package/heptatorch/profiles/tensor_f32_autograd_main3908_v1.json\"]),\"extension actual profile pin\");same(extension.current_fixture_identity,id(fxRaw),\"extension actual fixture pin\");\n const h=extension.complete_current_HIA_source,abi=JSON.parse(c.current_ABI),plan=JSON.parse(c.plan);\n same(h.source,plan.source,\"HIA source/wholeplan\");same(h.source,abi.source,\"HIA source/originalABI\");same(h.source_plan,id(c.plan),\"whole original64 plan pin\");\n need(plan.units_planned===64&&plan.total_call_sites===43583&&plan.predicted_external_call_sites===32732,\"original64/43583/32732 boundaries\");\n const planRows=Object.fromEntries(plan.unit_roster.map(x=>[\"tools/current_runtime/main3884_call_forwarders_source_v1/\"+x.path,x]));\n for(const item of h.complete_module_origins){need(typeof c.modules[item.path]===\"string\",\"complete original module/\"+item.path);same(id(c.modules[item.path]),{bytes:item.bytes,sha256:item.sha256},\"whole modulepin/\"+item.path);same(planRows[item.path].source,id(c.modules[item.path]),\"original plan row/\"+item.path);}\n need(h.complete_module_origins.length===12,\"12 full source modules\");\n const bodies=[...h.complete_selected_route_bodies,...h.complete_additional_bodies],map=Object.fromEntries(bodies.map(r=>[r.name,r])),oldMap=Object.fromEntries(abi.complete_selected_functions.map(r=>[r.name,r]));\n need(bodies.length===35&&Object.keys(map).length===35&&h.complete_additional_bodies.length===9,\"35 exact bodies/9 supplementary sources\");\n for(const row of bodies){const module=c.modules[row.module];need(row.offset>=0&&module.slice(row.offset,row.offset+row.bytes)===row.body,\"complete original body offset/\"+row.name);same(id(row.body),{bytes:row.bytes,sha256:row.sha256},\"complete body SHA/\"+row.name);same([...new Set([...row.body.matchAll(/\\{\"function\":\"([A-Za-z0-9_]+)\"\\}/g)].map(x=>x[1]))],row.callees,\"complete actual callees/\"+row.name);need(row.body.startsWith(\"fn \"+row.name+\"(\")&&row.body.endsWith(\"end\\n\"),\"complete named body/\"+row.name);if(row.name in oldMap)same(row,oldMap[row.name],\"whole selected221 row/\"+row.name);}\n for(const[a,b]of h.complete_direct_edges)need(map[a]&&map[b]&&map[a].callees.includes(b),\"actual-source-edge/\"+a+\"/\"+b);\n need(h.complete_forward_route.length===22&&h.complete_forward_route[20]===\"trans64_2448_previous_unary\"&&h.complete_forward_route[21]===\"native_f32_negative_preserve\",\"actual F32 forward not fallback unary\");\n for(let i=1;i<h.complete_forward_route.length;i++)need(h.complete_direct_edges.some(([a,b])=>a===h.complete_forward_route[i-1]&&b===h.complete_forward_route[i]),\"whole-forward-route/\"+i);\n need(map.native_f32_negative_preserve.body.includes(\"value:u64 = bit.xor(word,negative_sign_mask)\")&&map.back_unary.body.includes('v99:u64 = call(v96) {\"function\":\"negf\"}')&&map.back_unary.body.includes(\"v100:u64 = select(v98,v99,v96)\"),\"forward and backward use original exact sign-bit operations\");\n same([...new Set(bodies.flatMap(r=>r.callees).filter(n=>!(n in map)))].sort(),h.direct_successors_not_expanded,\"all129 unexpanded direct successors named\");\n need(h.direct_successors_not_expanded.length===129&&!h.complete_transitive_closure_reproved&&!h.original_HIA_modified,\"limited selection not whole closure or HIA mutation\");\n const bc=JSON.parse(p[N+\"contract.json\"]),ac=JSON.parse(f[N+\"contract.json\"]);\n const allowed=[\"production_files\",\"installed_package\",\"autograd_fixture\",\"reference_contract\",\"source_derivations\",\"planned_finite_application\",\"planned_reference\",\"canonical_publication_scope\",\"negation_extension\"];\n unchangedFields(bc,ac,allowed,\"complete-contract\");\n same(ac.source,h.source,\"contract original source\");same(ac.native,h.native,\"contract original image\");same(ac.Owner,h.Owner,\"contract original Owner\");\n for(const[path,pin]of Object.entries(ac.production_files)){if(path in f)same(pin,id(f[path]),\"current contract/source/\"+path);else same(pin,bc.production_files[path],\"unchanged contract/source/\"+path);}\n same(Object.keys(ac.production_files).filter(k=>!(k in bc.production_files)),[N+\"neg-extension.json\",T+\"neg_source.py\"],\"only two new contract paths\");\n for(const[rel,pin]of Object.entries(ac.installed_package)){const path=N+\"package/\"+rel;if(path in f)same(pin,id(f[path]),\"installed exact source/\"+rel);else same(pin,bc.installed_package[rel],\"all unchanged installed helpers/\"+rel);}\n need(Object.keys(ac.installed_package).length===11&&Object.keys(ac.production_files).length===44,\"complete11 installed helpers/44 source files\");\n same(ac.autograd_fixture,id(fxRaw),\"contract current fixture\");same(ac.reference_contract,id(f[R+\"source-contract.json\"]),\"contract current reference\");same(ac.source_derivations,id(f[N+\"source-derivations.json\"]),\"contract whole derivations\");\n const br=JSON.parse(p[R+\"source-contract.json\"]),ar=JSON.parse(f[R+\"source-contract.json\"]);\n unchangedFields(br,ar,[\"fixture\",\"complete_reference_files\",\"finite_population\",\"negation_extension\"],\"reference-contract\");\n same(ar.fixture,id(fxRaw),\"reference same exact full fixture\");for(const[path,pin]of Object.entries(ar.complete_reference_files))same(pin,id(f[path]),\"all complete reference sources/\"+path);\n const commonId=id(f[R+\"common.py\"]);for(const name of [\"reference.py\",\"read.py\",\"run.py\"]){need(f[R+name].includes(commonId.sha256)&&!f[R+name].includes(id(p[R+\"common.py\"]).sha256),\"all3 exact reference importer hashes/\"+name);}\n for(const path of [T+\"observe.py\",R+\"reference.py\"]){need(f[path].includes('elif op == \"neg\":')&&f[path].includes(\"else objects[action[\\\"input\\\"]].neg())\")&&f[path].includes('-objects[action[\"input\"]]'),\"actual native/reference method and operator/\"+path);}\n need(f[T+\"readback.py\"].includes('cursor.take((3, 6, roles[action[\"input\"]]), label)')&&f[T+\"readback.py\"].includes('cursor.query(handle, action[\"expected\"], label + \"/neg-metadata\")'),\"pure wire exact request/result/metadata\");\n const gp=p[T+\"getw_source_controls.py\"],gn=f[T+\"getw_source_controls.py\"];\n need(o.complete_file_derivations[T+\"getw_source_controls.py\"].complete_edits.length===3,\"only3 necessary getw consumer edits\");\n for(const literal of ['len(old_rows) == 204 and len(new_rows) == 221','sum(len(item[\"replacements\"]) for item in inverse) == 325','\"all326 exact substitutions reach unchanged getw\"','before_input = c.identity(c.canonical(inputs))','c.recheck(inputs)'])need(gp.includes(literal)&&gn.includes(literal),\"original getw-control predicate/\"+literal);\n same([...gp.matchAll(/(?:reject|controls\\.append)\\((?:\"|dict\\(name=\")([^\"]+)/g)].map(m=>m[1]),[...gn.matchAll(/(?:reject|controls\\.append)\\((?:\"|dict\\(name=\")([^\"]+)/g)].map(m=>m[1]),\"all original control names and order\");\n need((gn.match(/negation=negation/g)||[]).length===2&&gn.includes('neg_guard.bind(c, ROOT, native, package, contract, abi, api, spec, {}, inputs)'),\"full source admission before both positive and325-site bind\");\n const bl=p[T+\"source_lineage.py\"],al=f[T+\"source_lineage.py\"];\n for(const name of [\"getw_definition\",\"verify_getw_providers\",\"bind_getw_providers\"])same(topDef(al,name),topDef(bl,name),\"entire unchanged getw helper/\"+name);\n need(al.includes(\"native, source_plan, inputs, *, negation=None\")&&al.includes('current_api = negation[\"complete_parent_API\"].encode(\"utf-8\")')&&al.includes('current_profile = negation[\"complete_parent_profile\"].encode(\"utf-8\")'),\"explicit complete verified beforeimage bridge\");\n need(f[T+\"check.py\"].indexOf(\"negation = neg_guard.bind\")<f[T+\"check.py\"].indexOf(\"lineage_proof = binder.bind\")&&f[T+\"check.py\"].includes(\"native, source_plan, inputs, negation=negation)\"),\"main source checker uses same verified bridge\");\n const ol=JSON.parse(p[N+\"source-derivations.json\"]),nl=JSON.parse(f[N+\"source-derivations.json\"]);\n unchangedFields(ol,nl,[\"current3908_integration\",\"negation_extension\"],\"source-history\");\n unchangedFields(ol.current3908_integration,nl.current3908_integration,[\"complete_file_rebindings\"],\"source-current-integration\");\n const orows=ol.current3908_integration.complete_file_rebindings,nrows=nl.current3908_integration.complete_file_rebindings;same(Object.keys(nrows),Object.keys(orows),\"all21 original derivation keys\");\n let changed=0;for(const[key,before]of Object.entries(orows)){const after=nrows[key];unchangedFields(before,after,[\"complete_current\",\"current_identity\",\"complete_edits\"],\"complete-lineage/\"+key);same(after.complete_edits.slice(0,before.complete_edits.length),before.complete_edits,\"all original exact edits/\"+key);const extra=after.complete_edits.slice(before.complete_edits.length);if(extra.length){changed++;same(extra,o.complete_file_derivations[before.path].complete_edits,\"only actual source delta appended/\"+key);same(after.complete_current,f[before.path],\"whole lineage current source/\"+key);}else same(after,before,\"whole untouched history/\"+key);same(after.current_identity,id(after.complete_current),\"whole history identity/\"+key);inverse(after.complete_parent,after.complete_current,after.complete_edits,\"entire historical two-stage inverse/\"+key);}\n need(changed===12&&o.changed_history_rows===12,\"exact12 extended histories/all21 kept\");\n const bp=JSON.parse(p[N+\"package-contract.json\"]),ap=JSON.parse(f[N+\"package-contract.json\"]);unchangedFields(bp,ap,[\"installed_package\",\"planned_captures_per_image\",\"planned_total_cases\",\"planned_total_actions\",\"application_gate_status\",\"negation_extension\"],\"package-contract\");\n same(ap.installed_package,ac.installed_package,\"installed package contract all11 pins\");\n need(ap.planned_total_cases===40&&ap.planned_total_actions===508&&ap.planned_captures_per_image===277,\"package full planned population\");\n const wbefore=p[W],wafter=f[W],wd=o.complete_file_derivations[W];need(wd.complete_edits.length===1,\"one whole workflow pin-dictionary edit\");\n const allPins=raw=>[...raw.matchAll(/^\\s*pins = (\\{.*\\})$/gm)].map(m=>JSON.parse(m[1]));\n const wpb=allPins(wbefore),wpa=allPins(wafter);need(wpb.length===3&&wpa.length===3,\"three complete workflow source dictionaries\");\n const ix=wpb.findIndex(x=>N+\"contract.json\"in x);need(ix>=0,\"one correct frontend pins dictionary\");for(let i=0;i<3;i++){if(i!==ix)same(wpa[i],wpb[i],\"all other whole WF pin dictionaries/\"+i);}\n for(const[path,pin]of Object.entries(wpa[ix])){if(path in f)same(pin,id(f[path]),\"workflow current pin/\"+path);else same(pin,wpb[ix][path],\"workflow unchanged prerequisite/\"+path);}\n for(const path of Object.keys(wpb[ix]))need(path in wpa[ix],\"no dropped workflow input/\"+path);\n same(wafter.match(/^      - .+$/gm),wbefore.match(/^      - .+$/gm),\"all52 original step labels/order\");\n need((wafter.match(/^      - /gm)||[]).length===52,\"exact52 workflow steps\");\n need(wafter.replace(wd.complete_edits[0].after,wd.complete_edits[0].before)===wbefore,\"all full52 workflow blocks unchanged outside exact current pin dictionary\");\n const names=added.map(x=>x.name);\n return{schema:\"heptatorch.public.tensor-neg-complete-source-review.v1\",status:\"PASS_COMPLETE_NEG_SOURCE_AND_EXACT_HISTORY_ONLY\",\n counts:{checks:checks.length,production_files:23,new_files:2,complete_beforeimages:21,sequential_edits:53,old_history_rows:21,extended_history_rows:12,original_methods:originalMethodCounts,original_cases:32,appended_cases:8,cases_per_side:40,actions_per_side:508,captures_per_side:277,baseline_cases_per_side:8,host_boundaries_per_side:18,native_refusals_per_side:6,original_workflow_steps:52,installed_files:11,current_production_pins:44,HIA_bodies:35,HIA_modules:12,HIA_edges:h.complete_direct_edges.length,unexpanded_direct_successors:129},\n complete_added_case_names:names,complete_original_module_bindings:h.complete_module_origins,complete_production_identities:Object.entries(f).map(([path,raw])=>({path,...id(raw)})),complete_check_results:checks,\n exact_integration_ledger_identity:id(JSON.stringify(o.complete_file_derivations,null,2)+\"\\n\"),\n original_failed_getw_source_run_reclassified:false,prior22file_candidate_superseded:true,\n HIA_or_Owner_changed:false,Python_executed:false,native_executed:false,Torch_executed:false,actual_signed_zero_reference_pass_claimed:false,numeric_qualified:false,higher_order_autograd_claimed:false,full_frontend_qualified:false,refs_written:false};\n}",
+  "complete_edit": {
+    "label": "use exact existing fixture op clear; public Tensor method is zero_grad/assignment",
+    "offset": 7880,
+    "before": "addedActions.some(a=>a.op===\"clear_grad\")",
+    "after": "addedActions.some(a=>a.op===\"clear\")",
+    "production_changed": false
+  },
+  "original_fixture_operation": "clear",
+  "public_method_or_assignment": [
+    "zero_grad",
+    "assignment"
+  ],
+  "production_changed": false
+}

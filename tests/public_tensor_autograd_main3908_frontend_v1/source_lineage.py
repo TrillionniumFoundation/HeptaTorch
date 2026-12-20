@@ -190,7 +190,7 @@ def bind_getw_providers(c, root, native, inputs, contract, source_plan,
     return result
 
 def bind(c, root, package, contract, current_abi, current_api, current_spec,
-         native, source_plan, inputs):
+         native, source_plan, inputs, *, negation=None):
     namespace = root / "tools/public_tensor_autograd_main3908_frontend_v1"
     complete_raw = c.whole(namespace / "source-derivations.json", contract["source_derivations"])[0]
     record = c.decode(complete_raw)
@@ -221,6 +221,15 @@ def bind(c, root, package, contract, current_abi, current_api, current_spec,
     original_abi_raw = core["complete_parent_ABI"].encode("utf-8")
     original_abi = c.decode(original_abi_raw)
     current_profile = c.whole(package / "heptatorch/profiles/tensor_f32_autograd_main3908_v1.json")[0]
+    if negation is not None:
+        c.need(negation["schema"] == "heptatorch.public.neg-verified-beforeimages.v1"
+               and negation["source_extension_identity"] == contract["negation_extension"]["source_extension"]
+               and c.identity(current_api) == negation["current_API_identity"]
+               and c.identity(current_profile) == negation["current_profile_identity"]
+               and c.decode(current_profile) == current_spec,
+               "neg source layer is bound to these exact current production bytes")
+        current_api = negation["complete_parent_API"].encode("utf-8")
+        current_profile = negation["complete_parent_profile"].encode("utf-8")
     c.need(current_api == core["complete_current_API"].encode("utf-8")
            and c.identity(current_api) == core["current_API_identity"]
            and c.identity(original_api.encode("utf-8")) == core["original_API_identity"]

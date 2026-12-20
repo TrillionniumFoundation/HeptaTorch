@@ -236,8 +236,8 @@ def load_session(row, c, contract, build_proof):
             c.need(words[1] in (1, 3) and words[2] in active and words[3] in active
                    and words[4:] == (0,) * 4, "actual source-bound add or mul operands")
         elif opcode == 3:
-            c.need(words[1] == 5 and words[2] in active and words[3:] == (0,) * 5,
-                   "the exact native F32 ReLU command")
+            c.need(words[1] in (5, 6) and words[2] in active and words[3:] == (0,) * 5,
+                   "the exact native F32 ReLU or neg command")
         elif opcode == 4:
             c.need(words[1] == 7 and words[2] in active and words[3:] == (0,) * 5,
                    "original all-element sum command")
@@ -470,6 +470,13 @@ def review_trajectory(case, row, cursor, fixture, captures):
             record = cursor.take((2, 3, roles[action["left"]], roles[action["right"]]), label)
             handle = record["value"]
             cursor.query(handle, action["expected"], label + "/mul-metadata")
+            roles[action["id"]] = tokens[action["id"]] = handle
+            live.add(handle)
+        elif op == "neg":
+            c.need(action["method"] in ("operator", "method"), "exact public neg interface")
+            record = cursor.take((3, 6, roles[action["input"]]), label)
+            handle = record["value"]
+            cursor.query(handle, action["expected"], label + "/neg-metadata")
             roles[action["id"]] = tokens[action["id"]] = handle
             live.add(handle)
         elif op == "relu":
@@ -730,7 +737,7 @@ def review_observation(contract, installed, directory, side):
     secondary.query(foreign, plain, "host/foreign-metadata")
     c.need(host[5]["native_frames_before"] == host[5]["native_frames_after"] == [primary.at, secondary.at],
            "a foreign Owner seed is rejected without a request to either native process")
-    c.need(len(host) == 16, "all original and appended host boundaries")
+    c.need(len(host) == 18, "all original and appended host boundaries")
     for row in host[6:9]:
         c.need(row["native_frames_before"] == row["native_frames_after"] == [primary.at],
                "new local mul/relu boundary sends no native request")
@@ -747,6 +754,9 @@ def review_observation(contract, installed, directory, side):
         c.need(row["native_frames_before"] == row["native_frames_after"] == [primary.at],
                "unadmitted operation provenance sends no matmul or retain request")
     primary.take((41, unselected), "host/unselected-close")
+    for row in host[16:18]:
+        c.need(row["native_frames_before"] == row["native_frames_after"] == [primary.at],
+               "both closed neg interfaces send no native request")
     secondary.take((41, foreign), "host/foreign-close")
     secondary.audit(report["secondary_audit"], "secondary", zero_indices)
     primary.take((41, x), "host/tracked-close")
@@ -786,8 +796,8 @@ def review_observation(contract, installed, directory, side):
         c.need(returned_report[key] is True, "original actual lifetime assertion: " + key)
     expected_raw_captures = [event["capture"] for row in report["cases"] for event in row["actions"] if "capture" in event]
     expected_raw_captures += returned_report["captures"]
-    c.need(report["captures"] == expected_raw_captures and len(captures) == len(expected_raw_captures) == 220,
-           "all 220 whole observations, including every original capture")
+    c.need(report["captures"] == expected_raw_captures and len(captures) == len(expected_raw_captures) == 277,
+           "all 277 whole observations, including every original capture")
     for session, cursor in zip(sessions, cursors):
         session["complete_frame_meanings"] = cursor.done()
     c.need(all(row["complete_gradient_acquire_balances"] == [] for row in sessions),
@@ -873,8 +883,8 @@ def read(args):
     result = dict(schema="heptatorch.public.tensor-autograd-two-cold-readback.v1",
         status="PASS_FINITE_PUBLIC_TENSOR_AUTOGRAD_MAIN3908_SOURCE_OWNED_API",
         complete_original_producer=report_file, complete_two_cold_readback=complete,
-        native_sessions=6, actual_complete_math_cases=64, actual_fixture_actions=816,
-        actual_native_refusals=12, actual_public_observations=440,
+        native_sessions=6, actual_complete_math_cases=80, actual_fixture_actions=1016,
+        actual_native_refusals=12, actual_public_observations=554,
         actual_owned_observer_processes=2, full_frontend_qualified=False,
         native_executed=False, Torch_executed=False, canonical_default_changed=False,
         global_coverage_counts_changed=False, complete_original_dtype_gate_required=True,

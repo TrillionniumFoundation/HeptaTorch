@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Run the fixed getw source binding and refusal controls without native execution."""
+import argparse
+import copy
+import importlib.util
+from pathlib import Path
+import re
+import sys
+import traceback
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+
+
+def helper():
+    path = HERE / "common.py"
+    spec = importlib.util.spec_from_file_location("public_autograd3908_getw_common", path)
+    value = importlib.util.module_from_spec(spec)
+    exec(compile(path.read_bytes(), str(path), "exec", dont_inherit=True, optimize=0), value.__dict__)
+    return value
+
+
+def run(args):
+    c = helper()
+    c.need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+           and sys.implementation.name == "cpython" and sys.version_info[:2] == (3, 12),
+           "getw controls use isolated unoptimized CPython3.12")
+    contract, inputs = c.sources()
+    namespace = ROOT / "tools/public_tensor_autograd_main3908_frontend_v1"
+    package = namespace / "package"
+    native = args.native_producer.resolve(strict=True)
+    lineage_name = "tests/public_tensor_autograd_main3908_frontend_v1/source_lineage.py"
+    lineage = c.module(ROOT / lineage_name, "public_autograd3908_getw_lineage",
+                       contract["production_files"][lineage_name])
+    abi = c.decode(c.whole(namespace / "current-ABI.json")[0])
+    core = c.decode(c.whole(namespace / "package-derivations.json")[0])
+    original_abi = c.decode(core["complete_parent_ABI"].encode("utf-8"))
+    spec = c.decode(c.whole(package / "heptatorch/profiles/tensor_f32_autograd_main3908_v1.json")[0])
+    plan_item = spec["helper_sources"]["source_plan"]
+    plan = c.decode(c.whole(package / "heptatorch" / plan_item["path"], plan_item["identity"])[0])
+    api = c.whole(package / "heptatorch/tensors.py")[0]
+    binding_name = "tools/public_tensor_autograd_main3908_frontend_v1/getw-provider-sources.json"
+    binding = c.decode(c.whole(ROOT / binding_name, contract["production_files"][binding_name])[0])
+    unit = c.whole(native / binding["current"]["repository_path"], binding["current"]["unit"]["source"])[0]
+    before_input = c.identity(c.canonical(inputs))
+    controls = []
+
+    def reject(name, operation, required_reason):
+        try:
+            operation()
+        except ValueError as error:
+            c.need(required_reason in str(error), "precise refusal branch: " + name)
+            controls.append(dict(name=name, status="PASS_EXPECTED_SOURCE_REFUSAL",
+                exception=type(error).__name__, message=str(error),
+                complete_traceback=traceback.format_exc(), native_executed=False))
+        else:
+            raise AssertionError("source control was unexpectedly accepted: " + name)
+
+    old_rows = {row["name"]: row for row in original_abi["complete_selected_functions"]}
+    new_rows = {row["name"]: row for row in abi["complete_selected_functions"]}
+    c.need(len(old_rows) == 204 and len(new_rows) == 221
+           and "getw" not in old_rows and "getw" not in new_rows,
+           "the actual two selected tables omit the exported provider")
+    try:
+        unused = new_rows["getw"]["body"] == old_rows["getw"]["body"]
+    except KeyError as error:
+        c.need(error.args == ("getw",), "the exact archived missing provider key")
+        controls.append(dict(name="original_selected_lookup_reproduces_KeyError",
+            status="PASS_EXPECTED_OLD_SOURCE_DEFECT", exception=type(error).__name__,
+            message=str(error), complete_traceback=traceback.format_exc(),
+            original_run_failure_reclassified=False))
+    else:
+        raise AssertionError("the original selected lookup unexpectedly succeeded")
+
+    proof = lineage.bind(c, ROOT, package, contract, abi, api, spec, native, plan, inputs)
+    c.need(proof["admission"]["exact_forwarded_calls"] == 326
+           and proof["admission"]["getw_source_binding"]["original_provider"]["body"]
+               == proof["admission"]["getw_source_binding"]["current_provider"]["body"],
+           "actual complete patched source lineage with all326 sites")
+    controls.append(dict(name="complete_actual_fixed_lineage_accepts",
+        status="PASS_COMPLETE_SOURCE_BINDING_ONLY", admission=proof["admission"],
+        native_executed=False, Tensor_executed=False))
+
+    def verify(record=binding, current_plan=plan, raw=unit,
+               old_abi=original_abi, new_abi=abi, plan_identity=plan_item["identity"]):
+        return lineage.verify_getw_providers(c, record, current_plan, plan_identity, raw, old_abi, new_abi)
+
+    row = binding["current"]["unit"]
+    off = binding["current"]["offset"]
+    identity = binding["body"]
+    reject("wrong_original_byte_offset",
+        lambda: lineage.getw_definition(c, unit, row, off + 1, identity, "control"),
+        "unique complete provider definition")
+    changed = unit[:off] + unit[off:].replace(b'{"value":8}', b'{"value":7}', 1)
+    changed_row = copy.deepcopy(row)
+    changed_row["source"] = c.identity(changed)
+    reject("changed_body_even_after_recomputing_module_identity",
+        lambda: lineage.getw_definition(c, changed, changed_row, off, identity, "control"),
+        "complete getw typed header")
+    changed_header = unit[:off] + unit[off:].replace(b" -> (u64) effects", b" -> (u32) effects", 1)
+    changed_row_header = copy.deepcopy(row)
+    changed_row_header["source"] = c.identity(changed_header)
+    reject("changed_typed_result_header",
+        lambda: lineage.getw_definition(c, changed_header, changed_row_header, off, identity, "control"),
+        "complete getw typed header")
+    reject("CRLF_conversion_is_not_the_original_complete_unit",
+        lambda: verify(raw=unit.replace(b"\n", b"\r\n")), "whole getw provider unit identity")
+    duplicate = copy.deepcopy(plan)
+    duplicate["unit_roster"][0]["exports"].append("getw")
+    reject("private_RNG_row_cannot_become_a_second_exported_provider",
+        lambda: verify(current_plan=duplicate), "unique global exported provider")
+    wrong_storage = copy.deepcopy(plan)
+    wrong_storage["unit_storage_receipts"][5]["blob_sha"] = "0" * 40
+    reject("changed_original_storage_identity",
+        lambda: verify(current_plan=wrong_storage), "complete original unit storage receipt")
+    wrong_plan_id = dict(plan_item["identity"], sha256="0" * 64)
+    reject("changed_complete_current_plan_pin",
+        lambda: verify(plan_identity=wrong_plan_id), "both original whole plans")
+    wrong_source = copy.deepcopy(original_abi)
+    wrong_source["source"]["sha256"] = "0" * 64
+    reject("changed_original_source_identity",
+        lambda: verify(old_abi=wrong_source), "both original whole plans")
+
+    shortened = copy.deepcopy(abi)
+    inverse = shortened["current3908_rebinding"]["complete_forwarder_target_inverse"]
+    target = next(item for item in inverse if len(item["replacements"]) > 1)
+    selected = next(item for item in shortened["complete_selected_functions"] if item["name"] == target["name"])
+    pattern = r'\{"function":"(main3884calls_getw_[0-9]+)"\}'
+    first = next(re.finditer(pattern, selected["body"]))
+    selected["body"] = (selected["body"][:first.start(1)] + "getw"
+                        + selected["body"][first.end(1):])
+    selected.update(c.identity(selected["body"].encode("ascii")))
+    target["current_identity"] = c.identity(selected["body"].encode("ascii"))
+    target["replacements"] = [dict(offset=match.start() + 1, forwarder=match.group(1))
+                              for match in re.finditer(pattern, selected["body"])]
+    c.need(sum(len(item["replacements"]) for item in inverse) == 325,
+           "single-site source-control input has exactly325 substitutions")
+    reject("missing_one_of_the_original326_sites",
+        lambda: lineage.bind(c, ROOT, package, contract, shortened, api, spec, native, plan, inputs),
+        "all326 exact substitutions reach unchanged getw")
+
+    c.recheck(inputs)
+    result = dict(schema="heptatorch.public.autograd.main3908-getw-source-controls.v1",
+        status="PASS_GETW_SOURCE_BINDING_AND_EXACT_REFUSAL_CONTROLS_ONLY",
+        complete_controls=controls, complete_control_count=len(controls),
+        original_selected_interfaces=len(old_rows), current_selected_interfaces=len(new_rows),
+        expected_forwarded_calls=326, complete_inputs=inputs,
+        initial_input_census_identity=before_input,
+        actual_Python_source_controls_executed=True, actual_HIA_executed=False,
+        actual_Tensor_executed=False, actual_Torch_executed=False,
+        original_run_failure_reclassified=False, full_frontend_qualified=False)
+    c.dump(args.output, result)
+    print(result["status"], flush=True)
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--native-producer", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        return run(args)
+    except BaseException:
+        helper().dump(args.output, dict(status="FAIL_GETW_SOURCE_CONTROLS",
+            complete_traceback=traceback.format_exc(), actual_HIA_executed=False,
+            actual_Tensor_executed=False, original_run_failure_reclassified=False))
+        raise
+
+
+if __name__ == "__main__":
+    main()

@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent
 def helper():
     path = HERE / "common.py"
     raw = path.read_bytes()
-    if hashlib.sha256(raw).hexdigest() != "66f28c4abba0fc4749a05865605cced4e3e21b7496c3fa15abcf4786009f6ecc":
+    if hashlib.sha256(raw).hexdigest() != "c849c181bc1274161a8c56f3977071f67dfedd0072861f03032d2b1a3e93ba07":
         raise ValueError("complete reference helper")
     spec = importlib.util.spec_from_file_location("public_autograd_reference_read_support", path)
     value = importlib.util.module_from_spec(spec)
@@ -120,7 +120,7 @@ def read(reference, execution):
            and all(type(x) is bool and x for x in qualification["original_checks"].values()),
            "all eleven original predicates independently recomputed")
     captures, exceptions = [], []
-    c.need(len(report["cases"]) == len(fixture["cases"]) == 32, "complete case population")
+    c.need(len(report["cases"]) == len(fixture["cases"]) == 40, "complete case population")
     for case, wanted in zip(report["cases"], fixture["cases"]):
         c.need(case["name"] == wanted["name"] and case["all_local_roles_released"] is True
                and len(case["actions"]) == len(wanted["actions"]), "complete case actions and release")
@@ -188,9 +188,9 @@ def read(reference, execution):
            "complete returned gradient metadata and values unchanged")
     original_captures = [event["capture"] for case in report["cases"] for event in case["actions"]
                          if "capture" in event] + life["captures"]
-    c.need(report["captures"] == original_captures and len(captures) == report["complete_captures"] == 220
-           and report["complete_cases"] == 32 and report["complete_actions"] == 408
-           and sum(len(row["actions"]) for row in report["cases"]) == 408
+    c.need(report["captures"] == original_captures and len(captures) == report["complete_captures"] == 277
+           and report["complete_cases"] == 40 and report["complete_actions"] == 508
+           and sum(len(row["actions"]) for row in report["cases"]) == 508
            and report["actual_semantic_refusals"] == exceptions and len(exceptions) == 6,
            "entire case/capture/action/refusal census")
     c.need(report["complete_source_inputs"] == observed, "unchanged same-workspace complete reference sources")
@@ -198,7 +198,7 @@ def read(reference, execution):
     result = dict(schema="heptatorch.public.tensor-autograd-reference-readback.v1",
         status="PASS_COMPLETE_FINITE_PUBLIC_AUTOGRAD_REFERENCE_READBACK",
         original_reference_qualification=qualification, complete_original_reference=report,
-        source_fixture=contract["fixture"], captures=captures, cases=32, actions=408,
+        source_fixture=contract["fixture"], captures=captures, cases=40, actions=508,
         actual_semantic_refusals=exceptions, actual_reference_report=reads.rows[str(reference / "report.json")],
         input_custody=reads.unchanged(), native_executed_by_reader=False,
         Torch_executed_by_reader=False, full_frontend_qualified=False,

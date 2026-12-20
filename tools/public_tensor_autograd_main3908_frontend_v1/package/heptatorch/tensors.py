@@ -1,7 +1,7 @@
 """Finite public Tensor objects backed by the fixed main3908 HIA service.
 
 Importing executes no native image. Runtime admits the original complete cold
-builds and owns one persistent native session. CPU F32 rank0..4 creation, add, sum, mul, relu, legacy matmul and ordinary first-order autograd
+builds and owns one persistent native session. CPU F32 rank0..4 creation, add, sum, mul, relu, neg, legacy matmul and ordinary first-order autograd
 are exposed here; every numerical and gradient operation runs in HIA.
 """
 from contextvars import ContextVar
@@ -21,7 +21,7 @@ import weakref
 from . import values as _values
 
 _HERE = Path(__file__).resolve().parent
-_SPEC = {"bytes":10788,"sha256":"6bdf8e790f1298004958ad51b321756a94350331ab94ae9c49514cc4518f6f2a"}
+_SPEC = {"bytes":11718,"sha256":"c20338d41c0d1cc2c0bc2df11fc6febdce47b9d3934ce8caecacd3f8d9536158"}
 _ACTIVE = ContextVar("heptatorch_f32_runtime", default=None)
 _KEY = object()
 _FIELDS = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns", "st_nlink")
@@ -188,6 +188,10 @@ class Tensor:
         """Apply native F32 ReLU, preserving the input shape."""
         return self._live()._relu(self)
 
+    def neg(self):
+        """Negate through native F32 operation6, preserving shape and zero signs."""
+        return self._live()._neg(self)
+
     def matmul(self, other):
         """Native matmul for leaves and prior tracked matmul results."""
         return self._live()._matmul(self, other)
@@ -230,6 +234,9 @@ class Tensor:
         if not isinstance(other, Tensor):
             return NotImplemented
         return self.mul(other)
+
+    def __neg__(self):
+        return self.neg()
 
     def __matmul__(self, other):
         if not isinstance(other, Tensor):
@@ -707,6 +714,23 @@ class Runtime:
                 return result
             except BaseException:
                 result.close()
+                raise
+
+    def _neg(self, value):
+        with self._lock:
+            self._check_open()
+            self._drain_locked()
+            self._require_tensor(value)
+            record, = self._exchange_locked([(3, 6, value._handle)])
+            result = self._adopt_locked(record)
+            try:
+                self._metadata_locked(result)
+                return result
+            except BaseException as primary:
+                try:
+                    result.close()
+                except BaseException as cleanup:
+                    primary.add_note("neg metadata failure cleanup: " + type(cleanup).__name__ + ": " + str(cleanup))
                 raise
 
     def _matmul(self, left, right):

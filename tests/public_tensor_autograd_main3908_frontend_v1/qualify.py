@@ -49,8 +49,8 @@ def qualify(args):
                and baseline["native_sessions"] == 6 and baseline["actual_owned_observer_processes"] == 2,
                "all original eight baseline fixtures, host checks, add refusals and full lifetimes on both images")
         c.need(current["status"] == "PASS_FINITE_PUBLIC_TENSOR_AUTOGRAD_MAIN3908_SOURCE_OWNED_API"
-               and current["actual_complete_math_cases"] == 64 and current["actual_fixture_actions"] == 816
-               and current["actual_public_observations"] == 440 and current["actual_native_refusals"] == 12
+               and current["actual_complete_math_cases"] == 80 and current["actual_fixture_actions"] == 1016
+               and current["actual_public_observations"] == 554 and current["actual_native_refusals"] == 12
                and current["native_sessions"] == 6 and current["actual_owned_observer_processes"] == 2,
                "all original and appended trajectories, canonical low-rank publications and complete lifetimes on both images")
         reference_root = args.reference_root.resolve(strict=True)
@@ -87,7 +87,7 @@ def qualify(args):
         outcome["original_reference_controller"] = reference_controller_file
         outcome["original_reference_qualification"] = reference["original_reference_qualification"]
         refs = reference["captures"]
-        c.need(len(refs) == 220, "complete reference capture population")
+        c.need(len(refs) == 277, "complete reference capture population")
         label_map = {
             "returned-gradient": "returned-gradient-before-parent-release",
             "gradient-after-parent-GC": "returned-gradient-after-parent-release"}
@@ -99,7 +99,7 @@ def qualify(args):
                    and received["complete_original_build_readback"] == earlier["complete_original_build_readback"],
                    "same complete source-owned two cold images for baseline and autograd")
             captures = received["complete_public_captures"]
-            c.need(len(captures) == 220 and received["actual_native_refusals"] == 6,
+            c.need(len(captures) == 277 and received["actual_native_refusals"] == 6,
                    "one complete native capture list and all exact native refusal classes per side")
             comparisons = []
             for actual, wanted in zip(captures, refs):
@@ -132,8 +132,8 @@ def qualify(args):
                 explicit_non_native_ownership_controls=received["complete_non_native_ownership_controls"]))
         c.recheck(observed)
         outcome.update(status="PASS_FINITE_PUBLIC_TENSOR_AUTOGRAD_NATIVE_AND_PINNED_REFERENCE",
-            actual_native_observations=440, actual_reference_observations=220,
-            original_baseline_cases=16, autograd_cases=64, original_reference_predicates=11,
+            actual_native_observations=554, actual_reference_observations=277,
+            original_baseline_cases=16, autograd_cases=80, original_reference_predicates=11,
             actual_native_sessions_received=12, actual_owned_native_observers_received=4,
             actual_reference_processes_received=1, current_actual_execution_not_inherited_from_historical_image=True,
             Python_production_gradient_math=False, complete_inputs=observed)

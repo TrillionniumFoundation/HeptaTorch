@@ -42,6 +42,9 @@ def run(args):
     binding_name = "tools/public_tensor_autograd_main3908_frontend_v1/getw-provider-sources.json"
     binding = c.decode(c.whole(ROOT / binding_name, contract["production_files"][binding_name])[0])
     unit = c.whole(native / binding["current"]["repository_path"], binding["current"]["unit"]["source"])[0]
+    neg_guard = c.module(HERE / "neg_source.py", "public_autograd3908_getw_neg_source",
+        contract["production_files"]["tests/public_tensor_autograd_main3908_frontend_v1/neg_source.py"])
+    negation = neg_guard.bind(c, ROOT, native, package, contract, abi, api, spec, {}, inputs)
     before_input = c.identity(c.canonical(inputs))
     controls = []
 
@@ -72,7 +75,8 @@ def run(args):
     else:
         raise AssertionError("the original selected lookup unexpectedly succeeded")
 
-    proof = lineage.bind(c, ROOT, package, contract, abi, api, spec, native, plan, inputs)
+    proof = lineage.bind(c, ROOT, package, contract, abi, api, spec, native, plan, inputs,
+        negation=negation)
     c.need(proof["admission"]["exact_forwarded_calls"] == 326
            and proof["admission"]["getw_source_binding"]["original_provider"]["body"]
                == proof["admission"]["getw_source_binding"]["current_provider"]["body"],
@@ -136,7 +140,8 @@ def run(args):
     c.need(sum(len(item["replacements"]) for item in inverse) == 325,
            "single-site source-control input has exactly325 substitutions")
     reject("missing_one_of_the_original326_sites",
-        lambda: lineage.bind(c, ROOT, package, contract, shortened, api, spec, native, plan, inputs),
+        lambda: lineage.bind(c, ROOT, package, contract, shortened, api, spec, native, plan, inputs,
+            negation=negation),
         "all326 exact substitutions reach unchanged getw")
 
     c.recheck(inputs)
