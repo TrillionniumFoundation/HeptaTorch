@@ -1,9 +1,0 @@
-# MSE-specific F32 reduction order
-
-This focused source change uses exact common3692 (24e1539a…) as its parent. It changes the one MSE reduction callee, adds five private functions and preserves every other original function, including L1 and all Adam, gradient, Saved and Version paths.
-
-The private reducer clones the complete original L1 reduction body with a whole-function inverse. For dense MSE intermediates it implements the fixed F32 SumKernel four-way cascade for small sizes and eight-lane AVX2 reductions for larger sizes. Scalar tails precede the final vector lane fold. The dense physical order is converted to the original logical index and read through complete original tget; singleton strides do not divide by zero. The inherited non-dense path remains byte-for-byte inside the clone. The caller supplies a fresh squared MSE intermediate created by the unchanged pointwise producer.
-
-The original fixed 63-case comparison remains FAIL with four loss NaN sign/payload differences. The new source evaluator matches all 42 frozen reduced forward loss snapshots when given their complete original unreduced outputs. This isolates the reduction; it is not native qualification. The fixed runtime's final vector fold operand selection is backed by the actual original NaN words and is not claimed as a portable C++ NaN payload rule.
-
-Run compose.py with Python -I -S -B, --parent pointing to the complete qualified common3692 source, --base-package pointing to its complete existing native package, and a fresh --output. It rechecks all complete parent package inputs, every whole function, call ABI/DAG, the original SSA and block limits, all new inverses, five negative controls, and the complete unchanged capacity planner and its original limits. No compiler, linker, Torch or new numerical process is run by this producer. New native and strict comparison remain required.

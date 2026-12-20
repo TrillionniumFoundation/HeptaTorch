@@ -1,7 +1,0 @@
-# Complete original fixed Torch step-word16 reference
-
-All10 original reference files are preserved as46 exact original encoded parts. The archive's whole2030100-byte gzip SHA, original version token, every part's raw and text pins, and full22777-byte original index were independently read and checked. The unchanged H readback completed with audit0 and reread112 complete inputs. The archive contains both entire13179663-byte custody records, the complete original11 result, process request/receipt/fullstreams, fullsource gate, outer report and2431594-byte mathematical observation. The reference was sampled once; no original matrix was resampled.
-
-Primary disconnected during local transport, before restoration and before the already completed native/strict per-frame originals were archived. Their original complete execution SDKs and exact successful summaries are preserved here, but the missing full native/strict archive is not asserted complete. The independent restorer is frozen with its whole original source inverse; it has not yet executed at publication time. Its output will consist of new physical objects and will preserve historical inode evidence only as original records.
-
-The actual original F64 strict execution reported16/128/3168/38016fields/12744frames/6928F64words, zero differences and audit0. Full raw native/strict recovery remains a separate requirement. Original35/all-API parity remains unqualified.
