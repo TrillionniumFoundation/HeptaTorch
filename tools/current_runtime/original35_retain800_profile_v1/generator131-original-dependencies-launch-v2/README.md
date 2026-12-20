@@ -1,0 +1,5 @@
+# Explicit original oracle dependency path for all131
+
+The previous actual all131 entry ai395 1a2912f6e41-774e-a8df exited1 and remains FAIL. Its oracle24 executed zero comparisons because isolated Python could not import typing_extensions;115 original native calls were independently captured without a capture error. Whole candidate/source custody remained unchanged. This packet retains its actual status, complete streams, original oracle failure and population result. It does not substitute these smaller reports for the full failed run archive.
+
+The new launcher preserves the entire frozen previous launcher with an explicit whole-file inverse. It adds only the original oracle site-packages search root, reads every dependency byte/mode/physical identity before and after execution, and requires actual torch and torch._C origins under the newly copied pinned candidate. It does not execute .pth files, change original131 source/comparisons/deadlines, or reuse an old runtime PASS. All131 is rerun in a fresh output directory. No new all131 result is claimed by this source publication.
