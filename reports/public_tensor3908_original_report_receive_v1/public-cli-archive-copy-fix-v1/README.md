@@ -1,0 +1,15 @@
+# Tensor3908 original public-cli archive-copy repair
+
+This SOURCE-only candidate repairs one proven path mismatch in the receiver of original artifact17337097402. It changes five production files: receive.py, contract.json, README.md, source-lock.json and the existing five-step workflow. Eleven complete other inputs are unchanged.
+
+The original ordinary Tensor run50553892940 is not rerun. Its failed receiver50558465958 remains FAILURE. The separately completed eleven-file metadata receipt proved that required native/public-cli.json was never included in the original outer archive. The original workflow instead copied all563079 bytes to native-launcher/public-cli.json with read_bytes()/write_bytes(), recorded the same identity in invocation.json, and archived that directory. The captured report SHA256 is8b65e1792931de4c6d1a0bf3c35dd78a02f04df92fc07401d61539ece6f4215d.
+
+The corrected contract retains all sixteen requirements in their original order, changing only this one physical archive path. It adds explicit whole-workflow and whole-manifest identity, the original copying/include source blocks, every original requested/missing include, both complete captured report/invocation identities and all158 selected file identities. The selected set remains exactly158 files /33880354 bytes. The read path binds these facts before extraction, then checks the extracted report against the complete original invocation.
+
+Original16MiB per-member,64MiB selected-total,4MiB encoded,256 exported-file,675000 raw-part,1MiB stream,16384-character chunk,512MiB address-space and all whole-ZIP/TAR/CRC/SHA/physical predicates are unchanged. No protocol or archive helper changes. The original check.py and its five positives/seven refusals are byte-identical. The source-lock mechanism, schema and fourteen names are unchanged; only the three changed locked files get new identities. All six workflow SHA references cascade to the new lock; every other workflow byte is unchanged.
+
+Validation is hosted SOURCE only:135 complete source/manifest/whole-inverse checks;21 exact coordinate edits;fresh27-blob replay reproduces the entire1058013-byte derivation exactly. No Python, archive, native or Torch execution occurred. The actual selected payload and future encoded export total remain unknown; a future original-cap refusal remains a failure.
+
+Replay: replay.js exports loadTensor3908PublicCliCopyRepair(read,U). read(pin) must provide the complete immutable blob text and preserve any failed tool response; U is the original identity factory pinned in Ready. This reads27 immutable source/evidence/output blobs in a deterministic declared order, never requests the original archive, and returns the complete frozen fresh-source-replay.json value.
+
+The complete input and result retain every before/after file. before/ provides the sixteen original full files separately. The original failed CI log and official metadata are preserved under original-failure/. Parent source commit is ba964ac3f2253999718dddbaacbc9ef7a310a905. Root alone publishes refs and authorizes the necessary future actual receiving workflow.

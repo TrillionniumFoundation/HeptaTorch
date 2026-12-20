@@ -103,6 +103,79 @@ def official(R, D, contract, token, output, label):
 
 
 
+def bind_public_cli_copy_source(contract, raw):
+    proof = contract["original_public_cli_copy"]
+    need(proof["schema"] == "heptatorch.public.tensor3908.original-public-cli-copy.v1"
+         and proof["logical_original_path"] ==
+             "runner-temp/hia-public-tensor-main3908-native/public-cli.json"
+         and proof["captured_original_copy_path"] ==
+             "runner-temp/hia-public-tensor-main3908-native-launcher/public-cli.json"
+         and proof["captured_invocation_path"] ==
+             "runner-temp/hia-public-tensor-main3908-native-launcher/invocation.json",
+         "the original logical report and its exact archived byte-copy paths")
+    workflow = raw["original-current-workflow.yml"]
+    need(identity(workflow) == proof["original_workflow"]
+         and proof["original_workflow"] == dict(bytes=103502,
+             sha256="a9b913c80bd83427ab8e3302db392f9b053820bbed15e335f42c6d7f8c4f1366"),
+         "the complete original workflow that wrote and archived the byte copy")
+    blocks = [proof["complete_original_copy_source"]] + proof["complete_source_root_bindings"]
+    need(len(blocks) == 4 and all(isinstance(block, str) and block
+         and workflow.count(block.encode("utf-8")) == 1 for block in blocks),
+         "unique complete original read_bytes/write_bytes and archive-include source")
+    need(proof["complete_copy_identity"] == dict(bytes=563079,
+             sha256="8b65e1792931de4c6d1a0bf3c35dd78a02f04df92fc07401d61539ece6f4215d")
+         and proof["original_manifest"] == dict(bytes=16446169,
+             sha256="251260fc6d8d61592c48f893a68f7bf4d17835ef9a3b52e22672253d6af0632b"),
+         "the complete actually received original manifest and copied report identities")
+    need(proof["required_population"] == 16 and proof["selected_population"] == 158
+         and proof["selected_bytes"] == 33880354
+         and proof["logical_original_path_not_archived"] is True
+         and proof["original_failure_reclassified"] is False,
+         "the original sixteen requirements and complete actual selection remain fixed")
+
+def bind_public_cli_copy_manifest(contract, manifest_raw, manifest, members, selected):
+    proof = contract["original_public_cli_copy"]
+    need(identity(manifest_raw) == proof["original_manifest"]
+         and len(members) == proof["original_manifest_member_count"] == 44386
+         and manifest["requested_inputs"] == proof["complete_original_requested_inputs"]
+         and manifest["missing_inputs"] == proof["complete_original_missing_inputs"],
+         "every original manifest byte and its complete archive inclusion facts")
+    need(proof["logical_original_path"] not in members
+         and proof["captured_original_copy_path"] in selected
+         and proof["captured_invocation_path"] in selected
+         and len(contract["required_members"]) == len(set(contract["required_members"])) == 16,
+         "the archived original copy satisfies the retained complete report requirement")
+    for name, fixed in (
+            (proof["captured_original_copy_path"], proof["complete_copy_identity"]),
+            (proof["captured_invocation_path"], proof["complete_invocation_identity"])):
+        row = members[name]
+        need(row["kind"] == "file"
+             and dict(bytes=row["size"], sha256=row["sha256"]) == fixed,
+             "both complete original copied-report and copy-invocation manifest rows")
+    actual = [dict(path=name, bytes=members[name]["size"], sha256=members[name]["sha256"])
+              for name in selected]
+    need(actual == proof["complete_selected_identities"]
+         and len(actual) == proof["selected_population"]
+         and sum(row["bytes"] for row in actual) == proof["selected_bytes"],
+         "all158 complete original selected identities, including every journal and Owner file")
+
+def bind_public_cli_copy_payload(R, D, contract, destinations):
+    proof = contract["original_public_cli_copy"]
+    copied, unused_copy_state = R.stable(destinations[proof["captured_original_copy_path"]],
+        proof["complete_copy_identity"], contract["limits"]["maximum_selected_member_bytes"])
+    invocation_raw, unused_invocation_state = R.stable(
+        destinations[proof["captured_invocation_path"]],
+        proof["complete_invocation_identity"], contract["limits"]["maximum_selected_member_bytes"])
+    invocation = D.parse_json(invocation_raw)
+    need(invocation["schema"] == "heptatorch.public-current3908.actual-cli-invocation.v1"
+         and invocation["actual_launcher_result"] == identity(copied),
+         "the complete original invocation records the exact copied launcher-report bytes")
+    return dict(logical_original_path=proof["logical_original_path"],
+        archived_original_copy_path=proof["captured_original_copy_path"],
+        complete_copy_identity=identity(copied), complete_invocation_identity=identity(invocation_raw),
+        original_workflow=proof["original_workflow"], original_manifest=proof["original_manifest"],
+        original_report_requirement_retained=True, original_failure_reclassified=False)
+
 def select_original_members(contract, members):
     prefixes = contract["selected_prefixes"]
     exact = contract["selected_exact_paths"]
@@ -112,7 +185,7 @@ def select_original_members(contract, members):
         "the two complete original Tensor application and launcher subtrees")
     need(exact == [
         "runner-temp/hia-public-dtype-frontend/qualification.json",
-        "runner-temp/hia-public-tensor-main3908-native/public-cli.json"],
+        "runner-temp/hia-public-tensor-main3908-native-launcher/public-cli.json"],
         "the original prerequisite and complete public launcher report")
     selected = sorted(name for name, row in members.items()
                       if row["kind"] == "file" and
@@ -164,6 +237,7 @@ def receive(R, D, Z, contract, output, cache):
     R.write_raw(output / "original-manifest.json", manifest_raw)
     R.write_raw(output / "original-SHA256SUMS", sums)
     selected = select_original_members(contract, members)
+    bind_public_cli_copy_manifest(contract, manifest_raw, manifest, members, selected)
     total = sum(members[name]["size"] for name in selected)
     selection = dict(schema="heptatorch.public.tensor3908.complete-subtree-selection.v1",
         original_prefixes=contract["selected_prefixes"], original_exact_paths=contract["selected_exact_paths"], complete_file_count=len(selected),
@@ -199,6 +273,7 @@ def receive(R, D, Z, contract, output, cache):
         received.append(dict(original_path=name, stored_path=destination.relative_to(output).as_posix(),
             identity=pin, complete_original_manifest_row=members[name],
             new_extracted_physical=state, every_original_payload_byte_received=True))
+    copy_binding = bind_public_cli_copy_payload(R, D, contract, destinations)
     final_zip = R.stable_digest(path, contract["zip"], physical)
     after = official(R, D, contract, token, output, "after")
     need(before == after, "all original official job and artifact fields unchanged")
@@ -211,6 +286,7 @@ def receive(R, D, Z, contract, output, cache):
         complete_selected_files=received,
         complete_selected_file_count=len(received), complete_selected_bytes=total,
         complete_actual_source_manifest_bindings=contract["source_pins"],
+        complete_original_public_cli_copy_binding=copy_binding,
         complete_bounded_ZIP_memory_profile=contract["memory_limits"],
         actual_address_space_limit=list(resource.getrlimit(resource.RLIMIT_AS)),
         complete_bounded_ZIP_readback=whole_zip["bounded_disk_readback"],
@@ -236,6 +312,7 @@ def main():
     D = load_module("original_download.py", raw["original_download.py"])
     Z = load_module("disk_zip.py", raw["disk_zip.py"])
     contract = D.parse_json(raw["contract.json"])
+    bind_public_cli_copy_source(contract, raw)
     need(contract["memory_limits"] == dict(process_address_space_bytes=536870912,
          maximum_compressed_block_bytes=1048576, maximum_expanded_block_bytes=1048576,
          original_ZIP_memory_mapped=False, original_ZIP_whole_buffer=False),
