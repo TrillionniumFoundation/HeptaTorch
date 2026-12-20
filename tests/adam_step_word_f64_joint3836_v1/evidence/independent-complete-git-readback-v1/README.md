@@ -1,9 +1,0 @@
-# Independent complete Git recovery and all839-input closure
-
-All 26 Git files at fixed main 4ac41cf9717322c94a86a4e1926f4f44ade6735c were independently read in full and checked against their SHA256 and Git blob identities. Exact base64 materialization preserves every byte, including empty files and files without a final newline. The two whole-file edits in the publication restorer were independently reversed to the entire unchanged 4073-byte original.
-
-The unchanged published restorer then recovered all 208 originals, 150 unique blobs and 19671288 materialized bytes from the exact 2852283-byte gzip archive. Complete gzip CRC/EOF, uncompressed25005422/SHA, every index entry, every full original byte stream and every POSIX mode passed. All 12 mathematical reports are byte-for-byte identical to the separately recovered earlier mathematical subset.
-
-The closure checker reconstructs the exact839-member union from complete native, pure-wrapper, comparator and physical-admission input tables and compares it with the original collector inventory. Exactly213 inputs are directly checked against locally restored original bytes, while626 are explicitly bound to the shared archive members previously compared in full on H by the complete654 cold join. The latter comparison is not mislabeled as a new local archive execution. The original physical identity records, current different reports and shared historical identities stay distinct.
-
-This is read-only archival verification, not a new native or Torch run. It preserves the original16/128/3168/38016/12744, 6928 F64 words, zero differences and all five controls. No old or unknown numerical job was restarted and no original35, Owner14 or full PyTorch parity is inferred. fixed-dependencies.json identifies every separate complete input artifact.

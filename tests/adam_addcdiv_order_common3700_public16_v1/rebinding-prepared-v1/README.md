@@ -1,7 +1,0 @@
-# Explicit physical source report rebinding
-
-A fresh independent source reproduction has different output paths from the original cold source. This module permits only caller-frozen, explicit tuple locations for path-key dictionaries and path-value fields. It rejects every output-root occurrence outside the allowlist, preexisting target-root paths, collisions, overlapping roots, noncanonical paths, and overlapping field locations. It never searches and replaces arbitrary strings.
-
-The complete mapped report must equal the complete reproduced report, and the complete reverse report must recover the original canonical bytes. Every source byte count, SHA, mode, non-path value, array member and unlisted field remains exactly equal. Both complete original reports must still be preserved by the consumer. The module grants no numeric or actual source-report qualification.
-
-Eight actual synthetic rejection controls pass, including changed bytes/mode/SHA/capacity, unlisted changed or stale paths, collisions and overlapping roots. These exercise the helper only. The successor consumer must freeze the precise field tuples after its physical admission schema is fixed, bind both roots to the real source-phase request and fresh composer output, independently run the entire original source gates, and apply this same complete comparison in its pure reader. Actual source-report mapping and public16 native qualification are still pending.

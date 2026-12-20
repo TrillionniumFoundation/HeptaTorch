@@ -1,5 +1,0 @@
-# Fresh complete original I64 cumprod reference
-
-The historical 124,717,557-byte observation body and its zstd carrier are absent from their recorded paths. Historical authority and missing-file evidence remain unchanged. This execution copies all 40 original source inputs without edits and uses the exact original 21,422-case observer, contract and finite population. It creates a new independent reference tree with the fixed 209,530,490-byte official wheel, both original pip reports and all 12,567 official installed-member snapshots.
-
-The original 11 strict provenance predicates, AVX2/one-thread environment, 1,800-second reference timeout, 100% CPU quota and 4 GiB process memory limit remain unchanged. The newly materialized CPython3.12.16 executable is explicitly pinned separately from the historical executable; no historical process authority is recreated. The producer must preserve the entire original observation SHA256, every original source byte and every newly captured custody record. Native results acquire no qualification from this preparation alone.
