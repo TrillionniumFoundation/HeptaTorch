@@ -1,7 +1,0 @@
-# Independent Primary host diagnostic
-
-This explicitly separate diagnostic executes all 480 unchanged public cases against the exact b47e image on a fresh Primary host. It preserves the complete observer-v2 and pure-v2 sources, the frozen 9b57 reference, all fourteen fields, the original 120-second per-frame transport limits, and the unchanged 9,586-byte process supervisor with a 1,200-second phase budget. It does not collect another reference.
-
-The original desktop job 9e83 remains UNKNOWN. No desktop job is restarted, reidentified, or treated as completed. The four complete historical cold records are checked by their full original SHA and original outcome/limit conditions. The old physical-admission function remains byte-for-byte in the reversible source basis, but this limited entry does not execute it against missing desktop paths. Local copies have fresh stable physical identities and are read in full before and after execution. Therefore this packet cannot grant the original desktop custody, production31, original35, or full-acceptance qualification.
-
-Run the frozen `supervise.py --phase native` in isolated Python, then generate a request for the unchanged pure reader using the exact new native and outer report pins. Run `supervise.py --phase pure` under the same 1,200-second supervisor. Preserve both phases, all raw public frames, any failures, and the complete source inverses.

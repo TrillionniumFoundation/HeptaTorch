@@ -1,9 +1,0 @@
-# Desktop 480 layout-aware successor preparer
-
-This explicit source-only successor retains the frozen 480-case observer, the full fixed9b57 reference, all 14 fields, all 25 pure-reader controls, the original 14 runtime limits, and the original 1200-second outer request. It changes only the physical report reader for the independently proven relocation of the unchanged native_f32_glu_word definition from scan3920v1_20 to scan3920v1_16. The source remains the approved one-body audit-tail successor 66b338e13b467b3e63d344766a882036166f8936adbb925a4eb8e60c926ff863.
-
-The whole previous desktop admission is recovered by two exact text inverses; the complete original Primary admission is recovered by the original six plus these two inverses. The report check requires the full 114319-byte layout plan, every one of its 31 exact before/after unit identities, exactly two changed units, the declared unchanged moved body, exact added/removed imports, all other placements unchanged, and all original source constraints. The original physical admit/recorded functions and the entire generator are unchanged. The source-check template has three complete reversible edits to validate that explicit successor contract.
-
-Actual Primary source validation passed all 22 new corruption controls and the entire original five-file / thirteen-edit controller source gate. The 11 preparation files are closed and pinned at mode0644. This is not an actual new-image admission: the five complete native/source reports and the actual native pin are still required before generation and execution. The prepared generator will validate those reports before freezing the 14-file runtime controller; its full physical reader rereads all source/build inputs, both complete object sets, both complete images, and all 66 products before the unchanged native480 suite.
-
-The historical desktop9e83 job remains UNKNOWN. No original producer, Torch reference, or native run was restarted here.
