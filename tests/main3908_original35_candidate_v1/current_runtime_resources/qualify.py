@@ -212,7 +212,7 @@ def main():
                 proof = json.loads(bind(directory/'adaptation/source-bindings.json'))
                 require(proof['fusion_source_path_proof']==expected_source_paths,
                         'independent complete current3908 source binding differs')
-                require(proof['complete_candidate_build_admission']==proofs[0]
+                require(_candidate.canonical(proof['complete_candidate_build_admission'])==_candidate.canonical(proofs[0])
                         and proof['candidate_context']==str(args.candidate_context),
                         'worker and parent require the same complete actual build and explicit context')
                 require(actual['source_sha256']==SOURCE and actual['native_sha256']==IMAGE
