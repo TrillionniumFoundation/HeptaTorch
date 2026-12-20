@@ -42,3 +42,7 @@ __all__ += ["cumsum", "cumprod", "detach", "mean", "numel", "sum"]
 from ._functional_binary import add, sub, mul, div
 
 __all__ += ["add", "sub", "mul", "div"]
+
+from ._functional_selection import narrow, select, unbind
+
+__all__ += ["narrow", "select", "unbind"]

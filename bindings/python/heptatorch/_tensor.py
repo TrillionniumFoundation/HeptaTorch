@@ -581,7 +581,7 @@ class Tensor:
                 config = _rankn.geometry(shape, strides, meta.dtype,
                                          storage_offset, meta.storage_bytes // meta.dtype.itemsize)
                 return self._session._wrap(self._session.native.command(
-                    60014, 1, 1, handle, Payload(config), len(config)), rankn=True)
+                    *_rankn.alias_command(handle, config, meta.dtype)), rankn=True)
             if storage_offset is None:
                 storage_offset = self.storage_offset()
             padding = (0,) * (4 - len(shape))
@@ -589,6 +589,75 @@ class Tensor:
                                *(strides + padding), storage_offset)
             return self._session._wrap(self._session.native.command(
                 111, handle, Payload(data), len(data)))
+
+
+    def select(self, dim, index):
+        """Return a native view with one dimension selected and removed."""
+        dim, index = _integer(dim, "dim"), _integer(index, "index")
+        with self._session._gate:
+            meta = self.metadata()
+            if not meta.shape:
+                raise IndexError("select() cannot be applied to a scalar Tensor")
+            axis = _axis(dim, len(meta.shape))
+            extent = meta.shape[axis]
+            if not -extent <= index < extent:
+                raise IndexError("select(): index is outside the selected dimension")
+            if index < 0:
+                index += extent
+            offset = meta.storage_offset_bytes // meta.dtype.itemsize
+            return self.as_strided(
+                meta.shape[:axis] + meta.shape[axis + 1:],
+                meta.strides[:axis] + meta.strides[axis + 1:],
+                offset + index * meta.strides[axis])
+
+    def narrow(self, dim, start, length):
+        """Return a native view of a bounded interval along one dimension."""
+        dim, length = _integer(dim, "dim"), _integer(length, "length")
+        if isinstance(start, Tensor):
+            with start._session._gate:
+                meta = start.metadata()
+                if meta.shape or meta.dtype is not int64:
+                    raise RuntimeError("narrow(): start must be a scalar integral Tensor")
+                start = start.item()
+        else:
+            start = _integer(start, "start")
+        with self._session._gate:
+            meta = self.metadata()
+            if not meta.shape:
+                raise RuntimeError("narrow() cannot be applied to a scalar Tensor")
+            axis = _axis(dim, len(meta.shape))
+            extent = meta.shape[axis]
+            if length < 0:
+                raise RuntimeError("narrow(): length must be nonnegative")
+            if not -extent <= start <= extent:
+                raise IndexError("narrow(): start is outside the selected dimension")
+            if start < 0:
+                start += extent
+            if start + length > extent:
+                raise RuntimeError("narrow(): start plus length exceeds the selected dimension")
+            shape = meta.shape[:axis] + (length,) + meta.shape[axis + 1:]
+            offset = meta.storage_offset_bytes // meta.dtype.itemsize
+            return self.as_strided(shape, meta.strides, offset + start * meta.strides[axis])
+
+    def unbind(self, dim=0):
+        """Return native views for every index along one dimension."""
+        dim = _integer(dim, "dim")
+        with self._session._gate:
+            meta = self.metadata()
+            axis = _axis(dim, len(meta.shape))
+            outputs = []
+            try:
+                for index in range(meta.shape[axis]):
+                    outputs.append(self.select(axis, index))
+            except BaseException as error:
+                # Failed construction must not retain already published views.
+                for result in reversed(outputs):
+                    try:
+                        result.release()
+                    except BaseException as cleanup_error:
+                        error.add_note("native unbind cleanup failed: " + repr(cleanup_error))
+                raise
+            return tuple(outputs)
 
     def __matmul__(self, other):
         with self._session._gate:

@@ -2,6 +2,22 @@
 
 HeptaTorch develops a HIA-native tensor, automatic differentiation and training runtime toward complete PyTorch compatibility. Tensor arithmetic, state updates, allocation and public command execution run in native HIA machine code. Python composes source, coordinates builds, drives independent validation and exposes the public native session through a standard-library client.
 
+## Latest bounded CPU implementation
+
+The [nested F64 view candidate](tools/current_runtime/f64_nested_view_ad_v1/) closes the six recorded nested `select`, `narrow` and `unbind` failures. Three complete HIA function changes and one helper preserve parent-view gradient multiplicity, including overlapping parents. The new admission is confined to the strided-view entry; the unchanged unsupported reshape control still rejects. All 14 original resource limits remain in force. The full source is `6faed0e5064b7a96372cc745b0d58bfe45b9413fc06c30be8d1cc1c2552cf4a7`, and the native image is `daf02cadac7fdfc2ccfa8568af2b443a2d67f8d2f40041bab9fb702793b7e4a0`.
+
+The live Python package now exposes all three selection operations as Tensor methods and module functions. Its [public execution and independent comparison entry](tests/python_functional_selection_v1/) uses the exact ten published binding files, compares complete tensor words and metadata to the fixed Torch reference, and checks each argument error's exception class. Its complete 1,067-file execution archive preserves all 143 native sessions and 3,875 frames.
+
+| Recorded qualification on the nested-view candidate | Result |
+| --- | ---: |
+| Public selection cases and exact exception-class controls | 114 / 114 + 29 / 29 |
+| Additional nested-view cases and fixed Torch comparisons | 24 / 24; 1,644 comparisons |
+| Existing unary, layout, reduction and view regressions | 226 / 226 |
+| Integral empty-gradient queries and rank-N alias/lifetime checks | 26 / 26 + 6 / 6 |
+| Existing functional binary cases and controls | 32 / 32 + 12 / 12 |
+
+These are bounded CPU qualifications on the named image. Tracked nested F64 views remain limited to rank four and 256 logical elements per admitted view. The public default remains **3844 / HTOPT067**; source33, original35 and all **17 complete subsystem contracts** retain their separate acceptance requirements. The [ordinary unary Saved-failure trace](tools/current_runtime/unary57_saved_failure_trace_v1/) preserves the earlier image's two IEEE failure-prefix differences and the corrected preflight-before-seed explanation.
+
 The [tracked-F64 clone/view release candidate](tools/f64_clone_view_public_release_v1/) fixes public release while live views and autograd edges retain a clone. It changes two HIA function bodies, preserves all original resource limits, and passes release34 **34/34**, focused20 **20/20**, flatten46 **46/46** and shape68 **68/68**. The [functional shape API integration](tests/python_functional_shapes_clone_v1/) also passes all **72 value/view/gradient cases and 18 argument probes** on this same candidate image, with 90 clean native sessions and complete retained traffic. Full source33/original35 admission and default promotion remain separate gates.
 
 The preceding [isolated tracked-F64 reshape candidate](tools/f64_contiguous_leaf_reshape_v1/) adds native reshape aliases for contiguous owning F64 leaf/clone parents. Two independent 31-unit cold builds produce the same executable, and the unchanged flatten46 and shape68 suites pass on both. Its complete source/build/test archive retains the focused **19/20** result and unresolved clone-parent-release case. This candidate has its own source identity and does not change the default runtime or inherit earlier owner-proof admission.

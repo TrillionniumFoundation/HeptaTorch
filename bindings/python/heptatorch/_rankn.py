@@ -20,6 +20,13 @@ def geometry(shape, strides, dtype, offset, storage_elements):
                        dtype.value, len(shape), offset, storage_elements, *shape, *strides)
 
 
+def alias_command(handle, config, dtype):
+    """Select the native alias command for the tensor dtype."""
+    if dtype.value in (1, 2):
+        return (147, 1, 6, handle, Payload(config), len(config))
+    return (60014, 1, 1, handle, Payload(config), len(config))
+
+
 def literal_commands(raw, shape, dtype, requires_grad, legacy):
     if len(shape) <= 4:
         return [legacy(raw, shape, dtype, requires_grad)]
@@ -104,7 +111,7 @@ def values(tensor, meta):
             config = geometry(dimensions, chunk_strides, meta.dtype,
                               absolute_offset, meta.storage_bytes // width)
             alias, row, released = native.request([
-                (60014, 1, 1, handle, Payload(config), len(config)),
+                alias_command(handle, config, meta.dtype),
                 (147, 1, 3, reference(1)), (147, 1, 5, reference(1))])
             expected = math.prod(dimensions) * width
             if alias.payload or not alias.value or row.value != alias.value \
