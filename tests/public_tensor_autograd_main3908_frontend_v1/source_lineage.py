@@ -31,6 +31,54 @@ def methods(c, raw, name):
     return node, rows
 
 
+def historical_interfaces(c, original_abi, current_abi):
+    """Bind all old typed interfaces, including the three original Owner rows."""
+    old_rows = {row["name"]: row for row in original_abi["complete_selected_functions"]}
+    new_rows = {row["name"]: row for row in current_abi["complete_selected_functions"]}
+    owner_rows = {
+        "step_impl": (
+            "fn step_impl(s:readbuf,o:mutbuf,state:buffer,rw_b0:mutbuf) -> (buffer,u32) effects(alloc,read,write,trap) entry(b0)",
+            [["readbuf", "mutbuf", "buffer", "mutbuf"], ["buffer", "u32"],
+             ["alloc", "read", "trap", "write"]]),
+        "step": (
+            "fn step(s0:readbuf,o0:mutbuf,st0:buffer,e0:readbuf) -> (buffer,u32) effects(alloc,read,write,trap) entry(b0)",
+            [["readbuf", "mutbuf", "buffer", "readbuf"], ["buffer", "u32"],
+             ["alloc", "read", "trap", "write"]]),
+        "close": (
+            "fn close(state:buffer) -> () effects(alloc,trap) entry(b0)",
+            [["buffer"], [], ["alloc", "trap"]]),
+    }
+    c.need(len(old_rows) == len(original_abi["complete_selected_functions"]) == 204
+           and len(new_rows) == len(current_abi["complete_selected_functions"]) == 221
+           and set(old_rows) <= set(new_rows)
+           and all("ABI" in row for row in new_rows.values()),
+           "all204 historical and221 current unique typed interface rows")
+    c.need({name for name, row in old_rows.items() if "ABI" not in row} == set(owner_rows),
+           "only the three original Owner rows lack serialized ABI")
+    owner = original_abi["complete_support_module"]
+    c.need(owner == current_abi["complete_support_module"]
+           and c.identity(owner.encode("ascii")) == original_abi["Owner"] == current_abi["Owner"],
+           "whole unchanged original Owner supplies the missing typed interfaces")
+    interfaces = {name: row["ABI"] for name, row in old_rows.items() if "ABI" in row}
+    for name, (header, interface) in owner_rows.items():
+        old, new = old_rows[name], new_rows[name]
+        body = old["body"]
+        c.need(body.startswith(header + "\n") and body == new["body"]
+               and type(old["offset"]) is int and old["offset"] >= 0
+               and owner[old["offset"]:old["offset"] + len(body)] == body
+               and owner.count(body) == 1
+               and c.identity(body.encode("ascii")) ==
+                   {key: old[key] for key in ("bytes", "sha256")} ==
+                   {key: new[key] for key in ("bytes", "sha256")}
+               and new["ABI"] == interface,
+               "complete original Owner body and exact typed header: " + name)
+        interfaces[name] = interface
+    c.need(set(interfaces) == set(old_rows)
+           and all(new_rows[name]["ABI"] == interface for name, interface in interfaces.items()),
+           "all204 typed historical interfaces retained without omission")
+    return old_rows, new_rows, interfaces
+
+
 def bind(c, root, package, contract, current_abi, current_api, current_spec):
     namespace = root / "tools/public_tensor_autograd_main3908_frontend_v1"
     complete_raw = c.whole(namespace / "source-derivations.json", contract["source_derivations"])[0]
@@ -98,13 +146,12 @@ def bind(c, root, package, contract, current_abi, current_api, current_spec):
            and parent["complete_file_derivations"][historical_profile_path]["complete_current"] == original_profile
            and parent["complete_current_profile"] == original_profile,
            "core before-images are exactly the corrected full historical lineage")
-    old_rows = {row["name"]: row for row in original_abi["complete_selected_functions"]}
-    new_rows = {row["name"]: row for row in current_abi["complete_selected_functions"]}
+    old_rows, new_rows, old_interfaces = historical_interfaces(c, original_abi, current_abi)
     binding = current_abi["current3908_rebinding"]
     c.need(len(old_rows) == len(original_abi["complete_selected_functions"]) == 204
            and len(new_rows) == len(current_abi["complete_selected_functions"]) == 221
            and set(old_rows) <= set(new_rows)
-           and all(new_rows[name]["ABI"] == row["ABI"] for name, row in old_rows.items())
+           and all(new_rows[name]["ABI"] == old_interfaces[name] for name in old_rows)
            and binding["source"] == contract["source"] and binding["native"] == contract["native"]
            and binding["parent_source"] == original_abi["source"]
            and binding["parent_ABI"] == c.identity(original_abi_raw),
