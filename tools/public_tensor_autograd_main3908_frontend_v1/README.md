@@ -1,33 +1,36 @@
 # Native Tensor and first-order Autograd on main3908
 
-The explicit main3908 Tensor API includes tensor.neg(), -tensor, tensor.abs() and abs(tensor). The methods use the existing native F32 operators. Python manages the session, Tensor handles and public API; the original HIA service calculates forward values and gradients.
+The explicit main3908 Tensor API provides Tensor.sub(other) and left - right for two live Tensor operands in the same Runtime. They send the existing F32 subtraction request to the original native HIA service. The same API retains creation, addition, multiplication, sum, ReLU, negation, absolute value, and the previously bounded matmul and retained-gradient interfaces.
 
-With the qualified dtype package and this source package installed, an existing Runtime can be used as follows:
-
-    x = runtime.tensor([-2.0, 1.0], requires_grad=True)
-    magnitude = abs(x)
-    equivalent = x.abs()
-    loss = magnitude.sum()
+    left = runtime.tensor([[1.0], [-2.0]], requires_grad=True)
+    right = runtime.tensor([[0.5, -1.0, 2.0]], requires_grad=True)
+    difference = left - right
+    equivalent = left.sub(right)
+    loss = difference.sum()
     loss.backward()
-    gradient = x.grad
-    x.grad = None
-    # gradient remains an independently owned Tensor until it is closed.
-    gradient.close()
+    left_gradient = left.grad
+    right_gradient = right.grad
+    left.grad = None
+    right.grad = None
+    # Both held gradient Tensors remain independently owned until closed.
+    left_gradient.close()
+    right_gradient.close()
     loss.close()
     equivalent.close()
-    magnitude.close()
-    x.close()
+    difference.close()
+    right.close()
+    left.close()
 
-The finite absolute-value domain is CPU F32, ranks zero through four, contiguous storage at offset zero and ordinary first-order gradients. The native unary request is public3/operation26. Its tracked graph record is kind54. All actual input, output and gradient bytes retain their binary32 zero signs. The source fixtures include both zero signs and positive, negative and zero upstream gradients; the new native and Torch outcomes are pending. Nonfinite values and higher-order derivatives are outside this added qualification scope.
+The new finite domain is CPU F32, ranks zero through four, Tensor operands, and ordinary first-order gradients. Shape and trailing-dimension broadcasting are enforced by the native service. Python does not compute forward values, gradients, shape broadcasting or a fallback. This addition does not accept scalar operands or alpha and does not add a reverse-scalar operator. Nonfinite-value and higher-order behavior remain outside this new finite qualification.
 
-Every one of the 67 existing Tensor and Runtime methods remains byte-identical. Including NativeError.__init__, all 68 pre-existing class methods are retained, and the three abs methods bring the class-method total to 71. The additions reuse the original lock, live-handle and Owner checks, handle adoption, metadata and release paths. A metadata failure releases the newly adopted result and preserves the primary exception if cleanup also fails. Gradient caches, public91 publication, public92 clearing, the request journal and final Owner closure keep their original implementation.
+The public request is [2, 2, left_handle, right_handle], and its tracked graph record is kind2. The original backward route sends the upstream contribution to the left operand and its native sign inversion to the right, using the original broadcast reduction indices. Every actual binary32 value retains its zero sign. Expected signed-zero bytes are explicit where needed; actual values are never normalized.
 
-Absolute value does not widen matmul-operand or retain_grad-target admission. An already admitted tracked matmul result may feed abs, while its established retained-gradient behavior stays intact. The existing negation methods and their eight complete fixture objects are unchanged.
+All 72 pre-existing method definitions remain byte-identical: 30 Tensor methods, 40 Runtime methods including both grad definitions, and two NativeError methods including pairs. The three additions use the existing lock, queued-finalizer drain, same-Owner checks, adoption, metadata and release paths. If metadata fails, the new result is released and a cleanup failure is attached without replacing the original exception. Public91, public92, existing retained matmul, Session closure and the request journal remain unchanged. A subtraction result does not become a new matmul operand or retain_grad target.
 
-The planned application gate retains the original 40 Autograd cases and appends eight abs cases to each independently built image: 48 cases, 608 actions and 334 captures per image, including the two original returned-lifetime observations. All eight ordinary Tensor baseline cases, six native refusals, existing process/resource limits and 18 earlier host boundaries remain. Two additional closed-Tensor abs calls must send no frame. New cases cover method/operator equivalence, explicit seeds, both zero signs, empty tensors, tracked and untracked ranks, branch accumulation, released intermediates, held gradients after clearing, multiplication and an already retained matmul result.
+The complete planned gate preserves all 48 Autograd cases and eight ordinary Tensor baseline cases and appends eight subtraction cases to each independent cold image. Each side now has 56 cases, 734 actions, 402 captures including the two returned-lifetime observations, 138 explicit grad reads, seven native refusals, and 26 host-only refusals. The eight new cases cover method/operator orientation, signed-zero forward values and seeds, rank2/rank3 broadcasting, untracked rank4 values, empty dimensions, shared parents, repeated backward and cleared held gradients, incompatible shapes with complete Owner rollback, and release/GC before backward.
 
-The same complete fixture feeds the pinned Torch reference with all eleven provenance checks. Each explicit gradient action still performs exactly one real Tensor.grad read. The warning repair captures only the precisely specified UserWarning for the recorded non-leaf, requires-grad, unretained None-gradient state, checks every warning record and restores the filters. The policy, observer helpers and standalone warning controls are unchanged; unexpected warnings and nonempty process stderr remain failures.
+The same whole fixture feeds the pinned Torch process and the pure complete-value comparison. All eleven original reference provenance predicates and strict empty-stderr custody remain mandatory. The warning repair still performs each actual Tensor.grad read, permits only the precisely specified intentional non-leaf warning, records the complete warning, and restores filters. Its policy, three helpers and 14,030-byte control file are unchanged; no additional intentional non-leaf warning is introduced by these eight cases.
 
-Runtime admission binds the original main3908 source, 64 units, both cold builds, all 132 paired products, original ELF and stack readers and 32,732 external call rows. No HIA, Owner, compiler, image or default-profile implementation changes here. The original 221 selected bodies and getw provider repair stay independently bound. The abs source extension binds 92 complete bodies across 21 modules and explicitly lists 203 unexpanded successors; it is a selected source proof, not a new full transitive proof.
+The package binds the existing main3908 source and image, original 64 units, 132 paired cold products, 130 runtime build children, eight linker children, original ELF/stack readers, and 32,732 external call rows. No native source, Owner, compiler, image, default profile or resource limit changes here. The complete original221 interfaces and separate326/getw proof remain. The subtraction source layer binds180 complete functions from34 whole modules plus the entire original Owner; its310 unexpanded callees remain explicit.
 
-This delivery is SOURCE_ONLY. The complete source, native application and reference workflow must run and its complete evidence must be received before the added numerical scope can pass. Existing failures, canonical current800 behavior and global coverage counts remain unchanged.
+This package is SOURCE_ONLY. Complete new source, native application and pinned-reference evidence must be produced and received before the added scope can qualify. Historical failures and all older source layers are preserved; this source package claims no new native or Torch execution.

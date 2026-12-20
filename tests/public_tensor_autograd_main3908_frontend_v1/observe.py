@@ -179,6 +179,13 @@ def observe(args):
                 value = objects[action["left"]] + objects[action["right"]]
                 objects[action["id"]] = value
                 tokens[action["id"]] = value._handle
+            elif op == "sub":
+                c.need(action["method"] in ("operator", "method"), "fixed public sub interface")
+                value = (objects[action["left"]] - objects[action["right"]]
+                         if action["method"] == "operator"
+                         else objects[action["left"]].sub(objects[action["right"]]))
+                objects[action["id"]] = value
+                tokens[action["id"]] = value._handle
             elif op == "mul":
                 c.need(action["method"] in ("operator", "method"), "fixed public mul interface")
                 value = (objects[action["left"]] * objects[action["right"]]
@@ -202,6 +209,30 @@ def observe(args):
                 value = objects[action["input"]].relu()
                 objects[action["id"]] = value
                 tokens[action["id"]] = value._handle
+            elif op == "sub_refusal":
+                c.need(action["native_status"] == 2 and action["complete_Owner_rollback"] is True,
+                       "only the fixed incompatible-shape subtraction refusal")
+                before = runtime._session.owner()
+                before_path = output / "Owners" / (case["name"] + "-" + str(ordinal) + "-before.bin")
+                before_path.parent.mkdir(parents=True, exist_ok=True)
+                before_path.write_bytes(before["bytes"])
+                event["Owner_before"] = dict(descriptor={k: before[k] for k in ("pointer", "length", "live")},
+                                             complete_file=c.whole(before_path)[1])
+                try:
+                    unexpected = objects[action["left"]].sub(objects[action["right"]])
+                except api.NativeError as error:
+                    c.need(error.status == 2 and error.opcodes == (2,), "original native subtract shape error")
+                    event["native_refusal"] = dict(status=error.status, opcodes=list(error.opcodes), message=str(error))
+                else:
+                    unexpected.close()
+                    raise ValueError("incompatible subtraction unexpectedly succeeded")
+                after = runtime._session.owner()
+                after_path = output / "Owners" / (case["name"] + "-" + str(ordinal) + "-after.bin")
+                after_path.write_bytes(after["bytes"])
+                c.need(before == after, "whole committed Owner is unchanged by the shape refusal")
+                event["Owner_after"] = dict(descriptor={k: after[k] for k in ("pointer", "length", "live")},
+                                            complete_file=c.whole(after_path)[1])
+                event["complete_Owner_equal"] = True
             elif op == "mul_refusal":
                 c.need(action["native_status"] == 2 and action["complete_Owner_rollback"] is True,
                        "only the fixed incompatible-shape multiplication refusal")
@@ -384,6 +415,12 @@ def observe(args):
                 host_refusal("closed_neg_operator", lambda: -seed, RuntimeError, (runtime,))
                 host_refusal("closed_abs_method", lambda: seed.abs(), RuntimeError, (runtime,))
                 host_refusal("closed_abs_operator", lambda: abs(seed), RuntimeError, (runtime,))
+                host_refusal("non_tensor_sub", lambda: x.sub([1]), TypeError, (runtime,))
+                host_refusal("non_tensor_sub_operator", lambda: x - [1], TypeError, (runtime,))
+                host_refusal("closed_sub_left", lambda: seed.sub(x), RuntimeError, (runtime,))
+                host_refusal("closed_sub_right", lambda: x.sub(seed), RuntimeError, (runtime,))
+                host_refusal("cross_Owner_sub", lambda: x.sub(foreign), ValueError, (runtime, other))
+                host_refusal("closed_sub_operator", lambda: seed - x, RuntimeError, (runtime,))
                 foreign.close()
                 report["secondary_audit"] = audit(other, "secondary")
             finish(other, secondary)

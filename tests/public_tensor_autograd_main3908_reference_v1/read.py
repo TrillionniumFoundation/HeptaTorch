@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent
 def helper():
     path = HERE / "common.py"
     raw = path.read_bytes()
-    if hashlib.sha256(raw).hexdigest() != "c8266401cef93826628f959c4f38f776a62a0a5d51f51230ad5318e642d49adb":
+    if hashlib.sha256(raw).hexdigest() != "1484901a5de73a1ba56541e341a7064aee66bacbc4b7c2c9b3b577889b02ea57":
         raise ValueError("complete reference helper")
     spec = importlib.util.spec_from_file_location("public_autograd_reference_read_support", path)
     value = importlib.util.module_from_spec(spec)
@@ -213,7 +213,7 @@ def read(reference, execution):
            and all(type(x) is bool and x for x in qualification["original_checks"].values()),
            "all eleven original predicates independently recomputed")
     captures, exceptions, gradient_accesses = [], [], []
-    c.need(len(report["cases"]) == len(fixture["cases"]) == 48, "complete case population")
+    c.need(len(report["cases"]) == len(fixture["cases"]) == 56, "complete case population")
     for case, wanted in zip(report["cases"], fixture["cases"]):
         c.need(case["name"] == wanted["name"] and case["all_local_roles_released"] is True
                and len(case["actions"]) == len(wanted["actions"]), "complete case actions and release")
@@ -240,6 +240,14 @@ def read(reference, execution):
                 else:
                     c.need(event["backward_returned_None"] is True and "actual_exception" not in event,
                            "actual successful reference backward")
+            elif action["op"] == "sub_refusal":
+                error = event["actual_exception"]
+                c.need(action["native_status"] == 2 and error["type"] == action["torch_exception"] == "RuntimeError"
+                       and type(error["message"]) is str and error["message"]
+                       and event["complete_leaf_bindings_equal"] is True
+                       and event["complete_leaf_bindings_before"] == event["complete_leaf_bindings_after"],
+                       "complete original reference subtraction shape refusal")
+                exceptions.append(error)
             elif action["op"] == "mul_refusal":
                 error = event["actual_exception"]
                 c.need(action["native_status"] == 2 and error["type"] == action["torch_exception"] == "RuntimeError"
@@ -284,10 +292,10 @@ def read(reference, execution):
            "complete returned gradient metadata and values unchanged")
     original_captures = [event["capture"] for case in report["cases"] for event in case["actions"]
                          if "capture" in event] + life["captures"]
-    c.need(report["captures"] == original_captures and len(captures) == report["complete_captures"] == 334
-           and report["complete_cases"] == 48 and report["complete_actions"] == 608
-           and sum(len(row["actions"]) for row in report["cases"]) == 608
-           and report["actual_semantic_refusals"] == exceptions and len(exceptions) == 6,
+    c.need(report["captures"] == original_captures and len(captures) == report["complete_captures"] == 402
+           and report["complete_cases"] == 56 and report["complete_actions"] == 734
+           and sum(len(row["actions"]) for row in report["cases"]) == 734
+           and report["actual_semantic_refusals"] == exceptions and len(exceptions) == 7,
            "entire case/capture/action/refusal census")
     c.need(len(gradient_accesses) == sum(action["op"] == "grad"
                for case in fixture["cases"] for action in case["actions"]),
@@ -297,7 +305,7 @@ def read(reference, execution):
     result = dict(schema="heptatorch.public.tensor-autograd-reference-readback.v1",
         status="PASS_COMPLETE_FINITE_PUBLIC_AUTOGRAD_REFERENCE_READBACK",
         original_reference_qualification=qualification, complete_original_reference=report,
-        source_fixture=contract["fixture"], captures=captures, cases=48, actions=608,
+        source_fixture=contract["fixture"], captures=captures, cases=56, actions=734,
         actual_semantic_refusals=exceptions, actual_reference_report=reads.rows[str(reference / "report.json")],
         complete_gradient_accesses=gradient_accesses,
         intentional_nonleaf_warnings=sum(len(row["complete_warnings"]) for row in gradient_accesses),

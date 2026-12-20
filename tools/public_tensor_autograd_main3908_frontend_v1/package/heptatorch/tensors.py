@@ -1,7 +1,7 @@
 """Finite public Tensor objects backed by the fixed main3908 HIA service.
 
 Importing executes no native image. Runtime admits the original complete cold
-builds and owns one persistent native session. CPU F32 rank0..4 creation, add, sum, mul, relu, neg, abs, legacy matmul and ordinary first-order autograd
+builds and owns one persistent native session. CPU F32 rank0..4 creation, add, sum, mul, relu, neg, abs, sub, legacy matmul and ordinary first-order autograd
 are exposed here; every numerical and gradient operation runs in HIA.
 """
 from contextvars import ContextVar
@@ -21,7 +21,7 @@ import weakref
 from . import values as _values
 
 _HERE = Path(__file__).resolve().parent
-_SPEC = {"bytes":13390,"sha256":"88249c2215399dbab7a2ea14dd407569150af7e1b31dca1987e6b557276b0c07"}
+_SPEC = {"bytes":15477,"sha256":"efcef91f665b794df3aa6b1dce50c02c875d76b4f607157766e8907d70799252"}
 _ACTIVE = ContextVar("heptatorch_f32_runtime", default=None)
 _KEY = object()
 _FIELDS = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns", "st_nlink")
@@ -180,6 +180,10 @@ class Tensor:
     def add(self, other):
         return self._live()._add(self, other)
 
+    def sub(self, other):
+        """Subtract Tensor operands through the native F32 broadcast operation."""
+        return self._live()._sub(self, other)
+
     def mul(self, other):
         """Multiply Tensor operands through the native F32 broadcast operation."""
         return self._live()._mul(self, other)
@@ -233,6 +237,11 @@ class Tensor:
         if not isinstance(other, Tensor):
             return NotImplemented
         return self.add(other)
+
+    def __sub__(self, other):
+        if not isinstance(other, Tensor):
+            return NotImplemented
+        return self.sub(other)
 
     def __mul__(self, other):
         if not isinstance(other, Tensor):
@@ -692,6 +701,24 @@ class Runtime:
                 return result
             except BaseException:
                 result.close()
+                raise
+
+    def _sub(self, left, right):
+        with self._lock:
+            self._check_open()
+            self._drain_locked()
+            self._require_tensor(left)
+            self._require_tensor(right)
+            record, = self._exchange_locked([(2, 2, left._handle, right._handle)])
+            result = self._adopt_locked(record)
+            try:
+                self._metadata_locked(result)
+                return result
+            except BaseException as primary:
+                try:
+                    result.close()
+                except BaseException as cleanup:
+                    primary.add_note("sub metadata failure cleanup: " + type(cleanup).__name__ + ": " + str(cleanup))
                 raise
 
     def _mul(self, left, right):
