@@ -10,6 +10,7 @@ import struct
 import sys
 import traceback
 import weakref
+import warnings
 
 HERE = Path(__file__).resolve().parent
 _path = HERE / "common.py"
@@ -44,6 +45,111 @@ def expected_binary(expected):
     return explicit
 
 
+GRADIENT_ACCESS_SCHEMA = "heptatorch.public.reference-local-gradient-access.v1"
+GRADIENT_WARNING_MESSAGE = "The .grad attribute of a Tensor that is not a leaf Tensor is being accessed. Its .grad attribute won't be populated during autograd.backward(). If you indeed want the .grad field to be populated for a non-leaf Tensor, use .retain_grad() on the non-leaf Tensor. If you access the non-leaf Tensor by mistake, make sure you access the leaf Tensor instead. See github.com/pytorch/pytorch/pull/30531 for more information. (Triggered internally at /__w/pytorch/pytorch/build/aten/src/ATen/core/TensorBody.h:488.)"
+
+
+GRADIENT_WARNING_POLICY = dict(
+    schema="heptatorch.public.reference-local-gradient-warning-policy.v1",
+    fixed_Torch_version="2.15.0+cpu",
+    fixed_Torch_git_version="d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+    original_failed_run=50575879141, original_failed_job=156058074818,
+    complete_original_log=dict(bytes=2238281,
+        sha256="09b9ed8d2b4699b7c28c020b8e3b31f47be88f192e32087ab0f6e4c13a422925"),
+    original_default_filter_printed_warnings=1,
+    original_failed_reference_qualification_preserved=True,
+    actual_property="Tensor.grad", actual_property_read_preserved=True,
+    expected_none_required=True,
+    public_state=dict(is_leaf=False, requires_grad=True, retains_grad=False),
+    warning_category="builtins.UserWarning", warning_message=GRADIENT_WARNING_MESSAGE,
+    local_filter="always inside one catch_warnings(record=True) property read",
+    warnings_per_intentional_read=1, warnings_outside_intentional_domain=0,
+    exact_observer_filename_and_callsite=True, complete_warning_records_required=True,
+    warning_filters_and_showwarning_restored=True,
+    unexpected_warnings_refused=True, global_warning_suppression=False,
+    original_strict_empty_stderr_unchanged=True, original_numeric_assertions_unchanged=True,
+    original_Owner_and_lifecycle_assertions_unchanged=True,
+    new_actual_Torch_execution_claimed=False)
+
+
+def verify_gradient_access(need, access, expected_none, filename, lineno):
+    """Admit only the one deliberate fixed-wheel warning from this exact read."""
+    need(type(access) is dict and set(access) == {
+        "schema", "target_identity", "public_state", "expected_none",
+        "intentional_nonleaf_absence", "read_started", "read_returned", "returned_none",
+        "callsite", "complete_warnings", "filters_restored", "filter_values_unchanged",
+        "showwarning_restored", "policy_admitted"}, "complete local gradient access record")
+    state = access["public_state"]
+    need(access["schema"] == GRADIENT_ACCESS_SCHEMA
+         and type(state) is dict and set(state) == {"is_leaf", "requires_grad", "retains_grad"}
+         and all(type(value) is bool for value in state.values())
+         and type(access["target_identity"]) is str and access["target_identity"].isdigit()
+         and int(access["target_identity"]) > 0,
+         "actual complete public target state and TensorImpl identity")
+    intentional = expected_none and not state["is_leaf"] and state["requires_grad"] and not state["retains_grad"]
+    need(type(expected_none) is bool and access["expected_none"] is expected_none
+         and access["intentional_nonleaf_absence"] is intentional
+         and access["read_started"] is True and access["read_returned"] is True
+         and access["returned_none"] is expected_none
+         and type(access["policy_admitted"]) is bool,
+         "actual property return and deliberate non-leaf absence domain")
+    need(type(lineno) is int and lineno > 0
+         and access["callsite"] == dict(filename=filename, lineno=lineno)
+         and access["filters_restored"] is True and access["filter_values_unchanged"] is True
+         and access["showwarning_restored"] is True,
+         "the exact read site and original warning machinery restored")
+    captured = access["complete_warnings"]
+    need(type(captured) is list and len(captured) == (1 if intentional else 0),
+         "exact local warning population; unrelated or missing warnings are refused")
+    for item in captured:
+        need(item == dict(category="builtins.UserWarning", category_name="UserWarning",
+                 message_type="builtins.UserWarning", message=GRADIENT_WARNING_MESSAGE,
+                 filename=filename, lineno=lineno, line=None, file=None, source=None),
+             "complete exact fixed-wheel non-leaf gradient warning")
+    return access
+
+
+def observed_gradient(tensor, event, action):
+    """Read the real public property and retain every local warning as evidence."""
+    state = dict(is_leaf=tensor.is_leaf, requires_grad=tensor.requires_grad, retains_grad=tensor.retains_grad)
+    expected_none = action["expected"] is None
+    access = dict(schema=GRADIENT_ACCESS_SCHEMA, target_identity=str(tensor._cdata),
+        public_state=state, expected_none=expected_none,
+        intentional_nonleaf_absence=(expected_none and not state["is_leaf"]
+            and state["requires_grad"] and not state["retains_grad"]),
+        read_started=True, read_returned=False, returned_none=None, callsite=None,
+        complete_warnings=[], filters_restored=False, filter_values_unchanged=False,
+        showwarning_restored=False, policy_admitted=False)
+    event["gradient_access"] = access
+    previous_filters = warnings.filters
+    previous_filter_values = list(previous_filters)
+    previous_showwarning = warnings.showwarning
+    captured = []
+    try:
+        with warnings.catch_warnings(record=True) as captured:
+            warnings.simplefilter("always")
+            access["callsite"] = dict(filename=__file__, lineno=sys._getframe().f_lineno + 1)
+            gradient = tensor.grad
+        access["read_returned"] = True
+        access["returned_none"] = gradient is None
+    finally:
+        def extra(value):
+            return None if value is None else dict(
+                type=type(value).__module__ + "." + type(value).__qualname__, representation=repr(value))
+        access["complete_warnings"] = [dict(
+            category=item.category.__module__ + "." + item.category.__qualname__,
+            category_name=item._category_name,
+            message_type=type(item.message).__module__ + "." + type(item.message).__qualname__,
+            message=str(item.message), filename=item.filename, lineno=item.lineno,
+            line=item.line, file=extra(item.file), source=extra(item.source)) for item in captured]
+        access["filters_restored"] = warnings.filters is previous_filters
+        access["filter_values_unchanged"] = warnings.filters == previous_filter_values
+        access["showwarning_restored"] = warnings.showwarning is previous_showwarning
+    verify_gradient_access(C.need, access, expected_none, __file__, access["callsite"]["lineno"])
+    access["policy_admitted"] = True
+    return gradient
+
+
 def full_tensor(torch, value):
     logical = bytes(value.detach().contiguous().reshape(-1).view(torch.uint8).tolist())
     physical = bytes(value.untyped_storage())
@@ -71,6 +177,8 @@ def main():
     C.need(output == output.resolve() and not output.exists(), "fresh complete reference output")
     output.mkdir(parents=True)
     contract, fixture, observed = C.sources()
+    C.need(contract["local_gradient_warning_observation"] == GRADIENT_WARNING_POLICY,
+           "complete fixed local gradient warning policy")
     reads = C.Reads()
     helper_path = C.ROOT / "tests/pinned_reference_custody.py"
     helper = C.module(helper_path, "public_autograd_original_custody",
@@ -184,7 +292,7 @@ def main():
                     event["complete_leaf_bindings_equal"] = True
                 del root, seed
             elif op == "grad":
-                value = objects[action["target"]].grad
+                value = observed_gradient(objects[action["target"]], event, action)
                 if action["expected"] is None:
                     C.need(value is None, "actual absent reference gradient")
                     event["gradient_is_none"] = True
