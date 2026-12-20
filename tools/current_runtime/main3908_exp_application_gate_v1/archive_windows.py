@@ -231,8 +231,8 @@ def bind_window_inputs(transport_sha256):
     contract = decode(raw)
     need(contract["schema"] == "heptatorch.main3908.exp.original48.same-job-window-contract.v1"
          and contract["source"] == common.SOURCE
-         and contract["native_contract"] == dict(bytes=162672,
-             sha256="269da2363906010c08ad885e6844592ed1d8e05c0f32cc4f6a5e0eb808e0e1e9")
+         and contract["native_contract"] == dict(bytes=200339,
+             sha256="16f62a27d0b7b8fc249f4d77d878660e326115ad303b8de455ca80b3cc3aeaf8")
          and contract["original_limits"] == dict(raw_part_bytes=RAW_PART,
              raw_stream_bytes=MAX_STREAM, global_encoded_characters=MAX_ENCODED,
              chunk_characters=CHUNK, whole_file_bytes=MAX_FILE,
