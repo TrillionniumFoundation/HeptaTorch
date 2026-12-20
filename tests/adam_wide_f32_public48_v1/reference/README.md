@@ -1,6 +1,0 @@
-# Fixed Torch full binary64 options with F32 and mixed parameters
-This is a distinct 48-case input plan for the original fixed Torch 2.15.0+cpu, git d0f2af8b66b20da4baa50644c0cd3f887a2eae2e, AVX2, one thread.
-The complete previous 33-file reference is retained under basis-reference and its entire source gate is executed. The original tensor and execute functions remain byte-identical. Only the first five option inventory words now carry binary64 values; AMSGrad, maximize, reserved retain their original positions.
-The inputs cover Adam/AdamW, both AMSGrad and maximize settings, 3/15/16/17-element F32 tensors, one mixed F32/F64 profile, a beta-near-one profile, three groups, eight cycles, lazy state, held gradients/state and step dtype changes. Counts are frozen before any new observation.
-run.py retains the original full 17467-file private and 12567-member official custody, existing lock, unchanged eleven provenance predicates, unchanged audit, original 1200-second child budget, same private process and entire output/stream checks. Invoke it only through the original 3600-second outer resource gate.
-This package grants no native numeric qualification. The original 16 cases are not resampled. The known platform scalar pow compatibility differences remain unresolved until measured.
