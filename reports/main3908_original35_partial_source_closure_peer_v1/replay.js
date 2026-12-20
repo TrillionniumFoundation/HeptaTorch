@@ -1,0 +1,13 @@
+async function replayOriginal35PartialIndependent(inputRaw,inputPin,readWhole,U,G){
+"use strict";const reads=[],checks=[];const need=(ok,label)=>{checks.push({ordinal:checks.length,label,pass:!!ok});if(!ok)throw Error(label);};
+function verify(raw,p,label){need(typeof raw==="string","complete raw "+label);const got=U.identity(raw);need(got.bytes===p.bytes&&got.sha256===p.sha256&&G(raw,U)===p.blob_sha,"whole immutable identity "+label);return raw;}
+async function read(p,label){const raw=verify(await readWhole(p),p,label);reads.push({ordinal:reads.length,label,blob_sha:p.blob_sha,bytes:p.bytes,sha256:p.sha256});return raw;}
+verify(inputRaw,inputPin,"replay-input");const p=JSON.parse(inputRaw);need(p.schema==="heptatorch.original35.partial-independent-replay-input.v1"&&p.source_only===true,"fixed source-only replay");
+const core=JSON.parse(await read(p.source_input,"independent-input")),raws={};need(core.sources.length===69,"complete69 source identities");
+for(let start=0;start<core.sources.length;start+=4){const batch=core.sources.slice(start,start+4),results=await Promise.allSettled(batch.map(x=>readWhole(x)));for(let i=0;i<results.length;i++){const r=results[i],pin=batch[i];if(r.status!=="fulfilled")throw Error("whole source failed "+pin.role+": "+String(r.reason));raws[pin.blob_sha]=verify(r.value,pin,pin.role);reads.push({ordinal:reads.length,label:pin.role,blob_sha:pin.blob_sha,bytes:pin.bytes,sha256:pin.sha256});}}
+const program=await read(p.reviewer,"independent-reviewer"),expected=await read(p.expected_result,"expected-complete-result"),result=new Function("return ("+program+");")()(core,raws,U,G),raw=JSON.stringify(result,null,2)+"\n";
+need(result.status==="PASS_INDEPENDENT_PARTIAL_SOURCE_CLOSURE_ONLY"&&result.checks===1253,"independent1253 source checks");
+need(raw===expected,"entire240067 byte result equality");
+need(result.scope.old17_source_matrix_reexecuted===false&&result.scope.Python_executed===false&&result.scope.HIA_native_executed===false&&result.scope.Torch_executed===false&&result.scope.actual_job_log_reads===0&&result.scope.actual_payload_reads===0,"original execution scopes remain unexecuted");
+return{schema:"heptatorch.original35.partial-independent-fresh-replay.v1",status:"PASS_COMPLETE_FRESH_INDEPENDENT_SOURCE_REPLAY_ONLY",complete_checks:checks,checks:checks.length,complete_read_roster:reads,complete_read_count:reads.length,complete_read_bytes:reads.reduce((s,p)=>s+p.bytes,0),complete_result:result,complete_result_identity:U.identity(raw),complete_result_git_blob:G(raw,U),source_only:true,Python_executed:false,HIA_native_executed:false,Torch_executed:false,original17_source_matrix_reexecuted:false,actual_payload_reads:0,actual_job_log_reads:0,refs_written:false};
+}

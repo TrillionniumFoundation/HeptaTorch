@@ -150,6 +150,115 @@ def false_scope(report):
          and report.get("error") is None, "actual complete CPython source-only success")
 
 
+
+def admit_original402_semantic(semantic_raw, q, parent_contract_raw, spec, report_raw,
+                              report, officials, original_repository):
+    """Join the entire published host receipt to these exact original bytes."""
+    semantic = decode(semantic_raw)
+    fields = {
+        "schema", "status", "source_publication", "run", "job", "workflow", "attempt",
+        "complete_official_identities", "complete_parent_contract", "complete_checker",
+        "complete_coordinator_edits", "complete_original_pretty_report",
+        "complete_original_compact_report", "original_pretty_git_blob",
+        "complete_original_report_lossless_view", "lossless_view_unsafe_integer_representation",
+        "compact_original_line", "terminal_original_line",
+        "all_number_and_string_lexemes_preserved", "lossless_parse_stats",
+        "original_repository", "complete_source_inputs", "compiled_complete_inputs",
+        "complete_physical_input_count", "complete_loaded_module_count",
+        "artifact_descriptor", "artifact_ZIP_downloaded", "artifact_ZIP_custody_claimed",
+        "complete_checks", "check_count", "CPython_executed_by_host",
+        "native_executed_by_host", "Torch_executed_by_host", "archive_decoded_by_host",
+        "old402_receipt_qualifies_active402", "native_qualified", "numeric_qualified",
+        "whole_project_status"
+    }
+    need(type(semantic) is dict and set(semantic) == fields
+         and semantic["schema"] == "heptatorch.main3908.original402.complete-host-source-receipt.v1"
+         and semantic["status"] == "PASS_COMPLETE_ACTUAL_ORIGINAL402_SOURCE_RECEIPT_ONLY",
+         "the complete actual host receipt schema, without a substitute wrapper")
+    need(all(semantic[key] == q[key] for key in
+             ("source_publication", "run", "job", "workflow", "attempt"))
+         and all(type(semantic[key]) is int for key in ("run", "job", "workflow", "attempt")),
+         "host receipt and actual qualification are the same fixed official tuple")
+    need(semantic["complete_official_identities"] ==
+             {name:identity(raw) for name,raw in officials.items()}
+         and semantic["complete_parent_contract"] ==
+             {"blob_sha":git_blob(parent_contract_raw), **identity(parent_contract_raw)}
+         and semantic["complete_checker"] == spec["package_files"][CHECKER]
+         and semantic["complete_coordinator_edits"] ==
+             spec["package_files"][NS + "/coordinator-edits.json"],
+         "four complete official bodies and all three complete immutable source inputs")
+    compact = canonical(report).encode("ascii", "strict")
+    need(semantic["complete_original_pretty_report"] == identity(report_raw)
+         and semantic["original_pretty_git_blob"] == git_blob(report_raw)
+         and semantic["complete_original_compact_report"] == identity(compact),
+         "whole original pretty and compact report identities without integer rounding")
+    def exact_integer(token):
+        number = int(token)
+        return number if abs(number) <= (1 << 53) - 1 else {"exact_integer":token}
+    def exact_decimal(token):
+        return {"exact_decimal":token}
+    def invalid(token):
+        raise ValueError("non-finite original402 semantic number: " + token)
+    expected_lossless = json.loads(compact.decode("ascii"), parse_int=exact_integer,
+                                  parse_float=exact_decimal, parse_constant=invalid)
+    need(semantic["complete_original_report_lossless_view"] == expected_lossless
+         and semantic["all_number_and_string_lexemes_preserved"] is True
+         and semantic["lossless_view_unsafe_integer_representation"] ==
+             "exact_integer preserves original token text; original report file remains separate unchanged bytes",
+         "entire host lossless view agrees, including every original unsafe integer token")
+    stats = semantic["lossless_parse_stats"]
+    need(type(stats) is dict and stats.get("complete_parse") is True
+         and stats.get("duplicate_keys_rejected") is True
+         and type(stats.get("exact_nonfinite_number_tokens")) is int
+         and stats["exact_nonfinite_number_tokens"] == 0,
+         "complete strict host JSON parse with no nonfinite number tokens")
+    prefix = "MAIN3908_ORIGINAL35_COMPLETE_SOURCE_REPORT "
+    lines = officials["whole_log"].decode("utf-8", "strict").splitlines()
+    first, last = semantic["compact_original_line"], semantic["terminal_original_line"]
+    need(type(first) is int and type(last) is int and 1 <= first < last <= len(lines),
+         "complete original compact and terminal line positions")
+    def payload(line):
+        return re.sub(r"^\ufeff?\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z ", "", line,
+                      count=1)
+    need(payload(lines[first-1]) == prefix + compact.decode("ascii"),
+         "host original compact line is the exact complete producer payload")
+    terminal = decode(payload(lines[last-1]).encode("utf-8", "strict"))
+    need(type(terminal) is dict and set(terminal) ==
+             {"status", "complete_report", "runtime_qualified", "original35_numerically_complete"}
+         and terminal["status"] == report["status"]
+         and terminal["complete_report"] == identity(report_raw)
+         and terminal["runtime_qualified"] is False
+         and terminal["original35_numerically_complete"] is False,
+         "same original producer terminal and complete report identity")
+    need(semantic["original_repository"] == original_repository
+         and semantic["complete_source_inputs"] == 402
+         and semantic["compiled_complete_inputs"] == len(report["compiled_complete_sources"])
+         and semantic["complete_physical_input_count"] == len(report["complete_inputs"])
+         and semantic["complete_loaded_module_count"] ==
+             len(report["complete_loaded_repository_modules"])
+         and all(type(semantic[key]) is int for key in
+             ("complete_source_inputs", "compiled_complete_inputs",
+              "complete_physical_input_count", "complete_loaded_module_count")),
+         "all actual source, compilation, physical and loaded-module populations")
+    artifacts = decode(officials["artifacts"])["artifacts"]
+    selected = [row for row in artifacts if
+                row.get("name") == "hia-main3908-original35-complete-source-50580806652-1"]
+    need(len(selected) == 1 and semantic["artifact_descriptor"] == selected[0],
+         "complete original artifact descriptor only; no archive custody transfer")
+    for key in ("artifact_ZIP_downloaded", "artifact_ZIP_custody_claimed",
+                "CPython_executed_by_host", "native_executed_by_host",
+                "Torch_executed_by_host", "archive_decoded_by_host",
+                "old402_receipt_qualifies_active402", "native_qualified", "numeric_qualified"):
+        need(semantic[key] is False, "complete host source-only boundary: " + key)
+    need(semantic["whole_project_status"] == "HOLD"
+         and type(semantic["complete_checks"]) is list and semantic["complete_checks"]
+         and all(type(value) is str and value for value in semantic["complete_checks"])
+         and type(semantic["check_count"]) is int
+         and semantic["check_count"] == len(semantic["complete_checks"]),
+         "all host checks retained without numerical qualification")
+    return semantic
+
+
 def admit_original402(repository, qualification, parent_contract_raw, inputs):
     """Read complete original receipt only after its real Root publication."""
     q = qualification
@@ -162,7 +271,8 @@ def admit_original402(repository, qualification, parent_contract_raw, inputs):
         need(type(q[key]) is str and re.fullmatch(r"[0-9a-f]{40}", q[key]),
              "published real receipt/source commit: " + key)
     need(q["source_publication"] == "31e2b01c57b1965f75beb2e89fbe2c5c35129cee"
-         and q["run"] == 50580806652 and q["job"] == 156073327693 and q["attempt"] == 1,
+         and q["run"] == 50580806652 and q["job"] == 156073327693
+         and q["workflow"] == 461018680 and q["attempt"] == 1,
          "one original complete402 source run; later runs require an explicit source revision")
     for key in ("run", "job", "workflow", "attempt"):
         need(type(q[key]) is int and q[key] > 0, "actual official identity: " + key)
@@ -295,12 +405,15 @@ def admit_original402(repository, qualification, parent_contract_raw, inputs):
          and report["canonical800_qualification_transferred"] is False
          and report["Generator_actual_source_and_nine_process_preparation_still_required"] is True,
          "all source postconditions without numerical qualification transfer")
+    semantic_ready = admit_original402_semantic(semantic_ready_raw, q, parent_contract_raw,
+        spec, report_raw, report, officials, original_repository)
     return {"schema":"heptatorch.main3908.original35.complete-actual-source-admission.v1",
             "status":"PASS_COMPLETE_ORIGINAL402_ACTUAL_SOURCE_ONLY",
             "qualification":q, "complete_report":report,
             "complete_report_identity":identity(report_raw),
             "complete_official_identities":{name:identity(raw) for name,raw in officials.items()},
             "independently_published_semantic_ready":identity(semantic_ready_raw),
+            "complete_independently_published_semantic_ready":semantic_ready,
             "original_repository":original_repository, "complete_source_inputs":402,
             "current_activation_same_bytes_claimed":False,
             "native_qualified":False, "numeric_qualified":False}

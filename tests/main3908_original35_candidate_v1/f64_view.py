@@ -134,7 +134,7 @@ def qualify(report, repository, build, build_sha, output, inputs, candidate_cont
             and report['status'] == 'PASS_NATIVE_F64_VIEW' and report['failures'] == []
             and all(report.get(key) == value for key, value in COUNTS.items())
             and report['source_sha256'] == SOURCE and report['native_sha256'] == IMAGE
-            and report['actual_build_sha256'] == build_sha and report['source_proof'] == proof
+            and report['actual_build_sha256'] == build_sha and json.dumps(report['source_proof'], sort_keys=True, separators=(",", ":"), allow_nan=False) == json.dumps(proof, sort_keys=True, separators=(",", ":"), allow_nan=False)
             and report['original_case_sha256'] == ORIGINAL_CASE_SHA256
             and report['original_case_input_sha256'] == CASE_INPUT_SHA256
             and report['original188_case_sha256'] == CASE_SHA256
