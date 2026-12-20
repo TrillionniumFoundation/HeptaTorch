@@ -1,3 +1,0 @@
-# Original same-parent MSE 63: complete comparison failed on four forward loss words
-
-The official original process exited 1 after all 63 cases, 126 backward cycles, 2646 public frames, 756 tensor snapshots and 9072 fields were compared. All four differences are exact NaN sign/payload differences in vector-length-nine reduced forward losses. The original four differences and fixed input specifications are retained without normalization. No gradient, version, storage or other field mismatch was reported. The original reference and expectations have not been changed. Complete native and pure report transfer is pending; this package records the authoritative terminal, complete official streams and the full original differences array only.
