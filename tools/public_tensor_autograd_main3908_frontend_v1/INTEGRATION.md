@@ -1,31 +1,21 @@
-# Complete Square consumer integration
+# Complete Sqrt consumer integration
 
-## Exact source parent
+## Published parent and exact candidates
 
-The entire published Div27 afterimage at1352eeebb347f6c07702da5f58e6b6779ceb57b9 is the parent, including both Sub source repairs. The Square API, profile and fixture remain exact candidates from Ready9b40c5662a262e1b92e8010dfa76ff44cc5281dd. Their published component and independent review remain SOURCE-only.
+Parent production is Square28 at 60f9b939a655307a00fe84bac2ac17e4fd583602. The three Sqrt candidates remain the exact frozen component bodies. The integration adds sqrt-extension.json and sqrt_source.py, appends one consumer branch in native observation, wire readback and real Torch reference, and adds three host-only refusal checks. Complete before/after text and every ordered coordinate edit have exact forward and inverse proofs.
 
-Every changed source has a complete beforeimage, ordered exact edits and whole reverse. The only new source files are square-extension.json and square_source.py. All21 historical source rows, original source parents, journal composition, prior failures and saved actual records remain intact.
+## Complete source layers
 
-## Verified projection
+Sqrt physical API/profile/fixture are verified first. The new proof carries exact Square beforeimages. Existing guards then project Sqrt to Square to Div to Sub to Abs to Neg before applying all original source predicates. Actual AST counts are 79 to 81 direct ClassDef.body methods; NativeError has one method, and _decode.pairs is separately preserved. All 21 historical source-rebinding names and full prior source text remain intact; 326 getw sites and all 11 controls are unchanged.
 
-The new guard binds the physical API, profile and fixture, the current64-unit plan,234 complete bodies at exact offsets,38 full modules,289 direct edges and original Owner. It returns the exact Div beforeimages.
+The 279 original typed bodies, 42 original modules, 343 direct call edges, exact kind11 output-Saved branch, arithmetic order and preflight/ownership/release paths are fixed by complete source bytes. Unexpanded callees stay explicit. Native/HIA/Owner source is never modified.
 
-Existing guards project Square to Div, then through the original Sub/Abs/Neg layers. source_lineage.py retains the complete204/221 typed-interface checks, original Owner repair and326 getw comparison. Both source entrypoints use the same Square proof and preserve all11 getw controls. Selected functions are not represented as a reproof of the whole transitive closure.
+## Full observers and original boundaries
 
-## Complete observers
+Native observer calls Tensor.sqrt; independent wire readback requires exactly (3,11,input_handle), then full metadata. The pinned reference calls Tensor.sqrt. The complete actual/raw expected comparison, signed-zero policy, all original warning functions and 14030-byte warning controls remain unchanged. Final native/ref populations are 80/1036/558/191 per side, 160/2072/1116 across native sides. Baseline8 is separate and unchanged. Exact native refusals remain [5,2,5,2,2,10,2,2]; all 38 host-only refusals require unchanged native frame positions.
 
-The native observer calls Tensor.square; the wire reader requires public3/op16, exact handles and full metadata. The reference calls the real pinned Torch Tensor.square. Host refusals preserve complete frame identities. All prior cases, gradients, signed-zero tokens, clear/held-gradient and release checks remain.
+## Contracts and workflows
 
-The warning policy, three functions and14030-byte controls are byte exact. The final qualifier requires both72-case cold-image results, the full945-action/512-capture reference and original baseline8 per image. Actual nonfinite qualification remains pending.
+Package installed11 and helper9 remain. Both fixture paths carry identical complete bytes; all changed source identities propagate through reference contract, package contract, 21 historical rebindings, main contract, main workflow pins and current3908 warning pins. Previous source-checker identities are retained explicitly. Main3777 and both full workflow bodies reverse exactly, including 52 main and 3 warning steps. Every original build, source, Owner, process, physical, numeric, time and archive limit remains in force.
 
-## Complete pins and unchanged workflow bodies
-
-Installed package count11 and helper count9 remain. Contracts bind both identical fixtures, all affected Python files, whole lineage and both new Square files. Previous source-checker identities remain explicit beforeimages.
-
-Current and parent lineages use complete contiguous bounded UTF8 storage with whole bytes/SHA/Git identities. The complete edit ledger preserves every reverse. The main52-step workflow changes only its pin dictionary; the shared3-step warning workflow changes only main3908 pins. Main3777, native64 objects,132 cold products,130 runtime plus8 linker children, compiler/ELF/stack requirements, strict32768 external-call bound, budgets and archive commands remain exact.
-
-## Source findings retained
-
-A draft guard incorrectly assumed saved_create directly called node_retain and saved_release directly called node_release. Full bodies show node retention in record_body, node release through binary_saved_release, and separate Saved storage/version retain/release. The complete false draft and exact correction are retained. No frozen candidate or HIA source changed.
-
-SOURCE replay executes no Python/native/Torch, fetches no actual log or payload, creates no START and writes no refs. Actual qualification awaits the complete workflow and receipts.
+Large current lineage and full edit ledger are stored as contiguous bounded UTF8 pieces with whole bytes/SHA/Git identities. Deterministic replay reserves slots before asynchronous reads. Source-only generation preserves its draft population replacement error and correction; no actual command was run and no old report is reclassified.

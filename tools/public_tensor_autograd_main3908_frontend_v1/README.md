@@ -1,33 +1,23 @@
-# Native public Tensor Square on current3908
+# Public native F32 Tensor.sqrt integration
 
-Tensor.square() sends the existing native request (3, 16, handle) through Runtime._square. The admitted domain remains live F32 Tensor objects of ranks zero through four in the same Runtime. Production performs no Python arithmetic or gradient calculation.
+Tensor.sqrt() adds the existing native square-root operation to the current3908 public Tensor interface. It uses public3/op11, preserves native rank0..4 shape/layout, and creates the original kind11 graph node. Runtime._sqrt uses the same lock, Owner check, result adoption and metadata-failure cleanup as the preceding unary interface. No numerical Python fallback is imported.
 
-## Native behavior and ownership
+## Fixed source and preserved behavior
 
-The original dispatcher reaches opt_in_square_f32 and records graph kind51. Finite forward uses mulf(x, x). Backward preserves mulf(upstream, mulf(0x40000000, saved_input)) and both binary32 rounding points. Shape and layout remain native.
+The parent is the published Square28 production at 60f9b939a655307a00fe84bac2ac17e4fd583602. All 79 prior direct class methods, the separate _decode.pairs function, all 72 prior cases and baseline 8 remain unchanged. The API, profile and fixture are the complete candidates bound by Sqrt component Ready f3d2db49458ad10b65181d343661ef8daef76123, published at c6dbfbe1766835ad4a71713d53676f4e7d4f3340. Independent component peer status is recorded separately; this integration does not infer an actual result.
 
-Saved storage and version references, graph node references, the persistent Owner, Session.finish, public release, gradient clear and canonical public91 publication remain unchanged. Square results gain no matmul-operand or retain_grad eligibility. Metadata failure releases a newly adopted result while preserving the primary exception.
+The full new fixture has 80 cases, 1036 actions, 558 captures and 191 grad actions per side. It retains all 8 native refusal codes [5,2,5,2,2,10,2,2] and 35 original host refusals; three new host-only refusals bring that population to 38. Both cold images, full pinned reference readback and baseline 8 per side remain mandatory.
 
-The source binds the original nonfinite branches and payload-priority logic. This integration provides no new nonfinite runtime or Torch qualification. Finite observations compare full raw binary32 bytes and signed zeros without normalization.
+## Original square-root arithmetic and lifetime
 
-## Complete population
+Forward uses original sqrtf, isqrt64 and packf. Positive and negative zero are returned verbatim; positive infinity is preserved; NaN and negative nonzero inputs follow the original canonical-NaN branch. These special cases are source evidence, not new actual native/Torch equivalence claims.
 
-All64 original Div cases and separate baseline8 remain byte exact. Eight Square cases add86 actions,44 captures and13 gradient accesses. Three host refusals cover a closed Tensor, an extra positional argument and an out keyword; each requires no native request. All eight native refusal statuses remain [5, 2, 5, 2, 2, 10, 2, 2].
+Backward remains divf(g,mulf(1073741824,rounded_output_word)). The forward output is already rounded; neither product/division order nor the denominator is algebraically rewritten. Kind11 saves the output Storage/Version at descriptor+296 and retains the parent node through the existing separate ownership path. Native preflight/version checks, canonical91, incoming_gadd first-write words, clear/held-gradient behavior and release remain unchanged. Zero-input backward is not newly qualified.
 
-The full fixture has72 cases,945 actions,512 captures,176 grad accesses and35 host refusals. Captures comprise510 case observations and the original two lifetime observations. Both cold images must run this complete fixture and the unchanged numeric, Owner and lifecycle predicates.
+## Evidence and execution boundary
 
-All77 original direct class methods remain whole. Tensor.square and Runtime._square produce79 direct ClassDef.body methods: Tensor35, Runtime43 and NativeError1. The top-level _decode and its local pairs function remain separately bound.
+The new guard binds 279 complete original HIA bodies in 42 whole source modules, 343 direct edges and the original Owner. It projects exact Square beforeimages into all unchanged older source layers. The selection does not claim a whole transitive-closure reproof.
 
-## Source and reference gates
+The two workflow bodies retain their original 52 main steps and 3 shared warning steps. Only current3908 pin maps change; main3777 remains byte exact. Current native64 objects, 130 runtime plus 8 linker children, 132 products, strict external-call limit 32768, compiler/ELF/stack checks, original process and archive budgets remain unchanged.
 
-square_source.py binds the complete current64-unit plan,234 typed HIA bodies from38 original modules,289 explicit direct edges and the original Owner26483. It supplies exact Div API/profile/fixture beforeimages to the Div, Sub, Abs, Neg and historical guards. The326 getw sites and11 controls remain mandatory.
-
-The pinned Torch observer uses Tensor.square(). The warning policy, three warning functions, complete14030-byte control source and strict empty-stderr custody remain exact. Original numeric tolerances, raw-word checks, exceptions and resource budgets remain mandatory.
-
-The main workflow retains52 actual steps:46 inline name entries and six split sequence/name entries. The shared warning workflow retains3. Only source pin dictionaries change; native, baseline, reference, resource and archive commands stay whole.
-
-## Source status and lexical accounting
-
-The parent is published Div27 commit1352eeebb347f6c07702da5f58e6b6779ceb57b9. The three frozen Square component candidates are unchanged and published at a5277c425740af1b66712a4816ec4bc76693f4e3. Hosted composition executes no Python, native process or Torch and does not establish actual runtime qualification.
-
-The Div fixture has90 numeric JSON negative-zero tokens and Square has102. Raw "-0.0" substring counts are95 and107 because both also contain five nonzero -0.03125 tokens. The old Div documentation's descriptive-string explanation is preserved in its beforeimage and corrected here. No actual observation is normalized.
+This package is SOURCE-only: no Python, native, Torch, application payload, actual job log, START, dispatch or ref update is performed by the composer/replay. Actual numerical and lifecycle qualification remains pending the complete ordinary workflow.

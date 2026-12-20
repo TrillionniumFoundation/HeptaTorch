@@ -190,7 +190,7 @@ def bind_getw_providers(c, root, native, inputs, contract, source_plan,
     return result
 
 def bind(c, root, package, contract, current_abi, current_api, current_spec,
-         native, source_plan, inputs, *, negation=None, absolute=None, subtraction=None, division=None, square=None):
+         native, source_plan, inputs, *, negation=None, absolute=None, subtraction=None, division=None, square=None, sqrt=None):
     namespace = root / "tools/public_tensor_autograd_main3908_frontend_v1"
     complete_raw = c.whole(namespace / "source-derivations.json", contract["source_derivations"])[0]
     record = c.decode(complete_raw)
@@ -221,6 +221,23 @@ def bind(c, root, package, contract, current_abi, current_api, current_spec,
     original_abi_raw = core["complete_parent_ABI"].encode("utf-8")
     original_abi = c.decode(original_abi_raw)
     current_profile = c.whole(package / "heptatorch/profiles/tensor_f32_autograd_main3908_v1.json")[0]
+    if sqrt is not None:
+        c.need(square is not None and division is not None and subtraction is not None
+               and absolute is not None and negation is not None
+               and sqrt["schema"] == "heptatorch.public.sqrt-verified-beforeimages.v1"
+               and sqrt["source_extension_identity"] == contract["sqrt_extension"]["source_extension"]
+               and c.identity(current_api) == sqrt["current_API_identity"]
+               and c.identity(current_profile) == sqrt["current_profile_identity"]
+               and c.decode(current_profile) == current_spec
+               and sqrt["parent_API_identity"] == square["current_API_identity"]
+               and sqrt["parent_profile_identity"] == square["current_profile_identity"],
+               "actual Sqrt bytes precede every complete Square/Div/Sub/Abs/Neg historical layer")
+        current_api = sqrt["complete_parent_API"].encode("ascii", "strict")
+        current_profile = sqrt["complete_parent_profile"].encode("ascii", "strict")
+        c.need(c.identity(current_api) == sqrt["parent_API_identity"]
+               and c.identity(current_profile) == sqrt["parent_profile_identity"],
+               "complete Square beforeimages retain original source and Owner identities")
+        current_spec = c.decode(current_profile)
     if square is not None:
         c.need(division is not None and subtraction is not None and absolute is not None and negation is not None
                and square["schema"] == "heptatorch.public.square-verified-beforeimages.v1"

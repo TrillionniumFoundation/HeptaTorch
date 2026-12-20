@@ -15,7 +15,7 @@ import warnings
 HERE = Path(__file__).resolve().parent
 _path = HERE / "common.py"
 _raw = _path.read_bytes()
-if hashlib.sha256(_raw).hexdigest() != "6eac08bd23b5a31898f00b96cd66b649ea515b82d616e34069e5ee9e95f88e00":
+if hashlib.sha256(_raw).hexdigest() != "068389a55de0fb1acd1c54692e88bf8f2a18b8179a0aedcc97cdfeb70724d882":
     raise ValueError("complete source-owned reference helper")
 _spec = importlib.util.spec_from_file_location("public_autograd_reference_common", _path)
 C = importlib.util.module_from_spec(_spec)
@@ -268,6 +268,9 @@ def main():
             elif op == "square":
                 value = objects[action["input"]].square()
                 objects[action["id"]] = value
+            elif op == "sqrt":
+                value = objects[action["input"]].sqrt()
+                objects[action["id"]] = value
             elif op == "relu":
                 value = objects[action["input"]].relu()
                 objects[action["id"]] = value
@@ -458,8 +461,8 @@ def main():
             held_gradient_survives_parent_release=True, native_Owner_lifetime_not_inferred=True)
         exceptions = [event["actual_exception"] for row in report["cases"] for event in row["actions"]
                       if "actual_exception" in event]
-        C.need(len(report["cases"]) == 72 and sum(len(row["actions"]) for row in report["cases"]) == 945
-               and len(report["captures"]) == 512 and len(exceptions) == 8
+        C.need(len(report["cases"]) == 80 and sum(len(row["actions"]) for row in report["cases"]) == 1036
+               and len(report["captures"]) == 558 and len(exceptions) == 8
                and all(row["type"] == "RuntimeError" for row in exceptions),
                "entire finite original autograd population")
         helper.finish_reference(state)
@@ -467,7 +470,7 @@ def main():
         report.update(status="PASS_FINITE_PUBLIC_AUTOGRAD_PINNED_REFERENCE",
             complete_official_wheel_after_numerical_program=True,
             complete_source_inputs=observed, complete_raw_inputs=reads.unchanged(),
-            complete_cases=72, complete_actions=945, complete_captures=512,
+            complete_cases=80, complete_actions=1036, complete_captures=558,
             actual_semantic_refusals=exceptions)
     except BaseException as error:
         report["failure"] = dict(type=type(error).__name__, message=str(error), traceback=traceback.format_exc())

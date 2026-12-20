@@ -58,7 +58,7 @@ def expected_words(c, expected):
     return list(struct.unpack("<" + "I" * len(values), explicit))
 
 
-def bind(c, root, native, package, contract, abi, api, spec, modules, inputs, *, absolute=None, subtraction=None, division=None, square=None):
+def bind(c, root, native, package, contract, abi, api, spec, modules, inputs, *, absolute=None, subtraction=None, division=None, square=None, sqrt=None):
     namespace = root / "tools/public_tensor_autograd_main3908_frontend_v1"
     raw, fact = c.whole(namespace / "neg-extension.json", contract["negation_extension"]["source_extension"])
     inputs[fact["path"]] = fact
@@ -79,11 +79,26 @@ def bind(c, root, native, package, contract, abi, api, spec, modules, inputs, *,
     parent_profile = extension["complete_parent_profile"]
     current_profile, profile_fact = c.whole(
         package / "heptatorch/profiles/tensor_f32_autograd_main3908_v1.json",
-        square["current_profile_identity"] if square is not None else
+        sqrt["current_profile_identity"] if sqrt is not None else
+        (square["current_profile_identity"] if square is not None else
         (division["current_profile_identity"] if division is not None else
         (subtraction["current_profile_identity"] if subtraction is not None else
-        (extension["current_profile_identity"] if absolute is None else absolute["current_profile_identity"]))))
+        (extension["current_profile_identity"] if absolute is None else absolute["current_profile_identity"])))))
     inputs[profile_fact["path"]] = profile_fact
+    if sqrt is not None:
+        c.need(square is not None
+               and sqrt["schema"] == "heptatorch.public.sqrt-verified-beforeimages.v1"
+               and sqrt["source_extension_identity"] == contract["sqrt_extension"]["source_extension"]
+               and c.identity(api) == sqrt["current_API_identity"]
+               and c.identity(current_profile) == sqrt["current_profile_identity"]
+               and c.decode(current_profile) == spec
+               and sqrt["parent_API_identity"] == square["current_API_identity"]
+               and sqrt["parent_profile_identity"] == square["current_profile_identity"],
+               "whole actual Sqrt layer precedes the exact complete Square beforeimages")
+        api = sqrt["complete_parent_API"].encode("ascii", "strict")
+        current_api = api.decode("ascii", "strict")
+        current_profile = sqrt["complete_parent_profile"].encode("ascii", "strict")
+        spec = c.decode(current_profile)
     if square is not None:
         c.need(division is not None
                and square["schema"] == "heptatorch.public.square-verified-beforeimages.v1"
@@ -198,11 +213,19 @@ def bind(c, root, native, package, contract, abi, api, spec, modules, inputs, *,
     parent_fixture = c.decode(parent_fixture_raw)
     fixture_raw, fixture_fact = c.whole(
         root / "tests/public_tensor_autograd_main3908_frontend_v1/autograd-fixtures.json",
-        square["current_fixture_identity"] if square is not None else
+        sqrt["current_fixture_identity"] if sqrt is not None else
+        (square["current_fixture_identity"] if square is not None else
         (division["current_fixture_identity"] if division is not None else
         (subtraction["current_fixture_identity"] if subtraction is not None else
-        (extension["current_fixture_identity"] if absolute is None else absolute["current_fixture_identity"]))))
+        (extension["current_fixture_identity"] if absolute is None else absolute["current_fixture_identity"])))))
     inputs[fixture_fact["path"]] = fixture_fact
+    if sqrt is not None:
+        c.need(c.identity(fixture_raw) == sqrt["current_fixture_identity"]
+               and sqrt["parent_fixture_identity"] == square["current_fixture_identity"],
+               "whole actual80 fixture joined to exact72-case Square beforeimage")
+        fixture_raw = sqrt["complete_parent_fixture"].encode("ascii", "strict")
+        c.need(c.identity(fixture_raw) == square["current_fixture_identity"],
+               "entire original Square fixture preserves every token and value")
     if square is not None:
         c.need(c.identity(fixture_raw) == square["current_fixture_identity"]
                and square["parent_fixture_identity"] == division["current_fixture_identity"],

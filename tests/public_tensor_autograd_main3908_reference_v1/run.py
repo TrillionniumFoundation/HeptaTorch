@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 def helper():
     path = HERE / "common.py"
     raw = path.read_bytes()
-    if hashlib.sha256(raw).hexdigest() != "6eac08bd23b5a31898f00b96cd66b649ea515b82d616e34069e5ee9e95f88e00":
+    if hashlib.sha256(raw).hexdigest() != "068389a55de0fb1acd1c54692e88bf8f2a18b8179a0aedcc97cdfeb70724d882":
         raise ValueError("complete finite reference helper")
     spec = importlib.util.spec_from_file_location("public_autograd_fixed_reference_runner", path)
     value = importlib.util.module_from_spec(spec)

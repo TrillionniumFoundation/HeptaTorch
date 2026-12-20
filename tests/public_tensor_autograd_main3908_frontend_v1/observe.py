@@ -216,6 +216,10 @@ def observe(args):
                 value = objects[action["input"]].square()
                 objects[action["id"]] = value
                 tokens[action["id"]] = value._handle
+            elif op == "sqrt":
+                value = objects[action["input"]].sqrt()
+                objects[action["id"]] = value
+                tokens[action["id"]] = value._handle
             elif op == "relu":
                 value = objects[action["input"]].relu()
                 objects[action["id"]] = value
@@ -465,6 +469,9 @@ def observe(args):
                 host_refusal("closed_square_method", lambda: seed.square(), RuntimeError, (runtime,))
                 host_refusal("square_extra_argument", lambda: x.square(2), TypeError, (runtime,))
                 host_refusal("square_out_keyword", lambda: x.square(out=x), TypeError, (runtime,))
+                host_refusal("closed_sqrt_method", lambda: seed.sqrt(), RuntimeError, (runtime,))
+                host_refusal("sqrt_extra_argument", lambda: x.sqrt(2), TypeError, (runtime,))
+                host_refusal("sqrt_out_keyword", lambda: x.sqrt(out=x), TypeError, (runtime,))
                 foreign.close()
                 report["secondary_audit"] = audit(other, "secondary")
             finish(other, secondary)
