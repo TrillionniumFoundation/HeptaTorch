@@ -1,0 +1,356 @@
+{
+  "schema": "heptatorch.div-integration-reviewer-scope-correction.v1",
+  "complete_before": "function reviewCompleteDivisionIntegration(input,U){\n\"use strict\";\nconst {N,T,R,W,S}=input.paths,B=input.complete_parent_sources,A=input.complete_current_sources,L=input.complete_edit_ledger,checks=[],reportRows=[];\nconst same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),id=s=>U.identity(s);\nfunction need(v,label){checks.push({ordinal:checks.length,label,pass:!!v});if(!v){const e=new Error(\"Div full SOURCE review: \"+label);e.complete_checks=checks;throw e;}}\nfunction raw(p){const s=p in A?A[p]:B[p];need(typeof s===\"string\",\"entire source available \"+p);return s;}\nfunction opblock(s,op){const lines=s.split(\"\\n\"),starts=[];for(let i=0;i<lines.length;i++)if(new RegExp('^            (?:if|elif) op == \"'+op+'\":').test(lines[i]))starts.push(i);if(starts.length!==1)return null;let end=starts[0]+1;while(end<lines.length){const x=lines[end];if(x.trim()&&/^\\S|^ {1,11}\\S/.test(x))break;if(/^            (?:if|elif|else)\\b/.test(x))break;end++;}return lines.slice(starts[0],end).join(\"\\n\");}\nfunction def(s,name){const re=new RegExp(\"^def \"+name+\"\\\\(\",\"gm\"),m=[...s.matchAll(re)];need(m.length===1,\"one complete top-level definition \"+name);const start=m[0].index,tail=s.slice(start);const next=/\\n(?=def |class |if __name__)/g.exec(tail.slice(1));return next?tail.slice(0,next.index+1):tail;}\nfunction methods(s){const lines=s.split(\"\\n\"),out={},counts={};let cls=null;\nfor(let i=0;i<lines.length;i++){let m=/^class (Tensor|Runtime|NativeError)\\b/.exec(lines[i]);if(m){cls=m[1];out[cls]=[];counts[cls]={};continue;}if(lines[i].trim()&&!lines[i].startsWith(\" \")&&!lines[i].startsWith(\"#\")){if(!m)cls=null;}\nif(cls&&(m=/^    def ([A-Za-z_]\\w*)\\(/.exec(lines[i]))){let start=i;while(start>0&&/^    @/.test(lines[start-1]))start--;let end=i+1;while(end<lines.length){if(/^    (?:def |@)/.test(lines[end]) || (lines[end].trim() && /^\\\\S/.test(lines[end])))break;end++;}while(end>start&&lines[end-1]===\"\")end--;const name=m[1],ordinal=counts[cls][name]??0;counts[cls][name]=ordinal+1;out[cls].push({name,ordinal,text:lines.slice(start,end).join(\"\\n\")});}}\nreturn out;}\nneed(input.source_parent_publication===\"ff3d7e41bd047e0d1ba22c02dd84f38d00e96b0c\",\"actual published complete Sub census repair parent\");\nneed(Object.keys(A).length===27&&Object.keys(L).length===25,\"all27 sources and25 complete inverse ledgers\");\nneed(same(Object.keys(A),input.current_source_order),\"fixed complete current source dictionary order\");\nconst newPaths=Object.keys(A).filter(p=>!(p in B));need(same(newPaths,[N+\"/div-extension.json\",T+\"/div_source.py\"]),\"only two new production source paths\");\nfor(const[path,row]of Object.entries(L)){need(path in A&&typeof B[path]===\"string\",\"entire before/after for ledger \"+path);need(same(id(B[path]),row.parent_identity)&&same(id(A[path]),row.current_identity),\"whole identities in ledger \"+path);let forward=B[path],inverse=A[path];for(let i=0;i<row.complete_edits.length;i++){const e=row.complete_edits[i];need(Number.isSafeInteger(e.offset)&&e.offset>=0&&forward.slice(e.offset,e.offset+e.before.length)===e.before,\"precise forward \"+path+\"#\"+i);forward=forward.slice(0,e.offset)+e.after+forward.slice(e.offset+e.before.length);}for(let i=row.complete_edits.length-1;i>=0;i--){const e=row.complete_edits[i];need(inverse.slice(e.offset,e.offset+e.after.length)===e.after,\"precise inverse \"+path+\"#\"+i);inverse=inverse.slice(0,e.offset)+e.before+inverse.slice(e.offset+e.after.length);}need(forward===A[path]&&inverse===B[path],\"full positive and reverse source equality \"+path);reportRows.push({path,parent:id(B[path]),current:id(A[path]),edits:row.complete_edits.length,whole_forward:true,whole_inverse:true});}\nneed(reportRows.reduce((n,r)=>n+r.edits,0)===106,\"exact106 integration source edits\");\nconst api=N+\"/package/heptatorch/tensors.py\",profile=N+\"/package/heptatorch/profiles/tensor_f32_autograd_main3908_v1.json\";\nconst component=JSON.parse(input.complete_component_result);for(const[p,key]of [[api,\"API\"],[profile,\"profile\"],[T+\"/autograd-fixtures.json\",\"fixture\"],[R+\"/fixtures.json\",\"fixture\"]])need(A[p]===component.complete_after[key],\"fixed component candidate untouched \"+p);\nconst bm=methods(B[api]),am=methods(A[api]),added={Tensor:[\"div\",\"__truediv__\"],Runtime:[\"_div\"],NativeError:[]};let oldMethods=0,newMethods=0;\nfor(const cls of Object.keys(added)){need(Array.isArray(bm[cls])&&Array.isArray(am[cls]),\"complete class methods \"+cls);oldMethods+=bm[cls].length;newMethods+=am[cls].length;const kept=am[cls].filter(m=>!added[cls].includes(m.name));need(kept.length===bm[cls].length,\"complete old method count \"+cls);for(let i=0;i<bm[cls].length;i++)need(same(bm[cls][i],kept[i]),\"unchanged complete old method \"+cls+\".\"+bm[cls][i].name+\"#\"+bm[cls][i].ordinal);need(same(am[cls].filter(m=>added[cls].includes(m.name)).map(m=>m.name),added[cls]),\"only three declared new methods \"+cls);}\nneed(oldMethods===75&&newMethods===78,\"75 entire old methods and78 current methods\");\nconst oldFixture=JSON.parse(B[T+\"/autograd-fixtures.json\"]),fixture=JSON.parse(A[T+\"/autograd-fixtures.json\"]),actions=fixture.cases.flatMap(c=>c.actions),census={cases:fixture.cases.length,actions:actions.length,captures:actions.filter(a=>a.expected!=null).length+2,grad:actions.filter(a=>a.op===\"grad\").length,host:fixture.host_rejections.length,refusals:actions.filter(a=>\"native_status\"in a).map(a=>a.native_status)};\nneed(same(census,{cases:64,actions:859,captures:468,grad:163,host:32,refusals:[5,2,5,2,2,10,2,2]}),\"actual complete fixture source population\");\nneed(oldFixture.cases.length===56&&oldFixture.host_rejections.length===26,\"complete original Sub population\");for(let i=0;i<56;i++)need(same(oldFixture.cases[i],fixture.cases[i]),\"old whole fixture case preserved \"+i);\nneed(same(oldFixture.host_rejections,fixture.host_rejections.slice(0,26))&&same(oldFixture.lifetime,fixture.lifetime)&&same(oldFixture.native_final_audit,fixture.native_final_audit),\"all original host/lifetime/final-audit objects retained\");\nconst oldRefusals=oldFixture.cases.flatMap(c=>c.actions).filter(a=>\"native_status\"in a).map(a=>a.native_status);need(same(oldRefusals,census.refusals.slice(0,7)),\"repaired seven-refusal whole Sub prefix stays exact\");\nneed(A[T+\"/autograd-fixtures.json\"]===A[R+\"/fixtures.json\"],\"native and reference raw fixture bytes equal\");\nconst extension=JSON.parse(A[N+\"/div-extension.json\"]),source=extension.complete_current_HIA_source;\nneed(extension.complete_parent_API===B[api]&&extension.complete_parent_profile===B[profile]&&extension.complete_parent_fixture===B[T+\"/autograd-fixtures.json\"],\"all complete Div source before-images join this actual parent\");\nneed(source.complete_selected_functions.length===219&&source.complete_module_origins.length===39,\"219 complete definitions and39 complete original modules\");\nneed(extension.actual_values_normalized===false&&extension.native_executed===false&&extension.Torch_executed===false&&extension.nonfinite_runtime_or_Torch_equivalence_qualified===false,\"finite SOURCE is not promoted to nonfinite actual qualification\");\nneed(extension.domain.request[0]===2&&extension.domain.request[1]===4&&extension.domain.created_graph_kind===4&&extension.domain.div_output_becomes_matmul_operand===false&&extension.domain.div_output_becomes_retain_grad_target===false,\"public2/op4/kind4 and unchanged retained/matmul ownership domain\");\nconst guard=A[T+\"/div_source.py\"];for(const token of [\"v348\", \"v349\", \"v350\", \"v351\", \"divf\", \"mulf\", \"negf\"])need(guard.includes(token),\"complete original right-gradient ordered predicate \"+token);\nfor(const p of [T+\"/sub_source.py\",T+\"/abs_source.py\",T+\"/neg_source.py\",T+\"/source_lineage.py\"])need(A[p].includes(\"division=None\")&&A[p].includes('division[\"complete_parent_')&&A[p].includes('division[\"current_'),\"explicit verified whole Div-beforeimage projection \"+p);\nfor(const p of [T+\"/check.py\",T+\"/getw_source_controls.py\"]){const s=A[p];need(s.indexOf(\"division = div_guard.bind\")<s.indexOf(\"subtraction = sub_guard.bind\")&&s.indexOf(\"subtraction = sub_guard.bind\")<s.indexOf(\"absolute = abs_guard.bind\")&&s.indexOf(\"absolute = abs_guard.bind\")<s.indexOf(\"negation = neg_guard.bind\"),\"Div/Sub/Abs/Neg source order \"+p);need(s.includes(\"division=division\")&&s.includes(\"subtraction=subtraction\"),\"complete proof plumbing \"+p);}\nfor(const name of [\"getw_definition\",\"verify_getw_providers\",\"bind_getw_providers\"])need(def(B[T+\"/source_lineage.py\"],name)===def(A[T+\"/source_lineage.py\"],name),\"full unchanged getw provider helper \"+name);\nconst gc=A[T+\"/getw_source_controls.py\"];need((gc.match(/^    reject\\(/gm)||[]).length===9&&(gc.match(/^    controls\\.append\\(/gm)||[]).length===1&&gc.includes('controls.append(dict(name=\"original_selected_lookup_reproduces_KeyError\"'),\"all original11 getw controls: nine rejects and two positive/history rows\");need(gc.includes('expected_forwarded_calls=326')&&gc.includes('== 325'),\"326 original sites and325 specific refusal control\");\nfor(const[name,path]of [[\"verify_gradient_access\",R+\"/reference.py\"],[\"observed_gradient\",R+\"/reference.py\"],[\"verify_gradient_access\",R+\"/read.py\"],[\"read_gradient_access\",R+\"/read.py\"],[\"expected_binary\",R+\"/reference.py\"],[\"expected_binary\",R+\"/read.py\"],[\"expected_binary\",T+\"/readback.py\"],[\"process_receipt\",T+\"/readback.py\"]])need(def(B[path],name)===def(A[path],name),\"whole unchanged numerical/warning/custody helper \"+path+\" \"+name);\nfor(const p of [R+\"/reference.py\",R+\"/read.py\"]){const b=B[p],a=A[p];const from=b.indexOf(\"GRADIENT_WARNING_MESSAGE =\"),to=b.indexOf(\"def verify_gradient_access(\");need(from>=0&&to>from&&a.includes(b.slice(from,to)),\"whole fixed warning message and policy \"+p);}\nneed(id(B[R+\"/warning_controls.py\"]).bytes===14030&&input.unchanged_warning_controls_text===B[R+\"/warning_controls.py\"],\"all14030 original warning controls unchanged\");\nfor(const p of [T+\"/observe.py\",R+\"/reference.py\"])for(const op of [\"sub\",\"grad\",\"same_grad\",\"clear_grad\",\"retain_grad\",\"backward\",\"release\"]){const b=opblock(B[p],op),a=opblock(A[p],op);if(b!==null)need(a===b,\"whole existing action observer branch \"+p+\" \"+op);}\nconst ob=A[T+\"/observe.py\"],wire=A[T+\"/readback.py\"],ref=A[R+\"/reference.py\"],rd=A[R+\"/read.py\"],qual=A[T+\"/qualify.py\"];\nneed(ob.includes('elif op == \"div\":')&&ob.includes('elif op == \"div_refusal\":')&&ob.includes('unexpected = objects[action[\"left\"]].div(objects[action[\"right\"]])')&&ob.includes('\"whole committed Owner is unchanged by the shape refusal\"'),\"ordinary Div and real native shape/Owner observation\");\nneed(wire.includes('elif op == \"div\":')&&wire.includes('elif op == \"div_refusal\":')&&wire.includes('(2, 4, roles[action[\"left\"]], roles[action[\"right\"]])'),\"whole public2/4 wire operand frames\");\nneed(wire.includes('[5, 2, 5, 2, 2, 10, 2, 2]')&&wire.includes('actual_native_refusals=16')&&wire.includes('actual_complete_math_cases=128')&&wire.includes('actual_fixture_actions=1718')&&wire.includes('actual_public_observations=936'),\"whole current readback refusal and double-image census\");\nneed(ref.includes('elif op == \"div\":')&&ref.includes('else objects[action[\"left\"]].div(objects[action[\"right\"]]))')&&ref.includes('elif op == \"div_refusal\":')&&rd.includes('elif action[\"op\"] == \"div_refusal\":'),\"real Torch Div source and complete refusal reader\");\nfor(const token of ['current[\"actual_complete_math_cases\"] == 128','current[\"actual_fixture_actions\"] == 1718','current[\"actual_public_observations\"] == 936','current[\"actual_native_refusals\"] == 16','baseline[\"actual_complete_math_cases\"] == 16','baseline[\"actual_native_refusals\"] == 2'])need(qual.includes(token),\"complete qualifier inlet population \"+token);\nconst C=JSON.parse(A[N+\"/contract.json\"]),C0=JSON.parse(B[N+\"/contract.json\"]),RC=JSON.parse(A[R+\"/source-contract.json\"]),RC0=JSON.parse(B[R+\"/source-contract.json\"]),PK=JSON.parse(A[N+\"/package-contract.json\"]),PK0=JSON.parse(B[N+\"/package-contract.json\"]);\nfor(const[p,pin]of Object.entries(C.production_files)){if(p in A)need(same(id(A[p]),pin),\"full current production contract pin \"+p);else need(same(pin,C0.production_files[p]),\"unchanged complete production pin \"+p);}\nneed(Object.keys(C.production_files).length===51&&Object.keys(C0.production_files).length===49,\"only Div guard and extension append to source contract\");\nfor(const[rel,pin]of Object.entries(C.installed_package)){const p=N+\"/package/\"+rel;need(same(pin,PK.installed_package[rel]),\"both installed maps equal \"+rel);if(p in A)need(same(pin,id(A[p])),\"full installed current text \"+rel);else need(same(pin,C0.installed_package[rel]),\"original installed helper remains exact \"+rel);}\nneed(PK.installed_files===11&&Object.keys(C.installed_package).length===11&&Object.keys(JSON.parse(A[profile]).helper_sources).length===9,\"installed11 and complete helpers9 unchanged\");\nfor(const[k,v]of Object.entries(C0)){if([\"production_files\",\"installed_package\",\"autograd_fixture\",\"reference_contract\",\"source_derivations\",\"planned_finite_application\",\"planned_reference\",\"canonical_publication_scope\",\"negation_extension\",\"absolute_value_extension\",\"subtraction_extension\",\"local_gradient_warning_observation\"].includes(k))continue;need(same(v,C[k]),\"all other complete original main contract fields \"+k);}\nfor(const[k,v]of Object.entries(RC0)){if([\"fixture\",\"complete_reference_files\",\"finite_population\",\"absolute_value_extension\",\"subtraction_extension\"].includes(k))continue;need(same(v,RC[k]),\"all other complete original reference contract fields \"+k);}\nfor(const[k,v]of Object.entries(PK0)){if([\"installed_package\",\"planned_captures_per_image\",\"planned_total_cases\",\"planned_total_actions\",\"application_gate_status\",\"absolute_value_extension\",\"subtraction_extension\"].includes(k))continue;need(same(v,PK[k]),\"all other complete original package contract fields \"+k);}\nfor(const[p,pin]of Object.entries(RC.complete_reference_files))need(same(pin,id(raw(p))),\"all current reference source pins \"+p);\nconst common=id(A[R+\"/common.py\"]);for(const p of [R+\"/reference.py\",R+\"/read.py\",R+\"/run.py\"])need(A[p].includes(common.sha256)&&!A[p].includes(id(B[R+\"/common.py\"]).sha256),\"complete current common pin \"+p);\nneed(same(C.reference_contract,id(A[R+\"/source-contract.json\"]))&&same(C.autograd_fixture,id(A[T+\"/autograd-fixtures.json\"]))&&same(RC.fixture,C.autograd_fixture),\"reference/fixture whole identity join\");\nneed(same(C.source_derivations,id(A[N+\"/source-derivations.json\"]))&&same(C.source_derivations,C.production_files[N+\"/source-derivations.json\"]),\"both whole lineage contract pins agree\");\nconst D=JSON.parse(A[N+\"/source-derivations.json\"]),D0=JSON.parse(B[N+\"/source-derivations.json\"]),rows=D.current3908_integration.complete_file_rebindings,oldRows=D0.current3908_integration.complete_file_rebindings;\nneed(Object.keys(rows).length===21&&same(Object.keys(rows),Object.keys(oldRows))&&D.complete_parent_source_derivations===D0.complete_parent_source_derivations,\"whole parent derivations and ordered21 rows retained\");\nlet changed=0;for(const[name,row]of Object.entries(rows)){const before=oldRows[name];need(row.complete_parent===before.complete_parent&&same(row.parent_identity,before.parent_identity),\"whole original historical before \"+name);need(same(id(row.complete_current),row.current_identity),\"whole current row identity \"+name);if(row.path in A)need(row.complete_current===A[row.path],\"complete current history row equals production \"+name);let f=row.complete_parent,r=row.complete_current;for(const e of row.complete_edits){need(f.slice(e.offset,e.offset+e.before.length)===e.before,\"whole historical forward \"+name+\" \"+e.label);f=f.slice(0,e.offset)+e.after+f.slice(e.offset+e.before.length);}for(const e of [...row.complete_edits].reverse()){need(r.slice(e.offset,e.offset+e.after.length)===e.after,\"whole historical reverse \"+name+\" \"+e.label);r=r.slice(0,e.offset)+e.before+r.slice(e.offset+e.after.length);}need(f===row.complete_current&&r===row.complete_parent,\"complete historical two-way recovery \"+name);if(row.complete_current!==before.complete_current){changed++;need(row.complete_edits.length>=before.complete_edits.length&&same(row.complete_edits.slice(0,before.complete_edits.length),before.complete_edits),\"all prior exact row edits retained \"+name);}else need(same(row,before),\"entire unchanged source history row \"+name);}\nneed(changed===12,\"exact12 updated rows and9 untouched full rows\");\nfor(const k of Object.keys(D0))if(![\"current3908_integration\",\"negation_extension\",\"absolute_value_extension\",\"subtraction_extension\"].includes(k))need(same(D[k],D0[k]),\"entire non-updated source derivation field \"+k);\nfunction pinLine(s,name){const ms=[...s.matchAll(new RegExp(\"^(\\\\\\\\s*)\"+name+\" = (\\\\\\\\{.*\\\\\\\\})$\",\"gm\"))];return ms;}\nconst oldMain=[...B[W].matchAll(/^(\\s*)pins = (\\{.*\\})$/gm)],newMain=[...A[W].matchAll(/^(\\s*)pins = (\\{.*\\})$/gm)];\nneed(oldMain.length===1&&newMain.length===1&&A[W].replace(newMain[0][0],oldMain[0][0])===B[W],\"main workflow only complete pin dictionary changes\");\nconst mainPins=JSON.parse(newMain[0][2]);for(const[p,pin]of Object.entries(C.production_files))need(same(mainPins[p],pin),\"complete main workflow production pin \"+p);need(same(mainPins[N+\"/contract.json\"],id(A[N+\"/contract.json\"])),\"complete workflow contract pin\");\nconst oldWarning=[...B[S].matchAll(/^(\\s*)variants = (\\{.*\\})$/gm)],newWarning=[...A[S].matchAll(/^(\\s*)variants = (\\{.*\\})$/gm)];\nneed(oldWarning.length===1&&newWarning.length===1&&A[S].replace(newWarning[0][0],oldWarning[0][0])===B[S],\"warning workflow only complete variants pin dictionary changes\");\nconst ow=JSON.parse(oldWarning[0][2]),nw=JSON.parse(newWarning[0][2]);need(same(ow.main3777,nw.main3777),\"all original main3777 warning workflow fields unchanged\");\nfor(const[p,pin]of Object.entries(nw.main3908.pins)){const full=p.startsWith(R+\"/\")?p:R+\"/\"+p;need(same(pin,id(raw(full))),\"whole shared warning source pin \"+p);}\nfunction steps(s){let live=false,n=0;for(const line of s.split(\"\\n\")){if(/^    steps:\\s*$/.test(line)){live=true;continue;}if(live&&line.trim()&&/^ {0,4}\\S/.test(line))live=false;if(live&&/^      - /.test(line))n++;}return n;}\nneed(steps(B[W])===46&&steps(A[W])===46&&steps(B[S])===3&&steps(A[S])===3,\"all46 main and3 shared actual workflow steps preserved\");\nneed(C.division_extension.complete_refusal_fix_publication===input.source_parent_publication&&C.division_extension.nonfinite_runtime_or_Torch_equivalence_qualified===false,\"real repaired parent and explicit nonfinite HOLD\");\nreturn {schema:\"heptatorch.public.div-integration-complete-source-review.v1\",status:\"PASS_COMPLETE_SOURCE_CONSUMER_PIN_LINEAGE_AND_WORKFLOW_REVIEW_ONLY\",source_parent_publication:input.source_parent_publication,complete_source_checks:checks,source_checks:checks.length,complete_inverse_rows:reportRows,complete_current_roster:Object.entries(A).map(([path,s])=>({path,...id(s)})),population:census,old_methods:oldMethods,current_methods:newMethods,full_history_rows:21,changed_history_rows:changed,unchanged_warning_controls:id(B[R+\"/warning_controls.py\"]),actual_workflow_steps:{main:46,shared_warning:3},component_math_reexecuted:false,Python_executed:false,native_executed:false,Torch_executed:false,actual_payload_read:false,job_log_read:false,refs_written:false,full_frontend_qualified:false,nonfinite_runtime_equivalence_qualified:false};\n}",
+  "complete_after": "function reviewCompleteDivisionIntegration(input,U){\n\"use strict\";\nconst {N,T,R,W,S}=input.paths,B=input.complete_parent_sources,A=input.complete_current_sources,L=input.complete_edit_ledger,checks=[],reportRows=[];\nconst same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),id=s=>U.identity(s);\nfunction need(v,label){checks.push({ordinal:checks.length,label,pass:!!v});if(!v){const e=new Error(\"Div full SOURCE review: \"+label);e.complete_checks=checks;throw e;}}\nfunction raw(p){const s=p in A?A[p]:B[p];need(typeof s===\"string\",\"entire source available \"+p);return s;}\nfunction opblock(s,op){const lines=s.split(\"\\n\"),starts=[];for(let i=0;i<lines.length;i++)if(new RegExp('^            (?:if|elif) op == \"'+op+'\":').test(lines[i]))starts.push(i);if(starts.length!==1)return null;let end=starts[0]+1;while(end<lines.length){const x=lines[end];if(x.trim()&&/^\\S|^ {1,11}\\S/.test(x))break;if(/^            (?:if|elif|else)\\b/.test(x))break;end++;}return lines.slice(starts[0],end).join(\"\\n\");}\nfunction def(s,name){const re=new RegExp(\"^def \"+name+\"\\\\(\",\"gm\"),m=[...s.matchAll(re)];need(m.length===1,\"one complete top-level definition \"+name);const start=m[0].index,tail=s.slice(start);const next=/\\n(?=def |class |if __name__)/g.exec(tail.slice(1));return next?tail.slice(0,next.index+1):tail;}\nfunction methods(s){const lines=s.split(\"\\n\"),out={},counts={};let cls=null;\nfor(let i=0;i<lines.length;i++){let m=/^class (Tensor|Runtime|NativeError)\\b/.exec(lines[i]);if(m){cls=m[1];out[cls]=[];counts[cls]={};continue;}if(lines[i].trim()&&!lines[i].startsWith(\" \")&&!lines[i].startsWith(\"#\")){if(!m)cls=null;}\nif(cls&&(m=/^    def ([A-Za-z_]\\w*)\\(/.exec(lines[i]))){let start=i;while(start>0&&/^    @/.test(lines[start-1]))start--;let end=i+1;while(end<lines.length){if(/^    (?:def |@)/.test(lines[end]) || (lines[end].trim() && /^\\S/.test(lines[end])))break;end++;}while(end>start&&lines[end-1]===\"\")end--;const name=m[1],ordinal=counts[cls][name]??0;counts[cls][name]=ordinal+1;out[cls].push({name,ordinal,text:lines.slice(start,end).join(\"\\n\")});}}\nreturn out;}\nneed(/^[0-9a-f]{40}$/.test(input.source_parent_publication)&&input.source_parent_publication===input.required_AST_publication&&input.required_AST_repair.blob_sha===\"758715af9b9add38bd6a861a46bcd9876379bc39\",\"actual published complete Sub AST method census repair parent\");\nneed(Object.keys(input.required_AST_afterimages).length===7,\"complete seven-file parent correction\");for(const [p,pin] of Object.entries(input.required_AST_afterimages))need(same(id(B[p]),{bytes:pin.bytes,sha256:pin.sha256}),\"whole fixed corrected parent source \"+p);\nneed(Object.keys(A).length===27&&Object.keys(L).length===25,\"all27 sources and25 complete inverse ledgers\");\nneed(same(Object.keys(A),input.current_source_order),\"fixed complete current source dictionary order\");\nconst newPaths=Object.keys(A).filter(p=>!(p in B));need(same(newPaths,[N+\"/div-extension.json\",T+\"/div_source.py\"]),\"only two new production source paths\");\nfor(const[path,row]of Object.entries(L)){need(path in A&&typeof B[path]===\"string\",\"entire before/after for ledger \"+path);need(same(id(B[path]),row.parent_identity)&&same(id(A[path]),row.current_identity),\"whole identities in ledger \"+path);let forward=B[path],inverse=A[path];for(let i=0;i<row.complete_edits.length;i++){const e=row.complete_edits[i];need(Number.isSafeInteger(e.offset)&&e.offset>=0&&forward.slice(e.offset,e.offset+e.before.length)===e.before,\"precise forward \"+path+\"#\"+i);forward=forward.slice(0,e.offset)+e.after+forward.slice(e.offset+e.before.length);}for(let i=row.complete_edits.length-1;i>=0;i--){const e=row.complete_edits[i];need(inverse.slice(e.offset,e.offset+e.after.length)===e.after,\"precise inverse \"+path+\"#\"+i);inverse=inverse.slice(0,e.offset)+e.before+inverse.slice(e.offset+e.after.length);}need(forward===A[path]&&inverse===B[path],\"full positive and reverse source equality \"+path);reportRows.push({path,parent:id(B[path]),current:id(A[path]),edits:row.complete_edits.length,whole_forward:true,whole_inverse:true});}\nneed(reportRows.reduce((n,r)=>n+r.edits,0)===106,\"exact106 integration source edits\");\nconst api=N+\"/package/heptatorch/tensors.py\",profile=N+\"/package/heptatorch/profiles/tensor_f32_autograd_main3908_v1.json\";\nconst component=JSON.parse(input.complete_component_result);for(const[p,key]of [[api,\"API\"],[profile,\"profile\"],[T+\"/autograd-fixtures.json\",\"fixture\"],[R+\"/fixtures.json\",\"fixture\"]])need(A[p]===component.complete_after[key],\"fixed component candidate untouched \"+p);\nconst bm=methods(B[api]),am=methods(A[api]),added={Tensor:[\"div\",\"__truediv__\"],Runtime:[\"_div\"],NativeError:[]};let oldMethods=0,newMethods=0;\nfor(const cls of Object.keys(added)){need(Array.isArray(bm[cls])&&Array.isArray(am[cls]),\"complete class methods \"+cls);oldMethods+=bm[cls].length;newMethods+=am[cls].length;const kept=am[cls].filter(m=>!added[cls].includes(m.name));need(kept.length===bm[cls].length,\"complete old method count \"+cls);for(let i=0;i<bm[cls].length;i++)need(same(bm[cls][i],kept[i]),\"unchanged complete old method \"+cls+\".\"+bm[cls][i].name+\"#\"+bm[cls][i].ordinal);need(same(am[cls].filter(m=>added[cls].includes(m.name)).map(m=>m.name),added[cls]),\"only three declared new methods \"+cls);}\nneed(oldMethods===74&&newMethods===77&&same(Object.fromEntries(Object.entries(bm).map(([name,rows])=>[name,rows.length])),{NativeError:1,Tensor:32,Runtime:41}),\"74 entire old ClassDef.body methods and77 current methods\");\nconst oldDecode=def(B[api],\"_decode\"),newDecode=def(A[api],\"_decode\");need(oldDecode===newDecode&&oldDecode.includes(\"    def pairs(\")&&(oldDecode.match(/^    def /gm)||[]).length===1,\"whole original top-level decoder and sole nested pairs preserved separately\");\nneed((B[api].match(/^    def /gm)||[]).length===75&&(A[api].match(/^    def /gm)||[]).length===78,\"all indented definitions include exactly one original local decoder function\");\nconst oldFixture=JSON.parse(B[T+\"/autograd-fixtures.json\"]),fixture=JSON.parse(A[T+\"/autograd-fixtures.json\"]),actions=fixture.cases.flatMap(c=>c.actions),census={cases:fixture.cases.length,actions:actions.length,captures:actions.filter(a=>a.expected!=null).length+2,grad:actions.filter(a=>a.op===\"grad\").length,host:fixture.host_rejections.length,refusals:actions.filter(a=>\"native_status\"in a).map(a=>a.native_status)};\nneed(same(census,{cases:64,actions:859,captures:468,grad:163,host:32,refusals:[5,2,5,2,2,10,2,2]}),\"actual complete fixture source population\");\nneed(oldFixture.cases.length===56&&oldFixture.host_rejections.length===26,\"complete original Sub population\");for(let i=0;i<56;i++)need(same(oldFixture.cases[i],fixture.cases[i]),\"old whole fixture case preserved \"+i);\nneed(same(oldFixture.host_rejections,fixture.host_rejections.slice(0,26))&&same(oldFixture.lifetime,fixture.lifetime)&&same(oldFixture.native_final_audit,fixture.native_final_audit),\"all original host/lifetime/final-audit objects retained\");\nconst oldRefusals=oldFixture.cases.flatMap(c=>c.actions).filter(a=>\"native_status\"in a).map(a=>a.native_status);need(same(oldRefusals,census.refusals.slice(0,7)),\"repaired seven-refusal whole Sub prefix stays exact\");\nneed(A[T+\"/autograd-fixtures.json\"]===A[R+\"/fixtures.json\"],\"native and reference raw fixture bytes equal\");\nconst extension=JSON.parse(A[N+\"/div-extension.json\"]),source=extension.complete_current_HIA_source;\nneed(extension.complete_parent_API===B[api]&&extension.complete_parent_profile===B[profile]&&extension.complete_parent_fixture===B[T+\"/autograd-fixtures.json\"],\"all complete Div source before-images join this actual parent\");\nneed(source.complete_selected_functions.length===219&&source.complete_module_origins.length===39,\"219 complete definitions and39 complete original modules\");\nneed(extension.actual_values_normalized===false&&extension.native_executed===false&&extension.Torch_executed===false&&extension.nonfinite_runtime_or_Torch_equivalence_qualified===false,\"finite SOURCE is not promoted to nonfinite actual qualification\");\nneed(extension.domain.request[0]===2&&extension.domain.request[1]===4&&extension.domain.created_graph_kind===4&&extension.domain.div_output_becomes_matmul_operand===false&&extension.domain.div_output_becomes_retain_grad_target===false,\"public2/op4/kind4 and unchanged retained/matmul ownership domain\");\nneed(same(extension.required_Sub_AST_method_census_repair,input.required_AST_repair)&&same(extension.method_population_semantics.original_ClassDef_body_methods,{Tensor:32,Runtime:41,NativeError:1})&&same(extension.method_population_semantics.current_ClassDef_body_methods,{Tensor:34,Runtime:42,NativeError:1})&&extension.method_population_semantics.original_class_method_count===74&&extension.method_population_semantics.current_class_method_count===77&&same(extension.method_population_semantics.separately_preserved_local_functions,[\"_decode.pairs\"]),\"normalized source extension retains precise AST repair and separate local scope\");\nconst guard=A[T+\"/div_source.py\"];for(const token of [\"retained == dict(Tensor=32, Runtime=41, NativeError=1)\",\"current_class_methods=dict(Tensor=34, Runtime=42, NativeError=1)\",\"current_class_method_count=77\",\"ast.ClassDef\", \"decode_sources[0] == decode_sources[1]\",\"pairs_sources[0] == pairs_sources[1]\"])need(token===\"ast.ClassDef\"?A[T+\"/neg_source.py\"].includes(token):guard.includes(token),\"real source AST body/count predicate \"+token);for(const token of [\"v348\", \"v349\", \"v350\", \"v351\", \"divf\", \"mulf\", \"negf\"])need(guard.includes(token),\"complete original right-gradient ordered predicate \"+token);\nfor(const p of [T+\"/sub_source.py\",T+\"/abs_source.py\",T+\"/neg_source.py\",T+\"/source_lineage.py\"])need(A[p].includes(\"division=None\")&&A[p].includes('division[\"complete_parent_')&&A[p].includes('division[\"current_'),\"explicit verified whole Div-beforeimage projection \"+p);\nfor(const p of [T+\"/check.py\",T+\"/getw_source_controls.py\"]){const s=A[p];need(s.indexOf(\"division = div_guard.bind\")<s.indexOf(\"subtraction = sub_guard.bind\")&&s.indexOf(\"subtraction = sub_guard.bind\")<s.indexOf(\"absolute = abs_guard.bind\")&&s.indexOf(\"absolute = abs_guard.bind\")<s.indexOf(\"negation = neg_guard.bind\"),\"Div/Sub/Abs/Neg source order \"+p);need(s.includes(\"division=division\")&&s.includes(\"subtraction=subtraction\"),\"complete proof plumbing \"+p);}\nfor(const name of [\"getw_definition\",\"verify_getw_providers\",\"bind_getw_providers\"])need(def(B[T+\"/source_lineage.py\"],name)===def(A[T+\"/source_lineage.py\"],name),\"full unchanged getw provider helper \"+name);\nconst gc=A[T+\"/getw_source_controls.py\"];need((gc.match(/^    reject\\(/gm)||[]).length===9&&(gc.match(/^    controls\\.append\\(/gm)||[]).length===1&&gc.includes('controls.append(dict(name=\"original_selected_lookup_reproduces_KeyError\"'),\"all original11 getw controls: nine rejects and two positive/history rows\");need(gc.includes('expected_forwarded_calls=326')&&gc.includes('== 325'),\"326 original sites and325 specific refusal control\");\nfor(const[name,path]of [[\"verify_gradient_access\",R+\"/reference.py\"],[\"observed_gradient\",R+\"/reference.py\"],[\"verify_gradient_access\",R+\"/read.py\"],[\"read_gradient_access\",R+\"/read.py\"],[\"expected_binary\",R+\"/reference.py\"],[\"expected_binary\",R+\"/read.py\"],[\"expected_binary\",T+\"/readback.py\"],[\"process_receipt\",T+\"/readback.py\"]])need(def(B[path],name)===def(A[path],name),\"whole unchanged numerical/warning/custody helper \"+path+\" \"+name);\nfor(const p of [R+\"/reference.py\",R+\"/read.py\"]){const b=B[p],a=A[p];const from=b.indexOf(\"GRADIENT_WARNING_MESSAGE =\"),to=b.indexOf(\"def verify_gradient_access(\");need(from>=0&&to>from&&a.includes(b.slice(from,to)),\"whole fixed warning message and policy \"+p);}\nneed(id(B[R+\"/warning_controls.py\"]).bytes===14030&&input.unchanged_warning_controls_text===B[R+\"/warning_controls.py\"],\"all14030 original warning controls unchanged\");\nfor(const p of [T+\"/observe.py\",R+\"/reference.py\"])for(const op of [\"sub\",\"grad\",\"same_grad\",\"clear_grad\",\"retain_grad\",\"backward\",\"release\"]){const b=opblock(B[p],op),a=opblock(A[p],op);if(b!==null)need(a===b,\"whole existing action observer branch \"+p+\" \"+op);}\nconst ob=A[T+\"/observe.py\"],wire=A[T+\"/readback.py\"],ref=A[R+\"/reference.py\"],rd=A[R+\"/read.py\"],qual=A[T+\"/qualify.py\"];\nneed(ob.includes('elif op == \"div\":')&&ob.includes('elif op == \"div_refusal\":')&&ob.includes('unexpected = objects[action[\"left\"]].div(objects[action[\"right\"]])')&&ob.includes('\"whole committed Owner is unchanged by the shape refusal\"'),\"ordinary Div and real native shape/Owner observation\");\nneed(wire.includes('elif op == \"div\":')&&wire.includes('elif op == \"div_refusal\":')&&wire.includes('(2, 4, roles[action[\"left\"]], roles[action[\"right\"]])'),\"whole public2/4 wire operand frames\");\nneed(wire.includes('[5, 2, 5, 2, 2, 10, 2, 2]')&&wire.includes('actual_native_refusals=16')&&wire.includes('actual_complete_math_cases=128')&&wire.includes('actual_fixture_actions=1718')&&wire.includes('actual_public_observations=936'),\"whole current readback refusal and double-image census\");\nneed(ref.includes('elif op == \"div\":')&&ref.includes('else objects[action[\"left\"]].div(objects[action[\"right\"]]))')&&ref.includes('elif op == \"div_refusal\":')&&rd.includes('elif action[\"op\"] == \"div_refusal\":'),\"real Torch Div source and complete refusal reader\");\nfor(const token of ['current[\"actual_complete_math_cases\"] == 128','current[\"actual_fixture_actions\"] == 1718','current[\"actual_public_observations\"] == 936','current[\"actual_native_refusals\"] == 16','baseline[\"actual_complete_math_cases\"] == 16','baseline[\"actual_native_refusals\"] == 2'])need(qual.includes(token),\"complete qualifier inlet population \"+token);\nconst C=JSON.parse(A[N+\"/contract.json\"]),C0=JSON.parse(B[N+\"/contract.json\"]),RC=JSON.parse(A[R+\"/source-contract.json\"]),RC0=JSON.parse(B[R+\"/source-contract.json\"]),PK=JSON.parse(A[N+\"/package-contract.json\"]),PK0=JSON.parse(B[N+\"/package-contract.json\"]);\nfor(const[p,pin]of Object.entries(C.production_files)){if(p in A)need(same(id(A[p]),pin),\"full current production contract pin \"+p);else need(same(pin,C0.production_files[p]),\"unchanged complete production pin \"+p);}\nneed(Object.keys(C.production_files).length===51&&Object.keys(C0.production_files).length===49,\"only Div guard and extension append to source contract\");\nfor(const[rel,pin]of Object.entries(C.installed_package)){const p=N+\"/package/\"+rel;need(same(pin,PK.installed_package[rel]),\"both installed maps equal \"+rel);if(p in A)need(same(pin,id(A[p])),\"full installed current text \"+rel);else need(same(pin,C0.installed_package[rel]),\"original installed helper remains exact \"+rel);}\nneed(PK.installed_files===11&&Object.keys(C.installed_package).length===11&&Object.keys(JSON.parse(A[profile]).helper_sources).length===9,\"installed11 and complete helpers9 unchanged\");\nfor(const[k,v]of Object.entries(C0)){if([\"production_files\",\"installed_package\",\"autograd_fixture\",\"reference_contract\",\"source_derivations\",\"planned_finite_application\",\"planned_reference\",\"canonical_publication_scope\",\"negation_extension\",\"absolute_value_extension\",\"subtraction_extension\",\"local_gradient_warning_observation\"].includes(k))continue;need(same(v,C[k]),\"all other complete original main contract fields \"+k);}\nfor(const[k,v]of Object.entries(RC0)){if([\"fixture\",\"complete_reference_files\",\"finite_population\",\"absolute_value_extension\",\"subtraction_extension\"].includes(k))continue;need(same(v,RC[k]),\"all other complete original reference contract fields \"+k);}\nfor(const[k,v]of Object.entries(PK0)){if([\"installed_package\",\"planned_captures_per_image\",\"planned_total_cases\",\"planned_total_actions\",\"application_gate_status\",\"absolute_value_extension\",\"subtraction_extension\"].includes(k))continue;need(same(v,PK[k]),\"all other complete original package contract fields \"+k);}\nfor(const[p,pin]of Object.entries(RC.complete_reference_files))need(same(pin,id(raw(p))),\"all current reference source pins \"+p);\nconst common=id(A[R+\"/common.py\"]);for(const p of [R+\"/reference.py\",R+\"/read.py\",R+\"/run.py\"])need(A[p].includes(common.sha256)&&!A[p].includes(id(B[R+\"/common.py\"]).sha256),\"complete current common pin \"+p);\nneed(same(C.reference_contract,id(A[R+\"/source-contract.json\"]))&&same(C.autograd_fixture,id(A[T+\"/autograd-fixtures.json\"]))&&same(RC.fixture,C.autograd_fixture),\"reference/fixture whole identity join\");\nneed(same(C.source_derivations,id(A[N+\"/source-derivations.json\"]))&&same(C.source_derivations,C.production_files[N+\"/source-derivations.json\"]),\"both whole lineage contract pins agree\");\nconst D=JSON.parse(A[N+\"/source-derivations.json\"]),D0=JSON.parse(B[N+\"/source-derivations.json\"]),rows=D.current3908_integration.complete_file_rebindings,oldRows=D0.current3908_integration.complete_file_rebindings;\nneed(Object.keys(rows).length===21&&same(Object.keys(rows),Object.keys(oldRows))&&D.complete_parent_source_derivations===D0.complete_parent_source_derivations,\"whole parent derivations and ordered21 rows retained\");\nlet changed=0;for(const[name,row]of Object.entries(rows)){const before=oldRows[name];need(row.complete_parent===before.complete_parent&&same(row.parent_identity,before.parent_identity),\"whole original historical before \"+name);need(same(id(row.complete_current),row.current_identity),\"whole current row identity \"+name);if(row.path in A)need(row.complete_current===A[row.path],\"complete current history row equals production \"+name);let f=row.complete_parent,r=row.complete_current;for(const e of row.complete_edits){need(f.slice(e.offset,e.offset+e.before.length)===e.before,\"whole historical forward \"+name+\" \"+e.label);f=f.slice(0,e.offset)+e.after+f.slice(e.offset+e.before.length);}for(const e of [...row.complete_edits].reverse()){need(r.slice(e.offset,e.offset+e.after.length)===e.after,\"whole historical reverse \"+name+\" \"+e.label);r=r.slice(0,e.offset)+e.before+r.slice(e.offset+e.after.length);}need(f===row.complete_current&&r===row.complete_parent,\"complete historical two-way recovery \"+name);if(row.complete_current!==before.complete_current){changed++;need(row.complete_edits.length>=before.complete_edits.length&&same(row.complete_edits.slice(0,before.complete_edits.length),before.complete_edits),\"all prior exact row edits retained \"+name);}else need(same(row,before),\"entire unchanged source history row \"+name);}\nneed(changed===12,\"exact12 updated rows and9 untouched full rows\");\nfor(const k of Object.keys(D0))if(![\"current3908_integration\",\"negation_extension\",\"absolute_value_extension\",\"subtraction_extension\"].includes(k))need(same(D[k],D0[k]),\"entire non-updated source derivation field \"+k);\nfunction pinLine(s,name){const ms=[...s.matchAll(new RegExp(\"^(\\\\\\\\s*)\"+name+\" = (\\\\\\\\{.*\\\\\\\\})$\",\"gm\"))];return ms;}\nconst oldMain=[...B[W].matchAll(/^(\\s*)pins = (\\{.*\\})$/gm)].filter(m=>N+\"/contract.json\"in JSON.parse(m[2])),newMain=[...A[W].matchAll(/^(\\s*)pins = (\\{.*\\})$/gm)].filter(m=>N+\"/contract.json\"in JSON.parse(m[2]));\nneed(oldMain.length===1&&newMain.length===1&&A[W].replace(newMain[0][0],oldMain[0][0])===B[W],\"main workflow only complete pin dictionary changes\");\nconst mainPins=JSON.parse(newMain[0][2]);for(const[p,pin]of Object.entries(C.production_files))need(same(mainPins[p],pin),\"complete main workflow production pin \"+p);need(same(mainPins[N+\"/contract.json\"],id(A[N+\"/contract.json\"])),\"complete workflow contract pin\");\nconst oldWarning=[...B[S].matchAll(/^(\\s*)variants = (\\{.*\\})$/gm)],newWarning=[...A[S].matchAll(/^(\\s*)variants = (\\{.*\\})$/gm)];\nneed(oldWarning.length===1&&newWarning.length===1&&A[S].replace(newWarning[0][0],oldWarning[0][0])===B[S],\"warning workflow only complete variants pin dictionary changes\");\nconst ow=JSON.parse(oldWarning[0][2]),nw=JSON.parse(newWarning[0][2]);need(same(ow.main3777,nw.main3777),\"all original main3777 warning workflow fields unchanged\");\nfor(const[p,pin]of Object.entries(nw.main3908.pins)){const full=p.startsWith(R+\"/\")?p:R+\"/\"+p;need(same(pin,id(raw(full))),\"whole shared warning source pin \"+p);}\nfunction steps(s){let live=false,n=0;for(const line of s.split(\"\\n\")){if(/^    steps:\\s*$/.test(line)){live=true;continue;}if(live&&line.trim()&&/^ {0,4}\\S/.test(line))live=false;if(live&&/^      -(?:\\s|$)/.test(line))n++;}return n;}\nneed(steps(B[W])===52&&steps(A[W])===52&&steps(B[S])===3&&steps(A[S])===3,\"all52 main and3 shared actual workflow steps preserved; prior46 omitted six bare-item steps\");\nneed(C.division_extension.complete_refusal_fix_publication===\"ff3d7e41bd047e0d1ba22c02dd84f38d00e96b0c\"&&C.division_extension.complete_AST_method_census_fix_publication===input.source_parent_publication&&same(C.division_extension.complete_AST_method_census_fix_ready,input.required_AST_repair)&&C.division_extension.nonfinite_runtime_or_Torch_equivalence_qualified===false,\"two distinct real repaired parents and explicit nonfinite HOLD\");\nfor(const [path,current,before] of [[N+\"/contract.json\",C,C0],[N+\"/package-contract.json\",PK,PK0],[R+\"/source-contract.json\",RC,RC0],[N+\"/source-derivations.json\",D,D0]]){const old=before.subtraction_extension,now=current.subtraction_extension;for(const [key,value] of Object.entries(old))if(key!==\"source_checker\")need(same(now[key],value),\"complete Sub AST correction/historical obligation preserved \"+path+\" \"+key);need(same(now.source_checker,id(A[T+\"/sub_source.py\"]))&&same(now.division_parent_source_checker,old.source_checker),\"original/corrected Sub checker pins explicit \"+path);need(same(current.division_extension.complete_original_methods_by_class,{Tensor:32,Runtime:41,NativeError:1})&&same(current.division_extension.complete_current_methods_by_class,{Tensor:34,Runtime:42,NativeError:1})&&current.division_extension.unchanged_class_methods===74&&current.division_extension.new_class_methods===77&&same(current.division_extension.separately_preserved_local_functions,[\"_decode.pairs\"]),\"truthful Div class/local counts \"+path);}\nreturn {schema:\"heptatorch.public.div-integration-complete-source-review.v1\",status:\"PASS_COMPLETE_SOURCE_CONSUMER_PIN_LINEAGE_AND_WORKFLOW_REVIEW_ONLY\",source_parent_publication:input.source_parent_publication,complete_source_checks:checks,source_checks:checks.length,complete_inverse_rows:reportRows,complete_current_roster:Object.entries(A).map(([path,s])=>({path,...id(s)})),population:census,old_class_methods:oldMethods,current_class_methods:newMethods,separately_preserved_local_functions:[\"_decode.pairs\"],old_indented_definitions_including_local:75,current_indented_definitions_including_local:78,full_history_rows:21,changed_history_rows:changed,unchanged_warning_controls:id(B[R+\"/warning_controls.py\"]),actual_workflow_steps:{main:52,shared_warning:3},historical_inline_only_main_step_count:46,component_math_reexecuted:false,Python_executed:false,native_executed:false,Torch_executed:false,actual_payload_read:false,job_log_read:false,refs_written:false,full_frontend_qualified:false,nonfinite_runtime_equivalence_qualified:false};\n}",
+  "complete_edits": [
+    {
+      "label": "stop complete method at real top-level declaration",
+      "offset": 1828,
+      "before": "/^\\\\S/",
+      "after": "/^\\S/"
+    },
+    {
+      "label": "separate real published parent and seven fixed correction sources",
+      "offset": 2064,
+      "before": "need(input.source_parent_publication===\"ff3d7e41bd047e0d1ba22c02dd84f38d00e96b0c\",\"actual published complete Sub census repair parent\");",
+      "after": "need(/^[0-9a-f]{40}$/.test(input.source_parent_publication)&&input.source_parent_publication===input.required_AST_publication&&input.required_AST_repair.blob_sha===\"758715af9b9add38bd6a861a46bcd9876379bc39\",\"actual published complete Sub AST method census repair parent\");\nneed(Object.keys(input.required_AST_afterimages).length===7,\"complete seven-file parent correction\");for(const [p,pin] of Object.entries(input.required_AST_afterimages))need(same(id(B[p]),{bytes:pin.bytes,sha256:pin.sha256}),\"whole fixed corrected parent source \"+p);"
+    },
+    {
+      "label": "real class counts and whole nested decoder preservation",
+      "offset": 5230,
+      "before": "need(oldMethods===75&&newMethods===78,\"75 entire old methods and78 current methods\");",
+      "after": "need(oldMethods===74&&newMethods===77&&same(Object.fromEntries(Object.entries(bm).map(([name,rows])=>[name,rows.length])),{NativeError:1,Tensor:32,Runtime:41}),\"74 entire old ClassDef.body methods and77 current methods\");\nconst oldDecode=def(B[api],\"_decode\"),newDecode=def(A[api],\"_decode\");need(oldDecode===newDecode&&oldDecode.includes(\"    def pairs(\")&&(oldDecode.match(/^    def /gm)||[]).length===1,\"whole original top-level decoder and sole nested pairs preserved separately\");\nneed((B[api].match(/^    def /gm)||[]).length===75&&(A[api].match(/^    def /gm)||[]).length===78,\"all indented definitions include exactly one original local decoder function\");"
+    },
+    {
+      "label": "whole source guard actual class and local function predicates",
+      "offset": 8292,
+      "before": "const guard=A[T+\"/div_source.py\"];",
+      "after": "need(same(extension.required_Sub_AST_method_census_repair,input.required_AST_repair)&&same(extension.method_population_semantics.original_ClassDef_body_methods,{Tensor:32,Runtime:41,NativeError:1})&&same(extension.method_population_semantics.current_ClassDef_body_methods,{Tensor:34,Runtime:42,NativeError:1})&&extension.method_population_semantics.original_class_method_count===74&&extension.method_population_semantics.current_class_method_count===77&&same(extension.method_population_semantics.separately_preserved_local_functions,[\"_decode.pairs\"]),\"normalized source extension retains precise AST repair and separate local scope\");\nconst guard=A[T+\"/div_source.py\"];for(const token of [\"retained == dict(Tensor=32, Runtime=41, NativeError=1)\",\"current_class_methods=dict(Tensor=34, Runtime=42, NativeError=1)\",\"current_class_method_count=77\",\"ast.ClassDef\", \"decode_sources[0] == decode_sources[1]\",\"pairs_sources[0] == pairs_sources[1]\"])need(token===\"ast.ClassDef\"?A[T+\"/neg_source.py\"].includes(token):guard.includes(token),\"real source AST body/count predicate \"+token);"
+    },
+    {
+      "label": "select exact main contract pin dictionary among all workflow dictionaries",
+      "offset": 18634,
+      "before": "const oldMain=[...B[W].matchAll(/^(\\s*)pins = (\\{.*\\})$/gm)],newMain=[...A[W].matchAll(/^(\\s*)pins = (\\{.*\\})$/gm)];",
+      "after": "const oldMain=[...B[W].matchAll(/^(\\s*)pins = (\\{.*\\})$/gm)].filter(m=>N+\"/contract.json\"in JSON.parse(m[2])),newMain=[...A[W].matchAll(/^(\\s*)pins = (\\{.*\\})$/gm)].filter(m=>N+\"/contract.json\"in JSON.parse(m[2]));"
+    },
+    {
+      "label": "complete repair metadata retained without overwriting historical source",
+      "offset": 20257,
+      "before": "need(C.division_extension.complete_refusal_fix_publication===input.source_parent_publication&&C.division_extension.nonfinite_runtime_or_Torch_equivalence_qualified===false,\"real repaired parent and explicit nonfinite HOLD\");",
+      "after": "need(C.division_extension.complete_refusal_fix_publication===\"ff3d7e41bd047e0d1ba22c02dd84f38d00e96b0c\"&&C.division_extension.complete_AST_method_census_fix_publication===input.source_parent_publication&&same(C.division_extension.complete_AST_method_census_fix_ready,input.required_AST_repair)&&C.division_extension.nonfinite_runtime_or_Torch_equivalence_qualified===false,\"two distinct real repaired parents and explicit nonfinite HOLD\");\nfor(const [path,current,before] of [[N+\"/contract.json\",C,C0],[N+\"/package-contract.json\",PK,PK0],[R+\"/source-contract.json\",RC,RC0],[N+\"/source-derivations.json\",D,D0]]){const old=before.subtraction_extension,now=current.subtraction_extension;for(const [key,value] of Object.entries(old))if(key!==\"source_checker\")need(same(now[key],value),\"complete Sub AST correction/historical obligation preserved \"+path+\" \"+key);need(same(now.source_checker,id(A[T+\"/sub_source.py\"]))&&same(now.division_parent_source_checker,old.source_checker),\"original/corrected Sub checker pins explicit \"+path);need(same(current.division_extension.complete_original_methods_by_class,{Tensor:32,Runtime:41,NativeError:1})&&same(current.division_extension.complete_current_methods_by_class,{Tensor:34,Runtime:42,NativeError:1})&&current.division_extension.unchanged_class_methods===74&&current.division_extension.new_class_methods===77&&same(current.division_extension.separately_preserved_local_functions,[\"_decode.pairs\"]),\"truthful Div class/local counts \"+path);}"
+    },
+    {
+      "label": "truthful final report count scope",
+      "offset": 22138,
+      "before": "old_methods:oldMethods,current_methods:newMethods,",
+      "after": "old_class_methods:oldMethods,current_class_methods:newMethods,separately_preserved_local_functions:[\"_decode.pairs\"],old_indented_definitions_including_local:75,current_indented_definitions_including_local:78,"
+    },
+    {
+      "label": "include both valid YAML step sequence layouts",
+      "offset": 20085,
+      "before": "/^      - /.test(line)",
+      "after": "/^      -(?:\\s|$)/.test(line)"
+    },
+    {
+      "label": "all actual main workflow steps",
+      "offset": 20136,
+      "before": "steps(B[W])===46&&steps(A[W])===46",
+      "after": "steps(B[W])===52&&steps(A[W])===52"
+    },
+    {
+      "label": "preserve old step census failure with corrected scope",
+      "offset": 20205,
+      "before": "\"all46 main and3 shared actual workflow steps preserved\"",
+      "after": "\"all52 main and3 shared actual workflow steps preserved; prior46 omitted six bare-item steps\""
+    },
+    {
+      "label": "truthful final step count",
+      "offset": 22500,
+      "before": "actual_workflow_steps:{main:46,shared_warning:3}",
+      "after": "actual_workflow_steps:{main:52,shared_warning:3},historical_inline_only_main_step_count:46"
+    }
+  ],
+  "complete_initial_failure": {
+    "blob_sha": "a958ca4ec21c9f06749da71c8ff57d5f8175973c",
+    "bytes": 58175,
+    "sha256": "c0df445b1bf052a7d431994a419f73f5af2f5970d8883117578165a21e180313"
+  },
+  "required_AST_repair": {
+    "blob_sha": "758715af9b9add38bd6a861a46bcd9876379bc39",
+    "bytes": 10932,
+    "sha256": "e8677bee0497c50bd534e9ce85f2df451ba6a3da331c43bbdbb1637338cfbfe8"
+  },
+  "complete_actual_workflow_step_census": {
+    "whole_workflow_path": ".github/workflows/hia-public-tensor-autograd-main3908-frontend.yml",
+    "identity": {
+      "bytes": 117628,
+      "sha256": "0a0ca1e1af29eefb0ba830ed8bb32eb6dee1f2ce5212d008d83e28156719347b"
+    },
+    "actual_steps": 52,
+    "inline_steps": 46,
+    "bare_steps": 6,
+    "complete_steps": [
+      {
+        "line": 36,
+        "text": "      - name: Check out every exact new source and complete frozen reference dependency",
+        "following": "        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+      },
+      {
+        "line": 68,
+        "text": "      - name: Check out the complete fixed stock SysV compiler and original native linker sources",
+        "following": "        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+      },
+      {
+        "line": 78,
+        "text": "      - name: Bind complete property runtime sources and original gates before execution",
+        "following": "        run: |"
+      },
+      {
+        "line": 113,
+        "text": "      - name: Bind all native dtype object sources and complete original qualification gates",
+        "following": "        run: |"
+      },
+      {
+        "line": 148,
+        "text": "      - name: Prepare documented CPython host call adapter headers",
+        "following": "        run: |"
+      },
+      {
+        "line": 154,
+        "text": "      - name: Bind all exact source identities and parse every direct Python entry",
+        "following": "        run: |"
+      },
+      {
+        "line": 174,
+        "text": "      - name: Bind every new shared source and whole original scalar gate before native execution",
+        "following": "        run: |"
+      },
+      {
+        "line": 194,
+        "text": "      - name: Check out the complete current normal package and receiving sources",
+        "following": "        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+      },
+      {
+        "line": 209,
+        "text": "      - name: Bind every current source and the exact original observation adapter",
+        "following": "        run: |"
+      },
+      {
+        "line": 230,
+        "text": "      -",
+        "following": "        name: \"Check out exact3908 source, complete source qualification and independent native controller\""
+      },
+      {
+        "line": 256,
+        "text": "      -",
+        "following": "        name: \"Check out the fixed original toolchain and all215 inputs\""
+      },
+      {
+        "line": 278,
+        "text": "      -",
+        "following": "        name: \"Check out the fixed upstream HIA compiler source\""
+      },
+      {
+        "line": 293,
+        "text": "      - name: Check out complete independent autograd and reference source at the exact dtype commit",
+        "following": "        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+      },
+      {
+        "line": 308,
+        "text": "      - name: Bind every autograd source all original reference inputs and the complete native Owner interface",
+        "following": "        run: |"
+      },
+      {
+        "line": 347,
+        "text": "      - name: Bind the complete successful public3908 launcher and fixed original build inputs",
+        "following": "        working-directory: .tensor-native"
+      },
+      {
+        "line": 475,
+        "text": "      - name: Authenticate the entire original30186 ZIP and re-evaluate its complete frozen pure qualifier",
+        "following": "        env:"
+      },
+      {
+        "line": 483,
+        "text": "      - name: First fresh stock native compiler chain and real HIA-linked C11 and C++17 callers",
+        "following": "        run: |"
+      },
+      {
+        "line": 490,
+        "text": "      - name: Second independent cold compiler chain and all13456 actual foreign calls again",
+        "following": "        run: |"
+      },
+      {
+        "line": 497,
+        "text": "      - name: Re-read every native byte and original raw reference after both cold C and C++ executions",
+        "following": "        run: |"
+      },
+      {
+        "line": 508,
+        "text": "      - name: Compile both complete HIA shared linkers and load their outputs through real C and C++ symbols",
+        "following": "        run: |"
+      },
+      {
+        "line": 518,
+        "text": "      - name: Read all shared bytes and actual loader lifetimes and repeat the whole original parent gate",
+        "following": "        run: |"
+      },
+      {
+        "line": 529,
+        "text": "      - name: Capture every original and property source pair at both fixed upstream commits",
+        "following": "        run: |"
+      },
+      {
+        "line": 535,
+        "text": "      - name: Prepare and verify every private Python support file, locked dependency and original wheel member",
+        "following": "        run: |"
+      },
+      {
+        "line": 582,
+        "text": "      - name: Observe all4608 native dtype pairs through the complete fresh official C++ reference",
+        "following": "        run: |"
+      },
+      {
+        "line": 594,
+        "text": "      - name: Observe all329 public dtype properties with complete exceptions and private custody",
+        "following": "        run: |"
+      },
+      {
+        "line": 605,
+        "text": "      - name: Compile both complete property libraries and execute every old and new foreign call",
+        "following": "        run: |"
+      },
+      {
+        "line": 618,
+        "text": "      - name: Independently read every property call and rejoin all original and fresh custody",
+        "following": "        run: |"
+      },
+      {
+        "line": 632,
+        "text": "      - name: Capture all original and object descriptor sources at both fixed upstream commits",
+        "following": "        run: |"
+      },
+      {
+        "line": 638,
+        "text": "      - name: Observe every actual dtype alias identity property and complete object request",
+        "following": "        run: |"
+      },
+      {
+        "line": 648,
+        "text": "      - name: Build both complete nine export libraries and execute all native argument and object controls",
+        "following": "        run: |"
+      },
+      {
+        "line": 662,
+        "text": "      - name: Independently read every native word public outcome object identity and lifetime",
+        "following": "        run: |"
+      },
+      {
+        "line": 677,
+        "text": "      - name: Install the source owned public dtype profile from both complete qualified cold records",
+        "following": "        run: |"
+      },
+      {
+        "line": 686,
+        "text": "      - name: Run every original public dtype case and lifetime through the normal package",
+        "following": "        run: |"
+      },
+      {
+        "line": 695,
+        "text": "      - name: Independently read every public entry result full original journal and scoped pickle",
+        "following": "        run: |"
+      },
+      {
+        "line": 705,
+        "text": "      - name: Build both exact3908 images through the unchanged ordinary public launcher",
+        "following": "        run: |"
+      },
+      {
+        "line": 746,
+        "text": "      - name: Install independent autograd bindings into the fully qualified unchanged public dtype package",
+        "following": "        run: |"
+      },
+      {
+        "line": 756,
+        "text": "      - name: Execute ordinary Tensor creation add query read release and persistent Owner lifetimes on both fresh images",
+        "following": "        run: |"
+      },
+      {
+        "line": 765,
+        "text": "      - name: Re-read all original Tensor wire bytes full Owner rollback and complete process lifetimes",
+        "following": "        run: |"
+      },
+      {
+        "line": 773,
+        "text": "      - name: Execute ordinary native autograd on both original cold images",
+        "following": "        run: |"
+      },
+      {
+        "line": 782,
+        "text": "      - name: Re-read every complete native autograd frame and original Owner",
+        "following": "        run: |"
+      },
+      {
+        "line": 790,
+        "text": "      - name: Bind the entire existing private wheel and stage the exact reference sources",
+        "following": "        run: |"
+      },
+      {
+        "line": 801,
+        "text": "      - name: Prepare the complete original installed-wheel snapshot for the reference process",
+        "following": "        run: |"
+      },
+      {
+        "line": 812,
+        "text": "      - name: Execute the complete fixture in the original supervised pinned Torch process",
+        "following": "        run: |"
+      },
+      {
+        "line": 820,
+        "text": "      - name: Join every original baseline native autograd and pinned reference observation",
+        "following": "        run: |"
+      },
+      {
+        "line": 831,
+        "text": "      - name: Archive every attempted original3908 build and complete report window",
+        "following": "        if: always()"
+      },
+      {
+        "line": 861,
+        "text": "      -",
+        "following": "        name: \"Upload complete main3908 ordinary CLI native evidence\""
+      },
+      {
+        "line": 874,
+        "text": "      -",
+        "following": "        name: \"Retry only this failed evidence upload once\""
+      },
+      {
+        "line": 888,
+        "text": "      -",
+        "following": "        name: \"Require a finalized complete artifact identity without changing prior failures\""
+      },
+      {
+        "line": 911,
+        "text": "      - name: Archive every source, original ZIP and actual cold stream with mode-preserving complete readback",
+        "following": "        if: always()"
+      },
+      {
+        "line": 1057,
+        "text": "      - name: Upload all complete native and original-reference evidence",
+        "following": "        id: evidence"
+      },
+      {
+        "line": 1069,
+        "text": "      - name: Retry a failed artifact upload once",
+        "following": "        id: evidence-retry"
+      },
+      {
+        "line": 1081,
+        "text": "      - name: Require a finalized artifact identity without upgrading failed computation",
+        "following": "        if: always()"
+      }
+    ]
+  },
+  "SOURCE_ONLY": true
+}

@@ -2,7 +2,7 @@
 import re
 
 
-def bind(c, root, native, package, contract, abi, api, spec, modules, inputs, previous, *, subtraction=None):
+def bind(c, root, native, package, contract, abi, api, spec, modules, inputs, previous, *, subtraction=None, division=None):
     namespace = root / "tools/public_tensor_autograd_main3908_frontend_v1"
     raw, fact = c.whole(namespace / "abs-extension.json",
         contract["absolute_value_extension"]["source_extension"])
@@ -29,8 +29,23 @@ def bind(c, root, native, package, contract, abi, api, spec, modules, inputs, pr
     parent_profile = extension["complete_parent_profile"]
     current_profile, profile_fact = c.whole(
         package / "heptatorch/profiles/tensor_f32_autograd_main3908_v1.json",
-        extension["current_profile_identity"] if subtraction is None else subtraction["current_profile_identity"])
+        division["current_profile_identity"] if division is not None else
+        (extension["current_profile_identity"] if subtraction is None else subtraction["current_profile_identity"]))
     inputs[profile_fact["path"]] = profile_fact
+    if division is not None:
+        c.need(subtraction is not None
+               and division["schema"] == "heptatorch.public.div-verified-beforeimages.v1"
+               and division["source_extension_identity"] == contract["division_extension"]["source_extension"]
+               and c.identity(api) == division["current_API_identity"]
+               and c.identity(current_profile) == division["current_profile_identity"]
+               and c.decode(current_profile) == spec
+               and division["parent_API_identity"] == subtraction["current_API_identity"]
+               and division["parent_profile_identity"] == subtraction["current_profile_identity"],
+               "whole actual Div layer precedes the complete verified Sub beforeimages")
+        api = division["complete_parent_API"].encode("ascii", "strict")
+        current_api = api.decode("ascii", "strict")
+        current_profile = division["complete_parent_profile"].encode("ascii", "strict")
+        spec = c.decode(current_profile)
     current_api = api.decode("utf-8", "strict")
     if subtraction is not None:
         c.need(subtraction["schema"] == "heptatorch.public.sub-verified-beforeimages.v1"
@@ -115,8 +130,16 @@ def bind(c, root, native, package, contract, abi, api, spec, modules, inputs, pr
     parent_fixture = c.decode(parent_fixture_raw)
     fixture_raw, fixture_fact = c.whole(
         root / "tests/public_tensor_autograd_main3908_frontend_v1/autograd-fixtures.json",
-        extension["current_fixture_identity"] if subtraction is None else subtraction["current_fixture_identity"])
+        division["current_fixture_identity"] if division is not None else
+        (extension["current_fixture_identity"] if subtraction is None else subtraction["current_fixture_identity"]))
     inputs[fixture_fact["path"]] = fixture_fact
+    if division is not None:
+        c.need(c.identity(fixture_raw) == division["current_fixture_identity"]
+               and division["parent_fixture_identity"] == subtraction["current_fixture_identity"],
+               "whole actual64 fixture joined to exact56-case Sub beforeimage")
+        fixture_raw = division["complete_parent_fixture"].encode("ascii", "strict")
+        c.need(c.identity(fixture_raw) == subtraction["current_fixture_identity"],
+               "entire verified original Sub fixture retains every token and value")
     if subtraction is not None:
         c.need(c.identity(fixture_raw) == subtraction["current_fixture_identity"]
                and subtraction["parent_fixture_identity"] == extension["current_fixture_identity"],

@@ -190,7 +190,7 @@ def bind_getw_providers(c, root, native, inputs, contract, source_plan,
     return result
 
 def bind(c, root, package, contract, current_abi, current_api, current_spec,
-         native, source_plan, inputs, *, negation=None, absolute=None, subtraction=None):
+         native, source_plan, inputs, *, negation=None, absolute=None, subtraction=None, division=None):
     namespace = root / "tools/public_tensor_autograd_main3908_frontend_v1"
     complete_raw = c.whole(namespace / "source-derivations.json", contract["source_derivations"])[0]
     record = c.decode(complete_raw)
@@ -221,6 +221,22 @@ def bind(c, root, package, contract, current_abi, current_api, current_spec,
     original_abi_raw = core["complete_parent_ABI"].encode("utf-8")
     original_abi = c.decode(original_abi_raw)
     current_profile = c.whole(package / "heptatorch/profiles/tensor_f32_autograd_main3908_v1.json")[0]
+    if division is not None:
+        c.need(subtraction is not None and absolute is not None and negation is not None
+               and division["schema"] == "heptatorch.public.div-verified-beforeimages.v1"
+               and division["source_extension_identity"] == contract["division_extension"]["source_extension"]
+               and c.identity(current_api) == division["current_API_identity"]
+               and c.identity(current_profile) == division["current_profile_identity"]
+               and c.decode(current_profile) == current_spec
+               and division["parent_API_identity"] == subtraction["current_API_identity"]
+               and division["parent_profile_identity"] == subtraction["current_profile_identity"],
+               "actual Div bytes precede Sub/Abs/Neg and all complete historical layers")
+        current_api = division["complete_parent_API"].encode("ascii", "strict")
+        current_profile = division["complete_parent_profile"].encode("ascii", "strict")
+        c.need(c.identity(current_api) == division["parent_API_identity"]
+               and c.identity(current_profile) == division["parent_profile_identity"],
+               "whole exact Sub beforeimages including original source and Owner bindings")
+        current_spec = c.decode(current_profile)
     if subtraction is not None:
         c.need(absolute is not None and negation is not None
                and subtraction["schema"] == "heptatorch.public.sub-verified-beforeimages.v1"

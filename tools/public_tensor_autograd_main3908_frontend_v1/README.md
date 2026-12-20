@@ -1,36 +1,33 @@
-# Native Tensor and first-order Autograd on main3908
+# Native public Tensor division on current3908
 
-The explicit main3908 Tensor API provides Tensor.sub(other) and left - right for two live Tensor operands in the same Runtime. They send the existing F32 subtraction request to the original native HIA service. The same API retains creation, addition, multiplication, sum, ReLU, negation, absolute value, and the previously bounded matmul and retained-gradient interfaces.
+This source adds Tensor.div(other), Tensor.__truediv__(other), and Runtime._div(left, right) to the same installed heptatorch Tensor API. Both operands must be live tensors in the same Runtime, with the already admitted F32 rank-0-through-rank-4 domain. The implementation sends the original public request (2, 4, left, right); it performs no Python arithmetic or gradient computation.
 
-    left = runtime.tensor([[1.0], [-2.0]], requires_grad=True)
-    right = runtime.tensor([[0.5, -1.0, 2.0]], requires_grad=True)
-    difference = left - right
-    equivalent = left.sub(right)
-    loss = difference.sum()
-    loss.backward()
-    left_gradient = left.grad
-    right_gradient = right.grad
-    left.grad = None
-    right.grad = None
-    # Both held gradient Tensors remain independently owned until closed.
-    left_gradient.close()
-    right_gradient.close()
-    loss.close()
-    equivalent.close()
-    difference.close()
-    right.close()
-    left.close()
+## Native behavior and ownership
 
-The new finite domain is CPU F32, ranks zero through four, Tensor operands, and ordinary first-order gradients. Shape and trailing-dimension broadcasting are enforced by the native service. Python does not compute forward values, gradients, shape broadcasting or a fallback. This addition does not accept scalar operands or alpha and does not add a reverse-scalar operator. Nonfinite-value and higher-order behavior remain outside this new finite qualification.
+The complete current HIA route reaches scalar_binary, divf, and the original packing implementation. Native bshape and bindex decide trailing-dimension broadcasting. Incompatible shapes retain the original status 2 refusal and complete Owner rollback. Empty tensors follow the original native loop bounds.
 
-The public request is [2, 2, left_handle, right_handle], and its tracked graph record is kind2. The original backward route sends the upstream contribution to the left operand and its native sign inversion to the right, using the original broadcast reduction indices. Every actual binary32 value retains its zero sign. Expected signed-zero bytes are explicit where needed; actual values are never normalized.
+The backward route is the original kind-4 branch. The left gradient uses divf(g, right). The right gradient uses negf(mulf(g, divf(divf(left, right), right))). Both divisions and intermediate binary32 roundings remain in that order.
 
-All 72 pre-existing method definitions remain byte-identical: 30 Tensor methods, 40 Runtime methods including both grad definitions, and two NativeError methods including pairs. The three additions use the existing lock, queued-finalizer drain, same-Owner checks, adoption, metadata and release paths. If metadata fails, the new result is released and a cleanup failure is attached without replacing the original exception. Public91, public92, existing retained matmul, Session closure and the request journal remain unchanged. A subtraction result does not become a new matmul operand or retain_grad target.
+SavedStorage, Version, graph references, session finish, public release, gradient clear and canonical gradient publication rules are unchanged. Division results receive no new matmul-operand or retained-gradient eligibility. Metadata failure releases a newly created result through the original exception-preserving path.
 
-The complete planned gate preserves all 48 Autograd cases and eight ordinary Tensor baseline cases and appends eight subtraction cases to each independent cold image. Each side now has 56 cases, 734 actions, 402 captures including the two returned-lifetime observations, 138 explicit grad reads, seven native refusals, and 26 host-only refusals. The eight new cases cover method/operator orientation, signed-zero forward values and seeds, rank2/rank3 broadcasting, untracked rank4 values, empty dimensions, shared parents, repeated backward and cleared held gradients, incompatible shapes with complete Owner rollback, and release/GC before backward.
+Complete native division-by-zero, nonfinite and signed-zero branches are included as SOURCE evidence. New nonfinite runtime or Torch equivalence is not qualified. The finite cases compare actual raw binary32 bytes and zero signs without normalizing observations.
 
-The same whole fixture feeds the pinned Torch process and the pure complete-value comparison. All eleven original reference provenance predicates and strict empty-stderr custody remain mandatory. The warning repair still performs each actual Tensor.grad read, permits only the precisely specified intentional non-leaf warning, records the complete warning, and restores filters. Its policy, three helpers and 14,030-byte control file are unchanged; no additional intentional non-leaf warning is introduced by these eight cases.
+## Full fixture and consumer population
 
-The package binds the existing main3908 source and image, original 64 units, 132 paired cold products, 130 runtime build children, eight linker children, original ELF/stack readers, and 32,732 external call rows. No native source, Owner, compiler, image, default profile or resource limit changes here. The complete original221 interfaces and separate326/getw proof remain. The subtraction source layer binds180 complete functions from34 whole modules plus the entire original Owner; its310 unexpanded callees remain explicit.
+All 56 previous autograd cases and the separate original 8 baseline cases remain. Eight new division cases add 125 actions, 66 public captures, 25 explicit gradient accesses, six host boundaries and one native shape refusal. The whole autograd fixture has 64 cases, 859 actions, 468 captures including the original two lifetime captures, 163 explicit gradient accesses, 32 host boundaries and eight native refusals. Each of the two cold images must run this same full fixture and original reference predicates.
 
-This package is SOURCE_ONLY. Complete new source, native application and pinned-reference evidence must be produced and received before the added scope can qualify. Historical failures and all older source layers are preserved; this source package claims no new native or Torch execution.
+The repaired Sub refusal prefix is [5, 2, 5, 2, 2, 10, 2]; division appends the eighth status 2. The original six-status source defect and its four-file repair remain in the evidence. The repair is a source finding, not an observed native failure.
+
+All 74 previous class methods remain whole and unchanged: Tensor 32, Runtime 41, NativeError 1. The three additions produce 77 class methods. The original top-level _decode and its local pairs function remain separately byte exact. Counting that one local function gives 75 inherited and 78 current indented definitions; pairs is not a NativeError method. The original text-scanner misclassification and its mandatory source-guard failure remain in the evidence, together with the seven-file AST census repair. Original numeric tolerances, raw-word comparisons, Owner checks, lifecycle observations, process limits and cleanup requirements remain.
+
+## Source admission and actual status
+
+div_source.py binds the complete extension, the current64-unit plan, 219 full HIA function bodies from39 original modules and the complete unchanged Owner source. It passes verified whole Sub before-images to the original Sub, Abs, Neg and historical guards. The326 forwarded getw sites and all11 original getw controls remain mandatory.
+
+The strict reference stderr policy, warning category/text/count policy, three warning helpers and entire14,030-byte warning control source are unchanged. All163 explicit gradient actions still use that same reference reader and custody path.
+
+The underlying current3908 source and ELF,64 cold objects,132 cold products,130 runtime children plus8 linker children, strict external-call ceiling and compiler/ELF/stack gates remain unchanged. The main workflow retains52 actual steps (46 inline and six bare sequence entries) and the shared warning workflow retains3; only source pin maps change.
+
+Hosted source replay executes no Python, native Tensor or Torch, dispatches no workflow and writes no refs. Full runtime qualification requires actual gates and complete receipts.
+
+For lexical accounting, the Sub fixture has65 numeric JSON -0.0 tokens and five further occurrences in descriptive strings. Div has90 numeric tokens and the same five string occurrences. Numeric additions therefore equal25. Earlier text-wide counts70 and95 describe the broader string scope; their original texts and the correction are retained.

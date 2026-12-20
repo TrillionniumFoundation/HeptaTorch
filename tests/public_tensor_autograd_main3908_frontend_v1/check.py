@@ -130,6 +130,7 @@ def check(args):
            and b"(2, 1, left._handle, right._handle)" in api
            and b"(2, 2, left._handle, right._handle)" in api
            and b"(2, 3, left._handle, right._handle)" in api
+           and b"(2, 4, left._handle, right._handle)" in api
            and b"(3, 5, value._handle)" in api
            and b"(3, 6, value._handle)" in api
            and b"(3, 26, value._handle)" in api
@@ -153,11 +154,11 @@ def check(args):
            "all original baseline numerical and native refusal objects unchanged")
     autograd = c.decode(c.whole(HERE / "autograd-fixtures.json")[0])
     c.need(autograd["schema"] == "heptatorch.public.tensor-autograd-fixtures.v1"
-           and len(autograd["cases"]) == 56
-           and sum(len(row["actions"]) for row in autograd["cases"]) == 734
-           and len(autograd["host_rejections"]) == 26
+           and len(autograd["cases"]) == 64
+           and sum(len(row["actions"]) for row in autograd["cases"]) == 859
+           and len(autograd["host_rejections"]) == 32
            and [action["native_status"] for row in autograd["cases"] for action in row["actions"]
-                if "native_status" in action] == [5, 2, 5, 2, 2, 10, 2],
+                if "native_status" in action] == [5, 2, 5, 2, 2, 10, 2, 2],
            "entire finite public autograd and refusal matrix")
     c.need(spec["profile"] == "main3908-f32-autograd-v1"
            and spec["autograd_contract"]["Python_gradient_math"] is False
@@ -173,15 +174,18 @@ def check(args):
         contract["production_files"]["tests/public_tensor_autograd_main3908_frontend_v1/neg_source.py"])
     abs_guard = c.module(HERE / "abs_source.py", "public_autograd3908_complete_abs_source",
         contract["production_files"]["tests/public_tensor_autograd_main3908_frontend_v1/abs_source.py"])
+    div_guard = c.module(HERE / "div_source.py", "public_autograd3908_complete_div_source",
+        contract["production_files"]["tests/public_tensor_autograd_main3908_frontend_v1/div_source.py"])
+    division = div_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs, neg_guard)
     sub_guard = c.module(HERE / "sub_source.py", "public_autograd3908_complete_sub_source",
         contract["production_files"]["tests/public_tensor_autograd_main3908_frontend_v1/sub_source.py"])
-    subtraction = sub_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs, neg_guard)
+    subtraction = sub_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs, neg_guard, division=division)
     absolute = abs_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs, neg_guard,
-        subtraction=subtraction)
+        subtraction=subtraction, division=division)
     negation = neg_guard.bind(c, ROOT, native, package, contract, abi, api, spec, modules, inputs,
-        absolute=absolute, subtraction=subtraction)
+        absolute=absolute, subtraction=subtraction, division=division)
     lineage_proof = binder.bind(c, ROOT, package, contract, abi, api, spec,
-        native, source_plan, inputs, negation=negation, absolute=absolute, subtraction=subtraction)
+        native, source_plan, inputs, negation=negation, absolute=absolute, subtraction=subtraction, division=division)
     derivations = lineage_proof["parent"]
     integration = lineage_proof["integration"]
     historical_abi = lineage_proof["original_abi"]
@@ -428,6 +432,7 @@ def check(args):
         complete_negation_source_admission=negation["admission"],
         complete_absolute_value_source_admission=absolute["admission"],
         complete_subtraction_source_admission=subtraction["admission"],
+        complete_division_source_admission=division["admission"],
         complete_original_numerical_Runtime_retained=True,
         source_lineage_actual_Tensor_execution=False,
         source=contract["source"], native=contract["native"], Owner=contract["Owner"],

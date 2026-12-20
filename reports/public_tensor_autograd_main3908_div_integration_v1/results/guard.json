@@ -1,0 +1,945 @@
+{
+  "complete_before": "\"\"\"Bind complete native F32 subtraction sources and exact verified Abs beforeimages.\"\"\"\nimport ast\nimport re\n\n\ndef bind(c, root, native, package, contract, abi, api, spec, modules, inputs, previous):\n    namespace = root / \"tools/public_tensor_autograd_main3908_frontend_v1\"\n    raw, fact = c.whole(namespace / \"sub-extension.json\",\n        contract[\"subtraction_extension\"][\"source_extension\"])\n    inputs[fact[\"path\"]] = fact\n    extension = c.decode(raw)\n    c.need(extension[\"schema\"] == \"heptatorch.public.tensor-sub-main3908-source-extension.v1\"\n           and extension[\"source\"] == abi[\"source\"] == contract[\"source\"]\n           and extension[\"native\"] == contract[\"native\"]\n           and extension[\"Owner\"] == abi[\"Owner\"] == contract[\"Owner\"]\n           and extension[\"parent_abs_publication\"] == \"083f40522eb8d0913e22e1f9e035ec594739596e\"\n           and extension[\"domain\"] == dict(dtype=\"F32\", ranks=[0, 1, 2, 3, 4],\n               public_methods=[\"sub\", \"__sub__\"], request=[2, 2], created_graph_kind=2,\n               first_order_only=True, operands=\"two same-Runtime Tensor objects\",\n               native_broadcast_and_shape_refusal=True,\n               sub_output_becomes_matmul_operand=False,\n               sub_output_becomes_retain_grad_target=False,\n               Python_numerical_or_gradient_fallback=False)\n           and extension[\"actual_values_normalized\"] is False\n           and all(extension[key] is False for key in\n               (\"native_executed\", \"Torch_executed\", \"CPython_executed\",\n                \"numeric_qualified\", \"full_frontend_qualified\")),\n           \"source-only native F32 public2/2, kind2 and unchanged runtime domain\")\n    parent_api = extension[\"complete_parent_API\"]\n    parent_profile = extension[\"complete_parent_profile\"]\n    current_api = api.decode(\"utf-8\", \"strict\")\n    current_profile, profile_fact = c.whole(\n        package / \"heptatorch/profiles/tensor_f32_autograd_main3908_v1.json\",\n        extension[\"current_profile_identity\"])\n    inputs[profile_fact[\"path\"]] = profile_fact\n    c.need(c.identity(api) == extension[\"current_API_identity\"]\n           and c.identity(parent_api.encode(\"ascii\", \"strict\")) == extension[\"parent_API_identity\"]\n           and c.identity(parent_profile.encode(\"ascii\", \"strict\")) == extension[\"parent_profile_identity\"]\n           and current_profile == extension[\"complete_current_profile\"].encode(\"ascii\", \"strict\")\n           and c.decode(current_profile) == spec,\n           \"entire subtraction API/profile and immutable complete Abs beforeimages\")\n    previous.transform(c, parent_api, current_api, extension[\"complete_API_edits\"])\n    previous.transform(c, parent_profile, current_profile.decode(\"ascii\"),\n        extension[\"complete_profile_edits\"])\n    added = {\"Tensor\": {(\"sub\", 0), (\"__sub__\", 0)}, \"Runtime\": {(\"_sub\", 0)},\n             \"NativeError\": set()}\n    retained = {}\n    for name, names in added.items():\n        before = previous.methods(c, parent_api, name)\n        after = previous.methods(c, current_api, name)\n        c.need(set(after) - set(before) == names and set(before) <= set(after)\n               and all(after[key] == value for key, value in before.items()),\n               \"all original class methods including duplicate grad and NativeError.__init__ retained: \" + name)\n        retained[name] = len(before)\n    c.need(retained == dict(Tensor=30, Runtime=40, NativeError=1),\n           \"all seventy-one original ClassDef.body methods with explicit class population\")\n    decode_sources, pairs_sources = [], []\n    for source_text in (parent_api, current_api):\n        module_tree = ast.parse(source_text)\n        decode = [node for node in module_tree.body\n                  if isinstance(node, ast.FunctionDef) and node.name == \"_decode\"]\n        c.need(len(decode) == 1, \"one original top-level JSON decoder\")\n        nested = [node for node in decode[0].body if isinstance(node, ast.FunctionDef)]\n        c.need(len(nested) == 1 and nested[0].name == \"pairs\",\n               \"pairs is the sole original local decoder function, not a class method\")\n        decode_sources.append(ast.get_source_segment(source_text, decode[0]))\n        pairs_sources.append(ast.get_source_segment(source_text, nested[0]))\n    c.need(all(type(text) is str for text in decode_sources + pairs_sources)\n           and decode_sources[0] == decode_sources[1]\n           and pairs_sources[0] == pairs_sources[1],\n           \"whole original _decode and its nested pairs function remain byte exact\")\n    complete_method_population = dict(\n        original_class_methods=retained, current_class_methods=dict(Tensor=32, Runtime=41, NativeError=1),\n        original_class_method_count=sum(retained.values()), current_class_method_count=74,\n        separately_preserved_local_functions=[\"_decode.pairs\"],\n        complete_original_decode=decode_sources[0], complete_current_decode=decode_sources[1],\n        complete_original_nested_pairs=pairs_sources[0], complete_current_nested_pairs=pairs_sources[1],\n        original_indented_definitions_including_local_pairs=72,\n        current_indented_definitions_including_local_pairs=75,\n        previous_NativeError_2_classification_reproduced_by_source_only=True,\n        actual_runtime_or_numeric_qualification=False)\n    tensor = previous.methods(c, current_api, \"Tensor\")\n    runtime = previous.methods(c, current_api, \"Runtime\")\n    c.need(tensor[(\"sub\", 0)] ==\n               'def sub(self, other):\\n        \"\"\"Subtract Tensor operands through the native F32 broadcast operation.\"\"\"\\n        return self._live()._sub(self, other)'\n           and tensor[(\"__sub__\", 0)] ==\n               \"def __sub__(self, other):\\n        if not isinstance(other, Tensor):\\n            return NotImplemented\\n        return self.sub(other)\",\n           \"two ordinary Tensor methods preserve Python dispatch and original live boundary\")\n    expected_method = \"\"\"def _sub(self, left, right):\n        with self._lock:\n            self._check_open()\n            self._drain_locked()\n            self._require_tensor(left)\n            self._require_tensor(right)\n            record, = self._exchange_locked([(2, 2, left._handle, right._handle)])\n            result = self._adopt_locked(record)\n            try:\n                self._metadata_locked(result)\n                return result\n            except BaseException as primary:\n                try:\n                    result.close()\n                except BaseException as cleanup:\n                    primary.add_note(\"sub metadata failure cleanup: \" + type(cleanup).__name__ + \": \" + str(cleanup))\n                raise\"\"\"\n    c.need(runtime[(\"_sub\", 0)] == expected_method,\n           \"single native request, both same-Owner checks, adoption, metadata and honest cleanup\")\n    expected_spec = c.decode(parent_profile.encode(\"ascii\"))\n    expected_spec[\"domain\"][\"sub\"] = \\\n        \"public2 operation2; same-Owner F32 Tensor operands with native trailing-dimension broadcasting\"\n    expected_spec[\"autograd_contract\"][\"ordinary_operations\"].append(\"sub\")\n    expected_spec[\"autograd_contract\"][\"created_node_operations\"].append(2)\n    expected_spec[\"autograd_contract\"][\"metadata_dtype_origin\"] = \\\n        \"F32-closed creation/add/sum/mul/relu/matmul/neg/abs/sub/gradient domain, fixed by this source-owned profile; public13 itself has no dtype or graph-kind field\"\n    expected_extension = c.decode(r'''{\n  \"schema\": \"heptatorch.public.tensor-main3908.subtraction-spec.v1\",\n  \"source_only\": true,\n  \"public_methods\": [\n    \"Tensor.sub\",\n    \"Tensor.__sub__\"\n  ],\n  \"request\": [\n    2,\n    2\n  ],\n  \"created_graph_kind\": 2,\n  \"operands\": \"two live Tensor objects in the same Runtime; no Python scalar, alpha, reverse-scalar, or numeric fallback\",\n  \"forward_dispatch\": \"binary -> f64binaryad_previous_binary -> f64inplacead_previous_binary -> halfscalar2975_previous_binary -> public_f64_binary -> half_mul_previous_binary -> f64_previous_binary -> scalar_binary -> subf\",\n  \"backward_dispatch\": \"partial_apply_node_gradient -> back_binary -> scalar_previous_back_binary -> incoming_gadd_first / incoming_gadd_second\",\n  \"left_gradient\": \"unchanged upstream contribution, reduced by original trailing broadcast indices\",\n  \"right_gradient\": \"negf sign-bit inversion of upstream contribution, reduced by original trailing broadcast indices\",\n  \"shape\": \"native bshape/bindex with ranks zero through four; no host shape or derivative calculation\",\n  \"dtype\": \"F32\",\n  \"ranks\": [\n    0,\n    1,\n    2,\n    3,\n    4\n  ],\n  \"first_order_only\": true,\n  \"forward_zero_rule\": \"subf(a,b) calls addf(a,b xor 0x80000000); native addf determines both-zero and exact-cancellation signs\",\n  \"initial_gradient_zero_rule\": \"original incoming_gadd writes the first contribution directly when its presence byte is zero; no forced addition to positive zero\",\n  \"signed_zero_comparison_unchanged\": true,\n  \"existing_methods_unchanged\": true,\n  \"existing_grad_cache_unchanged\": true,\n  \"sub_results_not_matmul_operands\": true,\n  \"sub_results_not_new_retain_grad_targets\": true,\n  \"new_owner_or_session_implementation\": false,\n  \"Python_gradient_math\": false,\n  \"actual_native_executed\": false,\n  \"actual_reference_executed\": false,\n  \"actual_lifecycle_qualified\": false\n}'''.encode(\"ascii\"))\n    expected_spec[\"subtraction_extension\"] = expected_extension\n    c.need(spec == expected_spec and extension[\"complete_profile_extension\"] == expected_extension\n           and spec[\"autograd_contract\"][\"higher_order_autograd\"] is False,\n           \"only exact native subtraction fields added to the complete Abs profile\")\n    parent_fixture_raw = extension[\"complete_parent_fixture\"].encode(\"ascii\", \"strict\")\n    parent_fixture = c.decode(parent_fixture_raw)\n    fixture_raw, fixture_fact = c.whole(\n        root / \"tests/public_tensor_autograd_main3908_frontend_v1/autograd-fixtures.json\",\n        extension[\"current_fixture_identity\"])\n    inputs[fixture_fact[\"path\"]] = fixture_fact\n    previous.transform(c, parent_fixture_raw.decode(\"ascii\"), fixture_raw.decode(\"ascii\", \"strict\"),\n        extension[\"complete_fixture_edits\"])\n    fixture = c.decode(fixture_raw)\n    c.need(c.identity(parent_fixture_raw) == extension[\"parent_fixture_identity\"]\n           and len(parent_fixture[\"cases\"]) == 48 and len(parent_fixture[\"host_rejections\"]) == 20\n           and fixture[\"cases\"][:48] == parent_fixture[\"cases\"]\n           and fixture[\"host_rejections\"][:20] == parent_fixture[\"host_rejections\"]\n           and set(fixture) == set(parent_fixture) | {\"subtraction_extension\"}\n           and all(fixture[key] == value for key, value in parent_fixture.items()\n                   if key not in (\"cases\", \"host_rejections\"))\n           and len(fixture[\"cases\"]) == 56 and len(fixture[\"host_rejections\"]) == 26\n           and fixture[\"host_rejections\"][20:] == extension[\"complete_added_host_boundaries\"]\n           and [item[\"name\"] for item in fixture[\"cases\"][48:]] == extension[\"complete_added_case_names\"],\n           \"all48 original cases, every zero-sign token and complete old obligations retained\")\n    baseline_raw, baseline_fact = c.whole(\n        root / \"tests/public_tensor_autograd_main3908_frontend_v1/baseline-fixtures.json\",\n        extension[\"baseline_fixture_identity\"])\n    inputs[baseline_fact[\"path\"]] = baseline_fact\n    actions = [action for case in fixture[\"cases\"] for action in case[\"actions\"]]\n    new_actions = [action for case in fixture[\"cases\"][48:] for action in case[\"actions\"]]\n    actual_counts = dict(cases=len(fixture[\"cases\"]), actions=len(actions),\n        captures=sum(action.get(\"expected\") is not None for action in actions) + 2,\n        host_rejections=len(fixture[\"host_rejections\"]),\n        native_refusals=sum(\"native_status\" in action for action in actions),\n        new_cases=8, new_actions=len(new_actions),\n        new_captures=sum(action.get(\"expected\") is not None for action in new_actions),\n        grad_actions=sum(action[\"op\"] == \"grad\" for action in actions))\n    c.need(actual_counts == extension[\"complete_fixture_counts\"]\n           == dict(cases=56, actions=734, captures=402, host_rejections=26,\n                   native_refusals=7, new_cases=8, new_actions=126, new_captures=68, grad_actions=138)\n           and len(c.decode(baseline_raw)[\"cases\"]) == 8\n           and [action[\"native_status\"] for action in actions if \"native_status\" in action]\n               == [5, 2, 5, 2, 2, 10, 2],\n           \"entire new population and all original baseline/refusals remain mandatory\")\n    for action in new_actions:\n        if action.get(\"expected\") is not None:\n            previous.expected_words(c, action[\"expected\"])\n    c.need(all(action[\"method\"] in (\"method\", \"operator\")\n               for action in new_actions if action[\"op\"] == \"sub\")\n           and sum(action[\"op\"] == \"sub_refusal\" for action in new_actions) == 1\n           and all(action[\"native_status\"] == 2 and action[\"complete_Owner_rollback\"] is True\n                   for action in new_actions if action[\"op\"] == \"sub_refusal\"),\n           \"explicit native method/operator, binary32 expectations and complete shape rollback\")\n    hia = extension[\"complete_current_HIA_source\"]\n    c.need(hia[\"source\"] == contract[\"source\"] and hia[\"native_image\"] == contract[\"native\"]\n           and hia[\"Owner\"] == contract[\"Owner\"] and hia[\"request\"] == [2, 2]\n           and hia[\"created_kind\"] == 2\n           and hia[\"source_population\"] == dict(functions=3908, objects=64, calls=43583, external_calls=32732)\n           and hia[\"scope\"][\"HIA_modified\"] is False\n           and hia[\"scope\"][\"whole_transitive_closure_claimed\"] is False\n           and hia[\"scope\"][\"selected_full_functions\"] == 180\n           and hia[\"scope\"][\"whole_source_modules\"] == 34\n           and all(hia[\"scope\"][key] is False for key in\n               (\"actual_native_executed\", \"actual_Torch_executed\", \"full_frontend_qualified\")),\n           \"explicit complete original source evidence with unchanged native and limited closure\")\n    plan_item = spec[\"helper_sources\"][\"source_plan\"]\n    plan_raw, plan_fact = c.whole(package / \"heptatorch\" / plan_item[\"path\"], hia[\"original_fixed_plan\"])\n    inputs[plan_fact[\"path\"]] = plan_fact\n    plan = c.decode(plan_raw)\n    c.need(hia[\"original_fixed_plan\"] == plan_item[\"identity\"]\n           and hia[\"original_current_ABI\"] ==\n               contract[\"production_files\"][\"tools/public_tensor_autograd_main3908_frontend_v1/current-ABI.json\"]\n           and plan[\"source\"] == contract[\"source\"] and plan[\"units_planned\"] == 64\n           and len(plan[\"unit_roster\"]) == len(plan[\"unit_storage_receipts\"]) == 64\n           and plan[\"total_call_sites\"] == 43583 and plan[\"predicted_external_call_sites\"] == 32732\n           and plan[\"predicted_external_call_sites\"] < 32768\n           and plan[\"unchanged_original_builder_limits\"] == hia[\"original_builder_limits\"]\n           and plan[\"unchanged_original_packing_limits\"] == hia[\"original_packing_limits\"],\n           \"whole native64 plan, original limits and strict external call bound\")\n    source_namespace = \"tools/current_runtime/main3884_call_forwarders_source_v1/\"\n    origins = hia[\"complete_module_origins\"]\n    c.need(len(origins) == len({row[\"path\"] for row in origins}) == 34,\n           \"all34 unique complete native source modules\")\n    origin_map = {}\n    for origin in origins:\n        pin = {key: origin[key] for key in (\"bytes\", \"sha256\")}\n        ordinal = origin[\"ordinal\"]\n        c.need(type(ordinal) is int and 0 <= ordinal < 64, \"original source unit ordinal\")\n        planned = plan[\"unit_roster\"][ordinal]\n        storage = plan[\"unit_storage_receipts\"][ordinal]\n        c.need(planned[\"path\"] == origin[\"path\"] == storage[\"path\"]\n               and planned[\"name\"] == origin[\"name\"] == storage[\"name\"]\n               and planned[\"source\"] == pin == {key: storage[key] for key in (\"bytes\", \"sha256\")}\n               and storage[\"blob_sha\"] == origin[\"blob_sha\"] and storage[\"ordinal\"] == ordinal\n               and origin[\"whole_readback\"] is True and storage[\"whole_readback\"] is True,\n               \"whole current source module joins its original plan and storage\")\n        path = source_namespace + origin[\"path\"]\n        origin_map[path] = origin\n        if path not in modules:\n            whole, whole_fact = c.whole(native / path, pin)\n            modules[path] = whole\n            inputs[whole_fact[\"path\"]] = whole_fact\n        c.need(c.identity(modules[path]) == pin, \"complete selected module including earlier reads\")\n    support = plan[\"unit_roster\"][63]\n    c.need(support[\"name\"] == \"owners\" and support[\"path\"] == \"units/owners.hepta\"\n           and support[\"source\"] == hia[\"Owner\"] and support[\"functions\"] == 10,\n           \"original whole ten-definition Owner source\")\n    owner_path = source_namespace + support[\"path\"]\n    owner_raw, owner_fact = c.whole(native / owner_path, hia[\"Owner\"])\n    inputs[owner_fact[\"path\"]] = owner_fact\n    c.need(owner_raw == hia[\"complete_support_module\"].encode(\"ascii\", \"strict\"),\n           \"whole original persistent Owner source is unchanged\")\n    rows = hia[\"complete_selected_functions\"]\n    bodies = {row[\"name\"]: row for row in rows}\n    original = {row[\"name\"]: row for row in abi[\"complete_selected_functions\"]}\n    c.need(len(bodies) == len(rows) == 180, \"all180 complete selected functions without duplicates\")\n    for row in rows:\n        body = row[\"body\"].encode(\"ascii\", \"strict\")\n        whole = modules[row[\"module\"]]\n        origin = origin_map[row[\"module\"]]\n        c.need(type(row[\"offset\"]) is int and row[\"offset\"] >= 0\n               and row[\"name\"] in origin[\"complete_selected_definitions\"]\n               and whole[row[\"offset\"]:row[\"offset\"] + len(body)] == body\n               and body.endswith(b\"end\\n\")\n               and c.identity(body) == {key: row[key] for key in (\"bytes\", \"sha256\")}\n               and previous.signature(c, row[\"name\"], row[\"body\"]) == row[\"ABI\"],\n               \"whole original typed body at its exact source byte span: \" + row[\"name\"])\n        names = [name.decode(\"ascii\") for name in re.findall(rb'\\{\"function\":\"([A-Za-z0-9_]+)\"\\}', body)]\n        c.need(sorted(set(names)) == row[\"callees\"]\n               and [[name, names.count(name)] for name in sorted(set(names))]\n                    == row[\"complete_callee_multiplicities\"],\n               \"every original direct call with exact multiplicity: \" + row[\"name\"])\n        if row[\"name\"] in original:\n            old = original[row[\"name\"]]\n            c.need(all(row[key] == old[key] for key in\n                       (\"name\", \"module\", \"offset\", \"body\", \"bytes\", \"sha256\", \"ABI\"))\n                   and row[\"callees\"] == sorted(set(old[\"callees\"])),\n                   \"existing selected221 body/typed interface unchanged; explicit callee ordering\")\n    for path, origin in origin_map.items():\n        c.need(sorted(row[\"name\"] for row in rows if row[\"module\"] == path)\n               == sorted(origin[\"complete_selected_definitions\"]),\n               \"whole module's complete declared selected-body population\")\n    outside = sorted({name for row in rows for name in row[\"callees\"] if name not in bodies})\n    c.need(outside == hia[\"unexpanded_unchanged_callees\"],\n           \"all unexpanded successors explicit; no invented transitive closure\")\n    routes = hia[\"complete_explicit_routes\"]\n    c.need(len(routes[\"outer\"]) == 31 and routes[\"outer\"][0] == \"command\"\n           and routes[\"outer\"][-1] == \"rankn_expand225_previous_command\"\n           and set(routes[\"UA\"]) == {\"ua2071_command\", \"ua2077_command\", \"ua2019_command\"}\n           and routes[\"forward\"] == [\"binary\", \"f64binaryad_previous_binary\",\n               \"f64inplacead_previous_binary\", \"halfscalar2975_previous_binary\",\n               \"public_f64_binary\", \"half_mul_previous_binary\", \"f64_previous_binary\",\n               \"scalar_binary\", \"subf\"]\n           and routes[\"backward\"][0] == \"partial_apply_node\"\n           and routes[\"backward\"][-3:] ==\n               [\"partial_apply_node_gradient\", \"back_binary\", \"scalar_previous_back_binary\"]\n           and len(routes[\"arguments\"]) == 14\n           and routes[\"arguments\"][0] == \"command_argument\"\n           and routes[\"arguments\"][-1] == \"scalar_previous_command_argument\",\n           \"complete fixed dispatcher, forward, backward and argument routes\")\n    sequences = [routes[key] for key in (\"outer\", \"partial\", \"forward\", \"backward\", \"record\", \"arguments\")]\n    sequences.extend(routes[\"UA\"].values())\n    for sequence in sequences:\n        for caller, callee in zip(sequence, sequence[1:]):\n            c.need(caller in bodies and callee in bodies and callee in bodies[caller][\"callees\"],\n                   \"complete actual native call edge: \" + caller + \" -> \" + callee)\n    for entry, sequence in routes[\"UA\"].items():\n        c.need(sequence[0] == entry and sequence[-1] == \"softmin_protocol_previous_command\",\n               \"all actual dispatch families reach the original binary command boundary\")\n    required = [\n        (\"softmin_protocol_previous_command\", \"binary\"),\n        (\"scalar_previous_back_binary\", \"incoming_gadd_first\"),\n        (\"scalar_previous_back_binary\", \"incoming_gadd_second\"),\n        (\"scalar_previous_back_binary\", \"negf\"),\n        (\"incoming_gadd_first\", \"incoming_gadd\"),\n        (\"incoming_gadd_second\", \"incoming_gadd\"),\n        (\"subf\", \"addf\"), (\"record_body\", \"node_retain\"),\n        (\"record_body\", \"saved_create\"), (\"node_release\", \"gradient_gc_enqueue\")]\n    for caller, callee in required:\n        c.need(callee in bodies[caller][\"callees\"], \"native arithmetic or ownership edge\")\n    c.need('v12:u64 = const() {\"value\":2}' in bodies[\"scalar_binary\"][\"body\"]\n           and 'v20:u64 = call(v15,v16) {\"function\":\"subf\"}' in bodies[\"scalar_binary\"][\"body\"]\n           and 'v3:u64 = bit.xor(v1,v2)' in bodies[\"subf\"][\"body\"]\n           and 'v2:u64 = const() {\"value\":2147483648}' in bodies[\"subf\"][\"body\"]\n           and 'v225:u64 = const() {\"value\":2}' in bodies[\"scalar_previous_back_binary\"][\"body\"]\n           and 'v255:u64 = call(v239) {\"function\":\"negf\"}' in bodies[\"scalar_previous_back_binary\"][\"body\"]\n           and 'v169:u64 = call(v144,v152,v148) {\"function\":\"put4\"}' in bodies[\"incoming_gadd\"][\"body\"]\n           and 'v181:u64 = call(v180,v174) {\"function\":\"addf\"}' in bodies[\"incoming_gadd\"][\"body\"],\n           \"operation2 is subtraction; right gradient flips sign and first incoming write keeps bits\")\n    admission = dict(schema=\"heptatorch.public.sub-complete-source-admission.v1\",\n        source_extension=c.identity(raw), current_API=extension[\"current_API_identity\"],\n        current_profile=extension[\"current_profile_identity\"],\n        current_fixture=extension[\"current_fixture_identity\"],\n        complete_original_methods_by_class=retained,\n        complete_method_population=complete_method_population, appended_public_methods=2,\n        appended_Runtime_methods=1, original_cases=48, appended_cases=8,\n        complete_fixture_counts=actual_counts, original_baseline_cases=8,\n        complete_HIA_bodies=180, complete_module_bindings=34, complete_Owner=owner_fact,\n        complete_transitive_closure_reproved=False, native_executed=False,\n        Torch_executed=False, numeric_qualified=False,\n        original_numeric_assertions_removed=False, actual_zero_values_normalized=False,\n        new_matmul_or_retain_grad_qualification=False, higher_order_autograd_claimed=False)\n    return dict(schema=\"heptatorch.public.sub-verified-beforeimages.v1\",\n        complete_parent_API=parent_api, parent_API_identity=extension[\"parent_API_identity\"],\n        complete_parent_profile=parent_profile,\n        parent_profile_identity=extension[\"parent_profile_identity\"],\n        complete_parent_fixture=extension[\"complete_parent_fixture\"],\n        parent_fixture_identity=extension[\"parent_fixture_identity\"],\n        current_API_identity=extension[\"current_API_identity\"],\n        current_profile_identity=extension[\"current_profile_identity\"],\n        current_fixture_identity=extension[\"current_fixture_identity\"],\n        source_extension_identity=c.identity(raw), admission=admission)\n",
+  "complete_after": "\"\"\"Bind complete native F32 division sources and exact verified Sub beforeimages.\"\"\"\nimport ast\nimport re\n\n\ndef bind(c, root, native, package, contract, abi, api, spec, modules, inputs, previous):\n    namespace = root / \"tools/public_tensor_autograd_main3908_frontend_v1\"\n    raw, fact = c.whole(namespace / \"div-extension.json\",\n        contract[\"division_extension\"][\"source_extension\"])\n    inputs[fact[\"path\"]] = fact\n    extension = c.decode(raw)\n    c.need(extension[\"schema\"] == \"heptatorch.public.tensor-div-main3908-source-extension.v1\"\n           and extension[\"source\"] == abi[\"source\"] == contract[\"source\"]\n           and extension[\"native\"] == contract[\"native\"]\n           and extension[\"Owner\"] == abi[\"Owner\"] == contract[\"Owner\"]\n           and extension[\"parent_Sub_publication\"] == \"abbf621eb5a8d0fa10e1902fbfc290340e93a879\"\n           and extension[\"domain\"] == dict(dtype=\"F32\", ranks=[0, 1, 2, 3, 4],\n               public_methods=[\"div\", \"__truediv__\"], request=[2, 4], created_graph_kind=4,\n               first_order_only=True, operands=\"two same-Runtime Tensor objects\",\n               native_broadcast_and_shape_refusal=True,\n               div_output_becomes_matmul_operand=False,\n               div_output_becomes_retain_grad_target=False,\n               Python_numerical_or_gradient_fallback=False)\n           and extension[\"actual_values_normalized\"] is False\n           and all(extension[key] is False for key in\n               (\"native_executed\", \"Torch_executed\", \"CPython_executed\",\n                \"numeric_qualified\", \"full_frontend_qualified\")),\n           \"source-only native F32 public2/4, kind4 and unchanged runtime domain\")\n    parent_api = extension[\"complete_parent_API\"]\n    parent_profile = extension[\"complete_parent_profile\"]\n    current_api = api.decode(\"utf-8\", \"strict\")\n    current_profile, profile_fact = c.whole(\n        package / \"heptatorch/profiles/tensor_f32_autograd_main3908_v1.json\",\n        extension[\"current_profile_identity\"])\n    inputs[profile_fact[\"path\"]] = profile_fact\n    c.need(c.identity(api) == extension[\"current_API_identity\"]\n           and c.identity(parent_api.encode(\"ascii\", \"strict\")) == extension[\"parent_API_identity\"]\n           and c.identity(parent_profile.encode(\"ascii\", \"strict\")) == extension[\"parent_profile_identity\"]\n           and current_profile == extension[\"complete_current_profile\"].encode(\"ascii\", \"strict\")\n           and c.decode(current_profile) == spec,\n           \"entire division API/profile and immutable complete Sub beforeimages\")\n    previous.transform(c, parent_api, current_api, extension[\"complete_API_edits\"])\n    previous.transform(c, parent_profile, current_profile.decode(\"ascii\"),\n        extension[\"complete_profile_edits\"])\n    added = {\"Tensor\": {(\"div\", 0), (\"__truediv__\", 0)}, \"Runtime\": {(\"_div\", 0)},\n             \"NativeError\": set()}\n    retained = {}\n    for name, names in added.items():\n        before = previous.methods(c, parent_api, name)\n        after = previous.methods(c, current_api, name)\n        c.need(set(after) - set(before) == names and set(before) <= set(after)\n               and all(after[key] == value for key, value in before.items()),\n               \"all original class methods including duplicate grad and NativeError.__init__ retained: \" + name)\n        retained[name] = len(before)\n    c.need(retained == dict(Tensor=32, Runtime=41, NativeError=1),\n           \"all seventy-four original ClassDef.body methods with explicit class population\")\n    decode_sources, pairs_sources = [], []\n    for source_text in (parent_api, current_api):\n        module_tree = ast.parse(source_text)\n        decode = [node for node in module_tree.body\n                  if isinstance(node, ast.FunctionDef) and node.name == \"_decode\"]\n        c.need(len(decode) == 1, \"one original top-level JSON decoder\")\n        nested = [node for node in decode[0].body if isinstance(node, ast.FunctionDef)]\n        c.need(len(nested) == 1 and nested[0].name == \"pairs\",\n               \"pairs is the sole original local decoder function, not a class method\")\n        decode_sources.append(ast.get_source_segment(source_text, decode[0]))\n        pairs_sources.append(ast.get_source_segment(source_text, nested[0]))\n    c.need(all(type(text) is str for text in decode_sources + pairs_sources)\n           and decode_sources[0] == decode_sources[1]\n           and pairs_sources[0] == pairs_sources[1],\n           \"whole original _decode and its nested pairs function remain byte exact\")\n    complete_method_population = dict(\n        original_class_methods=retained, current_class_methods=dict(Tensor=34, Runtime=42, NativeError=1),\n        original_class_method_count=sum(retained.values()), current_class_method_count=77,\n        separately_preserved_local_functions=[\"_decode.pairs\"],\n        complete_original_decode=decode_sources[0], complete_current_decode=decode_sources[1],\n        complete_original_nested_pairs=pairs_sources[0], complete_current_nested_pairs=pairs_sources[1],\n        original_indented_definitions_including_local_pairs=75,\n        current_indented_definitions_including_local_pairs=78,\n        previous_NativeError_2_classification_reproduced_by_source_only=True,\n        actual_runtime_or_numeric_qualification=False)\n    tensor = previous.methods(c, current_api, \"Tensor\")\n    runtime = previous.methods(c, current_api, \"Runtime\")\n    c.need(tensor[(\"div\", 0)] == \"def div(self, other):\\n        \\\"\\\"\\\"Divide Tensor operands through the native F32 broadcast operation.\\\"\\\"\\\"\\n        return self._live()._div(self, other)\"\n           and tensor[(\"__truediv__\", 0)] == \"def __truediv__(self, other):\\n        if not isinstance(other, Tensor):\\n            return NotImplemented\\n        return self.div(other)\",\n           \"two ordinary Tensor methods preserve Python dispatch and original live boundary\")\n    expected_method = \"\"\"def _div(self, left, right):\n        with self._lock:\n            self._check_open()\n            self._drain_locked()\n            self._require_tensor(left)\n            self._require_tensor(right)\n            record, = self._exchange_locked([(2, 4, left._handle, right._handle)])\n            result = self._adopt_locked(record)\n            try:\n                self._metadata_locked(result)\n                return result\n            except BaseException as primary:\n                try:\n                    result.close()\n                except BaseException as cleanup:\n                    primary.add_note(\"div metadata failure cleanup: \" + type(cleanup).__name__ + \": \" + str(cleanup))\n                raise\"\"\"\n    c.need(runtime[(\"_div\", 0)] == expected_method,\n           \"single native request, both same-Owner checks, adoption, metadata and honest cleanup\")\n    expected_spec = c.decode(parent_profile.encode(\"ascii\"))\n    expected_spec[\"domain\"][\"div\"] = \"public2 operation4; same-Owner F32 Tensor operands with native trailing-dimension broadcasting\"\n    expected_spec[\"autograd_contract\"][\"ordinary_operations\"].append(\"div\")\n    expected_spec[\"autograd_contract\"][\"created_node_operations\"].append(4)\n    expected_spec[\"autograd_contract\"][\"metadata_dtype_origin\"] = \"F32-closed creation/add/sum/mul/relu/matmul/neg/abs/sub/div/gradient domain, fixed by this source-owned profile; public13 itself has no dtype or graph-kind field\"\n    expected_extension = c.decode(r'''{\n  \"schema\": \"heptatorch.public.tensor-main3908.division-spec.v1\",\n  \"source_only\": true,\n  \"public_methods\": [\n    \"Tensor.div\",\n    \"Tensor.__truediv__\"\n  ],\n  \"request\": [\n    2,\n    4\n  ],\n  \"created_graph_kind\": 4,\n  \"operands\": \"two live Tensor objects in the same Runtime; no scalar, rounding_mode, reverse-scalar or Python numeric fallback\",\n  \"forward_dispatch\": \"binary -> f64binaryad_previous_binary -> f64inplacead_previous_binary -> halfscalar2975_previous_binary -> public_f64_binary -> half_mul_previous_binary -> f64_previous_binary -> scalar_binary -> divf -> packf / shrjam\",\n  \"backward_dispatch\": \"partial_apply_node_gradient -> back_binary -> scalar_previous_back_binary -> incoming_gadd_first / incoming_gadd_second\",\n  \"left_gradient\": \"divf(upstream,right), reduced by the original bindex\",\n  \"right_gradient\": \"negf(mulf(upstream,divf(divf(left,right),right))), in this exact native operation order, reduced by the original bindex\",\n  \"shape\": \"native bshape/bindex, ranks zero through four; no host shape or derivative calculation\",\n  \"dtype\": \"F32\",\n  \"ranks\": [\n    0,\n    1,\n    2,\n    3,\n    4\n  ],\n  \"first_order_only\": true,\n  \"saved_input\": \"kind4 saves left when right requires grad and right when either input requires grad; original Saved Storage/Version and binary_saved_bind parent node references\",\n  \"release\": \"original release_backward_saved and dtype_mask_release -> binary_saved_release; public handle release does not replace private Saved ownership\",\n  \"forward_zero_rule\": \"divf uses operand sign xor for finite zero, underflow, division by signed zero and infinity branches; zero/zero and infinity/infinity produce canonical 0x7fc00000\",\n  \"nonfinite_rule\": \"original valid_f32 does not reject nonfinite words; divf canonicalizes all NaN operands to 0x7fc00000 and emits signed infinity/zero on its explicit branches\",\n  \"nonfinite_runtime_or_Torch_equivalence_qualified\": false,\n  \"rounding\": \"original integer quotient with sticky remainder and packf nearest-even; no host arithmetic in production\",\n  \"initial_gradient_zero_rule\": \"original incoming_gadd stores the first contribution verbatim and adds subsequent contributions with addf\",\n  \"signed_zero_comparison_unchanged\": true,\n  \"existing_methods_unchanged\": true,\n  \"existing_grad_cache_unchanged\": true,\n  \"div_results_not_matmul_operands\": true,\n  \"div_results_not_new_retain_grad_targets\": true,\n  \"new_owner_or_session_implementation\": false,\n  \"Python_gradient_math\": false,\n  \"actual_native_executed\": false,\n  \"actual_reference_executed\": false,\n  \"actual_lifecycle_qualified\": false\n}'''.encode(\"ascii\"))\n    expected_spec[\"division_extension\"] = expected_extension\n    c.need(spec == expected_spec and extension[\"complete_profile_extension\"] == expected_extension\n           and spec[\"autograd_contract\"][\"higher_order_autograd\"] is False,\n           \"only exact native division fields added to the complete Sub profile\")\n    parent_fixture_raw = extension[\"complete_parent_fixture\"].encode(\"ascii\", \"strict\")\n    parent_fixture = c.decode(parent_fixture_raw)\n    fixture_raw, fixture_fact = c.whole(\n        root / \"tests/public_tensor_autograd_main3908_frontend_v1/autograd-fixtures.json\",\n        extension[\"current_fixture_identity\"])\n    inputs[fixture_fact[\"path\"]] = fixture_fact\n    previous.transform(c, parent_fixture_raw.decode(\"ascii\"), fixture_raw.decode(\"ascii\", \"strict\"),\n        extension[\"complete_fixture_edits\"])\n    fixture = c.decode(fixture_raw)\n    c.need(c.identity(parent_fixture_raw) == extension[\"parent_fixture_identity\"]\n           and len(parent_fixture[\"cases\"]) == 56 and len(parent_fixture[\"host_rejections\"]) == 26\n           and fixture[\"cases\"][:56] == parent_fixture[\"cases\"]\n           and fixture[\"host_rejections\"][:26] == parent_fixture[\"host_rejections\"]\n           and set(fixture) == set(parent_fixture) | {\"division_extension\"}\n           and all(fixture[key] == value for key, value in parent_fixture.items()\n                   if key not in (\"cases\", \"host_rejections\"))\n           and len(fixture[\"cases\"]) == 64 and len(fixture[\"host_rejections\"]) == 32\n           and fixture[\"host_rejections\"][26:] == extension[\"complete_added_host_boundaries\"]\n           and [item[\"name\"] for item in fixture[\"cases\"][56:]] == extension[\"complete_added_case_names\"],\n           \"all56 original cases, every zero-sign token and complete old obligations retained\")\n    baseline_raw, baseline_fact = c.whole(\n        root / \"tests/public_tensor_autograd_main3908_frontend_v1/baseline-fixtures.json\",\n        extension[\"baseline_fixture_identity\"])\n    inputs[baseline_fact[\"path\"]] = baseline_fact\n    actions = [action for case in fixture[\"cases\"] for action in case[\"actions\"]]\n    new_actions = [action for case in fixture[\"cases\"][56:] for action in case[\"actions\"]]\n    actual_counts = dict(cases=len(fixture[\"cases\"]), actions=len(actions),\n        captures=sum(action.get(\"expected\") is not None for action in actions) + 2,\n        host_rejections=len(fixture[\"host_rejections\"]),\n        native_refusals=sum(\"native_status\" in action for action in actions),\n        new_cases=8, new_actions=len(new_actions),\n        new_captures=sum(action.get(\"expected\") is not None for action in new_actions),\n        grad_actions=sum(action[\"op\"] == \"grad\" for action in actions))\n    c.need(actual_counts == extension[\"complete_fixture_counts\"]\n           == dict(cases=64, actions=859, captures=468, host_rejections=32,\n                   native_refusals=8, new_cases=8, new_actions=125, new_captures=66, grad_actions=163)\n           and len(c.decode(baseline_raw)[\"cases\"]) == 8\n           and [action[\"native_status\"] for action in actions if \"native_status\" in action]\n               == [5, 2, 5, 2, 2, 10, 2, 2],\n           \"entire new population and all original baseline/refusals remain mandatory\")\n    for action in new_actions:\n        if action.get(\"expected\") is not None:\n            previous.expected_words(c, action[\"expected\"])\n    c.need(all(action[\"method\"] in (\"method\", \"operator\")\n               for action in new_actions if action[\"op\"] == \"div\")\n           and sum(action[\"op\"] == \"div_refusal\" for action in new_actions) == 1\n           and all(action[\"native_status\"] == 2 and action[\"complete_Owner_rollback\"] is True\n                   for action in new_actions if action[\"op\"] == \"div_refusal\"),\n           \"explicit native method/operator, binary32 expectations and complete shape rollback\")\n    hia = extension[\"complete_current_HIA_source\"]\n    c.need(hia[\"source\"] == contract[\"source\"] and hia[\"native_image\"] == contract[\"native\"]\n           and hia[\"Owner\"] == contract[\"Owner\"] and hia[\"request\"] == [2, 4]\n           and hia[\"created_kind\"] == 4\n           and hia[\"source_population\"] == dict(functions=3908, objects=64, calls=43583, external_calls=32732)\n           and hia[\"scope\"][\"HIA_modified\"] is False\n           and hia[\"scope\"][\"whole_transitive_closure_claimed\"] is False\n           and hia[\"scope\"][\"selected_full_functions\"] == 219\n           and hia[\"scope\"][\"whole_source_modules\"] == 39\n           and all(hia[\"scope\"][key] is False for key in\n               (\"actual_native_executed\", \"actual_Torch_executed\", \"full_frontend_qualified\")),\n           \"explicit complete original source evidence with unchanged native and limited closure\")\n    plan_item = spec[\"helper_sources\"][\"source_plan\"]\n    plan_raw, plan_fact = c.whole(package / \"heptatorch\" / plan_item[\"path\"], hia[\"original_fixed_plan\"])\n    inputs[plan_fact[\"path\"]] = plan_fact\n    plan = c.decode(plan_raw)\n    c.need(hia[\"original_fixed_plan\"] == plan_item[\"identity\"]\n           and hia[\"original_current_ABI\"] ==\n               contract[\"production_files\"][\"tools/public_tensor_autograd_main3908_frontend_v1/current-ABI.json\"]\n           and plan[\"source\"] == contract[\"source\"] and plan[\"units_planned\"] == 64\n           and len(plan[\"unit_roster\"]) == len(plan[\"unit_storage_receipts\"]) == 64\n           and plan[\"total_call_sites\"] == 43583 and plan[\"predicted_external_call_sites\"] == 32732\n           and plan[\"predicted_external_call_sites\"] < 32768\n           and plan[\"unchanged_original_builder_limits\"] == hia[\"original_builder_limits\"]\n           and plan[\"unchanged_original_packing_limits\"] == hia[\"original_packing_limits\"],\n           \"whole native64 plan, original limits and strict external call bound\")\n    source_namespace = \"tools/current_runtime/main3884_call_forwarders_source_v1/\"\n    origins = hia[\"complete_module_origins\"]\n    c.need(len(origins) == len({row[\"path\"] for row in origins}) == 39,\n           \"all39 unique complete native source modules\")\n    origin_map = {}\n    for origin in origins:\n        pin = {key: origin[key] for key in (\"bytes\", \"sha256\")}\n        ordinal = origin[\"ordinal\"]\n        c.need(type(ordinal) is int and 0 <= ordinal < 64, \"original source unit ordinal\")\n        planned = plan[\"unit_roster\"][ordinal]\n        storage = plan[\"unit_storage_receipts\"][ordinal]\n        c.need(planned[\"path\"] == origin[\"path\"] == storage[\"path\"]\n               and planned[\"name\"] == origin[\"name\"] == storage[\"name\"]\n               and planned[\"source\"] == pin == {key: storage[key] for key in (\"bytes\", \"sha256\")}\n               and storage[\"blob_sha\"] == origin[\"blob_sha\"] and storage[\"ordinal\"] == ordinal\n               and origin[\"whole_readback\"] is True and storage[\"whole_readback\"] is True,\n               \"whole current source module joins its original plan and storage\")\n        path = source_namespace + origin[\"path\"]\n        origin_map[path] = origin\n        if path not in modules:\n            whole, whole_fact = c.whole(native / path, pin)\n            modules[path] = whole\n            inputs[whole_fact[\"path\"]] = whole_fact\n        c.need(c.identity(modules[path]) == pin, \"complete selected module including earlier reads\")\n    support = plan[\"unit_roster\"][63]\n    c.need(support[\"name\"] == \"owners\" and support[\"path\"] == \"units/owners.hepta\"\n           and support[\"source\"] == hia[\"Owner\"] and support[\"functions\"] == 10,\n           \"original whole ten-definition Owner source\")\n    owner_path = source_namespace + support[\"path\"]\n    owner_raw, owner_fact = c.whole(native / owner_path, hia[\"Owner\"])\n    inputs[owner_fact[\"path\"]] = owner_fact\n    c.need(owner_raw == hia[\"complete_support_module\"].encode(\"ascii\", \"strict\"),\n           \"whole original persistent Owner source is unchanged\")\n    rows = hia[\"complete_selected_functions\"]\n    bodies = {row[\"name\"]: row for row in rows}\n    original = {row[\"name\"]: row for row in abi[\"complete_selected_functions\"]}\n    c.need(len(bodies) == len(rows) == 219, \"all219 complete selected functions without duplicates\")\n    for row in rows:\n        body = row[\"body\"].encode(\"ascii\", \"strict\")\n        whole = modules[row[\"module\"]]\n        origin = origin_map[row[\"module\"]]\n        c.need(type(row[\"offset\"]) is int and row[\"offset\"] >= 0\n               and row[\"name\"] in origin[\"complete_selected_definitions\"]\n               and whole[row[\"offset\"]:row[\"offset\"] + len(body)] == body\n               and body.endswith(b\"end\\n\")\n               and c.identity(body) == {key: row[key] for key in (\"bytes\", \"sha256\")}\n               and previous.signature(c, row[\"name\"], row[\"body\"]) == row[\"ABI\"],\n               \"whole original typed body at its exact source byte span: \" + row[\"name\"])\n        names = [name.decode(\"ascii\") for name in re.findall(rb'\\{\"function\":\"([A-Za-z0-9_]+)\"\\}', body)]\n        c.need(sorted(set(names)) == row[\"callees\"]\n               and [[name, names.count(name)] for name in sorted(set(names))]\n                    == row[\"complete_callee_multiplicities\"],\n               \"every original direct call with exact multiplicity: \" + row[\"name\"])\n        if row[\"name\"] in original:\n            old = original[row[\"name\"]]\n            c.need(all(row[key] == old[key] for key in\n                       (\"name\", \"module\", \"offset\", \"body\", \"bytes\", \"sha256\", \"ABI\"))\n                   and row[\"callees\"] == sorted(set(old[\"callees\"])),\n                   \"existing selected221 body/typed interface unchanged; explicit callee ordering\")\n    for path, origin in origin_map.items():\n        c.need(sorted(row[\"name\"] for row in rows if row[\"module\"] == path)\n               == sorted(origin[\"complete_selected_definitions\"]),\n               \"whole module's complete declared selected-body population\")\n    outside = sorted({name for row in rows for name in row[\"callees\"] if name not in bodies})\n    c.need(outside == hia[\"unexpanded_unchanged_callees\"],\n           \"all unexpanded successors explicit; no invented transitive closure\")\n    routes = hia[\"complete_explicit_routes\"]\n    c.need(len(routes[\"outer\"]) == 31 and routes[\"outer\"][0] == \"command\"\n           and routes[\"outer\"][-1] == \"rankn_expand225_previous_command\"\n           and set(routes[\"UA\"]) == {\"ua2071_command\", \"ua2077_command\", \"ua2019_command\"}\n           and routes[\"forward\"] == [\"binary\", \"f64binaryad_previous_binary\",\n               \"f64inplacead_previous_binary\", \"halfscalar2975_previous_binary\",\n               \"public_f64_binary\", \"half_mul_previous_binary\", \"f64_previous_binary\",\n               \"scalar_binary\", \"divf\"]\n           and routes[\"backward\"][0] == \"partial_apply_node\"\n           and routes[\"backward\"][-3:] ==\n               [\"partial_apply_node_gradient\", \"back_binary\", \"scalar_previous_back_binary\"]\n           and len(routes[\"arguments\"]) == 14\n           and routes[\"arguments\"][0] == \"command_argument\"\n           and routes[\"arguments\"][-1] == \"scalar_previous_command_argument\",\n           \"complete fixed dispatcher, forward, backward and argument routes\")\n    sequences = [routes[key] for key in (\"outer\", \"partial\", \"forward\", \"backward\", \"record\", \"arguments\")]\n    sequences.extend(routes[\"UA\"].values())\n    for sequence in sequences:\n        for caller, callee in zip(sequence, sequence[1:]):\n            c.need(caller in bodies and callee in bodies and callee in bodies[caller][\"callees\"],\n                   \"complete actual native call edge: \" + caller + \" -> \" + callee)\n    for entry, sequence in routes[\"UA\"].items():\n        c.need(sequence[0] == entry and sequence[-1] == \"softmin_protocol_previous_command\",\n               \"all actual dispatch families reach the original binary command boundary\")\n    required = [[\"scalar_binary\",\"divf\"],[\"scalar_previous_back_binary\",\"divf\"],[\"scalar_previous_back_binary\",\"mulf\"],[\"scalar_previous_back_binary\",\"negf\"],[\"scalar_previous_back_binary\",\"incoming_gadd_first\"],[\"scalar_previous_back_binary\",\"incoming_gadd_second\"],[\"incoming_gadd_first\",\"incoming_gadd\"],[\"incoming_gadd_second\",\"incoming_gadd\"],[\"divf\",\"packf\"],[\"packf\",\"shrjam\"],[\"record_body\",\"saved_create\"],[\"binary_saved_bind\",\"binary_saved_retain_one\"],[\"binary_saved_retain_one\",\"node_retain\"],[\"release_backward_saved\",\"dtype_mask_release\"],[\"dtype_mask_release\",\"binary_saved_release\"],[\"binary_saved_release\",\"node_release\"],[\"release_backward_saved_body\",\"saved_release\"]]\n    for caller, callee in required:\n        c.need(callee in bodies[caller][\"callees\"], \"complete original Div arithmetic/Saved ownership edge\")\n    for key in (\"division_kernel\", \"saved_create\", \"saved_parent\", \"saved_release\", \"saved_storage\", \"backward_controller\"):\n        for caller, callee in zip(routes[key], routes[key][1:]):\n            c.need(caller in bodies and callee in bodies and callee in bodies[caller][\"callees\"],\n                   \"complete additional Div source route: \" + caller + \" -> \" + callee)\n    c.need('v30:u64 = call(v27,v28) {\"function\":\"divf\"}' in bodies[\"scalar_binary\"][\"body\"]\n           and 'v168:u64 = call(v151,v167) {\"function\":\"divf\"}' in bodies[\"scalar_previous_back_binary\"][\"body\"]\n           and \"  v348:u64 = call(v346,v347) {\\\"function\\\":\\\"divf\\\"}\\n  v349:u64 = call(v348,v347) {\\\"function\\\":\\\"divf\\\"}\\n  v350:u64 = call(v330,v349) {\\\"function\\\":\\\"mulf\\\"}\\n  v351:u64 = call(v350) {\\\"function\\\":\\\"negf\\\"}\" in bodies[\"scalar_previous_back_binary\"][\"body\"],\n           \"public2/4 forward and exact two-division right derivative rounding order\")\n    c.need(\"block b26(v245:mutbuf,v246:u64,v247:u64,v248:u64,v249:u64,v250:u64,v251:u64,v252:u64,v253:u64,v254:u64,v255:u64)\\n  v256:u64 = const() {\\\"value\\\":4}\\n  v257:bool = compare.eq(v247,v256)\\n  branch v257 b27(v245,v246,v247,v248,v249,v250,v251,v252,v255) b29(v245,v246,v247,v248,v249,v250,v251,v252,v253,v254,v255)\\nblock b27(v258:mutbuf,v259:u64,v260:u64,v261:u64,v262:u64,v263:u64,v264:u64,v265:u64,v268:u64)\\n  v280:u64 = bit.or(v264,v265)\\n  jump b29(v258,v259,v260,v261,v262,v263,v264,v265,v265,v280,v268)\\n\" in bodies[\"record_body\"][\"body\"]\n           and \"block b4(v29:mutbuf,v30:u64,v31:u64,v32:u64)\\n  v35:u64 = const() {\\\"value\\\":0}\\n  v36:bool = compare.eq(v31,v35)\\n  branch v36 b5(v29,v30) b6(v29,v30,v32)\\nblock b5(v37:mutbuf,v38:u64)\\n  v45:u64 = const() {\\\"value\\\":80}\\n  v46:u64 = int.add.wrap(v38,v45)\\n  v47:u64 = call(v37,v46) {\\\"function\\\":\\\"getw\\\"}\\n  ret(v47)\\nblock b6(v41:mutbuf,v42:u64,v44:u64)\\n  v48:u64 = const() {\\\"value\\\":4}\\n  v49:bool = compare.eq(v44,v48)\\n  branch v49 b7(v41,v42) b8(v41,v42)\\nblock b7(v50:mutbuf,v51:u64)\\n  v58:u64 = const() {\\\"value\\\":72}\\n  v59:u64 = int.add.wrap(v51,v58)\\n  v60:u64 = call(v50,v59) {\\\"function\\\":\\\"getw\\\"}\\n  v61:u64 = const() {\\\"value\\\":80}\\n  v62:u64 = int.add.wrap(v51,v61)\\n  v63:u64 = call(v50,v62) {\\\"function\\\":\\\"getw\\\"}\\n  v64:u64 = bit.or(v60,v63)\\n  ret(v64)\\nblock b8(v54:mutbuf,v55:u64)\\n  v65:u64 = const() {\\\"value\\\":72}\\n  v66:u64 = int.add.wrap(v55,v65)\\n  v67:u64 = call(v54,v66) {\\\"function\\\":\\\"getw\\\"}\\n  ret(v67)\\n\" in bodies[\"binary_saved_needed\"][\"body\"],\n           \"kind4 saves left only for right grad and right for either grad; original Saved metadata\")\n    c.need('v169:u64 = call(v144,v152,v148) {\"function\":\"put4\"}' in bodies[\"incoming_gadd\"][\"body\"]\n           and 'v181:u64 = call(v180,v174) {\"function\":\"addf\"}' in bodies[\"incoming_gadd\"][\"body\"]\n           and 'v8:u64 = const() {\"value\":25}' in bodies[\"main3692dag_ranknf32dag_selected\"][\"body\"]\n           and all(name in bodies for name in (\"halfclone2806_selected\", \"halfmmad2962_selected\",\n               \"unifiedhalf2876_selected\", \"ranknf64suffix_chain\", \"ranknf64prefix_previous_ranknf64suffix_chain\",\n               \"ranknf64prefix_chain\", \"ranknf64suffix_local\", \"dtype_backward_admit\")),\n           \"verbatim initial gradient words and original complete canonical/selector source boundaries\")\n    c.need('v5:u64 = bit.xor(v3,v4)' in bodies[\"divf\"][\"body\"]\n           and 'v25:u64 = const() {\"value\":2143289344}' in bodies[\"divf\"][\"body\"]\n           and 'v59:bool = compare.eq(v54,v57)' in bodies[\"packf\"][\"body\"]\n           and hia[\"scope\"][\"nonfinite_runtime_equivalence\"] is False\n           and extension[\"nonfinite_runtime_or_Torch_equivalence_qualified\"] is False,\n           \"whole original zero/NaN/nearest-even implementation retained; nonfinite actual equivalence HOLD\")\n    admission = dict(schema=\"heptatorch.public.div-complete-source-admission.v1\",\n        source_extension=c.identity(raw), current_API=extension[\"current_API_identity\"],\n        current_profile=extension[\"current_profile_identity\"],\n        current_fixture=extension[\"current_fixture_identity\"],\n        complete_original_methods_by_class=retained,\n        complete_method_population=complete_method_population, appended_public_methods=2,\n        appended_Runtime_methods=1, original_cases=56, appended_cases=8,\n        complete_fixture_counts=actual_counts, original_baseline_cases=8,\n        complete_HIA_bodies=219, complete_module_bindings=39, complete_Owner=owner_fact,\n        complete_transitive_closure_reproved=False, native_executed=False,\n        Torch_executed=False, numeric_qualified=False, nonfinite_runtime_or_Torch_equivalence_qualified=False,\n        original_numeric_assertions_removed=False, actual_zero_values_normalized=False,\n        new_matmul_or_retain_grad_qualification=False, higher_order_autograd_claimed=False)\n    return dict(schema=\"heptatorch.public.div-verified-beforeimages.v1\",\n        complete_parent_API=parent_api, parent_API_identity=extension[\"parent_API_identity\"],\n        complete_parent_profile=parent_profile,\n        parent_profile_identity=extension[\"parent_profile_identity\"],\n        complete_parent_fixture=extension[\"complete_parent_fixture\"],\n        parent_fixture_identity=extension[\"parent_fixture_identity\"],\n        current_API_identity=extension[\"current_API_identity\"],\n        current_profile_identity=extension[\"current_profile_identity\"],\n        current_fixture_identity=extension[\"current_fixture_identity\"],\n        source_extension_identity=c.identity(raw), admission=admission)\n",
+  "complete_edits": [
+    {
+      "label": "name division layer 0",
+      "offset": 28,
+      "before": "subtraction",
+      "after": "division"
+    },
+    {
+      "label": "name division layer 1",
+      "offset": 348,
+      "before": "subtraction",
+      "after": "division"
+    },
+    {
+      "label": "name division layer 2",
+      "offset": 2477,
+      "before": "subtraction",
+      "after": "division"
+    },
+    {
+      "label": "name division layer 3",
+      "offset": 7435,
+      "before": "subtraction",
+      "after": "division"
+    },
+    {
+      "label": "name division layer 4",
+      "offset": 9268,
+      "before": "subtraction",
+      "after": "division"
+    },
+    {
+      "label": "name division layer 5",
+      "offset": 9515,
+      "before": "subtraction",
+      "after": "division"
+    },
+    {
+      "label": "name division layer 6",
+      "offset": 10498,
+      "before": "subtraction",
+      "after": "division"
+    },
+    {
+      "label": "name division layer 7",
+      "offset": 22330,
+      "before": "subtraction",
+      "after": "division"
+    },
+    {
+      "label": "new extension file 0",
+      "offset": 309,
+      "before": "sub-extension.json",
+      "after": "div-extension.json"
+    },
+    {
+      "label": "division extension schema 0",
+      "offset": 505,
+      "before": "tensor-sub-main3908",
+      "after": "tensor-div-main3908"
+    },
+    {
+      "label": "division admission schema 0",
+      "offset": 22444,
+      "before": "public.sub-",
+      "after": "public.div-"
+    },
+    {
+      "label": "division admission schema 1",
+      "offset": 23425,
+      "before": "public.sub-",
+      "after": "public.div-"
+    },
+    {
+      "label": "whole parent identity field 0",
+      "offset": 774,
+      "before": "parent_abs_publication",
+      "after": "parent_Sub_publication"
+    },
+    {
+      "label": "fixed complete Sub parent 0",
+      "offset": 803,
+      "before": "083f40522eb8d0913e22e1f9e035ec594739596e",
+      "after": "abbf621eb5a8d0fa10e1902fbfc290340e93a879"
+    },
+    {
+      "label": "source beforeimage layer 0",
+      "offset": 64,
+      "before": "Abs",
+      "after": "Sub"
+    },
+    {
+      "label": "source beforeimage layer 1",
+      "offset": 2521,
+      "before": "Abs",
+      "after": "Sub"
+    },
+    {
+      "label": "source beforeimage layer 2",
+      "offset": 9553,
+      "before": "Abs",
+      "after": "Sub"
+    },
+    {
+      "label": "method names 0",
+      "offset": 955,
+      "before": "\"sub\"",
+      "after": "\"div\""
+    },
+    {
+      "label": "method names 1",
+      "offset": 2769,
+      "before": "\"sub\"",
+      "after": "\"div\""
+    },
+    {
+      "label": "method names 2",
+      "offset": 5392,
+      "before": "\"sub\"",
+      "after": "\"div\""
+    },
+    {
+      "label": "method names 3",
+      "offset": 6844,
+      "before": "\"sub\"",
+      "after": "\"div\""
+    },
+    {
+      "label": "method names 4",
+      "offset": 7029,
+      "before": "\"sub\"",
+      "after": "\"div\""
+    },
+    {
+      "label": "method names 5",
+      "offset": 12735,
+      "before": "\"sub\"",
+      "after": "\"div\""
+    },
+    {
+      "label": "operator name 0",
+      "offset": 962,
+      "before": "\"__sub__\"",
+      "after": "\"__truediv__\""
+    },
+    {
+      "label": "operator name 1",
+      "offset": 2785,
+      "before": "\"__sub__\"",
+      "after": "\"__truediv__\""
+    },
+    {
+      "label": "operator name 2",
+      "offset": 5607,
+      "before": "\"__sub__\"",
+      "after": "\"__truediv__\""
+    },
+    {
+      "label": "private method lookup 0",
+      "offset": 2817,
+      "before": "(\"_sub\", 0)",
+      "after": "(\"_div\", 0)"
+    },
+    {
+      "label": "private method lookup 1",
+      "offset": 6635,
+      "before": "(\"_sub\", 0)",
+      "after": "(\"_div\", 0)"
+    },
+    {
+      "label": "unchanged lifecycle domain 0",
+      "offset": 1169,
+      "before": "sub_output_",
+      "after": "div_output_"
+    },
+    {
+      "label": "unchanged lifecycle domain 1",
+      "offset": 1225,
+      "before": "sub_output_",
+      "after": "div_output_"
+    },
+    {
+      "label": "native request 0",
+      "offset": 978,
+      "before": "request=[2, 2]",
+      "after": "request=[2, 4]"
+    },
+    {
+      "label": "native graph kind 0",
+      "offset": 994,
+      "before": "created_graph_kind=2",
+      "after": "created_graph_kind=4"
+    },
+    {
+      "label": "source label 0",
+      "offset": 1620,
+      "before": "public2/2, kind2",
+      "after": "public2/4, kind4"
+    },
+    {
+      "label": "retain all74 original ClassDef.body methods",
+      "offset": 3350,
+      "before": "retained == dict(Tensor=30, Runtime=40, NativeError=1)",
+      "after": "retained == dict(Tensor=32, Runtime=41, NativeError=1)"
+    },
+    {
+      "label": "honest original class method label",
+      "offset": 3418,
+      "before": "all seventy-one original ClassDef.body methods",
+      "after": "all seventy-four original ClassDef.body methods"
+    },
+    {
+      "label": "actual current class method population",
+      "offset": 4587,
+      "before": "current_class_methods=dict(Tensor=32, Runtime=41, NativeError=1)",
+      "after": "current_class_methods=dict(Tensor=34, Runtime=42, NativeError=1)"
+    },
+    {
+      "label": "actual current class method total",
+      "offset": 4713,
+      "before": "current_class_method_count=74",
+      "after": "current_class_method_count=77"
+    },
+    {
+      "label": "separate retained original local decoder function",
+      "offset": 5016,
+      "before": "original_indented_definitions_including_local_pairs=72",
+      "after": "original_indented_definitions_including_local_pairs=75"
+    },
+    {
+      "label": "separate current local decoder function",
+      "offset": 5080,
+      "before": "current_indented_definitions_including_local_pairs=75",
+      "after": "current_indented_definitions_including_local_pairs=78"
+    },
+    {
+      "label": "exact two complete new Tensor methods",
+      "offset": 5382,
+      "before": "    c.need(tensor[(\"div\", 0)] ==\n               'def sub(self, other):\\n        \"\"\"Subtract Tensor operands through the native F32 broadcast operation.\"\"\"\\n        return self._live()._sub(self, other)'\n           and tensor[(\"__truediv__\", 0)] ==\n               \"def __sub__(self, other):\\n        if not isinstance(other, Tensor):\\n            return NotImplemented\\n        return self.sub(other)\",\n           \"two ordinary Tensor methods preserve Python dispatch and original live boundary\")\n",
+      "after": "    c.need(tensor[(\"div\", 0)] == \"def div(self, other):\\n        \\\"\\\"\\\"Divide Tensor operands through the native F32 broadcast operation.\\\"\\\"\\\"\\n        return self._live()._div(self, other)\"\n           and tensor[(\"__truediv__\", 0)] == \"def __truediv__(self, other):\\n        if not isinstance(other, Tensor):\\n            return NotImplemented\\n        return self.div(other)\",\n           \"two ordinary Tensor methods preserve Python dispatch and original live boundary\")\n"
+    },
+    {
+      "label": "exact entire private Runtime Div method",
+      "offset": 5856,
+      "before": "    expected_method = \"\"\"def _sub(self, left, right):\n        with self._lock:\n            self._check_open()\n            self._drain_locked()\n            self._require_tensor(left)\n            self._require_tensor(right)\n            record, = self._exchange_locked([(2, 2, left._handle, right._handle)])\n            result = self._adopt_locked(record)\n            try:\n                self._metadata_locked(result)\n                return result\n            except BaseException as primary:\n                try:\n                    result.close()\n                except BaseException as cleanup:\n                    primary.add_note(\"sub metadata failure cleanup: \" + type(cleanup).__name__ + \": \" + str(cleanup))\n                raise\"\"\"\n",
+      "after": "    expected_method = \"\"\"def _div(self, left, right):\n        with self._lock:\n            self._check_open()\n            self._drain_locked()\n            self._require_tensor(left)\n            self._require_tensor(right)\n            record, = self._exchange_locked([(2, 4, left._handle, right._handle)])\n            result = self._adopt_locked(record)\n            try:\n                self._metadata_locked(result)\n                return result\n            except BaseException as primary:\n                try:\n                    result.close()\n                except BaseException as cleanup:\n                    primary.add_note(\"div metadata failure cleanup: \" + type(cleanup).__name__ + \": \" + str(cleanup))\n                raise\"\"\"\n"
+    },
+    {
+      "label": "whole exact source profile fields and nonfinite HOLD",
+      "offset": 6807,
+      "before": "    expected_spec[\"domain\"][\"div\"] = \\\n        \"public2 operation2; same-Owner F32 Tensor operands with native trailing-dimension broadcasting\"\n    expected_spec[\"autograd_contract\"][\"ordinary_operations\"].append(\"div\")\n    expected_spec[\"autograd_contract\"][\"created_node_operations\"].append(2)\n    expected_spec[\"autograd_contract\"][\"metadata_dtype_origin\"] = \\\n        \"F32-closed creation/add/sum/mul/relu/matmul/neg/abs/sub/gradient domain, fixed by this source-owned profile; public13 itself has no dtype or graph-kind field\"\n    expected_extension = c.decode(r'''{\n  \"schema\": \"heptatorch.public.tensor-main3908.division-spec.v1\",\n  \"source_only\": true,\n  \"public_methods\": [\n    \"Tensor.sub\",\n    \"Tensor.__sub__\"\n  ],\n  \"request\": [\n    2,\n    2\n  ],\n  \"created_graph_kind\": 2,\n  \"operands\": \"two live Tensor objects in the same Runtime; no Python scalar, alpha, reverse-scalar, or numeric fallback\",\n  \"forward_dispatch\": \"binary -> f64binaryad_previous_binary -> f64inplacead_previous_binary -> halfscalar2975_previous_binary -> public_f64_binary -> half_mul_previous_binary -> f64_previous_binary -> scalar_binary -> subf\",\n  \"backward_dispatch\": \"partial_apply_node_gradient -> back_binary -> scalar_previous_back_binary -> incoming_gadd_first / incoming_gadd_second\",\n  \"left_gradient\": \"unchanged upstream contribution, reduced by original trailing broadcast indices\",\n  \"right_gradient\": \"negf sign-bit inversion of upstream contribution, reduced by original trailing broadcast indices\",\n  \"shape\": \"native bshape/bindex with ranks zero through four; no host shape or derivative calculation\",\n  \"dtype\": \"F32\",\n  \"ranks\": [\n    0,\n    1,\n    2,\n    3,\n    4\n  ],\n  \"first_order_only\": true,\n  \"forward_zero_rule\": \"subf(a,b) calls addf(a,b xor 0x80000000); native addf determines both-zero and exact-cancellation signs\",\n  \"initial_gradient_zero_rule\": \"original incoming_gadd writes the first contribution directly when its presence byte is zero; no forced addition to positive zero\",\n  \"signed_zero_comparison_unchanged\": true,\n  \"existing_methods_unchanged\": true,\n  \"existing_grad_cache_unchanged\": true,\n  \"sub_results_not_matmul_operands\": true,\n  \"sub_results_not_new_retain_grad_targets\": true,\n  \"new_owner_or_session_implementation\": false,\n  \"Python_gradient_math\": false,\n  \"actual_native_executed\": false,\n  \"actual_reference_executed\": false,\n  \"actual_lifecycle_qualified\": false\n}'''.encode(\"ascii\"))\n    expected_spec[\"division_extension\"] = expected_extension\n",
+      "after": "    expected_spec[\"domain\"][\"div\"] = \"public2 operation4; same-Owner F32 Tensor operands with native trailing-dimension broadcasting\"\n    expected_spec[\"autograd_contract\"][\"ordinary_operations\"].append(\"div\")\n    expected_spec[\"autograd_contract\"][\"created_node_operations\"].append(4)\n    expected_spec[\"autograd_contract\"][\"metadata_dtype_origin\"] = \"F32-closed creation/add/sum/mul/relu/matmul/neg/abs/sub/div/gradient domain, fixed by this source-owned profile; public13 itself has no dtype or graph-kind field\"\n    expected_extension = c.decode(r'''{\n  \"schema\": \"heptatorch.public.tensor-main3908.division-spec.v1\",\n  \"source_only\": true,\n  \"public_methods\": [\n    \"Tensor.div\",\n    \"Tensor.__truediv__\"\n  ],\n  \"request\": [\n    2,\n    4\n  ],\n  \"created_graph_kind\": 4,\n  \"operands\": \"two live Tensor objects in the same Runtime; no scalar, rounding_mode, reverse-scalar or Python numeric fallback\",\n  \"forward_dispatch\": \"binary -> f64binaryad_previous_binary -> f64inplacead_previous_binary -> halfscalar2975_previous_binary -> public_f64_binary -> half_mul_previous_binary -> f64_previous_binary -> scalar_binary -> divf -> packf / shrjam\",\n  \"backward_dispatch\": \"partial_apply_node_gradient -> back_binary -> scalar_previous_back_binary -> incoming_gadd_first / incoming_gadd_second\",\n  \"left_gradient\": \"divf(upstream,right), reduced by the original bindex\",\n  \"right_gradient\": \"negf(mulf(upstream,divf(divf(left,right),right))), in this exact native operation order, reduced by the original bindex\",\n  \"shape\": \"native bshape/bindex, ranks zero through four; no host shape or derivative calculation\",\n  \"dtype\": \"F32\",\n  \"ranks\": [\n    0,\n    1,\n    2,\n    3,\n    4\n  ],\n  \"first_order_only\": true,\n  \"saved_input\": \"kind4 saves left when right requires grad and right when either input requires grad; original Saved Storage/Version and binary_saved_bind parent node references\",\n  \"release\": \"original release_backward_saved and dtype_mask_release -> binary_saved_release; public handle release does not replace private Saved ownership\",\n  \"forward_zero_rule\": \"divf uses operand sign xor for finite zero, underflow, division by signed zero and infinity branches; zero/zero and infinity/infinity produce canonical 0x7fc00000\",\n  \"nonfinite_rule\": \"original valid_f32 does not reject nonfinite words; divf canonicalizes all NaN operands to 0x7fc00000 and emits signed infinity/zero on its explicit branches\",\n  \"nonfinite_runtime_or_Torch_equivalence_qualified\": false,\n  \"rounding\": \"original integer quotient with sticky remainder and packf nearest-even; no host arithmetic in production\",\n  \"initial_gradient_zero_rule\": \"original incoming_gadd stores the first contribution verbatim and adds subsequent contributions with addf\",\n  \"signed_zero_comparison_unchanged\": true,\n  \"existing_methods_unchanged\": true,\n  \"existing_grad_cache_unchanged\": true,\n  \"div_results_not_matmul_operands\": true,\n  \"div_results_not_new_retain_grad_targets\": true,\n  \"new_owner_or_session_implementation\": false,\n  \"Python_gradient_math\": false,\n  \"actual_native_executed\": false,\n  \"actual_reference_executed\": false,\n  \"actual_lifecycle_qualified\": false\n}'''.encode(\"ascii\"))\n    expected_spec[\"division_extension\"] = expected_extension\n"
+    },
+    {
+      "label": "whole original fixture population",
+      "offset": 10946,
+      "before": "len(parent_fixture[\"cases\"]) == 48 and len(parent_fixture[\"host_rejections\"]) == 20",
+      "after": "len(parent_fixture[\"cases\"]) == 56 and len(parent_fixture[\"host_rejections\"]) == 26"
+    },
+    {
+      "label": "old56 cases",
+      "offset": 11045,
+      "before": "fixture[\"cases\"][:48]",
+      "after": "fixture[\"cases\"][:56]"
+    },
+    {
+      "label": "old26 host boundaries",
+      "offset": 11109,
+      "before": "fixture[\"host_rejections\"][:20]",
+      "after": "fixture[\"host_rejections\"][:26]"
+    },
+    {
+      "label": "whole new fixture population",
+      "offset": 11414,
+      "before": "len(fixture[\"cases\"]) == 56 and len(fixture[\"host_rejections\"]) == 26",
+      "after": "len(fixture[\"cases\"]) == 64 and len(fixture[\"host_rejections\"]) == 32"
+    },
+    {
+      "label": "six exact new hosts",
+      "offset": 11499,
+      "before": "fixture[\"host_rejections\"][20:]",
+      "after": "fixture[\"host_rejections\"][26:]"
+    },
+    {
+      "label": "original case label",
+      "offset": 11697,
+      "before": "all48 original cases",
+      "after": "all56 original cases"
+    },
+    {
+      "label": "complete actual source census",
+      "offset": 12771,
+      "before": "dict(cases=56, actions=734, captures=402, host_rejections=26,\n                   native_refusals=7, new_cases=8, new_actions=126, new_captures=68, grad_actions=138)",
+      "after": "dict(cases=64, actions=859, captures=468, host_rejections=32,\n                   native_refusals=8, new_cases=8, new_actions=125, new_captures=66, grad_actions=163)"
+    },
+    {
+      "label": "original seven prefix plus Div refusal",
+      "offset": 13100,
+      "before": "== [5, 2, 5, 2, 2, 10, 2]",
+      "after": "== [5, 2, 5, 2, 2, 10, 2, 2]"
+    },
+    {
+      "label": "full HIA source command",
+      "offset": 14029,
+      "before": "hia[\"request\"] == [2, 2]",
+      "after": "hia[\"request\"] == [2, 4]"
+    },
+    {
+      "label": "full HIA source kind",
+      "offset": 14069,
+      "before": "hia[\"created_kind\"] == 2",
+      "after": "hia[\"created_kind\"] == 4"
+    },
+    {
+      "label": "new eight case boundary 0",
+      "offset": 11619,
+      "before": "fixture[\"cases\"][48:]",
+      "after": "fixture[\"cases\"][56:]"
+    },
+    {
+      "label": "new eight case boundary 1",
+      "offset": 12133,
+      "before": "fixture[\"cases\"][48:]",
+      "after": "fixture[\"cases\"][56:]"
+    },
+    {
+      "label": "new fixed Div refusal 0",
+      "offset": 13515,
+      "before": "\"sub_refusal\"",
+      "after": "\"div_refusal\""
+    },
+    {
+      "label": "new fixed Div refusal 1",
+      "offset": 13719,
+      "before": "\"sub_refusal\"",
+      "after": "\"div_refusal\""
+    },
+    {
+      "label": "all complete typed definitions 0",
+      "offset": 14386,
+      "before": "== 180",
+      "after": "== 219"
+    },
+    {
+      "label": "all complete typed definitions 1",
+      "offset": 18004,
+      "before": "== 180",
+      "after": "== 219"
+    },
+    {
+      "label": "all complete source modules 0",
+      "offset": 14445,
+      "before": "== 34",
+      "after": "== 39"
+    },
+    {
+      "label": "all complete source modules 1",
+      "offset": 15945,
+      "before": "== 34",
+      "after": "== 39"
+    },
+    {
+      "label": "whole module label 0",
+      "offset": 15964,
+      "before": "all34",
+      "after": "all39"
+    },
+    {
+      "label": "whole body label 0",
+      "offset": 18013,
+      "before": "all180",
+      "after": "all219"
+    },
+    {
+      "label": "final actual forward kernel 0",
+      "offset": 20568,
+      "before": "\"subf\"",
+      "after": "\"divf\""
+    },
+    {
+      "label": "final actual forward kernel 1",
+      "offset": 22053,
+      "before": "\"subf\"",
+      "after": "\"divf\""
+    },
+    {
+      "label": "final actual forward kernel 2",
+      "offset": 22441,
+      "before": "\"subf\"",
+      "after": "\"divf\""
+    },
+    {
+      "label": "final actual forward kernel 3",
+      "offset": 22536,
+      "before": "\"subf\"",
+      "after": "\"divf\""
+    },
+    {
+      "label": "final actual forward kernel 4",
+      "offset": 22617,
+      "before": "\"subf\"",
+      "after": "\"divf\""
+    },
+    {
+      "label": "all actual Div arithmetic, saved ownership and source selector predicates",
+      "offset": 21691,
+      "before": "    required = [\n        (\"softmin_protocol_previous_command\", \"binary\"),\n        (\"scalar_previous_back_binary\", \"incoming_gadd_first\"),\n        (\"scalar_previous_back_binary\", \"incoming_gadd_second\"),\n        (\"scalar_previous_back_binary\", \"negf\"),\n        (\"incoming_gadd_first\", \"incoming_gadd\"),\n        (\"incoming_gadd_second\", \"incoming_gadd\"),\n        (\"divf\", \"addf\"), (\"record_body\", \"node_retain\"),\n        (\"record_body\", \"saved_create\"), (\"node_release\", \"gradient_gc_enqueue\")]\n    for caller, callee in required:\n        c.need(callee in bodies[caller][\"callees\"], \"native arithmetic or ownership edge\")\n    c.need('v12:u64 = const() {\"value\":2}' in bodies[\"scalar_binary\"][\"body\"]\n           and 'v20:u64 = call(v15,v16) {\"function\":\"divf\"}' in bodies[\"scalar_binary\"][\"body\"]\n           and 'v3:u64 = bit.xor(v1,v2)' in bodies[\"divf\"][\"body\"]\n           and 'v2:u64 = const() {\"value\":2147483648}' in bodies[\"divf\"][\"body\"]\n           and 'v225:u64 = const() {\"value\":2}' in bodies[\"scalar_previous_back_binary\"][\"body\"]\n           and 'v255:u64 = call(v239) {\"function\":\"negf\"}' in bodies[\"scalar_previous_back_binary\"][\"body\"]\n           and 'v169:u64 = call(v144,v152,v148) {\"function\":\"put4\"}' in bodies[\"incoming_gadd\"][\"body\"]\n           and 'v181:u64 = call(v180,v174) {\"function\":\"addf\"}' in bodies[\"incoming_gadd\"][\"body\"],\n           \"operation2 is division; right gradient flips sign and first incoming write keeps bits\")\n",
+      "after": "    required = [[\"scalar_binary\",\"divf\"],[\"scalar_previous_back_binary\",\"divf\"],[\"scalar_previous_back_binary\",\"mulf\"],[\"scalar_previous_back_binary\",\"negf\"],[\"scalar_previous_back_binary\",\"incoming_gadd_first\"],[\"scalar_previous_back_binary\",\"incoming_gadd_second\"],[\"incoming_gadd_first\",\"incoming_gadd\"],[\"incoming_gadd_second\",\"incoming_gadd\"],[\"divf\",\"packf\"],[\"packf\",\"shrjam\"],[\"record_body\",\"saved_create\"],[\"binary_saved_bind\",\"binary_saved_retain_one\"],[\"binary_saved_retain_one\",\"node_retain\"],[\"release_backward_saved\",\"dtype_mask_release\"],[\"dtype_mask_release\",\"binary_saved_release\"],[\"binary_saved_release\",\"node_release\"],[\"release_backward_saved_body\",\"saved_release\"]]\n    for caller, callee in required:\n        c.need(callee in bodies[caller][\"callees\"], \"complete original Div arithmetic/Saved ownership edge\")\n    for key in (\"division_kernel\", \"saved_create\", \"saved_parent\", \"saved_release\", \"saved_storage\", \"backward_controller\"):\n        for caller, callee in zip(routes[key], routes[key][1:]):\n            c.need(caller in bodies and callee in bodies and callee in bodies[caller][\"callees\"],\n                   \"complete additional Div source route: \" + caller + \" -> \" + callee)\n    c.need('v30:u64 = call(v27,v28) {\"function\":\"divf\"}' in bodies[\"scalar_binary\"][\"body\"]\n           and 'v168:u64 = call(v151,v167) {\"function\":\"divf\"}' in bodies[\"scalar_previous_back_binary\"][\"body\"]\n           and \"  v348:u64 = call(v346,v347) {\\\"function\\\":\\\"divf\\\"}\\n  v349:u64 = call(v348,v347) {\\\"function\\\":\\\"divf\\\"}\\n  v350:u64 = call(v330,v349) {\\\"function\\\":\\\"mulf\\\"}\\n  v351:u64 = call(v350) {\\\"function\\\":\\\"negf\\\"}\" in bodies[\"scalar_previous_back_binary\"][\"body\"],\n           \"public2/4 forward and exact two-division right derivative rounding order\")\n    c.need(\"block b26(v245:mutbuf,v246:u64,v247:u64,v248:u64,v249:u64,v250:u64,v251:u64,v252:u64,v253:u64,v254:u64,v255:u64)\\n  v256:u64 = const() {\\\"value\\\":4}\\n  v257:bool = compare.eq(v247,v256)\\n  branch v257 b27(v245,v246,v247,v248,v249,v250,v251,v252,v255) b29(v245,v246,v247,v248,v249,v250,v251,v252,v253,v254,v255)\\nblock b27(v258:mutbuf,v259:u64,v260:u64,v261:u64,v262:u64,v263:u64,v264:u64,v265:u64,v268:u64)\\n  v280:u64 = bit.or(v264,v265)\\n  jump b29(v258,v259,v260,v261,v262,v263,v264,v265,v265,v280,v268)\\n\" in bodies[\"record_body\"][\"body\"]\n           and \"block b4(v29:mutbuf,v30:u64,v31:u64,v32:u64)\\n  v35:u64 = const() {\\\"value\\\":0}\\n  v36:bool = compare.eq(v31,v35)\\n  branch v36 b5(v29,v30) b6(v29,v30,v32)\\nblock b5(v37:mutbuf,v38:u64)\\n  v45:u64 = const() {\\\"value\\\":80}\\n  v46:u64 = int.add.wrap(v38,v45)\\n  v47:u64 = call(v37,v46) {\\\"function\\\":\\\"getw\\\"}\\n  ret(v47)\\nblock b6(v41:mutbuf,v42:u64,v44:u64)\\n  v48:u64 = const() {\\\"value\\\":4}\\n  v49:bool = compare.eq(v44,v48)\\n  branch v49 b7(v41,v42) b8(v41,v42)\\nblock b7(v50:mutbuf,v51:u64)\\n  v58:u64 = const() {\\\"value\\\":72}\\n  v59:u64 = int.add.wrap(v51,v58)\\n  v60:u64 = call(v50,v59) {\\\"function\\\":\\\"getw\\\"}\\n  v61:u64 = const() {\\\"value\\\":80}\\n  v62:u64 = int.add.wrap(v51,v61)\\n  v63:u64 = call(v50,v62) {\\\"function\\\":\\\"getw\\\"}\\n  v64:u64 = bit.or(v60,v63)\\n  ret(v64)\\nblock b8(v54:mutbuf,v55:u64)\\n  v65:u64 = const() {\\\"value\\\":72}\\n  v66:u64 = int.add.wrap(v55,v65)\\n  v67:u64 = call(v54,v66) {\\\"function\\\":\\\"getw\\\"}\\n  ret(v67)\\n\" in bodies[\"binary_saved_needed\"][\"body\"],\n           \"kind4 saves left only for right grad and right for either grad; original Saved metadata\")\n    c.need('v169:u64 = call(v144,v152,v148) {\"function\":\"put4\"}' in bodies[\"incoming_gadd\"][\"body\"]\n           and 'v181:u64 = call(v180,v174) {\"function\":\"addf\"}' in bodies[\"incoming_gadd\"][\"body\"]\n           and 'v8:u64 = const() {\"value\":25}' in bodies[\"main3692dag_ranknf32dag_selected\"][\"body\"]\n           and all(name in bodies for name in (\"halfclone2806_selected\", \"halfmmad2962_selected\",\n               \"unifiedhalf2876_selected\", \"ranknf64suffix_chain\", \"ranknf64prefix_previous_ranknf64suffix_chain\",\n               \"ranknf64prefix_chain\", \"ranknf64suffix_local\", \"dtype_backward_admit\")),\n           \"verbatim initial gradient words and original complete canonical/selector source boundaries\")\n    c.need('v5:u64 = bit.xor(v3,v4)' in bodies[\"divf\"][\"body\"]\n           and 'v25:u64 = const() {\"value\":2143289344}' in bodies[\"divf\"][\"body\"]\n           and 'v59:bool = compare.eq(v54,v57)' in bodies[\"packf\"][\"body\"]\n           and hia[\"scope\"][\"nonfinite_runtime_equivalence\"] is False\n           and extension[\"nonfinite_runtime_or_Torch_equivalence_qualified\"] is False,\n           \"whole original zero/NaN/nearest-even implementation retained; nonfinite actual equivalence HOLD\")\n"
+    },
+    {
+      "label": "admission old and added cases",
+      "offset": 26801,
+      "before": "original_cases=48, appended_cases=8",
+      "after": "original_cases=56, appended_cases=8"
+    },
+    {
+      "label": "complete source admission census",
+      "offset": 26920,
+      "before": "complete_HIA_bodies=180, complete_module_bindings=34",
+      "after": "complete_HIA_bodies=219, complete_module_bindings=39"
+    },
+    {
+      "label": "nonfinite actual qualification remains false",
+      "offset": 27084,
+      "before": "Torch_executed=False, numeric_qualified=False,",
+      "after": "Torch_executed=False, numeric_qualified=False, nonfinite_runtime_or_Torch_equivalence_qualified=False,"
+    }
+  ],
+  "complete_source_checks": [
+    {
+      "label": "explicit repeated guard edit name division layer",
+      "pass": true
+    },
+    {
+      "label": "explicit repeated guard edit new extension file",
+      "pass": true
+    },
+    {
+      "label": "explicit repeated guard edit division extension schema",
+      "pass": true
+    },
+    {
+      "label": "explicit repeated guard edit division admission schema",
+      "pass": true
+    },
+    {
+      "label": "explicit repeated guard edit whole parent identity field",
+      "pass": true
+    },
+    {
+      "label": "explicit repeated guard edit fixed complete Sub parent",
+      "pass": true
+    },
+    {
+      "label": "explicit repeated guard edit source beforeimage layer",
+      "pass": true
+    },
+    {
+      "label": "explicit repeated guard edit method names",
+      "pass": true
+    },
+    {
+      "label": "explicit repeated guard edit operator name",
+      "pass": true
+    },
+    {
+      "label": "explicit repeated guard edit private method lookup",
+      "pass": true
+    },
+    {
+      "label": "explicit repeated guard edit unchanged lifecycle domain",
+      "pass": true
+    },
+    {
+      "label": "explicit repeated guard edit native request",
+      "pass": true
+    },
+    {
+      "label": "explicit repeated guard edit native graph kind",
+      "pass": true
+    },
+    {
+      "label": "explicit repeated guard edit source label",
+      "pass": true
+    },
+    {
+      "label": "one exact guard edit retain all74 original ClassDef.body methods",
+      "pass": true
+    },
+    {
+      "label": "one exact guard edit honest original class method label",
+      "pass": true
+    },
+    {
+      "label": "one exact guard edit actual current class method population",
+      "pass": true
+    },
+    {
+      "label": "one exact guard edit actual current class method total",
+      "pass": true
+    },
+    {
+      "label": "one exact guard edit separate retained original local decoder function",
+      "pass": true
+    },
+    {
+      "label": "one exact guard edit separate current local decoder function",
+      "pass": true
+    },
+    {
+      "label": "whole two-method expectation block",
+      "pass": true
+    },
+    {
+      "label": "complete candidate method div",
+      "pass": true
+    },
+    {
+      "label": "complete candidate method __truediv__",
+      "pass": true
+    },
+    {
+      "label": "one exact guard edit exact two complete new Tensor methods",
+      "pass": true
+    },
+    {
+      "label": "whole private method expectation",
+      "pass": true
+    },
+    {
+      "label": "complete candidate method _div",
+      "pass": true
+    },
+    {
+      "label": "one exact guard edit exact entire private Runtime Div method",
+      "pass": true
+    },
+    {
+      "label": "complete source-owned profile delta block",
+      "pass": true
+    },
+    {
+      "label": "one exact guard edit whole exact source profile fields and nonfinite HOLD",
+      "pass": true
+    },
+    {
+      "label": "one exact guard edit whole original fixture population",
+      "pass": true
+    },
+    {
+      "label": "one exact guard edit old56 cases",
+      "pass": true
+    },
+    {
+      "label": "one exact guard edit old26 host boundaries",
+      "pass": true
+    },
+    {
+      "label": "one exact guard edit whole new fixture population",
+      "pass": true
+    },
+    {
+      "label": "one exact guard edit six exact new hosts",
+      "pass": true
+    },
+    {
+      "label": "one exact guard edit original case label",
+      "pass": true
+    },
+    {
+      "label": "one exact guard edit complete actual source census",
+      "pass": true
+    },
+    {
+      "label": "one exact guard edit original seven prefix plus Div refusal",
+      "pass": true
+    },
+    {
+      "label": "one exact guard edit full HIA source command",
+      "pass": true
+    },
+    {
+      "label": "one exact guard edit full HIA source kind",
+      "pass": true
+    },
+    {
+      "label": "explicit repeated guard edit new eight case boundary",
+      "pass": true
+    },
+    {
+      "label": "explicit repeated guard edit new fixed Div refusal",
+      "pass": true
+    },
+    {
+      "label": "explicit repeated guard edit all complete typed definitions",
+      "pass": true
+    },
+    {
+      "label": "explicit repeated guard edit all complete source modules",
+      "pass": true
+    },
+    {
+      "label": "explicit repeated guard edit whole module label",
+      "pass": true
+    },
+    {
+      "label": "explicit repeated guard edit whole body label",
+      "pass": true
+    },
+    {
+      "label": "explicit repeated guard edit final actual forward kernel",
+      "pass": true
+    },
+    {
+      "label": "entire old operation-specific source predicate block",
+      "pass": true
+    },
+    {
+      "label": "one exact guard edit all actual Div arithmetic, saved ownership and source selector predicates",
+      "pass": true
+    },
+    {
+      "label": "one exact guard edit admission old and added cases",
+      "pass": true
+    },
+    {
+      "label": "one exact guard edit complete source admission census",
+      "pass": true
+    },
+    {
+      "label": "one exact guard edit nonfinite actual qualification remains false",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse nonfinite actual qualification remains false",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse complete source admission census",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse admission old and added cases",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse all actual Div arithmetic, saved ownership and source selector predicates",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse final actual forward kernel 4",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse final actual forward kernel 3",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse final actual forward kernel 2",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse final actual forward kernel 1",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse final actual forward kernel 0",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse whole body label 0",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse whole module label 0",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse all complete source modules 1",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse all complete source modules 0",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse all complete typed definitions 1",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse all complete typed definitions 0",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse new fixed Div refusal 1",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse new fixed Div refusal 0",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse new eight case boundary 1",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse new eight case boundary 0",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse full HIA source kind",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse full HIA source command",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse original seven prefix plus Div refusal",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse complete actual source census",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse original case label",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse six exact new hosts",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse whole new fixture population",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse old26 host boundaries",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse old56 cases",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse whole original fixture population",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse whole exact source profile fields and nonfinite HOLD",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse exact entire private Runtime Div method",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse exact two complete new Tensor methods",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse separate current local decoder function",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse separate retained original local decoder function",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse actual current class method total",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse actual current class method population",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse honest original class method label",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse retain all74 original ClassDef.body methods",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse source label 0",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse native graph kind 0",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse native request 0",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse unchanged lifecycle domain 1",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse unchanged lifecycle domain 0",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse private method lookup 1",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse private method lookup 0",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse operator name 2",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse operator name 1",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse operator name 0",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse method names 5",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse method names 4",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse method names 3",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse method names 2",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse method names 1",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse method names 0",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse source beforeimage layer 2",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse source beforeimage layer 1",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse source beforeimage layer 0",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse fixed complete Sub parent 0",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse whole parent identity field 0",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse division admission schema 1",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse division admission schema 0",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse division extension schema 0",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse new extension file 0",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse name division layer 7",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse name division layer 6",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse name division layer 5",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse name division layer 4",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse name division layer 3",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse name division layer 2",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse name division layer 1",
+      "pass": true
+    },
+    {
+      "label": "complete guard inverse name division layer 0",
+      "pass": true
+    },
+    {
+      "label": "entire original Sub guard recovered",
+      "pass": true
+    },
+    {
+      "label": "final distinct Division source interface",
+      "pass": true
+    }
+  ],
+  "complete_before_identity": {
+    "bytes": 24119,
+    "sha256": "f7271a890bf42be6de4b17abc65d9724255e24410b36b704ae1719b72f43a473"
+  },
+  "complete_after_identity": {
+    "bytes": 28072,
+    "sha256": "2799a83cdf998caa2976aed4f91977b4962e43df02cbfc85367701598c380246"
+  },
+  "scope": {
+    "source_only": true,
+    "native_executed": false,
+    "Torch_executed": false,
+    "CPython_executed": false,
+    "original_Sub_guard_unmodified_as_production_here": true
+  }
+}

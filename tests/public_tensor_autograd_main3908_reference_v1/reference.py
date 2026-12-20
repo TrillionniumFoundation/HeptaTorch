@@ -15,7 +15,7 @@ import warnings
 HERE = Path(__file__).resolve().parent
 _path = HERE / "common.py"
 _raw = _path.read_bytes()
-if hashlib.sha256(_raw).hexdigest() != "1484901a5de73a1ba56541e341a7064aee66bacbc4b7c2c9b3b577889b02ea57":
+if hashlib.sha256(_raw).hexdigest() != "b1355f6409c3783a23432a1005dc109ae8ca160a3ac275b45dec2ab4ab9aac42":
     raise ValueError("complete source-owned reference helper")
 _spec = importlib.util.spec_from_file_location("public_autograd_reference_common", _path)
 C = importlib.util.module_from_spec(_spec)
@@ -243,6 +243,12 @@ def main():
                          if action["method"] == "operator"
                          else objects[action["left"]].sub(objects[action["right"]]))
                 objects[action["id"]] = value
+            elif op == "div":
+                C.need(action["method"] in ("operator", "method"), "fixed reference div interface")
+                value = (objects[action["left"]] / objects[action["right"]]
+                         if action["method"] == "operator"
+                         else objects[action["left"]].div(objects[action["right"]]))
+                objects[action["id"]] = value
             elif op == "mul":
                 C.need(action["method"] in ("operator", "method"), "fixed reference mul interface")
                 value = (objects[action["left"]] * objects[action["right"]]
@@ -273,6 +279,21 @@ def main():
                     event["actual_exception"] = dict(type=type(error).__name__, message=str(error))
                 else:
                     raise ValueError("incompatible reference subtraction unexpectedly succeeded")
+                after = leaf_bindings(objects)
+                C.need(before == after, "shape refusal preserves every complete reference leaf binding")
+                event.update(complete_leaf_bindings_before=before, complete_leaf_bindings_after=after,
+                             complete_leaf_bindings_equal=True)
+            elif op == "div_refusal":
+                C.need(action["torch_exception"] == "RuntimeError" and action["native_status"] == 2,
+                       "the fixed divide shape boundary")
+                before = leaf_bindings(objects)
+                try:
+                    objects[action["left"]].div(objects[action["right"]])
+                except BaseException as error:
+                    C.need(type(error).__name__ == "RuntimeError", "original Torch shape refusal class")
+                    event["actual_exception"] = dict(type=type(error).__name__, message=str(error))
+                else:
+                    raise ValueError("incompatible reference division unexpectedly succeeded")
                 after = leaf_bindings(objects)
                 C.need(before == after, "shape refusal preserves every complete reference leaf binding")
                 event.update(complete_leaf_bindings_before=before, complete_leaf_bindings_after=after,
@@ -434,8 +455,8 @@ def main():
             held_gradient_survives_parent_release=True, native_Owner_lifetime_not_inferred=True)
         exceptions = [event["actual_exception"] for row in report["cases"] for event in row["actions"]
                       if "actual_exception" in event]
-        C.need(len(report["cases"]) == 56 and sum(len(row["actions"]) for row in report["cases"]) == 734
-               and len(report["captures"]) == 402 and len(exceptions) == 7
+        C.need(len(report["cases"]) == 64 and sum(len(row["actions"]) for row in report["cases"]) == 859
+               and len(report["captures"]) == 468 and len(exceptions) == 8
                and all(row["type"] == "RuntimeError" for row in exceptions),
                "entire finite original autograd population")
         helper.finish_reference(state)
@@ -443,7 +464,7 @@ def main():
         report.update(status="PASS_FINITE_PUBLIC_AUTOGRAD_PINNED_REFERENCE",
             complete_official_wheel_after_numerical_program=True,
             complete_source_inputs=observed, complete_raw_inputs=reads.unchanged(),
-            complete_cases=56, complete_actions=734, complete_captures=402,
+            complete_cases=64, complete_actions=859, complete_captures=468,
             actual_semantic_refusals=exceptions)
     except BaseException as error:
         report["failure"] = dict(type=type(error).__name__, message=str(error), traceback=traceback.format_exc())

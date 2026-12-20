@@ -472,6 +472,13 @@ def review_trajectory(case, row, cursor, fixture, captures):
             cursor.query(handle, action["expected"], label + "/sub-metadata")
             roles[action["id"]] = tokens[action["id"]] = handle
             live.add(handle)
+        elif op == "div":
+            c.need(action["method"] in ("operator", "method"), "exact public division interface")
+            record = cursor.take((2, 4, roles[action["left"]], roles[action["right"]]), label)
+            handle = record["value"]
+            cursor.query(handle, action["expected"], label + "/div-metadata")
+            roles[action["id"]] = tokens[action["id"]] = handle
+            live.add(handle)
         elif op == "mul":
             c.need(action["method"] in ("operator", "method"), "exact public multiplication interface")
             record = cursor.take((2, 3, roles[action["left"]], roles[action["right"]]), label)
@@ -505,6 +512,21 @@ def review_trajectory(case, row, cursor, fixture, captures):
             cursor.take((2, 2, roles[action["left"]], roles[action["right"]]), label, status=2)
             c.need(event["native_refusal"]["status"] == 2
                    and event["native_refusal"]["opcodes"] == [2], "original subtraction error")
+            before, first = c.whole(event["Owner_before"]["complete_file"]["path"])
+            after, second = c.whole(event["Owner_after"]["complete_file"]["path"])
+            descriptor = event["Owner_before"]["descriptor"]
+            c.need(before == after and first == event["Owner_before"]["complete_file"]
+                   and second == event["Owner_after"]["complete_file"]
+                   and descriptor == event["Owner_after"]["descriptor"]
+                   and descriptor["length"] == len(before) and descriptor["live"] == 1
+                   and event["complete_Owner_equal"] is True,
+                   "independent complete shape-refusal Owner rollback")
+        elif op == "div_refusal":
+            c.need(action["native_status"] == 2 and action["complete_Owner_rollback"] is True,
+                   "only the fixed complete division refusal")
+            cursor.take((2, 4, roles[action["left"]], roles[action["right"]]), label, status=2)
+            c.need(event["native_refusal"]["status"] == 2
+                   and event["native_refusal"]["opcodes"] == [2], "original division error")
             before, first = c.whole(event["Owner_before"]["complete_file"]["path"])
             after, second = c.whole(event["Owner_after"]["complete_file"]["path"])
             descriptor = event["Owner_before"]["descriptor"]
@@ -766,7 +788,7 @@ def review_observation(contract, installed, directory, side):
     secondary.query(foreign, plain, "host/foreign-metadata")
     c.need(host[5]["native_frames_before"] == host[5]["native_frames_after"] == [primary.at, secondary.at],
            "a foreign Owner seed is rejected without a request to either native process")
-    c.need(len(host) == 26, "all original and appended host boundaries")
+    c.need(len(host) == 32, "all original and appended host boundaries")
     for row in host[6:9]:
         c.need(row["native_frames_before"] == row["native_frames_after"] == [primary.at],
                "new local mul/relu boundary sends no native request")
@@ -796,6 +818,13 @@ def review_observation(contract, installed, directory, side):
            "cross-Owner subtraction sends no request to either process")
     c.need(host[25]["native_frames_before"] == host[25]["native_frames_after"] == [primary.at],
            "closed subtraction operator sends no native request")
+    for row in host[26:30]:
+        c.need(row["native_frames_before"] == row["native_frames_after"] == [primary.at],
+               "local division type/closed boundaries send no native request")
+    c.need(host[30]["native_frames_before"] == host[30]["native_frames_after"] == [primary.at, secondary.at],
+           "cross-Owner division sends no request to either process")
+    c.need(host[31]["native_frames_before"] == host[31]["native_frames_after"] == [primary.at],
+           "closed division operator sends no native request")
     secondary.take((41, foreign), "host/foreign-close")
     secondary.audit(report["secondary_audit"], "secondary", zero_indices)
     primary.take((41, x), "host/tracked-close")
@@ -835,15 +864,15 @@ def review_observation(contract, installed, directory, side):
         c.need(returned_report[key] is True, "original actual lifetime assertion: " + key)
     expected_raw_captures = [event["capture"] for row in report["cases"] for event in row["actions"] if "capture" in event]
     expected_raw_captures += returned_report["captures"]
-    c.need(report["captures"] == expected_raw_captures and len(captures) == len(expected_raw_captures) == 402,
-           "all 402 whole observations, including every original capture")
+    c.need(report["captures"] == expected_raw_captures and len(captures) == len(expected_raw_captures) == 468,
+           "all 468 whole observations, including every original capture")
     for session, cursor in zip(sessions, cursors):
         session["complete_frame_meanings"] = cursor.done()
     c.need(all(row["complete_gradient_acquire_balances"] == [] for row in sessions),
            "all admitted low-rank getters are canonical and have exactly zero acquired-reference balances")
     wanted_refusals = [action["native_status"] for case in fixture["cases"] for action in case["actions"]
                        if "native_status" in action]
-    c.need([row["status"] for row in sessions[0]["complete_native_refusals"]] == wanted_refusals == [5, 2, 5, 2, 2, 10, 2]
+    c.need([row["status"] for row in sessions[0]["complete_native_refusals"]] == wanted_refusals == [5, 2, 5, 2, 2, 10, 2, 2]
            and sessions[1]["complete_native_refusals"] == sessions[2]["complete_native_refusals"] == [],
            "every original refusal plus exact wrong-seed and legacy-inline-freed boundaries")
     return dict(status="PASS_FINITE_PUBLIC_TENSOR_AUTOGRAD_COMPLETE_NATIVE_READBACK",
@@ -854,7 +883,7 @@ def review_observation(contract, installed, directory, side):
         complete_host_rejections=host, complete_returned_lifetime=returned_report,
         complete_non_native_ownership_controls=controls,
         actual_math_cases=len(cases), actual_fixture_actions=sum(len(case["actions"]) for case in fixture["cases"]),
-        actual_public_observations=len(captures), actual_native_sessions=3, actual_native_refusals=7,
+        actual_public_observations=len(captures), actual_native_sessions=3, actual_native_refusals=8,
         native_executed=False, Torch_executed=False, Python_production_gradient_math=False,
         full_frontend_qualified=False, global_coverage_counts_changed=False)
 
@@ -922,8 +951,8 @@ def read(args):
     result = dict(schema="heptatorch.public.tensor-autograd-two-cold-readback.v1",
         status="PASS_FINITE_PUBLIC_TENSOR_AUTOGRAD_MAIN3908_SOURCE_OWNED_API",
         complete_original_producer=report_file, complete_two_cold_readback=complete,
-        native_sessions=6, actual_complete_math_cases=112, actual_fixture_actions=1468,
-        actual_native_refusals=14, actual_public_observations=804,
+        native_sessions=6, actual_complete_math_cases=128, actual_fixture_actions=1718,
+        actual_native_refusals=16, actual_public_observations=936,
         actual_owned_observer_processes=2, full_frontend_qualified=False,
         native_executed=False, Torch_executed=False, canonical_default_changed=False,
         global_coverage_counts_changed=False, complete_original_dtype_gate_required=True,

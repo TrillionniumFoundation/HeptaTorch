@@ -1,0 +1,76 @@
+name: Exact local gradient warning source controls
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-public-autograd-gradient-warning-source.yml
+      - tests/public_tensor_autograd_reference_v1/**
+      - tests/public_tensor_autograd_main3908_reference_v1/**
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        variant: [main3777, main3908]
+    steps:
+      - name: Check out both complete fixed reference source trees
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tests/public_tensor_autograd_reference_v1/
+            /tests/public_tensor_autograd_main3908_reference_v1/
+            /.github/workflows/hia-public-autograd-gradient-warning-source.yml
+      - name: Compile every source and exercise only the exact observer and reader warning boundary
+        env:
+          WARNING_VARIANT: ${{ matrix.variant }}
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, json, os, subprocess, sys
+          from pathlib import Path
+          variants = {"main3777":{"directory":"tests/public_tensor_autograd_reference_v1","pins":{"tests/public_tensor_autograd_reference_v1/reference.py":{"bytes":24729,"sha256":"b508149702b12e8a73c0e993eec0ef85807b9762195eda5d6d03b6b75d7bc518"},"tests/public_tensor_autograd_reference_v1/read.py":{"bytes":20616,"sha256":"549be1502d63fe698a58719469de9b41a118d4746b77b4a75ead3f7227eed8ae"},"tests/public_tensor_autograd_reference_v1/warning_controls.py":{"bytes":14030,"sha256":"a79a4bb4795db8023298ac47e2b95aceef9644002e471722c4cc740215fc4748"},"tests/public_tensor_autograd_reference_v1/source-contract.json":{"bytes":7054,"sha256":"570dfd796517233e6c15e03710fad0bac93ddc02367d74bb202a50394d710fe1"},"tests/public_tensor_autograd_reference_v1/common.py":{"bytes":4978,"sha256":"66f28c4abba0fc4749a05865605cced4e3e21b7496c3fa15abcf4786009f6ecc"},"tests/public_tensor_autograd_reference_v1/fixtures.json":{"bytes":189169,"sha256":"f2a8f7ed144b983e2e131581713b0c498e6e98efbd0e294ab751155f262a1d21"}}},"main3908":{"directory":"tests/public_tensor_autograd_main3908_reference_v1","pins":{"tests/public_tensor_autograd_main3908_reference_v1/reference.py":{"bytes":28232,"sha256":"423715a28e207e848d430ebaee79db2933761066ff691f72396aa3adc9b79759"},"tests/public_tensor_autograd_main3908_reference_v1/read.py":{"bytes":21830,"sha256":"aeccc298bd098dc7aa60bd8a730fd11a86d71b1cf87dcf71a2b73bda2a9ff3c3"},"tests/public_tensor_autograd_main3908_reference_v1/warning_controls.py":{"bytes":14030,"sha256":"a79a4bb4795db8023298ac47e2b95aceef9644002e471722c4cc740215fc4748"},"tests/public_tensor_autograd_main3908_reference_v1/source-contract.json":{"bytes":15211,"sha256":"0db21e33f1a3b0a82ddb8e741d0b78c6bfc12159e897238b1474c5db6bc01b99"},"tests/public_tensor_autograd_main3908_reference_v1/common.py":{"bytes":4978,"sha256":"b1355f6409c3783a23432a1005dc109ae8ca160a3ac275b45dec2ab4ab9aac42"},"tests/public_tensor_autograd_main3908_reference_v1/fixtures.json":{"bytes":341263,"sha256":"752400075582396161daad7f2ffedae734fa24fa2d7a3952cf10da079e4a9078"}}}}
+          variant = os.environ["WARNING_VARIANT"]
+          selected = variants[variant]
+          for name, expected in selected["pins"].items():
+              path = Path(name)
+              assert path.is_file() and not path.is_symlink(), name
+              raw = path.read_bytes()
+              assert dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest()) == expected, name
+              if name.endswith(".py"):
+                  ast.parse(raw, filename=str(path))
+                  compile(raw, str(path), "exec", dont_inherit=True, optimize=0)
+          print(json.dumps(dict(status="PASS_WHOLE_WARNING_CONTROL_SOURCE_PINS_ONLY",
+              variant=variant, complete_source_pins=selected["pins"],
+              native_executed=False, Torch_executed=False), sort_keys=True), flush=True)
+          output = Path(os.environ["RUNNER_TEMP"]) / "autograd-gradient-warning-source" / (variant + ".json")
+          subprocess.run([sys.executable, "-I", "-S", "-B",
+              selected["directory"] + "/warning_controls.py", "--output", str(output)], check=True)
+          PY
+      - name: Preserve the complete source control report and all unchanged failure evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-autograd-gradient-warning-source-${{ matrix.variant }}-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          include-hidden-files: true
+          path: |
+            ${{ runner.temp }}/autograd-gradient-warning-source
+            tests/public_tensor_autograd_reference_v1
+            tests/public_tensor_autograd_main3908_reference_v1
+            .github/workflows/hia-public-autograd-gradient-warning-source.yml
