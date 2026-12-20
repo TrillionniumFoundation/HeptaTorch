@@ -1,3 +1,0 @@
-# Joint3837 five frozen public matrices
-
-The full original 180 consumer sources, four fixed references, all numeric policies and all 88 boundary assertions remain unchanged. The native wrapper binds the actual complete3837 source, retained3633 projection and new paired image. The full admission result must remain byte-for-byte equivalent as parsed data before and after each live public observation. The previous complete source package is preserved under basis and counted whole-file inverse edits reconstruct every changed controller. The original source gate still runs in its own process. Original 1200-second child limits remain unchanged. No earlier native result qualifies this image.
