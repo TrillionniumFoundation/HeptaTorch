@@ -21,3 +21,6 @@ __all__ += [
 from . import optim
 __all__ += ["optim"]
 
+
+from . import nn
+__all__ += ["nn"]
