@@ -1,0 +1,1879 @@
+{
+  "complete_before_source": "function analyzeGitHubActionsQueue(input, rawByKey, U) {\n  const checks = [];\n  const need = (test, label, actual) => { checks.push({label, pass:!!test, actual}); if (!test) throw Error(label); };\n  const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);\n  const parsed = {}, sources = {}, evidence = [];\n  need(input.schema === \"heptatorch.actions.queue-diagnosis.input.v1\", \"fixed input schema\", input.schema);\n  need(input.repository === \"TrillionniumFoundation/HeptaTorch\", \"fixed repository\", input.repository);\n  const keys = new Set();\n  for (const row of input.complete_evidence) {\n    need(!keys.has(row.key), \"unique captured request \" + row.key, row.key); keys.add(row.key);\n    const raw = rawByKey[row.key];\n    need(typeof raw === \"string\", \"complete original raw \" + row.key, typeof raw);\n    need(same(U.identity(raw), {bytes:row.pin.bytes,sha256:row.pin.sha256}), \"complete bytes identity \" + row.key, U.identity(raw));\n    need(/^[0-9a-f]{40}$/.test(row.pin.blob), \"immutable Git locator \" + row.key, row.pin.blob);\n    evidence.push({key:row.key,kind:row.kind,url:row.url,blob:row.pin.blob,bytes:row.pin.bytes,sha256:row.pin.sha256});\n    if (row.kind === \"exact_workflow_source\") sources[row.id] = {raw,row};\n    else parsed[row.key] = JSON.parse(raw);\n  }\n  const runCandidates = {};\n  for (const [key,j] of Object.entries(parsed)) {\n    const rows = Array.isArray(j.workflow_runs) ? j.workflow_runs : (j.id && j.workflow_id ? [j] : []);\n    for (const r of rows) {\n      (runCandidates[r.id] ||= []).push({key,run:r});\n    }\n  }\n  const run = id => {\n    const c = runCandidates[id]; need(Array.isArray(c) && c.length>0, \"official complete run present \"+id, c?.length);\n    const direct = c.find(x=>x.key===\"run-\"+id+\"-v2\") || c.find(x=>x.key===\"run-\"+id) || c[0];\n    need(c.every(x=>x.run.head_sha===direct.run.head_sha), \"fixed head across captured snapshots \"+id, c.map(x=>({key:x.key,head:x.run.head_sha})));\n    return direct.run;\n  };\n  const jobRows = key => {\n    const j = parsed[key];\n    need(j && Array.isArray(j.jobs) && j.total_count===j.jobs.length, \"complete one-page jobs \"+key, {total_count:j?.total_count,rows:j?.jobs?.length});\n    need(new Set(j.jobs.map(x=>x.id)).size===j.jobs.length, \"unique jobs \"+key, j.jobs.length);\n    return j.jobs;\n  };\n  const unquote = x => {\n    x=x.trim();\n    if(x.startsWith('\"') && x.endsWith('\"')) return JSON.parse(x);\n    if(x.startsWith(\"'\") && x.endsWith(\"'\")) return x.slice(1,-1).replace(/''/g,\"'\");\n    return x;\n  };\n  function block(raw,key,indent) {\n    const lines=raw.split(\"\\n\"),prefix=\" \".repeat(indent)+key+\":\";\n    const at=lines.findIndex(x=>x.startsWith(prefix) && /^(?:\\s|$)/.test(x.slice(prefix.length)));\n    if(at<0) return null;\n    let end=at+1;\n    for(;end<lines.length;end++){\n      const x=lines[end]; if(!x.trim() || x.trimStart().startsWith(\"#\")) continue;\n      const n=x.length-x.trimStart().length; if(n<=indent) break;\n    }\n    return lines.slice(at,end).join(\"\\n\")+\"\\n\";\n  }\n  const scalar = (raw,key,indent) => {\n    const b=block(raw,key,indent); if(b===null) return null;\n    const first=b.split(\"\\n\")[0], tail=first.slice(indent+key.length+1).trim();\n    return tail ? unquote(tail) : null;\n  };\n  const controls={};\n  for(const [id,{raw,row}] of Object.entries(sources)){\n    const r=run(Number(id));\n    need(r.head_sha===row.head && r.path===row.path, \"exact workflow at official run head \"+id, {head:r.head_sha,path:r.path});\n    if(raw.trimStart().startsWith(\"{\")){\n      const j=JSON.parse(raw);\n      controls[id]={syntax:\"JSON workflow\",name:j.name,complete_top_level_concurrency:j.concurrency??null,\n        top_level_environment:j.environment??null,jobs:Object.entries(j.jobs).map(([name,v])=>({\n          key:name,name:v.name??null,runs_on:v[\"runs-on\"]??null,needs:v.needs??null,concurrency:v.concurrency??null,\n          environment:v.environment??null,timeout_minutes:v[\"timeout-minutes\"]??null,\n          strategy:v.strategy??null,if:v.if??null,steps:v.steps.length\n        })),source_identity:U.identity(raw),source_head:row.head,source_path:row.path};\n    } else {\n      const jb=block(raw,\"jobs\",0); need(jb!==null,\"literal top-level jobs \"+id,null);\n      const names=[...jb.matchAll(/^  ([A-Za-z0-9_-]+):\\s*$/gm)].map(x=>x[1]);\n      need(names.length>0,\"literal job keys \"+id,names);\n      const cb=block(raw,\"concurrency\",0);\n      controls[id]={syntax:\"YAML exact literal control fields (not an arbitrary YAML evaluator)\",name:scalar(raw,\"name\",0),\n        complete_top_level_concurrency:cb===null?null:{complete_source:cb,group:scalar(cb,\"group\",2),cancel_in_progress:scalar(cb,\"cancel-in-progress\",2)},\n        top_level_environment:block(raw,\"environment\",0),\n        jobs:names.map(name=>{const v=block(jb,name,2),strategy=block(v,\"strategy\",4);\n          return {key:name,name:scalar(v,\"name\",4),runs_on:scalar(v,\"runs-on\",4),\n            needs:scalar(v,\"needs\",4),complete_needs_block:block(v,\"needs\",4),\n            concurrency:block(v,\"concurrency\",4),environment:block(v,\"environment\",4),\n            timeout_minutes:scalar(v,\"timeout-minutes\",4),if:scalar(v,\"if\",4),\n            strategy:strategy===null?null:{complete_source:strategy,max_parallel:scalar(strategy,\"max-parallel\",6),fail_fast:scalar(strategy,\"fail-fast\",6)},\n            steps:(v.match(/^      - (?:name|uses|run|if|id):/gm)||[]).length};\n        }),source_identity:U.identity(raw),source_head:row.head,source_path:row.path};\n    }\n    need(controls[id].name===r.name,\"workflow name versus official run \"+id,controls[id].name);\n  }\n  const targets=input.target_runs.map(id=>{\n    const r=run(id), lastKey=parsed[\"jobs-\"+id+\"-v2\"]?\"jobs-\"+id+\"-v2\":\"jobs-\"+id;\n    const js=jobRows(lastKey);\n    need(js.every(x=>x.run_id===id && x.head_sha===r.head_sha),\"all job run/head bindings \"+id,js.map(x=>({id:x.id,run_id:x.run_id,head_sha:x.head_sha})));\n    const ar=parsed[\"artifacts-\"+id]; need(ar && ar.total_count===ar.artifacts.length,\"complete artifact list \"+id,ar?.total_count);\n    return {run_id:id,head_sha:r.head_sha,attempt:r.run_attempt,workflow_id:r.workflow_id,name:r.name,\n      run_status:r.status,run_conclusion:r.conclusion,created_at:r.created_at,updated_at:r.updated_at,\n      complete_run_snapshot_key:parsed[\"run-\"+id+\"-v2\"]?\"run-\"+id+\"-v2\":\"run-\"+id,\n      complete_jobs_snapshot_key:lastKey,controls:controls[id],jobs:js.map(x=>({\n        job_id:x.id,name:x.name,status:x.status,conclusion:x.conclusion,\n        created_at:x.created_at,started_at:x.started_at,completed_at:x.completed_at,\n        runner_id:x.runner_id,runner_name:x.runner_name,runner_group_id:x.runner_group_id,runner_group_name:x.runner_group_name,\n        labels:x.labels,steps:x.steps.map(s=>({name:s.name,number:s.number,status:s.status,conclusion:s.conclusion,started_at:s.started_at,completed_at:s.completed_at}))\n      })),artifacts:ar.artifacts.map(x=>({id:x.id,name:x.name,size_in_bytes:x.size_in_bytes,digest:x.digest,expired:x.expired,created_at:x.created_at}))};\n  });\n  for(const id of [50569940649,50570877795]){\n    const t=targets.find(x=>x.run_id===id), c=controls[id];\n    need(c.complete_top_level_concurrency===null && c.top_level_environment===null && c.jobs.length===1,\n      \"no source workflow concurrency/environment or multiple jobs \"+id,c);\n    need(c.jobs.every(x=>x.needs===null && x.concurrency===null && x.environment===null && x.strategy===null && x.runs_on===\"ubuntu-24.04\"),\n      \"no source job dependency/matrix/concurrency/special runner \"+id,c.jobs);\n    need(t.jobs.length===1 && t.jobs[0].status===\"queued\" && t.jobs[0].steps.length===0 &&\n      !t.jobs[0].runner_name && t.jobs[0].runner_id===0,\"actual unassigned queued target \"+id,t.jobs[0]);\n  }\n  const dptr=targets.find(x=>x.run_id===50565526262);\n  need(dptr.run_status===\"completed\"&&dptr.run_conclusion===\"success\"&&dptr.jobs.length===1&&dptr.jobs[0].conclusion===\"success\",\n    \"dptr exact official success; not payload qualification\",dptr.jobs[0].job_id);\n  need(dptr.artifacts.length===1 && dptr.artifacts[0].id===17344668147,\"dptr exact artifact\",dptr.artifacts);\n  const w=targets.find(x=>x.run_id===50555634386),wc=controls[50555634386];\n  const prep=w.jobs.find(x=>x.name===\"prepare\"),deliver=wc.jobs.find(x=>x.key===\"deliver\"),w4=w.jobs.find(x=>x.job_id===155998393560);\n  need(prep?.conclusion===\"success\"&&same(deliver.needs,[\"prepare\"])&&deliver.strategy[\"max-parallel\"]===2,\n    \"1071 dependency completed and literal matrix cap two\", {prepare:prep?.conclusion,deliver});\n  need(w.run_status===\"queued\"&&w4.status===\"completed\"&&w4.conclusion===\"success\",\"parent queued while W4 completed\", {run:w.run_status,W4:w4});\n  const earlierW4=jobRows(\"jobs-50555634386\").find(x=>x.id===155998393560);\n  need(earlierW4.status===\"in_progress\" && !!earlierW4.runner_name, \"earlier full W4 running snapshot retained\", earlierW4.status);\n  const groupPairs=[];\n  for(const p of input.workflow_concurrency_pairs){\n    const a=run(p.older),b=run(p.newer),ca=controls[p.older],cb=controls[p.newer];\n    need(a.event===\"push\"&&b.event===\"push\"&&a.head_branch===\"main\"&&b.head_branch===\"main\",\"same literal push/main group inputs \"+p.older,{a:a.event,b:b.event});\n    need(ca.complete_top_level_concurrency && cb.complete_top_level_concurrency,\"both complete concurrency sources \"+p.older,null);\n    const evalGroup=(c,r)=>c.complete_top_level_concurrency.group.replaceAll(\"\\${{ github.workflow }}\",r.name).replaceAll(\"\\${{ github.event_name }}\",r.event).replaceAll(\"\\${{ github.ref }}\",\"refs/heads/\"+r.head_branch);\n    const ga=evalGroup(ca,a),gb=evalGroup(cb,b);\n    need(!ga.includes(\"\\${{\") && ga.toLowerCase()===gb.toLowerCase(),\"exact evaluated same group \"+p.older,{ga,gb});\n    need(b.status===\"pending\"&&jobRows(\"jobs-\"+b.id).length===0,\"newer pending run without instantiated jobs \"+b.id,b.status);\n    groupPairs.push({older_run:a.id,older_status:a.status,newer_run:b.id,newer_status:b.status,group:ga,\n      complete_older_control:ca.complete_top_level_concurrency,complete_newer_control:cb.complete_top_level_concurrency,\n      older_jobs:jobRows(\"jobs-\"+a.id).map(x=>({id:x.id,name:x.name,status:x.status,conclusion:x.conclusion,runner_name:x.runner_name})),\n      interpretation:\"The same group is a real source serialization constraint; API metadata does not expose a separate queue-reason field or prove this is the only scheduling constraint.\"});\n  }\n  const queued=parsed[\"repo-queued-1\"], inprogress=parsed[\"repo-in_progress-1\"];\n  need(queued.total_count===queued.workflow_runs.length,\"complete first queued listing\",queued.total_count);\n  const allJobs=queued.workflow_runs.flatMap(r=>jobRows(\"jobs-\"+r.id).map(j=>({parent_run_id:r.id,parent_run_status:r.status,job_id:j.id,name:j.name,status:j.status,conclusion:j.conclusion,runner_name:j.runner_name,labels:j.labels})));\n  const counts={};for(const j of allJobs)counts[j.status]=(counts[j.status]||0)+1;\n  const active=allJobs.filter(x=>x.status===\"in_progress\");\n  need(inprogress.total_count===0&&inprogress.workflow_runs.length===0&&active.length===2,\"run-filter zero does not mean no active jobs\",active);\n  const original35=input.original35_runs.map(id=>({run:run(id),control:controls[id]}));\n  need(new Set(original35.map(x=>x.control.source_identity.sha256)).size===1,\"four exact identical original35 workflow texts\",original35.map(x=>x.control.source_identity));\n  need(original35.every(x=>x.control.complete_top_level_concurrency===null&&x.control.jobs.every(j=>j.needs===null&&j.strategy===null)),\n    \"original35 four copies lack source coalescing\",original35.map(x=>x.run.id));\n  const failures=input.complete_evidence.filter(x=>x.kind===\"complete_connector_response\").map(row=>{\n    const v=parsed[row.key],s=v.structuredContent;\n    need(v.isError===true && s.error_code===\"INVALID_ARGUMENT\" && s.error.includes(\"not an allowed public GitHub repository or search endpoint\"),\n      \"actual connector URL allowlist rejection \"+row.key,s);\n    return {key:row.key,url:row.url,complete_response_identity:{blob:row.pin.blob,bytes:row.pin.bytes,sha256:row.pin.sha256},error_code:s.error_code,error:s.error};\n  });\n  return {schema:\"heptatorch.actions.queue-diagnosis.result.v1\",status:\"READ_ONLY_SOURCE_AND_OFFICIAL_METADATA_DIAGNOSIS\",\n    scope:{repository:input.repository,atomic_snapshot:false,original_job_logs_read:0,artifacts_downloaded:0,native_or_archive_execution:false,\n      cancel_calls:0,rerun_calls:0,dispatch_calls:0,ref_writes:0,immutable_evidence_blobs_only:true,queue_reason_or_quota_inferred:false},\n    complete_evidence:evidence,complete_workflow_controls:controls,target_runs:targets,\n    first_repository_snapshot:{queued_run_count:queued.workflow_runs.length,all_jobs_count:allJobs.length,job_status_counts:counts,\n      complete_job_status_rows:allJobs,run_level_in_progress_count:inprogress.total_count,actual_active_jobs_with_queued_parents:active},\n    later_pending_endpoint_discrepancy:{\n      first_reported_total:parsed[\"repo-pending-1\"].total_count,first_returned_rows:parsed[\"repo-pending-1\"].workflow_runs.length,\n      page2_reported_total:parsed[\"repo-pending-2\"].total_count,page2_returned_rows:parsed[\"repo-pending-2\"].workflow_runs.length,\n      interpretation:\"Separate requests are not an atomic census. Preserve all values; do not claim the larger total is an observed population.\"},\n    exact_workflow_concurrency_pairs:groupPairs,\n    original35_duplicate_workflow_candidates:original35.map(x=>({run_id:x.run.id,head_sha:x.run.head_sha,created_at:x.run.created_at,status:x.run.status,\n      complete_workflow_identity:x.control.source_identity,complete_candidate_input_identity_equal:\"NOT_ESTABLISHED\"})),\n    connector_limitations:failures,\n    conclusions:[\n      \"dptr has official terminal success and its full artifact identity is preserved; actual payload qualification belongs to the separate receiver.\",\n      \"1071 W4 progressed from an assigned in-progress job to terminal success while the parent run continued to report queued; inspect jobs, not only run filters.\",\n      \"Generator64 and Tensor receiver are queued with no assigned runner and zero steps. Their exact sources define no needs, concurrency, matrix, environment approval, or special self-hosted labels.\",\n      \"Four newer main-branch workflows match real older workflow concurrency groups; those pending runs have no instantiated jobs.\",\n      \"1071 max-parallel=2 and Current Runtime transport max-parallel=4 constrain their own matrices. Neither proves a repository-wide or organization-wide runner cap.\",\n      \"Four original35 runs use identical workflow source and entry pins, but complete candidate input equality has not been established.\",\n      \"The connector rejected check-run and runner-inventory URLs before an allowed endpoint request. This is not evidence of GitHub account permissions, billing, quota, or an outage.\"\n    ],\n    actionable_next_steps:[\n      {priority:1,action:\"Use the already successful dptr artifact and W4 terminal evidence; do not rerun the completed producers.\",execution:\"handoffs already supplied; no payload read in this task\"},\n      {priority:2,action:\"Inspect Settings → Actions → Runners → GitHub-hosted runners, including Active jobs and All jobs usage, using an authorized organization/repository view.\",execution:\"read-only UI/admin follow-up; connector cannot expose this data\",reason:\"This can distinguish an actual organization-wide concurrency constraint from other scheduling causes without guessing.\"},\n      {priority:3,action:\"For the four main-branch groups, retain current in-flight evidence and track the older run's remaining jobs; a new push does not remove its cancel-in-progress=false push serialization.\",execution:\"no workflow or queue mutation performed\"},\n      {priority:4,action:\"Before any future de-duplication policy for original35 source checks, compare the complete pinned inputs of all four candidate runs and explicitly decide whether older evidence may be superseded.\",execution:\"proposal only; no cancellation or source edit\"},\n      {priority:5,action:\"Keep the supported ubuntu-24.04 label for Generator64 and Tensor receiver unless runner availability evidence identifies a specific incompatible requirement.\",execution:\"no speculative runner change\"}\n    ],\n    official_documentation:input.official_documentation,\n    checks:{count:checks.length,all_passed:checks.every(x=>x.pass),complete:checks}};\n}",
+  "complete_after_source": "function analyzeGitHubActionsQueue(input, rawByKey, U) {\n  const checks = [];\n  const need = (test, label, actual) => { checks.push({label, pass:!!test, actual}); if (!test) throw Error(label); };\n  const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);\n  const parsed = {}, sources = {}, evidence = [];\n  need(input.schema === \"heptatorch.actions.queue-diagnosis.input.v1\", \"fixed input schema\", input.schema);\n  need(input.repository === \"TrillionniumFoundation/HeptaTorch\", \"fixed repository\", input.repository);\n  const keys = new Set();\n  for (const row of input.complete_evidence) {\n    need(!keys.has(row.key), \"unique captured request \" + row.key, row.key); keys.add(row.key);\n    const raw = rawByKey[row.key];\n    need(typeof raw === \"string\", \"complete original raw \" + row.key, typeof raw);\n    need(same(U.identity(raw), {bytes:row.pin.bytes,sha256:row.pin.sha256}), \"complete bytes identity \" + row.key, U.identity(raw));\n    need(/^[0-9a-f]{40}$/.test(row.pin.blob), \"immutable Git locator \" + row.key, row.pin.blob);\n    evidence.push({key:row.key,kind:row.kind,url:row.url,blob:row.pin.blob,bytes:row.pin.bytes,sha256:row.pin.sha256});\n    if (row.kind === \"exact_workflow_source\") sources[row.id] = {raw,row};\n    else parsed[row.key] = JSON.parse(raw);\n  }\n  const runCandidates = {};\n  for (const [key,j] of Object.entries(parsed)) {\n    const rows = Array.isArray(j.workflow_runs) ? j.workflow_runs : (j.id && j.workflow_id ? [j] : []);\n    for (const r of rows) {\n      (runCandidates[r.id] ||= []).push({key,run:r});\n    }\n  }\n  const run = id => {\n    const c = runCandidates[id]; need(Array.isArray(c) && c.length>0, \"official complete run present \"+id, c?.length);\n    const direct = c.find(x=>x.key===\"run-\"+id+\"-v2\") || c.find(x=>x.key===\"run-\"+id) || c[0];\n    need(c.every(x=>x.run.head_sha===direct.run.head_sha), \"fixed head across captured snapshots \"+id, c.map(x=>({key:x.key,head:x.run.head_sha})));\n    return direct.run;\n  };\n  const jobRows = key => {\n    const j = parsed[key];\n    need(j && Array.isArray(j.jobs) && j.total_count===j.jobs.length, \"complete one-page jobs \"+key, {total_count:j?.total_count,rows:j?.jobs?.length});\n    need(new Set(j.jobs.map(x=>x.id)).size===j.jobs.length, \"unique jobs \"+key, j.jobs.length);\n    return j.jobs;\n  };\n  const unquote = x => {\n    x=x.trim();\n    if(x.startsWith('\"') && x.endsWith('\"')) return JSON.parse(x);\n    if(x.startsWith(\"'\") && x.endsWith(\"'\")) return x.slice(1,-1).replace(/''/g,\"'\");\n    return x;\n  };\n  function block(raw,key,indent) {\n    const lines=raw.split(\"\\n\"),prefix=\" \".repeat(indent)+key+\":\";\n    const at=lines.findIndex(x=>x.startsWith(prefix) && /^(?:\\s|$)/.test(x.slice(prefix.length)));\n    if(at<0) return null;\n    let end=at+1;\n    for(;end<lines.length;end++){\n      const x=lines[end]; if(!x.trim() || x.trimStart().startsWith(\"#\")) continue;\n      const n=x.length-x.trimStart().length; if(n<=indent) break;\n    }\n    return lines.slice(at,end).join(\"\\n\")+\"\\n\";\n  }\n  const scalar = (raw,key,indent) => {\n    const b=block(raw,key,indent); if(b===null) return null;\n    const first=b.split(\"\\n\")[0], tail=first.slice(indent+key.length+1).trim();\n    return tail ? unquote(tail) : null;\n  };\n  const controls={};\n  for(const [id,{raw,row}] of Object.entries(sources)){\n    const r=run(Number(id));\n    need(r.head_sha===row.head && r.path===row.original_repository_path, \"exact workflow at official run head \"+id, {head:r.head_sha,path:r.path});\n    if(raw.trimStart().startsWith(\"{\")){\n      const j=JSON.parse(raw);\n      controls[id]={syntax:\"JSON workflow\",name:j.name,complete_top_level_concurrency:j.concurrency??null,\n        top_level_environment:j.environment??null,jobs:Object.entries(j.jobs).map(([name,v])=>({\n          key:name,name:v.name??null,runs_on:v[\"runs-on\"]??null,needs:v.needs??null,concurrency:v.concurrency??null,\n          environment:v.environment??null,timeout_minutes:v[\"timeout-minutes\"]??null,\n          strategy:v.strategy??null,if:v.if??null,steps:v.steps.length\n        })),source_identity:U.identity(raw),source_head:row.head,source_path:row.original_repository_path};\n    } else {\n      const jb=block(raw,\"jobs\",0); need(jb!==null,\"literal top-level jobs \"+id,null);\n      const names=[...jb.matchAll(/^  ([A-Za-z0-9_-]+):\\s*$/gm)].map(x=>x[1]);\n      need(names.length>0,\"literal job keys \"+id,names);\n      const cb=block(raw,\"concurrency\",0);\n      controls[id]={syntax:\"YAML exact literal control fields (not an arbitrary YAML evaluator)\",name:scalar(raw,\"name\",0),\n        complete_top_level_concurrency:cb===null?null:{complete_source:cb,group:scalar(cb,\"group\",2),cancel_in_progress:scalar(cb,\"cancel-in-progress\",2)},\n        top_level_environment:block(raw,\"environment\",0),\n        jobs:names.map(name=>{const v=block(jb,name,2),strategy=block(v,\"strategy\",4);\n          return {key:name,name:scalar(v,\"name\",4),runs_on:scalar(v,\"runs-on\",4),\n            needs:scalar(v,\"needs\",4),complete_needs_block:block(v,\"needs\",4),\n            concurrency:block(v,\"concurrency\",4),environment:block(v,\"environment\",4),\n            timeout_minutes:scalar(v,\"timeout-minutes\",4),if:scalar(v,\"if\",4),\n            strategy:strategy===null?null:{complete_source:strategy,max_parallel:scalar(strategy,\"max-parallel\",6),fail_fast:scalar(strategy,\"fail-fast\",6)},\n            steps:(v.match(/^      - (?:name|uses|run|if|id):/gm)||[]).length};\n        }),source_identity:U.identity(raw),source_head:row.head,source_path:row.original_repository_path};\n    }\n    need(controls[id].name===r.name,\"workflow name versus official run \"+id,controls[id].name);\n  }\n  const targets=input.target_runs.map(id=>{\n    const r=run(id), lastKey=parsed[\"jobs-\"+id+\"-v2\"]?\"jobs-\"+id+\"-v2\":\"jobs-\"+id;\n    const js=jobRows(lastKey);\n    need(js.every(x=>x.run_id===id && x.head_sha===r.head_sha),\"all job run/head bindings \"+id,js.map(x=>({id:x.id,run_id:x.run_id,head_sha:x.head_sha})));\n    const ar=parsed[\"artifacts-\"+id]; need(ar && ar.total_count===ar.artifacts.length,\"complete artifact list \"+id,ar?.total_count);\n    return {run_id:id,head_sha:r.head_sha,attempt:r.run_attempt,workflow_id:r.workflow_id,name:r.name,\n      run_status:r.status,run_conclusion:r.conclusion,created_at:r.created_at,updated_at:r.updated_at,\n      complete_run_snapshot_key:parsed[\"run-\"+id+\"-v2\"]?\"run-\"+id+\"-v2\":\"run-\"+id,\n      complete_jobs_snapshot_key:lastKey,controls:controls[id],jobs:js.map(x=>({\n        job_id:x.id,name:x.name,status:x.status,conclusion:x.conclusion,\n        created_at:x.created_at,started_at:x.started_at,completed_at:x.completed_at,\n        runner_id:x.runner_id,runner_name:x.runner_name,runner_group_id:x.runner_group_id,runner_group_name:x.runner_group_name,\n        labels:x.labels,steps:x.steps.map(s=>({name:s.name,number:s.number,status:s.status,conclusion:s.conclusion,started_at:s.started_at,completed_at:s.completed_at}))\n      })),artifacts:ar.artifacts.map(x=>({id:x.id,name:x.name,size_in_bytes:x.size_in_bytes,digest:x.digest,expired:x.expired,created_at:x.created_at}))};\n  });\n  for(const id of [50569940649,50570877795]){\n    const t=targets.find(x=>x.run_id===id), c=controls[id];\n    need(c.complete_top_level_concurrency===null && c.top_level_environment===null && c.jobs.length===1,\n      \"no source workflow concurrency/environment or multiple jobs \"+id,c);\n    need(c.jobs.every(x=>x.needs===null && x.concurrency===null && x.environment===null && x.strategy===null && x.runs_on===\"ubuntu-24.04\"),\n      \"no source job dependency/matrix/concurrency/special runner \"+id,c.jobs);\n    need(t.jobs.length===1 && t.jobs[0].status===\"queued\" && t.jobs[0].steps.length===0 &&\n      !t.jobs[0].runner_name && t.jobs[0].runner_id===0,\"actual unassigned queued target \"+id,t.jobs[0]);\n  }\n  const dptr=targets.find(x=>x.run_id===50565526262);\n  need(dptr.run_status===\"completed\"&&dptr.run_conclusion===\"success\"&&dptr.jobs.length===1&&dptr.jobs[0].conclusion===\"success\",\n    \"dptr exact official success; not payload qualification\",dptr.jobs[0].job_id);\n  need(dptr.artifacts.length===1 && dptr.artifacts[0].id===17344668147,\"dptr exact artifact\",dptr.artifacts);\n  const w=targets.find(x=>x.run_id===50555634386),wc=controls[50555634386];\n  const prep=w.jobs.find(x=>x.name===\"prepare\"),deliver=wc.jobs.find(x=>x.key===\"deliver\"),w4=w.jobs.find(x=>x.job_id===155998393560);\n  need(prep?.conclusion===\"success\"&&same(deliver.needs,[\"prepare\"])&&deliver.strategy[\"max-parallel\"]===2,\n    \"1071 dependency completed and literal matrix cap two\", {prepare:prep?.conclusion,deliver});\n  need(w.run_status===\"queued\"&&w4.status===\"completed\"&&w4.conclusion===\"success\",\"parent queued while W4 completed\", {run:w.run_status,W4:w4});\n  const earlierW4=jobRows(\"jobs-50555634386\").find(x=>x.id===155998393560);\n  need(earlierW4.status===\"in_progress\" && !!earlierW4.runner_name, \"earlier full W4 running snapshot retained\", earlierW4.status);\n  const groupPairs=[];\n  for(const p of input.workflow_concurrency_pairs){\n    const a=run(p.older),b=run(p.newer),ca=controls[p.older],cb=controls[p.newer];\n    need(a.event===\"push\"&&b.event===\"push\"&&a.head_branch===\"main\"&&b.head_branch===\"main\",\"same literal push/main group inputs \"+p.older,{a:a.event,b:b.event});\n    need(ca.complete_top_level_concurrency && cb.complete_top_level_concurrency,\"both complete concurrency sources \"+p.older,null);\n    const evalGroup=(c,r)=>c.complete_top_level_concurrency.group.replaceAll(\"\\${{ github.workflow }}\",r.name).replaceAll(\"\\${{ github.event_name }}\",r.event).replaceAll(\"\\${{ github.ref }}\",\"refs/heads/\"+r.head_branch);\n    const ga=evalGroup(ca,a),gb=evalGroup(cb,b);\n    need(!ga.includes(\"\\${{\") && ga.toLowerCase()===gb.toLowerCase(),\"exact evaluated same group \"+p.older,{ga,gb});\n    need(b.status===\"pending\"&&jobRows(\"jobs-\"+b.id).length===0,\"newer pending run without instantiated jobs \"+b.id,b.status);\n    groupPairs.push({older_run:a.id,older_status:a.status,newer_run:b.id,newer_status:b.status,group:ga,\n      complete_older_control:ca.complete_top_level_concurrency,complete_newer_control:cb.complete_top_level_concurrency,\n      older_jobs:jobRows(\"jobs-\"+a.id).map(x=>({id:x.id,name:x.name,status:x.status,conclusion:x.conclusion,runner_name:x.runner_name})),\n      interpretation:\"The same group is a real source serialization constraint; API metadata does not expose a separate queue-reason field or prove this is the only scheduling constraint.\"});\n  }\n  const queued=parsed[\"repo-queued-1\"], inprogress=parsed[\"repo-in_progress-1\"];\n  need(queued.total_count===queued.workflow_runs.length,\"complete first queued listing\",queued.total_count);\n  const allJobs=queued.workflow_runs.flatMap(r=>jobRows(\"jobs-\"+r.id).map(j=>({parent_run_id:r.id,parent_run_status:r.status,job_id:j.id,name:j.name,status:j.status,conclusion:j.conclusion,runner_name:j.runner_name,labels:j.labels})));\n  const counts={};for(const j of allJobs)counts[j.status]=(counts[j.status]||0)+1;\n  const active=allJobs.filter(x=>x.status===\"in_progress\");\n  need(inprogress.total_count===0&&inprogress.workflow_runs.length===0&&active.length===2,\"run-filter zero does not mean no active jobs\",active);\n  const original35=input.original35_runs.map(id=>({run:run(id),control:controls[id]}));\n  need(new Set(original35.map(x=>x.control.source_identity.sha256)).size===1,\"four exact identical original35 workflow texts\",original35.map(x=>x.control.source_identity));\n  need(original35.every(x=>x.control.complete_top_level_concurrency===null&&x.control.jobs.every(j=>j.needs===null&&j.strategy===null)),\n    \"original35 four copies lack source coalescing\",original35.map(x=>x.run.id));\n  const failures=input.complete_evidence.filter(x=>x.kind===\"complete_connector_response\").map(row=>{\n    const v=parsed[row.key],s=v.structuredContent;\n    need(v.isError===true && s.error_code===\"INVALID_ARGUMENT\" && s.error.includes(\"not an allowed public GitHub repository or search endpoint\"),\n      \"actual connector URL allowlist rejection \"+row.key,s);\n    return {key:row.key,url:row.url,complete_response_identity:{blob:row.pin.blob,bytes:row.pin.bytes,sha256:row.pin.sha256},error_code:s.error_code,error:s.error};\n  });\n  return {schema:\"heptatorch.actions.queue-diagnosis.result.v1\",status:\"READ_ONLY_SOURCE_AND_OFFICIAL_METADATA_DIAGNOSIS\",\n    scope:{repository:input.repository,atomic_snapshot:false,original_job_logs_read:0,artifacts_downloaded:0,native_or_archive_execution:false,\n      cancel_calls:0,rerun_calls:0,dispatch_calls:0,ref_writes:0,immutable_evidence_blobs_only:true,queue_reason_or_quota_inferred:false},\n    complete_evidence:evidence,complete_workflow_controls:controls,target_runs:targets,\n    first_repository_snapshot:{queued_run_count:queued.workflow_runs.length,all_jobs_count:allJobs.length,job_status_counts:counts,\n      complete_job_status_rows:allJobs,run_level_in_progress_count:inprogress.total_count,actual_active_jobs_with_queued_parents:active},\n    later_pending_endpoint_discrepancy:{\n      first_reported_total:parsed[\"repo-pending-1\"].total_count,first_returned_rows:parsed[\"repo-pending-1\"].workflow_runs.length,\n      page2_reported_total:parsed[\"repo-pending-2\"].total_count,page2_returned_rows:parsed[\"repo-pending-2\"].workflow_runs.length,\n      interpretation:\"Separate requests are not an atomic census. Preserve all values; do not claim the larger total is an observed population.\"},\n    exact_workflow_concurrency_pairs:groupPairs,\n    original35_duplicate_workflow_candidates:original35.map(x=>({run_id:x.run.id,head_sha:x.run.head_sha,created_at:x.run.created_at,status:x.run.status,\n      complete_workflow_identity:x.control.source_identity,complete_candidate_input_identity_equal:\"NOT_ESTABLISHED\"})),\n    connector_limitations:failures,\n    conclusions:[\n      \"dptr has official terminal success and its full artifact identity is preserved; actual payload qualification belongs to the separate receiver.\",\n      \"1071 W4 progressed from an assigned in-progress job to terminal success while the parent run continued to report queued; inspect jobs, not only run filters.\",\n      \"Generator64 and Tensor receiver are queued with no assigned runner and zero steps. Their exact sources define no needs, concurrency, matrix, environment approval, or special self-hosted labels.\",\n      \"Four newer main-branch workflows match real older workflow concurrency groups; those pending runs have no instantiated jobs.\",\n      \"1071 max-parallel=2 and Current Runtime transport max-parallel=4 constrain their own matrices. Neither proves a repository-wide or organization-wide runner cap.\",\n      \"Four original35 runs use identical workflow source and entry pins, but complete candidate input equality has not been established.\",\n      \"The connector rejected check-run and runner-inventory URLs before an allowed endpoint request. This is not evidence of GitHub account permissions, billing, quota, or an outage.\"\n    ],\n    actionable_next_steps:[\n      {priority:1,action:\"Use the already successful dptr artifact and W4 terminal evidence; do not rerun the completed producers.\",execution:\"handoffs already supplied; no payload read in this task\"},\n      {priority:2,action:\"Inspect Settings → Actions → Runners → GitHub-hosted runners, including Active jobs and All jobs usage, using an authorized organization/repository view.\",execution:\"read-only UI/admin follow-up; connector cannot expose this data\",reason:\"This can distinguish an actual organization-wide concurrency constraint from other scheduling causes without guessing.\"},\n      {priority:3,action:\"For the four main-branch groups, retain current in-flight evidence and track the older run's remaining jobs; a new push does not remove its cancel-in-progress=false push serialization.\",execution:\"no workflow or queue mutation performed\"},\n      {priority:4,action:\"Before any future de-duplication policy for original35 source checks, compare the complete pinned inputs of all four candidate runs and explicitly decide whether older evidence may be superseded.\",execution:\"proposal only; no cancellation or source edit\"},\n      {priority:5,action:\"Keep the supported ubuntu-24.04 label for Generator64 and Tensor receiver unless runner availability evidence identifies a specific incompatible requirement.\",execution:\"no speculative runner change\"}\n    ],\n    official_documentation:input.official_documentation,\n    checks:{count:checks.length,all_passed:checks.every(x=>x.pass),complete:checks}};\n}",
+  "complete_before_input": {
+    "schema": "heptatorch.actions.queue-diagnosis.input.v1",
+    "repository": "TrillionniumFoundation/HeptaTorch",
+    "complete_evidence": [
+      {
+        "key": "run-50569940649",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50569940649",
+        "group": "initial",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/run-50569940649.json",
+        "pin": {
+          "blob": "5532e9db222cbf82bfa7cfcaffb85362fb7d37bc",
+          "bytes": 14062,
+          "sha256": "ed4674e3335d750fef9e8448f927cfac086894ed8f4fb554ff659f88e463e0da",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50569940649",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50569940649/jobs?per_page=100",
+        "group": "initial",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50569940649.json",
+        "pin": {
+          "blob": "1db89cc345f9a62b1b6a466bfa2fdb8df50e10d2",
+          "bytes": 953,
+          "sha256": "4dbc34fe7757cedc29d18c321b8144234f143f323d2983ab302f0fee29faaa8b",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "run-50565526262",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50565526262",
+        "group": "initial",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/run-50565526262.json",
+        "pin": {
+          "blob": "de5462d93890204e2c817547f1f56cd140ef097b",
+          "bytes": 13734,
+          "sha256": "ceb9fa3f96645e17101558c3a98672954a22ecc2c0f4317062498c9920276c4a",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50565526262",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50565526262/jobs?per_page=100",
+        "group": "initial",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50565526262.json",
+        "pin": {
+          "blob": "b978ce1e18e898941ee40c6cc6f0137fd88ea3d9",
+          "bytes": 6158,
+          "sha256": "ec79ecbd1602bcfcf43b88350fcce6934937ed93de70d195f75875ab78a90bc0",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "run-50570877795",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50570877795",
+        "group": "initial",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/run-50570877795.json",
+        "pin": {
+          "blob": "9f3cc1e79b9dc3418623b11d296328bf000b39b2",
+          "bytes": 13739,
+          "sha256": "c2527880c94f09cce66e792e5eac89a0632a9fdfc9af823fd51670d37ec0eb08",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50570877795",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50570877795/jobs?per_page=100",
+        "group": "initial",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50570877795.json",
+        "pin": {
+          "blob": "e0eb2d5a90d8ead019f7ecfe0b2f53791d28ba30",
+          "bytes": 949,
+          "sha256": "64c4ed48969ee976d4c7a3d83a4abe116435835a57298418d8b068e02eb7b189",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "run-50555634386",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50555634386",
+        "group": "initial",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/run-50555634386.json",
+        "pin": {
+          "blob": "1300eae5990a8741a3057f4169382a6f4894b21d",
+          "bytes": 13778,
+          "sha256": "aeb950ce69b05efbc051880fa7ef88affe89bd4f2c8df5963348a65a75e9d676",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50555634386",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50555634386/jobs?per_page=100",
+        "group": "initial",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50555634386.json",
+        "pin": {
+          "blob": "10afe1bf83e60399a2256e33bd3c47cfb9eb9a52",
+          "bytes": 28040,
+          "sha256": "0d9c498fd41d7fc5521712fa355260b7e7beb7f28b79026172fc4d36dd6d28e8",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "repo-in_progress-1",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs?status=in_progress&per_page=100&page=1",
+        "group": "initial",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/repo-in_progress-1.json",
+        "pin": {
+          "blob": "cd6f00c202cb6757cc076603b7c67a3abc07caa2",
+          "bytes": 36,
+          "sha256": "a2790a384d7d281e7395679000c35d27768d89dbd7052f725b8f4688beb59915",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "repo-queued-1",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs?status=queued&per_page=100&page=1",
+        "group": "initial",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/repo-queued-1.json",
+        "pin": {
+          "blob": "4588c32ebdc2299c64ebe10a3a1df9370fcaaa68",
+          "bytes": 207032,
+          "sha256": "0f0ff75341f07afaa2dff2d89ee5e000eddcacc09411d87d8fd9eb6abff0b2ca",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50575400737",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50575400737/jobs?per_page=100",
+        "group": "second",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50575400737.json",
+        "pin": {
+          "blob": "ff62de864a9b01117af302b43fb153cc61772b01",
+          "bytes": 945,
+          "sha256": "cb44aa7241f7f133d2c71913217c5948030a2737a212ff34eae7ed4e71ca8e93",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50575031374",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50575031374/jobs?per_page=100",
+        "group": "second",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50575031374.json",
+        "pin": {
+          "blob": "629efc8128047a953c7845ca5f36b801c34ee1fe",
+          "bytes": 3549,
+          "sha256": "5d504d9acd3fce1ea4f3639e82526f64b13f39c71f7ca0bfdfd15d6bda43d072",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50574650381",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50574650381/jobs?per_page=100",
+        "group": "second",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50574650381.json",
+        "pin": {
+          "blob": "83685778a97ba47cc071e6136c782db306783234",
+          "bytes": 3549,
+          "sha256": "97bd6eb4e657b6ba94ddf68eb8cc68e265f7a7534bd31b8126d5a88ec5651af8",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50574226176",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50574226176/jobs?per_page=100",
+        "group": "second",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50574226176.json",
+        "pin": {
+          "blob": "b54cd6cbad951000142eb7953009b3ba562d278a",
+          "bytes": 4481,
+          "sha256": "0f3d749d99f51e065e37d0aa9821aa43a9b34e2168870849d52f3cb45b2604b9",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50573543119",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50573543119/jobs?per_page=100",
+        "group": "second",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50573543119.json",
+        "pin": {
+          "blob": "aa8079688ed8994bdda9b1a23983b2beec6db15f",
+          "bytes": 945,
+          "sha256": "a19c17bfdecaea41a5937af1a372a34a8865852c320bc526b923d6b0b5cf82ae",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50571654477",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50571654477/jobs?per_page=100",
+        "group": "second",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50571654477.json",
+        "pin": {
+          "blob": "8c9af0b7e56f3bcf02ca037017263763ca663052",
+          "bytes": 945,
+          "sha256": "b931efe027e2ffd4397011a564f0eed85ba86e8f5413b1dd441e5952140d6469",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50571163227",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50571163227/jobs?per_page=100",
+        "group": "second",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50571163227.json",
+        "pin": {
+          "blob": "728b31a2c3632cf08b1615de6f326abfc2a30683",
+          "bytes": 933,
+          "sha256": "e8959f80848ee826983693e2efb9a422dace7c0c43257e202202fb9da281203f",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50571163162",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50571163162/jobs?per_page=100",
+        "group": "second",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50571163162.json",
+        "pin": {
+          "blob": "e77c917872d0b86741154a8d87fa6849c36d082e",
+          "bytes": 929,
+          "sha256": "ce73f1356b623393e560c7aec0b56fc2eafd4c4de67a062c75eb01c9576f8e36",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50570430637",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50570430637/jobs?per_page=100",
+        "group": "second",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50570430637.json",
+        "pin": {
+          "blob": "e8bc1a9652c2ffdd42cb9dfd5761b44449f13713",
+          "bytes": 890,
+          "sha256": "7175a8686a84f6ecea875fd0d0123a994347f1ed448e8a68f9de4e7e2245a423",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50567758376",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50567758376/jobs?per_page=100",
+        "group": "second",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50567758376.json",
+        "pin": {
+          "blob": "7d38caa718119778f819d682e653c1e99fb6b0ab",
+          "bytes": 945,
+          "sha256": "ddd01df9675ae8319428db7ed3292f0d27ca4d369de531e6c9812c33f03f6439",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50557028743",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50557028743/jobs?per_page=100",
+        "group": "second",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50557028743.json",
+        "pin": {
+          "blob": "6978624c8d4efcfc60330b277372a94ae9146149",
+          "bytes": 3139,
+          "sha256": "5a435cc7aab7b0d704b5f22f626bc8b6bbfa45c4d9499866d8633e8b5bd32864",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50548848496",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50548848496/jobs?per_page=100",
+        "group": "second",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50548848496.json",
+        "pin": {
+          "blob": "b2a1fa6fef44e82fa507bdd19e632056772415fc",
+          "bytes": 29428,
+          "sha256": "4f69e340d8738dac926c69c401c4b8871c214baff79db79c55a0ebfead622dcc",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "repo-recent-1",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs?per_page=100&page=1",
+        "group": "second",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/repo-recent-1.json",
+        "pin": {
+          "blob": "22010baa3679f519b925c3fee763dfa8d30e26ab",
+          "bytes": 1374719,
+          "sha256": "cb26c1518be64ff15da2a75fcec9febe23ffaa7b332eeb76b0ca7fab8c354501",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "repo-pending-1",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs?status=pending&per_page=100&page=1",
+        "group": "third",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/repo-pending-1.json",
+        "pin": {
+          "blob": "998b915eab28e19ded4eee3244aac08cf0ece7ea",
+          "bytes": 56618,
+          "sha256": "e10bf03dec29237b4fd10c6be8838fe79aba52cd737ff2173bee58efac748276",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "repo-waiting-1",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs?status=waiting&per_page=100&page=1",
+        "group": "third",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/repo-waiting-1.json",
+        "pin": {
+          "blob": "cd6f00c202cb6757cc076603b7c67a3abc07caa2",
+          "bytes": 36,
+          "sha256": "a2790a384d7d281e7395679000c35d27768d89dbd7052f725b8f4688beb59915",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "repo-requested-1",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs?status=requested&per_page=100&page=1",
+        "group": "third",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/repo-requested-1.json",
+        "pin": {
+          "blob": "cd6f00c202cb6757cc076603b7c67a3abc07caa2",
+          "bytes": 36,
+          "sha256": "a2790a384d7d281e7395679000c35d27768d89dbd7052f725b8f4688beb59915",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "check-Generator64",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/check-runs/156039285540",
+        "group": "third",
+        "kind": "complete_connector_response",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/connector-errors/check-Generator64.json",
+        "pin": {
+          "blob": "14c384649ccff88545c5e9bab9a8f4aa57bdab79",
+          "bytes": 401,
+          "sha256": "32f9807a1c18edaabdae37a922a9c94684927f67e0a209d2443f7b2030a895f2",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "check-TensorReceiver",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/check-runs/156042288008",
+        "group": "third",
+        "kind": "complete_connector_response",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/connector-errors/check-TensorReceiver.json",
+        "pin": {
+          "blob": "14c384649ccff88545c5e9bab9a8f4aa57bdab79",
+          "bytes": 401,
+          "sha256": "32f9807a1c18edaabdae37a922a9c94684927f67e0a209d2443f7b2030a895f2",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "repo-runners",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runners?per_page=100",
+        "group": "third",
+        "kind": "complete_connector_response",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/connector-errors/repo-runners.json",
+        "pin": {
+          "blob": "14c384649ccff88545c5e9bab9a8f4aa57bdab79",
+          "bytes": 401,
+          "sha256": "32f9807a1c18edaabdae37a922a9c94684927f67e0a209d2443f7b2030a895f2",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "org-runners",
+        "url": "https://api.github.com/orgs/TrillionniumFoundation/actions/runners?per_page=100",
+        "group": "third",
+        "kind": "complete_connector_response",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/connector-errors/org-runners.json",
+        "pin": {
+          "blob": "14c384649ccff88545c5e9bab9a8f4aa57bdab79",
+          "bytes": 401,
+          "sha256": "32f9807a1c18edaabdae37a922a9c94684927f67e0a209d2443f7b2030a895f2",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50575038522",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50575038522/jobs?per_page=100",
+        "group": "fourth",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50575038522.json",
+        "pin": {
+          "blob": "4f9bdd7bcd783d2155d1f2e7dff68294c20eaffa",
+          "bytes": 27,
+          "sha256": "b3dab5870ff3a8209160335de7c1077b89e461d875d9041ac9d8b8ed7c1666f6",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50575038484",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50575038484/jobs?per_page=100",
+        "group": "fourth",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50575038484.json",
+        "pin": {
+          "blob": "4f9bdd7bcd783d2155d1f2e7dff68294c20eaffa",
+          "bytes": 27,
+          "sha256": "b3dab5870ff3a8209160335de7c1077b89e461d875d9041ac9d8b8ed7c1666f6",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50575038578",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50575038578/jobs?per_page=100",
+        "group": "fourth",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50575038578.json",
+        "pin": {
+          "blob": "4f9bdd7bcd783d2155d1f2e7dff68294c20eaffa",
+          "bytes": 27,
+          "sha256": "b3dab5870ff3a8209160335de7c1077b89e461d875d9041ac9d8b8ed7c1666f6",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50575038467",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50575038467/jobs?per_page=100",
+        "group": "fourth",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50575038467.json",
+        "pin": {
+          "blob": "4f9bdd7bcd783d2155d1f2e7dff68294c20eaffa",
+          "bytes": 27,
+          "sha256": "b3dab5870ff3a8209160335de7c1077b89e461d875d9041ac9d8b8ed7c1666f6",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "repo-pending-2",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs?status=pending&per_page=100&page=2",
+        "group": "fourth",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/repo-pending-2.json",
+        "pin": {
+          "blob": "36eda8dc77e60cc18507a33e375505b3edf42a58",
+          "bytes": 36,
+          "sha256": "a85a36340d5d5634a3a33bfff2e7a8000fe877a8142a61757d52aa2b07fd0cba",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "wf-50575400737",
+        "id": 50575400737,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50575400737.yml",
+        "head": "649c9c7ef40a3cf22a572f1174cc06e9757e7f48",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/hia-main3908-original35-source-preflight.yml?ref=649c9c7ef40a3cf22a572f1174cc06e9757e7f48",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "3b1f5c09447c5ef292057780b32145dab96f0177",
+          "bytes": 5679,
+          "sha256": "46e7aa128b788855cca0c9b9fcbdac6257a0320418bdab779f5fdd6d11efc0ff",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "wf-50573543119",
+        "id": 50573543119,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50573543119.yml",
+        "head": "5c0f20b739006d9b67c982036975fdd5f4b2198c",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/hia-main3908-original35-source-preflight.yml?ref=5c0f20b739006d9b67c982036975fdd5f4b2198c",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "3b1f5c09447c5ef292057780b32145dab96f0177",
+          "bytes": 5679,
+          "sha256": "46e7aa128b788855cca0c9b9fcbdac6257a0320418bdab779f5fdd6d11efc0ff",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "wf-50571654477",
+        "id": 50571654477,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50571654477.yml",
+        "head": "f1ccb446dd93bd979a44163f47d4fe8be7ba6c90",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/hia-main3908-original35-source-preflight.yml?ref=f1ccb446dd93bd979a44163f47d4fe8be7ba6c90",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "3b1f5c09447c5ef292057780b32145dab96f0177",
+          "bytes": 5679,
+          "sha256": "46e7aa128b788855cca0c9b9fcbdac6257a0320418bdab779f5fdd6d11efc0ff",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "wf-50571163227",
+        "id": 50571163227,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50571163227.yml",
+        "head": "5ee54042fb70a3c076a9ce28d5dede57a6a3d546",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/hia-unified3478-int64-source.yml?ref=5ee54042fb70a3c076a9ce28d5dede57a6a3d546",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "48a9970175307645e2ce87c4e73d4a0df621e9c3",
+          "bytes": 4894,
+          "sha256": "840f57492bcc530e08b72dfebf4aa1deab9afaf25de7f63ebcd804c7ac2ece71",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "wf-50571163162",
+        "id": 50571163162,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50571163162.yml",
+        "head": "5ee54042fb70a3c076a9ce28d5dede57a6a3d546",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/rng-cpu.yml?ref=5ee54042fb70a3c076a9ce28d5dede57a6a3d546",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "071cb0ee0b524e443e2405d09937a08c008f6f48",
+          "bytes": 16001,
+          "sha256": "18e4105b4e496363d0c8dbd556a6f64add92249410d136ff436fcbda33496be3",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "wf-50570877795",
+        "id": 50570877795,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50570877795.yml",
+        "head": "9bfcef3f81e43fbf2601c0f7dd0318a0fd6a59b4",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/hia-public-tensor3908-original-report-receive.yml?ref=9bfcef3f81e43fbf2601c0f7dd0318a0fd6a59b4",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "86ede0d0eb42d78cfbaa0d3b04f013e1f14d1f1e",
+          "bytes": 7417,
+          "sha256": "4eb430f5ac5247f0ea19691765ba633bf9029ca74006791bcfe2481dcc48a588",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "wf-50570430637",
+        "id": 50570430637,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50570430637.yml",
+        "head": "41a85ee630f9d13abb11ccfa1d3780a81ad2f74f",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/native.yml?ref=41a85ee630f9d13abb11ccfa1d3780a81ad2f74f",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "9a08cb686298b957a4dafbbfbb63e9d8fff91d68",
+          "bytes": 94458,
+          "sha256": "7c78f2b236c962a87ce2cf6703940d36affbc9087f279bea72c08cce5e8fb791",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "wf-50569940649",
+        "id": 50569940649,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50569940649.yml",
+        "head": "f47a10a14a56d94739ee0e7d3570b08c2a1d01bf",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/hia-main3908-generator-probe64-source-preflight.yml?ref=f47a10a14a56d94739ee0e7d3570b08c2a1d01bf",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "ff95af3af55effae70be31f4ffac84f2cae99d98",
+          "bytes": 16019,
+          "sha256": "b5d1d6a8e3a7719c225739490ba22e59907b42302e07c53c56a148cf20a7c056",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "wf-50567758376",
+        "id": 50567758376,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50567758376.yml",
+        "head": "7180ed31403f8eb16054bf78f5452bf40fabb9cd",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/hia-main3908-original35-source-preflight.yml?ref=7180ed31403f8eb16054bf78f5452bf40fabb9cd",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "3b1f5c09447c5ef292057780b32145dab96f0177",
+          "bytes": 5679,
+          "sha256": "46e7aa128b788855cca0c9b9fcbdac6257a0320418bdab779f5fdd6d11efc0ff",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "wf-50557028743",
+        "id": 50557028743,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50557028743.yml",
+        "head": "9f2177853fc11e887123ad478a14ce8316fb322f",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/rankn-runtime.yml?ref=9f2177853fc11e887123ad478a14ce8316fb322f",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "8116938067cfcefeaed882d73f5947c11edfdf16",
+          "bytes": 7070,
+          "sha256": "984da3faa1c3384430eda355df1f2556a21aa13ebc91edf25dbe2f112511493e",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "wf-50555634386",
+        "id": 50555634386,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50555634386.yml",
+        "head": "a7453c6b8938297a9565c2a8e888c967635c18e2",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/hia-main3908-original48-streaming-receive.yml?ref=a7453c6b8938297a9565c2a8e888c967635c18e2",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "af4c2533f71e2d16ad295ad0c52982461ad85955",
+          "bytes": 20931,
+          "sha256": "101550419361af88569e26f8fa6cb0e5f4363b43953de88904217ea7d02e8997",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "wf-50548848496",
+        "id": 50548848496,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50548848496.yml",
+        "head": "c27a3e9a3fa2075f0d6be198177b83046813e620",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/current-runtime.yml?ref=c27a3e9a3fa2075f0d6be198177b83046813e620",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "8ed03ca6a02890f4a987e57c2cfecf8ff3072bd4",
+          "bytes": 87239,
+          "sha256": "cff89a50c1600fb097491ee80cb42f7cc7abf6881cdf9842b19e7172658cb9e5",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "wf-50575038578",
+        "id": 50575038578,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50575038578.yml",
+        "head": "6a0e6070aaa6ce2a667ceea55ef043e5a7458c1d",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/native.yml?ref=6a0e6070aaa6ce2a667ceea55ef043e5a7458c1d",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "9a08cb686298b957a4dafbbfbb63e9d8fff91d68",
+          "bytes": 94458,
+          "sha256": "7c78f2b236c962a87ce2cf6703940d36affbc9087f279bea72c08cce5e8fb791",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "wf-50575038522",
+        "id": 50575038522,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50575038522.yml",
+        "head": "6a0e6070aaa6ce2a667ceea55ef043e5a7458c1d",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/current-runtime.yml?ref=6a0e6070aaa6ce2a667ceea55ef043e5a7458c1d",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "8ed03ca6a02890f4a987e57c2cfecf8ff3072bd4",
+          "bytes": 87239,
+          "sha256": "cff89a50c1600fb097491ee80cb42f7cc7abf6881cdf9842b19e7172658cb9e5",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "wf-50575038484",
+        "id": 50575038484,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50575038484.yml",
+        "head": "6a0e6070aaa6ce2a667ceea55ef043e5a7458c1d",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/rng-cpu.yml?ref=6a0e6070aaa6ce2a667ceea55ef043e5a7458c1d",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "071cb0ee0b524e443e2405d09937a08c008f6f48",
+          "bytes": 16001,
+          "sha256": "18e4105b4e496363d0c8dbd556a6f64add92249410d136ff436fcbda33496be3",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "wf-50575038467",
+        "id": 50575038467,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50575038467.yml",
+        "head": "6a0e6070aaa6ce2a667ceea55ef043e5a7458c1d",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/rankn-runtime.yml?ref=6a0e6070aaa6ce2a667ceea55ef043e5a7458c1d",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "8116938067cfcefeaed882d73f5947c11edfdf16",
+          "bytes": 7070,
+          "sha256": "984da3faa1c3384430eda355df1f2556a21aa13ebc91edf25dbe2f112511493e",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "wf-50565526262",
+        "id": 50565526262,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50565526262.yml",
+        "head": "e40a5a28ec24898d6cdaec5b0925b8fc8e356282",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/hia-main3908-dptr-inline-native.yml?ref=e40a5a28ec24898d6cdaec5b0925b8fc8e356282",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "19fa2435c9d706437922ba59acaa9ac486a3fb6f",
+          "bytes": 146975,
+          "sha256": "8f47852dc0bc8bed9ce18d3cfb2dcf995f917e313bb47436f07b7492f79942eb",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "run-50569940649-v2",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50569940649",
+        "group": "final",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/run-50569940649-v2.json",
+        "pin": {
+          "blob": "5532e9db222cbf82bfa7cfcaffb85362fb7d37bc",
+          "bytes": 14062,
+          "sha256": "ed4674e3335d750fef9e8448f927cfac086894ed8f4fb554ff659f88e463e0da",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50569940649-v2",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50569940649/jobs?per_page=100",
+        "group": "final",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50569940649-v2.json",
+        "pin": {
+          "blob": "1db89cc345f9a62b1b6a466bfa2fdb8df50e10d2",
+          "bytes": 953,
+          "sha256": "4dbc34fe7757cedc29d18c321b8144234f143f323d2983ab302f0fee29faaa8b",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "run-50570877795-v2",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50570877795",
+        "group": "final",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/run-50570877795-v2.json",
+        "pin": {
+          "blob": "9f3cc1e79b9dc3418623b11d296328bf000b39b2",
+          "bytes": 13739,
+          "sha256": "c2527880c94f09cce66e792e5eac89a0632a9fdfc9af823fd51670d37ec0eb08",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50570877795-v2",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50570877795/jobs?per_page=100",
+        "group": "final",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50570877795-v2.json",
+        "pin": {
+          "blob": "e0eb2d5a90d8ead019f7ecfe0b2f53791d28ba30",
+          "bytes": 949,
+          "sha256": "64c4ed48969ee976d4c7a3d83a4abe116435835a57298418d8b068e02eb7b189",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "run-50555634386-v2",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50555634386",
+        "group": "final",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/run-50555634386-v2.json",
+        "pin": {
+          "blob": "1300eae5990a8741a3057f4169382a6f4894b21d",
+          "bytes": 13778,
+          "sha256": "aeb950ce69b05efbc051880fa7ef88affe89bd4f2c8df5963348a65a75e9d676",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50555634386-v2",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50555634386/jobs?per_page=100",
+        "group": "final",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50555634386-v2.json",
+        "pin": {
+          "blob": "72cc13c701de86a34c8d9b3288e281f27954be3d",
+          "bytes": 28355,
+          "sha256": "9871b077f48718f3c611ebe4d6cbeefef8391ead1af9da54b5ee51801cb322fc",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "artifacts-50569940649",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50569940649/artifacts?per_page=100",
+        "group": "artifact",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/artifacts-50569940649.json",
+        "pin": {
+          "blob": "ccd036f15290ec2e42695f742d9edf63354be932",
+          "bytes": 32,
+          "sha256": "244563f989470892c537c9a4622920af0d228ee4528f7d00c64a06d6cd95856c",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "artifacts-50570877795",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50570877795/artifacts?per_page=100",
+        "group": "artifact",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/artifacts-50570877795.json",
+        "pin": {
+          "blob": "ccd036f15290ec2e42695f742d9edf63354be932",
+          "bytes": 32,
+          "sha256": "244563f989470892c537c9a4622920af0d228ee4528f7d00c64a06d6cd95856c",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "artifacts-50555634386",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50555634386/artifacts?per_page=100",
+        "group": "artifact",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/artifacts-50555634386.json",
+        "pin": {
+          "blob": "4adbee1e2f77150341c06f2224d705e3f7bf4ec7",
+          "bytes": 5430,
+          "sha256": "3aa8434891448f9456be2061cb6e53a4b40a8ec63ed8165f7595049a15656ad1",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "artifacts-50565526262",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50565526262/artifacts?per_page=100",
+        "group": "dptr-handoff",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/artifacts-50565526262.json",
+        "pin": {
+          "blob": "1b7afc2baa12c6dadb052158c2f8a4c4e1bd9263",
+          "bytes": 788,
+          "sha256": "82ed7e99ba9fbd9258756d8bb1b086e99ce4d6deb256b494fcfd62084c339ed9",
+          "whole_readback": true
+        }
+      }
+    ],
+    "target_runs": [
+      50569940649,
+      50565526262,
+      50570877795,
+      50555634386
+    ],
+    "workflow_concurrency_pairs": [
+      {
+        "older": 50570430637,
+        "newer": 50575038578
+      },
+      {
+        "older": 50548848496,
+        "newer": 50575038522
+      },
+      {
+        "older": 50571163162,
+        "newer": 50575038484
+      },
+      {
+        "older": 50557028743,
+        "newer": 50575038467
+      }
+    ],
+    "original35_runs": [
+      50575400737,
+      50573543119,
+      50571654477,
+      50567758376
+    ],
+    "official_documentation": [
+      {
+        "topic": "workflow concurrency and groups",
+        "url": "https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency",
+        "complete_tool_response": {
+          "blob": "b280d315bfa5b744c0adc2cad1bcb8d9ea938371",
+          "bytes": 25577,
+          "sha256": "80d896c5904de4c8e00de30a7207389bdc42b276d680bd84a4fd13d68f6c7a23",
+          "whole_readback": true
+        }
+      },
+      {
+        "topic": "matrix max-parallel",
+        "url": "https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/run-job-variations",
+        "complete_tool_response": {
+          "blob": "b280d315bfa5b744c0adc2cad1bcb8d9ea938371",
+          "bytes": 25577,
+          "sha256": "80d896c5904de4c8e00de30a7207389bdc42b276d680bd84a4fd13d68f6c7a23",
+          "whole_readback": true
+        }
+      },
+      {
+        "topic": "organization/repository hosted runners Active jobs and All jobs usage",
+        "url": "https://docs.github.com/en/actions/how-tos/manage-runners/github-hosted-runners/view-current-jobs",
+        "complete_tool_response": {
+          "blob": "869c4af12d322f7b140d97124b50b3a3ebaea6bb",
+          "bytes": 3034,
+          "sha256": "e96a85da3d97460eedbd6415a02859875b5653d5634f743e80e638b39a75e7e6",
+          "whole_readback": true
+        }
+      }
+    ],
+    "prior_dptr_handoff": {
+      "blob": "665de86fdfcb4de2101c031449ad2628a8922727",
+      "bytes": 10309,
+      "sha256": "63229d289f54d7c0d5ebff08f7f038a28bda64a762d77a8c61f4eb1dd827914f",
+      "whole_readback": true
+    },
+    "latest_W4_handoff": {
+      "blob": "202bc01a54682923db990c04535d319a12e3962b",
+      "bytes": 6372,
+      "sha256": "20120b68f5c4ced83d4a37d54305394007e492c194e3c756200e146c607cae59",
+      "whole_readback": true
+    },
+    "acquisition_boundary": "Complete original endpoint responses and exact head workflow texts. Snapshot groups were read at different times; no global atomic census or queue-cause endpoint is available."
+  },
+  "complete_after_input": {
+    "schema": "heptatorch.actions.queue-diagnosis.input.v1",
+    "repository": "TrillionniumFoundation/HeptaTorch",
+    "complete_evidence": [
+      {
+        "key": "run-50569940649",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50569940649",
+        "group": "initial",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/run-50569940649.json",
+        "pin": {
+          "blob": "5532e9db222cbf82bfa7cfcaffb85362fb7d37bc",
+          "bytes": 14062,
+          "sha256": "ed4674e3335d750fef9e8448f927cfac086894ed8f4fb554ff659f88e463e0da",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50569940649",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50569940649/jobs?per_page=100",
+        "group": "initial",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50569940649.json",
+        "pin": {
+          "blob": "1db89cc345f9a62b1b6a466bfa2fdb8df50e10d2",
+          "bytes": 953,
+          "sha256": "4dbc34fe7757cedc29d18c321b8144234f143f323d2983ab302f0fee29faaa8b",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "run-50565526262",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50565526262",
+        "group": "initial",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/run-50565526262.json",
+        "pin": {
+          "blob": "de5462d93890204e2c817547f1f56cd140ef097b",
+          "bytes": 13734,
+          "sha256": "ceb9fa3f96645e17101558c3a98672954a22ecc2c0f4317062498c9920276c4a",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50565526262",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50565526262/jobs?per_page=100",
+        "group": "initial",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50565526262.json",
+        "pin": {
+          "blob": "b978ce1e18e898941ee40c6cc6f0137fd88ea3d9",
+          "bytes": 6158,
+          "sha256": "ec79ecbd1602bcfcf43b88350fcce6934937ed93de70d195f75875ab78a90bc0",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "run-50570877795",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50570877795",
+        "group": "initial",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/run-50570877795.json",
+        "pin": {
+          "blob": "9f3cc1e79b9dc3418623b11d296328bf000b39b2",
+          "bytes": 13739,
+          "sha256": "c2527880c94f09cce66e792e5eac89a0632a9fdfc9af823fd51670d37ec0eb08",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50570877795",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50570877795/jobs?per_page=100",
+        "group": "initial",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50570877795.json",
+        "pin": {
+          "blob": "e0eb2d5a90d8ead019f7ecfe0b2f53791d28ba30",
+          "bytes": 949,
+          "sha256": "64c4ed48969ee976d4c7a3d83a4abe116435835a57298418d8b068e02eb7b189",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "run-50555634386",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50555634386",
+        "group": "initial",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/run-50555634386.json",
+        "pin": {
+          "blob": "1300eae5990a8741a3057f4169382a6f4894b21d",
+          "bytes": 13778,
+          "sha256": "aeb950ce69b05efbc051880fa7ef88affe89bd4f2c8df5963348a65a75e9d676",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50555634386",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50555634386/jobs?per_page=100",
+        "group": "initial",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50555634386.json",
+        "pin": {
+          "blob": "10afe1bf83e60399a2256e33bd3c47cfb9eb9a52",
+          "bytes": 28040,
+          "sha256": "0d9c498fd41d7fc5521712fa355260b7e7beb7f28b79026172fc4d36dd6d28e8",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "repo-in_progress-1",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs?status=in_progress&per_page=100&page=1",
+        "group": "initial",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/repo-in_progress-1.json",
+        "pin": {
+          "blob": "cd6f00c202cb6757cc076603b7c67a3abc07caa2",
+          "bytes": 36,
+          "sha256": "a2790a384d7d281e7395679000c35d27768d89dbd7052f725b8f4688beb59915",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "repo-queued-1",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs?status=queued&per_page=100&page=1",
+        "group": "initial",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/repo-queued-1.json",
+        "pin": {
+          "blob": "4588c32ebdc2299c64ebe10a3a1df9370fcaaa68",
+          "bytes": 207032,
+          "sha256": "0f0ff75341f07afaa2dff2d89ee5e000eddcacc09411d87d8fd9eb6abff0b2ca",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50575400737",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50575400737/jobs?per_page=100",
+        "group": "second",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50575400737.json",
+        "pin": {
+          "blob": "ff62de864a9b01117af302b43fb153cc61772b01",
+          "bytes": 945,
+          "sha256": "cb44aa7241f7f133d2c71913217c5948030a2737a212ff34eae7ed4e71ca8e93",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50575031374",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50575031374/jobs?per_page=100",
+        "group": "second",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50575031374.json",
+        "pin": {
+          "blob": "629efc8128047a953c7845ca5f36b801c34ee1fe",
+          "bytes": 3549,
+          "sha256": "5d504d9acd3fce1ea4f3639e82526f64b13f39c71f7ca0bfdfd15d6bda43d072",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50574650381",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50574650381/jobs?per_page=100",
+        "group": "second",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50574650381.json",
+        "pin": {
+          "blob": "83685778a97ba47cc071e6136c782db306783234",
+          "bytes": 3549,
+          "sha256": "97bd6eb4e657b6ba94ddf68eb8cc68e265f7a7534bd31b8126d5a88ec5651af8",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50574226176",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50574226176/jobs?per_page=100",
+        "group": "second",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50574226176.json",
+        "pin": {
+          "blob": "b54cd6cbad951000142eb7953009b3ba562d278a",
+          "bytes": 4481,
+          "sha256": "0f3d749d99f51e065e37d0aa9821aa43a9b34e2168870849d52f3cb45b2604b9",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50573543119",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50573543119/jobs?per_page=100",
+        "group": "second",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50573543119.json",
+        "pin": {
+          "blob": "aa8079688ed8994bdda9b1a23983b2beec6db15f",
+          "bytes": 945,
+          "sha256": "a19c17bfdecaea41a5937af1a372a34a8865852c320bc526b923d6b0b5cf82ae",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50571654477",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50571654477/jobs?per_page=100",
+        "group": "second",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50571654477.json",
+        "pin": {
+          "blob": "8c9af0b7e56f3bcf02ca037017263763ca663052",
+          "bytes": 945,
+          "sha256": "b931efe027e2ffd4397011a564f0eed85ba86e8f5413b1dd441e5952140d6469",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50571163227",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50571163227/jobs?per_page=100",
+        "group": "second",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50571163227.json",
+        "pin": {
+          "blob": "728b31a2c3632cf08b1615de6f326abfc2a30683",
+          "bytes": 933,
+          "sha256": "e8959f80848ee826983693e2efb9a422dace7c0c43257e202202fb9da281203f",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50571163162",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50571163162/jobs?per_page=100",
+        "group": "second",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50571163162.json",
+        "pin": {
+          "blob": "e77c917872d0b86741154a8d87fa6849c36d082e",
+          "bytes": 929,
+          "sha256": "ce73f1356b623393e560c7aec0b56fc2eafd4c4de67a062c75eb01c9576f8e36",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50570430637",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50570430637/jobs?per_page=100",
+        "group": "second",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50570430637.json",
+        "pin": {
+          "blob": "e8bc1a9652c2ffdd42cb9dfd5761b44449f13713",
+          "bytes": 890,
+          "sha256": "7175a8686a84f6ecea875fd0d0123a994347f1ed448e8a68f9de4e7e2245a423",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50567758376",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50567758376/jobs?per_page=100",
+        "group": "second",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50567758376.json",
+        "pin": {
+          "blob": "7d38caa718119778f819d682e653c1e99fb6b0ab",
+          "bytes": 945,
+          "sha256": "ddd01df9675ae8319428db7ed3292f0d27ca4d369de531e6c9812c33f03f6439",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50557028743",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50557028743/jobs?per_page=100",
+        "group": "second",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50557028743.json",
+        "pin": {
+          "blob": "6978624c8d4efcfc60330b277372a94ae9146149",
+          "bytes": 3139,
+          "sha256": "5a435cc7aab7b0d704b5f22f626bc8b6bbfa45c4d9499866d8633e8b5bd32864",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50548848496",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50548848496/jobs?per_page=100",
+        "group": "second",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50548848496.json",
+        "pin": {
+          "blob": "b2a1fa6fef44e82fa507bdd19e632056772415fc",
+          "bytes": 29428,
+          "sha256": "4f69e340d8738dac926c69c401c4b8871c214baff79db79c55a0ebfead622dcc",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "repo-recent-1",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs?per_page=100&page=1",
+        "group": "second",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/repo-recent-1.json",
+        "pin": {
+          "blob": "22010baa3679f519b925c3fee763dfa8d30e26ab",
+          "bytes": 1374719,
+          "sha256": "cb26c1518be64ff15da2a75fcec9febe23ffaa7b332eeb76b0ca7fab8c354501",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "repo-pending-1",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs?status=pending&per_page=100&page=1",
+        "group": "third",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/repo-pending-1.json",
+        "pin": {
+          "blob": "998b915eab28e19ded4eee3244aac08cf0ece7ea",
+          "bytes": 56618,
+          "sha256": "e10bf03dec29237b4fd10c6be8838fe79aba52cd737ff2173bee58efac748276",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "repo-waiting-1",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs?status=waiting&per_page=100&page=1",
+        "group": "third",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/repo-waiting-1.json",
+        "pin": {
+          "blob": "cd6f00c202cb6757cc076603b7c67a3abc07caa2",
+          "bytes": 36,
+          "sha256": "a2790a384d7d281e7395679000c35d27768d89dbd7052f725b8f4688beb59915",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "repo-requested-1",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs?status=requested&per_page=100&page=1",
+        "group": "third",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/repo-requested-1.json",
+        "pin": {
+          "blob": "cd6f00c202cb6757cc076603b7c67a3abc07caa2",
+          "bytes": 36,
+          "sha256": "a2790a384d7d281e7395679000c35d27768d89dbd7052f725b8f4688beb59915",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "check-Generator64",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/check-runs/156039285540",
+        "group": "third",
+        "kind": "complete_connector_response",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/connector-errors/check-Generator64.json",
+        "pin": {
+          "blob": "14c384649ccff88545c5e9bab9a8f4aa57bdab79",
+          "bytes": 401,
+          "sha256": "32f9807a1c18edaabdae37a922a9c94684927f67e0a209d2443f7b2030a895f2",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "check-TensorReceiver",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/check-runs/156042288008",
+        "group": "third",
+        "kind": "complete_connector_response",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/connector-errors/check-TensorReceiver.json",
+        "pin": {
+          "blob": "14c384649ccff88545c5e9bab9a8f4aa57bdab79",
+          "bytes": 401,
+          "sha256": "32f9807a1c18edaabdae37a922a9c94684927f67e0a209d2443f7b2030a895f2",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "repo-runners",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runners?per_page=100",
+        "group": "third",
+        "kind": "complete_connector_response",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/connector-errors/repo-runners.json",
+        "pin": {
+          "blob": "14c384649ccff88545c5e9bab9a8f4aa57bdab79",
+          "bytes": 401,
+          "sha256": "32f9807a1c18edaabdae37a922a9c94684927f67e0a209d2443f7b2030a895f2",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "org-runners",
+        "url": "https://api.github.com/orgs/TrillionniumFoundation/actions/runners?per_page=100",
+        "group": "third",
+        "kind": "complete_connector_response",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/connector-errors/org-runners.json",
+        "pin": {
+          "blob": "14c384649ccff88545c5e9bab9a8f4aa57bdab79",
+          "bytes": 401,
+          "sha256": "32f9807a1c18edaabdae37a922a9c94684927f67e0a209d2443f7b2030a895f2",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50575038522",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50575038522/jobs?per_page=100",
+        "group": "fourth",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50575038522.json",
+        "pin": {
+          "blob": "4f9bdd7bcd783d2155d1f2e7dff68294c20eaffa",
+          "bytes": 27,
+          "sha256": "b3dab5870ff3a8209160335de7c1077b89e461d875d9041ac9d8b8ed7c1666f6",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50575038484",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50575038484/jobs?per_page=100",
+        "group": "fourth",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50575038484.json",
+        "pin": {
+          "blob": "4f9bdd7bcd783d2155d1f2e7dff68294c20eaffa",
+          "bytes": 27,
+          "sha256": "b3dab5870ff3a8209160335de7c1077b89e461d875d9041ac9d8b8ed7c1666f6",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50575038578",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50575038578/jobs?per_page=100",
+        "group": "fourth",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50575038578.json",
+        "pin": {
+          "blob": "4f9bdd7bcd783d2155d1f2e7dff68294c20eaffa",
+          "bytes": 27,
+          "sha256": "b3dab5870ff3a8209160335de7c1077b89e461d875d9041ac9d8b8ed7c1666f6",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50575038467",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50575038467/jobs?per_page=100",
+        "group": "fourth",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50575038467.json",
+        "pin": {
+          "blob": "4f9bdd7bcd783d2155d1f2e7dff68294c20eaffa",
+          "bytes": 27,
+          "sha256": "b3dab5870ff3a8209160335de7c1077b89e461d875d9041ac9d8b8ed7c1666f6",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "repo-pending-2",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs?status=pending&per_page=100&page=2",
+        "group": "fourth",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/repo-pending-2.json",
+        "pin": {
+          "blob": "36eda8dc77e60cc18507a33e375505b3edf42a58",
+          "bytes": 36,
+          "sha256": "a85a36340d5d5634a3a33bfff2e7a8000fe877a8142a61757d52aa2b07fd0cba",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "wf-50575400737",
+        "id": 50575400737,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50575400737.yml",
+        "head": "649c9c7ef40a3cf22a572f1174cc06e9757e7f48",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/hia-main3908-original35-source-preflight.yml?ref=649c9c7ef40a3cf22a572f1174cc06e9757e7f48",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "3b1f5c09447c5ef292057780b32145dab96f0177",
+          "bytes": 5679,
+          "sha256": "46e7aa128b788855cca0c9b9fcbdac6257a0320418bdab779f5fdd6d11efc0ff",
+          "whole_readback": true
+        },
+        "original_repository_path": ".github/workflows/hia-main3908-original35-source-preflight.yml"
+      },
+      {
+        "key": "wf-50573543119",
+        "id": 50573543119,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50573543119.yml",
+        "head": "5c0f20b739006d9b67c982036975fdd5f4b2198c",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/hia-main3908-original35-source-preflight.yml?ref=5c0f20b739006d9b67c982036975fdd5f4b2198c",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "3b1f5c09447c5ef292057780b32145dab96f0177",
+          "bytes": 5679,
+          "sha256": "46e7aa128b788855cca0c9b9fcbdac6257a0320418bdab779f5fdd6d11efc0ff",
+          "whole_readback": true
+        },
+        "original_repository_path": ".github/workflows/hia-main3908-original35-source-preflight.yml"
+      },
+      {
+        "key": "wf-50571654477",
+        "id": 50571654477,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50571654477.yml",
+        "head": "f1ccb446dd93bd979a44163f47d4fe8be7ba6c90",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/hia-main3908-original35-source-preflight.yml?ref=f1ccb446dd93bd979a44163f47d4fe8be7ba6c90",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "3b1f5c09447c5ef292057780b32145dab96f0177",
+          "bytes": 5679,
+          "sha256": "46e7aa128b788855cca0c9b9fcbdac6257a0320418bdab779f5fdd6d11efc0ff",
+          "whole_readback": true
+        },
+        "original_repository_path": ".github/workflows/hia-main3908-original35-source-preflight.yml"
+      },
+      {
+        "key": "wf-50571163227",
+        "id": 50571163227,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50571163227.yml",
+        "head": "5ee54042fb70a3c076a9ce28d5dede57a6a3d546",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/hia-unified3478-int64-source.yml?ref=5ee54042fb70a3c076a9ce28d5dede57a6a3d546",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "48a9970175307645e2ce87c4e73d4a0df621e9c3",
+          "bytes": 4894,
+          "sha256": "840f57492bcc530e08b72dfebf4aa1deab9afaf25de7f63ebcd804c7ac2ece71",
+          "whole_readback": true
+        },
+        "original_repository_path": ".github/workflows/hia-unified3478-int64-source.yml"
+      },
+      {
+        "key": "wf-50571163162",
+        "id": 50571163162,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50571163162.yml",
+        "head": "5ee54042fb70a3c076a9ce28d5dede57a6a3d546",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/rng-cpu.yml?ref=5ee54042fb70a3c076a9ce28d5dede57a6a3d546",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "071cb0ee0b524e443e2405d09937a08c008f6f48",
+          "bytes": 16001,
+          "sha256": "18e4105b4e496363d0c8dbd556a6f64add92249410d136ff436fcbda33496be3",
+          "whole_readback": true
+        },
+        "original_repository_path": ".github/workflows/rng-cpu.yml"
+      },
+      {
+        "key": "wf-50570877795",
+        "id": 50570877795,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50570877795.yml",
+        "head": "9bfcef3f81e43fbf2601c0f7dd0318a0fd6a59b4",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/hia-public-tensor3908-original-report-receive.yml?ref=9bfcef3f81e43fbf2601c0f7dd0318a0fd6a59b4",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "86ede0d0eb42d78cfbaa0d3b04f013e1f14d1f1e",
+          "bytes": 7417,
+          "sha256": "4eb430f5ac5247f0ea19691765ba633bf9029ca74006791bcfe2481dcc48a588",
+          "whole_readback": true
+        },
+        "original_repository_path": ".github/workflows/hia-public-tensor3908-original-report-receive.yml"
+      },
+      {
+        "key": "wf-50570430637",
+        "id": 50570430637,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50570430637.yml",
+        "head": "41a85ee630f9d13abb11ccfa1d3780a81ad2f74f",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/native.yml?ref=41a85ee630f9d13abb11ccfa1d3780a81ad2f74f",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "9a08cb686298b957a4dafbbfbb63e9d8fff91d68",
+          "bytes": 94458,
+          "sha256": "7c78f2b236c962a87ce2cf6703940d36affbc9087f279bea72c08cce5e8fb791",
+          "whole_readback": true
+        },
+        "original_repository_path": ".github/workflows/native.yml"
+      },
+      {
+        "key": "wf-50569940649",
+        "id": 50569940649,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50569940649.yml",
+        "head": "f47a10a14a56d94739ee0e7d3570b08c2a1d01bf",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/hia-main3908-generator-probe64-source-preflight.yml?ref=f47a10a14a56d94739ee0e7d3570b08c2a1d01bf",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "ff95af3af55effae70be31f4ffac84f2cae99d98",
+          "bytes": 16019,
+          "sha256": "b5d1d6a8e3a7719c225739490ba22e59907b42302e07c53c56a148cf20a7c056",
+          "whole_readback": true
+        },
+        "original_repository_path": ".github/workflows/hia-main3908-generator-probe64-source-preflight.yml"
+      },
+      {
+        "key": "wf-50567758376",
+        "id": 50567758376,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50567758376.yml",
+        "head": "7180ed31403f8eb16054bf78f5452bf40fabb9cd",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/hia-main3908-original35-source-preflight.yml?ref=7180ed31403f8eb16054bf78f5452bf40fabb9cd",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "3b1f5c09447c5ef292057780b32145dab96f0177",
+          "bytes": 5679,
+          "sha256": "46e7aa128b788855cca0c9b9fcbdac6257a0320418bdab779f5fdd6d11efc0ff",
+          "whole_readback": true
+        },
+        "original_repository_path": ".github/workflows/hia-main3908-original35-source-preflight.yml"
+      },
+      {
+        "key": "wf-50557028743",
+        "id": 50557028743,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50557028743.yml",
+        "head": "9f2177853fc11e887123ad478a14ce8316fb322f",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/rankn-runtime.yml?ref=9f2177853fc11e887123ad478a14ce8316fb322f",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "8116938067cfcefeaed882d73f5947c11edfdf16",
+          "bytes": 7070,
+          "sha256": "984da3faa1c3384430eda355df1f2556a21aa13ebc91edf25dbe2f112511493e",
+          "whole_readback": true
+        },
+        "original_repository_path": ".github/workflows/rankn-runtime.yml"
+      },
+      {
+        "key": "wf-50555634386",
+        "id": 50555634386,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50555634386.yml",
+        "head": "a7453c6b8938297a9565c2a8e888c967635c18e2",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/hia-main3908-original48-streaming-receive.yml?ref=a7453c6b8938297a9565c2a8e888c967635c18e2",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "af4c2533f71e2d16ad295ad0c52982461ad85955",
+          "bytes": 20931,
+          "sha256": "101550419361af88569e26f8fa6cb0e5f4363b43953de88904217ea7d02e8997",
+          "whole_readback": true
+        },
+        "original_repository_path": ".github/workflows/hia-main3908-original48-streaming-receive.yml"
+      },
+      {
+        "key": "wf-50548848496",
+        "id": 50548848496,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50548848496.yml",
+        "head": "c27a3e9a3fa2075f0d6be198177b83046813e620",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/current-runtime.yml?ref=c27a3e9a3fa2075f0d6be198177b83046813e620",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "8ed03ca6a02890f4a987e57c2cfecf8ff3072bd4",
+          "bytes": 87239,
+          "sha256": "cff89a50c1600fb097491ee80cb42f7cc7abf6881cdf9842b19e7172658cb9e5",
+          "whole_readback": true
+        },
+        "original_repository_path": ".github/workflows/current-runtime.yml"
+      },
+      {
+        "key": "wf-50575038578",
+        "id": 50575038578,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50575038578.yml",
+        "head": "6a0e6070aaa6ce2a667ceea55ef043e5a7458c1d",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/native.yml?ref=6a0e6070aaa6ce2a667ceea55ef043e5a7458c1d",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "9a08cb686298b957a4dafbbfbb63e9d8fff91d68",
+          "bytes": 94458,
+          "sha256": "7c78f2b236c962a87ce2cf6703940d36affbc9087f279bea72c08cce5e8fb791",
+          "whole_readback": true
+        },
+        "original_repository_path": ".github/workflows/native.yml"
+      },
+      {
+        "key": "wf-50575038522",
+        "id": 50575038522,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50575038522.yml",
+        "head": "6a0e6070aaa6ce2a667ceea55ef043e5a7458c1d",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/current-runtime.yml?ref=6a0e6070aaa6ce2a667ceea55ef043e5a7458c1d",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "8ed03ca6a02890f4a987e57c2cfecf8ff3072bd4",
+          "bytes": 87239,
+          "sha256": "cff89a50c1600fb097491ee80cb42f7cc7abf6881cdf9842b19e7172658cb9e5",
+          "whole_readback": true
+        },
+        "original_repository_path": ".github/workflows/current-runtime.yml"
+      },
+      {
+        "key": "wf-50575038484",
+        "id": 50575038484,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50575038484.yml",
+        "head": "6a0e6070aaa6ce2a667ceea55ef043e5a7458c1d",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/rng-cpu.yml?ref=6a0e6070aaa6ce2a667ceea55ef043e5a7458c1d",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "071cb0ee0b524e443e2405d09937a08c008f6f48",
+          "bytes": 16001,
+          "sha256": "18e4105b4e496363d0c8dbd556a6f64add92249410d136ff436fcbda33496be3",
+          "whole_readback": true
+        },
+        "original_repository_path": ".github/workflows/rng-cpu.yml"
+      },
+      {
+        "key": "wf-50575038467",
+        "id": 50575038467,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50575038467.yml",
+        "head": "6a0e6070aaa6ce2a667ceea55ef043e5a7458c1d",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/rankn-runtime.yml?ref=6a0e6070aaa6ce2a667ceea55ef043e5a7458c1d",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "8116938067cfcefeaed882d73f5947c11edfdf16",
+          "bytes": 7070,
+          "sha256": "984da3faa1c3384430eda355df1f2556a21aa13ebc91edf25dbe2f112511493e",
+          "whole_readback": true
+        },
+        "original_repository_path": ".github/workflows/rankn-runtime.yml"
+      },
+      {
+        "key": "wf-50565526262",
+        "id": 50565526262,
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/workflow-sources/wf-50565526262.yml",
+        "head": "e40a5a28ec24898d6cdaec5b0925b8fc8e356282",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/.github/workflows/hia-main3908-dptr-inline-native.yml?ref=e40a5a28ec24898d6cdaec5b0925b8fc8e356282",
+        "group": "wf",
+        "kind": "exact_workflow_source",
+        "pin": {
+          "blob": "19fa2435c9d706437922ba59acaa9ac486a3fb6f",
+          "bytes": 146975,
+          "sha256": "8f47852dc0bc8bed9ce18d3cfb2dcf995f917e313bb47436f07b7492f79942eb",
+          "whole_readback": true
+        },
+        "original_repository_path": ".github/workflows/hia-main3908-dptr-inline-native.yml"
+      },
+      {
+        "key": "run-50569940649-v2",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50569940649",
+        "group": "final",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/run-50569940649-v2.json",
+        "pin": {
+          "blob": "5532e9db222cbf82bfa7cfcaffb85362fb7d37bc",
+          "bytes": 14062,
+          "sha256": "ed4674e3335d750fef9e8448f927cfac086894ed8f4fb554ff659f88e463e0da",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50569940649-v2",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50569940649/jobs?per_page=100",
+        "group": "final",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50569940649-v2.json",
+        "pin": {
+          "blob": "1db89cc345f9a62b1b6a466bfa2fdb8df50e10d2",
+          "bytes": 953,
+          "sha256": "4dbc34fe7757cedc29d18c321b8144234f143f323d2983ab302f0fee29faaa8b",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "run-50570877795-v2",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50570877795",
+        "group": "final",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/run-50570877795-v2.json",
+        "pin": {
+          "blob": "9f3cc1e79b9dc3418623b11d296328bf000b39b2",
+          "bytes": 13739,
+          "sha256": "c2527880c94f09cce66e792e5eac89a0632a9fdfc9af823fd51670d37ec0eb08",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50570877795-v2",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50570877795/jobs?per_page=100",
+        "group": "final",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50570877795-v2.json",
+        "pin": {
+          "blob": "e0eb2d5a90d8ead019f7ecfe0b2f53791d28ba30",
+          "bytes": 949,
+          "sha256": "64c4ed48969ee976d4c7a3d83a4abe116435835a57298418d8b068e02eb7b189",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "run-50555634386-v2",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50555634386",
+        "group": "final",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/run-50555634386-v2.json",
+        "pin": {
+          "blob": "1300eae5990a8741a3057f4169382a6f4894b21d",
+          "bytes": 13778,
+          "sha256": "aeb950ce69b05efbc051880fa7ef88affe89bd4f2c8df5963348a65a75e9d676",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "jobs-50555634386-v2",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50555634386/jobs?per_page=100",
+        "group": "final",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/jobs-50555634386-v2.json",
+        "pin": {
+          "blob": "72cc13c701de86a34c8d9b3288e281f27954be3d",
+          "bytes": 28355,
+          "sha256": "9871b077f48718f3c611ebe4d6cbeefef8391ead1af9da54b5ee51801cb322fc",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "artifacts-50569940649",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50569940649/artifacts?per_page=100",
+        "group": "artifact",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/artifacts-50569940649.json",
+        "pin": {
+          "blob": "ccd036f15290ec2e42695f742d9edf63354be932",
+          "bytes": 32,
+          "sha256": "244563f989470892c537c9a4622920af0d228ee4528f7d00c64a06d6cd95856c",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "artifacts-50570877795",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50570877795/artifacts?per_page=100",
+        "group": "artifact",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/artifacts-50570877795.json",
+        "pin": {
+          "blob": "ccd036f15290ec2e42695f742d9edf63354be932",
+          "bytes": 32,
+          "sha256": "244563f989470892c537c9a4622920af0d228ee4528f7d00c64a06d6cd95856c",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "artifacts-50555634386",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50555634386/artifacts?per_page=100",
+        "group": "artifact",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/artifacts-50555634386.json",
+        "pin": {
+          "blob": "4adbee1e2f77150341c06f2224d705e3f7bf4ec7",
+          "bytes": 5430,
+          "sha256": "3aa8434891448f9456be2061cb6e53a4b40a8ec63ed8165f7595049a15656ad1",
+          "whole_readback": true
+        }
+      },
+      {
+        "key": "artifacts-50565526262",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/50565526262/artifacts?per_page=100",
+        "group": "dptr-handoff",
+        "kind": "complete_official_json",
+        "path": "reports/github_actions_queue_v1/snapshot-20261220/official/artifacts-50565526262.json",
+        "pin": {
+          "blob": "1b7afc2baa12c6dadb052158c2f8a4c4e1bd9263",
+          "bytes": 788,
+          "sha256": "82ed7e99ba9fbd9258756d8bb1b086e99ce4d6deb256b494fcfd62084c339ed9",
+          "whole_readback": true
+        }
+      }
+    ],
+    "target_runs": [
+      50569940649,
+      50565526262,
+      50570877795,
+      50555634386
+    ],
+    "workflow_concurrency_pairs": [
+      {
+        "older": 50570430637,
+        "newer": 50575038578
+      },
+      {
+        "older": 50548848496,
+        "newer": 50575038522
+      },
+      {
+        "older": 50571163162,
+        "newer": 50575038484
+      },
+      {
+        "older": 50557028743,
+        "newer": 50575038467
+      }
+    ],
+    "original35_runs": [
+      50575400737,
+      50573543119,
+      50571654477,
+      50567758376
+    ],
+    "official_documentation": [
+      {
+        "topic": "workflow concurrency and groups",
+        "url": "https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency",
+        "complete_tool_response": {
+          "blob": "b280d315bfa5b744c0adc2cad1bcb8d9ea938371",
+          "bytes": 25577,
+          "sha256": "80d896c5904de4c8e00de30a7207389bdc42b276d680bd84a4fd13d68f6c7a23",
+          "whole_readback": true
+        }
+      },
+      {
+        "topic": "matrix max-parallel",
+        "url": "https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/run-job-variations",
+        "complete_tool_response": {
+          "blob": "b280d315bfa5b744c0adc2cad1bcb8d9ea938371",
+          "bytes": 25577,
+          "sha256": "80d896c5904de4c8e00de30a7207389bdc42b276d680bd84a4fd13d68f6c7a23",
+          "whole_readback": true
+        }
+      },
+      {
+        "topic": "organization/repository hosted runners Active jobs and All jobs usage",
+        "url": "https://docs.github.com/en/actions/how-tos/manage-runners/github-hosted-runners/view-current-jobs",
+        "complete_tool_response": {
+          "blob": "869c4af12d322f7b140d97124b50b3a3ebaea6bb",
+          "bytes": 3034,
+          "sha256": "e96a85da3d97460eedbd6415a02859875b5653d5634f743e80e638b39a75e7e6",
+          "whole_readback": true
+        }
+      }
+    ],
+    "prior_dptr_handoff": {
+      "blob": "665de86fdfcb4de2101c031449ad2628a8922727",
+      "bytes": 10309,
+      "sha256": "63229d289f54d7c0d5ebff08f7f038a28bda64a762d77a8c61f4eb1dd827914f",
+      "whole_readback": true
+    },
+    "latest_W4_handoff": {
+      "blob": "202bc01a54682923db990c04535d319a12e3962b",
+      "bytes": 6372,
+      "sha256": "20120b68f5c4ced83d4a37d54305394007e492c194e3c756200e146c607cae59",
+      "whole_readback": true
+    },
+    "acquisition_boundary": "Complete original endpoint responses and exact head workflow texts. Snapshot groups were read at different times; no global atomic census or queue-cause endpoint is available."
+  },
+  "first_failure": {
+    "blob": "dd1f1ca8d5d1edeb714a461c671dc6e58ea6e692",
+    "bytes": 60105,
+    "sha256": "1ffa54d4a01287e6aba4e0ff64ce963288ead990ff245cef032d37c165cbb099",
+    "whole_readback": true
+  },
+  "reverse_replacement": [
+    [
+      "r.path===row.original_repository_path",
+      "r.path===row.path"
+    ],
+    [
+      "source_path:row.original_repository_path",
+      "source_path:row.path"
+    ]
+  ]
+}
