@@ -1,0 +1,16 @@
+{
+  "host": "ai395",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import hashlib,json,os,pathlib,subprocess,sys,time\nroot=pathlib.Path(\"/var/tmp/HeptaTorch-numeric-mean-source33-preservation-v1\")\ndef ident(path):\n s=path.stat();raw=path.read_bytes()\n assert path.stat()==s\n return {\"path\":str(path),\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\"physical\":{\"device\":s.st_dev,\"inode\":s.st_ino,\"mode\":s.st_mode,\"links\":s.st_nlink,\"bytes\":s.st_size,\"mtime_ns\":s.st_mtime_ns,\"ctime_ns\":s.st_ctime_ns}}\ndef put(path,value):\n with path.open(\"x\") as f:\n  f.write(json.dumps(value,sort_keys=True,indent=2)+\"\\n\");f.flush();os.fsync(f.fileno())\npaths=[pathlib.Path(sys.executable).resolve(),root/\"archives/originals.tar.xz\",root/\"archives/originals-manifest.json\",root/\"archives/originals.json\",root/\"scripts/restore.py\"]\nbefore={str(p):ident(p) for p in paths}\nassert before[str(paths[0])][\"sha256\"]==\"52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41\"\nassert before[str(paths[1])][\"sha256\"]==\"024a3f05ba4b620a10a49b3076cc3e01b4a44b7a7654f2c13cfd034f84575ddd\"\nargv=[str(paths[0]),\"-I\",\"-S\",\"-B\",str(paths[-1]),\"--manifest\",str(paths[2]),\"--compressed\",str(paths[1]),\"--verify-only\",\"--report\",str(root/\"reports/full-archive-verification.json\")]\nput(root/\"reports/verify-request.json\",{\"argv\":argv,\"before\":before,\"storage_only\":True,\"original_physical_identity_transferred\":False})\nstarted=time.monotonic()\ncompleted=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=120)\nfor name,raw in ((\"verify-stdout.bin\",completed.stdout),(\"verify-stderr.bin\",completed.stderr)):\n with (root/\"reports\"/name).open(\"xb\") as f:f.write(raw);f.flush();os.fsync(f.fileno())\nafter={str(p):ident(p) for p in paths}\nreport={\"status\":\"PASS_STORAGE_ONLY_FULL_ORIGINALS_VERIFY\" if completed.returncode==0 and before==after else \"FAIL\",\"exit_code\":completed.returncode,\"elapsed_seconds\":time.monotonic()-started,\"stdout_bytes\":len(completed.stdout),\"stderr_bytes\":len(completed.stderr),\"inputs_before\":before,\"inputs_after\":after,\"inputs_unchanged\":before==after,\"native_executed\":False,\"source33_qualified\":False,\"original35_qualified\":False,\"remote_files_are_new_copies\":True}\nif completed.returncode==0:report[\"reader_report\"]=json.loads((root/\"reports/full-archive-verification.json\").read_bytes())\nput(root/\"reports/verification-controller.json\",report)\nprint(json.dumps(report,sort_keys=True))\nassert completed.returncode==0 and before==after and completed.stderr==b\"\"\n"
+  ],
+  "cwd": "/var/tmp/HeptaTorch-numeric-mean-source33-preservation-v1",
+  "idempotency_key": "heptatorch-mean7cf5-preserved-archive-full-verify-v1",
+  "timeout_seconds": 180,
+  "memory_max_bytes": 268435456
+}
+
