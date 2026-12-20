@@ -1,0 +1,53 @@
+function reviewSqrtFocusedRoutes(input,U,T) {
+  "use strict";
+  const s=JSON.parse(input.raw.source),checks=[],evidence=[],functions=new Map(s.complete_selected_functions.map(f=>[f.name,f]));
+  const need=(ok,label)=>{checks.push({label,pass:!!ok});if(!ok)throw Error("sqrt source route peer: "+label);};
+  const f=name=>{const result=functions.get(name);need(!!result,"complete body exists "+name);return result;};
+  function has(name,parts,meaning){const value=f(name);for(const [i,p] of parts.entries())need(value.body.includes(p),meaning+" source segment "+i);
+    evidence.push({meaning,function:name,module:value.module,offset:value.offset,identity:{bytes:value.bytes,sha256:value.sha256},complete_required_segments:parts});}
+  function ordered(name,parts,meaning){const value=f(name);let at=-1;for(const [i,p]of parts.entries()){const next=value.body.indexOf(p,at+1);need(next>at,meaning+" exact ordering "+i);at=next;}
+    evidence.push({meaning,function:name,module:value.module,offset:value.offset,identity:{bytes:value.bytes,sha256:value.sha256},complete_ordered_segments:parts});}
+  const complete_edges=[];
+  for(const route of ["parameterized","unary","backward","record","saved_storage","apply","preflight","accumulation"]){
+    const names=s.complete_explicit_routes[route];for(let i=0;i<names.length-1;i++){const caller=f(names[i]),callee=f(names[i+1]);
+      need(caller.body.includes('"function":"'+callee.name+'"'),"actual direct call "+route+" "+caller.name+" -> "+callee.name);
+      complete_edges.push({route,caller:caller.name,callee:callee.name,caller_sha256:caller.sha256,callee_sha256:callee.sha256});}
+  }
+  has("softmin_protocol_previous_command",['v465:u64 = const() {"value":3}','v466:bool = compare.eq(v458,v465)','v494:u64 = call(v467,v469,v470,v474,v475) {"function":"native_parameterized_elu_unary"}'],"public command3 routes its explicit operation and input");
+  has("valid",['v6:u64 = const() {"value":4}','v7:bool = compare.gt(v5,v6)','branch v7 refuse(s_inspect) done(r_inspect)'],"existing rank0..4 boundary remains");
+  has("valid_f32",['"function":"tensor_dtype"','v11:u64 = const() {"value":0}','v12:bool = compare.ne(v10,v11)','v17:u64 = const() {"value":7}'],"existing dtype0 F32 requirement and original refusal");
+  has("half_neg_previous_unary",['"function":"valid_f32"','v24:u64 = const() {"value":11}','v26:u64 = const() {"value":15}','"function":"tnew"','"function":"tget"','v98:u64 = call(v79,v94) {"function":"unary_value"}','v103:u64 = call(v86,v90,v87,v88,v102) {"function":"record"}'],"F32 operation11 allocates same shape and records the original operation");
+  ordered("unary_value",['v19:u64 = const() {"value":11}','v20:bool = compare.eq(v16,v19)','v25:u64 = call(v22) {"function":"sqrtf"}'],"unary operation11 delegates original sqrtf");
+  ordered("sqrtf",['v6:bool = compare.gt(v4,v5)','v11:u64 = const() {"value":2143289344}','v13:bool = compare.eq(v10,v12)','block b3(v14:u64)\n  ret(v14)','v21:bool = compare.ne(v19,v20)','v26:u64 = const() {"value":2143289344}','v28:bool = compare.eq(v25,v27)','block b7(v29:u64)\n  ret(v29)'],"forward NaN/zero/sign/positive-infinity branches; negative zero returned before negative rejection");
+  ordered("sqrtf",['v101:u64 = int.shl.checked(v98,v100)','v102:u64 = call(v101) {"function":"isqrt64"}','v103:u64 = int.mul.wrap(v102,v102)','v104:bool = compare.ne(v103,v101)','v106:u64 = bit.or(v102,v105)','v107:u64 = select(v104,v106,v102)','v112:u64 = call(v108,v111,v107) {"function":"packf"}'],"integer-root remainder jam precedes original round-to-nearest-even pack");
+  has("isqrt64",['"value":4611686018427387904','int.shr.checked','int.sub.wrap'],"complete restoring integer-root implementation, not an external declaration");
+  ordered("partial_apply_node_gradient",['v43:u64 = const() {"value":11}','v44:bool = compare.ge(v34,v43)','v45:u64 = const() {"value":17}','v47:bool = bool.and(v44,v46)','v57:u64 = call(v49,v50) {"function":"back_unary"}'],"kind11 enters original unary backward path");
+  ordered("back_unary",['v101:u64 = const() {"value":11}','v102:bool = compare.eq(v93,v101)','v119:u64 = const() {"value":1073741824}','v120:u64 = call(v103,v104,v109) {"function":"tget"}','v121:u64 = call(v119,v120) {"function":"mulf"}','v122:u64 = call(v110,v121) {"function":"divf"}','v279:u64 = call(v270,v273,v278,v277) {"function":"gadd"}'],"backward uses rounded forward output with multiply then division and original gradient accumulation");
+  ordered("record_body",['v158:u64 = call(v110,v113) {"function":"node_retain"}','v384:u64 = const() {"value":11}','v385:bool = compare.eq(v357,v384)','v386:bool = bool.or(v383,v385)','v402:u64 = select(rsqrt_save_output,v377,v365)','v681:u64 = const() {"value":296}','v684:u64 = call(v659,v660,v683) {"function":"saved_create"}','v685:u64 = call(v659,v682,v684) {"function":"putw"}'],"kind11 preserves parent node and saves its own output at descriptor296");
+  ordered("saved_create",['"function":"so_storage_retain"','"function":"so_version_retain"','v66:u64 = call(v47,v48) {"function":"tversion"}','v67:u64 = call(v47,v65,v66) {"function":"so_uput"}'],"Saved owns separate storage/version references and original version snapshot");
+  ordered("history_original_partial_check_node",['v15:u64 = const() {"value":328}','v26:u64 = const() {"value":10}','v54:u64 = const() {"value":296}','v57:u64 = call(v50,v56) {"function":"graph_saved_check"}'],"freed Saved rejection10 and complete output Saved preflight remain");
+  has("so_saved_check",['v22:bool = compare.ne(v18,v21)','v23:u64 = const() {"value":5}'],"original version mismatch is an explicit status5");
+  has("graph_saved_check",['v10:u64 = const() {"value":5}','v18:u64 = const() {"value":6}','v28:u64 = const() {"value":9}'],"original version error6 and invalid Saved9 are not masked");
+  ordered("release_backward_saved_body",['v9:u64 = const() {"value":296}','v11:u64 = call(v0,v10) {"function":"backward_getw"}','v62:u64 = call(v50,v55) {"function":"saved_release"}','v79:u64 = const() {"value":296}','v82:u64 = call(v71,v80,v81) {"function":"putw"}','v265:u64 = const() {"value":328}','v268:u64 = call(v249,v266,v267) {"function":"putw"}'],"output Saved is released and zeroed before the freed marker");
+  ordered("saved_release",['"function":"so_version_release"','"function":"so_storage_release"','"function":"so_slot_drop"','"function":"hold_release"'],"complete original Saved release sequence");
+  ordered("incoming_gadd",['v143:bool = compare.eq(v141,v142)','v169:u64 = call(v144,v152,v148) {"function":"put4"}','v181:u64 = call(v180,v174) {"function":"addf"}'],"first incoming gradient stores raw signed-zero word before subsequent rounded additions");
+  for(const name of ["ranknmmad3128_selected","main3692dag_ranknf32dag_selected"])has(name,['v8:u64 = const() {"value":25}','v9:bool = compare.eq(v7,v8)','v21:bool = bool.and(v9,v14)'],"sqrt kind11 cannot satisfy selected kind25 getter predicate");
+  has("gradient_get_public",['v6:u64 = const() {"value":4}','retained_extended:bool = compare.gt(v5,v6)','v12:u64 = call(previous_s,previous_handle) {"function":"ranknmmad3128_previous_gradient_get_public"}'],"rank0..4 kind11 uses unchanged prior gradient getter");
+  has("ranknmmad3128_previous_gradient_get_public",['"value":360','"function":"gradient_binding"','"function":"publish_tensor"'],"unchanged canonical binding/publication path");
+  const extraNames=["retained_gc_enqueue_original","retained_temporary_root","graph_node_release","dtype_original_graph_node_release","graph_collect_since","graph_collect"],extras=[];
+  for(const name of extraNames){let found=null;for(const m of input.complete_modules){const re=new RegExp("^fn "+name+"\\([^\\n]*entry\\([^\\n]*\\)\\n","m"),match=re.exec(m.raw);if(match){need(found===null,"unique complete original additional lifetime body "+name);const end=m.raw.indexOf("\nend\n",match.index);need(end>=0,"complete end for "+name);const body=m.raw.slice(match.index,end+5);found={name,module:m.pin,offset:T.encode(m.raw.slice(0,match.index)).length,identity:U.identity(body),complete_body:body};}}
+    need(found!==null,"additional lifetime source found "+name);extras.push(found);}
+  const gc=extras.find(x=>x.name==="graph_collect_since").complete_body;
+  need(gc.includes('v239:u64 = const() {"value":208}')&&gc.includes('v243:bool = compare.eq(v241,v242)')&&gc.includes('branch v238 b33')&&gc.includes('"function":"graph_node_release"'),"graph collection checks native node ownership before full graph-node release");
+  need(f("record_body").body.includes('"function":"node_retain"')&&f("saved_create").body.includes('"function":"so_storage_retain"'),"forgotten public wrapper is distinct from graph node and Saved storage ownership");
+  const additions=JSON.parse(input.raw.additions),last=additions.cases[7].actions;
+  const ops=last.map(a=>a.op);need(JSON.stringify(ops.slice(0,7))===JSON.stringify(["create","sqrt","sqrt","sum","forget","collect","backward"]),"explicit intermediate wrapper collection precedes chained backward fixture");
+  need(last[4].target==="y"&&last[2].input==="y"&&last[6].root==="loss","forgotten y is retained as z graph parent, not re-read from Python object dictionary");
+  return {schema:"heptatorch.sqrt-component.independent-focused-routes.v1",status:"PASS_FOCUSED_SOURCE_ROUTES_ONLY",check_count:checks.length,complete_checks:checks,complete_checked_direct_call_edges:complete_edges,complete_branch_evidence:evidence,complete_additional_lifetime_bodies:extras,findings:[
+    "Public3 operation11 directly reaches the existing F32 unary/sqrtf body; no numerical implementation is added in Python.",
+    "Backward reads the rounded forward output then computes mulf(2,output), then divf(upstream,denominator). Algebraically reordered sqrt(input) or reciprocal forms are not substituted.",
+    "Record retains the graph parent and separately saves output storage/version at descriptor296; the appended forgotten-wrapper fixture checks that distinction without claiming an executed lifecycle result.",
+    "Original Saved version/freed predicates and release order remain exact. The kind25 selected acquire getter is not introduced for kind11.",
+    "Forward source covers zero signs, NaNs, negative inputs and infinity; nonfinite runtime/Torch equivalence and zero-input backward remain unqualified."
+  ],scope:{actual_native:false,actual_Torch:false,actual_lifecycle:false,private_memory_observed:false,full_transitive_closure:false,all_existing_calls_unchanged:true,production_modified:false}};
+}
