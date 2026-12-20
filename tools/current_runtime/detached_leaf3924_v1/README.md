@@ -77,6 +77,36 @@ aliases, release lifetime, gradient reset, repeated tracking transitions and
 transaction refusal. Canonical-handle cases also cover rank 64. Original
 failure reports remain part of the evidence.
 
+## Public execution records
+
+The [fresh public execution](evidence/actual-public-entry-v1/fresh-entry-report.json)
+reconstructed the complete baseline and passed all four matrices. A second
+[execution of the final entry](evidence/actual-public-entry-v1/final-entry-report.json)
+reused that verified baseline, rebuilt all 31 successor units, captured all six
+active Python binding modules, and passed the same 50/24/26/21 cases. Each
+report retains its actual executed source identities and physical paths.
+
+The [observation archive](evidence/actual-public-entry-v1/index.json) preserves
+1,752 files and 30,072,715 bytes: controller records, executed source snapshots,
+every test request/response trace, both rounds of results, the complete
+generated-product inventory, and the initial packaging disk-space failure.
+Generated HIA, objects, link packets and executable products have full size,
+SHA256 and mode records. The public source package and the earlier
+[complete-v3 native archive](../../../tests/f64_detach_leaf_v1/evidence/complete-v3/)
+provide the reconstruction inputs.
+
+All observation members were restored into a new directory and checked for
+exact bytes and modes. To repeat that archive readback:
+
+```sh
+python3 -I -S -B tools/current_runtime/detached_leaf3924_v1/restore.py \
+  --bundle tools/current_runtime/detached_leaf3924_v1/evidence/actual-public-entry-v1 \
+  --index-sha256 a852f89365acc603f2a59e1db861f814a96e7ed20d73119728819b421af9e4ff \
+  --output /absolute/new-public-entry-observations
+```
+
+## Acceptance scope
+
 These finite results qualify the listed behavior on this exact image. Later
 separate candidates implement [F32 rank-N alias fill](../alias_mutation_dispatch_v1/)
 and [tracked F64 all-element sum](../f64_sum_ad_v1/), with their own source,
