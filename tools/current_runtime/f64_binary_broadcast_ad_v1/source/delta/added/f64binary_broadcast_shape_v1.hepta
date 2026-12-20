@@ -1,0 +1,115 @@
+fn f64binary_broadcast_shape_v1(s:mutbuf,left:u64,right:u64,result:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,left:u64,right:u64,result:u64)
+  lp:u64 = call(s,left) {"function":"dptr"}
+  rp:u64 = call(s,right) {"function":"dptr"}
+  lr:u64 = call(s,lp) {"function":"getw"}
+  rr:u64 = call(s,rp) {"function":"getw"}
+  maxrank:u64 = const() {"value":4}
+  lb:bool = compare.le(lr,maxrank)
+  rb:bool = compare.le(rr,maxrank)
+  bounded:bool = bool.and(lb,rb)
+  higher:bool = compare.gt(lr,rr)
+  rank:u64 = select(higher,lr,rr)
+  zero:u64 = const() {"value":0}
+  present:bool = compare.ne(result,zero)
+  branch bounded target(s,lp,rp,lr,rr,rank,result,present) no()
+block target(ts:mutbuf,tlp:u64,trp:u64,tlr:u64,trr:u64,rankt:u64,ty:u64,has:bool)
+  branch has existing(ts,tlp,trp,tlr,trr,rankt,ty) absent(ts,tlp,trp,tlr,trr,rankt)
+block existing(es:mutbuf,elp:u64,erp:u64,elr:u64,err:u64,erank:u64,ey:u64)
+  ep:u64 = call(es,ey) {"function":"dptr"}
+  yr:u64 = call(es,ep) {"function":"getw"}
+  exact:bool = compare.eq(yr,erank)
+  ez:u64 = const() {"value":0}
+  eo:u64 = const() {"value":1}
+  branch exact loop(es,elp,erp,elr,err,erank,ep,ez,eo) no()
+block absent(as:mutbuf,alp:u64,arp:u64,alr:u64,arr:u64,arank:u64)
+  az:u64 = const() {"value":0}
+  ao:u64 = const() {"value":1}
+  jump loop(as,alp,arp,alr,arr,arank,az,az,ao)
+block loop(ls:mutbuf,llp:u64,lrp:u64,llr:u64,lrr:u64,lrank:u64,lyp:u64,index:u64,product:u64)
+  more:bool = compare.lt(index,lrank)
+  branch more left_dim(ls,llp,lrp,llr,lrr,lrank,lyp,index,product) finish(ls,lyp,product)
+block left_dim(ds:mutbuf,dlp:u64,drp:u64,dlr:u64,drr:u64,drank:u64,dyp:u64,di:u64,dp:u64)
+  aligned:u64 = int.add.wrap(di,dlr)
+  exists:bool = compare.ge(aligned,drank)
+  one_d:u64 = const() {"value":1}
+  branch exists left_read(ds,dlp,drp,dlr,drr,drank,dyp,di,dp,aligned) right_dim(ds,dlp,drp,dlr,drr,drank,dyp,di,dp,one_d)
+block left_read(xs:mutbuf,xlp:u64,xrp:u64,xlr:u64,xrr:u64,xrank:u64,xyp:u64,xi:u64,xp:u64,xa:u64)
+  axis:u64 = int.sub.wrap(xa,xrank)
+  eight:u64 = const() {"value":8}
+  displacement:u64 = int.mul.wrap(axis,eight)
+  shape:u64 = const() {"value":96}
+  begin:u64 = int.add.wrap(xlp,shape)
+  at:u64 = int.add.wrap(begin,displacement)
+  dim:u64 = call(xs,at) {"function":"getw"}
+  jump right_dim(xs,xlp,xrp,xlr,xrr,xrank,xyp,xi,xp,dim)
+block right_dim(rs:mutbuf,rlp:u64,rrp:u64,rlr:u64,rrr:u64,rrank:u64,ryp:u64,ri:u64,rpcount:u64,rdleft:u64)
+  raligned:u64 = int.add.wrap(ri,rrr)
+  rexists:bool = compare.ge(raligned,rrank)
+  rone:u64 = const() {"value":1}
+  branch rexists right_read(rs,rlp,rrp,rlr,rrr,rrank,ryp,ri,rpcount,rdleft,raligned) dimensions(rs,rlp,rrp,rlr,rrr,rrank,ryp,ri,rpcount,rdleft,rone)
+block right_read(ys:mutbuf,ylp:u64,yrp:u64,ylr:u64,yrr:u64,yrank:u64,yyp:u64,yi:u64,ypcount:u64,ydleft:u64,ya:u64)
+  yaxis:u64 = int.sub.wrap(ya,yrank)
+  yeight:u64 = const() {"value":8}
+  ydisplacement:u64 = int.mul.wrap(yaxis,yeight)
+  yshape:u64 = const() {"value":96}
+  ybegin:u64 = int.add.wrap(yrp,yshape)
+  yat:u64 = int.add.wrap(ybegin,ydisplacement)
+  ydim:u64 = call(ys,yat) {"function":"getw"}
+  jump dimensions(ys,ylp,yrp,ylr,yrr,yrank,yyp,yi,ypcount,ydleft,ydim)
+block dimensions(ms:mutbuf,mlp:u64,mrp:u64,mlr:u64,mrr:u64,mrank:u64,myp:u64,mi:u64,mp:u64,a:u64,b:u64)
+  equal:bool = compare.eq(a,b)
+  mo:u64 = const() {"value":1}
+  aone:bool = compare.eq(a,mo)
+  bone:bool = compare.eq(b,mo)
+  expandable:bool = bool.or(aone,bone)
+  compatible:bool = bool.or(equal,expandable)
+  output_dim:u64 = select(aone,b,a)
+  branch compatible target_dim(ms,mlp,mrp,mlr,mrr,mrank,myp,mi,mp,output_dim) no()
+block target_dim(vs:mutbuf,vlp:u64,vrp:u64,vlr:u64,vrr:u64,vrank:u64,vyp:u64,vi:u64,vpcount:u64,vd:u64)
+  vz:u64 = const() {"value":0}
+  vpresent:bool = compare.ne(vyp,vz)
+  branch vpresent target_read(vs,vlp,vrp,vlr,vrr,vrank,vyp,vi,vpcount,vd) count(vs,vlp,vrp,vlr,vrr,vrank,vyp,vi,vpcount,vd)
+block target_read(qs:mutbuf,qlp:u64,qrp:u64,qlr:u64,qrr:u64,qrank:u64,qyp:u64,qi:u64,qp:u64,qd:u64)
+  qe:u64 = const() {"value":8}
+  qo:u64 = int.mul.wrap(qi,qe)
+  qso:u64 = const() {"value":96}
+  qsb:u64 = int.add.wrap(qyp,qso)
+  qsa:u64 = int.add.wrap(qsb,qo)
+  actual:u64 = call(qs,qsa) {"function":"getw"}
+  matching:bool = compare.eq(actual,qd)
+  branch matching count(qs,qlp,qrp,qlr,qrr,qrank,qyp,qi,qp,qd) no()
+block count(cs:mutbuf,clp:u64,crp:u64,clr:u64,crr:u64,crank:u64,cyp:u64,ci:u64,cp:u64,cd:u64)
+  cap:u64 = const() {"value":257}
+  large_dim:bool = compare.gt(cd,cap)
+  capped_dim:u64 = select(large_dim,cap,cd)
+  multiplied:u64 = int.mul.wrap(cp,capped_dim)
+  large_product:bool = compare.gt(multiplied,cap)
+  capped_product:u64 = select(large_product,cap,multiplied)
+  co:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ci,co)
+  jump loop(cs,clp,crp,clr,crr,crank,cyp,next,capped_product)
+block finish(fs:mutbuf,fp:u64,fc:u64)
+  maximum:u64 = const() {"value":256}
+  valid_count:bool = compare.le(fc,maximum)
+  fz:u64 = const() {"value":0}
+  fhas:bool = compare.ne(fp,fz)
+  branch valid_count finish_target(fs,fp,fc,fhas) no()
+block finish_target(bs:mutbuf,bp:u64,bc:u64,bhas:bool)
+  branch bhas count_matches(bs,bp,bc) yes()
+block count_matches(ns:mutbuf,np:u64,nc:u64)
+  ne:u64 = const() {"value":8}
+  nca:u64 = int.add.wrap(np,ne)
+  actual_count:u64 = call(ns,nca) {"function":"getw"}
+  count_ok:bool = compare.eq(actual_count,nc)
+  no_value:u64 = const() {"value":0}
+  yes_value:u64 = const() {"value":1}
+  answer:u64 = select(count_ok,yes_value,no_value)
+  ret(answer)
+block yes()
+  accepted:u64 = const() {"value":1}
+  ret(accepted)
+block no()
+  rejected:u64 = const() {"value":0}
+  ret(rejected)
+end
