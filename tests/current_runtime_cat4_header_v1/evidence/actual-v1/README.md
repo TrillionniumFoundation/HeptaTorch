@@ -1,7 +1,0 @@
-# Actual Cat4 full-header binding: PASS
-
-The original four native cases and independent physical readback both passed on b689. Three original successful replies match every expected response byte; the original fourth case remains a separate expanded-capacity control with its status-3 reference preserved. Four distinct native sessions produced four complete frames and twenty response records. The pure reader reconstructed eight owner observations (8,038,976 raw bytes), all packet inverses and the complete 1,512-input census.
-
-The native stage retained 600 seconds. Its child and the independent reader both exited zero with complete empty stderr and clean EOFs. The authoritative outer job `1a2909b410f-774e-9f10` succeeded with 6,074 stdout bytes and zero stderr, complete and durable. All numerical fixtures and original owner predicates remain in force.
-
-These are complete original aggregate/readback reports, their source check, native and pure supervision records, and unmodified SDK streams. Every original report byte was independently recovered and verified after bounded gzip transport. Individual raw case frames and owner archives remain in the immutable actual directory; they are referenced and completely rechecked by the pure report, but are not all copied into this publication. The previous failed original35 report is retained in the source publication. This finite b689-image pass does not grant full PyTorch or 3924-image qualification.

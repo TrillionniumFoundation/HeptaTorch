@@ -1,7 +1,0 @@
-# Complete rank-corrected MSE same-parent63 preparation
-
-This source-only package preserves the entire original 117-file same-parent factory and all 20 files of the root's rank-corrected factory preparation. It introduces no new cases, reference values, observation rules or numerical policy. The actual 63-case fixed reference has first-gradient Version 1 and repeated-gradient Version 2; those values remain unchanged.
-
-`verify.py` checks both complete sources, replays the original source-control programs, validates the actual 117308-byte rank source proof and every original factory inverse, and compiles the new binding code. It does not fabricate or bind a native image. `bind.py` requires an actual completed rank-corrected cold directory and its job identity. It executes the complete original root binding, preserves its entire 11-file output, then derives the original same-parent factory and checkers with explicit full-file forward/inverses. Every generated source check revalidates all 117 and 20 ancestors and all bound bytes. The full original physical cold factory executes before the same-parent observer can become ready.
-
-The original 63 cases, same-handle observations, 126 backward cycles, 756 snapshots, 2646 public frames, 9072 public fields, strict comparator, original process/resources and previously captured reference are preserved. Source-only preparation cannot grant cold or numerical qualification. No native or Torch program is launched by the preparation scripts.
