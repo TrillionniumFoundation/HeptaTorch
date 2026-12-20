@@ -1,5 +1,0 @@
-# Independent replay
-
-Run `python3 -I -S -B verify.py --output /path/to/new-empty-directory` from this namespace. The verifier checks all 37 frozen input files, rederives all thirteen complete primitive equations, and reproduces all six semantic rejections. Both complete proof objects must match the archived actual bytes. The original initial process exposed combined tool output only; its exact SDK and combined stream are preserved. The independent verifier separately captures stdout and stderr and records its real exit code.
-
-Whole original runtime sources are already preserved in commit `11cf69de9a62bbc5730dcd3440179c5de0616634`, namespace `tools/current_runtime/successor_admission/command_kind_population_ng3951_v1`. Its verifier restores the complete frozen sources and compile units; this packet retains every full primitive body and the full-stream capture identities, with that immutable source dependency explicit in source-lock.json. No owner invariant, source33 admission, original test expectation, or native qualification is changed.
