@@ -1,0 +1,11 @@
+ def R(path,want=None,mode=0o644):
+  path=Path(path);s=path.lstat();need(stat.S_ISREG(s.st_mode)and not path.is_symlink()and s.st_nlink==1 and stat.S_IMODE(s.st_mode)==mode,'ordinary exact-mode complete input '+str(path))
+  raw=read(path);need(type(raw)is bytes and ident(s)==ident(path.lstat())and len(raw)==s.st_size,'stable complete physical read')
+  if isinstance(want,str):need(pin(raw)['sha256']==want,'entire expected SHA')
+  elif want is not None:need(pin(raw)=={k:want[k]for k in('bytes','sha256')},'entire expected source '+str(path))
+  row=dict(**pin(raw),mode=mode,physical=ident(s));key=str(path.resolve())
+  need(key not in ledger or(ledger[key]==row and cache[key]==raw),'whole physical identity and bytes unchanged')
+  content_key=(len(raw),row['sha256'])
+  if content_key in contents:need(contents[content_key]==raw,'whole equality before immutable sharing');raw=contents[content_key]
+  else:contents[content_key]=raw
+  ledger[key]=row;cache[key]=raw;return raw
