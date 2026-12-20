@@ -1,0 +1,9 @@
+# Generator131 original archive verification and immutable transfer sources
+
+This packet retains the exact source, requests, starts, terminal statuses, complete stdout/stderr, and complete result of the independent ai395 CAS verifier `1a29152bdd0-774e-aa5f`. It read all 39,048 payloads and all 94,637 original member bindings from the fixed archive, without executing native code or Torch. The successful original 131 cases and the original independent reader remain the separate results already published in the full reports packet.
+
+The earlier repack job `1a2914be318-774e-aa25` failed after writing its archive, when an extra streaming-tar `next()` attempted a backwards seek. Its original start and complete failure streams are retained here. The independent verifier reads that exact immutable archive with a forward-only loop and separately consumes the entire xz footer. It does not amend the earlier failure or regenerate the archive.
+
+The exact immutable-transfer formatter and its actual ai395 job `1a2915845a1-774e-aaa0` are also retained. It verifies five source identities, writes 48,000-byte raw parts as independent Base64 files, then fully reads and verifies every part. The index binds 1,414 parts to 67,685,173 source bytes. The local batch reader validates every returned complete SDK file against the retained part manifest before decoding. Its absolute workspace path is the actual capture path; a portable archive reader accompanies the later payload packet.
+
+This is a complete tools-and-results packet. It does not contain the compressed archive payloads; their complete transport and Git publication are tracked separately. Classification remains pending, whole35 is not qualified, and the full PyTorch rewrite is not complete. All manifest file paths are relative to this packet namespace.
