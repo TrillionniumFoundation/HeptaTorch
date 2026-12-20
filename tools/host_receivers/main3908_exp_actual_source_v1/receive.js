@@ -1,4 +1,4 @@
-function createExp3908SourcePreflightLogReceiverV2(U,T,Codec,J,G,profile){
+function createExp3908SourcePreflightLogReceiverV3(U,T,Codec,J,G,profile){
 "use strict";
 const limits={chunk_characters:16384,part_bytes:900000,single_report_bytes:8388608,total_encoded_characters:16777216,total_report_bytes:33554432};
 const expectedNames=["input-custody-before.json","prepared/source/composition.json","prepared/source/source-admission.json","prepared/source/source-admission.json.parts/index.json","prepared/partition/manifest.json","prepared/partition/partition.json","prepared/independent-check-only/build.json","prepared/independent-check-only/manifest.json","prepared/report.json","prepared/report.json.parts/index.json","input-custody-after.json","result.json","workflow-context.json","prepared/parent-preparation/report.json","prepared/parent-preparation/source/composition.json","prepared/parent-preparation/source/source-admission.json","prepared/parent-preparation/source/source-admission.json.parts/index.json"];
@@ -30,7 +30,7 @@ function receive(raw,authorization,onPart,preservedParts=[]){
    const hasBOM=lines[ordinal].charCodeAt(0)===0xfeff;
    const transportLine=hasBOM?lines[ordinal].slice(1):lines[ordinal];
    const match=/^\d{4}-\d{2}-\d{2}T[\d:.]+Z (\{.*\})$/.exec(transportLine);
-   if(hasBOM){const expected=wantedMarkers[transportMarkers.length];need(match&&expected&&expected.line===ordinal&&equal(id(lines[ordinal]),expected.complete_original_line),"exact declared BOM before original timestamp");transportMarkers.push({line:ordinal,prefix_codepoint:"U+FEFF",prefix_UTF8_hex:"efbbbf",complete_original_line:id(lines[ordinal]),removed_only_for_timestamp_framing:true,JSON_payload_changed:false});}
+   if(hasBOM){const expected=wantedMarkers[transportMarkers.length];need(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z /.test(transportLine)&&expected&&expected.line===ordinal&&equal(id(lines[ordinal]),expected.complete_original_line),"exact declared BOM before original timestamp");transportMarkers.push({line:ordinal,JSON_record:!!match,prefix_codepoint:"U+FEFF",prefix_UTF8_hex:"efbbbf",complete_original_line:id(lines[ordinal]),removed_only_for_timestamp_framing:true,JSON_payload_changed:false});}
    if(!match)continue;
    const parsed=J(match[1]),row=parsed.value;
    need(parsed.stats.complete_parse&&parsed.stats.duplicate_keys_rejected,"complete original JSON line "+ordinal);
