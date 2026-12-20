@@ -166,7 +166,8 @@ def check(args):
     current_tree = tree
     binder = c.module(HERE / "source_lineage.py", "public_autograd3908_complete_lineage",
         contract["production_files"]["tests/public_tensor_autograd_main3908_frontend_v1/source_lineage.py"])
-    lineage_proof = binder.bind(c, ROOT, package, contract, abi, api, spec)
+    lineage_proof = binder.bind(c, ROOT, package, contract, abi, api, spec,
+        native, source_plan, inputs)
     derivations = lineage_proof["parent"]
     integration = lineage_proof["integration"]
     historical_abi = lineage_proof["original_abi"]
