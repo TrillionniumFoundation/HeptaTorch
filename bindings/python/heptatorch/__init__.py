@@ -24,3 +24,11 @@ __all__ += ["optim"]
 
 from . import nn
 __all__ += ["nn"]
+
+from ._functional import (
+    as_strided, flatten, permute, reshape, squeeze, t, transpose, unsqueeze,
+)
+__all__ += [
+    "as_strided", "flatten", "permute", "reshape", "squeeze", "t",
+    "transpose", "unsqueeze",
+]
