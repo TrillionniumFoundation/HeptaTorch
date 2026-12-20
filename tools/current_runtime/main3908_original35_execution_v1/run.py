@@ -137,6 +137,12 @@ def receipts(args, spec, inputs, invoke):
            and source["archive_decoded"] is False and source["error"] is None
            and source["complete_F64_proof_boundary_controls"]["status"] ==
              "PASS_COMPLETE_F64_PROOF_REPRESENTATION_CONTROLS_ONLY"
+           and source["complete_Generator_composition_controls"]["status"] ==
+             "PASS_EXACT_FINAL_COMPOSITION_SOURCE_BOUNDARY_ONLY"
+           and source["complete_Generator_composition_controls"]["negative_control_count"] == 12
+           and source["complete_Generator_composition_controls"]["actual_consumer_identity"] ==
+             {key:spec["active402_package_inputs"][GEN + "/common.py"][key]
+              for key in ("bytes", "sha256")}
            and source["audit_counts"] == {"process_starts":0,"Torch_imports":0,
                                            "network_connections":0,"FFI_calls":0},
            "actual complete new source check and F64 boundary controls precede every runtime phase")

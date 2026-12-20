@@ -20,7 +20,7 @@ NS = "tests/main3908_original35_candidate_v1"
 CHECKER = "tools/current_runtime/main3908_original35_qualification_v1/complete-source-check.py"
 SOURCE_WORKFLOW = ".github/workflows/hia-main3908-original35-complete-source-preflight.yml"
 GENERATOR_NS = "tools/current_runtime/main3908_generator131_v1"
-GENERATOR_COMMON = {"bytes":14643,"sha256":"dc3f3a1feb3af1184631e8fa329ff9a91bc894b86f24ac23a3ab2718def08bdf"}
+GENERATOR_COMMON = {"bytes":16060,"sha256":"c7fb82fbdc437b918d0dd7cb72f77d6a683160fae44f7688bbddbbbda9939bb1"}
 FIELDS = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns", "st_nlink")
 SOURCE = {"bytes":12839315,"sha256":"b43c58aa8cda154755ad5843a3e66b0d113c68cb842ab9eff4ac794350910165"}
 NATIVE = {"bytes":14401536,"sha256":"29e86f95955720263a44ddb444487bf2b62c7447282fd3e038afd5860ec8f166"}
@@ -421,7 +421,7 @@ def admit_original402(repository, qualification, parent_contract_raw, inputs):
 
 def admit_Generator64(repository, active_contract_raw, common, inputs, qualification,
                       semantic_evidence):
-    """Use the unchanged original11-report consumer and the full source-semantic outcome."""
+    """Use the exact four-source original11-report consumer and full source-semantic outcome."""
     need(qualification is not None and type(semantic_evidence) is dict
          and set(semantic_evidence) == {"report", "required_schema", "required_status",
                                      "root_admission", "publication"}
@@ -431,7 +431,7 @@ def admit_Generator64(repository, active_contract_raw, common, inputs, qualifica
          "complete independently reviewed Generator64 source semantics are required")
     common_path = relative(repository, GENERATOR_NS + "/common.py")
     need(identity(inputs.bind(common_path, GENERATOR_COMMON["sha256"])) == GENERATOR_COMMON,
-         "entire unchanged original Generator actual-source consumer")
+         "entire reviewed Generator actual-source consumer")
     active = decode(active_contract_raw)
     need(active["actual_source_qualification"] == qualification
          and active["native_execution_enabled"] is True,

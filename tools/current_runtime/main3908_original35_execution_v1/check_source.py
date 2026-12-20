@@ -63,7 +63,8 @@ def check(repository, spec, inputs):
                   "finalize":["args","spec","inputs"]},
         "activation.py":{"activate":["C","repository","spec","inputs"],
                          "admit_fresh_active402":["C","repository","path","active","inputs"],
-                         "F64_complete_proof_controls":["C","repository","active","inputs"]},
+                         "F64_complete_proof_controls":["C","repository","active","inputs"],
+                         "Generator_composition_controls":["C","repository","active","inputs"]},
         "reference.py":{"install":["C","repository","output","spec","inputs","invoke","environment"]},
         "source_receipts.py":{
             "admit_original402":["repository","qualification","parent_contract_raw","inputs"],
@@ -110,9 +111,13 @@ def check(repository, spec, inputs):
     if spec["actual_source_activation"] is None:
         boundary = {"status":"HOLD_COMPLETE_ACTIVATION_REQUIRED",
                     "actual_current_F64_control_executed":False}
+        composition_boundary = {"status":"HOLD_COMPLETE_ACTIVATION_REQUIRED",
+                                "actual_Generator_source_control_executed":False}
     else:
         active = modules["activation.py"].activate(C,repository,spec,inputs)
         boundary = modules["activation.py"].F64_complete_proof_controls(C,repository,active,inputs)
+        composition_boundary = modules["activation.py"].Generator_composition_controls(
+            C,repository,active,inputs)
     C.need(counts == {"process_starts":0,"Torch_imports":0,"network_connections":0,"FFI_calls":0},
            "all exact source-only audit counts remain zero")
     return {"complete_compiled_sources":compiled,"complete_actual_API_signatures":actual,
@@ -120,7 +125,8 @@ def check(repository, spec, inputs):
             "complete_runtime_asset_metadata_identity":C.identity(inputs.bind(
                 repository / C.NS / "runtime-inputs.json",spec["runtime_inputs"])),
             "runtime_archive_payloads_decoded":False,
-            "complete_F64_proof_boundary_controls":boundary,"audit_counts":counts,
+            "complete_F64_proof_boundary_controls":boundary,
+            "complete_Generator_composition_controls":composition_boundary,"audit_counts":counts,
             "old402_replayed_as_active402":False,"native_or_Torch_executed":False}
 
 

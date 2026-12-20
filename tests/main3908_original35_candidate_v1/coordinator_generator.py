@@ -14,14 +14,14 @@ import types
 from main3908_original35_candidate_v1 import context as candidate_context
 
 NS = "tools/current_runtime/main3908_generator131_v1"
-COMMON = {"bytes": 14643,
-          "sha256": "dc3f3a1feb3af1184631e8fa329ff9a91bc894b86f24ac23a3ab2718def08bdf"}
+COMMON = {"bytes": 16060,
+          "sha256": "c7fb82fbdc437b918d0dd7cb72f77d6a683160fae44f7688bbddbbbda9939bb1"}
 RUN = {"bytes": 13734,
-       "sha256": "1c55b5badb8d85bc91ea4eb900d55b2c28619dfea5d00f94b9d46a9919249ac8"}
+       "sha256": "043e5104a367d0adc8f92e02b9003b0e8d29f2841e3e3d211657713f73664155"}
 CONTROLLER_TIMEOUT_SECONDS = {"qualify": 600, "custody": 600}
 PRIVATE_RUN_PATH = "tools/current_runtime/main3908_original35_qualification_v1/generator-run.py"
-PRIVATE_RUN = {"bytes":16508,"sha256":"6d81023965661f9d47578c8f6b7330daf2ad63e30b1d9623e09a24fd808b4252"}
-PRIVATE_RUN_LEDGER = {"bytes":6498,"sha256":"d0513fafd4539ad246f90e1acb44d83682b18bd2d28bd3105bae37003d04b0fc"}
+PRIVATE_RUN = {"bytes":16508,"sha256":"1ce230fc5772710ff3d1a36cfcc0809aabf0f5f1c12374f4a66a850f5657b86e"}
+PRIVATE_RUN_LEDGER = {"bytes":7237,"sha256":"22176695787fa8095d4d39e556c603d28fab0ccfb7d4510f66e649c6abec0150"}
 
 
 def need(value, message):

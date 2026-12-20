@@ -279,10 +279,14 @@ def actual_source_gate(repository, spec, inputs):
          and facts["total_native_defined_functions"] == 3937
          and all(value == 0 for value in result["audit_counters"].values()),
          "original strict caps and source-only actual execution")
-    need(set(composition["complete_sources"]) == {"owners", "probe", "joint"},
-         "complete original report embeds all three raw HIA sources")
+    need(composition["schema"] == "heptatorch.main3908.generator-probe64.composition.v1"
+         and composition["source_only"] is True and composition["native_qualification"] == "HOLD"
+         and set(composition["complete_sources"]) == {"owners", "probe", "joint", "frozen_probe"},
+         "complete final producer report embeds original owners, probe, joint and frozen probe")
     sources = {}
     for role, declared in composition["complete_sources"].items():
+        need(set(declared) == {"complete_text", "identity"},
+             "exact original embedded source row " + role)
         raw = declared["complete_text"].encode("ascii", "strict")
         need(identity(raw) == declared["identity"], "entire original embedded " + role + " source")
         sources[role] = raw
@@ -290,6 +294,22 @@ def actual_source_gate(repository, spec, inputs):
          and identity(sources["probe"]) == spec["original_probe"]
          and identity(sources["joint"]) == result["joint_source"]
          == check["joint_source"] == plan["joint_source"], "fixed complete original source identities")
+    frozen = sources["frozen_probe"]
+    need(identity(frozen) == {key:spec["original_generator"]["frozen_probe"][key]
+                             for key in ("bytes", "sha256")},
+         "complete frozen probe retains its independent original manifest identity")
+    matches = list(re.finditer(rb"(?<![A-Za-z_0-9])putw(?![A-Za-z_0-9])", frozen))
+    need(len(matches) == frozen.count(b"putw") == 4 and b"cg_putw" not in frozen,
+         "exact four whole original frozen probe names")
+    edits = [{"before_start":match.start(), "before_end":match.end(),
+              "after_start":match.start() + 3 * index,
+              "after_end":match.start() + 3 * index + 7,
+              "before":"putw", "after":"cg_putw"}
+             for index,match in enumerate(matches)]
+    need(composition["original_four_probe_name_edits"] == edits
+         and frozen.replace(b"putw", b"cg_putw") == sources["probe"]
+         and sources["probe"].replace(b"cg_putw", b"putw") == frozen,
+         "all four exact producer coordinates and both complete probe-source inverses")
     context = decode(raw_files["workflow-context.json"])
     need(context["result_exists"] is True and context["native_executed"] is False
          and context["source_publication"] == qualification["source_publication"]

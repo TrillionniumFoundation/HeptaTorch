@@ -12,7 +12,7 @@ import traceback
 import types
 
 HERE = Path(__file__).resolve().parent
-COMMON_SHA = "dc3f3a1feb3af1184631e8fa329ff9a91bc894b86f24ac23a3ab2718def08bdf"
+COMMON_SHA = "c7fb82fbdc437b918d0dd7cb72f77d6a683160fae44f7688bbddbbbda9939bb1"
 _raw = (HERE / "common.py").read_bytes()
 if hashlib.sha256(_raw).hexdigest() != COMMON_SHA:
     raise ValueError("complete Generator131 controller common")

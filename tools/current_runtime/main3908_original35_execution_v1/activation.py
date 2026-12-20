@@ -1,4 +1,4 @@
-"""Verify original receipt activation, exact partial-source alignment, and fresh402 source results."""
+"""Verify original activation, exact source-consumer and partial alignment, and fresh402 results."""
 
 GENERATOR = "tools/current_runtime/main3908_generator131_v1/contract.json"
 COORDINATOR = "tests/main3908_original35_candidate_v1/coordinator-contract.json"
@@ -6,7 +6,178 @@ CHECKER = "tools/current_runtime/main3908_original35_qualification_v1/complete-s
 F64 = "tests/main3908_original35_candidate_v1/f64_view.py"
 
 
-def partial_source_alignment(C, repository, spec, inputs, base_result):
+def final_composition_consumer_alignment(C, repository, spec, inputs, base_result):
+    """Bind one complete four-source consumer successor; original receipts stay immutable."""
+    import copy
+    gen = "tools/current_runtime/main3908_generator131_v1/"
+    qual = "tools/current_runtime/main3908_original35_qualification_v1/"
+    paths = [gen + name for name in ("common.py", "preparation.py", "preparation_readback.py",
+             "bridge.py", "source.py", "run.py", "check_source.py")]
+    paths += [qual + "generator-run.py", qual + "generator-run-edits.json",
+              "tests/main3908_original35_candidate_v1/coordinator_generator.py", GENERATOR]
+    location = spec["source_receipt_shape_repair"]
+    C.need(type(location) is dict and set(location) == {"path", "blob_sha", "bytes", "sha256"}
+           and location["path"] ==
+             "tools/current_runtime/main3908_original35_execution_v1/basis/final-composition-consumer-repair.json"
+           and spec["support_files"]["basis/final-composition-consumer-repair.json"] ==
+             {key:location[key] for key in ("blob_sha", "bytes", "sha256")},
+           "complete explicitly pinned final-composition consumer derivation")
+    raw = inputs.bind(C.relative(repository, location["path"]), location)
+    proof = C.decode(raw)
+    C.need(proof["schema"] == "heptatorch.main3908.original35.final-composition-consumer-repair.v1"
+           and proof["status"] == "SOURCE_FIX_REQUIRES_FRESH_CPYTHON_AND_ACTUAL_ORIGINAL35"
+           and proof["source_base_commit"] == "7da930798817a655f956df803cf78e1d8d2bcb34"
+           and proof["parent_three_file_activation"] ==
+             {key:spec["actual_source_activation"][key] for key in ("blob_sha", "bytes", "sha256")}
+           and proof["parent_partial_alignment"] ==
+             {key:spec["source_compatibility_layer"][key] for key in ("blob_sha", "bytes", "sha256")}
+           and proof["changed_active402_paths"] == paths
+           and [row["path"] for row in proof["complete_derivations"]] == paths + [COORDINATOR],
+           "only eleven exact current402 inputs and their complete coordinator may change")
+    C.need(all(proof[key] is False for key in
+             ("original_numeric_predicates_changed", "original_source_receipts_modified",
+              "old402_source_receipt_reused_as_fresh", "CPython_executed", "native_executed",
+              "Torch_executed", "numeric_qualification_granted", "refs_written"))
+           and proof["changed_HIA_source_files"] == 0
+           and proof["original_failure_status_preserved"] is True
+           and proof["fresh_active402_CPython_required"] is True
+           and proof["all_original_private_run_four_edits_retained"] is True,
+           "this source correction transfers no actual or numerical qualification")
+    partial_location = spec["source_compatibility_layer"]
+    partial = C.decode(inputs.bind(C.relative(repository, partial_location["path"]), partial_location))
+    partial_row = next(row for row in partial["complete_derivations"] if row["path"] == COORDINATOR)
+    parent = C.decode(partial_row["complete_after"].encode("ascii", "strict"))
+    C.need(proof["parent_active_coordinator"] == partial_row["after"] ==
+             {"blob_sha":"0384278afe4b802c623ecf222b0f42448326f823","bytes":121389,
+              "sha256":"dd9b8b37a11e4fdcd6b7d38e586856d404f6849f77e66000a3d93f4091881c76"},
+           "the complete published partial-alignment coordinator is the only repair parent")
+    rows = {}
+    counts = {name:1 for name in paths}
+    counts.update({qual + "generator-run-edits.json":6,
+                   "tests/main3908_original35_candidate_v1/coordinator_generator.py":4,
+                   GENERATOR:7, COORDINATOR:19})
+    for row in proof["complete_derivations"]:
+        name = row["path"]
+        before, after = (row[key].encode("ascii", "strict")
+                         for key in ("complete_before", "complete_after"))
+        expected = partial_row["after"] if name == COORDINATOR else parent["package_files"][name]
+        C.need(row["before"] == expected
+               and len(row["complete_edits"]) == counts[name]
+               and C.identity(before) == {key:row["before"][key] for key in ("bytes", "sha256")}
+               and C.git_blob(before) == row["before"]["blob_sha"]
+               and C.identity(after) == {key:row["after"][key] for key in ("bytes", "sha256")}
+               and C.git_blob(after) == row["after"]["blob_sha"],
+               "every entire source beforeimage, afterimage and exact edit count")
+        current = before
+        for edit in row["complete_edits"]:
+            old, new = (edit[key].encode("ascii", "strict") for key in ("before", "after"))
+            offset = edit["byte_offset"]
+            C.need(old and old != new and type(offset) is int and offset >= 0
+                   and offset == edit["character_offset"] and current.count(old) == 1
+                   and current[offset:offset + len(old)] == old
+                   and C.identity(current) == edit["complete_input"],
+                   "one complete exact source change, without an unlisted edit")
+            current = current[:offset] + new + current[offset + len(old):]
+            C.need(C.identity(current) == edit["complete_output"], "complete forward source identity")
+        C.need(current == after, "complete forward consumer source reproduction")
+        for edit in reversed(row["complete_edits"]):
+            old, new = (edit[key].encode("ascii", "strict") for key in ("before", "after"))
+            offset = edit["byte_offset"]
+            C.need(C.identity(current) == edit["complete_output"]
+                   and current[offset:offset + len(new)] == new, "whole inverse source location")
+            current = current[:offset] + old + current[offset + len(new):]
+            C.need(C.identity(current) == edit["complete_input"], "whole inverse source identity")
+        C.need(current == before and row["whole_forward"] is True
+               and row["whole_reverse"] is True and row["whole_second_forward"] is True
+               and inputs.bind(C.relative(repository, name), row["after"]) == after,
+               "complete original recovery and actual workspace afterimage")
+        rows[name] = row
+    C.need(rows[COORDINATOR]["complete_before"] == partial_row["complete_after"]
+           and proof["complete_after_identities"] == {name:row["after"] for name,row in rows.items()},
+           "all complete source locations and final coordinator agree")
+    old_generator, generator = (C.decode(rows[GENERATOR][key].encode("ascii"))
+                                 for key in ("complete_before", "complete_after"))
+    expected_generator = copy.deepcopy(old_generator)
+    for name in ("common.py", "preparation.py", "preparation_readback.py", "bridge.py",
+                 "source.py", "run.py", "check_source.py"):
+        expected_generator["package_inputs"][name] = rows[gen + name]["after"]
+    C.need(generator == expected_generator
+           and rows[GENERATOR]["before"] == base_result["complete_active_identities"][GENERATOR],
+           "only seven complete Generator package pins change; actual receipts and all limits remain")
+    original_row = next(row for row in base_result["complete_derivations"] if row["path"] == COORDINATOR)
+    original = C.decode(original_row["complete_before"].encode("ascii"))
+    current = C.decode(rows[COORDINATOR]["complete_after"].encode("ascii"))
+    expected = copy.deepcopy(parent)
+    for name in paths:
+        expected["package_files"][name] = rows[name]["after"]
+    changed = [name for name in expected["package_files"]
+               if expected["package_files"][name] != original["package_files"][name]]
+    previously_changed = [name for name in parent["package_files"]
+                          if parent["package_files"][name] != original["package_files"][name]]
+    inherited = set(parent["file_roles"]["inherited_candidate87"]
+                    + parent["file_roles"]["published_generator19"])
+    newly_changed = [name for name in paths if name in inherited and name not in previously_changed]
+    C.need(len(paths) == 11 and len(changed) == 15 and len(previously_changed) == 5
+           and len(newly_changed) == 7, "exact current391 and original387 unchanged input populations")
+    failure = {"run":50603748454,"job":156144303036,
+               "head":"7da930798817a655f956df803cf78e1d8d2bcb34","status":"FAIL",
+               "complete_log":{"blob_sha":"ab82647c21162612c374a391728c799ec103416a","bytes":293892,
+                 "sha256":"91500d1c985cda997f118b87b5ba5b131dcac893f01b1a4fc740ecf11884e95a"}}
+    C.need(proof["original_failure"] == failure
+           and proof["original_composition"] ==
+             {"path":"reports/main3908_generator_probe64_v1/actual-50569940649-v1/reports/composition.json",
+              "blob_sha":"fcc894a7c091029aa52845c04a3432cd49d2c249","bytes":86444,
+              "sha256":"28c84b797f9e0df5da06a4147c44754694fcb8635aca7751a6a1e6f310177ed4"}
+           and proof["original_final_producer"] ==
+             {"path":"tools/current_runtime/main3908_generator_probe64_v1/preflight.py",
+              "blob_sha":"5d3e64c2f788a0fb085f72a22f3c33d8f01fae8b","bytes":31411,
+              "sha256":"0c31c711a1380acbe9a00f483411694364ed44a942428ff4adc8373a97785568"},
+           "the actual failure and unchanged final producer remain explicit fixed evidence")
+    metadata = {
+        "schema":"heptatorch.main3908.original35.final-composition-consumer-alignment.v1",
+        "original_failure":failure,"parent_active_coordinator":rows[COORDINATOR]["before"],
+        "original_final_composition":proof["original_composition"],
+        "original_final_producer":proof["original_final_producer"],
+        "required_complete_source_roles":["frozen_probe","joint","owners","probe"],
+        "changed_active402_paths":paths,
+        "complete_before":{name:rows[name]["before"] for name in paths},
+        "complete_after":{name:rows[name]["after"] for name in paths},
+        "complete_original_owners_probe_joint_predicate_preserved":True,
+        "complete_frozen_probe_identity_and_four_edits_required":True,
+        "all_other391_current402_inputs_unchanged":True,
+        "all_other387_original402_inputs_unchanged":True,"original285_lineage_inputs_unchanged":True,
+        "newly_changed_original106_members":newly_changed,
+        "unchanged_original_source_count":387,"unchanged_parent_active_source_count":391,
+        "changed_Python_source_files_this_layer":9,"changed_HIA_source_files":0,
+        "original35_groups":35,"original35_comparisons":16365,
+        "separate_F64_cases":1124,"separate_F64_sessions":1175,
+        "original_Generator_prepare":9,"original_Generator_compile":11,
+        "original_Generator_processes":71,"original_Generator_comparisons":131,
+        "original402_source_receipt_reused_as_fresh":False,
+        "fresh_active402_CPython_required":True,"native_or_numeric_qualification_granted":False}
+    expected["complete_source_bytes"] = sum(
+        pin["bytes"] for pin in {**expected["original_files"], **expected["package_files"]}.values())
+    expected["unchanged_existing_source_files"] -= 7
+    expected["explicitly_repaired_Generator_receipt_source_files"] = 7
+    expected["complete_source_activation"]["complete_active_Generator"] = rows[GENERATOR]["after"]
+    expected["complete_source_activation"]["changed_Python_source_files"] = 10
+    expected["complete_source_activation"]["complete_other397_inputs_unchanged"] = False
+    expected["complete_source_activation"]["complete_other387_inputs_unchanged"] = True
+    expected["complete_receipt_consumer_alignment"] = metadata
+    C.need(current == expected and proof["complete_manifest_alignment"] == metadata
+           and spec["active402_package_inputs"] == current["package_files"]
+           and spec["fixed402_original_inputs"] == current["original_files"] == original["original_files"]
+           and proof["complete_current402_source_count"] == current["complete_source_file_count"] == 402
+           and proof["complete_current402_source_bytes"] == current["complete_source_bytes"] == 40008060,
+           "complete final402 manifest matches the exact allowed source repair")
+    return {"complete_proof":proof,"complete_proof_identity":C.identity(raw),
+            "rows":rows,"coordinator":current,"coordinator_identity":rows[COORDINATOR]["after"],
+            "coordinator_raw":rows[COORDINATOR]["complete_after"].encode("ascii"),
+            "Generator":generator,"Generator_identity":rows[GENERATOR]["after"],
+            "Generator_raw":rows[GENERATOR]["complete_after"].encode("ascii")}
+
+
+def partial_source_alignment(C, repository, spec, inputs, base_result, source_alignment):
     """Bind one exact metadata-only successor to the preserved three-file activation."""
     import copy
     namespace = "tools/current_runtime/main3908_original35_qualification_v1"
@@ -82,8 +253,10 @@ def partial_source_alignment(C, repository, spec, inputs, base_result):
         C.need(current == before and row["whole_forward"] is True
                and row["whole_reverse"] is True and row["whole_second_forward"] is True,
                "every complete original metadata beforeimage is preserved")
-        C.need(inputs.bind(C.relative(repository, name), row["after"]) == after,
-               "the real current workspace contains the complete allowed afterimage")
+        current_pin = source_alignment["coordinator_identity"] if name == COORDINATOR else row["after"]
+        current_raw = source_alignment["coordinator_raw"] if name == COORDINATOR else after
+        C.need(inputs.bind(C.relative(repository, name), current_pin) == current_raw,
+               "the actual final coordinator or unchanged partial afterimage is completely bound")
         rows[name] = row
     old_ledger, new_ledger = (C.decode(rows[ledger_path][key].encode("ascii"))
                               for key in ("complete_before", "complete_after"))
@@ -153,7 +326,7 @@ def partial_source_alignment(C, repository, spec, inputs, base_result):
     expected["complete_source_activation"]["complete_other397_inputs_unchanged"] = True
     expected["complete_partial_source_alignment"] = metadata
     C.need(current == expected and proof["manifest_alignment"] == metadata
-           and spec["active402_package_inputs"] == current["package_files"]
+           and spec["active402_package_inputs"] == source_alignment["coordinator"]["package_files"]
            and spec["fixed402_original_inputs"] == current["original_files"]
            and proof["fixed_source_paths"] == current["complete_source_file_count"] == 402
            and proof["complete_source_bytes"] == current["complete_source_bytes"]
@@ -186,7 +359,10 @@ def activate(C, repository, spec, inputs):
            and len(result["complete_derivations"]) == 3
            and {row["path"] for row in result["complete_derivations"]} == {GENERATOR, COORDINATOR, F64},
            "two reviewed contracts and the one complete-proof expression repair")
-    alignment = partial_source_alignment(C, repository, spec, inputs, result)
+    source_alignment = final_composition_consumer_alignment(C, repository, spec, inputs, result)
+    alignment = partial_source_alignment(C, repository, spec, inputs, result, source_alignment)
+    C.need(alignment["coordinator_identity"] == source_alignment["complete_proof"]["parent_active_coordinator"],
+           "exact original partial afterimage is the new source-consumer beforeimage")
     for row in result["complete_derivations"]:
         before = row["complete_before"].encode("ascii", "strict")
         after = row["complete_after"].encode("ascii", "strict")
@@ -215,13 +391,15 @@ def activate(C, repository, spec, inputs):
             current = current[:offset] + old + current[offset + len(new):]
             C.need(C.identity(current) == edit["complete_input"], "entire reverse edit identity")
         C.need(current == before, "whole reverse returns the complete immutable parent")
-        current_pin = alignment["coordinator_identity"] if row["path"] == COORDINATOR else row["after"]
-        current_raw = alignment["coordinator_raw"] if row["path"] == COORDINATOR else after
+        current_pin = (source_alignment["rows"][row["path"]]["after"]
+                       if row["path"] in (GENERATOR, COORDINATOR) else row["after"])
+        current_raw = (source_alignment["rows"][row["path"]]["complete_after"].encode("ascii")
+                       if row["path"] in (GENERATOR, COORDINATOR) else after)
         actual = inputs.bind(C.relative(repository, row["path"]), current_pin)
         C.need(actual == current_raw
                and after == result["complete_active_files"][row["path"]].encode("ascii")
                and row["after"] == result["complete_active_identities"][row["path"]],
-               "actual final coordinator or unchanged Generator/F64 equals its complete reviewed source")
+               "actual final Generator/coordinator or unchanged F64 equals its complete reviewed source")
         C.need(row["whole_forward"] is True and row["whole_reverse"] is True
                and row["whole_second_forward"] is True, "source derivation includes both inverse images")
     rows = {row["path"]:row for row in result["complete_derivations"]}
@@ -263,11 +441,12 @@ def activate(C, repository, spec, inputs):
            and new_generator["future_execution"]["enabled"] is True,
            "only the four reviewed Generator source-admission fields change")
     return {"complete_activation":result, "parent_coordinator":parent,
-            "active_coordinator":alignment["coordinator"], "active_Generator":new_generator,
+            "active_coordinator":source_alignment["coordinator"], "active_Generator":source_alignment["Generator"],
             "parent_coordinator_raw":rows[COORDINATOR]["complete_before"].encode("ascii"),
-            "active_Generator_raw":rows[GENERATOR]["complete_after"].encode("ascii"),
-            "active_coordinator_identity":alignment["coordinator_identity"],
-            "complete_source_alignment":alignment["complete_proof"]}
+            "active_Generator_raw":source_alignment["Generator_raw"],
+            "active_coordinator_identity":source_alignment["coordinator_identity"],
+            "complete_source_alignment":alignment["complete_proof"],
+            "complete_receipt_consumer_alignment":source_alignment["complete_proof"]}
 
 
 def F64_complete_proof_controls(C, repository, active, inputs):
@@ -345,6 +524,139 @@ def F64_complete_proof_controls(C, repository, active, inputs):
             "nonfinite_rejected":True,"actual_runtime_proof_claimed":False,
             "native_executed":False,"Torch_executed":False,
             "original1124_numerical_cases_executed":False}
+
+def Generator_composition_controls(C, repository, active, inputs):
+    """Run the exact revised source-consumer block on complete saved data, with no HIA execution."""
+    import ast
+    import copy
+    import re
+    import textwrap
+    import traceback
+    name = "tools/current_runtime/main3908_generator131_v1/common.py"
+    row = next(row for row in active["complete_receipt_consumer_alignment"]["complete_derivations"]
+               if row["path"] == name)
+    raw = inputs.bind(C.relative(repository, name), row["after"])
+    C.need(len(row["complete_edits"]) == 1, "one exact final-composition consumer block")
+    edit = row["complete_edits"][0]
+    new_text = textwrap.dedent(edit["after"])
+    expected_nodes = ast.parse(new_text, filename=str(C.relative(repository, name))).body
+    tree = ast.parse(raw, filename=str(C.relative(repository, name)))
+    function = next(node for node in tree.body if isinstance(node, ast.FunctionDef)
+                    and node.name == "actual_source_gate")
+    signature = lambda nodes: [ast.dump(node, include_attributes=False) for node in nodes]
+    target = signature(expected_nodes)
+    positions = [index for index in range(len(function.body) - len(target) + 1)
+                 if signature(function.body[index:index + len(target)]) == target]
+    C.need(len(positions) == 1, "one exact complete source block in the actual gate AST")
+    nodes = function.body[positions[0]:positions[0] + len(target)]
+    code = compile(ast.Module(body=nodes, type_ignores=[]), str(C.relative(repository, name)),
+                   "exec", dont_inherit=True, optimize=0)
+    old_code = compile(ast.parse(textwrap.dedent(edit["before"])),
+                       str(C.relative(repository, name)) + ":preserved-original-block",
+                       "exec", dont_inherit=True, optimize=0)
+    reports = active["active_Generator"]["actual_source_qualification"]["complete_original_files"]
+    complete = {}
+    report_identities = {}
+    for member in ("composition.json", "result.json", "source-check.json"):
+        declared = reports[member]
+        C.need(len(declared["parts"]) == 1 and declared["parts"][0]["index"] == 0
+               and declared["parts"][0]["byte_offset"] == 0,
+               "these three complete saved source reports are single storage members")
+        part = declared["parts"][0]
+        data = inputs.bind(C.relative(repository, part["path"]), part)
+        C.need(C.identity(data) == declared["identity"], "complete original report bytes")
+        complete[member] = C.decode(data)
+        report_identities[member] = {"path":part["path"],"blob_sha":part["blob_sha"],
+                                    **C.identity(data)}
+    result = complete["result.json"]
+    check = complete["source-check.json"]
+    composition = complete["composition.json"]
+    C.need(result["complete_reports"]["composition.json"] == reports["composition.json"]["identity"]
+           and result["complete_reports"]["source-check.json"] == reports["source-check.json"]["identity"]
+           and result["joint_source"] == check["joint_source"]
+           and result["status"] == "PASS_COMPLETE_GENERATOR_PROBE64_SOURCE_PREFLIGHT_ONLY"
+           and check["status"] == "PASS_COMPLETE_ORIGINAL_AND_JOINT_SOURCES_ONLY",
+           "the actual saved source result binds this entire composition and joint source")
+    # Only the block's joint-source input is projected here. The following receipts
+    # phase still executes the full unchanged report/plan/official admission.
+    projected_plan = {"joint_source":copy.deepcopy(result["joint_source"])}
+    def evaluate(selected, value):
+        scope = {"need":C.need,"identity":C.identity,"re":re,
+                 "composition":value,"spec":active["active_Generator"],
+                 "result":result,"check":check,"plan":projected_plan}
+        exec(selected, scope, scope)
+        return scope["sources"]
+    try:
+        evaluate(old_code, copy.deepcopy(composition))
+    except ValueError:
+        original_rejection = traceback.format_exc()
+    else:
+        raise ValueError("the preserved original three-source predicate must reject the actual four-source report")
+    sources = evaluate(code, copy.deepcopy(composition))
+    C.need(set(sources) == {"owners","probe","joint","frozen_probe"}
+           and all(C.identity(data) == composition["complete_sources"][role]["identity"]
+                   for role,data in sources.items()), "all four complete original source byte identities")
+    rejected = []
+    def reject(label, changed):
+        try:
+            evaluate(code, changed)
+        except ValueError:
+            rejected.append({"label":label,"rejected":True,"complete_exception":traceback.format_exc()})
+        else:
+            raise ValueError("source-consumer negative control was accepted: " + label)
+    changed = copy.deepcopy(composition)
+    changed["schema"] += ".unknown"
+    reject("unknown final producer schema", changed)
+    changed = copy.deepcopy(composition)
+    changed["source_only"] = False
+    reject("source-only flag changed", changed)
+    changed = copy.deepcopy(composition)
+    changed["native_qualification"] = "PASS"
+    reject("unearned native status", changed)
+    changed = copy.deepcopy(composition)
+    del changed["complete_sources"]["frozen_probe"]
+    reject("missing complete frozen probe", changed)
+    changed = copy.deepcopy(composition)
+    changed["complete_sources"]["extra"] = copy.deepcopy(changed["complete_sources"]["probe"])
+    reject("unlisted complete source role", changed)
+    changed = copy.deepcopy(composition)
+    changed["complete_sources"]["owners"]["extra"] = True
+    reject("unlisted embedded row field", changed)
+    changed = copy.deepcopy(composition)
+    changed["complete_sources"]["frozen_probe"]["identity"]["bytes"] += 1
+    reject("wrong complete frozen-probe identity", changed)
+    changed = copy.deepcopy(composition)
+    frozen = changed["complete_sources"]["frozen_probe"]
+    frozen["complete_text"] += "\n"
+    frozen["identity"] = C.identity(frozen["complete_text"].encode("ascii"))
+    reject("changed frozen bytes with a self-consistent local identity", changed)
+    changed = copy.deepcopy(composition)
+    changed["original_four_probe_name_edits"].pop()
+    reject("omitted fourth exact original rename", changed)
+    changed = copy.deepcopy(composition)
+    changed["original_four_probe_name_edits"][3]["after_start"] += 1
+    reject("wrong final rename coordinate", changed)
+    changed = copy.deepcopy(composition)
+    probe = changed["complete_sources"]["probe"]
+    probe["complete_text"] += "\n"
+    probe["identity"] = C.identity(probe["complete_text"].encode("ascii"))
+    reject("changed complete probe inverse with a self-consistent local identity", changed)
+    changed = copy.deepcopy(composition)
+    changed["complete_sources"]["joint"]["identity"]["sha256"] = "0" * 64
+    reject("wrong complete original joint identity", changed)
+    C.need(len(rejected) == 12, "all concrete final-composition boundary controls were executed")
+    return {"schema":"heptatorch.main3908.original35.final-composition-controls.v1",
+            "status":"PASS_EXACT_FINAL_COMPOSITION_SOURCE_BOUNDARY_ONLY",
+            "scope":"NON_NATIVE source-block controls on three complete saved source reports",
+            "actual_consumer_identity":C.identity(raw),"complete_actual_source_block":edit["after"],
+            "complete_report_identities":report_identities,
+            "original_three_source_rejection":original_rejection,
+            "actual_four_source_boundary_accepted":True,
+            "complete_four_source_identities":{role:C.identity(data) for role,data in sources.items()},
+            "complete_negative_controls":rejected,"negative_control_count":12,
+            "projected_plan_joint_identity_only":True,"full_plan_admission_replaced":False,
+            "native_executed":False,"Torch_executed":False,"numerical_qualification_granted":False}
+
 
 def admit_fresh_active402(C, repository, path, active, inputs):
     raw = inputs.bind(path)
