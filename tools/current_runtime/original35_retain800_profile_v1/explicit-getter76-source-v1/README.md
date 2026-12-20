@@ -1,9 +1,0 @@
-# Explicit original76 grad_fn getter binding
-
-This successor retains the complete original 26 + 32 + 14 + 4 populations and frozen references. The b689 source's whole inspect_command body distinguishes public13 mode0 (ordinary metadata) from mode1 (the lazy grad_fn getter). The original reader used the default mode0 at semantic grad_fn and edge-getter sites. The old full execution and all15 failures remain immutable.
-
-Only five explicit getter call sites in three complete reader sources become `one(13, token, 1)`. Three importing readers bind the exact derived support SHA. All reference/probe/expected values, comparison expressions, gradient presence, edge identities, Saved fields, versions, Storage bytes, weak lifetime, owner/RNG observations, protocol codec and native image remain unchanged. Every edited file has a whole byte-for-byte inverse to its complete original and the source checker ensures each request edit is inside the original snapshot method. Source-only preparation does not claim runtime success.
-
-The coordinator loads the whole original runner and first executes its unchanged frozen-source admission. It retains that full original directory and selects a separate explicit-getter directory through one declared runtime function binding. The original main, all four child programs, full native cold admission and every success condition still execute. The original per-group 900-second budget and original 7200-second inner child values remain, with the unchanged process supervisor enforcing the group limit.
-
-Run check_source.py with isolated CPython 3.12.16. For the actual complete matrix, run run_native.py with explicit --repository, --build-directory, --expected-build-sha256, --references and a fresh --output. This package accepts only the full retained800 b689 image named in policy.json. It performs no Torch re-sampling or native rebuild and transfers no qualification to other images or the full PyTorch goal.

@@ -1,9 +1,0 @@
-# Complete source, context-helper, and private E/reader controls
-
-This packet preserves the complete original 910a source gate, the failed 9131 context preparation, the private helper-v2 atime probe and all nine physical-field refusals, the complete eleven-report double-read diagnostic, and the 91b4 controller and context records. The original 9131 changed stat field was not logged; this packet does not claim that the later private probe retroactively identifies it.
-
-It also preserves unique actual job 9241, which completed all 67 original E/whole-reader refusal controls and four positives under the original 1200-second worker and 3600-second outer budget. The full original J.R AST was executed without edits against private fixtures. No J admission, native, Torch collector, or mathematical matrix was rerun by that job.
-
-`verify_archived_controls.py` verifies all 54 source/helper readback bodies against their full pins, original raw terminal/log joins, all nine nonaccess physical fields, all eleven complete source-report observations, the 38-source/26-admission-edit/3-evidence-edit actual gate, the preserved failure, and the complete authoritative 9241 success. Its `--current-originals` input is the eight complete 91b4 originals restored from immutable commit 6320a8979c6cc40e17cd19dedfb80b1675b94361, prefix `tools/current_runtime/joint3838_complete_admission_v1/evidence/complete-actual-H-current3838-v1/`; the verifier pins the entire 3,249,894-byte admission report. No current H physical qualification is granted to the restored local files.
-
-The unchanged v5 J/E package has no remaining E or reader refusal test pending in this finite scope. This is source/physical-admission evidence, and does not close the separately preserved original84 F32 Saved-fill product failure or grant original35/Owner14/all-PyTorch qualification.
