@@ -1,0 +1,11 @@
+# Original logical147 exact cold-linker successor
+
+Prepared code for the original b689 image. It preserves all147 literal cases, the18 packet controls,2 real allocation failures with exact same-request retries,150 native children, original900-second inner and1200-second group bounds, fixed147 and previous138 observations, all11 provenance checks, the entire original Owner/Tensor/Storage observer, and the complete original35 qualify_logical function.
+
+The only native observer edit is the global LINKER_SHA from761a941f to the actual63ccc847 full source-verified cold linker. The full original native.py is reversibly retained; every function/class body is identical. The separately placed complete original qualifier has one explicit physical ROOT binding; all its functions and comparisons are unchanged. The complete actual49657-byte build receipt and existing generic qualification/whole-builder bridge are retained, and physical execution requires them unchanged. No native source/image or fixed expected result changes.
+
+check_source.py --output FRESH.json checks every package byte, complete source inverses, all original reference bytes and all147/138 input recipes using Python3.12.16 -I -S -B. Optional --repository ORIGINAL_C3 --build ACTUAL_B689_BUILD also executes the full existing physical cold-source admission. Source-only PASS conveys no numerical or physical-image qualification.
+
+run.py --output FRESH --source-only requires the actual unchanged whole35 failure, entire old group and inner-native failure, complete physical original sources and fixed references. After those conditions are read and verified, run.py --output ANOTHER_FRESH executes the original147/18/2 group and whole original35 reader under the same original lock and bounds. Run source checks before actual math; any additional observed source or semantic blocker remains a failure and must be retained. The original zero-case failure is not changed to PASS. The complete old whole35 stdout is included; actual physical old group reports remain bound through the entire original61007102-byte qualification SHA9ecf6470.
+
+The prepared work has not executed new Torch/native results. No old qualification transfers to root's newer native images. Whole35 and the full PyTorch rewrite remain OPEN.

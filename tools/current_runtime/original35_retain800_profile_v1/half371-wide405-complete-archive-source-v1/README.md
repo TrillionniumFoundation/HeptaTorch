@@ -1,0 +1,7 @@
+# Complete original Half371 and Wide405 records
+
+This source preserves the original streaming archive, full ordered TAR reread, SHA256/Git blob/mode validation, original-input recheck, recover.py and bounded one-MiB part transport. The declared successor adds exact inspected whole-root populations and explicit complete copy-census/baseline files; the whole original archive.py is retained and restored by an executable full-source inverse.
+
+All eight completed roots are read in full: the Half371 and Wide405 successors, Factory3, both new strict fixed reference trees, the Wide4 source gate, and the two original failed group outputs. Every explicitly recorded input in all thirteen complete reports is retained with its original bytes and mode; no paths are selected merely from a summary. Both independent18842-file copy censuses, source-checks, preparation reports, the original61MB whole35 FAIL, and complete archive inspection are included. Originals stay unchanged. All mathematical results remain scoped to original source8556/nativeb689 and their original fixed references. The full35 and full rewrite remain OPEN.
+
+Run archive.py with exact isolated Python -I -S -B in a fresh package parent. It creates actual-v1 only. Mathematical producers do not run. Recovery requires the explicit full index byte count and SHA256 and verifies all original indexed files before reporting success. No recovered-tree or Git-publication claim is made until those separate operations actually complete.
