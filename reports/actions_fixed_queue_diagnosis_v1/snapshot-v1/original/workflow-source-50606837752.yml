@@ -1,0 +1,57 @@
+name: Autograd actual failure source regressions
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-public-tensor-autograd-repair-source.yml
+      - .github/workflows/hia-public-tensor-autograd-frontend.yml
+      - .github/workflows/hia-public-tensor-autograd-main3908-frontend.yml
+      - tests/public_tensor_autograd_actual_failures_v1/check_repair.py
+      - tests/public_tensor_autograd_main3908_frontend_v1/source_lineage.py
+      - tools/public_tensor_autograd_main3908_frontend_v1/contract.json
+      - tools/public_tensor_autograd_main3908_frontend_v1/current-ABI.json
+      - tools/public_tensor_autograd_main3908_frontend_v1/package-derivations.json
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-public-tensor-autograd-repair-source-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Read the complete fixed interface inputs and actual repaired source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/hia-public-tensor-autograd-frontend.yml
+            /.github/workflows/hia-public-tensor-autograd-main3908-frontend.yml
+            /tests/public_tensor_autograd_actual_failures_v1/check_repair.py
+            /tests/public_tensor_autograd_main3908_frontend_v1/source_lineage.py
+            /tools/public_tensor_autograd_main3908_frontend_v1/contract.json
+            /tools/public_tensor_autograd_main3908_frontend_v1/current-ABI.json
+            /tools/public_tensor_autograd_main3908_frontend_v1/package-derivations.json
+      - name: Reproduce the original interface failure and execute the repair regressions
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tests/public_tensor_autograd_actual_failures_v1/check_repair.py \
+            --repository "$GITHUB_WORKSPACE" | tee "$RUNNER_TEMP/autograd-repair-regression.json"
+      - name: Preserve the actual complete source regression result
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: autograd-repair-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/autograd-repair-regression.json
+          if-no-files-found: error
+          retention-days: 14
