@@ -1,4 +1,5 @@
 """Bind complete native F32 subtraction sources and exact verified Abs beforeimages."""
+import ast
 import re
 
 
@@ -49,10 +50,35 @@ def bind(c, root, native, package, contract, abi, api, spec, modules, inputs, pr
         after = previous.methods(c, current_api, name)
         c.need(set(after) - set(before) == names and set(before) <= set(after)
                and all(after[key] == value for key, value in before.items()),
-               "all original methods including duplicate grad and NativeError.pairs retained: " + name)
+               "all original class methods including duplicate grad and NativeError.__init__ retained: " + name)
         retained[name] = len(before)
-    c.need(retained == dict(Tensor=30, Runtime=40, NativeError=2),
-           "all seventy-two original methods, with explicit class population")
+    c.need(retained == dict(Tensor=30, Runtime=40, NativeError=1),
+           "all seventy-one original ClassDef.body methods with explicit class population")
+    decode_sources, pairs_sources = [], []
+    for source_text in (parent_api, current_api):
+        module_tree = ast.parse(source_text)
+        decode = [node for node in module_tree.body
+                  if isinstance(node, ast.FunctionDef) and node.name == "_decode"]
+        c.need(len(decode) == 1, "one original top-level JSON decoder")
+        nested = [node for node in decode[0].body if isinstance(node, ast.FunctionDef)]
+        c.need(len(nested) == 1 and nested[0].name == "pairs",
+               "pairs is the sole original local decoder function, not a class method")
+        decode_sources.append(ast.get_source_segment(source_text, decode[0]))
+        pairs_sources.append(ast.get_source_segment(source_text, nested[0]))
+    c.need(all(type(text) is str for text in decode_sources + pairs_sources)
+           and decode_sources[0] == decode_sources[1]
+           and pairs_sources[0] == pairs_sources[1],
+           "whole original _decode and its nested pairs function remain byte exact")
+    complete_method_population = dict(
+        original_class_methods=retained, current_class_methods=dict(Tensor=32, Runtime=41, NativeError=1),
+        original_class_method_count=sum(retained.values()), current_class_method_count=74,
+        separately_preserved_local_functions=["_decode.pairs"],
+        complete_original_decode=decode_sources[0], complete_current_decode=decode_sources[1],
+        complete_original_nested_pairs=pairs_sources[0], complete_current_nested_pairs=pairs_sources[1],
+        original_indented_definitions_including_local_pairs=72,
+        current_indented_definitions_including_local_pairs=75,
+        previous_NativeError_2_classification_reproduced_by_source_only=True,
+        actual_runtime_or_numeric_qualification=False)
     tensor = previous.methods(c, current_api, "Tensor")
     runtime = previous.methods(c, current_api, "Runtime")
     c.need(tensor[("sub", 0)] ==
@@ -319,7 +345,8 @@ def bind(c, root, native, package, contract, abi, api, spec, modules, inputs, pr
         source_extension=c.identity(raw), current_API=extension["current_API_identity"],
         current_profile=extension["current_profile_identity"],
         current_fixture=extension["current_fixture_identity"],
-        complete_original_methods_by_class=retained, appended_public_methods=2,
+        complete_original_methods_by_class=retained,
+        complete_method_population=complete_method_population, appended_public_methods=2,
         appended_Runtime_methods=1, original_cases=48, appended_cases=8,
         complete_fixture_counts=actual_counts, original_baseline_cases=8,
         complete_HIA_bodies=180, complete_module_bindings=34, complete_Owner=owner_fact,

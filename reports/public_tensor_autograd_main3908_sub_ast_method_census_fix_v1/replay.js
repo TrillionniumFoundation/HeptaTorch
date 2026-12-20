@@ -1,0 +1,44 @@
+async function replaySubClassMethodCensusRepair(packet,readBlobRawString,capture){
+"use strict";
+const reads=[],checks=[];let U,T,G;
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function need(ok,label){checks.push({ordinal:checks.length,label,pass:!!ok});if(!ok){const e=new Error(label);e.complete_checks=checks;throw e;}}
+async function read(pin,label,boot){const ri=reads.length;reads.push({ordinal:ri,label,...pin});const ci=checks.length;checks.push({ordinal:ci,label:"whole immutable source "+label,pass:null});const raw=await readBlobRawString(pin.blob_sha);if(boot)return{raw,pin,label,ci};verify(raw,pin,label,ci);return raw;}
+function verify(raw,pin,label,ci){checks[ci].pass=typeof raw==="string"&&same(U.identity(raw),{bytes:pin.bytes,sha256:pin.sha256})&&G.gitBlob(T.encode(raw))===pin.blob_sha;if(!checks[ci].pass)throw Error("whole immutable source "+label);}
+async function batch(ps){const rows=await Promise.allSettled(ps);for(const r of rows)if(r.status!=="fulfilled")throw r.reason;return rows.map(r=>r.value);}
+const boot=await batch(["identity","utf8","git"].map(k=>read(packet.helpers[k],k,true)));
+U=new Function(boot[0].raw)();T=new Function("return ("+boot[1].raw+");")()();G=new Function("return ("+boot[2].raw+");")()(T);for(const r of boot)verify(r.raw,r.pin,r.label,r.ci);
+need(packet.schema==="heptatorch.sub-AST-method-census-repair.fixed-input.v1"&&packet.parent_publication==="ff3d7e41bd047e0d1ba22c02dd84f38d00e96b0c","fixed source-only complete input and published parent");
+async function whole(storage,label){const mr=await read(storage.manifest,label+" manifest"),m=JSON.parse(mr);need(same(m.whole,storage.whole),"exact whole lineage identity "+label);const ps=await batch(m.parts.map((p,i)=>read(p,label+" part "+i)));let chars=0,bytes=0,raw="";for(let i=0;i<ps.length;i++){const p=m.parts[i],s=ps[i];need(p.ordinal===i&&p.byte_offset===bytes&&p.character_offset===chars&&p.character_end===chars+s.length&&p.bytes<=900000,"complete consecutive lineage piece "+label+" "+i);bytes+=p.bytes;chars+=s.length;raw+=s;}need(bytes===m.whole.bytes&&same(U.identity(raw),{bytes:m.whole.bytes,sha256:m.whole.sha256})&&G.gitBlob(T.encode(raw))===m.whole.blob_sha,"whole reconstructed source "+label);return raw;}
+const paths=packet.paths,B={},A={};for(const p of packet.production_order){B[p]=null;A[p]=null;}
+const oldLineage=await whole(packet.before_lineage,"before"),newLineage=await whole(packet.after_lineage,"after");B[paths.N+"/source-derivations.json"]=oldLineage;A[paths.N+"/source-derivations.json"]=newLineage;
+const ordinary=packet.production_order.filter(p=>!p.endsWith("/source-derivations.json"));
+const tasks=[read(packet.generator,"generator"),read(packet.expected_source_result,"expected complete source result"),read(packet.neg_source,"original AST methods helper"),read(packet.original_current_API,"unchanged complete current API"),read(packet.Sub_extension,"complete original extension"),...ordinary.map(p=>read(packet.before[p],"before "+p)),...ordinary.map(p=>read(packet.after[p],"after "+p))];
+const values=await batch(tasks);ordinary.forEach((p,i)=>{B[p]=values[5+i];A[p]=values[5+ordinary.length+i];});
+const result=new Function("return ("+values[0]+");")()({paths,parent_publication:packet.parent_publication,complete_before:B,counterexample:packet.counterexample},U);
+const reportRaw=JSON.stringify(result.complete_report,null,2)+"\n";if(capture){await capture("complete-generated-source-result",reportRaw);for(const p of packet.production_order)await capture("complete-generated-source:"+p,result.files[p]);}
+need(reportRaw===values[1],"whole captured generated report exact");
+for(const p of packet.production_order)need(result.files[p]===A[p],"complete generated production text exact "+p);
+const neg=values[2],api=values[3],ext=JSON.parse(values[4]),guard=A[paths.T+"/sub_source.py"];
+need(neg.includes("for node in matches[0].body:")&&neg.includes("if isinstance(node, ast.FunctionDef):")&&neg.includes("ast.get_source_segment(source, node)"),"original actual methods helper selects ClassDef.body only");
+need(ext.current_API_identity.sha256===U.identity(api).sha256&&ext.current_API_identity.bytes===U.identity(api).bytes,"whole current API unchanged");
+function fixedDefinitions(s){const lines=s.split("\n"),classes={};let cls=null,decode=false,pairs=0;
+for(const line of lines){const m=/^class (NativeError|Tensor|Runtime)\b/.exec(line);if(m){cls=m[1];classes[cls]=[];decode=false;continue;}if(line.trim()&&/^\S/.test(line)&&!/^#/.test(line)){cls=null;decode=/^def _decode\(/.test(line);}const f=/^    def ([A-Za-z_]\w*)\(/.exec(line);if(f&&cls)classes[cls].push(f[1]);if(f&&decode&&f[1]==="pairs")pairs++;}
+return {classes,pairs};}
+const old=fixedDefinitions(ext.complete_parent_API),current=fixedDefinitions(api);
+need(same(Object.fromEntries(Object.entries(old.classes).map(([k,v])=>[k,v.length])),{NativeError:1,Tensor:30,Runtime:40}),"complete fixed original class-header/source scopes: 1/30/40");
+need(same(Object.fromEntries(Object.entries(current.classes).map(([k,v])=>[k,v.length])),{NativeError:1,Tensor:32,Runtime:41}),"complete fixed current class-header/source scopes: 1/32/41");
+need(old.pairs===1&&current.pairs===1&&same(old.classes.NativeError,["__init__"])&&same(current.classes.NativeError,["__init__"]),"nested decoder pairs is distinct from the only NativeError method");
+need(guard.includes("retained == dict(Tensor=30, Runtime=40, NativeError=1)")&&!guard.includes("retained == dict(Tensor=30, Runtime=40, NativeError=2)"),"true fixed ClassDef population required");
+need(guard.includes('isinstance(node, ast.FunctionDef) and node.name == "_decode"')&&guard.includes('len(nested) == 1 and nested[0].name == "pairs"')&&guard.includes("decode_sources[0] == decode_sources[1]")&&guard.includes("pairs_sources[0] == pairs_sources[1]"),"separate complete native-independent AST decoder/local-body comparison required");
+need(guard.includes("all(after[key] == value for key, value in before.items())")&&guard.includes("complete_method_population=complete_method_population"),"original full class-body retention and complete new evidence are mandatory");
+const c=JSON.parse(A[paths.N+"/contract.json"]),oldC=JSON.parse(B[paths.N+"/contract.json"]);
+for(const p of packet.production_order)if(p in c.production_files)need(same(c.production_files[p],U.identity(A[p])),"complete updated contract source pin "+p);
+need(same(c.source_derivations,U.identity(newLineage))&&same(c.source_derivations,c.production_files[paths.N+"/source-derivations.json"]),"both original full lineage consumers");
+const ref=U.identity(A[paths.R+"/source-contract.json"]);need(same(c.reference_contract,ref)&&same(c.planned_reference.reference_contract,ref)&&same(c.local_gradient_warning_observation.reference_contract,ref),"all three complete reference contract consumers");
+for(const p of [paths.N+"/contract.json",paths.N+"/package-contract.json",paths.R+"/source-contract.json",paths.N+"/source-derivations.json"]){const row=JSON.parse(A[p]).subtraction_extension;need(same(row.complete_original_methods_by_class,{Tensor:30,Runtime:40,NativeError:1})&&row.separately_preserved_local_decode_pairs===1,"all current metadata scopes "+p);need(row.historical_text_scanner_classification.complete_original_methods_by_class.NativeError===2&&row.historical_text_scanner_classification.unchanged_class_methods_including_NativeError_pairs===72,"complete old inaccurate classification retained as history "+p);need(same(row.source_checker,U.identity(guard)),"current complete source guard identity "+p);}
+const line=JSON.parse(oldLineage),newLine=JSON.parse(newLineage);need(same(line.current3908_integration,newLine.current3908_integration)&&line.complete_parent_source_derivations===newLine.complete_parent_source_derivations,"all21 full current sources and all historical parent derivations unchanged");
+need(same(c.planned_finite_application,oldC.planned_finite_application)&&same(c.autograd_fixture,oldC.autograd_fixture)&&same(c.installed_package,oldC.installed_package),"all numeric/Owner/lifetime/fixture/API and seven refusal constraints remain");
+need(checks.every(c=>c.pass===true),"all reserved complete reads and source-interface checks resolved");
+return {schema:"heptatorch.sub-AST-method-census-repair.complete-replay.v1",status:"PASS_COMPLETE_SOURCE_ONLY",parent_publication:packet.parent_publication,source_checks:result.complete_report.complete_source_checks.length,complete_replay_checks:checks,complete_read_roster:reads,complete_source_result_identity:U.identity(reportRaw),complete_before:packet.before,complete_after:packet.after,source_interface:{old_classes:old,current_classes:current,old_AST_parser_executed:false,source_semantics_only:true},complete_lineage_direct_GET:false,Python_executed:false,native_executed:false,Torch_executed:false,actual_data_read:false,refs_written:false};
+}
