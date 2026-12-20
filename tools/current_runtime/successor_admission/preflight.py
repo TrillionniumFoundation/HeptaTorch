@@ -18,6 +18,17 @@ def load(path, role, bind=None):
     return result
 
 
+def require_source_success(value):
+    """Reject an explicit unsuccessful result before recording stage admission."""
+    if value is False:
+        raise ValueError("source admission callback returned False")
+    if isinstance(value, dict) and "status" in value:
+        status = value["status"]
+        if not isinstance(status, str) or not (status == "PASS" or status.startswith("PASS_")):
+            raise ValueError("source admission callback did not report PASS: " + repr(status))
+    return value
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prepared", type=Path, required=True)
@@ -36,7 +47,7 @@ def main():
 
     def stage(name, operation):
         try:
-            value = operation()
+            value = require_source_success(operation())
             state[name] = value
             rows.append(dict(stage=name, status="PASS_SOURCE_ADMISSION_ONLY"))
         except Exception as error:
