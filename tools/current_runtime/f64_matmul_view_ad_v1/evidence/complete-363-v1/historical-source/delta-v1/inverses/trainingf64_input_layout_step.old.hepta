@@ -1,0 +1,22 @@
+fn trainingf64_input_layout_step(start_s:mutbuf,start_node:u64,start_gradient:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_node:u64,start_gradient:u64)
+  p:u64 = call(start_s,start_node) {"function":"dptr"}
+  op_offset:u64 = const() {"value":40}
+  op_at:u64 = int.add.wrap(p,op_offset)
+  operation:u64 = call(start_s,op_at) {"function":"getw"}
+  mul_tag:u64 = const() {"value":3}
+  neg_tag:u64 = const() {"value":6}
+  square_tag:u64 = const() {"value":51}
+  is_mul:bool = compare.eq(operation,mul_tag)
+  is_neg:bool = compare.eq(operation,neg_tag)
+  is_square:bool = compare.eq(operation,square_tag)
+  linear:bool = bool.or(is_mul,is_neg)
+  elementary:bool = bool.or(linear,is_square)
+  branch elementary step(start_s,start_node,start_gradient) previous(start_s,start_node,start_gradient)
+block step(step_s:mutbuf,step_node:u64,step_gradient:u64)
+  contribution:u64 = call(step_s,step_node,step_gradient) {"function":"f64inplacead_step"}
+  ret(contribution)
+block previous(previous_s:mutbuf,previous_node:u64,previous_gradient:u64)
+  original:u64 = call(previous_s,previous_node,previous_gradient) {"function":"f64elementarymm3131_previous_trainingf64_input_layout_step"}
+  ret(original)
+end
