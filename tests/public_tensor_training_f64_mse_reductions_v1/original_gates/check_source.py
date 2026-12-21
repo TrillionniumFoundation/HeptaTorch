@@ -97,7 +97,11 @@ def run(args):
             =={key:parent["mse_modules"]["original_reader"][key] for key in ("blob_sha","bytes","sha256")},
             "the original reader has only a new explicit path")
         source=C.decode(read_pin(inputs,spec["source_contract"]))
-        native=C.decode(read_pin(inputs,spec["native_contract"]))
+        C.need(spec["native_template"]["path"]!=spec["native_contract"]["path"]
+            and {key:spec["native_template"][key] for key in ("blob_sha","bytes","sha256")}
+                =={key:spec["native_contract"][key] for key in ("blob_sha","bytes","sha256")},
+            "immutable template and canonical active contract have distinct roles and exact original bytes")
+        native=C.decode(read_pin(inputs,spec["native_template"]))
         C.need(source["source"]==native["candidate_source"]==spec["candidate_source"]
             and native["source_contract"]==spec["source_contract"]
             and native["native_execution_enabled"] is False and native["actual_source_qualification"] is None

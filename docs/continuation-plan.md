@@ -4,6 +4,8 @@
 
 The repaired64-unit source and its native workflow are published at `7a02a8e12248969e89dcd9c299305b0a61311364`. The public source identity successor is published at `9d1523ee81142fb96f44a8320f7294f856cb20cc`; its subsequently identified installer native-contract path mismatch is repaired by an exact path successor and an actual-assignment SOURCE guard. Public installation still requires the corresponding same-image execution. The original source and failed native observations remain fixed in Git.
 
+The exact7a02 actual run50899771985 now passes the repaired unit49 compilation and complete original low-level gate: two identical cold images,55 native cases each,17 owned processes,41 fixed reference cases and82 comparisons. Public135/typed126/MSE/shared/Root19 remain separate pending populations. The standalone public SOURCE workflow also executes the final original-population declaration checker and its nine refusal controls before the combined numerical run.
+
 1. Execute the complete repaired SOURCE chain, fresh fixed tools, independent unit49 compiler diagnostic, and the original two-cold low-level/native/reference gate.
 2. Bind the actual installer to the repaired native contract while keeping the immutable package template separate from the three-field active contract. Execute the original dtype preparation and its complete custody checks.
 3. Run original135, typed126, fixed21/native15/shared1, and then the separate reductions19 population on the same actual image. Keep270,252,32 predecessor comparisons and38 additional comparisons, the original process supervisors, complete streams and original readers.

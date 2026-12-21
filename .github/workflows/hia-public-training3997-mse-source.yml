@@ -7,6 +7,8 @@ on:
     paths:
       - tools/public_tensor_training_f64_mse_reductions_v1/**
       - tests/public_tensor_training_f64_mse_reductions_v1/**
+      - tools/public_tensor_cumsum_typed_training3997_v1/**
+      - tests/public_tensor_cumsum_typed_training3997_v1/**
       - tools/public_tensor_training_f64_mse_main3908_v1/**
       - tests/public_tensor_training_f64_mse_main3908_v1/**
       - tools/current_runtime/main3908_unified_f64_mse_reduction_v1/**
@@ -65,12 +67,50 @@ jobs:
           python3.12 -I -S -B tests/public_tensor_training_f64_mse_reductions_v1/check_installation_source.py \
             --contract-sha256 9ea1897407c06fbc29c5be6ad76ec80edf1a7e08b6ea2586a23a6a3fe95fdaca \
             --output build/public-training3997-source
+      - name: Execute complete original-population SOURCE and all nine refusal controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'PINS'
+          93c76c96fa59778731617be6c13636701553cc0969e670f21baf58f650d4f0e1  tools/public_tensor_training_f64_mse_reductions_v1/original_gates/execution-contract.json
+          33e8db62b43648505d57389c845677adf35e6268d83b5c06da9d25c084f2b8aa  tests/public_tensor_training_f64_mse_reductions_v1/original_gates/check_source.py
+          PINS
+          original_populations_status=0
+          python3.12 -I -S -B tests/public_tensor_training_f64_mse_reductions_v1/original_gates/check_source.py \
+            --contract-sha256 93c76c96fa59778731617be6c13636701553cc0969e670f21baf58f650d4f0e1 \
+            --output build/original-populations3997-source || original_populations_status=$?
+          if [ "$original_populations_status" -ne 0 ]; then
+            original_populations_diagnostic_status=0
+            python3.12 -I -S -B - <<'PY' || original_populations_diagnostic_status=$?
+          import hashlib
+          import json
+          import sys
+          from pathlib import Path
+          report = Path('build/original-populations3997-source/report.json')
+          try:
+              raw = report.read_bytes()
+              raw.decode('utf-8', errors='strict')
+          except BaseException as error:
+              print('ORIGINAL3997_SOURCE_REPORT_UNAVAILABLE ' + json.dumps({'type': type(error).__name__, 'message': str(error)}), flush=True)
+              raise SystemExit(1)
+          print('ORIGINAL3997_SOURCE_REPORT_BEGIN ' + json.dumps({'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}, sort_keys=True), flush=True)
+          sys.stdout.buffer.write(raw)
+          if not raw.endswith(b'\n'):
+              sys.stdout.buffer.write(b'\n')
+          sys.stdout.buffer.flush()
+          print('ORIGINAL3997_SOURCE_REPORT_END', flush=True)
+          PY
+            printf 'Original SOURCE exit=%s; complete report emitter exit=%s\n' "$original_populations_status" "$original_populations_diagnostic_status"
+          fi
+          exit "$original_populations_status"
       - name: Preserve every complete SOURCE return and failure report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: public-training3997-source-${{ github.run_id }}-${{ github.run_attempt }}
-          path: build/public-training3997-source/
+          path: |
+            build/public-training3997-source/
+            build/original-populations3997-source/
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
