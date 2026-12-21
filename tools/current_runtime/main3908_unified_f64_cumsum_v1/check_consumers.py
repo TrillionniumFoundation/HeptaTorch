@@ -12,9 +12,9 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 NATIVE = ROOT / "tools/current_runtime/main3908_unified_f64_cumsum_native_v1"
 COMMON = {"bytes":5156,"sha256":"9184fa09a739373c8ab06fa8ca6b6896914a6c3a47fe0942aaf6672e2db8db7b"}
-NATIVE_CONTRACT = {"bytes":19469,"sha256":"e0e9a7adae378a4f3ff766f73d3fe853067fa3c4a5905b25487d0b4fb32b29d1"}
+NATIVE_CONTRACT = {"bytes":19477,"sha256":"ce93843e8be5ed1672a499be47493162648efa2b51c1e6f98240d71c455f19a8"}
 SOURCE_CONTRACT = {"bytes":80462,"sha256":"39ffaf1d03785f8d323964b63b7367257a0724739d223c7eb45a9e6d91e56406"}
-SOURCE_CHECKER = {"bytes":51658,"sha256":"4fed6dd588e749d607bf36045537a3374f0918a8d7672739c6685b9128ac0d41"}
+SOURCE_CHECKER = {"bytes":54313,"sha256":"a6de6925299aaae5c2d11b73de6f15c9b5eae662f66613f669af6233150245fa"}
 _common = (NATIVE / "common.py").read_bytes()
 if {"bytes":len(_common),"sha256":hashlib.sha256(_common).hexdigest()} != COMMON:
     raise ValueError("complete own3963 common before import")
@@ -40,7 +40,7 @@ def run(output):
                and spec["actual_native_image"] is None and spec["native_qualification"] is None,
                "this SOURCE gate cannot activate a native image")
         source = C.decode(inputs.bind(HERE / "contract.json",SOURCE_CONTRACT))
-        checker = inputs.module(HERE / "check_source.py",SOURCE_CHECKER,
+        checker = inputs.module(HERE / "check_source_imports.py",SOURCE_CHECKER,
                                 "unified3963_full_source_checker_interface")
         checker.validate_contract(source)
         C.need(spec["candidate_source"] == source["source"]

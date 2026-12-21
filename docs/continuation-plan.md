@@ -1,5 +1,11 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
+## Execute the two-layer census repair through native activation
+
+The corrected explicit reporting entries now publish integer imports totals5639 and5629 for the original3963 and3960 complete64-unit reports. Preserve both historical checkers, the original failed reports and both unchanged strict activation readers. Root regenerated198 SOURCE checks and all24 whole outputs;22 paths change and two ledger parts retain their bytes. All Runtime methods, HIA bodies, numerical populations and execution limits remain unchanged.
+
+Run the corrected old3963 pipeline through39 extracted-statement/predicate controls, complete SOURCE, original report export, strict activation and native execution. The new controls select the actual public `check(args)` entry. The independent126 command now has its required closing quote; existing3/43/5/5 steps and eight-file transport repair remain. Keep actual execution outcomes separate from the198 source-generation checks. The3991 immutable lineage stays on its historical SOURCE checker until its own explicit corrected-reporting entry is implemented and admitted.
+
 ## Execute the MSE worker and Saved-refusal successor
 
 The worker, complete wire reader and six-process supervisor now join the same3991 public source. Root reviewed complete process custody, both source/native admission passes, per-family report retention and the exact126 schema. The peer confirmed94 finite SOURCE assertions. The status6-only Saved gap is repaired by preserving the actual opcode tuple and complete failure interval, then binding the original three cases to backward57, exact loss/seed/retain=False, same Owner and adjacency after the seed snapshot. Complete beforeimages and seven-edit inverse remain in the source evidence.
@@ -16,7 +22,7 @@ The corrected3991 loader, optimizer backend, installer, source profile and pendi
 
 Execute the isolated CPython3.12 compilation and complete126 SOURCE workflow. The original wire/process custody and six MSE/shared process source are included. Complete the final installed contract and full native/reference workflow. The126 consumer source is now frozen; its final image binding and252 actual comparisons remain required. Each Saved refusal now binds to its actual backward57 frame, including loss/seed handles and original status6; execute the new23 controls and then the original native cases. Keep the existing numerical populations unchanged.
 
-Actual3963 run50815749527 now passed SOURCE and the complete report-export stage. Activation failed the original64-unit census predicate: the report's imports field is a111-element local list instead of integer5639, while the other three census associations pass. Repair the producer's accumulator and the exact dependent source/native/public pins, preserve the original checker used by immutable3991 ancestry, and execute a fresh pipeline. Keep the failed report unchanged and retain the complete official receipt/activation logs. Native execution was skipped.
+Actual3963 run50815749527 now passed SOURCE and the complete report-export stage. Activation failed the original64-unit census predicate: the report's imports field is a111-element local list instead of integer5639, while the other three census associations pass. Both producer accumulators and the dependent source/native/public pins are now corrected through explicit successor entries. The original checkers used by immutable3991 ancestry remain intact; execute the fresh pipeline. Keep the failed report unchanged and retain the complete official receipt/activation logs. Native execution was skipped.
 
 ## Execute the independent3991 SOURCE chain
 

@@ -271,8 +271,27 @@ def check(args):
             and all(current_before[name]==current_after[name] for name in current_before if name not in current_changed)
             and all(current_before[name]!=current_after[name] for name in current_changed),
             "all158 current definitions: only cumsum and exact-image load changed")
-        C.need(package("tensors.py").decode("utf-8")==current_runtime["after"]["complete_utf8"],
-            "complete current installed Runtime equals whole checked afterimage")
+        identity_rows=[row for row in ledger["rows"]
+            if row["path"]==spec["runtime_source"]["path"] and row["current"]]
+        C.need(len(identity_rows)==1,"one exact current Runtime identity successor")
+        identity_row=identity_rows[0]
+        fixed_before=identity_row["before"]["complete_utf8"]
+        fixed_after=identity_row["after"]["complete_utf8"]
+        spec_nodes=[]
+        for text in (fixed_before,fixed_after):
+            nodes=[node for node in ast.parse(text).body if isinstance(node,ast.Assign)
+                and len(node.targets)==1 and isinstance(node.targets[0],ast.Name)
+                and node.targets[0].id=="_SPEC"]
+            C.need(len(nodes)==1,"one complete Runtime spec declaration")
+            spec_nodes.append((nodes[0],ast.get_source_segment(text,nodes[0])))
+        fixed_spec=installed["heptatorch/profiles/training-source-spec.json"]
+        C.need(fixed_before==current_runtime["after"]["complete_utf8"]
+            and fixed_before.count(spec_nodes[0][1])==1
+            and fixed_before.replace(spec_nodes[0][1],spec_nodes[1][1],1)==fixed_after
+            and ast.literal_eval(spec_nodes[1][0].value)=={key:fixed_spec[key] for key in ("bytes","sha256")}
+            and methods(fixed_before)==methods(fixed_after)==current_after
+            and package("tensors.py").decode("utf-8")==fixed_after,
+            "complete installed Runtime differs from checked historical afterimage only by exact_SPEC pin")
         cumsum_controls_pin=spec["production_files"]["tests/public_tensor_training_f64_cumsum_main3908_v1/cumsum_runtime_controls.py"]
         cumsum_controls=inputs.module(C.relative(ROOT,cumsum_controls_pin["path"]),
             cumsum_controls_pin,"training3963_exact_cumsum_controls")

@@ -6,6 +6,14 @@ The target remains a complete HIA implementation of PyTorch. The formal public a
 
 
 
+### Two-layer SOURCE census and workflow correction
+
+The old3963 activation failure came from two report producers: each reused the total imports counter for a per-unit list. The explicit reporting successors now publish the complete64-unit integer totals5639 for3963 and5629 for3960. Both original checker files and the original failed reports remain intact. The corrected3963 entry validates the exact three-edit parent successor before invoking it; the strict current and parent activation readers retain their complete original bodies.
+
+Root regenerated198 SOURCE checks and all24 complete production outputs. Twenty-two paths change; two complete ledger parts remain byte-identical. Native/public contracts, installed source specification, Runtime's single specification literal, complete public identity check and image/activation bindings now use the corrected producer. Every Runtime method, HIA body, numerical population and original execution bound remains unchanged.
+
+The same workflow executes39 actual extracted-statement/predicate controls before the complete source checker. Its prior3/43/5/5 job-step counts and eight-file complete-report transport repair are preserved. The independent126 shell assignment also gains its missing closing quote. An incorrect generated AST selector was caught before publication and changed to the real `check(args)` entry; the blocked candidate remains in history. Fresh actual control/SOURCE/receipt/activation/native results are required for these corrected identities. The separate3991 source chain still retains its exact historical checker and requires an explicit corrected-reporting entry for future activation.
+
 ### MSE worker supervision and exact Saved refusal binding
 
 The public MSE source now includes the worker, complete wire reader and six-process supervisor. MSE and shared-Parameter each retain two cold native processes and one fixed reference process, full original process custody, exact source/native admission before and after execution, complete Owner/EOF/event readback and failure reports saved before the next stage. Original135/270/12 and independent126/252/10 gates remain prerequisites. The fixed21 reference still supplies15 native MSE cases and30 comparisons; the separate shared-Parameter case supplies two comparisons.
@@ -30,7 +38,7 @@ Root replayed all156 core and197 family SOURCE checks and matched both complete 
 
 The `.github/workflows/hia-public-mse-python-source.yml` workflow compiles every Python source in the two public MSE directories and the new126 test directory using actual CPython3.12. It then executes the23 Saved-refusal controls and complete126 SOURCE entry and preserves every report. Each compilation failure keeps its complete traceback and physical source identity. The isolated SOURCE entry retains its original audit hook against process, FFI, network and Torch execution. Installation and native numerical qualification remain separate required executions.
 
-The original3963 pipeline [50815749527](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50815749527) passed SOURCE and report export after the eight-file size repair. Activation then failed `ORIGINAL_SOURCE_OR_LOCAL_PREDICATE_FAILED`, so native execution was skipped. The exact source report has valid all-call, external-call and native-definition census values, but its `imports` field is a111-name array where the64-unit sum is5639. The producer reused its integer accumulator name for a local import list. The original failed report and complete receipt/activation logs are retained under `continuation/f64_mse_mean_v1/ci50815749527_v2/`; a separate producer/pin repair is in progress.
+The original3963 pipeline [50815749527](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50815749527) passed SOURCE and report export after the eight-file size repair. Activation then failed `ORIGINAL_SOURCE_OR_LOCAL_PREDICATE_FAILED`, so native execution was skipped. The exact source report has valid all-call, external-call and native-definition census values, but its `imports` field is a111-name array where the64-unit sum is5639. The producer reused its integer accumulator name for a local import list. The original failed report and complete receipt/activation logs are retained under `continuation/f64_mse_mean_v1/ci50815749527_v2/`; the separate two-layer producer/pin correction is included above and awaits fresh actual execution.
 
 ### Independent3991 SOURCE execution chain
 

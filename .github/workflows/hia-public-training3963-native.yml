@@ -13,6 +13,7 @@ on:
       - tools/current_runtime/main3908_unified_f64_cumsum_native_v1/**
       - tools/public_tensor_training_f64_cumsum_main3908_v1/**
       - tests/public_tensor_training_f64_cumsum_main3908_v1/**
+      - tests/main3908_unified_cumsum_source_report_v1/**
   workflow_dispatch: {}
 
 permissions:
@@ -58,11 +59,13 @@ jobs:
       - name: Execute full unified3963 SOURCE and explicit NON_NATIVE interface controls
         run: |
           set -euo pipefail
+          printf '%s  %s\n' 'd461c748536a68c1d78b1c276083bd1d09d74404773ec0a1d4811416fa5d77a9' 'tests/main3908_unified_cumsum_source_report_v1/controls.py' | sha256sum -c -
+          python3.12 -I -S -B tests/main3908_unified_cumsum_source_report_v1/controls.py
           python3.12 -I -S -B tests/public_tensor_training_f64_cumsum_main3908_v1/check_source.py \
-            --contract-sha256 e4ebf4c0c1ebef4020020997f40384e49fccbc153e9278e62c03448570f9807c \
+            --contract-sha256 27a8986fcc5b9a6075b2c9c43d7e5d277c972a2fa122eb24cb17af8c87b6b939 \
             --output "$RUNNER_TEMP/hia-training3963-source/public"
           python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_cumsum_native_v1/prepare.py \
-            --contract-sha256 e0e9a7adae378a4f3ff766f73d3fe853067fa3c4a5905b25487d0b4fb32b29d1 \
+            --contract-sha256 ce93843e8be5ed1672a499be47493162648efa2b51c1e6f98240d71c455f19a8 \
             --output "$RUNNER_TEMP/hia-training3963-source/native"
       - name: Preserve all complete SOURCE reports including failures
         id: source_artifact
@@ -85,8 +88,8 @@ jobs:
       OMP_NUM_THREADS: "1"
       MKL_NUM_THREADS: "1"
       OPENBLAS_NUM_THREADS: "1"
-      OPTIMIZER_NATIVE_CONTRACT_SHA256: "e0e9a7adae378a4f3ff766f73d3fe853067fa3c4a5905b25487d0b4fb32b29d1"
-      OPTIMIZER_INTERFACE_CONTRACT_SHA256: "e4ebf4c0c1ebef4020020997f40384e49fccbc153e9278e62c03448570f9807c"
+      OPTIMIZER_NATIVE_CONTRACT_SHA256: "ce93843e8be5ed1672a499be47493162648efa2b51c1e6f98240d71c455f19a8"
+      OPTIMIZER_INTERFACE_CONTRACT_SHA256: "27a8986fcc5b9a6075b2c9c43d7e5d277c972a2fa122eb24cb17af8c87b6b939"
       OPTIMIZER_TOOLCHAIN_CONTRACT_SHA256: "6492bedaf6851c5e90eca6e79a25d6a9b58536f5d9f33f36a0d09557cd0f4774"
     defaults:
       run:
@@ -563,7 +566,7 @@ jobs:
             --contract-sha256 "$OPTIMIZER_NATIVE_CONTRACT_SHA256" \
             --output "$RUNNER_TEMP/hia-training3963/source"
           GH_ACTIVATION_TOKEN="$hepta_optimizer3924_activation_read_token" python3.12 -I -S -B .optimizer/tools/public_tensor_training_f64_cumsum_main3908_v1/activation/activate.py \
-            --phase consume --contract-sha256 'afd004b690258ae122353c6332aed7e70c5b9d4b4b7d80f0a7b7fa4f3f2eaa32' \
+            --phase consume --contract-sha256 '037e3f8ab60467709bca125f39d53b231e2382de528dcbb68848007ea520603e' \
             --source "$RUNNER_TEMP/hia-training3963/source" \
             --public-source "$RUNNER_TEMP/hia-training3963/source-interface" \
             --output "$RUNNER_TEMP/hia-training3963/activation"
@@ -625,11 +628,11 @@ jobs:
       - name: Execute all original30 typed92 and binary4 cumsum cases on this same image
         run: |
           set -euo pipefail
-          dtype_runtime="$(python3.12 -I -S -B -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["status"]=="PASS_TRAINING_UNIFIED_INSTALLATION_NEW_IMAGE_ADMITTED_UNEXECUTED"; assert len(r["dtype_runtime_directories"])==2; print(r["dtype_runtime_directories"][0])' "$RUNNER_TEMP/hia-training3963/installation/installation.json")
+          dtype_runtime="$(python3.12 -I -S -B -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["status"]=="PASS_TRAINING_UNIFIED_INSTALLATION_NEW_IMAGE_ADMITTED_UNEXECUTED"; assert len(r["dtype_runtime_directories"])==2; print(r["dtype_runtime_directories"][0])' "$RUNNER_TEMP/hia-training3963/installation/installation.json")"
           python3.12 -I -S -B .optimizer/tests/public_tensor_cumsum_typed_training_v1/run.py \
             --contract-sha256 'bb5ec7aff6fe12c95f489aa799907442c60be580bdf8f44c8949de85def98c81' \
             --image-binding "$GITHUB_WORKSPACE/.optimizer/tools/public_tensor_training_f64_cumsum_main3908_v1/basis/cumsum-typed-image-binding.json" \
-            --image-binding-sha256 'eef33adf87844ec0c125c62bfa5de6b994b419cf7a80735918da02ced313f4c7' \
+            --image-binding-sha256 'e7d2759ddfc2c6662827591305d31ee3f23e87bc799c1f1d9fc126283213f5ba' \
             --installation "$RUNNER_TEMP/hia-training3963/installation/installation.json" \
             --build "$RUNNER_TEMP/hia-training3963/native" --dtype-runtime "$dtype_runtime" \
             --repository "$GITHUB_WORKSPACE/.optimizer" \
@@ -941,7 +944,7 @@ jobs:
             --input "$RUNNER_TEMP/hepta-source-receipt-input" \
             --output "$RUNNER_TEMP/hepta-source-receipt-output"
           env -u GH_RECEIPT_TOKEN python3.12 -I -S -B tools/public_tensor_training_f64_cumsum_main3908_v1/activation/activate.py \
-            --phase receipt-output --contract-sha256 'afd004b690258ae122353c6332aed7e70c5b9d4b4b7d80f0a7b7fa4f3f2eaa32' \
+            --phase receipt-output --contract-sha256 '037e3f8ab60467709bca125f39d53b231e2382de528dcbb68848007ea520603e' \
             --receipt "$RUNNER_TEMP/hepta-source-receipt-output" \
             --output "$RUNNER_TEMP/hepta-source-receipt-handoff"
       - name: Preserve all offline controls and complete exporter IO and terminal evidence
@@ -986,10 +989,10 @@ jobs:
             'f96aed257d5f95031b30f01ec6a5f3ba137c1740552d37155a1989a7758a1dcb' 'tools/public_tensor_training_f64_cumsum_main3908_v1/activation/reports.py' \
             '7594ce52675f3a69333bb3e041b43491dd24466c8dac09bd33c5ef72445f8337' 'tools/public_tensor_training_f64_cumsum_main3908_v1/activation/activate.py' \
             '88fdc350df05b694f5afa7694160cbf2c3b94833804dec3c7e21968ca5a6faa7' 'tools/public_tensor_training_f64_cumsum_main3908_v1/activation/controls.py' \
-            'afd004b690258ae122353c6332aed7e70c5b9d4b4b7d80f0a7b7fa4f3f2eaa32' 'tools/public_tensor_training_f64_cumsum_main3908_v1/activation/contract.json' \
+            '037e3f8ab60467709bca125f39d53b231e2382de528dcbb68848007ea520603e' 'tools/public_tensor_training_f64_cumsum_main3908_v1/activation/contract.json' \
             | sha256sum -c -
           python3.12 -I -S -B tools/public_tensor_training_f64_cumsum_main3908_v1/activation/controls.py \
-            --contract-sha256 'afd004b690258ae122353c6332aed7e70c5b9d4b4b7d80f0a7b7fa4f3f2eaa32' \
+            --contract-sha256 '037e3f8ab60467709bca125f39d53b231e2382de528dcbb68848007ea520603e' \
             --output "$RUNNER_TEMP/training3963-activation-controls"
       - name: Download the one SOURCE artifact admitted by exact original output
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -1013,7 +1016,7 @@ jobs:
         run: |
           set -euo pipefail
           python3.12 -I -S -B tools/public_tensor_training_f64_cumsum_main3908_v1/activation/activate.py \
-            --phase admit --contract-sha256 'afd004b690258ae122353c6332aed7e70c5b9d4b4b7d80f0a7b7fa4f3f2eaa32' \
+            --phase admit --contract-sha256 '037e3f8ab60467709bca125f39d53b231e2382de528dcbb68848007ea520603e' \
             --input "$RUNNER_TEMP/training3963-activation-input" \
             --output "$RUNNER_TEMP/training3963-source-admission"
       - name: Preserve complete activation controls metadata and SOURCE admission including failures
