@@ -1,7 +1,0 @@
-# Actual corrected N-D3618 public192 strict pass
-
-The original native job662c and pure job6676 both reached authoritative exit0. The entire55,258-byte pure stdout and empty stderr were independently read with exact contiguous offsets and both EOF flags. The unchanged strict worker completed192 cases,384 cycles,2850 snapshots,34,200 public fields and9,444 public frames and reported PASS_ALL_PUBLIC_SPATIAL192_EXACT_FIELDS_AND_COMPLETE_TRAFFIC. Its exact690,027-byte qualification report and82,599-byte gzip identities appear in the complete original stdout.
-
-The original192 cases, fixed reference and comparison rules were preserved, including exact NaN payload/sign and signed-zero checks. No tolerance was added, no new Torch reference was collected, and no private process-memory qualification is asserted. The initial3613 strict188-difference failure remains separately published. This result applies to sourcea5a01 / nativedd3b / pair7f905 only and does not transfer to common3675.
-
-This publication preserves the complete authority, outer report and durable streams. Independent recovery of the full inner qualification report and its two comparison files is still pending because H file transport has repeatedly timed out. The completed read-only25-artifact transfer has durable4,319,777-byte stdout; its identity is retained. No producer or comparator is being rerun to recover those files.
