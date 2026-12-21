@@ -18,6 +18,9 @@ on:
       - tools/public_tensor_mse_scalar_broadcast_v1/**
       - tools/public_tensor_mse_scalar_broadcast_cases_v1/**
       - tests/public_tensor_mse_scalar_broadcast_cases_v1/**
+      - tools/public_tensor_f64_view_numerics_v1/**
+      - tests/public_tensor_f64_view_numerics_v1/**
+      - tools/current_runtime/main3908_f64_view44_v1/**
       - tests/current_runtime_process.py
       - tests/main3908_cumsum_autograd_f32_v1/forward224/common.py
       - tests/main3908_cumsum_autograd_f32_v1/public/private_reference.py
@@ -68,6 +71,9 @@ jobs:
             /tools/public_tensor_mse_scalar_broadcast_v1/
             /tools/public_tensor_mse_scalar_broadcast_cases_v1/
             /tests/public_tensor_mse_scalar_broadcast_cases_v1/
+            /tools/public_tensor_f64_view_numerics_v1/
+            /tests/public_tensor_f64_view_numerics_v1/
+            /tools/current_runtime/main3908_f64_view44_v1/
             /tests/current_runtime_process.py
             /tests/main3908_cumsum_autograd_f32_v1/forward224/common.py
             /tests/main3908_cumsum_autograd_f32_v1/public/private_reference.py
@@ -128,6 +134,7 @@ jobs:
                   "tools/public_tensor_training3997_workflow_v1",
                   "tools/public_tensor_mse_scalar_broadcast_v1",
                   "tests/public_tensor_mse_scalar_broadcast_cases_v1",
+                  "tests/public_tensor_f64_view_numerics_v1",
               ):
                   directory = root / relative
                   if directory.is_symlink() or not directory.is_dir():
@@ -684,6 +691,36 @@ jobs:
             --contract tools/public_tensor_mse_scalar_broadcast_cases_v1/observers-contract.json \
             --contract-sha256 550fb492455aabd118600fec7c1f4e37f2022f96c164ba69326dbe177e54f3c3 \
             --report "$RUNNER_TEMP/hepta-public-mse-python-source/complete-scalar61-source-preparation.json"
+      - name: Prepare five independent view-gradient cases and execute finite SOURCE checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tests/public_tensor_f64_view_numerics_v1/check_source.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --report "$RUNNER_TEMP/hepta-public-mse-python-source/complete-view5-source-report.json"
+          python3.12 -I -S -B - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          path = Path(os.environ["RUNNER_TEMP"]) / "hepta-public-mse-python-source/complete-view5-source-report.json"
+          raw = path.read_bytes()
+          report = json.loads(raw)
+          if (report["status"] != "PASS_FINITE_VIEW5_SOURCE_ONLY"
+                  or report["checks"] != 16 or report["case_count"] != 5
+                  or report["planned_comparisons"] != 10
+                  or report["actual_CPython"] is not True
+                  or report["actual_native"] is not False
+                  or report["actual_Torch"] is not False
+                  or report["numeric_qualified"] is not False
+                  or report["original_populations_changed"] is not False
+                  or len(report["complete_expected_SOURCE_refusals"]) != 5):
+              raise RuntimeError("Complete finite view5 SOURCE report differs")
+          print(json.dumps(dict(status=report["status"],cases=5,checks=16,
+              NON_NATIVE_refusal_controls=5,actual_native=False,actual_Torch=False,
+              numeric_qualified=False,report_bytes=len(raw),
+              report_sha256=hashlib.sha256(raw).hexdigest()),sort_keys=True),flush=True)
+          PY
       - name: Preserve complete compile, adapter and126 SOURCE reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
