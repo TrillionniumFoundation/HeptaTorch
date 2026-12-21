@@ -1321,3 +1321,17 @@ class MSELoss(Module):
 
     def forward(self, input, target):
         return functional.mse_loss(input, target, reduction=self.reduction)
+
+
+class L1Loss(Module):
+    __constants__ = ["reduction"]
+
+    def __init__(self, size_average=None, reduce=None, reduction="mean"):
+        super().__init__()
+        if size_average is not None or reduce is not None:
+            self.reduction = functional._mse_legacy_reduction(size_average, reduce)
+        else:
+            self.reduction = reduction
+
+    def forward(self, input, target):
+        return functional.l1_loss(input, target, reduction=self.reduction)

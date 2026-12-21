@@ -261,3 +261,78 @@ def mse_loss(input, target, size_average=None, reduce=None, reduction="mean", we
         if reduction_code == 1:
             return session.mse_loss(input, target)
         raise NotImplementedError("mse_loss none and sum require native F32 tensors of rank at most four")
+
+
+def _l1_owned_f32(input, target, weight, reduction):
+    """Evaluate L1 through native subtraction, abs and reduction graphs."""
+    temporary = []
+    def hold(tensor):
+        temporary.append(tensor)
+        return tensor
+    try:
+        if input is target:
+            target = hold(target.clone())
+        difference = hold(input - target)
+        absolute = hold(difference.abs())
+        if weight is None:
+            if reduction == 0:
+                temporary.pop()
+                return absolute
+            return absolute.mean() if reduction == 1 else absolute.sum()
+        weighted = hold(absolute * weight)
+        if reduction == "none":
+            temporary.pop()
+            return weighted
+        total = hold(weighted.sum())
+        if reduction == "sum":
+            temporary.pop()
+            return total
+        denominator = hold(weight.sum())
+        return total / denominator
+    finally:
+        for tensor in reversed(temporary):
+            tensor.release()
+
+
+def l1_loss(input, target, size_average=None, reduce=None, reduction="mean", weight=None):
+    """Compute L1 loss with native F32 tensors of rank zero through four."""
+    input = _input(input, "l1_loss")
+    target = _input(target, "l1_loss target")
+    session = input._session
+    with session._gate:
+        session._handle(input)
+        session._handle(target)
+        input_meta, target_meta = input.metadata(), target.metadata()
+        input_shape, target_shape = input_meta.shape, target_meta.shape
+        if input_shape != target_shape:
+            _mse_warnings.warn(
+                f"Using a target size (torch.Size({list(target_shape)})) that is different "
+                f"to the input size (torch.Size({list(input_shape)})). "
+                "This will likely lead to incorrect results due to broadcasting. "
+                "Please ensure they have the same size.", stacklevel=2)
+        if size_average is not None or reduce is not None:
+            reduction = _mse_legacy_reduction(size_average, reduce)
+        rank = max(len(input_shape), len(target_shape))
+        for offset in range(1, rank + 1):
+            left = input_shape[-offset] if offset <= len(input_shape) else 1
+            right = target_shape[-offset] if offset <= len(target_shape) else 1
+            if left != right and left != 1 and right != 1:
+                raise RuntimeError(
+                    f"The size of tensor a ({left}) must match the size of tensor b "
+                    f"({right}) at non-singleton dimension {rank - offset}")
+        if weight is not None:
+            weight = _input(weight, "l1_loss weight")
+            session._handle(weight)
+            weight_meta = weight.metadata()
+            if weight_meta.shape != input_shape:
+                raise ValueError("Weights and input must have the same size.")
+            if reduction not in ("none", "mean", "sum"):
+                raise ValueError(
+                    f"Invalid reduction mode: {reduction}. Expected one of 'none', 'mean', 'sum'.")
+            if input_meta.dtype == target_meta.dtype == weight_meta.dtype == _mse_float32 and rank <= 4:
+                return _l1_owned_f32(input, target, weight, reduction)
+            raise NotImplementedError("weighted l1_loss requires native F32 tensors of rank at most four")
+        reduction_code = _mse_reduction_enum(reduction)
+        if input_meta.dtype == target_meta.dtype == _mse_float32 and rank <= 4:
+            return _l1_owned_f32(input, target, None, reduction_code)
+        raise NotImplementedError("l1_loss requires native F32 tensors of rank at most four")
