@@ -6,6 +6,16 @@ The target remains a complete HIA implementation of PyTorch. The formal public a
 
 
 
+### Public3991 installation source and actual CI blockers
+
+The public MSE namespace now includes the corrected source/native loader, optimizer backend, source specification, pending installed profile and installer. The original135-case training runner and its complete readers are bound to the same3991 source:30 optimizer,70 Linear,30 cumulative-sum and5 training cases still require270 comparisons across12 supervised processes. The MSE22-control reader remains at `reader_controls.py`; the preserved original135-family reader controls use `training_reader_controls.py`.
+
+Root replayed all156 core and197 family SOURCE checks and matched both complete generator returns. The finite core peer retained the complete missing-comma SOURCE counterexample, reviewed the corrected dependency chain, and checked that complete changing native-frame coordinates remain retained while content-stability comparisons use stable source fields. These are source and interface checks. The full installed worker, wire reader, both cold images and fixed Torch execution remain required.
+
+The new `.github/workflows/hia-public-mse-python-source.yml` compiles every Python source in both public MSE namespaces using actual CPython3.12. It retains every file identity and syntax failure and always uploads the complete report. Adding the workflow does not establish that it has passed, import the installed package, or grant native qualification.
+
+The original3963 pipeline [50815749527](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50815749527) passed SOURCE and report export after the eight-file size repair. Activation then failed `ORIGINAL_SOURCE_OR_LOCAL_PREDICATE_FAILED`, so native execution was skipped. The exact source report has valid all-call, external-call and native-definition census values, but its `imports` field is a111-name array where the64-unit sum is5639. The producer reused its integer accumulator name for a local import list. The original failed report and complete receipt/activation logs are retained under `continuation/f64_mse_mean_v1/ci50815749527_v2/`; a separate producer/pin repair is in progress.
+
 ### Independent3991 SOURCE execution chain
 
 The new `.github/workflows/hia-unified3991-f64-mse-source.yml` checks out the exact pushed source, executes the complete Python consumer/source checks, and preserves complete reports even on failure. Its contracts bind all 64 Root-composed units and the reconstructed 4,383,778-byte plan. The new lineage first restores the exact3963 parent, then invokes the unchanged historical checker and reads its complete saved report; the original checker returns None. The3960 and3940 predicates remain in that chain.
@@ -20,7 +30,7 @@ Root reproduced the complete initial 382-check source return and the corrected 3
 
 The unchanged fixed21 reference population supplies 15 native cases and 6 reference-only cases. Its planned two-cold-image comparisons remain 30. A separate one-case, two-step observation runs two functional Linear calls sharing the same weight and bias, retains both nonleaf gradients and observes AdamW state. It adds two planned comparisons. Its repaired collector retains completed steps and the current partial row before subsequent fallible work, and records when the optimizer step returned. Root reproduced all 29 new checks, both 27-check common reviews and every complete captured return. This case does not supply Module registration or Saved-mutation coverage.
 
-The adapter remains a functional source component. The loader, optimizer backend, source/native admission, installer and complete worker/CI chain require the coherent3991 binding and actual execution. The existing3963 public installation remains active. `continuation/f64_mse_mean_v1/public-functional-publication.json` identifies the canonical source overlay and the superseded initial shared collector.
+The corrected3991 loader, optimizer backend, source/native admission and installer source are now included beside the adapter. Their complete public contract, worker/wire supervision and actual execution remain pending. The existing3963 public installation remains active. `continuation/f64_mse_mean_v1/public-functional-publication.json` identifies the earlier canonical functional overlay and superseded initial shared collector; `public-binding-v2/` records the corrected installation and preserved-family source successors.
 
 ### F64 MSE and post-scan: combined HIA source
 
@@ -34,7 +44,7 @@ The fixed21-case source population is in `tests/public_tensor_f64_mse_semantics_
 
 Complete generated source, the earlier blocked23-function queue, independent reviews, full graph/inverse records and report-path mapping are under `continuation/f64_mse_mean_v1/`. `source-evidence-manifest.json` in the combined source directory lists the physical records. New lineage, installable public Runtime, native image, fixed Torch reference and ordinary Owner gates remain required. The current public Runtime still uses the earlier3963 image; the formal full-PyTorch acceptance ledger is unchanged.
 
-The receipt repair was pushed in [68f5a6c](https://github.com/TrillionniumFoundation/HeptaTorch/commit/68f5a6c91e7790bea75476c1f4e5ccf7fe2eb55e). In the subsequent complete Root observation, [CI run50815749527](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50815749527) passed existing3963 SOURCE job156825167581, including the public interface and native-source preparation. Report-export job156844741538 was queued. The complete 27,924-byte SOURCE log and both official responses are under `continuation/f64_mse_mean_v1/root-public/`. This actual3963 SOURCE result does not validate3991 or establish report-export/native success.
+The receipt repair was pushed in [68f5a6c](https://github.com/TrillionniumFoundation/HeptaTorch/commit/68f5a6c91e7790bea75476c1f4e5ccf7fe2eb55e). In the subsequent complete Root observation, [CI run50815749527](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50815749527) passed existing3963 SOURCE job156825167581 and report-export job156844741538. Activation job156861483995 failed its strict census association, and native job156872512705 was skipped. The earlier complete SOURCE log remains under `root-public/`; the later complete job response and receipt/activation logs are under `ci50815749527_v2/`. The new3991 SOURCE run50829508649 was in progress at its exact checkout step in the latest complete Root observation. No3991 numerical or native qualification is recorded.
 
 ### Post-scan backward: complete SOURCE correction
 

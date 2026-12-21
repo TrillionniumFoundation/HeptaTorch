@@ -13,7 +13,7 @@ def _projection(value):
     if isinstance(value, list):
         return [_projection(x) for x in value]
     if isinstance(value, dict):
-        omitted={"complete_native_metadata","native_default_before","native_default_after"}
+        omitted={"complete_native_metadata","complete_native_wire","native_source_stability","native_default_before","native_default_after"}
         return {k:_projection(v) for k,v in value.items() if k not in omitted}
     return value
 

@@ -1,6 +1,6 @@
 """Public Module state on the existing continuation Runtime and original Owner.
 
-The independently admitted3963 image binds typed optimizers, binary64 affine, view/clone and cumsum to
+The independently admitted3991 image binds typed optimizers, binary64 affine, view/clone and cumsum to
 repaired Exp, explicit no-grad
 state-copy60200, native optimizer configuration60201 and state import60202.
 Registration stays in Python; every Tensor operation and state write executes
@@ -27,7 +27,7 @@ import weakref
 from . import values as _values
 
 _HERE = Path(__file__).resolve().parent
-_SPEC = {"bytes":13195,"sha256":"edcc19b221191e9265f8daad5df12006c57ce9760f31700e3454cbe679f712c5"}
+_SPEC = {"bytes":16723,"sha256":"79580665bf520a9855456918688c3c9e5b7f5a40dd16917f50f09b63636a1ea9"}
 _ACTIVE = ContextVar("heptatorch_f32_runtime", default=None)
 _KEY = object()
 _MSE_FUNCTION_COMPONENT = {"bytes":398547,"sha256":"d506948261851dc2a42da14720c21f6ff93ac35f17f7cd4baac1cff7fd9d7a61"}
@@ -517,17 +517,17 @@ class Runtime:
         raw, fact = _read(_HERE / "profiles/training-source-spec.json", _SPEC)
         self._observed.append(fact)
         spec = _decode(raw)
-        _need(spec["schema"] == "heptatorch.public.training3963.source-spec.v1"
-              and spec["profile"] == "main3908-unified-f64-cumsum-native-v1"
-              and spec["native_variant"] == "main3908-unified3963-typed-training"
-              and spec["source"] == {"bytes":13100707,"sha256":"7729af053de2f949baa366ad06850ef50208f27b7327e7d95d3f674c2413a008"}
+        _need(spec["schema"] == "heptatorch.public.training3991.source-spec.v1"
+              and spec["profile"] == "main3908-unified-f64-mse-mean-native-v1"
+              and spec["native_variant"] == "main3908-unified3991-mse-training"
+              and spec["source"] == {"bytes":13219091,"sha256":"af33a965d94e5757474dcc3d7c523d9b8066f699be9efd10f6551329c08f6e54"}
               and spec["native_image"] is None and spec["old_image_qualification_transferred"] is False,
-              "the exact unified3963 source profile; no inherited native image")
+              "the exact unified3991 source profile; no inherited native image")
         active_raw, active_fact = _read(_HERE / "profiles/training-runtime.json")
         self._observed.append(active_fact)
         active = _decode(active_raw)
         _need(set(active) == {"schema", "profile", "spec", "activation", "native"}
-              and active["schema"] == "heptatorch.public.training3963.runtime-profile.v1"
+              and active["schema"] == "heptatorch.public.training3991.runtime-profile.v1"
               and active["profile"] == spec["profile"] and active["spec"] == _SPEC
               and isinstance(active["activation"], dict) and isinstance(active["native"], dict),
               "install this image's complete qualified low-level gate before Runtime construction")
@@ -535,8 +535,8 @@ class Runtime:
         _need(set(activation) == {"schema", "status", "source", "native_contract",
                   "complete_gate_report", "complete_admission", "old_image_qualification_transferred",
                   "Module_application_qualified", "Optimizer_application_qualified"}
-              and activation["schema"] == "heptatorch.public.training3963.activation.v1"
-              and activation["status"] == "ADMITTED_UNIFIED3963_LOWLEVEL_TRAINING_UNEXECUTED"
+              and activation["schema"] == "heptatorch.public.training3991.activation.v1"
+              and activation["status"] == "ADMITTED_UNIFIED3991_LOWLEVEL_TRAINING_UNEXECUTED"
               and activation["source"] == spec["source"]
               and activation["old_image_qualification_transferred"] is False
               and activation["Module_application_qualified"] is False
@@ -555,7 +555,7 @@ class Runtime:
             "_optimizer/" + name + ".py" for name in
             ("options", "protocol", "state", "stateio", "loading", "owned", "sgd", "adamw", "runtime")
         )}
-        _need(spec["optimizer_public_profile"] == "public-tensor-training-f64-cumsum-main3908-v1"
+        _need(spec["optimizer_public_profile"] == "public-tensor-training-f64-mse-main3908-v1"
               and set(spec["optimizer_sources"]) == required_optimizer,
               "all eleven whole source-owned optimizer modules")
         for name, wanted in spec["optimizer_sources"].items():
@@ -583,9 +583,9 @@ class Runtime:
               and self._proof["Module_application_qualified"] is False
               and self._proof["Optimizer_application_qualified"] is False
               and self._proof["Training_application_qualified"] is False
-              and self._proof["actual_ELF_relocation_rows_per_cold"] == 31933
+              and self._proof["actual_ELF_relocation_rows_per_cold"] == 32313
               and self._proof["original_strict_global_relocation_limit"] == 32768
-              and self._proof["all_source_call_sites"] == 44529,
+              and self._proof["all_source_call_sites"] == 44969,
               "all saved new-image source/object/ELF/stack/Owner/reference predicates reapplied")
         canonical_proof = (json.dumps(self._proof, sort_keys=True, indent=2,
                                      allow_nan=False) + "\n").encode("utf-8")

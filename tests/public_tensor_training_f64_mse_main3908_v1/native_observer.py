@@ -80,8 +80,10 @@ def _tensor(runtime, owned, spec):
 def _observe(runtime, value):
     if value is None:
         return None
+    first_frame = runtime._session.frames + 1
     fact = runtime._metadata(value)
     raw = value.to_bytes()
+    last_frame = runtime._session.frames
     _need(len(raw) == fact["numel"] * fact["dtype_width"], "complete native logical bytes")
     names = {0: "torch.float32", 4: "torch.float64"}
     _need(fact["dtype_code"] in names, "F32 step or F64 values")
@@ -93,7 +95,10 @@ def _observe(runtime, value):
                   requires_grad=bool(fact["requires_grad"]),
                   is_leaf=bool(fact["is_leaf"]),
                   logical_contiguous_raw_hex=raw.hex(),
-                  complete_native_metadata=fact)
+                  complete_native_metadata=fact,
+                  complete_native_wire=dict(owner_root=str(runtime._journal),
+                      tensor_identity=str(value._handle),
+                      query_first_frame=first_frame, query_last_frame=last_frame))
     if fact["dtype_code"] == 4:
         result["words"] = [format(int.from_bytes(raw[i:i+8], "little"), "016x")
                            for i in range(0, len(raw), 8)]
@@ -127,12 +132,15 @@ def _single(api, runtime, owned, case):
         target = _tensor(runtime, owned, case["target"])
     before = dict(input=_observe(runtime, source), target=_observe(runtime, target))
     output = owned.keep(runtime.mse_loss(source, target))
-    _need(_observe(runtime, source) == before["input"]
-          and _observe(runtime, target) == before["target"],
-          "MSE forward leaves both complete source observations unchanged")
+    after = dict(input=_observe(runtime, source), target=_observe(runtime, target))
+    for name in ("input", "target"):
+        _need({key: value for key, value in after[name].items() if key != "complete_native_wire"}
+              == {key: value for key, value in before[name].items() if key != "complete_native_wire"},
+              "MSE forward leaves complete source values and metadata unchanged")
     result = dict(ordinal=case["ordinal"], id=case["id"], native_scope=case["native_scope"],
                   complete_before=before, forward=_observe(runtime, output),
-                  input_is_target=target is source, mutation=None, backward_error=None)
+                  input_is_target=target is source, mutation=None, backward_error=None,
+                  native_source_stability=dict(complete_after=after))
     mutation = case.get("mutation")
     if mutation is not None:
         destination = source if mutation["target"] == "input" else target

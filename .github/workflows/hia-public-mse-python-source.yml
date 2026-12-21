@@ -1,0 +1,168 @@
+name: Public F64 MSE actual Python source compilation
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - tools/public_tensor_training_f64_mse_main3908_v1/**
+      - tests/public_tensor_training_f64_mse_main3908_v1/**
+      - .github/workflows/hia-public-mse-python-source.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-public-mse-python-source-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the exact public MSE source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/public_tensor_training_f64_mse_main3908_v1/
+            /tests/public_tensor_training_f64_mse_main3908_v1/
+            /.github/workflows/hia-public-mse-python-source.yml
+      - name: Compile every public Python source and retain all failures
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib
+          import json
+          import os
+          import pathlib
+          import sys
+          import traceback
+          
+          root = pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          destination = pathlib.Path(os.environ["RUNNER_TEMP"]) / "hepta-public-mse-python-source"
+          report = {
+              "schema": "heptatorch.public-mse.cpython-source-compile.v1",
+              "status": "STARTED",
+              "scope": "Compile every Python source in the two public MSE namespaces without importing it.",
+              "source_commit": os.environ["GITHUB_SHA"],
+              "workflow_run": os.environ["GITHUB_RUN_ID"],
+              "workflow_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "python_version": sys.version,
+              "actual_CPython_compile": True,
+              "actual_installed_import": False,
+              "actual_native": False,
+              "actual_Torch": False,
+              "qualification_granted": False,
+              "namespaces": [],
+              "files": [],
+              "failures": [],
+          }
+          primary = None
+          try:
+              if sys.implementation.name != "cpython" or sys.version_info[:2] != (3, 12):
+                  raise RuntimeError("This SOURCE gate requires the actual CPython 3.12 compiler.")
+              for relative in (
+                  "tools/public_tensor_training_f64_mse_main3908_v1",
+                  "tests/public_tensor_training_f64_mse_main3908_v1",
+              ):
+                  directory = root / relative
+                  if directory.is_symlink() or not directory.is_dir():
+                      raise RuntimeError("Missing ordinary source directory: " + relative)
+                  paths = []
+                  for path in directory.rglob("*"):
+                      if path.is_symlink():
+                          raise RuntimeError("Unexpected source symlink: " + str(path.relative_to(root)))
+                      if path.suffix == ".py":
+                          if not path.is_file():
+                              raise RuntimeError("Python source is not an ordinary file: " + str(path))
+                          paths.append(path)
+                  if not paths:
+                      raise RuntimeError("Empty Python source namespace: " + relative)
+                  report["namespaces"].append({"path": relative, "python_files": len(paths)})
+                  for path in sorted(paths):
+                      name = path.relative_to(root).as_posix()
+                      body = path.read_bytes()
+                      row = {
+                          "path": name,
+                          "bytes": len(body),
+                          "sha256": hashlib.sha256(body).hexdigest(),
+                          "compiled": False,
+                      }
+                      report["files"].append(row)
+                      try:
+                          compile(body, name, "exec", dont_inherit=True, optimize=0)
+                          row["compiled"] = True
+                      except BaseException as error:
+                          report["failures"].append({
+                              "path": name,
+                              "type": type(error).__name__,
+                              "message": str(error),
+                              "traceback": "".join(traceback.format_exception(error)),
+                          })
+                          if primary is None:
+                              primary = (error, error.__traceback__)
+              if primary is None:
+                  report["status"] = "PASS_ACTUAL_CPYTHON_SOURCE_COMPILE_ONLY"
+              else:
+                  report["status"] = "FAIL_ACTUAL_CPYTHON_SOURCE_COMPILE"
+          except BaseException as error:
+              report["status"] = "FAIL_SOURCE_ENUMERATION_OR_EXECUTION"
+              report["failures"].append({
+                  "path": None,
+                  "type": type(error).__name__,
+                  "message": str(error),
+                  "traceback": "".join(traceback.format_exception(error)),
+              })
+              if primary is None:
+                  primary = (error, error.__traceback__)
+          finally:
+              report["python_files"] = len(report["files"])
+              report["compiled_files"] = sum(row["compiled"] for row in report["files"])
+              report["failed_files"] = sum(not row["compiled"] for row in report["files"])
+              try:
+                  destination.mkdir(parents=True, exist_ok=True)
+                  output = destination / "complete-compile-report.json"
+                  body = (json.dumps(report, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+                  with output.open("xb") as stream:
+                      if stream.write(body) != len(body):
+                          raise RuntimeError("Short write of the complete compile report.")
+                      stream.flush()
+                      os.fsync(stream.fileno())
+                  if output.read_bytes() != body:
+                      raise RuntimeError("Complete compile report readback mismatch.")
+                  print(json.dumps({
+                      "status": report["status"],
+                      "python_files": report["python_files"],
+                      "compiled_files": report["compiled_files"],
+                      "failed_files": report["failed_files"],
+                      "report_bytes": len(body),
+                      "report_sha256": hashlib.sha256(body).hexdigest(),
+                      "qualification_granted": False,
+                  }, sort_keys=True))
+              except BaseException as error:
+                  print("COMPLETE_REPORT_WRITE_FAILURE", file=sys.stderr)
+                  traceback.print_exception(error)
+                  print(json.dumps(report, indent=2, ensure_ascii=False), file=sys.stderr)
+                  if primary is None:
+                      primary = (error, error.__traceback__)
+          if primary is not None:
+              raise primary[0].with_traceback(primary[1])
+          PY
+      - name: Preserve the complete CPython compile report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-mse-python-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hepta-public-mse-python-source/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          include-hidden-files: true

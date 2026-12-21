@@ -1,5 +1,13 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
+## Execute the corrected public installation and actual CI repairs
+
+The corrected3991 loader, optimizer backend, installer, source profile and pending runtime profile are now included. Root exactly reproduced156 core and197 family SOURCE checks and both whole generator returns. Keep the original135 cases and270 comparisons across12 processes. Preserve MSE `reader_controls.py` and the separately named `training_reader_controls.py` for the original135-family reader.
+
+Execute the new isolated CPython3.12 source-compilation workflow over both public MSE namespaces. Then complete the final installed contract, original wire/process custody, six MSE/shared processes, strict additional126-case consumer, and full native/reference workflow. A syntax result supplies no installed-import or native result.
+
+Actual3963 run50815749527 now passed SOURCE and the complete report-export stage. Activation failed the original64-unit census predicate: the report's imports field is a111-element local list instead of integer5639, while the other three census associations pass. Repair the producer's accumulator and the exact dependent source/native/public pins, preserve the original checker used by immutable3991 ancestry, and execute a fresh pipeline. Keep the failed report unchanged and retain the complete official receipt/activation logs. Native execution was skipped.
+
 ## Execute the independent3991 SOURCE chain
 
 The new three-step workflow binds the exact pushed contracts, runs the Python consumer interface check and complete source checker, and retains every report. The full inverse restores3963 before invoking its unchanged checker; its None return and finally-written complete report are handled explicitly. Root verified all 64 unit bindings, the full seven-part plan and all 18 reversible source derivations. Await the actual workflow result and resolve its concrete failures before source admission. The same3991 native preparation/build code retains the original compiler, stack, Owner and numerical gates.
@@ -10,9 +18,9 @@ The new functional component preserves opcode16 and the original21-case populati
 
 The separate shared-Parameter case uses two functional Linear calls and two AdamW steps. Its collector now preserves completed steps, current observations and the returned optimizer-step state on failure. Root reproduced the corrected source and full two-edit inverse. Connect its two comparisons beside the original 30; keep Module registration and shared-parent Saved mutation as separate requirements.
 
-Complete the same3991 loader, optimizer backend, source/native admission, installer, worker and workflow bindings. Execute the original Owner and compiler/stack gates, pinned reference with full process custody, both cold images and all exact readers. Native execution and installation remain pending.
+The same3991 loader, optimizer backend, source/native admission and installer source are present. Complete the final contract, worker/wire and full workflow bindings. Execute the original Owner and compiler/stack gates, pinned reference with full process custody, both cold images and all exact readers. Native execution and installation remain pending.
 
-The existing3963 pipeline50815749527 passed SOURCE job156825167581; report-export job156844741538 was queued in Root's full follow-up. Its complete log and official responses are under `continuation/f64_mse_mean_v1/root-public/`. Preserve the earlier50799010472 failure and do not transfer3963 outcomes to3991.
+The existing3963 pipeline50815749527 passed SOURCE job156825167581 and report-export job156844741538, then failed activation job156861483995; native job156872512705 was skipped. The earlier SOURCE evidence remains under `root-public/`; the later complete response and receipt/activation logs are under `ci50815749527_v2/`. Preserve both this census failure and the earlier50799010472 size failure without transferring3963 outcomes to3991.
 
 ## Combined3991 F64 MSE source and next execution gates
 
@@ -20,7 +28,7 @@ The complete64-unit candidate is frozen at `tools/current_runtime/main3908_unifi
 
 The next work is the actual integration and execution chain: derive the new SOURCE layer back to exact3963 and invoke the unchanged historical checker; bind the complete native/public contracts and the existing opcode16 adapter to that same image; run the15 native MSE cases against the fixed21-reference population, then the shared-Parameter and Saved-failure controls. Preserve the6 reference-only cases and original135/126 populations as separate populations. Execute the original Owner trial, compiler/linker, stack and fixed wheel/build/ISA/thread gates before granting native qualification.
 
-The new queue bridge's finite peer covers real descriptor/private/leaf function paths and found no confirmed new production blocker in scope. The original23-body queue remains blocked history. Source/model checks do not establish actual Owner rollback or native numerical equality. CI50815749527 on68f5a6c has now passed existing3963 SOURCE; report export was queued in the complete Root follow-up. Continue3991 integration while preserving these separate execution outcomes.
+The new queue bridge's finite peer covers real descriptor/private/leaf function paths and found no confirmed new production blocker in scope. The original23-body queue remains blocked history. Source/model checks do not establish actual Owner rollback or native numerical equality. CI50815749527 on68f5a6c passed existing3963 SOURCE and report export, then failed activation at the imports census association. Continue3991 integration and the isolated producer repair while preserving those separate execution outcomes.
 
 ## Post-scan correction and immediate execution blockers
 
