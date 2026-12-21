@@ -1172,8 +1172,7 @@ def scalar_profile_controls(package, public):
     return rows
 
 
-def check(args):
-    public, inputs = C.sources(args.contract_sha256)
+def check_original_scalar(args, public, inputs):
     output = args.output.absolute()
     C.need(output.resolve() == output and not output.exists(), "new complete scalar public SOURCE output")
     output.mkdir(parents=True)
@@ -1242,7 +1241,7 @@ def check(args):
         profile_refusals = scalar_profile_controls(package, public)
         report.update(
             status="PASS_COMPLETE_UNIFIED3997_PUBLIC_INSTALLATION_SOURCE_ONLY",
-            source_contract=C.identity(inputs.read(ROOT / PUBLIC / "contract.json")),
+            source_contract=C.identity(inputs.read(ROOT / PUBLIC / "contract.json", args.contract_identity)),
             source=public["candidate_source"], source_population=public["source_population"],
             probe_population=public["qualification_only_counts"],
             complete_compiled_sources=compiled, complete_scalar_identity_successor=derivations,
@@ -1267,6 +1266,271 @@ def check(args):
                 primary.add_note("complete scalar public SOURCE report persistence also failed: " + repr(secondary))
             else:
                 raise
+
+
+
+def load_view44_ancestor(inputs, public, packet):
+    """Read exact historical bytes from declared physical aliases; execute no adapter module."""
+    C.need(packet["schema"] == "heptatorch.mse-scalar-view44.public-identity-successor.v1"
+           and packet["actual_CPython"] is False and packet["actual_native"] is False
+           and packet["actual_Torch"] is False, "exact scalar SOURCE-only identity successor")
+    parent = packet["parent_public_contract"]
+    C.need(parent["original"]["path"] == PUBLIC + "/contract.json"
+           and parent["physical"]["path"] != parent["original"]["path"]
+           and all(parent["physical"][key] == parent["original"][key]
+                   for key in ("blob_sha", "bytes", "sha256")),
+           "complete scalar parent contract alias")
+    ancestor = C.decode(read(inputs, parent["physical"]))
+    aliases = public["view44_original_afterimages"]
+    C.need(aliases == packet["complete_original_afterimages"] and len(aliases) == 8,
+           "eight exact original package/installer/checker afterimages")
+    bindings = dict(aliases)
+    C.need(parent["original"]["path"] not in bindings, "parent contract is a separate historical role")
+    bindings[parent["original"]["path"]] = parent
+    for name, row in bindings.items():
+        C.need(row["original"]["path"] == name and row["physical"]["path"] != name
+               and all(row["original"][key] == row["physical"][key]
+                       for key in ("blob_sha", "bytes", "sha256")),
+               "complete physical scalar ancestor alias")
+        read(inputs, row["physical"])
+    backing = C.Inputs()
+    redirects = []
+    class ExactView44AncestorInputs:
+        def __init__(self):
+            self.rows = backing.rows
+        def read(self, path, expected=None):
+            for name, row in bindings.items():
+                if Path(path) == C.relative(ROOT, name):
+                    C.need(type(expected) is dict
+                           and all(expected.get(key) == row["original"][key]
+                                   for key in ("blob_sha", "bytes", "sha256")),
+                           "scalar history requires an exact original identity")
+                    redirects.append({"requested_original": row["original"],
+                                      "actual_physical_read": row["physical"],
+                                      "fresh_current_path_read": False})
+                    return backing.read(C.relative(ROOT, row["physical"]["path"]), row["physical"])
+            return backing.read(path, expected)
+        def module(self, *args, **kwargs):
+            raise ValueError("view44 historical SOURCE adapter cannot execute modules")
+        def recheck(self):
+            return backing.recheck()
+    historical = ExactView44AncestorInputs()
+    C.need(read(historical, parent["original"]) == read(inputs, parent["physical"]),
+           "whole parent declaration is the exact original")
+    for field in ("production_files", "basis_files"):
+        for path, pin in ancestor[field].items():
+            C.need(path == pin["path"], "whole original declared role")
+            read(historical, pin)
+    C.need(ancestor["current_SOURCE_interface"]["checker"] ==
+           aliases[TESTS + "/check_installation_source.py"]["original"],
+           "exact original complete checker")
+    C.need(public["native_contract"]["path"] not in public["production_files"]
+           and public["native_contract"]["path"] not in public["basis_files"],
+           "SOURCE never binds the mutable active native contract")
+    return ancestor, historical, backing, redirects
+
+
+def replay_view44_identity_successor(inputs, public, packet, ancestor, historical):
+    import json
+    allowed = {"candidate_source", "source_population", "qualification_only_counts", "packing_strategy",
+               "runtime_source_profile", "source_native_consumer_map", "complete_lowlevel_interface",
+               "source_contract", "native_contract", "native_template", "runtime_source",
+               "installed_package", "production_files", "basis_files", "source_parents",
+               "f64_mse_mean", "f64_mse_reductions", "optimizer_sources", "current_SOURCE_interface",
+               "f64_mse_scalar_broadcast", "view44_identity_successor",
+               "view44_original_afterimages"}
+    C.need({key:value for key,value in ancestor.items() if key not in allowed}
+           == {key:value for key,value in public.items() if key not in allowed},
+           "all previous numerical populations and other obligations remain unchanged")
+    for key in ("f64_mse_mean", "f64_mse_reductions", "f64_mse_scalar_broadcast"):
+        C.need(dict(ancestor[key], source=public["candidate_source"]) == public[key],
+               "original fixed MSE component remains exact: " + key)
+    core = C.decode(read(inputs, packet["core_component"]))
+    checker = C.decode(read(inputs, packet["checker_component"]))
+    C.need(core["schema"] == "heptatorch.mse-scalar-view44.public-core-successor.v1"
+           and core["actual_CPython"] is False and core["actual_native"] is False
+           and core["actual_Torch"] is False and core["qualification"] is False
+           and len(core["complete_files"]) == 7,
+           "complete seven-source bound scalar core")
+    C.need(checker["schema"] == "heptatorch.mse-scalar-view44.public-checker-successor.v1"
+           and len(checker["complete_files"]) == 1,
+           "one complete checker successor")
+    C.need(core["source"] == public["candidate_source"]
+           and core["source_population"] == public["source_population"]
+           and core["probe_population"] == public["qualification_only_counts"]
+           and core["native_contract"] == public["native_contract"]
+           and core["source_contract"] == public["source_contract"]
+           and core["consumer_map"] == public["source_native_consumer_map"],
+           "exact core/public/current source joins")
+    def json_text(value):
+        return json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
+    def edit_field(value, path, present, expected, replacement, remove=False):
+        C.need(type(path) is list and path, "nonempty exact scalar JSON path")
+        parent = value
+        for key in path[:-1]:
+            C.need(type(parent) is dict and key in parent, "existing scalar JSON parent")
+            parent = parent[key]
+        key = path[-1]
+        C.need(type(parent) is dict and (key in parent) == present
+               and (not present or parent[key] == expected), "exact scalar JSON before value")
+        if remove:
+            del parent[key]
+        else:
+            parent[key] = replacement
+    rows, seen = [], set()
+    for row in core["complete_files"] + checker["complete_files"]:
+        before, after = whole_text(row["before"]), whole_text(row["after"])
+        path = row["after"]["path"]
+        C.need(path == row["before"]["path"] and path not in seen
+               and path in public["view44_original_afterimages"]
+               and read(historical, row["before"]) == before.encode("utf-8")
+               and read(inputs, row["after"]) == after.encode("utf-8")
+               and public["production_files"][path]["blob_sha"] == row["after"]["blob_sha"],
+               "complete scalar original and current physical source")
+        seen.add(path)
+        method = row["method"]
+        if method == "literal":
+            scalar_literal_forward_inverse(before, after, row["literal_edits"])
+        elif method == "functional-runtime-then-literal":
+            raise ValueError("view44 identity successor cannot change Runtime numerical methods")
+        elif method == "JSON-fields":
+            value = C.decode(before.encode("utf-8"))
+            C.need(json_text(value) == before, "exact scalar JSON original writer")
+            for edit in row["field_edits"]:
+                edit_field(value, edit["path"], edit["before_present"], edit["before"], edit["after"])
+            C.need(json_text(value) == after, "only declared scalar JSON changes")
+            for edit in reversed(row["field_edits"]):
+                edit_field(value, edit["path"], True, edit["after"], edit["before"],
+                           remove=not edit["before_present"])
+            C.need(json_text(value) == before, "whole original scalar JSON inverse")
+        elif method == "whole-native-template-copy":
+            C.need(row["before_source"] == ancestor["native_contract"]
+                   and row["after_source"] == public["native_contract"]
+                   and pair(ancestor["native_template"]) == pair(row["before_source"])
+                   and ancestor["native_template"]["blob_sha"] == row["before_source"]["blob_sha"]
+                   and pair(public["native_template"]) == pair(row["after_source"])
+                   and public["native_template"]["blob_sha"] == row["after_source"]["blob_sha"]
+                   and read(historical, ancestor["native_template"]) == before.encode("utf-8")
+                   and read(inputs, public["native_template"]) == after.encode("utf-8"),
+                   "immutable exact new template without active canonical SOURCE read")
+        else:
+            raise ValueError("undeclared scalar public derivation method")
+        rows.append({"path": path, "before": pair(row["before"]), "after": pair(row["after"]),
+                     "method": method, "whole_forward": True, "whole_inverse": True})
+    C.need(seen == set(public["view44_original_afterimages"]), "all eight scalar source successors")
+    C.need(set(public["installed_package"]) == set(ancestor["installed_package"]),
+           "same complete installation member set")
+    unchanged = []
+    for name, pin in public["installed_package"].items():
+        if pin["path"] not in seen:
+            old = ancestor["installed_package"][name]
+            C.need(pair(old) == pair(pin) and old["blob_sha"] == pin["blob_sha"]
+                   and read(inputs, pin) == read(historical, old),
+                   "whole unchanged scalar installed member: " + name)
+            unchanged.append({"name": name, "before": old, "after": pin})
+    C.need(len(unchanged) == 17, "all seventeen untouched installed members")
+    return {"complete_successor": public["view44_identity_successor"],
+            "complete_parent_public_contract": packet["parent_public_contract"],
+            "complete_eight_body_derivations": rows,
+            "complete_seventeen_unchanged_members": unchanged,
+            "actual_native": False, "actual_Torch": False}
+
+def check(args):
+    public, inputs = C.sources(args.contract_sha256)
+    output = args.output.absolute()
+    C.need(output.resolve() == output and not output.exists(), "new complete view44 public SOURCE output")
+    output.mkdir(parents=True)
+    report = {"schema": "heptatorch.training3997.public-installation-source.v1", "status": "FAIL",
+              "actual_Python_SOURCE": True, "actual_compiler": False, "actual_native": False,
+              "actual_Torch": False, "actual_Owner_started": False, "installation_executed": False,
+              "native_qualification_granted": False, "old_image_qualification_transferred": False,
+              "full_training_qualified": False}
+    primary = None
+    try:
+        packet = C.decode(read(inputs, public["view44_identity_successor"]))
+        ancestor, historical, backing, redirects = load_view44_ancestor(inputs, public, packet)
+        parent_output = output / "complete-parent-scalar-public-source"
+        report["parent_scalar_SOURCE_attempted"] = {
+            "complete_original_contract": packet["parent_public_contract"],
+            "complete_original_checker": public["view44_original_afterimages"][
+                TESTS + "/check_installation_source.py"],
+            "entry": "check_original_scalar", "output": str(parent_output), "returned": False,
+            "history_adapter_executes_modules": False}
+        original_return = check_original_scalar(types.SimpleNamespace(
+            output=parent_output, contract_identity=packet["parent_public_contract"]["original"]),
+            ancestor, historical)
+        report["parent_scalar_SOURCE_attempted"]["returned"] = True
+        original_return_raw = C.encode(original_return)
+        report["complete_parent_scalar_original_return_before_persistence"] = {
+            "identity": C.identity(original_return_raw),
+            "complete_utf8": original_return_raw.decode("utf-8")}
+        original_path = output / "complete-parent-scalar-original-return.json"
+        report["complete_parent_scalar_original_return"] = {
+            "path": str(original_path), "identity": C.identity(original_return_raw)}
+        C.write_bytes(original_path, original_return_raw)
+        del report["complete_parent_scalar_original_return_before_persistence"]
+        saved_path = parent_output / "source.json"
+        saved_raw = backing.read(saved_path)
+        C.decode(saved_raw)
+        report["complete_parent_scalar_SOURCE_report"] = {
+            "path": str(saved_path), "identity": C.identity(saved_raw)}
+        C.need(saved_raw == original_return_raw, "whole original encoded scalar SOURCE return equals saved report")
+        frozen_return = C.decode(original_return_raw)
+        C.need(frozen_return["status"] == "PASS_COMPLETE_UNIFIED3997_PUBLIC_INSTALLATION_SOURCE_ONLY"
+               and frozen_return["source"] == ancestor["candidate_source"]
+               and frozen_return["native_qualification_granted"] is False
+               and frozen_return["actual_native"] is False,
+               "complete original scalar SOURCE succeeded without image qualification")
+        report["parent_original_return_equals_complete_saved_report"] = True
+        derivations = replay_view44_identity_successor(inputs, public, packet, ancestor, historical)
+        mapping = C.decode(read(inputs, public["source_native_consumer_map"]))
+        source = C.decode(read(inputs, public["source_contract"]))
+        parent = C.decode(read(inputs, public["parent_SOURCE_gate"]["contract"]))
+        package = {name: read(inputs, pin) for name, pin in public["installed_package"].items()}
+        native = C.decode(package["heptatorch/profiles/training-native-source-contract.json"])
+        validate_scalar(public, parent, mapping, source, native)
+        compiled = []
+        for path, pin in public["production_files"].items():
+            if path.endswith(".py"):
+                raw = read(inputs, pin)
+                compile(raw, str(C.relative(ROOT, path)), "exec", dont_inherit=True, optimize=0)
+                compiled.append({"path": path, "identity": C.identity(raw)})
+        C.need(len(compiled) == 23, "all current20 package Python plus installer/common/checker compiled")
+        binding = check_scalar_bindings(package, public, native)
+        scalar_profile = check_scalar_profile(package, public)
+        installer_raw = read(inputs, public["production_files"][PUBLIC + "/install.py"])
+        report["complete_installer_native_path"] = check_installer_native_path(installer_raw, public)
+        report["complete_installer_path_refusal"] = installer_native_path_controls(installer_raw, public, ancestor)
+        current_refusals = scalar_binding_controls(package, public, native, ancestor)
+        profile_refusals = scalar_profile_controls(package, public)
+        report.update(
+            status="PASS_COMPLETE_UNIFIED3997_PUBLIC_INSTALLATION_SOURCE_ONLY",
+            source_contract=C.identity(inputs.read(ROOT / PUBLIC / "contract.json")),
+            source=public["candidate_source"], source_population=public["source_population"],
+            probe_population=public["qualification_only_counts"],
+            complete_compiled_sources=compiled, complete_view44_identity_successor=derivations,
+            complete_scalar_binding_checks=binding, complete_scalar_profile=scalar_profile,
+            complete_scalar_binding_refusals=current_refusals,
+            complete_scalar_profile_refusals=profile_refusals,
+            complete_historical_source_reads=redirects,
+            complete_historical_inputs_after=backing.recheck(),
+            preserved_parent_obligations=public["preserved_parent_obligations"],
+            new_image_actual_gates_pending=True, complete_inputs_after=inputs.recheck())
+        return report
+    except BaseException as error:
+        primary = error
+        report["complete_error"] = traceback.format_exc()
+        raise
+    finally:
+        report["complete_inputs"] = inputs.rows
+        try:
+            C.write(output / "source.json", report)
+        except BaseException as secondary:
+            if primary is not None:
+                primary.add_note("complete view44 public SOURCE report persistence also failed: " + repr(secondary))
+            else:
+                raise
+
 
 
 

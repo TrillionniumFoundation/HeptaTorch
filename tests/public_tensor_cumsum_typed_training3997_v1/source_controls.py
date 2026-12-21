@@ -185,7 +185,7 @@ def installation_controls(C,image):
         candidate=C.identity(b"NON_NATIVE source composition")
         native=C.identity(b"NON_NATIVE image bytes")
         source=dict(schema="heptatorch.public.training3997.source-spec.v1",
-            profile="main3908-unified-f64-mse-scalar-broadcast-native-v1",source=candidate,
+            profile="main3908-unified-f64-mse-scalar-view44-native-v1",source=candidate,
             native_image=None,old_image_qualification_transferred=False)
         source_raw=C.encode(source)
         pending=dict(schema="heptatorch.public.training3997.runtime-profile.v1",

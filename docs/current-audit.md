@@ -1,6 +1,20 @@
 # 当前 HIA 重写审计
 
-## 当前执行：4005标量广播、公共安装与真实入口验证
+## 最新执行：view44已发布，完整公共回归与参考环境修复
+
+新view44 HIA源码和独立原生流程已在 [dc6b790](https://github.com/TrillionniumFoundation/HeptaTorch/commit/dc6b7908d7c5c3dcd552ddaa2bf1f96f26b4a25e) 发布。64单元中只改动50、51；完整SGD函数移到51后，50单元保持256签名上限，32768外部调用上限不变。新主源码13,274,560字节、4005核心函数、32480外部调用；这是源码规模，不是全PyTorch API完成率。独立原生运行 [50926683530](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50926683530) 正在执行。
+
+同一提交的 [实际Python运行50926683449](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50926683449) 成功：158个完整源文件编译、0失败，原有Saved、adapter、typed、19和61准备检查及view5的16项SOURCE检查、5项NON_NATIVE拒绝通过。完整日志、元数据和原输出在 [actual-ci-dc6b790](../continuation/f64_mse_scalar_view44_v1/actual-ci-dc6b790/)。该运行没有执行原生数值或Torch比较。
+
+此前f66649f的独立原生运行50920220002实际通过；组合运行50920220288越过原归档根故障后，在4608组dtype参考步骤的环境复核中失败，尚未进入该步骤的C++配置、编译或观察。原verify拒绝普通单链接文件谓词；源码显示先前prepare的absent-target分支会硬链接私人wheel，与nlink==1要求冲突。旧日志未记录具体失败文件和inode。完整首因见 [失败日志](../continuation/f64_mse_scalar_broadcast_v1/actual-ci-f66649f/combined-private-reference-failure.log)，源码分析及独立peer见 [修复包](../continuation/private_reference_single_link_v1/AUTHOR_READY.json)。
+
+本轮公共包、原135／126／MSE／19／61以及Saved和非零view5诊断统一绑定dc6b790。57阶段组合工作流保留原270／252／32／38／122比较义务，Saved另外2次、view5另外10次；两诊断在同一镜像安装成功后独立执行。339份SOURCE输入与本次文件及已发布祖先逐项一致。公共SOURCE工作流会实际运行Root19、scalar61、Saved和view5的对应加载分支。
+
+wheel修复先独立流式复制完整文件，再调用完全未改的原prepare，最后再次执行完整原verify并核对两个文件全部字节及7个稳定物理字段。5项真实临时文件系统控制覆盖独立复制、已有目标、已有硬链接、符号链接和实际写入失败清理；实际通过与否以新CI为准。严格校验、原数值人口和失败状态均保留。
+
+下一步处理新镜像实际编译和综合回归的首个真实失败。retained MSE root在Saved错误前保留梯度的HIA修复仍是待验证候选。全量原生算子、导数和系统验收继续HOLD，源码生成及前序镜像成功没有关闭全量PyTorch重写目标。
+
+## 前阶段执行：4005标量广播、公共安装与真实入口验证
 
 完整4005函数、64单元的HIA标量广播源码及独立原生流程已在 [effa45f](https://github.com/TrillionniumFoundation/HeptaTorch/commit/effa45fc8434b7552eea261d5bb4b6bccc38dcff) 发布。公共包、typed执行配置、原135／126／MSE门、独立19例和scalar61执行配置已在 [f66649f](https://github.com/TrillionniumFoundation/HeptaTorch/commit/f66649f2f58458eeae5ba88a20eab66a3e035a93) 原子绑定到同一4005源码。
 

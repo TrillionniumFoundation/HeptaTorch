@@ -1,6 +1,16 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
-## Active execution: complete4005 scalar source and the same-image public chain
+## Latest execution: view44 source, public regressions and reference preparation
+
+SOURCE publication dc6b7908d7c5c3dcd552ddaa2bf1f96f26b4a25e contains the64-unit view44 image and its independent native workflow. Only units50 and51 change; the256-signature and32768-external-call limits remain intact. Actual run50926683449 compiled158 complete Python sources with zero failures and passed the preserved preparation controls plus finite view5 SOURCE checks. Its whole terminal log, metadata and emitted observations are in continuation/f64_mse_scalar_view44_v1/actual-ci-dc6b790. New view44 native run50926683530 remains an independent actual gate.
+
+The complete public installation, E/T/B, reductions19, scalar61, Saved and nonzero-view5 declarations bind that exact publication. The canonical57-step workflow retains the original270/252/32/38/122 comparisons and339 exact SOURCE files. Saved's2 and view5's10 comparisons are independent diagnostics after successful same-image installation. Public SOURCE runs also exercise the actual Root19/scalar61/Saved/view5 loaders.
+
+The last completed combined run50920220288 failed before C++ observation because the original private verifier rejected its regular/single-link predicate. The intervening original preparation has an absent-target os.link branch. Keep the complete failed log and distinguish this source explanation from the particular failing inode, which the log did not expose. The repair independently copies the entire wheel before the unchanged original helper, repeats the full original verifier and preserves all strict checks. Five real filesystem controls, including a kernel-induced write failure, await actual CI.
+
+Continue through actual compilation, complete original dtype prerequisites, current installation, all preserved public numerical populations, and both diagnostics. Use complete terminal evidence to fix the first failing phase. The retained-MSE-root Saved candidate remains separate until exact observations validate it. Full operator, derivative and systems acceptance remains HOLD.
+
+## Prior execution: complete4005 scalar source and the same-image public chain
 
 The64-unit scalar-broadcast source is published at effa45fc8434b7552eea261d5bb4b6bccc38dcff. Its actual native run50915518019 passed fresh bootstrap/session/runtime tools, unit49 compilation and both cold low-level gates. Both images have14848000 bytes and SHA256 f37c99f35bcf89b0bb530902a2e0bac3bff96a4d0f5ebebe7e59c061d9f1a363. Both55-case native passes,17 owned processes,41 fixed reference cases and82 comparisons passed. Keep the entire terminal log and complete-native-result.json in actual-ci-effa45f.
 
