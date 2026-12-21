@@ -5,6 +5,17 @@
 The target remains a complete HIA implementation of PyTorch. The formal public acceptance ledger is **0/2,590 native operators, 0/688 derivative entries and 0/17 subsystems**, with **800 canonical schemas**. Runtime function counts, SOURCE checks, received bytes and official CI step outcomes remain separate measures.
 
 
+
+### Remaining workflow run-script repairs
+
+The two remaining oversized workflows in the inspected 33-workflow current continuation set now use the complete original decoded scripts as SHA256-bound files, sourced in the same Bash process. The 32,865-character current-runtime scalar becomes a wrapper within a workflow whose largest scalar is 4,630 characters; the 82,306- and 30,689-character dptr scalars become wrappers with a 696-character maximum. The original job, step and run populations remain 2/42/25 and 1/18/12 respectively.
+
+The current-runtime admission reader now binds the complete external summary script and verifies its exact wrapper before applying its original AST predicates. Its existing fourteen controls use matching complete fixture scripts; all fourteen case bodies and refusal obligations are preserved. The dptr current checkout includes the new script directory, while its 397 current, 135 historical and five transport bindings remain exact. The other 31 inspected workflows and the Exp, Original35 and Autograd production bodies remain unchanged.
+
+Root independently replayed all 112 generation and 283 review assertions. All 70 complete input callbacks (3,821,736 bytes), the entire 764,987-byte generation, 76,774-byte review and 27,097-byte final replay matched the frozen originals. Whole beforeimages, all seven edits and exact inverses are retained in `reports/current_runtime_dptr_workflow_run_scripts_v1/`; the complete Root census and independent proof are in `reports/workflow_remaining_root91/`. Actual CPython execution of the fourteen controls, shell execution and Actions validation remain pending for these newly changed workflow files.
+
+The earlier repaired cumsum workflow also has an observed successful actual SOURCE job: run `50751106022`, job `156608020292`, at the same fixed `cf9a29c4e2ce43518ee8253a71dcad0696cc6d75` head as the successful Exp SOURCE job. Its full 62,093-byte log is retained. Its native job and the Exp native job were queued at observation time; typed optimizer SOURCE was queued. The cumsum artifact metadata is retained, but its ZIP payload has not been read here. These are earlier-profile SOURCE outcomes and confer no new3960 native or public acceptance.
+
 ### Unified3960 HIA source image
 
 The F64 Linear, typed optimizer, F64 view/clone and F32 cumsum-autograd work now shares one complete **3,960-core-function HIA source image**, with 28 support definitions across 64 physical source units. The new source is in `tools/current_runtime/main3908_unified_f64_headroom_v1/units/`. This increment publishes the fully reviewed source bodies; the new source/native consumer contract, automatic CI chain and installable public frontend are being bound in the next increment.
@@ -17,7 +28,7 @@ The new placement uses the real compiler limits: 256 signatures and definitions,
 
 Full Root evidence is in `reports/unified3960_root89/`; the original graph return is stored as bounded physical parts with a complete reconstruction manifest. The changed-unit peer reviews are retained with their exact scope. Root did not rerun the earlier whole composer or its whole-parent inverse in this increment.
 
-The repaired Exp workflow has now produced an actual successful SOURCE job, run `50751105931`, job `156608019851`, at `cf9a29c4e2ce43518ee8253a71dcad0696cc6d75`. Its complete 43,957-byte log is retained. Its native job was queued at observation time; typed optimizer and cumsum SOURCE jobs were also queued. That earlier workflow outcome does not qualify the new3960 image. The formal public acceptance ledger remains unchanged.
+The repaired Exp workflow has now produced an actual successful SOURCE job, run `50751105931`, job `156608019851`, at `cf9a29c4e2ce43518ee8253a71dcad0696cc6d75`. Its complete 43,957-byte log is retained. Its native job was queued at the first observation. The subsequent cumsum SOURCE success and still-queued native jobs are recorded in the workflow repair section above. That earlier workflow outcome does not qualify the new3960 image. The formal public acceptance ledger remains unchanged.
 
 ### F64 view and clone function integration
 

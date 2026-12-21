@@ -176,8 +176,16 @@ def controls(checker, checker_raw, root, results):
             "'required_suites': list(GROUPS), 'required_cases': " + repr(selected_cases) +
             ", 'required_cases_total': " + repr(selected_total) + '}\n    return result\n')
         coordinator_path.write_text(coordinator_raw)
-        workflow_path.write_text("          python3 -I -S -B - <<'SUMMARY'\n" +
-            ''.join('          ' + line + '\n' for line in body.splitlines()) + '          SUMMARY\n')
+        script_path = '.github/scripts/current-runtime/publish-qualification.sh'
+        script_file = inventory / script_path
+        script_file.parent.mkdir(parents=True, exist_ok=True)
+        script_raw = ('export CURRENT_OUTPUT="${CURRENT_OUTPUT:-$RUNNER_TEMP/heptatorch-current}"\n'
+                      "python3 -I -S -B - <<'SUMMARY'\n" + body + 'SUMMARY\n').encode()
+        script_file.write_bytes(script_raw)
+        shell = ("printf '%s\\n' '" + sha(script_raw) + '  ./' + script_path +
+                 "' | sha256sum --check --strict\n. \"./" + script_path + "\"\n")
+        workflow_path.write_text('      - name: Publish the actual current-runtime qualification result\n'
+            '        run: |\n' + ''.join('          ' + line + '\n' for line in shell.splitlines()))
         coordinator = checker['load'](coordinator_path, Inputs())
         try:
             actual = checker['inventory'](inventory, Inputs(), coordinator)

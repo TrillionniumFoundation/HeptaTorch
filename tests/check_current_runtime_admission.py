@@ -290,9 +290,26 @@ def inventory(repository, inputs, coordinator):
             and plan['required_manifest_sha256'] == sha(manifest_raw),
             'active capability, acceptance or qualification plan differs')
     workflow = inputs.bind(repository / '.github/workflows/current-runtime.yml').decode()
-    match = re.search(r"^ +python3 -I -S -B - <<'SUMMARY'\n(.*?)^ +SUMMARY$", workflow, re.M | re.S)
-    require(match is not None, 'complete current workflow summary Python is required')
-    summary = ast.parse(textwrap.dedent(match[1]))
+    script_path = '.github/scripts/current-runtime/publish-qualification.sh'
+    script_raw = inputs.bind(repository / script_path)
+    script = script_raw.decode('utf-8')
+    marker = '      - name: Publish the actual current-runtime qualification result\n'
+    require(workflow.count(marker) == 1, 'one complete current summary step is required')
+    step = workflow.split(marker, 1)[1].split('\n      - ', 1)[0]
+    header = '        run: |\n'
+    require(step.count(header) == 1, 'one exact summary run scalar is required')
+    shell_lines = step.split(header, 1)[1].splitlines()
+    require(shell_lines and all(not line or line.startswith('          ') for line in shell_lines),
+            'complete summary scalar indentation is required')
+    shell = '\n'.join(line[10:] if line else '' for line in shell_lines).rstrip('\n') + '\n'
+    expected_shell = ("printf '%s\\n' '" + sha(script_raw) + '  ./' + script_path +
+                      "' | sha256sum --check --strict\n. \"./" + script_path + "\"\n")
+    require(shell == expected_shell, 'summary must hash and source exactly its bound complete script')
+    prefix = ('export CURRENT_OUTPUT="${CURRENT_OUTPUT:-$RUNNER_TEMP/heptatorch-current}"\n'
+              "python3 -I -S -B - <<'SUMMARY'\n")
+    require(script.startswith(prefix) and script.endswith('\nSUMMARY\n'),
+            'complete original summary shell envelope and Python heredoc are required')
+    summary = ast.parse(textwrap.dedent(script[len(prefix):-len('SUMMARY\n')]))
     expected = {'required_cases_total': total, 'executed_cases_total': total,
                 'required_suites': list(groups), 'functions': count, 'units': units,
                 'source_sha256': source, 'native_sha256': image}
