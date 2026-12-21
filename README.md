@@ -4,6 +4,35 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
+The [IEEE complex-scalar operation-order repair](tools/current_runtime/complex_ieee640_operation_order_v1/) fixes the 114 measured signed-zero and nonfinite differences in the frozen 640-case matrix. It changes one complete HIA function; the other 3,769 function bodies, the original multiply/forward-division branch and all 14 resource limits remain intact. Add/subtract preserve the reference's alpha-multiplication order, and reflected division takes the real-width reciprocal before complex multiplication.
+
+The new complete source is `dfa963f4196171850ac710d23aa2652106493438875275e83ebffb610db966c6`; the 13,950,976-byte executable is `4f7f605fa9299400c97b58803b7b21d1e29ac0c8ebcd289ed630f434bec2b1e0`. A fresh 31-unit cold build completed all 32 compiler/linker processes. Its 66 products and complete stack calculation were independently read back.
+
+| Actual matrix on this image | Result |
+| --- | ---: |
+| Frozen IEEE complex-scalar cases | 640 / 640; 20,480 native frames |
+| Existing forward and reflected complex cases | 32 / 32 + 32 / 32 |
+| Selection cases and argument controls | 114 / 114 + 29 / 29 |
+| Existing unary, layout, reduction, view and targeted regressions | 322 / 322 |
+| Nested F64 view, release and backward cases | 24 / 24 |
+
+The IEEE comparison keeps its pre-observation policy: exact component classes and finite/zero/infinity signs, with at most four ULPs for finite values. NaN words are retained; NaN sign and payload are outside this policy. Exactly 852 of 1,280 component words are bit-identical. The original 526-pass/114-fail execution and the rejected 22-failure negative-zero-alpha model remain recoverable.
+
+The 61-file source publication contains 286 complete selected originals, whole function/unit/manifest inverses and the explicit binding between the frozen reference and the new native image. ROOT independently read every Git file and ran the public source/model entry from a fresh copy. To restore the packet and rerun the finite model:
+
+```sh
+python3 -I -S -B tools/current_runtime/complex_ieee640_operation_order_v1/verify.py \
+  --output /absolute/path/to/new-ieee-source-review --restore --replay-model
+```
+
+The same entry accepts `--basis` and `--toolchain` for complete source reconstruction; its guide gives the pinned inputs. This source/model replay starts no native or Torch process. The actual native results in the table retain their separate execution records.
+
+The [whole-function capacity repartition](tools/current_runtime/whole_function_capacity_v1/) supplies this candidate's partition. After the arithmetic repair, external calls are 31,410 / 32,768 and the largest object is 806,672 / 1,048,576 bytes. Local limits constrain additions: unit01 has 8,191 / 8,192 instructions, unit07 has 2,555 / 2,560 blocks, and six units use all 256 signatures.
+
+These are bounded CPU results. General complex construction, broadcasting, complex autograd, arbitrary IEEE inputs and complete API/device compatibility remain open. The public default is **3844 / HTOPT067**, and all **17 complete subsystem contracts** remain HOLD.
+
+### Earlier complex-scalar implementation and live Python interface
+
 The [native complex-scalar candidate](tools/current_runtime/complex_scalar_binary_source_v1/) adds HIA add, subtract, multiply and divide for an untracked F32/F64 Tensor and a matching-precision complex scalar, in either operand order. The live Python package now exposes `complex64` and `complex128`, preserves its previous 50 exports, and encodes these calls through the existing atomic native transport. Results, storage ownership and both component words come from the HIA image. Ordinary real inputs retain their existing dispatch.
 
 The whole candidate source is `35fce1ae3495b512a0315de1bb6aaeb727244bff967f48aa5867063238905f88`; the 13,946,880-byte executable is `2150572e4ce3d3daeb1cba162a2156373e93edba5e12889580b35672d4c056bc`. The 87-file source packet includes 20 complete function changes, five helpers, two unchanged whole-function moves and a public materializer. Independent materialization reproduces all 81 production source files byte for byte. All 14 original resource limits remain.
@@ -19,7 +48,7 @@ The [public 64-case execution and record reader](tests/python_complex_scalar_v1/
 | Nested F64 view/release/backward cases | 24 / 24 |
 | Old real/AD binary cases and other rejection controls | 32 / 32 + 8 / 8 |
 
-The original four complex-TypeError expectations remain unchanged and are recorded as FAIL on the successor, because the same four calls now succeed. Separate positive expectations verify those accepted calls. Complex arithmetic is currently confined to no-AD real tensors of rank 0 through 4 and scalar complex operands. General complex construction, broadcasting, autograd, exceptional floating-point coverage and full API/device parity remain open. The public default remains **3844 / HTOPT067**, and all **17 complete subsystem contracts** remain HOLD.
+The original four complex-TypeError expectations remain unchanged and are recorded as FAIL on the successor, because the same four calls now succeed. Separate positive expectations verify those accepted calls. Complex arithmetic is currently confined to no-AD real tensors of rank 0 through 4 and scalar complex operands. General complex construction, broadcasting, autograd, arbitrary IEEE-input compatibility and full API/device parity remain open. The public default remains **3844 / HTOPT067**, and all **17 complete subsystem contracts** remain HOLD.
 
 ### Nested F64 view foundation
 
@@ -295,7 +324,7 @@ Every numerical result binds its own whole source, native image, public traffic 
 
 The frozen inventory contains **2,590 native declarations, 688 derivative declarations and 17 complete subsystem contracts**. Finite matrices and HIA function counts measure implemented and tested scope; complete-declaration and subsystem closure require their full contracts.
 
-The complete 3844 public cold-build chain and its original84 AD/original36 reshape matrices have executed successfully. The bounded CPU successors now include scan, clone-parent, Version-dirty view, nested F64 view, Saved-failure-prefix and complex-scalar increments, each with its own fixed source and image. Current integration work creates compiler-unit capacity headroom and carries these increments through the original 33 source admissions, 1,124-case F64-view gate and 35-group qualification on a common image. Broader open work includes complete dtype/layout and alias semantics, higher-order/forward AD, module and optimizer state dictionaries, Python/C++ frontends, serialization, accelerators, distributed execution, compiler/export integration, data pipelines and platform packaging. The complete [blocker map](docs/runtime-progress.md#full-contract-blockers) retains all 17 gates.
+The complete 3844 public cold-build chain and its original84 AD/original36 reshape matrices have executed successfully. The bounded CPU successors now include scan, clone-parent, Version-dirty view, nested F64 view, Saved-failure-prefix and complex-scalar increments, each with its own fixed source and image. Whole-function repartitioning has created external-call and object headroom; several local instruction, block and signature limits remain tight. Common-image integration retains the separate original 33 source admissions, 1,124-case F64-view gate and 35-group qualification requirements. Broader open work includes complete dtype/layout and alias semantics, higher-order/forward AD, module and optimizer state dictionaries, Python/C++ frontends, serialization, accelerators, distributed execution, compiler/export integration, data pipelines and platform packaging. The complete [blocker map](docs/runtime-progress.md#full-contract-blockers) retains all 17 gates.
 
 The new optimizer results do not transfer the historical 35-suite qualification to their images. Canonical800 retains its own completed **35 groups / 16,365 cases**, plus the separate **1,124-case F64-view gate**. Each successor needs its own corresponding execution before that qualification can move.
 
