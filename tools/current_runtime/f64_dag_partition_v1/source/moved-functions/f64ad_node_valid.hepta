@@ -1,0 +1,51 @@
+fn f64ad_node_valid(start_s:mutbuf,start_node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_node:u64)
+  original:u64 = call(start_s,start_node) {"function":"f64leafviewad_previous_node_valid_v1"}
+  one:u64 = const() {"value":1}
+  accepted:bool = compare.eq(original,one)
+  branch accepted yes() view(start_s,start_node)
+block view(view_s:mutbuf,view_node:u64)
+  view_result:u64 = call(view_s,view_node) {"function":"f64leafviewad_selected_v1"}
+  sum_view_one:u64 = const() {"value":1}
+  sum_view_ok:bool = compare.eq(view_result,sum_view_one)
+  branch sum_view_ok yes() permutation(view_s,view_node)
+block permutation(fps:mutbuf,fpn:u64)
+  fpvalid:u64 = call(fps,fpn) {"function":"f64permview_valid_v1"}
+  fpone:u64 = const() {"value":1}
+  fpok:bool = compare.eq(fpvalid,fpone)
+  branch fpok yes() sum_geometry(fps,fpn,fpn)
+block yes()
+  success:u64 = const() {"value":1}
+  ret(success)
+block sum_geometry(sum_bound_s:mutbuf,sum_bound_node:u64,sum_bound_remaining:u64)
+  sum_bound_zero:u64 = const() {"value":0}
+  sum_bound_available:bool = compare.gt(sum_bound_remaining,sum_bound_zero)
+  branch sum_bound_available sum_local(sum_bound_s,sum_bound_node,sum_bound_remaining) sum_no()
+block sum_local(sl_s:mutbuf,sl_node:u64,sl_remaining:u64)
+  sl_parent:u64 = call(sl_s,sl_node) {"function":"f64scalarview_local_v1"}
+  sl_zero:u64 = const() {"value":0}
+  sl_valid:bool = compare.gt(sl_parent,sl_zero)
+  branch sl_valid sum_parent_prior(sl_s,sl_parent,sl_remaining) sum_no()
+block sum_parent_prior(sum_prs:mutbuf,sum_prnode:u64,sum_prremaining:u64)
+  sum_prior_valid:u64 = call(sum_prs,sum_prnode) {"function":"f64leafviewad_previous_node_valid_v1"}
+  sum_prior_one:u64 = const() {"value":1}
+  sum_prior_ok:bool = compare.eq(sum_prior_valid,sum_prior_one)
+  branch sum_prior_ok yes() sum_parent_view(sum_prs,sum_prnode,sum_prremaining)
+block sum_parent_view(sum_pvs:mutbuf,sum_pvnode:u64,sum_pvremaining:u64)
+  sum_previous_view:u64 = call(sum_pvs,sum_pvnode) {"function":"f64leafviewad_selected_v1"}
+  sum_previous_one:u64 = const() {"value":1}
+  sum_previous_ok:bool = compare.eq(sum_previous_view,sum_previous_one)
+  branch sum_previous_ok yes() sum_parent_permutation(sum_pvs,sum_pvnode,sum_pvremaining)
+block sum_parent_permutation(spps:mutbuf,sppn:u64,sppremaining:u64)
+  sppvalid:u64 = call(spps,sppn) {"function":"f64permview_valid_v1"}
+  sppone:u64 = const() {"value":1}
+  sppok:bool = compare.eq(sppvalid,sppone)
+  branch sppok yes() sum_parent_next(spps,sppn,sppremaining)
+block sum_parent_next(sum_nxs:mutbuf,sum_nxnode:u64,sum_nxremaining:u64)
+  sum_budget_one:u64 = const() {"value":1}
+  sum_budget_next:u64 = int.sub.wrap(sum_nxremaining,sum_budget_one)
+  jump sum_geometry(sum_nxs,sum_nxnode,sum_budget_next)
+block sum_no()
+  sum_failure:u64 = const() {"value":0}
+  ret(sum_failure)
+end
