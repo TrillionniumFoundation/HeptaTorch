@@ -1,0 +1,62 @@
+fn cumsumad_f32_v1_make(s:mutbuf,source:u64,dim:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,dim:u64)
+  admitted:u64 = call(s,source) {"function":"valid_f32"}
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.ne(admitted,zero)
+  branch valid axis(s,source,dim) failed()
+block axis(as:mutbuf,ax:u64,ad:u64)
+  p:u64 = call(as,ax) {"function":"dptr"}
+  rank:u64 = call(as,p) {"function":"cumsumad_f32_v1_getw"}
+  reqoff:u64 = const() {"value":32}
+  reqat:u64 = int.add.wrap(p,reqoff)
+  req:u64 = call(as,reqat) {"function":"cumsumad_f32_v1_getw"}
+  one:u64 = const() {"value":1}
+  tracked:bool = compare.eq(req,one)
+  branch tracked normalize(as,ax,ad,p,rank) unsupported(as)
+block normalize(ns:mutbuf,nx:u64,nd:u64,np:u64,nr:u64)
+  encoded:u64 = call(ns,nr,nd) {"function":"u1524_rankn_i64_dim_normalize"}
+  nz:u64 = const() {"value":0}
+  axis_ok:bool = compare.ne(encoded,nz)
+  branch axis_ok allocate(ns,nx,np,nr,encoded) failed()
+block allocate(als:mutbuf,alx:u64,alp:u64,alr:u64,ala:u64)
+  shapeoff:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(alp,shapeoff)
+  requires:u64 = const() {"value":1}
+  result:u64 = call(als,alr,shape,requires) {"function":"tnew"}
+  az:u64 = const() {"value":0}
+  made:bool = compare.ne(result,az)
+  branch made fill(als,alx,ala,result) failed()
+block fill(fs:mutbuf,fx:u64,fa:u64,fy:u64)
+  filled:u64 = call(fs,fx,fy,fa) {"function":"publiccumsum3595_float_fill"}
+  fz:u64 = const() {"value":0}
+  complete:bool = compare.ne(filled,fz)
+  branch complete record(fs,fx,fa,fy) failed()
+block record(rs:mutbuf,rx:u64,ra:u64,ry:u64)
+  yp:u64 = call(rs,ry) {"function":"dptr"}
+  axis_field:u64 = const() {"value":176}
+  axis_at:u64 = int.add.wrap(yp,axis_field)
+  saved_axis:u64 = call(rs,axis_at,ra) {"function":"putw"}
+  kind:u64 = const() {"value":63290}
+  no_right:u64 = const() {"value":0}
+  recorded:u64 = call(rs,ry,kind,rx,no_right) {"function":"record"}
+  ok:bool = compare.eq(recorded,ry)
+  branch ok validate(rs,ry) failed()
+block validate(vs:mutbuf,vy:u64)
+  checked:u64 = call(vs,vy) {"function":"cumsumad_f32_v1_check"}
+  vy_one:u64 = const() {"value":1}
+  accepted:bool = compare.eq(checked,vy_one)
+  branch accepted done(vy) corrupt(vs)
+block done(y:u64)
+  ret(y)
+block unsupported(us:mutbuf)
+  code:u64 = const() {"value":7}
+  error:u64 = call(us,code) {"function":"terror"}
+  ret(error)
+block corrupt(cs:mutbuf)
+  corrupt_code:u64 = const() {"value":9}
+  corrupt_error:u64 = call(cs,corrupt_code) {"function":"terror"}
+  ret(corrupt_error)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

@@ -4,6 +4,16 @@
 
 The target remains a complete HIA implementation of PyTorch. The formal public acceptance ledger is **0/2,590 native operators, 0/688 derivative entries and 0/17 subsystems**, with **800 canonical schemas**. Runtime function counts, SOURCE checks, received bytes and official CI step outcomes remain separate measures.
 
+### Cumsum autograd and current workflow script execution
+
+The published cumsum candidate adds tracked F32 `Tensor.cumsum(dim)` for rank0 through rank4. Opcode193 retains the original untracked/F64 forward and integer routes and gains a native reverse inclusive-scan backward route for tracked F32. The original224 forward specifications remain byte-exact; the new public regression entry contains30 cases, including empty, signed-zero, repeated-backward and Saved-Version behavior. These numerical cases still require actual execution on both new images and the fixed Torch reference.
+
+Root replayed the complete cumsum SOURCE review: 19,378 checks over92 complete source objects (7,994,285 bytes), with the entire2,310,636-byte original return identical. The full64-unit candidate remains3,912 core /3,940 native definitions /3,923 exports. Its32,760 external calls and joint-probe32,767 external calls satisfy the unchanged strict32,768 limit. This standalone candidate is not yet merged with the typed optimizer/F64 Linear image.
+
+The current Exp and new cumsum workflows now source the exact original shell scripts from checked files in the same step shell. All10 edits have complete forward and inverse verification; the original78 other cumsum production bodies and32 dtype steps are unchanged. Root independently replayed264 successor checks and183 generation checks. Exp retains36 steps/24 run fields (maximum768 characters); cumsum retains57 steps/44 run fields (maximum20,886). The three script files are included in the exact current sparse checkouts and push filters. The former frozen cumsum workflow is preserved as historical input, while the corrected workflow occupies the live path.
+
+These changes remove the documented oversized-run violation in these two workflows. Actual Actions, isolated CPython, cold compiler/linker, full ELF/stack/Owner and numerical gates remain pending. Original35 and the separate Autograd3908 consumer pin updates are tracked as distinct follow-up changes. Complete package and Root evidence are under `reports/workflow_run_script_extraction_v1` and `reports/cumsum_workflow_root79`; the formal acceptance ledger remains unchanged.
+
 ### Typed optimizer state: complete SOURCE increment
 
 The new `main3908_optimizer_typed_state_v1` source keeps SGD parameters in F32 and admits F32/F64 AdamW parameters. Every initialized moment, including AMSGrad state, must match its parameter dtype. The scalar step independently accepts F32 or F64. This increment changes two dtype blocks in `optimizer_state60202_command`; all other 3,951 native bodies and the 27 original lower Adam bodies remain byte-exact.
