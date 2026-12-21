@@ -1,5 +1,9 @@
 # Current HIA implementation and remaining contracts
 
+## Complete historical F32 Linear build and regression records
+
+The [complete F32 Linear companion](../tools/current_runtime/nn_linear_f32_complete_v1/README.md) now preserves **all five original cold-build containers**, 3,203 complete input files and the same-image component/fill/DAG regressions. ROOT independently reconstructed all **733 Git blobs**, reproduced each compressed cold container byte-for-byte, checked 66 final products and 32 tool records, and replayed **537 historical sessions / 35,072 frames**. The original cold failure, five numerical/layout failure populations and two F64 diagnostic failures remain included. This evidence closes the historical F32 build-record gap; F64 Linear and the full subsystem contracts remain open.
+
 ## F64 all-element reductions in the bounded DAG
 
 Bounded F64 autograd now accepts all-element `sum()` and nonempty `mean()` inside the 16-node binary DAG. The fixed Fraction-reference population improves from **6/65 to 65/65**, with unchanged `1e-13` absolute/relative tolerances. The same `2cdb42d0` image also passes 64 existing DAG cases and 16 expected component-refusal controls. ROOT independently reconstructed all 310 Git blobs, regenerated all five changed/new function bodies, verified the complete cold products and replayed **210 historical sessions / 15,896 frames**. All original failures remain available. Empty mean, axis/tuple reductions, matmul/unary graph nodes and complex-component constants remain open. [Source, exact native records and public replay](../tools/current_runtime/f64_reduction_dag_ad_v1/README.md).
