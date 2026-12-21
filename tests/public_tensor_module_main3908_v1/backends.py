@@ -1,0 +1,116 @@
+"""Execution backends for one finite scenario; no alternate Tensor engine."""
+import gc
+from pathlib import Path
+
+DTYPES = ("float32", "bool", "int64", "float64", "float16", "bfloat16")
+CODES = {0:"float32", 1:"bool", 2:"int64", 4:"float64", 5:"float16", 6:"bfloat16"}
+
+
+class NativeBackend:
+    kind = "native"
+    def __init__(self, ht, build, dtype_runtime, repository, side, output, C):
+        self.nn, self.C, self.ht = ht.nn, C, ht
+        self.arguments = dict(dtype_runtime=dtype_runtime, repository=repository, side=side)
+        self.build, self.output = build, Path(output)
+        self.runtimes = []
+        self.runtime = self._new_owner()
+
+    def _new_owner(self):
+        root = self.output / ("owner-" + str(len(self.runtimes)))
+        runtime = self.ht.Runtime(self.build, journal=root, **self.arguments)
+        self.runtimes.append((runtime, root))
+        return runtime
+
+    def tensor(self, values, shape, dtype, requires_grad=False):
+        return self.runtime.tensor(values, shape=shape,
+            dtype=getattr(self.runtime.dtypes,dtype), requires_grad=requires_grad)
+
+    def foreign_tensor(self, values, shape, dtype):
+        other = self._new_owner()
+        return other.tensor(values, shape=shape, dtype=getattr(other.dtypes,dtype))
+
+    def snapshot(self, value):
+        origin = value._live()
+        first_frame = origin._session.frames + 1
+        before = origin._metadata(value)
+        raw = value.to_bytes()
+        after = origin._metadata(value)
+        self.C.need(before == after and len(raw) == before["numel"] * before["dtype_width"],
+                    "whole native logical read has stable metadata and original byte count")
+        return dict(dtype=CODES[before["dtype_code"]], shape=list(before["shape"]),
+            strides=list(before["strides"]), numel=before["numel"], offset=before["storage_offset"],
+            requires_grad=bool(before["requires_grad"]), leaf=before["is_leaf"],
+            version=before["version"], tensor_identity=str(value._handle),
+            storage_identity=str(before["storage"]), version_identity=str(before["version_handle"]),
+            logical_hex=raw.hex(), complete_native_metadata=before,
+            owner_root=str(next(root for runtime,root in self.runtimes if runtime is origin)),
+            query_first_frame=first_frame, query_last_frame=origin._session.frames)
+
+    def same_storage(self, left, right):
+        return (left._runtime is right._runtime and
+                left._runtime._metadata(left)["storage"] == right._runtime._metadata(right)["storage"])
+
+    def copy_no_grad(self, destination, source):
+        return destination.copy_(source, no_grad=True)
+
+    def copy_without_no_grad(self, destination, source):
+        return destination.copy_(source)
+
+    def collect(self):
+        gc.collect()
+        for runtime, unused in self.runtimes:
+            runtime.collect()
+
+    def close(self, primary=None):
+        errors = []
+        for runtime, unused in reversed(self.runtimes):
+            try:
+                runtime.close()
+            except BaseException as error:
+                errors.append(error)
+                if primary is not None:
+                    primary.add_note("Module native Owner cleanup also failed: " + repr(error))
+        if errors and primary is None:
+            first = errors[0]
+            for other in errors[1:]:
+                first.add_note("another native Owner cleanup failed: " + repr(other))
+            raise first
+
+
+class TorchBackend:
+    kind = "pinned-Torch"
+    def __init__(self, torch):
+        self.torch, self.nn = torch, torch.nn
+
+    def tensor(self, values, shape, dtype, requires_grad=False):
+        value = self.torch.tensor(values, dtype=getattr(self.torch,dtype)).reshape(shape)
+        return value.requires_grad_(requires_grad)
+
+    def foreign_tensor(self, values, shape, dtype):
+        return self.tensor(values, shape, dtype)
+
+    def snapshot(self, value):
+        storage = value.untyped_storage()
+        raw = bytes(value.detach().contiguous().reshape(-1).view(self.torch.uint8).tolist())
+        return dict(dtype=str(value.dtype).removeprefix("torch."), shape=list(value.shape),
+            strides=list(value.stride()), numel=value.numel(), offset=value.storage_offset(),
+            requires_grad=value.requires_grad, leaf=value.is_leaf, version=value._version,
+            tensor_identity=str(value._cdata), storage_identity=str(storage._cdata),
+            version_identity=None, logical_hex=raw.hex(),
+            complete_reference_storage_bytes=storage.nbytes())
+
+    def same_storage(self, left, right):
+        return left.untyped_storage()._cdata == right.untyped_storage()._cdata
+
+    def copy_no_grad(self, destination, source):
+        with self.torch.no_grad():
+            return destination.copy_(source)
+
+    def copy_without_no_grad(self, destination, source):
+        return destination.copy_(source)
+
+    def collect(self):
+        gc.collect()
+
+    def close(self, primary=None):
+        gc.collect()
