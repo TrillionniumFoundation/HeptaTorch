@@ -1,7 +1,0 @@
-# Complete AD84 fixed-reference originals
-
-The unique reference job 1a28df1807f-774e-84c4 completed all 84 cases, 504 real Tensor snapshots, 72 successful backward calls and 12 actual Saved-version RuntimeErrors. This archive contains every one of the ten original files, both complete 13,179,663-byte custody ledgers, the original 11 predicates and original 1200-second worker receipt/streams. Identical custody content has one blob and two distinct original records.
-
-The read-only archive job 859e exited 0. All 41 full transport parts and the whole gzip were read and SHA-verified. Independent V8 and actual Primary Python readers verified gzip CRC/EOF/ISIZE, full tar SHA, ten unique regular members, all nine blobs and all ten original paths/modes. Actual source, SDK results and complete readback reports are retained. The recovery command is: python3 -I -S -B recover.py --archive complete-originals.tar.gz --output /absolute/new/originals --report /absolute/new/report.json. Both outputs must be new. No Torch or native process is executed by that reader.
-
-The 420,259-byte mathematical original is unchanged from 36b28033473074760e051a8e46beebda0720d87c, SHA 60cc78e989732e61e7d668e23bdd5005185b7d54cc8f4d5b3a211cc32d1d585a. Historical public16 schema strings are preserved; the actual case census is 84. No native comparison, original35 or original eight-table Owner qualification is granted here.

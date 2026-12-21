@@ -1,1 +1,0 @@
-Actual source binding 91f8 passed with all 71 frozen inputs, authoritative exit 0 and complete 4499-byte stdout/empty stderr. Native requests remain PREPARED. Original references, expected fields, refusals, 1200-second phases and 3600-second outer limits are unchanged.
