@@ -1,0 +1,48 @@
+fn f64mixed3128_linear_step(fps:mutbuf,fpn:u64,fpg:u64,fpc:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(fps:mutbuf,fpn:u64,fpg:u64,fpc:u64)
+  fpvalid:u64 = call(fps,fpn) {"function":"f64permview_valid_v1"}
+  fpone:u64 = const() {"value":1}
+  fpok:bool = compare.eq(fpvalid,fpone)
+  branch fpok permutation(fps,fpn,fpg) original_start(fps,fpn,fpg,fpc)
+block permutation(fms:mutbuf,fmn:u64,fmg:u64)
+  fmresult:u64 = call(fms,fmn,fmg) {"function":"f64permview_gradient_v1"}
+  ret(fmresult)
+block original_start(s:mutbuf,node:u64,gradient:u64,computed:u64)
+  pointer:u64 = call(s,node) {"function":"dptr"}
+  op_offset:u64 = const() {"value":40}
+  op_address:u64 = int.add.wrap(pointer,op_offset)
+  operation:u64 = call(s,op_address) {"function":"getw"}
+  scalar_sum:u64 = const() {"value":7}
+  scalar_mean:u64 = const() {"value":8}
+  scalar_is_sum:bool = compare.eq(operation,scalar_sum)
+  scalar_is_mean:bool = compare.eq(operation,scalar_mean)
+  scalar_selected:bool = bool.or(scalar_is_sum,scalar_is_mean)
+  branch scalar_selected reduction(s,node,gradient) original_kind(s,node,gradient,computed,pointer,operation)
+block original_kind(oks:mutbuf,okn:u64,okg:u64,okc:u64,okp:u64,oko:u64)
+  clone_op:u64 = const() {"value":17}
+  is_clone:bool = compare.eq(oko,clone_op)
+  yes:u64 = const() {"value":1}
+  is_computed:bool = compare.eq(okc,yes)
+  selected:bool = bool.and(is_clone,is_computed)
+  branch selected copy(oks,okp,okg) previous(oks,okn,okg)
+block reduction(rds:mutbuf,rdn:u64,rdg:u64)
+  rd_parent:u64 = call(rds,rdn) {"function":"f64scalarview_local_v1"}
+  rd_zero:u64 = const() {"value":0}
+  rd_valid:bool = compare.gt(rd_parent,rd_zero)
+  branch rd_valid broadcast(rds,rdn,rdg) reduction_zero()
+block broadcast(rbs:mutbuf,rbn:u64,rbg:u64)
+  rb_result:u64 = call(rbs,rbn,rbg) {"function":"f64scalarview_broadcast_v1"}
+  ret(rb_result)
+block reduction_zero()
+  rz_result:u64 = const() {"value":0}
+  ret(rz_result)
+block copy(copy_s:mutbuf,copy_pointer:u64,copy_gradient:u64)
+  parent_offset:u64 = const() {"value":48}
+  parent_address:u64 = int.add.wrap(copy_pointer,parent_offset)
+  parent:u64 = call(copy_s,parent_address) {"function":"getw"}
+  result:u64 = call(copy_s,parent,copy_gradient) {"function":"f64seedversion_original_seed"}
+  ret(result)
+block previous(previous_s:mutbuf,previous_node:u64,previous_gradient:u64)
+  result_previous:u64 = call(previous_s,previous_node,previous_gradient) {"function":"f64ad_step"}
+  ret(result_previous)
+end

@@ -1,0 +1,87 @@
+fn f64axis_gradient_v1(start_s:mutbuf,start_node:u64,start_gradient:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_node:u64,start_gradient:u64)
+  axv1:u64 = call(start_s,start_node,start_gradient) {"function":"gradient_shape_matches"}
+  axv2:u64 = call(start_s,start_gradient) {"function":"f64ad_geometry"}
+  axv3:u64 = const() {"value":1}
+  axv4:bool = compare.eq(axv1,axv3)
+  axv5:u64 = const() {"value":1}
+  axv6:bool = compare.eq(axv2,axv5)
+  axv7:bool = bool.and(axv4,axv6)
+  branch axv7 expand(start_s,start_node,start_gradient) no()
+block expand(expand_s:mutbuf,expand_node:u64,expand_gradient:u64)
+  axv8:u64 = call(expand_s,expand_node,expand_gradient) {"function":"f64axis_seed_expand_v1"}
+  axv9:u64 = const() {"value":0}
+  axv10:bool = compare.ne(axv8,axv9)
+  branch axv10 kind(expand_s,expand_node,axv8) no()
+block kind(kind_s:mutbuf,kind_node:u64,kind_expanded:u64)
+  axv11:u64 = call(kind_s,kind_node) {"function":"dptr"}
+  axv12:u64 = const() {"value":40}
+  axv13:u64 = int.add.wrap(axv11,axv12)
+  axv14:u64 = call(kind_s,axv13) {"function":"getw"}
+  axv15:u64 = const() {"value":8}
+  axv16:bool = compare.eq(axv14,axv15)
+  axv17:u64 = const() {"value":19}
+  axv18:bool = compare.eq(axv14,axv17)
+  axv19:bool = bool.or(axv16,axv18)
+  branch axv19 mean_shape(kind_s,kind_node,kind_expanded) done(kind_expanded)
+block mean_shape(mean_shape_s:mutbuf,mean_shape_node:u64,mean_shape_expanded:u64)
+  axv20:u64 = call(mean_shape_s,mean_shape_expanded) {"function":"dptr"}
+  axv21:u64 = call(mean_shape_s,axv20) {"function":"getw"}
+  axv22:u64 = call(mean_shape_s,mean_shape_expanded) {"function":"rankn_shape_base"}
+  axv23:u64 = const() {"value":0}
+  axv24:u64 = const() {"value":1}
+  axv25:u64 = const() {"value":4}
+  axv26:u64 = call(mean_shape_s,axv21,axv22,axv23,axv24,axv25) {"function":"typed_descriptor"}
+  axv27:u64 = const() {"value":0}
+  axv28:bool = compare.ne(axv26,axv27)
+  branch axv28 scalar(mean_shape_s,mean_shape_node,mean_shape_expanded,axv26) no()
+block scalar(scalar_s:mutbuf,scalar_node:u64,scalar_expanded:u64,scalar_result:u64)
+  axv29:u64 = const() {"value":0}
+  axv30:u64 = const() {"value":128}
+  axv31:u64 = const() {"value":0}
+  axv32:u64 = const() {"value":1}
+  axv33:u64 = const() {"value":4}
+  axv34:u64 = call(scalar_s,axv29,axv30,axv31,axv32,axv33) {"function":"typed_descriptor"}
+  axv35:u64 = const() {"value":0}
+  axv36:bool = compare.ne(axv34,axv35)
+  branch axv36 layout(scalar_s,scalar_node,scalar_expanded,scalar_result,axv34) no()
+block layout(layout_s:mutbuf,layout_node:u64,layout_expanded:u64,layout_result:u64,layout_scalar:u64)
+  axv37:u64 = call(layout_s,layout_result,layout_expanded,layout_scalar) {"function":"integer_pointwise_layout"}
+  axv38:u64 = const() {"value":1}
+  axv39:bool = compare.eq(axv37,axv38)
+  branch axv39 factor(layout_s,layout_node,layout_expanded,layout_result) no()
+block factor(factor_s:mutbuf,factor_node:u64,factor_expanded:u64,factor_result:u64)
+  axv40:u64 = call(factor_s,factor_expanded) {"function":"dptr"}
+  axv41:u64 = const() {"value":8}
+  axv42:u64 = int.add.wrap(axv40,axv41)
+  axv43:u64 = call(factor_s,axv42) {"function":"getw"}
+  axv44:u64 = call(factor_s,factor_node) {"function":"dptr"}
+  axv45:u64 = const() {"value":8}
+  axv46:u64 = int.add.wrap(axv44,axv45)
+  axv47:u64 = call(factor_s,axv46) {"function":"getw"}
+  axv48:u64 = const() {"value":0}
+  axv49:bool = compare.eq(axv43,axv48)
+  branch axv49 done(factor_result) factor_nonempty(factor_s,factor_expanded,factor_result,axv43,axv47)
+block factor_nonempty(factor_nonempty_s:mutbuf,factor_nonempty_expanded:u64,factor_nonempty_result:u64,factor_nonempty_count:u64,factor_nonempty_outputcount:u64)
+  axv50:u64 = int.div.checked(factor_nonempty_count,factor_nonempty_outputcount)
+  axv51:u64 = call(axv50) {"function":"integer_i64_to_f64"}
+  axv52:u64 = const() {"value":0}
+  jump loop(factor_nonempty_s,factor_nonempty_expanded,factor_nonempty_result,factor_nonempty_count,axv51,axv52)
+block loop(loop_s:mutbuf,loop_expanded:u64,loop_result:u64,loop_count:u64,loop_denominator:u64,loop_index:u64)
+  axv53:bool = compare.lt(loop_index,loop_count)
+  branch axv53 element(loop_s,loop_expanded,loop_result,loop_count,loop_denominator,loop_index) done(loop_result)
+block element(element_s:mutbuf,element_expanded:u64,element_result:u64,element_count:u64,element_denominator:u64,element_index:u64)
+  axv54:u64 = call(element_s,element_expanded,element_index) {"function":"tget"}
+  axv55:u64 = call(axv54,element_denominator) {"function":"half_div_f64"}
+  axv56:u64 = call(element_s,element_result,element_index) {"function":"taddr"}
+  axv57:u64 = const() {"value":8}
+  axv58:u64 = call(element_s,axv56,axv57,axv55) {"function":"typed_store"}
+  axv59:u64 = const() {"value":1}
+  axv60:u64 = int.add.wrap(element_index,axv59)
+  jump loop(element_s,element_expanded,element_result,element_count,element_denominator,axv60)
+block done(done_result:u64)
+  ret(done_result)
+block no()
+  axv61:u64 = const() {"value":0}
+  ret(axv61)
+end

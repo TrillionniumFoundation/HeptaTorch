@@ -1,0 +1,38 @@
+--- before.py
++++ after.py
+@@ -146,7 +146,34 @@
+         sys.argv = argv
+         assert capture.main() == 0
+         replayed = json.loads((mapped_output/'report.json').read_bytes())
+-        assert replayed['cases'] == saved['cases']
++        # The original verifier records the current physical identity of four
++        # trace files. A complete-byte restoration must have new identities.
++        # Normalize exactly these metadata slots after checking their new actual
++        # stat and unchanged mode/size/link count. No observation is normalized.
++        canonical = json.loads(json.dumps(replayed['cases']))
++        relocations = []
++        if a.suite == 'old8':
++            assert len(canonical) == len(saved['cases']) == len(sessions) == 8
++            for index, (current, original, session) in enumerate(zip(canonical, saved['cases'], sessions)):
++                assert current['name'] == original['name']
++                slots = current['transport']['originals']
++                old_slots = original['transport']['originals']
++                assert set(slots) == set(old_slots) == {'frames.jsonl','requests.frames.bin','responses.frames.bin','transport.json'}
++                for filename in sorted(slots):
++                    path = session.directory / filename
++                    data = path.read_bytes(); st = path.lstat()
++                    now = {'device':st.st_dev,'inode':st.st_ino,'mode':st.st_mode,'links':st.st_nlink,
++                           'bytes':st.st_size,'mtime_ns':st.st_mtime_ns,'ctime_ns':st.st_ctime_ns}
++                    assert slots[filename]['physical'] == now
++                    assert pin(data) == {k:slots[filename][k] for k in ('bytes','sha256')}
++                    assert pin(data) == {k:old_slots[filename][k] for k in ('bytes','sha256')}
++                    was = old_slots[filename]['physical']
++                    assert {k:now[k] for k in ('mode','links','bytes')} == {k:was[k] for k in ('mode','links','bytes')}
++                    relocations.append({'case':current['name'],'file':filename,'before':was,'after':now,
++                                        'complete_bytes_identical':True,'new_physical_identity':True})
++                    slots[filename]['physical'] = was
++        assert canonical == saved['cases']
++        save(a.output/'restored-trace-identity-mapping.json',relocations)
+         expected = 8 if a.suite=='old8' else 6
+         assert replayed['passed'] == replayed['total'] == saved['passed'] == saved['total'] == len(sessions) == expected
+         frames = sum(s.count for s in sessions)
