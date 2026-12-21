@@ -104,12 +104,20 @@ def main():
             if reference:
                 reference_report=C.decode(inputs.read(child/"report.json"))
                 C.need(reference_report["status"]=="PASS_COMPLETE_OPTIMIZER3924_PUBLIC15_FIXED_REFERENCE"
+                    and type(reference_report["cases"]) is list
+                    and type(reference_report["case_outputs"]) is list
+                    and len(reference_report["case_outputs"])==len(reference_report["cases"])==15
+                    and len(spec["shared_scenarios"])==len(set(spec["shared_scenarios"]))==15
                     and [r["id"] for r in reference_report["cases"]]==spec["shared_scenarios"],
                     "all15 exact-reference training/state cases actually completed")
                 report["complete_reference_custody"]=H.read(ROOT,child,process_root,
                     reference_report,bound,"tests/public_tensor_optimizer_main3908_v1/worker.py",False)
-                for fact,row in zip(reference_report["case_outputs"],reference_report["cases"]):
-                    C.need(C.decode(inputs.read(fact["path"],fact["identity"]))==row,
+                for ordinal,(fact,row) in enumerate(zip(reference_report["case_outputs"],reference_report["cases"])):
+                    expected_path=child/"cases"/(str(ordinal).zfill(2)+"-"+spec["shared_scenarios"][ordinal]+".json")
+                    C.need(type(fact) is dict and fact["path"]==str(expected_path)
+                        and C.whole(expected_path,fact["identity"])[1]==fact,
+                        "ordered whole reference case path and original physical receipt")
+                    C.need(C.decode(inputs.read(expected_path,fact["identity"]))==row,
                            "entire fixed-reference per-case result")
                 original_sources=reference_report["complete_original_Torch_optimizer_sources"]
                 C.need(len(original_sources)==4 and len(spec["pinned_Torch_source_files"])==4,

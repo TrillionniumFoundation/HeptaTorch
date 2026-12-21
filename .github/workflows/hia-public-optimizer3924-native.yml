@@ -5,6 +5,8 @@ on:
       - main
       - hia/continuation-20261215
     paths:
+      - tools/current_runtime/main3908_optimizer_activation_v1/**
+      - tools/ci/source_receipts_v2/**
       - .github/workflows/hia-public-optimizer3924-native.yml
       - tools/current_runtime/main3908_optimizer_state_v1/**
       - tools/current_runtime/main3908_optimizer_native_v1/**
@@ -22,6 +24,10 @@ concurrency:
 
 jobs:
   source:
+    outputs:
+      artifact_id: ${{ steps.source_artifact.outputs.artifact-id }}
+      artifact_digest: ${{ steps.source_artifact.outputs.artifact-digest }}
+      artifact_url: ${{ steps.source_artifact.outputs.artifact-url }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -50,7 +56,7 @@ jobs:
         run: |
           set -euo pipefail
           python3.12 -I -S -B tests/public_tensor_optimizer_main3908_v1/native_check_source.py \
-            --contract-sha256 ea163b4c91ea7e712a320bc4f32ef53ade7c019c6f97f35ee7ccdce615717ff7 \
+            --contract-sha256 632862cd3458de81bc2c586c035cc8110372553a5479ae11b4178c7eb7332e65 \
             --output "$RUNNER_TEMP/hia-optimizer3924-source/public"
           python3.12 -I -S -B tools/current_runtime/main3908_optimizer_native_v1/prepare.py \
             --contract-sha256 a3bd07fcd36ec43b7efc79927fefb80c7e8fab964bc9c422909331840b4b05d2 \
@@ -66,8 +72,8 @@ jobs:
           retention-days: 14
 
   native:
-    needs: source
-    if: false
+    needs: [source, source_receipts, source_admission]
+    if: ${{ github.repository == 'TrillionniumFoundation/HeptaTorch' && github.ref == 'refs/heads/hia/continuation-20261215' && needs.source.result == 'success' && needs.source_receipts.result == 'success' && needs.source_admission.result == 'success' && needs.source_admission.outputs.qualification_blob != '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
@@ -77,7 +83,7 @@ jobs:
       MKL_NUM_THREADS: "1"
       OPENBLAS_NUM_THREADS: "1"
       OPTIMIZER_NATIVE_CONTRACT_SHA256: "a3bd07fcd36ec43b7efc79927fefb80c7e8fab964bc9c422909331840b4b05d2"
-      OPTIMIZER_INTERFACE_CONTRACT_SHA256: "ea163b4c91ea7e712a320bc4f32ef53ade7c019c6f97f35ee7ccdce615717ff7"
+      OPTIMIZER_INTERFACE_CONTRACT_SHA256: "632862cd3458de81bc2c586c035cc8110372553a5479ae11b4178c7eb7332e65"
       OPTIMIZER_TOOLCHAIN_CONTRACT_SHA256: "e6e971f168fa942f4f32c332ed519b81cace60f66de18abffcc8df43e53e74e7"
     defaults:
       run:
@@ -526,14 +532,37 @@ jobs:
             /reports/public_tensor_optimizer_main3908_v1/
             /.github/workflows/hia-public-optimizer3924-native.yml
       - name: Reapply complete SOURCE before any new compiler or image process
+        env:
+          GH_ACTIVATION_TOKEN: ${{ github.token }}
+          HEPTA_SOURCE_ARTIFACT_ID: ${{ needs.source.outputs.artifact_id }}
+          HEPTA_SOURCE_ARTIFACT_DIGEST: ${{ needs.source.outputs.artifact_digest }}
+          HEPTA_SOURCE_ARTIFACT_URL: ${{ needs.source.outputs.artifact_url }}
+          HEPTA_SOURCE_JOB_RESULT: ${{ needs.source.result }}
+          HEPTA_RECEIPT_JOB_RESULT: ${{ needs.source_receipts.result }}
+          HEPTA_RECEIPT_BLOB: ${{ needs.source_receipts.outputs.receipt_blob }}
+          HEPTA_RECEIPT_BYTES: ${{ needs.source_receipts.outputs.receipt_bytes }}
+          HEPTA_RECEIPT_SHA256: ${{ needs.source_receipts.outputs.receipt_sha256 }}
+          HEPTA_ADMISSION_JOB_RESULT: ${{ needs.source_admission.result }}
+          HEPTA_QUALIFICATION_BLOB: ${{ needs.source_admission.outputs.qualification_blob }}
+          HEPTA_QUALIFICATION_BYTES: ${{ needs.source_admission.outputs.qualification_bytes }}
+          HEPTA_QUALIFICATION_SHA256: ${{ needs.source_admission.outputs.qualification_sha256 }}
         run: |
           set -euo pipefail
+          hepta_optimizer3924_activation_read_token="$GH_ACTIVATION_TOKEN"
+          export -n hepta_optimizer3924_activation_read_token
+          unset GH_ACTIVATION_TOKEN
           python3.12 -I -S -B .optimizer/tests/public_tensor_optimizer_main3908_v1/native_check_source.py \
             --contract-sha256 "$OPTIMIZER_INTERFACE_CONTRACT_SHA256" \
             --output "$RUNNER_TEMP/hia-optimizer3924/source-interface"
           python3.12 -I -S -B .optimizer/tools/current_runtime/main3908_optimizer_native_v1/prepare.py \
             --contract-sha256 "$OPTIMIZER_NATIVE_CONTRACT_SHA256" \
             --output "$RUNNER_TEMP/hia-optimizer3924/source"
+          GH_ACTIVATION_TOKEN="$hepta_optimizer3924_activation_read_token" python3.12 -I -S -B .optimizer/tools/current_runtime/main3908_optimizer_activation_v1/activate.py \
+            --phase consume --contract-sha256 '39f9ceb39e0ec01d4040a79c7f706af4b2e491774c47cd6585ffe321dc0938b7' \
+            --source "$RUNNER_TEMP/hia-optimizer3924/source" \
+            --public-source "$RUNNER_TEMP/hia-optimizer3924/source-interface" \
+            --output "$RUNNER_TEMP/hia-optimizer3924/activation"
+          unset hepta_optimizer3924_activation_read_token
       - name: Build the complete original fixed compiler chain afresh
         run: |
           set -euo pipefail
@@ -826,3 +855,142 @@ jobs:
           if-no-files-found: error
           compression-level: 6
           retention-days: 14
+
+  source_receipts:
+    outputs:
+      receipt_blob: ${{ steps.export.outputs.receipt_blob }}
+      receipt_bytes: ${{ steps.export.outputs.receipt_bytes }}
+      receipt_sha256: ${{ steps.export.outputs.receipt_sha256 }}
+    name: Preserve complete SOURCE reports as immutable blobs
+    needs: source
+    if: ${{ always() && github.repository == 'TrillionniumFoundation/HeptaTorch' && github.ref == 'refs/heads/hia/continuation-20261215' && needs.source.outputs.artifact_id != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Checkout the exact source publication for the transport program
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Execute offline export controls without a Git credential
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' \
+            'c52854790d70e098f06f8a2c4a4209d67e5f3c811dc772b9173ffc84d64254ff' 'tools/ci/source_receipts_v2/export.py' \
+            '3a3145af4130ccd2362aeea631a751a294e6471db8454b6acd1b4adda3263e9d' 'tools/ci/source_receipts_v2/controls.py' \
+            | sha256sum -c -
+          python3.12 -I -S -B tools/ci/source_receipts_v2/controls.py \
+            --exporter-sha256 'c52854790d70e098f06f8a2c4a4209d67e5f3c811dc772b9173ffc84d64254ff' \
+            --output "$RUNNER_TEMP/hepta-source-receipt-controls"
+      - name: Download the one exact source artifact from this repository and run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.source.outputs.artifact_id }}
+          path: ${{ runner.temp }}/hepta-source-receipt-input
+          merge-multiple: true
+      - name: Export every bounded source byte without qualifying or writing refs
+        id: export
+        shell: bash
+        env:
+          GH_RECEIPT_TOKEN: ${{ github.token }}
+          HEPTA_SOURCE_ARTIFACT_ID: ${{ needs.source.outputs.artifact_id }}
+          HEPTA_SOURCE_ARTIFACT_DIGEST: ${{ needs.source.outputs.artifact_digest }}
+          HEPTA_SOURCE_ARTIFACT_URL: ${{ needs.source.outputs.artifact_url }}
+          HEPTA_SOURCE_JOB_RESULT: ${{ needs.source.result }}
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' 'c52854790d70e098f06f8a2c4a4209d67e5f3c811dc772b9173ffc84d64254ff' 'tools/ci/source_receipts_v2/export.py' | sha256sum -c -
+          python3.12 -I -S -B tools/ci/source_receipts_v2/export.py \
+            --kind 'optimizer3924joint' \
+            --input "$RUNNER_TEMP/hepta-source-receipt-input" \
+            --output "$RUNNER_TEMP/hepta-source-receipt-output"
+          env -u GH_RECEIPT_TOKEN python3.12 -I -S -B tools/current_runtime/main3908_optimizer_activation_v1/activate.py \
+            --phase receipt-output --contract-sha256 '39f9ceb39e0ec01d4040a79c7f706af4b2e491774c47cd6585ffe321dc0938b7' \
+            --receipt "$RUNNER_TEMP/hepta-source-receipt-output" \
+            --output "$RUNNER_TEMP/hepta-source-receipt-handoff"
+      - name: Preserve all offline controls and complete exporter IO and terminal evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: optimizer3924joint-source-receipt-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hepta-source-receipt-controls
+            ${{ runner.temp }}/hepta-source-receipt-output
+            ${{ runner.temp }}/hepta-source-receipt-handoff
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
+
+  source_admission:
+    name: Admit complete own3924 SOURCE from this run
+    needs: [source, source_receipts]
+    if: ${{ github.repository == 'TrillionniumFoundation/HeptaTorch' && github.ref == 'refs/heads/hia/continuation-20261215' && needs.source.result == 'success' && needs.source_receipts.result == 'success' && needs.source_receipts.outputs.receipt_blob != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      qualification_blob: ${{ steps.admit.outputs.qualification_blob }}
+      qualification_bytes: ${{ steps.admit.outputs.qualification_bytes }}
+      qualification_sha256: ${{ steps.admit.outputs.qualification_sha256 }}
+    steps:
+      - name: Checkout the exact activation and complete original SOURCE
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Execute explicit NON_NATIVE activation and reference-census controls without a credential
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' \
+            '87518106ecb416cc294b78841cd4f56b7f16ca1d7245f12fee9adb53cf9bedfc' 'tools/current_runtime/main3908_optimizer_activation_v1/common.py' \
+            '6672592b7a3c61b229802baf42e4dc508582bcd0ace2725a13ff8158d119e761' 'tools/current_runtime/main3908_optimizer_activation_v1/reports.py' \
+            'ddfa111bc1b8d197987615a7258c908fc3acece833bb0b475cf9f09191644ec0' 'tools/current_runtime/main3908_optimizer_activation_v1/activate.py' \
+            '7e32c7862bf4b0f80713bbf1f116c549f4efc404c27e0c3493e8636dcaec0e38' 'tools/current_runtime/main3908_optimizer_activation_v1/controls.py' \
+            '39f9ceb39e0ec01d4040a79c7f706af4b2e491774c47cd6585ffe321dc0938b7' 'tools/current_runtime/main3908_optimizer_activation_v1/contract.json' \
+            | sha256sum -c -
+          python3.12 -I -S -B tools/current_runtime/main3908_optimizer_activation_v1/controls.py \
+            --contract-sha256 '39f9ceb39e0ec01d4040a79c7f706af4b2e491774c47cd6585ffe321dc0938b7' \
+            --output "$RUNNER_TEMP/optimizer3924-activation-controls"
+      - name: Download the one SOURCE artifact admitted by exact original output
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.source.outputs.artifact_id }}
+          path: ${{ runner.temp }}/optimizer3924-activation-input
+          merge-multiple: true
+      - name: Bind complete same-run SOURCE reports and publish immutable qualification
+        id: admit
+        shell: bash
+        env:
+          GH_ACTIVATION_TOKEN: ${{ github.token }}
+          HEPTA_SOURCE_ARTIFACT_ID: ${{ needs.source.outputs.artifact_id }}
+          HEPTA_SOURCE_ARTIFACT_DIGEST: ${{ needs.source.outputs.artifact_digest }}
+          HEPTA_SOURCE_ARTIFACT_URL: ${{ needs.source.outputs.artifact_url }}
+          HEPTA_SOURCE_JOB_RESULT: ${{ needs.source.result }}
+          HEPTA_RECEIPT_JOB_RESULT: ${{ needs.source_receipts.result }}
+          HEPTA_RECEIPT_BLOB: ${{ needs.source_receipts.outputs.receipt_blob }}
+          HEPTA_RECEIPT_BYTES: ${{ needs.source_receipts.outputs.receipt_bytes }}
+          HEPTA_RECEIPT_SHA256: ${{ needs.source_receipts.outputs.receipt_sha256 }}
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/main3908_optimizer_activation_v1/activate.py \
+            --phase admit --contract-sha256 '39f9ceb39e0ec01d4040a79c7f706af4b2e491774c47cd6585ffe321dc0938b7' \
+            --input "$RUNNER_TEMP/optimizer3924-activation-input" \
+            --output "$RUNNER_TEMP/optimizer3924-source-admission"
+      - name: Preserve complete activation controls metadata and SOURCE admission including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: optimizer3924-source-admission-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/optimizer3924-activation-controls
+            ${{ runner.temp }}/optimizer3924-source-admission
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
