@@ -157,8 +157,6 @@ class Module:
             raise KeyError(f"attribute {name!r} already exists")
         registry[name] = module
 
-    register_module = add_module
-
     def __getattr__(self, name):
         for registry_name in ("_parameters", "_buffers", "_modules"):
             registry = self.__dict__.get(registry_name, {})
@@ -282,6 +280,31 @@ class Module:
     def buffers(self, recurse=True):
         for _, buffer in self.named_buffers(recurse=recurse):
             yield buffer
+
+    def register_module(self, name, module):
+        self.add_module(name, module)
+
+    def _get_name(self):
+        return self.__class__.__name__
+
+    def set_submodule(self, target, module, strict=False):
+        if target == '':
+            raise ValueError('Cannot set the submodule without a target name!')
+        atoms = target.split('.')
+        if not isinstance(module, Module):
+            raise ValueError('`' + 'module' + f'` is not an nn.Module, found {type(module)}')
+        if len(atoms) == 1:
+            parent = self
+        else:
+            parent_key = '.'.join(atoms[:-1])
+            parent = self.get_submodule(parent_key)
+        if strict and (not hasattr(parent, atoms[-1])):
+            raise AttributeError(parent._get_name() + ' has no attribute `' + atoms[-1] + '`')
+        if hasattr(parent, atoms[-1]):
+            mod = getattr(parent, atoms[-1])
+            if not isinstance(mod, Module):
+                raise AttributeError('`' + atoms[-1] + '` is not an nn.Module')
+        setattr(parent, atoms[-1], module)
 
     def get_submodule(self, target):
         _prefix(target)

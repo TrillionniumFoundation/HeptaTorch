@@ -1,5 +1,9 @@
 # Current HIA implementation and remaining contracts
 
+## Nested module replacement and registration dispatch
+
+`Module.set_submodule` now supports nested replacement and optional creation under an existing parent, including strict existence checks. `register_module` now calls the instance's `add_module`, preserving subclass registration overrides, and `_get_name` exposes the class name. The [source-matched addition](../tools/current_runtime/module_target_api_v1/README.md) includes the full fixed upstream source, exact before/after binding and observed API smoke results. All existing method bodies, other class-body nodes and the other ten binding modules remain unchanged; numerical execution continues through HIA.
+
 ## Complex reshape and native shape modules
 
 Ordinary no-AD C64/C128 `reshape` now copies both raw component lanes when a view cannot represent the requested shape. The public `Tensor.unflatten`, `nn.Flatten` and `nn.Unflatten` bindings pass **113 fixed shape/API cases**, with **14 additional byte, alias, lifetime and rollback controls** on the same `ba739c95` image. ROOT independently reconstructed all 183 Git files, restored 4,095 complete originals, verified the source inverses and all 66 cold products, and replayed **480 sessions / 9,904 frames**, including the original failed populations. The native delta changes two bodies and adds one helper; 29 unit objects and all 14 limits remain exact. [Complete implementation and replay](../tools/current_runtime/complex_reshape_v1/README.md) and [ROOT verification](../tools/current_runtime/complex_reshape_v1.git-replay.json) preserve the earlier recorder failure and the explicitly unavailable older 14-case records. Complex AD and the complete subsystem contracts remain open.
