@@ -91,3 +91,12 @@ def detach(input):
 def numel(input):
     """Read the logical element count from native Tensor metadata."""
     return _input(input, "numel").numel()
+
+
+def linear(input, weight, bias=None):
+    """Execute the existing native affine linear command in the input session."""
+    tensor = _input(input, "linear")
+    _input(weight, "linear weight")
+    if bias is not None:
+        _input(bias, "linear bias")
+    return tensor._session.linear(tensor, weight, bias)

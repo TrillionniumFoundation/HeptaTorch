@@ -8,12 +8,19 @@ from collections import OrderedDict
 from collections.abc import Iterable, Mapping, MutableMapping
 from typing import Any
 import operator
+import math
+import os
+import struct
+import sys
+import warnings
 
 from ._native import ProtocolError, reference
-from ._tensor import Tensor, _TOKEN, _flag, float32, float64
+from ._tensor import Tensor, TensorSession, _TOKEN, _flag, float32, float64
+from . import _functional as functional
+sys.modules[__name__ + ".functional"] = functional
 
 __all__ = ["Parameter", "Module", "ModuleList", "ModuleDict", "ParameterList", "ParameterDict", "Sequential", "Identity", "ReLU", "Sigmoid",
-           "Tanh", "MSELoss"]
+           "Tanh", "MSELoss", "Linear", "functional"]
 
 
 class Parameter(Tensor):
@@ -767,6 +774,115 @@ class ParameterDict(Module):
     def __ior__(self, other):
         self.update(other)
         return self
+
+
+def _linear_native_generator(session):
+    """Keep one native default RNG object per explicit TensorSession."""
+    handle = getattr(session, "_nn_default_generator", None)
+    if handle is None:
+        seed = int.from_bytes(os.urandom(8), "little")
+        row = session.native.command(60, seed)
+        handle = row.value
+        if row.payload or not 0 < handle < 1 << 64 or not handle >> 32 \
+                or (handle >> 24) & 255 != 7:
+            raise ProtocolError("native generator creation returned an invalid handle")
+        session._nn_default_generator = handle
+    return handle
+
+
+def _linear_uniform(parameter, lower, upper):
+    session = parameter._session
+    with session._gate:
+        handle = session._handle(parameter)
+        generator = _linear_native_generator(session)
+        lower_word = struct.unpack("<I", struct.pack("<f", lower))[0]
+        upper_word = struct.unpack("<I", struct.pack("<f", upper))[0]
+        row = session.native.command(68, handle, generator, lower_word, upper_word, 1)
+        if row.value != handle or row.payload:
+            raise ProtocolError("native uniform initialization changed the Tensor handle")
+
+
+def _linear_parameter(session, shape):
+    data = session.zeros(shape, dtype=float32)
+    try:
+        return Parameter(data)
+    finally:
+        data.release()
+
+
+class Linear(Module):
+    """F32 affine layer whose initialization, forward, and gradients run in HIA.
+
+    An explicit ``session`` owns the native parameters and default RNG. The
+    initial implementation supports the existing CPU/F32 linear domain;
+    extending the native F64 path is a separate runtime change.
+    """
+
+    __constants__ = ["in_features", "out_features"]
+
+    def __init__(self, in_features, out_features, bias=True, device=None,
+                 dtype=None, *, session):
+        super().__init__()
+        self.in_features = in_features
+        self.out_features = out_features
+        if not isinstance(session, TensorSession):
+            raise TypeError("Linear requires an explicit TensorSession")
+        if device not in (None, "cpu"):
+            raise ValueError("this native Linear implementation exposes CPU parameters")
+        if dtype not in (None, float32):
+            raise NotImplementedError("native Linear initialization currently supports float32")
+        dimensions = (operator.index(out_features), operator.index(in_features))
+        if min(dimensions) < 0:
+            raise RuntimeError("Linear cannot create a Tensor with a negative dimension")
+        if max(dimensions) > 262144 or math.prod(dimensions) > 1000000:
+            raise ValueError("Linear parameters exceed the native uniform initialization bound")
+        self._linear_session = session
+        created = []
+        try:
+            weight = _linear_parameter(session, dimensions)
+            created.append(weight)
+            self.weight = weight
+            if bias:
+                bias_parameter = _linear_parameter(session, (dimensions[0],))
+                created.append(bias_parameter)
+                self.bias = bias_parameter
+            else:
+                self.register_parameter("bias", None)
+            self.reset_parameters()
+        except BaseException:
+            for parameter in reversed(created):
+                if not parameter._released and not session.closed:
+                    parameter.release()
+            raise
+
+    def reset_parameters(self):
+        weight = self.weight
+        shape = weight.shape
+        if 0 in shape:
+            warnings.warn("Initializing zero-element tensors is a no-op", stacklevel=2)
+        else:
+            if len(shape) < 2:
+                raise ValueError("Fan in and fan out can not be computed for tensor with fewer than 2 dimensions")
+            fan_in = shape[1] * math.prod(shape[2:])
+            slope = math.sqrt(5)
+            gain = math.sqrt(2.0 / (1 + slope ** 2))
+            bound = math.sqrt(3.0) * (gain / math.sqrt(fan_in))
+            _linear_uniform(weight, -bound, bound)
+        if self.bias is not None:
+            if len(shape) < 2:
+                raise ValueError("Fan in and fan out can not be computed for tensor with fewer than 2 dimensions")
+            fan_in = shape[1] * math.prod(shape[2:])
+            bound = 1 / math.sqrt(fan_in) if fan_in > 0 else 0
+            _linear_uniform(self.bias, -bound, bound)
+
+    def forward(self, input):
+        return functional.linear(input, self.weight, self.bias)
+
+    def extra_repr(self):
+        return f"in_features={self.in_features}, out_features={self.out_features}, bias={self.bias is not None}"
+
+    def __repr__(self):
+        return _parameter_container_repr(self)
 
 
 class Sequential(Module):
