@@ -825,15 +825,16 @@ def _linear_uniform(parameter, lower, upper):
     with session._gate:
         handle = session._handle(parameter)
         generator = _linear_native_generator(session)
-        lower_word = struct.unpack("<I", struct.pack("<f", lower))[0]
-        upper_word = struct.unpack("<I", struct.pack("<f", upper))[0]
+        word_format, value_format = ("<Q", "<d") if parameter.dtype == float64 else ("<I", "<f")
+        lower_word = struct.unpack(word_format, struct.pack(value_format, lower))[0]
+        upper_word = struct.unpack(word_format, struct.pack(value_format, upper))[0]
         row = session.native.command(68, handle, generator, lower_word, upper_word, 1)
         if row.value != handle or row.payload:
             raise ProtocolError("native uniform initialization changed the Tensor handle")
 
 
-def _linear_parameter(session, shape):
-    data = session.zeros(shape, dtype=float32)
+def _linear_parameter(session, shape, dtype):
+    data = session.zeros(shape, dtype=dtype)
     try:
         return Parameter(data)
     finally:
@@ -841,11 +842,10 @@ def _linear_parameter(session, shape):
 
 
 class Linear(Module):
-    """F32 affine layer whose initialization, forward, and gradients run in HIA.
+    """F32/F64 affine layer using native initialization, forward, and gradients.
 
-    An explicit ``session`` owns the native parameters and default RNG. The
-    initial implementation supports the existing CPU/F32 linear domain;
-    extending the native F64 path is a separate runtime change.
+    An explicit ``session`` owns the native parameters and default RNG.
+    Runtime limits and supported graph domains are checked by HIA.
     """
 
     __constants__ = ["in_features", "out_features"]
@@ -859,8 +859,9 @@ class Linear(Module):
             raise TypeError("Linear requires an explicit TensorSession")
         if device not in (None, "cpu"):
             raise ValueError("this native Linear implementation exposes CPU parameters")
-        if dtype not in (None, float32):
-            raise NotImplementedError("native Linear initialization currently supports float32")
+        if dtype not in (None, float32, float64):
+            raise NotImplementedError("native Linear initialization supports float32 and float64")
+        dtype = float32 if dtype is None else dtype
         dimensions = (operator.index(out_features), operator.index(in_features))
         if min(dimensions) < 0:
             raise RuntimeError("Linear cannot create a Tensor with a negative dimension")
@@ -869,11 +870,11 @@ class Linear(Module):
         self._linear_session = session
         created = []
         try:
-            weight = _linear_parameter(session, dimensions)
+            weight = _linear_parameter(session, dimensions, dtype)
             created.append(weight)
             self.weight = weight
             if bias:
-                bias_parameter = _linear_parameter(session, (dimensions[0],))
+                bias_parameter = _linear_parameter(session, (dimensions[0],), dtype)
                 created.append(bias_parameter)
                 self.bias = bias_parameter
             else:

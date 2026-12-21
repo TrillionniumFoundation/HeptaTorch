@@ -1,0 +1,119 @@
+fn f64linear_weight_transpose_v1(s:mutbuf,source:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64)
+  admitted:u64 = call(s,source) {"function":"rankn_views_admit"}
+  one:u64 = const() {"value":1}
+  source_valid:bool = compare.eq(admitted,one)
+  branch source_valid geometry(s,source) failed()
+block geometry(gs:mutbuf,gn:u64)
+  gp:u64 = call(gs,gn) {"function":"dptr"}
+  gr:u64 = call(gs,gp) {"function":"getw"}
+  goff:u64 = const() {"value":576}
+  ga:u64 = int.add.wrap(gp,goff)
+  gd:u64 = call(gs,ga) {"function":"getw"}
+  gtwo:u64 = const() {"value":2}
+  gfour:u64 = const() {"value":4}
+  grank:bool = compare.eq(gr,gtwo)
+  gdtype:bool = compare.eq(gd,gfour)
+  gok:bool = bool.and(grank,gdtype)
+  branch gok allocate(gs,gn) unsupported(gs)
+block allocate(als:mutbuf,aln:u64)
+  albytes:u64 = const() {"value":96}
+  algeometry:u64 = call(als,albytes) {"function":"alloc"}
+  alhold_field:u64 = const() {"value":80}
+  alhold:u64 = call(als,alhold_field) {"function":"getw"}
+  alzero:u64 = const() {"value":0}
+  alerror:u64 = call(als,alzero) {"function":"getw"}
+  alok:bool = compare.eq(alerror,alzero)
+  branch alok fill(als,aln,algeometry,alhold) failed()
+block fill(fis:mutbuf,fin:u64,fig:u64,fih:u64)
+  fishape:u64 = call(fis,fin) {"function":"rankn_shape_base"}
+  fistrides:u64 = call(fis,fin) {"function":"rankn_stride_base"}
+  fieight:u64 = const() {"value":8}
+  fishape1:u64 = int.add.wrap(fishape,fieight)
+  fistride1:u64 = int.add.wrap(fistrides,fieight)
+  fdim0:u64 = call(fis,fishape) {"function":"getw"}
+  fdim1:u64 = call(fis,fishape1) {"function":"getw"}
+  fstride0:u64 = call(fis,fistrides) {"function":"getw"}
+  fstride1:u64 = call(fis,fistride1) {"function":"getw"}
+  fi64:u64 = const() {"value":64}
+  fi72:u64 = const() {"value":72}
+  fi80:u64 = const() {"value":80}
+  fi88:u64 = const() {"value":88}
+  fout0:u64 = int.add.wrap(fig,fi64)
+  fout1:u64 = int.add.wrap(fig,fi72)
+  fout2:u64 = int.add.wrap(fig,fi80)
+  fout3:u64 = int.add.wrap(fig,fi88)
+  fwrite0:u64 = call(fis,fout0,fdim1) {"function":"putw"}
+  fwrite1:u64 = call(fis,fout1,fdim0) {"function":"putw"}
+  fwrite2:u64 = call(fis,fout2,fstride1) {"function":"putw"}
+  fwrite3:u64 = call(fis,fout3,fstride0) {"function":"putw"}
+  fizero:u64 = const() {"value":0}
+  fierror:u64 = call(fis,fizero) {"function":"getw"}
+  fiok:bool = compare.eq(fierror,fizero)
+  fitwo:u64 = const() {"value":2}
+  branch fiok descriptor(fis,fin,fitwo,fig,fih) failed()
+block unsupported(us:mutbuf)
+  ucode:u64 = const() {"value":7}
+  uresult:u64 = call(us,ucode) {"function":"terror"}
+  ret(uresult)
+block descriptor(de_s:mutbuf,de_source:u64,de_rank:u64,de_geometry:u64,de_hold:u64)
+  source_pointer:u64 = call(de_s,de_source) {"function":"dptr"}
+  dtype_field:u64 = const() {"value":576}
+  dtype_at:u64 = int.add.wrap(source_pointer,dtype_field)
+  dtype:u64 = call(de_s,dtype_at) {"function":"getw"}
+  width:u64 = call(dtype) {"function":"dtype_width"}
+  count_field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(source_pointer,count_field)
+  count:u64 = call(de_s,count_at) {"function":"getw"}
+  storage_field:u64 = const() {"value":216}
+  storage_at:u64 = int.add.wrap(source_pointer,storage_field)
+  storage_handle:u64 = call(de_s,storage_at) {"function":"getw"}
+  storage_row:u64 = call(de_s,storage_handle) {"function":"so_storage_live"}
+  length_field:u64 = const() {"value":24}
+  length_at:u64 = int.add.wrap(storage_row,length_field)
+  storage_bytes:u64 = call(de_s,length_at) {"function":"so_uget"}
+  storage_elements:u64 = int.div.checked(storage_bytes,width)
+  offset_field:u64 = const() {"value":232}
+  offset_at:u64 = int.add.wrap(source_pointer,offset_field)
+  offset_bytes:u64 = call(de_s,offset_at) {"function":"getw"}
+  offset:u64 = int.div.checked(offset_bytes,width)
+  output:u64 = call(de_s,dtype,de_rank,count,storage_elements,offset,de_geometry,de_hold,de_source) {"function":"rankn_make_descriptor"}
+  de_zero:u64 = const() {"value":0}
+  created:bool = compare.ne(output,de_zero)
+  branch created edge_select(de_s,de_source,output) failed()
+block edge_select(es:mutbuf,en:u64,eo:u64)
+  edge_source:u64 = call(es,en) {"function":"f64permview_source_v1"}
+  edge_one:u64 = const() {"value":1}
+  edge_tracked:bool = compare.eq(edge_source,edge_one)
+  branch edge_tracked edge_record(es,en,eo) retain(es,en,eo)
+block edge_record(ers:mutbuf,ern:u64,ero:u64)
+  edge_p:u64 = call(ers,ero) {"function":"dptr"}
+  edge_req_off:u64 = const() {"value":32}
+  edge_req_at:u64 = int.add.wrap(edge_p,edge_req_off)
+  edge_req:u64 = const() {"value":1}
+  edge_set:u64 = call(ers,edge_req_at,edge_req) {"function":"putw"}
+  edge_kind:u64 = const() {"value":44}
+  edge_zero:u64 = const() {"value":0}
+  edge_recorded:u64 = call(ers,ero,edge_kind,ern,edge_zero) {"function":"record"}
+  edge_ok:bool = compare.ne(edge_recorded,edge_zero)
+  branch edge_ok retain(ers,ern,ero) failed()
+block retain(re_s:mutbuf,re_source:u64,re_output:u64)
+  retained:u64 = call(re_s,re_output,re_source) {"function":"to_view_root_retain"}
+  re_one:u64 = const() {"value":1}
+  has_base:bool = compare.eq(retained,re_one)
+  branch has_base validate(re_s,re_output) failed()
+block validate(va_s:mutbuf,va_output:u64)
+  valid:u64 = call(va_s,va_output) {"function":"rankn_descriptor_valid"}
+  va_one:u64 = const() {"value":1}
+  well_formed:bool = compare.eq(valid,va_one)
+  branch well_formed done(va_output) invariant(va_s)
+block invariant(in_s:mutbuf)
+  invariant_error:u64 = const() {"value":9}
+  set_error:u64 = call(in_s,invariant_error) {"function":"terror"}
+  ret(set_error)
+block done(done_output:u64)
+  ret(done_output)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

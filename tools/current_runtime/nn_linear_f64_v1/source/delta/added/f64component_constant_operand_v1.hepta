@@ -1,0 +1,49 @@
+fn f64component_constant_operand_v1(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  zero:u64 = const() {"value":0}
+  next_offset:u64 = const() {"value":8}
+  next_node:u64 = call(s,next_offset) {"function":"getw"}
+  node_limit:u64 = const() {"value":65536}
+  bounded_owner:bool = compare.le(next_node,node_limit)
+  positive:bool = compare.gt(node,zero)
+  below_next:bool = compare.lt(node,next_node)
+  pair:bool = bool.and(positive,below_next)
+  bounded:bool = bool.and(pair,bounded_owner)
+  branch bounded fields(s,node) no()
+block fields(fs:mutbuf,fn:u64)
+  fp:u64 = call(fs,fn) {"function":"dptr"}
+  dtype_offset:u64 = const() {"value":576}
+  dtype_at:u64 = int.add.wrap(fp,dtype_offset)
+  dtype:u64 = call(fs,dtype_at) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  f64:bool = compare.eq(dtype,four)
+  tag_offset:u64 = const() {"value":664}
+  tag_at:u64 = int.add.wrap(fp,tag_offset)
+  tag:u64 = call(fs,tag_at) {"function":"getw"}
+  five:u64 = const() {"value":5}
+  component:bool = compare.eq(tag,five)
+  requires_offset:u64 = const() {"value":32}
+  requires_at:u64 = int.add.wrap(fp,requires_offset)
+  requires:u64 = call(fs,requires_at) {"function":"getw"}
+  fz:u64 = const() {"value":0}
+  inactive:bool = compare.eq(requires,fz)
+  kind_offset:u64 = const() {"value":40}
+  kind_at:u64 = int.add.wrap(fp,kind_offset)
+  kind:u64 = call(fs,kind_at) {"function":"getw"}
+  ordinary:bool = compare.eq(kind,fz)
+  root_offset:u64 = const() {"value":64}
+  root_at:u64 = int.add.wrap(fp,root_offset)
+  root:u64 = call(fs,root_at) {"function":"getw"}
+  self:bool = compare.eq(root,fn)
+  first:bool = bool.and(f64,component)
+  second:bool = bool.and(first,inactive)
+  third:bool = bool.and(second,ordinary)
+  selected:bool = bool.and(third,self)
+  branch selected complete(fs,fn) no()
+block complete(cs:mutbuf,cn:u64)
+  valid:u64 = call(cs,cn) {"function":"complex_component_valid_v1"}
+  ret(valid)
+block no()
+  rejected:u64 = const() {"value":0}
+  ret(rejected)
+end
