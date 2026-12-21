@@ -1,0 +1,84 @@
+fn complex_shape_clone_contiguous_v1(n_s:mutbuf,n_parent:u64) -> (u64) effects(read,write,trap) entry(dispatch)
+block dispatch(n_s:mutbuf,n_parent:u64)
+  n_dtype:u64 = call(n_s,n_parent) {"function":"tensor_dtype"}
+  n_seven:u64 = const() {"value":7}
+  n_eight:u64 = const() {"value":8}
+  n_c64:bool = compare.eq(n_dtype,n_seven)
+  n_c128:bool = compare.eq(n_dtype,n_eight)
+  n_selected:bool = bool.or(n_c64,n_c128)
+  branch n_selected validate(n_s,n_parent,n_dtype) previous(n_s,n_parent)
+block previous(p_s:mutbuf,p_parent:u64)
+  p_result:u64 = call(p_s,p_parent) {"function":"shape_clone_contiguous"}
+  ret(p_result)
+block validate(v_s:mutbuf,v_parent:u64,v_dtype:u64)
+  v_valid:u64 = call(v_s,v_parent) {"function":"complex_same_dtype_view_state_v1"}
+  v_one:u64 = const() {"value":1}
+  v_ok:bool = compare.eq(v_valid,v_one)
+  branch v_ok clean(v_s,v_parent,v_dtype) invalid(v_s)
+block clean(c_s:mutbuf,c_parent:u64,c_dtype:u64)
+  c_zero:u64 = const() {"value":0}
+  c_status:u64 = call(c_s,c_zero) {"function":"getw"}
+  c_ok:bool = compare.eq(c_status,c_zero)
+  branch c_ok allocate(c_s,c_parent,c_dtype) failed()
+block allocate(a_s:mutbuf,a_parent:u64,a_dtype:u64)
+  a_descriptor:u64 = call(a_s,a_parent) {"function":"dptr"}
+  a_rank:u64 = call(a_s,a_descriptor) {"function":"getw"}
+  a_shape_offset:u64 = const() {"value":96}
+  a_shape:u64 = int.add.wrap(a_descriptor,a_shape_offset)
+  a_zero:u64 = const() {"value":0}
+  a_one:u64 = const() {"value":1}
+  a_output:u64 = call(a_s,a_rank,a_shape,a_zero,a_one,a_dtype) {"function":"typed_descriptor"}
+  a_present:bool = compare.ne(a_output,a_zero)
+  branch a_present prepare(a_s,a_parent,a_dtype,a_descriptor,a_output) failed()
+block prepare(q_s:mutbuf,q_parent:u64,q_dtype:u64,q_descriptor:u64,q_output:u64)
+  q_count_offset:u64 = const() {"value":8}
+  q_count_at:u64 = int.add.wrap(q_descriptor,q_count_offset)
+  q_count:u64 = call(q_s,q_count_at) {"function":"getw"}
+  q_seven:u64 = const() {"value":7}
+  q_is_c64:bool = compare.eq(q_dtype,q_seven)
+  q_four:u64 = const() {"value":4}
+  q_eight:u64 = const() {"value":8}
+  q_lane_width:u64 = select(q_is_c64,q_four,q_eight)
+  q_zero:u64 = const() {"value":0}
+  jump loop(q_s,q_parent,q_output,q_count,q_lane_width,q_zero)
+block loop(l_s:mutbuf,l_parent:u64,l_output:u64,l_count:u64,l_lane_width:u64,l_index:u64)
+  l_more:bool = compare.lt(l_index,l_count)
+  branch l_more source_address(l_s,l_parent,l_output,l_count,l_lane_width,l_index) finish(l_s,l_parent,l_output)
+block source_address(s_s:mutbuf,s_parent:u64,s_output:u64,s_count:u64,s_lane_width:u64,s_index:u64)
+  s_address:u64 = call(s_s,s_parent,s_index) {"function":"complex_element_address_v1"}
+  s_zero:u64 = const() {"value":0}
+  s_present:bool = compare.ne(s_address,s_zero)
+  branch s_present target_address(s_s,s_parent,s_output,s_count,s_lane_width,s_index,s_address) failed()
+block target_address(t_s:mutbuf,t_parent:u64,t_output:u64,t_count:u64,t_lane_width:u64,t_index:u64,t_source:u64)
+  t_address:u64 = call(t_s,t_output,t_index) {"function":"complex_element_address_v1"}
+  t_zero:u64 = const() {"value":0}
+  t_present:bool = compare.ne(t_address,t_zero)
+  branch t_present copy(t_s,t_parent,t_output,t_count,t_lane_width,t_index,t_source,t_address) failed()
+block copy(k_s:mutbuf,k_parent:u64,k_output:u64,k_count:u64,k_lane_width:u64,k_index:u64,k_source:u64,k_target:u64)
+  k_source_imag:u64 = int.add.wrap(k_source,k_lane_width)
+  k_target_imag:u64 = int.add.wrap(k_target,k_lane_width)
+  k_real:u64 = call(k_s,k_source,k_lane_width) {"function":"typed_load"}
+  k_imag:u64 = call(k_s,k_source_imag,k_lane_width) {"function":"typed_load"}
+  k_real_stored:u64 = call(k_s,k_target,k_lane_width,k_real) {"function":"typed_store"}
+  k_imag_stored:u64 = call(k_s,k_target_imag,k_lane_width,k_imag) {"function":"typed_store"}
+  k_zero:u64 = const() {"value":0}
+  k_status:u64 = call(k_s,k_zero) {"function":"getw"}
+  k_clean:bool = compare.eq(k_status,k_zero)
+  branch k_clean advance(k_s,k_parent,k_output,k_count,k_lane_width,k_index) failed()
+block advance(i_s:mutbuf,i_parent:u64,i_output:u64,i_count:u64,i_lane_width:u64,i_index:u64)
+  i_one:u64 = const() {"value":1}
+  i_next:u64 = int.add.wrap(i_index,i_one)
+  jump loop(i_s,i_parent,i_output,i_count,i_lane_width,i_next)
+block finish(f_s:mutbuf,f_parent:u64,f_output:u64)
+  f_clone:u64 = const() {"value":17}
+  f_zero:u64 = const() {"value":0}
+  f_result:u64 = call(f_s,f_output,f_clone,f_parent,f_zero) {"function":"record"}
+  ret(f_result)
+block invalid(e_s:mutbuf)
+  e_seven:u64 = const() {"value":7}
+  e_result:u64 = call(e_s,e_seven) {"function":"terror"}
+  ret(e_result)
+block failed()
+  z_zero:u64 = const() {"value":0}
+  ret(z_zero)
+end
