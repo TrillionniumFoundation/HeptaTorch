@@ -1,0 +1,55 @@
+fn complex_tensor_pair_value_v1(s:mutbuf,node:u64,index:u64,width:u64,part:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,index:u64,width:u64,part:u64)
+  v1:u64 = call(s,node) {"function":"tensor_dtype"}
+  v2:u64 = const() {"value":7}
+  v3:bool = compare.eq(v1,v2)
+  v4:u64 = const() {"value":8}
+  v5:bool = compare.eq(v1,v4)
+  v6:bool = bool.or(v3,v5)
+  branch v6 complex(s,node,index,width,part,v1) real(s,node,index,width,part,v1)
+block complex(complex_s:mutbuf,complex_node:u64,complex_index:u64,complex_width:u64,complex_part:u64,complex_dtype:u64)
+  v7:u64 = call(complex_s,complex_node,complex_index) {"function":"complex_element_address_v1"}
+  v8:u64 = const() {"value":0}
+  v9:bool = compare.ne(v7,v8)
+  branch v9 load_complex(complex_s,complex_node,complex_index,complex_width,complex_part,complex_dtype,v7) zero()
+block load_complex(load_complex_s:mutbuf,load_complex_node:u64,load_complex_index:u64,load_complex_width:u64,load_complex_part:u64,load_complex_dtype:u64,load_complex_address:u64)
+  v10:u64 = const() {"value":7}
+  v11:bool = compare.eq(load_complex_dtype,v10)
+  v12:u64 = const() {"value":4}
+  v13:u64 = const() {"value":8}
+  v14:u64 = select(v11,v12,v13)
+  v15:u64 = int.mul.wrap(load_complex_part,v14)
+  v16:u64 = int.add.wrap(load_complex_address,v15)
+  v17:u64 = call(load_complex_s,v16,v14) {"function":"typed_load"}
+  jump convert(v17,v14,load_complex_width)
+block real(real_s:mutbuf,real_node:u64,real_index:u64,real_width:u64,real_part:u64,real_dtype:u64)
+  v18:u64 = const() {"value":0}
+  v19:bool = compare.ne(real_part,v18)
+  branch v19 zero() load_real(real_s,real_node,real_index,real_width,real_dtype)
+block load_real(load_real_s:mutbuf,load_real_node:u64,load_real_index:u64,load_real_width:u64,load_real_dtype:u64)
+  v20:u64 = const() {"value":0}
+  v21:bool = compare.eq(load_real_dtype,v20)
+  v22:u64 = const() {"value":4}
+  v23:u64 = const() {"value":8}
+  v24:u64 = select(v21,v22,v23)
+  v25:u64 = call(load_real_s,load_real_node,load_real_index) {"function":"tget"}
+  jump convert(v25,v24,load_real_width)
+block convert(convert_raw:u64,convert_source_width:u64,convert_width:u64)
+  v26:bool = compare.eq(convert_source_width,convert_width)
+  branch v26 same(convert_raw) different(convert_raw,convert_width)
+block same(same_raw:u64)
+  ret(same_raw)
+block different(different_raw:u64,different_width:u64)
+  v27:u64 = const() {"value":8}
+  v28:bool = compare.eq(different_width,v27)
+  branch v28 widen(different_raw) narrow(different_raw)
+block widen(widen_raw:u64)
+  v29:u64 = call(widen_raw) {"function":"widen32"}
+  ret(v29)
+block narrow(narrow_raw:u64)
+  v30:u64 = call(narrow_raw) {"function":"wrapped_f64_to_f32"}
+  ret(v30)
+block zero()
+  v31:u64 = const() {"value":0}
+  ret(v31)
+end

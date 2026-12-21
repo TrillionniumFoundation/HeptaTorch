@@ -470,6 +470,8 @@ class Tensor:
             if isinstance(other, Tensor):
                 other_handle = self._session._handle(other)
                 left, right = (other_handle, handle) if reverse else (handle, other_handle)
+                if self.dtype in (complex64, complex128) or other.dtype in (complex64, complex128):
+                    operation += 256
                 return self._session._wrap(self._session.native.command(2, operation, left, right))
             if isinstance(other, numbers.Complex) and not isinstance(other, numbers.Real):
                 meta = self.metadata()

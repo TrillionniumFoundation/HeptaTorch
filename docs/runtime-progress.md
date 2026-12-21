@@ -4,6 +4,7 @@
 
 | Candidate | HIA source | Native image | Current role |
 | --- | --- | --- | --- |
+| Complex Tensor pair arithmetic | 12,050,684 bytes; `39915600f15a22da53554ac003fcef0dd2200e5fa976172ea0dc0d9f4817beaf` | 13,971,456 bytes; `0468134f6a0866760e8a155e1c727b567e9807fc1d0f89a4c00c3acf53f088a0` | 640 numerical + 48 boundary cases PASS; original704 PASS; two same-frame controls PASS; public33 source products/check-only PASS; default unchanged |
 | Dense complex construction and factory frontend | 12,027,038 bytes; `902d0b4aad6db4500b1e6f0d72de63f4b2d1bab433a1a51f0993b91465572d65` | 13,950,976 bytes; `ff86bbe333432d374c66caf54db42d7d85a9a8f0e4a91e40d179979ffec8636d` | Constructor 75/fixed Torch 55 PASS; IEEE640+64 PASS separately with both old/new bindings; factory44 PASS; independent reconstruction and identical cold image PASS; default unchanged |
 | IEEE complex-scalar operation order | 12,027,695 bytes; `dfa963f4196171850ac710d23aa2652106493438875275e83ebffb610db966c6` | 13,950,976 bytes; `4f7f605fa9299400c97b58803b7b21d1e29ac0c8ebcd289ed630f434bec2b1e0` | One-command public reconstruction: eight stages, 32 actual tools,native640 PASS;31 identical objects and66 checked products; additional64/143/322/24 retain separate execution records |
 | 3951 combined clone/Version-dirty F64 candidate | 13,023,463 bytes; `7076f5fee64719658bf2f2f39ced8962a4fa249bb5e3a37ae01165e5500af235` | 13,795,328 bytes; `866b2872d65d328d915a7991456d3b215d32d4651426f5b37ac408d9b5564cac` | Public entry PASS: seven source stages, two fresh 31-unit builds and 535 cases; all 4,992 originals verified. Separate original-format cold pair, 66 products, canonical800 inverse and 393 inputs PASS; original35 remains open |
@@ -23,6 +24,15 @@
 | 3815 | 12,485,885 bytes; `0a950cd8417319322cf736180b8811cebb04004469d59160d104caf4f34f01e1` | 13,225,984 bytes; `837200aed19f567a2cf0c782589f0e60fca06c13dde6197ea530e25e64123a4f` | 3811 plus the qualified F64 leaf-view metadata/lifetime delta |
 | 3825 / HTOPT067 | 12,532,492 bytes; `bd87beab1f2916bdd0335d06a451a36e07f33560ed5f1f0c434a605349a21406` | 13,320,192 bytes; `0999296c7173ca5fe216fa0a871fd975c0b8219a44b81a449292ba1b4975a9fd` | 3811 plus actual floating-point step-word bias correction and preserved older protocols |
 | 3822 | 12,496,776 bytes; `8299b017cee0cb67efb698e876da99ef4e6e5a12b27e20f73186f188dee9944a` | 13,234,176 bytes; `de2443f987bbcd2db644d194ba63c85611e548833246c952b1bf0a74973c4d4e` | 3815 plus genuine F64 leaf-view AD admission and corrected public audit |
+
+### Complex Tensor pairs and compiler headroom
+
+The [source package](../tools/current_runtime/complex_tensor_pair_source_v1/) reconstructs the exact final source and all 31 units, with two complete old-body changes, four added helpers and 3,768 unchanged old bodies. The [headroom package](../tools/current_runtime/whole_function_headroom_v1/) preserves the 129-function partition. The final cold build uses the unchanged original compiler, linker, inspector and 14 limits, with 31,728 external calls.
+
+The frozen 640 numerical and 48 boundary cases all pass on the 046813 image: 14,816 components (14,723 exact), 30,720 metadata comparisons and 33,060 fully verified native frames. All 688 processes exit cleanly. The same image passes the original 640+32+32 scalar cases and two same-frame operand-reference controls. The initial eleven division failures and eight rank failures remain available with their original source identities; no fixture, reference or tolerance was changed.
+
+The public entry independently reconstructs 33 source/manifest products and executes the original builder's check-only phase. The recorded cold native build is a separate execution. This bounded CPU, no-AD, rank-0..4 implementation retains the nonempty 256-element limit and supports the existing admitted logical strided inputs. All complete subsystem gates and default promotion remain HOLD.
+
 
 These candidates build through 31 units. The historical retain800 records compare 66 source/native products per independent build; the integrated public entries compare 34 native products and check the complete source stages separately. The native image budget remains 16 MiB. The 3815 source changes three existing function bodies and adds four functions; the other 3,808 parent bodies remain byte-identical. Its projection and partition preserve all complete reachable function bodies and the original unit limits.
 

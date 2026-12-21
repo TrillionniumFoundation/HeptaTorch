@@ -4,6 +4,20 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
+The [complex Tensor pair successor](tools/current_runtime/complex_tensor_pair_source_v1/) implements native add, subtract, multiply and true division for F32/F64/C64/C128 Tensor operands when at least one operand is complex. The admitted domain is CPU, no autograd tracking, ranks 0 through 4, right-aligned broadcasting, and at most 256 nonempty output elements; empty results retain their existing geometry rules. Python selects kinds 257 through 260 only for complex Tensor pairs, preserving the old real Tensor ABI.
+
+Its HIA source is **12,050,684 bytes**, SHA256 `39915600f15a22da53554ac003fcef0dd2200e5fa976172ea0dc0d9f4817beaf`; the separately compiled executable is **13,971,456 bytes**, SHA256 `0468134f6a0866760e8a155e1c727b567e9807fc1d0f89a4c00c3acf53f088a0`.
+
+| Actual result on this successor | Result |
+| --- | --- |
+| Frozen Tensor-pair numerical matrix | 640/640; 14,816 components, 14,723 exact words; original four-ULP and signed-zero policy |
+| Boundary and refusal matrix | 48/48; all 688 sessions cleanly exit, with 33,060 fully checked frames |
+| Original scalar regressions | 640 + 32 forward + 32 reverse cases pass on the same executable |
+| Same-frame result references | Both left/right controls pass with 24 complete frames |
+| Public source recovery | All 33 source/manifest products reconstructed; original builder check-only passes |
+
+Finite division reuses the existing HIA fused arithmetic only inside its reviewed finite domain. The rank check now resolves valid same-frame handles before returning the required status 5 for rank greater than 4. The original 629/640 and 40/48 failures remain recorded. The [whole-function headroom package](tools/current_runtime/whole_function_headroom_v1/) preserves the 129-function repartition and all original compiler limits. These bounded results leave the default runtime and all full subsystem gates unchanged.
+
 The [dense complex Tensor constructor](tools/current_runtime/complex_tensor_construction_v1/) adds complex64/complex128 construction at ranks 0 through 4 through the native owner protocol. Python literals, inferred complex64 values, explicit dtypes, from_bytes and zeros/ones/full produce HIA-owned Tensors. One complete HIA function changes: removing two scalar-only rank guards preserves its entire 9,327-byte validation suffix, the other 3,769 bodies and all 14 resource limits.
 
 The construction source is **12,027,038 bytes**, SHA256 `902d0b4aad6db4500b1e6f0d72de63f4b2d1bab433a1a51f0993b91465572d65`; the executable is **13,950,976 bytes**, SHA256 `ff86bbe333432d374c66caf54db42d7d85a9a8f0e4a91e40d179979ffec8636d`.
