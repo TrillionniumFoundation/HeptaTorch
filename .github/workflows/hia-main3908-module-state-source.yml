@@ -31,6 +31,10 @@ concurrency:
 
 jobs:
   source:
+    outputs:
+      artifact_id: ${{ steps.source_receipt_artifact.outputs.artifact-id }}
+      artifact_digest: ${{ steps.source_receipt_artifact.outputs.artifact-digest }}
+      artifact_url: ${{ steps.source_receipt_artifact.outputs.artifact-url }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -210,11 +214,70 @@ jobs:
           cat "$output/workflow.stderr.raw" >&2
           exit "$status"
       - name: Preserve complete source, inverse, controls, reports and original failures
+        id: source_receipt_artifact
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: module-state-complete-source-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/module-state-source
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
+
+  source_receipts:
+    name: Preserve complete SOURCE reports as immutable blobs
+    needs: source
+    if: ${{ always() && needs.source.outputs.artifact_id != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Checkout the exact source publication for the transport program
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Execute offline export controls without a Git credential
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' \
+            '068397c664b652feb0a569f5f8b3a7bb86a4d708f1e2022da61e36a7e3a6eae3' 'tools/ci/source_receipts_v1/export.py' \
+            '3a3145af4130ccd2362aeea631a751a294e6471db8454b6acd1b4adda3263e9d' 'tools/ci/source_receipts_v1/controls.py' \
+            | sha256sum -c -
+          python3.12 -I -S -B tools/ci/source_receipts_v1/controls.py \
+            --exporter-sha256 '068397c664b652feb0a569f5f8b3a7bb86a4d708f1e2022da61e36a7e3a6eae3' \
+            --output "$RUNNER_TEMP/hepta-source-receipt-controls"
+      - name: Download the one exact source artifact from this repository and run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.source.outputs.artifact_id }}
+          path: ${{ runner.temp }}/hepta-source-receipt-input
+          merge-multiple: true
+      - name: Export every bounded source byte without qualifying or writing refs
+        shell: bash
+        env:
+          GH_RECEIPT_TOKEN: ${{ github.token }}
+          HEPTA_SOURCE_ARTIFACT_ID: ${{ needs.source.outputs.artifact_id }}
+          HEPTA_SOURCE_ARTIFACT_DIGEST: ${{ needs.source.outputs.artifact_digest }}
+          HEPTA_SOURCE_ARTIFACT_URL: ${{ needs.source.outputs.artifact_url }}
+          HEPTA_SOURCE_JOB_RESULT: ${{ needs.source.result }}
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' '068397c664b652feb0a569f5f8b3a7bb86a4d708f1e2022da61e36a7e3a6eae3' 'tools/ci/source_receipts_v1/export.py' | sha256sum -c -
+          python3.12 -I -S -B tools/ci/source_receipts_v1/export.py \
+            --kind 'module3919' \
+            --input "$RUNNER_TEMP/hepta-source-receipt-input" \
+            --output "$RUNNER_TEMP/hepta-source-receipt-output"
+      - name: Preserve all offline controls and complete exporter IO and terminal evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: module3919-source-receipt-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hepta-source-receipt-controls
+            ${{ runner.temp }}/hepta-source-receipt-output
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 30
