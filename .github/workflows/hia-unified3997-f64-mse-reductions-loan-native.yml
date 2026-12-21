@@ -443,7 +443,7 @@ jobs:
           test ! -e "$MSE4005_PUBLIC_SCOPE"
           mkdir -p "$MSE4005_PUBLIC_SCOPE"
           sha256sum --check <<'PINS'
-          09100566a85fe4bf2dab9fd9200718e78248559a7ed6d2257985a29cda31f0ad  tools/public_tensor_training4005_workflow_v1/downstream-inputs.json
+          0f174108b06bfaca2d65de2dddf293e64148dfffe67fcd4ea31d832286e5bd82  tools/public_tensor_training4005_workflow_v1/downstream-inputs.json
           890e18940e528a01aa7504b406963373d99a9d4009faecd967535f2cb872f0d9  tools/public_tensor_training3997_workflow_v1/prepare_reference_roots.py
           1838e180e2148faa9aa7c0cfb793e8106cbcb873a2b02b3ce5c8577d0b0e7b92  tools/public_tensor_training3997_workflow_v1/reference_role_controls.py
           PINS
@@ -464,10 +464,10 @@ jobs:
               assert (public/".git/HEAD").read_bytes() == (os.environ["GITHUB_SHA"]+"\n").encode("ascii")
               config_path = active/"tools/public_tensor_training4005_workflow_v1/downstream-inputs.json"
               config_raw = config_path.read_bytes()
-              assert len(config_raw) == 95555 and hashlib.sha256(config_raw).hexdigest() == "09100566a85fe4bf2dab9fd9200718e78248559a7ed6d2257985a29cda31f0ad"
+              assert len(config_raw) == 98395 and hashlib.sha256(config_raw).hexdigest() == "0f174108b06bfaca2d65de2dddf293e64148dfffe67fcd4ea31d832286e5bd82"
               config = json.loads(config_raw)
-              assert config["source_files_count"] == len(config["source_files"]) == 303
-              assert len({pin["path"] for pin in config["source_files"]}) == 303
+              assert config["source_files_count"] == len(config["source_files"]) == 306
+              assert len({pin["path"] for pin in config["source_files"]}) == 306
               for pin in config["source_files"]:
                   path = public/pin["path"]
                   assert path.is_file() and not path.is_symlink()
@@ -873,6 +873,7 @@ jobs:
             --output "$RUNNER_TEMP/hia-public-dtype-frontend/qualification.json"
 
       - name: Install one qualified scalar-broadcast image package after the complete original dtype gate
+        id: public_installation
         shell: bash
         run: |
           set -euo pipefail
@@ -980,6 +981,28 @@ jobs:
             --original19 "$MSE4005_PUBLIC_SCOPE/reductions19" \
             --output "$MSE4005_PUBLIC_SCOPE/scalar61" \
             2>&1 | tee "$MSE4005_PUBLIC_SCOPE/scalar61.console"
+      - name: Observe retained-root Saved behavior independently of population success
+        if: ${{ always() && !cancelled() && steps.public_installation.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE/.frontend"
+          sha256sum --check <<'PINS'
+          a4b986b4690f355b793735e5d0e682c8f79eb60b711c327f52e849e2de9b68b3  tests/public_tensor_mse_scalar_broadcast_cases_v1/retained_root_saved_worker.py
+          80e0d7e6caa032a65a1d8f30433bf68875142bdcf9de125d206fdf183dfcc419  tests/public_tensor_mse_scalar_broadcast_cases_v1/retained_root_saved_run.py
+          9cba766952a8abc241346f0a11b26518685c0bb88e4dfac60c0da897970ba820  tools/public_tensor_mse_scalar_broadcast_cases_v1/retained-root-diagnostic-execution.json
+          PINS
+          python3.12 -I -S -B tests/public_tensor_mse_scalar_broadcast_cases_v1/retained_root_saved_run.py \
+            --contract-sha256 33d68cf6f6232de5d91ed91dece7f47a67659ea047abb037362099db54ea1e06 \
+            --execution-sha256 6d25561571a326ad8a3d9951378d88a7444f252cac71911959a7bab2faa79ddb \
+            --diagnostic-sha256 9cba766952a8abc241346f0a11b26518685c0bb88e4dfac60c0da897970ba820 \
+            --installation "$MSE4005_PUBLIC_SCOPE/installation/installation.json" \
+            --build "$MSE4005_SCOPE/native" \
+            --dtype-runtime "$MSE4005_DTYPE_RUNTIME" \
+            --repository "$GITHUB_WORKSPACE/.native-active" \
+            --reference-python "$RUNNER_TEMP/hia-dtype-properties-runtime/private-reference/bin/python3.12" \
+            --output "$MSE4005_PUBLIC_SCOPE/retained-root-Saved-diagnostic" \
+            2>&1 | tee "$MSE4005_PUBLIC_SCOPE/retained-root-Saved-diagnostic.console"
       - name: Emit complete bounded failed compiler and native process text
         if: failure()
         shell: bash
@@ -1450,9 +1473,9 @@ jobs:
               "workspace/.native-active/.github/workflows/hia-unified3997-f64-mse-reductions-loan-native.yml"]
           config_path = active/"tools/public_tensor_training4005_workflow_v1/downstream-inputs.json"
           config_raw = config_path.read_bytes()
-          assert len(config_raw) == 95555 and hashlib.sha256(config_raw).hexdigest() == "09100566a85fe4bf2dab9fd9200718e78248559a7ed6d2257985a29cda31f0ad"
+          assert len(config_raw) == 98395 and hashlib.sha256(config_raw).hexdigest() == "0f174108b06bfaca2d65de2dddf293e64148dfffe67fcd4ea31d832286e5bd82"
           config = json.loads(config_raw)
-          assert config["source_files_count"] == len(config["source_files"]) == 303
+          assert config["source_files_count"] == len(config["source_files"]) == 306
           for pin in config["source_files"]:
               relative = PurePosixPath(pin["path"])
               assert not relative.is_absolute() and str(relative) == pin["path"]
@@ -1472,7 +1495,7 @@ jobs:
           custody = dict(schema="heptatorch.training4005.workflow-archive-source-custody.v1",
               requested_complete_paths=requested,present_complete_paths=present,
               absent_paths_preserved=missing,qualification="transport-only",
-              failed_computation_reclassified=False,complete_source_input_scope="all303 fixed current public declarations and their direct bound physical sources",
+              failed_computation_reclassified=False,complete_source_input_scope="all306 fixed current public declarations and their direct bound physical sources",
               source_ancestry_retained_by_existing_SOURCE_outputs=True)
           (root/"archive-source-custody.json").write_text(json.dumps(custody,
               sort_keys=True,indent=2,allow_nan=False)+"\n",encoding="utf-8")
