@@ -10,7 +10,7 @@ import weakref
 from heptatorch.tensors import Runtime, Tensor, NativeError, _identity, _need, _read, _decode
 from .protocol import packet, Payload, qwords
 
-_SOURCE = {"bytes":13248048,"sha256":"5e08f99b2ff3d9f6d178d4aee277f7730eb490fc3a29e00c6c6ef16783d53fa2"}
+_SOURCE = {"bytes":13271231,"sha256":"2760852b8cdb9e3382168386200c228a03265e6256bf5c84d6d8ef668a4ef97e"}
 _PUBLIC_PROFILE = "public-tensor-training-f64-mse-reductions-v1"
 _REQUIRED = {"optim.py", "_optimizer/__init__.py", *(
     "_optimizer/" + name + ".py" for name in
@@ -34,7 +34,7 @@ def _queue_optimizer_release(reference, handle):
 def _active_contract(runtime):
     specification = runtime._spec
     if (specification.get("source") != _SOURCE
-            or specification.get("profile") != "main3908-unified-f64-mse-reduction-loan-native-v1"
+            or specification.get("profile") != "main3908-unified-f64-mse-scalar-broadcast-native-v1"
             or specification.get("optimizer_public_profile") != _PUBLIC_PROFILE
             or specification.get("native_execution_enabled") is not True
             or specification.get("native") is None):
@@ -42,8 +42,8 @@ def _active_contract(runtime):
     proof = runtime._proof
     if (proof.get("source") != _SOURCE
             or proof.get("native") != specification["native"]
-            or proof.get("actual_ELF_relocation_rows_per_cold") != 32397
-            or proof.get("all_source_call_sites") != 45063
+            or proof.get("actual_ELF_relocation_rows_per_cold") != 32455
+            or proof.get("all_source_call_sites") != 45141
             or proof.get("old_image_qualification_transferred") is not False):
         raise RuntimeError("complete3997 source/image/Owner admission is required")
     sources = specification.get("optimizer_sources")

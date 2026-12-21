@@ -1,16 +1,19 @@
 # 当前 HIA 重写审计
 
-## 当前新增：标量广播61例与同镜像回归的实际阻塞
+## 当前执行：4005标量广播、公共安装与真实入口验证
 
-首批标量广播源码已发布于 [7f9f3ba](https://github.com/TrillionniumFoundation/HeptaTorch/commit/7f9f3ba078c37309d27cbe257ee11a0ea6510eea)。该提交的 [Python SOURCE 实际运行50908989787](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50908989787) 已成功编译全部125个Python文件，原控制步骤通过；完整终态日志位于 [python-source-success.log](../continuation/f64_mse_scalar_broadcast_v1/actual-ci-7f9f3ba/python-source-success.log)。这一步没有执行新的标量广播HIA或Torch数值比较。
+完整4005函数、64单元的HIA标量广播源码及独立原生构建流程已发布于 [effa45f](https://github.com/TrillionniumFoundation/HeptaTorch/commit/effa45fc8434b7552eea261d5bb4b6bccc38dcff)。[实际Python运行50915517671](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50915517671) 已成功编译141个Python文件，失败数为0；原23项Saved拒绝、31项adapter控制、126项SOURCE声明、19例准备流程，以及完整61例准备和13项独立SOURCE控制均通过。终态全文日志见 [python-source-success.log](../continuation/f64_mse_scalar_broadcast_v1/actual-ci-effa45f/python-source-success.log)。
 
-完整组合运行 [50908990061](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50908990061) 的第16、17步已由GitHub记录为SUCCESS，涵盖修复单元49编译和原两冷镜像低层门。第18至24步的后续绑定及参考目录准备成功；第25步原始30186 ZIP读取／认证／原纯验证器步骤失败。记录本节时该任务仍在上传完整证据，尚未获取终态全文日志，因此失败原因待据原日志定位；后续dtype、公共安装、135／126／MSE／19数值步骤均被跳过，不能计作通过。
+本次将公共包、typed执行配置、原135／126／MSE门、独立19例和scalar61执行配置原子绑定到同一4005源码。原270／252／32／38次比较继续是新61例122次比较的前置条件，原数值程序和61个构造器保持不变。SOURCE声明构造分别完整读取25、8、16个物理输入；独立审阅发现scalar执行配置曾选用读取旧公共合同路径的历史helper，已改用当前安装helper并增加实际函数路径断言。完整错误、前后程序和修复返回保存在 [complete-installation-loader-correction.json](../continuation/f64_mse_scalar_broadcast_v1/scalar61-execution/complete-installation-loader-correction.json)。
 
-新提交加入完整的 [61例独立标量广播观察器](../tools/public_tensor_mse_scalar_broadcast_cases_v1/observers-contract.json)、原生／Torch worker与监督器，目标为两轮共122次比较，并要求原270／252／32／38次比较先在同一镜像完成。两个原始共享Storage视图用例46／47保持原样；目前MSE不接纳其视图路径，需补实际构造、验证与梯度回传。三个Saved失败用例明确检查叶梯度未发布，另有 [保留根梯度失败诊断](../tests/public_tensor_mse_scalar_broadcast_cases_v1/retained_root_saved_diagnostic.py) 独立保留根retain hook先于Saved错误的语义差异，不计入61例通过数。
+新增 [check_execution_source.py](../tests/public_tensor_mse_scalar_broadcast_cases_v1/check_execution_source.py) 直接调用真实Root19和scalar61 worker的两种SOURCE加载分支，检查完整公共合同与执行声明；该入口不构造Owner、不导入Torch。当前公共SOURCE CI会执行这四条真实加载路径，并保留全部失败报告。它不替代原生数值验证。
 
-新增CI将编译12个新观察器Python源并执行13项声明的SOURCE控制。原始数值人口和比较器不变；四个4005函数数目／profile适配文件暂放候选目录，原3997执行入口仍保持当前绑定，待完整新SOURCE/native/public链一并切换。全PyTorch验收仍为HOLD，完整原生合同、导数与系统闭合数量未增加。
+原组合运行 [50908990061](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50908990061) 的完整终态日志已取得：修复版3997两冷镜像和低层原生门通过；原30186 ZIP下载、完整哈希与元数据核验通过，但原读取器在子目录运行后，其workspace根与原档案记录不一致，严格根谓词拒绝。后续dtype、安装及公共数值步骤被跳过。修复保留原读取器和档案谓词，改为原固定legacy checkout占据canonical workspace，新的active与immutable public checkout从开始就使用各自固定子根，运行输出不在构建后搬迁。原失败全文见 [combined-native-and-original-reference-failure.log](../continuation/f64_mse_scalar_broadcast_v1/actual-ci-7f9f3ba/combined-native-and-original-reference-failure.log)。
 
-## 当前主线：修复版3997与同镜像执行
+新4005原生运行 [50915518019](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50915518019) 已实际成功完成：单元49编译、三阶段新工具链与两轮冷构建均通过；两套镜像同为14848000字节，SHA256为 `f37c99f35bcf89b0bb530902a2e0bac3bff96a4d0f5ebebe7e59c061d9f1a363`。每轮55个原生案例、17个owned进程、固定41参考案例与82次比较通过，终态为 `PASS_UNIFIED4005_LOWLEVEL_NATIVE_GATE_ONLY`。完整日志见 [native-lowlevel-success.log](../continuation/f64_mse_scalar_broadcast_v1/actual-ci-effa45f/native-lowlevel-success.log)。该任务尚未运行公共135／126／MSE／19／61数值链。共享Storage视图46／47的实际opcode17构造修复独立推进，原61个案例保持原样。保留根梯度后的Saved错误诊断独立于61例计数，完整失败副作用兼容性仍待实际比较。全PyTorch原生合同、导数与系统验收数量没有因上述SOURCE结果增加。
+
+## 已完成的3997基础与历史运行
+
 
 修复后的3997函数HIA源码、64单元计划和原生构建流程已发布于 [7a02a8e](https://github.com/TrillionniumFoundation/HeptaTorch/commit/7a02a8e12248969e89dcd9c299305b0a61311364)。私有MSE反向运行函数将两个指向同一可变缓冲区的参数合并为一个；公共反向入口、原数值运算顺序和另外63个完整单元保持原内容。固定编译器与借用检查继续执行。
 

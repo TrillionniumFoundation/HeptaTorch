@@ -71,7 +71,7 @@ def install(a):
         admission_pin=spec["installed_package"]["heptatorch/_training_admit.py"]
         A=inputs.module(C.relative(ROOT,admission_pin["path"]),admission_pin,
                         "module_state_install_new_image_admission")
-        native_path=a.repository.resolve(strict=True)/"tools/current_runtime/main3908_unified_f64_mse_reduction_loan_native_v1/contract.json"
+        native_path=a.repository.resolve(strict=True)/"tools/current_runtime/main3908_unified_f64_mse_scalar_broadcast_native_v1/contract.json"
         native_raw=inputs.read(native_path)
         native_pin=C.identity(native_raw)
         template_pin=spec["installed_package"]["heptatorch/profiles/training-native-source-contract.json"]
@@ -83,8 +83,8 @@ def install(a):
         C.need(proof["status"]=="PASS_COMPLETE_NEW_LOWLEVEL_IMAGE_ONLY"
                and proof["schema"]=="heptatorch.training-unified.public-native-admission.v1"
                and proof["source"]==spec["candidate_source"]
-               and proof["actual_ELF_relocation_rows_per_cold"]==32397
-               and proof["all_source_call_sites"]==45063
+               and proof["actual_ELF_relocation_rows_per_cold"]==32455
+               and proof["all_source_call_sites"]==45141
                and proof["Module_application_qualified"] is False
                and proof["Optimizer_application_qualified"] is False
                and proof["Training_application_qualified"] is False,

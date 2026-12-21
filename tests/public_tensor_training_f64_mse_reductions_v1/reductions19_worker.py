@@ -59,7 +59,7 @@ def source_inputs(expected, reference, execution_sha256):
         and execution["candidate_source"]==spec["candidate_source"]
         and execution["native_contract"]==spec["native_contract"]
         and execution["runtime_profile"]==spec["f64_mse_reductions"]
-        and spec["source_population"]["core_functions"]==3997,
+        and spec["source_population"]["core_functions"]==4005,
         "exact independent installation contract/source/template and reduction profile")
     C.need(set(execution["production_files"])=={"worker","supervisor"}
         and set(execution["basis_files"])=={"entry","observer_contract","backends",

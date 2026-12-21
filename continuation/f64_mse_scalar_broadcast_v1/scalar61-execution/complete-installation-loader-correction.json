@@ -1,0 +1,849 @@
+{
+  "schema": "heptatorch.scalar61.actual-installation-loader-correction.v1",
+  "status": "SOURCE_CHAIN_ERROR_CORRECTED_ACTUAL_SCALAR61_PENDING",
+  "old_declared_helper": {
+    "path": "tests/public_tensor_training_f64_mse_main3908_v1/common.py",
+    "blob_sha": "672b39e10fa01840e05265bc90734a2181961736",
+    "bytes": 5113,
+    "sha256": "5d7de06c99f9aab6705eb4f9bd691bb0a335b721977fa4c7f26997200b2b7d3d"
+  },
+  "new_declared_helper": {
+    "path": "tests/public_tensor_training_f64_mse_reductions_v1/installation_common.py",
+    "blob_sha": "ae394ba6e93d7bea7ea4c4746f531be4383289df",
+    "bytes": 5117,
+    "sha256": "42ebaa636859069bc93ecabded86488273bcca2fc864e5c88e82445582f65fc1"
+  },
+  "complete_before_helper": "\"\"\"Source-owned custody for the finite continuation Module entry.\"\"\"\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path, PurePosixPath\nimport stat\nimport sys\nimport types\n\nHERE = Path(__file__).resolve().parent\nROOT = HERE.parents[1]\nPACKAGE = ROOT / \"tools/public_tensor_training_f64_mse_main3908_v1/package\"\nFIELDS = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\", \"st_nlink\")\n\n\ndef need(ok, message):\n    if not ok:\n        raise ValueError(\"Unified training source: \" + message)\n\n\ndef identity(raw):\n    need(type(raw) is bytes, \"complete byte input\")\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n\n\ndef encode(value):\n    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode(\"utf-8\")\n\n\ndef decode(raw):\n    def pairs(items):\n        result = {}\n        for key, value in items:\n            need(key not in result, \"duplicate JSON field\")\n            result[key] = value\n        return result\n    return json.loads(raw, object_pairs_hook=pairs,\n        parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))\n\n\ndef relative(root, name):\n    part = PurePosixPath(name)\n    need(type(name) is str and name and str(part) == name and not part.is_absolute()\n         and \"..\" not in part.parts and \"\\\\\" not in name, \"normalized source path\")\n    path = Path(root)\n    for item in part.parts:\n        path /= item\n        need(not path.is_symlink(), \"no symbolic source path\")\n    return path\n\n\ndef whole(path, expected=None):\n    path = Path(path).absolute()\n    before = path.lstat()\n    need(path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode),\n         \"canonical complete regular input\")\n    with path.open(\"rb\") as stream:\n        opened = os.fstat(stream.fileno())\n        need(all(getattr(opened, key) == getattr(before, key) for key in FIELDS), \"open identity\")\n        raw = stream.read()\n        after = os.fstat(stream.fileno())\n    final = path.lstat()\n    need(len(raw) == before.st_size and all(getattr(before, key) == getattr(after, key)\n         == getattr(final, key) for key in FIELDS), \"whole stable input\")\n    pin = identity(raw)\n    if expected is not None:\n        wanted = dict(bytes=expected[\"bytes\"], sha256=expected[\"sha256\"])\n        need(pin == wanted, \"complete source-owned input identity: \" + str(path))\n    return raw, dict(path=str(path), identity=pin,\n                     physical={key:getattr(final, key) for key in FIELDS})\n\n\nclass Inputs:\n    def __init__(self):\n        self.rows = {}\n\n    def read(self, path, expected=None):\n        raw, fact = whole(path, expected)\n        key = fact[\"path\"]\n        need(key not in self.rows or self.rows[key] == fact, \"previous input remains identical\")\n        self.rows[key] = fact\n        return raw\n\n    def module(self, path, expected, name):\n        path = Path(path)\n        raw = self.read(path, expected)\n        result = types.ModuleType(name)\n        result.__file__ = str(path)\n        exec(compile(raw, str(path), \"exec\", dont_inherit=True, optimize=0), result.__dict__)\n        need(self.read(path, expected) == raw, \"entire imported source remains stable\")\n        return result\n\n    def recheck(self):\n        for path, before in self.rows.items():\n            need(whole(path, before[\"identity\"])[1] == before, \"all complete physical inputs unchanged\")\n        return dict(self.rows)\n\n\ndef write(path, value):\n    return write_bytes(path, encode(value))\n\n\ndef write_bytes(path, raw):\n    path = Path(path)\n    need(type(raw) is bytes and not path.exists(), \"new complete output only\")\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open(\"xb\") as stream:\n        stream.write(raw)\n        stream.flush()\n        os.fsync(stream.fileno())\n    need(whole(path)[0] == raw, \"whole output readback\")\n    return whole(path)[1]\n\n\ndef sources(expected_sha):\n    need(sys.implementation.name == \"cpython\" and sys.version_info[:2] == (3, 12)\n         and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\n         and __debug__ and not sys.flags.optimize, \"isolated CPython3.12 -I -S -B\")\n    inputs = Inputs()\n    raw = inputs.read(ROOT / \"tools/public_tensor_training_f64_mse_main3908_v1/contract.json\")\n    need(identity(raw)[\"sha256\"] == expected_sha, \"exact public source contract\")\n    spec = decode(raw)\n    need(spec[\"schema\"] == \"heptatorch.training-unified.source-contract.v1\"\n         and spec[\"native_execution_enabled\"] is False\n         and spec[\"actual_native_qualification\"] is None\n         and spec[\"actual_Torch_qualification\"] is None\n         and spec[\"old_image_qualification_transferred\"] is False,\n         \"SOURCE declaration grants no actual unified image or training qualification\")\n    for path, pin in spec[\"production_files\"].items():\n        inputs.read(relative(ROOT, path), pin)\n    for path, pin in spec[\"basis_files\"].items():\n        inputs.read(relative(ROOT, path), pin)\n    return spec, inputs\n\n\ndef error(error):\n    import traceback\n    return dict(type=type(error).__name__,message=str(error),traceback=traceback.format_exc())\n",
+  "complete_after_helper": "\"\"\"Source-owned custody for the finite continuation Module entry.\"\"\"\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path, PurePosixPath\nimport stat\nimport sys\nimport types\n\nHERE = Path(__file__).resolve().parent\nROOT = HERE.parents[1]\nPACKAGE = ROOT / \"tools/public_tensor_training_f64_mse_reductions_v1/package\"\nFIELDS = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\", \"st_nlink\")\n\n\ndef need(ok, message):\n    if not ok:\n        raise ValueError(\"Unified training source: \" + message)\n\n\ndef identity(raw):\n    need(type(raw) is bytes, \"complete byte input\")\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n\n\ndef encode(value):\n    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode(\"utf-8\")\n\n\ndef decode(raw):\n    def pairs(items):\n        result = {}\n        for key, value in items:\n            need(key not in result, \"duplicate JSON field\")\n            result[key] = value\n        return result\n    return json.loads(raw, object_pairs_hook=pairs,\n        parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))\n\n\ndef relative(root, name):\n    part = PurePosixPath(name)\n    need(type(name) is str and name and str(part) == name and not part.is_absolute()\n         and \"..\" not in part.parts and \"\\\\\" not in name, \"normalized source path\")\n    path = Path(root)\n    for item in part.parts:\n        path /= item\n        need(not path.is_symlink(), \"no symbolic source path\")\n    return path\n\n\ndef whole(path, expected=None):\n    path = Path(path).absolute()\n    before = path.lstat()\n    need(path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode),\n         \"canonical complete regular input\")\n    with path.open(\"rb\") as stream:\n        opened = os.fstat(stream.fileno())\n        need(all(getattr(opened, key) == getattr(before, key) for key in FIELDS), \"open identity\")\n        raw = stream.read()\n        after = os.fstat(stream.fileno())\n    final = path.lstat()\n    need(len(raw) == before.st_size and all(getattr(before, key) == getattr(after, key)\n         == getattr(final, key) for key in FIELDS), \"whole stable input\")\n    pin = identity(raw)\n    if expected is not None:\n        wanted = dict(bytes=expected[\"bytes\"], sha256=expected[\"sha256\"])\n        need(pin == wanted, \"complete source-owned input identity: \" + str(path))\n    return raw, dict(path=str(path), identity=pin,\n                     physical={key:getattr(final, key) for key in FIELDS})\n\n\nclass Inputs:\n    def __init__(self):\n        self.rows = {}\n\n    def read(self, path, expected=None):\n        raw, fact = whole(path, expected)\n        key = fact[\"path\"]\n        need(key not in self.rows or self.rows[key] == fact, \"previous input remains identical\")\n        self.rows[key] = fact\n        return raw\n\n    def module(self, path, expected, name):\n        path = Path(path)\n        raw = self.read(path, expected)\n        result = types.ModuleType(name)\n        result.__file__ = str(path)\n        exec(compile(raw, str(path), \"exec\", dont_inherit=True, optimize=0), result.__dict__)\n        need(self.read(path, expected) == raw, \"entire imported source remains stable\")\n        return result\n\n    def recheck(self):\n        for path, before in self.rows.items():\n            need(whole(path, before[\"identity\"])[1] == before, \"all complete physical inputs unchanged\")\n        return dict(self.rows)\n\n\ndef write(path, value):\n    return write_bytes(path, encode(value))\n\n\ndef write_bytes(path, raw):\n    path = Path(path)\n    need(type(raw) is bytes and not path.exists(), \"new complete output only\")\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open(\"xb\") as stream:\n        stream.write(raw)\n        stream.flush()\n        os.fsync(stream.fileno())\n    need(whole(path)[0] == raw, \"whole output readback\")\n    return whole(path)[1]\n\n\ndef sources(expected_sha):\n    need(sys.implementation.name == \"cpython\" and sys.version_info[:2] == (3, 12)\n         and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\n         and __debug__ and not sys.flags.optimize, \"isolated CPython3.12 -I -S -B\")\n    inputs = Inputs()\n    raw = inputs.read(ROOT / \"tools/public_tensor_training_f64_mse_reductions_v1/contract.json\")\n    need(identity(raw)[\"sha256\"] == expected_sha, \"exact public source contract\")\n    spec = decode(raw)\n    need(spec[\"schema\"] == \"heptatorch.training-unified.source-contract.v1\"\n         and spec[\"native_execution_enabled\"] is False\n         and spec[\"actual_native_qualification\"] is None\n         and spec[\"actual_Torch_qualification\"] is None\n         and spec[\"old_image_qualification_transferred\"] is False,\n         \"SOURCE declaration grants no actual unified image or training qualification\")\n    for path, pin in spec[\"production_files\"].items():\n        inputs.read(relative(ROOT, path), pin)\n    for path, pin in spec[\"basis_files\"].items():\n        inputs.read(relative(ROOT, path), pin)\n    return spec, inputs\n\n\ndef error(error):\n    import traceback\n    return dict(type=type(error).__name__,message=str(error),traceback=traceback.format_exc())\n",
+  "complete_execution_context": "\"\"\"Strict SOURCE loader for a future exact scalar-image execution declaration.\n\nThe published pending profile is never execution authority. The coordinator\nmust bind a complete new public installation and all unchanged predecessor\ngates before any worker can construct an Owner or import Torch.\n\"\"\"\nimport hashlib\nimport json\nimport stat\nimport types\nfrom pathlib import Path\n\nENTRY = {\"path\":\"tests/public_tensor_mse_scalar_broadcast_cases_v1/entry.py\",\"blob_sha\":\"f0e2b8f0a5739b5c411028ee5e85d13d99a48f3b\",\"bytes\":11555,\"sha256\":\"1988e0cf0178829585a0036505f2ad38fb89ec06af23d9f692109fd6cf2a996c\"}\nOBSERVERS_PATH = \"tools/public_tensor_mse_scalar_broadcast_cases_v1/observers-contract.json\"\nEXECUTION_PATH = \"tools/public_tensor_mse_scalar_broadcast_cases_v1/execution.json\"\nCOUNTS = dict(reference_cases=61, native_per_cold=61, comparisons=122,\n              MSE_calls_per_cold=63, backward_calls_per_cold=62, Saved_refusals_per_cold=3)\n\n\ndef need(value, message):\n    if not value:\n        raise ValueError(message)\n\n\ndef _raw_sha(path, expected):\n    need(type(expected) is str and len(expected) == 64\n         and all(c in \"0123456789abcdef\" for c in expected), \"explicit whole-source digest\")\n    before = path.lstat()\n    need(stat.S_ISREG(before.st_mode) and not path.is_symlink()\n         and before.st_size <= 900000, \"bounded regular declaration\")\n    with path.open(\"rb\") as stream:\n        raw = stream.read(900001)\n        need(stream.read(1) == b\"\", \"complete declaration EOF\")\n    after = path.lstat()\n    need((before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns) ==\n         (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns)\n         and len(raw) == before.st_size\n         and hashlib.sha256(raw).hexdigest() == expected,\n         \"complete unchanged declaration digest\")\n    return raw\n\n\ndef load(repository, expected_public_sha256, expected_execution_sha256, reference):\n    root = Path(repository).resolve(strict=True)\n    entry_path = root/ENTRY[\"path\"]\n    entry_raw = _raw_sha(entry_path, ENTRY[\"sha256\"])\n    entry = types.ModuleType(\"scalar61_source_entry\")\n    entry.__file__ = str(entry_path)\n    exec(compile(entry_raw, entry.__file__, \"exec\", dont_inherit=True, optimize=0), entry.__dict__)\n    need(entry.identity(entry_raw) == {k: ENTRY[k] for k in (\"bytes\", \"sha256\", \"blob_sha\")},\n         \"complete fixed entry three identities\")\n    eraw = _raw_sha(entry.relative(root, EXECUTION_PATH), expected_execution_sha256)\n    E = json.loads(eraw)\n    need(E[\"schema\"] == \"heptatorch.f64-mse.scalar61.execution-source.v1\"\n         and E[\"status\"] == \"SOURCE_ONLY_ACTUAL_SCALAR61_PENDING\"\n         and E[\"actual_native_qualified\"] is False and E[\"actual_Torch_qualified\"] is False\n         and E[\"old_populations_replaced\"] is False and E[\"process_seconds\"] == 600\n         and E[\"counts\"] == COUNTS, \"fixed separate population and original process limit\")\n    need(type(E[\"public_installation_contract\"]) is dict\n         and type(E[\"candidate_source\"]) is dict and type(E[\"native_contract\"]) is dict\n         and type(E[\"runtime_profile\"]) is dict,\n         \"pending null bindings refuse before importing any installation code\")\n    need(set(E[\"production_files\"]) == {\"worker\", \"supervisor\"}\n         and set(E[\"basis_files\"]) == {\"installation_common\", \"entry\", \"observer_contract\",\n             \"backends\", \"parent_execution_contract\", \"parent_mse_gate\",\n             \"parent_reductions19_execution\", \"parent_reductions19_gate\"},\n         \"complete exact execution-source roles\")\n    op = E[\"basis_files\"][\"observer_contract\"]\n    need(op[\"path\"] == OBSERVERS_PATH and E[\"basis_files\"][\"entry\"] == ENTRY,\n         \"this complete independent observer/entry pair\")\n    prepared = entry.prepare(root, op[\"path\"], op[\"sha256\"])\n    need(entry.identity(entry.whole(entry.relative(root, op[\"path\"]), op)) ==\n         prepared.contract_identity, \"full original observer contract\")\n    expected_profile = dict(prepared.profile_template, source=E[\"candidate_source\"])\n    need(E[\"runtime_profile\"] == expected_profile, \"all exact new-image scalar profile fields\")\n    for role in (\"worker\", \"supervisor\"):\n        need(E[\"production_files\"][role] == prepared.contract[\"production_files\"][role],\n             \"the exact compiled independent \" + role)\n    for group in (\"production_files\", \"basis_files\"):\n        for role, pin in E[group].items():\n            entry.whole(entry.relative(root, pin[\"path\"]), pin)\n    pp = E[\"public_installation_contract\"]\n    public_raw = entry.whole(entry.relative(root, pp[\"path\"]), pp)\n    need(pp[\"sha256\"] == expected_public_sha256, \"explicit installed-public contract identity\")\n    public = json.loads(public_raw)\n    need(public[\"schema\"] == \"heptatorch.training-unified.source-contract.v1\"\n         and public[\"native_execution_enabled\"] is False\n         and public[\"actual_native_qualification\"] is None\n         and public[\"actual_Torch_qualification\"] is None\n         and public[\"old_image_qualification_transferred\"] is False,\n         \"SOURCE declarations never substitute for actual image admission\")\n    need(public[\"candidate_source\"] == E[\"candidate_source\"]\n         and public[\"native_contract\"] == E[\"native_contract\"]\n         and public[\"f64_mse_scalar_broadcast\"] == E[\"runtime_profile\"],\n         \"same exact installed source/native template and new scalar profile\")\n    need(E[\"native_contract\"][\"path\"] not in public[\"production_files\"]\n         and E[\"native_contract\"][\"path\"] not in public[\"basis_files\"],\n         \"active native contract is excluded from immutable SOURCE maps\")\n    cp = E[\"basis_files\"][\"installation_common\"]\n    need(public[\"production_files\"].get(cp[\"path\"], public[\"basis_files\"].get(cp[\"path\"])) == cp,\n         \"installation loader is itself an exact installed-public source dependency\")\n    craw = entry.whole(entry.relative(root, cp[\"path\"]), cp)\n    C = types.ModuleType(\"scalar61_actual_installation_common\")\n    C.__file__ = str(entry.relative(root, cp[\"path\"]))\n    exec(compile(craw, C.__file__, \"exec\", dont_inherit=True, optimize=0), C.__dict__)\n    if not reference:\n        spec, inputs = C.sources(expected_public_sha256)\n        need(spec == public, \"actual installation SOURCE loader returned the entire same contract\")\n    else:\n        spec, inputs = public, C.Inputs()\n        for group in (\"production_files\", \"basis_files\"):\n            for path, pin in spec[group].items():\n                inputs.read(C.relative(root, path), pin)\n    need(inputs.read(C.relative(root, pp[\"path\"]), pp) == public_raw\n         and inputs.read(C.relative(root, EXECUTION_PATH)) == eraw,\n         \"full contract bytes retained by the actual installation input reader\")\n    for group in (\"production_files\", \"basis_files\"):\n        for role, pin in E[group].items():\n            body = inputs.read(C.relative(root, pin[\"path\"]), pin)\n            need(entry.identity(body) == {k: pin[k] for k in (\"bytes\", \"sha256\", \"blob_sha\")},\n                 \"full actual execution input \" + role)\n    return C, spec, inputs, E\n",
+  "builder_before": {
+    "blob_sha": "3a46fbb1c4f1804090a557b5e28d2cfcf2566b5f",
+    "bytes": 18365,
+    "sha256": "2ecbee74359c2e0506a283a9b56f33ae182c7d0cce4e08dd802b7491c9323794",
+    "complete_utf8": "/* Pure complete SOURCE declaration assembly; no Python, compiler, native or Torch execution. */\nconst FIXED={\n  \"observer\": {\n    \"path\": \"tools/public_tensor_mse_scalar_broadcast_cases_v1/observers-contract.json\",\n    \"blob_sha\": \"6b50d11f4d122c5ccdab1d8a251bc02b5c6facf8\",\n    \"bytes\": 12979,\n    \"sha256\": \"550fb492455aabd118600fec7c1f4e37f2022f96c164ba69326dbe177e54f3c3\"\n  },\n  \"worker\": {\n    \"path\": \"tests/public_tensor_mse_scalar_broadcast_cases_v1/scalar_worker.py\",\n    \"blob_sha\": \"07f07038887131683550b2d2ff42f44f39054fcd\",\n    \"bytes\": 15133,\n    \"sha256\": \"e6ab093815aca2e9206a780c12942aa3a28602bcb95475ba194b0e59b8600bc2\"\n  },\n  \"supervisor\": {\n    \"path\": \"tests/public_tensor_mse_scalar_broadcast_cases_v1/scalar_run.py\",\n    \"blob_sha\": \"be904a3ce16922336e8cf74e89b28a985c1b1376\",\n    \"bytes\": 41201,\n    \"sha256\": \"7cc7e2bcfa4aa5b1e044e4033081380d20e24a3b2522f80e154296ba0e9bad38\"\n  },\n  \"entry\": {\n    \"path\": \"tests/public_tensor_mse_scalar_broadcast_cases_v1/entry.py\",\n    \"blob_sha\": \"f0e2b8f0a5739b5c411028ee5e85d13d99a48f3b\",\n    \"bytes\": 11555,\n    \"sha256\": \"1988e0cf0178829585a0036505f2ad38fb89ec06af23d9f692109fd6cf2a996c\"\n  },\n  \"execution_context\": {\n    \"path\": \"tests/public_tensor_mse_scalar_broadcast_cases_v1/execution_context.py\",\n    \"blob_sha\": \"ca2ca713d893f230f3463a712d05fd8a948f17bd\",\n    \"bytes\": 7052,\n    \"sha256\": \"374636b714ae66f56a5cea9ee8d0d056a33c9996d0304118f6d0ac38c7bc0e19\"\n  },\n  \"profile_template\": {\n    \"path\": \"tools/public_tensor_mse_scalar_broadcast_cases_v1/pending-image-profile.json\",\n    \"blob_sha\": \"a60d6449149a59b7d7aea3b553a62812650ddeda\",\n    \"bytes\": 728,\n    \"sha256\": \"63d25cfc8923227e45fc9de4794945a00796d17f70703b12b0bf73a135c38483\"\n  },\n  \"installation_common\": {\n    \"path\": \"tests/public_tensor_training_f64_mse_main3908_v1/common.py\",\n    \"blob_sha\": \"672b39e10fa01840e05265bc90734a2181961736\",\n    \"bytes\": 5113,\n    \"sha256\": \"5d7de06c99f9aab6705eb4f9bd691bb0a335b721977fa4c7f26997200b2b7d3d\"\n  },\n  \"backends\": {\n    \"path\": \"tests/public_tensor_training_f64_mse_reductions_v1/original_gates/backends.py\",\n    \"blob_sha\": \"eef9d1878b10bb85f46a5a50c39bcdad197311ab\",\n    \"bytes\": 12635,\n    \"sha256\": \"ca5f9612c2b12dc55390967d5f7dc7aa5d1f9974d8a4ce106e0087203fa8180c\"\n  },\n  \"parent_mse_gate\": {\n    \"path\": \"tests/public_tensor_training_f64_mse_reductions_v1/original_gates/mse_run.py\",\n    \"blob_sha\": \"26a2a07fed9ebeef86e29c64c367879f7a5890eb\",\n    \"bytes\": 29858,\n    \"sha256\": \"bc9b97ffa320ecdf2a060972eea974dc37b1b2acf04690ee47086863b875b9f2\"\n  },\n  \"parent_reductions19_gate\": {\n    \"path\": \"tests/public_tensor_training_f64_mse_reductions_v1/reductions19_run.py\",\n    \"blob_sha\": \"31126f5854084470cef1403ade36423ce398b6ce\",\n    \"bytes\": 39051,\n    \"sha256\": \"deb2e20b483aafb2f61eea1b50f51f5a059bbd6da6199393ccd1805688d838ed\"\n  }\n};\n\nasync function buildScalar61ExecutionDeclaration(input,readComplete,H){\n  const roles=[\"publicC\",\"sourceC\",\"native_template\",\"installed_spec\",\"installation_common\",\"parent_execution\",\"parent_mse_gate\",\"parent_reductions19_execution\",\"parent_reductions19_gate\",\"worker\",\"supervisor\",\"entry\",\"observer\",\"backends\",\"execution_context\",\"profile_template\"];\n  const checks=[],reads=[],raw={},pins={},clone=x=>JSON.parse(JSON.stringify(x));\n  function need(ok,label){if(!ok)throw Error(\"scalar61 declaration: \"+label);checks.push(label);}\n  function plain(x){return x!==null&&typeof x===\"object\"&&!Array.isArray(x)&&Object.getPrototypeOf(x)===Object.prototype;}\n  function same(a,b){if(a===b)return true;if(a===null||b===null||typeof a!==typeof b)return false;if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>same(v,b[i]));if(typeof a===\"object\"){const ak=Object.keys(a).sort(),bk=Object.keys(b).sort();return same(ak,bk)&&ak.every(k=>same(a[k],b[k]));}return false;}\n  function id(p){return {blob_sha:p.blob_sha,bytes:p.bytes,sha256:p.sha256};}\n  function pin(p,label){need(plain(p)&&same(Object.keys(p).sort(),[\"blob_sha\",\"bytes\",\"path\",\"sha256\"]),label+\" four fields\");need(typeof p.path===\"string\"&&p.path&&!p.path.startsWith(\"/\")&&!p.path.includes(\"\\\\\")&&p.path.split(\"/\").every(x=>x&&x!==\".\"&&x!==\"..\")&&/^[a-f0-9]{40}$/.test(p.blob_sha)&&Number.isSafeInteger(p.bytes)&&p.bytes>0&&p.bytes<=900000&&/^[a-f0-9]{64}$/.test(p.sha256),label+\" normalized complete bounded physical identity\");return clone(p);}\n  function declared(map,p,label){need(plain(map)&&plain(map[p.path])&&same(id(map[p.path]),id(p))&&(!Object.hasOwn(map[p.path],\"path\")||map[p.path].path===p.path),label+\" whole source declaration\");}\n  function fn(text,name){const found=[...text.matchAll(new RegExp(\"^def \"+name+\"\\\\([^\\\\n]*\\\\):\\\\n\",\"gm\"))];need(found.length===1,\"unique actual Python function \"+name);const start=found[0].index,body=start+found[0][0].length,next=/^def [A-Za-z_][A-Za-z_0-9]*\\(/m.exec(text.slice(body));return text.slice(start,next?body+next.index:text.length);}\n  need(plain(input)&&same(Object.keys(input).sort(),[\"roles\",\"schema\",\"source_publication_commit\"])&&input.schema===\"heptatorch.scalar61.execution-declaration-builder-input.v1\",\"exact input\");\n  need(/^[a-f0-9]{40}$/.test(input.source_publication_commit)&&typeof readComplete===\"function\"&&H&&typeof H.identity===\"function\",\"explicit publication and complete reader\");\n  need(plain(input.roles)&&same(Object.keys(input.roles).sort(),roles.slice().sort()),\"all sixteen source roles\");\n  for(const role of roles)pins[role]=pin(input.roles[role],role);\n  for(const [role,p]of Object.entries(FIXED))need(same(pins[role],p),\"fixed actual role \"+role);\n  need(new Set(roles.map(k=>pins[k].path)).size===16,\"sixteen distinct paths\");\n  need(pins.publicC.path===\"tools/public_tensor_training_f64_mse_reductions_v1/contract.json\"&&pins.parent_execution.path===\"tools/public_tensor_training_f64_mse_reductions_v1/original_gates/execution-contract.json\"&&pins.parent_reductions19_execution.path===\"tools/public_tensor_training_f64_mse_reductions_v1/reductions19-execution.json\",\"original canonical entry paths\");\n  for(const role of roles){const body=await readComplete(clone(pins[role]));need(typeof body===\"string\",\"whole UTF8 \"+role);const actual=H.identity(body);need(same(id(actual),id(pins[role])),\"complete three identities \"+role);raw[role]=body;reads.push({role,pin:clone(pins[role]),whole_identity:id(actual)});}\n  function obj(role){const v=JSON.parse(raw[role]);need(plain(v),role+\" complete object\");return v;}\n  const P=obj(\"publicC\"),S=obj(\"sourceC\"),N=obj(\"native_template\"),I=obj(\"installed_spec\"),E=obj(\"parent_execution\"),R=obj(\"parent_reductions19_execution\"),O=obj(\"observer\"),Q=obj(\"profile_template\");\n  need(P.schema===\"heptatorch.training-unified.source-contract.v1\"&&P.native_execution_enabled===false&&P.actual_native_qualification===null&&P.actual_Torch_qualification===null&&P.old_image_qualification_transferred===false,\"public source only\");\n  need(same(P.source_contract,pins.sourceC)&&same(P.native_template,pins.native_template)&&same(P.installed_package[\"heptatorch/profiles/training-native-source-contract.json\"],pins.native_template)&&same(P.installed_package[\"heptatorch/profiles/training-source-spec.json\"],pins.installed_spec),\"complete installed source roles\");\n  pin(P.native_contract,\"canonical native\");\n  need(P.native_contract.path!==pins.native_template.path&&same(id(P.native_contract),id(pins.native_template)),\"immutable native alias has exact declared bytes\");\n  need(same(S.source,P.candidate_source)&&same(N.candidate_source,P.candidate_source)&&same(N.source_contract,pins.sourceC)&&S.native_execution_enabled===false&&N.native_execution_enabled===false&&N.actual_source_qualification===null,\"complete current source/native chain\");\n  need(S.complete_counts.core_functions===4005&&S.complete_counts.objects===64&&S.complete_counts.external_calls<32768&&S.qualification_only_counts.external_calls<32768&&N.strict_external_call_limit===32768&&P.source_population.core_functions===4005,\"original full object and relocation caps\");\n  need(I.schema===\"heptatorch.public.training3997.source-spec.v1\"&&same(I.source,P.candidate_source)&&I.profile===N.profile&&P.runtime_source_profile===N.profile&&I.native_image===null&&I.old_image_qualification_transferred===false&&same(I.f64_mse_scalar_broadcast,P.f64_mse_scalar_broadcast),\"native profile is distinct from aggregate SOURCE label\");\n  for(const [label,D]of [[\"public\",P],[\"parent execution\",E]]){need(plain(D.production_files)&&plain(D.basis_files),label+\" whole source maps\");need(!Object.hasOwn(D.production_files,P.native_contract.path)&&!Object.hasOwn(D.basis_files,P.native_contract.path),label+\" excludes active native path\");}\n  declared(P.production_files,pins.native_template,\"native alias\");\n  need(same(P.production_files[pins.installation_common.path]||P.basis_files[pins.installation_common.path],pins.installation_common),\"exact original installation loader\");\n  need(E.schema===\"heptatorch.training3997.original-populations.execution-contract.v1\"&&E.status===\"SOURCE_BOUND_ORIGINAL135_TYPED126_MSE21_SHARED1_REQUIRES_NEW3997_ACTUAL_EXECUTION\"&&E.native_execution_enabled===false&&E.actual_native_qualification===null&&E.actual_Torch_qualification===null&&E.original_gate_populations_replaced===false&&E.old_image_qualification_transferred===false&&same(E.public_installation_contract,pins.publicC),\"original execution source only\");\n  for(const k of [\"candidate_source\",\"source_contract\",\"native_contract\",\"native_template\",\"source_population\",\"packing_strategy\",\"runtime_source_profile\",\"runtime_source\",\"installed_package\",\"f64_mse_mean\",\"f64_mse_reductions\",\"f64_mse_scalar_broadcast\"])need(Object.hasOwn(P,k)&&same(E[k],P[k]),\"complete same-image parent field \"+k);\n  const original={original135:{status:\"PASS_FINITE_UNIFIED3997_PUBLIC135_TWO_COLD_AND_FIXED_REFERENCE\",cases:135,comparisons:270,processes:12},typed126:{status:\"PASS_FINITE_CUMSUM_OLD30_PLUS_TYPED92_PLUS_BINARY4_SAME_NEW_IMAGE\",cases:126,comparisons:252,processes:10},MSE_shared:{status:\"PASS_FINITE_UNIFIED3997_MSE15_SHARED1_TWO_COLD_FIXED_REFERENCE\",fixed_reference_cases:21,native_MSE_cases:15,shared_cases:1,comparisons:32,processes:6},old_images_or_saved_results_substituted:false,new19_population_is_separate:true};\n  need(same(E.original_population_execution,original)&&E.cumsum126_gate.source_publication_commit===input.source_publication_commit,\"all original270/252/32 and current publication\");\n  need(same(E.execution_modules.mse_run,pins.parent_mse_gate)&&same(E.mse_modules.supervisor,pins.parent_mse_gate),\"complete original predecessor module\");\n  declared(E.production_files,pins.parent_mse_gate,\"original MSE gate\");declared(E.production_files,pins.backends,\"original backends\");\n  need(fn(raw.parent_mse_gate,\"prior_populations\").startsWith(\"def prior_populations(C,inputs,spec,original135,typed126,proof):\\n\"),\"original six-argument interface\");\n\n  const old19={reference_cases:19,native_per_cold:19,comparisons:38,MSE_calls_per_cold:21,backward_calls_per_cold:20,Saved_refusals_per_cold:3};\n  need(R.schema===\"heptatorch.f64-mse.reductions19.execution-source.v1\"&&R.status===\"SOURCE_ONLY_ACTUAL19_PENDING\"&&R.actual_native_qualified===false&&R.actual_Torch_qualified===false&&R.old_populations_replaced===false&&same(R.counts,old19)&&R.process_seconds===600&&same(R.public_installation_contract,pins.publicC)&&same(R.candidate_source,P.candidate_source)&&same(R.native_contract,P.native_contract)&&same(R.runtime_profile,P.f64_mse_reductions)&&same(R.preserved_parent_execution,original),\"entire same-image nineteen-case predecessor\");\n  need(R.source_publication_commit===input.source_publication_commit&&same(R.production_files.supervisor,pins.parent_reductions19_gate)&&same(R.basis_files.parent_execution_contract,pins.parent_execution)&&same(R.basis_files.parent_mse_gate,pins.parent_mse_gate)&&same(R.basis_files.backends,pins.backends),\"nineteen-case executable source roles\");\n  need(O.schema===\"heptatorch.f64-mse.scalar61.source-contract.v1\"&&O.status===\"SOURCE_ONLY_ACTUAL_GATE_PENDING\"&&O.actual_native_qualified===false&&O.actual_Torch_qualified===false&&O.old_population_replaced===false,\"independent scalar SOURCE\");\n  for(const role of [\"worker\",\"supervisor\",\"entry\",\"execution_context\"])need(same(O.production_files[role],pins[role]),\"observer exact executable \"+role);\n  need(same(O.production_files.image_profile,pins.profile_template)&&Q.source===null&&Q.schema===\"heptatorch.f64-mse.scalar-broadcast-profile.v1\"&&same(Q.function_component,O.function_component)&&same({...Q,source:P.candidate_source},P.f64_mse_scalar_broadcast),\"only actual source fills the exact pending scalar profile\");\n  const counts={reference_cases:61,native_per_cold:61,comparisons:122,MSE_calls_per_cold:63,backward_calls_per_cold:62,Saved_refusals_per_cold:3};\n  need(same({reference_cases:O.population.reference_cases,native_per_cold:O.population.native_per_cold,comparisons:O.population.comparisons,MSE_calls_per_cold:O.population.expected_MSE_calls_per_cold,backward_calls_per_cold:O.population.expected_backward_calls_per_cold,Saved_refusals_per_cold:O.population.Saved_refusals.length},counts)&&O.population.case_count===61,\"entire original61/122/63/62/3 population\");\n  need(same(O.population.tracked_view_alias_cases,[46,47])&&same(O.population.Saved_refusals,[48,49,50])&&O.population.complete_old_19_135_126_21_and_shared_unchanged===true,\"preserved view and Saved cases\");\n  const b=O.activation_boundary;need(b.prior_original135_comparisons===270&&b.prior_cumsum126_comparisons===252&&b.prior_fixed21_native15_comparisons===30&&b.prior_shared_mean_comparisons===2&&b.prior_reductions19_comparisons===38&&b.parent_prerequisite_gates_not_replaced===true&&b.process_seconds===600,\"all original prerequisites and time limit\");\n  const found=[...raw.execution_context.matchAll(/COUNTS = dict\\(([\\s\\S]*?)\\)\\n/g)],actual={};need(found.length===1,\"one complete actual count declaration\");\n  for(const field of found[0][1].split(\",\")){const m=/^\\s*([A-Za-z_][A-Za-z_0-9]*)\\s*=\\s*([0-9]+)\\s*$/.exec(field);need(!!m&&!Object.hasOwn(actual,m[1]),\"one integer context count\");actual[m[1]]=Number(m[2]);}\n  need(same(actual,counts),\"actual context count equality\");\n  need(fn(raw.worker,\"source_inputs\")===fn(raw.supervisor,\"source_inputs\")&&raw.worker.includes(pins.execution_context.sha256)&&raw.supervisor.includes(pins.execution_context.sha256),\"complete identical context loader\");\n  need(raw.execution_context.includes('E[\"schema\"] == \"heptatorch.f64-mse.scalar61.execution-source.v1\"')&&raw.execution_context.includes('E[\"status\"] == \"SOURCE_ONLY_ACTUAL_SCALAR61_PENDING\"')&&raw.execution_context.includes('E[\"process_seconds\"] == 600')&&raw.execution_context.includes(pins.entry.sha256),\"actual context schema/status/limit/entry\");\n  need(raw.worker.includes('choices=(\"scalar61\",)')&&raw.supervisor.includes('value[\"actual_comparisons\"] == 38')&&raw.supervisor.includes('gate.read_worker(inputs,child,backend')&&raw.supervisor.includes('gate.prior_populations(C,inputs,parent,roots[0],roots[1],proof)'),\"actual full predecessor calls and unchanged61 worker\");\n  const result={\n    schema:\"heptatorch.f64-mse.scalar61.execution-source.v1\",status:\"SOURCE_ONLY_ACTUAL_SCALAR61_PENDING\",\n    actual_native_qualified:false,actual_Torch_qualified:false,old_populations_replaced:false,old_image_qualification_transferred:false,\n    public_installation_contract:clone(pins.publicC),source_publication_commit:input.source_publication_commit,\n    candidate_source:clone(P.candidate_source),source_contract:clone(P.source_contract),native_contract:clone(P.native_contract),\n    runtime_profile:clone(P.f64_mse_scalar_broadcast),process_seconds:600,counts,\n    production_files:{worker:clone(pins.worker),supervisor:clone(pins.supervisor)},\n    basis_files:{installation_common:clone(pins.installation_common),entry:clone(pins.entry),observer_contract:clone(pins.observer),backends:clone(pins.backends),parent_execution_contract:clone(pins.parent_execution),parent_mse_gate:clone(pins.parent_mse_gate),parent_reductions19_execution:clone(pins.parent_reductions19_execution),parent_reductions19_gate:clone(pins.parent_reductions19_gate)},\n    preserved_parent_execution:clone(original),preserved_reductions19_execution:clone(old19),\n    complete_population_source:clone(O.population),known_SOURCE_blockers:clone(O.known_current_image_blockers),\n    entry_points:{\n      worker:{path:pins.worker.path,arguments:[\"--contract-sha256\",\"--execution-sha256\",\"--backend\",\"--population\",\"--side\",\"--installation\",\"--build\",\"--dtype-runtime\",\"--repository\",\"--output\"],population:\"scalar61\"},\n      supervisor:{path:pins.supervisor.path,arguments:[\"--contract-sha256\",\"--execution-sha256\",\"--installation\",\"--build\",\"--dtype-runtime\",\"--repository\",\"--reference-python\",\"--original135\",\"--typed126\",\"--original-mse\",\"--original19\",\"--output\"]},\n      Prepared:clone(O.interface)},\n    immutable_SOURCE_reads:{roles:roles.slice(),complete_input_count:16,no_canonical_active_native_contract_read:true,no_module_executed_by_builder:true},\n    qualification:{source_declaration_only:true,actual_CPython:false,actual_compiler:false,actual_native:false,actual_Torch:false,full_PyTorch_qualified:false,original_gates_replaced:false}\n  };\n  need(same(Object.keys(result.production_files).sort(),[\"supervisor\",\"worker\"])&&same(Object.keys(result.basis_files).sort(),[\"backends\",\"entry\",\"installation_common\",\"observer_contract\",\"parent_execution_contract\",\"parent_mse_gate\",\"parent_reductions19_execution\",\"parent_reductions19_gate\"]),\"exact two-production/eight-basis output\");\n  need(reads.length===16&&Object.values(result.production_files).concat(Object.values(result.basis_files)).every(p=>p.path!==P.native_contract.path),\"complete16 reads without mutable native source\");\n  const text=JSON.stringify(result,null,2)+\"\\n\";\n  return {schema:\"heptatorch.scalar61.complete-execution-declaration-generation.v1\",SOURCE_only:true,actual_CPython:false,actual_native:false,actual_Torch:false,execution_performed:false,reference_or_native_qualification_granted:false,checks:checks.length,complete_checks:checks,complete_input_reads:reads,output:{path:\"tools/public_tensor_mse_scalar_broadcast_cases_v1/execution.json\",...H.identity(text),complete_utf8:text},native_canonical_SOURCE_read_performed:false,repository_write_performed:false,refs_written:false};\n}\n"
+  },
+  "builder_after": {
+    "blob_sha": "6ef32c30a0d19102aa3841d8d86fcf4e7518d7bb",
+    "bytes": 18576,
+    "sha256": "39e18bb5b6187d91aef678c0e9f6f41cdb03939de90d7f65d0404bacb7c7879e",
+    "complete_utf8": "/* Pure complete SOURCE declaration assembly; no Python, compiler, native or Torch execution. */\nconst FIXED={\n  \"observer\": {\n    \"path\": \"tools/public_tensor_mse_scalar_broadcast_cases_v1/observers-contract.json\",\n    \"blob_sha\": \"6b50d11f4d122c5ccdab1d8a251bc02b5c6facf8\",\n    \"bytes\": 12979,\n    \"sha256\": \"550fb492455aabd118600fec7c1f4e37f2022f96c164ba69326dbe177e54f3c3\"\n  },\n  \"worker\": {\n    \"path\": \"tests/public_tensor_mse_scalar_broadcast_cases_v1/scalar_worker.py\",\n    \"blob_sha\": \"07f07038887131683550b2d2ff42f44f39054fcd\",\n    \"bytes\": 15133,\n    \"sha256\": \"e6ab093815aca2e9206a780c12942aa3a28602bcb95475ba194b0e59b8600bc2\"\n  },\n  \"supervisor\": {\n    \"path\": \"tests/public_tensor_mse_scalar_broadcast_cases_v1/scalar_run.py\",\n    \"blob_sha\": \"be904a3ce16922336e8cf74e89b28a985c1b1376\",\n    \"bytes\": 41201,\n    \"sha256\": \"7cc7e2bcfa4aa5b1e044e4033081380d20e24a3b2522f80e154296ba0e9bad38\"\n  },\n  \"entry\": {\n    \"path\": \"tests/public_tensor_mse_scalar_broadcast_cases_v1/entry.py\",\n    \"blob_sha\": \"f0e2b8f0a5739b5c411028ee5e85d13d99a48f3b\",\n    \"bytes\": 11555,\n    \"sha256\": \"1988e0cf0178829585a0036505f2ad38fb89ec06af23d9f692109fd6cf2a996c\"\n  },\n  \"execution_context\": {\n    \"path\": \"tests/public_tensor_mse_scalar_broadcast_cases_v1/execution_context.py\",\n    \"blob_sha\": \"ca2ca713d893f230f3463a712d05fd8a948f17bd\",\n    \"bytes\": 7052,\n    \"sha256\": \"374636b714ae66f56a5cea9ee8d0d056a33c9996d0304118f6d0ac38c7bc0e19\"\n  },\n  \"profile_template\": {\n    \"path\": \"tools/public_tensor_mse_scalar_broadcast_cases_v1/pending-image-profile.json\",\n    \"blob_sha\": \"a60d6449149a59b7d7aea3b553a62812650ddeda\",\n    \"bytes\": 728,\n    \"sha256\": \"63d25cfc8923227e45fc9de4794945a00796d17f70703b12b0bf73a135c38483\"\n  },\n  \"installation_common\": {\n    \"path\": \"tests/public_tensor_training_f64_mse_reductions_v1/installation_common.py\",\n    \"blob_sha\": \"ae394ba6e93d7bea7ea4c4746f531be4383289df\",\n    \"bytes\": 5117,\n    \"sha256\": \"42ebaa636859069bc93ecabded86488273bcca2fc864e5c88e82445582f65fc1\"\n  },\n  \"backends\": {\n    \"path\": \"tests/public_tensor_training_f64_mse_reductions_v1/original_gates/backends.py\",\n    \"blob_sha\": \"eef9d1878b10bb85f46a5a50c39bcdad197311ab\",\n    \"bytes\": 12635,\n    \"sha256\": \"ca5f9612c2b12dc55390967d5f7dc7aa5d1f9974d8a4ce106e0087203fa8180c\"\n  },\n  \"parent_mse_gate\": {\n    \"path\": \"tests/public_tensor_training_f64_mse_reductions_v1/original_gates/mse_run.py\",\n    \"blob_sha\": \"26a2a07fed9ebeef86e29c64c367879f7a5890eb\",\n    \"bytes\": 29858,\n    \"sha256\": \"bc9b97ffa320ecdf2a060972eea974dc37b1b2acf04690ee47086863b875b9f2\"\n  },\n  \"parent_reductions19_gate\": {\n    \"path\": \"tests/public_tensor_training_f64_mse_reductions_v1/reductions19_run.py\",\n    \"blob_sha\": \"31126f5854084470cef1403ade36423ce398b6ce\",\n    \"bytes\": 39051,\n    \"sha256\": \"deb2e20b483aafb2f61eea1b50f51f5a059bbd6da6199393ccd1805688d838ed\"\n  }\n};\n\nasync function buildScalar61ExecutionDeclaration(input,readComplete,H){\n  const roles=[\"publicC\",\"sourceC\",\"native_template\",\"installed_spec\",\"installation_common\",\"parent_execution\",\"parent_mse_gate\",\"parent_reductions19_execution\",\"parent_reductions19_gate\",\"worker\",\"supervisor\",\"entry\",\"observer\",\"backends\",\"execution_context\",\"profile_template\"];\n  const checks=[],reads=[],raw={},pins={},clone=x=>JSON.parse(JSON.stringify(x));\n  function need(ok,label){if(!ok)throw Error(\"scalar61 declaration: \"+label);checks.push(label);}\n  function plain(x){return x!==null&&typeof x===\"object\"&&!Array.isArray(x)&&Object.getPrototypeOf(x)===Object.prototype;}\n  function same(a,b){if(a===b)return true;if(a===null||b===null||typeof a!==typeof b)return false;if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>same(v,b[i]));if(typeof a===\"object\"){const ak=Object.keys(a).sort(),bk=Object.keys(b).sort();return same(ak,bk)&&ak.every(k=>same(a[k],b[k]));}return false;}\n  function id(p){return {blob_sha:p.blob_sha,bytes:p.bytes,sha256:p.sha256};}\n  function pin(p,label){need(plain(p)&&same(Object.keys(p).sort(),[\"blob_sha\",\"bytes\",\"path\",\"sha256\"]),label+\" four fields\");need(typeof p.path===\"string\"&&p.path&&!p.path.startsWith(\"/\")&&!p.path.includes(\"\\\\\")&&p.path.split(\"/\").every(x=>x&&x!==\".\"&&x!==\"..\")&&/^[a-f0-9]{40}$/.test(p.blob_sha)&&Number.isSafeInteger(p.bytes)&&p.bytes>0&&p.bytes<=900000&&/^[a-f0-9]{64}$/.test(p.sha256),label+\" normalized complete bounded physical identity\");return clone(p);}\n  function declared(map,p,label){need(plain(map)&&plain(map[p.path])&&same(id(map[p.path]),id(p))&&(!Object.hasOwn(map[p.path],\"path\")||map[p.path].path===p.path),label+\" whole source declaration\");}\n  function fn(text,name){const found=[...text.matchAll(new RegExp(\"^def \"+name+\"\\\\([^\\\\n]*\\\\):\\\\n\",\"gm\"))];need(found.length===1,\"unique actual Python function \"+name);const start=found[0].index,body=start+found[0][0].length,next=/^def [A-Za-z_][A-Za-z_0-9]*\\(/m.exec(text.slice(body));return text.slice(start,next?body+next.index:text.length);}\n  need(plain(input)&&same(Object.keys(input).sort(),[\"roles\",\"schema\",\"source_publication_commit\"])&&input.schema===\"heptatorch.scalar61.execution-declaration-builder-input.v1\",\"exact input\");\n  need(/^[a-f0-9]{40}$/.test(input.source_publication_commit)&&typeof readComplete===\"function\"&&H&&typeof H.identity===\"function\",\"explicit publication and complete reader\");\n  need(plain(input.roles)&&same(Object.keys(input.roles).sort(),roles.slice().sort()),\"all sixteen source roles\");\n  for(const role of roles)pins[role]=pin(input.roles[role],role);\n  for(const [role,p]of Object.entries(FIXED))need(same(pins[role],p),\"fixed actual role \"+role);\n  need(new Set(roles.map(k=>pins[k].path)).size===16,\"sixteen distinct paths\");\n  need(pins.publicC.path===\"tools/public_tensor_training_f64_mse_reductions_v1/contract.json\"&&pins.parent_execution.path===\"tools/public_tensor_training_f64_mse_reductions_v1/original_gates/execution-contract.json\"&&pins.parent_reductions19_execution.path===\"tools/public_tensor_training_f64_mse_reductions_v1/reductions19-execution.json\",\"original canonical entry paths\");\n  for(const role of roles){const body=await readComplete(clone(pins[role]));need(typeof body===\"string\",\"whole UTF8 \"+role);const actual=H.identity(body);need(same(id(actual),id(pins[role])),\"complete three identities \"+role);raw[role]=body;reads.push({role,pin:clone(pins[role]),whole_identity:id(actual)});}\n  function obj(role){const v=JSON.parse(raw[role]);need(plain(v),role+\" complete object\");return v;}\n  const P=obj(\"publicC\"),S=obj(\"sourceC\"),N=obj(\"native_template\"),I=obj(\"installed_spec\"),E=obj(\"parent_execution\"),R=obj(\"parent_reductions19_execution\"),O=obj(\"observer\"),Q=obj(\"profile_template\");\n  need(P.schema===\"heptatorch.training-unified.source-contract.v1\"&&P.native_execution_enabled===false&&P.actual_native_qualification===null&&P.actual_Torch_qualification===null&&P.old_image_qualification_transferred===false,\"public source only\");\n  need(same(P.source_contract,pins.sourceC)&&same(P.native_template,pins.native_template)&&same(P.installed_package[\"heptatorch/profiles/training-native-source-contract.json\"],pins.native_template)&&same(P.installed_package[\"heptatorch/profiles/training-source-spec.json\"],pins.installed_spec),\"complete installed source roles\");\n  pin(P.native_contract,\"canonical native\");\n  need(P.native_contract.path!==pins.native_template.path&&same(id(P.native_contract),id(pins.native_template)),\"immutable native alias has exact declared bytes\");\n  need(same(S.source,P.candidate_source)&&same(N.candidate_source,P.candidate_source)&&same(N.source_contract,pins.sourceC)&&S.native_execution_enabled===false&&N.native_execution_enabled===false&&N.actual_source_qualification===null,\"complete current source/native chain\");\n  need(S.complete_counts.core_functions===4005&&S.complete_counts.objects===64&&S.complete_counts.external_calls<32768&&S.qualification_only_counts.external_calls<32768&&N.strict_external_call_limit===32768&&P.source_population.core_functions===4005,\"original full object and relocation caps\");\n  need(I.schema===\"heptatorch.public.training3997.source-spec.v1\"&&same(I.source,P.candidate_source)&&I.profile===N.profile&&P.runtime_source_profile===N.profile&&I.native_image===null&&I.old_image_qualification_transferred===false&&same(I.f64_mse_scalar_broadcast,P.f64_mse_scalar_broadcast),\"native profile is distinct from aggregate SOURCE label\");\n  for(const [label,D]of [[\"public\",P],[\"parent execution\",E]]){need(plain(D.production_files)&&plain(D.basis_files),label+\" whole source maps\");need(!Object.hasOwn(D.production_files,P.native_contract.path)&&!Object.hasOwn(D.basis_files,P.native_contract.path),label+\" excludes active native path\");}\n  declared(P.production_files,pins.native_template,\"native alias\");\n  need(same(P.production_files[pins.installation_common.path]||P.basis_files[pins.installation_common.path],pins.installation_common),\"exact current installation loader\");\n  need(fn(raw.installation_common,\"sources\").includes('raw = inputs.read(ROOT / '+JSON.stringify(pins.publicC.path)+')'),\"actual installation loader reads the exact current public contract path\");\n  need(E.schema===\"heptatorch.training3997.original-populations.execution-contract.v1\"&&E.status===\"SOURCE_BOUND_ORIGINAL135_TYPED126_MSE21_SHARED1_REQUIRES_NEW3997_ACTUAL_EXECUTION\"&&E.native_execution_enabled===false&&E.actual_native_qualification===null&&E.actual_Torch_qualification===null&&E.original_gate_populations_replaced===false&&E.old_image_qualification_transferred===false&&same(E.public_installation_contract,pins.publicC),\"original execution source only\");\n  for(const k of [\"candidate_source\",\"source_contract\",\"native_contract\",\"native_template\",\"source_population\",\"packing_strategy\",\"runtime_source_profile\",\"runtime_source\",\"installed_package\",\"f64_mse_mean\",\"f64_mse_reductions\",\"f64_mse_scalar_broadcast\"])need(Object.hasOwn(P,k)&&same(E[k],P[k]),\"complete same-image parent field \"+k);\n  const original={original135:{status:\"PASS_FINITE_UNIFIED3997_PUBLIC135_TWO_COLD_AND_FIXED_REFERENCE\",cases:135,comparisons:270,processes:12},typed126:{status:\"PASS_FINITE_CUMSUM_OLD30_PLUS_TYPED92_PLUS_BINARY4_SAME_NEW_IMAGE\",cases:126,comparisons:252,processes:10},MSE_shared:{status:\"PASS_FINITE_UNIFIED3997_MSE15_SHARED1_TWO_COLD_FIXED_REFERENCE\",fixed_reference_cases:21,native_MSE_cases:15,shared_cases:1,comparisons:32,processes:6},old_images_or_saved_results_substituted:false,new19_population_is_separate:true};\n  need(same(E.original_population_execution,original)&&E.cumsum126_gate.source_publication_commit===input.source_publication_commit,\"all original270/252/32 and current publication\");\n  need(same(E.execution_modules.mse_run,pins.parent_mse_gate)&&same(E.mse_modules.supervisor,pins.parent_mse_gate),\"complete original predecessor module\");\n  declared(E.production_files,pins.parent_mse_gate,\"original MSE gate\");declared(E.production_files,pins.backends,\"original backends\");\n  need(fn(raw.parent_mse_gate,\"prior_populations\").startsWith(\"def prior_populations(C,inputs,spec,original135,typed126,proof):\\n\"),\"original six-argument interface\");\n\n  const old19={reference_cases:19,native_per_cold:19,comparisons:38,MSE_calls_per_cold:21,backward_calls_per_cold:20,Saved_refusals_per_cold:3};\n  need(R.schema===\"heptatorch.f64-mse.reductions19.execution-source.v1\"&&R.status===\"SOURCE_ONLY_ACTUAL19_PENDING\"&&R.actual_native_qualified===false&&R.actual_Torch_qualified===false&&R.old_populations_replaced===false&&same(R.counts,old19)&&R.process_seconds===600&&same(R.public_installation_contract,pins.publicC)&&same(R.candidate_source,P.candidate_source)&&same(R.native_contract,P.native_contract)&&same(R.runtime_profile,P.f64_mse_reductions)&&same(R.preserved_parent_execution,original),\"entire same-image nineteen-case predecessor\");\n  need(R.source_publication_commit===input.source_publication_commit&&same(R.production_files.supervisor,pins.parent_reductions19_gate)&&same(R.basis_files.parent_execution_contract,pins.parent_execution)&&same(R.basis_files.parent_mse_gate,pins.parent_mse_gate)&&same(R.basis_files.backends,pins.backends),\"nineteen-case executable source roles\");\n  need(O.schema===\"heptatorch.f64-mse.scalar61.source-contract.v1\"&&O.status===\"SOURCE_ONLY_ACTUAL_GATE_PENDING\"&&O.actual_native_qualified===false&&O.actual_Torch_qualified===false&&O.old_population_replaced===false,\"independent scalar SOURCE\");\n  for(const role of [\"worker\",\"supervisor\",\"entry\",\"execution_context\"])need(same(O.production_files[role],pins[role]),\"observer exact executable \"+role);\n  need(same(O.production_files.image_profile,pins.profile_template)&&Q.source===null&&Q.schema===\"heptatorch.f64-mse.scalar-broadcast-profile.v1\"&&same(Q.function_component,O.function_component)&&same({...Q,source:P.candidate_source},P.f64_mse_scalar_broadcast),\"only actual source fills the exact pending scalar profile\");\n  const counts={reference_cases:61,native_per_cold:61,comparisons:122,MSE_calls_per_cold:63,backward_calls_per_cold:62,Saved_refusals_per_cold:3};\n  need(same({reference_cases:O.population.reference_cases,native_per_cold:O.population.native_per_cold,comparisons:O.population.comparisons,MSE_calls_per_cold:O.population.expected_MSE_calls_per_cold,backward_calls_per_cold:O.population.expected_backward_calls_per_cold,Saved_refusals_per_cold:O.population.Saved_refusals.length},counts)&&O.population.case_count===61,\"entire original61/122/63/62/3 population\");\n  need(same(O.population.tracked_view_alias_cases,[46,47])&&same(O.population.Saved_refusals,[48,49,50])&&O.population.complete_old_19_135_126_21_and_shared_unchanged===true,\"preserved view and Saved cases\");\n  const b=O.activation_boundary;need(b.prior_original135_comparisons===270&&b.prior_cumsum126_comparisons===252&&b.prior_fixed21_native15_comparisons===30&&b.prior_shared_mean_comparisons===2&&b.prior_reductions19_comparisons===38&&b.parent_prerequisite_gates_not_replaced===true&&b.process_seconds===600,\"all original prerequisites and time limit\");\n  const found=[...raw.execution_context.matchAll(/COUNTS = dict\\(([\\s\\S]*?)\\)\\n/g)],actual={};need(found.length===1,\"one complete actual count declaration\");\n  for(const field of found[0][1].split(\",\")){const m=/^\\s*([A-Za-z_][A-Za-z_0-9]*)\\s*=\\s*([0-9]+)\\s*$/.exec(field);need(!!m&&!Object.hasOwn(actual,m[1]),\"one integer context count\");actual[m[1]]=Number(m[2]);}\n  need(same(actual,counts),\"actual context count equality\");\n  need(fn(raw.worker,\"source_inputs\")===fn(raw.supervisor,\"source_inputs\")&&raw.worker.includes(pins.execution_context.sha256)&&raw.supervisor.includes(pins.execution_context.sha256),\"complete identical context loader\");\n  need(raw.execution_context.includes('E[\"schema\"] == \"heptatorch.f64-mse.scalar61.execution-source.v1\"')&&raw.execution_context.includes('E[\"status\"] == \"SOURCE_ONLY_ACTUAL_SCALAR61_PENDING\"')&&raw.execution_context.includes('E[\"process_seconds\"] == 600')&&raw.execution_context.includes(pins.entry.sha256),\"actual context schema/status/limit/entry\");\n  need(raw.worker.includes('choices=(\"scalar61\",)')&&raw.supervisor.includes('value[\"actual_comparisons\"] == 38')&&raw.supervisor.includes('gate.read_worker(inputs,child,backend')&&raw.supervisor.includes('gate.prior_populations(C,inputs,parent,roots[0],roots[1],proof)'),\"actual full predecessor calls and unchanged61 worker\");\n  const result={\n    schema:\"heptatorch.f64-mse.scalar61.execution-source.v1\",status:\"SOURCE_ONLY_ACTUAL_SCALAR61_PENDING\",\n    actual_native_qualified:false,actual_Torch_qualified:false,old_populations_replaced:false,old_image_qualification_transferred:false,\n    public_installation_contract:clone(pins.publicC),source_publication_commit:input.source_publication_commit,\n    candidate_source:clone(P.candidate_source),source_contract:clone(P.source_contract),native_contract:clone(P.native_contract),\n    runtime_profile:clone(P.f64_mse_scalar_broadcast),process_seconds:600,counts,\n    production_files:{worker:clone(pins.worker),supervisor:clone(pins.supervisor)},\n    basis_files:{installation_common:clone(pins.installation_common),entry:clone(pins.entry),observer_contract:clone(pins.observer),backends:clone(pins.backends),parent_execution_contract:clone(pins.parent_execution),parent_mse_gate:clone(pins.parent_mse_gate),parent_reductions19_execution:clone(pins.parent_reductions19_execution),parent_reductions19_gate:clone(pins.parent_reductions19_gate)},\n    preserved_parent_execution:clone(original),preserved_reductions19_execution:clone(old19),\n    complete_population_source:clone(O.population),known_SOURCE_blockers:clone(O.known_current_image_blockers),\n    entry_points:{\n      worker:{path:pins.worker.path,arguments:[\"--contract-sha256\",\"--execution-sha256\",\"--backend\",\"--population\",\"--side\",\"--installation\",\"--build\",\"--dtype-runtime\",\"--repository\",\"--output\"],population:\"scalar61\"},\n      supervisor:{path:pins.supervisor.path,arguments:[\"--contract-sha256\",\"--execution-sha256\",\"--installation\",\"--build\",\"--dtype-runtime\",\"--repository\",\"--reference-python\",\"--original135\",\"--typed126\",\"--original-mse\",\"--original19\",\"--output\"]},\n      Prepared:clone(O.interface)},\n    immutable_SOURCE_reads:{roles:roles.slice(),complete_input_count:16,no_canonical_active_native_contract_read:true,no_module_executed_by_builder:true},\n    qualification:{source_declaration_only:true,actual_CPython:false,actual_compiler:false,actual_native:false,actual_Torch:false,full_PyTorch_qualified:false,original_gates_replaced:false}\n  };\n  need(same(Object.keys(result.production_files).sort(),[\"supervisor\",\"worker\"])&&same(Object.keys(result.basis_files).sort(),[\"backends\",\"entry\",\"installation_common\",\"observer_contract\",\"parent_execution_contract\",\"parent_mse_gate\",\"parent_reductions19_execution\",\"parent_reductions19_gate\"]),\"exact two-production/eight-basis output\");\n  need(reads.length===16&&Object.values(result.production_files).concat(Object.values(result.basis_files)).every(p=>p.path!==P.native_contract.path),\"complete16 reads without mutable native source\");\n  const text=JSON.stringify(result,null,2)+\"\\n\";\n  return {schema:\"heptatorch.scalar61.complete-execution-declaration-generation.v1\",SOURCE_only:true,actual_CPython:false,actual_native:false,actual_Torch:false,execution_performed:false,reference_or_native_qualification_granted:false,checks:checks.length,complete_checks:checks,complete_input_reads:reads,output:{path:\"tools/public_tensor_mse_scalar_broadcast_cases_v1/execution.json\",...H.identity(text),complete_utf8:text},native_canonical_SOURCE_read_performed:false,repository_write_performed:false,refs_written:false};\n}\n"
+  },
+  "exact_literal_edits": [
+    {
+      "before": "\"tests/public_tensor_training_f64_mse_main3908_v1/common.py\"",
+      "after": "\"tests/public_tensor_training_f64_mse_reductions_v1/installation_common.py\""
+    },
+    {
+      "before": "\"672b39e10fa01840e05265bc90734a2181961736\"",
+      "after": "\"ae394ba6e93d7bea7ea4c4746f531be4383289df\""
+    },
+    {
+      "before": "5113",
+      "after": "5117"
+    },
+    {
+      "before": "\"5d7de06c99f9aab6705eb4f9bd691bb0a335b721977fa4c7f26997200b2b7d3d\"",
+      "after": "\"42ebaa636859069bc93ecabded86488273bcca2fc864e5c88e82445582f65fc1\""
+    },
+    {
+      "before": "  need(same(P.production_files[pins.installation_common.path]||P.basis_files[pins.installation_common.path],pins.installation_common),\"exact original installation loader\");",
+      "after": "  need(same(P.production_files[pins.installation_common.path]||P.basis_files[pins.installation_common.path],pins.installation_common),\"exact current installation loader\");\n  need(fn(raw.installation_common,\"sources\").includes('raw = inputs.read(ROOT / '+JSON.stringify(pins.publicC.path)+')'),\"actual installation loader reads the exact current public contract path\");"
+    }
+  ],
+  "whole_forward_and_inverse_verified": true,
+  "complete_old_generation": {
+    "schema": "heptatorch.scalar61.complete-execution-declaration-generation.v1",
+    "SOURCE_only": true,
+    "actual_CPython": false,
+    "actual_native": false,
+    "actual_Torch": false,
+    "execution_performed": false,
+    "reference_or_native_qualification_granted": false,
+    "checks": 146,
+    "complete_checks": [
+      "exact input",
+      "explicit publication and complete reader",
+      "all sixteen source roles",
+      "publicC four fields",
+      "publicC normalized complete bounded physical identity",
+      "sourceC four fields",
+      "sourceC normalized complete bounded physical identity",
+      "native_template four fields",
+      "native_template normalized complete bounded physical identity",
+      "installed_spec four fields",
+      "installed_spec normalized complete bounded physical identity",
+      "installation_common four fields",
+      "installation_common normalized complete bounded physical identity",
+      "parent_execution four fields",
+      "parent_execution normalized complete bounded physical identity",
+      "parent_mse_gate four fields",
+      "parent_mse_gate normalized complete bounded physical identity",
+      "parent_reductions19_execution four fields",
+      "parent_reductions19_execution normalized complete bounded physical identity",
+      "parent_reductions19_gate four fields",
+      "parent_reductions19_gate normalized complete bounded physical identity",
+      "worker four fields",
+      "worker normalized complete bounded physical identity",
+      "supervisor four fields",
+      "supervisor normalized complete bounded physical identity",
+      "entry four fields",
+      "entry normalized complete bounded physical identity",
+      "observer four fields",
+      "observer normalized complete bounded physical identity",
+      "backends four fields",
+      "backends normalized complete bounded physical identity",
+      "execution_context four fields",
+      "execution_context normalized complete bounded physical identity",
+      "profile_template four fields",
+      "profile_template normalized complete bounded physical identity",
+      "fixed actual role observer",
+      "fixed actual role worker",
+      "fixed actual role supervisor",
+      "fixed actual role entry",
+      "fixed actual role execution_context",
+      "fixed actual role profile_template",
+      "fixed actual role installation_common",
+      "fixed actual role backends",
+      "fixed actual role parent_mse_gate",
+      "fixed actual role parent_reductions19_gate",
+      "sixteen distinct paths",
+      "original canonical entry paths",
+      "whole UTF8 publicC",
+      "complete three identities publicC",
+      "whole UTF8 sourceC",
+      "complete three identities sourceC",
+      "whole UTF8 native_template",
+      "complete three identities native_template",
+      "whole UTF8 installed_spec",
+      "complete three identities installed_spec",
+      "whole UTF8 installation_common",
+      "complete three identities installation_common",
+      "whole UTF8 parent_execution",
+      "complete three identities parent_execution",
+      "whole UTF8 parent_mse_gate",
+      "complete three identities parent_mse_gate",
+      "whole UTF8 parent_reductions19_execution",
+      "complete three identities parent_reductions19_execution",
+      "whole UTF8 parent_reductions19_gate",
+      "complete three identities parent_reductions19_gate",
+      "whole UTF8 worker",
+      "complete three identities worker",
+      "whole UTF8 supervisor",
+      "complete three identities supervisor",
+      "whole UTF8 entry",
+      "complete three identities entry",
+      "whole UTF8 observer",
+      "complete three identities observer",
+      "whole UTF8 backends",
+      "complete three identities backends",
+      "whole UTF8 execution_context",
+      "complete three identities execution_context",
+      "whole UTF8 profile_template",
+      "complete three identities profile_template",
+      "publicC complete object",
+      "sourceC complete object",
+      "native_template complete object",
+      "installed_spec complete object",
+      "parent_execution complete object",
+      "parent_reductions19_execution complete object",
+      "observer complete object",
+      "profile_template complete object",
+      "public source only",
+      "complete installed source roles",
+      "canonical native four fields",
+      "canonical native normalized complete bounded physical identity",
+      "immutable native alias has exact declared bytes",
+      "complete current source/native chain",
+      "original full object and relocation caps",
+      "native profile is distinct from aggregate SOURCE label",
+      "public whole source maps",
+      "public excludes active native path",
+      "parent execution whole source maps",
+      "parent execution excludes active native path",
+      "native alias whole source declaration",
+      "exact original installation loader",
+      "original execution source only",
+      "complete same-image parent field candidate_source",
+      "complete same-image parent field source_contract",
+      "complete same-image parent field native_contract",
+      "complete same-image parent field native_template",
+      "complete same-image parent field source_population",
+      "complete same-image parent field packing_strategy",
+      "complete same-image parent field runtime_source_profile",
+      "complete same-image parent field runtime_source",
+      "complete same-image parent field installed_package",
+      "complete same-image parent field f64_mse_mean",
+      "complete same-image parent field f64_mse_reductions",
+      "complete same-image parent field f64_mse_scalar_broadcast",
+      "all original270/252/32 and current publication",
+      "complete original predecessor module",
+      "original MSE gate whole source declaration",
+      "original backends whole source declaration",
+      "unique actual Python function prior_populations",
+      "original six-argument interface",
+      "entire same-image nineteen-case predecessor",
+      "nineteen-case executable source roles",
+      "independent scalar SOURCE",
+      "observer exact executable worker",
+      "observer exact executable supervisor",
+      "observer exact executable entry",
+      "observer exact executable execution_context",
+      "only actual source fills the exact pending scalar profile",
+      "entire original61/122/63/62/3 population",
+      "preserved view and Saved cases",
+      "all original prerequisites and time limit",
+      "one complete actual count declaration",
+      "one integer context count",
+      "one integer context count",
+      "one integer context count",
+      "one integer context count",
+      "one integer context count",
+      "one integer context count",
+      "actual context count equality",
+      "unique actual Python function source_inputs",
+      "unique actual Python function source_inputs",
+      "complete identical context loader",
+      "actual context schema/status/limit/entry",
+      "actual full predecessor calls and unchanged61 worker",
+      "exact two-production/eight-basis output",
+      "complete16 reads without mutable native source"
+    ],
+    "complete_input_reads": [
+      {
+        "role": "publicC",
+        "pin": {
+          "path": "tools/public_tensor_training_f64_mse_reductions_v1/contract.json",
+          "blob_sha": "ebd68363c97240fe714bf376aee670ea227e620a",
+          "bytes": 98469,
+          "sha256": "33d68cf6f6232de5d91ed91dece7f47a67659ea047abb037362099db54ea1e06"
+        },
+        "whole_identity": {
+          "blob_sha": "ebd68363c97240fe714bf376aee670ea227e620a",
+          "bytes": 98469,
+          "sha256": "33d68cf6f6232de5d91ed91dece7f47a67659ea047abb037362099db54ea1e06"
+        }
+      },
+      {
+        "role": "sourceC",
+        "pin": {
+          "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_broadcast_v1/contract.json",
+          "blob_sha": "e5677da5c4abe9898a10f1e7f991efa25e0a5744",
+          "bytes": 112920,
+          "sha256": "32783d334f5c03d186c902e1858aaed27f8c0b7bcdf9fa99a2554b352f0bf8bc"
+        },
+        "whole_identity": {
+          "blob_sha": "e5677da5c4abe9898a10f1e7f991efa25e0a5744",
+          "bytes": 112920,
+          "sha256": "32783d334f5c03d186c902e1858aaed27f8c0b7bcdf9fa99a2554b352f0bf8bc"
+        }
+      },
+      {
+        "role": "native_template",
+        "pin": {
+          "path": "tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/profiles/training-native-source-contract.json",
+          "blob_sha": "8d84d5349480b27fe3309d23fc2d3202db459cdc",
+          "bytes": 108291,
+          "sha256": "035e802c1bd72cbb1476f4a8034b1bc90f69c2007b9504462e39323168e46d4f"
+        },
+        "whole_identity": {
+          "blob_sha": "8d84d5349480b27fe3309d23fc2d3202db459cdc",
+          "bytes": 108291,
+          "sha256": "035e802c1bd72cbb1476f4a8034b1bc90f69c2007b9504462e39323168e46d4f"
+        }
+      },
+      {
+        "role": "installed_spec",
+        "pin": {
+          "path": "tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/profiles/training-source-spec.json",
+          "blob_sha": "4722133319772b360ccf2ac816658386dfba4cc9",
+          "bytes": 21144,
+          "sha256": "545367cf07144fd0cdfc39da9876272df279695722e1a172a57c18f7645aee0a"
+        },
+        "whole_identity": {
+          "blob_sha": "4722133319772b360ccf2ac816658386dfba4cc9",
+          "bytes": 21144,
+          "sha256": "545367cf07144fd0cdfc39da9876272df279695722e1a172a57c18f7645aee0a"
+        }
+      },
+      {
+        "role": "installation_common",
+        "pin": {
+          "path": "tests/public_tensor_training_f64_mse_main3908_v1/common.py",
+          "blob_sha": "672b39e10fa01840e05265bc90734a2181961736",
+          "bytes": 5113,
+          "sha256": "5d7de06c99f9aab6705eb4f9bd691bb0a335b721977fa4c7f26997200b2b7d3d"
+        },
+        "whole_identity": {
+          "blob_sha": "672b39e10fa01840e05265bc90734a2181961736",
+          "bytes": 5113,
+          "sha256": "5d7de06c99f9aab6705eb4f9bd691bb0a335b721977fa4c7f26997200b2b7d3d"
+        }
+      },
+      {
+        "role": "parent_execution",
+        "pin": {
+          "path": "tools/public_tensor_training_f64_mse_reductions_v1/original_gates/execution-contract.json",
+          "blob_sha": "4ff923230c001a75d07f46a58856222af20f9c6e",
+          "bytes": 168813,
+          "sha256": "b59a9aad286bb7aa53a370e589359fa100e08149c7f22ed7031fa837d231a9a7"
+        },
+        "whole_identity": {
+          "blob_sha": "4ff923230c001a75d07f46a58856222af20f9c6e",
+          "bytes": 168813,
+          "sha256": "b59a9aad286bb7aa53a370e589359fa100e08149c7f22ed7031fa837d231a9a7"
+        }
+      },
+      {
+        "role": "parent_mse_gate",
+        "pin": {
+          "path": "tests/public_tensor_training_f64_mse_reductions_v1/original_gates/mse_run.py",
+          "blob_sha": "26a2a07fed9ebeef86e29c64c367879f7a5890eb",
+          "bytes": 29858,
+          "sha256": "bc9b97ffa320ecdf2a060972eea974dc37b1b2acf04690ee47086863b875b9f2"
+        },
+        "whole_identity": {
+          "blob_sha": "26a2a07fed9ebeef86e29c64c367879f7a5890eb",
+          "bytes": 29858,
+          "sha256": "bc9b97ffa320ecdf2a060972eea974dc37b1b2acf04690ee47086863b875b9f2"
+        }
+      },
+      {
+        "role": "parent_reductions19_execution",
+        "pin": {
+          "path": "tools/public_tensor_training_f64_mse_reductions_v1/reductions19-execution.json",
+          "blob_sha": "62413863b5123fede171960f1c307254e7cd24af",
+          "bytes": 8104,
+          "sha256": "a978df37285ad51a3aaedb9de122ca94f01e9805981b49d7cae1b28de56bfe74"
+        },
+        "whole_identity": {
+          "blob_sha": "62413863b5123fede171960f1c307254e7cd24af",
+          "bytes": 8104,
+          "sha256": "a978df37285ad51a3aaedb9de122ca94f01e9805981b49d7cae1b28de56bfe74"
+        }
+      },
+      {
+        "role": "parent_reductions19_gate",
+        "pin": {
+          "path": "tests/public_tensor_training_f64_mse_reductions_v1/reductions19_run.py",
+          "blob_sha": "31126f5854084470cef1403ade36423ce398b6ce",
+          "bytes": 39051,
+          "sha256": "deb2e20b483aafb2f61eea1b50f51f5a059bbd6da6199393ccd1805688d838ed"
+        },
+        "whole_identity": {
+          "blob_sha": "31126f5854084470cef1403ade36423ce398b6ce",
+          "bytes": 39051,
+          "sha256": "deb2e20b483aafb2f61eea1b50f51f5a059bbd6da6199393ccd1805688d838ed"
+        }
+      },
+      {
+        "role": "worker",
+        "pin": {
+          "path": "tests/public_tensor_mse_scalar_broadcast_cases_v1/scalar_worker.py",
+          "blob_sha": "07f07038887131683550b2d2ff42f44f39054fcd",
+          "bytes": 15133,
+          "sha256": "e6ab093815aca2e9206a780c12942aa3a28602bcb95475ba194b0e59b8600bc2"
+        },
+        "whole_identity": {
+          "blob_sha": "07f07038887131683550b2d2ff42f44f39054fcd",
+          "bytes": 15133,
+          "sha256": "e6ab093815aca2e9206a780c12942aa3a28602bcb95475ba194b0e59b8600bc2"
+        }
+      },
+      {
+        "role": "supervisor",
+        "pin": {
+          "path": "tests/public_tensor_mse_scalar_broadcast_cases_v1/scalar_run.py",
+          "blob_sha": "be904a3ce16922336e8cf74e89b28a985c1b1376",
+          "bytes": 41201,
+          "sha256": "7cc7e2bcfa4aa5b1e044e4033081380d20e24a3b2522f80e154296ba0e9bad38"
+        },
+        "whole_identity": {
+          "blob_sha": "be904a3ce16922336e8cf74e89b28a985c1b1376",
+          "bytes": 41201,
+          "sha256": "7cc7e2bcfa4aa5b1e044e4033081380d20e24a3b2522f80e154296ba0e9bad38"
+        }
+      },
+      {
+        "role": "entry",
+        "pin": {
+          "path": "tests/public_tensor_mse_scalar_broadcast_cases_v1/entry.py",
+          "blob_sha": "f0e2b8f0a5739b5c411028ee5e85d13d99a48f3b",
+          "bytes": 11555,
+          "sha256": "1988e0cf0178829585a0036505f2ad38fb89ec06af23d9f692109fd6cf2a996c"
+        },
+        "whole_identity": {
+          "blob_sha": "f0e2b8f0a5739b5c411028ee5e85d13d99a48f3b",
+          "bytes": 11555,
+          "sha256": "1988e0cf0178829585a0036505f2ad38fb89ec06af23d9f692109fd6cf2a996c"
+        }
+      },
+      {
+        "role": "observer",
+        "pin": {
+          "path": "tools/public_tensor_mse_scalar_broadcast_cases_v1/observers-contract.json",
+          "blob_sha": "6b50d11f4d122c5ccdab1d8a251bc02b5c6facf8",
+          "bytes": 12979,
+          "sha256": "550fb492455aabd118600fec7c1f4e37f2022f96c164ba69326dbe177e54f3c3"
+        },
+        "whole_identity": {
+          "blob_sha": "6b50d11f4d122c5ccdab1d8a251bc02b5c6facf8",
+          "bytes": 12979,
+          "sha256": "550fb492455aabd118600fec7c1f4e37f2022f96c164ba69326dbe177e54f3c3"
+        }
+      },
+      {
+        "role": "backends",
+        "pin": {
+          "path": "tests/public_tensor_training_f64_mse_reductions_v1/original_gates/backends.py",
+          "blob_sha": "eef9d1878b10bb85f46a5a50c39bcdad197311ab",
+          "bytes": 12635,
+          "sha256": "ca5f9612c2b12dc55390967d5f7dc7aa5d1f9974d8a4ce106e0087203fa8180c"
+        },
+        "whole_identity": {
+          "blob_sha": "eef9d1878b10bb85f46a5a50c39bcdad197311ab",
+          "bytes": 12635,
+          "sha256": "ca5f9612c2b12dc55390967d5f7dc7aa5d1f9974d8a4ce106e0087203fa8180c"
+        }
+      },
+      {
+        "role": "execution_context",
+        "pin": {
+          "path": "tests/public_tensor_mse_scalar_broadcast_cases_v1/execution_context.py",
+          "blob_sha": "ca2ca713d893f230f3463a712d05fd8a948f17bd",
+          "bytes": 7052,
+          "sha256": "374636b714ae66f56a5cea9ee8d0d056a33c9996d0304118f6d0ac38c7bc0e19"
+        },
+        "whole_identity": {
+          "blob_sha": "ca2ca713d893f230f3463a712d05fd8a948f17bd",
+          "bytes": 7052,
+          "sha256": "374636b714ae66f56a5cea9ee8d0d056a33c9996d0304118f6d0ac38c7bc0e19"
+        }
+      },
+      {
+        "role": "profile_template",
+        "pin": {
+          "path": "tools/public_tensor_mse_scalar_broadcast_cases_v1/pending-image-profile.json",
+          "blob_sha": "a60d6449149a59b7d7aea3b553a62812650ddeda",
+          "bytes": 728,
+          "sha256": "63d25cfc8923227e45fc9de4794945a00796d17f70703b12b0bf73a135c38483"
+        },
+        "whole_identity": {
+          "blob_sha": "a60d6449149a59b7d7aea3b553a62812650ddeda",
+          "bytes": 728,
+          "sha256": "63d25cfc8923227e45fc9de4794945a00796d17f70703b12b0bf73a135c38483"
+        }
+      }
+    ],
+    "output": {
+      "path": "tools/public_tensor_mse_scalar_broadcast_cases_v1/execution.json",
+      "blob_sha": "6cee920795f52e0e276ff7ab2e4973a939d1e1e5",
+      "bytes": 11073,
+      "sha256": "e080ba5fe87d9efe318fa45a218b2d0b96d2227e9fd028939b420a3f008b1eba",
+      "complete_utf8": "{\n  \"schema\": \"heptatorch.f64-mse.scalar61.execution-source.v1\",\n  \"status\": \"SOURCE_ONLY_ACTUAL_SCALAR61_PENDING\",\n  \"actual_native_qualified\": false,\n  \"actual_Torch_qualified\": false,\n  \"old_populations_replaced\": false,\n  \"old_image_qualification_transferred\": false,\n  \"public_installation_contract\": {\n    \"path\": \"tools/public_tensor_training_f64_mse_reductions_v1/contract.json\",\n    \"blob_sha\": \"ebd68363c97240fe714bf376aee670ea227e620a\",\n    \"bytes\": 98469,\n    \"sha256\": \"33d68cf6f6232de5d91ed91dece7f47a67659ea047abb037362099db54ea1e06\"\n  },\n  \"source_publication_commit\": \"effa45fc8434b7552eea261d5bb4b6bccc38dcff\",\n  \"candidate_source\": {\n    \"bytes\": 13271231,\n    \"sha256\": \"2760852b8cdb9e3382168386200c228a03265e6256bf5c84d6d8ef668a4ef97e\"\n  },\n  \"source_contract\": {\n    \"path\": \"tools/current_runtime/main3908_unified_f64_mse_scalar_broadcast_v1/contract.json\",\n    \"blob_sha\": \"e5677da5c4abe9898a10f1e7f991efa25e0a5744\",\n    \"bytes\": 112920,\n    \"sha256\": \"32783d334f5c03d186c902e1858aaed27f8c0b7bcdf9fa99a2554b352f0bf8bc\"\n  },\n  \"native_contract\": {\n    \"path\": \"tools/current_runtime/main3908_unified_f64_mse_scalar_broadcast_native_v1/contract.json\",\n    \"blob_sha\": \"8d84d5349480b27fe3309d23fc2d3202db459cdc\",\n    \"bytes\": 108291,\n    \"sha256\": \"035e802c1bd72cbb1476f4a8034b1bc90f69c2007b9504462e39323168e46d4f\"\n  },\n  \"runtime_profile\": {\n    \"schema\": \"heptatorch.f64-mse.scalar-broadcast-profile.v1\",\n    \"source\": {\n      \"bytes\": 13271231,\n      \"sha256\": \"2760852b8cdb9e3382168386200c228a03265e6256bf5c84d6d8ef668a4ef97e\"\n    },\n    \"function_component\": {\n      \"bytes\": 175658,\n      \"sha256\": \"eecace3242c6bd6151c5665fc2ee543ed3193d5317cefa90c1d66810382f498b\"\n    },\n    \"profile_id\": \"x86-avx2-f64-mse-scalar-broadcast-ilp4-serial-v1\",\n    \"effective_sum_lanes\": 4,\n    \"reference_threads\": 1,\n    \"dtype_code\": 4,\n    \"dtype_width\": 8,\n    \"ranks\": [\n      0,\n      1,\n      2,\n      3,\n      4\n    ],\n    \"contiguous\": true,\n    \"max_numel\": 16777216,\n    \"opcodes\": {\n      \"mean\": 16,\n      \"none_sum\": 60121\n    },\n    \"node_kind\": 63292,\n    \"node_modes\": {\n      \"mean\": 0,\n      \"none\": 1,\n      \"sum\": 2\n    },\n    \"scalar_gradient\": \"direct-expanded-MSE-gradient-then-fixed-sum\",\n    \"public_wire_lane_argument\": false\n  },\n  \"process_seconds\": 600,\n  \"counts\": {\n    \"reference_cases\": 61,\n    \"native_per_cold\": 61,\n    \"comparisons\": 122,\n    \"MSE_calls_per_cold\": 63,\n    \"backward_calls_per_cold\": 62,\n    \"Saved_refusals_per_cold\": 3\n  },\n  \"production_files\": {\n    \"worker\": {\n      \"path\": \"tests/public_tensor_mse_scalar_broadcast_cases_v1/scalar_worker.py\",\n      \"blob_sha\": \"07f07038887131683550b2d2ff42f44f39054fcd\",\n      \"bytes\": 15133,\n      \"sha256\": \"e6ab093815aca2e9206a780c12942aa3a28602bcb95475ba194b0e59b8600bc2\"\n    },\n    \"supervisor\": {\n      \"path\": \"tests/public_tensor_mse_scalar_broadcast_cases_v1/scalar_run.py\",\n      \"blob_sha\": \"be904a3ce16922336e8cf74e89b28a985c1b1376\",\n      \"bytes\": 41201,\n      \"sha256\": \"7cc7e2bcfa4aa5b1e044e4033081380d20e24a3b2522f80e154296ba0e9bad38\"\n    }\n  },\n  \"basis_files\": {\n    \"installation_common\": {\n      \"path\": \"tests/public_tensor_training_f64_mse_main3908_v1/common.py\",\n      \"blob_sha\": \"672b39e10fa01840e05265bc90734a2181961736\",\n      \"bytes\": 5113,\n      \"sha256\": \"5d7de06c99f9aab6705eb4f9bd691bb0a335b721977fa4c7f26997200b2b7d3d\"\n    },\n    \"entry\": {\n      \"path\": \"tests/public_tensor_mse_scalar_broadcast_cases_v1/entry.py\",\n      \"blob_sha\": \"f0e2b8f0a5739b5c411028ee5e85d13d99a48f3b\",\n      \"bytes\": 11555,\n      \"sha256\": \"1988e0cf0178829585a0036505f2ad38fb89ec06af23d9f692109fd6cf2a996c\"\n    },\n    \"observer_contract\": {\n      \"path\": \"tools/public_tensor_mse_scalar_broadcast_cases_v1/observers-contract.json\",\n      \"blob_sha\": \"6b50d11f4d122c5ccdab1d8a251bc02b5c6facf8\",\n      \"bytes\": 12979,\n      \"sha256\": \"550fb492455aabd118600fec7c1f4e37f2022f96c164ba69326dbe177e54f3c3\"\n    },\n    \"backends\": {\n      \"path\": \"tests/public_tensor_training_f64_mse_reductions_v1/original_gates/backends.py\",\n      \"blob_sha\": \"eef9d1878b10bb85f46a5a50c39bcdad197311ab\",\n      \"bytes\": 12635,\n      \"sha256\": \"ca5f9612c2b12dc55390967d5f7dc7aa5d1f9974d8a4ce106e0087203fa8180c\"\n    },\n    \"parent_execution_contract\": {\n      \"path\": \"tools/public_tensor_training_f64_mse_reductions_v1/original_gates/execution-contract.json\",\n      \"blob_sha\": \"4ff923230c001a75d07f46a58856222af20f9c6e\",\n      \"bytes\": 168813,\n      \"sha256\": \"b59a9aad286bb7aa53a370e589359fa100e08149c7f22ed7031fa837d231a9a7\"\n    },\n    \"parent_mse_gate\": {\n      \"path\": \"tests/public_tensor_training_f64_mse_reductions_v1/original_gates/mse_run.py\",\n      \"blob_sha\": \"26a2a07fed9ebeef86e29c64c367879f7a5890eb\",\n      \"bytes\": 29858,\n      \"sha256\": \"bc9b97ffa320ecdf2a060972eea974dc37b1b2acf04690ee47086863b875b9f2\"\n    },\n    \"parent_reductions19_execution\": {\n      \"path\": \"tools/public_tensor_training_f64_mse_reductions_v1/reductions19-execution.json\",\n      \"blob_sha\": \"62413863b5123fede171960f1c307254e7cd24af\",\n      \"bytes\": 8104,\n      \"sha256\": \"a978df37285ad51a3aaedb9de122ca94f01e9805981b49d7cae1b28de56bfe74\"\n    },\n    \"parent_reductions19_gate\": {\n      \"path\": \"tests/public_tensor_training_f64_mse_reductions_v1/reductions19_run.py\",\n      \"blob_sha\": \"31126f5854084470cef1403ade36423ce398b6ce\",\n      \"bytes\": 39051,\n      \"sha256\": \"deb2e20b483aafb2f61eea1b50f51f5a059bbd6da6199393ccd1805688d838ed\"\n    }\n  },\n  \"preserved_parent_execution\": {\n    \"original135\": {\n      \"status\": \"PASS_FINITE_UNIFIED3997_PUBLIC135_TWO_COLD_AND_FIXED_REFERENCE\",\n      \"cases\": 135,\n      \"comparisons\": 270,\n      \"processes\": 12\n    },\n    \"typed126\": {\n      \"status\": \"PASS_FINITE_CUMSUM_OLD30_PLUS_TYPED92_PLUS_BINARY4_SAME_NEW_IMAGE\",\n      \"cases\": 126,\n      \"comparisons\": 252,\n      \"processes\": 10\n    },\n    \"MSE_shared\": {\n      \"status\": \"PASS_FINITE_UNIFIED3997_MSE15_SHARED1_TWO_COLD_FIXED_REFERENCE\",\n      \"fixed_reference_cases\": 21,\n      \"native_MSE_cases\": 15,\n      \"shared_cases\": 1,\n      \"comparisons\": 32,\n      \"processes\": 6\n    },\n    \"old_images_or_saved_results_substituted\": false,\n    \"new19_population_is_separate\": true\n  },\n  \"preserved_reductions19_execution\": {\n    \"reference_cases\": 19,\n    \"native_per_cold\": 19,\n    \"comparisons\": 38,\n    \"MSE_calls_per_cold\": 21,\n    \"backward_calls_per_cold\": 20,\n    \"Saved_refusals_per_cold\": 3\n  },\n  \"complete_population_source\": {\n    \"case_count\": 61,\n    \"canonical_sha256\": \"58971f70cec67fa644caa01c66c8487bbd555a32737938f85a392f1843a386ef\",\n    \"native_per_cold\": 61,\n    \"reference_cases\": 61,\n    \"comparisons\": 122,\n    \"expected_MSE_calls_per_cold\": 63,\n    \"expected_backward_calls_per_cold\": 62,\n    \"Saved_refusals\": [\n      48,\n      49,\n      50\n    ],\n    \"mutations\": 3,\n    \"independent_graph_accumulation_cases\": [\n      42,\n      43\n    ],\n    \"clone_nonleaf_cases\": [\n      44,\n      45\n    ],\n    \"tracked_view_alias_cases\": [\n      46,\n      47\n    ],\n    \"inference_only\": [\n      51\n    ],\n    \"mixed_requires_grad_cases\": [\n      48,\n      49,\n      53,\n      54,\n      55,\n      56,\n      57,\n      58,\n      59,\n      60\n    ],\n    \"complete_old_19_135_126_21_and_shared_unchanged\": true\n  },\n  \"known_SOURCE_blockers\": {\n    \"tracked_view_alias\": {\n      \"ordinals\": [\n        46,\n        47\n      ],\n      \"preserved_complete_cases\": true,\n      \"observation\": \"The existing MSE operand validator does not admit generic tracked kind16 or selected kind0 leaf-view flags. Root is independently tracing opcode17 and will supply a bounded explicit view-admission successor. The cases are not replaced by as_strided.\",\n      \"complete_SOURCE_evidence\": {\n        \"path\": \"continuation/f64_mse_scalar_broadcast_v1/selected-leaf-view-source-boundary.json\",\n        \"blob_sha\": \"56040363d65b382d9fae0c92ac83589536a277c0\",\n        \"bytes\": 101213,\n        \"sha256\": \"1effc627652842315b3630756a8b4028189f55b1a60594ebeb083fe1799aeef7\"\n      },\n      \"current_HIA_success_claimed\": false\n    },\n    \"retained_root_before_Saved_error\": {\n      \"separate_executable_supplement\": \"failure_supplement\",\n      \"profile\": \"failure_reference_profile\",\n      \"core61_Saved_cases_do_not_register_root_retain\": true,\n      \"expected_fixed_Torch_semantics\": \"The retain hook stores the supplied root gradient before Saved unpack; leaves remain unpublished.\",\n      \"current_HIA_atomic_Owner_behavior_may_differ\": true,\n      \"core61_or_full_PyTorch_closure_claimed\": false\n    }\n  },\n  \"entry_points\": {\n    \"worker\": {\n      \"path\": \"tests/public_tensor_mse_scalar_broadcast_cases_v1/scalar_worker.py\",\n      \"arguments\": [\n        \"--contract-sha256\",\n        \"--execution-sha256\",\n        \"--backend\",\n        \"--population\",\n        \"--side\",\n        \"--installation\",\n        \"--build\",\n        \"--dtype-runtime\",\n        \"--repository\",\n        \"--output\"\n      ],\n      \"population\": \"scalar61\"\n    },\n    \"supervisor\": {\n      \"path\": \"tests/public_tensor_mse_scalar_broadcast_cases_v1/scalar_run.py\",\n      \"arguments\": [\n        \"--contract-sha256\",\n        \"--execution-sha256\",\n        \"--installation\",\n        \"--build\",\n        \"--dtype-runtime\",\n        \"--repository\",\n        \"--reference-python\",\n        \"--original135\",\n        \"--typed126\",\n        \"--original-mse\",\n        \"--original19\",\n        \"--output\"\n      ]\n    },\n    \"Prepared\": {\n      \"prepare\": \"entry.prepare(repository, contract_path, contract_sha256)\",\n      \"native\": \"Prepared.collect_native(api, runtime, provenance, binding, retained)\",\n      \"reference\": \"Prepared.collect_reference(torch, provenance, retained)\",\n      \"read_native\": \"Prepared.read_native(C, inputs, J, W, owner_root, complete, binding)\",\n      \"compare\": \"Prepared.compare(reference, cold_a_bound, cold_b_bound, binding, retained)\",\n      \"actual_binding_required_keys\": [\n        \"source\",\n        \"native\",\n        \"runtime_profile\"\n      ],\n      \"source_only_cli\": \"entry.py --repository ROOT --contract tools/public_tensor_mse_scalar_broadcast_cases_v1/observers-contract.json --contract-sha256 EXACT_SHA256 --report FRESH_PATH\",\n      \"executable_workers\": \"scalar_worker.py and scalar_run.py require a separately bound future execution.json; this source contract is not execution authority\"\n    }\n  },\n  \"immutable_SOURCE_reads\": {\n    \"roles\": [\n      \"publicC\",\n      \"sourceC\",\n      \"native_template\",\n      \"installed_spec\",\n      \"installation_common\",\n      \"parent_execution\",\n      \"parent_mse_gate\",\n      \"parent_reductions19_execution\",\n      \"parent_reductions19_gate\",\n      \"worker\",\n      \"supervisor\",\n      \"entry\",\n      \"observer\",\n      \"backends\",\n      \"execution_context\",\n      \"profile_template\"\n    ],\n    \"complete_input_count\": 16,\n    \"no_canonical_active_native_contract_read\": true,\n    \"no_module_executed_by_builder\": true\n  },\n  \"qualification\": {\n    \"source_declaration_only\": true,\n    \"actual_CPython\": false,\n    \"actual_compiler\": false,\n    \"actual_native\": false,\n    \"actual_Torch\": false,\n    \"full_PyTorch_qualified\": false,\n    \"original_gates_replaced\": false\n  }\n}\n"
+    },
+    "native_canonical_SOURCE_read_performed": false,
+    "repository_write_performed": false,
+    "refs_written": false
+  },
+  "complete_new_generation": {
+    "schema": "heptatorch.scalar61.complete-execution-declaration-generation.v1",
+    "SOURCE_only": true,
+    "actual_CPython": false,
+    "actual_native": false,
+    "actual_Torch": false,
+    "execution_performed": false,
+    "reference_or_native_qualification_granted": false,
+    "checks": 148,
+    "complete_checks": [
+      "exact input",
+      "explicit publication and complete reader",
+      "all sixteen source roles",
+      "publicC four fields",
+      "publicC normalized complete bounded physical identity",
+      "sourceC four fields",
+      "sourceC normalized complete bounded physical identity",
+      "native_template four fields",
+      "native_template normalized complete bounded physical identity",
+      "installed_spec four fields",
+      "installed_spec normalized complete bounded physical identity",
+      "installation_common four fields",
+      "installation_common normalized complete bounded physical identity",
+      "parent_execution four fields",
+      "parent_execution normalized complete bounded physical identity",
+      "parent_mse_gate four fields",
+      "parent_mse_gate normalized complete bounded physical identity",
+      "parent_reductions19_execution four fields",
+      "parent_reductions19_execution normalized complete bounded physical identity",
+      "parent_reductions19_gate four fields",
+      "parent_reductions19_gate normalized complete bounded physical identity",
+      "worker four fields",
+      "worker normalized complete bounded physical identity",
+      "supervisor four fields",
+      "supervisor normalized complete bounded physical identity",
+      "entry four fields",
+      "entry normalized complete bounded physical identity",
+      "observer four fields",
+      "observer normalized complete bounded physical identity",
+      "backends four fields",
+      "backends normalized complete bounded physical identity",
+      "execution_context four fields",
+      "execution_context normalized complete bounded physical identity",
+      "profile_template four fields",
+      "profile_template normalized complete bounded physical identity",
+      "fixed actual role observer",
+      "fixed actual role worker",
+      "fixed actual role supervisor",
+      "fixed actual role entry",
+      "fixed actual role execution_context",
+      "fixed actual role profile_template",
+      "fixed actual role installation_common",
+      "fixed actual role backends",
+      "fixed actual role parent_mse_gate",
+      "fixed actual role parent_reductions19_gate",
+      "sixteen distinct paths",
+      "original canonical entry paths",
+      "whole UTF8 publicC",
+      "complete three identities publicC",
+      "whole UTF8 sourceC",
+      "complete three identities sourceC",
+      "whole UTF8 native_template",
+      "complete three identities native_template",
+      "whole UTF8 installed_spec",
+      "complete three identities installed_spec",
+      "whole UTF8 installation_common",
+      "complete three identities installation_common",
+      "whole UTF8 parent_execution",
+      "complete three identities parent_execution",
+      "whole UTF8 parent_mse_gate",
+      "complete three identities parent_mse_gate",
+      "whole UTF8 parent_reductions19_execution",
+      "complete three identities parent_reductions19_execution",
+      "whole UTF8 parent_reductions19_gate",
+      "complete three identities parent_reductions19_gate",
+      "whole UTF8 worker",
+      "complete three identities worker",
+      "whole UTF8 supervisor",
+      "complete three identities supervisor",
+      "whole UTF8 entry",
+      "complete three identities entry",
+      "whole UTF8 observer",
+      "complete three identities observer",
+      "whole UTF8 backends",
+      "complete three identities backends",
+      "whole UTF8 execution_context",
+      "complete three identities execution_context",
+      "whole UTF8 profile_template",
+      "complete three identities profile_template",
+      "publicC complete object",
+      "sourceC complete object",
+      "native_template complete object",
+      "installed_spec complete object",
+      "parent_execution complete object",
+      "parent_reductions19_execution complete object",
+      "observer complete object",
+      "profile_template complete object",
+      "public source only",
+      "complete installed source roles",
+      "canonical native four fields",
+      "canonical native normalized complete bounded physical identity",
+      "immutable native alias has exact declared bytes",
+      "complete current source/native chain",
+      "original full object and relocation caps",
+      "native profile is distinct from aggregate SOURCE label",
+      "public whole source maps",
+      "public excludes active native path",
+      "parent execution whole source maps",
+      "parent execution excludes active native path",
+      "native alias whole source declaration",
+      "exact current installation loader",
+      "unique actual Python function sources",
+      "actual installation loader reads the exact current public contract path",
+      "original execution source only",
+      "complete same-image parent field candidate_source",
+      "complete same-image parent field source_contract",
+      "complete same-image parent field native_contract",
+      "complete same-image parent field native_template",
+      "complete same-image parent field source_population",
+      "complete same-image parent field packing_strategy",
+      "complete same-image parent field runtime_source_profile",
+      "complete same-image parent field runtime_source",
+      "complete same-image parent field installed_package",
+      "complete same-image parent field f64_mse_mean",
+      "complete same-image parent field f64_mse_reductions",
+      "complete same-image parent field f64_mse_scalar_broadcast",
+      "all original270/252/32 and current publication",
+      "complete original predecessor module",
+      "original MSE gate whole source declaration",
+      "original backends whole source declaration",
+      "unique actual Python function prior_populations",
+      "original six-argument interface",
+      "entire same-image nineteen-case predecessor",
+      "nineteen-case executable source roles",
+      "independent scalar SOURCE",
+      "observer exact executable worker",
+      "observer exact executable supervisor",
+      "observer exact executable entry",
+      "observer exact executable execution_context",
+      "only actual source fills the exact pending scalar profile",
+      "entire original61/122/63/62/3 population",
+      "preserved view and Saved cases",
+      "all original prerequisites and time limit",
+      "one complete actual count declaration",
+      "one integer context count",
+      "one integer context count",
+      "one integer context count",
+      "one integer context count",
+      "one integer context count",
+      "one integer context count",
+      "actual context count equality",
+      "unique actual Python function source_inputs",
+      "unique actual Python function source_inputs",
+      "complete identical context loader",
+      "actual context schema/status/limit/entry",
+      "actual full predecessor calls and unchanged61 worker",
+      "exact two-production/eight-basis output",
+      "complete16 reads without mutable native source"
+    ],
+    "complete_input_reads": [
+      {
+        "role": "publicC",
+        "pin": {
+          "path": "tools/public_tensor_training_f64_mse_reductions_v1/contract.json",
+          "blob_sha": "ebd68363c97240fe714bf376aee670ea227e620a",
+          "bytes": 98469,
+          "sha256": "33d68cf6f6232de5d91ed91dece7f47a67659ea047abb037362099db54ea1e06"
+        },
+        "whole_identity": {
+          "blob_sha": "ebd68363c97240fe714bf376aee670ea227e620a",
+          "bytes": 98469,
+          "sha256": "33d68cf6f6232de5d91ed91dece7f47a67659ea047abb037362099db54ea1e06"
+        }
+      },
+      {
+        "role": "sourceC",
+        "pin": {
+          "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_broadcast_v1/contract.json",
+          "blob_sha": "e5677da5c4abe9898a10f1e7f991efa25e0a5744",
+          "bytes": 112920,
+          "sha256": "32783d334f5c03d186c902e1858aaed27f8c0b7bcdf9fa99a2554b352f0bf8bc"
+        },
+        "whole_identity": {
+          "blob_sha": "e5677da5c4abe9898a10f1e7f991efa25e0a5744",
+          "bytes": 112920,
+          "sha256": "32783d334f5c03d186c902e1858aaed27f8c0b7bcdf9fa99a2554b352f0bf8bc"
+        }
+      },
+      {
+        "role": "native_template",
+        "pin": {
+          "path": "tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/profiles/training-native-source-contract.json",
+          "blob_sha": "8d84d5349480b27fe3309d23fc2d3202db459cdc",
+          "bytes": 108291,
+          "sha256": "035e802c1bd72cbb1476f4a8034b1bc90f69c2007b9504462e39323168e46d4f"
+        },
+        "whole_identity": {
+          "blob_sha": "8d84d5349480b27fe3309d23fc2d3202db459cdc",
+          "bytes": 108291,
+          "sha256": "035e802c1bd72cbb1476f4a8034b1bc90f69c2007b9504462e39323168e46d4f"
+        }
+      },
+      {
+        "role": "installed_spec",
+        "pin": {
+          "path": "tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/profiles/training-source-spec.json",
+          "blob_sha": "4722133319772b360ccf2ac816658386dfba4cc9",
+          "bytes": 21144,
+          "sha256": "545367cf07144fd0cdfc39da9876272df279695722e1a172a57c18f7645aee0a"
+        },
+        "whole_identity": {
+          "blob_sha": "4722133319772b360ccf2ac816658386dfba4cc9",
+          "bytes": 21144,
+          "sha256": "545367cf07144fd0cdfc39da9876272df279695722e1a172a57c18f7645aee0a"
+        }
+      },
+      {
+        "role": "installation_common",
+        "pin": {
+          "path": "tests/public_tensor_training_f64_mse_reductions_v1/installation_common.py",
+          "blob_sha": "ae394ba6e93d7bea7ea4c4746f531be4383289df",
+          "bytes": 5117,
+          "sha256": "42ebaa636859069bc93ecabded86488273bcca2fc864e5c88e82445582f65fc1"
+        },
+        "whole_identity": {
+          "blob_sha": "ae394ba6e93d7bea7ea4c4746f531be4383289df",
+          "bytes": 5117,
+          "sha256": "42ebaa636859069bc93ecabded86488273bcca2fc864e5c88e82445582f65fc1"
+        }
+      },
+      {
+        "role": "parent_execution",
+        "pin": {
+          "path": "tools/public_tensor_training_f64_mse_reductions_v1/original_gates/execution-contract.json",
+          "blob_sha": "4ff923230c001a75d07f46a58856222af20f9c6e",
+          "bytes": 168813,
+          "sha256": "b59a9aad286bb7aa53a370e589359fa100e08149c7f22ed7031fa837d231a9a7"
+        },
+        "whole_identity": {
+          "blob_sha": "4ff923230c001a75d07f46a58856222af20f9c6e",
+          "bytes": 168813,
+          "sha256": "b59a9aad286bb7aa53a370e589359fa100e08149c7f22ed7031fa837d231a9a7"
+        }
+      },
+      {
+        "role": "parent_mse_gate",
+        "pin": {
+          "path": "tests/public_tensor_training_f64_mse_reductions_v1/original_gates/mse_run.py",
+          "blob_sha": "26a2a07fed9ebeef86e29c64c367879f7a5890eb",
+          "bytes": 29858,
+          "sha256": "bc9b97ffa320ecdf2a060972eea974dc37b1b2acf04690ee47086863b875b9f2"
+        },
+        "whole_identity": {
+          "blob_sha": "26a2a07fed9ebeef86e29c64c367879f7a5890eb",
+          "bytes": 29858,
+          "sha256": "bc9b97ffa320ecdf2a060972eea974dc37b1b2acf04690ee47086863b875b9f2"
+        }
+      },
+      {
+        "role": "parent_reductions19_execution",
+        "pin": {
+          "path": "tools/public_tensor_training_f64_mse_reductions_v1/reductions19-execution.json",
+          "blob_sha": "62413863b5123fede171960f1c307254e7cd24af",
+          "bytes": 8104,
+          "sha256": "a978df37285ad51a3aaedb9de122ca94f01e9805981b49d7cae1b28de56bfe74"
+        },
+        "whole_identity": {
+          "blob_sha": "62413863b5123fede171960f1c307254e7cd24af",
+          "bytes": 8104,
+          "sha256": "a978df37285ad51a3aaedb9de122ca94f01e9805981b49d7cae1b28de56bfe74"
+        }
+      },
+      {
+        "role": "parent_reductions19_gate",
+        "pin": {
+          "path": "tests/public_tensor_training_f64_mse_reductions_v1/reductions19_run.py",
+          "blob_sha": "31126f5854084470cef1403ade36423ce398b6ce",
+          "bytes": 39051,
+          "sha256": "deb2e20b483aafb2f61eea1b50f51f5a059bbd6da6199393ccd1805688d838ed"
+        },
+        "whole_identity": {
+          "blob_sha": "31126f5854084470cef1403ade36423ce398b6ce",
+          "bytes": 39051,
+          "sha256": "deb2e20b483aafb2f61eea1b50f51f5a059bbd6da6199393ccd1805688d838ed"
+        }
+      },
+      {
+        "role": "worker",
+        "pin": {
+          "path": "tests/public_tensor_mse_scalar_broadcast_cases_v1/scalar_worker.py",
+          "blob_sha": "07f07038887131683550b2d2ff42f44f39054fcd",
+          "bytes": 15133,
+          "sha256": "e6ab093815aca2e9206a780c12942aa3a28602bcb95475ba194b0e59b8600bc2"
+        },
+        "whole_identity": {
+          "blob_sha": "07f07038887131683550b2d2ff42f44f39054fcd",
+          "bytes": 15133,
+          "sha256": "e6ab093815aca2e9206a780c12942aa3a28602bcb95475ba194b0e59b8600bc2"
+        }
+      },
+      {
+        "role": "supervisor",
+        "pin": {
+          "path": "tests/public_tensor_mse_scalar_broadcast_cases_v1/scalar_run.py",
+          "blob_sha": "be904a3ce16922336e8cf74e89b28a985c1b1376",
+          "bytes": 41201,
+          "sha256": "7cc7e2bcfa4aa5b1e044e4033081380d20e24a3b2522f80e154296ba0e9bad38"
+        },
+        "whole_identity": {
+          "blob_sha": "be904a3ce16922336e8cf74e89b28a985c1b1376",
+          "bytes": 41201,
+          "sha256": "7cc7e2bcfa4aa5b1e044e4033081380d20e24a3b2522f80e154296ba0e9bad38"
+        }
+      },
+      {
+        "role": "entry",
+        "pin": {
+          "path": "tests/public_tensor_mse_scalar_broadcast_cases_v1/entry.py",
+          "blob_sha": "f0e2b8f0a5739b5c411028ee5e85d13d99a48f3b",
+          "bytes": 11555,
+          "sha256": "1988e0cf0178829585a0036505f2ad38fb89ec06af23d9f692109fd6cf2a996c"
+        },
+        "whole_identity": {
+          "blob_sha": "f0e2b8f0a5739b5c411028ee5e85d13d99a48f3b",
+          "bytes": 11555,
+          "sha256": "1988e0cf0178829585a0036505f2ad38fb89ec06af23d9f692109fd6cf2a996c"
+        }
+      },
+      {
+        "role": "observer",
+        "pin": {
+          "path": "tools/public_tensor_mse_scalar_broadcast_cases_v1/observers-contract.json",
+          "blob_sha": "6b50d11f4d122c5ccdab1d8a251bc02b5c6facf8",
+          "bytes": 12979,
+          "sha256": "550fb492455aabd118600fec7c1f4e37f2022f96c164ba69326dbe177e54f3c3"
+        },
+        "whole_identity": {
+          "blob_sha": "6b50d11f4d122c5ccdab1d8a251bc02b5c6facf8",
+          "bytes": 12979,
+          "sha256": "550fb492455aabd118600fec7c1f4e37f2022f96c164ba69326dbe177e54f3c3"
+        }
+      },
+      {
+        "role": "backends",
+        "pin": {
+          "path": "tests/public_tensor_training_f64_mse_reductions_v1/original_gates/backends.py",
+          "blob_sha": "eef9d1878b10bb85f46a5a50c39bcdad197311ab",
+          "bytes": 12635,
+          "sha256": "ca5f9612c2b12dc55390967d5f7dc7aa5d1f9974d8a4ce106e0087203fa8180c"
+        },
+        "whole_identity": {
+          "blob_sha": "eef9d1878b10bb85f46a5a50c39bcdad197311ab",
+          "bytes": 12635,
+          "sha256": "ca5f9612c2b12dc55390967d5f7dc7aa5d1f9974d8a4ce106e0087203fa8180c"
+        }
+      },
+      {
+        "role": "execution_context",
+        "pin": {
+          "path": "tests/public_tensor_mse_scalar_broadcast_cases_v1/execution_context.py",
+          "blob_sha": "ca2ca713d893f230f3463a712d05fd8a948f17bd",
+          "bytes": 7052,
+          "sha256": "374636b714ae66f56a5cea9ee8d0d056a33c9996d0304118f6d0ac38c7bc0e19"
+        },
+        "whole_identity": {
+          "blob_sha": "ca2ca713d893f230f3463a712d05fd8a948f17bd",
+          "bytes": 7052,
+          "sha256": "374636b714ae66f56a5cea9ee8d0d056a33c9996d0304118f6d0ac38c7bc0e19"
+        }
+      },
+      {
+        "role": "profile_template",
+        "pin": {
+          "path": "tools/public_tensor_mse_scalar_broadcast_cases_v1/pending-image-profile.json",
+          "blob_sha": "a60d6449149a59b7d7aea3b553a62812650ddeda",
+          "bytes": 728,
+          "sha256": "63d25cfc8923227e45fc9de4794945a00796d17f70703b12b0bf73a135c38483"
+        },
+        "whole_identity": {
+          "blob_sha": "a60d6449149a59b7d7aea3b553a62812650ddeda",
+          "bytes": 728,
+          "sha256": "63d25cfc8923227e45fc9de4794945a00796d17f70703b12b0bf73a135c38483"
+        }
+      }
+    ],
+    "output": {
+      "path": "tools/public_tensor_mse_scalar_broadcast_cases_v1/execution.json",
+      "blob_sha": "9b90a1b4a8a0accc88c9820208bc434477b3619d",
+      "bytes": 11088,
+      "sha256": "6d25561571a326ad8a3d9951378d88a7444f252cac71911959a7bab2faa79ddb",
+      "complete_utf8": "{\n  \"schema\": \"heptatorch.f64-mse.scalar61.execution-source.v1\",\n  \"status\": \"SOURCE_ONLY_ACTUAL_SCALAR61_PENDING\",\n  \"actual_native_qualified\": false,\n  \"actual_Torch_qualified\": false,\n  \"old_populations_replaced\": false,\n  \"old_image_qualification_transferred\": false,\n  \"public_installation_contract\": {\n    \"path\": \"tools/public_tensor_training_f64_mse_reductions_v1/contract.json\",\n    \"blob_sha\": \"ebd68363c97240fe714bf376aee670ea227e620a\",\n    \"bytes\": 98469,\n    \"sha256\": \"33d68cf6f6232de5d91ed91dece7f47a67659ea047abb037362099db54ea1e06\"\n  },\n  \"source_publication_commit\": \"effa45fc8434b7552eea261d5bb4b6bccc38dcff\",\n  \"candidate_source\": {\n    \"bytes\": 13271231,\n    \"sha256\": \"2760852b8cdb9e3382168386200c228a03265e6256bf5c84d6d8ef668a4ef97e\"\n  },\n  \"source_contract\": {\n    \"path\": \"tools/current_runtime/main3908_unified_f64_mse_scalar_broadcast_v1/contract.json\",\n    \"blob_sha\": \"e5677da5c4abe9898a10f1e7f991efa25e0a5744\",\n    \"bytes\": 112920,\n    \"sha256\": \"32783d334f5c03d186c902e1858aaed27f8c0b7bcdf9fa99a2554b352f0bf8bc\"\n  },\n  \"native_contract\": {\n    \"path\": \"tools/current_runtime/main3908_unified_f64_mse_scalar_broadcast_native_v1/contract.json\",\n    \"blob_sha\": \"8d84d5349480b27fe3309d23fc2d3202db459cdc\",\n    \"bytes\": 108291,\n    \"sha256\": \"035e802c1bd72cbb1476f4a8034b1bc90f69c2007b9504462e39323168e46d4f\"\n  },\n  \"runtime_profile\": {\n    \"schema\": \"heptatorch.f64-mse.scalar-broadcast-profile.v1\",\n    \"source\": {\n      \"bytes\": 13271231,\n      \"sha256\": \"2760852b8cdb9e3382168386200c228a03265e6256bf5c84d6d8ef668a4ef97e\"\n    },\n    \"function_component\": {\n      \"bytes\": 175658,\n      \"sha256\": \"eecace3242c6bd6151c5665fc2ee543ed3193d5317cefa90c1d66810382f498b\"\n    },\n    \"profile_id\": \"x86-avx2-f64-mse-scalar-broadcast-ilp4-serial-v1\",\n    \"effective_sum_lanes\": 4,\n    \"reference_threads\": 1,\n    \"dtype_code\": 4,\n    \"dtype_width\": 8,\n    \"ranks\": [\n      0,\n      1,\n      2,\n      3,\n      4\n    ],\n    \"contiguous\": true,\n    \"max_numel\": 16777216,\n    \"opcodes\": {\n      \"mean\": 16,\n      \"none_sum\": 60121\n    },\n    \"node_kind\": 63292,\n    \"node_modes\": {\n      \"mean\": 0,\n      \"none\": 1,\n      \"sum\": 2\n    },\n    \"scalar_gradient\": \"direct-expanded-MSE-gradient-then-fixed-sum\",\n    \"public_wire_lane_argument\": false\n  },\n  \"process_seconds\": 600,\n  \"counts\": {\n    \"reference_cases\": 61,\n    \"native_per_cold\": 61,\n    \"comparisons\": 122,\n    \"MSE_calls_per_cold\": 63,\n    \"backward_calls_per_cold\": 62,\n    \"Saved_refusals_per_cold\": 3\n  },\n  \"production_files\": {\n    \"worker\": {\n      \"path\": \"tests/public_tensor_mse_scalar_broadcast_cases_v1/scalar_worker.py\",\n      \"blob_sha\": \"07f07038887131683550b2d2ff42f44f39054fcd\",\n      \"bytes\": 15133,\n      \"sha256\": \"e6ab093815aca2e9206a780c12942aa3a28602bcb95475ba194b0e59b8600bc2\"\n    },\n    \"supervisor\": {\n      \"path\": \"tests/public_tensor_mse_scalar_broadcast_cases_v1/scalar_run.py\",\n      \"blob_sha\": \"be904a3ce16922336e8cf74e89b28a985c1b1376\",\n      \"bytes\": 41201,\n      \"sha256\": \"7cc7e2bcfa4aa5b1e044e4033081380d20e24a3b2522f80e154296ba0e9bad38\"\n    }\n  },\n  \"basis_files\": {\n    \"installation_common\": {\n      \"path\": \"tests/public_tensor_training_f64_mse_reductions_v1/installation_common.py\",\n      \"blob_sha\": \"ae394ba6e93d7bea7ea4c4746f531be4383289df\",\n      \"bytes\": 5117,\n      \"sha256\": \"42ebaa636859069bc93ecabded86488273bcca2fc864e5c88e82445582f65fc1\"\n    },\n    \"entry\": {\n      \"path\": \"tests/public_tensor_mse_scalar_broadcast_cases_v1/entry.py\",\n      \"blob_sha\": \"f0e2b8f0a5739b5c411028ee5e85d13d99a48f3b\",\n      \"bytes\": 11555,\n      \"sha256\": \"1988e0cf0178829585a0036505f2ad38fb89ec06af23d9f692109fd6cf2a996c\"\n    },\n    \"observer_contract\": {\n      \"path\": \"tools/public_tensor_mse_scalar_broadcast_cases_v1/observers-contract.json\",\n      \"blob_sha\": \"6b50d11f4d122c5ccdab1d8a251bc02b5c6facf8\",\n      \"bytes\": 12979,\n      \"sha256\": \"550fb492455aabd118600fec7c1f4e37f2022f96c164ba69326dbe177e54f3c3\"\n    },\n    \"backends\": {\n      \"path\": \"tests/public_tensor_training_f64_mse_reductions_v1/original_gates/backends.py\",\n      \"blob_sha\": \"eef9d1878b10bb85f46a5a50c39bcdad197311ab\",\n      \"bytes\": 12635,\n      \"sha256\": \"ca5f9612c2b12dc55390967d5f7dc7aa5d1f9974d8a4ce106e0087203fa8180c\"\n    },\n    \"parent_execution_contract\": {\n      \"path\": \"tools/public_tensor_training_f64_mse_reductions_v1/original_gates/execution-contract.json\",\n      \"blob_sha\": \"4ff923230c001a75d07f46a58856222af20f9c6e\",\n      \"bytes\": 168813,\n      \"sha256\": \"b59a9aad286bb7aa53a370e589359fa100e08149c7f22ed7031fa837d231a9a7\"\n    },\n    \"parent_mse_gate\": {\n      \"path\": \"tests/public_tensor_training_f64_mse_reductions_v1/original_gates/mse_run.py\",\n      \"blob_sha\": \"26a2a07fed9ebeef86e29c64c367879f7a5890eb\",\n      \"bytes\": 29858,\n      \"sha256\": \"bc9b97ffa320ecdf2a060972eea974dc37b1b2acf04690ee47086863b875b9f2\"\n    },\n    \"parent_reductions19_execution\": {\n      \"path\": \"tools/public_tensor_training_f64_mse_reductions_v1/reductions19-execution.json\",\n      \"blob_sha\": \"62413863b5123fede171960f1c307254e7cd24af\",\n      \"bytes\": 8104,\n      \"sha256\": \"a978df37285ad51a3aaedb9de122ca94f01e9805981b49d7cae1b28de56bfe74\"\n    },\n    \"parent_reductions19_gate\": {\n      \"path\": \"tests/public_tensor_training_f64_mse_reductions_v1/reductions19_run.py\",\n      \"blob_sha\": \"31126f5854084470cef1403ade36423ce398b6ce\",\n      \"bytes\": 39051,\n      \"sha256\": \"deb2e20b483aafb2f61eea1b50f51f5a059bbd6da6199393ccd1805688d838ed\"\n    }\n  },\n  \"preserved_parent_execution\": {\n    \"original135\": {\n      \"status\": \"PASS_FINITE_UNIFIED3997_PUBLIC135_TWO_COLD_AND_FIXED_REFERENCE\",\n      \"cases\": 135,\n      \"comparisons\": 270,\n      \"processes\": 12\n    },\n    \"typed126\": {\n      \"status\": \"PASS_FINITE_CUMSUM_OLD30_PLUS_TYPED92_PLUS_BINARY4_SAME_NEW_IMAGE\",\n      \"cases\": 126,\n      \"comparisons\": 252,\n      \"processes\": 10\n    },\n    \"MSE_shared\": {\n      \"status\": \"PASS_FINITE_UNIFIED3997_MSE15_SHARED1_TWO_COLD_FIXED_REFERENCE\",\n      \"fixed_reference_cases\": 21,\n      \"native_MSE_cases\": 15,\n      \"shared_cases\": 1,\n      \"comparisons\": 32,\n      \"processes\": 6\n    },\n    \"old_images_or_saved_results_substituted\": false,\n    \"new19_population_is_separate\": true\n  },\n  \"preserved_reductions19_execution\": {\n    \"reference_cases\": 19,\n    \"native_per_cold\": 19,\n    \"comparisons\": 38,\n    \"MSE_calls_per_cold\": 21,\n    \"backward_calls_per_cold\": 20,\n    \"Saved_refusals_per_cold\": 3\n  },\n  \"complete_population_source\": {\n    \"case_count\": 61,\n    \"canonical_sha256\": \"58971f70cec67fa644caa01c66c8487bbd555a32737938f85a392f1843a386ef\",\n    \"native_per_cold\": 61,\n    \"reference_cases\": 61,\n    \"comparisons\": 122,\n    \"expected_MSE_calls_per_cold\": 63,\n    \"expected_backward_calls_per_cold\": 62,\n    \"Saved_refusals\": [\n      48,\n      49,\n      50\n    ],\n    \"mutations\": 3,\n    \"independent_graph_accumulation_cases\": [\n      42,\n      43\n    ],\n    \"clone_nonleaf_cases\": [\n      44,\n      45\n    ],\n    \"tracked_view_alias_cases\": [\n      46,\n      47\n    ],\n    \"inference_only\": [\n      51\n    ],\n    \"mixed_requires_grad_cases\": [\n      48,\n      49,\n      53,\n      54,\n      55,\n      56,\n      57,\n      58,\n      59,\n      60\n    ],\n    \"complete_old_19_135_126_21_and_shared_unchanged\": true\n  },\n  \"known_SOURCE_blockers\": {\n    \"tracked_view_alias\": {\n      \"ordinals\": [\n        46,\n        47\n      ],\n      \"preserved_complete_cases\": true,\n      \"observation\": \"The existing MSE operand validator does not admit generic tracked kind16 or selected kind0 leaf-view flags. Root is independently tracing opcode17 and will supply a bounded explicit view-admission successor. The cases are not replaced by as_strided.\",\n      \"complete_SOURCE_evidence\": {\n        \"path\": \"continuation/f64_mse_scalar_broadcast_v1/selected-leaf-view-source-boundary.json\",\n        \"blob_sha\": \"56040363d65b382d9fae0c92ac83589536a277c0\",\n        \"bytes\": 101213,\n        \"sha256\": \"1effc627652842315b3630756a8b4028189f55b1a60594ebeb083fe1799aeef7\"\n      },\n      \"current_HIA_success_claimed\": false\n    },\n    \"retained_root_before_Saved_error\": {\n      \"separate_executable_supplement\": \"failure_supplement\",\n      \"profile\": \"failure_reference_profile\",\n      \"core61_Saved_cases_do_not_register_root_retain\": true,\n      \"expected_fixed_Torch_semantics\": \"The retain hook stores the supplied root gradient before Saved unpack; leaves remain unpublished.\",\n      \"current_HIA_atomic_Owner_behavior_may_differ\": true,\n      \"core61_or_full_PyTorch_closure_claimed\": false\n    }\n  },\n  \"entry_points\": {\n    \"worker\": {\n      \"path\": \"tests/public_tensor_mse_scalar_broadcast_cases_v1/scalar_worker.py\",\n      \"arguments\": [\n        \"--contract-sha256\",\n        \"--execution-sha256\",\n        \"--backend\",\n        \"--population\",\n        \"--side\",\n        \"--installation\",\n        \"--build\",\n        \"--dtype-runtime\",\n        \"--repository\",\n        \"--output\"\n      ],\n      \"population\": \"scalar61\"\n    },\n    \"supervisor\": {\n      \"path\": \"tests/public_tensor_mse_scalar_broadcast_cases_v1/scalar_run.py\",\n      \"arguments\": [\n        \"--contract-sha256\",\n        \"--execution-sha256\",\n        \"--installation\",\n        \"--build\",\n        \"--dtype-runtime\",\n        \"--repository\",\n        \"--reference-python\",\n        \"--original135\",\n        \"--typed126\",\n        \"--original-mse\",\n        \"--original19\",\n        \"--output\"\n      ]\n    },\n    \"Prepared\": {\n      \"prepare\": \"entry.prepare(repository, contract_path, contract_sha256)\",\n      \"native\": \"Prepared.collect_native(api, runtime, provenance, binding, retained)\",\n      \"reference\": \"Prepared.collect_reference(torch, provenance, retained)\",\n      \"read_native\": \"Prepared.read_native(C, inputs, J, W, owner_root, complete, binding)\",\n      \"compare\": \"Prepared.compare(reference, cold_a_bound, cold_b_bound, binding, retained)\",\n      \"actual_binding_required_keys\": [\n        \"source\",\n        \"native\",\n        \"runtime_profile\"\n      ],\n      \"source_only_cli\": \"entry.py --repository ROOT --contract tools/public_tensor_mse_scalar_broadcast_cases_v1/observers-contract.json --contract-sha256 EXACT_SHA256 --report FRESH_PATH\",\n      \"executable_workers\": \"scalar_worker.py and scalar_run.py require a separately bound future execution.json; this source contract is not execution authority\"\n    }\n  },\n  \"immutable_SOURCE_reads\": {\n    \"roles\": [\n      \"publicC\",\n      \"sourceC\",\n      \"native_template\",\n      \"installed_spec\",\n      \"installation_common\",\n      \"parent_execution\",\n      \"parent_mse_gate\",\n      \"parent_reductions19_execution\",\n      \"parent_reductions19_gate\",\n      \"worker\",\n      \"supervisor\",\n      \"entry\",\n      \"observer\",\n      \"backends\",\n      \"execution_context\",\n      \"profile_template\"\n    ],\n    \"complete_input_count\": 16,\n    \"no_canonical_active_native_contract_read\": true,\n    \"no_module_executed_by_builder\": true\n  },\n  \"qualification\": {\n    \"source_declaration_only\": true,\n    \"actual_CPython\": false,\n    \"actual_compiler\": false,\n    \"actual_native\": false,\n    \"actual_Torch\": false,\n    \"full_PyTorch_qualified\": false,\n    \"original_gates_replaced\": false\n  }\n}\n"
+    },
+    "native_canonical_SOURCE_read_performed": false,
+    "repository_write_performed": false,
+    "refs_written": false
+  },
+  "reason": "The actual scalar execution context invokes the installation helper sources(expected_public_sha256). The earlier role selected an immutable historical helper which reads main3908_v1/contract.json; the current helper reads reductions_v1/contract.json. The new builder validates this exact full function path before emitting the declaration.",
+  "production_context_worker_and61_cases_changed": false,
+  "actual_CPython": false,
+  "actual_native": false,
+  "actual_Torch": false
+}

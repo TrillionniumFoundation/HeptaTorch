@@ -27,11 +27,12 @@ import weakref
 from . import values as _values
 
 _HERE = Path(__file__).resolve().parent
-_SPEC = {"bytes":17622,"sha256":"241e776e82eb6ed032f8910d2825f3fbc5ecd58660270f918caecbfeab76c5a2"}
+_SPEC = {"bytes":21144,"sha256":"545367cf07144fd0cdfc39da9876272df279695722e1a172a57c18f7645aee0a"}
 _ACTIVE = ContextVar("heptatorch_f32_runtime", default=None)
 _KEY = object()
 _MSE_FUNCTION_COMPONENT = {"bytes":190322,"sha256":"16e36a344b04e536e30e1634767669c7a55e803863446177b72cff875613b039"}
 _MSE_REDUCTIONS_COMPONENT = {"bytes":190322,"sha256":"16e36a344b04e536e30e1634767669c7a55e803863446177b72cff875613b039"}
+_MSE_SCALAR_BROADCAST_COMPONENT = {"bytes":175658,"sha256":"eecace3242c6bd6151c5665fc2ee543ed3193d5317cefa90c1d66810382f498b"}
 _FIELDS = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns", "st_nlink")
 __all__ = ("Runtime", "Tensor", "Generator", "NativeError", "tensor", "empty",
            "manual_seed", "initial_seed", "get_rng_state_bytes", "set_rng_state_bytes")
@@ -519,9 +520,9 @@ class Runtime:
         self._observed.append(fact)
         spec = _decode(raw)
         _need(spec["schema"] == "heptatorch.public.training3997.source-spec.v1"
-              and spec["profile"] == "main3908-unified-f64-mse-reduction-loan-native-v1"
+              and spec["profile"] == "main3908-unified-f64-mse-scalar-broadcast-native-v1"
               and spec["native_variant"] == "main3908-unified3997-mse-reductions-training"
-              and spec["source"] == {"bytes":13248048,"sha256":"5e08f99b2ff3d9f6d178d4aee277f7730eb490fc3a29e00c6c6ef16783d53fa2"}
+              and spec["source"] == {"bytes":13271231,"sha256":"2760852b8cdb9e3382168386200c228a03265e6256bf5c84d6d8ef668a4ef97e"}
               and spec["native_image"] is None and spec["old_image_qualification_transferred"] is False,
               "the exact unified3997 source profile; no inherited native image")
         active_raw, active_fact = _read(_HERE / "profiles/training-runtime.json")
@@ -584,9 +585,9 @@ class Runtime:
               and self._proof["Module_application_qualified"] is False
               and self._proof["Optimizer_application_qualified"] is False
               and self._proof["Training_application_qualified"] is False
-              and self._proof["actual_ELF_relocation_rows_per_cold"] == 32397
+              and self._proof["actual_ELF_relocation_rows_per_cold"] == 32455
               and self._proof["original_strict_global_relocation_limit"] == 32768
-              and self._proof["all_source_call_sites"] == 45063,
+              and self._proof["all_source_call_sites"] == 45141,
               "all saved new-image source/object/ELF/stack/Owner/reference predicates reapplied")
         canonical_proof = (json.dumps(self._proof, sort_keys=True, indent=2,
                                      allow_nan=False) + "\n").encode("utf-8")
@@ -1658,6 +1659,40 @@ class Runtime:
             raise ValueError("MSE reduction must be 'none', 'mean' or 'sum'")
         return self._mse_reduction(value, target, reduction)
 
+    def _mse_scalar_geometry(self, left, right):
+        if left["shape"] == right["shape"]:
+            return left["shape"], left["numel"], False
+        scalar_pair = (not left["shape"]) or (not right["shape"])
+        f64_pair = left["dtype_code"] == right["dtype_code"] == 4
+        if not scalar_pair or not f64_pair:
+            # The original native guards retain their refusal and failure order.
+            return left["shape"], left["numel"], False
+        expected = dict(
+            schema="heptatorch.f64-mse.scalar-broadcast-profile.v1",
+            source=self._proof["source"],
+            function_component=_MSE_SCALAR_BROADCAST_COMPONENT,
+            profile_id="x86-avx2-f64-mse-scalar-broadcast-ilp4-serial-v1",
+            effective_sum_lanes=4, reference_threads=1,
+            dtype_code=4, dtype_width=8, ranks=[0, 1, 2, 3, 4],
+            contiguous=True, max_numel=16777216,
+            opcodes={"mean": 16, "none_sum": 60121},
+            node_kind=63292, node_modes={"mean": 0, "none": 1, "sum": 2},
+            scalar_gradient="direct-expanded-MSE-gradient-then-fixed-sum",
+            public_wire_lane_argument=False)
+        if self._spec.get("f64_mse_scalar_broadcast") != expected:
+            raise NotImplementedError(
+                "F64 scalar-broadcast MSE requires this image's exact admitted profile")
+        import warnings
+        input_size = "torch.Size(" + repr(list(left["shape"])) + ")"
+        target_size = "torch.Size(" + repr(list(right["shape"])) + ")"
+        warnings.warn(
+            f"Using a target size ({target_size}) that is different to the input size ({input_size}). "
+            "This will likely lead to incorrect results due to broadcasting. "
+            "Please ensure they have the same size.",
+            UserWarning, stacklevel=4)
+        geometry = right if not left["shape"] else left
+        return geometry["shape"], geometry["numel"], True
+
     def _mse_reduction(self, value, target, reduction):
         with self._lock:
             self._check_open()
@@ -1682,6 +1717,7 @@ class Runtime:
             if self._spec.get("f64_mse_reductions") != expected_profile:
                 raise NotImplementedError(
                     "F64 MSE none/sum requires this image's exact admitted reduction profile")
+            mse_shape, mse_count, scalar_broadcast = self._mse_scalar_geometry(left, right)
             wire_mode = {"none": 0, "sum": 2}[reduction]
             record, = self._exchange_locked([
                 (60121, 1, 1, value._handle, target._handle, wire_mode, 0, 0)])
@@ -1693,8 +1729,8 @@ class Runtime:
                 self._postcondition(left_after == left and right_after == right,
                     "native F64 MSE preserves both complete source metadata and Versions")
                 expected_grad = bool(left["requires_grad"] or right["requires_grad"])
-                shape = left["shape"] if reduction == "none" else ()
-                count = left["numel"] if reduction == "none" else 1
+                shape = mse_shape if reduction == "none" else ()
+                count = mse_count if reduction == "none" else 1
                 strides = []
                 stride = 1
                 for size in reversed(shape):
@@ -1704,9 +1740,11 @@ class Runtime:
                 self._postcondition(
                     left["dtype_code"] == right["dtype_code"] == 4
                     and left["dtype_width"] == right["dtype_width"] == 8
-                    and left["shape"] == right["shape"]
-                    and left["numel"] == right["numel"],
-                    "native F64 MSE binds both complete same-shape operands")
+                    and ((left["shape"] == right["shape"]
+                          and left["numel"] == right["numel"])
+                         or (scalar_broadcast and
+                             ((not left["shape"]) or (not right["shape"])))),
+                    "native F64 MSE binds exact-shape or admitted scalar-broadcast operands")
                 self._postcondition(
                     fact["dtype_code"] == 4 and fact["dtype_width"] == 8
                     and fact["shape"] == shape and fact["strides"] == strides
@@ -1752,6 +1790,7 @@ class Runtime:
                 if self._spec.get("f64_mse_mean") != expected_profile:
                     raise NotImplementedError(
                         "F64 MSE requires this image's exact admitted sum profile")
+                unused_shape, unused_count, scalar_broadcast = self._mse_scalar_geometry(left, right)
             record, = self._exchange_locked([(16, value._handle, target._handle)])
             result = self._adopt_locked(record)
             try:
@@ -1765,9 +1804,11 @@ class Runtime:
                     expected_grad = bool(left["requires_grad"] or right["requires_grad"])
                     self._postcondition(left["dtype_code"] == right["dtype_code"] == 4
                         and left["dtype_width"] == right["dtype_width"] == 8
-                        and left["shape"] == right["shape"]
-                        and left["numel"] == right["numel"],
-                        "native F64 MSE binds both complete same-shape operands")
+                        and ((left["shape"] == right["shape"]
+                              and left["numel"] == right["numel"])
+                             or (scalar_broadcast and
+                                 ((not left["shape"]) or (not right["shape"])))),
+                        "native F64 MSE binds exact-shape or admitted scalar-broadcast operands")
                     self._postcondition(fact["dtype_code"] == 4 and fact["dtype_width"] == 8
                         and fact["strides"] == () and fact["numel"] == 1
                         and bool(fact["requires_grad"]) == expected_grad

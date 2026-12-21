@@ -37,10 +37,10 @@ const FIXED={
     "sha256": "63d25cfc8923227e45fc9de4794945a00796d17f70703b12b0bf73a135c38483"
   },
   "installation_common": {
-    "path": "tests/public_tensor_training_f64_mse_main3908_v1/common.py",
-    "blob_sha": "672b39e10fa01840e05265bc90734a2181961736",
-    "bytes": 5113,
-    "sha256": "5d7de06c99f9aab6705eb4f9bd691bb0a335b721977fa4c7f26997200b2b7d3d"
+    "path": "tests/public_tensor_training_f64_mse_reductions_v1/installation_common.py",
+    "blob_sha": "ae394ba6e93d7bea7ea4c4746f531be4383289df",
+    "bytes": 5117,
+    "sha256": "42ebaa636859069bc93ecabded86488273bcca2fc864e5c88e82445582f65fc1"
   },
   "backends": {
     "path": "tests/public_tensor_training_f64_mse_reductions_v1/original_gates/backends.py",
@@ -91,7 +91,8 @@ async function buildScalar61ExecutionDeclaration(input,readComplete,H){
   need(I.schema==="heptatorch.public.training3997.source-spec.v1"&&same(I.source,P.candidate_source)&&I.profile===N.profile&&P.runtime_source_profile===N.profile&&I.native_image===null&&I.old_image_qualification_transferred===false&&same(I.f64_mse_scalar_broadcast,P.f64_mse_scalar_broadcast),"native profile is distinct from aggregate SOURCE label");
   for(const [label,D]of [["public",P],["parent execution",E]]){need(plain(D.production_files)&&plain(D.basis_files),label+" whole source maps");need(!Object.hasOwn(D.production_files,P.native_contract.path)&&!Object.hasOwn(D.basis_files,P.native_contract.path),label+" excludes active native path");}
   declared(P.production_files,pins.native_template,"native alias");
-  need(same(P.production_files[pins.installation_common.path]||P.basis_files[pins.installation_common.path],pins.installation_common),"exact original installation loader");
+  need(same(P.production_files[pins.installation_common.path]||P.basis_files[pins.installation_common.path],pins.installation_common),"exact current installation loader");
+  need(fn(raw.installation_common,"sources").includes('raw = inputs.read(ROOT / '+JSON.stringify(pins.publicC.path)+')'),"actual installation loader reads the exact current public contract path");
   need(E.schema==="heptatorch.training3997.original-populations.execution-contract.v1"&&E.status==="SOURCE_BOUND_ORIGINAL135_TYPED126_MSE21_SHARED1_REQUIRES_NEW3997_ACTUAL_EXECUTION"&&E.native_execution_enabled===false&&E.actual_native_qualification===null&&E.actual_Torch_qualification===null&&E.original_gate_populations_replaced===false&&E.old_image_qualification_transferred===false&&same(E.public_installation_contract,pins.publicC),"original execution source only");
   for(const k of ["candidate_source","source_contract","native_contract","native_template","source_population","packing_strategy","runtime_source_profile","runtime_source","installed_package","f64_mse_mean","f64_mse_reductions","f64_mse_scalar_broadcast"])need(Object.hasOwn(P,k)&&same(E[k],P[k]),"complete same-image parent field "+k);
   const original={original135:{status:"PASS_FINITE_UNIFIED3997_PUBLIC135_TWO_COLD_AND_FIXED_REFERENCE",cases:135,comparisons:270,processes:12},typed126:{status:"PASS_FINITE_CUMSUM_OLD30_PLUS_TYPED92_PLUS_BINARY4_SAME_NEW_IMAGE",cases:126,comparisons:252,processes:10},MSE_shared:{status:"PASS_FINITE_UNIFIED3997_MSE15_SHARED1_TWO_COLD_FIXED_REFERENCE",fixed_reference_cases:21,native_MSE_cases:15,shared_cases:1,comparisons:32,processes:6},old_images_or_saved_results_substituted:false,new19_population_is_separate:true};

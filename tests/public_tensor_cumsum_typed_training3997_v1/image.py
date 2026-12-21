@@ -210,10 +210,10 @@ def load(C,env,path,sha,installation):
             found[name]=dict(unit=row["name"],path=row["path"],identity=C.identity(whole))
         reads.append(dict(path=row["path"],identity=C.identity(body)))
     C.need(set(found)==set(required),"all fixed new cumsum definitions must be present exactly")
-    C.need(S["complete_counts"]["core_functions"]==3997
+    C.need(S["complete_counts"]["core_functions"]==4005
         and S["complete_counts"]==fixed["complete_counts"]
         and S["qualification_only_counts"]==fixed["qualification_only_counts"]
-        and N["source_population"]["candidate_core_functions"]==3997
+        and N["source_population"]["candidate_core_functions"]==4005
         and S["complete_counts"]["external_calls"]<32768
         and S["qualification_only_counts"]["external_calls"]<32768,
         "actual complete new main and Owner-probe graph, not a callsite estimate")
