@@ -1,0 +1,458 @@
+{
+  "schema": "heptatorch.unified3997.public-workflow-author-review-history.v1",
+  "production_unchanged_during_reviewer_corrections": true,
+  "parse_construction_history": [
+    {
+      "stage": "first hosted JS program construction",
+      "status": "PARSE_REFUSAL_BEFORE_DISPATCH",
+      "error": "SyntaxError: Unexpected token '.'",
+      "reason": "unescaped workflow interpolation token inside author String.raw source; no generated program or external mutation"
+    }
+  ],
+  "initial_native_section_indexing_failure": {
+    "complete_program": "function createSameImagePublicWorkflowReview(U) {\n  function requireThat(condition, message) { if (!condition) throw new Error(message); }\n  function same(a,b) { return JSON.stringify(a) === JSON.stringify(b); }\n  function identity(raw) {\n    const p=U.identity(raw);\n    requireThat(typeof raw===\"string\" && /^[a-f0-9]{40}$/.test(p.blob_sha) && /^[a-f0-9]{64}$/.test(p.sha256) && Number.isSafeInteger(p.bytes), \"complete triple identity interface\");\n    return {blob_sha:p.blob_sha,bytes:p.bytes,sha256:p.sha256};\n  }\n  function splitSteps(raw) {\n    const m=[...raw.matchAll(/^      - name: ([^\\n]+)\\n/gm)];\n    return m.map((x,i)=>({index:i,name:x[1],raw:raw.slice(x.index,i+1<m.length?m[i+1].index:raw.length)}));\n  }\n  function runBody(raw) {\n    const at=raw.indexOf(\"        run: |\\n\");if(at<0)return null;\n    const lines=raw.slice(at+15).split(\"\\n\");\n    requireThat(lines.every(x=>!x.trim()||x.startsWith(\"          \")),\"all run scalar lines retain ten-space YAML indentation\");\n    return lines.map(x=>x.startsWith(\"          \")?x.slice(10):x).join(\"\\n\");\n  }\n  function options(raw) {\n    const start=raw.indexOf(\"def main():\");\n    requireThat(start>=0,\"complete actual CLI main\");\n    const stop=raw.indexOf(\"p.parse_args()\",start);\n    requireThat(stop>start,\"actual argparse parse point\");\n    const body=raw.slice(start,stop),out=[];\n    for(const m of body.matchAll(/p\\.add_argument\\(\"--([^\"]+)\"/g))out.push(m[1]);\n    for(const m of body.matchAll(/for name in \\(([\\s\\S]*?)\\):\\n\\s+p\\.add_argument\\(\"--\"\\+name/g))\n      for(const q of m[1].matchAll(/\"([^\"]+)\"/g))out.push(q[1]);\n    return [...new Set(out)].sort();\n  }\n  return {async run(fixed, read) {\n    const source={},reads=[],checks=[];\n    function check(name,condition,details=null) {\n      checks.push({name,pass:!!condition,details});\n      requireThat(condition,name);\n    }\n    for(const role of fixed.role_order) {\n      const pin=fixed.roles[role],raw=await read(role,pin);\n      const got=identity(raw);check(\"whole source \"+role,same(got,{blob_sha:pin.blob_sha,bytes:pin.bytes,sha256:pin.sha256}),got);\n      source[role]=raw;reads.push({role,path:pin.path,...got});\n    }\n    check(\"exact finite complete input count\",reads.length===21);\n    const w=source.workflow,D=JSON.parse(source.inputs),L=JSON.parse(source.workflow_inverse),\n      V=JSON.parse(source.dtype_reuse),I=JSON.parse(source.public_contract),E=JSON.parse(source.execution_contract),\n      T=JSON.parse(source.typed_contract),R=JSON.parse(source.reductions19_contract);\n    const steps=splitSteps(w),old=splitSteps(L.derivation.complete_before),byName=n=>steps.find(x=>x.name===n);\n    check(\"all53 steps\",steps.length===53);\n    check(\"whole workflow after\",L.derivation.complete_after===w);\n    let forward=L.derivation.complete_before;\n    for(const [i,e] of L.derivation.edits.entries()) {\n      check(\"complete forward edit \"+i,forward.slice(e.offset,e.offset+e.before.length)===e.before);\n      forward=forward.slice(0,e.offset)+e.after+forward.slice(e.offset+e.before.length);\n    }\n    check(\"five complete edits\",L.derivation.edits.length===5 && forward===w);\n    let reverse=w;\n    for(const [i,e]of [...L.derivation.edits].reverse().entries()) {\n      check(\"complete reverse edit \"+i,reverse.slice(e.offset,e.offset+e.after.length)===e.after);\n      reverse=reverse.slice(0,e.offset)+e.before+reverse.slice(e.offset+e.after.length);\n    }\n    check(\"entire original workflow restored\",reverse===L.derivation.complete_before);\n    const oldIndices=[];\n    for(const s of old) {\n      const hits=steps.filter(x=>x.raw===s.raw);\n      check(\"unchanged complete native step \"+s.index,hits.length===1,{name:s.name,new_index:hits[0]?.index});\n      oldIndices.push(hits[0].index);\n    }\n    check(\"all14 original native steps in original order\",old.length===14&&oldIndices.every((v,i)=>!i||oldIndices[i-1]<v));\n    const runCensus=[];\n    for(const s of steps) {\n      const body=runBody(s.raw);if(body===null)continue;\n      let pending=null;const heredocs=[];\n      for(const [i,line]of body.split(\"\\n\").entries()) {\n        if(pending) { if(line===pending.word){heredocs.push({...pending,closing_line:i+1});pending=null;} continue; }\n        const m=/<<(['\"])([A-Za-z0-9_]+)\\1/.exec(line);if(m)pending={word:m[2],opening_line:i+1};\n      }\n      check(\"bounded complete run scalar \"+s.index,body.length<=21000,{characters:body.length});\n      check(\"exact heredoc closing \"+s.index,pending===null);\n      runCensus.push({index:s.index,name:s.name,characters:body.length,identity:identity(body),heredocs});\n    }\n    check(\"45 complete runs\",runCensus.length===45);\n    check(\"same workflow and native job identity\",w.startsWith(\"name: Unified3997 F64 MSE reductions loan repair native\\n\")&&/^jobs:\\n  native:\\n/m.test(w));\n    check(\"no cancellation\",w.includes(\"  cancel-in-progress: false\\n\"));\n    check(\"no broad new evidence trigger\",!w.slice(0,w.indexOf(\"permissions:\")).includes(\"      - continuation/f64_mse_none_sum_v1/**\\n\"));\n    check(\"outside repository public outputs\",w.includes(\"MSE3997_PUBLIC_SCOPE: $\"+\"{{ runner.temp }}/hia-training3997-loan-public/\"));\n    check(\"whole original dtype workflow\",same(identity(V.complete_original_workflow),{blob_sha:V.original_workflow.blob_sha,bytes:V.original_workflow.bytes,sha256:V.original_workflow.sha256}));\n    const dtypeOriginal=splitSteps(V.complete_original_workflow);\n    check(\"23 original dtype run steps\",V.complete23_step_derivations.length===23);\n    const dtypeIndices=[];\n    for(const x of V.complete23_step_derivations) {\n      check(\"complete old dtype body \"+x.original_index,dtypeOriginal[x.original_index].raw===x.before);\n      let expected=x.before.replace(\"\\n        run: |\\n\",\"\\n        working-directory: .dtype-legacy\\n        run: |\\n\");\n      if([8,25,26,27].includes(x.original_index))expected=expected.replaceAll('--legacy-root \"$GITHUB_WORKSPACE\"','--legacy-root \"$GITHUB_WORKSPACE/.dtype-legacy\"');\n      check(\"only explicit dtype root adaptation \"+x.original_index,expected===x.after);\n      const hits=steps.filter(s=>s.raw===x.after);check(\"whole derived dtype step \"+x.original_index,hits.length===1);\n      dtypeIndices.push(hits[0].index);\n    }\n    check(\"original dtype relative order\",dtypeIndices.every((v,i)=>!i||dtypeIndices[i-1]<v));\n    const privateOld=runBody(V.private_reference.old_raw),privateNew=runBody(V.private_reference.new_raw);\n    check(\"single shared private reference preparation\",privateNew.replace('test ! -e \"$RUNNER_TEMP/hia-dtype-properties-runtime\"\\n',\"\")===privateOld);\n    check(\"one private environment creation\",(w.match(/python3\\.12 -m venv --copies \"\\$RUNNER_TEMP\\/hia-dtype-properties-runtime\\/reference\"/g)||[]).length===1);\n    for(const i of [4,39,40,41])check(\"whole original fixed dtype step \"+i,steps.some(s=>s.raw===dtypeOriginal[i].raw));\n    check(\"all267 physical public source declarations\",D.source_files.length===267&&new Set(D.source_files.map(x=>x.path)).size===267);\n    const declared=new Map(D.source_files.map(x=>[x.path,x]));\n    for(const [role,spec]of [[\"I\",I],[\"E\",E],[\"T\",T],[\"R\",R]])\n      for(const section of [\"production_files\",\"basis_files\"])\n        for(const [key,p]of Object.entries(spec[section])) {\n          const path=p.path||key,row=declared.get(path);\n          check(\"declared \"+role+\"/\"+section+\"/\"+path,!!row&&row.bytes===p.bytes&&row.sha256===p.sha256);\n        }\n    check(\"canonical active native contract excluded from immutable declarations\",!declared.has(\"tools/current_runtime/main3908_unified_f64_mse_reduction_loan_native_v1/contract.json\"));\n    check(\"corrected actual installer is declared\",D.installer.blob_sha===fixed.roles.installer.blob_sha&&source.installer.includes('native_path=repository/\"tools/current_runtime/main3908_unified_f64_mse_reduction_loan_native_v1/contract.json\"'));\n    const execution={\n      install:{name:\"Install one qualified loan-image package after the complete original dtype gate\",role:\"installer\",sha:fixed.roles.public_contract.sha256},\n      original135:{name:\"Execute the complete original135 and all270 comparisons on the installed image\",role:\"original135_runner\",sha:fixed.roles.execution_contract.sha256},\n      typed126:{name:\"Execute all original30 typed92 and binary4 with all252 comparisons\",role:\"typed126_runner\",sha:fixed.roles.typed_contract.sha256},\n      mse:{name:\"Execute fixed21 MSE reference native15 and shared1 with all32 comparisons\",role:\"mse_runner\",sha:fixed.roles.execution_contract.sha256},\n      reductions19:{name:\"Execute the separate reductions19 population with all38 comparisons\",role:\"reductions19_runner\",sha:fixed.roles.public_contract.sha256}\n    };\n    const executionRows=[];\n    for(const [role,x]of Object.entries(execution)) {\n      const step=byName(x.name);check(\"unique concrete execution step \"+role,!!step);\n      const body=runBody(step.raw),shellOptions=[...new Set([...body.matchAll(/^\\s+--([a-z][a-z0-9-]*)\\s/gm)].map(x=>x[1]))].sort(),actual=options(source[x.role]);\n      check(\"whole actual CLI option set \"+role,same(shellOptions,actual),{shell:shellOptions,actual});\n      check(\"exact contract CLI \"+role,body.includes(\"--contract-sha256 \"+x.sha));\n      check(\"active native source repository \"+role,body.includes('--repository \"$GITHUB_WORKSPACE\"'));\n      executionRows.push({role,step:step.index,actual_options:actual,contract_sha256:x.sha});\n    }\n    check(\"typed complete binding SHA\",byName(execution.typed126.name).raw.includes(\"--image-binding-sha256 \"+D.image_binding.sha256));\n    check(\"nineteen exact execution identity\",byName(execution.reductions19.name).raw.includes(\"--execution-sha256 \"+fixed.roles.reductions19_contract.sha256));\n    check(\"native then all dtype then installation\",oldIndices[11]<Math.min(...dtypeIndices)&&Math.max(...dtypeIndices)<executionRows[0].step);\n    check(\"all public families ordered\",executionRows.every((x,i)=>!i||executionRows[i-1].step<x.step));\n    check(\"six-argument original prior populations\",source.mse_runner.includes(\"original135\")&&source.reductions19_runner.includes(\"original_mse\"));\n    check(\"strict distinct installation roles remain\",source.execution_common.includes('source_root.resolve(strict=True) == source_root == ROOT')&&source.execution_common.includes('native_root.resolve(strict=True) == native_root == requested'));\n    check(\"all original installed package members\",Object.keys(I.installed_package).length===23);\n    check(\"source grants no qualification\",D.actual_CPython===false&&D.actual_native===false&&D.actual_Torch===false&&D.old_gate_replacement===false);\n    check(\"original270/252/32 separate from19/38\",D.exact_populations.original135.comparisons===270&&D.exact_populations.typed126.comparisons===252&&D.exact_populations.MSE_shared.comparisons===32&&D.reductions19_counts.comparisons===38);\n    check(\"fixed helper complete identity in root preparer\",source.reference_roots.includes(fixed.roles.reference_helper.sha256)&&source.reference_roots.includes(fixed.roles.reference_helper.blob_sha));\n    check(\"actual original prepare_installed call retained\",source.reference_roots.includes(\"H.prepare_installed(repository, wheel=target_wheel, snapshot_pool=None)\"));\n    check(\"synthetic controls bound to exact preparer\",source.reference_controls.includes(fixed.roles.reference_roots.sha256));\n    check(\"two independent source roots\",byName(\"Prepare independent original reference roles for both new source roots\").raw.includes('--repository \"$GITHUB_WORKSPACE/.dtype-legacy\"')&&byName(\"Prepare independent original reference roles for both new source roots\").raw.includes('--repository \"$GITHUB_WORKSPACE/.dtype-legacy/.frontend\"'));\n    check(\"complete archives retain all public source declarations\",w.includes(\"source_files\"));\n    return {schema:\"heptatorch.unified3997.complete-public-workflow-finite-source-result.v1\",status:\"PASS_FINITE_SOURCE_ONLY\",checks:checks.length,complete_checks:checks,complete_read_roster:reads,workflow:identity(w),total_steps:steps.length,run_census:runCensus,complete_execution_interfaces:executionRows,original_native_steps_preserved:14,dtype_steps_reused:23,declared_public_sources:267,actual_Python:false,actual_bash:false,actual_native:false,actual_Torch:false,old_image_qualification_transferred:false};\n  }};\n}\n",
+    "complete_original_failure": {
+      "name": "Error",
+      "message": "complete old dtype body 2",
+      "stack": "Error: complete old dtype body 2\n    at requireThat (eval at <anonymous> (exec_main.mjs:148:20), <anonymous>:4:68)\n    at check (eval at <anonymous> (exec_main.mjs:148:20), <anonymous>:36:7)\n    at Object.run (eval at <anonymous> (exec_main.mjs:148:20), <anonymous>:91:7)\n    at async exec_main.mjs:148:196"
+    },
+    "complete_read_roster": [
+      {
+        "role": "workflow",
+        "pin": {
+          "path": ".github/workflows/hia-unified3997-f64-mse-reductions-loan-native.yml",
+          "blob_sha": "6e3acacfa00a5da88cc94b044a2bb280ae7d758f",
+          "bytes": 138329,
+          "sha256": "d7ae6acc5e8b014a1e456df0b60438bd02a0cdb3756a823fe88987097c04b736"
+        }
+      },
+      {
+        "role": "inputs",
+        "pin": {
+          "path": "tools/public_tensor_training3997_workflow_v1/downstream-inputs.json",
+          "blob_sha": "af943600e473599ab4677aab4125ee4c7418d1b6",
+          "bytes": 80979,
+          "sha256": "f89edb1d3e9eb306edeb4ec282e3783e712e1b76adc1445e8dfa3eeb19d64c3d"
+        }
+      },
+      {
+        "role": "reference_roots",
+        "pin": {
+          "path": "tools/public_tensor_training3997_workflow_v1/prepare_reference_roots.py",
+          "blob_sha": "11d1420e712458397f6b99178a1f0740112aa7c0",
+          "bytes": 11640,
+          "sha256": "890e18940e528a01aa7504b406963373d99a9d4009faecd967535f2cb872f0d9"
+        }
+      },
+      {
+        "role": "reference_controls",
+        "pin": {
+          "path": "tools/public_tensor_training3997_workflow_v1/reference_role_controls.py",
+          "blob_sha": "2ae4bc62682001fc9b9b8ba10071da2499ace030",
+          "bytes": 6565,
+          "sha256": "1838e180e2148faa9aa7c0cfb793e8106cbcb873a2b02b3ce5c8577d0b0e7b92"
+        }
+      },
+      {
+        "role": "workflow_inverse",
+        "pin": {
+          "path": "continuation/f64_mse_none_sum_v1/loan-public-workflow-v1/complete-workflow-inverse.json",
+          "blob_sha": "0ba760ffada33ab4667a79be05e91fc396165eb4",
+          "bytes": 376481,
+          "sha256": "348dee4a69fa06c57ef2961f0c2248b59f8106249d967ed55756d6500076366a"
+        }
+      },
+      {
+        "role": "dtype_reuse",
+        "pin": {
+          "path": "continuation/f64_mse_none_sum_v1/loan-public-workflow-v1/complete-dtype-reuse.json",
+          "blob_sha": "180b2158130125960ca349400345f9b519acf44b",
+          "bytes": 262623,
+          "sha256": "3f44e181602409b06edbbaca4647d4cc3212349e005fa806d69857d91a343abe"
+        }
+      },
+      {
+        "role": "public_contract",
+        "pin": {
+          "blob_sha": "c955529404ce6ec23e3b4766edf8d018e9cd7c64",
+          "bytes": 78950,
+          "sha256": "9ea1897407c06fbc29c5be6ad76ec80edf1a7e08b6ea2586a23a6a3fe95fdaca",
+          "path": "tools/public_tensor_training_f64_mse_reductions_v1/contract.json"
+        }
+      },
+      {
+        "role": "execution_contract",
+        "pin": {
+          "path": "tools/public_tensor_training_f64_mse_reductions_v1/original_gates/execution-contract.json",
+          "blob_sha": "3e4514144d6c5ef52acc0a1026db7f634282ca6f",
+          "bytes": 161602,
+          "sha256": "93c76c96fa59778731617be6c13636701553cc0969e670f21baf58f650d4f0e1"
+        }
+      },
+      {
+        "role": "typed_contract",
+        "pin": {
+          "path": "tools/public_tensor_cumsum_typed_training3997_v1/contract.json",
+          "blob_sha": "7e8ac663b26d3cbab84fef72f67c304f92d03d82",
+          "bytes": 32805,
+          "sha256": "b72706753572f669795aa3a70ca6ee50c7468748f606def827a8dc35e4046368"
+        }
+      },
+      {
+        "role": "reductions19_contract",
+        "pin": {
+          "path": "tools/public_tensor_training_f64_mse_reductions_v1/reductions19-execution.json",
+          "blob_sha": "ee48b61375178dc930014219c4302b67e04f5adc",
+          "bytes": 8099,
+          "sha256": "d4f6ec43ff94e5aa97b05c595a2f8815321cd6e8326b398ccefb47084a13d35f"
+        }
+      },
+      {
+        "role": "installer",
+        "pin": {
+          "blob_sha": "13b1dff387a7250ae0bad5752c9726fe117bb685",
+          "bytes": 10581,
+          "sha256": "f3926eea596bd187f975c0fecaeab0cefd811f1de478346552aad5bfef4b7518",
+          "path": "tools/public_tensor_training_f64_mse_reductions_v1/install.py"
+        }
+      },
+      {
+        "role": "original135_runner",
+        "pin": {
+          "path": "tests/public_tensor_training_f64_mse_reductions_v1/original_gates/training_run.py",
+          "blob_sha": "ea05953bcc466207aadb3ef389837cc9ff37ded0",
+          "bytes": 23402,
+          "sha256": "fbb61d44f82dbc2855dd3e634c8fe14aa0291e94d1e777b3e06e7317f2d2094a"
+        }
+      },
+      {
+        "role": "typed126_runner",
+        "pin": {
+          "path": "tests/public_tensor_cumsum_typed_training3997_v1/run.py",
+          "blob_sha": "ceaeeb83f56e85a645aad8b682458e6b18430efa",
+          "bytes": 10449,
+          "sha256": "523243515554c284260cba525931e3e8d1ed9fdb8a7d1cf76e2c24e18ec64dcb"
+        }
+      },
+      {
+        "role": "mse_runner",
+        "pin": {
+          "path": "tests/public_tensor_training_f64_mse_reductions_v1/original_gates/mse_run.py",
+          "blob_sha": "26a2a07fed9ebeef86e29c64c367879f7a5890eb",
+          "bytes": 29858,
+          "sha256": "bc9b97ffa320ecdf2a060972eea974dc37b1b2acf04690ee47086863b875b9f2"
+        }
+      },
+      {
+        "role": "reductions19_runner",
+        "pin": {
+          "path": "tests/public_tensor_training_f64_mse_reductions_v1/reductions19_run.py",
+          "blob_sha": "7e9843fa63ec8a621dc01066f77ef969104651a0",
+          "bytes": 39051,
+          "sha256": "c1368a2e88ba637405e61a8dd980091e8ea0c82882183ca7610f5b62565e4f1f"
+        }
+      },
+      {
+        "role": "execution_common",
+        "pin": {
+          "path": "tests/public_tensor_training_f64_mse_reductions_v1/original_gates/common.py",
+          "blob_sha": "7baeb3c9a95a4b3ab4a929e8ac7df5b80cfbb70d",
+          "bytes": 8847,
+          "sha256": "2d6ddf813e4bfb9df54d7327094464bbfa7f340ea7da0032443096fb815e7e5e"
+        }
+      },
+      {
+        "role": "original_population_SOURCE_checker",
+        "pin": {
+          "path": "tests/public_tensor_training_f64_mse_reductions_v1/original_gates/check_source.py",
+          "blob_sha": "8fbc9eed4ee2e71395a5553fc3c23385da1e1a72",
+          "bytes": 11246,
+          "sha256": "33e8db62b43648505d57389c845677adf35e6268d83b5c06da9d25c084f2b8aa"
+        }
+      },
+      {
+        "role": "reductions19_SOURCE_entry",
+        "pin": {
+          "path": "tests/public_tensor_training_f64_mse_reductions_v1/entry.py",
+          "blob_sha": "48fdeb163116f8223e4b21b773b504cfcc69c713",
+          "bytes": 11489,
+          "sha256": "8264afc3d9a7e979c8db23b465a358d9406044ff0623ffe5f132244cc151d829"
+        }
+      },
+      {
+        "role": "archive_helper",
+        "pin": {
+          "path": "tools/archive_evidence.py",
+          "blob_sha": "4419019b27ec187040e0252e89b864539e2b5a37",
+          "bytes": 10190,
+          "sha256": "5c2228a96c9e8fb57cd5b73d983ef0b5b1c36da26293d165deac0049b8e5b796"
+        }
+      },
+      {
+        "role": "reference_helper",
+        "pin": {
+          "blob_sha": "bd8f02a22ebee134580e87781352fe9f00a06598",
+          "bytes": 52536,
+          "sha256": "fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e",
+          "path": "tests/pinned_reference_custody.py"
+        }
+      },
+      {
+        "role": "interface",
+        "pin": {
+          "path": "continuation/f64_mse_none_sum_v1/original-gates-execution-v2-loan/final-execution-interface.json",
+          "blob_sha": "f4b54983568257d7414f3b8ffe642069d1a58de7",
+          "bytes": 11522,
+          "sha256": "cf2e2cbfd815249cbd189fa7029998e6096c6052f94f83de6bbf99cc3d53dfcc"
+        }
+      }
+    ],
+    "note": "Author reviewer originally indexed all SOURCE/native job steps, while original_index values are local to the native job. Correction selects the complete original native job before applying the unchanged step indices; no production changed."
+  },
+  "initial_YAML_trailing_clip_failure": {
+    "program": "function createSameImagePublicWorkflowReview(U) {\n  function requireThat(condition, message) { if (!condition) throw new Error(message); }\n  function same(a,b) { return JSON.stringify(a) === JSON.stringify(b); }\n  function identity(raw) {\n    const p=U.identity(raw);\n    requireThat(typeof raw===\"string\" && /^[a-f0-9]{40}$/.test(p.blob_sha) && /^[a-f0-9]{64}$/.test(p.sha256) && Number.isSafeInteger(p.bytes), \"complete triple identity interface\");\n    return {blob_sha:p.blob_sha,bytes:p.bytes,sha256:p.sha256};\n  }\n  function splitSteps(raw) {\n    const m=[...raw.matchAll(/^      - name: ([^\\n]+)\\n/gm)];\n    return m.map((x,i)=>({index:i,name:x[1],raw:raw.slice(x.index,i+1<m.length?m[i+1].index:raw.length)}));\n  }\n  function runBody(raw) {\n    const at=raw.indexOf(\"        run: |\\n\");if(at<0)return null;\n    const lines=raw.slice(at+15).split(\"\\n\");\n    requireThat(lines.every(x=>!x.trim()||x.startsWith(\"          \")),\"all run scalar lines retain ten-space YAML indentation\");\n    return lines.map(x=>x.startsWith(\"          \")?x.slice(10):x).join(\"\\n\");\n  }\n  function options(raw) {\n    const start=raw.indexOf(\"def main():\");\n    requireThat(start>=0,\"complete actual CLI main\");\n    const stop=raw.indexOf(\"p.parse_args()\",start);\n    requireThat(stop>start,\"actual argparse parse point\");\n    const body=raw.slice(start,stop),out=[];\n    for(const m of body.matchAll(/p\\.add_argument\\(\"--([^\"]+)\"/g))out.push(m[1]);\n    for(const m of body.matchAll(/for name in \\(([\\s\\S]*?)\\):\\n\\s+p\\.add_argument\\(\"--\"\\+name/g))\n      for(const q of m[1].matchAll(/\"([^\"]+)\"/g))out.push(q[1]);\n    return [...new Set(out)].sort();\n  }\n  return {async run(fixed, read) {\n    const source={},reads=[],checks=[];\n    function check(name,condition,details=null) {\n      checks.push({name,pass:!!condition,details});\n      requireThat(condition,name);\n    }\n    for(const role of fixed.role_order) {\n      const pin=fixed.roles[role],raw=await read(role,pin);\n      const got=identity(raw);check(\"whole source \"+role,same(got,{blob_sha:pin.blob_sha,bytes:pin.bytes,sha256:pin.sha256}),got);\n      source[role]=raw;reads.push({role,path:pin.path,...got});\n    }\n    check(\"exact finite complete input count\",reads.length===21);\n    const w=source.workflow,D=JSON.parse(source.inputs),L=JSON.parse(source.workflow_inverse),\n      V=JSON.parse(source.dtype_reuse),I=JSON.parse(source.public_contract),E=JSON.parse(source.execution_contract),\n      T=JSON.parse(source.typed_contract),R=JSON.parse(source.reductions19_contract);\n    const steps=splitSteps(w),old=splitSteps(L.derivation.complete_before),byName=n=>steps.find(x=>x.name===n);\n    check(\"all53 steps\",steps.length===53);\n    check(\"whole workflow after\",L.derivation.complete_after===w);\n    let forward=L.derivation.complete_before;\n    for(const [i,e] of L.derivation.edits.entries()) {\n      check(\"complete forward edit \"+i,forward.slice(e.offset,e.offset+e.before.length)===e.before);\n      forward=forward.slice(0,e.offset)+e.after+forward.slice(e.offset+e.before.length);\n    }\n    check(\"five complete edits\",L.derivation.edits.length===5 && forward===w);\n    let reverse=w;\n    for(const [i,e]of [...L.derivation.edits].reverse().entries()) {\n      check(\"complete reverse edit \"+i,reverse.slice(e.offset,e.offset+e.after.length)===e.after);\n      reverse=reverse.slice(0,e.offset)+e.before+reverse.slice(e.offset+e.after.length);\n    }\n    check(\"entire original workflow restored\",reverse===L.derivation.complete_before);\n    const oldIndices=[];\n    for(const s of old) {\n      const hits=steps.filter(x=>x.raw===s.raw);\n      check(\"unchanged complete native step \"+s.index,hits.length===1,{name:s.name,new_index:hits[0]?.index});\n      oldIndices.push(hits[0].index);\n    }\n    check(\"all14 original native steps in original order\",old.length===14&&oldIndices.every((v,i)=>!i||oldIndices[i-1]<v));\n    const runCensus=[];\n    for(const s of steps) {\n      const body=runBody(s.raw);if(body===null)continue;\n      let pending=null;const heredocs=[];\n      for(const [i,line]of body.split(\"\\n\").entries()) {\n        if(pending) { if(line===pending.word){heredocs.push({...pending,closing_line:i+1});pending=null;} continue; }\n        const m=/<<(['\"])([A-Za-z0-9_]+)\\1/.exec(line);if(m)pending={word:m[2],opening_line:i+1};\n      }\n      check(\"bounded complete run scalar \"+s.index,body.length<=21000,{characters:body.length});\n      check(\"exact heredoc closing \"+s.index,pending===null);\n      runCensus.push({index:s.index,name:s.name,characters:body.length,identity:identity(body),heredocs});\n    }\n    check(\"45 complete runs\",runCensus.length===45);\n    check(\"same workflow and native job identity\",w.startsWith(\"name: Unified3997 F64 MSE reductions loan repair native\\n\")&&/^jobs:\\n  native:\\n/m.test(w));\n    check(\"no cancellation\",w.includes(\"  cancel-in-progress: false\\n\"));\n    check(\"no broad new evidence trigger\",!w.slice(0,w.indexOf(\"permissions:\")).includes(\"      - continuation/f64_mse_none_sum_v1/**\\n\"));\n    check(\"outside repository public outputs\",w.includes(\"MSE3997_PUBLIC_SCOPE: $\"+\"{{ runner.temp }}/hia-training3997-loan-public/\"));\n    check(\"whole original dtype workflow\",same(identity(V.complete_original_workflow),{blob_sha:V.original_workflow.blob_sha,bytes:V.original_workflow.bytes,sha256:V.original_workflow.sha256}));\n    const nativeSection=V.complete_original_workflow.indexOf(\"\\n  native:\\n\");\n    check(\"original native job section exists\",nativeSection>=0);\n    const dtypeOriginal=splitSteps(V.complete_original_workflow.slice(nativeSection));\n    check(\"23 original dtype run steps\",V.complete23_step_derivations.length===23);\n    const dtypeIndices=[];\n    for(const x of V.complete23_step_derivations) {\n      check(\"complete old dtype body \"+x.original_index,dtypeOriginal[x.original_index].raw===x.before);\n      let expected=x.before.replace(\"\\n        run: |\\n\",\"\\n        working-directory: .dtype-legacy\\n        run: |\\n\");\n      if([8,25,26,27].includes(x.original_index))expected=expected.replaceAll('--legacy-root \"$GITHUB_WORKSPACE\"','--legacy-root \"$GITHUB_WORKSPACE/.dtype-legacy\"');\n      check(\"only explicit dtype root adaptation \"+x.original_index,expected===x.after);\n      const hits=steps.filter(s=>s.raw===x.after);check(\"whole derived dtype step \"+x.original_index,hits.length===1);\n      dtypeIndices.push(hits[0].index);\n    }\n    check(\"original dtype relative order\",dtypeIndices.every((v,i)=>!i||dtypeIndices[i-1]<v));\n    const privateOld=runBody(V.private_reference.old_raw),privateNew=runBody(V.private_reference.new_raw);\n    check(\"single shared private reference preparation\",privateNew.replace('test ! -e \"$RUNNER_TEMP/hia-dtype-properties-runtime\"\\n',\"\")===privateOld);\n    check(\"one private environment creation\",(w.match(/python3\\.12 -m venv --copies \"\\$RUNNER_TEMP\\/hia-dtype-properties-runtime\\/reference\"/g)||[]).length===1);\n    for(const i of [4,39,40,41])check(\"whole original fixed dtype step \"+i,steps.some(s=>s.raw===dtypeOriginal[i].raw));\n    check(\"all267 physical public source declarations\",D.source_files.length===267&&new Set(D.source_files.map(x=>x.path)).size===267);\n    const declared=new Map(D.source_files.map(x=>[x.path,x]));\n    for(const [role,spec]of [[\"I\",I],[\"E\",E],[\"T\",T],[\"R\",R]])\n      for(const section of [\"production_files\",\"basis_files\"])\n        for(const [key,p]of Object.entries(spec[section])) {\n          const path=p.path||key,row=declared.get(path);\n          check(\"declared \"+role+\"/\"+section+\"/\"+path,!!row&&row.bytes===p.bytes&&row.sha256===p.sha256);\n        }\n    check(\"canonical active native contract excluded from immutable declarations\",!declared.has(\"tools/current_runtime/main3908_unified_f64_mse_reduction_loan_native_v1/contract.json\"));\n    check(\"corrected actual installer is declared\",D.installer.blob_sha===fixed.roles.installer.blob_sha&&source.installer.includes('native_path=repository/\"tools/current_runtime/main3908_unified_f64_mse_reduction_loan_native_v1/contract.json\"'));\n    const execution={\n      install:{name:\"Install one qualified loan-image package after the complete original dtype gate\",role:\"installer\",sha:fixed.roles.public_contract.sha256},\n      original135:{name:\"Execute the complete original135 and all270 comparisons on the installed image\",role:\"original135_runner\",sha:fixed.roles.execution_contract.sha256},\n      typed126:{name:\"Execute all original30 typed92 and binary4 with all252 comparisons\",role:\"typed126_runner\",sha:fixed.roles.typed_contract.sha256},\n      mse:{name:\"Execute fixed21 MSE reference native15 and shared1 with all32 comparisons\",role:\"mse_runner\",sha:fixed.roles.execution_contract.sha256},\n      reductions19:{name:\"Execute the separate reductions19 population with all38 comparisons\",role:\"reductions19_runner\",sha:fixed.roles.public_contract.sha256}\n    };\n    const executionRows=[];\n    for(const [role,x]of Object.entries(execution)) {\n      const step=byName(x.name);check(\"unique concrete execution step \"+role,!!step);\n      const body=runBody(step.raw),shellOptions=[...new Set([...body.matchAll(/^\\s+--([a-z][a-z0-9-]*)\\s/gm)].map(x=>x[1]))].sort(),actual=options(source[x.role]);\n      check(\"whole actual CLI option set \"+role,same(shellOptions,actual),{shell:shellOptions,actual});\n      check(\"exact contract CLI \"+role,body.includes(\"--contract-sha256 \"+x.sha));\n      check(\"active native source repository \"+role,body.includes('--repository \"$GITHUB_WORKSPACE\"'));\n      executionRows.push({role,step:step.index,actual_options:actual,contract_sha256:x.sha});\n    }\n    check(\"typed complete binding SHA\",byName(execution.typed126.name).raw.includes(\"--image-binding-sha256 \"+D.image_binding.sha256));\n    check(\"nineteen exact execution identity\",byName(execution.reductions19.name).raw.includes(\"--execution-sha256 \"+fixed.roles.reductions19_contract.sha256));\n    check(\"native then all dtype then installation\",oldIndices[11]<Math.min(...dtypeIndices)&&Math.max(...dtypeIndices)<executionRows[0].step);\n    check(\"all public families ordered\",executionRows.every((x,i)=>!i||executionRows[i-1].step<x.step));\n    check(\"six-argument original prior populations\",source.mse_runner.includes(\"original135\")&&source.reductions19_runner.includes(\"original_mse\"));\n    check(\"strict distinct installation roles remain\",source.execution_common.includes('source_root.resolve(strict=True) == source_root == ROOT')&&source.execution_common.includes('native_root.resolve(strict=True) == native_root == requested'));\n    check(\"all original installed package members\",Object.keys(I.installed_package).length===23);\n    check(\"source grants no qualification\",D.actual_CPython===false&&D.actual_native===false&&D.actual_Torch===false&&D.old_gate_replacement===false);\n    check(\"original270/252/32 separate from19/38\",D.exact_populations.original135.comparisons===270&&D.exact_populations.typed126.comparisons===252&&D.exact_populations.MSE_shared.comparisons===32&&D.reductions19_counts.comparisons===38);\n    check(\"fixed helper complete identity in root preparer\",source.reference_roots.includes(fixed.roles.reference_helper.sha256)&&source.reference_roots.includes(fixed.roles.reference_helper.blob_sha));\n    check(\"actual original prepare_installed call retained\",source.reference_roots.includes(\"H.prepare_installed(repository, wheel=target_wheel, snapshot_pool=None)\"));\n    check(\"synthetic controls bound to exact preparer\",source.reference_controls.includes(fixed.roles.reference_roots.sha256));\n    check(\"two independent source roots\",byName(\"Prepare independent original reference roles for both new source roots\").raw.includes('--repository \"$GITHUB_WORKSPACE/.dtype-legacy\"')&&byName(\"Prepare independent original reference roles for both new source roots\").raw.includes('--repository \"$GITHUB_WORKSPACE/.dtype-legacy/.frontend\"'));\n    check(\"complete archives retain all public source declarations\",w.includes(\"source_files\"));\n    return {schema:\"heptatorch.unified3997.complete-public-workflow-finite-source-result.v1\",status:\"PASS_FINITE_SOURCE_ONLY\",checks:checks.length,complete_checks:checks,complete_read_roster:reads,workflow:identity(w),total_steps:steps.length,run_census:runCensus,complete_execution_interfaces:executionRows,original_native_steps_preserved:14,dtype_steps_reused:23,declared_public_sources:267,actual_Python:false,actual_bash:false,actual_native:false,actual_Torch:false,old_image_qualification_transferred:false};\n  }};\n}\n",
+    "complete_failure": {
+      "name": "Error",
+      "message": "single shared private reference preparation",
+      "stack": "Error: single shared private reference preparation\n    at requireThat (eval at <anonymous> (exec_main.mjs:8:20), <anonymous>:4:68)\n    at check (eval at <anonymous> (exec_main.mjs:8:20), <anonymous>:36:7)\n    at Object.run (eval at <anonymous> (exec_main.mjs:8:20), <anonymous>:102:5)\n    at async exec_main.mjs:8:195"
+    },
+    "complete_read_roster": [
+      {
+        "role": "workflow",
+        "pin": {
+          "path": ".github/workflows/hia-unified3997-f64-mse-reductions-loan-native.yml",
+          "blob_sha": "6e3acacfa00a5da88cc94b044a2bb280ae7d758f",
+          "bytes": 138329,
+          "sha256": "d7ae6acc5e8b014a1e456df0b60438bd02a0cdb3756a823fe88987097c04b736"
+        }
+      },
+      {
+        "role": "inputs",
+        "pin": {
+          "path": "tools/public_tensor_training3997_workflow_v1/downstream-inputs.json",
+          "blob_sha": "af943600e473599ab4677aab4125ee4c7418d1b6",
+          "bytes": 80979,
+          "sha256": "f89edb1d3e9eb306edeb4ec282e3783e712e1b76adc1445e8dfa3eeb19d64c3d"
+        }
+      },
+      {
+        "role": "reference_roots",
+        "pin": {
+          "path": "tools/public_tensor_training3997_workflow_v1/prepare_reference_roots.py",
+          "blob_sha": "11d1420e712458397f6b99178a1f0740112aa7c0",
+          "bytes": 11640,
+          "sha256": "890e18940e528a01aa7504b406963373d99a9d4009faecd967535f2cb872f0d9"
+        }
+      },
+      {
+        "role": "reference_controls",
+        "pin": {
+          "path": "tools/public_tensor_training3997_workflow_v1/reference_role_controls.py",
+          "blob_sha": "2ae4bc62682001fc9b9b8ba10071da2499ace030",
+          "bytes": 6565,
+          "sha256": "1838e180e2148faa9aa7c0cfb793e8106cbcb873a2b02b3ce5c8577d0b0e7b92"
+        }
+      },
+      {
+        "role": "workflow_inverse",
+        "pin": {
+          "path": "continuation/f64_mse_none_sum_v1/loan-public-workflow-v1/complete-workflow-inverse.json",
+          "blob_sha": "0ba760ffada33ab4667a79be05e91fc396165eb4",
+          "bytes": 376481,
+          "sha256": "348dee4a69fa06c57ef2961f0c2248b59f8106249d967ed55756d6500076366a"
+        }
+      },
+      {
+        "role": "dtype_reuse",
+        "pin": {
+          "path": "continuation/f64_mse_none_sum_v1/loan-public-workflow-v1/complete-dtype-reuse.json",
+          "blob_sha": "180b2158130125960ca349400345f9b519acf44b",
+          "bytes": 262623,
+          "sha256": "3f44e181602409b06edbbaca4647d4cc3212349e005fa806d69857d91a343abe"
+        }
+      },
+      {
+        "role": "public_contract",
+        "pin": {
+          "blob_sha": "c955529404ce6ec23e3b4766edf8d018e9cd7c64",
+          "bytes": 78950,
+          "sha256": "9ea1897407c06fbc29c5be6ad76ec80edf1a7e08b6ea2586a23a6a3fe95fdaca",
+          "path": "tools/public_tensor_training_f64_mse_reductions_v1/contract.json"
+        }
+      },
+      {
+        "role": "execution_contract",
+        "pin": {
+          "path": "tools/public_tensor_training_f64_mse_reductions_v1/original_gates/execution-contract.json",
+          "blob_sha": "3e4514144d6c5ef52acc0a1026db7f634282ca6f",
+          "bytes": 161602,
+          "sha256": "93c76c96fa59778731617be6c13636701553cc0969e670f21baf58f650d4f0e1"
+        }
+      },
+      {
+        "role": "typed_contract",
+        "pin": {
+          "path": "tools/public_tensor_cumsum_typed_training3997_v1/contract.json",
+          "blob_sha": "7e8ac663b26d3cbab84fef72f67c304f92d03d82",
+          "bytes": 32805,
+          "sha256": "b72706753572f669795aa3a70ca6ee50c7468748f606def827a8dc35e4046368"
+        }
+      },
+      {
+        "role": "reductions19_contract",
+        "pin": {
+          "path": "tools/public_tensor_training_f64_mse_reductions_v1/reductions19-execution.json",
+          "blob_sha": "ee48b61375178dc930014219c4302b67e04f5adc",
+          "bytes": 8099,
+          "sha256": "d4f6ec43ff94e5aa97b05c595a2f8815321cd6e8326b398ccefb47084a13d35f"
+        }
+      },
+      {
+        "role": "installer",
+        "pin": {
+          "blob_sha": "13b1dff387a7250ae0bad5752c9726fe117bb685",
+          "bytes": 10581,
+          "sha256": "f3926eea596bd187f975c0fecaeab0cefd811f1de478346552aad5bfef4b7518",
+          "path": "tools/public_tensor_training_f64_mse_reductions_v1/install.py"
+        }
+      },
+      {
+        "role": "original135_runner",
+        "pin": {
+          "path": "tests/public_tensor_training_f64_mse_reductions_v1/original_gates/training_run.py",
+          "blob_sha": "ea05953bcc466207aadb3ef389837cc9ff37ded0",
+          "bytes": 23402,
+          "sha256": "fbb61d44f82dbc2855dd3e634c8fe14aa0291e94d1e777b3e06e7317f2d2094a"
+        }
+      },
+      {
+        "role": "typed126_runner",
+        "pin": {
+          "path": "tests/public_tensor_cumsum_typed_training3997_v1/run.py",
+          "blob_sha": "ceaeeb83f56e85a645aad8b682458e6b18430efa",
+          "bytes": 10449,
+          "sha256": "523243515554c284260cba525931e3e8d1ed9fdb8a7d1cf76e2c24e18ec64dcb"
+        }
+      },
+      {
+        "role": "mse_runner",
+        "pin": {
+          "path": "tests/public_tensor_training_f64_mse_reductions_v1/original_gates/mse_run.py",
+          "blob_sha": "26a2a07fed9ebeef86e29c64c367879f7a5890eb",
+          "bytes": 29858,
+          "sha256": "bc9b97ffa320ecdf2a060972eea974dc37b1b2acf04690ee47086863b875b9f2"
+        }
+      },
+      {
+        "role": "reductions19_runner",
+        "pin": {
+          "path": "tests/public_tensor_training_f64_mse_reductions_v1/reductions19_run.py",
+          "blob_sha": "7e9843fa63ec8a621dc01066f77ef969104651a0",
+          "bytes": 39051,
+          "sha256": "c1368a2e88ba637405e61a8dd980091e8ea0c82882183ca7610f5b62565e4f1f"
+        }
+      },
+      {
+        "role": "execution_common",
+        "pin": {
+          "path": "tests/public_tensor_training_f64_mse_reductions_v1/original_gates/common.py",
+          "blob_sha": "7baeb3c9a95a4b3ab4a929e8ac7df5b80cfbb70d",
+          "bytes": 8847,
+          "sha256": "2d6ddf813e4bfb9df54d7327094464bbfa7f340ea7da0032443096fb815e7e5e"
+        }
+      },
+      {
+        "role": "original_population_SOURCE_checker",
+        "pin": {
+          "path": "tests/public_tensor_training_f64_mse_reductions_v1/original_gates/check_source.py",
+          "blob_sha": "8fbc9eed4ee2e71395a5553fc3c23385da1e1a72",
+          "bytes": 11246,
+          "sha256": "33e8db62b43648505d57389c845677adf35e6268d83b5c06da9d25c084f2b8aa"
+        }
+      },
+      {
+        "role": "reductions19_SOURCE_entry",
+        "pin": {
+          "path": "tests/public_tensor_training_f64_mse_reductions_v1/entry.py",
+          "blob_sha": "48fdeb163116f8223e4b21b773b504cfcc69c713",
+          "bytes": 11489,
+          "sha256": "8264afc3d9a7e979c8db23b465a358d9406044ff0623ffe5f132244cc151d829"
+        }
+      },
+      {
+        "role": "archive_helper",
+        "pin": {
+          "path": "tools/archive_evidence.py",
+          "blob_sha": "4419019b27ec187040e0252e89b864539e2b5a37",
+          "bytes": 10190,
+          "sha256": "5c2228a96c9e8fb57cd5b73d983ef0b5b1c36da26293d165deac0049b8e5b796"
+        }
+      },
+      {
+        "role": "reference_helper",
+        "pin": {
+          "blob_sha": "bd8f02a22ebee134580e87781352fe9f00a06598",
+          "bytes": 52536,
+          "sha256": "fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e",
+          "path": "tests/pinned_reference_custody.py"
+        }
+      },
+      {
+        "role": "interface",
+        "pin": {
+          "path": "continuation/f64_mse_none_sum_v1/original-gates-execution-v2-loan/final-execution-interface.json",
+          "blob_sha": "f4b54983568257d7414f3b8ffe642069d1a58de7",
+          "bytes": 11522,
+          "sha256": "cf2e2cbfd815249cbd189fa7029998e6096c6052f94f83de6bbf99cc3d53dfcc"
+        }
+      }
+    ],
+    "note": "Author review incorrectly demanded YAML trailing blank-line equality in an unchanged complete shell run; examining exact terminators before correction."
+  },
+  "corrections": [
+    "Select the original workflow's complete native job before applying job-local original_index.",
+    "Compare the private-reference shell text after YAML literal clip semantics; retain both complete original raw step bodies.",
+    "Use actual installer a.repository.resolve(strict=True) and helper.prepare_installed target_root identifiers in literal interface assertions."
+  ],
+  "final_program": {
+    "path": "continuation/f64_mse_none_sum_v1/loan-public-workflow-v1/review-workflow.js",
+    "blob_sha": "5d319931081972c55498525cafb1c743449a0327",
+    "bytes": 13115,
+    "sha256": "017ee9869354d6c313ddac004cd1eb4daaa8155b2fdc8ef9818d18def11364d9"
+  },
+  "complete_result": {
+    "path": "continuation/f64_mse_none_sum_v1/loan-public-workflow-v1/complete-review-result.json",
+    "blob_sha": "6cdacc68cda9c154cb908844ce5de2b16fa7de5d",
+    "bytes": 128417,
+    "sha256": "64cce7256c9fa9ddf293dbee4c400dccd6470091362b1c0c340b216492f94fbd"
+  },
+  "actual_Python": false,
+  "actual_bash": false,
+  "actual_native": false,
+  "prior_final_program": {
+    "path": "continuation/f64_mse_none_sum_v1/loan-public-workflow-v1/review-workflow.js",
+    "blob_sha": "7a69b8871f5e5f9dba28e2edb2c98eafcd089516",
+    "bytes": 12558,
+    "sha256": "cd700fd35d69b4d059437f1bebedf8553166956e1ed14ba6fc8ad149ef36e370"
+  },
+  "prior_complete_result": {
+    "path": "continuation/f64_mse_none_sum_v1/loan-public-workflow-v1/complete-review-result.json",
+    "blob_sha": "5e294391a8c55f2ec6f4eb93a20fce935c1cc1ba",
+    "bytes": 127463,
+    "sha256": "e33d83d353ce8e9d27150877ae8511537bc14bc21d299287b724d5b6084fb8f4"
+  },
+  "final_permission_successor": {
+    "path": "continuation/f64_mse_none_sum_v1/loan-public-workflow-v1/actions-read-complete-inverse.json",
+    "blob_sha": "5634cbd82b3fba315bdd578a765122c91f468631",
+    "bytes": 287925,
+    "sha256": "a9d41107a304dd70745834eb620ef47765e0b3c7eebbc61444eb5cb9847cea72"
+  },
+  "final_context_successor": {
+    "path": "continuation/f64_mse_none_sum_v1/loan-public-workflow-v1/supported-context-complete-inverse.json",
+    "blob_sha": "de80f5df863c61f0d85a4c5f95f196aca7f4a0c2",
+    "bytes": 289342,
+    "sha256": "45159dacd7fe18724ecda0e0ceda16db78541f617151fe4ec70bcba9983d5298"
+  },
+  "production_publication_commit": "54aeabfbd1fda9ee8af23c2384d8f74f30e3089b",
+  "production_scope": "Only header permissions and supported environment initialization changed after the initially reviewed whole workflow; all mathematical/Runtime populations remain unchanged."
+}

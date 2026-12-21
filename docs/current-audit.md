@@ -12,7 +12,13 @@
 
 同镜像公共执行必须依次保留原135用例的270次比较、typed126的252次比较，以及固定21参考用例中15个MSE和1个共享训练用例的32次比较。新增19个reduction用例在原门通过后执行两轮原生与固定参考的38次比较；每轮21次MSE调用、20次反向调用及3个Saved拒绝都由完整原观察器核验。
 
-最新Python编译与合成控制的实际成功日志见 [actual-ci-9d1523e-v1](../continuation/f64_mse_none_sum_v1/actual-ci-9d1523e-v1/)。当前镜像的低层原生及固定参考门已通过；公共135、typed126、MSE/shared与新增19用例仍须完成各自实际执行。最终原人口SOURCE校验和9个拒绝控制已接入独立CI，在数值执行前核验新合同及原有调用。SOURCE元数据、Python编译、各人口的原生数值结果分别记录。
+最终公共安装SOURCE和原人口执行配置的SOURCE检查、9个拒绝控制，已在exact head `fda24fb68db211d991500247b533fe67ad0c3045` 的实际运行 [50905706673](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50905706673) 全部通过。完整日志见 [public-and-original-populations-source-success.log](../continuation/f64_mse_none_sum_v1/actual-ci-fda24fb-v1/public-and-original-populations-source-success.log)。此前Python编译与合成控制的实际成功日志继续保留在 [actual-ci-9d1523e-v1](../continuation/f64_mse_none_sum_v1/actual-ci-9d1523e-v1/)。
+
+同镜像组合流程已发布：原64单元冷构建和低层门、原dtype完整准备与资格、公共安装、原135/typed126/MSE/shared及独立19依次执行。公共输出在RUNNER_TEMP的独立兄弟目录。首次组合运行 `50907251342` 在创建作业前失败，完整原始记录已保留。源码核查发现job.env使用了该层不支持的runner上下文；修复将输出路径初始化放入首个执行步骤，原53个步骤逐字保留，并显式授予下载固定Actions参考产物所需的actions:read。修复提交 [54aeabf](https://github.com/TrillionniumFoundation/HeptaTorch/commit/54aeabfbd1fda9ee8af23c2384d8f74f30e3089b) 的 [50907858672](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50907858672) 已被GitHub接受并进入排队；此记录尚未取得组合公共数值结果，后续继续跟踪各精确提交的实际运行。完整前后内容和有限审阅见 [loan-public-workflow-v1](../continuation/f64_mse_none_sum_v1/loan-public-workflow-v1/)。
+
+标量广播扩展的首批源码位于 [main3908_f64_mse_scalar_broadcast_v1](../tools/current_runtime/main3908_f64_mse_scalar_broadcast_v1/) 与 [public_tensor_mse_scalar_broadcast_v1](../tools/public_tensor_mse_scalar_broadcast_v1/)。该候选新增8个HIA辅助函数、替换5个原函数，支持任一侧rank0 F64 Tensor与rank0至4连续Tensor的none/mean/sum及双父梯度；公共适配保留原Owner、清理和F32路径。完整64单元合成、新镜像编译、独立固定Torch人口和公共不可变loader绑定仍在推进。候选SOURCE与27例NON_NATIVE模型控制不授予新镜像资格；原19/135/126/21人口未改。
+
+当前镜像的低层原生及固定参考门已通过；公共135、typed126、MSE/shared与新增19用例仍须完成各自实际执行。源码、Python编译、各人口的原生数值结果分别记录。
 
 完整目标继续按 [full-acceptance.json](../compatibility/full-acceptance.json) 核验：2590个原生声明、688个导数声明和17个完整系统合同的闭合数仍为0，状态为HOLD。3997是当前组合源码的核心函数数。下一阶段同时推进通用Tensor/Storage及dispatch、完整dtype/layout和AD、Module/optimizer/serialization、加速器与分布式能力；本轮有限CPU/F64 MSE进展保留其明确范围。
 
