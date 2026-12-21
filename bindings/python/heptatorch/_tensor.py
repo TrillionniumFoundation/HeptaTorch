@@ -478,7 +478,7 @@ class Tensor:
             return self._session._wrap(self._session.native.command(3, 60125, handle, 1))
 
     def fill_(self, value):
-        """Fill an admitted floating-point or complex Tensor in native storage."""
+        """Fill an admitted float, complex, int64 or bool Tensor in native storage."""
         if not isinstance(value, numbers.Complex):
             raise TypeError("fill_ requires a numeric scalar")
         with self._session._gate:
@@ -503,8 +503,32 @@ class Tensor:
                     raise RuntimeError(conversion_error) from error
                 word = int.from_bytes(raw, "little")
                 row = self._session.native.command(163, 1, 1, handle, word)
+            elif dtype in (int64, bool_dtype):
+                # Python scalar unpacking admits signed int64 and unsigned uint64.
+                if isinstance(value, numbers.Integral):
+                    value = int(value)
+                    if value < -(1 << 63):
+                        raise OverflowError("can't convert negative int to unsigned")
+                    if value >= (1 << 64):
+                        raise OverflowError("int too big to convert")
+                if dtype is bool_dtype:
+                    word = int(bool(value))
+                else:
+                    conversion_error = "value cannot be converted to type int64_t without overflow"
+                    if not isinstance(value, numbers.Real):
+                        if value.imag != 0:
+                            raise RuntimeError(conversion_error)
+                        value = value.real
+                    try:
+                        integer = int(value)
+                    except (OverflowError, ValueError) as error:
+                        raise RuntimeError(conversion_error) from error
+                    if not -(1 << 63) <= integer < (1 << 63):
+                        raise RuntimeError(conversion_error)
+                    word = integer & ((1 << 64) - 1)
+                row = self._session.native.command(163, 1, 1, handle, word)
             else:
-                raise TypeError("native fill_ supports floating-point and complex tensors")
+                raise TypeError("native fill_ received an unsupported dtype")
             if row.value != handle or row.payload:
                 raise ProtocolError("fill_ changed the public handle")
             return self
