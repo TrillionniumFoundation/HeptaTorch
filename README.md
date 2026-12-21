@@ -16,6 +16,14 @@ An independent review found that the first F64 scan candidate routed dual-tracke
 
 This increment implements bounded rank-zero-through-four scan/sum prefixes over the already admitted F64 graph families. Arbitrary post-scan operations, arbitrary DAG training and higher derivatives require additional implementation. The source package is published independently while the new CPython SOURCE consumers, cold native images, public bindings and same-head Torch comparisons are completed. Actual execution for these new identities has not yet passed. The formal acceptance ledger remains unchanged. Root's complete current source and component evidence is under `reports/unified3963_root102/`.
 
+### Unified3963 SOURCE and native consumer implementation
+
+The new source now has all twenty-five SOURCE/native consumer files, including the exact source and native contracts, strict reconstruction checker, typed-call/structure/SSA readers, complete input sets, preparation, two-cold-build, ELF, stack, Owner, reference and native-gate programs. All original3960 paths remain intact for the mandatory 3963-to-3960-to-3940 source reconstruction. The current typed-call helper independently requires all 3,991 definitions; the parent helper still requires its original 3,988. The current descriptor-tamper control binds the reconstruction descriptor, and the parent's original part-order control is preserved.
+
+Root independently reproduced the full consumer derivation: 2,397 SOURCE checks, 2,633 input-set checks and 525 replay checks over 82 complete inputs. All eight complete intermediate returns and the entire 111,158-byte outer return matched their frozen originals. Every production file and the independent 20-file storage/consumer peer package were read in full. The peer independently reconstructed the same complete source and verified the final count correction and dependency cascade. Root evidence is under `reports/unified3963_consumers_root104/`.
+
+The native template remains disabled pending exact actual SOURCE receipts. Existing two-cold-image, 55-cases-per-image, 17-Owner-process and 82-reference-comparison requirements remain. The new public package and typed-cumsum gate still require their final installed-profile and active-contract admission wiring, followed by actual CPython, native and Torch execution. These SOURCE results do not change the formal PyTorch acceptance ledger.
+
 ### Typed cumsum regression and actual-image admission gate
 
 The complete new regression package is in `tests/public_tensor_cumsum_typed_training_v1/` and `tools/public_tensor_cumsum_typed_training_v1/`. It keeps all thirty original F32 cases, adds the fixed ninety-two typed cases and four independent binary-parent/Saved regressions, and requires **252 comparisons across ten fresh supervised processes**. The original 224 forward obligations and 135-case public training gate retain their separate execution scopes.

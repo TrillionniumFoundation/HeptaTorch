@@ -1,0 +1,2859 @@
+{
+  "schema": "heptatorch.unified3963.storage-peer.replay-result.v1",
+  "status": "PASS_COMPLETE_ORIGINAL_RETURN_BYTE_EQUAL",
+  "phase": "interfaces",
+  "complete_original_return": {
+    "schema": "heptatorch.unified3963.storage-peer.interface-result.v1",
+    "status": "PASS_FINITE_SOURCE_INTERFACE_REVIEW",
+    "final_interface": {
+      "blob_sha": "460da0da1e49ac3595041173616eeac86b6a0dab",
+      "bytes": 50576,
+      "sha256": "7d10700fe46907a8bfc0db89a9fc9b409d4e9f6f9a1b403f2239e43bf2f72d32"
+    },
+    "complete_reviewed_functions": [
+      {
+        "role": "source",
+        "name": "read_saved_parts",
+        "parent": {
+          "blob_sha": "b21bc445097feffc1229e9611b2c2b59f60070df",
+          "bytes": 51658,
+          "sha256": "4fed6dd588e749d607bf36045537a3374f0918a8d7672739c6685b9128ac0d41"
+        },
+        "identity": {
+          "blob_sha": "53359da93b9d5486ccd0c773e08e6d8fbd905f91",
+          "bytes": 1566,
+          "sha256": "256b620c65a77b6193d261e29bdac43d9f94e3324b6b61daac9604616212969c"
+        },
+        "complete_body": "def read_saved_parts(manifest, expected, count, logical_path, bind):\n    need(manifest[\"schema\"] == \"heptatorch.Root72.complete-evidence-parts.v1\"\n         and manifest[\"logical_path\"] == logical_path\n         and manifest[\"whole\"] == {k:expected[k] for k in (\"blob_sha\",\"bytes\",\"sha256\")}\n         and manifest[\"encoding\"] == \"UTF-8\"\n         and manifest[\"physical_part_max_bytes\"] == 675000\n         and manifest[\"logical_aggregate_blob_created\"] is False\n         and manifest[\"logical_aggregate_GET_permitted\"] is False\n         and manifest[\"complete_original_bytes_verified\"] is True,\n         \"complete immutable physical-parts descriptor; no logical object read\")\n    parts = manifest[\"complete_ordered_parts\"]\n    need(len(parts) == count and len({p[\"path\"] for p in parts}) == count,\n         \"every complete source/plan physical piece exactly once\")\n    chunks, offset = [], 0\n    for ordinal,pin in enumerate(parts):\n        raw = bind(pin)\n        need(pin[\"ordinal\"] == ordinal and pin[\"start\"] == offset\n             and 0 < len(raw) <= 675000 and pin[\"end_exclusive\"] == offset + len(raw)\n             and pin[\"bytes\"] == len(raw)\n             and raw.decode(\"utf-8\").encode(\"utf-8\") == raw,\n             \"whole physical piece identity, continuous bytes and exact UTF-8\")\n        chunks.append(raw)\n        offset += len(raw)\n    joined = b\"\".join(chunks)\n    need(offset == expected[\"bytes\"] and full_identity(joined) == manifest[\"whole\"],\n         \"entire logical source/plan EOF, SHA256 and Git identity from physical parts\")\n    return joined\n\n\n"
+      },
+      {
+        "role": "source",
+        "name": "reconstruct_current_aggregate",
+        "parent": {
+          "blob_sha": "b21bc445097feffc1229e9611b2c2b59f60070df",
+          "bytes": 51658,
+          "sha256": "4fed6dd588e749d607bf36045537a3374f0918a8d7672739c6685b9128ac0d41"
+        },
+        "identity": {
+          "blob_sha": "649f3045576664c69cb22737349a1dd09e55a969",
+          "bytes": 3435,
+          "sha256": "98e3cf9dd3d243caf57287e0db967723905c5023d81bb66111bf3722867dd7f9"
+        },
+        "complete_body": "def reconstruct_current_aggregate(C, plan, builder, bind):\n    need(C[\"aggregate_storage_mode\"] == \"complete64-unit-exact-body-reconstruction-v1\"\n         and \"aggregate_parts\" not in C\n         and len(C[\"complete_units\"]) == 64,\n         \"one strict current3963 unit-reconstruction mode; no part fallback\")\n    descriptor = decode(bind(C[\"aggregate_reconstruction\"]))\n    need(descriptor == C[\"complete_aggregate_reconstruction_descriptor\"]\n         and descriptor[\"schema\"] == \"heptatorch.unified3963.strict-unit-source-reconstruction.v1\"\n         and descriptor[\"storage\"] == \"exact-core-bodies-from-complete64-units\"\n         and descriptor[\"fixed_header\"] == \"hia-asm.v1 hepta.hia.program.v8 heptatorch_runtime\\n\"\n         and descriptor[\"source\"] == C[\"complete_source_identity\"]\n         and source_file_pin(descriptor[\"plan_manifest\"]) == C[\"complete_plan_manifest\"]\n         and source_file_pin(descriptor[\"plan\"]) == C[\"complete_plan_identity\"]\n         and source_file_pin(descriptor[\"source_roster\"]) == C[\"source_roster\"]\n         and [dict(name=p[\"name\"],**source_file_pin(p)) for p in descriptor[\"complete_units\"]]\n             == C[\"complete_units\"]\n         and descriptor[\"core_function_order_field\"] == \"whole_current_aggregate_definition_order\"\n         and descriptor[\"excluded_support_units\"] == [\"rng03\",\"owners\"]\n         and descriptor[\"core_functions\"] == 3963 and descriptor[\"native_definitions\"] == 3991\n         and descriptor[\"logical_GET\"] is False and descriptor[\"logical_CREATE\"] is False\n         and descriptor[\"aggregate_parts_allowed\"] is False,\n         \"entire exact immutable reconstruction descriptor and strict current storage mode\")\n    order = plan[\"whole_current_aggregate_definition_order\"]\n    need(len(order) == 3963 and len(set(order)) == 3963\n         and plan[\"source\"] == SOURCE\n         and len({p[\"name\"] for p in C[\"complete_units\"]}) == 64\n         and len({p[\"path\"] for p in C[\"complete_units\"]}) == 64,\n         \"complete exact3963 plan order and unique64 physical units\")\n    bodies, rows = {}, []\n    for pin in C[\"complete_units\"]:\n        raw = bind(pin)\n        parsed = builder.parse_source(raw, unit=True)\n        rows.append(dict(name=pin[\"name\"],source=full_identity(raw),\n                         complete_definitions=list(parsed[\"definitions\"])))\n        if pin[\"name\"] in builder.SUPPORT:\n            need(builder.sha(raw) == builder.SUPPORT[pin[\"name\"]],\n                 \"every original support whole source remains exact\")\n            continue\n        for name, body in parsed[\"definitions\"].items():\n            need(name not in bodies, \"one complete provider of each aggregate function\")\n            bodies[name] = body\n    need(set(order) == set(bodies), \"all and only3963 whole definitions in the plan\")\n    aggregate = b\"hia-asm.v1 hepta.hia.program.v8 heptatorch_runtime\\n\"\n    aggregate += b\"\".join(bodies[name] for name in order)\n    need(full_identity(aggregate) == C[\"complete_source_identity\"]\n         and identity(aggregate) == SOURCE,\n         \"complete reconstructed13100707-byte source EOF, SHA256 and Git identity\")\n    return aggregate, dict(storage_mode=C[\"aggregate_storage_mode\"],\n        reconstruction=C[\"aggregate_reconstruction\"],source=full_identity(aggregate),\n        complete_physical_units=rows,functions=len(order),\n        complete_definition_order=order,logical_aggregate_GET=False,\n        any_stream_decoder_called=False)\n\n\n\n"
+      },
+      {
+        "role": "source",
+        "name": "component_inverse",
+        "parent": {
+          "blob_sha": "b21bc445097feffc1229e9611b2c2b59f60070df",
+          "bytes": 51658,
+          "sha256": "4fed6dd588e749d607bf36045537a3374f0918a8d7672739c6685b9128ac0d41"
+        },
+        "identity": {
+          "blob_sha": "8c30e0bb990c2bd6a907bd1d9971b76c3a3950de",
+          "bytes": 5804,
+          "sha256": "ea1c02a7602c2caebc20bb7b8e737473e3dbcd8c285fb32d28ecfee582c545e3"
+        },
+        "complete_body": "def component_inverse(C, component, current, prior, original_order, parent_raw, plan, prior_placements):\n    replacements = [\"u1524_rankn_i64_cumsum_tensor\",\"f64ad_node_valid\",\n        \"f64ad_chain_check\",\"f64ad_backward\",\"typedclone2711_previous_tensor_row_release\",\n        \"cumsumad_f32_v1_back\"]\n    additions = [\"cumsumad_f64_v1_make\",\"cumsumad_f64_v1_check\",\"cumsumad_f64_v1_pullback\"]\n    need(component[\"schema\"] == \"heptatorch.unified3960.tracked-f64-cumsum.function-component.v3\"\n         and component[\"status\"] == \"SOURCE_ONLY_UNPLACED_FUNCTION_COMPONENT\"\n         and component[\"source_only\"] is True and component[\"native_executed\"] is False\n         and component[\"CPython_executed\"] is False and component[\"Torch_executed\"] is False\n         and component[\"edit_count\"] == 48\n         and [row[\"name\"] for row in component[\"replacements\"]] == replacements\n         and [row[\"name\"] for row in component[\"additions\"]] == additions,\n         \"one complete original nine-body48-edit SOURCE component\")\n    rows, edits = [], 0\n    def exact_edits(start, finish, sequence, name):\n        nonlocal edits\n        raw = start\n        for edit in sequence:\n            check_body_identity(raw,edit[\"complete_before\"],name + \"/edit-before\")\n            before, after = edit[\"before\"].encode(\"ascii\"), edit[\"after\"].encode(\"ascii\")\n            at = edit[\"offset\"]\n            need(type(at) is int and 0 <= at <= len(raw)\n                 and raw[at:at+len(before)] == before,\n                 \"complete component literal forward: \" + name)\n            raw = raw[:at] + after + raw[at+len(before):]\n            check_body_identity(raw,edit[\"complete_after\"],name + \"/edit-after\")\n            edits += 1\n        need(raw == finish, \"whole component forward result: \" + name)\n        for edit in reversed(sequence):\n            before, after = edit[\"before\"].encode(\"ascii\"), edit[\"after\"].encode(\"ascii\")\n            at = edit[\"offset\"]\n            need(raw[at:at+len(after)] == after, \"exact component inverse location: \" + name)\n            raw = raw[:at] + before + raw[at+len(after):]\n            check_body_identity(raw,edit[\"complete_before\"],name + \"/inverse-before\")\n        need(raw == start, \"whole component reverse result: \" + name)\n    before_by_name = {}\n    for row in component[\"replacements\"]:\n        name = row[\"name\"]\n        before, after = row[\"complete_before\"].encode(\"ascii\"), row[\"complete_after\"].encode(\"ascii\")\n        need(before == prior[name] and after == current[\"definitions\"][name],\n             \"entire actual replaced function before and after: \" + name)\n        check_body_identity(before,row[\"before_identity\"],name + \"/old\")\n        check_body_identity(after,row[\"after_identity\"],name + \"/new\")\n        exact_edits(before,after,row[\"edits\"],name)\n        before_by_name[name] = before\n        rows.append(dict(name=name,before=full_identity(before),after=full_identity(after),\n                         ABI=row[\"ABI\"],exact_edits=len(row[\"edits\"]),whole_inverse=True))\n    for row in component[\"additions\"]:\n        name = row[\"name\"]\n        after = row[\"complete_body\"].encode(\"ascii\")\n        need(name not in prior and current[\"definitions\"][name] == after,\n             \"only exact new whole function: \" + name)\n        check_body_identity(after,row[\"identity\"],name)\n        start = (prior[row[\"derived_from\"]] if row[\"derived_from\"] is not None\n                 else component[\"new_F64_pullback_initial_body\"].encode(\"ascii\"))\n        exact_edits(start,after,row[\"edits\"],name)\n        rows.append(dict(name=name,before=None,after=full_identity(after),\n                         ABI=row[\"ABI\"],exact_edits=len(row[\"edits\"]),whole_inverse=True))\n    for row in rows:\n        sig = current[\"signatures\"][row[\"name\"]]\n        actual_ABI = dict(parameters=[v.decode(\"ascii\") for v in sig[0]],\n                          results=[v.decode(\"ascii\") for v in sig[1]],\n                          effects=[v.decode(\"ascii\") for v in sig[2]])\n        need(actual_ABI == row[\"ABI\"], \"complete current typed component ABI: \" + row[\"name\"])\n    need(edits == 48, \"all48 component literal forward and reverse edits\")\n    for name in component[\"unchanged_F32_helpers\"]:\n        need(current[\"definitions\"][name] == prior[name],\n             \"complete existing F32 and partial helper unchanged: \" + name)\n    need(component[\"F32_backward_behavior_changed_only_for_axis_extent_one\"] is True\n         and component[\"inherited_alias_validators_unchanged\"] is True,\n         \"F32 singleton correction and unchanged alias-validator scope\")\n    restored = b\"hia-asm.v1 hepta.hia.program.v8 heptatorch_runtime\\n\"\n    restored += b\"\".join(before_by_name.get(name,current[\"definitions\"][name])\n                          for name in original_order)\n    need(restored == parent_raw and identity(restored) == C[\"parent_source\"],\n         \"entire current inverse equals complete3960 parent, including every unchanged byte\")\n    need(len(original_order) == 3960 and len(current[\"definitions\"]) == 3963\n         and set(current[\"definitions\"]) - set(prior) == set(additions)\n         and {name for name in prior if prior[name] != current[\"definitions\"][name]}\n             == set(replacements), \"3954 unchanged original bodies, six replacements, three additions\")\n    for name in original_order:\n        need(plan[\"placements\"][name] == prior_placements[name],\n             \"every original function retains its exact unit\")\n    return dict(component=C[\"tracked_cumsum_component\"],complete_functions=rows,\n        exact_edits=48,unchanged_original_functions=3954,replaced_original_functions=6,\n        new_functions=3,old_function_moves=0,parent_source=identity(restored),\n        F32_singleton_behavior_corrected=True,whole_inverse=True,\n        actual_native=False,actual_Torch=False)\n\n\n"
+      },
+      {
+        "role": "source",
+        "name": "execute_original_parent_source",
+        "parent": {
+          "blob_sha": "b21bc445097feffc1229e9611b2c2b59f60070df",
+          "bytes": 51658,
+          "sha256": "4fed6dd588e749d607bf36045537a3374f0918a8d7672739c6685b9128ac0d41"
+        },
+        "identity": {
+          "blob_sha": "c573829b14abcda824c56d6dda2443c32c9a0ea8",
+          "bytes": 2411,
+          "sha256": "d5a18c57574d164a881676f25e4713264aec5b03fa462da1e1d5324df4058302"
+        },
+        "complete_body": "def execute_original_parent_source(C, parent_raw, output, bind, source_module):\n    parent = decode(bind(C[\"immediate_parent_contract\"]))\n    need(parent[\"source\"] == C[\"parent_source\"]\n         and parent[\"schema\"] == \"heptatorch.unified-training3960.source-contract.v1\"\n         and parent[\"complete_units\"] == C[\"parent_units\"]\n         and parent[\"complete_changed_function_model\"] == C[\"ancestor_model\"]\n         and parent[\"complete_plan_manifest\"] == C[\"ancestor_plan_manifest\"]\n         and identity(parent_raw) == parent[\"source\"],\n         \"the exact reconstructed3960 parent retains the published3940 lineage\")\n    original = source_module(C[\"immediate_parent_checker\"],\"unified3963_unchanged_parent3960_checker\")\n    original.validate_contract(parent)\n    directory = output / \"complete-parent3960-source\"\n    directory.mkdir(parents=True,exist_ok=False)\n    original.run(directory)\n    path = directory / \"source-report.json\"\n    before = path.lstat()\n    with path.open(\"rb\") as stream:\n        opened = os.fstat(stream.fileno())\n        need(stat.S_ISREG(opened.st_mode) and not path.is_symlink()\n             and all(getattr(before,k) == getattr(opened,k) for k in FIELDS),\n             \"whole original parent SOURCE report descriptor\")\n        raw = stream.read()\n        after = os.fstat(stream.fileno())\n    final = path.lstat()\n    need(len(raw) == before.st_size and all(getattr(before,k) == getattr(after,k)\n         == getattr(final,k) for k in FIELDS), \"entire original parent report stable through EOF\")\n    report = decode(raw)\n    validate_parent_source_report(report,parent[\"source\"])\n    for name,row in report[\"complete_inputs\"].items():\n        actual = bind(dict(path=name,**row[\"identity\"]))\n        need(identity(actual) == row[\"identity\"], \"whole ancestor input propagated into current custody\")\n        info = relative(name).lstat()\n        need({k:getattr(info,k) for k in FIELDS} == row[\"physical\"],\n             \"every original ancestor seven-field input identity retained\")\n    return dict(complete_report=report,complete_report_identity=identity(raw),\n        relative_output=\"complete-parent3960-source/source-report.json\",\n        complete_original_checker=C[\"immediate_parent_checker\"],\n        parent_source=parent[\"source\"],ancestor3940_source=parent[\"parent_source\"],\n        parent_inverse_completed_before_ancestor=True,ancestor_complete_SOURCE_executed=True)\n\n\n"
+      },
+      {
+        "role": "source",
+        "name": "validate_parent_source_report",
+        "parent": {
+          "blob_sha": "b21bc445097feffc1229e9611b2c2b59f60070df",
+          "bytes": 51658,
+          "sha256": "4fed6dd588e749d607bf36045537a3374f0918a8d7672739c6685b9128ac0d41"
+        },
+        "identity": {
+          "blob_sha": "2c8abfd94ebf8fff74338c5c4753593cae871e89",
+          "bytes": 1963,
+          "sha256": "4b1e5cb7d5b5f3a52fa4d43ae130b4da1a929911a301f698cc4a6df76a3c68fa"
+        },
+        "complete_body": "def validate_parent_source_report(value, parent_source):\n    need(value[\"schema\"] == \"heptatorch.unified3960.actual-python-source.v1\"\n         and value[\"status\"] == \"PASS_COMPLETE3960_SOURCE_ONLY\"\n         and value[\"source\"] == parent_source\n         and value[\"actual_CPython_SOURCE\"] is True\n         and value[\"actual_compiler\"] is False and value[\"actual_linker\"] is False\n         and value[\"actual_native\"] is False and value[\"actual_Torch\"] is False\n         and value[\"native_image\"] is None and value[\"actual_qualification_inherited\"] is False\n         and value[\"all_calls\"] == 44405 and value[\"external_calls\"] == 31812\n         and value[\"native_definitions\"] == 3988 and value[\"original_functions_bound\"] == 35\n         and value[\"whole_original_Owner_bound\"] is True\n         and len(value[\"complete_new_unit_inverses\"]) == 64\n         and all(row[\"whole_inverse\"] is True for row in value[\"complete_new_unit_inverses\"])\n         and len(value[\"complete_ordered_provider_ABIs\"]) == 3971\n         and len(value[\"complete_structure_and_SSA\"]) == 3988\n         and len(value[\"complete_typed_calls\"]) == 3988\n         and sum(row[\"calls\"] for row in value[\"complete_typed_calls\"]) == 44405\n         and len(value[\"complete_original_DFS\"]) == 3960\n         and len(value[\"changed_original_functions\"]) == 25\n         and len(value[\"new_native_functions\"]) == 20\n         and value[\"complete_inputs_after\"] == value[\"complete_inputs\"]\n         and value[\"actual_native_qualification\"] == \"HOLD\",\n         \"complete original3960 SOURCE execution includes its entire3940 inverse\")\n    names = [\"old-source\",\"old-population\",\"native-enabled\",\"old-image\",\n             \"relaxed-call-limit\",\"missing-unit\",\"duplicate-unit\",\"swapped-pieces\"]\n    need(value[\"complete_contract_controls\"] == [\n        dict(name=name,rejected=True,classification=\"SOURCE_DESCRIPTOR_CONTROL\")\n        for name in names], \"all eight original ancestor source controls retained\")\n\n\n"
+      },
+      {
+        "role": "source",
+        "name": "validate_two_layer_source_report",
+        "parent": {
+          "blob_sha": "b21bc445097feffc1229e9611b2c2b59f60070df",
+          "bytes": 51658,
+          "sha256": "4fed6dd588e749d607bf36045537a3374f0918a8d7672739c6685b9128ac0d41"
+        },
+        "identity": {
+          "blob_sha": "736893ebedd2b86b287ce8ae99f780f3dfb607ff",
+          "bytes": 3705,
+          "sha256": "6cd3f26d7d06c9e80532c4d051eff65c355d601c143cc13afd0ed439d8954b7d"
+        },
+        "complete_body": "def validate_two_layer_source_report(value, C):\n    need(value[\"schema\"] == \"heptatorch.unified3963.actual-python-source.v1\"\n         and value[\"status\"] == \"PASS_COMPLETE3963_SOURCE_ONLY\"\n         and value[\"source\"] == C[\"source\"]\n         and value[\"source_interface\"] == C[\"source_interface\"],\n         \"one actual corrected3963 SOURCE report and immutable interface\")\n    proof = value[\"complete_immediate_component_inverse\"]\n    names = [\"u1524_rankn_i64_cumsum_tensor\",\"f64ad_node_valid\",\n             \"f64ad_chain_check\",\"f64ad_backward\",\"typedclone2711_previous_tensor_row_release\",\n             \"cumsumad_f32_v1_back\",\"cumsumad_f64_v1_make\",\n             \"cumsumad_f64_v1_check\",\"cumsumad_f64_v1_pullback\"]\n    need(proof[\"component\"] == C[\"tracked_cumsum_component\"]\n         and [row[\"name\"] for row in proof[\"complete_functions\"]] == names\n         and all(row[\"whole_inverse\"] is True for row in proof[\"complete_functions\"])\n         and sum(row[\"exact_edits\"] for row in proof[\"complete_functions\"]) == 48\n         and proof[\"exact_edits\"] == 48 and proof[\"unchanged_original_functions\"] == 3954\n         and proof[\"replaced_original_functions\"] == 6 and proof[\"new_functions\"] == 3\n         and proof[\"old_function_moves\"] == 0 and proof[\"parent_source\"] == C[\"parent_source\"]\n         and proof[\"F32_singleton_behavior_corrected\"] is True and proof[\"whole_inverse\"] is True\n         and proof[\"actual_native\"] is False and proof[\"actual_Torch\"] is False,\n         \"all nine exact bodies and48 complete literal reversals are present\")\n    reconstruction = value[\"complete_current_source_reconstruction\"]\n    need(reconstruction[\"storage_mode\"] == C[\"aggregate_storage_mode\"]\n         and reconstruction[\"reconstruction\"] == C[\"aggregate_reconstruction\"]\n         and reconstruction[\"source\"] == C[\"complete_source_identity\"]\n         and len(reconstruction[\"complete_physical_units\"]) == 64\n         and len(reconstruction[\"complete_definition_order\"]) == 3963\n         and len(set(reconstruction[\"complete_definition_order\"])) == 3963\n         and reconstruction[\"functions\"] == 3963\n         and reconstruction[\"logical_aggregate_GET\"] is False\n         and reconstruction[\"any_stream_decoder_called\"] is False,\n         \"complete exact current unit-source representation in the actual report\")\n    ancestor = value[\"complete_parent3960_source\"]\n    validate_parent_source_report(ancestor[\"complete_report\"], C[\"parent_source\"])\n    need(ancestor[\"complete_original_checker\"] == C[\"immediate_parent_checker\"]\n         and ancestor[\"parent_source\"] == C[\"parent_source\"]\n         and ancestor[\"ancestor3940_source\"] == {\n             \"bytes\":12949240,\"sha256\":\"57c6f82f5d37173390b78842afaad9b675126d27440973e196266aa21a9b2e35\"}\n         and ancestor[\"relative_output\"] == \"complete-parent3960-source/source-report.json\"\n         and ancestor[\"parent_inverse_completed_before_ancestor\"] is True\n         and ancestor[\"ancestor_complete_SOURCE_executed\"] is True\n         and identity(encode(ancestor[\"complete_report\"])) == ancestor[\"complete_report_identity\"],\n         \"complete original3960 report retains the whole3940 inverse and its exact report bytes\")\n    need(value[\"actual_CPython_SOURCE\"] is True\n         and value[\"actual_compiler\"] is False and value[\"actual_linker\"] is False\n         and value[\"actual_native\"] is False and value[\"actual_Torch\"] is False\n         and value[\"native_image\"] is None and value[\"actual_qualification_inherited\"] is False\n         and value[\"actual_native_qualification\"] == \"HOLD\"\n         and value[\"complete_inputs_after\"] == value[\"complete_inputs\"],\n         \"SOURCE-only execution cannot inherit any native or numerical qualification\")\n\n\n"
+      },
+      {
+        "role": "prepare",
+        "name": "prepare",
+        "parent": {
+          "blob_sha": "ff9b33bc6b27414ac92ee1ff684668d8c490a0ed",
+          "bytes": 8507,
+          "sha256": "316380cdbd005a652f38fe08d1af2bdf809937154575b28371734f9766855a30"
+        },
+        "identity": {
+          "blob_sha": "54414424403fd19e6d4cef4be91025c62fe7ed78",
+          "bytes": 6895,
+          "sha256": "4e6ee3134c4a4aef4fb41c0fc5473009ef83bee6a63f84a2d72dc542ff37b147"
+        },
+        "complete_body": "def prepare(spec, output, inputs):\n    source_pin = spec[\"source_contract\"]\n    source = C.decode(inputs.bind(C.relative(C.ROOT, source_pin[\"path\"]), source_pin))\n    C.need(source[\"source\"] == spec[\"candidate_source\"]\n           and source[\"complete_counts\"][\"core_functions\"] == 3963\n           and source[\"complete_counts\"][\"all_calls\"] == 44529\n           and source[\"complete_counts\"][\"external_calls\"] == 31933\n           and source[\"native_execution_enabled\"] is False and source[\"native_image\"] is None\n           and source[\"packing_strategy\"] == spec[\"packing_strategy\"]\n           and spec[\"packing_limits\"] == {\"functions\":256,\"blocks\":2560,\"instructions\":8192},\n           \"complete immutable own3963 SOURCE descriptor, no prior image\")\n    checker_pin = spec[\"source_checker\"]\n    checker = inputs.module(C.relative(C.ROOT, checker_pin[\"path\"]), checker_pin,\n                            \"unified3963_original_complete_source_checker\")\n    checked = output / \"source-check\"\n    checked.mkdir()\n    checker.run(checked)\n    report_raw = inputs.bind(checked / \"source-report.json\")\n    report = C.decode(report_raw)\n    C.need(report[\"schema\"] == \"heptatorch.unified3963.actual-python-source.v1\"\n           and report[\"status\"] == \"PASS_COMPLETE3963_SOURCE_ONLY\"\n           and report[\"source\"] == spec[\"candidate_source\"]\n           and report[\"actual_CPython_SOURCE\"] is True\n           and report[\"actual_compiler\"] is False and report[\"actual_native\"] is False,\n           \"original complete3963 source checker executed in this preparation\")\n    checker.validate_two_layer_source_report(report,source)\n    manifest_raw = inputs.bind(C.relative(C.ROOT, source[\"manifest\"][\"path\"]), source[\"manifest\"])\n    manifest = C.decode(manifest_raw)\n    C.need(C.identity(manifest_raw) == {k:spec[\"candidate_manifest\"][k] for k in (\"bytes\",\"sha256\")},\n           \"one new manifest without old object/image pins\")\n    source_bind = lambda pin: inputs.bind(C.relative(C.ROOT,pin[\"path\"]),pin)\n    plan_manifest = C.decode(source_bind(source[\"complete_plan_manifest\"]))\n    plan_raw = checker.read_saved_parts(plan_manifest,source[\"complete_plan_identity\"],7,\n        \"tools/current_runtime/main3908_unified_f64_cumsum_v1/complete-plan.json\",source_bind)\n    plan = C.decode(plan_raw)\n    B = inputs.module(HERE / \"portable.py\", spec[\"local_inputs\"][\"portable.py\"],\n                      \"unified3963_original_portable\")\n    aggregate, reconstruction = checker.reconstruct_current_aggregate(source,plan,B,source_bind)\n    C.need(C.identity(aggregate) == spec[\"candidate_source\"]\n           and reconstruction == report[\"complete_current_source_reconstruction\"],\n           \"whole current source reconstructed by the same strict64-unit reader\")\n    C.write_bytes(output / \"runtime.hepta\", aggregate)\n    C.write_bytes(output / \"manifest.json\", manifest_raw)\n    fixed = {row[\"name\"]:row for row in source[\"complete_units\"]}\n    C.need(len(fixed) == 64 and [row[\"name\"] for row in manifest[\"units\"]]\n           == [row[\"name\"] for row in source[\"complete_units\"]], \"exact source and module order\")\n    for row in manifest[\"units\"]:\n        pin = fixed[row[\"name\"]]\n        raw = inputs.bind(C.relative(C.ROOT, pin[\"path\"]), pin)\n        C.need(C.identity(raw)[\"sha256\"] == row[\"sha256\"], \"manifest/whole-unit identity\")\n        C.write_bytes(C.relative(output, row[\"path\"]), raw)\n    runtime, units, summary = B.check_sources(manifest, output, inputs.bind)\n    C.need(C.identity(runtime) == spec[\"candidate_source\"]\n           and summary[\"functions\"] == 3963 and summary[\"units_planned\"] == 64\n           and summary[\"global_exports\"] == 3974\n           and summary[\"complete_core_bodies_matched\"] == 3963,\n           \"unchanged original whole-runtime builder gate after materialization\")\n    probe_pin = spec[\"dependencies\"][\"probe_composer\"]\n    Q = inputs.module(C.relative(C.ROOT, probe_pin[\"path\"]), probe_pin,\n                      \"unified3963_original_probe_composer\")\n    records = [dict(name=entry[\"name\"], path=entry[\"path\"], raw=raw, parsed=parsed)\n               for entry,raw,parsed in units]\n    facts = Q.check_global(B, records, C, spec[\"packing_limits\"], 32768)\n    C.need(facts[\"source_call_prediction\"][\"all_calls\"] == 44529\n           and facts[\"source_call_prediction\"][\"external_calls\"] == 31933\n           and facts[\"total_native_defined_functions\"] == 3991,\n           \"all64 original ABI/provider/ordered imports/DAG and unchanged cap\")\n    C.need(units[-1][0][\"name\"] == \"owners\", \"original complete Owner is last\")\n    probe = inputs.bind(HERE / \"probe.hepta\", spec[\"probe\"])\n    joint, parsed, ledger = Q.compose_sources(B, units[-1][1], probe, C)\n    Q.check_inverse(joint, ledger, C)\n    C.need(C.identity(joint) == spec[\"owners_probe\"], \"whole unchanged Owner/probe composition\")\n    variant = records[:-1] + [dict(name=\"owners_probe\", path=\"qualification/owners_probe.hepta\",\n                                   raw=joint, parsed=parsed)]\n    probe_facts = Q.check_global(B, variant, C, spec[\"packing_limits\"], 32768)\n    C.need(probe_facts[\"source_call_prediction\"][\"all_calls\"] == 44537\n           and probe_facts[\"source_call_prediction\"][\"external_calls\"] == 31940,\n           \"separate qualification64 graph and strict external cap\")\n    C.write_bytes(output / \"qualification/owners_probe.hepta\", joint)\n    C.write(output / \"complete-source-facts.json\", facts)\n    C.write(output / \"qualification/complete-source-facts.json\", probe_facts)\n    C.write(output / \"qualification/composition.json\", ledger)\n    result = dict(schema=\"heptatorch.unified3963.native-source-preparation.v1\",\n        status=\"PASS_COMPLETE3963_NATIVE_SOURCE_PREPARATION_ONLY\",\n        source=spec[\"candidate_source\"], original_source_check=C.identity(report_raw),\n        complete_current_source_reconstruction=reconstruction,\n        complete_immediate_component_inverse=report[\"complete_immediate_component_inverse\"],\n        complete_parent3960_source_report=report[\"complete_parent3960_source\"][\"complete_report_identity\"],\n        both_source_inverse_layers_completed=True,\n        packing_strategy=source[\"packing_strategy\"], original_compiler_bounds_preserved=True,\n        complete_original_source_summary=summary,\n        source_calls=facts[\"source_call_prediction\"],\n        qualification_calls=probe_facts[\"source_call_prediction\"],\n        complete_source_facts=C.identity(C.encode(facts)),\n        complete_qualification_facts=C.identity(C.encode(probe_facts)),\n        complete_Owner_probe_inverse=C.identity(C.encode(ledger)),\n        original_Owner_unchanged=True, actual_compiler=False, actual_linker=False,\n        actual_native=False, actual_Torch=False, native_image=None,\n        old_image_qualification_transferred=False, complete_inputs=inputs.rows,\n        complete_inputs_after=inputs.recheck())\n    C.write(output / \"source.json\", result)\n    return result\n\n\n"
+      },
+      {
+        "role": "build",
+        "name": "source_admission",
+        "parent": {
+          "blob_sha": "d0f569d7ea86d158c5e36fd3313029523d16e712",
+          "bytes": 19299,
+          "sha256": "e1ee8a396410dfae3fc386c6165485cdfc9972ce7b4a3e3a24f88ec2482cfadb"
+        },
+        "identity": {
+          "blob_sha": "976a823e19b22d9d4f3cec5335199809ac57e06b",
+          "bytes": 7431,
+          "sha256": "4a749fd66207331b5cfa4a2a90dc24daa920e0b6987b6047c9a938fe4417973f"
+        },
+        "complete_body": "def source_admission(spec, source, inputs):\n    C.need(spec[\"native_execution_enabled\"] is True, \"native execution explicitly disabled\")\n    q = spec[\"actual_source_qualification\"]\n    C.need(type(q) is dict and q.get(\"schema\") == \"heptatorch.unified3963.actual-source-qualification.v1\"\n           and q.get(\"status\") == \"PASS_COMPLETE_ACTUAL_SOURCE_REPORTS_ONLY\"\n           and type(q.get(\"publication\")) is str and len(q[\"publication\"]) == 40\n           and type(q.get(\"source_publication\")) is str and len(q[\"source_publication\"]) == 40\n           and q.get(\"candidate_source\") == spec[\"candidate_source\"]\n           and q.get(\"native_qualification_granted\") is False,\n           \"complete new3963 actual source qualification; no inherited image\")\n    source_contract = C.decode(inputs.bind(\n        C.relative(C.ROOT,spec[\"source_contract\"][\"path\"]),spec[\"source_contract\"]))\n    source_checker = inputs.module(C.relative(C.ROOT,spec[\"source_checker\"][\"path\"]),\n        spec[\"source_checker\"],\"unified3963_complete_two_layer_source_reader\")\n    source_checker.validate_contract(source_contract)\n    prior = C.decode(inputs.bind(C.relative(C.ROOT, q[\"complete_source_report\"][\"path\"]),\n                                 q[\"complete_source_report\"]))\n    current_raw = inputs.bind(source / \"source-check/source-report.json\")\n    current = C.decode(current_raw)\n    control_names = [\"old-source\",\"old-population\",\"native-enabled\",\"old-image\",\n                     \"relaxed-call-limit\",\"missing-unit\",\"duplicate-unit\",\"changed-reconstruction\"]\n    for value in (prior, current):\n        source_checker.validate_two_layer_source_report(value,source_contract)\n        C.need(value[\"schema\"] == \"heptatorch.unified3963.actual-python-source.v1\"\n               and value[\"status\"] == \"PASS_COMPLETE3963_SOURCE_ONLY\"\n               and value[\"source\"] == spec[\"candidate_source\"]\n               and value[\"actual_CPython_SOURCE\"] is True\n               and value[\"actual_compiler\"] is False and value[\"actual_linker\"] is False\n               and value[\"actual_native\"] is False and value[\"actual_Torch\"] is False\n               and value[\"native_image\"] is None and value[\"actual_qualification_inherited\"] is False\n               and value[\"all_calls\"] == 44529 and value[\"external_calls\"] == 31933\n               and value[\"native_definitions\"] == 3991 and value[\"original_functions_bound\"] == 35\n               and value[\"whole_original_Owner_bound\"] is True\n               and value[\"new_packing_strategy\"] == spec[\"packing_strategy\"]\n               and len(value[\"complete_new_unit_inverses\"]) == 64\n               and all(row[\"whole_inverse\"] is True for row in value[\"complete_new_unit_inverses\"])\n               and len(value[\"complete_ordered_provider_ABIs\"]) == 3974\n               and len(value[\"complete_unit_metrics\"]) == 64\n               and value[\"complete_inputs_after\"] == value[\"complete_inputs\"],\n               \"whole actual own3963 source report and all failure/qualification predicates\")\n        C.need(value[\"complete_contract_controls\"] == [\n            dict(name=name,rejected=True,classification=\"SOURCE_DESCRIPTOR_CONTROL\")\n            for name in control_names], \"all8 current SOURCE refusals; original ancestor controls remain separately bound\")\n    for field in (\"complete_original_source_summary\", \"complete_unit_metrics\", \"original_builder\",\n                  \"all_calls\", \"external_calls\", \"imports\", \"native_definitions\",\n                  \"new_packing_strategy\", \"complete_new_unit_inverses\",\n                  \"complete_ordered_provider_ABIs\", \"complete_probe_source_graph\",\n                  \"complete_probe_source_inverse\"):\n        C.need(prior[field] == current[field], \"entire prior/current source association: \" + field)\n    for field in (\"complete_immediate_component_inverse\",\"source_interface\",\"complete_current_source_reconstruction\",\n                  \"complete_structure_and_SSA\",\"complete_typed_calls\",\"complete_original_DFS\",\n                  \"changed_original_functions\",\"new_native_functions\",\"complete_contract_controls\"):\n        C.need(prior[field] == current[field],\"complete current3963 SOURCE association: \" + field)\n    a, b = prior[\"complete_parent3960_source\"], current[\"complete_parent3960_source\"]\n    C.need(set(a) == set(b), \"same complete ancestor wrapper fields\")\n    for field in a:\n        if field not in (\"complete_report\",\"complete_report_identity\"):\n            C.need(a[field] == b[field],\"complete original ancestor association: \" + field)\n    a, b = a[\"complete_report\"], b[\"complete_report\"]\n    C.need(set(a) == set(b), \"same complete original3960 report fields\")\n    for field in a:\n        if field not in (\"complete_inputs\",\"complete_inputs_after\"):\n            C.need(a[field] == b[field],\"entire original3960 source predicate: \" + field)\n    for field in (\"complete_inputs\",\"complete_inputs_after\"):\n        C.need({k:v[\"identity\"] for k,v in a[field].items()} ==\n               {k:v[\"identity\"] for k,v in b[field].items()},\n               \"every whole ancestor input matches across independent SOURCE executions\")\n    prepared = C.decode(inputs.bind(source / \"source.json\"))\n    C.need(prepared[\"schema\"] == \"heptatorch.unified3963.native-source-preparation.v1\"\n           and prepared[\"status\"] == \"PASS_COMPLETE3963_NATIVE_SOURCE_PREPARATION_ONLY\"\n           and prepared[\"source\"] == spec[\"candidate_source\"]\n           and prepared[\"original_source_check\"] == C.identity(current_raw)\n           and prepared[\"packing_strategy\"] == spec[\"packing_strategy\"]\n           and prepared[\"original_compiler_bounds_preserved\"] is True\n           and prepared[\"actual_native\"] is False and prepared[\"native_image\"] is None\n           and prepared[\"old_image_qualification_transferred\"] is False\n           and prepared[\"complete_inputs_after\"] == prepared[\"complete_inputs\"],\n           \"complete current materialization and separate Owner/probe source\")\n    C.need(prepared[\"complete_immediate_component_inverse\"] ==\n           current[\"complete_immediate_component_inverse\"]\n           and prepared[\"complete_parent3960_source_report\"] ==\n               current[\"complete_parent3960_source\"][\"complete_report_identity\"]\n           and prepared[\"both_source_inverse_layers_completed\"] is True,\n           \"current prepared materialization binds both complete inverse layers\")\n    C.need(prepared[\"complete_current_source_reconstruction\"] ==\n           current[\"complete_current_source_reconstruction\"],\n           \"materialized whole source retains the exact current64-unit reconstruction\")\n    facts = C.decode(inputs.bind(source / \"complete-source-facts.json\", prepared[\"complete_source_facts\"]))\n    joint = C.decode(inputs.bind(source / \"qualification/complete-source-facts.json\",\n                                 prepared[\"complete_qualification_facts\"]))\n    inputs.bind(source / \"qualification/composition.json\", prepared[\"complete_Owner_probe_inverse\"])\n    for rows, total, external in ((facts,44529,31933),(joint,44537,31940)):\n        C.need(rows[\"source_call_prediction\"] == dict(all_calls=total,external_calls=external,\n                    strict_limit=32768,actual_ELF_rows_received=False)\n               and len(rows[\"complete_unit_roster\"]) == 64\n               and rows[\"actual_objects_created\"] == 0 and rows[\"actual_image\"] is None,\n               \"complete actual source/provider/body facts, not an object qualification\")\n    return q\n\n\n"
+      },
+      {
+        "role": "typed_after",
+        "name": "scoped_calls",
+        "parent": {
+          "blob_sha": "10d0025e03fac45b6c46f878383a5ecc9ee5f8d3",
+          "bytes": 3731,
+          "sha256": "a2f3f5551eb65818968897b961c60855ce2ed11b996af4fc7ffccd67c72e9e97"
+        },
+        "identity": {
+          "blob_sha": "0ffe487cf801b920a3ecdc41df55896ae3c90dcc",
+          "bytes": 3347,
+          "sha256": "7051f39b6a0048246ed694fa6fe5c704cc8b0f8fd0ada0b1d252d04751724907"
+        },
+        "complete_body": "def scoped_calls(modules):\n    providers = {name: \"aggregate\" for name in modules[\"aggregate\"][\"definitions\"]}\n    for scope in (\"rng03\", \"owners\"):\n        for name in modules[scope][\"exports\"]:\n            need(name not in providers, \"unique global export\")\n            providers[name] = scope\n    graph, rows = {}, []\n    for scope, parsed in modules.items():\n        for name, raw in parsed[\"definitions\"].items():\n            types = {}\n            def declare(text):\n                if not text or text == b\"_\":\n                    return\n                if text.startswith(b\"(\"):\n                    need(text.endswith(b\")\"), \"whole multi-result declaration\")\n                    text = text[1:-1]\n                for part in text.split(b\",\"):\n                    match = re.fullmatch(rb\"(\" + NAME + rb\"):(\" + NAME + rb\")\", part)\n                    need(match is not None, \"whole typed declaration\")\n                    key, kind = match.groups()\n                    need(key not in types or types[key] == kind, \"consistent value type\")\n                    types[key] = kind\n            for line in raw.splitlines():\n                if line.startswith((b\"fn \", b\"block \")):\n                    match = re.match(rb\"^[^(]+\\(([^)]*)\\)\", line)\n                    need(match is not None, \"complete header\")\n                    declare(match[1])\n                elif line.startswith(b\"  \") and b\" = \" in line:\n                    declare(line[2:line.index(b\" = \")])\n            targets, count = set(), 0\n            for line in raw.splitlines():\n                if b\" = call(\" not in line:\n                    continue\n                match = CALL.fullmatch(line)\n                need(match is not None, \"entire call instruction\")\n                target = match[3].decode(\"ascii\")\n                target_scope = scope if target in parsed[\"definitions\"] else providers.get(target)\n                need(target_scope is not None, \"complete callee provider: \" + target)\n                signature = modules[target_scope][\"signatures\"][target]\n                if target_scope != scope and scope != \"aggregate\":\n                    need(parsed[\"imports\"].get(target) == signature, \"exact support import ABI\")\n                arguments = match[2].split(b\",\") if match[2] else []\n                need(all(arg in types for arg in arguments), \"all arguments declared\")\n                results = tuple(part.split(b\":\")[1] for part in match[1].split(b\",\"))\n                need(tuple(types[arg] for arg in arguments) == signature[0] and\n                     results == signature[1], \"exact call/result ABI: \" + name + \" -> \" + target)\n                targets.add(target_scope + \"::\" + target)\n                count += 1\n            graph[scope + \"::\" + name] = sorted(targets)\n            rows.append(dict(scope=scope, function=name, whole_body=pin(raw), calls=count,\n                             callees=sorted(targets)))\n    done, active = set(), set()\n    def visit(node):\n        need(node not in active and node in graph, \"whole scoped DAG\")\n        if node in done:\n            return\n        active.add(node)\n        for child in graph[node]:\n            visit(child)\n        active.remove(node)\n        done.add(node)\n    for node in graph:\n        visit(node)\n    need(len(done) == 3991, \"all3963+18+10 complete scoped functions\")\n    return rows\n\n"
+      },
+      {
+        "role": "builder",
+        "name": "parse_source",
+        "parent": {
+          "blob_sha": "53eb2173ddc8175772a8b14f5ab491d2cf8658fe",
+          "bytes": 18770,
+          "sha256": "d5bf98ca77428f406e35b99d12726f90e19d7fd80a1f75c2038c6ac4555b0e20"
+        },
+        "identity": {
+          "blob_sha": "5f058a8278eb076a3222c38c3c9ef772ffc3502b",
+          "bytes": 2947,
+          "sha256": "fac278b0ce7dfc639ccc36798fb58ace94c8d0c11e63463d96a99f8a9a6e1161"
+        },
+        "complete_body": "def parse_source(raw, unit=False):\n    \"\"\"Check the emitted source envelope; native tools still check HIA semantics.\"\"\"\n    first = re.match(rb\"hia-asm.v1 hepta.hia.program.v8 \" + NAME + rb\"\\n\", raw)\n    require(first is not None, \"invalid HIA source header\")\n    cursor = first.end()\n    exports = []\n    if raw[cursor:].startswith(b\"exports(\"):\n        end = raw.find(b\")\\n\", cursor)\n        require(end >= 0, \"unterminated exports\")\n        exports = raw[cursor + 8:end].decode(\"ascii\").split(\",\")\n        require(len(set(exports)) == len(exports) and all(re.fullmatch(NAME, n.encode()) for n in exports),\n                \"invalid or duplicate export\")\n        cursor = end + 2\n    require(bool(exports) == unit, \"unit exports required; aggregate runtime must have none\")\n    definitions, imports, signatures, calls = {}, {}, {}, {}\n    while cursor < len(raw):\n        match = HEADER.match(raw, cursor)\n        require(match is not None, \"unparsed HIA top-level bytes at \" + str(cursor))\n        name = match[1].decode(\"ascii\")\n        require(name not in signatures, \"duplicate function: \" + name)\n        signatures[name] = signature(match)\n        if match[5] == b\"external()\":\n            imports[name] = signatures[name]\n            cursor = match.end()\n            continue\n        end = raw.find(b\"\\nend\\n\", match.end())\n        require(end >= 0, \"unterminated function: \" + name)\n        body = raw[cursor:end + 5]\n        block_headers = re.findall(rb\"^block \" + NAME + rb\"\\(([^\\n]*)\\)$\", body, re.M)\n        require(0 < len(block_headers) <= LIMITS[\"blocks_per_function\"],\n                \"invalid block count: \" + name)\n        require(all(len(b.split(b\",\")) <= LIMITS[\"parameters\"] for b in block_headers if b),\n                \"block exceeds parameter limit: \" + name)\n        targets = CALL.findall(body)\n        require(len(targets) == body.count(b\" = call(\"), \"unparsed call: \" + name)\n        calls[name] = {target.decode(\"ascii\") for target in targets}\n        definitions[name] = body\n        cursor = end + 5\n    require(definitions, \"empty HIA source\")\n    require(set(exports) <= definitions.keys(), \"export is not locally defined\")\n    if not unit:\n        require(not imports, \"aggregate runtime contains an import declaration\")\n    result = {\"definitions\": definitions, \"imports\": imports, \"signatures\": signatures,\n              \"exports\": exports, \"calls\": calls, \"functions\": len(definitions),\n              \"blocks\": len(re.findall(rb\"^block \", raw, re.M)), \"instructions\": raw.count(b\" = \")}\n    if unit:\n        for key, actual in ((\"source_bytes\", len(raw)), (\"functions\", len(signatures)),\n                            (\"blocks\", result[\"blocks\"]), (\"instructions\", result[\"instructions\"])):\n            require(actual <= LIMITS[key], \"unit exceeds pinned \" + key)\n        for name, targets in calls.items():\n            require(targets <= signatures.keys(), \"undeclared callee in \" + name)\n    return result\n\n\n"
+      },
+      {
+        "role": "portable",
+        "name": "parse_source",
+        "parent": {
+          "blob_sha": "2c5fc4ea5d306941ad89de7f2f9a0a95659191eb",
+          "bytes": 18797,
+          "sha256": "9182c60bff15e42343438154b2e771caff311241e57f2286b163d91f9037957d"
+        },
+        "identity": {
+          "blob_sha": "5f058a8278eb076a3222c38c3c9ef772ffc3502b",
+          "bytes": 2947,
+          "sha256": "fac278b0ce7dfc639ccc36798fb58ace94c8d0c11e63463d96a99f8a9a6e1161"
+        },
+        "complete_body": "def parse_source(raw, unit=False):\n    \"\"\"Check the emitted source envelope; native tools still check HIA semantics.\"\"\"\n    first = re.match(rb\"hia-asm.v1 hepta.hia.program.v8 \" + NAME + rb\"\\n\", raw)\n    require(first is not None, \"invalid HIA source header\")\n    cursor = first.end()\n    exports = []\n    if raw[cursor:].startswith(b\"exports(\"):\n        end = raw.find(b\")\\n\", cursor)\n        require(end >= 0, \"unterminated exports\")\n        exports = raw[cursor + 8:end].decode(\"ascii\").split(\",\")\n        require(len(set(exports)) == len(exports) and all(re.fullmatch(NAME, n.encode()) for n in exports),\n                \"invalid or duplicate export\")\n        cursor = end + 2\n    require(bool(exports) == unit, \"unit exports required; aggregate runtime must have none\")\n    definitions, imports, signatures, calls = {}, {}, {}, {}\n    while cursor < len(raw):\n        match = HEADER.match(raw, cursor)\n        require(match is not None, \"unparsed HIA top-level bytes at \" + str(cursor))\n        name = match[1].decode(\"ascii\")\n        require(name not in signatures, \"duplicate function: \" + name)\n        signatures[name] = signature(match)\n        if match[5] == b\"external()\":\n            imports[name] = signatures[name]\n            cursor = match.end()\n            continue\n        end = raw.find(b\"\\nend\\n\", match.end())\n        require(end >= 0, \"unterminated function: \" + name)\n        body = raw[cursor:end + 5]\n        block_headers = re.findall(rb\"^block \" + NAME + rb\"\\(([^\\n]*)\\)$\", body, re.M)\n        require(0 < len(block_headers) <= LIMITS[\"blocks_per_function\"],\n                \"invalid block count: \" + name)\n        require(all(len(b.split(b\",\")) <= LIMITS[\"parameters\"] for b in block_headers if b),\n                \"block exceeds parameter limit: \" + name)\n        targets = CALL.findall(body)\n        require(len(targets) == body.count(b\" = call(\"), \"unparsed call: \" + name)\n        calls[name] = {target.decode(\"ascii\") for target in targets}\n        definitions[name] = body\n        cursor = end + 5\n    require(definitions, \"empty HIA source\")\n    require(set(exports) <= definitions.keys(), \"export is not locally defined\")\n    if not unit:\n        require(not imports, \"aggregate runtime contains an import declaration\")\n    result = {\"definitions\": definitions, \"imports\": imports, \"signatures\": signatures,\n              \"exports\": exports, \"calls\": calls, \"functions\": len(definitions),\n              \"blocks\": len(re.findall(rb\"^block \", raw, re.M)), \"instructions\": raw.count(b\" = \")}\n    if unit:\n        for key, actual in ((\"source_bytes\", len(raw)), (\"functions\", len(signatures)),\n                            (\"blocks\", result[\"blocks\"]), (\"instructions\", result[\"instructions\"])):\n            require(actual <= LIMITS[key], \"unit exceeds pinned \" + key)\n        for name, targets in calls.items():\n            require(targets <= signatures.keys(), \"undeclared callee in \" + name)\n    return result\n\n\n"
+      },
+      {
+        "role": "probe_composer",
+        "name": "check_global",
+        "parent": {
+          "blob_sha": "5af5922835636962a98b0b9141ac6e4c496cf43a",
+          "bytes": 15786,
+          "sha256": "0ad8a725b5138cb475ecda758d386c2c5fa276d816c0e32c542e48548fe00b89"
+        },
+        "identity": {
+          "blob_sha": "80d353b81af0d92074573b924ecf9b9cd1fc116d",
+          "bytes": 3038,
+          "sha256": "6e13817821deef8c8cbdfebf8f2531a5c3b9e06554ae5836b41b7d19a75a9418"
+        },
+        "complete_body": "def check_global(builder, records, C, packing, strict_limit):\n    C.need(len(records) == 64 <= builder.LIMITS[\"objects\"],\n           \"exact64 qualification compilation units\")\n    providers, rows, calls, body_bindings = {}, [], [], []\n    names = [row[\"name\"] for row in records]\n    C.need(len(set(names)) == len(names), \"unique complete unit names\")\n    for ordinal, record in enumerate(records):\n        raw, parsed, name = record[\"raw\"], record[\"parsed\"], record[\"name\"]\n        row, metric, bodies = unit_facts(builder, raw, parsed, name, record[\"path\"], C)\n        C.need(row[\"functions\"] <= packing[\"functions\"]\n               and row[\"blocks\"] <= packing[\"blocks\"]\n               and row[\"instructions\"] <= packing[\"instructions\"],\n               \"original packing limits in \" + name)\n        rows.append(row)\n        calls.append(metric)\n        body_bindings.append({\"ordinal\": ordinal, \"unit\": name, \"complete_bodies\": bodies})\n        for exported in parsed[\"exports\"]:\n            C.need(exported not in providers, \"no duplicate global export \" + exported)\n            providers[exported] = {\"unit\": name, \"ordinal\": ordinal,\n                                   \"ABI\": abi(parsed[\"signatures\"][exported], C)}\n    dependencies = {}\n    for ordinal, record in enumerate(records):\n        required = set()\n        for name, signature in record[\"parsed\"][\"imports\"].items():\n            C.need(name in providers, \"complete provider for \" + name)\n            provider = providers[name]\n            C.need(provider[\"ABI\"] == abi(signature, C)\n                   and provider[\"ordinal\"] < ordinal,\n                   \"exact complete import ABI and original forward module order \" + name)\n            required.add(provider[\"unit\"])\n        dependencies[record[\"name\"]] = sorted(required)\n    resolved = set()\n    while len(resolved) < len(records):\n        ready = {name for name, deps in dependencies.items()\n                 if name not in resolved and set(deps) <= resolved}\n        C.need(bool(ready), \"complete acyclic module dependencies\")\n        resolved.update(ready)\n    total = sum(row[\"all_call_sites\"] for row in calls)\n    external = sum(row[\"predicted_external_call_sites\"] for row in calls)\n    C.need(type(strict_limit) is int and strict_limit == 32768\n           and external < strict_limit, \"unchanged strict external calls <32768\")\n    return {\"complete_unit_roster\": rows, \"complete_unit_call_metrics\": calls,\n            \"complete_body_bindings\": body_bindings,\n            \"complete_provider_ABIs\": providers, \"module_dependencies\": dependencies,\n            \"total_native_defined_functions\": sum(row[\"functions\"] for row in rows),\n            \"global_exports\": len(providers),\n            \"source_call_prediction\": {\"all_calls\": total, \"external_calls\": external,\n                                       \"strict_limit\": strict_limit,\n                                       \"actual_ELF_rows_received\": False},\n            \"actual_objects_created\": 0, \"actual_image\": None,\n            \"qualification\": \"HOLD\"}\n\n\n"
+      }
+    ],
+    "complete_final_sources": [
+      {
+        "role": "source_interface",
+        "blob_sha": "5a62d9bab5d17877df55856d06c216752b14e7bb",
+        "bytes": 77537,
+        "sha256": "a75082f3e5ba35c6467e768f4dfc99482c2bb5d00a22ec254ef6bf93b87d1229"
+      },
+      {
+        "role": "reconstruction",
+        "blob_sha": "263b638d58e6355601541600ca39969a9a9491cb",
+        "bytes": 23998,
+        "sha256": "add50206956b90ce00ee2ff8400bbabddb1e3e6eba8ca79393907a519ca6379f"
+      },
+      {
+        "role": "helper",
+        "blob_sha": "3eca988fb21ec53e17ab83d0f774b465796dcef6",
+        "bytes": 3434,
+        "sha256": "08565b64213f415aaf7c4ae2c381fc43ec5bbd4d5d561abbaaed8b35bcfacb9b"
+      },
+      {
+        "role": "source",
+        "blob_sha": "b21bc445097feffc1229e9611b2c2b59f60070df",
+        "bytes": 51658,
+        "sha256": "4fed6dd588e749d607bf36045537a3374f0918a8d7672739c6685b9128ac0d41"
+      },
+      {
+        "role": "source_before",
+        "blob_sha": "a18f9173f26a6b8dd3ee8c8b5d8968985d9ce488",
+        "bytes": 51658,
+        "sha256": "5fb69d7fabbb51f59cc2903de90f23eb251a55cabcc0acce3ab9175cf2c901c0"
+      },
+      {
+        "role": "source_contract",
+        "blob_sha": "1a6b794b83dade3706e2347d14556f1f0a1c573a",
+        "bytes": 80462,
+        "sha256": "39ffaf1d03785f8d323964b63b7367257a0724739d223c7eb45a9e6d91e56406"
+      },
+      {
+        "role": "source_contract_before",
+        "blob_sha": "ee242747b9a5c8667e7486b7efe1b8066e18014c",
+        "bytes": 80462,
+        "sha256": "bf6926fbcae138c408a6afc0af4322fab62dab5fd221d379b21f9a5aeeee2193"
+      },
+      {
+        "role": "native_contract",
+        "blob_sha": "8beb97f80b2448f94537d5ea0edef0a5dff8cae8",
+        "bytes": 19469,
+        "sha256": "e0e9a7adae378a4f3ff766f73d3fe853067fa3c4a5905b25487d0b4fb32b29d1"
+      },
+      {
+        "role": "native_contract_before",
+        "blob_sha": "da819fece1f4f212aa5bbd5409a28e4734597eac",
+        "bytes": 19469,
+        "sha256": "6078590a0d50c8ac2993dc79c381eea5d9a20d65a2e4919dd75736a91accfa83"
+      },
+      {
+        "role": "consumer",
+        "blob_sha": "6d3bb5842b46301cec4e50bae1219baec20a59eb",
+        "bytes": 11591,
+        "sha256": "7cbdaf09af5332fd9cecca8083f153ab1a314597699b2cf8a301cf86cc82ae93"
+      },
+      {
+        "role": "consumer_before",
+        "blob_sha": "1fe2d466bd91d087487669928633a0c5f26d11e7",
+        "bytes": 11591,
+        "sha256": "dc8f5ede83035d994dcef1c26defb1d037e384d364f8dd519b82798b006dbc96"
+      },
+      {
+        "role": "typed_before",
+        "blob_sha": "cc362f6e2f1cf42a9ae878a5b1e2f93afb346e68",
+        "bytes": 3731,
+        "sha256": "68568bd3b5b3bcb6dbf6e333a551d35f78ee518579e13a9d7c4116c589fcb06e"
+      },
+      {
+        "role": "typed_after",
+        "blob_sha": "10d0025e03fac45b6c46f878383a5ecc9ee5f8d3",
+        "bytes": 3731,
+        "sha256": "a2f3f5551eb65818968897b961c60855ce2ed11b996af4fc7ffccd67c72e9e97"
+      },
+      {
+        "role": "typed_inverse",
+        "blob_sha": "697c6c20472e4e9be236db2fc10abf7c1496ea1a",
+        "bytes": 9357,
+        "sha256": "b08cf655971a53be5acf350580b24c4453c20a2cfa66f6244c657b2386c948fd"
+      },
+      {
+        "role": "prepare",
+        "blob_sha": "ff9b33bc6b27414ac92ee1ff684668d8c490a0ed",
+        "bytes": 8507,
+        "sha256": "316380cdbd005a652f38fe08d1af2bdf809937154575b28371734f9766855a30"
+      },
+      {
+        "role": "build",
+        "blob_sha": "d0f569d7ea86d158c5e36fd3313029523d16e712",
+        "bytes": 19299,
+        "sha256": "e1ee8a396410dfae3fc386c6165485cdfc9972ce7b4a3e3a24f88ec2482cfadb"
+      },
+      {
+        "role": "common",
+        "blob_sha": "01b79f582bd1bd9939cb07e293fa8d6f8963a6a0",
+        "bytes": 5156,
+        "sha256": "9184fa09a739373c8ab06fa8ca6b6896914a6c3a47fe0942aaf6672e2db8db7b"
+      },
+      {
+        "role": "builder",
+        "blob_sha": "53eb2173ddc8175772a8b14f5ab491d2cf8658fe",
+        "bytes": 18770,
+        "sha256": "d5bf98ca77428f406e35b99d12726f90e19d7fd80a1f75c2038c6ac4555b0e20"
+      },
+      {
+        "role": "portable",
+        "blob_sha": "2c5fc4ea5d306941ad89de7f2f9a0a95659191eb",
+        "bytes": 18797,
+        "sha256": "9182c60bff15e42343438154b2e771caff311241e57f2286b163d91f9037957d"
+      },
+      {
+        "role": "parent_checker",
+        "blob_sha": "373da9d6ade9ea0d2fc603fa941a056e04b5422f",
+        "bytes": 28029,
+        "sha256": "78e616ca0c9b04d90286ae9a1abf21bdb48e53d5925f5c6fed078563b7e5e5d8"
+      },
+      {
+        "role": "parent_contract",
+        "blob_sha": "c7552dd165e022f0b5d9fcfef23d958d6ce2da4a",
+        "bytes": 56858,
+        "sha256": "909c6c3b001b9fb4a666983d3a43117f372bb994ef85752d49811e403dcda777"
+      },
+      {
+        "role": "probe_composer",
+        "blob_sha": "5af5922835636962a98b0b9141ac6e4c496cf43a",
+        "bytes": 15786,
+        "sha256": "0ad8a725b5138cb475ecda758d386c2c5fa276d816c0e32c542e48548fe00b89"
+      },
+      {
+        "role": "structure",
+        "blob_sha": "e9df6ff3ea4a94f1cdb9f5e5b68d72e64a8d2e56",
+        "bytes": 9493,
+        "sha256": "9e0dcb82dfe9f048207bd89e1060ad1923da74a028dce8bc45516ce094bd0ae7"
+      },
+      {
+        "role": "ssa",
+        "blob_sha": "fdd8acf28fee1fcdbda103a949219073e50695b4",
+        "bytes": 3762,
+        "sha256": "512b3ae595821ba00ad3229407495352390ae18e96e29189baa057a95fdedae7"
+      },
+      {
+        "role": "native_gate",
+        "blob_sha": "8eeceb281211e58f8d1447ad010b15c152fdd1f5",
+        "bytes": 6895,
+        "sha256": "a08f59e01794c27c2073098b9915d44b6b94b5a015331809d9bb3ae39631869d"
+      },
+      {
+        "role": "owned_entry",
+        "blob_sha": "244c6a5c162182165c2f5e2ad9b98ce42a173e88",
+        "bytes": 10139,
+        "sha256": "cf85796f77e69702eb0ca5521034a6563607fc932c9399406c0f1fb4146b8257"
+      },
+      {
+        "role": "final_map",
+        "blob_sha": "460da0da1e49ac3595041173616eeac86b6a0dab",
+        "bytes": 50576,
+        "sha256": "7d10700fe46907a8bfc0db89a9fc9b409d4e9f6f9a1b403f2239e43bf2f72d32"
+      },
+      {
+        "role": "final_inputs",
+        "blob_sha": "7963f225a3760d3a37d1b9ccada6448374fd1e94",
+        "bytes": 213937,
+        "sha256": "2a7c37a9a07bfc490f7f9655056382ec3d7a308a4a8b96f2c32480e86934d316"
+      },
+      {
+        "role": "reconstruction_result",
+        "blob_sha": "11736a8e541f48e2c78fc4065ebfbc2e322944a0",
+        "bytes": 418602,
+        "sha256": "afa18494d4b3457c5b022b446b19a280ae250f696998b8ba62a35a30c602e338"
+      }
+    ],
+    "typed_blocker_resolution": {
+      "before": {
+        "blob_sha": "cc362f6e2f1cf42a9ae878a5b1e2f93afb346e68",
+        "bytes": 3731,
+        "sha256": "68568bd3b5b3bcb6dbf6e333a551d35f78ee518579e13a9d7c4116c589fcb06e"
+      },
+      "after": {
+        "blob_sha": "10d0025e03fac45b6c46f878383a5ecc9ee5f8d3",
+        "bytes": 3731,
+        "sha256": "a2f3f5551eb65818968897b961c60855ce2ed11b996af4fc7ffccd67c72e9e97"
+      },
+      "complete_inverse": {
+        "blob_sha": "697c6c20472e4e9be236db2fc10abf7c1496ea1a",
+        "bytes": 9357,
+        "sha256": "b08cf655971a53be5acf350580b24c4453c20a2cfa66f6244c657b2386c948fd"
+      },
+      "parent3988_preserved": true,
+      "source_contract_changes": [
+        {
+          "path": "typed_calls.blob_sha",
+          "before": "cc362f6e2f1cf42a9ae878a5b1e2f93afb346e68",
+          "after": "10d0025e03fac45b6c46f878383a5ecc9ee5f8d3"
+        },
+        {
+          "path": "typed_calls.sha256",
+          "before": "68568bd3b5b3bcb6dbf6e333a551d35f78ee518579e13a9d7c4116c589fcb06e",
+          "after": "a2f3f5551eb65818968897b961c60855ce2ed11b996af4fc7ffccd67c72e9e97"
+        }
+      ],
+      "native_contract_changes": [
+        {
+          "path": "source_contract.blob_sha",
+          "before": "ee242747b9a5c8667e7486b7efe1b8066e18014c",
+          "after": "1a6b794b83dade3706e2347d14556f1f0a1c573a"
+        },
+        {
+          "path": "source_contract.sha256",
+          "before": "bf6926fbcae138c408a6afc0af4322fab62dab5fd221d379b21f9a5aeeee2193",
+          "after": "39ffaf1d03785f8d323964b63b7367257a0724739d223c7eb45a9e6d91e56406"
+        },
+        {
+          "path": "source_checker.blob_sha",
+          "before": "a18f9173f26a6b8dd3ee8c8b5d8968985d9ce488",
+          "after": "b21bc445097feffc1229e9611b2c2b59f60070df"
+        },
+        {
+          "path": "source_checker.sha256",
+          "before": "5fb69d7fabbb51f59cc2903de90f23eb251a55cabcc0acce3ab9175cf2c901c0",
+          "after": "4fed6dd588e749d607bf36045537a3374f0918a8d7672739c6685b9128ac0d41"
+        }
+      ],
+      "finite_predicate_model": [
+        {
+          "classification": "NON_NATIVE_INTEGER_PREDICATE_MODEL",
+          "nodes": 3988,
+          "old_helper": true,
+          "current_helper": false,
+          "current_caller": false
+        },
+        {
+          "classification": "NON_NATIVE_INTEGER_PREDICATE_MODEL",
+          "nodes": 3991,
+          "old_helper": false,
+          "current_helper": true,
+          "current_caller": true
+        },
+        {
+          "classification": "NON_NATIVE_INTEGER_PREDICATE_MODEL",
+          "nodes": 3992,
+          "old_helper": false,
+          "current_helper": false,
+          "current_caller": false
+        }
+      ]
+    },
+    "complete_read_roster": [
+      {
+        "ordinal": 0,
+        "role": "source_interface",
+        "expected": {
+          "blob_sha": "5a62d9bab5d17877df55856d06c216752b14e7bb",
+          "bytes": 77537,
+          "sha256": "a75082f3e5ba35c6467e768f4dfc99482c2bb5d00a22ec254ef6bf93b87d1229"
+        },
+        "actual": {
+          "blob_sha": "5a62d9bab5d17877df55856d06c216752b14e7bb",
+          "bytes": 77537,
+          "sha256": "a75082f3e5ba35c6467e768f4dfc99482c2bb5d00a22ec254ef6bf93b87d1229"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 1,
+        "role": "reconstruction",
+        "expected": {
+          "blob_sha": "263b638d58e6355601541600ca39969a9a9491cb",
+          "bytes": 23998,
+          "sha256": "add50206956b90ce00ee2ff8400bbabddb1e3e6eba8ca79393907a519ca6379f"
+        },
+        "actual": {
+          "blob_sha": "263b638d58e6355601541600ca39969a9a9491cb",
+          "bytes": 23998,
+          "sha256": "add50206956b90ce00ee2ff8400bbabddb1e3e6eba8ca79393907a519ca6379f"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 2,
+        "role": "helper",
+        "expected": {
+          "blob_sha": "3eca988fb21ec53e17ab83d0f774b465796dcef6",
+          "bytes": 3434,
+          "sha256": "08565b64213f415aaf7c4ae2c381fc43ec5bbd4d5d561abbaaed8b35bcfacb9b"
+        },
+        "actual": {
+          "blob_sha": "3eca988fb21ec53e17ab83d0f774b465796dcef6",
+          "bytes": 3434,
+          "sha256": "08565b64213f415aaf7c4ae2c381fc43ec5bbd4d5d561abbaaed8b35bcfacb9b"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 3,
+        "role": "source",
+        "expected": {
+          "blob_sha": "b21bc445097feffc1229e9611b2c2b59f60070df",
+          "bytes": 51658,
+          "sha256": "4fed6dd588e749d607bf36045537a3374f0918a8d7672739c6685b9128ac0d41"
+        },
+        "actual": {
+          "blob_sha": "b21bc445097feffc1229e9611b2c2b59f60070df",
+          "bytes": 51658,
+          "sha256": "4fed6dd588e749d607bf36045537a3374f0918a8d7672739c6685b9128ac0d41"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 4,
+        "role": "source_before",
+        "expected": {
+          "blob_sha": "a18f9173f26a6b8dd3ee8c8b5d8968985d9ce488",
+          "bytes": 51658,
+          "sha256": "5fb69d7fabbb51f59cc2903de90f23eb251a55cabcc0acce3ab9175cf2c901c0"
+        },
+        "actual": {
+          "blob_sha": "a18f9173f26a6b8dd3ee8c8b5d8968985d9ce488",
+          "bytes": 51658,
+          "sha256": "5fb69d7fabbb51f59cc2903de90f23eb251a55cabcc0acce3ab9175cf2c901c0"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 5,
+        "role": "source_contract",
+        "expected": {
+          "blob_sha": "1a6b794b83dade3706e2347d14556f1f0a1c573a",
+          "bytes": 80462,
+          "sha256": "39ffaf1d03785f8d323964b63b7367257a0724739d223c7eb45a9e6d91e56406"
+        },
+        "actual": {
+          "blob_sha": "1a6b794b83dade3706e2347d14556f1f0a1c573a",
+          "bytes": 80462,
+          "sha256": "39ffaf1d03785f8d323964b63b7367257a0724739d223c7eb45a9e6d91e56406"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 6,
+        "role": "source_contract_before",
+        "expected": {
+          "blob_sha": "ee242747b9a5c8667e7486b7efe1b8066e18014c",
+          "bytes": 80462,
+          "sha256": "bf6926fbcae138c408a6afc0af4322fab62dab5fd221d379b21f9a5aeeee2193"
+        },
+        "actual": {
+          "blob_sha": "ee242747b9a5c8667e7486b7efe1b8066e18014c",
+          "bytes": 80462,
+          "sha256": "bf6926fbcae138c408a6afc0af4322fab62dab5fd221d379b21f9a5aeeee2193"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 7,
+        "role": "native_contract",
+        "expected": {
+          "blob_sha": "8beb97f80b2448f94537d5ea0edef0a5dff8cae8",
+          "bytes": 19469,
+          "sha256": "e0e9a7adae378a4f3ff766f73d3fe853067fa3c4a5905b25487d0b4fb32b29d1"
+        },
+        "actual": {
+          "blob_sha": "8beb97f80b2448f94537d5ea0edef0a5dff8cae8",
+          "bytes": 19469,
+          "sha256": "e0e9a7adae378a4f3ff766f73d3fe853067fa3c4a5905b25487d0b4fb32b29d1"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 8,
+        "role": "native_contract_before",
+        "expected": {
+          "blob_sha": "da819fece1f4f212aa5bbd5409a28e4734597eac",
+          "bytes": 19469,
+          "sha256": "6078590a0d50c8ac2993dc79c381eea5d9a20d65a2e4919dd75736a91accfa83"
+        },
+        "actual": {
+          "blob_sha": "da819fece1f4f212aa5bbd5409a28e4734597eac",
+          "bytes": 19469,
+          "sha256": "6078590a0d50c8ac2993dc79c381eea5d9a20d65a2e4919dd75736a91accfa83"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 9,
+        "role": "consumer",
+        "expected": {
+          "blob_sha": "6d3bb5842b46301cec4e50bae1219baec20a59eb",
+          "bytes": 11591,
+          "sha256": "7cbdaf09af5332fd9cecca8083f153ab1a314597699b2cf8a301cf86cc82ae93"
+        },
+        "actual": {
+          "blob_sha": "6d3bb5842b46301cec4e50bae1219baec20a59eb",
+          "bytes": 11591,
+          "sha256": "7cbdaf09af5332fd9cecca8083f153ab1a314597699b2cf8a301cf86cc82ae93"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 10,
+        "role": "consumer_before",
+        "expected": {
+          "blob_sha": "1fe2d466bd91d087487669928633a0c5f26d11e7",
+          "bytes": 11591,
+          "sha256": "dc8f5ede83035d994dcef1c26defb1d037e384d364f8dd519b82798b006dbc96"
+        },
+        "actual": {
+          "blob_sha": "1fe2d466bd91d087487669928633a0c5f26d11e7",
+          "bytes": 11591,
+          "sha256": "dc8f5ede83035d994dcef1c26defb1d037e384d364f8dd519b82798b006dbc96"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 11,
+        "role": "typed_before",
+        "expected": {
+          "blob_sha": "cc362f6e2f1cf42a9ae878a5b1e2f93afb346e68",
+          "bytes": 3731,
+          "sha256": "68568bd3b5b3bcb6dbf6e333a551d35f78ee518579e13a9d7c4116c589fcb06e"
+        },
+        "actual": {
+          "blob_sha": "cc362f6e2f1cf42a9ae878a5b1e2f93afb346e68",
+          "bytes": 3731,
+          "sha256": "68568bd3b5b3bcb6dbf6e333a551d35f78ee518579e13a9d7c4116c589fcb06e"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 12,
+        "role": "typed_after",
+        "expected": {
+          "blob_sha": "10d0025e03fac45b6c46f878383a5ecc9ee5f8d3",
+          "bytes": 3731,
+          "sha256": "a2f3f5551eb65818968897b961c60855ce2ed11b996af4fc7ffccd67c72e9e97"
+        },
+        "actual": {
+          "blob_sha": "10d0025e03fac45b6c46f878383a5ecc9ee5f8d3",
+          "bytes": 3731,
+          "sha256": "a2f3f5551eb65818968897b961c60855ce2ed11b996af4fc7ffccd67c72e9e97"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 13,
+        "role": "typed_inverse",
+        "expected": {
+          "blob_sha": "697c6c20472e4e9be236db2fc10abf7c1496ea1a",
+          "bytes": 9357,
+          "sha256": "b08cf655971a53be5acf350580b24c4453c20a2cfa66f6244c657b2386c948fd"
+        },
+        "actual": {
+          "blob_sha": "697c6c20472e4e9be236db2fc10abf7c1496ea1a",
+          "bytes": 9357,
+          "sha256": "b08cf655971a53be5acf350580b24c4453c20a2cfa66f6244c657b2386c948fd"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 14,
+        "role": "prepare",
+        "expected": {
+          "blob_sha": "ff9b33bc6b27414ac92ee1ff684668d8c490a0ed",
+          "bytes": 8507,
+          "sha256": "316380cdbd005a652f38fe08d1af2bdf809937154575b28371734f9766855a30"
+        },
+        "actual": {
+          "blob_sha": "ff9b33bc6b27414ac92ee1ff684668d8c490a0ed",
+          "bytes": 8507,
+          "sha256": "316380cdbd005a652f38fe08d1af2bdf809937154575b28371734f9766855a30"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 15,
+        "role": "build",
+        "expected": {
+          "blob_sha": "d0f569d7ea86d158c5e36fd3313029523d16e712",
+          "bytes": 19299,
+          "sha256": "e1ee8a396410dfae3fc386c6165485cdfc9972ce7b4a3e3a24f88ec2482cfadb"
+        },
+        "actual": {
+          "blob_sha": "d0f569d7ea86d158c5e36fd3313029523d16e712",
+          "bytes": 19299,
+          "sha256": "e1ee8a396410dfae3fc386c6165485cdfc9972ce7b4a3e3a24f88ec2482cfadb"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 16,
+        "role": "common",
+        "expected": {
+          "blob_sha": "01b79f582bd1bd9939cb07e293fa8d6f8963a6a0",
+          "bytes": 5156,
+          "sha256": "9184fa09a739373c8ab06fa8ca6b6896914a6c3a47fe0942aaf6672e2db8db7b"
+        },
+        "actual": {
+          "blob_sha": "01b79f582bd1bd9939cb07e293fa8d6f8963a6a0",
+          "bytes": 5156,
+          "sha256": "9184fa09a739373c8ab06fa8ca6b6896914a6c3a47fe0942aaf6672e2db8db7b"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 17,
+        "role": "builder",
+        "expected": {
+          "blob_sha": "53eb2173ddc8175772a8b14f5ab491d2cf8658fe",
+          "bytes": 18770,
+          "sha256": "d5bf98ca77428f406e35b99d12726f90e19d7fd80a1f75c2038c6ac4555b0e20"
+        },
+        "actual": {
+          "blob_sha": "53eb2173ddc8175772a8b14f5ab491d2cf8658fe",
+          "bytes": 18770,
+          "sha256": "d5bf98ca77428f406e35b99d12726f90e19d7fd80a1f75c2038c6ac4555b0e20"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 18,
+        "role": "portable",
+        "expected": {
+          "blob_sha": "2c5fc4ea5d306941ad89de7f2f9a0a95659191eb",
+          "bytes": 18797,
+          "sha256": "9182c60bff15e42343438154b2e771caff311241e57f2286b163d91f9037957d"
+        },
+        "actual": {
+          "blob_sha": "2c5fc4ea5d306941ad89de7f2f9a0a95659191eb",
+          "bytes": 18797,
+          "sha256": "9182c60bff15e42343438154b2e771caff311241e57f2286b163d91f9037957d"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 19,
+        "role": "parent_checker",
+        "expected": {
+          "blob_sha": "373da9d6ade9ea0d2fc603fa941a056e04b5422f",
+          "bytes": 28029,
+          "sha256": "78e616ca0c9b04d90286ae9a1abf21bdb48e53d5925f5c6fed078563b7e5e5d8"
+        },
+        "actual": {
+          "blob_sha": "373da9d6ade9ea0d2fc603fa941a056e04b5422f",
+          "bytes": 28029,
+          "sha256": "78e616ca0c9b04d90286ae9a1abf21bdb48e53d5925f5c6fed078563b7e5e5d8"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 20,
+        "role": "parent_contract",
+        "expected": {
+          "blob_sha": "c7552dd165e022f0b5d9fcfef23d958d6ce2da4a",
+          "bytes": 56858,
+          "sha256": "909c6c3b001b9fb4a666983d3a43117f372bb994ef85752d49811e403dcda777"
+        },
+        "actual": {
+          "blob_sha": "c7552dd165e022f0b5d9fcfef23d958d6ce2da4a",
+          "bytes": 56858,
+          "sha256": "909c6c3b001b9fb4a666983d3a43117f372bb994ef85752d49811e403dcda777"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 21,
+        "role": "probe_composer",
+        "expected": {
+          "blob_sha": "5af5922835636962a98b0b9141ac6e4c496cf43a",
+          "bytes": 15786,
+          "sha256": "0ad8a725b5138cb475ecda758d386c2c5fa276d816c0e32c542e48548fe00b89"
+        },
+        "actual": {
+          "blob_sha": "5af5922835636962a98b0b9141ac6e4c496cf43a",
+          "bytes": 15786,
+          "sha256": "0ad8a725b5138cb475ecda758d386c2c5fa276d816c0e32c542e48548fe00b89"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 22,
+        "role": "structure",
+        "expected": {
+          "blob_sha": "e9df6ff3ea4a94f1cdb9f5e5b68d72e64a8d2e56",
+          "bytes": 9493,
+          "sha256": "9e0dcb82dfe9f048207bd89e1060ad1923da74a028dce8bc45516ce094bd0ae7"
+        },
+        "actual": {
+          "blob_sha": "e9df6ff3ea4a94f1cdb9f5e5b68d72e64a8d2e56",
+          "bytes": 9493,
+          "sha256": "9e0dcb82dfe9f048207bd89e1060ad1923da74a028dce8bc45516ce094bd0ae7"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 23,
+        "role": "ssa",
+        "expected": {
+          "blob_sha": "fdd8acf28fee1fcdbda103a949219073e50695b4",
+          "bytes": 3762,
+          "sha256": "512b3ae595821ba00ad3229407495352390ae18e96e29189baa057a95fdedae7"
+        },
+        "actual": {
+          "blob_sha": "fdd8acf28fee1fcdbda103a949219073e50695b4",
+          "bytes": 3762,
+          "sha256": "512b3ae595821ba00ad3229407495352390ae18e96e29189baa057a95fdedae7"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 24,
+        "role": "native_gate",
+        "expected": {
+          "blob_sha": "8eeceb281211e58f8d1447ad010b15c152fdd1f5",
+          "bytes": 6895,
+          "sha256": "a08f59e01794c27c2073098b9915d44b6b94b5a015331809d9bb3ae39631869d"
+        },
+        "actual": {
+          "blob_sha": "8eeceb281211e58f8d1447ad010b15c152fdd1f5",
+          "bytes": 6895,
+          "sha256": "a08f59e01794c27c2073098b9915d44b6b94b5a015331809d9bb3ae39631869d"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 25,
+        "role": "owned_entry",
+        "expected": {
+          "blob_sha": "244c6a5c162182165c2f5e2ad9b98ce42a173e88",
+          "bytes": 10139,
+          "sha256": "cf85796f77e69702eb0ca5521034a6563607fc932c9399406c0f1fb4146b8257"
+        },
+        "actual": {
+          "blob_sha": "244c6a5c162182165c2f5e2ad9b98ce42a173e88",
+          "bytes": 10139,
+          "sha256": "cf85796f77e69702eb0ca5521034a6563607fc932c9399406c0f1fb4146b8257"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 26,
+        "role": "final_map",
+        "expected": {
+          "blob_sha": "460da0da1e49ac3595041173616eeac86b6a0dab",
+          "bytes": 50576,
+          "sha256": "7d10700fe46907a8bfc0db89a9fc9b409d4e9f6f9a1b403f2239e43bf2f72d32"
+        },
+        "actual": {
+          "blob_sha": "460da0da1e49ac3595041173616eeac86b6a0dab",
+          "bytes": 50576,
+          "sha256": "7d10700fe46907a8bfc0db89a9fc9b409d4e9f6f9a1b403f2239e43bf2f72d32"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 27,
+        "role": "final_inputs",
+        "expected": {
+          "blob_sha": "7963f225a3760d3a37d1b9ccada6448374fd1e94",
+          "bytes": 213937,
+          "sha256": "2a7c37a9a07bfc490f7f9655056382ec3d7a308a4a8b96f2c32480e86934d316"
+        },
+        "actual": {
+          "blob_sha": "7963f225a3760d3a37d1b9ccada6448374fd1e94",
+          "bytes": 213937,
+          "sha256": "2a7c37a9a07bfc490f7f9655056382ec3d7a308a4a8b96f2c32480e86934d316"
+        },
+        "complete": true
+      },
+      {
+        "ordinal": 28,
+        "role": "reconstruction_result",
+        "expected": {
+          "blob_sha": "11736a8e541f48e2c78fc4065ebfbc2e322944a0",
+          "bytes": 418602,
+          "sha256": "afa18494d4b3457c5b022b446b19a280ae250f696998b8ba62a35a30c602e338"
+        },
+        "actual": {
+          "blob_sha": "11736a8e541f48e2c78fc4065ebfbc2e322944a0",
+          "bytes": 418602,
+          "sha256": "afa18494d4b3457c5b022b446b19a280ae250f696998b8ba62a35a30c602e338"
+        },
+        "complete": true
+      }
+    ],
+    "complete_checks": [
+      {
+        "ordinal": 0,
+        "label": "exact finite interface input",
+        "passed": true
+      },
+      {
+        "ordinal": 1,
+        "label": "unique complete source role source_interface",
+        "passed": true
+      },
+      {
+        "ordinal": 2,
+        "label": "whole source identity source_interface",
+        "passed": true
+      },
+      {
+        "ordinal": 3,
+        "label": "unique complete source role reconstruction",
+        "passed": true
+      },
+      {
+        "ordinal": 4,
+        "label": "whole source identity reconstruction",
+        "passed": true
+      },
+      {
+        "ordinal": 5,
+        "label": "unique complete source role helper",
+        "passed": true
+      },
+      {
+        "ordinal": 6,
+        "label": "whole source identity helper",
+        "passed": true
+      },
+      {
+        "ordinal": 7,
+        "label": "unique complete source role source",
+        "passed": true
+      },
+      {
+        "ordinal": 8,
+        "label": "whole source identity source",
+        "passed": true
+      },
+      {
+        "ordinal": 9,
+        "label": "unique complete source role source_before",
+        "passed": true
+      },
+      {
+        "ordinal": 10,
+        "label": "whole source identity source_before",
+        "passed": true
+      },
+      {
+        "ordinal": 11,
+        "label": "unique complete source role source_contract",
+        "passed": true
+      },
+      {
+        "ordinal": 12,
+        "label": "whole source identity source_contract",
+        "passed": true
+      },
+      {
+        "ordinal": 13,
+        "label": "unique complete source role source_contract_before",
+        "passed": true
+      },
+      {
+        "ordinal": 14,
+        "label": "whole source identity source_contract_before",
+        "passed": true
+      },
+      {
+        "ordinal": 15,
+        "label": "unique complete source role native_contract",
+        "passed": true
+      },
+      {
+        "ordinal": 16,
+        "label": "whole source identity native_contract",
+        "passed": true
+      },
+      {
+        "ordinal": 17,
+        "label": "unique complete source role native_contract_before",
+        "passed": true
+      },
+      {
+        "ordinal": 18,
+        "label": "whole source identity native_contract_before",
+        "passed": true
+      },
+      {
+        "ordinal": 19,
+        "label": "unique complete source role consumer",
+        "passed": true
+      },
+      {
+        "ordinal": 20,
+        "label": "whole source identity consumer",
+        "passed": true
+      },
+      {
+        "ordinal": 21,
+        "label": "unique complete source role consumer_before",
+        "passed": true
+      },
+      {
+        "ordinal": 22,
+        "label": "whole source identity consumer_before",
+        "passed": true
+      },
+      {
+        "ordinal": 23,
+        "label": "unique complete source role typed_before",
+        "passed": true
+      },
+      {
+        "ordinal": 24,
+        "label": "whole source identity typed_before",
+        "passed": true
+      },
+      {
+        "ordinal": 25,
+        "label": "unique complete source role typed_after",
+        "passed": true
+      },
+      {
+        "ordinal": 26,
+        "label": "whole source identity typed_after",
+        "passed": true
+      },
+      {
+        "ordinal": 27,
+        "label": "unique complete source role typed_inverse",
+        "passed": true
+      },
+      {
+        "ordinal": 28,
+        "label": "whole source identity typed_inverse",
+        "passed": true
+      },
+      {
+        "ordinal": 29,
+        "label": "unique complete source role prepare",
+        "passed": true
+      },
+      {
+        "ordinal": 30,
+        "label": "whole source identity prepare",
+        "passed": true
+      },
+      {
+        "ordinal": 31,
+        "label": "unique complete source role build",
+        "passed": true
+      },
+      {
+        "ordinal": 32,
+        "label": "whole source identity build",
+        "passed": true
+      },
+      {
+        "ordinal": 33,
+        "label": "unique complete source role common",
+        "passed": true
+      },
+      {
+        "ordinal": 34,
+        "label": "whole source identity common",
+        "passed": true
+      },
+      {
+        "ordinal": 35,
+        "label": "unique complete source role builder",
+        "passed": true
+      },
+      {
+        "ordinal": 36,
+        "label": "whole source identity builder",
+        "passed": true
+      },
+      {
+        "ordinal": 37,
+        "label": "unique complete source role portable",
+        "passed": true
+      },
+      {
+        "ordinal": 38,
+        "label": "whole source identity portable",
+        "passed": true
+      },
+      {
+        "ordinal": 39,
+        "label": "unique complete source role parent_checker",
+        "passed": true
+      },
+      {
+        "ordinal": 40,
+        "label": "whole source identity parent_checker",
+        "passed": true
+      },
+      {
+        "ordinal": 41,
+        "label": "unique complete source role parent_contract",
+        "passed": true
+      },
+      {
+        "ordinal": 42,
+        "label": "whole source identity parent_contract",
+        "passed": true
+      },
+      {
+        "ordinal": 43,
+        "label": "unique complete source role probe_composer",
+        "passed": true
+      },
+      {
+        "ordinal": 44,
+        "label": "whole source identity probe_composer",
+        "passed": true
+      },
+      {
+        "ordinal": 45,
+        "label": "unique complete source role structure",
+        "passed": true
+      },
+      {
+        "ordinal": 46,
+        "label": "whole source identity structure",
+        "passed": true
+      },
+      {
+        "ordinal": 47,
+        "label": "unique complete source role ssa",
+        "passed": true
+      },
+      {
+        "ordinal": 48,
+        "label": "whole source identity ssa",
+        "passed": true
+      },
+      {
+        "ordinal": 49,
+        "label": "unique complete source role native_gate",
+        "passed": true
+      },
+      {
+        "ordinal": 50,
+        "label": "whole source identity native_gate",
+        "passed": true
+      },
+      {
+        "ordinal": 51,
+        "label": "unique complete source role owned_entry",
+        "passed": true
+      },
+      {
+        "ordinal": 52,
+        "label": "whole source identity owned_entry",
+        "passed": true
+      },
+      {
+        "ordinal": 53,
+        "label": "unique complete source role final_map",
+        "passed": true
+      },
+      {
+        "ordinal": 54,
+        "label": "whole source identity final_map",
+        "passed": true
+      },
+      {
+        "ordinal": 55,
+        "label": "unique complete source role final_inputs",
+        "passed": true
+      },
+      {
+        "ordinal": 56,
+        "label": "whole source identity final_inputs",
+        "passed": true
+      },
+      {
+        "ordinal": 57,
+        "label": "unique complete source role reconstruction_result",
+        "passed": true
+      },
+      {
+        "ordinal": 58,
+        "label": "whole source identity reconstruction_result",
+        "passed": true
+      },
+      {
+        "ordinal": 59,
+        "label": "literal exists CONTRACT",
+        "passed": true
+      },
+      {
+        "ordinal": 60,
+        "label": "literal exists SOURCE",
+        "passed": true
+      },
+      {
+        "ordinal": 61,
+        "label": "actual source constants bind final descriptor and full3963 source",
+        "passed": true
+      },
+      {
+        "ordinal": 62,
+        "label": "literal exists COMMON",
+        "passed": true
+      },
+      {
+        "ordinal": 63,
+        "label": "consumer fixed constant COMMON",
+        "passed": true
+      },
+      {
+        "ordinal": 64,
+        "label": "literal exists NATIVE_CONTRACT",
+        "passed": true
+      },
+      {
+        "ordinal": 65,
+        "label": "consumer fixed constant NATIVE_CONTRACT",
+        "passed": true
+      },
+      {
+        "ordinal": 66,
+        "label": "literal exists SOURCE_CONTRACT",
+        "passed": true
+      },
+      {
+        "ordinal": 67,
+        "label": "consumer fixed constant SOURCE_CONTRACT",
+        "passed": true
+      },
+      {
+        "ordinal": 68,
+        "label": "literal exists SOURCE_CHECKER",
+        "passed": true
+      },
+      {
+        "ordinal": 69,
+        "label": "consumer fixed constant SOURCE_CHECKER",
+        "passed": true
+      },
+      {
+        "ordinal": 70,
+        "label": "native source descriptor final source/checker",
+        "passed": true
+      },
+      {
+        "ordinal": 71,
+        "label": "final exact map closes all current consumer pins",
+        "passed": true
+      },
+      {
+        "ordinal": 72,
+        "label": "whole native dependency common.py",
+        "passed": true
+      },
+      {
+        "ordinal": 73,
+        "label": "whole native dependency prepare.py",
+        "passed": true
+      },
+      {
+        "ordinal": 74,
+        "label": "whole native dependency build.py",
+        "passed": true
+      },
+      {
+        "ordinal": 75,
+        "label": "whole native dependency portable.py",
+        "passed": true
+      },
+      {
+        "ordinal": 76,
+        "label": "whole native dependency native_gate.py",
+        "passed": true
+      },
+      {
+        "ordinal": 77,
+        "label": "whole native dependency owned_entry.py",
+        "passed": true
+      },
+      {
+        "ordinal": 78,
+        "label": "unchanged complete Root v2 storage inputs",
+        "passed": true
+      },
+      {
+        "ordinal": 79,
+        "label": "source and native qualification stay disabled",
+        "passed": true
+      },
+      {
+        "ordinal": 80,
+        "label": "new complete strategy retains original hard limits",
+        "passed": true
+      },
+      {
+        "ordinal": 81,
+        "label": "one exact old/current typed-call guard",
+        "passed": true
+      },
+      {
+        "ordinal": 82,
+        "label": "complete typed ABI/provider/DAG helper single-line forward and inverse",
+        "passed": true
+      },
+      {
+        "ordinal": 83,
+        "label": "complete fixed author inverse matches actual helper bodies",
+        "passed": true
+      },
+      {
+        "ordinal": 84,
+        "label": "exact full literal edit coordinate",
+        "passed": true
+      },
+      {
+        "ordinal": 85,
+        "label": "new3991 and parent3988 namespaces have distinct exact pins",
+        "passed": true
+      },
+      {
+        "ordinal": 86,
+        "label": "complete source descriptor only two typed-helper fingerprint fields",
+        "passed": true
+      },
+      {
+        "ordinal": 87,
+        "label": "whole source checker only its final contract hash changes",
+        "passed": true
+      },
+      {
+        "ordinal": 88,
+        "label": "native descriptor only complete source/checker identity fields",
+        "passed": true
+      },
+      {
+        "ordinal": 89,
+        "label": "entire consumer source only three bound hashes change",
+        "passed": true
+      },
+      {
+        "ordinal": 90,
+        "label": "complete strict loader helper occurs unchanged once",
+        "passed": true
+      },
+      {
+        "ordinal": 91,
+        "label": "actual source reader plan-before-units order: pm = decode(bind(C[\"complete_plan_manifest\"]))",
+        "passed": true
+      },
+      {
+        "ordinal": 92,
+        "label": "actual source reader plan-before-units order: plan_raw = read_saved_parts(pm,C[\"complete_plan_identity\"],7,",
+        "passed": true
+      },
+      {
+        "ordinal": 93,
+        "label": "actual source reader plan-before-units order: plan = decode(plan_raw)",
+        "passed": true
+      },
+      {
+        "ordinal": 94,
+        "label": "actual source reader plan-before-units order: aggregate, reconstruction = reconstruct_current_aggregate(C,plan,builder,bind)",
+        "passed": true
+      },
+      {
+        "ordinal": 95,
+        "label": "actual source reader plan-before-units order: builder.check_sources",
+        "passed": true
+      },
+      {
+        "ordinal": 96,
+        "label": "actual preparation complete-source-before-materialization order: checker.run(checked)",
+        "passed": true
+      },
+      {
+        "ordinal": 97,
+        "label": "actual preparation complete-source-before-materialization order: checker.validate_two_layer_source_report(report,source)",
+        "passed": true
+      },
+      {
+        "ordinal": 98,
+        "label": "actual preparation complete-source-before-materialization order: plan_raw = checker.read_saved_parts(plan_manifest,source[\"complete_plan_identity\"],7,",
+        "passed": true
+      },
+      {
+        "ordinal": 99,
+        "label": "actual preparation complete-source-before-materialization order: plan = C.decode(plan_raw)",
+        "passed": true
+      },
+      {
+        "ordinal": 100,
+        "label": "actual preparation complete-source-before-materialization order: aggregate, reconstruction = checker.reconstruct_current_aggregate(source,plan,B,source_bind)",
+        "passed": true
+      },
+      {
+        "ordinal": 101,
+        "label": "actual preparation complete-source-before-materialization order: C.write_bytes(output / \"runtime.hepta\", aggregate)",
+        "passed": true
+      },
+      {
+        "ordinal": 102,
+        "label": "actual preparation complete-source-before-materialization order: B.check_sources",
+        "passed": true
+      },
+      {
+        "ordinal": 103,
+        "label": "complete Python parser APIs identical signature",
+        "passed": true
+      },
+      {
+        "ordinal": 104,
+        "label": "complete Python parser APIs identical parse_source",
+        "passed": true
+      },
+      {
+        "ordinal": 105,
+        "label": "complete Python parser APIs identical check_sources",
+        "passed": true
+      },
+      {
+        "ordinal": 106,
+        "label": "full plan-byte failure predicates: manifest[\"logical_aggregate_blob_created\"] is False",
+        "passed": true
+      },
+      {
+        "ordinal": 107,
+        "label": "full plan-byte failure predicates: manifest[\"logical_aggregate_GET_permitted\"] is False",
+        "passed": true
+      },
+      {
+        "ordinal": 108,
+        "label": "full plan-byte failure predicates: len(parts) == count",
+        "passed": true
+      },
+      {
+        "ordinal": 109,
+        "label": "full plan-byte failure predicates: pin[\"ordinal\"] == ordinal",
+        "passed": true
+      },
+      {
+        "ordinal": 110,
+        "label": "full plan-byte failure predicates: pin[\"start\"] == offset",
+        "passed": true
+      },
+      {
+        "ordinal": 111,
+        "label": "full plan-byte failure predicates: 0 < len(raw) <= 675000",
+        "passed": true
+      },
+      {
+        "ordinal": 112,
+        "label": "full plan-byte failure predicates: raw.decode(\"utf-8\").encode(\"utf-8\") == raw",
+        "passed": true
+      },
+      {
+        "ordinal": 113,
+        "label": "full plan-byte failure predicates: full_identity(joined) == manifest[\"whole\"]",
+        "passed": true
+      },
+      {
+        "ordinal": 114,
+        "label": "whole fixed non-external body reconstruction: \"aggregate_parts\" not in C",
+        "passed": true
+      },
+      {
+        "ordinal": 115,
+        "label": "whole fixed non-external body reconstruction: descriptor == C[\"complete_aggregate_reconstruction_descriptor\"]",
+        "passed": true
+      },
+      {
+        "ordinal": 116,
+        "label": "whole fixed non-external body reconstruction: for pin in C[\"complete_units\"]:",
+        "passed": true
+      },
+      {
+        "ordinal": 117,
+        "label": "whole fixed non-external body reconstruction: parsed = builder.parse_source(raw, unit=True)",
+        "passed": true
+      },
+      {
+        "ordinal": 118,
+        "label": "whole fixed non-external body reconstruction: if pin[\"name\"] in builder.SUPPORT:",
+        "passed": true
+      },
+      {
+        "ordinal": 119,
+        "label": "whole fixed non-external body reconstruction: builder.sha(raw) == builder.SUPPORT[pin[\"name\"]]",
+        "passed": true
+      },
+      {
+        "ordinal": 120,
+        "label": "whole fixed non-external body reconstruction: for name, body in parsed[\"definitions\"].items():",
+        "passed": true
+      },
+      {
+        "ordinal": 121,
+        "label": "whole fixed non-external body reconstruction: set(order) == set(bodies)",
+        "passed": true
+      },
+      {
+        "ordinal": 122,
+        "label": "whole fixed non-external body reconstruction: b\"\".join(bodies[name] for name in order)",
+        "passed": true
+      },
+      {
+        "ordinal": 123,
+        "label": "whole fixed non-external body reconstruction: full_identity(aggregate) == C[\"complete_source_identity\"]",
+        "passed": true
+      },
+      {
+        "ordinal": 124,
+        "label": "no alternative current storage fallback or caught reconstruction failure",
+        "passed": true
+      },
+      {
+        "ordinal": 125,
+        "label": "complete original ABI SSA DFS two-layer inverse and Owner gates on actual current path: structural.check_function(name, body)",
+        "passed": true
+      },
+      {
+        "ordinal": 126,
+        "label": "complete original ABI SSA DFS two-layer inverse and Owner gates on actual current path: highest = slots.highest_slot(body)",
+        "passed": true
+      },
+      {
+        "ordinal": 127,
+        "label": "complete original ABI SSA DFS two-layer inverse and Owner gates on actual current path: need(highest <= 2047",
+        "passed": true
+      },
+      {
+        "ordinal": 128,
+        "label": "complete original ABI SSA DFS two-layer inverse and Owner gates on actual current path: call_rows = typed_calls.scoped_calls(modules)",
+        "passed": true
+      },
+      {
+        "ordinal": 129,
+        "label": "complete original ABI SSA DFS two-layer inverse and Owner gates on actual current path: len(structure_rows) == len(call_rows) == 3991",
+        "passed": true
+      },
+      {
+        "ordinal": 130,
+        "label": "complete original ABI SSA DFS two-layer inverse and Owner gates on actual current path: sum(row[\"calls\"] for row in call_rows) == 44529",
+        "passed": true
+      },
+      {
+        "ordinal": 131,
+        "label": "complete original ABI SSA DFS two-layer inverse and Owner gates on actual current path: ordered == plan[\"whole_current_topological_function_order\"]",
+        "passed": true
+      },
+      {
+        "ordinal": 132,
+        "label": "complete original ABI SSA DFS two-layer inverse and Owner gates on actual current path: whole original unit inverse including every import and export",
+        "passed": true
+      },
+      {
+        "ordinal": 133,
+        "label": "complete original ABI SSA DFS two-layer inverse and Owner gates on actual current path: report[\"complete_immediate_component_inverse\"] = component_inverse(",
+        "passed": true
+      },
+      {
+        "ordinal": 134,
+        "label": "complete original ABI SSA DFS two-layer inverse and Owner gates on actual current path: report[\"complete_parent3960_source\"] = execute_original_parent_source(",
+        "passed": true
+      },
+      {
+        "ordinal": 135,
+        "label": "complete original ABI SSA DFS two-layer inverse and Owner gates on actual current path: actual_graph = Q.check_global(builder,records,adapter,packing,32768)",
+        "passed": true
+      },
+      {
+        "ordinal": 136,
+        "label": "complete original ABI SSA DFS two-layer inverse and Owner gates on actual current path: Q.check_inverse(joint,joint_inverse,adapter)",
+        "passed": true
+      },
+      {
+        "ordinal": 137,
+        "label": "complete original ABI SSA DFS two-layer inverse and Owner gates on actual current path: joint_graph = Q.check_global(builder,variant,adapter,packing,32768)",
+        "passed": true
+      },
+      {
+        "ordinal": 138,
+        "label": "complete original ABI SSA DFS two-layer inverse and Owner gates on actual current path: validate_two_layer_source_report(report,C)",
+        "passed": true
+      },
+      {
+        "ordinal": 139,
+        "label": "unchanged parent checker actually called with full input custody: original = source_module(C[\"immediate_parent_checker\"]",
+        "passed": true
+      },
+      {
+        "ordinal": 140,
+        "label": "unchanged parent checker actually called with full input custody: original.validate_contract(parent)",
+        "passed": true
+      },
+      {
+        "ordinal": 141,
+        "label": "unchanged parent checker actually called with full input custody: original.run(directory)",
+        "passed": true
+      },
+      {
+        "ordinal": 142,
+        "label": "unchanged parent checker actually called with full input custody: validate_parent_source_report(report,parent[\"source\"])",
+        "passed": true
+      },
+      {
+        "ordinal": 143,
+        "label": "unchanged parent checker actually called with full input custody: for name,row in report[\"complete_inputs\"].items():",
+        "passed": true
+      },
+      {
+        "ordinal": 144,
+        "label": "unchanged parent checker actually called with full input custody: row[\"physical\"]",
+        "passed": true
+      },
+      {
+        "ordinal": 145,
+        "label": "full original3960 checker and descriptor remain exact",
+        "passed": true
+      },
+      {
+        "ordinal": 146,
+        "label": "native retains exact inverse-layer source immediate_parent_checker",
+        "passed": true
+      },
+      {
+        "ordinal": 147,
+        "label": "native retains exact inverse-layer source immediate_parent_contract",
+        "passed": true
+      },
+      {
+        "ordinal": 148,
+        "label": "native retains exact inverse-layer source ancestor_model",
+        "passed": true
+      },
+      {
+        "ordinal": 149,
+        "label": "native retains exact inverse-layer source ancestor_plan_manifest",
+        "passed": true
+      },
+      {
+        "ordinal": 150,
+        "label": "real callable dependency structure",
+        "passed": true
+      },
+      {
+        "ordinal": 151,
+        "label": "real callable dependency SSA",
+        "passed": true
+      },
+      {
+        "ordinal": 152,
+        "label": "real callable dependency typed_calls",
+        "passed": true
+      },
+      {
+        "ordinal": 153,
+        "label": "real callable dependency probe_composer",
+        "passed": true
+      },
+      {
+        "ordinal": 154,
+        "label": "complete two-layer result remains required and unqualified: proof[\"exact_edits\"] == 48",
+        "passed": true
+      },
+      {
+        "ordinal": 155,
+        "label": "complete two-layer result remains required and unqualified: proof[\"unchanged_original_functions\"] == 3954",
+        "passed": true
+      },
+      {
+        "ordinal": 156,
+        "label": "complete two-layer result remains required and unqualified: proof[\"replaced_original_functions\"] == 6",
+        "passed": true
+      },
+      {
+        "ordinal": 157,
+        "label": "complete two-layer result remains required and unqualified: proof[\"new_functions\"] == 3",
+        "passed": true
+      },
+      {
+        "ordinal": 158,
+        "label": "complete two-layer result remains required and unqualified: validate_parent_source_report(ancestor[\"complete_report\"], C[\"parent_source\"])",
+        "passed": true
+      },
+      {
+        "ordinal": 159,
+        "label": "complete two-layer result remains required and unqualified: identity(encode(ancestor[\"complete_report\"])) == ancestor[\"complete_report_identity\"]",
+        "passed": true
+      },
+      {
+        "ordinal": 160,
+        "label": "complete two-layer result remains required and unqualified: value[\"actual_native_qualification\"] == \"HOLD\"",
+        "passed": true
+      },
+      {
+        "ordinal": 161,
+        "label": "all8 corrected current descriptor controls agree",
+        "passed": true
+      },
+      {
+        "ordinal": 162,
+        "label": "control8 mutates an existing exact reconstruction identity",
+        "passed": true
+      },
+      {
+        "ordinal": 163,
+        "label": "native source admission expects the same corrected8 controls",
+        "passed": true
+      },
+      {
+        "ordinal": 164,
+        "label": "original3960 descriptor8 remain unchanged and separately checked",
+        "passed": true
+      },
+      {
+        "ordinal": 165,
+        "label": "own actual SOURCE qualification required before dynamic report reads: spec[\"native_execution_enabled\"] is True",
+        "passed": true
+      },
+      {
+        "ordinal": 166,
+        "label": "own actual SOURCE qualification required before dynamic report reads: q = spec[\"actual_source_qualification\"]",
+        "passed": true
+      },
+      {
+        "ordinal": 167,
+        "label": "own actual SOURCE qualification required before dynamic report reads: heptatorch.unified3963.actual-source-qualification.v1",
+        "passed": true
+      },
+      {
+        "ordinal": 168,
+        "label": "own actual SOURCE qualification required before dynamic report reads: inputs.bind(",
+        "passed": true
+      },
+      {
+        "ordinal": 169,
+        "label": "complete SOURCE/preparation/inverse association before native build: source_checker.validate_two_layer_source_report(value,source_contract)",
+        "passed": true
+      },
+      {
+        "ordinal": 170,
+        "label": "complete SOURCE/preparation/inverse association before native build: prior[field] == current[field]",
+        "passed": true
+      },
+      {
+        "ordinal": 171,
+        "label": "complete SOURCE/preparation/inverse association before native build: \"complete_structure_and_SSA\"",
+        "passed": true
+      },
+      {
+        "ordinal": 172,
+        "label": "complete SOURCE/preparation/inverse association before native build: \"complete_typed_calls\"",
+        "passed": true
+      },
+      {
+        "ordinal": 173,
+        "label": "complete SOURCE/preparation/inverse association before native build: \"complete_original_DFS\"",
+        "passed": true
+      },
+      {
+        "ordinal": 174,
+        "label": "complete SOURCE/preparation/inverse association before native build: \"complete_current_source_reconstruction\"",
+        "passed": true
+      },
+      {
+        "ordinal": 175,
+        "label": "complete SOURCE/preparation/inverse association before native build: set(a) == set(b)",
+        "passed": true
+      },
+      {
+        "ordinal": 176,
+        "label": "complete SOURCE/preparation/inverse association before native build: every whole ancestor input matches across independent SOURCE executions",
+        "passed": true
+      },
+      {
+        "ordinal": 177,
+        "label": "complete SOURCE/preparation/inverse association before native build: prepared[\"both_source_inverse_layers_completed\"] is True",
+        "passed": true
+      },
+      {
+        "ordinal": 178,
+        "label": "complete SOURCE/preparation/inverse association before native build: current[\"complete_current_source_reconstruction\"]",
+        "passed": true
+      },
+      {
+        "ordinal": 179,
+        "label": "complete SOURCE/preparation/inverse association before native build: for rows, total, external in ((facts,44529,31933),(joint,44537,31940))",
+        "passed": true
+      },
+      {
+        "ordinal": 180,
+        "label": "complete SOURCE/preparation/inverse association before native build: rows[\"actual_objects_created\"] == 0 and rows[\"actual_image\"] is None",
+        "passed": true
+      },
+      {
+        "ordinal": 181,
+        "label": "materialized main/probe full source graph and two-layer evidence: Q.check_global(B, records, C, spec[\"packing_limits\"], 32768)",
+        "passed": true
+      },
+      {
+        "ordinal": 182,
+        "label": "materialized main/probe full source graph and two-layer evidence: Q.check_inverse(joint, ledger, C)",
+        "passed": true
+      },
+      {
+        "ordinal": 183,
+        "label": "materialized main/probe full source graph and two-layer evidence: C.identity(joint) == spec[\"owners_probe\"]",
+        "passed": true
+      },
+      {
+        "ordinal": 184,
+        "label": "materialized main/probe full source graph and two-layer evidence: Q.check_global(B, variant, C, spec[\"packing_limits\"], 32768)",
+        "passed": true
+      },
+      {
+        "ordinal": 185,
+        "label": "materialized main/probe full source graph and two-layer evidence: both_source_inverse_layers_completed=True",
+        "passed": true
+      },
+      {
+        "ordinal": 186,
+        "label": "Owner probe uses whole two-field identity interface",
+        "passed": true
+      },
+      {
+        "ordinal": 187,
+        "label": "future two-cold ELF stack and distinct Owner probe unchanged: for side in (\"a\", \"b\")",
+        "passed": true
+      },
+      {
+        "ordinal": 188,
+        "label": "future two-cold ELF stack and distinct Owner probe unchanged: relocations == 31940 < 32768",
+        "passed": true
+      },
+      {
+        "ordinal": 189,
+        "label": "future two-cold ELF stack and distinct Owner probe unchanged: budget[\"maximum_path_bytes\"] <= 8384512",
+        "passed": true
+      },
+      {
+        "ordinal": 190,
+        "label": "future two-cold ELF stack and distinct Owner probe unchanged: budget[\"required_stack_bytes\"] <= 8388608",
+        "passed": true
+      },
+      {
+        "ordinal": 191,
+        "label": "future two-cold ELF stack and distinct Owner probe unchanged: budget[\"reserved_helper_and_startup_bytes\"] == 4096",
+        "passed": true
+      },
+      {
+        "ordinal": 192,
+        "label": "future two-cold ELF stack and distinct Owner probe unchanged: actual_cold_processes=130",
+        "passed": true
+      },
+      {
+        "ordinal": 193,
+        "label": "future two-cold ELF stack and distinct Owner probe unchanged: [compile_row, link_row]",
+        "passed": true
+      },
+      {
+        "ordinal": 194,
+        "label": "complete same-image future native gate: spec[\"native_execution_enabled\"] is True",
+        "passed": true
+      },
+      {
+        "ordinal": 195,
+        "label": "complete same-image future native gate: phase(\"build\"",
+        "passed": true
+      },
+      {
+        "ordinal": 196,
+        "label": "complete same-image future native gate: for side in (\"a\", \"b\")",
+        "passed": true
+      },
+      {
+        "ordinal": 197,
+        "label": "complete same-image future native gate: phase(\"owned-entry\"",
+        "passed": true
+      },
+      {
+        "ordinal": 198,
+        "label": "complete same-image future native gate: phase(\"reference\"",
+        "passed": true
+      },
+      {
+        "ordinal": 199,
+        "label": "complete same-image future native gate: actual_two_cold_processes=130",
+        "passed": true
+      },
+      {
+        "ordinal": 200,
+        "label": "complete same-image future native gate: actual_probe_preparation_processes=2",
+        "passed": true
+      },
+      {
+        "ordinal": 201,
+        "label": "complete same-image future native gate: actual_application_sessions=110",
+        "passed": true
+      },
+      {
+        "ordinal": 202,
+        "label": "complete same-image future native gate: actual_owned_entry_processes=17",
+        "passed": true
+      },
+      {
+        "ordinal": 203,
+        "label": "original finite native/Owner/reference populations remain exact",
+        "passed": true
+      },
+      {
+        "ordinal": 204,
+        "label": "whole declared SOURCE input census current_source_report",
+        "passed": true
+      },
+      {
+        "ordinal": 205,
+        "label": "no logical aggregate/plan GET declared current_source_report",
+        "passed": true
+      },
+      {
+        "ordinal": 206,
+        "label": "no current20-part fallback declared current_source_report",
+        "passed": true
+      },
+      {
+        "ordinal": 207,
+        "label": "whole declared SOURCE input census unchanged_parent3960_source_report",
+        "passed": true
+      },
+      {
+        "ordinal": 208,
+        "label": "no logical aggregate/plan GET declared unchanged_parent3960_source_report",
+        "passed": true
+      },
+      {
+        "ordinal": 209,
+        "label": "no current20-part fallback declared unchanged_parent3960_source_report",
+        "passed": true
+      },
+      {
+        "ordinal": 210,
+        "label": "whole declared SOURCE input census consumer_source_report",
+        "passed": true
+      },
+      {
+        "ordinal": 211,
+        "label": "no logical aggregate/plan GET declared consumer_source_report",
+        "passed": true
+      },
+      {
+        "ordinal": 212,
+        "label": "no current20-part fallback declared consumer_source_report",
+        "passed": true
+      },
+      {
+        "ordinal": 213,
+        "label": "whole declared SOURCE input census complete_checkout_closure",
+        "passed": true
+      },
+      {
+        "ordinal": 214,
+        "label": "no logical aggregate/plan GET declared complete_checkout_closure",
+        "passed": true
+      },
+      {
+        "ordinal": 215,
+        "label": "no current20-part fallback declared complete_checkout_closure",
+        "passed": true
+      },
+      {
+        "ordinal": 216,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/rng03.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 217,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_00.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 218,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_01.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 219,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_02.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 220,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_03.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 221,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_04.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 222,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_05.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 223,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_06.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 224,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_07.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 225,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_08.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 226,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_09.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 227,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_10.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 228,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_11.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 229,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_12.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 230,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_13.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 231,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_14.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 232,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_15.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 233,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_16.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 234,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_17.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 235,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_18.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 236,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_61.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 237,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_19.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 238,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_20.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 239,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_21.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 240,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_22.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 241,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_23.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 242,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_24.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 243,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_25.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 244,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_26.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 245,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_27.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 246,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_28.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 247,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_29.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 248,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_30.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 249,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_31.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 250,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_32.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 251,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_33.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 252,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_34.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 253,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_35.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 254,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_36.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 255,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_37.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 256,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_38.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 257,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_39.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 258,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_40.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 259,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_41.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 260,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_42.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 261,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_43.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 262,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_44.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 263,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_45.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 264,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_46.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 265,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_47.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 266,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_48.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 267,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_49.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 268,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_50.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 269,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_51.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 270,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_52.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 271,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_53.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 272,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_54.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 273,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_55.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 274,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_56.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 275,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_57.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 276,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_58.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 277,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_59.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 278,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/main_callforward_3908_v1_60.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 279,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/units/owners.hepta",
+        "passed": true
+      },
+      {
+        "ordinal": 280,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/complete-plan.json.parts/part-00000.utf8",
+        "passed": true
+      },
+      {
+        "ordinal": 281,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/complete-plan.json.parts/part-00001.utf8",
+        "passed": true
+      },
+      {
+        "ordinal": 282,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/complete-plan.json.parts/part-00002.utf8",
+        "passed": true
+      },
+      {
+        "ordinal": 283,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/complete-plan.json.parts/part-00003.utf8",
+        "passed": true
+      },
+      {
+        "ordinal": 284,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/complete-plan.json.parts/part-00004.utf8",
+        "passed": true
+      },
+      {
+        "ordinal": 285,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/complete-plan.json.parts/part-00005.utf8",
+        "passed": true
+      },
+      {
+        "ordinal": 286,
+        "label": "exact physical source/plan input tools/current_runtime/main3908_unified_f64_cumsum_v1/complete-plan.json.parts/part-00006.utf8",
+        "passed": true
+      },
+      {
+        "ordinal": 287,
+        "label": "final current input typed_after",
+        "passed": true
+      },
+      {
+        "ordinal": 288,
+        "label": "final current input source",
+        "passed": true
+      },
+      {
+        "ordinal": 289,
+        "label": "final current input source_contract",
+        "passed": true
+      },
+      {
+        "ordinal": 290,
+        "label": "original parent input remains old3988 helper",
+        "passed": true
+      },
+      {
+        "ordinal": 291,
+        "label": "complete checkout keeps distinct new and parent helpers",
+        "passed": true
+      },
+      {
+        "ordinal": 292,
+        "label": "complete stored independent full64 reconstruction matches final unchanged Root inputs",
+        "passed": true
+      },
+      {
+        "ordinal": 293,
+        "label": "reconstruction is explicitly SOURCE only",
+        "passed": true
+      }
+    ],
+    "checks": 294,
+    "scope": {
+      "actual_CPython": false,
+      "actual_compiler": false,
+      "actual_native": false,
+      "actual_Torch": false,
+      "refs_written": false,
+      "old_full_graph_SSA_math_suites_rerun": false,
+      "original_Python_functions_executed": false,
+      "method": "Complete immutable source/API/manual call-chain review, whole-file inverse and identity checks, plus separately saved full64 physical-source reconstruction. Static text assertions bind findings to complete functions and are not CPython execution.",
+      "confirmed_current_scope_blockers_remaining": 0
+    }
+  },
+  "complete_original_raw_identity": {
+    "blob_sha": "744d65b6afe45544160a0dfc8adb29d2d0912ee3",
+    "bytes": 123816,
+    "sha256": "735bc27eda89869b6339c49136d10362079978a446f046f543319372f4b0dca2"
+  },
+  "complete_read_roster": [
+    {
+      "ordinal": 0,
+      "label": "program",
+      "expected": {
+        "blob_sha": "ad6aa656e35cc69a7cdddd8ae4db5fbb49cb1b13",
+        "bytes": 17812,
+        "sha256": "92c5a892ebecdb097d4a7a54ea5c6cb21d146fec85ca4623e5f908a32dc3aafd"
+      },
+      "actual": {
+        "blob_sha": "ad6aa656e35cc69a7cdddd8ae4db5fbb49cb1b13",
+        "bytes": 17812,
+        "sha256": "92c5a892ebecdb097d4a7a54ea5c6cb21d146fec85ca4623e5f908a32dc3aafd"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 1,
+      "label": "fixed-input",
+      "expected": {
+        "blob_sha": "51a260b1ab7d2243f93fed2dd38037a4d9b2f7b1",
+        "bytes": 7789,
+        "sha256": "959228dbf9603bb1e3439413907fd92ff74f2ee2222862779e82155dbb52deca"
+      },
+      "actual": {
+        "blob_sha": "51a260b1ab7d2243f93fed2dd38037a4d9b2f7b1",
+        "bytes": 7789,
+        "sha256": "959228dbf9603bb1e3439413907fd92ff74f2ee2222862779e82155dbb52deca"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 2,
+      "label": "source/source_interface",
+      "expected": {
+        "blob_sha": "5a62d9bab5d17877df55856d06c216752b14e7bb",
+        "bytes": 77537,
+        "sha256": "a75082f3e5ba35c6467e768f4dfc99482c2bb5d00a22ec254ef6bf93b87d1229"
+      },
+      "actual": {
+        "blob_sha": "5a62d9bab5d17877df55856d06c216752b14e7bb",
+        "bytes": 77537,
+        "sha256": "a75082f3e5ba35c6467e768f4dfc99482c2bb5d00a22ec254ef6bf93b87d1229"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 3,
+      "label": "source/reconstruction",
+      "expected": {
+        "blob_sha": "263b638d58e6355601541600ca39969a9a9491cb",
+        "bytes": 23998,
+        "sha256": "add50206956b90ce00ee2ff8400bbabddb1e3e6eba8ca79393907a519ca6379f"
+      },
+      "actual": {
+        "blob_sha": "263b638d58e6355601541600ca39969a9a9491cb",
+        "bytes": 23998,
+        "sha256": "add50206956b90ce00ee2ff8400bbabddb1e3e6eba8ca79393907a519ca6379f"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 4,
+      "label": "source/helper",
+      "expected": {
+        "blob_sha": "3eca988fb21ec53e17ab83d0f774b465796dcef6",
+        "bytes": 3434,
+        "sha256": "08565b64213f415aaf7c4ae2c381fc43ec5bbd4d5d561abbaaed8b35bcfacb9b"
+      },
+      "actual": {
+        "blob_sha": "3eca988fb21ec53e17ab83d0f774b465796dcef6",
+        "bytes": 3434,
+        "sha256": "08565b64213f415aaf7c4ae2c381fc43ec5bbd4d5d561abbaaed8b35bcfacb9b"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 5,
+      "label": "source/source",
+      "expected": {
+        "blob_sha": "b21bc445097feffc1229e9611b2c2b59f60070df",
+        "bytes": 51658,
+        "sha256": "4fed6dd588e749d607bf36045537a3374f0918a8d7672739c6685b9128ac0d41"
+      },
+      "actual": {
+        "blob_sha": "b21bc445097feffc1229e9611b2c2b59f60070df",
+        "bytes": 51658,
+        "sha256": "4fed6dd588e749d607bf36045537a3374f0918a8d7672739c6685b9128ac0d41"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 6,
+      "label": "source/source_before",
+      "expected": {
+        "blob_sha": "a18f9173f26a6b8dd3ee8c8b5d8968985d9ce488",
+        "bytes": 51658,
+        "sha256": "5fb69d7fabbb51f59cc2903de90f23eb251a55cabcc0acce3ab9175cf2c901c0"
+      },
+      "actual": {
+        "blob_sha": "a18f9173f26a6b8dd3ee8c8b5d8968985d9ce488",
+        "bytes": 51658,
+        "sha256": "5fb69d7fabbb51f59cc2903de90f23eb251a55cabcc0acce3ab9175cf2c901c0"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 7,
+      "label": "source/source_contract",
+      "expected": {
+        "blob_sha": "1a6b794b83dade3706e2347d14556f1f0a1c573a",
+        "bytes": 80462,
+        "sha256": "39ffaf1d03785f8d323964b63b7367257a0724739d223c7eb45a9e6d91e56406"
+      },
+      "actual": {
+        "blob_sha": "1a6b794b83dade3706e2347d14556f1f0a1c573a",
+        "bytes": 80462,
+        "sha256": "39ffaf1d03785f8d323964b63b7367257a0724739d223c7eb45a9e6d91e56406"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 8,
+      "label": "source/source_contract_before",
+      "expected": {
+        "blob_sha": "ee242747b9a5c8667e7486b7efe1b8066e18014c",
+        "bytes": 80462,
+        "sha256": "bf6926fbcae138c408a6afc0af4322fab62dab5fd221d379b21f9a5aeeee2193"
+      },
+      "actual": {
+        "blob_sha": "ee242747b9a5c8667e7486b7efe1b8066e18014c",
+        "bytes": 80462,
+        "sha256": "bf6926fbcae138c408a6afc0af4322fab62dab5fd221d379b21f9a5aeeee2193"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 9,
+      "label": "source/native_contract",
+      "expected": {
+        "blob_sha": "8beb97f80b2448f94537d5ea0edef0a5dff8cae8",
+        "bytes": 19469,
+        "sha256": "e0e9a7adae378a4f3ff766f73d3fe853067fa3c4a5905b25487d0b4fb32b29d1"
+      },
+      "actual": {
+        "blob_sha": "8beb97f80b2448f94537d5ea0edef0a5dff8cae8",
+        "bytes": 19469,
+        "sha256": "e0e9a7adae378a4f3ff766f73d3fe853067fa3c4a5905b25487d0b4fb32b29d1"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 10,
+      "label": "source/native_contract_before",
+      "expected": {
+        "blob_sha": "da819fece1f4f212aa5bbd5409a28e4734597eac",
+        "bytes": 19469,
+        "sha256": "6078590a0d50c8ac2993dc79c381eea5d9a20d65a2e4919dd75736a91accfa83"
+      },
+      "actual": {
+        "blob_sha": "da819fece1f4f212aa5bbd5409a28e4734597eac",
+        "bytes": 19469,
+        "sha256": "6078590a0d50c8ac2993dc79c381eea5d9a20d65a2e4919dd75736a91accfa83"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 11,
+      "label": "source/consumer",
+      "expected": {
+        "blob_sha": "6d3bb5842b46301cec4e50bae1219baec20a59eb",
+        "bytes": 11591,
+        "sha256": "7cbdaf09af5332fd9cecca8083f153ab1a314597699b2cf8a301cf86cc82ae93"
+      },
+      "actual": {
+        "blob_sha": "6d3bb5842b46301cec4e50bae1219baec20a59eb",
+        "bytes": 11591,
+        "sha256": "7cbdaf09af5332fd9cecca8083f153ab1a314597699b2cf8a301cf86cc82ae93"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 12,
+      "label": "source/consumer_before",
+      "expected": {
+        "blob_sha": "1fe2d466bd91d087487669928633a0c5f26d11e7",
+        "bytes": 11591,
+        "sha256": "dc8f5ede83035d994dcef1c26defb1d037e384d364f8dd519b82798b006dbc96"
+      },
+      "actual": {
+        "blob_sha": "1fe2d466bd91d087487669928633a0c5f26d11e7",
+        "bytes": 11591,
+        "sha256": "dc8f5ede83035d994dcef1c26defb1d037e384d364f8dd519b82798b006dbc96"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 13,
+      "label": "source/typed_before",
+      "expected": {
+        "blob_sha": "cc362f6e2f1cf42a9ae878a5b1e2f93afb346e68",
+        "bytes": 3731,
+        "sha256": "68568bd3b5b3bcb6dbf6e333a551d35f78ee518579e13a9d7c4116c589fcb06e"
+      },
+      "actual": {
+        "blob_sha": "cc362f6e2f1cf42a9ae878a5b1e2f93afb346e68",
+        "bytes": 3731,
+        "sha256": "68568bd3b5b3bcb6dbf6e333a551d35f78ee518579e13a9d7c4116c589fcb06e"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 14,
+      "label": "source/typed_after",
+      "expected": {
+        "blob_sha": "10d0025e03fac45b6c46f878383a5ecc9ee5f8d3",
+        "bytes": 3731,
+        "sha256": "a2f3f5551eb65818968897b961c60855ce2ed11b996af4fc7ffccd67c72e9e97"
+      },
+      "actual": {
+        "blob_sha": "10d0025e03fac45b6c46f878383a5ecc9ee5f8d3",
+        "bytes": 3731,
+        "sha256": "a2f3f5551eb65818968897b961c60855ce2ed11b996af4fc7ffccd67c72e9e97"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 15,
+      "label": "source/typed_inverse",
+      "expected": {
+        "blob_sha": "697c6c20472e4e9be236db2fc10abf7c1496ea1a",
+        "bytes": 9357,
+        "sha256": "b08cf655971a53be5acf350580b24c4453c20a2cfa66f6244c657b2386c948fd"
+      },
+      "actual": {
+        "blob_sha": "697c6c20472e4e9be236db2fc10abf7c1496ea1a",
+        "bytes": 9357,
+        "sha256": "b08cf655971a53be5acf350580b24c4453c20a2cfa66f6244c657b2386c948fd"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 16,
+      "label": "source/prepare",
+      "expected": {
+        "blob_sha": "ff9b33bc6b27414ac92ee1ff684668d8c490a0ed",
+        "bytes": 8507,
+        "sha256": "316380cdbd005a652f38fe08d1af2bdf809937154575b28371734f9766855a30"
+      },
+      "actual": {
+        "blob_sha": "ff9b33bc6b27414ac92ee1ff684668d8c490a0ed",
+        "bytes": 8507,
+        "sha256": "316380cdbd005a652f38fe08d1af2bdf809937154575b28371734f9766855a30"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 17,
+      "label": "source/build",
+      "expected": {
+        "blob_sha": "d0f569d7ea86d158c5e36fd3313029523d16e712",
+        "bytes": 19299,
+        "sha256": "e1ee8a396410dfae3fc386c6165485cdfc9972ce7b4a3e3a24f88ec2482cfadb"
+      },
+      "actual": {
+        "blob_sha": "d0f569d7ea86d158c5e36fd3313029523d16e712",
+        "bytes": 19299,
+        "sha256": "e1ee8a396410dfae3fc386c6165485cdfc9972ce7b4a3e3a24f88ec2482cfadb"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 18,
+      "label": "source/common",
+      "expected": {
+        "blob_sha": "01b79f582bd1bd9939cb07e293fa8d6f8963a6a0",
+        "bytes": 5156,
+        "sha256": "9184fa09a739373c8ab06fa8ca6b6896914a6c3a47fe0942aaf6672e2db8db7b"
+      },
+      "actual": {
+        "blob_sha": "01b79f582bd1bd9939cb07e293fa8d6f8963a6a0",
+        "bytes": 5156,
+        "sha256": "9184fa09a739373c8ab06fa8ca6b6896914a6c3a47fe0942aaf6672e2db8db7b"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 19,
+      "label": "source/builder",
+      "expected": {
+        "blob_sha": "53eb2173ddc8175772a8b14f5ab491d2cf8658fe",
+        "bytes": 18770,
+        "sha256": "d5bf98ca77428f406e35b99d12726f90e19d7fd80a1f75c2038c6ac4555b0e20"
+      },
+      "actual": {
+        "blob_sha": "53eb2173ddc8175772a8b14f5ab491d2cf8658fe",
+        "bytes": 18770,
+        "sha256": "d5bf98ca77428f406e35b99d12726f90e19d7fd80a1f75c2038c6ac4555b0e20"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 20,
+      "label": "source/portable",
+      "expected": {
+        "blob_sha": "2c5fc4ea5d306941ad89de7f2f9a0a95659191eb",
+        "bytes": 18797,
+        "sha256": "9182c60bff15e42343438154b2e771caff311241e57f2286b163d91f9037957d"
+      },
+      "actual": {
+        "blob_sha": "2c5fc4ea5d306941ad89de7f2f9a0a95659191eb",
+        "bytes": 18797,
+        "sha256": "9182c60bff15e42343438154b2e771caff311241e57f2286b163d91f9037957d"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 21,
+      "label": "source/parent_checker",
+      "expected": {
+        "blob_sha": "373da9d6ade9ea0d2fc603fa941a056e04b5422f",
+        "bytes": 28029,
+        "sha256": "78e616ca0c9b04d90286ae9a1abf21bdb48e53d5925f5c6fed078563b7e5e5d8"
+      },
+      "actual": {
+        "blob_sha": "373da9d6ade9ea0d2fc603fa941a056e04b5422f",
+        "bytes": 28029,
+        "sha256": "78e616ca0c9b04d90286ae9a1abf21bdb48e53d5925f5c6fed078563b7e5e5d8"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 22,
+      "label": "source/parent_contract",
+      "expected": {
+        "blob_sha": "c7552dd165e022f0b5d9fcfef23d958d6ce2da4a",
+        "bytes": 56858,
+        "sha256": "909c6c3b001b9fb4a666983d3a43117f372bb994ef85752d49811e403dcda777"
+      },
+      "actual": {
+        "blob_sha": "c7552dd165e022f0b5d9fcfef23d958d6ce2da4a",
+        "bytes": 56858,
+        "sha256": "909c6c3b001b9fb4a666983d3a43117f372bb994ef85752d49811e403dcda777"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 23,
+      "label": "source/probe_composer",
+      "expected": {
+        "blob_sha": "5af5922835636962a98b0b9141ac6e4c496cf43a",
+        "bytes": 15786,
+        "sha256": "0ad8a725b5138cb475ecda758d386c2c5fa276d816c0e32c542e48548fe00b89"
+      },
+      "actual": {
+        "blob_sha": "5af5922835636962a98b0b9141ac6e4c496cf43a",
+        "bytes": 15786,
+        "sha256": "0ad8a725b5138cb475ecda758d386c2c5fa276d816c0e32c542e48548fe00b89"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 24,
+      "label": "source/structure",
+      "expected": {
+        "blob_sha": "e9df6ff3ea4a94f1cdb9f5e5b68d72e64a8d2e56",
+        "bytes": 9493,
+        "sha256": "9e0dcb82dfe9f048207bd89e1060ad1923da74a028dce8bc45516ce094bd0ae7"
+      },
+      "actual": {
+        "blob_sha": "e9df6ff3ea4a94f1cdb9f5e5b68d72e64a8d2e56",
+        "bytes": 9493,
+        "sha256": "9e0dcb82dfe9f048207bd89e1060ad1923da74a028dce8bc45516ce094bd0ae7"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 25,
+      "label": "source/ssa",
+      "expected": {
+        "blob_sha": "fdd8acf28fee1fcdbda103a949219073e50695b4",
+        "bytes": 3762,
+        "sha256": "512b3ae595821ba00ad3229407495352390ae18e96e29189baa057a95fdedae7"
+      },
+      "actual": {
+        "blob_sha": "fdd8acf28fee1fcdbda103a949219073e50695b4",
+        "bytes": 3762,
+        "sha256": "512b3ae595821ba00ad3229407495352390ae18e96e29189baa057a95fdedae7"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 26,
+      "label": "source/native_gate",
+      "expected": {
+        "blob_sha": "8eeceb281211e58f8d1447ad010b15c152fdd1f5",
+        "bytes": 6895,
+        "sha256": "a08f59e01794c27c2073098b9915d44b6b94b5a015331809d9bb3ae39631869d"
+      },
+      "actual": {
+        "blob_sha": "8eeceb281211e58f8d1447ad010b15c152fdd1f5",
+        "bytes": 6895,
+        "sha256": "a08f59e01794c27c2073098b9915d44b6b94b5a015331809d9bb3ae39631869d"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 27,
+      "label": "source/owned_entry",
+      "expected": {
+        "blob_sha": "244c6a5c162182165c2f5e2ad9b98ce42a173e88",
+        "bytes": 10139,
+        "sha256": "cf85796f77e69702eb0ca5521034a6563607fc932c9399406c0f1fb4146b8257"
+      },
+      "actual": {
+        "blob_sha": "244c6a5c162182165c2f5e2ad9b98ce42a173e88",
+        "bytes": 10139,
+        "sha256": "cf85796f77e69702eb0ca5521034a6563607fc932c9399406c0f1fb4146b8257"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 28,
+      "label": "source/final_map",
+      "expected": {
+        "blob_sha": "460da0da1e49ac3595041173616eeac86b6a0dab",
+        "bytes": 50576,
+        "sha256": "7d10700fe46907a8bfc0db89a9fc9b409d4e9f6f9a1b403f2239e43bf2f72d32"
+      },
+      "actual": {
+        "blob_sha": "460da0da1e49ac3595041173616eeac86b6a0dab",
+        "bytes": 50576,
+        "sha256": "7d10700fe46907a8bfc0db89a9fc9b409d4e9f6f9a1b403f2239e43bf2f72d32"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 29,
+      "label": "source/final_inputs",
+      "expected": {
+        "blob_sha": "7963f225a3760d3a37d1b9ccada6448374fd1e94",
+        "bytes": 213937,
+        "sha256": "2a7c37a9a07bfc490f7f9655056382ec3d7a308a4a8b96f2c32480e86934d316"
+      },
+      "actual": {
+        "blob_sha": "7963f225a3760d3a37d1b9ccada6448374fd1e94",
+        "bytes": 213937,
+        "sha256": "2a7c37a9a07bfc490f7f9655056382ec3d7a308a4a8b96f2c32480e86934d316"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 30,
+      "label": "source/reconstruction_result",
+      "expected": {
+        "blob_sha": "11736a8e541f48e2c78fc4065ebfbc2e322944a0",
+        "bytes": 418602,
+        "sha256": "afa18494d4b3457c5b022b446b19a280ae250f696998b8ba62a35a30c602e338"
+      },
+      "actual": {
+        "blob_sha": "11736a8e541f48e2c78fc4065ebfbc2e322944a0",
+        "bytes": 418602,
+        "sha256": "afa18494d4b3457c5b022b446b19a280ae250f696998b8ba62a35a30c602e338"
+      },
+      "complete": true
+    },
+    {
+      "ordinal": 31,
+      "label": "expected-complete-return",
+      "expected": {
+        "blob_sha": "744d65b6afe45544160a0dfc8adb29d2d0912ee3",
+        "bytes": 123816,
+        "sha256": "735bc27eda89869b6339c49136d10362079978a446f046f543319372f4b0dca2"
+      },
+      "actual": {
+        "blob_sha": "744d65b6afe45544160a0dfc8adb29d2d0912ee3",
+        "bytes": 123816,
+        "sha256": "735bc27eda89869b6339c49136d10362079978a446f046f543319372f4b0dca2"
+      },
+      "complete": true
+    }
+  ],
+  "complete_original_captured_before_equality": true,
+  "actual_CPython": false,
+  "actual_native": false,
+  "actual_Torch": false
+}

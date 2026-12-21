@@ -1,0 +1,312 @@
+{
+  "path": "tools/current_runtime/main3908_unified_f64_cumsum_v1/check_consumers.py",
+  "origin": {
+    "path": "tools/current_runtime/main3908_unified_f64_headroom_v1/check_consumers.py",
+    "blob_sha": "76dee4ab52d83bc9656de298a06613c3a2fac64d",
+    "bytes": 11446,
+    "sha256": "8a78530e7ab56c07e80dcd780e6eadb2af710f591086a8f2aa2aa975c1c7f7f0"
+  },
+  "before": {
+    "blob_sha": "76dee4ab52d83bc9656de298a06613c3a2fac64d",
+    "bytes": 11446,
+    "sha256": "8a78530e7ab56c07e80dcd780e6eadb2af710f591086a8f2aa2aa975c1c7f7f0"
+  },
+  "after": {
+    "blob_sha": "6d3bb5842b46301cec4e50bae1219baec20a59eb",
+    "bytes": 11591,
+    "sha256": "7cbdaf09af5332fd9cecca8083f153ab1a314597699b2cf8a301cf86cc82ae93"
+  },
+  "complete_before": "#!/usr/bin/env python3\n\"\"\"Compile and inspect the exact own3960 consumers without starting native tools.\"\"\"\nimport argparse\nimport ast\nimport copy\nimport hashlib\nfrom pathlib import Path\nimport traceback\nimport types\n\nHERE = Path(__file__).resolve().parent\nROOT = HERE.parents[2]\nNATIVE = ROOT / \"tools/current_runtime/main3908_unified_training_native_v1\"\nCOMMON = {\"bytes\":5126,\"sha256\":\"114c309a02a5b37b7d1f5963aa94a9cb10feeb064121dd23c49a8ec9aebb8988\"}\nNATIVE_CONTRACT = {\"bytes\":16196,\"sha256\":\"8c5d834691cbfbc8380589ca6fb36f5abedbcff5be18e3c1277d6acaad11abe7\"}\nSOURCE_CONTRACT = {\"bytes\":56858,\"sha256\":\"909c6c3b001b9fb4a666983d3a43117f372bb994ef85752d49811e403dcda777\"}\nSOURCE_CHECKER = {\"bytes\":28029,\"sha256\":\"78e616ca0c9b04d90286ae9a1abf21bdb48e53d5925f5c6fed078563b7e5e5d8\"}\n_common = (NATIVE / \"common.py\").read_bytes()\nif {\"bytes\":len(_common),\"sha256\":hashlib.sha256(_common).hexdigest()} != COMMON:\n    raise ValueError(\"complete own3960 common before import\")\nC = types.ModuleType(\"unified3960_consumer_custody\")\nC.__file__ = str(NATIVE / \"common.py\")\nexec(compile(_common,C.__file__,\"exec\",dont_inherit=True,optimize=0),C.__dict__)\n\n\ndef run(output):\n    inputs = C.Inputs()\n    report = dict(schema=\"heptatorch.unified3960.actual-consumer-source.v1\",\n        status=\"FAIL_SOURCE\", actual_CPython_SOURCE=True, actual_compiler=False,\n        actual_linker=False, actual_native=False, actual_Torch=False,\n        actual_image=None, old_image_qualification_transferred=False)\n    try:\n        inputs.bind(Path(__file__).resolve())\n        inputs.bind(NATIVE / \"common.py\",COMMON)\n        spec = C.contract(NATIVE_CONTRACT[\"sha256\"],inputs)\n        C.need(C.identity(inputs.bind(NATIVE / \"contract.json\",NATIVE_CONTRACT))\n               == NATIVE_CONTRACT, \"whole own3960 native template\")\n        C.need(spec[\"native_execution_enabled\"] is False\n               and spec[\"actual_source_qualification\"] is None\n               and spec[\"actual_native_image\"] is None and spec[\"native_qualification\"] is None,\n               \"this SOURCE gate cannot activate a native image\")\n        source = C.decode(inputs.bind(HERE / \"contract.json\",SOURCE_CONTRACT))\n        checker = inputs.module(HERE / \"check_source.py\",SOURCE_CHECKER,\n                                \"unified3960_full_source_checker_interface\")\n        checker.validate_contract(source)\n        C.need(spec[\"candidate_source\"] == source[\"source\"]\n               and spec[\"packing_strategy\"] == source[\"packing_strategy\"]\n               and {k:spec[\"source_contract\"][k] for k in (\"bytes\",\"sha256\")} == SOURCE_CONTRACT\n               and {k:spec[\"source_checker\"][k] for k in (\"bytes\",\"sha256\")} == SOURCE_CHECKER,\n               \"one entire SOURCE/native source and policy association\")\n        names = list(spec[\"local_inputs\"])\n        C.need(names == [\"common.py\",\"prepare.py\",\"build.py\",\"run.py\",\"owned_entry.py\",\n               \"observer.py\",\"native_gate.py\",\"state_copy_reference.py\",\"state_copy_join.py\",\n               \"portable.py\",\"elf.py\",\"probe.hepta\",\"public.py\",\"cases.json\"],\n               \"all14 original native input roles in original order\")\n        modules, trees, raw_sources, rows = {}, {}, {}, []\n        for name in names:\n            raw = inputs.bind(NATIVE / name,spec[\"local_inputs\"][name])\n            raw_sources[name] = raw\n            if name.endswith(\".py\"):\n                tree = ast.parse(raw,filename=str(NATIVE / name))\n                compile(tree,str(NATIVE / name),\"exec\",dont_inherit=True,optimize=0)\n                module = inputs.module(NATIVE / name,spec[\"local_inputs\"][name],\n                                       \"unified3960_source_\" + name.replace(\".\",\"_\"))\n                trees[name],modules[name] = tree,module\n                rows.append(dict(name=name,source=C.identity(raw),\n                    top_level_definitions=[n.name for n in tree.body\n                                           if isinstance(n,(ast.FunctionDef,ast.ClassDef))],\n                    complete_compile_and_import=True,actual_entry_called=False))\n        C.need(len(rows) == 12, \"all12 complete native Python consumers compile and import\")\n        portable = modules[\"portable.py\"]\n        C.need(portable.LIMITS == {\"source_bytes\":1048576,\"object_bytes\":1048576,\n            \"functions\":256,\"blocks\":2560,\"blocks_per_function\":256,\"instructions\":8192,\n            \"parameters\":16,\"results\":3,\"objects\":64,\"link_bytes\":33554432,\n            \"image_bytes\":16777216,\"stack_path_bytes\":8384512,\n            \"stack_bytes\":8388608,\"stack_reserve_bytes\":4096},\n            \"unchanged complete compiler, object, image16 and stack limits\")\n        C.need(spec[\"packing_limits\"] == {\"functions\":256,\"blocks\":2560,\"instructions\":8192}\n               and spec[\"packing_strategy\"][\"legacy_heuristic\"] == {\n                   \"functions\":65,\"blocks\":1000,\"instructions\":3600,\n                   \"applies_to_this_strategy\":False,\"legacy_profiles_unchanged\":True},\n               \"new reviewed strategy has no active old packing heuristic\")\n        common_tree = trees[\"common.py\"]\n        contract = next(n for n in common_tree.body\n                        if isinstance(n,ast.FunctionDef) and n.name == \"contract\")\n        selected = [node for node in ast.walk(contract)\n            if isinstance(node,ast.Call) and isinstance(node.func,ast.Name)\n            and node.func.id == \"need\" and len(node.args) == 2\n            and isinstance(node.args[1],ast.Constant)\n            and node.args[1].value == \"exact own3960 unified contract and independent strategy; original hard bounds\"]\n        C.need(len(selected) == 1,\"one complete actual contract predicate\")\n        predicate = compile(ast.Expression(selected[0].args[0]),\"<actual-own3960-contract-predicate>\",\n                            \"eval\",dont_inherit=True,optimize=0)\n        controls = []\n        def exercise(label,edit,wanted):\n            value = copy.deepcopy(spec)\n            if edit is not None:\n                edit(value)\n            actual = eval(predicate,{\"__builtins__\":{}},{\"value\":value})\n            C.need(type(actual) is bool and actual is wanted,\"actual contract predicate \" + label)\n            controls.append(dict(name=label,expected=wanted,actual=actual,\n                                 classification=\"NON_NATIVE_ACTUAL_SOURCE_PREDICATE\"))\n        exercise(\"exact-new-source-template\",None,True)\n        exercise(\"old-schema\",lambda v:v.update(schema=\"heptatorch.main3908.linear-f64-native.v1\"),False)\n        exercise(\"old-profile\",lambda v:v.update(profile=\"main3908-linear-f64-v1\"),False)\n        exercise(\"wrong-copy-opcode\",lambda v:v.update(opcode=60201),False)\n        exercise(\"missing-optimizer-state-opcode\",lambda v:v.update(optimizer_opcodes=[60201]),False)\n        exercise(\"wrong-wire-version\",lambda v:v.update(wire_version=2),False)\n        exercise(\"relaxed-external-cap\",lambda v:v.update(strict_external_call_limit=32769),False)\n        exercise(\"old65-definition-packing\",lambda v:v[\"packing_limits\"].update(functions=65),False)\n        exercise(\"old1000-block-packing\",lambda v:v[\"packing_limits\"].update(blocks=1000),False)\n        exercise(\"old3600-instruction-packing\",lambda v:v[\"packing_limits\"].update(instructions=3600),False)\n        exercise(\"different-strategy\",lambda v:v[\"packing_strategy\"].update(name=\"old\"),False)\n        exercise(\"old-heuristic-active\",lambda v:v[\"packing_strategy\"][\"legacy_heuristic\"].update(\n                 applies_to_this_strategy=True),False)\n        class NoRead:\n            def __init__(self):\n                self.calls = 0\n            def bind(self,*args,**kwargs):\n                self.calls += 1\n                raise AssertionError(\"SOURCE refusal touched an actual report\")\n        rejected = []\n        for label,enabled,q in ((\"disabled\",False,None),(\"missing-actual-source\",True,None),\n                                 (\"empty-actual-source\",True,{}),\n                                 (\"old-source-schema\",True,{\"schema\":\"heptatorch.linear3940.actual-source-qualification.v1\"})):\n            value = copy.deepcopy(spec)\n            value[\"native_execution_enabled\"],value[\"actual_source_qualification\"] = enabled,q\n            reader = NoRead()\n            try:\n                modules[\"build.py\"].source_admission(value,output,reader)\n            except ValueError as error:\n                C.need(reader.calls == 0,\"refusal precedes all actual source/native reads\")\n                rejected.append(dict(name=label,classification=\"NON_NATIVE_INVALID_DESCRIPTOR\",\n                    rejected=True,actual_report_reads=0,error_type=type(error).__name__,message=str(error)))\n            else:\n                raise ValueError(\"unqualified native entry accepted \" + label)\n        C.need(len(controls) == 12 and len(rejected) == 4, \"complete finite source control population\")\n        for name in (\"prepare.py\",\"build.py\",\"native_gate.py\"):\n            value = raw_sources[name]\n            C.need(b\"linear3940\" not in value and b\"LINEAR3940\" not in value\n                   and b\"43937\" not in value and b\"32758\" not in value\n                   and b\"32765\" not in value,\"no active old-image consumer identity: \" + name)\n        for name in (\"prepare.py\",\"build.py\",\"native_gate.py\",\"run.py\",\"owned_entry.py\",\n                     \"observer.py\",\"state_copy_reference.py\",\"state_copy_join.py\"):\n            C.need(COMMON[\"sha256\"].encode() in raw_sources[name],\n                   \"each importer binds the one complete new common\")\n        C.need(spec[\"regression_population\"] == {\n            \"state_copy_cases\":50,\"successful_shared_cases\":36,\"native_protocol_refusals\":14,\n            \"AD_lifetime_cases\":5,\"native_cases_per_cold_image\":55,\"cold_images\":2,\n            \"pinned_reference_cases\":41,\"complete_cross_execution_comparisons\":82,\n            \"owned_entry_processes\":17,\"owned_entry_seed_sessions\":2,\n            \"application_sessions\":110,\"independent_outer_supervised_phases\":5,\n            \"cold_build_processes\":130,\"additional_joint_preparation_processes\":2},\n            \"all original numerical, Owner and independent process populations retained\")\n        report.update(status=\"PASS_COMPLETE3960_CONSUMER_SOURCE_ONLY\",\n            source=source[\"source\"],native_template=NATIVE_CONTRACT,\n            complete_compile_import_rows=rows,actual_common_predicate=ast.dump(selected[0].args[0]),\n            complete_contract_controls=controls,complete_disabled_admission_refusals=rejected,\n            complete_original_limits=portable.LIMITS,packing_strategy=spec[\"packing_strategy\"],\n            complete_original_regression_population=spec[\"regression_population\"],\n            original_source_tools_not_started=True,native_qualification=\"HOLD\")\n        report[\"complete_inputs_after\"] = inputs.recheck()\n    except BaseException as error:\n        report[\"complete_failure\"] = dict(type=type(error).__name__,message=str(error),\n                                         traceback=traceback.format_exc())\n        raise\n    finally:\n        report[\"complete_inputs\"] = inputs.rows\n        C.write(output / \"consumer-source-report.json\",report)\n\n\ndef main():\n    p = argparse.ArgumentParser(allow_abbrev=False)\n    p.add_argument(\"--output\",type=Path,required=True)\n    a = p.parse_args()\n    output = a.output.absolute()\n    C.need(output.resolve() == output and not output.exists(),\"fresh SOURCE output\")\n    output.mkdir(parents=True)\n    run(output)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+  "complete_after": "#!/usr/bin/env python3\n\"\"\"Compile and inspect the exact own3963 consumers without starting native tools.\"\"\"\nimport argparse\nimport ast\nimport copy\nimport hashlib\nfrom pathlib import Path\nimport traceback\nimport types\n\nHERE = Path(__file__).resolve().parent\nROOT = HERE.parents[2]\nNATIVE = ROOT / \"tools/current_runtime/main3908_unified_f64_cumsum_native_v1\"\nCOMMON = {\"bytes\":5156,\"sha256\":\"9184fa09a739373c8ab06fa8ca6b6896914a6c3a47fe0942aaf6672e2db8db7b\"}\nNATIVE_CONTRACT = {\"bytes\":19469,\"sha256\":\"e0e9a7adae378a4f3ff766f73d3fe853067fa3c4a5905b25487d0b4fb32b29d1\"}\nSOURCE_CONTRACT = {\"bytes\":80462,\"sha256\":\"39ffaf1d03785f8d323964b63b7367257a0724739d223c7eb45a9e6d91e56406\"}\nSOURCE_CHECKER = {\"bytes\":51658,\"sha256\":\"4fed6dd588e749d607bf36045537a3374f0918a8d7672739c6685b9128ac0d41\"}\n_common = (NATIVE / \"common.py\").read_bytes()\nif {\"bytes\":len(_common),\"sha256\":hashlib.sha256(_common).hexdigest()} != COMMON:\n    raise ValueError(\"complete own3963 common before import\")\nC = types.ModuleType(\"unified3963_consumer_custody\")\nC.__file__ = str(NATIVE / \"common.py\")\nexec(compile(_common,C.__file__,\"exec\",dont_inherit=True,optimize=0),C.__dict__)\n\n\ndef run(output):\n    inputs = C.Inputs()\n    report = dict(schema=\"heptatorch.unified3963.actual-consumer-source.v1\",\n        status=\"FAIL_SOURCE\", actual_CPython_SOURCE=True, actual_compiler=False,\n        actual_linker=False, actual_native=False, actual_Torch=False,\n        actual_image=None, old_image_qualification_transferred=False)\n    try:\n        inputs.bind(Path(__file__).resolve())\n        inputs.bind(NATIVE / \"common.py\",COMMON)\n        spec = C.contract(NATIVE_CONTRACT[\"sha256\"],inputs)\n        C.need(C.identity(inputs.bind(NATIVE / \"contract.json\",NATIVE_CONTRACT))\n               == NATIVE_CONTRACT, \"whole own3963 native template\")\n        C.need(spec[\"native_execution_enabled\"] is False\n               and spec[\"actual_source_qualification\"] is None\n               and spec[\"actual_native_image\"] is None and spec[\"native_qualification\"] is None,\n               \"this SOURCE gate cannot activate a native image\")\n        source = C.decode(inputs.bind(HERE / \"contract.json\",SOURCE_CONTRACT))\n        checker = inputs.module(HERE / \"check_source.py\",SOURCE_CHECKER,\n                                \"unified3963_full_source_checker_interface\")\n        checker.validate_contract(source)\n        C.need(spec[\"candidate_source\"] == source[\"source\"]\n               and spec[\"packing_strategy\"] == source[\"packing_strategy\"]\n               and {k:spec[\"source_contract\"][k] for k in (\"bytes\",\"sha256\")} == SOURCE_CONTRACT\n               and {k:spec[\"source_checker\"][k] for k in (\"bytes\",\"sha256\")} == SOURCE_CHECKER,\n               \"one entire SOURCE/native source and policy association\")\n        names = list(spec[\"local_inputs\"])\n        C.need(names == [\"common.py\",\"prepare.py\",\"build.py\",\"run.py\",\"owned_entry.py\",\n               \"observer.py\",\"native_gate.py\",\"state_copy_reference.py\",\"state_copy_join.py\",\n               \"portable.py\",\"elf.py\",\"probe.hepta\",\"public.py\",\"cases.json\"],\n               \"all14 original native input roles in original order\")\n        modules, trees, raw_sources, rows = {}, {}, {}, []\n        for name in names:\n            raw = inputs.bind(NATIVE / name,spec[\"local_inputs\"][name])\n            raw_sources[name] = raw\n            if name.endswith(\".py\"):\n                tree = ast.parse(raw,filename=str(NATIVE / name))\n                compile(tree,str(NATIVE / name),\"exec\",dont_inherit=True,optimize=0)\n                module = inputs.module(NATIVE / name,spec[\"local_inputs\"][name],\n                                       \"unified3963_source_\" + name.replace(\".\",\"_\"))\n                trees[name],modules[name] = tree,module\n                rows.append(dict(name=name,source=C.identity(raw),\n                    top_level_definitions=[n.name for n in tree.body\n                                           if isinstance(n,(ast.FunctionDef,ast.ClassDef))],\n                    complete_compile_and_import=True,actual_entry_called=False))\n        C.need(len(rows) == 12, \"all12 complete native Python consumers compile and import\")\n        portable = modules[\"portable.py\"]\n        C.need(portable.LIMITS == {\"source_bytes\":1048576,\"object_bytes\":1048576,\n            \"functions\":256,\"blocks\":2560,\"blocks_per_function\":256,\"instructions\":8192,\n            \"parameters\":16,\"results\":3,\"objects\":64,\"link_bytes\":33554432,\n            \"image_bytes\":16777216,\"stack_path_bytes\":8384512,\n            \"stack_bytes\":8388608,\"stack_reserve_bytes\":4096},\n            \"unchanged complete compiler, object, image16 and stack limits\")\n        C.need(spec[\"packing_limits\"] == {\"functions\":256,\"blocks\":2560,\"instructions\":8192}\n               and spec[\"packing_strategy\"][\"legacy_heuristic\"] == {\n                   \"functions\":65,\"blocks\":1000,\"instructions\":3600,\n                   \"applies_to_this_strategy\":False,\"legacy_profiles_unchanged\":True},\n               \"new reviewed strategy has no active old packing heuristic\")\n        common_tree = trees[\"common.py\"]\n        contract = next(n for n in common_tree.body\n                        if isinstance(n,ast.FunctionDef) and n.name == \"contract\")\n        selected = [node for node in ast.walk(contract)\n            if isinstance(node,ast.Call) and isinstance(node.func,ast.Name)\n            and node.func.id == \"need\" and len(node.args) == 2\n            and isinstance(node.args[1],ast.Constant)\n            and node.args[1].value == \"exact own3963 unified contract and independent strategy; original hard bounds\"]\n        C.need(len(selected) == 1,\"one complete actual contract predicate\")\n        predicate = compile(ast.Expression(selected[0].args[0]),\"<actual-own3963-contract-predicate>\",\n                            \"eval\",dont_inherit=True,optimize=0)\n        controls = []\n        def exercise(label,edit,wanted):\n            value = copy.deepcopy(spec)\n            if edit is not None:\n                edit(value)\n            actual = eval(predicate,{\"__builtins__\":{}},{\"value\":value})\n            C.need(type(actual) is bool and actual is wanted,\"actual contract predicate \" + label)\n            controls.append(dict(name=label,expected=wanted,actual=actual,\n                                 classification=\"NON_NATIVE_ACTUAL_SOURCE_PREDICATE\"))\n        exercise(\"exact-new-source-template\",None,True)\n        exercise(\"old-schema\",lambda v:v.update(schema=\"heptatorch.main3908.linear-f64-native.v1\"),False)\n        exercise(\"old-profile\",lambda v:v.update(profile=\"main3908-linear-f64-v1\"),False)\n        exercise(\"wrong-copy-opcode\",lambda v:v.update(opcode=60201),False)\n        exercise(\"missing-optimizer-state-opcode\",lambda v:v.update(optimizer_opcodes=[60201]),False)\n        exercise(\"wrong-wire-version\",lambda v:v.update(wire_version=2),False)\n        exercise(\"relaxed-external-cap\",lambda v:v.update(strict_external_call_limit=32769),False)\n        exercise(\"old65-definition-packing\",lambda v:v[\"packing_limits\"].update(functions=65),False)\n        exercise(\"old1000-block-packing\",lambda v:v[\"packing_limits\"].update(blocks=1000),False)\n        exercise(\"old3600-instruction-packing\",lambda v:v[\"packing_limits\"].update(instructions=3600),False)\n        exercise(\"different-strategy\",lambda v:v[\"packing_strategy\"].update(name=\"old\"),False)\n        exercise(\"old-heuristic-active\",lambda v:v[\"packing_strategy\"][\"legacy_heuristic\"].update(\n                 applies_to_this_strategy=True),False)\n        class NoRead:\n            def __init__(self):\n                self.calls = 0\n            def bind(self,*args,**kwargs):\n                self.calls += 1\n                raise AssertionError(\"SOURCE refusal touched an actual report\")\n        rejected = []\n        for label,enabled,q in ((\"disabled\",False,None),(\"missing-actual-source\",True,None),\n                                 (\"empty-actual-source\",True,{}),\n                                 (\"old-source-schema\",True,{\"schema\":\"heptatorch.linear3940.actual-source-qualification.v1\"}),\n                                 (\"prior3960-source-schema\",True,{\"schema\":\"heptatorch.unified3960.actual-source-qualification.v1\"})):\n            value = copy.deepcopy(spec)\n            value[\"native_execution_enabled\"],value[\"actual_source_qualification\"] = enabled,q\n            reader = NoRead()\n            try:\n                modules[\"build.py\"].source_admission(value,output,reader)\n            except ValueError as error:\n                C.need(reader.calls == 0,\"refusal precedes all actual source/native reads\")\n                rejected.append(dict(name=label,classification=\"NON_NATIVE_INVALID_DESCRIPTOR\",\n                    rejected=True,actual_report_reads=0,error_type=type(error).__name__,message=str(error)))\n            else:\n                raise ValueError(\"unqualified native entry accepted \" + label)\n        C.need(len(controls) == 12 and len(rejected) == 5, \"complete finite source control population\")\n        for name in (\"prepare.py\",\"build.py\",\"native_gate.py\"):\n            value = raw_sources[name]\n            C.need(b\"linear3940\" not in value and b\"LINEAR3940\" not in value\n                   and b\"43937\" not in value and b\"32758\" not in value\n                   and b\"32765\" not in value,\"no active old-image consumer identity: \" + name)\n        for name in (\"prepare.py\",\"build.py\",\"native_gate.py\",\"run.py\",\"owned_entry.py\",\n                     \"observer.py\",\"state_copy_reference.py\",\"state_copy_join.py\",\"elf.py\"):\n            C.need(COMMON[\"sha256\"].encode() in raw_sources[name],\n                   \"each importer binds the one complete new common\")\n        C.need(spec[\"regression_population\"] == {\n            \"state_copy_cases\":50,\"successful_shared_cases\":36,\"native_protocol_refusals\":14,\n            \"AD_lifetime_cases\":5,\"native_cases_per_cold_image\":55,\"cold_images\":2,\n            \"pinned_reference_cases\":41,\"complete_cross_execution_comparisons\":82,\n            \"owned_entry_processes\":17,\"owned_entry_seed_sessions\":2,\n            \"application_sessions\":110,\"independent_outer_supervised_phases\":5,\n            \"cold_build_processes\":130,\"additional_joint_preparation_processes\":2},\n            \"all original numerical, Owner and independent process populations retained\")\n        report.update(status=\"PASS_COMPLETE3963_CONSUMER_SOURCE_ONLY\",\n            source=source[\"source\"],native_template=NATIVE_CONTRACT,\n            complete_compile_import_rows=rows,actual_common_predicate=ast.dump(selected[0].args[0]),\n            complete_contract_controls=controls,complete_disabled_admission_refusals=rejected,\n            complete_original_limits=portable.LIMITS,packing_strategy=spec[\"packing_strategy\"],\n            complete_original_regression_population=spec[\"regression_population\"],\n            original_source_tools_not_started=True,native_qualification=\"HOLD\")\n        report[\"complete_inputs_after\"] = inputs.recheck()\n    except BaseException as error:\n        report[\"complete_failure\"] = dict(type=type(error).__name__,message=str(error),\n                                         traceback=traceback.format_exc())\n        raise\n    finally:\n        report[\"complete_inputs\"] = inputs.rows\n        C.write(output / \"consumer-source-report.json\",report)\n\n\ndef main():\n    p = argparse.ArgumentParser(allow_abbrev=False)\n    p.add_argument(\"--output\",type=Path,required=True)\n    a = p.parse_args()\n    output = a.output.absolute()\n    C.need(output.resolve() == output and not output.exists(),\"fresh SOURCE output\")\n    output.mkdir(parents=True)\n    run(output)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+  "edits": [
+    {
+      "label": "own3963 exact population token",
+      "offset": 10137,
+      "before": "PASS_COMPLETE3960_CONSUMER_SOURCE_ONLY",
+      "after": "PASS_COMPLETE3963_CONSUMER_SOURCE_ONLY",
+      "complete_before": {
+        "blob_sha": "76dee4ab52d83bc9656de298a06613c3a2fac64d",
+        "bytes": 11446,
+        "sha256": "8a78530e7ab56c07e80dcd780e6eadb2af710f591086a8f2aa2aa975c1c7f7f0"
+      },
+      "complete_after": {
+        "blob_sha": "fca6783c0e66cff9004fd8d5be25ddd6cf2939cb",
+        "bytes": 11446,
+        "sha256": "b1d6c737904fd3b62529fe5c57bfe180ad9b56c076fad62c84651af815b8ba65"
+      }
+    },
+    {
+      "label": "own3963 exact population token",
+      "offset": 5717,
+      "before": "own3960",
+      "after": "own3963",
+      "complete_before": {
+        "blob_sha": "fca6783c0e66cff9004fd8d5be25ddd6cf2939cb",
+        "bytes": 11446,
+        "sha256": "b1d6c737904fd3b62529fe5c57bfe180ad9b56c076fad62c84651af815b8ba65"
+      },
+      "complete_after": {
+        "blob_sha": "18f39d822cf58bbdab15e4f68540a9354220e57c",
+        "bytes": 11446,
+        "sha256": "f0da79b1606943576717dbc3b56792f235d16e89916c74030702cc7a220dcf7d"
+      }
+    },
+    {
+      "label": "own3963 exact population token",
+      "offset": 5494,
+      "before": "own3960",
+      "after": "own3963",
+      "complete_before": {
+        "blob_sha": "18f39d822cf58bbdab15e4f68540a9354220e57c",
+        "bytes": 11446,
+        "sha256": "f0da79b1606943576717dbc3b56792f235d16e89916c74030702cc7a220dcf7d"
+      },
+      "complete_after": {
+        "blob_sha": "285e406512fa5315d4c56f63b4a4487b93951b1b",
+        "bytes": 11446,
+        "sha256": "91f48a7e662a5030c83c0ee67774dec81b6c9bfe7bf8e8a1e35deadceb0910de"
+      }
+    },
+    {
+      "label": "own3963 exact population token",
+      "offset": 3633,
+      "before": "unified3960_source_",
+      "after": "unified3963_source_",
+      "complete_before": {
+        "blob_sha": "285e406512fa5315d4c56f63b4a4487b93951b1b",
+        "bytes": 11446,
+        "sha256": "91f48a7e662a5030c83c0ee67774dec81b6c9bfe7bf8e8a1e35deadceb0910de"
+      },
+      "complete_after": {
+        "blob_sha": "7c3c921539917f9a21ab37f8c678f326d9303377",
+        "bytes": 11446,
+        "sha256": "c78f2ff4b86561671a313d9799dc1f18c2c582e0ac5c40898fc619b5d11bc2ce"
+      }
+    },
+    {
+      "label": "own3963 exact population token",
+      "offset": 2270,
+      "before": "unified3960_full_source_checker_interface",
+      "after": "unified3963_full_source_checker_interface",
+      "complete_before": {
+        "blob_sha": "7c3c921539917f9a21ab37f8c678f326d9303377",
+        "bytes": 11446,
+        "sha256": "c78f2ff4b86561671a313d9799dc1f18c2c582e0ac5c40898fc619b5d11bc2ce"
+      },
+      "complete_after": {
+        "blob_sha": "28ef2e25fe045106674856fcc8857b096ee737b4",
+        "bytes": 11446,
+        "sha256": "4dda55942896bc2286d5760f9dd3d56847a61f6b66a8c4d5c52fab740a3fa5f0"
+      }
+    },
+    {
+      "label": "own3963 exact population token",
+      "offset": 1776,
+      "before": "own3960",
+      "after": "own3963",
+      "complete_before": {
+        "blob_sha": "28ef2e25fe045106674856fcc8857b096ee737b4",
+        "bytes": 11446,
+        "sha256": "4dda55942896bc2286d5760f9dd3d56847a61f6b66a8c4d5c52fab740a3fa5f0"
+      },
+      "complete_after": {
+        "blob_sha": "95efe141217a795d8095f2573e95b9d283626884",
+        "bytes": 11446,
+        "sha256": "c22ce254479944285f8e31a89850d2f106e228ff922ee3d21ddc1c2430d6736c"
+      }
+    },
+    {
+      "label": "own3963 exact population token",
+      "offset": 1228,
+      "before": "unified3960",
+      "after": "unified3963",
+      "complete_before": {
+        "blob_sha": "95efe141217a795d8095f2573e95b9d283626884",
+        "bytes": 11446,
+        "sha256": "c22ce254479944285f8e31a89850d2f106e228ff922ee3d21ddc1c2430d6736c"
+      },
+      "complete_after": {
+        "blob_sha": "c2676cb9b8241a0da43dd2f24176408c26cc354a",
+        "bytes": 11446,
+        "sha256": "7a545c14e917075fca3b57533212338e2dffae379fd60799727248b3a549adf7"
+      }
+    },
+    {
+      "label": "own3963 exact population token",
+      "offset": 997,
+      "before": "unified3960_consumer_custody",
+      "after": "unified3963_consumer_custody",
+      "complete_before": {
+        "blob_sha": "c2676cb9b8241a0da43dd2f24176408c26cc354a",
+        "bytes": 11446,
+        "sha256": "7a545c14e917075fca3b57533212338e2dffae379fd60799727248b3a549adf7"
+      },
+      "complete_after": {
+        "blob_sha": "dd1404c51e5f1eb067d37c27972b599e5833c109",
+        "bytes": 11446,
+        "sha256": "1292c60224f17d11d7135162b82184774ddb3e00fdbf0be4b63b5ddf97f881b9"
+      }
+    },
+    {
+      "label": "own3963 exact population token",
+      "offset": 944,
+      "before": "own3960",
+      "after": "own3963",
+      "complete_before": {
+        "blob_sha": "dd1404c51e5f1eb067d37c27972b599e5833c109",
+        "bytes": 11446,
+        "sha256": "1292c60224f17d11d7135162b82184774ddb3e00fdbf0be4b63b5ddf97f881b9"
+      },
+      "complete_after": {
+        "blob_sha": "2c814faa79833e9b12edbbd24ac937a234a6c876",
+        "bytes": 11446,
+        "sha256": "d6b5e1c28471ef74aa73f588d727d98973be875716eb2f05b0430b9604d0efad"
+      }
+    },
+    {
+      "label": "own3963 exact population token",
+      "offset": 56,
+      "before": "own3960",
+      "after": "own3963",
+      "complete_before": {
+        "blob_sha": "2c814faa79833e9b12edbbd24ac937a234a6c876",
+        "bytes": 11446,
+        "sha256": "d6b5e1c28471ef74aa73f588d727d98973be875716eb2f05b0430b9604d0efad"
+      },
+      "complete_after": {
+        "blob_sha": "e87e3a560382a1d0b498f4959e8ed806a137bdf0",
+        "bytes": 11446,
+        "sha256": "490b2b9a3d44b1bf878a24eef7f00e476d5d15ef678acf3a565e1799e780060f"
+      }
+    },
+    {
+      "label": "independent native source directory",
+      "offset": 297,
+      "before": "tools/current_runtime/main3908_unified_training_native_v1",
+      "after": "tools/current_runtime/main3908_unified_f64_cumsum_native_v1",
+      "complete_before": {
+        "blob_sha": "e87e3a560382a1d0b498f4959e8ed806a137bdf0",
+        "bytes": 11446,
+        "sha256": "490b2b9a3d44b1bf878a24eef7f00e476d5d15ef678acf3a565e1799e780060f"
+      },
+      "complete_after": {
+        "blob_sha": "618f96e5c6a0705ceb6d6989c04dece4cb1f6be5",
+        "bytes": 11448,
+        "sha256": "99ed267ebabe09e8866cfa712a0ad04e0e56858534ffed1578bc9bf4e455c595"
+      }
+    },
+    {
+      "label": "complete consumer identity COMMON",
+      "offset": 358,
+      "before": "COMMON = {\"bytes\":5126,\"sha256\":\"114c309a02a5b37b7d1f5963aa94a9cb10feeb064121dd23c49a8ec9aebb8988\"}",
+      "after": "COMMON = {\"bytes\":5156,\"sha256\":\"9184fa09a739373c8ab06fa8ca6b6896914a6c3a47fe0942aaf6672e2db8db7b\"}",
+      "complete_before": {
+        "blob_sha": "618f96e5c6a0705ceb6d6989c04dece4cb1f6be5",
+        "bytes": 11448,
+        "sha256": "99ed267ebabe09e8866cfa712a0ad04e0e56858534ffed1578bc9bf4e455c595"
+      },
+      "complete_after": {
+        "blob_sha": "558288039ebc997c097b22b2e1f133ca3cf88398",
+        "bytes": 11448,
+        "sha256": "20df0b82b65034591d20a8f2cb0421b2ad9b7012420bd6c82d64fcbd5887ced6"
+      }
+    },
+    {
+      "label": "complete consumer identity NATIVE_CONTRACT",
+      "offset": 458,
+      "before": "NATIVE_CONTRACT = {\"bytes\":16196,\"sha256\":\"8c5d834691cbfbc8380589ca6fb36f5abedbcff5be18e3c1277d6acaad11abe7\"}",
+      "after": "NATIVE_CONTRACT = {\"bytes\":19469,\"sha256\":\"e0e9a7adae378a4f3ff766f73d3fe853067fa3c4a5905b25487d0b4fb32b29d1\"}",
+      "complete_before": {
+        "blob_sha": "558288039ebc997c097b22b2e1f133ca3cf88398",
+        "bytes": 11448,
+        "sha256": "20df0b82b65034591d20a8f2cb0421b2ad9b7012420bd6c82d64fcbd5887ced6"
+      },
+      "complete_after": {
+        "blob_sha": "bac464f8a2e8a45ef8c3704ba32e6443313b6c46",
+        "bytes": 11448,
+        "sha256": "9972d4bfebfbb0d1579b16b5cce3783c7517553536f4c5a6d17fbe8fe6380ee3"
+      }
+    },
+    {
+      "label": "complete consumer identity SOURCE_CONTRACT",
+      "offset": 568,
+      "before": "SOURCE_CONTRACT = {\"bytes\":56858,\"sha256\":\"909c6c3b001b9fb4a666983d3a43117f372bb994ef85752d49811e403dcda777\"}",
+      "after": "SOURCE_CONTRACT = {\"bytes\":80462,\"sha256\":\"39ffaf1d03785f8d323964b63b7367257a0724739d223c7eb45a9e6d91e56406\"}",
+      "complete_before": {
+        "blob_sha": "bac464f8a2e8a45ef8c3704ba32e6443313b6c46",
+        "bytes": 11448,
+        "sha256": "9972d4bfebfbb0d1579b16b5cce3783c7517553536f4c5a6d17fbe8fe6380ee3"
+      },
+      "complete_after": {
+        "blob_sha": "d45139993ce546469528802cc690442c80e7b84a",
+        "bytes": 11448,
+        "sha256": "806e63bbf5c3b36e2bd6ac932a13622bab0908a118c13718ea2a966d3301ccbd"
+      }
+    },
+    {
+      "label": "complete consumer identity SOURCE_CHECKER",
+      "offset": 678,
+      "before": "SOURCE_CHECKER = {\"bytes\":28029,\"sha256\":\"78e616ca0c9b04d90286ae9a1abf21bdb48e53d5925f5c6fed078563b7e5e5d8\"}",
+      "after": "SOURCE_CHECKER = {\"bytes\":51658,\"sha256\":\"4fed6dd588e749d607bf36045537a3374f0918a8d7672739c6685b9128ac0d41\"}",
+      "complete_before": {
+        "blob_sha": "d45139993ce546469528802cc690442c80e7b84a",
+        "bytes": 11448,
+        "sha256": "806e63bbf5c3b36e2bd6ac932a13622bab0908a118c13718ea2a966d3301ccbd"
+      },
+      "complete_after": {
+        "blob_sha": "a077ed8d6e957a1b0cef3feab57145602faef191",
+        "bytes": 11448,
+        "sha256": "155dcfb36a8a690f199d26dbbc83428cb9faf30dd6ca173a6e09206b4a05afbb"
+      }
+    },
+    {
+      "label": "ELF importer retains the same complete common binding",
+      "offset": 9274,
+      "before": "\"observer.py\",\"state_copy_reference.py\",\"state_copy_join.py\"):\n            C.need(COMMON",
+      "after": "\"observer.py\",\"state_copy_reference.py\",\"state_copy_join.py\",\"elf.py\"):\n            C.need(COMMON",
+      "complete_before": {
+        "blob_sha": "a077ed8d6e957a1b0cef3feab57145602faef191",
+        "bytes": 11448,
+        "sha256": "155dcfb36a8a690f199d26dbbc83428cb9faf30dd6ca173a6e09206b4a05afbb"
+      },
+      "complete_after": {
+        "blob_sha": "6943c66bb34d87c659a64fd19e6ef1c2b873af82",
+        "bytes": 11457,
+        "sha256": "a4e46501b05cfc1e64b020dbb01bc172678f64e7aae1198d15065dc8487c15bd"
+      }
+    },
+    {
+      "label": "explicit prior3960 SOURCE cannot authorize new native execution",
+      "offset": 7930,
+      "before": "(\"old-source-schema\",True,{\"schema\":\"heptatorch.linear3940.actual-source-qualification.v1\"})):",
+      "after": "(\"old-source-schema\",True,{\"schema\":\"heptatorch.linear3940.actual-source-qualification.v1\"}),\n                                 (\"prior3960-source-schema\",True,{\"schema\":\"heptatorch.unified3960.actual-source-qualification.v1\"})):",
+      "complete_before": {
+        "blob_sha": "6943c66bb34d87c659a64fd19e6ef1c2b873af82",
+        "bytes": 11457,
+        "sha256": "a4e46501b05cfc1e64b020dbb01bc172678f64e7aae1198d15065dc8487c15bd"
+      },
+      "complete_after": {
+        "blob_sha": "b2a81ec5f37168266e908d887946b65424e9aa8e",
+        "bytes": 11591,
+        "sha256": "4380dfab7cfa15a5b91c1c08573970e5b52e304f4bf0fc3a0f058f9bb5501d6a"
+      }
+    },
+    {
+      "label": "original controls plus exact new parent-scope refusal",
+      "offset": 8864,
+      "before": "len(controls) == 12 and len(rejected) == 4",
+      "after": "len(controls) == 12 and len(rejected) == 5",
+      "complete_before": {
+        "blob_sha": "b2a81ec5f37168266e908d887946b65424e9aa8e",
+        "bytes": 11591,
+        "sha256": "4380dfab7cfa15a5b91c1c08573970e5b52e304f4bf0fc3a0f058f9bb5501d6a"
+      },
+      "complete_after": {
+        "blob_sha": "6d3bb5842b46301cec4e50bae1219baec20a59eb",
+        "bytes": 11591,
+        "sha256": "7cbdaf09af5332fd9cecca8083f153ab1a314597699b2cf8a301cf86cc82ae93"
+      }
+    }
+  ],
+  "whole_inverse": true
+}
