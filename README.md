@@ -4,9 +4,24 @@
 
 The target remains a complete HIA implementation of PyTorch. The formal public acceptance ledger is **0/2,590 native operators, 0/688 derivative entries and 0/17 subsystems**, with **800 canonical schemas**. Runtime function counts, SOURCE checks, received bytes and official CI step outcomes remain separate measures.
 
+
+### Unified3960 HIA source image
+
+The F64 Linear, typed optimizer, F64 view/clone and F32 cumsum-autograd work now shares one complete **3,960-core-function HIA source image**, with 28 support definitions across 64 physical source units. The new source is in `tools/current_runtime/main3908_unified_f64_headroom_v1/units/`. This increment publishes the fully reviewed source bodies; the new source/native consumer contract, automatic CI chain and installable public frontend are being bound in the next increment.
+
+Root independently rebuilt both complete graphs from all 64 physical units: the main graph has 44,405 total calls and 31,812 external calls; the Owner probe has 44,413 total calls and 31,819 external calls. Both remain strictly below 32,768. The 4,189 graph assertions and 16 additional Owner-probe checks passed, and both complete graph outputs were byte-identical to their frozen expected outputs.
+
+Root also reran the final placement review: 9,649 SOURCE assertions, all 61 protected actual function ranges, all eight changed whole-unit forward/inverse checks, and the entire 853,251-byte result matched. Only three intended function bodies change and four helpers are added at that transition. Reconstructing the 13,070,319-byte aggregate from its 18 physical parts and comparing every complete function body with the actual units passed another 11,903 SOURCE assertions. All 3,960 whole bodies and ABIs correspond.
+
+The new placement uses the real compiler limits: 256 signatures and definitions, 2,560 blocks and 8,192 instructions per unit, 256 blocks per function, and 1 MiB source/object limits. Observed unit maxima are 183 definitions, 256 signatures, 2,185 blocks and 8,019 instructions. The older 65/1,000/3,600 packing heuristic remains unchanged for its historical profiles and is not the profile for this new placement. Actual object bytes, image bytes, stack paths, two cold builds, Owner behavior and numerical comparisons still need execution against this exact new image.
+
+Full Root evidence is in `reports/unified3960_root89/`; the original graph return is stored as bounded physical parts with a complete reconstruction manifest. The changed-unit peer reviews are retained with their exact scope. Root did not rerun the earlier whole composer or its whole-parent inverse in this increment.
+
+The repaired Exp workflow has now produced an actual successful SOURCE job, run `50751105931`, job `156608019851`, at `cf9a29c4e2ce43518ee8253a71dcad0696cc6d75`. Its complete 43,957-byte log is retained. Its native job was queued at observation time; typed optimizer and cumsum SOURCE jobs were also queued. That earlier workflow outcome does not qualify the new3960 image. The formal public acceptance ledger remains unchanged.
+
 ### F64 view and clone function integration
 
-The new `main3908_f64_view_clone_source_v1` component reuses exact fixed-main functions against the published F64 Linear parent. It changes 21 complete existing functions and adds 16 complete helpers. The entire original affine node63291 validator is retained under a name-only alias, and the original chain/preflight branch remains intact. This is a 37-function SOURCE component; complete unit placement, external-call budget and an actual shared image remain pending.
+The new `main3908_f64_view_clone_source_v1` component reuses exact fixed-main functions against the published F64 Linear parent. It changes 21 complete existing functions and adds 16 complete helpers. The entire original affine node63291 validator is retained under a name-only alias, and the original chain/preflight branch remains intact. This 37-function SOURCE component is included in the complete3960 source image described above; actual execution and public acceptance of the shared image remain pending.
 
 Root independently completed five SOURCE replay phases before the execution-service restart: 5,557 derivation checks, 31,828 SSA checks and 305 replay checks. All five original returns (5,802,789 bytes total) and all five replay reports were byte-identical to the frozen originals. The immutable reports and source identities were rebound after restart; this does not claim restoration of the lost runtime transcript or a new native execution. The retained domain is rank at most4 and256-element view/clone, with the separate original63291 bound preserved. General DAG, arbitrary stacked Linear and a unified optimizer/Linear/view/cumsum training image still require independent complete composition and actual numerical qualification.
 
