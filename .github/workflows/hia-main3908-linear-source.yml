@@ -1,0 +1,38 @@
+name: HeptaTorch F32 Linear and CPU Generator SOURCE
+on:
+  push:
+    branches:
+      - hia/continuation-20261215
+    paths:
+      - tools/public_tensor_linear_main3908_v1/**
+      - tests/public_tensor_linear_main3908_v1/**
+      - tools/current_runtime/main3908_optimizer_state_v1/**
+      - .github/workflows/hia-main3908-linear-source.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out complete immutable-source inputs
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Compile and run named non-native source controls
+        shell: bash
+        env:
+          PYTHONHASHSEED: "0"
+        run: |
+          python3.12 -I -S -B tests/public_tensor_linear_main3908_v1/check_source.py \
+            --contract-sha256 e0b61069315c4a4474a8d5979f9203b59076b045f3ceba5fea484a1c3d0a9ecc \
+            --source-lock-sha256 8cac06db8639e6e304723d814d7356b9254d44a7facec8bc8fd1f5e36735ebf9 \
+            --output build/main3908-linear-source
+      - name: Preserve the complete SOURCE result, including any failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: main3908-linear-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/main3908-linear-source
+          if-no-files-found: error
