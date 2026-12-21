@@ -1,0 +1,41 @@
+{
+  "schema": "heptatorch.mse3997.single-mutbuf-reviewer-history.v1",
+  "production_unchanged_by_reviewer_corrections": true,
+  "structure_reviewer_initial": {
+    "complete_source": "function reviewStructure(I,U,G){\nconst checks=[];const need=(v,label)=>{checks.push({label,pass:!!v});if(!v)throw Error(label);};const id=s=>({blob_sha:G(s,U),...U.identity(s)});\nconst R=I.component,run=R.replacements[0],caller=R.replacements[1],unit=I.complete_unit,census=JSON.parse(I.census);\nneed(id(unit).blob_sha===R.parent_unit.blob_sha,\"complete parent unit identity\");need(R.replacements.length===2&&!R.additions.length&&!R.moves.length,\"two replacements only\");\nneed(census.counts.units===64&&census.reads.length===64&&census.counts.native_definitions===4025&&census.counts.all_calls===45063,\"whole64 fixed census complete population\");\nneed(census.callers.length===1&&census.callers[0].complete_caller_body===caller.complete_before&&census.callers[0].arguments[0]===census.callers[0].arguments[1],\"ALL64 exactly one same-SSA caller\");need(census.definition.complete_body===run.complete_before||census.definition.complete_function===run.complete_before||census.definition.body===run.complete_before,\"whole census full run body\");\nfor(const r of R.replacements){need(unit.slice(r.offset,r.end)===r.complete_before,\"whole placed before \"+r.name);let b=r.complete_before;for(const e of r.edits){need(b.split(e.before).length===2,\"unique forward literal \"+r.name);b=b.replace(e.before,e.after);}need(b===r.complete_after,\"whole after \"+r.name);for(const e of [...r.edits].reverse()){need(b.split(e.after).length===2,\"unique inverse literal \"+r.name);b=b.replace(e.after,e.before);}need(b===r.complete_before,\"whole inverse \"+r.name);}\nconst operations=s=>s.split(\"\\n\").filter(l=>/^  \\S/.test(l)&&!/^  (jump|branch|ret)\\b/.test(l));const bops=operations(run.complete_before),aops=operations(run.complete_after);need(bops.length===75&&aops.length===75,\"75 operations retained\");const access=[];for(let i=0;i<bops.length;i++){need(bops[i].replace(/\\b(apply|consume|complete)_o\\b/g,\"$1_s\")===aops[i],\"ordered operation \"+i);if(bops[i]!==aops[i])access.push({before:bops[i],after:aops[i]});}need(access.length===3,\"only three buffer operand renames\");\nconst b=run.complete_before.split(\"\\n\"),a=run.complete_after.split(\"\\n\"),edges=[];need(a.length===b.length,\"all source lines retained\");for(let i=0;i<b.length;i++){if(/^(fn|block) /.test(b[i]))need(b[i].replace(/(\\w+)_s:mutbuf,\\1_o:mutbuf/g,\"$1_s:mutbuf\")===a[i],\"formal alias quotient \"+i);else if(/^  (jump|branch) /.test(b[i])){need(b[i].replace(/\\((\\w+)_s,\\1_o,/g,\"($1_s,\")===a[i],\"edge alias quotient \"+i);edges.push({before:b[i],after:a[i]});}else if(!b[i].includes(\" = \"))need(a[i]===b[i],\"return or terminal unchanged \"+i);}\nneed(caller.edits.length===1&&caller.edits[0].before.includes(\"call(run_s,run_s,\")&&caller.edits[0].after.includes(\"call(run_s,run_trace,\"),\"sole caller exact buffer collapse\");need(JSON.stringify(run.before_ABI.parameters.filter((_,i)=>i!==1))===JSON.stringify(run.after_ABI.parameters),\"ABI only second mutable parameter removed\");need(JSON.stringify(caller.before_ABI)===JSON.stringify(caller.after_ABI),\"backward public ABI unchanged\");\nconst headers=new Map();for(const m of unit.matchAll(/^fn (\\w+)\\(([^)]*)\\) -> \\(([^)]*)\\) effects\\(([^)]*)\\) (external\\(\\)|entry\\([^)]*\\))$/gm))headers.set(m[1],{args:m[2]?m[2].split(\",\").map(x=>x.split(\":\")[1]):[],results:m[3]?m[3].split(\",\"):[]});headers.set(run.name,{args:run.after_ABI.parameters.map(x=>x.type),results:run.after_ABI.results});\nfunction typed(body){const blocks=new Map();for(const m of body.matchAll(/^block (\\w+)\\(([^)]*)\\)$/gm))blocks.set(m[1],m[2]?m[2].split(\",\").map(x=>x.split(\":\")):[]);let env=new Map(),where=null;const calls=[];for(const l of body.split(\"\\n\")){let m=/^block (\\w+)\\(/.exec(l);if(m){where=m[1];env=new Map(blocks.get(where));continue;}m=/^  (.+) = ([\\w.]+)\\(([^)]*)\\)(?: (.*))?$/.exec(l);if(m){const lhs=m[1].split(\",\").map(x=>x.trim().split(\":\")),args=m[3]?m[3].split(\",\"):[];for(const x of args)need(env.has(x),\"declared operand \"+where+\":\"+x);if(m[2]===\"call\"){const name=JSON.parse(m[4]).function,abi=headers.get(name);need(!!abi&&JSON.stringify(args.map(x=>env.get(x)))===JSON.stringify(abi.args),\"actual callee ABI \"+name);need(JSON.stringify(lhs.map(x=>x[1]))===JSON.stringify(abi.results),\"actual result ABI \"+name);const ms=args.filter(x=>env.get(x)===\"mutbuf\");need(new Set(ms).size===ms.length,\"no repeated mutable SSA \"+name);calls.push({block:where,callee:name,args,types:args.map(x=>env.get(x))});}for(const [n,t]of lhs){need(!env.has(n),\"unique block SSA \"+n);env.set(n,t);}continue;}m=/^  (jump|branch) (.*)$/.exec(l);if(m){if(m[1]===\"branch\")need(env.get(m[2].split(\" \")[0])===\"bool\",\"bool branch \"+where);const ts=[...m[2].matchAll(/(\\w+)\\(([^)]*)\\)/g)];need(ts.length===(m[1]===\"branch\"?2:1),\"all CFG targets parsed \"+where);for(const t of ts){const ps=blocks.get(t[1]),as=t[2]?t[2].split(\",\"):[];need(!!ps&&JSON.stringify(as.map(x=>env.get(x)))===JSON.stringify(ps.map(x=>x[1])),\"edge ABI \"+where+\" to \"+t[1]);}}m=/^  ret\\(([^)]*)\\)$/.exec(l);if(m)need(env.get(m[1])===\"u64\",\"u64 return \"+where);}return calls;}\nconst calls=[...typed(run.complete_after),...typed(caller.complete_after)];\nreturn {schema:\"heptatorch.mse3997.single-mutbuf-structure.v1\",source_only:true,checks,check_count:checks.length,whole64_census_identity:id(I.census),all_callers:census.callers.map(({complete_caller_body,...x})=>x),three_accesses:access,edge_induction:edges,actual_callee_ABI_checks:calls,complete_replacements:R.replacements,native_compiler_executed:false,actual95da_error_stdout_decoded:false};\n}",
+    "failure": {
+      "name": "Error",
+      "message": "whole census full run body",
+      "stack": "Error: whole census full run body\n    at need (eval at <anonymous> (exec_main.mjs:16:183), <anonymous>:4:82)\n    at reviewStructure (eval at <anonymous> (exec_main.mjs:16:183), <anonymous>:8:199)\n    at exec_main.mjs:16:232"
+    },
+    "cause": "The independent census definition field is an array of one complete function, not an object. The reviewer had the wrong shape assumption.",
+    "correction": {
+      "before": "census.definition.complete_body===run.complete_before||census.definition.complete_function===run.complete_before||census.definition.body===run.complete_before",
+      "after": "census.definition.length===1&&census.definition[0].complete_body===run.complete_before"
+    },
+    "final_source": {
+      "path": "tools/current_runtime/main3908_mse_single_mutbuf_v1/review_structure.js",
+      "blob_sha": "c2ae288c4aaf77538992787dc4aa0e3f0d9ce244",
+      "bytes": 5406,
+      "sha256": "e02d18b3849a8a9e4c88dae407a3f72934efd545ec8a77367d93185ba92f4d90"
+    }
+  },
+  "loan_model_construction": {
+    "observed_tool_error": "Script error: SyntaxError: Unexpected token ']'",
+    "phase": "JavaScript construction cell parse; no nested tools or native process ran",
+    "cause": "An unescaped backtick inside an outer String.raw template containing the expression rejection regex.",
+    "correction": "Use x.includes(String.fromCharCode(96)) in the expression rejection predicate.",
+    "final_source": {
+      "path": "tools/current_runtime/main3908_mse_single_mutbuf_v1/review_loan_call.js",
+      "blob_sha": "3d3edaa11f77a910737ee2ec410e4a971863946a",
+      "bytes": 7104,
+      "sha256": "04c7419e9fa1de7f7ff57107c5393aba10116a1430fecf9c969dd43d5a8f34da"
+    }
+  },
+  "replay": {
+    "complete_result_exact_equal": true,
+    "callbacks": 13,
+    "bytes": 155629
+  },
+  "no_failed_source_result_was_relabelled_pass": true
+}

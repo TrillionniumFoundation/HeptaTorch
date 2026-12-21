@@ -1,0 +1,36 @@
+function reviewLoanCall(I,U,G){
+const checks=[],need=(x,label)=>{checks.push({label,pass:!!x});if(!x)throw Error(label);};const src=I.compiler_source;
+function extract(n){const m=new RegExp("^def "+n+"\\([^\\n]+\\n","m").exec(src);need(!!m,"whole compiler definition "+n);const ls=src.slice(m.index).split("\n");let i=1;for(;i<ls.length;i++)if(ls[i]!==""&&!/^\s/.test(ls[i]))break;return ls.slice(0,i).join("\n")+"\n";}
+const names=["fail","variable","resource_type","owner_type","loan_live","loan_access","owner_free","loan_call"],bodies=Object.fromEntries(names.map(n=>[n,extract(n)]));const context=Object.fromEntries(["compile","parse_function","parse_block","check_graph","instruction","loan_incoming","loan_transfer","define"].map(n=>[n,extract(n)]));
+need(src.includes('"readbuf": 6, "mutbuf": 7, "buffer": 8, "chain": 9'),"actual compiler resource type numbers");
+need(context.instruction.includes("if op == @call@:\n            loan_call(w, n)"),"actual call instruction invokes original loan admission");
+need(context.compile.includes("if phase == 0 and get(w, 432) == 1:\n            put(w, 432, 0)"),"discovery skip followed by enabled semantic phases");
+need(context.loan_incoming.includes("put(w, 264, byte(w, KBASE + get(w, 88)))"),"original reachable-block capability state");
+need(context.loan_transfer.includes("store(w, KBASE + bid, 1)"),"original CFG transfer activates successor");
+need(context.parse_function.includes("check_graph(s, o, w)")&&context.check_graph.includes("parse_block(s, o, w)")&&context.parse_block.includes("loan_incoming("),"complete function/block replay path");
+need(I.capacity_source.includes('("capability_records", 2048, 24)')&&I.capacity_source.includes('expanded_layout = layout(256, 2560, 14336, 256)'),"actual unchanged expanded workspace layout");
+need(!I.capacity_source.includes('replace("loan_call')&&!/replace_function\('(loan_call|loan_access|loan_incoming|loan_transfer)'/.test(I.owned_source)&&I.owned_source.includes("# Retain all upstream owner/loan/CFG checks"),"capacity/owned adapters retain admission predicate");
+need(I.stack_source.includes("if node.name not in ('exports_finish', 'module_interface'):")&&I.stack_source.includes("assert before == after, node.name"),"stack authoring enforces original other compiler AST");
+need(I.ssa_source.includes("return max(0,len(names)-1)")&&!I.ssa_source.includes("loan_call"),"SSA slot bound alone does not test borrowed alias call");
+const specs=[["FBASE",256,320],["BBASE",2560,320],["VBASE",2048,16],["ARGS",1,1024],["FIXBASE",14336,24],["CBASE",65536,1],["CSTATE",256,8],["CAPBASE",2048,24],["KBASE",2560,1],["CAPTMP",16,1],["QBASE",256,8],["ORIGINBASE",2048,1],["BLOCKORIGIN",2560,16],["SSANAMES",2048,24],["BLOCKNAMES",256,24],["EXPORTS",256,48]];let at=4096;const macros={};for(const [n,c,s]of specs){macros[n]=at;at+=c*s;}need(at===1515024,"exact fixed workspace end");
+function transpile(raw){const ls=raw.trimEnd().split("\n"),h=/^def (\w+)\(([^)]*)\) -> u64:$/.exec(ls[0]);need(!!h,"bounded original Python subset function");const params=h[2]?h[2].split(",").map(x=>x.trim().split(":")[0]):[],assigned=[...new Set(ls.slice(1).map(x=>/^\s+(\w+) = /.exec(x)?.[1]).filter(Boolean))].filter(x=>!params.includes(x));let out="function "+h[1]+"("+params.join(",")+") {\n"+(assigned.length?"let "+assigned.join(",")+";\n":""),stack=[];
+function expr(x){if(/[;{}\[\]]/.test(x)||x.includes(String.fromCharCode(96)))throw Error("unsupported expression");return x.replace(/\band\b/g,"&&").replace(/\bor\b/g,"||").replace(/!=|==/g,t=>t==="!="?"!==":"===");}
+for(const l of ls.slice(1)){if(!l.trim()||l.trimStart().startsWith("#"))continue;const spaces=/^ */.exec(l)[0].length;if(spaces<4||spaces%4)throw Error("indent");const ind=spaces/4,t=l.trim();while(stack.length&&stack[stack.length-1]>=ind){out+="}\n";stack.pop();}let m;if(t==="else:"){out+="else {\n";stack.push(ind);}else if((m=/^(if|while) (.*):$/.exec(t))){out+=m[1]+"("+expr(m[2])+") {\n";stack.push(ind);}else if((m=/^return (.*)$/.exec(t)))out+="return "+expr(m[1])+";\n";else if((m=/^(\w+) = (.*)$/.exec(t)))out+=m[1]+"="+expr(m[2])+";\n";else{if(!/^\w+\(.*\)$/.test(t))throw Error("unsupported statement");out+=expr(t)+";\n";}}
+while(stack.length){out+="}\n";stack.pop();}return out+"}\n";}
+const translation=names.map(n=>transpile(bodies[n])).join("\n");let fuel=0;const get=(w,p)=>{if(--fuel<0)throw Error("finite read budget");const n=w.view.getBigUint64(p,true);if(n>BigInt(Number.MAX_SAFE_INTEGER))throw Error("fixture integer bound");return Number(n);},put=(w,p,v)=>{if(--fuel<0||!Number.isSafeInteger(v)||v<0)throw Error("finite write bound");w.view.setBigUint64(p,BigInt(v),true);return 0;};
+const F=new Function("get","put",...Object.keys(macros),translation+";return loan_call;")(get,put,...Object.values(macros));
+function fixture(label,variables,args,want,opts={}){fuel=100000;const w={view:new DataView(new ArrayBuffer(2097152))};put(w,88,3);put(w,264,opts.active===false?0:1);put(w,480,Math.max(...variables.map(v=>v.id))+1);put(w,40,opts.prior_error||0);put(w,24,777);for(const v of variables){put(w,macros.VBASE+v.id*16,v.type);put(w,macros.VBASE+v.id*16+8,4);put(w,macros.CAPBASE+v.id*24,v.root??v.id);put(w,macros.CAPBASE+v.id*24+8,0);put(w,macros.CAPBASE+v.id*24+16,v.alive===false?0:1);}args.forEach((v,i)=>put(w,macros.ARGS+i*8,v));const returned=F(w,args.length),error=get(w,40);need(error===want,"NON_NATIVE original loan_call: "+label);return {label,variables,args,options:opts,returned,error,expected_error:want,error_cursor:get(w,104),bounded_memory_operations:100000-fuel,native_compiler_executed:false};}
+const scalar=Array.from({length:7},(_,i)=>({id:i+1,type:1}));const cases=[
+fixture("actual original nine arguments same SSA",[{id:0,type:7},...scalar],[0,0,1,2,3,4,5,6,7],62),
+fixture("repaired eight arguments",[{id:0,type:7},...scalar],[0,1,2,3,4,5,6,7],0),
+fixture("different mutable SSA same root",[{id:0,type:7,root:9},{id:1,type:7,root:9}],[0,1],62),
+fixture("different mutable roots",[{id:0,type:7},{id:1,type:7}],[0,1],0),
+fixture("same read buffer repeated",[{id:0,type:6}],[0,0],0),
+fixture("read and mutable same root",[{id:0,type:6,root:9},{id:1,type:7,root:9}],[0,1],62),
+fixture("scalar repeated",[{id:0,type:1}],[0,0],0),
+fixture("dead mutable rejected",[{id:0,type:7,alive:false}],[0],62),
+fixture("first diagnostic preserved",[{id:0,type:7}],[0,0],40,{prior_error:40}),
+fixture("discovery mode is not semantic admission",[{id:0,type:7}],[0,0],0,{active:false})
+];
+return {schema:"heptatorch.mse3997.original-loan-call-bounded-source-model.v1",status:"PASS_EXPLICIT_NON_NATIVE_SOURCE_MODEL",checks,check_count:checks.length,complete_functions:bodies,complete_call_and_phase_context:context,mechanical_translation:translation,layout:macros,cases,actual_native_compiler_executed:false,CPython_executed:false,actual95da_compiler_stdout_decoded:false,scope:"Executes only the complete selected compiler-authoring functions in a bounded JavaScript model; fixture state is explicit. This is not a compiler/native/Owner execution or a claim that 62 was the first actual95da diagnostic."};
+}
