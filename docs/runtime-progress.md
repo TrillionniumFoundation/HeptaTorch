@@ -1,9 +1,16 @@
 # Current HIA implementation and remaining contracts
 
+## Named Tensor arithmetic integration
+
+The [named Tensor arithmetic methods](../tests/python_tensor_named_arithmetic_v1/) add `Tensor.add`, `sub`, `mul`, `div` and `matmul` through their existing native functional routes. The final eleven-module `e533b08d` client preserves conjugation and every previous Tensor method. On the exact `4de6e917` image, it passes **10 selected value/gradient cases + 36 parameter controls**, with **11 sessions / 397 complete frames**. The eight binary cases match 30 previously recorded Torch tensors, all 166 values, 180 metadata fields and whole tensor byte strings; the two matmul cases use the existing exact integer coordinate/Jacobian reference. No new Torch run is claimed.
+
+The complete 84-file change is independently reconstructed from Git responses. Its [public replay](../tests/python_tensor_named_arithmetic_v1/replay.py) reproduces both retained client histories: **22 recorded sessions / 794 frames**, with every request and asserted observation recreated. The [independent Git replay receipt](../tests/python_tensor_named_arithmetic_v1.git-replay.json) records this execution. These methods currently accept `(self, other)`; `alpha`, `out`, `rounding_mode` and the complete overload contract remain open.
+
 ## Active runtime identities
 
 | Candidate | HIA source | Native image | Current role |
 | --- | --- | --- | --- |
+| Named Tensor arithmetic, e533 binding | Same `cd465e1c` source below | Same `4de6e917` image below | 10 selected numerical/gradient cases + 36 API controls PASS; actual11/397 frames; both public histories replay22/794; default signatures only |
 | Eager complex conjugation, 3b7 binding | 12,060,288 bytes; `cd465e1cf3eae5680eb112a898e30770c3140a56d5edffb10f52f6698cb95764` | 13,983,744 bytes; `4de6e917abca1e8b339dd472034342b2e2d6c18e12ebad04943dea745430057c` | Recorded80 and original704 PASS; public33 source products PASS; independent identical cold32/66 PASS; default unchanged |
 | Python complex scalars, e0c binding | Same `39915600` source below | Same `0468134f` executable below | 576/576 scalar cases and original704 PASS; complete public replay; pair688 retains its separately recorded 0fdc binding |
 | Complex Tensor pair arithmetic | 12,050,684 bytes; `39915600f15a22da53554ac003fcef0dd2200e5fa976172ea0dc0d9f4817beaf` | 13,971,456 bytes; `0468134f6a0866760e8a155e1c727b567e9807fc1d0f89a4c00c3acf53f088a0` | 640 numerical + 48 boundary cases PASS; original704 PASS; two same-frame controls PASS; public33 source products/check-only PASS; default unchanged |
