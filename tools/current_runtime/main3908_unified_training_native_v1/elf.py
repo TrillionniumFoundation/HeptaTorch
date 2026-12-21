@@ -4,7 +4,7 @@ from pathlib import Path
 import types
 HERE = Path(__file__).resolve().parent
 _common = (HERE / "common.py").read_bytes()
-if hashlib.sha256(_common).hexdigest() != "1eeb078ff7055bde3c73fbb11d932c91e344b3863f81d2dbc3ecb7e5a57a7a1e":
+if hashlib.sha256(_common).hexdigest() != "114c309a02a5b37b7d1f5963aa94a9cb10feeb064121dd23c49a8ec9aebb8988":
     raise ValueError("complete state-copy common source")
 C = types.ModuleType("state_copy_common")
 C.__file__ = str(HERE / "common.py")

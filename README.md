@@ -6,6 +6,16 @@ The target remains a complete HIA implementation of PyTorch. The formal public a
 
 
 
+### Current3960 reference-process and ELF startup repairs
+
+Two concrete SOURCE interface refusals are repaired in the existing automatic training route. The public runner previously passed its `worker.py`, full 21-argument command and 600-second process record to a legacy reader that required `reference.py`, another argument list and 300 seconds. The new consumer adapter reconstructs the actual command from independent runner inputs and checks the complete interpreter, parent/child process, supervisor, stream, environment, timeout and cleanup records. The original helper, its eleven core provenance predicates and full installed-wheel reader remain unchanged.
+
+The native ELF module also contained an incorrect whole-`common.py` identity. That literal is corrected, with the exact native contract, SOURCE importer, installed public profile, activation contract and workflow identities updated together. All original ELF predicates and all 64 HIA source units remain byte-identical. Runtime changes only its installed source-spec identity; its complete Tensor, Module, optimizer and Owner methods are unchanged.
+
+Root independently replayed all 181 repair SOURCE checks and 66 replay checks, reproduced all seventeen changed production bodies, and matched the entire 266,934-byte generation and 309,038-byte fresh return. The ELF-only repair independently passed its 35 checks and exact four-literal inverse. Every one of the 37 author body paths passed whole-object admission. Original failures, complete beforeimages and exact inverses are retained under `reports/public_tensor_training_main3908_reference_custody_fix_v1/` and `reports/main3960_elf_common_pin_fix_v1/`; Root's complete independent evidence is under `reports/unified_training_repair_root100/`.
+
+The SOURCE workflow now also contains 34 finite adapter controls: four exact reference families and thirty refusal cases. These are generated CPython controls whose actual execution is still required. The original 135 public cases, 270 numerical comparisons, twelve supervised processes, 32 dtype/Tensor steps and every workflow run-block length are preserved. Actual CPython, both native builds and Torch execution for these repaired identities remain pending; the acceptance ledger is unchanged.
+
 ### Unified public training on one HIA Runtime
 
 The installable public frontend now binds Tensor, Module, Parameter, F64 Linear/CPU Generator, F32 SGD, F32/F64 AdamW, optimizer state, canonical-contiguous F32/F64 clone and tracked F32 cumsum to the same unified3960 Runtime, Session and Owner. The complete package is in `tools/public_tensor_training_main3908_v1/`; all 23 installed files are bound to the exact new image and the original dtype/Tensor custody checks.

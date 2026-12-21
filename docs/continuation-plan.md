@@ -45,6 +45,33 @@ The original graph and all-function correspondence proofs remain under
 `reports/unified3960_root89/`. Failure and UNKNOWN histories retain their
 original classifications.
 
+### Current3960 startup and reference-custody repair
+
+The existing training route now has a complete seventeen-file repair for two
+SOURCE interface refusals: its reference worker had been sent to the legacy
+reader's incompatible script/argv/timeout contract, and the native ELF importer
+bound an incorrect complete common-module identity. The exact consumer adapter
+uses the actual worker and its full twenty-one arguments with the original
+600-second supervision. It retains the original helper's complete provenance and
+installed-wheel readers, all process/stream/environment/cleanup requirements and
+all existing numerical predicates. The native identity cascade covers both
+SOURCE and installed public consumers. All 64 HIA units remain unchanged.
+
+Root independently reproduced all seventeen production bodies and the complete
+original 181-check generation and 66-check replay returns; the separate ELF
+repair's 35 checks also passed. Complete beforeimages, inverses and original
+findings are retained under
+`reports/public_tensor_training_main3908_reference_custody_fix_v1/` and
+`reports/main3960_elf_common_pin_fix_v1/`; Root's evidence is under
+`reports/unified_training_repair_root100/`. The new 34 CPython adapter controls
+are SOURCE-generated and await actual execution. The 135 public cases, 270
+comparisons and twelve process population remain unchanged.
+
+The previously recorded queued Actions runs below belong to their earlier
+source revisions. The repaired SOURCE/native/public consumers require fresh
+successful reports and admission at their exact current head and attempt. No
+earlier SOURCE or native qualification is transferred.
+
 ### Immediate implementation and qualification sequence
 
 1. Execute the complete unified SOURCE and consumer checks in CPython 3.12.
