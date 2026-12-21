@@ -893,9 +893,14 @@ class Sequential(Module):
         items = modules[0].items() if len(modules) == 1 and isinstance(modules[0], OrderedDict) \
             else ((str(index), module) for index, module in enumerate(modules))
         for name, module in items:
-            if not isinstance(module, Module):
-                raise TypeError("Sequential entries must be Modules")
             self.add_module(name, module)
+
+    def _get_item_by_idx(self, iterator, index):
+        index = operator.index(index)
+        size = len(self)
+        if not -size <= index < size:
+            raise IndexError(f"index {index} is out of range")
+        return tuple(iterator)[index % size]
 
     def __len__(self):
         return len(self._modules)
@@ -904,16 +909,91 @@ class Sequential(Module):
         return iter(self._modules.values())
 
     def __getitem__(self, index):
-        items = tuple(self._modules.items())
         if isinstance(index, slice):
-            return type(self)(OrderedDict(items[index]))
-        return items[operator.index(index)][1]
+            return type(self)(OrderedDict(list(self._modules.items())[index]))
+        return self._get_item_by_idx(self._modules.values(), index)
+
+    def __setitem__(self, index, module):
+        name = self._get_item_by_idx(self._modules.keys(), index)
+        setattr(self, name, module)
+
+    def __delitem__(self, index):
+        names = list(self._modules)[index] if isinstance(index, slice) \
+            else [self._get_item_by_idx(self._modules.keys(), index)]
+        for name in names:
+            delattr(self, name)
+        self._modules = OrderedDict((str(i), module) for i, module in enumerate(self._modules.values()))
 
     def append(self, module):
-        if not isinstance(module, Module):
-            raise TypeError("Sequential entries must be Modules")
         self.add_module(str(len(self)), module)
         return self
+
+    def insert(self, index, module):
+        if not isinstance(module, Module):
+            raise AssertionError(f"module should be of type: {Module}")
+        self._check_child(module)
+        size = len(self)
+        if not -size <= index <= size:
+            raise IndexError(f"Index out of range: {index}")
+        if index < 0:
+            index += size
+        for i in range(size, index, -1):
+            self._modules[str(i)] = self._modules[str(i - 1)]
+        self._modules[str(index)] = module
+        return self
+
+    def extend(self, modules):
+        for module in modules:
+            self.append(module)
+        return self
+
+    def pop(self, index):
+        result = self[index]
+        del self[index]
+        return result
+
+    def __add__(self, other):
+        if not isinstance(other, Sequential):
+            raise ValueError(f"add operator supports only objects of Sequential class, but {type(other)} is given.")
+        result = Sequential()
+        result.extend(self)
+        result.extend(other)
+        return result
+
+    def __iadd__(self, other):
+        if not isinstance(other, Sequential):
+            raise ValueError(f"add operator supports only objects of Sequential class, but {type(other)} is given.")
+        offset = len(self)
+        for index, module in enumerate(other):
+            self.add_module(str(offset + index), module)
+        return self
+
+    def __mul__(self, factor):
+        if not isinstance(factor, int):
+            raise TypeError(f"unsupported operand type(s) for *: {type(self)} and {type(factor)}")
+        if factor <= 0:
+            raise ValueError(f"Non-positive multiplication factor {factor} for {type(self)}")
+        result = Sequential()
+        for _ in range(factor):
+            result.extend(self)
+        return result
+
+    def __rmul__(self, factor):
+        return self.__mul__(factor)
+
+    def __imul__(self, factor):
+        if not isinstance(factor, int):
+            raise TypeError(f"unsupported operand type(s) for *: {type(self)} and {type(factor)}")
+        if factor <= 0:
+            raise ValueError(f"Non-positive multiplication factor {factor} for {type(self)}")
+        size = len(self)
+        for repeat in range(1, factor):
+            for index in range(size):
+                self.add_module(str(repeat * size + index), self._modules[str(index)])
+        return self
+
+    def __dir__(self):
+        return [name for name in super().__dir__() if not name.isdigit()]
 
     def forward(self, input):
         for module in self:

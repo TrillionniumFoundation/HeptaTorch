@@ -1,5 +1,9 @@
 # Current HIA implementation and remaining contracts
 
+## Sequential container behavior
+
+The Python `nn.Sequential` container now supports indexed assignment/deletion, slice deletion/pop, insert/extend, addition/repetition and numeric-name filtering while preserving shared child identities and ordered forwarding. The fixed [112-case capsule](../tools/current_runtime/nn_sequential_api_v1/README.md) compares complete observations against one retained installed-Torch capture: the old binding passes 11/112 and the new binding passes 112/112. ROOT restored 834 original files, reproduced both historical populations and verified all 15 Git blobs; all 35 other top-level AST nodes and the other ten binding modules remain unchanged. This is ordinary container behavior; tensor arithmetic continues in HIA. The native default and all 17 full subsystem gates remain unchanged.
+
 ## Complete historical F32 Linear build and regression records
 
 The [complete F32 Linear companion](../tools/current_runtime/nn_linear_f32_complete_v1/README.md) now preserves **all five original cold-build containers**, 3,203 complete input files and the same-image component/fill/DAG regressions. ROOT independently reconstructed all **733 Git blobs**, reproduced each compressed cold container byte-for-byte, checked 66 final products and 32 tool records, and replayed **537 historical sessions / 35,072 frames**. The original cold failure, five numerical/layout failure populations and two F64 diagnostic failures remain included. This evidence closes the historical F32 build-record gap; F64 Linear and the full subsystem contracts remain open.
