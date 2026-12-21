@@ -1,0 +1,541 @@
+{
+  "schema": "heptatorch.custody-peer-second-separator-correction.v1",
+  "before": ".replace('        complete_reference_custody_controls=custody,\\n',\"\")===oldRun,",
+  "after": ".replace('        complete_reference_custody_controls=custody,\\n',\"\")===oldRun+\"\\n\",",
+  "complete_before": "function createTrainingCustodyFinitePeer(U){\n\"use strict\";\nconst block=function block(s,n,indent){const a=s.split(\"\\n\"),h=\" \".repeat(indent)+\"def \"+n+\"(\";const k=a.findIndex(x=>x.startsWith(h));if(k<0)throw Error(n);let j=k+1;for(;j<a.length;j++){if(a[j].trim()&&!a[j].trimStart().startsWith(\"#\")&&a[j].search(/\\S/)<=indent)break;}return a.slice(k,j).join(\"\\n\")+\"\\n\";};\nconst eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\nconst pin=(x)=>({blob_sha:x.blob_sha,bytes:x.bytes,sha256:x.sha256});\nfunction jsonEqual(a,b){if(a===b)return true;if(!a||!b||typeof a!==\"object\"||typeof b!==\"object\")return false;if(Array.isArray(a)!==Array.isArray(b))return false;const ak=Object.keys(a).sort(),bk=Object.keys(b).sort();return eq(ak,bk)&&ak.every(k=>jsonEqual(a[k],b[k]));}\nasync function review(I,read,capture){\n const checks=[],reads=[],cache=new Map();\n const need=(v,n)=>{checks.push({name:n,passed:!!v,domain:\"SOURCE\"});if(!v)throw Error(n);};\n for(const p of I.sources){const raw=await read(pin(p));need(eq(U.identity(raw),pin(p)),\"whole source \"+p.blob_sha);cache.set(p.blob_sha,raw);reads.push({...pin(p),whole:true});}\n const rows=I.changes;\n const row=(path)=>{const r=rows.find(r=>r.path===path);need(!!r,\"fixed changed path \"+path);return r;};\n const raw=(path,side)=>cache.get(row(path)[side].blob_sha);\n const native=\"tools/current_runtime/main3908_unified_training_native_v1/\";\n const pub=\"tools/public_tensor_training_main3908_v1/\";\n const tests=\"tests/public_tensor_training_main3908_v1/\";\n const helper=cache.get(I.custody.blob_sha);\n const old=block(helper,\"read\",0),runner=raw(tests+\"run.py\",\"after\"),adapter=block(runner,\"read_reference_custody\",0);\n const marker=\"    repo,out,execution=map(Path,(repository,directory,execution));capsule=out/'reference-custody'\\n\";\n need(old.split(marker).length===2&&adapter.split(marker).length===2,\"complete original reader header boundary\");\n let rebuilt=old.slice(0,old.indexOf(marker))+adapter.slice(adapter.indexOf(marker));\n const small=[];\n function edit(before,after,name){need(rebuilt.split(before).length===2,\"unique adaptation inverse \"+name);small.push({name,before,after});rebuilt=rebuilt.replace(before,after);}\n edit(\"    require(script_relative==\\\"tests/public_tensor_training_main3908_v1/worker.py\\\",\\n            'fixed unified reference worker role')\",\n \"    require(script_relative.startswith('tests/') and script_relative.endswith('/reference.py')\\n            and '..' not in PurePosixPath(script_relative).parts,'fixed reference script role')\",\"worker role\");\n const start=rebuilt.indexOf(\"    expected=[str(reference_python)\"),end=rebuilt.indexOf(\"    require(argv==expected\");\n const os=old.indexOf(\"    signbit=\"),oe=old.indexOf(\"    require(argv==expected\");\n need(start>0&&end>start&&os>0&&oe>os,\"independent complete argv regions\");\n edit(rebuilt.slice(start,end),old.slice(os,oe),\"complete21 argv\");\n edit(\"intent['timeout_seconds']==600\",\"intent['timeout_seconds']==300\",\"exact600 timeout\");\n edit(\"helper=bind(Path(H.__file__))\",\"helper=bind(Path(__file__))\",\"complete original helper path\");\n edit(\"stat.S_IMODE(Path(H.__file__).stat().st_mode)\",\"stat.S_IMODE(Path(__file__).stat().st_mode)\",\"complete original helper mode\");\n edit(\"\\n    return result\\n\\n\",\"\\n    return result\\n\\n\\n\",\"exact enclosing top-level separator\");\n need(rebuilt===old,\"entire original custody reader recovered; all other predicates and delegates unchanged\");\n for(const token of [\"require=H.require;normalized_absolute=H.normalized_absolute;sha=H.sha\",\n \"read_reference=H.read_reference;read_wheel_entities=H.read_wheel_entities\",\n 'population in (\"optimizer\",\"linear\",\"cumsum\",\"training\")',\n 'sha(bind(Path(repository)/\"tools/public_tensor_training_main3908_v1/contract.json\"))',\n '==contract_sha256','allow=False']){\n  need(adapter.slice(0,adapter.indexOf(marker)).includes(token),\"explicit typed adapter header \"+token);\n }\n const oldMain=block(raw(tests+\"run.py\",\"before\"),\"main\",0),newMain=block(runner,\"main\",0);\n const callA=String.raw`custody=H.read(ROOT,child,process_root,value,bound,\n                        \"tests/public_tensor_training_main3908_v1/worker.py\",False)`;\n const callB=String.raw`custody=read_reference_custody(H,ROOT,child,process_root,value,bound,\n                        reference_python=str(a.reference_python.resolve(strict=True)),\n                        contract_sha256=a.contract_sha256,installation=a.installation,\n                        build=a.build,dtype_runtime=a.dtype_runtime,\n                        native_repository=a.repository,population=population)`;\n need(newMain.split(callB).length===2&&newMain.replace(callB,callA)===oldMain,\n      \"entire original public main differs only at the explicit custody call\");\n need(!runner.includes(\"H.read(\"),\"no surviving incompatible old envelope call\");\n const worker=cache.get(I.worker.blob_sha);\n for(const token of ['helper.begin(ROOT,out,Path(__file__),False)','--population','--backend','--side'])\n  need(worker.includes(token),\"unchanged actual worker boundary \"+token);\n const controls=raw(tests+\"protocol_controls.py\",\"after\");\n const oldControl=raw(tests+\"protocol_controls.py\",\"before\");\n const oldRun=block(oldControl,\"run\",0),newRun=block(controls,\"run\",0);\n need(newRun.replace('    custody=reference_custody_controls(C,inputs,spec)\\n',\"\")\n  .replace('        complete_reference_custody_controls=custody,\\n',\"\")===oldRun,\n  \"entire original protocol control run and original controls retained\");\n const model=block(controls,\"reference_custody_controls\",0);\n for(const token of ['ast.parse(runner).body','node.name==\"read_reference_custody\"',\n 'exec(compile(ast.Module(body=selected,type_ignores=[])',\n '\"NON_NATIVE_EXACT_CUSTODY_ENVELOPE\"',\n 'for population in (\"optimizer\",\"linear\",\"cumsum\",\"training\"):positive(population)',\n 'read_reference=core,read_wheel_entities=wheel',\n 'original_core_functions_executed=False','actual_process_started=False',\n 'original.read(repo,child,execution,report,bind,worker_path,False)',\n 'def bind(path,expected=None):','def core(read_raw,core_report,core_context,observed):',\n 'def wheel(local_repo,local_capsule,callback,observed):'])\n  need(model.includes(token),\"future real-AST explicit NON_NATIVE control \"+token);\n const common=cache.get(I.common.blob_sha);\n need(eq(U.identity(common),pin(I.common)),\"complete native common identity\");\n const beforeElf=raw(native+\"elf.py\",\"before\"),elf=raw(native+\"elf.py\",\"after\");\n const oldGuard=I.old_common_guard;\n need(beforeElf.split(oldGuard).length===2&&beforeElf.replace(oldGuard,I.common.sha256)===elf,\n      \"ELF source differs only in one complete common fingerprint\");\n need(block(beforeElf,\"audit_object\",0)===block(elf,\"audit_object\",0),\n      \"whole ELF machine-code ranges, all source-call relocation multiset and EOF predicates unchanged\");\n const N0=JSON.parse(raw(native+\"contract.json\",\"before\")),N=JSON.parse(raw(native+\"contract.json\",\"after\"));\n const restoredN=JSON.parse(JSON.stringify(N));restoredN.local_inputs[\"elf.py\"]=N0.local_inputs[\"elf.py\"];\n need(jsonEqual(restoredN,N0),\"native template only follows exact ELF source pin\");\n need(eq(pin(N.local_inputs[\"common.py\"]),pin(I.common))&&eq(pin(N.local_inputs[\"elf.py\"]),pin(row(native+\"elf.py\").after)),\n      \"actual imported common and ELF contract full pin join\");\n const P=JSON.parse(raw(pub+\"contract.json\",\"after\")),S=JSON.parse(raw(pub+\"package/heptatorch/profiles/training-source-spec.json\",\"after\"));\n need(P.native_execution_enabled===false&&P.actual_native_qualification===null&&P.actual_Torch_qualification===null\n  &&P.old_image_qualification_transferred===false,\"SOURCE declarations do not grant native or Torch qualification\");\n need(eq(pin(P.native_contract),pin(row(native+\"contract.json\").after)),\"public native contract exact full pin\");\n need(raw(pub+\"package/heptatorch/profiles/training-native-source-contract.json\",\"after\")===raw(native+\"contract.json\",\"after\"),\n      \"installed native template is byte-identical to corrected native source\");\n for(const [path,p] of Object.entries(P.production_files)){const r=rows.find(x=>x.path===path);if(r)need(eq(pin(p),pin(r.after)),\"active production full pin \"+path);}\n for(const [name,p] of Object.entries(P.installed_package)){const r=rows.find(x=>x.path===p.path);if(r)need(eq(pin(p),pin(r.after)),\"active installed full pin \"+name);}\n const sourceSpecPath=pub+\"package/heptatorch/profiles/training-source-spec.json\";\n const rt=pub+\"package/heptatorch/tensors.py\",sp=row(sourceSpecPath);\n need(raw(rt,\"before\").split(sp.before.sha256).length===2&&raw(rt,\"before\").replace(sp.before.sha256,sp.after.sha256)===raw(rt,\"after\"),\n      \"whole Runtime only its one _SPEC literal changes; every Owner and Tensor method is unchanged\");\n const profile=JSON.parse(raw(pub+\"package/heptatorch/profiles/training-runtime.json\",\"after\"));\n need(profile.native===null&&profile.activation===null,\"installed runtime profile stays unactivated\");\n const wf=I.workflow,bw=raw(wf,\"before\"),aw=raw(wf,\"after\");let converted=bw;\n for(const r of rows){if(r.path===wf)continue;for(const k of [\"blob_sha\",\"sha256\"]){if(r.before[k]!==r.after[k])converted=converted.split(r.before[k]).join(r.after[k]);}}\n need(converted===aw,\"whole workflow changes only exact current identity literals\");\n const runScalars=(text)=>{const lines=text.split(\"\\n\"),a=[];for(let i=0;i<lines.length;i++){const m=/^(\\s*)run:\\s*\\|/.exec(lines[i]);if(m){const d=m[1].length,b=[];for(i++;i<lines.length;i++){const l=lines[i];if(l.trim()&&l.length-l.trimStart().length<=d){i--;break;}b.push(l);}const nonempty=b.filter(x=>x.trim());const indent=Math.min(...nonempty.map(x=>x.length-x.trimStart().length));while(b.length&&!b[b.length-1].trim())b.pop();a.push(b.map(x=>x.slice(Math.min(indent,x.length))).join(\"\\n\")+\"\\n\");}}return a;};\n const runs=runScalars(aw);need(runs.every(x=>x.length<=21000),\"every complete workflow run scalar under21000\");\n const sameSkeleton=s=>s.replace(/[0-9a-f]{64}/g,\"SHA256\").replace(/[0-9a-f]{40}/g,\"GIT\");\n need(sameSkeleton(aw)===sameSkeleton(bw),\"all workflow steps, process limits, scripts and predicates remain byte-identical apart from pins\");\n const result={schema:\"heptatorch.training-custody-finite-independent-peer.v1\",status:\"PASS_FINITE_SOURCE_INTERFACE_REVIEW\",\n scope:\"Complete adapter inverse, actual caller and future CPython control interfaces, ELF unchanged semantics and active pin cascade; no author-suite replay\",\n checks,check_count:checks.length,complete_source_reads:reads,\n complete_custody_adapter:adapter,complete_original_reader:old,complete_adapter_inverse_regions:small,\n complete_runtime_after:pin(row(rt).after),complete_workflow_after:pin(row(wf).after),\n workflow_run_count:runs.length,maximum_decoded_literal_run_scalar:Math.max(...runs.map(x=>x.length)),\n qualifications:{actual_CPython:false,actual_native:false,actual_Torch:false,original_custody_core_executed:false,\n future_CPython34_controls_executed:false,old_scope_restarted:false,refs_written:false},\n finding:null};\n const output=JSON.stringify(result,null,2)+\"\\n\";await capture(output);return output;\n}\nreturn{review};\n}",
+  "complete_after": "function createTrainingCustodyFinitePeer(U){\n\"use strict\";\nconst block=function block(s,n,indent){const a=s.split(\"\\n\"),h=\" \".repeat(indent)+\"def \"+n+\"(\";const k=a.findIndex(x=>x.startsWith(h));if(k<0)throw Error(n);let j=k+1;for(;j<a.length;j++){if(a[j].trim()&&!a[j].trimStart().startsWith(\"#\")&&a[j].search(/\\S/)<=indent)break;}return a.slice(k,j).join(\"\\n\")+\"\\n\";};\nconst eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\nconst pin=(x)=>({blob_sha:x.blob_sha,bytes:x.bytes,sha256:x.sha256});\nfunction jsonEqual(a,b){if(a===b)return true;if(!a||!b||typeof a!==\"object\"||typeof b!==\"object\")return false;if(Array.isArray(a)!==Array.isArray(b))return false;const ak=Object.keys(a).sort(),bk=Object.keys(b).sort();return eq(ak,bk)&&ak.every(k=>jsonEqual(a[k],b[k]));}\nasync function review(I,read,capture){\n const checks=[],reads=[],cache=new Map();\n const need=(v,n)=>{checks.push({name:n,passed:!!v,domain:\"SOURCE\"});if(!v)throw Error(n);};\n for(const p of I.sources){const raw=await read(pin(p));need(eq(U.identity(raw),pin(p)),\"whole source \"+p.blob_sha);cache.set(p.blob_sha,raw);reads.push({...pin(p),whole:true});}\n const rows=I.changes;\n const row=(path)=>{const r=rows.find(r=>r.path===path);need(!!r,\"fixed changed path \"+path);return r;};\n const raw=(path,side)=>cache.get(row(path)[side].blob_sha);\n const native=\"tools/current_runtime/main3908_unified_training_native_v1/\";\n const pub=\"tools/public_tensor_training_main3908_v1/\";\n const tests=\"tests/public_tensor_training_main3908_v1/\";\n const helper=cache.get(I.custody.blob_sha);\n const old=block(helper,\"read\",0),runner=raw(tests+\"run.py\",\"after\"),adapter=block(runner,\"read_reference_custody\",0);\n const marker=\"    repo,out,execution=map(Path,(repository,directory,execution));capsule=out/'reference-custody'\\n\";\n need(old.split(marker).length===2&&adapter.split(marker).length===2,\"complete original reader header boundary\");\n let rebuilt=old.slice(0,old.indexOf(marker))+adapter.slice(adapter.indexOf(marker));\n const small=[];\n function edit(before,after,name){need(rebuilt.split(before).length===2,\"unique adaptation inverse \"+name);small.push({name,before,after});rebuilt=rebuilt.replace(before,after);}\n edit(\"    require(script_relative==\\\"tests/public_tensor_training_main3908_v1/worker.py\\\",\\n            'fixed unified reference worker role')\",\n \"    require(script_relative.startswith('tests/') and script_relative.endswith('/reference.py')\\n            and '..' not in PurePosixPath(script_relative).parts,'fixed reference script role')\",\"worker role\");\n const start=rebuilt.indexOf(\"    expected=[str(reference_python)\"),end=rebuilt.indexOf(\"    require(argv==expected\");\n const os=old.indexOf(\"    signbit=\"),oe=old.indexOf(\"    require(argv==expected\");\n need(start>0&&end>start&&os>0&&oe>os,\"independent complete argv regions\");\n edit(rebuilt.slice(start,end),old.slice(os,oe),\"complete21 argv\");\n edit(\"intent['timeout_seconds']==600\",\"intent['timeout_seconds']==300\",\"exact600 timeout\");\n edit(\"helper=bind(Path(H.__file__))\",\"helper=bind(Path(__file__))\",\"complete original helper path\");\n edit(\"stat.S_IMODE(Path(H.__file__).stat().st_mode)\",\"stat.S_IMODE(Path(__file__).stat().st_mode)\",\"complete original helper mode\");\n edit(\"\\n    return result\\n\\n\",\"\\n    return result\\n\\n\\n\",\"exact enclosing top-level separator\");\n need(rebuilt===old,\"entire original custody reader recovered; all other predicates and delegates unchanged\");\n for(const token of [\"require=H.require;normalized_absolute=H.normalized_absolute;sha=H.sha\",\n \"read_reference=H.read_reference;read_wheel_entities=H.read_wheel_entities\",\n 'population in (\"optimizer\",\"linear\",\"cumsum\",\"training\")',\n 'sha(bind(Path(repository)/\"tools/public_tensor_training_main3908_v1/contract.json\"))',\n '==contract_sha256','allow=False']){\n  need(adapter.slice(0,adapter.indexOf(marker)).includes(token),\"explicit typed adapter header \"+token);\n }\n const oldMain=block(raw(tests+\"run.py\",\"before\"),\"main\",0),newMain=block(runner,\"main\",0);\n const callA=String.raw`custody=H.read(ROOT,child,process_root,value,bound,\n                        \"tests/public_tensor_training_main3908_v1/worker.py\",False)`;\n const callB=String.raw`custody=read_reference_custody(H,ROOT,child,process_root,value,bound,\n                        reference_python=str(a.reference_python.resolve(strict=True)),\n                        contract_sha256=a.contract_sha256,installation=a.installation,\n                        build=a.build,dtype_runtime=a.dtype_runtime,\n                        native_repository=a.repository,population=population)`;\n need(newMain.split(callB).length===2&&newMain.replace(callB,callA)===oldMain,\n      \"entire original public main differs only at the explicit custody call\");\n need(!runner.includes(\"H.read(\"),\"no surviving incompatible old envelope call\");\n const worker=cache.get(I.worker.blob_sha);\n for(const token of ['helper.begin(ROOT,out,Path(__file__),False)','--population','--backend','--side'])\n  need(worker.includes(token),\"unchanged actual worker boundary \"+token);\n const controls=raw(tests+\"protocol_controls.py\",\"after\");\n const oldControl=raw(tests+\"protocol_controls.py\",\"before\");\n const oldRun=block(oldControl,\"run\",0),newRun=block(controls,\"run\",0);\n need(newRun.replace('    custody=reference_custody_controls(C,inputs,spec)\\n',\"\")\n  .replace('        complete_reference_custody_controls=custody,\\n',\"\")===oldRun+\"\\n\",\n  \"entire original protocol control run and original controls retained\");\n const model=block(controls,\"reference_custody_controls\",0);\n for(const token of ['ast.parse(runner).body','node.name==\"read_reference_custody\"',\n 'exec(compile(ast.Module(body=selected,type_ignores=[])',\n '\"NON_NATIVE_EXACT_CUSTODY_ENVELOPE\"',\n 'for population in (\"optimizer\",\"linear\",\"cumsum\",\"training\"):positive(population)',\n 'read_reference=core,read_wheel_entities=wheel',\n 'original_core_functions_executed=False','actual_process_started=False',\n 'original.read(repo,child,execution,report,bind,worker_path,False)',\n 'def bind(path,expected=None):','def core(read_raw,core_report,core_context,observed):',\n 'def wheel(local_repo,local_capsule,callback,observed):'])\n  need(model.includes(token),\"future real-AST explicit NON_NATIVE control \"+token);\n const common=cache.get(I.common.blob_sha);\n need(eq(U.identity(common),pin(I.common)),\"complete native common identity\");\n const beforeElf=raw(native+\"elf.py\",\"before\"),elf=raw(native+\"elf.py\",\"after\");\n const oldGuard=I.old_common_guard;\n need(beforeElf.split(oldGuard).length===2&&beforeElf.replace(oldGuard,I.common.sha256)===elf,\n      \"ELF source differs only in one complete common fingerprint\");\n need(block(beforeElf,\"audit_object\",0)===block(elf,\"audit_object\",0),\n      \"whole ELF machine-code ranges, all source-call relocation multiset and EOF predicates unchanged\");\n const N0=JSON.parse(raw(native+\"contract.json\",\"before\")),N=JSON.parse(raw(native+\"contract.json\",\"after\"));\n const restoredN=JSON.parse(JSON.stringify(N));restoredN.local_inputs[\"elf.py\"]=N0.local_inputs[\"elf.py\"];\n need(jsonEqual(restoredN,N0),\"native template only follows exact ELF source pin\");\n need(eq(pin(N.local_inputs[\"common.py\"]),pin(I.common))&&eq(pin(N.local_inputs[\"elf.py\"]),pin(row(native+\"elf.py\").after)),\n      \"actual imported common and ELF contract full pin join\");\n const P=JSON.parse(raw(pub+\"contract.json\",\"after\")),S=JSON.parse(raw(pub+\"package/heptatorch/profiles/training-source-spec.json\",\"after\"));\n need(P.native_execution_enabled===false&&P.actual_native_qualification===null&&P.actual_Torch_qualification===null\n  &&P.old_image_qualification_transferred===false,\"SOURCE declarations do not grant native or Torch qualification\");\n need(eq(pin(P.native_contract),pin(row(native+\"contract.json\").after)),\"public native contract exact full pin\");\n need(raw(pub+\"package/heptatorch/profiles/training-native-source-contract.json\",\"after\")===raw(native+\"contract.json\",\"after\"),\n      \"installed native template is byte-identical to corrected native source\");\n for(const [path,p] of Object.entries(P.production_files)){const r=rows.find(x=>x.path===path);if(r)need(eq(pin(p),pin(r.after)),\"active production full pin \"+path);}\n for(const [name,p] of Object.entries(P.installed_package)){const r=rows.find(x=>x.path===p.path);if(r)need(eq(pin(p),pin(r.after)),\"active installed full pin \"+name);}\n const sourceSpecPath=pub+\"package/heptatorch/profiles/training-source-spec.json\";\n const rt=pub+\"package/heptatorch/tensors.py\",sp=row(sourceSpecPath);\n need(raw(rt,\"before\").split(sp.before.sha256).length===2&&raw(rt,\"before\").replace(sp.before.sha256,sp.after.sha256)===raw(rt,\"after\"),\n      \"whole Runtime only its one _SPEC literal changes; every Owner and Tensor method is unchanged\");\n const profile=JSON.parse(raw(pub+\"package/heptatorch/profiles/training-runtime.json\",\"after\"));\n need(profile.native===null&&profile.activation===null,\"installed runtime profile stays unactivated\");\n const wf=I.workflow,bw=raw(wf,\"before\"),aw=raw(wf,\"after\");let converted=bw;\n for(const r of rows){if(r.path===wf)continue;for(const k of [\"blob_sha\",\"sha256\"]){if(r.before[k]!==r.after[k])converted=converted.split(r.before[k]).join(r.after[k]);}}\n need(converted===aw,\"whole workflow changes only exact current identity literals\");\n const runScalars=(text)=>{const lines=text.split(\"\\n\"),a=[];for(let i=0;i<lines.length;i++){const m=/^(\\s*)run:\\s*\\|/.exec(lines[i]);if(m){const d=m[1].length,b=[];for(i++;i<lines.length;i++){const l=lines[i];if(l.trim()&&l.length-l.trimStart().length<=d){i--;break;}b.push(l);}const nonempty=b.filter(x=>x.trim());const indent=Math.min(...nonempty.map(x=>x.length-x.trimStart().length));while(b.length&&!b[b.length-1].trim())b.pop();a.push(b.map(x=>x.slice(Math.min(indent,x.length))).join(\"\\n\")+\"\\n\");}}return a;};\n const runs=runScalars(aw);need(runs.every(x=>x.length<=21000),\"every complete workflow run scalar under21000\");\n const sameSkeleton=s=>s.replace(/[0-9a-f]{64}/g,\"SHA256\").replace(/[0-9a-f]{40}/g,\"GIT\");\n need(sameSkeleton(aw)===sameSkeleton(bw),\"all workflow steps, process limits, scripts and predicates remain byte-identical apart from pins\");\n const result={schema:\"heptatorch.training-custody-finite-independent-peer.v1\",status:\"PASS_FINITE_SOURCE_INTERFACE_REVIEW\",\n scope:\"Complete adapter inverse, actual caller and future CPython control interfaces, ELF unchanged semantics and active pin cascade; no author-suite replay\",\n checks,check_count:checks.length,complete_source_reads:reads,\n complete_custody_adapter:adapter,complete_original_reader:old,complete_adapter_inverse_regions:small,\n complete_runtime_after:pin(row(rt).after),complete_workflow_after:pin(row(wf).after),\n workflow_run_count:runs.length,maximum_decoded_literal_run_scalar:Math.max(...runs.map(x=>x.length)),\n qualifications:{actual_CPython:false,actual_native:false,actual_Torch:false,original_custody_core_executed:false,\n future_CPython34_controls_executed:false,old_scope_restarted:false,refs_written:false},\n finding:null};\n const output=JSON.stringify(result,null,2)+\"\\n\";await capture(output);return output;\n}\nreturn{review};\n}",
+  "original_failure": {
+    "scope": "SOURCE_ONLY",
+    "program_complete": "function createTrainingCustodyFinitePeer(U){\n\"use strict\";\nconst block=function block(s,n,indent){const a=s.split(\"\\n\"),h=\" \".repeat(indent)+\"def \"+n+\"(\";const k=a.findIndex(x=>x.startsWith(h));if(k<0)throw Error(n);let j=k+1;for(;j<a.length;j++){if(a[j].trim()&&!a[j].trimStart().startsWith(\"#\")&&a[j].search(/\\S/)<=indent)break;}return a.slice(k,j).join(\"\\n\")+\"\\n\";};\nconst eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\nconst pin=(x)=>({blob_sha:x.blob_sha,bytes:x.bytes,sha256:x.sha256});\nfunction jsonEqual(a,b){if(a===b)return true;if(!a||!b||typeof a!==\"object\"||typeof b!==\"object\")return false;if(Array.isArray(a)!==Array.isArray(b))return false;const ak=Object.keys(a).sort(),bk=Object.keys(b).sort();return eq(ak,bk)&&ak.every(k=>jsonEqual(a[k],b[k]));}\nasync function review(I,read,capture){\n const checks=[],reads=[],cache=new Map();\n const need=(v,n)=>{checks.push({name:n,passed:!!v,domain:\"SOURCE\"});if(!v)throw Error(n);};\n for(const p of I.sources){const raw=await read(pin(p));need(eq(U.identity(raw),pin(p)),\"whole source \"+p.blob_sha);cache.set(p.blob_sha,raw);reads.push({...pin(p),whole:true});}\n const rows=I.changes;\n const row=(path)=>{const r=rows.find(r=>r.path===path);need(!!r,\"fixed changed path \"+path);return r;};\n const raw=(path,side)=>cache.get(row(path)[side].blob_sha);\n const native=\"tools/current_runtime/main3908_unified_training_native_v1/\";\n const pub=\"tools/public_tensor_training_main3908_v1/\";\n const tests=\"tests/public_tensor_training_main3908_v1/\";\n const helper=cache.get(I.custody.blob_sha);\n const old=block(helper,\"read\",0),runner=raw(tests+\"run.py\",\"after\"),adapter=block(runner,\"read_reference_custody\",0);\n const marker=\"    repo,out,execution=map(Path,(repository,directory,execution));capsule=out/'reference-custody'\\n\";\n need(old.split(marker).length===2&&adapter.split(marker).length===2,\"complete original reader header boundary\");\n let rebuilt=old.slice(0,old.indexOf(marker))+adapter.slice(adapter.indexOf(marker));\n const small=[];\n function edit(before,after,name){need(rebuilt.split(before).length===2,\"unique adaptation inverse \"+name);small.push({name,before,after});rebuilt=rebuilt.replace(before,after);}\n edit(\"    require(script_relative==\\\"tests/public_tensor_training_main3908_v1/worker.py\\\",\\n            'fixed unified reference worker role')\",\n \"    require(script_relative.startswith('tests/') and script_relative.endswith('/reference.py')\\n            and '..' not in PurePosixPath(script_relative).parts,'fixed reference script role')\",\"worker role\");\n const start=rebuilt.indexOf(\"    expected=[str(reference_python)\"),end=rebuilt.indexOf(\"    require(argv==expected\");\n const os=old.indexOf(\"    signbit=\"),oe=old.indexOf(\"    require(argv==expected\");\n need(start>0&&end>start&&os>0&&oe>os,\"independent complete argv regions\");\n edit(rebuilt.slice(start,end),old.slice(os,oe),\"complete21 argv\");\n edit(\"intent['timeout_seconds']==600\",\"intent['timeout_seconds']==300\",\"exact600 timeout\");\n edit(\"helper=bind(Path(H.__file__))\",\"helper=bind(Path(__file__))\",\"complete original helper path\");\n edit(\"stat.S_IMODE(Path(H.__file__).stat().st_mode)\",\"stat.S_IMODE(Path(__file__).stat().st_mode)\",\"complete original helper mode\");\n edit(\"\\n    return result\\n\\n\",\"\\n    return result\\n\\n\\n\",\"exact enclosing top-level separator\");\n need(rebuilt===old,\"entire original custody reader recovered; all other predicates and delegates unchanged\");\n for(const token of [\"require=H.require;normalized_absolute=H.normalized_absolute;sha=H.sha\",\n \"read_reference=H.read_reference;read_wheel_entities=H.read_wheel_entities\",\n 'population in (\"optimizer\",\"linear\",\"cumsum\",\"training\")',\n 'sha(bind(Path(repository)/\"tools/public_tensor_training_main3908_v1/contract.json\"))',\n '==contract_sha256','allow=False']){\n  need(adapter.slice(0,adapter.indexOf(marker)).includes(token),\"explicit typed adapter header \"+token);\n }\n const oldMain=block(raw(tests+\"run.py\",\"before\"),\"main\",0),newMain=block(runner,\"main\",0);\n const callA=String.raw`custody=H.read(ROOT,child,process_root,value,bound,\n                        \"tests/public_tensor_training_main3908_v1/worker.py\",False)`;\n const callB=String.raw`custody=read_reference_custody(H,ROOT,child,process_root,value,bound,\n                        reference_python=str(a.reference_python.resolve(strict=True)),\n                        contract_sha256=a.contract_sha256,installation=a.installation,\n                        build=a.build,dtype_runtime=a.dtype_runtime,\n                        native_repository=a.repository,population=population)`;\n need(newMain.split(callB).length===2&&newMain.replace(callB,callA)===oldMain,\n      \"entire original public main differs only at the explicit custody call\");\n need(!runner.includes(\"H.read(\"),\"no surviving incompatible old envelope call\");\n const worker=cache.get(I.worker.blob_sha);\n for(const token of ['helper.begin(ROOT,out,Path(__file__),False)','--population','--backend','--side'])\n  need(worker.includes(token),\"unchanged actual worker boundary \"+token);\n const controls=raw(tests+\"protocol_controls.py\",\"after\");\n const oldControl=raw(tests+\"protocol_controls.py\",\"before\");\n const oldRun=block(oldControl,\"run\",0),newRun=block(controls,\"run\",0);\n need(newRun.replace('    custody=reference_custody_controls(C,inputs,spec)\\n',\"\")\n  .replace('        complete_reference_custody_controls=custody,\\n',\"\")===oldRun,\n  \"entire original protocol control run and original controls retained\");\n const model=block(controls,\"reference_custody_controls\",0);\n for(const token of ['ast.parse(runner).body','node.name==\"read_reference_custody\"',\n 'exec(compile(ast.Module(body=selected,type_ignores=[])',\n '\"NON_NATIVE_EXACT_CUSTODY_ENVELOPE\"',\n 'for population in (\"optimizer\",\"linear\",\"cumsum\",\"training\"):positive(population)',\n 'read_reference=core,read_wheel_entities=wheel',\n 'original_core_functions_executed=False','actual_process_started=False',\n 'original.read(repo,child,execution,report,bind,worker_path,False)',\n 'def bind(path,expected=None):','def core(read_raw,core_report,core_context,observed):',\n 'def wheel(local_repo,local_capsule,callback,observed):'])\n  need(model.includes(token),\"future real-AST explicit NON_NATIVE control \"+token);\n const common=cache.get(I.common.blob_sha);\n need(eq(U.identity(common),pin(I.common)),\"complete native common identity\");\n const beforeElf=raw(native+\"elf.py\",\"before\"),elf=raw(native+\"elf.py\",\"after\");\n const oldGuard=I.old_common_guard;\n need(beforeElf.split(oldGuard).length===2&&beforeElf.replace(oldGuard,I.common.sha256)===elf,\n      \"ELF source differs only in one complete common fingerprint\");\n need(block(beforeElf,\"audit_object\",0)===block(elf,\"audit_object\",0),\n      \"whole ELF machine-code ranges, all source-call relocation multiset and EOF predicates unchanged\");\n const N0=JSON.parse(raw(native+\"contract.json\",\"before\")),N=JSON.parse(raw(native+\"contract.json\",\"after\"));\n const restoredN=JSON.parse(JSON.stringify(N));restoredN.local_inputs[\"elf.py\"]=N0.local_inputs[\"elf.py\"];\n need(jsonEqual(restoredN,N0),\"native template only follows exact ELF source pin\");\n need(eq(pin(N.local_inputs[\"common.py\"]),pin(I.common))&&eq(pin(N.local_inputs[\"elf.py\"]),pin(row(native+\"elf.py\").after)),\n      \"actual imported common and ELF contract full pin join\");\n const P=JSON.parse(raw(pub+\"contract.json\",\"after\")),S=JSON.parse(raw(pub+\"package/heptatorch/profiles/training-source-spec.json\",\"after\"));\n need(P.native_execution_enabled===false&&P.actual_native_qualification===null&&P.actual_Torch_qualification===null\n  &&P.old_image_qualification_transferred===false,\"SOURCE declarations do not grant native or Torch qualification\");\n need(eq(pin(P.native_contract),pin(row(native+\"contract.json\").after)),\"public native contract exact full pin\");\n need(raw(pub+\"package/heptatorch/profiles/training-native-source-contract.json\",\"after\")===raw(native+\"contract.json\",\"after\"),\n      \"installed native template is byte-identical to corrected native source\");\n for(const [path,p] of Object.entries(P.production_files)){const r=rows.find(x=>x.path===path);if(r)need(eq(pin(p),pin(r.after)),\"active production full pin \"+path);}\n for(const [name,p] of Object.entries(P.installed_package)){const r=rows.find(x=>x.path===p.path);if(r)need(eq(pin(p),pin(r.after)),\"active installed full pin \"+name);}\n const sourceSpecPath=pub+\"package/heptatorch/profiles/training-source-spec.json\";\n const rt=pub+\"package/heptatorch/tensors.py\",sp=row(sourceSpecPath);\n need(raw(rt,\"before\").split(sp.before.sha256).length===2&&raw(rt,\"before\").replace(sp.before.sha256,sp.after.sha256)===raw(rt,\"after\"),\n      \"whole Runtime only its one _SPEC literal changes; every Owner and Tensor method is unchanged\");\n const profile=JSON.parse(raw(pub+\"package/heptatorch/profiles/training-runtime.json\",\"after\"));\n need(profile.native===null&&profile.activation===null,\"installed runtime profile stays unactivated\");\n const wf=I.workflow,bw=raw(wf,\"before\"),aw=raw(wf,\"after\");let converted=bw;\n for(const r of rows){if(r.path===wf)continue;for(const k of [\"blob_sha\",\"sha256\"]){if(r.before[k]!==r.after[k])converted=converted.split(r.before[k]).join(r.after[k]);}}\n need(converted===aw,\"whole workflow changes only exact current identity literals\");\n const runScalars=(text)=>{const lines=text.split(\"\\n\"),a=[];for(let i=0;i<lines.length;i++){const m=/^(\\s*)run:\\s*\\|/.exec(lines[i]);if(m){const d=m[1].length,b=[];for(i++;i<lines.length;i++){const l=lines[i];if(l.trim()&&l.length-l.trimStart().length<=d){i--;break;}b.push(l);}const nonempty=b.filter(x=>x.trim());const indent=Math.min(...nonempty.map(x=>x.length-x.trimStart().length));while(b.length&&!b[b.length-1].trim())b.pop();a.push(b.map(x=>x.slice(Math.min(indent,x.length))).join(\"\\n\")+\"\\n\");}}return a;};\n const runs=runScalars(aw);need(runs.every(x=>x.length<=21000),\"every complete workflow run scalar under21000\");\n const sameSkeleton=s=>s.replace(/[0-9a-f]{64}/g,\"SHA256\").replace(/[0-9a-f]{40}/g,\"GIT\");\n need(sameSkeleton(aw)===sameSkeleton(bw),\"all workflow steps, process limits, scripts and predicates remain byte-identical apart from pins\");\n const result={schema:\"heptatorch.training-custody-finite-independent-peer.v1\",status:\"PASS_FINITE_SOURCE_INTERFACE_REVIEW\",\n scope:\"Complete adapter inverse, actual caller and future CPython control interfaces, ELF unchanged semantics and active pin cascade; no author-suite replay\",\n checks,check_count:checks.length,complete_source_reads:reads,\n complete_custody_adapter:adapter,complete_original_reader:old,complete_adapter_inverse_regions:small,\n complete_runtime_after:pin(row(rt).after),complete_workflow_after:pin(row(wf).after),\n workflow_run_count:runs.length,maximum_decoded_literal_run_scalar:Math.max(...runs.map(x=>x.length)),\n qualifications:{actual_CPython:false,actual_native:false,actual_Torch:false,original_custody_core_executed:false,\n future_CPython34_controls_executed:false,old_scope_restarted:false,refs_written:false},\n finding:null};\n const output=JSON.stringify(result,null,2)+\"\\n\";await capture(output);return output;\n}\nreturn{review};\n}",
+    "input": {
+      "schema": "heptatorch.training-custody-finite-independent-peer-input.v1",
+      "author_ready": {
+        "key": "ready",
+        "blob_sha": "2f0a9bde45233d206b7584e67b26fc1fb44ae62f",
+        "bytes": 16928,
+        "sha256": "9d87853711b0b2be0b3eaf809fe86a077918442b96f0a409f98bfff82f2ac838"
+      },
+      "changes": [
+        {
+          "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/profiles/training-source-spec.json",
+          "before": {
+            "blob_sha": "69c7e48df8f1f773497733c5e588ce25b5f40c89",
+            "bytes": 12112,
+            "sha256": "f588d4cae1474e8608cdc57da4abe87fe91345c21b13d12624e04a655ff49d96"
+          },
+          "after": {
+            "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/profiles/training-source-spec.json",
+            "blob_sha": "2d75d0554c3a0b3c988e61a4f90536905d5ea8c8",
+            "bytes": 12112,
+            "sha256": "86c74dcc03b33e5c3e2cc34257f9416f2932f2925069c978620cfed260505200"
+          },
+          "mode": "100644"
+        },
+        {
+          "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/tensors.py",
+          "before": {
+            "blob_sha": "6cd99063cf88ccc432a9cbc36ad4fce12ecf7b19",
+            "bytes": 110798,
+            "sha256": "44c24a6ee29e72c498cf877a2adc0d3d1e01ec5a5a63f65fae3bd7a44f43ec98"
+          },
+          "after": {
+            "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/tensors.py",
+            "blob_sha": "fe0e7aa5b54016f14c774fb319478848e3cf3214",
+            "bytes": 110798,
+            "sha256": "d4e0c4c6d9c9e1587171f47943fcfbc6afdc4b7c6b76a72044796bef5d85ba49"
+          },
+          "mode": "100644"
+        },
+        {
+          "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/profiles/training-runtime.json",
+          "before": {
+            "blob_sha": "26c3c98ac67cdf284ca92b1970036f5ca51f3c45",
+            "bytes": 271,
+            "sha256": "9cac807b61c416a0a3e11768c80621a46b70211466254dc2097c1bfe282a8ca4"
+          },
+          "after": {
+            "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/profiles/training-runtime.json",
+            "blob_sha": "e4240690ac54bd5f7d46a49980049b970482a460",
+            "bytes": 271,
+            "sha256": "fbb9a2b8cbf397821ffdd44c1915adc82554991e8822dfe2ef29aca936398b01"
+          },
+          "mode": "100644"
+        },
+        {
+          "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/profiles/training-native-source-contract.json",
+          "before": {
+            "blob_sha": "4bdbaccb68c98e01cf9245722afffd5b1426e732",
+            "bytes": 16196,
+            "sha256": "df5d36c07c5299a4e28e938816a07fd8bd0f9762fdc25bcd424a0d4cc409170d"
+          },
+          "after": {
+            "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/profiles/training-native-source-contract.json",
+            "blob_sha": "631fbda1bb04dc540c5e81ae0b303d9803e465ba",
+            "bytes": 16196,
+            "sha256": "8c5d834691cbfbc8380589ca6fb36f5abedbcff5be18e3c1277d6acaad11abe7"
+          },
+          "mode": "100644"
+        },
+        {
+          "path": "tests/public_tensor_training_main3908_v1/run.py",
+          "before": {
+            "blob_sha": "930efa3ce6e14c285ba1a7b2890703bd58c5feca",
+            "bytes": 13589,
+            "sha256": "4e6748cee93b5897c2aed3dbcbefc5df0a4cac8cb8ae5da8fcec95412e46d2cb"
+          },
+          "after": {
+            "path": "tests/public_tensor_training_main3908_v1/run.py",
+            "blob_sha": "293892f0e39221802932c31bc1fa5e02023041e1",
+            "bytes": 23180,
+            "sha256": "43967941e10e20a9c420e70bd12f1e3f96c11ec3184ae5d70e158729cbdb5e82"
+          },
+          "mode": "100644"
+        },
+        {
+          "path": "tests/public_tensor_training_main3908_v1/protocol_controls.py",
+          "before": {
+            "blob_sha": "b0909968e58111e05c3b13d51195973682457a46",
+            "bytes": 13547,
+            "sha256": "ae7a7e057cfccccb124b6d3725c8b4f9e2135440d3c258a857e7c553e1edb01a"
+          },
+          "after": {
+            "path": "tests/public_tensor_training_main3908_v1/protocol_controls.py",
+            "blob_sha": "8f27c4581fc9ae0f0c58cfd51a03ce8f67349e45",
+            "bytes": 30157,
+            "sha256": "045fc7f76a3c22da86a07d297679a59ae275057d5e7cc6484f9a4e3f616320ce"
+          },
+          "mode": "100644"
+        },
+        {
+          "path": "tools/public_tensor_training_main3908_v1/basis/unified-source-native-interface.json",
+          "before": {
+            "blob_sha": "49bfe7d82e48076e8d28fc2fff51555413abf4ac",
+            "bytes": 11834,
+            "sha256": "8247d27c20399dfff840752e4b286812165ce52972994b3e5e0838b701e49556"
+          },
+          "after": {
+            "path": "tools/public_tensor_training_main3908_v1/basis/unified-source-native-interface.json",
+            "blob_sha": "ef705d57a7196230586027b11c44941a2e153b29",
+            "bytes": 11834,
+            "sha256": "edff420933989be0508d3fe0593f84d550c431bc6097d1522a2492fda9c2c536"
+          },
+          "mode": "100644"
+        },
+        {
+          "path": "tools/public_tensor_training_main3908_v1/source-derivations/part-00.jsonpart",
+          "before": {
+            "blob_sha": "2536e721b2a0cb2cb748ce8a3ec1582b8162b582",
+            "bytes": 500000,
+            "sha256": "1b52f24dad72316da50c2d6a7288e097ca1163eaf24ab03ab038bdc00dc1f65f"
+          },
+          "after": {
+            "path": "tools/public_tensor_training_main3908_v1/source-derivations/part-00.jsonpart",
+            "blob_sha": "c57315916d7e4c0c631868fdba0ad1ad6898c69f",
+            "bytes": 500000,
+            "sha256": "204a16d6170f435a1a5f0f44a71593781d8766de42bea3b5b7881fecdf36ebba"
+          },
+          "mode": "100644"
+        },
+        {
+          "path": "tools/public_tensor_training_main3908_v1/source-derivations/part-01.jsonpart",
+          "before": {
+            "blob_sha": "c9535f13476f2ca3117ef2f218359eef46f23964",
+            "bytes": 500000,
+            "sha256": "32bb023902b49f03082b62ac6511a672fb066c4a65f07bbe6a81d88ae4f01e96"
+          },
+          "after": {
+            "path": "tools/public_tensor_training_main3908_v1/source-derivations/part-01.jsonpart",
+            "blob_sha": "ff6e1745df28d89ff19d0bd3ac6bb0e73c9fa2cd",
+            "bytes": 500000,
+            "sha256": "837f4eda3fac61868c83d01b8a761c09aeb11761835efabbc2985b81ca05a390"
+          },
+          "mode": "100644"
+        },
+        {
+          "path": "tools/public_tensor_training_main3908_v1/source-derivations/part-02.jsonpart",
+          "before": {
+            "blob_sha": "fd37ddf993a78a28b4e4dc0b514a0edbf026a267",
+            "bytes": 26342,
+            "sha256": "dd0076505f2b3bc872fcbb57f65d31f07fecbe6c85206f08abd8a7621f7e2d3c"
+          },
+          "after": {
+            "path": "tools/public_tensor_training_main3908_v1/source-derivations/part-02.jsonpart",
+            "blob_sha": "86e9f1866bc42adc2ddb5ae0b4512ac50e8c990d",
+            "bytes": 175358,
+            "sha256": "732523a23728c3b10629acf9a7c04950d404e4d1d620dd591107ce288635a842"
+          },
+          "mode": "100644"
+        },
+        {
+          "path": "tools/public_tensor_training_main3908_v1/source-derivations/index.json",
+          "before": {
+            "blob_sha": "a77463da8ab629120568b9756f949c4f7dc20f51",
+            "bytes": 1379,
+            "sha256": "dd1d4467cd3b9985185d3838610ff6c3fb9540da2a7251f92474921a3ff2ee7c"
+          },
+          "after": {
+            "path": "tools/public_tensor_training_main3908_v1/source-derivations/index.json",
+            "blob_sha": "ea655ffa400216fead7102c8be84b5c90e9d1c5f",
+            "bytes": 1380,
+            "sha256": "60e44bbe77ce716d27b87df2a31270743c206d65b77f181ab2e0cef5d9b283d0"
+          },
+          "mode": "100644"
+        },
+        {
+          "path": "tools/public_tensor_training_main3908_v1/contract.json",
+          "before": {
+            "blob_sha": "ed79d7c4a92594204ca9a7415c883a6f01d92b03",
+            "bytes": 67484,
+            "sha256": "469a1e315ca1cd15705a9453904023be01cb0f825f213e27a9a1bf1d892fb9e2"
+          },
+          "after": {
+            "path": "tools/public_tensor_training_main3908_v1/contract.json",
+            "blob_sha": "f6bb697a3d1905f7901a63092edd88b099e84d75",
+            "bytes": 67485,
+            "sha256": "98c974d2d12dca4f8a903b27e59e4bf99c4db07a352f523d0bdb3e5651e2b483"
+          },
+          "mode": "100644"
+        },
+        {
+          "path": "tools/public_tensor_training_main3908_v1/activation/contract.json",
+          "before": {
+            "blob_sha": "545cd0c6afe86cf25941e4a049db64f040a8767e",
+            "bytes": 13696,
+            "sha256": "19fa62054842d61fc61afc000ffe7064c223f4f4c2b4b8d665b1802d0b00b537"
+          },
+          "after": {
+            "path": "tools/public_tensor_training_main3908_v1/activation/contract.json",
+            "blob_sha": "df05c24f50ca73663f14bb839889c9f8c034533a",
+            "bytes": 13696,
+            "sha256": "8ec5d1a16b59ec70e2f255c3ef327ff768fbc4ee39f53c688f5bc18a975f80f1"
+          },
+          "mode": "100644"
+        },
+        {
+          "path": ".github/workflows/hia-public-training3960-native.yml",
+          "before": {
+            "blob_sha": "653bda48f758e8aa2c673c52376dae66448a7e99",
+            "bytes": 103611,
+            "sha256": "f2d07dbbbd7df6b5a2ae8912ab00fa13b0efcf4053039a709fac3574a5abbb28"
+          },
+          "after": {
+            "path": ".github/workflows/hia-public-training3960-native.yml",
+            "blob_sha": "060cece3c41e11becf142350d8be29bb30684720",
+            "bytes": 103611,
+            "sha256": "fcb1a13f1e15f9d6184a57076392e473c1ab7772f047565fcc915394eb864866"
+          },
+          "mode": "100644"
+        },
+        {
+          "path": "tools/current_runtime/main3908_unified_training_native_v1/elf.py",
+          "before": {
+            "blob_sha": "45a4efcce11347fdc692e0a91f8a39c34df384b9",
+            "bytes": 7884,
+            "sha256": "3253a1de9f261a4cf2c22d590f96e202e7def11d3d22497a6343aaa608bb8089"
+          },
+          "after": {
+            "path": "tools/current_runtime/main3908_unified_training_native_v1/elf.py",
+            "blob_sha": "cc4243973689daa419ecc2bed145dab747186055",
+            "bytes": 7884,
+            "sha256": "33dc5b66305370dca3281546b0842f4cf7a051b09d1fc9a4f18b4030211fc6f3"
+          },
+          "complete_edits": [
+            {
+              "ordinal": 0,
+              "offset": 260,
+              "before": "1eeb078ff7055bde3c73fbb11d932c91e344b3863f81d2dbc3ecb7e5a57a7a1e",
+              "after": "114c309a02a5b37b7d1f5963aa94a9cb10feeb064121dd23c49a8ec9aebb8988"
+            }
+          ],
+          "mode": "100644"
+        },
+        {
+          "path": "tools/current_runtime/main3908_unified_training_native_v1/contract.json",
+          "before": {
+            "blob_sha": "4bdbaccb68c98e01cf9245722afffd5b1426e732",
+            "bytes": 16196,
+            "sha256": "df5d36c07c5299a4e28e938816a07fd8bd0f9762fdc25bcd424a0d4cc409170d"
+          },
+          "after": {
+            "path": "tools/current_runtime/main3908_unified_training_native_v1/contract.json",
+            "blob_sha": "631fbda1bb04dc540c5e81ae0b303d9803e465ba",
+            "bytes": 16196,
+            "sha256": "8c5d834691cbfbc8380589ca6fb36f5abedbcff5be18e3c1277d6acaad11abe7"
+          },
+          "complete_edits": [
+            {
+              "ordinal": 0,
+              "offset": 5984,
+              "before": "45a4efcce11347fdc692e0a91f8a39c34df384b9",
+              "after": "cc4243973689daa419ecc2bed145dab747186055"
+            },
+            {
+              "ordinal": 1,
+              "offset": 6065,
+              "before": "3253a1de9f261a4cf2c22d590f96e202e7def11d3d22497a6343aaa608bb8089",
+              "after": "33dc5b66305370dca3281546b0842f4cf7a051b09d1fc9a4f18b4030211fc6f3"
+            }
+          ],
+          "mode": "100644"
+        },
+        {
+          "path": "tools/current_runtime/main3908_unified_f64_headroom_v1/check_consumers.py",
+          "before": {
+            "blob_sha": "16dbc2fa0c8b3ab90d4c3f3a4ecc99d293f52ca3",
+            "bytes": 11446,
+            "sha256": "19606d3512b26003b3dfd66fa6250df214e3f1f105f0c984aba3dbe81666bcce"
+          },
+          "after": {
+            "path": "tools/current_runtime/main3908_unified_f64_headroom_v1/check_consumers.py",
+            "blob_sha": "76dee4ab52d83bc9656de298a06613c3a2fac64d",
+            "bytes": 11446,
+            "sha256": "8a78530e7ab56c07e80dcd780e6eadb2af710f591086a8f2aa2aa975c1c7f7f0"
+          },
+          "complete_edits": [
+            {
+              "ordinal": 0,
+              "offset": 499,
+              "before": "df5d36c07c5299a4e28e938816a07fd8bd0f9762fdc25bcd424a0d4cc409170d",
+              "after": "8c5d834691cbfbc8380589ca6fb36f5abedbcff5be18e3c1277d6acaad11abe7"
+            }
+          ],
+          "mode": "100644"
+        }
+      ],
+      "sources": [
+        {
+          "blob_sha": "69c7e48df8f1f773497733c5e588ce25b5f40c89",
+          "bytes": 12112,
+          "sha256": "f588d4cae1474e8608cdc57da4abe87fe91345c21b13d12624e04a655ff49d96"
+        },
+        {
+          "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/profiles/training-source-spec.json",
+          "blob_sha": "2d75d0554c3a0b3c988e61a4f90536905d5ea8c8",
+          "bytes": 12112,
+          "sha256": "86c74dcc03b33e5c3e2cc34257f9416f2932f2925069c978620cfed260505200"
+        },
+        {
+          "blob_sha": "6cd99063cf88ccc432a9cbc36ad4fce12ecf7b19",
+          "bytes": 110798,
+          "sha256": "44c24a6ee29e72c498cf877a2adc0d3d1e01ec5a5a63f65fae3bd7a44f43ec98"
+        },
+        {
+          "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/tensors.py",
+          "blob_sha": "fe0e7aa5b54016f14c774fb319478848e3cf3214",
+          "bytes": 110798,
+          "sha256": "d4e0c4c6d9c9e1587171f47943fcfbc6afdc4b7c6b76a72044796bef5d85ba49"
+        },
+        {
+          "blob_sha": "26c3c98ac67cdf284ca92b1970036f5ca51f3c45",
+          "bytes": 271,
+          "sha256": "9cac807b61c416a0a3e11768c80621a46b70211466254dc2097c1bfe282a8ca4"
+        },
+        {
+          "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/profiles/training-runtime.json",
+          "blob_sha": "e4240690ac54bd5f7d46a49980049b970482a460",
+          "bytes": 271,
+          "sha256": "fbb9a2b8cbf397821ffdd44c1915adc82554991e8822dfe2ef29aca936398b01"
+        },
+        {
+          "blob_sha": "4bdbaccb68c98e01cf9245722afffd5b1426e732",
+          "bytes": 16196,
+          "sha256": "df5d36c07c5299a4e28e938816a07fd8bd0f9762fdc25bcd424a0d4cc409170d"
+        },
+        {
+          "path": "tools/current_runtime/main3908_unified_training_native_v1/contract.json",
+          "blob_sha": "631fbda1bb04dc540c5e81ae0b303d9803e465ba",
+          "bytes": 16196,
+          "sha256": "8c5d834691cbfbc8380589ca6fb36f5abedbcff5be18e3c1277d6acaad11abe7"
+        },
+        {
+          "blob_sha": "930efa3ce6e14c285ba1a7b2890703bd58c5feca",
+          "bytes": 13589,
+          "sha256": "4e6748cee93b5897c2aed3dbcbefc5df0a4cac8cb8ae5da8fcec95412e46d2cb"
+        },
+        {
+          "path": "tests/public_tensor_training_main3908_v1/run.py",
+          "blob_sha": "293892f0e39221802932c31bc1fa5e02023041e1",
+          "bytes": 23180,
+          "sha256": "43967941e10e20a9c420e70bd12f1e3f96c11ec3184ae5d70e158729cbdb5e82"
+        },
+        {
+          "blob_sha": "b0909968e58111e05c3b13d51195973682457a46",
+          "bytes": 13547,
+          "sha256": "ae7a7e057cfccccb124b6d3725c8b4f9e2135440d3c258a857e7c553e1edb01a"
+        },
+        {
+          "path": "tests/public_tensor_training_main3908_v1/protocol_controls.py",
+          "blob_sha": "8f27c4581fc9ae0f0c58cfd51a03ce8f67349e45",
+          "bytes": 30157,
+          "sha256": "045fc7f76a3c22da86a07d297679a59ae275057d5e7cc6484f9a4e3f616320ce"
+        },
+        {
+          "blob_sha": "49bfe7d82e48076e8d28fc2fff51555413abf4ac",
+          "bytes": 11834,
+          "sha256": "8247d27c20399dfff840752e4b286812165ce52972994b3e5e0838b701e49556"
+        },
+        {
+          "path": "tools/public_tensor_training_main3908_v1/basis/unified-source-native-interface.json",
+          "blob_sha": "ef705d57a7196230586027b11c44941a2e153b29",
+          "bytes": 11834,
+          "sha256": "edff420933989be0508d3fe0593f84d550c431bc6097d1522a2492fda9c2c536"
+        },
+        {
+          "blob_sha": "2536e721b2a0cb2cb748ce8a3ec1582b8162b582",
+          "bytes": 500000,
+          "sha256": "1b52f24dad72316da50c2d6a7288e097ca1163eaf24ab03ab038bdc00dc1f65f"
+        },
+        {
+          "path": "tools/public_tensor_training_main3908_v1/source-derivations/part-00.jsonpart",
+          "blob_sha": "c57315916d7e4c0c631868fdba0ad1ad6898c69f",
+          "bytes": 500000,
+          "sha256": "204a16d6170f435a1a5f0f44a71593781d8766de42bea3b5b7881fecdf36ebba"
+        },
+        {
+          "blob_sha": "c9535f13476f2ca3117ef2f218359eef46f23964",
+          "bytes": 500000,
+          "sha256": "32bb023902b49f03082b62ac6511a672fb066c4a65f07bbe6a81d88ae4f01e96"
+        },
+        {
+          "path": "tools/public_tensor_training_main3908_v1/source-derivations/part-01.jsonpart",
+          "blob_sha": "ff6e1745df28d89ff19d0bd3ac6bb0e73c9fa2cd",
+          "bytes": 500000,
+          "sha256": "837f4eda3fac61868c83d01b8a761c09aeb11761835efabbc2985b81ca05a390"
+        },
+        {
+          "blob_sha": "fd37ddf993a78a28b4e4dc0b514a0edbf026a267",
+          "bytes": 26342,
+          "sha256": "dd0076505f2b3bc872fcbb57f65d31f07fecbe6c85206f08abd8a7621f7e2d3c"
+        },
+        {
+          "path": "tools/public_tensor_training_main3908_v1/source-derivations/part-02.jsonpart",
+          "blob_sha": "86e9f1866bc42adc2ddb5ae0b4512ac50e8c990d",
+          "bytes": 175358,
+          "sha256": "732523a23728c3b10629acf9a7c04950d404e4d1d620dd591107ce288635a842"
+        },
+        {
+          "blob_sha": "a77463da8ab629120568b9756f949c4f7dc20f51",
+          "bytes": 1379,
+          "sha256": "dd1d4467cd3b9985185d3838610ff6c3fb9540da2a7251f92474921a3ff2ee7c"
+        },
+        {
+          "path": "tools/public_tensor_training_main3908_v1/source-derivations/index.json",
+          "blob_sha": "ea655ffa400216fead7102c8be84b5c90e9d1c5f",
+          "bytes": 1380,
+          "sha256": "60e44bbe77ce716d27b87df2a31270743c206d65b77f181ab2e0cef5d9b283d0"
+        },
+        {
+          "blob_sha": "ed79d7c4a92594204ca9a7415c883a6f01d92b03",
+          "bytes": 67484,
+          "sha256": "469a1e315ca1cd15705a9453904023be01cb0f825f213e27a9a1bf1d892fb9e2"
+        },
+        {
+          "path": "tools/public_tensor_training_main3908_v1/contract.json",
+          "blob_sha": "f6bb697a3d1905f7901a63092edd88b099e84d75",
+          "bytes": 67485,
+          "sha256": "98c974d2d12dca4f8a903b27e59e4bf99c4db07a352f523d0bdb3e5651e2b483"
+        },
+        {
+          "blob_sha": "545cd0c6afe86cf25941e4a049db64f040a8767e",
+          "bytes": 13696,
+          "sha256": "19fa62054842d61fc61afc000ffe7064c223f4f4c2b4b8d665b1802d0b00b537"
+        },
+        {
+          "path": "tools/public_tensor_training_main3908_v1/activation/contract.json",
+          "blob_sha": "df05c24f50ca73663f14bb839889c9f8c034533a",
+          "bytes": 13696,
+          "sha256": "8ec5d1a16b59ec70e2f255c3ef327ff768fbc4ee39f53c688f5bc18a975f80f1"
+        },
+        {
+          "blob_sha": "653bda48f758e8aa2c673c52376dae66448a7e99",
+          "bytes": 103611,
+          "sha256": "f2d07dbbbd7df6b5a2ae8912ab00fa13b0efcf4053039a709fac3574a5abbb28"
+        },
+        {
+          "path": ".github/workflows/hia-public-training3960-native.yml",
+          "blob_sha": "060cece3c41e11becf142350d8be29bb30684720",
+          "bytes": 103611,
+          "sha256": "fcb1a13f1e15f9d6184a57076392e473c1ab7772f047565fcc915394eb864866"
+        },
+        {
+          "blob_sha": "45a4efcce11347fdc692e0a91f8a39c34df384b9",
+          "bytes": 7884,
+          "sha256": "3253a1de9f261a4cf2c22d590f96e202e7def11d3d22497a6343aaa608bb8089"
+        },
+        {
+          "path": "tools/current_runtime/main3908_unified_training_native_v1/elf.py",
+          "blob_sha": "cc4243973689daa419ecc2bed145dab747186055",
+          "bytes": 7884,
+          "sha256": "33dc5b66305370dca3281546b0842f4cf7a051b09d1fc9a4f18b4030211fc6f3"
+        },
+        {
+          "blob_sha": "16dbc2fa0c8b3ab90d4c3f3a4ecc99d293f52ca3",
+          "bytes": 11446,
+          "sha256": "19606d3512b26003b3dfd66fa6250df214e3f1f105f0c984aba3dbe81666bcce"
+        },
+        {
+          "path": "tools/current_runtime/main3908_unified_f64_headroom_v1/check_consumers.py",
+          "blob_sha": "76dee4ab52d83bc9656de298a06613c3a2fac64d",
+          "bytes": 11446,
+          "sha256": "8a78530e7ab56c07e80dcd780e6eadb2af710f591086a8f2aa2aa975c1c7f7f0"
+        },
+        {
+          "blob_sha": "7212a8f6e205e6d3bdb0541190f91a3d0b5b4bd2",
+          "bytes": 5126,
+          "sha256": "114c309a02a5b37b7d1f5963aa94a9cb10feeb064121dd23c49a8ec9aebb8988"
+        },
+        {
+          "path": "tests/public_tensor_training_main3908_v1/worker.py",
+          "blob_sha": "3eb5b40e0b4e034c2d9723e5e9fe9594ec104ec8",
+          "bytes": 13696,
+          "sha256": "f4de48202d9d0f3baaf6ddac6a83fa49a1d846b2cfb50e1a65bac30a47d45eec"
+        },
+        {
+          "blob_sha": "bd8f02a22ebee134580e87781352fe9f00a06598",
+          "bytes": 52536,
+          "sha256": "fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e",
+          "path": "tests/pinned_reference_custody.py"
+        },
+        {
+          "path": "tests/current_runtime_process.py",
+          "blob_sha": "d4341ebeaea9423433f92b1ea19807445a843724",
+          "bytes": 9586,
+          "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+        }
+      ],
+      "custody": {
+        "blob_sha": "bd8f02a22ebee134580e87781352fe9f00a06598",
+        "bytes": 52536,
+        "sha256": "fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e",
+        "path": "tests/pinned_reference_custody.py"
+      },
+      "worker": {
+        "path": "tests/public_tensor_training_main3908_v1/worker.py",
+        "blob_sha": "3eb5b40e0b4e034c2d9723e5e9fe9594ec104ec8",
+        "bytes": 13696,
+        "sha256": "f4de48202d9d0f3baaf6ddac6a83fa49a1d846b2cfb50e1a65bac30a47d45eec"
+      },
+      "common": {
+        "blob_sha": "7212a8f6e205e6d3bdb0541190f91a3d0b5b4bd2",
+        "bytes": 5126,
+        "sha256": "114c309a02a5b37b7d1f5963aa94a9cb10feeb064121dd23c49a8ec9aebb8988"
+      },
+      "old_common_guard": "1eeb078ff7055bde3c73fbb11d932c91e344b3863f81d2dbc3ecb7e5a57a7a1e",
+      "workflow": ".github/workflows/hia-public-training3960-native.yml"
+    },
+    "error": {
+      "kind": "Error",
+      "name": "Error",
+      "message": "entire original protocol control run and original controls retained",
+      "stack": "Error: entire original protocol control run and original controls retained\n    at need (eval at <anonymous> (exec_main.mjs:4:18), <anonymous>:11:82)\n    at Object.review (eval at <anonymous> (exec_main.mjs:4:18), <anonymous>:61:2)\n    at async exec_main.mjs:4:12"
+    },
+    "captured": null
+  },
+  "diagnostic": {
+    "complete_original": "def run(C, inputs, spec):\n    base=C.ROOT\n    protocol_pin=spec[\"installed_package\"][\"heptatorch/_optimizer/protocol.py\"]\n    reader_path=\"tests/public_tensor_training_main3908_v1/readback.py\"\n    reader_pin=spec[\"production_files\"][reader_path]\n    P=inputs.module(C.relative(base,protocol_pin[\"path\"]),protocol_pin,\"optimizer3924_control_protocol\")\n    R=inputs.module(C.relative(base,reader_path),reader_pin,\"optimizer3924_control_reader\")\n    rows=[]\n    def positive(name, action, predicate=lambda value: True):\n        value=action()\n        C.need(predicate(value),\"NON_NATIVE positive predicate: \"+name)\n        rows.append(dict(name=name,status=\"PASS\",classification=\"NON_NATIVE_PROTOCOL_OR_SAVED_METADATA\"))\n        return value\n    def reject(name, action):\n        try:\n            action()\n        except (ValueError,TypeError) as error:\n            rows.append(dict(name=name,status=\"EXPECTED_REFUSAL\",error_type=type(error).__name__,\n                complete_error=str(error),classification=\"NON_NATIVE_PROTOCOL_OR_SAVED_METADATA\"))\n        else:\n            raise ValueError(\"missing explicit NON_NATIVE refusal: \"+name)\n    def changed(raw, offset, word):\n        value=bytearray(raw);struct.pack_into(\"<Q\",value,offset,word);return bytes(value)\n    def decoded(raw):\n        return R.decode_request(C,raw)\n    def config(algorithm,groups=1):\n        width=6 if algorithm==0 else 8\n        raw=P.qwords([word for ordinal in range(groups) for word in (ordinal,*([0]*width))])\n        return P.packet([(60201,123,algorithm,groups,P.Payload(raw),0,0,0)])\n    def state(algorithm,mask,handles,occurrence=0):\n        return P.packet([(60202,123,algorithm,0,occurrence,mask,P.Payload(P.qwords(handles)),0)])\n\n    empty=struct.pack(\"<8s3Q\",b\"HTORCH03\",0,32,0)\n    empty_response=struct.pack(\"<8s3Q\",b\"HTORSP03\",3,0,0)\n    positive(\"exact-initial-empty-bootstrap\",lambda:R.decode_request(\n        C,empty,frame_index=0,response=empty_response),lambda value:value==([],[]))\n    for name,request,ordinal,response in (\n        (\"empty-without-owner-context\",empty,None,empty_response),\n        (\"empty-later-frame\",empty,1,empty_response),\n        (\"empty-bool-frame-index\",empty,False,empty_response),\n        (\"empty-wide-header\",b\"HTOPT067\"+empty[8:],0,empty_response),\n        (\"empty-reserved-word\",changed(empty,24,1),0,empty_response),\n        (\"empty-with-extra-body\",changed(empty,16,40)+b\"12345678\",0,empty_response),\n        (\"empty-wrong-response-magic\",empty,0,b\"UNKNOWN!\"+empty_response[8:]),\n        (\"empty-wrong-response-version\",empty,0,changed(empty_response,8,2)),\n        (\"empty-refusal-response\",empty,0,changed(empty_response,16,1)),\n        (\"empty-response-record\",empty,0,changed(empty_response,24,1)),\n        (\"empty-response-tail\",empty,0,empty_response+b\"x\")):\n        reject(name,lambda request=request,ordinal=ordinal,response=response:\n            R.decode_request(C,request,frame_index=ordinal,response=response))\n    ordinary=P.packet([(73,123,0,0)])\n    positive(\"ordinary-v3-record\",lambda:decoded(ordinary),\n        lambda value:value[0]==[(73,123,0,0,0,0,0,0)] and value[1]==[])\n    for opcode in (71,72,79):\n        raw=P.packet([(opcode,123,0,0)],versioned=True)\n        positive(\"original-wide-\"+str(opcode),lambda raw=raw:decoded(raw),\n            lambda value,opcode=opcode:value[0][0][0]==opcode and not value[1])\n    configurations=[config(0),config(2),config(0,2)]\n    for index,raw in enumerate(configurations):\n        positive(\"complete-config-\"+str(index),lambda raw=raw:decoded(raw),\n            lambda value:len(value[1])==1 and value[1][0][\"opcode\"]==60201)\n    states=[state(0,0,[0,0,0,0]),state(0,1,[10,0,0,0]),\n            state(2,0,[0,0,0,0]),state(2,14,[10,11,12,0]),\n            state(2,30,[10,11,12,13])]\n    for index,raw in enumerate(states):\n        positive(\"complete-state-\"+str(index),lambda raw=raw:decoded(raw),\n            lambda value:len(value[1])==1 and value[1][0][\"opcode\"]==60202)\n    combined=P.packet([\n        (60202,123,2,0,0,0,P.Payload(P.qwords([0,0,0,0])),0),\n        (60201,123,2,1,P.Payload(P.qwords([0]*9)),0,0,0),\n        (60202,123,2,0,0,30,P.Payload(P.qwords([10,11,12,13])),0)])\n    positive(\"clear-config-rebind-one-original-frame\",lambda:decoded(combined),\n        lambda value:[x[\"opcode\"] for x in value[1]]==[60202,60201,60202])\n    reject(\"boolean-word-refused\",lambda:P.packet([(73,True)]))\n    reject(\"negative-word-refused\",lambda:P.packet([(73,-1)]))\n    reject(\"overflow-word-refused\",lambda:P.packet([(73,1<<64)]))\n    reject(\"foreign-opcode-refused\",lambda:P.packet([(99,1)]))\n    reject(\"empty-command-population-refused\",lambda:P.packet([]))\n    reject(\"wide-two-records-refused\",lambda:P.packet([(71,1),(71,2)],versioned=True))\n    reject(\"wide-foreign-record-refused\",lambda:P.packet([(73,1)],versioned=True))\n    reject(\"wide-selector-not-bool-refused\",lambda:P.packet([(71,1)],versioned=1))\n    reject(\"one-MiB-payload-bound\",lambda:P.packet([(71,P.Payload(b\"x\"*(1<<20)))],versioned=True))\n    reject(\"request-not-bytes\",lambda:decoded(bytearray(ordinary)))\n    reject(\"short-header\",lambda:decoded(ordinary[:31]))\n    reject(\"unknown-header-magic\",lambda:decoded(b\"UNKNOWN!\"+ordinary[8:]))\n    reject(\"declared-size-mismatch\",lambda:decoded(changed(ordinary,16,len(ordinary)+1)))\n    reject(\"zero-command-count\",lambda:decoded(changed(ordinary,8,0)))\n    reject(\"record-population-exceeds-body\",lambda:decoded(changed(ordinary,8,2)))\n    reject(\"original-reserved-nonzero\",lambda:decoded(changed(ordinary,24,1)))\n    wide=P.packet([(71,123)],versioned=True)\n    reject(\"wide-reserved-zero\",lambda:decoded(changed(wide,24,0)))\n    reject(\"wide-record-opcode-mismatch\",lambda:decoded(changed(wide,32,73)))\n\n    sg=configurations[0];ad=configurations[1]\n    for name,raw,offset,value in (\n        (\"config-zero-handle\",sg,40,0),(\"config-foreign-algorithm\",sg,48,1),\n        (\"config-zero-count\",sg,56,0),(\"config-over-count\",sg,56,1025),\n        (\"config-count-extent\",sg,56,2),(\"config-record-offset\",sg,64,88),\n        (\"config-unaligned-offset\",sg,64,97),(\"config-tail-extent\",sg,64,len(sg)),\n        (\"config-first-group-not-zero\",sg,96,1),(\"config-reserved-five\",sg,72,1),\n        (\"config-reserved-six\",sg,80,1),(\"config-reserved-seven\",sg,88,1),\n        (\"config-second-group-order\",configurations[2],152,0)):\n        reject(name,lambda raw=raw,offset=offset,value=value:decoded(changed(raw,offset,value)))\n    st=states[3]\n    for name,raw,offset,value in (\n        (\"state-zero-handle\",st,40,0),(\"state-foreign-algorithm\",st,48,1),\n        (\"state-nonzero-native-group\",st,56,1),(\"state-invalid-Adam-mask\",st,72,1),\n        (\"state-unaligned-offset\",st,80,97),(\"state-record-offset\",st,80,88),\n        (\"state-tail-extent\",st,80,len(st)),(\"state-reserved-word\",st,88,1),\n        (\"state-missing-step-handle\",st,96,0),(\"state-extra-max-handle\",st,120,13),\n        (\"state-duplicate-field-handle\",st,104,10),\n        (\"state-invalid-SGD-mask\",states[1],72,2),\n        (\"state-SGD-extra-slot\",states[1],104,11),\n        (\"state-clear-with-live-field\",states[0],96,10)):\n        reject(name,lambda raw=raw,offset=offset,value=value:decoded(changed(raw,offset,value)))\n\n    frame=struct.pack(\"<8sQ\",b\"HTOWNR01\",len(ordinary))+ordinary\n    positive(\"whole-original-frame\",lambda:R.frames(C,frame,b\"HTOWNR01\"),lambda value:value==[ordinary])\n    reject(\"frame-truncated-header\",lambda:R.frames(C,frame[:15],b\"HTOWNR01\"))\n    reject(\"frame-wrong-magic\",lambda:R.frames(C,frame,b\"HTOWNS01\"))\n    reject(\"frame-truncated-body\",lambda:R.frames(C,frame[:-1],b\"HTOWNR01\"))\n    reject(\"frame-over-cap\",lambda:R.frames(C,struct.pack(\"<8sQ\",b\"HTOWNR01\",(1<<20)+1),b\"HTOWNR01\"))\n\n    # This exercises the actual read_owner success branch, not a copied predicate.\n    # Every byte/event below is artificial, explicitly NON_NATIVE and never sent.\n    native_pin=C.identity(b\"NON_NATIVE_SYNTHETIC_EXECUTABLE_ID\")\n    source_pin=spec[\"candidate_source\"]\n    response=b\"NON_NATIVE_RESPONSE_BODY\".ljust(32,b\"\\0\")\n    response_pin=C.identity(response)\n    event=dict(opcodes=[73],ordinal=0,native_frame=1,response=response_pin,\n               native_status=0,response_records=1,status=\"SUCCESS\")\n    event_raw=C.encode(dict(explicit_NON_NATIVE=True,complete_event=event))\n    saved=dict(identity=C.identity(event_raw),started=1,finished=1,complete_request_events=[event])\n    native=dict(complete_request_events=[event],status=\"CLOSED_ORIGINAL_NATIVE_EOF_AND_EXIT_ZERO\",\n        native_exit_code=0,closed=True,broken_transport=False,errors=[],native=native_pin,\n        source=source_pin,native_frames=1)\n    terminal=dict(status=native[\"status\"])\n    transport=dict(exit_code=0,executable_sha256=native_pin[\"sha256\"],\n        responses_before_stdin_eof=True,frames=1,pid=123,\n        rows=[dict(frame=1,pid=123,response_bytes=len(response),stdin_open=True)])\n    def owner_case(change=None,bootstrap=False):\n        values=copy.deepcopy(dict(native=native,terminal=terminal,transport=transport,saved=saved,\n                                   request=ordinary,response=response,event_raw=event_raw))\n        if bootstrap:\n            values[\"request\"]=empty;values[\"response\"]=empty_response\n            event=dict(opcodes=[],ordinal=0,native_frame=1,response=C.identity(empty_response),\n                       native_status=0,response_records=0,status=\"SUCCESS\")\n            values[\"saved\"][\"complete_request_events\"]=[event]\n            values[\"native\"][\"complete_request_events\"]=[event]\n            values[\"transport\"][\"rows\"][0][\"response_bytes\"]=len(empty_response)\n            values[\"event_raw\"]=C.encode(dict(explicit_NON_NATIVE=True,complete_event=event))\n            values[\"saved\"][\"identity\"]=C.identity(values[\"event_raw\"])\n        if change:change(values)\n        with tempfile.TemporaryDirectory(prefix=\"hepta-optimizer-NON_NATIVE-\") as directory:\n            root=Path(directory).resolve(strict=True)\n            table={\"runtime.json\":C.encode(values[\"native\"]),\n                \"runtime-state.json\":C.encode(values[\"terminal\"]),\n                \"session/transport.json\":C.encode(values[\"transport\"]),\n                \"request-events-readback.json\":C.encode(values[\"saved\"]),\n                \"request-events.jsonl\":values[\"event_raw\"],\n                \"session/requests.frames.bin\":struct.pack(\"<8sQ\",b\"HTOWNR01\",len(values[\"request\"]))+values[\"request\"],\n                \"session/responses.frames.bin\":struct.pack(\"<8sQ\",b\"HTOWNS01\",len(values[\"response\"]))+values[\"response\"]}\n            class Bytes:\n                def read(self,path,expected=None):\n                    raw=table[Path(path).relative_to(root).as_posix()]\n                    if expected is not None:\n                        C.need(C.identity(raw)=={k:expected[k] for k in (\"bytes\",\"sha256\")},\n                               \"synthetic whole stored metadata identity\")\n                    return raw\n            def event_reader(path,expected,require_terminal):\n                C.need(Path(path)==root/\"request-events.jsonl\" and require_terminal is True\n                       and expected==values[\"saved\"][\"identity\"],\"synthetic original journal bridge\")\n                return values[\"saved\"]\n            def response_reader(raw):\n                C.need(raw==values[\"response\"],\"synthetic complete response bridge\")\n                return 0,([] if bootstrap else [dict(opcode=73,value=123,payload=b\"\")])\n            result=R.read_owner(C,Bytes(),types.SimpleNamespace(read_event_log=event_reader),\n                types.SimpleNamespace(parse=response_reader),root,native_pin,source_pin)\n            C.need(result[\"rows\"][0][\"commands\"]==([] if bootstrap else [(73,123,0,0,0,0,0,0)])\n                   and result[\"rows\"][0][\"status\"]==0,\"whole actual reader success path\")\n            return len(result[\"rows\"])\n    positive(\"original-saved-owner-success-branch\",lambda:owner_case(),lambda value:value==1)\n    positive(\"initial-empty-bootstrap-complete-saved-owner\",lambda:owner_case(bootstrap=True),lambda value:value==1)\n    reject(\"saved-owner-foreign-source\",lambda:owner_case(\n        lambda value:value[\"native\"].update(source=C.identity(b\"FOREIGN_SOURCE\"))))\n    reject(\"saved-owner-incomplete-exit\",lambda:owner_case(\n        lambda value:value[\"transport\"].update(exit_code=1)))\n    reject(\"saved-owner-broken-transport\",lambda:owner_case(\n        lambda value:value[\"native\"].update(broken_transport=True)))\n    reject(\"saved-owner-missing-frame\",lambda:owner_case(\n        lambda value:value[\"transport\"].update(frames=0)))\n    reject(\"saved-owner-wrong-frame-pid\",lambda:owner_case(\n        lambda value:value[\"transport\"][\"rows\"][0].update(pid=124)))\n    reject(\"saved-owner-malformed-command-header\",lambda:owner_case(\n        lambda value:value.update(request=changed(value[\"request\"],16,1))))\n    return dict(schema=\"heptatorch.optimizer3924.typed-state.protocol-source-controls.v1\",\n        status=\"PASS_EXPLICIT_NON_NATIVE_PROTOCOL_AND_SAVED_METADATA_CONTROLS\",\n        complete_controls=rows,controls=len(rows),\n        actual_Python_SOURCE=True,actual_tensor_math=False,actual_compiler=False,\n        actual_native=False,actual_Torch=False,actual_Owner_started=False,\n        fixed_production_protocol=protocol_pin,fixed_production_reader=reader_pin,\n        complete_inputs=inputs.rows,complete_inputs_after=inputs.recheck(),\n        qualification_granted=False)\n\n",
+    "complete_reconstructed": "def run(C, inputs, spec):\n    base=C.ROOT\n    protocol_pin=spec[\"installed_package\"][\"heptatorch/_optimizer/protocol.py\"]\n    reader_path=\"tests/public_tensor_training_main3908_v1/readback.py\"\n    reader_pin=spec[\"production_files\"][reader_path]\n    P=inputs.module(C.relative(base,protocol_pin[\"path\"]),protocol_pin,\"optimizer3924_control_protocol\")\n    R=inputs.module(C.relative(base,reader_path),reader_pin,\"optimizer3924_control_reader\")\n    rows=[]\n    def positive(name, action, predicate=lambda value: True):\n        value=action()\n        C.need(predicate(value),\"NON_NATIVE positive predicate: \"+name)\n        rows.append(dict(name=name,status=\"PASS\",classification=\"NON_NATIVE_PROTOCOL_OR_SAVED_METADATA\"))\n        return value\n    def reject(name, action):\n        try:\n            action()\n        except (ValueError,TypeError) as error:\n            rows.append(dict(name=name,status=\"EXPECTED_REFUSAL\",error_type=type(error).__name__,\n                complete_error=str(error),classification=\"NON_NATIVE_PROTOCOL_OR_SAVED_METADATA\"))\n        else:\n            raise ValueError(\"missing explicit NON_NATIVE refusal: \"+name)\n    def changed(raw, offset, word):\n        value=bytearray(raw);struct.pack_into(\"<Q\",value,offset,word);return bytes(value)\n    def decoded(raw):\n        return R.decode_request(C,raw)\n    def config(algorithm,groups=1):\n        width=6 if algorithm==0 else 8\n        raw=P.qwords([word for ordinal in range(groups) for word in (ordinal,*([0]*width))])\n        return P.packet([(60201,123,algorithm,groups,P.Payload(raw),0,0,0)])\n    def state(algorithm,mask,handles,occurrence=0):\n        return P.packet([(60202,123,algorithm,0,occurrence,mask,P.Payload(P.qwords(handles)),0)])\n\n    empty=struct.pack(\"<8s3Q\",b\"HTORCH03\",0,32,0)\n    empty_response=struct.pack(\"<8s3Q\",b\"HTORSP03\",3,0,0)\n    positive(\"exact-initial-empty-bootstrap\",lambda:R.decode_request(\n        C,empty,frame_index=0,response=empty_response),lambda value:value==([],[]))\n    for name,request,ordinal,response in (\n        (\"empty-without-owner-context\",empty,None,empty_response),\n        (\"empty-later-frame\",empty,1,empty_response),\n        (\"empty-bool-frame-index\",empty,False,empty_response),\n        (\"empty-wide-header\",b\"HTOPT067\"+empty[8:],0,empty_response),\n        (\"empty-reserved-word\",changed(empty,24,1),0,empty_response),\n        (\"empty-with-extra-body\",changed(empty,16,40)+b\"12345678\",0,empty_response),\n        (\"empty-wrong-response-magic\",empty,0,b\"UNKNOWN!\"+empty_response[8:]),\n        (\"empty-wrong-response-version\",empty,0,changed(empty_response,8,2)),\n        (\"empty-refusal-response\",empty,0,changed(empty_response,16,1)),\n        (\"empty-response-record\",empty,0,changed(empty_response,24,1)),\n        (\"empty-response-tail\",empty,0,empty_response+b\"x\")):\n        reject(name,lambda request=request,ordinal=ordinal,response=response:\n            R.decode_request(C,request,frame_index=ordinal,response=response))\n    ordinary=P.packet([(73,123,0,0)])\n    positive(\"ordinary-v3-record\",lambda:decoded(ordinary),\n        lambda value:value[0]==[(73,123,0,0,0,0,0,0)] and value[1]==[])\n    for opcode in (71,72,79):\n        raw=P.packet([(opcode,123,0,0)],versioned=True)\n        positive(\"original-wide-\"+str(opcode),lambda raw=raw:decoded(raw),\n            lambda value,opcode=opcode:value[0][0][0]==opcode and not value[1])\n    configurations=[config(0),config(2),config(0,2)]\n    for index,raw in enumerate(configurations):\n        positive(\"complete-config-\"+str(index),lambda raw=raw:decoded(raw),\n            lambda value:len(value[1])==1 and value[1][0][\"opcode\"]==60201)\n    states=[state(0,0,[0,0,0,0]),state(0,1,[10,0,0,0]),\n            state(2,0,[0,0,0,0]),state(2,14,[10,11,12,0]),\n            state(2,30,[10,11,12,13])]\n    for index,raw in enumerate(states):\n        positive(\"complete-state-\"+str(index),lambda raw=raw:decoded(raw),\n            lambda value:len(value[1])==1 and value[1][0][\"opcode\"]==60202)\n    combined=P.packet([\n        (60202,123,2,0,0,0,P.Payload(P.qwords([0,0,0,0])),0),\n        (60201,123,2,1,P.Payload(P.qwords([0]*9)),0,0,0),\n        (60202,123,2,0,0,30,P.Payload(P.qwords([10,11,12,13])),0)])\n    positive(\"clear-config-rebind-one-original-frame\",lambda:decoded(combined),\n        lambda value:[x[\"opcode\"] for x in value[1]]==[60202,60201,60202])\n    reject(\"boolean-word-refused\",lambda:P.packet([(73,True)]))\n    reject(\"negative-word-refused\",lambda:P.packet([(73,-1)]))\n    reject(\"overflow-word-refused\",lambda:P.packet([(73,1<<64)]))\n    reject(\"foreign-opcode-refused\",lambda:P.packet([(99,1)]))\n    reject(\"empty-command-population-refused\",lambda:P.packet([]))\n    reject(\"wide-two-records-refused\",lambda:P.packet([(71,1),(71,2)],versioned=True))\n    reject(\"wide-foreign-record-refused\",lambda:P.packet([(73,1)],versioned=True))\n    reject(\"wide-selector-not-bool-refused\",lambda:P.packet([(71,1)],versioned=1))\n    reject(\"one-MiB-payload-bound\",lambda:P.packet([(71,P.Payload(b\"x\"*(1<<20)))],versioned=True))\n    reject(\"request-not-bytes\",lambda:decoded(bytearray(ordinary)))\n    reject(\"short-header\",lambda:decoded(ordinary[:31]))\n    reject(\"unknown-header-magic\",lambda:decoded(b\"UNKNOWN!\"+ordinary[8:]))\n    reject(\"declared-size-mismatch\",lambda:decoded(changed(ordinary,16,len(ordinary)+1)))\n    reject(\"zero-command-count\",lambda:decoded(changed(ordinary,8,0)))\n    reject(\"record-population-exceeds-body\",lambda:decoded(changed(ordinary,8,2)))\n    reject(\"original-reserved-nonzero\",lambda:decoded(changed(ordinary,24,1)))\n    wide=P.packet([(71,123)],versioned=True)\n    reject(\"wide-reserved-zero\",lambda:decoded(changed(wide,24,0)))\n    reject(\"wide-record-opcode-mismatch\",lambda:decoded(changed(wide,32,73)))\n\n    sg=configurations[0];ad=configurations[1]\n    for name,raw,offset,value in (\n        (\"config-zero-handle\",sg,40,0),(\"config-foreign-algorithm\",sg,48,1),\n        (\"config-zero-count\",sg,56,0),(\"config-over-count\",sg,56,1025),\n        (\"config-count-extent\",sg,56,2),(\"config-record-offset\",sg,64,88),\n        (\"config-unaligned-offset\",sg,64,97),(\"config-tail-extent\",sg,64,len(sg)),\n        (\"config-first-group-not-zero\",sg,96,1),(\"config-reserved-five\",sg,72,1),\n        (\"config-reserved-six\",sg,80,1),(\"config-reserved-seven\",sg,88,1),\n        (\"config-second-group-order\",configurations[2],152,0)):\n        reject(name,lambda raw=raw,offset=offset,value=value:decoded(changed(raw,offset,value)))\n    st=states[3]\n    for name,raw,offset,value in (\n        (\"state-zero-handle\",st,40,0),(\"state-foreign-algorithm\",st,48,1),\n        (\"state-nonzero-native-group\",st,56,1),(\"state-invalid-Adam-mask\",st,72,1),\n        (\"state-unaligned-offset\",st,80,97),(\"state-record-offset\",st,80,88),\n        (\"state-tail-extent\",st,80,len(st)),(\"state-reserved-word\",st,88,1),\n        (\"state-missing-step-handle\",st,96,0),(\"state-extra-max-handle\",st,120,13),\n        (\"state-duplicate-field-handle\",st,104,10),\n        (\"state-invalid-SGD-mask\",states[1],72,2),\n        (\"state-SGD-extra-slot\",states[1],104,11),\n        (\"state-clear-with-live-field\",states[0],96,10)):\n        reject(name,lambda raw=raw,offset=offset,value=value:decoded(changed(raw,offset,value)))\n\n    frame=struct.pack(\"<8sQ\",b\"HTOWNR01\",len(ordinary))+ordinary\n    positive(\"whole-original-frame\",lambda:R.frames(C,frame,b\"HTOWNR01\"),lambda value:value==[ordinary])\n    reject(\"frame-truncated-header\",lambda:R.frames(C,frame[:15],b\"HTOWNR01\"))\n    reject(\"frame-wrong-magic\",lambda:R.frames(C,frame,b\"HTOWNS01\"))\n    reject(\"frame-truncated-body\",lambda:R.frames(C,frame[:-1],b\"HTOWNR01\"))\n    reject(\"frame-over-cap\",lambda:R.frames(C,struct.pack(\"<8sQ\",b\"HTOWNR01\",(1<<20)+1),b\"HTOWNR01\"))\n\n    # This exercises the actual read_owner success branch, not a copied predicate.\n    # Every byte/event below is artificial, explicitly NON_NATIVE and never sent.\n    native_pin=C.identity(b\"NON_NATIVE_SYNTHETIC_EXECUTABLE_ID\")\n    source_pin=spec[\"candidate_source\"]\n    response=b\"NON_NATIVE_RESPONSE_BODY\".ljust(32,b\"\\0\")\n    response_pin=C.identity(response)\n    event=dict(opcodes=[73],ordinal=0,native_frame=1,response=response_pin,\n               native_status=0,response_records=1,status=\"SUCCESS\")\n    event_raw=C.encode(dict(explicit_NON_NATIVE=True,complete_event=event))\n    saved=dict(identity=C.identity(event_raw),started=1,finished=1,complete_request_events=[event])\n    native=dict(complete_request_events=[event],status=\"CLOSED_ORIGINAL_NATIVE_EOF_AND_EXIT_ZERO\",\n        native_exit_code=0,closed=True,broken_transport=False,errors=[],native=native_pin,\n        source=source_pin,native_frames=1)\n    terminal=dict(status=native[\"status\"])\n    transport=dict(exit_code=0,executable_sha256=native_pin[\"sha256\"],\n        responses_before_stdin_eof=True,frames=1,pid=123,\n        rows=[dict(frame=1,pid=123,response_bytes=len(response),stdin_open=True)])\n    def owner_case(change=None,bootstrap=False):\n        values=copy.deepcopy(dict(native=native,terminal=terminal,transport=transport,saved=saved,\n                                   request=ordinary,response=response,event_raw=event_raw))\n        if bootstrap:\n            values[\"request\"]=empty;values[\"response\"]=empty_response\n            event=dict(opcodes=[],ordinal=0,native_frame=1,response=C.identity(empty_response),\n                       native_status=0,response_records=0,status=\"SUCCESS\")\n            values[\"saved\"][\"complete_request_events\"]=[event]\n            values[\"native\"][\"complete_request_events\"]=[event]\n            values[\"transport\"][\"rows\"][0][\"response_bytes\"]=len(empty_response)\n            values[\"event_raw\"]=C.encode(dict(explicit_NON_NATIVE=True,complete_event=event))\n            values[\"saved\"][\"identity\"]=C.identity(values[\"event_raw\"])\n        if change:change(values)\n        with tempfile.TemporaryDirectory(prefix=\"hepta-optimizer-NON_NATIVE-\") as directory:\n            root=Path(directory).resolve(strict=True)\n            table={\"runtime.json\":C.encode(values[\"native\"]),\n                \"runtime-state.json\":C.encode(values[\"terminal\"]),\n                \"session/transport.json\":C.encode(values[\"transport\"]),\n                \"request-events-readback.json\":C.encode(values[\"saved\"]),\n                \"request-events.jsonl\":values[\"event_raw\"],\n                \"session/requests.frames.bin\":struct.pack(\"<8sQ\",b\"HTOWNR01\",len(values[\"request\"]))+values[\"request\"],\n                \"session/responses.frames.bin\":struct.pack(\"<8sQ\",b\"HTOWNS01\",len(values[\"response\"]))+values[\"response\"]}\n            class Bytes:\n                def read(self,path,expected=None):\n                    raw=table[Path(path).relative_to(root).as_posix()]\n                    if expected is not None:\n                        C.need(C.identity(raw)=={k:expected[k] for k in (\"bytes\",\"sha256\")},\n                               \"synthetic whole stored metadata identity\")\n                    return raw\n            def event_reader(path,expected,require_terminal):\n                C.need(Path(path)==root/\"request-events.jsonl\" and require_terminal is True\n                       and expected==values[\"saved\"][\"identity\"],\"synthetic original journal bridge\")\n                return values[\"saved\"]\n            def response_reader(raw):\n                C.need(raw==values[\"response\"],\"synthetic complete response bridge\")\n                return 0,([] if bootstrap else [dict(opcode=73,value=123,payload=b\"\")])\n            result=R.read_owner(C,Bytes(),types.SimpleNamespace(read_event_log=event_reader),\n                types.SimpleNamespace(parse=response_reader),root,native_pin,source_pin)\n            C.need(result[\"rows\"][0][\"commands\"]==([] if bootstrap else [(73,123,0,0,0,0,0,0)])\n                   and result[\"rows\"][0][\"status\"]==0,\"whole actual reader success path\")\n            return len(result[\"rows\"])\n    positive(\"original-saved-owner-success-branch\",lambda:owner_case(),lambda value:value==1)\n    positive(\"initial-empty-bootstrap-complete-saved-owner\",lambda:owner_case(bootstrap=True),lambda value:value==1)\n    reject(\"saved-owner-foreign-source\",lambda:owner_case(\n        lambda value:value[\"native\"].update(source=C.identity(b\"FOREIGN_SOURCE\"))))\n    reject(\"saved-owner-incomplete-exit\",lambda:owner_case(\n        lambda value:value[\"transport\"].update(exit_code=1)))\n    reject(\"saved-owner-broken-transport\",lambda:owner_case(\n        lambda value:value[\"native\"].update(broken_transport=True)))\n    reject(\"saved-owner-missing-frame\",lambda:owner_case(\n        lambda value:value[\"transport\"].update(frames=0)))\n    reject(\"saved-owner-wrong-frame-pid\",lambda:owner_case(\n        lambda value:value[\"transport\"][\"rows\"][0].update(pid=124)))\n    reject(\"saved-owner-malformed-command-header\",lambda:owner_case(\n        lambda value:value.update(request=changed(value[\"request\"],16,1))))\n    return dict(schema=\"heptatorch.optimizer3924.typed-state.protocol-source-controls.v1\",\n        status=\"PASS_EXPLICIT_NON_NATIVE_PROTOCOL_AND_SAVED_METADATA_CONTROLS\",\n        complete_controls=rows,controls=len(rows),\n        actual_Python_SOURCE=True,actual_tensor_math=False,actual_compiler=False,\n        actual_native=False,actual_Torch=False,actual_Owner_started=False,\n        fixed_production_protocol=protocol_pin,fixed_production_reader=reader_pin,\n        complete_inputs=inputs.rows,complete_inputs_after=inputs.recheck(),\n        qualification_granted=False)\n\n\n",
+    "first_difference": 13373
+  },
+  "reason": "Inserted following top-level function has one extra separator newline beyond old EOF. Full original run body remains exact.",
+  "production_changed": false
+}

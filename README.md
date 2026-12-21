@@ -6,6 +6,16 @@ The target remains a complete HIA implementation of PyTorch. The formal public a
 
 
 
+### Unified3963 HIA source: typed cumsum and complete parent preservation
+
+The new HIA SOURCE increment contains **3,963 core definitions, 3,991 native definitions and 3,974 exports in 64 units**. It adds tracked F64 cumsum and corrects the F32 singleton-axis gradient path. Its complete main graph has 44,529 calls and 31,933 external calls; the Owner probe has 44,537 and 31,940. The strict 32,768 external-call limit and every original compiler, object, image and stack bound are unchanged.
+
+Exactly six complete functions are replaced and three are added. All 3,982 other native function bodies remain byte-identical, all old functions keep their original units and ABI, and sixty complete units are unchanged. Root reconstructed the entire 13,100,707-byte source from the sixty-four complete units and exact core definition order, then independently completed 16,437 SOURCE assertions. The complete main and Owner graphs and whole immediate-parent inverse matched their frozen identities. The source, complete model, plan parts and strict reconstruction interface are under `tools/current_runtime/main3908_unified_f64_cumsum_v1/`.
+
+An independent review found that the first F64 scan candidate routed dual-tracked binary parents into the single-input Saved validator, refusing a valid multiply parent before pullback. The corrected chain dispatch uses the original complete binary-node validator and dual-Saved check; the original unary, matmul, Linear and alias paths remain. Root independently reproduced all 1,105 component SOURCE checks, 831 changed-chain SSA checks, twelve explicitly NON_NATIVE dispatch cases with 42 semantic checks, and eighty replay checks. The five complete original results and complete outer return matched byte for byte. The original failure, complete beforeimages and exact inverse are retained with the correction.
+
+This increment implements bounded rank-zero-through-four scan/sum prefixes over the already admitted F64 graph families. Arbitrary post-scan operations, arbitrary DAG training and higher derivatives require additional implementation. The source package is published independently while the new CPython SOURCE consumers, cold native images, public bindings and same-head Torch comparisons are completed. Actual execution for these new identities has not yet passed. The formal acceptance ledger remains unchanged. Root's complete current source and component evidence is under `reports/unified3963_root102/`.
+
 ### Current3960 reference-process and ELF startup repairs
 
 Two concrete SOURCE interface refusals are repaired in the existing automatic training route. The public runner previously passed its `worker.py`, full 21-argument command and 600-second process record to a legacy reader that required `reference.py`, another argument list and 300 seconds. The new consumer adapter reconstructs the actual command from independent runner inputs and checks the complete interpreter, parent/child process, supervisor, stream, environment, timeout and cleanup records. The original helper, its eleven core provenance predicates and full installed-wheel reader remain unchanged.
@@ -24,7 +34,7 @@ The new `.github/workflows/hia-public-training3960-native.yml` connects complete
 
 Root independently replayed the final 1,688 SOURCE and 79 replay checks; the complete 338,423-byte inner result and 45,588-byte outer result matched their frozen originals. An independent public-frontend peer completed 1,568 finite SOURCE checks and 201 final author-binding checks. Its concrete `_cumsum` finding is repaired: an invalid successful native result now enters Runtime postcondition failure handling, records the error and disables the Runtime. Complete derivations, inverse edits and original failures are retained in `reports/public_tensor_training_main3908_v1/`; Root evidence is in `reports/unified_training_public_root98/`.
 
-All 120 author body paths and thirteen peer report paths have complete immutable identities. The actual workflow has 55 steps and 40 run blocks; its longest block is 20,886 characters. Actual CPython controls, both cold images and the 270 public comparisons remain required. Publication of this automatic route does not record their execution or change the formal acceptance ledger. Tracked F64 cumsum and exact singleton-axis gradient handling are the next HIA implementation increment.
+All 120 author body paths and thirteen peer report paths have complete immutable identities. The actual workflow has 55 steps and 40 run blocks; its longest block is 20,886 characters. Actual CPython controls, both cold images and the 270 public comparisons remain required. Publication of this automatic route does not record their execution or change the formal acceptance ledger. Tracked F64 cumsum and exact singleton-axis gradient handling are implemented in the subsequent unified3963 SOURCE increment above; their new native and public execution gates remain pending.
 
 ### Unified3960 complete source and native consumer interfaces
 

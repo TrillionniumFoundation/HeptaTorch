@@ -1,0 +1,124 @@
+fn cumsumad_f64_v1_pullback(s:mutbuf,node:u64,seed:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,seed:u64)
+  checked:u64 = call(s,node) {"function":"cumsumad_f64_v1_check"}
+  one:u64 = const() {"value":1}
+  valid:bool = compare.eq(checked,one)
+  branch valid seed_geometry(s,node,seed) corrupt(s)
+block seed_geometry(sgs:mutbuf,sgn:u64,sgg:u64)
+  sgvalid:u64 = call(sgs,sgg) {"function":"f64ad_geometry"}
+  sgone:u64 = const() {"value":1}
+  sgok:bool = compare.eq(sgvalid,sgone)
+  branch sgok seed_shape(sgs,sgn,sgg) corrupt(sgs)
+block seed_shape(shs:mutbuf,shn:u64,shg:u64)
+  shvalid:u64 = call(shs,shn,shg) {"function":"gradient_shape_matches"}
+  shone:u64 = const() {"value":1}
+  shok:bool = compare.eq(shvalid,shone)
+  branch shok allocate(shs,shn,shg) corrupt(shs)
+block allocate(als:mutbuf,aln:u64,alg:u64)
+  alp:u64 = call(als,aln) {"function":"dptr"}
+  alparentoff:u64 = const() {"value":48}
+  alparentat:u64 = int.add.wrap(alp,alparentoff)
+  alparent:u64 = call(als,alparentat) {"function":"getw"}
+  aly:u64 = call(als,alparent) {"function":"f64ad_empty_like"}
+  alzero:u64 = const() {"value":0}
+  almaden:bool = compare.ne(aly,alzero)
+  branch almaden count(als,aln,alg,aly,alp) failed()
+block count(cs:mutbuf,cn:u64,cg:u64,cy:u64,cp:u64)
+  coff:u64 = const() {"value":8}
+  cat:u64 = int.add.wrap(cp,coff)
+  count:u64 = call(cs,cat) {"function":"getw"}
+  czero:u64 = const() {"value":0}
+  empty:bool = compare.eq(count,czero)
+  branch empty done(cy) geometry(cs,cn,cg,cy,cp,count)
+block geometry(gs:mutbuf,gn:u64,gg:u64,gy:u64,gp:u64,gc:u64)
+  rank:u64 = call(gs,gp) {"function":"getw"}
+  axisoff:u64 = const() {"value":176}
+  axisat:u64 = int.add.wrap(gp,axisoff)
+  encoded:u64 = call(gs,axisat) {"function":"getw"}
+  gone:u64 = const() {"value":1}
+  axis:u64 = int.sub.wrap(encoded,gone)
+  shapeoff:u64 = const() {"value":96}
+  shapewidth:u64 = const() {"value":8}
+  shapedelta:u64 = int.mul.wrap(axis,shapewidth)
+  dimensionoff:u64 = int.add.wrap(shapeoff,shapedelta)
+  dimensionat:u64 = int.add.wrap(gp,dimensionoff)
+  stored_extent:u64 = call(gs,dimensionat) {"function":"getw"}
+  gzero:u64 = const() {"value":0}
+  scalar:bool = compare.eq(rank,gzero)
+  extent:u64 = select(scalar,gone,stored_extent)
+  inner:u64 = call(gs,gn,axis) {"function":"u1524_rankn_i64_dim_inner"}
+  extent_valid:bool = compare.gt(extent,gzero)
+  inner_valid:bool = compare.gt(inner,gzero)
+  geometry_valid:bool = bool.and(extent_valid,inner_valid)
+  branch geometry_valid bound(gs,gg,gy,gc,rank,extent,inner) corrupt(gs)
+block bound(bs:mutbuf,bg:u64,by:u64,bc:u64,br:u64,be:u64,bi:u64)
+  max_inner:u64 = int.div.checked(bc,be)
+  bounded:bool = compare.le(bi,max_inner)
+  branch bounded divisible(bs,bg,by,bc,br,be,bi) corrupt(bs)
+block divisible(ds:mutbuf,dg:u64,dy:u64,dc:u64,dr:u64,de:u64,di:u64)
+  group:u64 = int.mul.wrap(de,di)
+  groups:u64 = int.div.checked(dc,group)
+  accounted:u64 = int.mul.wrap(groups,group)
+  divides:bool = compare.eq(accounted,dc)
+  branch divides lanes(ds,dg,dy,dc,dr,de,di) corrupt(ds)
+block lanes(ins:mutbuf,ing:u64,iny:u64,inc:u64,inr:u64,ine:u64,ini:u64)
+  lane_count:u64 = int.div.checked(inc,ine)
+  lane_zero:u64 = const() {"value":0}
+  jump lane(ins,ing,iny,inc,inr,ine,ini,lane_count,lane_zero)
+block lane(ls:mutbuf,lg:u64,ly:u64,lc:u64,lr:u64,le:u64,li:u64,ll:u64,l:u64)
+  more_lanes:bool = compare.lt(l,ll)
+  branch more_lanes begin(ls,lg,ly,lc,lr,le,li,ll,l) done(ly)
+block begin(es:mutbuf,eg:u64,ey:u64,ec:u64,er:u64,ee:u64,ei:u64,el:u64,e:u64)
+  outer:u64 = int.div.checked(e,ei)
+  complete_inner:u64 = int.mul.wrap(outer,ei)
+  inner_index:u64 = int.sub.wrap(e,complete_inner)
+  group_start:u64 = int.mul.wrap(complete_inner,ee)
+  first:u64 = int.add.wrap(group_start,inner_index)
+  eone:u64 = const() {"value":1}
+  preceding:u64 = int.sub.wrap(ee,eone)
+  span:u64 = int.mul.wrap(preceding,ei)
+  last:u64 = int.add.wrap(first,span)
+  accum_zero:u64 = const() {"value":0}
+  jump scan(es,eg,ey,ec,er,ee,ei,el,e,last,ee,accum_zero)
+block scan(ss:mutbuf,sg:u64,sy:u64,sc:u64,sr:u64,se:u64,si:u64,sl:u64,scan_lane:u64,index:u64,remaining:u64,accum:u64)
+  in_count:bool = compare.lt(index,sc)
+  branch in_count element(ss,sg,sy,sc,sr,se,si,sl,scan_lane,index,remaining,accum) corrupt(ss)
+block element(ws:mutbuf,wg:u64,wy:u64,wc:u64,wr:u64,we:u64,wi:u64,wl:u64,w:u64,ix:u64,rem:u64,acc:u64)
+  word:u64 = call(ws,wg,ix) {"function":"tget"}
+  sum:u64 = call(acc,word) {"function":"publiccumsum3595_add"}
+  wzero:u64 = const() {"value":0}
+  direct_extent:u64 = const() {"value":1}
+  direct_word:bool = compare.eq(we,direct_extent)
+  contribution:u64 = select(direct_word,word,sum)
+  address:u64 = call(ws,wy,ix) {"function":"taddr"}
+  width:u64 = const() {"value":8}
+  stored:u64 = call(ws,address,width,contribution) {"function":"typed_store"}
+  complete:u64 = const() {"value":1}
+  stored_ok:bool = compare.eq(stored,complete)
+  state_error:u64 = call(ws,wzero) {"function":"getw"}
+  clean:bool = compare.eq(state_error,wzero)
+  write_ok:bool = bool.and(stored_ok,clean)
+  branch write_ok advance(ws,wg,wy,wc,wr,we,wi,wl,w,ix,rem,sum) failed()
+block advance(as:mutbuf,ag:u64,ay:u64,ac:u64,ar:u64,ae:u64,ai:u64,al:u64,a:u64,old_index:u64,old_remaining:u64,new_accum:u64)
+  aone:u64 = const() {"value":1}
+  more_elements:bool = compare.gt(old_remaining,aone)
+  branch more_elements retreat(as,ag,ay,ac,ar,ae,ai,al,a,old_index,old_remaining,new_accum) next_lane(as,ag,ay,ac,ar,ae,ai,al,a)
+block retreat(rs:mutbuf,rg:u64,ry:u64,rc:u64,rr:u64,re:u64,ri:u64,rl:u64,r:u64,old_ix:u64,old_rem:u64,new_acc:u64)
+  rone:u64 = const() {"value":1}
+  next_index:u64 = int.sub.wrap(old_ix,ri)
+  next_remaining:u64 = int.sub.wrap(old_rem,rone)
+  jump scan(rs,rg,ry,rc,rr,re,ri,rl,r,next_index,next_remaining,new_acc)
+block next_lane(ns:mutbuf,ng:u64,ny:u64,nc:u64,nr:u64,ne:u64,ni:u64,nl:u64,n:u64)
+  none:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(n,none)
+  jump lane(ns,ng,ny,nc,nr,ne,ni,nl,next)
+block done(y:u64)
+  ret(y)
+block corrupt(errors:mutbuf)
+  error_code:u64 = const() {"value":9}
+  error_result:u64 = call(errors,error_code) {"function":"terror"}
+  ret(error_result)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

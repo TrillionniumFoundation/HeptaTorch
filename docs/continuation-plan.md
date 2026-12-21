@@ -1,8 +1,27 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
-## Active unified3960 training implementation
+## Active unified3963 HIA SOURCE increment
 
-The active HIA continuation is now the unified **3,960-core-function** source with
+The current implementation increment has 3,963 core definitions, 3,991 total native definitions, 3,974 exports and 64 physical units. The complete SOURCE profile is `tools/current_runtime/main3908_unified_f64_cumsum_v1/`. It implements tracked F64 cumsum and the F32 effective-axis-size-one gradient correction, including the independently found dual-tracked binary-parent Saved dispatch repair.
+
+Root's fresh source admission passed 16,437 checks over all complete source units, exact ABIs, structural limits, complete call graphs and the full immediate-parent inverse. The semantic change is six complete replacements and three additions; 3,982 native bodies, all original function placements, and sixty whole units remain unchanged. The main graph has 44,529 total / 31,933 external calls; the Owner probe has 44,537 / 31,940. Original compiler limits and the strict 32,768 external-call bound remain unchanged.
+
+The complete source is reconstructed from the exact sixty-four physical units and the complete 3,963-name core order in seven plan parts. Reconstruction requires every whole-object identity, unique actual core body, exact ordering/header/EOF, complete aggregate byte count and both complete aggregate identities. The logical aggregate is not fetched or created, and no alternative aggregate storage path is accepted. The original interrupted duplicate-aggregate write outcome remains UNKNOWN; it is preserved and never retried. This storage change preserves the original complete source bytes and all semantic admission gates.
+
+Root independently replayed the corrected component: 1,105 SOURCE checks, 831 changed-chain SSA checks, twelve explicitly NON_NATIVE dispatch cases with 42 semantic checks, and eighty replay checks. All five complete original outputs and the complete outer return matched. Full source, replay and preserved-failure evidence is under `reports/unified3963_root102/` and `reports/main3963_cumsum_binary_chain_fix_v1/`.
+
+### Immediate remaining implementation and execution gates
+
+1. Finish the new 3963 SOURCE/native consumers, including strict unit reconstruction, both 3963-to-3960 and 3960-to-3940 inverses, all existing compiler/ELF/stack/Owner/process gates and the unchanged eight descriptor-refusal controls. A peer identified the inherited typed-call helper's 3,988-definition assertion; the new profile needs its own exact 3,991-definition successor while the parent profile stays unchanged.
+2. Finish the public Runtime and installed package binding to the exact new native contract. Keep the original 135 public training cases and 270 comparisons, then add the distinct 126-case typed-cumsum gate and its 252 comparisons.
+3. Execute complete CPython SOURCE and consumer checks, two cold native images, Owner and process controls, and all required same-head Torch comparisons. Admit only successful complete receipts from the exact run, attempt and head.
+4. Continue the unimplemented PyTorch operator, derivative, subsystem, backend and training coverage. Runtime function population and SOURCE checks do not replace the formal acceptance ledger: 0/2,590 native operators, 0/688 derivatives, 0/17 subsystems and 800 canonical schemas.
+
+The new source is published as a concrete implementation increment. Actual CPython, native and Torch qualification for its identities remains pending. The published 3960 route below retains its own exact source and execution scope.
+
+## Published unified3960 training route
+
+The preceding installed training profile binds the unified **3,960-core-function** source with
 28 support definitions in 64 physical units. Its source and complete SOURCE/native
 consumer interfaces are published at
 [`b35ecb8cdbad5131c16d47bcd8c4448603080f59`](https://github.com/TrillionniumFoundation/HeptaTorch/commit/b35ecb8cdbad5131c16d47bcd8c4448603080f59).
