@@ -16,6 +16,8 @@ historical image scopes.
 | Actual CPython consumer import, predicate and disabled-admission controls | `tools/current_runtime/main3908_unified_f64_headroom_v1/check_consumers.py` |
 | Same-image build, Owner, application and reference consumers | `tools/current_runtime/main3908_unified_training_native_v1/` |
 | Automatic unified SOURCE execution | `.github/workflows/hia-main3908-unified-training-source.yml` |
+| Same-Runtime public Tensor, Module, Linear, optimizer and cumsum package | `tools/public_tensor_training_main3908_v1/` |
+| Automatic SOURCE receipt, admission and full native/public training path | `.github/workflows/hia-public-training3960-native.yml` |
 | Existing fourteen admission controls on HIA branch pushes | `.github/workflows/hia-current-runtime-admission-source.yml` |
 
 The shared source combines F64 Linear, typed optimizer state, F64 view/clone and
@@ -59,16 +61,21 @@ original classifications.
    ELF relocation and stack checks, the original 55 cases per image, 17 Owner
    entries and 82 reference comparisons. Validate every original process,
    stream, cleanup and same-image predicate.
-4. Finish the installable unified public Runtime/Module/Linear/optimizer/cumsum
-   binding and its automatic admission chain. Its planned four-family matrix
-   runs optimizer, Linear, cumsum and joint training separately for image A,
-   image B and fixed Torch: twelve isolated family processes and 270
-   comparisons. Actual execution and complete reports are required before
-   recording public training qualification.
+4. Execute the published installable public Runtime/Module/Linear/optimizer/cumsum
+   binding and its complete automatic admission chain. The finite matrix has
+   30 optimizer, 70 Linear, 30 cumsum and five joint cases, using twelve
+   isolated image-A/image-B/fixed-Torch processes and 270 comparisons.
+   Root replayed all 1,688 final SOURCE and 79 replay checks; the complete
+   original inner and outer results matched. The independent public peer's
+   1,568 checks and 201 final bindings are retained alongside all original
+   failures. Runtime postcondition handling for cumsum is repaired.
+   Actual execution and complete reports remain necessary before recording
+   public training qualification.
 5. Continue the identified functional gaps in parallel. The current source has
-   tracked F32 cumsum; tracked F64 cumsum is the next scoped HIA extension.
-   Preserve the accepted F32 behavior, alias/Version/Owner rules and hard
-   limits, then integrate and requalify any changed image.
+   tracked F32 cumsum; tracked F64 cumsum is the next scoped HIA extension,
+   together with exact singleton-axis gradient handling. Preserve the
+   alias/Version/Owner rules, complete original affine validator and hard
+   limits, then integrate and requalify the changed image.
 
 The official complete-contract acceptance remains **0/2,590 native declarations,
 0/688 derivative declarations and 0/17 subsystems**. The fixed 800 canonical
