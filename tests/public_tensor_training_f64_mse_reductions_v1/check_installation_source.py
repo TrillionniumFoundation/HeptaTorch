@@ -18,12 +18,9 @@ exec(compile(_common, C.__file__, "exec", dont_inherit=True, optimize=0), C.__di
 
 PUBLIC = "tools/public_tensor_training_f64_mse_reductions_v1"
 TESTS = "tests/public_tensor_training_f64_mse_reductions_v1"
-SOURCE = {"bytes": 13248291, "sha256": "534790433692001bc6732e17eda1e07dba718a182b9cad21944fdb5e40a337f5"}
-COUNTS = {"core_functions": 3997, "native_definitions": 4025, "global_exports": 4008,
-          "objects": 64, "all_calls": 45063, "external_calls": 32397,
-          "whole_unchanged_units": 60, "changed_units": 4}
-PROBE = {"core_functions": 3997, "native_definitions": 4026, "global_exports": 4009,
-         "objects": 64, "all_calls": 45071, "external_calls": 32404}
+SOURCE = {"bytes":13248048,"sha256":"5e08f99b2ff3d9f6d178d4aee277f7730eb490fc3a29e00c6c6ef16783d53fa2"}
+COUNTS = {"core_functions":3997,"native_definitions":4025,"global_exports":4008,"all_calls":45063,"external_calls":32397,"objects":64,"changed_units":1,"whole_unchanged_units":63}
+PROBE = {"all_calls":45071,"core_functions":3997,"external_calls":32404,"global_exports":4009,"native_definitions":4026,"objects":64}
 PARENT_CONTRACT_SHA = "18bb292e42d80d2b1c01cd30b8d8e23100b9f06fde81b6ff531d6cb45a7d42ba"
 PARENT_CHECKER_SHA = "2001e5eda992558051f696e016ec19046bbe0bf69806e6ed3285b81691f53b2c"
 PARENT_STATUS = "PASS_COMPLETE_UNIFIED3991_PUBLIC_SOURCE_INTERFACE_ONLY"
@@ -103,7 +100,7 @@ def check_bindings(package, public, native):
                                            probe_external_calls=PROBE["external_calls"]),
            "all exact current and Owner-probe counts")
     C.need(source["profile"] == pending["profile"] == public["runtime_source_profile"]
-           == native["profile"] == "main3908-unified-f64-mse-reduction-native-v1",
+           == native["profile"] == "main3908-unified-f64-mse-reduction-loan-native-v1",
            "one current immutable native profile")
     C.need(source["schema"] == "heptatorch.public.training3997.source-spec.v1"
            and pending["schema"] == "heptatorch.public.training3997.runtime-profile.v1"
@@ -428,6 +425,182 @@ def parent_return_serialization_controls(encode_original):
             "complete_cases": rows, "old_decoded_equality_counterexample_reproduced": True,
             "actual_native": False, "actual_Torch": False, "actual_Owner_started": False}
 
+def load_loan_ancestor(inputs, public, packet):
+    """Only exact physical ancestor aliases are admitted to pure SOURCE inverse readers."""
+    C.need(packet["schema"] == "heptatorch.public3997.loan-identity-successor.v1"
+           and packet["actual_native"] is False and packet["actual_Torch"] is False
+           and packet["actual_CPython"] is False, "complete SOURCE-only loan identity derivation")
+    ancestor = C.decode(read(inputs, packet["parent_public_contract"]))
+    C.need(packet["parent_public_contract"]["path"] != PUBLIC + "/contract.json"
+           and packet["parent_source_checker"]["path"] != TESTS + "/check_installation_source.py",
+           "explicit physical declaration and checker history")
+    read(inputs, packet["parent_source_checker"])
+    aliases = public["loan_original_afterimages"]
+    C.need(aliases == packet["complete_original_afterimages"]
+           and len(aliases) == len(packet["complete_files"]) == 6, "exact six historical afterimages")
+    for path, row in aliases.items():
+        C.need(row["original"]["path"] == path and row["physical"]["path"] != path
+               and all(row["original"][key] == row["physical"][key]
+                       for key in ("blob_sha", "bytes", "sha256")), "exact physical original alias")
+        read(inputs, row["physical"])
+    redirects = []
+    class ExactAncestorInputs:
+        def __init__(self):
+            self.rows = inputs.rows
+        def read(self, path, expected=None):
+            for name, row in aliases.items():
+                if Path(path) == C.relative(ROOT, name):
+                    C.need(type(expected) is dict
+                           and all(expected.get(key) == row["original"][key]
+                                   for key in ("blob_sha", "bytes", "sha256")),
+                           "historical reader requires exact complete original identity")
+                    redirects.append({"requested_original": row["original"],
+                                      "actual_physical_read": row["physical"],
+                                      "fresh_current_path_read": False})
+                    return inputs.read(C.relative(ROOT, row["physical"]["path"]), row["physical"])
+            return inputs.read(path, expected)
+        def module(self, *args, **kwargs):
+            raise ValueError("historical SOURCE adapter cannot execute modules")
+        def recheck(self):
+            return inputs.recheck()
+    historical = ExactAncestorInputs()
+    package = {name: read(historical, pin) for name, pin in ancestor["installed_package"].items()}
+    native = C.decode(package["heptatorch/profiles/training-native-source-contract.json"])
+    for key in ("public_identity_successor", "R2_original_afterimages",
+                "installation_derivation", "parent_SOURCE_gate"):
+        C.need(ancestor[key] == public[key], "whole unchanged previous SOURCE obligation: " + key)
+    return ancestor, historical, package, native, redirects
+
+
+def replay_loan_identity_successor(inputs, public, packet, ancestor, historical):
+    """Whole original and new sources; identity edits cannot remove a previous obligation."""
+    for key in ("native", "source", "map"):
+        field = {"native": "native_contract", "source": "source_contract",
+                 "map": "source_native_consumer_map"}[key]
+        C.need(packet[key + "_after"] == public[field]
+               and packet[key + "_before"] == ancestor[field], "exact old/new " + key + " declaration")
+    allowed = {"candidate_source", "source_population", "qualification_only_counts", "packing_strategy",
+        "runtime_source_profile", "source_native_consumer_map", "complete_lowlevel_interface",
+        "source_contract", "native_contract", "native_template", "runtime_source",
+        "installed_package", "production_files", "basis_files", "source_parents",
+        "f64_mse_mean", "f64_mse_reductions", "optimizer_sources", "current_SOURCE_interface",
+        "loan_identity_successor", "loan_original_afterimages"}
+    C.need({k: v for k, v in ancestor.items() if k not in allowed}
+           == {k: v for k, v in public.items() if k not in allowed},
+           "all other original public fields and numerical obligations are unchanged")
+    for key in ("f64_mse_mean", "f64_mse_reductions"):
+        C.need(dict(ancestor[key], source=public["candidate_source"]) == public[key],
+               "original numerical function component and profile: " + key)
+    def assign(value, path, expected, replacement):
+        C.need(type(path) is list and path, "explicit JSON identity path")
+        parent = value
+        for key in path[:-1]:
+            C.need(type(parent) is dict and key in parent, "existing JSON identity parent")
+            parent = parent[key]
+        C.need(type(parent) is dict and path[-1] in parent and parent[path[-1]] == expected,
+               "exact original JSON identity value")
+        parent[path[-1]] = replacement
+    rows, seen = [], set()
+    for row in packet["complete_files"]:
+        before, after = whole_text(row["before"]), whole_text(row["after"])
+        path = row["after"]["path"]
+        C.need(path == row["before"]["path"] and path not in seen
+               and path in public["loan_original_afterimages"]
+               and read(historical, row["before"]) == before.encode("utf-8")
+               and read(inputs, row["after"]) == after.encode("utf-8")
+               and public["production_files"][path]["blob_sha"] == row["after"]["blob_sha"],
+               "whole original and actual loan source")
+        seen.add(path)
+        method = row["method"]
+        if method == "literal":
+            current = before
+            for edit in row["literal_edits"]:
+                C.need(type(edit["occurrences"]) is int and edit["occurrences"] > 0
+                       and current.count(edit["before"]) == edit["occurrences"],
+                       "exact literal forward cardinality")
+                current = current.replace(edit["before"], edit["after"])
+            C.need(current == after, "complete literal forward")
+            for edit in reversed(row["literal_edits"]):
+                C.need(current.count(edit["after"]) == edit["occurrences"], "exact inverse cardinality")
+                current = current.replace(edit["after"], edit["before"])
+            C.need(current == before, "complete original literal inverse")
+        elif method == "JSON-fields":
+            import json
+            def original_json(value):
+                return json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
+            current = C.decode(before.encode("utf-8"))
+            C.need(original_json(current) == before, "whole original JSON writer")
+            for edit in row["field_edits"]:
+                assign(current, edit["path"], edit["before"], edit["after"])
+            C.need(original_json(current) == after, "only exact declared JSON fields")
+            for edit in reversed(row["field_edits"]):
+                assign(current, edit["path"], edit["after"], edit["before"])
+            C.need(original_json(current) == before, "whole original JSON inverse")
+        elif method == "whole-native-template-copy":
+            C.need(row["before_source"] == ancestor["native_contract"]
+                   and row["after_source"] == public["native_contract"]
+                   and pair(ancestor["native_template"]) == pair(row["before_source"])
+                   and ancestor["native_template"]["blob_sha"] == row["before_source"]["blob_sha"]
+                   and pair(public["native_template"]) == pair(row["after_source"])
+                   and public["native_template"]["blob_sha"] == row["after_source"]["blob_sha"]
+                   and read(historical, ancestor["native_template"]) == before.encode("utf-8")
+                   and read(inputs, public["native_template"]) == after.encode("utf-8"),
+                   "both entire native templates equal their exact physical sources")
+        else:
+            raise ValueError("undeclared identity derivation method")
+        rows.append({"path": path, "before": pair(row["before"]), "after": pair(row["after"]),
+                     "method": method, "whole_forward": True, "whole_inverse": True})
+    C.need(seen == set(public["loan_original_afterimages"]), "all six loan successors")
+    C.need(set(public["installed_package"]) == set(ancestor["installed_package"]),
+           "same complete installed member set")
+    unchanged = []
+    for name, pin in public["installed_package"].items():
+        if pin["path"] not in seen:
+            old = ancestor["installed_package"][name]
+            C.need(pair(old) == pair(pin) and old["blob_sha"] == pin["blob_sha"]
+                   and read(inputs, pin) == read(historical, old), "whole unchanged installed member: " + name)
+            unchanged.append({"name": name, "before": old, "after": pin})
+    C.need(len(unchanged) == 17, "all seventeen unchanged members")
+    return {"complete_successor": public["loan_identity_successor"],
+            "complete_parent_public_contract": packet["parent_public_contract"],
+            "complete_parent_source_checker": packet["parent_source_checker"],
+            "complete_six_body_derivations": rows,
+            "complete_seventeen_unchanged_members": unchanged,
+            "actual_native": False, "actual_Torch": False}
+
+
+def loan_binding_controls(package, public, native, ancestor):
+    """The original two defect classes checked against the exact current loan package."""
+    wrong_runtime = dict(package)
+    lines = package["heptatorch/tensors.py"].decode("utf-8").splitlines(keepends=True)
+    chosen = [i for i, line in enumerate(lines) if line.startswith("_SPEC = ")]
+    C.need(len(chosen) == 1, "one current Runtime Spec assignment")
+    old = ancestor["installed_package"]["heptatorch/profiles/training-source-spec.json"]
+    lines[chosen[0]] = "_SPEC = " + repr(pair(old)) + "\n"
+    wrong_runtime["heptatorch/tensors.py"] = "".join(lines).encode("utf-8")
+    admit = package["heptatorch/_training_admit.py"]
+    name = native["packing_strategy"]["name"].encode("utf-8")
+    C.need(admit.count(name) == 1, "one current loan packing name")
+    wrong_admit = dict(package)
+    wrong_admit["heptatorch/_training_admit.py"] = admit.replace(
+        name, b"UNBOUND_PACKING_SUBSTITUTION_EXPLICIT_NON_NATIVE")
+    rows = []
+    for label, candidate, expected in (
+            ("loan-stale-SPEC", wrong_runtime, "RUNTIME_SPEC_WHOLE_IDENTITY"),
+            ("loan-wrong-packing-name", wrong_admit, "ADMIT_PARENT_PACKING_IDENTITY")):
+        try:
+            check_bindings(candidate, public, native)
+        except ValueError as error:
+            C.need(str(error) == "Unified training source: " + expected,
+                   "exact current predicate rejects the substituted binding")
+            rows.append({"label": label, "classification": "EXPLICIT_NON_NATIVE_SOURCE",
+                         "error_type": type(error).__name__, "complete_error": str(error),
+                         "refused": True, "Runtime_or_admit_executed": False})
+        else:
+            raise ValueError("missing exact loan binding refusal: " + label)
+    return rows
+
+
 def check(args):
     public, inputs = C.sources(args.contract_sha256)
     output = args.output.absolute()
@@ -488,10 +661,13 @@ def check(args):
                 compile(raw, str(C.relative(ROOT, path)), "exec", dont_inherit=True, optimize=0)
                 compiled.append({"path": path, "identity": C.identity(raw)})
         C.need(len(compiled) == 23, "all20 package Python plus installer/common/checker compiled")
-        packet = C.decode(read(inputs, public["installation_derivation"]))
-        derivations = replay_R2(inputs, public, packet)
-        dependency_packet = C.decode(read(inputs, public["public_identity_successor"]))
-        dependency_derivations = replay_reference_identity_successor(inputs, public, dependency_packet)
+        loan_packet = C.decode(read(inputs, public["loan_identity_successor"]))
+        ancestor, historical, old_package, old_native, historical_reads = load_loan_ancestor(inputs, public, loan_packet)
+        packet = C.decode(read(historical, ancestor["installation_derivation"]))
+        derivations = replay_R2(historical, ancestor, packet)
+        dependency_packet = C.decode(read(historical, ancestor["public_identity_successor"]))
+        dependency_derivations = replay_reference_identity_successor(historical, ancestor, dependency_packet)
+        loan_derivations = replay_loan_identity_successor(inputs, public, loan_packet, ancestor, historical)
         copied = []
         for name, pin in public["installed_package"].items():
             C.need(pin["path"] == PUBLIC + "/package/" + name, "new exact package path")
@@ -503,13 +679,17 @@ def check(args):
                 copied.append({"name": name, "before": old_pin, "after": pin})
         C.need(len(copied) == 16, "all16 whole unchanged package files")
         binding = check_bindings(package, public, native)
-        negative_controls = regression_controls(package, public, native, parent)
+        negative_controls = regression_controls(old_package, ancestor, old_native, parent)
+        current_negative_controls = loan_binding_controls(package, public, native, ancestor)
         report.update(
             status="PASS_COMPLETE_UNIFIED3997_PUBLIC_INSTALLATION_SOURCE_ONLY",
             source_contract=C.identity(inputs.read(ROOT / PUBLIC / "contract.json")),
             source=SOURCE, source_population=COUNTS, probe_population=PROBE,
             complete_compiled_sources=compiled, complete_R2_derivations=derivations,
             complete_reference_identity_successor=dependency_derivations,
+            complete_loan_identity_successor=loan_derivations,
+            complete_historical_source_reads=historical_reads,
+            complete_loan_binding_refusals=current_negative_controls,
             complete_unchanged_package_sources=copied, complete_binding_checks=binding,
             complete_binding_refusals=negative_controls,
             preserved_parent_obligations=public["preserved_parent_obligations"],

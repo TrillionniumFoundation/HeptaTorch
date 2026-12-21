@@ -27,7 +27,7 @@ import weakref
 from . import values as _values
 
 _HERE = Path(__file__).resolve().parent
-_SPEC = {"bytes":16784,"sha256":"e6c527359417240fc1049499e4e9c8a9619e0dd9de100b32cb91f6bab1f60387"}
+_SPEC = {"bytes":17622,"sha256":"241e776e82eb6ed032f8910d2825f3fbc5ecd58660270f918caecbfeab76c5a2"}
 _ACTIVE = ContextVar("heptatorch_f32_runtime", default=None)
 _KEY = object()
 _MSE_FUNCTION_COMPONENT = {"bytes":190322,"sha256":"16e36a344b04e536e30e1634767669c7a55e803863446177b72cff875613b039"}
@@ -519,9 +519,9 @@ class Runtime:
         self._observed.append(fact)
         spec = _decode(raw)
         _need(spec["schema"] == "heptatorch.public.training3997.source-spec.v1"
-              and spec["profile"] == "main3908-unified-f64-mse-reduction-native-v1"
+              and spec["profile"] == "main3908-unified-f64-mse-reduction-loan-native-v1"
               and spec["native_variant"] == "main3908-unified3997-mse-reductions-training"
-              and spec["source"] == {"bytes":13248291,"sha256":"534790433692001bc6732e17eda1e07dba718a182b9cad21944fdb5e40a337f5"}
+              and spec["source"] == {"bytes":13248048,"sha256":"5e08f99b2ff3d9f6d178d4aee277f7730eb490fc3a29e00c6c6ef16783d53fa2"}
               and spec["native_image"] is None and spec["old_image_qualification_transferred"] is False,
               "the exact unified3997 source profile; no inherited native image")
         active_raw, active_fact = _read(_HERE / "profiles/training-runtime.json")

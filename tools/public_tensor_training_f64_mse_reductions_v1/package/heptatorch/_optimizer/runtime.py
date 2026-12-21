@@ -10,7 +10,7 @@ import weakref
 from heptatorch.tensors import Runtime, Tensor, NativeError, _identity, _need, _read, _decode
 from .protocol import packet, Payload, qwords
 
-_SOURCE = {"bytes":13248291,"sha256":"534790433692001bc6732e17eda1e07dba718a182b9cad21944fdb5e40a337f5"}
+_SOURCE = {"bytes":13248048,"sha256":"5e08f99b2ff3d9f6d178d4aee277f7730eb490fc3a29e00c6c6ef16783d53fa2"}
 _PUBLIC_PROFILE = "public-tensor-training-f64-mse-reductions-v1"
 _REQUIRED = {"optim.py", "_optimizer/__init__.py", *(
     "_optimizer/" + name + ".py" for name in
@@ -34,7 +34,7 @@ def _queue_optimizer_release(reference, handle):
 def _active_contract(runtime):
     specification = runtime._spec
     if (specification.get("source") != _SOURCE
-            or specification.get("profile") != "main3908-unified-f64-mse-reduction-native-v1"
+            or specification.get("profile") != "main3908-unified-f64-mse-reduction-loan-native-v1"
             or specification.get("optimizer_public_profile") != _PUBLIC_PROFILE
             or specification.get("native_execution_enabled") is not True
             or specification.get("native") is None):

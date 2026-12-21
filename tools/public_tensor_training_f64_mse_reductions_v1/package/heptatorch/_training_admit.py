@@ -14,8 +14,8 @@ from pathlib import Path
 import stat
 import types
 
-_COMMON = {"bytes":5158,"sha256":"3d5660fbf531486f1c0b3f7b0edd44a09e99851f2d458ded627c6f98d5dd976f"}
-_SOURCE = {"bytes":13248291,"sha256":"534790433692001bc6732e17eda1e07dba718a182b9cad21944fdb5e40a337f5"}
+_COMMON = {"bytes":5167,"sha256":"ca615281e18069ca063de1c4efa116b4d8cafec1db132a3b338a3583af818911"}
+_SOURCE = {"bytes":13248048,"sha256":"5e08f99b2ff3d9f6d178d4aee277f7730eb490fc3a29e00c6c6ef16783d53fa2"}
 _FIELDS = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns", "st_nlink")
 
 
@@ -47,7 +47,7 @@ def _read(path, expected):
 def admit(gate_root, repository, expected_contract, expected_source, *, template_contract):
     _need(expected_source == _SOURCE, "only the exact unified3997 source composition")
     repository = Path(repository).resolve(strict=True)
-    root = repository / "tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1"
+    root = repository / "tools/current_runtime/main3908_unified_f64_mse_reduction_loan_native_v1"
     common_path = root / "common.py"
     common_raw = _read(common_path, _COMMON)
     C = types.ModuleType("module_state_public_admission_common")
@@ -64,8 +64,8 @@ def admit(gate_root, repository, expected_contract, expected_source, *, template
            and {key:value for key,value in spec.items() if key not in allowed}
                == {key:value for key,value in template.items() if key not in allowed},
            "the installed native contract changes only explicit source activation fields")
-    C.need(spec["schema"] == "heptatorch.main3908.unified-f64-mse-reduction-native.v1"
-           and spec["profile"] == "main3908-unified-f64-mse-reduction-native-v1"
+    C.need(spec["schema"] == "heptatorch.main3908.unified-f64-mse-reduction-loan-native.v1"
+           and spec["profile"] == "main3908-unified-f64-mse-reduction-loan-native-v1"
            and spec["optimizer_opcodes"] == [60201, 60202]
            and spec["candidate_source"] == _SOURCE
            and spec["native_execution_enabled"] is True
@@ -78,7 +78,7 @@ def admit(gate_root, repository, expected_contract, expected_source, *, template
            and spec["source_population"]["global_exports"] == 4008
            and spec["source_population"]["objects"] == 64
            and spec["packing_limits"] == {"functions":256,"blocks":2560,"instructions":8192}
-           and spec["packing_strategy"] == {"all_original_exported_symbols_preserved":True,"body_bytes_changed_by_placement":0,"changed_units":["main_callforward_3908_v1_19","main_callforward_3908_v1_49","main_callforward_3908_v1_53","main_callforward_3908_v1_60"],"function_DFS":"whole aggregate-root order and complete call-site encounter order; original parent checker retains its own unchanged sorted-callee DFS","hard_limits":{"blocks":2560,"blocks_per_function":256,"functions":256,"instructions":8192,"object_bytes":1048576,"objects":64,"signatures":256,"source_bytes":1048576,"strict_external_calls":32768},"legacy_heuristic":{"applies_to_this_strategy":False,"blocks":1000,"functions":65,"instructions":3600,"legacy_profiles_unchanged":True},"name":"preserve3991-homes-local-dependency-first-mse-reductions-v1","new_helper_placements":{"mse_f64_reduction_v1_command":"main_callforward_3908_v1_60","mse_f64_reduction_v1_contribution":"main_callforward_3908_v1_49","mse_f64_reduction_v1_make":"main_callforward_3908_v1_53","mse_f64_reduction_v1_record":"main_callforward_3908_v1_53","mse_f64_reduction_v1_sum_word":"main_callforward_3908_v1_19","mse_f64_reduction_v1_tensor":"main_callforward_3908_v1_53"},"old_function_moves":0,"unit_definition_order":"affected units use original-root complete-call-site-encounter-order local dependency-first DFS; unaffected units remain whole-byte identical","unit_export_order":"complete original export order plus new helpers appended in component order; no original movement","unit_import_order":"sorted unique complete callees outside the local definition set","whole_unchanged_units":60},
+           and spec["packing_strategy"] == {"all_original_exported_symbols_preserved":True,"body_bytes_changed_by_placement":0,"changed_units":["main_callforward_3908_v1_49"],"function_DFS":"whole aggregate-root order and complete call-site encounter order; original parent checker retains its own unchanged sorted-callee DFS","hard_limits":{"blocks":2560,"blocks_per_function":256,"functions":256,"instructions":8192,"object_bytes":1048576,"objects":64,"signatures":256,"source_bytes":1048576,"strict_external_calls":32768},"legacy_heuristic":{"applies_to_this_strategy":False,"blocks":1000,"functions":65,"instructions":3600,"legacy_profiles_unchanged":True},"name":"preserve3997-all-homes-single-private-mutbuf-ABI-repair-v1","new_helper_placements":{},"old_function_moves":0,"unit_definition_order":"affected units use original-root complete-call-site-encounter-order local dependency-first DFS; unaffected units remain whole-byte identical","unit_export_order":"complete original export order; no symbols added, removed or moved","unit_import_order":"sorted unique complete callees outside the local definition set","whole_unchanged_units":63},
            "the explicitly activated new source contract, not an old Exp/current profile")
     for name, pin in spec["local_inputs"].items():
         inputs.bind(C.relative(root, name), pin)
