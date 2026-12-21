@@ -1,0 +1,40 @@
+--- before.py
++++ replay_targeted_portable_v1.py
+@@ -135,7 +135,36 @@
+ 
+         def verify_transport_mapped(directory, supplied_image):
+             assert {k:supplied_image[k] for k in ('bytes','sha256')} == image
+-            return original_verifier(actual/Path(directory).relative_to(mapped_output), supplied_image)
++            restored_directory = actual/Path(directory).relative_to(mapped_output)
++            observed = original_verifier(restored_directory, supplied_image)
++            if a.suite == 'old8':
++                # The original verifier has just checked every complete frame,
++                # terminal and current file identity. Only the historical stat
++                # slot changes after restoration; scientific bytes stay exact.
++                prior = [row['transport'] for row in saved['cases']
++                         if row['name'] == restored_directory.name]
++                assert len(prior) == 1
++                prior = prior[0]
++                assert set(observed) == set(prior) == {'frames', 'terminal', 'originals'}
++                assert observed['frames'] == prior['frames']
++                assert observed['terminal'] == prior['terminal']
++                assert set(observed['originals']) == set(prior['originals']) == {
++                    'frames.jsonl', 'requests.frames.bin', 'responses.frames.bin', 'transport.json'}
++                for name, value in observed['originals'].items():
++                    previous = prior['originals'][name]
++                    assert set(value) == set(previous) == {'bytes', 'sha256', 'physical'}
++                    assert value == capture.R.pin(restored_directory/name)
++                    assert {k:value[k] for k in ('bytes','sha256')} == {
++                        k:previous[k] for k in ('bytes','sha256')}
++                    assert set(value['physical']) == set(previous['physical']) == {
++                        'device','inode','mode','links','bytes','mtime_ns','ctime_ns'}
++                    for field in ('mode','links','bytes'):
++                        assert value['physical'][field] == previous['physical'][field]
++                    assert value['physical']['links'] == 1
++                    assert value['physical']['bytes'] == value['bytes']
++                    value['physical'] = previous['physical']
++                assert observed == prior
++            return observed
+ 
+         capture.R.verify_transport = verify_transport_mapped
+         argv = [str(script),'--binary',str(a.image),'--sha256',image['sha256'],'--output',str(mapped_output)]
