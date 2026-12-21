@@ -71,7 +71,7 @@ def install(a):
         admission_pin=spec["installed_package"]["heptatorch/_training_admit.py"]
         A=inputs.module(C.relative(ROOT,admission_pin["path"]),admission_pin,
                         "module_state_install_new_image_admission")
-        native_path=a.repository.resolve(strict=True)/"tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/contract.json"
+        native_path=a.repository.resolve(strict=True)/"tools/current_runtime/main3908_unified_f64_mse_reduction_loan_native_v1/contract.json"
         native_raw=inputs.read(native_path)
         native_pin=C.identity(native_raw)
         template_pin=spec["installed_package"]["heptatorch/profiles/training-native-source-contract.json"]

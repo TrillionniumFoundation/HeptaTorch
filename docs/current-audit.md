@@ -1,6 +1,22 @@
 # 当前 HIA 重写审计
 
-## 当前进度：共享叶子源码修复通过，组合版原生构建已接入
+## 当前主线：修复版3997与同镜像执行
+
+修复后的3997函数HIA源码、64单元计划和原生构建流程已发布于 [7a02a8e](https://github.com/TrillionniumFoundation/HeptaTorch/commit/7a02a8e12248969e89dcd9c299305b0a61311364)。私有MSE反向运行函数将两个指向同一可变缓冲区的参数合并为一个；公共反向入口、原数值运算顺序和另外63个完整单元保持原内容。固定编译器与借用检查继续执行。
+
+当前执行入口是 [.github/workflows/hia-unified3997-f64-mse-reductions-loan-native.yml](../.github/workflows/hia-unified3997-f64-mse-reductions-loan-native.yml)。流程先执行完整SOURCE和工具链构建，再单独编译修复后的单元49，随后运行原有两轮冷构建和低层回归。首轮修复版实际运行见 [50899771985](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50899771985)。
+
+旧版41107c9的实际失败已经保留完整日志和九份诊断文件：旧单元49的编译器退出码为2，两条输出流均为空。源码分析定位出的借用拒绝条件单独记录。对应原始记录位于 [actual-41107-native-v1](../continuation/f64_mse_none_sum_v1/actual-41107-native-v1/)。
+
+公共包的新源码身份已发布于 [9d1523e](https://github.com/TrillionniumFoundation/HeptaTorch/commit/9d1523ee81142fb96f44a8320f7294f856cb20cc)。该版随后发现安装器仍读取旧native合同路径；当前安装器已改为读取修复版合同，SOURCE检查直接核对实际安装函数中的路径赋值，并包含旧路径拒绝检查。公共配置同步更新；typed和完整执行配置继续绑定同一源码。独立的安装路径反证与修复记录保留在对应continuation目录。
+
+同镜像公共执行必须依次保留原135用例的270次比较、typed126的252次比较，以及固定21参考用例中15个MSE和1个共享训练用例的32次比较。新增19个reduction用例在原门通过后执行两轮原生与固定参考的38次比较；每轮21次MSE调用、20次反向调用及3个Saved拒绝都由完整原观察器核验。
+
+最新Python编译与合成控制的实际成功日志见 [actual-ci-9d1523e-v1](../continuation/f64_mse_none_sum_v1/actual-ci-9d1523e-v1/)。新镜像的完整原生及Torch比较结果仍须由对应实际执行取得。SOURCE元数据、Python编译、原生数值结果分别记录。
+
+完整目标继续按 [full-acceptance.json](../compatibility/full-acceptance.json) 核验：2590个原生声明、688个导数声明和17个完整系统合同的闭合数仍为0，状态为HOLD。3997是当前组合源码的核心函数数。下一阶段同时推进通用Tensor/Storage及dispatch、完整dtype/layout和AD、Module/optimizer/serialization、加速器与分布式能力；本轮有限CPU/F64 MSE进展保留其明确范围。
+
+## 3435阶段记录（历史）
 
 ordinary57 共享叶子修复已经通过完整原 case5 轨迹：106 个公共命令、107 次入口调用、54 份完整 Owner 和23组 Tensor 观测。对照原实际固定 Torch 记录，322项原始字段全部一致，原先四处 Version=1 已变为对应的0。根端独立重建全部54份 Owner、核对全部322项字段；最终空 Owner 与14项原子拒绝也通过。完整源码和执行证据已推送到 [742fa06](https://github.com/TrillionniumFoundation/HeptaTorch/commit/742fa060b5bf4fe75d682eb994d96ba4f0c768bb)。这项结果限定于源码执行的原case5。
 

@@ -437,7 +437,7 @@ def load_loan_ancestor(inputs, public, packet):
     read(inputs, packet["parent_source_checker"])
     aliases = public["loan_original_afterimages"]
     C.need(aliases == packet["complete_original_afterimages"]
-           and len(aliases) == len(packet["complete_files"]) == 6, "exact six historical afterimages")
+           and len(aliases) == len(packet["complete_files"]) == 7, "exact seven historical source afterimages")
     for path, row in aliases.items():
         C.need(row["original"]["path"] == path and row["physical"]["path"] != path
                and all(row["original"][key] == row["physical"][key]
@@ -550,7 +550,7 @@ def replay_loan_identity_successor(inputs, public, packet, ancestor, historical)
             raise ValueError("undeclared identity derivation method")
         rows.append({"path": path, "before": pair(row["before"]), "after": pair(row["after"]),
                      "method": method, "whole_forward": True, "whole_inverse": True})
-    C.need(seen == set(public["loan_original_afterimages"]), "all six loan successors")
+    C.need(seen == set(public["loan_original_afterimages"]), "all seven loan source successors")
     C.need(set(public["installed_package"]) == set(ancestor["installed_package"]),
            "same complete installed member set")
     unchanged = []
@@ -564,7 +564,7 @@ def replay_loan_identity_successor(inputs, public, packet, ancestor, historical)
     return {"complete_successor": public["loan_identity_successor"],
             "complete_parent_public_contract": packet["parent_public_contract"],
             "complete_parent_source_checker": packet["parent_source_checker"],
-            "complete_six_body_derivations": rows,
+            "complete_seven_source_derivations": rows,
             "complete_seventeen_unchanged_members": unchanged,
             "actual_native": False, "actual_Torch": False}
 
@@ -600,6 +600,49 @@ def loan_binding_controls(package, public, native, ancestor):
             raise ValueError("missing exact loan binding refusal: " + label)
     return rows
 
+
+
+def check_installer_native_path(raw, public):
+    """Check the complete actual installer assignment AST, without running installation."""
+    tree = ast.parse(raw)
+    functions = [node for node in tree.body
+                 if isinstance(node, ast.FunctionDef) and node.name == "install"]
+    C.need(len(functions) == 1, "one actual installation entry")
+    assignments = [node.value for node in ast.walk(functions[0])
+                   if isinstance(node, ast.Assign) and len(node.targets) == 1
+                   and isinstance(node.targets[0], ast.Name)
+                   and node.targets[0].id == "native_path"]
+    C.need(len(assignments) == 1, "one actual active native path assignment")
+    expected = ast.parse("a.repository.resolve(strict=True)/"
+                         + repr(public["native_contract"]["path"]), mode="eval").body
+    C.need(ast.dump(assignments[0], include_attributes=False)
+           == ast.dump(expected, include_attributes=False),
+           "INSTALLER_ACTIVE_NATIVE_PATH_IDENTITY")
+    return {"complete_installer": C.identity(raw),
+            "active_repository_role": "a.repository.resolve(strict=True)",
+            "native_contract_path": public["native_contract"]["path"],
+            "entire_assignment_AST_equal": True, "installer_executed": False}
+
+
+def installer_native_path_controls(raw, public, ancestor):
+    old = ancestor["native_contract"]["path"].encode("utf-8")
+    current = public["native_contract"]["path"].encode("utf-8")
+    C.need(old != current and raw.count(current) == 1,
+           "one explicit current installer native path")
+    candidate = raw.replace(current, old)
+    try:
+        check_installer_native_path(candidate, public)
+    except ValueError as error:
+        C.need(str(error) == "Unified training source: INSTALLER_ACTIVE_NATIVE_PATH_IDENTITY",
+               "the original stale installer fails its exact active-path predicate")
+        return {"label": "original-stale-installer-native-path",
+                "classification": "EXPLICIT_NON_NATIVE_SOURCE_AST",
+                "complete_original_path": old.decode("utf-8"),
+                "current_path": current.decode("utf-8"),
+                "complete_candidate_identity": C.identity(candidate),
+                "complete_error": str(error), "refused": True,
+                "installer_or_native_executed": False}
+    raise ValueError("missing exact original installer path refusal")
 
 def check(args):
     public, inputs = C.sources(args.contract_sha256)
@@ -679,6 +722,9 @@ def check(args):
                 copied.append({"name": name, "before": old_pin, "after": pin})
         C.need(len(copied) == 16, "all16 whole unchanged package files")
         binding = check_bindings(package, public, native)
+        installer_raw = read(inputs, public["production_files"][PUBLIC + "/install.py"])
+        report["complete_installer_native_path"] = check_installer_native_path(installer_raw, public)
+        report["complete_installer_path_refusal"] = installer_native_path_controls(installer_raw, public, ancestor)
         negative_controls = regression_controls(old_package, ancestor, old_native, parent)
         current_negative_controls = loan_binding_controls(package, public, native, ancestor)
         report.update(

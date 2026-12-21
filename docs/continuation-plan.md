@@ -1,5 +1,17 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
+## 当前执行：3997借用修复和公共同镜像回归
+
+The repaired64-unit source and its native workflow are published at `7a02a8e12248969e89dcd9c299305b0a61311364`. The public source identity successor is published at `9d1523ee81142fb96f44a8320f7294f856cb20cc`; its subsequently identified installer native-contract path mismatch is repaired by an exact path successor and an actual-assignment SOURCE guard. Public installation still requires the corresponding same-image execution. The original source and failed native observations remain fixed in Git.
+
+1. Execute the complete repaired SOURCE chain, fresh fixed tools, independent unit49 compiler diagnostic, and the original two-cold low-level/native/reference gate.
+2. Bind the actual installer to the repaired native contract while keeping the immutable package template separate from the three-field active contract. Execute the original dtype preparation and its complete custody checks.
+3. Run original135, typed126, fixed21/native15/shared1, and then the separate reductions19 population on the same actual image. Keep270,252,32 predecessor comparisons and38 additional comparisons, the original process supervisors, complete streams and original readers.
+4. Diagnose each actual failure from its full output and repair the specific implementation. SOURCE generation and syntax checks establish their stated evidence; current-image numerical acceptance requires actual execution.
+5. Continue the general ABI, Storage, frontend/dispatch, dtype/layout, AD and remaining subsystem implementation work in the priority table below. Full acceptance remains0/2590 native declarations,0/688 derivative declarations and0/17 subsystem contracts.
+
+See [current-audit.md](current-audit.md) for current entry points and actual run links. The following sections retain their original stage scopes.
+
 ## Repair the observed SOURCE reapplication and preparation-return failures
 
 At exact head `5533876`, actual Python run 50854984927 passed all 99 selected Python files, 23 synthetic-frame Saved controls and the complete 126-case SOURCE gate. Actual reporting run 50854984948 passed 17 reporting controls, 31 consumer checks and the full SOURCE command. The complete MSE pipeline 50854985084 passed SOURCE and receipt export, including 242 logged offline controls and the 75-file export manifest. Its 143 admission controls passed before the preparation reader's single-dictionary return failed the unchanged two-result caller; native execution was skipped.
