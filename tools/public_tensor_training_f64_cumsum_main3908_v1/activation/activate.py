@@ -13,7 +13,7 @@ import types
 
 HERE = Path(__file__).resolve().parent
 _raw = (HERE / "common.py").read_bytes()
-if hashlib.sha256(_raw).hexdigest() != "f0238b6a2edd316a1f348995d70ae1eb011e2312c9193c49c968dfdb3badbf32":
+if hashlib.sha256(_raw).hexdigest() != "652eb0729ab5b4a58b4b7b5b147eaa5240c08a4f8202cf25ecf5b75e10e8cf17":
     raise ValueError("complete same-run activation common")
 C = types.ModuleType("training3963_activation_common_entry")
 C.__file__ = str(HERE / "common.py")
@@ -138,7 +138,7 @@ def admit(spec, args, git, ctx, output, progress):
     root = C.E.directory_root(args.input)
     C.need(root != output and root not in output.parents and output not in root.parents,
            "SEPARATE_COMPLETE_SOURCE_INPUT_AND_ADMISSION_OUTPUT")
-    snap = C.E.snapshot(root)
+    snap = C.E.snapshot(root, report_mode=True)
     exact_artifact_population(snap, spec)
     complete_binding = C.compare_snapshot(snap, manifest)
     R = C.module(spec["local_inputs"]["reports.py"], "training3963_source_reports_admission")
@@ -217,14 +217,16 @@ def consume(spec, args, git, ctx, output, progress):
     C.need(index["manifest"] == semantic["transport_manifest"], "QUALIFIED_WHOLE_TRANSPORT_MANIFEST")
     prior = C.restore_file(git, manifest, q["source_report_artifact_path"])
     prior_public = C.restore_file(git, manifest, q["complete_public_source_report"]["path"])
-    C.need(C.identity(prior) == C.pin(q["complete_source_report"], C.E.MAX_FILE_BYTES)
-         and C.identity(prior_public) == C.pin(q["complete_public_source_report"], C.E.MAX_FILE_BYTES)
+    C.need(C.identity(prior) == C.pin(q["complete_source_report"], C.E.MAX_REPORT_BYTES)
+         and C.identity(prior_public) == C.pin(q["complete_public_source_report"], C.E.MAX_REPORT_BYTES)
          and semantic["native_source"]["complete_HIA_report"] == C.identity(prior)
          and semantic["public_source"]["whole_prior_report"] == C.identity(prior_public),
          "ORIGINAL_REPORTS_QUALIFICATION_AND_COMPLETE_SEMANTICS_AGREE")
     source_directory = C.E.directory_root(args.source)
-    source_snapshot = C.E.snapshot(source_directory)
-    current_public = C.E.read_regular(C.E.directory_root(args.public_source), "source.json")[0]
+    source_snapshot = C.E.snapshot(source_directory, report_mode=True)
+    current_public = C.E.read_regular(C.E.directory_root(args.public_source), "source.json",
+        maximum_file_bytes=C.E.MAX_REPORT_BYTES,
+        remaining_tree_bytes=C.E.MAX_TREE_BYTES - source_snapshot["bytes"])[0]
     snap = {"data": {"native/" + name: raw for name, raw in source_snapshot["data"].items()}}
     snap["data"]["public/source.json"] = current_public
     exact_artifact_population(snap, spec)

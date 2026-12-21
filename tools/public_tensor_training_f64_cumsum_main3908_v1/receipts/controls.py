@@ -179,6 +179,80 @@ def stored_manifest(git, index_pin):
     check(E.identity(raw)==index["manifest"],"complete manifest whole bytes after reconstruction")
     return index,E.decode(raw)
 
+def report_budget_controls():
+    """Finite filesystem/transport controls; no network and no qualification."""
+    check(E.MAX_FILE_BYTES == 16777216 and E.MAX_REPORT_BYTES == E.MAX_TREE_BYTES == 268435456,
+          "report mode preserves ordinary16MiB and aggregate256MiB")
+    check(E.REPORT_FILE_POLICY == "training3963-original-files-within-existing-tree-budget-v1",
+          "one explicit bounded report policy")
+    FakeGit = make_fake_class()
+    ctx = E.context("training3963joint", environment("training3963joint"))
+    with tempfile.TemporaryDirectory(prefix="hepta-report-budget-") as temporary:
+        base = Path(temporary); root = base / "input"; out = base / "output"
+        root.mkdir(); out.mkdir(); path = root / "complete-report.bin"
+        with path.open("wb") as stream:
+            stream.truncate(E.MAX_FILE_BYTES + 1)
+        rejected(lambda: E.snapshot(root), "WHOLE_FILE_LIMIT",
+                 "ordinary snapshot still rejects16MiB plus one")
+        rejected(lambda: E.snapshot(root, report_mode=1), "SOURCE_REPORT_MODE_BOOLEAN",
+                 "report mode rejects integer boolean substitution")
+        snap = E.snapshot(root, report_mode=True)
+        check(len(snap["data"]["complete-report.bin"]) == E.MAX_FILE_BYTES + 1
+              and E.snapshot_file_bytes(snap) == E.MAX_REPORT_BYTES,
+              "explicit original report exceeds ordinary per-file bound")
+        git = FakeGit(ctx)
+        result = E.export_snapshot(snap, ctx, git, out)
+        index, manifest = stored_manifest(git, result["index"])
+        row = manifest["complete_files"][0]
+        restored = b"".join(base64.b64decode(git.objects[p["stored_blob"]["blob_sha"]], validate=True)
+                            for p in row["complete_parts"])
+        check(restored == snap["data"][row["path"]] and E.identity(restored) == row["original_file"],
+              "entire17MiB-boundary report restores byte-exact from original chunks")
+        check(manifest["large_report_policy"] == E.REPORT_FILE_POLICY
+              and manifest["limits"]["file_bytes"] == E.MAX_REPORT_BYTES
+              and manifest["limits"]["tree_bytes"] == E.MAX_TREE_BYTES
+              and all(p["stored_blob"]["bytes"] <= E.MAX_BLOB_BYTES for p in row["complete_parts"]),
+              "large logical file never enlarges physical blob chunk HTTP or whole-tree limits")
+        check(result["qualification_granted"] is False and result["refs_written"] is False,
+              "large report transport grants no qualification")
+        E.recheck(snap)
+        other = FakeGit(E.context("optimizer3924", environment()))
+        other_out = base / "other-output"; other_out.mkdir()
+        rejected(lambda: E.export_snapshot(snap, other.ctx, other, other_out),
+                 "EXACT_REPORT_POLICY_FOR_SOURCE_KIND", "report mode cannot activate another source profile")
+        check(not other.calls, "wrong profile refused before any fake HTTP call")
+        malformed = dict(snap, maximum_file_bytes=True)
+        rejected(lambda: E.recheck(malformed), "EXACT_REPORT_SNAPSHOT_POLICY",
+                 "recheck rejects altered snapshot policy")
+        with path.open("r+b") as stream:
+            stream.seek(0); stream.write(b"x")
+        rejected(lambda: E.recheck(snap), "WHOLE_SOURCE_FILE_CHANGED",
+                 "complete large-report mutation refused")
+        del snap, restored
+        path.unlink()
+        (root / "a").write_bytes(b"12345"); (root / "b").write_bytes(b"6789")
+        original_total = E.MAX_TREE_BYTES
+        try:
+            E.MAX_TREE_BYTES = 9
+            exact = E.snapshot(root, report_mode=True)
+            check(exact["bytes"] == 9, "explicit report mode admits exact remaining aggregate budget")
+            E.recheck(exact)
+            with (root / "b").open("ab") as stream: stream.write(b"x")
+            rejected(lambda: E.snapshot(root, report_mode=True), "WHOLE_SOURCE_TREE_LIMIT",
+                     "report mode refuses aggregate plus one before reading unbudgeted file bytes")
+            rejected(lambda: E.read_regular(root, "a", maximum_file_bytes=E.MAX_REPORT_BYTES,
+                                            remaining_tree_bytes=4), "WHOLE_SOURCE_TREE_LIMIT",
+                     "single report read cannot exceed remaining budget")
+            rejected(lambda: E.read_regular(root, "a", maximum_file_bytes=E.MAX_REPORT_BYTES,
+                                            remaining_tree_bytes=True), "EXACT_REMAINING_TREE_BUDGET",
+                     "remaining budget rejects boolean")
+            rejected(lambda: E.read_regular(root, "a", maximum_file_bytes=E.MAX_REPORT_BYTES + 1),
+                     "EXACT_SOURCE_FILE_BUDGET", "unreviewed file budget refused")
+        finally:
+            E.MAX_TREE_BYTES = original_total
+    check(NETWORK_CALLS == 0, "new bounded-report controls do not use a network")
+
+
 def run_controls():
     FakeGit=make_fake_class()
     ctx=E.context("optimizer3924",environment())
@@ -468,6 +542,7 @@ def run_controls():
           "UNKNOWN primary survives close and report write failures")
     check("OFFLINE_SENTINEL_TOKEN_NEVER_LOG" not in E.encode(terminal).decode(),
           "all finalization failure evidence remains credential-free")
+    report_budget_controls()
     check(NETWORK_CALLS==0,"no network operation was attempted")
     return dict(schema="heptatorch.ci.source-export.offline-controls.v1",
         status="PASS_SOURCE_EXPORT_OFFLINE_CONTROLS_ONLY",complete_checks=checks,

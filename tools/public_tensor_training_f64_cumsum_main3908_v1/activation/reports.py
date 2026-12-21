@@ -6,7 +6,7 @@ import types
 
 HERE = Path(__file__).resolve().parent
 _common_raw = (HERE / "common.py").read_bytes()
-if hashlib.sha256(_common_raw).hexdigest() != "f0238b6a2edd316a1f348995d70ae1eb011e2312c9193c49c968dfdb3badbf32":
+if hashlib.sha256(_common_raw).hexdigest() != "652eb0729ab5b4a58b4b7b5b147eaa5240c08a4f8202cf25ecf5b75e10e8cf17":
     raise ValueError("complete unified3963 activation common")
 C = types.ModuleType("training3963_activation_common_reports")
 C.__file__ = str(HERE / "common.py")
@@ -368,7 +368,7 @@ def admit_reports(spec, ctx, snap, output):
     args = types.SimpleNamespace(contract_sha256=spec["dependencies"]["interface_contract"]["sha256"],
                                  output=output / "public-source-recheck")
     P.check(args)
-    fresh = C.E.read_regular(args.output, "source.json")[0]
+    fresh = C.E.read_regular(args.output, "source.json", maximum_file_bytes=C.E.MAX_REPORT_BYTES)[0]
     public = compare_public(snap["data"]["public/source.json"], fresh, spec)
     C.E.recheck(snap)
     return {"schema": "heptatorch.training-unified.complete-same-run-source-admission.v1",

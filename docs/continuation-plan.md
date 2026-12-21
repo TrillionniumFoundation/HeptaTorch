@@ -1,5 +1,13 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
+## Post-scan correction and immediate execution blockers
+
+The complete post-scan SOURCE candidate is in `tools/current_runtime/main3908_unified_f64_postscan_v1/source-candidate-interface.json`; its independent function component is in `tools/current_runtime/main3908_f64_postscan_backward_component_v1/`. One complete backward function changes, one unchanged pullback moves53-to49, and no functions are added. Root's 20,755 full-image checks and 3,585 SSA checks passed; the whole parent units and aggregate are recovered exactly. Counts remain3963/3991/3974 across64 objects. Main external calls are31,943 and probe external calls31,950, under the original strict32,768 bound.
+
+Next, combine this correction with the MSE node/queue work before the next complete source/native/public consumer cascade. The public Runtime is still bound to the earlier3963 source. Native compiler, cold-image, Owner, stack and fixed-Torch outcomes for this candidate remain pending. Detailed source and peer evidence is under `continuation/f64_postscan_v1/`.
+
+The actual public pipeline50799010472 passed SOURCE and then failed report export with WHOLE_FILE_LIMIT before any Git journal event. Its activation/native jobs were skipped. The eight-file bounded complete-report repair and every corresponding receipt reader are now included. Root reproduced its complete source derivation and210 checks; the new CPython controls and fresh actual receipt/native pipeline still require execution. Preserve the original failed run without transferring its SOURCE qualification. The separate MSE queue draft additionally needs a scalar-aware seed/gradient bridge and correct acceptance of the actual F64 allocator descriptor. The formal full-PyTorch acceptance ledger remains unchanged.
+
 ## F64 MSE arithmetic implementation and current CI
 
 The standalone `tools/current_runtime/main3908_f64_mse_mean_component_v1/` component now contains five complete HIA arithmetic functions, a fixed source generator and a corrected complete dependency input. Root reproduced all 1,607 finite SOURCE checks, verified all twelve exported dependency bodies and matched the complete 209,825-byte generated return. The physical HIA file is 14,611 bytes. The separate 67-case/73-assertion peer uses explicitly NON_NATIVE arithmetic and memory models; it provides no native numerical qualification.

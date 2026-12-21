@@ -6,6 +6,20 @@ The target remains a complete HIA implementation of PyTorch. The formal public a
 
 
 
+### Post-scan backward: complete SOURCE correction
+
+The independent component in `tools/current_runtime/main3908_f64_postscan_backward_component_v1/` fixes the old backward loop that could send an admitted cumsum node into the tanh rule after exp, sigmoid or tanh. It replaces one complete function and moves the unchanged 6,207-byte cumsum pullback from unit53 to unit49. All other 3,990 complete native bodies retain their bytes, all existing ABIs remain, and 62 complete units are unchanged.
+
+Root composed and checked the full 64-unit source: 20,755 SOURCE assertions, 44,544 main calls / 31,943 external calls, and 44,552 Owner-probe calls / 31,950 external calls. The original strict 32,768 external-call limit and all compiler bounds remain. Root separately reproduced 3,585 SSA checks over the two complete affected bodies; the full 439,368-byte return matches its original. The author and independent peer retain distinct finite NON_NATIVE controls; the peer found no additional production blocker in its stated scope. These models do not execute the original native floating helpers or grant an image qualification.
+
+The complete physical unit map and 3,963-name aggregate order are in `tools/current_runtime/main3908_unified_f64_postscan_v1/source-candidate-interface.json`. The 13,105,620-byte candidate is reconstructed from those whole units. Root's canonical source differs from the author's provisional units only in import order: every complete function body, imported header, ABI, definition order and export order is equal. Full source graphs, inverses, original beforeimages, failures and independent review are under `continuation/f64_postscan_v1/`. The public Runtime still uses the earlier unified3963 binding; the corrected candidate and the MSE additions require a combined source/native/public consumer update and actual execution.
+
+### Current actual pipeline blocker
+
+Run [50799010472](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50799010472), at exact head `88c097302d19e732bf8ed74d58f12e344fd3a7d7`, passed its SOURCE job but failed the complete report exporter with `WHOLE_FILE_LIMIT`. Its terminal records zero Git journal events and no SOURCE/native qualification change; activation and native jobs were skipped. The full 36,174-byte failure log is retained under `continuation/f64_postscan_v1/root/`. The actual exporter uses a 16 MiB ordinary whole-file limit; the terminal does not name the oversized file. The eight-file transport repair is now included with its complete beforeimages and exact inverse under `continuation/f64_postscan_v1/pipeline-50799010472/`. It admits original training3963 reports within the existing 256 MiB artifact budget, checked before each file read; ordinary source files retain the 16 MiB bound. Reader, restoration, admission and consumer bindings use the same explicit policy. Root independently reproduced the complete 723,198-byte source derivation and all 210 checks. The new CPython report-boundary controls and subsequent SOURCE/native stages require a fresh actual CI run; the old failed run remains terminal.
+
+Independent review of the separate MSE Saved/queue draft also found two concrete integration gaps: the original rank-N queue refuses the scalar loss seed, and its ownership predicate refuses the descriptor produced by `f64ad_empty_like`. A scalar-aware MSE queue bridge is being implemented while retaining the original queue's domain checks. The existing arithmetic component remains unchanged.
+
 ### F64 MSE mean: executable HIA arithmetic component
 
 The independent component in `tools/current_runtime/main3908_f64_mse_mean_component_v1/` supplies five complete HIA functions: squared difference, four-level cascade reduction, grouped reduction, mean reduction, and the separate input/target gradient contribution. The fixed generator reproduces the complete 14,611-byte HIA file. Root checked all twelve complete actual exported dependency bodies and independently reproduced the complete 209,825-byte result with 1,607 finite SOURCE checks.

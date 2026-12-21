@@ -18,6 +18,8 @@ API_HOST = "api.github.com"
 API_BASE = "/repos/" + REPOSITORY
 MAX_FILE_BYTES = 16 * 1024 * 1024
 MAX_TREE_BYTES = 256 * 1024 * 1024
+MAX_REPORT_BYTES = MAX_TREE_BYTES
+REPORT_FILE_POLICY = "training3963-original-files-within-existing-tree-budget-v1"
 MAX_FILES = 2048
 MAX_DIRS = 2048
 CHUNK_BYTES = 491520
@@ -120,8 +122,13 @@ def inventory(root):
     return sorted(files), directories
 
 
-def read_regular(root, name):
+def read_regular(root, name, *, maximum_file_bytes=MAX_FILE_BYTES, remaining_tree_bytes=None):
     canonical_relative(name)
+    need(type(maximum_file_bytes) is int
+         and maximum_file_bytes in (MAX_FILE_BYTES, MAX_REPORT_BYTES),
+         "EXACT_SOURCE_FILE_BUDGET")
+    need(remaining_tree_bytes is None or (type(remaining_tree_bytes) is int
+         and 0 <= remaining_tree_bytes <= MAX_TREE_BYTES), "EXACT_REMAINING_TREE_BUDGET")
     path = root / name
     for parent in path.parents:
         if parent == root:
@@ -132,8 +139,11 @@ def read_regular(root, name):
         before = os.fstat(stream.fileno())
         need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1,
              "SOURCE_REGULAR_DESCRIPTOR_REQUIRED")
-        need(0 <= before.st_size <= MAX_FILE_BYTES, "WHOLE_FILE_LIMIT")
-        raw = stream.read(MAX_FILE_BYTES + 1)
+        need(0 <= before.st_size <= maximum_file_bytes, "WHOLE_FILE_LIMIT")
+        need(remaining_tree_bytes is None or before.st_size <= remaining_tree_bytes,
+             "WHOLE_SOURCE_TREE_LIMIT")
+        amount = before.st_size + 1 if maximum_file_bytes == MAX_REPORT_BYTES else MAX_FILE_BYTES + 1
+        raw = stream.read(amount)
         after = os.fstat(stream.fileno())
     current = path.lstat()
     need(physical(before) == physical(after) == physical(current)
@@ -141,29 +151,48 @@ def read_regular(root, name):
     return raw, physical(before)
 
 
-def snapshot(root):
+def snapshot_file_bytes(value):
+    if "report_mode" not in value and "maximum_file_bytes" not in value:
+        return MAX_FILE_BYTES
+    need(value.get("report_mode") is True
+         and type(value.get("maximum_file_bytes")) is int
+         and value["maximum_file_bytes"] == MAX_REPORT_BYTES, "EXACT_REPORT_SNAPSHOT_POLICY")
+    return MAX_REPORT_BYTES
+
+
+def snapshot(root, *, report_mode=False):
+    need(type(report_mode) is bool, "SOURCE_REPORT_MODE_BOOLEAN")
+    maximum = MAX_REPORT_BYTES if report_mode else MAX_FILE_BYTES
     root = directory_root(root)
     names, dirs = inventory(root)
     data, facts, total = {}, {}, 0
     for name in names:
-        raw, fact = read_regular(root, name)
+        raw, fact = read_regular(root, name, maximum_file_bytes=maximum,
+                                 remaining_tree_bytes=MAX_TREE_BYTES - total)
         total += len(raw)
         need(total <= MAX_TREE_BYTES, "WHOLE_SOURCE_TREE_LIMIT")
         data[name], facts[name] = raw, fact
     value = {"root": root, "names": names, "directories": dirs,
              "data": data, "physical": facts, "bytes": total}
+    if report_mode:
+        value.update(report_mode=True, maximum_file_bytes=maximum)
     recheck(value)
     return value
 
 
 def recheck(value):
+    maximum = snapshot_file_bytes(value)
     names, directories = inventory(value["root"])
     need(names == value["names"] and directories == value["directories"],
          "SOURCE_TREE_CHANGED")
+    total = 0
     for name in names:
-        raw, fact = read_regular(value["root"], name)
+        raw, fact = read_regular(value["root"], name, maximum_file_bytes=maximum,
+                                 remaining_tree_bytes=MAX_TREE_BYTES - total)
+        total += len(raw)
         need(fact == value["physical"][name] and raw == value["data"][name],
              "WHOLE_SOURCE_FILE_CHANGED")
+    need(total == value["bytes"], "WHOLE_SOURCE_TREE_BYTES_UNCHANGED")
 
 
 def context(kind, environment):
@@ -421,6 +450,9 @@ def export_snapshot(snap, ctx, git, out, progress=None):
     out = directory_root(out)
     need(snap["root"] != out and snap["root"] not in out.parents
          and out not in snap["root"].parents, "SEPARATE_EXPORT_DIRECTORY")
+    maximum = snapshot_file_bytes(snap)
+    need((maximum == MAX_REPORT_BYTES) == (ctx["source_kind"] == "training3963joint"),
+         "EXACT_REPORT_POLICY_FOR_SOURCE_KIND")
     artifact = git.artifact(ctx)
     files, objects = source_plan(snap)
     prepared = {"schema": "heptatorch.ci.source-receipt-prepared-plan.v1",
@@ -459,10 +491,12 @@ def export_snapshot(snap, ctx, git, out, progress=None):
         "all_source_bytes_rechecked": True, "source_report_status_interpreted": False,
         "actual_CPython_SOURCE_qualification_granted": False, "native_qualification_granted": False,
         "compiler_or_native_or_Torch_executed_by_exporter": False,
-        "limits": {"file_bytes": MAX_FILE_BYTES, "tree_bytes": MAX_TREE_BYTES,
+        "limits": {"file_bytes": maximum, "tree_bytes": MAX_TREE_BYTES,
                    "files": MAX_FILES, "directories": MAX_DIRS, "physical_blob_bytes": MAX_BLOB_BYTES,
                    "source_chunk_bytes": CHUNK_BYTES, "http_response_bytes": MAX_HTTP_BYTES},
     }
+    if maximum == MAX_REPORT_BYTES:
+        manifest["large_report_policy"] = REPORT_FILE_POLICY
     manifest_raw = encode(manifest)
     need(len(manifest_raw) <= MAX_FILE_BYTES, "COMPLETE_MANIFEST_LIMIT")
     write_new(out / "complete-manifest.json", manifest_raw)
@@ -554,7 +588,7 @@ def main():
         source = directory_root(args.input)
         need(source != output and source not in output.parents and output not in source.parents,
              "SOURCE_EXPORT_DIRECTORIES_MUST_BE_SEPARATE")
-        snap = snapshot(source)
+        snap = snapshot(source, report_mode=ctx["source_kind"] == "training3963joint")
         terminal = export_snapshot(snap, ctx, git, output, progress)
         terminal["exporter_source"] = identity(Path(__file__).read_bytes())
         terminal["automatic_retry"] = False

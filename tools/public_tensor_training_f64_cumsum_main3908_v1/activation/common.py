@@ -14,7 +14,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 EXPORTER = ROOT / "tools/public_tensor_training_f64_cumsum_main3908_v1/receipts/export.py"
 _exporter_raw = EXPORTER.read_bytes()
-if hashlib.sha256(_exporter_raw).hexdigest() != "9f51c835adf2f941db8ba5f54ef0a1dfe2f0339011cfced0049f2903b3522ef9":
+if hashlib.sha256(_exporter_raw).hexdigest() != "60854da45890cb16dc1849781477c8f86033f62a08a8bacfdf3627e0d1c1615d":
     raise ValueError("complete exact SOURCE receipt v2 transport")
 E = types.ModuleType("training3963_exact_source_transport")
 E.__file__ = str(EXPORTER)
@@ -93,6 +93,11 @@ def contract(expected):
          and spec["original_source_steps"] == 3 and spec["original_source_minutes"] == 15
          and spec["original_native_steps"] == 42 and spec["original_native_minutes"] == 360,
          "EXACT_SOURCE_ONLY_AUTOMATIC_ACTIVATION_SCOPE")
+    need(spec["source_receipt_logical_file_policy"] == E.REPORT_FILE_POLICY
+         and spec["immutable_limits"]["file_bytes"] == E.MAX_FILE_BYTES
+         and spec["immutable_limits"]["source_report_file_bytes"] == E.MAX_REPORT_BYTES
+         and spec["immutable_limits"]["source_tree_bytes"] == E.MAX_TREE_BYTES,
+         "EXPLICIT_SOURCE_REPORT_BUDGET_WITH_ORIGINAL_TREE_LIMIT")
     for row in list(spec["local_inputs"].values()) + list(spec["dependencies"].values()):
         source_file(row)
     spec["self_identity"] = identity(raw)
@@ -355,6 +360,12 @@ def read_receipt(git, expected, ctx):
          and manifest["native_qualification_granted"] is False
          and manifest["compiler_or_native_or_Torch_executed_by_exporter"] is False,
          "FULL_RECEIPT_REMAINS_TRANSPORT_ONLY")
+    need(manifest.get("large_report_policy") == E.REPORT_FILE_POLICY
+         and equal(manifest["limits"], {
+             "file_bytes": E.MAX_REPORT_BYTES, "tree_bytes": E.MAX_TREE_BYTES,
+             "files": E.MAX_FILES, "directories": E.MAX_DIRS,
+             "physical_blob_bytes": E.MAX_BLOB_BYTES, "source_chunk_bytes": E.CHUNK_BYTES,
+             "http_response_bytes": E.MAX_HTTP_BYTES}), "EXACT_BOUNDED_REPORT_TRANSPORT_POLICY")
     artifact = manifest["original_artifact_metadata"]
     artifact_raw = artifact["complete_response_utf8"].encode("utf-8")
     need(identity(artifact_raw) == pin(artifact["complete_response_identity"], E.MAX_HTTP_BYTES)
@@ -373,9 +384,10 @@ def read_receipt(git, expected, ctx):
     total, blobs = 0, set()
     for row in files:
         E.canonical_relative(row["path"])
-        original = pin(row["original_file"], E.MAX_FILE_BYTES)
+        original = pin(row["original_file"], E.MAX_REPORT_BYTES)
         validate_physical(row["transport_snapshot_physical"], original["bytes"], alternate=True)
         total += original["bytes"]
+        need(total <= E.MAX_TREE_BYTES, "WHOLE_SOURCE_TREE_LIMIT")
         offset = 0
         expected_count = max(1, (original["bytes"] + E.CHUNK_BYTES - 1) // E.CHUNK_BYTES)
         need(type(row["complete_parts"]) is list and len(row["complete_parts"]) == expected_count,
@@ -432,7 +444,7 @@ def restore_file(git, manifest, name):
              "LOSSLESS_SOURCE_PART_RESTORATION")
         chunks.append(value)
     whole = b"".join(chunks)
-    need(identity(whole) == pin(row["original_file"], E.MAX_FILE_BYTES),
+    need(identity(whole) == pin(row["original_file"], E.MAX_REPORT_BYTES),
          "RESTORED_WHOLE_ORIGINAL_SOURCE_REPORT")
     return whole
 
@@ -486,8 +498,8 @@ def validate_qualification(value, ctx, spec):
          and value.get("source_report_artifact_path") == "native/source-check/source-report.json"
          and value.get("complete_public_source_report", {}).get("path") == "public/source.json",
          "EXACT_SAME_RUN_SOURCE_QUALIFICATION")
-    pin(value["complete_source_report"], E.MAX_FILE_BYTES)
-    pin(value["complete_public_source_report"], E.MAX_FILE_BYTES)
+    pin(value["complete_source_report"], E.MAX_REPORT_BYTES)
+    pin(value["complete_public_source_report"], E.MAX_REPORT_BYTES)
     for key in ("complete_transport_index", "complete_semantic_evidence", "complete_official_evidence"):
         pin(value[key])
 

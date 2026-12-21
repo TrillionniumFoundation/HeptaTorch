@@ -13,7 +13,7 @@ import types
 
 HERE = Path(__file__).resolve().parent
 _common = (HERE / "common.py").read_bytes()
-if hashlib.sha256(_common).hexdigest() != "f0238b6a2edd316a1f348995d70ae1eb011e2312c9193c49c968dfdb3badbf32":
+if hashlib.sha256(_common).hexdigest() != "652eb0729ab5b4a58b4b7b5b147eaa5240c08a4f8202cf25ecf5b75e10e8cf17":
     raise ValueError("complete activation controls common")
 C = types.ModuleType("training3963_activation_controls_common")
 C.__file__ = str(HERE / "common.py")
@@ -252,7 +252,7 @@ def io_controls(S, ctx, output):
                  "binary": bytes(range(256)) * 1921}
     for name, value in originals.items():
         C.E.write_new(root / name, value)
-    snap = C.E.snapshot(root)
+    snap = C.E.snapshot(root, report_mode=True)
     exported_git = MemoryGit(ctx)
     result = C.E.export_snapshot(snap, ctx, exported_git, exported)
     index, manifest = C.read_receipt(exported_git, result["index"], ctx)
@@ -492,6 +492,60 @@ def source_descriptor_controls(S, spec):
             "actual_native": False, "actual_Torch": False}
 
 
+def report_reader_controls(S, ctx, output):
+    """Exercise actual bounded receipt and restore APIs with explicit fake Git."""
+    root, exported = output / "report-budget-input", output / "report-budget-export"
+    root.mkdir(); exported.mkdir()
+    path = root / "complete-report.bin"
+    with path.open("wb") as stream:
+        stream.truncate(C.E.MAX_FILE_BYTES + 1)
+    snap = C.E.snapshot(root, report_mode=True)
+    git = MemoryGit(ctx)
+    result = C.E.export_snapshot(snap, ctx, git, exported)
+    index, manifest = C.read_receipt(git, result["index"], ctx)
+    C.compare_snapshot(snap, manifest)
+    whole = C.restore_file(git, manifest, "complete-report.bin")
+    S.check("whole-large-report-receipt-and-restore",
+        len(whole) == C.E.MAX_FILE_BYTES + 1
+        and whole == snap["data"]["complete-report.bin"]
+        and manifest["limits"]["tree_bytes"] == 268435456
+        and manifest["large_report_policy"] == C.E.REPORT_FILE_POLICY)
+    S.refuses("ordinary-source-reader-still16MiB",
+        lambda: C.E.read_regular(root, "complete-report.bin"))
+
+    def rewritten_index(changed):
+        raw = C.encode(changed); parts = []
+        for ordinal, offset in enumerate(range(0, len(raw), C.E.MAX_BLOB_BYTES)):
+            piece = raw[offset:offset + C.E.MAX_BLOB_BYTES]
+            parts.append(dict(ordinal=ordinal, byte_offset=offset, byte_end=offset + len(piece),
+                              **git.ensure_blob(piece)))
+        current = dict(index, manifest=C.identity(raw),
+                       manifest_storage="whole" if len(parts) == 1 else "bounded-ASCII-parts",
+                       complete_manifest_parts=parts)
+        return git.ensure_blob(C.encode(current))
+
+    for label, mutate in (
+        ("missing-explicit-large-report-policy", lambda value: value.pop("large_report_policy")),
+        ("old16MiB-manifest-cannot-claim-large-report", lambda value: value["limits"].update(file_bytes=C.E.MAX_FILE_BYTES)),
+        ("physical-blob-bound-unchanged", lambda value: value["limits"].update(physical_blob_bytes=C.E.MAX_BLOB_BYTES + 1)),
+        ("tree-bound-cannot-increase", lambda value: value["limits"].update(tree_bytes=C.E.MAX_TREE_BYTES + 1)),
+    ):
+        bad = clone(manifest); mutate(bad)
+        bad_index = rewritten_index(bad)
+        S.refuses(label, lambda bad_index=bad_index: C.read_receipt(git, bad_index, ctx))
+    bad = dict(index, source_bytes=C.E.MAX_TREE_BYTES + 1)
+    bad_index = git.ensure_blob(C.encode(bad))
+    S.refuses("aggregate-original-bytes-plus-one", lambda: C.read_receipt(git, bad_index, ctx))
+    pin = C.pin(C.identity(whole), C.E.MAX_REPORT_BYTES)
+    S.check("qualification-report-identity-uses-same-whole-bound",
+        pin == C.identity(whole) and result["qualification_granted"] is False)
+    C.E.recheck(snap)
+    return {"classification": "EXPLICIT_NON_NATIVE_SOURCE_CONTROL",
+            "complete_large_report": C.identity(whole), "receipt": result["index"],
+            "fake_HTTP_calls": len(git.requests), "actual_HTTP_calls": 0,
+            "actual_native": False, "qualification_granted": False}
+
+
 def run(args):
     C.need("GH_RECEIPT_TOKEN" not in C.os.environ and "GH_ACTIVATION_TOKEN" not in C.os.environ,
            "OFFLINE_CONTROLS_HAVE_NO_CREDENTIAL")
@@ -506,13 +560,14 @@ def run(args):
     try:
         ctx = context_controls(S, spec)
         io_result = io_controls(S, ctx, output)
+        report_budget = report_reader_controls(S, ctx, output)
         reference = reference_controls(S, spec, output)
         projection = projection_controls(S, spec)
         descriptor = source_descriptor_controls(S, spec)
         result = {"schema": "heptatorch.training-unified.offline-activation-controls.v1",
             "status": "PASS_EXPLICIT_NON_NATIVE_SOURCE_CONTROLS",
             "complete_controls": S.rows, "checks": len(S.rows),
-            "complete_fake_IO": io_result, "reference_census_controls": reference,
+            "complete_fake_IO": io_result, "report_budget_controls": report_budget, "reference_census_controls": reference,
             "projection_controls": projection, "SOURCE_descriptor_controls": descriptor, "actual_HTTP_requests": 0,
             "actual_CPython_SOURCE_controls": True, "actual_compiler": False,
             "actual_native": False, "actual_Torch": False, "actual_Owner_started": False,
