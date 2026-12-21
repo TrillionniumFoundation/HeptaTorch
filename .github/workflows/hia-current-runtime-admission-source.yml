@@ -1,0 +1,137 @@
+name: Current runtime admission SOURCE controls
+
+on:
+  push:
+    branches:
+      - main
+      - 'hia/**'
+    paths:
+      - '.github/workflows/hia-current-runtime-admission-source.yml'
+      - '.github/workflows/current-runtime.yml'
+      - '.github/scripts/current-runtime/publish-qualification.sh'
+      - 'tests/check_current_runtime_admission.py'
+      - 'tests/check_current_runtime_admission_controls.py'
+  pull_request:
+    paths:
+      - '.github/workflows/hia-current-runtime-admission-source.yml'
+      - '.github/workflows/current-runtime.yml'
+      - '.github/scripts/current-runtime/publish-qualification.sh'
+      - 'tests/check_current_runtime_admission.py'
+      - 'tests/check_current_runtime_admission_controls.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admission-source-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source-controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the complete current source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Run all fourteen existing SOURCE admission controls
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/current-runtime-admission-source"
+          python3.12 -I -S -B tests/check_current_runtime_admission_controls.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --output "$RUNNER_TEMP/current-runtime-admission-source/controls.json" \
+            2>&1 | tee "$RUNNER_TEMP/current-runtime-admission-source/controls.stdout-stderr.txt"
+      - name: Verify the complete physical-input-bound SOURCE report
+        run: |
+          python3.12 -I -S -B - <<'VERIFY'
+          import hashlib, json, os, platform, stat, sys
+          from pathlib import Path
+          def require(condition, message):
+              if not condition:
+                  raise ValueError(message)
+          require(platform.python_implementation() == "CPython", "CPython required")
+          require(sys.version_info[:2] == (3, 12), "CPython 3.12 required")
+          require(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+                  and not sys.flags.optimize, "isolated unoptimized SOURCE verification required")
+          def pairs(items):
+              result = {}
+              for key, value in items:
+                  require(key not in result, "duplicate JSON key")
+                  result[key] = value
+              return result
+          def reject_constant(value):
+              raise ValueError("non-finite JSON constant: " + value)
+          def read_regular(path):
+              require(not path.is_symlink(), "symlink input refused")
+              a = path.stat()
+              require(stat.S_ISREG(a.st_mode), "regular file required")
+              raw = path.read_bytes()
+              b = path.stat()
+              fields = lambda x: (x.st_dev, x.st_ino, x.st_mode, x.st_size, x.st_mtime_ns, x.st_ctime_ns)
+              require(fields(a) == fields(b), "input changed while reading")
+              return raw, dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                              mode=stat.S_IMODE(b.st_mode))
+          root = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          out = Path(os.environ["RUNNER_TEMP"]) / "current-runtime-admission-source"
+          raw, report_identity = read_regular(out / "controls.json")
+          report = json.loads(raw.decode("utf-8"), object_pairs_hook=pairs, parse_constant=reject_constant)
+          require(report.get("schema") == "heptatorch.current-source-admission.synthetic-controls.v1",
+                  "unexpected control report schema")
+          require(report.get("status") == "PASS_SYNTHETIC_ADMISSION_CONTROLS",
+                  "complete control success required")
+          require(report.get("scope") == "synthetic source-admission controls only", "wrong SOURCE scope")
+          require(report.get("required_controls") == 14 and report.get("executed_controls") == 14,
+                  "all fourteen existing controls required")
+          require(report.get("all_inputs_unchanged") is True, "unchanged physical inputs required")
+          expected = set(["direct_load_executes_bound_source_despite_valid_stale_pyc","ordinary_import_executes_bound_source","helper_spec_loader_executes_bound_source","valid_physical_inventory_and_connected_workflow","reject_actual_coordinator_wrong_case_map","reject_actual_coordinator_wrong_total","reject_workflow_dead_comparisons","reject_workflow_missing_failure_append","reject_workflow_unconditional_success_exit","reject_workflow_and_guard","valid_complete_required_extension_catalog_bindings","reject_frozen_spatial320_digest_after_catalog_extension","reject_special_permission_bit_mismatch","production_frozen_reader_enters_exits_and_checks_both_identities"])
+          rows = report.get("controls")
+          require(isinstance(rows, list) and len(rows) == 14, "complete controls list required")
+          require(all(isinstance(row, dict) and row.get("status") == "PASS" for row in rows),
+                  "each control must pass")
+          require({row.get("name") for row in rows} == expected, "exact existing control names required")
+          for flag in ("runtime_executed", "native_executed", "Torch_executed",
+                       "runtime_qualification_granted", "full_pytorch_rewrite_complete",
+                       "repository_fixtures_modified", "temporary_fixtures_retained"):
+              require(report.get(flag) is False, "SOURCE-only flag changed: " + flag)
+          require(type(report.get("numerical_cases_added")) is int
+                  and report["numerical_cases_added"] == 0, "numerical cases must remain zero")
+          paths = [root / "tests/check_current_runtime_admission.py",
+                   root / "tests/check_current_runtime_admission_controls.py"]
+          require(set(report.get("inputs", {})) == {str(path) for path in paths},
+                  "exact two production input paths required")
+          sources = {}
+          for path in paths:
+              source_raw, identity = read_regular(path)
+              require(identity == report["inputs"][str(path)], "production source identity differs")
+              sources[str(path.relative_to(root))] = identity
+          verification = dict(schema="heptatorch.current-admission.actual-source-ci.v1",
+              status="PASS_ACTUAL_CPYTHON14_SOURCE_CONTROLS_ONLY",
+              actual_CPython=True, actual_native=False, actual_Torch=False,
+              runtime_qualification_granted=False, full_pytorch_rewrite_complete=False,
+              numerical_cases_added=0, controls=14, control_names=sorted(expected),
+              source_head=os.environ["GITHUB_SHA"], run_id=os.environ["GITHUB_RUN_ID"],
+              run_attempt=os.environ["GITHUB_RUN_ATTEMPT"], python=sys.version,
+              report=report_identity, complete_production_inputs=sources)
+          encoded = (json.dumps(verification, indent=2, sort_keys=True) + "\n").encode()
+          target = out / "verification.json"
+          with target.open("xb") as stream:
+              stream.write(encoded)
+          require(target.read_bytes() == encoded, "verification readback differs")
+          print(json.dumps(verification, sort_keys=True))
+          VERIFY
+
+      - name: Retain complete SOURCE output and failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: current-runtime-admission-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/current-runtime-admission-source/
+          if-no-files-found: error
+          retention-days: 14

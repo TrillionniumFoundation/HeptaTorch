@@ -1,0 +1,186 @@
+{
+  "schema": "heptatorch.current-admission.source-ci-review.v1",
+  "parent": "3dcd962f0816ae17a6248c86b302ce9b33c11292",
+  "path": ".github/workflows/hia-current-runtime-admission-source.yml",
+  "workflow": {
+    "blob_sha": "9596e2aaf438416aee288817d9ad4bd198208531",
+    "bytes": 7863,
+    "sha256": "1ebc08191fc1ea9540cd86a45fdf58eb04dc9373029b3306a36f1c9283e0074a"
+  },
+  "scan": {
+    "jobs": [
+      {
+        "name": "source-controls",
+        "start": 903
+      }
+    ],
+    "steps": [
+      {
+        "job": "source-controls",
+        "start": 1028,
+        "line": 38,
+        "end": 1228,
+        "raw": "      - name: Check out the complete current source\n        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\n        with:\n          fetch-depth: 1\n          persist-credentials: false\n",
+        "name": "Check out the complete current source",
+        "id": null,
+        "working_directory": null
+      },
+      {
+        "job": "source-controls",
+        "start": 1228,
+        "line": 43,
+        "end": 1716,
+        "raw": "      - name: Run all fourteen existing SOURCE admission controls\n        run: |\n          set -euo pipefail\n          mkdir -p \"$RUNNER_TEMP/current-runtime-admission-source\"\n          python3.12 -I -S -B tests/check_current_runtime_admission_controls.py \\\n            --repository \"$GITHUB_WORKSPACE\" \\\n            --output \"$RUNNER_TEMP/current-runtime-admission-source/controls.json\" \\\n            2>&1 | tee \"$RUNNER_TEMP/current-runtime-admission-source/controls.stdout-stderr.txt\"\n",
+        "name": "Run all fourteen existing SOURCE admission controls",
+        "id": null,
+        "working_directory": null,
+        "run": {
+          "job": "source-controls",
+          "name": "Run all fourteen existing SOURCE admission controls",
+          "id": null,
+          "line": 44,
+          "header": "|",
+          "header_offset": 1294,
+          "body_start": 1309,
+          "body_end": 1716,
+          "indent": 10,
+          "working_directory": null,
+          "value": "set -euo pipefail\nmkdir -p \"$RUNNER_TEMP/current-runtime-admission-source\"\npython3.12 -I -S -B tests/check_current_runtime_admission_controls.py \\\n  --repository \"$GITHUB_WORKSPACE\" \\\n  --output \"$RUNNER_TEMP/current-runtime-admission-source/controls.json\" \\\n  2>&1 | tee \"$RUNNER_TEMP/current-runtime-admission-source/controls.stdout-stderr.txt\"\n",
+          "characters": 347,
+          "code_units": 347,
+          "bytes": 347,
+          "identity": {
+            "blob_sha": "ec86e61ddff58c599ed79c51c47a5e37f9af430c",
+            "bytes": 347,
+            "sha256": "414bab6edbd40b6cb255259aa066242a349b9b5e5ee9bf199790d0bb007b40a0"
+          },
+          "kind": "literal"
+        }
+      },
+      {
+        "job": "source-controls",
+        "start": 1716,
+        "line": 51,
+        "end": 7463,
+        "raw": "      - name: Verify the complete physical-input-bound SOURCE report\n        run: |\n          python3.12 -I -S -B - <<'VERIFY'\n          import hashlib, json, os, platform, stat, sys\n          from pathlib import Path\n          def require(condition, message):\n              if not condition:\n                  raise ValueError(message)\n          require(platform.python_implementation() == \"CPython\", \"CPython required\")\n          require(sys.version_info[:2] == (3, 12), \"CPython 3.12 required\")\n          require(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\n                  and not sys.flags.optimize, \"isolated unoptimized SOURCE verification required\")\n          def pairs(items):\n              result = {}\n              for key, value in items:\n                  require(key not in result, \"duplicate JSON key\")\n                  result[key] = value\n              return result\n          def reject_constant(value):\n              raise ValueError(\"non-finite JSON constant: \" + value)\n          def read_regular(path):\n              require(not path.is_symlink(), \"symlink input refused\")\n              a = path.stat()\n              require(stat.S_ISREG(a.st_mode), \"regular file required\")\n              raw = path.read_bytes()\n              b = path.stat()\n              fields = lambda x: (x.st_dev, x.st_ino, x.st_mode, x.st_size, x.st_mtime_ns, x.st_ctime_ns)\n              require(fields(a) == fields(b), \"input changed while reading\")\n              return raw, dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),\n                              mode=stat.S_IMODE(b.st_mode))\n          root = Path(os.environ[\"GITHUB_WORKSPACE\"]).resolve()\n          out = Path(os.environ[\"RUNNER_TEMP\"]) / \"current-runtime-admission-source\"\n          raw, report_identity = read_regular(out / \"controls.json\")\n          report = json.loads(raw.decode(\"utf-8\"), object_pairs_hook=pairs, parse_constant=reject_constant)\n          require(report.get(\"schema\") == \"heptatorch.current-source-admission.synthetic-controls.v1\",\n                  \"unexpected control report schema\")\n          require(report.get(\"status\") == \"PASS_SYNTHETIC_ADMISSION_CONTROLS\",\n                  \"complete control success required\")\n          require(report.get(\"scope\") == \"synthetic source-admission controls only\", \"wrong SOURCE scope\")\n          require(report.get(\"required_controls\") == 14 and report.get(\"executed_controls\") == 14,\n                  \"all fourteen existing controls required\")\n          require(report.get(\"all_inputs_unchanged\") is True, \"unchanged physical inputs required\")\n          expected = set([\"direct_load_executes_bound_source_despite_valid_stale_pyc\",\"ordinary_import_executes_bound_source\",\"helper_spec_loader_executes_bound_source\",\"valid_physical_inventory_and_connected_workflow\",\"reject_actual_coordinator_wrong_case_map\",\"reject_actual_coordinator_wrong_total\",\"reject_workflow_dead_comparisons\",\"reject_workflow_missing_failure_append\",\"reject_workflow_unconditional_success_exit\",\"reject_workflow_and_guard\",\"valid_complete_required_extension_catalog_bindings\",\"reject_frozen_spatial320_digest_after_catalog_extension\",\"reject_special_permission_bit_mismatch\",\"production_frozen_reader_enters_exits_and_checks_both_identities\"])\n          rows = report.get(\"controls\")\n          require(isinstance(rows, list) and len(rows) == 14, \"complete controls list required\")\n          require(all(isinstance(row, dict) and row.get(\"status\") == \"PASS\" for row in rows),\n                  \"each control must pass\")\n          require({row.get(\"name\") for row in rows} == expected, \"exact existing control names required\")\n          for flag in (\"runtime_executed\", \"native_executed\", \"Torch_executed\",\n                       \"runtime_qualification_granted\", \"full_pytorch_rewrite_complete\",\n                       \"repository_fixtures_modified\", \"temporary_fixtures_retained\"):\n              require(report.get(flag) is False, \"SOURCE-only flag changed: \" + flag)\n          require(type(report.get(\"numerical_cases_added\")) is int\n                  and report[\"numerical_cases_added\"] == 0, \"numerical cases must remain zero\")\n          paths = [root / \"tests/check_current_runtime_admission.py\",\n                   root / \"tests/check_current_runtime_admission_controls.py\"]\n          require(set(report.get(\"inputs\", {})) == {str(path) for path in paths},\n                  \"exact two production input paths required\")\n          sources = {}\n          for path in paths:\n              source_raw, identity = read_regular(path)\n              require(identity == report[\"inputs\"][str(path)], \"production source identity differs\")\n              sources[str(path.relative_to(root))] = identity\n          verification = dict(schema=\"heptatorch.current-admission.actual-source-ci.v1\",\n              status=\"PASS_ACTUAL_CPYTHON14_SOURCE_CONTROLS_ONLY\",\n              actual_CPython=True, actual_native=False, actual_Torch=False,\n              runtime_qualification_granted=False, full_pytorch_rewrite_complete=False,\n              numerical_cases_added=0, controls=14, control_names=sorted(expected),\n              source_head=os.environ[\"GITHUB_SHA\"], run_id=os.environ[\"GITHUB_RUN_ID\"],\n              run_attempt=os.environ[\"GITHUB_RUN_ATTEMPT\"], python=sys.version,\n              report=report_identity, complete_production_inputs=sources)\n          encoded = (json.dumps(verification, indent=2, sort_keys=True) + \"\\n\").encode()\n          target = out / \"verification.json\"\n          with target.open(\"xb\") as stream:\n              stream.write(encoded)\n          require(target.read_bytes() == encoded, \"verification readback differs\")\n          print(json.dumps(verification, sort_keys=True))\n          VERIFY\n\n",
+        "name": "Verify the complete physical-input-bound SOURCE report",
+        "id": null,
+        "working_directory": null,
+        "run": {
+          "job": "source-controls",
+          "name": "Verify the complete physical-input-bound SOURCE report",
+          "id": null,
+          "line": 52,
+          "header": "|",
+          "header_offset": 1785,
+          "body_start": 1800,
+          "body_end": 7463,
+          "indent": 10,
+          "working_directory": null,
+          "value": "python3.12 -I -S -B - <<'VERIFY'\nimport hashlib, json, os, platform, stat, sys\nfrom pathlib import Path\ndef require(condition, message):\n    if not condition:\n        raise ValueError(message)\nrequire(platform.python_implementation() == \"CPython\", \"CPython required\")\nrequire(sys.version_info[:2] == (3, 12), \"CPython 3.12 required\")\nrequire(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\n        and not sys.flags.optimize, \"isolated unoptimized SOURCE verification required\")\ndef pairs(items):\n    result = {}\n    for key, value in items:\n        require(key not in result, \"duplicate JSON key\")\n        result[key] = value\n    return result\ndef reject_constant(value):\n    raise ValueError(\"non-finite JSON constant: \" + value)\ndef read_regular(path):\n    require(not path.is_symlink(), \"symlink input refused\")\n    a = path.stat()\n    require(stat.S_ISREG(a.st_mode), \"regular file required\")\n    raw = path.read_bytes()\n    b = path.stat()\n    fields = lambda x: (x.st_dev, x.st_ino, x.st_mode, x.st_size, x.st_mtime_ns, x.st_ctime_ns)\n    require(fields(a) == fields(b), \"input changed while reading\")\n    return raw, dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),\n                    mode=stat.S_IMODE(b.st_mode))\nroot = Path(os.environ[\"GITHUB_WORKSPACE\"]).resolve()\nout = Path(os.environ[\"RUNNER_TEMP\"]) / \"current-runtime-admission-source\"\nraw, report_identity = read_regular(out / \"controls.json\")\nreport = json.loads(raw.decode(\"utf-8\"), object_pairs_hook=pairs, parse_constant=reject_constant)\nrequire(report.get(\"schema\") == \"heptatorch.current-source-admission.synthetic-controls.v1\",\n        \"unexpected control report schema\")\nrequire(report.get(\"status\") == \"PASS_SYNTHETIC_ADMISSION_CONTROLS\",\n        \"complete control success required\")\nrequire(report.get(\"scope\") == \"synthetic source-admission controls only\", \"wrong SOURCE scope\")\nrequire(report.get(\"required_controls\") == 14 and report.get(\"executed_controls\") == 14,\n        \"all fourteen existing controls required\")\nrequire(report.get(\"all_inputs_unchanged\") is True, \"unchanged physical inputs required\")\nexpected = set([\"direct_load_executes_bound_source_despite_valid_stale_pyc\",\"ordinary_import_executes_bound_source\",\"helper_spec_loader_executes_bound_source\",\"valid_physical_inventory_and_connected_workflow\",\"reject_actual_coordinator_wrong_case_map\",\"reject_actual_coordinator_wrong_total\",\"reject_workflow_dead_comparisons\",\"reject_workflow_missing_failure_append\",\"reject_workflow_unconditional_success_exit\",\"reject_workflow_and_guard\",\"valid_complete_required_extension_catalog_bindings\",\"reject_frozen_spatial320_digest_after_catalog_extension\",\"reject_special_permission_bit_mismatch\",\"production_frozen_reader_enters_exits_and_checks_both_identities\"])\nrows = report.get(\"controls\")\nrequire(isinstance(rows, list) and len(rows) == 14, \"complete controls list required\")\nrequire(all(isinstance(row, dict) and row.get(\"status\") == \"PASS\" for row in rows),\n        \"each control must pass\")\nrequire({row.get(\"name\") for row in rows} == expected, \"exact existing control names required\")\nfor flag in (\"runtime_executed\", \"native_executed\", \"Torch_executed\",\n             \"runtime_qualification_granted\", \"full_pytorch_rewrite_complete\",\n             \"repository_fixtures_modified\", \"temporary_fixtures_retained\"):\n    require(report.get(flag) is False, \"SOURCE-only flag changed: \" + flag)\nrequire(type(report.get(\"numerical_cases_added\")) is int\n        and report[\"numerical_cases_added\"] == 0, \"numerical cases must remain zero\")\npaths = [root / \"tests/check_current_runtime_admission.py\",\n         root / \"tests/check_current_runtime_admission_controls.py\"]\nrequire(set(report.get(\"inputs\", {})) == {str(path) for path in paths},\n        \"exact two production input paths required\")\nsources = {}\nfor path in paths:\n    source_raw, identity = read_regular(path)\n    require(identity == report[\"inputs\"][str(path)], \"production source identity differs\")\n    sources[str(path.relative_to(root))] = identity\nverification = dict(schema=\"heptatorch.current-admission.actual-source-ci.v1\",\n    status=\"PASS_ACTUAL_CPYTHON14_SOURCE_CONTROLS_ONLY\",\n    actual_CPython=True, actual_native=False, actual_Torch=False,\n    runtime_qualification_granted=False, full_pytorch_rewrite_complete=False,\n    numerical_cases_added=0, controls=14, control_names=sorted(expected),\n    source_head=os.environ[\"GITHUB_SHA\"], run_id=os.environ[\"GITHUB_RUN_ID\"],\n    run_attempt=os.environ[\"GITHUB_RUN_ATTEMPT\"], python=sys.version,\n    report=report_identity, complete_production_inputs=sources)\nencoded = (json.dumps(verification, indent=2, sort_keys=True) + \"\\n\").encode()\ntarget = out / \"verification.json\"\nwith target.open(\"xb\") as stream:\n    stream.write(encoded)\nrequire(target.read_bytes() == encoded, \"verification readback differs\")\nprint(json.dumps(verification, sort_keys=True))\nVERIFY\n",
+          "characters": 4902,
+          "code_units": 4902,
+          "bytes": 4902,
+          "identity": {
+            "blob_sha": "dde35a0083e2fee42bf07c3551087a911f7121c6",
+            "bytes": 4902,
+            "sha256": "1b2445345b07ddd13a55972dc9be6640e6dff2ef50ae553cdc0ba86d2a5ccb6c"
+          },
+          "kind": "literal"
+        }
+      },
+      {
+        "job": "source-controls",
+        "start": 7463,
+        "line": 130,
+        "end": 7863,
+        "raw": "      - name: Retain complete SOURCE output and failures\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        with:\n          name: current-runtime-admission-source-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/current-runtime-admission-source/\n          if-no-files-found: error\n          retention-days: 14\n",
+        "name": "Retain complete SOURCE output and failures",
+        "id": null,
+        "working_directory": null
+      }
+    ],
+    "runs": [
+      {
+        "job": "source-controls",
+        "name": "Run all fourteen existing SOURCE admission controls",
+        "id": null,
+        "line": 44,
+        "header": "|",
+        "header_offset": 1294,
+        "body_start": 1309,
+        "body_end": 1716,
+        "indent": 10,
+        "working_directory": null,
+        "value": "set -euo pipefail\nmkdir -p \"$RUNNER_TEMP/current-runtime-admission-source\"\npython3.12 -I -S -B tests/check_current_runtime_admission_controls.py \\\n  --repository \"$GITHUB_WORKSPACE\" \\\n  --output \"$RUNNER_TEMP/current-runtime-admission-source/controls.json\" \\\n  2>&1 | tee \"$RUNNER_TEMP/current-runtime-admission-source/controls.stdout-stderr.txt\"\n",
+        "characters": 347,
+        "code_units": 347,
+        "bytes": 347,
+        "identity": {
+          "blob_sha": "ec86e61ddff58c599ed79c51c47a5e37f9af430c",
+          "bytes": 347,
+          "sha256": "414bab6edbd40b6cb255259aa066242a349b9b5e5ee9bf199790d0bb007b40a0"
+        },
+        "kind": "literal"
+      },
+      {
+        "job": "source-controls",
+        "name": "Verify the complete physical-input-bound SOURCE report",
+        "id": null,
+        "line": 52,
+        "header": "|",
+        "header_offset": 1785,
+        "body_start": 1800,
+        "body_end": 7463,
+        "indent": 10,
+        "working_directory": null,
+        "value": "python3.12 -I -S -B - <<'VERIFY'\nimport hashlib, json, os, platform, stat, sys\nfrom pathlib import Path\ndef require(condition, message):\n    if not condition:\n        raise ValueError(message)\nrequire(platform.python_implementation() == \"CPython\", \"CPython required\")\nrequire(sys.version_info[:2] == (3, 12), \"CPython 3.12 required\")\nrequire(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\n        and not sys.flags.optimize, \"isolated unoptimized SOURCE verification required\")\ndef pairs(items):\n    result = {}\n    for key, value in items:\n        require(key not in result, \"duplicate JSON key\")\n        result[key] = value\n    return result\ndef reject_constant(value):\n    raise ValueError(\"non-finite JSON constant: \" + value)\ndef read_regular(path):\n    require(not path.is_symlink(), \"symlink input refused\")\n    a = path.stat()\n    require(stat.S_ISREG(a.st_mode), \"regular file required\")\n    raw = path.read_bytes()\n    b = path.stat()\n    fields = lambda x: (x.st_dev, x.st_ino, x.st_mode, x.st_size, x.st_mtime_ns, x.st_ctime_ns)\n    require(fields(a) == fields(b), \"input changed while reading\")\n    return raw, dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),\n                    mode=stat.S_IMODE(b.st_mode))\nroot = Path(os.environ[\"GITHUB_WORKSPACE\"]).resolve()\nout = Path(os.environ[\"RUNNER_TEMP\"]) / \"current-runtime-admission-source\"\nraw, report_identity = read_regular(out / \"controls.json\")\nreport = json.loads(raw.decode(\"utf-8\"), object_pairs_hook=pairs, parse_constant=reject_constant)\nrequire(report.get(\"schema\") == \"heptatorch.current-source-admission.synthetic-controls.v1\",\n        \"unexpected control report schema\")\nrequire(report.get(\"status\") == \"PASS_SYNTHETIC_ADMISSION_CONTROLS\",\n        \"complete control success required\")\nrequire(report.get(\"scope\") == \"synthetic source-admission controls only\", \"wrong SOURCE scope\")\nrequire(report.get(\"required_controls\") == 14 and report.get(\"executed_controls\") == 14,\n        \"all fourteen existing controls required\")\nrequire(report.get(\"all_inputs_unchanged\") is True, \"unchanged physical inputs required\")\nexpected = set([\"direct_load_executes_bound_source_despite_valid_stale_pyc\",\"ordinary_import_executes_bound_source\",\"helper_spec_loader_executes_bound_source\",\"valid_physical_inventory_and_connected_workflow\",\"reject_actual_coordinator_wrong_case_map\",\"reject_actual_coordinator_wrong_total\",\"reject_workflow_dead_comparisons\",\"reject_workflow_missing_failure_append\",\"reject_workflow_unconditional_success_exit\",\"reject_workflow_and_guard\",\"valid_complete_required_extension_catalog_bindings\",\"reject_frozen_spatial320_digest_after_catalog_extension\",\"reject_special_permission_bit_mismatch\",\"production_frozen_reader_enters_exits_and_checks_both_identities\"])\nrows = report.get(\"controls\")\nrequire(isinstance(rows, list) and len(rows) == 14, \"complete controls list required\")\nrequire(all(isinstance(row, dict) and row.get(\"status\") == \"PASS\" for row in rows),\n        \"each control must pass\")\nrequire({row.get(\"name\") for row in rows} == expected, \"exact existing control names required\")\nfor flag in (\"runtime_executed\", \"native_executed\", \"Torch_executed\",\n             \"runtime_qualification_granted\", \"full_pytorch_rewrite_complete\",\n             \"repository_fixtures_modified\", \"temporary_fixtures_retained\"):\n    require(report.get(flag) is False, \"SOURCE-only flag changed: \" + flag)\nrequire(type(report.get(\"numerical_cases_added\")) is int\n        and report[\"numerical_cases_added\"] == 0, \"numerical cases must remain zero\")\npaths = [root / \"tests/check_current_runtime_admission.py\",\n         root / \"tests/check_current_runtime_admission_controls.py\"]\nrequire(set(report.get(\"inputs\", {})) == {str(path) for path in paths},\n        \"exact two production input paths required\")\nsources = {}\nfor path in paths:\n    source_raw, identity = read_regular(path)\n    require(identity == report[\"inputs\"][str(path)], \"production source identity differs\")\n    sources[str(path.relative_to(root))] = identity\nverification = dict(schema=\"heptatorch.current-admission.actual-source-ci.v1\",\n    status=\"PASS_ACTUAL_CPYTHON14_SOURCE_CONTROLS_ONLY\",\n    actual_CPython=True, actual_native=False, actual_Torch=False,\n    runtime_qualification_granted=False, full_pytorch_rewrite_complete=False,\n    numerical_cases_added=0, controls=14, control_names=sorted(expected),\n    source_head=os.environ[\"GITHUB_SHA\"], run_id=os.environ[\"GITHUB_RUN_ID\"],\n    run_attempt=os.environ[\"GITHUB_RUN_ATTEMPT\"], python=sys.version,\n    report=report_identity, complete_production_inputs=sources)\nencoded = (json.dumps(verification, indent=2, sort_keys=True) + \"\\n\").encode()\ntarget = out / \"verification.json\"\nwith target.open(\"xb\") as stream:\n    stream.write(encoded)\nrequire(target.read_bytes() == encoded, \"verification readback differs\")\nprint(json.dumps(verification, sort_keys=True))\nVERIFY\n",
+        "characters": 4902,
+        "code_units": 4902,
+        "bytes": 4902,
+        "identity": {
+          "blob_sha": "dde35a0083e2fee42bf07c3551087a911f7121c6",
+          "bytes": 4902,
+          "sha256": "1b2445345b07ddd13a55972dc9be6640e6dff2ef50ae553cdc0ba86d2a5ccb6c"
+        },
+        "kind": "literal"
+      }
+    ]
+  },
+  "original_controls": 14,
+  "exact_names": [
+    "direct_load_executes_bound_source_despite_valid_stale_pyc",
+    "ordinary_import_executes_bound_source",
+    "helper_spec_loader_executes_bound_source",
+    "valid_physical_inventory_and_connected_workflow",
+    "reject_actual_coordinator_wrong_case_map",
+    "reject_actual_coordinator_wrong_total",
+    "reject_workflow_dead_comparisons",
+    "reject_workflow_missing_failure_append",
+    "reject_workflow_unconditional_success_exit",
+    "reject_workflow_and_guard",
+    "valid_complete_required_extension_catalog_bindings",
+    "reject_frozen_spatial320_digest_after_catalog_extension",
+    "reject_special_permission_bit_mismatch",
+    "production_frozen_reader_enters_exits_and_checks_both_identities"
+  ],
+  "production_controls_unchanged": true,
+  "actual_CPython_executed_here": false,
+  "actual_native": false,
+  "actual_Torch": false,
+  "formal_acceptance_unchanged": true,
+  "source_inputs": [
+    {
+      "path": "tests/check_current_runtime_admission.py",
+      "blob_sha": "9d3d21271906fe74b933f19c044e02f35c30a85d",
+      "bytes": 26853,
+      "sha256": "a8be0c8eeb7f871f865214ebf10cbc2699db8f7876c05a77e2d3e5ea45691a4b"
+    },
+    {
+      "path": "tests/check_current_runtime_admission_controls.py",
+      "blob_sha": "9c2e7eb74e747613df75383b71127e7bc78c4385",
+      "bytes": 21000,
+      "sha256": "36f006572d69bcbebf6edb975126a294611e032148fa9c4d147fabc56df5b3a2"
+    }
+  ]
+}

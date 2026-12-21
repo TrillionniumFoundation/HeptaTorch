@@ -6,6 +6,12 @@ The target remains a complete HIA implementation of PyTorch. The formal public a
 
 
 
+### Actual admission-control CI on the HIA branch
+
+A separate SOURCE workflow now runs the existing fourteen admission controls on matching HIA-branch pushes and pull requests, using CPython 3.12 with isolated, no-site, no-bytecode execution. It checks the complete report, all fourteen original case names and both complete production input identities, then retains stdout/stderr, the original report and its verification result. The existing controls and runtime checker are unchanged.
+
+The workflow has one job, four steps and two run blocks, with a maximum of 4,902 characters. Its complete SOURCE review is retained in `reports/admission_source_ci_root94b/source-review.json`. The first actual Actions outcome remains pending at this publication; no new native, Torch, numerical or formal acceptance is recorded here.
+
 ### Remaining workflow run-script repairs
 
 The two remaining oversized workflows in the inspected 33-workflow current continuation set now use the complete original decoded scripts as SHA256-bound files, sourced in the same Bash process. The 32,865-character current-runtime scalar becomes a wrapper within a workflow whose largest scalar is 4,630 characters; the 82,306- and 30,689-character dptr scalars become wrappers with a 696-character maximum. The original job, step and run populations remain 2/42/25 and 1/18/12 respectively.
