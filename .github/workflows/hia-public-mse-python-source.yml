@@ -7,6 +7,8 @@ on:
     paths:
       - tools/public_tensor_training_f64_mse_main3908_v1/**
       - tests/public_tensor_training_f64_mse_main3908_v1/**
+      - tools/public_tensor_training_f64_mse_reductions_v1/**
+      - tests/public_tensor_training_f64_mse_reductions_v1/**
       - tools/public_tensor_cumsum_typed_training3991_v1/**
       - tests/public_tensor_cumsum_typed_training3991_v1/**
       - tests/current_runtime_process.py
@@ -48,6 +50,8 @@ jobs:
           sparse-checkout: |
             /tools/public_tensor_training_f64_mse_main3908_v1/
             /tests/public_tensor_training_f64_mse_main3908_v1/
+            /tools/public_tensor_training_f64_mse_reductions_v1/
+            /tests/public_tensor_training_f64_mse_reductions_v1/
             /tools/public_tensor_cumsum_typed_training3991_v1/
             /tests/public_tensor_cumsum_typed_training3991_v1/
             /tests/current_runtime_process.py
@@ -325,6 +329,21 @@ jobs:
           if primary is not None:
               raise primary[0].with_traceback(primary[1])
           PY
+      - name: Execute31 MSE reduction adapter controls with synthetic metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'PINS'
+          61354b3ec4faea22ba25c52665bc61f0d711ccfcecd186219133c6e570af17e0  tools/public_tensor_training_f64_mse_reductions_v1/candidate/heptatorch/tensors.py
+          b68f1f737478f734de7ed0f85abc5e84ece8f0dd4171eadd482a1d7058443a0a  tools/public_tensor_training_f64_mse_reductions_v1/candidate/heptatorch/nn.py
+          c7afe05ce8356d4ae8664fc7324230cdb56ae90762c3c53e825bf1174f2aacd8  tests/public_tensor_training_f64_mse_reductions_v1/adapter_controls.py
+          ed4dfeb51ce05a64d94586a4116ae9a5b35dfd06448023ebf1104c789d82b998  tools/public_tensor_training_f64_mse_main3908_v1/package/heptatorch/tensors.py
+          PINS
+          python3.12 -I -S -B tests/public_tensor_training_f64_mse_reductions_v1/adapter_controls.py \
+            --runtime tools/public_tensor_training_f64_mse_reductions_v1/candidate/heptatorch/tensors.py \
+            --nn tools/public_tensor_training_f64_mse_reductions_v1/candidate/heptatorch/nn.py \
+            --base-runtime tools/public_tensor_training_f64_mse_main3908_v1/package/heptatorch/tensors.py \
+            --report "$RUNNER_TEMP/hepta-public-mse-python-source/complete-mse-reduction-adapter-controls.json"
       - name: Execute the complete126 SOURCE and declaration controls
         shell: bash
         run: |
@@ -337,7 +356,7 @@ jobs:
           python3.12 -I -S -B tests/public_tensor_cumsum_typed_training3991_v1/check_source.py \
             --contract-sha256 e311244c913c8c213da26295897731de6b5e3925f46d13884e2aa8df03f0d38f \
             --output "$RUNNER_TEMP/hepta-public-mse-python-source/cumsum-source"
-      - name: Preserve complete compile and126 SOURCE reports
+      - name: Preserve complete compile, adapter and126 SOURCE reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

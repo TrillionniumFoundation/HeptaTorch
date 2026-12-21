@@ -1,0 +1,110 @@
+{
+  "schema": "heptatorch.f64-mse-reductions.public-source-patch.v1",
+  "status": "SOURCE_CANDIDATE_NATIVE_AGGREGATE_AND_INSTALLATION_PENDING",
+  "source_parent": "b5567251bbc6f07fbdf4f3b246c7f697a5de0b4a",
+  "current_Runtime_before": {
+    "path": "tools/public_tensor_training_f64_mse_main3908_v1/package/heptatorch/tensors.py",
+    "blob_sha": "6408a392a478f58b99f55cb0984467fac6a55944",
+    "bytes": 114125,
+    "sha256": "ed4dfeb51ce05a64d94586a4116ae9a5b35dfd06448023ebf1104c789d82b998"
+  },
+  "nn_before": {
+    "path": "tools/public_tensor_training_f64_mse_main3908_v1/package/heptatorch/nn.py",
+    "blob_sha": "16a4d86828e145232cec51c471741aa21d010c2b",
+    "bytes": 28581,
+    "sha256": "091753ad21a8ffe06ce6da67d40123ac672de78dad60d4ad6e3eb406ee6e947b"
+  },
+  "complete_native_component": {
+    "key": "mse_reductions_component",
+    "blob_sha": "f60c8d7240b4991a710b3b33d199514e23ef13f6",
+    "bytes": 190322,
+    "sha256": "16e36a344b04e536e30e1634767669c7a55e803863446177b72cff875613b039"
+  },
+  "component_source_parent": {
+    "interface": {
+      "blob_sha": "75d22450324d44630b052baf74a51b18ef81cb51",
+      "bytes": 340582,
+      "sha256": "aa0c739fced75feb20fd1d00053caabcd61bb14cd822f6be662dbd1e37e8a49c"
+    },
+    "source": {
+      "blob_sha": "259af13d518f504a7855e5f636985cde2c797f29",
+      "bytes": 13219091,
+      "sha256": "af33a965d94e5757474dcc3d7c523d9b8066f699be9efd10f6551329c08f6e54"
+    },
+    "source_publication": "94fbc2c966ff00fdf02325d3485195ddff7d1938",
+    "authored_mean_component": {
+      "blob_sha": "696d73cd1398c92728e091cd3ca9a0da2ef2175b",
+      "bytes": 398547,
+      "sha256": "d506948261851dc2a42da14720c21f6ff93ac35f17f7cd4baac1cff7fd9d7a61"
+    },
+    "complete_context": {
+      "blob_sha": "72ccc7516856494644ddbab1769d2907a0217e33",
+      "bytes": 392030,
+      "sha256": "ecf60dd60a4c7d2e3c053dcdd24de0f2956cb776ec01a06ff3d98fec53b253ba"
+    }
+  },
+  "component_role": "Complete new replacements/additions with original whole SOURCE dependencies; identity of the successor patch, not the prior 398547-byte mean component.",
+  "runtime_edits": [
+    {
+      "old": "_MSE_FUNCTION_COMPONENT = {\"bytes\":398547,\"sha256\":\"d506948261851dc2a42da14720c21f6ff93ac35f17f7cd4baac1cff7fd9d7a61\"}\n",
+      "new": "_MSE_FUNCTION_COMPONENT = {\"bytes\":190322,\"sha256\":\"16e36a344b04e536e30e1634767669c7a55e803863446177b72cff875613b039\"}\n_MSE_REDUCTIONS_COMPONENT = {\"bytes\":190322,\"sha256\":\"16e36a344b04e536e30e1634767669c7a55e803863446177b72cff875613b039\"}\n"
+    },
+    {
+      "old": "    def mse_loss(self, value, target):\n",
+      "new": "    def mse_loss(self, value, target, reduction=\"mean\"):\n        if type(reduction) is not str:\n            raise TypeError(\"MSE reduction must be a string\")\n        if reduction == \"mean\":\n            return self._mse_mean(value, target)\n        if reduction not in (\"none\", \"sum\"):\n            raise ValueError(\"MSE reduction must be 'none', 'mean' or 'sum'\")\n        return self._mse_reduction(value, target, reduction)\n\n    def _mse_reduction(self, value, target, reduction):\n        with self._lock:\n            self._check_open()\n            self._drain_locked()\n            self._require_tensor(value)\n            self._require_tensor(target)\n            left = self._metadata_locked(value)\n            right = self._metadata_locked(target)\n            if left[\"dtype_code\"] != 4 or right[\"dtype_code\"] != 4:\n                raise NotImplementedError(\n                    \"this native MSE none/sum entry requires two Float64 operands\")\n            expected_profile = dict(\n                schema=\"heptatorch.f64-mse.reductions-profile.v1\",\n                source=self._proof[\"source\"],\n                function_component=_MSE_REDUCTIONS_COMPONENT,\n                profile_id=\"x86-avx2-f64-mse-none-sum-ilp4-serial-v1\",\n                effective_sum_lanes=4, reference_threads=1,\n                opcode=60121, wire_version=1, wire_format=1,\n                reductions={\"none\": 0, \"sum\": 2},\n                node_kind=63292, node_modes={\"mean\": 0, \"none\": 1, \"sum\": 2},\n                public_wire_lane_argument=False)\n            if self._spec.get(\"f64_mse_reductions\") != expected_profile:\n                raise NotImplementedError(\n                    \"F64 MSE none/sum requires this image's exact admitted reduction profile\")\n            wire_mode = {\"none\": 0, \"sum\": 2}[reduction]\n            record, = self._exchange_locked([\n                (60121, 1, 1, value._handle, target._handle, wire_mode, 0, 0)])\n            result = self._adopt_locked(record)\n            try:\n                fact = self._metadata_locked(result)\n                left_after = self._metadata_locked(value)\n                right_after = self._metadata_locked(target)\n                self._postcondition(left_after == left and right_after == right,\n                    \"native F64 MSE preserves both complete source metadata and Versions\")\n                expected_grad = bool(left[\"requires_grad\"] or right[\"requires_grad\"])\n                shape = left[\"shape\"] if reduction == \"none\" else ()\n                count = left[\"numel\"] if reduction == \"none\" else 1\n                strides = []\n                stride = 1\n                for size in reversed(shape):\n                    strides.append(stride)\n                    stride *= max(size, 1)\n                strides = tuple(reversed(strides))\n                self._postcondition(\n                    left[\"dtype_code\"] == right[\"dtype_code\"] == 4\n                    and left[\"dtype_width\"] == right[\"dtype_width\"] == 8\n                    and left[\"shape\"] == right[\"shape\"]\n                    and left[\"numel\"] == right[\"numel\"],\n                    \"native F64 MSE binds both complete same-shape operands\")\n                self._postcondition(\n                    fact[\"dtype_code\"] == 4 and fact[\"dtype_width\"] == 8\n                    and fact[\"shape\"] == shape and fact[\"strides\"] == strides\n                    and fact[\"numel\"] == count\n                    and bool(fact[\"requires_grad\"]) == expected_grad\n                    and fact[\"is_leaf\"] == (not expected_grad),\n                    \"native F64 MSE returns the exact reduction geometry and gradient flags\")\n                self._postcondition(\n                    fact[\"storage_offset\"] == 0 and fact[\"storage_numel\"] == count\n                    and fact[\"version\"] == 0\n                    and fact[\"storage\"] not in (left[\"storage\"], right[\"storage\"])\n                    and fact[\"version_handle\"] not in\n                        (left[\"version_handle\"], right[\"version_handle\"]),\n                    \"native F64 MSE owns independent Storage and a fresh zero Version\")\n                result._training_f64_graph = expected_grad\n                return result\n            except BaseException as primary:\n                try:\n                    result.close()\n                except BaseException as cleanup:\n                    primary.add_note(\"MSE reduction wrapper cleanup also failed: \" + repr(cleanup))\n                raise\n\n    def _mse_mean(self, value, target):\n"
+    }
+  ],
+  "nn_edits": [
+    {
+      "old": "class MSELoss(Module):\n    def __init__(self, reduction=\"mean\"):\n        super().__init__()\n        if reduction != \"mean\":\n            raise NotImplementedError(\"the native Module loss exposes mean reduction\")\n        self.reduction = reduction\n\n    def forward(self, input, target):\n        if not isinstance(input, Tensor) or not isinstance(target, Tensor):\n            raise TypeError(\"MSELoss operands must be native Tensors\")\n        return input._live().mse_loss(input, target)\n",
+      "new": "class MSELoss(Module):\n    def __init__(self, reduction=\"mean\"):\n        super().__init__()\n        if type(reduction) is not str:\n            raise TypeError(\"MSE reduction must be a string\")\n        if reduction not in (\"none\", \"mean\", \"sum\"):\n            raise ValueError(\"MSE reduction must be 'none', 'mean' or 'sum'\")\n        self.reduction = reduction\n\n    def forward(self, input, target):\n        if not isinstance(input, Tensor) or not isinstance(target, Tensor):\n            raise TypeError(\"MSELoss operands must be native Tensors\")\n        return input._live().mse_loss(input, target, reduction=self.reduction)\n"
+    }
+  ],
+  "outputs": {
+    "runtime": {
+      "blob_sha": "c83a9f7b9f39192f39c21249229e8d9fc3c9b197",
+      "bytes": 118691,
+      "sha256": "61354b3ec4faea22ba25c52665bc61f0d711ccfcecd186219133c6e570af17e0"
+    },
+    "nn": {
+      "blob_sha": "05cb48a406bc43b8506f0037ba619d2ddfa7dcf4",
+      "bytes": 28720,
+      "sha256": "b68f1f737478f734de7ed0f85abc5e84ece8f0dd4171eadd482a1d7058443a0a"
+    }
+  },
+  "whole_inverse_for_all_untouched_bytes": true,
+  "original_mean_method": "Only the private name changes to _mse_mean; body remains byte-identical. The complete successor component identity replaces the old mean component binding.",
+  "wire": {
+    "mean": 16,
+    "none": [
+      60121,
+      1,
+      1,
+      "left",
+      "right",
+      0,
+      0,
+      0
+    ],
+    "sum": [
+      60121,
+      1,
+      1,
+      "left",
+      "right",
+      2,
+      0,
+      0
+    ]
+  },
+  "actual_CPython_controls_executed": false,
+  "actual_native": false,
+  "actual_Torch": false,
+  "native_qualification_granted": false,
+  "pending": [
+    "complete3997 aggregate identity and 64-unit source contract",
+    "new native installation/admission binding",
+    "actual native/reference reductions and gradients",
+    "formal acceptance remains HOLD"
+  ]
+}
