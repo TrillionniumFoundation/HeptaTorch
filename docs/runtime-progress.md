@@ -4,6 +4,7 @@
 
 | Candidate | HIA source | Native image | Current role |
 | --- | --- | --- | --- |
+| Python complex scalars, e0c binding | Same `39915600` source below | Same `0468134f` executable below | 576/576 scalar cases and original704 PASS; complete public replay; pair688 retains its separately recorded 0fdc binding |
 | Complex Tensor pair arithmetic | 12,050,684 bytes; `39915600f15a22da53554ac003fcef0dd2200e5fa976172ea0dc0d9f4817beaf` | 13,971,456 bytes; `0468134f6a0866760e8a155e1c727b567e9807fc1d0f89a4c00c3acf53f088a0` | 640 numerical + 48 boundary cases PASS; original704 PASS; two same-frame controls PASS; public33 source products/check-only PASS; default unchanged |
 | Dense complex construction and factory frontend | 12,027,038 bytes; `902d0b4aad6db4500b1e6f0d72de63f4b2d1bab433a1a51f0993b91465572d65` | 13,950,976 bytes; `ff86bbe333432d374c66caf54db42d7d85a9a8f0e4a91e40d179979ffec8636d` | Constructor 75/fixed Torch 55 PASS; IEEE640+64 PASS separately with both old/new bindings; factory44 PASS; independent reconstruction and identical cold image PASS; default unchanged |
 | IEEE complex-scalar operation order | 12,027,695 bytes; `dfa963f4196171850ac710d23aa2652106493438875275e83ebffb610db966c6` | 13,950,976 bytes; `4f7f605fa9299400c97b58803b7b21d1e29ac0c8ebcd289ed630f434bec2b1e0` | One-command public reconstruction: eight stages, 32 actual tools,native640 PASS;31 identical objects and66 checked products; additional64/143/322/24 retain separate execution records |
@@ -24,6 +25,12 @@
 | 3815 | 12,485,885 bytes; `0a950cd8417319322cf736180b8811cebb04004469d59160d104caf4f34f01e1` | 13,225,984 bytes; `837200aed19f567a2cf0c782589f0e60fca06c13dde6197ea530e25e64123a4f` | 3811 plus the qualified F64 leaf-view metadata/lifetime delta |
 | 3825 / HTOPT067 | 12,532,492 bytes; `bd87beab1f2916bdd0335d06a451a36e07f33560ed5f1f0c434a605349a21406` | 13,320,192 bytes; `0999296c7173ca5fe216fa0a871fd975c0b8219a44b81a449292ba1b4975a9fd` | 3811 plus actual floating-point step-word bias correction and preserved older protocols |
 | 3822 | 12,496,776 bytes; `8299b017cee0cb67efb698e876da99ef4e6e5a12b27e20f73186f188dee9944a` | 13,234,176 bytes; `de2443f987bbcd2db644d194ba63c85611e548833246c952b1bf0a74973c4d4e` | 3815 plus genuine F64 leaf-view AD admission and corrected public audit |
+
+### Python complex scalars
+
+The [576-case packet](../tests/python_complex_scalars_v1/) records both Python operand orders for C64/C128 and twelve scalar categories. The e0c binding passes all 516 normal cases and 60 exact exceptions, plus the original704 scalar regressions, on the unchanged 046813 image. Its complete reader checks 16,044 baseline/final frame pairs. Tensor._binary is the only Python AST change; the whole-file inverse restores 0fdc exactly.
+
+The original 0/576 baseline and 562/576 first candidate remain intact. All fourteen differences were reverse adds; the corrected route keeps tensor-first alpha ordering. The newer reader reproduces all five old result files byte-for-byte. Reference, four-ULP, signed-zero and infinity policies stay fixed. All full subsystem gates remain HOLD.
 
 ### Complex Tensor pairs and compiler headroom
 

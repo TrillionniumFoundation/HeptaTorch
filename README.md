@@ -4,6 +4,10 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
+The [Python complex-scalar increment](tests/python_complex_scalars_v1/) exposes add/sub/mul/div for complex64/complex128 Tensors and Python integer, bool, float and complex scalars in either operand order. The final `e0c0f968` binding passes **576/576 frozen cases** on the `0468134f` HIA image below: 516 normal results and 60 exact expected exceptions. The original 704 scalar regressions also pass with this binding. The baseline matched 0/576; the first candidate matched 562/576, and all fourteen original reverse-add failures remain archived.
+
+The independently executed reader checks 16,044 baseline/final native frame pairs, all literal words, handle lifetimes, input preservation and output survival after input release. Numerical comparisons retain the original four-ULP bound and exact signed-zero/infinity signs. The public packet restores every original and replays both failed and successful candidates; its optional native path runs the fixed 576 cases without recapturing Torch. Tensor arithmetic, reciprocal and multiplication execute in HIA. Tensor-pair evidence below retains its separately recorded binding identities.
+
 The [complex Tensor pair successor](tools/current_runtime/complex_tensor_pair_source_v1/) implements native add, subtract, multiply and true division for F32/F64/C64/C128 Tensor operands when at least one operand is complex. The admitted domain is CPU, no autograd tracking, ranks 0 through 4, right-aligned broadcasting, and at most 256 nonempty output elements; empty results retain their existing geometry rules. Python selects kinds 257 through 260 only for complex Tensor pairs, preserving the old real Tensor ABI.
 
 Its HIA source is **12,050,684 bytes**, SHA256 `39915600f15a22da53554ac003fcef0dd2200e5fa976172ea0dc0d9f4817beaf`; the separately compiled executable is **13,971,456 bytes**, SHA256 `0468134f6a0866760e8a155e1c727b567e9807fc1d0f89a4c00c3acf53f088a0`.

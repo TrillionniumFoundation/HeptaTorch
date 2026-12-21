@@ -1,0 +1,171 @@
+{
+  "after": {
+    "bytes": 38809,
+    "sha256": "e0c0f968009f1a78e344d8a0a1f43ce4ed01a2f542a34eab9b5769d5cf2b8286"
+  },
+  "after_method": "    def _binary(self, operation, other, reverse=False):\n        with self._session._gate:\n            handle = self._session._handle(self)\n            if isinstance(other, Tensor):\n                other_handle = self._session._handle(other)\n                left, right = (other_handle, handle) if reverse else (handle, other_handle)\n                if self.dtype in (complex64, complex128) or other.dtype in (complex64, complex128):\n                    operation += 256\n                return self._session._wrap(self._session.native.command(2, operation, left, right))\n            if not isinstance(other, numbers.Complex):\n                return NotImplemented\n            meta = self.metadata()\n            dtype = meta.dtype\n            complex_input = dtype in (complex64, complex128)\n            if complex_input:\n                if meta.requires_grad or self._rankn:\n                    raise NotImplementedError(\n                        \"complex scalar arithmetic requires an untracked rank-0..4 Tensor\")\n                if isinstance(other, bool) and operation == 2:\n                    raise NotImplementedError(\n                        \"Subtraction, the `-` operator, with a bool tensor is not supported. \"\n                        \"If you are trying to invert a mask, use the `~` or `logical_not()` operator instead.\")\n                if isinstance(other, numbers.Integral):\n                    scalar_integer = operator.index(other)\n                    if scalar_integer < -(1 << 63):\n                        raise OverflowError(\"can't convert negative int to unsigned\")\n                    if scalar_integer >= (1 << 64):\n                        raise OverflowError(\"int too big to convert\")\n                # Python reverse addition follows the same tensor-first add path.\n                if operation == 1:\n                    reverse = False\n                if operation == 4 and reverse:\n                    one = self._session.full((), 1, dtype=dtype)\n                    try:\n                        inverse = one / self\n                    finally:\n                        one.release()\n                    try:\n                        return inverse._binary(3, other)\n                    finally:\n                        inverse.release()\n                operation += 256\n            elif not isinstance(other, numbers.Real):\n                if dtype not in (float32, float64) or meta.requires_grad or self._rankn:\n                    raise NotImplementedError(\n                        \"complex scalar arithmetic requires an untracked rank-0..4 F32/F64 Tensor\")\n                dtype = complex64 if dtype is float32 else complex128\n            elif dtype not in (float32, float64) and not isinstance(other, numbers.Integral):\n                raise TypeError(\"floating scalar promotion for integral tensors is not exposed\")\n            if complex_input and dtype is complex64:\n                scalar = complex(other)\n                components = []\n                for component in (scalar.real, scalar.imag):\n                    try:\n                        components.append(struct.pack(\"<f\", component))\n                    except OverflowError:\n                        components.append(struct.pack(\"<f\", math.copysign(math.inf, component)))\n                raw = b\"\".join(components)\n            else:\n                raw = _pack([other], dtype)\n            literal = _literal(raw, (), dtype, 0, command_count=3)\n            left, right = (reference(1), handle) if reverse else (handle, reference(1))\n            rows = self._session.native.request(\n                [literal, (2, operation, left, right), (41, reference(1))])\n            return self._session._wrap(rows[1])\n\n",
+  "before": {
+    "bytes": 36981,
+    "sha256": "0fdcea8cc392382be0a694ae1b6352223f94f2c52509f45f4496a2b4ad9777f3"
+  },
+  "before_method": "    def _binary(self, operation, other, reverse=False):\n        with self._session._gate:\n            handle = self._session._handle(self)\n            if isinstance(other, Tensor):\n                other_handle = self._session._handle(other)\n                left, right = (other_handle, handle) if reverse else (handle, other_handle)\n                if self.dtype in (complex64, complex128) or other.dtype in (complex64, complex128):\n                    operation += 256\n                return self._session._wrap(self._session.native.command(2, operation, left, right))\n            if isinstance(other, numbers.Complex) and not isinstance(other, numbers.Real):\n                meta = self.metadata()\n                if meta.dtype not in (float32, float64) or meta.requires_grad or self._rankn:\n                    raise NotImplementedError(\n                        \"complex scalar arithmetic requires an untracked rank-0..4 F32/F64 Tensor\")\n                dtype = complex64 if meta.dtype is float32 else complex128\n            else:\n                if not isinstance(other, numbers.Real):\n                    return NotImplemented\n                dtype = self.dtype\n                if dtype in (complex64, complex128):\n                    raise NotImplementedError(\"complex Tensor scalar arithmetic requires a native backend\")\n                if dtype not in (float32, float64) and not isinstance(other, numbers.Integral):\n                    raise TypeError(\"floating scalar promotion for integral tensors is not exposed\")\n            literal = _literal(_pack([other], dtype), (), dtype, 0, command_count=3)\n            left, right = (reference(1), handle) if reverse else (handle, reference(1))\n            rows = self._session.native.request(\n                [literal, (2, operation, left, right), (41, reference(1))])\n            return self._session._wrap(rows[1])\n\n",
+  "changed_AST": [
+    "Tensor._binary"
+  ],
+  "image": {
+    "bytes": 13971456,
+    "path": "/var/tmp/HeptaTorch-complex-tensor-elementwise-v1/rank5-boundary-v1/cold-v1/native/heptatorch",
+    "sha256": "0468134f6a0866760e8a155e1c727b567e9807fc1d0f89a4c00c3acf53f088a0"
+  },
+  "inputs": {
+    "/var/tmp/HeptaTorch-complex-python-scalar-root-v1/baseline/bindings/python/heptatorch/__init__.py": {
+      "bytes": 1486,
+      "physical": [
+        66306,
+        107280379,
+        33152,
+        1486,
+        1797825933575785288,
+        1797825933575785288,
+        1
+      ],
+      "sha256": "90a19fb3eda86ba6a4a4522208ee2abbfa860aaeebee7eb51f78970803ddcb0f"
+    },
+    "/var/tmp/HeptaTorch-complex-python-scalar-root-v1/baseline/bindings/python/heptatorch/_functional.py": {
+      "bytes": 3029,
+      "physical": [
+        66306,
+        107280381,
+        33152,
+        3029,
+        1797825933576871057,
+        1797825933576871057,
+        1
+      ],
+      "sha256": "2f4bce082a5fc603c30d8b3a63b617a87dce6a882d896e1cf0780bea562e9144"
+    },
+    "/var/tmp/HeptaTorch-complex-python-scalar-root-v1/baseline/bindings/python/heptatorch/_functional_binary.py": {
+      "bytes": 1132,
+      "physical": [
+        66306,
+        107280498,
+        33152,
+        1132,
+        1797825933578241849,
+        1797825933578241849,
+        1
+      ],
+      "sha256": "647eb443bafd324fd0182472f2484aff128ab9680bbf65a9bedb69eed1915095"
+    },
+    "/var/tmp/HeptaTorch-complex-python-scalar-root-v1/baseline/bindings/python/heptatorch/_functional_ops.py": {
+      "bytes": 1355,
+      "physical": [
+        66306,
+        107280499,
+        33152,
+        1355,
+        1797825933579628330,
+        1797825933579628330,
+        1
+      ],
+      "sha256": "d117ca1dc833b542fbe7c98dcb961659e4971c58cbb58d131635b595c0c436e5"
+    },
+    "/var/tmp/HeptaTorch-complex-python-scalar-root-v1/baseline/bindings/python/heptatorch/_functional_selection.py": {
+      "bytes": 733,
+      "physical": [
+        66306,
+        107280500,
+        33152,
+        733,
+        1797825933581183907,
+        1797825933581183907,
+        1
+      ],
+      "sha256": "726327a975ff739ccd626ef21db7e2fed00875458aa826d0c142dcc033fd36fa"
+    },
+    "/var/tmp/HeptaTorch-complex-python-scalar-root-v1/baseline/bindings/python/heptatorch/_native.py": {
+      "bytes": 17770,
+      "physical": [
+        66306,
+        107280501,
+        33152,
+        17770,
+        1797825933582052952,
+        1797825933582052952,
+        1
+      ],
+      "sha256": "4cb219b0c18a736639fcbd4ea387f59103c20c777639102e6da0d46361f27a86"
+    },
+    "/var/tmp/HeptaTorch-complex-python-scalar-root-v1/baseline/bindings/python/heptatorch/_rankn.py": {
+      "bytes": 6422,
+      "physical": [
+        66306,
+        107280502,
+        33152,
+        6422,
+        1797825933584366027,
+        1797825933584366027,
+        1
+      ],
+      "sha256": "dfedace118c0bd7bf234c4cb243cb8eda75dc2221b4b081e76af171d91f181e9"
+    },
+    "/var/tmp/HeptaTorch-complex-python-scalar-root-v1/baseline/bindings/python/heptatorch/_tensor.py": {
+      "bytes": 36981,
+      "physical": [
+        66306,
+        107280503,
+        33152,
+        36981,
+        1797825933585851746,
+        1797825933585851746,
+        1
+      ],
+      "sha256": "0fdcea8cc392382be0a694ae1b6352223f94f2c52509f45f4496a2b4ad9777f3"
+    },
+    "/var/tmp/HeptaTorch-complex-python-scalar-root-v1/baseline/bindings/python/heptatorch/nn.py": {
+      "bytes": 16504,
+      "physical": [
+        66306,
+        107280504,
+        33152,
+        16504,
+        1797825933587212327,
+        1797825933587212327,
+        1
+      ],
+      "sha256": "275c27bc2b8f31cc16d24f17c1bade395c2c6e3d3de5d20999c2172f200a0c7f"
+    },
+    "/var/tmp/HeptaTorch-complex-python-scalar-root-v1/baseline/bindings/python/heptatorch/optim.py": {
+      "bytes": 12637,
+      "physical": [
+        66306,
+        107280505,
+        33152,
+        12637,
+        1797825933588624058,
+        1797825933588624058,
+        1
+      ],
+      "sha256": "d8106781f0ebe5d71d7d271242d57ab7f9c9575be12468060e9461d02e03803f"
+    },
+    "/var/tmp/HeptaTorch-complex-tensor-elementwise-v1/rank5-boundary-v1/cold-v1/native/heptatorch": {
+      "bytes": 13971456,
+      "physical": [
+        66306,
+        109505242,
+        33088,
+        13971456,
+        1797826700266175749,
+        1797826700439682701,
+        1
+      ],
+      "sha256": "0468134f6a0866760e8a155e1c727b567e9807fc1d0f89a4c00c3acf53f088a0"
+    }
+  },
+  "native_arithmetic": "HIA only; Python reverse addition follows tensor-first add, and reverse division composes HIA reciprocal and multiplication.",
+  "native_executed": false,
+  "scalar_conversion": "Complex64 wire overflow maps to infinity. Integral bounds and bool subtraction preserve the frozen reference behavior.",
+  "source_sha256": "39915600f15a22da53554ac003fcef0dd2200e5fa976172ea0dc0d9f4817beaf",
+  "torch_executed": false,
+  "whole_file_inverse": true
+}
