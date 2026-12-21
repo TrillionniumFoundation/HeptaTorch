@@ -11,7 +11,7 @@ import operator
 from ._native import ProtocolError, reference
 from ._tensor import Tensor, _TOKEN, _flag, float32, float64
 
-__all__ = ["Parameter", "Module", "ModuleList", "ModuleDict", "Sequential", "Identity", "ReLU", "Sigmoid",
+__all__ = ["Parameter", "Module", "ModuleList", "ModuleDict", "ParameterList", "ParameterDict", "Sequential", "Identity", "ReLU", "Sigmoid",
            "Tanh", "MSELoss"]
 
 
@@ -514,6 +514,256 @@ class ModuleDict(Module):
 
     def __dir__(self):
         return [name for name in super().__dir__() if not name[0].isdigit()]
+
+
+def _parameter_container_assign(module, name, value):
+    parameters = module.__dict__.get("_parameters")
+    if isinstance(value, Module) and not (parameters is not None and name in parameters):
+        children = module._registry("_modules")
+        module._check_child(value)
+        registries = (module.__dict__, module._parameters, module._buffers,
+                      module._non_persistent_buffers_set)
+        for registry in registries:
+            if name in registry:
+                if isinstance(registry, dict):
+                    del registry[name]
+                else:
+                    registry.discard(name)
+        children[name] = value
+        return None
+    return setattr(module, name, value)
+
+
+def _parameter_container_extra(items, dictionary):
+    lines = []
+    tensor_names = {"float32": "FloatTensor", "float64": "DoubleTensor", "int64": "LongTensor",
+                    "bool": "BoolTensor", "complex64": "ComplexFloatTensor", "complex128": "ComplexDoubleTensor"}
+    for key, value in items:
+        if isinstance(value, Tensor):
+            dtype = value.dtype.name
+            name = "torch." + (tensor_names[dtype] if dictionary else dtype)
+            shape = "x".join(str(size) for size in value.size())
+            kind = "Parameter" if isinstance(value, Parameter) else "Tensor"
+            detail = f"{kind} containing: [{name} of size {shape}]"
+        else:
+            detail = "Object of type: " + type(value).__name__
+        lines.append(f"  ({key}): {detail}")
+    return "\n".join(lines)
+
+
+def _parameter_container_repr(module):
+    extra = module.extra_repr()
+    extra_lines = extra.split("\n") if extra else []
+    children = ["(" + name + "): " + repr(child).replace("\n", "\n  ")
+                for name, child in module._modules.items()]
+    lines = extra_lines + children
+    result = type(module).__name__ + "("
+    if lines:
+        result += extra_lines[0] if len(extra_lines) == 1 and not children \
+            else "\n  " + "\n  ".join(lines) + "\n"
+    return result + ")"
+
+
+class ParameterList(Module):
+    """An indexed registry that converts native Tensors into Parameters.
+
+    Ordinary objects are retained as ordinary attributes. Append increases
+    the size before conversion and registration. Slices share entries.
+    """
+
+    def __init__(self, values=None):
+        super().__init__()
+        self._size = 0
+        if values is not None:
+            self += values
+
+    def _get_abs_string_index(self, index):
+        index = operator.index(index)
+        if not -len(self) <= index < len(self):
+            raise IndexError(f"index {index} is out of range")
+        if index < 0:
+            index += len(self)
+        return str(index)
+
+    def __getitem__(self, index):
+        if isinstance(index, slice):
+            start, stop, step = index.indices(len(self))
+            result = self.__class__()
+            for position in range(start, stop, step):
+                result.append(self[position])
+            return result
+        return getattr(self, self._get_abs_string_index(index))
+
+    def __setitem__(self, index, value):
+        name = self._get_abs_string_index(index)
+        if isinstance(value, Tensor) and not isinstance(value, Parameter):
+            value = Parameter(value)
+        return setattr(self, name, value)
+
+    def __len__(self):
+        return self._size
+
+    def __iter__(self):
+        return iter(self[index] for index in range(len(self)))
+
+    def __iadd__(self, values):
+        return self.extend(values)
+
+    def __dir__(self):
+        return [name for name in super().__dir__() if not name[0].isdigit()]
+
+    def append(self, value):
+        index = len(self)
+        self._size += 1
+        self[index] = value
+        return self
+
+    def extend(self, values):
+        if not isinstance(values, Iterable) or isinstance(values, Tensor):
+            raise TypeError("ParameterList.extend should be called with an iterable, but got " + type(values).__name__)
+        for value in values:
+            self.append(value)
+        return self
+
+    def extra_repr(self):
+        return _parameter_container_extra(enumerate(self), False)
+
+    def __repr__(self):
+        return _parameter_container_repr(self)
+
+    def __call__(self, *args, **kwargs):
+        raise RuntimeError("ParameterList should not be called.")
+
+
+class ParameterDict(Module):
+    """An ordered named registry with Tensor-to-Parameter conversion.
+
+    Plain mappings are merged in sorted key order. Ordered mappings and pair
+    iterables retain their order. Keys are recorded before value validation.
+    """
+
+    def __init__(self, parameters=None):
+        super().__init__()
+        self._keys = {}
+        if parameters is not None:
+            self.update(parameters)
+
+    def _key_to_attr(self, key):
+        if not isinstance(key, str):
+            raise TypeError("Index given to ParameterDict cannot be used as a key as it is "
+                            f"not a string (type is '{type(key).__name__}'). Open an issue on "
+                            "github if you need non-string keys.")
+        return key
+
+    def __getitem__(self, key):
+        return getattr(self, self._key_to_attr(key))
+
+    def __setitem__(self, key, value):
+        self._keys[key] = None
+        name = self._key_to_attr(key)
+        if isinstance(value, Tensor) and not isinstance(value, Parameter):
+            value = Parameter(value)
+        _parameter_container_assign(self, name, value)
+
+    def __delitem__(self, key):
+        del self._keys[key]
+        delattr(self, self._key_to_attr(key))
+
+    def __len__(self):
+        return len(self._keys)
+
+    def __iter__(self):
+        return iter(self._keys)
+
+    def __reversed__(self):
+        return reversed(self._keys)
+
+    def __contains__(self, key):
+        return key in self._keys
+
+    def copy(self):
+        return ParameterDict(OrderedDict((key, self[key]) for key in self._keys))
+
+    def setdefault(self, key, default=None):
+        if key not in self:
+            self[key] = default
+        return self[key]
+
+    def clear(self):
+        for key in self._keys.copy():
+            del self[key]
+
+    def pop(self, key):
+        value = self[key]
+        del self[key]
+        return value
+
+    def popitem(self):
+        key, _ = self._keys.popitem()
+        self._keys[key] = None
+        value = self[key]
+        del self[key]
+        return key, value
+
+    def get(self, key, default=None):
+        return self[key] if key in self else default
+
+    def fromkeys(self, keys, default=None):
+        return ParameterDict((key, default) for key in keys)
+
+    def keys(self):
+        return self._keys.keys()
+
+    def items(self):
+        return ((key, self[key]) for key in self._keys)
+
+    def values(self):
+        return (self[key] for key in self._keys)
+
+    def update(self, parameters):
+        if not isinstance(parameters, Iterable):
+            raise TypeError("ParametersDict.update should be called with an iterable of key/value pairs, but got "
+                            + type(parameters).__name__)
+        if isinstance(parameters, (OrderedDict, ParameterDict)):
+            for key, value in parameters.items():
+                self[key] = value
+        elif isinstance(parameters, Mapping):
+            for key, value in sorted(parameters.items()):
+                self[key] = value
+        else:
+            for index, pair in enumerate(parameters):
+                if not isinstance(pair, Iterable):
+                    raise TypeError("ParameterDict update sequence element "
+                                    f"#{index} should be Iterable; is{type(pair).__name__}")
+                if len(pair) != 2:
+                    raise ValueError(f"ParameterDict update sequence element #{index} has length {len(pair)}; 2 is required")
+                self[pair[0]] = pair[1]
+
+    def extra_repr(self):
+        return _parameter_container_extra(self.items(), True)
+
+    def __repr__(self):
+        return _parameter_container_repr(self)
+
+    def __dir__(self):
+        return [name for name in super().__dir__() if not name[0].isdigit()]
+
+    def __call__(self, input):
+        raise RuntimeError("ParameterDict should not be called.")
+
+    def __or__(self, other):
+        result = self.copy()
+        result.update(other)
+        return result
+
+    def __ror__(self, other):
+        result = other.copy()
+        result.update(self)
+        return result
+
+    def __ior__(self, other):
+        self.update(other)
+        return self
 
 
 class Sequential(Module):
