@@ -4,6 +4,12 @@
 
 The target remains a complete HIA implementation of PyTorch. The formal public acceptance ledger is **0/2,590 native operators, 0/688 derivative entries and 0/17 subsystems**, with **800 canonical schemas**. Runtime function counts, SOURCE checks, received bytes and official CI step outcomes remain separate measures.
 
+### F64 view and clone function integration
+
+The new `main3908_f64_view_clone_source_v1` component reuses exact fixed-main functions against the published F64 Linear parent. It changes 21 complete existing functions and adds 16 complete helpers. The entire original affine node63291 validator is retained under a name-only alias, and the original chain/preflight branch remains intact. This is a 37-function SOURCE component; complete unit placement, external-call budget and an actual shared image remain pending.
+
+Root independently completed five SOURCE replay phases before the execution-service restart: 5,557 derivation checks, 31,828 SSA checks and 305 replay checks. All five original returns (5,802,789 bytes total) and all five replay reports were byte-identical to the frozen originals. The immutable reports and source identities were rebound after restart; this does not claim restoration of the lost runtime transcript or a new native execution. The retained domain is rank at most4 and256-element view/clone, with the separate original63291 bound preserved. General DAG, arbitrary stacked Linear and a unified optimizer/Linear/view/cumsum training image still require independent complete composition and actual numerical qualification.
+
 ### Cumsum autograd and current workflow script execution
 
 The published cumsum candidate adds tracked F32 `Tensor.cumsum(dim)` for rank0 through rank4. Opcode193 retains the original untracked/F64 forward and integer routes and gains a native reverse inclusive-scan backward route for tracked F32. The original224 forward specifications remain byte-exact; the new public regression entry contains30 cases, including empty, signed-zero, repeated-backward and Saved-Version behavior. These numerical cases still require actual execution on both new images and the fixed Torch reference.
