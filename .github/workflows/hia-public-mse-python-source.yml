@@ -187,6 +187,144 @@ jobs:
           if primary is not None:
               raise primary[0].with_traceback(primary[1])
           PY
+      - name: Execute23 exact Saved-refusal controls with synthetic frames
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import sys
+          import traceback
+          import types
+          
+          root = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          pins = [
+            {
+              "role": "controls",
+              "path": "tests/public_tensor_training_f64_mse_main3908_v1/mse_refusal_controls.py",
+              "blob_sha": "79d074dea000e7fbec0572728cd57862d5bc2d9d",
+              "bytes": 7967,
+              "sha256": "e2f101a9953761c1f8ded429d0a308ea63d0a5efee8eb78fd23f14625f564042"
+            },
+            {
+              "role": "observer",
+              "path": "tests/public_tensor_training_f64_mse_main3908_v1/native_observer.py",
+              "blob_sha": "79f15fa9946ae25439819d0cb2b54b25347be62e",
+              "bytes": 14745,
+              "sha256": "4c308ebbe7d62f3e43da21bfed68b9e9728f48f7f254629fa3c8543fa6daaab0"
+            },
+            {
+              "role": "wire",
+              "path": "tests/public_tensor_training_f64_mse_main3908_v1/mse_wire_readback.py",
+              "blob_sha": "d1e860fcc565dc7d17060f64f36de2c58b8b9e08",
+              "bytes": 13624,
+              "sha256": "561bf9ab94431a4f42999ba46a187a01a85655392d89efbe67de679c21c2f0a3"
+            },
+            {
+              "role": "original_reader",
+              "path": "tests/public_tensor_training_f64_mse_main3908_v1/training_readback.py",
+              "blob_sha": "4e1d61475b5ab985d2840a793b6ba233bd69472f",
+              "bytes": 47240,
+              "sha256": "177221285ce8f6588d4ad225581c821ba4e4e78c23726fedcddb8f0b5a2c1a81"
+            }
+          ]
+          report = {
+              "schema": "heptatorch.public-mse.actual-saved-refusal-controls.v1",
+              "status": "STARTED",
+              "source_commit": os.environ["GITHUB_SHA"],
+              "run": os.environ["GITHUB_RUN_ID"],
+              "attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "actual_CPython": True,
+              "actual_native": False,
+              "actual_Torch": False,
+              "actual_complete_Owner_parser": False,
+              "qualification_granted": False,
+              "scope": "Exact extracted source functions and explicitly synthetic prevalidated frame rows.",
+              "complete_sources": [],
+              "forbidden_attempts": [],
+              "complete_result": None,
+          }
+          primary = None
+          def audit(event, arguments):
+              forbidden = (
+                  event in ("subprocess.Popen", "os.system", "os.posix_spawn", "os.fork",
+                            "ctypes.dlopen", "ctypes.dlsym")
+                  or event.startswith("socket.")
+                  or event == "import" and arguments
+                     and (arguments[0] == "torch" or arguments[0].startswith("torch."))
+              )
+              if forbidden:
+                  report["forbidden_attempts"].append({"event": event, "arguments": repr(arguments)})
+                  raise RuntimeError("NON_NATIVE controls refused actual execution: " + event)
+          sys.addaudithook(audit)
+          try:
+              if sys.implementation.name != "cpython" or sys.version_info[:2] != (3, 12):
+                  raise RuntimeError("Actual CPython3.12 is required.")
+              sources = {}
+              for pin in pins:
+                  path = root / pin["path"]
+                  if path.is_symlink() or not path.is_file():
+                      raise RuntimeError("Expected ordinary complete source: " + pin["path"])
+                  raw = path.read_bytes()
+                  if len(raw) != pin["bytes"] or hashlib.sha256(raw).hexdigest() != pin["sha256"]:
+                      raise RuntimeError("Exact whole control source differs: " + pin["path"])
+                  sources[pin["role"]] = raw
+                  report["complete_sources"].append(dict(pin))
+              controls = types.ModuleType("fixed_mse_refusal_controls")
+              controls.__file__ = str(root / pins[0]["path"])
+              exec(compile(sources["controls"], controls.__file__, "exec",
+                           dont_inherit=True, optimize=0), controls.__dict__)
+              result = controls.run(sources["observer"], sources["wire"], sources["original_reader"])
+              report["complete_result"] = result
+              if (result["schema"] != "heptatorch.f64-mse.Saved-wire-controls.v1"
+                  or result["classification"] != "NON_NATIVE_EXACT_EXTRACTED_FUNCTIONS_SYNTHETIC_PREVALIDATED_FRAMES"
+                  or result["cases"] != 23 or len(result["complete_results"]) != 23
+                  or result["all_passed"] is not True
+                  or any(result[key] is not False for key in
+                         ("actual_native", "actual_Torch", "actual_complete_Owner_parser"))
+                  or report["forbidden_attempts"] or "torch" in sys.modules):
+                  raise RuntimeError("The complete23 NON_NATIVE control result differs.")
+              for pin in pins:
+                  if (root / pin["path"]).read_bytes() != sources[pin["role"]]:
+                      raise RuntimeError("Control source changed during execution: " + pin["path"])
+              report["status"] = "PASS_ACTUAL_CPYTHON23_NON_NATIVE_REFUSAL_CONTROLS"
+          except BaseException as error:
+              primary = (error, error.__traceback__)
+              report["status"] = "FAIL_ACTUAL_CPYTHON_REFUSAL_CONTROLS"
+              report["complete_primary"] = {
+                  "type": type(error).__name__, "message": str(error),
+                  "traceback": "".join(traceback.format_exception(error)),
+              }
+          finally:
+              try:
+                  destination = Path(os.environ["RUNNER_TEMP"]) / "hepta-public-mse-python-source"
+                  destination.mkdir(parents=True, exist_ok=True)
+                  output = destination / "complete-saved-refusal-controls.json"
+                  raw = (json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8")
+                  with output.open("xb") as stream:
+                      if stream.write(raw) != len(raw):
+                          raise RuntimeError("Short complete control-report write.")
+                      stream.flush()
+                      os.fsync(stream.fileno())
+                  if output.read_bytes() != raw:
+                      raise RuntimeError("Whole control report readback mismatch.")
+                  print(json.dumps({
+                      "status": report["status"],
+                      "cases": report["complete_result"]["cases"] if report["complete_result"] else None,
+                      "report_bytes": len(raw), "report_sha256": hashlib.sha256(raw).hexdigest(),
+                      "actual_native": False, "actual_Torch": False, "qualification_granted": False,
+                  }, sort_keys=True))
+              except BaseException as error:
+                  traceback.print_exception(error)
+                  print(json.dumps(report, indent=2, ensure_ascii=False, default=repr), file=sys.stderr)
+                  if primary is None:
+                      primary = (error, error.__traceback__)
+          if primary is not None:
+              raise primary[0].with_traceback(primary[1])
+          PY
       - name: Execute the complete126 SOURCE and declaration controls
         shell: bash
         run: |

@@ -1,14 +1,20 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
+## Execute the MSE worker and Saved-refusal successor
+
+The worker, complete wire reader and six-process supervisor now join the same3991 public source. Root reviewed complete process custody, both source/native admission passes, per-family report retention and the exact126 schema. The peer confirmed94 finite SOURCE assertions. The status6-only Saved gap is repaired by preserving the actual opcode tuple and complete failure interval, then binding the original three cases to backward57, exact loss/seed/retain=False, same Owner and adjacency after the seed snapshot. Complete beforeimages and seven-edit inverse remain in the source evidence.
+
+Observe the new five-step Python workflow: compile every public source, execute23 exact-function controls on synthetic prevalidated frames, execute complete126 SOURCE and retain all reports. Actual run50837247624 at0e59ca09 already compiled48 preceding sources with zero failures and passed the complete126 SOURCE entry; it does not include the four new worker files or the23 new controls. The earlier run50834311117 compiled36 files successfully. Final contract/image binding, native builds and same-run Torch comparisons remain the next execution gates. Preserve the original135/270/12 and126/252/10 prerequisites, MSE15 native versus21 reference/30 comparisons and separate shared1/two comparisons.
+
 ## Execute the independent126 SOURCE successor
 
-The exact3991 cumsum consumer now preserves all126 cases,252 comparisons and10 processes. Root replayed421 SOURCE checks and the complete973,147-byte return and checked every one of its16 production files. The public source workflow compiles the new test directory and executes its standalone SOURCE entry with all13 unchanged basis files. Observe the real CPython result, close any concrete failures, then join the final exact public binding and installed-image execution.
+The exact3991 cumsum consumer now preserves all126 cases,252 comparisons and10 processes. Root replayed421 SOURCE checks and the complete973,147-byte return and checked every one of its16 production files. The public source workflow compiles the new test directory and executes its standalone SOURCE entry with all13 unchanged basis files. The actual CPython compilation and complete126 SOURCE result passed in run50837247624. Join the final exact public binding and installed-image execution.
 
 ## Execute the corrected public installation and actual CI repairs
 
 The corrected3991 loader, optimizer backend, installer, source profile and pending runtime profile are now included. Root exactly reproduced156 core and197 family SOURCE checks and both whole generator returns. Keep the original135 cases and270 comparisons across12 processes. Preserve MSE `reader_controls.py` and the separately named `training_reader_controls.py` for the original135-family reader.
 
-Execute the isolated CPython3.12 compilation and complete126 SOURCE workflow. Complete the final installed contract, original wire/process custody, six MSE/shared processes and full native/reference workflow. The126 consumer source is now frozen; its final image binding and252 actual comparisons remain required. The independent worker/wire review also requires each Saved refusal to bind to its actual backward57 frame, including loss/seed handles and original status6. Keep the existing numerical populations unchanged.
+Execute the isolated CPython3.12 compilation and complete126 SOURCE workflow. The original wire/process custody and six MSE/shared process source are included. Complete the final installed contract and full native/reference workflow. The126 consumer source is now frozen; its final image binding and252 actual comparisons remain required. Each Saved refusal now binds to its actual backward57 frame, including loss/seed handles and original status6; execute the new23 controls and then the original native cases. Keep the existing numerical populations unchanged.
 
 Actual3963 run50815749527 now passed SOURCE and the complete report-export stage. Activation failed the original64-unit census predicate: the report's imports field is a111-element local list instead of integer5639, while the other three census associations pass. Repair the producer's accumulator and the exact dependent source/native/public pins, preserve the original checker used by immutable3991 ancestry, and execute a fresh pipeline. Keep the failed report unchanged and retain the complete official receipt/activation logs. Native execution was skipped.
 
@@ -22,7 +28,7 @@ The new functional component preserves opcode16 and the original21-case populati
 
 The separate shared-Parameter case uses two functional Linear calls and two AdamW steps. Its collector now preserves completed steps, current observations and the returned optimizer-step state on failure. Root reproduced the corrected source and full two-edit inverse. Connect its two comparisons beside the original 30; keep Module registration and shared-parent Saved mutation as separate requirements.
 
-The same3991 loader, optimizer backend, source/native admission and installer source are present. Complete the final contract, worker/wire and full workflow bindings. Execute the original Owner and compiler/stack gates, pinned reference with full process custody, both cold images and all exact readers. Native execution and installation remain pending.
+The same3991 loader, optimizer backend, source/native admission and installer source are present. Complete the final contract and full workflow bindings around the now-included worker/wire source. Execute the original Owner and compiler/stack gates, pinned reference with full process custody, both cold images and all exact readers. Native execution and installation remain pending.
 
 The existing3963 pipeline50815749527 passed SOURCE job156825167581 and report-export job156844741538, then failed activation job156861483995; native job156872512705 was skipped. The earlier SOURCE evidence remains under `root-public/`; the later complete response and receipt/activation logs are under `ci50815749527_v2/`. Preserve both this census failure and the earlier50799010472 size failure without transferring3963 outcomes to3991.
 

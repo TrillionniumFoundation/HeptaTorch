@@ -30,6 +30,7 @@ def _error(error):
                 type_name=type(error).__qualname__, message=str(error),
                 repr=repr(error), complete_traceback="".join(traceback.format_exception(type(error), error, error.__traceback__)),
                 native_status=getattr(error, "status", None),
+                native_opcodes=list(getattr(error, "opcodes", ())),
                 notes=list(getattr(error, "__notes__", [])))
 
 
@@ -162,14 +163,19 @@ def _single(api, runtime, owned, case):
     else:
         seed = _tensor(runtime, owned, dict(shape=[], words=[case["seed_word"]], requires_grad=False))
         result["seed"] = _observe(runtime, seed)
+        first_frame = runtime._session.frames + 1
         try:
             output.backward(seed)
         except Exception as error:
             result["backward_error"] = _error(error)
+            result["backward_error"]["complete_native_failure_window"] = dict(
+                owner_root=str(runtime._journal), first_frame=first_frame,
+                last_frame=runtime._session.frames)
             result["status"] = (
                 "OBSERVED_SAVED_VERSION_ERROR"
                 if expected == "observe_saved_version_error"
                 and isinstance(error, api.NativeError) and error.status == 6
+                and result["backward_error"]["native_opcodes"] == [57]
                 else "UNEXPECTED_BACKWARD_ERROR")
         else:
             result["status"] = ("MISSING_EXPECTED_SAVED_VERSION_ERROR"
