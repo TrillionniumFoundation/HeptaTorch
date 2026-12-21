@@ -231,7 +231,8 @@ def compose(spec, parent_preparation, output, inputs):
     probe = inputs.bind(HERE / "probe.hepta", spec["probe"])
     joint, parsed_joint, ledger = Q.compose_sources(B, units[-1][1], probe, C)
     Q.check_inverse(joint, ledger, C)
-    C.need(C.identity(joint) == spec["owners_probe"], "whole original Owner/probe qualification source")
+    C.need(C.identity(joint) == {key: spec["owners_probe"][key] for key in ("bytes", "sha256")},
+           "whole original Owner/probe qualification source")
     C.write_bytes(output / "qualification/owners_probe.hepta", joint)
     variant = records[:-1] + [dict(name="owners_probe", path="qualification/owners_probe.hepta",
                                    raw=joint, parsed=parsed_joint)]

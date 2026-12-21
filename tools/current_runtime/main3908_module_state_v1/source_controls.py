@@ -177,9 +177,42 @@ def verify(C, inputs, spec):
              "no data-no-op bypasses shared Version: " + label)
     need(any(row["kind"] == "saved_version" and row["backward_status"] == 6
              for row in fixture["AD_lifetime_cases"]), "original Saved stale-Version status6 required")
+
+    # Evaluate the actual composer's complete predicate on named NON_NATIVE bytes.
+    # Storage metadata retains its Git identity; C.identity returns content fields.
+    composer_raw = inputs.bind(C.HERE / "compose.py", spec["local_inputs"]["compose.py"])
+    composer_tree = ast.parse(composer_raw, filename=str(C.HERE / "compose.py"))
+    predicates = [node for node in ast.walk(composer_tree)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+        and isinstance(node.func.value, ast.Name) and node.func.value.id == "C"
+        and node.func.attr == "need" and len(node.args) == 2
+        and isinstance(node.args[1], ast.Constant)
+        and node.args[1].value == "whole original Owner/probe qualification source"]
+    need(len(predicates) == 1, "one complete production Owner/probe content predicate")
+    predicate = compile(ast.fix_missing_locations(ast.Expression(
+        body=copy.deepcopy(predicates[0].args[0]))),
+        str(C.HERE / "compose.py") + "#NON_NATIVE-content-regression",
+        "eval", dont_inherit=True, optimize=0)
+    sample = b"NON_NATIVE complete Owner/probe identity sentinel\n"
+    content = C.identity(sample)
+    metadata = dict(content, blob_sha="1" * 40)
+    identity_controls = []
+    for label, pin, wanted in (
+        ("valid-full-storage-pin", metadata, True),
+        ("wrong-byte-extent", dict(metadata, bytes=content["bytes"] + 1), False),
+        ("wrong-content-digest", dict(metadata, sha256="0" * 64), False),
+    ):
+        actual = eval(predicate, dict(C=C, joint=sample, spec={"owners_probe": pin}))
+        need(type(actual) is bool and actual is wanted,
+             "actual production content predicate " + label)
+        identity_controls.append(dict(label=label, pin=pin, expected=wanted, actual=actual))
+    need(metadata == dict(content, blob_sha="1" * 40),
+         "content projection preserves the complete original storage pin")
+
     return {"schema": "heptatorch.state-copy60200.CPython-source-controls.v1",
             "status": "PASS_SOURCE_AND_NON_NATIVE_ADAPTER_ONLY",
             "complete_checks": checks, "complete_adapter_controls": controls,
+            "complete_content_identity_controls": identity_controls,
             "complete_adapter_events": adapter_events, "complete_fixture_byte_maps": complete,
             "complete_original_handle_method": original_method,
             "handle_method_source": original_pin,

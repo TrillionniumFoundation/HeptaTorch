@@ -4,6 +4,8 @@ from collections import OrderedDict
 from contextlib import ExitStack
 import copy
 import threading
+import struct
+import tempfile
 import types
 
 
@@ -270,8 +272,119 @@ def verify(C, inputs, spec):
     need(extra.state_dict()["_extra_state"]=={"marker":"before"},"extra state export")
     extra.load_state_dict({"_extra_state":{"marker":"after"}})
     need(extra.extra=="after","extra state load through real subclass callback")
+
+    # Read complete named NON_NATIVE Owner fixtures with the actual saved-frame reader.
+    # No Runtime or Owner process is constructed, and no arithmetic is simulated.
+    reader_pin = spec["production_files"]["tests/public_tensor_module_main3908_v1/readback.py"]
+    reader = inputs.module(C.relative(C.ROOT,
+        "tests/public_tensor_module_main3908_v1/readback.py"), reader_pin,
+        "module_source_saved_owner_reader")
+    wire_name = "heptatorch/_module_sources/tensor_objects/protocol.py"
+    wire = inputs.module(C.PACKAGE / wire_name, spec["installed_package"][wire_name],
+                         "module_source_original_wire")
+    need(any(isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+        and isinstance(node.func.value, ast.Name) and node.func.value.id == "self"
+        and node.func.attr == "_exchange_locked" and len(node.args) == 1
+        and isinstance(node.args[0], ast.List) and not node.args[0].elts
+        for node in ast.walk(current[("__init__", ())])),
+        "actual Runtime constructor contains the original empty Owner bootstrap")
+    empty_request = wire.packet([])
+    empty_response = struct.pack("<8s3Q", b"HTORSP03", 3, 0, 0)
+    positive_request = wire.packet([(41, 17)])
+    positive_response = struct.pack("<8s3Q4Q", b"HTORSP03", 3, 1, 0, 41, 0, 1, 0)
+    refusal_response = struct.pack("<8s3Q", b"HTORSP03", 3, 0, 7)
+    normal = (positive_request, positive_response)
+    bootstrap = (empty_request, empty_response)
+    readback_cases = [
+        ("bootstrap-then-positive", [bootstrap, normal], True, None),
+        ("positive-first-preserved", [normal], True, None),
+        ("positive-refusal-preserved", [(positive_request, refusal_response)], True, None),
+        ("later-empty-refused", [normal, bootstrap], False, None),
+        ("repeated-empty-refused", [bootstrap, bootstrap], False, None),
+        ("bootstrap-extra-request-data", [(struct.pack("<8s3Q", b"HTORCH03", 0, 40, 0)
+            + b"extra123", empty_response)], False, None),
+        ("bootstrap-reserved-word", [(struct.pack("<8s3Q", b"HTORCH03", 0, 32, 1),
+            empty_response)], False, None),
+        ("bootstrap-wrong-magic", [(b"BADMAGIC" + empty_request[8:], empty_response)], False, None),
+        ("bootstrap-refusal-response", [(empty_request, refusal_response)], False, None),
+        ("bootstrap-extra-response-record", [(empty_request, positive_response)], False, None),
+        ("bootstrap-response-trailing-data", [(empty_request, empty_response + b"x")], False, None),
+        ("bootstrap-response-version", [(empty_request,
+            struct.pack("<8s3Q", b"HTORSP03", 4, 0, 0))], False, None),
+        ("bootstrap-event-mismatch", [bootstrap, normal], False, "event"),
+        ("bootstrap-transport-mismatch", [bootstrap, normal], False, "transport"),
+    ]
+    bootstrap_controls = []
+    for label, pairs, accepted, corruption in readback_cases:
+        with tempfile.TemporaryDirectory(prefix="heptatorch-module-NON_NATIVE-") as temporary:
+            fixture_root = C.Path(temporary).resolve(strict=True)
+            expected_native = C.identity(b"NON_NATIVE image marker")
+            expected_source = C.identity(b"NON_NATIVE source marker")
+            event_log = b"NON_NATIVE fixture event history\n"
+            event_rows, transport_rows = [], []
+            for index, (request, response) in enumerate(pairs):
+                count = struct.unpack_from("<Q", request, 8)[0]
+                response_count, status = struct.unpack_from("<2Q", response, 16)
+                opcodes = [struct.unpack_from("<Q", request, 32 + 64 * i)[0]
+                           for i in range(count)]
+                event_rows.append(dict(opcodes=opcodes, ordinal=index, native_frame=index + 1,
+                    response=C.identity(response), native_status=status,
+                    response_records=response_count, status="NATIVE_REFUSAL" if status else "SUCCESS"))
+                transport_rows.append(dict(frame=index + 1, pid=7,
+                    response_bytes=len(response), stdin_open=True))
+            if corruption == "event":
+                event_rows[0]["opcodes"] = [41]
+            if corruption == "transport":
+                transport_rows[0]["response_bytes"] += 1
+            saved = dict(identity=C.identity(event_log), started=len(pairs), finished=len(pairs),
+                         complete_request_events=event_rows)
+            closed_status = "CLOSED_ORIGINAL_NATIVE_EOF_AND_EXIT_ZERO"
+            native = dict(status=closed_status, complete_request_events=event_rows,
+                native_exit_code=0, closed=True, broken_transport=False, errors=[],
+                native=expected_native, source=expected_source, native_frames=len(pairs))
+            transport = dict(exit_code=0, executable_sha256=expected_native["sha256"],
+                responses_before_stdin_eof=True, frames=len(pairs), rows=transport_rows, pid=7)
+            request_stream = b"".join(struct.pack("<8sQ", b"HTOWNR01", len(a)) + a for a,b in pairs)
+            response_stream = b"".join(struct.pack("<8sQ", b"HTOWNS01", len(b)) + b for a,b in pairs)
+            fixture_files = {
+                "runtime.json": C.encode(native),
+                "runtime-state.json": C.encode(dict(status=closed_status)),
+                "session/transport.json": C.encode(transport),
+                "request-events-readback.json": C.encode(saved),
+                "request-events.jsonl": event_log,
+                "session/requests.frames.bin": request_stream,
+                "session/responses.frames.bin": response_stream,
+            }
+            class NamedNonNativeInputs:
+                def read(self, path, expected=None):
+                    raw = fixture_files[C.Path(path).relative_to(fixture_root).as_posix()]
+                    if expected is not None:
+                        C.need(C.identity(raw) == {key: expected[key] for key in ("bytes","sha256")},
+                               "complete NON_NATIVE fixture input")
+                    return raw
+            journal = types.SimpleNamespace(read_event_log=lambda *args, **kwargs:saved)
+            caught = None
+            result = None
+            try:
+                result = reader.read_owner(C, NamedNonNativeInputs(), journal, wire,
+                    fixture_root, expected_native, expected_source)
+            except BaseException as error:
+                caught = error
+            need((caught is None and len(result["rows"]) == len(pairs)) if accepted
+                 else type(caught) is ValueError,
+                 "complete original frame reader " + label)
+            bootstrap_controls.append(dict(name=label, expected_acceptance=accepted,
+                observed_acceptance=caught is None, corruption=corruption,
+                complete_requests=[a.hex() for a,b in pairs],
+                complete_responses=[b.hex() for a,b in pairs],
+                request_stream=C.identity(request_stream), response_stream=C.identity(response_stream),
+                error_type=None if caught is None else type(caught).__name__,
+                error_message=None if caught is None else str(caught),
+                actual_native=False))
+
     return dict(schema="heptatorch.module-state.public-source-controls.v1",
         status="PASS_FINITE_CPYTHON_SOURCE_CONTROLS_ONLY",checks=checks,scenarios=scenarios,
+        complete_bootstrap_readback_controls=bootstrap_controls,
         current_direct_methods=len(current)+len(tensor)+len(native_errors),original_direct_methods=83,
         original_Tensor_Runtime_methods=82,original_NativeError_methods=1,
         original_Owner_methods_retained=list(preserved),native_executed=False,Torch_executed=False,

@@ -41,7 +41,9 @@ def read_owner(C,inputs,J,W,root,expected_native,expected_source):
             requests,responses,events["complete_request_events"],transport["rows"])):
         magic,count,size,reserved=struct.unpack_from("<8s3Q",request)
         C.need(magic==b"HTORCH03" and size==len(request) and reserved==0
-            and 0<count<=16383 and 32+64*count<=size,"complete v3 request and records")
+            and (0<count<=16383 or index==0 and count==0 and size==32
+                and response==struct.pack("<8s3Q",b"HTORSP03",3,0,0))
+            and 32+64*count<=size,"complete v3 request, exact initial empty bootstrap or positive records")
         commands=[struct.unpack_from("<8Q",request,32+64*i) for i in range(count)]
         status,records=W.parse(response)
         C.need([words[0] for words in commands]==event["opcodes"]
