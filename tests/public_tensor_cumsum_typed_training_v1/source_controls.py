@@ -86,14 +86,14 @@ def run(C,P,T,I,Q,plan,pending):
     passed("pending-is-one-metadata-read-only",len(reads.reads)==1)
     # Fake bytes only: exercise the actual package-template selector after same-run activation.
     template_raw=C.encode(dict(native_execution_enabled=False,actual_source_qualification=None,
-                              source_publication_commit=None,unchanged="NON_NATIVE complete template"))
+                              status="SOURCE_TEMPLATE_OWN3963_IMAGE_REQUIRED",unchanged="NON_NATIVE complete template"))
     native_pin=dict(path="native/contract.json",blob_sha="a"*40,**C.identity(template_raw))
     template_pin=dict(native_pin,path="package/heptatorch/profiles/training-native-source-contract.json")
     public=dict(native_contract=native_pin,native_template=template_pin)
     binding=dict(native_contract=native_pin)
     active=C.decode(template_raw)
     active.update(native_execution_enabled=True,actual_source_qualification={"NON_NATIVE":True},
-                  source_publication_commit="b"*40)
+                  status="AUTOMATIC_SAME_RUN_SOURCE_ADMITTED_NEW_IMAGE_REQUIRED")
     active_raw=C.encode(active);template_reads=[]
     def package_read(pin):
         template_reads.append(copy.deepcopy(pin))
@@ -103,7 +103,7 @@ def run(C,P,T,I,Q,plan,pending):
     passed("active-contract-differs-with-three-fields",
         active_raw!=template_raw
         and {key for key in active if active[key]!=C.decode(template_raw)[key]}
-            =={"native_execution_enabled","actual_source_qualification","source_publication_commit"})
+            =={"native_execution_enabled","actual_source_qualification","status"})
     passed("actual-template-selector-does-not-read-active-path",
         selected==template_raw and template_reads==[template_pin])
     wrong=copy.deepcopy(public);wrong["native_contract"]["sha256"]="0"*64
@@ -153,7 +153,220 @@ def run(C,P,T,I,Q,plan,pending):
     reject("missing-complete-stored-slot",lambda:Q.unpack(FakeC,broken,Memory,root))
     broken=copy.deepcopy(packed);broken["cases"][0]["complete_saved_JSON_slot"]=True
     reject("bool-storage-slot-is-not-index",lambda:Q.unpack(FakeC,broken,Memory,root))
+    checks.extend(installation_controls(C,I))
     return dict(schema="heptatorch.cumsum-typed.CPython-SOURCE-controls.v1",
         status="PASS_FINITE_NON_NATIVE_CONTROLS",checks=checks,assertions=len(checks),
         actual_native_executed=False,actual_Torch_executed=False,
         fabricated_actual_receipts=False)
+
+
+def installation_controls(C,image):
+    """Exercise actual installation helpers and recheck with explicit fake byte storage."""
+    import json
+    checks=[]
+    def passed(name,condition):
+        C.need(condition,name)
+        checks.append(dict(name=name,passed=True,domain="NON_NATIVE",scope="installed-active-contract"))
+    def reject(name,operation):
+        try:
+            operation()
+        except (ValueError,TypeError,KeyError):
+            checks.append(dict(name=name,passed=True,domain="NON_NATIVE",
+                               scope="installed-active-contract",rejected=True))
+        else:
+            raise ValueError("installed/active SOURCE rejection did not occur: "+name)
+    def native_bytes(value):
+        return (json.dumps(value,indent=2,ensure_ascii=False,allow_nan=False)+"\n").encode("utf-8")
+    def fixture():
+        package=Path("/NON_NATIVE/package");repo=Path("/NON_NATIVE/repository")
+        candidate=C.identity(b"NON_NATIVE source composition")
+        native=C.identity(b"NON_NATIVE image bytes")
+        source=dict(schema="heptatorch.public.training3963.source-spec.v1",
+            profile="main3908-unified-f64-cumsum-native-v1",source=candidate,
+            native_image=None,old_image_qualification_transferred=False)
+        source_raw=C.encode(source)
+        pending=dict(schema="heptatorch.public.training3963.runtime-profile.v1",
+            profile=source["profile"],spec=C.identity(source_raw),activation=None,native=None)
+        pending_raw=C.encode(pending)
+        template=dict(schema="NON_NATIVE source template",status="SOURCE_TEMPLATE_OWN3963_IMAGE_REQUIRED",
+            native_execution_enabled=False,actual_source_qualification=None,
+            candidate_source=candidate,strict_external_call_limit=32768,all_other_fields=[1,2,3])
+        template_raw=native_bytes(template)
+        active=dict(template,native_execution_enabled=True,
+            actual_source_qualification={"NON_NATIVE_only":"complete synthetic qualification"},
+            status="AUTOMATIC_SAME_RUN_SOURCE_ADMITTED_NEW_IMAGE_REQUIRED")
+        active_raw=native_bytes(active);active_identity=C.identity(active_raw)
+        proof=dict(schema="heptatorch.training-unified.public-native-admission.v1",
+            status="PASS_COMPLETE_NEW_LOWLEVEL_IMAGE_ONLY",source=candidate,native=native,
+            complete_gate_report=C.identity(b"NON_NATIVE complete gate"),
+            Module_application_qualified=False,Optimizer_application_qualified=False,
+            Training_application_qualified=False,old_image_qualification_transferred=False)
+        proof_identity=C.identity(C.encode(proof))
+        installed_profile=dict(pending)
+        installed_profile["activation"]=dict(schema="heptatorch.public.training3963.activation.v1",
+            status="ADMITTED_UNIFIED3963_LOWLEVEL_TRAINING_UNEXECUTED",source=candidate,
+            native_contract=active_identity,complete_gate_report=proof["complete_gate_report"],
+            complete_admission=proof_identity,old_image_qualification_transferred=False,
+            Module_application_qualified=False,Optimizer_application_qualified=False)
+        installed_profile["native"]=native
+        installed_raw=C.encode(installed_profile)
+        source_files={image.DYNAMIC_PROFILE:pending_raw,image.SOURCE_SPEC:source_raw,
+            "heptatorch/profiles/training-native-source-contract.json":template_raw}
+        for index in range(20):
+            source_files["heptatorch/NON_NATIVE_static_%02d.py"%index]=(
+                "NON_NATIVE immutable source %d\n"%index).encode()
+        pins={name:dict(path="source/"+name,blob_sha="a"*40,**C.identity(raw))
+              for name,raw in source_files.items()}
+        public=dict(installed_package=pins,runtime_source_profile=source["profile"])
+        memory={};reads=[];source_reads=[]
+        def put(path,raw):
+            fact=dict(path=str(path),identity=C.identity(raw),
+                physical={key:(len(raw) if key=="st_size" else 17) for key in C.FIELDS})
+            memory[str(path)]=[raw,fact]
+            return copy.deepcopy(fact)
+        installed={}
+        for name,raw in source_files.items():
+            installed[name]=put(package/name,installed_raw if name==image.DYNAMIC_PROFILE else raw)
+            put(repo/pins[name]["path"],raw)
+        working=repo/"native/contract.json";put(working,active_raw)
+        installation=dict(status="PASS_TRAINING_UNIFIED_INSTALLATION_NEW_IMAGE_ADMITTED_UNEXECUTED",
+            package_root=str(package),native_gate="/NON_NATIVE/gate",native=native,
+            source_pending_runtime_profile=pending_raw.decode("utf-8"),
+            complete_installed_runtime_profile=installed_raw.decode("utf-8"),
+            complete_native_admission=proof_identity,complete_native_admission_report=proof,
+            installed_files=installed)
+        def fake_whole(path,expected=None):
+            raw,saved=memory[str(path)]
+            fact=copy.deepcopy(saved);fact["identity"]=C.identity(raw)
+            C.need(expected is None or fact["identity"]==
+                   {key:expected[key] for key in ("bytes","sha256")},"NON_NATIVE exact file identity")
+            return raw,fact
+        class FakeC:
+            need=staticmethod(C.need);encode=staticmethod(C.encode);decode=staticmethod(C.decode)
+            identity=staticmethod(C.identity);whole=staticmethod(fake_whole)
+            relative=staticmethod(lambda root,name:Path(root)/name)
+        class Inputs:
+            def read(self,path,expected=None):
+                reads.append(dict(path=str(path),expected=copy.deepcopy(expected)))
+                return fake_whole(path,expected)[0]
+        inputs=Inputs()
+        def read_source(pin):
+            source_reads.append(copy.deepcopy(pin))
+            C.need(pin in pins.values(),"NON_NATIVE declared complete source pin only")
+            return inputs.read(repo/pin["path"],pin)
+        class Admission:
+            def __init__(self):self.calls=[]
+            def admit(self,gate,repository,expected,actual_source,*,template_contract):
+                self.calls.append(dict(gate=str(gate),repository=str(repository),expected=copy.deepcopy(expected)))
+                C.need(Path(gate)==Path(installation["native_gate"]) and repository==repo
+                    and expected==active_identity and actual_source==candidate
+                    and template_contract==template_raw,
+                    "NON_NATIVE call must use active identity and immutable template separately")
+                return copy.deepcopy(proof)
+        return dict(C=FakeC,inputs=inputs,public=public,installation=installation,candidate=candidate,
+            package=package,repo=repo,read_source=read_source,reads=reads,source_reads=source_reads,
+            memory=memory,working=working,template_raw=template_raw,active_raw=active_raw,
+            active_identity=active_identity,proof=proof,admit=Admission())
+    def profile(f):
+        return image.read_installed_profile(f["C"],f["read_source"],f["public"],
+                                            f["installation"],f["candidate"])
+    def active(f,expected=None,raw=None):
+        return image.read_active_native(f["C"],
+            lambda wanted:(f["inputs"].read(f["working"],wanted) if raw is None else raw),
+            f["active_identity"] if expected is None else expected,f["template_raw"])
+    def files(f,p=None):
+        image.read_installed_files(f["C"],f["inputs"],f["package"],f["public"],
+                                   f["installation"],profile(f) if p is None else p)
+    def image_value(f):
+        p=profile(f)
+        return dict(installation=f["installation"],public=f["public"],installed_package=f["package"],
+            binding={"native_contract":{"path":"native/contract.json"}},admit=f["admit"],
+            native_contract_raw=f["template_raw"],template=f["template_raw"],proof=f["proof"],
+            candidate_source=f["candidate"],installed_profile=p,
+            active_native_contract_identity=f["active_identity"],active_native_contract_raw=f["active_raw"])
+    f=fixture();p=profile(f);files(f,p)
+    passed("real-helper-exact-two-field-profile-and-all23-files",
+        p["raw"].decode()==f["installation"]["complete_installed_runtime_profile"]
+        and p["identity"]!=C.identity(p["pending_raw"])
+        and p["native_contract"]==f["active_identity"]
+        and len([row for row in f["reads"] if row["path"].startswith(str(f["package"])+"/")])==23)
+    passed("real-helper-actual-three-field-native-inverse",active(f)==f["active_raw"]
+        and f["active_identity"]!=C.identity(f["template_raw"]))
+    proof=image.recheck(f["C"],{"inputs":f["inputs"],"producer":f["repo"]},image_value(f))
+    passed("real-recheck-active-identity-and-disabled-template-remain-distinct",
+        proof==f["proof"] and len(f["admit"].calls)==1
+        and f["admit"].calls[0]["expected"]==f["active_identity"])
+    static=[name for name in f["public"]["installed_package"] if name!=image.DYNAMIC_PROFILE]
+    passed("exact22-static-one-dynamic-census",len(static)==22)
+    for name in static:
+        f=fixture();f["memory"][str(f["package"]/name)][0]+=b"\n"
+        reject("static-source-mutation:"+name,lambda f=f:files(f))
+    for field in C.FIELDS:
+        f=fixture();f["memory"][str(f["package"]/image.DYNAMIC_PROFILE)][1]["physical"][field]+=1
+        reject("dynamic-profile-physical-field:"+field,lambda f=f:files(f))
+    f=fixture();f["memory"][str(f["package"]/image.DYNAMIC_PROFILE)][0]+=b" "
+    reject("dynamic-profile-byte-change",lambda:files(f))
+    f=fixture();f["installation"]["source_pending_runtime_profile"]+=" "
+    reject("source-pending-profile-literal-mismatch",lambda:profile(f))
+    for label,change in (
+        ("profile-extra-field",lambda v:v.update(unplanned=True)),
+        ("profile-schema",lambda v:v.update(schema="OTHER")),
+        ("profile-spec",lambda v:v["spec"].update(sha256="0"*64)),
+        ("profile-native",lambda v:v["native"].update(sha256="0"*64)),
+        ("activation-source",lambda v:v["activation"]["source"].update(sha256="0"*64)),
+        ("activation-report",lambda v:v["activation"]["complete_gate_report"].update(sha256="0"*64)),
+        ("activation-admission",lambda v:v["activation"]["complete_admission"].update(sha256="0"*64)),
+        ("activation-extra-field",lambda v:v["activation"].update(unplanned=True)),
+        ("activation-training-qualification",lambda v:v["activation"].update(Module_application_qualified=True)),
+    ):
+        f=fixture();value=C.decode(f["installation"]["complete_installed_runtime_profile"])
+        change(value);f["installation"]["complete_installed_runtime_profile"]=C.encode(value).decode()
+        reject(label,lambda f=f:profile(f))
+    f=fixture();f["installation"]["complete_native_admission"]["sha256"]="0"*64
+    reject("whole-admission-identity",lambda:profile(f))
+    f=fixture();f["installation"]["complete_native_admission_report"]["Training_application_qualified"]=True
+    reject("no-training-qualification-by-installation",lambda:profile(f))
+    f=fixture();f["public"]["installed_package"]["extra.py"]=dict(
+        path="extra.py",blob_sha="b"*40,bytes=1,sha256="0"*64)
+    reject("no-second-installed-exception",lambda:profile(f))
+    f=fixture();del f["installation"]["installed_files"]["heptatorch/NON_NATIVE_static_00.py"]
+    reject("missing-static-installed-file",lambda:files(f))
+    f=fixture();value=C.decode(f["installation"]["complete_installed_runtime_profile"])
+    value["activation"]["native_contract"]=C.identity(f["template_raw"])
+    f["installation"]["complete_installed_runtime_profile"]=C.encode(value).decode()
+    p=profile(f)
+    reject("profile-cannot-send-template-identity-to-active-read",
+           lambda:active(f,expected=p["native_contract"]))
+    for label,change in (
+        ("active-fourth-field",lambda v:v.update(all_other_fields=[1,2,4])),
+        ("active-relaxed-limit",lambda v:v.update(strict_external_call_limit=32769)),
+        ("active-new-key",lambda v:v.update(unplanned=True)),
+        ("active-source-change",lambda v:v["candidate_source"].update(sha256="0"*64)),
+        ("active-status-change",lambda v:v.update(status="OTHER")),
+        ("active-source-qualification-missing",lambda v:v.update(actual_source_qualification=None)),
+        ("active-disabled",lambda v:v.update(native_execution_enabled=False)),
+        ("active-boolean-coercion",lambda v:v.update(native_execution_enabled=1)),
+    ):
+        f=fixture();value=C.decode(f["active_raw"]);change(value);raw=native_bytes(value)
+        reject(label,lambda f=f,raw=raw:active(f,expected=C.identity(raw),raw=raw))
+    f=fixture()
+    reject("native-expectation-is-exact-pair",lambda:active(f,expected=dict(f["active_identity"],blob_sha="a"*40)))
+    reject("native-expectation-not-bool",lambda:active(f,expected=dict(f["active_identity"],bytes=True)))
+    reject("native-expectation-hash",lambda:active(f,expected=dict(f["active_identity"],sha256="BAD")))
+    reject("active-read-rejects-disabled-template-bytes",
+           lambda:active(f,expected=C.identity(f["template_raw"]),raw=f["template_raw"]))
+    value=C.decode(f["active_raw"]);raw=native_bytes(dict(reversed(list(value.items()))))
+    reject("native-complete-serialized-inverse-order",lambda:active(f,expected=C.identity(raw),raw=raw))
+    f=fixture();image_before=image_value(f);f["memory"][str(f["working"])][0]+=b" "
+    reject("real-recheck-changed-active-contract",lambda:image.recheck(
+        f["C"],{"inputs":f["inputs"],"producer":f["repo"]},image_before))
+    passed("changed-active-contract-refuses-before-admission",f["admit"].calls==[])
+    f=fixture();image_before=image_value(f)
+    f["memory"][str(f["package"]/image.DYNAMIC_PROFILE)][0]+=b" "
+    reject("real-recheck-changed-installed-profile",lambda:image.recheck(
+        f["C"],{"inputs":f["inputs"],"producer":f["repo"]},image_before))
+    f=fixture();image_before=image_value(f)
+    f["memory"][str(f["package"]/"heptatorch/NON_NATIVE_static_00.py")][0]+=b" "
+    reject("real-recheck-changed-static-file",lambda:image.recheck(
+        f["C"],{"inputs":f["inputs"],"producer":f["repo"]},image_before))
+    return checks

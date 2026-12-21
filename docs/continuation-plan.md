@@ -18,12 +18,20 @@ Root independently replayed the corrected component: 1,105 SOURCE checks, 831 ch
 
 All twenty-five consumer files are implemented under the current source namespace and `tools/current_runtime/main3908_unified_f64_cumsum_native_v1/`. Root independently reproduced 2,397 SOURCE checks, 2,633 input-set checks and 525 replay checks; all eight complete generated results and the full outer result matched. The final input sets contain 247 current SOURCE paths, 164 unchanged-parent paths, eighteen consumer SOURCE paths and 280 checkout paths. The inherited 3,988-definition refusal is repaired only in the new 3,991-definition helper. The current descriptor control now mutates the strict reconstruction descriptor; all eight original parent controls remain unchanged. The 3963-to-3960-to-3940 inverse, full ABI/SSA/Owner checks and all compiler, image and stack bounds remain mandatory.
 
-The templates remain disabled until actual complete SOURCE reports and their same-run provenance pass. The remaining public installed-image gate repairs concern the single dynamic Runtime profile and the actual three-field-activated native contract; all other installed sources and complete inverse checks must remain exact.
+The templates remain disabled until actual complete SOURCE reports and their same-run provenance pass. The public installed-image gate now verifies the one two-field dynamic Runtime profile, all 22 static installed sources, and the actual three-field-activated native contract with complete template recovery. Both load and recheck use the actual active native identity with the original complete admission.
+
+### Published public3963 package and same-run workflow
+
+The final 68 public production files, tests and automatic workflow are `tools/public_tensor_training_f64_cumsum_main3908_v1/`, `tests/public_tensor_training_f64_cumsum_main3908_v1/` and `.github/workflows/hia-public-training3963-native.yml`. The four installed-state gate corrections are published in the same increment so that the workflow's dependency pins resolve together.
+
+Root independently reproduced all 333 SOURCE derivation checks and 315 replay checks. All 68 afterimages, both complete inverse artifacts, the complete 136,657-byte original result and 113,609-byte final receipt matched. Root also independently reproduced the installed-state repair's 461 assertions, which include 66 explicit NON_NATIVE JavaScript model outcomes. Complete current evidence, the whole author-body admissions and the prior publication proof are retained under `reports/unified3963_public_root105/`.
+
+The workflow preserves the original 42 native steps and 32 complete dtype/Tensor step bodies; the new 43rd step runs the distinct 126-case/252-comparison gate after the complete 135-case/270-comparison public gate. Original compiler, strict relocation, image, stack, process and numerical constraints remain unchanged. Generated CPython controls, cold native images and same-head Torch results are still pending actual execution.
 
 ### Immediate remaining implementation and execution gates
 
 1. Execute the published complete 3963 SOURCE/native consumers in CPython 3.12, including strict unit reconstruction, both 3963-to-3960 and 3960-to-3940 inverses, all existing compiler/ELF/stack/Owner/process gates and the separate complete current/parent descriptor-refusal controls.
-2. Finish the public Runtime and installed package binding to the exact new native contract. Keep the original 135 public training cases and 270 comparisons, then connect the published distinct 126-case typed-cumsum gate and its 252 comparisons.
+2. Execute the complete installed public Runtime and package against the exact new native image, including the 24 Runtime controls and 66 installed-state controls. Require the original 135 public training cases and 270 comparisons, followed by the separate 126-case typed-cumsum gate and 252 comparisons.
 3. Execute complete CPython SOURCE and consumer checks, two cold native images, Owner and process controls, and all required same-head Torch comparisons. Admit only successful complete receipts from the exact run, attempt and head.
 4. Continue the unimplemented PyTorch operator, derivative, subsystem, backend and training coverage. Runtime function population and SOURCE checks do not replace the formal acceptance ledger: 0/2,590 native operators, 0/688 derivatives, 0/17 subsystems and 800 canonical schemas.
 

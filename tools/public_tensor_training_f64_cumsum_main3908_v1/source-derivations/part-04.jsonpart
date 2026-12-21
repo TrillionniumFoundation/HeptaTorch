@@ -1,0 +1,549 @@
+_(self, *unused):\n            return False\n\n    class Value:\n        def __init__(self, handle, cleanup_error=None):\n            self._handle, self.cleanup_error = handle, cleanup_error\n            self.closed, self._cumsum_grad = False, False\n        def close(self):\n            self.closed = True\n            if self.cleanup_error is not None:\n                raise self.cleanup_error\n\n    class Runtime:\n        _cumsum = scope[\"_cumsum\"]\n        _record_postcondition_failure = scope[\"_record_postcondition_failure\"]\n        _postcondition = scope[\"_postcondition\"]\n        def __init__(self, before, reply, source_after=None,\n                     native_error=None, cleanup_error=None):\n            self._lock, self._session = Lock(), types.SimpleNamespace(frames=0)\n            self._broken, self._errors = False, []\n            self.input, self.output = Value(11), Value(12, cleanup_error)\n            self.before, self.reply = before, reply\n            self.source_after = before if source_after is None else source_after\n            self.native_error = native_error\n            self.calls, self.saved, self.queries = [], [], []\n            self.input_queries, self.adoptions, self.checks = 0, 0, 0\n        def _check_open(self):\n            self.checks += 1\n            need(not self._broken, \"fake Owner starts usable\")\n        def _drain_locked(self):\n            pass\n        def _require_tensor(self, value):\n            need(value is self.input, \"exact source belongs to the same fake Owner\")\n        def _metadata_locked(self, value):\n            self.queries.append(value._handle)\n            if value is self.input:\n                self.input_queries += 1\n                return copy.deepcopy(self.before if self.input_queries == 1 else self.source_after)\n            need(value is self.output, \"only the fake adopted result is queried\")\n            return copy.deepcopy(self.reply)\n        def _exchange_locked(self, commands):\n            self.calls.append(commands)\n            self._session.frames += 1\n            if self.native_error is not None:\n                raise self.native_error\n            return [dict(value=12, payload=b\"\")]\n        def _adopt_locked(self, record):\n            need(record == dict(value=12, payload=b\"\"), \"exact fake result record\")\n            self.adoptions += 1\n            return self.output\n        def _save_failure(self, status, error):\n            self.saved.append((status, error))\n\n    def fact(code=4, shape=(2,), strides=(1,), numel=2, tracked=1):\n        return dict(dtype_code=code, dtype_width={0:4, 2:8, 4:8}[code],\n            shape=shape, strides=strides, numel=numel, requires_grad=tracked,\n            storage=101, version_handle=201, version=3, storage_offset=0,\n            storage_numel=numel, incarnation=7, is_leaf=True,\n            native_query=\"complete-source-query\", native_dtype_query=\"complete-source-dtype\")\n\n    def model(name, *, before=None, change=None, source_change=None,\n              dim=0, host_type=None, native_error=None, cleanup_error=None):\n        before = fact() if before is None else before\n        reply = dict(before, storage=102, version_handle=202, version=0,\n                     incarnation=8, is_leaf=not bool(before[\"requires_grad\"]))\n        if change:\n            reply.update(change)\n        source_after = None if source_change is None else dict(before, **source_change)\n        runtime = Runtime(before, reply, source_after, native_error, cleanup_error)\n        result, caught = None, None\n        try:\n            result = runtime._cumsum(runtime.input, dim)\n        except BaseException as error:\n            caught = error\n        if host_type is not None:\n            need(type(caught) is host_type and runtime.calls == [] and runtime.queries == []\n                 and runtime.checks == 0 and runtime.adoptions == 0,\n                 name + \": original host refusal precedes all fake Owner work\")\n        elif native_error is not None:\n            need(caught is native_error and runtime.adoptions == 0\n                 and not runtime.output.closed and runtime.saved == [],\n                 name + \": exact original native exception is propagated\")\n        elif change is not None or source_change is not None:\n            need(type(caught) is RuntimeError and runtime._broken\n                 and len(runtime._errors) == 1\n                 and runtime._errors[0][\"postcondition_failed\"] is True\n                 and runtime._errors[0][\"rollback_claimed\"] is False\n                 and runtime._errors[0][\"native_frame\"] == 1\n                 and runtime.saved == [(\"FAIL_NATIVE_REPLY_OR_COMMIT_POSTCONDITION\", caught)]\n                 and runtime.output.closed,\n                 name + \": exact production poison/retention and result cleanup\")\n            if cleanup_error is not None:\n                need(len(caught.__notes__) == 1\n                     and str(cleanup_error) in caught.__notes__[0],\n                     name + \": cleanup failure is separate from original postcondition error\")\n        else:\n            need(caught is None and result is runtime.output\n                 and result._cumsum_grad is bool(before[\"requires_grad\"])\n                 and not runtime._broken and not runtime.output.closed\n                 and runtime._errors == [] and runtime.saved == [],\n                 name + \": exact successful wrapper with tracked provenance\")\n        if host_type is None:\n            need(runtime.calls == [[(193, 1, 1, 11, dim, 0, 0, 0)]],\n                 name + \": complete original opcode193 command is unchanged\")\n            if native_error is None:\n                need(runtime.queries == [11, 12, 11],\n                     name + \": full source before, full result, full source after\")\n        rows.append(dict(name=name, status=\"PASS_EXPLICIT_NON_NATIVE_MODEL\",\n            before=before, reply=reply, source_after=source_after, dim=dim,\n            complete_fake_commands=runtime.calls, complete_fake_queries=runtime.queries,\n            broken=runtime._broken, output_closed=runtime.output.closed,\n            complete_postcondition_records=runtime._errors,\n            error=None if caught is None else dict(type=type(caught).__name__,\n                message=str(caught), notes=list(getattr(caught, \"__notes__\", ())))))\n    model(\"F32-tracked\", before=fact(code=0))\n    model(\"F64-tracked\")\n    model(\"F64-untracked\", before=fact(tracked=0), dim=-1)\n    model(\"F64-scalar\", before=fact(shape=(), strides=(), numel=1))\n    model(\"F64-empty\", before=fact(shape=(2,0), strides=(1,1), numel=0), dim=-1)\n    model(\"F64-singleton-axis\", before=fact(shape=(2,1), strides=(1,1)), dim=1)\n    for name, change in (\n        (\"wrong-floating-dtype\", {\"dtype_code\":0, \"dtype_width\":4}),\n        (\"wrong-floating-width\", {\"dtype_width\":4}),\n        (\"nonzero-new-Version\", {\"version\":1}),\n        (\"changed-shape\", {\"shape\":(1,2)}),\n        (\"changed-count\", {\"numel\":1}),\n        (\"changed-gradient-flag\", {\"requires_grad\":0}),\n        (\"Storage-alias\", {\"storage\":101}),\n        (\"Version-alias\", {\"version_handle\":201}),\n        (\"nonzero-output-offset\", {\"storage_offset\":1}),\n        (\"incomplete-output-storage\", {\"storage_numel\":1})):\n        model(name, change=change)\n    model(\"source-Version-changed\", source_change={\"version\":4})\n    model(\"source-incarnation-changed\", source_change={\"incarnation\":8})\n    model(\"primary-and-cleanup-failure\", change={\"dtype_width\":4},\n          cleanup_error=LookupError(\"explicit fake cleanup failure\"))\n    model(\"native-original-refusal\", native_error=RuntimeError(\"explicit native refusal double\"))\n    for name, dim, kind in ((\"bool-axis\", True, TypeError),\n                            (\"string-axis\", \"0\", TypeError),\n                            (\"positive-axis-overflow\", 1 << 63, OverflowError),\n                            (\"negative-axis-overflow\", -(1 << 63)-1, OverflowError)):\n        model(name, dim=dim, host_type=kind)\n    return dict(schema=\"heptatorch.training-f64-cumsum.runtime-source-controls.v1\",\n        status=\"PASS_COMPLETE_EXPLICIT_NON_NATIVE_RUNTIME_CONTROLS\",\n        complete_cases=rows, cases=len(rows), complete_methods=list(names),\n        actual_CPython_SOURCE=True, actual_native=False, actual_Torch=False,\n        actual_process_started=False, actual_tensor_math=False, qualification_granted=False)\n",
+          "label": "complete new SOURCE program"
+        }
+      ]
+    }
+  ],
+  "unchanged_complete_files": [
+    {
+      "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/_optimizer/options.py",
+      "original_path": "tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/options.py",
+      "whole_before_and_after": {
+        "blob_sha": "469d7d52480fe6e1d917bfcc468ac1fc7d6d5a47",
+        "bytes": 4303,
+        "sha256": "c0cb92ba9e200ac216c013126b624593190e18ec9a1fb276378462628001266b"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/_optimizer/state.py",
+      "original_path": "tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/state.py",
+      "whole_before_and_after": {
+        "blob_sha": "772ed4d3306a7067b9167ca7394751292650b62f",
+        "bytes": 4393,
+        "sha256": "97fe65c120ad5c3317ba6a6efc27eaa945c715ae3b1bc042579fbe6ef6cde0ab"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/_optimizer/protocol.py",
+      "original_path": "tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/protocol.py",
+      "whole_before_and_after": {
+        "blob_sha": "0ddb078bf9316d363c556f2eb689b90da12670de",
+        "bytes": 2947,
+        "sha256": "a6bcff637ddc1217533e1ae86f7a32582580920ca794479359d787c5077053cc"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/_optimizer/sgd.py",
+      "original_path": "tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/sgd.py",
+      "whole_before_and_after": {
+        "blob_sha": "630703d410d1f5d09a5b957d9ef5e90503baef16",
+        "bytes": 2773,
+        "sha256": "5e391fd723c83cc6c2a037a3306c9511a78f33ce03a34d31fcee204b49c795f5"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/_optimizer/stateio.py",
+      "original_path": "tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/stateio.py",
+      "whole_before_and_after": {
+        "blob_sha": "de13eded503f934fe75d025a1ae29b937e5123e3",
+        "bytes": 14864,
+        "sha256": "215afe7fb526230d8dd36bdfcec2cf30d091f96209798e2ed9454d28b1ce75ad"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/_optimizer/loading.py",
+      "original_path": "tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/loading.py",
+      "whole_before_and_after": {
+        "blob_sha": "b54fd8458e8f0d3a44c62e0320fe240b2cd800cb",
+        "bytes": 10623,
+        "sha256": "3504663c4f900e062123e60a083377c90019a7e5c77d3810bdff66de6736716b"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/_optimizer/owned.py",
+      "original_path": "tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/owned.py",
+      "whole_before_and_after": {
+        "blob_sha": "043b1a61fac7ec7270c6e53a8665132908a7efc6",
+        "bytes": 16157,
+        "sha256": "f89b8dc789f8c52bc7b677c7cc46c7f6b996cbb6b92406c69bd97669144796e3"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/_optimizer/adamw.py",
+      "original_path": "tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/adamw.py",
+      "whole_before_and_after": {
+        "blob_sha": "cdaf49de6a5e8b96ec351997b3a41abacc24ce4d",
+        "bytes": 3503,
+        "sha256": "016dbaaaf8f4a3db8291a67d87a5d906e109c6066bab4ca34570955d9968aa8e"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/_optimizer/__init__.py",
+      "original_path": "tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/__init__.py",
+      "whole_before_and_after": {
+        "blob_sha": "b64312b7205b6ae8ffe792dca0be96df99d3549c",
+        "bytes": 152,
+        "sha256": "5b9fb4e3fa449dc535c79cc6b60ddd13608da9b2c99176d102a6b284557f51b0"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/optim.py",
+      "original_path": "tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/optim.py",
+      "whole_before_and_after": {
+        "blob_sha": "3a1ca493d1626dd6ad41ec0a3a625c5ffa999a95",
+        "bytes": 110,
+        "sha256": "7b7a9693deb723292bd465637116ece3348a09cd4d66b5cd88f428cba2f51d5d"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_main3908_v1/package/heptatorch_optimizer.py",
+      "original_path": "tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch_optimizer.py",
+      "whole_before_and_after": {
+        "blob_sha": "8af8aa8a263eb897863eb04c6306b0de650dcd72",
+        "bytes": 150,
+        "sha256": "c073a29a11f60834e981ad22d180a6add456239dc8355da6a8c6e9709ab04ee4"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/__init__.py",
+      "original_path": "tools/public_tensor_linear_f64_main3908_v1/package/heptatorch/__init__.py",
+      "whole_before_and_after": {
+        "blob_sha": "62f4f3ed1b5866145f0c7e4919e3defb762df01d",
+        "bytes": 448,
+        "sha256": "86c22acf02938da80565cd3c8dec6e49c0f1b0c1bdc7a9d38fbc0bdde868e623"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/_initialization.py",
+      "original_path": "tools/public_tensor_linear_f64_main3908_v1/package/heptatorch/_initialization.py",
+      "whole_before_and_after": {
+        "blob_sha": "50831a9d5a82c37e3209c386a287ccb4bc0ca6d4",
+        "bytes": 2723,
+        "sha256": "e87a1c59e29228fba8721cb404798b08988f27bce1adca1c18023f23be2078f5"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/_module_journal.py",
+      "original_path": "tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_module_journal.py",
+      "whole_before_and_after": {
+        "blob_sha": "239debce87f4813ea00963361fafb10428e016dc",
+        "bytes": 10229,
+        "sha256": "a440f5cb508ebf00d7cf8dae6d96f66c8753dc7ee57afa41f77cfd03f77eba2d"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/_module_sources/owned_sessions/client.py",
+      "original_path": "tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_module_sources/owned_sessions/client.py",
+      "whole_before_and_after": {
+        "blob_sha": "be3c2f608bea3971be3e0bd72a1322f5f64f2106",
+        "bytes": 9780,
+        "sha256": "dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/_module_sources/tensor_objects/protocol.py",
+      "original_path": "tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_module_sources/tensor_objects/protocol.py",
+      "whole_before_and_after": {
+        "blob_sha": "e856c2f9b6b4a00bf3de5a389bf1ba2ddcc21f8c",
+        "bytes": 4229,
+        "sha256": "5b99b0e508c2093fe830e509fffbb46b709f65e85b669ab6d79a32d425aa95ac"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_main3908_v1/package/heptatorch/nn.py",
+      "original_path": "tools/public_tensor_linear_f64_main3908_v1/package/heptatorch/nn.py",
+      "whole_before_and_after": {
+        "blob_sha": "16a4d86828e145232cec51c471741aa21d010c2b",
+        "bytes": 28581,
+        "sha256": "091753ad21a8ffe06ce6da67d40123ac672de78dad60d4ad6e3eb406ee6e947b"
+      }
+    },
+    {
+      "path": "tests/public_tensor_training_main3908_v1/interface_controls.py",
+      "original_path": "tests/public_tensor_optimizer_typed_main3908_v1/interface_controls.py",
+      "whole_before_and_after": {
+        "blob_sha": "2523a8b2e3cc5949abd36c9b9500a0d62f0b5c61",
+        "bytes": 32429,
+        "sha256": "8dddec86c7431a6e9f1a98219243be7af3eaaa78f32d9c70570833fbe016c679"
+      }
+    },
+    {
+      "path": "tests/public_tensor_training_main3908_v1/optimizer_cases.py",
+      "original_path": "tests/public_tensor_optimizer_typed_main3908_v1/scenarios.py",
+      "whole_before_and_after": {
+        "blob_sha": "61ee6e2808ed10962e87d35b83ab9ba5f517a2f6",
+        "bytes": 31132,
+        "sha256": "399874f543495ac8e6494f016aa71da2e2e6c899799efafd7cd376f47f4f0795"
+      }
+    },
+    {
+      "path": "tests/public_tensor_training_main3908_v1/linear_cases.py",
+      "original_path": "tests/public_tensor_linear_f64_main3908_v1/scenarios.py",
+      "whole_before_and_after": {
+        "blob_sha": "502aba0e00153d0d481990e0e218a3bf1223700f",
+        "bytes": 28633,
+        "sha256": "d591beee60a913ff8c3884830f7c2abfb5dd1a3262903cda8c9bd0e043ee7b83"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_main3908_v1/basis/runtime_linker_image16_v1/build.py",
+      "original_path": "tools/current_runtime/main3908_optimizer_typed_native_v1/basis/runtime_linker_image16_v1/build.py",
+      "whole_before_and_after": {
+        "blob_sha": "5a043c378914ee125c5bb6f5b94d76147561a1e2",
+        "bytes": 18624,
+        "sha256": "122d67f6d630d8a083ed1d70928b2d4ae0c4bc23a092b46afdf9c66c54725c8f"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_main3908_v1/basis/runtime_linker_image16_v1/source.py",
+      "original_path": "tools/current_runtime/main3908_optimizer_typed_native_v1/basis/runtime_linker_image16_v1/source.py",
+      "whole_before_and_after": {
+        "blob_sha": "a73a9dc4d77f01580a1f5f2ed7bc2cd061334eae",
+        "bytes": 4326,
+        "sha256": "57bbcd90b3d05b7a0f157527e6947a0cfeabb17b5f314a15ce78ace47a50ffa6"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_main3908_v1/basis/runtime_linker_image16_v1/native-lock.json",
+      "original_path": "tools/current_runtime/main3908_optimizer_typed_native_v1/basis/runtime_linker_image16_v1/native-lock.json",
+      "whole_before_and_after": {
+        "blob_sha": "9d1f6486d872569dc2fd2971eaa78ef9b69c7676",
+        "bytes": 587,
+        "sha256": "75feb61b9c401f183b6e34275e290102aaf65f5d45fa0e1fdaf6b457277ea0a6"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_f64_cumsum_main3908_v1/package/heptatorch/_optimizer/options.py",
+      "original_path": "tools/public_tensor_training_main3908_v1/package/heptatorch/_optimizer/options.py",
+      "whole_before_and_after": {
+        "blob_sha": "469d7d52480fe6e1d917bfcc468ac1fc7d6d5a47",
+        "bytes": 4303,
+        "sha256": "c0cb92ba9e200ac216c013126b624593190e18ec9a1fb276378462628001266b"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_f64_cumsum_main3908_v1/package/heptatorch/_optimizer/state.py",
+      "original_path": "tools/public_tensor_training_main3908_v1/package/heptatorch/_optimizer/state.py",
+      "whole_before_and_after": {
+        "blob_sha": "772ed4d3306a7067b9167ca7394751292650b62f",
+        "bytes": 4393,
+        "sha256": "97fe65c120ad5c3317ba6a6efc27eaa945c715ae3b1bc042579fbe6ef6cde0ab"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_f64_cumsum_main3908_v1/package/heptatorch/_optimizer/protocol.py",
+      "original_path": "tools/public_tensor_training_main3908_v1/package/heptatorch/_optimizer/protocol.py",
+      "whole_before_and_after": {
+        "blob_sha": "0ddb078bf9316d363c556f2eb689b90da12670de",
+        "bytes": 2947,
+        "sha256": "a6bcff637ddc1217533e1ae86f7a32582580920ca794479359d787c5077053cc"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_f64_cumsum_main3908_v1/package/heptatorch/_optimizer/sgd.py",
+      "original_path": "tools/public_tensor_training_main3908_v1/package/heptatorch/_optimizer/sgd.py",
+      "whole_before_and_after": {
+        "blob_sha": "630703d410d1f5d09a5b957d9ef5e90503baef16",
+        "bytes": 2773,
+        "sha256": "5e391fd723c83cc6c2a037a3306c9511a78f33ce03a34d31fcee204b49c795f5"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_f64_cumsum_main3908_v1/package/heptatorch/_optimizer/stateio.py",
+      "original_path": "tools/public_tensor_training_main3908_v1/package/heptatorch/_optimizer/stateio.py",
+      "whole_before_and_after": {
+        "blob_sha": "de13eded503f934fe75d025a1ae29b937e5123e3",
+        "bytes": 14864,
+        "sha256": "215afe7fb526230d8dd36bdfcec2cf30d091f96209798e2ed9454d28b1ce75ad"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_f64_cumsum_main3908_v1/package/heptatorch/_optimizer/loading.py",
+      "original_path": "tools/public_tensor_training_main3908_v1/package/heptatorch/_optimizer/loading.py",
+      "whole_before_and_after": {
+        "blob_sha": "b54fd8458e8f0d3a44c62e0320fe240b2cd800cb",
+        "bytes": 10623,
+        "sha256": "3504663c4f900e062123e60a083377c90019a7e5c77d3810bdff66de6736716b"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_f64_cumsum_main3908_v1/package/heptatorch/_optimizer/owned.py",
+      "original_path": "tools/public_tensor_training_main3908_v1/package/heptatorch/_optimizer/owned.py",
+      "whole_before_and_after": {
+        "blob_sha": "043b1a61fac7ec7270c6e53a8665132908a7efc6",
+        "bytes": 16157,
+        "sha256": "f89b8dc789f8c52bc7b677c7cc46c7f6b996cbb6b92406c69bd97669144796e3"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_f64_cumsum_main3908_v1/package/heptatorch/_optimizer/adamw.py",
+      "original_path": "tools/public_tensor_training_main3908_v1/package/heptatorch/_optimizer/adamw.py",
+      "whole_before_and_after": {
+        "blob_sha": "cdaf49de6a5e8b96ec351997b3a41abacc24ce4d",
+        "bytes": 3503,
+        "sha256": "016dbaaaf8f4a3db8291a67d87a5d906e109c6066bab4ca34570955d9968aa8e"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_f64_cumsum_main3908_v1/package/heptatorch/_optimizer/__init__.py",
+      "original_path": "tools/public_tensor_training_main3908_v1/package/heptatorch/_optimizer/__init__.py",
+      "whole_before_and_after": {
+        "blob_sha": "b64312b7205b6ae8ffe792dca0be96df99d3549c",
+        "bytes": 152,
+        "sha256": "5b9fb4e3fa449dc535c79cc6b60ddd13608da9b2c99176d102a6b284557f51b0"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_f64_cumsum_main3908_v1/package/heptatorch/optim.py",
+      "original_path": "tools/public_tensor_training_main3908_v1/package/heptatorch/optim.py",
+      "whole_before_and_after": {
+        "blob_sha": "3a1ca493d1626dd6ad41ec0a3a625c5ffa999a95",
+        "bytes": 110,
+        "sha256": "7b7a9693deb723292bd465637116ece3348a09cd4d66b5cd88f428cba2f51d5d"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_f64_cumsum_main3908_v1/package/heptatorch_optimizer.py",
+      "original_path": "tools/public_tensor_training_main3908_v1/package/heptatorch_optimizer.py",
+      "whole_before_and_after": {
+        "blob_sha": "8af8aa8a263eb897863eb04c6306b0de650dcd72",
+        "bytes": 150,
+        "sha256": "c073a29a11f60834e981ad22d180a6add456239dc8355da6a8c6e9709ab04ee4"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_f64_cumsum_main3908_v1/package/heptatorch/__init__.py",
+      "original_path": "tools/public_tensor_training_main3908_v1/package/heptatorch/__init__.py",
+      "whole_before_and_after": {
+        "blob_sha": "62f4f3ed1b5866145f0c7e4919e3defb762df01d",
+        "bytes": 448,
+        "sha256": "86c22acf02938da80565cd3c8dec6e49c0f1b0c1bdc7a9d38fbc0bdde868e623"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_f64_cumsum_main3908_v1/package/heptatorch/_initialization.py",
+      "original_path": "tools/public_tensor_training_main3908_v1/package/heptatorch/_initialization.py",
+      "whole_before_and_after": {
+        "blob_sha": "50831a9d5a82c37e3209c386a287ccb4bc0ca6d4",
+        "bytes": 2723,
+        "sha256": "e87a1c59e29228fba8721cb404798b08988f27bce1adca1c18023f23be2078f5"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_f64_cumsum_main3908_v1/package/heptatorch/_module_journal.py",
+      "original_path": "tools/public_tensor_training_main3908_v1/package/heptatorch/_module_journal.py",
+      "whole_before_and_after": {
+        "blob_sha": "239debce87f4813ea00963361fafb10428e016dc",
+        "bytes": 10229,
+        "sha256": "a440f5cb508ebf00d7cf8dae6d96f66c8753dc7ee57afa41f77cfd03f77eba2d"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_f64_cumsum_main3908_v1/package/heptatorch/_module_sources/owned_sessions/client.py",
+      "original_path": "tools/public_tensor_training_main3908_v1/package/heptatorch/_module_sources/owned_sessions/client.py",
+      "whole_before_and_after": {
+        "blob_sha": "be3c2f608bea3971be3e0bd72a1322f5f64f2106",
+        "bytes": 9780,
+        "sha256": "dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_f64_cumsum_main3908_v1/package/heptatorch/_module_sources/tensor_objects/protocol.py",
+      "original_path": "tools/public_tensor_training_main3908_v1/package/heptatorch/_module_sources/tensor_objects/protocol.py",
+      "whole_before_and_after": {
+        "blob_sha": "e856c2f9b6b4a00bf3de5a389bf1ba2ddcc21f8c",
+        "bytes": 4229,
+        "sha256": "5b99b0e508c2093fe830e509fffbb46b709f65e85b669ab6d79a32d425aa95ac"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_f64_cumsum_main3908_v1/package/heptatorch/nn.py",
+      "original_path": "tools/public_tensor_training_main3908_v1/package/heptatorch/nn.py",
+      "whole_before_and_after": {
+        "blob_sha": "16a4d86828e145232cec51c471741aa21d010c2b",
+        "bytes": 28581,
+        "sha256": "091753ad21a8ffe06ce6da67d40123ac672de78dad60d4ad6e3eb406ee6e947b"
+      }
+    },
+    {
+      "path": "tests/public_tensor_training_f64_cumsum_main3908_v1/backends.py",
+      "original_path": "tests/public_tensor_training_main3908_v1/backends.py",
+      "whole_before_and_after": {
+        "blob_sha": "eef9d1878b10bb85f46a5a50c39bcdad197311ab",
+        "bytes": 12635,
+        "sha256": "ca5f9612c2b12dc55390967d5f7dc7aa5d1f9974d8a4ce106e0087203fa8180c"
+      }
+    },
+    {
+      "path": "tests/public_tensor_training_f64_cumsum_main3908_v1/observe.py",
+      "original_path": "tests/public_tensor_training_main3908_v1/observe.py",
+      "whole_before_and_after": {
+        "blob_sha": "993d4099d323e5a8aca85cb222cc05888b7b1dda",
+        "bytes": 7423,
+        "sha256": "0b61ab228565b7e79b215618d559933365da5597dd14c7d37db80dc0397cdd12"
+      }
+    },
+    {
+      "path": "tests/public_tensor_training_f64_cumsum_main3908_v1/readback.py",
+      "original_path": "tests/public_tensor_training_main3908_v1/readback.py",
+      "whole_before_and_after": {
+        "blob_sha": "4e1d61475b5ab985d2840a793b6ba233bd69472f",
+        "bytes": 47240,
+        "sha256": "177221285ce8f6588d4ad225581c821ba4e4e78c23726fedcddb8f0b5a2c1a81"
+      }
+    },
+    {
+      "path": "tests/public_tensor_training_f64_cumsum_main3908_v1/reader_controls.py",
+      "original_path": "tests/public_tensor_training_main3908_v1/reader_controls.py",
+      "whole_before_and_after": {
+        "blob_sha": "d08b7b990c9cfc68da20a7b55f57fb6dab0efb7f",
+        "bytes": 8602,
+        "sha256": "59275ceeab1ce45dcd249fc97f452a743ed04ace3cf0e8493f1de0dc1aa7857b"
+      }
+    },
+    {
+      "path": "tests/public_tensor_training_f64_cumsum_main3908_v1/boundary_controls.py",
+      "original_path": "tests/public_tensor_training_main3908_v1/boundary_controls.py",
+      "whole_before_and_after": {
+        "blob_sha": "8991e5311d4757fccc5263b169dc5bb5fd1b1813",
+        "bytes": 10531,
+        "sha256": "f6dc0b17835ab75ba90c4419caf8b8ac9cafb6166c488daf0c2a9414b2cb9ec2"
+      }
+    },
+    {
+      "path": "tests/public_tensor_training_f64_cumsum_main3908_v1/cumsum_host.py",
+      "original_path": "tests/public_tensor_training_main3908_v1/cumsum_host.py",
+      "whole_before_and_after": {
+        "blob_sha": "703c3a6680bdeb93ffe8f999c0b6243085d1627c",
+        "bytes": 2668,
+        "sha256": "a3e13006fa3c6c06f38027a58468b5def8f798b0ccde84056ac5936e994e9c5f"
+      }
+    },
+    {
+      "path": "tests/public_tensor_training_f64_cumsum_main3908_v1/interface_controls.py",
+      "original_path": "tests/public_tensor_training_main3908_v1/interface_controls.py",
+      "whole_before_and_after": {
+        "blob_sha": "2523a8b2e3cc5949abd36c9b9500a0d62f0b5c61",
+        "bytes": 32429,
+        "sha256": "8dddec86c7431a6e9f1a98219243be7af3eaaa78f32d9c70570833fbe016c679"
+      }
+    },
+    {
+      "path": "tests/public_tensor_training_f64_cumsum_main3908_v1/optimizer_cases.py",
+      "original_path": "tests/public_tensor_training_main3908_v1/optimizer_cases.py",
+      "whole_before_and_after": {
+        "blob_sha": "61ee6e2808ed10962e87d35b83ab9ba5f517a2f6",
+        "bytes": 31132,
+        "sha256": "399874f543495ac8e6494f016aa71da2e2e6c899799efafd7cd376f47f4f0795"
+      }
+    },
+    {
+      "path": "tests/public_tensor_training_f64_cumsum_main3908_v1/module_cases.py",
+      "original_path": "tests/public_tensor_training_main3908_v1/module_cases.py",
+      "whole_before_and_after": {
+        "blob_sha": "0c20fc66b13c9f81d5459461adafb9ecf3384bec",
+        "bytes": 16219,
+        "sha256": "2f05ebeff565345b8e56eb56b52c00f92bd36adacb2e511306792915d410f74d"
+      }
+    },
+    {
+      "path": "tests/public_tensor_training_f64_cumsum_main3908_v1/linear_cases.py",
+      "original_path": "tests/public_tensor_training_main3908_v1/linear_cases.py",
+      "whole_before_and_after": {
+        "blob_sha": "502aba0e00153d0d481990e0e218a3bf1223700f",
+        "bytes": 28633,
+        "sha256": "d591beee60a913ff8c3884830f7c2abfb5dd1a3262903cda8c9bd0e043ee7b83"
+      }
+    },
+    {
+      "path": "tests/public_tensor_training_f64_cumsum_main3908_v1/cumsum_population.py",
+      "original_path": "tests/public_tensor_training_main3908_v1/cumsum_population.py",
+      "whole_before_and_after": {
+        "blob_sha": "25524afde5211c88c0d6d66d8fceabcc0d33da5d",
+        "bytes": 3502,
+        "sha256": "3650e1d2ea0ec46ab659b159227bd19b546f0d34bf96a51d60ddd1c1cb862846"
+      }
+    },
+    {
+      "path": "tests/public_tensor_training_f64_cumsum_main3908_v1/cumsum_actions.py",
+      "original_path": "tests/public_tensor_training_main3908_v1/cumsum_actions.py",
+      "whole_before_and_after": {
+        "blob_sha": "e27ad454dc26aacc5dff31d80461cb840257aef1",
+        "bytes": 7971,
+        "sha256": "b77c5cdd92310aaf06fc81bc3f7d889221926c40299fa88f803cdd5ebad4aa7b"
+      }
+    },
+    {
+      "path": "tests/public_tensor_training_f64_cumsum_main3908_v1/training_cases.py",
+      "original_path": "tests/public_tensor_training_main3908_v1/training_cases.py",
+      "whole_before_and_after": {
+        "blob_sha": "ef1da449e7186334b32cf9e4260f1a9d101ffb4e",
+        "bytes": 14847,
+        "sha256": "b5921a90ee626a2005671580c8f52ebef92f78fc34a660ec4274bcf1e1a539a6"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_f64_cumsum_main3908_v1/basis/runtime_linker_image16_v1/build.py",
+      "original_path": "tools/public_tensor_training_main3908_v1/basis/runtime_linker_image16_v1/build.py",
+      "whole_before_and_after": {
+        "blob_sha": "5a043c378914ee125c5bb6f5b94d76147561a1e2",
+        "bytes": 18624,
+        "sha256": "122d67f6d630d8a083ed1d70928b2d4ae0c4bc23a092b46afdf9c66c54725c8f"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_f64_cumsum_main3908_v1/basis/runtime_linker_image16_v1/source.py",
+      "original_path": "tools/public_tensor_training_main3908_v1/basis/runtime_linker_image16_v1/source.py",
+      "whole_before_and_after": {
+        "blob_sha": "a73a9dc4d77f01580a1f5f2ed7bc2cd061334eae",
+        "bytes": 4326,
+        "sha256": "57bbcd90b3d05b7a0f157527e6947a0cfeabb17b5f314a15ce78ace47a50ffa6"
+      }
+    },
+    {
+      "path": "tools/public_tensor_training_f64_cumsum_main3908_v1/basis/runtime_linker_image16_v1/native-lock.json",
+      "original_path": "tools/public_tensor_training_main3908_v1/basis/runtime_linker_image16_v1/native-lock.json",
+      "whole_before_and_after": {
+        "blob_sha": "9d1f6486d872569dc2fd2971eaa78ef9b69c7676",
+        "bytes": 587,
+        "sha256": "75feb61b9c401f183b6e34275e290102aaf65f5d45fa0e1fdaf6b457277ea0a6"
+      }
+    }
+  ],
+  "whole_runtime_parent_methods": 154,
+  "whole_runtime_current_methods": 158,
+  "original_populations": [
+    30,
+    70,
+    30
+  ],
+  "new_training_cases": 5,
+  "full_compatibility_qualified": false,
+  "current3963_successor": {
+    "parent_manifest": {
+      "path": "tools/public_tensor_training_main3908_v1/source-derivations/index.json",
+      "blob_sha": "ea655ffa400216fead7102c8be84b5c90e9d1c5f",
+      "bytes": 1380,
+      "sha256": "60e44bbe77ce716d27b87df2a31270743c206d65b77f181ab2e0cef5d9b283d0"
+    },
+    "complete_parent_public64": {
+      "path": "reports/public_tensor_training_f64_cumsum_main3908_v1/component/complete-parent-public64-inputs.json",
+      "blob_sha": "83e2976155a30eb7397a574c8af6a0ba9619fd07",
+      "bytes": 18128,
+      "sha256": "82ea6c82bced740d82818879dfabcf34ba92c536964b090d19e401da275d9fe0"
+    },
+    "source_publication": "a7cca5f4fed2d34dac83119a58a3b46049b8e671",
+    "original_runtime_methods": 158,
+    "current_runtime_methods": 158,
+    "changed_methods": [
+      "Tensor.cumsum",
+      "Runtime._load",
+      "Runtime._cumsum"
+    ],
+    "source": {
+      "bytes": 13100707,
+      "sha256": "7729af053de2f949baa366ad06850ef50208f27b7327e7d95d3f674c2413a008"
+    },
+    "native_qualification_transferred": false
+  }
+}

@@ -1,4 +1,5 @@
 """Explicit late binding to a newly qualified image; old3960 qualification is refused."""
+import json
 import re
 from pathlib import Path
 SCHEMA="heptatorch.cumsum-typed.exact-image-binding.v1"
@@ -23,6 +24,103 @@ def read_native_template(C,read_source,binding,public):
     raw=read_source(template)
     C.need(C.identity(raw)=={key:declared[key] for key in ("bytes","sha256")},
         "complete immutable template bytes before original active-contract admission")
+    return raw
+
+DYNAMIC_PROFILE="heptatorch/profiles/training-runtime.json"
+SOURCE_SPEC="heptatorch/profiles/training-source-spec.json"
+
+def read_installed_profile(C,read_source,public,installation,candidate):
+    files=public["installed_package"]
+    C.need(len(files)==23 and DYNAMIC_PROFILE in files and SOURCE_SPEC in files,
+           "exact23 installed sources with one explicitly dynamic profile")
+    pending_raw=read_source(files[DYNAMIC_PROFILE])
+    source_raw=read_source(files[SOURCE_SPEC]);spec=C.decode(source_raw)
+    pending=C.decode(pending_raw)
+    C.need(type(pending) is dict
+        and set(pending)=={"schema","profile","spec","activation","native"}
+        and pending["schema"]=="heptatorch.public.training3963.runtime-profile.v1"
+        and pending["profile"]==spec["profile"]==public["runtime_source_profile"]
+        and pending["spec"]==C.identity(source_raw)
+        and spec["source"]==candidate and spec["native_image"] is None
+        and spec["old_image_qualification_transferred"] is False
+        and pending["activation"] is None and pending["native"] is None
+        and type(installation["source_pending_runtime_profile"]) is str
+        and installation["source_pending_runtime_profile"].encode("utf-8")==pending_raw,
+        "whole original pending profile and its exact complete source spec")
+    C.need(type(installation["complete_installed_runtime_profile"]) is str,
+           "complete installed profile bytes are present")
+    active_raw=installation["complete_installed_runtime_profile"].encode("utf-8")
+    active=C.decode(active_raw)
+    C.need(type(active) is dict and set(active)==set(pending)
+        and type(active["activation"]) is dict and type(active["native"]) is dict,
+        "installed profile retains every original field")
+    proof=installation["complete_native_admission_report"]
+    C.need(proof["schema"]=="heptatorch.training-unified.public-native-admission.v1"
+        and proof["status"]=="PASS_COMPLETE_NEW_LOWLEVEL_IMAGE_ONLY"
+        and proof["source"]==candidate and proof["native"]==installation["native"]
+        and proof["Module_application_qualified"] is False
+        and proof["Optimizer_application_qualified"] is False
+        and proof["Training_application_qualified"] is False
+        and proof["old_image_qualification_transferred"] is False
+        and installation["complete_native_admission"]==C.identity(C.encode(proof)),
+        "complete installation proof remains low-level only until original admission is reapplied")
+    expected=dict(pending)
+    expected["activation"]=dict(schema="heptatorch.public.training3963.activation.v1",
+        status="ADMITTED_UNIFIED3963_LOWLEVEL_TRAINING_UNEXECUTED",source=candidate,
+        native_contract=active["activation"]["native_contract"],
+        complete_gate_report=proof["complete_gate_report"],
+        complete_admission=installation["complete_native_admission"],
+        old_image_qualification_transferred=False,Module_application_qualified=False,
+        Optimizer_application_qualified=False)
+    expected["native"]=installation["native"]
+    C.need(active_raw==C.encode(expected),
+        "entire installed profile is the original installer two-field afterimage")
+    inverse=dict(active,activation=None,native=None)
+    C.need(C.encode(inverse)==C.encode(pending),
+        "only activation and native differ from the complete pending profile")
+    return dict(raw=active_raw,identity=C.identity(active_raw),
+        pending_raw=pending_raw,source_raw=source_raw,
+        native_contract=active["activation"]["native_contract"])
+
+def read_installed_files(C,inputs,package,public,installation,profile):
+    files=public["installed_package"]
+    C.need(len(files)==23 and set(installation["installed_files"])==set(files),
+           "all23 installed files and no undeclared dynamic exception")
+    for name,fact in installation["installed_files"].items():
+        expected=profile["identity"] if name==DYNAMIC_PROFILE else files[name]
+        C.need(fact["identity"]=={key:expected[key] for key in ("bytes","sha256")}
+            and C.whole(package/name,expected)[1]==fact,
+            "all complete installed bytes and seven physical fields")
+        raw=inputs.read(package/name,expected)
+        if name==DYNAMIC_PROFILE:
+            C.need(raw==profile["raw"],"whole installed dynamic profile equals the captured afterimage")
+
+def read_active_native(C,read_working,expected,template_raw):
+    C.need(type(expected) is dict and set(expected)=={"bytes","sha256"}
+        and type(expected["bytes"]) is int and expected["bytes"]>0
+        and type(expected["sha256"]) is str
+        and re.fullmatch("[0-9a-f]{64}",expected["sha256"]) is not None,
+        "actual native contract identity comes from the complete installed profile")
+    raw=read_working(expected)
+    C.need(C.identity(raw)==expected,"complete actual active native contract bytes")
+    active=C.decode(raw);template=C.decode(template_raw)
+    allowed={"native_execution_enabled","actual_source_qualification","status"}
+    C.need(type(active) is dict and type(template) is dict and set(active)==set(template)
+        and allowed<=set(template)
+        and template["native_execution_enabled"] is False
+        and template["actual_source_qualification"] is None
+        and active["native_execution_enabled"] is True
+        and type(active["actual_source_qualification"]) is dict
+        and active["status"]=="AUTOMATIC_SAME_RUN_SOURCE_ADMITTED_NEW_IMAGE_REQUIRED"
+        and {key for key in active if C.encode(active[key])!=C.encode(template[key])}==allowed,
+        "the working native contract changes exactly the original three activation fields")
+    inverse=dict(active)
+    for key in allowed:
+        inverse[key]=template[key]
+    def native_bytes(value):
+        return (json.dumps(value,indent=2,ensure_ascii=False,allow_nan=False)+"\n").encode("utf-8")
+    C.need(native_bytes(active)==raw and native_bytes(inverse)==template_raw,
+        "entire original native template is recovered byte-for-byte by the activation inverse")
     return raw
 
 def load(C,env,path,sha,installation):
@@ -95,12 +193,8 @@ def load(C,env,path,sha,installation):
         "entire new installation is an unexecuted public entry, never numerical qualification")
     package=Path(I["package_root"])
     C.need(package.is_absolute() and package.resolve(strict=True)==package,"real exact installed package")
-    for name,fact in I["installed_files"].items():
-        pin=P["installed_package"][name]
-        C.need(fact["identity"]=={key:pin[key] for key in ("bytes","sha256")}
-            and C.whole(package/name,fact["identity"])[1]==fact,
-            "all complete installed bytes and seven physical fields")
-        inputs.read(package/name,pin)
+    profile=read_installed_profile(C,source,P,I,candidate)
+    read_installed_files(C,inputs,package,P,I,profile)
     for role,row in binding["installed_roles"].items():
         name=row["installed_path"]
         C.need(name in P["installed_package"] and row["pin"]==P["installed_package"][name],
@@ -112,7 +206,11 @@ def load(C,env,path,sha,installation):
     A=installed_module("admit")
     template=inputs.read(package/roles["template"]["installed_path"],roles["template"]["pin"])
     C.need(C.identity(template)==C.identity(native_raw),"same complete native source template")
-    proof=A.admit(Path(I["native_gate"]),repo,C.identity(native_raw),candidate,template_contract=template)
+    active_identity=profile["native_contract"]
+    active_raw=read_active_native(C,
+        lambda expected:inputs.read(C.relative(repo,binding["native_contract"]["path"]),expected),
+        active_identity,native_raw)
+    proof=A.admit(Path(I["native_gate"]),repo,active_identity,candidate,template_contract=template)
     C.need(proof==I["complete_native_admission_report"] and proof["native"]==I["native"]
         and proof["source"]==candidate and proof["old_image_qualification_transferred"] is False,
         "whole new two-cold/ELF/stack/Owner/numeric low-level admission must actually exist")
@@ -120,14 +218,19 @@ def load(C,env,path,sha,installation):
         candidate_source=candidate,complete_required_HIA_body_bindings=found,
         complete_unit_reads=reads,installation=I,installation_identity=C.identity(installed_raw),
         installed_package=package,admit=A,template=template,native_contract_raw=native_raw,
+        installed_profile=profile,active_native_contract_identity=active_identity,
+        active_native_contract_raw=active_raw,
         proof=proof,journal=installed_module("journal"),protocol=installed_module("protocol"))
 
 def recheck(C,env,image):
     I=image["installation"];P=image["public"];package=image["installed_package"]
+    active_raw=read_active_native(C,
+        lambda expected:env["inputs"].read(C.relative(env["producer"],
+            image["binding"]["native_contract"]["path"]),expected),
+        image["active_native_contract_identity"],image["native_contract_raw"])
+    C.need(active_raw==image["active_native_contract_raw"],"the complete original active contract is unchanged")
     after=image["admit"].admit(Path(I["native_gate"]),env["producer"],
-        C.identity(image["native_contract_raw"]),image["candidate_source"],template_contract=image["template"])
+        image["active_native_contract_identity"],image["candidate_source"],template_contract=image["template"])
     C.need(after==image["proof"],"whole exact newly admitted image remains unchanged")
-    for name,fact in I["installed_files"].items():
-        C.need(C.whole(package/name,P["installed_package"][name])[1]==fact,
-               "all complete installed public sources remain unchanged")
+    read_installed_files(C,env["inputs"],package,P,I,image["installed_profile"])
     return after
