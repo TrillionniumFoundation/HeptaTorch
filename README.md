@@ -6,13 +6,21 @@ The target remains a complete HIA implementation of PyTorch. The formal public a
 
 
 
+### Explicit3991 reporting successor and observed3963 controls
+
+The3991 reporting entry now selects the corrected3963 and3960 report producers while preserving all five historical source contract/checker/lineage files. The complete descriptor inverse and full seven-edit parent checker inverse run before the corrected parent is invoked. Reports identify the checker actually executed. The current64-unit total must be an integer equal to the complete per-unit census; historical failure reports remain unchanged.
+
+This increment adds seven paths and updates the native descriptor and the existing three-step SOURCE workflow. Root checked all nine complete production bodies, five complete forward/inverse derivations and all24 text edits. The14 native program bodies and the original three workflow step names/order retain their bytes. The declared complete input populations are273 current,248 parent3963,164 parent3960 and24 consumer inputs. The workflow now runs17 CPython reporting controls before the unchanged consumer check and complete SOURCE execution. Those17 controls await their first actual CI outcome; this source review grants no native qualification.
+
+Actual run[50844479588](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50844479588) atbcded0f passed all39 two-layer reporting controls and the corrected complete3963 SOURCE job. Its complete106,719-byte official log is retained under `ci50844479588/`. The39 controls exercise actual extracted producer statements and predicates; the separate complete SOURCE entry also succeeded. Report receipt, strict activation and native execution remain later jobs. Original3991 SOURCE also passed at0c8b3e45 andbcded0f; their complete official logs remain available. These earlier results do not qualify this new3991 reporting identity.
+
 ### Two-layer SOURCE census and workflow correction
 
 The old3963 activation failure came from two report producers: each reused the total imports counter for a per-unit list. The explicit reporting successors now publish the complete64-unit integer totals5639 for3963 and5629 for3960. Both original checker files and the original failed reports remain intact. The corrected3963 entry validates the exact three-edit parent successor before invoking it; the strict current and parent activation readers retain their complete original bodies.
 
 Root regenerated198 SOURCE checks and all24 complete production outputs. Twenty-two paths change; two complete ledger parts remain byte-identical. Native/public contracts, installed source specification, Runtime's single specification literal, complete public identity check and image/activation bindings now use the corrected producer. Every Runtime method, HIA body, numerical population and original execution bound remains unchanged.
 
-The same workflow executes39 actual extracted-statement/predicate controls before the complete source checker. Its prior3/43/5/5 job-step counts and eight-file complete-report transport repair are preserved. The independent126 shell assignment also gains its missing closing quote. An incorrect generated AST selector was caught before publication and changed to the real `check(args)` entry; the blocked candidate remains in history. Fresh actual control/SOURCE/receipt/activation/native results are required for these corrected identities. The separate3991 source chain still retains its exact historical checker and requires an explicit corrected-reporting entry for future activation.
+The same workflow executes39 actual extracted-statement/predicate controls before the complete source checker. Its prior3/43/5/5 job-step counts and eight-file complete-report transport repair are preserved. The independent126 shell assignment also gains its missing closing quote. An incorrect generated AST selector was caught before publication and changed to the real `check(args)` entry; the blocked candidate remains in history. The corrected39-control and complete SOURCE steps passed in actual run50844479588. Receipt, activation and native results remain pending. The explicit3991 reporting entry above now preserves historical ancestry while selecting the corrected report producer.
 
 ### MSE worker supervision and exact Saved refusal binding
 
