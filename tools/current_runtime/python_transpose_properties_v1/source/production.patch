@@ -1,0 +1,72 @@
+--- _tensor.py.before
++++ _tensor.py.after
+@@ -7,9 +7,21 @@
+ import struct
+ import threading
+ import weakref
++import warnings
+ 
+ from ._native import MAX_BODY_BYTES, NativeError, NativeSession, Payload, ProtocolError, reference
+ from . import _rankn
++
++
++_TRANSPOSE_WARNED = set()
++_TRANSPOSE_WARNING_LOCK = threading.Lock()
++
++
++def _warn_transpose_once(key, message):
++    with _TRANSPOSE_WARNING_LOCK:
++        if key not in _TRANSPOSE_WARNED:
++            warnings.warn(message, UserWarning, stacklevel=3)
++            _TRANSPOSE_WARNED.add(key)
+ 
+ 
+ _REDUCTION_UNSPECIFIED = object()
+@@ -991,10 +1003,46 @@
+                 command = (161, 1, 4, handle, payload, len(axes))
+             return self._session._wrap(self._session.native.command(*command), rankn=self._rankn)
+ 
++    @property
++    def T(self):
++        """Return a native view with all dimensions reversed."""
++        with self._session._gate:
++            rank = len(self.metadata().shape)
++            if rank == 0:
++                _warn_transpose_once(
++                    "T_scalar",
++                    "Tensor.T is deprecated on 0-D tensors. This function is the identity in these cases.",
++                )
++            elif rank != 2:
++                _warn_transpose_once(
++                    "T_other",
++                    "The use of `x.T` on tensors of dimension other than 2 to reverse their shape is deprecated "
++                    "and it will throw an error in a future release. Consider `x.mT` to transpose batches of matrices "
++                    "or `x.permute(*torch.arange(x.ndim - 1, -1, -1))` to reverse the dimensions of a tensor.",
++                )
++            return self.permute(tuple(range(rank - 1, -1, -1)))
++
++    @property
++    def mT(self):
++        """Transpose the last two dimensions through the native view operation."""
++        with self._session._gate:
++            rank = len(self.metadata().shape)
++            if rank == 1:
++                raise RuntimeError(
++                    "tensor.mT is only supported on matrices or batches of matrices. Got 1-D tensor."
++                )
++            if rank == 0:
++                _warn_transpose_once(
++                    "mT_scalar",
++                    "Tensor.mT is deprecated on 0-D tensors. This function is the identity in these cases.",
++                )
++                return self
++            return self.transpose(-2, -1)
++
+     def t(self):
+         rank = self.ndim
+         if rank > 2:
+-            raise ValueError("t() accepts tensors with at most two dimensions")
++            raise RuntimeError(f"t() expects a tensor with <= 2 dimensions, but self is {rank}D")
+         return self.transpose(0, 1 if rank == 2 else 0)
+ 
+     def view(self, *shape):

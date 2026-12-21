@@ -1,0 +1,202 @@
+--- axis110-verify.py
++++ transpose84-verify.py
+@@ -1,4 +1,4 @@
+-"""Restore and replay the complete bounded axis API packet; no native/Torch execution."""
++"""Restore and replay the complete bounded transpose-property packet; no native/Torch execution."""
+ import argparse
+ import base64
+ import hashlib
+@@ -14,7 +14,7 @@
+ import time
+ 
+ FIELDS = ('st_dev', 'st_ino', 'st_mode', 'st_nlink', 'st_size', 'st_mtime_ns', 'st_ctime_ns')
+-PRODUCTION = ('_tensor.py', '_functional.py', '__init__.py')
++PRODUCTION = ('_tensor.py',)
+ 
+ 
+ def pin(raw):
+@@ -82,7 +82,7 @@
+         return json.loads(read(path, ledger))
+ 
+     manifest = jread(root / 'manifest.json', public)
+-    assert manifest['schema'] == 'heptatorch.python-dimension-moves.public.v1'
++    assert manifest['schema'] == 'heptatorch.python-transpose-properties.public.v1'
+     expected_files = set(manifest['files']) | {'manifest.json'}
+     actual_files = {str(q.relative_to(root)) for q in root.rglob('*') if q.is_file() or q.is_symlink()}
+     assert actual_files == expected_files
+@@ -118,7 +118,7 @@
+         index_raw = tar.extractfile('index.json').read()
+         assert pin(index_raw) == seal['index']
+         index = json.loads(index_raw)
+-        assert index['count'] == len(index['files']) == seal['original_files'] == 3023
++        assert index['count'] == len(index['files']) == seal['original_files'] == 1582
+         assert index['bytes'] == sum(x['bytes'] for x in index['files']) == seal['original_bytes']
+         hashes = {x['sha256'] for x in index['files']}
+         assert set(names) == {'index.json'} | {'blobs/' + h for h in hashes}
+@@ -152,12 +152,12 @@
+     C, N, V, T, B = (originals / n for n in ('code', 'native', 'validation', 'reference', 'products'))
+     source = C / 'source'
+     fixture = C / 'plans/frozen-plan.json'
+-    assert pin(read(fixture, restored)) == {'bytes': 75775, 'sha256': 'b1ea177ef20dd809f8ecc7c8222a743b7f03d72dd35873f020f3843cca4924e3'}
++    assert pin(read(fixture, restored)) == {'bytes': 21585, 'sha256': '5a8f9bee650870bd2bb88da1a3dd9719a714bde4ed6e706c4d8df3cad60af747'}
+     assert read(root / 'fixtures/frozen-plan.json', public) == read(fixture, restored)
+     for name in PRODUCTION:
+         assert read(root / 'source/before' / name, public) == read(C / 'baseline/heptatorch' / name, restored)
+         assert read(root / 'source/after' / name, public) == read(C / 'candidate-v1/heptatorch' / name, restored)
+-    for name in ('materialize.py', 'run.py', 'compare.py', 'observer.py', 'Tensor-methods.py'):
++    for name in ('materialize.py', 'run.py', 'compare.py', 'observer.py', 'Tensor-properties.py', 'warning-helper.py'):
+         assert read(root / 'source' / name, public) == read(source / name, restored)
+ 
+     profile = jread(C / 'candidate-v1-profile.json', restored)
+@@ -174,7 +174,7 @@
+     # Full authoritative historical capture receipts, not a new Torch invocation.
+     status = sdk(jread(C / 'transport/torch-status.json', restored))
+     streams = sdk(jread(C / 'transport/torch-streams.json', restored))
+-    assert status['job_id'] == streams['job_id'] == '1a2990157ae-d253-3f58'
++    assert status['job_id'] == streams['job_id'] == '1a29927caa4-d253-4235'
+     assert status['state'] == 'succeeded' and status['exit_code'] == 0
+     assert status['output_complete'] and status['output_durable'] and status['terminal_publication_confirmed']
+     assert not status['timed_out'] and not status['cancelled']
+@@ -187,9 +187,9 @@
+         assert status['log_bytes'][name]['seen'] == status['log_bytes'][name]['stored'] == len(raw)
+         assert status['log_synced'][name] and not status['log_truncated'][name] and status['log_errors'][name] is None
+         raw_streams[name] = raw
+-    assert len(raw_streams['stdout']) == 787 and not raw_streams['stderr']
++    assert len(raw_streams['stdout']) == 798 and not raw_streams['stderr']
+     receipt = json.loads(raw_streams['stdout'])
+-    assert receipt['oracle_lock_released'] and receipt['archive_full_readback'] and receipt['original_files'] == 179
++    assert receipt['oracle_lock_released'] and receipt['archive_full_readback'] and receipt['original_files'] == 95
+     remote_archive = read(C / 'reference-v1/complete-originals.tar.xz', restored)
+     assert pin(remote_archive) == {k: receipt['archive'][k] for k in ('bytes', 'sha256')}
+     binary_sdk = sdk(jread(C / 'transport/archive-binary-read.json', restored))
+@@ -200,7 +200,7 @@
+     remote_index = jread(T / 'archive-index.json', restored)
+     with tarfile.open(fileobj=io.BytesIO(remote_archive), mode='r:xz') as tar:
+         members = tar.getmembers()
+-        assert len(members) == len({m.name for m in members}) == 179 and all(m.isfile() for m in members)
++        assert len(members) == len({m.name for m in members}) == 95 and all(m.isfile() for m in members)
+         for member in members:
+             relative(member.name)
+             assert tar.extractfile(member).read() == read(T / member.name, restored)
+@@ -222,11 +222,35 @@
+             assert pin(read(directory / (name + '.bin'), restored)) == {'bytes': t[name + '_bytes'], 'sha256': t[name + '_sha256']}
+         return t
+ 
++    # The first attempt never created a native process: its product path was absent.
++    failed = jread(C / 'baseline-control-v1/terminal.json', restored)
++    assert failed['exit_code'] == 1 and failed['stdout_eof'] and failed['stderr_eof'] and not failed['timed_out']
++    assert failed['stdout_bytes'] == 0 and failed['stderr_bytes'] == 1144
++    for stream in ('stdout', 'stderr'):
++        assert pin(read(C / 'baseline-control-v1' / (stream + '.bin'), restored)) == {'bytes': failed[stream + '_bytes'], 'sha256': failed[stream + '_sha256']}
++    assert b'FileNotFoundError' in read(C / 'baseline-control-v1/stderr.bin', restored)
++    assert not list((N / 'baseline-v1').iterdir())
+     for variant in ('baseline', 'candidate'):
+-        terminal(N / (variant + '-control-v1'), 0)
+-        terminal(V / (variant + '-wire-control-v1'), 0)
+-        terminal(V / (variant + '-compare-control-v1'), 1 if variant == 'baseline' else 0)
+-        assert jread(N / (variant + '-v1/inputs-before.json'), restored) == jread(N / (variant + '-v1/inputs-after.json'), restored)
++        population = 'baseline-v2' if variant == 'baseline' else 'candidate-v1'
++        terminal(C / ('baseline-control-v2' if variant == 'baseline' else 'candidate-control-v1'), 0)
++        terminal(C / (variant + '-wire-control-v1'), 0)
++        terminal(C / (variant + '-compare-control-v1'), 1 if variant == 'baseline' else 0)
++        assert jread(N / population / 'inputs-before.json', restored) == jread(N / population / 'inputs-after.json', restored)
++    for population in (T / 'actual-v1', N / 'baseline-v2', N / 'candidate-v1'):
++        for observation in jread(population / 'case-results.json', restored):
++            actual = [{'category': w['category'], 'message': w['message'].split('(Triggered internally at', 1)[0].rstrip()} for w in observation['warning_diagnostics']]
++            assert actual == observation['semantic']['warnings']
++    # An initial static audit guessed an escaping problem. The actual complete
++    # prepared.json parses and equals authoritative stdout; preserve that correction.
++    preparation = sdk(jread(C / 'transport/prepare-streams.json', restored))
++    prep_stdout = bytes.fromhex(preparation['stdout']['bytes_hex'])
++    assert prep_stdout.decode() == preparation['stdout']['text'] and preparation['stdout']['eof']
++    assert preparation['stderr']['eof'] and not bytes.fromhex(preparation['stderr']['bytes_hex'])
++    assert jread(T / 'prepared.json', restored) == json.loads(prep_stdout)
++    correction = jread(root / 'source-audit-correction.json', public)
++    assert correction['status'] == 'CORRECTED_STATIC_ESCAPE_INFERENCE'
++    assert correction['prepared_json_valid'] and correction['exact_authoritative_stdout_object_equal']
++    assert correction['prepared'] == pin(read(T / 'prepared.json', restored))
+ 
+     children = []
+ 
+@@ -244,16 +268,13 @@
+             assert pin((control / (name + '.bin')).read_bytes()) == {'bytes': t[name + '_bytes'], 'sha256': t[name + '_sha256']}
+         children.append({'label': label, 'argv': list(map(str, argv)), 'terminal': t})
+ 
+-    # Execute the unmodified three-file materializer in a fresh minimal source root.
++    # Execute the unchanged one-file materializer and its full AST inverse.
+     M = a.output / 'materialization'
+     for name in profile['modules']:
+         write(M / 'baseline/heptatorch' / name, read(C / 'baseline/heptatorch' / name, restored))
+-    for name in PRODUCTION:
+-        write(M / 'candidate-draft' / name, read(C / 'candidate-draft' / name, restored))
+-    for name in ('materialize.py', 'Tensor-methods.py', 'observer.py'):
++    for name in ('materialize.py', 'Tensor-properties.py', 'warning-helper.py'):
+         write(M / 'source' / name, read(source / name, restored))
+-    write(M / 'plans/frozen-plan.json', read(fixture, restored))
+-    write(M / 'native-basis-restore.json', read(C / 'native-basis-restore.json', restored))
++    write(M / 'baseline-v2-profile.json', read(C / 'baseline-v2-profile.json', restored))
+     child('source', [sys.executable, '-I', '-S', '-B', M / 'source/materialize.py'], 0)
+     assert (M / 'delta/report.json').read_bytes() == read(C / 'delta/report.json', restored)
+     for name in profile['modules']:
+@@ -261,8 +282,9 @@
+ 
+     summaries = {}
+     adaptations = []
+-    for variant, count, passed, fields in [('baseline', 2744, 0, 7920), ('candidate', 5800, 168, 18448)]:
+-        raw_before = read(C / (variant + '-v1-profile.json'), restored)
++    for variant, count, passed, fields in [('baseline', 1656, 8, 4059), ('candidate', 3790, 84, 11568)]:
++        population = 'baseline-v2' if variant == 'baseline' else 'candidate-v1'
++        raw_before = read(C / (population + '-profile.json'), restored)
+         old = json.loads(raw_before)
+         new = json.loads(raw_before)
+         new['bindings'] = str(C / ('candidate-v1/heptatorch' if variant == 'candidate' else 'baseline/heptatorch'))
+@@ -277,18 +299,18 @@
+         write(adapted, encoded(new))
+         adaptations.append({'variant': variant, 'before': pin(raw_before), 'after': pin(encoded(new)), 'only_binding_and_product_paths': True, 'whole_file_inverse': True})
+         replay = a.output / (variant + '-wire')
+-        child(variant + '-wire', [sys.executable, '-I', '-S', '-B', source / 'run.py', '--profile', adapted, '--plan', fixture, '--observer', source / 'observer.py', '--output', replay, '--replay', N / (variant + '-v1')], 0)
++        child(variant + '-wire', [sys.executable, '-I', '-S', '-B', source / 'run.py', '--profile', adapted, '--plan', fixture, '--observer', source / 'observer.py', '--output', replay, '--replay', N / population], 0)
+         replay_report = json.loads((replay / 'report.json').read_bytes())
+-        assert replay_report['sessions'] == replay_report['cases'] == 168 and replay_report['frames'] == count
++        assert replay_report['sessions'] == replay_report['cases'] == 84 and replay_report['frames'] == count
+         assert replay_report['all_sessions_clean'] and replay_report['all_inputs_unchanged'] and not replay_report['native_executed'] and not replay_report['Torch_executed']
+-        assert (replay / 'case-results.json').read_bytes() == read(N / (variant + '-v1/case-results.json'), restored)
++        assert (replay / 'case-results.json').read_bytes() == read(N / population / 'case-results.json', restored)
+         comparison = a.output / (variant + '-comparison')
+-        child(variant + '-compare', [sys.executable, '-I', '-S', '-B', source / 'compare.py', '--reference', T / 'actual-v1', '--native', replay, '--plan', fixture, '--output', comparison], 0 if passed else 1)
++        child(variant + '-compare', [sys.executable, '-I', '-S', '-B', source / 'compare.py', '--reference', T / 'actual-v1', '--native', replay, '--plan', fixture, '--output', comparison], 0 if passed == 84 else 1)
+         for name in ('report.json', 'case-comparisons.json'):
+             assert (comparison / name).read_bytes() == read(V / (variant + '-comparison-v1') / name, restored)
+         comparison_report = json.loads((comparison / 'report.json').read_bytes())
+         assert comparison_report['passed'] == passed and comparison_report['compared_fields'] == fields
+-        summaries[variant] = {'cases': 168, 'frames': count, 'passed': passed, 'compared_fields': fields, 'historical_comparison_bytes_identical': True}
++        summaries[variant] = {'cases': 84, 'frames': count, 'passed': passed, 'compared_fields': fields, 'historical_comparison_bytes_identical': True}
+ 
+     for ledger in (public, restored):
+         for name, before in list(ledger.items()):
+@@ -298,18 +320,18 @@
+     write(a.output / 'restored-inputs-after.json', encoded(restored))
+     write(a.output / 'profile-inverses.json', encoded(adaptations))
+     write(a.output / 'children.json', encoded(children))
+-    report = {'status': 'PASS_COMPLETE_RESTORE_SOURCE_AND_AXIS168_REPLAY',
++    report = {'status': 'PASS_COMPLETE_RESTORE_SOURCE_AND_TRANSPOSE84_REPLAY',
+               'public_files': len(public), 'original_files': len(index['files']), 'original_bytes': index['bytes'],
+               'archive': seal['archive'], 'full_container_single_EOF_CRC64': True,
+               'all_original_members_bytes_modes_verified': True, 'fresh_restore_identity_recorded': True,
+-              'source_whole_file_and_all_old_AST_inverses': True,
+-              'summaries': summaries, 'historical_Torch_cases': 168, 'native_sessions_replayed': 336,
+-              'native_frames_replayed': 8544, 'all_public_and_restored_inputs_unchanged': True,
++              'source_whole_file_and_all_other_old_AST_inverses': True,
++              'summaries': summaries, 'historical_Torch_cases': 84, 'native_sessions_replayed': 168,
++              'native_frames_replayed': 5446, 'all_public_and_restored_inputs_unchanged': True,
+               'new_native_execution': False, 'new_Torch_execution': False, 'new_compiler_execution': False,
+               'source33': False, 'original35': False, 'default_changed': False,
+-              'integration_only_three_axis_files': list(PRODUCTION),
+-              'historical_frozen_nn': 'b196ecc5d24ece49222d8b99d89a1c166ec728a333706b9487dd28abf6380dbd',
+-              'preserve_live_nn': '82cb2c5053d0e4153258ab51c796614ea942330cf8f4992d0d5d48066c887c15',
++              'integration_only_tensor_transpose_increment': list(PRODUCTION),
++              'frozen_main12_nn': '10e555684a36a5ecce5f4e31eff364c2745bffdaed9bfbf434caf9f3da36b263',
++              'preserve_live_nn_and_hooks': True,
+               'elapsed_seconds': time.monotonic() - start}
+     write(a.output / 'report.json', encoded(report))
+     print(json.dumps(report, sort_keys=True))
