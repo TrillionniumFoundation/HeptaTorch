@@ -1,0 +1,233 @@
+{
+  "schema": "heptatorch.reductions19.worker-json-type-callchain.v1",
+  "status": "CONFIRMED_SOURCE_REJECTION_R1_FIXED_ONLY_AT_SERIALIZED_BYTE_BOUNDARY",
+  "original_worker": {
+    "role": "worker",
+    "blob_sha": "3d2fd5fba55bee82364a825a9140a1e927c761da",
+    "bytes": 18132,
+    "sha256": "553b2bfdd49d28ccfc4ac520c38a99f27d806763133603db0b0d960915ebbdc8"
+  },
+  "repaired_worker": {
+    "path": "tests/public_tensor_training_f64_mse_reductions_v1/reductions19_worker.py",
+    "blob_sha": "cbfbeb6b41110fddac29ba31937b211fca64073b",
+    "bytes": 18206,
+    "sha256": "ea9fce29a86463f5cc8fa85b4d7d89b963fab18abf466e64a491d0c1b202db29"
+  },
+  "full_r1_r2_inverse": {
+    "path": "continuation/f64_mse_none_sum_v1/reductions19-worker-peer-v1/complete-worker-r1-r2-inverse.json",
+    "blob_sha": "a8ba4d27dc49d5a7a5a5fabf754f454efb907500",
+    "bytes": 40463,
+    "sha256": "e98acb56378d62db49c3b41be8cbee807b7ab0811fe79788a02f17cf5e1c7fef"
+  },
+  "finding": {
+    "producer": "Runtime._metadata_locked returns tuple shape and strides, including the empty rank-zero tuple.",
+    "carrier": "Original _observe keeps the entire fact in complete_native_metadata. Native.observe and reductions collect/Prepared._call retain this exact value without converting the nested tuples.",
+    "original_consumer": "C.encode is the existing json.dumps encoder. Decoding its bytes returns JSON arrays as Python lists. R1 compares this decoded tree directly with the original tree containing tuples.",
+    "consequence": "After otherwise successful native observations, R1's complete-observation equality is false. This is inferred from the complete SOURCE call chain, not an executed CPython/native failure.",
+    "repair": "R2 retains the untouched in-memory component_result and complete metadata, strictly C.decode-validates the readback, and compares the full original C.encode bytes to the whole readback under the unchanged physical fact check.",
+    "unchanged_parent": "The same original decode(saved)==result expression remains in 5ee5c4 parent mse_worker.py. That shared parent is not edited in this package.",
+    "limits": "Final E declaration/parent execution gate/supervisor admission remain separate unfinished bindings; this package confers no installation or actual execution qualification."
+  },
+  "complete_functions": [
+    {
+      "source": {
+        "role": "runtime",
+        "path": "tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/tensors.py",
+        "blob_sha": "9d2679027c670e7531a8856c9f4b6ae0dab40bde",
+        "bytes": 118709,
+        "sha256": "c93d71d5ad73e4f6e425c91fb2acfbbc5ba1bd2d76b02f4a7e73812b66242c36"
+      },
+      "name": "_metadata_locked",
+      "start_byte": 39186,
+      "end_byte": 41098,
+      "complete_utf8": "    def _metadata_locked(self, value):\n        self._require_tensor(value)\n        record, typed = self._exchange_locked([(13, value._handle, 0), (96, value._handle, 0)])\n        payload = record[\"payload\"]\n        self._postcondition(record[\"value\"] == value._handle and len(payload) == 128\n              and len(typed[\"payload\"]) == 32, \"complete original public13/public96 metadata\")\n        words = struct.unpack(\"<16Q\", payload)\n        code, width, incarnation, leaf = struct.unpack(\"<4Q\", typed[\"payload\"])\n        widths = {0: 4, 1: 1, 2: 8, 4: 8, 5: 2, 6: 2}\n        rank = words[0]\n        self._postcondition(code in widths and width == widths[code] and typed[\"value\"] == code\n              and incarnation > 0 and leaf in (0, 1) and rank <= 4\n              and words[2] in (0, 1) and words[14] % width == words[15] % width == 0\n              and words[11] >> 32 and words[12] >> 32\n              and (words[11] >> 24) & 255 == 2 and (words[12] >> 24) & 255 == 3,\n              \"native dtype, leaf, byte width and typed Storage/Version capabilities\")\n        shape, strides = tuple(words[3:3 + rank]), tuple(words[7:7 + rank])\n        count = 1\n        for size in shape:\n            count *= size\n        self._postcondition(count == words[1], \"native shape and complete logical count agree\")\n        return dict(dtype_code=code, dtype_width=width,\n                    dtype_provenance=\"original native public96 dtype and incarnation\",\n                    shape=shape, strides=strides, numel=words[1],\n                    storage_offset=words[14] // width, storage_numel=words[15] // width,\n                    storage=words[11], version_handle=words[12], version=words[13],\n                    requires_grad=words[2], incarnation=incarnation, is_leaf=bool(leaf),\n                    native_query_opcode=13, native_query=payload.hex(),\n                    native_dtype_query=typed[\"payload\"].hex())\n\n",
+      "bytes": 1912,
+      "sha256": "2f639dcd8e802e561e2cccb1e8ae77a9a007a07a025416066096f120ea3667c8"
+    },
+    {
+      "source": {
+        "role": "base_native",
+        "path": "tests/public_tensor_training_f64_mse_main3908_v1/native_observer.py",
+        "blob_sha": "79f15fa9946ae25439819d0cb2b54b25347be62e",
+        "bytes": 14745,
+        "sha256": "4c308ebbe7d62f3e43da21bfed68b9e9728f48f7f254629fa3c8543fa6daaab0"
+      },
+      "name": "_observe",
+      "start_byte": 2940,
+      "end_byte": 4322,
+      "complete_utf8": "def _observe(runtime, value):\n    if value is None:\n        return None\n    first_frame = runtime._session.frames + 1\n    fact = runtime._metadata(value)\n    raw = value.to_bytes()\n    last_frame = runtime._session.frames\n    _need(len(raw) == fact[\"numel\"] * fact[\"dtype_width\"], \"complete native logical bytes\")\n    names = {0: \"torch.float32\", 4: \"torch.float64\"}\n    _need(fact[\"dtype_code\"] in names, \"F32 step or F64 values\")\n    result = dict(dtype=names[fact[\"dtype_code\"]], shape=list(fact[\"shape\"]),\n                  stride=list(fact[\"strides\"]),\n                  storage_offset_decimal=str(fact[\"storage_offset\"]),\n                  version_decimal=str(fact[\"version\"]), numel=fact[\"numel\"],\n                  element_size=fact[\"dtype_width\"],\n                  requires_grad=bool(fact[\"requires_grad\"]),\n                  is_leaf=bool(fact[\"is_leaf\"]),\n                  logical_contiguous_raw_hex=raw.hex(),\n                  complete_native_metadata=fact,\n                  complete_native_wire=dict(owner_root=str(runtime._journal),\n                      tensor_identity=str(value._handle),\n                      query_first_frame=first_frame, query_last_frame=last_frame))\n    if fact[\"dtype_code\"] == 4:\n        result[\"words\"] = [format(int.from_bytes(raw[i:i+8], \"little\"), \"016x\")\n                           for i in range(0, len(raw), 8)]\n    return result\n\n\n",
+      "bytes": 1382,
+      "sha256": "42e6d3defcd931ef43b7ab0d9f3b2376c7cb41787a85e0f2e2edc4b0f39c7874"
+    },
+    {
+      "source": {
+        "role": "base_shared",
+        "path": "tests/public_tensor_training_f64_mse_main3908_v1/shared_training.py",
+        "blob_sha": "9a4bf74f81465744bf4797804b0e3be84a6e8baf",
+        "bytes": 10382,
+        "sha256": "35a13befd94927bd1f93445ac6c3c6b0d31c6401faa318ade1e6e04a1b7d4719"
+      },
+      "name": "observe",
+      "start_byte": 2245,
+      "end_byte": 2331,
+      "complete_utf8": "    def observe(self,value):\n        return self.helper._observe(self.runtime,value)\n\n",
+      "bytes": 86,
+      "sha256": "ae3480bef4a6571e810e0b82b74ca69ffc00482d12689639820a72423e97b94e"
+    },
+    {
+      "source": {
+        "role": "native_observer",
+        "path": "tests/public_tensor_training_f64_mse_reductions_v1/native_observer.py",
+        "blob_sha": "94c9500baf9185daf2aba3daa3cb89fddfe6890e",
+        "bytes": 5653,
+        "sha256": "86a6dd210c000984a21b6442e3e74b11c9034aaa71245c497dd3cd4f19360104"
+      },
+      "name": "collect_native_reductions",
+      "start_byte": 200,
+      "end_byte": 5653,
+      "complete_utf8": "def collect_native_reductions(api, runtime, population, provenance, helper, shared, scenario, retained):\n    scenario.need(isinstance(runtime, api.Runtime), \"the actual installed public Runtime\")\n    profile = runtime._spec.get(\"f64_mse_reductions\")\n    scenario.need(isinstance(profile, dict) and profile.get(\"function_component\") == COMPONENT\n        and profile.get(\"effective_sum_lanes\") == 4 and profile.get(\"reference_threads\") == 1\n        and profile.get(\"source\") == runtime._proof[\"source\"]\n        and profile.get(\"profile_id\") == \"x86-avx2-f64-mse-none-sum-ilp4-serial-v1\"\n        and profile.get(\"opcode\") == 60121\n        and profile.get(\"reductions\") == {\"none\": 0, \"sum\": 2},\n        \"the exact new-image none/sum source profile, not the previous mean-only image\")\n    runtime._recheck()\n\n    class Native(shared.Native):\n        def __init__(self):\n            super().__init__(api, runtime, helper)\n            self.cleanup_errors = []\n            self.closed = False\n\n        def detach_leaf(self, source):\n            result = self.owned.keep(source.detach())\n            result.requires_grad_(True)\n            return result\n\n        def same_storage(self, left, right):\n            return runtime._metadata(left)[\"storage\"] == runtime._metadata(right)[\"storage\"]\n\n        def mse(self, left, right, reduction, entry, row):\n            first = runtime._session.frames + 1\n            try:\n                if entry == \"runtime\":\n                    result = runtime.mse_loss(left, right, reduction=reduction)\n                else:\n                    scenario.need(entry == \"module\", \"exact native public entry\")\n                    result = api.nn.MSELoss(reduction=reduction)(left, right)\n                result = self.owned.keep(result)\n                row[\"complete_native_mse_result_identity\"] = str(result._handle)\n                return result\n            finally:\n                row[\"complete_native_mse_window\"] = dict(\n                    owner_root=str(runtime._journal), first_frame=first,\n                    last_frame=runtime._session.frames)\n\n        def copy(self, destination, replacement, row):\n            first = runtime._session.frames + 1\n            try:\n                result = destination.copy_(replacement, no_grad=True)\n                scenario.need(result is destination, \"copy preserves the existing public Tensor\")\n            finally:\n                row[\"complete_native_mutation_window\"] = dict(\n                    owner_root=str(runtime._journal), first_frame=first,\n                    last_frame=runtime._session.frames)\n\n        def cumsum(self, value, dim):\n            return self.owned.keep(value.cumsum(dim))\n\n        def sum(self, value):\n            return self.owned.keep(value.sum())\n\n        def backward(self, root, seed, row):\n            first = runtime._session.frames + 1\n            try:\n                root.backward(seed)\n            except BaseException as error:\n                row[\"complete_native_backward_error\"] = helper._error(error)\n                raise\n            finally:\n                row[\"complete_native_backward_window\"] = dict(\n                    owner_root=str(runtime._journal), first_frame=first,\n                    last_frame=runtime._session.frames)\n\n        def backward_error(self, error, row):\n            result = helper._error(error)\n            result[\"complete_native_failure_window\"] = row[\"complete_native_backward_window\"]\n            return result\n\n        def saved_error(self, error):\n            return (isinstance(error, api.NativeError) and error.status == 6\n                    and tuple(error.opcodes) == (57,))\n\n        def close(self, primary):\n            # Same optimizer/Tensor close order as the original Owned.close.\n            # Capture each original failure before continuing cleanup, never retry.\n            scenario.need(not self.closed, \"each case cleanup is attempted exactly once\")\n            self.closed = True\n            first = None\n            values = list(reversed(self.owned.optimizers)) + list(reversed(list(self.owned.values.values())))\n            for value in values:\n                try:\n                    value.close()\n                except BaseException as error:\n                    self.cleanup_errors.append(scenario.error_record(error))\n                    if primary is not None:\n                        try:\n                            primary.add_note(\"MSE reductions cleanup also failed: \" + repr(error))\n                        except BaseException as note_error:\n                            self.cleanup_errors.append(scenario.error_record(note_error))\n                    elif first is None:\n                        first = error\n            if first is not None:\n                raise first.with_traceback(first.__traceback__)\n            return self.cleanup_errors\n\n    result = scenario.collect(Native, population, provenance, retained, \"native\")\n    # Save the original complete result before any final image/source recheck.\n    result.update(native_source=runtime._proof[\"source\"], native_image=runtime._proof[\"native\"],\n                  complete_reductions_profile=profile)\n    retained[\"complete_result\"] = result\n    try:\n        runtime._recheck()\n    except BaseException as error:\n        retained.update(status=\"FAILED_POST_OBSERVATION_RECHECK\", primary_present=True,\n                        complete_primary=scenario.error_record(error))\n        raise\n    return result\n",
+      "bytes": 5453,
+      "sha256": "a89e0e53e37b13103726d8ac03dc1e21009931a5aabbe7c2611d1e7c210e4896"
+    },
+    {
+      "source": {
+        "role": "scenario",
+        "path": "tests/public_tensor_training_f64_mse_reductions_v1/scenario.py",
+        "blob_sha": "44067f616a306f419833f4cdfdd4fe7efcb6a792",
+        "bytes": 17762,
+        "sha256": "58b5cec6265ce6ef42ac3e8e3135377c498889c7388970a85941dece6e54fa88"
+      },
+      "name": "collect",
+      "start_byte": 13683,
+      "end_byte": 17762,
+      "complete_utf8": "def collect(factory, population, provenance, retained, backend_name):\n    need(type(retained) is dict and not retained, \"fresh caller-owned entire progress retention\")\n    retained.update(status=\"ENTERED\", primary_present=False, secondary=[],\n                    complete_observations=[], cleanup=[], progress={}, complete_result=None)\n    primary = None\n    backend = None\n    try:\n        cases = check_population(population)\n        need(backend_name in (\"native\", \"reference\"), \"explicit actual backend\")\n        for case in cases:\n            row = dict(ordinal=case[\"ordinal\"], id=case[\"id\"], reduction=case[\"reduction\"],\n                       public_entry=PUBLIC_ENTRIES[case[\"ordinal\"]], status=\"ENTERED\")\n            retained[\"complete_observations\"].append(row)\n            progress = dict(ordinal=case[\"ordinal\"], id=case[\"id\"], phase=\"BEFORE_BACKEND\", row=row)\n            retained[\"progress\"] = progress\n            backend = factory()\n            progress[\"phase\"] = \"BEFORE_DEFAULT\"\n            row[\"default_before\"] = backend.default()\n            need(row[\"default_before\"] == \"torch.float32\", \"fixed independent scalar default\")\n            if case[\"operation\"] == \"shared_linear_mse_adamw_two_steps\":\n                _training(backend, case, row, progress)\n            else:\n                need(case[\"operation\"] == \"mse_loss\", \"only the nineteen declared operations\")\n                _single(backend, case, row, progress)\n            progress[\"phase\"] = \"BEFORE_FINAL_DEFAULT\"\n            row[\"default_after\"] = backend.default()\n            need(row[\"default_after\"] == row[\"default_before\"], \"unchanged original scalar default\")\n            progress[\"phase\"] = \"BEFORE_CASE_CLEANUP\"\n            closing, backend = backend, None\n            try:\n                secondary = closing.close(None)\n            except BaseException as cleanup:\n                retained[\"cleanup\"].append(dict(ordinal=case[\"ordinal\"],\n                    secondary=list(getattr(closing, \"cleanup_errors\", [])),\n                    complete_cleanup_failure=error_record(cleanup)))\n                raise\n            retained[\"cleanup\"].append(dict(ordinal=case[\"ordinal\"], secondary=secondary))\n            need(not secondary, \"complete clean per-case teardown\")\n            progress[\"phase\"] = \"COMPLETE_CASE\"\n        result = dict(schema=\"heptatorch.f64-mse.reductions.\"+backend_name+\"-observations.v1\",\n                      status=\"COMPLETE_REDUCTIONS_OBSERVATIONS_ONLY\", complete=True,\n                      backend=backend_name, complete_population=population,\n                      complete_observations=retained[\"complete_observations\"],\n                      cleanup=retained[\"cleanup\"], fatal_error=None,\n                      complete_parent_environment_provenance=provenance,\n                      numeric_qualified_by_observer=False, image_admitted_by_observer=False,\n                      original_21_135_126_and_shared_mean_changed=False)\n        retained.update(status=\"COMPLETE_OBSERVATIONS\", complete_result=result)\n        return result\n    except BaseException as error:\n        primary = error\n        retained.update(status=\"FAILED\", primary_present=True, complete_primary=error_record(error))\n        raise\n    finally:\n        if backend is not None:\n            closing, backend = backend, None\n            try:\n                secondary = closing.close(primary)\n                retained[\"secondary\"].extend(secondary)\n            except BaseException as cleanup:\n                retained[\"secondary\"].extend(list(getattr(closing, \"cleanup_errors\", [])))\n                retained[\"secondary\"].append(error_record(cleanup))\n                if primary is not None:\n                    primary.add_note(\"reductions cleanup also failed: \" + repr(cleanup))\n                else:\n                    retained.update(status=\"FAILED_CLEANUP\", primary_present=True,\n                                    complete_primary=error_record(cleanup))\n                    raise\n        if primary is not None:\n            retained[\"complete_primary\"] = error_record(primary)\n",
+      "bytes": 4079,
+      "sha256": "a5599e91cee2b4997a697c3eadf4657a4f3f3f50ae8a67a23098419d7bb06d67"
+    },
+    {
+      "source": {
+        "role": "entry",
+        "path": "tests/public_tensor_training_f64_mse_reductions_v1/entry.py",
+        "blob_sha": "48fdeb163116f8223e4b21b773b504cfcc69c713",
+        "bytes": 11489,
+        "sha256": "8264afc3d9a7e979c8db23b465a358d9406044ff0623ffe5f132244cc151d829"
+      },
+      "name": "_call",
+      "start_byte": 7261,
+      "end_byte": 8206,
+      "complete_utf8": "    def _call(self, callback, retained):\n        need(type(retained) is dict and not retained, \"fresh parent-owned complete entry retention\")\n        retained.update(status=\"ENTERED\", primary_present=False, component={},\n                        complete_original_return=None, complete_inputs_before=None)\n        try:\n            retained[\"complete_inputs_before\"] = self.recheck()\n            value = callback(retained[\"component\"])\n            retained[\"complete_original_return\"] = value\n            retained[\"complete_inputs_after\"] = self.recheck()\n            need(retained[\"complete_inputs_after\"] == retained[\"complete_inputs_before\"],\n                 \"all sources unchanged after the real observation\")\n            retained[\"status\"] = \"COMPLETE\"\n            return value\n        except BaseException as error:\n            retained.update(status=\"FAILED\", primary_present=True, complete_primary=error_record(error))\n            raise\n\n",
+      "bytes": 945,
+      "sha256": "29899ff6ebb38483011ee928eaea46add001e81b54e902c1a4fcf80187fc4b93"
+    },
+    {
+      "source": {
+        "role": "entry",
+        "path": "tests/public_tensor_training_f64_mse_reductions_v1/entry.py",
+        "blob_sha": "48fdeb163116f8223e4b21b773b504cfcc69c713",
+        "bytes": 11489,
+        "sha256": "8264afc3d9a7e979c8db23b465a358d9406044ff0623ffe5f132244cc151d829"
+      },
+      "name": "collect_native",
+      "start_byte": 8206,
+      "end_byte": 8832,
+      "complete_utf8": "    def collect_native(self, api, runtime, provenance, binding, retained):\n        bound = self._binding(binding)\n        need(runtime._proof[\"source\"] == bound[\"source\"] and runtime._proof[\"native\"] == bound[\"native\"]\n             and runtime._spec[\"f64_mse_reductions\"] == bound[\"runtime_profile\"],\n             \"the supplied real Runtime is exactly this admitted new image\")\n        M = self.modules\n        return self._call(lambda keep: M[\"native_observer\"].collect_native_reductions(\n            api, runtime, self.population, provenance, M[\"base_native\"], M[\"base_shared\"],\n            M[\"scenario\"], keep), retained)\n\n",
+      "bytes": 626,
+      "sha256": "0999848ef5f1bddc64af3d166484a78e13397e2e608f454f089bc8f0fbcce3f0"
+    },
+    {
+      "source": {
+        "role": "entry",
+        "path": "tests/public_tensor_training_f64_mse_reductions_v1/entry.py",
+        "blob_sha": "48fdeb163116f8223e4b21b773b504cfcc69c713",
+        "bytes": 11489,
+        "sha256": "8264afc3d9a7e979c8db23b465a358d9406044ff0623ffe5f132244cc151d829"
+      },
+      "name": "collect_reference",
+      "start_byte": 8832,
+      "end_byte": 9170,
+      "complete_utf8": "    def collect_reference(self, torch, provenance, retained):\n        M = self.modules\n        return self._call(lambda keep: M[\"torch_reference\"].collect_profiled_torch_reductions(\n            torch, self.population, provenance, M[\"base_reference\"], M[\"base_shared\"],\n            M[\"scenario\"], M[\"reference_profile\"], keep), retained)\n\n",
+      "bytes": 338,
+      "sha256": "ae1966335a085c776f4cc4d310559c65186c31eef387c435dafacb27c6f082f7"
+    },
+    {
+      "source": {
+        "role": "installation_common",
+        "path": "tests/public_tensor_training_f64_mse_reductions_v1/installation_common.py",
+        "blob_sha": "ae394ba6e93d7bea7ea4c4746f531be4383289df",
+        "bytes": 5117,
+        "sha256": "42ebaa636859069bc93ecabded86488273bcca2fc864e5c88e82445582f65fc1"
+      },
+      "name": "encode",
+      "start_byte": 668,
+      "end_byte": 786,
+      "complete_utf8": "def encode(value):\n    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode(\"utf-8\")\n\n\n",
+      "bytes": 118,
+      "sha256": "3750334ae171a4389be9727ab3b0496355df08e0eea5b8b96a14d9f292d6f756"
+    },
+    {
+      "source": {
+        "role": "installation_common",
+        "path": "tests/public_tensor_training_f64_mse_reductions_v1/installation_common.py",
+        "blob_sha": "ae394ba6e93d7bea7ea4c4746f531be4383289df",
+        "bytes": 5117,
+        "sha256": "42ebaa636859069bc93ecabded86488273bcca2fc864e5c88e82445582f65fc1"
+      },
+      "name": "decode",
+      "start_byte": 786,
+      "end_byte": 1125,
+      "complete_utf8": "def decode(raw):\n    def pairs(items):\n        result = {}\n        for key, value in items:\n            need(key not in result, \"duplicate JSON field\")\n            result[key] = value\n        return result\n    return json.loads(raw, object_pairs_hook=pairs,\n        parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))\n\n\n",
+      "bytes": 339,
+      "sha256": "d89c39b56ba455779aa9db51b95767dedde35b4f7e3bbfda7dbadb47499bff50"
+    },
+    {
+      "source": {
+        "role": "installation_common",
+        "path": "tests/public_tensor_training_f64_mse_reductions_v1/installation_common.py",
+        "blob_sha": "ae394ba6e93d7bea7ea4c4746f531be4383289df",
+        "bytes": 5117,
+        "sha256": "42ebaa636859069bc93ecabded86488273bcca2fc864e5c88e82445582f65fc1"
+      },
+      "name": "write",
+      "start_byte": 3406,
+      "end_byte": 3476,
+      "complete_utf8": "def write(path, value):\n    return write_bytes(path, encode(value))\n\n\n",
+      "bytes": 70,
+      "sha256": "2e67581517db8e2dff021fa29fceec243e8d4bf7e009019942d1062e21bc05d7"
+    },
+    {
+      "source": {
+        "role": "installation_common",
+        "path": "tests/public_tensor_training_f64_mse_reductions_v1/installation_common.py",
+        "blob_sha": "ae394ba6e93d7bea7ea4c4746f531be4383289df",
+        "bytes": 5117,
+        "sha256": "42ebaa636859069bc93ecabded86488273bcca2fc864e5c88e82445582f65fc1"
+      },
+      "name": "write_bytes",
+      "start_byte": 3476,
+      "end_byte": 3860,
+      "complete_utf8": "def write_bytes(path, raw):\n    path = Path(path)\n    need(type(raw) is bytes and not path.exists(), \"new complete output only\")\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open(\"xb\") as stream:\n        stream.write(raw)\n        stream.flush()\n        os.fsync(stream.fileno())\n    need(whole(path)[0] == raw, \"whole output readback\")\n    return whole(path)[1]\n\n\n",
+      "bytes": 384,
+      "sha256": "9b54968eac8d1874f420377b5ce76c2814aa1c088d0ca77ac70d8ac2cefac140"
+    },
+    {
+      "source": {
+        "role": "installation_common",
+        "path": "tests/public_tensor_training_f64_mse_reductions_v1/installation_common.py",
+        "blob_sha": "ae394ba6e93d7bea7ea4c4746f531be4383289df",
+        "bytes": 5117,
+        "sha256": "42ebaa636859069bc93ecabded86488273bcca2fc864e5c88e82445582f65fc1"
+      },
+      "name": "read",
+      "start_byte": 2550,
+      "end_byte": 2807,
+      "complete_utf8": "    def read(self, path, expected=None):\n        raw, fact = whole(path, expected)\n        key = fact[\"path\"]\n        need(key not in self.rows or self.rows[key] == fact, \"previous input remains identical\")\n        self.rows[key] = fact\n        return raw\n\n",
+      "bytes": 257,
+      "sha256": "84fcaebc332fb50277c91c7546841ce4d4d2d676e0961190a05ba8c0090fccad"
+    }
+  ],
+  "CPython_executed": false,
+  "native_executed": false,
+  "Torch_executed": false,
+  "graph_or_compiler_run": false,
+  "refs_written": false
+}

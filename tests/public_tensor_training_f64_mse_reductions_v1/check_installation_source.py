@@ -197,6 +197,88 @@ def validate(public, parent, mapping, source, native):
            "complete exact current native/source dependencies")
 
 
+def read_R2_after(inputs, public, pin):
+    """Read the declared R2 original from one fixed physical path; never try a fallback."""
+    original = public["R2_original_afterimages"]
+    C.need(set(original) == set(["tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/profiles/training-native-source-contract.json","tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/profiles/training-runtime.json","tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/profiles/training-source-spec.json","tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/tensors.py"]),
+           "exact four R2 historical afterimages")
+    if pin["path"] in original:
+        row = original[pin["path"]]
+        C.need(row["original"] == {key: pin[key] for key in ("path", "blob_sha", "bytes", "sha256")}
+               and row["physical"]["path"] != pin["path"]
+               and {key: row["physical"][key] for key in ("blob_sha", "bytes", "sha256")} ==
+                   {key: pin[key] for key in ("blob_sha", "bytes", "sha256")},
+               "exact physical R2 history identity without source substitution")
+        return read(inputs, row["physical"])
+    C.need(public["production_files"][pin["path"]]["blob_sha"] == pin["blob_sha"],
+           "unchanged R2 current afterimage")
+    return read(inputs, pin)
+
+
+def replay_reference_identity_successor(inputs, public, packet):
+    C.need(packet["schema"] == "heptatorch.public3997.strict-reference-identity-successor.v1"
+           and packet["status"] == "SOURCE_ONLY"
+           and len(packet["complete_files"]) == 4 and packet["literal_edit_count"] == 7
+           and packet["R2_original_afterimages"] == public["R2_original_afterimages"]
+           and packet["complete_R2"] == public["installation_derivation"]
+           and packet["native_after"] == public["native_contract"]
+           and packet["map_after"] == public["source_native_consumer_map"]
+           and packet["actual_CPython"] is False and packet["actual_native"] is False
+           and packet["actual_Torch"] is False,
+           "exact separate reference-role identity successor")
+    parent = C.decode(read(inputs, packet["parent_public_contract"]))
+    old_map = C.decode(read(inputs, packet["map_before"]))
+    C.need(parent["native_contract"] == packet["native_before"]
+           and old_map["native_contract"] == packet["native_before"]
+           and pair(parent["source_native_consumer_map"]) == pair(packet["map_before"])
+           and parent["source_native_consumer_map"]["blob_sha"] == packet["map_before"]["blob_sha"],
+           "complete original R2 declaration and immutable native/map beforeimages")
+    for field in ("candidate_source", "source_population", "qualification_only_counts",
+                  "packing_strategy", "parent_SOURCE_gate", "installation_derivation",
+                  "original_init", "complete_original_dtype_files", "scope", "original_limits",
+                  "preserved_parent_obligations", "f64_mse_mean", "f64_mse_reductions"):
+        C.need(parent[field] == public[field], "complete unchanged R2 semantic declaration: " + field)
+    rows = []
+    seen = set()
+    for row in packet["complete_files"]:
+        before = whole_text(row["before"])
+        after = whole_text(row["after"])
+        path = row["after"]["path"]
+        C.need(path not in seen and path == row["before"]["path"]
+               and path in public["R2_original_afterimages"]
+               and read_R2_after(inputs, public, row["before"]) == before.encode("utf-8"),
+               "whole R2 original source before explicit identity successor")
+        seen.add(path)
+        current = before
+        for edit in row["literal_edits"]:
+            C.need(type(edit["occurrences"]) is int and edit["occurrences"] > 0
+                   and current.count(edit["before"]) == edit["occurrences"],
+                   "reference successor exact literal before multiplicity")
+            current = current.replace(edit["before"], edit["after"])
+        C.need(current == after, "reference successor complete forward")
+        for edit in reversed(row["literal_edits"]):
+            C.need(current.count(edit["after"]) == edit["occurrences"],
+                   "reference successor exact literal after multiplicity")
+            current = current.replace(edit["after"], edit["before"])
+        C.need(current == before and read(inputs, row["after"]) == after.encode("utf-8")
+               and public["production_files"][path]["blob_sha"] == row["after"]["blob_sha"],
+               "reference successor full inverse and exact current production body")
+        if row["name"] == "heptatorch/profiles/training-native-source-contract.json":
+            old_native, new_native = C.decode(before.encode("utf-8")), C.decode(after.encode("utf-8"))
+            patched = dict(old_native, local_inputs=dict(old_native["local_inputs"]))
+            patched["local_inputs"]["state_copy_join.py"] = new_native["local_inputs"]["state_copy_join.py"]
+            C.need(patched == new_native, "only exact native reference-role local input changes")
+        rows.append({"name": row["name"], "before": pair(row["before"]), "after": pair(row["after"]),
+                     "literal_edits": len(row["literal_edits"]), "whole_forward": True, "whole_inverse": True})
+    C.need(seen == set(public["R2_original_afterimages"])
+           and sum(row["literal_edits"] for row in rows) == 7,
+           "all four exact reference dependency successors and seven literal edits")
+    return {"complete_successor": public["public_identity_successor"],
+            "complete_parent_public_contract": packet["parent_public_contract"],
+            "complete_original_R2_afterimages": public["R2_original_afterimages"],
+            "complete_four_body_derivations": rows, "actual_native": False, "actual_Torch": False}
+
+
 def replay_R2(inputs, public, packet):
     C.need(packet["schema"] == "heptatorch.mse-reductions3997.public-installation-binding-candidates.v1"
            and len(packet["files"]) == 5 and len(packet["candidate_body_roster"]) == 9
@@ -220,7 +302,7 @@ def replay_R2(inputs, public, packet):
             C.need(current.count(edit["after"]) == edit["occurrences"],
                    "exact R2 literal after multiplicity")
             current = current.replace(edit["after"], edit["before"])
-        C.need(current == before and read(inputs, row["after"]) == after.encode("utf-8"),
+        C.need(current == before and read_R2_after(inputs, public, row["after"]) == after.encode("utf-8"),
                "complete R2 inverse and actual new body")
         rows.append({"path": row["path"], "before": pair(row["before"]),
                      "after": pair(row["after"]), "edits": len(row["literal_edits"]),
@@ -228,15 +310,13 @@ def replay_R2(inputs, public, packet):
     C.need(sum(row["edits"] for row in rows) == 34, "all34 exact R2 literal edits")
     source_row = packet["new_spec"]
     C.need(read(inputs, source_row["before"]) == source_row["complete_before"].encode("utf-8")
-           and read(inputs, source_row["after"]) == source_row["complete_after"].encode("utf-8"),
+           and read_R2_after(inputs, public, source_row["after"]) == source_row["complete_after"].encode("utf-8"),
            "complete Spec before and after")
     pending_row = packet["new_pending_profile"]
-    C.need(read(inputs, pending_row["after"]) == pending_row["complete_after"].encode("utf-8"),
+    C.need(read_R2_after(inputs, public, pending_row["after"]) == pending_row["complete_after"].encode("utf-8"),
            "complete pending profile")
     for pin in packet["candidate_body_roster"]:
-        C.need(public["production_files"][pin["path"]]["blob_sha"] == pin["blob_sha"],
-               "all9 exact R2 bodies in current production")
-        read(inputs, pin)
+        read_R2_after(inputs, public, pin)
     return rows
 
 
@@ -274,6 +354,80 @@ def regression_controls(package, public, native, parent):
     return results
 
 
+
+def check_complete_parent_return(original_return, saved_raw, encode_original, retain_complete):
+    """Compare all bytes from the pinned parent writer; retain before parsing or equality."""
+    returned_raw = encode_original(original_return)
+    retain_complete(returned_raw)
+    saved_value = C.decode(saved_raw)
+    C.need(type(original_return) is dict and type(saved_value) is dict
+           and type(returned_raw) is bytes and returned_raw == saved_raw
+           and original_return["schema"] == "heptatorch.training-unified.public-source-interface.v1"
+           and original_return["status"] == PARENT_STATUS
+           and original_return["actual_Python_SOURCE"] is True
+           and original_return["actual_compiler"] is False
+           and original_return["actual_Owner_started"] is False
+           and original_return["actual_native"] is False
+           and original_return["actual_Torch"] is False
+           and original_return["old_image_qualification_transferred"] is False,
+           "complete actual original parent encoded return equals its saved report")
+    return {"comparison": "entire original parent encoder UTF8 bytes",
+            "complete_return_identity": C.identity(returned_raw),
+            "complete_saved_report_identity": C.identity(saved_raw),
+            "strict_JSON_decode": True, "original_return_not_mutated": True}
+
+
+def parent_return_serialization_controls(encode_original):
+    """Finite NON_NATIVE controls of the actual comparison and pinned parent encoder."""
+    original = dict(schema="heptatorch.training-unified.public-source-interface.v1",
+        status=PARENT_STATUS, actual_Python_SOURCE=True, actual_compiler=False,
+        actual_Owner_started=False, actual_native=False, actual_Torch=False,
+        old_image_qualification_transferred=False,
+        complete_boundary_controls={"complete_cases": [
+            {"label": "F32", "complete_before": {"shape": (2, 2), "strides": (2, 1)},
+             "exchanges": [[(18, 11)]]}]})
+    raw = encode_original(original)
+    decoded = C.decode(raw)
+    C.need(decoded != original
+           and type(original["complete_boundary_controls"]["complete_cases"][0]
+                    ["complete_before"]["shape"]) is tuple,
+           "actual parent boundary tuple-to-JSON-list counterexample")
+    changed = C.decode(raw)
+    changed["complete_boundary_controls"]["complete_cases"][0]["complete_before"]["shape"][0] = 3
+    bad_flag = dict(original, actual_native=True)
+    cases = [
+        ("original-boundary-tuples", original, raw, False),
+        ("JSON-native-container-input", decoded, encode_original(decoded), False),
+        ("one-nested-field-changed", original, encode_original(changed), True),
+        ("matching-bytes-with-native-flag", bad_flag, encode_original(bad_flag), True),
+        ("duplicate-JSON-field", original, b'{"duplicate":1,"duplicate":2}\n', True),
+        ("malformed-saved-JSON", original, b"{", True),
+        ("same-value-different-complete-bytes", original, b" " + raw, True)]
+    rows = []
+    for label, value, saved, refusal in cases:
+        retained = []
+        error = None
+        result = None
+        try:
+            result = check_complete_parent_return(value, saved, encode_original, retained.append)
+        except ValueError as caught:
+            error = {"type": type(caught).__name__, "message": str(caught),
+                     "complete_traceback": traceback.format_exc()}
+        C.need(len(retained) == 1 and retained[0] == encode_original(value),
+               "complete encoded return retained before comparison/refusal")
+        C.need((error is not None) is refusal, "exact parent serialization control outcome: " + label)
+        rows.append({"label": label, "classification": "NON_NATIVE_SOURCE_SERIALIZATION",
+                     "expected_refusal": refusal, "complete_original_encoded_utf8": retained[0].decode("utf-8"),
+                     "complete_saved_utf8": saved.decode("utf-8"),
+                     "comparison_result": result, "complete_error": error})
+    C.need(type(original["complete_boundary_controls"]["complete_cases"][0]
+                ["complete_before"]["shape"]) is tuple,
+           "original parent-style tuple object remains unmodified")
+    return {"schema": "heptatorch.public3997.parent-return-serialization-controls.v1",
+            "status": "PASS_EXPLICIT_NON_NATIVE_SOURCE_SERIALIZATION", "cases": len(rows),
+            "complete_cases": rows, "old_decoded_equality_counterexample_reproduced": True,
+            "actual_native": False, "actual_Torch": False, "actual_Owner_started": False}
+
 def check(args):
     public, inputs = C.sources(args.contract_sha256)
     output = args.output.absolute()
@@ -298,21 +452,29 @@ def check(args):
         original_return = P.check(types.SimpleNamespace(
             contract_sha256=parent_pin["sha256"], output=parent_output))
         report["parent_SOURCE_attempted"]["returned"] = True
+        original_return_raw = P.C.encode(original_return)
+        report["complete_parent_original_return_before_report_read"] = {
+            "identity": C.identity(original_return_raw),
+            "complete_utf8": original_return_raw.decode("utf-8")}
         parent_report_path = parent_output / "source.json"
         parent_report_raw = inputs.read(parent_report_path)
         report["complete_parent_SOURCE_report"] = {
             "path": str(parent_report_path), "identity": C.identity(parent_report_raw)}
-        C.need(type(original_return) is dict and C.decode(parent_report_raw) == original_return
-               and original_return["schema"] == "heptatorch.training-unified.public-source-interface.v1"
-               and original_return["status"] == PARENT_STATUS
-               and original_return["actual_Python_SOURCE"] is True
-               and original_return["actual_compiler"] is False
-               and original_return["actual_Owner_started"] is False
-               and original_return["actual_native"] is False
-               and original_return["actual_Torch"] is False
-               and original_return["old_image_qualification_transferred"] is False,
-               "complete actual original parent return equals its saved report")
+        def retain_parent_return(raw):
+            path = output / "complete-parent3991-original-return.json"
+            report["complete_parent_original_return"] = {
+                "path": str(path), "identity": C.identity(raw),
+                "encoder": public["basis_files"]["tests/public_tensor_training_f64_mse_main3908_v1/common.py"]}
+            try:
+                P.C.write_bytes(path, raw)
+                del report["complete_parent_original_return_before_report_read"]
+            except BaseException:
+                report["complete_parent_original_return"]["complete_utf8_before_persistence_failure"] = raw.decode("utf-8")
+                raise
+        report["complete_parent_return_comparison"] = check_complete_parent_return(
+            original_return, parent_report_raw, P.C.encode, retain_parent_return)
         report["parent_original_return_equals_complete_saved_report"] = True
+        report["complete_parent_return_serialization_controls"] = parent_return_serialization_controls(P.C.encode)
 
         mapping = C.decode(read(inputs, public["source_native_consumer_map"]))
         source = C.decode(read(inputs, public["source_contract"]))
@@ -328,6 +490,8 @@ def check(args):
         C.need(len(compiled) == 23, "all20 package Python plus installer/common/checker compiled")
         packet = C.decode(read(inputs, public["installation_derivation"]))
         derivations = replay_R2(inputs, public, packet)
+        dependency_packet = C.decode(read(inputs, public["public_identity_successor"]))
+        dependency_derivations = replay_reference_identity_successor(inputs, public, dependency_packet)
         copied = []
         for name, pin in public["installed_package"].items():
             C.need(pin["path"] == PUBLIC + "/package/" + name, "new exact package path")
@@ -345,6 +509,7 @@ def check(args):
             source_contract=C.identity(inputs.read(ROOT / PUBLIC / "contract.json")),
             source=SOURCE, source_population=COUNTS, probe_population=PROBE,
             complete_compiled_sources=compiled, complete_R2_derivations=derivations,
+            complete_reference_identity_successor=dependency_derivations,
             complete_unchanged_package_sources=copied, complete_binding_checks=binding,
             complete_binding_refusals=negative_controls,
             preserved_parent_obligations=public["preserved_parent_obligations"],

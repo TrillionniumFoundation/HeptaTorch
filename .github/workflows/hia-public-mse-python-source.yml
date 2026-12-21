@@ -532,6 +532,128 @@ jobs:
               report_sha256=hashlib.sha256(raw).hexdigest(),
               actual_native=False, actual_Torch=False, qualification_granted=False), sort_keys=True))
           PY
+      - name: Compile the complete fixed19 worker and supervisor sources
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, pathlib, subprocess, sys, traceback
+          root = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
+          output = pathlib.Path(os.environ["RUNNER_TEMP"])/"hepta-public-mse-python-source"
+          pins = [
+              dict(path="tests/public_tensor_training_f64_mse_reductions_v1/reductions19_worker.py",
+                   bytes=18206, blob_sha="cbfbeb6b41110fddac29ba31937b211fca64073b",
+                   sha256="ea9fce29a86463f5cc8fa85b4d7d89b963fab18abf466e64a491d0c1b202db29"),
+              dict(path="tests/public_tensor_training_f64_mse_reductions_v1/reductions19_run.py",
+                   bytes=39051, blob_sha="7e9843fa63ec8a621dc01066f77ef969104651a0",
+                   sha256="c1368a2e88ba637405e61a8dd980091e8ea0c82882183ca7610f5b62565e4f1f")]
+          report = dict(schema="heptatorch.reductions19.execution-source-compile.v1",
+              status="ENTERED", complete_sources=[], complete_failures=[],
+              actual_native=False, actual_Torch=False, numeric_qualification=False)
+          primary = None
+          try:
+              if sys.implementation.name != "cpython" or sys.version_info[:2] != (3, 12):
+                  raise RuntimeError("Exact CPython3.12 required")
+              for pin in pins:
+                  row = dict(pin, compiled=False)
+                  report["complete_sources"].append(row)
+                  try:
+                      path = root/pin["path"]
+                      if path.is_symlink() or not path.is_file():
+                          raise RuntimeError("Complete regular execution source required")
+                      raw = path.read_bytes()
+                      actual = dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),
+                          blob_sha=hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest())
+                      row["complete_actual_identity"] = actual
+                      if actual != {key:pin[key] for key in ("bytes","sha256","blob_sha")}:
+                          raise RuntimeError("Whole execution source identity differs")
+                      compile(raw,str(path),"exec",dont_inherit=True,optimize=0)
+                      row["compiled"] = True
+                  except BaseException as error:
+                      report["complete_failures"].append(dict(path=pin["path"],
+                          type=type(error).__name__,message=str(error),
+                          complete_traceback="".join(traceback.format_exception(error))))
+                      if primary is None:
+                          primary = (error,error.__traceback__)
+              try:
+                  wf_path = root/".github/workflows/hia-unified3997-f64-mse-reductions-native.yml"
+                  if wf_path.is_symlink() or not wf_path.is_file():
+                      raise RuntimeError("Complete native workflow source required")
+                  wf_raw = wf_path.read_bytes()
+                  wf_identity = dict(bytes=len(wf_raw),sha256=hashlib.sha256(wf_raw).hexdigest(),
+                      blob_sha=hashlib.sha1(b"blob "+str(len(wf_raw)).encode("ascii")+b"\0"+wf_raw).hexdigest())
+                  if wf_identity != dict(bytes=38197,blob_sha="0515cc36be953186029d933e327965b60539ca05",
+                                         sha256="5c8300ed563f7391d5ecf199e93b3bc1b7056b153766e06c3d51afecf46f3921"):
+                      raise RuntimeError("Exact entire native workflow identity differs")
+                  text = wf_raw.decode("utf-8")
+                  anchor = "      - name: Emit complete bounded failed compiler and native process text\n"
+                  if text.count(anchor) != 1:
+                      raise RuntimeError("Exactly one fixed failure-diagnostic step")
+                  block = text.split(anchor)[1].split("\n      - name: ",1)[0]
+                  run_marker = "        run: |\n"
+                  if block.count(run_marker) != 1 or "        if: failure()\n" not in block:
+                      raise RuntimeError("Exact failure-only diagnostic run scalar")
+                  original_lines = block.split(run_marker)[1].splitlines()
+                  if any(line and not line.startswith(" "*10) for line in original_lines):
+                      raise RuntimeError("Exact YAML block indentation")
+                  lines = [line[10:] if line else "" for line in original_lines]
+                  while lines and lines[-1] == "":
+                      lines.pop()
+                  if not lines or lines[0] != "python3.12 -I -S -B - <<'PY'" or lines[-1] != "PY":
+                      raise RuntimeError("Exact column-zero shell heredoc boundary after YAML stripping")
+                  if any(line.strip() == "PY" for line in lines[1:-1]):
+                      raise RuntimeError("No hidden early or indented heredoc terminator")
+                  python_raw = ("\n".join(lines[1:-1])+"\n").encode("utf-8")
+                  compile(python_raw,str(wf_path)+":failure-diagnostic","exec",dont_inherit=True,optimize=0)
+                  shell_raw = ("\n".join(lines)+"\n").encode("utf-8")
+                  parsed = subprocess.run(["bash","-n"],input=shell_raw,stdout=subprocess.PIPE,
+                      stderr=subprocess.PIPE,timeout=30,check=False,cwd=root,
+                      env={"PATH":os.defpath,"LC_ALL":"C"})
+                  report["complete_diagnostic_syntax"] = dict(workflow=wf_identity,
+                      Python_compiled=True,Python_bytes=len(python_raw),Python_sha256=hashlib.sha256(python_raw).hexdigest(),
+                      Bash_bytes=len(shell_raw),Bash_sha256=hashlib.sha256(shell_raw).hexdigest(),
+                      Bash_returncode=parsed.returncode,Bash_stdout_hex=parsed.stdout.hex(),
+                      Bash_stderr_hex=parsed.stderr.hex(),diagnostic_body_executed=False)
+                  if parsed.returncode != 0 or parsed.stdout or parsed.stderr:
+                      raise RuntimeError("Original complete diagnostic scalar fails strict bash -n")
+              except BaseException as error:
+                  report["complete_failures"].append(dict(path=".github/workflows/hia-unified3997-f64-mse-reductions-native.yml",
+                      type=type(error).__name__,message=str(error),
+                      complete_traceback="".join(traceback.format_exception(error))))
+                  if primary is None:
+                      primary = (error,error.__traceback__)
+              report["status"] = "PASS_TWO_EXECUTION_SOURCES_AND_DIAGNOSTIC_SYNTAX_ONLY" if primary is None else "FAIL"
+          except BaseException as error:
+              report["status"] = "FAIL"
+              report["complete_failures"].append(dict(path=None,type=type(error).__name__,
+                  message=str(error),complete_traceback="".join(traceback.format_exception(error))))
+              if primary is None:
+                  primary = (error,error.__traceback__)
+          finally:
+              report["compiled"] = sum(row["compiled"] for row in report["complete_sources"])
+              try:
+                  output.mkdir(parents=True,exist_ok=True)
+                  raw = (json.dumps(report,sort_keys=True,indent=2,allow_nan=False)+"\n").encode("utf-8")
+                  target = output/"complete-reductions19-execution-compile.json"
+                  with target.open("xb") as stream:
+                      if stream.write(raw) != len(raw):
+                          raise RuntimeError("Short execution compile report write")
+                      stream.flush()
+                      os.fsync(stream.fileno())
+                  if target.read_bytes() != raw:
+                      raise RuntimeError("Whole execution compile report mismatch")
+                  print(json.dumps(dict(status=report["status"],compiled=report["compiled"],
+                      bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),
+                      actual_native=False,actual_Torch=False,numeric_qualification=False),sort_keys=True),flush=True)
+              except BaseException as error:
+                  traceback.print_exception(error)
+                  print(json.dumps(report,sort_keys=True,indent=2),file=sys.stderr)
+                  if primary is None:
+                      primary = (error,error.__traceback__)
+          if primary is not None:
+              raise primary[0].with_traceback(primary[1])
+          PY
       - name: Preserve complete compile, adapter and126 SOURCE reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

@@ -1,0 +1,594 @@
+name: Unified3997 F64 MSE reductions real native
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - tools/current_runtime/main3908_unified_f64_mse_reduction_v1/**
+      - tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/**
+      - tools/current_runtime/main3908_f64_mse_reduction_admission_v1/**
+      - tools/current_runtime/main3908_f64_mse_reduction_component_v1/**
+      - continuation/f64_postscan_v1/**
+      - continuation/f64_mse_mean_v1/**
+      - tests/main3908_unified_mse_reporting_v1/**
+      - .github/workflows/hia-unified3997-f64-mse-reductions-native.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-unified3997-f64-mse-reductions-native-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native:
+    if: github.repository == 'TrillionniumFoundation/HeptaTorch' && github.ref == 'refs/heads/hia/continuation-20261215'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MSE3997_SCOPE: ${{ github.workspace }}/build/unified3997-native/${{ github.run_id }}-${{ github.run_attempt }}
+      MSE3997_AUX_SCOPE: ${{ github.workspace }}/build/unified3997-native-prerequisites/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Check out this exact commit and all fixed SOURCE ancestry
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /pyproject.toml
+            /heptatorch/
+            /tools/
+            /tests/
+            /compatibility/
+            /validation/
+            /reports/
+            /continuation/
+            /.github/workflows/hia-unified3997-f64-mse-reductions-native.yml
+      - name: Check out the original fixed HIA toolchain sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: upstream
+          fetch-depth: 1
+          persist-credentials: false
+          filter: blob:none
+      - name: Compile exact sources and execute finite SOURCE activation controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e "$MSE3997_AUX_SCOPE"
+          mkdir -p "$MSE3997_AUX_SCOPE"
+          sha256sum --check <<'PINS'
+          f86ca9ec72a252fa73ac9d4ecdc4d86ff0ff72db6494de55ecdc0cc8df4ef778  tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/toolchain-contract.json
+          6948bd6d39daceef7032122d9f14447ddd5c7c28b37ad56a614de1dbdaf4d511  tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/activate_source.py
+          b9ae6d608acfae6c8b1e46a95d768c48d48988c92a148939525f362709540d62  tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/activation_controls.py
+          c13da67806ee13852b98f946c5e27a2ed5363149677722e00e804f79deb00720  tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/toolchain.py
+          d23e526c97a6b4e63321af2ef4abc212d055e1cdcab51362d83d32ecd514226e  tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/contract.json
+          3b432e6cf4bc4579d3ec5a71a7a8f3d548bfcfa558daa9283d714e16a94a2ccf  continuation/f64_postscan_v1/mse-reductions-v1/source-native-consumer-map.json
+          7c38a722fbc7d46ac5ba07efc935e95156a8e17fd44e439699d46f109dce2d82  tools/current_runtime/main3908_unified_f64_mse_reduction_v1/contract.json
+          52eed4cfcebc56be6037f03f9c86d1300faa5c5e674f4f604b3b85a728dba133  tools/current_runtime/main3908_unified_f64_mse_reduction_v1/check_source.py
+          47ea44de84515dcd011b48d3e78d730b81d561d0c4a615d5c30fe939a5419a00  tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/check_consumers.py
+          073349790da26c5c5f678018d991435113a98feff02ccb007ff029adb62c7643  tests/main3908_unified_mse_reporting_v1/controls.py
+          PINS
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, pathlib, traceback
+          root = pathlib.Path.cwd()
+          output = pathlib.Path(os.environ["MSE3997_AUX_SCOPE"])
+          report = dict(schema="heptatorch.unified3997.native-job-source-compile.v1",
+              status="ENTERED_ONCE", complete_compiled_sources=[], actual_native=False)
+          try:
+              config_raw = (root / "tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/toolchain-contract.json").read_bytes()
+              assert hashlib.sha256(config_raw).hexdigest() == "f86ca9ec72a252fa73ac9d4ecdc4d86ff0ff72db6494de55ecdc0cc8df4ef778"
+              config = json.loads(config_raw)
+              fixed_pin = config["consumer_map"]
+              fixed_raw = (root / fixed_pin["path"]).read_bytes()
+              assert len(fixed_raw) == fixed_pin["bytes"] and hashlib.sha256(fixed_raw).hexdigest() == fixed_pin["sha256"]
+              fixed = json.loads(fixed_raw)
+              rows = [fixed[name] for name in ("source_checker","lineage","lineage_controls","typed_calls","consumer_checker")]
+              rows += [pin for name,pin in fixed["native_files"].items() if name.endswith(".py")]
+              rows += [config[name] for name in ("controller","activation_controller","activation_controls")]
+              rows += [pin for name,pin in config["runtime_builder_sources"].items() if name.endswith(".py")]
+              assert len(rows) == len({pin["path"] for pin in rows}) == 22
+              for pin in rows:
+                  path = root / pin["path"]
+                  assert path.is_file() and not path.is_symlink()
+                  raw = path.read_bytes()
+                  actual = dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+                  assert actual == {key:pin[key] for key in ("bytes","sha256")}
+                  assert hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest() == pin["blob_sha"]
+                  compile(raw,str(path),"exec",dont_inherit=True,optimize=0)
+                  report["complete_compiled_sources"].append(dict(path=pin["path"],identity=actual))
+              report["status"] = "PASS_22_COMPLETE_PYTHON_SOURCES_COMPILED_ONLY"
+          except BaseException:
+              report["status"] = "FAIL_SOURCE_COMPILE"
+              report["complete_failure"] = traceback.format_exc()
+              raise
+          finally:
+              (output / "compile.json").write_text(json.dumps(report,sort_keys=True,indent=2,allow_nan=False)+"\n",encoding="utf-8")
+          PY
+          python3.12 -I -S -B tests/main3908_unified_mse_reporting_v1/controls.py 2>&1 | tee "$MSE3997_AUX_SCOPE/original-reporting-controls.console"
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/activation_controls.py \
+            --toolchain-contract-sha256 f86ca9ec72a252fa73ac9d4ecdc4d86ff0ff72db6494de55ecdc0cc8df4ef778 \
+            --output "$MSE3997_AUX_SCOPE/activation-controls.json" 2>&1 | tee "$MSE3997_AUX_SCOPE/activation-controls.console"
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/check_consumers.py \
+            --contract-sha256 d23e526c97a6b4e63321af2ef4abc212d055e1cdcab51362d83d32ecd514226e \
+            --output "$MSE3997_AUX_SCOPE/consumer" 2>&1 | tee "$MSE3997_AUX_SCOPE/consumer.console"
+      - name: Execute complete own3997 SOURCE and activate only its three contract fields
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/activate_source.py --phase activate \
+            --contract-sha256 d23e526c97a6b4e63321af2ef4abc212d055e1cdcab51362d83d32ecd514226e \
+            --toolchain-contract-sha256 f86ca9ec72a252fa73ac9d4ecdc4d86ff0ff72db6494de55ecdc0cc8df4ef778 \
+            --commit "$GITHUB_SHA" --scope "$MSE3997_SCOPE" 2>&1 | tee "$MSE3997_AUX_SCOPE/activation.console"
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, pathlib
+          root = pathlib.Path.cwd()
+          scope = pathlib.Path(os.environ["MSE3997_SCOPE"])
+          receipt = json.loads((scope/"activation/active-contract-identity.json").read_bytes())
+          assert receipt["status"] == "PASS_ACTUAL3997_SOURCE_BOUND_ACTIVE_TEMPLATE_ONLY"
+          assert receipt["context"]["head_sha"] == os.environ["GITHUB_SHA"]
+          assert receipt["native_qualification_granted"] is False
+          path = root/"tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/contract.json"
+          assert pathlib.Path(receipt["path"]) == path and path.is_file() and not path.is_symlink()
+          raw = path.read_bytes()
+          identity = dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          assert identity == receipt["identity"] == receipt["complete_physical_fact"]["identity"]
+          with open(os.environ["GITHUB_ENV"],"a",encoding="utf-8") as stream:
+              stream.write("MSE3997_ACTIVE_SHA256="+identity["sha256"]+"\n")
+          PY
+      - name: Prepare the same source and require original source admission before any compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/prepare.py \
+            --contract-sha256 "$MSE3997_ACTIVE_SHA256" --output "$MSE3997_SCOPE/prepared-source" \
+            2>&1 | tee "$MSE3997_AUX_SCOPE/prepare.console"
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/activate_source.py --phase prepared \
+            --contract-sha256 "$MSE3997_ACTIVE_SHA256" \
+            --toolchain-contract-sha256 f86ca9ec72a252fa73ac9d4ecdc4d86ff0ff72db6494de55ecdc0cc8df4ef778 \
+            --commit "$GITHUB_SHA" --scope "$MSE3997_SCOPE" 2>&1 | tee "$MSE3997_AUX_SCOPE/source-admission.console"
+      - name: Prepare and verify the original complete private reference environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e "$RUNNER_TEMP/hia-dtype-properties-runtime"
+          evidence_root="$RUNNER_TEMP/hia-dtype-properties-runtime/evidence"
+          mkdir -p "$evidence_root"
+          python3.12 -m venv --copies "$RUNNER_TEMP/hia-dtype-properties-runtime/reference"
+          oracle_python="$RUNNER_TEMP/hia-dtype-properties-runtime/reference/bin/python"
+          oracle_url="$(python3.12 -I -S -B -c 'import json; w=json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]; print(w["url"]+"#sha256="+w["sha256"])')"
+          oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+          "$oracle_python" -I -B -m pip download --disable-pip-version-check --no-cache-dir \
+            --no-deps --require-hashes --dest "$RUNNER_TEMP/hia-dtype-properties-runtime/wheels" "$oracle_url"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --dry-run --ignore-installed --only-binary=:all: \
+            --report "$evidence_root/complete-reference-resolution.json" \
+            "$oracle_url" -r compatibility/pytorch-reference-requirements.txt
+          python3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan \
+            --resolution "$evidence_root/complete-reference-resolution.json" \
+            --requirements "$evidence_root/complete-reference-dependencies.lock" \
+            --output "$evidence_root/complete-reference-dependencies.json"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --no-deps --require-hashes --force-reinstall \
+            --report "$evidence_root/pytorch-install.json" \
+            -r "$evidence_root/complete-reference-dependencies.lock" "$oracle_url"
+          "$oracle_python" -I -B -m pip check
+          "$oracle_python" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+            --plan "$evidence_root/complete-reference-dependencies.json" \
+            --prefix "$RUNNER_TEMP/hia-dtype-properties-runtime/reference" \
+            --output "$evidence_root/reference-import-before.json"
+          "$oracle_python" -I -B tests/layout_extensions_v1/oracle.py \
+            --wheel "$RUNNER_TEMP/hia-dtype-properties-runtime/wheels/$oracle_filename" \
+            --install-report "$evidence_root/pytorch-install.json" \
+            --output "$evidence_root/oracle-before.json"
+          
+          root="$RUNNER_TEMP/hia-dtype-properties-runtime"
+          python3.12 -I -S -B tools/strict_private_reference_v1/prepare.py \
+            --installed-prefix "$root/reference" --wheel "$root/wheels/$oracle_filename" \
+            --output "$root/private-reference" --manifest "$evidence_root/private-copy-manifest.json" \
+            --report "$evidence_root/private-preparation.json"
+          "$root/private-reference/bin/python3.12" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+            --plan "$evidence_root/complete-reference-dependencies.json" --prefix "$root/private-reference" \
+            --output "$evidence_root/private-dependencies-before.json"
+          "$root/private-reference/bin/python3.12" -I -B tests/rankn_float_copysign_v1/reference_environment.py \
+            --prefix "$root/private-reference" --wheel "$root/private-reference/pytorch-reference-wheel.whl" \
+            --copied-manifest "$evidence_root/private-copy-manifest.json" \
+            --output "$evidence_root/private-environment-before.json"
+      - name: Prepare exact original wheel entities and same-execution installation report roles
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'PINS'
+          fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e  tests/pinned_reference_custody.py
+          ef8fe89aa7dbff4ee03f9d5762d2736a3648d9e48e97ad5df7bec615676f04ae  tests/pytorch_oracle.py
+          PINS
+          test ! -e build/pytorch-reference-wheel.whl
+          test ! -e build/pytorch-reference-installed
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, pathlib, traceback
+          root = pathlib.Path.cwd()
+          source = pathlib.Path(os.environ["RUNNER_TEMP"])/"hia-dtype-properties-runtime/evidence/pytorch-install.json"
+          output = pathlib.Path(os.environ["MSE3997_AUX_SCOPE"])/"reference-original-role-copies.json"
+          def stable(info):
+              return tuple(getattr(info,key) for key in ("st_dev","st_ino","st_mode","st_size","st_mtime_ns","st_ctime_ns","st_nlink"))
+          report = dict(schema="heptatorch.unified3997.original-reference-role-copies.v1",status="ENTERED_ONCE",
+              source=str(source),copies=[],actual_native=False,actual_Torch=False)
+          try:
+              before = source.stat()
+              raw = source.read_bytes()
+              assert stable(source.stat()) == stable(before) and len(raw) == before.st_size and not source.is_symlink()
+              installation = json.loads(raw)
+              for name in ("torch","numpy"):
+                  rows = [r for r in installation["install"] if r.get("metadata",{}).get("name","").lower() == name]
+                  assert len(rows) == 1 and rows[0]["requested"] is True
+              digest = dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+              report["complete_original_identity"] = digest
+              for name in ("pytorch-install.json","pytorch-reference-support-install.json"):
+                  destination = root/"build"/name
+                  assert not destination.exists() and not destination.is_symlink()
+                  with destination.open("xb") as stream:
+                      stream.write(raw)
+                      stream.flush()
+                      os.fsync(stream.fileno())
+                  assert destination.read_bytes() == raw
+                  report["copies"].append(dict(path=str(destination),identity=digest,whole_original_bytes_unchanged=True))
+              assert stable(source.stat()) == stable(before) and source.read_bytes() == raw
+              report["status"] = "PASS_ORIGINAL_SAME_EXECUTION_PIP_BYTES_IN_BOTH_DECLARED_ROLES"
+          except BaseException:
+              report["status"] = "FAIL"
+              report["complete_failure"] = traceback.format_exc()
+              raise
+          finally:
+              output.write_text(json.dumps(report,sort_keys=True,indent=2,allow_nan=False)+"\n",encoding="utf-8")
+          PY
+          "$RUNNER_TEMP/hia-dtype-properties-runtime/private-reference/bin/python3.12" -I -B \
+            tests/pinned_reference_custody.py --prepare-installed --repository "$GITHUB_WORKSPACE" \
+            --wheel "$RUNNER_TEMP/hia-dtype-properties-runtime/private-reference/pytorch-reference-wheel.whl" \
+            2>&1 | tee "$MSE3997_AUX_SCOPE/original-installed-snapshot.console"
+      - name: Build and verify fresh bootstrap tools under the original supervisor
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/toolchain.py --phase bootstrap \
+            --contract-sha256 "$MSE3997_ACTIVE_SHA256" \
+            --toolchain-contract-sha256 f86ca9ec72a252fa73ac9d4ecdc4d86ff0ff72db6494de55ecdc0cc8df4ef778 \
+            --upstream "$GITHUB_WORKSPACE/upstream" --root "$MSE3997_SCOPE/toolchain" \
+            2>&1 | tee "$MSE3997_AUX_SCOPE/toolchain-bootstrap.console"
+      - name: Build and verify fresh session tools under the original supervisor
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/toolchain.py --phase session \
+            --contract-sha256 "$MSE3997_ACTIVE_SHA256" \
+            --toolchain-contract-sha256 f86ca9ec72a252fa73ac9d4ecdc4d86ff0ff72db6494de55ecdc0cc8df4ef778 \
+            --upstream "$GITHUB_WORKSPACE/upstream" --root "$MSE3997_SCOPE/toolchain" \
+            2>&1 | tee "$MSE3997_AUX_SCOPE/toolchain-session.console"
+      - name: Build and verify fresh runtime tools under the original supervisor
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/toolchain.py --phase runtime \
+            --contract-sha256 "$MSE3997_ACTIVE_SHA256" \
+            --toolchain-contract-sha256 f86ca9ec72a252fa73ac9d4ecdc4d86ff0ff72db6494de55ecdc0cc8df4ef778 \
+            --upstream "$GITHUB_WORKSPACE/upstream" --root "$MSE3997_SCOPE/toolchain" \
+            2>&1 | tee "$MSE3997_AUX_SCOPE/toolchain-runtime.console"
+      - name: Execute both cold images and every original low-level native and reference predicate
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/native_gate.py \
+            --contract-sha256 "$MSE3997_ACTIVE_SHA256" \
+            --source "$MSE3997_SCOPE/prepared-source" \
+            --compiler "$MSE3997_SCOPE/toolchain/bootstrap/hepta-stack-budget/native/stack-module-compiler" \
+            --session-linker "$MSE3997_SCOPE/toolchain/session/generator-session-linker-image16" \
+            --runtime-linker "$MSE3997_SCOPE/toolchain/runtime/stack-linker-runtime-image16" \
+            --runtime-tool-report "$MSE3997_SCOPE/toolchain/runtime/build.json" \
+            --reference-python "$RUNNER_TEMP/hia-dtype-properties-runtime/private-reference/bin/python3.12" \
+            --output "$MSE3997_SCOPE/native" 2>&1 | tee "$MSE3997_AUX_SCOPE/native.console"
+      - name: Emit complete bounded failed compiler and native process text
+        if: failure()
+        shell: bash
+        run: |
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, re, stat
+          from pathlib import Path
+          
+          # Diagnostic budgets only; compiler, input, image, stack and native gates are unchanged.
+          TEXT_LIMIT = 1 << 20
+          HASH_FILE_LIMIT = 16 << 20
+          HASH_TOTAL_LIMIT = 32 << 20
+          LOG_LIMIT = 8 << 20
+          CHUNK_CHARS = 4096
+          scope = Path(os.environ["MSE3997_SCOPE"])
+          expected = (Path(os.environ["GITHUB_WORKSPACE"]) / "build" / "unified3997-native" /
+                      (os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]))
+          budget = dict(hashed=0, logged=0)
+          seen = set()
+          outcomes = []
+          STABLE = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns", "st_nlink")
+          SENSITIVE = {"environment", "env", "environ", "password", "authorization",
+                       "access_token", "refresh_token", "private_key", "credentials", "secrets"}
+          
+          def line(value):
+              print("MSE3997_DIAGNOSTIC " + json.dumps(value, ensure_ascii=True, separators=(",", ":")), flush=True)
+          
+          def stable(value):
+              return tuple(getattr(value, name) for name in STABLE)
+          
+          def sensitive(value):
+              if isinstance(value, dict):
+                  return any(str(k).lower() in SENSITIVE or sensitive(v) for k, v in value.items())
+              if isinstance(value, list):
+                  return any(sensitive(v) for v in value)
+              return False
+          
+          def safe_path(relative):
+              if not isinstance(relative, str) or relative.startswith("/") or ".." in Path(relative).parts:
+                  raise ValueError("invalid fixed diagnostic role path")
+              path = scope
+              for part in Path(relative).parts:
+                  path = path / part
+                  if stat.S_ISLNK(path.lstat().st_mode):
+                      raise ValueError("diagnostic symlink refused")
+              return path
+          
+          def acquire(relative, role, json_role=False):
+              meta = dict(role=role, path=relative, bytes=None, sha256=None)
+              item = dict(meta=meta, raw=None, value=None, json_role=json_role)
+              if relative in seen:
+                  meta["omission"] = "ROLE_ALREADY_SELECTED"
+                  return item
+              seen.add(relative)
+              if len(seen) > 256:
+                  meta["omission"] = "FIXED_ROLE_COUNT_BUDGET"
+                  return item
+              try:
+                  path = safe_path(relative)
+                  before = path.lstat()
+                  meta["bytes"] = before.st_size
+                  if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1:
+                      raise ValueError("diagnostic needs one regular non-linked output")
+                  if before.st_size > HASH_FILE_LIMIT or budget["hashed"] + before.st_size > HASH_TOTAL_LIMIT:
+                      meta["omission"] = "FULL_HASH_READ_BUDGET; ORIGINAL_ARTIFACT_RETAINED"
+                      return item
+                  digest, chunks, count = hashlib.sha256(), [], 0
+                  fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+                  with os.fdopen(fd, "rb") as stream:
+                      if stable(os.fstat(stream.fileno())) != stable(before):
+                          raise ValueError("opened output identity changed")
+                      while True:
+                          block = stream.read(65536)
+                          if not block:
+                              break
+                          count += len(block)
+                          budget["hashed"] += len(block)
+                          if count > before.st_size or budget["hashed"] > HASH_TOTAL_LIMIT:
+                              raise ValueError("output grew beyond exact bounded read")
+                          digest.update(block)
+                          if before.st_size <= TEXT_LIMIT:
+                              chunks.append(block)
+                      if stable(os.fstat(stream.fileno())) != stable(before):
+                          raise ValueError("output changed during complete read")
+                  if stable(path.lstat()) != stable(before) or count != before.st_size:
+                      raise ValueError("output path or complete byte count changed")
+                  meta["sha256"] = digest.hexdigest()
+                  if count > TEXT_LIMIT:
+                      meta["omission"] = "WHOLE_TEXT_FILE_BUDGET; ORIGINAL_ARTIFACT_RETAINED"
+                      return item
+                  raw = b"".join(chunks)
+                  if raw.startswith(b"\x7fELF") or b"\x00" in raw:
+                      meta["omission"] = "BINARY_OUTPUT; ORIGINAL_ARTIFACT_RETAINED"
+                      return item
+                  text = raw.decode("utf-8", errors="strict")
+                  if any(ord(c) < 32 and c not in "\t\r\n" for c in text):
+                      meta["omission"] = "NON_TEXT_CONTROL_BYTES; ORIGINAL_ARTIFACT_RETAINED"
+                      return item
+                  if re.search(r"(?i)(github_pat_|gh[pousr]_[A-Za-z0-9]|-----BEGIN [A-Z ]*PRIVATE KEY|authorization\s*[:=]|bearer\s+[A-Za-z0-9])", text):
+                      meta["omission"] = "CREDENTIAL_MARKER; NO_CONTENT_EMITTED"
+                      return item
+                  if json_role:
+                      value = json.loads(text)
+                      if not isinstance(value, dict):
+                          raise ValueError("fixed report role is not a JSON object")
+                      item["value"] = value
+                      if sensitive(value):
+                          meta["omission"] = "ENVIRONMENT_OR_CREDENTIAL_FIELD; NO_CONTENT_EMITTED"
+                          return item
+                  item["raw"] = text
+              except FileNotFoundError:
+                  meta["omission"] = "NOT_CREATED_OR_UNAVAILABLE"
+              except (UnicodeError, ValueError, OSError, RecursionError) as error:
+                  # Do not export arbitrary exception messages or environment values.
+                  meta["omission"] = "READ_OR_TEXT_SHAPE_REJECTED"
+                  meta["error_type"] = type(error).__name__
+              return item
+          
+          def publish(item):
+              meta, text = item["meta"], item["raw"]
+              if text is None:
+                  line(dict(event="OMITTED", **meta))
+                  outcomes.append(dict(status="OMITTED", **meta))
+                  return
+              records = [dict(event="BEGIN_COMPLETE_UTF8", **meta)]
+              records.extend(dict(event="UTF8_TEXT_CHUNK", path=meta["path"], index=index,
+                                  text=text[offset:offset + CHUNK_CHARS])
+                             for index, offset in enumerate(range(0, len(text), CHUNK_CHARS)))
+              records.append(dict(event="END_COMPLETE_UTF8", path=meta["path"],
+                                  bytes=meta["bytes"], sha256=meta["sha256"],
+                                  chunks=(len(text) + CHUNK_CHARS - 1) // CHUNK_CHARS))
+              encoded = ["MSE3997_DIAGNOSTIC " + json.dumps(row, ensure_ascii=True, separators=(",", ":"))
+                         for row in records]
+              size = sum(len(row.encode("utf-8")) + 1 for row in encoded)
+              if budget["logged"] + size > LOG_LIMIT:
+                  meta["omission"] = "WHOLE_LOG_ENCODING_BUDGET; NO_PARTIAL_CONTENT_EMITTED"
+                  line(dict(event="OMITTED", **meta))
+                  outcomes.append(dict(status="OMITTED", **meta))
+                  return
+              budget["logged"] += size
+              for row in encoded:
+                  print(row, flush=True)
+              outcomes.append(dict(status="COMPLETE_UTF8_EMITTED", **meta))
+          
+          def output(relative, role, json_role=False):
+              item = acquire(relative, role, json_role)
+              publish(item)
+              return item["value"]
+          
+          def bad(row):
+              if not isinstance(row, dict):
+                  return True
+              for key in ("exit_code", "returncode"):
+                  if key in row and row[key] != 0:
+                      return True
+              if any(row.get(k) is False for k in ("started", "stdout_EOF", "stderr_EOF", "both_stream_eof")):
+                  return True
+              if any(row.get(k) for k in ("timed_out", "forced_cleanup", "execution_error", "cleanup_errors",
+                                          "running_descendants_after_cleanup", "terminated_process_groups", "error")):
+                  return True
+              return bool(row.get("stderr_bytes") or (row.get("stderr") or {}).get("bytes"))
+          
+          def failed_rows(value, label_key, maximum, allowed=None):
+              rows = value.get("processes", [])
+              if not isinstance(rows, list) or len(rows) > maximum or any(not isinstance(r, dict) for r in rows):
+                  raise ValueError("fixed complete process population shape")
+              chosen = [r for r in rows if bad(r)]
+              # A process can exit zero yet fail ELF/stack/identity checks: keep the final attempt too.
+              if rows and rows[-1] not in chosen:
+                  chosen.append(rows[-1])
+              for row in chosen:
+                  label = row.get(label_key)
+                  if not isinstance(label, str) or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,95}", label):
+                      raise ValueError("fixed process label shape")
+                  if allowed is not None and label not in allowed:
+                      raise ValueError("process label outside fixed role population")
+                  yield label
+          
+          def inspect_group(report_path, role, label_key, maximum, paths, allowed=None):
+              item = acquire(report_path, role + ":report", True)
+              value = item["value"]
+              if value is not None and str(value.get("status", "")).startswith("PASS_"):
+                  outcomes.append(dict(status="UNFAILED_REPORT_NOT_EMITTED", **item["meta"]))
+                  return
+              if value is not None:
+                  try:
+                      for label in failed_rows(value, label_key, maximum, allowed):
+                          for suffix, relative, is_json in paths(label):
+                              output(relative, role + ":" + label + ":" + suffix, is_json)
+                  except (ValueError, TypeError, AttributeError) as error:
+                      line(dict(event="SELECTION_REJECTED", role=role, error_type=type(error).__name__,
+                                original_artifact_retained=True))
+              publish(item)
+          
+          def main():
+              if scope != expected or scope.resolve() != scope or not scope.is_dir():
+                  line(dict(event="SCOPE_UNAVAILABLE_OR_NONCANONICAL", native_qualification_granted=False))
+                  return
+              line(dict(event="DIAGNOSTICS_ONLY", scope=str(scope), text_file_limit=TEXT_LIMIT,
+                        complete_hash_file_limit=HASH_FILE_LIMIT, complete_hash_total_limit=HASH_TOTAL_LIMIT,
+                        whole_log_encoding_limit=LOG_LIMIT, binary_contents_emitted=False,
+                        environment_dumped=False, native_qualification_granted=False))
+              for side in ("a", "b"):
+                  base = "native/build/cold/" + side
+                  inspect_group(base + "/build.json", "cold-" + side, "name", 65,
+                      lambda label, base=base: (
+                          ("stderr", base + "/" + label + ".stderr", False),
+                          ("stdout", base + "/" + ("link.stdout" if label == "link" else label + ".o"), False)))
+              for label in ("01-compile-original-owner-probe", "02-link-original-owner-probe"):
+                  base = "native/build/probe-preparation/" + label
+                  item = acquire(base + "/terminal.json", "probe:" + label + ":terminal", True)
+                  if item["value"] is not None and bad(item["value"]):
+                      output(base + "/stderr.bin", "probe:" + label + ":stderr")
+                      output(base + "/stdout.bin", "probe:" + label + ":stdout")
+                      publish(item)
+                  elif item["value"] is None:
+                      publish(item)
+              gate = acquire("native/report.json", "native:report", True)
+              gate_failed = gate["value"] is None or gate["value"].get("status") != "PASS_UNIFIED3997_LOWLEVEL_NATIVE_GATE_ONLY"
+              receipts = []
+              for label in ("build", "application-a", "application-b", "owned-entry", "reference"):
+                  base = "native/processes/" + label
+                  item = acquire(base + "/runner.json", "native:" + label + ":receipt", True)
+                  if item["value"] is not None:
+                      receipts.append((label, base, item))
+                  elif item["meta"].get("omission") != "NOT_CREATED_OR_UNAVAILABLE":
+                      publish(item)
+              for label, base, item in receipts:
+                  if bad(item["value"]) or (gate_failed and (label, base, item) == receipts[-1]):
+                      output(base + "/runner.stderr", "native:" + label + ":stderr")
+                      output(base + "/runner.stdout", "native:" + label + ":stdout")
+                      publish(item)
+                      result = {"build": "build/result.json", "application-a": "a/report.json",
+                                "application-b": "b/report.json", "owned-entry": "owned-entry/report.json",
+                                "reference": "reference-join/report.json"}[label]
+                      output("native/" + result, "native:" + label + ":result", True)
+                      output(base + "/checkpoint.json", "native:" + label + ":checkpoint", True)
+              if gate_failed:
+                  publish(gate)
+              bootstrap = ("seed", "capacity-source", "capacity-packer", "capacity-native", "capacity-controls",
+                           "module-compiler-source", "module-linker-source", "modules-native", "owned-native",
+                           "sessions-native", "stack-native", "entropy-native")
+              session = ("compile-bootstrap", "link-bootstrap", "compile-entropy", "link-entropy")
+              runtime = ("01-compile-original-runtime", "02-link-original-runtime", "03-compile-bootstrap",
+                         "04-link-bootstrap", "05-compile-runtime-image16", "06-link-runtime-image16")
+              for phase, labels, key in (("bootstrap", bootstrap, "label"),
+                                          ("session", session, "name"), ("runtime", runtime, "label")):
+                  base = "toolchain/" + phase
+                  def inner(label, base=base, phase=phase):
+                      prefix = base + ("/processes/" if phase != "session" else "/") + label
+                      if phase == "bootstrap":
+                          return (("stderr", prefix + ".stderr.bin", False),
+                                  ("stdout", prefix + ".stdout.bin", False), ("receipt", prefix + ".json", True))
+                      streams = (("stderr", prefix + "/stderr.bin", False),
+                                 ("stdout", prefix + "/stdout.bin", False))
+                      return streams if phase == "session" else streams + (("receipt", prefix + "/terminal.json", True),)
+                  inspect_group(base + "/build.json", "toolchain-" + phase, key, len(labels), inner, labels)
+                  item = acquire("toolchain/phase-" + phase + ".json", "toolchain:" + phase + ":phase", True)
+                  if item["value"] is not None and item["value"].get("status") != "PASS_FRESH_TOOLCHAIN_PHASE":
+                      outer = "toolchain/outer/" + phase
+                      output(outer + "/runner.stderr", "toolchain:" + phase + ":outer-stderr")
+                      output(outer + "/runner.stdout", "toolchain:" + phase + ":outer-stdout")
+                      output(outer + "/runner.json", "toolchain:" + phase + ":outer-receipt", True)
+                      publish(item)
+                  elif item["value"] is None:
+                      publish(item)
+              line(dict(event="DIAGNOSTIC_COMPLETION_ONLY", hashed_bytes=budget["hashed"],
+                        complete_content_log_bytes=budget["logged"], selected_roles=len(seen),
+                        emitted=sum(row["status"] == "COMPLETE_UTF8_EMITTED" for row in outcomes),
+                        omitted=[row for row in outcomes if row["status"] == "OMITTED"],
+                        original_upload_and_original_failure_unchanged=True, native_qualification_granted=False))
+          
+          try:
+              main()
+          except Exception as error:
+              line(dict(event="DIAGNOSTIC_EXCEPTION", error_type=type(error).__name__,
+                        original_upload_and_original_failure_unchanged=True, native_qualification_granted=False))
+          PY
+      - name: Preserve all SOURCE activation toolchain and native outputs including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: unified3997-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ github.workspace }}/build/unified3997-native/
+            ${{ github.workspace }}/build/unified3997-native-prerequisites/
+            ${{ runner.temp }}/hia-dtype-properties-runtime/
+            ${{ github.workspace }}/build/pytorch-reference-wheel.whl
+            ${{ github.workspace }}/build/pytorch-reference-installed/
+            ${{ github.workspace }}/build/pytorch-install.json
+            ${{ github.workspace }}/build/pytorch-reference-support-install.json
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          include-hidden-files: true

@@ -1,0 +1,314 @@
+name: Unified3997 F64 MSE reductions real native
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - tools/current_runtime/main3908_unified_f64_mse_reduction_v1/**
+      - tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/**
+      - tools/current_runtime/main3908_f64_mse_reduction_admission_v1/**
+      - tools/current_runtime/main3908_f64_mse_reduction_component_v1/**
+      - continuation/f64_postscan_v1/**
+      - continuation/f64_mse_mean_v1/**
+      - tests/main3908_unified_mse_reporting_v1/**
+      - .github/workflows/hia-unified3997-f64-mse-reductions-native.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-unified3997-f64-mse-reductions-native-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native:
+    if: github.repository == 'TrillionniumFoundation/HeptaTorch' && github.ref == 'refs/heads/hia/continuation-20261215'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MSE3997_SCOPE: ${{ github.workspace }}/build/unified3997-native/${{ github.run_id }}-${{ github.run_attempt }}
+      MSE3997_AUX_SCOPE: ${{ github.workspace }}/build/unified3997-native-prerequisites/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Check out this exact commit and all fixed SOURCE ancestry
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /pyproject.toml
+            /heptatorch/
+            /tools/
+            /tests/
+            /compatibility/
+            /validation/
+            /reports/
+            /continuation/
+            /.github/workflows/hia-unified3997-f64-mse-reductions-native.yml
+      - name: Check out the original fixed HIA toolchain sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: upstream
+          fetch-depth: 1
+          persist-credentials: false
+          filter: blob:none
+      - name: Compile exact sources and execute finite SOURCE activation controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e "$MSE3997_AUX_SCOPE"
+          mkdir -p "$MSE3997_AUX_SCOPE"
+          sha256sum --check <<'PINS'
+          f86ca9ec72a252fa73ac9d4ecdc4d86ff0ff72db6494de55ecdc0cc8df4ef778  tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/toolchain-contract.json
+          6948bd6d39daceef7032122d9f14447ddd5c7c28b37ad56a614de1dbdaf4d511  tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/activate_source.py
+          b9ae6d608acfae6c8b1e46a95d768c48d48988c92a148939525f362709540d62  tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/activation_controls.py
+          c13da67806ee13852b98f946c5e27a2ed5363149677722e00e804f79deb00720  tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/toolchain.py
+          d23e526c97a6b4e63321af2ef4abc212d055e1cdcab51362d83d32ecd514226e  tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/contract.json
+          3b432e6cf4bc4579d3ec5a71a7a8f3d548bfcfa558daa9283d714e16a94a2ccf  continuation/f64_postscan_v1/mse-reductions-v1/source-native-consumer-map.json
+          7c38a722fbc7d46ac5ba07efc935e95156a8e17fd44e439699d46f109dce2d82  tools/current_runtime/main3908_unified_f64_mse_reduction_v1/contract.json
+          52eed4cfcebc56be6037f03f9c86d1300faa5c5e674f4f604b3b85a728dba133  tools/current_runtime/main3908_unified_f64_mse_reduction_v1/check_source.py
+          47ea44de84515dcd011b48d3e78d730b81d561d0c4a615d5c30fe939a5419a00  tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/check_consumers.py
+          073349790da26c5c5f678018d991435113a98feff02ccb007ff029adb62c7643  tests/main3908_unified_mse_reporting_v1/controls.py
+          PINS
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, pathlib, traceback
+          root = pathlib.Path.cwd()
+          output = pathlib.Path(os.environ["MSE3997_AUX_SCOPE"])
+          report = dict(schema="heptatorch.unified3997.native-job-source-compile.v1",
+              status="ENTERED_ONCE", complete_compiled_sources=[], actual_native=False)
+          try:
+              config_raw = (root / "tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/toolchain-contract.json").read_bytes()
+              assert hashlib.sha256(config_raw).hexdigest() == "f86ca9ec72a252fa73ac9d4ecdc4d86ff0ff72db6494de55ecdc0cc8df4ef778"
+              config = json.loads(config_raw)
+              fixed_pin = config["consumer_map"]
+              fixed_raw = (root / fixed_pin["path"]).read_bytes()
+              assert len(fixed_raw) == fixed_pin["bytes"] and hashlib.sha256(fixed_raw).hexdigest() == fixed_pin["sha256"]
+              fixed = json.loads(fixed_raw)
+              rows = [fixed[name] for name in ("source_checker","lineage","lineage_controls","typed_calls","consumer_checker")]
+              rows += [pin for name,pin in fixed["native_files"].items() if name.endswith(".py")]
+              rows += [config[name] for name in ("controller","activation_controller","activation_controls")]
+              rows += [pin for name,pin in config["runtime_builder_sources"].items() if name.endswith(".py")]
+              assert len(rows) == len({pin["path"] for pin in rows}) == 22
+              for pin in rows:
+                  path = root / pin["path"]
+                  assert path.is_file() and not path.is_symlink()
+                  raw = path.read_bytes()
+                  actual = dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+                  assert actual == {key:pin[key] for key in ("bytes","sha256")}
+                  assert hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest() == pin["blob_sha"]
+                  compile(raw,str(path),"exec",dont_inherit=True,optimize=0)
+                  report["complete_compiled_sources"].append(dict(path=pin["path"],identity=actual))
+              report["status"] = "PASS_22_COMPLETE_PYTHON_SOURCES_COMPILED_ONLY"
+          except BaseException:
+              report["status"] = "FAIL_SOURCE_COMPILE"
+              report["complete_failure"] = traceback.format_exc()
+              raise
+          finally:
+              (output / "compile.json").write_text(json.dumps(report,sort_keys=True,indent=2,allow_nan=False)+"\n",encoding="utf-8")
+          PY
+          python3.12 -I -S -B tests/main3908_unified_mse_reporting_v1/controls.py 2>&1 | tee "$MSE3997_AUX_SCOPE/original-reporting-controls.console"
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/activation_controls.py \
+            --toolchain-contract-sha256 f86ca9ec72a252fa73ac9d4ecdc4d86ff0ff72db6494de55ecdc0cc8df4ef778 \
+            --output "$MSE3997_AUX_SCOPE/activation-controls.json" 2>&1 | tee "$MSE3997_AUX_SCOPE/activation-controls.console"
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/check_consumers.py \
+            --contract-sha256 d23e526c97a6b4e63321af2ef4abc212d055e1cdcab51362d83d32ecd514226e \
+            --output "$MSE3997_AUX_SCOPE/consumer" 2>&1 | tee "$MSE3997_AUX_SCOPE/consumer.console"
+      - name: Execute complete own3997 SOURCE and activate only its three contract fields
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/activate_source.py --phase activate \
+            --contract-sha256 d23e526c97a6b4e63321af2ef4abc212d055e1cdcab51362d83d32ecd514226e \
+            --toolchain-contract-sha256 f86ca9ec72a252fa73ac9d4ecdc4d86ff0ff72db6494de55ecdc0cc8df4ef778 \
+            --commit "$GITHUB_SHA" --scope "$MSE3997_SCOPE" 2>&1 | tee "$MSE3997_AUX_SCOPE/activation.console"
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, pathlib
+          root = pathlib.Path.cwd()
+          scope = pathlib.Path(os.environ["MSE3997_SCOPE"])
+          receipt = json.loads((scope/"activation/active-contract-identity.json").read_bytes())
+          assert receipt["status"] == "PASS_ACTUAL3997_SOURCE_BOUND_ACTIVE_TEMPLATE_ONLY"
+          assert receipt["context"]["head_sha"] == os.environ["GITHUB_SHA"]
+          assert receipt["native_qualification_granted"] is False
+          path = root/"tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/contract.json"
+          assert pathlib.Path(receipt["path"]) == path and path.is_file() and not path.is_symlink()
+          raw = path.read_bytes()
+          identity = dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          assert identity == receipt["identity"] == receipt["complete_physical_fact"]["identity"]
+          with open(os.environ["GITHUB_ENV"],"a",encoding="utf-8") as stream:
+              stream.write("MSE3997_ACTIVE_SHA256="+identity["sha256"]+"\n")
+          PY
+      - name: Prepare the same source and require original source admission before any compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/prepare.py \
+            --contract-sha256 "$MSE3997_ACTIVE_SHA256" --output "$MSE3997_SCOPE/prepared-source" \
+            2>&1 | tee "$MSE3997_AUX_SCOPE/prepare.console"
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/activate_source.py --phase prepared \
+            --contract-sha256 "$MSE3997_ACTIVE_SHA256" \
+            --toolchain-contract-sha256 f86ca9ec72a252fa73ac9d4ecdc4d86ff0ff72db6494de55ecdc0cc8df4ef778 \
+            --commit "$GITHUB_SHA" --scope "$MSE3997_SCOPE" 2>&1 | tee "$MSE3997_AUX_SCOPE/source-admission.console"
+      - name: Prepare and verify the original complete private reference environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e "$RUNNER_TEMP/hia-dtype-properties-runtime"
+          evidence_root="$RUNNER_TEMP/hia-dtype-properties-runtime/evidence"
+          mkdir -p "$evidence_root"
+          python3.12 -m venv --copies "$RUNNER_TEMP/hia-dtype-properties-runtime/reference"
+          oracle_python="$RUNNER_TEMP/hia-dtype-properties-runtime/reference/bin/python"
+          oracle_url="$(python3.12 -I -S -B -c 'import json; w=json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]; print(w["url"]+"#sha256="+w["sha256"])')"
+          oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+          "$oracle_python" -I -B -m pip download --disable-pip-version-check --no-cache-dir \
+            --no-deps --require-hashes --dest "$RUNNER_TEMP/hia-dtype-properties-runtime/wheels" "$oracle_url"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --dry-run --ignore-installed --only-binary=:all: \
+            --report "$evidence_root/complete-reference-resolution.json" \
+            "$oracle_url" -r compatibility/pytorch-reference-requirements.txt
+          python3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan \
+            --resolution "$evidence_root/complete-reference-resolution.json" \
+            --requirements "$evidence_root/complete-reference-dependencies.lock" \
+            --output "$evidence_root/complete-reference-dependencies.json"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --no-deps --require-hashes --force-reinstall \
+            --report "$evidence_root/pytorch-install.json" \
+            -r "$evidence_root/complete-reference-dependencies.lock" "$oracle_url"
+          "$oracle_python" -I -B -m pip check
+          "$oracle_python" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+            --plan "$evidence_root/complete-reference-dependencies.json" \
+            --prefix "$RUNNER_TEMP/hia-dtype-properties-runtime/reference" \
+            --output "$evidence_root/reference-import-before.json"
+          "$oracle_python" -I -B tests/layout_extensions_v1/oracle.py \
+            --wheel "$RUNNER_TEMP/hia-dtype-properties-runtime/wheels/$oracle_filename" \
+            --install-report "$evidence_root/pytorch-install.json" \
+            --output "$evidence_root/oracle-before.json"
+          
+          root="$RUNNER_TEMP/hia-dtype-properties-runtime"
+          python3.12 -I -S -B tools/strict_private_reference_v1/prepare.py \
+            --installed-prefix "$root/reference" --wheel "$root/wheels/$oracle_filename" \
+            --output "$root/private-reference" --manifest "$evidence_root/private-copy-manifest.json" \
+            --report "$evidence_root/private-preparation.json"
+          "$root/private-reference/bin/python3.12" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+            --plan "$evidence_root/complete-reference-dependencies.json" --prefix "$root/private-reference" \
+            --output "$evidence_root/private-dependencies-before.json"
+          "$root/private-reference/bin/python3.12" -I -B tests/rankn_float_copysign_v1/reference_environment.py \
+            --prefix "$root/private-reference" --wheel "$root/private-reference/pytorch-reference-wheel.whl" \
+            --copied-manifest "$evidence_root/private-copy-manifest.json" \
+            --output "$evidence_root/private-environment-before.json"
+      - name: Prepare exact original wheel entities and same-execution installation report roles
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'PINS'
+          fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e  tests/pinned_reference_custody.py
+          ef8fe89aa7dbff4ee03f9d5762d2736a3648d9e48e97ad5df7bec615676f04ae  tests/pytorch_oracle.py
+          PINS
+          test ! -e build/pytorch-reference-wheel.whl
+          test ! -e build/pytorch-reference-installed
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, pathlib, traceback
+          root = pathlib.Path.cwd()
+          source = pathlib.Path(os.environ["RUNNER_TEMP"])/"hia-dtype-properties-runtime/evidence/pytorch-install.json"
+          output = pathlib.Path(os.environ["MSE3997_AUX_SCOPE"])/"reference-original-role-copies.json"
+          report = dict(schema="heptatorch.unified3997.original-reference-role-copies.v1",status="ENTERED_ONCE",
+              source=str(source),copies=[],actual_native=False,actual_Torch=False)
+          try:
+              before = source.stat()
+              raw = source.read_bytes()
+              assert source.stat() == before and len(raw) == before.st_size and not source.is_symlink()
+              installation = json.loads(raw)
+              for name in ("torch","numpy"):
+                  rows = [r for r in installation["install"] if r.get("metadata",{}).get("name","").lower() == name]
+                  assert len(rows) == 1 and rows[0]["requested"] is True
+              digest = dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+              report["complete_original_identity"] = digest
+              for name in ("pytorch-install.json","pytorch-reference-support-install.json"):
+                  destination = root/"build"/name
+                  assert not destination.exists() and not destination.is_symlink()
+                  with destination.open("xb") as stream:
+                      stream.write(raw)
+                      stream.flush()
+                      os.fsync(stream.fileno())
+                  assert destination.read_bytes() == raw
+                  report["copies"].append(dict(path=str(destination),identity=digest,whole_original_bytes_unchanged=True))
+              assert source.stat() == before and source.read_bytes() == raw
+              report["status"] = "PASS_ORIGINAL_SAME_EXECUTION_PIP_BYTES_IN_BOTH_DECLARED_ROLES"
+          except BaseException:
+              report["status"] = "FAIL"
+              report["complete_failure"] = traceback.format_exc()
+              raise
+          finally:
+              output.write_text(json.dumps(report,sort_keys=True,indent=2,allow_nan=False)+"\n",encoding="utf-8")
+          PY
+          "$RUNNER_TEMP/hia-dtype-properties-runtime/private-reference/bin/python3.12" -I -B \
+            tests/pinned_reference_custody.py --prepare-installed --repository "$GITHUB_WORKSPACE" \
+            --wheel "$RUNNER_TEMP/hia-dtype-properties-runtime/private-reference/pytorch-reference-wheel.whl" \
+            2>&1 | tee "$MSE3997_AUX_SCOPE/original-installed-snapshot.console"
+      - name: Build and verify fresh bootstrap tools under the original supervisor
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/toolchain.py --phase bootstrap \
+            --contract-sha256 "$MSE3997_ACTIVE_SHA256" \
+            --toolchain-contract-sha256 f86ca9ec72a252fa73ac9d4ecdc4d86ff0ff72db6494de55ecdc0cc8df4ef778 \
+            --upstream "$GITHUB_WORKSPACE/upstream" --root "$MSE3997_SCOPE/toolchain" \
+            2>&1 | tee "$MSE3997_AUX_SCOPE/toolchain-bootstrap.console"
+      - name: Build and verify fresh session tools under the original supervisor
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/toolchain.py --phase session \
+            --contract-sha256 "$MSE3997_ACTIVE_SHA256" \
+            --toolchain-contract-sha256 f86ca9ec72a252fa73ac9d4ecdc4d86ff0ff72db6494de55ecdc0cc8df4ef778 \
+            --upstream "$GITHUB_WORKSPACE/upstream" --root "$MSE3997_SCOPE/toolchain" \
+            2>&1 | tee "$MSE3997_AUX_SCOPE/toolchain-session.console"
+      - name: Build and verify fresh runtime tools under the original supervisor
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/toolchain.py --phase runtime \
+            --contract-sha256 "$MSE3997_ACTIVE_SHA256" \
+            --toolchain-contract-sha256 f86ca9ec72a252fa73ac9d4ecdc4d86ff0ff72db6494de55ecdc0cc8df4ef778 \
+            --upstream "$GITHUB_WORKSPACE/upstream" --root "$MSE3997_SCOPE/toolchain" \
+            2>&1 | tee "$MSE3997_AUX_SCOPE/toolchain-runtime.console"
+      - name: Execute both cold images and every original low-level native and reference predicate
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_reduction_native_v1/native_gate.py \
+            --contract-sha256 "$MSE3997_ACTIVE_SHA256" \
+            --source "$MSE3997_SCOPE/prepared-source" \
+            --compiler "$MSE3997_SCOPE/toolchain/bootstrap/hepta-stack-budget/native/stack-module-compiler" \
+            --session-linker "$MSE3997_SCOPE/toolchain/session/generator-session-linker-image16" \
+            --runtime-linker "$MSE3997_SCOPE/toolchain/runtime/stack-linker-runtime-image16" \
+            --runtime-tool-report "$MSE3997_SCOPE/toolchain/runtime/build.json" \
+            --reference-python "$RUNNER_TEMP/hia-dtype-properties-runtime/private-reference/bin/python3.12" \
+            --output "$MSE3997_SCOPE/native" 2>&1 | tee "$MSE3997_AUX_SCOPE/native.console"
+      - name: Preserve all SOURCE activation toolchain and native outputs including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: unified3997-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ github.workspace }}/build/unified3997-native/
+            ${{ github.workspace }}/build/unified3997-native-prerequisites/
+            ${{ runner.temp }}/hia-dtype-properties-runtime/
+            ${{ github.workspace }}/build/pytorch-reference-wheel.whl
+            ${{ github.workspace }}/build/pytorch-reference-installed/
+            ${{ github.workspace }}/build/pytorch-install.json
+            ${{ github.workspace }}/build/pytorch-reference-support-install.json
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          include-hidden-files: true
