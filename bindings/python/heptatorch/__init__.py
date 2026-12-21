@@ -52,3 +52,7 @@ __all__ += ["conj_physical"]
 
 from ._functional import movedim, moveaxis, swapdims, swapaxes
 __all__ += ["movedim", "moveaxis", "swapdims", "swapaxes"]
+
+
+from ._functional_ops import abs, absolute, square, reciprocal
+__all__ += ["abs", "absolute", "square", "reciprocal"]

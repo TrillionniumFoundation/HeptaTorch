@@ -703,6 +703,24 @@ class Tensor:
         """Return the native elementwise negative."""
         return -self
 
+    def abs(self):
+        """Return the native elementwise absolute value."""
+        return self._unary(26)
+
+    def absolute(self):
+        return self.abs()
+
+    def __abs__(self):
+        return self.abs()
+
+    def square(self):
+        """Return the native elementwise square."""
+        return self._unary(16)
+
+    def reciprocal(self):
+        """Return the native elementwise reciprocal."""
+        return self._unary(17)
+
     def relu(self):
         return self._unary(5)
 

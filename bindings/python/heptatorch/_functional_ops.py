@@ -1,7 +1,7 @@
 """Top-level Tensor operations using the existing native method domains."""
 from ._tensor import Tensor
 
-__all__ = ["neg", "relu", "sqrt", "exp", "log", "sigmoid", "tanh", "clone", "matmul"]
+__all__ = ["neg", "relu", "sqrt", "exp", "log", "sigmoid", "tanh", "clone", "matmul", "abs", "absolute", "square", "reciprocal"]
 
 
 def _tensor(input, name="input"):
@@ -53,3 +53,23 @@ def clone(input):
 def matmul(input, other):
     """Multiply using the existing native matrix-product method."""
     return _tensor(input) @ _tensor(other, "other")
+
+
+def abs(input):
+    """Return the native elementwise absolute value."""
+    return _tensor(input).abs()
+
+
+def absolute(input):
+    """Alias of the native absolute-value operation."""
+    return _tensor(input).absolute()
+
+
+def square(input):
+    """Return the native elementwise square."""
+    return _tensor(input).square()
+
+
+def reciprocal(input):
+    """Return the native elementwise reciprocal."""
+    return _tensor(input).reciprocal()
