@@ -1,0 +1,675 @@
+# Whole-PyTorch HIA rewrite: execution and acceptance plan
+
+## Genuine-view gather sharing and lifetime qualification (2026-12-13)
+
+The exact standalone1660 image now passes a new **1,312-case** genuine-view
+interoperability population, with freshly collected fixed Torch references:
+**5,248 gather calls**, **7,872 fill_ calls**, **3,520 real view creations** and
+**11,376 stale-public refusals with complete rollback**. The actual run covers
+**42,082 frames**, **53,376 Owner observations**, and **128,560 eleven-field
+Tensor snapshots** (**1,414,160 field comparisons**) in 82 native children.
+
+Source-only, index-only and both-input views retain their actual roots after
+public-parent releases. Later mutations must affect subsequent gathers while
+all four earlier outputs retain independent Storage and Version state. Sixteen
+I64 cases make source and indices share the same root. The fixed population
+includes 682 index-mutation-sensitive and 820 source-mutation-sensitive cases.
+All native traffic and whole Owner evidence are physically replayed.
+
+The unchanged environment verifier checks 12,567 official wheel members and
+8,399 Python/support files before and after actual Torch collection under the
+same private installation lock. All four stages passed with one unchanged
+source freeze; no production HIA change was required. The numerical oracle is
+the independently executed fixed Torch run. The physical replayer shares the
+event semantic checker and is not claimed as another numerical oracle.
+
+See `tests/rankn_gather_view_interop_v1/README.md` and
+`tests/rankn_gather_view_interop_v1/qualification.json`. This finite CPU/noAD
+scope does not qualify invalid index domains, OOM, autograd, accelerators,
+out variants, original35, or the full public API. The full rewrite remains
+**HOLD**; canonical800/default1409, registry23 and full closure counters remain
+unchanged.
+
+## All ten original float families reexecuted on runtime1660 (2026-12-13)
+
+All **37 original float native/reference/replay stages** now pass on the exact
+standalone 1,660-function image: **7,850 recipes**, **31,434 selected calls**,
+**65,342 total frames**, **65,328 Owner observations**, and **522 native children**.
+The ten matrices retain their full original numerical populations. Six control
+groups include **792 refusal transactions**, **two cross-dtype rollbacks**,
+**320 retained-view calls**, and **62 real allocation failures with recovery**.
+No predecessor native acceptance is transferred.
+
+Only strict build selection, source inventory and provenance functions are
+delegated. All original numerical, physical Owner, lifecycle and allocation
+predicates execute unchanged, with 174 fixed source files checked before and
+after. Exact original Torch collections and their original readers are reused;
+this run does not recollect Torch or broaden historical environment provenance.
+Independent wire/physical replay is qualified, without claiming a second
+independent numerical oracle where semantic checkers or literals are shared.
+
+See `tests/rankn_half_unary_regression_v1/README.md` and
+`tests/rankn_half_unary_regression_v1/reports/qualification.json`. The package
+retains complete original reports, process/provenance receipts, source pins and
+authoritative terminal logs; raw traffic, Owner CAS, reference and cold-build
+trees remain at the exact external paths recorded there.
+
+The 23-profile registry, canonical800/default1409 targets, and full public
+closure counters (**0/2,590 declarations, 0/688 derivative contracts, 0/17
+subsystems**) remain unchanged. Full PyTorch rewrite status remains **HOLD**.
+Genuine-view gather interoperability, remaining current-image regressions,
+the original35 gate, and new half arithmetic have separate acceptance work.
+
+## Complete original integer regressions on runtime1660 (2026-12-13)
+
+Ten original integer populations now pass on the same standalone 1,660-function
+native image. All 30 native/control/reader stages completed successfully, with
+**18,760 recipe executions, 208,541 selected operations and 81,075 native
+frames**. This includes the previously unexecuted all-axis reduction gate.
+
+| Original population | Recipes | Selected operations |
+| --- | ---: | ---: |
+| All-axis I64 reduction | 1,263 | 5,052 |
+| I64 unary | 1,295 | 5,180 |
+| I64 bitwise | 2,559 | 7,677 |
+| Explicit-layout I64 binary | 2,401 | 7,203 |
+| Default-layout I64 binary | 2,559 | 7,677 |
+| I64 comparison | 2,566 | 15,396 |
+| Index select and its original supplement | 4,294 | 4,294 |
+| Single-axis I64 reduction | 1,334 | 108,368 |
+| Dimension-list I64 reduction | 489 | 47,694 |
+
+The programs retain another 1,140 invalid-axis selections. Their 80,816
+matrix frames and 259 separate control frames are replayed with the original
+independent readers. Physical coverage preserves each historical archive's
+scope; these suites do not retain a complete Owner for every numerical case.
+The all-axis gate alone verifies 250 rejected transactions, 15 read-only
+transactions and 174,756,000 rollback bytes.
+
+[Exact qualification, source inverses and reproduction](../tests/rankn_integer_half_unary_v1/README.md)
+bind all 91 original Git source blobs, frozen admission/custody helpers, the
+complete 31-object build and all original reference collections. Full-controller
+inverse checks preserve numerical, resource, lifecycle and ownership predicates.
+These are fresh executions on runtime1660; earlier runtime1646 acceptance is
+not transferred. The historical1396 and separate runtime1646 focused empty
+gates retain their own image scope and verdicts. Whole-PyTorch closure remains
+HOLD.
+
+## Fresh gather qualification on runtime1660 (2026-12-13)
+
+The new 1,660-function image independently passes all **4,710 original
+six-dtype gather cases**, followed by complete physical replay of **23,624
+frames and 28,260 Owner observations across 74 native children**. The
+original numerical, ownership, storage and lifetime predicates are unchanged;
+the standalone complete build reader binds the exact source and all 31 objects.
+
+[Source bindings, actual receipts and reproduction](../tests/rankn_gather_half_unary_v1/README.md)
+retain the seven original actual Torch reference files byte-for-byte.
+Their original reader checks the official wheel and three loaded-member
+identities; no new Torch sampling or complete historical dependency-inventory
+claim is made. This matrix uses detached input roots. Genuine view inputs,
+additional OOM coverage and autograd remain separate contracts, and the
+runtime1646 qualification is not inherited by this run.
+
+## Native F16/BF16 unary operations on runtime1660 (2026-12-13)
+
+A new complete native HIA image adds same-dtype CPU `neg`, `abs` and
+`sign` for F16 and BF16. Fourteen functions are appended; the outer
+dispatcher retains its entire predecessor as a fallback, and all other
+1,645 parent functions are byte-identical. The complete parent byte inverse
+and default reconstruction of the entire source ancestry pass.
+
+Actual fixed Torch and native execution agree on **1,136 recipes,
+3,408 calls and 958,440 half-width values**, including all 65,536 encodings
+of each dtype through both vector and scalar paths, ranks 0–64, non-contiguous
+layouts and extreme empty shapes. The eleven literal output snapshot fields
+match. The independent integer value oracle uses actual observed output
+strides for geometry; independent output-layout prediction is not claimed.
+
+The full matrix and separate controls pass **8,233 frames and 8,190 complete
+Owner observations from 75 native children**, including 76 refusals, 30
+retained-view calls and six real allocation failures with same-process
+recoveries. Every original frame and Owner block is replayed. The separate
+wire decoder shares the native semantic checker, so this is not represented
+as a second independent numerical oracle.
+
+Two standard cold builds compile all 31 objects independently and produce
+the identical 6,647,808-byte ELF. The unchanged cold-pair reader verifies
+100 identical files and 32 separate compiler/linker process records. An
+earlier cold1/cold2 pairing failed its original-source-directory check;
+that failure remains recorded, and cold2/cold3 provide the successful pair.
+
+[Implementation, exact scope and reproduction](../tools/current_runtime/rankn_half_unary_v1/README.md)
+and [test qualification](../tests/rankn_half_unary_v1/README.md) record all
+actual process receipts. The fixed AVX2, single-thread Torch collector verifies
+the complete wheel and copied Python/support installation before and after
+while holding its existing exclusive lock.
+
+This 1,660-function count is not a public-API completion count. Other operator
+qualifications on runtime1646 are not transferred to this new image.
+Canonical800, default integrated1409 and the existing 23-profile registry
+remain unchanged; runtime1660 currently has a standalone build entry point.
+Full PyTorch closure remains HOLD.
+
+### Separate runtime1646 constructor-domain closure
+
+The new [explicit constructor-domain gate](../tests/rankn_integer_extended_v1/focused_empty/domain_v2/README.md)
+passes 92 frames, all 153 archived Owners and 362 physical Tensor observations.
+Cases A–E preserve their original arithmetic and ownership predicates.
+Case F now explicitly requires the constructor rejection observed in fixed
+Torch, verifies all 699,024 committed Owner bytes remain unchanged and issues
+no arithmetic after the refusal. The historical1396 111-frame gate remains
+FAIL; its original 78-file package and verdict are unchanged.
+
+## Extended integer populations on runtime1646 (2026-12-13)
+
+Seven more original numerical populations now pass on the same fixed
+1,646-function HIA image, together with their original independent replayers
+and separate resource, lifecycle, protocol and reader controls.
+
+| Original population | Recipe executions | Selected operations |
+| --- | ---: | ---: |
+| I64 C-layout binary | 2,401 | 7,203 |
+| I64 default-layout binary | 2,559 | 7,677 |
+| I64 comparisons | 2,566 | 15,396 |
+| Index select | 3,948 | 3,948 |
+| Index-select supplement | 346 | 346 |
+| Single-axis reductions | 1,334 | 108,368 |
+| Multi-axis reductions | 489 | 47,694 |
+| Total | 13,643 | 190,632 |
+
+All 24 original execution/reader stages pass. The matrices also retain 1,140
+additional invalid-axis selections. Their 64,515 native frames and 259 separate
+resource/protocol frames total 64,774 passed frames. Every original retained
+frame and archived Owner scope is replayed; these older suites do not archive
+a complete Owner for every matrix case, and no broader physical coverage is
+claimed. Full-controller inverse checks preserve the original numerical,
+resource and ownership predicates.
+
+[Exact qualification and reproduction](../tests/rankn_integer_extended_v1/README.md)
+retain original archived references and the freshly recollected 3,948 + 346
+index-select reference populations. The new collection verifies the complete
+private wheel/Python installation before and after under its sole lock.
+
+A separately attempted historical 1396 huge-empty gate remains **FAIL**:
+case F's constructor now returns status 2, matching the fixed Torch rejection,
+while that old gate requires the historical native acceptance. Its failed
+streams and observations are retained separately; its intended 111 frames and
+unexecuted replay add no PASS credit. The separately named constructor-domain gate is now qualified as described
+above, without editing that historical predicate. The recovered
+all-reduce1353 reference alone is also not counted as a native execution.
+
+Canonical800, default integrated1409 and the 23-profile registry are unchanged.
+These results apply to the stated populations on runtime1646; full original35,
+public F64 and whole-PyTorch acceptance remain separate gates.
+
+## Indexing and shape operations on runtime1646 (2026-12-13)
+
+The same 1,646-function HIA image now passes all three original indexing
+populations with their unchanged numerical, ownership and replay predicates.
+
+| Original population | Inputs | Primary calls |
+| --- | ---: | ---: |
+| Six-dtype fill | 168 | 672 |
+| Six-dtype gather | 4,710 | 4,710 |
+| Shape and view operations | 1,642 | 159,598 |
+| Total | 6,520 | 164,980 |
+
+The shape population includes 136,966 successful calls and 22,632 original
+domain refusals; another 1,642 stale-handle refusals remain separate controls.
+Fill additionally performs 336 retained-view calls. Complete independent wire
+and physical replay consumes all 56,764 frames and 85,560 Owner observations
+from 188 native children. A separate direct join checks 1,680 fill snapshots,
+including all 18,480 literal output fields, against the original actual Torch
+records.
+
+[Exact source bindings, reports and reproduction](../tests/rankn_indexing_float_v1/README.md)
+preserve all eight successful execution stages and all 27 exact original
+reference/producer files. The original reference readers verify the fixed
+official wheel and their three loaded-member anchors; this does not claim a
+complete historical installed-dependency inventory. The complete source inverse
+recovers indexing1511 by removing 135 floating additions and restoring only the
+dispatcher and two repaired empty-geometry helpers. Its other 1,508 original
+function bodies are unchanged.
+
+This qualifies the stated finite CPU/no-AD populations on runtime1646. Gather's
+original population uses detached roots; genuine-view input interoperation is
+being tested separately. These original suites contain no separate OOM gate.
+Full original35/F64, canonical promotion and the complete PyTorch contracts
+continue to require their own acceptance.
+
+## I64 unary and bitwise on runtime1646 (2026-12-13)
+
+Both original integer populations now pass fresh execution on the same
+1,646-function HIA image: 1,295 unary inputs / 5,180 requested operations and
+2,559 bitwise pairs / 7,677 requested operations. Expected-error cases remain
+in the original populations. The unchanged independent replayers consume all
+12,115 frames and 1,800 retained Owner observations from 125 native children,
+including 470 refused transactions and seven actual allocation failures with
+same-process recovery. Structural physical checks retain the original 80 unary
+and 172 bitwise matrix cases and 12 additional bitwise alias lifetimes.
+
+The unchanged Torch producers were recollected under one private lock, with
+all 12,567 immutable wheel members and 8,399 Python/support files verified
+before and after. [Exact bindings, original reports and reproduction](../tests/rankn_integer_complete_v1/README.md)
+retain the full source identities and finite qualification. The unary gate
+delegates its build reader; the bitwise gate changes only two build-admission
+spans and proves the entire original controller byte inverse. HIA code,
+canonical800 and the default profile remain unchanged.
+
+## Combined floating and half runtime1646: actual finite acceptance (2026-12-13)
+
+The same complete 1,646-function / 31-object HIA image now passes the seven
+original floating families and all three new copysign/half families. Two
+independent cold builds emit the exact same ELF.
+
+| Same-image numerical population | Inputs | Established calls | Output values |
+| --- | ---: | ---: | ---: |
+| F32/F64 arithmetic, unary, comparison and classification | 4,212 | 14,756 | 128,948 |
+| F32/F64 copysign; F16/BF16 comparison and classification | 3,638 | 16,678 | 23,682,280 |
+| Total declared finite populations | 7,850 | 31,434 | 23,811,228 |
+
+All original fixed-Torch snapshot fields agree. Complete physical replay of
+the numerical matrices and six control groups consumes 65,342 frames and
+65,328 Owner observations from 522 native children. Controls retain 794 refused
+transactions including the two mixed-dtype rollbacks, 320 retained-view calls,
+and 62 real allocation failures with subsequent same-process recovery. The six
+previously excluded huge-empty constructors and their 18 unary calls pass as
+explicit additional controls; they are not silently added to the table.
+
+The original empty150 gate separately passes 90 accepted constructions, 60
+refusals, 84 retained views, 523 frames and 666 complete Owner observations.
+Finite legacy comparison across the fixed 1317 baseline and the two 1646
+contexts passes 423 frames, 1,494 original assertions and 85 independent whole
+Owner rollback observations. All 23 registered source profiles and their
+original negative controls also pass the source-only CLI gate.
+
+[Complete HIA source](../tools/current_runtime/rankn_float_half_complete_v1/README.md),
+[new-family qualification](../tests/rankn_float_half_complete_v1/README.md),
+[old-family and legacy qualification](../tests/rankn_float_half_regression_v1/README.md), and
+[original source/empty records](../validation/rankn-float-half-complete1646/processes.json) retain the exact inputs and results.
+The old classification bridge changes only two registry-identity literals and
+has a complete four-file inverse. Original numerical and ownership predicates
+remain unchanged. Remaining integer/indexing populations, full original35/F64, canonical
+promotion and the complete PyTorch contracts continue to require their own
+acceptance. Canonical800 and default integrated1409 remain unchanged.
+
+## Native F16/BF16 comparisons1613 (2026-12-13)
+
+The complete 1,613-function HIA image now passes all six comparisons for both
+16-bit floating dtypes. The actual fixed-Torch matrix covers 1,894 input pairs,
+11,364 calls and 22,849,896 Bool values; all eleven output fields agree. Every
+16-bit encoding appears on both sides in the stated sweeps, including all NaN
+encodings. This does not claim the entire Cartesian pair product.
+
+Two independent 30-object cold builds emit the same ELF. All 19,059 frames
+and 18,940 complete Owner observations from 119 native children are replayed.
+Additional controls pass 172 atomic refusals, 60 retained-view calls and
+12 actual OOM failures with 12 smaller same-process recoveries; their 346
+frames and 474 Owner observations also pass complete replay.
+
+[HIA implementation](../tools/current_runtime/rankn_half_compare_v1/README.md) and [exact finite qualification](../tests/rankn_half_compare_v1/README.md)
+retain the complete source identities, original small reports and durable
+execution receipts. The 20 added functions preserve 1,592 other parent bodies
+and use the correct two-byte layout ordering. These results qualify the stated
+operations on image1613. Combined-image regressions and full original35/F64
+acceptance are separate gates; canonical800 and default integrated1409 remain
+unchanged.
+
+## Native F16/BF16 classifications1616 (2026-12-13)
+
+The new 1,616-function HIA image passes all six classifications for both
+16-bit floating dtypes: 714 inputs / 4,284 calls / 819,048 Bool values, including
+every scalar bit pattern per dtype and rank 0–64 layouts. Actual fixed Torch
+matches all eleven output fields. Two fresh 31-object cold builds agree, and
+all 7,185 frames / 7,140 Owner observations from 45 native children are replayed.
+Controls pass 106 refusals, 60 retained-view calls and 12 real OOM failures with
+12 smaller same-process recoveries, including full control replay.
+
+[Complete HIA implementation](../tools/current_runtime/rankn_half_classify_v1/README.md)
+and [exact finite qualification](../tests/rankn_half_classify_v1/README.md)
+retain the source, build and execution evidence. The 23 added functions use
+native 16-bit classification and two-byte stride ordering; 1,592 other parent
+bodies are unchanged. This is acceptance of the stated operations on image1616.
+Combined-image, full original35/F64 and whole-PyTorch contracts remain separate.
+
+## Native copysign1603: actual finite acceptance (2026-12-13)
+
+The complete floating/empty1593 HIA source now has a separately qualified
+F32/F64 tensor/tensor copysign successor. Commands 175/176 support same-dtype
+rank-N broadcasting and independent output ownership. The native leaf copies
+only the sign bit, preserving the left operand's complete exponent and payload.
+
+The complete source contains 1,603 functions: ten additions, a new outer
+dispatcher and 1,592 other parent functions unchanged. Two actual independent
+cold builds each compile 30 objects and emit the same ELF. The new image passes
+1,030 input pairs / 13,336 elements, including 18 huge-empty broadcasts, with
+all eleven fixed-Torch output fields and full 5,215-frame / 5,150-Owner replay.
+Additional controls pass 94 refused transactions, 40 retained-view calls and
+six actual allocation failures followed by six smaller same-process successes;
+all 280 control frames and 324 Owner observations are replayed.
+
+[Complete HIA implementation](../tools/current_runtime/rankn_float_copysign_v1/README.md)
+and [actual qualification and retained failures](../tests/rankn_float_copysign_v1/README.md)
+record the exact source, native image, fixed reference and durable execution
+identities. The reference uses an independent fixed-wheel installation whose
+complete immutable members, installed modes and Python/support files are
+verified before and after collection. These results apply to copysign1603;
+parent-image qualification is not transferred. Other operators on this image,
+full original35/F64, canonical promotion and the complete PyTorch contracts
+continue to require their own acceptance.
+
+## Combined floating runtime1593: actual finite acceptance (2026-12-13)
+
+F32/F64 arithmetic, unary, comparison and classification operations now pass
+fresh execution on the same 1,593-function / 30-object HIA image, including the
+two-function empty-geometry repair. Two independent cold builds emitted the
+same native executable. Source: 33b011029198fe8d4101315839be541b3e21343d5e3315472c4220249f5ce3cf.
+ELF: 80a620e5c8270e3d5577106617f619f1b82f5b62bce4c269c436e2833af5024c.
+
+| Same-image population | Actual result |
+| --- | --- |
+| F32/F64 add/sub/mul/div and neg/abs/sign | 2,732 recipes / 5,876 calls; all eleven fixed-Torch output fields and complete physical replay PASS |
+| Six F32/F64 comparisons | 916 pairs / 5,496 calls / 43,368 Bool values; full comparison and replay PASS |
+| Six F32/F64 classifications | 564 inputs / 3,384 calls / 32,616 Bool values; full comparison and replay PASS |
+| Empty construction | 150 cases: 90 accepted, 60 transaction refusals, 84 retained-root views; the six original huge-empty differences and 18 unary calls PASS |
+| Finite legacy coexistence | 423 frames / 1,494 checks / 3 sessions and complete independent rollback replay PASS |
+| Registered source profiles | All 19 complete source profiles and existing-output, unknown-profile and wrong-tool controls PASS |
+
+The three floating rows total 14,756 established calls. Their ordinary matrices
+and additional controls consume 32,969 frames and 32,954 complete Owner
+observations across 281 native processes. Controls retain 420 original refusals,
+two additional mixed-dtype rollback transactions, 160 retained-view calls and
+32 actual allocation failures with later smaller same-process successes.
+The empty150 controller separately checks all complete Owner observations;
+no extra independent empty-replay program is claimed.
+
+[Same-image adapters and reports](../tests/rankn_float_complete_v1/README.md),
+[classification qualification](../tests/rankn_float_complete_classify_v1/README.md),
+and [combined identity and remaining gates](../tools/current_runtime/rankn_float_complete_v1/README.md)
+retain the exact populations, source pins, durable exits and replay records.
+Interrupted local attempts remain unverified; the results above are new ai395
+executions with retained evidence. Full original35 (35 groups / 16,365 cases)
+and separate public F64 (1,124 cases / 1,175 sessions) require their own actual
+successor acceptance. Preparations are in progress and are not counted as PASS.
+Canonical800 and default integrated1409 remain unchanged. The fixed complete
+PyTorch target remains 2,590 native declarations / 688 derivative declarations /
+17 subsystem contracts, with full-contract closure 0 / 0 / 0.
+
+## Native floating comparisons and empty geometry (2026-12-13)
+
+The comparison1577 successor implements F32/F64 eq/ne/lt/le/gt/ge with native
+IEEE bit comparisons and independent Bool outputs. Its own two 30-object cold
+builds, 916 input pairs, 5,496 calls and 43,368 results pass fixed actual Torch
+comparison of all output fields. Complete native replay covers 9,218 frames and
+9,160 Owner observations; 172 refusals, 60 retained-view comparisons and
+12 actual allocation failures with same-process recovery also pass.
+
+The separate two-function empty-geometry repair passes 150 boundary cases on
+its core1563 parent: 90 accepted constructions, 60 complete transaction
+refusals, 84 retained-root views and the original six large-empty inputs'
+18 unary operations. Its geometry scan preserves left-to-right unsigned64
+numel-prefix overflow behavior and the existing nonempty resource limits.
+18 other fixed-Torch/native resource-domain differences remain explicit.
+
+These are independently tested increments. Their final combined image and the
+full original35/F64 acceptance gates require their own actual executions.
+
+[Comparison source and actual results](../tools/current_runtime/rankn_float_compare_v1/README.md); [empty-geometry repair](../tools/current_runtime/rankn_empty_tensor_v1/README.md).
+
+## Shared floating core1563 (2026-12-13, America/New_York)
+
+F32/F64 add, sub, mul, true division, neg, abs and sign now execute on the same
+complete 1,563-function / 30-object HIA image. Both full parent byte inverses and
+two independent cold builds pass. All five unchanged families pass 2,732 inputs,
+5,876 calls, 52,964 result words and the fixed actual Torch comparison of all
+eleven output fields; 16,976 native frames and 16,804 complete Owner observations
+were independently replayed. Mixed dispatch, protocol refusal, retained views
+and real allocation failure/recovery controls also pass.
+
+The unchanged finite legacy scenarios separately pass 423 frames / 1,494 checks
+and complete independent rollback replay against the fixed 1317 baseline. This
+finite regression does not replace original35 or the mandatory public-F64 gate.
+The six large-empty unary construction differences, general promotion, AD,
+out/in-place, accelerators and complete upstream contracts remain open.
+
+[Complete HIA implementation and actual qualification](../tools/current_runtime/rankn_float_core_v1/README.md).
+
+### Shared arithmetic1551 actual integration (2026-12-12, America/New_York)
+
+Both F32/F64 binary and true-division families now execute on one newly cold-built image. The four unchanged populations pass 2,168 cases / 4,184 calls / 36,656 words, actual fixed-Torch comparison of all eleven output fields, and complete 12,992-frame / 12,856-Owner replay. Both parent source inverses, two independent builds, mixed dispatch, original refusals/views/OOM recovery and reader corruption controls pass. [Complete source and retained records](../tools/current_runtime/rankn_float_arithmetic_v1/README.md). Canonical promotion, original35/F64 and full contracts remain open; closure stays 0/0/0. Float unary and comparison siblings require their own final integrated-image execution before any combined claim.
+
+
+## Objective and source of truth
+
+Complete the entire pinned PyTorch v2.15.0 project in native HIA, preserve upstream behavior, then retire replaced implementations and redundant process versions. The upstream commit is `31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457`. Keep **2,590 native declarations, 688 derivative declarations and 17 full subsystem contracts** in the target.
+
+Resume from current Git heads/open PRs, [`full-acceptance.json`](../compatibility/full-acceptance.json), the capability inventory, [current audit](current-audit.md) and actual source-bound reports. Newer checked-in results take precedence over chat snapshots. Preserve concurrent work and publish with expected-head leases.
+
+The canonical application is `tools/current_runtime/source/`; its manifest is authoritative. The current candidate has800 core functions /15 units and requires the unchanged **35 groups /16,365 finite cases**, including separately executed Generator probes, plus the separate mandatory **public F64 view gate:1,124 cases /1,175 sessions**. Record the actual complete result, never the sum of unrelated partial successes.
+
+## Complete active integration
+
+### Current implementation and next blockers (2026-12-12, America/New_York)
+
+The current published native arithmetic successor is F32 binary1525: 29 objects,
+496 recipes, 1,488 add/sub/mul calls, 3,503 frames and 3,472 complete physical
+Owner observations. Its complete 11,613-file cold/native archive and successful
+retained-byte replay are published in
+[the original execution record](../evidence/rankn-f32-binary1525-native-20261212/README.md).
+The separate actual Torch producer completed the same population. Complete its
+independent rational/provenance reader and compare every original output
+snapshot, including strides, complete physical bytes, signed zero and lifetime.
+Preserve the difference between input invariance checked inside the successful
+reference producer and per-call after snapshots that it did not retain.
+
+Gather1505 has 4,710 actual Torch agreements. Fill1504 has 168 cases / 672 fills
+and complete independent reference admission. Combined indexing1511 has both
+complete parent source inverses and a real 29-object / 30-process cold build.
+Its own shape/gather/fill ordinary-success execution must qualify that same
+image. Do not inherit numerical qualification from standalone parents or count
+function bodies as complete upstream contracts. Extend frozen1525 with native
+rank-N F64 add/sub/mul using the existing binary64 scalar arithmetic; retain its
+complete parent inverse, exact 64-bit oracle and separate qualification.
+
+Original35 V9 on kernels1466 ended 32 PASS / 3 FAIL. V10 preparation, all six
+adapter inverses, focused Sum32 and three recorded successful-query byte checks
+are retained in [the frozen checkpoint](../evidence/kernels1466-original35-v10-source-focused-20261212/README.md).
+Observe the original V10 full-gate request under its existing idempotency key;
+retain all 33 source gates, mandatory F64 1,124 cases / 1,175 sessions and original
+35 groups / 16,365 cases. Do not combine focused successes into whole35 PASS.
+The1525 source-only admission must keep all original domain conditions,
+including actual changed ancestor functions, and two genuinely separate cold
+compilations. Restored objects and receipts are not a second compiler execution.
+
+Finish publication of already retained external raw archives independently.
+Shape1498, fill1504, gather1505 and index-views1488 checkpoints identify the large
+original payloads still outside Git. Transfer original bytes without replacing
+raw integer values through lossy JSON conversions, and preserve failed attempts.
+Continue substantive native source implementation while independent reads and
+executions proceed.
+
+Full frontend/dispatcher integration, complete dtype/device domains, out and
+in-place variants, AD/transforms, distributed/runtime/compiler systems and the
+remaining declaration contracts stay open. Keep 2,590 native / 688 derivative /
+17 whole-system contracts, with closure 0 / 0 / 0. Promote canonical800 only after
+its replacement passes every unchanged required gate. Historical sections below
+retain their recorded candidates and are not the current task queue.
+
+### Active successors and actual results (2026-12-10, America/New_York)
+
+The fixed target remains 2,590 native declarations / 688 derivative declarations /
+17 full subsystem contracts, with full closure **0 / 0 / 0**. Internal HIA
+function counts do not change those denominators. Keep the canonical 800 entry
+until a successor actually completes its complete admission gates.
+
+* Canonical 800 has complete independently read-back hosted evidence for the
+  original 35 groups / 16,365 cases and the additional 1,124-case /
+  1,175-session public F64 view gate. Historical pending-800 statements below
+  remain chronology only.
+* Owned source `3d93d169de26d3727d8b6477ecb98c516437d0df5d2c59fa26d7f4f24f244861`
+  and ELF `b2c6364923a1cce4b92e5415243fcbc1831f80c8454f50939d939e2ae21bb68b`
+  passed the exact original eight cases 64–71, 16 successful backwards,
+  1,404 frames and complete 328-Owner readback. Its complete publication
+  preserves 4,163 logical records / 378,167,253 bytes. Fixed official dependency
+  bytes are explicitly external and were reverified separately. This does not
+  qualify all original 4,014 cases or any later candidate.
+* The grad_fn/mode and final view/Saved layers have all 43 production files and
+  35 complete evidence files published. Final source
+  `9e65a4c25fd460a340ff76867eb41c07ae8d00bc1a04f8c4c5bd77ad73d6fe36`
+  passed 24 physical compilation units, 54 local complete-source mutants /
+  108 refusals and the complete 1,124-input inverse back to the original 800.
+  Its one existing two-cold-build job remains authoritative; do not start
+  duplicate builds or substitute an older ELF. Original76/mode, mixed1092,
+  RReLU, Mish, PReLU and nan_to_num qualify only this new actual image.
+* PReLU and nan_to_num final-source admission passed with all original
+  23 / 20 qualification files unchanged apart from explicit candidate
+  identity contracts. Execute the original 11,152 / 9,872 main cases,
+  57 / 204 refusals, 103 / 43 lifecycle cases and two resource cases per
+  component, then the complete independent physical readers. Their unique
+  existing controllers wait for the same final cold-build result.
+* Expm1 preserve source
+  `649ecc98f4077218d774096e7860e5e7669db6ade4c4a55d2478d9b01177ffdb`
+  repairs graph 82 admission to the previous-incoming preserve path;
+  all other 1,103 function bodies are byte-identical. Its source admission
+  passed 24,832 complete marker models, 271 mutants / 542 refusals and
+  23 compilation units. The published 43-file source/qualification/small
+  evidence set explicitly does not contain its full raw execution archive.
+  After its existing unique cold build, execute unchanged original cases
+  4,080–4,095, then all 6,394 main cases and 42 lifecycle cases with complete
+  pure readback. Retain the original case-4,082 failure. The separate C/F
+  forward/backward resource supplement keeps the original allocation formula,
+  margin, pressure bound, complete-Owner and same-graph recovery conditions.
+* Historical strict sqrt mismatches already have measured EXHA packet and
+  tensor successors: original strict55 numerical checks passed on the packet successor;
+  its original CI reader failure is retained and a separate corrected reader
+  passed without reclassifying that failure. 279 cases / 620,524 elements plus complete independent readback passed
+  on the tensor successor. All 31 contracted EXHA bodies are byte-identical
+  in final 9e65 source and its native_f64_sqrt routes to EXHA. Preserve the
+  original RNE failures and exact CPU profile constraints. Source inheritance
+  is not a transfer of old ELF qualification to the final candidate.
+* Fixed1009 hosted run
+  [48644810491](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/48644810491)
+  completed successfully on commit
+  `138401f2702333247e2cf610e37011d8838fcf6d`; its full independent original
+  artifact readback remains outstanding.
+
+Continue substantive native implementation while these independent gates run.
+The final 1,177-function dispatch has no F32 rsqrt; a separate rsqrt source layer
+is now implementing native forward, Saved result and first backward against
+the fixed upstream arithmetic order and reference. Do not mutate frozen 9e65
+inputs or credit this new layer with numerical qualification before execution.
+
+For complete published scope and stable evidence links, use the
+[current README status](../README.md).
+Retain every old failure, unchanged numerical predicate, runtime refusal,
+source inverse, physical Owner and EOF requirement.
+
+### Native extension execution on 2026-12-08
+
+The separate extension projection now has a complete **919-function /17-object**
+native execution. All **30 declared matrices** passed on the same two cold-built
+images, with source `04fbb49dc6502aa1ff217c8e91d48fdefb293b7b5330e1975045f1ca1058a9bb`
+and ELF `d7ef73c6150ede03d70831d449b1cc63a38f87bd7ce437166d891c8ec376fd9b`.
+The original 29 matrices retain their expectations and actual old predecessors.
+The additional F32 default Hardtanh/ReLU6 matrix has852 cases,622 first backwards,
+38 runtime controls and all11 executable-oracle checks. Its standalone execution
+and a separate176-case audit, including96 retained-view-gradient checks, also
+passed. Two real output-layout defects were repaired in HIA; original numerical,
+compiler and audit-harness failures are preserved with their complete outputs.
+
+The implementation and shared gate were published in commits
+`c023e330cf0eafda9bd5a2cebe9ae27dc835c76e` and
+`e674253ba0ae1c37f5063f8ae44ca7c76563acd1`. Follow the
+[shared gate and its evidence](../tools/current_runtime/clamp_activation_integration/README.md)
+and [component record](../tools/current_runtime/clamp_activations_f32/README.md).
+The independently executed909 predecessor also passed all29 matrices; its result
+does not substitute for the new919 execution. Four inherited matrices do not
+publish a numeric `cases` field; retain that fact instead of inventing a total.
+
+The parameterized F32 Hardtanh successor is implemented and passed3,160 cases,
+1,784 successful backwards,288 forward refusals,44 backward refusals,74 runtime
+controls and83 source controls on two identical927-function/17-object cold builds.
+It was published in `cb98ed762195655a7f6ce48691b442f5bb22fc41`. Its complete31-matrix
+shared-image execution and independent second readback both finished successfully
+on the same927 source and ELF; [the exact run and readback](../tools/current_runtime/parameterized_hardtanh_integration/evidence/native-execution-20261208/README.md)
+were published in `047196dc8f959c956bc19fc6fd67f24bc0398970`. The native source
+retains both raw binary64 bounds and their original validation order. The
+[complete eight-directory component archive](../tools/current_runtime/parameterized_hardtanh_f32/evidence/native-execution-20261208/README.md),
+including9,539 original files and the actually exercised offline verifier, was
+published in `4526402a690e94e6bba12e8bbdb7751afc390028`. Full31 archive publication
+remains separate and is not represented by these smaller reports.
+
+The exact919 hosted [run48146296405](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/48146296405)
+completed all30 native matrices and artifact finalization. Full independent
+readback of that hosted artifact remains outstanding; the separate ai395919
+archive has its own complete original-byte audit.
+
+The first strict canonical927 F64 migration passed all1,124 tensor cases but
+failed its original packet control session. Four old request roles require
+explicit successors: two Half/BF16 operations are now supported and opcode125
+is now a registered convolution entry. The stricter live-view successors then
+exposed a real Half owner-audit defect, preserved as a separate failed run.
+An isolated one-function HIA repair has cold-built on the933-function binary64
+LeakyReLU successor. Qualify its full live-view and corruption behavior, then
+run all32 extension matrices and the original canonical35/F64 gates on the same
+final admitted source. Preserve both original failures and every numerical,
+owner, reference-custody, transaction and EOF assertion.
+
+Canonical800's complete hosted artifact has now been independently read back:
+35 groups/16,365 cases and the additional1,124-case/1,175-session F64 view gate
+passed on the original800 image. The [published audit](../validation/current-runtime800/native-execution-20261208/README.md)
+retains exact source/ELF/build/checkout identities, all original predicates and the
+four separate strict sqrt failures. Its541 input mapping was checked before the
+two current state ledgers were annotated; executed ledger snapshots are retained.
+No successor receives this historical numerical qualification. A927 successor
+must actually execute the original35 groups and F64 view gate, in addition to all31
+extension matrices, before it replaces the canonical application.
+
+These finite qualifications add no production full-contract verifier and close
+none of the17 whole-system gates. Preserve the complete declared target while
+implementing and qualifying the remaining native behavior.
+
+### Canonical application admission and retained history
+
+The numbered chronology below retains the original admission requirements and
+prior observations. Its old pending800 execution statements are superseded by
+the complete independently reviewed run recorded above. Those requirements
+remain mandatory for any new successor; none is waived or reduced.
+
+The exact `e9444902df9878060ab389a70ee957c1b7f4a887` main775 run passed all 29 focused groups / 13,851 cases. Its [original source-bound review](../validation/current-runtime775/EXACT-MAIN-REVIEW.md) and qualification plan are retained as historical records; the active current800 candidate requires its own complete run.
+
+1. PR48 is merged at `6a031f2d1a25e5c4ccbc1efc3dc13bd71175544e`. Its actual765 image passed24 groups/3,845 cases, all ten head checks and complete independent original artifact readback. The merged tree exactly matches the tested tree; see [the fixed review](../validation/current-runtime765/ci-review.json).
+2. PR49 and PR50 are now merged at `e4d43b8fa4b4749ff2b5638cb70608959cc9633c` and `094abcd2b69c64041c879d489ef602a0ab6187c7`, after independent complete25-group/4,250-case runs, all13 exact-head checks and full original-artifact readback. Their merged trees equal their tested trees. Preserve the earlier original495-case admission failures. PR51's original26-group/5,446-case execution passed, but final artifact metadata GET returned404. Its repair `8a93be6867d6e12877b8645068decfc3b78ede71` adds bounded same-identity metadata retries with23 passing transport tests; its new26/5446 run, all13 exact-head checks, complete original Current/Native/observer archives, cold builds and separately linked Generator probes passed. PR51 is merged at `e1a2f67e894b3d9b823e9fbcc5dfc79e12275757`; merged and tested trees are both `512127e458e9778513bb1eb830304f82cbac25fc`. The800 candidate retains this repair through its797 predecessor. Preserve all original failed runs and artifact identities.
+3. PR55 is merged at `e9444902df9878060ab389a70ee957c1b7f4a887` after all six workflows /16 checks and complete original Current/Native artifact readback; its tested and merged trees are identical. PR52–54 are closed by ancestry, and their original failed runs remain preserved. At this audit snapshot PR56's Current workflow is still running on the797 predecessor; do not mark it merged or accepted. The800 source/ELF/manifest and pending qualifications are fixed in the [active plan](../validation/current-runtime800/qualification-plan.json). Local800 public-view execution and complete independent replay cover1,124 tensor cases /1,175 sessions,852 accepted geometries /272 errors,55,530 frames /391,786 assertions /30,180 Owner reads. These remain exploratory because complete strict installation provenance is absent. Run the new strict view producer and pure qualifier with the same actual build-receipt SHA, then supply `--f64-view-directory` to the original35-group coordinator as documented in [current-runtime.md](current-runtime.md). All29 prior groups/13,851 cases, signbit97, typed_index_select866, indexed_f32331, forward_nograd462, join_forward414 and spatial_forward344 remain mandatory on the same new image. Require all11 original provenance checks, complete official wheel/install bytes, before/after executable mappings and complete raw frame/owner/process/EOF readback. Preserve the original joint-RECORD forgery and mapping counterexamples and require their rejection.
+4. Preserve every failed attempt. PR52 failed public_f64_logical192 preparation; its7795 passed cases do not qualify the whole27 gate. PR53 failed Bool27/Integral24/F32-Sum17 source admission before native cases; its25 passed groups/13007 cases do not qualify the whole28 gate. The shared stale source-helper pin was repaired and qualified in PR55; preserve its original strict native-executed check and execute all affected groups plus full35 on this successor anew. Preserve earlier same-F64 NaN failures and all setup/transport/harness failures separately from actual native observations.
+5. Verify historical143 tracked-source retirement on the final tree. The candidate inherits the removal of481516 bytes of old source, the fixed restorer/manifest/16 controls, all original Native107/F64/RNG8 test steps and the repaired test-storage-objects restore prerequisite. Current CI must actually verify source absence before and after qualification; PR53 did not execute its last two guards after its failure. Legacy CI must actually restore from absent source/cache. The RNG consumer now reuses the exact current rng03 object for all185 original cases and no longer restores143; its strict new-tree CI is required. The F64 consumer now has a current-object successor linking all15 actual current objects, with3 symbol-only original adapter bodies and11 byte-identical current bodies. Its797-bound CPython55/RNE55/18integer controls/5sqrt diagnostics passed locally; these do not qualify800; exact-tree strict PyTorch and pure artifact readback are required before retiring the original F64 workflow. Complete semantic migration of Native and explicit historical Make consumers remains unfinished.
+6. Before admitting800, require a new strict view gate and the complete35-group run, all exact-tree checks and complete original artifact readback; verify the remote merged tree and publish with an expected-head lease. Preserve PR54's complete29 failures and PR55's admission repair independently. Keep one active800 qualification plan and15 active source units. The unpublished799 candidate plan is the only newly removed process file:7,804 bytes, identified in the [retirement summary](../validation/current-runtime800/retirement.json), with exact bytes and mode recovered and checked from the existing checkpoint. No published historical evidence or remote file was removed. Keep797 and earlier execution evidence at their existing identities. All87 original F64 entry requests remain:61 refusals,24 prior numerical successors andtwo view successors. The expected new F6448 census is3,285 frames /18,069 assertions /631 Owner blobs, derived from actual two-request deltas of+26/+146/+5. This measurement did not run the full87/48/35 and cannot replace those gates. Keep the old dtype-f64 workflow until its current-object replacement has actual strict reference and complete original-artifact acceptance; Native and historical Make consumers still depend on legacy source recovery.
+7. The full-contract admission mechanism is implemented and tested, but its production verifier registry is empty. Implement native contracts and independent complete verifiers before registering targets and changing closure counts. The30 denominator/false-claim controls and25 admission-fixture tests qualify only the framework, not any PyTorch declaration.
+
+## Native implementation order
+
+Independent work may proceed in parallel when it does not assume unfinished dependencies.
+
+| Priority | Implementation | Required evidence |
+| --- | --- | --- |
+| 1 | General Tensor ABI, allocator/Storage lifetime, schema/dispatch/meta and dtype/layout iteration | Full-contract shape/dtype/aliasing/mutation/error/resource tests and declaration-level qualification |
+| 2 | Remaining operators, promotion, indexing, views, out/inplace | Independent complete overload/backend/layout comparisons |
+| 3 | Public frontend, Module/Parameter/buffer trees and full AD | Real application behavior; forward/higher-order AD, hooks, custom functions and transforms |
+| 4 | Optimizer/RNG services and durable serialization | Training, checkpoint/restore, aliases, state_dict, failures, interruptions and retention |
+| 5 | Device allocation/transfers/streams/events and native kernels | Actual required hardware or identified emulator, synchronization and errors |
+| 6 | Distributed, compiler/export, data pipelines and platforms | Multi-process/device behavior, graph/export, worker lifecycle and installation |
+| 7 | Final upstream/application/performance/resource acceptance and retirement | Independent full review of all 17 contracts, then migration/deletion of replaced active paths |
+
+The current acceptance checker validates accounting and source-registered complete-contract evidence. Full native/derivative/system closure remains **0/0/0**, and the project remains **HOLD**. Its production registry is empty, so all full qualification counts remain zero. Implement full-contract runners alongside the missing native functionality before closing complete gates; editing status metadata is insufficient.
+
+## Evidence and cleanup
+
+- HIA executes numerical kernels, gradients, state changes and runtime services. Python/Torch references and bootstrap hosts retain their explicit roles.
+- Bind results to exact source, toolchain, image, inputs and oracle. Keep original failures/stopped runs unchanged and rerun affected gates on new images.
+- Derive expectations independently and fix tolerances before measurement. Exact source inverses complement actual execution.
+- Retain complete declarations and all required platforms/layouts/backends. Finite CPU success does not close an entire subsystem.
+- Delete a source/archive only after migrating and verifying its live consumers. Retain licenses and required reference/bootstrap inputs; keep completed process narratives in fixed Git history.
+- Continue substantive implementation while full requirements remain open. Status polling, repeated audits, stubs or reduced targets do not complete this work.
+
+`make acceptance-status` checks target accounting. `make full-acceptance` remains unsuccessful until full native contracts and independent verifiers are complete.
