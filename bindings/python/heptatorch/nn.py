@@ -1312,13 +1312,12 @@ class Tanh(Module):
 
 
 class MSELoss(Module):
-    def __init__(self, reduction="mean"):
+    def __init__(self, size_average=None, reduce=None, reduction="mean"):
         super().__init__()
-        if reduction != "mean":
-            raise NotImplementedError("the native Module loss exposes mean reduction")
-        self.reduction = reduction
+        if size_average is not None or reduce is not None:
+            self.reduction = functional._mse_legacy_reduction(size_average, reduce)
+        else:
+            self.reduction = reduction
 
     def forward(self, input, target):
-        if not isinstance(input, Tensor) or not isinstance(target, Tensor):
-            raise TypeError("MSELoss operands must be native Tensors")
-        return input._session.mse_loss(input, target)
+        return functional.mse_loss(input, target, reduction=self.reduction)

@@ -120,3 +120,82 @@ def swapdims(input, dim0, dim1):
 def swapaxes(input, axis0, axis1):
     """Alias for swapdims."""
     return _input(input, "swapaxes").swapaxes(axis0, axis1)
+
+
+import warnings as _mse_warnings
+from ._tensor import float32 as _mse_float32
+
+
+def _mse_legacy_reduction(size_average, reduce):
+    if size_average is None:
+        size_average = True
+    if reduce is None:
+        reduce = True
+    if size_average and reduce:
+        reduction = "mean"
+    elif reduce:
+        reduction = "sum"
+    else:
+        reduction = "none"
+    _mse_warnings.warn(
+        "size_average and reduce args will be deprecated, please use "
+        "reduction='{}' instead.".format(reduction), stacklevel=2)
+    return reduction
+
+
+def _mse_reduction_enum(reduction):
+    if reduction == "none":
+        return 0
+    if reduction == "mean":
+        return 1
+    if reduction == "elementwise_mean":
+        _mse_warnings.warn(
+            "reduction='elementwise_mean' is deprecated. "
+            "Please use reduction='mean' instead.", stacklevel=2)
+        return 1
+    if reduction == "sum":
+        return 2
+    raise ValueError(f"{reduction} is not a valid value for reduction")
+
+
+def mse_loss(input, target, size_average=None, reduce=None, reduction="mean", weight=None):
+    """Compute unweighted MSE in the native runtime.
+
+    F32 tensors of rank at most four use the dedicated native broadcast,
+    reduction and backward command. The existing mean command remains the
+    path for other native tensor descriptors. Weighted MSE requires a further
+    native implementation.
+    """
+    input = _input(input, "mse_loss")
+    target = _input(target, "mse_loss target")
+    session = input._session
+    with session._gate:
+        input_handle = session._handle(input)
+        target_handle = session._handle(target)
+        input_meta, target_meta = input.metadata(), target.metadata()
+        input_shape, target_shape = input_meta.shape, target_meta.shape
+        if input_shape != target_shape:
+            _mse_warnings.warn(
+                f"Using a target size (torch.Size({list(target_shape)})) that is different "
+                f"to the input size (torch.Size({list(input_shape)})). "
+                "This will likely lead to incorrect results due to broadcasting. "
+                "Please ensure they have the same size.", stacklevel=2)
+        if size_average is not None or reduce is not None:
+            reduction = _mse_legacy_reduction(size_average, reduce)
+        rank = max(len(input_shape), len(target_shape))
+        for offset in range(1, rank + 1):
+            left = input_shape[-offset] if offset <= len(input_shape) else 1
+            right = target_shape[-offset] if offset <= len(target_shape) else 1
+            if left != right and left != 1 and right != 1:
+                raise RuntimeError(
+                    f"The size of tensor a ({left}) must match the size of tensor b "
+                    f"({right}) at non-singleton dimension {rank - offset}")
+        if weight is not None:
+            raise NotImplementedError("weighted mse_loss requires a native weighted MSE command")
+        reduction_code = _mse_reduction_enum(reduction)
+        if input_meta.dtype == target_meta.dtype == _mse_float32 and rank <= 4:
+            return session._wrap(session.native.command(
+                60121, 1, 1, input_handle, target_handle, reduction_code, 0, 0))
+        if reduction_code == 1:
+            return session.mse_loss(input, target)
+        raise NotImplementedError("mse_loss none and sum require native F32 tensors of rank at most four")
