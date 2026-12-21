@@ -1,10 +1,18 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
+## Combined3991 F64 MSE source and next execution gates
+
+The complete64-unit candidate is frozen at `tools/current_runtime/main3908_unified_f64_mse_mean_v1/source-candidate-interface.json`, with its physical graph/inverse records in the companion source-evidence manifest. Counts are3991 core /4019 native /4002 exports. Four units change and60 complete units retain their bytes. Root's26,332 full-source checks and independent391 component +18,871 typed-SSA replay passed; main/probe external calls are32,313/32,320 under the original strict32,768 bound. Complete bodies, original ABIs, all compiler bounds and the full inverse remain required.
+
+The next work is the actual integration and execution chain: derive the new SOURCE layer back to exact3963 and invoke the unchanged historical checker; bind the complete native/public contracts and the existing opcode16 adapter to that same image; run the15 native MSE cases against the fixed21-reference population, then the shared-Parameter and Saved-failure controls. Preserve the6 reference-only cases and original135/126 populations as separate populations. Execute the original Owner trial, compiler/linker, stack and fixed wheel/build/ISA/thread gates before granting native qualification.
+
+The new queue bridge's finite peer covers real descriptor/private/leaf function paths and found no confirmed new production blocker in scope. The original23-body queue remains blocked history. Source/model checks do not establish actual Owner rollback or native numerical equality. CI50815749527 on68f5a6c remains queued in the complete saved observation; no reason for that wait is established. Continue source/public integration while awaiting a real run result.
+
 ## Post-scan correction and immediate execution blockers
 
 The complete post-scan SOURCE candidate is in `tools/current_runtime/main3908_unified_f64_postscan_v1/source-candidate-interface.json`; its independent function component is in `tools/current_runtime/main3908_f64_postscan_backward_component_v1/`. One complete backward function changes, one unchanged pullback moves53-to49, and no functions are added. Root's 20,755 full-image checks and 3,585 SSA checks passed; the whole parent units and aggregate are recovered exactly. Counts remain3963/3991/3974 across64 objects. Main external calls are31,943 and probe external calls31,950, under the original strict32,768 bound.
 
-Next, combine this correction with the MSE node/queue work before the next complete source/native/public consumer cascade. The public Runtime is still bound to the earlier3963 source. Native compiler, cold-image, Owner, stack and fixed-Torch outcomes for this candidate remain pending. Detailed source and peer evidence is under `continuation/f64_postscan_v1/`.
+This correction is now combined with the MSE node/queue source in the3991 candidate above. Continue the complete source/native/public consumer cascade from that exact source. The public Runtime is still bound to the earlier3963 source. Native compiler, cold-image, Owner, stack and fixed-Torch outcomes for this candidate remain pending. Detailed source and peer evidence is under `continuation/f64_postscan_v1/`.
 
 The actual public pipeline50799010472 passed SOURCE and then failed report export with WHOLE_FILE_LIMIT before any Git journal event. Its activation/native jobs were skipped. The eight-file bounded complete-report repair and every corresponding receipt reader are now included. Root reproduced its complete source derivation and210 checks; the new CPython controls and fresh actual receipt/native pipeline still require execution. Preserve the original failed run without transferring its SOURCE qualification. The separate MSE queue draft additionally needs a scalar-aware seed/gradient bridge and correct acceptance of the actual F64 allocator descriptor. The formal full-PyTorch acceptance ledger remains unchanged.
 

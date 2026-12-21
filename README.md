@@ -6,6 +6,20 @@ The target remains a complete HIA implementation of PyTorch. The formal public a
 
 
 
+### F64 MSE and post-scan: combined HIA source
+
+The combined source is now available through `tools/current_runtime/main3908_unified_f64_mse_mean_v1/source-candidate-interface.json`. It binds all 64 complete units: 60 retain their original bytes and units19,49,53,54 contain the declared changes. Relative to the original3963 image, the component has six complete reversible replacements, 28 additions and the unchanged post-scan pullback move53-to49. The resulting population is **3,991 core functions, 4,019 native definitions and 4,002 exports**.
+
+Root completed26,332 full-source assertions, including all complete bodies and ABIs, deterministic dependency-first ordering, whole module and function graphs, every compiler bound, and exact recovery of all original units and the original aggregate. Main calls are44,969/32,313 external; the original Owner probe is44,977/32,320 external. Both remain strictly below32,768 external calls. Root separately regenerated the complete component, HIA and typed-SSA output:391 component checks and18,871 SSA checks over34 complete affected functions. Every full generated output matches its fixed original.
+
+The MSE implementation retains both operands for Saved checks, computes both gradient contributions, and uses a private scalar-aware queue bridge for the real rank0/raw200=2 allocator path. The original rank-N helpers and F32 fallback remain unchanged. The source binds the reviewed x86 lane4 sum profile; actual fixed-wheel/build/ISA and single-thread provenance remain required. The independent bridge review passed339 SOURCE checks and16 explicitly NON_NATIVE cases/65 assertions, including real descriptor/private/leaf function paths. Its owned second-write failure retains the first modeled write and returns0; actual Owner trial-discard and GC behavior are still unexecuted.
+
+The fixed21-case source population is in `tests/public_tensor_f64_mse_semantics_v1/`:15 contiguous MSE/training observations,5 mean-component references and1 noncontiguous reference-only case. None has been relabelled as an executed Torch/native result. The original135/126 populations retain their bytes.
+
+Complete generated source, the earlier blocked23-function queue, independent reviews, full graph/inverse records and report-path mapping are under `continuation/f64_mse_mean_v1/`. `source-evidence-manifest.json` in the combined source directory lists the physical records. New lineage, installable public Runtime, native image, fixed Torch reference and ordinary Owner gates remain required. The current public Runtime still uses the earlier3963 image; the formal full-PyTorch acceptance ledger is unchanged.
+
+The receipt repair was pushed in [68f5a6c](https://github.com/TrillionniumFoundation/HeptaTorch/commit/68f5a6c91e7790bea75476c1f4e5ccf7fe2eb55e). Its new [CI run50815749527](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50815749527) was still queued with no assigned runner or executed steps in the complete recorded observation. The evidence does not identify a quota, concurrency or runner failure and does not establish a new SOURCE/native outcome.
+
 ### Post-scan backward: complete SOURCE correction
 
 The independent component in `tools/current_runtime/main3908_f64_postscan_backward_component_v1/` fixes the old backward loop that could send an admitted cumsum node into the tanh rule after exp, sigmoid or tanh. It replaces one complete function and moves the unchanged 6,207-byte cumsum pullback from unit53 to unit49. All other 3,990 complete native bodies retain their bytes, all existing ABIs remain, and 62 complete units are unchanged.
