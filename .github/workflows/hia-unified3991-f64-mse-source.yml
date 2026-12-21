@@ -1,0 +1,73 @@
+name: Unified3991 P0 and F64 MSE complete SOURCE
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - tools/current_runtime/main3908_unified_f64_mse_mean_v1/**
+      - tools/current_runtime/main3908_unified_f64_mse_mean_native_v1/**
+      - tools/current_runtime/main3908_f64_mse_mean_admission_v1/**
+      - tools/current_runtime/main3908_f64_mse_mean_component_v1/**
+      - continuation/f64_mse_mean_v1/**
+      - continuation/f64_postscan_v1/**
+      - .github/workflows/hia-unified3991-f64-mse-source.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-unified3991-f64-mse-source-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Check out the exact current SOURCE and complete immutable ancestry
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /pyproject.toml
+            /heptatorch/
+            /tools/
+            /tests/
+            /compatibility/
+            /validation/
+            /reports/
+            /continuation/
+            /.github/workflows/hia-unified3991-f64-mse-source.yml
+      - name: Execute complete SOURCE and exact future-consumer interface checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'PINS'
+          1c36dfb2f83b6de4e3fbca8f444de57a7f2d06bd8b93df1a110ab8952b1708a3  tools/current_runtime/main3908_unified_f64_mse_mean_v1/contract.json
+          ba671e3b3715cb54bb36fc5fe2acf63f433ed52f241a4ef05282d4dd9845b718  tools/current_runtime/main3908_unified_f64_mse_mean_v1/check_source.py
+          9e0d6495eaad3a1b684942825c2390a74ed7a41bc8c7851fd80bf34a4f84857c  tools/current_runtime/main3908_unified_f64_mse_mean_native_v1/contract.json
+          7bf1baf79e4519a1fe7bb47f40262ac4e8c283c2d93da931b7893ad8080bfce2  tools/current_runtime/main3908_unified_f64_mse_mean_native_v1/check_consumers.py
+          PINS
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_mean_native_v1/check_consumers.py \
+            --contract-sha256 9e0d6495eaad3a1b684942825c2390a74ed7a41bc8c7851fd80bf34a4f84857c \
+            --output build/unified3991-source/consumer
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_mean_v1/check_source.py \
+            --output build/unified3991-source/current
+      - name: Preserve every complete SOURCE return and failure report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: unified3991-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/unified3991-source/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          include-hidden-files: true

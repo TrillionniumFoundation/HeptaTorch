@@ -1,0 +1,177 @@
+{
+  "schema": "heptatorch.f64-mse.shared-parameter-finite-source-finding.v1",
+  "status": "SOURCE_RETENTION_GAP_AND_SAVED_COVERAGE_BOUNDARY",
+  "source_only": true,
+  "author_ready": {
+    "blob_sha": "6ff3db0b6cb5aab6087d7886892fbf24d3216ef9",
+    "bytes": 29703,
+    "sha256": "b09da777ce05a05e8661685888bf005ef36f4b551c9f045b01bb0541c50d547d"
+  },
+  "complete_sources": {
+    "program": {
+      "role": "program",
+      "pin": {
+        "blob_sha": "4e296614ed865c928221b94b4726fea6f4779cd2",
+        "bytes": 8644,
+        "sha256": "de79768823b031c68fabb7474e68b9a877a60a666920eadd61bbd99f870868bb"
+      },
+      "raw": "\"\"\"One additional same-Parameter dual-Linear MSE case; original fixed21 is unchanged.\n\nCall only in the existing admitted private reference or installed native worker.\nNumeric operations occur exclusively in the supplied native Runtime or Torch.\nThe caller binds and retains the complete source modules, input and process IO.\n\"\"\"\nimport traceback\n\nFIXED_GIT=\"d0f2af8b66b20da4baa50644c0cd3f887a2eae2e\"\n\n\ndef _capture_error(error):\n    return dict(type_module=type(error).__module__,type_name=type(error).__qualname__,\n        message=str(error),repr=repr(error),notes=list(getattr(error,\"__notes__\",[])),\n        complete_traceback=\"\".join(traceback.format_exception(type(error),error,error.__traceback__)))\n\n\ndef _need(value,message):\n    if not value:\n        raise ValueError(message)\n\n\ndef _options(helper,case):\n    p=case[\"optimizer\"]\n    _need(p[\"kind\"]==\"AdamW\",\"the fixed shared-Parameter optimizer\")\n    return dict(lr=helper._f64(p[\"lr_word\"]),\n        betas=(helper._f64(p[\"beta1_word\"]),helper._f64(p[\"beta2_word\"])),\n        eps=helper._f64(p[\"epsilon_word\"]),weight_decay=helper._f64(p[\"weight_decay_word\"]),\n        amsgrad=p[\"amsgrad\"],maximize=p[\"maximize\"],foreach=p[\"foreach\"],\n        capturable=p[\"capturable\"],differentiable=p[\"differentiable\"],fused=p[\"fused\"])\n\n\nclass Native:\n    def __init__(self,api,runtime,helper):\n        _need(isinstance(runtime,api.Runtime),\"the installed public Runtime\")\n        runtime._recheck()\n        self.api,self.runtime,self.helper=api,runtime,helper\n        self.owned=helper.Owned()\n\n    def default(self):\n        self.helper._default_f32(self.runtime)\n        return \"torch.float32\"\n\n    def tensor(self,spec):\n        return self.helper._tensor(self.runtime,self.owned,spec)\n\n    def parameter(self,spec):\n        return self.owned.keep(self.api.nn.Parameter(self.tensor(spec)))\n\n    def optimizer(self,weight,bias,case):\n        result=self.api.optim.AdamW([weight,bias],**_options(self.helper,case))\n        self.owned.optimizers.append(result)\n        return result\n\n    def linear(self,source,weight,bias):\n        return self.owned.keep(self.runtime.linear(source,weight,bias))\n\n    def mse(self,left,right):\n        return self.owned.keep(self.runtime.mse_loss(left,right))\n\n    def observe(self,value):\n        return self.helper._observe(self.runtime,value)\n\n    def grad(self,value):\n        return self.helper._gradient(self.runtime,self.owned,value)\n\n    def state(self,optimizer,parameter):\n        return self.helper._state(self.runtime,self.owned,optimizer,parameter)\n\n    def close(self,primary):\n        return self.owned.close(primary)\n\n\nclass Torch:\n    def __init__(self,torch,helper):\n        _need(torch.version.git_version==FIXED_GIT,\"fixed complete Torch source\")\n        _need(torch.get_num_threads()==1 and\n              torch.get_default_dtype() is torch.float32,\n              \"parent establishes serial lane4 and F32 lazy-step profile\")\n        self.torch,self.helper=torch,helper\n\n    def default(self):\n        _need(self.torch.get_default_dtype() is self.torch.float32,\"reference F32 scalar default\")\n        _need(self.torch.get_num_threads()==1,\"reference remains single-threaded\")\n        return \"torch.float32\"\n\n    def tensor(self,spec):\n        return self.helper._tensor(self.torch,spec)\n\n    def parameter(self,spec):\n        return self.torch.nn.Parameter(self.tensor(spec))\n\n    def optimizer(self,weight,bias,case):\n        return self.torch.optim.AdamW([weight,bias],**_options(self.helper,case))\n\n    def linear(self,source,weight,bias):\n        return self.torch.nn.functional.linear(source,weight,bias)\n\n    def mse(self,left,right):\n        return self.torch.nn.functional.mse_loss(left,right,reduction=\"mean\")\n\n    def observe(self,value):\n        return self.helper._observe(self.torch,value)\n\n    def grad(self,value):\n        return self.observe(value.grad)\n\n    def state(self,optimizer,parameter):\n        result=self.helper._optimizer_state(self.torch,optimizer,parameter)\n        _need(result[\"step\"][\"dtype\"]==\"torch.float32\" and result[\"step\"][\"shape\"]==[],\n              \"independent F32 lazy scalar step\")\n        return result\n\n    def close(self,primary):\n        return []\n\n\ndef _run(backend,population):\n    _need(population[\"schema\"]==\"heptatorch.f64-mse.shared-linear-addendum.v1\"\n          and population[\"case_count\"]==1 and len(population[\"cases\"])==1,\n          \"one separately bound addendum, not a modified fixed21\")\n    case,=population[\"cases\"]\n    _need(case[\"ordinal\"]==0 and case[\"operation\"]==\"shared_linear_mse_adamw_two_steps\"\n          and len(case[\"steps\"])==2 and case[\"same_weight_object_both_branches\"] is True\n          and case[\"same_bias_object_both_branches\"] is True\n          and case[\"old21_population_replaced\"] is False,\"exact two-step shared-Parameter case\")\n    before_default=backend.default()\n    weight,bias=backend.parameter(case[\"weight\"]),backend.parameter(case[\"bias\"])\n    optimizer=backend.optimizer(weight,bias,case)\n    steps=[]\n    for ordinal,step in enumerate(case[\"steps\"]):\n        optimizer.zero_grad(set_to_none=True)\n        left_input,right_input=backend.tensor(step[\"left\"]),backend.tensor(step[\"right\"])\n        parameters_before=dict(weight=backend.observe(weight),bias=backend.observe(bias))\n        left=backend.linear(left_input,weight,bias)\n        right=backend.linear(right_input,weight,bias)\n        _need(left is not right,\"two distinct nonleaf parent Tensors\")\n        left.retain_grad()\n        right.retain_grad()\n        loss=backend.mse(left,right)\n        loss.backward()\n        row=dict(ordinal=ordinal,parameters_before=parameters_before,\n            left_input=backend.observe(left_input),right_input=backend.observe(right_input),\n            left_prediction=backend.observe(left),right_prediction=backend.observe(right),\n            loss=backend.observe(loss),left_input_gradient=backend.grad(left_input),\n            right_input_gradient=backend.grad(right_input),\n            retained_left_gradient=backend.grad(left),retained_right_gradient=backend.grad(right),\n            shared_weight_gradient=backend.grad(weight),shared_bias_gradient=backend.grad(bias))\n        optimizer.step()\n        row[\"parameters_after\"]=dict(weight=backend.observe(weight),bias=backend.observe(bias))\n        row[\"optimizer_state_after\"]=dict(weight=backend.state(optimizer,weight),\n                                          bias=backend.state(optimizer,bias))\n        steps.append(row)\n    return dict(ordinal=case[\"ordinal\"],id=case[\"id\"],\n        status=\"OBSERVED_TWO_SHARED_PARAMETER_TRAINING_STEPS\",\n        complete_steps=steps,default_before=before_default,default_after=backend.default())\n\n\ndef _collect(backend,population,provenance,retained):\n    _need(type(retained) is dict and not retained,\"fresh caller-owned retained result\")\n    retained.update(status=\"ENTERED\",complete_result=None,primary_present=False,secondary=[])\n    primary=None\n    try:\n        result=_run(backend,population)\n        retained[\"complete_result\"]=result\n    except BaseException as error:\n        primary=error\n        retained.update(status=\"FAILED\",primary_present=True,\n                        complete_primary=_capture_error(error))\n    finally:\n        try:\n            retained[\"secondary\"]=backend.close(primary)\n        except BaseException as cleanup:\n            retained[\"secondary\"].append(_capture_error(cleanup))\n            if primary is None:\n                primary=cleanup\n                retained.update(status=\"FAILED_CLEANUP\",primary_present=True,\n                                complete_primary=_capture_error(cleanup))\n    if primary is not None:\n        retained[\"complete_primary\"]=_capture_error(primary)\n        raise primary.with_traceback(primary.__traceback__)\n    retained[\"status\"]=\"COMPLETE_SOURCE_BOUND_OBSERVATION_ONLY\"\n    return dict(schema=\"heptatorch.f64-mse.shared-linear-observation.v1\",\n        complete=True,complete_population=population,\n        complete_observation=retained[\"complete_result\"],cleanup=retained[\"secondary\"],\n        complete_parent_environment_provenance=provenance,\n        numeric_qualified=False,image_admitted=False,original_fixed21_changed=False)\n\n\ndef collect_native_shared_linear(api,runtime,population,provenance,helper,retained):\n    result=_collect(Native(api,runtime,helper),population,provenance,retained)\n    runtime._recheck()\n    result.update(native_source=runtime._proof[\"source\"],native_image=runtime._proof[\"native\"])\n    return result\n\n\ndef collect_torch_shared_linear(torch,population,provenance,helper,retained):\n    return _collect(Torch(torch,helper),population,provenance,retained)\n"
+    },
+    "fixture": {
+      "role": "fixture",
+      "pin": {
+        "blob_sha": "f4c76453e268adb00aab3bcd0caed70d8faa22b6",
+        "bytes": 3009,
+        "sha256": "b573b17abec6887692a1214897df9a26b9dbafa9a679e821515cb5295df8b983"
+      },
+      "raw": "{\n  \"schema\": \"heptatorch.f64-mse.shared-linear-addendum.v1\",\n  \"status\": \"SOURCE_FIXED_ACTUAL_OBSERVATIONS_PENDING\",\n  \"original_fixed21_population\": {\n    \"blob_sha\": \"7e54868944413125b0adcf464f23494bf241c303\",\n    \"bytes\": 19703,\n    \"sha256\": \"2467d8e7d77d12cfc15c10d7bb93b095e06d6f220391156ca1d7f095d6c42031\"\n  },\n  \"case_count\": 1,\n  \"cases\": [\n    {\n      \"ordinal\": 0,\n      \"id\": \"mse-two-Linear-shared-Parameter-two-steps\",\n      \"operation\": \"shared_linear_mse_adamw_two_steps\",\n      \"scope\": \"F64_CONTIGUOUS_SAME_OWNER_TWO_DIFFERENT_NONLEAF_PARENTS_SHARED_WEIGHT_AND_BIAS\",\n      \"weight\": {\n        \"shape\": [\n          2,\n          2\n        ],\n        \"words\": [\n          \"3ff0000000000000\",\n          \"3fe0000000000000\",\n          \"bfd0000000000000\",\n          \"4000000000000000\"\n        ],\n        \"requires_grad\": true\n      },\n      \"bias\": {\n        \"shape\": [\n          2\n        ],\n        \"words\": [\n          \"3fc0000000000000\",\n          \"bfe0000000000000\"\n        ],\n        \"requires_grad\": true\n      },\n      \"optimizer\": {\n        \"kind\": \"AdamW\",\n        \"lr_word\": \"3fb0000000000000\",\n        \"beta1_word\": \"3fe0000000000000\",\n        \"beta2_word\": \"3fe8000000000000\",\n        \"epsilon_word\": \"3f30000000000000\",\n        \"weight_decay_word\": \"3fc0000000000000\",\n        \"amsgrad\": false,\n        \"maximize\": false,\n        \"foreach\": false,\n        \"capturable\": false,\n        \"differentiable\": false,\n        \"fused\": false\n      },\n      \"steps\": [\n        {\n          \"left\": {\n            \"shape\": [\n              2,\n              2\n            ],\n            \"words\": [\n              \"3ff0000000000000\",\n              \"4000000000000000\",\n              \"bff0000000000000\",\n              \"3fe0000000000000\"\n            ],\n            \"requires_grad\": true\n          },\n          \"right\": {\n            \"shape\": [\n              2,\n              2\n            ],\n            \"words\": [\n              \"0000000000000000\",\n              \"bff0000000000000\",\n              \"4000000000000000\",\n              \"3ff0000000000000\"\n            ],\n            \"requires_grad\": true\n          }\n        },\n        {\n          \"left\": {\n            \"shape\": [\n              2,\n              2\n            ],\n            \"words\": [\n              \"3fe0000000000000\",\n              \"bfe0000000000000\",\n              \"3ff8000000000000\",\n              \"4000000000000000\"\n            ],\n            \"requires_grad\": true\n          },\n          \"right\": {\n            \"shape\": [\n              2,\n              2\n            ],\n            \"words\": [\n              \"bff0000000000000\",\n              \"3ff0000000000000\",\n              \"3fd0000000000000\",\n              \"bfd0000000000000\"\n            ],\n            \"requires_grad\": true\n          }\n        }\n      ],\n      \"expected_outcome\": \"observe_two_complete_shared_Parameter_training_steps\",\n      \"same_weight_object_both_branches\": true,\n      \"same_bias_object_both_branches\": true,\n      \"old21_population_replaced\": false\n    }\n  ]\n}\n"
+    },
+    "reader": {
+      "role": "reader",
+      "pin": {
+        "blob_sha": "900d3356a601533988280a223b2d26a370d71851",
+        "bytes": 3012,
+        "sha256": "d42c9f9ce60e94647b36db44805541f9c38fde1515dd06b3a2c6e9e600984fb4"
+      },
+      "raw": "\"\"\"Exact comparison for the separately added shared-Parameter training case.\"\"\"\n\n\ndef compare_shared_linear(reference,cold_a,cold_b,exact_binding,original_reader):\n    need=original_reader._need\n    project=original_reader._projection\n    need(reference[\"schema\"]==\"heptatorch.f64-mse.shared-linear-observation.v1\"\n         and reference[\"complete\"] is True and reference[\"cleanup\"]==[],\n         \"complete fixed reference shared-training observation\")\n    population=exact_binding[\"shared_population\"]\n    need(reference[\"complete_population\"]==population\n         and population[\"case_count\"]==1 and len(population[\"cases\"])==1,\n         \"exact separate one-case population\")\n    expected=reference[\"complete_observation\"]\n    case,=population[\"cases\"]\n    need(expected[\"ordinal\"]==case[\"ordinal\"]==0 and expected[\"id\"]==case[\"id\"]\n         and expected[\"status\"]==\"OBSERVED_TWO_SHARED_PARAMETER_TRAINING_STEPS\"\n         and [x[\"ordinal\"] for x in expected[\"complete_steps\"]]==[0,1]\n         and expected[\"default_before\"]==expected[\"default_after\"]==\"torch.float32\",\n         \"both complete fixed steps and scalar default\")\n    checks=[]\n    for side,native in ((\"a\",cold_a),(\"b\",cold_b)):\n        need(native[\"schema\"]==reference[\"schema\"] and native[\"complete\"] is True\n             and native[\"cleanup\"]==[] and native[\"complete_population\"]==population\n             and native[\"native_source\"]==exact_binding[\"source\"]\n             and native[\"native_image\"]==exact_binding[\"native\"],\n             \"same admitted source/image and complete shared-training result \"+side)\n        actual=native[\"complete_observation\"]\n        need([x[\"ordinal\"] for x in actual[\"complete_steps\"]]==[0,1],\n             \"complete native step order\")\n        for step in actual[\"complete_steps\"]:\n            need(step[\"retained_left_gradient\"] is not None\n                 and step[\"retained_right_gradient\"] is not None\n                 and step[\"shared_weight_gradient\"] is not None\n                 and step[\"shared_bias_gradient\"] is not None,\n                 \"both nonleaf and shared leaf contributions are present\")\n            for name in (\"weight\",\"bias\"):\n                need(step[\"optimizer_state_after\"][name][\"step\"][\"dtype\"]==\"torch.float32\"\n                     and step[\"optimizer_state_after\"][name][\"step\"][\"shape\"]==[],\n                     \"separate scalar step dtype\")\n        left,right=project(actual),project(expected)\n        checks.append(dict(side=side,passed=left==right,\n                           complete_actual=left,complete_expected=right))\n    return dict(schema=\"heptatorch.f64-mse.shared-linear-comparison.v1\",\n        complete=True,passed=all(x[\"passed\"] for x in checks),\n        counts=dict(shared_reference_cases=1,native_per_cold=1,comparisons=2),\n        complete_checks=checks,source=exact_binding[\"source\"],native=exact_binding[\"native\"],\n        old21_population_changed=False,old135_or126_populations_replaced=False,\n        numeric_tolerance_added=False,image_qualified=False)\n"
+    }
+  },
+  "complete_functions": [
+    {
+      "name": "_run",
+      "start": 4201,
+      "end": 6682,
+      "body": "def _run(backend,population):\n    _need(population[\"schema\"]==\"heptatorch.f64-mse.shared-linear-addendum.v1\"\n          and population[\"case_count\"]==1 and len(population[\"cases\"])==1,\n          \"one separately bound addendum, not a modified fixed21\")\n    case,=population[\"cases\"]\n    _need(case[\"ordinal\"]==0 and case[\"operation\"]==\"shared_linear_mse_adamw_two_steps\"\n          and len(case[\"steps\"])==2 and case[\"same_weight_object_both_branches\"] is True\n          and case[\"same_bias_object_both_branches\"] is True\n          and case[\"old21_population_replaced\"] is False,\"exact two-step shared-Parameter case\")\n    before_default=backend.default()\n    weight,bias=backend.parameter(case[\"weight\"]),backend.parameter(case[\"bias\"])\n    optimizer=backend.optimizer(weight,bias,case)\n    steps=[]\n    for ordinal,step in enumerate(case[\"steps\"]):\n        optimizer.zero_grad(set_to_none=True)\n        left_input,right_input=backend.tensor(step[\"left\"]),backend.tensor(step[\"right\"])\n        parameters_before=dict(weight=backend.observe(weight),bias=backend.observe(bias))\n        left=backend.linear(left_input,weight,bias)\n        right=backend.linear(right_input,weight,bias)\n        _need(left is not right,\"two distinct nonleaf parent Tensors\")\n        left.retain_grad()\n        right.retain_grad()\n        loss=backend.mse(left,right)\n        loss.backward()\n        row=dict(ordinal=ordinal,parameters_before=parameters_before,\n            left_input=backend.observe(left_input),right_input=backend.observe(right_input),\n            left_prediction=backend.observe(left),right_prediction=backend.observe(right),\n            loss=backend.observe(loss),left_input_gradient=backend.grad(left_input),\n            right_input_gradient=backend.grad(right_input),\n            retained_left_gradient=backend.grad(left),retained_right_gradient=backend.grad(right),\n            shared_weight_gradient=backend.grad(weight),shared_bias_gradient=backend.grad(bias))\n        optimizer.step()\n        row[\"parameters_after\"]=dict(weight=backend.observe(weight),bias=backend.observe(bias))\n        row[\"optimizer_state_after\"]=dict(weight=backend.state(optimizer,weight),\n                                          bias=backend.state(optimizer,bias))\n        steps.append(row)\n    return dict(ordinal=case[\"ordinal\"],id=case[\"id\"],\n        status=\"OBSERVED_TWO_SHARED_PARAMETER_TRAINING_STEPS\",\n        complete_steps=steps,default_before=before_default,default_after=backend.default())\n\n\n"
+    },
+    {
+      "name": "_collect",
+      "start": 6682,
+      "end": 8191,
+      "body": "def _collect(backend,population,provenance,retained):\n    _need(type(retained) is dict and not retained,\"fresh caller-owned retained result\")\n    retained.update(status=\"ENTERED\",complete_result=None,primary_present=False,secondary=[])\n    primary=None\n    try:\n        result=_run(backend,population)\n        retained[\"complete_result\"]=result\n    except BaseException as error:\n        primary=error\n        retained.update(status=\"FAILED\",primary_present=True,\n                        complete_primary=_capture_error(error))\n    finally:\n        try:\n            retained[\"secondary\"]=backend.close(primary)\n        except BaseException as cleanup:\n            retained[\"secondary\"].append(_capture_error(cleanup))\n            if primary is None:\n                primary=cleanup\n                retained.update(status=\"FAILED_CLEANUP\",primary_present=True,\n                                complete_primary=_capture_error(cleanup))\n    if primary is not None:\n        retained[\"complete_primary\"]=_capture_error(primary)\n        raise primary.with_traceback(primary.__traceback__)\n    retained[\"status\"]=\"COMPLETE_SOURCE_BOUND_OBSERVATION_ONLY\"\n    return dict(schema=\"heptatorch.f64-mse.shared-linear-observation.v1\",\n        complete=True,complete_population=population,\n        complete_observation=retained[\"complete_result\"],cleanup=retained[\"secondary\"],\n        complete_parent_environment_provenance=provenance,\n        numeric_qualified=False,image_admitted=False,original_fixed21_changed=False)\n\n\n"
+    },
+    {
+      "name": "collect_native_shared_linear",
+      "start": 8191,
+      "end": 8494,
+      "body": "def collect_native_shared_linear(api,runtime,population,provenance,helper,retained):\n    result=_collect(Native(api,runtime,helper),population,provenance,retained)\n    runtime._recheck()\n    result.update(native_source=runtime._proof[\"source\"],native_image=runtime._proof[\"native\"])\n    return result\n\n\n"
+    }
+  ],
+  "findings": [
+    {
+      "kind": "COMPLETE_PARTIAL_OBSERVATION_NOT_RETAINED",
+      "classification": "EXACT_CONTROL_FLOW_COUNTEREXAMPLE_NOT_EXECUTED",
+      "path": [
+        "First loop iteration builds row, optimizer.step may successfully commit, steps.append(row) stores only in _run local.",
+        "Second iteration raises at loss.backward or optimizer.step.",
+        "_run unwinds before its only final return.",
+        "_collect catches original error and cleanup, but retained.complete_result remains its initial None."
+      ],
+      "impact": "Caller-owned retained loses completed first-step observations and current progress. This does not assert raw parent wire logs are missing and does not claim actual execution failure.",
+      "minimum_fix": "Provide caller-owned progress to _run before operations and preserve complete each-step row before optimizer.step/next step; keep successful output and original21/one-case populations unchanged."
+    },
+    {
+      "kind": "SHARED_CASE_HAS_NO_SAVED_REFUSAL_SCENARIO",
+      "classification": "EXACT_COVERAGE_LIMIT",
+      "new_case_mutations": 0,
+      "old_saved_cases": [
+        16,
+        17,
+        18
+      ],
+      "meaning": "Original refusal cases check final leaf gradients are None. This is not proof that a shared nonleaf Saved failure occurs before internal native writes. New shared case is two successful training steps only."
+    }
+  ],
+  "actual_first_step_reasoning": {
+    "classification": "NON_NATIVE_JAVASCRIPT_FIRST_STEP_DYADIC_REASONING_ONLY",
+    "no_Torch_or_native_executed": true,
+    "scope": "Only distinguishes shared-gradient overwrite in the fixed first step; not a numerical oracle, not AdamW or current image validation.",
+    "input": {
+      "W": [
+        1,
+        0.5,
+        -0.25,
+        2
+      ],
+      "B": [
+        0.125,
+        -0.5
+      ],
+      "X": [
+        1,
+        2,
+        -1,
+        0.5
+      ],
+      "Y": [
+        0,
+        -1,
+        2,
+        1
+      ]
+    },
+    "prediction_left": [
+      2.125,
+      3.25,
+      -0.625,
+      0.75
+    ],
+    "prediction_right": [
+      -0.375,
+      -2.5,
+      2.625,
+      1
+    ],
+    "left_output_gradient": [
+      1.25,
+      2.875,
+      -1.625,
+      -0.125
+    ],
+    "right_output_gradient": [
+      -1.25,
+      -2.875,
+      1.625,
+      0.125
+    ],
+    "left_weight_contribution": [
+      2.875,
+      1.6875,
+      3,
+      5.6875
+    ],
+    "right_weight_contribution": [
+      3.25,
+      2.875,
+      0.25,
+      3
+    ],
+    "required_shared_weight_sum": [
+      6.125,
+      4.5625,
+      3.25,
+      8.6875
+    ],
+    "left_bias_contribution": [
+      -0.375,
+      2.75
+    ],
+    "right_bias_contribution": [
+      0.375,
+      -2.75
+    ],
+    "required_shared_bias_sum": [
+      0,
+      0
+    ]
+  },
+  "qualification": {
+    "actual_CPython": false,
+    "actual_native": false,
+    "actual_Torch": false,
+    "Owner_atomicity": false,
+    "refs_written": false,
+    "author27_not_replayed": true,
+    "adapter226_not_replayed": true,
+    "whole64_not_replayed": true
+  }
+}

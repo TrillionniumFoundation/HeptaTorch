@@ -6,6 +6,22 @@ The target remains a complete HIA implementation of PyTorch. The formal public a
 
 
 
+### Independent3991 SOURCE execution chain
+
+The new `.github/workflows/hia-unified3991-f64-mse-source.yml` checks out the exact pushed source, executes the complete Python consumer/source checks, and preserves complete reports even on failure. Its contracts bind all 64 Root-composed units and the reconstructed 4,383,778-byte plan. The new lineage first restores the exact3963 parent, then invokes the unchanged historical checker and reads its complete saved report; the original checker returns None. The3960 and3940 predicates remain in that chain.
+
+The native preparation and build source is also bound to3991. Its original 130 cold-build processes plus 2 probe preparations, 55 cases per cold image, 17 Owner-entry cases and 82 reference comparisons remain required. Root checked all 18 complete source derivations and their inverses, all 66 literal edits, and all candidate/plan/contract unit bindings. The workflow has been added for actual execution; these hosted SOURCE reviews do not establish Python execution, compiler success or numerical qualification for3991.
+
+### F64 MSE public adapter and shared parameters
+
+The functional source is under `tools/public_tensor_training_f64_mse_main3908_v1/` and `tests/public_tensor_training_f64_mse_main3908_v1/`. Runtime keeps public opcode16 and the existing Owner and cleanup path. F64 MSE requires the exact source/component, four-lane sum and single-thread profile, checks both complete operand snapshots, and validates the independent scalar result Storage/Version. F32 has one additional existing metadata frame before its opcode16 call.
+
+Root reproduced the complete initial 382-check source return and the corrected 38-check reference-profile return. The first reference wrapper rejected the existing custody initialization `ATEN_CPU_CAPABILITY=avx2`; the corrected wrapper requires that exact value, both AVX2 interfaces and all 11 strict Boolean provenance checks. The independent public peer has 226 SOURCE checks. Generated CPython controls still await execution.
+
+The unchanged fixed21 reference population supplies 15 native cases and 6 reference-only cases. Its planned two-cold-image comparisons remain 30. A separate one-case, two-step observation runs two functional Linear calls sharing the same weight and bias, retains both nonleaf gradients and observes AdamW state. It adds two planned comparisons. Its repaired collector retains completed steps and the current partial row before subsequent fallible work, and records when the optimizer step returned. Root reproduced all 29 new checks, both 27-check common reviews and every complete captured return. This case does not supply Module registration or Saved-mutation coverage.
+
+The adapter remains a functional source component. The loader, optimizer backend, source/native admission, installer and complete worker/CI chain require the coherent3991 binding and actual execution. The existing3963 public installation remains active. `continuation/f64_mse_mean_v1/public-functional-publication.json` identifies the canonical source overlay and the superseded initial shared collector.
+
 ### F64 MSE and post-scan: combined HIA source
 
 The combined source is now available through `tools/current_runtime/main3908_unified_f64_mse_mean_v1/source-candidate-interface.json`. It binds all 64 complete units: 60 retain their original bytes and units19,49,53,54 contain the declared changes. Relative to the original3963 image, the component has six complete reversible replacements, 28 additions and the unchanged post-scan pullback move53-to49. The resulting population is **3,991 core functions, 4,019 native definitions and 4,002 exports**.
@@ -18,7 +34,7 @@ The fixed21-case source population is in `tests/public_tensor_f64_mse_semantics_
 
 Complete generated source, the earlier blocked23-function queue, independent reviews, full graph/inverse records and report-path mapping are under `continuation/f64_mse_mean_v1/`. `source-evidence-manifest.json` in the combined source directory lists the physical records. New lineage, installable public Runtime, native image, fixed Torch reference and ordinary Owner gates remain required. The current public Runtime still uses the earlier3963 image; the formal full-PyTorch acceptance ledger is unchanged.
 
-The receipt repair was pushed in [68f5a6c](https://github.com/TrillionniumFoundation/HeptaTorch/commit/68f5a6c91e7790bea75476c1f4e5ccf7fe2eb55e). Its new [CI run50815749527](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50815749527) was still queued with no assigned runner or executed steps in the complete recorded observation. The evidence does not identify a quota, concurrency or runner failure and does not establish a new SOURCE/native outcome.
+The receipt repair was pushed in [68f5a6c](https://github.com/TrillionniumFoundation/HeptaTorch/commit/68f5a6c91e7790bea75476c1f4e5ccf7fe2eb55e). In the subsequent complete Root observation, [CI run50815749527](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50815749527) passed existing3963 SOURCE job156825167581, including the public interface and native-source preparation. Report-export job156844741538 was queued. The complete 27,924-byte SOURCE log and both official responses are under `continuation/f64_mse_mean_v1/root-public/`. This actual3963 SOURCE result does not validate3991 or establish report-export/native success.
 
 ### Post-scan backward: complete SOURCE correction
 

@@ -1,12 +1,26 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
+## Execute the independent3991 SOURCE chain
+
+The new three-step workflow binds the exact pushed contracts, runs the Python consumer interface check and complete source checker, and retains every report. The full inverse restores3963 before invoking its unchanged checker; its None return and finally-written complete report are handled explicitly. Root verified all 64 unit bindings, the full seven-part plan and all 18 reversible source derivations. Await the actual workflow result and resolve its concrete failures before source admission. The same3991 native preparation/build code retains the original compiler, stack, Owner and numerical gates.
+
+## Public MSE functional source and installation work
+
+The new functional component preserves opcode16 and the original21-case population, checks the exact F64 source and reduction profile, and matches the existing avx2 reference custody. Root reproduced the initial and corrected complete source returns. Generated adapter/profile/reader CPython controls remain unexecuted.
+
+The separate shared-Parameter case uses two functional Linear calls and two AdamW steps. Its collector now preserves completed steps, current observations and the returned optimizer-step state on failure. Root reproduced the corrected source and full two-edit inverse. Connect its two comparisons beside the original 30; keep Module registration and shared-parent Saved mutation as separate requirements.
+
+Complete the same3991 loader, optimizer backend, source/native admission, installer, worker and workflow bindings. Execute the original Owner and compiler/stack gates, pinned reference with full process custody, both cold images and all exact readers. Native execution and installation remain pending.
+
+The existing3963 pipeline50815749527 passed SOURCE job156825167581; report-export job156844741538 was queued in Root's full follow-up. Its complete log and official responses are under `continuation/f64_mse_mean_v1/root-public/`. Preserve the earlier50799010472 failure and do not transfer3963 outcomes to3991.
+
 ## Combined3991 F64 MSE source and next execution gates
 
 The complete64-unit candidate is frozen at `tools/current_runtime/main3908_unified_f64_mse_mean_v1/source-candidate-interface.json`, with its physical graph/inverse records in the companion source-evidence manifest. Counts are3991 core /4019 native /4002 exports. Four units change and60 complete units retain their bytes. Root's26,332 full-source checks and independent391 component +18,871 typed-SSA replay passed; main/probe external calls are32,313/32,320 under the original strict32,768 bound. Complete bodies, original ABIs, all compiler bounds and the full inverse remain required.
 
 The next work is the actual integration and execution chain: derive the new SOURCE layer back to exact3963 and invoke the unchanged historical checker; bind the complete native/public contracts and the existing opcode16 adapter to that same image; run the15 native MSE cases against the fixed21-reference population, then the shared-Parameter and Saved-failure controls. Preserve the6 reference-only cases and original135/126 populations as separate populations. Execute the original Owner trial, compiler/linker, stack and fixed wheel/build/ISA/thread gates before granting native qualification.
 
-The new queue bridge's finite peer covers real descriptor/private/leaf function paths and found no confirmed new production blocker in scope. The original23-body queue remains blocked history. Source/model checks do not establish actual Owner rollback or native numerical equality. CI50815749527 on68f5a6c remains queued in the complete saved observation; no reason for that wait is established. Continue source/public integration while awaiting a real run result.
+The new queue bridge's finite peer covers real descriptor/private/leaf function paths and found no confirmed new production blocker in scope. The original23-body queue remains blocked history. Source/model checks do not establish actual Owner rollback or native numerical equality. CI50815749527 on68f5a6c has now passed existing3963 SOURCE; report export was queued in the complete Root follow-up. Continue3991 integration while preserving these separate execution outcomes.
 
 ## Post-scan correction and immediate execution blockers
 
