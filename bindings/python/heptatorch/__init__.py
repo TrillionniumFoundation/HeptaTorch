@@ -11,11 +11,11 @@ __all__ = [
 
 from ._tensor import (
     DType, Tensor, TensorMetadata, TensorSession, bool_dtype as bool,
-    float32, float64, int64, tensor,
+    float32, float64, int64, complex64, complex128, tensor,
 )
 __all__ += [
     "DType", "Tensor", "TensorMetadata", "TensorSession", "bool",
-    "float32", "float64", "int64", "tensor",
+    "float32", "float64", "int64", "complex64", "complex128", "tensor",
 ]
 
 from . import optim

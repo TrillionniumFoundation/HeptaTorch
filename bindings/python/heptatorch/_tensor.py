@@ -20,10 +20,12 @@ class DType(Enum):
     bool = 1
     int64 = 2
     float64 = 4
+    complex64 = 7
+    complex128 = 8
 
     @property
     def format(self):
-        return {0: "f", 1: "?", 2: "q", 4: "d"}[self.value]
+        return {0: "f", 1: "?", 2: "q", 4: "d", 7: "ff", 8: "dd"}[self.value]
 
     @property
     def itemsize(self):
@@ -36,6 +38,7 @@ class DType(Enum):
 float32, float64, int64, bool_dtype = (
     DType.float32, DType.float64, DType.int64, DType.bool
 )
+complex64, complex128 = DType.complex64, DType.complex128
 
 
 def _flag(value, name):
@@ -115,6 +118,11 @@ def _dtype(dtype, values):
 
 
 def _pack(values, dtype):
+    if dtype in (complex64, complex128):
+        # Wire encoding only; the HIA runtime performs Tensor arithmetic.
+        pairs = [complex(value) for value in values]
+        components = [part for value in pairs for part in (value.real, value.imag)]
+        return struct.pack("<" + str(len(components)) + dtype.format[0], *components)
     if dtype is int64:
         values = [int(x) for x in values]
     return struct.pack("<" + str(len(values)) + dtype.format, *values)
@@ -124,6 +132,8 @@ def _literal(raw, shape, dtype, requires_grad, command_count=1):
     """One typed constructor; its sole configuration/data payload follows all records."""
     if len(raw) != math.prod(shape) * dtype.itemsize:
         raise ValueError("complete literal byte extent does not match its shape")
+    if dtype in (complex64, complex128) and shape:
+        raise NotImplementedError("complex literal construction currently requires a scalar shape")
     if requires_grad and dtype not in (float32, float64):
         raise TypeError("only floating-point tensors can require gradients")
     data_offset = 32 + 64 * command_count + 64
@@ -427,7 +437,10 @@ class Tensor:
 
     def tolist(self):
         meta, raw = self._values()
-        values = iter(struct.unpack("<" + str(meta.numel) + meta.dtype.format, raw))
+        if meta.dtype in (complex64, complex128):
+            values = (complex(*pair) for pair in struct.iter_unpack("<" + meta.dtype.format, raw))
+        else:
+            values = iter(struct.unpack("<" + str(meta.numel) + meta.dtype.format, raw))
 
         def nested(shape):
             if not shape:
@@ -441,7 +454,8 @@ class Tensor:
             if self.numel() != 1:
                 raise ValueError("item() requires exactly one Tensor element")
             meta, raw = self._values()
-            return struct.unpack("<" + meta.dtype.format, raw)[0]
+            values = struct.unpack("<" + meta.dtype.format, raw)
+            return complex(*values) if meta.dtype in (complex64, complex128) else values[0]
 
     def _unary(self, operation):
         with self._session._gate:
@@ -455,11 +469,20 @@ class Tensor:
                 other_handle = self._session._handle(other)
                 left, right = (other_handle, handle) if reverse else (handle, other_handle)
                 return self._session._wrap(self._session.native.command(2, operation, left, right))
-            if not isinstance(other, numbers.Real):
-                return NotImplemented
-            dtype = self.dtype
-            if dtype not in (float32, float64) and not isinstance(other, numbers.Integral):
-                raise TypeError("floating scalar promotion for integral tensors is not exposed")
+            if isinstance(other, numbers.Complex) and not isinstance(other, numbers.Real):
+                meta = self.metadata()
+                if meta.dtype not in (float32, float64) or meta.requires_grad or self._rankn:
+                    raise NotImplementedError(
+                        "complex scalar arithmetic requires an untracked rank-0..4 F32/F64 Tensor")
+                dtype = complex64 if meta.dtype is float32 else complex128
+            else:
+                if not isinstance(other, numbers.Real):
+                    return NotImplemented
+                dtype = self.dtype
+                if dtype in (complex64, complex128):
+                    raise NotImplementedError("complex Tensor scalar arithmetic requires a native backend")
+                if dtype not in (float32, float64) and not isinstance(other, numbers.Integral):
+                    raise TypeError("floating scalar promotion for integral tensors is not exposed")
             literal = _literal(_pack([other], dtype), (), dtype, 0, command_count=3)
             left, right = (reference(1), handle) if reverse else (handle, reference(1))
             rows = self._session.native.request(

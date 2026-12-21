@@ -4,6 +4,25 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
+The [native complex-scalar candidate](tools/current_runtime/complex_scalar_binary_source_v1/) adds HIA add, subtract, multiply and divide for an untracked F32/F64 Tensor and a matching-precision complex scalar, in either operand order. The live Python package now exposes `complex64` and `complex128`, preserves its previous 50 exports, and encodes these calls through the existing atomic native transport. Results, storage ownership and both component words come from the HIA image. Ordinary real inputs retain their existing dispatch.
+
+The whole candidate source is `35fce1ae3495b512a0315de1bb6aaeb727244bff967f48aa5867063238905f88`; the 13,946,880-byte executable is `2150572e4ce3d3daeb1cba162a2156373e93edba5e12889580b35672d4c056bc`. The 87-file source packet includes 20 complete function changes, five helpers, two unchanged whole-function moves and a public materializer. Independent materialization reproduces all 81 production source files byte for byte. All 14 original resource limits remain.
+
+The [public 64-case execution and record reader](tests/python_complex_scalar_v1/) runs the frozen forward and reflected matrices with the ten live binding files. It checks exact input words and geometry, compares outputs with analytic fractions and frozen Torch observations, and binds 320 Tensor observations to the original 3,120 native frames. F32 absolute and relative tolerances are 3e-6; F64 tolerances are 1e-13.
+
+| Recorded result on the complex-scalar candidate | Result |
+| --- | ---: |
+| Forward and reflected complex cases | 32 / 32 + 32 / 32 |
+| Separate execution of the public 64-case entry | 64 / 64; 3,120 frames; 2,304 comparisons |
+| Existing public selection cases and exception controls | 114 / 114 + 29 / 29 |
+| Existing unary, layout, reduction, view, ordinary57 and targeted142 regressions | 322 / 322 |
+| Nested F64 view/release/backward cases | 24 / 24 |
+| Old real/AD binary cases and other rejection controls | 32 / 32 + 8 / 8 |
+
+The original four complex-TypeError expectations remain unchanged and are recorded as FAIL on the successor, because the same four calls now succeed. Separate positive expectations verify those accepted calls. Complex arithmetic is currently confined to no-AD real tensors of rank 0 through 4 and scalar complex operands. General complex construction, broadcasting, autograd, exceptional floating-point coverage and full API/device parity remain open. The public default remains **3844 / HTOPT067**, and all **17 complete subsystem contracts** remain HOLD.
+
+### Nested F64 view foundation
+
 The [nested F64 view candidate](tools/current_runtime/f64_nested_view_ad_v1/) closes the six recorded nested `select`, `narrow` and `unbind` failures. Three complete HIA function changes and one helper preserve parent-view gradient multiplicity, including overlapping parents. The new admission is confined to the strided-view entry; the unchanged unsupported reshape control still rejects. All 14 original resource limits remain in force. The full source is `6faed0e5064b7a96372cc745b0d58bfe45b9413fc06c30be8d1cc1c2552cf4a7`, and the native image is `daf02cadac7fdfc2ccfa8568af2b443a2d67f8d2f40041bab9fb702793b7e4a0`.
 
 The live Python package now exposes all three selection operations as Tensor methods and module functions. Its [public execution and independent comparison entry](tests/python_functional_selection_v1/) uses the exact ten published binding files, compares complete tensor words and metadata to the fixed Torch reference, and checks each argument error's exception class. Its complete 1,067-file execution archive preserves all 143 native sessions and 3,875 frames.
@@ -270,13 +289,13 @@ The [complete3837 five-matrix archive](tests/joint3837_frozen_public_matrices_v1
 | 3825 / HTOPT067 | F32 scalar-step rounding at 2^24 and 2^32 with real optimizer updates: 16 cases, 38,016 fields, 12,728 frames | Exact agreement; complete originals archived |
 | 3822 | 42 F64 cases within the original84 clone/add/mul AD diagnostic | Finite backward/Saved-error paths, public audits and releases pass; fixed-Torch AD comparison in progress |
 
-Every numerical result binds its own whole source, native image, public traffic and fixed reference. All compared floating-point words and signed zeros use the original exact policy. The beta27 and large-step failures remain available beside the successful successors. [Evidence and interpretation](docs/runtime-progress.md) lists the complete archives and the distinction between public field, lifetime and original whole-runtime qualification.
+Every numerical result binds its own whole source, native image, public traffic and fixed reference. Each exact-word matrix retains its original word and signed-zero policy. The finite complex-scalar matrix uses its explicit F32/F64 tolerances above and preserves all raw output words. The beta27 and large-step failures remain available beside the successful successors. [Evidence and interpretation](docs/runtime-progress.md) lists the complete archives and the distinction between public field, lifetime and original whole-runtime qualification.
 
 ## Remaining work toward the full rewrite
 
 The frozen inventory contains **2,590 native declarations, 688 derivative declarations and 17 complete subsystem contracts**. Finite matrices and HIA function counts measure implemented and tested scope; complete-declaration and subsystem closure require their full contracts.
 
-The complete 3844 public cold-build chain and its original84 AD/original36 reshape matrices have executed successfully. Current work integrates the completed scan, clone-parent and Version-dirty view semantics into the fixed 3951 candidate, completes its public reproduction, and executes the original 33 source admissions, 1,124-case F64-view gate and 35-group qualification on that same image. Broader open work includes complete dtype/layout and alias semantics, higher-order/forward AD, module and optimizer state dictionaries, Python/C++ frontends, serialization, accelerators, distributed execution, compiler/export integration, data pipelines and platform packaging. The complete [blocker map](docs/runtime-progress.md#full-contract-blockers) retains all 17 gates.
+The complete 3844 public cold-build chain and its original84 AD/original36 reshape matrices have executed successfully. The bounded CPU successors now include scan, clone-parent, Version-dirty view, nested F64 view, Saved-failure-prefix and complex-scalar increments, each with its own fixed source and image. Current integration work creates compiler-unit capacity headroom and carries these increments through the original 33 source admissions, 1,124-case F64-view gate and 35-group qualification on a common image. Broader open work includes complete dtype/layout and alias semantics, higher-order/forward AD, module and optimizer state dictionaries, Python/C++ frontends, serialization, accelerators, distributed execution, compiler/export integration, data pipelines and platform packaging. The complete [blocker map](docs/runtime-progress.md#full-contract-blockers) retains all 17 gates.
 
 The new optimizer results do not transfer the historical 35-suite qualification to their images. Canonical800 retains its own completed **35 groups / 16,365 cases**, plus the separate **1,124-case F64-view gate**. Each successor needs its own corresponding execution before that qualification can move.
 

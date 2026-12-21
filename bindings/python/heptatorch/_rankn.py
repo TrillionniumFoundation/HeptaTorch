@@ -30,6 +30,8 @@ def alias_command(handle, config, dtype):
 def literal_commands(raw, shape, dtype, requires_grad, legacy):
     if len(shape) <= 4:
         return [legacy(raw, shape, dtype, requires_grad)]
+    if dtype.value in (7, 8):
+        raise NotImplementedError("complex literal construction currently requires a scalar shape")
     count = math.prod(shape)
     if len(raw) != count * dtype.itemsize:
         raise ValueError("complete literal byte extent does not match its shape")
