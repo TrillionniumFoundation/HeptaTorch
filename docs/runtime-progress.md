@@ -1,5 +1,9 @@
 # Current HIA implementation and remaining contracts
 
+## Bounded F64 axis reductions and graph gradients
+
+The [bounded F64 axis-reduction implementation](../tools/current_runtime/f64_axis_reduction_ad_v1/README.md) now includes native `sum`/`mean` axis, tuple and `keepdim` execution and their supported graph gradients. Its fixed 122-case/178-variant population passes 122 cases and 59,853 comparisons under the explicitly corrected policy; the original 121/122 result and case-093 declaration error remain separate. The same recorded image passes all 163 necessary regressions. ROOT independently fetched every one of the 442 public files (69,630,734 bytes), reconstructed the namespace identity, reproduced 895 historical/regression sessions and 110,929 frames, and verified all 35,488 public-entry records. The package preserves 26 changed HIA function bodies, nine helpers, complete inverses, 31 units, 32 recorded tools and 66 cold products while retaining all 14 limits. The live frontend and default image remain at their current separately qualified versions; broader graphs, layouts, dtypes, devices and complete PyTorch contracts remain open.
+
 ## Complete current-client state-loading records
 
 The [current-client state-loading records](../tools/current_runtime/load_state_dict_current12_records_v1/README.md) now retain the complete inputs, outputs, controllers, and source/cold materialization used by the preceding `load_state_dict` replay. ROOT fetched all 54 public Git files in full, recomputed their blob and namespace identities, and independently restored 5,332 files (622,510,060 bytes), 1,562 directories, and 10 explicitly mapped links. Every restored original was compared by full bytes, mode, and physical identity against the retained source. This increment completes record custody; it adds no numerical qualification and changes neither the runtime default nor the 17 full-rewrite gates.

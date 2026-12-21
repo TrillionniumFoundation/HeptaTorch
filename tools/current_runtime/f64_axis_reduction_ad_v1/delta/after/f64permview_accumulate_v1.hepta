@@ -1,0 +1,93 @@
+fn f64permview_accumulate_v1(s:mutbuf,node:u64,gradient:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,gradient:u64)
+  pv1:u64 = call(s,node,gradient) {"function":"f64permview_gradient_v1"}
+  pv2:u64 = const() {"value":0}
+  pv3:bool = compare.ne(pv1,pv2)
+  branch pv3 retained(s,node,gradient,pv1) no()
+block retained(rs:mutbuf,rn:u64,rg:u64,rm:u64)
+  pv4:u64 = call(rs,rn,rg) {"function":"f64binaryad_retain"}
+  pv5:u64 = const() {"value":1}
+  pv6:bool = compare.eq(pv4,pv5)
+  branch pv6 parent(rs,rn,rm) no()
+block parent(ps:mutbuf,pn:u64,pg:u64)
+  pv7:u64 = const() {"value":48}
+  pv8:u64 = call(ps,pn,pv7) {"function":"cumprodad3845_field"}
+  jump chain(ps,pv8,pg,pv8)
+block chain(cs:mutbuf,cn:u64,cg:u64,cb:u64)
+  pv9:u64 = const() {"value":0}
+  pv10:bool = compare.gt(cb,pv9)
+  branch pv10 kind(cs,cn,cg,cb) no()
+block kind(ks:mutbuf,kn:u64,kg:u64,kb:u64)
+  pv11:u64 = const() {"value":40}
+  pv12:u64 = call(ks,kn,pv11) {"function":"cumprodad3845_field"}
+  pv13:u64 = const() {"value":0}
+  pv14:bool = compare.eq(pv12,pv13)
+  branch pv14 leaf(ks,kn,kg) clone(ks,kn,kg,kb,pv12)
+block clone(vs:mutbuf,vn:u64,vg:u64,vb:u64,vk:u64)
+  pv15:u64 = const() {"value":17}
+  pv16:bool = compare.eq(vk,pv15)
+  branch pv16 retain_clone(vs,vn,vg,vb) reduction(vs,vn,vg,vb,vk)
+block reduction(rds:mutbuf,rdn:u64,rdg:u64,rdb:u64,rdk:u64)
+  sum_tag:u64 = const() {"value":7}
+  mean_tag:u64 = const() {"value":8}
+  is_sum:bool = compare.eq(rdk,sum_tag)
+  is_mean:bool = compare.eq(rdk,mean_tag)
+  is_scalar_reduce:bool = bool.or(is_sum,is_mean)
+  axis_sum_tag:u64 = const() {"value":18}
+  axis_mean_tag:u64 = const() {"value":19}
+  is_axis_sum:bool = compare.eq(rdk,axis_sum_tag)
+  is_axis_mean:bool = compare.eq(rdk,axis_mean_tag)
+  is_axis_reduce:bool = bool.or(is_axis_sum,is_axis_mean)
+  is_reduce:bool = bool.or(is_scalar_reduce,is_axis_reduce)
+  branch is_reduce retain_reduction(rds,rdn,rdg,rdb) chain_view(rds,rdn,rdg,rdb,rdk)
+block retain_reduction(rrs:mutbuf,rrn:u64,rrg:u64,rrb:u64)
+  rr_retained:u64 = call(rrs,rrn,rrg) {"function":"f64binaryad_retain"}
+  rr_one:u64 = const() {"value":1}
+  rr_ok:bool = compare.eq(rr_retained,rr_one)
+  branch rr_ok broadcast(rrs,rrn,rrg,rrb) no()
+block broadcast(bss:mutbuf,bsn:u64,bsg:u64,bsb:u64)
+  bsmapped:u64 = call(bss,bsn,bsg) {"function":"f64scalarview_broadcast_v1"}
+  bszero:u64 = const() {"value":0}
+  bsok:bool = compare.ne(bsmapped,bszero)
+  branch bsok previous(bss,bsn,bsmapped,bsb) no()
+block chain_view(cvs:mutbuf,cvn:u64,cvg:u64,cvb:u64,cvk:u64)
+  cvtag:u64 = const() {"value":44}
+  cvselected:bool = compare.eq(cvk,cvtag)
+  branch cvselected map_view(cvs,cvn,cvg,cvb) no()
+block map_view(mvs:mutbuf,mvn:u64,mvg:u64,mvb:u64)
+  mvmapped:u64 = call(mvs,mvn,mvg) {"function":"f64permview_gradient_v1"}
+  mvzero:u64 = const() {"value":0}
+  mvok:bool = compare.ne(mvmapped,mvzero)
+  branch mvok retain_view(mvs,mvn,mvg,mvb,mvmapped) no()
+block retain_view(rvs:mutbuf,rvn:u64,rvg:u64,rvb:u64,rvm:u64)
+  rvretained:u64 = call(rvs,rvn,rvg) {"function":"f64binaryad_retain"}
+  rvone:u64 = const() {"value":1}
+  rvok:bool = compare.eq(rvretained,rvone)
+  branch rvok previous(rvs,rvn,rvm,rvb) no()
+block retain_clone(rcs:mutbuf,rcn:u64,rcg:u64,rcb:u64)
+  pv17:u64 = call(rcs,rcn,rcg) {"function":"f64binaryad_retain"}
+  pv18:u64 = const() {"value":1}
+  pv19:bool = compare.eq(pv17,pv18)
+  branch pv19 previous(rcs,rcn,rcg,rcb) no()
+block previous(prs:mutbuf,prn:u64,prg:u64,prb:u64)
+  pv20:u64 = const() {"value":48}
+  pv21:u64 = call(prs,prn,pv20) {"function":"cumprodad3845_field"}
+  pv22:u64 = const() {"value":0}
+  pv23:bool = compare.gt(pv21,pv22)
+  pv24:bool = compare.lt(pv21,prn)
+  pv25:bool = bool.and(pv23,pv24)
+  pv26:u64 = const() {"value":1}
+  pv27:u64 = int.sub.wrap(prb,pv26)
+  branch pv25 chain(prs,pv21,prg,pv27) no()
+block leaf(fs:mutbuf,fnode:u64,fg:u64)
+  pv28:u64 = call(fs,fnode,fg) {"function":"f64inplacead_gradient_layout"}
+  pv29:u64 = const() {"value":0}
+  pv30:bool = compare.ne(pv28,pv29)
+  branch pv30 assign(fs,fnode,pv28) no()
+block assign(ass:mutbuf,asn:u64,asg:u64)
+  pv31:u64 = call(ass,asn,asg) {"function":"f64savedfix_accumulate_body"}
+  ret(pv31)
+block no()
+  pv32:u64 = const() {"value":0}
+  ret(pv32)
+end
