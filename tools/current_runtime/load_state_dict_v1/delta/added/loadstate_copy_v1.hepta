@@ -1,0 +1,49 @@
+fn loadstate_copy_v1(s:mutbuf,dst:u64,src:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,dst:u64,src:u64)
+  ls1:u64 = call(s,dst,src) {"function":"loadstate_copy_admit_v1"}
+  ls2:u64 = const() {"value":0}
+  ls3:bool = compare.ne(ls1,ls2)
+  branch ls3 version(s,dst,src,ls1) failed()
+block version(vs:mutbuf,vd:u64,vt:u64,vw:u64)
+  ls4:u64 = const() {"value":1}
+  ls5:u64 = call(vs,vd,ls4) {"function":"version_can_bump"}
+  ls6:u64 = call(vs,vd) {"function":"dptr"}
+  ls7:u64 = const() {"value":8}
+  ls8:u64 = int.add.wrap(ls6,ls7)
+  ls9:u64 = call(vs,ls8) {"function":"getw"}
+  ls10:u64 = const() {"value":0}
+  ls11:bool = compare.ne(ls5,ls10)
+  branch ls11 preflight(vs,vd,vt,vw,ls9,ls10) failed()
+block preflight(ps:mutbuf,pd:u64,pt:u64,pw:u64,pn:u64,pi:u64)
+  ls12:bool = compare.lt(pi,pn)
+  branch ls12 addresses(ps,pd,pt,pw,pn,pi) write_begin(ps,pd,pt,pw,pn)
+block addresses(as:mutbuf,ad:u64,at:u64,aw:u64,an:u64,ai:u64)
+  ls13:u64 = call(as,ad,ai) {"function":"u1524_rankn_fill_address"}
+  ls14:u64 = call(as,at,ai) {"function":"u1524_rankn_fill_address"}
+  ls15:u64 = const() {"value":0}
+  ls16:u64 = call(as,ls15) {"function":"getw"}
+  ls17:u64 = const() {"value":1}
+  ls18:u64 = int.add.wrap(ai,ls17)
+  ls19:bool = compare.eq(ls16,ls15)
+  branch ls19 preflight(as,ad,at,aw,an,ls18) failed()
+block write_begin(bs:mutbuf,bd:u64,bt:u64,bw:u64,bn:u64)
+  ls20:u64 = const() {"value":0}
+  jump write_loop(bs,bd,bt,bw,bn,ls20)
+block write_loop(ws:mutbuf,wd:u64,wt:u64,ww:u64,wn:u64,wi:u64)
+  ls21:bool = compare.lt(wi,wn)
+  branch ls21 write_element(ws,wd,wt,ww,wn,wi) commit(ws,wd)
+block write_element(es:mutbuf,ed:u64,et:u64,ew:u64,en:u64,ei:u64)
+  ls22:u64 = call(es,ed,ei) {"function":"taddr"}
+  ls23:u64 = call(es,et,ei) {"function":"taddr"}
+  ls24:u64 = call(es,ls23,ew) {"function":"typed_load"}
+  ls25:u64 = call(es,ls22,ew,ls24) {"function":"typed_store"}
+  ls26:u64 = const() {"value":1}
+  ls27:u64 = int.add.wrap(ei,ls26)
+  jump write_loop(es,ed,et,ew,en,ls27)
+block commit(cs:mutbuf,cd:u64)
+  ls28:u64 = call(cs,cd) {"function":"bump_version"}
+  ret(ls28)
+block failed()
+  ls29:u64 = const() {"value":0}
+  ret(ls29)
+end
