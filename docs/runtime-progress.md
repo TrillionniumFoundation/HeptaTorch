@@ -1,5 +1,9 @@
 # Current HIA implementation and remaining contracts
 
+## Whole-function capacity partition for the next HIA reduction candidate
+
+A source-only HIA capacity partition now moves22 complete functions while retaining all3,829 function bodies and the aggregate6120 runtime byte-for-byte. The fixed checker admits the new31-unit import/signature graph with32,504 external-call records (264 free),360 instruction slots free in unit03 and20 signature slots free in unit18. ROOT reconstructs all30 published files, restores221 complete originals and independently reproduces all35 materialized source/build/inspector files plus both original cyclic-import failures. [Complete capacity source and replay entry](../tools/current_runtime/fusion6120_capacity22_source_v1/README.md). All14 limits, current live bindings and the default image remain unchanged. Unit00 still has only53 instruction slots and unit04 has no signature headroom; cold object/link/image/stack checks are required on the eventual semantic candidate.
+
 ## Native transpose properties and exact bounded API behavior
 
 Tensor.T and Tensor.mT now dispatch to native views, and t() reports the upstream RuntimeError for ranks above two. The fixed no-AD F32/F64/C64/C128 rank0–4 population improves from8/84 to84/84 with11,568 exact compared fields for values, layouts, aliases, versions, lifetime, identity and semantic warnings. ROOT independently reconstructs all101 Git files, restores1,582 complete originals and replays168 sessions/5,446 frames, retaining the entire old76-failure population. Only the documented Tensor additions and t() rejection change; all other11 current client modules remain byte-identical. [Complete source and replay capsule](../tools/current_runtime/python_transpose_properties_v1/README.md). The reused ba739c95 image, broader AD/dtype/rank/device contracts and all17 full acceptance gates retain their stated scope.
