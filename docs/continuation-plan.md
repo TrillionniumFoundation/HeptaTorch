@@ -1,5 +1,15 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
+## Repair the observed SOURCE reapplication and preparation-return failures
+
+At exact head `5533876`, actual Python run 50854984927 passed all 99 selected Python files, 23 synthetic-frame Saved controls and the complete 126-case SOURCE gate. Actual reporting run 50854984948 passed 17 reporting controls, 31 consumer checks and the full SOURCE command. The complete MSE pipeline 50854985084 passed SOURCE and receipt export, including 242 logged offline controls and the 75-file export manifest. Its 143 admission controls passed before the preparation reader's single-dictionary return failed the unchanged two-result caller; native execution was skipped.
+
+Restore `preparation_report` to return both the verified report and normalized input mapping. Keep all existing preparation predicates and both callers. Apply the narrow, source-bound boundary traceback projection, the separately bound MSE reference-restoration notes and exact-class comparison diagnostics. Preserve the complete original reports and the first exact content difference. Keep the rejected generic-regex counterexample and original failed execution.
+
+The old 3963 native run 50844479588 passed its first 30 native steps and failed at the rerun public-report equality check. Root restored its complete prior public report and verified the producer's absolute source paths; its actual fresh report was unavailable. Repair the original archive selection by retaining complete parent directories and removing only their redundant children. The packer's overlap refusal and complete archive/readback code remain unchanged.
+
+Publish the dependent 3963 and 3991 activation identities together, then follow the fresh SOURCE, receipt, admission and native jobs. Do not restart an unchanged failed run. The actual image builds and numerical comparisons must finish under the new identities before recording finite native qualification. The canonical profile remains 800 functions in 15 units, distinct from the 3991 candidate and from the 2,590 operator declarations. Full acceptance remains HOLD.
+
 ## Execute the final3991 public installation and native workflow
 
 The complete public contract, installed source specification, immutable native template, independent126 image binding, automatic receipt/activation programs and full workflow are now supplied together. Root exactly reproduced the five complete generation returns with246 complete callbacks over204 distinct bodies, including46 new remote reads. The final peer checked179 finite SOURCE predicates and18 actual CLI declarations. The original public135/270/12, independent126/252/10, fixed21 reference, native15/30 MSE and shared1/two comparisons remain the required populations.

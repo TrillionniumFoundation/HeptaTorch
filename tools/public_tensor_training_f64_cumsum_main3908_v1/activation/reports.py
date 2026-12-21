@@ -270,6 +270,86 @@ def preparation_report(raw, spec, template, source, snap):
     return value, normalized
 
 
+def public_traceback(raw, prefix, bound, label):
+    """Only the two source-fixed boundary traceback prefixes; message tails are opaque."""
+    templates = {
+        "float64-restore-fails": "Traceback (most recent call last):\n  File \"<actual-per-case-default-source>\", line 202, in scenario\n  File \"<actual-per-case-default-source>\", line 179, in default_call\n  File \"<source-root>/tests/public_tensor_training_f64_cumsum_main3908_v1/boundary_controls.py\", line 146, in scalar_default\n    raise LookupError(\"explicit default restoration failure\")\nLookupError: explicit default restoration failure\n",
+        "float64-both-fail": "Traceback (most recent call last):\n  File \"<actual-per-case-default-source>\", line 191, in scenario\n  File \"<source-root>/tests/public_tensor_training_f64_cumsum_main3908_v1/boundary_controls.py\", line 157, in body\n    raise B.primary\nValueError: explicit original case failure\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<actual-per-case-default-source>\", line 202, in scenario\n  File \"<actual-per-case-default-source>\", line 179, in default_call\n  File \"<source-root>/tests/public_tensor_training_f64_cumsum_main3908_v1/boundary_controls.py\", line 146, in scalar_default\n    raise LookupError(\"explicit default restoration failure\")\nLookupError: explicit default restoration failure\n"
+    }
+    source_path = "tests/public_tensor_training_f64_cumsum_main3908_v1/boundary_controls.py"
+    C.need(type(raw) is str and label in templates and source_path in bound,
+           "TWO_COMPLETE_SOURCE_BOUND_BOUNDARY_TRACEBACKS")
+    template = templates[label]
+    expected = template.replace("<source-root>", prefix)
+    normalized = template.replace("<source-root>", "<repository>")
+    C.need(not raw.startswith(normalized), "REPORTED_TRACEBACK_CANNOT_ALREADY_BE_PROJECTED")
+    if not raw.startswith(expected):
+        return raw
+    return normalized + raw[len(expected):]
+
+
+def public_tracebacks(value, prefix, bound):
+    if "complete_boundary_controls" not in value:
+        return value
+    controls = value["complete_boundary_controls"]
+    C.need(type(controls) is dict and type(controls.get("complete_cases")) is list,
+           "COMPLETE_BOUNDARY_CONTROL_RECORDS")
+    expected = {"float64-restore-fails", "float64-both-fail"}
+    seen, cases = set(), []
+    for original in controls["complete_cases"]:
+        C.need(type(original) is dict, "COMPLETE_BOUNDARY_CONTROL_CASE")
+        if original.get("label") not in expected:
+            cases.append(original)
+            continue
+        label = original["label"]
+        C.need(label not in seen, "UNIQUE_SOURCE_BOUND_BOUNDARY_EXCEPTION")
+        seen.add(label)
+        case = dict(original)
+        policy = dict(case["complete_policy"])
+        failure = dict(policy["restoration_failure"])
+        failure["complete_traceback"] = public_traceback(
+            failure["complete_traceback"], prefix, bound, label)
+        policy["restoration_failure"] = failure
+        case["complete_policy"] = policy
+        cases.append(case)
+    C.need(seen == expected, "BOTH_COMPLETE_SOURCE_BOUND_BOUNDARY_FAILURES")
+    result = dict(value)
+    result["complete_boundary_controls"] = dict(controls, complete_cases=cases)
+    return result
+
+
+def public_difference(prior, fresh, path=()):
+    """Name the first exact content difference without discarding either report."""
+    def description(value):
+        result = {"type": type(value).__name__,
+                  "complete_json_identity": C.identity(C.encode(value))}
+        if value is None or type(value) in (bool, int, float):
+            result["value"] = value
+        elif type(value) in (str, list, dict):
+            result["length"] = len(value)
+        return result
+    if type(prior) is type(fresh) is dict:
+        for key in sorted(set(prior) | set(fresh)):
+            if key not in prior or key not in fresh:
+                return {"path": list(path + (key,)), "kind": "missing-field",
+                        "prior_present": key in prior, "current_present": key in fresh}
+            difference = public_difference(prior[key], fresh[key], path + (key,))
+            if difference is not None:
+                return difference
+        return None
+    if type(prior) is type(fresh) is list:
+        for index, (left, right) in enumerate(zip(prior, fresh)):
+            difference = public_difference(left, right, path + (index,))
+            if difference is not None:
+                return difference
+        if len(prior) == len(fresh):
+            return None
+    elif C.equal(prior, fresh):
+        return None
+    return {"path": list(path), "kind": "content",
+            "prior": description(prior), "current": description(fresh)}
+
+
 def public_projection(value, spec):
     C.need(value.get("schema") == "heptatorch.training-unified.public-source-interface.v1"
          and value.get("status") == "PASS_COMPLETE_UNIFIED3963_PUBLIC_SOURCE_INTERFACE_ONLY"
@@ -309,19 +389,29 @@ def public_projection(value, spec):
         if type(obj) is list:
             return [project(item) for item in obj]
         return obj
-    projected = project(value)
+    projected = public_tracebacks(project(value), prefix, bound)
     return projected, bound
 
 
 def compare_public(prior_raw, fresh_raw, spec):
     prior, prior_inputs = public_projection(C.decode(prior_raw), spec)
     fresh, fresh_inputs = public_projection(C.decode(fresh_raw), spec)
-    C.need(C.equal(prior, fresh), "ALL_PUBLIC_SOURCE_FIELDS_EXCEPT_SEPARATE_PHYSICAL_SNAPSHOTS")
+    if not C.equal(prior, fresh):
+        detail = {"schema": "heptatorch.bound-public-source-comparison-difference.v1",
+                  "difference": public_difference(prior, fresh),
+                  "whole_prior_report": C.identity(prior_raw),
+                  "whole_current_report": C.identity(fresh_raw)}
+        try:
+            C.need(False, "ALL_PUBLIC_SOURCE_FIELDS_EXCEPT_SEPARATE_PHYSICAL_SNAPSHOTS: "
+                   + C.encode(detail).decode("utf-8").rstrip("\n"))
+        except C.ReceiptError as error:
+            error.complete_public_source_difference = detail
+            raise
     C.need(C.equal(prior_inputs, fresh_inputs), "COMPLETE_PUBLIC_SOURCE_INPUT_SET")
     return {"whole_prior_report": C.identity(prior_raw), "whole_current_report": C.identity(fresh_raw),
             "complete_source_inputs": prior_inputs, "complete_semantic_projection": C.identity(C.encode(prior)),
             "original_physical_fields_retained_in_both_whole_reports": True,
-            "only_projection": "seven physical fields and absolute repository prefix; all content fields exact"}
+            "only_projection": "seven physical fields and absolute repository prefix, including only two complete source-bound boundary traceback prefixes; all message tails and other characters/content exact"}
 
 
 def apply_original_native_gate(spec, ctx, snap, output, *, source_directory):

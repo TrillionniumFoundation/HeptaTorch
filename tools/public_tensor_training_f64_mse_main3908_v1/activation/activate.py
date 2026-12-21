@@ -238,7 +238,45 @@ def consume(spec, args, git, ctx, output, progress):
     R.hia_report(snap["data"]["native/source-check/source-report.json"], spec, expected)
     preparation, normalized = R.preparation_report(snap["data"]["native/source.json"],
                                                    spec, template, source, snap)
-    public = R.compare_public(prior_public, current_public, spec)
+    try:
+        public = R.compare_public(prior_public, current_public, spec)
+    except BaseException as error:
+        detail = (getattr(error, "complete_public_source_difference", None)
+                  if type(error) is R.C.ReceiptError else None)
+        if (type(detail) is dict
+                and set(detail) == {"schema", "difference", "whole_prior_report", "whole_current_report"}
+                and detail["schema"] == "heptatorch.bound-public-source-comparison-difference.v1"
+                and detail["whole_prior_report"] == C.identity(prior_public)
+                and detail["whole_current_report"] == C.identity(current_public)):
+            capture = {"complete_diagnostic": detail, "original_error_type": type(error).__name__,
+                       "original_message_exported": False, "complete_outputs": [], "secondary_errors": []}
+            progress["public_source_comparison_failure"] = capture
+            diagnostic_remaining = C.E.MAX_TREE_BYTES
+            for name, raw in (
+                    ("public-source-prior.json", prior_public),
+                    ("public-source-current.json", current_public),
+                    ("public-source-difference.json", C.encode(detail))):
+                row = {"path": name, "identity": C.identity(raw), "status": "WRITE_NOT_COMPLETED"}
+                capture["complete_outputs"].append(row)
+                try:
+                    if len(raw) > C.E.MAX_REPORT_BYTES or len(raw) > diagnostic_remaining:
+                        raise ValueError("original complete diagnostic tree budget")
+                    diagnostic_remaining -= len(raw)
+                    C.E.write_new(output / name, raw)
+                    stored = C.E.read_regular(output, name,
+                        maximum_file_bytes=C.E.MAX_REPORT_BYTES,
+                        remaining_tree_bytes=len(raw))[0]
+                    if stored != raw:
+                        raise ValueError("complete public comparison diagnostic readback")
+                    row["status"] = "WHOLE_WRITE_AND_READBACK_CONFIRMED"
+                except BaseException as secondary:
+                    capture["secondary_errors"].append({
+                        "phase": "comparison-diagnostic-persistence", "path": name,
+                        "error_type": type(secondary).__name__, "original_message_exported": False,
+                        "complete_original_traceback_frames": [
+                            {"filename": item.filename, "line": item.lineno, "function": item.name}
+                            for item in traceback.extract_tb(secondary.__traceback__)]})
+        raise
     path = C.ROOT / C.prior_report_path(ctx)
     C.need(not path.exists(), "FRESH_NATIVE_SOURCE_RECEIPT_PATH")
     path.parent.mkdir(parents=True, exist_ok=False)

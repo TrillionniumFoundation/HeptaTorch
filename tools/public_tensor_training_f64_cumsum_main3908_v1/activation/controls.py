@@ -462,6 +462,269 @@ def projection_controls(S, spec):
             "whole_model_current": C.identity(C.encode(fresh)), "complete_result": result}
 
 
+def traceback_projection_controls(S, spec):
+    """The real reader and two saved failures; all reports here are NON_NATIVE models."""
+    R = C.module(spec["local_inputs"]["reports.py"], "training3963_bound_traceback_controls")
+    public_spec = C.decode(C.source_file(spec["dependencies"]["interface_contract"]))
+    boundary_path = "tests/public_tensor_training_f64_cumsum_main3908_v1/boundary_controls.py"
+    boundary_pin = dict(public_spec["production_files"][boundary_path], path=boundary_path)
+    boundary_raw = C.source_file(boundary_pin)
+    S.check("actual-boundary-producer-retained",
+        C.identity(boundary_raw) == C.pin(boundary_pin, C.E.MAX_FILE_BYTES))
+    seeds = json.loads("[{\"complete_calls\":[[60081,\"float64\"],[60080,\"float32\"],[60081,\"float32\"],[60080,\"float64\"]],\"complete_policy\":{\"before\":\"float64\",\"configured\":\"float32\",\"native_windows\":{\"configure\":{\"first\":2,\"last\":3,\"owner_root\":\"fake-owner\"},\"observe\":{\"first\":1,\"last\":1,\"owner_root\":\"fake-owner\"},\"restore\":{\"first\":4,\"last\":4,\"owner_root\":\"fake-owner\"}},\"required\":\"float32\",\"restoration_failure\":{\"args\":\"('explicit default restoration failure',)\",\"complete_traceback\":\"Traceback (most recent call last):\\n  File \\\"<actual-per-case-default-source>\\\", line 202, in scenario\\n  File \\\"<actual-per-case-default-source>\\\", line 179, in default_call\\n  File \\\"/home/runner/work/HeptaTorch/HeptaTorch/tests/public_tensor_training_f64_cumsum_main3908_v1/boundary_controls.py\\\", line 146, in scalar_default\\n    raise LookupError(\\\"explicit default restoration failure\\\")\\nLookupError: explicit default restoration failure\\n\",\"message\":\"explicit default restoration failure\",\"notes\":[],\"type\":\"LookupError\"},\"restored\":null},\"current\":\"float64\",\"error\":{\"message\":\"explicit default restoration failure\",\"notes\":[],\"type\":\"LookupError\"},\"label\":\"float64-restore-fails\",\"status\":\"PASS_EXPLICIT_NON_NATIVE_MODEL\"},{\"complete_calls\":[[60081,\"float64\"],[60080,\"float32\"],[60081,\"float32\"],[60080,\"float64\"]],\"complete_policy\":{\"before\":\"float64\",\"configured\":\"float32\",\"native_windows\":{\"configure\":{\"first\":2,\"last\":3,\"owner_root\":\"fake-owner\"},\"observe\":{\"first\":1,\"last\":1,\"owner_root\":\"fake-owner\"},\"restore\":{\"first\":4,\"last\":4,\"owner_root\":\"fake-owner\"}},\"required\":\"float32\",\"restoration_failure\":{\"args\":\"('explicit default restoration failure',)\",\"complete_traceback\":\"Traceback (most recent call last):\\n  File \\\"<actual-per-case-default-source>\\\", line 191, in scenario\\n  File \\\"/home/runner/work/HeptaTorch/HeptaTorch/tests/public_tensor_training_f64_cumsum_main3908_v1/boundary_controls.py\\\", line 157, in body\\n    raise B.primary\\nValueError: explicit original case failure\\n\\nDuring handling of the above exception, another exception occurred:\\n\\nTraceback (most recent call last):\\n  File \\\"<actual-per-case-default-source>\\\", line 202, in scenario\\n  File \\\"<actual-per-case-default-source>\\\", line 179, in default_call\\n  File \\\"/home/runner/work/HeptaTorch/HeptaTorch/tests/public_tensor_training_f64_cumsum_main3908_v1/boundary_controls.py\\\", line 146, in scalar_default\\n    raise LookupError(\\\"explicit default restoration failure\\\")\\nLookupError: explicit default restoration failure\\n\",\"message\":\"explicit default restoration failure\",\"notes\":[],\"type\":\"LookupError\"},\"restored\":null},\"current\":\"float64\",\"error\":{\"message\":\"explicit original case failure\",\"notes\":[\"scalar default restoration also failed: LookupError('explicit default restoration failure')\"],\"type\":\"ValueError\"},\"label\":\"float64-both-fail\",\"status\":\"PASS_EXPLICIT_NON_NATIVE_MODEL\"}]")
+    original_root = "/home/runner/work/HeptaTorch/HeptaTorch"
+    current_root = original_root + "/.optimizer"
+    def model(root):
+        rows = {}
+        for pin in (spec["dependencies"]["interface_contract"],
+                    spec["dependencies"]["public_joint_runner"], boundary_pin):
+            raw = C.source_file(pin)
+            physical = (C.ROOT / pin["path"]).stat()
+            name = root + "/" + pin["path"]
+            rows[name] = dict(path=name, identity=C.pair(C.identity(raw)),
+                physical={key: getattr(physical, key) for key in C.FIELDS})
+        cases = clone(seeds)
+        for case in cases:
+            failure = case["complete_policy"]["restoration_failure"]
+            failure["complete_traceback"] = failure["complete_traceback"].replace(
+                '  File "' + original_root + '/', '  File "' + root + '/')
+        return dict(schema="heptatorch.training-unified.public-source-interface.v1",
+            status="PASS_COMPLETE_UNIFIED3963_PUBLIC_SOURCE_INTERFACE_ONLY",
+            actual_Python_SOURCE=True, candidate_source=C.SOURCE,
+            actual_native=False, actual_Torch=False, actual_compiler=False,
+            actual_Owner_started=False, native_image=None, full_Optimizer_qualified=False,
+            full_Module_qualified=False, full_training_qualified=False,
+            family_process_isolation=True, old_image_qualification_transferred=False,
+            source_contract=C.pair(spec["dependencies"]["interface_contract"]),
+            complete_inputs=rows, complete_inputs_after=clone(rows),
+            complete_boundary_controls=dict(complete_cases=cases),
+            other_source_text="Preserve ordinary content: " + original_root)
+    prior, fresh = model(original_root), model(current_root)
+    prior_raw, fresh_raw = C.encode(prior), C.encode(fresh)
+    result = R.compare_public(prior_raw, fresh_raw, spec)
+    S.check("two-actual-boundary-traces-only-change-bound-frame-prefix",
+        result["whole_prior_report"] == C.identity(prior_raw)
+        and result["whole_current_report"] == C.identity(fresh_raw)
+        and prior_raw == C.encode(prior) and fresh_raw == C.encode(fresh))
+    projected, bound = R.public_projection(prior, spec)
+    expected_cases = clone(seeds)
+    for case in expected_cases:
+        failure = case["complete_policy"]["restoration_failure"]
+        failure["complete_traceback"] = failure["complete_traceback"].replace(
+            '  File "' + original_root + '/', '  File "<repository>/')
+    S.check("all-line-function-code-exceptions-notes-and-order-preserved",
+        projected["complete_boundary_controls"]["complete_cases"] == expected_cases
+        and projected["other_source_text"] == prior["other_source_text"] and boundary_path in bound)
+    def trace(value, index=0):
+        return value["complete_boundary_controls"]["complete_cases"][index][
+            "complete_policy"]["restoration_failure"]
+    changes = [
+        ("changed-line", 0, "line 146", "line 147"),
+        ("changed-function", 0, "in scalar_default", "in other_function"),
+        ("changed-source-line", 0, "    raise LookupError", "    raise ValueError"),
+        ("changed-exception-message", 0, "LookupError: explicit default restoration failure", "LookupError: different failure"),
+        ("changed-cause-separator", 1, "During handling of the above exception, another exception occurred:",
+            "The above exception was the direct cause of the following exception:"),
+        ("changed-virtual-file", 0, "<actual-per-case-default-source>", "<different-virtual-source>"),
+        ("different-bound-source", 0, boundary_path, spec["dependencies"]["public_joint_runner"]["path"]),
+        ("unbound-source", 0, boundary_path, "unbound/source.py"),
+        ("foreign-root", 0, current_root + "/", "/FOREIGN_CHECKOUT/"),
+        ("prefix-lookalike", 0, current_root + "/", current_root + "-other/"),
+        ("already-projected-file", 0, current_root + "/", "<repository>/"),
+        ("relative-file", 0, current_root + "/", "")]
+    for label, index, before, after in changes:
+        altered = clone(fresh)
+        failure = trace(altered, index)
+        C.need(before in failure["complete_traceback"], "CONTROL_HAS_EXACT_BEFORE_TOKEN")
+        failure["complete_traceback"] = failure["complete_traceback"].replace(before, after, 1)
+        S.refuses("traceback-" + label,
+            lambda altered=altered: R.compare_public(prior_raw, C.encode(altered), spec))
+    mutations = [
+        ("changed-exception-type", lambda v: trace(v).update(type="ValueError")),
+        ("non-string-traceback", lambda v: trace(v).update(complete_traceback={})),
+        ("ordinary-text-is-not-projected", lambda v: v.update(other_source_text=v["other_source_text"].replace(original_root, current_root))),
+        ("changed-secondary-notes", lambda v: v["complete_boundary_controls"]["complete_cases"][1]["error"]["notes"].append("DIFFERENT NOTE")),
+        ("reordered-cases", lambda v: v["complete_boundary_controls"]["complete_cases"].reverse()),
+        ("missing-bound-source", lambda v: (v["complete_inputs"].pop(current_root + "/" + boundary_path),
+            v["complete_inputs_after"].pop(current_root + "/" + boundary_path)))]
+    for label, mutate in mutations:
+        altered = clone(fresh); mutate(altered)
+        S.refuses("traceback-" + label,
+            lambda altered=altered: R.compare_public(prior_raw, C.encode(altered), spec))
+    for label, suffix in (
+            ("message-file-lookalike", '\n  File "{root}/' + boundary_path + '", line 999, in exception_message_not_a_frame\n'),
+            ("message-traceback-lookalike", '\nTraceback (most recent call last):\n  File "{root}/' + boundary_path + '", line 999, in exception_message_not_a_frame\n'),
+            ("message-chain-lookalike", '\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File "{root}/' + boundary_path + '", line 999, in exception_message_not_a_frame\n')):
+        left, right = clone(prior), clone(fresh)
+        trace(left)["complete_traceback"] += suffix.replace("{root}", original_root)
+        trace(right)["complete_traceback"] += suffix.replace("{root}", current_root)
+        S.refuses("traceback-" + label,
+            lambda left=left, right=right: R.compare_public(C.encode(left), C.encode(right), spec))
+        trace(right)["complete_traceback"] = trace(right)["complete_traceback"].replace(
+            suffix.replace("{root}", current_root), suffix.replace("{root}", original_root))
+        S.check("opaque-tail-preserved-" + label,
+            R.compare_public(C.encode(left), C.encode(right), spec)["original_physical_fields_retained_in_both_whole_reports"])
+    changed = clone(fresh)
+    trace(changed)["complete_traceback"] = trace(changed)["complete_traceback"].replace("line 146", "line 147", 1)
+    try:
+        R.compare_public(prior_raw, C.encode(changed), spec)
+    except ValueError as error:
+        detail = C.decode(str(error).split(
+            "ALL_PUBLIC_SOURCE_FIELDS_EXCEPT_SEPARATE_PHYSICAL_SNAPSHOTS: ", 1)[1].encode("utf-8"))
+        S.check("failure-exact-field-and-both-whole-report-identities",
+            detail["difference"]["path"] == ["complete_boundary_controls", "complete_cases", 0,
+                "complete_policy", "restoration_failure", "complete_traceback"]
+            and detail["whole_prior_report"] == C.identity(prior_raw)
+            and detail["whole_current_report"] == C.identity(C.encode(changed)))
+    else:
+        raise AssertionError("changed traceback line must fail")
+    return dict(classification="EXPLICIT_NON_NATIVE_SAVED_TRACEBACK_MODELS",
+        whole_prior_model=C.identity(prior_raw), whole_current_model=C.identity(fresh_raw),
+        original_actual_traceback_cases=seeds, complete_projected_cases=expected_cases,
+        complete_comparison=result, actual_fresh_report_received=False,
+        actual_native=False, actual_Torch=False)
+
+
+def archive_overlap_controls(S, spec, output):
+    """The unchanged packer and the actual workflow list; only synthetic local files."""
+    import textwrap
+    workflow_raw, unused = C.E.read_regular(C.ROOT, C.WORKFLOW)
+    workflow = workflow_raw.decode("utf-8")
+    marker = "      - name: Archive all complete unified3963 sources products and actual process streams\n"
+    C.need(workflow.count(marker) == 1, "ONE_COMPLETE_CURRENT_ARCHIVE_STEP")
+    step = workflow.split(marker, 1)[1].split("\n      - name:", 1)[0]
+    body = textwrap.dedent(step.split("<<'PY'\n", 1)[1].split("\n          PY", 1)[0])
+    nodes = [node for node in ast.parse(body).body if isinstance(node, ast.Assign)
+        and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+        and node.targets[0].id == "source_paths"]
+    C.need(len(nodes) == 1, "ONE_ACTUAL_ARCHIVE_SOURCE_PATH_POPULATION")
+    names = ast.literal_eval(nodes[0].value)
+    parent = ".optimizer/tools/public_tensor_training_f64_cumsum_main3908_v1"
+    S.check("actual-workflow-retains-parent-without-redundant-children",
+        parent in names and parent + "/activation" not in names and parent + "/receipts" not in names
+        and len(names) == len(set(names)) == 18)
+    S.check("actual-archive-selections-pairwise-disjoint",
+        all(not (a.startswith(b + "/") or b.startswith(a + "/"))
+            for i, a in enumerate(names) for b in names[i + 1:]))
+    helper = C.module(spec["dependencies"]["original_archive_helper"], "original_archive_overlap_controls")
+    workspace = output / "archive-overlap-model"
+    workspace.mkdir()
+    original = {
+        parent + "/activation/preserved.bin": b"EXPLICIT_NON_NATIVE_ACTIVATION\n",
+        parent + "/receipts/preserved.bin": b"EXPLICIT_NON_NATIVE_RECEIPTS\n",
+        parent + "/top.bin": b"EXPLICIT_NON_NATIVE_PARENT\n"}
+    for name, raw in original.items():
+        (workspace / name).parent.mkdir(parents=True, exist_ok=True)
+        C.E.write_new(workspace / name, raw)
+    packed = helper.pack(output / "archive-overlap-positive", {"workspace": workspace},
+                         ["workspace/" + parent])
+    files = {row["path"]: row for row in packed["members"] if row["kind"] == "file"}
+    S.check("unchanged-packer-keeps-all-parent-and-descendant-bytes",
+        not packed["missing_inputs"] and set(files) == {"workspace/" + name for name in original}
+        and all(files["workspace/" + name]["sha256"] == hashlib.sha256(raw).hexdigest()
+                and files["workspace/" + name]["size"] == len(raw) for name, raw in original.items()))
+    for ordinal, selections in enumerate((
+        [parent, parent + "/activation"], [parent + "/receipts", parent], [parent, parent])):
+        S.refuses("original-archive-overlap-refusal-" + str(ordinal),
+            lambda ordinal=ordinal, selections=selections: helper.pack(
+                output / ("archive-overlap-refusal-" + str(ordinal)),
+                {"workspace": workspace}, ["workspace/" + name for name in selections]))
+    return dict(classification="EXPLICIT_NON_NATIVE_ACTUAL_ARCHIVE_HELPER_CONTROLS",
+        actual_workflow=C.identity(workflow_raw), complete_selected_source_paths=names,
+        complete_fixture_manifest=packed, original_helper_unchanged=True,
+        actual_native=False, actual_Torch=False, refs_written=False)
+
+
+def comparison_diagnostic_controls(S, spec):
+    """Execute the actual consume try/except AST with distinct bound module classes."""
+    import traceback
+    raw = C.source_file(spec["local_inputs"]["activate.py"])
+    parsed = ast.parse(raw)
+    selected = []
+    for node in ast.walk(parsed):
+        if not isinstance(node, ast.Try) or len(node.body) != 1 or not isinstance(node.body[0], ast.Assign):
+            continue
+        call = node.body[0].value
+        if (isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute)
+                and isinstance(call.func.value, ast.Name) and call.func.value.id == "R"
+                and call.func.attr == "compare_public"):
+            selected.append(node)
+    C.need(len(selected) == 1, "ONE_ACTUAL_PUBLIC_COMPARE_AND_DIAGNOSTIC_BOUNDARY")
+    code = compile(ast.fix_missing_locations(ast.Module(
+        body=[copy.deepcopy(selected[0])], type_ignores=[])),
+        "<actual-bound-public-comparison-boundary>", "exec", dont_inherit=True, optimize=0)
+    class ReportError(ValueError):
+        pass
+    class EntryError(ValueError):
+        pass
+    before, current = b"EXPLICIT_NON_NATIVE_PRIOR_REPORT\n", b"EXPLICIT_NON_NATIVE_CURRENT_REPORT\n"
+    detail = dict(schema="heptatorch.bound-public-source-comparison-difference.v1",
+        difference=dict(path=["complete_boundary_controls", "complete_cases", 17,
+            "complete_policy", "restoration_failure", "complete_traceback"], kind="content"),
+        whole_prior_report=C.identity(before), whole_current_report=C.identity(current))
+    captures = []
+    for label in ("bound-error", "write-secondary", "readback-secondary",
+                  "foreign-class-same-name", "unrelated-error", "missing-tag", "wrong-tag", "wrong-whole-report"):
+        calls, objects, progress = [], {}, {}
+        error = (EntryError("PRIVATE_SENTINEL") if label == "foreign-class-same-name"
+                 else ValueError("PRIVATE_SENTINEL") if label == "unrelated-error"
+                 else ReportError("PRIVATE_SENTINEL"))
+        if label == "foreign-class-same-name":
+            error = type("ReportError", (ValueError,), {})("PRIVATE_SENTINEL")
+        tagged = clone(detail)
+        if label == "wrong-tag":
+            tagged["schema"] += "-wrong"
+        if label == "wrong-whole-report":
+            tagged["whole_current_report"] = C.identity(b"DIFFERENT")
+        if label != "missing-tag":
+            error.complete_public_source_difference = tagged
+        def compare(*unused):
+            raise error
+        def write(path, body):
+            calls.append(dict(operation="write", path=str(path), identity=C.identity(body)))
+            if label == "write-secondary" and path.name == "public-source-prior.json":
+                raise OSError("PRIVATE_SECONDARY_SENTINEL")
+            objects[path.name] = body
+        def read(root, name, **budgets):
+            calls.append(dict(operation="read", path=name, budgets=budgets))
+            if label == "readback-secondary" and name == "public-source-prior.json":
+                return b"DIFFERENT_READBACK", {}
+            return objects[name], {}
+        environment = dict(R=types.SimpleNamespace(
+                C=types.SimpleNamespace(ReceiptError=ReportError), compare_public=compare),
+            C=types.SimpleNamespace(ReceiptError=EntryError, identity=C.identity, encode=C.encode,
+                E=types.SimpleNamespace(write_new=write, read_regular=read,
+                    MAX_REPORT_BYTES=C.E.MAX_REPORT_BYTES, MAX_TREE_BYTES=C.E.MAX_TREE_BYTES)),
+            traceback=traceback, prior_public=before, current_public=current, spec={},
+            output=Path("/EXPLICIT_NON_NATIVE_OUTPUT"), progress=progress)
+        caught = None
+        try:
+            exec(code, environment, environment)
+        except BaseException as failure:
+            caught = failure
+        S.check("diagnostic-primary-object-retained-" + label,
+            caught is error and not isinstance(error, EntryError))
+        valid = label in ("bound-error", "write-secondary", "readback-secondary")
+        if valid:
+            saved = progress["public_source_comparison_failure"]
+            S.check("bound-structured-diagnostic-only-" + label,
+                saved["complete_diagnostic"] == detail and saved["original_message_exported"] is False
+                and len(saved["complete_outputs"]) == 3
+                and "PRIVATE_SENTINEL" not in C.encode(saved).decode("ascii")
+                and "PRIVATE_SECONDARY_SENTINEL" not in C.encode(saved).decode("ascii")
+                and len(saved["secondary_errors"]) == int(label != "bound-error"))
+            S.check("both-whole-reports-and-detail-attempted-once-" + label,
+                [row["path"].rsplit("/", 1)[-1] for row in calls if row["operation"] == "write"] ==
+                    ["public-source-prior.json", "public-source-current.json", "public-source-difference.json"])
+        else:
+            S.check("untrusted-diagnostic-never-exported-" + label, not progress and not calls)
+        captures.append(dict(label=label, complete_calls=calls, complete_progress=progress,
+            primary_object_identity_retained=True, actual_filesystem_IO=False))
+    return dict(classification="EXPLICIT_NON_NATIVE_ACTUAL_EXCEPTION_BOUNDARY_AST",
+        actual_source=C.identity(raw), complete_selected_AST=ast.dump(selected[0], include_attributes=False),
+        complete_cases=captures, actual_native=False, actual_Torch=False)
+
+
 def source_descriptor_controls(S, spec):
     R = C.module(spec["local_inputs"]["reports.py"], "training3963_exact_source_descriptor_controls")
     original = C.decode(C.source_file(spec["dependencies"]["complete_SOURCE_input_sets"]))
@@ -563,12 +826,17 @@ def run(args):
         report_budget = report_reader_controls(S, ctx, output)
         reference = reference_controls(S, spec, output)
         projection = projection_controls(S, spec)
+        traceback_projection = traceback_projection_controls(S, spec)
+        archive_overlap = archive_overlap_controls(S, spec, output)
+        comparison_diagnostic = comparison_diagnostic_controls(S, spec)
         descriptor = source_descriptor_controls(S, spec)
         result = {"schema": "heptatorch.training-unified.offline-activation-controls.v1",
             "status": "PASS_EXPLICIT_NON_NATIVE_SOURCE_CONTROLS",
             "complete_controls": S.rows, "checks": len(S.rows),
             "complete_fake_IO": io_result, "report_budget_controls": report_budget, "reference_census_controls": reference,
-            "projection_controls": projection, "SOURCE_descriptor_controls": descriptor, "actual_HTTP_requests": 0,
+            "projection_controls": projection, "traceback_projection_controls": traceback_projection,
+            "archive_overlap_controls": archive_overlap, "comparison_diagnostic_controls": comparison_diagnostic,
+            "SOURCE_descriptor_controls": descriptor, "actual_HTTP_requests": 0,
             "actual_CPython_SOURCE_controls": True, "actual_compiler": False,
             "actual_native": False, "actual_Torch": False, "actual_Owner_started": False,
             "qualification_granted": False, "refs_written": False}

@@ -2,9 +2,23 @@
 
 ## Current continuation: HIA runtime and public PyTorch behavior
 
-The target remains a complete HIA implementation of PyTorch. The formal public acceptance ledger is **0/2,590 native operators, 0/688 derivative entries and 0/17 subsystems**, with **800 canonical schemas**. Runtime function counts, SOURCE checks, received bytes and official CI step outcomes remain separate measures.
+The target remains a complete HIA implementation of PyTorch. The formal public acceptance ledger is **0/2,590 native operators, 0/688 derivative entries and 0/17 subsystems**, with an **800-function canonical runtime**. Runtime function counts, SOURCE checks, received bytes and official CI step outcomes remain separate measures.
 
 
+
+### Actual execution and SOURCE reapplication fixes
+
+At commit `5533876`, the Python SOURCE run [50854984927](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50854984927) compiled all **99** selected public Python files without errors, passed all **23** Saved-refusal controls on synthetic frames and passed the complete **126-case SOURCE** gate. Reporting run [50854984948](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50854984948) passed **17** reporting controls, **31** consumer checks and the complete SOURCE command.
+
+The full MSE pipeline [50854985084](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50854985084) passed SOURCE and receipt export. The complete log records **242** offline controls; its manifest declares **75 files / 127,495,856 bytes**. Admission then passed **143** offline controls and failed because `preparation_report` returned one dictionary while both callers require `(value, normalized)`. Native execution was skipped. The correction restores that two-result protocol while retaining every preparation predicate. Root independently restored the complete **943,855-byte public report** and **802,506-byte preparation report** from their named physical receipt parts; the remaining 73 files were not independently reconstructed in this review.
+
+Earlier run [50844479588](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50844479588) passed SOURCE, receipt and admission, then passed its first 30 native-job steps. Step 31 failed the public SOURCE report comparison. Its complete prior report contains expected-failure tracebacks whose absolute filenames change when the same sources are loaded from the `.optimizer` checkout. Root independently restored the entire **581,462-byte prior report** and confirmed the bound producer paths. The fresh failed-run public report was not recovered; the exact cause analysis therefore combines the actual prior report, actual failure stack and unchanged producer source.
+
+The projection repair preserves whole reports, source identities, exception content and line numbers. Only the fixed source-bound traceback prefixes and explicitly associated reference-restoration notes receive repository-prefix projection. An independent pseudo-frame counterexample rejected the initial generic line-regex candidate; the final boundary projection leaves every message tail opaque. Exact comparison failures now retain structured field differences and both complete reports through the exact bound report-error class, while preserving the original exception and recording any separate persistence failure.
+
+The original archive helper remains unchanged. Its overlapping parent/child selections are repaired by removing two redundant children from the 3963 workflow and four from the 3991 workflow, while retaining both complete parent trees, all other selections and full archive readback.
+
+These source corrections require a fresh actual run. Both native images, the original 135-case and independent 126-case numerical gates, 15 native MSE cases and shared-Parameter optimizer execution remain the next actual qualification steps. The 135 and 126 populations overlap in 30 cumsum cases and must not be added as distinct cases. No full upstream acceptance count changes.
 
 ### Final3991 public installation and automatically gated native pipeline
 

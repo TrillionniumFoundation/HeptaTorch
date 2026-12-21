@@ -307,7 +307,187 @@ def preparation_report(raw, spec, template, source, snap):
            and value["complete_parent3963_source_report"] == ancestor["complete_report_identity"]
            and value["all_three_source_inverse_layers_completed"] is True,
            "WHOLE_PHYSICAL_PARENT_REPORTS_AND_ALL_THREE_EXACT_INVERSE_LAYERS")
-    return value
+    return value, normalized
+
+def public_traceback(raw, prefix, bound, label):
+    """Only the two source-fixed boundary traceback prefixes; message tails are opaque."""
+    templates = {
+        "float64-restore-fails": "Traceback (most recent call last):\n  File \"<actual-per-case-default-source>\", line 202, in scenario\n  File \"<actual-per-case-default-source>\", line 179, in default_call\n  File \"<source-root>/tests/public_tensor_training_f64_mse_main3908_v1/boundary_controls.py\", line 146, in scalar_default\n    raise LookupError(\"explicit default restoration failure\")\nLookupError: explicit default restoration failure\n",
+        "float64-both-fail": "Traceback (most recent call last):\n  File \"<actual-per-case-default-source>\", line 191, in scenario\n  File \"<source-root>/tests/public_tensor_training_f64_mse_main3908_v1/boundary_controls.py\", line 157, in body\n    raise B.primary\nValueError: explicit original case failure\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<actual-per-case-default-source>\", line 202, in scenario\n  File \"<actual-per-case-default-source>\", line 179, in default_call\n  File \"<source-root>/tests/public_tensor_training_f64_mse_main3908_v1/boundary_controls.py\", line 146, in scalar_default\n    raise LookupError(\"explicit default restoration failure\")\nLookupError: explicit default restoration failure\n"
+    }
+    source_path = "tests/public_tensor_training_f64_mse_main3908_v1/boundary_controls.py"
+    C.need(type(raw) is str and label in templates and source_path in bound,
+           "TWO_COMPLETE_SOURCE_BOUND_BOUNDARY_TRACEBACKS")
+    template = templates[label]
+    expected = template.replace("<source-root>", prefix)
+    normalized = template.replace("<source-root>", "<repository>")
+    C.need(not raw.startswith(normalized), "REPORTED_TRACEBACK_CANNOT_ALREADY_BE_PROJECTED")
+    if not raw.startswith(expected):
+        return raw
+    return normalized + raw[len(expected):]
+
+
+def public_tracebacks(value, prefix, bound):
+    if "complete_boundary_controls" not in value:
+        return value
+    controls = value["complete_boundary_controls"]
+    C.need(type(controls) is dict and type(controls.get("complete_cases")) is list,
+           "COMPLETE_BOUNDARY_CONTROL_RECORDS")
+    expected = {"float64-restore-fails", "float64-both-fail"}
+    seen, cases = set(), []
+    for original in controls["complete_cases"]:
+        C.need(type(original) is dict, "COMPLETE_BOUNDARY_CONTROL_CASE")
+        if original.get("label") not in expected:
+            cases.append(original)
+            continue
+        label = original["label"]
+        C.need(label not in seen, "UNIQUE_SOURCE_BOUND_BOUNDARY_EXCEPTION")
+        seen.add(label)
+        case = dict(original)
+        policy = dict(case["complete_policy"])
+        failure = dict(policy["restoration_failure"])
+        failure["complete_traceback"] = public_traceback(
+            failure["complete_traceback"], prefix, bound, label)
+        policy["restoration_failure"] = failure
+        case["complete_policy"] = policy
+        cases.append(case)
+    C.need(seen == expected, "BOTH_COMPLETE_SOURCE_BOUND_BOUNDARY_FAILURES")
+    result = dict(value)
+    result["complete_boundary_controls"] = dict(controls, complete_cases=cases)
+    return result
+
+
+def mse_profile_traceback(raw, prefix, bound, label):
+    """Project only the three complete source-fixed profile exception prefixes."""
+    templates = {"default-dtype":"Traceback (most recent call last):\n  File \"<exact-profile-source>\", line 76, in collect_profiled_reference\n  File \"<exact-profile-source>\", line 71, in <lambda>\n  File \"<source-root>/tests/public_tensor_training_f64_mse_main3908_v1/reference_profile_controls.py\", line 41, in set_default_dtype\n    raise RuntimeError(\"NON_NATIVE_RESTORE_DTYPE_FAILURE\")\nRuntimeError: NON_NATIVE_RESTORE_DTYPE_FAILURE\n","threads":"Traceback (most recent call last):\n  File \"<exact-profile-source>\", line 76, in collect_profiled_reference\n  File \"<exact-profile-source>\", line 73, in <lambda>\n  File \"<source-root>/tests/public_tensor_training_f64_mse_main3908_v1/reference_profile_controls.py\", line 47, in set_num_threads\n    raise RuntimeError(\"NON_NATIVE_RESTORE_THREAD_FAILURE\")\nRuntimeError: NON_NATIVE_RESTORE_THREAD_FAILURE\n","original":"Traceback (most recent call last):\n  File \"<exact-profile-source>\", line 56, in collect_profiled_reference\n  File \"<source-root>/tests/public_tensor_training_f64_mse_main3908_v1/reference_profile_controls.py\", line 68, in observe\n    raise sentinel\nRuntimeError: NON_NATIVE_EXACT_ORIGINAL_OBSERVER_THROW\n"}
+    producers = {
+        "tests/public_tensor_training_f64_mse_main3908_v1/reference_profile.py": {
+            "bytes": 5701, "sha256": "67d233eee963935175cda61343f52c7c9a7c14803d616e50a244fbd8b5d6cc75"},
+        "tests/public_tensor_training_f64_mse_main3908_v1/reference_profile_controls.py": {
+            "bytes": 7248, "sha256": "b8d9f85ef970eed1d4f9e7cca48c9469572da223c4928c5aabb319a0664f2ac4"}}
+    C.need(type(raw) is str and label in templates
+           and all(bound.get(path) == pin for path, pin in producers.items()),
+           "COMPLETE_EXACT_MSE_PROFILE_AND_CONTROL_PRODUCERS")
+    expected = templates[label].replace("<source-root>", prefix)
+    normalized = templates[label].replace("<source-root>", "<repository>")
+    C.need(not raw.startswith(normalized), "MSE_PROFILE_TRACEBACK_CANNOT_ALREADY_BE_PROJECTED")
+    if not raw.startswith(expected):
+        return raw
+    return normalized + raw[len(expected):]
+
+
+def mse_profile_note_suffix(secondary):
+    """Rebuild the exact original producer insertion order, independently of JSON key order."""
+    C.need(type(secondary) is list and len(secondary) == 2,
+           "BOTH_ORDERED_MSE_RESTORATION_SECONDARY_ERRORS")
+    notes = []
+    for stage, row in zip(("default-dtype", "threads"), secondary):
+        C.need(type(row) is dict and set(row) == {"stage", "complete_error"}
+               and row["stage"] == stage, "EXACT_MSE_RESTORATION_STAGE_ORDER")
+        error = row["complete_error"]
+        C.need(type(error) is dict and set(error) == {"type", "message", "complete_traceback"}
+               and all(type(error[key]) is str for key in error),
+               "ENTIRE_MSE_SECONDARY_ERROR_STRINGS")
+        ordered = dict(stage=row["stage"], complete_error=dict(
+            type=error["type"], message=error["message"],
+            complete_traceback=error["complete_traceback"]))
+        notes.append("reference restoration also failed: " + repr(ordered) + "\n")
+    return "".join(notes)
+
+
+def public_mse_profile_tracebacks(value, prefix, bound):
+    if "complete_MSE_SOURCE_controls" not in value:
+        return value
+    controls = value["complete_MSE_SOURCE_controls"]
+    C.need(type(controls) is dict, "COMPLETE_MSE_SOURCE_CONTROLS")
+    profile = controls["complete_reference_profile_controls"]
+    C.need(type(profile) is dict
+           and profile.get("schema") == "heptatorch.f64-mse.profile-controls.v1"
+           and profile.get("classification") == "NON_NATIVE_EXACT_WRAPPER_WITH_FAKE_TORCH"
+           and profile.get("actual_native") is False and profile.get("actual_Torch") is False
+           and profile.get("model_cases") == 14 and type(profile.get("complete_results")) is list
+           and len(profile["complete_results"]) == 14, "FIXED_COMPLETE_MSE_PROFILE_MODEL_POPULATION")
+    names = (
+        "successful-observation-restoration-failure",
+        "original-observer-throw-restores-defaults",
+        "original-throw-before-two-restoration-failures")
+    results = list(profile["complete_results"])
+    for index, name in enumerate(names, 11):
+        original = results[index]
+        C.need(type(original) is dict and original.get("name") == name
+               and original.get("classification") == "NON_NATIVE_EXACT_PROFILE_WITH_FAKE_TORCH",
+               "EXACT_MSE_PROFILE_EXCEPTION_CASE_AND_POSITION")
+        retained = original["complete_retained"]
+        C.need(type(retained) is dict and type(retained.get("secondary")) is list,
+               "COMPLETE_MSE_PROFILE_RETAINED_EXCEPTION")
+        secondary = retained["secondary"]
+        primary = retained["complete_primary"]
+        C.need(type(primary) is dict and type(primary.get("complete_traceback")) is str,
+               "COMPLETE_MSE_PROFILE_PRIMARY_TRACEBACK")
+        # Validate the original note association before changing any secondary value.
+        if index == 13:
+            old_suffix = mse_profile_note_suffix(secondary)
+            original_primary = primary["complete_traceback"]
+            C.need(original_primary.endswith(old_suffix),
+                   "ORIGINAL_MSE_PRIMARY_NOTES_MATCH_BOTH_COMPLETE_SECONDARIES")
+            primary_body = original_primary[:-len(old_suffix)]
+        elif index == 12:
+            C.need(not secondary, "MSE_RESTORED_OBSERVER_FAILURE_HAS_NO_SECONDARY")
+            primary_body = primary["complete_traceback"]
+        else:
+            mse_profile_note_suffix(secondary)
+        after_retained = dict(retained)
+        if index in (11, 13):
+            projected_secondary = []
+            for stage, row in zip(("default-dtype", "threads"), secondary):
+                error = dict(row["complete_error"])
+                error["complete_traceback"] = mse_profile_traceback(
+                    error["complete_traceback"], prefix, bound, stage)
+                projected_secondary.append(dict(row, complete_error=error))
+            after_retained["secondary"] = projected_secondary
+        if index in (12, 13):
+            after_primary = dict(primary)
+            after_primary["complete_traceback"] = mse_profile_traceback(
+                primary_body, prefix, bound, "original")
+            if index == 13:
+                after_primary["complete_traceback"] += mse_profile_note_suffix(projected_secondary)
+            after_retained["complete_primary"] = after_primary
+        results[index] = dict(original, complete_retained=after_retained)
+    return dict(value, complete_MSE_SOURCE_controls=dict(controls,
+        complete_reference_profile_controls=dict(profile, complete_results=results)))
+
+
+def public_difference(prior, fresh, path=()):
+    """Name the first exact content difference without discarding either report."""
+    def description(value):
+        result = {"type": type(value).__name__,
+                  "complete_json_identity": C.identity(C.encode(value))}
+        if value is None or type(value) in (bool, int, float):
+            result["value"] = value
+        elif type(value) in (str, list, dict):
+            result["length"] = len(value)
+        return result
+    if type(prior) is type(fresh) is dict:
+        for key in sorted(set(prior) | set(fresh)):
+            if key not in prior or key not in fresh:
+                return {"path": list(path + (key,)), "kind": "missing-field",
+                        "prior_present": key in prior, "current_present": key in fresh}
+            difference = public_difference(prior[key], fresh[key], path + (key,))
+            if difference is not None:
+                return difference
+        return None
+    if type(prior) is type(fresh) is list:
+        for index, (left, right) in enumerate(zip(prior, fresh)):
+            difference = public_difference(left, right, path + (index,))
+            if difference is not None:
+                return difference
+        if len(prior) == len(fresh):
+            return None
+    elif C.equal(prior, fresh):
+        return None
+    return {"path": list(path), "kind": "content",
+            "prior": description(prior), "current": description(fresh)}
+
 
 def public_projection(value, spec):
     C.need(value.get("schema") == "heptatorch.training-unified.public-source-interface.v1"
@@ -348,19 +528,30 @@ def public_projection(value, spec):
         if type(obj) is list:
             return [project(item) for item in obj]
         return obj
-    projected = project(value)
+    projected = public_tracebacks(project(value), prefix, bound)
+    projected = public_mse_profile_tracebacks(projected, prefix, bound)
     return projected, bound
 
 
 def compare_public(prior_raw, fresh_raw, spec):
     prior, prior_inputs = public_projection(C.decode(prior_raw), spec)
     fresh, fresh_inputs = public_projection(C.decode(fresh_raw), spec)
-    C.need(C.equal(prior, fresh), "ALL_PUBLIC_SOURCE_FIELDS_EXCEPT_SEPARATE_PHYSICAL_SNAPSHOTS")
+    if not C.equal(prior, fresh):
+        detail = {"schema": "heptatorch.bound-public-source-comparison-difference.v1",
+                  "difference": public_difference(prior, fresh),
+                  "whole_prior_report": C.identity(prior_raw),
+                  "whole_current_report": C.identity(fresh_raw)}
+        try:
+            C.need(False, "ALL_PUBLIC_SOURCE_FIELDS_EXCEPT_SEPARATE_PHYSICAL_SNAPSHOTS: "
+                   + C.encode(detail).decode("utf-8").rstrip("\n"))
+        except C.ReceiptError as error:
+            error.complete_public_source_difference = detail
+            raise
     C.need(C.equal(prior_inputs, fresh_inputs), "COMPLETE_PUBLIC_SOURCE_INPUT_SET")
     return {"whole_prior_report": C.identity(prior_raw), "whole_current_report": C.identity(fresh_raw),
             "complete_source_inputs": prior_inputs, "complete_semantic_projection": C.identity(C.encode(prior)),
             "original_physical_fields_retained_in_both_whole_reports": True,
-            "only_projection": "seven physical fields and absolute repository prefix; all content fields exact"}
+            "only_projection": "seven physical fields and absolute repository prefix in two fixed boundary traceback prefixes, three fixed MSE profile traceback prefixes and two exactly associated case13 notes; all message tails and other content exact"}
 
 
 def apply_original_native_gate(spec, ctx, snap, output, *, source_directory):
