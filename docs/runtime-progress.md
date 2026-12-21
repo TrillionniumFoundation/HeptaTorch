@@ -1,5 +1,9 @@
 # Current HIA implementation and remaining contracts
 
+## F64 component constants and complete execution recovery
+
+Bounded F64 real/imag component views can now act as constant operands in the native F64 DAG while sharing the complex parent's Storage and Version. Saved-version failures, retained-gradient prefixes and private contribution reuse are checked without direct Version writes. The complete [component-constant capsule](../tools/current_runtime/f64_component_constant_recovery_complete_v1) preserves the fixed 40-case comparison and five existing populations: 284 sessions / 23,844 complete frames on the identified cfad/a35d source/image. ROOT reconstructed all 585 Git files, regenerated the source, checked all 32 tools and 66 cold products, replayed every session and verified 1,959 surviving historical members. The earlier missing final-record population remains an explicit custody gap. This finite increment leaves the full PyTorch acceptance status at HOLD.
+
 ## Nested module replacement and registration dispatch
 
 `Module.set_submodule` now supports nested replacement and optional creation under an existing parent, including strict existence checks. `register_module` now calls the instance's `add_module`, preserving subclass registration overrides, and `_get_name` exposes the class name. The [source-matched addition](../tools/current_runtime/module_target_api_v1/README.md) includes the full fixed upstream source, exact before/after binding and observed API smoke results. All existing method bodies, other class-body nodes and the other ten binding modules remain unchanged; numerical execution continues through HIA.
