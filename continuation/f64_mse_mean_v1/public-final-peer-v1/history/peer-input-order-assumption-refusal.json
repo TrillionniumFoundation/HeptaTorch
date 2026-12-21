@@ -1,0 +1,181 @@
+{
+  "schema": "heptatorch.mse3991.peer-input-order-assumption-refusal.v1",
+  "classification": "PEER_SOURCE_ASSUMPTION_FAILURE_NOT_CANDIDATE_RUNTIME_FAILURE",
+  "complete_original_reviewer": "\"use strict\";\nasync function reviewMse3991ReportingInterfaces(input,read,U){\n const checks=[],reads=[],raws={},parsed={};\n const need=(v,label,detail)=>{checks.push({label,passed:!!v,...(detail===undefined?{}:{detail})});if(!v)throw Error(\"MSE public reporting peer: \"+label);};\n const order=v=>Array.isArray(v)?v.map(order):v&&typeof v===\"object\"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,order(v[k])])):v;\n const equal=(a,b)=>JSON.stringify(order(a))===JSON.stringify(order(b));\n async function take(role,pin){const raw=await read(pin,role);const id=U.identity(raw);need([\"blob_sha\",\"bytes\",\"sha256\"].every(k=>id[k]===pin[k]),\"complete source identity \"+role);reads.push({role,pin});raws[role]=raw;return raw;}\n function functions(s){const out={};const starts=[...s.matchAll(/^def (\\w+)\\(/gm)];for(const m of starts){const h=/\\):\\n/.exec(s.slice(m.index));if(!h)throw Error(\"complete fixed Python function header \"+m[1]);const bodyStart=m.index+h.index+h[0].length;const tail=s.slice(bodyStart),next=/^[^\\s#][^\\n]*/m.exec(tail),end=next?bodyStart+next.index:s.length;out[m[1]]=s.slice(m.index,end).trimEnd()+\"\\n\";}return out;}\n for(const [role,pin] of Object.entries(input.inputs))await take(role,pin);\n const fix=JSON.parse(raws.pair_fix),map=JSON.parse(raws.reporting_map),C=JSON.parse(raws.source_contract),oldC=JSON.parse(raws.historical_source_contract),N=JSON.parse(raws.native_contract),D=JSON.parse(raws.reporting_inputs);\n need(fix.complete_rows.length===4,\"four pair-fix source bodies\");\n const actualRoles={common:\"common\",reports:\"reports\",activate:\"activate\",controls:\"controls\"};\n const literalRows=[];\n for(const row of fix.complete_rows){\n  const actual=raws[actualRoles[row.role]];\n  need(actual===row.after.complete_utf8,\"entire actual corrected \"+row.role);\n  need([\"blob_sha\",\"bytes\",\"sha256\"].every(k=>U.identity(row.before.complete_utf8)[k]===row.before[k]),\"entire historical \"+row.role);\n  let v=row.before.complete_utf8;\n  for(const e of row.complete_edits){need(v.slice(e.offset,e.offset+e.before.length)===e.before,\"full forward coordinate \"+row.role+\"/\"+e.ordinal);v=v.slice(0,e.offset)+e.after+v.slice(e.offset+e.before.length);}\n  need(v===actual,\"whole corrected forward \"+row.role);\n  for(const e of row.complete_edits.slice().reverse()){need(v.slice(e.offset,e.offset+e.after.length)===e.after,\"full inverse coordinate \"+row.role+\"/\"+e.ordinal);v=v.slice(0,e.offset)+e.before+v.slice(e.offset+e.after.length);}\n  need(v===row.before.complete_utf8,\"whole original inverse \"+row.role);literalRows.push({role:row.role,edits:row.complete_edits.length,before:U.identity(v),after:U.identity(actual)});\n }\n need(literalRows.reduce((n,r)=>n+r.edits,0)===5,\"only five declared pair-fix edits\");\n const match=/^SOURCE = (\\{[^\\n]+\\})$/m.exec(raws.common);need(!!match,\"complete common SOURCE literal\");\n const source=JSON.parse(match[1]),oldCommon=fix.complete_rows.find(r=>r.role===\"common\").before.complete_utf8,oldSource=JSON.parse(/^SOURCE = (\\{[^\\n]+\\})$/m.exec(oldCommon)[1]);\n need(equal(Object.keys(source).sort(),[\"bytes\",\"sha256\"]),\"corrected SOURCE is exactly the producer pair\");\n need(equal(source,C.source)&&equal(source,N.candidate_source),\"actual source/native pairs match the common\");\n need(equal(C.complete_source_identity,map.source)&&equal(source,{bytes:map.source.bytes,sha256:map.source.sha256}),\"complete logical identity remains separately bound\");\n const models=[{name:\"old-common-versus-actual-producer\",got:equal(oldSource,C.source),expected:false},{name:\"old-common-versus-pair-of-runtime\",got:equal(oldSource,{bytes:source.bytes,sha256:source.sha256}),expected:false},{name:\"corrected-common-versus-runtime-pair\",got:equal(source,{bytes:source.bytes,sha256:source.sha256}),expected:true}];\n for(const m of models)need(m.got===m.expected,\"explicit NON_NATIVE schema model \"+m.name);\n const commonPin=U.identity(raws.common);\n for(const role of [\"reports\",\"activate\",\"controls\"])need(raws[role].includes(commonPin.sha256),\"new common whole SHA bound in \"+role);\n const SF=functions(raws.source_checker),LF=functions(raws.lineage),OL=functions(raws.historical_lineage),OS=functions(raws.historical_source_checker);\n const stableL=Object.keys(OL).filter(n=>LF[n]===OL[n]);\n need(Object.keys(OL).length===26&&Object.keys(LF).length===27&&stableL.length===24,\"24 original lineage bodies remain equal excluding separating blank lines\");\n need(equal(Object.keys(LF).filter(n=>LF[n]!==OL[n]),[\"load_reporting_parent\",\"execute_parent\",\"validate_three_layer_source_report\"]),\"only loader and two reporting body successors\");\n for(const key of [\"load_parent\",\"complete_inverse\",\"compare_complete_source_reports\",\"compare_fields\",\"compare_input_maps\"])need(typeof LF[key]===\"string\"&&LF[key]===OL[key],\"original complete ancestry/math body \"+key);\n const restored=JSON.parse(raws.source_contract),correction=restored.reporting_successor;\n delete restored.reporting_successor;restored.lineage=correction.historical_lineage;\n need(JSON.stringify(order(restored),null,2)+\"\\n\"===raws.historical_source_contract,\"entire actual current SOURCE contract inverse to CCC1\");\n need(equal(correction.historical_source_checker,input.inputs.historical_source_checker)&&equal(correction.historical_lineage,input.inputs.historical_lineage),\"explicit historical SOURCE pins retained\");\n need(SF.validate_contract.includes('identity(encode(C)) == CONTRACT'),\"whole contract identity precedes all reporting declarations\");\n need(SF.report_dependencies.includes('encode(restored) == historical_raw')&&SF.report_dependencies.includes('reporting = L.load_reporting_parent(bind, relative, parent)')&&SF.report_dependencies.includes('return L, reporting, parent'),\"actual report dependency loader proves inverse and selects reporting successor\");\n need(LF.load_reporting_parent.includes('len(proof[\"edits\"]) == 7')&&LF.load_reporting_parent.includes('current == reporting_raw')&&LF.load_reporting_parent.includes('current == historical_raw'),\"complete seven-edit forward and inverse before import\");\n need(LF.load_reporting_parent.includes('module.validate_contract(parent)')&&LF.load_reporting_parent.includes('module.REPORTING_PARENT_PROOF == REPORTING_PARENT_PROOF[\"parent_reporting_successor\"]'),\"full own3963 and nested3960 contract/proof retained\");\n const exec=LF.execute_parent;\n need(exec.indexOf(\"validate_inverse_proof(\")<exec.indexOf(\"original = load_reporting_parent(\")&&exec.indexOf(\"attempt.update(status=\\\"ENTERED_ONCE\\\"\")<exec.indexOf(\"returned = original.run(directory)\"),\"new execution identity recorded after inverse and before exactly one parent run call\");\n need(exec.match(/original\\.run\\(directory\\)/g)?.length===1&&exec.includes('need(returned is None and canonical'),\"actual parent None return and complete finally report interface\");\n need(exec.includes('attempt[\"complete_report\"] = report')&&exec.indexOf('attempt[\"complete_report\"] = report')<exec.indexOf('need(returned is None and canonical'),\"complete report is captured before comparison\");\n need(exec.includes('complete_original_failure_report_utf8')&&exec.includes('report_capture_secondary')&&exec.includes('complete_traceback=traceback.format_exc()'),\"complete original parent failure and secondary capture preserved\");\n need(exec.includes('original_two_layer_checker_executed=False')&&exec.includes('explicit_reporting_successor_executed=True')&&exec.includes('original_checker_bytes_unchanged=True'),\"no relabeling historical producer execution\");\n need(exec.includes('for name, row in report[\"complete_inputs\"].items():')&&exec.includes('{k:getattr(info,k) for k in FIELDS} == row[\"physical\"]'),\"all actual parent inputs propagate with original seven-field custody\");\n need(SF.run.indexOf(\"report_dependencies(C,bind)\")<SF.run.indexOf(\"before = dict(facts)\")&&SF.run.includes('need(facts == before, \"report validation introduces no unchecked source input\")'),\"all new report dependencies bound before final input snapshot\");\n need(SF.compare_complete_source_reports===OS.compare_complete_source_reports,\"complete SOURCE comparison body unchanged\");\n for(const [role,count] of [[\"current_source_report\",273],[\"parent3963_source_report\",248],[\"parent3960_source_report\",164],[\"consumer_source_report\",24]]){\n  const item=D[role];need(item.count===count&&item.files.length===count,\"complete exact declared count \"+role);\n  need(new Set(item.files.map(p=>p.path)).size===count&&item.files.map(p=>p.path).join(\"\\n\")===[...item.files.map(p=>p.path)].sort().join(\"\\n\"),\"complete ordered unique paths \"+role);\n  need(item.files.reduce((n,p)=>n+p.bytes,0)===item.bytes,\"complete byte census \"+role);\n }\n const current=new Map(D.current_source_report.files.map(p=>[p.path,p]));\n for(const role of [\"parent3963_source_report\",\"parent3960_source_report\"])need(D[role].files.every(p=>equal(current.get(p.path),p)),\"complete parent subset and identities \"+role);\n need(D.preparation.repository.count===87&&D.preparation.repository.files.length===87&&D.preparation.generated_input_count===66&&D.preparation.complete_output_count===74,\"87 repository66 generated inputs74 native output files\");\n need(D.automatic_source_collection.count===75&&D.automatic_source_collection.files[0].path===\"consumer/consumer-source-report.json\",\"Aux collection role is the consumer; public artifact substitution is explicit\");\n const RF=functions(raws.reports),AF=functions(raws.activate);\n need(RF.hia_report.includes('checker.validate_complete_source_report(value, source, C.source_file)')&&RF.hia_report.includes('previous.hia_report(checker.encode(parent), previous_spec, sets[\"parent3963_source_report\"])'),\"new whole report plus strict original3963 delegated validator\");\n need(RF.hia_report.includes('sets[\"parent3960_source_report\"]')&&RF.hia_report.includes('rows[name]'),\"3960 full input propagation remains checked\");\n need(RF.prepared_expected.includes('C.pair(outputs[\"runtime.hepta\"]) == C.SOURCE')&&RF.prepared_expected.includes('repository == expected')&&RF.prepared_expected.includes('== 66'),\"prepared source pairs and exact dynamic repository/generated declarations\");\n need(RF.preparation_report.includes('ancestor_raw == checker.encode(ancestor[\"complete_report\"])')&&RF.preparation_report.includes('prior3960_raw == checker.encode(prior3960[\"complete_report\"])'),\"two entire physical ancestor report files equal nested complete reports\");\n need(RF.admit_reports.includes(\"P.check(args)\")&&!RF.admit_reports.includes(\"P.run(args)\"),\"actual public SOURCE check entry selected\");\n need(AF.exact_artifact_population.includes('\"public/source.json\"')&&AF.exact_artifact_population.includes(\"== 75\")&&!AF.exact_artifact_population.includes('\"consumer/consumer-source-report.json\"'),\"public75 artifact role differs explicitly from Aux consumer75\");\n need(AF.admit.includes(\"R.admit_reports(\")&&AF.consume.includes(\"R.hia_report(prior\")&&AF.consume.includes(\"R.preparation_report(\")&&AF.consume.includes(\"R.compare_public(\"),\"admit and consume reapply complete report chain\");\n need(AF.consume.includes(\"B.source_admission(active, source_directory, inputs)\")&&AF.consume.indexOf(\"B.source_admission(\")<AF.consume.indexOf(\"os.replace(temporary, target)\"),\"unchanged native source admission before three-field activation\");\n need(AF.consume.includes(\"C.source_file(installed_template) == template_raw\")&&AF.consume.includes(\"ENTIRE_THREE_FIELD_ACTIVATION_INVERSE\"),\"immutable package template and full activation inverse retained\");\n need(raws.reporting_controls.includes(\"L, reporting, parent = S.report_dependencies(C,bind)\")&&raws.reporting_controls.includes('need(len(rows) == 17')&&raws.reporting_controls.includes(\"ast.walk(source_run)\"),\"future17 controls call actual dependency loader and actual run AST\");\n need(raws.workflow_generator.includes(\"current.length===44\")&&raws.workflow_generator.includes(\"original_dtype_steps_whole_unchanged:32\")&&raws.workflow_generator.includes(\"body.length<=21000\")&&raws.workflow_generator.includes(\"quoteLines.length===3\"),\"workflow generator retains 32 dtype gates and44-step total, run scalar and quote limits\");\n return {schema:\"heptatorch.mse3991.finite-reporting-and-automatic-program-peer.v1\",status:\"PASS_FINITE_SOURCE_INTERFACES_FINAL_PUBLIC_METADATA_PENDING\",complete_inputs:reads,complete_checks:checks,checks:checks.length,complete_pair_fix_inverse:literalRows,explicit_NON_NATIVE_schema_models:models,whole_lineage_unchanged_functions:stableL,complete_contract_inverse_identity:U.identity(raws.historical_source_contract),actual_declared_counts:map.complete_declared_bind_counts,artifact_scope:{native_outputs:74,Aux_collection:{consumer:1,total:75},public_activation_collection:{public:1,total:75},requires_exact_final_public_descriptor:true},pending:[\"final public contract and exact independent126 image binding\",\"final activation contract and generated workflow pin closure\",\"actual CPython SOURCE controls and native/Torch execution\"],historical_failure_preserved:input.historical_failure,actual_Python_SOURCE_executed:false,actual_CPython:false,actual_native:false,actual_Torch:false,actual_HIA:false,original_log_reads:0,refs_written:false};\n}\n",
+  "complete_input": {
+    "schema": "heptatorch.mse3991.finite-reporting-interface-peer-input.v1",
+    "inputs": {
+      "pair_fix": {
+        "path": "continuation/f64_mse_mean_v1/activation-source-pair-fix-v1/complete-before-after-inverse.json",
+        "blob_sha": "6a2a3592b745fc405e2a94f4c7c7e5f19ebe8948",
+        "bytes": 265016,
+        "sha256": "d2b11cc64280cb1330d7ed009592bbedf814687fddc29c2d9f7e8fc0c272e6b8"
+      },
+      "reporting_map": {
+        "blob_sha": "ea2b13accb9d8034e8a54256ac028a9de006460b",
+        "bytes": 36978,
+        "sha256": "31d8297e2a64b66248857c3f61aabdb22f7d669bfae937f498cb19351a310c35"
+      },
+      "source_contract": {
+        "path": "tools/current_runtime/main3908_unified_f64_mse_mean_v1/contract_imports.json",
+        "blob_sha": "56ecec480c1a2f30fec7bf6eee2bb917b3f8557b",
+        "bytes": 88763,
+        "sha256": "daf3dd1f0fe646bade889833a6ee2e1c58e2f65829d67c198850b2e1f4c11ce8"
+      },
+      "native_contract": {
+        "path": "tools/current_runtime/main3908_unified_f64_mse_mean_native_v1/contract.json",
+        "blob_sha": "05e8d99b8f0e92663a0291c89dac76f5d835b10c",
+        "bytes": 24791,
+        "sha256": "d047895eeb5d9da7721a50dd3c7c2b0e0642af1ca899a5863d28bd62cbe1caa8"
+      },
+      "source_checker": {
+        "path": "tools/current_runtime/main3908_unified_f64_mse_mean_v1/check_source_imports.py",
+        "blob_sha": "cfac4ae1d1baa11ed7b830ecdb4420367b2a70bd",
+        "bytes": 37330,
+        "sha256": "baf3abbcc305e4f9977e64d1c868cf03cf51f2d62d264bd85fdf102a3db22c79"
+      },
+      "lineage": {
+        "path": "tools/current_runtime/main3908_f64_mse_mean_admission_v1/lineage_imports.py",
+        "blob_sha": "cefd1251f635f13b0c5ed42c6e0bc4d25efe3025",
+        "bytes": 93157,
+        "sha256": "b497261e3ad4392bf03a420669ac4e2eb9243c94acbd4d6cb423cba53e33a432"
+      },
+      "historical_source_contract": {
+        "path": "tools/current_runtime/main3908_unified_f64_mse_mean_v1/contract.json",
+        "blob_sha": "ccc1a605b768336853651bc287f505ac604f09eb",
+        "bytes": 84896,
+        "sha256": "1c36dfb2f83b6de4e3fbca8f444de57a7f2d06bd8b93df1a110ab8952b1708a3"
+      },
+      "historical_lineage": {
+        "blob_sha": "98e20f41f26f64111ccc5764275931d3e379b2a1",
+        "bytes": 87227,
+        "path": "tools/current_runtime/main3908_f64_mse_mean_admission_v1/lineage.py",
+        "sha256": "0bdc3ac7b47578053f2b28c4b13ff37da62ead7296db2b3885f3470fb1a6105a"
+      },
+      "historical_source_checker": {
+        "path": "tools/current_runtime/main3908_unified_f64_mse_mean_v1/check_source.py",
+        "blob_sha": "5be9340167d9b805a03b58a44b075647b4b19151",
+        "bytes": 35983,
+        "sha256": "ba671e3b3715cb54bb36fc5fe2acf63f433ed52f241a4ef05282d4dd9845b718"
+      },
+      "reporting_inputs": {
+        "path": "tools/current_runtime/main3908_unified_f64_mse_mean_v1/reporting-inputs.json",
+        "blob_sha": "d73d1341773953f45e55c874a9e833ba459b1a5c",
+        "bytes": 324853,
+        "sha256": "6b77ef8f3f655f475392da147b93584cedd8dfd837af169868d9fb0559582dae"
+      },
+      "reporting_controls": {
+        "path": "tests/main3908_unified_mse_reporting_v1/controls.py",
+        "blob_sha": "ea44254b3c3192f69ddb1117f2b14db985249444",
+        "bytes": 9300,
+        "sha256": "073349790da26c5c5f678018d991435113a98feff02ccb007ff029adb62c7643"
+      },
+      "workflow_generator": {
+        "path": "tools/public_tensor_training_f64_mse_main3908_v1/activation/workflow.js",
+        "blob_sha": "6b6ce64277b92211ef6a58f8604346f3d9d2f129",
+        "bytes": 6287,
+        "sha256": "608b911c0927b03e2c8173038b07c8a6199cb7754133c1236149725880529786"
+      },
+      "common": {
+        "path": "tools/public_tensor_training_f64_mse_main3908_v1/activation/common.py",
+        "blob_sha": "76f90b14c1845e1db0c53fde0c633600c7847f0a",
+        "bytes": 28705,
+        "sha256": "18b127ab3a2a17b8577886de5e7b3469241cc896b2426f1711efedd0eb90f06d"
+      },
+      "reports": {
+        "path": "tools/public_tensor_training_f64_mse_main3908_v1/activation/reports.py",
+        "blob_sha": "4e0276abd5607ea788ad7070007180dd6229010d",
+        "bytes": 25375,
+        "sha256": "932582b9891f15e4a88e3ece1d6a404947c771fe72a0c0d8e4d83909c5e9055a"
+      },
+      "activate": {
+        "path": "tools/public_tensor_training_f64_mse_main3908_v1/activation/activate.py",
+        "blob_sha": "72e5b04fb2a339ab0ed3e06babab90d94deff38d",
+        "bytes": 21953,
+        "sha256": "b15ce01961a14aa789ea6c3e0c479310a5c732af46e0c631011beb7a3fcfc64d"
+      },
+      "controls": {
+        "path": "tools/public_tensor_training_f64_mse_main3908_v1/activation/controls.py",
+        "blob_sha": "73353a47b30590d489d1b5d04df06d9c270c0d10",
+        "bytes": 39679,
+        "sha256": "f3c3aa56eadab3a8067d9a9320bedd8fa61b589df2793d9a310bb090c373d7af"
+      }
+    },
+    "historical_failure": {
+      "path": "continuation/f64_mse_mean_v1/public-final-peer-v1/complete-activation-pair-triple-counterexample.json",
+      "blob_sha": "7f23ba9939d777fbed0b50d8355d7a543eadd110",
+      "bytes": 20185,
+      "sha256": "83f871b180fe2dc2fa82e80d3f680bb9ff610c99d28dfc4456ba5d0007180b7a"
+    }
+  },
+  "complete_original_error": {
+    "name": "Error",
+    "message": "MSE public reporting peer: complete ordered unique paths current_source_report",
+    "complete_stack": "Error: MSE public reporting peer: complete ordered unique paths current_source_report\n    at need (eval at <anonymous> (exec_main.mjs:11:10), <anonymous>:6:112)\n    at reviewMse3991ReportingInterfaces (eval at <anonymous> (exec_main.mjs:11:10), <anonymous>:60:3)\n    at async exec_main.mjs:13:15"
+  },
+  "complete_declared_input_order_analysis": {
+    "current_source_report": {
+      "count": 273,
+      "unique": 273,
+      "order_inversions": [
+        {
+          "prior_index": 4,
+          "prior": "tools/current_runtime/main3908_f64_mse_mean_component_v1/combined_candidate.hepta",
+          "next_index": 5,
+          "next": "tools/current_runtime/main3908_f64_mse_mean_component_v1/combined-function-component.json"
+        },
+        {
+          "prior_index": 74,
+          "prior": "tools/current_runtime/main3908_unified_f64_cumsum_v1/check_source_imports.py",
+          "next_index": 75,
+          "next": "tools/current_runtime/main3908_unified_f64_cumsum_v1/check_source.py"
+        },
+        {
+          "prior_index": 174,
+          "prior": "tools/current_runtime/main3908_unified_f64_headroom_v1/check_source_imports.py",
+          "next_index": 175,
+          "next": "tools/current_runtime/main3908_unified_f64_headroom_v1/check_source.py"
+        },
+        {
+          "prior_index": 263,
+          "prior": "tools/current_runtime/main3908_unified_f64_mse_mean_v1/contract_imports.json",
+          "next_index": 264,
+          "next": "tools/current_runtime/main3908_unified_f64_mse_mean_v1/contract.json"
+        }
+      ]
+    },
+    "parent3963_source_report": {
+      "count": 248,
+      "unique": 248,
+      "order_inversions": []
+    },
+    "parent3960_source_report": {
+      "count": 164,
+      "unique": 164,
+      "order_inversions": []
+    },
+    "consumer_source_report": {
+      "count": 24,
+      "unique": 24,
+      "order_inversions": [
+        {
+          "prior_index": 3,
+          "prior": "tools/current_runtime/main3908_unified_f64_cumsum_v1/check_source_imports.py",
+          "next_index": 4,
+          "next": "tools/current_runtime/main3908_unified_f64_cumsum_v1/check_source.py"
+        },
+        {
+          "prior_index": 22,
+          "prior": "tools/current_runtime/main3908_unified_f64_mse_mean_v1/contract_imports.json",
+          "next_index": 23,
+          "next": "tools/current_runtime/main3908_unified_f64_mse_mean_v1/contract.json"
+        }
+      ]
+    }
+  },
+  "complete_corrected_reviewer": "\"use strict\";\nasync function reviewMse3991ReportingInterfaces(input,read,U){\n const checks=[],reads=[],raws={},parsed={};\n const need=(v,label,detail)=>{checks.push({label,passed:!!v,...(detail===undefined?{}:{detail})});if(!v)throw Error(\"MSE public reporting peer: \"+label);};\n const order=v=>Array.isArray(v)?v.map(order):v&&typeof v===\"object\"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,order(v[k])])):v;\n const equal=(a,b)=>JSON.stringify(order(a))===JSON.stringify(order(b));\n async function take(role,pin){const raw=await read(pin,role);const id=U.identity(raw);need([\"blob_sha\",\"bytes\",\"sha256\"].every(k=>id[k]===pin[k]),\"complete source identity \"+role);reads.push({role,pin});raws[role]=raw;return raw;}\n function functions(s){const out={};const starts=[...s.matchAll(/^def (\\w+)\\(/gm)];for(const m of starts){const h=/\\):\\n/.exec(s.slice(m.index));if(!h)throw Error(\"complete fixed Python function header \"+m[1]);const bodyStart=m.index+h.index+h[0].length;const tail=s.slice(bodyStart),next=/^[^\\s#][^\\n]*/m.exec(tail),end=next?bodyStart+next.index:s.length;out[m[1]]=s.slice(m.index,end).trimEnd()+\"\\n\";}return out;}\n for(const [role,pin] of Object.entries(input.inputs))await take(role,pin);\n const fix=JSON.parse(raws.pair_fix),map=JSON.parse(raws.reporting_map),C=JSON.parse(raws.source_contract),oldC=JSON.parse(raws.historical_source_contract),N=JSON.parse(raws.native_contract),D=JSON.parse(raws.reporting_inputs);\n need(fix.complete_rows.length===4,\"four pair-fix source bodies\");\n const actualRoles={common:\"common\",reports:\"reports\",activate:\"activate\",controls:\"controls\"};\n const literalRows=[];\n for(const row of fix.complete_rows){\n  const actual=raws[actualRoles[row.role]];\n  need(actual===row.after.complete_utf8,\"entire actual corrected \"+row.role);\n  need([\"blob_sha\",\"bytes\",\"sha256\"].every(k=>U.identity(row.before.complete_utf8)[k]===row.before[k]),\"entire historical \"+row.role);\n  let v=row.before.complete_utf8;\n  for(const e of row.complete_edits){need(v.slice(e.offset,e.offset+e.before.length)===e.before,\"full forward coordinate \"+row.role+\"/\"+e.ordinal);v=v.slice(0,e.offset)+e.after+v.slice(e.offset+e.before.length);}\n  need(v===actual,\"whole corrected forward \"+row.role);\n  for(const e of row.complete_edits.slice().reverse()){need(v.slice(e.offset,e.offset+e.after.length)===e.after,\"full inverse coordinate \"+row.role+\"/\"+e.ordinal);v=v.slice(0,e.offset)+e.before+v.slice(e.offset+e.after.length);}\n  need(v===row.before.complete_utf8,\"whole original inverse \"+row.role);literalRows.push({role:row.role,edits:row.complete_edits.length,before:U.identity(v),after:U.identity(actual)});\n }\n need(literalRows.reduce((n,r)=>n+r.edits,0)===5,\"only five declared pair-fix edits\");\n const match=/^SOURCE = (\\{[^\\n]+\\})$/m.exec(raws.common);need(!!match,\"complete common SOURCE literal\");\n const source=JSON.parse(match[1]),oldCommon=fix.complete_rows.find(r=>r.role===\"common\").before.complete_utf8,oldSource=JSON.parse(/^SOURCE = (\\{[^\\n]+\\})$/m.exec(oldCommon)[1]);\n need(equal(Object.keys(source).sort(),[\"bytes\",\"sha256\"]),\"corrected SOURCE is exactly the producer pair\");\n need(equal(source,C.source)&&equal(source,N.candidate_source),\"actual source/native pairs match the common\");\n need(equal(C.complete_source_identity,map.source)&&equal(source,{bytes:map.source.bytes,sha256:map.source.sha256}),\"complete logical identity remains separately bound\");\n const models=[{name:\"old-common-versus-actual-producer\",got:equal(oldSource,C.source),expected:false},{name:\"old-common-versus-pair-of-runtime\",got:equal(oldSource,{bytes:source.bytes,sha256:source.sha256}),expected:false},{name:\"corrected-common-versus-runtime-pair\",got:equal(source,{bytes:source.bytes,sha256:source.sha256}),expected:true}];\n for(const m of models)need(m.got===m.expected,\"explicit NON_NATIVE schema model \"+m.name);\n const commonPin=U.identity(raws.common);\n for(const role of [\"reports\",\"activate\",\"controls\"])need(raws[role].includes(commonPin.sha256),\"new common whole SHA bound in \"+role);\n const SF=functions(raws.source_checker),LF=functions(raws.lineage),OL=functions(raws.historical_lineage),OS=functions(raws.historical_source_checker);\n const stableL=Object.keys(OL).filter(n=>LF[n]===OL[n]);\n need(Object.keys(OL).length===26&&Object.keys(LF).length===27&&stableL.length===24,\"24 original lineage bodies remain equal excluding separating blank lines\");\n need(equal(Object.keys(LF).filter(n=>LF[n]!==OL[n]),[\"load_reporting_parent\",\"execute_parent\",\"validate_three_layer_source_report\"]),\"only loader and two reporting body successors\");\n for(const key of [\"load_parent\",\"complete_inverse\",\"compare_complete_source_reports\",\"compare_fields\",\"compare_input_maps\"])need(typeof LF[key]===\"string\"&&LF[key]===OL[key],\"original complete ancestry/math body \"+key);\n const restored=JSON.parse(raws.source_contract),correction=restored.reporting_successor;\n delete restored.reporting_successor;restored.lineage=correction.historical_lineage;\n need(JSON.stringify(order(restored),null,2)+\"\\n\"===raws.historical_source_contract,\"entire actual current SOURCE contract inverse to CCC1\");\n need(equal(correction.historical_source_checker,input.inputs.historical_source_checker)&&equal(correction.historical_lineage,input.inputs.historical_lineage),\"explicit historical SOURCE pins retained\");\n need(SF.validate_contract.includes('identity(encode(C)) == CONTRACT'),\"whole contract identity precedes all reporting declarations\");\n need(SF.report_dependencies.includes('encode(restored) == historical_raw')&&SF.report_dependencies.includes('reporting = L.load_reporting_parent(bind, relative, parent)')&&SF.report_dependencies.includes('return L, reporting, parent'),\"actual report dependency loader proves inverse and selects reporting successor\");\n need(LF.load_reporting_parent.includes('len(proof[\"edits\"]) == 7')&&LF.load_reporting_parent.includes('current == reporting_raw')&&LF.load_reporting_parent.includes('current == historical_raw'),\"complete seven-edit forward and inverse before import\");\n need(LF.load_reporting_parent.includes('module.validate_contract(parent)')&&LF.load_reporting_parent.includes('module.REPORTING_PARENT_PROOF == REPORTING_PARENT_PROOF[\"parent_reporting_successor\"]'),\"full own3963 and nested3960 contract/proof retained\");\n const exec=LF.execute_parent;\n need(exec.indexOf(\"validate_inverse_proof(\")<exec.indexOf(\"original = load_reporting_parent(\")&&exec.indexOf(\"attempt.update(status=\\\"ENTERED_ONCE\\\"\")<exec.indexOf(\"returned = original.run(directory)\"),\"new execution identity recorded after inverse and before exactly one parent run call\");\n need(exec.match(/original\\.run\\(directory\\)/g)?.length===1&&exec.includes('need(returned is None and canonical'),\"actual parent None return and complete finally report interface\");\n need(exec.includes('attempt[\"complete_report\"] = report')&&exec.indexOf('attempt[\"complete_report\"] = report')<exec.indexOf('need(returned is None and canonical'),\"complete report is captured before comparison\");\n need(exec.includes('complete_original_failure_report_utf8')&&exec.includes('report_capture_secondary')&&exec.includes('complete_traceback=traceback.format_exc()'),\"complete original parent failure and secondary capture preserved\");\n need(exec.includes('original_two_layer_checker_executed=False')&&exec.includes('explicit_reporting_successor_executed=True')&&exec.includes('original_checker_bytes_unchanged=True'),\"no relabeling historical producer execution\");\n need(exec.includes('for name, row in report[\"complete_inputs\"].items():')&&exec.includes('{k:getattr(info,k) for k in FIELDS} == row[\"physical\"]'),\"all actual parent inputs propagate with original seven-field custody\");\n need(SF.run.indexOf(\"report_dependencies(C,bind)\")<SF.run.indexOf(\"before = dict(facts)\")&&SF.run.includes('need(facts == before, \"report validation introduces no unchecked source input\")'),\"all new report dependencies bound before final input snapshot\");\n need(SF.compare_complete_source_reports===OS.compare_complete_source_reports,\"complete SOURCE comparison body unchanged\");\n for(const [role,count] of [[\"current_source_report\",273],[\"parent3963_source_report\",248],[\"parent3960_source_report\",164],[\"consumer_source_report\",24]]){\n  const item=D[role];need(item.count===count&&item.files.length===count,\"complete exact declared count \"+role);\n  need(new Set(item.files.map(p=>p.path)).size===count,\"complete unique declared paths \"+role);\n  need(item.files.reduce((n,p)=>n+p.bytes,0)===item.bytes,\"complete byte census \"+role);\n }\n const current=new Map(D.current_source_report.files.map(p=>[p.path,p]));\n for(const role of [\"parent3963_source_report\",\"parent3960_source_report\"])need(D[role].files.every(p=>equal(current.get(p.path),p)),\"complete parent subset and identities \"+role);\n need(D.preparation.repository.count===87&&D.preparation.repository.files.length===87&&D.preparation.generated_input_count===66&&D.preparation.complete_output_count===74,\"87 repository66 generated inputs74 native output files\");\n need(D.automatic_source_collection.count===75&&D.automatic_source_collection.files[0].path===\"consumer/consumer-source-report.json\",\"Aux collection role is the consumer; public artifact substitution is explicit\");\n const RF=functions(raws.reports),AF=functions(raws.activate);\n need(RF.hia_report.includes('checker.validate_complete_source_report(value, source, C.source_file)')&&RF.hia_report.includes('previous.hia_report(checker.encode(parent), previous_spec, sets[\"parent3963_source_report\"])'),\"new whole report plus strict original3963 delegated validator\");\n need(RF.hia_report.includes('sets[\"parent3960_source_report\"]')&&RF.hia_report.includes('rows[name]'),\"3960 full input propagation remains checked\");\n need(RF.prepared_expected.includes('C.pair(outputs[\"runtime.hepta\"]) == C.SOURCE')&&RF.prepared_expected.includes('repository == expected')&&RF.prepared_expected.includes('== 66'),\"prepared source pairs and exact dynamic repository/generated declarations\");\n need(RF.preparation_report.includes('ancestor_raw == checker.encode(ancestor[\"complete_report\"])')&&RF.preparation_report.includes('prior3960_raw == checker.encode(prior3960[\"complete_report\"])'),\"two entire physical ancestor report files equal nested complete reports\");\n need(RF.admit_reports.includes(\"P.check(args)\")&&!RF.admit_reports.includes(\"P.run(args)\"),\"actual public SOURCE check entry selected\");\n need(AF.exact_artifact_population.includes('\"public/source.json\"')&&AF.exact_artifact_population.includes(\"== 75\")&&!AF.exact_artifact_population.includes('\"consumer/consumer-source-report.json\"'),\"public75 artifact role differs explicitly from Aux consumer75\");\n need(AF.admit.includes(\"R.admit_reports(\")&&AF.consume.includes(\"R.hia_report(prior\")&&AF.consume.includes(\"R.preparation_report(\")&&AF.consume.includes(\"R.compare_public(\"),\"admit and consume reapply complete report chain\");\n need(AF.consume.includes(\"B.source_admission(active, source_directory, inputs)\")&&AF.consume.indexOf(\"B.source_admission(\")<AF.consume.indexOf(\"os.replace(temporary, target)\"),\"unchanged native source admission before three-field activation\");\n need(AF.consume.includes(\"C.source_file(installed_template) == template_raw\")&&AF.consume.includes(\"ENTIRE_THREE_FIELD_ACTIVATION_INVERSE\"),\"immutable package template and full activation inverse retained\");\n need(raws.reporting_controls.includes(\"L, reporting, parent = S.report_dependencies(C,bind)\")&&raws.reporting_controls.includes('need(len(rows) == 17')&&raws.reporting_controls.includes(\"ast.walk(source_run)\"),\"future17 controls call actual dependency loader and actual run AST\");\n need(raws.workflow_generator.includes(\"current.length===44\")&&raws.workflow_generator.includes(\"original_dtype_steps_whole_unchanged:32\")&&raws.workflow_generator.includes(\"body.length<=21000\")&&raws.workflow_generator.includes(\"quoteLines.length===3\"),\"workflow generator retains 32 dtype gates and44-step total, run scalar and quote limits\");\n return {schema:\"heptatorch.mse3991.finite-reporting-and-automatic-program-peer.v1\",status:\"PASS_FINITE_SOURCE_INTERFACES_FINAL_PUBLIC_METADATA_PENDING\",complete_inputs:reads,complete_checks:checks,checks:checks.length,complete_pair_fix_inverse:literalRows,explicit_NON_NATIVE_schema_models:models,whole_lineage_unchanged_functions:stableL,complete_contract_inverse_identity:U.identity(raws.historical_source_contract),actual_declared_counts:map.complete_declared_bind_counts,public_descriptor_requires_explicit_path_sorting:Object.keys(D).filter(k=>D[k]&&Array.isArray(D[k].files)&&D[k].files[0]?.blob_sha).filter(k=>D[k].files.map(p=>p.path).join(\"\\n\")!==D[k].files.map(p=>p.path).sort().join(\"\\n\")),artifact_scope:{native_outputs:74,Aux_collection:{consumer:1,total:75},public_activation_collection:{public:1,total:75},requires_exact_final_public_descriptor:true},pending:[\"final public contract and exact independent126 image binding\",\"final activation contract and generated workflow pin closure\",\"actual CPython SOURCE controls and native/Torch execution\"],historical_failure_preserved:input.historical_failure,actual_Python_SOURCE_executed:false,actual_CPython:false,actual_native:false,actual_Torch:false,actual_HIA:false,original_log_reads:0,refs_written:false};\n}\n",
+  "correction": "The Aux exact-set descriptor is not the final public descriptor. Validate all unique pins and totals here, record actual ordering, and require a separately sorted final public adapter. The actual R.declared_input_sets sorted-path predicate is unchanged.",
+  "actual_Python": false,
+  "actual_native": false,
+  "refs_written": false
+}

@@ -1,16 +1,24 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
+## Execute the final3991 public installation and native workflow
+
+The complete public contract, installed source specification, immutable native template, independent126 image binding, automatic receipt/activation programs and full workflow are now supplied together. Root exactly reproduced the five complete generation returns with246 complete callbacks over204 distinct bodies, including46 new remote reads. The final peer checked179 finite SOURCE predicates and18 actual CLI declarations. The original public135/270/12, independent126/252/10, fixed21 reference, native15/30 MSE and shared1/two comparisons remain the required populations.
+
+Execute the new three-step SOURCE job, five-step complete receipt job, five-step strict admission job and44-step native job at this exact pushed commit. The native job must consume the same-run SOURCE qualification before building both fresh images, installing one common package and running the retained numerical gates. Keep the32 original dtype steps and all compiler, stack, Owner and process bounds. The existing five-step Python SOURCE workflow now uses the final126 contract in both digest locations; its compilation, Saved23 functions and report-upload body remain unchanged.
+
+Actual run50848719234 at3711905 already passed17 reporting controls,31 consumer checks, the complete3991 SOURCE command and upload. Actual repaired3963 run50844479588 passed39 controls and SOURCE, exported all74 complete files and passed131 activation controls plus strict same-run SOURCE admission. Its source-only qualification087aaf0249398de2cad942db4a264158f8d7d962 retains image=null and all native/Module/Optimizer qualification flags false; the native job was queued at observation. Preserve these exact outcomes while collecting the new public pipeline's actual results.
+
 ## Execute the explicit3991 reporting successor
 
 The frozen3991 reporting increment has nine production paths: seven additions and two successors. Root verified all complete bodies and24 edits across five whole forward/inverse derivations. Preserve the historical source contract, both3991/3963 checkers, original lineage and3960 checker. The explicit entry verifies the historical descriptor and complete parent inverse before executing the corrected parent; its complete report records the actual executed checker. The14 native program bodies and original three SOURCE workflow steps remain unchanged.
 
-Execute the17 new CPython controls and complete3991 SOURCE through the pushed workflow. Preserve the complete273/248/164/24 input sets and all four final SOURCE reports. Join this exact reporting source/native descriptor to the final installed public specification,126 metadata binding and automatic receipt/activation/native workflow. Neither static admission nor earlier SOURCE success transfers native qualification to the new identities.
+The17 CPython controls and complete3991 SOURCE passed in actual run50848719234. Preserve the complete273/248/164/24 input sets and all four final SOURCE reports. The exact reporting source/native descriptor now joins the final installed public specification,126 metadata binding and automatic receipt/activation/native workflow. Neither static admission nor earlier SOURCE success transfers native qualification to the new identities.
 
 ## Execute the two-layer census repair through native activation
 
 The corrected explicit reporting entries now publish integer imports totals5639 and5629 for the original3963 and3960 complete64-unit reports. Preserve both historical checkers, the original failed reports and both unchanged strict activation readers. Root regenerated198 SOURCE checks and all24 whole outputs;22 paths change and two ledger parts retain their bytes. All Runtime methods, HIA bodies, numerical populations and execution limits remain unchanged.
 
-Actual run50844479588 atbcded0f passed all39 extracted-statement/predicate controls and the corrected complete SOURCE job. The entire official106,719-byte log is retained. Continue its original report export, strict activation and native execution. The new controls select the actual public `check(args)` entry. The independent126 command now has its required closing quote; existing3/43/5/5 steps and eight-file transport repair remain. Keep actual execution outcomes separate from the198 source-generation checks. The3991 reporting successor is now implemented and admitted as SOURCE; execute its new17 controls and complete reports.
+Actual run50844479588 atbcded0f passed all39 extracted-statement/predicate controls and the corrected complete SOURCE job. The entire official106,719-byte log is retained. Its original report export and strict activation subsequently passed; continue the native job. The new controls select the actual public `check(args)` entry. The independent126 command now has its required closing quote; existing3/43/5/5 steps and eight-file transport repair remain. Keep actual execution outcomes separate from the198 source-generation checks. The3991 reporting successor is now implemented and admitted as SOURCE; execute its new17 controls and complete reports.
 
 ## Execute the MSE worker and Saved-refusal successor
 

@@ -1,0 +1,120 @@
+{
+  "schema": "heptatorch.public3991.activation-source-shape-counterexample.v1",
+  "status": "CONFIRMED_SOURCE_BLOCKER_PAIR_VERSUS_TRIPLE",
+  "classification": "NON_NATIVE_EXACT_SOURCE_FIELD_SHAPE_MODEL",
+  "source_pins": {
+    "common": {
+      "path": "tools/public_tensor_training_f64_mse_main3908_v1/activation/common.py",
+      "blob_sha": "4c99cb25085caf99415588fbbb147300b955ffac",
+      "bytes": 28759,
+      "sha256": "9c9954ffdf41a3bb9235d873757aab928778d264c523e9e82ffbad9b3b9b7308"
+    },
+    "reports": {
+      "path": "tools/public_tensor_training_f64_mse_main3908_v1/activation/reports.py",
+      "blob_sha": "a7b181ab7e500f4b47e783e5fe66616f7a5215ba",
+      "bytes": 25375,
+      "sha256": "5855fde949f0278e10bf871d90d28cf2c5a86ad58514ff6764374b135783a0ce"
+    },
+    "current_source_contract": {
+      "path": "tools/current_runtime/main3908_unified_f64_mse_mean_v1/contract.json",
+      "blob_sha": "ccc1a605b768336853651bc287f505ac604f09eb",
+      "bytes": 84896,
+      "sha256": "1c36dfb2f83b6de4e3fbca8f444de57a7f2d06bd8b93df1a110ab8952b1708a3"
+    },
+    "current_native_contract": {
+      "path": "tools/current_runtime/main3908_unified_f64_mse_mean_native_v1/contract.json",
+      "blob_sha": "54b7a8a9014ee24a7533f31df9f1dd4ccbdffa7a",
+      "bytes": 24775,
+      "sha256": "9e0d6495eaad3a1b684942825c2390a74ed7a41bc8c7851fd80bf34a4f84857c"
+    }
+  },
+  "complete_declarations": {
+    "activation": "SOURCE = {\"blob_sha\":\"259af13d518f504a7855e5f636985cde2c797f29\",\"bytes\":13219091,\"sha256\":\"af33a965d94e5757474dcc3d7c523d9b8066f699be9efd10f6551329c08f6e54\"}",
+    "source": {
+      "bytes": 13219091,
+      "sha256": "af33a965d94e5757474dcc3d7c523d9b8066f699be9efd10f6551329c08f6e54"
+    }
+  },
+  "complete_actual_functions": {
+    "pair": "def pair(pin):\n    return {\"bytes\": pin[\"bytes\"], \"sha256\": pin[\"sha256\"]}\n\n\n",
+    "prepared_expected": "def prepared_expected(spec, template, source, snap):\n    repository, outputs = {}, {}\n    native_base = spec[\"dependencies\"][\"native_template\"][\"path\"].rsplit(\"/\", 1)[0]\n    for row in (spec[\"dependencies\"][\"native_template\"], spec[\"dependencies\"][\"source_contract\"],\n                spec[\"dependencies\"][\"hia_checker\"], source[\"manifest\"],\n                source[\"complete_plan_manifest\"], source[\"aggregate_reconstruction\"],\n                source[\"source_interface\"], source[\"lineage\"],\n                source[\"immediate_parent_checker\"], source[\"immediate_parent_contract\"],\n                dict(path=native_base + \"/portable.py\", **template[\"local_inputs\"][\"portable.py\"]),\n                template[\"dependencies\"][\"probe_composer\"],\n                dict(path=native_base + \"/probe.hepta\", **template[\"probe\"])):\n        add(repository, row, \"PREPARATION\")\n    for row in spec[\"reporting_chain\"][\"additional_preparation_repository_inputs\"]:\n        add(repository, row, \"EXPLICIT_REPAIRED_REPORTING_PREPARATION\")\n    plan_index = C.decode(C.source_file(source[\"complete_plan_manifest\"]))\n    plan_parts = plan_index[\"complete_ordered_parts\"]\n    C.need(plan_index[\"schema\"] == \"heptatorch.Root72.complete-evidence-parts.v1\"\n           and plan_index[\"whole\"] == source[\"complete_plan_identity\"]\n           and plan_index[\"logical_aggregate_GET_permitted\"] is False\n           and len(plan_parts) == 7\n           and [row[\"ordinal\"] for row in plan_parts] == list(range(7)),\n           \"ALL_SEVEN_EXACT_PLAN_PIECES_WITHOUT_LOGICAL_READ\")\n    offset = 0\n    for row in plan_parts:\n        C.need(row[\"start\"] == offset and 0 < row[\"bytes\"] <= 675000\n               and row[\"end_exclusive\"] == offset + row[\"bytes\"],\n               \"WHOLE_CONTIGUOUS_PLAN_PIECE\")\n        add(repository, row, \"PREPARATION\")\n        offset += row[\"bytes\"]\n    C.need(offset == source[\"complete_plan_identity\"][\"bytes\"], \"COMPLETE_PLAN_EOF\")\n    for row in source[\"complete_units\"]:\n        add(repository, row, \"PREPARATION\")\n    expected = {}\n    declaration = spec[\"complete_preparation_repository_inputs\"]\n    C.need(type(declaration) is list\n           and [row[\"path\"] for row in declaration] == sorted({row[\"path\"] for row in declaration}),\n           \"WHOLE_ORDERED_PREPARATION_SOURCE_DESCRIPTOR\")\n    for row in declaration:\n        add(expected, row, \"EXACT_DECLARED_PREPARATION\")\n    C.need(type(spec[\"complete_preparation_input_counts\"][\"repository\"]) is int\n           and len(repository) == spec[\"complete_preparation_input_counts\"][\"repository\"]\n           and repository == expected, \"EXACT_CURRENT_PREPARATION_REPOSITORY_INPUTS\")\n    manifest = C.decode(C.source_file(source[\"manifest\"]))\n    outputs[\"source-check/source-report.json\"] = C.identity(snap[\"data\"][\"native/source-check/source-report.json\"])\n    outputs[\"runtime.hepta\"] = C.identity(snap[\"data\"][\"native/runtime.hepta\"])\n    materialized_manifest = C.identity(snap[\"data\"][\"native/manifest.json\"])\n    C.need(C.pair(outputs[\"runtime.hepta\"]) == C.SOURCE\n         and materialized_manifest == C.pin(source[\"manifest\"], C.E.MAX_FILE_BYTES)\n         and len(manifest[\"units\"]) == len(source[\"complete_units\"]) == 64,\n         \"WHOLE_MATERIALIZED_SOURCE_AND_MANIFEST\")\n    for entry, fixed in zip(manifest[\"units\"], source[\"complete_units\"]):\n        C.need(entry[\"name\"] == fixed[\"name\"] and entry[\"sha256\"] == fixed[\"sha256\"],\n               \"ORIGINAL_MANIFEST_AND_SOURCE_MODULE_ASSOCIATION\")\n        name = entry[\"path\"]\n        C.E.canonical_relative(name)\n        C.need(name not in outputs, \"UNIQUE_MATERIALIZED_UNIT_PATH\")\n        actual = C.identity(snap[\"data\"][\"native/\" + name])\n        C.need(actual == C.pin(fixed, C.E.MAX_FILE_BYTES), \"WHOLE64_MATERIALIZED_UNIT_BYTES\")\n        outputs[name] = actual\n    C.need(len(outputs) == spec[\"complete_preparation_input_counts\"][\"generated\"] == 66,\n           \"EXACT_CURRENT_PREPARATION_DYNAMIC_INPUTS\")\n    return repository, outputs\n\n",
+    "hia_report": "def hia_report(raw, spec, expected):\n    value = C.decode(raw)\n    C.need(value.get(\"schema\") == \"heptatorch.f64-mse.actual-python-source.v1\"\n         and value.get(\"status\") == \"PASS_COMPLETE_F64_MSE_SOURCE_ONLY\"\n         and value.get(\"source\") == C.SOURCE and value.get(\"actual_CPython_SOURCE\") is True\n         and value.get(\"actual_compiler\") is False and value.get(\"actual_linker\") is False\n         and value.get(\"actual_native\") is False and value.get(\"actual_Torch\") is False\n         and value.get(\"actual_qualification_inherited\") is False and value.get(\"native_image\") is None\n         and value.get(\"actual_native_qualification\") == \"HOLD\" and \"complete_failure\" not in value,\n         \"ENTIRE_NEW_HIA_SOURCE_SUCCESS_WITH_NO_NATIVE_QUALIFICATION\")\n    rows = value[\"complete_inputs\"]\n    C.need(type(rows) is dict and set(rows) == set(expected)\n         and C.equal(rows, value[\"complete_inputs_after\"]), \"ENTIRE_HIA_INPUT_POPULATION_UNCHANGED\")\n    for name, fixed in expected.items():\n        fact(rows[name], fixed)\n    C.need(type(value[\"all_calls\"]) is int and value[\"all_calls\"] == 44969\n         and type(value[\"external_calls\"]) is int and value[\"external_calls\"] == 32313\n         and type(value[\"native_definitions\"]) is int and value[\"native_definitions\"] == 4019\n         and type(value[\"imports\"]) is int and value[\"imports\"] >= 0\n         and value[\"original_functions_bound\"] == 35\n         and value[\"whole_original_Owner_bound\"] is True, \"EXACT_HIA_COUNTS_AND_ORIGINAL_OWNER\")\n    source = C.decode(C.source_file(spec[\"dependencies\"][\"source_contract\"]))\n    metrics = value[\"complete_unit_metrics\"]\n    C.need(type(metrics) is list and len(metrics) == 64\n         and [row[\"name\"] for row in metrics] == [row[\"name\"] for row in source[\"complete_units\"]],\n         \"COMPLETE_ORDERED_UNIT_METRICS\")\n    for row, fixed in zip(metrics, source[\"complete_units\"]):\n        C.need(C.equal(row[\"source\"], C.pair(fixed)) and all(type(row[key]) is int and row[key] >= 0\n            for key in (\"functions\", \"blocks\", \"instructions\", \"all_calls\", \"external_calls\", \"imports\")),\n            \"COMPLETE_UNIT_METRICS_CONTENT_AND_TYPES\")\n    C.need(sum(row[\"all_calls\"] for row in metrics) == 44969\n         and sum(row[\"external_calls\"] for row in metrics) == 32313\n         and sum(row[\"functions\"] for row in metrics) == 4019\n         and sum(row[\"imports\"] for row in metrics) == value[\"imports\"],\n         \"ALL64_REPORTED_CENSUS_ASSOCIATIONS\")\n    C.need(C.equal(value[\"original_builder\"], source[\"original_builder\"]),\n           \"ENTIRE_UNCHANGED_ORIGINAL_BUILDER_PIN\")\n    C.need(C.equal(value[\"new_packing_strategy\"], source[\"packing_strategy\"])\n         and len(value[\"complete_new_unit_inverses\"]) == 64\n         and all(row[\"whole_inverse\"] is True for row in value[\"complete_new_unit_inverses\"])\n         and sum(row[\"original\"] == row[\"current\"] for row in value[\"complete_new_unit_inverses\"]) == 60\n         and len(value[\"complete_ordered_provider_ABIs\"]) == 4002\n         and len(value[\"complete_structure_and_SSA\"]) == 4019\n         and len(value[\"complete_typed_calls\"]) == 4019\n         and sum(row[\"calls\"] for row in value[\"complete_typed_calls\"]) == 44969\n         and len(value[\"complete_original_DFS\"]) == 3991\n         and len(set(value[\"complete_original_DFS\"])) == 3991,\n         \"COMPLETE_NEW_PACKING_INVERSES_ABI_SSA_TYPED_CALLS_AND_DFS\")\n    controls = [\"old-source\",\"old-population\",\"native-enabled\",\"old-image\",\n                \"relaxed-call-limit\",\"missing-unit\",\"duplicate-unit\",\"changed-reconstruction\"]\n    C.need(value[\"complete_contract_controls\"] == [\n        dict(name=name,rejected=True,classification=\"SOURCE_DESCRIPTOR_CONTROL\") for name in controls],\n        \"ALL_EIGHT_CURRENT_HIA_CONTRACT_CONTROLS\")\n    checker = C.module(spec[\"dependencies\"][\"hia_checker\"], \"mse3991_complete_report_predicates\")\n    checker.validate_complete_source_report(value, source, C.source_file)\n    declared = C.decode(C.source_file(spec[\"dependencies\"][\"complete_SOURCE_input_sets\"]))\n    sets = declared_input_sets(declared, spec[\"complete_SOURCE_input_counts\"])\n    C.need(expected == sets[\"current_source_report\"], \"ONE_EXACT_CURRENT_REPORT_INPUT_SET\")\n    parent = value[\"complete_parent3963_source\"][\"complete_report\"]\n    previous_spec = C.decode(C.source_file(spec[\"dependencies\"][\"original3963_activation_contract\"]))\n    previous = C.module(spec[\"dependencies\"][\"original3963_reports\"],\n                        \"mse3991_unchanged_strict3963_report_predicates\")\n    C.need(previous_spec[\"dependencies\"][\"source_contract\"] == source[\"immediate_parent_contract\"]\n           and previous_spec[\"dependencies\"][\"hia_checker\"]\n               == spec[\"reporting_chain\"][\"executed_parent3963_checker\"],\n           \"EXPLICIT_REPAIRED_PARENT_EXECUTION_AND_IMMUTABLE_PARENT_CONTRACT\")\n    previous.hia_report(checker.encode(parent), previous_spec, sets[\"parent3963_source_report\"])\n    C.need(all(C.equal(parent[\"complete_inputs\"][name], rows[name])\n               for name in sets[\"parent3963_source_report\"]),\n           \"COMPLETE_PARENT_BYTES_AND_SEVEN_PHYSICAL_FIELDS_RETAINED_IN_CURRENT_REPORT\")\n    ancestor = parent[\"complete_parent3960_source\"][\"complete_report\"]\n    C.need(set(ancestor[\"complete_inputs\"]) == set(sets[\"parent3960_source_report\"])\n           and all(C.equal(ancestor[\"complete_inputs\"][name], rows[name])\n                   for name in sets[\"parent3960_source_report\"]),\n           \"EVERY_EARLIER_PARENT_INPUT_REMAINS_WHOLE_AND_PHYSICALLY_BOUND\")\n    return value\n\n",
+    "preparation_report": "def preparation_report(raw, spec, template, source, snap):\n    value = C.decode(raw)\n    C.need(value.get(\"schema\") == \"heptatorch.f64-mse.native-source-preparation.v1\"\n         and value.get(\"status\") == \"PASS_COMPLETE_F64_MSE_NATIVE_SOURCE_PREPARATION_ONLY\"\n         and value.get(\"source\") == C.SOURCE and value.get(\"original_Owner_unchanged\") is True\n         and value.get(\"actual_compiler\") is False and value.get(\"actual_linker\") is False\n         and value.get(\"actual_native\") is False and value.get(\"actual_Torch\") is False\n         and value.get(\"native_image\") is None and value.get(\"old_image_qualification_transferred\") is False\n         and C.equal(value[\"complete_inputs\"], value[\"complete_inputs_after\"]),\n         \"ENTIRE_ORIGINAL_PREPARATION_SUCCESS_SOURCE_ONLY\")\n    C.need(value[\"packing_strategy\"]==template[\"packing_strategy\"]\n        and value[\"original_compiler_bounds_preserved\"] is True,\n        \"EXACT_NEW_STRATEGY_AND_ORIGINAL_COMPILER_BOUNDS\")\n    expected_repo, expected_output = prepared_expected(spec, template, source, snap)\n    rows = value[\"complete_inputs\"]\n    repo_root = reported_root(rows, spec[\"dependencies\"][\"native_template\"][\"path\"])\n    output_root = reported_root(rows, \"source-check/source-report.json\")\n    C.need(repo_root != output_root and not repo_root.startswith(output_root + \"/\")\n         and not output_root.startswith(repo_root + \"/\"), \"SEPARATE_RECORDED_SOURCE_OUTPUT\")\n    normalized = {}\n    for name, row in rows.items():\n        if name.startswith(repo_root + \"/\"):\n            relative = name[len(repo_root) + 1:]\n            C.need(relative in expected_repo, \"ONLY_EXPECTED_PREPARATION_SOURCE_INPUT\")\n            wanted = expected_repo[relative]\n            C.source_file(dict(path=relative, **wanted))\n            key = \"repository/\" + relative\n        else:\n            C.need(name.startswith(output_root + \"/\"), \"ONLY_EXPECTED_PREPARATION_OUTPUT_ROOT\")\n            relative = name[len(output_root) + 1:]\n            C.need(relative in expected_output, \"ONLY_EXPECTED_PREPARATION_GENERATED_INPUT\")\n            wanted = expected_output[relative]\n            key = \"source-output/\" + relative\n        C.need(key not in normalized, \"UNIQUE_NORMALIZED_PREPARATION_INPUT\")\n        fact(row, wanted, alternate=True)\n        normalized[key] = C.pair(wanted)\n    C.need(set(normalized) == ({\"repository/\" + key for key in expected_repo}\n           | {\"source-output/\" + key for key in expected_output}),\n           \"COMPLETE_PREPARATION_INPUT_SET\")\n    for key, name in (\n        (\"complete_source_facts\", \"native/complete-source-facts.json\"),\n        (\"complete_qualification_facts\", \"native/qualification/complete-source-facts.json\"),\n        (\"complete_Owner_probe_inverse\", \"native/qualification/composition.json\"),\n        (\"original_source_check\", \"native/source-check/source-report.json\")):\n        C.need(C.equal(value[key], C.pair(C.identity(snap[\"data\"][name]))),\n               \"ALL_PREPARATION_OUTPUT_REPORT_IDENTITIES\")\n    report = C.decode(snap[\"data\"][\"native/source-check/source-report.json\"])\n    checker = C.module(spec[\"dependencies\"][\"hia_checker\"], \"mse3991_complete_preparation_predicates\")\n    checker.validate_complete_source_report(report, source, C.source_file)\n    ancestor = report[\"complete_parent3963_source\"]\n    ancestor_raw = snap[\"data\"][\"native/source-check/complete-parent3963-source/source-report.json\"]\n    prior3960 = ancestor[\"complete_report\"][\"complete_parent3960_source\"]\n    prior3960_raw = snap[\"data\"][\"native/source-check/complete-parent3963-source/complete-parent3960-source/source-report.json\"]\n    C.need(ancestor_raw == checker.encode(ancestor[\"complete_report\"])\n           and C.pair(C.identity(ancestor_raw)) == ancestor[\"complete_report_identity\"]\n           and prior3960_raw == checker.encode(prior3960[\"complete_report\"])\n           and C.pair(C.identity(prior3960_raw)) == prior3960[\"complete_report_identity\"]\n           and value[\"complete_current_source_reconstruction\"] == report[\"complete_current_source_reconstruction\"]\n           and value[\"complete_immediate_component_inverse\"] == report[\"complete_immediate_component_inverse\"]\n           and value[\"complete_parent3963_source_report\"] == ancestor[\"complete_report_identity\"]\n           and value[\"all_three_source_inverse_layers_completed\"] is True,\n           \"WHOLE_PHYSICAL_PARENT_REPORTS_AND_ALL_THREE_EXACT_INVERSE_LAYERS\")\n    return value\n\n",
+    "active_contract": "def active_contract(template, qualification_value):\n    need(template[\"native_execution_enabled\"] is False and template[\"actual_source_qualification\"] is None\n         and template[\"actual_native_image\"] is None and template[\"native_qualification\"] is None\n         and template[\"candidate_source\"] == SOURCE, \"UNMODIFIED_SOURCE_NATIVE_TEMPLATE\")\n    active = dict(template, native_execution_enabled=True,\n                  actual_source_qualification=qualification_value,\n                  status=\"AUTOMATIC_SAME_RUN_SOURCE_ADMITTED_NEW_IMAGE_REQUIRED\")\n    allowed = (\"native_execution_enabled\", \"actual_source_qualification\", \"status\")\n    need(set(active) == set(template)\n         and equal({k:v for k,v in active.items() if k not in allowed},\n                   {k:v for k,v in template.items() if k not in allowed}), \"ONLY_THREE_ACTIVATION_FIELDS\")\n    inverse = dict(active)\n    for key in allowed:\n        inverse[key] = template[key]\n    need(equal(inverse, template), \"COMPLETE_ACTIVATION_INVERSE\")\n    return active\n"
+  },
+  "complete_finite_models": [
+    {
+      "label": "actual source declaration",
+      "left": {
+        "bytes": 13219091,
+        "sha256": "af33a965d94e5757474dcc3d7c523d9b8066f699be9efd10f6551329c08f6e54"
+      },
+      "right": {
+        "blob_sha": "259af13d518f504a7855e5f636985cde2c797f29",
+        "bytes": 13219091,
+        "sha256": "af33a965d94e5757474dcc3d7c523d9b8066f699be9efd10f6551329c08f6e54"
+      },
+      "equality": false,
+      "left_keys": [
+        "bytes",
+        "sha256"
+      ],
+      "right_keys": [
+        "blob_sha",
+        "bytes",
+        "sha256"
+      ]
+    },
+    {
+      "label": "unconditional prepared runtime pair",
+      "left": {
+        "bytes": 13219091,
+        "sha256": "af33a965d94e5757474dcc3d7c523d9b8066f699be9efd10f6551329c08f6e54"
+      },
+      "right": {
+        "blob_sha": "259af13d518f504a7855e5f636985cde2c797f29",
+        "bytes": 13219091,
+        "sha256": "af33a965d94e5757474dcc3d7c523d9b8066f699be9efd10f6551329c08f6e54"
+      },
+      "equality": false,
+      "left_keys": [
+        "bytes",
+        "sha256"
+      ],
+      "right_keys": [
+        "blob_sha",
+        "bytes",
+        "sha256"
+      ]
+    },
+    {
+      "label": "native candidate declaration",
+      "left": {
+        "bytes": 13219091,
+        "sha256": "af33a965d94e5757474dcc3d7c523d9b8066f699be9efd10f6551329c08f6e54"
+      },
+      "right": {
+        "blob_sha": "259af13d518f504a7855e5f636985cde2c797f29",
+        "bytes": 13219091,
+        "sha256": "af33a965d94e5757474dcc3d7c523d9b8066f699be9efd10f6551329c08f6e54"
+      },
+      "equality": false,
+      "left_keys": [
+        "bytes",
+        "sha256"
+      ],
+      "right_keys": [
+        "blob_sha",
+        "bytes",
+        "sha256"
+      ]
+    }
+  ],
+  "explanation": "Python dictionary equality requires identical key sets. pair(pin) always has exactly bytes and sha256; SOURCE here has those plus blob_sha. prepared_expected cannot pass for any runtime bytes. Other actual source/native/public report comparisons also require the pair. This is a SOURCE rejection, not an observed native failure.",
+  "proposed_minimal_resolution": "Use the exact bytes/sha256 pair as SOURCE. Keep Git identity separately in complete_source_identity and immutable storage pins. Cascade common SHA through importing source; retain predicates.",
+  "original_production_modified": false,
+  "actual_CPython": false,
+  "actual_native": false,
+  "actual_Torch": false,
+  "refs_written": false
+}

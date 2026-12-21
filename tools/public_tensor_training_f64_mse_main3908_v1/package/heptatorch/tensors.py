@@ -27,7 +27,7 @@ import weakref
 from . import values as _values
 
 _HERE = Path(__file__).resolve().parent
-_SPEC = {"bytes":16723,"sha256":"79580665bf520a9855456918688c3c9e5b7f5a40dd16917f50f09b63636a1ea9"}
+_SPEC = {"bytes":16731,"sha256":"ce07b300a9aaedad75c100d1745730ffa127856338b6224936aa80003b14ef7c"}
 _ACTIVE = ContextVar("heptatorch_f32_runtime", default=None)
 _KEY = object()
 _MSE_FUNCTION_COMPONENT = {"bytes":398547,"sha256":"d506948261851dc2a42da14720c21f6ff93ac35f17f7cd4baac1cff7fd9d7a61"}
