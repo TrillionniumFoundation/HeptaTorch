@@ -1,0 +1,51 @@
+--- capture-v2.before.py
++++ capture-native-v4.py
+@@ -1,4 +1,4 @@
+-"""One immutable finite population; real native processes or one pinned Torch capture."""
++"""Fresh native-only capture of the unchanged finite population; no Torch recapture."""
+ import argparse
+ import dataclasses
+ import fcntl
+@@ -153,12 +153,14 @@
+         result["second_output"] = observe(z, backend, session)
+         result["second_same_object"] = z is y
+         result["second_same_storage"] = result["second_output"]["storage_id"] == result["output"]["storage_id"]
++        result["second_same_input_storage"] = result["second_output"]["storage_id"] == result["input_before"]["storage_id"]
+         # Observe the pinned implementation's raw involution, including signaling NaNs.
+         result["double_raw_identity"] = result["second_output"]["raw_hex"] == result["input_before"]["raw_hex"]
+         if case["category"] == "identity":
+             assert y is x and z is y and result["same_storage"] and result["second_same_storage"]
+         else:
+             assert y is not x and z is not y and not result["same_storage"] and not result["second_same_storage"]
++            assert not result["second_same_input_storage"]
+             if backend == "native":
+                 z.release()
+                 release_all([t for t in created if t is not y and t is not z])
+@@ -196,6 +198,9 @@
+                         and tr["attempted_frames"] == tr["completed_frames"]
+                         and tr["stderr"]["bytes"] == 0 and tr["stdout_after_responses"]["bytes"] == 0):
+                     result["status"] = "FAIL"
++            else:
++                result["transport_missing"] = True
++                result["status"] = "FAIL"
+     dump(out / "case.json", result)
+     return result
+ 
+@@ -272,13 +277,16 @@
+                         and tr["attempted_frames"] == tr["completed_frames"]
+                         and tr["stderr"]["bytes"] == 0 and tr["stdout_after_responses"]["bytes"] == 0):
+                     result["status"] = "FAIL"
++            else:
++                result["transport_missing"] = True
++                result["status"] = "FAIL"
+     dump(out / "case.json", result)
+     return result
+ 
+ 
+ def main():
+     ap = argparse.ArgumentParser()
+-    ap.add_argument("--backend", choices=["torch", "native"], required=True)
++    ap.add_argument("--backend", choices=["native"], required=True)
+     ap.add_argument("--fixture", type=Path, required=True)
+     ap.add_argument("--policy", type=Path, required=True)
+     ap.add_argument("--output", type=Path, required=True)
