@@ -1,5 +1,83 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
+## Active unified3960 training implementation
+
+The active HIA continuation is now the unified **3,960-core-function** source with
+28 support definitions in 64 physical units. Its source and complete SOURCE/native
+consumer interfaces are published at
+[`b35ecb8cdbad5131c16d47bcd8c4448603080f59`](https://github.com/TrillionniumFoundation/HeptaTorch/commit/b35ecb8cdbad5131c16d47bcd8c4448603080f59).
+The earlier executed runtime1660 and canonical800 results below retain their exact
+historical image scopes.
+
+| Active component | Complete production entry |
+| --- | --- |
+| Unified HIA units, manifest, complete semantic model and plan parts | `tools/current_runtime/main3908_unified_f64_headroom_v1/` |
+| Entire SOURCE graph, ABI, structure, SSA and original-parent inverse | `tools/current_runtime/main3908_unified_f64_headroom_v1/check_source.py` |
+| Actual CPython consumer import, predicate and disabled-admission controls | `tools/current_runtime/main3908_unified_f64_headroom_v1/check_consumers.py` |
+| Same-image build, Owner, application and reference consumers | `tools/current_runtime/main3908_unified_training_native_v1/` |
+| Automatic unified SOURCE execution | `.github/workflows/hia-main3908-unified-training-source.yml` |
+| Existing fourteen admission controls on HIA branch pushes | `.github/workflows/hia-current-runtime-admission-source.yml` |
+
+The shared source combines F64 Linear, typed optimizer state, F64 view/clone and
+F32 cumsum autograd. Its complete main graph has 44,405 calls and 31,812 external
+calls; the Owner probe has 44,413 and 31,819 respectively. The new deterministic
+whole-function packing uses the unchanged real compiler limits of 256 signatures
+and definitions, 2,560 blocks and 8,192 instructions per unit. Original strict
+external-call, source/object, image and stack bounds remain in the consumers.
+The historical 65/1,000/3,600 placement heuristic remains confined to its old
+profiles.
+
+Root independently replayed the complete final consumer interfaces (1,184 SOURCE
+checks) and the complete parent semantic inverse (108,595 SOURCE assertions).
+All 64 parent and current units were read. The semantic partition is 3,915
+unchanged complete original functions, 25 exact reversible replacements and 20
+additions; every original ABI and all 28 RNG/Owner support bodies remain intact.
+The complete actual forward and reverse source strings match, and the entire
+13,443,610-byte inverse-review return matches its eighteen physical frozen parts.
+
+These SOURCE results and their complete original outputs are retained under
+`reports/unified3960_consumers_root95/`,
+`reports/main3908_unified_training_source_v1/`, and
+`reports/main3908_unified3960_complete_parent_inverse_peer_v1/`.
+The original graph and all-function correspondence proofs remain under
+`reports/unified3960_root89/`. Failure and UNKNOWN histories retain their
+original classifications.
+
+### Immediate implementation and qualification sequence
+
+1. Execute the complete unified SOURCE and consumer checks in CPython 3.12.
+   The automatic workflow at the published source commit is run
+   [50768372899](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50768372899).
+   The separate original fourteen-control workflow is run
+   [50766303514](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50766303514).
+   Both were queued at the recorded Root observation; their publication does
+   not establish an execution result.
+2. Bind actual complete SOURCE reports to a fresh activation receipt for this
+   exact source and consumer set. The published native template remains
+   disabled with null SOURCE/image qualification until those receipts pass.
+3. Run both independent cold builds and retain all 64 actual objects, complete
+   ELF relocation and stack checks, the original 55 cases per image, 17 Owner
+   entries and 82 reference comparisons. Validate every original process,
+   stream, cleanup and same-image predicate.
+4. Finish the installable unified public Runtime/Module/Linear/optimizer/cumsum
+   binding and its automatic admission chain. Its planned four-family matrix
+   runs optimizer, Linear, cumsum and joint training separately for image A,
+   image B and fixed Torch: twelve isolated family processes and 270
+   comparisons. Actual execution and complete reports are required before
+   recording public training qualification.
+5. Continue the identified functional gaps in parallel. The current source has
+   tracked F32 cumsum; tracked F64 cumsum is the next scoped HIA extension.
+   Preserve the accepted F32 behavior, alias/Version/Owner rules and hard
+   limits, then integrate and requalify any changed image.
+
+The official complete-contract acceptance remains **0/2,590 native declarations,
+0/688 derivative declarations and 0/17 subsystems**. The fixed 800 canonical
+schemas, historical successful image records and full acceptance targets remain
+unchanged. Full frontend behavior, general autodiff and layouts, serialization,
+accelerators, distributed execution, compiler/export, data pipelines and final
+platform/application acceptance still require their complete implementations and
+independent qualification.
+
 ## Genuine-view gather sharing and lifetime qualification (2026-12-13)
 
 The exact standalone1660 image now passes a new **1,312-case** genuine-view
