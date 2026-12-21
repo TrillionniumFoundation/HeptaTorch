@@ -10,10 +10,14 @@ The complete source is reconstructed from the exact sixty-four physical units an
 
 Root independently replayed the corrected component: 1,105 SOURCE checks, 831 changed-chain SSA checks, twelve explicitly NON_NATIVE dispatch cases with 42 semantic checks, and eighty replay checks. All five complete original outputs and the complete outer return matched. Full source, replay and preserved-failure evidence is under `reports/unified3963_root102/` and `reports/main3963_cumsum_binary_chain_fix_v1/`.
 
+### Published typed cumsum regression gate
+
+`tests/public_tensor_cumsum_typed_training_v1/` now supplies the separate complete 126-case gate: unchanged30 plus fixed92 plus four dual-input/Saved regressions. It requires 252 exact comparisons and ten independently supervised processes. The complete gate SOURCE contract, pending-image refusal, immutable public native-template reader and three-step SOURCE workflow are published together. Root independently replayed 2,017 SOURCE checks from 41 complete inputs; both the entire result and capture-before-equality matched. Actual CPython controls and native/Torch outcomes remain pending. The 135-case public training gate stays intact and must precede this new distinct gate in the final same-run workflow.
+
 ### Immediate remaining implementation and execution gates
 
 1. Finish the new 3963 SOURCE/native consumers, including strict unit reconstruction, both 3963-to-3960 and 3960-to-3940 inverses, all existing compiler/ELF/stack/Owner/process gates and the unchanged eight descriptor-refusal controls. A peer identified the inherited typed-call helper's 3,988-definition assertion; the new profile needs its own exact 3,991-definition successor while the parent profile stays unchanged.
-2. Finish the public Runtime and installed package binding to the exact new native contract. Keep the original 135 public training cases and 270 comparisons, then add the distinct 126-case typed-cumsum gate and its 252 comparisons.
+2. Finish the public Runtime and installed package binding to the exact new native contract. Keep the original 135 public training cases and 270 comparisons, then connect the published distinct 126-case typed-cumsum gate and its 252 comparisons.
 3. Execute complete CPython SOURCE and consumer checks, two cold native images, Owner and process controls, and all required same-head Torch comparisons. Admit only successful complete receipts from the exact run, attempt and head.
 4. Continue the unimplemented PyTorch operator, derivative, subsystem, backend and training coverage. Runtime function population and SOURCE checks do not replace the formal acceptance ledger: 0/2,590 native operators, 0/688 derivatives, 0/17 subsystems and 800 canonical schemas.
 

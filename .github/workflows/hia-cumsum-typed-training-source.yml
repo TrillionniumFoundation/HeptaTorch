@@ -1,0 +1,49 @@
+name: Typed cumsum SOURCE gate
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - hia/continuation-20261215
+    paths:
+      - 'tests/public_tensor_cumsum_typed_training_v1/**'
+      - 'tools/public_tensor_cumsum_typed_training_v1/**'
+      - '.github/workflows/hia-cumsum-typed-training-source.yml'
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout the exact current SOURCE contract and every complete dependency
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tests/current_runtime_process.py
+            /tests/main3908_cumsum_autograd_f32_v1/forward224/common.py
+            /tests/main3908_cumsum_autograd_f32_v1/public/private_reference.py
+            /tests/main3908_cumsum_autograd_f32_v1/public/resources.py
+            /tests/pinned_reference_custody.py
+            /tests/public_tensor_cumsum_typed_training_v1
+            /tests/public_tensor_training_main3908_v1/backends.py
+            /tests/public_tensor_training_main3908_v1/common.py
+            /tests/public_tensor_training_main3908_v1/cumsum_actions.py
+            /tests/public_tensor_training_main3908_v1/cumsum_host.py
+            /tests/public_tensor_training_main3908_v1/cumsum_population.py
+            /tests/public_tensor_training_main3908_v1/observe.py
+            /tests/public_tensor_training_main3908_v1/readback.py
+            /tests/pytorch_oracle.py
+            /tools/public_tensor_cumsum_typed_training_v1
+      - name: Compile full Python sources and run finite NON_NATIVE controls
+        run: >-
+          python3 -I -S -B tests/public_tensor_cumsum_typed_training_v1/check_source.py
+          --contract-sha256 4bd5b990da059e402de6019935a37f8aae536ccc5bf6becf34198b2101cf9de7
+          --output build/cumsum-typed-training-SOURCE
+      - name: Preserve the complete SOURCE report including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cumsum-typed-training-SOURCE
+          path: build/cumsum-typed-training-SOURCE
+          if-no-files-found: error
