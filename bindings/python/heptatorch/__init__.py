@@ -49,3 +49,6 @@ __all__ += ["narrow", "select", "unbind"]
 
 from ._functional_complex import conj_physical
 __all__ += ["conj_physical"]
+
+from ._functional import movedim, moveaxis, swapdims, swapaxes
+__all__ += ["movedim", "moveaxis", "swapdims", "swapaxes"]
