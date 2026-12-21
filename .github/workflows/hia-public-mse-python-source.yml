@@ -356,6 +356,182 @@ jobs:
           python3.12 -I -S -B tests/public_tensor_cumsum_typed_training3991_v1/check_source.py \
             --contract-sha256 e311244c913c8c213da26295897731de6b5e3925f46d13884e2aa8df03f0d38f \
             --output "$RUNNER_TEMP/hepta-public-mse-python-source/cumsum-source"
+      - name: Compile7 new reductions sources and execute fixed19 SOURCE controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'PINS'
+          e735c71b8c124e0c768133f2a04e8de75fab40498bfebdda6460c9b844397e5e  tests/public_tensor_training_f64_mse_reductions_v1/cases.json
+          58b5cec6265ce6ef42ac3e8e3135377c498889c7388970a85941dece6e54fa88  tests/public_tensor_training_f64_mse_reductions_v1/scenario.py
+          86a6dd210c000984a21b6442e3e74b11c9034aaa71245c497dd3cd4f19360104  tests/public_tensor_training_f64_mse_reductions_v1/native_observer.py
+          9e2e98efcb0c921eb61793bc25f7e480c18817bcee7adcc68dbaad0ab8ce12e4  tests/public_tensor_training_f64_mse_reductions_v1/torch_reference.py
+          5113014a090795e04994d661ba757cfbca59e22cbae544f5802584f6482e287f  tests/public_tensor_training_f64_mse_reductions_v1/reference_profile.py
+          721f5ff1be167702833ccddf1f3898b7a721ec8f41a875d6a52f0b970543a6ff  tests/public_tensor_training_f64_mse_reductions_v1/readback.py
+          201debe8c76c5ed19cfa4fc5c06e24f3715c545edf17f1ea6807c630ca7c9abc  tests/public_tensor_training_f64_mse_reductions_v1/controls.py
+          8264afc3d9a7e979c8db23b465a358d9406044ff0623ffe5f132244cc151d829  tests/public_tensor_training_f64_mse_reductions_v1/entry.py
+          4ac420d7f23a67b5059dbb3f5f1389a9480cc363d5e902c49d98123e21d2ff6e  tools/public_tensor_training_f64_mse_reductions_v1/observers-contract.json
+          PINS
+          python3.12 -I -S -B - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import sys
+          import traceback
+          
+          pins = [
+            {
+              "role": "scenario",
+              "path": "tests/public_tensor_training_f64_mse_reductions_v1/scenario.py",
+              "blob_sha": "44067f616a306f419833f4cdfdd4fe7efcb6a792",
+              "bytes": 17762,
+              "sha256": "58b5cec6265ce6ef42ac3e8e3135377c498889c7388970a85941dece6e54fa88"
+            },
+            {
+              "role": "native_observer",
+              "path": "tests/public_tensor_training_f64_mse_reductions_v1/native_observer.py",
+              "blob_sha": "94c9500baf9185daf2aba3daa3cb89fddfe6890e",
+              "bytes": 5653,
+              "sha256": "86a6dd210c000984a21b6442e3e74b11c9034aaa71245c497dd3cd4f19360104"
+            },
+            {
+              "role": "torch_reference",
+              "path": "tests/public_tensor_training_f64_mse_reductions_v1/torch_reference.py",
+              "blob_sha": "8e3135fe3c55b925ef55248edb8aa50f35289433",
+              "bytes": 3004,
+              "sha256": "9e2e98efcb0c921eb61793bc25f7e480c18817bcee7adcc68dbaad0ab8ce12e4"
+            },
+            {
+              "role": "reference_profile",
+              "path": "tests/public_tensor_training_f64_mse_reductions_v1/reference_profile.py",
+              "blob_sha": "fb71b467dba2d6bf1664e4a55b5ca699e34af803",
+              "bytes": 5732,
+              "sha256": "5113014a090795e04994d661ba757cfbca59e22cbae544f5802584f6482e287f"
+            },
+            {
+              "role": "readback",
+              "path": "tests/public_tensor_training_f64_mse_reductions_v1/readback.py",
+              "blob_sha": "8cdd567a2b6ba8f15b5fee293c09b4afe70c1a6c",
+              "bytes": 19332,
+              "sha256": "721f5ff1be167702833ccddf1f3898b7a721ec8f41a875d6a52f0b970543a6ff"
+            },
+            {
+              "role": "controls",
+              "path": "tests/public_tensor_training_f64_mse_reductions_v1/controls.py",
+              "blob_sha": "754baf25a0382974aab33324fdcaeed110a0d07d",
+              "bytes": 7391,
+              "sha256": "201debe8c76c5ed19cfa4fc5c06e24f3715c545edf17f1ea6807c630ca7c9abc"
+            },
+            {
+              "role": "entry",
+              "path": "tests/public_tensor_training_f64_mse_reductions_v1/entry.py",
+              "blob_sha": "48fdeb163116f8223e4b21b773b504cfcc69c713",
+              "bytes": 11489,
+              "sha256": "8264afc3d9a7e979c8db23b465a358d9406044ff0623ffe5f132244cc151d829"
+            }
+          ]
+          root = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          destination = Path(os.environ["RUNNER_TEMP"]) / "hepta-public-mse-python-source"
+          report = dict(schema="heptatorch.mse-reductions19.actual-cpython-compile.v1",
+                        status="STARTED", source_commit=os.environ["GITHUB_SHA"],
+                        run=os.environ["GITHUB_RUN_ID"], attempt=os.environ["GITHUB_RUN_ATTEMPT"],
+                        python_version=sys.version, complete_files=[], complete_failures=[],
+                        actual_CPython_compile=True, actual_native=False,
+                        actual_Torch=False, qualification_granted=False)
+          primary = None
+          try:
+              if sys.implementation.name != "cpython" or sys.version_info[:2] != (3, 12):
+                  raise RuntimeError("Exactly CPython3.12 is required for the seven new Python files.")
+              for pin in pins:
+                  row = dict(pin, compiled=False)
+                  report["complete_files"].append(row)
+                  try:
+                      path = root / pin["path"]
+                      if path.is_symlink() or not path.is_file():
+                          raise RuntimeError("Expected ordinary complete Python source: " + pin["path"])
+                      raw = path.read_bytes()
+                      actual = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                          blob_sha=hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest())
+                      row["complete_actual_identity"] = actual
+                      if actual != {key: pin[key] for key in ("bytes", "sha256", "blob_sha")}:
+                          raise RuntimeError("Complete new Python identity mismatch: " + pin["path"])
+                      compile(raw, pin["path"], "exec", dont_inherit=True, optimize=0)
+                      row["compiled"] = True
+                  except BaseException as error:
+                      report["complete_failures"].append(dict(path=pin["path"],
+                          type=type(error).__name__, message=str(error),
+                          complete_traceback="".join(traceback.format_exception(error))))
+                      if primary is None:
+                          primary = (error, error.__traceback__)
+              report["status"] = ("PASS_ACTUAL_CPYTHON_SEVEN_NEW_SOURCES_ONLY" if primary is None
+                                  else "FAIL_ACTUAL_CPYTHON_SEVEN_NEW_SOURCES")
+          except BaseException as error:
+              report["status"] = "FAIL_SOURCE_COMPILE_SETUP"
+              report["complete_failures"].append(dict(path=None,
+                  type=type(error).__name__, message=str(error),
+                  complete_traceback="".join(traceback.format_exception(error))))
+              if primary is None:
+                  primary = (error, error.__traceback__)
+          finally:
+              report["python_files"] = len(report["complete_files"])
+              report["compiled_files"] = sum(row["compiled"] for row in report["complete_files"])
+              try:
+                  destination.mkdir(parents=True, exist_ok=True)
+                  output = destination / "complete-reductions19-compile.json"
+                  raw = (json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8")
+                  with output.open("xb") as stream:
+                      if stream.write(raw) != len(raw):
+                          raise RuntimeError("Short write of complete seven-source compile report.")
+                      stream.flush()
+                      os.fsync(stream.fileno())
+                  if output.read_bytes() != raw:
+                      raise RuntimeError("Complete compile report readback differs.")
+                  print(json.dumps(dict(status=report["status"], python_files=report["python_files"],
+                      compiled_files=report["compiled_files"], report_bytes=len(raw),
+                      report_sha256=hashlib.sha256(raw).hexdigest(), actual_native=False,
+                      actual_Torch=False, qualification_granted=False), sort_keys=True))
+              except BaseException as error:
+                  traceback.print_exception(error)
+                  print(json.dumps(report, indent=2, ensure_ascii=False), file=sys.stderr)
+                  if primary is None:
+                      primary = (error, error.__traceback__)
+          if primary is not None:
+              raise primary[0].with_traceback(primary[1])
+          PY
+          python3.12 -I -S -B tests/public_tensor_training_f64_mse_reductions_v1/entry.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --contract tools/public_tensor_training_f64_mse_reductions_v1/observers-contract.json \
+            --contract-sha256 4ac420d7f23a67b5059dbb3f5f1389a9480cc363d5e902c49d98123e21d2ff6e \
+            --report "$RUNNER_TEMP/hepta-public-mse-python-source/complete-reductions19-source.json"
+          python3.12 -I -S -B - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          
+          root = Path(os.environ["RUNNER_TEMP"]) / "hepta-public-mse-python-source"
+          raw = (root / "complete-reductions19-source.json").read_bytes()
+          report = json.loads(raw)
+          controls = report["complete_NON_NATIVE_control_return"]
+          if (report["status"] != "PASS_SOURCE_PREPARATION_ONLY"
+              or report["actual_native"] is not False or report["actual_Torch"] is not False
+              or report["numeric_qualification"] is not False
+              or report["case_count"] != 19 or report["comparison_cases_planned"] != 38
+              or report["original_populations_changed"] is not False
+              or controls["schema"] != "heptatorch.f64-mse.reductions19.control-flow-controls.v1"
+              or controls["status"] != "PASS_NON_NATIVE_CONTROL_FLOW_ONLY"
+              or len(controls["checks"]) != 21
+              or any(row["passed"] is not True for row in controls["checks"])
+              or len(controls["captures"]) != 6
+              or any(controls[name] is not False for name in
+                     ("original_cases_changed", "native", "Torch", "HIA",
+                      "tensor_arithmetic_tested", "actual_Owner_tested"))):
+              raise RuntimeError("The complete six NON_NATIVE contexts/21 assertions and fixed19 SOURCE report differ.")
+          print(json.dumps(dict(status=report["status"], cases_planned=19, comparisons_planned=38,
+              NON_NATIVE_capture_contexts=6, assertions=21, report_bytes=len(raw),
+              report_sha256=hashlib.sha256(raw).hexdigest(),
+              actual_native=False, actual_Torch=False, qualification_granted=False), sort_keys=True))
+          PY
       - name: Preserve complete compile, adapter and126 SOURCE reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
