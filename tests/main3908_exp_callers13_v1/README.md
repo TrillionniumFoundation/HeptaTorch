@@ -1,6 +1,6 @@
 # Remaining13 Exp3908 caller regression
 
-This is a separate, disabled regression for the current complete Exp3908 source
+This is a separate regression, enabled only after mandatory SOURCE controls, for the current complete Exp3908 source
 (12,837,451 bytes, SHA256 71a61e77af2afcd6bfc3f229b9636fbd73a6ef876e4a92e5f0b6c861d01cc26b).
 It does not change any HIA function, the previous Scalar97 regression, or the
 private helper regression. It adds 108 literal low-rank inputs and preserves all
@@ -8,10 +8,10 @@ private helper regression. It adds 108 literal low-rank inputs and preserves all
 
 ## Execution boundary
 
-The contract starts with execution_enabled=false. Both the existing native and
-application contracts must independently be enabled before run.py can enter.
-The existing main native workflow also remains disabled. SOURCE checking does not
-grant an image, stack, ELF, native, Torch or numerical qualification.
+The original disabled SOURCE snapshot remains historical evidence. This successor
+binds the exact active native and application contracts, and the main native job
+requires successful mandatory SOURCE controls before run.py can enter. SOURCE
+checking grants no image, stack, ELF, native, Torch or numerical qualification.
 
 run.py first calls the unchanged application build_admission.admit on both cold
 images. All64 objects per image, the entire source/tool lineage, 21 Owner imports,

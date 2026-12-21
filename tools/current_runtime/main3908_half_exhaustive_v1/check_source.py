@@ -15,6 +15,28 @@ HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 import common as C
 
+def exact_activation(config,native,application):
+    expected={"schema": "heptatorch.main3908.complete-half.exact-automatic-activation.v1", "native_contract": {"bytes": 200338, "sha256": "fa5ad4559dd2137ca37bf0c752903b180a2da9f1509f33866c7d8566920a3306"}, "application_contract": {"bytes": 141190, "sha256": "ad0dbfb9701a5bc997fd9784f18e597f46f908eda61cc6cd0a6f0a7c84cbd7f8"}, "actual_main_SOURCE_qualification": {"bytes": 22627, "sha256": "c92caeabddc78714046fef3042984e7a488a39999da8f4b6a2c3fe37f66af21a"}, "source_publication": "6305ec7f34cf8b64033b88d962d6fc36bd79fa2d", "source_receipt_publication": "2954cb36c7a73f192bfc34af39843391b008a55f", "original_Half_SOURCE_publication": "e71423fbfafc906ae0e9706adad90662ce0a7cba", "same_job_native_SOURCE_required": True, "same_job_prepared_input_SOURCE_required": True, "same_job_complete_Half_SOURCE_required": True, "complete_original_cold_ELF_stack_Owner_and_Torch_required": True, "original597_qualification_inherited": False}
+    C.need(config["execution_enabled"] is True and native["native_execution_enabled"] is True
+           and application["execution_enabled"] is True,"exact reviewed active contracts; a bool-shaped disabled contract is insufficient")
+    C.need(config["native_contract"]==expected["native_contract"]
+           and config["application_contract"]==expected["application_contract"]
+           and C.canonical(config["native_gate_activation"])==C.canonical(expected),
+           "complete exact activation manifest and current contract identities")
+    q=native["source_preflight_actual_receipt"]
+    C.need(q["schema"]=="heptatorch.main3908.exp.fixed-complete-actual-source-preflight-qualification.v1"
+           and q["status"]=="PASS_BOUND_COMPLETE_ACTUAL_MAIN3908_EXP_SOURCE_REPORTS_ONLY"
+           and q["publication"]==expected["source_receipt_publication"]
+           and q["source_publication"]==expected["source_publication"]
+           and q["source"]==native["candidate"]==application["source"]
+           and q["actual_CPython_source_report_qualification"] is True
+           and q["complete_reports_independently_received"] is True
+           and q["current_native_image"] is None and q["numerical_qualification_transferred"] is False
+           and C.canonical(q)==C.canonical(application["source_preflight_actual_receipt"])
+           and C.identity(C.canonical(q).encode())==expected["actual_main_SOURCE_qualification"],
+           "entire published actual SOURCE qualification; no numerical qualification transfer")
+    return expected
+
 def main():
     parser=argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument("--producer-root",type=Path,required=True)
@@ -57,8 +79,10 @@ def main():
             forward=forward[:at]+e["before"]+forward[at+len(e["after"]):]
         check(forward==before,label+" complete inverse")
     try:
-        env=C.load(args.producer_root,args.contract_sha256,active=False)
+        env=C.load(args.producer_root,args.contract_sha256,active=True)
         cfg=env["config"];compiled=[]
+        activation=exact_activation(cfg,env["native"],env["app_config"])
+        check(True,"exact active SOURCE contract and full actual source receipt")
         for path in sorted(env["inputs"].rows):
             if path.endswith(".py"):
                 body=raw(Path(path));compile(body,path,"exec",dont_inherit=True,optimize=0)
@@ -160,6 +184,12 @@ def main():
         reject("NON_NATIVE out-of-domain unsigned word",lambda:compare.one(-1,0))
         reject("NON_NATIVE pending activation",lambda:C.enabled(dict(execution_enabled=False)))
         reject("NON_NATIVE missing activation",lambda:C.enabled({}))
+        check(C.enabled(dict(execution_enabled=True)) is None,"NON_NATIVE actual activation interface true")
+        reject("NON_NATIVE disabled Half exact activation",lambda:exact_activation(dict(cfg,execution_enabled=False),env["native"],env["app_config"]))
+        reject("NON_NATIVE disabled native exact activation",lambda:exact_activation(cfg,dict(env["native"],native_execution_enabled=False),env["app_config"]))
+        reject("NON_NATIVE disabled application exact activation",lambda:exact_activation(cfg,env["native"],dict(env["app_config"],execution_enabled=False)))
+        changed_receipt=dict(env["native"]["source_preflight_actual_receipt"],publication="0"*40)
+        reject("NON_NATIVE altered real SOURCE receipt",lambda:exact_activation(cfg,dict(env["native"],source_preflight_actual_receipt=changed_receipt),env["app_config"]))
         reject("NON_NATIVE duplicate JSON key",lambda:C.decode('{"x":1,"x":2}'))
         reject("NON_NATIVE nonfinite JSON number",lambda:C.decode('{"x":NaN}'))
         check(C.decode('{"x":9007199254740993}')["x"]==9007199254740993,
@@ -173,7 +203,7 @@ def main():
         check([a.arg for a in Pexec.args.args]==["command","directory","timeout_seconds"]
               and [a.arg for a in Pexec.args.kwonlyargs]==["cwd","mirror_stderr"],
               "complete actual original positional and keyword-only supervised process interface")
-        check(cfg["execution_enabled"] is False and cfg["source_preflight_actual_receipt"] is None
+        check(cfg["execution_enabled"] is True and cfg["source_preflight_actual_receipt"] is None
               and cfg["current_native_image"] is None and cfg["original_AD597_qualified"] is False,
               "SOURCE package carries no current numerical or original597 acceptance")
         env["inputs"].finish()
@@ -183,6 +213,7 @@ def main():
             original_literal_encoding_censuses=populations,original_case_counts=counts,
             current51_fixture=pin,original_comparator_controls=comparator_controls,
             all_inputs_unchanged=True,CPython_source_executed=True,
+            complete_exact_activation=activation,
             complete_original597_reference_source_still_required=True)
     except BaseException as error:
         result["error"]=dict(type=type(error).__name__,message=str(error),traceback=traceback.format_exc())

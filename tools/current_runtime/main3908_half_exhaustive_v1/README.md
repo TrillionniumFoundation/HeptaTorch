@@ -1,6 +1,6 @@
 # Complete Half regressions and separate current F64 positives
 
-This package is SOURCE-only. It has not executed CPython, Torch, a compiler or a native image during author preparation. Its default execution flag is false; the complete original current native/application admissions remain mandatory. A real SOURCE CI result and an exact current contract/workflow activation are the next execution prerequisites, not an additional user-permission step.
+The original disabled SOURCE package was published at e71423fbfafc906ae0e9706adad90662ce0a7cba. This successor enables execution only under the exact current native/application contracts and the whole published actual SOURCE receipt. Its author has not executed CPython, Torch, a compiler or a native image. The automatic native job requires this revision's mandatory native, prepared-input and full Half SOURCE checks; every complete original current admission remains mandatory.
 
 ## Exact obligations
 
@@ -16,7 +16,7 @@ This51 is not the original597. The original597/777/1791 obligation remains HOLD 
 
 common.py calls the original application build_admission.admit on the real same-workspace A/B images. It preserves the complete64 objects, actual32729 relocations below32768,21-import Owner,130 runtime children,8 separate linker children,132 paired products and original full ELF/stack/tool/source proofs. It does not form a synthetic16-object envelope or rebuild the current image.
 
-legacy_preparation.py separately consumes the fixed858 source plus exact historical compiler/linker from --prepared-runtime. It runs the original predecessor projector and16-object builder, then all three original project.verify(...,old=True) and unchanged original admit_build. The source and two tool SHA256 values are enforced in that module. Supplying this prepared source/tool directory in CI remains an explicit prerequisite; it is not inferred from an arbitrary current admission directory.
+legacy_preparation.py separately consumes the fixed858 source plus exact historical compiler/linker from --prepared-runtime. It runs the original predecessor projector and16-object builder, then all three original project.verify(...,old=True) and unchanged original admit_build. The source and two tool SHA256 values are enforced in that module. The separate main3908_half_prepared_inputs_v1 producer restores only the three fixed original inputs and composes fixed858 with the unchanged original functions. CI binds all 33 prerequisite SOURCE files, all 12 original archive parts and the complete recovery/custody reports. It does not invoke the old six-build main or infer this directory from a current admission.
 
 reference_preparation.py reads the complete existing Caller13 private-installation report and original six supervised preparation processes. It verifies the copied interpreter, both pip reports, complete fixed official wheel, and original commands. No new private installation is silently performed. The new actual children use explicit isolated -I -B; private_reference.py records that separate boundary while preserving the original11 provenance and full installed-wheel before/after functions. Source/native/pure-reader controllers use -I -S -B.
 
@@ -29,11 +29,11 @@ f64_io.py runs and independently replays the original complete native frames and
 Run CPython3.12 -I -S -B check_source.py --producer-root ABS --output FRESH --contract-sha256 EXACT.
 The new standalone workflow checks full pins, compiles every original/local Python body, verifies complete source forward/inverse derivations, enumerates every original SOURCE literal encoding, and tests the actual unchanged comparator and actual callback/supervisor signatures. These are SOURCE and clearly NON_NATIVE controls, not numerical observations.
 
-The existing61 Caller13 files and its workflow are unchanged by this package. The supplied integration description is a separate future layer: add this exact source population to both checkouts, run this source gate before native, and run this package only after the original current cold admission and real Caller13 private preparation are complete. The original native/application/Caller13 activation flags and literal native-job if:false must be resolved coherently with current source pins; removing only one condition cannot produce a valid run.
+The historical 61-file Caller13 snapshot stays immutable. This activation layer changes its contract, README and shared workflow; its other 58 files, all numerical observers and all existing predicates remain unchanged. The complete SOURCE and runtime checkouts bind this exact new population. Half runs only after the same-job current cold admission, actual Caller13 private Torch preparation and fixed858 preparation succeed. No old SOURCE result substitutes for the mandatory checks of this revision.
 
 ## Actual entry after complete prerequisites
 
 run.py requires --producer-root, --gate-root, --base, --upstream, --prepared-runtime, --reference-preparation, --output and --contract-sha256.
-All paths must be real canonical paths and output fresh and separate. The reference-preparation argument is the actual Caller13 output/reference-preparation.json. The prepared-runtime argument contains candidate/aggregate.hepta and the two original inputs tools; its exact producer has to be supplied or restored before native activation.
+All paths must be real canonical paths and output fresh and separate. The reference-preparation argument is the actual Caller13 output/reference-preparation.json. The prepared-runtime argument is the current job's main3908_half_prepared_inputs_v1 output, containing candidate/aggregate.hepta and the two original inputs tools, with complete before/after physical custody.
 
-Do not dispatch this package with missing prerequisites. Do not substitute old images, stored pass labels or a newly sampled reference. After the SOURCE job succeeds, the remaining work is the explicitly identified same-image runtime integration and actual execution; SOURCE acceptance itself confers no numerical qualification.
+Do not dispatch this package with missing prerequisites. Do not substitute old images, stored pass labels or a newly sampled reference. After the complete SOURCE job succeeds, the workflow runs the exact same-image regression; SOURCE acceptance itself confers no numerical qualification.
