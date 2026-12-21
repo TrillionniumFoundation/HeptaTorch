@@ -16,7 +16,11 @@
 
 [独立Saved诊断流程e13e564](https://github.com/TrillionniumFoundation/HeptaTorch/commit/e13e564614d0889760972b68733216a3d750c2fc) 已发布。原61例保持原样；同镜像安装成功后，即使后续数值人口失败，独立诊断仍会执行并分别保存固定Torch与两轮原生的完整观察。语义差异保留为诊断差异，不转换为数值通过。实际运行结果仍待取得。
 
-tracked F64 view的kind44构造已形成完整源码候选，保留原kind16 fallback、Storage／Version引用和根生命周期。新单元50加入两个必要import后达到257个签名，超过固定256上限；正在以完整函数迁移修正placement并重新生成全部单元依赖图。核心函数数仍计划为4005。原61例46／47只覆盖构造及零MSE梯度路径；另建四个非零view反向案例和一个empty案例，在新镜像上验证，不改原61例。
+tracked F64 view的kind44构造已完成新64单元SOURCE组合，保留原kind16 fallback、Storage／Version引用和根生命周期。最初单元50达到257个签名，被固定256上限拒绝；后继将完整4236字节的tosgd_try_previous_drop从50迁到51，原文不变，新50／51分别为256／254个签名。根端独立核对两单位的148个完整函数，只有view正文按已固定的inline组件改变，核心函数数仍为4005；实际新镜像编译仍待完成。原始拒绝与后继源记录分别保留。
+
+独立view5包已在 [843a906](https://github.com/TrillionniumFoundation/HeptaTorch/commit/843a906e15ba7eef7fd1ebfb65f6e10fe0fe4aa8) 发布，覆盖四个非零view反向案例和一个empty案例；原61例46／47保持原样，它们的等值MSE零梯度不能替代非零VJP验证。[实际运行50922810423](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50922810423) 已成功编译157个Python源文件，失败数为0，并通过新view5的16项SOURCE检查及五项明确NON_NATIVE拒绝控制。完整终态日志和运行记录见 [actual-ci-843a906](../continuation/f64_mse_scalar_broadcast_v1/actual-ci-843a906/)。五例的十次原生／固定Torch比较仍待新C/E、完整view单位与新镜像绑定。
+
+Saved失败状态路径的源码审阅已定位：当前F64 MSE在根Saved检查后才写入梯度；现Owner的Saved6前缀提交专用于F32高rank matmul，不能直接复用为F64 retained-root机制。完整30函数、Owner模块和Python调用顺序见 [complete-native-saved-retain-path-review.json](../continuation/f64_mse_scalar_broadcast_v1/retained-root-diagnostic-v1/complete-native-saved-retain-path-review.json)。后继设计保持原Saved拒绝与普通错误回滚，待独立实际诊断后确定生产补丁。
 
 全量验收继续依据 [full-acceptance.json](../compatibility/full-acceptance.json)：2590个原生合同、688个导数合同和17个系统合同的闭合数仍为0，状态HOLD。函数数量与SOURCE检查通过数不作为PyTorch操作覆盖率。
 
