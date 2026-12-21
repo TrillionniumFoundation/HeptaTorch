@@ -1,0 +1,133 @@
+{
+  "schema": "heptatorch.scalar61.preserved-view-cases.v1",
+  "qualification": {
+    "actual_CPython": false,
+    "actual_native": false,
+    "actual_Torch": false,
+    "qualification": "SOURCE_ONLY"
+  },
+  "status": "REQUIRED_TWO_CASES_AWAIT_ROOT_EXPLICIT_VIEW_ADMISSION",
+  "complete_cases": [
+    {
+      "ordinal": 46,
+      "id": "scalar-view-shared-storage-input-none",
+      "operation": "mse_loss",
+      "reduction": "none",
+      "input": {
+        "shape": [],
+        "words": [
+          "c000000000000000"
+        ],
+        "requires_grad": true
+      },
+      "target": {
+        "shape": [
+          1
+        ],
+        "words": [
+          "c000000000000000"
+        ],
+        "requires_grad": true
+      },
+      "seed": {
+        "shape": [
+          1
+        ],
+        "words": [
+          "bfe0000000000000"
+        ],
+        "requires_grad": false
+      },
+      "retain_output_grad": true,
+      "expected_outcome": "observe_forward_and_backward",
+      "parent_graph": "scalar_view_alias",
+      "scalar_side": "input",
+      "retain_operand_grads": true,
+      "public_entry": "runtime"
+    },
+    {
+      "ordinal": 47,
+      "id": "scalar-view-shared-storage-target-sum",
+      "operation": "mse_loss",
+      "reduction": "sum",
+      "input": {
+        "shape": [
+          1
+        ],
+        "words": [
+          "c000000000000000"
+        ],
+        "requires_grad": true
+      },
+      "target": {
+        "shape": [],
+        "words": [
+          "c000000000000000"
+        ],
+        "requires_grad": true
+      },
+      "seed": {
+        "shape": [],
+        "words": [
+          "bfe0000000000000"
+        ],
+        "requires_grad": false
+      },
+      "retain_output_grad": true,
+      "expected_outcome": "observe_forward_and_backward",
+      "parent_graph": "scalar_view_alias",
+      "scalar_side": "target",
+      "retain_operand_grads": true,
+      "public_entry": "module"
+    }
+  ],
+  "complete_case_constructor": "def _prepare_pair(backend, case, row, progress):\n    graph = case.get(\"parent_graph\")\n    progress[\"phase\"] = \"BEFORE_INPUT_CONSTRUCTION\"\n    if graph == \"scalar_view_alias\":\n        side = case[\"scalar_side\"]\n        scalar = backend.tensor(case[side])\n        other = backend.view(scalar, [1])\n        left, right = (scalar, other) if side == \"input\" else (other, scalar)\n        leaves = {\"scalar\": scalar}\n    else:\n        left = backend.tensor(case[\"input\"])\n        progress[\"phase\"] = \"BEFORE_TARGET_CONSTRUCTION\"\n        right = left if graph == \"same_tensor\" else backend.tensor(case[\"target\"])\n        leaves = {\"input\": left, \"target\": right}\n        if graph == \"clone_both\":\n            progress[\"phase\"] = \"BEFORE_CLONE_INPUT\"\n            left = backend.clone(left)\n            progress[\"phase\"] = \"BEFORE_CLONE_TARGET\"\n            right = backend.clone(right)\n        else:\n            need(graph in (None, \"same_tensor\"), \"only the explicit original graph constructions\")\n    row[\"input_is_target\"] = left is right\n    row[\"same_storage_observed\"] = backend.same_storage(left, right)\n    need(row[\"input_is_target\"] is (graph == \"same_tensor\")\n         and row[\"same_storage_observed\"] is (graph in (\"same_tensor\", \"scalar_view_alias\")),\n         \"actual object/Storage alias relationship\")\n    row[\"complete_parent_leaves_before\"] = {}\n    for role, value in leaves.items():\n        row[\"complete_parent_leaves_before\"][role] = backend.observe(value)\n    if case.get(\"retain_operand_grads\"):\n        progress[\"phase\"] = \"BEFORE_RETAIN_OPERANDS\"\n        left.retain_grad()\n        if right is not left:\n            right.retain_grad()\n    return left, right, leaves\n\n",
+  "actual_public_calls": {
+    "native": "self.owned.keep(value.view(shape))",
+    "reference": "value.view(shape)",
+    "no_as_strided_replacement": true
+  },
+  "required_semantics": {
+    "distinct_Tensor_objects": true,
+    "same_Storage": true,
+    "same_Version": true,
+    "scalar_shape": [],
+    "view_shape": [
+      1
+    ],
+    "both_requires_grad": true,
+    "same_value_word": "c000000000000000",
+    "scalar_parent_receives_both_graph_contributions": true,
+    "retained_operand_gradients_observed": true,
+    "complete_words_and_metadata_observed": true,
+    "view_root_retention_and_release_must_follow_original_Owner": true
+  },
+  "existing_validator_boundary": {
+    "ordinals": [
+      46,
+      47
+    ],
+    "preserved_complete_cases": true,
+    "observation": "The existing MSE operand validator does not admit generic tracked kind16 or selected kind0 leaf-view flags. Root is independently tracing opcode17 and will supply a bounded explicit view-admission successor. The cases are not replaced by as_strided.",
+    "complete_SOURCE_evidence": {
+      "path": "continuation/f64_mse_scalar_broadcast_v1/selected-leaf-view-source-boundary.json",
+      "blob_sha": "56040363d65b382d9fae0c92ac83589536a277c0",
+      "bytes": 101213,
+      "sha256": "1effc627652842315b3630756a8b4028189f55b1a60594ebeb083fe1799aeef7"
+    },
+    "current_HIA_success_claimed": false
+  },
+  "actual_source_claim_limit": "The existing kind16/selected-leaf-view refusal evidence is complete. It does not by itself prove the current F64 opcode17 constructor route; Root is tracing to_view and its retained-root providers. No hidden detach/as_strided workaround is used.",
+  "descriptor_boundary_offsets": [
+    408,
+    640,
+    648,
+    656,
+    664
+  ],
+  "complete_original_native_boundary_pin": {
+    "blob_sha": "56040363d65b382d9fae0c92ac83589536a277c0",
+    "bytes": 101213,
+    "sha256": "1effc627652842315b3630756a8b4028189f55b1a60594ebeb083fe1799aeef7"
+  }
+}
