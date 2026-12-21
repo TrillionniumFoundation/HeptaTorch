@@ -478,13 +478,34 @@ class Tensor:
             if isinstance(other, Tensor):
                 other_handle = self._session._handle(other)
                 left, right = (other_handle, handle) if reverse else (handle, other_handle)
-                if self.dtype in (complex64, complex128) or other.dtype in (complex64, complex128):
+                left_dtype = self.dtype
+                if left_dtype is int64 and operation in (1, 2, 3):
+                    right_dtype = other.dtype
+                    if right_dtype is int64:
+                        if self._rankn or other._rankn:
+                            raise NotImplementedError("int64 add/sub/mul requires rank-0..4 operands")
+                        return self._session._wrap(self._session.native.command(103, operation, left, right))
+                    complex_pair = right_dtype in (complex64, complex128)
+                else:
+                    complex_pair = left_dtype in (complex64, complex128) or other.dtype in (complex64, complex128)
+                if complex_pair:
                     operation += 256
                 return self._session._wrap(self._session.native.command(2, operation, left, right))
             if not isinstance(other, numbers.Complex):
                 return NotImplemented
             meta = self.metadata()
             dtype = meta.dtype
+            opcode = 2
+            if dtype is int64 and operation in (1, 2, 3):
+                if isinstance(other, bool):
+                    raise NotImplementedError("int64 scalar arithmetic excludes Boolean scalars")
+                if isinstance(other, numbers.Integral):
+                    if self._rankn:
+                        raise NotImplementedError("int64 add/sub/mul requires rank-0..4 operands")
+                    other = operator.index(other)
+                    if not -(1 << 63) <= other < (1 << 63):
+                        raise OverflowError("other is outside the signed int64 range")
+                    opcode = 103
             complex_input = dtype in (complex64, complex128)
             if complex_input:
                 if meta.requires_grad or self._rankn:
@@ -535,18 +556,18 @@ class Tensor:
             literal = _literal(raw, (), dtype, 0, command_count=3)
             left, right = (reference(1), handle) if reverse else (handle, reference(1))
             rows = self._session.native.request(
-                [literal, (2, operation, left, right), (41, reference(1))])
+                [literal, (opcode, operation, left, right), (41, reference(1))])
             return self._session._wrap(rows[1])
 
-    def add(self, other):
+    def add(self, other, *, alpha=1):
         """Return this Tensor plus a Tensor or numeric scalar."""
         from ._functional_binary import add
-        return add(self, other)
+        return add(self, other, alpha=alpha)
 
-    def sub(self, other):
+    def sub(self, other, *, alpha=1):
         """Return this Tensor minus a Tensor or numeric scalar."""
         from ._functional_binary import sub
-        return sub(self, other)
+        return sub(self, other, alpha=alpha)
 
     def mul(self, other):
         """Return this Tensor multiplied by a Tensor or numeric scalar."""
