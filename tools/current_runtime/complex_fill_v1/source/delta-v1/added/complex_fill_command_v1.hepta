@@ -1,0 +1,68 @@
+fn complex_fill_command_v1(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
+  opcode:u64 = call(r,rec) {"function":"getr"}
+  three:u64 = const() {"value":3}
+  unary:bool = compare.eq(opcode,three)
+  branch unary kind(r,o,s,rec,at) absent()
+block kind(kr:readbuf,ko:mutbuf,ks:mutbuf,krec:u64,kat:u64)
+  eight:u64 = const() {"value":8}
+  kind_at:u64 = int.add.wrap(krec,eight)
+  operation:u64 = call(kr,kind_at) {"function":"getr"}
+  fill:u64 = const() {"value":60124}
+  selected:bool = compare.eq(operation,fill)
+  branch selected reserved(kr,ko,ks,krec,kat) absent()
+block reserved(rr:readbuf,ro:mutbuf,rs:mutbuf,rrec:u64,rat:u64)
+  f40:u64 = const() {"value":40}
+  f48:u64 = const() {"value":48}
+  f56:u64 = const() {"value":56}
+  p40:u64 = int.add.wrap(rrec,f40)
+  p48:u64 = int.add.wrap(rrec,f48)
+  p56:u64 = int.add.wrap(rrec,f56)
+  v40:u64 = call(rr,p40) {"function":"getr"}
+  v48:u64 = call(rr,p48) {"function":"getr"}
+  v56:u64 = call(rr,p56) {"function":"getr"}
+  a:u64 = bit.or(v40,v48)
+  all:u64 = bit.or(a,v56)
+  zero:u64 = const() {"value":0}
+  clean:bool = compare.eq(all,zero)
+  branch clean lookup(rr,ro,rs,rrec,rat) format(ro,rs,rat)
+block lookup(lr:readbuf,lo:mutbuf,ls:mutbuf,lrec:u64,lat:u64)
+  f16:u64 = const() {"value":16}
+  handle_at:u64 = int.add.wrap(lrec,f16)
+  handle:u64 = call(lr,handle_at) {"function":"getr"}
+  node:u64 = call(ls,handle) {"function":"rankn_previous_public_node"}
+  no_node:u64 = const() {"value":0}
+  present:bool = compare.ne(node,no_node)
+  branch present words(lr,lo,ls,lrec,lat,node) finish(lo,ls,lat,no_node)
+block words(wr:readbuf,wo:mutbuf,ws:mutbuf,wrec:u64,wat:u64,wn:u64)
+  f24:u64 = const() {"value":24}
+  f32:u64 = const() {"value":32}
+  real_at:u64 = int.add.wrap(wrec,f24)
+  imag_at:u64 = int.add.wrap(wrec,f32)
+  real_word:u64 = call(wr,real_at) {"function":"getr"}
+  imag_word:u64 = call(wr,imag_at) {"function":"getr"}
+  result:u64 = call(ws,wn,real_word,imag_word) {"function":"complex_fill_v1"}
+  one:u64 = const() {"value":1}
+  good:bool = compare.eq(result,one)
+  failed_value:u64 = const() {"value":0}
+  branch good success(wo,ws,wat,wn) finish(wo,ws,wat,failed_value)
+block success(so:mutbuf,ss:mutbuf,sat:u64,sn:u64)
+  descriptor:u64 = call(ss,sn) {"function":"dptr"}
+  f192:u64 = const() {"value":192}
+  token_at:u64 = int.add.wrap(descriptor,f192)
+  token:u64 = call(ss,token_at) {"function":"getw"}
+  jump finish(so,ss,sat,token)
+block format(fo:mutbuf,fs:mutbuf,fat:u64)
+  format_code:u64 = const() {"value":7}
+  format_error:u64 = call(fs,format_code) {"function":"terror"}
+  format_zero:u64 = const() {"value":0}
+  jump finish(fo,fs,fat,format_zero)
+block finish(eo:mutbuf,es:mutbuf,eat:u64,value:u64)
+  reply_opcode:u64 = const() {"value":3}
+  payload:u64 = const() {"value":0}
+  response_end:u64 = call(es,eo,eat,reply_opcode,value,payload) {"function":"native_softmin_protocol_reply"}
+  ret(response_end)
+block absent()
+  no:u64 = const() {"value":0}
+  ret(no)
+end

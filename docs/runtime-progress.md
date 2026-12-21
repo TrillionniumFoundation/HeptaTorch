@@ -1,5 +1,9 @@
 # Current HIA implementation and remaining contracts
 
+## Complex fill with shared storage and version
+
+**Complex in-place fill is implemented for the bounded no-AD C64/C128 domain.** [The HIA source, fixed reference and portable replay](../tools/current_runtime/complex_fill_v1/) add paired-lane writes through shared storage and a single shared version increment, including empty views. All **44 fixed PyTorch cases and 21 ordinary boundary/lifecycle controls pass** on the `461d80c3…` native image built from `a3c330d6…`; the original 36 failed cases remain in the record. ROOT reconstructed all 295 Git files, verified the complete tree and replayed all 3,157 historical/current frames from 1,466 recovered originals. The live Python client now exposes `Tensor.fill_` for complex64/complex128, while every prior Python AST node and the current ModuleDict/alpha bindings remain unchanged. The supported target has rank 0–4 and at most 256 logical elements; cross-dtype views, complex AD, real-valued public fill and general in-place/out coverage remain open. [ROOT's integration record](../tools/current_runtime/complex_fill_v1.git-replay.json) distinguishes recorded native execution from the new offline replay. The default native remains unchanged.
+
 ## Registered ModuleDict integration
 
 The [registered `ModuleDict` interface](../tools/current_runtime/nn_module_dict_v1/) adds named child registration, mapping and iterable-pair updates, live key/item/value views, deletion, shared-child traversal and state dictionaries. It preserves successful update prefixes when a later item fails, and retains the existing acyclic registration domain. All **71 API + 8 Tensor cases** match the fixed Torch reference across **11,342 exact field comparisons**. Four length-callback controls preserve the upstream second `len()` call while building invalid-pair errors; the three failures of the first implementation remain in the history.
