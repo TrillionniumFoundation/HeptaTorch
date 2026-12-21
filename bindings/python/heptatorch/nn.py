@@ -5,13 +5,13 @@ do not implement tensor arithmetic or gradients.  A state dictionary is a
 shallow mapping of native tensor aliases; use the session lifetime to bound it.
 """
 from collections import OrderedDict
-from collections.abc import MutableMapping
+from collections.abc import Iterable, MutableMapping
 import operator
 
 from ._native import ProtocolError, reference
 from ._tensor import Tensor, _TOKEN, _flag, float32, float64
 
-__all__ = ["Parameter", "Module", "Sequential", "Identity", "ReLU", "Sigmoid",
+__all__ = ["Parameter", "Module", "ModuleList", "Sequential", "Identity", "ReLU", "Sigmoid",
            "Tanh", "MSELoss"]
 
 
@@ -352,6 +352,100 @@ class Module:
             rendered = repr(child).replace("\n", "\n  ")
             parts.append(f"({name}): {rendered}")
         return type(self).__name__ + ("(\n  " + "\n  ".join(parts) + "\n)" if parts else "()")
+
+
+class ModuleList(Module):
+    """Register an ordered collection of child modules.
+
+    Indexing and slicing share the existing child objects.  Registration keeps
+    the acyclic Module contract; numerical work still belongs to each child's
+    native HIA tensor operations.
+    """
+
+    def __init__(self, modules=None):
+        super().__init__()
+        if modules is not None:
+            self.extend(modules)
+
+    def _index_key(self, index):
+        index = operator.index(index)
+        if not -len(self) <= index < len(self):
+            raise IndexError(f"index {index} is out of range")
+        return str(index + len(self) if index < 0 else index)
+
+    def __getitem__(self, index):
+        if isinstance(index, slice):
+            return type(self)(tuple(self._modules.values())[index])
+        return self._modules[self._index_key(index)]
+
+    def __setitem__(self, index, module):
+        setattr(self, self._index_key(index), module)
+
+    def __delitem__(self, index):
+        keys = tuple(str(i) for i in range(len(self))[index]) \
+            if isinstance(index, slice) else (self._index_key(index),)
+        for key in keys:
+            delattr(self, key)
+        self._modules = OrderedDict((str(i), child)
+                                    for i, child in enumerate(self._modules.values()))
+
+    def __len__(self):
+        return len(self._modules)
+
+    def __iter__(self):
+        return iter(self._modules.values())
+
+    def append(self, module):
+        self.add_module(str(len(self)), module)
+        return self
+
+    def extend(self, modules):
+        if not isinstance(modules, Iterable):
+            raise TypeError("ModuleList.extend requires an iterable")
+        offset = len(self)
+        for i, module in enumerate(modules):
+            self.add_module(str(offset + i), module)
+        return self
+
+    def insert(self, index, module):
+        self._check_child(module)
+        for slot in range(len(self._modules), index, -1):
+            self._modules[str(slot)] = self._modules[str(slot - 1)]
+        self._modules[str(index)] = module
+
+    def pop(self, index):
+        module = self[index]
+        del self[index]
+        return module
+
+    def __iadd__(self, modules):
+        return self.extend(modules)
+
+    def __add__(self, modules):
+        result = ModuleList()
+        for module in self:
+            result.add_module(str(len(result)), module)
+        for module in modules:
+            result.add_module(str(len(result)), module)
+        return result
+
+    def __dir__(self):
+        return [name for name in super().__dir__() if not name.isdigit()]
+
+    def __repr__(self):
+        rendered = [repr(module) for module in self]
+        if not rendered:
+            return type(self).__name__ + "()"
+        groups = []
+        start = 0
+        for end in range(1, len(rendered) + 1):
+            if end < len(rendered) and rendered[end] == rendered[start]:
+                continue
+            label = f"({start}): " if end == start + 1 \
+                else f"({start}-{end - 1}): {end - start} x "
+            groups.append((label + rendered[start]).replace("\n", "\n  "))
+            start = end
+        return type(self).__name__ + "(\n  " + "\n  ".join(groups) + "\n)"
 
 
 class Sequential(Module):
