@@ -1,0 +1,1201 @@
+"""Module trees whose parameters, buffers and numerical work live in HIA.
+
+The Python objects provide registration, traversal and train/eval state.  They
+do not implement tensor arithmetic or gradients.  A state dictionary is a
+shallow mapping of native tensor aliases; use the session lifetime to bound it.
+"""
+from collections import OrderedDict
+from collections.abc import Iterable, Mapping, MutableMapping
+from typing import Any
+import operator
+import math
+import os
+import struct
+import sys
+import warnings
+
+from ._native import ProtocolError, reference
+from ._hooks import RemovableHandle
+from ._tensor import Tensor, TensorSession, _TOKEN, _flag, float32, float64
+from . import _functional as functional
+sys.modules[__name__ + ".functional"] = functional
+
+__all__ = ["Parameter", "Module", "ModuleList", "ModuleDict", "ParameterList", "ParameterDict", "Sequential", "Flatten", "Unflatten", "Identity", "ReLU", "Sigmoid",
+           "Tanh", "MSELoss", "Linear", "functional"]
+
+
+class Parameter(Tensor):
+    """A separately tracked native leaf sharing its input's Storage and Version.
+
+    ``data`` must be a live Tensor in an explicit TensorSession.  Detaching and
+    enabling gradients happen in one atomic native request, so a refused leaf
+    transition cannot leave a hidden detached allocation behind.
+    """
+
+    __slots__ = ()
+
+    def __init__(self, data, requires_grad=True):
+        if hasattr(self, "_session"):
+            raise RuntimeError("a Parameter cannot be initialized twice")
+        if not isinstance(data, Tensor):
+            raise TypeError("Parameter data must be a native Tensor")
+        requires = _flag(requires_grad, "requires_grad")
+        session = data._session
+        with session._gate:
+            handle = session._handle(data)
+            if requires and data.dtype not in (float32, float64):
+                raise TypeError("only floating-point Parameters can require gradients")
+            commands = [(19, handle)]
+            if requires:
+                commands.append((90, reference(1), 1))
+            rows = session.native.request(commands)
+            row = rows[0]
+            owned = row.value
+            if row.payload or not 0 < owned < 1 << 64 or not owned >> 32 \
+                    or (owned >> 24) & 255 != 1 or owned in session._tensors \
+                    or (requires and (rows[1].value != owned or rows[1].payload)):
+                raise ProtocolError("Parameter creation did not return a fresh native Tensor")
+            super().__init__(session, owned, _key=_TOKEN)
+            self._rankn = data._rankn
+            session._tensors[owned] = self
+
+    def __repr__(self):
+        state = "released" if self._released or self._session.closed else "live"
+        return f"heptatorch.nn.Parameter(handle={self._handle}, {state})"
+
+
+def _name(name):
+    if not isinstance(name, str):
+        raise TypeError("registered names must be strings")
+    if not name or "." in name:
+        raise KeyError("registered names must be nonempty and cannot contain '.'")
+
+
+def _prefix(prefix):
+    if not isinstance(prefix, str):
+        raise TypeError("prefix must be a string")
+
+
+def _forward_unimplemented(self, *input: Any) -> None:
+    r"""Define the computation performed at every call.
+
+    Should be overridden by all subclasses.
+
+    .. note::
+        Although the recipe for forward pass needs to be defined within
+        this function, one should call the :class:`Module` instance afterwards
+        instead of this since the former takes care of running the
+        registered hooks while the latter silently ignores them.
+    """
+    raise NotImplementedError(
+        f'Module [{type(self).__name__}] is missing the required "forward" function'
+    )
+
+
+class Module:
+    """Register native parameters, buffers and child modules around ``forward``.
+
+    Shared children and tied parameters are supported.  Child registration
+    rejects cycles so recursive traversal, state export and train/eval remain
+    finite.  Tensor handles are released explicitly or with their session.
+    """
+
+    _version = 1
+
+    def __init__(self):
+        object.__setattr__(self, "training", True)
+        object.__setattr__(self, "_parameters", OrderedDict())
+        object.__setattr__(self, "_buffers", OrderedDict())
+        object.__setattr__(self, "_non_persistent_buffers_set", set())
+        object.__setattr__(self, "_modules", OrderedDict())
+        object.__setattr__(self, "_forward_hooks", OrderedDict())
+        object.__setattr__(self, "_forward_hooks_with_kwargs", OrderedDict())
+        object.__setattr__(self, "_forward_hooks_always_called", OrderedDict())
+        object.__setattr__(self, "_forward_pre_hooks", OrderedDict())
+        object.__setattr__(self, "_forward_pre_hooks_with_kwargs", OrderedDict())
+
+    def _registry(self, name):
+        try:
+            return self.__dict__[name]
+        except KeyError:
+            raise AttributeError("call Module.__init__() before registering state") from None
+
+    def register_parameter(self, name, parameter):
+        registry = self._registry("_parameters")
+        _name(name)
+        if hasattr(self, name) and name not in registry:
+            raise KeyError(f"attribute {name!r} already exists")
+        if parameter is not None:
+            if not isinstance(parameter, Parameter):
+                raise TypeError("registered parameters must be Parameter objects or None")
+            if not parameter.is_leaf:
+                raise ValueError("registered parameters must be native leaves")
+        registry[name] = parameter
+
+    def register_buffer(self, name, tensor, persistent=True):
+        registry = self._registry("_buffers")
+        _name(name)
+        _flag(persistent, "persistent")
+        if hasattr(self, name) and name not in registry:
+            raise KeyError(f"attribute {name!r} already exists")
+        if tensor is not None:
+            if not isinstance(tensor, Tensor):
+                raise TypeError("registered buffers must be native Tensors or None")
+            with tensor._session._gate:
+                tensor._session._handle(tensor)
+        registry[name] = tensor
+        if persistent:
+            self._non_persistent_buffers_set.discard(name)
+        else:
+            self._non_persistent_buffers_set.add(name)
+
+    def _check_child(self, module):
+        if module is not None and not isinstance(module, Module):
+            raise TypeError("child modules must be Module objects or None")
+        if module is not None and any(child is self for child in module.modules()):
+            raise ValueError("child module registration would create a cycle")
+
+    def add_module(self, name, module):
+        registry = self._registry("_modules")
+        _name(name)
+        self._check_child(module)
+        if hasattr(self, name) and name not in registry:
+            raise KeyError(f"attribute {name!r} already exists")
+        registry[name] = module
+
+    def __getattr__(self, name):
+        for registry_name in ("_parameters", "_buffers", "_modules"):
+            registry = self.__dict__.get(registry_name, {})
+            if name in registry:
+                return registry[name]
+        raise AttributeError(f"{type(self).__name__!r} has no attribute {name!r}")
+
+    def __setattr__(self, name, value):
+        def remove_from(*registries):
+            for registry in registries:
+                if name in registry:
+                    if isinstance(registry, dict):
+                        del registry[name]
+                    else:
+                        registry.discard(name)
+
+        parameters = self.__dict__.get("_parameters")
+        if isinstance(value, Parameter):
+            if parameters is None:
+                raise AttributeError("cannot assign parameters before Module.__init__() call")
+            remove_from(self.__dict__, self._buffers, self._modules,
+                        self._non_persistent_buffers_set)
+            self.register_parameter(name, value)
+        elif parameters is not None and name in parameters:
+            if value is not None:
+                raise TypeError("a registered parameter accepts Parameter or None")
+            self.register_parameter(name, value)
+        else:
+            children = self.__dict__.get("_modules")
+            if isinstance(value, Module):
+                if children is None:
+                    raise AttributeError("cannot assign module before Module.__init__() call")
+                self._check_child(value)
+                remove_from(self.__dict__, self._parameters, self._buffers,
+                            self._non_persistent_buffers_set)
+                children[name] = value
+            elif children is not None and name in children:
+                if value is not None:
+                    raise TypeError("a registered child accepts Module or None")
+                children[name] = value
+            elif name in self.__dict__.get("_buffers", {}):
+                self.register_buffer(name, value, name not in self._non_persistent_buffers_set)
+            else:
+                object.__setattr__(self, name, value)
+
+    def __delattr__(self, name):
+        for registry_name in ("_parameters", "_buffers", "_modules"):
+            registry = self.__dict__.get(registry_name, {})
+            if name in registry:
+                del registry[name]
+                self.__dict__.get("_non_persistent_buffers_set", set()).discard(name)
+                return
+        object.__delattr__(self, name)
+
+    def __dir__(self):
+        names = set(super().__dir__())
+        for registry in ("_parameters", "_buffers", "_modules"):
+            names.update(self.__dict__.get(registry, {}))
+        return sorted(names)
+
+    forward = _forward_unimplemented
+
+    def __call__(self, *args, **kwargs):
+        return self._call_impl(*args, **kwargs)
+
+    def register_forward_pre_hook(self, hook, *, prepend=False, with_kwargs=False):
+        handle = RemovableHandle(self._forward_pre_hooks, extra_dict=self._forward_pre_hooks_with_kwargs)
+        self._forward_pre_hooks[handle.id] = hook
+        if with_kwargs:
+            self._forward_pre_hooks_with_kwargs[handle.id] = True
+        if prepend:
+            self._forward_pre_hooks.move_to_end(handle.id, last=False)
+        return handle
+
+    def register_forward_hook(self, hook, *, prepend=False, with_kwargs=False, always_call=False):
+        handle = RemovableHandle(self._forward_hooks, extra_dict=[self._forward_hooks_with_kwargs, self._forward_hooks_always_called])
+        self._forward_hooks[handle.id] = hook
+        if with_kwargs:
+            self._forward_hooks_with_kwargs[handle.id] = True
+        if always_call:
+            self._forward_hooks_always_called[handle.id] = True
+        if prepend:
+            self._forward_hooks.move_to_end(handle.id, last=False)
+        return handle
+
+    def _call_impl(self, *args, **kwargs):
+        forward_call = self.forward
+        if not (self._forward_hooks or self._forward_pre_hooks):
+            return forward_call(*args, **kwargs)
+        result = None
+        called_always_called_hooks = set()
+
+        def inner():
+            nonlocal result, args, kwargs
+            if self._forward_pre_hooks:
+                for hook_id, hook in (*self._forward_pre_hooks.items(),):
+                    if hook_id in self._forward_pre_hooks_with_kwargs:
+                        args_kwargs_result = hook(self, args, kwargs)
+                        if args_kwargs_result is not None:
+                            if isinstance(args_kwargs_result, tuple) and len(args_kwargs_result) == 2:
+                                args, kwargs = args_kwargs_result
+                            else:
+                                raise RuntimeError(f'forward pre-hook must return None or a tuple of (new_args, new_kwargs), but got {args_kwargs_result}.')
+                    else:
+                        args_result = hook(self, args)
+                        if args_result is not None:
+                            if not isinstance(args_result, tuple):
+                                args_result = (args_result,)
+                            args = args_result
+            result = forward_call(*args, **kwargs)
+            if self._forward_hooks:
+                for hook_id, hook in (*self._forward_hooks.items(),):
+                    if hook_id in self._forward_hooks_always_called:
+                        called_always_called_hooks.add(hook_id)
+                    if hook_id in self._forward_hooks_with_kwargs:
+                        hook_result = hook(self, args, kwargs, result)
+                    else:
+                        hook_result = hook(self, args, result)
+                    if hook_result is not None:
+                        result = hook_result
+            return result
+        try:
+            return inner()
+        except Exception:
+            for hook_id, hook in self._forward_hooks.items():
+                if hook_id in self._forward_hooks_always_called and hook_id not in called_always_called_hooks:
+                    try:
+                        if hook_id in self._forward_hooks_with_kwargs:
+                            hook_result = hook(self, args, kwargs, result)
+                        else:
+                            hook_result = hook(self, args, result)
+                        if hook_result is not None:
+                            result = hook_result
+                    except Exception as e:
+                        warnings.warn(f'module forward hook with ``always_call=True`` raised an exception that was silenced as another error was raised in forward: {str(e)}', stacklevel=2)
+                        continue
+            raise
+
+    def named_children(self):
+        seen = set()
+        for name, child in self._modules.items():
+            if child is not None and id(child) not in seen:
+                seen.add(id(child))
+                yield name, child
+
+    def children(self):
+        for _, child in self.named_children():
+            yield child
+
+    def named_modules(self, memo=None, prefix="", remove_duplicate=True):
+        _prefix(prefix)
+        _flag(remove_duplicate, "remove_duplicate")
+        if memo is None:
+            memo = set()
+        if self in memo:
+            return
+        if remove_duplicate:
+            memo.add(self)
+        yield prefix, self
+        for name, module in self._modules.items():
+            if module is not None:
+                child_prefix = prefix + ("." if prefix else "") + name
+                yield from module.named_modules(memo, child_prefix, remove_duplicate)
+
+    def modules(self):
+        for _, module in self.named_modules():
+            yield module
+
+    def _named_members(self, registry, prefix, recurse, remove_duplicate):
+        _prefix(prefix)
+        _flag(recurse, "recurse")
+        _flag(remove_duplicate, "remove_duplicate")
+        modules = self.named_modules(prefix=prefix, remove_duplicate=remove_duplicate) \
+            if recurse else ((prefix, self),)
+        seen = set()
+        for path, module in modules:
+            for name, value in getattr(module, registry).items():
+                if value is None or remove_duplicate and id(value) in seen:
+                    continue
+                if remove_duplicate:
+                    seen.add(id(value))
+                yield path + ("." if path else "") + name, value
+
+    def named_parameters(self, prefix="", recurse=True, remove_duplicate=True):
+        yield from self._named_members("_parameters", prefix, recurse, remove_duplicate)
+
+    def parameters(self, recurse=True):
+        for _, parameter in self.named_parameters(recurse=recurse):
+            yield parameter
+
+    def named_buffers(self, prefix="", recurse=True, remove_duplicate=True):
+        yield from self._named_members("_buffers", prefix, recurse, remove_duplicate)
+
+    def buffers(self, recurse=True):
+        for _, buffer in self.named_buffers(recurse=recurse):
+            yield buffer
+
+    def register_module(self, name, module):
+        self.add_module(name, module)
+
+    def _get_name(self):
+        return self.__class__.__name__
+
+    def set_submodule(self, target, module, strict=False):
+        if target == '':
+            raise ValueError('Cannot set the submodule without a target name!')
+        atoms = target.split('.')
+        if not isinstance(module, Module):
+            raise ValueError('`' + 'module' + f'` is not an nn.Module, found {type(module)}')
+        if len(atoms) == 1:
+            parent = self
+        else:
+            parent_key = '.'.join(atoms[:-1])
+            parent = self.get_submodule(parent_key)
+        if strict and (not hasattr(parent, atoms[-1])):
+            raise AttributeError(parent._get_name() + ' has no attribute `' + atoms[-1] + '`')
+        if hasattr(parent, atoms[-1]):
+            mod = getattr(parent, atoms[-1])
+            if not isinstance(mod, Module):
+                raise AttributeError('`' + atoms[-1] + '` is not an nn.Module')
+        setattr(parent, atoms[-1], module)
+
+    def get_submodule(self, target):
+        _prefix(target)
+        module = self
+        for name in target.split(".") if target else ():
+            child = getattr(module, name)
+            if not isinstance(child, Module):
+                raise AttributeError(f"{target!r} does not identify a Module")
+            module = child
+        return module
+
+    def _get_state(self, target, registry):
+        _prefix(target)
+        path, _, name = target.rpartition(".")
+        module = self.get_submodule(path)
+        value = getattr(module, registry).get(name)
+        if value is None:
+            raise AttributeError(f"{target!r} does not identify registered state")
+        return value
+
+    def get_parameter(self, target):
+        return self._get_state(target, "_parameters")
+
+    def get_buffer(self, target):
+        return self._get_state(target, "_buffers")
+
+    def apply(self, fn):
+        """Apply a callback to each child recursively, then to this module."""
+        for module in self.children():
+            module.apply(fn)
+        fn(self)
+        return self
+
+    def train(self, mode=True):
+        if type(mode) is not bool:
+            raise ValueError("training mode must be bool")
+        self.training = mode
+        for child in self.children():
+            child.train(mode)
+        return self
+
+    def eval(self):
+        return self.train(False)
+
+    def requires_grad_(self, requires_grad=True):
+        _flag(requires_grad, "requires_grad")
+        for parameter in self.parameters():
+            parameter.requires_grad_(requires_grad)
+        return self
+
+    def zero_grad(self, set_to_none=True):
+        _flag(set_to_none, "set_to_none")
+        for parameter in self.parameters():
+            if parameter.grad is not None:
+                parameter.zero_grad(set_to_none=set_to_none)
+
+    def state_dict(self, destination=None, prefix="", keep_vars=False):
+        """Return parameters and persistent buffers as shallow native aliases.
+
+        By default each value is detached but shares Storage and Version with
+        the module.  ``keep_vars=True`` returns the registered objects.  This
+        method does not serialize bytes or load a checkpoint.
+        """
+        _prefix(prefix)
+        _flag(keep_vars, "keep_vars")
+        if destination is None:
+            destination = OrderedDict()
+            destination._metadata = OrderedDict()
+        if not isinstance(destination, MutableMapping):
+            raise TypeError("destination must be a mutable mapping")
+        staged, metadata, aliases = OrderedDict(), OrderedDict(), []
+        try:
+            for module_path, module in self.named_modules(remove_duplicate=False):
+                current = prefix + module_path + ("." if module_path else "")
+                metadata[current[:-1]] = {"version": module._version}
+                state = list(module._parameters.items())
+                state.extend((name, value) for name, value in module._buffers.items()
+                             if name not in module._non_persistent_buffers_set)
+                for name, value in state:
+                    if value is None:
+                        continue
+                    tensor = value if keep_vars else value.detach()
+                    if not keep_vars:
+                        aliases.append(tensor)
+                    staged[current + name] = tensor
+        except BaseException:
+            for tensor in reversed(aliases):
+                if not tensor._released and not tensor._session.closed:
+                    tensor.release()
+            raise
+        destination.update(staged)
+        if hasattr(destination, "_metadata"):
+            destination._metadata.update(metadata)
+        return destination
+
+    def extra_repr(self):
+        return ""
+
+    def __repr__(self):
+        detail = self.extra_repr()
+        parts = [detail] if detail else []
+        for name, child in self._modules.items():
+            rendered = repr(child).replace("\n", "\n  ")
+            parts.append(f"({name}): {rendered}")
+        return type(self).__name__ + ("(\n  " + "\n  ".join(parts) + "\n)" if parts else "()")
+
+
+class ModuleList(Module):
+    """Register an ordered collection of child modules.
+
+    Indexing and slicing share the existing child objects.  Registration keeps
+    the acyclic Module contract; numerical work still belongs to each child's
+    native HIA tensor operations.
+    """
+
+    def __init__(self, modules=None):
+        super().__init__()
+        if modules is not None:
+            self.extend(modules)
+
+    def _index_key(self, index):
+        index = operator.index(index)
+        if not -len(self) <= index < len(self):
+            raise IndexError(f"index {index} is out of range")
+        return str(index + len(self) if index < 0 else index)
+
+    def __getitem__(self, index):
+        if isinstance(index, slice):
+            return type(self)(tuple(self._modules.values())[index])
+        return self._modules[self._index_key(index)]
+
+    def __setitem__(self, index, module):
+        setattr(self, self._index_key(index), module)
+
+    def __delitem__(self, index):
+        keys = tuple(str(i) for i in range(len(self))[index]) \
+            if isinstance(index, slice) else (self._index_key(index),)
+        for key in keys:
+            delattr(self, key)
+        self._modules = OrderedDict((str(i), child)
+                                    for i, child in enumerate(self._modules.values()))
+
+    def __len__(self):
+        return len(self._modules)
+
+    def __iter__(self):
+        return iter(self._modules.values())
+
+    def append(self, module):
+        self.add_module(str(len(self)), module)
+        return self
+
+    def extend(self, modules):
+        if not isinstance(modules, Iterable):
+            raise TypeError("ModuleList.extend requires an iterable")
+        offset = len(self)
+        for i, module in enumerate(modules):
+            self.add_module(str(offset + i), module)
+        return self
+
+    def insert(self, index, module):
+        self._check_child(module)
+        for slot in range(len(self._modules), index, -1):
+            self._modules[str(slot)] = self._modules[str(slot - 1)]
+        self._modules[str(index)] = module
+
+    def pop(self, index):
+        module = self[index]
+        del self[index]
+        return module
+
+    def __iadd__(self, modules):
+        return self.extend(modules)
+
+    def __add__(self, modules):
+        result = ModuleList()
+        for module in self:
+            result.add_module(str(len(result)), module)
+        for module in modules:
+            result.add_module(str(len(result)), module)
+        return result
+
+    def __dir__(self):
+        return [name for name in super().__dir__() if not name.isdigit()]
+
+    def __repr__(self):
+        rendered = [repr(module) for module in self]
+        if not rendered:
+            return type(self).__name__ + "()"
+        groups = []
+        start = 0
+        for end in range(1, len(rendered) + 1):
+            if end < len(rendered) and rendered[end] == rendered[start]:
+                continue
+            label = f"({start}): " if end == start + 1 \
+                else f"({start}-{end - 1}): {end - start} x "
+            groups.append((label + rendered[start]).replace("\n", "\n  "))
+            start = end
+        return type(self).__name__ + "(\n  " + "\n  ".join(groups) + "\n)"
+
+
+class ModuleDict(Module):
+    """Register named child modules in insertion order.
+
+    Updates retain their successful prefix when a later entry is invalid.
+    Keys, items and values are live views of the child registry.  Shared
+    children are supported; registration keeps Module's acyclic contract.
+    """
+
+    def __init__(self, modules=None):
+        super().__init__()
+        if modules is not None:
+            self.update(modules)
+
+    def __getitem__(self, key):
+        return self._modules[key]
+
+    def __setitem__(self, key, module):
+        if module is not None and not isinstance(module, Module):
+            raise TypeError("child modules must be Module objects or None")
+        self.add_module(key, module)
+
+    def __delitem__(self, key):
+        del self._modules[key]
+
+    def __len__(self):
+        return len(self._modules)
+
+    def __iter__(self):
+        return iter(self._modules)
+
+    def __contains__(self, key):
+        return key in self._modules
+
+    def clear(self):
+        self._modules.clear()
+
+    def pop(self, key):
+        module = self[key]
+        del self[key]
+        return module
+
+    def keys(self):
+        return self._modules.keys()
+
+    def items(self):
+        return self._modules.items()
+
+    def values(self):
+        return self._modules.values()
+
+    def update(self, modules):
+        if not isinstance(modules, Iterable):
+            raise TypeError("ModuleDict.update requires an iterable of key/value pairs")
+        if isinstance(modules, (OrderedDict, ModuleDict, Mapping)):
+            for key, module in modules.items():
+                self[key] = module
+        else:
+            for index, pair in enumerate(modules):
+                if not isinstance(pair, Iterable):
+                    raise TypeError(f"ModuleDict update element #{index} is not iterable")
+                if len(pair) != 2:
+                    raise ValueError(f"ModuleDict update sequence element #{index} has length {len(pair)}; 2 is required")
+                self[pair[0]] = pair[1]
+
+    def __dir__(self):
+        return [name for name in super().__dir__() if not name[0].isdigit()]
+
+
+def _parameter_container_extra(items, dictionary):
+    lines = []
+    tensor_names = {"float32": "FloatTensor", "float64": "DoubleTensor", "int64": "LongTensor",
+                    "bool": "BoolTensor", "complex64": "ComplexFloatTensor", "complex128": "ComplexDoubleTensor"}
+    for key, value in items:
+        if isinstance(value, Tensor):
+            dtype = value.dtype.name
+            name = "torch." + (tensor_names[dtype] if dictionary else dtype)
+            shape = "x".join(str(size) for size in value.size())
+            kind = "Parameter" if isinstance(value, Parameter) else "Tensor"
+            detail = f"{kind} containing: [{name} of size {shape}]"
+        else:
+            detail = "Object of type: " + type(value).__name__
+        lines.append(f"  ({key}): {detail}")
+    return "\n".join(lines)
+
+
+def _parameter_container_repr(module):
+    extra = module.extra_repr()
+    extra_lines = extra.split("\n") if extra else []
+    children = ["(" + name + "): " + repr(child).replace("\n", "\n  ")
+                for name, child in module._modules.items()]
+    lines = extra_lines + children
+    result = type(module).__name__ + "("
+    if lines:
+        result += extra_lines[0] if len(extra_lines) == 1 and not children \
+            else "\n  " + "\n  ".join(lines) + "\n"
+    return result + ")"
+
+
+class ParameterList(Module):
+    """An indexed registry that converts native Tensors into Parameters.
+
+    Ordinary objects are retained as ordinary attributes. Append increases
+    the size before conversion and registration. Slices share entries.
+    """
+
+    def __init__(self, values=None):
+        super().__init__()
+        self._size = 0
+        if values is not None:
+            self += values
+
+    def _get_abs_string_index(self, index):
+        index = operator.index(index)
+        if not -len(self) <= index < len(self):
+            raise IndexError(f"index {index} is out of range")
+        if index < 0:
+            index += len(self)
+        return str(index)
+
+    def __getitem__(self, index):
+        if isinstance(index, slice):
+            start, stop, step = index.indices(len(self))
+            result = self.__class__()
+            for position in range(start, stop, step):
+                result.append(self[position])
+            return result
+        return getattr(self, self._get_abs_string_index(index))
+
+    def __setitem__(self, index, value):
+        name = self._get_abs_string_index(index)
+        if isinstance(value, Tensor) and not isinstance(value, Parameter):
+            value = Parameter(value)
+        return setattr(self, name, value)
+
+    def __len__(self):
+        return self._size
+
+    def __iter__(self):
+        return iter(self[index] for index in range(len(self)))
+
+    def __iadd__(self, values):
+        return self.extend(values)
+
+    def __dir__(self):
+        return [name for name in super().__dir__() if not name[0].isdigit()]
+
+    def append(self, value):
+        index = len(self)
+        self._size += 1
+        self[index] = value
+        return self
+
+    def extend(self, values):
+        if not isinstance(values, Iterable) or isinstance(values, Tensor):
+            raise TypeError("ParameterList.extend should be called with an iterable, but got " + type(values).__name__)
+        for value in values:
+            self.append(value)
+        return self
+
+    def extra_repr(self):
+        return _parameter_container_extra(enumerate(self), False)
+
+    def __repr__(self):
+        return _parameter_container_repr(self)
+
+    def __call__(self, *args, **kwargs):
+        raise RuntimeError("ParameterList should not be called.")
+
+
+class ParameterDict(Module):
+    """An ordered named registry with Tensor-to-Parameter conversion.
+
+    Plain mappings are merged in sorted key order. Ordered mappings and pair
+    iterables retain their order. Keys are recorded before value validation.
+    """
+
+    def __init__(self, parameters=None):
+        super().__init__()
+        self._keys = {}
+        if parameters is not None:
+            self.update(parameters)
+
+    def _key_to_attr(self, key):
+        if not isinstance(key, str):
+            raise TypeError("Index given to ParameterDict cannot be used as a key as it is "
+                            f"not a string (type is '{type(key).__name__}'). Open an issue on "
+                            "github if you need non-string keys.")
+        return key
+
+    def __getitem__(self, key):
+        return getattr(self, self._key_to_attr(key))
+
+    def __setitem__(self, key, value):
+        self._keys[key] = None
+        name = self._key_to_attr(key)
+        if isinstance(value, Tensor) and not isinstance(value, Parameter):
+            value = Parameter(value)
+        setattr(self, name, value)
+
+    def __delitem__(self, key):
+        del self._keys[key]
+        delattr(self, self._key_to_attr(key))
+
+    def __len__(self):
+        return len(self._keys)
+
+    def __iter__(self):
+        return iter(self._keys)
+
+    def __reversed__(self):
+        return reversed(self._keys)
+
+    def __contains__(self, key):
+        return key in self._keys
+
+    def copy(self):
+        return ParameterDict(OrderedDict((key, self[key]) for key in self._keys))
+
+    def setdefault(self, key, default=None):
+        if key not in self:
+            self[key] = default
+        return self[key]
+
+    def clear(self):
+        for key in self._keys.copy():
+            del self[key]
+
+    def pop(self, key):
+        value = self[key]
+        del self[key]
+        return value
+
+    def popitem(self):
+        key, _ = self._keys.popitem()
+        self._keys[key] = None
+        value = self[key]
+        del self[key]
+        return key, value
+
+    def get(self, key, default=None):
+        return self[key] if key in self else default
+
+    def fromkeys(self, keys, default=None):
+        return ParameterDict((key, default) for key in keys)
+
+    def keys(self):
+        return self._keys.keys()
+
+    def items(self):
+        return ((key, self[key]) for key in self._keys)
+
+    def values(self):
+        return (self[key] for key in self._keys)
+
+    def update(self, parameters):
+        if not isinstance(parameters, Iterable):
+            raise TypeError("ParametersDict.update should be called with an iterable of key/value pairs, but got "
+                            + type(parameters).__name__)
+        if isinstance(parameters, (OrderedDict, ParameterDict)):
+            for key, value in parameters.items():
+                self[key] = value
+        elif isinstance(parameters, Mapping):
+            for key, value in sorted(parameters.items()):
+                self[key] = value
+        else:
+            for index, pair in enumerate(parameters):
+                if not isinstance(pair, Iterable):
+                    raise TypeError("ParameterDict update sequence element "
+                                    f"#{index} should be Iterable; is{type(pair).__name__}")
+                if len(pair) != 2:
+                    raise ValueError(f"ParameterDict update sequence element #{index} has length {len(pair)}; 2 is required")
+                self[pair[0]] = pair[1]
+
+    def extra_repr(self):
+        return _parameter_container_extra(self.items(), True)
+
+    def __repr__(self):
+        return _parameter_container_repr(self)
+
+    def __dir__(self):
+        return [name for name in super().__dir__() if not name[0].isdigit()]
+
+    def __call__(self, input):
+        raise RuntimeError("ParameterDict should not be called.")
+
+    def __or__(self, other):
+        result = self.copy()
+        result.update(other)
+        return result
+
+    def __ror__(self, other):
+        result = other.copy()
+        result.update(self)
+        return result
+
+    def __ior__(self, other):
+        self.update(other)
+        return self
+
+
+def _linear_native_generator(session):
+    """Keep one native default RNG object per explicit TensorSession."""
+    handle = getattr(session, "_nn_default_generator", None)
+    if handle is None:
+        seed = int.from_bytes(os.urandom(8), "little")
+        row = session.native.command(60, seed)
+        handle = row.value
+        if row.payload or not 0 < handle < 1 << 64 or not handle >> 32 \
+                or (handle >> 24) & 255 != 7:
+            raise ProtocolError("native generator creation returned an invalid handle")
+        session._nn_default_generator = handle
+    return handle
+
+
+def _linear_uniform(parameter, lower, upper):
+    session = parameter._session
+    with session._gate:
+        handle = session._handle(parameter)
+        generator = _linear_native_generator(session)
+        word_format, value_format = ("<Q", "<d") if parameter.dtype == float64 else ("<I", "<f")
+        lower_word = struct.unpack(word_format, struct.pack(value_format, lower))[0]
+        upper_word = struct.unpack(word_format, struct.pack(value_format, upper))[0]
+        row = session.native.command(68, handle, generator, lower_word, upper_word, 1)
+        if row.value != handle or row.payload:
+            raise ProtocolError("native uniform initialization changed the Tensor handle")
+
+
+def _linear_parameter(session, shape, dtype):
+    data = session.zeros(shape, dtype=dtype)
+    try:
+        return Parameter(data)
+    finally:
+        data.release()
+
+
+class Linear(Module):
+    """F32/F64 affine layer using native initialization, forward, and gradients.
+
+    An explicit ``session`` owns the native parameters and default RNG.
+    Runtime limits and supported graph domains are checked by HIA.
+    """
+
+    __constants__ = ["in_features", "out_features"]
+
+    def __init__(self, in_features, out_features, bias=True, device=None,
+                 dtype=None, *, session):
+        super().__init__()
+        self.in_features = in_features
+        self.out_features = out_features
+        if not isinstance(session, TensorSession):
+            raise TypeError("Linear requires an explicit TensorSession")
+        if device not in (None, "cpu"):
+            raise ValueError("this native Linear implementation exposes CPU parameters")
+        if dtype not in (None, float32, float64):
+            raise NotImplementedError("native Linear initialization supports float32 and float64")
+        dtype = float32 if dtype is None else dtype
+        dimensions = (operator.index(out_features), operator.index(in_features))
+        if min(dimensions) < 0:
+            raise RuntimeError("Linear cannot create a Tensor with a negative dimension")
+        if max(dimensions) > 262144 or math.prod(dimensions) > 1000000:
+            raise ValueError("Linear parameters exceed the native uniform initialization bound")
+        self._linear_session = session
+        created = []
+        try:
+            weight = _linear_parameter(session, dimensions, dtype)
+            created.append(weight)
+            self.weight = weight
+            if bias:
+                bias_parameter = _linear_parameter(session, (dimensions[0],), dtype)
+                created.append(bias_parameter)
+                self.bias = bias_parameter
+            else:
+                self.register_parameter("bias", None)
+            self.reset_parameters()
+        except BaseException:
+            for parameter in reversed(created):
+                if not parameter._released and not session.closed:
+                    parameter.release()
+            raise
+
+    def reset_parameters(self):
+        weight = self.weight
+        shape = weight.shape
+        if 0 in shape:
+            warnings.warn("Initializing zero-element tensors is a no-op", stacklevel=2)
+        else:
+            if len(shape) < 2:
+                raise ValueError("Fan in and fan out can not be computed for tensor with fewer than 2 dimensions")
+            fan_in = shape[1] * math.prod(shape[2:])
+            slope = math.sqrt(5)
+            gain = math.sqrt(2.0 / (1 + slope ** 2))
+            bound = math.sqrt(3.0) * (gain / math.sqrt(fan_in))
+            _linear_uniform(weight, -bound, bound)
+        if self.bias is not None:
+            if len(shape) < 2:
+                raise ValueError("Fan in and fan out can not be computed for tensor with fewer than 2 dimensions")
+            fan_in = shape[1] * math.prod(shape[2:])
+            bound = 1 / math.sqrt(fan_in) if fan_in > 0 else 0
+            _linear_uniform(self.bias, -bound, bound)
+
+    def forward(self, input):
+        return functional.linear(input, self.weight, self.bias)
+
+    def extra_repr(self):
+        return f"in_features={self.in_features}, out_features={self.out_features}, bias={self.bias is not None}"
+
+    def __repr__(self):
+        return _parameter_container_repr(self)
+
+
+class Sequential(Module):
+    """Apply registered child modules in insertion order."""
+
+    def __init__(self, *modules):
+        super().__init__()
+        items = modules[0].items() if len(modules) == 1 and isinstance(modules[0], OrderedDict) \
+            else ((str(index), module) for index, module in enumerate(modules))
+        for name, module in items:
+            self.add_module(name, module)
+
+    def _get_item_by_idx(self, iterator, index):
+        index = operator.index(index)
+        size = len(self)
+        if not -size <= index < size:
+            raise IndexError(f"index {index} is out of range")
+        return tuple(iterator)[index % size]
+
+    def __len__(self):
+        return len(self._modules)
+
+    def __iter__(self):
+        return iter(self._modules.values())
+
+    def __getitem__(self, index):
+        if isinstance(index, slice):
+            return type(self)(OrderedDict(list(self._modules.items())[index]))
+        return self._get_item_by_idx(self._modules.values(), index)
+
+    def __setitem__(self, index, module):
+        name = self._get_item_by_idx(self._modules.keys(), index)
+        setattr(self, name, module)
+
+    def __delitem__(self, index):
+        names = list(self._modules)[index] if isinstance(index, slice) \
+            else [self._get_item_by_idx(self._modules.keys(), index)]
+        for name in names:
+            delattr(self, name)
+        self._modules = OrderedDict((str(i), module) for i, module in enumerate(self._modules.values()))
+
+    def append(self, module):
+        self.add_module(str(len(self)), module)
+        return self
+
+    def insert(self, index, module):
+        if not isinstance(module, Module):
+            raise AssertionError(f"module should be of type: {Module}")
+        self._check_child(module)
+        size = len(self)
+        if not -size <= index <= size:
+            raise IndexError(f"Index out of range: {index}")
+        if index < 0:
+            index += size
+        for i in range(size, index, -1):
+            self._modules[str(i)] = self._modules[str(i - 1)]
+        self._modules[str(index)] = module
+        return self
+
+    def extend(self, modules):
+        for module in modules:
+            self.append(module)
+        return self
+
+    def pop(self, index):
+        result = self[index]
+        del self[index]
+        return result
+
+    def __add__(self, other):
+        if not isinstance(other, Sequential):
+            raise ValueError(f"add operator supports only objects of Sequential class, but {type(other)} is given.")
+        result = Sequential()
+        result.extend(self)
+        result.extend(other)
+        return result
+
+    def __iadd__(self, other):
+        if not isinstance(other, Sequential):
+            raise ValueError(f"add operator supports only objects of Sequential class, but {type(other)} is given.")
+        offset = len(self)
+        for index, module in enumerate(other):
+            self.add_module(str(offset + index), module)
+        return self
+
+    def __mul__(self, factor):
+        if not isinstance(factor, int):
+            raise TypeError(f"unsupported operand type(s) for *: {type(self)} and {type(factor)}")
+        if factor <= 0:
+            raise ValueError(f"Non-positive multiplication factor {factor} for {type(self)}")
+        result = Sequential()
+        for _ in range(factor):
+            result.extend(self)
+        return result
+
+    def __rmul__(self, factor):
+        return self.__mul__(factor)
+
+    def __imul__(self, factor):
+        if not isinstance(factor, int):
+            raise TypeError(f"unsupported operand type(s) for *: {type(self)} and {type(factor)}")
+        if factor <= 0:
+            raise ValueError(f"Non-positive multiplication factor {factor} for {type(self)}")
+        size = len(self)
+        for repeat in range(1, factor):
+            for index in range(size):
+                self.add_module(str(repeat * size + index), self._modules[str(index)])
+        return self
+
+    def __dir__(self):
+        return [name for name in super().__dir__() if not name.isdigit()]
+
+    def forward(self, input):
+        for module in self:
+            input = module(input)
+        return input
+
+
+class Flatten(Module):
+    """Collapse an axis range through the native Tensor view/copy rules."""
+
+    __constants__ = ["start_dim", "end_dim"]
+
+    def __init__(self, start_dim=1, end_dim=-1):
+        super().__init__()
+        self.start_dim = start_dim
+        self.end_dim = end_dim
+
+    def forward(self, input):
+        return input.flatten(self.start_dim, self.end_dim)
+
+    def extra_repr(self):
+        return f"start_dim={self.start_dim}, end_dim={self.end_dim}"
+
+    def __repr__(self):
+        return _parameter_container_repr(self)
+
+
+class Unflatten(Module):
+    """Split one axis while retaining native storage and autograd ownership."""
+
+    __constants__ = ["dim", "unflattened_size"]
+
+    def __init__(self, dim, unflattened_size):
+        super().__init__()
+        self._require_tuple_int(unflattened_size)
+        self.dim = dim
+        self.unflattened_size = unflattened_size
+
+    def _require_tuple_int(self, input):
+        if isinstance(input, (tuple, list)):
+            for idx, elem in enumerate(input):
+                if not isinstance(elem, int):
+                    raise TypeError(
+                        "unflattened_size must be tuple of ints, "
+                        + f"but found element of type {type(elem).__name__} at pos {idx}"
+                    )
+            return
+        raise TypeError(
+            f"unflattened_size must be a tuple of ints, but found type {type(input).__name__}"
+        )
+
+    def forward(self, input):
+        return input.unflatten(self.dim, self.unflattened_size)
+
+    def extra_repr(self):
+        return f"dim={self.dim}, unflattened_size={self.unflattened_size}"
+
+    def __repr__(self):
+        return _parameter_container_repr(self)
+
+
+class Identity(Module):
+    def __init__(self, *args, **kwargs):
+        super().__init__()
+
+    def forward(self, input):
+        return input
+
+
+class ReLU(Module):
+    def forward(self, input):
+        return input.relu()
+
+
+class Sigmoid(Module):
+    def forward(self, input):
+        return input.sigmoid()
+
+
+class Tanh(Module):
+    def forward(self, input):
+        return input.tanh()
+
+
+class MSELoss(Module):
+    def __init__(self, reduction="mean"):
+        super().__init__()
+        if reduction != "mean":
+            raise NotImplementedError("the native Module loss exposes mean reduction")
+        self.reduction = reduction
+
+    def forward(self, input, target):
+        if not isinstance(input, Tensor) or not isinstance(target, Tensor):
+            raise TypeError("MSELoss operands must be native Tensors")
+        return input._session.mse_loss(input, target)
