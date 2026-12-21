@@ -1,5 +1,9 @@
 # Current HIA implementation and remaining contracts
 
+## Shared component and bounded F64 DAG integration
+
+The shared component/F64-DAG image now has independently reproduced evidence for **259 fixed native sessions/16,161 frames**: component properties, real/complex fill, lifecycle controls, the 64-case DAG population and 16 atomic component-constant refusals. ROOT reconstructed all **436 Git blobs**, restored 2,725 complete originals, checked the two-stage source reconstruction and all 66 cold products, then replayed every saved request and response. [The complete integration package](../tools/current_runtime/complex_components_dag_integration_v1/README.md) and [ROOT review](../tools/current_runtime/complex_components_dag_integration_v1.git-replay.json) preserve the exact historical `95136` image. Its separate Linear population remains 41/42; component constants, complete AD and full-image qualification remain open. This evidence increment preserves the live Python bindings and default runtime.
+
 ## Public I64 and Bool scalar fill
 
 Public I64/Bool scalar `Tensor.fill_` is now connected to the existing native HIA storage and version operation: **106/106 fixed cases, 5,871 exact checks**. The original client records 6 PASS/100 FAIL on the same plan and remains preserved. ROOT restored all 3,215 complete originals, regenerated the client, and replayed **370 recorded sessions/10,534 frames**, including 158 retained component/float/complex sessions; no extra native or Torch execution is implied by those replays. All other client AST nodes and the original float/complex branches remain unchanged. See [the complete implementation and public replay](../tools/current_runtime/python_integral_fill_v1/README.md) and [ROOT verification](../tools/current_runtime/python_integral_fill_v1.git-replay.json). Tensor-valued fill, other mutation APIs and general AD remain open; the default runtime and all 17 complete subsystem gates are unchanged.
