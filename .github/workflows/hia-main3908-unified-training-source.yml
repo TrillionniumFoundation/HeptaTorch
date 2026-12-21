@@ -1,0 +1,37 @@
+name: HeptaTorch unified3960 training image SOURCE
+on:
+  push:
+    branches:
+      - hia/continuation-20261215
+    paths:
+      - tools/current_runtime/main3908_unified_f64_headroom_v1/**
+      - tools/current_runtime/main3908_unified_training_native_v1/**
+      - .github/workflows/hia-main3908-unified-training-source.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out complete immutable-source inputs
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify complete3960 source and actual Python consumer interfaces
+        shell: bash
+        env:
+          PYTHONHASHSEED: "0"
+        run: |
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_headroom_v1/check_source.py \
+            --output build/main3908-unified-training-source/HIA
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_headroom_v1/check_consumers.py \
+            --output build/main3908-unified-training-source/consumers
+      - name: Preserve the complete SOURCE result, including any failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: main3908-unified-training-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/main3908-unified-training-source
+          if-no-files-found: error

@@ -6,6 +6,18 @@ The target remains a complete HIA implementation of PyTorch. The formal public a
 
 
 
+### Unified3960 complete source and native consumer interfaces
+
+The unified HIA source now has its complete fixed SOURCE contract and checker, typed-call and structural readers, six physical plan parts, complete semantic model, and fifteen native consumer files. A dedicated branch-push workflow executes the complete CPython SOURCE and consumer checks and retains the full outputs, including failures. The production package has 114 paths: 82 existing source bodies stay byte-identical and 32 new consumer/plan/workflow paths are added. Native activation remains explicitly disabled until its exact actual SOURCE receipts and image gates pass.
+
+Root independently replayed all 1,184 final interface checks. The entire 159,114-byte output matched its frozen original. This checks the complete consumer forward/inverse edits, all fixed main/probe populations, the new packing strategy, and the original compiler, object, image, stack, Owner, process and numerical predicates.
+
+Root also independently executed the complete 3,940-to-3,960 parent-source inverse: **108,595 SOURCE assertions**, all 64 parent and 64 current units, 3,915 unchanged complete original function bodies, 25 exact reversible replacements, 20 additions, all 3,940 existing ABIs and all 28 unchanged RNG/Owner support bodies. Reconstructing the actual current source and reversing its actual complete function bodies produces the entire 12,949,240-byte parent exactly; forward composition produces the entire 13,070,319-byte current source exactly. The complete 13,443,610-byte verification return matched all eighteen bounded frozen pieces. These counts describe source correspondence, not native numerical execution.
+
+The Root replays used 44 and 155 complete input callbacks respectively; reused verified strings and fresh physical GETs are recorded separately. All 227 package-body paths and 225 unique physical blobs, totaling 75,788,917 unique bytes, passed complete identity checks. Full original histories and SOURCE failures remain unchanged in the author packages. Root evidence is under `reports/unified3960_consumers_root95/`; the complete parent inverse is under `reports/main3908_unified3960_complete_parent_inverse_peer_v1/`.
+
+The remaining image gates are actual CPython reports and admission receipts, two cold builds, all actual ELF/stack bounds, the original 55-by-2 native cases, 17 Owner entries and 82 reference comparisons, followed by the same-image public training frontend. No old native qualification is transferred, and the formal public acceptance ledger above is unchanged.
+
 ### Actual admission-control CI on the HIA branch
 
 A separate SOURCE workflow now runs the existing fourteen admission controls on matching HIA-branch pushes and pull requests, using CPython 3.12 with isolated, no-site, no-bytecode execution. It checks the complete report, all fourteen original case names and both complete production input identities, then retains stdout/stderr, the original report and its verification result. The existing controls and runtime checker are unchanged.
@@ -24,7 +36,7 @@ The earlier repaired cumsum workflow also has an observed successful actual SOUR
 
 ### Unified3960 HIA source image
 
-The F64 Linear, typed optimizer, F64 view/clone and F32 cumsum-autograd work now shares one complete **3,960-core-function HIA source image**, with 28 support definitions across 64 physical source units. The new source is in `tools/current_runtime/main3908_unified_f64_headroom_v1/units/`. This increment publishes the fully reviewed source bodies; the new source/native consumer contract, automatic CI chain and installable public frontend are being bound in the next increment.
+The F64 Linear, typed optimizer, F64 view/clone and F32 cumsum-autograd work now shares one complete **3,960-core-function HIA source image**, with 28 support definitions across 64 physical source units. The new source is in `tools/current_runtime/main3908_unified_f64_headroom_v1/units/`. The fully reviewed source bodies and fixed SOURCE/native consumer contracts are published. Their dedicated SOURCE workflow is connected; the installable same-image public frontend is the next integration step.
 
 Root independently rebuilt both complete graphs from all 64 physical units: the main graph has 44,405 total calls and 31,812 external calls; the Owner probe has 44,413 total calls and 31,819 external calls. Both remain strictly below 32,768. The 4,189 graph assertions and 16 additional Owner-probe checks passed, and both complete graph outputs were byte-identical to their frozen expected outputs.
 
@@ -32,7 +44,7 @@ Root also reran the final placement review: 9,649 SOURCE assertions, all 61 prot
 
 The new placement uses the real compiler limits: 256 signatures and definitions, 2,560 blocks and 8,192 instructions per unit, 256 blocks per function, and 1 MiB source/object limits. Observed unit maxima are 183 definitions, 256 signatures, 2,185 blocks and 8,019 instructions. The older 65/1,000/3,600 packing heuristic remains unchanged for its historical profiles and is not the profile for this new placement. Actual object bytes, image bytes, stack paths, two cold builds, Owner behavior and numerical comparisons still need execution against this exact new image.
 
-Full Root evidence is in `reports/unified3960_root89/`; the original graph return is stored as bounded physical parts with a complete reconstruction manifest. The changed-unit peer reviews are retained with their exact scope. Root did not rerun the earlier whole composer or its whole-parent inverse in this increment.
+Full Root evidence is in `reports/unified3960_root89/`; the original graph return is stored as bounded physical parts with a complete reconstruction manifest. The changed-unit peer reviews are retained with their exact scope. The initial source increment did not rerun the whole-parent inverse. The subsequent Root95 review above now verifies the entire actual 3,940-to-3,960 source forward and inverse correspondence.
 
 The repaired Exp workflow has now produced an actual successful SOURCE job, run `50751105931`, job `156608019851`, at `cf9a29c4e2ce43518ee8253a71dcad0696cc6d75`. Its complete 43,957-byte log is retained. Its native job was queued at the first observation. The subsequent cumsum SOURCE success and still-queued native jobs are recorded in the workflow repair section above. That earlier workflow outcome does not qualify the new3960 image. The formal public acceptance ledger remains unchanged.
 
