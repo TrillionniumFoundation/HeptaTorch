@@ -989,6 +989,32 @@ class Tensor:
             flattened = shape[:start] + (math.prod(shape[start:end + 1]),) + shape[end + 1:]
             return self.reshape(flattened)
 
+    def unflatten(self, dim, sizes):
+        """Split one dimension using a native alias with tracked view history."""
+        if not sizes:
+            raise RuntimeError("unflatten: sizes must be non-empty")
+        if not isinstance(sizes, (tuple, list)):
+            raise TypeError("unflatten sizes must be a tuple or list of integers")
+        dim = _integer(dim, "dim")
+        parts = tuple(_integer(size, "size") for size in sizes)
+        with self._session._gate:
+            self._session._handle(self)
+            shape = self.metadata().shape
+            if not shape:
+                raise RuntimeError("unflatten cannot split a scalar Tensor")
+            axis = _axis(dim, len(shape))
+            if any(size < -1 for size in parts) or parts.count(-1) > 1:
+                raise RuntimeError("unflatten has invalid sizes")
+            extent = shape[axis]
+            known = math.prod(size for size in parts if size != -1)
+            if -1 in parts:
+                if known == 0 or extent % known:
+                    raise RuntimeError("unflatten cannot infer sizes for this dimension")
+                parts = tuple(extent // known if size == -1 else size for size in parts)
+            elif known != extent:
+                raise RuntimeError("unflatten sizes do not multiply to the selected dimension")
+            return self.reshape(shape[:axis] + parts + shape[axis + 1:])
+
     def clone(self):
         with self._session._gate:
             return self._session._wrap(self._session.native.command(18, self._session._handle(self)))

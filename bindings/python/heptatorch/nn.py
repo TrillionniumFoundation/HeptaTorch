@@ -19,7 +19,7 @@ from ._tensor import Tensor, TensorSession, _TOKEN, _flag, float32, float64
 from . import _functional as functional
 sys.modules[__name__ + ".functional"] = functional
 
-__all__ = ["Parameter", "Module", "ModuleList", "ModuleDict", "ParameterList", "ParameterDict", "Sequential", "Identity", "ReLU", "Sigmoid",
+__all__ = ["Parameter", "Module", "ModuleList", "ModuleDict", "ParameterList", "ParameterDict", "Sequential", "Flatten", "Unflatten", "Identity", "ReLU", "Sigmoid",
            "Tanh", "MSELoss", "Linear", "functional"]
 
 
@@ -1006,6 +1006,60 @@ class Sequential(Module):
         for module in self:
             input = module(input)
         return input
+
+
+class Flatten(Module):
+    """Collapse an axis range through the native Tensor view/copy rules."""
+
+    __constants__ = ["start_dim", "end_dim"]
+
+    def __init__(self, start_dim=1, end_dim=-1):
+        super().__init__()
+        self.start_dim = start_dim
+        self.end_dim = end_dim
+
+    def forward(self, input):
+        return input.flatten(self.start_dim, self.end_dim)
+
+    def extra_repr(self):
+        return f"start_dim={self.start_dim}, end_dim={self.end_dim}"
+
+    def __repr__(self):
+        return _parameter_container_repr(self)
+
+
+class Unflatten(Module):
+    """Split one axis while retaining native storage and autograd ownership."""
+
+    __constants__ = ["dim", "unflattened_size"]
+
+    def __init__(self, dim, unflattened_size):
+        super().__init__()
+        self._require_tuple_int(unflattened_size)
+        self.dim = dim
+        self.unflattened_size = unflattened_size
+
+    def _require_tuple_int(self, input):
+        if isinstance(input, (tuple, list)):
+            for idx, elem in enumerate(input):
+                if not isinstance(elem, int):
+                    raise TypeError(
+                        "unflattened_size must be tuple of ints, "
+                        + f"but found element of type {type(elem).__name__} at pos {idx}"
+                    )
+            return
+        raise TypeError(
+            f"unflattened_size must be a tuple of ints, but found type {type(input).__name__}"
+        )
+
+    def forward(self, input):
+        return input.unflatten(self.dim, self.unflattened_size)
+
+    def extra_repr(self):
+        return f"dim={self.dim}, unflattened_size={self.unflattened_size}"
+
+    def __repr__(self):
+        return _parameter_container_repr(self)
 
 
 class Identity(Module):

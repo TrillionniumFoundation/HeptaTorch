@@ -1,5 +1,9 @@
 # Current HIA implementation and remaining contracts
 
+## Complex reshape and native shape modules
+
+Ordinary no-AD C64/C128 `reshape` now copies both raw component lanes when a view cannot represent the requested shape. The public `Tensor.unflatten`, `nn.Flatten` and `nn.Unflatten` bindings pass **113 fixed shape/API cases**, with **14 additional byte, alias, lifetime and rollback controls** on the same `ba739c95` image. ROOT independently reconstructed all 183 Git files, restored 4,095 complete originals, verified the source inverses and all 66 cold products, and replayed **480 sessions / 9,904 frames**, including the original failed populations. The native delta changes two bodies and adds one helper; 29 unit objects and all 14 limits remain exact. [Complete implementation and replay](../tools/current_runtime/complex_reshape_v1/README.md) and [ROOT verification](../tools/current_runtime/complex_reshape_v1.git-replay.json) preserve the earlier recorder failure and the explicitly unavailable older 14-case records. Complex AD and the complete subsystem contracts remain open.
+
 ## Recursive module initialization
 
 `Module.apply` now supports recursive initialization callbacks, and `Identity` accepts unused constructor arguments. The [source-matched addition](../tools/current_runtime/module_apply_identity_v1/README.md) preserves every existing method and the other ten binding modules. An ordinary API smoke check confirms postorder callback traversal, shared-child behavior, exception propagation and object identity. The native runtime and all 17 full subsystem gates remain unchanged.
