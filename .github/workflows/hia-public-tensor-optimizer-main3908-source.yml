@@ -1,0 +1,56 @@
+name: HIA public Optimizer3924 SOURCE
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-public-tensor-optimizer-main3908-source.yml
+      - tools/public_tensor_optimizer_main3908_v1/**
+      - tests/public_tensor_optimizer_main3908_v1/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-public-optimizer3924-source-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout the exact public optimizer source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Compile complete public sources and run explicit NON_NATIVE interface controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/public-optimizer3924-source"
+          mkdir "$output"
+          printf '%s  %s\n' \
+            'e674be69d6d524d12a238418f59ea034587d4f6671caaeeca463e3d9c6f6369e' 'tests/public_tensor_optimizer_main3908_v1/check_source.py' \
+            '4ed1410160624642eb62618d1f80255989204efd3cb28ad3d917d08d18a06b74' 'tests/public_tensor_optimizer_main3908_v1/source-inputs.json' \
+            | sha256sum -c -
+          set +e
+          python3.12 -I -S -B tests/public_tensor_optimizer_main3908_v1/check_source.py \
+            --source-lock-sha256 '4ed1410160624642eb62618d1f80255989204efd3cb28ad3d917d08d18a06b74' \
+            --output "$output/complete-source" >"$output/source.stdout.raw" 2>"$output/source.stderr.raw"
+          status=$?
+          set -e
+          cat "$output/source.stdout.raw"
+          cat "$output/source.stderr.raw" >&2
+          exit "$status"
+      - name: Preserve complete source results and failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-optimizer3924-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/public-optimizer3924-source
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30

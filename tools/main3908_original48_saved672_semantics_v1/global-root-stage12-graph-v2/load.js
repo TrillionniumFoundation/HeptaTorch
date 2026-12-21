@@ -1,0 +1,28 @@
+async function prepareMain3908GlobalStage12GraphCaller(profilePin,configuration,readSourceRaw,tools,state){
+"use strict";
+function need(v,m){if(!v)throw Error("Global12 Graph SOURCE loader: "+m);}
+const bootstrap={U:{blob_sha:"b941e0e007540b1c2e7e4badf2867f0d30449de3",bytes:2494,sha256:"df6157fb5c58533df8e1d3212c5b3d78f74c41ca80e0397bb9f048e261906565"},G:{blob_sha:"04e6b32ecc7c80b05a4ca8f35e0f7893e4cbcdf4",bytes:1190,sha256:"5ca719cec9708810629c85cfdfeac8374b799fed1b87b68b02733bbb420c269b"}};
+need(typeof readSourceRaw==="function","complete immutable SOURCE callback");
+const identityRaw=await readSourceRaw(bootstrap.U,"stage12-fixed-identity"),gitRaw=await readSourceRaw(bootstrap.G,"stage12-fixed-Git");
+const U=new Function(identityRaw)(),factory=s=>new Function("return ("+s+");")(),gitFn=factory(gitRaw),Git={gitBlob:b=>gitFn(b,U)},roster=[];
+function pin(p){need(p&&/^[0-9a-f]{40}$/.test(p.blob_sha)&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&p.bytes<=16777216&&/^[0-9a-f]{64}$/.test(p.sha256),"complete bounded SOURCE identity");return{blob_sha:p.blob_sha,bytes:p.bytes,sha256:p.sha256};}
+function verify(raw,p,label){p=pin(p);need(typeof raw==="string","complete source text "+label);const id=U.identity(raw);need(id.bytes===p.bytes&&id.sha256===p.sha256&&Git.gitBlob(U.utf8(raw))===p.blob_sha,"entire source body "+label);return raw;}
+verify(identityRaw,bootstrap.U,"identity");verify(gitRaw,bootstrap.G,"Git");
+const forbidden=new Set(["1fad490edb97c22e8ef2a64b1567a27fa24910b1","e7829f349ff1aa1c4ed24377e9afcbc27620d285","8f32be46bbfcb6ad42a15363959bf8fd1193297b"]);
+async function read(p,label){p=pin(p);need(!forbidden.has(p.blob_sha),"old timed-out data and failed output are never SOURCE dependencies");const raw=verify(await readSourceRaw(p,label),p,label);roster.push({role:label,pin:p,complete_raw_verified:true,source_callback_origin:"supplied complete immutable raw; cache or remote origin is not inferred"});return raw;}
+const profileRaw=await read(profilePin,"new-stage12-Graph-profile"),profile=JSON.parse(profileRaw);
+need(profile.schema==="heptatorch.main3908.global1071.stage12-graph-source-profile.v1"&&profile.execution_enabled===false&&profile.only_stage===12,"separate pending source profile");
+need(profile.complete_original_recovery_profile.blob_sha==="7942a52d1005f213bb2a96179b45989095650c55"&&profile.complete_stage_plan.blob_sha==="17268c1ac6639ec01885d51ca84cc76671b24f0d"&&profile.complete_previous_stage11_terminal.blob_sha==="9d5394efa0d25ce11f9e9fb08245d4058aed88ce","one original recovery, stage plan and actual predecessor");
+need(profile.complete_programs.graph.blob_sha==="f4052da9c30ab032f11ed01bcba6f736aa319ff8"&&profile.complete_programs.original_loader.blob_sha==="2f2eb5ae69f6835ae47c2d9e442bf3ce97b134c4"&&profile.complete_programs.publisher.blob_sha==="bd99b1b38c8b248e9603256def81f1db52a5b2e9","original paged capture, loader and publisher unchanged");
+const raws={};
+for(const[name,p]of Object.entries(profile.complete_programs)){if(name==="U")raws[name]=verify(identityRaw,p,name);else if(name==="G")raws[name]=verify(gitRaw,p,name);else raws[name]=await read(p,"unchanged-or-new-program/"+name);}
+const recoveryRaw=await read(profile.complete_original_recovery_profile,"unchanged-recovery-profile"),recovery=JSON.parse(recoveryRaw),stageRaw=await read(profile.complete_stage_plan,"complete-original301-stage-plan"),stages=JSON.parse(stageRaw);
+const UTF8=factory(raws.UTF8)(),P=factory(raws.json_types)(U),J=new Function(raws.lossless_json)(),C=factory(raws.capture_codec)(U,J),SP=factory(raws.state)(U,P,UTF8,r=>Git.gitBlob(U.utf8(r)));
+need(SP.stringify(profile.original_limits)===SP.stringify(recovery.original_limits)&&SP.stringify(profile.original_state_storage_limits)===SP.stringify(recovery.new_storage_limits),"all original data and state caps unchanged");
+for(const[name,p]of Object.entries(profile.original_programs_unchanged))need(SP.stringify(pin(p))===SP.stringify(pin(recovery.complete_local_sources[name])),"every original local source unchanged "+name);
+const priorRaw=await read(profile.complete_previous_stage11_terminal,"complete-saved-stage11-terminal"),prior=P.parse(priorRaw,"whole saved stage11 metadata only").value;
+const bound={schema:"heptatorch.main3908.global1071.stage12-graph-binding.v1",profile,caller_profile_pin:pin(profilePin),original_profile_pin:pin(profile.complete_original_recovery_profile),complete_stage_plan:stages,stage:stages.complete_stages[12],previous_terminal:prior,previous_terminal_pin:pin(profile.complete_previous_stage11_terminal),configuration:P.parse(SP.stringify(configuration),"complete new scope configuration").value};
+const publishRoot=new Function(raws.publisher+";return publishRootBounded26;")();
+const result=await factory(raws.caller)(bound,{U,UTF8,Git,P,C,identitySource:identityRaw,createCapture:factory(raws.capture),createState:factory(raws.state),createGraph:()=>factory(raws.graph)(U,UTF8,Git,J,C),createIO:factory(raws.original_io),prepareOriginal:factory(raws.original_loader),publishRoot,readSourceRaw:read,tools,state});
+return Object.freeze({SOURCE:{schema:"heptatorch.main3908.global1071.stage12-graph-loader-SOURCE.v1",status:"PASS_COMPLETE_SOURCE_CONSTRUCTION_ONLY",complete_profile:pin(profilePin),complete_read_roster:roster,complete_original_preparation:result.SOURCE,actual_original_payload_reads:0,actual819_GETs:0,actual_STARTs:0,old_execution_restarted:false,global_qualification:"HOLD"},expectedGO:result.expectedGO,runStageOnce:result.runStageOnce,publishCaptureOnce:result.publishCaptureOnce,publishPostProofOnce:result.publishPostProofOnce,confirmCommittedCapture:result.confirmCommittedCapture,getLastInvocationCapture:result.getLastInvocationCapture,graphInterface:result.graphInterface});
+}
