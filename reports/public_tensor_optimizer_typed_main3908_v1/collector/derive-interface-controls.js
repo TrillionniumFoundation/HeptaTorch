@@ -1,0 +1,22 @@
+function deriveTypedInterfaceControls(I,U,G){
+ const before=I.before.raw,edits=[];let text=before;const checks=[];
+ function need(v,m){if(!v)throw Error(m);checks.push({label:m,passed:true,scope:"SOURCE_ONLY"});}
+ need(G(before,U)===I.before.pin.blob_sha&&U.identity(before).sha256===I.before.pin.sha256,"whole original model source");
+ function edit(label,a,b,want=1){let n=0,at=0;while((at=text.indexOf(a,at))>=0){edits.push({ordinal:edits.length,label,offset:at,before:a,after:b});text=text.slice(0,at)+b+text.slice(at+a.length);at+=b.length;n++;}need(n===want,"exact "+label);}
+ edit("model typed control metadata","        self.default_dtype = 0\n","        self.default_dtype = 0\n        self._handles = {}\n        self._wire = types.SimpleNamespace(reference=lambda n:(\"reference\",n))\n        self.typed_override = None\n");
+ edit("complete native dtype width model","dtype_width={0:4,4:8}[value._code]","dtype_width={0:4,1:1,2:8,4:8,5:2,6:2}[value._code]");
+ edit("explicit model native casts","class ModelBackend:",I.runtime_methods+"\n\nclass ModelBackend:");
+ edit("compatible algorithm-aware model parameter","    def parameter_locked(self, value):\n        fact = self.tensor_locked(value)\n","    def parameter_locked(self, value, algorithm=0):\n        fact = self.tensor_locked(value)\n        if algorithm == 0 and fact[\"dtype_code\"] != 0:\n            raise TypeError(\"model preserved F32 SGD\")\n");
+ edit("typed parameter metadata model",'        if fact["dtype_code"] != 0:\n            raise TypeError("model F32 parameter")','        if (fact["dtype_code"],fact["dtype_width"]) not in ((0,4),(4,8)):\n            raise TypeError("model F32/F64 parameter")');
+ edit("separate scalar default model","    def default_f32_locked(self):","    def default_scalar_dtype_locked(self):\n        if self.runtime.default_dtype not in (0,4):\n            raise ValueError(\"model independent scalar dtype\")\n        return self.runtime.default_dtype\n\n    def default_f32_locked(self):");
+ edit("typed published state expected policy","    def published_state_locked(self, record, incarnation, expected_shape):","    def published_state_locked(self, record, incarnation, expected_shape, expected_types=None):");
+ edit("whole typed state publication","        if value._incarnation != incarnation or value._shape != expected_shape:\n","        if (value._incarnation != incarnation or value._shape != expected_shape\n                or (expected_types is not None and (value._code,{0:4,4:8}[value._code]) not in expected_types)):\n");
+ edit("model independent step and parameter moments","fields = [ModelTensor(self.runtime, ()),\n                                          ModelTensor(self.runtime, parameter._shape),\n                                          ModelTensor(self.runtime, parameter._shape)]","fields = [ModelTensor(self.runtime, (),code=self.runtime.default_dtype),\n                                          ModelTensor(self.runtime, parameter._shape,code=parameter._code),\n                                          ModelTensor(self.runtime, parameter._shape,code=parameter._code)]");
+ edit("model typed AMSGrad maximum","fields.append(ModelTensor(self.runtime, parameter._shape))","fields.append(ModelTensor(self.runtime, parameter._shape,code=parameter._code))");
+ const originalRun=before.slice(before.indexOf("def run(sources, before_sources):"));
+ need(text.slice(text.indexOf("def run(sources, before_sources):"))===originalRun,"every original model case remains whole");
+ edits.push({ordinal:edits.length,label:"new typed explicit NON_NATIVE controls",offset:text.length,before:"",after:I.tail});text+=I.tail;
+ let rev=text;for(const e of [...edits].reverse()){need(rev.slice(e.offset,e.offset+e.after.length)===e.after,"inverse "+e.ordinal);rev=rev.slice(0,e.offset)+e.before+rev.slice(e.offset+e.after.length);}
+ need(rev===before,"whole original controls inverse");
+ return {schema:"heptatorch.optimizer3924.typed-state.interface-controls-derivation.v1",status:"PASS_SOURCE_ONLY",before:{...I.before.pin,complete_utf8:before},after:{blob_sha:G(text,U),...U.identity(text),complete_utf8:text},complete_edits:edits,complete_checks:checks,actual_CPython:false,actual_native:false,actual_Torch:false};
+}

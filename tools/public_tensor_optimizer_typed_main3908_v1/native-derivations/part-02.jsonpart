@@ -1,0 +1,2268 @@
+AssertionError(\"model structural change needs every key clear\")\n                    obj[\"config\"] = wanted\n                elif opcode == 60202:\n                    parameter = parameters[command[4]]\n                    mask, handles = command[5], self._qwords(command[6].data)\n                    if len(handles) != 4 or command[2] != algorithm or command[3] != 0:\n                        raise AssertionError(\"model exact60202 shape\")\n                    obj[\"states\"][parameter] = (mask, handles)\n                    event.update(mask=mask, slots=list(handles), occurrence=command[4])\n                elif opcode == 72:\n                    if self.runtime.fail_step == command[1]:\n                        raise ModelNativeError(\"model group step refused\")\n                    for parameter in parameters:\n                        if parameter._gradient is None:\n                            continue\n                        parameter._version += 1\n                        mask, handles = obj[\"states\"].get(parameter, (0,(0,0,0,0)))\n                        if not mask:\n                            if algorithm == 0 and obj[\"config\"][1] != 0:\n                                fields = [ModelTensor(self.runtime, parameter._shape)]\n                                mask = 1\n                            elif algorithm == 2:\n                                fields = [ModelTensor(self.runtime, ()),\n                                          ModelTensor(self.runtime, parameter._shape),\n                                          ModelTensor(self.runtime, parameter._shape)]\n                                if obj[\"config\"][5]:\n                                    fields.append(ModelTensor(self.runtime, parameter._shape))\n                                mask = 30 if obj[\"config\"][5] else 14\n                            else:\n                                fields = []\n                            handles = tuple([field._handle for field in fields] + [0]*(4-len(fields)))\n                            obj[\"states\"][parameter] = mask, handles\n                elif opcode == 73:\n                    for parameter in parameters:\n                        if command[2]:\n                            parameter._gradient = None\n                elif opcode == 78:\n                    del self.runtime.optimizers[command[1]]\n                else:\n                    raise AssertionError(\"unexpected NON_NATIVE model opcode \" + str(opcode))\n            result.append(dict(opcode=opcode, value=value, payload=payload))\n        return result\n\n\ndef _package(sources, name):\n    parent = types.ModuleType(name)\n    parent.__path__ = []\n    sys.modules[name] = parent\n    bridge = types.ModuleType(name + \".runtime\")\n    bridge.Backend = ModelBackend\n    bridge._queue_optimizer_release = lambda reference, handle: None\n    sys.modules[bridge.__name__] = bridge\n    for module_name in (\"protocol\",\"options\",\"state\",\"stateio\",\"loading\",\"owned\",\"sgd\",\"adamw\"):\n        filename = module_name + \".py\"\n        if filename not in sources:\n            continue\n        module = types.ModuleType(name + \".\" + module_name)\n        module.__package__ = name\n        module.__file__ = \"<NON_NATIVE_SOURCE:\" + filename + \">\"\n        sys.modules[module.__name__] = module\n        exec(compile(sources[filename], module.__file__, \"exec\", dont_inherit=True, optimize=0),\n             module.__dict__)\n        setattr(parent, module_name, module)\n    return parent\n\ndef run(sources, before_sources):\n    saved = {name: sys.modules.get(name) for name in (\"heptatorch\", \"heptatorch.tensors\")}\n    package = types.ModuleType(\"heptatorch\")\n    package.__path__ = []\n    tensor_module = types.ModuleType(\"heptatorch.tensors\")\n    tensor_module.Tensor = ModelTensor\n    package.tensors = tensor_module\n    sys.modules[\"heptatorch\"], sys.modules[\"heptatorch.tensors\"] = package, tensor_module\n    results, held = [], []\n    def check(label, ok):\n        if not ok:\n            raise AssertionError(label)\n        results.append(dict(label=label, classification=\"NON_NATIVE_PYTHON_INTERFACE_CONTROL\", passed=True))\n    def mutated(runtime):\n        return [row for row in runtime.events if row[\"op\"] in (71,72,73,78,60201,60202)]\n    try:\n        new = _package(sources, \"_optimizer3924_controls\")\n        old = _package(before_sources, \"_optimizer3923_archived_controls\")\n        for name, raw in sources.items():\n            compile(raw, \"<complete-source:\" + name + \">\", \"exec\", dont_inherit=True, optimize=0)\n        runtime = ModelRuntime()\n        p = ModelTensor(runtime, (2,), gradient=True)\n        with warnings.catch_warnings(record=True) as caught:\n            warnings.simplefilter(\"always\")\n            opt = new.sgd.SGD([p,p], lr=0.25, momentum=0.5)\n            held.append(opt)\n        check(\"same-group duplicates emit one exact pinned warning\", len(caught)==1\n              and str(caught[0].message)==new.options.DUPLICATE_WARNING)\n        check(\"duplicate occurrence order/native distinct-key count retained\",\n              len(opt.param_groups[0][\"params\"])==2 and len(opt._unique_groups[0])==1)\n        try:\n            new.sgd.SGD([{\"params\":[p]},{\"params\":[p]}])\n        except ValueError:\n            check(\"cross-group duplicate rejected\", True)\n        else:\n            check(\"cross-group duplicate rejected\", False)\n        try:\n            old.sgd.SGD([p,p])\n        except ValueError:\n            check(\"archived duplicate refusal reproduced\", True)\n        else:\n            check(\"archived duplicate refusal reproduced\", False)\n        rt_old = ModelRuntime()\n        old_p = ModelTensor(rt_old)\n        old_opt = old.sgd.SGD([old_p])\n        held.append(old_opt)\n        old_opt.state[old_p][\"lost\"] = \"original defect\"\n        check(\"archived writable-state loss reproduced\", \"lost\" not in old_opt.state[old_p])\n        old_opt.param_groups[0][\"lr\"] = 0.5\n        count = sum(row[\"op\"] == 60201 for row in rt_old.events)\n        old_opt.state_dict()\n        check(\"archived state-read configuration write reproduced\",\n              sum(row[\"op\"] == 60201 for row in rt_old.events) == count + 1)\n        entry = opt.state[p]\n        entry[\"tag\"] = {\"kept\": [1,2]}\n        entry.update(extra=\"metadata\")\n        check(\"persistent nested state writes are retained\", opt.state[p] is entry\n              and entry[\"extra\"]==\"metadata\" and entry[\"tag\"]=={\"kept\":[1,2]})\n        buffer = ModelTensor(runtime, (2,))\n        entry[\"momentum_buffer\"] = buffer\n        check(\"state write uses exact60202 and retains its native Tensor\",\n              opt._native_states[p] == (1,(buffer._handle,0,0,0)))\n        prior = list(mutated(runtime))\n        opt.param_groups[0][\"lr\"] = 0.125\n        packed = opt.state_dict()\n        check(\"state_dict does not synchronize configuration\",\n              mutated(runtime)==prior and packed[\"param_groups\"][0][\"lr\"]==0.125)\n        check(\"duplicate state_dict IDs follow pinned last-occurrence rule\",\n              packed[\"param_groups\"][0][\"params\"] == [1,1] and list(packed[\"state\"]) == [1])\n        packed[\"state\"][1][\"through_snapshot\"] = 7\n        check(\"returned state remains a writable live view\", opt.state[p][\"through_snapshot\"] == 7)\n        before_zero = sum(row[\"op\"]==60201 for row in runtime.events)\n        opt.zero_grad()\n        check(\"zero_grad preserves pending scheduler configuration\",\n              sum(row[\"op\"]==60201 for row in runtime.events)==before_zero)\n        p._requires_grad = 0\n        p._gradient = ModelTensor(runtime, (2,))\n        opt.step()\n        check(\"defined gradient participates with requires_grad false\",\n              p._version==2 and opt._last_step[\"completed_groups\"]==[0])\n        check(\"scheduler update did not replace imported momentum\",\n              opt.state[p][\"momentum_buffer\"] is buffer)\n        check(\"unknown metadata survived native step\", opt.state[p][\"through_snapshot\"]==7)\n        snapshot = opt.state_dict()\n        replacement = ModelTensor(runtime, (2,))\n        opt.state[p][\"momentum_buffer\"] = replacement\n        opt.load_state_dict(snapshot)\n        check(\"load_state_dict keeps live-state semantics and group IDs\",\n              opt.state[p][\"momentum_buffer\"] is replacement\n              and opt.state_dict()[\"param_groups\"][0][\"params\"]==[1,1])\n        external = {\"momentum_buffer\": buffer, \"unknown\": [\"x\"]}\n        opt.state[p] = external\n        opt.state[p][\"unknown2\"] = \"kept\"\n        check(\"plain dictionary assignment retains its backing alias\", external[\"unknown2\"]==\"kept\")\n        try:\n            opt.state[p].pop(\"absent\")\n        except KeyError:\n            check(\"state pop preserves missing-key semantics\", True)\n        else:\n            check(\"state pop preserves missing-key semantics\", False)\n\n        rt = ModelRuntime()\n        a,b = ModelTensor(rt,(2,),gradient=True),ModelTensor(rt,(2,),gradient=True)\n        a._gradient,b._gradient = ModelTensor(rt,(2,)),ModelTensor(rt,(2,))\n        adam = new.adamw.AdamW([{\"params\":[a]},{\"params\":[b]}], lr=0.01)\n        held.append(adam)\n        adam.step()\n        original_step = adam.state[a][\"step\"]\n        maximum = ModelTensor(rt,(2,))\n        adam.param_groups[0][\"amsgrad\"] = True\n        adam.state[a][\"max_exp_avg_sq\"] = maximum\n        events_at = len(rt.events)\n        adam.step()\n        selected = [row[\"op\"] for row in rt.events[events_at:] if row[\"op\"] in (60201,60202,72)]\n        check(\"AMSGrad clear/config/rebind ordering is explicit\", selected[:4]==[60202,60201,60202,72])\n        check(\"AMSGrad preserves step/moments and adds exact maximum state\",\n              adam.state[a][\"step\"] is original_step\n              and adam.state[a][\"max_exp_avg_sq\"] is maximum)\n        adam.state[b] = {\"step\":ModelTensor(rt,()),\"exp_avg\":ModelTensor(rt,(2,))}\n        before_version = a._version\n        try:\n            adam.step()\n        except KeyError as error:\n            check(\"later-group missing state reports exact field\", error.args==(\"exp_avg_sq\",))\n            check(\"earlier group remains acknowledged on later-group failure\",\n                  a._version==before_version+1 and adam._last_step[\"completed_groups\"]==[0])\n        else:\n            check(\"later-group missing state rejects\", False)\n        check(\"incomplete user dictionary remains visible\", set(adam.state[b])=={\"step\",\"exp_avg\"})\n        valid = {\"step\":ModelTensor(rt,()), \"exp_avg\":ModelTensor(rt,(2,)),\n                 \"exp_avg_sq\":ModelTensor(rt,(2,)), \"metadata\":{\"key\":3}}\n        adam.state[b] = valid\n        sd = adam.state_dict()\n        serialized = {\"state\":{key:dict(value) for key,value in sd[\"state\"].items()},\n                      \"param_groups\":[dict(group) for group in sd[\"param_groups\"]]}\n        serialized[\"state\"][1][\"step\"] = 3.0\n        adam.load_state_dict(serialized)\n        check(\"numeric imported step is a native literal Tensor\",\n              isinstance(adam.state[b][\"step\"],ModelTensor)\n              and any(row[\"op\"]==\"NATIVE_LITERAL_MODEL\" for row in rt.events))\n        check(\"unrecognized state metadata is retained\", adam.state[b][\"metadata\"]=={\"key\":3})\n        bad = {\"state\":{0:{\"exp_avg\":ModelTensor(rt,(2,))}},\n               \"param_groups\":[dict(group) for group in adam.state_dict()[\"param_groups\"]]}\n        bad[\"param_groups\"][0][\"lr\"] = 0.75\n        try:\n            adam.load_state_dict(bad)\n        except KeyError as error:\n            check(\"loaded __setstate__ missing-step progression is retained\",\n                  error.args==(\"step\",) and adam.param_groups[0][\"lr\"]==0.75\n                  and \"exp_avg\" in adam.state[a])\n        else:\n            check(\"loaded missing-step rejection\", False)\n        return dict(schema=\"heptatorch.optimizer3924.python-interface-controls.v1\",\n                    status=\"PASS_NON_NATIVE_INTERFACE_CONTROLS\", complete_results=results,\n                    cases=len(results), actual_Python=True, actual_native=False,\n                    actual_Torch=False, actual_math_qualification=False,\n                    full_HIA_compatibility_qualified=False)\n    finally:\n        for name,value in saved.items():\n            if value is None:\n                sys.modules.pop(name,None)\n            else:\n                sys.modules[name] = value\n"
+      },
+      "after": {
+        "blob_sha": "2523a8b2e3cc5949abd36c9b9500a0d62f0b5c61",
+        "bytes": 32429,
+        "sha256": "8dddec86c7431a6e9f1a98219243be7af3eaaa78f32d9c70570833fbe016c679",
+        "complete_utf8": "\"\"\"Real public Python bodies against explicit NON_NATIVE protocol models.\n\nNo compiler, Tensor image, Torch, subprocess, network or production Owner is\nopened. These controls test orchestration/encoding/state semantics only.\n\"\"\"\nimport struct\nimport sys\nimport threading\nimport types\nimport warnings\n\n\nclass ModelTensor:\n    def __init__(self, runtime, shape=(), *, gradient=False, code=0):\n        self._runtime = runtime\n        self._handle = runtime._next_tensor\n        runtime._next_tensor += 1\n        self._closed = False\n        self._incarnation = self._handle + 1000\n        self._shape, self._code = tuple(shape), code\n        self._requires_grad = int(gradient)\n        self._is_leaf, self._version, self._gradient = True, 0, None\n        runtime.tensors[self._handle] = self\n\n    def close(self):\n        self._closed = True\n\n\nclass ModelNativeError(RuntimeError):\n    pass\n\n\nclass ModelRuntime:\n    def __init__(self):\n        self._lock = threading.RLock()\n        self._closed = self._broken = False\n        self._next_tensor, self._next_optimizer = 1, 1\n        self.tensors, self.optimizers, self.events, self._errors = {}, {}, [], []\n        self.fail_step = None\n        self._spec = {}\n        self.default_dtype = 0\n        self._handles = {}\n        self._wire = types.SimpleNamespace(reference=lambda n:(\"reference\",n))\n        self.typed_override = None\n\n    def _check_open(self):\n        if self._closed or self._broken:\n            raise RuntimeError(\"model Runtime unavailable\")\n\n    def _require_tensor(self, value):\n        if not isinstance(value, ModelTensor) or value._runtime is not self or value._closed:\n            raise ValueError(\"model Tensor capability\")\n\n    def _metadata_locked(self, value):\n        self._require_tensor(value)\n        return dict(dtype_code=value._code, dtype_width={0:4,1:1,2:8,4:8,5:2,6:2}[value._code],\n            shape=value._shape, requires_grad=value._requires_grad,\n            incarnation=value._incarnation, is_leaf=value._is_leaf,\n            version=value._version)\n\n    def _grad(self, value):\n        self._require_tensor(value)\n        return value._gradient\n\n    def _from_bytes_locked(self, raw, shape, code, requires_grad):\n        self.events.append(dict(op=\"NATIVE_LITERAL_MODEL\", raw=raw.hex(), code=code))\n        return ModelTensor(self, shape, gradient=requires_grad, code=code)\n\n    def _save_failure(self, status, primary):\n        self.events.append(dict(op=\"FAILURE_MODEL\", status=status, primary_type=type(primary).__name__))\n\n\n\n    def _adopt_locked(self,row):\n        import weakref\n        value=self.tensors[row[\"value\"]]\n        self._handles[value._handle]=weakref.ref(value)\n        return value\n\n    def _allocate_stage_locked(self,shape,code):\n        return ModelTensor(self,shape,code=code)\n\n    def _copy_state(self,destination,source,*,no_grad):\n        if not no_grad or destination._shape!=source._shape or destination._code!=source._code:\n            raise AssertionError(\"explicit NON_NATIVE cross-Owner shape/dtype\")\n        self.events.append(dict(op=\"CROSS_OWNER_COPY_MODEL\",source=source._handle,destination=destination._handle))\n        destination._version+=1\n        return destination\n\n    def _postcondition(self,ok,message,**ignored):\n        if not ok:raise AssertionError(message)\n\n    def _exchange_locked(self,commands):\n        result=[]\n        for command in commands:\n            op=command[0];payload=b\"\";value=1\n            def resolve(item):\n                return result[item[1]-1][\"value\"] if isinstance(item,tuple) and item[0]==\"reference\" else item\n            if op==96:\n                tensor=self.tensors[command[1]]\n                facts=self._metadata_locked(tensor)\n                words=self.typed_override or [tensor._code,facts[\"dtype_width\"],tensor._incarnation,int(tensor._is_leaf)]\n                value=tensor._code;payload=struct.pack(\"<4Q\",*words)\n            elif op==60081:\n                value=self.default_dtype\n            elif op==19:\n                tensor=self.tensors[resolve(command[1])]\n                value=ModelTensor(self,tensor._shape,code=tensor._code)._handle\n            elif op==60018:\n                tensor=self.tensors[resolve(command[3])]\n                code=command[4]\n                value=ModelTensor(self,tensor._shape,code=code)._handle\n                self.events.append(dict(op=\"NATIVE_CAST_MODEL\",code=code,source=tensor._handle,destination=value))\n            elif op==41:\n                self.tensors[resolve(command[1])].close()\n            else:raise AssertionError(\"unexpected explicit NON_NATIVE Runtime command \"+str(op))\n            result.append(dict(opcode=op,value=value,payload=payload))\n        return result\n\n\nclass ModelBackend:\n    def __init__(self, runtime):\n        self.runtime = runtime\n\n    def begin_locked(self):\n        self.runtime._check_open()\n\n    def check_locked(self):\n        self.runtime._check_open()\n\n    def parameter_locked(self, value, algorithm=0):\n        fact = self.tensor_locked(value)\n        if algorithm == 0 and fact[\"dtype_code\"] != 0:\n            raise TypeError(\"model preserved F32 SGD\")\n        if not fact[\"is_leaf\"]:\n            raise ValueError(\"model leaf parameter\")\n        return fact\n\n    def tensor_locked(self, value):\n        fact = self.runtime._metadata_locked(value)\n        if (fact[\"dtype_code\"],fact[\"dtype_width\"]) not in ((0,4),(4,8)):\n            raise TypeError(\"model F32/F64 parameter\")\n        return fact\n\n    def default_scalar_dtype_locked(self):\n        if self.runtime.default_dtype not in (0,4):\n            raise ValueError(\"model independent scalar dtype\")\n        return self.runtime.default_dtype\n\n    def default_f32_locked(self):\n        if self.runtime.default_dtype != 0:\n            raise NotImplementedError(\"model default F32 required\")\n\n    def protocol_failure(self, message):\n        raise AssertionError(message)\n\n    def published_state_locked(self, record, incarnation, expected_shape, expected_types=None):\n        value = self.runtime.tensors[record[\"value\"]]\n        if (value._incarnation != incarnation or value._shape != expected_shape\n                or (expected_types is not None and (value._code,{0:4,4:8}[value._code]) not in expected_types)):\n            raise AssertionError(\"model complete state publication\")\n        return value\n\n    @staticmethod\n    def _qwords(raw):\n        if len(raw) % 8:\n            raise AssertionError(\"model qword extent\")\n        return struct.unpack(\"<\" + \"Q\" * (len(raw)//8), raw)\n\n    @staticmethod\n    def _payload(words):\n        return struct.pack(\"<\" + \"Q\" * len(words), *words)\n\n    def configure_locked(self, handle, algorithm, configurations):\n        obj = self.runtime.optimizers[handle]\n        if len(configurations) != 1:\n            raise AssertionError(\"model one group\")\n        obj[\"config\"] = tuple(configurations[0])\n        self.runtime.events.append(dict(op=60201, handle=handle, model=True))\n        return [dict(opcode=60201, value=1, payload=b\"\")]\n\n    def optimizer_locked(self, commands, *, versioned=False):\n        result = []\n        for command in commands:\n            opcode = command[0]\n            event = dict(op=opcode, model=True, versioned=versioned)\n            self.runtime.events.append(event)\n            payload, value = b\"\", 1\n            if opcode == 71:\n                algorithm = command[1]\n                words = self._qwords(command[3].data)\n                width = 6 if algorithm == 0 else 8\n                if words[0] != 1:\n                    raise AssertionError(\"model complete one-group construction\")\n                count = words[1]\n                config = tuple(words[3:3+width])\n                handles = words[3+width:]\n                if count != len(handles):\n                    raise AssertionError(\"model complete occurrence count\")\n                parameters = [self.runtime.tensors[handle] for handle in handles]\n                unique = list(dict.fromkeys(parameters))\n                value = (1 << 32) | (8 << 24) | self.runtime._next_optimizer\n                self.runtime._next_optimizer += 1\n                self.runtime.optimizers[value] = dict(algorithm=algorithm, config=config,\n                    parameters=parameters, unique=unique, states={})\n                payload = self._payload((1, count, len(unique), count-len(unique)))\n            else:\n                obj = self.runtime.optimizers[command[1]]\n                event[\"handle\"] = command[1]\n                parameters = obj[\"parameters\"]\n                algorithm = obj[\"algorithm\"]\n                if opcode == 74:\n                    words = [0, len(parameters), *obj[\"config\"]]\n                    for parameter in parameters:\n                        words.extend((parameter._incarnation, parameter._handle))\n                    payload, value = self._payload(words), len(parameters)\n                elif opcode == 76:\n                    parameter = parameters[command[3]]\n                    mask, handles = obj[\"states\"].get(parameter, (0, (0,0,0,0)))\n                    words = [parameter._incarnation, mask]\n                    slots = 1 if algorithm == 0 else (4 if mask == 30 else 3)\n                    for handle in handles[:slots]:\n                        value_tensor = self.runtime.tensors.get(handle)\n                        words.extend((0,0) if value_tensor is None else\n                                     (value_tensor._incarnation, value_tensor._handle))\n                    payload, value = self._payload(words), int(mask != 0)\n                elif opcode == 77:\n                    parameter = parameters[command[3]]\n                    mask, handles = obj[\"states\"][parameter]\n                    value = handles[0 if algorithm == 0 else command[4]-1]\n                elif opcode == 60201:\n                    if command[3] != 1:\n                        raise AssertionError(\"model exact group count\")\n                    words = self._qwords(command[4].data)\n                    if words[0] != 0:\n                        raise AssertionError(\"model original group ordinal\")\n                    wanted = tuple(words[1:])\n                    if algorithm == 2 and bool(wanted[5]) != bool(obj[\"config\"][5]):\n                        if any(mask for mask, handles in obj[\"states\"].values()):\n                            raise AssertionError(\"model structural change needs every key clear\")\n                    obj[\"config\"] = wanted\n                elif opcode == 60202:\n                    parameter = parameters[command[4]]\n                    mask, handles = command[5], self._qwords(command[6].data)\n                    if len(handles) != 4 or command[2] != algorithm or command[3] != 0:\n                        raise AssertionError(\"model exact60202 shape\")\n                    obj[\"states\"][parameter] = (mask, handles)\n                    event.update(mask=mask, slots=list(handles), occurrence=command[4])\n                elif opcode == 72:\n                    if self.runtime.fail_step == command[1]:\n                        raise ModelNativeError(\"model group step refused\")\n                    for parameter in parameters:\n                        if parameter._gradient is None:\n                            continue\n                        parameter._version += 1\n                        mask, handles = obj[\"states\"].get(parameter, (0,(0,0,0,0)))\n                        if not mask:\n                            if algorithm == 0 and obj[\"config\"][1] != 0:\n                                fields = [ModelTensor(self.runtime, parameter._shape)]\n                                mask = 1\n                            elif algorithm == 2:\n                                fields = [ModelTensor(self.runtime, (),code=self.runtime.default_dtype),\n                                          ModelTensor(self.runtime, parameter._shape,code=parameter._code),\n                                          ModelTensor(self.runtime, parameter._shape,code=parameter._code)]\n                                if obj[\"config\"][5]:\n                                    fields.append(ModelTensor(self.runtime, parameter._shape,code=parameter._code))\n                                mask = 30 if obj[\"config\"][5] else 14\n                            else:\n                                fields = []\n                            handles = tuple([field._handle for field in fields] + [0]*(4-len(fields)))\n                            obj[\"states\"][parameter] = mask, handles\n                elif opcode == 73:\n                    for parameter in parameters:\n                        if command[2]:\n                            parameter._gradient = None\n                elif opcode == 78:\n                    del self.runtime.optimizers[command[1]]\n                else:\n                    raise AssertionError(\"unexpected NON_NATIVE model opcode \" + str(opcode))\n            result.append(dict(opcode=opcode, value=value, payload=payload))\n        return result\n\n\ndef _package(sources, name):\n    parent = types.ModuleType(name)\n    parent.__path__ = []\n    sys.modules[name] = parent\n    bridge = types.ModuleType(name + \".runtime\")\n    bridge.Backend = ModelBackend\n    bridge._queue_optimizer_release = lambda reference, handle: None\n    sys.modules[bridge.__name__] = bridge\n    for module_name in (\"protocol\",\"options\",\"state\",\"stateio\",\"loading\",\"owned\",\"sgd\",\"adamw\"):\n        filename = module_name + \".py\"\n        if filename not in sources:\n            continue\n        module = types.ModuleType(name + \".\" + module_name)\n        module.__package__ = name\n        module.__file__ = \"<NON_NATIVE_SOURCE:\" + filename + \">\"\n        sys.modules[module.__name__] = module\n        exec(compile(sources[filename], module.__file__, \"exec\", dont_inherit=True, optimize=0),\n             module.__dict__)\n        setattr(parent, module_name, module)\n    return parent\n\ndef run(sources, before_sources):\n    saved = {name: sys.modules.get(name) for name in (\"heptatorch\", \"heptatorch.tensors\")}\n    package = types.ModuleType(\"heptatorch\")\n    package.__path__ = []\n    tensor_module = types.ModuleType(\"heptatorch.tensors\")\n    tensor_module.Tensor = ModelTensor\n    package.tensors = tensor_module\n    sys.modules[\"heptatorch\"], sys.modules[\"heptatorch.tensors\"] = package, tensor_module\n    results, held = [], []\n    def check(label, ok):\n        if not ok:\n            raise AssertionError(label)\n        results.append(dict(label=label, classification=\"NON_NATIVE_PYTHON_INTERFACE_CONTROL\", passed=True))\n    def mutated(runtime):\n        return [row for row in runtime.events if row[\"op\"] in (71,72,73,78,60201,60202)]\n    try:\n        new = _package(sources, \"_optimizer3924_controls\")\n        old = _package(before_sources, \"_optimizer3923_archived_controls\")\n        for name, raw in sources.items():\n            compile(raw, \"<complete-source:\" + name + \">\", \"exec\", dont_inherit=True, optimize=0)\n        runtime = ModelRuntime()\n        p = ModelTensor(runtime, (2,), gradient=True)\n        with warnings.catch_warnings(record=True) as caught:\n            warnings.simplefilter(\"always\")\n            opt = new.sgd.SGD([p,p], lr=0.25, momentum=0.5)\n            held.append(opt)\n        check(\"same-group duplicates emit one exact pinned warning\", len(caught)==1\n              and str(caught[0].message)==new.options.DUPLICATE_WARNING)\n        check(\"duplicate occurrence order/native distinct-key count retained\",\n              len(opt.param_groups[0][\"params\"])==2 and len(opt._unique_groups[0])==1)\n        try:\n            new.sgd.SGD([{\"params\":[p]},{\"params\":[p]}])\n        except ValueError:\n            check(\"cross-group duplicate rejected\", True)\n        else:\n            check(\"cross-group duplicate rejected\", False)\n        try:\n            old.sgd.SGD([p,p])\n        except ValueError:\n            check(\"archived duplicate refusal reproduced\", True)\n        else:\n            check(\"archived duplicate refusal reproduced\", False)\n        rt_old = ModelRuntime()\n        old_p = ModelTensor(rt_old)\n        old_opt = old.sgd.SGD([old_p])\n        held.append(old_opt)\n        old_opt.state[old_p][\"lost\"] = \"original defect\"\n        check(\"archived writable-state loss reproduced\", \"lost\" not in old_opt.state[old_p])\n        old_opt.param_groups[0][\"lr\"] = 0.5\n        count = sum(row[\"op\"] == 60201 for row in rt_old.events)\n        old_opt.state_dict()\n        check(\"archived state-read configuration write reproduced\",\n              sum(row[\"op\"] == 60201 for row in rt_old.events) == count + 1)\n        entry = opt.state[p]\n        entry[\"tag\"] = {\"kept\": [1,2]}\n        entry.update(extra=\"metadata\")\n        check(\"persistent nested state writes are retained\", opt.state[p] is entry\n              and entry[\"extra\"]==\"metadata\" and entry[\"tag\"]=={\"kept\":[1,2]})\n        buffer = ModelTensor(runtime, (2,))\n        entry[\"momentum_buffer\"] = buffer\n        check(\"state write uses exact60202 and retains its native Tensor\",\n              opt._native_states[p] == (1,(buffer._handle,0,0,0)))\n        prior = list(mutated(runtime))\n        opt.param_groups[0][\"lr\"] = 0.125\n        packed = opt.state_dict()\n        check(\"state_dict does not synchronize configuration\",\n              mutated(runtime)==prior and packed[\"param_groups\"][0][\"lr\"]==0.125)\n        check(\"duplicate state_dict IDs follow pinned last-occurrence rule\",\n              packed[\"param_groups\"][0][\"params\"] == [1,1] and list(packed[\"state\"]) == [1])\n        packed[\"state\"][1][\"through_snapshot\"] = 7\n        check(\"returned state remains a writable live view\", opt.state[p][\"through_snapshot\"] == 7)\n        before_zero = sum(row[\"op\"]==60201 for row in runtime.events)\n        opt.zero_grad()\n        check(\"zero_grad preserves pending scheduler configuration\",\n              sum(row[\"op\"]==60201 for row in runtime.events)==before_zero)\n        p._requires_grad = 0\n        p._gradient = ModelTensor(runtime, (2,))\n        opt.step()\n        check(\"defined gradient participates with requires_grad false\",\n              p._version==2 and opt._last_step[\"completed_groups\"]==[0])\n        check(\"scheduler update did not replace imported momentum\",\n              opt.state[p][\"momentum_buffer\"] is buffer)\n        check(\"unknown metadata survived native step\", opt.state[p][\"through_snapshot\"]==7)\n        snapshot = opt.state_dict()\n        replacement = ModelTensor(runtime, (2,))\n        opt.state[p][\"momentum_buffer\"] = replacement\n        opt.load_state_dict(snapshot)\n        check(\"load_state_dict keeps live-state semantics and group IDs\",\n              opt.state[p][\"momentum_buffer\"] is replacement\n              and opt.state_dict()[\"param_groups\"][0][\"params\"]==[1,1])\n        external = {\"momentum_buffer\": buffer, \"unknown\": [\"x\"]}\n        opt.state[p] = external\n        opt.state[p][\"unknown2\"] = \"kept\"\n        check(\"plain dictionary assignment retains its backing alias\", external[\"unknown2\"]==\"kept\")\n        try:\n            opt.state[p].pop(\"absent\")\n        except KeyError:\n            check(\"state pop preserves missing-key semantics\", True)\n        else:\n            check(\"state pop preserves missing-key semantics\", False)\n\n        rt = ModelRuntime()\n        a,b = ModelTensor(rt,(2,),gradient=True),ModelTensor(rt,(2,),gradient=True)\n        a._gradient,b._gradient = ModelTensor(rt,(2,)),ModelTensor(rt,(2,))\n        adam = new.adamw.AdamW([{\"params\":[a]},{\"params\":[b]}], lr=0.01)\n        held.append(adam)\n        adam.step()\n        original_step = adam.state[a][\"step\"]\n        maximum = ModelTensor(rt,(2,))\n        adam.param_groups[0][\"amsgrad\"] = True\n        adam.state[a][\"max_exp_avg_sq\"] = maximum\n        events_at = len(rt.events)\n        adam.step()\n        selected = [row[\"op\"] for row in rt.events[events_at:] if row[\"op\"] in (60201,60202,72)]\n        check(\"AMSGrad clear/config/rebind ordering is explicit\", selected[:4]==[60202,60201,60202,72])\n        check(\"AMSGrad preserves step/moments and adds exact maximum state\",\n              adam.state[a][\"step\"] is original_step\n              and adam.state[a][\"max_exp_avg_sq\"] is maximum)\n        adam.state[b] = {\"step\":ModelTensor(rt,()),\"exp_avg\":ModelTensor(rt,(2,))}\n        before_version = a._version\n        try:\n            adam.step()\n        except KeyError as error:\n            check(\"later-group missing state reports exact field\", error.args==(\"exp_avg_sq\",))\n            check(\"earlier group remains acknowledged on later-group failure\",\n                  a._version==before_version+1 and adam._last_step[\"completed_groups\"]==[0])\n        else:\n            check(\"later-group missing state rejects\", False)\n        check(\"incomplete user dictionary remains visible\", set(adam.state[b])=={\"step\",\"exp_avg\"})\n        valid = {\"step\":ModelTensor(rt,()), \"exp_avg\":ModelTensor(rt,(2,)),\n                 \"exp_avg_sq\":ModelTensor(rt,(2,)), \"metadata\":{\"key\":3}}\n        adam.state[b] = valid\n        sd = adam.state_dict()\n        serialized = {\"state\":{key:dict(value) for key,value in sd[\"state\"].items()},\n                      \"param_groups\":[dict(group) for group in sd[\"param_groups\"]]}\n        serialized[\"state\"][1][\"step\"] = 3.0\n        adam.load_state_dict(serialized)\n        check(\"numeric imported step is a native literal Tensor\",\n              isinstance(adam.state[b][\"step\"],ModelTensor)\n              and any(row[\"op\"]==\"NATIVE_LITERAL_MODEL\" for row in rt.events))\n        check(\"unrecognized state metadata is retained\", adam.state[b][\"metadata\"]=={\"key\":3})\n        bad = {\"state\":{0:{\"exp_avg\":ModelTensor(rt,(2,))}},\n               \"param_groups\":[dict(group) for group in adam.state_dict()[\"param_groups\"]]}\n        bad[\"param_groups\"][0][\"lr\"] = 0.75\n        try:\n            adam.load_state_dict(bad)\n        except KeyError as error:\n            check(\"loaded __setstate__ missing-step progression is retained\",\n                  error.args==(\"step\",) and adam.param_groups[0][\"lr\"]==0.75\n                  and \"exp_avg\" in adam.state[a])\n        else:\n            check(\"loaded missing-step rejection\", False)\n        return dict(schema=\"heptatorch.optimizer3924.python-interface-controls.v1\",\n                    status=\"PASS_NON_NATIVE_INTERFACE_CONTROLS\", complete_results=results,\n                    cases=len(results), actual_Python=True, actual_native=False,\n                    actual_Torch=False, actual_math_qualification=False,\n                    full_HIA_compatibility_qualified=False)\n    finally:\n        for name,value in saved.items():\n            if value is None:\n                sys.modules.pop(name,None)\n            else:\n                sys.modules[name] = value\n\n\n# Typed successor controls are finite protocol models, never a native oracle.\n# The complete original controls above run first with compatible model signatures.\n_ORIGINAL_RUN = run\n\n\ndef run(sources, before_sources):\n    legacy = _ORIGINAL_RUN(sources, before_sources)\n    saved = {name:sys.modules.get(name) for name in (\"heptatorch\",\"heptatorch.tensors\")}\n    package = types.ModuleType(\"heptatorch\");package.__path__=[]\n    tensor_module = types.ModuleType(\"heptatorch.tensors\")\n    tensor_module.Tensor = ModelTensor\n    package.tensors = tensor_module\n    sys.modules[\"heptatorch\"],sys.modules[\"heptatorch.tensors\"]=package,tensor_module\n    results=[]\n    def check(label,ok):\n        if not ok:raise AssertionError(label)\n        results.append(dict(label=label,passed=True,classification=\"NON_NATIVE_TYPED_INTERFACE\"))\n    def refusal(label,action,kind):\n        try:action()\n        except kind as error:\n            results.append(dict(label=label,passed=True,classification=\"NON_NATIVE_TYPED_REFUSAL\",\n                type=type(error).__name__,message=str(error),args=repr(error.args)))\n        else:raise AssertionError(\"missing rejection: \"+label)\n    def mutation_events(runtime):\n        return [dict(row) for row in runtime.events if row[\"op\"] in (71,72,73,78,60201,60202)]\n    try:\n        current=_package(sources,\"_optimizer_typed3924_controls\")\n        rt=ModelRuntime()\n        p=ModelTensor(rt,(2,),gradient=True,code=4)\n        q=ModelTensor(rt,(2,),gradient=True,code=0)\n        p._gradient=ModelTensor(rt,(2,),code=4)\n        q._gradient=ModelTensor(rt,(2,),code=0)\n        opt=current.adamw.AdamW([p,q],lr=0.125,betas=(0.5,0.25),eps=0.25,\n            weight_decay=0.125,foreach=False,fused=False)\n        opt.step()\n        check(\"mixed native membership binds dtype and byte width\",\n            [m[3:] for m in opt._members[0]]==[(4,8),(0,4)])\n        check(\"moment publication follows each parameter; step follows scalar default\",\n            [opt.state[v][\"exp_avg\"]._code for v in (p,q)]==[4,0]\n            and [opt.state[v][\"exp_avg_sq\"]._code for v in (p,q)]==[4,0]\n            and all(opt.state[v][\"step\"]._code==0 for v in (p,q)))\n        held=dict(opt.state[p]);events=mutation_events(rt)\n        opt.param_groups[0][\"lr\"]=0.0625\n        checkpoint=opt.state_dict()\n        check(\"typed state read is pure with live aliases\",\n            mutation_events(rt)==events and all(checkpoint[\"state\"][0][k] is v for k,v in held.items()))\n        opt.step()\n        check(\"typed scheduler config keeps every native state node\",\n            all(opt.state[p][k] is v for k,v in held.items()))\n        refusal(\"F64 SGD remains outside this Adam-only successor\",\n                lambda:current.sgd.SGD([p]),TypeError)\n        wrong=ModelTensor(rt,(2,),code=0)\n        opt.state[p][\"exp_avg\"]=wrong\n        version=p._version\n        refusal(\"wrong F32 moment for F64 parameter refuses before update\",opt.step,TypeError)\n        check(\"typed moment refusal leaves parameter version unchanged\",p._version==version)\n        opt.state[p][\"exp_avg\"]=held[\"exp_avg\"]\n        step64=ModelTensor(rt,(),code=4)\n        opt.state[p][\"step\"]=step64\n        opt.step()\n        check(\"F64 scalar step is independent of moment/parameter policy\",opt.state[p][\"step\"] is step64)\n        outside=ModelRuntime()\n        incoming=ModelTensor(outside,(2,),code=0)\n        checkpoint=opt.state_dict()\n        loaded={\"state\":{0:dict(step=step64,exp_avg=incoming,\n             exp_avg_sq=ModelTensor(rt,(2,),code=0),\n             metadata={\"nested\":ModelTensor(rt,(2,),code=0),\"label\":\"keep\"})},\n             \"param_groups\":[dict(group) for group in checkpoint[\"param_groups\"]]}\n        opt.load_state_dict(loaded)\n        check(\"native60018 performs destination F64 moment and nested metadata conversion\",\n            opt.state[p][\"exp_avg\"]._code==4 and opt.state[p][\"exp_avg_sq\"]._code==4\n            and opt.state[p][\"metadata\"][\"nested\"]._code==4\n            and opt.state[p][\"metadata\"][\"label\"]==\"keep\")\n        check(\"foreign load stages into destination Owner and retains independent step\",\n            opt.state[p][\"exp_avg\"]._runtime is rt\n            and opt.state[p][\"exp_avg\"] is not incoming\n            and opt.state[p][\"step\"] is step64\n            and incoming._code==0 and incoming._version==0 and not incoming._closed)\n        check(\"cast protocol is native detach/cast/release\",\n            any(row[\"op\"]==\"NATIVE_CAST_MODEL\" and row[\"code\"]==4 for row in rt.events)\n            and any(row[\"op\"]==\"CROSS_OWNER_COPY_MODEL\" for row in rt.events))\n        rt.default_dtype=4\n        checkpoint=opt.state_dict()\n        loaded={\"state\":{0:dict(step=3.0,exp_avg=ModelTensor(rt,(2,),code=4),\n                     exp_avg_sq=ModelTensor(rt,(2,),code=4))},\n                \"param_groups\":[dict(group) for group in checkpoint[\"param_groups\"]]}\n        opt.load_state_dict(loaded)\n        check(\"numeric imported step uses independent F64 default\",\n            opt.state[p][\"step\"]._code==4\n            and any(row[\"op\"]==\"NATIVE_LITERAL_MODEL\" and row[\"code\"]==4\n                and row[\"raw\"]==struct.pack(\"<d\",3.0).hex() for row in rt.events))\n        rt.default_dtype=0\n        aliased=opt.state_dict()[\"state\"][0]\n        replacement=ModelTensor(rt,(2,),code=4)\n        opt.state[p][\"exp_avg\"]=replacement\n        check(\"typed state_dict mapping remains write-through after load\",\n            aliased[\"exp_avg\"] is replacement)\n        two=ModelRuntime();a=ModelTensor(two,(2,),gradient=True,code=4)\n        b=ModelTensor(two,(2,),gradient=True,code=0)\n        a._gradient=ModelTensor(two,(2,),code=4);b._gradient=ModelTensor(two,(2,),code=0)\n        ordered=current.adamw.AdamW([{\"params\":[a]},{\"params\":[b]}],lr=0.125)\n        del ordered.param_groups[1][\"lr\"]\n        refusal(\"mixed later group missing lr keeps original exception\",ordered.step,KeyError)\n        check(\"acknowledged group ordering remains explicit\",\n            a._version==1 and b._version==0 and ordered._last_step[\"completed_groups\"]==[0])\n\n        # Compile four exact production methods, with an explicit metadata-only\n        # Runtime double. No _active_contract, process or original Owner is opened.\n        import ast\n        import copy\n        tree=ast.parse(sources[\"runtime.py\"])\n        node=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name==\"Backend\")\n        wanted=(\"tensor_locked\",\"parameter_locked\",\"default_scalar_dtype_locked\",\"published_state_locked\")\n        selected=[n for n in node.body if isinstance(n,ast.FunctionDef) and n.name in wanted]\n        check(\"whole production Backend methods selected exactly\",len(selected)==len(wanted))\n        bounded=copy.deepcopy(node);bounded.name=\"BoundBackend\";bounded.body=copy.deepcopy(selected)\n        scope={\"struct\":struct}\n        exec(compile(ast.fix_missing_locations(ast.Module(body=[bounded],type_ignores=[])),\n                     \"<NON_NATIVE_EXACT_BACKEND_METHODS>\",\"exec\"),scope)\n        class ProtocolFailure(RuntimeError):pass\n        class Bound(scope[\"BoundBackend\"]):\n            def check_locked(self):self.runtime._check_open()\n            def protocol_failure(self,message):raise ProtocolFailure(message)\n        r=ModelRuntime();actual=Bound();actual.runtime=r\n        x=ModelTensor(r,(2,),code=4)\n        check(\"real Backend F64 metadata path binds width8\",\n            actual.parameter_locked(x,2)[\"dtype_width\"]==8)\n        refusal(\"real Backend F64 SGD policy\",lambda:actual.parameter_locked(x,0),TypeError)\n        refusal(\"real Backend bool algorithm\",lambda:actual.parameter_locked(x,False),ValueError)\n        x._is_leaf=False\n        refusal(\"real Backend nonleaf parameter\",lambda:actual.parameter_locked(x,2),ValueError)\n        x._is_leaf=True\n        for label,field,value in (\n                (\"dtype\",0,0),(\"width\",1,4),(\"incarnation\",2,0),(\"leaf\",3,2)):\n            r.typed_override=[4,8,x._incarnation,1];r.typed_override[field]=value\n            refusal(\"complete repeated public96 mismatch \"+label,lambda:actual.tensor_locked(x),ProtocolFailure)\n        r.typed_override=None\n        x._code=2\n        refusal(\"real Backend nonfloating dtype\",lambda:actual.tensor_locked(x),TypeError)\n        x._code=4\n        r.default_dtype=4\n        check(\"real Backend independent scalar default\",actual.default_scalar_dtype_locked()==4)\n        r.default_dtype=1\n        refusal(\"real Backend invalid scalar default\",actual.default_scalar_dtype_locked,ProtocolFailure)\n        r.default_dtype=0\n        state=ModelTensor(r,(2,),code=4)\n        r._adopt_locked(dict(value=state._handle,payload=b\"\"))\n        check(\"real Backend canonical typed state publication\",\n            actual.published_state_locked(dict(value=state._handle,payload=b\"\"),state._incarnation,(2,),((4,8),)) is state)\n        refusal(\"real Backend published state wrong expected dtype\",\n            lambda:actual.published_state_locked(dict(value=state._handle,payload=b\"\"),state._incarnation,(2,),((0,4),)),ProtocolFailure)\n        refusal(\"real Backend published state wrong incarnation\",\n            lambda:actual.published_state_locked(dict(value=state._handle,payload=b\"\"),state._incarnation+1,(2,),((4,8),)),ProtocolFailure)\n        return dict(schema=\"heptatorch.optimizer3924.typed-state.interface-controls.v1\",\n            status=\"PASS_EXPLICIT_NON_NATIVE_TYPED_INTERFACE\",\n            original_complete_result=legacy,complete_typed_results=results,\n            typed_checks=len(results),original_checks=legacy[\"cases\"],\n            actual_Python_SOURCE=True,actual_native=False,actual_Torch=False,\n            actual_Owner_started=False,actual_tensor_math=False,qualification_granted=False)\n    finally:\n        for name,value in saved.items():\n            if value is None:sys.modules.pop(name,None)\n            else:sys.modules[name]=value\n"
+      },
+      "complete_edits": [
+        {
+          "ordinal": 0,
+          "label": "model typed control metadata",
+          "offset": 1208,
+          "before": "        self.default_dtype = 0\n",
+          "after": "        self.default_dtype = 0\n        self._handles = {}\n        self._wire = types.SimpleNamespace(reference=lambda n:(\"reference\",n))\n        self.typed_override = None\n"
+        },
+        {
+          "ordinal": 1,
+          "label": "complete native dtype width model",
+          "offset": 1818,
+          "before": "dtype_width={0:4,4:8}[value._code]",
+          "after": "dtype_width={0:4,1:1,2:8,4:8,5:2,6:2}[value._code]"
+        },
+        {
+          "ordinal": 2,
+          "label": "explicit model native casts",
+          "offset": 2521,
+          "before": "class ModelBackend:",
+          "after": "\n    def _adopt_locked(self,row):\n        import weakref\n        value=self.tensors[row[\"value\"]]\n        self._handles[value._handle]=weakref.ref(value)\n        return value\n\n    def _allocate_stage_locked(self,shape,code):\n        return ModelTensor(self,shape,code=code)\n\n    def _copy_state(self,destination,source,*,no_grad):\n        if not no_grad or destination._shape!=source._shape or destination._code!=source._code:\n            raise AssertionError(\"explicit NON_NATIVE cross-Owner shape/dtype\")\n        self.events.append(dict(op=\"CROSS_OWNER_COPY_MODEL\",source=source._handle,destination=destination._handle))\n        destination._version+=1\n        return destination\n\n    def _postcondition(self,ok,message,**ignored):\n        if not ok:raise AssertionError(message)\n\n    def _exchange_locked(self,commands):\n        result=[]\n        for command in commands:\n            op=command[0];payload=b\"\";value=1\n            def resolve(item):\n                return result[item[1]-1][\"value\"] if isinstance(item,tuple) and item[0]==\"reference\" else item\n            if op==96:\n                tensor=self.tensors[command[1]]\n                facts=self._metadata_locked(tensor)\n                words=self.typed_override or [tensor._code,facts[\"dtype_width\"],tensor._incarnation,int(tensor._is_leaf)]\n                value=tensor._code;payload=struct.pack(\"<4Q\",*words)\n            elif op==60081:\n                value=self.default_dtype\n            elif op==19:\n                tensor=self.tensors[resolve(command[1])]\n                value=ModelTensor(self,tensor._shape,code=tensor._code)._handle\n            elif op==60018:\n                tensor=self.tensors[resolve(command[3])]\n                code=command[4]\n                value=ModelTensor(self,tensor._shape,code=code)._handle\n                self.events.append(dict(op=\"NATIVE_CAST_MODEL\",code=code,source=tensor._handle,destination=value))\n            elif op==41:\n                self.tensors[resolve(command[1])].close()\n            else:raise AssertionError(\"unexpected explicit NON_NATIVE Runtime command \"+str(op))\n            result.append(dict(opcode=op,value=value,payload=payload))\n        return result\n\n\nclass ModelBackend:"
+        },
+        {
+          "ordinal": 3,
+          "label": "compatible algorithm-aware model parameter",
+          "offset": 4921,
+          "before": "    def parameter_locked(self, value):\n        fact = self.tensor_locked(value)\n",
+          "after": "    def parameter_locked(self, value, algorithm=0):\n        fact = self.tensor_locked(value)\n        if algorithm == 0 and fact[\"dtype_code\"] != 0:\n            raise TypeError(\"model preserved F32 SGD\")\n"
+        },
+        {
+          "ordinal": 4,
+          "label": "typed parameter metadata model",
+          "offset": 5318,
+          "before": "        if fact[\"dtype_code\"] != 0:\n            raise TypeError(\"model F32 parameter\")",
+          "after": "        if (fact[\"dtype_code\"],fact[\"dtype_width\"]) not in ((0,4),(4,8)):\n            raise TypeError(\"model F32/F64 parameter\")"
+        },
+        {
+          "ordinal": 5,
+          "label": "separate scalar default model",
+          "offset": 5468,
+          "before": "    def default_f32_locked(self):",
+          "after": "    def default_scalar_dtype_locked(self):\n        if self.runtime.default_dtype not in (0,4):\n            raise ValueError(\"model independent scalar dtype\")\n        return self.runtime.default_dtype\n\n    def default_f32_locked(self):"
+        },
+        {
+          "ordinal": 6,
+          "label": "typed published state expected policy",
+          "offset": 5896,
+          "before": "    def published_state_locked(self, record, incarnation, expected_shape):",
+          "after": "    def published_state_locked(self, record, incarnation, expected_shape, expected_types=None):"
+        },
+        {
+          "ordinal": 7,
+          "label": "whole typed state publication",
+          "offset": 6046,
+          "before": "        if value._incarnation != incarnation or value._shape != expected_shape:\n",
+          "after": "        if (value._incarnation != incarnation or value._shape != expected_shape\n                or (expected_types is not None and (value._code,{0:4,4:8}[value._code]) not in expected_types)):\n"
+        },
+        {
+          "ordinal": 8,
+          "label": "model independent step and parameter moments",
+          "offset": 11671,
+          "before": "fields = [ModelTensor(self.runtime, ()),\n                                          ModelTensor(self.runtime, parameter._shape),\n                                          ModelTensor(self.runtime, parameter._shape)]",
+          "after": "fields = [ModelTensor(self.runtime, (),code=self.runtime.default_dtype),\n                                          ModelTensor(self.runtime, parameter._shape,code=parameter._code),\n                                          ModelTensor(self.runtime, parameter._shape,code=parameter._code)]"
+        },
+        {
+          "ordinal": 9,
+          "label": "model typed AMSGrad maximum",
+          "offset": 12049,
+          "before": "fields.append(ModelTensor(self.runtime, parameter._shape))",
+          "after": "fields.append(ModelTensor(self.runtime, parameter._shape,code=parameter._code))"
+        },
+        {
+          "ordinal": 10,
+          "label": "new typed explicit NON_NATIVE controls",
+          "offset": 22603,
+          "before": "",
+          "after": "\n\n# Typed successor controls are finite protocol models, never a native oracle.\n# The complete original controls above run first with compatible model signatures.\n_ORIGINAL_RUN = run\n\n\ndef run(sources, before_sources):\n    legacy = _ORIGINAL_RUN(sources, before_sources)\n    saved = {name:sys.modules.get(name) for name in (\"heptatorch\",\"heptatorch.tensors\")}\n    package = types.ModuleType(\"heptatorch\");package.__path__=[]\n    tensor_module = types.ModuleType(\"heptatorch.tensors\")\n    tensor_module.Tensor = ModelTensor\n    package.tensors = tensor_module\n    sys.modules[\"heptatorch\"],sys.modules[\"heptatorch.tensors\"]=package,tensor_module\n    results=[]\n    def check(label,ok):\n        if not ok:raise AssertionError(label)\n        results.append(dict(label=label,passed=True,classification=\"NON_NATIVE_TYPED_INTERFACE\"))\n    def refusal(label,action,kind):\n        try:action()\n        except kind as error:\n            results.append(dict(label=label,passed=True,classification=\"NON_NATIVE_TYPED_REFUSAL\",\n                type=type(error).__name__,message=str(error),args=repr(error.args)))\n        else:raise AssertionError(\"missing rejection: \"+label)\n    def mutation_events(runtime):\n        return [dict(row) for row in runtime.events if row[\"op\"] in (71,72,73,78,60201,60202)]\n    try:\n        current=_package(sources,\"_optimizer_typed3924_controls\")\n        rt=ModelRuntime()\n        p=ModelTensor(rt,(2,),gradient=True,code=4)\n        q=ModelTensor(rt,(2,),gradient=True,code=0)\n        p._gradient=ModelTensor(rt,(2,),code=4)\n        q._gradient=ModelTensor(rt,(2,),code=0)\n        opt=current.adamw.AdamW([p,q],lr=0.125,betas=(0.5,0.25),eps=0.25,\n            weight_decay=0.125,foreach=False,fused=False)\n        opt.step()\n        check(\"mixed native membership binds dtype and byte width\",\n            [m[3:] for m in opt._members[0]]==[(4,8),(0,4)])\n        check(\"moment publication follows each parameter; step follows scalar default\",\n            [opt.state[v][\"exp_avg\"]._code for v in (p,q)]==[4,0]\n            and [opt.state[v][\"exp_avg_sq\"]._code for v in (p,q)]==[4,0]\n            and all(opt.state[v][\"step\"]._code==0 for v in (p,q)))\n        held=dict(opt.state[p]);events=mutation_events(rt)\n        opt.param_groups[0][\"lr\"]=0.0625\n        checkpoint=opt.state_dict()\n        check(\"typed state read is pure with live aliases\",\n            mutation_events(rt)==events and all(checkpoint[\"state\"][0][k] is v for k,v in held.items()))\n        opt.step()\n        check(\"typed scheduler config keeps every native state node\",\n            all(opt.state[p][k] is v for k,v in held.items()))\n        refusal(\"F64 SGD remains outside this Adam-only successor\",\n                lambda:current.sgd.SGD([p]),TypeError)\n        wrong=ModelTensor(rt,(2,),code=0)\n        opt.state[p][\"exp_avg\"]=wrong\n        version=p._version\n        refusal(\"wrong F32 moment for F64 parameter refuses before update\",opt.step,TypeError)\n        check(\"typed moment refusal leaves parameter version unchanged\",p._version==version)\n        opt.state[p][\"exp_avg\"]=held[\"exp_avg\"]\n        step64=ModelTensor(rt,(),code=4)\n        opt.state[p][\"step\"]=step64\n        opt.step()\n        check(\"F64 scalar step is independent of moment/parameter policy\",opt.state[p][\"step\"] is step64)\n        outside=ModelRuntime()\n        incoming=ModelTensor(outside,(2,),code=0)\n        checkpoint=opt.state_dict()\n        loaded={\"state\":{0:dict(step=step64,exp_avg=incoming,\n             exp_avg_sq=ModelTensor(rt,(2,),code=0),\n             metadata={\"nested\":ModelTensor(rt,(2,),code=0),\"label\":\"keep\"})},\n             \"param_groups\":[dict(group) for group in checkpoint[\"param_groups\"]]}\n        opt.load_state_dict(loaded)\n        check(\"native60018 performs destination F64 moment and nested metadata conversion\",\n            opt.state[p][\"exp_avg\"]._code==4 and opt.state[p][\"exp_avg_sq\"]._code==4\n            and opt.state[p][\"metadata\"][\"nested\"]._code==4\n            and opt.state[p][\"metadata\"][\"label\"]==\"keep\")\n        check(\"foreign load stages into destination Owner and retains independent step\",\n            opt.state[p][\"exp_avg\"]._runtime is rt\n            and opt.state[p][\"exp_avg\"] is not incoming\n            and opt.state[p][\"step\"] is step64\n            and incoming._code==0 and incoming._version==0 and not incoming._closed)\n        check(\"cast protocol is native detach/cast/release\",\n            any(row[\"op\"]==\"NATIVE_CAST_MODEL\" and row[\"code\"]==4 for row in rt.events)\n            and any(row[\"op\"]==\"CROSS_OWNER_COPY_MODEL\" for row in rt.events))\n        rt.default_dtype=4\n        checkpoint=opt.state_dict()\n        loaded={\"state\":{0:dict(step=3.0,exp_avg=ModelTensor(rt,(2,),code=4),\n                     exp_avg_sq=ModelTensor(rt,(2,),code=4))},\n                \"param_groups\":[dict(group) for group in checkpoint[\"param_groups\"]]}\n        opt.load_state_dict(loaded)\n        check(\"numeric imported step uses independent F64 default\",\n            opt.state[p][\"step\"]._code==4\n            and any(row[\"op\"]==\"NATIVE_LITERAL_MODEL\" and row[\"code\"]==4\n                and row[\"raw\"]==struct.pack(\"<d\",3.0).hex() for row in rt.events))\n        rt.default_dtype=0\n        aliased=opt.state_dict()[\"state\"][0]\n        replacement=ModelTensor(rt,(2,),code=4)\n        opt.state[p][\"exp_avg\"]=replacement\n        check(\"typed state_dict mapping remains write-through after load\",\n            aliased[\"exp_avg\"] is replacement)\n        two=ModelRuntime();a=ModelTensor(two,(2,),gradient=True,code=4)\n        b=ModelTensor(two,(2,),gradient=True,code=0)\n        a._gradient=ModelTensor(two,(2,),code=4);b._gradient=ModelTensor(two,(2,),code=0)\n        ordered=current.adamw.AdamW([{\"params\":[a]},{\"params\":[b]}],lr=0.125)\n        del ordered.param_groups[1][\"lr\"]\n        refusal(\"mixed later group missing lr keeps original exception\",ordered.step,KeyError)\n        check(\"acknowledged group ordering remains explicit\",\n            a._version==1 and b._version==0 and ordered._last_step[\"completed_groups\"]==[0])\n\n        # Compile four exact production methods, with an explicit metadata-only\n        # Runtime double. No _active_contract, process or original Owner is opened.\n        import ast\n        import copy\n        tree=ast.parse(sources[\"runtime.py\"])\n        node=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name==\"Backend\")\n        wanted=(\"tensor_locked\",\"parameter_locked\",\"default_scalar_dtype_locked\",\"published_state_locked\")\n        selected=[n for n in node.body if isinstance(n,ast.FunctionDef) and n.name in wanted]\n        check(\"whole production Backend methods selected exactly\",len(selected)==len(wanted))\n        bounded=copy.deepcopy(node);bounded.name=\"BoundBackend\";bounded.body=copy.deepcopy(selected)\n        scope={\"struct\":struct}\n        exec(compile(ast.fix_missing_locations(ast.Module(body=[bounded],type_ignores=[])),\n                     \"<NON_NATIVE_EXACT_BACKEND_METHODS>\",\"exec\"),scope)\n        class ProtocolFailure(RuntimeError):pass\n        class Bound(scope[\"BoundBackend\"]):\n            def check_locked(self):self.runtime._check_open()\n            def protocol_failure(self,message):raise ProtocolFailure(message)\n        r=ModelRuntime();actual=Bound();actual.runtime=r\n        x=ModelTensor(r,(2,),code=4)\n        check(\"real Backend F64 metadata path binds width8\",\n            actual.parameter_locked(x,2)[\"dtype_width\"]==8)\n        refusal(\"real Backend F64 SGD policy\",lambda:actual.parameter_locked(x,0),TypeError)\n        refusal(\"real Backend bool algorithm\",lambda:actual.parameter_locked(x,False),ValueError)\n        x._is_leaf=False\n        refusal(\"real Backend nonleaf parameter\",lambda:actual.parameter_locked(x,2),ValueError)\n        x._is_leaf=True\n        for label,field,value in (\n                (\"dtype\",0,0),(\"width\",1,4),(\"incarnation\",2,0),(\"leaf\",3,2)):\n            r.typed_override=[4,8,x._incarnation,1];r.typed_override[field]=value\n            refusal(\"complete repeated public96 mismatch \"+label,lambda:actual.tensor_locked(x),ProtocolFailure)\n        r.typed_override=None\n        x._code=2\n        refusal(\"real Backend nonfloating dtype\",lambda:actual.tensor_locked(x),TypeError)\n        x._code=4\n        r.default_dtype=4\n        check(\"real Backend independent scalar default\",actual.default_scalar_dtype_locked()==4)\n        r.default_dtype=1\n        refusal(\"real Backend invalid scalar default\",actual.default_scalar_dtype_locked,ProtocolFailure)\n        r.default_dtype=0\n        state=ModelTensor(r,(2,),code=4)\n        r._adopt_locked(dict(value=state._handle,payload=b\"\"))\n        check(\"real Backend canonical typed state publication\",\n            actual.published_state_locked(dict(value=state._handle,payload=b\"\"),state._incarnation,(2,),((4,8),)) is state)\n        refusal(\"real Backend published state wrong expected dtype\",\n            lambda:actual.published_state_locked(dict(value=state._handle,payload=b\"\"),state._incarnation,(2,),((0,4),)),ProtocolFailure)\n        refusal(\"real Backend published state wrong incarnation\",\n            lambda:actual.published_state_locked(dict(value=state._handle,payload=b\"\"),state._incarnation+1,(2,),((4,8),)),ProtocolFailure)\n        return dict(schema=\"heptatorch.optimizer3924.typed-state.interface-controls.v1\",\n            status=\"PASS_EXPLICIT_NON_NATIVE_TYPED_INTERFACE\",\n            original_complete_result=legacy,complete_typed_results=results,\n            typed_checks=len(results),original_checks=legacy[\"cases\"],\n            actual_Python_SOURCE=True,actual_native=False,actual_Torch=False,\n            actual_Owner_started=False,actual_tensor_math=False,qualification_granted=False)\n    finally:\n        for name,value in saved.items():\n            if value is None:sys.modules.pop(name,None)\n            else:sys.modules[name]=value\n"
+        }
+      ]
+    }
+  ],
+  "unchanged_complete_files": [
+    {
+      "path": "tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/options.py",
+      "whole_before_and_after": {
+        "blob_sha": "469d7d52480fe6e1d917bfcc468ac1fc7d6d5a47",
+        "bytes": 4303,
+        "sha256": "c0cb92ba9e200ac216c013126b624593190e18ec9a1fb276378462628001266b"
+      }
+    },
+    {
+      "path": "tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/state.py",
+      "whole_before_and_after": {
+        "blob_sha": "772ed4d3306a7067b9167ca7394751292650b62f",
+        "bytes": 4393,
+        "sha256": "97fe65c120ad5c3317ba6a6efc27eaa945c715ae3b1bc042579fbe6ef6cde0ab"
+      }
+    },
+    {
+      "path": "tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/protocol.py",
+      "whole_before_and_after": {
+        "blob_sha": "0ddb078bf9316d363c556f2eb689b90da12670de",
+        "bytes": 2947,
+        "sha256": "a6bcff637ddc1217533e1ae86f7a32582580920ca794479359d787c5077053cc"
+      }
+    },
+    {
+      "path": "tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/sgd.py",
+      "whole_before_and_after": {
+        "blob_sha": "630703d410d1f5d09a5b957d9ef5e90503baef16",
+        "bytes": 2773,
+        "sha256": "5e391fd723c83cc6c2a037a3306c9511a78f33ce03a34d31fcee204b49c795f5"
+      }
+    },
+    {
+      "path": "tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/__init__.py",
+      "whole_before_and_after": {
+        "blob_sha": "b64312b7205b6ae8ffe792dca0be96df99d3549c",
+        "bytes": 152,
+        "sha256": "5b9fb4e3fa449dc535c79cc6b60ddd13608da9b2c99176d102a6b284557f51b0"
+      }
+    },
+    {
+      "path": "tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/optim.py",
+      "whole_before_and_after": {
+        "blob_sha": "3a1ca493d1626dd6ad41ec0a3a625c5ffa999a95",
+        "bytes": 110,
+        "sha256": "7b7a9693deb723292bd465637116ece3348a09cd4d66b5cd88f428cba2f51d5d"
+      }
+    },
+    {
+      "path": "tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/__init__.py",
+      "whole_before_and_after": {
+        "blob_sha": "65f7aae0a6ad8bfe795f3ee870cda4c1c8c7ac89",
+        "bytes": 245,
+        "sha256": "56fea318058772f6448f49a5114152e9bc10249901e0d47b31e0e06bcd48f4c7"
+      }
+    },
+    {
+      "path": "tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/nn.py",
+      "whole_before_and_after": {
+        "blob_sha": "f847901c46af4f83a0fe0e1c08baf9b00f3804f4",
+        "bytes": 25123,
+        "sha256": "27ffa439d008a657d410e24cf3e2884455abd8a65ef51d63b936895033825e0a"
+      }
+    },
+    {
+      "path": "tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_module_journal.py",
+      "whole_before_and_after": {
+        "blob_sha": "239debce87f4813ea00963361fafb10428e016dc",
+        "bytes": 10229,
+        "sha256": "a440f5cb508ebf00d7cf8dae6d96f66c8753dc7ee57afa41f77cfd03f77eba2d"
+      }
+    },
+    {
+      "path": "tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_module_sources/tensor_objects/protocol.py",
+      "whole_before_and_after": {
+        "blob_sha": "e856c2f9b6b4a00bf3de5a389bf1ba2ddcc21f8c",
+        "bytes": 4229,
+        "sha256": "5b99b0e508c2093fe830e509fffbb46b709f65e85b669ab6d79a32d425aa95ac"
+      }
+    },
+    {
+      "path": "tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_module_sources/owned_sessions/client.py",
+      "whole_before_and_after": {
+        "blob_sha": "be3c2f608bea3971be3e0bd72a1322f5f64f2106",
+        "bytes": 9780,
+        "sha256": "dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b"
+      }
+    },
+    {
+      "path": "tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch_optimizer.py",
+      "whole_before_and_after": {
+        "blob_sha": "8af8aa8a263eb897863eb04c6306b0de650dcd72",
+        "bytes": 150,
+        "sha256": "c073a29a11f60834e981ad22d180a6add456239dc8355da6a8c6e9709ab04ee4"
+      }
+    },
+    {
+      "path": "tools/current_runtime/main3908_optimizer_typed_native_v1/portable.py",
+      "whole_before_and_after": {
+        "blob_sha": "2c5fc4ea5d306941ad89de7f2f9a0a95659191eb",
+        "bytes": 18797,
+        "sha256": "9182c60bff15e42343438154b2e771caff311241e57f2286b163d91f9037957d"
+      }
+    },
+    {
+      "path": "tools/current_runtime/main3908_optimizer_typed_native_v1/elf.py",
+      "whole_before_and_after": {
+        "blob_sha": "45a4efcce11347fdc692e0a91f8a39c34df384b9",
+        "bytes": 7884,
+        "sha256": "3253a1de9f261a4cf2c22d590f96e202e7def11d3d22497a6343aaa608bb8089"
+      }
+    },
+    {
+      "path": "tools/current_runtime/main3908_optimizer_typed_native_v1/probe.hepta",
+      "whole_before_and_after": {
+        "blob_sha": "5fc2130bf0858326eb24bec60e596d18a3aced25",
+        "bytes": 2659,
+        "sha256": "d9fe0187c86792d8ddfbbd1c85d5916ce8c88eb46e9698bc8760ea4d4bf66111"
+      }
+    },
+    {
+      "path": "tools/current_runtime/main3908_optimizer_typed_native_v1/public.py",
+      "whole_before_and_after": {
+        "blob_sha": "f6513043e2b46d32b0454da3a8990684bd91d64b",
+        "bytes": 860,
+        "sha256": "4105813787810580ac98ea38151db928571945301de507f724ed329c7bb9898f"
+      }
+    },
+    {
+      "path": "tools/current_runtime/main3908_optimizer_typed_native_v1/cases.json",
+      "whole_before_and_after": {
+        "blob_sha": "40a0afb0dc1d7c950a309be69c675abf765eaa8e",
+        "bytes": 63635,
+        "sha256": "325489a4b8d1300749f283f6c438c11ab60792c6590e22d543526e9b05cc9acb"
+      }
+    }
+  ],
+  "complete_checks": [
+    {
+      "label": "whole input reports/public_tensor_optimizer_typed_main3908_v1/public/complete-binding-result.json",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole input reports/public_tensor_optimizer_typed_main3908_v1/native/complete-derivation.json",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole input reports/public_tensor_optimizer_typed_main3908_v1/collector/final/complete-derivation.json",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole input reports/public_tensor_optimizer_typed_main3908_v1/collector/complete-controls-derivation.json",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/options.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/state.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/protocol.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/sgd.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/stateio.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/stateio.py/state binds full parameter dtype",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/stateio.py/scalar-step policy independent of moments",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/stateio.py/read-state binds moment type",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/stateio.py/read-state passes exact allowed native widths",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/stateio.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/stateio.py/3",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/stateio.py/2",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/stateio.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/stateio.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/stateio.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/loading.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/loading.py/scalar literal encoder import",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/loading.py/parameter-directed native60018",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/loading.py/separate scalar-step materialization policy",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/loading.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/loading.py/2",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/loading.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/loading.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/loading.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/owned.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/owned.py/parameter membership dtype/width",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/owned.py/group confirmation preserves wire membership",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/owned.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/owned.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/owned.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/owned.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/adamw.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/adamw.py/public typed description",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/adamw.py/lazy step policy",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/adamw.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/adamw.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/adamw.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/adamw.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/runtime.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/runtime.py/source identity",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/runtime.py/public profile",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/runtime.py/image profile",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/runtime.py/new whole image relocation prediction",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/runtime.py/new whole source calls",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/runtime.py/metadata exact dtype/width cross-binding",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/runtime.py/algorithm-directed parameter dtype",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/runtime.py/independent scalar default dtype",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/runtime.py/published typed-state signature",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/runtime.py/published typed-state body",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/runtime.py/repeated public96 scalar result matches complete dtype",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/runtime.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/runtime.py/10",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/runtime.py/9",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/runtime.py/8",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/runtime.py/7",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/runtime.py/6",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/runtime.py/5",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/runtime.py/4",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/runtime.py/3",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/runtime.py/2",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/runtime.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/runtime.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/runtime.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer/__init__.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/optim.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/__init__.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/nn.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_module_journal.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_module_sources/tensor_objects/protocol.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_module_sources/owned_sessions/client.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch_optimizer.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py/new image contract",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py/new native namespace",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py/new low-level receipts",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py/exact typed profile",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py/distinct result name",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py/new exact image count",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py/new exact image count",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py/new exact image count",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py/source size",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py/complete source identity",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py/exact native common constant",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py/14",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py/13",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py/12",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py/11",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py/10",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py/9",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py/8",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py/7",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py/6",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py/5",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py/4",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py/3",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py/2",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/_optimizer_admit.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/profiles/optimizer-state-source-spec.json",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/profiles/optimizer-state-source-spec.json",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/profiles/optimizer-state-source-spec.json/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/profiles/optimizer-state-source-spec.json",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/tensors.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/tensors.py/new public receipts",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/tensors.py/new low-level receipts",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/tensors.py/exact typed profile",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/tensors.py/typed public profile",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/tensors.py/typed native variant",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/tensors.py/new exact image count",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/tensors.py/new exact image count",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/tensors.py/source size",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/tensors.py/complete source identity",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/tensors.py/whole installed new source spec",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/tensors.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/tensors.py/11",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/tensors.py/10",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/tensors.py/9",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/tensors.py/8",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/tensors.py/7",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/tensors.py/6",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/tensors.py/5",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/tensors.py/4",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/tensors.py/3",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/tensors.py/2",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/tensors.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/tensors.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/tensors.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/profiles/optimizer-state-runtime.json",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/profiles/optimizer-state-runtime.json",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/profiles/optimizer-state-runtime.json/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/profiles/optimizer-state-runtime.json",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/profiles/optimizer-native-source-contract.json",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/profiles/optimizer-native-source-contract.json",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/profiles/optimizer-native-source-contract.json/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tools/public_tensor_optimizer_typed_main3908_v1/package/heptatorch/profiles/optimizer-native-source-contract.json",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/current_runtime/main3908_optimizer_typed_native_v1/common.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/common.py/native contract schema",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/common.py/same new image profile",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tools/current_runtime/main3908_optimizer_typed_native_v1/common.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/common.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/common.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tools/current_runtime/main3908_optimizer_typed_native_v1/common.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/current_runtime/main3908_optimizer_typed_native_v1/prepare.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/prepare.py/new SOURCE report schema",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/prepare.py/separate actual receipts",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/prepare.py/exact source schema",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/prepare.py/full graph census 43728 -> 43729",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/prepare.py/full graph census 32638 -> 32639",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/prepare.py/full graph census 43736 -> 43737",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/prepare.py/full graph census 32645 -> 32646",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/prepare.py/whole common source pin",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tools/current_runtime/main3908_optimizer_typed_native_v1/prepare.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/prepare.py/8",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/prepare.py/7",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/prepare.py/6",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/prepare.py/5",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/prepare.py/4",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/prepare.py/3",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/prepare.py/2",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/prepare.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/prepare.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tools/current_runtime/main3908_optimizer_typed_native_v1/prepare.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/current_runtime/main3908_optimizer_typed_native_v1/build.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/build.py/new SOURCE report schema",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/build.py/separate actual receipts",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/build.py/separate native result names",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/build.py/exact source schema",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/build.py/full graph census 43728 -> 43729",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/build.py/full graph census 32638 -> 32639",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/build.py/full graph census 43736 -> 43737",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/build.py/full graph census 32645 -> 32646",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/build.py/whole common source pin",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tools/current_runtime/main3908_optimizer_typed_native_v1/build.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/build.py/11",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/build.py/10",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/build.py/9",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/build.py/8",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/build.py/7",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/build.py/6",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/build.py/5",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/build.py/4",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/build.py/3",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/build.py/2",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/build.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/build.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tools/current_runtime/main3908_optimizer_typed_native_v1/build.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/current_runtime/main3908_optimizer_typed_native_v1/run.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/run.py/separate native result names",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/run.py/whole common source pin",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tools/current_runtime/main3908_optimizer_typed_native_v1/run.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/run.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/run.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tools/current_runtime/main3908_optimizer_typed_native_v1/run.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/current_runtime/main3908_optimizer_typed_native_v1/owned_entry.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/owned_entry.py/separate native result names",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/owned_entry.py/full graph census 32645 -> 32646",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/owned_entry.py/whole common source pin",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tools/current_runtime/main3908_optimizer_typed_native_v1/owned_entry.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/owned_entry.py/2",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/owned_entry.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/owned_entry.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tools/current_runtime/main3908_optimizer_typed_native_v1/owned_entry.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/current_runtime/main3908_optimizer_typed_native_v1/observer.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/observer.py/whole common source pin",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tools/current_runtime/main3908_optimizer_typed_native_v1/observer.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/observer.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tools/current_runtime/main3908_optimizer_typed_native_v1/observer.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/current_runtime/main3908_optimizer_typed_native_v1/native_gate.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/native_gate.py/separate actual receipts",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/native_gate.py/separate native result names",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/native_gate.py/whole common source pin",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tools/current_runtime/main3908_optimizer_typed_native_v1/native_gate.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/native_gate.py/3",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/native_gate.py/2",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/native_gate.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/native_gate.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tools/current_runtime/main3908_optimizer_typed_native_v1/native_gate.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/current_runtime/main3908_optimizer_typed_native_v1/state_copy_reference.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/state_copy_reference.py/whole common source pin",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tools/current_runtime/main3908_optimizer_typed_native_v1/state_copy_reference.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/state_copy_reference.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tools/current_runtime/main3908_optimizer_typed_native_v1/state_copy_reference.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/current_runtime/main3908_optimizer_typed_native_v1/state_copy_join.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/state_copy_join.py/isolated native path",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "exact complete literal multiplicity tools/current_runtime/main3908_optimizer_typed_native_v1/state_copy_join.py/whole common source pin",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tools/current_runtime/main3908_optimizer_typed_native_v1/state_copy_join.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/state_copy_join.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/state_copy_join.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tools/current_runtime/main3908_optimizer_typed_native_v1/state_copy_join.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/current_runtime/main3908_optimizer_typed_native_v1/portable.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/current_runtime/main3908_optimizer_typed_native_v1/elf.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/current_runtime/main3908_optimizer_typed_native_v1/probe.hepta",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/current_runtime/main3908_optimizer_typed_native_v1/public.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/current_runtime/main3908_optimizer_typed_native_v1/cases.json",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/current_runtime/main3908_optimizer_typed_native_v1/contract.json",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tools/current_runtime/main3908_optimizer_typed_native_v1/contract.json",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/current_runtime/main3908_optimizer_typed_native_v1/contract.json/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tools/current_runtime/main3908_optimizer_typed_native_v1/contract.json",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tests/public_tensor_optimizer_typed_main3908_v1/native_common.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/native_common.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/native_common.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/native_common.py/2",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tests/public_tensor_optimizer_typed_main3908_v1/native_common.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/native_common.py/2",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/native_common.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/native_common.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tests/public_tensor_optimizer_typed_main3908_v1/native_common.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tests/public_tensor_optimizer_typed_main3908_v1/scenarios.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/scenarios.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tests/public_tensor_optimizer_typed_main3908_v1/scenarios.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/scenarios.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tests/public_tensor_optimizer_typed_main3908_v1/scenarios.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tests/public_tensor_optimizer_typed_main3908_v1/backends.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/backends.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/backends.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tests/public_tensor_optimizer_typed_main3908_v1/backends.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/backends.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/backends.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tests/public_tensor_optimizer_typed_main3908_v1/backends.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tests/public_tensor_optimizer_typed_main3908_v1/readback.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/readback.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/readback.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/readback.py/2",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/readback.py/3",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/readback.py/4",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/readback.py/5",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/readback.py/6",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tests/public_tensor_optimizer_typed_main3908_v1/readback.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/readback.py/6",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/readback.py/5",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/readback.py/4",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/readback.py/3",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/readback.py/2",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/readback.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/readback.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tests/public_tensor_optimizer_typed_main3908_v1/readback.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tests/public_tensor_optimizer_typed_main3908_v1/worker.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/worker.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/worker.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/worker.py/2",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/worker.py/3",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/worker.py/4",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/worker.py/5",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/worker.py/6",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/worker.py/7",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/worker.py/8",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/worker.py/9",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/worker.py/10",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/worker.py/11",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tests/public_tensor_optimizer_typed_main3908_v1/worker.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/worker.py/11",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/worker.py/10",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/worker.py/9",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/worker.py/8",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/worker.py/7",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/worker.py/6",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/worker.py/5",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/worker.py/4",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/worker.py/3",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/worker.py/2",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/worker.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/worker.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tests/public_tensor_optimizer_typed_main3908_v1/worker.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tests/public_tensor_optimizer_typed_main3908_v1/run.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/2",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/3",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/4",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/5",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/6",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/7",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/8",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/9",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/10",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/11",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/12",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/13",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/14",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/15",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/16",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tests/public_tensor_optimizer_typed_main3908_v1/run.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/16",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/15",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/14",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/13",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/12",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/11",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/10",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/9",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/8",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/7",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/6",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/5",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/4",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/3",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/2",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/run.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tests/public_tensor_optimizer_typed_main3908_v1/run.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tools/public_tensor_optimizer_typed_main3908_v1/install.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tools/public_tensor_optimizer_typed_main3908_v1/install.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tools/public_tensor_optimizer_typed_main3908_v1/install.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tools/public_tensor_optimizer_typed_main3908_v1/install.py/2",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tools/public_tensor_optimizer_typed_main3908_v1/install.py/3",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tools/public_tensor_optimizer_typed_main3908_v1/install.py/4",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tools/public_tensor_optimizer_typed_main3908_v1/install.py/5",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tools/public_tensor_optimizer_typed_main3908_v1/install.py/6",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tools/public_tensor_optimizer_typed_main3908_v1/install.py/7",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tools/public_tensor_optimizer_typed_main3908_v1/install.py/8",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tools/public_tensor_optimizer_typed_main3908_v1/install.py/9",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tools/public_tensor_optimizer_typed_main3908_v1/install.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/install.py/9",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/install.py/8",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/install.py/7",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/install.py/6",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/install.py/5",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/install.py/4",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/install.py/3",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/install.py/2",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/install.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tools/public_tensor_optimizer_typed_main3908_v1/install.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tools/public_tensor_optimizer_typed_main3908_v1/install.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tests/public_tensor_optimizer_typed_main3908_v1/native_source_controls.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/native_source_controls.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/native_source_controls.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tests/public_tensor_optimizer_typed_main3908_v1/native_source_controls.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/native_source_controls.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/native_source_controls.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tests/public_tensor_optimizer_typed_main3908_v1/native_source_controls.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "whole before/after tests/public_tensor_optimizer_typed_main3908_v1/interface_controls.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/interface_controls.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/interface_controls.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/interface_controls.py/2",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/interface_controls.py/3",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/interface_controls.py/4",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/interface_controls.py/5",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/interface_controls.py/6",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/interface_controls.py/7",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/interface_controls.py/8",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/interface_controls.py/9",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "input coordinate tests/public_tensor_optimizer_typed_main3908_v1/interface_controls.py/10",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire forward tests/public_tensor_optimizer_typed_main3908_v1/interface_controls.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/interface_controls.py/10",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/interface_controls.py/9",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/interface_controls.py/8",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/interface_controls.py/7",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/interface_controls.py/6",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/interface_controls.py/5",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/interface_controls.py/4",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/interface_controls.py/3",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/interface_controls.py/2",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/interface_controls.py/1",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse coordinate tests/public_tensor_optimizer_typed_main3908_v1/interface_controls.py/0",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "entire inverse tests/public_tensor_optimizer_typed_main3908_v1/interface_controls.py",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    },
+    {
+      "label": "unique complete ledger paths",
+      "passed": true,
+      "scope": "SOURCE_ONLY"
+    }
+  ],
+  "checks": 402,
+  "complete_inputs": [
+    {
+      "path": "reports/public_tensor_optimizer_typed_main3908_v1/public/complete-binding-result.json",
+      "blob_sha": "a4ca9b15f5b57017cc2e57734cca8409876f37c4",
+      "bytes": 468560,
+      "sha256": "9faa6eb218aaf8819ca95aae853903c86781d82555ca4e810d0fbb921e8d049e"
+    },
+    {
+      "path": "reports/public_tensor_optimizer_typed_main3908_v1/native/complete-derivation.json",
+      "blob_sha": "4f7832e414cb5fa872abcb8919b4de3029abd5c9",
+      "bytes": 665306,
+      "sha256": "de80cf84f1a6498373ee09c0016bdb06dde19222b295a13e865502cbfcb59c8f"
+    },
+    {
+      "path": "reports/public_tensor_optimizer_typed_main3908_v1/collector/final/complete-derivation.json",
+      "blob_sha": "2b7354513696af70b955486a158631ada5532b4d",
+      "bytes": 400368,
+      "sha256": "d61fb3da698be3ff46df9540a3d967c876bd7baf25de31de75384a0ae0042a0f"
+    },
+    {
+      "path": "reports/public_tensor_optimizer_typed_main3908_v1/collector/complete-controls-derivation.json",
+      "blob_sha": "784c59aa7d8436ea4354697423c5954d1672621c",
+      "bytes": 73728,
+      "sha256": "456f6849cd400e6ee0b6da919b398ba3c8fd6e06aaec50d0cc28c81c48947383"
+    }
+  ],
+  "metadata_rule": "JSON beforeimages are complete; no source array order is treated as interchangeable."
+}
