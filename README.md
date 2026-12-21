@@ -20,6 +20,12 @@ Its HIA source is **12,050,684 bytes**, SHA256 `39915600f15a22da53554ac003fcef0d
 | Same-frame result references | Both left/right controls pass with 24 complete frames |
 | Public source recovery | All 33 source/manifest products reconstructed; original builder check-only passes |
 
+The [complete pair execution packet](tools/current_runtime/complex_tensor_pair_verification_v1/) restores **20,578 original files / 481,800,605 bytes**, including the source, executables, fixed references, failed candidates and full native traffic. An independent checkout reconstructed all **462 published files** from complete Git responses and verified the exact directory tree before running the public entry. Its unchanged reader again passes **640 numerical + 48 boundary cases**, checks all **33,060 frames**, and reproduces all three derived result files byte for byte. This is an offline replay of the recorded `0fdc` binding and `0468134f` image; the separate newer scalar binding retains its own execution evidence. The [Git replay receipt](tools/current_runtime/complex_tensor_pair_verification_v1.git-replay.json) preserves the actual process result.
+
+```sh
+python3 -I -S -B tools/current_runtime/complex_tensor_pair_verification_v1/run.py --output /absolute/new/pair-replay
+```
+
 Finite division reuses the existing HIA fused arithmetic only inside its reviewed finite domain. The rank check now resolves valid same-frame handles before returning the required status 5 for rank greater than 4. The original 629/640 and 40/48 failures remain recorded. The [whole-function headroom package](tools/current_runtime/whole_function_headroom_v1/) preserves the 129-function repartition and all original compiler limits. These bounded results leave the default runtime and all full subsystem gates unchanged.
 
 The [dense complex Tensor constructor](tools/current_runtime/complex_tensor_construction_v1/) adds complex64/complex128 construction at ranks 0 through 4 through the native owner protocol. Python literals, inferred complex64 values, explicit dtypes, from_bytes and zeros/ones/full produce HIA-owned Tensors. One complete HIA function changes: removing two scalar-only rank guards preserves its entire 9,327-byte validation suffix, the other 3,769 bodies and all 14 resource limits.
@@ -43,7 +49,7 @@ python3 -I -S -B tests/python_factory_none_dtype_v1/verify.py \\
   --output /absolute/path/to/new-factory-review
 ```
 
-This portable reader restores all 740 original factory files and repeats the complete comparison from recorded traffic. It starts neither native code nor Torch. Complex Tensor-to-Tensor arithmetic and broadcasting, complex autograd, arbitrary ranks/layouts/devices and complete API compatibility remain open. The public default remains **3844 / HTOPT067**; all **17 complete subsystem contracts** remain HOLD.
+This portable reader restores all 740 original factory files and repeats the complete comparison from recorded traffic. It starts neither native code nor Torch. Complex Tensor arithmetic beyond the bounded successor documented above, complex autograd, arbitrary ranks/layouts/devices and complete API compatibility remain open. The public default remains **3844 / HTOPT067**; all **17 complete subsystem contracts** remain HOLD.
 
 ### IEEE complex-scalar predecessor
 
