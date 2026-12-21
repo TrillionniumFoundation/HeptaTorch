@@ -1,0 +1,64 @@
+"""Seal the complete immutable scientific selection into public transport parts."""
+import base64,hashlib,io,json,lzma,os,stat,sys,tarfile,time
+from pathlib import Path,PurePosixPath
+P=Path('/var/tmp/HeptaTorch-weighted-publication-v1');E=P/'scientific-extended-v3'
+Q=P/'repository-v1/tools/current_runtime/nn_weighted_mse_loss_v1'
+FIELDS=('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns','st_uid','st_gid')
+def pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+def raw(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\n').encode()
+def save(p,v):
+ b=v if isinstance(v,bytes)else raw(v);p.parent.mkdir(parents=True,exist_ok=True)
+ with p.open('xb')as f:assert f.write(b)==len(b);f.flush();os.fsync(f.fileno())
+ return pin(b)
+def physical(p):
+ s=p.lstat();assert stat.S_ISREG(s.st_mode)and s.st_nlink==1 and not p.is_symlink()
+ return {k:str(getattr(s,k))for k in FIELDS}
+def read(p):
+ ph=physical(p);b=p.read_bytes();assert physical(p)==ph and len(b)==int(ph['st_size']);return b,ph
+def safe(s):
+ p=PurePosixPath(s);assert str(p)==s and s and not p.is_absolute()and all(x not in('.','..')for x in p.parts)and '\\'not in s
+ return s
+def add(tf,name,b):
+ t=tarfile.TarInfo(safe(name));t.size=len(b);t.mode=0o644;t.mtime=0;t.uid=t.gid=0;t.uname=t.gname='';tf.addfile(t,io.BytesIO(b))
+assert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+started=time.monotonic();Q.mkdir(parents=True,exist_ok=False)
+mraw,mph=read(E/'manifest.json');assert pin(mraw)=={'bytes':32405840,'sha256':'deac0337ea044cd2b5b79ba2cbdf093151f21f28209b9d95c9d28dbbfe34f957'}
+manifest=json.loads(mraw);assert len(manifest['files'])==32703 and sum(x['bytes']for x in manifest['files'])==1834737487
+by_source={r['source']:r for r in manifest['files']};assert len(by_source)==len(manifest['files'])
+locraw,lph=read(E/'atom-locations.json');locations=json.loads(locraw)
+assert len(locations)==8521 and sum(r['bytes']for r in locations.values())==505444902
+atom_observed={};archive=E/'public-scientific-atoms-v1.tar.xz';used=set();n=0
+with archive.open('xb')as stream:
+ with lzma.LZMAFile(stream,'wb',filters=[{'id':lzma.FILTER_LZMA2,'preset':6,'dict_size':64<<20}])as compressed:
+  with tarfile.open(fileobj=compressed,mode='w|',format=tarfile.PAX_FORMAT)as tf:
+   add(tf,'manifest.json',mraw)
+   for r in manifest['files']:
+    if r['recipe']['kind']!='atom'or r['sha256']in used:continue
+    k=r['sha256'];p=Path(locations[k]['path']);data,ph=read(p);assert pin(data)=={j:r[j]for j in('bytes','sha256')}
+    assert len(data)==locations[k]['bytes'];add(tf,'atoms/'+k,data);used.add(k);n+=len(data);atom_observed[str(p)]=ph
+ stream.flush();os.fsync(stream.fileno())
+assert used==set(locations)==set(manifest['atoms']['sha256'])and n==manifest['atoms']['bytes']
+seen=set();nread=0
+with tarfile.open(archive,'r:xz')as tf:
+ for m in tf:
+  assert m.isfile()and safe(m.name)==m.name and m.name not in seen;seen.add(m.name)
+  b=tf.extractfile(m).read();assert len(b)==m.size
+  if m.name=='manifest.json':assert b==mraw
+  else:assert m.name.startswith('atoms/')and pin(b)['sha256']==m.name[6:]and len(b)==locations[m.name[6:]]['bytes'];nread+=len(b)
+assert seen=={'manifest.json'}|{'atoms/'+k for k in used}and nread==n
+ah=hashlib.sha256();size=0;parts=[]
+with archive.open('rb')as f:
+ while data:=f.read(45000):
+  name='parts/%04d.xz.b64'%len(parts);content=base64.b64encode(data)+b'\n'
+  parts.append({'path':name,**save(Q/name,content),'decoded_bytes':len(data),'decoded_sha256':hashlib.sha256(data).hexdigest()});ah.update(data);size+=len(data)
+transport={'schema':'heptatorch.weighted-mse.transport.v1','archive':{'bytes':size,'sha256':ah.hexdigest()},
+ 'manifest.json':pin(mraw),'parts':parts,'joint_manifest':manifest['ancestor']['manifest'],
+ 'ancestor_namespace':manifest['ancestor']['namespace'],'ancestor_tree':manifest['ancestor']['tree'],
+ 'scientific_files':len(manifest['files']),'scientific_bytes':sum(r['bytes']for r in manifest['files']),
+ 'atoms':manifest['atoms'],'all_archive_members_fully_read_back':True,
+ 'original_physical_identity_distinct_from_restored_identity':True}
+save(Q/'transport.json',transport)
+for source,ph in atom_observed.items():assert physical(Path(source))==ph
+assert physical(E/'manifest.json')==mph and physical(E/'atom-locations.json')==lph
+report={'status':'PASS_COMPLETE_SCIENTIFIC_ARCHIVE_AND_PARTS','scientific_files':len(manifest['files']),'scientific_bytes':sum(r['bytes']for r in manifest['files']),'unique_atoms':len(used),'atom_bytes':n,'archive':transport['archive'],'manifest':pin(mraw),'parts':len(parts),'archive_members_fully_read_back':len(seen),'native_Torch_compiler_executed':False,'seconds':time.monotonic()-started}
+save(P/'transport-assembly-v1/report.json',report);print(json.dumps(report,sort_keys=True))

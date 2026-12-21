@@ -1,0 +1,166 @@
+--- joint171/replay_joint_v1.py
++++ weighted-f64/replay_current_regressions_v1.py
+@@ -1,6 +1,7 @@
+-"""Replay the frozen 471 cases and full source/build record gates; execute no producers."""
++"""Replay final current12 308 and frozen11 163 recorded cases; execute no producers."""
+ import argparse,ast,copy,hashlib,json,os,subprocess,sys,time
+-from pathlib import Path
++from pathlib import Path, PurePosixPath
++import stat
+ OLD_F=Path('/var/tmp/HeptaTorch-root-env6-axis-copy-mse-fusion-v1')
+ def pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+ def encoded(v):return(json.dumps(v,indent=2,sort_keys=True,allow_nan=False)+'\n').encode()
+@@ -11,14 +12,56 @@
+     s=p.lstat();assert p.is_file()and not p.is_symlink()and s.st_nlink==1
+     return [s.st_dev,s.st_ino,s.st_mode,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns]
+ def main():
+-    p=argparse.ArgumentParser(allow_abbrev=False);p.add_argument('--restored',type=Path,required=True);p.add_argument('--identity-manifest',type=Path,required=True);p.add_argument('--manifest',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args()
++    p=argparse.ArgumentParser(allow_abbrev=False);p.add_argument('--restored',type=Path,required=True);p.add_argument('--manifest',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args()
+     assert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+     packet=Path(__file__).resolve().parent;root=a.restored.resolve(strict=True);out=a.output.absolute();out.mkdir(parents=True,exist_ok=False)
+-    F=root/'fusion';Q=F/'qualification-v1';N=F/'numeric-regressions163-v1';W=N/'work';basis=root/'basis'
+-    mse=root/'ancestors/mse';task=root/'ancestors/dependency/originals/task';image=F/'fusion-cold-v1/native/heptatorch'
+-    rows=json.loads(a.manifest.read_bytes())['files'];assert len(rows)==4845
+-    inputs={str(root/r['path']):{'physical':physical(root/r['path']),**pin((root/r['path']).read_bytes())}for r in rows}
+-    for r in rows:assert {k:inputs[str(root/r['path'])][k]for k in('bytes','sha256')}=={k:r[k]for k in('bytes','sha256')}
++    rows=json.loads(a.manifest.read_bytes())['files'];assert isinstance(rows,list) and rows
++    old_q=Path('/var/tmp/HeptaTorch-mse-f64-compat-v1/combined-current12-qualification-v1/regression308-v1')
++    old_n=Path('/var/tmp/HeptaTorch-mse-f64-compat-v1/combined-weighted-qualification-v1/regression163-v1')
++    old_mse=Path('/var/tmp/HeptaTorch-root-env6-mse93-v1');old_task=Path('/var/tmp/HeptaTorch-root-env6-loadstate286-v1/primary-entry-v1/originals/task')
++    old_client=Path('/var/tmp/HeptaTorch-root-weighted-mse-v1/candidate-v8-joint-f64-weighted/client/heptatorch')
++    old_native=Path('/var/tmp/HeptaTorch-mse-f64-compat-v1/combined-weighted-cold-v1/native')
++    selected_roots=[old_q,old_n,OLD_F/'qualification-v1/axis-inputs',old_mse/'frozen/source',old_mse/'frozen/plans',old_mse/'reference/actual-v1',old_task/'source',old_task/'frozen-v1',old_task/'reference-v1/restored-originals/actual-v1',old_client]
++    selected_products={old_native/n for n in('heptatorch','runtime.hepta','manifest.json','build.json')}
++    by_source={};inputs={};selected_sources=set();historical_fields=('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')
++    for r in rows:
++        source=r['source'];rel=r['path'];assert isinstance(source,str) and isinstance(rel,str)
++        original=Path(source);assert original.is_absolute() and str(original)==source and '..'not in original.parts and '\\'not in source
++        relpath=PurePosixPath(rel);assert relpath.parts and not relpath.is_absolute() and str(relpath)==rel and '..'not in relpath.parts and '\\'not in rel
++        current=root/rel;assert source not in by_source and current.is_relative_to(root)
++        by_source[source]=current
++        if original not in selected_products and not any(original.is_relative_to(old)for old in selected_roots):continue
++        assert current.resolve(strict=True)==current and str(current)not in inputs
++        observed={'physical':physical(current),**pin(current.read_bytes())}
++        assert {k:observed[k]for k in('bytes','sha256')}=={k:r[k]for k in('bytes','sha256')}
++        assert stat.S_IMODE(observed['physical'][2])==r['mode']
++        h=r['physical'];assert isinstance(h,dict) and set(h)in(set(historical_fields),set(historical_fields+('st_uid','st_gid')))
++        old=[int(h[k])for k in historical_fields]
++        assert stat.S_ISREG(old[2]) and old[3]==1 and old[4]==r['bytes'] and stat.S_IMODE(old[2])==r['mode']
++        inputs[str(current)]=observed;selected_sources.add(source)
++    assert len(set(by_source.values()))==len(by_source)
++    def mapped(path):
++        key=str(Path(path));assert key in selected_sources,('missing selected original',key);return by_source[key]
++    def tree(path):
++        old=Path(path);matches=[(Path(k),v)for k,v in by_source.items()if Path(k).is_relative_to(old)]
++        assert matches,('missing original tree',str(old))
++        anchor,current=matches[0];target=current
++        for _ in anchor.relative_to(old).parts:target=target.parent
++        assert target.is_relative_to(root) and target.resolve(strict=True)==target and target.is_dir()
++        assert all(v==target/k.relative_to(old)for k,v in matches)
++        return target
++    F=tree(OLD_F);Q=tree(old_q);N=tree(old_n);W=N/'work';mse=tree(old_mse);task=tree(old_task)
++    image=mapped(old_native/'heptatorch');client=tree(old_client);A=tree(OLD_F/'qualification-v1/axis-inputs')
++    assert pin(image.read_bytes())=={'bytes':14417920,'sha256':'a6e783711df54c982d4340786de1ef3056c2db403efbea4e3984435aab76f31a'}
++    assert pin((Q/'report.json').read_bytes())=={'bytes':26320,'sha256':'7e02ca872233ab132e850200b625fc4a6b43cf99bce194b42e9144ff03fbfd09'}
++    assert pin((N/'report.json').read_bytes())=={'bytes':18798,'sha256':'17f5a565010ca228eef0b113e2f2285b646d9e61e0899879591cc5d607ddddba'}
++    for old in selected_roots:
++        current=tree(old)
++        assert all(str(p)in inputs for p in current.rglob('*')if p.is_file())
++    auxiliary=[Path(__file__).resolve(),a.manifest.resolve(),packet/'offline.py',packet/'source/targeted/before.py',packet/'source/targeted/replay_targeted_portable_v1.py',packet/'source/targeted/derivation.json',packet/'derivation/before.py',packet/'derivation/after.py',packet/'derivation/replacements.json',packet/'derivation/report.json']
++    for path in auxiliary:
++        observed={'physical':physical(path),**pin(path.read_bytes())};assert str(path)not in inputs or inputs[str(path)]==observed;inputs[str(path)]=observed
++    assert pin((packet/'offline.py').read_bytes())=={'bytes':1022,'sha256':'9441c2172dd6b0d571a84ebec3fb4f7046121e49e015438a51cbd4d059f6b17d'}
+     processes=[];inverses=[];populations=[];started=time.monotonic()
+     def load(path):return json.loads(path.read_bytes())
+     def execute(name,script,args,expected=0):
+@@ -41,10 +84,12 @@
+         before=load(old);after=copy.deepcopy(before);after['bindings']=str(bindings)
+         if axis:
+             wanted={r['name']:{k:r[k]for k in('bytes','sha256')}for r in before['modules']}
+-            for k in ('image','runtime','build'):after[k]['path']=str(F/Path(before[k]['path']).relative_to(OLD_F))
++            for k in ('image','runtime','build'):after[k]['path']=str(mapped(before[k]['path']))
+         else:
+             wanted=before['modules']
+-            for value in after['products'].values():value['path']=str(F/Path(value['path']).relative_to(OLD_F))
++            for value in after['products'].values():value['path']=str(mapped(value['path']))
++        values=[after[k]for k in('image','runtime','build')]if axis else list(after['products'].values())
++        for value in values:assert pin(Path(value['path']).read_bytes())=={k:value[k]for k in('bytes','sha256')}
+         assert len(wanted)==12 and {q.name:pin(q.read_bytes())for q in bindings.glob('*.py')}==wanted
+         reverse=copy.deepcopy(after);reverse['bindings']=before['bindings']
+         if axis:
+@@ -54,27 +99,16 @@
+         path=out/'profiles'/name;save(path,after)
+         inv={'before_utf8':old.read_text(),'after_utf8':path.read_text(),'only_explicit_paths_changed':True,'whole_JSON_inverse':True,'module_product_numeric_pins_unchanged':True}
+         save(out/'profile-inverses'/(name+'.json'),inv);inverses.append(inv);return path
+-    # Rebuild the exact current-client reduction block, preserving all other bytes and AST nodes.
+-    base=mse/'current-client-composition-v1/candidate-v1/heptatorch';client=Q/'client/heptatorch';proof=load(Q/'composition/report.json')
+-    before={p.name:p.read_bytes()for p in base.glob('*.py')};after={p.name:p.read_bytes()for p in client.glob('*.py')}
+-    assert len(before)==len(after)==12 and set(before)==set(after)==set(proof['modules'])
+-    for name in before:
+-        assert pin(before[name])==proof['modules'][name]['before']and pin(after[name])==proof['modules'][name]['after']
+-        if name!='_tensor.py':assert before[name]==after[name]
+-    old=(Q/'composition/before.txt').read_text();stage1=(Q/'composition/axis-original-after.txt').read_text();new=(Q/'composition/applied-after.txt').read_text()
+-    old_axis='                    axes = tuple(_axis(axis, rank, scalar=True) for axis in dim)\n'
+-    new_axis='                    axes = tuple(_axis(int(axis) if isinstance(axis, bool) else axis, rank, scalar=True) for axis in dim)\n'
+-    assert stage1.count(old_axis)==1 and stage1.replace(old_axis,new_axis,1)==new
+-    b=before['_tensor.py'].decode();c=after['_tensor.py'].decode();assert b.count(old)==c.count(new)==1 and b.replace(old,new,1)==c and c.replace(new,old,1)==b
+-    def target(tree):
+-        cl=[n for n in tree.body if isinstance(n,ast.ClassDef)and n.name=='Tensor'];assert len(cl)==1
+-        fn=[n for n in cl[0].body if isinstance(n,ast.FunctionDef)and n.name=='_reduce'];assert len(fn)==1;return fn[0]
+-    bt,ct=ast.parse(b),ast.parse(c);target(ct).body=copy.deepcopy(target(bt).body);assert ast.dump(bt,include_attributes=False)==ast.dump(ct,include_attributes=False)
+-    save(out/'client-composition.json',{'status':'PASS_EXACT_CURRENT12_BYTE_AND_AST_INVERSE','modules':12,'only_method':'Tensor._reduce','tuple_bool_policy_correction_explicit':True,'original_proof':pin((Q/'composition/report.json').read_bytes())})
+-    products=execute('source-products',packet/'source/products/generated-v1/verify_joint_products_portable_v1.py',['--fusion',F,'--basis',basis,'--source-report',F/'fusion-source/report.json','--identity-manifest',a.identity_manifest,'--output',out/'source-products'])
+-    pr=load(products/'report.json');assert pr['status']=='PASS_COMPLETE_JOINT_SOURCE_AND_66_COLD_PRODUCTS'and pr['tool_count']==32 and pr['product_count']==66 and pr['inputs_read']==224 and pr['external_calls']==32734
++    # Bind the final current12 module bytes to the actual same-image 308 capture.
++    recorded=load(Q/'report.json');wanted=recorded['current_client_profile']['modules']
++    actual={p.name:pin(p.read_bytes())for p in client.glob('*.py')}
++    assert len(actual)==12 and actual==wanted
++    assert actual['_tensor.py']=={'bytes':53911,'sha256':'f7aefc3f38d77a262c221a2b4c2ceba158d0046471f77d81025cd04b638d0868'}
++    assert actual['_functional.py']=={'bytes':10040,'sha256':'732c3e357b6c473c5b5d8966642db8a9397090e8382a47851d97c8e6897798ee'}
++    assert pin(image.read_bytes())=={k:recorded['products']['image'][k]for k in('bytes','sha256')}
++    save(out/'client-population.json',{'status':'PASS_FINAL_CURRENT12_BYTES_BOUND_TO_NATIVE308','modules':actual,'recorded_report':pin((Q/'report.json').read_bytes()),'full_profile_path_inverses_follow':True,'frozen11_not_substituted':True})
+     # Preserve the original single incorrect expectation and its explicit successor policy.
+-    A=Q/'axis-inputs';fixture=A/'frozen-v1/cases.json';fh='de46620f735f3f2868bd62c11362a566f79d60281989ed01a17de9f2d2010beb'
++    fixture=A/'frozen-v1/cases.json';fh='de46620f735f3f2868bd62c11362a566f79d60281989ed01a17de9f2d2010beb'
+     for name,script,expected in [('axis-original-policy','compare.py',1),('axis-corrected-policy','compare_policy_v2.py',0),('axis-population','verify_population_binding_v1.py',0)]:
+         d=execute(name,A/'source'/script,['--fixture',fixture,'--fixture-sha256',fh,'--native',Q/'axis122-native','--reference',A/'torch-v1/actual-v1','--output',out/name],expected)
+         old_name={'axis-original-policy':'axis122-original-policy','axis-corrected-policy':'axis122-corrected-policy','axis-population':'axis122-population'}[name]
+@@ -151,12 +185,13 @@
+     assert sum(x['cases']for x in numeric)==163 and sum(x['sessions']for x in numeric)==163 and sum(x['frames']for x in numeric)==15532
+     populations.extend(numeric)
+     assert inputs=={path:{'physical':physical(Path(path)),**pin(Path(path).read_bytes())}for path in inputs}
+-    # Source checker adapter is also a complete reversible derivative of the original checker.
+-    sd=packet/'source/products/generated-v1';replacements=load(sd/'replacements.json')
+-    source_before=(sd/'before.py').read_bytes();source_after=(sd/'verify_joint_products_portable_v1.py').read_bytes()
+-    assert source_before==(F/'scan-verify-joint-products-v2.py').read_bytes()
+-    text=source_before.decode()
+-    assert len(replacements)==13
++    # The public replay controller itself is a complete reversible derivative.
++    sd=packet/'derivation';replacements=load(sd/'replacements.json');derivation=load(sd/'report.json')
++    source_before=(sd/'before.py').read_bytes();source_after=(sd/'after.py').read_bytes()
++    assert pin(source_before)=={'bytes':18354,'sha256':'2e8d860db65e17d0f6e0b1022ad0dac08c39ced35ba41bf75d92c70caa637677'}
++    assert source_after==Path(__file__).read_bytes()
++    assert pin(source_before)==derivation['before'] and pin(source_after)==derivation['after']
++    text=source_before.decode();assert len(replacements)==derivation['replacement_count']
+     for pair in replacements:
+         assert text.count(pair['before'])==1;text=text.replace(pair['before'],pair['after'],1)
+     assert text.encode()==source_after
+@@ -164,13 +199,13 @@
+         assert text.count(pair['after'])==1;text=text.replace(pair['after'],pair['before'],1)
+     assert text.encode()==source_before
+     save(out/'inputs-before-after.json',{'files':inputs,'all_complete_bytes_and_physical_unchanged':True})
+-    result={'schema':'heptatorch.axis-copy-mse.complete-portable-replay.v1','status':'PASS_COMPLETE_JOINT_471_CASES_SOURCE_AND_PRODUCTS',
++    result={'schema':'heptatorch.weighted-f64.current-regressions.portable-replay.v1','status':'PASS_FINAL_CURRENT12_308_AND_FROZEN11_163_WIRE_REPLAY',
+       'cases':sum(x['cases']for x in populations),'sessions':sum(x['sessions']for x in populations),'frames':sum(x['frames']for x in populations),
+       'populations':populations,'current12':{'cases':308,'sessions':309,'frames':38571},'frozen11':{'cases':163,'sessions':163,'frames':15532},
+-      'same_image':pin(image.read_bytes()),'source_products':{'functions':3841,'tools':32,'products':66,'inputs':224,'cold_inputs':37,'limits':14,'external_calls':32734},
+-      'client_composition_complete_byte_AST_inverse':True,'profile_path_inverses':len(inverses),'historical_093_original_policy_failure_preserved':True,
+-      'bootstrap_failure_before_native_preserved':True,'old_RNG18_custody_gap_recovered':False,
+-      'private_SDK_excluded_with_complete_scientific_exports':True,'all_original_observers_comparers_and_numeric_expectations_preserved':True,
++      'same_image':pin(image.read_bytes()),'source_products_are_a_separate_gate':True,'manifest_file_count':len(rows),'selected_replay_originals':len(selected_sources),
++      'final_current12_bytes_bound_to_native_capture':True,'replay_controller_complete_source_inverse':True,'profile_path_inverses':len(inverses),'historical_093_original_policy_failure_preserved':True,
++      'old_RNG18_custody_gap_recovered':False,
++      'complete_selected_scientific_inputs_bound':True,'all_original_observers_comparers_and_numeric_expectations_preserved':True,
+       'all_complete_requests_responses_consumed':True,'inputs_unchanged':True,'processes':processes,'new_native_Torch_compiler_execution':False,
+       'original35_source33_default_qualified':False,'seconds':time.monotonic()-started}
+     assert result['cases']==471 and result['sessions']==472 and result['frames']==54103

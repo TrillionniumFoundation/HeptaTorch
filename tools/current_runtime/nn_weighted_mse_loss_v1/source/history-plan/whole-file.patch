@@ -1,0 +1,38 @@
+--- before.py
++++ after.py
+@@ -91,21 +91,27 @@
+   name=item['name'];assert safe(name)==name and '/'not in name and name not in seen_names;seen_names.add(name)
+   case_count=item['cases'];passed=item['expected_passed'];assert type(case_count)is int and 0<=passed<=case_count
+   profile=relocate_profile(name,item['profile']);plan=mapped(item['plan']);observer=mapped(item['observer']);runner=mapped(item['runner']);comparer=mapped(item['comparer'])
+-  reference=directory(item['reference']);native=directory(item['native']);saved_wire=directory(item['wire']);saved_compare=directory(item['comparison'])
+-  captured=load(native/'report.json');frozen_wire=load(saved_wire/'report.json');frozen_comparison=load(saved_compare/'report.json')
+-  assert captured['cases']==captured['sessions']==frozen_wire['cases']==frozen_wire['sessions']==case_count
+-  assert captured['native_executed']is True and frozen_wire['native_executed']is False
+-  assert captured['frames']==frozen_wire['frames']==item['frames']
++  reference=directory(item['reference']);native=directory(item['native']);saved_wire=directory(item['wire'])if item.get('wire')else None;saved_compare=directory(item['comparison'])
++  captured=load(native/'report.json');frozen_wire=load(saved_wire/'report.json')if saved_wire else None;frozen_comparison=load(saved_compare/'report.json')
++  assert captured['cases']==captured['sessions']==case_count and captured['native_executed']is True and captured['frames']==item['frames']
++  if frozen_wire is not None:
++   assert frozen_wire['cases']==frozen_wire['sessions']==case_count and frozen_wire['native_executed']is False and frozen_wire['frames']==item['frames']
++  else:assert name in('f64-baseline','f64-composite')and captured['status']=='CAPTURED_NATIVE_F64_MSE93'
+   assert frozen_comparison['cases']==case_count and frozen_comparison['passed']==passed
+   wire=out/(name+'-wire');execute(name+'-wire',runner,['--profile',profile,'--plan',plan,'--observer',observer,'--replay',native,'--output',wire],0)
+-  assert(wire/'case-results.json').read_bytes()==(saved_wire/'case-results.json').read_bytes()
+-  actual=load(wire/'report.json');original=copy.deepcopy(frozen_wire)
++  assert(wire/'case-results.json').read_bytes()==(native/'case-results.json').read_bytes()
++  actual=load(wire/'report.json')
++  if saved_wire is not None:
++   assert(wire/'case-results.json').read_bytes()==(saved_wire/'case-results.json').read_bytes();original=copy.deepcopy(frozen_wire)
++  else:
++   assert actual['status']=='PASS_COMPLETE_F64_MSE93_WIRE_REPLAY'and actual['native_executed']is False
++   original=copy.deepcopy(captured);actual['status']=captured['status'];actual['native_executed']=captured['native_executed']
+   for key in('elapsed_seconds',):actual.pop(key,None);original.pop(key,None)
+   assert actual==original,(name,'wire report')
+   compare=out/(name+'-compare');execute(name+'-compare',comparer,['--reference',reference,'--native',wire,'--plan',plan,'--output',compare],0 if passed==case_count else 1)
+   assert(compare/'case-comparisons.json').read_bytes()==(saved_compare/'case-comparisons.json').read_bytes()
+   assert load(compare/'report.json')==frozen_comparison
+-  results.append({'name':name,'cases':case_count,'sessions':case_count,'frames':item['frames'],'semantic_passed':passed,'failed_ids':frozen_comparison['failed_ids'],'same_original_observer_plan_reference_comparer':True,'all_original_comparison_differences_exactly_preserved':True})
++  results.append({'name':name,'cases':case_count,'sessions':case_count,'frames':item['frames'],'semantic_passed':passed,'historical_wire_record_present':saved_wire is not None,'failed_ids':frozen_comparison['failed_ids'],'same_original_observer_plan_reference_comparer':True,'all_original_comparison_differences_exactly_preserved':True})
+  assert len(results)==len(spec['runs'])and len(results)>0
+  for path,before in observed.items():
+   p=Path(path);assert {'physical':physical(p),**pin(p.read_bytes())}==before

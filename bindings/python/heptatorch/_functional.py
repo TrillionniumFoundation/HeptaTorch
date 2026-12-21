@@ -124,6 +124,7 @@ def swapaxes(input, axis0, axis1):
 
 import warnings as _mse_warnings
 from ._tensor import float32 as _mse_float32
+from ._tensor import float64 as _mse_float64
 
 
 def _mse_legacy_reduction(size_average, reduce):
@@ -158,13 +159,65 @@ def _mse_reduction_enum(reduction):
     raise ValueError(f"{reduction} is not a valid value for reduction")
 
 
-def mse_loss(input, target, size_average=None, reduce=None, reduction="mean", weight=None):
-    """Compute unweighted MSE in the native runtime.
+def _mse_f64_unweighted(input, target, reduction_code, input_shape, target_shape):
+    """Execute bounded native F64 MSE with dedicated reduction and backward."""
+    rank = max(len(input_shape), len(target_shape))
+    input_count = 1
+    target_count = 1
+    output_count = 1
+    for size in input_shape:
+        input_count *= size
+    for size in target_shape:
+        target_count *= size
+    left = (1,) * (rank - len(input_shape)) + input_shape
+    right = (1,) * (rank - len(target_shape)) + target_shape
+    for a, b in zip(left, right):
+        output_count *= b if a == 1 else a
+    if rank > 4 or max(input_count, target_count, output_count) > 256:
+        raise NotImplementedError("F64 mse_loss supports ranks zero through four and at most 256 elements")
+    session = input._session
+    return session._wrap(session.native.command(
+        60121, 1, 1, session._handle(input), session._handle(target),
+        reduction_code, 0, 0))
 
-    F32 tensors of rank at most four use the dedicated native broadcast,
-    reduction and backward command. The existing mean command remains the
-    path for other native tensor descriptors. Weighted MSE requires a further
-    native implementation.
+
+def _mse_weighted_f32(input, target, weight, reduction):
+    """Compose weighted F32 MSE using owned native Tensor operations."""
+    if reduction not in ("none", "mean", "sum"):
+        raise ValueError(
+            f"Invalid reduction mode: {reduction}. Expected one of 'none', 'mean', 'sum'.")
+    session = input._session
+    temporary = []
+    def hold(tensor):
+        temporary.append(tensor)
+        return tensor
+    try:
+        if input is target:
+            target = hold(target.clone())
+        difference = hold(input - target)
+        squared = hold(difference.square())
+        weighted = hold(squared * weight)
+        if reduction == "none":
+            temporary.pop()
+            return weighted
+        total = hold(weighted.sum())
+        if reduction == "sum":
+            temporary.pop()
+            return total
+        denominator = hold(weight.sum())
+        return total / denominator
+    finally:
+        for tensor in reversed(temporary):
+            tensor.release()
+
+
+def mse_loss(input, target, size_average=None, reduce=None, reduction="mean", weight=None):
+    """Compute MSE using owned native Tensor operations.
+
+    Unweighted F32 and bounded F64 tensors use the dedicated broadcast,
+    reduction and backward command. Weighted F32 tensors compose native
+    subtraction, square, multiplication and reduction operations. F64 inputs
+    support ranks zero through four and at most 256 broadcast elements.
     """
     input = _input(input, "mse_loss")
     target = _input(target, "mse_loss target")
@@ -191,11 +244,20 @@ def mse_loss(input, target, size_average=None, reduce=None, reduction="mean", we
                     f"The size of tensor a ({left}) must match the size of tensor b "
                     f"({right}) at non-singleton dimension {rank - offset}")
         if weight is not None:
-            raise NotImplementedError("weighted mse_loss requires a native weighted MSE command")
+            weight = _input(weight, "mse_loss weight")
+            session._handle(weight)
+            weight_meta = weight.metadata()
+            if weight_meta.shape != input_shape:
+                raise ValueError("Weights and input must have the same size.")
+            if input_meta.dtype == target_meta.dtype == weight_meta.dtype == _mse_float32 and rank <= 4:
+                return _mse_weighted_f32(input, target, weight, reduction)
+            raise NotImplementedError("weighted mse_loss requires native F32 tensors of rank at most four")
         reduction_code = _mse_reduction_enum(reduction)
         if input_meta.dtype == target_meta.dtype == _mse_float32 and rank <= 4:
             return session._wrap(session.native.command(
                 60121, 1, 1, input_handle, target_handle, reduction_code, 0, 0))
+        if input_meta.dtype == _mse_float64 and target_meta.dtype == _mse_float64:
+            return _mse_f64_unweighted(input, target, reduction_code, input_shape, target_shape)
         if reduction_code == 1:
             return session.mse_loss(input, target)
         raise NotImplementedError("mse_loss none and sum require native F32 tensors of rank at most four")
