@@ -1,16 +1,20 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
+## Execute the independent126 SOURCE successor
+
+The exact3991 cumsum consumer now preserves all126 cases,252 comparisons and10 processes. Root replayed421 SOURCE checks and the complete973,147-byte return and checked every one of its16 production files. The public source workflow compiles the new test directory and executes its standalone SOURCE entry with all13 unchanged basis files. Observe the real CPython result, close any concrete failures, then join the final exact public binding and installed-image execution.
+
 ## Execute the corrected public installation and actual CI repairs
 
 The corrected3991 loader, optimizer backend, installer, source profile and pending runtime profile are now included. Root exactly reproduced156 core and197 family SOURCE checks and both whole generator returns. Keep the original135 cases and270 comparisons across12 processes. Preserve MSE `reader_controls.py` and the separately named `training_reader_controls.py` for the original135-family reader.
 
-Execute the new isolated CPython3.12 source-compilation workflow over both public MSE namespaces. Then complete the final installed contract, original wire/process custody, six MSE/shared processes, strict additional126-case consumer, and full native/reference workflow. A syntax result supplies no installed-import or native result.
+Execute the isolated CPython3.12 compilation and complete126 SOURCE workflow. Complete the final installed contract, original wire/process custody, six MSE/shared processes and full native/reference workflow. The126 consumer source is now frozen; its final image binding and252 actual comparisons remain required. The independent worker/wire review also requires each Saved refusal to bind to its actual backward57 frame, including loss/seed handles and original status6. Keep the existing numerical populations unchanged.
 
 Actual3963 run50815749527 now passed SOURCE and the complete report-export stage. Activation failed the original64-unit census predicate: the report's imports field is a111-element local list instead of integer5639, while the other three census associations pass. Repair the producer's accumulator and the exact dependent source/native/public pins, preserve the original checker used by immutable3991 ancestry, and execute a fresh pipeline. Keep the failed report unchanged and retain the complete official receipt/activation logs. Native execution was skipped.
 
 ## Execute the independent3991 SOURCE chain
 
-The new three-step workflow binds the exact pushed contracts, runs the Python consumer interface check and complete source checker, and retains every report. The full inverse restores3963 before invoking its unchanged checker; its None return and finally-written complete report are handled explicitly. Root verified all 64 unit bindings, the full seven-part plan and all 18 reversible source derivations. Await the actual workflow result and resolve its concrete failures before source admission. The same3991 native preparation/build code retains the original compiler, stack, Owner and numerical gates.
+The new three-step workflow binds the exact pushed contracts, runs the Python consumer interface check and complete source checker, and retains every report. The full inverse restores3963 before invoking its unchanged checker; its None return and finally-written complete report are handled explicitly. Root verified all 64 unit bindings, the full seven-part plan and all 18 reversible source derivations. Actual run50829508649 passed its consumer and complete SOURCE execution and uploaded all reports. Preserve that observed result and continue the original native/compiler/installed-image gates. The same3991 native preparation/build code retains the original compiler, stack, Owner and numerical gates.
 
 ## Public MSE functional source and installation work
 

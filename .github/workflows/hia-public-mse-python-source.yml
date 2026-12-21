@@ -1,4 +1,4 @@
-name: Public F64 MSE actual Python source compilation
+name: Public F64 MSE and cumsum actual Python source checks
 on:
   push:
     branches:
@@ -7,6 +7,21 @@ on:
     paths:
       - tools/public_tensor_training_f64_mse_main3908_v1/**
       - tests/public_tensor_training_f64_mse_main3908_v1/**
+      - tools/public_tensor_cumsum_typed_training3991_v1/**
+      - tests/public_tensor_cumsum_typed_training3991_v1/**
+      - tests/current_runtime_process.py
+      - tests/main3908_cumsum_autograd_f32_v1/forward224/common.py
+      - tests/main3908_cumsum_autograd_f32_v1/public/private_reference.py
+      - tests/main3908_cumsum_autograd_f32_v1/public/resources.py
+      - tests/pinned_reference_custody.py
+      - tests/public_tensor_training_main3908_v1/backends.py
+      - tests/public_tensor_training_main3908_v1/common.py
+      - tests/public_tensor_training_main3908_v1/cumsum_actions.py
+      - tests/public_tensor_training_main3908_v1/cumsum_host.py
+      - tests/public_tensor_training_main3908_v1/cumsum_population.py
+      - tests/public_tensor_training_main3908_v1/observe.py
+      - tests/public_tensor_training_main3908_v1/readback.py
+      - tests/pytorch_oracle.py
       - .github/workflows/hia-public-mse-python-source.yml
   workflow_dispatch: {}
 
@@ -33,6 +48,21 @@ jobs:
           sparse-checkout: |
             /tools/public_tensor_training_f64_mse_main3908_v1/
             /tests/public_tensor_training_f64_mse_main3908_v1/
+            /tools/public_tensor_cumsum_typed_training3991_v1/
+            /tests/public_tensor_cumsum_typed_training3991_v1/
+            /tests/current_runtime_process.py
+            /tests/main3908_cumsum_autograd_f32_v1/forward224/common.py
+            /tests/main3908_cumsum_autograd_f32_v1/public/private_reference.py
+            /tests/main3908_cumsum_autograd_f32_v1/public/resources.py
+            /tests/pinned_reference_custody.py
+            /tests/public_tensor_training_main3908_v1/backends.py
+            /tests/public_tensor_training_main3908_v1/common.py
+            /tests/public_tensor_training_main3908_v1/cumsum_actions.py
+            /tests/public_tensor_training_main3908_v1/cumsum_host.py
+            /tests/public_tensor_training_main3908_v1/cumsum_population.py
+            /tests/public_tensor_training_main3908_v1/observe.py
+            /tests/public_tensor_training_main3908_v1/readback.py
+            /tests/pytorch_oracle.py
             /.github/workflows/hia-public-mse-python-source.yml
       - name: Compile every public Python source and retain all failures
         shell: bash
@@ -51,7 +81,7 @@ jobs:
           report = {
               "schema": "heptatorch.public-mse.cpython-source-compile.v1",
               "status": "STARTED",
-              "scope": "Compile every Python source in the two public MSE namespaces without importing it.",
+              "scope": "Compile every Python source in the three public MSE and cumsum Python directories without importing it.",
               "source_commit": os.environ["GITHUB_SHA"],
               "workflow_run": os.environ["GITHUB_RUN_ID"],
               "workflow_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
@@ -72,6 +102,7 @@ jobs:
               for relative in (
                   "tools/public_tensor_training_f64_mse_main3908_v1",
                   "tests/public_tensor_training_f64_mse_main3908_v1",
+                  "tests/public_tensor_cumsum_typed_training3991_v1",
               ):
                   directory = root / relative
                   if directory.is_symlink() or not directory.is_dir():
@@ -156,7 +187,19 @@ jobs:
           if primary is not None:
               raise primary[0].with_traceback(primary[1])
           PY
-      - name: Preserve the complete CPython compile report
+      - name: Execute the complete126 SOURCE and declaration controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'PINS'
+          4a2607544baff95fadc4a499df95f7f63dd46ca5a5a3ef500167cac3b242f6bc  tools/public_tensor_cumsum_typed_training3991_v1/contract.json
+          e05fa8684c5a65c2b688ea788411a8fbac7097e40a1ef4525fd1e54e43adcd65  tests/public_tensor_cumsum_typed_training3991_v1/check_source.py
+          e4ff439c772c87ea0262a3f94a9576925a5f028328372fe54f83d53df993a419  tests/public_tensor_cumsum_typed_training3991_v1/common.py
+          PINS
+          python3.12 -I -S -B tests/public_tensor_cumsum_typed_training3991_v1/check_source.py \
+            --contract-sha256 4a2607544baff95fadc4a499df95f7f63dd46ca5a5a3ef500167cac3b242f6bc \
+            --output "$RUNNER_TEMP/hepta-public-mse-python-source/cumsum-source"
+      - name: Preserve complete compile and126 SOURCE reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
