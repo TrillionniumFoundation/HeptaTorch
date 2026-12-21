@@ -1,0 +1,31 @@
+function deriveUnified3963SourceContract(X,U,G,D) {
+ for(const [raw,pin,label] of [[X.parent_raw,X.parent_pin,"parent contract"],[X.interface_raw,X.interface_pin,"new complete source interface"],[X.roster_raw,X.roster_pin,"new64 complete roster"],[X.plan_raw,X.plan_pin,"whole reconstructed plan"]])D.check(raw,pin,label);
+ const parent=JSON.parse(X.parent_raw),I=JSON.parse(X.interface_raw),roster=JSON.parse(X.roster_raw),plan=JSON.parse(X.plan_raw);
+ D.need(parent.source.bytes===13070319&&parent.source.sha256==="611b4dbf98bfe91db3c6cf91607b2b8c25431b058cef689564eb57a293002dea","exact3960 whole source parent");
+ D.need(I.schema==="heptatorch.unified3963.complete-source-interface.v1"&&I.source.bytes===13100707&&I.source.sha256==="7729af053de2f949baa366ad06850ef50208f27b7327e7d95d3f674c2413a008","exact corrected3963 full image source");
+ const counts={core_functions:3963,native_definitions:3991,global_exports:3974,objects:64,main_calls:44529,main_external_calls:31933,probe_calls:44537,probe_external_calls:31940,changed_units:4,whole_unchanged_units:60,old_function_moves:0};
+ D.need(JSON.stringify(I.counts)===JSON.stringify(counts),"complete corrected graph census");
+ D.need(JSON.stringify(I.limits)===JSON.stringify(parent.limits),"all original hard limits");
+ D.need(plan.complete_function_count===3963&&plan.total_call_sites===44529&&plan.predicted_external_call_sites===31933&&plan.whole_original_aggregate_definition_order.length===3960&&plan.whole_current_aggregate_definition_order.length===3963,"complete immediate source plan");
+ D.need(plan.strategy.name==="preserve3960-whole-function-placement-add-three-local-cumsum-helpers-v1"&&plan.strategy.old_function_moves===0,"no old function placement moves");
+ D.need(roster.complete_units.length===64&&I.source_roster.blob_sha===X.roster_pin.blob_sha,"exact complete64 physical roster");
+ const ns="tools/current_runtime/main3908_unified_f64_cumsum_v1",c=JSON.parse(X.parent_raw);
+ c.schema="heptatorch.unified-f64-cumsum3963.source-contract.v1";c.profile=I.profile;c.source=D.simple(I.source);
+ c.complete_counts={core_functions:3963,native_definitions:3991,global_exports:3974,all_calls:44529,external_calls:31933,objects:64,changed_units:4,whole_unchanged_units:60};
+ c.qualification_only_counts={core_functions:3963,native_definitions:3992,global_exports:3975,all_calls:44537,external_calls:31940,objects:64};c.packing_strategy=plan.strategy;
+ for(const[role,file]of[["original_builder","build_portable.py"],["structure","checkers/structure.py"],["SSA","checkers/ssa.py"],["typed_calls","typed_calls.py"]])c[role]={...D.clean(parent[role]),path:ns+"/"+file};
+ c.manifest=D.clean(I.manifest);c.aggregate_parts=I.aggregate_parts.map(p=>({...D.clean(p),ordinal:p.ordinal,offset:p.offset}));
+ c.complete_units=roster.complete_units.map(p=>({name:p.name,...D.clean(p)}));
+ c.complete_plan_manifest=D.clean(I.complete_plan_storage_manifest);c.complete_plan_identity=D.clean(I.complete_plan_identity);
+ c.aggregate_storage_manifest=D.clean(I.aggregate_storage_manifest);c.source_interface=D.clean(X.interface_pin);
+ c.parent_publication=I.parent_commit;c.parent_source=I.parent3960.source;c.parent_units=I.parent3960.complete_units;
+ c.complete_changed_function_model=D.clean(I.model);
+ c.immediate_parent_contract={...D.clean(I.parent3960.contract),path:"tools/current_runtime/main3908_unified_f64_headroom_v1/contract.json"};
+ c.immediate_parent_checker=D.clean(X.parent_checker_pin);c.ancestor_model=D.clean(I.parent3960.model);c.ancestor_plan_manifest=D.clean(I.parent3960.complete_plan_manifest);c.tracked_cumsum_component=D.clean(X.component_pin);
+ c.source_composition={complete_source_interface:D.clean(X.interface_pin),generator:D.clean(I.source_composer),descriptor_generator:D.clean(I.descriptor_generator),parent3960_source_composition:parent.source_composition,old_function_moves:0};
+ c.scope={...parent.scope,same_source_tracked_F64_cumsum:true,F32_axis_extent_one_backward_corrected:true,tracked_F64_cumsum_qualified:false,arbitrary_post_scan_F64_DAG_qualified:false,original_F32_backward_bytes_fully_unchanged:false};
+ c.native_execution_enabled=false;c.native_image=null;
+ const raw=JSON.stringify(c,null,2)+"\n",e=D.editor(X.parent_raw,X.parent_pin);
+ e.once(X.parent_raw,raw,"whole explicit successor contract with complete original parent retained");
+ return e.finish(ns+"/contract.json");
+}
