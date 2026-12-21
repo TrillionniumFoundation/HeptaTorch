@@ -1,0 +1,94 @@
+fn f64dag_step_v1(start_s:mutbuf,start_node:u64,start_gradient:u64,start_retain:u64,start_table:u64,start_count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_node:u64,start_gradient:u64,start_retain:u64,start_table:u64,start_count:u64)
+  dag_retained:u64 = call(start_s,start_node,start_gradient) {"function":"f64binaryad_retain"}
+  dag_one:u64 = const() {"value":1}
+  dag_retained_ok:bool = compare.eq(dag_retained,dag_one)
+  branch dag_retained_ok operation(start_s,start_node,start_gradient,start_retain,start_table,start_count) zero()
+block operation(os:mutbuf,on:u64,og:u64,oretain:u64,operation_table:u64,operation_count:u64)
+  pointer:u64 = call(os,on) {"function":"dptr"}
+  left_offset:u64 = const() {"value":48}
+  left_address:u64 = int.add.wrap(pointer,left_offset)
+  left:u64 = call(os,left_address) {"function":"getw"}
+  right_offset:u64 = const() {"value":56}
+  right_address:u64 = int.add.wrap(pointer,right_offset)
+  right:u64 = call(os,right_address) {"function":"getw"}
+  flag_offset:u64 = const() {"value":72}
+  flag_address:u64 = int.add.wrap(pointer,flag_offset)
+  flag:u64 = call(os,flag_address) {"function":"getw"}
+  one_flag:u64 = const() {"value":1}
+  required:bool = compare.eq(flag,one_flag)
+  absent:u64 = const() {"value":0}
+  branch required compute_left(os,on,og,oretain,left,right,operation_table,operation_count) right_kind(os,on,og,oretain,left,right,absent,operation_table,operation_count)
+block compute_left(ls:mutbuf,ln:u64,lg:u64,lretain:u64,ll:u64,lr:u64,compute_left_table:u64,compute_left_count:u64)
+  left_side:u64 = const() {"value":0}
+  left_contribution:u64 = call(ls,ln,lg,left_side) {"function":"f64binary_broadcast_vjp_v1"}
+  left_zero:u64 = const() {"value":0}
+  left_ready:bool = compare.ne(left_contribution,left_zero)
+  branch left_ready right_kind(ls,ln,lg,lretain,ll,lr,left_contribution,compute_left_table,compute_left_count) zero()
+block right_kind(rs:mutbuf,rn:u64,rg:u64,rretain:u64,rl:u64,rr:u64,rgl:u64,right_kind_table:u64,right_kind_count:u64)
+  rp:u64 = call(rs,rn) {"function":"dptr"}
+  rfo:u64 = const() {"value":80}
+  rfa:u64 = int.add.wrap(rp,rfo)
+  rf:u64 = call(rs,rfa) {"function":"getw"}
+  ro:u64 = const() {"value":1}
+  rrequired:bool = compare.eq(rf,ro)
+  rz:u64 = const() {"value":0}
+  branch rrequired compute_right(rs,rn,rg,rretain,rl,rr,rgl,right_kind_table,right_kind_count) combine(rs,rn,rretain,rl,rr,rgl,rz,right_kind_table,right_kind_count)
+block compute_right(cs:mutbuf,cn:u64,cg:u64,cretain:u64,cl:u64,cr:u64,cgl:u64,compute_right_table:u64,compute_right_count:u64)
+  right_side:u64 = const() {"value":1}
+  right_contribution:u64 = call(cs,cn,cg,right_side) {"function":"f64binary_broadcast_vjp_v1"}
+  cz:u64 = const() {"value":0}
+  right_ready:bool = compare.ne(right_contribution,cz)
+  branch right_ready combine(cs,cn,cretain,cl,cr,cgl,right_contribution,compute_right_table,compute_right_count) zero()
+block combine(bs:mutbuf,bn:u64,bretain:u64,bl:u64,br:u64,bgl:u64,bgr:u64,combine_table:u64,combine_count:u64)
+  same:bool = compare.eq(bl,br)
+  branch same shared(bs,bn,bretain,bl,bgl,bgr,combine_table,combine_count) left_present(bs,bn,bretain,bl,br,bgl,bgr,combine_table,combine_count)
+block shared(ss:mutbuf,sn:u64,sretain:u64,sl:u64,sgl:u64,sgr:u64,shared_table:u64,shared_count:u64)
+  sum:u64 = call(ss,sgl,sgr) {"function":"f64binaryad_sum_computed"}
+  sz:u64 = const() {"value":0}
+  sum_ready:bool = compare.ne(sum,sz)
+  branch sum_ready shared_leaf(ss,sn,sretain,sl,sum,shared_table,shared_count) zero()
+block shared_leaf(as:mutbuf,an:u64,aretain:u64,al:u64,ag:u64,shared_leaf_table:u64,shared_leaf_count:u64)
+  accumulated:u64 = call(as,shared_leaf_table,shared_leaf_count,al,ag) {"function":"f64dag_route_v1"}
+  ao:u64 = const() {"value":1}
+  accumulated_ok:bool = compare.eq(accumulated,ao)
+  branch accumulated_ok release(as,an,aretain,shared_leaf_table,shared_leaf_count) zero()
+block left_present(ps:mutbuf,pn:u64,pretain:u64,pl:u64,pr:u64,pgl:u64,pgr:u64,left_present_table:u64,left_present_count:u64)
+  pz:u64 = const() {"value":0}
+  has_left:bool = compare.ne(pgl,pz)
+  branch has_left accumulate_left(ps,pn,pretain,pl,pr,pgl,pgr,left_present_table,left_present_count) right_present(ps,pn,pretain,pr,pgr,left_present_table,left_present_count)
+block accumulate_left(als:mutbuf,aln:u64,alretain:u64,all:u64,alr:u64,alg:u64,arg:u64,accumulate_left_table:u64,accumulate_left_count:u64)
+  alresult:u64 = call(als,accumulate_left_table,accumulate_left_count,all,alg) {"function":"f64dag_route_v1"}
+  alone:u64 = const() {"value":1}
+  alok:bool = compare.eq(alresult,alone)
+  branch alok right_present(als,aln,alretain,alr,arg,accumulate_left_table,accumulate_left_count) zero()
+block right_present(qs:mutbuf,qn:u64,qretain:u64,qr:u64,qgr:u64,right_present_table:u64,right_present_count:u64)
+  qz:u64 = const() {"value":0}
+  has_right:bool = compare.ne(qgr,qz)
+  branch has_right accumulate_right(qs,qn,qretain,qr,qgr,right_present_table,right_present_count) release(qs,qn,qretain,right_present_table,right_present_count)
+block accumulate_right(ars:mutbuf,arn:u64,arretain:u64,arr:u64,argrad:u64,accumulate_right_table:u64,accumulate_right_count:u64)
+  arresult:u64 = call(ars,accumulate_right_table,accumulate_right_count,arr,argrad) {"function":"f64dag_route_v1"}
+  arone:u64 = const() {"value":1}
+  arok:bool = compare.eq(arresult,arone)
+  branch arok release(ars,arn,arretain,accumulate_right_table,accumulate_right_count) zero()
+block release(release_s:mutbuf,release_node:u64,release_retain:u64,release_table:u64,release_count:u64)
+  v76:u64 = call(release_s,release_node) {"function":"dptr"}
+  v77:u64 = const() {"value":0}
+  v78:bool = compare.eq(release_retain,v77)
+  v79:u64 = const() {"value":40}
+  v80:u64 = int.add.wrap(v76,v79)
+  v81:u64 = call(release_s,v80) {"function":"getw"}
+  v82:u64 = const() {"value":3}
+  v83:bool = compare.ge(v81,v82)
+  v84:bool = bool.and(v78,v83)
+  branch v84 drop(release_s,release_node,release_table,release_count) yes()
+block drop(drop_s:mutbuf,drop_node:u64,drop_table:u64,drop_count:u64)
+  v85:u64 = call(drop_s,drop_node) {"function":"release_backward_saved"}
+  ret(v85)
+block yes()
+  v86:u64 = const() {"value":1}
+  ret(v86)
+block zero()
+  v87:u64 = const() {"value":0}
+  ret(v87)
+end
