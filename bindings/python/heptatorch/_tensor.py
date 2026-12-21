@@ -460,17 +460,33 @@ class Tensor:
             return complex(*values) if meta.dtype in (complex64, complex128) else values[0]
 
     def fill_(self, value):
-        """Fill an admitted complex Tensor in place through the native runtime."""
+        """Fill an admitted floating-point or complex Tensor in native storage."""
         if not isinstance(value, numbers.Complex):
             raise TypeError("fill_ requires a numeric scalar")
         with self._session._gate:
             handle = self._session._handle(self)
             dtype = self.dtype
-            if dtype not in (complex64, complex128):
-                raise TypeError("native fill_ currently supports complex64 and complex128")
-            raw = _pack([value], dtype)
-            real, imag = struct.unpack("<II" if dtype is complex64 else "<QQ", raw)
-            row = self._session.native.command(3, 60124, handle, real, imag)
+            if dtype in (complex64, complex128):
+                raw = _pack([value], dtype)
+                real, imag = struct.unpack("<II" if dtype is complex64 else "<QQ", raw)
+                row = self._session.native.command(3, 60124, handle, real, imag)
+            elif dtype in (float32, float64):
+                if self.requires_grad:
+                    raise RuntimeError("native real fill_ requires requires_grad=False")
+                scalar_type = "float" if dtype is float32 else "double"
+                conversion_error = f"value cannot be converted to type {scalar_type} without overflow"
+                if not isinstance(value, numbers.Real):
+                    if value.imag != 0:
+                        raise RuntimeError(conversion_error)
+                    value = value.real
+                try:
+                    raw = _pack([value], dtype)
+                except OverflowError as error:
+                    raise RuntimeError(conversion_error) from error
+                word = int.from_bytes(raw, "little")
+                row = self._session.native.command(163, 1, 1, handle, word)
+            else:
+                raise TypeError("native fill_ supports floating-point and complex tensors")
             if row.value != handle or row.payload:
                 raise ProtocolError("fill_ changed the public handle")
             return self
