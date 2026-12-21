@@ -6,6 +6,20 @@ The target remains a complete HIA implementation of PyTorch. The formal public a
 
 
 
+### F64 MSE mean: executable HIA arithmetic component
+
+The independent component in `tools/current_runtime/main3908_f64_mse_mean_component_v1/` supplies five complete HIA functions: squared difference, four-level cascade reduction, grouped reduction, mean reduction, and the separate input/target gradient contribution. The fixed generator reproduces the complete 14,611-byte HIA file. Root checked all twelve complete actual exported dependency bodies and independently reproduced the complete 209,825-byte result with 1,607 finite SOURCE checks.
+
+The two candidate reduction widths are four and eight F64 lanes. Gradient contributions preserve the explicit `(2 / N) * (input - target) * upstream` order; the target contribution swaps the operands. A separate peer interpreted the five actual HIA bodies in 67 explicitly NON_NATIVE cases with 73 assertions, including carry boundaries, tails, both gradient sides, negative zero, overflow and bound refusal. Floating helpers and tensor memory in those cases are JavaScript models. The complete peer result is retained under `continuation/f64_mse_mean_v1/reports/f64_mse_torch_semantics_v1/`.
+
+Root found that the first dependency record selected a local RNG `getw` instead of the exported runtime `getw`. The fixed input now binds the actual 809-byte global body in unit03. All five HIA function bodies and the generator remain unchanged; regeneration produces the same complete result. The original input, original checkpoint and full correction are preserved under `continuation/f64_mse_mean_v1/reports/main3908_f64_mse_mean_component_v1/`. Public opcode16 wiring, Saved/Version state, shared-gradient queue integration and an admitted CPU reduction profile remain the next implementation gates. This component does not change the currently integrated 3,963-core source image or the formal acceptance ledger.
+
+### Actual unified3963 SOURCE workflow observations
+
+At exact head `88c097302d19e732bf8ed74d58f12e344fd3a7d7`, the [typed-cumsum SOURCE run 50799010308](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50799010308) completed successfully and its complete job log contains `PASS_FINITE_CUMSUM_TYPED_CPYTHON_SOURCE_ONLY`. The public pipeline's [SOURCE job in run 50799010472](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50799010472) also completed successfully; its complete log records Python 3.12 execution, `PASS_COMPLETE_UNIFIED3963_PUBLIC_SOURCE_INTERFACE_ONLY` and `PASS_COMPLETE3963_NATIVE_SOURCE_PREPARATION_ONLY`. Root retained both complete logs, including their exact checkout identities, under `continuation/f64_mse_mean_v1/reports/f64_mse_arithmetic_root106/`.
+
+The next public-pipeline receipt job was queued at observation time. Artifact ZIP payloads, complete report admission, both cold native images and same-head Torch comparisons remain unobserved here. These actual SOURCE job successes do not qualify either new native image or any formal PyTorch schema.
+
 ### Unified3963 HIA source: typed cumsum and complete parent preservation
 
 The new HIA SOURCE increment contains **3,963 core definitions, 3,991 native definitions and 3,974 exports in 64 units**. It adds tracked F64 cumsum and corrects the F32 singleton-axis gradient path. Its complete main graph has 44,529 calls and 31,933 external calls; the Owner probe has 44,537 and 31,940. The strict 32,768 external-call limit and every original compiler, object, image and stack bound are unchanged.
@@ -14,7 +28,7 @@ Exactly six complete functions are replaced and three are added. All 3,982 other
 
 An independent review found that the first F64 scan candidate routed dual-tracked binary parents into the single-input Saved validator, refusing a valid multiply parent before pullback. The corrected chain dispatch uses the original complete binary-node validator and dual-Saved check; the original unary, matmul, Linear and alias paths remain. Root independently reproduced all 1,105 component SOURCE checks, 831 changed-chain SSA checks, twelve explicitly NON_NATIVE dispatch cases with 42 semantic checks, and eighty replay checks. The five complete original results and complete outer return matched byte for byte. The original failure, complete beforeimages and exact inverse are retained with the correction.
 
-This increment implements bounded rank-zero-through-four scan/sum prefixes over the already admitted F64 graph families. Arbitrary post-scan operations, arbitrary DAG training and higher derivatives require additional implementation. The complete SOURCE consumers, public Runtime package, installed-state gate repair and automatic execution workflow are now implemented together. Actual CPython, cold-native and same-head Torch execution for these new identities remains pending. The formal acceptance ledger remains unchanged. Root's complete current source and component evidence is under `reports/unified3963_root102/`.
+This increment implements bounded rank-zero-through-four scan/sum prefixes over the already admitted F64 graph families. Arbitrary post-scan operations, arbitrary DAG training and higher derivatives require additional implementation. The complete SOURCE consumers, public Runtime package, installed-state gate repair and automatic execution workflow are now implemented together. Actual SOURCE job success at the exact published head is recorded above. Cold-native and same-head Torch execution for these identities remains pending. The formal acceptance ledger remains unchanged. Root's complete current source and component evidence is under `reports/unified3963_root102/`.
 
 ### Unified3963 SOURCE and native consumer implementation
 
@@ -22,7 +36,7 @@ The new source now has all twenty-five SOURCE/native consumer files, including t
 
 Root independently reproduced the full consumer derivation: 2,397 SOURCE checks, 2,633 input-set checks and 525 replay checks over 82 complete inputs. All eight complete intermediate returns and the entire 111,158-byte outer return matched their frozen originals. Every production file and the independent 20-file storage/consumer peer package were read in full. The peer independently reconstructed the same complete source and verified the final count correction and dependency cascade. Root evidence is under `reports/unified3963_consumers_root104/`.
 
-The native template remains disabled pending exact actual SOURCE receipts. Existing two-cold-image, 55-cases-per-image, 17-Owner-process and 82-reference-comparison requirements remain. The new public package and typed-cumsum gate now share the complete installed-profile and active-contract admission wiring. Actual CPython, native and Torch execution is still required. These SOURCE results do not change the formal PyTorch acceptance ledger.
+The native template remains disabled pending exact actual SOURCE receipts. Existing two-cold-image, 55-cases-per-image, 17-Owner-process and 82-reference-comparison requirements remain. The new public package and typed-cumsum gate now share the complete installed-profile and active-contract admission wiring. Actual complete SOURCE report admission, native execution and Torch comparison are still required. These SOURCE results do not change the formal PyTorch acceptance ledger.
 
 ### Typed cumsum regression and actual-image admission gate
 
@@ -40,7 +54,7 @@ Root independently reproduced the final public package: 333 finite SOURCE deriva
 
 The automatic workflow retains the original 42 native steps and all 32 complete dtype/Tensor step bodies, adding one distinct typed-cumsum gate after the original 135-case public training gate. The original gate remains 135 cases/270 comparisons/12 supervised processes; the added gate remains 126 cases/252 comparisons/10 supervised processes. Their 30 F32 cases overlap and are not counted as 261 unique cases. SOURCE admission requires all 247 current paths, 164 parent paths and 18 consumer paths, the 280-path checkout closure, 80 repository plus 66 generated preparation inputs, and all 74 captured artifacts.
 
-Actual CPython, native and Torch qualification is pending. Generated 24 Runtime controls and 66 installed-state controls have not yet run in CPython. The public package and native templates still require complete successful receipts from the exact repository, workflow, run, attempt and head before execution can be admitted. The formal full-PyTorch acceptance ledger remains unchanged.
+Actual SOURCE job outcomes for the current package and installed-state controls are recorded above. The full artifact reports and their individual control outcomes still require complete report admission; native and Torch qualification is pending. The public package and native templates still require complete successful receipts from the exact repository, workflow, run, attempt and head before execution can be admitted. The formal full-PyTorch acceptance ledger remains unchanged.
 
 ### Current3960 reference-process and ELF startup repairs
 

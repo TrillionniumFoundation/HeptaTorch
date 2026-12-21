@@ -1,5 +1,13 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
+## F64 MSE arithmetic implementation and current CI
+
+The standalone `tools/current_runtime/main3908_f64_mse_mean_component_v1/` component now contains five complete HIA arithmetic functions, a fixed source generator and a corrected complete dependency input. Root reproduced all 1,607 finite SOURCE checks, verified all twelve exported dependency bodies and matched the complete 209,825-byte generated return. The physical HIA file is 14,611 bytes. The separate 67-case/73-assertion peer uses explicitly NON_NATIVE arithmetic and memory models; it provides no native numerical qualification.
+
+Next, bind the arithmetic to a dedicated F64 MSE node with both Saved inputs and version checks, join the existing shared-parent gradient queue, admit a fixed CPU reduction profile, and connect public opcode16 while preserving F32 behavior. The initial wrong local `getw` dependency is corrected to the actual global unit03 body; the full original input and correction remain available. The integrated3963 image and the 0/2,590, 0/688, 0/17 formal acceptance ledger are unchanged by this separate component.
+
+At exact head `88c097302d19e732bf8ed74d58f12e344fd3a7d7`, typed SOURCE run [50799010308](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50799010308) succeeded. Public pipeline [50799010472](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50799010472) completed its SOURCE job and Python 3.12 native-input preparation successfully. Root read and retained both complete logs. The next receipt job was queued at observation time; artifact ZIP payloads, complete report admission, both cold images and same-head Torch results remain pending. These observed SOURCE outcomes apply only to that exact head and cannot be transferred to later source changes.
+
 ## Active unified3963 HIA SOURCE increment
 
 The current implementation increment has 3,963 core definitions, 3,991 total native definitions, 3,974 exports and 64 physical units. The complete SOURCE profile is `tools/current_runtime/main3908_unified_f64_cumsum_v1/`. It implements tracked F64 cumsum and the F32 effective-axis-size-one gradient correction, including the independently found dual-tracked binary-parent Saved dispatch repair.
@@ -12,7 +20,7 @@ Root independently replayed the corrected component: 1,105 SOURCE checks, 831 ch
 
 ### Published typed cumsum regression gate
 
-`tests/public_tensor_cumsum_typed_training_v1/` now supplies the separate complete 126-case gate: unchanged30 plus fixed92 plus four dual-input/Saved regressions. It requires 252 exact comparisons and ten independently supervised processes. The complete gate SOURCE contract, pending-image refusal, immutable public native-template reader and three-step SOURCE workflow are published together. Root independently replayed 2,017 SOURCE checks from 41 complete inputs; both the entire result and capture-before-equality matched. Actual CPython controls and native/Torch outcomes remain pending. The 135-case public training gate stays intact and must precede this new distinct gate in the final same-run workflow.
+`tests/public_tensor_cumsum_typed_training_v1/` now supplies the separate complete 126-case gate: unchanged30 plus fixed92 plus four dual-input/Saved regressions. It requires 252 exact comparisons and ten independently supervised processes. The complete gate SOURCE contract, pending-image refusal, immutable public native-template reader and three-step SOURCE workflow are published together. Root independently replayed 2,017 SOURCE checks from 41 complete inputs; both the entire result and capture-before-equality matched. The actual typed SOURCE job success is recorded above; complete report admission and native/Torch outcomes remain pending. The 135-case public training gate stays intact and must precede this new distinct gate in the final same-run workflow.
 
 ### Published complete3963 SOURCE/native consumers
 
@@ -26,7 +34,7 @@ The final 68 public production files, tests and automatic workflow are `tools/pu
 
 Root independently reproduced all 333 SOURCE derivation checks and 315 replay checks. All 68 afterimages, both complete inverse artifacts, the complete 136,657-byte original result and 113,609-byte final receipt matched. Root also independently reproduced the installed-state repair's 461 assertions, which include 66 explicit NON_NATIVE JavaScript model outcomes. Complete current evidence, the whole author-body admissions and the prior publication proof are retained under `reports/unified3963_public_root105/`.
 
-The workflow preserves the original 42 native steps and 32 complete dtype/Tensor step bodies; the new 43rd step runs the distinct 126-case/252-comparison gate after the complete 135-case/270-comparison public gate. Original compiler, strict relocation, image, stack, process and numerical constraints remain unchanged. Generated CPython controls, cold native images and same-head Torch results are still pending actual execution.
+The workflow preserves the original 42 native steps and 32 complete dtype/Tensor step bodies; the new 43rd step runs the distinct 126-case/252-comparison gate after the complete 135-case/270-comparison public gate. Original compiler, strict relocation, image, stack, process and numerical constraints remain unchanged. Actual SOURCE job success is recorded above. Complete artifact/report admission, cold native images and same-head Torch results remain pending.
 
 ### Immediate remaining implementation and execution gates
 
@@ -35,7 +43,7 @@ The workflow preserves the original 42 native steps and 32 complete dtype/Tensor
 3. Execute complete CPython SOURCE and consumer checks, two cold native images, Owner and process controls, and all required same-head Torch comparisons. Admit only successful complete receipts from the exact run, attempt and head.
 4. Continue the unimplemented PyTorch operator, derivative, subsystem, backend and training coverage. Runtime function population and SOURCE checks do not replace the formal acceptance ledger: 0/2,590 native operators, 0/688 derivatives, 0/17 subsystems and 800 canonical schemas.
 
-The new source is published as a concrete implementation increment. Actual CPython, native and Torch qualification for its identities remains pending. The published 3960 route below retains its own exact source and execution scope.
+The new source is published as a concrete implementation increment. Actual SOURCE job success for its exact published head is recorded above; complete report admission and native/Torch qualification remain pending. The published 3960 route below retains its own exact source and execution scope.
 
 ## Published unified3960 training route
 
