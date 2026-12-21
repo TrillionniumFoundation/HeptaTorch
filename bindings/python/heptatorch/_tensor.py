@@ -588,7 +588,13 @@ class Tensor:
         return self._binary(4, other, True)
 
     def __neg__(self):
-        return self._unary(6)
+        with self._session._gate:
+            operation = 60123 if self.dtype in (complex64, complex128) else 6
+            return self._unary(operation)
+
+    def neg(self):
+        """Return the native elementwise negative."""
+        return -self
 
     def relu(self):
         return self._unary(5)
