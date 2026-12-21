@@ -1,0 +1,27 @@
+fn command(cg_r:readbuf,cg_o:mutbuf,cg_s:mutbuf,cg_rec:u64,cg_at:u64,cg_floor:u64) -> (u64) effects(read,write,trap) entry(conjugate_guard)
+block conjugate_guard(cg_r:readbuf,cg_o:mutbuf,cg_s:mutbuf,cg_rec:u64,cg_at:u64,cg_floor:u64)
+  conjugate_response:u64 = call(cg_r,cg_o,cg_s,cg_rec,cg_at,cg_floor) {"function":"complex_conj_physical_command_v1"}
+  cg_zero:u64 = const() {"value":0}
+  conjugate_selected:bool = compare.ne(conjugate_response,cg_zero)
+  branch conjugate_selected conjugate_reply(conjugate_response) complex_guard(cg_r,cg_o,cg_s,cg_rec,cg_at,cg_floor)
+block conjugate_reply(cr_response:u64)
+  ret(cr_response)
+block complex_guard(cr:readbuf,co:mutbuf,cs:mutbuf,crec:u64,cat:u64,cfloor:u64)
+  cresult:u64 = call(cr,co,cs,crec,cat) {"function":"complex_command_refusal_v1"}
+  czero:u64 = const() {"value":0}
+  cselected:bool = compare.ne(cresult,czero)
+  branch cselected complex_return(cresult) start(cr,co,cs,crec,cat,cfloor)
+block complex_return(cend:u64)
+  ret(cend)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
+  opcode:u64 = call(r,rec) {"function":"getr"}
+  l1_opcode:u64 = const() {"value":60121}
+  selected:bool = compare.eq(opcode,l1_opcode)
+  branch selected loss(r,o,s,rec,at,floor) previous(r,o,s,rec,at,floor)
+block loss(lr:readbuf,lo:mutbuf,ls:mutbuf,lrec:u64,lat:u64,lfloor:u64)
+  result:u64 = call(lr,lo,ls,lrec,lat,lfloor) {"function":"mse3602_command"}
+  ret(result)
+block previous(pr:readbuf,po:mutbuf,ps:mutbuf,prec:u64,pat:u64,pfloor:u64)
+  inherited:u64 = call(pr,po,ps,prec,pat,pfloor) {"function":"mse3602_previous_command"}
+  ret(inherited)
+end

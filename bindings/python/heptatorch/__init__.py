@@ -46,3 +46,6 @@ __all__ += ["add", "sub", "mul", "div"]
 from ._functional_selection import narrow, select, unbind
 
 __all__ += ["narrow", "select", "unbind"]
+
+from ._functional_complex import conj_physical
+__all__ += ["conj_physical"]
