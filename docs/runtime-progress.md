@@ -1,5 +1,11 @@
 # Current HIA implementation and remaining contracts
 
+## Registered ModuleDict integration
+
+The [registered `ModuleDict` interface](../tools/current_runtime/nn_module_dict_v1/) adds named child registration, mapping and iterable-pair updates, live key/item/value views, deletion, shared-child traversal and state dictionaries. It preserves successful update prefixes when a later item fails, and retains the existing acyclic registration domain. All **71 API + 8 Tensor cases** match the fixed Torch reference across **11,342 exact field comparisons**. Four length-callback controls preserve the upstream second `len()` call while building invalid-pair errors; the three failures of the first implementation remain in the history.
+
+The final **21,911-byte `42640821` `nn.py`** keeps all nine old class ASTs unchanged. ROOT independently reconstructed all **42 Git files** and ran the public entry, restoring **614 originals / 8,323,067 bytes** and replaying **24 sessions / 1,384 frames**. A [separate current-client replay](../tests/python_module_dict_current_client_replay.py) verifies all **474** current frames with the live alpha/int64 Tensor bindings and the new ModuleDict together. The [ROOT receipt](../tools/current_runtime/nn_module_dict_v1.git-replay.json) records both executions, source inverses and retained failures. Tensor arithmetic and gradients continue to execute in HIA; the buffer-mutation probe uses existing native opcode 163 and does not add a public real `fill_` method.
+
 ## F64 two-layer graph integration
 
 The [F64 two-layer autograd implementation](../tools/current_runtime/f64_binary_depth2_ad_v1/) closes the ModuleList chained-multiply failure. The fused `a3694c00` image now evaluates `(x * w1) * w2`, reduces the result and propagates both parent contributions with Saved checks, shared-parent accumulation, retained gradients and release handling. All **44 ordinary F64 cases** pass against an independent Fraction model, and all **50 API + 6 Tensor ModuleList observations** match the fixed Torch reference. The earlier 5-of-6 result on `617691f0` remains preserved in its original packet.
