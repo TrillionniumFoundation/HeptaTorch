@@ -308,6 +308,13 @@ class Module:
     def get_buffer(self, target):
         return self._get_state(target, "_buffers")
 
+    def apply(self, fn):
+        """Apply a callback to each child recursively, then to this module."""
+        for module in self.children():
+            module.apply(fn)
+        fn(self)
+        return self
+
     def train(self, mode=True):
         if type(mode) is not bool:
             raise ValueError("training mode must be bool")
@@ -1002,6 +1009,9 @@ class Sequential(Module):
 
 
 class Identity(Module):
+    def __init__(self, *args, **kwargs):
+        super().__init__()
+
     def forward(self, input):
         return input
 

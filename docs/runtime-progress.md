@@ -1,5 +1,9 @@
 # Current HIA implementation and remaining contracts
 
+## Recursive module initialization
+
+`Module.apply` now supports recursive initialization callbacks, and `Identity` accepts unused constructor arguments. The [source-matched addition](../tools/current_runtime/module_apply_identity_v1/README.md) preserves every existing method and the other ten binding modules. An ordinary API smoke check confirms postorder callback traversal, shared-child behavior, exception propagation and object identity. The native runtime and all 17 full subsystem gates remain unchanged.
+
 ## Sequential container behavior
 
 The Python `nn.Sequential` container now supports indexed assignment/deletion, slice deletion/pop, insert/extend, addition/repetition and numeric-name filtering while preserving shared child identities and ordered forwarding. The fixed [112-case capsule](../tools/current_runtime/nn_sequential_api_v1/README.md) compares complete observations against one retained installed-Torch capture: the old binding passes 11/112 and the new binding passes 112/112. ROOT restored 834 original files, reproduced both historical populations and verified all 15 Git blobs; all 35 other top-level AST nodes and the other ten binding modules remain unchanged. This is ordinary container behavior; tensor arithmetic continues in HIA. The native default and all 17 full subsystem gates remain unchanged.
