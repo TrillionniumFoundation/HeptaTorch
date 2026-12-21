@@ -787,6 +787,23 @@ class Tensor:
         keep = _flag(keepdim, "keepdim")
         with self._session._gate:
             handle = self._session._handle(self)
+            meta = self.metadata()
+            rank = len(meta.shape)
+            bounded_f64 = meta.dtype is float64 and rank <= 4 and meta.numel <= 256
+            if meta.dtype is float64 and (bounded_f64 or dim is not None):
+                all_dimensions = dim is None or isinstance(dim, (tuple, list)) and not dim
+                if all_dimensions:
+                    axes = tuple(range(rank))
+                elif isinstance(dim, (tuple, list)):
+                    axes = tuple(_axis(int(axis) if isinstance(axis, bool) else axis, rank, scalar=True) for axis in dim)
+                else:
+                    axes = (_axis(dim, rank, scalar=True),)
+                if len(set(axes)) != len(axes):
+                    raise RuntimeError("a reduction dimension appears more than once")
+                mask = sum(1 << axis for axis in axes) if rank else 0
+                provenance = 16 if all_dimensions else 0
+                return self._session._wrap(self._session.native.command(
+                    20, 274 if operation == 7 else 275, handle, mask | provenance, keep))
             if dim is not None:
                 return self._session._wrap(self._session.native.command(
                     20, 18 if operation == 7 else 19, handle, _integer(dim, "dim"), keep))

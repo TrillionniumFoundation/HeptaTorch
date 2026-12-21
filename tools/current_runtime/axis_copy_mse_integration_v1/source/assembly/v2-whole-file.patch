@@ -1,0 +1,28 @@
+--- v1.py
++++ v2.py
+@@ -2,7 +2,7 @@
+ import base64,hashlib,io,json,lzma,os,re,stat,sys,tarfile,time
+ from pathlib import Path,PurePosixPath
+ P=Path('/var/tmp/HeptaTorch-joint-publication-v1')
+-S=P/'scientific-v1';Q=P/'repository/tools/current_runtime/axis_copy_mse_integration_v1'
++S=P/'scientific-v1';Q=P/'repository-v2/tools/current_runtime/axis_copy_mse_integration_v1'
+ FIELDS=('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')
+ def pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+ def raw(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\n').encode()
+@@ -31,6 +31,9 @@
+             data=tf.extractfile(t).read();assert len(data)==t.size and pin(data)==expected['files'][name]
+             save(Q/name,data);os.chmod(Q/name,t.mode);members[name]=pin(data)
+     assert members==expected['files']
++    extras=json.loads((P/'inputs/assembly-v2-extras.json').read_bytes())
++    for name,text in extras.items():save(Q/str(safe(name)),text.encode())
++    save(Q/'source/assembly/assemble_packet_v2.py',Path(__file__).read_bytes())
+     mraw=(S/'manifest.json').read_bytes();assert pin(mraw)=={'bytes':4234555,'sha256':'d9e0771966963b960133086c9abf645407b346df0b853da3a5aacdf4f0a8dab9'}
+     manifest=json.loads(mraw);assert len(manifest['files'])==4845
+     by_source={r['source']:r for r in manifest['files']};assert len(by_source)==len(manifest['files'])
+@@ -81,5 +84,5 @@
+       'archive':transport['archive'],'scientific_files':4845,'scientific_bytes':239249786,'new_atoms':2171,
+       'product_template_files':224,'historical_seven_fields_exact':True,'uid_gid_newly_recorded_same_unchanged_input':True,
+       'frozen_execution_inputs':len(freeze),'native_Torch_compiler_executed':False,'seconds':time.monotonic()-start}
+-    save(P/'assembly-v1/report.json',report);print(json.dumps(report,sort_keys=True))
++    save(P/'assembly-v2/report.json',report);print(json.dumps(report,sort_keys=True))
+ if __name__=='__main__':main()

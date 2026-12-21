@@ -1,0 +1,186 @@
+
+# Explicit restored-identity adapter. Historical source and product gates stay fixed.
+HISTORICAL_CHECKER = FUSION/'scan-verify-joint-products-v2.py'
+HISTORICAL_CHECKER_PIN = (28264, '6560ae986851e9691973329b1f2fde7a783056221d745ed26ad89e9a8b21ee00')
+HISTORICAL_INPUTS_SOURCE = FUSION/'scan-independent-products-v2/inputs.json'
+HISTORICAL_INPUTS_PIN = (88643, '295036d11969d6c7ac4705ad345d49229b530303f91da9c60f73647ac119e804')
+MANIFEST_PHYSICAL_FIELDS = PHYSICAL_FIELDS + ('st_uid', 'st_gid')
+
+class PortableIdentity:
+    def __init__(self, manifest_path, historical_inputs_path, fusion, basis):
+        self.aux = {}; self.used = {}; self.by_source = {}; self.by_current = {}
+        self.control_paths = []
+        self.manifest_path = Path(manifest_path).resolve(strict=True)
+        raw = self.read_aux(self.manifest_path, 'identity_manifest')
+        self.manifest_pin = pin(raw)
+        value = json.loads(raw, object_pairs_hook=self.unique_object)
+        assert isinstance(value, dict) and isinstance(value.get('files'), list)
+        assert isinstance(value.get('restore_root'), str)
+        self.restore_root = Path(value['restore_root']).resolve(strict=True)
+        assert self.restore_root.is_dir()
+        assert fusion.is_relative_to(self.restore_root) and basis.is_relative_to(self.restore_root)
+        assert fusion != basis and not fusion.is_relative_to(basis) and not basis.is_relative_to(fusion)
+        self.root_mapping = ((FUSION, fusion), (BASIS, basis))
+        for row in value['files']:
+            assert isinstance(row, dict)
+            assert all(k in row for k in ('source', 'path', 'bytes', 'sha256', 'mode', 'physical'))
+            src = row['source']; rel = row['path']
+            assert isinstance(src, str) and '\\' not in src
+            assert Path(src).is_absolute() and str(Path(src)) == src and '..' not in Path(src).parts
+            assert isinstance(rel, str) and rel and '\\' not in rel
+            q = PurePosixPath(rel)
+            assert q.parts and not q.is_absolute() and str(q) == rel and '..' not in q.parts and '.' not in q.parts
+            assert type(row['bytes']) is int and row['bytes'] >= 0
+            assert isinstance(row['sha256'], str) and re.fullmatch('[0-9a-f]{64}', row['sha256'])
+            assert type(row['mode']) is int and 0 <= row['mode'] <= 0o7777
+            ph = row['physical']
+            assert isinstance(ph, dict) and set(ph) == set(MANIFEST_PHYSICAL_FIELDS)
+            assert all(type(ph[k]) is str and str(int(ph[k])) == ph[k] and int(ph[k]) >= 0 for k in ph)
+            assert stat.S_ISREG(int(ph['st_mode'])) and int(ph['st_nlink']) >= 1
+            assert stat.S_IMODE(int(ph['st_mode'])) == row['mode'] and int(ph['st_size']) == row['bytes']
+            current = self.restore_root / rel
+            assert current.is_relative_to(self.restore_root)
+            assert src not in self.by_source and str(current) not in self.by_current
+            self.by_source[src] = (current, row)
+            self.by_current[str(current)] = (current, row)
+        historical_inputs_path = Path(historical_inputs_path).resolve(strict=True)
+        oldraw = self.read_aux(historical_inputs_path, 'pinned_historical_224_input_ledger')
+        assert (len(oldraw), pin(oldraw)['sha256']) == HISTORICAL_INPUTS_PIN
+        old_inputs = json.loads(oldraw, object_pairs_hook=self.unique_object)
+        assert isinstance(old_inputs, list) and len(old_inputs) == 224
+        self.expected = {}
+        scope_counts = {str(FUSION): 0, str(BASIS): 0}
+        for previous in old_inputs:
+            assert set(previous) == {'path', 'bytes', 'sha256', 'mode', 'physical'}
+            assert previous['path'] not in self.expected
+            current, row = self.entry(previous['path'])
+            assert row['source'] == previous['path']
+            assert {k: row[k] for k in ('bytes', 'sha256', 'mode')} == {
+                k: previous[k] for k in ('bytes', 'sha256', 'mode')}
+            assert self.historical_physical(previous['path']) == previous['physical']
+            assert int(row['physical']['st_nlink']) == 1
+            old = Path(row['source'])
+            matches = [(oldroot, newroot) for oldroot, newroot in self.root_mapping if old.is_relative_to(oldroot)]
+            assert len(matches) == 1
+            oldroot, newroot = matches[0]
+            assert current == newroot / old.relative_to(oldroot)
+            assert current.resolve(strict=True) == current
+            scope_counts[str(oldroot)] += 1
+            self.expected[previous['path']] = previous
+        assert scope_counts == {str(FUSION): 189, str(BASIS): 35}
+        assert str(HISTORICAL_CHECKER) in self.expected
+
+    @staticmethod
+    def unique_object(pairs):
+        result = {}
+        for k, v in pairs:
+            assert k not in result, ('duplicate JSON member', k)
+            result[k] = v
+        return result
+
+    @staticmethod
+    def full_physical(path):
+        physical(path)  # Original regular-file/no-symlink/nlink==1 gate.
+        s = path.lstat()
+        return {k: str(getattr(s, k)) for k in MANIFEST_PHYSICAL_FIELDS}
+
+    def read_aux(self, path, role):
+        path = Path(path); before = self.full_physical(path); raw = path.read_bytes()
+        assert self.full_physical(path) == before
+        row = {'path': str(path), 'role': role, **pin(raw),
+               'mode': stat.S_IMODE(int(before['st_mode'])), 'physical': before}
+        assert str(path) not in self.aux or self.aux[str(path)] == row
+        self.aux[str(path)] = row
+        return raw
+
+    def entry(self, path):
+        text = str(Path(path))
+        if text in self.by_source:
+            return self.by_source[text]
+        assert text in self.by_current, ('path absent from explicit identity manifest', text)
+        return self.by_current[text]
+
+    def current_path(self, path):
+        current, row = self.entry(path)
+        assert row['source'] in self.expected
+        assert current.resolve(strict=True) == current
+        return current
+
+    def historical_path(self, path):
+        return self.entry(path)[1]['source']
+
+    def historical_physical(self, path):
+        row = self.entry(path)[1]
+        return [int(row['physical'][k]) for k in PHYSICAL_FIELDS]
+
+    def map_tree(self, original):
+        original = Path(original)
+        matches = [(old, new) for old, new in self.root_mapping if original.is_relative_to(old)]
+        assert len(matches) == 1, ('directory outside explicit roots', str(original))
+        old, new = matches[0]
+        current = new / original.relative_to(old)
+        assert current.resolve(strict=True) == current
+        return current
+
+    def record_cold_paths(self, request, candidate, source, toolchain, native, builder):
+        current_cwd = self.map_tree(request['cwd'])
+        assert current_cwd == candidate
+        argv = request['argv']; mapped = list(argv)
+        expected = {4: builder, 6: source/'manifest.json', 8: source,
+                    10: toolchain/'stack-module-compiler', 12: toolchain/'stack-linker-session', 14: native}
+        for index, path in expected.items():
+            current = self.map_tree(argv[index])
+            assert current == path
+            if index in (4, 6, 10, 12):
+                assert current == self.current_path(argv[index])
+            else:
+                assert current.is_dir()
+            mapped[index] = str(current)
+        self.control_paths.append({'role': 'original_cold_command_record',
+                                   'historical_cwd': request['cwd'], 'mapped_cwd': str(current_cwd),
+                                   'historical_argv': argv, 'mapped_path_argv': mapped,
+                                   'original_interpreter_is_evidence_only': True,
+                                   'mapped_command_executed': False})
+
+    def check_read(self, path, raw, before):
+        current, row = self.entry(path)
+        assert current == path and row['source'] in self.expected
+        assert pin(raw) == {k: row[k] for k in ('bytes', 'sha256')}
+        assert stat.S_IMODE(before[2]) == row['mode']
+        actual = self.full_physical(current)
+        assert [int(actual[k]) for k in PHYSICAL_FIELDS] == before
+        record = {'source': row['source'], 'path': str(current), **pin(raw), 'mode': row['mode'],
+                  'historical_physical': row['physical'], 'current_physical': actual,
+                  'original_seven_fields_equal': self.historical_physical(current) == before}
+        assert row['source'] not in self.used or self.used[row['source']] == record
+        self.used[row['source']] = record
+
+    def complete(self, ledger, prelaunch):
+        assert set(self.used) == set(self.expected) and len(self.used) == len(ledger) == 224
+        assert {r['path'] for r in self.used.values()} == set(ledger)
+        for record in self.used.values():
+            path = Path(record['path'])
+            assert self.full_physical(path) == record['current_physical']
+            assert pin(path.read_bytes()) == {k: record[k] for k in ('bytes', 'sha256')}
+        for name, record in self.aux.items():
+            path = Path(name)
+            assert self.full_physical(path) == record['physical']
+            assert pin(path.read_bytes()) == {k: record[k] for k in ('bytes', 'sha256')}
+        assert len(prelaunch) == 37 and len(self.control_paths) == 1
+        same = all(self.used[r['path']]['original_seven_fields_equal'] for r in prelaunch)
+        return {'schema': 'heptatorch.joint.products.explicit-restored-identity.v1',
+                'manifest': {'path': str(self.manifest_path), **self.manifest_pin},
+                'restore_root': str(self.restore_root),
+                'root_mappings': [{'source': str(old), 'path': str(new)} for old, new in self.root_mapping],
+                'historical_input_ledger': dict(zip(('bytes', 'sha256'), HISTORICAL_INPUTS_PIN)),
+                'historical_input_ledger_source': str(HISTORICAL_INPUTS_SOURCE),
+                'original_224_complete_bytes_modes_and_seven_physical_fields_bound': True,
+                'historical_manifest_nine_fields_preserved': True,
+                'historical_fields_independently_pinned': list(PHYSICAL_FIELDS),
+                'current_nine_fields_measured_and_unchanged': True,
+                'original_37_current_physical_equal': same,
+                'historical_input_count': 224, 'auxiliary_input_count': len(self.aux),
+                'cold_path_mappings': self.control_paths,
+                'historical_reads': [self.used[k] for k in sorted(self.used)],
+                'auxiliary_reads': [self.aux[k] for k in sorted(self.aux)]}
+
