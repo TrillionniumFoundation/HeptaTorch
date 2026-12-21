@@ -4,6 +4,7 @@
 
 | Candidate | HIA source | Native image | Current role |
 | --- | --- | --- | --- |
+| Eager complex conjugation, 3b7 binding | 12,060,288 bytes; `cd465e1cf3eae5680eb112a898e30770c3140a56d5edffb10f52f6698cb95764` | 13,983,744 bytes; `4de6e917abca1e8b339dd472034342b2e2d6c18e12ebad04943dea745430057c` | Recorded80 and original704 PASS; public33 source products PASS; independent identical cold32/66 PASS; default unchanged |
 | Python complex scalars, e0c binding | Same `39915600` source below | Same `0468134f` executable below | 576/576 scalar cases and original704 PASS; complete public replay; pair688 retains its separately recorded 0fdc binding |
 | Complex Tensor pair arithmetic | 12,050,684 bytes; `39915600f15a22da53554ac003fcef0dd2200e5fa976172ea0dc0d9f4817beaf` | 13,971,456 bytes; `0468134f6a0866760e8a155e1c727b567e9807fc1d0f89a4c00c3acf53f088a0` | 640 numerical + 48 boundary cases PASS; original704 PASS; two same-frame controls PASS; public33 source products/check-only PASS; default unchanged |
 | Dense complex construction and factory frontend | 12,027,038 bytes; `902d0b4aad6db4500b1e6f0d72de63f4b2d1bab433a1a51f0993b91465572d65` | 13,950,976 bytes; `ff86bbe333432d374c66caf54db42d7d85a9a8f0e4a91e40d179979ffec8636d` | Constructor 75/fixed Torch 55 PASS; IEEE640+64 PASS separately with both old/new bindings; factory44 PASS; independent reconstruction and identical cold image PASS; default unchanged |
@@ -25,6 +26,14 @@
 | 3815 | 12,485,885 bytes; `0a950cd8417319322cf736180b8811cebb04004469d59160d104caf4f34f01e1` | 13,225,984 bytes; `837200aed19f567a2cf0c782589f0e60fca06c13dde6197ea530e25e64123a4f` | 3811 plus the qualified F64 leaf-view metadata/lifetime delta |
 | 3825 / HTOPT067 | 12,532,492 bytes; `bd87beab1f2916bdd0335d06a451a36e07f33560ed5f1f0c434a605349a21406` | 13,320,192 bytes; `0999296c7173ca5fe216fa0a871fd975c0b8219a44b81a449292ba1b4975a9fd` | 3811 plus actual floating-point step-word bias correction and preserved older protocols |
 | 3822 | 12,496,776 bytes; `8299b017cee0cb67efb698e876da99ef4e6e5a12b27e20f73186f188dee9944a` | 13,234,176 bytes; `de2443f987bbcd2db644d194ba63c85611e548833246c952b1bf0a74973c4d4e` | 3815 plus genuine F64 leaf-view AD admission and corrected public audit |
+
+### Eager complex conjugation
+
+The [75-file source packet](../tools/current_runtime/complex_conj_physical_v1/) publishes two new HIA helpers and two complete entry changes on source399156. The other 3,772 function bodies, all 31 units and all 14 original compiler limits are preserved; external calls become 31,764/32,768. The new command uses opcode3/kind60122. Its exact shared-guard prefix admits that command through the existing unary wrappers, retaining all original guard blocks.
+
+The fixed Torch reference covers 44 complex cases and 20 noncomplex identity cases. The final native run passes all 64 plus 16 controls: rank0..4, empty tensors, 255/256 elements, signed zeros, infinities, NaN payloads, subnormals, admitted strided inputs, output lifetime, independent storage, reserved words and stale/same-frame handles. The unchanged offline reader verifies all 1,964 frames and 2,720 fields. The command-only candidate's 48 failures remain recorded. Original704 passes after an explicit input-population adapter for eleven binding modules; its earlier population failure also remains recorded.
+
+The public source entry needs the original `--basis` and `--toolchain`; its actual new invocation reconstructs all 33 products and exact cd465/77e identities. A separate independent cold build verifies all 32 successful tool processes and 66 products, reconstructs the complete link request, and reproduces the same 4de6 executable. Its [actual build receipt](../tools/current_runtime/complex_conj_physical_v1.primary-build.json) retains the full build and terminal records. The compact source packet includes frozen fixtures and recorded execution summaries; the complete original cold/80/704 traffic archive remains a separate publication item. Complex autograd, lazy conjugation, arbitrary geometry and full subsystem acceptance remain open.
 
 ### Python complex scalars
 

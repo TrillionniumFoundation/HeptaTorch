@@ -459,6 +459,14 @@ class Tensor:
             values = struct.unpack("<" + meta.dtype.format, raw)
             return complex(*values) if meta.dtype in (complex64, complex128) else values[0]
 
+    def conj_physical(self):
+        """Return an eager native conjugate; real and integral tensors are unchanged."""
+        with self._session._gate:
+            handle = self._session._handle(self)
+            if self.dtype not in (complex64, complex128):
+                return self
+            return self._session._wrap(self._session.native.command(3, 60122, handle))
+
     def _unary(self, operation):
         with self._session._gate:
             return self._session._wrap(self._session.native.command(
