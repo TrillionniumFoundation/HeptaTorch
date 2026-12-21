@@ -1,0 +1,55 @@
+"""Top-level Tensor operations using the existing native method domains."""
+from ._tensor import Tensor
+
+__all__ = ["neg", "relu", "sqrt", "exp", "log", "sigmoid", "tanh", "clone", "matmul"]
+
+
+def _tensor(input, name="input"):
+    if not isinstance(input, Tensor):
+        raise TypeError(f"{name} must be a HeptaTorch Tensor")
+    return input
+
+
+def neg(input):
+    """Return the native elementwise negative."""
+    return -_tensor(input)
+
+
+def relu(input):
+    """Return the native elementwise ReLU."""
+    return _tensor(input).relu()
+
+
+def sqrt(input):
+    """Return the native elementwise square root."""
+    return _tensor(input).sqrt()
+
+
+def exp(input):
+    """Return the native elementwise exponential."""
+    return _tensor(input).exp()
+
+
+def log(input):
+    """Return the native elementwise natural logarithm."""
+    return _tensor(input).log()
+
+
+def sigmoid(input):
+    """Return the native elementwise logistic sigmoid."""
+    return _tensor(input).sigmoid()
+
+
+def tanh(input):
+    """Return the native elementwise hyperbolic tangent."""
+    return _tensor(input).tanh()
+
+
+def clone(input):
+    """Copy using the native Tensor.clone default layout behavior."""
+    return _tensor(input).clone()
+
+
+def matmul(input, other):
+    """Multiply using the existing native matrix-product method."""
+    return _tensor(input) @ _tensor(other, "other")
