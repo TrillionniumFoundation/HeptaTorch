@@ -1,0 +1,31 @@
+--- before/_tensor.py
++++ after/_tensor.py
+@@ -100,8 +100,8 @@
+         if len(values) > MAX_BODY_BYTES - 160:
+             raise ValueError("literal data exceeds the native request bound")
+         return (len(data),) + shape, values
+-    if not isinstance(data, numbers.Real):
+-        raise TypeError("tensor data must contain real numbers or booleans")
++    if not isinstance(data, numbers.Complex):
++        raise TypeError("tensor data must contain real or complex numbers or booleans")
+     return (), [data]
+ 
+ 
+@@ -110,6 +110,8 @@
+         if not isinstance(dtype, DType):
+             raise TypeError("dtype must be a heptatorch DType")
+         return dtype
++    if any(isinstance(x, numbers.Complex) and not isinstance(x, numbers.Real) for x in values):
++        return complex64
+     if not values or any(not isinstance(x, numbers.Integral) for x in values):
+         return float32
+     if all(isinstance(x, bool) for x in values):
+@@ -132,8 +134,6 @@
+     """One typed constructor; its sole configuration/data payload follows all records."""
+     if len(raw) != math.prod(shape) * dtype.itemsize:
+         raise ValueError("complete literal byte extent does not match its shape")
+-    if dtype in (complex64, complex128) and shape:
+-        raise NotImplementedError("complex literal construction currently requires a scalar shape")
+     if requires_grad and dtype not in (float32, float64):
+         raise TypeError("only floating-point tensors can require gradients")
+     data_offset = 32 + 64 * command_count + 64

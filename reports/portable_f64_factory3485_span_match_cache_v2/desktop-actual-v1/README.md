@@ -1,9 +1,0 @@
-# Actual finite span-parser controls
-
-The fixed desktop CPython 3.12.16 job `1a28b75d0be-774e-67d2` ended with authoritative exit 0 and complete 990-byte stdout / empty stderr. Source construction took 0.468489581 seconds; finite controls took 5.031298587 seconds. Original limits remained 120 seconds and 256 MiB / 512 MiB for the two source-only stages, with one CPU.
-
-The complete controls report contains 361 parser cases: 299 accepted and 62 rejected. Both cache paths retain all 62 complete original rejection traces. It also records 12 retention/boundary controls, 24 source/API rejections, and four actual line-number/filename counterexamples. Complete inverse source construction passed for factory (15,365 bytes, affe10062d8823022a58d320f125e7c220c51a5cc48c1d52ae655db7221a6a9e) and entry (18,938 bytes, 415ac38fdd1f472a349f5d3702954d5aca6ca77be48fa4fa4ce3cdf51b95f2f6).
-
-`complete-originals.zip` preserves all 38 members and 11,844,969 uncompressed bytes: original source, fixed bases, inputs and identities before/after, full reports, stdout/stderr, requests, executed wrapper and terminal records. The remote producer read every member through CRC/EOF and compared bytes and modes. Four version-pinned reads independently recovered the exact entire 247,614-byte ZIP and its whole SHA-256. Cloud execution was unavailable for a separate local ZIP CRC replay, so no such replay is claimed here.
-
-The preceding SyntaxError and mutable-buffer observation-control failures remain immutable in the v1 report directories. This revision captures each mutable scanner observation before and after mutation and compares it with the original scanner, including later observations of the earlier Match objects; the cache/deriver bodies did not change. No complete binding reader, HIA/native/compiler, Torch, four-binding pair, numerical qualification or reader speedup was executed or claimed.
