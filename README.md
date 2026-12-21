@@ -4,6 +4,14 @@
 
 The target remains a complete HIA implementation of PyTorch. The formal public acceptance ledger is **0/2,590 native operators, 0/688 derivative entries and 0/17 subsystems**, with **800 canonical schemas**. Runtime function counts, SOURCE checks, received bytes and official CI step outcomes remain separate measures.
 
+### Typed optimizer state: complete SOURCE increment
+
+The new `main3908_optimizer_typed_state_v1` source keeps SGD parameters in F32 and admits F32/F64 AdamW parameters. Every initialized moment, including AMSGrad state, must match its parameter dtype. The scalar step independently accepts F32 or F64. This increment changes two dtype blocks in `optimizer_state60202_command`; all other 3,951 native bodies and the 27 original lower Adam bodies remain byte-exact.
+
+Root independently checked the complete 64-unit package (12,113 checks), the full two-block/unit inverse and preserved Adam bodies (113 checks), and the 64 explicit non-native state-model cases (7,267 checks: the original 43 plus 21 additions). The new complete graph is 3,924 core / 3,952 native definitions / 3,935 exports, 43,729 calls and 32,639 external calls; all original compiler, object, stack and strict call bounds are unchanged. The fixed-main reconciliation also replayed independently: 570 checks across 80 whole source inputs. Full inputs, original failures and reconstruction manifests are retained under `reports/optimizer_typed_root78` and the author package.
+
+The prior Optimizer3924 SOURCE job [50719678208](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50719678208) completed successfully on commit `16dcd48c6f5a58fcfd2dc81f234ea73c3157be76`; Root read its entire job log. That observation does not qualify this new typed source or the F64 Linear source. The new typed SOURCE workflow runs the original full builder/ABI gates automatically after publication. Public dtype-aware Backend/state views, per-parameter load casting and same-image F32/F64 native/Torch comparisons are the next integration gate; this source increment has no actual native image yet. The formal acceptance ledger above is unchanged.
+
 ### Implementation and current verification
 
 | Workstream | Completed work | Remaining gate |
