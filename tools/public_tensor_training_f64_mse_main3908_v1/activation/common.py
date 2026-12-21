@@ -98,6 +98,13 @@ def contract(expected):
          and spec["immutable_limits"]["source_report_file_bytes"] == E.MAX_REPORT_BYTES
          and spec["immutable_limits"]["source_tree_bytes"] == E.MAX_TREE_BYTES,
          "EXPLICIT_SOURCE_REPORT_BUDGET_WITH_ORIGINAL_TREE_LIMIT")
+    need(spec.get("consume_source_input") == {
+        "mode": "explicit-same-run-source-artifact",
+        "required_argument": "--original-source", "complete_artifact_files": 75,
+        "exact_same_run_artifact_download": True, "source_data_blob_reads": 0,
+        "REST_failure_fallback": False, "full_manifest_comparison_required": True,
+        "final_physical_recheck_required": True},
+        "EXPLICIT_QUALIFIED_ORIGINAL_SOURCE_ARTIFACT_INPUT")
     for row in list(spec["local_inputs"].values()) + list(spec["dependencies"].values()):
         source_file(row)
     spec["self_identity"] = identity(raw)
@@ -413,6 +420,36 @@ def validate_physical(value, length, *, alternate=False):
     mode, size, links = (("mode", "size", "links") if alternate else ("st_mode", "st_size", "st_nlink"))
     need(stat.S_ISREG(value[mode]) and value[size] == length and value[links] >= 1,
          "ORIGINAL_PHYSICAL_REGULAR_FILE")
+
+
+def original_artifact_snapshot(path, manifest, manifest_pin, ctx, isolated_from):
+    """Bind the explicit original artifact to every qualified source byte and part."""
+    need(type(manifest) is dict and equal(manifest.get("context"), ctx)
+         and type(manifest.get("files")) is int and manifest["files"] == 75,
+         "ORIGINAL_ARTIFACT_EXACT_CONTEXT_AND75_FILES")
+    root = E.directory_root(path)
+    for other in isolated_from:
+        other = E.directory_root(other)
+        need(root != other and root not in other.parents and other not in root.parents,
+             "ORIGINAL_ARTIFACT_SEPARATE_FROM_FRESH_SOURCE_AND_OUTPUT")
+    snap = E.snapshot(root, report_mode=True)
+    complete = compare_snapshot(snap, manifest)
+    need(complete["files"] == 75, "ALL75_QUALIFIED_ORIGINAL_ARTIFACT_FILES")
+    proof = {
+        "schema": "heptatorch.training3991-mse.original-source-artifact-input.v1",
+        "mode": "explicit-same-run-source-artifact",
+        "context": ctx,
+        "qualified_transport_manifest": pin(manifest_pin, E.MAX_FILE_BYTES),
+        "complete_snapshot_comparison": complete,
+        "complete_current_snapshot": {
+            "root": str(root), "directories": snap["directories"],
+            "files": [{"path": name, "original_file": identity(snap["data"][name]),
+                       "current_physical": snap["physical"][name]} for name in snap["names"]]},
+        "every_original_file_and_canonical_part_identity_checked": True,
+        "source_data_blob_reads": 0, "REST_failure_fallback": False,
+        "artifact_archive_bytes_independently_hashed": False,
+        "native_qualification_granted": False, "refs_written": False}
+    return snap, proof
 
 
 def compare_snapshot(snap, manifest):

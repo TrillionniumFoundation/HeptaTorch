@@ -13,7 +13,7 @@ import types
 
 HERE = Path(__file__).resolve().parent
 _common = (HERE / "common.py").read_bytes()
-if hashlib.sha256(_common).hexdigest() != "18b127ab3a2a17b8577886de5e7b3469241cc896b2426f1711efedd0eb90f06d":
+if hashlib.sha256(_common).hexdigest() != "7e20c4d71f17f10ec1291854db4c805a1dd4db2cfb7c7dd680761b6c42f2f9b4":
     raise ValueError("complete activation controls common")
 C = types.ModuleType("mse3991_activation_controls_common")
 C.__file__ = str(HERE / "common.py")
@@ -1104,6 +1104,161 @@ def mse_census_controls(S, spec):
                 actual_HIA=False, actual_native=False, qualification_granted=False)
 
 
+def original_artifact_input_controls(S, spec, ctx, output):
+    A = C.module(spec["local_inputs"]["activate.py"], "mse3991_original_artifact_controls_entry")
+    source = C.decode(C.source_file(spec["dependencies"]["source_contract"]))
+    units = C.decode(C.source_file(source["manifest"]))["units"]
+    names = {"public/source.json", "native/runtime.hepta", "native/manifest.json",
+             "native/source-check/source-report.json", "native/qualification/owners_probe.hepta",
+             "native/source-check/complete-parent3963-source/source-report.json",
+             "native/source-check/complete-parent3963-source/complete-parent3960-source/source-report.json",
+             "native/complete-source-facts.json", "native/qualification/complete-source-facts.json",
+             "native/qualification/composition.json", "native/source.json"}
+    names.update("native/" + row["path"] for row in units)
+    S.check("original-artifact-exact75-fixture-roles", len(names) == 75)
+    root = output / "original-artifact-input-controls"
+    root.mkdir()
+    downloaded, receipt = root / "downloaded", root / "receipt"
+    fresh, public, terminal = root / "fresh", root / "public", root / "terminal"
+    for path in (downloaded, receipt, fresh, public, terminal):
+        path.mkdir()
+    contents = {}
+    for ordinal, name in enumerate(sorted(names)):
+        contents[name] = ("NON_NATIVE_SOURCE_" + str(ordinal) + "\n").encode("ascii")
+    contents["native/runtime.hepta"] = bytes(range(256)) * 1921
+    contents["native/qualification/owners_probe.hepta"] = b""
+    contents["public/source.json"] = "NON_NATIVE_SOURCE \u03bb \U0001f642\n".encode("utf-8")
+    for name, raw in contents.items():
+        target = downloaded / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        C.E.write_new(target, raw)
+    original = C.E.snapshot(downloaded, report_mode=True)
+    A.exact_artifact_population(original, spec)
+    memory = MemoryGit(ctx)
+    exported = C.E.export_snapshot(original, ctx, memory, receipt)
+    index, manifest = C.read_receipt(memory, exported["index"], ctx)
+    part_pins = [part["stored_blob"] for row in manifest["complete_files"]
+                 for part in row["complete_parts"]]
+    for part in part_pins:
+        memory.objects.pop(part["blob_sha"], None)
+    missing_reader = MemoryGit(ctx, read_only=True)
+    S.refuses("independent-data-blob-missing-still-refused",
+              lambda: C.read_blob(missing_reader, part_pins[0]))
+    request_count = len(memory.requests)
+    def take(selected=manifest, context=ctx, path=downloaded, barriers=None):
+        return C.original_artifact_snapshot(path, selected, index["manifest"], context,
+            (fresh, public, terminal) if barriers is None else barriers)
+    snapshot, proof = take()
+    A.exact_artifact_population(snapshot, spec)
+    S.check("explicit-original-artifact-with-no-available-data-blobs",
+        all(snapshot["data"][name] == raw for name, raw in contents.items())
+        and proof["source_data_blob_reads"] == 0 and proof["REST_failure_fallback"] is False
+        and len(memory.requests) == request_count)
+    S.check("original-artifact-whole75-and-cross-part-binary",
+        proof["complete_snapshot_comparison"]["files"] == 75
+        and proof["complete_snapshot_comparison"]["bytes"] == sum(map(len, contents.values()))
+        and len(contents["native/runtime.hepta"]) > C.E.CHUNK_BYTES
+        and proof["qualified_transport_manifest"] == index["manifest"]
+        and proof["every_original_file_and_canonical_part_identity_checked"] is True)
+    S.check("original-artifact-current-physical-evidence-is-separate",
+        proof["complete_current_snapshot"]["root"] == str(downloaded)
+        and len(proof["complete_current_snapshot"]["files"]) == 75
+        and proof["complete_snapshot_comparison"]["physical_fields_are_separate_snapshot_receipts"] is True
+        and proof["artifact_archive_bytes_independently_hashed"] is False
+        and proof["native_qualification_granted"] is False)
+    for field in ("run_id", "run_attempt", "artifact_id", "commit"):
+        wrong = clone(ctx)
+        wrong[field] = ("f" * 40 if field == "commit" else ctx[field] + 1)
+        S.refuses("original-artifact-wrong-" + field, lambda wrong=wrong: take(context=wrong))
+    for field, value in (("files", 74), ("files", True), ("bytes", manifest["bytes"] + 1)):
+        wrong = clone(manifest); wrong[field] = value
+        S.refuses("original-artifact-bad-" + field + "-" + str(value),
+                  lambda wrong=wrong: take(selected=wrong))
+    for field in ("sha256", "blob_sha"):
+        wrong = clone(manifest)
+        wrong["complete_files"][0]["original_file"][field] = "f" * (64 if field == "sha256" else 40)
+        S.refuses("original-artifact-wrong-whole-" + field,
+                  lambda wrong=wrong: take(selected=wrong))
+    wrong = clone(manifest)
+    wrong["complete_files"][0]["complete_parts"][0]["stored_blob"]["sha256"] = "f" * 64
+    S.refuses("original-artifact-wrong-canonical-part", lambda: take(selected=wrong))
+    wrong = clone(manifest)
+    wrong["complete_files"][0]["complete_parts"][0]["byte_offset"] = 1
+    S.refuses("original-artifact-wrong-part-offset", lambda: take(selected=wrong))
+    selected = downloaded / "public/source.json"
+    selected.write_bytes(contents["public/source.json"] + b"changed")
+    S.refuses("original-artifact-changed-original-bytes", take)
+    selected.write_bytes(contents["public/source.json"])
+    selected.unlink()
+    S.refuses("original-artifact-missing-file", take)
+    C.E.write_new(selected, contents["public/source.json"])
+    extra = downloaded / "unqualified-extra"
+    C.E.write_new(extra, b"EXTRA")
+    S.refuses("original-artifact-extra-file", take)
+    extra.unlink()
+    selected.unlink()
+    selected.symlink_to(downloaded / "native/source.json")
+    S.refuses("original-artifact-symlink-file", take)
+    selected.unlink()
+    C.E.write_new(selected, contents["public/source.json"])
+    hard = downloaded / "hardlink"
+    C.os.link(selected, hard)
+    S.refuses("original-artifact-hardlink-file", take)
+    hard.unlink()
+    for label, barriers in (("same-root", (downloaded,)),
+                            ("ancestor", (root,)),
+                            ("descendant", (downloaded / "native",))):
+        S.refuses("original-artifact-overlap-" + label,
+                  lambda barriers=barriers: take(barriers=barriers))
+    snapshot, proof = take()
+    selected.write_bytes(contents["public/source.json"] + b"late-change")
+    S.refuses("original-artifact-final-physical-recheck", lambda: C.E.recheck(snapshot))
+    selected.write_bytes(contents["public/source.json"])
+    snapshot, proof = take()
+    C.E.recheck(snapshot)
+    entry_raw = C.source_file(spec["local_inputs"]["activate.py"])
+    tree = ast.parse(entry_raw)
+    body = next(item for item in tree.body if isinstance(item, ast.FunctionDef) and item.name == "consume")
+    calls = sorted((node.lineno, ast.unparse(node.func)) for node in ast.walk(body)
+                   if isinstance(node, ast.Call))
+    called = [name for line, name in calls]
+    S.check("consume-primary-artifact-interface-has-no-data-blob-restore",
+        called.count("C.original_artifact_snapshot") == 1
+        and "C.restore_file" not in called and "C.read_blob" in called
+        and called.index("C.read_receipt") < called.index("C.original_artifact_snapshot")
+        and called.index("C.original_artifact_snapshot") < called.index("R.hia_report"))
+    S.check("consume-all-original-report-and-native-admission-gates-still-called",
+        called.count("R.hia_report") == 2 and called.count("R.preparation_report") == 1
+        and called.count("R.compare_public") == 1 and called.count("B.source_admission") == 1
+        and called.index("R.compare_public") < called.index("B.source_admission")
+        and called.index("B.source_admission") < called.index("os.replace"))
+    original_rechecks = [node.lineno for node in ast.walk(body)
+        if isinstance(node, ast.Call) and ast.unparse(node.func) == "C.E.recheck"
+        and [ast.unparse(value) for value in node.args] == ["original_snapshot"]]
+    replace_line = next(line for line, name in calls if name == "os.replace")
+    S.check("consume-original-final-recheck-precedes-contract-mutation",
+        len(original_rechecks) == 1
+        and next(line for line, name in calls if name == "B.source_admission")
+            < original_rechecks[0] < replace_line)
+    main = next(item for item in tree.body if isinstance(item, ast.FunctionDef) and item.name == "main")
+    guards = {}
+    for node in ast.walk(main):
+        if (isinstance(node, ast.Call) and ast.unparse(node.func) == "C.need"
+                and len(node.args) == 2 and isinstance(node.args[1], ast.Constant)):
+            guards[node.args[1].value] = ast.unparse(node.args[0])
+    S.check("consume-explicit-argument-required-and-forbidden-in-other-phases",
+        "args.original_source is not None" in guards["EXACT_CONSUME_ARGUMENTS"]
+        and "args.original_source is None" in guards["EXACT_ADMISSION_ARGUMENTS"]
+        and "args.original_source is None" in guards["EXACT_RECEIPT_OUTPUT_ARGUMENTS"])
+    return {"scope": "EXPLICIT_NON_NATIVE_ORIGINAL_ARTIFACT_INPUT_CONTROLS",
+            "complete_fixture_files": 75, "fixture_bytes": snapshot["bytes"],
+            "complete_manifest_identity": index["manifest"],
+            "explicit_original_artifact_binding": proof,
+            "deleted_source_data_blob_objects": len({p["blob_sha"] for p in part_pins}),
+            "fallback_HTTP_requests": len(memory.requests) - request_count,
+            "actual_compiler": False, "actual_native": False, "actual_Torch": False}
+
+
 def run(args):
     C.need("GH_RECEIPT_TOKEN" not in C.os.environ and "GH_ACTIVATION_TOKEN" not in C.os.environ,
            "OFFLINE_CONTROLS_HAVE_NO_CREDENTIAL")
@@ -1128,6 +1283,7 @@ def run(args):
         preparation_return = preparation_return_controls(S, spec)
         descriptor = source_descriptor_controls(S, spec)
         census = mse_census_controls(S, spec)
+        original_artifact = original_artifact_input_controls(S, spec, ctx, output)
         result = {"schema": "heptatorch.training-unified.offline-activation-controls.v1",
             "status": "PASS_EXPLICIT_NON_NATIVE_SOURCE_CONTROLS",
             "complete_controls": S.rows, "checks": len(S.rows),
@@ -1138,7 +1294,8 @@ def run(args):
             "archive_overlap_controls": archive_overlap,
             "comparison_diagnostic_controls": comparison_diagnostic,
             "preparation_return_controls": preparation_return,
-            "current_MSE_census_controls": census, "actual_HTTP_requests": 0,
+            "current_MSE_census_controls": census,
+            "original_artifact_input_controls": original_artifact, "actual_HTTP_requests": 0,
             "actual_CPython_SOURCE_controls": True, "actual_compiler": False,
             "actual_native": False, "actual_Torch": False, "actual_Owner_started": False,
             "qualification_granted": False, "refs_written": False}

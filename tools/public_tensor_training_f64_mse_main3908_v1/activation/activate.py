@@ -13,7 +13,7 @@ import types
 
 HERE = Path(__file__).resolve().parent
 _raw = (HERE / "common.py").read_bytes()
-if hashlib.sha256(_raw).hexdigest() != "18b127ab3a2a17b8577886de5e7b3469241cc896b2426f1711efedd0eb90f06d":
+if hashlib.sha256(_raw).hexdigest() != "7e20c4d71f17f10ec1291854db4c805a1dd4db2cfb7c7dd680761b6c42f2f9b4":
     raise ValueError("complete same-run activation common")
 C = types.ModuleType("mse3991_activation_common_entry")
 C.__file__ = str(HERE / "common.py")
@@ -216,8 +216,14 @@ def consume(spec, args, git, ctx, output, progress):
          and semantic["image"] is None, "COMPLETE_QUALIFIED_SOURCE_SEMANTICS")
     index, manifest = C.read_receipt(git, q["complete_transport_index"], ctx)
     C.need(index["manifest"] == semantic["transport_manifest"], "QUALIFIED_WHOLE_TRANSPORT_MANIFEST")
-    prior = C.restore_file(git, manifest, q["source_report_artifact_path"])
-    prior_public = C.restore_file(git, manifest, q["complete_public_source_report"]["path"])
+    original_snapshot, original_binding = C.original_artifact_snapshot(
+        args.original_source, manifest, index["manifest"], ctx,
+        (args.source, args.public_source, output))
+    exact_artifact_population(original_snapshot, spec)
+    progress["qualified_original_artifact"] = original_binding
+    C.E.write_new(output / "qualified-original-source-artifact.json", C.encode(original_binding))
+    prior = original_snapshot["data"][q["source_report_artifact_path"]]
+    prior_public = original_snapshot["data"][q["complete_public_source_report"]["path"]]
     C.need(C.identity(prior) == C.pin(q["complete_source_report"], C.E.MAX_REPORT_BYTES)
          and C.identity(prior_public) == C.pin(q["complete_public_source_report"], C.E.MAX_REPORT_BYTES)
          and semantic["native_source"]["complete_HIA_report"] == C.identity(prior)
@@ -288,6 +294,7 @@ def consume(spec, args, git, ctx, output, progress):
     C.need(returned is q and C.equal(inputs.rows, inputs.recheck()),
            "ALL_ORIGINAL_SOURCE_ADMISSION_PREDICATES_BEFORE_ACTIVATION")
     C.E.recheck(source_snapshot)
+    C.E.recheck(original_snapshot)
     C.need(native_contract_bytes(template) == template_raw,
            "ORIGINAL_NATIVE_CONTRACT_ENCODING_IS_EXACT")
     active_raw = native_contract_bytes(active)
@@ -300,6 +307,7 @@ def consume(spec, args, git, ctx, output, progress):
         "after": dict(complete_utf8=active_raw.decode("utf-8"), **C.identity(active_raw)),
         "complete_changed_fields": spec["activation_changes"], "whole_inverse_equal": True,
         "qualification": qpin, "complete_public_SOURCE_comparison": public,
+        "qualified_original_artifact": original_binding,
         "complete_current_preparation_inputs": normalized, "original_source_admission": returned,
         "official_dependency_revalidation": official, "native_qualification_granted": False,
         "actual_compiler": False, "actual_native": False, "refs_written": False}
@@ -339,6 +347,7 @@ def main():
     parser.add_argument("--receipt", type=Path)
     parser.add_argument("--source", type=Path)
     parser.add_argument("--public-source", type=Path)
+    parser.add_argument("--original-source", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     spec = C.contract(args.contract_sha256)
@@ -356,7 +365,8 @@ def main():
     try:
         if args.phase == "receipt-output":
             C.need(args.receipt is not None and args.input is None and args.source is None
-                   and args.public_source is None, "EXACT_RECEIPT_OUTPUT_ARGUMENTS")
+                   and args.public_source is None and args.original_source is None,
+                   "EXACT_RECEIPT_OUTPUT_ARGUMENTS")
             result, outputs = receipt_output(spec, args, output)
         else:
             ctx = C.context(os.environ, args.phase)
@@ -367,10 +377,12 @@ def main():
             token = None
             if args.phase == "admit":
                 C.need(args.input is not None and args.source is None and args.receipt is None
-                       and args.public_source is None, "EXACT_ADMISSION_ARGUMENTS")
+                       and args.public_source is None and args.original_source is None,
+                       "EXACT_ADMISSION_ARGUMENTS")
                 result, outputs = admit(spec, args, git, ctx, output, progress)
             else:
                 C.need(args.source is not None and args.public_source is not None
+                       and args.original_source is not None
                        and args.input is None and args.receipt is None, "EXACT_CONSUME_ARGUMENTS")
                 result, outputs = consume(spec, args, git, ctx, output, progress)
         terminal.update(result)

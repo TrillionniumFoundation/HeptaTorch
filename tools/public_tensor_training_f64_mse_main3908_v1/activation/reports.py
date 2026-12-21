@@ -6,7 +6,7 @@ import types
 
 HERE = Path(__file__).resolve().parent
 _common_raw = (HERE / "common.py").read_bytes()
-if hashlib.sha256(_common_raw).hexdigest() != "18b127ab3a2a17b8577886de5e7b3469241cc896b2426f1711efedd0eb90f06d":
+if hashlib.sha256(_common_raw).hexdigest() != "7e20c4d71f17f10ec1291854db4c805a1dd4db2cfb7c7dd680761b6c42f2f9b4":
     raise ValueError("complete unified3991 MSE activation common")
 C = types.ModuleType("mse3991_activation_common_reports")
 C.__file__ = str(HERE / "common.py")
