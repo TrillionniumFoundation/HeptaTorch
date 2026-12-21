@@ -1,5 +1,15 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
+## Active scalar-broadcast implementation and the observed combined-CI boundary
+
+The exact7f9 Python-source run50908989787 completed successfully with125 compiled Python sources and all preceding controls. Its full terminal log is retained in continuation/f64_mse_scalar_broadcast_v1/actual-ci-7f9f3ba/python-source-success.log. New scalar HIA compilation and numerical agreement remain separate obligations.
+
+Combined run50908990061 records successful repaired-unit compilation, the two-cold low-level gate, downstream source binding and independent reference-root preparation. Step25, which captures and authenticates the original30186 ZIP and invokes the complete original pure qualifier, failed. At this checkpoint the job is still uploading full evidence; diagnose from its completed whole log before changing acquisition code. All subsequent dtype/public/training populations were skipped and remain pending.
+
+Publish the complete61-case package and run its12 new Python compile checks and13 SOURCE controls. Keep original view-sharing cases46/47 and the122-comparison target. Trace actual public opcode17 and implement the proper HIA shared-storage view/gradient path. The separate retained-root-before-Saved-error diagnostic remains executable and outside the61 comparison count; full backward failure-side-effect compatibility stays open. Preserve all original270/252/32/38 prerequisites on the eventual new image.
+
+The five-row typed-source derivation now composes the original complete3991-to3997 inverses with the two4005 count checks and one new SOURCE profile fixture. Candidate copies are compiled separately; canonical workers/contracts remain on the running loan image until the full4005 SOURCE/native/public bindings and original execution declarations are ready. Continue the new64-unit native build in parallel. No finite compile or source result changes the full-contract acceptance counters.
+
 ## 当前执行：3997借用修复和公共同镜像回归
 
 The repaired64-unit source and its native workflow are published at `7a02a8e12248969e89dcd9c299305b0a61311364`. The public source identity successor is published at `9d1523ee81142fb96f44a8320f7294f856cb20cc`; its subsequently identified installer native-contract path mismatch is repaired by an exact path successor and an actual-assignment SOURCE guard. Public installation still requires the corresponding same-image execution. The original source and failed native observations remain fixed in Git.

@@ -1,5 +1,15 @@
 # 当前 HIA 重写审计
 
+## 当前新增：标量广播61例与同镜像回归的实际阻塞
+
+首批标量广播源码已发布于 [7f9f3ba](https://github.com/TrillionniumFoundation/HeptaTorch/commit/7f9f3ba078c37309d27cbe257ee11a0ea6510eea)。该提交的 [Python SOURCE 实际运行50908989787](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50908989787) 已成功编译全部125个Python文件，原控制步骤通过；完整终态日志位于 [python-source-success.log](../continuation/f64_mse_scalar_broadcast_v1/actual-ci-7f9f3ba/python-source-success.log)。这一步没有执行新的标量广播HIA或Torch数值比较。
+
+完整组合运行 [50908990061](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50908990061) 的第16、17步已由GitHub记录为SUCCESS，涵盖修复单元49编译和原两冷镜像低层门。第18至24步的后续绑定及参考目录准备成功；第25步原始30186 ZIP读取／认证／原纯验证器步骤失败。记录本节时该任务仍在上传完整证据，尚未获取终态全文日志，因此失败原因待据原日志定位；后续dtype、公共安装、135／126／MSE／19数值步骤均被跳过，不能计作通过。
+
+新提交加入完整的 [61例独立标量广播观察器](../tools/public_tensor_mse_scalar_broadcast_cases_v1/observers-contract.json)、原生／Torch worker与监督器，目标为两轮共122次比较，并要求原270／252／32／38次比较先在同一镜像完成。两个原始共享Storage视图用例46／47保持原样；目前MSE不接纳其视图路径，需补实际构造、验证与梯度回传。三个Saved失败用例明确检查叶梯度未发布，另有 [保留根梯度失败诊断](../tests/public_tensor_mse_scalar_broadcast_cases_v1/retained_root_saved_diagnostic.py) 独立保留根retain hook先于Saved错误的语义差异，不计入61例通过数。
+
+新增CI将编译12个新观察器Python源并执行13项声明的SOURCE控制。原始数值人口和比较器不变；四个4005函数数目／profile适配文件暂放候选目录，原3997执行入口仍保持当前绑定，待完整新SOURCE/native/public链一并切换。全PyTorch验收仍为HOLD，完整原生合同、导数与系统闭合数量未增加。
+
 ## 当前主线：修复版3997与同镜像执行
 
 修复后的3997函数HIA源码、64单元计划和原生构建流程已发布于 [7a02a8e](https://github.com/TrillionniumFoundation/HeptaTorch/commit/7a02a8e12248969e89dcd9c299305b0a61311364)。私有MSE反向运行函数将两个指向同一可变缓冲区的参数合并为一个；公共反向入口、原数值运算顺序和另外63个完整单元保持原内容。固定编译器与借用检查继续执行。
