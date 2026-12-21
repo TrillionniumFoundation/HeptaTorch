@@ -1,0 +1,160 @@
+--- a/bindings/python/heptatorch/_tensor.py
++++ b/bindings/python/heptatorch/_tensor.py
+@@ -478,13 +478,34 @@
+             if isinstance(other, Tensor):
+                 other_handle = self._session._handle(other)
+                 left, right = (other_handle, handle) if reverse else (handle, other_handle)
+-                if self.dtype in (complex64, complex128) or other.dtype in (complex64, complex128):
++                left_dtype = self.dtype
++                if left_dtype is int64 and operation in (1, 2, 3):
++                    right_dtype = other.dtype
++                    if right_dtype is int64:
++                        if self._rankn or other._rankn:
++                            raise NotImplementedError("int64 add/sub/mul requires rank-0..4 operands")
++                        return self._session._wrap(self._session.native.command(103, operation, left, right))
++                    complex_pair = right_dtype in (complex64, complex128)
++                else:
++                    complex_pair = left_dtype in (complex64, complex128) or other.dtype in (complex64, complex128)
++                if complex_pair:
+                     operation += 256
+                 return self._session._wrap(self._session.native.command(2, operation, left, right))
+             if not isinstance(other, numbers.Complex):
+                 return NotImplemented
+             meta = self.metadata()
+             dtype = meta.dtype
++            opcode = 2
++            if dtype is int64 and operation in (1, 2, 3):
++                if isinstance(other, bool):
++                    raise NotImplementedError("int64 scalar arithmetic excludes Boolean scalars")
++                if isinstance(other, numbers.Integral):
++                    if self._rankn:
++                        raise NotImplementedError("int64 add/sub/mul requires rank-0..4 operands")
++                    other = operator.index(other)
++                    if not -(1 << 63) <= other < (1 << 63):
++                        raise OverflowError("other is outside the signed int64 range")
++                    opcode = 103
+             complex_input = dtype in (complex64, complex128)
+             if complex_input:
+                 if meta.requires_grad or self._rankn:
+@@ -535,18 +556,18 @@
+             literal = _literal(raw, (), dtype, 0, command_count=3)
+             left, right = (reference(1), handle) if reverse else (handle, reference(1))
+             rows = self._session.native.request(
+-                [literal, (2, operation, left, right), (41, reference(1))])
++                [literal, (opcode, operation, left, right), (41, reference(1))])
+             return self._session._wrap(rows[1])
+ 
+-    def add(self, other):
++    def add(self, other, *, alpha=1):
+         """Return this Tensor plus a Tensor or numeric scalar."""
+         from ._functional_binary import add
+-        return add(self, other)
+-
+-    def sub(self, other):
++        return add(self, other, alpha=alpha)
++
++    def sub(self, other, *, alpha=1):
+         """Return this Tensor minus a Tensor or numeric scalar."""
+         from ._functional_binary import sub
+-        return sub(self, other)
++        return sub(self, other, alpha=alpha)
+ 
+     def mul(self, other):
+         """Return this Tensor multiplied by a Tensor or numeric scalar."""
+--- a/bindings/python/heptatorch/_functional_binary.py
++++ b/bindings/python/heptatorch/_functional_binary.py
+@@ -1,6 +1,7 @@
+ """Default two-operand functions executed by the owned HIA runtime."""
+ import numbers
+-from ._tensor import Tensor
++import operator
++from ._tensor import Tensor, float32, float64, int64, bool_dtype, complex64, complex128
+ 
+ 
+ def _operands(input, other, operation):
+@@ -11,16 +12,81 @@
+     return input, other
+ 
+ 
+-def add(input, other):
++def _alpha_binary(input, other, alpha, operation):
++    if not isinstance(alpha, numbers.Complex):
++        raise TypeError("alpha must be a numeric scalar")
++    if type(alpha) is int and alpha == 1:
++        return input + other if operation == 1 else input - other
++    with input._session._gate:
++        input._session._handle(input)
++        if isinstance(other, Tensor):
++            input._session._handle(other)
++        meta = input.metadata()
++        other_meta = other.metadata() if isinstance(other, Tensor) else None
++        if isinstance(alpha, bool):
++            if meta.dtype is bool_dtype:
++                raise NotImplementedError("Boolean alpha is not exposed")
++            raise RuntimeError("Boolean alpha only supported for Boolean results.")
++        if not isinstance(alpha, numbers.Real):
++            if meta.dtype in (complex64, complex128) or (
++                    other_meta is not None and other_meta.dtype in (complex64, complex128)) or (
++                    not isinstance(other, Tensor) and not isinstance(other, numbers.Real)):
++                raise NotImplementedError("complex alpha is not exposed")
++            raise RuntimeError("For non-complex input tensors, argument alpha must not be a complex number.")
++        if len(meta.shape) > 4 or (other_meta is not None and len(other_meta.shape) > 4):
++            raise NotImplementedError("nondefault alpha requires rank-0..4 operands")
++        if meta.dtype in (float32, float64):
++            if other_meta is not None:
++                if other_meta.dtype is not meta.dtype:
++                    raise NotImplementedError("unit alpha requires matching real floating dtypes")
++            elif isinstance(other, bool) or not isinstance(other, numbers.Real):
++                raise NotImplementedError("unit alpha requires a non-Boolean real scalar")
++            if alpha not in (-1, 1):
++                raise NotImplementedError("real floating alpha currently supports only +1 and -1")
++            add = (operation == 1) == (alpha == 1)
++            return input + other if add else input - other
++        if meta.dtype is not int64:
++            raise NotImplementedError("nondefault alpha requires real floating or int64 input")
++        if other_meta is not None:
++            if other_meta.dtype is not int64 or meta.requires_grad or other_meta.requires_grad:
++                raise NotImplementedError("integer alpha requires untracked int64 operands")
++        elif isinstance(other, bool) or not isinstance(other, numbers.Integral):
++            raise NotImplementedError("integer alpha requires an int64 Tensor or integer scalar")
++        if not isinstance(alpha, numbers.Integral):
++            raise RuntimeError("For integral input tensors, argument alpha must not be a floating point number.")
++        alpha = operator.index(alpha)
++        if not -(1 << 63) <= alpha < (1 << 63):
++            raise OverflowError("alpha is outside the signed int64 range")
++        if other_meta is None:
++            other = operator.index(other)
++            if not -(1 << 63) <= other < (1 << 63):
++                raise OverflowError("other is outside the signed int64 range")
++        temporary = scaled = None
++        try:
++            if other_meta is None:
++                temporary = input._session.tensor(other, dtype=int64)
++                other = temporary
++            scaled = other * alpha
++            return input + scaled if operation == 1 else input - scaled
++        finally:
++            try:
++                if scaled is not None:
++                    scaled.release()
++            finally:
++                if temporary is not None:
++                    temporary.release()
++
++
++def add(input, other, *, alpha=1):
+     """Add a Tensor and a Tensor or numeric scalar in the native runtime."""
+     input, other = _operands(input, other, "add")
+-    return input + other
++    return _alpha_binary(input, other, alpha, 1)
+ 
+ 
+-def sub(input, other):
++def sub(input, other, *, alpha=1):
+     """Subtract a Tensor or numeric scalar in the native runtime."""
+     input, other = _operands(input, other, "sub")
+-    return input - other
++    return _alpha_binary(input, other, alpha, 2)
+ 
+ 
+ def mul(input, other):

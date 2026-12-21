@@ -1,5 +1,9 @@
 # Current HIA implementation and remaining contracts
 
+## Bounded alpha/int64 candidate record
+
+The [bounded alpha/int64 candidate package](../tests/python_tensor_alpha_int64_v1/) is now available with its complete source delta and retained execution history. The candidate adds unit real `alpha`, integral int64 `alpha`, and default int64 add/subtract/multiply routing. Its actual final `617691f0` execution matches **68 fixed Torch cases / 126 tensor observations / 1,590 checks**. An independent reconstruction of all **97 Git files** and the public entry restores **4,127 originals** and replays **489 sessions / 12,813 complete frames**, including the original incorrect status-7 assertion and the explicit status-2 successor. The [ROOT Git replay receipt](../tests/python_tensor_alpha_int64_v1.git-replay.json) records the independently executed entry. The live client remains the named-method `e533b08d` version until the prerequisite complex-neg source and its `83fedb2d` client are integrated; this package does not change the default runtime.
+
 ## Named Tensor arithmetic integration
 
 The [named Tensor arithmetic methods](../tests/python_tensor_named_arithmetic_v1/) add `Tensor.add`, `sub`, `mul`, `div` and `matmul` through their existing native functional routes. The final eleven-module `e533b08d` client preserves conjugation and every previous Tensor method. On the exact `4de6e917` image, it passes **10 selected value/gradient cases + 36 parameter controls**, with **11 sessions / 397 complete frames**. The eight binary cases match 30 previously recorded Torch tensors, all 166 values, 180 metadata fields and whole tensor byte strings; the two matmul cases use the existing exact integer coordinate/Jacobian reference. No new Torch run is claimed.
