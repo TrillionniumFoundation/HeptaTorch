@@ -2,15 +2,23 @@
 
 ## 当前执行：4005标量广播、公共安装与真实入口验证
 
-完整4005函数、64单元的HIA标量广播源码及独立原生构建流程已发布于 [effa45f](https://github.com/TrillionniumFoundation/HeptaTorch/commit/effa45fc8434b7552eea261d5bb4b6bccc38dcff)。[实际Python运行50915517671](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50915517671) 已成功编译141个Python文件，失败数为0；原23项Saved拒绝、31项adapter控制、126项SOURCE声明、19例准备流程，以及完整61例准备和13项独立SOURCE控制均通过。终态全文日志见 [python-source-success.log](../continuation/f64_mse_scalar_broadcast_v1/actual-ci-effa45f/python-source-success.log)。
+完整4005函数、64单元的HIA标量广播源码及独立原生流程已在 [effa45f](https://github.com/TrillionniumFoundation/HeptaTorch/commit/effa45fc8434b7552eea261d5bb4b6bccc38dcff) 发布。公共包、typed执行配置、原135／126／MSE门、独立19例和scalar61执行配置已在 [f66649f](https://github.com/TrillionniumFoundation/HeptaTorch/commit/f66649f2f58458eeae5ba88a20eab66a3e035a93) 原子绑定到同一4005源码。
 
-本次将公共包、typed执行配置、原135／126／MSE门、独立19例和scalar61执行配置原子绑定到同一4005源码。原270／252／32／38次比较继续是新61例122次比较的前置条件，原数值程序和61个构造器保持不变。SOURCE声明构造分别完整读取25、8、16个物理输入；独立审阅发现scalar执行配置曾选用读取旧公共合同路径的历史helper，已改用当前安装helper并增加实际函数路径断言。完整错误、前后程序和修复返回保存在 [complete-installation-loader-correction.json](../continuation/f64_mse_scalar_broadcast_v1/scalar61-execution/complete-installation-loader-correction.json)。
+该提交的 [实际Python运行50920220139](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50920220139) 已成功编译152个Python源文件，失败数为0。原23项Saved拒绝、31项adapter控制、126项SOURCE声明、19例准备，以及完整61例准备和13项独立SOURCE控制均通过。完整终态日志见 [python-source-success.log](../continuation/f64_mse_scalar_broadcast_v1/actual-ci-f66649f/python-source-success.log)。
 
-新增 [check_execution_source.py](../tests/public_tensor_mse_scalar_broadcast_cases_v1/check_execution_source.py) 直接调用真实Root19和scalar61 worker的两种SOURCE加载分支，检查完整公共合同与执行声明；该入口不构造Owner、不导入Torch。当前公共SOURCE CI会执行这四条真实加载路径，并保留全部失败报告。它不替代原生数值验证。
+同一提交的 [公共SOURCE运行50920219997](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50920219997) 也已实际成功：公共安装声明、原人口执行声明和九项拒绝控制全部通过；真实Root19／scalar61 worker的四个SOURCE加载分支通过；独立retained-root Saved worker的两个SOURCE加载分支通过。两份完整运行元数据、终态日志和实际输出记录保存在 [actual-ci-f66649f](../continuation/f64_mse_scalar_broadcast_v1/actual-ci-f66649f/)。这些入口核验实际Python模块、完整声明和SOURCE文件，尚不构造Owner或执行Torch／原生数值。
 
-原组合运行 [50908990061](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50908990061) 的完整终态日志已取得：修复版3997两冷镜像和低层原生门通过；原30186 ZIP下载、完整哈希与元数据核验通过，但原读取器在子目录运行后，其workspace根与原档案记录不一致，严格根谓词拒绝。后续dtype、安装及公共数值步骤被跳过。修复保留原读取器和档案谓词，改为原固定legacy checkout占据canonical workspace，新的active与immutable public checkout从开始就使用各自固定子根，运行输出不在构建后搬迁。原失败全文见 [combined-native-and-original-reference-failure.log](../continuation/f64_mse_scalar_broadcast_v1/actual-ci-7f9f3ba/combined-native-and-original-reference-failure.log)。
+原270／252／32／38次比较继续是新61例122次比较的前置条件，原数值程序和61个构造器保持不变。独立审阅发现scalar执行配置曾选用读取旧公共合同路径的历史helper；已改用当前安装helper并增加真实函数路径断言，且上述四分支实际加载通过。完整错误、前后程序和修复返回保存在 [complete-installation-loader-correction.json](../continuation/f64_mse_scalar_broadcast_v1/scalar61-execution/complete-installation-loader-correction.json)。
 
-新4005原生运行 [50915518019](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50915518019) 已实际成功完成：单元49编译、三阶段新工具链与两轮冷构建均通过；两套镜像同为14848000字节，SHA256为 `f37c99f35bcf89b0bb530902a2e0bac3bff96a4d0f5ebebe7e59c061d9f1a363`。每轮55个原生案例、17个owned进程、固定41参考案例与82次比较通过，终态为 `PASS_UNIFIED4005_LOWLEVEL_NATIVE_GATE_ONLY`。完整日志见 [native-lowlevel-success.log](../continuation/f64_mse_scalar_broadcast_v1/actual-ci-effa45f/native-lowlevel-success.log)。该任务尚未运行公共135／126／MSE／19／61数值链。共享Storage视图46／47的实际opcode17构造修复独立推进，原61个案例保持原样。保留根梯度后的Saved错误诊断独立于61例计数，完整失败副作用兼容性仍待实际比较。全PyTorch原生合同、导数与系统验收数量没有因上述SOURCE结果增加。
+原组合运行 [50908990061](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50908990061) 的完整终态日志表明：3997两冷镜像、低层原生门和原30186 ZIP下载、完整哈希、元数据核验通过，但原读取器在子目录运行后，其workspace根与原档案记录不一致，严格根谓词拒绝。修复保留原读取器和档案谓词，将原固定legacy checkout放在canonical workspace；新active和immutable public checkout从构建开始即绑定各自固定子根。原失败全文见 [combined-native-and-original-reference-failure.log](../continuation/f64_mse_scalar_broadcast_v1/actual-ci-7f9f3ba/combined-native-and-original-reference-failure.log)。当前组合流程继续运行这条完整原dtype链。
+
+4005独立原生运行 [50915518019](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50915518019) 已实际成功：单元49编译、三阶段新工具链与两轮冷构建均通过；两套镜像同为14848000字节，SHA256为 `f37c99f35bcf89b0bb530902a2e0bac3bff96a4d0f5ebebe7e59c061d9f1a363`。每轮55个原生案例、17个owned进程、固定41参考案例与82次比较通过，终态为 `PASS_UNIFIED4005_LOWLEVEL_NATIVE_GATE_ONLY`。完整日志见 [native-lowlevel-success.log](../continuation/f64_mse_scalar_broadcast_v1/actual-ci-effa45f/native-lowlevel-success.log)。该任务未执行公共135／126／MSE／19／61数值链。
+
+[独立Saved诊断流程e13e564](https://github.com/TrillionniumFoundation/HeptaTorch/commit/e13e564614d0889760972b68733216a3d750c2fc) 已发布。原61例保持原样；同镜像安装成功后，即使后续数值人口失败，独立诊断仍会执行并分别保存固定Torch与两轮原生的完整观察。语义差异保留为诊断差异，不转换为数值通过。实际运行结果仍待取得。
+
+tracked F64 view的kind44构造已形成完整源码候选，保留原kind16 fallback、Storage／Version引用和根生命周期。新单元50加入两个必要import后达到257个签名，超过固定256上限；正在以完整函数迁移修正placement并重新生成全部单元依赖图。核心函数数仍计划为4005。原61例46／47只覆盖构造及零MSE梯度路径；另建四个非零view反向案例和一个empty案例，在新镜像上验证，不改原61例。
+
+全量验收继续依据 [full-acceptance.json](../compatibility/full-acceptance.json)：2590个原生合同、688个导数合同和17个系统合同的闭合数仍为0，状态HOLD。函数数量与SOURCE检查通过数不作为PyTorch操作覆盖率。
 
 ## 已完成的3997基础与历史运行
 
