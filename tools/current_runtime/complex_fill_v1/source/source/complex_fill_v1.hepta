@@ -1,0 +1,83 @@
+fn complex_fill_v1(s:mutbuf,node:u64,real:u64,imag:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,real:u64,imag:u64)
+  admitted:u64 = call(s,node) {"function":"complex_same_dtype_view_state_v1"}
+  one:u64 = const() {"value":1}
+  accepted:bool = compare.eq(admitted,one)
+  branch accepted bounds(s,node,real,imag) unsupported(s)
+block bounds(bs:mutbuf,bn:u64,br:u64,bi:u64)
+  descriptor:u64 = call(bs,bn) {"function":"dptr"}
+  eight:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(descriptor,eight)
+  count:u64 = call(bs,count_at) {"function":"getw"}
+  limit:u64 = const() {"value":256}
+  bounded:bool = compare.le(count,limit)
+  branch bounded dtype(bs,bn,br,bi,descriptor,count) unsupported(bs)
+block dtype(ds:mutbuf,dn:u64,dr:u64,di:u64,dp:u64,dc:u64)
+  dtype_field:u64 = const() {"value":576}
+  dtype_at:u64 = int.add.wrap(dp,dtype_field)
+  dtype_code:u64 = call(ds,dtype_at) {"function":"getw"}
+  complex64:u64 = const() {"value":7}
+  narrow:bool = compare.eq(dtype_code,complex64)
+  four:u64 = const() {"value":4}
+  wide:u64 = const() {"value":8}
+  lane_width:u64 = select(narrow,four,wide)
+  largest:u64 = const() {"value":4294967295}
+  real_high:bool = compare.gt(dr,largest)
+  imag_high:bool = compare.gt(di,largest)
+  any_high:bool = bool.or(real_high,imag_high)
+  narrow_high:bool = bool.and(narrow,any_high)
+  branch narrow_high format(ds) version(ds,dn,dr,di,dc,lane_width)
+block version(vs:mutbuf,vn:u64,vr:u64,vi:u64,vc:u64,vw:u64)
+  increment:u64 = const() {"value":1}
+  possible:u64 = call(vs,vn,increment) {"function":"version_can_bump"}
+  version_good:bool = compare.eq(possible,increment)
+  zero:u64 = const() {"value":0}
+  branch version_good preflight(vs,vn,vr,vi,vc,vw,zero) failed()
+block preflight(ps:mutbuf,pn:u64,pr:u64,pi:u64,pc:u64,pw:u64,index:u64)
+  more:bool = compare.lt(index,pc)
+  branch more check_address(ps,pn,pr,pi,pc,pw,index) begin_write(ps,pn,pr,pi,pc,pw)
+block check_address(as:mutbuf,an:u64,ar:u64,ai:u64,ac:u64,aw:u64,ax:u64)
+  address:u64 = call(as,an,ax) {"function":"complex_element_address_v1"}
+  no_address:u64 = const() {"value":0}
+  address_good:bool = compare.ne(address,no_address)
+  step:u64 = const() {"value":1}
+  next_check:u64 = int.add.wrap(ax,step)
+  branch address_good preflight(as,an,ar,ai,ac,aw,next_check) failed()
+block begin_write(ws:mutbuf,wn:u64,wr:u64,wi:u64,wc:u64,ww:u64)
+  first:u64 = const() {"value":0}
+  jump write_loop(ws,wn,wr,wi,wc,ww,first)
+block write_loop(ls:mutbuf,ln:u64,lr:u64,li:u64,lc:u64,lw:u64,lx:u64)
+  write_more:bool = compare.lt(lx,lc)
+  branch write_more write_address(ls,ln,lr,li,lc,lw,lx) commit(ls,ln)
+block write_address(es:mutbuf,en:u64,er:u64,ei:u64,ec:u64,ew:u64,ex:u64)
+  target:u64 = call(es,en,ex) {"function":"complex_element_address_v1"}
+  none:u64 = const() {"value":0}
+  target_good:bool = compare.ne(target,none)
+  branch target_good write_real(es,en,er,ei,ec,ew,ex,target) failed()
+block write_real(rs:mutbuf,rn:u64,rr:u64,ri:u64,rc:u64,rw:u64,rx:u64,ra:u64)
+  real_written:u64 = call(rs,ra,rw,rr) {"function":"typed_store"}
+  rone:u64 = const() {"value":1}
+  real_good:bool = compare.eq(real_written,rone)
+  imag_at:u64 = int.add.wrap(ra,rw)
+  branch real_good write_imag(rs,rn,rr,ri,rc,rw,rx,imag_at) failed()
+block write_imag(is:mutbuf,in:u64,ir:u64,ii:u64,ic:u64,iw:u64,ix:u64,ia:u64)
+  imag_written:u64 = call(is,ia,iw,ii) {"function":"typed_store"}
+  ione:u64 = const() {"value":1}
+  imag_good:bool = compare.eq(imag_written,ione)
+  next_write:u64 = int.add.wrap(ix,ione)
+  branch imag_good write_loop(is,in,ir,ii,ic,iw,next_write) failed()
+block commit(cs:mutbuf,cn:u64)
+  committed:u64 = call(cs,cn) {"function":"bump_version"}
+  ret(committed)
+block unsupported(us:mutbuf)
+  unsupported_code:u64 = const() {"value":5}
+  unsupported_error:u64 = call(us,unsupported_code) {"function":"terror"}
+  ret(unsupported_error)
+block format(fs:mutbuf)
+  format_code:u64 = const() {"value":7}
+  format_error:u64 = call(fs,format_code) {"function":"terror"}
+  ret(format_error)
+block failed()
+  failed_zero:u64 = const() {"value":0}
+  ret(failed_zero)
+end
