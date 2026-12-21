@@ -1,5 +1,9 @@
 # Current HIA implementation and remaining contracts
 
+## Native-backed Tensor metadata queries
+
+Tensor metadata now includes `ndimension`, `nelement`, `element_size`, `nbytes`, floating-point/complex predicates and the corresponding top-level queries. The fixed66-case population improves0/66→66/66 with9010 exact fields across six public dtypes, empty/strided/overlapping views and ordinary grad descriptors. ROOT reconstructs34 new Git files, fully verifies126 immutable dependency files and replays132 sessions/4152 frames from1247 originals. The shared native products are checked byte-for-byte, and all previous ASTs plus nine other binding modules remain unchanged. [Implementation and complete replay](../tools/current_runtime/python_tensor_metadata_v1/README.md). All17 broad acceptance gates remain open.
+
 ## Ordinary HIA unary API with complete90-case histories
 
 The public unary API now provides `abs`, `absolute`, Python `abs(Tensor)`, `square` and `reciprocal` through the existing HIA kernels. Its fixed90-case no-AD F32/F64 population passes90/90 after the abs routing correction; the original0/90 and first70/90 populations are retained with unchanged tests and reference. ROOT rebuilt all126 Git files and independently replayed270 sessions/9900 frames from2434 originals, including exact values, layout, storage/version/lifetime and complete three-file AST inverses. [Implementation and complete replay](../tools/current_runtime/python_unary_defaults_v1/README.md). General unary/AD/backend coverage and all17 broad acceptance gates remain open.

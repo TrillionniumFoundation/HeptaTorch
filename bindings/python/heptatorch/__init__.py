@@ -56,3 +56,7 @@ __all__ += ["movedim", "moveaxis", "swapdims", "swapaxes"]
 
 from ._functional_ops import abs, absolute, square, reciprocal
 __all__ += ["abs", "absolute", "square", "reciprocal"]
+
+from ._functional_ops import numel, is_floating_point, is_complex
+__all__ += ["numel", "is_floating_point", "is_complex"]
+

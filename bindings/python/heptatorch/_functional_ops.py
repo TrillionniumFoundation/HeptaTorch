@@ -1,7 +1,7 @@
 """Top-level Tensor operations using the existing native method domains."""
 from ._tensor import Tensor
 
-__all__ = ["neg", "relu", "sqrt", "exp", "log", "sigmoid", "tanh", "clone", "matmul", "abs", "absolute", "square", "reciprocal"]
+__all__ = ["neg", "relu", "sqrt", "exp", "log", "sigmoid", "tanh", "clone", "matmul", "abs", "absolute", "square", "reciprocal", "numel", "is_floating_point", "is_complex"]
 
 
 def _tensor(input, name="input"):
@@ -73,3 +73,19 @@ def square(input):
 def reciprocal(input):
     """Return the native elementwise reciprocal."""
     return _tensor(input).reciprocal()
+
+
+def numel(input):
+    """Return the native logical element count."""
+    return _tensor(input).numel()
+
+
+def is_floating_point(input):
+    """Query the native floating-point dtype category."""
+    return _tensor(input).is_floating_point()
+
+
+def is_complex(input):
+    """Query the native complex dtype category."""
+    return _tensor(input).is_complex()
+

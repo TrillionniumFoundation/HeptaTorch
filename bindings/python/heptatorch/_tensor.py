@@ -361,6 +361,27 @@ class Tensor:
     def numel(self):
         return self.metadata().numel
 
+    def ndimension(self):
+        return self.dim()
+
+    def nelement(self):
+        return self.numel()
+
+    def element_size(self):
+        return self.dtype.itemsize
+
+    @property
+    def nbytes(self):
+        metadata = self.metadata()
+        return metadata.numel * metadata.dtype.itemsize
+
+    def is_floating_point(self):
+        return self.dtype in (float32, float64)
+
+    def is_complex(self):
+        return self.dtype in (complex64, complex128)
+
+
     def size(self, dim=None):
         shape = self.shape
         return shape if dim is None else shape[_integer(dim, "dim")]
