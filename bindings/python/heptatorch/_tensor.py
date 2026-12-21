@@ -100,8 +100,8 @@ def _flatten(data, depth=0):
         if len(values) > MAX_BODY_BYTES - 160:
             raise ValueError("literal data exceeds the native request bound")
         return (len(data),) + shape, values
-    if not isinstance(data, numbers.Real):
-        raise TypeError("tensor data must contain real numbers or booleans")
+    if not isinstance(data, numbers.Complex):
+        raise TypeError("tensor data must contain real or complex numbers or booleans")
     return (), [data]
 
 
@@ -110,6 +110,8 @@ def _dtype(dtype, values):
         if not isinstance(dtype, DType):
             raise TypeError("dtype must be a heptatorch DType")
         return dtype
+    if any(isinstance(x, numbers.Complex) and not isinstance(x, numbers.Real) for x in values):
+        return complex64
     if not values or any(not isinstance(x, numbers.Integral) for x in values):
         return float32
     if all(isinstance(x, bool) for x in values):
@@ -132,8 +134,6 @@ def _literal(raw, shape, dtype, requires_grad, command_count=1):
     """One typed constructor; its sole configuration/data payload follows all records."""
     if len(raw) != math.prod(shape) * dtype.itemsize:
         raise ValueError("complete literal byte extent does not match its shape")
-    if dtype in (complex64, complex128) and shape:
-        raise NotImplementedError("complex literal construction currently requires a scalar shape")
     if requires_grad and dtype not in (float32, float64):
         raise TypeError("only floating-point tensors can require gradients")
     data_offset = 32 + 64 * command_count + 64
@@ -234,9 +234,11 @@ class TensorSession:
             return self._wrap(self.native.request(commands)[0], rankn=len(shape) > 4)
 
     def zeros(self, shape, *, dtype=float32, requires_grad=False):
+        dtype = float32 if dtype is None else dtype
         return self.full(shape, 0, dtype=dtype, requires_grad=requires_grad)
 
     def ones(self, shape, *, dtype=float32, requires_grad=False):
+        dtype = float32 if dtype is None else dtype
         return self.full(shape, 1, dtype=dtype, requires_grad=requires_grad)
 
     def linear(self, input, weight, bias=None):

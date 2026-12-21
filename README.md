@@ -4,6 +4,31 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
+The [dense complex Tensor constructor](tools/current_runtime/complex_tensor_construction_v1/) adds complex64/complex128 construction at ranks 0 through 4 through the native owner protocol. Python literals, inferred complex64 values, explicit dtypes, from_bytes and zeros/ones/full produce HIA-owned Tensors. One complete HIA function changes: removing two scalar-only rank guards preserves its entire 9,327-byte validation suffix, the other 3,769 bodies and all 14 resource limits.
+
+The construction source is **12,027,038 bytes**, SHA256 `902d0b4aad6db4500b1e6f0d72de63f4b2d1bab433a1a51f0993b91465572d65`; the executable is **13,950,976 bytes**, SHA256 `ff86bbe333432d374c66caf54db42d7d85a9a8f0e4a91e40d179979ffec8636d`.
+
+| Actual result on this image | Result |
+| --- | ---: |
+| Construction cases and existing controls | 75 / 75 |
+| Fixed Torch construction reference | 55 / 55 |
+| IEEE640 plus forward32/reverse32, original bindings | 640 / 640 + 32 / 32 + 32 / 32 |
+| The same matrices, new ten-file bindings | 640 / 640 + 32 / 32 + 32 / 32 |
+| Independent source restoration and cold build | 12,215 originals; 32 real tools; 31 byte-identical objects |
+
+The original parent run remains 22 PASS/53 FAIL. Exactly two old refusal expectations change from status 7 to5 using the complete original parent frames; all 55 construction inputs, the other 18 controls and the worker remain unchanged. The public packet retains the old observations, exact correction, source/binding inverses and complete recorded comparisons.
+
+The live frontend also [fixes explicit `dtype=None` in zeros/ones](tests/python_factory_none_dtype_v1/). The corrected binding matches **44/44** fixed Torch cases, compared with **28/44** before the two-method change. The sixteen old differences are eight incorrect integer dtypes and eight TypeError observations with requires_grad=True. Independent readback checks all 88 native sessions, 488 frames, 484 metadata/value fields and 139,552 paired wire bytes. Raw value comparison is exact.
+
+```sh
+python3 -I -S -B tests/python_factory_none_dtype_v1/verify.py \\
+  --output /absolute/path/to/new-factory-review
+```
+
+This portable reader restores all 740 original factory files and repeats the complete comparison from recorded traffic. It starts neither native code nor Torch. Complex Tensor-to-Tensor arithmetic and broadcasting, complex autograd, arbitrary ranks/layouts/devices and complete API compatibility remain open. The public default remains **3844 / HTOPT067**; all **17 complete subsystem contracts** remain HOLD.
+
+### IEEE complex-scalar predecessor
+
 The [IEEE complex-scalar operation-order repair](tools/current_runtime/complex_ieee640_operation_order_v1/) fixes the 114 measured signed-zero and nonfinite differences in the frozen 640-case matrix. It changes one complete HIA function; the other 3,769 function bodies, the original multiply/forward-division branch and all 14 resource limits remain intact. Add/subtract preserve the reference's alpha-multiplication order, and reflected division takes the real-width reciprocal before complex multiplication.
 
 The new complete source is `dfa963f4196171850ac710d23aa2652106493438875275e83ebffb610db966c6`; the 13,950,976-byte executable is `4f7f605fa9299400c97b58803b7b21d1e29ac0c8ebcd289ed630f434bec2b1e0`. A fresh 31-unit cold build completed all 32 compiler/linker processes. Its 66 products and complete stack calculation were independently read back.
@@ -27,9 +52,19 @@ python3 -I -S -B tools/current_runtime/complex_ieee640_operation_order_v1/verify
 
 The same entry accepts `--basis` and `--toolchain` for complete source reconstruction; its guide gives the pinned inputs. This source/model replay starts no native or Torch process. The actual native results in the table retain their separate execution records.
 
+The [one-command public rebuild](tools/current_runtime/complex_ieee640_reproduce_v1/) reconstructs this IEEE source and executes the native640 matrix:
+
+```sh
+python3 -I -S -B tools/current_runtime/complex_ieee640_reproduce_v1/build.py \\
+  --output /absolute/path/to/new-ieee640-build
+```
+
+An actual invocation completed all eight phases in 55.808478180 seconds: 840 committed input files, 32 compiler/linker processes, 31 matching object files, 66-product readback and 640/640 native cases. All 37 cold inputs remained bytewise and physically unchanged. The package supplies 648 frozen Torch capture files. Linux x86-64 and Python 3.11+ are required; installed Torch is unnecessary. The output directory must be new. `--build-only` stops after build and product checks.
+
+
 The [whole-function capacity repartition](tools/current_runtime/whole_function_capacity_v1/) supplies this candidate's partition. After the arithmetic repair, external calls are 31,410 / 32,768 and the largest object is 806,672 / 1,048,576 bytes. Local limits constrain additions: unit01 has 8,191 / 8,192 instructions, unit07 has 2,555 / 2,560 blocks, and six units use all 256 signatures.
 
-These are bounded CPU results. General complex construction, broadcasting, complex autograd, arbitrary IEEE inputs and complete API/device compatibility remain open. The public default is **3844 / HTOPT067**, and all **17 complete subsystem contracts** remain HOLD.
+These predecessor results retain their own source and executable identities. The dense-construction successor above has separate build and execution records.
 
 ### Earlier complex-scalar implementation and live Python interface
 
@@ -48,7 +83,7 @@ The [public 64-case execution and record reader](tests/python_complex_scalar_v1/
 | Nested F64 view/release/backward cases | 24 / 24 |
 | Old real/AD binary cases and other rejection controls | 32 / 32 + 8 / 8 |
 
-The original four complex-TypeError expectations remain unchanged and are recorded as FAIL on the successor, because the same four calls now succeed. Separate positive expectations verify those accepted calls. Complex arithmetic is currently confined to no-AD real tensors of rank 0 through 4 and scalar complex operands. General complex construction, broadcasting, autograd, arbitrary IEEE-input compatibility and full API/device parity remain open. The public default remains **3844 / HTOPT067**, and all **17 complete subsystem contracts** remain HOLD.
+The original four complex-TypeError expectations remain unchanged and are recorded as FAIL on the successor, because the same four calls now succeed. Separate positive expectations verify those accepted calls. Complex arithmetic is currently confined to no-AD real tensors of rank 0 through 4 and scalar complex operands. The later dense-construction increment is documented above; general complex Tensor arithmetic, broadcasting, autograd, arbitrary IEEE-input compatibility and full API/device parity remain open. The public default remains **3844 / HTOPT067**, and all **17 complete subsystem contracts** remain HOLD.
 
 ### Nested F64 view foundation
 
