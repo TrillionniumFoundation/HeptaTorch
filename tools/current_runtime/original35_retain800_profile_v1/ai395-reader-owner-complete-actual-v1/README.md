@@ -1,9 +1,0 @@
-# Original35 current-image source admission: seven complete actual runs
-
-This packet preserves 984 complete original records (31,693,204 bytes) from reader integration v1/v2/v3, owner-domain v1/v2/v3 and owner integration v1. Actual failed runs, complete stdout/stderr, source controls, reports and the complete added/changed candidate-file deltas remain present. Every omitted unchanged candidate copy was reread in full against its explicitly named complete basis; those identities are retained in the compressed full index.
-
-The latest original light7 execution is **5 PASS / 2 BLOCKED**. AsStrided16 and resource7 still reject the changed command wrappers. The FE99 and constructor27 source-domain proofs, all 206 original source inverses, actual build/source admission, F64 1,124-case source admission and original bound inputs pass. This does not qualify any of the original 35 groups, 16,365 cases or F64 1,124 cases / 1,175 sessions numerically. No Torch or HIA native numerical producer ran in these seven jobs.
-
-Run `python -I -S -B recover.py --output /absolute/new/empty/path` to join four exact archive parts, verify the full compressed index, then restore and independently verify all 984 original records with bytes, SHA256, Git blob identity and POSIX mode. The complete former recovery program and its text inverse are retained. It was actually run into a fresh primary directory and returned PASS_ALL984_ORIGINAL_RECORDS_VERIFIED.
-
-Nine configured H request objects retain their entire executable, argv, timeout, stable idempotency key and stdin. Original H tool JSON preserves the original 64-bit receipt spellings. The archive includes each of the seven launch/authority/complete-stream records; the packaging/compression records are also supplied separately. Source and numerical qualification boundaries remain explicit.
