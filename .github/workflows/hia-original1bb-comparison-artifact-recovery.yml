@@ -1,0 +1,106 @@
+name: Original1bb optimizer and permute artifact recovery
+
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - .github/workflows/hia-original1bb-comparison-artifact-recovery.yml
+      - continuation/permute_projected_comparisons_v1/original1bb-artifact-recovery-v1/read_original_comparisons.py
+      - continuation/permute_projected_comparisons_v1/original1bb-artifact-recovery-v1/complete-input.json
+      - continuation/public_diagnostic_retention_v1/emit_public_diagnostics.py
+      - continuation/permute_projected_comparisons_v1/original1bb-artifact-recovery-v1/sources/retain_projected_comparisons.py
+      - continuation/permute_projected_comparisons_v1/original1bb-artifact-recovery-v1/sources/public-contract.json
+      - continuation/permute_projected_comparisons_v1/original1bb-artifact-recovery-v1/sources/scalar-execution.json
+      - continuation/permute_projected_comparisons_v1/original1bb-artifact-recovery-v1/sources/permute-execution.json
+      - continuation/permute_projected_comparisons_v1/original1bb-artifact-recovery-v1/sources/permute-case-plan.json
+      - continuation/permute_projected_comparisons_v1/original1bb-artifact-recovery-v1/sources/training_run.py
+      - continuation/permute_projected_comparisons_v1/original1bb-artifact-recovery-v1/sources/training_worker.py
+      - continuation/permute_projected_comparisons_v1/original1bb-artifact-recovery-v1/sources/training_readback.py
+      - continuation/permute_projected_comparisons_v1/original1bb-artifact-recovery-v1/sources/pinned_reference_custody.py
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: original1bb-comparison-artifact-17581397689
+  cancel-in-progress: false
+
+jobs:
+  recover_original:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out this diagnostic source at the exact published commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/permute_projected_comparisons_v1/original1bb-artifact-recovery-v1/
+            /.github/workflows/hia-original1bb-comparison-artifact-recovery.yml
+            /continuation/public_diagnostic_retention_v1/emit_public_diagnostics.py
+      - name: Verify complete fixed diagnostic sources and compile Python without running experiments
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, stat, sys
+          from pathlib import Path
+          assert sys.version_info[:2] == (3, 12) and not sys.flags.optimize
+          root = Path(os.environ['GITHUB_WORKSPACE']).resolve(strict=True)
+          pins = [{"path":"continuation/permute_projected_comparisons_v1/original1bb-artifact-recovery-v1/read_original_comparisons.py","blob_sha":"fd23218cf36ef1da1e36ecfa5c90c89f4ce3dfb5","bytes":44586,"sha256":"ff2d792fe45ad0ef73216a387f13fcff65a11a8053da39b35b990aed66937470"},{"path":"continuation/permute_projected_comparisons_v1/original1bb-artifact-recovery-v1/complete-input.json","blob_sha":"421ebf149c9191df37d02e31df06f6ca877bc4ad","bytes":12800,"sha256":"dd83f4789267b529f8c74c9cb742470e42a9880c4038594b818ed12906c9f15e"},{"blob_sha":"f6eccdb5591ac561d3a7d14aee34b329d4f04752","bytes":10090,"path":"continuation/public_diagnostic_retention_v1/emit_public_diagnostics.py","sha256":"a2a056b138a766d92296c23044b5b8d44d4cc343fb71a8fe8bfd809b9232a36b"},{"path":"continuation/permute_projected_comparisons_v1/original1bb-artifact-recovery-v1/sources/retain_projected_comparisons.py","blob_sha":"f37a8e53ae22084bec3b1a86f8130d1ac418208f","bytes":9924,"sha256":"d956745152ca9ade6edfb8156136bbf8dc88dc828f7633eb99089b8018593b2f"},{"path":"continuation/permute_projected_comparisons_v1/original1bb-artifact-recovery-v1/sources/public-contract.json","blob_sha":"efb834fdccb5c1a2dc2b74e6a41fba536025bbe6","bytes":123710,"sha256":"ac0e20b5a0ccef148c5018ac92c6f265e4f21dc6a979c5a46826c5aba985df83"},{"path":"continuation/permute_projected_comparisons_v1/original1bb-artifact-recovery-v1/sources/scalar-execution.json","blob_sha":"4f1467cd39784e37182f1ca88a6755276b14a55b","bytes":11083,"sha256":"fbe258ccd7fd50308a35d973764f8d35f45c7af29218f05599eeb6dab063f837"},{"path":"continuation/permute_projected_comparisons_v1/original1bb-artifact-recovery-v1/sources/permute-execution.json","blob_sha":"2314f6f8a198465ba6cdd19f3c514376cc47c0e4","bytes":10598,"sha256":"999f39358438a9e6e6d51b5eead8a9439808ccb1eed18024d3a2d6fa60d1f739"},{"path":"continuation/permute_projected_comparisons_v1/original1bb-artifact-recovery-v1/sources/permute-case-plan.json","blob_sha":"0331ce37c9771e7ed0e8114c33f13d624578c44e","bytes":59730,"sha256":"d0256297db5d9fa50a2f69850c53c2b50705c8077f0d3adee9fcbbd9731b3991"},{"path":"continuation/permute_projected_comparisons_v1/original1bb-artifact-recovery-v1/sources/training_run.py","blob_sha":"ea05953bcc466207aadb3ef389837cc9ff37ded0","bytes":23402,"sha256":"fbb61d44f82dbc2855dd3e634c8fe14aa0291e94d1e777b3e06e7317f2d2094a"},{"path":"continuation/permute_projected_comparisons_v1/original1bb-artifact-recovery-v1/sources/training_worker.py","blob_sha":"4188e8b397b4cf7cd31879870049c4aa364698d1","bytes":13921,"sha256":"aa5614dbcaadf4fbfcf517adf317ffd27ec9e469a41df36af51ed49f9c544bf1"},{"path":"continuation/permute_projected_comparisons_v1/original1bb-artifact-recovery-v1/sources/training_readback.py","blob_sha":"4e1d61475b5ab985d2840a793b6ba233bd69472f","bytes":47240,"sha256":"177221285ce8f6588d4ad225581c821ba4e4e78c23726fedcddb8f0b5a2c1a81"},{"path":"continuation/permute_projected_comparisons_v1/original1bb-artifact-recovery-v1/sources/pinned_reference_custody.py","blob_sha":"bd8f02a22ebee134580e87781352fe9f00a06598","bytes":52536,"sha256":"fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e"}]
+          sources = []
+          for pin in pins:
+              path = root / pin['path']
+              assert path.resolve(strict=True) == path and not path.is_symlink()
+              before = path.stat()
+              assert stat.S_ISREG(before.st_mode)
+              raw = path.read_bytes()
+              after = path.stat()
+              assert (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) == (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns)
+              actual = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(), blob_sha=hashlib.sha1(b'blob '+str(len(raw)).encode('ascii')+b'\0'+raw).hexdigest())
+              assert all(actual[key] == pin[key] for key in actual)
+              if pin['path'].endswith('.py'):
+                  compile(raw, str(path), 'exec', dont_inherit=True, optimize=0)
+              else:
+                  value = json.loads(raw)
+                  if pin['path'] == "continuation/permute_projected_comparisons_v1/original1bb-artifact-recovery-v1/complete-input.json":
+                      assert value['schema'] == 'heptatorch.original1bb-comparison-artifact-input.v1'
+                      assert value['run_id'] == 51085122900 and value['job_id'] == 157848933023
+                      assert value['artifact']['id'] == 17581397689 and value['artifact']['bytes'] == 16826851287
+                      assert value['artifact']['sha256'] == '7ae5a6740cc817526a4f4acf69351f55020829d87cc723b9aa85bb49d401fb84'
+                      assert value['original_head'] == '1bb9583520c20fac1f0e9158d353b49b8633d93d'
+                      assert value['member_prefix'] == 'hia-training4005-scalar-public/51085122900-1/'
+                      assert len(value['source_snapshots']) == 9
+                      assert all(row['frozen'] in pins for row in value['source_snapshots'].values())
+                      assert value['projection_source'] in pins
+                      assert value['permute']['identity'] == dict(bytes=773372413, sha256='0d175235501ddb3f42f4f4e0b14a076ff95b2de91406320ab389d15ccaf76699')
+              sources.append(dict(path=pin['path'], identity=actual))
+          print(json.dumps(dict(status='FIXED_DIAGNOSTIC_SOURCES_COMPILED_ONLY', sources=sources, native_executed=False), sort_keys=True), flush=True)
+          PY
+      - name: Read one original ZIP and recover exact optimizer cases and permute54 without experiments
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B continuation/permute_projected_comparisons_v1/original1bb-artifact-recovery-v1/read_original_comparisons.py \
+            --input continuation/permute_projected_comparisons_v1/original1bb-artifact-recovery-v1/complete-input.json \
+            --input-sha256 dd83f4789267b529f8c74c9cb742470e42a9880c4038594b818ed12906c9f15e \
+            --archive "$RUNNER_TEMP/original1bb-artifact-17581397689.zip" \
+            --output "$RUNNER_TEMP/original1bb-comparison-recovery"
+      - name: Preserve every selected original file and complete diagnostic failure report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original1bb-comparison-recovery-17581397689-${{ github.run_id }}
+          path: ${{ runner.temp }}/original1bb-comparison-recovery/
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 0
+          include-hidden-files: true
