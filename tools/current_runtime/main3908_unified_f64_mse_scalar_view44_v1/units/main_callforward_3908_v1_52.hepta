@@ -41,6 +41,7 @@ fn f64inplacead_record(v0:mutbuf,v1:u64,v2:u64,v3:u64,v4:u64) -> (u64) effects(r
 fn f64matmul2781_batches(start_s:mutbuf,start_a:u64,start_b:u64) -> (u64) effects(read,write,trap) external()
 fn f64matmul2781_inner(start_s:mutbuf,start_a:u64) -> (u64) effects(read,write,trap) external()
 fn f64matmul2781_tensor(v0:mutbuf,v1:u64,v2:u64) -> (u64) effects(read,write,trap) external()
+fn f64mmad2806_previous_f64ad_node_valid(start_s:mutbuf,start_node:u64) -> (u64) effects(read,write,trap) external()
 fn f64mmad2806_tensor_body(v0:mutbuf,v1:u64,v2:u64) -> (u64) effects(read,write,trap) external()
 fn f64mmad2806_view_previous_record(v0:mutbuf,v1:u64,v2:u64,v3:u64,v4:u64) -> (u64) effects(read,write,trap) external()
 fn f64partial2850_matmul(start_s:mutbuf,start_o:mutbuf,start_at:u64,start_node:u64,start_seed:u64,start_retain:u64) -> (u64) effects(read,write,trap) external()
@@ -2248,7 +2249,7 @@ block kind(kind_s:mutbuf,kind_operation:u64,kind_left:u64,kind_right:u64)
   v35:bool = bool.and(v34,v23)
   v36:bool = bool.and(v35,v28)
   v37:bool = bool.and(v36,v33)
-  branch v37 left_admit(kind_s,kind_operation,kind_left,kind_right) previous(kind_s,kind_operation,kind_left,kind_right)
+  branch v37 left_admit(kind_s,kind_operation,kind_left,kind_right) one_gate(kind_s,kind_operation,kind_left,kind_right,v18,v23,v26,v31)
 block left_admit(left_admit_s:mutbuf,left_admit_operation:u64,left_admit_left:u64,left_admit_right:u64)
   v38:u64 = call(left_admit_s,left_admit_left) {"function":"f64permview_operand_v1"}
   v39:u64 = const() {"value":1}
@@ -2286,6 +2287,65 @@ block record(record_s:mutbuf,record_operation:u64,record_left:u64,record_right:u
   v57:u64 = call(record_s,v56,v54) {"function":"putw"}
   v58:u64 = call(record_s,record_y,record_operation,record_left,record_right) {"function":"f64inplacead_record"}
   ret(v58)
+block one_gate(og_s:mutbuf,og_op:u64,og_left:u64,og_right:u64,og_ld:bool,og_rd:bool,og_lr:u64,og_rr:u64)
+  og_zero:u64 = const() {"value":0}
+  og_one:u64 = const() {"value":1}
+  og_two:u64 = const() {"value":2}
+  og_sub:bool = compare.eq(og_op,og_two)
+  og_l1:bool = compare.eq(og_lr,og_one)
+  og_r1:bool = compare.eq(og_rr,og_one)
+  og_l0:bool = compare.eq(og_lr,og_zero)
+  og_r0:bool = compare.eq(og_rr,og_zero)
+  og_left_only:bool = bool.and(og_l1,og_r0)
+  og_right_only:bool = bool.and(og_l0,og_r1)
+  og_single:bool = bool.or(og_left_only,og_right_only)
+  og_double:bool = bool.and(og_ld,og_rd)
+  og_typed_sub:bool = bool.and(og_sub,og_double)
+  og_select:bool = bool.and(og_typed_sub,og_single)
+  og_tracked:u64 = select(og_l1,og_left,og_right)
+  og_plain:u64 = select(og_l1,og_right,og_left)
+  branch og_select one_tracked(og_s,og_op,og_left,og_right,og_tracked,og_plain) previous(og_s,og_op,og_left,og_right)
+block one_tracked(ot_s:mutbuf,ot_op:u64,ot_left:u64,ot_right:u64,ot_tracked:u64,ot_plain:u64)
+  ot_valid:u64 = call(ot_s,ot_tracked) {"function":"f64permview_operand_v1"}
+  ot_one:u64 = const() {"value":1}
+  ot_ok:bool = compare.eq(ot_valid,ot_one)
+  branch ot_ok one_plain(ot_s,ot_op,ot_left,ot_right,ot_plain) previous(ot_s,ot_op,ot_left,ot_right)
+block one_plain(op_s:mutbuf,op_op:u64,op_left:u64,op_right:u64,op_plain:u64)
+  op_valid:u64 = call(op_s,op_plain) {"function":"f64mmad2806_previous_f64ad_node_valid"}
+  op_one:u64 = const() {"value":1}
+  op_ok:bool = compare.eq(op_valid,op_one)
+  branch op_ok one_plain_fields(op_s,op_op,op_left,op_right,op_plain) previous(op_s,op_op,op_left,op_right)
+block one_plain_fields(of_s:mutbuf,of_op:u64,of_left:u64,of_right:u64,of_plain:u64)
+  of_p:u64 = call(of_s,of_plain) {"function":"dptr"}
+  of_zero:u64 = const() {"value":0}
+  of_off32:u64 = const() {"value":32}
+  of_at32:u64 = int.add.wrap(of_p,of_off32)
+  of_word32:u64 = call(of_s,of_at32) {"function":"getw"}
+  of_or32:u64 = bit.or(of_zero,of_word32)
+  of_off40:u64 = const() {"value":40}
+  of_at40:u64 = int.add.wrap(of_p,of_off40)
+  of_word40:u64 = call(of_s,of_at40) {"function":"getw"}
+  of_or40:u64 = bit.or(of_or32,of_word40)
+  of_off360:u64 = const() {"value":360}
+  of_at360:u64 = int.add.wrap(of_p,of_off360)
+  of_word360:u64 = call(of_s,of_at360) {"function":"getw"}
+  of_or360:u64 = bit.or(of_or40,of_word360)
+  of_off384:u64 = const() {"value":384}
+  of_at384:u64 = int.add.wrap(of_p,of_off384)
+  of_word384:u64 = call(of_s,of_at384) {"function":"getw"}
+  of_or384:u64 = bit.or(of_or360,of_word384)
+  of_off392:u64 = const() {"value":392}
+  of_at392:u64 = int.add.wrap(of_p,of_off392)
+  of_word392:u64 = call(of_s,of_at392) {"function":"getw"}
+  of_or392:u64 = bit.or(of_or384,of_word392)
+  of_fields_zero:bool = compare.eq(of_or392,of_zero)
+  of_count_off:u64 = const() {"value":8}
+  of_count_at:u64 = int.add.wrap(of_p,of_count_off)
+  of_count:u64 = call(of_s,of_count_at) {"function":"getw"}
+  of_cap:u64 = const() {"value":256}
+  of_bounded:bool = compare.le(of_count,of_cap)
+  of_ok:bool = bool.and(of_fields_zero,of_bounded)
+  branch of_ok shape(of_s,of_op,of_left,of_right) previous(of_s,of_op,of_left,of_right)
 block previous(previous_s:mutbuf,previous_operation:u64,previous_left:u64,previous_right:u64)
   v59:u64 = call(previous_s,previous_operation,previous_left,previous_right) {"function":"f64binaryad_previous_binary"}
   ret(v59)
