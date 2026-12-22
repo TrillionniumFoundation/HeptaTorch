@@ -1,0 +1,351 @@
+name: Fixed Torch retained deep Saved reference oracle
+on:
+  push:
+    branches:
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-f64-binary-deep-saved-reference.yml
+      - tests/f64_binary_dag_retained_saved_reference_v1/**
+      - tools/f64_binary_dag_retained_saved_reference_v1/**
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-fixed-torch-deep-saved-reference-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  reference:
+    if: github.repository == 'TrillionniumFoundation/HeptaTorch' && github.ref == 'refs/heads/hia/continuation-20261215'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - name: Check out only the actual new oracle sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/workflows/hia-f64-binary-deep-saved-reference.yml
+            tests/f64_binary_dag_retained_saved_reference_v1/check_source.py
+            tests/f64_binary_dag_retained_saved_reference_v1/common.py
+            tests/f64_binary_dag_retained_saved_reference_v1/observer.py
+            tests/f64_binary_dag_retained_saved_reference_v1/reference_worker.py
+            tests/f64_binary_dag_retained_saved_reference_v1/run.py
+            tools/f64_binary_dag_retained_saved_reference_v1/contract.json
+      - name: Check out the complete fixed reference preparation and custody sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 0597247e0f8b606d5de68a4c2769cb1db875c846
+          path: .fixed-torch-basis
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            compatibility/pytorch-official-wheel-members.json
+            compatibility/pytorch-oracle-lock.json
+            compatibility/pytorch-reference-requirements.txt
+            compatibility/upstream-lock.json
+            tests/current_runtime_process.py
+            tests/layout_extensions_v1/oracle.py
+            tests/main3908_cumsum_autograd_f32_v1/forward224/common.py
+            tests/main3908_cumsum_autograd_f32_v1/public/private_reference.py
+            tests/main3908_exp_public48_v1/common.py
+            tests/pinned_reference_custody.py
+            tests/private_reference_single_link_v1/source_controls.py
+            tests/pytorch_oracle.py
+            tests/rankn_expand_v1/reference.py
+            tests/rankn_float_copysign_v1/reference_environment.py
+            tools/archive_evidence.py
+            tools/private_reference_single_link_v1/prepare.py
+            tools/strict_private_reference_v1/dependencies.py
+            tools/strict_private_reference_v1/prepare.py
+            tools/strict_private_reference_v1/private-site-packages.pth
+      - name: Bind every complete source and exercise the real pure loaders
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C .fixed-torch-basis rev-parse HEAD)" = "0597247e0f8b606d5de68a4c2769cb1db875c846"
+          scope="$RUNNER_TEMP/hia-binary-deep-saved-reference-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test ! -e "$scope"
+          mkdir -p "$scope" .fixed-torch-basis/build
+          echo "ORACLE_SCOPE=$scope" >> "$GITHUB_ENV"
+          sha256sum --check <<'PINS'
+          0e5377c5bd2767e35bfbcb81346dbc522ad9864e0d2d68b6a3705e0befd042f0  .fixed-torch-basis/compatibility/pytorch-official-wheel-members.json
+          ca2e54ce65083bbe0ab3d47b6878971271765ab35a9dd70725fa345fceed3944  .fixed-torch-basis/compatibility/pytorch-oracle-lock.json
+          cd49cdce73d64b096d08b346f171d13c29fd1c40b40e3845383b05c9ac4a0b89  .fixed-torch-basis/compatibility/pytorch-reference-requirements.txt
+          d204c5a8268a0d0f0a1dd162b5e0ab184beee83310bcad643b084deb691f3f49  .fixed-torch-basis/compatibility/upstream-lock.json
+          36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523  .fixed-torch-basis/tests/current_runtime_process.py
+          d6bc53798ee258018e752466a9567ae44aa804bcd38b1e0e5cec805c6a02c566  .fixed-torch-basis/tests/layout_extensions_v1/oracle.py
+          369c4d1b6572d980123e26a0ce728c8de08d1b523f7aaddf93a3feda6791fc7d  .fixed-torch-basis/tests/main3908_cumsum_autograd_f32_v1/forward224/common.py
+          de03220a969f9799c41465351dc82be5ef52253813f64266a8546a6b876d2f62  .fixed-torch-basis/tests/main3908_cumsum_autograd_f32_v1/public/private_reference.py
+          b47734b600809793c12d5ce3ad1c6b8ba8192d870572d37a32eff812f0bf5cec  .fixed-torch-basis/tests/main3908_exp_public48_v1/common.py
+          fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e  .fixed-torch-basis/tests/pinned_reference_custody.py
+          d9d4c17f6f321f266cc1110bc65b1b21d62af06d7f5eaf9c56c3703ba6b9fde9  .fixed-torch-basis/tests/private_reference_single_link_v1/source_controls.py
+          ef8fe89aa7dbff4ee03f9d5762d2736a3648d9e48e97ad5df7bec615676f04ae  .fixed-torch-basis/tests/pytorch_oracle.py
+          37946d1ecd281a439c4e7cba8a5ad14beb0af687fb708b9416851ca28417dccd  .fixed-torch-basis/tests/rankn_expand_v1/reference.py
+          04e5f8c06065128f8900708a37ad68c7b027632e937e6ed9b3a1b83541c9d5c1  .fixed-torch-basis/tests/rankn_float_copysign_v1/reference_environment.py
+          5c2228a96c9e8fb57cd5b73d983ef0b5b1c36da26293d165deac0049b8e5b796  .fixed-torch-basis/tools/archive_evidence.py
+          a745b82fbf4fae23689c160fbfe035b7f12c178932303fc9fcfb6961c4ae5599  .fixed-torch-basis/tools/private_reference_single_link_v1/prepare.py
+          e30f36a815b25bf96c54fee4b5cde19fc9151aa129c2b2c47388433471ba1e6c  .fixed-torch-basis/tools/strict_private_reference_v1/dependencies.py
+          e70dc60dd3d210965db2f912f9a9fe653a844bc41ac28ab629acf94b354a292d  .fixed-torch-basis/tools/strict_private_reference_v1/prepare.py
+          586e739fb2f30a054df7954e630ead1d21d902186fcabb58dfd02eb309dc0f5d  .fixed-torch-basis/tools/strict_private_reference_v1/private-site-packages.pth
+          1dbf893e55cda38e4833cba9a01eba5b7c31c2968ebe3c649eb0f94df646411c  tests/f64_binary_dag_retained_saved_reference_v1/check_source.py
+          fba34cc25b3dc0e7250419d68ae2d0501cd89f6f4a74eba5c803f7c731698bee  tests/f64_binary_dag_retained_saved_reference_v1/common.py
+          2b1706629fb1bc11b055c94fea42ded307c3f72c82c966dc7e40bb09711ad639  tests/f64_binary_dag_retained_saved_reference_v1/observer.py
+          3605d9ae72b685e033b2d2a5207b6227f4d4144b2910ec702a8b4ad4a1073c77  tests/f64_binary_dag_retained_saved_reference_v1/reference_worker.py
+          7fc58fd47bb9de0c367871b77cc07d6b39a2c747df055a573ab71af31a4e6ff7  tests/f64_binary_dag_retained_saved_reference_v1/run.py
+          8630e636a30e1f816228ccb70eec9b09096b5ee1785e8798a820103188a18284  tools/f64_binary_dag_retained_saved_reference_v1/contract.json
+          PINS
+          python3.12 -I -S -B tests/f64_binary_dag_retained_saved_reference_v1/check_source.py \
+            --contract-sha256 8630e636a30e1f816228ccb70eec9b09096b5ee1785e8798a820103188a18284 --output "$scope/SOURCE"
+      - name: Prepare and verify the original complete private reference environment
+        working-directory: .fixed-torch-basis
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e "$ORACLE_SCOPE/preparation"
+          evidence_root="$ORACLE_SCOPE/preparation/evidence"
+          mkdir -p "$evidence_root"
+          python3.12 -m venv --copies "$ORACLE_SCOPE/preparation/reference"
+          oracle_python="$ORACLE_SCOPE/preparation/reference/bin/python"
+          oracle_url="$(python3.12 -I -S -B -c 'import json; w=json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]; print(w["url"]+"#sha256="+w["sha256"])')"
+          oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+          "$oracle_python" -I -B -m pip download --disable-pip-version-check --no-cache-dir \
+            --no-deps --require-hashes --dest "$ORACLE_SCOPE/preparation/wheels" "$oracle_url"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --dry-run --ignore-installed --only-binary=:all: \
+            --report "$evidence_root/complete-reference-resolution.json" \
+            "$oracle_url" -r compatibility/pytorch-reference-requirements.txt
+          python3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan \
+            --resolution "$evidence_root/complete-reference-resolution.json" \
+            --requirements "$evidence_root/complete-reference-dependencies.lock" \
+            --output "$evidence_root/complete-reference-dependencies.json"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --no-deps --require-hashes --force-reinstall \
+            --report "$evidence_root/pytorch-install.json" \
+            -r "$evidence_root/complete-reference-dependencies.lock" "$oracle_url"
+          "$oracle_python" -I -B -m pip check
+          "$oracle_python" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+            --plan "$evidence_root/complete-reference-dependencies.json" \
+            --prefix "$ORACLE_SCOPE/preparation/reference" \
+            --output "$evidence_root/reference-import-before.json"
+          "$oracle_python" -I -B tests/layout_extensions_v1/oracle.py \
+            --wheel "$ORACLE_SCOPE/preparation/wheels/$oracle_filename" \
+            --install-report "$evidence_root/pytorch-install.json" \
+            --output "$evidence_root/oracle-before.json"
+          
+          root="$ORACLE_SCOPE/preparation"
+          python3.12 -I -S -B tools/strict_private_reference_v1/prepare.py \
+            --installed-prefix "$root/reference" --wheel "$root/wheels/$oracle_filename" \
+            --output "$root/private-reference" --manifest "$evidence_root/private-copy-manifest.json" \
+            --report "$evidence_root/private-preparation.json"
+          "$root/private-reference/bin/python3.12" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+            --plan "$evidence_root/complete-reference-dependencies.json" --prefix "$root/private-reference" \
+            --output "$evidence_root/private-dependencies-before.json"
+          "$root/private-reference/bin/python3.12" -I -B tests/rankn_float_copysign_v1/reference_environment.py \
+            --prefix "$root/private-reference" --wheel "$root/private-reference/pytorch-reference-wheel.whl" \
+            --copied-manifest "$evidence_root/private-copy-manifest.json" \
+            --output "$evidence_root/private-environment-before.json"
+      - name: Prepare exact original wheel entities and same-execution installation report roles
+        working-directory: .fixed-torch-basis
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'PINS'
+          fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e  tests/pinned_reference_custody.py
+          ef8fe89aa7dbff4ee03f9d5762d2736a3648d9e48e97ad5df7bec615676f04ae  tests/pytorch_oracle.py
+          a745b82fbf4fae23689c160fbfe035b7f12c178932303fc9fcfb6961c4ae5599  tools/private_reference_single_link_v1/prepare.py
+          d9d4c17f6f321f266cc1110bc65b1b21d62af06d7f5eaf9c56c3703ba6b9fde9  tests/private_reference_single_link_v1/source_controls.py
+          PINS
+          test ! -e build/pytorch-reference-wheel.whl
+          test ! -e build/pytorch-reference-installed
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, pathlib, traceback
+          root = pathlib.Path.cwd()
+          source = pathlib.Path(os.environ["ORACLE_SCOPE"])/"preparation/evidence/pytorch-install.json"
+          output = pathlib.Path(os.environ["ORACLE_SCOPE"])/"reference-original-role-copies.json"
+          def stable(info):
+              return tuple(getattr(info,key) for key in ("st_dev","st_ino","st_mode","st_size","st_mtime_ns","st_ctime_ns","st_nlink"))
+          report = dict(schema="heptatorch.unified4005.original-reference-role-copies.v1",status="ENTERED_ONCE",
+              source=str(source),copies=[],actual_native=False,actual_Torch=False)
+          try:
+              before = source.stat()
+              raw = source.read_bytes()
+              assert stable(source.stat()) == stable(before) and len(raw) == before.st_size and not source.is_symlink()
+              installation = json.loads(raw)
+              for name in ("torch","numpy"):
+                  rows = [r for r in installation["install"] if r.get("metadata",{}).get("name","").lower() == name]
+                  assert len(rows) == 1 and rows[0]["requested"] is True
+              digest = dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+              report["complete_original_identity"] = digest
+              for name in ("pytorch-install.json","pytorch-reference-support-install.json"):
+                  destination = root/"build"/name
+                  assert not destination.exists() and not destination.is_symlink()
+                  with destination.open("xb") as stream:
+                      stream.write(raw)
+                      stream.flush()
+                      os.fsync(stream.fileno())
+                  assert destination.read_bytes() == raw
+                  report["copies"].append(dict(path=str(destination),identity=digest,whole_original_bytes_unchanged=True))
+              assert stable(source.stat()) == stable(before) and source.read_bytes() == raw
+              report["status"] = "PASS_ORIGINAL_SAME_EXECUTION_PIP_BYTES_IN_BOTH_DECLARED_ROLES"
+          except BaseException:
+              report["status"] = "FAIL"
+              report["complete_failure"] = traceback.format_exc()
+              raise
+          finally:
+              output.write_text(json.dumps(report,sort_keys=True,indent=2,allow_nan=False)+"\n",encoding="utf-8")
+          PY
+          python3.12 -I -S -B tests/private_reference_single_link_v1/source_controls.py \
+            --output "$ORACLE_SCOPE/private-wheel-source-controls.json"
+          "$ORACLE_SCOPE/preparation/private-reference/bin/python3.12" -I -B \
+            tools/private_reference_single_link_v1/prepare.py \
+            --repository "$GITHUB_WORKSPACE/.fixed-torch-basis" \
+            --prefix "$ORACLE_SCOPE/preparation/private-reference" \
+            --wheel "$ORACLE_SCOPE/preparation/private-reference/pytorch-reference-wheel.whl" \
+            --copied-manifest "$ORACLE_SCOPE/preparation/evidence/private-copy-manifest.json" \
+            --output "$ORACLE_SCOPE/private-wheel-preparation" \
+            2>&1 | tee "$ORACLE_SCOPE/original-installed-snapshot.console"
+      - name: Execute the four real fixed Torch observations under original custody
+        id: oracle
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tests/f64_binary_dag_retained_saved_reference_v1/run.py \
+            --contract-sha256 8630e636a30e1f816228ccb70eec9b09096b5ee1785e8798a820103188a18284 \
+            --reference-python "$ORACLE_SCOPE/preparation/private-reference/bin/python3.12" \
+            --copied-manifest "$ORACLE_SCOPE/preparation/evidence/private-copy-manifest.json" \
+            --output "$ORACLE_SCOPE/actual" 2>&1 | tee "$ORACLE_SCOPE/oracle-driver.console"
+      - name: Archive the complete private inputs and outputs with original PAX custody
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, importlib.util, json, os, stat, tarfile, traceback
+          from decimal import Decimal
+          from pathlib import Path, PurePosixPath
+          workspace = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          runner = Path(os.environ["RUNNER_TEMP"]).resolve()
+          root = runner/("hia-binary-deep-saved-reference-"+os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"])
+          root.mkdir(parents=True, exist_ok=True)
+          helper_path = workspace/".fixed-torch-basis/tools/archive_evidence.py"
+          helper_raw = helper_path.read_bytes()
+          assert hashlib.sha256(helper_raw).hexdigest() == "5c2228a96c9e8fb57cd5b73d983ef0b5b1c36da26293d165deac0049b8e5b796"
+          spec = importlib.util.spec_from_file_location("original_complete_evidence_archive",helper_path)
+          helper = importlib.util.module_from_spec(spec)
+          exec(compile(helper_raw,str(helper_path),"exec",dont_inherit=True,optimize=0),helper.__dict__)
+          roots = {"runner-temp":runner,"workspace":workspace}
+          config_path = workspace/"tools/f64_binary_dag_retained_saved_reference_v1/contract.json"
+          config_raw = config_path.read_bytes()
+          assert len(config_raw) == 8366 and hashlib.sha256(config_raw).hexdigest() == "8630e636a30e1f816228ccb70eec9b09096b5ee1785e8798a820103188a18284"
+          config = json.loads(config_raw)
+          assert config["schema"] == "heptatorch.f64-binary-deep-saved.fixed-reference-contract.v1"
+          assert len(config["basis_files"]) == 19 and len(config["production_files"]) == 5
+          requested = [
+              "runner-temp/"+root.relative_to(runner).as_posix(),
+              "workspace/.fixed-torch-basis/build",
+              "workspace/tools/f64_binary_dag_retained_saved_reference_v1/contract.json",
+              "workspace/.github/workflows/hia-f64-binary-deep-saved-reference.yml"]
+          for field,prefix in (("basis_files","workspace/.fixed-torch-basis/"),("production_files","workspace/")):
+              for pin in config[field]:
+                  relative = PurePosixPath(pin["path"])
+                  assert not relative.is_absolute() and str(relative) == pin["path"]
+                  assert all(part not in ("",".","..") for part in relative.parts)
+                  requested.append(prefix+pin["path"])
+          assert len(requested) == len(set(requested))
+          for index, name in enumerate(requested):
+              path = PurePosixPath(name)
+              assert all(path not in PurePosixPath(other).parents and
+                         PurePosixPath(other) not in path.parents
+                         for other in requested[:index]), (name,requested[:index])
+          present, missing = [], []
+          for name in requested:
+              label, relative = name.split("/",1)
+              (present if os.path.lexists(roots[label]/relative) else missing).append(name)
+          includes = present
+          custody = dict(schema="heptatorch.deep-saved-reference.archive-custody.v1",
+              requested_complete_paths=requested,present_complete_paths=present,
+              absent_paths_preserved=missing,qualification="transport-only",
+              failed_computation_reclassified=False,complete_source_input_scope="all19 fixed reference basis files and all5 new oracle sources; no native qualification",
+              fixed_reference_sources_preserved=True)
+          (root/"archive-source-custody.json").write_text(json.dumps(custody,
+              sort_keys=True,indent=2,allow_nan=False)+"\n",encoding="utf-8")
+          target = runner/("hia-binary-deep-saved-reference-archive-"+os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"])
+          manifest = helper.pack(target,roots,includes)
+          assert not manifest["missing_inputs"], manifest["missing_inputs"]
+          sequence = manifest["members"]
+          seen, payload_bytes = {}, 0
+          with tarfile.open(target / "native-evidence.tar","r:") as archive:
+              for index, member in enumerate(archive):
+                  assert index < len(sequence)
+                  row = sequence[index]
+                  assert row["path"] == member.name
+                  assert row["mode"] == format(member.mode,"04o")
+                  assert row["uid"] == member.uid and row["gid"] == member.gid
+                  assert row["mtime_ns"] == int(Decimal(member.pax_headers["mtime"])*Decimal(1000000000))
+                  if member.isreg():
+                      assert row["kind"] == "file" and member.size == row["size"]
+                      state, size = hashlib.sha256(), 0
+                      with archive.extractfile(member) as stream:
+                          for block in iter(lambda: stream.read(1<<20),b""):
+                              state.update(block)
+                              size += len(block)
+                      assert size == row["size"] and state.hexdigest() == row["sha256"]
+                      root_label, relative = member.name.split("/",1)
+                      original = roots[root_label] / relative
+                      assert stat.S_IMODE(original.lstat().st_mode) == member.mode
+                      assert helper.sha256_file(original) == state.hexdigest()
+                      payload_bytes += size
+                  elif member.isdir():
+                      assert row["kind"] == "directory" and member.size == 0
+                  elif member.issym():
+                      assert row["kind"] == "symlink" and row["target"] == member.linkname
+                      assert row["target_sha256"] == hashlib.sha256(os.fsencode(member.linkname)).hexdigest()
+                  elif member.islnk():
+                      assert row["kind"] == "file" and row["hardlink_to"] == member.linkname
+                      assert member.linkname in seen
+                      assert all(row[key] == seen[member.linkname][key] for key in ("size","sha256"))
+                  else:
+                      raise AssertionError("unsupported archived member")
+                  seen[member.name] = row
+          assert len(seen) == len(sequence)
+          assert helper.sha256_file(target / "native-evidence.tar") == manifest["archive"]["sha256"]
+          print(json.dumps(dict(status="PASS_COMPLETE_MODE_PRESERVING_ARCHIVE_READBACK",
+              qualification="transport-only", members=len(seen), full_payload_bytes=payload_bytes,
+              archive_sha256=manifest["archive"]["sha256"]),sort_keys=True))
+          PY
+
+      - name: Preserve every complete oracle record including failed execution
+        id: archive
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fixed-torch-deep-saved-reference-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-binary-deep-saved-reference-archive-${{ github.run_id }}-${{ github.run_attempt }}/
+            ${{ runner.temp }}/hia-binary-deep-saved-reference-${{ github.run_id }}-${{ github.run_attempt }}/SOURCE/
+            ${{ runner.temp }}/hia-binary-deep-saved-reference-${{ github.run_id }}-${{ github.run_attempt }}/actual/report.json
+            ${{ runner.temp }}/hia-binary-deep-saved-reference-${{ github.run_id }}-${{ github.run_attempt }}/oracle-driver.console
+            ${{ runner.temp }}/hia-binary-deep-saved-reference-${{ github.run_id }}-${{ github.run_attempt }}/archive-source-custody.json
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          include-hidden-files: true
+      - name: Require the complete evidence artifact without changing the oracle outcome
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${{ steps.archive.outputs.artifact-id }}"
+          test -n "${{ steps.archive.outputs.artifact-digest }}"
