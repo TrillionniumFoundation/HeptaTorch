@@ -1,0 +1,239 @@
+name: Public argmin and argmax46 independent SOURCE controls
+on:
+  push:
+    branches:
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-public-tensor-arg-reduce-source.yml
+      - continuation/public_tensor_arg_reduce_v1/frontend-v1/candidate-tensors.py
+      - continuation/public_tensor_arg_reduce_v1/frontend-v1/check_source.py
+      - continuation/public_tensor_arg_reduce_v1/frontend-v1/complete-frontend-component.json
+      - continuation/public_tensor_arg_reduce_v1/source-qualification-v1/complete-inputs.json
+      - tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/tensors.py
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: hia-public-arg-reduce-source-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source:
+    if: github.repository == 'TrillionniumFoundation/HeptaTorch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the four exact Arg46 SOURCE inputs
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/hia-public-tensor-arg-reduce-source.yml
+            /continuation/public_tensor_arg_reduce_v1/frontend-v1/candidate-tensors.py
+            /continuation/public_tensor_arg_reduce_v1/frontend-v1/check_source.py
+            /continuation/public_tensor_arg_reduce_v1/frontend-v1/complete-frontend-component.json
+            /continuation/public_tensor_arg_reduce_v1/source-qualification-v1/complete-inputs.json
+            /tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/tensors.py
+      - name: Select CPython 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+          check-latest: false
+      - name: Verify every complete fixed input and compile all three Python sources
+        id: inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ARG_SOURCE_SCOPE="$RUNNER_TEMP/public-arg-reduce-source-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf 'ARG_SOURCE_SCOPE=%s\n' "$ARG_SOURCE_SCOPE" >> "$GITHUB_ENV"
+          mkdir "$ARG_SOURCE_SCOPE"
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, pathlib, stat, sys, traceback
+          root=pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          scope=pathlib.Path(os.environ["ARG_SOURCE_SCOPE"])
+          pins=json.loads("[{\"path\":\"continuation/public_tensor_arg_reduce_v1/source-qualification-v1/complete-inputs.json\",\"blob_sha\":\"96a05dfda9feec8b3f15669e3f69b7ab5323f529\",\"bytes\":2728,\"sha256\":\"3d904cd2e0ced759e7733772c6ad69573e52f0a9221969ff0a22538f0744505d\"},{\"path\":\"tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/tensors.py\",\"blob_sha\":\"62d744f943d07914be10c18de2b037db9da32a20\",\"bytes\":123475,\"sha256\":\"40eb8aa86ff98d33844865965eb48d8f29743fb7724080ea9e1c70c6835cd6b2\"},{\"path\":\"continuation/public_tensor_arg_reduce_v1/frontend-v1/candidate-tensors.py\",\"blob_sha\":\"4f18439cdfa73fe66c515f8bbc8f40e2faab2519\",\"bytes\":127680,\"sha256\":\"d0351f1e25045252fe02f263d7527bcd7e18b50456adf83c171983fe0aedbd31\"},{\"path\":\"continuation/public_tensor_arg_reduce_v1/frontend-v1/complete-frontend-component.json\",\"blob_sha\":\"7ee13998981e546355eec0736b3f907d61855e25\",\"bytes\":7139,\"sha256\":\"828f624d7e77a6fedef7f9ae3238ded05831e3608af0e93e5174c19052ef0487\"},{\"path\":\"continuation/public_tensor_arg_reduce_v1/frontend-v1/check_source.py\",\"blob_sha\":\"195712ed27fbdcf03595158dbf5d0aee5064fe94\",\"bytes\":26197,\"sha256\":\"940ce459f07890a06292ef674a4572ddd26227828f5638ef857bb6ba75acf0eb\"}]")
+          report=dict(schema="heptatorch.public-arg-reduce.SOURCE-preflight.v1",
+              status="FAIL",actual_CPython=True,actual_HIA_compiler=False,
+              actual_native=False,actual_Torch=False,inputs=[],compiled_python=[])
+          def identity(raw):
+              return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),
+                  blob_sha=hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest())
+          complete={}
+          try:
+              assert sys.version_info[:2]==(3,12)
+              assert len(pins)==5 and len({pin["path"] for pin in pins})==5
+              for pin in pins:
+                  path=root/pin["path"]
+                  before=path.lstat()
+                  assert path.resolve(strict=True)==path and stat.S_ISREG(before.st_mode) and before.st_nlink==1
+                  fields=("st_dev","st_ino","st_mode","st_nlink","st_size","st_mtime_ns","st_ctime_ns")
+                  with path.open("rb") as stream:
+                      opened=os.fstat(stream.fileno())
+                      raw=stream.read()
+                      closed=os.fstat(stream.fileno())
+                  after=path.lstat()
+                  assert all(tuple(getattr(s,k) for k in fields)==tuple(getattr(before,k) for k in fields) for s in (opened,closed,after))
+                  assert identity(raw)=={k:pin[k] for k in ("bytes","sha256","blob_sha")}
+                  complete[pin["path"]]=raw
+                  report["inputs"].append(pin)
+                  if pin["path"].endswith(".py"):
+                      compile(raw,str(path),"exec",dont_inherit=True,optimize=0)
+                      report["compiled_python"].append(pin)
+              declaration=json.loads(complete[pins[0]["path"]].decode("utf-8"))
+              assert declaration["schema"]=="heptatorch.public-arg-reduce.independent-source-inputs.v1"
+              assert declaration["status"]=="PENDING_ACTUAL_CPYTHON_SOURCE_CONTROLS"
+              assert declaration["files"]==pins[1:] and len(report["compiled_python"])==3
+              assert declaration["expected_arg_controls"]==46
+              assert declaration["original_checker_program_unchanged"] is True
+              assert declaration["explicit_nonnumeric_call_recorder"] is True and declaration["source_only"] is True
+              report["status"]="PASS_COMPLETE_SOURCE_INPUTS"
+              report["input_declaration"]=pins[0]
+          except BaseException:
+              report["complete_error"]=traceback.format_exc()
+              raise
+          finally:
+              (scope/"complete-input-readback.json").write_text(json.dumps(report,sort_keys=True,indent=2,allow_nan=False)+"\n",encoding="utf-8")
+              print(json.dumps(report,sort_keys=True,allow_nan=False),flush=True)
+          PY
+      - name: Execute all46 unchanged actual Arg SOURCE controls
+        id: arg_controls
+        if: always() && steps.inputs.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          control_exit=0
+          python3.12 -I -S -B continuation/public_tensor_arg_reduce_v1/frontend-v1/check_source.py \
+            --base "$GITHUB_WORKSPACE/tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/tensors.py" \
+            --candidate "$GITHUB_WORKSPACE/continuation/public_tensor_arg_reduce_v1/frontend-v1/candidate-tensors.py" \
+            --component "$GITHUB_WORKSPACE/continuation/public_tensor_arg_reduce_v1/frontend-v1/complete-frontend-component.json" \
+            --output "$ARG_SOURCE_SCOPE/arg46" \
+            > "$ARG_SOURCE_SCOPE/arg46.stdout" 2> "$ARG_SOURCE_SCOPE/arg46.stderr" || control_exit=$?
+          printf '%s\n' "$control_exit" > "$ARG_SOURCE_SCOPE/arg46.exit"
+          exit "$control_exit"
+      - name: Retain the complete original report and all process bytes before validating outcomes
+        if: always() && steps.inputs.outcome != 'skipped'
+        env:
+          SOURCE_INPUTS_OUTCOME: ${{ steps.inputs.outcome }}
+          SOURCE_ARG_OUTCOME: ${{ steps.arg_controls.outcome }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import base64, hashlib, json, os, pathlib, stat, traceback
+          scope=pathlib.Path(os.environ["ARG_SOURCE_SCOPE"]).resolve()
+          marker="HEPTATORCH_ARG_REDUCE_SOURCE_V1 "
+          def identity(raw):
+              return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),
+                  blob_sha=hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest())
+          def whole(path):
+              before=path.lstat()
+              assert path.resolve(strict=True)==path and stat.S_ISREG(before.st_mode) and before.st_nlink==1
+              with path.open("rb") as stream:
+                  opened=os.fstat(stream.fileno())
+                  raw=stream.read()
+                  closed=os.fstat(stream.fileno())
+              after=path.lstat()
+              fields=("st_dev","st_ino","st_mode","st_nlink","st_size","st_mtime_ns","st_ctime_ns")
+              assert all(tuple(getattr(s,k) for k in fields)==tuple(getattr(before,k) for k in fields) for s in (opened,closed,after))
+              assert len(raw)==before.st_size
+              return raw
+          def emit(path):
+              raw=whole(path); fact=identity(raw); size=12288; count=(len(raw)+size-1)//size
+              name=path.relative_to(scope).as_posix()
+              print(marker+json.dumps(dict(kind="begin",path=name,complete_identity=fact,part_count=count,part_bytes_bound=size),sort_keys=True),flush=True)
+              for ordinal in range(count):
+                  offset=ordinal*size; part=raw[offset:offset+size]
+                  print(marker+json.dumps(dict(kind="part",path=name,ordinal=ordinal,offset_bytes=offset,base64=base64.b64encode(part).decode("ascii"),**identity(part)),sort_keys=True),flush=True)
+              print(marker+json.dumps(dict(kind="end",path=name,complete_identity=fact,part_count=count,complete_bytes=len(raw)),sort_keys=True),flush=True)
+              assert whole(path)==raw
+              return raw,fact
+          readback=dict(schema="heptatorch.public-arg-reduce.SOURCE46-actual-readback.v1",
+              status="FAIL",actual_CPython=True,actual_HIA_compiler=False,
+              actual_native=False,actual_Torch=False,
+              original_checker_program_unchanged=True,complete_primary=None,
+              actual_workflow_step_outcomes={key:os.environ[key] for key in
+                  ("SOURCE_INPUTS_OUTCOME","SOURCE_ARG_OUTCOME")},
+              files=[],missing_or_unreadable_files=[],complete_original_reports={},
+              complete_original_exit_codes={},complete_validation_failures=[])
+          retained={}
+          names=("complete-input-readback.json",
+                 "arg46.stdout","arg46.stderr","arg46.exit","arg46/source-report.json")
+          for name in names:
+              try:
+                  raw,fact=emit(scope/name)
+                  retained[name]=raw
+                  readback["files"].append(dict(path=name,**fact))
+              except BaseException:
+                  readback["missing_or_unreadable_files"].append(dict(path=name,complete_error=traceback.format_exc()))
+          try:
+              preflight=json.loads(retained["complete-input-readback.json"].decode("utf-8"))
+              assert preflight["schema"]=="heptatorch.public-arg-reduce.SOURCE-preflight.v1"
+              assert preflight["status"]=="PASS_COMPLETE_SOURCE_INPUTS"
+              assert len(preflight["inputs"])==5 and len(preflight["compiled_python"])==3
+              assert preflight["actual_CPython"] is True
+              assert preflight["actual_native"] is False and preflight["actual_Torch"] is False
+              assert preflight["actual_HIA_compiler"] is False and "complete_error" not in preflight
+          except BaseException:
+              readback["complete_validation_failures"].append(dict(role="inputs",complete_error=traceback.format_exc()))
+          for role,count,schema in (
+              ("arg46",46,"heptatorch.public.arg-reduce.source-controls.v1"),):
+              try:
+                  report=json.loads(retained[role+"/source-report.json"].decode("utf-8"))
+                  readback["complete_original_reports"][role]=report
+                  code=int(retained[role+".exit"].decode("ascii").strip())
+                  readback["complete_original_exit_codes"][role]=code
+                  assert code==0
+                  assert report["schema"]==schema and report["status"]=="PASS_SOURCE_CONTROLS"
+                  assert len(report["checks"])==count and len({row["name"] for row in report["checks"]})==count
+                  assert all(row["status"]=="PASS" for row in report["checks"])
+                  assert report["CPython_source_compiled"] is True
+                  assert report["call_recorder_is_explicit_fixture"] is True
+                  assert report["numerical_tensor_math_performed"] is False
+                  assert report["native_executed"] is False
+                  assert report["HIA_compiler_executed"] is False
+                  assert report["Torch_executed"] is False and "failure" not in report
+                  assert report["actual_selected_source_methods_executed"] is True
+                  assert report["original_runtime_helpers_preserved_verbatim"] is True
+                  assert retained[role+".stderr"]==b""
+              except BaseException:
+                  readback["complete_validation_failures"].append(dict(role=role,complete_error=traceback.format_exc()))
+          try:
+              assert all(value=="success" for value in readback["actual_workflow_step_outcomes"].values())
+              assert not readback["missing_or_unreadable_files"]
+              assert not readback["complete_validation_failures"]
+              readback.update(status="PASS46_ACTUAL_CPYTHON_SOURCE_CONTROLS_ONLY",
+                  arg_controls=46,
+                  original_reports_modified=False,numerical_tensor_math_performed=False,
+                  candidate_installation_admitted=False,full_PyTorch_qualification=False)
+          except BaseException:
+              readback["complete_primary"]=traceback.format_exc()
+              raise
+          finally:
+              path=scope/"complete-actual-readback.json"
+              path.write_text(json.dumps(readback,sort_keys=True,indent=2,allow_nan=False)+"\n",encoding="utf-8")
+              emit(path)
+              print(json.dumps(dict(status=readback["status"],files=len(readback["files"]),
+                  complete_validation_failures=len(readback["complete_validation_failures"]),
+                  missing_or_unreadable_files=len(readback["missing_or_unreadable_files"]),
+                  actual_native=False,actual_Torch=False),sort_keys=True),flush=True)
+          PY
+      - name: Preserve the original report, exact source inputs and complete process streams
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-arg-reduce-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/public-arg-reduce-source-${{ github.run_id }}-${{ github.run_attempt }}/
+            continuation/public_tensor_arg_reduce_v1/source-qualification-v1/
+            tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/tensors.py
+            continuation/public_tensor_arg_reduce_v1/frontend-v1/candidate-tensors.py
+            continuation/public_tensor_arg_reduce_v1/frontend-v1/complete-frontend-component.json
+            continuation/public_tensor_arg_reduce_v1/frontend-v1/check_source.py
+            .github/workflows/hia-public-tensor-arg-reduce-source.yml
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 6
+          include-hidden-files: true
