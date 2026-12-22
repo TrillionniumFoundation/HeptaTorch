@@ -1,0 +1,36 @@
+fn shape_previous_partial_apply_node(v0:mutbuf,v1:u64) -> (u64) effects(read,write,trap) entry(b0)
+block b0(v0:mutbuf,v1:u64)
+  v2:u64 = call(v0,v1) {"function":"dptr"}
+  v3:u64 = const() {"value":40}
+  v4:u64 = int.add.wrap(v2,v3)
+  v5:u64 = call(v0,v4) {"function":"getw"}
+  v6:u64 = const() {"value":44}
+  v7:bool = compare.eq(v5,v6)
+  branch v7 b1(v0,v1) selection(v0,v1,v5)
+block selection(ss:mutbuf,sn:u64,sk:u64)
+  select_tag:u64 = const() {"value":60131}
+  narrow_tag:u64 = const() {"value":60132}
+  select_view:bool = compare.eq(sk,select_tag)
+  narrow_view:bool = compare.eq(sk,narrow_tag)
+  individual_selection:bool = bool.or(select_view,narrow_view)
+  partition_tag:u64 = const() {"value":60135}
+  partition_view:bool = compare.eq(sk,partition_tag)
+  selection_view:bool = bool.or(individual_selection,partition_view)
+  branch selection_view selected(ss,sn) expand_test(ss,sn,sk)
+block expand_test(es:mutbuf,en:u64,ek:u64)
+  expand_tag:u64 = const() {"value":60133}
+  expand_view:bool = compare.eq(ek,expand_tag)
+  branch expand_view expanded(es,en) b2(es,en)
+block expanded(xs:mutbuf,xn:u64)
+  expand_result:u64 = call(xs,xn) {"function":"expand_view_backward_v1"}
+  ret(expand_result)
+block selected(bs:mutbuf,bn:u64)
+  result:u64 = call(bs,bn) {"function":"selection_view_backward_v1"}
+  ret(result)
+block b1(v8:mutbuf,v9:u64)
+  v12:u64 = call(v8,v9) {"function":"to_as_strided_backward"}
+  ret(v12)
+block b2(v10:mutbuf,v11:u64)
+  v13:u64 = call(v10,v11) {"function":"view_previous_partial_apply_node"}
+  ret(v13)
+end

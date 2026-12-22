@@ -1,0 +1,139 @@
+fn f64scalarview_holds_v1(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  p:u64 = call(s,node) {"function":"dptr"}
+  off:u64 = const() {"value":600}
+  at:u64 = int.add.wrap(p,off)
+  held:u64 = call(s,at) {"function":"f64selection_state_word_v1"}
+  jump retained_start(s,node,p,held)
+block retained_start(rt_s:mutbuf,rt_node:u64,rt_p:u64,rt_held:u64)
+  rt_zero:u64 = const() {"value":0}
+  rt_absent:bool = compare.eq(rt_held,rt_zero)
+  branch rt_absent yes() retained_guard(rt_s,rt_node,rt_p,rt_held)
+block retained_guard(rg_s:mutbuf,rg_node:u64,rg_p:u64,rg_held:u64)
+  rg_kind_off:u64 = const() {"value":40}
+  rg_kind_at:u64 = int.add.wrap(rg_p,rg_kind_off)
+  rg_kind:u64 = call(rg_s,rg_kind_at) {"function":"f64selection_state_word_v1"}
+  rg_requires_off:u64 = const() {"value":32}
+  rg_requires_at:u64 = int.add.wrap(rg_p,rg_requires_off)
+  rg_requires:u64 = call(rg_s,rg_requires_at) {"function":"f64selection_state_word_v1"}
+  rg_incoming_off:u64 = const() {"value":208}
+  rg_incoming_at:u64 = int.add.wrap(rg_p,rg_incoming_off)
+  rg_incoming:u64 = call(rg_s,rg_incoming_at) {"function":"f64selection_state_word_v1"}
+  rg_end_off:u64 = const() {"value":8}
+  rg_end:u64 = call(rg_s,rg_end_off) {"function":"f64selection_state_word_v1"}
+  rg_zero:u64 = const() {"value":0}
+  rg_one:u64 = const() {"value":1}
+  rg_max:u64 = const() {"value":4294967295}
+  rg_nodes:u64 = const() {"value":65536}
+  rg_clone_tag:u64 = const() {"value":17}
+  rg_is_clone:bool = compare.eq(rg_kind,rg_clone_tag)
+  rg_sum_tag:u64 = const() {"value":7}
+  rg_mean_tag:u64 = const() {"value":8}
+  rg_is_sum:bool = compare.eq(rg_kind,rg_sum_tag)
+  rg_is_mean:bool = compare.eq(rg_kind,rg_mean_tag)
+  rg_reduce:bool = bool.or(rg_is_sum,rg_is_mean)
+  axis_sum:u64 = const() {"value":18}
+  axis_mean:u64 = const() {"value":19}
+  axis_is_sum:bool = compare.eq(rg_kind,axis_sum)
+  axis_is_mean:bool = compare.eq(rg_kind,axis_mean)
+  axis_selected:bool = bool.or(axis_is_sum,axis_is_mean)
+  axis_reduce:bool = bool.or(rg_reduce,axis_selected)
+  rg_leaf:bool = bool.or(rg_is_clone,axis_reduce)
+  rg_bounded:bool = compare.le(rg_held,rg_max)
+  rg_counted:bool = compare.le(rg_held,rg_incoming)
+  rg_end_bounded:bool = compare.le(rg_end,rg_nodes)
+  rg_pair:bool = bool.and(rg_leaf,rg_bounded)
+  rg_triple:bool = bool.and(rg_pair,rg_counted)
+  rg_valid:bool = bool.and(rg_triple,rg_end_bounded)
+  branch rg_valid retained_scan(rg_s,rg_node,rg_p,rg_held,rg_end,rg_one,rg_zero,rg_requires) no()
+block retained_scan(rs_s:mutbuf,rs_node:u64,rs_p:u64,rs_held:u64,rs_end:u64,rs_index:u64,rs_total:u64,rs_requires:u64)
+  rs_more:bool = compare.lt(rs_index,rs_end)
+  branch rs_more retained_live(rs_s,rs_node,rs_p,rs_held,rs_end,rs_index,rs_total,rs_requires) retained_done(rs_s,rs_node,rs_p,rs_held,rs_total)
+block retained_live(rl_s:mutbuf,rl_node:u64,rl_p:u64,rl_held:u64,rl_end:u64,rl_index:u64,rl_total:u64,rl_requires:u64)
+  rl_child:u64 = call(rl_s,rl_index) {"function":"dptr"}
+  rl_live_off:u64 = const() {"value":304}
+  rl_live_at:u64 = int.add.wrap(rl_child,rl_live_off)
+  rl_live:u64 = call(rl_s,rl_live_at) {"function":"f64selection_state_word_v1"}
+  rl_one:u64 = const() {"value":1}
+  rl_active:bool = compare.eq(rl_live,rl_one)
+  branch rl_active retained_link(rl_s,rl_node,rl_p,rl_held,rl_end,rl_index,rl_total,rl_requires,rl_child) retained_next(rl_s,rl_node,rl_p,rl_held,rl_end,rl_index,rl_total,rl_requires)
+block retained_link(rk_s:mutbuf,rk_node:u64,rk_p:u64,rk_held:u64,rk_end:u64,rk_index:u64,rk_total:u64,rk_requires:u64,rk_child:u64)
+  rk_root_off:u64 = const() {"value":640}
+  rk_root_at:u64 = int.add.wrap(rk_child,rk_root_off)
+  rk_root:u64 = call(rk_s,rk_root_at) {"function":"f64selection_state_word_v1"}
+  rk_matches:bool = compare.eq(rk_root,rk_node)
+  branch rk_matches retained_geometry(rk_s,rk_node,rk_p,rk_held,rk_end,rk_index,rk_total,rk_requires,rk_child) retained_next(rk_s,rk_node,rk_p,rk_held,rk_end,rk_index,rk_total,rk_requires)
+block retained_geometry(rc_s:mutbuf,rc_node:u64,rc_p:u64,rc_held:u64,rc_end:u64,rc_index:u64,rc_total:u64,rc_requires:u64,rc_child:u64)
+  rc_complete:u64 = call(rc_s,rc_index) {"function":"f64leafview_plain_state_v1"}
+  rc_one:u64 = const() {"value":1}
+  rc_valid:bool = compare.eq(rc_complete,rc_one)
+  branch rc_valid retained_flags(rc_s,rc_node,rc_p,rc_held,rc_end,rc_index,rc_total,rc_requires,rc_child) retained_permutation(rc_s,rc_node,rc_p,rc_held,rc_end,rc_index,rc_total,rc_requires,rc_child)
+block retained_permutation(rps:mutbuf,rpn:u64,rpp:u64,rph:u64,rpe:u64,rpi:u64,rpt:u64,rpr:u64,rpc:u64)
+  rpvalid:u64 = call(rps,rpi) {"function":"f64permview_plain_v1"}
+  rpone:u64 = const() {"value":1}
+  rpok:bool = compare.eq(rpvalid,rpone)
+  branch rpok retained_flags(rps,rpn,rpp,rph,rpe,rpi,rpt,rpr,rpc) no()
+block retained_flags(ra_s:mutbuf,ra_node:u64,ra_p:u64,ra_held:u64,ra_end:u64,ra_index:u64,ra_total:u64,ra_requires:u64,ra_child:u64)
+  ra_kind_off:u64 = const() {"value":40}
+  ra_kind_at:u64 = int.add.wrap(ra_child,ra_kind_off)
+  ra_kind_word:u64 = call(ra_s,ra_kind_at) {"function":"f64selection_state_word_v1"}
+  ra_view_off:u64 = const() {"value":408}
+  ra_view_at:u64 = int.add.wrap(ra_child,ra_view_off)
+  ra_view_word:u64 = call(ra_s,ra_view_at) {"function":"f64selection_state_word_v1"}
+  ra_flags_off:u64 = const() {"value":664}
+  ra_flags_at:u64 = int.add.wrap(ra_child,ra_flags_off)
+  ra_flags_word:u64 = call(ra_s,ra_flags_at) {"function":"f64selection_state_word_v1"}
+  ra_requires_off:u64 = const() {"value":32}
+  ra_requires_at:u64 = int.add.wrap(ra_child,ra_requires_off)
+  ra_requires_word:u64 = call(ra_s,ra_requires_at) {"function":"f64selection_state_word_v1"}
+  ra_snapshot_off:u64 = const() {"value":656}
+  ra_snapshot_at:u64 = int.add.wrap(ra_child,ra_snapshot_off)
+  ra_snapshot_word:u64 = call(ra_s,ra_snapshot_at) {"function":"f64selection_state_word_v1"}
+  ra_zero:u64 = const() {"value":0}
+  ra_one:u64 = const() {"value":1}
+  ra_plain_leaf:bool = compare.eq(ra_kind_word,ra_zero)
+  ra_permute_tag:u64 = const() {"value":44}
+  selection_hold_original:bool = compare.eq(ra_kind_word,ra_permute_tag)
+  selection_hold_low:u64 = const() {"value":60131}
+  selection_hold_high:u64 = const() {"value":60132}
+  selection_hold_ge:bool = compare.ge(ra_kind_word,selection_hold_low)
+  selection_hold_le:bool = compare.le(ra_kind_word,selection_hold_high)
+  selection_hold_selection:bool = bool.and(selection_hold_ge,selection_hold_le)
+  selection_hold_group_tag:u64 = const() {"value":60135}
+  selection_hold_group:bool = compare.eq(ra_kind_word,selection_hold_group_tag)
+  selection_hold_view:bool = bool.or(selection_hold_selection,selection_hold_group)
+  ra_permute:bool = bool.or(selection_hold_original,selection_hold_view)
+  ra_leaf:bool = bool.or(ra_plain_leaf,ra_permute)
+  ra_is_view:bool = compare.eq(ra_view_word,ra_one)
+  ra_derived:bool = compare.eq(ra_flags_word,ra_one)
+  ra_synchronized:bool = compare.eq(ra_requires_word,ra_requires)
+  ra_pair:bool = bool.and(ra_leaf,ra_is_view)
+  ra_triple:bool = bool.and(ra_pair,ra_derived)
+  ra_valid:bool = bool.and(ra_triple,ra_synchronized)
+  branch ra_valid retained_root(ra_s,ra_node,ra_p,ra_held,ra_end,ra_index,ra_total,ra_requires,ra_snapshot_word) no()
+block retained_root(rr_s:mutbuf,rr_node:u64,rr_p:u64,rr_held:u64,rr_end:u64,rr_index:u64,rr_total:u64,rr_requires:u64,rr_snapshot:u64)
+  rr_root:u64 = call(rr_s,rr_index) {"function":"to_view_base_node"}
+  rr_matches:bool = compare.eq(rr_root,rr_node)
+  rr_version:u64 = call(rr_s,rr_index) {"function":"tversion"}
+  rr_current:bool = compare.le(rr_snapshot,rr_version)
+  rr_valid:bool = bool.and(rr_matches,rr_current)
+  branch rr_valid retained_count(rr_s,rr_node,rr_p,rr_held,rr_end,rr_index,rr_total,rr_requires) no()
+block retained_count(ro_s:mutbuf,ro_node:u64,ro_p:u64,ro_held:u64,ro_end:u64,ro_index:u64,ro_total:u64,ro_requires:u64)
+  ro_one:u64 = const() {"value":1}
+  ro_next_total:u64 = int.add.wrap(ro_total,ro_one)
+  ro_bounded:bool = compare.le(ro_next_total,ro_held)
+  branch ro_bounded retained_next(ro_s,ro_node,ro_p,ro_held,ro_end,ro_index,ro_next_total,ro_requires) no()
+block retained_next(rn_s:mutbuf,rn_node:u64,rn_p:u64,rn_held:u64,rn_end:u64,rn_index:u64,rn_total:u64,rn_requires:u64)
+  rn_one:u64 = const() {"value":1}
+  rn_next:u64 = int.add.wrap(rn_index,rn_one)
+  jump retained_scan(rn_s,rn_node,rn_p,rn_held,rn_end,rn_next,rn_total,rn_requires)
+block retained_done(rd_s:mutbuf,rd_node:u64,rd_p:u64,rd_held:u64,rd_total:u64)
+  rd_exact:bool = compare.eq(rd_held,rd_total)
+  branch rd_exact yes() no()
+block yes()
+  accepted:u64 = const() {"value":1}
+  ret(accepted)
+block no()
+  rejected:u64 = const() {"value":0}
+  ret(rejected)
+end

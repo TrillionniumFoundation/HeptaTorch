@@ -1,0 +1,63 @@
+fn partition_group_tensor_v1(s:mutbuf,source:u64,dim:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,dim:u64)
+  parent:u64 = call(s,source) {"function":"dptr"}
+  rank:u64 = call(s,parent) {"function":"getw"}
+  requires_offset:u64 = const() {"value":32}
+  requires_at:u64 = int.add.wrap(parent,requires_offset)
+  requires:u64 = call(s,requires_at) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  tracked:bool = compare.eq(requires,one)
+  branch tracked dimension(s,source,parent,rank,dim) invalid(s)
+block dimension(ds:mutbuf,dn:u64,dp:u64,dr:u64,dd:u64)
+  normalized:u64 = call(ds,dr,dd) {"function":"rankn_i64_dim_normalize"}
+  zero:u64 = const() {"value":0}
+  valid_axis:bool = compare.ne(normalized,zero)
+  branch valid_axis geometry(ds,dn,dp,normalized) failed()
+block geometry(gs:mutbuf,gn:u64,gp:u64,ga:u64)
+  axis_one:u64 = const() {"value":1}
+  axis:u64 = int.sub.wrap(ga,axis_one)
+  shape:u64 = const() {"value":96}
+  eight:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(axis,eight)
+  field:u64 = int.add.wrap(shape,delta)
+  extent_at:u64 = int.add.wrap(gp,field)
+  extent:u64 = call(gs,extent_at) {"function":"getw"}
+  narrow:u64 = const() {"value":2}
+  begin:u64 = const() {"value":0}
+  view:u64 = call(gs,gn,narrow,axis,begin,extent,axis_one) {"function":"rankn_index_views_make"}
+  status:u64 = call(gs,begin) {"function":"getw"}
+  clean:bool = compare.eq(status,begin)
+  present:bool = compare.ne(view,begin)
+  ready:bool = bool.and(clean,present)
+  branch ready record(gs,gn,view,axis) failed()
+block record(rs:mutbuf,rn:u64,rv:u64,ra:u64)
+  pointer:u64 = call(rs,rv) {"function":"dptr"}
+  tracking_offset:u64 = const() {"value":32}
+  tracking_at:u64 = int.add.wrap(pointer,tracking_offset)
+  tracking_one:u64 = const() {"value":1}
+  tracking_written:u64 = call(rs,tracking_at,tracking_one) {"function":"putw"}
+  tag:u64 = const() {"value":60135}
+  unused:u64 = const() {"value":0}
+  recorded:u64 = call(rs,rv,tag,rn,unused) {"function":"record"}
+  recorded_ok:bool = compare.ne(recorded,unused)
+  branch recorded_ok fields(rs,rv,ra,pointer) failed()
+block fields(fs:mutbuf,fv:u64,fa:u64,fp:u64)
+  local_axis_offset:u64 = const() {"value":64}
+  local_axis_at:u64 = int.add.wrap(fp,local_axis_offset)
+  local_axis_written:u64 = call(fs,local_axis_at,fa) {"function":"putw"}
+  shared_axis_offset:u64 = const() {"value":176}
+  shared_axis_at:u64 = int.add.wrap(fp,shared_axis_offset)
+  shared_axis_written:u64 = call(fs,shared_axis_at,fa) {"function":"putw"}
+  cursor_offset:u64 = const() {"value":184}
+  cursor_at:u64 = int.add.wrap(fp,cursor_offset)
+  cursor_zero:u64 = const() {"value":0}
+  cursor_written:u64 = call(fs,cursor_at,cursor_zero) {"function":"putw"}
+  ret(fv)
+block invalid(is:mutbuf)
+  code:u64 = const() {"value":5}
+  rejected:u64 = call(is,code) {"function":"terror"}
+  ret(rejected)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

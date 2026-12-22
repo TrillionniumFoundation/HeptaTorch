@@ -1,0 +1,98 @@
+fn selection_view_backward_v1(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(begin)
+block begin(s:mutbuf,node:u64)
+  edge:u64 = const() {"value":0}
+  parent:u64 = call(s,node,edge) {"function":"gradient_parent_at"}
+  present:bool = compare.ne(parent,edge)
+  branch present geometry(s,node,parent) done(s)
+block geometry(gs:mutbuf,gn:u64,gp:u64)
+  node_pointer:u64 = call(gs,gn) {"function":"dptr"}
+  parent_pointer:u64 = call(gs,gp) {"function":"dptr"}
+  rank:u64 = call(gs,parent_pointer) {"function":"getw"}
+  axis_offset:u64 = const() {"value":64}
+  axis_address:u64 = int.add.wrap(node_pointer,axis_offset)
+  axis:u64 = call(gs,axis_address) {"function":"getw"}
+  start_offset:u64 = const() {"value":184}
+  start_address:u64 = int.add.wrap(node_pointer,start_offset)
+  recorded_start:u64 = call(gs,start_address) {"function":"getw"}
+  graph_offset:u64 = const() {"value":40}
+  graph_at:u64 = int.add.wrap(node_pointer,graph_offset)
+  graph:u64 = call(gs,graph_at) {"function":"getw"}
+  group_tag:u64 = const() {"value":60135}
+  group:bool = compare.eq(graph,group_tag)
+  zero_start:u64 = const() {"value":0}
+  start:u64 = select(group,zero_start,recorded_start)
+  count_offset:u64 = const() {"value":8}
+  count_address:u64 = int.add.wrap(node_pointer,count_offset)
+  count:u64 = call(gs,count_address) {"function":"getw"}
+  shape_offset:u64 = const() {"value":96}
+  word_bytes:u64 = const() {"value":8}
+  displacement:u64 = int.mul.wrap(axis,word_bytes)
+  parent_shapes:u64 = int.add.wrap(parent_pointer,shape_offset)
+  extent_address:u64 = int.add.wrap(parent_shapes,displacement)
+  extent:u64 = call(gs,extent_address) {"function":"getw"}
+  node_rank:u64 = call(gs,node_pointer) {"function":"getw"}
+  selected:bool = compare.ne(node_rank,rank)
+  one:u64 = const() {"value":1}
+  branch selected inner_start(gs,gn,gp,parent_pointer,rank,axis,start,count,extent,one) length(gs,gn,gp,node_pointer,parent_pointer,rank,axis,start,count,extent,displacement)
+block length(ls:mutbuf,ln:u64,lp:u64,lnp:u64,lpp:u64,lr:u64,la:u64,li:u64,lc:u64,le:u64,ld:u64)
+  shapes_offset:u64 = const() {"value":96}
+  shapes_address:u64 = int.add.wrap(lnp,shapes_offset)
+  length_address:u64 = int.add.wrap(shapes_address,ld)
+  length_value:u64 = call(ls,length_address) {"function":"getw"}
+  jump inner_start(ls,ln,lp,lpp,lr,la,li,lc,le,length_value)
+block inner_start(bs:mutbuf,bn:u64,bp:u64,bpp:u64,br:u64,ba:u64,bi:u64,bc:u64,be:u64,bl:u64)
+  inner_one:u64 = const() {"value":1}
+  first_inner:u64 = int.add.wrap(ba,inner_one)
+  jump inner(bs,bn,bp,bpp,br,bi,bc,be,bl,first_inner,inner_one)
+block inner(is:mutbuf,inn:u64,ip:u64,ipp:u64,ir:u64,ii:u64,ic:u64,ie:u64,il:u64,ia:u64,product:u64)
+  more_axes:bool = compare.lt(ia,ir)
+  zero_index:u64 = const() {"value":0}
+  branch more_axes inner_axis(is,inn,ip,ipp,ir,ii,ic,ie,il,ia,product) scatter(is,inn,ip,ii,ic,ie,il,product,zero_index)
+block inner_axis(xs:mutbuf,xn:u64,xp:u64,xpp:u64,xr:u64,xi:u64,xc:u64,xe:u64,xl:u64,xa:u64,xproduct:u64)
+  inner_shapes_offset:u64 = const() {"value":96}
+  inner_word_bytes:u64 = const() {"value":8}
+  inner_displacement:u64 = int.mul.wrap(xa,inner_word_bytes)
+  inner_shapes:u64 = int.add.wrap(xpp,inner_shapes_offset)
+  inner_extent_address:u64 = int.add.wrap(inner_shapes,inner_displacement)
+  inner_extent:u64 = call(xs,inner_extent_address) {"function":"getw"}
+  next_product:u64 = int.mul.wrap(xproduct,inner_extent)
+  next_one:u64 = const() {"value":1}
+  next_axis:u64 = int.add.wrap(xa,next_one)
+  jump inner(xs,xn,xp,xpp,xr,xi,xc,xe,xl,next_axis,next_product)
+block scatter(ss:mutbuf,sn:u64,sp:u64,si:u64,sc:u64,se:u64,sl:u64,sinner:u64,position:u64)
+  more_values:bool = compare.lt(position,sc)
+  branch more_values value(ss,sn,sp,si,sc,se,sl,sinner,position) done(ss)
+block value(vs:mutbuf,vn:u64,vp:u64,vi:u64,vc:u64,ve:u64,vl:u64,vinner:u64,vposition:u64)
+  row:u64 = int.div.checked(vposition,vinner)
+  tail:u64 = int.rem.checked(vposition,vinner)
+  outer:u64 = int.div.checked(row,vl)
+  selected_axis:u64 = int.rem.checked(row,vl)
+  shifted_axis:u64 = int.add.wrap(vi,selected_axis)
+  outer_row:u64 = int.mul.wrap(outer,ve)
+  input_row:u64 = int.add.wrap(outer_row,shifted_axis)
+  input_block:u64 = int.mul.wrap(input_row,vinner)
+  input_index:u64 = int.add.wrap(input_block,tail)
+  gradient_node:u64 = call(vs,vn) {"function":"dptr"}
+  gradient_field:u64 = const() {"value":160}
+  gradient_at:u64 = int.add.wrap(gradient_node,gradient_field)
+  gradient_base:u64 = call(vs,gradient_at) {"function":"getw"}
+  element_width:u64 = const() {"value":4}
+  gradient_delta:u64 = int.mul.wrap(vposition,element_width)
+  gradient_address:u64 = int.add.wrap(gradient_base,gradient_delta)
+  contribution:u64 = call(vs,gradient_address) {"function":"get4"}
+  added:u64 = call(vs,vp,input_index,contribution) {"function":"gadd"}
+  success:u64 = const() {"value":1}
+  accepted:bool = compare.eq(added,success)
+  next_position:u64 = int.add.wrap(vposition,success)
+  branch accepted scatter(vs,vn,vp,vi,vc,ve,vl,vinner,next_position) failed()
+block done(ds:mutbuf)
+  status_zero:u64 = const() {"value":0}
+  status:u64 = call(ds,status_zero) {"function":"getw"}
+  status_ok:bool = compare.eq(status,status_zero)
+  status_one:u64 = const() {"value":1}
+  result:u64 = select(status_ok,status_one,status_zero)
+  ret(result)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

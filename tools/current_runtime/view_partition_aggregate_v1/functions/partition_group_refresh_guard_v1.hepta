@@ -1,0 +1,36 @@
+fn partition_group_refresh_guard_v1(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  pointer:u64 = call(s,node) {"function":"dptr"}
+  graph_offset:u64 = const() {"value":40}
+  graph_at:u64 = int.add.wrap(pointer,graph_offset)
+  graph:u64 = call(s,graph_at) {"function":"getw"}
+  group_tag:u64 = const() {"value":60135}
+  grouped:bool = compare.eq(graph,group_tag)
+  branch grouped stale(s) child(s,pointer,graph)
+block child(cs:mutbuf,cp:u64,cg:u64)
+  narrow_tag:u64 = const() {"value":60132}
+  selected:bool = compare.eq(cg,narrow_tag)
+  branch selected parent(cs,cp) done()
+block parent(ps:mutbuf,pp:u64)
+  left_offset:u64 = const() {"value":48}
+  left_at:u64 = int.add.wrap(pp,left_offset)
+  left:u64 = call(ps,left_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  present:bool = compare.ne(left,zero)
+  branch present parent_kind(ps,left) done()
+block parent_kind(ks:mutbuf,kn:u64)
+  parent_pointer:u64 = call(ks,kn) {"function":"dptr"}
+  parent_graph_offset:u64 = const() {"value":40}
+  parent_graph_at:u64 = int.add.wrap(parent_pointer,parent_graph_offset)
+  parent_graph:u64 = call(ks,parent_graph_at) {"function":"getw"}
+  parent_group_tag:u64 = const() {"value":60135}
+  parent_group:bool = compare.eq(parent_graph,parent_group_tag)
+  branch parent_group stale(ks) done()
+block done()
+  one:u64 = const() {"value":1}
+  ret(one)
+block stale(ss:mutbuf)
+  code:u64 = const() {"value":6}
+  rejected:u64 = call(ss,code) {"function":"terror"}
+  ret(rejected)
+end

@@ -1,0 +1,65 @@
+fn f64selection_record_v1(sel_begin_s:mutbuf,sel_begin_parent:u64,sel_begin_view:u64,sel_begin_axis:u64,sel_begin_start:u64,sel_begin_extent:u64) -> (u64) effects(read,write,trap) entry(begin)
+block begin(sel_begin_s:mutbuf,sel_begin_parent:u64,sel_begin_view:u64,sel_begin_axis:u64,sel_begin_start:u64,sel_begin_extent:u64)
+  sel_begin_zero:u64 = const() {"value":0}
+  sel_begin_status:u64 = call(sel_begin_s,sel_begin_zero) {"function":"getw"}
+  sel_begin_clean:bool = compare.eq(sel_begin_status,sel_begin_zero)
+  sel_begin_present:bool = compare.ne(sel_begin_view,sel_begin_zero)
+  sel_begin_ready:bool = bool.and(sel_begin_clean,sel_begin_present)
+  branch sel_begin_ready tracking(sel_begin_s,sel_begin_parent,sel_begin_view,sel_begin_axis,sel_begin_start,sel_begin_extent) failed()
+block tracking(sel_tracking_ts:mutbuf,sel_tracking_tp:u64,sel_tracking_tv:u64,sel_tracking_ta:u64,sel_tracking_ti:u64,sel_tracking_te:u64)
+  sel_tracking_parent_pointer:u64 = call(sel_tracking_ts,sel_tracking_tp) {"function":"dptr"}
+  sel_tracking_tracking_offset:u64 = const() {"value":32}
+  sel_tracking_tracking_address:u64 = int.add.wrap(sel_tracking_parent_pointer,sel_tracking_tracking_offset)
+  sel_tracking_tracking_word:u64 = call(sel_tracking_ts,sel_tracking_tracking_address) {"function":"getw"}
+  sel_tracking_tracking_zero:u64 = const() {"value":0}
+  sel_tracking_tracked:bool = compare.ne(sel_tracking_tracking_word,sel_tracking_tracking_zero)
+  branch sel_tracking_tracked record(sel_tracking_ts,sel_tracking_tp,sel_tracking_tv,sel_tracking_ta,sel_tracking_ti,sel_tracking_te,sel_tracking_parent_pointer) done(sel_tracking_tv)
+block record(sel_record_rs:mutbuf,sel_record_rp:u64,sel_record_rv:u64,sel_record_ra:u64,sel_record_ri:u64,sel_record_re:u64,sel_record_rpp:u64)
+  sel_record_view_pointer:u64 = call(sel_record_rs,sel_record_rv) {"function":"dptr"}
+  sel_record_owner_offset:u64 = const() {"value":64}
+  sel_record_owner_address:u64 = int.add.wrap(sel_record_view_pointer,sel_record_owner_offset)
+  sel_record_owner_written:u64 = call(sel_record_rs,sel_record_owner_address,sel_record_rv) {"function":"putw"}
+  sel_record_view_tracking_offset:u64 = const() {"value":32}
+  sel_record_view_tracking_address:u64 = int.add.wrap(sel_record_view_pointer,sel_record_view_tracking_offset)
+  sel_record_one:u64 = const() {"value":1}
+  sel_record_set_tracking:u64 = call(sel_record_rs,sel_record_view_tracking_address,sel_record_one) {"function":"putw"}
+  sel_record_parent_rank:u64 = call(sel_record_rs,sel_record_rpp) {"function":"getw"}
+  sel_record_view_rank:u64 = call(sel_record_rs,sel_record_view_pointer) {"function":"getw"}
+  sel_record_selected:bool = compare.ne(sel_record_parent_rank,sel_record_view_rank)
+  sel_record_select_tag:u64 = const() {"value":60131}
+  sel_record_narrow_tag:u64 = const() {"value":60132}
+  sel_record_graph_tag:u64 = select(sel_record_selected,sel_record_select_tag,sel_record_narrow_tag)
+  sel_record_no_second_parent:u64 = const() {"value":0}
+  sel_record_recorded:u64 = call(sel_record_rs,sel_record_rv,sel_record_graph_tag,sel_record_rp,sel_record_no_second_parent) {"function":"record"}
+  sel_record_record_ok:bool = compare.ne(sel_record_recorded,sel_record_no_second_parent)
+  branch sel_record_record_ok arguments(sel_record_rs,sel_record_rv,sel_record_ra,sel_record_ri,sel_record_re,sel_record_view_pointer) failed()
+block arguments(sel_arguments_as:mutbuf,sel_arguments_av:u64,sel_arguments_aa:u64,sel_arguments_ai:u64,sel_arguments_ae:u64,sel_arguments_ap:u64)
+  sel_arguments_signed_boundary:u64 = const() {"value":9223372036854775808}
+  sel_arguments_negative:bool = compare.ge(sel_arguments_ai,sel_arguments_signed_boundary)
+  sel_arguments_adjusted:u64 = int.add.wrap(sel_arguments_ai,sel_arguments_ae)
+  sel_arguments_normalized:u64 = select(sel_arguments_negative,sel_arguments_adjusted,sel_arguments_ai)
+  sel_arguments_axis_offset:u64 = const() {"value":176}
+  sel_arguments_axis_address:u64 = int.add.wrap(sel_arguments_ap,sel_arguments_axis_offset)
+  sel_arguments_axis_written:u64 = call(sel_arguments_as,sel_arguments_axis_address,sel_arguments_aa) {"function":"putw"}
+  sel_arguments_start_offset:u64 = const() {"value":184}
+  sel_arguments_start_address:u64 = int.add.wrap(sel_arguments_ap,sel_arguments_start_offset)
+  sel_arguments_start_written:u64 = call(sel_arguments_as,sel_arguments_start_address,sel_arguments_normalized) {"function":"putw"}
+  sel_arguments_valid:u64 = call(sel_arguments_as,sel_arguments_av) {"function":"f64binaryad_node_valid"}
+  sel_arguments_one:u64 = const() {"value":1}
+  sel_arguments_accepted:bool = compare.eq(sel_arguments_valid,sel_arguments_one)
+  branch sel_arguments_accepted group_commit(sel_arguments_as,sel_arguments_av) unsupported(sel_arguments_as)
+block group_commit(sel_group_commit_gs:mutbuf,sel_group_commit_gn:u64)
+  sel_group_commit_committed:u64 = call(sel_group_commit_gs,sel_group_commit_gn) {"function":"f64selection_group_commit_v1"}
+  sel_group_commit_one:u64 = const() {"value":1}
+  sel_group_commit_valid:bool = compare.eq(sel_group_commit_committed,sel_group_commit_one)
+  branch sel_group_commit_valid done(sel_group_commit_gn) failed()
+block unsupported(sel_unsupported_us:mutbuf)
+  sel_unsupported_code:u64 = const() {"value":5}
+  sel_unsupported_error:u64 = call(sel_unsupported_us,sel_unsupported_code) {"function":"terror"}
+  ret(sel_unsupported_error)
+block done(sel_done_result:u64)
+  ret(sel_done_result)
+block failed()
+  sel_failed_failure:u64 = const() {"value":0}
+  ret(sel_failed_failure)
+end

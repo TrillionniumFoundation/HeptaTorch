@@ -1,0 +1,137 @@
+fn f64selection_geometry_v1(sel_start_s:mutbuf,sel_start_node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(sel_start_s:mutbuf,sel_start_node:u64)
+  sel_start_np:u64 = call(sel_start_s,sel_start_node) {"function":"dptr"}
+  sel_start_kind_offset:u64 = const() {"value":40}
+  sel_start_kind_at:u64 = int.add.wrap(sel_start_np,sel_start_kind_offset)
+  sel_start_kind:u64 = call(sel_start_s,sel_start_kind_at) {"function":"f64selection_state_word_v1"}
+  sel_start_old_tag:u64 = const() {"value":44}
+  sel_start_old:bool = compare.eq(sel_start_kind,sel_start_old_tag)
+  branch sel_start_old yes() parent(sel_start_s,sel_start_np,sel_start_kind)
+block parent(sel_parent_ps:mutbuf,sel_parent_pn:u64,sel_parent_pk:u64)
+  sel_parent_parent_offset:u64 = const() {"value":48}
+  sel_parent_parent_at:u64 = int.add.wrap(sel_parent_pn,sel_parent_parent_offset)
+  sel_parent_parent:u64 = call(sel_parent_ps,sel_parent_parent_at) {"function":"f64selection_state_word_v1"}
+  sel_parent_pp:u64 = call(sel_parent_ps,sel_parent_parent) {"function":"dptr"}
+  sel_parent_rank:u64 = call(sel_parent_ps,sel_parent_pp) {"function":"f64selection_state_word_v1"}
+  sel_parent_output_rank:u64 = call(sel_parent_ps,sel_parent_pn) {"function":"f64selection_state_word_v1"}
+  sel_parent_axis_offset:u64 = const() {"value":176}
+  sel_parent_axis_at:u64 = int.add.wrap(sel_parent_pn,sel_parent_axis_offset)
+  sel_parent_axis:u64 = call(sel_parent_ps,sel_parent_axis_at) {"function":"f64selection_state_word_v1"}
+  sel_parent_start_offset:u64 = const() {"value":184}
+  sel_parent_start_at:u64 = int.add.wrap(sel_parent_pn,sel_parent_start_offset)
+  sel_parent_start:u64 = call(sel_parent_ps,sel_parent_start_at) {"function":"f64selection_state_word_v1"}
+  sel_parent_bounded:bool = compare.lt(sel_parent_axis,sel_parent_rank)
+  sel_parent_select_tag:u64 = const() {"value":60131}
+  sel_parent_narrow_tag:u64 = const() {"value":60132}
+  sel_parent_selected:bool = compare.eq(sel_parent_pk,sel_parent_select_tag)
+  sel_parent_narrowed:bool = compare.eq(sel_parent_pk,sel_parent_narrow_tag)
+  sel_parent_group_tag:u64 = const() {"value":60135}
+  sel_parent_group:bool = compare.eq(sel_parent_pk,sel_parent_group_tag)
+  sel_parent_selected_or_narrowed:bool = bool.or(sel_parent_selected,sel_parent_narrowed)
+  sel_parent_supported:bool = bool.or(sel_parent_selected_or_narrowed,sel_parent_group)
+  sel_parent_ready:bool = bool.and(sel_parent_bounded,sel_parent_supported)
+  branch sel_parent_ready dimension(sel_parent_ps,sel_parent_pn,sel_parent_pp,sel_parent_rank,sel_parent_output_rank,sel_parent_axis,sel_parent_start,sel_parent_selected,sel_parent_group) no()
+block dimension(sel_dimension_ds:mutbuf,sel_dimension_dn:u64,sel_dimension_dp:u64,sel_dimension_dr:u64,sel_dimension_dor:u64,sel_dimension_da:u64,sel_dimension_di:u64,sel_dimension_drop:bool,sel_dimension_group:bool)
+  sel_dimension_one:u64 = const() {"value":1}
+  sel_dimension_zero:u64 = const() {"value":0}
+  sel_dimension_eight:u64 = const() {"value":8}
+  sel_dimension_drop_count:u64 = select(sel_dimension_drop,sel_dimension_one,sel_dimension_zero)
+  sel_dimension_expected_rank:u64 = int.sub.wrap(sel_dimension_dr,sel_dimension_drop_count)
+  sel_dimension_rank_ok:bool = compare.eq(sel_dimension_dor,sel_dimension_expected_rank)
+  sel_dimension_delta:u64 = int.mul.wrap(sel_dimension_da,sel_dimension_eight)
+  sel_dimension_shape:u64 = const() {"value":96}
+  sel_dimension_shape_delta:u64 = int.add.wrap(sel_dimension_shape,sel_dimension_delta)
+  sel_dimension_extent_at:u64 = int.add.wrap(sel_dimension_dp,sel_dimension_shape_delta)
+  sel_dimension_extent:u64 = call(sel_dimension_ds,sel_dimension_extent_at) {"function":"f64selection_state_word_v1"}
+  sel_dimension_length_at:u64 = int.add.wrap(sel_dimension_dn,sel_dimension_shape_delta)
+  sel_dimension_narrow_length:u64 = call(sel_dimension_ds,sel_dimension_length_at) {"function":"f64selection_state_word_v1"}
+  sel_dimension_length:u64 = select(sel_dimension_drop,sel_dimension_one,sel_dimension_narrow_length)
+  sel_dimension_effective_start:u64 = select(sel_dimension_group,sel_dimension_zero,sel_dimension_di)
+  sel_dimension_start_ok:bool = compare.le(sel_dimension_effective_start,sel_dimension_extent)
+  sel_dimension_remaining:u64 = int.sub.wrap(sel_dimension_extent,sel_dimension_effective_start)
+  sel_dimension_length_ok:bool = compare.le(sel_dimension_length,sel_dimension_remaining)
+  sel_dimension_range_ok:bool = bool.and(sel_dimension_start_ok,sel_dimension_length_ok)
+  sel_dimension_basic_dimension_ok:bool = bool.and(sel_dimension_rank_ok,sel_dimension_range_ok)
+  sel_dimension_group_cursor_offset:u64 = const() {"value":184}
+  sel_dimension_group_cursor_at:u64 = int.add.wrap(sel_dimension_dn,sel_dimension_group_cursor_offset)
+  sel_dimension_group_cursor:u64 = call(sel_dimension_ds,sel_dimension_group_cursor_at) {"function":"f64selection_state_word_v1"}
+  sel_dimension_group_cursor_ok:bool = compare.le(sel_dimension_group_cursor,sel_dimension_extent)
+  sel_dimension_group_start_ok:bool = compare.eq(sel_dimension_effective_start,sel_dimension_zero)
+  sel_dimension_group_extent_ok:bool = compare.eq(sel_dimension_narrow_length,sel_dimension_extent)
+  sel_dimension_group_origin_ok:bool = bool.and(sel_dimension_group_start_ok,sel_dimension_group_extent_ok)
+  sel_dimension_group_fields_ok:bool = bool.and(sel_dimension_group_origin_ok,sel_dimension_group_cursor_ok)
+  sel_dimension_not_group:bool = bool.not(sel_dimension_group)
+  sel_dimension_group_ok:bool = bool.or(sel_dimension_not_group,sel_dimension_group_fields_ok)
+  sel_dimension_dimension_ok:bool = bool.and(sel_dimension_basic_dimension_ok,sel_dimension_group_ok)
+  sel_dimension_stride:u64 = const() {"value":128}
+  sel_dimension_stride_delta:u64 = int.add.wrap(sel_dimension_stride,sel_dimension_delta)
+  sel_dimension_stride_at:u64 = int.add.wrap(sel_dimension_dp,sel_dimension_stride_delta)
+  sel_dimension_axis_stride:u64 = call(sel_dimension_ds,sel_dimension_stride_at) {"function":"f64selection_state_word_v1"}
+  branch sel_dimension_dimension_ok offset(sel_dimension_ds,sel_dimension_dn,sel_dimension_dp,sel_dimension_dr,sel_dimension_da,sel_dimension_effective_start,sel_dimension_length,sel_dimension_drop,sel_dimension_axis_stride) no()
+block offset(sel_offset_os:mutbuf,sel_offset_on:u64,sel_offset_op:u64,sel_offset_orr:u64,sel_offset_oa:u64,sel_offset_oi:u64,sel_offset_ol:u64,sel_offset_od:bool,sel_offset_ost:u64)
+  sel_offset_output_offset_offset:u64 = const() {"value":232}
+  sel_offset_output_offset_at:u64 = int.add.wrap(sel_offset_on,sel_offset_output_offset_offset)
+  sel_offset_output_offset:u64 = call(sel_offset_os,sel_offset_output_offset_at) {"function":"f64selection_state_word_v1"}
+  sel_offset_parent_offset_offset:u64 = const() {"value":232}
+  sel_offset_parent_offset_at:u64 = int.add.wrap(sel_offset_op,sel_offset_parent_offset_offset)
+  sel_offset_parent_offset:u64 = call(sel_offset_os,sel_offset_parent_offset_at) {"function":"f64selection_state_word_v1"}
+  sel_offset_zero:u64 = const() {"value":0}
+  sel_offset_one:u64 = const() {"value":1}
+  sel_offset_eight:u64 = const() {"value":8}
+  sel_offset_maximum:u64 = const() {"value":18446744073709551615}
+  sel_offset_at_origin:bool = compare.eq(sel_offset_oi,sel_offset_zero)
+  sel_offset_denominator:u64 = select(sel_offset_at_origin,sel_offset_one,sel_offset_oi)
+  sel_offset_shift:u64 = int.mul.wrap(sel_offset_oi,sel_offset_ost)
+  sel_offset_recovered:u64 = int.div.checked(sel_offset_shift,sel_offset_denominator)
+  sel_offset_multiplication_ok:bool = compare.eq(sel_offset_recovered,sel_offset_ost)
+  sel_offset_shift_ok:bool = bool.or(sel_offset_at_origin,sel_offset_multiplication_ok)
+  sel_offset_available:u64 = int.sub.wrap(sel_offset_maximum,sel_offset_parent_offset)
+  sel_offset_elements:u64 = int.div.checked(sel_offset_available,sel_offset_eight)
+  sel_offset_byte_range:bool = compare.le(sel_offset_shift,sel_offset_elements)
+  sel_offset_bytes:u64 = int.mul.wrap(sel_offset_shift,sel_offset_eight)
+  sel_offset_expected_offset:u64 = int.add.wrap(sel_offset_parent_offset,sel_offset_bytes)
+  sel_offset_offset_equal:bool = compare.eq(sel_offset_output_offset,sel_offset_expected_offset)
+  sel_offset_no_overflow:bool = bool.and(sel_offset_shift_ok,sel_offset_byte_range)
+  sel_offset_offset_ok:bool = bool.and(sel_offset_no_overflow,sel_offset_offset_equal)
+  branch sel_offset_offset_ok axes(sel_offset_os,sel_offset_on,sel_offset_op,sel_offset_orr,sel_offset_oa,sel_offset_ol,sel_offset_od,sel_offset_zero,sel_offset_zero) no()
+block axes(sel_axes_as:mutbuf,sel_axes_an:u64,sel_axes_ap:u64,sel_axes_ar:u64,sel_axes_aa:u64,sel_axes_al:u64,sel_axes_ad:bool,sel_axes_ai:u64,sel_axes_aj:u64)
+  sel_axes_more:bool = compare.lt(sel_axes_ai,sel_axes_ar)
+  branch sel_axes_more choose(sel_axes_as,sel_axes_an,sel_axes_ap,sel_axes_ar,sel_axes_aa,sel_axes_al,sel_axes_ad,sel_axes_ai,sel_axes_aj) yes()
+block choose(sel_choose_cs:mutbuf,sel_choose_cn:u64,sel_choose_cp:u64,sel_choose_cr:u64,sel_choose_ca:u64,sel_choose_cl:u64,sel_choose_cd:bool,sel_choose_ci:u64,sel_choose_cj:u64)
+  sel_choose_selected_axis:bool = compare.eq(sel_choose_ci,sel_choose_ca)
+  sel_choose_skip:bool = bool.and(sel_choose_cd,sel_choose_selected_axis)
+  sel_choose_one:u64 = const() {"value":1}
+  sel_choose_next_axis:u64 = int.add.wrap(sel_choose_ci,sel_choose_one)
+  branch sel_choose_skip axes(sel_choose_cs,sel_choose_cn,sel_choose_cp,sel_choose_cr,sel_choose_ca,sel_choose_cl,sel_choose_cd,sel_choose_next_axis,sel_choose_cj) compare(sel_choose_cs,sel_choose_cn,sel_choose_cp,sel_choose_cr,sel_choose_ca,sel_choose_cl,sel_choose_cd,sel_choose_ci,sel_choose_cj,sel_choose_selected_axis,sel_choose_next_axis)
+block compare(sel_compare_ms:mutbuf,sel_compare_mn:u64,sel_compare_mp:u64,sel_compare_mr:u64,sel_compare_ma:u64,sel_compare_ml:u64,sel_compare_md:bool,sel_compare_mi:u64,sel_compare_mj:u64,sel_compare_selected_axis:bool,sel_compare_next_axis:u64)
+  sel_compare_eight:u64 = const() {"value":8}
+  sel_compare_shape:u64 = const() {"value":96}
+  sel_compare_stride:u64 = const() {"value":128}
+  sel_compare_pdelta:u64 = int.mul.wrap(sel_compare_mi,sel_compare_eight)
+  sel_compare_ndelta:u64 = int.mul.wrap(sel_compare_mj,sel_compare_eight)
+  sel_compare_pshape:u64 = int.add.wrap(sel_compare_shape,sel_compare_pdelta)
+  sel_compare_nshape:u64 = int.add.wrap(sel_compare_shape,sel_compare_ndelta)
+  sel_compare_pshape_at:u64 = int.add.wrap(sel_compare_mp,sel_compare_pshape)
+  sel_compare_nshape_at:u64 = int.add.wrap(sel_compare_mn,sel_compare_nshape)
+  sel_compare_parent_shape:u64 = call(sel_compare_ms,sel_compare_pshape_at) {"function":"f64selection_state_word_v1"}
+  sel_compare_node_shape:u64 = call(sel_compare_ms,sel_compare_nshape_at) {"function":"f64selection_state_word_v1"}
+  sel_compare_expected_shape:u64 = select(sel_compare_selected_axis,sel_compare_ml,sel_compare_parent_shape)
+  sel_compare_shape_ok:bool = compare.eq(sel_compare_node_shape,sel_compare_expected_shape)
+  sel_compare_pstride:u64 = int.add.wrap(sel_compare_stride,sel_compare_pdelta)
+  sel_compare_nstride:u64 = int.add.wrap(sel_compare_stride,sel_compare_ndelta)
+  sel_compare_pstride_at:u64 = int.add.wrap(sel_compare_mp,sel_compare_pstride)
+  sel_compare_nstride_at:u64 = int.add.wrap(sel_compare_mn,sel_compare_nstride)
+  sel_compare_parent_stride:u64 = call(sel_compare_ms,sel_compare_pstride_at) {"function":"f64selection_state_word_v1"}
+  sel_compare_node_stride:u64 = call(sel_compare_ms,sel_compare_nstride_at) {"function":"f64selection_state_word_v1"}
+  sel_compare_stride_ok:bool = compare.eq(sel_compare_node_stride,sel_compare_parent_stride)
+  sel_compare_geometry_ok:bool = bool.and(sel_compare_shape_ok,sel_compare_stride_ok)
+  sel_compare_one:u64 = const() {"value":1}
+  sel_compare_next_output:u64 = int.add.wrap(sel_compare_mj,sel_compare_one)
+  branch sel_compare_geometry_ok axes(sel_compare_ms,sel_compare_mn,sel_compare_mp,sel_compare_mr,sel_compare_ma,sel_compare_ml,sel_compare_md,sel_compare_next_axis,sel_compare_next_output) no()
+block yes()
+  sel_yes_accepted:u64 = const() {"value":1}
+  ret(sel_yes_accepted)
+block no()
+  sel_no_rejected:u64 = const() {"value":0}
+  ret(sel_no_rejected)
+end

@@ -1,0 +1,32 @@
+fn f64selection_source_v1(sel_start_s:mutbuf,sel_start_node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(sel_start_s:mutbuf,sel_start_node:u64)
+  sel_start_source:u64 = call(sel_start_s,sel_start_node) {"function":"f64permview_source_v1"}
+  sel_start_one:u64 = const() {"value":1}
+  sel_start_accepted:bool = compare.eq(sel_start_source,sel_start_one)
+  branch sel_start_accepted tracking(sel_start_s,sel_start_node) no(sel_start_s)
+block tracking(sel_tracking_ts:mutbuf,sel_tracking_tn:u64)
+  sel_tracking_pointer:u64 = call(sel_tracking_ts,sel_tracking_tn) {"function":"dptr"}
+  sel_tracking_requires_offset:u64 = const() {"value":32}
+  sel_tracking_requires_at:u64 = int.add.wrap(sel_tracking_pointer,sel_tracking_requires_offset)
+  sel_tracking_requires:u64 = call(sel_tracking_ts,sel_tracking_requires_at) {"function":"f64selection_state_word_v1"}
+  sel_tracking_one:u64 = const() {"value":1}
+  sel_tracking_tracked:bool = compare.eq(sel_tracking_requires,sel_tracking_one)
+  branch sel_tracking_tracked graph(sel_tracking_ts,sel_tracking_tn) no(sel_tracking_ts)
+block graph(sel_graph_gs:mutbuf,sel_graph_gn:u64)
+  sel_graph_zero:u64 = const() {"value":0}
+  sel_graph_limit:u64 = const() {"value":15}
+  sel_graph_count:u64 = call(sel_graph_gs,sel_graph_gn,sel_graph_zero,sel_graph_limit,sel_graph_zero,sel_graph_zero) {"function":"f64dag_collect_v1"}
+  sel_graph_one:u64 = const() {"value":1}
+  sel_graph_maximum:u64 = const() {"value":16}
+  sel_graph_positive:bool = compare.ge(sel_graph_count,sel_graph_one)
+  sel_graph_bounded:bool = compare.le(sel_graph_count,sel_graph_maximum)
+  sel_graph_valid:bool = bool.and(sel_graph_positive,sel_graph_bounded)
+  branch sel_graph_valid yes() no(sel_graph_gs)
+block yes()
+  sel_yes_accepted:u64 = const() {"value":1}
+  ret(sel_yes_accepted)
+block no(sel_no_ns:mutbuf)
+  sel_no_unsupported:u64 = const() {"value":5}
+  sel_no_failed:u64 = call(sel_no_ns,sel_no_unsupported) {"function":"terror"}
+  ret(sel_no_failed)
+end

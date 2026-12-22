@@ -1,0 +1,53 @@
+--- a/bindings/python/heptatorch/_functional_partition.py
++++ b/bindings/python/heptatorch/_functional_partition.py
+@@ -1,10 +1,10 @@
+ """Partition tensors into native Storage aliases.
+ 
+-Python computes only interval boundaries. Each result is a native ``narrow``
+-view; data, Storage ownership, versions and supported gradients stay in HIA.
++Python computes only interval boundaries. Native views and, for tracked F64
++split/chunk, one shared aggregation node own Storage, versions and gradients.
+ """
+ 
+-from ._tensor import Tensor, _axis, _integer, int64
++from ._tensor import Tensor, _axis, _integer, int64, float64
+ 
+ 
+ def _input(value, operation):
+@@ -30,9 +30,23 @@
+ 
+ def _views(input, axis, intervals, operation):
+     outputs = []
++    group = None
++    source = input
+     try:
++        meta = input.metadata()
++        if (operation in ("split", "chunk") and meta.dtype is float64
++                and meta.requires_grad and len(meta.shape) <= 4):
++            # Split/chunk share one multi-output backward operation. The
++            # native group assembles disjoint logical gradients once; an
++            # independent tensor_split keeps its separate narrow operations.
++            group = input._session._wrap(input._session.native.command(
++                60134, 1, 3, input._session._handle(input), axis, 0, 0, 0))
++            source = group
+         for start, length in intervals:
+-            outputs.append(input.narrow(axis, start, length))
++            outputs.append(source.narrow(axis, start, length))
++        if group is not None:
++            group.release()
++            group = None
+     except BaseException as error:
+         # A failed result tuple must not leak earlier native view handles.
+         for result in reversed(outputs):
+@@ -41,6 +55,11 @@
+             except BaseException as cleanup_error:
+                 error.add_note("native " + operation + " cleanup failed: "
+                                + repr(cleanup_error))
++        if group is not None:
++            try:
++                group.release()
++            except BaseException as cleanup_error:
++                error.add_note("native partition group cleanup failed: " + repr(cleanup_error))
+         raise
+     return tuple(outputs)
+ 

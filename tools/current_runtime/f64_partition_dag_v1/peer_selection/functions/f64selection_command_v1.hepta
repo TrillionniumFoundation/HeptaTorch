@@ -1,0 +1,68 @@
+fn f64selection_command_v1(sel_begin_r:readbuf,sel_begin_o:mutbuf,sel_begin_s:mutbuf,sel_begin_rec:u64,sel_begin_at:u64) -> (u64) effects(read,write,trap) entry(begin)
+block begin(sel_begin_r:readbuf,sel_begin_o:mutbuf,sel_begin_s:mutbuf,sel_begin_rec:u64,sel_begin_at:u64)
+  sel_begin_version_offset:u64 = const() {"value":8}
+  sel_begin_version_address:u64 = int.add.wrap(sel_begin_rec,sel_begin_version_offset)
+  sel_begin_version:u64 = call(sel_begin_r,sel_begin_version_address) {"function":"getr"}
+  sel_begin_one:u64 = const() {"value":1}
+  sel_begin_version_ok:bool = compare.eq(sel_begin_version,sel_begin_one)
+  branch sel_begin_version_ok fields(sel_begin_r,sel_begin_o,sel_begin_s,sel_begin_rec,sel_begin_at) invalid(sel_begin_o,sel_begin_s,sel_begin_at)
+block fields(sel_fields_fr:readbuf,sel_fields_fo:mutbuf,sel_fields_fs:mutbuf,sel_fields_fc:u64,sel_fields_fa:u64)
+  sel_fields_action_offset:u64 = const() {"value":16}
+  sel_fields_action_address:u64 = int.add.wrap(sel_fields_fc,sel_fields_action_offset)
+  sel_fields_action:u64 = call(sel_fields_fr,sel_fields_action_address) {"function":"getr"}
+  sel_fields_action_min:u64 = const() {"value":1}
+  sel_fields_action_max:u64 = const() {"value":3}
+  sel_fields_action_low:bool = compare.ge(sel_fields_action,sel_fields_action_min)
+  sel_fields_action_high:bool = compare.le(sel_fields_action,sel_fields_action_max)
+  sel_fields_action_ok:bool = bool.and(sel_fields_action_low,sel_fields_action_high)
+  branch sel_fields_action_ok arguments(sel_fields_fr,sel_fields_fo,sel_fields_fs,sel_fields_fc,sel_fields_fa,sel_fields_action) invalid(sel_fields_fo,sel_fields_fs,sel_fields_fa)
+block arguments(sel_arguments_ar:readbuf,sel_arguments_ao:mutbuf,sel_arguments_as:mutbuf,sel_arguments_ac:u64,sel_arguments_aa:u64,sel_arguments_ak:u64)
+  sel_arguments_handle_offset:u64 = const() {"value":24}
+  sel_arguments_handle_address:u64 = int.add.wrap(sel_arguments_ac,sel_arguments_handle_offset)
+  sel_arguments_handle:u64 = call(sel_arguments_ar,sel_arguments_handle_address) {"function":"getr"}
+  sel_arguments_dim_offset:u64 = const() {"value":32}
+  sel_arguments_dim_address:u64 = int.add.wrap(sel_arguments_ac,sel_arguments_dim_offset)
+  sel_arguments_dim:u64 = call(sel_arguments_ar,sel_arguments_dim_address) {"function":"getr"}
+  sel_arguments_index_offset:u64 = const() {"value":40}
+  sel_arguments_index_address:u64 = int.add.wrap(sel_arguments_ac,sel_arguments_index_offset)
+  sel_arguments_index:u64 = call(sel_arguments_ar,sel_arguments_index_address) {"function":"getr"}
+  sel_arguments_length_offset:u64 = const() {"value":48}
+  sel_arguments_length_address:u64 = int.add.wrap(sel_arguments_ac,sel_arguments_length_offset)
+  sel_arguments_length:u64 = call(sel_arguments_ar,sel_arguments_length_address) {"function":"getr"}
+  sel_arguments_reserved_offset:u64 = const() {"value":56}
+  sel_arguments_reserved_address:u64 = int.add.wrap(sel_arguments_ac,sel_arguments_reserved_offset)
+  sel_arguments_reserved:u64 = call(sel_arguments_ar,sel_arguments_reserved_address) {"function":"getr"}
+  sel_arguments_zero:u64 = const() {"value":0}
+  sel_arguments_select_action:u64 = const() {"value":1}
+  sel_arguments_is_select:bool = compare.eq(sel_arguments_ak,sel_arguments_select_action)
+  sel_arguments_select_reserved:u64 = select(sel_arguments_is_select,sel_arguments_length,sel_arguments_zero)
+  sel_arguments_group_action:u64 = const() {"value":3}
+  sel_arguments_is_group:bool = compare.eq(sel_arguments_ak,sel_arguments_group_action)
+  sel_arguments_group_arguments:u64 = bit.or(sel_arguments_index,sel_arguments_length)
+  sel_arguments_group_reserved:u64 = select(sel_arguments_is_group,sel_arguments_group_arguments,sel_arguments_zero)
+  sel_arguments_selected_reserved:u64 = bit.or(sel_arguments_reserved,sel_arguments_select_reserved)
+  sel_arguments_reserved_words:u64 = bit.or(sel_arguments_selected_reserved,sel_arguments_group_reserved)
+  sel_arguments_reserved_ok:bool = compare.eq(sel_arguments_reserved_words,sel_arguments_zero)
+  branch sel_arguments_reserved_ok lookup(sel_arguments_ao,sel_arguments_as,sel_arguments_aa,sel_arguments_ak,sel_arguments_handle,sel_arguments_dim,sel_arguments_index,sel_arguments_length) invalid(sel_arguments_ao,sel_arguments_as,sel_arguments_aa)
+block lookup(sel_lookup_lo:mutbuf,sel_lookup_ls:mutbuf,sel_lookup_la:u64,sel_lookup_lk:u64,sel_lookup_lh:u64,sel_lookup_ld:u64,sel_lookup_li:u64,sel_lookup_ll:u64)
+  sel_lookup_allocation_offset:u64 = const() {"value":8}
+  sel_lookup_allocation_start:u64 = call(sel_lookup_ls,sel_lookup_allocation_offset) {"function":"getw"}
+  sel_lookup_parent:u64 = call(sel_lookup_ls,sel_lookup_lh) {"function":"to_view_public"}
+  sel_lookup_missing:u64 = const() {"value":0}
+  sel_lookup_present:bool = compare.ne(sel_lookup_parent,sel_lookup_missing)
+  branch sel_lookup_present tensor(sel_lookup_lo,sel_lookup_ls,sel_lookup_la,sel_lookup_lk,sel_lookup_ld,sel_lookup_li,sel_lookup_ll,sel_lookup_allocation_start,sel_lookup_parent) reply(sel_lookup_lo,sel_lookup_ls,sel_lookup_la,sel_lookup_missing)
+block tensor(sel_tensor_to:mutbuf,sel_tensor_ts:mutbuf,sel_tensor_ta:u64,sel_tensor_tk:u64,sel_tensor_td:u64,sel_tensor_ti:u64,sel_tensor_tl:u64,sel_tensor_tb:u64,sel_tensor_tp:u64)
+  sel_tensor_unused_step:u64 = const() {"value":0}
+  sel_tensor_view:u64 = call(sel_tensor_ts,sel_tensor_tp,sel_tensor_tk,sel_tensor_td,sel_tensor_ti,sel_tensor_tl,sel_tensor_unused_step) {"function":"f64selection_tensor_v1"}
+  sel_tensor_public_result:u64 = call(sel_tensor_ts,sel_tensor_view,sel_tensor_tb) {"function":"rankn_created_result"}
+  jump reply(sel_tensor_to,sel_tensor_ts,sel_tensor_ta,sel_tensor_public_result)
+block invalid(sel_invalid_io:mutbuf,sel_invalid_is:mutbuf,sel_invalid_ia:u64)
+  sel_invalid_code:u64 = const() {"value":7}
+  sel_invalid_rejected:u64 = call(sel_invalid_is,sel_invalid_code) {"function":"terror"}
+  jump reply(sel_invalid_io,sel_invalid_is,sel_invalid_ia,sel_invalid_rejected)
+block reply(sel_reply_ro:mutbuf,sel_reply_rs:mutbuf,sel_reply_ra:u64,sel_reply_rv:u64)
+  sel_reply_opcode:u64 = const() {"value":60134}
+  sel_reply_empty_payload:u64 = const() {"value":0}
+  sel_reply_end:u64 = call(sel_reply_rs,sel_reply_ro,sel_reply_ra,sel_reply_opcode,sel_reply_rv,sel_reply_empty_payload) {"function":"native_softmin_protocol_reply"}
+  ret(sel_reply_end)
+end

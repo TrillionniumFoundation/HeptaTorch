@@ -1,0 +1,26 @@
+--- a/bindings/python/heptatorch/_functional_partition.py
++++ b/bindings/python/heptatorch/_functional_partition.py
+@@ -4,7 +4,7 @@
+ view; data, Storage ownership, versions and supported gradients stay in HIA.
+ """
+ 
+-from ._tensor import Tensor, _axis, _integer, int64, float64
++from ._tensor import Tensor, _axis, _integer, int64, float32, float64
+ from ._grad_mode import is_grad_enabled
+ 
+ 
+@@ -35,7 +35,13 @@
+     source = input
+     try:
+         meta = input.metadata()
+-        if (is_grad_enabled() and operation in ("split", "chunk") and meta.dtype is float64
++        if (is_grad_enabled() and operation in ("split", "chunk") and meta.dtype is float32
++                and meta.requires_grad and not input._rankn
++                and input._session.runtime_capabilities().get("f32_partition_groups") is True):
++            group = input._session._wrap(input._session.native.command(
++                61131, 1, 3, input._session._handle(input), axis, 0, 0, 0))
++            source = group
++        elif (is_grad_enabled() and operation in ("split", "chunk") and meta.dtype is float64
+                 and meta.requires_grad and len(meta.shape) <= 4 and meta.numel <= 256
+                 and input._session.runtime_capabilities().get("f64_partition_groups") is True):
+             # Split/chunk share one multi-output backward operation. A

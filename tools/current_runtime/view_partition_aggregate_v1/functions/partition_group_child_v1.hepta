@@ -1,0 +1,71 @@
+fn partition_group_child_v1(s:mutbuf,parent:u64,child:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,parent:u64,child:u64)
+  zero:u64 = const() {"value":0}
+  status:u64 = call(s,zero) {"function":"getw"}
+  clean:bool = compare.eq(status,zero)
+  present:bool = compare.ne(child,zero)
+  ready:bool = bool.and(clean,present)
+  branch ready parent_kind(s,parent,child) failed()
+block parent_kind(ks:mutbuf,kn:u64,kc:u64)
+  parent_pointer:u64 = call(ks,kn) {"function":"dptr"}
+  graph_offset:u64 = const() {"value":40}
+  graph_at:u64 = int.add.wrap(parent_pointer,graph_offset)
+  graph:u64 = call(ks,graph_at) {"function":"getw"}
+  tag:u64 = const() {"value":60135}
+  grouped:bool = compare.eq(graph,tag)
+  branch grouped geometry(ks,kc,parent_pointer) done(kc)
+block geometry(gs:mutbuf,gc:u64,gp:u64)
+  child_pointer:u64 = call(gs,gc) {"function":"dptr"}
+  parent_rank:u64 = call(gs,gp) {"function":"getw"}
+  child_rank:u64 = call(gs,child_pointer) {"function":"getw"}
+  equal_rank:bool = compare.eq(parent_rank,child_rank)
+  axis_offset:u64 = const() {"value":176}
+  axis_at:u64 = int.add.wrap(gp,axis_offset)
+  axis:u64 = call(gs,axis_at) {"function":"getw"}
+  child_axis_offset:u64 = const() {"value":64}
+  child_axis_at:u64 = int.add.wrap(child_pointer,child_axis_offset)
+  child_axis:u64 = call(gs,child_axis_at) {"function":"getw"}
+  equal_axis:bool = compare.eq(axis,child_axis)
+  graph_offset2:u64 = const() {"value":40}
+  graph_at2:u64 = int.add.wrap(child_pointer,graph_offset2)
+  graph2:u64 = call(gs,graph_at2) {"function":"getw"}
+  narrow_tag:u64 = const() {"value":60132}
+  narrowed:bool = compare.eq(graph2,narrow_tag)
+  aligned:bool = bool.and(equal_rank,equal_axis)
+  supported:bool = bool.and(aligned,narrowed)
+  branch supported range(gs,gc,gp,child_pointer,axis) invalid(gs)
+block range(rs:mutbuf,rc:u64,rp:u64,rv:u64,ra:u64)
+  start_field:u64 = const() {"value":184}
+  cursor_at:u64 = int.add.wrap(rp,start_field)
+  cursor:u64 = call(rs,cursor_at) {"function":"getw"}
+  start_at:u64 = int.add.wrap(rv,start_field)
+  start:u64 = call(rs,start_at) {"function":"getw"}
+  consecutive:bool = compare.eq(cursor,start)
+  shape:u64 = const() {"value":96}
+  eight:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(ra,eight)
+  field:u64 = int.add.wrap(shape,delta)
+  extent_at:u64 = int.add.wrap(rp,field)
+  extent:u64 = call(rs,extent_at) {"function":"getw"}
+  length_at:u64 = int.add.wrap(rv,field)
+  length:u64 = call(rs,length_at) {"function":"getw"}
+  cursor_valid:bool = compare.le(cursor,extent)
+  remaining:u64 = int.sub.wrap(extent,cursor)
+  length_valid:bool = compare.le(length,remaining)
+  bounded:bool = bool.and(cursor_valid,length_valid)
+  accepted:bool = bool.and(consecutive,bounded)
+  next_cursor:u64 = int.add.wrap(cursor,length)
+  branch accepted commit(rs,rc,cursor_at,next_cursor) invalid(rs)
+block commit(cs:mutbuf,cc:u64,ca:u64,cv:u64)
+  written:u64 = call(cs,ca,cv) {"function":"putw"}
+  jump done(cc)
+block done(result:u64)
+  ret(result)
+block invalid(is:mutbuf)
+  code:u64 = const() {"value":5}
+  rejected:u64 = call(is,code) {"function":"terror"}
+  ret(rejected)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

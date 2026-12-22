@@ -1,0 +1,62 @@
+fn f64selection_group_commit_v1(sel_start_s:mutbuf,sel_start_node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(sel_start_s:mutbuf,sel_start_node:u64)
+  sel_start_np:u64 = call(sel_start_s,sel_start_node) {"function":"dptr"}
+  sel_start_parent_offset:u64 = const() {"value":48}
+  sel_start_parent_at:u64 = int.add.wrap(sel_start_np,sel_start_parent_offset)
+  sel_start_parent:u64 = call(sel_start_s,sel_start_parent_at) {"function":"getw"}
+  sel_start_pp:u64 = call(sel_start_s,sel_start_parent) {"function":"dptr"}
+  sel_start_kind_offset:u64 = const() {"value":40}
+  sel_start_kind_at:u64 = int.add.wrap(sel_start_pp,sel_start_kind_offset)
+  sel_start_kind:u64 = call(sel_start_s,sel_start_kind_at) {"function":"getw"}
+  sel_start_group_tag:u64 = const() {"value":60135}
+  sel_start_grouped:bool = compare.eq(sel_start_kind,sel_start_group_tag)
+  branch sel_start_grouped fields(sel_start_s,sel_start_np,sel_start_pp) yes()
+block fields(sel_fields_fs:mutbuf,sel_fields_fn:u64,sel_fields_fp:u64)
+  sel_fields_node_kind_offset:u64 = const() {"value":40}
+  sel_fields_node_kind_at:u64 = int.add.wrap(sel_fields_fn,sel_fields_node_kind_offset)
+  sel_fields_node_kind:u64 = call(sel_fields_fs,sel_fields_node_kind_at) {"function":"getw"}
+  sel_fields_node_axis_offset:u64 = const() {"value":176}
+  sel_fields_node_axis_at:u64 = int.add.wrap(sel_fields_fn,sel_fields_node_axis_offset)
+  sel_fields_node_axis:u64 = call(sel_fields_fs,sel_fields_node_axis_at) {"function":"getw"}
+  sel_fields_node_start_offset:u64 = const() {"value":184}
+  sel_fields_node_start_at:u64 = int.add.wrap(sel_fields_fn,sel_fields_node_start_offset)
+  sel_fields_node_start:u64 = call(sel_fields_fs,sel_fields_node_start_at) {"function":"getw"}
+  sel_fields_parent_axis_offset:u64 = const() {"value":176}
+  sel_fields_parent_axis_at:u64 = int.add.wrap(sel_fields_fp,sel_fields_parent_axis_offset)
+  sel_fields_parent_axis:u64 = call(sel_fields_fs,sel_fields_parent_axis_at) {"function":"getw"}
+  sel_fields_cursor_offset:u64 = const() {"value":184}
+  sel_fields_cursor_at:u64 = int.add.wrap(sel_fields_fp,sel_fields_cursor_offset)
+  sel_fields_cursor:u64 = call(sel_fields_fs,sel_fields_cursor_at) {"function":"getw"}
+  sel_fields_narrow_tag:u64 = const() {"value":60132}
+  sel_fields_narrowed:bool = compare.eq(sel_fields_node_kind,sel_fields_narrow_tag)
+  sel_fields_same_axis:bool = compare.eq(sel_fields_node_axis,sel_fields_parent_axis)
+  sel_fields_next_interval:bool = compare.eq(sel_fields_node_start,sel_fields_cursor)
+  sel_fields_valid_shape:bool = bool.and(sel_fields_narrowed,sel_fields_same_axis)
+  sel_fields_consecutive:bool = bool.and(sel_fields_valid_shape,sel_fields_next_interval)
+  branch sel_fields_consecutive commit(sel_fields_fs,sel_fields_fn,sel_fields_fp,sel_fields_node_axis,sel_fields_cursor) no(sel_fields_fs)
+block commit(sel_commit_cs:mutbuf,sel_commit_cn:u64,sel_commit_cp:u64,sel_commit_ca:u64,sel_commit_cc:u64)
+  sel_commit_eight:u64 = const() {"value":8}
+  sel_commit_shape:u64 = const() {"value":96}
+  sel_commit_delta:u64 = int.mul.wrap(sel_commit_ca,sel_commit_eight)
+  sel_commit_shape_delta:u64 = int.add.wrap(sel_commit_shape,sel_commit_delta)
+  sel_commit_length_at:u64 = int.add.wrap(sel_commit_cn,sel_commit_shape_delta)
+  sel_commit_length:u64 = call(sel_commit_cs,sel_commit_length_at) {"function":"getw"}
+  sel_commit_extent_at:u64 = int.add.wrap(sel_commit_cp,sel_commit_shape_delta)
+  sel_commit_extent:u64 = call(sel_commit_cs,sel_commit_extent_at) {"function":"getw"}
+  sel_commit_remaining:u64 = int.sub.wrap(sel_commit_extent,sel_commit_cc)
+  sel_commit_fits:bool = compare.le(sel_commit_length,sel_commit_remaining)
+  sel_commit_next:u64 = int.add.wrap(sel_commit_cc,sel_commit_length)
+  branch sel_commit_fits store(sel_commit_cs,sel_commit_cp,sel_commit_next) no(sel_commit_cs)
+block store(sel_store_ss:mutbuf,sel_store_sp:u64,sel_store_sn:u64)
+  sel_store_cursor_offset:u64 = const() {"value":184}
+  sel_store_cursor_at:u64 = int.add.wrap(sel_store_sp,sel_store_cursor_offset)
+  sel_store_committed:u64 = call(sel_store_ss,sel_store_cursor_at,sel_store_sn) {"function":"putw"}
+  jump yes()
+block yes()
+  sel_yes_one:u64 = const() {"value":1}
+  ret(sel_yes_one)
+block no(sel_no_ns:mutbuf)
+  sel_no_code:u64 = const() {"value":7}
+  sel_no_rejected:u64 = call(sel_no_ns,sel_no_code) {"function":"terror"}
+  ret(sel_no_rejected)
+end
