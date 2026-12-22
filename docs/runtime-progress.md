@@ -1,5 +1,13 @@
 # Current HIA implementation and remaining contracts
 
+## Public HIA source chain for GELU
+
+The [recorded call-partition entry](../tools/current_runtime/joint_call_partition_r36_v1/README.md) reconstructs the exact 31-unit parent from the public Joint3892 development source. It replays 62 fixed moves, preserves all 3,847 HIA function bodies, and recovers all 29 original core modules byte for byte. Three negative controls reject an existing output directory, changed move records and a changed parent manifest before candidate publication.
+
+The [GELU source capsule](../tools/current_runtime/gelu_onednn_f32_source_v3/README.md) then produces the exact qualified HIA source: four replaced functions, six additions and 3,843 complete existing bodies preserved. It corrects the oneDNN/ATen execution-path boundary that caused eight failures among the fixed 2,944 F32 ELU/CELU/GELU cases. The resulting native image passes all 2,944 cases, 1,403,244 fields and 270,972 complete protocol frames. A fresh 31-unit build and actual ELF relocation inspection bind that image to the source under the original fourteen limits.
+
+ROOT replayed the complete public source chain and matched every resulting source file against the qualified candidate. The [verification record](../tools/current_runtime/gelu_onednn_f32_source_v3.git-replay.json) links the original native evidence, source and whole-parent inverse checks, transport readback and retained first-entry failure. This increment publishes the source and its evidence; the complete frozen 2,944-case scientific archive and public native qualification entry remain outstanding. The current client, default image and all seventeen full-contract gate statuses are preserved.
+
 ## F32 Mish and SELU
 
 The [Mish and SELU implementation](../tools/current_runtime/nn_mish_selu752_f32_v1/README.md) adds `functional.mish`, `functional.selu`, `nn.Mish` and `nn.SELU` to the current client. The fixed 752-case comparison passes across 752 native sessions, 70,960 complete protocol frames and 366,352 fields. The reference records 720 returned operations and 32 expected exceptions. Default calls and explicit `inplace=False` use the native HIA forward kernels and saved-input backward graphs.

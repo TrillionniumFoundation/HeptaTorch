@@ -4,6 +4,14 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
+### Public HIA source chain for GELU
+
+The [recorded call-partition entry](tools/current_runtime/joint_call_partition_r36_v1/README.md) reconstructs the exact 31-unit parent from the public Joint3892 development source. It replays 62 fixed moves, preserves all 3,847 HIA function bodies, and recovers all 29 original core modules byte for byte. Three negative controls reject an existing output directory, changed move records and a changed parent manifest before candidate publication.
+
+The [GELU source capsule](tools/current_runtime/gelu_onednn_f32_source_v3/README.md) then produces the exact qualified HIA source: four replaced functions, six additions and 3,843 complete existing bodies preserved. It corrects the oneDNN/ATen execution-path boundary that caused eight failures among the fixed 2,944 F32 ELU/CELU/GELU cases. The resulting native image passes all 2,944 cases, 1,403,244 fields and 270,972 complete protocol frames. A fresh 31-unit build and actual ELF relocation inspection bind that image to the source under the original fourteen limits.
+
+ROOT replayed the complete public source chain and matched every resulting source file against the qualified candidate. The [verification record](tools/current_runtime/gelu_onednn_f32_source_v3.git-replay.json) links the original native evidence, source and whole-parent inverse checks, transport readback and retained first-entry failure. This increment publishes the source and its evidence; the complete frozen 2,944-case scientific archive and public native qualification entry remain outstanding. The current client, default image and all seventeen full-contract gate statuses are preserved.
+
 ### Checkpoint hooks and extra state
 
 The [checkpoint implementation](tests/python_module_state_hooks_v1/README.md) adds the four public Module state hooks, extra state, and recursive subclass save/load behavior while retaining the native HIA state-copy operation. The fixed reference comparisons improve from 2/41 to 41/41 control observations and from 0/14 to 14/14 native F32/F64 observations. The final client, including the concurrent Mish/SELU additions, also passes 16/16 Module and 25/25 SGD regressions. Its 56 native sessions contain 1,648 complete protocol frames, all with clean termination. The [integration record](tests/python_module_state_hooks_v1/evidence/current-client.json) and [complete saved inputs and traces](tests/python_module_state_hooks_v1/evidence/current-client-records.tar.gz) bind that exact twelve-module client.
