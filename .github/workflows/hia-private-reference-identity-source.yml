@@ -1,0 +1,105 @@
+name: Private reference complete process identity SOURCE
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - continuation/private_reference_process_identity_v1/**
+      - tests/main3908_cumsum_autograd_f32_v1/public/private_reference.py
+      - tests/public_tensor_training_main3908_v1/common.py
+      - tests/public_tensor_f64_sub_v1/common.py
+      - tests/public_tensor_f64_sub_one_sided_v1/common.py
+      - tests/public_tensor_mse_binary_queue_v1/common.py
+      - .github/workflows/hia-private-reference-identity-source.yml
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Check out exact identity candidate and original physical writers
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          sparse-checkout: |
+            continuation/private_reference_process_identity_v1
+            tests/main3908_cumsum_autograd_f32_v1/public
+            tests/public_tensor_training_main3908_v1
+            tests/public_tensor_f64_sub_v1
+            tests/public_tensor_f64_sub_one_sided_v1
+            tests/public_tensor_mse_binary_queue_v1
+          sparse-checkout-cone-mode: true
+      - name: Execute actual strict block and original file IO across all20 cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'FIXED_INPUTS'
+          de03220a969f9799c41465351dc82be5ef52253813f64266a8546a6b876d2f62  tests/main3908_cumsum_autograd_f32_v1/public/private_reference.py
+          bcdec45f7b12902a49ed038989233039223eada40defb661060d3587a2f8aa6e  continuation/private_reference_process_identity_v1/candidate-private_reference.py
+          6d6b6fc657cacc232c6d03f82c0b40e9260cbecb20d24b25386d1525fd365f15  continuation/private_reference_process_identity_v1/complete-candidate-forward-inverse.json
+          ccb6250952a74529adfa2b7683ccbd32d40509f4b017a2d14f36a5969f800ba0  tests/public_tensor_training_main3908_v1/common.py
+          08a94a676705323e0ccd901251064f92a14a384c6f02db520dc36322ec7fc69b  tests/public_tensor_f64_sub_v1/common.py
+          c9a7533b51bbb5e847a5226be2b53dd6327f24cf816c7276c93e031a75575262  tests/public_tensor_f64_sub_one_sided_v1/common.py
+          3c9be5ae36dad58c5ced6b7da0f9a8c61e6615a77ab0a15b0de8066153b3e2d3  tests/public_tensor_mse_binary_queue_v1/common.py
+          a832e52a4d4a36e9af3c8d18f96ecffc877afdb45e82037fb1425221258f0b66  continuation/private_reference_process_identity_v1/check_identity_retention.py
+          FIXED_INPUTS
+          python3.12 -I -S -B continuation/private_reference_process_identity_v1/check_identity_retention.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --output "$RUNNER_TEMP/private-reference-identity-source" \
+            2>&1 | tee "$RUNNER_TEMP/private-reference-identity-source.console"
+      - name: Verify complete actual regression terminal and recorded outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          def unique(items):
+              result={}
+              for key,value in items:
+                  if key in result:
+                      raise ValueError("duplicate complete terminal key")
+                  result[key]=value
+              return result
+          def invalid(value):
+              raise ValueError("nonfinite complete terminal "+value)
+          root=Path(os.environ["RUNNER_TEMP"])/"private-reference-identity-source"
+          raw=(root/"report.json").read_bytes()
+          report=json.loads(raw,object_pairs_hook=unique,parse_constant=invalid)
+          assert report["status"]=="PASS_COMPLETE_PROCESS_IDENTITY_RETENTION_SOURCE_REGRESSION"
+          assert report["primary_present"] is False and report["actual_CPython"] is True
+          assert report["actual_controlled_cases"]==20 and len(report["complete_cases"])==20
+          assert report["actual_reference_process"] is False and report["actual_Torch"] is False
+          assert report["actual_native"] is False and report["production_installed"] is False
+          assert report["full_PyTorch_qualified"] is False
+          assert sum(row["accepted"] is True for row in report["complete_cases"])==1
+          assert len({row["name"] for row in report["complete_cases"]})==20
+          for row in report["complete_cases"]:
+              fact=row.get("complete_record",row.get("complete_preserved_existing_record"))
+              path=Path(fact["path"])
+              assert path.resolve(strict=True)==path and path.is_relative_to(root)
+              assert path.is_file() and not path.is_symlink()
+              body=path.read_bytes()
+              assert fact["identity"]==dict(bytes=len(body),sha256=hashlib.sha256(body).hexdigest())
+          print(json.dumps(dict(status=report["status"],controlled_cases=20,
+              actual_CPython=True,actual_reference_process=False,actual_Torch=False,
+              actual_native=False,report_bytes=len(raw),report_sha256=hashlib.sha256(raw).hexdigest()),
+              sort_keys=True))
+          PY
+      - name: Preserve complete identity cases and all primary or write failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: private-reference-identity-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/private-reference-identity-source/
+            ${{ runner.temp }}/private-reference-identity-source.console
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          include-hidden-files: true

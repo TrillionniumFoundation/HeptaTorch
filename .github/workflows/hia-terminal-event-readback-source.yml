@@ -1,0 +1,100 @@
+name: Terminal event readback original EventJournal SOURCE controls
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - continuation/terminal_event_readback_v1/**
+      - tests/public_tensor_terminal_event_readback_v1/**
+      - tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/tensors.py
+      - tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/_module_journal.py
+      - .github/workflows/hia-terminal-event-readback-source.yml
+permissions:
+  contents: read
+jobs:
+  event-journal-file-io:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Check out the exact producer candidate and original journal sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Run eight real filesystem journal lifecycle controls and unchanged consumer predicates
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'EVENT_PINS'
+          100279bf08f18ce174c55a939d890b7339199ab568a615b4f925fd9162500d51  continuation/terminal_event_readback_v1/r9-producer-fix-v1/actual-r9-tensors-before.py
+          09527f7bc985d8b6b9ca862d332d9bbbe98c4249f10a82845e030c474c1438b2  continuation/terminal_event_readback_v1/r9-producer-fix-v1/candidate-tensors.py
+          0714970f4117fd55837d94a58253410342dbb558589e968d55e66dff9fe9341e  continuation/terminal_event_readback_v1/r9-producer-fix-v1/complete-producer-component.json
+          a440f5cb508ebf00d7cf8dae6d96f66c8753dc7ee57afa41f77cfd03f77eba2d  tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/_module_journal.py
+          aa5614dbcaadf4fbfcf517adf317ffd27ec9e469a41df36af51ed49f9c544bf1  tests/public_tensor_training_f64_mse_reductions_v1/original_gates/training_worker.py
+          4ec662e1a199f78ab72d356ca7f9a3c1ed6675c61f496d111c4d38b7d17b29f8  tests/public_tensor_f64_view_numerics_v1/view_worker.py
+          3daf5ac3efd952a81a6bd7578d6ade95c75ab9e74a1bac519471dbfab9b85cfd  tests/public_tensor_permute_native_v1/permute_worker.py
+          177221285ce8f6588d4ad225581c821ba4e4e78c23726fedcddb8f0b5a2c1a81  tests/public_tensor_training_f64_mse_main3908_v1/training_readback.py
+          07c871f3222ea3b1ac5e50e685d89aa83eea2c14beb960920a2ba01bd5b64707  tests/public_tensor_terminal_event_readback_v1/check_terminal_event_readback_source.py
+          EVENT_PINS
+          python3.12 -I -S -B tests/public_tensor_terminal_event_readback_v1/check_terminal_event_readback_source.py \
+            --output build/terminal-event-readback-source
+      - name: Bind the complete eight-case SOURCE return and all33 full histories
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'EVENT_COMPLETE'
+          import hashlib, json
+          from pathlib import Path
+          def unique(rows):
+              value={}
+              for key,item in rows:
+                  assert key not in value
+                  value[key]=item
+              return value
+          raw=Path("build/terminal-event-readback-source/report.json").read_bytes()
+          report=json.loads(raw.decode("utf-8","strict"),object_pairs_hook=unique,
+              parse_constant=lambda x: (_ for _ in ()).throw(ValueError("nonfinite "+x)))
+          assert report["schema"]=="heptatorch.public.runtime.terminal-event-readback.source-controls.v1"
+          assert report["status"]=="PASS_ACTUAL_CPYTHON_EVENT_JOURNAL_SOURCE_ONLY"
+          assert report["actual_CPython"] is True
+          assert all(report[k] is False for k in ("actual_native","actual_Torch","Runtime_constructor_executed",
+              "Owner_constructed","numeric_qualification","full_PyTorch_qualified","primary_present"))
+          assert report["complete_primary"] is None and report["whole_literal_inverse_verified"] is True
+          assert report["complete_inputs_before"]==report["complete_inputs_after"]
+          assert len(report["complete_inputs_before"])==8
+          assert report["case_count"]==len(report["cases"])==8
+          assert [r["name"] for r in report["cases"]]==["empty-live","empty-closed","terminal-mix-live",
+              "terminal-mix-closed","growing-complete-history","stale-identity-rejection",
+              "unfinished-strict-rejection","finished-after-pending"]
+          assert all(r["status"]=="PASS" for r in report["cases"])
+          assert report["check_count"]==len(report["checks"]) and all(x["passed"] is True for x in report["checks"])
+          reads=[r for case in report["cases"] for r in case["complete_history_reads"]]
+          assert len(reads)==report["complete_history_observations"]==report["old_loss_reproduced"]==33
+          assert sum(len(c["complete_expected_errors"]) for c in report["cases"])==3
+          for row in reads:
+              fresh=row["complete_independent_fresh_return"]
+              assert row["complete_candidate_return"]==fresh
+              assert fresh["complete_request_events"]==row["complete_expected_history"]
+              assert row["complete_original_before_return"]=={
+                  k:v for k,v in fresh.items() if k!="complete_request_events"}
+              assert set(row["actual_original_consumer_predicates"])=={"training_worker","view_worker","permute_worker"}
+              assert all(p["before"] is False and p["candidate"] is row["require_terminal"]
+                  for p in row["actual_original_consumer_predicates"].values())
+          print("COMPLETE_EVENT_JOURNAL_SOURCE_OBSERVATION "+json.dumps(dict(
+              status=report["status"],cases=8,complete_history_observations=33,
+              strict_original_rejections=3,checks=report["check_count"],
+              whole_report=dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()),
+              actual_native=False,actual_Torch=False,numeric_qualification=False),sort_keys=True),flush=True)
+          EVENT_COMPLETE
+      - name: Preserve every original journal byte readback and complete SOURCE failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: terminal-event-readback-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/terminal-event-readback-source/
+          if-no-files-found: error
+          retention-days: 7
+          include-hidden-files: true
