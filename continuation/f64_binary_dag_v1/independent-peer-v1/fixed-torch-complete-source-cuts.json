@@ -1,0 +1,206 @@
+{
+  "schema": "fixed-torch-binary-dag-retain-order-source-cuts.v1",
+  "fixed_git": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+  "all_source_files_read_whole": true,
+  "all_cut_bytes_verified_from_whole_sources": true,
+  "cuts": [
+    {
+      "role": "torch_variable",
+      "label": "VariableHooks::retain_grad",
+      "source": {
+        "repository": "pytorch/pytorch",
+        "ref": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+        "path": "torch/csrc/autograd/variable.cpp",
+        "blob_sha": "63e2ef57c05b19fd17479fe67abd36e49fc598e6",
+        "bytes": 37296,
+        "sha256": "ca2f1e573307069dee2fdff70ba81f161f48817cd278ad5464b9809cf23ab2c6"
+      },
+      "utf8_range": [
+        21448,
+        22804
+      ],
+      "first_line": 563,
+      "identity": {
+        "blob_sha": "edbbb554b2ea61697e68f5871c42f6cb61bb2c2e",
+        "bytes": 1356,
+        "sha256": "1d00c25b687121a7c2c938c31917c9521bda22eada4673fbd95e616ff439a804"
+      },
+      "complete_body": "void VariableHooks::retain_grad(const at::TensorBase& self) const {\n  TORCH_CHECK(\n      self.requires_grad(),\n      \"can't retain_grad on Tensor that has requires_grad=False\");\n\n  // temporary hack to improve functorch UX.\n  const auto& functorch_tls = at::functorch::functorchTLSAccessor();\n  if (functorch_tls) {\n    functorch_tls->checkSupportsRetainGrad();\n  }\n\n  if (self.is_leaf()) { // no-op for leaves\n    return;\n  }\n  if (impl::get_autograd_meta(self)->retains_grad_) {\n    return;\n  }\n  c10::weak_intrusive_ptr<c10::TensorImpl> weak_self(self.getIntrusivePtr());\n\n  auto retain_grad_hook = [weak_self](const at::TensorBase& grad_base) {\n    at::Tensor grad{grad_base};\n    if (!weak_self.expired() && grad.defined()) {\n      auto var = weak_self.lock();\n      if (!var->grad().defined()) {\n        if (grad.is_sparse()) {\n          var->mutable_grad() = grad.clone();\n        } else {\n          var->mutable_grad() = grad.clone(at::MemoryFormat::Contiguous);\n        }\n      } else {\n        var->mutable_grad() = var->grad() + grad;\n      }\n    }\n    return at::TensorBase{};\n  };\n\n  const auto& fn = self.grad_fn();\n  fn->add_retains_grad_hook(\n      std::make_unique<CppFunctionSingleTensorPreHook>(\n          std::move(retain_grad_hook), self.output_nr()),\n      self.output_nr());\n  impl::get_autograd_meta(self)->retains_grad_ = true;\n}\n\n"
+    },
+    {
+      "role": "torch_engine",
+      "label": "call_tensor_pre_hooks",
+      "source": {
+        "repository": "pytorch/pytorch",
+        "ref": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+        "path": "torch/csrc/autograd/engine.cpp",
+        "blob_sha": "eff32dd6bed45976e0a4d49c1769917e190dcb13",
+        "bytes": 74197,
+        "sha256": "9e3cd515ac84665a35e21e52c19ab7cd82a0dc3d90fa47aeaf589a1c046fab46"
+      },
+      "utf8_range": [
+        35408,
+        35684
+      ],
+      "first_line": 906,
+      "identity": {
+        "blob_sha": "893b0c109844b8059cad74ee4b7cd09e0abb5c1e",
+        "bytes": 276,
+        "sha256": "3dee795baee91fc2ed842620d20e9d1717072c304a283d9b9f12a04b916a658a"
+      },
+      "complete_body": "static variable_list call_tensor_pre_hooks(Node& fn, variable_list inputs) {\n  for (const auto& hook : fn.tensor_pre_hooks()) {\n    inputs = (*hook)(inputs);\n  }\n  for (const auto& pair : fn.retains_grad_hooks()) {\n    inputs = (*pair.second)(inputs);\n  }\n  return inputs;\n}\n\n"
+    },
+    {
+      "role": "torch_engine",
+      "label": "call_function",
+      "source": {
+        "repository": "pytorch/pytorch",
+        "ref": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+        "path": "torch/csrc/autograd/engine.cpp",
+        "blob_sha": "eff32dd6bed45976e0a4d49c1769917e190dcb13",
+        "bytes": 74197,
+        "sha256": "9e3cd515ac84665a35e21e52c19ab7cd82a0dc3d90fa47aeaf589a1c046fab46"
+      },
+      "utf8_range": [
+        43298,
+        45442
+      ],
+      "first_line": 1114,
+      "identity": {
+        "blob_sha": "8fab80666ef895801d9368bef4909c277db6c6cb",
+        "bytes": 2144,
+        "sha256": "7c40ce8a1e223d05c45d905a8626295799fa582d996d59c69e79654bb5f54442"
+      },
+      "complete_body": "static variable_list call_function(\n    std::shared_ptr<GraphTask>& graph_task,\n    Node* func,\n    InputBuffer& inputBuffer) {\n  const bool previous_input_grad_buffer_exposed =\n      std::exchange(input_grad_buffer_exposed, false);\n  auto restore_input_grad_buffer_exposure =\n      c10::make_scope_exit([previous_input_grad_buffer_exposed]() {\n        input_grad_buffer_exposed = previous_input_grad_buffer_exposed;\n      });\n  CheckpointValidGuard cpvguard(graph_task);\n  auto& fn = *func;\n  auto inputs =\n      call_tensor_pre_hooks(fn, InputBuffer::variables(std::move(inputBuffer)));\n  inputs = call_pre_hooks(fn, std::move(inputs));\n  if (!graph_task->keep_graph_) {\n    fn.will_release_variables();\n  }\n\n  const auto has_post_hooks = !fn.post_hooks().empty();\n  variable_list outputs;\n\n  if (has_post_hooks) {\n    // In functions/accumulate_grad.cpp, there is some logic to check the\n    // conditions under which the incoming gradient can be stolen directly\n    // (which elides a deep copy) instead of cloned. One of these conditions\n    // is that the incoming gradient's refcount must be 1 (nothing else is\n    // referencing the same data).  Stashing inputs_copy here bumps the\n    // refcount, so if post hooks are employed, it's actually still ok for\n    // accumulate_grad.cpp to steal the gradient if the refcount is 2.\n    //\n    // \"new_grad.use_count() <= 1 + !post_hooks().empty()\" in\n    // accumulate_grad.cpp accounts for this, but also creates a silent\n    // dependency between engine.cpp (ie, this particular engine\n    // implementation) and accumulate_grad.cpp.\n    //\n    // If you change the logic here, make sure it's compatible with\n    // accumulate_grad.cpp.\n    auto inputs_copy = inputs;\n    outputs = fn(std::move(inputs_copy));\n  } else {\n    outputs = fn(std::move(inputs));\n  }\n\n  validate_outputs(fn.next_edges(), outputs, [&](const std::string& msg) {\n    std::ostringstream ss;\n    ss << \"Function \" << fn.name() << \" returned an \" << msg;\n    return std::move(ss).str();\n  });\n\n  // NOLINTNEXTLINE(bugprone-use-after-move)\n  return call_post_hooks(fn, std::move(outputs), inputs, has_post_hooks);\n}\n\n"
+    },
+    {
+      "role": "torch_engine",
+      "label": "Engine::evaluate_function",
+      "source": {
+        "repository": "pytorch/pytorch",
+        "ref": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+        "path": "torch/csrc/autograd/engine.cpp",
+        "blob_sha": "eff32dd6bed45976e0a4d49c1769917e190dcb13",
+        "bytes": 74197,
+        "sha256": "9e3cd515ac84665a35e21e52c19ab7cd82a0dc3d90fa47aeaf589a1c046fab46"
+      },
+      "utf8_range": [
+        45442,
+        51873
+      ],
+      "first_line": 1168,
+      "identity": {
+        "blob_sha": "ae9ce7ef91e0b402f1470957e3ec90417a038bfd",
+        "bytes": 6431,
+        "sha256": "78f06c0cac45a403e338f7e517f55ceee3f7410ebdba1710b8a285dcad444848"
+      },
+      "complete_body": "void Engine::evaluate_function(\n    std::shared_ptr<GraphTask>& graph_task,\n    Node* func,\n    InputBuffer& inputs,\n    const std::shared_ptr<ReadyQueue>& cpu_ready_queue) {\n  // The parent stream was cached on the InputBuffer by InputBuffer::add()\n  // as the consuming node's canonical stream (possibly overridden by the\n  // stale-capture path when a stale non-capturing node stream collides\n  // with a capturing producer). Reading the cached value here keeps the\n  // override decision in one place and avoids re-running the detection\n  // per node visit. For code paths where InputBuffer::add() was never\n  // called with an accelerator input (e.g. CPU-only backward), fall back\n  // to the node's canonical stream. See\n  // InputBuffer::opt_overridden_consumer_stream for the invariant.\n  auto opt_parent_stream = inputs.opt_overridden_consumer_stream.has_value()\n      ? inputs.opt_overridden_consumer_stream\n      : func->stream();\n\n  c10::OptionalStreamGuard parent_stream_guard{opt_parent_stream};\n\n  // Ensure that the incoming gradients are ready\n  for (size_t pos = 0; pos < inputs.ready_events.size(); ++pos) {\n    if (!inputs.buffer[pos].defined()) {\n      continue;\n    }\n    const auto device = inputs.buffer[pos].device();\n    bool is_accelerator = at::accelerator::isAccelerator(device.type());\n    if (!is_accelerator) {\n      continue;\n    }\n    auto& opt_ready_stream = inputs.ready_streams[pos];\n    auto& opt_ready_event = inputs.ready_events[pos];\n    TORCH_INTERNAL_ASSERT(opt_ready_stream && opt_parent_stream);\n    if (*opt_parent_stream != *opt_ready_stream) {\n      TORCH_INTERNAL_ASSERT(opt_ready_event);\n      opt_parent_stream->wait(opt_ready_event.value());\n    }\n  }\n\n  // If exec_info_ is not empty, we have to instrument the execution\n  auto& exec_info_ = graph_task->exec_info_;\n  if (!exec_info_.empty()) {\n    auto& fn_info = exec_info_.at(func);\n    variable_list new_inputs = inputs.buffer;\n    if (!fn_info.needed_) {\n      // We always want to call tensor pre-hooks, but want to avoid calling it\n      // twice. needed_ = True indicates that we will call tensor pre-hooks\n      // later.\n      //\n      // See NOTE [Hooks ordering] for more context.\n      new_inputs = call_tensor_pre_hooks(\n          *func, InputBuffer::variables(std::move(inputs)));\n    }\n    if (auto* capture_vec = fn_info.captures_.get()) {\n      // Lock mutex for writing to graph_task->captured_vars_.\n      std::lock_guard<std::mutex> lock(graph_task->mutex_);\n      for (const auto& capture : *capture_vec) {\n        auto& captured_grad = graph_task->captured_vars_[capture.output_idx_];\n        captured_grad = new_inputs[capture.input_idx_];\n        // NOTE [Deprecated capture hooks]\n        for (const auto& hook :\n             capture.DO_NOT_USE_DEPRECATED_get_capture_hooks()) {\n          captured_grad = (*hook)(captured_grad);\n        }\n        if (opt_parent_stream) {\n          // No need to take graph_task->mutex_ here, we already hold it\n          graph_task->leaf_streams.emplace(*opt_parent_stream);\n        }\n      }\n    }\n    if (!fn_info.needed_) {\n      // Skip execution if we don't need to execute the function.\n      return;\n    }\n  }\n\n  auto outputs = call_function(graph_task, func, inputs);\n\n  auto& fn = *func;\n  if (!graph_task->keep_graph_) {\n    fn.release_variables();\n  }\n\n  auto num_outputs = outputs.size();\n  if (num_outputs == 0) { // Note: doesn't acquire the mutex\n    // Records leaf stream (if applicable)\n    // See Note [Streaming backwards]\n    if (opt_parent_stream) {\n      std::lock_guard<std::mutex> lock(graph_task->mutex_);\n      graph_task->leaf_streams.emplace(*opt_parent_stream);\n    }\n    return;\n  }\n\n  if (AnomalyMode::is_enabled() && AnomalyMode::should_check_nan()) {\n    AutoGradMode grad_mode(false);\n    for (const auto i : c10::irange(num_outputs)) {\n      auto& output = outputs[i];\n      at::OptionalDeviceGuard guard(device_of(output));\n      TORCH_CHECK(\n          !output.defined() || !isnan(output)._is_any_true().item<bool>(),\n          \"Function '\",\n          fn.name(),\n          \"' returned nan values in its \",\n          i,\n          \"th output.\");\n    }\n  }\n\n  // Lock mutex for the accesses to GraphTask dependencies_, not_ready_ and\n  // cpu_ready_queue_ below\n  std::lock_guard<std::mutex> lock(graph_task->mutex_);\n  for (const auto i : c10::irange(num_outputs)) {\n    auto& output = outputs[i];\n    const auto& next = fn.next_edge(i);\n\n    if (!next.is_valid())\n      continue;\n\n    // Check if the next function is ready to be computed\n    bool is_ready = false;\n    auto& dependencies = graph_task->dependencies_;\n    auto it = dependencies.find(next.function.get());\n\n    if (it == dependencies.end()) {\n      auto name = next.function->name();\n      TORCH_CHECK(false, \"dependency not found for \", name);\n    } else if (--it->second == 0) {\n      dependencies.erase(it);\n      is_ready = true;\n    }\n\n    auto& not_ready = graph_task->not_ready_;\n    auto not_ready_it = not_ready.find(next.function.get());\n    if (not_ready_it == not_ready.end()) {\n      // Skip functions that aren't supposed to be executed\n      if (!exec_info_.empty()) {\n        auto it = exec_info_.find(next.function.get());\n        if (it == exec_info_.end() || !it->second.should_execute()) {\n          continue;\n        }\n      }\n      // No buffers have been allocated for the function\n      InputBuffer input_buffer(next.function->num_inputs());\n\n      input_buffer.add(\n          next.input_nr,\n          std::move(output),\n          opt_parent_stream,\n          next.function->stream(),\n          next.function.get());\n\n      if (is_ready) {\n        auto queue = ready_queue(cpu_ready_queue, next.function->device());\n        queue->push(\n            NodeTask(graph_task, next.function, std::move(input_buffer)));\n      } else {\n        not_ready.emplace(next.function.get(), std::move(input_buffer));\n      }\n    } else {\n      // The function already has a buffer\n      auto& input_buffer = not_ready_it->second;\n\n      input_buffer.add(\n          next.input_nr,\n          std::move(output),\n          opt_parent_stream,\n          next.function->stream(),\n          next.function.get());\n      if (is_ready) {\n        auto queue = ready_queue(cpu_ready_queue, next.function->device());\n        queue->push(\n            NodeTask(graph_task, next.function, std::move(input_buffer)));\n        not_ready.erase(not_ready_it);\n      }\n    }\n  }\n}\n\n"
+    },
+    {
+      "role": "torch_saved_variable",
+      "label": "SavedVariable::unpack",
+      "source": {
+        "repository": "pytorch/pytorch",
+        "ref": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+        "path": "torch/csrc/autograd/saved_variable.cpp",
+        "blob_sha": "60587f7634cf2d82dac80a425d99caf028a15bc3",
+        "bytes": 11205,
+        "sha256": "3051d8fc2ac1a4c2715f0b567ab18d6d46b429edead6dc688aaa35efe65f04dd"
+      },
+      "utf8_range": [
+        4674,
+        8916
+      ],
+      "first_line": 128,
+      "identity": {
+        "blob_sha": "6ccf6d306f752d7b717477a146d6138503ab2a96",
+        "bytes": 4242,
+        "sha256": "9d37bdd3af226975fcad830c8daf9d9bf87430e4ec39883c3014ef98552520e6"
+      },
+      "complete_body": "Variable SavedVariable::unpack(c10::intrusive_ptr<Node> saved_for) const {\n  if (was_default_constructed_) {\n    return Variable();\n  }\n\n  if (!data_.defined()) {\n    TORCH_CHECK(hooks_, ERR_BACKWARD_TWICE);\n  }\n\n  // We want grad_fn here to provide the most helpful debug message to the user\n  // if versions don't match\n\n  c10::intrusive_ptr<Node> grad_fn;\n  if (is_inplace_on_view_) {\n    grad_fn = weak_grad_fn_.lock();\n  } else if (!hooks_) {\n    grad_fn = saved_original_ ? data_.grad_fn() : nullptr;\n  } else {\n    grad_fn = grad_fn_;\n  }\n\n  if (!is_leaf_ && !grad_fn) {\n    // This issue was introduced when we added logic to save the original\n    // because now we rely on data_.grad_fn(), but can be unreliable if the\n    // autograd_meta of that saved tensor is cleared with an in-place detach.\n    // As a simple fix, we choose to disallow that behavior here even though\n    // it makes behavior inconsistent depending on whether you are saving\n    // input or output.\n    TORCH_CHECK(\n        saved_for,\n        \"Trying to use a saved tensor that has been detached in-place, i.e. with .detach_().\"\n        \"This is not supported, please use out-of-place `.detach()` instead\");\n    grad_fn = std::move(saved_for);\n  }\n\n  // Only check version counter in the case without hooks\n  // If user provides hooks, we can't track versions through the hooks\n  if (!hooks_) {\n    auto current_version = impl::version_counter(data_).current_version();\n\n    if (saved_version_ != current_version) {\n      std::stringstream message;\n      message\n          << \"one of the variables needed for gradient computation has been \"\n             \"modified by an inplace operation: [\"\n          << data_.toString() << ' ';\n      if (data_.is_nested()) {\n        message << data_._nested_tensor_size() << ']';\n      } else {\n        message << data_.sizes() << ']';\n      }\n      if (grad_fn) {\n        message << \", which is output \" << output_nr_ << \" of \"\n                << grad_fn->forward_op_name() << ',';\n      }\n      message << \" is at version \" << current_version << \"; expected version \"\n              << saved_version_ << \" instead.\";\n      if (!AnomalyMode::is_enabled()) {\n        message << \" Hint: enable anomaly detection to find the operation \"\n                   \"that failed to compute its gradient, with torch.autograd.\"\n                   \"set_detect_anomaly(True, check_nan=False).\";\n      } else {\n        message\n            << \" Hint: the backtrace further above shows the operation \"\n               \"that failed to compute its gradient. The variable in question \"\n               \"was changed in there or anywhere later. Good luck!\";\n      }\n      TORCH_CHECK(false, std::move(message).str());\n    }\n  }\n\n  // The version counter is correct.\n  // Additionally, if we deal with a non-leaf variable, we have its correct\n  // grad_fn.\n\n  // If we have the original variable, we simply return it\n  if (!hooks_ && saved_original_) {\n    return data_;\n  }\n\n  auto data = hooks_ ? hooks_->call_unpack_hook() : data_;\n\n  if (!grad_fn && !requires_grad_ && !data.requires_grad() &&\n      !(fw_grad_ && !fw_grad_->empty())) {\n    // Avoid detaching if we don't need to.\n    return data;\n  }\n\n  // NB: saved views are unpacked as normal Variables (not views) even though\n  // they still share the same storage. This works only because we never call\n  // in-place functions on unpacked variables.\n  Variable var;\n  if (grad_fn) {\n    var = make_variable(data, Edge(std::move(grad_fn), output_nr_));\n  } else {\n    var = make_variable(data, requires_grad_);\n  }\n\n  impl::set_grad_accumulator(\n      var, c10::weak_intrusive_ptr<Node>(grad_accumulator_));\n  impl::set_version_counter(var, impl::version_counter(data));\n\n  // NB: var here is never a view so there is no need to make anything special\n  // for the case where the saved Tensor was a view. This whole argument relies\n  // on the fact that the Tensor returned by this function is never\n  // modified in-place.\n  if (fw_grad_ && !fw_grad_->empty()) {\n    // TODO(albanD) This needs to be updated when moving to multiple levels\n    auto new_fw_grad = fw_grad_->value(/* level */ 0);\n    var._set_fw_grad(new_fw_grad, /* level */ 0, /* is_inplace_op */ false);\n  }\n\n  return var;\n}\n\n"
+    },
+    {
+      "role": "torch_derivatives",
+      "label": "- name: add.Tensor",
+      "source": {
+        "repository": "pytorch/pytorch",
+        "ref": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+        "path": "tools/autograd/derivatives.yaml",
+        "blob_sha": "d0ee6fb1e7b5261eb1e02eaf07cf08deff09a95f",
+        "bytes": 188779,
+        "sha256": "4a4d1ae1ddea605f57594de991da2c92e89ae11d6aa6edf348107589b548082c"
+      },
+      "utf8_range": [
+        12913,
+        13166
+      ],
+      "first_line": 229,
+      "identity": {
+        "blob_sha": "7dcccd091f2be11acdc700c7cf8cce71b9bb74a7",
+        "bytes": 253,
+        "sha256": "927557df2de040830fdc3d81cfd9b001c822a7edc264d7bbcd3469d08efdb484"
+      },
+      "complete_body": "- name: add.Tensor(Tensor self, Tensor other, *, Scalar alpha=1) -> Tensor\n  self: handle_r_to_c(self.scalar_type(), grad)\n  other: handle_r_to_c(other.scalar_type(), maybe_multiply(grad, alpha.conj()))\n  result: self_t + maybe_multiply(other_t, alpha)\n"
+    },
+    {
+      "role": "torch_derivatives",
+      "label": "- name: mul.Tensor",
+      "source": {
+        "repository": "pytorch/pytorch",
+        "ref": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+        "path": "tools/autograd/derivatives.yaml",
+        "blob_sha": "d0ee6fb1e7b5261eb1e02eaf07cf08deff09a95f",
+        "bytes": 188779,
+        "sha256": "4a4d1ae1ddea605f57594de991da2c92e89ae11d6aa6edf348107589b548082c"
+      },
+      "utf8_range": [
+        62978,
+        63203
+      ],
+      "first_line": 1251,
+      "identity": {
+        "blob_sha": "d39cc46a62dc3d043bac55129138be2ff7810fb4",
+        "bytes": 225,
+        "sha256": "83ae481b8867a9a799a53e5e5ce625e9ad508c67882800316df2932559da2a60"
+      },
+      "complete_body": "- name: mul.Tensor(Tensor self, Tensor other) -> Tensor\n  self: mul_tensor_backward(grad, other, self.scalar_type())\n  other: mul_tensor_backward(grad, self, other.scalar_type())\n  result: other_t * self_p + self_t * other_p\n"
+    },
+    {
+      "role": "torch_derivatives",
+      "label": "- name: mse_loss(",
+      "source": {
+        "repository": "pytorch/pytorch",
+        "ref": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+        "path": "tools/autograd/derivatives.yaml",
+        "blob_sha": "d0ee6fb1e7b5261eb1e02eaf07cf08deff09a95f",
+        "bytes": 188779,
+        "sha256": "4a4d1ae1ddea605f57594de991da2c92e89ae11d6aa6edf348107589b548082c"
+      },
+      "utf8_range": [
+        106532,
+        106928
+      ],
+      "first_line": 2097,
+      "identity": {
+        "blob_sha": "7b86f096338a0449875132e306a27dc2deca84ca",
+        "bytes": 396,
+        "sha256": "1033421d44ee93b5573a3a4715f1d93d3ab09fa5a76412625643bbac1ea18165"
+      },
+      "complete_body": "- name: mse_loss(Tensor self, Tensor target, int reduction=Mean) -> Tensor\n  self: mse_loss_backward(grad, self, target, reduction)\n  target: mse_loss_backward(grad, target, self, reduction)\n  result: apply_loss_reduction(mse_loss_backward(self_t.conj(), self_p, target_p, at::Reduction::None).conj() + mse_loss_backward(target_t.conj(), target_p, self_p, at::Reduction::None).conj(), reduction)\n"
+    }
+  ],
+  "source_inferences": [
+    "retain_grad installs an output-indexed retains-grad hook which clones or accumulates the incoming gradient.",
+    "call_tensor_pre_hooks invokes retains-grad hooks before call_function invokes fn(...).",
+    "SavedVariable::unpack compares saved and current Version during the node backward function and throws on mismatch.",
+    "Engine::evaluate_function publishes outputs to ready parents only after call_function returns.",
+    "Therefore the retained root has its incoming seed before a descendant Mul backward throws. A root retain guard placed behind whole-graph Saved validation is observably different.",
+    "No source-derived assertion here forces every other leaf gradient to remain absent. Their actual scheduling and any completed accumulation are recorded by the executable probe."
+  ],
+  "actual_Torch_execution": false,
+  "source_identity_roles": [
+    "Torch is the original fixed private wheel at d0f2; no substitute build",
+    "These cuts are complete function/entry blocks; their logical body hashes are not separate physical Git GET targets"
+  ],
+  "peer_correction": "The prior model's successful mark-before-seed assertion demonstrates HIA SOURCE ordering only and must not be counted as Torch-equivalent failure-prefix validation."
+}
