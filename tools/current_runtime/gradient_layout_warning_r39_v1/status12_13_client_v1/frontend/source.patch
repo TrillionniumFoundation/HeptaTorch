@@ -1,0 +1,29 @@
+--- original/44b9_tensor.py
++++ candidate/status12_13_tensor.py
+@@ -618,7 +618,15 @@
+         flag = _flag(requires_grad, "requires_grad")
+         with self._session._gate:
+             handle = self._session._handle(self)
+-            row = self._session.native.command(90, handle, flag)
++            try:
++                row = self._session.native.command(90, handle, flag)
++            except NativeError as error:
++                if error.status == 13:
++                    raise RuntimeError(
++                        "you can only change requires_grad flags of leaf variables. "
++                        "If you want to use a computed variable in a subgraph that "
++                        "doesn't require differentiation use var_no_grad = var.detach().") from None
++                raise
+             if row.value != handle or row.payload:
+                 raise ProtocolError("requires_grad_ changed the public handle")
+             return self
+@@ -698,6 +706,9 @@
+             except NativeError as error:
+                 if warning_message is not None:
+                     warnings.warn(warning_message, UserWarning, stacklevel=2)
++                if error.status == 12:
++                    raise RuntimeError(
++                        "element 0 of tensors does not require grad and does not have a grad_fn") from None
+                 if partial or error.status == 6:
+                     raise RuntimeError(str(error)) from None
+                 raise
