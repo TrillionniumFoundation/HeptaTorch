@@ -1,0 +1,10 @@
+async function replayRootCanonicalSource(I,H,readWhole){
+ const observed=[];async function get(p){const raw=await readWhole(p),id=H.identity(raw);for(const k of ["blob_sha","bytes","sha256"])if(id[k]!==p[k])throw Error("whole replay input "+k+" "+p.blob_sha);observed.push(p);return raw;}
+ async function record(p){const raw=await get(p);let value;try{value=JSON.parse(raw);}catch{}return{pin:p,raw,...(value===undefined?{}:{value})};}
+ const X={};const keys=Object.keys(I.records),r=await Promise.allSettled(keys.map(async k=>({k,v:await record(I.records[k])})));for(const a of r){if(a.status!=="fulfilled")throw a.reason;X[a.value.k]=a.value.v;}
+ X.four=X.four.value;
+ for(const role of ["oldPlan","plan"]){const m=JSON.parse(await get(I[role].manifest)),ps=await Promise.allSettled(m.complete_ordered_parts.map(p=>get(p)));for(const p of ps)if(p.status!=="fulfilled")throw p.reason;const raw=ps.map(x=>x.value).join(""),id=H.identity(raw);for(const k of ["blob_sha","bytes","sha256"])if(id[k]!==I[role].whole[k])throw Error("full physical plan "+role);X[role]={raw,value:JSON.parse(raw),pin:I[role].whole};}
+ const fs=await Promise.allSettled(I.files.map(async f=>({...f,raw:await get(f.pin)})));for(const f of fs)if(f.status!=="fulfilled")throw f.reason;X.files=fs.map(x=>x.value);X.dependencyPublication=I.dependencyPublication;
+ const code=await get(I.program),review=Function(code+";return reviewFinalCanonicalSource")(),result=review(X,H),raw=JSON.stringify(result,null,2)+"\n",expected=await get(I.expected_result);if(raw!==expected)throw Error("complete deterministic review return mismatch");
+ return{schema:"heptatorch.pure-math-root-canonical-source-replay.v1",status:"PASS_COMPLETE_PINNED_REPLAY",program:I.program,expected_result:I.expected_result,complete_review_checks:result.checks,whole_result_equal:true,physical_inputs:observed,logical_aggregate_or_plan_GETs:0,actual_CPython:false,actual_compiler:false,actual_native:false};
+}
