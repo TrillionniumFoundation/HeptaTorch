@@ -1,0 +1,221 @@
+{
+  "commands": [
+    {
+      "commands": [
+        [
+          60082,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "magic": "HTORCH03"
+    },
+    {
+      "commands": [
+        [
+          97,
+          4,
+          96,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "magic": "HTORCH03"
+    },
+    {
+      "commands": [
+        [
+          13,
+          4311744513,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "magic": "HTORCH03"
+    },
+    {
+      "commands": [
+        [
+          96,
+          4311744513,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "magic": "HTINSP01"
+    },
+    {
+      "commands": [
+        [
+          20,
+          274,
+          4311744513,
+          19,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "magic": "HTORCH03"
+    },
+    {
+      "commands": [
+        [
+          96,
+          4311744514,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "magic": "HTINSP01"
+    },
+    {
+      "commands": [
+        [
+          96,
+          4311744514,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "magic": "HTINSP01"
+    },
+    {
+      "commands": [
+        [
+          53,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "magic": "HTORCH03"
+    },
+    {
+      "commands": [
+        [
+          41,
+          4311744514,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "magic": "HTORCH03"
+    },
+    {
+      "commands": [
+        [
+          41,
+          4311744513,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "magic": "HTORCH03"
+    },
+    {
+      "commands": [
+        [
+          96,
+          4311744514,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "magic": "HTINSP01"
+    },
+    {
+      "commands": [
+        [
+          96,
+          4311744513,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "magic": "HTINSP01"
+    },
+    {
+      "commands": [
+        [
+          53,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "magic": "HTORCH03"
+    }
+  ],
+  "functions": 3941,
+  "runtime": {
+    "bytes": 13003352,
+    "path": "/home/qq/HeptaTorch-work/r40-gradfn-node12-native-v1/cold-qualification-v1/cold1/runtime.hepta",
+    "sha256": "aeb38b9037e9a72bb8bed6a37be9b920eaba02e13c5fb04d13a5c14fd2168d0e"
+  },
+  "selected": 144,
+  "status": "PASS_READ_ONLY_REAL_F64_SUM_ROUTE",
+  "tensor_methods": [
+    {
+      "name": "_reduce",
+      "source": "    def _reduce(self, operation, dim, keepdim):\n        if dim is _REDUCTION_UNSPECIFIED:\n            if keepdim is not _REDUCTION_UNSPECIFIED:\n                raise TypeError(\"keepdim requires an explicit dim; use dim=None to reduce all dimensions\")\n            dim = None\n        if keepdim is _REDUCTION_UNSPECIFIED:\n            keepdim = False\n        keep = _flag(keepdim, \"keepdim\")\n        with self._session._gate:\n            handle = self._session._handle(self)\n            meta = self.metadata()\n            rank = len(meta.shape)\n            bounded_f64 = meta.dtype is float64 and rank <= 4 and meta.numel <= 256\n            if meta.dtype is float64 and (bounded_f64 or dim is not None):\n                all_dimensions = dim is None or isinstance(dim, (tuple, list)) and not dim\n                if all_dimensions:\n                    axes = tuple(range(rank))\n                elif isinstance(dim, (tuple, list)):\n                    axes = tuple(_axis(int(axis) if isinstance(axis, bool) else axis, rank, scalar=True) for axis in dim)\n                else:\n                    axes = (_axis(dim, rank, scalar=True),)\n                if len(set(axes)) != len(axes):\n                    raise RuntimeError(\"a reduction dimension appears more than once\")\n                mask = sum(1 << axis for axis in axes) if rank else 0\n                provenance = 16 if all_dimensions else 0\n                return self._session._wrap(self._session.native.command(\n                    20, 274 if operation == 7 else 275, handle, mask | provenance, keep))\n            if dim is not None:\n                return self._session._wrap(self._session.native.command(\n                    20, 18 if operation == 7 else 19, handle, _integer(dim, \"dim\"), keep))\n            commands = [(4, operation, handle)]\n            result_index, rankn = 0, False\n            if keep:\n                meta = self.metadata()\n                rank = len(meta.shape)\n                if rank:\n                    if meta.dtype is float32 and not self._rankn:\n                        commands.append((17, reference(1), rank, *((1,) * rank),\n                                         *((0,) * (4 - rank))))\n                    else:\n                        for axis in range(rank):\n                            commands.append((161, 1, 1, reference(len(commands)), axis))\n                    result_index, rankn = len(commands) - 1, rank > 4\n                    # The final view owns the graph/storage references it needs.\n                    # Retire the temporary public handles in the same transaction.\n                    for index in reversed(range(result_index)):\n                        commands.append((41, reference(index + 1)))\n            rows = self._session.native.request(commands)\n            return self._session._wrap(rows[result_index], rankn=rankn)\n"
+    },
+    {
+      "name": "sum",
+      "source": "    def sum(self, dim=_REDUCTION_UNSPECIFIED, keepdim=_REDUCTION_UNSPECIFIED):\n        return self._reduce(7, dim, keepdim)\n"
+    },
+    {
+      "name": "cumsum",
+      "source": "    def cumsum(self, dim):\n        \"\"\"Compute an inclusive sum through the native scan command.\"\"\"\n        with self._session._gate:\n            return self._session._wrap(self._session.native.command(\n                193, 1, 1, self._session._handle(self), _integer(dim, \"dim\")), rankn=self._rankn)\n"
+    }
+  ]
+}
