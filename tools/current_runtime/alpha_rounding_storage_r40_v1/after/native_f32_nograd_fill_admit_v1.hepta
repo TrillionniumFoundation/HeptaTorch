@@ -1,0 +1,75 @@
+fn native_f32_nograd_fill_admit_v1(s:mutbuf,node:u64,no_grad:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,no_grad:u64)
+  one:u64 = const() {"value":1}
+  disabled:bool = compare.eq(no_grad,one)
+  branch disabled live(s,node) previous(s,node)
+block live(ls:mutbuf,ln:u64)
+  valid:u64 = call(ls,ln) {"function":"rankn_previous_valid"}
+  zero_l:u64 = const() {"value":0}
+  present:bool = compare.ne(valid,zero_l)
+  branch present scope(ls,ln) failure()
+block scope(cs:mutbuf,cn:u64)
+  pointer:u64 = call(cs,cn) {"function":"dptr"}
+  rank:u64 = call(cs,pointer) {"function":"getw"}
+  dtype_field:u64 = const() {"value":576}
+  dtype_at:u64 = int.add.wrap(pointer,dtype_field)
+  dtype:u64 = call(cs,dtype_at) {"function":"getw"}
+  requires_field:u64 = const() {"value":32}
+  requires_at:u64 = int.add.wrap(pointer,requires_field)
+  requires:u64 = call(cs,requires_at) {"function":"getw"}
+  kind_field:u64 = const() {"value":40}
+  kind_at:u64 = int.add.wrap(pointer,kind_field)
+  kind:u64 = call(cs,kind_at) {"function":"getw"}
+  view_field:u64 = const() {"value":664}
+  view_at:u64 = int.add.wrap(pointer,view_field)
+  view:u64 = call(cs,view_at) {"function":"getw"}
+  zero_c:u64 = const() {"value":0}
+  one_c:u64 = const() {"value":1}
+  four:u64 = const() {"value":4}
+  f32:bool = compare.eq(dtype,zero_c)
+  inline:bool = compare.le(rank,four)
+  tracked:bool = compare.eq(requires,one_c)
+  history:u64 = bit.or(kind,view)
+  nonleaf_or_view:bool = compare.ne(history,zero_c)
+  f32_scope:bool = bool.and(f32,nonleaf_or_view)
+  f64:bool = compare.eq(dtype,four)
+  supported:bool = bool.or(f32_scope,f64)
+  typed:bool = bool.and(supported,inline)
+  selected:bool = bool.and(typed,tracked)
+  branch selected audit(cs,cn,view) previous(cs,cn)
+block audit(as:mutbuf,an:u64,av:u64)
+  complete_status:u64 = call(as) {"function":"so_audit"}
+  zero_a:u64 = const() {"value":0}
+  complete:bool = compare.eq(complete_status,zero_a)
+  branch complete binding(as,an,av) rejected(as,complete_status)
+block binding(bs:mutbuf,bn:u64,bv:u64)
+  valid_binding:u64 = call(bs,bn) {"function":"valid"}
+  zero_b:u64 = const() {"value":0}
+  binding_ok:bool = compare.ne(valid_binding,zero_b)
+  branch binding_ok view(bs,bn,bv) failure()
+block view(vs:mutbuf,vn:u64,vv:u64)
+  zero_v:u64 = const() {"value":0}
+  is_view:bool = compare.ne(vv,zero_v)
+  branch is_view view_base(vs,vn) clean(vs)
+block view_base(vbs:mutbuf,vbn:u64)
+  base:u64 = call(vbs,vbn) {"function":"to_view_base_node"}
+  zero_vb:u64 = const() {"value":0}
+  shared_binding:bool = compare.ne(base,zero_vb)
+  branch shared_binding clean(vbs) failure()
+block clean(fs:mutbuf)
+  zero_f:u64 = const() {"value":0}
+  state_status:u64 = call(fs,zero_f) {"function":"getw"}
+  state_clean:bool = compare.eq(state_status,zero_f)
+  one_f:u64 = const() {"value":1}
+  accepted:u64 = select(state_clean,one_f,zero_f)
+  ret(accepted)
+block rejected(rs:mutbuf,status:u64)
+  refused:u64 = call(rs,status) {"function":"terror"}
+  ret(refused)
+block previous(ps:mutbuf,pn:u64)
+  original:u64 = call(ps,pn) {"function":"u1524_rankn_fill_admit"}
+  ret(original)
+block failure()
+  failure_value:u64 = const() {"value":0}
+  ret(failure_value)
+end

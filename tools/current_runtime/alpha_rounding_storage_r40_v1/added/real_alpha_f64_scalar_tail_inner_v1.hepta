@@ -1,0 +1,95 @@
+fn real_alpha_f64_scalar_tail_inner_v1(s:mutbuf,left:u64,right:u64,output_pointer:u64,count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,left:u64,right:u64,output_pointer:u64,count:u64)
+  output_rank:u64 = call(s,output_pointer) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  zero:u64 = const() {"value":0}
+  rank_ok:bool = compare.le(output_rank,four)
+  has_elements:bool = compare.gt(count,zero)
+  admitted:bool = bool.and(rank_ok,has_elements)
+  branch admitted pointers(s,left,right,output_pointer,count,output_rank) unit()
+block pointers(ps:mutbuf,pl:u64,pr:u64,py:u64,pc:u64,pn:u64)
+  lp:u64 = call(ps,pl) {"function":"dptr"}
+  rp:u64 = call(ps,pr) {"function":"dptr"}
+  left_rank:u64 = call(ps,lp) {"function":"getw"}
+  right_rank:u64 = call(ps,rp) {"function":"getw"}
+  left_fits:bool = compare.le(left_rank,pn)
+  right_fits:bool = compare.le(right_rank,pn)
+  ranks_fit:bool = bool.and(left_fits,right_fits)
+  one_p:u64 = const() {"value":1}
+  branch ranks_fit loop(ps,lp,rp,py,pc,pn,left_rank,right_rank,one_p) unit()
+block loop(ls:mutbuf,ll:u64,lr:u64,ly:u64,lc:u64,ln:u64,llr:u64,lrr:u64,le:u64)
+  remaining:bool = compare.lt(le,lc)
+  axis_zero:u64 = const() {"value":0}
+  branch remaining scan(ls,ll,lr,ly,lc,ln,llr,lrr,le,axis_zero) result(le)
+block scan(ss:mutbuf,sl:u64,sr:u64,sy:u64,sc:u64,sn:u64,slr:u64,srr:u64,se:u64,sa:u64)
+  more_axes:bool = compare.lt(sa,sn)
+  branch more_axes output_axis(ss,sl,sr,sy,sc,sn,slr,srr,se,sa) result(se)
+block output_axis(os:mutbuf,ol:u64,orr:u64,oy:u64,oc:u64,on:u64,olr:u64,orrank:u64,oe:u64,oa:u64)
+  word_o:u64 = const() {"value":8}
+  index_o:u64 = int.mul.wrap(oa,word_o)
+  shape_o:u64 = const() {"value":96}
+  shape_base_o:u64 = int.add.wrap(oy,shape_o)
+  shape_addr_o:u64 = int.add.wrap(shape_base_o,index_o)
+  dim_o:u64 = call(os,shape_addr_o) {"function":"getw"}
+  stride_o:u64 = const() {"value":128}
+  stride_base_o:u64 = int.add.wrap(oy,stride_o)
+  stride_addr_o:u64 = int.add.wrap(stride_base_o,index_o)
+  step_o:u64 = call(os,stride_addr_o) {"function":"getw"}
+  one_o:u64 = const() {"value":1}
+  nontrivial_o:bool = compare.gt(dim_o,one_o)
+  next_dense_o:bool = compare.eq(step_o,oe)
+  selected_o:bool = bool.and(nontrivial_o,next_dense_o)
+  next_axis_o:u64 = int.add.wrap(oa,one_o)
+  branch selected_o left_lookup(os,ol,orr,oy,oc,on,olr,orrank,oe,oa,dim_o) scan(os,ol,orr,oy,oc,on,olr,orrank,oe,next_axis_o)
+block left_lookup(as:mutbuf,al:u64,ar:u64,ay:u64,ac:u64,an:u64,alr:u64,arr:u64,ae:u64,aa:u64,ad:u64)
+  shifted_left:u64 = int.add.wrap(aa,alr)
+  left_present:bool = compare.ge(shifted_left,an)
+  left_axis:u64 = int.sub.wrap(shifted_left,an)
+  branch left_present left_fields(as,al,ar,ay,ac,an,alr,arr,ae,aa,ad,left_axis) result(ae)
+block left_fields(bs:mutbuf,bl:u64,br:u64,by:u64,bc:u64,bn:u64,blr:u64,brr:u64,be:u64,ba:u64,bd:u64,baxis:u64)
+  word_b:u64 = const() {"value":8}
+  index_b:u64 = int.mul.wrap(baxis,word_b)
+  shape_b:u64 = const() {"value":96}
+  shape_base_b:u64 = int.add.wrap(bl,shape_b)
+  shape_addr_b:u64 = int.add.wrap(shape_base_b,index_b)
+  dim_b:u64 = call(bs,shape_addr_b) {"function":"getw"}
+  stride_b:u64 = const() {"value":128}
+  stride_base_b:u64 = int.add.wrap(bl,stride_b)
+  stride_addr_b:u64 = int.add.wrap(stride_base_b,index_b)
+  step_b:u64 = call(bs,stride_addr_b) {"function":"getw"}
+  full_left:bool = compare.eq(dim_b,bd)
+  dense_left:bool = compare.eq(step_b,be)
+  matching_left:bool = bool.and(full_left,dense_left)
+  branch matching_left right_lookup(bs,bl,br,by,bc,bn,blr,brr,be,ba,bd) result(be)
+block right_lookup(cs:mutbuf,cl:u64,cr:u64,cy:u64,cc:u64,cn:u64,clr:u64,crr:u64,ce:u64,ca:u64,cd:u64)
+  shifted_right:u64 = int.add.wrap(ca,crr)
+  right_present:bool = compare.ge(shifted_right,cn)
+  right_axis:u64 = int.sub.wrap(shifted_right,cn)
+  branch right_present right_fields(cs,cl,cr,cy,cc,cn,clr,crr,ce,cd,right_axis) extend(cs,cl,cr,cy,cc,cn,clr,crr,ce,cd)
+block right_fields(ds:mutbuf,dl:u64,dr:u64,dy:u64,dc:u64,dn:u64,dlr:u64,drr:u64,de:u64,dd:u64,daxis:u64)
+  word_d:u64 = const() {"value":8}
+  index_d:u64 = int.mul.wrap(daxis,word_d)
+  shape_d:u64 = const() {"value":96}
+  shape_base_d:u64 = int.add.wrap(dr,shape_d)
+  shape_addr_d:u64 = int.add.wrap(shape_base_d,index_d)
+  dim_d:u64 = call(ds,shape_addr_d) {"function":"getw"}
+  one_d:u64 = const() {"value":1}
+  scalar_dim:bool = compare.eq(dim_d,one_d)
+  branch scalar_dim extend(ds,dl,dr,dy,dc,dn,dlr,drr,de,dd) right_stride(ds,dl,dr,dy,dc,dn,dlr,drr,de,dd,index_d)
+block right_stride(es:mutbuf,el:u64,er:u64,ey:u64,ec:u64,en:u64,elr:u64,err:u64,ee:u64,ed:u64,eindex:u64)
+  stride_e:u64 = const() {"value":128}
+  stride_base_e:u64 = int.add.wrap(er,stride_e)
+  stride_addr_e:u64 = int.add.wrap(stride_base_e,eindex)
+  step_e:u64 = call(es,stride_addr_e) {"function":"getw"}
+  zero_e:u64 = const() {"value":0}
+  broadcast_step:bool = compare.eq(step_e,zero_e)
+  branch broadcast_step extend(es,el,er,ey,ec,en,elr,err,ee,ed) result(ee)
+block extend(xs:mutbuf,xl:u64,xr:u64,xy:u64,xc:u64,xn:u64,xlr:u64,xrr:u64,xe:u64,xd:u64)
+  next_extent:u64 = int.mul.wrap(xe,xd)
+  jump loop(xs,xl,xr,xy,xc,xn,xlr,xrr,next_extent)
+block result(re:u64)
+  ret(re)
+block unit()
+  unit_value:u64 = const() {"value":1}
+  ret(unit_value)
+end
