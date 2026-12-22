@@ -1,0 +1,77 @@
+--- fixed-joint-client/_functional.py
++++ qualified-client/heptatorch/_functional.py
+@@ -548,3 +548,41 @@
+         raise RuntimeError("approximate must be either 'none' or 'tanh'")
+     return _activation_parameterized_unary(
+         tensor, 65559, 0 if approximate == "none" else 1)
++
++
++def _normalization_f32(input, dim, dtype, operation, name):
++    from ._tensor import float32, _integer
++    from ._grad_mode import is_grad_enabled
++
++    tensor = _input(input, name)
++    if dim is None:
++        raise NotImplementedError("native normalization requires an explicit dimension")
++    dimension = _integer(dim, "dim")
++    if dtype is not None and dtype is not float32:
++        raise NotImplementedError("native normalization currently supports float32 output")
++    session = tensor._session
++    with session._gate:
++        handle = session._handle(tensor)
++        metadata = tensor.metadata()
++        if tensor._rankn or metadata.dtype is not float32 or len(metadata.shape) > 4:
++            raise NotImplementedError("native normalization currently supports float32 rank 0..4")
++        if operation == 65563:
++            return session._wrap(session.native.command(
++                140, handle, dimension, int(is_grad_enabled())))
++        return session._wrap(session.native.command(
++            21, operation, handle, dimension))
++
++
++def softmax(input, dim=None, _stacklevel=3, dtype=None):
++    """Normalize an F32 tensor along an explicit axis in the native runtime."""
++    return _normalization_f32(input, dim, dtype, 20, "softmax")
++
++
++def log_softmax(input, dim=None, _stacklevel=3, dtype=None):
++    """Apply native F32 log-softmax along an explicit axis."""
++    return _normalization_f32(input, dim, dtype, 21, "log_softmax")
++
++
++def softmin(input, dim=None, _stacklevel=3, dtype=None):
++    """Apply native F32 softmin with native graph and gradient-mode ownership."""
++    return _normalization_f32(input, dim, dtype, 65563, "softmin")
+--- fixed-joint-client/_tensor.py
++++ qualified-client/heptatorch/_tensor.py
+@@ -1180,6 +1180,9 @@
+                 raise IndexError("select(): index is outside the selected dimension")
+             if index < 0:
+                 index += extent
++            if meta.dtype is float32 and not self._rankn:
++                return self._session._wrap(self._session.native.command(
++                    60136, 1, 1, self._session._handle(self), axis, index))
+             offset = meta.storage_offset_bytes // meta.dtype.itemsize
+             return self.as_strided(
+                 meta.shape[:axis] + meta.shape[axis + 1:],
+@@ -1211,6 +1214,9 @@
+                 start += extent
+             if start + length > extent:
+                 raise RuntimeError("narrow(): start plus length exceeds the selected dimension")
++            if meta.dtype is float32 and not self._rankn:
++                return self._session._wrap(self._session.native.command(
++                    60136, 1, 2, self._session._handle(self), axis, start, length))
+             shape = meta.shape[:axis] + (length,) + meta.shape[axis + 1:]
+             offset = meta.storage_offset_bytes // meta.dtype.itemsize
+             return self.as_strided(shape, meta.strides, offset + start * meta.strides[axis])
+@@ -1305,6 +1311,10 @@
+         data = struct.pack("<" + str(len(shape)) + "q", *shape)
+         with self._session._gate:
+             handle = self._session._handle(self)
++            meta = self.metadata()
++            if meta.dtype is float32 and not self._rankn and len(shape) <= 4:
++                return self._session._wrap(self._session.native.command(
++                    60137, 1, 1, handle, Payload(data), len(shape)))
+             return self._session._wrap(self._session.native.command(
+                 225, 1, 1, handle, Payload(data) if shape else 0, len(shape)),
+                 rankn=self._rankn or len(shape) > 4)
