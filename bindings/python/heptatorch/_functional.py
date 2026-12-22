@@ -474,3 +474,19 @@ def hardswish(input, inplace=False):
     if inplace:
         raise NotImplementedError("hardswish inplace requires native mutation support")
     return tensor._unary(65544)
+
+
+def mish(input, inplace=False):
+    """Apply native F32 Mish to an owned tensor."""
+    tensor = _input(input, "mish")
+    if inplace:
+        raise NotImplementedError("native Mish inplace is not implemented")
+    return tensor._unary(65553)
+
+
+def selu(input, inplace=False):
+    """Apply native F32 SELU to an owned tensor."""
+    tensor = _input(input, "selu")
+    if inplace:
+        raise NotImplementedError("native SELU inplace is not implemented")
+    return tensor._unary(65555)

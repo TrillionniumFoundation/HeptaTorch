@@ -1471,3 +1471,41 @@ class Hardswish(Module):
 
 
 __all__ += ["Hardsigmoid", "Hardswish"]
+
+
+class Mish(Module):
+    """Apply native F32 Mish to an owned tensor."""
+
+    __constants__ = ["inplace"]
+
+    def __init__(self, inplace=False):
+        super().__init__()
+        self.inplace = inplace
+
+    def forward(self, input):
+        return functional.mish(input, inplace=self.inplace)
+
+    def extra_repr(self):
+        return "inplace=True" if self.inplace else ""
+
+
+__all__ += ["Mish"]
+
+
+class SELU(Module):
+    """Apply native F32 SELU to an owned tensor."""
+
+    __constants__ = ["inplace"]
+
+    def __init__(self, inplace=False):
+        super().__init__()
+        self.inplace = inplace
+
+    def forward(self, input):
+        return functional.selu(input, inplace=self.inplace)
+
+    def extra_repr(self):
+        return "inplace=True" if self.inplace else ""
+
+
+__all__ += ["SELU"]

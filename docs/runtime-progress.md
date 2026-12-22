@@ -1,5 +1,13 @@
 # Current HIA implementation and remaining contracts
 
+## F32 Mish and SELU
+
+The [Mish and SELU implementation](../tools/current_runtime/nn_mish_selu752_f32_v1/README.md) adds `functional.mish`, `functional.selu`, `nn.Mish` and `nn.SELU` to the current client. The fixed 752-case comparison passes across 752 native sessions, 70,960 complete protocol frames and 366,352 fields. The reference records 720 returned operations and 32 expected exceptions. Default calls and explicit `inplace=False` use the native HIA forward kernels and saved-input backward graphs.
+
+All twelve client modules match the qualified profile. The additions append 490 bytes to `_functional.py` and 798 bytes to `nn.py`, preserving the complete earlier definitions and the other ten modules. ROOT independently restored all 6,876 scientific originals (176,226,252 bytes), replayed the original saved histories, and checked the complete 266-input source/product set and all 66 native products. The image remains `aba4bda8b84d2080da6bc8a5f1419660c4f073dab5da469b3eeafef16aea468f`. The [ROOT review](../tools/current_runtime/nn_mish_selu752_f32_v1.git-replay.json) records this independent execution; the [Git readback](../tools/current_runtime/nn_mish_selu752_f32_v1.git-transport-readback.json) verifies all 240 published files and six directory trees.
+
+This qualification covers F32 calls with `inplace=False`. The seventeen complete subsystem contracts, default runtime, source33 and original35 retain their existing status.
+
 ## F32 HardSigmoid and HardSwish
 
 The [HardSigmoid and HardSwish implementation](../tools/current_runtime/nn_hard_activations1008_f32_v1/README.md) adds `functional.hardsigmoid`, `functional.hardswish`, `nn.Hardsigmoid` and `nn.Hardswish` to the current client. The fixed 1,008-case comparison passes across 1,008 native sessions, 93,808 complete protocol frames and 517,416 fields. The reference records 976 returned operations and 32 expected exceptions. Both default calls and explicit `inplace=False` use the existing native HIA forward kernels and saved-input backward graphs.
