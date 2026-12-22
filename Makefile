@@ -93,6 +93,7 @@ test-f64-l1:
 	python3 -I -S -B tests/python_l1_f64_v1/integration/verify.py
 
 GELU_F64_RUNTIME_OUTPUT ?= build/gelu-f64-native
+ELU_CELU_GELU_PYTHON ?= python3.12
 ELU_CELU_GELU_HISTORY_OUTPUT ?= build/activation-history-replay
 ELU_CELU_GELU_CURRENT_OUTPUT ?= build/activation-current-replay
 .PHONY: gelu-f64-runtime test-elu-celu-gelu
@@ -101,9 +102,9 @@ gelu-f64-runtime:
 		--output "$(GELU_F64_RUNTIME_OUTPUT)"
 
 test-elu-celu-gelu:
-	python3 -I -S -B tests/python_elu_celu_gelu_f32_v1/verify.py \
+	$(ELU_CELU_GELU_PYTHON) -I -S -B tests/python_elu_celu_gelu_f32_v1/verify.py \
 		--output "$(ELU_CELU_GELU_HISTORY_OUTPUT)"
-	python3 -I -S -B tests/python_elu_celu_gelu_f32_v1/verify_current.py \
+	$(ELU_CELU_GELU_PYTHON) -I -S -B tests/python_elu_celu_gelu_f32_v1/verify_current.py \
 		--frozen "$(ELU_CELU_GELU_HISTORY_OUTPUT)/restored/frozen" \
 		--output "$(ELU_CELU_GELU_CURRENT_OUTPUT)"
 

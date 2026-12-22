@@ -89,20 +89,29 @@ observer, capture and comparison scripts before use.
 
 ## Replay the complete records
 
-Use Python 3.12 or later and a new output directory. Allow approximately
+Use CPython 3.12 and a new output directory. The frozen checkpoint controls
+include interpreter-generated exception messages from CPython 3.12; later
+interpreters can change those messages even when the exception class and
+frontend code are unchanged. Allow approximately
 3 GB of free space for both restored populations and their fresh replay
 outputs. No Torch installation or native executable is needed for replay.
 
+The retained [Python 3.14 control comparison](evidence/python314-control-comparison.json)
+shows the one changed `AttributeError` message; the identical frontend passes
+all 41 controls with the original CPython 3.12 environment.
+
 ```sh
-python3 -I -S -B tests/python_elu_celu_gelu_f32_v1/verify.py \
+python3.12 -I -S -B tests/python_elu_celu_gelu_f32_v1/verify.py \
   --output build/activation-history-replay
 
-python3 -I -S -B tests/python_elu_celu_gelu_f32_v1/verify_current.py \
+python3.12 -I -S -B tests/python_elu_celu_gelu_f32_v1/verify_current.py \
   --frozen build/activation-history-replay/restored/frozen \
   --output build/activation-current-replay
 ```
 
-`make test-elu-celu-gelu` runs these commands. Set
+`make test-elu-celu-gelu` runs these commands. Set `ELU_CELU_GELU_PYTHON` to
+the full path of a CPython 3.12 interpreter if it is not named `python3.12`.
+Set
 `ELU_CELU_GELU_HISTORY_OUTPUT` and `ELU_CELU_GELU_CURRENT_OUTPUT` to fresh
 locations for another run. To restore and validate the original inputs
 without running the offline observers, use `verify.py --materialize-only`.
