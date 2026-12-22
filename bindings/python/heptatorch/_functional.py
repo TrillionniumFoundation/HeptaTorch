@@ -407,3 +407,46 @@ def hardshrink(input, lambd=0.5):
 def softshrink(input, lambd=0.5):
     """Apply native F32 Softshrink with its saved threshold and backward."""
     return _shrink_parameterized(input, lambd, "softshrink", 65547)
+
+
+import numbers as _softplus_numbers
+import struct as _softplus_struct
+from ._native import NativeError as _SoftplusNativeError
+
+
+def _softplus_parameter_word(value, name):
+    if not isinstance(value, _softplus_numbers.Complex):
+        raise TypeError(
+            f"softplus(): argument '{name}' must be Number, not {type(value).__name__}")
+    if isinstance(value, _softplus_numbers.Integral):
+        if not -(1 << 63) <= value < (1 << 64):
+            raise OverflowError("int too big to convert")
+    if isinstance(value, _softplus_numbers.Real):
+        converted = float(value)
+    else:
+        if value.imag != 0:
+            raise RuntimeError("value cannot be converted to type float without overflow")
+        converted = float(value.real)
+    return _softplus_struct.unpack("<Q", _softplus_struct.pack("<d", converted))[0]
+
+
+def softplus(input, beta=1.0, threshold=20.0):
+    """Apply native F32 Softplus with saved beta, threshold and backward."""
+    tensor = _input(input, "softplus")
+    beta_word = _softplus_parameter_word(beta, "beta")
+    threshold_word = _softplus_parameter_word(threshold, "threshold")
+    session = tensor._session
+    with session._gate:
+        handle = session._handle(tensor)
+        try:
+            return session._wrap(session.native.command(
+                3, 65549, handle, beta_word, threshold_word))
+        except _SoftplusNativeError as error:
+            translated = RuntimeError(str(error))
+            translated.status = error.status
+            raise translated from error
+
+
+def logsigmoid(input):
+    """Apply native F32 LogSigmoid with its saved backward buffer."""
+    return _input(input, "logsigmoid")._unary(65550)

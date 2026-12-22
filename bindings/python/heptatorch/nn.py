@@ -1387,3 +1387,33 @@ class Softshrink(Module):
 
 
 __all__ += ["Hardshrink", "Softshrink"]
+
+
+class Softplus(Module):
+    """Apply native F32 Softplus to an owned tensor."""
+
+    __constants__ = ["beta", "threshold"]
+
+    def __init__(self, beta=1.0, threshold=20.0):
+        super().__init__()
+        self.beta = beta
+        self.threshold = threshold
+
+    def forward(self, input):
+        return functional.softplus(input, self.beta, self.threshold)
+
+    def extra_repr(self):
+        return f"beta={self.beta}, threshold={self.threshold}"
+
+
+__all__ += ["Softplus"]
+
+
+class LogSigmoid(Module):
+    """Apply native F32 LogSigmoid to an owned tensor."""
+
+    def forward(self, input):
+        return functional.logsigmoid(input)
+
+
+__all__ += ["LogSigmoid"]

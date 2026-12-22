@@ -1055,6 +1055,20 @@ class Tensor:
                        else (159, 1, 1, handle, first, second))
             return self._session._wrap(self._session.native.command(*command), rankn=self._rankn)
 
+    def expand(self, *size):
+        """Return a native shared-storage view with singleton axes expanded."""
+        if len(size) == 1 and isinstance(size[0], (tuple, list)):
+            size = size[0]
+        shape = tuple(_integer(value, "dimension") for value in size)
+        if len(shape) > 64 or any(value < -1 or value > 262144 for value in shape):
+            raise ValueError("native expansion has rank 0..64 and dimensions -1..262144")
+        data = struct.pack("<" + str(len(shape)) + "q", *shape)
+        with self._session._gate:
+            handle = self._session._handle(self)
+            return self._session._wrap(self._session.native.command(
+                225, 1, 1, handle, Payload(data) if shape else 0, len(shape)),
+                rankn=self._rankn or len(shape) > 4)
+
     def permute(self, *dims):
         """Return a native Storage alias with the axes in the requested order."""
         if len(dims) == 1 and isinstance(dims[0], (tuple, list)):

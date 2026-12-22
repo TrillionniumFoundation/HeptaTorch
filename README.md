@@ -4,6 +4,14 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
+### Joint Abs, Softplus and LogSigmoid
+
+The [joint Abs, Softplus and LogSigmoid implementation](tools/current_runtime/abs_softplus_logsigmoid_joint_v1/README.md) combines the F64 Abs repair, native F32 Softplus with beta/threshold parameters, and native F32 LogSigmoid in one HIA image. The fixed populations pass 294 Abs, 756 Softplus and 188 LogSigmoid cases. The complete same-image comparison passes 3,892 numerical/regression cases across 3,893 native sessions and 437,266 protocol frames, plus eleven separately counted mode controls across three sessions and 122 frames. Of the numerical cases, 3,729 use the final twelve-module client and 163 preserve their original eleven-module clients.
+
+The current client now exposes functional `softplus` and `logsigmoid`, `nn.Softplus`, `nn.LogSigmoid` and the native `Tensor.expand` view entry. Its twelve modules exactly match the qualified profile. ROOT independently restored and checked all 96,765 scientific files (2,237,663,503 bytes), replayed the final population and ten preserved parent histories, and verified the complete 266-input source/product closure and all 66 products. The [ROOT review](tools/current_runtime/abs_softplus_logsigmoid_joint_v1.git-replay.json) records that independent saved-record execution; the [Git readback](tools/current_runtime/abs_softplus_logsigmoid_joint_v1.git-readback.json) binds the published bytes. The 4,114 historical case instances are retained separately from final coverage.
+
+The source preserves all fourteen resource limits. This explicit image retains bounded CPU qualification; all seventeen complete subsystem contracts remain open.
+
 ### F32 Hardshrink and Softshrink
 
 The [Hardshrink and Softshrink implementation](tools/current_runtime/nn_hardshrink_softshrink_v1/README.md) adds `functional.hardshrink`, `functional.softshrink`, `nn.Hardshrink` and `nn.Softshrink` to the current Python client. Both route directly to the existing native HIA F32 forward and backward kernels. The fixed 824-case PyTorch comparison covers default and explicit thresholds, numeric and rejected parameter types, special floating-point values, views, overlapping and empty inputs, computed parents and three backward traversals. All 824 cases pass across 824 native sessions, 84,990 complete protocol frames and 455,506 comparison fields; the reference records 682 returned operations and 142 expected exceptions. Five separate export observations are preserved.
