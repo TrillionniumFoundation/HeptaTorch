@@ -7,12 +7,14 @@ shallow mapping of native tensor aliases; use the session lifetime to bound it.
 from collections import OrderedDict, namedtuple
 from collections.abc import Iterable, Mapping, MutableMapping
 from typing import Any
+import functools
 import operator
 import math
 import os
 import struct
 import sys
 import warnings
+import weakref
 
 from ._native import ProtocolError, reference
 from ._hooks import RemovableHandle
@@ -101,6 +103,39 @@ class _IncompatibleKeys(namedtuple("IncompatibleKeys", ["missing_keys", "unexpec
     __str__ = __repr__
 
 
+class _LoadStateDictPreHook:
+    """Keep the optional Module argument weak while preserving hook metadata."""
+
+    def __init__(self, hook, module=None):
+        self.hook = hook
+        functools.update_wrapper(self, hook)
+        self.with_module = module is not None
+        if self.with_module:
+            self.module = weakref.ref(module)
+
+    def __call__(self, *args, **kwargs):
+        if self.with_module:
+            module = self.module()
+            if module is None:
+                raise RuntimeError("You are trying to call the hook of a dead Module!")
+            return self.hook(module, *args, **kwargs)
+        return self.hook(*args, **kwargs)
+
+    def __getstate__(self):
+        state = {"hook": self.hook, "with_module": self.with_module}
+        if self.with_module:
+            state["module"] = self.module()
+        return state
+
+    def __setstate__(self, state):
+        self.hook = state["hook"]
+        self.with_module = state["with_module"]
+        if self.with_module:
+            if state["module"] is None:
+                raise RuntimeError("You are trying to revive the hook of a dead Module!")
+            self.module = weakref.ref(state["module"])
+
+
 class Module:
     """Register native parameters, buffers and child modules around ``forward``.
 
@@ -122,6 +157,10 @@ class Module:
         object.__setattr__(self, "_forward_hooks_always_called", OrderedDict())
         object.__setattr__(self, "_forward_pre_hooks", OrderedDict())
         object.__setattr__(self, "_forward_pre_hooks_with_kwargs", OrderedDict())
+        object.__setattr__(self, "_state_dict_pre_hooks", OrderedDict())
+        object.__setattr__(self, "_state_dict_hooks", OrderedDict())
+        object.__setattr__(self, "_load_state_dict_pre_hooks", OrderedDict())
+        object.__setattr__(self, "_load_state_dict_post_hooks", OrderedDict())
 
     def _registry(self, name):
         try:
@@ -449,12 +488,77 @@ class Module:
             if parameter.grad is not None:
                 parameter.zero_grad(set_to_none=set_to_none)
 
-    def state_dict(self, destination=None, prefix="", keep_vars=False):
-        """Return parameters and persistent buffers as shallow native aliases.
+    def register_state_dict_pre_hook(self, hook):
+        """Call ``hook(module, prefix, keep_vars)`` before saving local state."""
+        handle = RemovableHandle(self._state_dict_pre_hooks)
+        self._state_dict_pre_hooks[handle.id] = hook
+        return handle
 
-        By default each value is detached but shares Storage and Version with
-        the module.  ``keep_vars=True`` returns the registered objects.  This
-        method does not serialize bytes or load a checkpoint.
+    def register_state_dict_post_hook(self, hook):
+        """Let a hook edit the state mapping after this module and its children."""
+        hook._from_public_api = True
+        handle = RemovableHandle(self._state_dict_hooks)
+        self._state_dict_hooks[handle.id] = hook
+        return handle
+
+    def _register_state_dict_hook(self, hook):
+        if getattr(hook, "_from_public_api", False):
+            raise RuntimeError(
+                "Cannot register the same function as the state dict post hook that was "
+                "previously registered via register_state_dict_post_hook")
+        handle = RemovableHandle(self._state_dict_hooks)
+        self._state_dict_hooks[handle.id] = hook
+        return handle
+
+    def _register_load_state_dict_pre_hook(self, hook, with_module=False):
+        handle = RemovableHandle(self._load_state_dict_pre_hooks)
+        self._load_state_dict_pre_hooks[handle.id] = _LoadStateDictPreHook(
+            hook, self if with_module else None)
+        return handle
+
+    def register_load_state_dict_pre_hook(self, hook):
+        """Run a checkpoint migration hook before copying this module's state."""
+        return self._register_load_state_dict_pre_hook(hook, with_module=True)
+
+    def register_load_state_dict_post_hook(self, hook):
+        """Call ``hook(module, incompatible_keys)`` after loading descendants."""
+        handle = RemovableHandle(self._load_state_dict_post_hooks)
+        self._load_state_dict_post_hooks[handle.id] = hook
+        return handle
+
+    def get_extra_state(self):
+        """Override with ``set_extra_state`` to include custom checkpoint state."""
+        raise RuntimeError(
+            "Reached a code path in Module.get_extra_state() that should never be called. "
+            "Please file an issue at https://github.com/pytorch/pytorch/issues/new?template=bug-report.yml "
+            "to report this bug.")
+
+    def set_extra_state(self, state):
+        """Restore custom state supplied by a subclass's ``get_extra_state``."""
+        raise RuntimeError(
+            "Reached a code path in Module.set_extra_state() that should never be called. "
+            "Please file an issue at https://github.com/pytorch/pytorch/issues/new?template=bug-report.yml "
+            "to report this bug.")
+
+    def _save_to_state_dict(self, destination, prefix, keep_vars):
+        """Save this module's native aliases and optional non-Tensor state."""
+        for name, parameter in self._parameters.items():
+            if parameter is not None:
+                destination[prefix + name] = parameter if keep_vars else parameter.detach()
+        for name, buffer in self._buffers.items():
+            if buffer is not None and name not in self._non_persistent_buffers_set:
+                destination[prefix + name] = buffer if keep_vars else buffer.detach()
+        if getattr(type(self), "get_extra_state", Module.get_extra_state) is not Module.get_extra_state:
+            destination[prefix + "_extra_state"] = self.get_extra_state()
+
+    def state_dict(self, destination=None, prefix="", keep_vars=False):
+        """Save a module tree with native Tensor aliases and checkpoint hooks.
+
+        Detached values share Storage and Version with registered state;
+        ``keep_vars=True`` returns those registered objects directly. Hooks
+        and subclass overrides observe the recursive insertion order, so a
+        later failure preserves state already placed in a caller's mapping.
+        The TensorSession continues to own every exported native handle.
         """
         _prefix(prefix)
         _flag(keep_vars, "keep_vars")
@@ -463,34 +567,31 @@ class Module:
             destination._metadata = OrderedDict()
         if not isinstance(destination, MutableMapping):
             raise TypeError("destination must be a mutable mapping")
-        staged, metadata, aliases = OrderedDict(), OrderedDict(), []
-        try:
-            for module_path, module in self.named_modules(remove_duplicate=False):
-                current = prefix + module_path + ("." if module_path else "")
-                metadata[current[:-1]] = {"version": module._version}
-                state = list(module._parameters.items())
-                state.extend((name, value) for name, value in module._buffers.items()
-                             if name not in module._non_persistent_buffers_set)
-                for name, value in state:
-                    if value is None:
-                        continue
-                    tensor = value if keep_vars else value.detach()
-                    if not keep_vars:
-                        aliases.append(tensor)
-                    staged[current + name] = tensor
-        except BaseException:
-            for tensor in reversed(aliases):
-                if not tensor._released and not tensor._session.closed:
-                    tensor.release()
-            raise
-        destination.update(staged)
+        local_metadata = {"version": self._version}
         if hasattr(destination, "_metadata"):
-            destination._metadata.update(metadata)
+            destination._metadata[prefix[:-1]] = local_metadata
+        for hook in self._state_dict_pre_hooks.values():
+            hook(self, prefix, keep_vars)
+        self._save_to_state_dict(destination, prefix, keep_vars)
+        for name, child in self._modules.items():
+            if child is not None:
+                child.state_dict(destination=destination, prefix=prefix + name + ".",
+                                 keep_vars=keep_vars)
+        for hook in self._state_dict_hooks.values():
+            result = hook(self, destination, prefix, local_metadata)
+            if getattr(hook, "_from_public_api", False):
+                if result is not None:
+                    raise RuntimeError("state_dict post-hook must return None")
+            elif result is not None:
+                destination = result
         return destination
 
     def _load_from_state_dict(self, state_dict, prefix, local_metadata, strict,
                               missing_keys, unexpected_keys, error_msgs):
         """Load this module's ordinary native parameters and persistent buffers."""
+        for hook in self._load_state_dict_pre_hooks.values():
+            hook(state_dict, prefix, local_metadata, strict,
+                 missing_keys, unexpected_keys, error_msgs)
         if local_metadata.get("assign_to_params_buffers", False):
             raise NotImplementedError("assigning checkpoint Tensor objects is not supported")
         persistent_buffers = {
@@ -542,7 +643,12 @@ class Module:
                 missing_keys.append(key)
 
         extra_state_key = prefix + "_extra_state"
-        if strict and extra_state_key in state_dict:
+        if getattr(type(self), "set_extra_state", Module.set_extra_state) is not Module.set_extra_state:
+            if extra_state_key in state_dict:
+                self.set_extra_state(state_dict[extra_state_key])
+            elif strict:
+                missing_keys.append(extra_state_key)
+        elif strict and extra_state_key in state_dict:
             unexpected_keys.append(extra_state_key)
         if strict:
             for key in state_dict:
@@ -586,6 +692,14 @@ class Module:
                         if key.startswith(child_prefix)
                     }
                     load(child, child_state_dict, child_prefix)
+            incompatible_keys = _IncompatibleKeys(missing_keys, unexpected_keys)
+            for hook in module._load_state_dict_post_hooks.values():
+                result = hook(module, incompatible_keys)
+                if result is not None:
+                    raise AssertionError(
+                        "Hooks registered with ``register_load_state_dict_post_hook`` are not "
+                        "expected to return new values, if incompatible_keys need to be modified, "
+                        "it should be done inplace.")
 
         load(self, state_dict)
         del load

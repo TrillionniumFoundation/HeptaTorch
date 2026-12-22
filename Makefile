@@ -61,6 +61,24 @@ CURRENT_RUNTIME_INPUTS := tools/current_runtime/build.py tools/stack_budget/insp
 
 all: current-runtime
 
+JOINT3892_DEVELOPER_OUTPUT ?= build/joint3892-developer
+.PHONY: joint3892-developer joint3892-developer-source test-joint3892-developer test-module-state-hooks
+
+joint3892-developer:
+	python3 -I -S -B tools/current_runtime/joint3892_developer_v1/materialize.py \
+	  --output "$(JOINT3892_DEVELOPER_OUTPUT)" --build
+
+joint3892-developer-source:
+	python3 -I -S -B tools/current_runtime/joint3892_developer_v1/materialize.py \
+	  --output "$(JOINT3892_DEVELOPER_OUTPUT)"
+
+test-joint3892-developer:
+	python3 -I -S -B tools/current_runtime/joint3892_developer_v1/test_materialize.py
+
+test-module-state-hooks:
+	python3 -I -S -B tests/python_module_state_hooks_v1/verify.py
+	python3 -I -S -B tests/python_module_state_hooks_v1/verify_current.py
+
 .PHONY: rankn-runtime rankn-source rankn-profiles test-rankn-source
 rankn-profiles:
 	python3 -I -S -B tools/current_runtime/rankn_current/build.py --list-profiles

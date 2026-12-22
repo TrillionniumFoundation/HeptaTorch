@@ -4,6 +4,16 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
+### Checkpoint hooks and extra state
+
+The [checkpoint implementation](tests/python_module_state_hooks_v1/README.md) adds the four public Module state hooks, extra state, and recursive subclass save/load behavior while retaining the native HIA state-copy operation. The fixed reference comparisons improve from 2/41 to 41/41 control observations and from 0/14 to 14/14 native F32/F64 observations. The final client, including the concurrent Mish/SELU additions, also passes 16/16 Module and 25/25 SGD regressions. Its 56 native sessions contain 1,648 complete protocol frames, all with clean termination. The [integration record](tests/python_module_state_hooks_v1/evidence/current-client.json) and [complete saved inputs and traces](tests/python_module_state_hooks_v1/evidence/current-client-records.tar.gz) bind that exact twelve-module client.
+
+State export now retains successful earlier writes and callback-held aliases when a later hook or child raises, matching the recursive upstream contract. Native copying preserves destination objects, Storage/Version identity, existing gradients, and optimizer references. This frontend increment keeps the explicit native image and the seventeen complete subsystem contracts unchanged.
+
+### Reproducible native development workspace
+
+The [Joint3892 development entry](tools/current_runtime/joint3892_developer_v1/README.md) restores the complete 3,847-function HIA source, 31 compilation units, compiler, linker, frozen client, and build records in 52 files totaling 41,337,840 bytes. The historical packet expands to 2,237,663,503 bytes. Selective extraction verifies the complete original archive and manifest while avoiding that full disk expansion. A fresh cold build recompiles all 31 units and reproduces every object and the complete native image byte for byte under the fourteen original limits. Run `make joint3892-developer` with a fresh `JOINT3892_DEVELOPER_OUTPUT` path to build the explicit image; the existing default target is preserved.
+
 ### F32 Mish and SELU
 
 The [Mish and SELU implementation](tools/current_runtime/nn_mish_selu752_f32_v1/README.md) adds `functional.mish`, `functional.selu`, `nn.Mish` and `nn.SELU` to the current client. The fixed 752-case comparison passes across 752 native sessions, 70,960 complete protocol frames and 366,352 fields. The reference records 720 returned operations and 32 expected exceptions. Default calls and explicit `inplace=False` use the native HIA forward kernels and saved-input backward graphs.
