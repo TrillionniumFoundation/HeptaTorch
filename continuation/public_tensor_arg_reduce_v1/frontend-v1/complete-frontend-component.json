@@ -1,0 +1,90 @@
+{
+  "schema": "heptatorch.public.arg-reduce.frontend-component.v1",
+  "status": "PENDING_ACTUAL_SOURCE_NATIVE_AND_TORCH",
+  "before": {
+    "path": "tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/tensors.py",
+    "blob_sha": "62d744f943d07914be10c18de2b037db9da32a20",
+    "bytes": 123475,
+    "sha256": "40eb8aa86ff98d33844865965eb48d8f29743fb7724080ea9e1c70c6835cd6b2"
+  },
+  "after": {
+    "path": "continuation/public_tensor_arg_reduce_v1/frontend-v1/candidate-tensors.py",
+    "blob_sha": "4f18439cdfa73fe66c515f8bbc8f40e2faab2519",
+    "bytes": 127680,
+    "sha256": "d0351f1e25045252fe02f263d7527bcd7e18b50456adf83c171983fe0aedbd31"
+  },
+  "edits": [
+    {
+      "kind": "insert",
+      "anchor": "    def cumsum(self, dim):\n",
+      "before": "",
+      "after": "    def argmin(self, dim=None, keepdim=False):\n        \"\"\"Return native int64 minimum indices over all elements or one axis.\"\"\"\n        return self._live()._arg_reduce(self, 1, dim, keepdim)\n\n    def argmax(self, dim=None, keepdim=False):\n        \"\"\"Return native int64 maximum indices over all elements or one axis.\"\"\"\n        return self._live()._arg_reduce(self, 2, dim, keepdim)\n\n",
+      "offset_in_current_before_bytes": 9062
+    },
+    {
+      "kind": "insert",
+      "anchor": "    def _cumsum(self, value, dim):\n",
+      "before": "",
+      "after": "    def _arg_reduce(self, value, action, dim=None, keepdim=False):\n        if type(action) is not int or action not in (1, 2):\n            raise ValueError(\"index reduction selects native argmin or argmax\")\n        if type(keepdim) is not bool:\n            raise TypeError(\"index reduction keepdim must be a bool\")\n        if dim is not None:\n            if not isinstance(dim, int) or isinstance(dim, bool):\n                raise TypeError(\"index reduction dim must be None or a Python int, not bool\")\n            # PyLong input is read as its underlying integer, including subclasses.\n            dim = int.__int__(dim)\n            if not -(1 << 63) <= dim < (1 << 63):\n                raise ValueError(\"index reduction dim must fit signed int64\")\n        with self._lock:\n            self._check_open()\n            self._drain_locked()\n            self._require_tensor(value)\n            before = self._metadata_locked(value)\n            if before[\"dtype_code\"] not in (0, 2, 4, 5, 6):\n                raise NotImplementedError(\n                    \"native argmin/argmax accepts F32/F64/F16/BF16/int64 tensors\")\n            rank = len(before[\"shape\"])\n            mode = 0 if dim is None else 1\n            dimension_word = 0 if dim is None else dim & ((1 << 64) - 1)\n            record, = self._exchange_locked([\n                (60017, 1, action, value._handle, mode, dimension_word, int(keepdim), 0)])\n            result = self._adopt_locked(record)\n            try:\n                if dim is None:\n                    shape = (1,) * rank if keepdim else ()\n                else:\n                    effective_rank = max(rank, 1)\n                    axis = dim + effective_rank if dim < 0 else dim\n                    self._postcondition(\n                        0 <= axis < effective_rank,\n                        \"native index reduction accepted an out-of-range axis\",\n                        stage=\"arg-reduce-commit-axis\", committed=True)\n                    shape = (tuple(1 if index == axis else size\n                                   for index, size in enumerate(before[\"shape\"])) if keepdim\n                             else tuple(size for index, size in enumerate(before[\"shape\"])\n                                        if index != axis))\n                strides, step = [], 1\n                for size in reversed(shape):\n                    strides.append(step)\n                    step *= max(size, 1)\n                fact = self._metadata_locked(result)\n                self._postcondition(\n                    fact[\"dtype_code\"] == 2 and fact[\"dtype_width\"] == 8\n                    and fact[\"shape\"] == shape and fact[\"strides\"] == tuple(reversed(strides))\n                    and fact[\"numel\"] == math.prod(shape)\n                    and fact[\"requires_grad\"] == 0 and fact[\"is_leaf\"] is True\n                    and fact[\"storage_offset\"] == 0 and fact[\"storage_numel\"] == fact[\"numel\"]\n                    and fact[\"version\"] == 0\n                    and fact[\"storage\"] != before[\"storage\"]\n                    and fact[\"version_handle\"] != before[\"version_handle\"],\n                    \"native index reduction returns its independent contiguous int64 leaf\",\n                    stage=\"arg-reduce-commit-metadata\", committed=True)\n                self._postcondition(\n                    self._metadata_locked(value) == before,\n                    \"native index reduction preserves complete input metadata and Version\",\n                    stage=\"arg-reduce-commit-source\", committed=True)\n                return result\n            except BaseException as primary:\n                try:\n                    result.close()\n                except BaseException as cleanup:\n                    primary.add_note(\"index reduction wrapper cleanup also failed: \" + repr(cleanup))\n                raise\n\n",
+      "offset_in_current_before_bytes": 53070
+    }
+  ],
+  "whole_inverse": {
+    "blob_sha": "62d744f943d07914be10c18de2b037db9da32a20",
+    "bytes": 123475,
+    "sha256": "40eb8aa86ff98d33844865965eb48d8f29743fb7724080ea9e1c70c6835cd6b2"
+  },
+  "whole_original_runtime_bytes_preserved": true,
+  "source_contract": {
+    "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/contract.json",
+    "blob_sha": "191540daad5585891282fffd02662cdc661b0a61",
+    "bytes": 252799,
+    "sha256": "8de57c1a1b4e30bb846f90b6539b247959f848c11103aa40dc98ff7fc207dd7c"
+  },
+  "scope": {
+    "interfaces": [
+      "Tensor.argmin(dim=None, keepdim=False)",
+      "Tensor.argmax(dim=None, keepdim=False)"
+    ],
+    "dtype_codes": [
+      0,
+      2,
+      4,
+      5,
+      6
+    ],
+    "dtypes": [
+      "float32",
+      "int64",
+      "float64",
+      "float16",
+      "bfloat16"
+    ],
+    "rank_min": 0,
+    "rank_max": 4,
+    "dim": "None or signed-int64 Python int including int subclasses, excluding bool",
+    "keepdim": "Python bool",
+    "output_dtype": "int64",
+    "output_requires_grad": false,
+    "native_opcode": 60017,
+    "native_actions": {
+      "argmin": 1,
+      "argmax": 2
+    },
+    "commands_per_successful_reduction": 1,
+    "python_numerical_kernel": false,
+    "metadata_only_python_shape_validation": true,
+    "limits": [
+      "Existing canonical Runtime and Owner limits remain unchanged",
+      "No NumPy integer, symbolic integer or Tensor-valued dimension admission",
+      "No tuple/list dimensions, out argument, amax/amin or F64 mean addition",
+      "New candidate is not the installed canonical package"
+    ]
+  },
+  "qualification": {
+    "actual_CPython": false,
+    "actual_Torch": false,
+    "actual_native": false,
+    "canonical_runtime_replaced": false
+  }
+}

@@ -1,0 +1,491 @@
+"""Actual CPython SOURCE controls for the native argmin/argmax frontend.
+
+The explicit recorder executes complete selected candidate methods and unchanged
+original live/postcondition helpers. Its metadata and replies are fixed test
+inputs, not numerical tensor computation, HIA execution or Torch execution.
+"""
+import argparse
+import ast
+import copy
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import stat
+import sys
+import traceback
+from types import SimpleNamespace
+
+BASE = {"path":"tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/tensors.py","blob_sha":"62d744f943d07914be10c18de2b037db9da32a20","bytes":123475,"sha256":"40eb8aa86ff98d33844865965eb48d8f29743fb7724080ea9e1c70c6835cd6b2"}
+CANDIDATE = {"path":"continuation/public_tensor_arg_reduce_v1/frontend-v1/candidate-tensors.py","blob_sha":"4f18439cdfa73fe66c515f8bbc8f40e2faab2519","bytes":127680,"sha256":"d0351f1e25045252fe02f263d7527bcd7e18b50456adf83c171983fe0aedbd31"}
+COMPONENT = {"path":"continuation/public_tensor_arg_reduce_v1/frontend-v1/complete-frontend-component.json","blob_sha":"7ee13998981e546355eec0736b3f907d61855e25","bytes":7139,"sha256":"828f624d7e77a6fedef7f9ae3238ded05831e3608af0e93e5174c19052ef0487"}
+EXPECTED_CONTROLS = 46
+
+
+def need(value, message):
+    if not value:
+        raise AssertionError(message)
+
+
+def identity(raw):
+    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                blob_sha=hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest())
+
+
+def whole(path, expected):
+    path = Path(path).absolute()
+    before = path.lstat()
+    fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+    need(path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode)
+         and before.st_nlink == 1, "canonical single-link complete input")
+    with path.open("rb") as stream:
+        opened = os.fstat(stream.fileno())
+        raw = stream.read()
+        closed = os.fstat(stream.fileno())
+    after = path.lstat()
+    need(all(tuple(getattr(s, k) for k in fields) == tuple(getattr(before, k) for k in fields)
+             for s in (opened, closed, after)) and len(raw) == before.st_size,
+         "unchanged complete physical source")
+    fact = identity(raw)
+    need(fact == {key: expected[key] for key in fact}, "whole fixed identity: " + str(path))
+    return raw
+
+
+def method(tree, owner_name, method_name):
+    owners = [node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == owner_name]
+    need(len(owners) == 1, "unique source class " + owner_name)
+    rows = [node for node in owners[0].body
+            if isinstance(node, ast.FunctionDef) and node.name == method_name]
+    need(len(rows) == 1 and not rows[0].decorator_list, "unique undecorated method " + method_name)
+    return rows[0]
+
+
+def execute_nodes(nodes, namespace):
+    code = compile(ast.Module(body=copy.deepcopy(nodes), type_ignores=[]),
+                   "<complete-fixed-source-nodes>", "exec", dont_inherit=True, optimize=0)
+    exec(code, namespace)
+    return namespace
+
+
+def entered(report, name, recorder=None):
+    row = dict(name=name, status="ENTERED")
+    if recorder is not None:
+        row["complete_fixture"] = dict(source=recorder.before, result=recorder.result_fact,
+            source_after=recorder.changed_source, explicit_nonnumeric_fixture=True)
+        row["complete_calls"] = recorder.calls
+    report["checks"].append(row)
+    return row
+
+
+def passed(row, **evidence):
+    row.update(status="PASS", **evidence)
+
+
+def expect(kind, function):
+    try:
+        function()
+    except BaseException as error:
+        need(isinstance(error, kind), "expected " + kind.__name__ + ", received " + repr(error))
+        return error
+    raise AssertionError("expected " + kind.__name__ + " refusal")
+
+
+class TraceLock:
+    def __init__(self, owner):
+        self.owner = owner
+
+    def __enter__(self):
+        self.owner.calls.append(dict(operation="lock-enter"))
+        return self
+
+    def __exit__(self, kind, error, tb):
+        self.owner.calls.append(dict(operation="lock-exit",
+                                    exception=None if kind is None else kind.__name__))
+        return False
+
+
+class Handle:
+    def __init__(self, owner, name, handle):
+        self._runtime, self.name, self._handle = owner, name, handle
+        self._closed = False
+        self.close_count = 0
+
+    def close(self):
+        self.close_count += 1
+        self._runtime.calls.append(dict(operation="close", target=self.name))
+        if self._runtime.cleanup_error is not None:
+            raise self._runtime.cleanup_error
+        self._runtime._check_open()
+        self._closed = True
+
+
+class Recorder:
+    """Protocol/lifecycle call recording only; no numerical tensor implementation."""
+    _arg_reduce = None
+    _postcondition = None
+    _record_postcondition_failure = None
+    _check_open = None
+
+    def __init__(self, source_shape=(2, 3), output_shape=(), *, dtype=0,
+                 output_strides=(), requires=False, source_strides=None, source_offset=0):
+        widths = {0: 4, 1: 1, 2: 8, 4: 8, 5: 2, 6: 2}
+        self.calls = []
+        self._lock = TraceLock(self)
+        self.closed = False
+        self._closed = False
+        self._broken = False
+        self._pid = os.getpid()
+        self._session = SimpleNamespace(frames=1)
+        self._errors = []
+        self.input = Handle(self, "source", 0x101000001)
+        self.result = Handle(self, "result", 0x101000002)
+        self.before = dict(dtype_code=dtype, dtype_width=widths[dtype],
+            dtype_provenance="fixed original public96 metadata fixture",
+            shape=tuple(source_shape), strides=tuple(source_strides or (1,) * len(source_shape)),
+            numel=math.prod(source_shape), storage_offset=source_offset,
+            storage_numel=64, storage=0x102000001, version_handle=0x103000001,
+            version=7, requires_grad=int(requires), incarnation=9,
+            is_leaf=True, native_query_opcode=13,
+            native_query="unchanged full fixture source public13",
+            native_dtype_query="unchanged full fixture source public96")
+        self.result_fact = dict(dtype_code=2, dtype_width=8,
+            dtype_provenance="fixed original public96 metadata fixture",
+            shape=tuple(output_shape), strides=tuple(output_strides),
+            numel=math.prod(output_shape), storage_offset=0,
+            storage_numel=math.prod(output_shape), storage=0x102000002,
+            version_handle=0x103000002, version=0, requires_grad=0,
+            incarnation=10, is_leaf=True, native_query_opcode=13,
+            native_query="fixed complete result public13", native_dtype_query="fixed complete result public96")
+        self.changed_source = None
+        self.native_error = self.query_error = self.cleanup_error = None
+        self.source_reads = 0
+
+    def _save_failure(self, status, primary):
+        self.calls.append(dict(operation="fixture-save-failure", status=status,
+            complete_original_runtime_errors=copy.deepcopy(self._errors),
+            primary=dict(type=type(primary).__name__, message=str(primary))))
+
+    def _drain_locked(self):
+        self.calls.append(dict(operation="drain"))
+
+    def _require_tensor(self, value):
+        self.calls.append(dict(operation="require", target=value.name))
+        need(value is self.input and not value._closed, "fixed original source handle")
+
+    def _metadata_locked(self, value):
+        self.calls.append(dict(operation="metadata", target=value.name))
+        if value is self.input:
+            self.source_reads += 1
+            return copy.deepcopy(self.changed_source if self.source_reads > 1
+                                 and self.changed_source is not None else self.before)
+        need(value is self.result, "only the produced result can be observed")
+        if self.query_error is not None:
+            raise self.query_error
+        return copy.deepcopy(self.result_fact)
+
+    def _exchange_locked(self, commands):
+        self.calls.append(dict(operation="exchange", complete_commands=copy.deepcopy(commands)))
+        if self.native_error is not None:
+            raise self.native_error
+        return (dict(opcode=60017, value=self.result._handle, payload=b""),)
+
+    def _adopt_locked(self, record):
+        self.calls.append(dict(operation="adopt", opcode=record["opcode"],
+                               value=record["value"], payload_hex=record["payload"].hex()))
+        return self.result
+
+def exchange_calls(recorder):
+    return [row["complete_commands"] for row in recorder.calls if row["operation"] == "exchange"]
+
+
+def adoption_count(recorder):
+    return sum(row["operation"] == "adopt" for row in recorder.calls)
+
+
+def run(args, report):
+    need(sys.version_info[:2] == (3, 12) and __debug__ and not sys.flags.optimize,
+         "actual unoptimized CPython3.12 required")
+    base = whole(args.base, BASE)
+    candidate = whole(args.candidate, CANDIDATE)
+    component_raw = whole(args.component, COMPONENT)
+    row = entered(report, "complete-source-identities-and-compilation")
+    compile(base, str(args.base), "exec", dont_inherit=True, optimize=0)
+    compile(candidate, str(args.candidate), "exec", dont_inherit=True, optimize=0)
+    report["CPython_source_compiled"] = True
+    passed(row, inputs=[BASE, CANDIDATE, COMPONENT])
+
+    row = entered(report, "two-whole-insertions-and-complete-runtime-inverse")
+    component = json.loads(component_raw)
+    need(component["schema"] == "heptatorch.public.arg-reduce.frontend-component.v1"
+         and component["before"] == BASE and component["after"] == CANDIDATE
+         and len(component["edits"]) == 2, "fixed complete two-insertion declaration")
+    current = base
+    for edit in component["edits"]:
+        anchor, after = edit["anchor"].encode(), edit["after"].encode()
+        at = edit["offset_in_current_before_bytes"]
+        need(edit["kind"] == "insert" and edit["before"] == ""
+             and current.count(anchor) == 1 and current[at:at + len(anchor)] == anchor,
+             "exact unique insertion anchor and byte offset")
+        current = current[:at] + after + current[at:]
+    need(current == candidate, "whole forward candidate")
+    for edit in reversed(component["edits"]):
+        at, after = edit["offset_in_current_before_bytes"], edit["after"].encode()
+        need(current[at:at + len(after)] == after, "complete inverse insertion bytes")
+        current = current[:at] + current[at + len(after):]
+    need(current == base and identity(current) == component["whole_inverse"],
+         "whole original canonical Runtime restored")
+    passed(row, complete_inverse=identity(current))
+
+    row = entered(report, "all-existing-AST-and-original-helper-code-preserved")
+    parent_tree, tree = ast.parse(base), ast.parse(candidate)
+    restored = copy.deepcopy(tree)
+    names = dict(Tensor={"argmin", "argmax"}, Runtime={"_arg_reduce"})
+    for owner, wanted in names.items():
+        parents = [n for n in restored.body if isinstance(n, ast.ClassDef) and n.name == owner]
+        need(len(parents) == 1, "one complete existing class")
+        got = {n.name for n in parents[0].body if isinstance(n, ast.FunctionDef) and n.name in wanted}
+        need(got == wanted, "exact new public/runtime methods")
+        parents[0].body = [n for n in parents[0].body
+                          if not (isinstance(n, ast.FunctionDef) and n.name in wanted)]
+    need(ast.dump(restored, include_attributes=False) == ast.dump(parent_tree, include_attributes=False),
+         "all original Python AST remains exactly unchanged")
+    namespace = dict(math=math, os=os)
+    top_need = [n for n in parent_tree.body if isinstance(n, ast.FunctionDef) and n.name == "_need"]
+    errors = [n for n in parent_tree.body if isinstance(n, ast.ClassDef) and n.name == "NativeError"]
+    need(len(top_need) == len(errors) == 1, "whole original need and NativeError")
+    execute_nodes([*top_need, *errors, method(parent_tree, "Tensor", "_live"),
+                   method(parent_tree, "Runtime", "_postcondition"),
+                   method(parent_tree, "Runtime", "_record_postcondition_failure"),
+                   method(parent_tree, "Runtime", "_check_open"),
+                   method(tree, "Tensor", "argmin"), method(tree, "Tensor", "argmax"),
+                   method(tree, "Runtime", "_arg_reduce")], namespace)
+    Recorder._arg_reduce = namespace["_arg_reduce"]
+    Recorder._postcondition = namespace["_postcondition"]
+    Recorder._record_postcondition_failure = namespace["_record_postcondition_failure"]
+    Recorder._check_open = namespace["_check_open"]
+    passed(row, selected_actual_methods=["Tensor._live", "Tensor.argmin", "Tensor.argmax",
+                                        "Runtime._postcondition", "Runtime._record_postcondition_failure",
+                                        "Runtime._check_open", "Runtime._arg_reduce"],
+           original_exception_class="NativeError")
+
+    row = entered(report, "public-delegation-and-original-closed-handle-guard")
+    class PublicFixture:
+        _live = namespace["_live"]
+        argmin = namespace["argmin"]
+        argmax = namespace["argmax"]
+    target_calls = []
+    marker = object()
+    def delegated(value, action, dim, keepdim):
+        target_calls.append((value, action, dim, keepdim))
+        return marker
+    obj = PublicFixture()
+    obj._closed = False
+    obj._runtime = SimpleNamespace(closed=False, _arg_reduce=delegated)
+    need(obj.argmin() is marker and obj.argmax(-1, True) is marker
+         and target_calls == [(obj, 1, None, False), (obj, 2, -1, True)],
+         "the actual public methods delegate exact actions/options")
+    for runtime_closed in (False, True):
+        obj._closed = not runtime_closed
+        obj._runtime.closed = runtime_closed
+        for name in ("argmin", "argmax"):
+            expect(RuntimeError, lambda name=name: getattr(obj, name)())
+    need(len(target_calls) == 2, "original closed guards refuse before any native delegation")
+    passed(row, exact_actions=[1, 2], original_closed_guard_rejections=4)
+
+    class IntSubclass(int):
+        def __int__(self):
+            raise RuntimeError("Python override must not replace the PyLong value")
+    accepted = [
+        ("f32-global-scalar", (), (), (), 0, 1, None, False, False, None, 0, 0),
+        ("scalar-axis-minus1-kept", (), (), (), 4, 2, -1, True, True, None, 0, (1 << 64) - 1),
+        ("i64-global-kept", (2, 3), (1, 1), (1, 1), 2, 1, None, True, False, None, 0, 0),
+        ("f64-rank4-axis2", (2, 1, 2, 3), (2, 1, 3), (3, 3, 1), 4, 2, 2, False, True, None, 0, 2),
+        ("f16-axis0-kept", (2, 3), (1, 3), (3, 1), 5, 1, 0, True, False, None, 0, 0),
+        ("bf16-negative-axis", (2, 3), (2,), (1,), 6, 2, -1, False, False, None, 0, (1 << 64) - 1),
+        ("empty-nonreduced-output", (0, 3), (0,), (1,), 0, 1, 1, False, False, None, 0, 1),
+        ("rank4-empty-kept-output", (2, 0, 3, 1), (2, 0, 1, 1), (1, 1, 1, 1), 4, 2, 2, True, False, None, 0, 2),
+        ("noncontiguous-offset-input", (2, 3), (3,), (1,), 0, 1, 0, False, False, (1, 2), 1, 0),
+        ("zero-stride-input", (2, 2), (2, 1), (1, 1), 4, 2, 1, True, True, (0, 1), 0, 1),
+        ("tracked-nonleaf-input-no-output-AD", (2, 3), (2,), (1,), 0, 2, 1, False, True, None, 0, 1),
+        ("Python-int-subclass-underlying-value", (2, 3), (2,), (1,), 4, 1, IntSubclass(-1), False, False, None, 0, (1 << 64) - 1),
+    ]
+    for name, shape, out, strides, dtype, action, dim, keep, grad, source_strides, offset, word in accepted:
+        recorder = Recorder(shape, out, dtype=dtype, output_strides=strides,
+                            requires=grad, source_strides=source_strides, source_offset=offset)
+        if name == "tracked-nonleaf-input-no-output-AD":
+            recorder.before["is_leaf"] = False
+        row = entered(report, name, recorder)
+        before = copy.deepcopy(recorder.before)
+        result = recorder._arg_reduce(recorder.input, action, dim, keep)
+        expected = [(60017, 1, action, recorder.input._handle,
+                     0 if dim is None else 1, word, int(keep), 0)]
+        need(result is recorder.result and exchange_calls(recorder) == [expected]
+             and adoption_count(recorder) == 1 and recorder.result.close_count == 0
+             and recorder.input.close_count == 0 and recorder.source_reads == 2
+             and recorder.before == before, "exact complete command/result/source protocol")
+        need(not recorder._errors and not recorder._broken,
+             "actual original postconditions accepted without changing the Runtime failure state")
+        passed(row, expected_complete_command=expected)
+
+    for name, dim, status, action in (
+        ("native-axis-refusal-propagated", -(1 << 63), 2, 1),
+        ("native-format-refusal-propagated", (1 << 63) - 1, 7, 2),
+    ):
+        recorder = Recorder()
+        recorder.native_error = namespace["NativeError"](status, [60017])
+        row = entered(report, name, recorder)
+        error = expect(namespace["NativeError"],
+                       lambda: recorder._arg_reduce(recorder.input, action, dim))
+        need(error is recorder.native_error and error.status == status
+             and error.opcodes == (60017,) and adoption_count(recorder) == 0
+             and recorder.result.close_count == recorder.input.close_count == 0,
+             "original native exception is not translated and no result is published or closed")
+        need(exchange_calls(recorder) == [[(60017, 1, action, recorder.input._handle,
+                                          1, dim & ((1 << 64) - 1), 0, 0)]],
+             "signed64 boundary request remains exact")
+        passed(row, complete_original_exception=dict(type=type(error).__name__,
+                                                    status=error.status, opcodes=error.opcodes,
+                                                    message=str(error)))
+
+    class IndexOnly:
+        def __index__(self):
+            return 0
+    invalid_args = [
+        ("dim-bool-true", True, False, TypeError),
+        ("dim-bool-false", False, False, TypeError),
+        ("dim-float", 1.0, False, TypeError),
+        ("dim-string", "1", False, TypeError),
+        ("dim-tuple", (0,), False, TypeError),
+        ("dim-list", [0], False, TypeError),
+        ("dim-index-only-object", IndexOnly(), False, TypeError),
+        ("dim-positive-int64-overflow", 1 << 63, False, ValueError),
+        ("dim-negative-int64-overflow", -(1 << 63) - 1, False, ValueError),
+        ("keepdim-integer", None, 1, TypeError),
+        ("keepdim-none", None, None, TypeError),
+    ]
+    for name, dim, keep, kind in invalid_args:
+        recorder = Recorder()
+        row = entered(report, name, recorder)
+        error = expect(kind, lambda: recorder._arg_reduce(recorder.input, 1, dim, keep))
+        need(recorder.calls == [] and adoption_count(recorder) == 0,
+             "argument refusal occurs before lock, metadata or transport side effects")
+        passed(row, complete_exception=dict(type=type(error).__name__, message=str(error)))
+
+    recorder = Recorder(dtype=1)
+    row = entered(report, "bool-input-refused-without-native-command", recorder)
+    for action in (1, 2):
+        expect(NotImplementedError, lambda: recorder._arg_reduce(recorder.input, action))
+    need(exchange_calls(recorder) == [] and adoption_count(recorder) == 0
+         and recorder.input.close_count == recorder.result.close_count == 0,
+         "both bool reductions refuse without command or handle mutation")
+    passed(row)
+
+    corruptions = [
+        ("dtype_code", 0), ("dtype_width", 4), ("shape", (1,)), ("strides", (1,)),
+        ("numel", 2), ("requires_grad", 1), ("is_leaf", False), ("storage_offset", 1),
+        ("storage_numel", 2), ("version", 1),
+        ("storage", 0x102000001), ("version_handle", 0x103000001),
+    ]
+    for field, value in corruptions:
+        recorder = Recorder()
+        recorder.result_fact[field] = value
+        row = entered(report, "malformed-result-" + field, recorder)
+        error = expect(RuntimeError, lambda: recorder._arg_reduce(recorder.input, 2))
+        failures = recorder._errors
+        need(len(failures) == 1 and failures[0]["stage"] == "arg-reduce-commit-metadata"
+             and failures[0]["native_mutation_committed"] is True
+             and failures[0]["postcondition_failed"] is True and failures[0]["rollback_claimed"] is False
+             and recorder._broken is True and recorder.result.close_count == 1
+             and recorder.result._closed is False and recorder.input.close_count == 0
+             and any("runtime is closed or transport failed" in note
+                     for note in getattr(error, "__notes__", [])),
+             "original failure marks Runtime broken; one cleanup attempt is refused and fully retained")
+        passed(row, complete_original_runtime_errors=copy.deepcopy(failures),
+               complete_primary_notes=list(error.__notes__), native_handle_release_claimed=False)
+
+    recorder = Recorder()
+    row = entered(report, "out-of-range-axis-forged-success-rejected", recorder)
+    error = expect(RuntimeError, lambda: recorder._arg_reduce(recorder.input, 1, 2))
+    need(recorder.result.close_count == 1 and not recorder.result._closed
+         and recorder._broken and len(recorder._errors) == 1
+         and recorder._errors[0]["stage"] == "arg-reduce-commit-axis"
+         and recorder._errors[0]["native_mutation_committed"] is True,
+         "forged native success triggers the original broken Runtime boundary and exact cleanup attempt")
+    passed(row, complete_original_runtime_errors=copy.deepcopy(recorder._errors),
+           complete_primary_notes=list(error.__notes__), native_handle_release_claimed=False)
+
+    recorder = Recorder()
+    recorder.changed_source = dict(recorder.before, native_query="changed original complete metadata")
+    row = entered(report, "source-whole-metadata-change-rejected", recorder)
+    error = expect(RuntimeError, lambda: recorder._arg_reduce(recorder.input, 1))
+    need(recorder.result.close_count == 1 and recorder.input.close_count == 0
+         and recorder._broken and not recorder.result._closed and len(recorder._errors) == 1
+         and recorder._errors[0]["stage"] == "arg-reduce-commit-source",
+         "full original source fields and actual broken Runtime effect are preserved")
+    passed(row, complete_original_runtime_errors=copy.deepcopy(recorder._errors),
+           complete_primary_notes=list(error.__notes__), native_handle_release_claimed=False)
+
+    recorder = Recorder()
+    recorder.query_error = RuntimeError("fixed original metadata read failure")
+    row = entered(report, "metadata-exception-preserved-with-result-cleanup", recorder)
+    error = expect(RuntimeError, lambda: recorder._arg_reduce(recorder.input, 2))
+    need(error is recorder.query_error and recorder.result.close_count == 1
+         and recorder.result._closed and not recorder._broken
+         and recorder.input.close_count == 0, "uncommitted fixture query exception permits the original open guard and cleanup call")
+    passed(row, original_error=str(error))
+
+    recorder = Recorder()
+    recorder.query_error = RuntimeError("fixed original query failure")
+    recorder.cleanup_error = RuntimeError("fixed close failure")
+    row = entered(report, "primary-query-survives-independent-cleanup-exception", recorder)
+    error = expect(RuntimeError, lambda: recorder._arg_reduce(recorder.input, 1))
+    need(error is recorder.query_error and error is not recorder.cleanup_error
+         and recorder.result.close_count == 1 and not recorder.result._closed
+         and any("fixed close failure" in note for note in getattr(error, "__notes__", [])),
+         "original query error remains primary and independent cleanup failure is fully retained")
+    passed(row, complete_primary=dict(type=type(error).__name__, message=str(error),
+                                     notes=list(getattr(error, "__notes__", []))))
+
+    need(len(report["checks"]) == len({r["name"] for r in report["checks"]}) == EXPECTED_CONTROLS
+         and all(r["status"] == "PASS" for r in report["checks"]), "all46 exact SOURCE controls")
+    report["actual_selected_source_methods_executed"] = True
+    report["original_runtime_helpers_preserved_verbatim"] = True
+    report["status"] = "PASS_SOURCE_CONTROLS"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("base", "candidate", "component", "output"):
+        parser.add_argument("--" + name, required=True)
+    args = parser.parse_args()
+    output = Path(args.output).absolute()
+    need(output.resolve() == output, "canonical new output path")
+    output.mkdir(parents=True, exist_ok=False)
+    report = dict(schema="heptatorch.public.arg-reduce.source-controls.v1",
+        status="FAIL", checks=[], CPython_source_compiled=False,
+        actual_selected_source_methods_executed=False,
+        original_runtime_helpers_preserved_verbatim=False,
+        call_recorder_is_explicit_fixture=True, numerical_tensor_math_performed=False,
+        native_executed=False, HIA_compiler_executed=False, Torch_executed=False)
+    try:
+        run(args, report)
+    except BaseException as error:
+        for row in report["checks"]:
+            if row["status"] == "ENTERED":
+                row["status"] = "FAIL"
+        report["failure"] = dict(type=type(error).__name__, message=str(error),
+                                 traceback=traceback.format_exc())
+    raw = (json.dumps(report, sort_keys=True, indent=2, allow_nan=False) + "\n").encode("utf-8")
+    with (output / "source-report.json").open("xb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    need((output / "source-report.json").read_bytes() == raw, "whole original SOURCE report readback")
+    print(json.dumps(dict(status=report["status"], checks=len(report["checks"]),
+                          report=identity(raw)), sort_keys=True), flush=True)
+    return 0 if report["status"] == "PASS_SOURCE_CONTROLS" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
