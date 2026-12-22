@@ -1,0 +1,13 @@
+# Status 12/13 frontend: independent original finite qualification
+
+This archive records an actual new run of the original 2,130 numerical cases and fourteen protocol controls using Tensor 73375 bytes / bc480d9d33569df06dd7e748de18d72f34e0fb4ca78eff40d46c34ab9bcda338 and the separately qualified 35d6005c native image. Fresh compiler/linker processes in this run: zero.
+
+The exact two Tensor edits map native status 13 from requires_grad_ and status 12 from backward to the already frozen Python RuntimeError observations. The full forward and inverse reproduce the complete prior 72753-byte 44b9 Tensor. Other twelve frontend modules are byte-identical. Warning query, once reservation, callback lock behavior, and HIA source remain unchanged.
+
+The captured checker changes four literals: the fixed Tensor pin, report schema, an explicit frontend pin and no-transfer flag, and the distinct final status label. Only indexed_inputs and main change; the other 23 complete functions, all frozen expected values, observers, comparison rules, lifetime checks, saved-frame readers, and final accepted-result integrity checks are byte-identical to the previously qualified merged35 reuse checker. Three entries in the 118-file index change: checker, frontend contract, and Tensor. The peer input index, expected native products, all fourteen limits, and every fixture remain unchanged.
+
+The actual run passed all 358,756 semantic fields, all 2,114 complete saved-frame replays, 2,134 native sessions, 145,518 frames and 204,865 commands. All 12,869 accepted output files in 24 trees, all phase request/terminal/streams, and the complete 436-file peer source/product index and three peer trees passed the final full-byte, nine-field and membership checks. qualification.json, request.json, terminal.json and streams.json bind the actual run and its successful durable terminal state and both EOFs. Large original traces remain in the recorded isolated run directory.
+
+checker.py is the complete captured entry, not a new top-level executable at this archive path. CHECK_INPUTS.json preserves its original repository-relative layout. Reproduction requires restoring that indexed layout and the exact qualified peer build inputs. The separate public merged_peer_source_r39_v1/check.py remains the fixed 44b9 fresh-build entry and its qualification is unchanged.
+
+This is fresh numerical execution with explicit native-build reuse. No qualification is transferred from 44b9, the callback controls, or another matrix. F64 no-grad/view work and alpha work are outside this run. Torch is not executed, production_oracle_qualified is false, and all seventeen global gates remain HOLD.
