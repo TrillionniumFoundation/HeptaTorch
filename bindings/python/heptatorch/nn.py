@@ -1352,3 +1352,38 @@ class Softsign(Module):
 
 
 __all__ += ["L1Loss", "Softsign"]
+
+
+class Hardshrink(Module):
+    """Apply native F32 Hardshrink to an owned tensor."""
+
+    __constants__ = ["lambd"]
+
+    def __init__(self, lambd=0.5):
+        super().__init__()
+        self.lambd = lambd
+
+    def forward(self, input):
+        return functional.hardshrink(input, self.lambd)
+
+    def extra_repr(self):
+        return f"{self.lambd}"
+
+
+class Softshrink(Module):
+    """Apply native F32 Softshrink to an owned tensor."""
+
+    __constants__ = ["lambd"]
+
+    def __init__(self, lambd=0.5):
+        super().__init__()
+        self.lambd = lambd
+
+    def forward(self, input):
+        return functional.softshrink(input, self.lambd)
+
+    def extra_repr(self):
+        return str(self.lambd)
+
+
+__all__ += ["Hardshrink", "Softshrink"]

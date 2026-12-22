@@ -364,3 +364,46 @@ def tanhshrink(input):
 def softsign(input):
     """Apply Softsign through the native F32 unary and backward graph."""
     return input._unary(65551)
+
+
+import numbers as _shrink_numbers
+import struct as _shrink_struct
+from ._native import NativeError as _ShrinkNativeError
+
+
+def _shrink_parameterized(input, lambd, operation, code):
+    tensor = _input(input, operation)
+    if not isinstance(lambd, _shrink_numbers.Complex):
+        raise TypeError(
+            f"{operation}(): argument 'lambd' must be Number, not {type(lambd).__name__}")
+    if isinstance(lambd, _shrink_numbers.Integral):
+        if not -(1 << 63) <= lambd < (1 << 64):
+            raise OverflowError("int too big to convert")
+    if isinstance(lambd, _shrink_numbers.Real):
+        value = float(lambd)
+    else:
+        if lambd.imag != 0:
+            target = "double" if operation == "softshrink" else "float"
+            raise RuntimeError(
+                f"value cannot be converted to type {target} without overflow")
+        value = float(lambd.real)
+    parameter = _shrink_struct.unpack("<Q", _shrink_struct.pack("<d", value))[0]
+    session = tensor._session
+    with session._gate:
+        handle = session._handle(tensor)
+        try:
+            return session._wrap(session.native.command(3, code, handle, parameter))
+        except _ShrinkNativeError as error:
+            translated = RuntimeError(str(error))
+            translated.status = error.status
+            raise translated from error
+
+
+def hardshrink(input, lambd=0.5):
+    """Apply native F32 Hardshrink with its saved threshold and backward."""
+    return _shrink_parameterized(input, lambd, "hardshrink", 65546)
+
+
+def softshrink(input, lambd=0.5):
+    """Apply native F32 Softshrink with its saved threshold and backward."""
+    return _shrink_parameterized(input, lambd, "softshrink", 65547)

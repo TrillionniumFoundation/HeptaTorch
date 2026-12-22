@@ -1,0 +1,32 @@
+--- before.py
++++ after.py
+@@ -1,4 +1,4 @@
+-"""Recheck complete saved activation histories and session-mode controls."""
++"""Recheck complete saved Shrink histories with the original observers and comparers."""
+ import argparse,copy,hashlib,json,os,signal,stat,subprocess,sys,time
+ from pathlib import Path,PurePosixPath
+ FIELDS=('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')
+@@ -19,8 +19,8 @@
+  assert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+  root=a.restored.resolve(strict=True);out=a.output.absolute();out.mkdir(parents=True,exist_ok=False);started=time.monotonic()
+  manifest=json.loads(a.manifest.read_bytes());spec=json.loads(a.runs.read_bytes())
+- assert manifest['schema']in('heptatorch.activation-mode.scientific-base.v1','heptatorch.activation-mode.scientific-records.v1')
+- assert spec['schema']=='heptatorch.activation-mode.frozen-history-replay-plan.v1'
++ assert manifest['schema']in('heptatorch.shrink-f32.scientific-base.v1','heptatorch.shrink-f32.scientific-records.v1')
++ assert spec['schema']=='heptatorch.shrink-f32.frozen-history-replay-plan.v1'
+  rows=manifest['files'];by_source={r['source']:r for r in rows};assert len(by_source)==len(rows)
+  observed={};terminals=[];results=[];control_results=[]
+  def mapped(source):
+@@ -124,10 +124,10 @@
+   assert (wire/'control-results.json').read_bytes()==(native/'control-results.json').read_bytes()==(saved_wire/'control-results.json').read_bytes()
+   actual=load(wire/'report.json');actual.pop('elapsed_seconds',None);expected=copy.deepcopy(original);expected.pop('elapsed_seconds',None);assert actual==expected
+   control_results.append({'name':name,'checks':11,'sessions':3,'frames':122,'same_original_control_runner_and_plan':True,'all_original_control_results_and_complete_wire_exactly_preserved':True})
+- assert len(control_results)==len(spec['controls'])==2
++ assert len(control_results)==len(spec['controls'])==0
+  for path,before in observed.items():
+   p=Path(path);assert {'physical':physical(p),**pin(p.read_bytes())}==before
+  save(out/'inputs-before-after.json',{'files':observed,'all_restored_input_bytes_and_physical_identities_unchanged':True})
+- report={'schema':'heptatorch.activation-mode.complete-history-replay-result.v1','status':'PASS_ALL_FROZEN_HISTORY_WIRE_AND_ORIGINAL_COMPARISONS','runs':results,'run_count':len(results),'replayed_cases':sum(r['cases']for r in results),'replayed_sessions':sum(r['sessions']for r in results),'replayed_frames':sum(r['frames']for r in results),'historical_failures_preserved':True,'profile_whole_byte_inverses':len(results)+len(control_results),'controls':control_results,'control_checks':sum(r['checks']for r in control_results),'control_sessions':sum(r['sessions']for r in control_results),'control_frames':sum(r['frames']for r in control_results),'invalid_observer_history_is_not_final_functional_coverage':True,'new_native_Torch_compiler_execution':False,'new_default_or_full_rewrite_qualification':False,'terminals':terminals,'seconds':time.monotonic()-started}
++ report={'schema':'heptatorch.shrink-f32.complete-history-replay-result.v1','status':'PASS_ALL_FROZEN_HISTORY_WIRE_AND_ORIGINAL_COMPARISONS','runs':results,'run_count':len(results),'replayed_cases':sum(r['cases']for r in results),'replayed_sessions':sum(r['sessions']for r in results),'replayed_frames':sum(r['frames']for r in results),'historical_failures_preserved':True,'profile_whole_byte_inverses':len(results)+len(control_results),'controls':control_results,'control_checks':sum(r['checks']for r in control_results),'control_sessions':sum(r['sessions']for r in control_results),'control_frames':sum(r['frames']for r in control_results),'invalid_observer_history_is_not_final_functional_coverage':True,'new_native_Torch_compiler_execution':False,'new_default_or_full_rewrite_qualification':False,'terminals':terminals,'seconds':time.monotonic()-started}
+  save(out/'report.json',report);print(json.dumps({k:report[k]for k in('status','run_count','replayed_cases','replayed_sessions','replayed_frames','seconds')},sort_keys=True))
+ if __name__=='__main__':main()

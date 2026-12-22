@@ -1,0 +1,456 @@
+{
+  "schema": "heptatorch.shrink-f32.packet-assembly-input.v1",
+  "entry": {
+    "basis": {
+      "path": "/var/tmp/HeptaTorch-activation-mode-joint-publication-v1/repository-v2/tools/current_runtime/nn_softsign_tanhshrink_session_mode_v1/source/entry-v1/run.py",
+      "bytes": 13489,
+      "sha256": "8ac618d34b70ca7e84d058cdc5a23d17426fe9e6fa2e3d99586ab036a162010b"
+    },
+    "before_utf8": "\"\"\"Recheck saved activation, mode, regression and product records without new native execution.\"\"\"\nimport argparse,hashlib,json,os,signal,subprocess,sys,time\nfrom pathlib import Path,PurePosixPath\ndef pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}\ndef save(p,v):\n    b=v if isinstance(v,bytes)else(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\n    p.parent.mkdir(parents=True,exist_ok=True)\n    with p.open('xb')as f:assert f.write(b)==len(b);f.flush();os.fsync(f.fileno())\ndef physical(p):\n    s=p.lstat();assert p.is_file()and not p.is_symlink()and s.st_nlink==1\n    return [s.st_dev,s.st_ino,s.st_mode,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns]\ndef main():\n    p=argparse.ArgumentParser(allow_abbrev=False);p.add_argument('--f64-restored',type=Path,required=True);p.add_argument('--f64-manifest',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args()\n    assert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\n    packet=Path(__file__).resolve().parent;out=a.output.absolute();out.mkdir(parents=True,exist_ok=False);started=time.monotonic()\n    def identity(path):\n        s=path.lstat();v=physical(path);assert v==[s.st_dev,s.st_ino,s.st_mode,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns]\n        return v+[s.st_uid,s.st_gid]\n    index_path=packet/'EXECUTION_INPUTS.json';index=json.loads(index_path.read_bytes());assert index['schema']=='heptatorch.activation-mode.public-execution-inputs.v1'\n    paths=set();before={}\n    for row in index['files']:\n        name=row['path'];q=PurePosixPath(name);assert str(q)==name and name and not q.is_absolute()and '..'not in q.parts and '\\\\'not in name and name not in paths;paths.add(name)\n        path=packet/name;ph=identity(path);b=path.read_bytes();assert identity(path)==ph and pin(b)=={k:row[k]for k in('bytes','sha256')}\n        assert hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest()==row['git_oid']\n        before[str(path)]={'physical':ph,**pin(b)}\n    before[str(index_path)]={'physical':identity(index_path),**pin(index_path.read_bytes())}\n    assert {p.relative_to(packet).as_posix()for p in packet.rglob('*')if p.is_file()}==paths|{'EXECUTION_INPUTS.json'}\n    assert {'run.py','restore.py','histories/recheck_histories_v1.py','regressions/replay_current_regressions_v1.py','offline.py','history-plan.json','transport.json'}.issubset(paths)\n    restored=out/'restore/restored'\n    def original(path):return restored/'originals'/path.lstrip('/')\n    qualification=json.loads((packet/'qualification.json').read_bytes());spec=json.loads((packet/'history-plan.json').read_bytes())\n    assert qualification['schema']=='heptatorch.activation-mode.final-qualified-populations.v1'\n    commands=[\n      ('restore',[packet/'restore.py','--packet',packet,'--f64-restored',a.f64_restored,'--f64-manifest',a.f64_manifest,'--output',out/'restore']),\n      ('history',[packet/'histories/recheck_histories_v1.py','--restored',restored,'--manifest',out/'restore/manifest.json','--runs',packet/'history-plan.json','--offline',packet/'offline.py','--output',out/'history'])]\n    for label in ('M','J'):\n        product=qualification['products'][label];checker=product['checker']\n        commands.append(('products-'+label,[packet/'offline.py','--sha256',checker['sha256'],original(checker['path']),'--output',out/('products-'+label),'--image-sha256',product['image']['sha256'],'--identity-manifest',out/'restore/product-identity-manifest.json','--historical-inputs',original(product['historical_inputs'])]))\n    commands.append(('regressions',[packet/'regressions/replay_current_regressions_v1.py','--restored',restored,'--manifest',out/'restore/manifest.json','--output',out/'regressions']))\n    terminals=[]\n    for name,args in commands:\n        control=out/'controls'/name;control.mkdir(parents=True,exist_ok=False);argv=[sys.executable,'-I','-S','-B',*map(str,args)]\n        save(control/'request.json',{'argv':argv,'cwd':str(out),'stdin_bytes':0,'timeout_seconds':240,'new_native_Torch_compiler_allowed':False})\n        t=time.monotonic();proc=subprocess.Popen(argv,cwd=out,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)\n        save(control/'started.json',{'pid':proc.pid,'started_ns':time.time_ns()});timed_out=False\n        try:stdout,stderr=proc.communicate(timeout=240)\n        except subprocess.TimeoutExpired:\n            timed_out=True;os.killpg(proc.pid,signal.SIGTERM)\n            try:stdout,stderr=proc.communicate(timeout=5)\n            except subprocess.TimeoutExpired:os.killpg(proc.pid,signal.SIGKILL);stdout,stderr=proc.communicate()\n        save(control/'stdout.bin',stdout);save(control/'stderr.bin',stderr)\n        terminal={'name':name,'exit_code':proc.returncode,'timed_out':timed_out,'stdout':pin(stdout),'stderr':pin(stderr),'stdout_EOF':True,'stderr_EOF':True,'process_stopped':True,'seconds':time.monotonic()-t}\n        save(control/'terminal.json',terminal);terminals.append(terminal);print(json.dumps(terminal,sort_keys=True),flush=True)\n        assert proc.returncode==0 and not timed_out and not stderr,(name,terminal)\n    def report(name):return json.loads((out/name/'report.json').read_bytes())\n    restore=report('restore');history=report('history');products={k:report('products-'+k)for k in('M','J')};regression=report('regressions')\n    assert (restore['files'],restore['bytes'])==(qualification['scientific_files'],qualification['scientific_bytes'])and restore['all_logical_files_fully_restored']\n    assert (history['run_count'],history['replayed_cases'],history['replayed_sessions'],history['replayed_frames'])==(16,2800,2800,261872)\n    assert (history['control_checks'],history['control_sessions'],history['control_frames'])==(22,6,244)and len(history['terminals'])==34\n    expected={r['name']:r for r in qualification['history_expected']};actual={r['name']:r for r in history['runs']};assert set(expected)==set(actual)\n    for name,r in expected.items():\n        h=actual[name];assert {k:h[k]for k in('name','cases','sessions','frames','semantic_passed','prequalification_invalid_observer','acceptance_coverage_claimed')}==r\n        assert h['same_original_observer_plan_reference_comparer']and h['all_original_comparison_differences_exactly_preserved']\n    control_expected={r['name']:r for r in qualification['controls_expected']};controls={r['name']:r for r in history['controls']};assert set(control_expected)==set(controls)\n    for name,r in control_expected.items():\n        h=controls[name];assert {k:h[k]for k in('name','checks','sessions','frames')}==r\n        assert h['same_original_control_runner_and_plan']and h['all_original_control_results_and_complete_wire_exactly_preserved']\n    for label in ('M','J'):\n        product=products[label]\n        assert product['complete_products']==66 and product['cold_processes']==32 and product['cold_inputs']==37 and len(product['limits'])==14\n        for key,value in qualification['product_invariants'][label].items():assert product[key]==value,(label,key)\n        assert product['compiler_native_Torch_executed']is False and product['original_input_closure_complete']\n        assert product['historical_identity_separate_from_current']and product['all_inputs_nine_physical_fields_unchanged']\n        assert product['complete_runtime_manifest_31_unit_inverse']\n    assert products['M']['limits']==products['J']['limits']\n    assert (regression['cases'],regression['sessions'],regression['frames'])==(471,472,54412)and len(regression['processes'])==20\n    assert regression['current12']=={'cases':308,'sessions':309,'frames':38880}and regression['frozen11']=={'cases':163,'sessions':163,'frames':15532}\n    assert regression['same_image']==qualification['products']['J']['image']and regression['new_native_Torch_compiler_execution']is False\n    assert regression['final_current12_bytes_bound_to_native_capture']and regression['historical_093_original_policy_failure_preserved']\n    assert regression['historical_outer39_frame_failure_preserved']and regression['two_actual_mode_setter_frames_verified']\n    assert regression['old_RNG18_custody_gap_recovered']is False and regression['all_original_observers_comparers_and_numeric_expectations_preserved']\n    cp=qualification['current_profile'];path=original(cp['path']);assert pin(path.read_bytes())=={k:cp[k]for k in('bytes','sha256')}\n    current=json.loads(path.read_bytes());assert current['modules']==qualification['final_frontend_modules']and len(current['modules'])==12\n    for filename,want in current['modules'].items():assert pin(original(current['bindings']+'/'+filename).read_bytes())==want\n    runs={r['name']:r for r in spec['runs']};control_specs={r['name']:r for r in spec['controls']}\n    final_sources=[runs[name]['profile']for name in qualification['final_history_profiles']]\n    final_sources.append(control_specs['mode-final-joint-controls']['profile']);final_sources.extend(qualification['regression_current_profiles'])\n    for source in final_sources:\n        profile=json.loads(original(source).read_bytes());mods=profile['modules']\n        if isinstance(mods,list):mods={r['name']:{k:r[k]for k in('bytes','sha256')}for r in mods}\n        assert mods==current['modules']\n        bound=profile['products']if'products'in profile else{k:profile[k]for k in('image','runtime','build')}\n        for key,value in bound.items():assert {k:value[k]for k in('bytes','sha256')}==qualification['final_products'][key]\n    final_rows=[actual[name]for name in qualification['final_history_profiles']]\n    assert (sum(r['cases']for r in final_rows),sum(r['sessions']for r in final_rows),sum(r['frames']for r in final_rows))==(1359,1359,157945)\n    final_control=controls['mode-final-joint-controls']\n    assert sum(r['cases']for r in final_rows)+regression['cases']+final_control['checks']==1841\n    assert sum(r['sessions']for r in final_rows)+regression['sessions']+final_control['sessions']==1834\n    assert sum(r['frames']for r in final_rows)+regression['frames']+final_control['frames']==212479\n    assert before=={s:{'physical':identity(Path(s)),**pin(Path(s).read_bytes())}for s in before}\n    for row in json.loads((out/'restore/new-identities.json').read_bytes()):\n        p=restored/row['path'];s=p.lstat();current={k:str(getattr(s,k))for k in row['restored']}\n        assert current==row['restored']and pin(p.read_bytes())=={k:row[k]for k in('bytes','sha256')}\n    save(out/'packet-inputs-before-after.json',{'files':before,'all_nine_physical_fields_and_complete_bytes_unchanged':True})\n    result={\n      'schema':'heptatorch.activation-mode.complete-public-entry.v1','status':'PASS_COMPLETE_SAVED_RECORD_RECHECK_ACTIVATION_AND_SESSION_MODE',\n      'all_scientific_logical_files_fully_restored_and_rechecked':True,\n      'historical_saved_numeric_runs':16,'historical_saved_numeric_cases':2800,'historical_saved_numeric_sessions':2800,'historical_saved_numeric_frames':261872,\n      'historical_control_checks':22,'historical_control_sessions':6,'historical_control_frames':244,\n      'historical_original_comparison_failures_exactly_preserved':True,'valid_softsign_history_passed':[4,186,188,188],'tanhshrink_history_passed':[4,84,186,188],\n      'invalid_softsign_introspection_history':{'observed_passed':98,'cases':188,'accepted_as_final_functional_coverage':False},\n      'all_executed_saved_numeric_cases':3271,'all_executed_saved_checks':3293,'all_executed_saved_sessions':3278,'all_executed_saved_frames':316528,\n      'final_combined':{'checks':1841,'numeric_or_regression_cases':1830,'native_controls':11,'sessions':1834,'frames':212479},\n      'final_same_current12':{'checks':1678,'numeric_or_regression_cases':1667,'native_controls':11,'sessions':1671,'frames':196947},\n      'final_current12_populations':{'softsign_F32':188,'tanhshrink_F32':188,'L1_F32':410,'weighted_F32_MSE':173,'strict_weighted_F64_MSE':173,'unweighted_F64_MSE_original_policy':93,'current12_regressions':308,'layout_diagnostic':9,'session_modes':125,'native_protocol_controls':11},\n      'separate_frozen11_population':{'cases':163,'sessions':163,'frames':15532},\n      'final_current_frontend_and_image_bound_for_each_named_population':True,\n      'standalone_mode_image':qualification['products']['M']['image'],'final_joint_image':qualification['products']['J']['image'],\n      'product_input_closures':{'M':232,'J':225},'complete_products_per_image':66,'units_per_image':31,'cold_processes_per_image':32,'cold_inputs_per_image':37,'limits_unchanged':14,\n      'new_copy_physical_identities_separate_from_historical_metadata':True,\n      'historical_outer39_frame_failure_preserved':True,'two_actual_mode_setter_frames_verified':True,\n      'old_RNG18_custody_gap_recovered':False,'new_native_execution':False,'new_Torch_execution':False,'new_compiler_linker_execution':False,\n      'new_native_Torch_compiler_execution':False,'saved_record_recheck_is_not_new_native_capture':True,\n      'full_PyTorch_rewrite_complete':False,'all17_full_contract_gates_remain_open':True,'source33_original35_default_promoted':False,'private_operator_SDK_excluded':True}\n    result.update({'scientific_files':restore['files'],'scientific_bytes':restore['bytes'],'packet_files_verified':len(before),'saved_record_python_worker_processes':54,'terminals':terminals,'seconds':time.monotonic()-started})\n    save(out/'report.json',result);print(json.dumps(result,sort_keys=True),flush=True)\nif __name__=='__main__':main()\n",
+    "after_utf8": "\"\"\"Recheck saved Shrink numeric histories, frontend derivations and unchanged native products.\"\"\"\nimport argparse,hashlib,json,os,signal,subprocess,sys,time\nfrom pathlib import Path,PurePosixPath\ndef pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}\ndef save(p,v):\n    b=v if isinstance(v,bytes)else(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\n    p.parent.mkdir(parents=True,exist_ok=True)\n    with p.open('xb')as f:assert f.write(b)==len(b);f.flush();os.fsync(f.fileno())\ndef physical(p):\n    s=p.lstat();assert p.is_file()and not p.is_symlink()and s.st_nlink==1\n    return [s.st_dev,s.st_ino,s.st_mode,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns]\ndef main():\n    p=argparse.ArgumentParser(allow_abbrev=False);p.add_argument('--activation-restored',type=Path,required=True);p.add_argument('--activation-manifest',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args()\n    assert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\n    packet=Path(__file__).resolve().parent;out=a.output.absolute();out.mkdir(parents=True,exist_ok=False);started=time.monotonic()\n    def identity(path):\n        s=path.lstat();v=physical(path);assert v==[s.st_dev,s.st_ino,s.st_mode,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns]\n        return v+[s.st_uid,s.st_gid]\n    index_path=packet/'EXECUTION_INPUTS.json';index=json.loads(index_path.read_bytes());assert index['schema']=='heptatorch.shrink-f32.public-execution-inputs.v1'\n    paths=set();before={}\n    for row in index['files']:\n        name=row['path'];q=PurePosixPath(name);assert str(q)==name and name and not q.is_absolute()and '..'not in q.parts and '\\\\'not in name and name not in paths;paths.add(name)\n        path=packet/name;ph=identity(path);b=path.read_bytes();assert identity(path)==ph and pin(b)=={k:row[k]for k in('bytes','sha256')}\n        assert hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest()==row['git_oid']\n        before[str(path)]={'physical':ph,**pin(b)}\n    before[str(index_path)]={'physical':identity(index_path),**pin(index_path.read_bytes())}\n    assert {p.relative_to(packet).as_posix()for p in packet.rglob('*')if p.is_file()}==paths|{'EXECUTION_INPUTS.json'}\n    assert {'run.py','restore.py','histories/recheck_histories_v1.py','offline.py','history-plan.json','transport.json','qualification.json'}.issubset(paths)\n    restored=out/'restore/restored'\n    def original(path):return restored/'originals'/path.lstrip('/')\n    qualification=json.loads((packet/'qualification.json').read_bytes());spec=json.loads((packet/'history-plan.json').read_bytes())\n    assert qualification['schema']=='heptatorch.shrink-f32.final-qualified-populations.v1'\n    commands=[\n      ('restore',[packet/'restore.py','--packet',packet,'--activation-restored',a.activation_restored,'--activation-manifest',a.activation_manifest,'--output',out/'restore']),\n      ('history',[packet/'histories/recheck_histories_v1.py','--restored',restored,'--manifest',out/'restore/manifest.json','--runs',packet/'history-plan.json','--offline',packet/'offline.py','--output',out/'history'])]\n    for label in ('J',):\n        product=qualification['products'][label];checker=product['checker']\n        commands.append(('products-'+label,[packet/'offline.py','--sha256',checker['sha256'],original(checker['path']),'--output',out/('products-'+label),'--image-sha256',product['image']['sha256'],'--identity-manifest',out/'restore/product-identity-manifest.json','--historical-inputs',original(product['historical_inputs'])]))\n    terminals=[]\n    for name,args in commands:\n        control=out/'controls'/name;control.mkdir(parents=True,exist_ok=False);argv=[sys.executable,'-I','-S','-B',*map(str,args)]\n        save(control/'request.json',{'argv':argv,'cwd':str(out),'stdin_bytes':0,'timeout_seconds':240,'new_native_Torch_compiler_allowed':False})\n        t=time.monotonic();proc=subprocess.Popen(argv,cwd=out,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)\n        save(control/'started.json',{'pid':proc.pid,'started_ns':time.time_ns()});timed_out=False\n        try:stdout,stderr=proc.communicate(timeout=240)\n        except subprocess.TimeoutExpired:\n            timed_out=True;os.killpg(proc.pid,signal.SIGTERM)\n            try:stdout,stderr=proc.communicate(timeout=5)\n            except subprocess.TimeoutExpired:os.killpg(proc.pid,signal.SIGKILL);stdout,stderr=proc.communicate()\n        save(control/'stdout.bin',stdout);save(control/'stderr.bin',stderr)\n        terminal={'name':name,'exit_code':proc.returncode,'timed_out':timed_out,'stdout':pin(stdout),'stderr':pin(stderr),'stdout_EOF':True,'stderr_EOF':True,'process_stopped':True,'seconds':time.monotonic()-t}\n        save(control/'terminal.json',terminal);terminals.append(terminal);print(json.dumps(terminal,sort_keys=True),flush=True)\n        assert proc.returncode==0 and not timed_out and not stderr,(name,terminal)\n    def report(name):return json.loads((out/name/'report.json').read_bytes())\n    restore=report('restore');history=report('history');products={k:report('products-'+k)for k in('J',)}\n    assert (restore['files'],restore['bytes'])==(qualification['scientific_files'],qualification['scientific_bytes'])and restore['all_logical_files_fully_restored']\n    assert (history['run_count'],history['replayed_cases'],history['replayed_sessions'],history['replayed_frames'])==(2,1648,1648,115862)\n    assert (history['control_checks'],history['control_sessions'],history['control_frames'])==(0,0,0)and len(history['terminals'])==4\n    expected={r['name']:r for r in qualification['history_expected']};actual={r['name']:r for r in history['runs']};assert set(expected)==set(actual)\n    for name,r in expected.items():\n        h=actual[name];assert {k:h[k]for k in('name','cases','sessions','frames','semantic_passed','prequalification_invalid_observer','acceptance_coverage_claimed')}==r\n        assert h['same_original_observer_plan_reference_comparer']and h['all_original_comparison_differences_exactly_preserved']\n    for label in ('J',):\n        product=products[label]\n        assert product['complete_products']==66 and product['cold_processes']==32 and product['cold_inputs']==37 and len(product['limits'])==14\n        for key,value in qualification['product_invariants'][label].items():assert product[key]==value,(label,key)\n        assert product['compiler_native_Torch_executed']is False and product['original_input_closure_complete']\n        assert product['historical_identity_separate_from_current']and product['all_inputs_nine_physical_fields_unchanged']\n        assert product['complete_runtime_manifest_31_unit_inverse']\n    cp=qualification['current_profile'];path=original(cp['path']);assert pin(path.read_bytes())=={k:cp[k]for k in('bytes','sha256')}\n    current=json.loads(path.read_bytes());assert current['modules']==qualification['final_frontend_modules']and len(current['modules'])==12\n    for filename,want in current['modules'].items():assert pin(original(current['bindings']+'/'+filename).read_bytes())==want\n    runs={r['name']:r for r in spec['runs']};assert set(runs)=={'shrink-baseline','shrink-final-frontend'}and spec['controls']==[]\n    final=actual['shrink-final-frontend'];baseline=actual['shrink-baseline']\n    assert (baseline['semantic_passed'],final['semantic_passed'],final['cases'],final['sessions'],final['frames'])==(0,824,824,824,84990)\n    assert baseline['acceptance_coverage_claimed']is False and final['acceptance_coverage_claimed']is True\n    for item in runs.values():\n        profile=json.loads(original(item['profile']).read_bytes())\n        for key,value in profile['products'].items():assert {k:value[k]for k in('bytes','sha256')}==qualification['final_products'][key]\n        assert item['reference']==qualification['reference']['root']and item['reference_case_results']==qualification['reference']['case_results']\n    assert runs['shrink-final-frontend']['profile']==cp['path']\n    baseline_bytes=original(runs['shrink-baseline']['profile']).read_bytes();base=json.loads(baseline_bytes)\n    assert set(base['modules'])==set(current['modules'])and len(base['modules'])==12\n    appends=qualification['frontend_append'];assert set(appends)=={'_functional.py','nn.py'}\n    for name,want in base['modules'].items():\n        old=original(base['bindings']+'/'+name).read_bytes();new=original(current['bindings']+'/'+name).read_bytes()\n        assert pin(old)==want and new==old+appends.get(name,'').encode()\n    reverse=dict(current);reverse['bindings']=base['bindings'];reverse['modules']=base['modules'];reverse['variant']=base['variant']\n    assert (json.dumps(reverse,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()==baseline_bytes\n    exports=spec['exports_smoke']\n    for key in('source','source_input','source_report','observation'):\n        want=exports[key];assert pin(original(want['path']).read_bytes())=={k:want[k]for k in('bytes','sha256')}\n    smoke=json.loads(original(exports['observation']['path']).read_bytes());assert smoke==qualification['exports_saved_observation']and smoke['cases']==exports['cases']and len(smoke['cases'])==5\n    controller_input=json.loads(original(exports['source_input']['path']).read_bytes());assert controller_input['append']==appends\n    source_report=json.loads(original(exports['source_report']['path']).read_bytes())\n    assert source_report['modules']==current['modules']and source_report['other10_modules_byte_identical']and source_report['complete_prefix_and_profile_inverses']\n    assert not source_report['native_image_changed']and not source_report['native_executed']and not source_report['Torch_executed']\n    reference=qualification['reference'];archive=reference['archive'];assert pin(original(archive['path']).read_bytes())=={k:archive[k]for k in('bytes','sha256')}\n    assert (reference['cases'],reference['returns'],reference['raises'])==(824,682,142)and reference['recaptured']is False\n    root_check=qualification['root_independent'];assert pin(original(root_check['report']['path']).read_bytes())=={k:root_check['report'][k]for k in('bytes','sha256')}\n    root_report=json.loads(original(root_check['report']['path']).read_bytes());assert (root_report['cases'],root_report['sessions'],root_report['frames'],root_report['compared_fields'])==(824,824,84990,455506)\n    assert root_report['comparison']['passed']==824 and root_report['input_physical9_unchanged']and not root_report['native_executed']and not root_report['Torch_executed']and not root_report['compiler_executed']\n    assert original(root_check['root']+'/wire/case-results.json').read_bytes()==(out/'history/shrink-final-frontend-wire/case-results.json').read_bytes()\n    assert original(root_check['root']+'/comparison/case-comparisons.json').read_bytes()==(out/'history/shrink-final-frontend-compare/case-comparisons.json').read_bytes()\n    assert json.loads((out/'history/shrink-final-frontend-compare/report.json').read_bytes())==root_report['comparison']\n    assert before=={s:{'physical':identity(Path(s)),**pin(Path(s).read_bytes())}for s in before}\n    for row in json.loads((out/'restore/new-identities.json').read_bytes()):\n        p=restored/row['path'];s=p.lstat();current={k:str(getattr(s,k))for k in row['restored']}\n        assert current==row['restored']and pin(p.read_bytes())=={k:row[k]for k in('bytes','sha256')}\n    save(out/'packet-inputs-before-after.json',{'files':before,'all_nine_physical_fields_and_complete_bytes_unchanged':True})\n    result={\n      'schema':'heptatorch.shrink-f32.complete-public-entry.v1','status':'PASS_COMPLETE_SAVED_SHRINK_F32_RECORD_RECHECK',\n      'all_scientific_logical_files_fully_restored_and_rechecked':True,\n      'historical_saved_numeric_runs':2,'historical_saved_numeric_cases':1648,'historical_saved_numeric_sessions':1648,'historical_saved_numeric_frames':115862,\n      'historical_original_comparison_failures_exactly_preserved':True,'history_passed':[0,824],\n      'final_numeric_cases':824,'final_numeric_sessions':824,'final_numeric_frames':84990,'final_compared_fields':455506,\n      'final_reference_operation_returns':682,'final_reference_operation_raises':142,\n      'separate_saved_export_observations':5,'new_star_import_smoke_execution':False,'saved_export_observations_exactly_preserved':True,\n      'two_frontend_complete_prefix_inverses':True,'other10_frontend_modules_byte_identical':True,'complete_profile_inverse':True,\n      'same_unique_frozen_reference_for_baseline_and_final':True,'reference_recaptured':False,'root_independent_saved_results_equal':True,\n      'final_frontend_and_unchanged_native_image_bound':True,'final_image':qualification['products']['J']['image'],\n      'product_input_closure':225,'complete_products':66,'units':31,'cold_processes':32,'cold_inputs':37,'limits_unchanged':14,\n      'native_functions_changed_in_shrink_increment':0,'new_native_functions_in_shrink_increment':0,'whole_function_moves_in_shrink_increment':0,\n      'new_copy_physical_identities_separate_from_historical_metadata':True,\n      'new_native_execution':False,'new_Torch_execution':False,'new_compiler_linker_execution':False,\n      'new_native_Torch_compiler_execution':False,'saved_record_recheck_is_not_new_native_capture':True,\n      'full_PyTorch_rewrite_complete':False,'all17_full_contract_gates_remain_open':True,'source33_original35_default_promoted':False,'private_operator_SDK_excluded':True}\n    result.update({'scientific_files':restore['files'],'scientific_bytes':restore['bytes'],'packet_files_verified':len(before),'saved_record_python_worker_processes':4,'terminals':terminals,'seconds':time.monotonic()-started})\n    save(out/'report.json',result);print(json.dumps(result,sort_keys=True),flush=True)\nif __name__=='__main__':main()\n",
+    "replacements": [
+      {
+        "before": "\"\"\"Recheck saved activation, mode, regression and product records without new native execution.\"\"\"",
+        "after": "\"\"\"Recheck saved Shrink numeric histories, frontend derivations and unchanged native products.\"\"\""
+      },
+      {
+        "before": "p.add_argument('--f64-restored',type=Path,required=True);p.add_argument('--f64-manifest',type=Path,required=True);",
+        "after": "p.add_argument('--activation-restored',type=Path,required=True);p.add_argument('--activation-manifest',type=Path,required=True);"
+      },
+      {
+        "before": "'heptatorch.activation-mode.public-execution-inputs.v1'",
+        "after": "'heptatorch.shrink-f32.public-execution-inputs.v1'"
+      },
+      {
+        "before": "assert {'run.py','restore.py','histories/recheck_histories_v1.py','regressions/replay_current_regressions_v1.py','offline.py','history-plan.json','transport.json'}.issubset(paths)",
+        "after": "assert {'run.py','restore.py','histories/recheck_histories_v1.py','offline.py','history-plan.json','transport.json','qualification.json'}.issubset(paths)"
+      },
+      {
+        "before": "'heptatorch.activation-mode.final-qualified-populations.v1'",
+        "after": "'heptatorch.shrink-f32.final-qualified-populations.v1'"
+      },
+      {
+        "before": "'--f64-restored',a.f64_restored,'--f64-manifest',a.f64_manifest",
+        "after": "'--activation-restored',a.activation_restored,'--activation-manifest',a.activation_manifest"
+      },
+      {
+        "before": "for label in ('M','J'):\n        product=qualification",
+        "after": "for label in ('J',):\n        product=qualification"
+      },
+      {
+        "before": "    commands.append(('regressions',[packet/'regressions/replay_current_regressions_v1.py','--restored',restored,'--manifest',out/'restore/manifest.json','--output',out/'regressions']))\n    terminals=[]\n",
+        "after": "    terminals=[]\n"
+      },
+      {
+        "before": "restore=report('restore');history=report('history');products={k:report('products-'+k)for k in('M','J')};regression=report('regressions')",
+        "after": "restore=report('restore');history=report('history');products={k:report('products-'+k)for k in('J',)}"
+      },
+      {
+        "before": "==(16,2800,2800,261872)",
+        "after": "==(2,1648,1648,115862)"
+      },
+      {
+        "before": "==(22,6,244)and len(history['terminals'])==34",
+        "after": "==(0,0,0)and len(history['terminals'])==4"
+      },
+      {
+        "before": "    control_expected={r['name']:r for r in qualification['controls_expected']};controls={r['name']:r for r in history['controls']};assert set(control_expected)==set(controls)\n    for name,r in control_expected.items():\n        h=controls[name];assert {k:h[k]for k in('name','checks','sessions','frames')}==r\n        assert h['same_original_control_runner_and_plan']and h['all_original_control_results_and_complete_wire_exactly_preserved']\n    for label in ('M','J'):\n        product=products[label]\n",
+        "after": "    for label in ('M','J'):\n        product=products[label]\n"
+      },
+      {
+        "before": "for label in ('M','J'):\n        product=products[label]",
+        "after": "for label in ('J',):\n        product=products[label]"
+      },
+      {
+        "before": "    assert products['M']['limits']==products['J']['limits']\n    assert (regression['cases'],regression['sessions'],regression['frames'])==(471,472,54412)and len(regression['processes'])==20\n    assert regression['current12']=={'cases':308,'sessions':309,'frames':38880}and regression['frozen11']=={'cases':163,'sessions':163,'frames':15532}\n    assert regression['same_image']==qualification['products']['J']['image']and regression['new_native_Torch_compiler_execution']is False\n    assert regression['final_current12_bytes_bound_to_native_capture']and regression['historical_093_original_policy_failure_preserved']\n    assert regression['historical_outer39_frame_failure_preserved']and regression['two_actual_mode_setter_frames_verified']\n    assert regression['old_RNG18_custody_gap_recovered']is False and regression['all_original_observers_comparers_and_numeric_expectations_preserved']\n    cp=qualification['current_profile'];path=original(cp['path']);assert pin(path.read_bytes())=={k:cp[k]for k in('bytes','sha256')}\n",
+        "after": "    cp=qualification['current_profile'];path=original(cp['path']);assert pin(path.read_bytes())=={k:cp[k]for k in('bytes','sha256')}\n"
+      },
+      {
+        "before": "    runs={r['name']:r for r in spec['runs']};control_specs={r['name']:r for r in spec['controls']}\n    final_sources=[runs[name]['profile']for name in qualification['final_history_profiles']]\n    final_sources.append(control_specs['mode-final-joint-controls']['profile']);final_sources.extend(qualification['regression_current_profiles'])\n    for source in final_sources:\n        profile=json.loads(original(source).read_bytes());mods=profile['modules']\n        if isinstance(mods,list):mods={r['name']:{k:r[k]for k in('bytes','sha256')}for r in mods}\n        assert mods==current['modules']\n        bound=profile['products']if'products'in profile else{k:profile[k]for k in('image','runtime','build')}\n        for key,value in bound.items():assert {k:value[k]for k in('bytes','sha256')}==qualification['final_products'][key]\n    final_rows=[actual[name]for name in qualification['final_history_profiles']]\n    assert (sum(r['cases']for r in final_rows),sum(r['sessions']for r in final_rows),sum(r['frames']for r in final_rows))==(1359,1359,157945)\n    final_control=controls['mode-final-joint-controls']\n    assert sum(r['cases']for r in final_rows)+regression['cases']+final_control['checks']==1841\n    assert sum(r['sessions']for r in final_rows)+regression['sessions']+final_control['sessions']==1834\n    assert sum(r['frames']for r in final_rows)+regression['frames']+final_control['frames']==212479\n    assert before==",
+        "after": "    runs={r['name']:r for r in spec['runs']};assert set(runs)=={'shrink-baseline','shrink-final-frontend'}and spec['controls']==[]\n    final=actual['shrink-final-frontend'];baseline=actual['shrink-baseline']\n    assert (baseline['semantic_passed'],final['semantic_passed'],final['cases'],final['sessions'],final['frames'])==(0,824,824,824,84990)\n    assert baseline['acceptance_coverage_claimed']is False and final['acceptance_coverage_claimed']is True\n    for item in runs.values():\n        profile=json.loads(original(item['profile']).read_bytes())\n        for key,value in profile['products'].items():assert {k:value[k]for k in('bytes','sha256')}==qualification['final_products'][key]\n        assert item['reference']==qualification['reference']['root']and item['reference_case_results']==qualification['reference']['case_results']\n    assert runs['shrink-final-frontend']['profile']==cp['path']\n    baseline_bytes=original(runs['shrink-baseline']['profile']).read_bytes();base=json.loads(baseline_bytes)\n    assert set(base['modules'])==set(current['modules'])and len(base['modules'])==12\n    appends=qualification['frontend_append'];assert set(appends)=={'_functional.py','nn.py'}\n    for name,want in base['modules'].items():\n        old=original(base['bindings']+'/'+name).read_bytes();new=original(current['bindings']+'/'+name).read_bytes()\n        assert pin(old)==want and new==old+appends.get(name,'').encode()\n    reverse=dict(current);reverse['bindings']=base['bindings'];reverse['modules']=base['modules'];reverse['variant']=base['variant']\n    assert (json.dumps(reverse,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()==baseline_bytes\n    exports=spec['exports_smoke']\n    for key in('source','source_input','source_report','observation'):\n        want=exports[key];assert pin(original(want['path']).read_bytes())=={k:want[k]for k in('bytes','sha256')}\n    smoke=json.loads(original(exports['observation']['path']).read_bytes());assert smoke==qualification['exports_saved_observation']and smoke['cases']==exports['cases']and len(smoke['cases'])==5\n    controller_input=json.loads(original(exports['source_input']['path']).read_bytes());assert controller_input['append']==appends\n    source_report=json.loads(original(exports['source_report']['path']).read_bytes())\n    assert source_report['modules']==current['modules']and source_report['other10_modules_byte_identical']and source_report['complete_prefix_and_profile_inverses']\n    assert not source_report['native_image_changed']and not source_report['native_executed']and not source_report['Torch_executed']\n    reference=qualification['reference'];archive=reference['archive'];assert pin(original(archive['path']).read_bytes())=={k:archive[k]for k in('bytes','sha256')}\n    assert (reference['cases'],reference['returns'],reference['raises'])==(824,682,142)and reference['recaptured']is False\n    root_check=qualification['root_independent'];assert pin(original(root_check['report']['path']).read_bytes())=={k:root_check['report'][k]for k in('bytes','sha256')}\n    root_report=json.loads(original(root_check['report']['path']).read_bytes());assert (root_report['cases'],root_report['sessions'],root_report['frames'],root_report['compared_fields'])==(824,824,84990,455506)\n    assert root_report['comparison']['passed']==824 and root_report['input_physical9_unchanged']and not root_report['native_executed']and not root_report['Torch_executed']and not root_report['compiler_executed']\n    assert original(root_check['root']+'/wire/case-results.json').read_bytes()==(out/'history/shrink-final-frontend-wire/case-results.json').read_bytes()\n    assert original(root_check['root']+'/comparison/case-comparisons.json').read_bytes()==(out/'history/shrink-final-frontend-compare/case-comparisons.json').read_bytes()\n    assert json.loads((out/'history/shrink-final-frontend-compare/report.json').read_bytes())==root_report['comparison']\n    assert before=="
+      },
+      {
+        "before": "    result={\n      'schema':'heptatorch.activation-mode.complete-public-entry.v1','status':'PASS_COMPLETE_SAVED_RECORD_RECHECK_ACTIVATION_AND_SESSION_MODE',\n      'all_scientific_logical_files_fully_restored_and_rechecked':True,\n      'historical_saved_numeric_runs':16,'historical_saved_numeric_cases':2800,'historical_saved_numeric_sessions':2800,'historical_saved_numeric_frames':261872,\n      'historical_control_checks':22,'historical_control_sessions':6,'historical_control_frames':244,\n      'historical_original_comparison_failures_exactly_preserved':True,'valid_softsign_history_passed':[4,186,188,188],'tanhshrink_history_passed':[4,84,186,188],\n      'invalid_softsign_introspection_history':{'observed_passed':98,'cases':188,'accepted_as_final_functional_coverage':False},\n      'all_executed_saved_numeric_cases':3271,'all_executed_saved_checks':3293,'all_executed_saved_sessions':3278,'all_executed_saved_frames':316528,\n      'final_combined':{'checks':1841,'numeric_or_regression_cases':1830,'native_controls':11,'sessions':1834,'frames':212479},\n      'final_same_current12':{'checks':1678,'numeric_or_regression_cases':1667,'native_controls':11,'sessions':1671,'frames':196947},\n      'final_current12_populations':{'softsign_F32':188,'tanhshrink_F32':188,'L1_F32':410,'weighted_F32_MSE':173,'strict_weighted_F64_MSE':173,'unweighted_F64_MSE_original_policy':93,'current12_regressions':308,'layout_diagnostic':9,'session_modes':125,'native_protocol_controls':11},\n      'separate_frozen11_population':{'cases':163,'sessions':163,'frames':15532},\n      'final_current_frontend_and_image_bound_for_each_named_population':True,\n      'standalone_mode_image':qualification['products']['M']['image'],'final_joint_image':qualification['products']['J']['image'],\n      'product_input_closures':{'M':232,'J':225},'complete_products_per_image':66,'units_per_image':31,'cold_processes_per_image':32,'cold_inputs_per_image':37,'limits_unchanged':14,\n      'new_copy_physical_identities_separate_from_historical_metadata':True,\n      'historical_outer39_frame_failure_preserved':True,'two_actual_mode_setter_frames_verified':True,\n      'old_RNG18_custody_gap_recovered':False,'new_native_execution':False,'new_Torch_execution':False,'new_compiler_linker_execution':False,\n      'new_native_Torch_compiler_execution':False,'saved_record_recheck_is_not_new_native_capture':True,\n      'full_PyTorch_rewrite_complete':False,'all17_full_contract_gates_remain_open':True,'source33_original35_default_promoted':False,'private_operator_SDK_excluded':True}\n    result.update(",
+        "after": "    result={\n      'schema':'heptatorch.shrink-f32.complete-public-entry.v1','status':'PASS_COMPLETE_SAVED_SHRINK_F32_RECORD_RECHECK',\n      'all_scientific_logical_files_fully_restored_and_rechecked':True,\n      'historical_saved_numeric_runs':2,'historical_saved_numeric_cases':1648,'historical_saved_numeric_sessions':1648,'historical_saved_numeric_frames':115862,\n      'historical_original_comparison_failures_exactly_preserved':True,'history_passed':[0,824],\n      'final_numeric_cases':824,'final_numeric_sessions':824,'final_numeric_frames':84990,'final_compared_fields':455506,\n      'final_reference_operation_returns':682,'final_reference_operation_raises':142,\n      'separate_saved_export_observations':5,'new_star_import_smoke_execution':False,'saved_export_observations_exactly_preserved':True,\n      'two_frontend_complete_prefix_inverses':True,'other10_frontend_modules_byte_identical':True,'complete_profile_inverse':True,\n      'same_unique_frozen_reference_for_baseline_and_final':True,'reference_recaptured':False,'root_independent_saved_results_equal':True,\n      'final_frontend_and_unchanged_native_image_bound':True,'final_image':qualification['products']['J']['image'],\n      'product_input_closure':225,'complete_products':66,'units':31,'cold_processes':32,'cold_inputs':37,'limits_unchanged':14,\n      'native_functions_changed_in_shrink_increment':0,'new_native_functions_in_shrink_increment':0,'whole_function_moves_in_shrink_increment':0,\n      'new_copy_physical_identities_separate_from_historical_metadata':True,\n      'new_native_execution':False,'new_Torch_execution':False,'new_compiler_linker_execution':False,\n      'new_native_Torch_compiler_execution':False,'saved_record_recheck_is_not_new_native_capture':True,\n      'full_PyTorch_rewrite_complete':False,'all17_full_contract_gates_remain_open':True,'source33_original35_default_promoted':False,'private_operator_SDK_excluded':True}\n    result.update("
+      },
+      {
+        "before": "'saved_record_python_worker_processes':54",
+        "after": "'saved_record_python_worker_processes':4"
+      }
+    ]
+  },
+  "restore": {
+    "basis": {
+      "path": "/var/tmp/HeptaTorch-activation-mode-joint-publication-v1/repository-v2/tools/current_runtime/nn_softsign_tanhshrink_session_mode_v1/restore.py",
+      "bytes": 7378,
+      "sha256": "80df6f398974fe1e4f94c20ed041867d74a3468b144d5eeb9780c0b4183dd8d2"
+    },
+    "before_utf8": "\"\"\"Restore activation and session-mode scientific records from the fixed F64J predecessor.\"\"\"\nimport argparse,base64,hashlib,json,lzma,os,re,shutil,stat,sys,tarfile,time\nfrom pathlib import Path,PurePosixPath\nFIELDS=('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns','st_uid','st_gid')\ndef pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef save(p,v):\n b=v if isinstance(v,bytes)else enc(v);p.parent.mkdir(parents=True,exist_ok=True)\n with p.open('xb')as f:assert f.write(b)==len(b);f.flush();os.fsync(f.fileno())\n return pin(b)\ndef safe(s):\n p=PurePosixPath(s);assert s and str(p)==s and not p.is_absolute()and '\\\\'not in s and all(x not in('.','..')for x in p.parts);return s\ndef phys(p):\n s=p.lstat();assert stat.S_ISREG(s.st_mode)and s.st_nlink==1 and not p.is_symlink()\n return {k:str(getattr(s,k))for k in FIELDS}\ndef read(p):\n ph=phys(p);b=p.read_bytes();assert phys(p)==ph and len(b)==int(ph['st_size']);return b,ph\ndef main():\n ap=argparse.ArgumentParser(allow_abbrev=False);ap.add_argument('--packet',type=Path,required=True);ap.add_argument('--f64-restored',type=Path,required=True);ap.add_argument('--f64-manifest',type=Path,required=True);ap.add_argument('--output',type=Path,required=True);a=ap.parse_args()\n assert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\n started=time.monotonic();packet=a.packet.resolve(strict=True);f64root=a.f64_restored.resolve(strict=True);out=a.output.absolute();out.mkdir(parents=True,exist_ok=False)\n traw,tph=read(packet/'transport.json');t=json.loads(traw);assert t['schema']=='heptatorch.activation-mode.transport.v1'\n fraw,fph=read(a.f64_manifest);assert pin(fraw)==t['f64_manifest']=={'bytes':29301180,'sha256':'c51e48e36d78b29af81e1a78e9d2fdbfd1f13ed82c7d979b9b55c34e6d5928d3'}\n fm=json.loads(fraw);assert fm['schema']=='heptatorch.weighted-f64-l1.scientific-records.v1'\n frows={r['path']:r for r in fm['files']};assert len(frows)==len(fm['files'])==27751\n archive=out/'scientific-atoms.tar.xz';parts=[];seen=set();size=0;digest=hashlib.sha256()\n with archive.open('xb')as dst:\n  for r in t['parts']:\n   name=safe(r['path']);assert name not in seen;seen.add(name);b,ph=read(packet/name);assert pin(b)=={k:r[k]for k in('bytes','sha256')}\n   assert b.endswith(b'\\n')and b'\\n'not in b[:-1];decoded=base64.b64decode(b[:-1],validate=True)\n   assert pin(decoded)=={'bytes':r['decoded_bytes'],'sha256':r['decoded_sha256']}\n   assert dst.write(decoded)==len(decoded);digest.update(decoded);size+=len(decoded);parts.append({'path':str(packet/name),'physical':ph,**pin(b)})\n  dst.flush();os.fsync(dst.fileno())\n assert {'bytes':size,'sha256':digest.hexdigest()}==t['archive']\n dec=lzma.LZMADecompressor()\n with archive.open('rb')as src:\n  while b:=src.read(1<<16):\n   assert not dec.eof;dec.decompress(b,max_length=1<<20)\n   while not dec.needs_input and not dec.eof:dec.decompress(b'',max_length=1<<20)\n   assert not dec.unused_data\n assert dec.eof and not dec.unused_data\n atoms=out/'atoms';atoms.mkdir();members=set();manifest=None\n with tarfile.open(archive,'r:xz')as tf:\n  for m in tf:\n   name=safe(m.name);assert m.isfile()and name not in members;members.add(name);inp=tf.extractfile(m);assert inp is not None\n   if name=='manifest.json':\n    b=inp.read();assert len(b)==m.size and pin(b)==t['manifest.json'];save(out/name,b);manifest=json.loads(b)\n   else:\n    assert name.startswith('atoms/')and re.fullmatch('[0-9a-f]{64}',name[6:])\n    key=name[6:];h=hashlib.sha256();n=0\n    with(atoms/key).open('xb')as dst:\n     while b:=inp.read(1<<20):assert dst.write(b)==len(b);h.update(b);n+=len(b)\n     dst.flush();os.fsync(dst.fileno())\n    assert n==m.size and h.hexdigest()==key\n assert manifest and manifest['schema']=='heptatorch.activation-mode.scientific-records.v1'\n assert manifest['ancestors']==t['ancestors']\n assert manifest['atoms']==t['atoms']and len(members)==manifest['atoms']['count']+1\n assert {p.name for p in atoms.iterdir()}==set(manifest['atoms']['sha256'])\n assert sum(p.stat().st_size for p in atoms.iterdir())==manifest['atoms']['bytes']\n root=out/'restored';root.mkdir();paths=set();sources=set();identities=[];ancestor_inputs={}\n for r in manifest['files']:\n  rel=safe(r['path']);assert rel not in paths and r['source']not in sources;paths.add(rel);sources.add(r['source'])\n  assert Path(r['source']).is_absolute()and rel=='originals/'+r['source'].lstrip('/')\n  assert type(r['bytes'])is int and r['bytes']>=0 and re.fullmatch('[0-9a-f]{64}',r['sha256'])\n  assert type(r['mode'])is int and 0<=r['mode']<=0o777\n  old=r['physical'];assert set(old)==set(FIELDS)and all(type(x)is str and str(int(x))==x for x in old.values())\n  assert int(old['st_nlink'])==1 and int(old['st_size'])==r['bytes']and stat.S_IMODE(int(old['st_mode']))==r['mode']\n  recipe=r['recipe'];assert recipe['sha256']==r['sha256']\n  if recipe['kind']=='atom':src=atoms/recipe['sha256']\n  elif recipe['kind']=='f64-record':\n   ar=frows[safe(recipe['path'])];assert {k:ar[k]for k in('bytes','sha256')}=={k:r[k]for k in('bytes','sha256')}\n   src=f64root/ar['path'];assert src.resolve(strict=True)==src\n   key=recipe['kind']+':'+ar['path']\n   if key not in ancestor_inputs:\n    b,ph=read(src);assert pin(b)=={k:ar[k]for k in('bytes','sha256')}and stat.S_IMODE(int(ph['st_mode']))==ar['mode']\n    ancestor_inputs[key]={'kind':recipe['kind'],'path':str(src),'physical':ph,**pin(b)}\n  else:raise AssertionError(recipe)\n  dst=root/rel;dst.parent.mkdir(parents=True,exist_ok=True)\n  with src.open('rb')as fi,dst.open('xb')as fo:shutil.copyfileobj(fi,fo,1<<20);fo.flush();os.fsync(fo.fileno())\n  os.chmod(dst,r['mode']);b,ph=read(dst);assert pin(b)=={k:r[k]for k in('bytes','sha256')}and stat.S_IMODE(int(ph['st_mode']))==r['mode']\n  identities.append({'path':rel,'source':r['source'],'historical':old,'restored':ph,'bytes':r['bytes'],'sha256':r['sha256'],'mode':r['mode'],'complete_bytes_and_mode_equal':True})\n assert len(paths)==t['scientific_files'] and sum(r['bytes']for r in manifest['files'])==t['scientific_bytes']\n needed={r['source']:{k:r[k]for k in('source','path','bytes','sha256','mode','physical')}for r in manifest['files']}\n assert len(needed)==len(manifest['files'])\n save(out/'product-identity-manifest.json',{'restore_root':str(root),'files':[needed[k]for k in sorted(needed)],'historical_identity_distinct_from_restored':True})\n for r in parts+list(ancestor_inputs.values()):assert phys(Path(r['path']))==r['physical']\n assert phys(packet/'transport.json')==tph and phys(a.f64_manifest)==fph\n save(out/'new-identities.json',identities)\n save(out/'inputs-before-after.json',{'parts':parts,'ancestor_records':list(ancestor_inputs.values()),'all_unchanged':True})\n report={'status':'PASS_COMPLETE_ACTIVATION_MODE_SCIENTIFIC_RESTORE','files':len(paths),'bytes':t['scientific_bytes'],'atoms':manifest['atoms']['count'],'ancestor_files_read':len(ancestor_inputs),'product_identity_files':len(needed),'all_logical_files_fully_restored':True,'all_bytes_modes_verified':True,'new_physical_identities_recorded_separately':True,'historical_physical_identities_not_claimed_for_copies':True,'native_Torch_compiler_executed':False,'seconds':time.monotonic()-started}\n save(out/'report.json',report);print(json.dumps(report,sort_keys=True))\nif __name__=='__main__':main()\n",
+    "after_utf8": "\"\"\"Restore Shrink scientific records from the fixed activation/mode predecessor.\"\"\"\nimport argparse,base64,hashlib,json,lzma,os,re,shutil,stat,sys,tarfile,time\nfrom pathlib import Path,PurePosixPath\nFIELDS=('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns','st_uid','st_gid')\ndef pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef save(p,v):\n b=v if isinstance(v,bytes)else enc(v);p.parent.mkdir(parents=True,exist_ok=True)\n with p.open('xb')as f:assert f.write(b)==len(b);f.flush();os.fsync(f.fileno())\n return pin(b)\ndef safe(s):\n p=PurePosixPath(s);assert s and str(p)==s and not p.is_absolute()and '\\\\'not in s and all(x not in('.','..')for x in p.parts);return s\ndef phys(p):\n s=p.lstat();assert stat.S_ISREG(s.st_mode)and s.st_nlink==1 and not p.is_symlink()\n return {k:str(getattr(s,k))for k in FIELDS}\ndef read(p):\n ph=phys(p);b=p.read_bytes();assert phys(p)==ph and len(b)==int(ph['st_size']);return b,ph\ndef main():\n ap=argparse.ArgumentParser(allow_abbrev=False);ap.add_argument('--packet',type=Path,required=True);ap.add_argument('--activation-restored',type=Path,required=True);ap.add_argument('--activation-manifest',type=Path,required=True);ap.add_argument('--output',type=Path,required=True);a=ap.parse_args()\n assert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\n started=time.monotonic();packet=a.packet.resolve(strict=True);activationroot=a.activation_restored.resolve(strict=True);out=a.output.absolute();out.mkdir(parents=True,exist_ok=False)\n traw,tph=read(packet/'transport.json');t=json.loads(traw);assert t['schema']=='heptatorch.shrink-f32.transport.v1'\n fraw,fph=read(a.activation_manifest);assert pin(fraw)==t['activation_manifest']=={'bytes':34878397,'sha256':'9f7c31be994c3f5fb7bee40bcc806e9e062ed955faa7f86d3bb18e5bb894ae23'}\n fm=json.loads(fraw);assert fm['schema']=='heptatorch.activation-mode.scientific-records.v1'\n frows={r['path']:r for r in fm['files']};assert len(frows)==len(fm['files'])==32420\n archive=out/'scientific-atoms.tar.xz';parts=[];seen=set();size=0;digest=hashlib.sha256()\n with archive.open('xb')as dst:\n  for r in t['parts']:\n   name=safe(r['path']);assert name not in seen;seen.add(name);b,ph=read(packet/name);assert pin(b)=={k:r[k]for k in('bytes','sha256')}\n   assert b.endswith(b'\\n')and b'\\n'not in b[:-1];decoded=base64.b64decode(b[:-1],validate=True)\n   assert pin(decoded)=={'bytes':r['decoded_bytes'],'sha256':r['decoded_sha256']}\n   assert dst.write(decoded)==len(decoded);digest.update(decoded);size+=len(decoded);parts.append({'path':str(packet/name),'physical':ph,**pin(b)})\n  dst.flush();os.fsync(dst.fileno())\n assert {'bytes':size,'sha256':digest.hexdigest()}==t['archive']\n dec=lzma.LZMADecompressor()\n with archive.open('rb')as src:\n  while b:=src.read(1<<16):\n   assert not dec.eof;dec.decompress(b,max_length=1<<20)\n   while not dec.needs_input and not dec.eof:dec.decompress(b'',max_length=1<<20)\n   assert not dec.unused_data\n assert dec.eof and not dec.unused_data\n atoms=out/'atoms';atoms.mkdir();members=set();manifest=None\n with tarfile.open(archive,'r:xz')as tf:\n  for m in tf:\n   name=safe(m.name);assert m.isfile()and name not in members;members.add(name);inp=tf.extractfile(m);assert inp is not None\n   if name=='manifest.json':\n    b=inp.read();assert len(b)==m.size and pin(b)==t['manifest.json'];save(out/name,b);manifest=json.loads(b)\n   else:\n    assert name.startswith('atoms/')and re.fullmatch('[0-9a-f]{64}',name[6:])\n    key=name[6:];h=hashlib.sha256();n=0\n    with(atoms/key).open('xb')as dst:\n     while b:=inp.read(1<<20):assert dst.write(b)==len(b);h.update(b);n+=len(b)\n     dst.flush();os.fsync(dst.fileno())\n    assert n==m.size and h.hexdigest()==key\n assert manifest and manifest['schema']=='heptatorch.shrink-f32.scientific-records.v1'\n assert manifest['ancestors']==t['ancestors']\n assert manifest['atoms']==t['atoms']and len(members)==manifest['atoms']['count']+1\n assert {p.name for p in atoms.iterdir()}==set(manifest['atoms']['sha256'])\n assert sum(p.stat().st_size for p in atoms.iterdir())==manifest['atoms']['bytes']\n root=out/'restored';root.mkdir();paths=set();sources=set();identities=[];ancestor_inputs={}\n for r in manifest['files']:\n  rel=safe(r['path']);assert rel not in paths and r['source']not in sources;paths.add(rel);sources.add(r['source'])\n  assert Path(r['source']).is_absolute()and rel=='originals/'+r['source'].lstrip('/')\n  assert type(r['bytes'])is int and r['bytes']>=0 and re.fullmatch('[0-9a-f]{64}',r['sha256'])\n  assert type(r['mode'])is int and 0<=r['mode']<=0o777\n  old=r['physical'];assert set(old)==set(FIELDS)and all(type(x)is str and str(int(x))==x for x in old.values())\n  assert int(old['st_nlink'])==1 and int(old['st_size'])==r['bytes']and stat.S_IMODE(int(old['st_mode']))==r['mode']\n  recipe=r['recipe'];assert recipe['sha256']==r['sha256']\n  if recipe['kind']=='atom':src=atoms/recipe['sha256']\n  elif recipe['kind']=='activation-record':\n   ar=frows[safe(recipe['path'])];assert {k:ar[k]for k in('bytes','sha256')}=={k:r[k]for k in('bytes','sha256')}\n   src=activationroot/ar['path'];assert src.resolve(strict=True)==src\n   key=recipe['kind']+':'+ar['path']\n   if key not in ancestor_inputs:\n    b,ph=read(src);assert pin(b)=={k:ar[k]for k in('bytes','sha256')}and stat.S_IMODE(int(ph['st_mode']))==ar['mode']\n    ancestor_inputs[key]={'kind':recipe['kind'],'path':str(src),'physical':ph,**pin(b)}\n  else:raise AssertionError(recipe)\n  dst=root/rel;dst.parent.mkdir(parents=True,exist_ok=True)\n  with src.open('rb')as fi,dst.open('xb')as fo:shutil.copyfileobj(fi,fo,1<<20);fo.flush();os.fsync(fo.fileno())\n  os.chmod(dst,r['mode']);b,ph=read(dst);assert pin(b)=={k:r[k]for k in('bytes','sha256')}and stat.S_IMODE(int(ph['st_mode']))==r['mode']\n  identities.append({'path':rel,'source':r['source'],'historical':old,'restored':ph,'bytes':r['bytes'],'sha256':r['sha256'],'mode':r['mode'],'complete_bytes_and_mode_equal':True})\n assert len(paths)==t['scientific_files'] and sum(r['bytes']for r in manifest['files'])==t['scientific_bytes']\n needed={r['source']:{k:r[k]for k in('source','path','bytes','sha256','mode','physical')}for r in manifest['files']}\n assert len(needed)==len(manifest['files'])\n save(out/'product-identity-manifest.json',{'restore_root':str(root),'files':[needed[k]for k in sorted(needed)],'historical_identity_distinct_from_restored':True})\n for r in parts+list(ancestor_inputs.values()):assert phys(Path(r['path']))==r['physical']\n assert phys(packet/'transport.json')==tph and phys(a.activation_manifest)==fph\n save(out/'new-identities.json',identities)\n save(out/'inputs-before-after.json',{'parts':parts,'ancestor_records':list(ancestor_inputs.values()),'all_unchanged':True})\n report={'status':'PASS_COMPLETE_SHRINK_F32_SCIENTIFIC_RESTORE','files':len(paths),'bytes':t['scientific_bytes'],'atoms':manifest['atoms']['count'],'ancestor_files_read':len(ancestor_inputs),'product_identity_files':len(needed),'all_logical_files_fully_restored':True,'all_bytes_modes_verified':True,'new_physical_identities_recorded_separately':True,'historical_physical_identities_not_claimed_for_copies':True,'native_Torch_compiler_executed':False,'seconds':time.monotonic()-started}\n save(out/'report.json',report);print(json.dumps(report,sort_keys=True))\nif __name__=='__main__':main()\n",
+    "replacements": [
+      {
+        "before": "\"\"\"Restore activation and session-mode scientific records from the fixed F64J predecessor.\"\"\"",
+        "after": "\"\"\"Restore Shrink scientific records from the fixed activation/mode predecessor.\"\"\""
+      },
+      {
+        "before": "ap.add_argument('--f64-restored',type=Path,required=True);ap.add_argument('--f64-manifest',type=Path,required=True);",
+        "after": "ap.add_argument('--activation-restored',type=Path,required=True);ap.add_argument('--activation-manifest',type=Path,required=True);"
+      },
+      {
+        "before": "f64root=a.f64_restored.resolve(strict=True)",
+        "after": "activationroot=a.activation_restored.resolve(strict=True)"
+      },
+      {
+        "before": "'heptatorch.activation-mode.transport.v1'",
+        "after": "'heptatorch.shrink-f32.transport.v1'"
+      },
+      {
+        "before": "fraw,fph=read(a.f64_manifest);assert pin(fraw)==t['f64_manifest']=={'bytes':29301180,'sha256':'c51e48e36d78b29af81e1a78e9d2fdbfd1f13ed82c7d979b9b55c34e6d5928d3'}",
+        "after": "fraw,fph=read(a.activation_manifest);assert pin(fraw)==t['activation_manifest']=={'bytes':34878397,'sha256':'9f7c31be994c3f5fb7bee40bcc806e9e062ed955faa7f86d3bb18e5bb894ae23'}"
+      },
+      {
+        "before": "fm=json.loads(fraw);assert fm['schema']=='heptatorch.weighted-f64-l1.scientific-records.v1'",
+        "after": "fm=json.loads(fraw);assert fm['schema']=='heptatorch.activation-mode.scientific-records.v1'"
+      },
+      {
+        "before": "assert len(frows)==len(fm['files'])==27751",
+        "after": "assert len(frows)==len(fm['files'])==32420"
+      },
+      {
+        "before": "assert manifest and manifest['schema']=='heptatorch.activation-mode.scientific-records.v1'",
+        "after": "assert manifest and manifest['schema']=='heptatorch.shrink-f32.scientific-records.v1'"
+      },
+      {
+        "before": "elif recipe['kind']=='f64-record':",
+        "after": "elif recipe['kind']=='activation-record':"
+      },
+      {
+        "before": "src=f64root/ar['path']",
+        "after": "src=activationroot/ar['path']"
+      },
+      {
+        "before": "phys(a.f64_manifest)==fph",
+        "after": "phys(a.activation_manifest)==fph"
+      },
+      {
+        "before": "PASS_COMPLETE_ACTIVATION_MODE_SCIENTIFIC_RESTORE",
+        "after": "PASS_COMPLETE_SHRINK_F32_SCIENTIFIC_RESTORE"
+      }
+    ]
+  },
+  "qualification": {
+    "schema": "heptatorch.shrink-f32.final-qualified-populations.v1",
+    "scientific_files": 15321,
+    "scientific_bytes": 411468823,
+    "scientific_manifest": {
+      "bytes": 16501364,
+      "sha256": "4885af7d0f3291c6019b1dc193e836e0e1226ae7b0742e13551e0227127146d5"
+    },
+    "products": {
+      "J": {
+        "checker": {
+          "path": "/var/tmp/HeptaTorch-session-mode-tanhshrink-products-portable-v1/verify_session_mode_tanhshrink_products_portable_v1.py",
+          "bytes": 34659,
+          "sha256": "bafe94d2c1380527282d21d2d090d510a8e619b0e7a3c83489c67efac8cf7894"
+        },
+        "historical_inputs": "/var/tmp/HeptaTorch-session-mode-tanhshrink-products-portable-v1/historical-inputs.json",
+        "image": {
+          "bytes": 14430208,
+          "sha256": "bccbaa130c8161b6d7e781a79c4c65cd8d6da1b730152693e3034c38d5b7653a"
+        },
+        "source": {
+          "bytes": 12510049,
+          "sha256": "f76f9e69366cc97c19caa08453006a7ff76104f6eabef3309645f67d5eb95cca"
+        },
+        "manifest": {
+          "bytes": 6560,
+          "sha256": "bff8a33cb9fd646235be2894a46e2140d16e1d3563b26b65644aa77c15ff6756"
+        },
+        "build": {
+          "bytes": 49839,
+          "sha256": "1e367ac13ff6fcd4ad43882c2ec3d6cfa388ce719ba24c8775c808e53644c5a1"
+        },
+        "input_count": 225
+      }
+    },
+    "product_invariants": {
+      "J": {
+        "added": [],
+        "all_inputs_nine_physical_fields_unchanged": true,
+        "basis_manifest": {
+          "bytes": 6527,
+          "sha256": "1a2c926fcf59bc14459f32821a4d7a4bf8e682314145c1bb4338e2f0938d195e"
+        },
+        "basis_source": {
+          "bytes": 12511764,
+          "sha256": "297dce47accb72221b4f5c3f840e43a34a370b071ff3ed591b511caf677df4d7"
+        },
+        "build": {
+          "bytes": 49839,
+          "sha256": "1e367ac13ff6fcd4ad43882c2ec3d6cfa388ce719ba24c8775c808e53644c5a1"
+        },
+        "changed": [
+          "native_f32_tanhshrink_tanh_word"
+        ],
+        "changed_objects": [
+          "scan3920v1_06",
+          "scan3920v1_07"
+        ],
+        "cold_inputs": 37,
+        "cold_processes": 32,
+        "compiler_native_Torch_executed": false,
+        "complete_products": 66,
+        "complete_runtime_manifest_31_unit_inverse": true,
+        "external_calls": 32653,
+        "functions": 3846,
+        "headroom": 115,
+        "historical_identity_separate_from_current": true,
+        "image": {
+          "bytes": 14430208,
+          "sha256": "bccbaa130c8161b6d7e781a79c4c65cd8d6da1b730152693e3034c38d5b7653a"
+        },
+        "input_count": 225,
+        "label": "mode_tanhshrink_joint",
+        "limits": {
+          "blocks": 2560,
+          "blocks_per_function": 256,
+          "functions": 256,
+          "image_bytes": 16777216,
+          "instructions": 8192,
+          "link_bytes": 33554432,
+          "object_bytes": 1048576,
+          "objects": 64,
+          "parameters": 16,
+          "results": 3,
+          "source_bytes": 1048576,
+          "stack_bytes": 8388608,
+          "stack_path_bytes": 8384512,
+          "stack_reserve_bytes": 4096
+        },
+        "manifest": {
+          "bytes": 6560,
+          "sha256": "bff8a33cb9fd646235be2894a46e2140d16e1d3563b26b65644aa77c15ff6756"
+        },
+        "original_input_closure_complete": true,
+        "portable_reader": {
+          "bytes": 34659,
+          "sha256": "bafe94d2c1380527282d21d2d090d510a8e619b0e7a3c83489c67efac8cf7894"
+        },
+        "reader": {
+          "bytes": 23197,
+          "sha256": "0efc6690a3dad7f9a7b06c085c35b7adc6edc265d303b67281c2c34e438fc107"
+        },
+        "source": {
+          "bytes": 12510049,
+          "sha256": "f76f9e69366cc97c19caa08453006a7ff76104f6eabef3309645f67d5eb95cca"
+        },
+        "source_inputs": 37,
+        "stack": {
+          "maximum_path_bytes": 388272,
+          "required_stack_bytes": 392368,
+          "reserved_helper_and_startup_bytes": 4096,
+          "sum_all_frames_bytes": 7796352
+        },
+        "status": "PASS_PORTABLE_INDEPENDENT_MODE_SOURCE_AND_66_COLD_PRODUCTS",
+        "unchanged": 3845,
+        "unchanged_objects": 29,
+        "whole_moves": [
+          {
+            "from": "scan3920v1_07",
+            "function": "ranknf32nonleafmath_tanh_word",
+            "to": "scan3920v1_06"
+          },
+          {
+            "from": "scan3920v1_07",
+            "function": "ranknf32nonleafmath_q60mul",
+            "to": "scan3920v1_06"
+          },
+          {
+            "from": "scan3920v1_07",
+            "function": "ranknf32nonleafmath_q60ratio",
+            "to": "scan3920v1_06"
+          }
+        ]
+      }
+    },
+    "history_expected": [
+      {
+        "name": "shrink-baseline",
+        "cases": 824,
+        "sessions": 824,
+        "frames": 30872,
+        "semantic_passed": 0,
+        "prequalification_invalid_observer": false,
+        "acceptance_coverage_claimed": false
+      },
+      {
+        "name": "shrink-final-frontend",
+        "cases": 824,
+        "sessions": 824,
+        "frames": 84990,
+        "semantic_passed": 824,
+        "prequalification_invalid_observer": false,
+        "acceptance_coverage_claimed": true
+      }
+    ],
+    "controls_expected": [],
+    "current_profile": {
+      "bytes": 3009,
+      "path": "/var/tmp/HeptaTorch-shrink-f32-v1/candidate-v1/profile.json",
+      "sha256": "a8e1e81fed8d15b0595bf3ae5409966b16eb5e44369491e2836790177efd1842"
+    },
+    "final_frontend_modules": {
+      "__init__.py": {
+        "bytes": 1930,
+        "sha256": "2e077cb99c9be7c644a847e6569e455825e033546a72500e1018d72dca1e0ea7"
+      },
+      "_functional.py": {
+        "bytes": 16685,
+        "sha256": "11fc6f8cb93b31b9c898cdc4c3816db371e1d77809d8b93709413b0f44039d70"
+      },
+      "_functional_binary.py": {
+        "bytes": 4922,
+        "sha256": "d901ea57871841fb4ab36a699c7a89e363e1b29bf54af42b4a80885ebf9fe598"
+      },
+      "_functional_complex.py": {
+        "bytes": 268,
+        "sha256": "141cab0e1b1f09ceb769799a5b657f6a6dfeb7129cc03b1d5f6be1bb7cd08a2f"
+      },
+      "_functional_ops.py": {
+        "bytes": 2241,
+        "sha256": "19985d2485847053b0557e8360a176381a2490084b97265730c8d00f5f31a8f8"
+      },
+      "_functional_selection.py": {
+        "bytes": 733,
+        "sha256": "726327a975ff739ccd626ef21db7e2fed00875458aa826d0c142dcc033fd36fa"
+      },
+      "_hooks.py": {
+        "bytes": 1834,
+        "sha256": "65fe58f96d94f2206e3818a75070ff173ad56c7c685be870444c721db203e6b4"
+      },
+      "_native.py": {
+        "bytes": 17770,
+        "sha256": "4cb219b0c18a736639fcbd4ea387f59103c20c777639102e6da0d46361f27a86"
+      },
+      "_rankn.py": {
+        "bytes": 6422,
+        "sha256": "dfedace118c0bd7bf234c4cb243cb8eda75dc2221b4b081e76af171d91f181e9"
+      },
+      "_tensor.py": {
+        "bytes": 56470,
+        "sha256": "b232a01686b6d66bbc9dee2261d64c387f58b9cfa104b17322f5a127cfab1596"
+      },
+      "nn.py": {
+        "bytes": 53674,
+        "sha256": "148c3540a6c039b5f3b629f94600ab1a6bdbe6b286516cb09e93e3410a7535ce"
+      },
+      "optim.py": {
+        "bytes": 12637,
+        "sha256": "d8106781f0ebe5d71d7d271242d57ab7f9c9575be12468060e9461d02e03803f"
+      }
+    },
+    "final_products": {
+      "build": {
+        "bytes": 49839,
+        "sha256": "1e367ac13ff6fcd4ad43882c2ec3d6cfa388ce719ba24c8775c808e53644c5a1"
+      },
+      "image": {
+        "bytes": 14430208,
+        "sha256": "bccbaa130c8161b6d7e781a79c4c65cd8d6da1b730152693e3034c38d5b7653a"
+      },
+      "manifest": {
+        "bytes": 6560,
+        "sha256": "bff8a33cb9fd646235be2894a46e2140d16e1d3563b26b65644aa77c15ff6756"
+      },
+      "runtime": {
+        "bytes": 12510049,
+        "sha256": "f76f9e69366cc97c19caa08453006a7ff76104f6eabef3309645f67d5eb95cca"
+      }
+    },
+    "frontend_append": {
+      "_functional.py": "\n\nimport numbers as _shrink_numbers\nimport struct as _shrink_struct\nfrom ._native import NativeError as _ShrinkNativeError\n\n\ndef _shrink_parameterized(input, lambd, operation, code):\n    tensor = _input(input, operation)\n    if not isinstance(lambd, _shrink_numbers.Complex):\n        raise TypeError(\n            f\"{operation}(): argument 'lambd' must be Number, not {type(lambd).__name__}\")\n    if isinstance(lambd, _shrink_numbers.Integral):\n        if not -(1 << 63) <= lambd < (1 << 64):\n            raise OverflowError(\"int too big to convert\")\n    if isinstance(lambd, _shrink_numbers.Real):\n        value = float(lambd)\n    else:\n        if lambd.imag != 0:\n            target = \"double\" if operation == \"softshrink\" else \"float\"\n            raise RuntimeError(\n                f\"value cannot be converted to type {target} without overflow\")\n        value = float(lambd.real)\n    parameter = _shrink_struct.unpack(\"<Q\", _shrink_struct.pack(\"<d\", value))[0]\n    session = tensor._session\n    with session._gate:\n        handle = session._handle(tensor)\n        try:\n            return session._wrap(session.native.command(3, code, handle, parameter))\n        except _ShrinkNativeError as error:\n            translated = RuntimeError(str(error))\n            translated.status = error.status\n            raise translated from error\n\n\ndef hardshrink(input, lambd=0.5):\n    \"\"\"Apply native F32 Hardshrink with its saved threshold and backward.\"\"\"\n    return _shrink_parameterized(input, lambd, \"hardshrink\", 65546)\n\n\ndef softshrink(input, lambd=0.5):\n    \"\"\"Apply native F32 Softshrink with its saved threshold and backward.\"\"\"\n    return _shrink_parameterized(input, lambd, \"softshrink\", 65547)\n",
+      "nn.py": "\n\nclass Hardshrink(Module):\n    \"\"\"Apply native F32 Hardshrink to an owned tensor.\"\"\"\n\n    __constants__ = [\"lambd\"]\n\n    def __init__(self, lambd=0.5):\n        super().__init__()\n        self.lambd = lambd\n\n    def forward(self, input):\n        return functional.hardshrink(input, self.lambd)\n\n    def extra_repr(self):\n        return f\"{self.lambd}\"\n\n\nclass Softshrink(Module):\n    \"\"\"Apply native F32 Softshrink to an owned tensor.\"\"\"\n\n    __constants__ = [\"lambd\"]\n\n    def __init__(self, lambd=0.5):\n        super().__init__()\n        self.lambd = lambd\n\n    def forward(self, input):\n        return functional.softshrink(input, self.lambd)\n\n    def extra_repr(self):\n        return str(self.lambd)\n\n\n__all__ += [\"Hardshrink\", \"Softshrink\"]\n"
+    },
+    "exports_saved_observation": {
+      "Torch_executed": false,
+      "cases": [
+        {
+          "empty_parameters_buffers_children": true,
+          "instantiated": true,
+          "name": "L1Loss",
+          "star_import_identity": true,
+          "train_eval_roundtrip": true,
+          "unique_export": true
+        },
+        {
+          "empty_parameters_buffers_children": true,
+          "instantiated": true,
+          "name": "Softsign",
+          "star_import_identity": true,
+          "train_eval_roundtrip": true,
+          "unique_export": true
+        },
+        {
+          "empty_parameters_buffers_children": true,
+          "instantiated": true,
+          "name": "Tanhshrink",
+          "star_import_identity": true,
+          "train_eval_roundtrip": true,
+          "unique_export": true
+        },
+        {
+          "default_lambda_and_repr": true,
+          "empty_parameters_buffers_children": true,
+          "instantiated": true,
+          "name": "Hardshrink",
+          "star_import_identity": true,
+          "train_eval_roundtrip": true,
+          "unique_export": true
+        },
+        {
+          "default_lambda_and_repr": true,
+          "empty_parameters_buffers_children": true,
+          "instantiated": true,
+          "name": "Softshrink",
+          "star_import_identity": true,
+          "train_eval_roundtrip": true,
+          "unique_export": true
+        }
+      ],
+      "frozen824_policy_changed": false,
+      "native_executed": false,
+      "scope": "Namespace identity, construction, registration state and train/eval only; numeric qualification is separate.",
+      "status": "PASS_FIVE_NN_STAR_EXPORT_IDENTITIES_AND_INSTANTIATION"
+    },
+    "reference": {
+      "archive": {
+        "bytes": 385052,
+        "path": "/var/tmp/HeptaTorch-shrink-f32-v1/frozen-v1/reference/complete-originals.tar.xz",
+        "sha256": "4ce7acedd99868d6e5257261d043f22780a27370c0d33236c4903c1c145e018e"
+      },
+      "case_results": {
+        "bytes": 14795785,
+        "sha256": "6f0161b4465753aa9f3f2ffab1ed428d8365b3728247dcb23e3fa266439c593d"
+      },
+      "cases": 824,
+      "job": "1a29ad3c06b-d253-6649",
+      "raises": 142,
+      "recaptured": false,
+      "returns": 682,
+      "root": "/var/tmp/HeptaTorch-shrink-f32-v1/frozen-v1/reference/actual-v1",
+      "case_results_source": "/var/tmp/HeptaTorch-shrink-f32-v1/frozen-v1/reference/actual-v1/case-results.json"
+    },
+    "root_independent": {
+      "root": "/var/tmp/HeptaTorch-root-shrink824-independent-v1",
+      "report": {
+        "path": "/var/tmp/HeptaTorch-root-shrink824-independent-v1/report.json",
+        "bytes": 3671,
+        "sha256": "640b0ba3f11d4fe4b20767fc5f2f312fe2abe8e36dc0a4335f816947409b894d"
+      }
+    },
+    "all17_full_contract_gates_remain_open": true,
+    "source33_original35_default_promoted": false,
+    "new_native_Torch_compiler_execution": false
+  },
+  "readme": "# Native F32 Hardshrink and Softshrink — frozen scientific records\n\nThis packet preserves the complete bounded Hardshrink and Softshrink qualification and supplies an executable saved-record recheck. It records 824 final cases, 824 sessions, 84,990 frames and 455,506 compared fields. The unique Torch reference contains 682 operation returns and 142 operation raises. This is a bounded F32 population; it does not establish full PyTorch compatibility or a default-runtime promotion.\n\n## Actual implementation and qualification\n\nThe candidate appends `hardshrink`, `softshrink` and their parameter conversion to `_functional.py`, and the two module classes and exports to `nn.py`. The complete previous byte prefixes are preserved. The other ten frontend modules are byte-identical to the activation/session-mode predecessor. Both the frontend profile and the two appended suffixes have complete inverse checks.\n\nThe existing native operations 65546 and 65547 and backward graphs 67 and 68 provide the native computation. This increment changes, adds and moves zero native functions. Its runtime, manifest, image and build record are byte-identical to the published activation/session-mode product. The image is 14,430,208 bytes with SHA256 `bccbaa130c8161b6d7e781a79c4c65cd8d6da1b730152693e3034c38d5b7653a`.\n\nThe frozen numerical policy, observer, runner and comparer are unchanged. Finite values, infinities and signed zero retain the original exact-word comparisons; NaN classes retain the original policy and raw diagnostic observations. Saved exception classes, complete messages, warnings, metadata, ownership, module state, backward observations and cleanup remain in the original records.\n\n| Saved native capture | Passed / cases | Sessions | Frames |\n| --- | ---: | ---: | ---: |\n| Baseline | 0 / 824 | 824 | 30,872 |\n| Final frontend on the same native image | 824 / 824 | 824 | 84,990 |\n| Complete saved history | 824 / 1,648 | 1,648 | 115,862 |\n\nThe baseline comparison is an actual failure with its original nonzero comparison exit, differences and full observations preserved. It contributes no accepted final functional coverage. The unique Torch reference is restored from its original archive and is never recaptured.\n\nFive separate saved export observations cover L1Loss, Softsign, Tanhshrink, Hardshrink and Softshrink. Their original controller actually checked star-import identity, unique export, construction, empty registration state and train/eval roundtrips; the two Shrink modules additionally checked their default threshold and representation. The public entry verifies the saved observations, controller, controller input and source report. It does not claim to execute a new dedicated import or instantiation smoke test. These five observations are not added to the 824 numerical cases.\n\n## Run the public saved-record entry\n\nFirst obtain the complete restored scientific records of the fixed activation/session-mode predecessor by following that packet's README. Its Git namespace tree is `e19c5123248fcf58ed3f2f5ac40e7c8eb19a98cb` in the published commit `64d6536688483a1fb311061e764575cfe57276fc`. Use its `restore/restored` directory and `restore/manifest.json`. The manifest must be exactly 34,878,397 bytes with SHA256 `9f7c31be994c3f5fb7bee40bcc806e9e062ed955faa7f86d3bb18e5bb894ae23`.\n\nRun a standard Python interpreter in isolated mode, with an output directory that does not exist:\n\n```sh\npython3 -I -S -B tools/current_runtime/nn_hardshrink_softshrink_v1/run.py \\\n  --activation-restored /absolute/activation-entry/restore/restored \\\n  --activation-manifest /absolute/activation-entry/restore/manifest.json \\\n  --output /absolute/new-shrink-entry\n```\n\nThe first public entry performs these complete checks:\n\n1. Verify every public packet file against `EXECUTION_INPUTS.json`, including full SHA256, Git blob identity and nine physical fields before and after the run.\n2. Decode the 47 ordered base64 parts, verify the entire XZ archive, every archive member and every new content-addressed atom, then restore all 15,321 scientific logical files and all 411,468,823 bytes. Both full payloads and file modes are checked. The scientific manifest is 16,501,364 bytes with SHA256 `4885af7d0f3291c6019b1dc193e836e0e1226ae7b0742e13551e0227127146d5`.\n3. Execute the original saved-wire reader and original comparer for both the baseline and final capture. All 1,648 saved cases, 1,648 sessions and 115,862 frames are consumed by four isolated Python workers. The original comparison results, including the baseline failure and every comparison difference, must match exactly.\n4. Execute the unchanged portable independent product checker on its complete 225-input closure. It rechecks 31 units, 32 cold processes, 37 child inputs, all 66 saved products and the original 14 limits, with full source, layout and runtime/manifest inverse assertions.\n5. Check both frontend append inverses, the other ten unchanged modules, the complete profile inverse, all four unchanged native products, the single reference, the five saved export observations and equality with the separately preserved ROOT independent final wire/comparison results.\n6. Re-read all restored scientific files and their newly measured physical identities after the recheck.\n\nThe scripts execute Python readers and comparers over saved records. They do not run a new native image, Torch oracle, compiler or linker. The scientific packet contains the original actual native captures and cold-product records; the public saved-record execution is a distinct subsequent verification.\n\n## Source derivations and custody\n\n`source/entry-driver/` and `source/restore-script/` contain complete before/after source, explicit replacements, whole-file patches and forward/inverse reports. `histories/derivation/` retains the inherited reader with its scope/schema adjustments; all original numerical workers and comparers remain byte-identical. `history-plan-derivation/` retains the original scientific history plan and the complete inverse of the bounded public-entry metadata additions. `source/assembly/` retains the scientific selector, transport and packet builders and their inputs.\n\nThe 15,321-file scientific selection includes both complete owned scientific roots, the frozen handoff and history-plan root, the complete earlier ROOT independent saved-record check and the portable product closure. Existing payloads are reused only through the exact fixed predecessor manifest. New payloads have content-addressed atoms. Historical nine-field metadata and historical modes are preserved; restored copies have their own separately measured identities and are never represented as the original inodes or timestamps.\n\nThe public packet excludes private operator SDK and routing records. Full original tool requests/responses remain in separate private custody. Public normalized publication receipts identify what was actually read without publishing private SDK.\n\nAll 17 full-contract gates remain open. The source33/original35/default promotion gates remain unchanged, and this packet does not claim the complete PyTorch rewrite.\n"
+}
