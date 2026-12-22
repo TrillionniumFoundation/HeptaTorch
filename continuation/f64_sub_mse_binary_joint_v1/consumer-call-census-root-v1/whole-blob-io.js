@@ -1,0 +1,7 @@
+function createFixIO(H,tools,load,store){
+ const repo="TrillionniumFoundation/HeptaTorch";
+ const verify=(raw,p)=>{if(typeof raw!=="string")throw Error("whole UTF8 unavailable "+p.path);const id=H.identity(raw);for(const k of ["blob_sha","bytes","sha256"])if(p[k]!==undefined&&p[k]!==id[k])throw Error("whole identity "+k+" "+p.path);return id;};
+ async function read(p){let raw=load("R4Fix:Body:"+p.blob_sha);if(typeof raw!=="string"){const r=await tools.mcp__codex_apps__github_fetch_blob({repository_full_name:repo,blob_sha:p.blob_sha});raw=r.structuredContent?.content;}verify(raw,p);store("R4Fix:Body:"+p.blob_sha,raw);return raw;}
+ async function put(path,raw){const id=H.identity(raw);const r=await tools.mcp__codex_apps__github_create_blob({repository_full_name:repo,content:raw,encoding:"utf-8"});if(r.structuredContent?.sha!==id.blob_sha)throw Error("created blob identity "+path+" "+JSON.stringify(r));const p={path,...id};const got=await tools.mcp__codex_apps__github_fetch_blob({repository_full_name:repo,blob_sha:id.blob_sha});verify(got.structuredContent?.content,p);if(got.structuredContent.content!==raw)throw Error("whole readback bytes "+path);store("R4Fix:Body:"+id.blob_sha,raw);return p;}
+ return{read,put,json:(path,v)=>put(path,JSON.stringify(v,null,2)+"\n")};
+}
