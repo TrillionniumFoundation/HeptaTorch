@@ -20,8 +20,8 @@ def run(L, builder, component_raw, candidate_raw, parent_source_raw):
     component = L.decode(component_raw)
     details = L.describe_component(component,candidate_raw,builder)
     require(details["complete_functions"] == L.EXPECTED_FUNCTIONS
-            and sum(r["exact_edits"] for r in details["complete_functions"]) == 29,
-            "actual fourteen complete component bodies and twenty-nine literal edits")
+            and sum(r["exact_edits"] for r in details["complete_functions"]) == 42,
+            "actual twenty complete component bodies and forty-two literal edits")
     first = details["complete_functions"][0]
     name,a,b = first["name"],first["before_ABI"],first["ABI"]
     require(L.check_replacement_abi(name,a,b),"actual unchanged original view ABI")
