@@ -55,11 +55,11 @@ def run(expected,output):
               "exact checker/contract/source binding")
         check(source["packing_strategy"] == spec["packing_strategy"]
               and source["complete_counts"] == dict(core_functions=4005,native_definitions=4033,
-                  global_exports=4016,all_calls=45211,external_calls=32531,objects=64,
+                  global_exports=4016,all_calls=45255,external_calls=32570,objects=64,
                   changed_units=7,whole_unchanged_units=57)
               and source["qualification_only_counts"] == dict(core_functions=4005,
-                  native_definitions=4034,global_exports=4017,all_calls=45219,
-                  external_calls=32538,objects=64),"exact separate main/probe populations")
+                  native_definitions=4034,global_exports=4017,all_calls=45263,
+                  external_calls=32577,objects=64),"exact separate main/probe populations")
         check(spec["strict_external_call_limit"] == source["limits"]["strict_external_calls"] == 32768
               and spec["packing_limits"] == dict(functions=256,blocks=2560,instructions=8192)
               and spec["original_source_object_stack_limits"]["blocks_per_function"] == 256
