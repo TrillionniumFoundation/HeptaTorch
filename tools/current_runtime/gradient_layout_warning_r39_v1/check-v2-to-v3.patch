@@ -1,0 +1,224 @@
+--- v2/check.py
++++ v3/check.py
+@@ -200,6 +200,48 @@
+     return helper, supervisor, builder, states, bodies, assets, modules, expected
+ 
+ 
++def checked_read(path, watched, expected=None):
++    path = Path(path)
++    raw, state = read(path, expected)
++    if str(path) in watched:
++        require(watched[str(path)] == state, "accepted result changed: " + str(path))
++    watched[str(path)] = state
++    return raw, state
++
++
++def tree_files(directory):
++    directory = Path(directory)
++    no_links(directory)
++    require(directory.is_dir(), "completed result directory required")
++    result = []
++    for path in sorted(directory.rglob("*")):
++        require(not path.is_symlink(), "result symlink is unsupported")
++        if path.is_dir():
++            continue
++        require(path.is_file(), "regular result file required")
++        result.append(path)
++    return result
++
++
++def accept_tree(directory, watched, accepted_trees):
++    directory = Path(directory)
++    paths = tree_files(directory)
++    require(paths, "complete nonempty result tree required")
++    names = [str(path.relative_to(directory)) for path in paths]
++    if str(directory) in accepted_trees:
++        require(accepted_trees[str(directory)] == names, "accepted result membership changed")
++    accepted_trees[str(directory)] = names
++    for path in paths:
++        checked_read(path, watched)
++
++
++def unchanged_trees(accepted_trees):
++    for directory, names in accepted_trees.items():
++        root = Path(directory)
++        require([str(path.relative_to(root)) for path in tree_files(root)] == names,
++                "accepted result files added, removed or replaced: " + directory)
++
++
+ def replace_once(raw, old, new):
+     require(raw.count(old) == 1, "literal relocation occurrence differs")
+     changed = raw.replace(old, new)
+@@ -348,8 +390,8 @@
+     return products
+ 
+ 
+-def frozen_rows(path, count):
+-    rows = [parse(line) for line in read(path)[0].splitlines()]
++def frozen_rows(path, count, watched):
++    rows = [parse(line) for line in checked_read(path, watched)[0].splitlines()]
+     require(len(rows) == count, "entire original population required")
+     require(len({row["semantic"]["case_id"] for row in rows}) == count, "unique fixed case IDs required")
+     return rows
+@@ -364,11 +406,13 @@
+             require(row.get("audit") is True, "whole native object audit failed")
+ 
+ 
+-def verify_population(output, name, count, fields, frames, commands, products, helper):
++def verify_population(output, name, count, fields, frames, commands, products, helper, watched):
++    def accept(path, expected=None):
++        return checked_read(path, watched, expected)
+     native = output / "runs" / name
+     comparison = output / "runs" / (name + "-comparison")
+     replay = output / "runs" / (name + "-replay")
+-    report = parse(read(native / "report.json")[0])
++    report = parse(accept(native / "report.json")[0])
+     require(report["status"] == "COMPLETE_NATIVE_OBSERVATIONS" and report["cases"] == count
+             and report["sessions"] == report["native_processes_executed"] == count
+             and report["frames"] == frames and report["commands"] == commands
+@@ -378,22 +422,22 @@
+             and report["expected_values_generated"] is False and report["Torch_executed"] is False,
+             "complete current-image native population required: " + name)
+     helper.exact(products["image"], report["product"], name + ".image")
+-    compare = parse(read(comparison / "report.json")[0])
++    compare = parse(accept(comparison / "report.json")[0])
+     require(compare["status"] == "PASS" and compare["cases"] == compare["passed"] == count
+             and compare["failed"] == 0 and compare["compared_fields"] == fields
+             and compare["expected_fields_dropped"] is False and compare["float_tolerance"] is None
+             and compare["NaN_or_signed_zero_normalization"] is False,
+             "all original semantic fields and types must match: " + name)
+-    require(parse(read(comparison / "differences.json")[0]) == [], "unresolved semantic differences")
+-    reference = frozen_rows(output / "assets" / name / "reference.jsonl", count)
+-    actual = frozen_rows(native / "case-results.jsonl", count)
++    require(parse(accept(comparison / "differences.json")[0]) == [], "unresolved semantic differences")
++    reference = frozen_rows(output / "assets" / name / "reference.jsonl", count, watched)
++    actual = frozen_rows(native / "case-results.jsonl", count, watched)
+     independent_fields = 0
+     for before, after in zip(reference, actual):
+         independent_fields += helper.exact(before["semantic"], after["semantic"], name + ".semantic")
+         check_lifetime(after["native_checks"])
+     require(independent_fields == fields, "independent full-field recount differs")
+ 
+-    replay_report = parse(read(replay / "report.json")[0])
++    replay_report = parse(accept(replay / "report.json")[0])
+     require(replay_report["status"] == "PASS_COMPLETE_SAVED_FRAME_REPLAY"
+             and replay_report["cases"] == count and replay_report["sessions"] == count
+             and replay_report["native_processes_executed"] == 0
+@@ -401,19 +445,21 @@
+             and replay_report["same_complete_replay_observations"] is True
+             and replay_report["source_whole_bytes_and_nine_fields_unchanged"] is True,
+             "complete unchanged saved-frame replay required")
+-    require(read(native / "case-results.jsonl")[0] == read(replay / "case-results.jsonl")[0],
++    require(accept(native / "case-results.jsonl")[0] == accept(replay / "case-results.jsonl")[0],
+             "whole current-run observations must replay byte-for-byte")
+     return {"name": name, "status": "PASS", "cases": count, "compared_fields": fields,
+             "native_sessions": count, "frames": frames, "commands": commands,
+             "strict_all_original_fields_and_types": True, "complete_saved_wire_replayed": True}
+ 
+ 
+-def run_warning16(output, profile_path, runner, helper, run):
++def run_warning16(output, profile_path, runner, helper, run, watched):
++    def accept(path, expected=None):
++        return checked_read(path, watched, expected)
+     directory = output / "runs/warning16"
+     directory.mkdir()
+     (directory / "cases").mkdir()
+-    plan = parse(read(output / "assets/warning16/plan.json")[0])
+-    reference = frozen_rows(output / "assets/warning16/reference.jsonl", 16)
++    plan = parse(accept(output / "assets/warning16/plan.json")[0])
++    reference = frozen_rows(output / "assets/warning16/reference.jsonl", 16, watched)
+     require(len(plan) == 16, "original 16 warning cases required")
+     total_fields = frames = commands = sessions = 0
+     observations = []
+@@ -424,8 +470,8 @@
+              output / "assets/warning16/plan.json", "--observer",
+              output / "assets/warning16/observer.py", "--runner",
+              output / "assets/memory2080/runner.py", "--index", index, "--output", destination])
+-        raw, _ = read(destination / "observation.json")
+-        require(raw == read(output / ("warning16-" + str(index).zfill(2) + ".stdout"))[0],
++        raw, _ = accept(destination / "observation.json")
++        require(raw == accept(output / ("warning16-" + str(index).zfill(2) + ".stdout"))[0],
+                 "complete worker stdout/observation bytes differ")
+         actual = parse(raw)
+         require(actual["semantic"]["case_id"] == case["id"], "warning case order differs")
+@@ -494,11 +540,29 @@
+     save(output / "inputs-before.json", original)
+     save(output / "report.json", report)
+     watched = {}
++    accepted_trees = {}
+     started = time.monotonic()
+     try:
+         def run(name, script, arguments):
+             argv = [sys.executable, "-I", "-S", "-B", str(script), *map(str, arguments)]
+-            report["phases"].append(helper.run_phase(output, name, argv, args.timeout, supervisor.supervise))
++            terminal = helper.run_phase(output, name, argv, args.timeout, supervisor.supervise)
++            report["phases"].append(terminal)
++            for suffix in ("-request.json", "-terminal.json", ".stdout", ".stderr"):
++                checked_read(output / (name + suffix), watched)
++            helper.exact(terminal, parse(checked_read(output / (name + "-terminal.json"), watched)[0]),
++                         name + ".accepted_terminal")
++            request = {"argv": list(map(str, argv)), "timeout_seconds": args.timeout,
++                       "environment": {"PATH": ""}, "automatic_retry": False}
++            helper.exact(request, parse(checked_read(output / (name + "-request.json"), watched)[0]),
++                         name + ".accepted_request")
++            for stream in ("stdout", "stderr"):
++                require(pin(checked_read(output / (name + "." + stream), watched)[1]) == terminal[stream],
++                        "accepted phase stream differs")
++            if name in {"memory2080", "memory2080-comparison", "memory2080-replay",
++                        "fill34", "fill34-comparison", "fill34-replay", "protocol14"} or name.startswith("warning16-"):
++                arguments = list(arguments)
++                require(arguments.count("--output") == 1, "single result output required")
++                accept_tree(Path(arguments[arguments.index("--output") + 1]), watched, accepted_trees)
+             save(output / "report.json", report, replace=True)
+         decoded = materialize_assets(output, home, bodies, assets)
+         for path in sorted((output / "assets").rglob("*")) + sorted((output / "adapters").rglob("*")):
+@@ -553,6 +617,8 @@
+                 "report": pin(watched[str(reused / "report.json")]),
+                 "source_whole_bytes_revalidated": True, "all_34_object_bytes_revalidated": True}
+             report["fresh_compiler_and_linker_processes"] = 0
++        for filename in ("source-summary.json", "source-identities.json", "verified-products.json", "products.json", "relocation-report.json"):
++            checked_read(output / filename, watched)
+         report["native_products"] = products
+         save(output / "report.json", report, replace=True)
+         print(json.dumps({"stage": "NATIVE_PRODUCTS_READY", "products": products,
+@@ -587,13 +653,14 @@
+                 "--plan", plan, "--observer", observer, "--replay", output / "runs" / name,
+                 "--output", output / "runs" / (name + "-replay")])
+             report["groups"].append(verify_population(output, name, count, fields, frames,
+-                                                      commands, products, helper))
++                                                      commands, products, helper, watched))
+             save(output / "report.json", report, replace=True)
+-        report["groups"].append(run_warning16(output, profile("warning16"), runner, helper, run))
++        report["groups"].append(run_warning16(output, profile("warning16"), runner, helper, run, watched))
++        accept_tree(output / "runs/warning16", watched, accepted_trees)
+         run("protocol14", output / "adapters/protocol-probe.py",
+             ["--profile", profile("protocol14"), "--plan", output / "adapters/protocol-plan.json",
+              "--runner", runner_path, "--output", output / "runs/protocol14"])
+-        protocol = parse(read(output / "runs/protocol14/report.json")[0])
++        protocol = parse(checked_read(output / "runs/protocol14/report.json", watched)[0])
+         require(protocol["status"] == "PASS" and protocol["cases"] == 14
+                 and protocol["declaration_based_protocol_checks"] is True
+                 and protocol["Torch_oracle_claim"] is False
+@@ -609,6 +676,8 @@
+ 
+         unchanged(original)
+         unchanged(watched)
++        unchanged_trees(accepted_trees)
++        save(output / "accepted-result-trees.json", accepted_trees)
+         save(output / "inputs-after.json", {path: read(Path(path))[1] for path in original})
+         save(output / "all-products-after.json", watched)
+         report.update(status="PASS_WARNING_BUILD_AND_ORIGINAL_FINITE_QUALIFICATION",
+@@ -617,7 +686,12 @@
+             original_expected_fields_dropped=False, original_expected_values_regenerated=False,
+             all_input_product_bytes_and_nine_fields_unchanged=True,
+             complete_saved_frame_replay_for_cases=2114,
+-            indexed_public_files=len(bodies), elapsed_seconds=time.monotonic() - started)
++            indexed_public_files=len(bodies),
++            accepted_result_trees=len(accepted_trees),
++            accepted_result_files=len({str(Path(root) / name) for root, names in accepted_trees.items() for name in names}),
++            accepted_result_bytes_nine_fields_and_membership_unchanged=True,
++            accepted_phase_requests_terminals_and_streams_unchanged=True,
++            elapsed_seconds=time.monotonic() - started)
+     except BaseException as error:
+         report.update(status="FAIL", error=str(error), error_type=type(error).__name__,
+                       traceback=traceback.format_exc(), elapsed_seconds=time.monotonic() - started)
