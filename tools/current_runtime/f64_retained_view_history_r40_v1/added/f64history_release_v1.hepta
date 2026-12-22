@@ -1,0 +1,83 @@
+fn f64history_release_v1(s:mutbuf,node:u64,dispose:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,dispose:u64)
+  endoff:u64 = const() {"value":8}
+  end:u64 = call(s,endoff) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  positive:bool = compare.gt(node,zero)
+  allocated:bool = compare.lt(node,end)
+  endcap:u64 = const() {"value":65536}
+  state_bounded:bool = compare.le(end,endcap)
+  node_bounded:bool = bool.and(positive,allocated)
+  valid:bool = bool.and(node_bounded,state_bounded)
+  branch valid classify(s,node,dispose) bad(s)
+block classify(cs:mutbuf,cn:u64,cd:u64)
+  p:u64 = call(cs,cn) {"function":"dptr"}
+  dtype_off:u64 = const() {"value":576}
+  dtype_at:u64 = int.add.wrap(p,dtype_off)
+  dtype:u64 = call(cs,dtype_at) {"function":"getw"}
+  bound_off:u64 = const() {"value":240}
+  bound_at:u64 = int.add.wrap(p,bound_off)
+  bound:u64 = call(cs,bound_at) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  cz:u64 = const() {"value":0}
+  f64:bool = compare.eq(dtype,four)
+  private:bool = compare.eq(bound,cz)
+  selected:bool = bool.and(f64,private)
+  branch selected validate(cs,cn,cd,p) previous()
+block validate(vs:mutbuf,vn:u64,vd:u64,vp:u64)
+  complete:u64 = call(vs,vn) {"function":"f64history_audit_v1"}
+  vo:u64 = const() {"value":1}
+  good:bool = compare.eq(complete,vo)
+  branch good mode(vs,vn,vd,vp) bad(vs)
+block mode(ms:mutbuf,mn:u64,md:u64,mp:u64)
+  mz:u64 = const() {"value":0}
+  row_only:bool = compare.eq(md,mz)
+  branch row_only yes() unused(ms,mn,mp)
+block unused(us:mutbuf,un:u64,up:u64)
+  incoming_off:u64 = const() {"value":208}
+  incoming_at:u64 = int.add.wrap(up,incoming_off)
+  incoming:u64 = call(us,incoming_at) {"function":"getw"}
+  uz:u64 = const() {"value":0}
+  unreferenced:bool = compare.eq(incoming,uz)
+  branch unreferenced release(us,un,up) bad(us)
+block release(rs:mutbuf,rn:u64,rp:u64)
+  parent_node_off:u64 = const() {"value":48}
+  parent_node_at:u64 = int.add.wrap(rp,parent_node_off)
+  parent_node:u64 = call(rs,parent_node_at) {"function":"getw"}
+  ro:u64 = const() {"value":1}
+  released:u64 = call(rs,parent_node,ro) {"function":"graph_release_edge"}
+  balanced:bool = compare.eq(released,ro)
+  branch balanced clear(rs,rp) failure()
+block clear(fs:mutbuf,fp:u64)
+  fz:u64 = const() {"value":0}
+  off304:u64 = const() {"value":304}
+  at304:u64 = int.add.wrap(fp,off304)
+  cleared304:u64 = call(fs,at304,fz) {"function":"putw"}
+  off608:u64 = const() {"value":608}
+  at608:u64 = int.add.wrap(fp,off608)
+  cleared608:u64 = call(fs,at608,fz) {"function":"putw"}
+  off624:u64 = const() {"value":624}
+  at624:u64 = int.add.wrap(fp,off624)
+  cleared624:u64 = call(fs,at624,fz) {"function":"putw"}
+  off632:u64 = const() {"value":632}
+  at632:u64 = int.add.wrap(fp,off632)
+  cleared632:u64 = call(fs,at632,fz) {"function":"putw"}
+  status:u64 = call(fs,fz) {"function":"getw"}
+  clean:bool = compare.eq(status,fz)
+  fo:u64 = const() {"value":1}
+  result:u64 = select(clean,fo,fz)
+  ret(result)
+block previous()
+  fallback:u64 = const() {"value":2}
+  ret(fallback)
+block yes()
+  present:u64 = const() {"value":1}
+  ret(present)
+block failure()
+  absent:u64 = const() {"value":0}
+  ret(absent)
+block bad(bs:mutbuf)
+  code:u64 = const() {"value":9}
+  failed:u64 = call(bs,code) {"function":"terror"}
+  ret(failed)
+end

@@ -1,0 +1,43 @@
+fn f64history_before_v1(s:mutbuf,parent:u64,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,parent:u64,node:u64)
+  eo:u64 = const() {"value":8}
+  end:u64 = call(s,eo) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  cap:u64 = const() {"value":65536}
+  state_bound:bool = compare.le(end,cap)
+  ppos:bool = compare.gt(parent,zero)
+  npos:bool = compare.gt(node,zero)
+  pb:bool = compare.lt(parent,end)
+  nb:bool = compare.lt(node,end)
+  pvalid:bool = bool.and(ppos,pb)
+  nvalid:bool = bool.and(npos,nb)
+  pair:bool = bool.and(pvalid,nvalid)
+  safe:bool = bool.and(pair,state_bound)
+  branch safe live(s,parent,node) no()
+block live(ls:mutbuf,lp:u64,ln:u64)
+  pp:u64 = call(ls,lp) {"function":"dptr"}
+  np:u64 = call(ls,ln) {"function":"dptr"}
+  lo:u64 = const() {"value":304}
+  pa:u64 = int.add.wrap(pp,lo)
+  na:u64 = int.add.wrap(np,lo)
+  pl:u64 = call(ls,pa) {"function":"getw"}
+  nl:u64 = call(ls,na) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  pactive:bool = compare.eq(pl,one)
+  nactive:bool = compare.eq(nl,one)
+  active:bool = bool.and(pactive,nactive)
+  branch active ordered(ls,lp,ln) no()
+block ordered(os:mutbuf,op:u64,on:u64)
+  po:u64 = call(os,op) {"function":"history_order"}
+  no:u64 = call(os,on) {"function":"history_order"}
+  oz:u64 = const() {"value":0}
+  opos:bool = compare.gt(po,oz)
+  earlier:bool = compare.lt(po,no)
+  accepted:bool = bool.and(opos,earlier)
+  oo:u64 = const() {"value":1}
+  result:u64 = select(accepted,oo,oz)
+  ret(result)
+block no()
+  absent:u64 = const() {"value":0}
+  ret(absent)
+end
