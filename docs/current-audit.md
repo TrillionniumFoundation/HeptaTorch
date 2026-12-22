@@ -1,6 +1,16 @@
 # 当前 HIA 重写审计
 
-## 最新执行：view44已发布，完整公共回归与参考环境修复
+## 最新执行：Saved/Sub12集成与三个实际公共失败
+
+组合运行 [50928745169](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50928745169) 已结束为FAILURE。wheel复制修复和五项实际文件系统控制、三条工具链、两个冷镜像、4608组官方C++ dtype参考、329项属性、dtype公共执行/读回以及训练公共安装均通过。原135在F64 Parameter创建时收到原生状态5，整帧指令为(19,90)；随后126、MSE/shared、19、61跳过。独立Saved与view5分别在MSE前向16和view前向17收到状态7，尚未进入梯度比较。全部阶段、原日志及三个完整trace保存在 [实际终态](../continuation/f64_mse_scalar_view44_v1/actual-ci-aa3d0da/combined50928745169-complete-terminal-result.json)。
+
+当前统一源码快照为 [d2c60a1](https://github.com/TrillionniumFoundation/HeptaTorch/commit/d2c60a1eeb36fec8e2e878a2bfbecdcb3f3428ee)。13,295,121字节，SHA256为32d62e075787f2f4e51efe96f52c4bbbd2e50def5be72ac94f3985581a1349d5；4005核心函数、4033原生定义和64单元保持。本次只替换48/52/57中五个既有函数，其余61个单元完整保留，包括既有50/51布局。组合了retained-MSE-root Saved处理与双追踪F64减法；减法右梯度使用私有副本翻转符号位，保留原seed及正负零。完整函数与单元对应、原图结果及重建清单见 [源码READY](../continuation/f64_mse_scalar_view44_v1/corrective-saved-sub-v1/READY.json)。
+
+公共安装、原E/T/B、Root19、scalar61、Saved、view5和Sub12声明绑定同一快照。原270/252/32/38/122比较义务保留；[Sub12](../continuation/f64_sub_v1/final-binding-v1/READY.json)另有12例、24比较，覆盖正负零、各rank、空张量、共享叶x-x、重复反向与前向后的修改。完整配对观察先保存后比较。组合流程增加Sub12 SOURCE/独立数值诊断及公共报告输出；公共SOURCE增加两个真实加载分支与六项拒绝控制，Python编译增加六个Sub12文件及输出器。
+
+源码追踪已定位16/17被旧F64指令允许集提前拒绝，后续修复应保留各算子的严格参数校验。Parameter需核定detach及requires-grad的具体拒绝谓词，整帧状态不能单独确定19或90。下一轮先修复这些前向入口，再执行相同数值义务；当前Saved/Sub12组合仍待实际原生验证。全量PyTorch重写验收继续HOLD。以下保留此前执行记录。
+
+## 前阶段记录：view44发布与参考环境修复
 
 新view44 HIA源码和独立原生流程已在 [dc6b790](https://github.com/TrillionniumFoundation/HeptaTorch/commit/dc6b7908d7c5c3dcd552ddaa2bf1f96f26b4a25e) 发布。64单元中只改动50、51；完整SGD函数移到51后，50单元保持256签名上限，32768外部调用上限不变。新主源码13,274,560字节、4005核心函数、32480外部调用；这是源码规模，不是全PyTorch API完成率。独立原生运行 [50926683530](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50926683530) 已完成SUCCESS：三条新工具链、原unit49预编译及两个独立冷镜像均通过。两镜像都是14,852,096字节，SHA256为257f1ab65e385318c9490f0be9d86d925522ec173b1402ce24be7a2f895e093f；每冷55个底层用例、17个owned进程、41个固定参考用例及82次比较通过。完整日志和元数据在 [native低层实际结果](../continuation/f64_mse_scalar_view44_v1/actual-ci-dc6b790/complete-native-result.json)。该运行没有执行公共135／126／MSE／19／61或非零view5／Saved诊断。
 

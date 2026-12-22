@@ -100,9 +100,9 @@ async function buildRoot19ExecutionDeclaration(input,readComplete,H){
   need(equal(E.public_installation_contract,pins.publicC),"parent binds the entire current public declaration");
   for(const field of ["candidate_source","source_contract","native_contract","native_template","source_population","packing_strategy","runtime_source_profile","runtime_source","installed_package","f64_mse_mean","f64_mse_reductions","f64_mse_scalar_broadcast"])
     need(Object.hasOwn(P,field)&&equal(E[field],P[field]),"same complete public/parent field "+field);
-  need(P.source_population.core_functions===4005&&equal(P.candidate_source,{bytes:13274560,sha256:"a585fd0c5749a8492a16c82916cfff740d7cbe8ff282fd8d4a08dc0958015c6f"}),"actual scalar4005 source declaration");
+  need(P.source_population.core_functions===4005&&equal(P.candidate_source,{bytes:13295121,sha256:"32d62e075787f2f4e51efe96f52c4bbbd2e50def5be72ac94f3985581a1349d5"}),"actual scalar4005 source declaration");
   pin(P.source_contract,"SOURCE contract declaration");pin(P.native_contract,"native contract declaration");
-  need(equal(id(P.native_contract),{blob_sha:"c20acb1779d387c5155668a580151b1a3fd07d1b",bytes:142405,sha256:"2a6e98edb07a77434ad002e9aae625b1b455e1d4c73bc197c8a89b8ead4999b3"}),"immutable scalar4005 native template declaration");
+  need(equal(id(P.native_contract),{blob_sha:"955c3b5c92d735a0cf98fac92b41dff0331711a4",bytes:146777,sha256:"528fca4531ff442f2fd22ea5dcc561c46f433b446d06ba70f0ea6f13457deb52"}),"immutable scalar4005 native template declaration");
   for(const [label,D]of [["publicC",P],["parent_execution",E]]){
     need(plain(D.production_files)&&plain(D.basis_files),label+" complete SOURCE maps");
     need(!Object.hasOwn(D.production_files,P.native_contract.path)&&!Object.hasOwn(D.basis_files,P.native_contract.path),label+" excludes mutable canonical active-native path from SOURCE maps");

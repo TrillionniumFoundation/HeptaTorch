@@ -15,7 +15,7 @@ import stat
 import types
 
 _COMMON = {"bytes":5158,"sha256":"096ab3266bd5f92875cec6ed4be43b95dc64dbd52f1e69019433cfcf7b63792c"}
-_SOURCE = {"bytes":13274560,"sha256":"a585fd0c5749a8492a16c82916cfff740d7cbe8ff282fd8d4a08dc0958015c6f"}
+_SOURCE = {"bytes":13295121,"sha256":"32d62e075787f2f4e51efe96f52c4bbbd2e50def5be72ac94f3985581a1349d5"}
 _FIELDS = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns", "st_nlink")
 
 
@@ -71,14 +71,14 @@ def admit(gate_root, repository, expected_contract, expected_source, *, template
            and spec["native_execution_enabled"] is True
            and spec["strict_external_call_limit"] == 32768
            and spec["source_population"]["candidate_core_functions"] == 4005
-           and spec["source_population"]["external_calls"] == 32480
-           and spec["source_population"]["qualification_only_external_calls"] == 32487
-           and spec["source_population"]["all_calls"] == 45157
+           and spec["source_population"]["external_calls"] == 32529
+           and spec["source_population"]["qualification_only_external_calls"] == 32536
+           and spec["source_population"]["all_calls"] == 45208
            and spec["source_population"]["native_defined_functions"] == 4033
            and spec["source_population"]["global_exports"] == 4016
            and spec["source_population"]["objects"] == 64
            and spec["packing_limits"] == {"functions":256,"blocks":2560,"instructions":8192}
-           and spec["packing_strategy"] == {"all_original_exported_symbols_preserved":True,"body_bytes_changed_by_placement":0,"changed_units":["main_callforward_3908_v1_50","main_callforward_3908_v1_51"],"complete_function_moves":[{"ABI":{"effects":["read","trap","write"],"parameters":["mutbuf","u64"],"results":["u64"]},"from_unit":"main_callforward_3908_v1_50","identity":{"blob_sha":"8daff36d6d3ed12b07040a5a8b24184dfa510f8d","bytes":4236,"sha256":"7df031a83f7b06083ba03391a8f432e22c688cb86203a40d873e7f90a809a655"},"name":"tosgd_try_previous_drop","to_unit":"main_callforward_3908_v1_51"}],"function_DFS":"whole aggregate-root order and complete call-site encounter order; original parent checker retains its own unchanged sorted-callee DFS","hard_limits":{"blocks":2560,"blocks_per_function":256,"functions":256,"instructions":8192,"object_bytes":1048576,"objects":64,"signatures":256,"source_bytes":1048576,"strict_external_calls":32768},"legacy_heuristic":{"applies_to_this_strategy":False,"blocks":1000,"functions":65,"instructions":3600,"legacy_profiles_unchanged":True},"name":"preserve4005-scalar-homes-view44-one-intact-move-v1","new_helper_placements":{},"old_function_moves":1,"unit_definition_order":"affected units use original-root complete-call-site-encounter-order local dependency-first DFS; unaffected units remain whole-byte identical","unit_export_order":"complete original export order followed by explicitly added local exported symbols","unit_import_order":"sorted unique complete callees outside the local definition set","whole_unchanged_units":62},
+           and spec["packing_strategy"] == {"all_original_exported_symbols_preserved":True,"body_bytes_changed_by_placement":0,"changed_units":["main_callforward_3908_v1_48","main_callforward_3908_v1_50","main_callforward_3908_v1_51","main_callforward_3908_v1_52","main_callforward_3908_v1_57"],"complete_function_moves":[{"ABI":{"effects":["read","trap","write"],"parameters":["mutbuf","u64"],"results":["u64"]},"from_unit":"main_callforward_3908_v1_50","identity":{"blob_sha":"8daff36d6d3ed12b07040a5a8b24184dfa510f8d","bytes":4236,"sha256":"7df031a83f7b06083ba03391a8f432e22c688cb86203a40d873e7f90a809a655"},"name":"tosgd_try_previous_drop","to_unit":"main_callforward_3908_v1_51"}],"function_DFS":"whole aggregate-root order and complete call-site encounter order; original parent checker retains its own unchanged sorted-callee DFS","hard_limits":{"blocks":2560,"blocks_per_function":256,"functions":256,"instructions":8192,"object_bytes":1048576,"objects":64,"signatures":256,"source_bytes":1048576,"strict_external_calls":32768},"legacy_heuristic":{"applies_to_this_strategy":False,"blocks":1000,"functions":65,"instructions":3600,"legacy_profiles_unchanged":True},"name":"preserve4005-scalar-homes-view44-one-intact-move-v1","new_helper_placements":{},"old_function_moves":1,"unit_definition_order":"affected units use original-root complete-call-site-encounter-order local dependency-first DFS; unaffected units remain whole-byte identical","unit_export_order":"complete original export order followed by explicitly added local exported symbols","unit_import_order":"sorted unique complete callees outside the local definition set","whole_unchanged_units":59},
            "the explicitly activated new source contract, not an old Exp/current profile")
     for name, pin in spec["local_inputs"].items():
         inputs.bind(C.relative(root, name), pin)
@@ -176,7 +176,7 @@ def admit(gate_root, repository, expected_contract, expected_source, *, template
     relocations = sum(row["ELF"]["actual_relocation_count"]
                       for row in audits[0]["complete_objects"][:-1]) + joint_elf["actual_relocation_count"]
     probe_image = inputs.bind(build / "entry-probe", built["private_probe"]["image"])
-    C.need(relocations == 32487 < 32768 and joint_budget["maximum_path_bytes"] <= 8384512
+    C.need(relocations == 32536 < 32768 and joint_budget["maximum_path_bytes"] <= 8384512
            and joint_budget["required_stack_bytes"] <= 8388608
            and joint_budget["reserved_helper_and_startup_bytes"] == 4096
            and probe_image[:6] == b"\x7fELF\x02\x01" and len(probe_image) <= 16777216
@@ -256,8 +256,8 @@ def admit(gate_root, repository, expected_contract, expected_source, *, template
         status="PASS_COMPLETE_NEW_LOWLEVEL_IMAGE_ONLY", source=_SOURCE, native=native,
         actual_source_qualification=q, complete_build=built, complete_cold_audits=audits,
         complete_probe_audit=joint_audit,
-        actual_ELF_relocation_rows_per_cold=32480, original_strict_global_relocation_limit=32768,
-        all_source_call_sites=45157, actual_cold_processes=130,
+        actual_ELF_relocation_rows_per_cold=32529, original_strict_global_relocation_limit=32768,
+        all_source_call_sites=45208, actual_cold_processes=130,
         separate_probe_preparation_processes=2, actual_application_cases=110,
         actual_owned_entry_processes=17, complete_shared_reference_comparisons=comparisons,
         complete_gate_report=C.identity(report_raw), complete_custody=custody,

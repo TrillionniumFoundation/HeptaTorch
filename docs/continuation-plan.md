@@ -1,6 +1,16 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
-## Latest execution: view44 source, public regressions and reference preparation
+## Latest execution: Saved/Sub12 composition and observed public failures
+
+Combined run [50928745169](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50928745169) ended in FAILURE. The wheel repair and five actual filesystem controls, fresh tools, both cold-image gates, all4608 C++ dtype reference pairs,329 properties, dtype public execution/readback and training installation passed. Original135 fails at F64 Parameter construction with native status5 for the atomic19/90 frame. Typed126, MSE/shared, Root19 and scalar61 were skipped. Independent Saved and view5 fail during forward16/17 with status7, before gradient comparisons. Preserve [the complete terminal evidence](../continuation/f64_mse_scalar_view44_v1/actual-ci-aa3d0da/combined50928745169-complete-terminal-result.json).
+
+Source snapshot d2c60a1eeb36fec8e2e878a2bfbecdcb3f3428ee combines retained-Saved and tracked-F64-subtraction candidates:13295121 bytes, SHA25632d62e075787f2f4e51efe96f52c4bbbd2e50def5be72ac94f3985581a1349d5,4005 core functions,4033 native definitions and64 units. Five existing bodies in units48/52/57 change; all61 other whole units remain identical. Physical parts retain the complete original graph return, both graphs, unit inverse and function correspondence without another graph execution.
+
+Bind all canonical public and downstream declarations to that snapshot. Preserve270/252/32/38/122 original comparisons and independent Saved/view5 diagnostics. Sub12 adds12 cases and24 comparisons, retaining all paired observations before equality. Add its actual SOURCE loaders/refusals, installed-image diagnostic and public-report emitter; compile its six Python files plus the emitter. All original failure statuses and archive custody remain authoritative.
+
+Next repair the concrete F64 forward admission failures: an old opcode allow-list rejects16/17 before their numerical functions; diagnose the precise detach/requires-grad predicate behind the atomic19/90 refusal. Then execute the unchanged obligations on the corrected image. The Saved/Sub12 composition has no new native numerical qualification. Whole-PyTorch acceptance remains HOLD. Earlier sections are retained execution history.
+
+## Previous execution: view44 source, public regressions and reference preparation
 
 SOURCE publication dc6b7908d7c5c3dcd552ddaa2bf1f96f26b4a25e contains the64-unit view44 image and its independent native workflow. Only units50 and51 change; the256-signature and32768-external-call limits remain intact. Actual run50926683449 compiled158 complete Python sources with zero failures and passed the preserved preparation controls plus finite view5 SOURCE checks. Its whole terminal log, metadata and emitted observations are in continuation/f64_mse_scalar_view44_v1/actual-ci-dc6b790. New view44 native run50926683530 completed successfully: all three fresh toolchain phases, unchanged unit49 precompile, two identical14852096-byte images (SHA256257f1ab65e385318c9490f0be9d86d925522ec173b1402ce24be7a2f895e093f),55 native cases per cold image,17 owned processes,41 fixed reference cases and82 comparisons. Its full terminal log, metadata and bounded result are archived under actual-ci-dc6b790. This run did not execute the public135/126/MSE/19/61 or independent Saved/view5 populations.
 

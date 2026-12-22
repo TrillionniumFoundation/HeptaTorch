@@ -10,7 +10,7 @@ import weakref
 from heptatorch.tensors import Runtime, Tensor, NativeError, _identity, _need, _read, _decode
 from .protocol import packet, Payload, qwords
 
-_SOURCE = {"bytes":13274560,"sha256":"a585fd0c5749a8492a16c82916cfff740d7cbe8ff282fd8d4a08dc0958015c6f"}
+_SOURCE = {"bytes":13295121,"sha256":"32d62e075787f2f4e51efe96f52c4bbbd2e50def5be72ac94f3985581a1349d5"}
 _PUBLIC_PROFILE = "public-tensor-training-f64-mse-reductions-v1"
 _REQUIRED = {"optim.py", "_optimizer/__init__.py", *(
     "_optimizer/" + name + ".py" for name in
@@ -42,8 +42,8 @@ def _active_contract(runtime):
     proof = runtime._proof
     if (proof.get("source") != _SOURCE
             or proof.get("native") != specification["native"]
-            or proof.get("actual_ELF_relocation_rows_per_cold") != 32480
-            or proof.get("all_source_call_sites") != 45157
+            or proof.get("actual_ELF_relocation_rows_per_cold") != 32529
+            or proof.get("all_source_call_sites") != 45208
             or proof.get("old_image_qualification_transferred") is not False):
         raise RuntimeError("complete3997 source/image/Owner admission is required")
     sources = specification.get("optimizer_sources")
