@@ -65,3 +65,44 @@ python3 -I -S -B tools/current_runtime/grad_owned_f64_dag_r39_v1/build.py \
 Use `--source-only` or `grad-owned-f64-dag-source-r39` with a separate fresh output to validate source construction without compilation. The native image is written to `OUTPUT/cold/heptatorch`. Every phase retains its exact argv, exit status, timeout state and closed stdout/stderr files. The final pass requires all 35 compiler/linker processes to finish successfully, verifies the complete bytes of all 34 objects and the image, and parses actual ELF relocations. The expected external-call total is **32,631**, with **137** remaining entries under the unchanged limit.
 
 The first integrated entry failed during source validation because its read callback did not accept the verifier's optional expected digest. The corrected callback accepts and checks that digest. The original failed run is retained in `evidence/public-entry/first-failure.json`; it did not reach compilation. The successful archive-path run is recorded in `evidence/public-entry/report.json` and produced the exact image and object hashes already recorded by the two independent cold builds. Rejected input and output cases are retained alongside the successful run.
+
+## Cold build followed by all 31 actual native sessions
+
+The explicit check target builds a fresh candidate and runs the complete fixed
+ownership controls against that new executable:
+
+```sh
+make grad-owned-f64-dag-check-r39 \
+  GRAD_OWNED_F64_DAG_ARCHIVE=/absolute/path/scientific-atoms.tar.xz \
+  GRAD_OWNED_F64_DAG_CHECK_OUTPUT=/absolute/path/absent-native31-output
+```
+
+The output directory must be absent, outside the repository, and have an existing
+parent. The original packet transport is also supported through
+`GRAD_OWNED_F64_DAG_PACKET`. `GRAD_OWNED_F64_DAG_TIMEOUT` applies to each phase.
+
+`check.py` checks the complete 102-file dependency index before executing the
+public builder, saved-record verifier, relocated original probes, or process
+supervisor. It compiles all 34 objects and links the executable, checks each
+object and final product against the fixed expected bytes, and then uses that
+exact new executable for the 13 baseline-client, 13 owned-client, and 5 additional
+owned-reference sessions. Those 31 sessions contain 18 distinct fixed cases,
+729 frames, and 869 commands.
+
+Each session is checked against the complete frozen reports and wire records.
+The comparison preserves semantic field types, checks the completed report
+schema and status, recomputes the transport receipt from the current trace,
+compares whole request and response streams, and verifies the native image
+before and after every session. Final checks include all nine physical file
+identity fields for the public inputs, generated native products, profiles,
+relocated probes, and traces.
+
+The Linux phase supervisor owns a separate descendant tree for each phase.
+Timeout or interruption cleanup covers descendants that create new sessions,
+and successful phases must leave no live descendant. Every phase keeps its
+request, stdout, stderr, and terminal receipt. The entry has no automatic retry.
+
+A successful run writes
+`PASS_GRAD_OWNED_F64_DAG_BUILD_AND_NATIVE31` to `report.json`.
+This result covers the fixed ownership population; the 17 global rewrite gates
+remain tracked separately in the repository blocker ledger.
