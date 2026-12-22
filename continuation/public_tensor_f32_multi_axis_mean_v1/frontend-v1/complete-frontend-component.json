@@ -1,0 +1,182 @@
+{
+  "schema": "heptatorch.public.f32-multi-axis-mean.frontend-component.v1",
+  "status": "SOURCE_CANDIDATE_NATIVE_QUALIFICATION_PENDING",
+  "canonical_before": {
+    "path": "tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/tensors.py",
+    "blob_sha": "62d744f943d07914be10c18de2b037db9da32a20",
+    "bytes": 123475,
+    "sha256": "40eb8aa86ff98d33844865965eb48d8f29743fb7724080ea9e1c70c6835cd6b2"
+  },
+  "base_mean_candidate": {
+    "path": "continuation/public_tensor_f32_mean_v1/frontend-v1/candidate-tensors.py",
+    "blob_sha": "c54ca54abb6382fee1e0acb8fb797aee1e06e515",
+    "bytes": 132346,
+    "sha256": "ada2cecb7c6c31f1bae74e5a257c1b1a89fcf6ebc00af0e893f4f16227e8d95f"
+  },
+  "mean_component": {
+    "path": "continuation/public_tensor_f32_mean_v1/frontend-v1/complete-frontend-component.json",
+    "blob_sha": "9865730715a7361da21e0bd4eeb4e806621617ba",
+    "bytes": 16116,
+    "sha256": "bb3d97236a903087940d87e100331b0475767758d5141811bd0676fe4b443150"
+  },
+  "multi_axis_delta": {
+    "path": "continuation/public_tensor_f32_multi_axis_mean_v1/frontend-v1/complete-mean-to-multi-axis-delta.json",
+    "blob_sha": "4fe51d4979ded11e67087453d34b259ef33e4d6e",
+    "bytes": 288296,
+    "sha256": "d1e1be244836de3f14abd1324ccd453f796f827f4d78b135c8e22132f0ce35b2"
+  },
+  "candidate_after": {
+    "path": "continuation/public_tensor_f32_multi_axis_mean_v1/frontend-v1/candidate-tensors.py",
+    "blob_sha": "2cc3dccb96e622f3216de6617af32b7e225348e3",
+    "bytes": 137724,
+    "sha256": "ef08290481cecd8574692278ac68d7ac643a75bcce68ac17fb0088a9a47216f1"
+  },
+  "source_contract": {
+    "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/contract.json",
+    "blob_sha": "191540daad5585891282fffd02662cdc661b0a61",
+    "bytes": 252799,
+    "sha256": "8de57c1a1b4e30bb846f90b6539b247959f848c11103aa40dc98ff7fc207dd7c"
+  },
+  "edits": [
+    {
+      "role": "Tensor.sum",
+      "before": "    def sum(self):\n        \"\"\"Reduce all elements through the original native sum operation.\"\"\"\n        return self._live()._sum(self)\n",
+      "after": "    def sum(self, dim=None, keepdim=False):\n        \"\"\"Sum all elements, or reduce selected F32 dimensions through native115.\n\n        The no-argument route retains its existing dtype support. Dimensioned\n        reduction accepts None, an integer, or a list/tuple of signed axes.\n        \"\"\"\n        return self._live()._sum(self, dim=dim, keepdim=keepdim)\n",
+      "offset_in_current_before_bytes": 9217,
+      "offset_in_current_after_bytes": 9217,
+      "kind": "replace"
+    },
+    {
+      "role": "Runtime._sum",
+      "before": "    def _sum(self, value):\n        with self._lock:\n            self._check_open()\n            self._drain_locked()\n            self._require_tensor(value)\n            record, = self._exchange_locked([(4, 7, value._handle)])\n            result = self._adopt_locked(record)\n            try:\n                fact = self._metadata_locked(result)\n                _need(fact[\"shape\"] == () and fact[\"numel\"] == 1,\n                      \"the native all-element sum returns a scalar\")\n                result._training_f64_graph = fact[\"dtype_code\"] == 4 and bool(fact[\"requires_grad\"])\n                return result\n            except BaseException:\n                result.close()\n                raise\n",
+      "after": "    def _sum(self, value, dim=None, keepdim=False):\n        if type(keepdim) is not bool:\n            raise TypeError(\"sum keepdim must be a bool\")\n        if dim is not None or keepdim:\n            if dim is None:\n                dimensions = None\n            elif type(dim) is int:\n                dimensions = (dim,)\n            elif type(dim) in (tuple, list):\n                dimensions = tuple(dim)\n            else:\n                raise TypeError(\"sum dim must be None, an integer, or an axis list/tuple\")\n            if dimensions is not None:\n                if len(dimensions) > 4:\n                    raise ValueError(\"native sum accepts at most four axes\")\n                if any(type(axis) is not int for axis in dimensions):\n                    raise TypeError(\"native sum axes must be integers\")\n                if any(not -(1 << 63) <= axis < 1 << 63 for axis in dimensions):\n                    raise ValueError(\"native sum axes must fit signed int64\")\n            with self._lock:\n                self._check_open()\n                self._drain_locked()\n                self._require_tensor(value)\n                before = self._metadata_locked(value)\n                if before[\"dtype_code\"] != 0:\n                    raise NotImplementedError(\"dimensioned sum currently accepts native F32 tensors\")\n                axes = (self._wire.Payload(struct.pack(\"<\" + str(len(dimensions)) + \"q\", *dimensions))\n                        if dimensions else 0)\n                count = (1 << 64) - 1 if dimensions is None else len(dimensions)\n                record, = self._exchange_locked([\n                    (115, value._handle, count, axes, int(keepdim), 0, 0, 0)])\n                result = self._adopt_locked(record)\n                try:\n                    # Native115 validates signed axes and duplicates before commit.\n                    # Recheck successful replies against that original admission.\n                    rank = len(before[\"shape\"])\n                    effective_rank = max(rank, 1)\n                    normalized = (tuple(axis + effective_rank if axis < 0 else axis\n                                        for axis in dimensions) if dimensions else ())\n                    self._postcondition(\n                        all(0 <= axis < effective_rank for axis in normalized)\n                        and len(set(normalized)) == len(normalized),\n                        \"native sum accepted invalid or duplicate axes\",\n                        stage=\"sum-dimensions-commit-axes\", committed=True)\n                    selected = (set(range(rank)) if not dimensions\n                                else set(normalized) if rank else set())\n                    shape = (tuple(1 if index in selected else size\n                                   for index, size in enumerate(before[\"shape\"])) if keepdim\n                             else tuple(size for index, size in enumerate(before[\"shape\"])\n                                        if index not in selected))\n                    fact = self._metadata_locked(result)\n                    self._postcondition(\n                        fact[\"dtype_code\"] == 0 and fact[\"dtype_width\"] == 4\n                        and fact[\"shape\"] == shape and fact[\"numel\"] == math.prod(shape)\n                        and fact[\"requires_grad\"] == before[\"requires_grad\"]\n                        and fact[\"is_leaf\"] == (not bool(before[\"requires_grad\"]))\n                        and fact[\"storage_offset\"] == 0 and fact[\"version\"] == 0\n                        and fact[\"storage\"] != before[\"storage\"]\n                        and fact[\"version_handle\"] != before[\"version_handle\"],\n                        \"native dimensioned sum returns its exact independent F32 result\",\n                        stage=\"sum-dimensions-commit-metadata\", committed=True)\n                    return result\n                except BaseException as primary:\n                    try:\n                        result.close()\n                    except BaseException as cleanup:\n                        primary.add_note(\"dimensioned sum wrapper cleanup also failed: \" + repr(cleanup))\n                    raise\n        with self._lock:\n            self._check_open()\n            self._drain_locked()\n            self._require_tensor(value)\n            record, = self._exchange_locked([(4, 7, value._handle)])\n            result = self._adopt_locked(record)\n            try:\n                fact = self._metadata_locked(result)\n                _need(fact[\"shape\"] == () and fact[\"numel\"] == 1,\n                      \"the native all-element sum returns a scalar\")\n                result._training_f64_graph = fact[\"dtype_code\"] == 4 and bool(fact[\"requires_grad\"])\n                return result\n            except BaseException:\n                result.close()\n                raise\n",
+      "offset_in_current_before_bytes": 57327,
+      "offset_in_current_after_bytes": 57327,
+      "kind": "replace"
+    },
+    {
+      "role": "Tensor.mean",
+      "kind": "insert",
+      "offset_in_current_before_bytes": 9576,
+      "offset_in_current_after_bytes": 9576,
+      "before": "",
+      "after": "    def mean(self, dim=None, keepdim=False):\n        \"\"\"Return the native F32 mean over all elements or one dimension.\"\"\"\n        return self._live()._mean(self, dim=dim, keepdim=keepdim)\n\n",
+      "anchor": "    def backward(self, gradient=None, *, retain_graph=False):\n",
+      "anchor_before_offset": 9576,
+      "anchor_after_offset": 9765
+    },
+    {
+      "role": "Runtime._mean",
+      "kind": "insert",
+      "offset_in_current_before_bytes": 62321,
+      "offset_in_current_after_bytes": 62321,
+      "before": "",
+      "after": "    def _mean(self, value, dim=None, keepdim=False):\n        if type(keepdim) is not bool:\n            raise TypeError(\"mean keepdim must be a bool\")\n        if dim is not None:\n            if type(dim) in (tuple, list):\n                raise NotImplementedError(\"native mean currently accepts one axis or None\")\n            if type(dim) is not int:\n                raise TypeError(\"mean dim must be None or a Python int, not bool\")\n            if not -(1 << 63) <= dim < (1 << 63):\n                raise ValueError(\"native mean axis must fit signed int64\")\n        with self._lock:\n            self._check_open()\n            self._drain_locked()\n            self._require_tensor(value)\n            before = self._metadata_locked(value)\n            if before[\"dtype_code\"] != 0:\n                raise NotImplementedError(\"mean currently accepts native F32 tensors\")\n            rank = len(before[\"shape\"])\n            command = ((4, 8, value._handle) if dim is None\n                       else (20, 19, value._handle, dim & ((1 << 64) - 1), int(keepdim)))\n            record, = self._exchange_locked([command])\n            result = self._adopt_locked(record)\n            shaped = None\n            try:\n                if dim is None:\n                    shape = ()\n                else:\n                    effective_rank = max(rank, 1)\n                    axis = dim + effective_rank if dim < 0 else dim\n                    self._postcondition(\n                        0 <= axis < effective_rank,\n                        \"native mean accepted an out-of-range axis\",\n                        stage=\"mean-commit-axis\", committed=True)\n                    shape = (tuple(1 if index == axis else size\n                                   for index, size in enumerate(before[\"shape\"])) if keepdim\n                             else tuple(size for index, size in enumerate(before[\"shape\"])\n                                        if index != axis))\n                fact = self._metadata_locked(result)\n                self._postcondition(\n                    fact[\"dtype_code\"] == 0 and fact[\"dtype_width\"] == 4\n                    and fact[\"shape\"] == shape and fact[\"numel\"] == math.prod(shape)\n                    and fact[\"requires_grad\"] == before[\"requires_grad\"]\n                    and fact[\"is_leaf\"] == (not bool(before[\"requires_grad\"]))\n                    and fact[\"storage_offset\"] == 0 and fact[\"version\"] == 0\n                    and fact[\"storage\"] != before[\"storage\"]\n                    and fact[\"version_handle\"] != before[\"version_handle\"],\n                    \"native mean returns its independent F32 result\",\n                    stage=\"mean-commit-metadata\", committed=True)\n                self._postcondition(\n                    self._metadata_locked(value) == before,\n                    \"native mean preserves complete input metadata and Version\",\n                    stage=\"mean-commit-source\", committed=True)\n                if dim is None and keepdim and rank:\n                    kept_shape = (1,) * rank\n                    shaped = self._view(result, kept_shape)\n                    kept = self._metadata_locked(shaped)\n                    self._postcondition(\n                        kept[\"dtype_code\"] == 0 and kept[\"dtype_width\"] == 4\n                        and kept[\"shape\"] == kept_shape and kept[\"numel\"] == 1\n                        and kept[\"requires_grad\"] == fact[\"requires_grad\"]\n                        and kept[\"is_leaf\"] == fact[\"is_leaf\"]\n                        and kept[\"storage_offset\"] == 0 and kept[\"version\"] == 0\n                        and kept[\"storage\"] == fact[\"storage\"]\n                        and kept[\"version_handle\"] == fact[\"version_handle\"],\n                        \"native all-mean keepdim is the exact original scalar view\",\n                        stage=\"mean-keepdim-view\", committed=True)\n                    result.close()\n                    return shaped\n                return result\n            except BaseException as primary:\n                for temporary in (shaped, result):\n                    if temporary is not None:\n                        try:\n                            temporary.close()\n                        except BaseException as cleanup:\n                            primary.add_note(\"mean wrapper cleanup also failed: \" + repr(cleanup))\n                raise\n\n",
+      "anchor": "    def _backward(self, value, gradient, retain_graph):\n",
+      "anchor_before_offset": 62321,
+      "anchor_after_offset": 66672
+    },
+    {
+      "role": "Tensor.mean docstring",
+      "kind": "replace",
+      "before": "        \"\"\"Return the native F32 mean over all elements or one dimension.\"\"\"\n",
+      "after": "        \"\"\"Return the native F32 mean over all elements or selected dimensions.\"\"\"\n",
+      "offset_in_current_before_bytes": 9621,
+      "offset_in_current_after_bytes": 9621
+    },
+    {
+      "role": "Runtime._mean tuple/list delegation",
+      "kind": "replace",
+      "before": "            if type(dim) in (tuple, list):\n                raise NotImplementedError(\"native mean currently accepts one axis or None\")\n",
+      "after": "            if type(dim) in (tuple, list):\n                return self._mean_dimensions(value, tuple(dim), keepdim)\n",
+      "offset_in_current_before_bytes": 62505,
+      "offset_in_current_after_bytes": 62505
+    },
+    {
+      "role": "Runtime._mean_dimensions",
+      "kind": "insert",
+      "before": "",
+      "after": "    def _mean_dimensions(self, value, dimensions, keepdim):\n        \"\"\"Use one original Owner frame for joint F32 sum, division and cleanup.\"\"\"\n        if type(keepdim) is not bool:\n            raise TypeError(\"mean keepdim must be a bool\")\n        if type(dimensions) is not tuple or len(dimensions) > 4:\n            raise ValueError(\"mean dim contains at most four dimensions\")\n        if any(type(axis) is not int for axis in dimensions):\n            raise TypeError(\"mean dimensions must be Python ints, not bool\")\n        if any(not -(1 << 63) <= axis < (1 << 63) for axis in dimensions):\n            raise ValueError(\"mean dimension is outside signed int64\")\n        with self._lock:\n            self._check_open()\n            self._drain_locked()\n            self._require_tensor(value)\n            before = self._metadata_locked(value)\n            if before[\"dtype_code\"] != 0:\n                raise NotImplementedError(\"dimensioned native mean currently supports float32\")\n            rank = len(before[\"shape\"])\n            effective_rank = max(rank, 1)\n            normalized = tuple(axis + effective_rank if axis < 0 else axis\n                               for axis in dimensions)\n            valid_axes = (all(0 <= axis < effective_rank for axis in normalized)\n                          and len(set(normalized)) == len(normalized))\n            selected = tuple(range(rank)) if not dimensions else normalized\n            divisor = 1\n            # Invalid geometry is still sent first to the original 115 validator.\n            # Its failed transaction cannot reach scalar creation or division.\n            if valid_axes:\n                for axis in (selected if rank else ()):\n                    divisor *= before[\"shape\"][axis]\n            axes = (self._wire.Payload(struct.pack(\"<\" + str(len(dimensions)) + \"q\",\n                                                  *dimensions))\n                    if dimensions else 0)\n            sum_ref = self._wire.reference(1)\n            divisor_ref = self._wire.reference(2)\n            records = self._exchange_locked([\n                (115, value._handle, len(dimensions), axes, int(keepdim), 0, 0, 0),\n                self._wire.tensor((), [divisor], 0),\n                (2, 4, sum_ref, divisor_ref),\n                (41, sum_ref),\n                (41, divisor_ref),\n            ])\n            result = self._adopt_locked(records[2])\n            try:\n                self._postcondition(valid_axes,\n                    \"native multi-axis mean accepted only unique in-range dimensions\",\n                    stage=\"mean-dimensions-commit-axes\", committed=True)\n                created = tuple(record[\"value\"] for record in records[:3])\n                self._postcondition(\n                    all(not record[\"payload\"] for record in records[:3])\n                    and all(type(handle) is int and 0 < handle < (1 << 64)\n                            and handle >> 32 and (handle >> 24) & 255 == 1\n                            and handle & 0xffffff for handle in created)\n                    and len(set(created)) == 3 and value._handle not in created,\n                    \"joint mean has distinct original sum, scalar and result handles\",\n                    stage=\"mean-dimensions-commit-handles\", committed=True)\n                self._postcondition(\n                    all(record[\"value\"] == 1 and not record[\"payload\"]\n                        for record in records[3:]),\n                    \"both temporary public handles were released in the committed mean frame\",\n                    stage=\"mean-dimensions-commit-temporaries\", committed=True)\n                selected_set = set(selected) if rank else set()\n                expected_shape = tuple(1 if axis in selected_set else size\n                                       for axis, size in enumerate(before[\"shape\"])\n                                       if keepdim or axis not in selected_set)\n                expected_count = 1\n                for size in expected_shape:\n                    expected_count *= size\n                fact = self._metadata_locked(result)\n                self._postcondition(\n                    fact[\"dtype_code\"] == 0 and fact[\"dtype_width\"] == 4\n                    and fact[\"shape\"] == expected_shape\n                    and fact[\"numel\"] == expected_count\n                    and fact[\"requires_grad\"] == before[\"requires_grad\"]\n                    and fact[\"is_leaf\"] == (not bool(before[\"requires_grad\"]))\n                    and fact[\"storage_offset\"] == 0 and fact[\"version\"] == 0\n                    and fact[\"storage\"] != before[\"storage\"]\n                    and fact[\"version_handle\"] != before[\"version_handle\"],\n                    \"native multi-axis mean geometry, dtype, autograd and independent result\",\n                    stage=\"mean-dimensions-commit-metadata\", committed=True)\n                self._postcondition(self._metadata_locked(value) == before,\n                    \"multi-axis mean preserves complete original input metadata and Version\",\n                    stage=\"mean-dimensions-commit-source\", committed=True)\n                return result\n            except BaseException as primary:\n                try:\n                    result.close()\n                except BaseException as cleanup_error:\n                    primary.add_note(\"mean result cleanup also failed: \" + repr(cleanup_error))\n                raise\n\n",
+      "anchor": "    def _backward(self, value, gradient, retain_graph):\n",
+      "offset_in_current_before_bytes": 66659,
+      "offset_in_current_after_bytes": 66659
+    }
+  ],
+  "complete_intermediate_after_first_four_edits": {
+    "path": "continuation/public_tensor_f32_mean_v1/frontend-v1/candidate-tensors.py",
+    "blob_sha": "c54ca54abb6382fee1e0acb8fb797aee1e06e515",
+    "bytes": 132346,
+    "sha256": "ada2cecb7c6c31f1bae74e5a257c1b1a89fcf6ebc00af0e893f4f16227e8d95f"
+  },
+  "complete_inverse": {
+    "restored_identity": {
+      "blob_sha": "62d744f943d07914be10c18de2b037db9da32a20",
+      "bytes": 123475,
+      "sha256": "40eb8aa86ff98d33844865965eb48d8f29743fb7724080ea9e1c70c6835cd6b2"
+    },
+    "complete_before_equal": true
+  },
+  "scope": {
+    "signature": "Tensor.mean(self, dim=None, keepdim=False)",
+    "new_dtype": "F32 only",
+    "new_dimensions": "Exact tuple or list of at most four exact Python signed-int64 axes; bool and int subclasses are outside this fixed existing frontend domain",
+    "new_axis_rules": "Original native115 handles negative axes, duplicates, out-of-range axes, and rank0; empty tuple/list reduces all dimensions",
+    "native_frame": [
+      [
+        "115",
+        "input_handle",
+        "axis_count",
+        "complete_signed_axis_payload",
+        "int(keepdim)",
+        0,
+        0,
+        0
+      ],
+      [
+        "1",
+        "scalar rank0",
+        "requires_grad=0",
+        "F32 dimension-product payload"
+      ],
+      [
+        "2",
+        "Div=4",
+        "original reference(1)",
+        "original reference(2)"
+      ],
+      [
+        "41",
+        "original reference(1)"
+      ],
+      [
+        "41",
+        "original reference(2)"
+      ]
+    ],
+    "division_count": "Only the integer product of selected input dimensions is computed in Python; all tensor element sums, division including zero denominator, and gradient math execute in HIA",
+    "new_graph": "Original kind47 joint sum -> original kind4 F32 Div with no-grad scalar parent; no new HIA command or numerical kernel",
+    "temporary_lifetime": "Original atomic Owner frame releases both temporary public handles; original graph and Saved references retain the dependencies needed by backward",
+    "empty_reduction": "No Python numerical result substitution; a zero reduction count is a real F32 zero scalar passed to native Div",
+    "original_mean_None_and_integer_paths_preserved": true,
+    "original_sum_methods_preserved": true,
+    "F64_multi_axis_mean_supported": false,
+    "higher_order_autograd_claimed": false,
+    "original_Mean49_and_Mean100_qualification": "Remain frozen against original c54 candidate; no historical verdict is transferred to this new candidate"
+  },
+  "installation": {
+    "canonical_package_changed": false,
+    "canonical_contract_changed": false,
+    "candidate_copy_only": true
+  },
+  "verification": {
+    "finite_whole_source_checks": 43,
+    "cumulative_seven_edits_replayed_to_exact_candidate": true,
+    "whole_inverse_to_canonical": true,
+    "three_edit_delta_inverse_to_mean_candidate": true,
+    "actual_Hosted_JS_source_checks": true,
+    "CPython_executed": false,
+    "HIA_compiler_executed": false,
+    "native_executed": false,
+    "Torch_executed": false
+  }
+}
