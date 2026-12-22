@@ -18,7 +18,7 @@ import traceback
 import types
 
 ROOT = Path(__file__).resolve().parents[3]
-CONTRACT = {"bytes":249213,"sha256":"47b011ef46c7a6a9811d0d373b8715dec0acd4701d1fa70c19a13266667825f5"}
+CONTRACT = {"bytes":252799,"sha256":"8de57c1a1b4e30bb846f90b6539b247959f848c11103aa40dc98ff7fc207dd7c"}
 SOURCE = {"bytes":13330061,"sha256":"d378a6a060a0589d8a3e1e11eef764611951dc55d9a7cc9dcf0e6de9ea2102a1"}
 FIELDS = ("st_dev","st_ino","st_mode","st_size","st_mtime_ns","st_ctime_ns","st_nlink")
 CONTRACT_PATH = "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/contract.json"
