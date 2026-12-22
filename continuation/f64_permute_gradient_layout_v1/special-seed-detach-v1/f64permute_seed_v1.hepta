@@ -1,0 +1,46 @@
+fn f64permute_seed_v1(s:mutbuf,node:u64,seed:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,seed:u64)
+  pointer:u64 = call(s,node) {"function":"dptr"}
+  kind_offset:u64 = const() {"value":40}
+  kind_address:u64 = int.add.wrap(pointer,kind_offset)
+  kind:u64 = call(s,kind_address) {"function":"getw"}
+  view_kind:u64 = const() {"value":44}
+  is_view:bool = compare.eq(kind,view_kind)
+  branch is_view tagged(s,node,seed,pointer) original(s,node,seed)
+block tagged(ts:mutbuf,tn:u64,tseed:u64,tp:u64)
+  tag_offset:u64 = const() {"value":184}
+  tag_at:u64 = int.add.wrap(tp,tag_offset)
+  tag:u64 = call(ts,tag_at) {"function":"getw"}
+  expected_tag:u64 = const() {"value":11600044}
+  is_permute:bool = compare.eq(tag,expected_tag)
+  zero_seed:u64 = const() {"value":0}
+  explicit_seed:bool = compare.ne(tseed,zero_seed)
+  preserve_seed_layout:bool = bool.and(is_permute,explicit_seed)
+  branch preserve_seed_layout seed_state(ts,tseed) original(ts,tn,tseed)
+block seed_state(ss:mutbuf,sseed:u64)
+  seed_pointer:u64 = call(ss,sseed) {"function":"dptr"}
+  requires_offset:u64 = const() {"value":32}
+  requires_at:u64 = int.add.wrap(seed_pointer,requires_offset)
+  requires:u64 = call(ss,requires_at) {"function":"getw"}
+  operation_offset:u64 = const() {"value":40}
+  operation_at:u64 = int.add.wrap(seed_pointer,operation_offset)
+  operation:u64 = call(ss,operation_at) {"function":"getw"}
+  alias_offset:u64 = const() {"value":408}
+  alias_at:u64 = int.add.wrap(seed_pointer,alias_offset)
+  alias_flag:u64 = call(ss,alias_at) {"function":"getw"}
+  binding:u64 = call(ss,sseed) {"function":"gradient_binding"}
+  seed_fields0:u64 = bit.or(requires,operation)
+  seed_fields1:u64 = bit.or(seed_fields0,alias_flag)
+  seed_fields:u64 = bit.or(seed_fields1,binding)
+  seed_zero:u64 = const() {"value":0}
+  standalone_leaf:bool = compare.eq(seed_fields,seed_zero)
+  branch standalone_leaf done(sseed) detached_copy(ss,sseed)
+block detached_copy(ds:mutbuf,dseed:u64)
+  copied:u64 = call(ds,dseed) {"function":"rankndetach3227_previous_detach"}
+  ret(copied)
+block original(os:mutbuf,on:u64,oseed:u64)
+  previous:u64 = call(os,on,oseed) {"function":"f64ad_seed"}
+  ret(previous)
+block done(result:u64)
+  ret(result)
+end

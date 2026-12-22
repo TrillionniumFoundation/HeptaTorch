@@ -1,0 +1,82 @@
+function deriveSpecialSeedDetach(I,B,H) {
+const checks=[],need=(v,m)=>{checks.push({check:m,passed:!!v});if(!v)throw Error(m);};
+const encode=v=>JSON.stringify(v,null,2)+"\n";
+function whole(p){const raw=B[p.blob_sha];need(typeof raw==="string","complete input "+p.path);const id=H.identity(raw);for(const k of ["blob_sha","bytes","sha256"])need(id[k]===p[k],"whole fixed "+p.path+" "+k);return raw;}
+  function structure(name,body){
+    const h=/^fn ([A-Za-z_][A-Za-z0-9_]*)\(([^\n]*)\) -> \([^\n]*\) effects\([^\n]*\) entry\(([^\n]*)\)\n/.exec(body);
+    need(h&&h[1]===name&&body.endsWith("\nend\n"),"whole named entry "+name);
+    const rows=[...body.matchAll(/^block ([A-Za-z_][A-Za-z0-9_]*)\(([^\n]*)\)$/gm)];
+    const blocks=new Map(rows.map(r=>[r[1],r[2]?r[2].split(","):[]]));
+    need(blocks.size===rows.length,"unique labels "+name);
+    const defs=[...body.matchAll(/^  ([A-Za-z_][A-Za-z0-9_]*):[A-Za-z0-9_]+ =/gm)].map(r=>r[1]);
+    const params=rows.flatMap(r=>r[2]?r[2].split(",").map(x=>x.split(":")[0]):[]);
+    need(new Set(defs.concat(params)).size===defs.length+params.length,"unique SSA "+name);
+    need(rows.every(r=>!r[2]||r[2].split(",").length<=16),"max16 args "+name);
+    need(rows.filter(r=>r[1]===h[3]).length===1&&blocks.get(h[3]).join(",")===h[2],"exact entry parameters "+name);
+    for(const line of body.split("\n")){
+      const jump=line.startsWith("  jump "),branch=line.startsWith("  branch ");
+      if(!jump&&!branch)continue;
+      const t=[...line.matchAll(/([A-Za-z_][A-Za-z0-9_]*)\(([^()]*)\)/g)];
+      need(t.length===(jump?1:2),"whole branch syntax "+name);
+      for(const q of t)need(blocks.has(q[1])&&blocks.get(q[1]).length===(q[2]?q[2].split(",").length:0),"target arity "+name+" "+q[1]);
+    }
+    return {blocks:blocks.size,SSA:defs.length+params.length};
+  }
+const parentRaw=whole(I.dependencies.parent_component),sourceRaw=whole(I.dependencies.source_contract),unitRaw=whole(I.dependencies.callee_unit),deriverRaw=whole(I.dependencies.original_function_deriver);
+need(deriverRaw.includes(structure.toString()),"original finite structure helper source preserved exactly");
+const parent=JSON.parse(parentRaw),source=JSON.parse(sourceRaw);
+need(encode(parent)===parentRaw,"parent complete JSON encoding exact");
+for(const k of ["blob_sha","bytes","sha256"])need(parent.source[k]===I.dependencies.source_contract[k],"parent source contract "+k);
+const provider=source.complete_units.find(x=>x.name===I.dependencies.callee_unit.name);
+need(!!provider,"callee provider present in exact source");
+for(const k of ["path","blob_sha","bytes","sha256"])need(provider[k]===I.dependencies.callee_unit[k],"callee actual unit "+k);
+need(parent.changed_functions.length===4&&parent.added_functions.length===5,"complete parent four changes five helpers");
+const seedIndex=parent.added_functions.findIndex(x=>x.name===I.function_name);
+need(seedIndex>=0&&parent.added_functions.filter(x=>x.name===I.function_name).length===1,"unique seed helper");
+const before=parent.added_functions[seedIndex].raw;
+for(const k of ["blob_sha","bytes","sha256"])need(H.identity(before)[k]===I.expected_before[k],"whole seed before "+k);
+need(I.literal_edit.before==='  copied:u64 = call(ds,dseed,dseed) {"function":"f64seedversion_original_seed"}\n',"exact former special seed call");
+need(I.literal_edit.after==='  copied:u64 = call(ds,dseed) {"function":"rankndetach3227_previous_detach"}\n',"exact replacement existing detach call");
+const e=I.literal_edit;
+need(before.indexOf(e.before)===e.offset&&before.lastIndexOf(e.before)===e.offset,"unique exact special branch span");
+const after=before.slice(0,e.offset)+e.after+before.slice(e.offset+e.before.length);
+need(after.slice(e.offset,e.offset+e.after.length)===e.after,"exact after span");
+const restored=after.slice(0,e.offset)+e.before+after.slice(e.offset+e.after.length);
+need(restored===before,"complete seed function inverse");
+need(after.slice(0,e.offset)===before.slice(0,e.offset)&&after.slice(e.offset+e.after.length)===before.slice(e.offset+e.before.length),"all code outside one special call byte equal");
+need(after.includes('  branch standalone_leaf done(sseed) detached_copy(ss,sseed)\n'),"ordinary predicate branch unchanged");
+need(after.includes('block done(result:u64)\n  ret(result)\n'),"ordinary seed returns original handle");
+need(after.includes('block original(os:mutbuf,on:u64,oseed:u64)\n  previous:u64 = call(os,on,oseed) {"function":"f64ad_seed"}\n  ret(previous)\n'),"all unselected seed routes unchanged");
+const calleeHeader='fn rankndetach3227_previous_detach(v0:mutbuf,v1:u64) -> (u64) effects(read,write,trap) entry(b0)\n';
+const cp=unitRaw.indexOf(calleeHeader);need(cp>=0&&unitRaw.lastIndexOf(calleeHeader)===cp,"one exact original detach callee");
+const ce=unitRaw.indexOf("\nend\n",cp);need(ce>cp,"whole callee end");
+const callee=unitRaw.slice(cp,ce+5);
+for(const k of ["blob_sha","bytes","sha256"])need(H.identity(callee)[k]===I.callee_function[k],"complete actual callee "+k);
+structure(I.callee_function.name,callee);
+need(callee.includes('block b0(v0:mutbuf,v1:u64)\n'),"callee mutbuf u64 entry ABI exact");
+need(after.includes('block detached_copy(ds:mutbuf,dseed:u64)\n'+e.after),"caller exact two typed arguments");
+const beforeStats=structure(I.function_name,before),afterStats=structure(I.function_name,after);
+need(encode(beforeStats)===encode(afterStats),"same block and SSA population");
+need([...before.matchAll(/ = call\(/g)].length===[...after.matchAll(/ = call\(/g)].length,"same static call count");
+const candidate=JSON.parse(parentRaw);
+candidate.added_functions[seedIndex]={...candidate.added_functions[seedIndex],raw:after,...H.identity(after),structure:afterStats};
+candidate.scope.graph_or_view_or_bound_seed="existing low-rank detach descriptor; original Storage, Version, byte offset and strides; no seed history or gradient-binding edge";
+candidate.scope.special_seed_actual_observation="pending fixed 16-case two fresh Torch observations and separate candidate native qualification";
+candidate.special_seed_source_successor={parent_component:I.dependencies.parent_component,original_seed:I.expected_before,callee_unit:I.dependencies.callee_unit,callee_function:I.callee_function,one_existing_call_replaced:true,ordinary_seed_path_unchanged:true,full64_source_construction_pending:true,actual_semantic_equivalence_claimed:false};
+candidate.parent_check_provenance={complete_component:I.dependencies.parent_component,checked:parent.checked,reexecuted_here:false};
+for(let n=0;n<parent.changed_functions.length;n++)need(encode(candidate.changed_functions[n])===encode(parent.changed_functions[n]),"unchanged whole changed-function object "+parent.changed_functions[n].name);
+for(let n=0;n<parent.added_functions.length;n++)if(n!==seedIndex)need(encode(candidate.added_functions[n])===encode(parent.added_functions[n]),"unchanged whole helper object "+parent.added_functions[n].name);
+for(const r of candidate.changed_functions)structure(r.name,r.after.source);
+for(const r of candidate.added_functions)structure(r.name,r.raw);
+need(candidate.full64_constructed===false&&candidate.actual_CPython===false&&candidate.actual_compiler===false&&candidate.actual_native===false,"no execution or native qualification inherited");
+candidate.checks=checks.slice();candidate.checked=candidate.checks.length;
+const candidateRaw=encode(candidate);
+const inverse=JSON.parse(candidateRaw);
+inverse.added_functions[seedIndex]=parent.added_functions[seedIndex];inverse.scope=parent.scope;
+inverse.checks=parent.checks;inverse.checked=parent.checked;delete inverse.special_seed_source_successor;delete inverse.parent_check_provenance;
+const inverseRaw=encode(inverse);
+need(inverseRaw===parentRaw,"complete component inverse exact");
+const changedKeys=Object.keys(candidate).filter(k=>encode(candidate[k])!==encode(parent[k]));
+need(encode(changedKeys)===encode(["scope","added_functions","checks","checked","special_seed_source_successor","parent_check_provenance"]),"only declared component fields changed");
+return {schema:"heptatorch.permute.special-seed-detach.source-construction.v1",status:"SOURCE_ONLY_EXACT_EXISTING_DETACH_REUSE",fixed_input:I,component_before:{...H.identity(parentRaw),raw:parentRaw},component_after:{...H.identity(candidateRaw),raw:candidateRaw},component_inverse:{...H.identity(inverseRaw),raw:inverseRaw},function_before:{...H.identity(before),raw:before},function_after:{...H.identity(after),raw:after},function_inverse:{...H.identity(restored),raw:restored},complete_callee:{unit:I.dependencies.callee_unit,offset:cp,name:I.callee_function.name,...H.identity(callee),raw:callee},literal_edit:e,unchanged_function_count:8,added_function_count:0,static_call_count_delta:0,checks,checked:checks.length,actual_CPython:false,actual_compiler:false,actual_native:false,actual_Torch:false,actual_semantic_equivalence_claimed:false};
+}
