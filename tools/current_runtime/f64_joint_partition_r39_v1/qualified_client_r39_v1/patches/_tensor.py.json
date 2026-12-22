@@ -1,0 +1,249 @@
+{
+  "edits": [
+    {
+      "new": [
+        "        raise ValueError(\"native Tensor exceeds the element bound\")\n",
+        "    return shape\n",
+        "\n",
+        "\n",
+        "def _resize_shape(args, kwargs):\n",
+        "    \"\"\"Parse resize_ geometry; storage changes are executed by HIA.\"\"\"\n",
+        "    unknown = next((name for name in kwargs if name not in (\"size\", \"memory_format\")), None)\n",
+        "    if unknown is not None:\n",
+        "        raise TypeError(f\"resize_() got an unexpected keyword argument '{unknown}'\")\n",
+        "    if \"size\" in kwargs:\n",
+        "        if args:\n",
+        "            raise TypeError(\"resize_() got multiple values for argument 'size'\")\n",
+        "        value = kwargs[\"size\"]\n",
+        "        if isinstance(value, (tuple, list)):\n",
+        "            values = value\n",
+        "        else:\n",
+        "            raise TypeError(\"resize_(): argument 'size' (position 1) must be tuple of ints, not \"\n",
+        "                            + type(value).__name__)\n",
+        "    elif not args:\n",
+        "        raise TypeError('resize_() missing 1 required positional arguments: \"size\"')\n",
+        "    elif len(args) == 1:\n",
+        "        value = args[0]\n",
+        "        if isinstance(value, (tuple, list)):\n",
+        "            values = value\n",
+        "        elif isinstance(value, numbers.Integral) and not isinstance(value, bool):\n",
+        "            values = (value,)\n",
+        "        else:\n",
+        "            raise TypeError(\"resize_(): argument 'size' (position 1) must be tuple of ints, not \"\n",
+        "                            + type(value).__name__)\n",
+        "    else:\n",
+        "        values = args\n",
+        "    shape = []\n",
+        "    for position, value in enumerate(values):\n",
+        "        if isinstance(value, bool):\n",
+        "            raise TypeError(\"resize_(): argument 'size' (position 1) must be tuple of ints, \"\n",
+        "                            f\"but found element of type bool at pos {position}\")\n",
+        "        try:\n",
+        "            dimension = operator.index(value)\n",
+        "        except TypeError:\n",
+        "            raise TypeError(\"resize_(): argument 'size' (position 1) must be tuple of ints, \"\n",
+        "                            f\"but found element of type {type(value).__name__} at pos {position}\") from None\n",
+        "        shape.append(dimension)\n",
+        "    memory_format = kwargs.get(\"memory_format\")\n",
+        "    if memory_format is not None:\n",
+        "        raise TypeError(\"resize_(): argument 'memory_format' must be torch.memory_format, not \"\n",
+        "                        + type(memory_format).__name__)\n",
+        "    shape = tuple(shape)\n",
+        "    if len(shape) > 4 or any(x < -(1 << 63) or x > 262144 for x in shape):\n",
+        "        raise ValueError(\"native resize_ has rank 0..4 and dimensions in the current bounded domain\")\n",
+        "    if all(x >= 0 for x in shape) and math.prod(shape) > 16777216:\n"
+      ],
+      "new_end": 138,
+      "new_start": 88,
+      "old": [],
+      "old_end": 88,
+      "old_start": 88
+    },
+    {
+      "new": [
+        "        self._requires_partial_backward = False\n"
+      ],
+      "new_end": 238,
+      "new_start": 237,
+      "old": [],
+      "old_end": 187,
+      "old_start": 187
+    },
+    {
+      "new": [
+        "        \"\"\"Read the native physical descriptor without resolving an invalid grad view.\"\"\"\n",
+        "        with self._session._gate:\n",
+        "            try:\n",
+        "                return self._metadata_native()\n",
+        "            except NativeError as error:\n",
+        "                if error.status != 6:\n",
+        "                    raise\n",
+        "                from ._grad_mode import is_grad_enabled, no_grad\n",
+        "                if not is_grad_enabled():\n",
+        "                    raise RuntimeError(str(error)) from None\n",
+        "                try:\n",
+        "                    with no_grad():\n",
+        "                        return self._metadata_native()\n",
+        "                except NativeError as inner:\n",
+        "                    raise RuntimeError(str(inner)) from None\n",
+        "\n",
+        "    def _metadata_native(self):\n"
+      ],
+      "new_end": 423,
+      "new_start": 406,
+      "old": [],
+      "old_end": 355,
+      "old_start": 355
+    },
+    {
+      "new": [
+        "            shape = tuple(x if x < (1 << 63) else x - (1 << 64)\n",
+        "                          for x in words[3:3 + rank])\n",
+        "            strides = words[7:7 + rank]\n",
+        "            # A failed native resize can retain cached numel after changing sizes.\n",
+        "            negative = any(x < 0 for x in shape)\n",
+        "            if (not negative and math.prod(shape) != count) or words[14] % width \\\n",
+        "                    or (negative and count > 16777216):\n"
+      ],
+      "new_end": 454,
+      "new_start": 447,
+      "old": [
+        "            shape, strides = words[3:3 + rank], words[7:7 + rank]\n",
+        "            if math.prod(shape) != count or words[14] % width:\n"
+      ],
+      "old_end": 381,
+      "old_start": 379
+    },
+    {
+      "new": [
+        "        from ._grad_mode import enable_grad\n",
+        "        try:\n",
+        "            with enable_grad():\n",
+        "                return self._metadata_native().is_leaf\n",
+        "        except NativeError as error:\n",
+        "            if error.status == 6:\n",
+        "                raise RuntimeError(str(error)) from None\n",
+        "            raise\n"
+      ],
+      "new_end": 485,
+      "new_start": 477,
+      "old": [
+        "        return self.metadata().is_leaf\n"
+      ],
+      "old_end": 405,
+      "old_start": 404
+    },
+    {
+      "new": [
+        "            if not self._session._requires_partial_backward:\n",
+        "                try:\n",
+        "                    self._session.native.command(\n",
+        "                        57, self._session._handle(self),\n",
+        "                        0 if gradient is None else self._session._handle(gradient), retain)\n",
+        "                except NativeError as error:\n",
+        "                    if error.status == 6:\n",
+        "                        raise RuntimeError(str(error)) from None\n",
+        "                    raise\n",
+        "                return\n",
+        "            try:\n",
+        "                row = self._session.native.command(\n",
+        "                    58, self._session._handle(self),\n",
+        "                    0 if gradient is None else self._session._handle(gradient), retain)\n",
+        "            except NativeError as error:\n",
+        "                raise RuntimeError(str(error)) from None\n",
+        "            if len(row.payload) != 32:\n",
+        "                raise ProtocolError(\"incomplete native partial-backward result\")\n",
+        "            semantic_error, completed_nodes, completed_leaves, failing_operation = struct.unpack(\n",
+        "                \"<4Q\", row.payload)\n",
+        "            if semantic_error != row.value:\n",
+        "                raise ProtocolError(\"inconsistent native partial-backward status\")\n",
+        "            if semantic_error:\n",
+        "                raise RuntimeError(\n",
+        "                    f\"HIA backward stopped with status {semantic_error} \"\n",
+        "                    f\"at graph operation {failing_operation}\")\n"
+      ],
+      "new_end": 604,
+      "new_start": 578,
+      "old": [
+        "            self._session.native.command(\n",
+        "                57, self._session._handle(self),\n",
+        "                0 if gradient is None else self._session._handle(gradient), retain)\n"
+      ],
+      "old_end": 501,
+      "old_start": 498
+    },
+    {
+      "new": [
+        "            if meta.numel and any(x < 0 for x in meta.shape):\n",
+        "                raise RuntimeError(\"view size is not compatible with input tensor's size and stride \"\n",
+        "                                   \"(at least one dimension spans across two contiguous subspaces). \"\n",
+        "                                   \"Use .reshape(...) instead.\")\n"
+      ],
+      "new_end": 613,
+      "new_start": 609,
+      "old": [],
+      "old_end": 506,
+      "old_start": 506
+    },
+    {
+      "new": [
+        "\n",
+        "    def _silu_inplace(self):\n",
+        "        \"\"\"Apply SiLU in native storage and preserve this public Tensor.\"\"\"\n",
+        "        with self._session._gate:\n",
+        "            handle = self._session._handle(self)\n",
+        "            try:\n",
+        "                row = self._session.native.command(3, 60131, handle)\n",
+        "            except NativeError as error:\n",
+        "                raise RuntimeError(str(error)) from error\n",
+        "            if row.value != handle or row.payload:\n",
+        "                raise ProtocolError(\"in-place SiLU changed the public Tensor handle\")\n",
+        "            self._session._requires_partial_backward = True\n",
+        "            return self\n"
+      ],
+      "new_end": 765,
+      "new_start": 752,
+      "old": [],
+      "old_end": 645,
+      "old_start": 645
+    },
+    {
+      "new": [
+        "    def resize_(self, *size, **kwargs):\n",
+        "        \"\"\"Resize the native descriptor and its shared storage in place.\"\"\"\n",
+        "        shape = _resize_shape(size, kwargs)\n",
+        "        data = struct.pack(\"<5q\", len(shape), *(shape + (0,) * (4 - len(shape))))\n",
+        "        with self._session._gate:\n",
+        "            handle = self._session._handle(self)\n",
+        "            try:\n",
+        "                row = self._session.native.command(60132, handle, Payload(data), len(data))\n",
+        "            except NativeError as error:\n",
+        "                if error.status == 6:\n",
+        "                    raise RuntimeError(\"cannot resize variables that require grad\") from None\n",
+        "                if error.status == 7 and any(x < 0 for x in shape):\n",
+        "                    raise RuntimeError(\"numel: integer multiplication overflow\") from None\n",
+        "                raise RuntimeError(str(error)) from None\n",
+        "            if row.value == 0 and not row.payload:\n",
+        "                raise RuntimeError(\"numel: integer multiplication overflow\")\n",
+        "            if row.value != handle or row.payload:\n",
+        "                raise ProtocolError(\"resize_ changed the public Tensor handle\")\n",
+        "            return self\n",
+        "\n"
+      ],
+      "new_end": 1337,
+      "new_start": 1317,
+      "old": [],
+      "old_end": 1197,
+      "old_start": 1197
+    }
+  ],
+  "full_forward_and_inverse_exact": true,
+  "merged": {
+    "bytes": 64224,
+    "sha256": "0fd210fcaf3608c253dcf18d67c27b2cf876dd8e69277b425cc93ba8a0e2b7cc"
+  },
+  "original": {
+    "bytes": 57265,
+    "sha256": "ecd165f3700c831139df345c39d459674e99ede8f1776df51c02de3f4a084d59"
+  }
+}

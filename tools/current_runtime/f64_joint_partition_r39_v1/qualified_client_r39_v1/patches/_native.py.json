@@ -1,0 +1,70 @@
+{
+  "edits": [
+    {
+      "new": [
+        "        self._lock = threading.RLock()\n"
+      ],
+      "new_end": 202,
+      "new_start": 201,
+      "old": [
+        "        self._lock = threading.Lock()\n"
+      ],
+      "old_end": 202,
+      "old_start": 201
+    },
+    {
+      "new": [
+        "        \"\"\"Execute one atomic frame with the caller's thread-local gradient mode.\"\"\"\n",
+        "        from ._grad_mode import is_grad_enabled\n"
+      ],
+      "new_end": 355,
+      "new_start": 353,
+      "old": [
+        "        \"\"\"Encode and execute one atomic command frame.\"\"\"\n"
+      ],
+      "old_end": 354,
+      "old_start": 353
+    },
+    {
+      "new": [
+        "        body = _encode(commands)\n",
+        "        opcodes = tuple(c[0] for c in commands)\n",
+        "        if is_grad_enabled():\n",
+        "            return self.exchange(body, expected_opcodes=opcodes)\n",
+        "\n",
+        "        def set_native_mode(enabled):\n",
+        "            rows = self.exchange(_encode([(60130, int(enabled))]),\n",
+        "                                 expected_opcodes=(60130,))\n",
+        "            if len(rows) != 1 or rows[0].payload or rows[0].value != int(enabled):\n",
+        "                self._abort()\n",
+        "                raise ProtocolError(\"invalid native gradient-mode response\")\n",
+        "\n",
+        "        # Separate control frames preserve every literal/payload offset. The\n",
+        "        # reentrant transport lock excludes another thread until restoration.\n",
+        "        with self._lock:\n",
+        "            try:\n",
+        "                set_native_mode(False)\n",
+        "                return self.exchange(body, expected_opcodes=opcodes)\n",
+        "            finally:\n",
+        "                if not self._closed:\n",
+        "                    set_native_mode(True)\n"
+      ],
+      "new_end": 377,
+      "new_start": 356,
+      "old": [
+        "        return self.exchange(_encode(commands), expected_opcodes=(c[0] for c in commands))\n"
+      ],
+      "old_end": 356,
+      "old_start": 355
+    }
+  ],
+  "full_forward_and_inverse_exact": true,
+  "merged": {
+    "bytes": 18692,
+    "sha256": "16d6346d8013f42623c10ce10c2ecf013a9f9c505da47b6d78aec3df02d6bf5f"
+  },
+  "original": {
+    "bytes": 17770,
+    "sha256": "4cb219b0c18a736639fcbd4ea387f59103c20c777639102e6da0d46361f27a86"
+  }
+}
