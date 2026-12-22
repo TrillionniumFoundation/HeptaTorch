@@ -1,0 +1,54 @@
+function buildTerminalEventReadback(I,B,H){const F={"r8_runtime":{"path":"tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/tensors.py","blob_sha":"d8a2ffc50a5f2211e6d6a0aa2a6895a7150a2b82","bytes":121262,"sha256":"d1a671776c3f1f08b48a8c3c9b33f04dd393eb9d533913ee967cfbfc35b8eb44"},"r9_runtime":{"path":"tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/tensors.py","blob_sha":"5d6cc8a6ac7b5b23e36173f5656c37974866fb8b","bytes":123479,"sha256":"100279bf08f18ce174c55a939d890b7339199ab568a615b4f925fd9162500d51"},"r9_public":{"path":"tools/public_tensor_training_f64_mse_reductions_v1/contract.json","blob_sha":"750ed09df79633af9c49f040503ddd06aaabe7ca","bytes":122217,"sha256":"221704c1ccbbd6016dc6133a61f5bd88a4b882dc7d3921377c6050a1b3205e81"},"journal":{"path":"tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/_module_journal.py","blob_sha":"239debce87f4813ea00963361fafb10428e016dc","bytes":10229,"sha256":"a440f5cb508ebf00d7cf8dae6d96f66c8753dc7ee57afa41f77cfd03f77eba2d"},"training_worker":{"path":"tests/public_tensor_training_f64_mse_reductions_v1/original_gates/training_worker.py","blob_sha":"4188e8b397b4cf7cd31879870049c4aa364698d1","bytes":13921,"sha256":"aa5614dbcaadf4fbfcf517adf317ffd27ec9e469a41df36af51ed49f9c544bf1"},"view_worker":{"path":"tests/public_tensor_f64_view_numerics_v1/view_worker.py","blob_sha":"71f6b6ef0bae1207fede09e5b822935c824162c4","bytes":23583,"sha256":"4ec662e1a199f78ab72d356ca7f9a3c1ed6675c61f496d111c4d38b7d17b29f8"},"permute_worker":{"path":"tests/public_tensor_permute_native_v1/permute_worker.py","blob_sha":"c14943a9ee550ee9edc3f27c08778e9020527e28","bytes":28036,"sha256":"3daf5ac3efd952a81a6bd7578d6ade95c75ab9e74a1bac519471dbfab9b85cfd"},"original_reader":{"path":"tests/public_tensor_training_f64_mse_main3908_v1/training_readback.py","blob_sha":"4e1d61475b5ab985d2840a793b6ba233bd69472f","bytes":47240,"sha256":"177221285ce8f6588d4ad225581c821ba4e4e78c23726fedcddb8f0b5a2c1a81"},"actual_view_projection":{"path":"continuation/view_audit_scratch_v1/actual-r8-49c0dc2/combined-native/selected-field-projections/view5.json","blob_sha":"12724e92218e1ad6f7a9782c22a65ff23c91077c","bytes":807744,"sha256":"02d10a47387d58d3b1f8f2a516ddf8d2237c852d8fc864b4afcb1f215a1bdfcd"}};return (function buildTerminalEventReadbackCandidate(I,B,H,F){
+"use strict";
+const checks=[],same=(p,q)=>p&&q&&["blob_sha","bytes","sha256"].every(k=>p[k]===q[k]),encode=x=>JSON.stringify(x,null,2)+"\n";
+function need(v,label){if(!v)throw Error(label);checks.push({label,passed:true,scope:"FINITE_SOURCE_DATAFLOW"});}
+const keys=Object.keys(F).sort();
+need(I.schema==="heptatorch.runtime.terminal-event-readback.fixed-input.v1"&&I.canonical_parent_commit==="733e7584fff786672a54113f47311aba4a550fc0","actual frozen R9 parent");
+need(JSON.stringify(Object.keys(I.inputs).sort())===JSON.stringify(keys)&&JSON.stringify(Object.keys(B).sort())===JSON.stringify(keys),"all nine complete immutable input roles");
+for(const role of keys){need(same(I.inputs[role],F[role])&&I.inputs[role].path===F[role].path,"fixed before input "+role);need(typeof B[role]==="string"&&same(H.identity(B[role]),F[role]),"whole actual before body "+role);}
+const P=JSON.parse(B.r9_public),projection=JSON.parse(B.actual_view_projection),rows=projection.complete_selected_process_records;
+need(same(P.runtime_source,F.r9_runtime)&&same(P.installed_package["heptatorch/tensors.py"],F.r9_runtime)&&same(P.production_files[F.r9_runtime.path],F.r9_runtime),"actual canonical R9 public Runtime identity");
+need(rows.length===1&&rows[0].label==="a","complete selected first failing view worker");
+const actual=rows[0].complete_worker_terminal_before_validation;
+need(actual.actual_native_executed===true&&actual.actual_Torch_executed===false&&actual.primary_present===true,"actual native observation occurred without a reference or completed qualification");
+need(actual.complete_component_result.complete===true&&actual.complete_component_result.status==="COMPLETE_FINITE_VIEW_OBSERVATIONS_ONLY"&&actual.complete_component_result.complete_observations.length===5&&actual.complete_Owner_journals.length===0,"actual five complete observations but failing Owner terminal gate");
+need(actual.complete_primary.message==="Unified training source: all actual native request/response events have complete original terminals"&&actual.complete_primary.complete_traceback.includes("view_worker.py\", line 294"),"exact observed original strict terminal failure");
+const installed=Object.entries(actual.complete_inputs).filter(([p])=>p.endsWith("/heptatorch/tensors.py")&&!p.includes("/.frontend/"));
+need(installed.length===1&&installed[0][1].identity.bytes===F.r8_runtime.bytes&&installed[0][1].identity.sha256===F.r8_runtime.sha256,"actual installed R8 Runtime matches the whole inspected producer");
+const saved=Object.entries(actual.complete_inputs).filter(([p])=>p.endsWith("/native/owner-0/request-events-readback.json"));
+need(saved.length===1&&saved[0][1].identity.bytes===544&&saved[0][1].identity.sha256==="5d061c3cae8725f31886a043a55680ef3fc417118ac89b6624421cec0e08842e","complete observed metadata-only readback identity");
+function method(raw,name){const a=raw.indexOf("    def "+name+"("),z=raw.indexOf("\n    def ",a+5);need(a>=0&&z>a,"whole exact method range "+name);return{start:H.identity(raw.slice(0,a)).bytes,end:H.identity(raw.slice(0,z)).bytes,body:raw.slice(a,z)};}
+const beforeMethod=method(B.r9_runtime,"_event_history"),r8Method=method(B.r8_runtime,"_event_history"),save=method(B.r9_runtime,"_save"),r8Save=method(B.r8_runtime,"_save");
+need(beforeMethod.body===r8Method.body&&save.body===r8Save.body,"complete actual R8 and R9 producer methods are byte identical");
+const before='events = proof.pop("complete_request_events")',after='events = proof["complete_request_events"]';
+need(B.r9_runtime.split(before).length===2&&beforeMethod.body.split(before).length===2,"one exact destructive producer statement");
+need(save.body.includes('_dump(self._journal / "request-events-readback.json", proof)')&&save.body.includes("complete_request_events=events"),"unchanged producer stores proof and the identical complete events in separate outputs");
+const candidate=B.r9_runtime.replace(before,after),candidateMethod=method(candidate,"_event_history");
+need(candidate.split(after).length===2&&!candidateMethod.body.includes('pop("complete_request_events")'),"candidate preserves the complete original reader return");
+need(candidate.replace(after,before)===B.r9_runtime,"whole exact candidate-to-actual-R9 inverse");
+need(method(candidate,"_save").body===save.body,"whole original save/finalize logic remains unchanged");
+need(candidateMethod.body===beforeMethod.body.replace(before,after),"one expression changes inside the one whole producer method");
+for(const role of ["training_worker","view_worker","permute_worker"]){
+ need(B[role].includes('fresh==saved and fresh["complete_request_events"]==native["complete_request_events"]'),"whole-object original strict consumer equality preserved "+role);
+ need(B[role].includes('fresh["started"]==fresh["finished"]==native["native_frames"]')&&B[role].includes('fresh["open_ordinal"] is None'),"complete original terminal and frame census preserved "+role);
+ need(B[role].includes('native["closed"] is True and native["broken_transport"] is False')&&B[role].includes('native["native_exit_code"]==0 and not native["errors"]'),"original actual Owner EOF/exit/transport contract preserved "+role);
+}
+need(B.original_reader.includes('events==saved and events["complete_request_events"]==native["complete_request_events"]')&&B.original_reader.includes('events["started"]==events["finished"]')&&B.original_reader.includes('require_terminal=True'),"whole Saved/original packet reader remains strict");
+need(B.journal.includes("complete_request_events=events")&&B.journal.includes('require(not require_terminal or pending is None, "every started request has a terminal record")'),"original journal always returns the complete field and retains incomplete-history refusal");
+const prefix="continuation/terminal_event_readback_v1/r9-producer-fix-v1/";
+const beforePin={path:prefix+"actual-r9-tensors-before.py",...H.identity(B.r9_runtime)},candidatePin={path:prefix+"candidate-tensors.py",...H.identity(candidate)};
+const component={schema:"heptatorch.public.runtime.complete-terminal-event-readback-component.v1",status:"SOURCE_CANDIDATE_REQUIRES_ACTUAL_FILE_IO_AND_NATIVE_REPLAY",canonical_parent_commit:I.canonical_parent_commit,intended_production_path:F.r9_runtime.path,
+ original_public_contract:F.r9_public,actual_R8_runtime:F.r8_runtime,actual_R9_runtime:F.r9_runtime,original_journal:F.journal,
+ complete_before:B.r9_runtime,complete_after:candidate,before:H.identity(B.r9_runtime),after:H.identity(candidate),
+ before_file:beforePin,candidate_file:candidatePin,
+ complete_function_change:{name:"Runtime._event_history",before:{start:beforeMethod.start,end:beforeMethod.end,...H.identity(beforeMethod.body),content:beforeMethod.body},after:{start:candidateMethod.start,end:candidateMethod.end,...H.identity(candidateMethod.body),content:candidateMethod.body}},
+ unique_literal_edits:[{before,after,count:1,source_byte_offset:H.identity(B.r9_runtime.slice(0,B.r9_runtime.indexOf(before))).bytes}],
+ whole_save_method_unchanged:{...H.identity(save.body),content:save.body},whole_original_consumers:[F.training_worker,F.view_worker,F.permute_worker,F.original_reader],
+ actual_failure_basis:{complete_projection:F.actual_view_projection,installed_runtime:installed.map(([path,row])=>({path,identity:row.identity})),complete_observed_readback:saved.map(([path,row])=>({path,identity:row.identity})),actual_observations:5,actual_Torch_executed:false,comparison_count:projection.actual_comparisons,strict_terminal_gate_failed:true},
+ original_journal_bytes_and_history_validation_unchanged:true,original_consumer_complete_object_equality_unchanged:true,all_source_native_image_and_numerical_commands_unchanged:true,
+ actual_CPython:false,actual_native:false,actual_Torch:false,numeric_qualification:false,refs_written:false};
+const componentRaw=encode(component),inverse=candidate.replace(after,before);
+return{schema:"heptatorch.public.runtime.terminal-event-readback-successor-return.v1",status:"COMPLETE_ONE_EXPRESSION_PRODUCER_CANDIDATE_WITH_STRICT_CONSUMERS_PRESERVED",inputs:I,
+ outputs:[{role:"immutable_before",...beforePin,content:B.r9_runtime},{role:"candidate",...candidatePin,content:candidate},{role:"component",path:prefix+"complete-producer-component.json",...H.identity(componentRaw),content:componentRaw}],
+ complete_inverse:{...H.identity(inverse),content:inverse},checks,check_count:checks.length,actual_CPython:false,actual_native:false,actual_Torch:false,numeric_qualification:false,refs_written:false};
+})(I,B,H,F);}
