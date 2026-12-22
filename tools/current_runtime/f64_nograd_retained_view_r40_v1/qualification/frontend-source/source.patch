@@ -1,0 +1,64 @@
+--- old/_tensor.py
++++ new/_tensor.py
+@@ -265,6 +265,24 @@
+     storage_bytes: int
+ 
+ 
++_NO_GRAD_VIEW_REBASE_ERROR = (
++    "A view was created in no_grad mode and its base or another view of its base has been "
++    "modified inplace with grad mode enabled. Given that this use case is ambiguous and "
++    "error-prone, it is forbidden. You can clarify your code by moving both the view and "
++    "the inplace either both inside the no_grad block (if you don't want the inplace to be "
++    "tracked) or both outside (if you want the inplace to be tracked)."
++)
++
++
++class _InvalidNoGradViewMetadata(TensorMetadata):
++    """Keep physical fields readable while preserving the native autograd error."""
++
++    def __getattribute__(self, name):
++        if name == "is_leaf":
++            raise RuntimeError(_NO_GRAD_VIEW_REBASE_ERROR) from None
++        return object.__getattribute__(self, name)
++
++
+ _TOKEN = object()
+ 
+ 
+@@ -491,21 +509,24 @@
+         return f"heptatorch.Tensor(handle={self._handle}, {state})"
+ 
+     def metadata(self):
+-        """Read the native physical descriptor without resolving an invalid grad view."""
++        """Read physical fields while preserving native autograd metadata errors."""
+         with self._session._gate:
+             try:
+                 return self._metadata_native()
+             except NativeError as error:
+-                if error.status != 6:
++                if error.status not in (6, 64115):
+                     raise
+                 from ._grad_mode import is_grad_enabled, no_grad
+                 if not is_grad_enabled():
+                     raise RuntimeError(str(error)) from None
+                 try:
+                     with no_grad():
+-                        return self._metadata_native()
++                        physical = self._metadata_native()
+                 except NativeError as inner:
+                     raise RuntimeError(str(inner)) from None
++                if error.status == 64115:
++                    return _InvalidNoGradViewMetadata(**vars(physical))
++                return physical
+ 
+     def _metadata_native(self):
+         with self._session._gate:
+@@ -567,6 +588,8 @@
+             with enable_grad():
+                 return self._metadata_native().is_leaf
+         except NativeError as error:
++            if error.status == 64115:
++                raise RuntimeError(_NO_GRAD_VIEW_REBASE_ERROR) from None
+             if error.status == 6:
+                 raise RuntimeError(str(error)) from None
+             raise
