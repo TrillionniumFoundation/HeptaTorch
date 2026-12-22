@@ -1,0 +1,47 @@
+{
+  "controller_before_source": "import hashlib,json,os,stat,subprocess,sys\nfrom pathlib import Path\nq=json.load(sys.stdin);O=Path(q[\"root\"]);P=Path(q[\"package\"]);A=P/\"apply.py\"\nif not(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode):raise SystemExit(\"isolated unoptimized\")\nif O.exists()or any(p.is_symlink()for p in(O,*O.parents)):raise RuntimeError(\"new output\")\nO.mkdir(mode=0o700);os.umask(0o077)\nF=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef sha(b):return hashlib.sha256(b).hexdigest()\ndef js(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef ph(p):\n s=p.stat();need(stat.S_ISREG(s.st_mode)and s.st_nlink==1 and not any(x.is_symlink()for x in(p,*p.parents)),\"single regular\")\n return{k:str(getattr(s,k))for k in F}\ndef pin(p):\n a=ph(p);b=p.read_bytes();need(ph(p)==a,\"identity read\")\n return{\"bytes\":len(b),\"sha256\":sha(b),\"physical\":a}\ndef write(p,b):\n p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:need(f.write(b)==len(b),\"write\");f.flush();os.fsync(f.fileno())\n p.chmod(0o600);need(p.read_bytes()==b,\"full readback\");return{\"path\":str(p),**pin(p)}\nbefore={str(p):pin(p)for p in sorted(P.rglob(\"*\"))if p.is_file()}\nneed({k:before[str(A)][k]for k in(\"bytes\",\"sha256\")}==q[\"apply_pin\"],\"entry exact\")\nneed(before[str(P/\"INPUTS.json\")][\"sha256\"]==q[\"inputs_sha256\"],\"contract exact\")\nexisting=O/\"existing-output\";existing.mkdir(mode=0o700)\nwrong=O/\"wrong-basis\";bad=wrong/\"tools/current_runtime/source/manifest.json\";write(bad,b\"{}\\n\")\ncases=[\n {\"name\":\"optimized\",\"flags\":[\"-I\",\"-S\",\"-B\",\"-O\"],\"basis\":q[\"basis\"],\"output\":str(O/\"denied-optimized\"),\"pin\":q[\"inputs_sha256\"],\"marker\":\"optimized mode refused before output\"},\n {\"name\":\"wrong-input-pin\",\"flags\":[\"-I\",\"-S\",\"-B\"],\"basis\":q[\"basis\"],\"output\":str(O/\"denied-wrong-pin\"),\"pin\":\"0\"*64,\"marker\":\"whole-file hash: \"+str(P/\"INPUTS.json\")},\n {\"name\":\"existing-output\",\"flags\":[\"-I\",\"-S\",\"-B\"],\"basis\":q[\"basis\"],\"output\":str(existing),\"pin\":q[\"inputs_sha256\"],\"marker\":\"output must be absent\"},\n {\"name\":\"wrong-basis\",\"flags\":[\"-I\",\"-S\",\"-B\"],\"basis\":str(wrong),\"output\":str(O/\"denied-wrong-basis\"),\"pin\":q[\"inputs_sha256\"],\"marker\":\"input bytes: \"+str(bad)}]\nrecords=[]\nfor case in cases:\n argv=[\"/usr/bin/python3\",*case[\"flags\"],str(A),\"--basis\",case[\"basis\"],\"--output\",case[\"output\"],\"--inputs-sha256\",case[\"pin\"]]\n dest=O/case[\"name\"];dest.mkdir(mode=0o700);write(dest/\"request.json\",js({\"argv\":argv,\"timeout_seconds\":30,\"cwd\":os.getcwd()}))\n proc=subprocess.Popen(argv,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True);timed_out=False\n try:out,err=proc.communicate(timeout=30)\n except subprocess.TimeoutExpired:\n  timed_out=True;proc.kill();out,err=proc.communicate()\n write(dest/\"stdout.bin\",out);write(dest/\"stderr.bin\",err)\n row={\"name\":case[\"name\"],\"argv\":argv,\"pid\":proc.pid,\"exit_code\":proc.returncode,\"timed_out\":timed_out,\"stdout\":out.decode(),\"stderr\":err.decode(),\"stdout_bytes\":len(out),\"stderr_bytes\":len(err),\"stdout_sha256\":sha(out),\"stderr_sha256\":sha(err),\"stdout_eof\":True,\"stderr_eof\":True,\"expected_marker\":case[\"marker\"]}\n records.append(row);write(dest/\"result.json\",js(row))\n need(proc.returncode==1 and not timed_out and case[\"marker\"]in err.decode(),\"expected exact refusal\")\n if case[\"name\"]==\"existing-output\":need(existing.is_dir()and not list(existing.iterdir()),\"existing output unchanged\")\n else:need(not Path(case[\"output\"]).exists(),\"refusal before output creation\")\nafter={str(p):pin(p)for p in sorted(P.rglob(\"*\"))if p.is_file()};need(before==after,\"full package immutable during four refusals\")\nreport={\"schema\":\"heptatorch.integration3941.portable-source-guards.r40.v1\",\"status\":\"PASS_FOUR_EXACT_SOURCE_ENTRY_REFUSALS\",\"cases\":records,\"case_count\":4,\"package_files_before\":before,\"package_files_after\":after,\"all_package_bytes_and_nine_fields_unchanged_during_guard_phase\":True,\"all_rejected_before_output_write\":True,\"existing_empty_output_preserved\":True,\"no_native_compilation\":True,\"no_Torch_execution\":True}\nrp=write(O/\"report.json\",js(report))\nsource=Path(q[\"replay_report\"][\"path\"]);sp=pin(source);raw=source.read_bytes()\nneed({k:sp[k]for k in(\"bytes\",\"sha256\")}=={k:q[\"replay_report\"][k]for k in(\"bytes\",\"sha256\")}and pin(source)==sp,\"whole actual replay report\")\nneed(json.loads(raw)[\"status\"]==\"PASS_COMPLETE_PORTABLE_SOURCE_AND_INVERSE\",\"actual portable pass\")\nwrite(P/\"reports/portable-source-replay.json\",raw);write(P/\"reports/source-entry-guards.json\",js(report));write(P/\"PARENT_CHAIN.md\",q[\"parent_chain\"].encode())\nwrite(O/\"controller.py\",q[\"controller\"].encode());write(O/\"input.json\",js(q))\nprint(json.dumps({\"status\":report[\"status\"],\"report\":{k:v for k,v in rp.items()if k!=\"physical\"},\"package_files\":len([p for p in P.rglob(\"*\")if p.is_file()]),\"guard_child_processes\":len(records),\"all_guard_child_exit_codes\":[x[\"exit_code\"]for x in records]},sort_keys=True))\n",
+  "controller_only_literal_repair": [
+    {
+      "new": "dest=O/\"cases\"/case[\"name\"];dest.mkdir(mode=0o700,parents=True);write",
+      "old": "dest=O/case[\"name\"];dest.mkdir(mode=0o700);write"
+    }
+  ],
+  "independent_portable_replay": {
+    "bytes": 170661,
+    "path": "/home/qq/HeptaTorch-work/r40-integration3941-publication-v1/portable-replay-v1/report.json",
+    "sha256": "3f539a26fdf00397669d6721408f93780453ee1cae5f493845a22236a18d6149"
+  },
+  "schema": "heptatorch.integration3941.guard-controller-failure.r40.v1",
+  "scope": "Guard controller log-directory collision before the third refusal case; executable entry and frozen input contract were not changed.",
+  "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 35, in <module>\n    dest=O/case[\"name\"];dest.mkdir(mode=0o700);write(dest/\"request.json\",js({\"argv\":argv,\"timeout_seconds\":30,\"cwd\":os.getcwd()}))\n                        ~~~~~~~~~~^^^^^^^^^^^^\n  File \"/usr/lib/python3.14/pathlib/__init__.py\", line 1012, in mkdir\n    os.mkdir(self, mode)\n    ~~~~~~~~^^^^^^^^^^^^\nFileExistsError: [Errno 17] File exists: '/home/qq/HeptaTorch-work/r40-integration3941-publication-v1/guards-v1/existing-output'\n",
+  "stdout": "",
+  "successful_repair_report": {
+    "bytes": 34459,
+    "path": "/home/qq/HeptaTorch-work/r40-integration3941-publication-v1/guards-v2/report.json",
+    "sha256": "bf50aefc9d18ddb6e1133e12a15b5f88b8d210254b2dbeb0f93f3b1e58335063"
+  },
+  "successful_repair_terminal": {
+    "exit_code": 0,
+    "job": "1a29f3a78f6-d253-c56f",
+    "output_complete": true,
+    "output_durable": true,
+    "state": "succeeded",
+    "stderr_bytes": 0,
+    "stderr_eof": true,
+    "stdout_bytes": 344,
+    "stdout_eof": true,
+    "terminal_publication_confirmed": true
+  },
+  "terminal": {
+    "exit_code": 1,
+    "job": "1a29f3849af-d253-c543",
+    "output_complete": true,
+    "output_durable": true,
+    "state": "failed",
+    "stderr_bytes": 502,
+    "stderr_eof": true,
+    "stdout_bytes": 0,
+    "stdout_eof": true,
+    "terminal_publication_confirmed": true
+  }
+}
