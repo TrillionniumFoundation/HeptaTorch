@@ -31,7 +31,7 @@ def main():
     built = C.decode(inputs.bind(build / "result.json"))
     C.need(built["status"] == "PASS_UNIFIED4005_TWO_COLD_AND_OWNED_ENTRY_PREPARATION"
            and built["candidate_source"] == spec["candidate_source"]
-           and built["private_probe"]["actual_relocations"] == 32487
+           and built["private_probe"]["actual_relocations"] == 32536
            and built["private_probe"]["source"] == {"bytes": spec["owners_probe"]["bytes"],
                                                      "sha256": spec["owners_probe"]["sha256"]},
            "new64-object original-probe build, no old image qualification")
