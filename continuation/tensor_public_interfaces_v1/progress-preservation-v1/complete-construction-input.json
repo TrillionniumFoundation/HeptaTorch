@@ -1,0 +1,201 @@
+{
+  "schema": "heptatorch.public11.progress-preservation.fixed-input.v1",
+  "program": {
+    "path": "continuation/tensor_public_interfaces_v1/progress-preservation-v1/derive-progress-driver.js",
+    "blob_sha": "f69211124db9bf6a3fc1a81652df26d15a93bd21",
+    "bytes": 5211,
+    "sha256": "9553428ba3948df840c94dd9fcc58a21a35c6da383abf72815426de8c12abc40"
+  },
+  "inputs": {
+    "driver": {
+      "path": "continuation/tensor_public_interfaces_v1/native-qualification-v1/run_interfaces.py",
+      "blob_sha": "4c14f8daae62f5df379d5d81ef090e24cf0ec20e",
+      "bytes": 53476,
+      "sha256": "ed0cfb0b0f8cf8adcc400f52e256236a8b2916a286bc88b063fed1a933bf1eb3"
+    },
+    "fixture": {
+      "path": "continuation/tensor_public_interfaces_v1/native-qualification-v1/fixture-input.json",
+      "blob_sha": "a9190384788713ff189dfcdc386c9d5a5f0c9f47",
+      "bytes": 17428,
+      "sha256": "d77678880804130511e99d8f06f62cbf905c67316ee4065a141c5fb8e5c0aa28"
+    },
+    "suite": {
+      "path": "continuation/tensor_public_interfaces_v1/r11-combined-v1/suite.py",
+      "blob_sha": "8934f3568ec882558eeb421e92c3615e183021bd",
+      "bytes": 14126,
+      "sha256": "d1d97d78c631009223b1966286c365e63d24602c062d61f290020c0588b3c4fa"
+    },
+    "native_adapter": {
+      "path": "continuation/tensor_public_interfaces_v1/native-qualification-v1/native_adapter.py",
+      "blob_sha": "effae7b2be70f5b2e9803867ebddf576a9021ca7",
+      "bytes": 17521,
+      "sha256": "3487bce43f88fd0c8e925fbfb1952045020d6965ecd8fbd263ad2214bb5ecf33"
+    },
+    "Runtime": {
+      "path": "tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/tensors.py",
+      "blob_sha": "62d744f943d07914be10c18de2b037db9da32a20",
+      "bytes": 123475,
+      "sha256": "40eb8aa86ff98d33844865965eb48d8f29743fb7724080ea9e1c70c6835cd6b2"
+    },
+    "supervisor": {
+      "path": "tests/current_runtime_process.py",
+      "blob_sha": "d4341ebeaea9423433f92b1ea19807445a843724",
+      "bytes": 9586,
+      "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+    },
+    "physical_common": {
+      "path": "tests/public_tensor_training_main3908_v1/common.py",
+      "blob_sha": "e0977580621dbc7eea905ad0e0aabde87f81ce84",
+      "bytes": 5097,
+      "sha256": "ccb6250952a74529adfa2b7683ccbd32d40509f4b017a2d14f36a5969f800ba0"
+    }
+  },
+  "outputs": {
+    "driver": {
+      "path": "continuation/tensor_public_interfaces_v1/progress-preservation-v1/run_interfaces.py",
+      "blob_sha": "b28b42c33f48cbaeffe48cb13d69caed2bac8874",
+      "bytes": 67072,
+      "sha256": "d97ca2db7f193da22251139562e8bff8efab57aea4b97750f1ef2a4f2936e870"
+    },
+    "fixture": {
+      "path": "continuation/tensor_public_interfaces_v1/progress-preservation-v1/fixture-input.json",
+      "blob_sha": "845a7799b7dc3f71be9077ed92e954ae85754f21",
+      "bytes": 17430,
+      "sha256": "c232fcf6d343becfa7820780601e3d84ebb35f0988975d22a30e8e8a8e411a3b"
+    }
+  },
+  "edits": [
+    {
+      "id": "time-import",
+      "offset_bytes": 249,
+      "before": "import sys\nimport traceback",
+      "after": "import sys\nimport time\nimport traceback"
+    },
+    {
+      "id": "isolated-prefix",
+      "offset_bytes": 303,
+      "before": "PREFIX=\"continuation/tensor_public_interfaces_v1/native-qualification-v1/\"",
+      "after": "PREFIX=\"continuation/tensor_public_interfaces_v1/progress-preservation-v1/\""
+    },
+    {
+      "id": "observations-only-helpers",
+      "offset_bytes": 21580,
+      "before": "class ProgressAPI:",
+      "after": "class ProgressRecorder:\n    \"\"\"Durable observations only; no Tensor or Owner operation.\"\"\"\n    def __init__(self, base, output, label, context):\n        self.base, self.output, self.label = base, fresh(output), label\n        self.context, self.sequence, self.records = copy.deepcopy(context), 0, []\n        self.errors = []\n\n    def record(self, phase, event, **details):\n        need(type(phase) is str and phase and type(event) is str and event,\n             \"explicit original execution observation\")\n        sequence = self.sequence\n        self.sequence += 1\n        value = dict(schema=\"heptatorch.public11.progress-observation.v1\",\n            sequence=sequence, label=self.label, phase=phase, event=event,\n            process_id=os.getpid(), monotonic_ns_decimal=str(time.monotonic_ns()),\n            context=self.context, details=details, observation_only=True,\n            qualification_granted=False, original_numerical_verdict_changed=False)\n        raw = self.base.encode(value)\n        fact = self.base.write_bytes(self.output / (\"%06d.json\" % sequence), raw)\n        self.records.append(dict(sequence=sequence, phase=phase, event=event, fact=fact))\n        directory = os.open(self.output, os.O_RDONLY | os.O_DIRECTORY)\n        try:\n            os.fsync(directory)\n        finally:\n            os.close(directory)\n        emit_complete_json(\"combined11-progress-\" + self.label + \"-%06d\" % sequence, raw)\n        return fact\n\n    def observe(self, phase, event, **details):\n        try:\n            return self.record(phase, event, **details)\n        except BaseException as error:\n            self.errors.append((phase, error))\n            return None\n\n    def call(self, phase, action, *, details=None, retain_result=False):\n        details = {} if details is None else details\n        self.observe(phase, \"ENTERED\", **details)\n        try:\n            returned = action()\n        except BaseException as primary:\n            self.observe(phase, \"RAISED\", complete_original_exception=complete_error(primary),\n                         **details)\n            raise\n        observed = dict(details)\n        if retain_result:\n            observed[\"complete_original_return\"] = returned\n        self.observe(phase, \"RETURNED\", **observed)\n        return returned\n\n\nclass ObservedSuiteAPI:\n    \"\"\"Delegate the unchanged API; retain observations the original suite already made.\"\"\"\n    def __init__(self, original, progress):\n        self._original, self._progress = original, progress\n        self._seen_rows = {\"paired_cases\": {}, \"native_only_controls\": {}}\n\n    def __getattr__(self, name):\n        return getattr(self._original, name)\n\n    def make(self, shape, flat_values, dtype_name, requires_grad=False):\n        return self._progress.call(\"original-api-make\",\n            lambda: self._original.make(shape, flat_values, dtype_name, requires_grad),\n            details=dict(shape=shape, flat_values=flat_values, dtype_name=dtype_name,\n                         requires_grad=requires_grad))\n\n    def copy_into(self, destination, source):\n        return self._progress.call(\"original-api-copy-into\",\n            lambda: self._original.copy_into(destination, source),\n            details=dict(destination_object_id_decimal=str(id(destination)),\n                         source_object_id_decimal=str(id(source))))\n\n    def close(self, tensor):\n        return self._progress.call(\"original-api-close\",\n            lambda: self._original.close(tensor),\n            details=dict(tensor_object_id_decimal=str(id(tensor))))\n\n    def checkpoint(self, label):\n        return self._progress.call(\"suite-checkpoint\",\n            lambda: self._original.checkpoint(label),\n            details=dict(original_label=label), retain_result=True)\n\n    def assert_empty(self, label):\n        return self._progress.call(\"original-empty-Owner-check\",\n            lambda: self._original.assert_empty(label),\n            details=dict(original_label=label), retain_result=True)\n\n    def save_progress(self, report):\n        returned = self._progress.call(\"original-suite-progress-save\",\n            lambda: self._original.save_progress(report),\n            details=dict(original_report_status=report.get(\"status\")))\n        try:\n            whole_identity = self._progress.base.identity(self._progress.base.encode(report))\n            for field in (\"paired_cases\", \"native_only_controls\"):\n                rows = report[field]\n                need(type(rows) is list, \"original complete progress row list\")\n                previous = self._seen_rows[field]\n                for ordinal, row in enumerate(rows):\n                    raw = self._progress.base.encode(row)\n                    current = self._progress.base.identity(raw)\n                    if previous.get(ordinal) == current:\n                        continue\n                    self._progress.observe(\"complete-original-suite-row\", \"OBSERVED\",\n                        original_field=field, ordinal=ordinal, complete_original_row=row,\n                        complete_original_row_identity=current,\n                        complete_original_progress_identity=whole_identity,\n                        previously_observed_row_identity=previous.get(ordinal))\n                    previous[ordinal] = current\n            if type(report.get(\"status\")) is str and report[\"status\"].startswith(\"FAIL\"):\n                self._progress.observe(\"complete-original-failing-progress\", \"OBSERVED\",\n                    complete_original_report=report,\n                    complete_original_report_identity=whole_identity)\n        except BaseException as error:\n            self._progress.errors.append((\"complete-original-progress-observation\", error))\n        return returned\n\ndef retain_child_progress(base, progress, directory, child_out, name, backend):\n    \"\"\"Retain existing original bytes before qualification; absence grants nothing.\"\"\"\n    result = dict(schema=\"heptatorch.public11.partial-child-evidence.v1\",\n        name=name, backend=backend, complete_files=[], complete_retention_errors=[],\n        partial_progress_grants_qualification=False)\n    errors = []\n    paths = [(\"intent\", directory / \"intent.json\"),\n             (\"original-runner\", directory / \"runner.json\"),\n             (\"original-stdout\", directory / \"runner.stdout\"),\n             (\"original-stderr\", directory / \"runner.stderr\"),\n             (\"original-suite-progress\", child_out / (\"native-adapter/suite-progress.json\"\n                if backend == \"native\" else \"suite-progress.json\")),\n             (\"complete-child-report\", child_out / \"child-report.json\"),\n             (\"complete-suite-report\", child_out / \"suite-report.json\")]\n    for role, path in paths:\n        row = dict(role=role, path=str(path), status=\"ENTERED\")\n        result[\"complete_files\"].append(row)\n        progress.observe(\"partial-child-readback\", \"ENTERED\", child=name, role=role,\n                         original_path=str(path))\n        try:\n            if not os.path.lexists(path):\n                row[\"status\"] = \"MISSING\"\n                progress.observe(\"partial-child-readback\", \"MISSING\", child=name, role=role,\n                                 original_path=str(path))\n                continue\n            raw, fact = base.whole(path)\n            row[\"complete_original_fact\"] = fact\n            row[\"status\"] = \"WHOLE_ORIGINAL_FILE_READ\"\n            emit_complete_json(\"combined11-partial-\" + name + \"-\" + role, raw)\n            row[\"status\"] = \"WHOLE_ORIGINAL_FILE_RETAINED\"\n            progress.observe(\"partial-child-readback\", \"RETURNED\", child=name, role=role,\n                             complete_original_fact=fact)\n        except BaseException as error:\n            row[\"status\"] = \"FAIL_ORIGINAL_FILE_RETENTION\"\n            row[\"complete_failure\"] = complete_error(error)\n            result[\"complete_retention_errors\"].append(dict(role=role,\n                original_path=str(path), complete_failure=complete_error(error)))\n            errors.append((role, error))\n            progress.observe(\"partial-child-readback\", \"RAISED\", child=name, role=role,\n                             complete_original_exception=complete_error(error))\n    return result, errors\n\n\nclass ProgressAPI:"
+    },
+    {
+      "id": "child-progress-initialization",
+      "offset_bytes": 36194,
+      "before": "    primary=state=runtime=api=returned=registered=observer_inputs=None\n    try:\n        plan=",
+      "after": "    primary=state=runtime=api=returned=registered=observer_inputs=progress=None\n    try:\n        progress=ProgressRecorder(base,out/\"driver-progress\",name,\n            dict(fixture=pin,backend=args.backend,side=report[\"side\"],candidate=I[\"candidate\"],\n                 suite=I[\"programs\"][\"suite\"],plan=I[\"plan\"]))\n        progress.observe(\"child-original-source-load\",\"ENTERED\")\n        plan="
+    },
+    {
+      "id": "child-source-loaded",
+      "offset_bytes": 36648,
+      "before": "        suite=adapter.module(env,root/I[\"programs\"][\"suite\"][\"path\"],\"interfaces_actual_suite\")\n        if reference:",
+      "after": "        suite=adapter.module(env,root/I[\"programs\"][\"suite\"][\"path\"],\"interfaces_actual_suite\")\n        progress.observe(\"child-original-source-load\",\"RETURNED\")\n        if reference:"
+    },
+    {
+      "id": "original-private-begin-once",
+      "offset_bytes": 36832,
+      "before": "            state=helper.begin(env,out,script)\n            report[\"boundary_begin_returned\"]=True",
+      "after": "            state=progress.call(\"original-private-begin\",lambda: helper.begin(env,out,script))\n            report[\"boundary_begin_returned\"]=True"
+    },
+    {
+      "id": "original-reference-suite-once",
+      "offset_bytes": 37524,
+      "before": "            returned=suite.run_suite(api,plan)\n        else:",
+      "after": "            returned=progress.call(\"original-suite\",\n                lambda: suite.run_suite(ObservedSuiteAPI(api,progress),plan))\n        else:"
+    },
+    {
+      "id": "original-native-package-load-once",
+      "offset_bytes": 37669,
+      "before": "            tensors,registered,copied,copy_fact=load_candidate(base,env,root,I,\n                args.candidate_manifest.absolute(),args.candidate_sha256)",
+      "after": "            tensors,registered,copied,copy_fact=progress.call(\"original-candidate-package-load\",\n                lambda: load_candidate(base,env,root,I,\n                    args.candidate_manifest.absolute(),args.candidate_sha256))"
+    },
+    {
+      "id": "original-native-constructor-once",
+      "offset_bytes": 38356,
+      "before": "            runtime=tensors.Runtime(Path(installed[\"native_gate\"]),\n                dtype_runtime=Path(installed[\"dtype_runtime_directories\"][0 if args.side==\"a\" else 1]),\n                repository=Path(installed[\"native_source_repository\"]),side=args.side,\n                journal=out/\"original-runtime\")",
+      "after": "            runtime=progress.call(\"original-native-Runtime-constructor\",\n                lambda: tensors.Runtime(Path(installed[\"native_gate\"]),\n                    dtype_runtime=Path(installed[\"dtype_runtime_directories\"][0 if args.side==\"a\" else 1]),\n                    repository=Path(installed[\"native_source_repository\"]),side=args.side,\n                    journal=out/\"original-runtime\"))"
+    },
+    {
+      "id": "original-native-context-and-suite-once",
+      "offset_bytes": 38875,
+      "before": "            with runtime:\n                api=native_adapter.NativeAPI(base,out/\"native-adapter\",runtime,observer)\n                report[\"suite_entered\"]=True\n                returned=suite.run_suite(api,plan)",
+      "after": "            progress.observe(\"original-native-context\",\"ENTERED\")\n            with runtime:\n                api=native_adapter.NativeAPI(base,out/\"native-adapter\",runtime,observer)\n                report[\"suite_entered\"]=True\n                returned=progress.call(\"original-suite\",\n                    lambda: suite.run_suite(ObservedSuiteAPI(api,progress),plan))\n            progress.observe(\"original-native-context\",\"RETURNED\")"
+    },
+    {
+      "id": "cleanup-actions-even-if-observation-fails",
+      "offset_bytes": 40323,
+      "before": "        def retain(stage,action):\n            try:\n                action()\n            except BaseException as error:",
+      "after": "        def retain(stage,action):\n            try:\n                if progress is None:\n                    action()\n                else:\n                    progress.call(\"child-retention-\"+stage,action)\n            except BaseException as error:"
+    },
+    {
+      "id": "child-progress-retention-verdict",
+      "offset_bytes": 43877,
+      "before": "        report[\"primary_present\"]=primary is not None\n        report[\"complete_retention_errors\"]=[dict(stage=stage,exception=complete_error(error))\n                                            for stage,error in errors]\n        if errors and primary is None:\n            report[\"status\"]=\"FAIL_COMPLETE_CHILD_RETENTION\"\n        base.write(out/\"child-report.json\",report)\n        if errors and primary is None:\n            raise errors[0][1]",
+      "after": "        report[\"primary_present\"]=primary is not None\n        report[\"original_status_before_progress_retention\"]=(\n            \"FAIL_COMPLETE_CHILD_RETENTION\" if errors and primary is None else report[\"status\"])\n        if progress is not None:\n            progress.observe(\"child-final-report-write\",\"ENTERED\")\n            report[\"complete_progress_records\"]=progress.records\n            for stage,error in progress.errors:\n                errors.append((\"progress-\"+stage,error))\n                if primary is not None:\n                    primary.add_note(\"Public11 progress retention also failed: \"+repr(error))\n        report[\"complete_retention_errors\"]=[dict(stage=stage,exception=complete_error(error))\n                                            for stage,error in errors]\n        if errors and primary is None:\n            report[\"status\"]=\"FAIL_COMPLETE_CHILD_RETENTION\"\n        try:\n            base.write(out/\"child-report.json\",report)\n        except BaseException as error:\n            if primary is not None:\n                primary.add_note(\"complete child report retention also failed: \"+repr(error))\n            elif errors:\n                errors[0][1].add_note(\"complete child report retention also failed: \"+repr(error))\n            else:\n                raise\n        if errors and primary is None:\n            raise errors[0][1]"
+    },
+    {
+      "id": "collector-progress-initialization",
+      "offset_bytes": 47275,
+      "before": "    failures=[]\n    primary=None\n    try:\n        path=args.source_report.absolute()",
+      "after": "    failures=[]\n    primary=progress=None\n    try:\n        progress=ProgressRecorder(base,out/\"driver-progress\",\"collector\",\n            dict(fixture=pin,candidate=I[\"candidate\"],suite=I[\"programs\"][\"suite\"],plan=I[\"plan\"]))\n        progress.observe(\"collector-original-source-preflight-read\",\"ENTERED\")\n        path=args.source_report.absolute()"
+    },
+    {
+      "id": "collector-copy-observation",
+      "offset_bytes": 48584,
+      "before": "        report[\"complete_source_preflight\"]=dict(fact=fact,value=source_report)\n        copied,copy_fact=stage_candidate(base,env,root,I,args.installation.absolute(),out)",
+      "after": "        report[\"complete_source_preflight\"]=dict(fact=fact,value=source_report)\n        progress.observe(\"collector-original-source-preflight-read\",\"RETURNED\")\n        copied,copy_fact=progress.call(\"original-package-stage\",\n            lambda: stage_candidate(base,env,root,I,args.installation.absolute(),out))"
+    },
+    {
+      "id": "always-retain-existing-child-progress",
+      "offset_bytes": 50056,
+      "before": "            try:\n                adapter.process_intent(env,directory,argv,600)\n                receipt=supervisor.execute(argv,directory,600,cwd=root)\n                row[\"complete_original_supervisor\"]=receipt\n                if (child_out/\"child-report.json\").is_file():",
+      "after": "            try:\n                process_primary=None\n                partial_errors=[]\n                try:\n                    adapter.process_intent(env,directory,argv,600)\n                    receipt=progress.call(\"original-supervisor\",\n                        lambda: supervisor.execute(argv,directory,600,cwd=root),\n                        details=dict(child=name,argv=argv,timeout_seconds=600))\n                    row[\"complete_original_supervisor\"]=receipt\n                except BaseException as error:\n                    process_primary=error\n                    raise\n                finally:\n                    try:\n                        partial,partial_errors=retain_child_progress(base,progress,directory,\n                            child_out,name,backend)\n                        row[\"complete_existing_child_evidence\"]=partial\n                        if process_primary is not None:\n                            for role,error in partial_errors:\n                                process_primary.add_note(\"partial \"+role+\" retention also failed: \"+repr(error))\n                    except BaseException as error:\n                        partial_errors.append((\"partial-child-reader\",error))\n                        row[\"complete_partial_retention_failure\"]=complete_error(error)\n                        if process_primary is not None:\n                            process_primary.add_note(\"partial child evidence also failed: \"+repr(error))\n                progress.observe(\"complete-original-child-validation\",\"ENTERED\",child=name)\n                if (child_out/\"child-report.json\").is_file():"
+    },
+    {
+      "id": "original-supervisor-verification-once",
+      "offset_bytes": 51984,
+      "before": "                row[\"complete_streams\"]=verify_process(base,adapter,env,directory,receipt,argv,root)",
+      "after": "                row[\"complete_streams\"]=progress.call(\"original-process-readback\",\n                    lambda: verify_process(base,adapter,env,directory,receipt,argv,root),\n                    details=dict(child=name))"
+    },
+    {
+      "id": "partial-evidence-never-grants-success",
+      "offset_bytes": 59681,
+      "before": "                adapter.recorded_inputs(env,value[\"complete_original_inputs_after\"])\n                row[\"status\"]=\"PASS_COMPLETE_ACTUAL_CHILD_AND_ORIGINAL_READBACK\"",
+      "after": "                adapter.recorded_inputs(env,value[\"complete_original_inputs_after\"])\n                if partial_errors:\n                    raise partial_errors[0][1]\n                row[\"status\"]=\"PASS_COMPLETE_ACTUAL_CHILD_AND_ORIGINAL_READBACK\"\n                progress.observe(\"complete-original-child-validation\",\"RETURNED\",child=name)"
+    },
+    {
+      "id": "preserve-original-child-validation-failure",
+      "offset_bytes": 60022,
+      "before": "            except BaseException as error:\n                row[\"status\"]=\"FAIL_COMPLETE_ACTUAL_CHILD_OR_READBACK\"\n                row[\"complete_failure\"]=complete_error(error)\n                failures.append(error)",
+      "after": "            except BaseException as error:\n                row[\"status\"]=\"FAIL_COMPLETE_ACTUAL_CHILD_OR_READBACK\"\n                row[\"complete_failure\"]=complete_error(error)\n                failures.append(error)\n                progress.observe(\"complete-original-child-validation\",\"RAISED\",child=name,\n                                 complete_original_exception=complete_error(error))"
+    },
+    {
+      "id": "original-comparisons-entered",
+      "offset_bytes": 60691,
+      "before": "        reference,a,b=[row[\"complete_child_report\"][\"value\"] for row in report[\"complete_processes\"]]",
+      "after": "        progress.observe(\"original152-complete-comparisons\",\"ENTERED\")\n        reference,a,b=[row[\"complete_child_report\"][\"value\"] for row in report[\"complete_processes\"]]"
+    },
+    {
+      "id": "original-comparisons-returned",
+      "offset_bytes": 61987,
+      "before": "        report[\"status\"]=\"PASS_ISOLATED_COMBINED11_NATIVE_AND_FIXED_TORCH_76X2\"\n    except BaseException as error:",
+      "after": "        report[\"status\"]=\"PASS_ISOLATED_COMBINED11_NATIVE_AND_FIXED_TORCH_76X2\"\n        progress.observe(\"original152-complete-comparisons\",\"RETURNED\")\n    except BaseException as error:"
+    },
+    {
+      "id": "collector-cleanup-always-runs",
+      "offset_bytes": 62374,
+      "before": "        def keep(stage,action):\n            try:\n                action()\n            except BaseException as error:",
+      "after": "        def keep(stage,action):\n            try:\n                if progress is None:\n                    action()\n                else:\n                    progress.call(\"collector-retention-\"+stage,action)\n            except BaseException as error:"
+    },
+    {
+      "id": "collector-final-retention-preserves-primary",
+      "offset_bytes": 63632,
+      "before": "        report[\"complete_retention_errors\"]=retention\n        report[\"primary_present\"]=primary is not None\n        if retention and primary is None:\n            report[\"status\"]=\"FAIL_COMPLETE_COLLECTION_RETENTION\"\n        raw=base.encode(report)\n        base.write_bytes(out/\"collection-report.json\",raw)\n        emit_complete_json(\"combined11-complete-collection-report\",raw)\n        if retention and primary is None:\n            raise ValueError(\"complete collection retention failed: \"+repr(retention))",
+      "after": "        report[\"original_status_before_progress_retention\"]=(\n            \"FAIL_COMPLETE_COLLECTION_RETENTION\" if retention and primary is None else report[\"status\"])\n        if progress is not None:\n            progress.observe(\"collector-final-report-write-and-transport\",\"ENTERED\")\n            report[\"complete_progress_records\"]=progress.records\n            for stage,error in progress.errors:\n                retention.append(dict(stage=\"progress-\"+stage,exception=complete_error(error)))\n                if primary is not None:\n                    primary.add_note(\"Public11 collector progress also failed: \"+repr(error))\n        report[\"complete_retention_errors\"]=retention\n        report[\"primary_present\"]=primary is not None\n        if retention and primary is None:\n            report[\"status\"]=\"FAIL_COMPLETE_COLLECTION_RETENTION\"\n        try:\n            raw=base.encode(report)\n            base.write_bytes(out/\"collection-report.json\",raw)\n            emit_complete_json(\"combined11-complete-collection-report\",raw)\n        except BaseException as error:\n            if primary is not None:\n                primary.add_note(\"complete collection report retention also failed: \"+repr(error))\n            else:\n                if retention:\n                    error.add_note(\"prior complete retention failures: \"+repr(retention))\n                raise\n        if retention and primary is None:\n            raise ValueError(\"complete collection retention failed: \"+repr(retention))"
+    }
+  ]
+}
