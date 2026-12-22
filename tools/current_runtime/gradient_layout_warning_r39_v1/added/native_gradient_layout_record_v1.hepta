@@ -1,0 +1,82 @@
+fn native_gradient_layout_record_v1(s:mutbuf,node:u64,gradient:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,gradient:u64)
+  zero:u64 = const() {"value":0}
+  error:u64 = call(s,zero) {"function":"getw"}
+  clean:bool = compare.eq(error,zero)
+  branch clean pending(s,node,gradient) done()
+block pending(ps:mutbuf,pn:u64,pg:u64)
+  event_at:u64 = const() {"value":3640}
+  event:u64 = call(ps,event_at) {"function":"getw"}
+  pzero:u64 = const() {"value":0}
+  absent:bool = compare.eq(event,pzero)
+  branch absent variable_valid(ps,pn,pg) done()
+block variable_valid(vs:mutbuf,vn:u64,vg:u64)
+  valid_variable:u64 = call(vs,vn) {"function":"rankn_previous_valid"}
+  vone:u64 = const() {"value":1}
+  vok:bool = compare.eq(valid_variable,vone)
+  branch vok gradient_valid(vs,vn,vg) done()
+block gradient_valid(gs:mutbuf,gn:u64,gg:u64)
+  valid_gradient:u64 = call(gs,gg) {"function":"rankn_previous_valid"}
+  gone:u64 = const() {"value":1}
+  gok:bool = compare.eq(valid_gradient,gone)
+  branch gok metadata(gs,gn,gg) done()
+block metadata(ms:mutbuf,mn:u64,mg:u64)
+  variable_pointer:u64 = call(ms,mn) {"function":"dptr"}
+  gradient_pointer:u64 = call(ms,mg) {"function":"dptr"}
+  variable_rank:u64 = call(ms,variable_pointer) {"function":"getw"}
+  gradient_rank:u64 = call(ms,gradient_pointer) {"function":"getw"}
+  requires_offset:u64 = const() {"value":32}
+  requires_at:u64 = int.add.wrap(variable_pointer,requires_offset)
+  requires:u64 = call(ms,requires_at) {"function":"getw"}
+  kind_offset:u64 = const() {"value":40}
+  kind_at:u64 = int.add.wrap(variable_pointer,kind_offset)
+  kind:u64 = call(ms,kind_at) {"function":"getw"}
+  mzero:u64 = const() {"value":0}
+  mone:u64 = const() {"value":1}
+  four:u64 = const() {"value":4}
+  leaf:bool = compare.eq(kind,mzero)
+  needs_gradient:bool = compare.eq(requires,mone)
+  variable_bounded:bool = compare.le(variable_rank,four)
+  gradient_bounded:bool = compare.le(gradient_rank,four)
+  eligible_leaf:bool = bool.and(leaf,needs_gradient)
+  bounded:bool = bool.and(variable_bounded,gradient_bounded)
+  eligible:bool = bool.and(eligible_leaf,bounded)
+  branch eligible predicate(ms,mn,mg,variable_pointer,gradient_pointer,variable_rank,gradient_rank) done()
+block predicate(cs:mutbuf,cn:u64,cg:u64,cp:u64,cgp:u64,cr:u64,cgr:u64)
+  obeys:u64 = call(cs,cn,cg) {"function":"ranknmmad3128_layout_obeys"}
+  czero:u64 = const() {"value":0}
+  current_error:u64 = call(cs,czero) {"function":"getw"}
+  violates:bool = compare.eq(obeys,czero)
+  still_clean:bool = compare.eq(current_error,czero)
+  should_record:bool = bool.and(violates,still_clean)
+  branch should_record snapshot(cs,cp,cgp,cr,cgr) done()
+block snapshot(ss:mutbuf,sp:u64,sgp:u64,sr:u64,sgr:u64)
+  snapshot_start:u64 = const() {"value":3640}
+  snapshot_bytes:u64 = const() {"value":152}
+  szero:u64 = const() {"value":0}
+  cleared:u64 = call(ss,snapshot_start,snapshot_bytes,szero) {"function":"memory_fill"}
+  variable_rank_at:u64 = const() {"value":3648}
+  gradient_rank_at:u64 = const() {"value":3656}
+  saved_variable_rank:u64 = call(ss,variable_rank_at,sr) {"function":"putw"}
+  saved_gradient_rank:u64 = call(ss,gradient_rank_at,sgr) {"function":"putw"}
+  shape_offset:u64 = const() {"value":96}
+  stride_offset:u64 = const() {"value":128}
+  variable_shape:u64 = int.add.wrap(sp,shape_offset)
+  variable_stride:u64 = int.add.wrap(sp,stride_offset)
+  gradient_shape:u64 = int.add.wrap(sgp,shape_offset)
+  gradient_stride:u64 = int.add.wrap(sgp,stride_offset)
+  variable_shape_at:u64 = const() {"value":3664}
+  variable_stride_at:u64 = const() {"value":3696}
+  gradient_shape_at:u64 = const() {"value":3728}
+  gradient_stride_at:u64 = const() {"value":3760}
+  saved_variable_shape:u64 = call(ss,variable_shape,variable_shape_at,sr) {"function":"native_gradient_layout_copy_v1"}
+  saved_variable_stride:u64 = call(ss,variable_stride,variable_stride_at,sr) {"function":"native_gradient_layout_copy_v1"}
+  saved_gradient_shape:u64 = call(ss,gradient_shape,gradient_shape_at,sgr) {"function":"native_gradient_layout_copy_v1"}
+  saved_gradient_stride:u64 = call(ss,gradient_stride,gradient_stride_at,sgr) {"function":"native_gradient_layout_copy_v1"}
+  sone:u64 = const() {"value":1}
+  committed:u64 = call(ss,snapshot_start,sone) {"function":"putw"}
+  ret(sone)
+block done()
+  success:u64 = const() {"value":1}
+  ret(success)
+end

@@ -1,0 +1,35 @@
+fn history_accumulate_source(s:mutbuf,node:u64,source:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,source:u64)
+  valid:u64 = call(s,node) {"function":"rankn_previous_valid"}
+  one:u64 = const() {"value":1}
+  accepted:bool = compare.eq(valid,one)
+  branch accepted before(s,node,source) invalid()
+block before(bs:mutbuf,bn:u64,bsource:u64)
+  pointer:u64 = call(bs,bn) {"function":"dptr"}
+  defined_offset:u64 = const() {"value":360}
+  defined_at:u64 = int.add.wrap(pointer,defined_offset)
+  prior_defined:u64 = call(bs,defined_at) {"function":"getw"}
+  result:u64 = call(bs,bn,bsource) {"function":"native_gradient_layout_previous_history_accumulate_source_v1"}
+  zero:u64 = const() {"value":0}
+  error:u64 = call(bs,zero) {"function":"getw"}
+  one_before:u64 = const() {"value":1}
+  succeeded:bool = compare.eq(result,one_before)
+  clean:bool = compare.eq(error,zero)
+  existed:bool = compare.ne(prior_defined,zero)
+  completed:bool = bool.and(succeeded,clean)
+  accumulated:bool = bool.and(completed,existed)
+  branch accumulated inspect(bs,bn,result) finish(result)
+block inspect(is:mutbuf,inode:u64,ir:u64)
+  gradient:u64 = call(is,inode) {"function":"gradient_binding"}
+  inspect_zero:u64 = const() {"value":0}
+  gradient_present:bool = compare.ne(gradient,inspect_zero)
+  branch gradient_present record(is,inode,gradient,ir) finish(ir)
+block record(rs:mutbuf,rnode:u64,rg:u64,rr:u64)
+  recorded:u64 = call(rs,rnode,rg) {"function":"native_gradient_layout_record_v1"}
+  ret(rr)
+block finish(fr:u64)
+  ret(fr)
+block invalid()
+  failed:u64 = const() {"value":0}
+  ret(failed)
+end
