@@ -16,7 +16,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 COMMON_PATH = "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/common.py"
-COMMON_SHA256 = "096ab3266bd5f92875cec6ed4be43b95dc64dbd52f1e69019433cfcf7b63792c"
+COMMON_SHA256 = "3f5c43d2c271a51059d29fd159d96da68ab0730be966a6c5efd3e0b68b560605"
 SUPERVISOR_PATH = "tests/current_runtime_process.py"
 SUPERVISOR_SHA256 = "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
 UNIT_PATH = "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/units/main_callforward_3908_v1_49.hepta"
@@ -25,7 +25,7 @@ UNIT_BLOB = "4b21e35efd833291a9e968778b6d22254892e056"
 COMPILER = dict(bytes=729088, sha256="b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f")
 OBJECT_LIMIT = 1048576
 common_raw = (ROOT / COMMON_PATH).read_bytes()
-if len(common_raw) != 5158 or hashlib.sha256(common_raw).hexdigest() != COMMON_SHA256:
+if len(common_raw) != 5155 or hashlib.sha256(common_raw).hexdigest() != COMMON_SHA256:
     raise ValueError("unchanged complete native custody helper")
 C = types.ModuleType("unit49_fixed_common")
 C.__file__ = str(ROOT / COMMON_PATH)

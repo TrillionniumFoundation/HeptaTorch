@@ -136,7 +136,7 @@ def contract(expected_sha, inputs):
          and value["profile"] == "main3908-unified-f64-mse-scalar-view44-native-v1" and value["wire_version"] == 1
          and value["strict_external_call_limit"] == 32768
          and value["packing_limits"] == {"functions":256,"blocks":2560,"instructions":8192}
-         and value["packing_strategy"]["name"] == "preserve4005-scalar-homes-view44-one-intact-move-v1"
+         and value["packing_strategy"]["name"] == "preserve4005-bodies-view44-seven-intact-moves-v1"
          and value["packing_strategy"]["legacy_heuristic"]["applies_to_this_strategy"] is False,
          "exact own4005 unified contract and independent strategy; original hard bounds")
     return value

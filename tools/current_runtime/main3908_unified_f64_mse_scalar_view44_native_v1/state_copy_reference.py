@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 PACKAGE = HERE
 _common = (PACKAGE / "common.py").read_bytes()
-if hashlib.sha256(_common).hexdigest() != "096ab3266bd5f92875cec6ed4be43b95dc64dbd52f1e69019433cfcf7b63792c":
+if hashlib.sha256(_common).hexdigest() != "3f5c43d2c271a51059d29fd159d96da68ab0730be966a6c5efd3e0b68b560605":
     raise ValueError("complete state-copy common source")
 C = types.ModuleType("state_copy_reference_common")
 C.__file__ = str(PACKAGE / "common.py")

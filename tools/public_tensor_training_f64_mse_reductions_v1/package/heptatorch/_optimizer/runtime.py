@@ -42,7 +42,7 @@ def _active_contract(runtime):
     proof = runtime._proof
     if (proof.get("source") != _SOURCE
             or proof.get("native") != specification["native"]
-            or proof.get("actual_ELF_relocation_rows_per_cold") != 32570
+            or proof.get("actual_ELF_relocation_rows_per_cold") != 31700
             or proof.get("all_source_call_sites") != 45255
             or proof.get("old_image_qualification_transferred") is not False):
         raise RuntimeError("complete3997 source/image/Owner admission is required")

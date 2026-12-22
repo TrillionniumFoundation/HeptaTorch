@@ -18,7 +18,7 @@ import traceback
 import types
 
 ROOT = Path(__file__).resolve().parents[3]
-CONTRACT = {"bytes":174623,"sha256":"2a3f0530ce07f749344b123b9bfd25dc525803015affcff346c0d1107bde1447"}
+CONTRACT = {"bytes":195459,"sha256":"d4d4dfc4c0d78f568d778e379da287911dccf8f7732a16a5b84cdb3bbf3cac9d"}
 SOURCE = {"bytes":13317010,"sha256":"043936f96e8d901c14ff51b41d58b2e48cb4324e645de6340304836133e7d8bb"}
 FIELDS = ("st_dev","st_ino","st_mode","st_size","st_mtime_ns","st_ctime_ns","st_nlink")
 CONTRACT_PATH = "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/contract.json"
@@ -107,11 +107,11 @@ def validate_contract(C):
          and C["native_execution_enabled"] is False and C["native_image"] is None,
          "own4005 SOURCE only; no transferred image")
     need(C["complete_counts"] == dict(core_functions=4005,native_definitions=4033,
-         global_exports=4016,all_calls=45255,external_calls=32570,objects=64,
-         changed_units=7,whole_unchanged_units=57)
+         global_exports=4016,all_calls=45255,external_calls=31700,objects=64,
+         changed_units=11,whole_unchanged_units=53)
          and C["qualification_only_counts"] == dict(core_functions=4005,
          native_definitions=4034,global_exports=4017,all_calls=45263,
-         external_calls=32577,objects=64), "exact separate main and Owner/probe populations")
+         external_calls=31707,objects=64), "exact separate main and Owner/probe populations")
     need(C["limits"] == dict(strict_external_calls=32768,source_bytes=1048576,
          object_bytes=1048576,compiler_functions=256,compiler_signatures=256,
          compiler_blocks=2560,compiler_blocks_per_function=256,compiler_instructions=8192,
@@ -123,10 +123,10 @@ def validate_contract(C):
          and len({p["path"] for p in C["complete_units"]}) == 64
          and C["aggregate_storage_mode"] == "complete64-unit-exact-body-reconstruction-v1"
          and "aggregate_parts" not in C and "aggregate_storage_manifest" not in C
-         and C["packing_strategy"]["old_function_moves"] == 1
+         and C["packing_strategy"]["old_function_moves"] == 7
          and C["packing_strategy"]["legacy_heuristic"]["applies_to_this_strategy"] is False
          and C["packing_strategy"]["legacy_heuristic"]["legacy_profiles_unchanged"] is True,
-         "strict64 physical inputs, one intact original-body move, and independent strategy")
+         "strict64 physical inputs, seven intact original-body moves, and independent strategy")
 
 
 def read_source_interface(C, bind):
@@ -143,11 +143,12 @@ def read_source_interface(C, bind):
          and I["corrective_revision"] == C["corrective_revision"]
          and I["forward_parameter_revision"] == C["forward_parameter_revision"]
          and I["joint_revision"] == C["joint_revision"]
+         and I["pure_math_group_revision"] == C["pure_math_group_revision"]
          and I["qualification_probe"]["all_calls"] == 45263
-         and I["qualification_probe"]["external_calls"] == 32577
+         and I["qualification_probe"]["external_calls"] == 31707
          and I["qualification_probe"]["unchanged_owner_probe"] == C["owners_probe_storage"]
          and I["changed_units"] == C["packing_strategy"]["changed_units"]
-         and I["old_function_moves"] == 1
+         and I["old_function_moves"] == 7
          and I["complete_parent_unit_and_aggregate_inverse"] is True
          and I["limits"] == C["limits"]
          and all(I[k] is False for k in ("actual_CPython","actual_compiler",
@@ -185,11 +186,11 @@ def reconstruct_current_aggregate(C, plan, builder, bind):
          and plan["source"] == C["complete_source_identity"]
          and plan["source_interface"] == C["source_interface"]
          and plan["complete_counts"] == dict(core_functions=4005,native_definitions=4033,
-             global_exports=4016,units=64,all_calls=45255,external_calls=32570)
+             global_exports=4016,units=64,all_calls=45255,external_calls=31700)
          and plan["qualification_calls"] == dict(storage=C["owners_probe_storage"],
-             all_calls=45263,external_calls=32577)
+             all_calls=45263,external_calls=31707)
          and plan["original_physical_unit_order"] == [p["name"] for p in C["complete_units"]]
-         and plan["old_function_moves"] == 1
+         and plan["old_function_moves"] == 7
          and plan["actual_native"] is False and plan["actual_objects_ELF_stack_pending"] is True,
          "entire earlier-read plan binds this independently unqualified image")
     order = plan["whole_current_aggregate_definition_order"]
@@ -235,6 +236,10 @@ def report_dependencies(C, bind):
     need(C["joint_component_sources"] == L.JOINT_SOURCES,
          "exact two whole authored joint SOURCE dependencies")
     component = decode(bind(C["canonical_component"]))
+    need(C["pure_math_component"] == L.PURE_MATH_AUTHORED
+         and C["pure_math_group_revision"] == L.PURE_MATH_REVISION,
+         "exact whole mathematical relocation SOURCE dependency")
+    L.validate_pure_math_sources(component,bind(C["pure_math_component"]))
     L.validate_joint_sources(component,[bind(row["pin"]) for row in C["joint_component_sources"]])
     original = source_module(C["immediate_parent_checker"],bind,
                              "mse_scalar_view44_unchanged3997_source_checker")
@@ -260,7 +265,7 @@ def validate_complete_source_report(value, C, bind):
          and type(value["imports"]) is int
          and value["imports"] == sum(row["imports"] for row in value["complete_unit_metrics"]),
          "explicit reporting source and complete current64 integer imports census")
-    need(value["all_calls"] == 45255 and value["external_calls"] == 32570
+    need(value["all_calls"] == 45255 and value["external_calls"] == 31700
          and value["native_definitions"] == 4033
          and value["original_functions_bound"] == 35
          and value["whole_original_Owner_bound"] is True
@@ -272,7 +277,7 @@ def validate_complete_source_report(value, C, bind):
          and len(value["complete_original_DFS"]) == 4005
          and len(value["complete_new_unit_inverses"]) == 64
          and all(r["whole_inverse"] is True for r in value["complete_new_unit_inverses"])
-         and sum(r["original"] == r["current"] for r in value["complete_new_unit_inverses"]) == 57
+         and sum(r["original"] == r["current"] for r in value["complete_new_unit_inverses"]) == 53
          and value["new_packing_strategy"] == C["packing_strategy"]
          and value["changed_original_functions"] == list(L.REPLACEMENTS)
          and value["new_native_functions"] == list(L.ADDITIONS),
@@ -283,9 +288,9 @@ def validate_complete_source_report(value, C, bind):
          dict(name=n,rejected=True,classification="SOURCE_DESCRIPTOR_CONTROL") for n in names],
          "all eight current descriptor controls, separate from unchanged ancestors")
     need(value["complete_main_source_graph"]["source_call_prediction"] == dict(
-             all_calls=45255,external_calls=32570,strict_limit=32768,actual_ELF_rows_received=False)
+             all_calls=45255,external_calls=31700,strict_limit=32768,actual_ELF_rows_received=False)
          and value["complete_probe_source_graph"]["source_call_prediction"] == dict(
-             all_calls=45263,external_calls=32577,strict_limit=32768,actual_ELF_rows_received=False)
+             all_calls=45263,external_calls=31707,strict_limit=32768,actual_ELF_rows_received=False)
          and value["complete_lineage_controls"]["status"]
              == "PASS_FINITE_CPYTHON_NON_NATIVE_CONTROLS",
          "both complete source graphs and meaningful finite new-layer controls")
@@ -411,7 +416,7 @@ def run(output):
                 all_calls=len(targets),external_calls=external,imports=len(parsed["imports"]),
                 maximum_function_blocks=max(b.count(b"\nblock ")
                                             for b in parsed["definitions"].values())))
-        need(all_calls == 45255 and external_calls == 32570 < 32768
+        need(all_calls == 45255 and external_calls == 31700 < 32768
              and definitions == 4033, "actual whole64 main population and strict external bound")
         current = builder.parse_source(aggregate)
         original_functions = decode(bind(C["complete_original_state_functions"]))
@@ -544,8 +549,8 @@ def run(output):
             need(reproduced == raw, "entire changed unit regenerated from complete bodies")
             changed_units.append(name)
         need(changed_units == I["changed_units"]
-             and sum(r["before"] == r["after"] for r in inverse["complete_unit_inverses"]) == 57,
-             "exact seven changed and57 unchanged scalar-parent whole units")
+             and sum(r["before"] == r["after"] for r in inverse["complete_unit_inverses"]) == 53,
+             "exact eleven changed and53 unchanged scalar-parent whole units")
         report["complete_lineage_controls"] = controls_module.run(
             L,builder,component_raw,candidate_raw,bind(C["immediate_parent_checker"]))
         report["complete_parent4005_scalar_source"] = {}
@@ -557,7 +562,7 @@ def run(output):
         records = [dict(name=e["name"],path=e["path"],raw=r,parsed=p) for e,r,p in units]
         actual_graph = Q.check_global(builder,records,adapter,packing,32768)
         need(actual_graph["source_call_prediction"] == dict(all_calls=45255,
-             external_calls=32570,strict_limit=32768,actual_ELF_rows_received=False),
+             external_calls=31700,strict_limit=32768,actual_ELF_rows_received=False),
              "complete actual main graph, ABI and unchanged strict external-call bound")
         provider_rows = [dict(name=n,unit=r["unit"],
             ABI=dict(parameters=r["ABI"][0],results=r["ABI"][1],effects=r["ABI"][2]))
@@ -581,7 +586,7 @@ def run(output):
             path="qualification/owners_probe.hepta",raw=joint,parsed=joint_parsed)]
         joint_graph = Q.check_global(builder,variant,adapter,packing,32768)
         need(joint_graph["source_call_prediction"] == dict(all_calls=45263,
-             external_calls=32577,strict_limit=32768,actual_ELF_rows_received=False),
+             external_calls=31707,strict_limit=32768,actual_ELF_rows_received=False),
              "separate complete qualification graph; no transfer of actual ELF results")
         report["complete_new_unit_inverses"] = [
             dict(name=r["name"],original=r["before"],current=r["after"],whole_inverse=True)

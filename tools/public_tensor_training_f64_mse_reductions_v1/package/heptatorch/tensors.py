@@ -27,7 +27,7 @@ import weakref
 from . import values as _values
 
 _HERE = Path(__file__).resolve().parent
-_SPEC = {"bytes":22385,"sha256":"9ee99f87390e5cb943d5c0ea91fc715daac7913a3f1ed581d1f2effc9981cbcb"}
+_SPEC = {"bytes":28724,"sha256":"bc9dc23bf0dcd076a7b9d961ecf32910e7962a4b2c63d9b64e1e141d895d4c06"}
 _ACTIVE = ContextVar("heptatorch_f32_runtime", default=None)
 _KEY = object()
 _MSE_FUNCTION_COMPONENT = {"bytes":190322,"sha256":"16e36a344b04e536e30e1634767669c7a55e803863446177b72cff875613b039"}
@@ -585,7 +585,7 @@ class Runtime:
               and self._proof["Module_application_qualified"] is False
               and self._proof["Optimizer_application_qualified"] is False
               and self._proof["Training_application_qualified"] is False
-              and self._proof["actual_ELF_relocation_rows_per_cold"] == 32570
+              and self._proof["actual_ELF_relocation_rows_per_cold"] == 31700
               and self._proof["original_strict_global_relocation_limit"] == 32768
               and self._proof["all_source_call_sites"] == 45255,
               "all saved new-image source/object/ELF/stack/Owner/reference predicates reapplied")

@@ -9,7 +9,7 @@ import traceback
 import types
 HERE = Path(__file__).resolve().parent
 _common = (HERE/"common.py").read_bytes()
-if hashlib.sha256(_common).hexdigest() != "096ab3266bd5f92875cec6ed4be43b95dc64dbd52f1e69019433cfcf7b63792c":
+if hashlib.sha256(_common).hexdigest() != "3f5c43d2c271a51059d29fd159d96da68ab0730be966a6c5efd3e0b68b560605":
     raise ValueError("complete own4005 common source")
 C = types.ModuleType("mse_consumer_common")
 C.__file__ = str(HERE/"common.py")
@@ -55,11 +55,11 @@ def run(expected,output):
               "exact checker/contract/source binding")
         check(source["packing_strategy"] == spec["packing_strategy"]
               and source["complete_counts"] == dict(core_functions=4005,native_definitions=4033,
-                  global_exports=4016,all_calls=45255,external_calls=32570,objects=64,
-                  changed_units=7,whole_unchanged_units=57)
+                  global_exports=4016,all_calls=45255,external_calls=31700,objects=64,
+                  changed_units=11,whole_unchanged_units=53)
               and source["qualification_only_counts"] == dict(core_functions=4005,
                   native_definitions=4034,global_exports=4017,all_calls=45263,
-                  external_calls=32577,objects=64),"exact separate main/probe populations")
+                  external_calls=31707,objects=64),"exact separate main/probe populations")
         check(spec["strict_external_call_limit"] == source["limits"]["strict_external_calls"] == 32768
               and spec["packing_limits"] == dict(functions=256,blocks=2560,instructions=8192)
               and spec["original_source_object_stack_limits"]["blocks_per_function"] == 256
@@ -84,7 +84,7 @@ def run(expected,output):
         check(spec["view44_component"] == source["authored_component"]
               and spec["view44_parent_source_contract"] == source["immediate_parent_contract"]
               and source["complete_inverse_layers"]["current_to4005_scalar"] == dict(
-                  replacements=12,additions=0,exact_edits=26,unchanged_body_moves=1)
+                  replacements=12,additions=0,exact_edits=26,unchanged_body_moves=7)
               and spec["scalar_broadcast_component"] == parent["authored_component"],
               "actual scalar-view44 component and complete repaired parent are separately bound")
         parsed = {"checker":parse(checker_raw,"checker"),

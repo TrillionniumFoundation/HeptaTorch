@@ -13,7 +13,7 @@ import types
 HERE=Path(__file__).resolve().parent
 NATIVE=HERE
 _raw=(NATIVE/"common.py").read_bytes()
-if hashlib.sha256(_raw).hexdigest()!="096ab3266bd5f92875cec6ed4be43b95dc64dbd52f1e69019433cfcf7b63792c":
+if hashlib.sha256(_raw).hexdigest()!="3f5c43d2c271a51059d29fd159d96da68ab0730be966a6c5efd3e0b68b560605":
     raise ValueError("complete unified4005 common source")
 C=types.ModuleType("optimizer3924_toolchain_common");C.__file__=str(NATIVE/"common.py")
 exec(compile(_raw,C.__file__,"exec",dont_inherit=True,optimize=0),C.__dict__)

@@ -9,7 +9,7 @@ import types
 
 HERE = Path(__file__).resolve().parent
 _common = (HERE / "common.py").read_bytes()
-if hashlib.sha256(_common).hexdigest() != "096ab3266bd5f92875cec6ed4be43b95dc64dbd52f1e69019433cfcf7b63792c":
+if hashlib.sha256(_common).hexdigest() != "3f5c43d2c271a51059d29fd159d96da68ab0730be966a6c5efd3e0b68b560605":
     raise ValueError("complete own4005 common source")
 C = types.ModuleType("unified4005_preparation_common")
 C.__file__ = str(HERE / "common.py")
@@ -22,7 +22,7 @@ def prepare(spec, output, inputs):
     C.need(source["source"] == spec["candidate_source"]
            and source["complete_counts"]["core_functions"] == 4005
            and source["complete_counts"]["all_calls"] == 45255
-           and source["complete_counts"]["external_calls"] == 32570
+           and source["complete_counts"]["external_calls"] == 31700
            and source["native_execution_enabled"] is False and source["native_image"] is None
            and source["packing_strategy"] == spec["packing_strategy"]
            and spec["packing_limits"] == {"functions":256,"blocks":2560,"instructions":8192},
@@ -80,7 +80,7 @@ def prepare(spec, output, inputs):
                for entry,raw,parsed in units]
     facts = Q.check_global(B, records, C, spec["packing_limits"], 32768)
     C.need(facts["source_call_prediction"]["all_calls"] == 45255
-           and facts["source_call_prediction"]["external_calls"] == 32570
+           and facts["source_call_prediction"]["external_calls"] == 31700
            and facts["total_native_defined_functions"] == 4033,
            "all64 original ABI/provider/ordered imports/DAG and unchanged cap")
     C.need(units[-1][0]["name"] == "owners", "original complete Owner is last")
@@ -92,7 +92,7 @@ def prepare(spec, output, inputs):
                                    raw=joint, parsed=parsed)]
     probe_facts = Q.check_global(B, variant, C, spec["packing_limits"], 32768)
     C.need(probe_facts["source_call_prediction"]["all_calls"] == 45263
-           and probe_facts["source_call_prediction"]["external_calls"] == 32577,
+           and probe_facts["source_call_prediction"]["external_calls"] == 31707,
            "separate qualification64 graph and strict external cap")
     C.write_bytes(output / "qualification/owners_probe.hepta", joint)
     C.write(output / "complete-source-facts.json", facts)
