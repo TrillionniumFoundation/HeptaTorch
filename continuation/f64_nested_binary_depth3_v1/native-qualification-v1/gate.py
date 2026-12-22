@@ -9,7 +9,7 @@ from pathlib import Path
 import sys
 import traceback
 
-PREFIX="continuation/f64_nested_binary_v1/native-qualification-v1/"
+PREFIX="continuation/f64_nested_binary_depth3_v1/native-qualification-v1/"
 SUPERVISOR={"path":"tests/current_runtime_process.py","blob_sha":"d4341ebeaea9423433f92b1ea19807445a843724","bytes":9586,"sha256":"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"}
 STATUSES={"build":"PASS_NESTED_BINARY_DEPTH3_TWO_COLD_AND_ORIGINAL_OWNER_PREPARATION",
           "run":"PASS_NESTED_BINARY_DEPTH3_NATIVE_FIXTURES_ONLY"}
