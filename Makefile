@@ -92,6 +92,21 @@ test-f64-l1:
 		--output "$(F64_L1_REGRESSION_OUTPUT)"
 	python3 -I -S -B tests/python_l1_f64_v1/integration/verify.py
 
+GELU_F64_RUNTIME_OUTPUT ?= build/gelu-f64-native
+ELU_CELU_GELU_HISTORY_OUTPUT ?= build/activation-history-replay
+ELU_CELU_GELU_CURRENT_OUTPUT ?= build/activation-current-replay
+.PHONY: gelu-f64-runtime test-elu-celu-gelu
+gelu-f64-runtime:
+	python3 -I -S -B tools/current_runtime/gelu_f64_joint_v1/build.py \
+		--output "$(GELU_F64_RUNTIME_OUTPUT)"
+
+test-elu-celu-gelu:
+	python3 -I -S -B tests/python_elu_celu_gelu_f32_v1/verify.py \
+		--output "$(ELU_CELU_GELU_HISTORY_OUTPUT)"
+	python3 -I -S -B tests/python_elu_celu_gelu_f32_v1/verify_current.py \
+		--frozen "$(ELU_CELU_GELU_HISTORY_OUTPUT)/restored/frozen" \
+		--output "$(ELU_CELU_GELU_CURRENT_OUTPUT)"
+
 .PHONY: rankn-runtime rankn-source rankn-profiles test-rankn-source
 rankn-profiles:
 	python3 -I -S -B tools/current_runtime/rankn_current/build.py --list-profiles

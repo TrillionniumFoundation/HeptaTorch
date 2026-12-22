@@ -4,6 +4,14 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
+### Joint GELU/F64 runtime and current activation interfaces
+
+The [current ELU/CELU/GELU implementation](tests/python_elu_celu_gelu_f32_v1/README.md) connects all three functional and Module interfaces to the current checkpoint and F64 L1 client. The original 2,944-case matrix passes on one combined HIA image, comparing 1,403,244 semantic fields and retaining 270,972 complete native frames. The same current client and image also pass 41 checkpoint controls, 14 native state cases, 16 Module regressions and 25 SGD regressions across 56 clean native sessions and 1,648 frames.
+
+The [joint public build](tools/current_runtime/gelu_f64_joint_v1/README.md) combines the exact qualified GELU and F64 function bodies, then moves two complete functions to satisfy the original module capacities and dependency order. It cold-compiles all 31 units and reproduces the whole 3,858-function image `ca20155014c0d2001d93ee39c044925262618a7049c27691c1251ad6029acea7`. The actual ELF census counts 32,490 external relocations, leaving 278 under the unchanged limit. The same image separately passes all 482 F64 L1 cases, seven L1 boundary controls, 173 MSE cases and 64 frozen DAG cases under their original comparison policies.
+
+The complete activation reference, failed historical executions and final executions are now public. The new history entry restores 70,767 original files and exactly replays 8,832 historical sessions and 812,916 frames. The separate current-client entry restores 24,016 files and rechecks 3,000 recorded native sessions and 272,620 frames, including its checkpoint/NN/SGD integration. Run `make gelu-f64-runtime` to rebuild the explicit image and `make test-elu-celu-gelu` to verify these records with fresh output paths. The full PyTorch compatibility contracts remain the original target.
+
 ### F64 L1 and exact scalar-broadcast gradients
 
 The [F64 L1 implementation](tests/python_l1_f64_v1/README.md) extends `functional.l1_loss` and `nn.L1Loss` to native F64 weighted and unweighted `none`, `mean` and `sum` reductions. The fixed populations pass **266/266 original cases, 96/96 rounding cases, 96/96 scalar-shape cases and 24/24 layout cases**, plus **7/7 separate boundary controls**. The 482 numerical cases include twelve F32 regressions. The final L1 execution comprises 490 clean native sessions and 56,360 complete protocol frames. Finite values, infinities and signed zeros retain their exact word comparisons; the original NaN-class policy and all failed histories remain available.
@@ -20,7 +28,7 @@ The [recorded call-partition entry](tools/current_runtime/joint_call_partition_r
 
 The [GELU source capsule](tools/current_runtime/gelu_onednn_f32_source_v3/README.md) then produces the exact qualified HIA source: four replaced functions, six additions and 3,843 complete existing bodies preserved. It corrects the oneDNN/ATen execution-path boundary that caused eight failures among the fixed 2,944 F32 ELU/CELU/GELU cases. The resulting native image passes all 2,944 cases, 1,403,244 fields and 270,972 complete protocol frames. A fresh 31-unit build and actual ELF relocation inspection bind that image to the source under the original fourteen limits.
 
-ROOT replayed the complete public source chain and matched every resulting source file against the qualified candidate. The [verification record](tools/current_runtime/gelu_onednn_f32_source_v3.git-replay.json) links the original native evidence, source and whole-parent inverse checks, transport readback and retained first-entry failure. This increment publishes the source and its evidence; the complete frozen 2,944-case scientific archive and public native qualification entry remain outstanding. The current client, default image and all seventeen full-contract gate statuses are preserved.
+ROOT replayed the complete public source chain and matched every resulting source file against the qualified candidate. The [verification record](tools/current_runtime/gelu_onednn_f32_source_v3.git-replay.json) links the original native evidence, source and whole-parent inverse checks, transport readback and retained first-entry failure. The subsequent [current-client activation entry](tests/python_elu_celu_gelu_f32_v1/README.md) supplies the complete frozen 2,944-case scientific archive, public native qualification command and current frontend integration. The [joint cold-build entry](tools/current_runtime/gelu_f64_joint_v1/README.md) also composes this source with the qualified F64 correction. The existing default image and all seventeen full-contract gate statuses retain their status.
 
 ### Checkpoint hooks and extra state
 
