@@ -213,7 +213,26 @@ def main():
         actual = B.parse_source(aggregate)
         structural = module(S["structure"], "nested_original_structure")
         slots = module(S["SSA"], "nested_original_SSA")
-        typed = module(S["typed_calls"], "nested_original_typed_calls")
+        _typed_original_pin = {"blob_sha":"1aadf4662bac0d471b30016dd3a4c9d563ca1d33","bytes":3731,"path":"tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/typed_calls.py","sha256":"08db49ef1a52c08c156a71f1337aede05752ca8411d734cd082bb5380c4c1362"}
+        _typed_successor_pin = {"path":"continuation/f64_nested_ssa_alpha_v1/source-fix-v1/typed/typed_calls_4009.py","blob_sha":"09e85268a0f3c34cf26f6c69f2afa9d2571d0cec","bytes":3731,"sha256":"959fec7434fa365cae014433e085b4929c98c118a3ca303a1750e52e7cb2427b"}
+        C.need(S["typed_calls"] == _typed_original_pin
+               and I["dependencies"]["candidate_typed_calls"] == _typed_successor_pin,
+               "exact original and explicit candidate typed-call module identities")
+        _typed_original_raw = bind(_typed_original_pin)
+        _typed_successor_raw = bind(_typed_successor_pin)
+        _typed_population_before = "    need(len(done) == 4033, \"all4005+18+10 complete scoped functions\")\n".encode("ascii")
+        _typed_population_after = "    need(len(done) == 4037, \"all4009+18+10 complete scoped functions\")\n".encode("ascii")
+        C.need(_typed_original_raw.count(_typed_population_before) == 1
+               and _typed_successor_raw.count(_typed_population_after) == 1
+               and _typed_population_after not in _typed_original_raw
+               and _typed_population_before not in _typed_successor_raw,
+               "one exact complete typed-call population literal")
+        C.need(_typed_original_raw.replace(_typed_population_before, _typed_population_after, 1)
+                   == _typed_successor_raw
+               and _typed_successor_raw.replace(_typed_population_after, _typed_population_before, 1)
+                   == _typed_original_raw,
+               "whole typed-call checker forward and inverse preserve all original ABI and DAG predicates")
+        typed = module(_typed_successor_pin, "nested_fixed_population_typed_calls")
         modules = dict(aggregate=actual)
         for record in records:
             if record["name"] in B.SUPPORT:
