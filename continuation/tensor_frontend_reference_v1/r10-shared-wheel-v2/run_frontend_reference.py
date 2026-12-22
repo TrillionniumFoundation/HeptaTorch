@@ -224,7 +224,7 @@ def validate_suite_return(name,value):
             "whole successful metadata source/reference return")
         need(value["actual_Torch_import"] is True
             and value["actual_Torch_version"]=="2.15.0+cpu"
-            and value["actual_Torch_source_commit"]=="d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+            and value["actual_Torch_wheel_source_commit"]=="d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
             "metadata actual fixed wheel identity, distinct from source tag")
         need(all(value[k] is False for k in ("Runtime_constructor_executed",
             "original_native_Owner_executed","candidate_HIA_execution","numerical_kernel_comparison",
@@ -430,6 +430,7 @@ def collect(args):
             row=dict(suite=name,argv=argv,status="ENTERED",complete_original_supervisor=None)
             report["complete_suites"].append(row)
             try:
+                base.process_intent(env,process_dir,argv,600)
                 receipt=supervisor.execute(argv,process_dir,600,cwd=root)
                 row["complete_original_supervisor"]=receipt
                 saved=base.decode(base.whole(process_dir/"runner.json")[0])
