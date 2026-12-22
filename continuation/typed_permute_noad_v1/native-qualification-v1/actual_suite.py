@@ -302,7 +302,7 @@ def run_case(api, case, report, row):
         for number, (axes, expected) in enumerate(zip(
                 case["permutations"], case["expected_stages"], strict=True)):
             parent = root if case["kind"] == "mutation" else target
-            value = parent.permute(*axes)
+            value = parent.permute(*axes) if axes else parent.permute(axes)
             held.append(value)
             tensors.append(value)
             target = value
