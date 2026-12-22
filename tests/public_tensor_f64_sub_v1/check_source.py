@@ -132,6 +132,68 @@ def module_controls(env,report):
            "all eighteen targeted source identity and requested-path controls")
     report["module_controls"]=len(rows)
 
+def function_successor_controls(env,report):
+    """Exercise the complete current/original inverse; no tensor or backend executes."""
+    rows=report["complete_function_successor_controls"]
+    d=env["diagnostic"];inputs=env["inputs"]
+    component=C.decode(inputs.read(C.relative(C.ROOT,d["component"]["path"]),d["component"]))
+    successor=C.decode(inputs.read(C.relative(C.ROOT,d["function_successor"]["path"]),d["function_successor"]))
+    before=C.encode(dict(component=component,successor=successor,diagnostic=d))
+    actual=C.sub12_function_bridge(component,successor)
+    C.function_successor_declaration(d)
+    C.need(len(actual)==4 and [row["name"] for row in actual]==list(C.SUB_FUNCTION_NAMES)
+           and sum(len(row["literal_edits"]) for row in successor["complete_replacements"])==7,
+           "four complete actual functions retain seven exact inverse edits")
+    rows.append(dict(name="complete-current-to-original-seven-edit-inverse",passed=True,
+        classification="NON_NATIVE_REAL_SOURCE_FUNCTION",
+        complete_identities=[dict(name=row["name"],current=row["current_identity"],
+            original=row["original_identity"]) for row in actual]))
+    def refused(label,callback):
+        try:
+            callback()
+        except (ValueError,AssertionError) as error:
+            rows.append(dict(name=label,passed=True,classification="NON_NATIVE_REAL_SOURCE_REFUSAL",
+                             complete_exception=C.error(error)))
+        else:
+            raise ValueError("required complete function successor refusal did not occur: "+label)
+    bad=copy.deepcopy(successor);bad["complete_replacements"].pop()
+    refused("reject-missing-successor-function",lambda:C.sub12_function_bridge(component,bad))
+    bad=copy.deepcopy(successor);bad["added_functions"]=[dict(name="not_permitted")]
+    refused("reject-added-successor-function",lambda:C.sub12_function_bridge(component,bad))
+    bad=copy.deepcopy(successor);bad["complete_replacements"][0]["complete_before"]+="\n"
+    refused("reject-nonoriginal-beforeimage",lambda:C.sub12_function_bridge(component,bad))
+    bad=copy.deepcopy(successor);bad["complete_replacements"][0]["complete_after"]+="\n"
+    refused("reject-changed-current-body",lambda:C.sub12_function_bridge(component,bad))
+    bad=copy.deepcopy(successor);bad["complete_replacements"][0]["complete_inverse"]+="\n"
+    refused("reject-incomplete-original-inverse",lambda:C.sub12_function_bridge(component,bad))
+    bad=copy.deepcopy(successor);bad["complete_replacements"][0]["literal_edits"].pop()
+    refused("reject-missing-original-edit",lambda:C.sub12_function_bridge(component,bad))
+    bad=copy.deepcopy(successor);bad["complete_replacements"][0]["literal_edits"][0]["before"]="\n"
+    refused("reject-nonunique-forward-edit",lambda:C.sub12_function_bridge(component,bad))
+    bad=copy.deepcopy(successor);row=bad["complete_replacements"][0]
+    row["literal_edits"][0]["after"]="\n"
+    changed=row["complete_before"]
+    for edit in row["literal_edits"]:
+        changed=changed.replace(edit["before"],edit["after"],1)
+    row["complete_after"]=changed;row["after_identity"]=C.function_source_identity(changed)
+    refused("reject-nonunique-inverse-edit",lambda:C.sub12_function_bridge(component,bad))
+    bad=copy.deepcopy(successor);bad["complete_replacements"][0]["literal_edits"][0]["after"]+="\n"
+    refused("reject-different-complete-edit",lambda:C.sub12_function_bridge(component,bad))
+    bad=copy.deepcopy(successor);bad["unchanged_saved_check"]["complete_body"]+="\n"
+    refused("reject-modified-original-saved-check",lambda:C.sub12_function_bridge(component,bad))
+    bad=copy.deepcopy(d);bad["component"]["sha256"]="0"*64
+    refused("reject-different-original-component",lambda:C.function_successor_declaration(bad))
+    bad=copy.deepcopy(d);bad["function_successor"]["sha256"]="0"*64
+    refused("reject-different-successor-component",lambda:C.function_successor_declaration(bad))
+    bad=copy.deepcopy(d);bad["function_bridge"]["literal_edits"]=6
+    refused("reject-incomplete-successor-proof",lambda:C.function_successor_declaration(bad))
+    C.need(C.encode(dict(component=component,successor=successor,diagnostic=d))==before,
+           "all original component and diagnostic values remain unmodified")
+    C.need(len(rows)==14 and all(row["passed"] for row in rows),
+           "fourteen separately counted complete-function successor controls")
+    report["function_successor_controls"]=len(rows)
+
+
 def check(diagnostic_sha,output):
     C.environment(torch=False)
     out=Path(output).absolute()
@@ -140,6 +202,7 @@ def check(diagnostic_sha,output):
     report=dict(schema="heptatorch.f64-sub.actual-source-check.v1",status="FAIL",
         actual_native_executed=False,actual_Torch_executed=False,
         complete_loader_contexts=[],complete_controls=[],complete_module_controls=[],complete_compilation=[],
+        complete_function_successor_controls=[],
         source_only_not_reference_environment_admission=True)
     env=None;primary=None
     try:
@@ -152,6 +215,7 @@ def check(diagnostic_sha,output):
                 report["complete_compilation"].append(dict(path=path,identity=C.identity(raw)))
         C.need(len(report["complete_compilation"])==6,"all six actual diagnostic Python sources compile")
         module_controls(env,report)
+        function_successor_controls(env,report)
         pin=d["module_roles"]["worker"]
         worker=C.module(env,C.ROOT/pin["path"],"sub12_actual_worker_source")
         contexts=[]

@@ -8,9 +8,9 @@ const FIXED={
     },
     {
       "path": "tests/public_tensor_f64_sub_v1/common.py",
-      "blob_sha": "e8827478b22942e1e1998e7d20cbd2b96585bcdd",
-      "bytes": 11155,
-      "sha256": "6eef8967213fa8d68d2d83ab18ae4a6fe82e2fbfd424c6c896ee11930851cca3"
+      "blob_sha": "8b7a7273da36c9e62e5df5fae367e42a1ae0ac6d",
+      "bytes": 16963,
+      "sha256": "da34a62c4151b181220cf0b240881bd7870a95934cf8cfbdda97cc984fc1b53f"
     },
     {
       "path": "tests/public_tensor_f64_sub_v1/worker.py",
@@ -32,9 +32,9 @@ const FIXED={
     },
     {
       "path": "tests/public_tensor_f64_sub_v1/check_source.py",
-      "blob_sha": "bf32b241bfe8ad3500e16e1c76a0de25bb0451c4",
-      "bytes": 11720,
-      "sha256": "4e046307d07f9d825b4a647a842c7a5f962f6fd43b343b7e318c4dbf8f7bbbb7"
+      "blob_sha": "2f5cfad15ed23fe247bac6bdc0ae1dd25cb43743",
+      "bytes": 16306,
+      "sha256": "1ee5f40de121de3a0b20c4adfb27c5e9f609006c2f7a1677ce7d03bf8ea3e242"
     }
   ],
   "component": {
@@ -98,8 +98,75 @@ const FIXED={
       "bytes": 16932,
       "sha256": "71cd0077334c658943e7d9941f7df2a2aed9a660d2eaff89841fd9d28781f7cb"
     }
+  },
+  "function_successor": {
+    "path": "tools/current_runtime/main3908_f64_sub_one_sided_v1/component.json",
+    "blob_sha": "fb303923f73a38ce1d8b566a8cbd8b3c2711afa0",
+    "bytes": 237355,
+    "sha256": "6f7b28ec1f982cc3a21ba62e2c6b7736d5255a6f0ec793f5ac6689817d65ab0b"
   }
 };
+function validateF64Sub12FunctionSuccessor(component,successor,H,need){
+  function same(a,b){
+    function canonical(v){if(Array.isArray(v))return v.map(canonical);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]));return v;}
+    return JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+  }
+  const names=["binary","f64binaryad_node_valid","f64binaryad_saved_check","f64binaryad_backward"];
+  const successorNames=["binary","f64binaryad_node_valid","f64binaryad_backward"];
+  need(component&&component.schema==="heptatorch.f64-sub.complete-component.v1"
+       &&Number.isInteger(component.added_functions)&&component.added_functions===0,
+       "complete original zero-addition subtraction component");
+  need(Array.isArray(component.complete_replacements)
+       &&same(component.complete_replacements.map(x=>x.name),names),"four complete original function obligations");
+  need(successor&&successor.schema==="heptatorch.f64-sub-one-sided.complete-function-component.v1"
+       &&Array.isArray(successor.added_functions)&&successor.added_functions.length===0
+       &&same(successor.changed_functions,successorNames),"only the three fixed independent successors");
+  need(Array.isArray(successor.complete_replacements)
+       &&same(successor.complete_replacements.map(x=>x.name),successorNames),"complete unique successor order");
+  const old=Object.fromEntries(component.complete_replacements.map(x=>[x.name,x]));
+  const newer=Object.fromEntries(successor.complete_replacements.map(x=>[x.name,x]));
+  const current=[];let totalEdits=0;
+  function body(text,name,pin){
+    need(typeof text==="string"&&/^[\x00-\x7f]*$/.test(text)&&text.startsWith("fn "+name+"(")
+         &&text.endsWith("\nend\n")&&same(H.identity(text),pin),"complete function and identity "+name);
+  }
+  for(const name of names){
+    const original=old[name],before=original.complete_after;
+    body(before,name,original.after_identity);
+    let after,afterIdentity;
+    if(!(name in newer)){
+      const saved=successor.unchanged_saved_check;
+      need(name==="f64binaryad_saved_check"&&saved.complete_body===before
+           &&same(saved.identity,original.after_identity),"fourth Saved checker entirely unchanged");
+      after=before;afterIdentity=original.after_identity;
+    }else{
+      const row=newer[name];
+      need(row.complete_before===before&&row.complete_inverse===before
+           &&same(row.before_identity,original.after_identity),"whole successor before and inverse equal original "+name);
+      after=row.complete_after;afterIdentity=row.after_identity;body(after,name,afterIdentity);
+      need(Array.isArray(row.literal_edits)&&row.literal_edits.length===({binary:2,f64binaryad_node_valid:2,f64binaryad_backward:3})[name],
+           "exact per-function edit population "+name);
+      let forward=before;
+      for(const edit of row.literal_edits){
+        const left=edit.before,right=edit.after;
+        need(typeof left==="string"&&typeof right==="string"&&left.length>0&&right.length>0
+             &&forward.split(left).length-1===1,"unique complete forward edit "+name);
+        forward=forward.replace(left,()=>right);
+      }
+      need(forward===after,"all complete ordered edits produce current body "+name);
+      let inverse=after;
+      for(const edit of [...row.literal_edits].reverse()){
+        need(inverse.split(edit.after).length-1===1,"unique complete inverse edit "+name);
+        inverse=inverse.replace(edit.after,()=>edit.before);
+      }
+      need(inverse===row.complete_inverse&&inverse===before,"all inverse edits restore original body "+name);
+      totalEdits+=row.literal_edits.length;
+    }
+    current.push({name,complete_current:after,current_identity:afterIdentity,original_identity:original.after_identity});
+  }
+  need(totalEdits===7,"exactly seven complete successor edits");
+  return current;
+}
 function buildF64Sub12Diagnostic(input,bodies,H){
   const checks=[],reads=[];
   function need(ok,name){if(!ok)throw Error("sub12 diagnostic declaration: "+name);checks.push(name);}
@@ -121,6 +188,8 @@ function buildF64Sub12Diagnostic(input,bodies,H){
   need(Array.isArray(input.units)&&input.units.length>=2&&input.units.length<=4,"only actual complete provider units, not a source aggregate");
   for(const pin of FIXED.production)read(pin);
   const component=JSON.parse(read(FIXED.component)),plan=JSON.parse(read(FIXED.population_plan));
+  const successor=JSON.parse(read(FIXED.function_successor));
+  const current_functions=validateF64Sub12FunctionSuccessor(component,successor,H,need);
   const P=JSON.parse(read(input.roles.public)),S=JSON.parse(read(input.roles.source));
   const N=JSON.parse(read(input.roles.native)),T=JSON.parse(read(input.roles.typed)),B=JSON.parse(read(input.roles.binding));
   need(component.added_functions===0&&component.complete_replacements.length===4&&plan.population===12&&plan.native_comparisons_planned===24,"unchanged frozen sub component and twelve-case plan");
@@ -144,20 +213,20 @@ function buildF64Sub12Diagnostic(input,bodies,H){
     const raw=read(pin);need(/^[\x00-\x7f]*$/.test(raw),"ASCII HIA byte offsets "+pin.name);
     return {pin,raw};
   });
-  const required=component.complete_replacements.map(row=>{
+  const required=current_functions.map(row=>{
     const matches=[];
     for(const u of units){
-      const at=u.raw.indexOf(row.complete_after);
-      if(at>=0){need(u.raw.indexOf(row.complete_after,at+1)<0,"unique complete afterimage "+row.name);matches.push({unit:u.pin,start:at,end:at+row.complete_after.length});}
+      const at=u.raw.indexOf(row.complete_current);
+      if(at>=0){need(u.raw.indexOf(row.complete_current,at+1)<0,"unique complete afterimage "+row.name);matches.push({unit:u.pin,start:at,end:at+row.complete_current.length});}
     }
     need(matches.length===1,"actual provider contains exactly one whole subtraction function "+row.name);
-    return {name:row.name,...matches[0],function:H.identity(row.complete_after)};
+    return {name:row.name,...matches[0],function:H.identity(row.complete_current),original_function:row.original_identity};
   });
   need(new Set(required.map(x=>x.name)).size===4&&new Set(units.map(x=>x.pin.path)).size===units.length&&units.every(u=>required.some(x=>x.unit.path===u.pin.path)),"no repeated or unused provider");
   const production=Object.fromEntries(FIXED.production.map(p=>[p.path,p]));
   const basis={};
   function add(p){need(!basis[p.path]||same(basis[p.path],p),"one exact source identity "+p.path);basis[p.path]=p;}
-  for(const p of [input.roles.public,input.roles.source,input.roles.typed,input.roles.binding,P.native_template,FIXED.component,FIXED.population_plan,...input.units])add(p);
+  for(const p of [input.roles.public,input.roles.source,input.roles.typed,input.roles.binding,P.native_template,FIXED.component,FIXED.function_successor,FIXED.population_plan,...input.units])add(p);
   need(!(input.roles.native.path in basis)&&!(input.roles.native.path in production)&&!(input.roles.native.path in T.basis_files)&&!(input.roles.native.path in T.production_files),"canonical mutable current native contract excluded from every immutable source set");
   const byname=Object.fromEntries(FIXED.production.map(p=>[p.path.split("/").pop(),p]));
   const D={
@@ -168,7 +237,9 @@ function buildF64Sub12Diagnostic(input,bodies,H){
     public_installation_contract:input.roles.public,source_contract:input.roles.source,
     native_contract:input.roles.native,native_template:P.native_template,candidate_source:S.source,
     typed_gate_contract:input.roles.typed,image_binding:input.roles.binding,
-    component:FIXED.component,population_plan:FIXED.population_plan,required_functions:required,
+    component:FIXED.component,function_successor:FIXED.function_successor,
+    function_bridge:{"schema":"heptatorch.f64-sub.original-function-bridge.v1","original_functions":4,"successor_functions":3,"literal_edits":7,"unchanged_saved_check":true},
+    population_plan:FIXED.population_plan,required_functions:required,
     production_files:production,basis_files:basis,
     module_roles:{sub:byname["cases.py"],readback:byname["readback.py"],worker:byname["worker.py"],
                   run:byname["run.py"],check_source:byname["check_source.py"],common:byname["common.py"]},

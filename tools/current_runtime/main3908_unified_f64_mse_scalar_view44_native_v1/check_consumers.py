@@ -84,7 +84,7 @@ def run(expected,output):
         check(spec["view44_component"] == source["authored_component"]
               and spec["view44_parent_source_contract"] == source["immediate_parent_contract"]
               and source["complete_inverse_layers"]["current_to4005_scalar"] == dict(
-                  replacements=8,additions=0,exact_edits=12,unchanged_body_moves=1)
+                  replacements=12,additions=0,exact_edits=26,unchanged_body_moves=1)
               and spec["scalar_broadcast_component"] == parent["authored_component"],
               "actual scalar-view44 component and complete repaired parent are separately bound")
         parsed = {"checker":parse(checker_raw,"checker"),

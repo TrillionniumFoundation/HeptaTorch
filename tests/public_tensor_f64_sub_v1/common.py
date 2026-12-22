@@ -62,6 +62,88 @@ def declaration(d):
     need(d["native_contract"]["path"]!=d["native_template"]["path"]
          and all(d["native_contract"]["path"] not in d[group] for group in ("production_files","basis_files")),
          "mutable current native contract is never an immutable SOURCE input")
+    function_successor_declaration(d)
+
+ORIGINAL_SUB_COMPONENT={"path":"tools/current_runtime/main3908_f64_sub_ad_v1/component.json","blob_sha":"cd1cb0e33b6ac898bd43c072846ae65db486b068","bytes":186106,"sha256":"ec1117f567c5b7f28b7864bbdfdf16befcfd173257741bca951d908c7e8fe633"}
+ONE_SIDED_SUB_SUCCESSOR={"path":"tools/current_runtime/main3908_f64_sub_one_sided_v1/component.json","blob_sha":"fb303923f73a38ce1d8b566a8cbd8b3c2711afa0","bytes":237355,"sha256":"6f7b28ec1f982cc3a21ba62e2c6b7736d5255a6f0ec793f5ac6689817d65ab0b"}
+SUB_FUNCTION_NAMES=("binary","f64binaryad_node_valid","f64binaryad_saved_check","f64binaryad_backward")
+SUB_SUCCESSOR_NAMES=("binary","f64binaryad_node_valid","f64binaryad_backward")
+
+def function_successor_declaration(d):
+    need(d.get("component")==ORIGINAL_SUB_COMPONENT
+         and d.get("function_successor")==ONE_SIDED_SUB_SUCCESSOR,
+         "the original four functions and exact independent successor are separately fixed")
+    need(d.get("function_bridge")==dict(schema="heptatorch.f64-sub.original-function-bridge.v1",
+        original_functions=4,successor_functions=3,literal_edits=7,unchanged_saved_check=True),
+         "complete four-function obligations with exactly three successors and seven edits")
+
+def function_source_identity(text):
+    need(type(text) is str and text.isascii(),"complete ASCII HIA function text")
+    raw=text.encode("ascii")
+    return dict(blob_sha=hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest(),
+                **identity(raw))
+
+def sub12_function_bridge(component,successor):
+    need(type(component) is dict
+         and component.get("schema")=="heptatorch.f64-sub.complete-component.v1"
+         and type(component.get("added_functions")) is int and component["added_functions"]==0,
+         "complete original zero-addition subtraction component")
+    old_rows=component.get("complete_replacements")
+    need(type(old_rows) is list and [row.get("name") for row in old_rows]==list(SUB_FUNCTION_NAMES),
+         "all four original subtraction functions in their fixed order")
+    need(type(successor) is dict
+         and successor.get("schema")=="heptatorch.f64-sub-one-sided.complete-function-component.v1"
+         and successor.get("added_functions")==[]
+         and successor.get("changed_functions")==list(SUB_SUCCESSOR_NAMES),
+         "only the three independently fixed one-sided successors and no added function")
+    new_rows=successor.get("complete_replacements")
+    need(type(new_rows) is list and [row.get("name") for row in new_rows]==list(SUB_SUCCESSOR_NAMES),
+         "complete unique successor function order")
+    old={row["name"]:row for row in old_rows}
+    newer={row["name"]:row for row in new_rows}
+    current=[];total_edits=0
+    for name in SUB_FUNCTION_NAMES:
+        original=old[name];before=original["complete_after"]
+        need(before.startswith("fn "+name+"(") and before.endswith("\nend\n")
+             and function_source_identity(before)==original["after_identity"],
+             "entire original subtraction obligation "+name)
+        if name not in newer:
+            saved=successor["unchanged_saved_check"]
+            need(name=="f64binaryad_saved_check"
+                 and saved["complete_body"]==before and saved["identity"]==original["after_identity"],
+                 "the fourth Saved checker remains completely unchanged")
+            after=before;after_identity=original["after_identity"]
+        else:
+            row=newer[name]
+            need(row["complete_before"]==row["complete_inverse"]==before
+                 and row["before_identity"]==original["after_identity"],
+                 "whole successor beforeimage and inverse equal the original obligation "+name)
+            after=row["complete_after"];after_identity=row["after_identity"]
+            need(after.startswith("fn "+name+"(") and after.endswith("\nend\n")
+                 and function_source_identity(after)==after_identity,
+                 "whole current successor function and exact identity "+name)
+            edits=row["literal_edits"]
+            need(type(edits) is list and len(edits)=={"binary":2,"f64binaryad_node_valid":2,
+                 "f64binaryad_backward":3}[name],"exact per-function successor edit population "+name)
+            forward=before
+            for edit in edits:
+                left,right=edit["before"],edit["after"]
+                need(type(left) is str and type(right) is str and left and right
+                     and forward.count(left)==1,"unique complete forward edit "+name)
+                forward=forward.replace(left,right,1)
+            need(forward==after,"all complete ordered edits produce the actual current body "+name)
+            inverse=after
+            for edit in reversed(edits):
+                need(inverse.count(edit["after"])==1,"unique complete inverse edit "+name)
+                inverse=inverse.replace(edit["after"],edit["before"],1)
+            need(inverse==row["complete_inverse"]==before,
+                 "all ordered inverse edits restore the entire original body "+name)
+            total_edits+=len(edits)
+        current.append(dict(name=name,complete_current=after,current_identity=after_identity,
+                            original_identity=original["after_identity"]))
+    need(total_edits==7,"exactly seven complete successor edits across three original functions")
+    return current
+
 
 def sources(diagnostic_sha,reference=False):
     environment(torch=reference)
@@ -105,6 +187,8 @@ def sources(diagnostic_sha,reference=False):
          and public["native_contract"]==d["native_contract"],
          "mutable active contract is excluded from immutable SOURCE reads")
     component=decode(inputs.read(relative(ROOT,d["component"]["path"]),d["component"]))
+    successor=decode(inputs.read(relative(ROOT,d["function_successor"]["path"]),d["function_successor"]))
+    bridge=sub12_function_bridge(component,successor)
     changed=component["complete_replacements"]
     need(len(changed)==4 and len(d["required_functions"])==4
          and {x["name"] for x in changed}=={x["name"] for x in d["required_functions"]}
@@ -115,8 +199,12 @@ def sources(diagnostic_sha,reference=False):
         piece=body[row["start"]:row["end"]]
         need(identity(piece)=={k:row["function"][k] for k in ("bytes","sha256")},
              "entire actual function range and bytes")
-        wanted=next(x for x in changed if x["name"]==row["name"])
-        need(piece.decode("utf-8","strict")==wanted["complete_after"],"complete actual subtraction afterimage")
+        wanted=next(x for x in bridge if x["name"]==row["name"])
+        current=piece.decode("utf-8","strict")
+        need(current==wanted["complete_current"]
+             and function_source_identity(current)==row["function"]==wanted["current_identity"]
+             and row["original_function"]==wanted["original_identity"],
+             "complete actual subtraction body and its whole original function obligation")
     need(inputs.read(ROOT/BASE_PATH,BASE_PIN)==(ROOT/BASE_PATH).read_bytes()
          and inputs.read(ROOT/PROCESS_PATH,PROCESS_PIN)==(ROOT/PROCESS_PATH).read_bytes(),
          "both complete unchanged custody programs participate")

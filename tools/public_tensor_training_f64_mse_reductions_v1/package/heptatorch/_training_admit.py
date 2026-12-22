@@ -15,7 +15,7 @@ import stat
 import types
 
 _COMMON = {"bytes":5158,"sha256":"096ab3266bd5f92875cec6ed4be43b95dc64dbd52f1e69019433cfcf7b63792c"}
-_SOURCE = {"bytes":13296738,"sha256":"886e1b4b88c206ad83e5f44aa98ece60c64c7acc60bbaa1924ad8de38f0478c1"}
+_SOURCE = {"bytes":13317010,"sha256":"043936f96e8d901c14ff51b41d58b2e48cb4324e645de6340304836133e7d8bb"}
 _FIELDS = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns", "st_nlink")
 
 
@@ -71,9 +71,9 @@ def admit(gate_root, repository, expected_contract, expected_source, *, template
            and spec["native_execution_enabled"] is True
            and spec["strict_external_call_limit"] == 32768
            and spec["source_population"]["candidate_core_functions"] == 4005
-           and spec["source_population"]["external_calls"] == 32531
-           and spec["source_population"]["qualification_only_external_calls"] == 32538
-           and spec["source_population"]["all_calls"] == 45211
+           and spec["source_population"]["external_calls"] == 32570
+           and spec["source_population"]["qualification_only_external_calls"] == 32577
+           and spec["source_population"]["all_calls"] == 45255
            and spec["source_population"]["native_defined_functions"] == 4033
            and spec["source_population"]["global_exports"] == 4016
            and spec["source_population"]["objects"] == 64
@@ -176,7 +176,7 @@ def admit(gate_root, repository, expected_contract, expected_source, *, template
     relocations = sum(row["ELF"]["actual_relocation_count"]
                       for row in audits[0]["complete_objects"][:-1]) + joint_elf["actual_relocation_count"]
     probe_image = inputs.bind(build / "entry-probe", built["private_probe"]["image"])
-    C.need(relocations == 32538 < 32768 and joint_budget["maximum_path_bytes"] <= 8384512
+    C.need(relocations == 32577 < 32768 and joint_budget["maximum_path_bytes"] <= 8384512
            and joint_budget["required_stack_bytes"] <= 8388608
            and joint_budget["reserved_helper_and_startup_bytes"] == 4096
            and probe_image[:6] == b"\x7fELF\x02\x01" and len(probe_image) <= 16777216
@@ -256,8 +256,8 @@ def admit(gate_root, repository, expected_contract, expected_source, *, template
         status="PASS_COMPLETE_NEW_LOWLEVEL_IMAGE_ONLY", source=_SOURCE, native=native,
         actual_source_qualification=q, complete_build=built, complete_cold_audits=audits,
         complete_probe_audit=joint_audit,
-        actual_ELF_relocation_rows_per_cold=32531, original_strict_global_relocation_limit=32768,
-        all_source_call_sites=45211, actual_cold_processes=130,
+        actual_ELF_relocation_rows_per_cold=32570, original_strict_global_relocation_limit=32768,
+        all_source_call_sites=45255, actual_cold_processes=130,
         separate_probe_preparation_processes=2, actual_application_cases=110,
         actual_owned_entry_processes=17, complete_shared_reference_comparisons=comparisons,
         complete_gate_report=C.identity(report_raw), complete_custody=custody,
