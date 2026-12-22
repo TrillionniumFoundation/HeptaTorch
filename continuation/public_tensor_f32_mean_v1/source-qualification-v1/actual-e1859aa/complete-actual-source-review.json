@@ -1,0 +1,988 @@
+{
+  "schema": "heptatorch.public-f32-mean.complete-actual-SOURCE-review-and-replay.v1",
+  "complete_reconstruction_program": "function reviewMeanSourceTerminal(I, terminalRaw, declarationRaw, H) {\n const checks=[],files=[],events=[],same=(a,b)=>[\"blob_sha\",\"bytes\",\"sha256\"].every(k=>a[k]===b[k]);\n const need=(v,label)=>{checks.push({label,pass:!!v});if(!v)throw Error(label);};\n const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x===\"object\"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;\n const equal=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));\n const b64=s=>{need(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(s),\"canonical base64 alphabet and padding\");const alphabet=\"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\",a=[];for(let i=0;i<s.length;i+=4){const n=(alphabet.indexOf(s[i])<<18)|(alphabet.indexOf(s[i+1])<<12)|((s[i+2]===\"=\"?0:alphabet.indexOf(s[i+2]))<<6)|(s[i+3]===\"=\"?0:alphabet.indexOf(s[i+3]));a.push(n>>>16&255);if(s[i+2]!==\"=\")a.push(n>>>8&255);if(s[i+3]!==\"=\")a.push(n&255);}need(a.every(n=>n<128),\"this complete actual payload is byte-exact ASCII\");return String.fromCharCode(...a);};\n need(same(H.identity(terminalRaw),I.terminal),\"complete original terminal identity\");\n need(same(H.identity(declarationRaw),I.declaration),\"complete frozen input declaration identity\");\n need(terminalRaw.includes(\"git checkout --progress --force \"+I.head),\"actual checkout exact head in original terminal\");\n const marker=\"HEPTATORCH_F32_SUM_MEAN_SOURCE_V1 \";\n for(const[i,line]of terminalRaw.split(\"\\n\").entries()){const text=line.replace(/^\\uFEFF?\\d{4}-\\d\\d-\\d\\dT[\\d:.]+Z /,\"\");if(text.startsWith(marker))events.push({line:i+1,value:JSON.parse(text.slice(marker.length))});}\n let current=null;\n for(const e of events){const v=e.value;if(v.kind===\"begin\"){need(!current&&!files.some(f=>f.name===v.path),\"one exact file begin \"+v.path);current={name:v.path,begin:v,line_begin:e.line,raw:\"\",parts:[]};}\n else if(v.kind===\"part\"){need(current&&current.name===v.path&&v.ordinal===current.parts.length&&v.offset_bytes===current.raw.length,\"contiguous ordered part \"+v.path+\"/\"+v.ordinal);const raw=b64(v.base64);need(raw.length<=12288&&same(H.identity(raw),v),\"whole physical part identity \"+v.path+\"/\"+v.ordinal);current.raw+=raw;current.parts.push({ordinal:v.ordinal,offset_bytes:v.offset_bytes,identity:H.identity(raw),line:e.line});}\n else if(v.kind===\"end\"){need(current&&current.name===v.path&&current.parts.length===v.part_count&&current.begin.part_count===v.part_count&&current.raw.length===v.complete_bytes&&same(H.identity(current.raw),v.complete_identity)&&same(current.begin.complete_identity,v.complete_identity),\"whole ordered file plus begin/end identity \"+v.path);current.identity=H.identity(current.raw);current.line_end=e.line;files.push(current);current=null;}\n else need(false,\"known transport event\");}\n const expected=[\"complete-input-readback.json\",\"sum23.stdout\",\"sum23.stderr\",\"sum23.exit\",\"sum23/source-report.json\",\"mean49.stdout\",\"mean49.stderr\",\"mean49.exit\",\"mean49/source-report.json\",\"complete-actual-readback.json\"];\n need(!current&&equal(files.map(x=>x.name),expected),\"exact nine original records and complete final readback\");\n const by=Object.fromEntries(files.map(f=>[f.name,f])),read=n=>JSON.parse(by[n].raw),D=JSON.parse(declarationRaw),pre=read(\"complete-input-readback.json\"),end=read(\"complete-actual-readback.json\");\n need(pre.status===\"PASS_COMPLETE_SOURCE_INPUTS\"&&pre.actual_CPython===true&&pre.actual_native===false&&pre.actual_Torch===false&&pre.actual_HIA_compiler===false,\"actual complete SOURCE preflight and precise execution scope\");\n need(equal(pre.inputs,[I.declaration,...D.files])&&equal(pre.input_declaration,I.declaration),\"all nine original fixed input identities\");\n need(equal(pre.compiled_python,D.files.filter(p=>p.path.endsWith(\".py\")))&&pre.compiled_python.length===5,\"all five actual complete Python sources compiled\");\n for(const [role,count,schema]of [[\"sum23\",23,\"heptatorch.public.f32-dim-sum.source-controls.v1\"],[\"mean49\",49,\"heptatorch.public.f32-mean.source-controls.v1\"]]){\n  const report=read(role+\"/source-report.json\"),stdout=read(role+\".stdout\");\n  need(report.schema===schema&&report.status===\"PASS_SOURCE_CONTROLS\"&&report.checks.length===count&&new Set(report.checks.map(x=>x.name)).size===count&&report.checks.every(x=>x.status===\"PASS\"),\"actual whole \"+count+\" unique original SOURCE controls\");\n  need(report.CPython_source_compiled===true&&report.call_recorder_is_explicit_fixture===true&&report.numerical_tensor_math_performed===false&&report.native_executed===false&&report.HIA_compiler_executed===false&&report.Torch_executed===false&&!report.failure,\"actual CPython recorder scope \"+role);\n  need(by[role+\".exit\"].raw===\"0\\n\"&&by[role+\".stderr\"].raw===\"\",\"original exit0 and complete empty stderr \"+role);\n  need(stdout.status===report.status&&stdout.checks===count&&same(stdout.report,by[role+\"/source-report.json\"].identity),\"original stdout binds full raw report \"+role);\n  need(equal(end.complete_original_reports[role],report)&&end.complete_original_exit_codes[role]===0,\"final readback retains whole original report and exit \"+role);\n }\n need(read(\"mean49/source-report.json\").sum_parent_methods_preserved_verbatim===true,\"actual complete original Sum methods preserved\");\n need(equal(end.files,files.slice(0,9).map(x=>({path:x.name,...x.identity}))),\"final readback exact nine original file identities\");\n need(end.status===\"PASS23_PLUS49_ACTUAL_CPYTHON_SOURCE_CONTROLS_ONLY\"&&end.complete_primary===null&&end.complete_validation_failures.length===0&&end.missing_or_unreadable_files.length===0,\"complete final real SOURCE readback success without suppressed failure\");\n need(end.actual_CPython===true&&end.actual_HIA_compiler===false&&end.actual_native===false&&end.actual_Torch===false&&end.numerical_tensor_math_performed===false&&end.full_PyTorch_qualification===false&&end.candidate_installation_admitted===false,\"no native/Torch/installation overclaim\");\n need(Object.values(end.actual_workflow_step_outcomes).every(x=>x===\"success\")&&Object.keys(end.actual_workflow_step_outcomes).length===3,\"three actual workflow step outcomes\");\n return{schema:\"heptatorch.public-f32-mean.independent-actual-SOURCE-terminal-review.v1\",status:\"PASS_ACTUAL_CPYTHON_SUM23_MEAN49_COMPLETE_TERMINAL\",head:I.head,run_id:I.run_id,job_id:I.job_id,terminal:I.terminal,declaration:I.declaration,transport_events:events.length,part_count:files.reduce((n,f)=>n+f.parts.length,0),checked:checks.length,checks,files:files.map(({raw,begin,...rest})=>rest),actual_CPython:true,actual_source_controls:{sum23:23,mean49:49},actual_HIA_compiler:false,actual_native:false,actual_Torch:false,numerical_tensor_math_performed:false};\n}",
+  "fixed_replay_input": {
+    "head": "e1859aa4be7495d2684bec6f3f14cb2c4027b738",
+    "run_id": 51112950526,
+    "job_id": 157837884935,
+    "terminal": {
+      "path": "continuation/public_tensor_f32_mean_v1/source-qualification-v1/actual-e1859aa/terminal/complete-job-log.txt",
+      "blob_sha": "09fa074744d55086578e96f005eb5d063a0f6394",
+      "bytes": 314002,
+      "sha256": "6c3c88ff28e99d1fdbfc5254a0a2aae02d1a5f5550c15118a2909f4742e4a651"
+    },
+    "declaration": {
+      "path": "continuation/public_tensor_f32_mean_v1/source-qualification-v1/complete-inputs.json",
+      "blob_sha": "670a2659e6350d67f0db9e14fd9d49a1bc0cd031",
+      "bytes": 5076,
+      "sha256": "b0503be17f82a577acd38769b02504c6599db4544fc787d2dd627656cc087394"
+    }
+  },
+  "complete_actual_finite_review_return": {
+    "schema": "heptatorch.public-f32-mean.independent-actual-SOURCE-terminal-review.v1",
+    "status": "PASS_ACTUAL_CPYTHON_SUM23_MEAN49_COMPLETE_TERMINAL",
+    "head": "e1859aa4be7495d2684bec6f3f14cb2c4027b738",
+    "run_id": 51112950526,
+    "job_id": 157837884935,
+    "terminal": {
+      "path": "continuation/public_tensor_f32_mean_v1/source-qualification-v1/actual-e1859aa/terminal/complete-job-log.txt",
+      "blob_sha": "09fa074744d55086578e96f005eb5d063a0f6394",
+      "bytes": 314002,
+      "sha256": "6c3c88ff28e99d1fdbfc5254a0a2aae02d1a5f5550c15118a2909f4742e4a651"
+    },
+    "declaration": {
+      "path": "continuation/public_tensor_f32_mean_v1/source-qualification-v1/complete-inputs.json",
+      "blob_sha": "670a2659e6350d67f0db9e14fd9d49a1bc0cd031",
+      "bytes": 5076,
+      "sha256": "b0503be17f82a577acd38769b02504c6599db4544fc787d2dd627656cc087394"
+    },
+    "transport_events": 42,
+    "part_count": 22,
+    "checked": 130,
+    "checks": [
+      {
+        "label": "complete original terminal identity",
+        "pass": true
+      },
+      {
+        "label": "complete frozen input declaration identity",
+        "pass": true
+      },
+      {
+        "label": "actual checkout exact head in original terminal",
+        "pass": true
+      },
+      {
+        "label": "one exact file begin complete-input-readback.json",
+        "pass": true
+      },
+      {
+        "label": "contiguous ordered part complete-input-readback.json/0",
+        "pass": true
+      },
+      {
+        "label": "canonical base64 alphabet and padding",
+        "pass": true
+      },
+      {
+        "label": "this complete actual payload is byte-exact ASCII",
+        "pass": true
+      },
+      {
+        "label": "whole physical part identity complete-input-readback.json/0",
+        "pass": true
+      },
+      {
+        "label": "whole ordered file plus begin/end identity complete-input-readback.json",
+        "pass": true
+      },
+      {
+        "label": "one exact file begin sum23.stdout",
+        "pass": true
+      },
+      {
+        "label": "contiguous ordered part sum23.stdout/0",
+        "pass": true
+      },
+      {
+        "label": "canonical base64 alphabet and padding",
+        "pass": true
+      },
+      {
+        "label": "this complete actual payload is byte-exact ASCII",
+        "pass": true
+      },
+      {
+        "label": "whole physical part identity sum23.stdout/0",
+        "pass": true
+      },
+      {
+        "label": "whole ordered file plus begin/end identity sum23.stdout",
+        "pass": true
+      },
+      {
+        "label": "one exact file begin sum23.stderr",
+        "pass": true
+      },
+      {
+        "label": "whole ordered file plus begin/end identity sum23.stderr",
+        "pass": true
+      },
+      {
+        "label": "one exact file begin sum23.exit",
+        "pass": true
+      },
+      {
+        "label": "contiguous ordered part sum23.exit/0",
+        "pass": true
+      },
+      {
+        "label": "canonical base64 alphabet and padding",
+        "pass": true
+      },
+      {
+        "label": "this complete actual payload is byte-exact ASCII",
+        "pass": true
+      },
+      {
+        "label": "whole physical part identity sum23.exit/0",
+        "pass": true
+      },
+      {
+        "label": "whole ordered file plus begin/end identity sum23.exit",
+        "pass": true
+      },
+      {
+        "label": "one exact file begin sum23/source-report.json",
+        "pass": true
+      },
+      {
+        "label": "contiguous ordered part sum23/source-report.json/0",
+        "pass": true
+      },
+      {
+        "label": "canonical base64 alphabet and padding",
+        "pass": true
+      },
+      {
+        "label": "this complete actual payload is byte-exact ASCII",
+        "pass": true
+      },
+      {
+        "label": "whole physical part identity sum23/source-report.json/0",
+        "pass": true
+      },
+      {
+        "label": "contiguous ordered part sum23/source-report.json/1",
+        "pass": true
+      },
+      {
+        "label": "canonical base64 alphabet and padding",
+        "pass": true
+      },
+      {
+        "label": "this complete actual payload is byte-exact ASCII",
+        "pass": true
+      },
+      {
+        "label": "whole physical part identity sum23/source-report.json/1",
+        "pass": true
+      },
+      {
+        "label": "whole ordered file plus begin/end identity sum23/source-report.json",
+        "pass": true
+      },
+      {
+        "label": "one exact file begin mean49.stdout",
+        "pass": true
+      },
+      {
+        "label": "contiguous ordered part mean49.stdout/0",
+        "pass": true
+      },
+      {
+        "label": "canonical base64 alphabet and padding",
+        "pass": true
+      },
+      {
+        "label": "this complete actual payload is byte-exact ASCII",
+        "pass": true
+      },
+      {
+        "label": "whole physical part identity mean49.stdout/0",
+        "pass": true
+      },
+      {
+        "label": "whole ordered file plus begin/end identity mean49.stdout",
+        "pass": true
+      },
+      {
+        "label": "one exact file begin mean49.stderr",
+        "pass": true
+      },
+      {
+        "label": "whole ordered file plus begin/end identity mean49.stderr",
+        "pass": true
+      },
+      {
+        "label": "one exact file begin mean49.exit",
+        "pass": true
+      },
+      {
+        "label": "contiguous ordered part mean49.exit/0",
+        "pass": true
+      },
+      {
+        "label": "canonical base64 alphabet and padding",
+        "pass": true
+      },
+      {
+        "label": "this complete actual payload is byte-exact ASCII",
+        "pass": true
+      },
+      {
+        "label": "whole physical part identity mean49.exit/0",
+        "pass": true
+      },
+      {
+        "label": "whole ordered file plus begin/end identity mean49.exit",
+        "pass": true
+      },
+      {
+        "label": "one exact file begin mean49/source-report.json",
+        "pass": true
+      },
+      {
+        "label": "contiguous ordered part mean49/source-report.json/0",
+        "pass": true
+      },
+      {
+        "label": "canonical base64 alphabet and padding",
+        "pass": true
+      },
+      {
+        "label": "this complete actual payload is byte-exact ASCII",
+        "pass": true
+      },
+      {
+        "label": "whole physical part identity mean49/source-report.json/0",
+        "pass": true
+      },
+      {
+        "label": "contiguous ordered part mean49/source-report.json/1",
+        "pass": true
+      },
+      {
+        "label": "canonical base64 alphabet and padding",
+        "pass": true
+      },
+      {
+        "label": "this complete actual payload is byte-exact ASCII",
+        "pass": true
+      },
+      {
+        "label": "whole physical part identity mean49/source-report.json/1",
+        "pass": true
+      },
+      {
+        "label": "contiguous ordered part mean49/source-report.json/2",
+        "pass": true
+      },
+      {
+        "label": "canonical base64 alphabet and padding",
+        "pass": true
+      },
+      {
+        "label": "this complete actual payload is byte-exact ASCII",
+        "pass": true
+      },
+      {
+        "label": "whole physical part identity mean49/source-report.json/2",
+        "pass": true
+      },
+      {
+        "label": "contiguous ordered part mean49/source-report.json/3",
+        "pass": true
+      },
+      {
+        "label": "canonical base64 alphabet and padding",
+        "pass": true
+      },
+      {
+        "label": "this complete actual payload is byte-exact ASCII",
+        "pass": true
+      },
+      {
+        "label": "whole physical part identity mean49/source-report.json/3",
+        "pass": true
+      },
+      {
+        "label": "contiguous ordered part mean49/source-report.json/4",
+        "pass": true
+      },
+      {
+        "label": "canonical base64 alphabet and padding",
+        "pass": true
+      },
+      {
+        "label": "this complete actual payload is byte-exact ASCII",
+        "pass": true
+      },
+      {
+        "label": "whole physical part identity mean49/source-report.json/4",
+        "pass": true
+      },
+      {
+        "label": "contiguous ordered part mean49/source-report.json/5",
+        "pass": true
+      },
+      {
+        "label": "canonical base64 alphabet and padding",
+        "pass": true
+      },
+      {
+        "label": "this complete actual payload is byte-exact ASCII",
+        "pass": true
+      },
+      {
+        "label": "whole physical part identity mean49/source-report.json/5",
+        "pass": true
+      },
+      {
+        "label": "whole ordered file plus begin/end identity mean49/source-report.json",
+        "pass": true
+      },
+      {
+        "label": "one exact file begin complete-actual-readback.json",
+        "pass": true
+      },
+      {
+        "label": "contiguous ordered part complete-actual-readback.json/0",
+        "pass": true
+      },
+      {
+        "label": "canonical base64 alphabet and padding",
+        "pass": true
+      },
+      {
+        "label": "this complete actual payload is byte-exact ASCII",
+        "pass": true
+      },
+      {
+        "label": "whole physical part identity complete-actual-readback.json/0",
+        "pass": true
+      },
+      {
+        "label": "contiguous ordered part complete-actual-readback.json/1",
+        "pass": true
+      },
+      {
+        "label": "canonical base64 alphabet and padding",
+        "pass": true
+      },
+      {
+        "label": "this complete actual payload is byte-exact ASCII",
+        "pass": true
+      },
+      {
+        "label": "whole physical part identity complete-actual-readback.json/1",
+        "pass": true
+      },
+      {
+        "label": "contiguous ordered part complete-actual-readback.json/2",
+        "pass": true
+      },
+      {
+        "label": "canonical base64 alphabet and padding",
+        "pass": true
+      },
+      {
+        "label": "this complete actual payload is byte-exact ASCII",
+        "pass": true
+      },
+      {
+        "label": "whole physical part identity complete-actual-readback.json/2",
+        "pass": true
+      },
+      {
+        "label": "contiguous ordered part complete-actual-readback.json/3",
+        "pass": true
+      },
+      {
+        "label": "canonical base64 alphabet and padding",
+        "pass": true
+      },
+      {
+        "label": "this complete actual payload is byte-exact ASCII",
+        "pass": true
+      },
+      {
+        "label": "whole physical part identity complete-actual-readback.json/3",
+        "pass": true
+      },
+      {
+        "label": "contiguous ordered part complete-actual-readback.json/4",
+        "pass": true
+      },
+      {
+        "label": "canonical base64 alphabet and padding",
+        "pass": true
+      },
+      {
+        "label": "this complete actual payload is byte-exact ASCII",
+        "pass": true
+      },
+      {
+        "label": "whole physical part identity complete-actual-readback.json/4",
+        "pass": true
+      },
+      {
+        "label": "contiguous ordered part complete-actual-readback.json/5",
+        "pass": true
+      },
+      {
+        "label": "canonical base64 alphabet and padding",
+        "pass": true
+      },
+      {
+        "label": "this complete actual payload is byte-exact ASCII",
+        "pass": true
+      },
+      {
+        "label": "whole physical part identity complete-actual-readback.json/5",
+        "pass": true
+      },
+      {
+        "label": "contiguous ordered part complete-actual-readback.json/6",
+        "pass": true
+      },
+      {
+        "label": "canonical base64 alphabet and padding",
+        "pass": true
+      },
+      {
+        "label": "this complete actual payload is byte-exact ASCII",
+        "pass": true
+      },
+      {
+        "label": "whole physical part identity complete-actual-readback.json/6",
+        "pass": true
+      },
+      {
+        "label": "contiguous ordered part complete-actual-readback.json/7",
+        "pass": true
+      },
+      {
+        "label": "canonical base64 alphabet and padding",
+        "pass": true
+      },
+      {
+        "label": "this complete actual payload is byte-exact ASCII",
+        "pass": true
+      },
+      {
+        "label": "whole physical part identity complete-actual-readback.json/7",
+        "pass": true
+      },
+      {
+        "label": "contiguous ordered part complete-actual-readback.json/8",
+        "pass": true
+      },
+      {
+        "label": "canonical base64 alphabet and padding",
+        "pass": true
+      },
+      {
+        "label": "this complete actual payload is byte-exact ASCII",
+        "pass": true
+      },
+      {
+        "label": "whole physical part identity complete-actual-readback.json/8",
+        "pass": true
+      },
+      {
+        "label": "whole ordered file plus begin/end identity complete-actual-readback.json",
+        "pass": true
+      },
+      {
+        "label": "exact nine original records and complete final readback",
+        "pass": true
+      },
+      {
+        "label": "actual complete SOURCE preflight and precise execution scope",
+        "pass": true
+      },
+      {
+        "label": "all nine original fixed input identities",
+        "pass": true
+      },
+      {
+        "label": "all five actual complete Python sources compiled",
+        "pass": true
+      },
+      {
+        "label": "actual whole 23 unique original SOURCE controls",
+        "pass": true
+      },
+      {
+        "label": "actual CPython recorder scope sum23",
+        "pass": true
+      },
+      {
+        "label": "original exit0 and complete empty stderr sum23",
+        "pass": true
+      },
+      {
+        "label": "original stdout binds full raw report sum23",
+        "pass": true
+      },
+      {
+        "label": "final readback retains whole original report and exit sum23",
+        "pass": true
+      },
+      {
+        "label": "actual whole 49 unique original SOURCE controls",
+        "pass": true
+      },
+      {
+        "label": "actual CPython recorder scope mean49",
+        "pass": true
+      },
+      {
+        "label": "original exit0 and complete empty stderr mean49",
+        "pass": true
+      },
+      {
+        "label": "original stdout binds full raw report mean49",
+        "pass": true
+      },
+      {
+        "label": "final readback retains whole original report and exit mean49",
+        "pass": true
+      },
+      {
+        "label": "actual complete original Sum methods preserved",
+        "pass": true
+      },
+      {
+        "label": "final readback exact nine original file identities",
+        "pass": true
+      },
+      {
+        "label": "complete final real SOURCE readback success without suppressed failure",
+        "pass": true
+      },
+      {
+        "label": "no native/Torch/installation overclaim",
+        "pass": true
+      },
+      {
+        "label": "three actual workflow step outcomes",
+        "pass": true
+      }
+    ],
+    "files": [
+      {
+        "name": "complete-input-readback.json",
+        "line_begin": 417,
+        "parts": [
+          {
+            "ordinal": 0,
+            "offset_bytes": 0,
+            "identity": {
+              "blob_sha": "20f5e1e7fd7a05a42301cefa381fcbb592af8143",
+              "bytes": 4381,
+              "sha256": "051cedfd195e2faea0f1a8d40249d8895abcd17737cf48aa032372241d9ef484"
+            },
+            "line": 418
+          }
+        ],
+        "identity": {
+          "blob_sha": "20f5e1e7fd7a05a42301cefa381fcbb592af8143",
+          "bytes": 4381,
+          "sha256": "051cedfd195e2faea0f1a8d40249d8895abcd17737cf48aa032372241d9ef484"
+        },
+        "line_end": 419
+      },
+      {
+        "name": "sum23.stdout",
+        "line_begin": 420,
+        "parts": [
+          {
+            "ordinal": 0,
+            "offset_bytes": 0,
+            "identity": {
+              "blob_sha": "4def98490bca7b40f95be26df6cdeac5d2a5f256",
+              "bytes": 211,
+              "sha256": "c8ef6ef6e1129bab615967dbbd0aed1ae875920206d5f4fdcf00a9738ee7cb43"
+            },
+            "line": 421
+          }
+        ],
+        "identity": {
+          "blob_sha": "4def98490bca7b40f95be26df6cdeac5d2a5f256",
+          "bytes": 211,
+          "sha256": "c8ef6ef6e1129bab615967dbbd0aed1ae875920206d5f4fdcf00a9738ee7cb43"
+        },
+        "line_end": 422
+      },
+      {
+        "name": "sum23.stderr",
+        "line_begin": 423,
+        "parts": [],
+        "identity": {
+          "blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "line_end": 424
+      },
+      {
+        "name": "sum23.exit",
+        "line_begin": 425,
+        "parts": [
+          {
+            "ordinal": 0,
+            "offset_bytes": 0,
+            "identity": {
+              "blob_sha": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56",
+              "bytes": 2,
+              "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+            },
+            "line": 426
+          }
+        ],
+        "identity": {
+          "blob_sha": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56",
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "line_end": 427
+      },
+      {
+        "name": "sum23/source-report.json",
+        "line_begin": 428,
+        "parts": [
+          {
+            "ordinal": 0,
+            "offset_bytes": 0,
+            "identity": {
+              "blob_sha": "f91d8de0143b7ab768abf9ade0556ed7ef205afc",
+              "bytes": 12288,
+              "sha256": "07c9c5875f7a1dd89be07abdea1a66d535638919e1164b2492165ec3866f2aad"
+            },
+            "line": 429
+          },
+          {
+            "ordinal": 1,
+            "offset_bytes": 12288,
+            "identity": {
+              "blob_sha": "2876fd93bbe906146013b6c1204315d83e36b227",
+              "bytes": 3360,
+              "sha256": "f195b9d1e8a9700617d19252f0268a93c7a38aabd01ad2672351fc250dbd328a"
+            },
+            "line": 430
+          }
+        ],
+        "identity": {
+          "blob_sha": "ef6a2f58065bedeb08541cf80fc85732c0266898",
+          "bytes": 15648,
+          "sha256": "ef88c4c68d9e90b02993b644892850261cb67e40b02fbb971bee7c57413ac667"
+        },
+        "line_end": 431
+      },
+      {
+        "name": "mean49.stdout",
+        "line_begin": 432,
+        "parts": [
+          {
+            "ordinal": 0,
+            "offset_bytes": 0,
+            "identity": {
+              "blob_sha": "31ab0fbaf508c4da2b5b2dbb1daed5b12c7b6067",
+              "bytes": 211,
+              "sha256": "0cdf445f2b4e79a3c56a0c6d9624193a677ccbdf8535f2d158abb6dc26f0ac21"
+            },
+            "line": 433
+          }
+        ],
+        "identity": {
+          "blob_sha": "31ab0fbaf508c4da2b5b2dbb1daed5b12c7b6067",
+          "bytes": 211,
+          "sha256": "0cdf445f2b4e79a3c56a0c6d9624193a677ccbdf8535f2d158abb6dc26f0ac21"
+        },
+        "line_end": 434
+      },
+      {
+        "name": "mean49.stderr",
+        "line_begin": 435,
+        "parts": [],
+        "identity": {
+          "blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "line_end": 436
+      },
+      {
+        "name": "mean49.exit",
+        "line_begin": 437,
+        "parts": [
+          {
+            "ordinal": 0,
+            "offset_bytes": 0,
+            "identity": {
+              "blob_sha": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56",
+              "bytes": 2,
+              "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+            },
+            "line": 438
+          }
+        ],
+        "identity": {
+          "blob_sha": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56",
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "line_end": 439
+      },
+      {
+        "name": "mean49/source-report.json",
+        "line_begin": 440,
+        "parts": [
+          {
+            "ordinal": 0,
+            "offset_bytes": 0,
+            "identity": {
+              "blob_sha": "36899a122e0da0303bea85d40bf29e85aad88d0e",
+              "bytes": 12288,
+              "sha256": "52bbe8de04554059d34260296b89db8a935ae43d3e2e6c7eaf89393e876d1ec3"
+            },
+            "line": 441
+          },
+          {
+            "ordinal": 1,
+            "offset_bytes": 12288,
+            "identity": {
+              "blob_sha": "6941b996b2a309eb5edaeb664c41deb4b87781f5",
+              "bytes": 12288,
+              "sha256": "a5afd069b9d2c1f381499794fc87c6843c20e8a68e21bafa84e7478518d20072"
+            },
+            "line": 442
+          },
+          {
+            "ordinal": 2,
+            "offset_bytes": 24576,
+            "identity": {
+              "blob_sha": "62b3ed790457f272001978de95e7bc51747677dd",
+              "bytes": 12288,
+              "sha256": "116125ae9a5a6721d4125025599b88ac7e70ef1f407824adfc59aa8e5934861f"
+            },
+            "line": 443
+          },
+          {
+            "ordinal": 3,
+            "offset_bytes": 36864,
+            "identity": {
+              "blob_sha": "20f86c0eadbd09b90e346cccb05ee5df2af79db4",
+              "bytes": 12288,
+              "sha256": "df51a6bddd6effb0abf5512b045e1c9ffffc9bfa8f8da2d97f35604c65cc37fb"
+            },
+            "line": 444
+          },
+          {
+            "ordinal": 4,
+            "offset_bytes": 49152,
+            "identity": {
+              "blob_sha": "11d5ed64b796d652b7bddd05d818ed74e0cbbf67",
+              "bytes": 12288,
+              "sha256": "0ffdd848636149fec0bf12edb1ecceb8105cba4ee30b5421bff7e2b233addeda"
+            },
+            "line": 445
+          },
+          {
+            "ordinal": 5,
+            "offset_bytes": 61440,
+            "identity": {
+              "blob_sha": "2b1c5a12b162f3ef8772c1e92e5e1d1e646cb0c1",
+              "bytes": 6007,
+              "sha256": "58aa3bb35a2a80fe04c493a41d19818c3094f52ec3e3c19215fe069cbe02c496"
+            },
+            "line": 446
+          }
+        ],
+        "identity": {
+          "blob_sha": "4194b34e2e47c4c1c3bd2d999b64d5b38dfd4998",
+          "bytes": 67447,
+          "sha256": "73ac14a504d54591e249a02518773042cd8aedbd1bcf675cf5ed8621729ff502"
+        },
+        "line_end": 447
+      },
+      {
+        "name": "complete-actual-readback.json",
+        "line_begin": 448,
+        "parts": [
+          {
+            "ordinal": 0,
+            "offset_bytes": 0,
+            "identity": {
+              "blob_sha": "58f4f416e40cbb0735fea446b7d56738a63cce91",
+              "bytes": 12288,
+              "sha256": "de89d577f9da3f8b0fd034f3c310c258432d46e34a2ae22c9baa83f02d5659ee"
+            },
+            "line": 449
+          },
+          {
+            "ordinal": 1,
+            "offset_bytes": 12288,
+            "identity": {
+              "blob_sha": "6adc67dec9cc23fd34f00f3c073885f4c13a8584",
+              "bytes": 12288,
+              "sha256": "65b4c5e8ce5d60a301e636ad935b58d481124a051caaebb8a38146e740bcc215"
+            },
+            "line": 450
+          },
+          {
+            "ordinal": 2,
+            "offset_bytes": 24576,
+            "identity": {
+              "blob_sha": "01b2d1476b98462af6dc76c50e349f38199b4ea9",
+              "bytes": 12288,
+              "sha256": "a1adf55371436929d8dc4c270aa357f5d70f86efd84aeb4ca95639d5c521dd6e"
+            },
+            "line": 451
+          },
+          {
+            "ordinal": 3,
+            "offset_bytes": 36864,
+            "identity": {
+              "blob_sha": "4c7d45078ef68b7cbc00c14d8c7bc1eea4183f24",
+              "bytes": 12288,
+              "sha256": "eb805be53139b3d58ffe9e66d2c1afbf723279b1281bcd5a1f7ac6d803fc1bfd"
+            },
+            "line": 452
+          },
+          {
+            "ordinal": 4,
+            "offset_bytes": 49152,
+            "identity": {
+              "blob_sha": "8e40462a76572775d25e3bc835006a270309f0fd",
+              "bytes": 12288,
+              "sha256": "5b221d61f42668bba02af9221cafe6733671ccd9584af6ad17cfdb5dc6f4274b"
+            },
+            "line": 453
+          },
+          {
+            "ordinal": 5,
+            "offset_bytes": 61440,
+            "identity": {
+              "blob_sha": "9db7d768fbf69ab40e6186158c4800cb5edd1419",
+              "bytes": 12288,
+              "sha256": "d8bbf5933cf65745debc2ccf35af2ac0e73592cca5d6aefa017d52db798458dc"
+            },
+            "line": 454
+          },
+          {
+            "ordinal": 6,
+            "offset_bytes": 73728,
+            "identity": {
+              "blob_sha": "03f6483a44fa53823ec20e2cde62dfbf5980c020",
+              "bytes": 12288,
+              "sha256": "a16e67f698b3dcad8e8d60638df0c7d7eb44f739dd28261bd20222a7b26ee6d1"
+            },
+            "line": 455
+          },
+          {
+            "ordinal": 7,
+            "offset_bytes": 86016,
+            "identity": {
+              "blob_sha": "0b4d8f709469a4f57c04ae18187ca1489101e5ba",
+              "bytes": 12288,
+              "sha256": "59f6bb90769d26d0b90da9fedd71457d1a355a6b18849b5924b8a543a6b05aae"
+            },
+            "line": 456
+          },
+          {
+            "ordinal": 8,
+            "offset_bytes": 98304,
+            "identity": {
+              "blob_sha": "cdf797aa28380371803565d9bcf0170f75e90025",
+              "bytes": 1635,
+              "sha256": "c4fbd2de5b683f715a9438273c4b7de68a9aa5b648c38665868cbe069f3233d7"
+            },
+            "line": 457
+          }
+        ],
+        "identity": {
+          "blob_sha": "c521af6b6881b2b987e3a04b0bc3ddae696e48c0",
+          "bytes": 99939,
+          "sha256": "e0ba17817fd11175be6ae143f1af9fab86b7ea8aa7f24448617fcf2e29d1e744"
+        },
+        "line_end": 458
+      }
+    ],
+    "actual_CPython": true,
+    "actual_source_controls": {
+      "sum23": 23,
+      "mean49": 49
+    },
+    "actual_HIA_compiler": false,
+    "actual_native": false,
+    "actual_Torch": false,
+    "numerical_tensor_math_performed": false
+  },
+  "all_reconstructed_original_file_pins": [
+    {
+      "role": "complete-input-readback.json",
+      "path": "continuation/public_tensor_f32_mean_v1/source-qualification-v1/actual-e1859aa/records/complete-input-readback.json",
+      "blob_sha": "20f5e1e7fd7a05a42301cefa381fcbb592af8143",
+      "bytes": 4381,
+      "sha256": "051cedfd195e2faea0f1a8d40249d8895abcd17737cf48aa032372241d9ef484"
+    },
+    {
+      "role": "sum23.stdout",
+      "path": "continuation/public_tensor_f32_mean_v1/source-qualification-v1/actual-e1859aa/records/sum23.stdout",
+      "blob_sha": "4def98490bca7b40f95be26df6cdeac5d2a5f256",
+      "bytes": 211,
+      "sha256": "c8ef6ef6e1129bab615967dbbd0aed1ae875920206d5f4fdcf00a9738ee7cb43"
+    },
+    {
+      "role": "sum23.stderr",
+      "path": "continuation/public_tensor_f32_mean_v1/source-qualification-v1/actual-e1859aa/records/sum23.stderr",
+      "blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "role": "sum23.exit",
+      "path": "continuation/public_tensor_f32_mean_v1/source-qualification-v1/actual-e1859aa/records/sum23.exit",
+      "blob_sha": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "role": "sum23/source-report.json",
+      "path": "continuation/public_tensor_f32_mean_v1/source-qualification-v1/actual-e1859aa/records/sum23/source-report.json",
+      "blob_sha": "ef6a2f58065bedeb08541cf80fc85732c0266898",
+      "bytes": 15648,
+      "sha256": "ef88c4c68d9e90b02993b644892850261cb67e40b02fbb971bee7c57413ac667"
+    },
+    {
+      "role": "mean49.stdout",
+      "path": "continuation/public_tensor_f32_mean_v1/source-qualification-v1/actual-e1859aa/records/mean49.stdout",
+      "blob_sha": "31ab0fbaf508c4da2b5b2dbb1daed5b12c7b6067",
+      "bytes": 211,
+      "sha256": "0cdf445f2b4e79a3c56a0c6d9624193a677ccbdf8535f2d158abb6dc26f0ac21"
+    },
+    {
+      "role": "mean49.stderr",
+      "path": "continuation/public_tensor_f32_mean_v1/source-qualification-v1/actual-e1859aa/records/mean49.stderr",
+      "blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "role": "mean49.exit",
+      "path": "continuation/public_tensor_f32_mean_v1/source-qualification-v1/actual-e1859aa/records/mean49.exit",
+      "blob_sha": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "role": "mean49/source-report.json",
+      "path": "continuation/public_tensor_f32_mean_v1/source-qualification-v1/actual-e1859aa/records/mean49/source-report.json",
+      "blob_sha": "4194b34e2e47c4c1c3bd2d999b64d5b38dfd4998",
+      "bytes": 67447,
+      "sha256": "73ac14a504d54591e249a02518773042cd8aedbd1bcf675cf5ed8621729ff502"
+    },
+    {
+      "role": "complete-actual-readback.json",
+      "path": "continuation/public_tensor_f32_mean_v1/source-qualification-v1/actual-e1859aa/records/complete-actual-readback.json",
+      "blob_sha": "c521af6b6881b2b987e3a04b0bc3ddae696e48c0",
+      "bytes": 99939,
+      "sha256": "e0ba17817fd11175be6ae143f1af9fab86b7ea8aa7f24448617fcf2e29d1e744"
+    }
+  ],
+  "retention_scope": "The entire first returned job terminal is retained. Every actual console begin/part/end record is reassembled and verified, including all original stdout/stderr/exit files, both full SOURCE reports, preflight and full final readback. Empty raw records are retained as exact empty Git blobs.",
+  "execution_scope": "Actual CPython3.12 SOURCE controls23 and49 passed. The selected original Python methods ran against explicit nonnumerical recorders. No actual tensor math, native HIA, Torch, candidate installation or full PyTorch qualification is claimed."
+}
