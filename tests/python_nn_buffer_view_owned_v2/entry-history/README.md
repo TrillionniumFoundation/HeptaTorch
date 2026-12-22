@@ -1,0 +1,1 @@
+The first replay entry qualified numerical and ownership observations, but its outer admission checked only three product identities. The final entry additionally checks the exact stored build.json identity at start and end. This directory preserves the original entry and actual run; it is not the current replay entry. The evidence archive and its index are unchanged.
