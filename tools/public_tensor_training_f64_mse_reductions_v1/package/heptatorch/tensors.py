@@ -27,7 +27,7 @@ import weakref
 from . import values as _values
 
 _HERE = Path(__file__).resolve().parent
-_SPEC = {"bytes":28798,"sha256":"66ed90808ebef34a39681d5e96d8ce31ef42d84bab9d50872de80738f06977ba"}
+_SPEC = {"bytes":28872,"sha256":"12b94899a3ae81d9df9bc7a5059c3efd00447092d12849ffc0bdd8094272da44"}
 _ACTIVE = ContextVar("heptatorch_f32_runtime", default=None)
 _KEY = object()
 _MSE_FUNCTION_COMPONENT = {"bytes":190322,"sha256":"16e36a344b04e536e30e1634767669c7a55e803863446177b72cff875613b039"}
@@ -143,7 +143,7 @@ class Tensor:
     """One public native handle strongly retaining its Runtime."""
     __slots__ = ("_runtime", "_handle", "_closed", "_finalizer",
                  "_matmul_operand", "_grad_acquires", "_linear_f64",
-                 "_cumsum_grad", "_training_f64_graph", "__weakref__")
+                 "_cumsum_grad", "_training_f64_graph", "_permute_grad", "__weakref__")
 
     def __init__(self, runtime, handle, key=None):
         _need(key is _KEY, "Tensor handles come only from the native runtime")
@@ -151,7 +151,7 @@ class Tensor:
         # These flags follow admitted creation paths, never a caller-provided
         # dtype/kind claim. Public13 has neither a dtype nor an operation kind.
         self._matmul_operand, self._grad_acquires, self._linear_f64 = False, False, False
-        self._cumsum_grad, self._training_f64_graph = False, False
+        self._cumsum_grad, self._training_f64_graph, self._permute_grad = False, False, False
         self._finalizer = weakref.finalize(self, _queue_release, weakref.ref(runtime), handle)
 
     def _live(self):
@@ -338,6 +338,11 @@ class Tensor:
     def as_strided(self, shape, strides, storage_offset=None):
         return self._live()._as_strided(self, shape, strides, storage_offset)
 
+    def permute(self, *dims):
+        if len(dims) == 1 and type(dims[0]) in (list, tuple):
+            dims = dims[0]
+        return self._live()._permute(self, dims)
+
     def view(self, *shape):
         if len(shape) == 1 and type(shape[0]) in (list, tuple):
             shape = shape[0]
@@ -522,7 +527,7 @@ class Runtime:
         _need(spec["schema"] == "heptatorch.public.training3997.source-spec.v1"
               and spec["profile"] == "main3908-unified-f64-mse-scalar-view44-native-v1"
               and spec["native_variant"] == "main3908-unified3997-mse-reductions-training"
-              and spec["source"] == {"bytes":13317527,"sha256":"ef9d4a34d9b09aa9f5f963924f47776aa01ae3290d1744f4c7f1cd76bde33ad4"}
+              and spec["source"] == {"bytes":13330061,"sha256":"d378a6a060a0589d8a3e1e11eef764611951dc55d9a7cc9dcf0e6de9ea2102a1"}
               and spec["native_image"] is None and spec["old_image_qualification_transferred"] is False,
               "the exact unified3997 source profile; no inherited native image")
         active_raw, active_fact = _read(_HERE / "profiles/training-runtime.json")
@@ -585,9 +590,9 @@ class Runtime:
               and self._proof["Module_application_qualified"] is False
               and self._proof["Optimizer_application_qualified"] is False
               and self._proof["Training_application_qualified"] is False
-              and self._proof["actual_ELF_relocation_rows_per_cold"] == 31701
+              and self._proof["actual_ELF_relocation_rows_per_cold"] == 31738
               and self._proof["original_strict_global_relocation_limit"] == 32768
-              and self._proof["all_source_call_sites"] == 45256,
+              and self._proof["all_source_call_sites"] == 45297,
               "all saved new-image source/object/ELF/stack/Owner/reference predicates reapplied")
         canonical_proof = (json.dumps(self._proof, sort_keys=True, indent=2,
                                      allow_nan=False) + "\n").encode("utf-8")
@@ -1129,7 +1134,8 @@ class Runtime:
             self._check_open()
             self._require_tensor(value)
             if (not value._matmul_operand and not value._linear_f64
-                    and not value._cumsum_grad and not value._training_f64_graph):
+                    and not value._cumsum_grad and not value._training_f64_graph
+                    and not value._permute_grad):
                 fact = self._metadata_locked(value)
                 if fact["dtype_code"] != 4 or not fact["is_leaf"]:
                     raise NotImplementedError("retain_grad accepts admitted leaves, matmul, and the own-image F64 Linear result")
@@ -1605,6 +1611,42 @@ class Runtime:
                     result.close()
                 except BaseException as cleanup:
                     primary.add_note("native view wrapper cleanup also failed: " + repr(cleanup))
+                raise
+
+    def _permute(self, value, dims):
+        if type(dims) not in (tuple, list) or len(dims) > 4:
+            raise ValueError("native permute accepts an explicit rank0..4 axis sequence")
+        dims = tuple(dims)
+        if any(type(dim) is not int for dim in dims):
+            raise TypeError("native permute axes must be integers")
+        if any(not -(1 << 63) <= dim < 1 << 63 for dim in dims):
+            raise ValueError("native permute axes must fit signed int64")
+        with self._lock:
+            self._check_open()
+            self._drain_locked()
+            self._require_tensor(value)
+            before = self._metadata_locked(value)
+            axes = (self._wire.Payload(struct.pack("<" + str(len(dims)) + "q", *dims))
+                    if dims else 0)
+            record, = self._exchange_locked([(116, value._handle, len(dims), axes)])
+            result = self._adopt_locked(record)
+            try:
+                fact = self._metadata_locked(result)
+                self._postcondition(
+                    len(fact["shape"]) == len(fact["strides"]) == len(dims)
+                    and all(fact[key] == before[key] for key in
+                        ("dtype_code", "dtype_width", "numel", "storage_offset",
+                         "storage_numel", "storage", "version_handle", "version",
+                         "requires_grad")),
+                    "native permute preserves its complete alias and dtype identity")
+                result._training_f64_graph = fact["dtype_code"] == 4 and bool(fact["requires_grad"])
+                result._permute_grad = fact["dtype_code"] in (0, 4) and bool(fact["requires_grad"])
+                return result
+            except BaseException as primary:
+                try:
+                    result.close()
+                except BaseException as cleanup:
+                    primary.add_note("native permute wrapper cleanup also failed: " + repr(cleanup))
                 raise
 
     def _view(self, value, shape):

@@ -1,0 +1,11 @@
+# R9 permute native consumer binding
+
+The actual R9 SOURCE snapshot is1ebef4628e0cc59b9d06803c79077cc79edc4188, tree3066307b75dedd0e2131e470cb7dca6aae06e018. Canonical before:a3e88128f2cc0e6d618b337997c08f779e798d29. The previous SOURCE snapshot is separately and strictly5ed9b67544dba89ad9e84d7308ac5750a7c52e80. Both commit identity and all28 native-before /19 SOURCE-after paths were checked against complete Git trees.
+
+SOURCE13330061 bytes: d378a6a060a0589d8a3e1e11eef764611951dc55d9a7cc9dcf0e6de9ea2102a1. Main45297 calls/31738 external; separate probe45305/31745, each below32768. Three current units change and61 stay identical. Relative to immutable scalar:15 changed/49 unchanged units,20 replacements/42 exact edits/0 additions, original7 whole moves.
+
+The native contract, map, strict consumer, two configs, CI map and standalone workflow comprise23 complete production roles:12 changed/11 byte-identical. Only build, prepare, owned_entry, two activators and check_consumers change among Python bodies. Both activators retain every original predicate and change only the strict current SOURCE byte-count/digest pair. The R8 controls, common helper, unit49 diagnostic, numerical gate, native runner, reference runner and join remain byte-identical. Fresh/workspace each retain25 transition controls and9 real binder file-I/O cases; workspace also retains12 checkout controls.
+
+Both R8 generator programs and the replayer have full reversible before/after records. Each replay reads67 immutable inputs and verifies all23 physical afterimages and entire original inverses. The full52103-byte return and194627-byte production inverse remain equal with reversed input-role order. Original14 standalone steps,11 shell scalars,2 cold images,55 native cases per cold,17 Owner-entry processes,41 reference cases and82 comparisons remain required.
+
+All Parameter and view-audit metadata and inverse obligations remain. New permute metadata is copied exactly from SOURCE. The map preserves the earlier Parameter delta and separately appends the previous view-audit delta. R9 CPython/compiler/native/Torch execution flags remain false pending actual workflows; no R8 image qualification transfers. This is not public-training or opcode116 application qualification.

@@ -55,11 +55,11 @@ def run(expected,output):
               "exact checker/contract/source binding")
         check(source["packing_strategy"] == spec["packing_strategy"]
               and source["complete_counts"] == dict(core_functions=4005,native_definitions=4033,
-                  global_exports=4016,all_calls=45256,external_calls=31701,objects=64,
-                  changed_units=13,whole_unchanged_units=51)
+                  global_exports=4016,all_calls=45297,external_calls=31738,objects=64,
+                  changed_units=15,whole_unchanged_units=49)
               and source["qualification_only_counts"] == dict(core_functions=4005,
-                  native_definitions=4034,global_exports=4017,all_calls=45264,
-                  external_calls=31708,objects=64),"exact separate main/probe populations")
+                  native_definitions=4034,global_exports=4017,all_calls=45305,
+                  external_calls=31745,objects=64),"exact separate main/probe populations")
         check(spec["strict_external_call_limit"] == source["limits"]["strict_external_calls"] == 32768
               and spec["packing_limits"] == dict(functions=256,blocks=2560,instructions=8192)
               and spec["original_source_object_stack_limits"]["blocks_per_function"] == 256
@@ -84,7 +84,7 @@ def run(expected,output):
         check(spec["view44_component"] == source["authored_component"]
               and spec["view44_parent_source_contract"] == source["immediate_parent_contract"]
               and source["complete_inverse_layers"]["current_to4005_scalar"] == dict(
-                  replacements=14,additions=0,exact_edits=29,unchanged_body_moves=7)
+                  replacements=20,additions=0,exact_edits=42,unchanged_body_moves=7)
               and spec["scalar_broadcast_component"] == parent["authored_component"],
               "actual scalar-view44 component and complete repaired parent are separately bound")
         parsed = {"checker":parse(checker_raw,"checker"),

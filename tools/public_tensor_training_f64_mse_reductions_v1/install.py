@@ -83,8 +83,8 @@ def install(a):
         C.need(proof["status"]=="PASS_COMPLETE_NEW_LOWLEVEL_IMAGE_ONLY"
                and proof["schema"]=="heptatorch.training-unified.public-native-admission.v1"
                and proof["source"]==spec["candidate_source"]
-               and proof["actual_ELF_relocation_rows_per_cold"]==31701
-               and proof["all_source_call_sites"]==45256
+               and proof["actual_ELF_relocation_rows_per_cold"]==31738
+               and proof["all_source_call_sites"]==45297
                and proof["Module_application_qualified"] is False
                and proof["Optimizer_application_qualified"] is False
                and proof["Training_application_qualified"] is False,

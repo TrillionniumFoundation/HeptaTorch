@@ -1,0 +1,226 @@
+{
+  "schema": "heptatorch.permute.fixed27.source-checker-successor.v1",
+  "status": "SOURCE_ONLY_NEW_CHECKER_NOT_EXECUTED",
+  "before": {
+    "pin": {
+      "path": "tests/public_tensor_f64_view_numerics_v1/check_execution_source.py",
+      "blob_sha": "de6fa97abf24065203caa8aa50b0e9b9e819e832",
+      "bytes": 9656,
+      "sha256": "b3b1dd1cd0aacaf3898941c294a85d5c339ad4b47ec12065fa8806b411168837"
+    },
+    "content": "#!/usr/bin/env python3\n\"\"\"Run both real five-case view SOURCE loaders without an Owner or Torch.\"\"\"\nimport argparse\nimport hashlib\nimport json\nimport os\nimport sys\nimport traceback\nimport types\nfrom pathlib import Path\n\nROOT = Path(__file__).resolve().parents[2]\nCOMMON_PATH = \"tests/public_tensor_training_f64_mse_reductions_v1/installation_common.py\"\nCOMMON_SHA256 = \"42ebaa636859069bc93ecabded86488273bcca2fc864e5c88e82445582f65fc1\"\nSCALAR_EXECUTION_PATH = \"tools/public_tensor_mse_scalar_broadcast_cases_v1/execution.json\"\nDIAGNOSTIC_EXECUTION_PATH = \"tools/public_tensor_f64_view_numerics_v1/execution.json\"\n\ndef need(value, message):\n    if not value:\n        raise ValueError(message)\n\ndef main():\n    parser = argparse.ArgumentParser(allow_abbrev=False)\n    parser.add_argument(\"--contract-sha256\", required=True)\n    parser.add_argument(\"--execution-sha256\", required=True)\n    parser.add_argument(\"--diagnostic-sha256\", required=True)\n    parser.add_argument(\"--output\", required=True)\n    args = parser.parse_args()\n    output = Path(args.output).absolute()\n    need(output.resolve() == output and not output.exists(),\n         \"fresh canonical diagnostic SOURCE report directory\")\n    output.mkdir(parents=True)\n    report = dict(schema=\"heptatorch.f64-view.nonzero-five.actual-source-preflight.v1\",\n        status=\"ENTERED\", actual_CPython=True, actual_native=False, actual_Torch=False,\n        Owner_constructed=False, numeric_qualification=False, included_in_core61=False,\n        complete_contexts=[], complete_failures=[], secondary=[], rejected_execution_events=[])\n    primary = None\n    def no_backends():\n        need(not any(name in (\"torch\", \"heptatorch\", \"heptatorch_optimizer\")\n                     or name.startswith((\"torch.\", \"heptatorch.\")) for name in sys.modules),\n             \"SOURCE-only interpreter has no imported numerical backend\")\n    def audit(event, arguments):\n        if (event in (\"subprocess.Popen\", \"os.system\", \"os.fork\", \"os.forkpty\",\n                      \"os.posix_spawn\", \"os.exec\", \"os.spawn\", \"ctypes.dlopen\",\n                      \"socket.__new__\", \"socket.connect\")\n                or event == \"import\" and arguments and isinstance(arguments[0], str)\n                and (arguments[0] in (\"torch\", \"heptatorch\", \"heptatorch_optimizer\")\n                     or arguments[0].startswith((\"torch.\", \"heptatorch.\")))):\n            report[\"rejected_execution_events\"].append(event)\n            raise ValueError(\"diagnostic SOURCE preflight forbids execution: \" + event)\n    try:\n        need(sys.implementation.name == \"cpython\" and sys.version_info[:2] == (3, 12)\n             and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\n             and __debug__ and not sys.flags.optimize, \"actual isolated CPython3.12 -I -S -B\")\n        no_backends()\n        sys.addaudithook(audit)\n        common_path = ROOT / COMMON_PATH\n        raw = common_path.read_bytes()\n        need(hashlib.sha256(raw).hexdigest() == COMMON_SHA256,\n             \"complete current installation helper\")\n        C = types.ModuleType(\"view5_source_actual_installation_common\")\n        C.__file__ = str(common_path)\n        exec(compile(raw, C.__file__, \"exec\", dont_inherit=True, optimize=0), C.__dict__)\n        public, outer_inputs = C.sources(args.contract_sha256)\n        report[\"complete_public_installation_contract\"] = public\n        eraw = outer_inputs.read(C.relative(ROOT, SCALAR_EXECUTION_PATH))\n        draw = outer_inputs.read(C.relative(ROOT, DIAGNOSTIC_EXECUTION_PATH))\n        need(C.identity(eraw)[\"sha256\"] == args.execution_sha256\n             and C.identity(draw)[\"sha256\"] == args.diagnostic_sha256,\n             \"both exact whole SOURCE declarations before loading a worker\")\n        execution, diagnostic = C.decode(eraw), C.decode(draw)\n        report[\"complete_parent_scalar_execution\"] = execution\n        report[\"complete_diagnostic_declaration\"] = diagnostic\n        need(diagnostic[\"parent_scalar_execution\"][\"path\"] == SCALAR_EXECUTION_PATH\n             and diagnostic[\"parent_scalar_execution\"][\"sha256\"] == args.execution_sha256\n             and diagnostic[\"public_installation_contract\"] == execution[\"public_installation_contract\"]\n             and diagnostic[\"public_installation_contract\"][\"sha256\"] == args.contract_sha256\n             and diagnostic[\"counts\"] == dict(reference_cases=5,native_per_cold=5,comparisons=10,processes=3,\n                 view_calls_per_cold=5,clone_calls_per_cold=1,MSE_calls_per_cold=5,\n                 backward_calls_per_cold=5,retain_calls_per_cold=11)\n             and diagnostic[\"included_in_core61\"] is False and diagnostic[\"numeric_qualified\"] is False,\n             \"complete separate five-case view diagnostic declaration\")\n        pin = diagnostic[\"production_files\"][\"worker\"]\n        need(pin[\"path\"] == \"tests/public_tensor_f64_view_numerics_v1/view_worker.py\"\n             and pin != execution[\"production_files\"][\"worker\"]\n             and execution[\"production_files\"][\"worker\"][\"path\"]\n                 == \"tests/public_tensor_mse_scalar_broadcast_cases_v1/scalar_worker.py\",\n             \"select the new diagnostic worker, never the original E.worker\")\n        for role in (\"worker\", \"supervisor\"):\n            role_pin = diagnostic[\"production_files\"][role]\n            body = outer_inputs.read(C.relative(ROOT, role_pin[\"path\"]), role_pin)\n            need(hashlib.sha1(b\"blob \"+str(len(body)).encode(\"ascii\")+b\"\\0\"+body).hexdigest()\n                 == role_pin[\"blob_sha\"], \"complete diagnostic source identity \" + role)\n            compile(body, str(C.relative(ROOT, role_pin[\"path\"])), \"exec\", dont_inherit=True, optimize=0)\n        for reference_source_branch in (False, True):\n            label = \"reference_source\" if reference_source_branch else \"native_source\"\n            row = dict(branch=label, reference_source_branch=reference_source_branch,\n                       worker=pin, phase=\"BEFORE_REAL_SOURCE_INPUTS\")\n            report[\"complete_contexts\"].append(row)\n            worker = outer_inputs.module(C.relative(ROOT, pin[\"path\"]), pin,\n                                          \"actual_view5_source_\" + label)\n            actual_public, actual_inputs, actual_execution = worker.source_inputs(\n                args.contract_sha256, reference_source_branch, args.execution_sha256)\n            row.update(phase=\"BEFORE_REAL_DIAGNOSTIC_INPUTS\",\n                       complete_public_return=actual_public,\n                       complete_execution_return=actual_execution)\n            need(actual_public == public and actual_execution == execution,\n                 \"actual diagnostic worker returned the entire original current declarations\")\n            actual_diagnostic = worker.diagnostic_inputs(\n                actual_public, actual_inputs, actual_execution, args.diagnostic_sha256)\n            row[\"complete_diagnostic_return\"] = actual_diagnostic\n            need(actual_diagnostic == diagnostic\n                 and actual_diagnostic[\"production_files\"][\"worker\"] == pin\n                 and Path(worker.__file__).resolve().relative_to(ROOT).as_posix() == pin[\"path\"],\n                 \"actual diagnostic loader and module use the diagnostic body pin\")\n            no_backends()\n            need(not report[\"rejected_execution_events\"], \"no forbidden process or backend attempts\")\n            row[\"complete_input_recheck\"] = actual_inputs.recheck()\n            row.update(phase=\"COMPLETE_REAL_SOURCE_LOADERS_ONLY\",\n                       actual_native=False, actual_Torch=False, numeric_qualification=False)\n        report[\"complete_outer_input_recheck\"] = outer_inputs.recheck()\n        need(len(report[\"complete_contexts\"]) == 2\n             and all(row[\"phase\"] == \"COMPLETE_REAL_SOURCE_LOADERS_ONLY\"\n                     for row in report[\"complete_contexts\"]),\n             \"both real diagnostic SOURCE loader branches completed\")\n        report[\"status\"] = \"PASS_ACTUAL_CPYTHON_VIEW5_SOURCE_LOADERS_ONLY\"\n    except BaseException as error:\n        primary = error\n        report[\"status\"] = \"FAIL_ACTUAL_DIAGNOSTIC_SOURCE_LOADER\"\n        report[\"complete_failures\"].append(dict(type_module=type(error).__module__,\n            type_name=type(error).__qualname__, message=str(error), repr=repr(error),\n            notes=list(getattr(error, \"__notes__\", [])), complete_traceback=traceback.format_exc()))\n    finally:\n        report[\"complete_context_count\"] = len(report[\"complete_contexts\"])\n        try:\n            data = (json.dumps(report, sort_keys=True, indent=2, ensure_ascii=False) + \"\\n\").encode(\"utf-8\")\n            path = output / \"report.json\"\n            with path.open(\"xb\") as stream:\n                need(stream.write(data) == len(data), \"complete diagnostic SOURCE report write\")\n                stream.flush()\n                os.fsync(stream.fileno())\n            need(path.read_bytes() == data, \"complete diagnostic SOURCE report readback\")\n        except BaseException as persistence:\n            if primary is not None:\n                primary.add_note(\"diagnostic SOURCE report persistence also failed: \"\n                                 + repr(persistence))\n                raise primary.with_traceback(primary.__traceback__)\n            raise\n        print(json.dumps(dict(status=report[\"status\"],\n            contexts=report[\"complete_context_count\"], report_bytes=len(data),\n            report_sha256=hashlib.sha256(data).hexdigest(), actual_native=False,\n            actual_Torch=False, numeric_qualification=False), sort_keys=True), flush=True)\n    if primary is not None:\n        raise primary.with_traceback(primary.__traceback__)\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  "after": {
+    "path": "tests/public_tensor_permute_native_v1/check_execution_source.py",
+    "blob_sha": "2e8a7f418d42383eb91b536f805729ed30ba516b",
+    "bytes": 9743,
+    "sha256": "7a896cd010d9bf792c24cd861e85a7ac2ec8a15ef06f117ae0f4637272a548a7",
+    "content": "#!/usr/bin/env python3\n\"\"\"Run both real fixed27 permute SOURCE loaders without an Owner or Torch.\"\"\"\nimport argparse\nimport hashlib\nimport json\nimport os\nimport sys\nimport traceback\nimport types\nfrom pathlib import Path\n\nROOT = Path(__file__).resolve().parents[2]\nCOMMON_PATH = \"tests/public_tensor_training_f64_mse_reductions_v1/installation_common.py\"\nCOMMON_SHA256 = \"42ebaa636859069bc93ecabded86488273bcca2fc864e5c88e82445582f65fc1\"\nSCALAR_EXECUTION_PATH = \"tools/public_tensor_mse_scalar_broadcast_cases_v1/execution.json\"\nDIAGNOSTIC_EXECUTION_PATH = \"tools/public_tensor_permute_native_v1/execution.json\"\n\ndef need(value, message):\n    if not value:\n        raise ValueError(message)\n\ndef main():\n    parser = argparse.ArgumentParser(allow_abbrev=False)\n    parser.add_argument(\"--contract-sha256\", required=True)\n    parser.add_argument(\"--execution-sha256\", required=True)\n    parser.add_argument(\"--diagnostic-sha256\", required=True)\n    parser.add_argument(\"--output\", required=True)\n    args = parser.parse_args()\n    output = Path(args.output).absolute()\n    need(output.resolve() == output and not output.exists(),\n         \"fresh canonical diagnostic SOURCE report directory\")\n    output.mkdir(parents=True)\n    report = dict(schema=\"heptatorch.permute.fixed27.actual-source-preflight.v1\",\n        status=\"ENTERED\", actual_CPython=True, actual_native=False, actual_Torch=False,\n        Owner_constructed=False, numeric_qualification=False, included_in_core61=False,\n        complete_contexts=[], complete_failures=[], secondary=[], rejected_execution_events=[])\n    primary = None\n    def no_backends():\n        need(not any(name in (\"torch\", \"heptatorch\", \"heptatorch_optimizer\")\n                     or name.startswith((\"torch.\", \"heptatorch.\")) for name in sys.modules),\n             \"SOURCE-only interpreter has no imported numerical backend\")\n    def audit(event, arguments):\n        if (event in (\"subprocess.Popen\", \"os.system\", \"os.fork\", \"os.forkpty\",\n                      \"os.posix_spawn\", \"os.exec\", \"os.spawn\", \"ctypes.dlopen\",\n                      \"socket.__new__\", \"socket.connect\")\n                or event == \"import\" and arguments and isinstance(arguments[0], str)\n                and (arguments[0] in (\"torch\", \"heptatorch\", \"heptatorch_optimizer\")\n                     or arguments[0].startswith((\"torch.\", \"heptatorch.\")))):\n            report[\"rejected_execution_events\"].append(event)\n            raise ValueError(\"diagnostic SOURCE preflight forbids execution: \" + event)\n    try:\n        need(sys.implementation.name == \"cpython\" and sys.version_info[:2] == (3, 12)\n             and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\n             and __debug__ and not sys.flags.optimize, \"actual isolated CPython3.12 -I -S -B\")\n        no_backends()\n        sys.addaudithook(audit)\n        common_path = ROOT / COMMON_PATH\n        raw = common_path.read_bytes()\n        need(hashlib.sha256(raw).hexdigest() == COMMON_SHA256,\n             \"complete current installation helper\")\n        C = types.ModuleType(\"permute27_source_actual_installation_common\")\n        C.__file__ = str(common_path)\n        exec(compile(raw, C.__file__, \"exec\", dont_inherit=True, optimize=0), C.__dict__)\n        public, outer_inputs = C.sources(args.contract_sha256)\n        report[\"complete_public_installation_contract\"] = public\n        eraw = outer_inputs.read(C.relative(ROOT, SCALAR_EXECUTION_PATH))\n        draw = outer_inputs.read(C.relative(ROOT, DIAGNOSTIC_EXECUTION_PATH))\n        need(C.identity(eraw)[\"sha256\"] == args.execution_sha256\n             and C.identity(draw)[\"sha256\"] == args.diagnostic_sha256,\n             \"both exact whole SOURCE declarations before loading a worker\")\n        execution, diagnostic = C.decode(eraw), C.decode(draw)\n        report[\"complete_parent_scalar_execution\"] = execution\n        report[\"complete_diagnostic_declaration\"] = diagnostic\n        need(diagnostic[\"parent_scalar_execution\"][\"path\"] == SCALAR_EXECUTION_PATH\n             and diagnostic[\"parent_scalar_execution\"][\"sha256\"] == args.execution_sha256\n             and diagnostic[\"public_installation_contract\"] == execution[\"public_installation_contract\"]\n             and diagnostic[\"public_installation_contract\"][\"sha256\"] == args.contract_sha256\n             and diagnostic[\"counts\"] == dict(reference_cases=27,native_per_cold=27,comparisons=54,processes=3,\n                 permute_calls_per_cold=30,as_strided_calls_per_cold=4,clone_calls_per_cold=1,\n                 backward_calls_per_cold=19,retain_calls_per_cold=24,mutations_per_cold=1,\n                 expected_refusals_per_cold=5)\n             and diagnostic[\"included_in_core61\"] is False and diagnostic[\"numeric_qualified\"] is False,\n             \"complete separate fixed27 permute diagnostic declaration\")\n        pin = diagnostic[\"production_files\"][\"worker\"]\n        need(pin[\"path\"] == \"tests/public_tensor_permute_native_v1/permute_worker.py\"\n             and pin != execution[\"production_files\"][\"worker\"]\n             and execution[\"production_files\"][\"worker\"][\"path\"]\n                 == \"tests/public_tensor_mse_scalar_broadcast_cases_v1/scalar_worker.py\",\n             \"select the new diagnostic worker, never the original E.worker\")\n        for role in (\"worker\", \"supervisor\"):\n            role_pin = diagnostic[\"production_files\"][role]\n            body = outer_inputs.read(C.relative(ROOT, role_pin[\"path\"]), role_pin)\n            need(hashlib.sha1(b\"blob \"+str(len(body)).encode(\"ascii\")+b\"\\0\"+body).hexdigest()\n                 == role_pin[\"blob_sha\"], \"complete diagnostic source identity \" + role)\n            compile(body, str(C.relative(ROOT, role_pin[\"path\"])), \"exec\", dont_inherit=True, optimize=0)\n        for reference_source_branch in (False, True):\n            label = \"reference_source\" if reference_source_branch else \"native_source\"\n            row = dict(branch=label, reference_source_branch=reference_source_branch,\n                       worker=pin, phase=\"BEFORE_REAL_SOURCE_INPUTS\")\n            report[\"complete_contexts\"].append(row)\n            worker = outer_inputs.module(C.relative(ROOT, pin[\"path\"]), pin,\n                                          \"actual_permute27_source_\" + label)\n            actual_public, actual_inputs, actual_execution = worker.source_inputs(\n                args.contract_sha256, reference_source_branch, args.execution_sha256)\n            row.update(phase=\"BEFORE_REAL_DIAGNOSTIC_INPUTS\",\n                       complete_public_return=actual_public,\n                       complete_execution_return=actual_execution)\n            need(actual_public == public and actual_execution == execution,\n                 \"actual diagnostic worker returned the entire original current declarations\")\n            actual_diagnostic = worker.diagnostic_inputs(\n                actual_public, actual_inputs, actual_execution, args.diagnostic_sha256)\n            row[\"complete_diagnostic_return\"] = actual_diagnostic\n            need(actual_diagnostic == diagnostic\n                 and actual_diagnostic[\"production_files\"][\"worker\"] == pin\n                 and Path(worker.__file__).resolve().relative_to(ROOT).as_posix() == pin[\"path\"],\n                 \"actual diagnostic loader and module use the diagnostic body pin\")\n            no_backends()\n            need(not report[\"rejected_execution_events\"], \"no forbidden process or backend attempts\")\n            row[\"complete_input_recheck\"] = actual_inputs.recheck()\n            row.update(phase=\"COMPLETE_REAL_SOURCE_LOADERS_ONLY\",\n                       actual_native=False, actual_Torch=False, numeric_qualification=False)\n        report[\"complete_outer_input_recheck\"] = outer_inputs.recheck()\n        need(len(report[\"complete_contexts\"]) == 2\n             and all(row[\"phase\"] == \"COMPLETE_REAL_SOURCE_LOADERS_ONLY\"\n                     for row in report[\"complete_contexts\"]),\n             \"both real diagnostic SOURCE loader branches completed\")\n        report[\"status\"] = \"PASS_ACTUAL_CPYTHON_PERMUTE27_SOURCE_LOADERS_ONLY\"\n    except BaseException as error:\n        primary = error\n        report[\"status\"] = \"FAIL_ACTUAL_DIAGNOSTIC_SOURCE_LOADER\"\n        report[\"complete_failures\"].append(dict(type_module=type(error).__module__,\n            type_name=type(error).__qualname__, message=str(error), repr=repr(error),\n            notes=list(getattr(error, \"__notes__\", [])), complete_traceback=traceback.format_exc()))\n    finally:\n        report[\"complete_context_count\"] = len(report[\"complete_contexts\"])\n        try:\n            data = (json.dumps(report, sort_keys=True, indent=2, ensure_ascii=False) + \"\\n\").encode(\"utf-8\")\n            path = output / \"report.json\"\n            with path.open(\"xb\") as stream:\n                need(stream.write(data) == len(data), \"complete diagnostic SOURCE report write\")\n                stream.flush()\n                os.fsync(stream.fileno())\n            need(path.read_bytes() == data, \"complete diagnostic SOURCE report readback\")\n        except BaseException as persistence:\n            if primary is not None:\n                primary.add_note(\"diagnostic SOURCE report persistence also failed: \"\n                                 + repr(persistence))\n                raise primary.with_traceback(primary.__traceback__)\n            raise\n        print(json.dumps(dict(status=report[\"status\"],\n            contexts=report[\"complete_context_count\"], report_bytes=len(data),\n            report_sha256=hashlib.sha256(data).hexdigest(), actual_native=False,\n            actual_Torch=False, numeric_qualification=False), sort_keys=True), flush=True)\n    if primary is not None:\n        raise primary.with_traceback(primary.__traceback__)\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  "complete_edits": [
+    {
+      "name": "fixed27 counts",
+      "before": "dict(reference_cases=5,native_per_cold=5,comparisons=10,processes=3,\n                 view_calls_per_cold=5,clone_calls_per_cold=1,MSE_calls_per_cold=5,\n                 backward_calls_per_cold=5,retain_calls_per_cold=11)",
+      "after": "dict(reference_cases=27,native_per_cold=27,comparisons=54,processes=3,\n                 permute_calls_per_cold=30,as_strided_calls_per_cold=4,clone_calls_per_cold=1,\n                 backward_calls_per_cold=19,retain_calls_per_cold=24,mutations_per_cold=1,\n                 expected_refusals_per_cold=5)",
+      "before_positions": [
+        4341
+      ],
+      "after_positions": [
+        4341
+      ]
+    },
+    {
+      "name": "population description",
+      "before": "five-case view",
+      "after": "fixed27 permute",
+      "before_positions": [
+        40,
+        4782
+      ],
+      "after_positions": [
+        40,
+        4783
+      ]
+    },
+    {
+      "name": "test directory",
+      "before": "public_tensor_f64_view_numerics_v1",
+      "after": "public_tensor_permute_native_v1",
+      "before_positions": [
+        563,
+        4914
+      ],
+      "after_positions": [
+        563,
+        4911
+      ]
+    },
+    {
+      "name": "worker path",
+      "before": "view_worker.py",
+      "after": "permute_worker.py",
+      "before_positions": [
+        4943
+      ],
+      "after_positions": [
+        4943
+      ]
+    },
+    {
+      "name": "schema",
+      "before": "heptatorch.f64-view.nonzero-five.",
+      "after": "heptatorch.permute.fixed27.",
+      "before_positions": [
+        1248
+      ],
+      "after_positions": [
+        1248
+      ]
+    },
+    {
+      "name": "source module labels",
+      "before": "view5",
+      "after": "permute27",
+      "before_positions": [
+        3067,
+        6207
+      ],
+      "after_positions": [
+        3067,
+        6211
+      ]
+    },
+    {
+      "name": "success status",
+      "before": "PASS_ACTUAL_CPYTHON_VIEW5_SOURCE_LOADERS_ONLY",
+      "after": "PASS_ACTUAL_CPYTHON_PERMUTE27_SOURCE_LOADERS_ONLY",
+      "before_positions": [
+        7999
+      ],
+      "after_positions": [
+        7999
+      ]
+    }
+  ],
+  "complete_inverse": {
+    "blob_sha": "de6fa97abf24065203caa8aa50b0e9b9e819e832",
+    "bytes": 9656,
+    "sha256": "b3b1dd1cd0aacaf3898941c294a85d5c339ad4b47ec12065fa8806b411168837",
+    "content": "#!/usr/bin/env python3\n\"\"\"Run both real five-case view SOURCE loaders without an Owner or Torch.\"\"\"\nimport argparse\nimport hashlib\nimport json\nimport os\nimport sys\nimport traceback\nimport types\nfrom pathlib import Path\n\nROOT = Path(__file__).resolve().parents[2]\nCOMMON_PATH = \"tests/public_tensor_training_f64_mse_reductions_v1/installation_common.py\"\nCOMMON_SHA256 = \"42ebaa636859069bc93ecabded86488273bcca2fc864e5c88e82445582f65fc1\"\nSCALAR_EXECUTION_PATH = \"tools/public_tensor_mse_scalar_broadcast_cases_v1/execution.json\"\nDIAGNOSTIC_EXECUTION_PATH = \"tools/public_tensor_f64_view_numerics_v1/execution.json\"\n\ndef need(value, message):\n    if not value:\n        raise ValueError(message)\n\ndef main():\n    parser = argparse.ArgumentParser(allow_abbrev=False)\n    parser.add_argument(\"--contract-sha256\", required=True)\n    parser.add_argument(\"--execution-sha256\", required=True)\n    parser.add_argument(\"--diagnostic-sha256\", required=True)\n    parser.add_argument(\"--output\", required=True)\n    args = parser.parse_args()\n    output = Path(args.output).absolute()\n    need(output.resolve() == output and not output.exists(),\n         \"fresh canonical diagnostic SOURCE report directory\")\n    output.mkdir(parents=True)\n    report = dict(schema=\"heptatorch.f64-view.nonzero-five.actual-source-preflight.v1\",\n        status=\"ENTERED\", actual_CPython=True, actual_native=False, actual_Torch=False,\n        Owner_constructed=False, numeric_qualification=False, included_in_core61=False,\n        complete_contexts=[], complete_failures=[], secondary=[], rejected_execution_events=[])\n    primary = None\n    def no_backends():\n        need(not any(name in (\"torch\", \"heptatorch\", \"heptatorch_optimizer\")\n                     or name.startswith((\"torch.\", \"heptatorch.\")) for name in sys.modules),\n             \"SOURCE-only interpreter has no imported numerical backend\")\n    def audit(event, arguments):\n        if (event in (\"subprocess.Popen\", \"os.system\", \"os.fork\", \"os.forkpty\",\n                      \"os.posix_spawn\", \"os.exec\", \"os.spawn\", \"ctypes.dlopen\",\n                      \"socket.__new__\", \"socket.connect\")\n                or event == \"import\" and arguments and isinstance(arguments[0], str)\n                and (arguments[0] in (\"torch\", \"heptatorch\", \"heptatorch_optimizer\")\n                     or arguments[0].startswith((\"torch.\", \"heptatorch.\")))):\n            report[\"rejected_execution_events\"].append(event)\n            raise ValueError(\"diagnostic SOURCE preflight forbids execution: \" + event)\n    try:\n        need(sys.implementation.name == \"cpython\" and sys.version_info[:2] == (3, 12)\n             and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\n             and __debug__ and not sys.flags.optimize, \"actual isolated CPython3.12 -I -S -B\")\n        no_backends()\n        sys.addaudithook(audit)\n        common_path = ROOT / COMMON_PATH\n        raw = common_path.read_bytes()\n        need(hashlib.sha256(raw).hexdigest() == COMMON_SHA256,\n             \"complete current installation helper\")\n        C = types.ModuleType(\"view5_source_actual_installation_common\")\n        C.__file__ = str(common_path)\n        exec(compile(raw, C.__file__, \"exec\", dont_inherit=True, optimize=0), C.__dict__)\n        public, outer_inputs = C.sources(args.contract_sha256)\n        report[\"complete_public_installation_contract\"] = public\n        eraw = outer_inputs.read(C.relative(ROOT, SCALAR_EXECUTION_PATH))\n        draw = outer_inputs.read(C.relative(ROOT, DIAGNOSTIC_EXECUTION_PATH))\n        need(C.identity(eraw)[\"sha256\"] == args.execution_sha256\n             and C.identity(draw)[\"sha256\"] == args.diagnostic_sha256,\n             \"both exact whole SOURCE declarations before loading a worker\")\n        execution, diagnostic = C.decode(eraw), C.decode(draw)\n        report[\"complete_parent_scalar_execution\"] = execution\n        report[\"complete_diagnostic_declaration\"] = diagnostic\n        need(diagnostic[\"parent_scalar_execution\"][\"path\"] == SCALAR_EXECUTION_PATH\n             and diagnostic[\"parent_scalar_execution\"][\"sha256\"] == args.execution_sha256\n             and diagnostic[\"public_installation_contract\"] == execution[\"public_installation_contract\"]\n             and diagnostic[\"public_installation_contract\"][\"sha256\"] == args.contract_sha256\n             and diagnostic[\"counts\"] == dict(reference_cases=5,native_per_cold=5,comparisons=10,processes=3,\n                 view_calls_per_cold=5,clone_calls_per_cold=1,MSE_calls_per_cold=5,\n                 backward_calls_per_cold=5,retain_calls_per_cold=11)\n             and diagnostic[\"included_in_core61\"] is False and diagnostic[\"numeric_qualified\"] is False,\n             \"complete separate five-case view diagnostic declaration\")\n        pin = diagnostic[\"production_files\"][\"worker\"]\n        need(pin[\"path\"] == \"tests/public_tensor_f64_view_numerics_v1/view_worker.py\"\n             and pin != execution[\"production_files\"][\"worker\"]\n             and execution[\"production_files\"][\"worker\"][\"path\"]\n                 == \"tests/public_tensor_mse_scalar_broadcast_cases_v1/scalar_worker.py\",\n             \"select the new diagnostic worker, never the original E.worker\")\n        for role in (\"worker\", \"supervisor\"):\n            role_pin = diagnostic[\"production_files\"][role]\n            body = outer_inputs.read(C.relative(ROOT, role_pin[\"path\"]), role_pin)\n            need(hashlib.sha1(b\"blob \"+str(len(body)).encode(\"ascii\")+b\"\\0\"+body).hexdigest()\n                 == role_pin[\"blob_sha\"], \"complete diagnostic source identity \" + role)\n            compile(body, str(C.relative(ROOT, role_pin[\"path\"])), \"exec\", dont_inherit=True, optimize=0)\n        for reference_source_branch in (False, True):\n            label = \"reference_source\" if reference_source_branch else \"native_source\"\n            row = dict(branch=label, reference_source_branch=reference_source_branch,\n                       worker=pin, phase=\"BEFORE_REAL_SOURCE_INPUTS\")\n            report[\"complete_contexts\"].append(row)\n            worker = outer_inputs.module(C.relative(ROOT, pin[\"path\"]), pin,\n                                          \"actual_view5_source_\" + label)\n            actual_public, actual_inputs, actual_execution = worker.source_inputs(\n                args.contract_sha256, reference_source_branch, args.execution_sha256)\n            row.update(phase=\"BEFORE_REAL_DIAGNOSTIC_INPUTS\",\n                       complete_public_return=actual_public,\n                       complete_execution_return=actual_execution)\n            need(actual_public == public and actual_execution == execution,\n                 \"actual diagnostic worker returned the entire original current declarations\")\n            actual_diagnostic = worker.diagnostic_inputs(\n                actual_public, actual_inputs, actual_execution, args.diagnostic_sha256)\n            row[\"complete_diagnostic_return\"] = actual_diagnostic\n            need(actual_diagnostic == diagnostic\n                 and actual_diagnostic[\"production_files\"][\"worker\"] == pin\n                 and Path(worker.__file__).resolve().relative_to(ROOT).as_posix() == pin[\"path\"],\n                 \"actual diagnostic loader and module use the diagnostic body pin\")\n            no_backends()\n            need(not report[\"rejected_execution_events\"], \"no forbidden process or backend attempts\")\n            row[\"complete_input_recheck\"] = actual_inputs.recheck()\n            row.update(phase=\"COMPLETE_REAL_SOURCE_LOADERS_ONLY\",\n                       actual_native=False, actual_Torch=False, numeric_qualification=False)\n        report[\"complete_outer_input_recheck\"] = outer_inputs.recheck()\n        need(len(report[\"complete_contexts\"]) == 2\n             and all(row[\"phase\"] == \"COMPLETE_REAL_SOURCE_LOADERS_ONLY\"\n                     for row in report[\"complete_contexts\"]),\n             \"both real diagnostic SOURCE loader branches completed\")\n        report[\"status\"] = \"PASS_ACTUAL_CPYTHON_VIEW5_SOURCE_LOADERS_ONLY\"\n    except BaseException as error:\n        primary = error\n        report[\"status\"] = \"FAIL_ACTUAL_DIAGNOSTIC_SOURCE_LOADER\"\n        report[\"complete_failures\"].append(dict(type_module=type(error).__module__,\n            type_name=type(error).__qualname__, message=str(error), repr=repr(error),\n            notes=list(getattr(error, \"__notes__\", [])), complete_traceback=traceback.format_exc()))\n    finally:\n        report[\"complete_context_count\"] = len(report[\"complete_contexts\"])\n        try:\n            data = (json.dumps(report, sort_keys=True, indent=2, ensure_ascii=False) + \"\\n\").encode(\"utf-8\")\n            path = output / \"report.json\"\n            with path.open(\"xb\") as stream:\n                need(stream.write(data) == len(data), \"complete diagnostic SOURCE report write\")\n                stream.flush()\n                os.fsync(stream.fileno())\n            need(path.read_bytes() == data, \"complete diagnostic SOURCE report readback\")\n        except BaseException as persistence:\n            if primary is not None:\n                primary.add_note(\"diagnostic SOURCE report persistence also failed: \"\n                                 + repr(persistence))\n                raise primary.with_traceback(primary.__traceback__)\n            raise\n        print(json.dumps(dict(status=report[\"status\"],\n            contexts=report[\"complete_context_count\"], report_bytes=len(data),\n            report_sha256=hashlib.sha256(data).hexdigest(), actual_native=False,\n            actual_Torch=False, numeric_qualification=False), sort_keys=True), flush=True)\n    if primary is not None:\n        raise primary.with_traceback(primary.__traceback__)\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  "checks": [
+    {
+      "name": "complete actual view source checker before",
+      "passed": true
+    },
+    {
+      "name": "exact source-checker edit count fixed27 counts",
+      "passed": true
+    },
+    {
+      "name": "exact source-checker edit count population description",
+      "passed": true
+    },
+    {
+      "name": "exact source-checker edit count test directory",
+      "passed": true
+    },
+    {
+      "name": "exact source-checker edit count worker path",
+      "passed": true
+    },
+    {
+      "name": "exact source-checker edit count schema",
+      "passed": true
+    },
+    {
+      "name": "exact source-checker edit count source module labels",
+      "passed": true
+    },
+    {
+      "name": "exact source-checker edit count success status",
+      "passed": true
+    },
+    {
+      "name": "whole exact inverse span success status:7999",
+      "passed": true
+    },
+    {
+      "name": "whole exact inverse span source module labels:6211",
+      "passed": true
+    },
+    {
+      "name": "whole exact inverse span source module labels:3067",
+      "passed": true
+    },
+    {
+      "name": "whole exact inverse span schema:1248",
+      "passed": true
+    },
+    {
+      "name": "whole exact inverse span worker path:4943",
+      "passed": true
+    },
+    {
+      "name": "whole exact inverse span test directory:4911",
+      "passed": true
+    },
+    {
+      "name": "whole exact inverse span test directory:563",
+      "passed": true
+    },
+    {
+      "name": "whole exact inverse span population description:4783",
+      "passed": true
+    },
+    {
+      "name": "whole exact inverse span population description:40",
+      "passed": true
+    },
+    {
+      "name": "whole exact inverse span fixed27 counts:4341",
+      "passed": true
+    },
+    {
+      "name": "whole original SOURCE checker restored",
+      "passed": true
+    },
+    {
+      "name": "unchanged original actual SOURCE gate sys.addaudithook(audit)",
+      "passed": true
+    },
+    {
+      "name": "unchanged original actual SOURCE gate C.sources(args.contract_sha256)",
+      "passed": true
+    },
+    {
+      "name": "unchanged original actual SOURCE gate for reference_source_branch in (False, True):",
+      "passed": true
+    },
+    {
+      "name": "unchanged original actual SOURCE gate actual_diagnostic = worker.diagnostic_inputs(",
+      "passed": true
+    },
+    {
+      "name": "unchanged original actual SOURCE gate not report[\"rejected_execution_events\"]",
+      "passed": true
+    },
+    {
+      "name": "unchanged original actual SOURCE gate os.fsync(stream.fileno())",
+      "passed": true
+    },
+    {
+      "name": "unchanged original actual SOURCE gate path.read_bytes() == data",
+      "passed": true
+    },
+    {
+      "name": "unchanged original actual SOURCE gate sys.version_info[:2] == (3, 12)",
+      "passed": true
+    }
+  ],
+  "check_count": 27,
+  "actual_CPython": false,
+  "actual_native": false,
+  "actual_Torch": false,
+  "refs_written": false
+}

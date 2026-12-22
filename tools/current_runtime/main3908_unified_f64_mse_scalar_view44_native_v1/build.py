@@ -50,7 +50,7 @@ def source_admission(spec, source, inputs):
                and value["actual_compiler"] is False and value["actual_linker"] is False
                and value["actual_native"] is False and value["actual_Torch"] is False
                and value["native_image"] is None and value["actual_qualification_inherited"] is False
-               and value["all_calls"] == 45256 and value["external_calls"] == 31701
+               and value["all_calls"] == 45297 and value["external_calls"] == 31738
                and value["native_definitions"] == 4033 and value["original_functions_bound"] == 35
                and value["whole_original_Owner_bound"] is True
                and value["new_packing_strategy"] == spec["packing_strategy"]
@@ -103,7 +103,7 @@ def source_admission(spec, source, inputs):
     joint = C.decode(inputs.bind(source / "qualification/complete-source-facts.json",
                                  prepared["complete_qualification_facts"]))
     inputs.bind(source / "qualification/composition.json",prepared["complete_Owner_probe_inverse"])
-    for rows,total,external in ((facts,45256,31701),(joint,45264,31708)):
+    for rows,total,external in ((facts,45297,31738),(joint,45305,31745)):
         C.need(rows["source_call_prediction"] == dict(all_calls=total,external_calls=external,
                    strict_limit=32768,actual_ELF_rows_received=False)
                and len(rows["complete_unit_roster"]) == 64
@@ -142,7 +142,7 @@ def inspect_build(B, inspector, elf, spec, source, directory, inputs):
         objects.append(obj); views.append(view)
         rows.append({"ordinal": ordinal, "name": entry["name"], "source": C.identity(unit_raw),
                      "object": C.identity(obj), "ELF": parsed_elf, "stack": view})
-    C.need(len(rows) == 64 and sum(row["ELF"]["actual_relocation_count"] for row in rows) == 31701 < 32768,
+    C.need(len(rows) == 64 and sum(row["ELF"]["actual_relocation_count"] for row in rows) == 31738 < 32768,
            "all64 actual ELF populations and unchanged strict relocation limit")
     stack = inspector.longest(views)
     C.need(stack["maximum_path_bytes"] <= 8384512
@@ -258,7 +258,7 @@ def main():
         budget = inspector.longest(views)
         relocations = sum(row["ELF"]["actual_relocation_count"]
                           for row in audits[0]["complete_objects"][:-1]) + joint_ELF["actual_relocation_count"]
-        C.need(relocations == 31708 < 32768 and budget["maximum_path_bytes"] <= 8384512
+        C.need(relocations == 31745 < 32768 and budget["maximum_path_bytes"] <= 8384512
                and budget["required_stack_bytes"] <= 8388608
                and budget["reserved_helper_and_startup_bytes"] == 4096,
                "qualification64 actual ELF and stack remain under original limits")
