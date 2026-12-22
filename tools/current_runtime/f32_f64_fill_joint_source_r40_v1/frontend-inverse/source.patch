@@ -1,0 +1,294 @@
+--- 3920-qualified-client/_tensor.py
++++ 3935-qualified-client/_tensor.py
+@@ -265,6 +265,24 @@
+     storage_bytes: int
+ 
+ 
++_NO_GRAD_VIEW_REBASE_ERROR = (
++    "A view was created in no_grad mode and its base or another view of its base has been "
++    "modified inplace with grad mode enabled. Given that this use case is ambiguous and "
++    "error-prone, it is forbidden. You can clarify your code by moving both the view and "
++    "the inplace either both inside the no_grad block (if you don't want the inplace to be "
++    "tracked) or both outside (if you want the inplace to be tracked)."
++)
++
++
++class _InvalidNoGradViewMetadata(TensorMetadata):
++    """Keep physical fields readable while preserving the native autograd error."""
++
++    def __getattribute__(self, name):
++        if name == "is_leaf":
++            raise RuntimeError(_NO_GRAD_VIEW_REBASE_ERROR) from None
++        return object.__getattribute__(self, name)
++
++
+ _TOKEN = object()
+ 
+ 
+@@ -491,21 +509,24 @@
+         return f"heptatorch.Tensor(handle={self._handle}, {state})"
+ 
+     def metadata(self):
+-        """Read the native physical descriptor without resolving an invalid grad view."""
++        """Read physical fields while preserving native autograd metadata errors."""
+         with self._session._gate:
+             try:
+                 return self._metadata_native()
+             except NativeError as error:
+-                if error.status != 6:
++                if error.status not in (6, 64115):
+                     raise
+                 from ._grad_mode import is_grad_enabled, no_grad
+                 if not is_grad_enabled():
+                     raise RuntimeError(str(error)) from None
+                 try:
+                     with no_grad():
+-                        return self._metadata_native()
++                        physical = self._metadata_native()
+                 except NativeError as inner:
+                     raise RuntimeError(str(inner)) from None
++                if error.status == 64115:
++                    return _InvalidNoGradViewMetadata(**vars(physical))
++                return physical
+ 
+     def _metadata_native(self):
+         with self._session._gate:
+@@ -567,6 +588,8 @@
+             with enable_grad():
+                 return self._metadata_native().is_leaf
+         except NativeError as error:
++            if error.status == 64115:
++                raise RuntimeError(_NO_GRAD_VIEW_REBASE_ERROR) from None
+             if error.status == 6:
+                 raise RuntimeError(str(error)) from None
+             raise
+@@ -672,6 +695,25 @@
+                 raise ProtocolError("invalid native retains_grad response")
+             return bool(row.value)
+ 
++    def _saved_failure_message(self):
++        row = self._session.native.command(60135)
++        if row.value == 0 and not row.payload:
++            return None
++        if row.value != 1 or len(row.payload) != 64:
++            raise ProtocolError("invalid native Saved failure snapshot")
++        rank, *words = struct.unpack("<8Q", row.payload)
++        shape, expected, current, tag = words[:4], words[4], words[5], words[6]
++        if (rank > 4 or any(shape[rank:]) or expected == current
++                or tag not in (1, 2)):
++            raise ProtocolError("invalid native Saved failure metadata")
++        operation = "Fill2" if tag == 1 else "AsStrided"
++        return (
++            "one of the variables needed for gradient computation has been modified by an inplace operation: "
++            f"[torch.FloatTensor {shape[:rank]}], which is output 0 of {operation}, "
++            f"is at version {current}; expected version {expected} instead. "
++            "Hint: enable anomaly detection to find the operation that failed to compute its gradient, "
++            "with torch.autograd.set_detect_anomaly(True, check_nan=False).")
++
+     def backward(self, gradient=None, *, retain_graph=False, create_graph=False):
+         retain = _flag(retain_graph, "retain_graph")
+         if _flag(create_graph, "create_graph"):
+@@ -680,6 +722,7 @@
+         native_error = None
+         semantic_error = 0
+         failing_operation = 0
++        saved_failure_message = None
+         with self._session._gate:
+             handle = self._session._handle(self)
+             seed = 0 if gradient is None else self._session._handle(gradient)
+@@ -697,6 +740,8 @@
+                         "<4Q", row.payload)
+                     if semantic_error != row.value:
+                         raise ProtocolError("inconsistent native partial-backward status")
++                    if semantic_error == 6:
++                        saved_failure_message = self._saved_failure_message()
+                 warning_message = self._session._take_gradient_layout_warning()
+         # User warning hooks run after both session and once locks are released.
+         # The native command and snapshot query remain in one session transaction.
+@@ -706,6 +751,10 @@
+             except NativeError as error:
+                 if warning_message is not None:
+                     warnings.warn(warning_message, UserWarning, stacklevel=2)
++                if error.status == 64114:
++                    raise RuntimeError(
++                        "unsupported operation: more than one element of the written-to tensor refers to a single memory location. "
++                        "Please clone() the tensor before performing the operation.") from None
+                 if error.status == 12:
+                     raise RuntimeError(
+                         "element 0 of tensors does not require grad and does not have a grad_fn") from None
+@@ -714,6 +763,12 @@
+                 raise
+         if warning_message is not None:
+             warnings.warn(warning_message, UserWarning, stacklevel=2)
++        if saved_failure_message is not None:
++            raise RuntimeError(saved_failure_message)
++        if semantic_error == 64114:
++            raise RuntimeError(
++                "unsupported operation: more than one element of the written-to tensor refers to a single memory location. "
++                "Please clone() the tensor before performing the operation.")
+         if semantic_error:
+             raise RuntimeError(
+                 f"HIA backward stopped with status {semantic_error} "
+@@ -806,18 +861,67 @@
+     def fill_(self, value):
+         """Fill an admitted float, complex, int64 or bool Tensor in native storage."""
+         if not isinstance(value, numbers.Complex):
+-            raise TypeError("fill_ requires a numeric scalar")
++            kind = type(value).__name__
++            detail = ("list of [" + ", ".join(type(item).__name__ for item in value) + "]"
++                      if isinstance(value, list) else kind)
++            raise TypeError(
++                f"fill_() received an invalid combination of arguments - got ({kind}), "
++                "but expected one of:\n"
++                " * (Tensor value)\n"
++                f"      didn't match because some of the arguments have invalid types: (!{detail}!)\n"
++                " * (Number value)\n"
++                f"      didn't match because some of the arguments have invalid types: (!{detail}!)\n")
++        if isinstance(value, numbers.Integral):
++            value = int(value)
++            if value < -(1 << 63):
++                raise OverflowError("can't convert negative int to unsigned")
++            if value >= (1 << 64):
++                raise OverflowError("int too big to convert")
+         with self._session._gate:
+             from ._grad_mode import is_grad_enabled
+             no_grad = not is_grad_enabled()
+             handle = self._session._handle(self)
+             dtype = self.dtype
++            grad_fill = dtype is float32 and not no_grad and self.requires_grad
++            if grad_fill:
++                try:
++                    permission = self._session.native.command(201, 1, 2, handle, 0, 0)
++                except NativeError as error:
++                    messages = {
++                        64110: "a leaf Variable that requires grad is being used in an in-place operation.",
++                        64111: "a view of a leaf Variable that requires grad is being used in an in-place operation.",
++                        64112: ("A view was created in no_grad mode and is being modified inplace with grad mode enabled. "
++                                "Given that this use case is ambiguous and error-prone, it is forbidden. "
++                                "You can clarify your code by moving both the view and the inplace either both inside "
++                                "the no_grad block (if you don't want the inplace to be tracked) or both outside "
++                                "(if you want the inplace to be tracked)."),
++                    }
++                    if error.status == 64113:
++                        provenance = self._session.native.command(201, 1, 4, handle, 0, 0)
++                        flags = provenance.value
++                        category = (flags >> 8) & 0xffffff
++                        output_index = flags >> 32
++                        names = {1: "Unbind", 2: "AsStrided", 3: "Unsqueeze",
++                                 4: "Slice", 5: "Transpose"}
++                        if (provenance.payload or (flags & 255) not in (17, 19)
++                                or category not in names or (category != 1 and output_index)):
++                            raise ProtocolError("invalid native multiple-output view provenance")
++                        raise RuntimeError(
++                            f"Output {output_index} of {names[category]} is a view and is being modified inplace. "
++                            "This view is the output of a function that returns multiple views. "
++                            "Such functions do not allow the output views to be modified inplace. "
++                            "You should replace the inplace operation by an out-of-place one.") from None
++                    if error.status in messages:
++                        raise RuntimeError(messages[error.status]) from None
++                    raise
++                if permission.value != 1 or permission.payload:
++                    raise ProtocolError("invalid native fill_ permission result")
+             if dtype in (complex64, complex128):
+                 raw = _pack([value], dtype)
+                 real, imag = struct.unpack("<II" if dtype is complex64 else "<QQ", raw)
+                 row = self._session.native.command(3, 60124, handle, real, imag)
+             elif dtype in (float32, float64):
+-                if self.requires_grad and not no_grad:
++                if dtype is float64 and self.requires_grad and not no_grad:
+                     raise RuntimeError("native real fill_ requires requires_grad=False")
+                 scalar_type = "float" if dtype is float32 else "double"
+                 conversion_error = f"value cannot be converted to type {scalar_type} without overflow"
+@@ -830,7 +934,8 @@
+                 except OverflowError as error:
+                     raise RuntimeError(conversion_error) from error
+                 word = int.from_bytes(raw, "little")
+-                row = self._session.native.command(201 if no_grad else 163, 1, 1, handle, word, int(no_grad))
++                row = self._session.native.command(201 if no_grad or grad_fill else 163,
++                                                   1, 1, handle, word, int(no_grad))
+             elif dtype in (int64, bool_dtype):
+                 # Python scalar unpacking admits signed int64 and unsigned uint64.
+                 if isinstance(value, numbers.Integral):
+@@ -858,9 +963,11 @@
+             else:
+                 raise TypeError("native fill_ received an unsupported dtype")
+             # The no-grad protocol returns a success bit; legacy fill returns the handle.
+-            expected = 1 if no_grad and dtype not in (complex64, complex128) else handle
++            expected = 1 if (no_grad or grad_fill) and dtype not in (complex64, complex128) else handle
+             if row.value != expected or row.payload:
+                 raise ProtocolError("invalid native fill_ result")
++            if grad_fill:
++                self._session._requires_partial_backward = True
+             return self
+ 
+     def conj_physical(self):
+@@ -1215,11 +1322,36 @@
+             if start + length > extent:
+                 raise RuntimeError("narrow(): start plus length exceeds the selected dimension")
+             if meta.dtype is float32 and not self._rankn:
+-                return self._session._wrap(self._session.native.command(
++                result = self._session._wrap(self._session.native.command(
+                     60136, 1, 2, self._session._handle(self), axis, start, length))
++                return self._view_creation_name(result, 4)
+             shape = meta.shape[:axis] + (length,) + meta.shape[axis + 1:]
+             offset = meta.storage_offset_bytes // meta.dtype.itemsize
+-            return self.as_strided(shape, meta.strides, offset + start * meta.strides[axis])
++            return self._view_creation_name(
++                self.as_strided(shape, meta.strides, offset + start * meta.strides[axis]), 4)
++
++    def _view_creation_name(self, result, category, output_index=0):
++        """Attach an operator name to native F32 multiple-output view metadata."""
++        from ._grad_mode import is_grad_enabled
++        if not is_grad_enabled() or result._rankn:
++            return result
++        try:
++            metadata = result.metadata()
++            if (metadata.dtype is not float32 or not metadata.requires_grad
++                    or len(metadata.shape) > 4):
++                return result
++            row = self._session.native.command(
++                201, 1, 3, self._session._handle(result), category, output_index)
++            if row.value != 1 or row.payload:
++                raise ProtocolError("invalid native view creation result")
++            return result
++        except BaseException as error:
++            if result is not self and not result._released:
++                try:
++                    result.release()
++                except BaseException as cleanup_error:
++                    error.add_note("native view creation cleanup failed: " + repr(cleanup_error))
++            raise
+ 
+     def unbind(self, dim=0):
+         """Return native views for every index along one dimension."""
+@@ -1230,7 +1362,7 @@
+             outputs = []
+             try:
+                 for index in range(meta.shape[axis]):
+-                    outputs.append(self.select(axis, index))
++                    outputs.append(self._view_creation_name(self.select(axis, index), 1, index))
+             except BaseException as error:
+                 # Failed construction must not retain already published views.
+                 for result in reversed(outputs):
+@@ -1299,7 +1431,8 @@
+             dtype = self.dtype
+             command = ((6, handle, first, second) if dtype is float32 and not self._rankn
+                        else (159, 1, 1, handle, first, second))
+-            return self._session._wrap(self._session.native.command(*command), rankn=self._rankn)
++            result = self._session._wrap(self._session.native.command(*command), rankn=self._rankn)
++            return self._view_creation_name(result, 5)
+ 
+     def expand(self, *size):
+         """Return a native shared-storage view with singleton axes expanded."""
+@@ -1353,8 +1486,9 @@
+                 raise ValueError("unsqueeze would exceed native rank 64")
+             if meta.dtype is float32 and not self._rankn and rank < 4:
+                 stride = meta.shape[axis] * meta.strides[axis] if axis < rank else 1
+-                return self.as_strided(meta.shape[:axis] + (1,) + meta.shape[axis:],
+-                                       meta.strides[:axis] + (stride,) + meta.strides[axis:])
++                result = self.as_strided(meta.shape[:axis] + (1,) + meta.shape[axis:],
++                                         meta.strides[:axis] + (stride,) + meta.strides[axis:])
++                return self._view_creation_name(result, 3)
+             return self._session._wrap(self._session.native.command(
+                 161, 1, 1, handle, axis), rankn=self._rankn or rank == 4)
+ 
