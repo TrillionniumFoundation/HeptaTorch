@@ -1,14 +1,16 @@
 # 当前 HIA 重写审计
 
-## 最新执行：Saved/Sub12集成与三个实际公共失败
+## 最新执行：F64前向入口、Parameter与Sub12加载修复
 
-组合运行 [50928745169](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50928745169) 已结束为FAILURE。wheel复制修复和五项实际文件系统控制、三条工具链、两个冷镜像、4608组官方C++ dtype参考、329项属性、dtype公共执行/读回以及训练公共安装均通过。原135在F64 Parameter创建时收到原生状态5，整帧指令为(19,90)；随后126、MSE/shared、19、61跳过。独立Saved与view5分别在MSE前向16和view前向17收到状态7，尚未进入梯度比较。全部阶段、原日志及三个完整trace保存在 [实际终态](../continuation/f64_mse_scalar_view44_v1/actual-ci-aa3d0da/combined50928745169-complete-terminal-result.json)。
+当前HIA源码快照为 [b11e8d3](https://github.com/TrillionniumFoundation/HeptaTorch/commit/b11e8d39617f984c315b982740a847a0bcb55af1)。相对已发布a375aac，只修改33、49两个单元中的两个既有函数，另外62个完整单元保持一致；既有Saved/Sub五个修补函数及view50/51布局均保留。源码13,296,738字节，SHA256为886e1b4b88c206ad83e5f44aa98ece60c64c7acc60bbaa1924ad8de38f0478c1。核心4005函数、4033原生定义、64单元；主图外部调用32531、probe32538，均维持32768上限。完整图28177项检查通过。Root独立比较两单元的全部194个函数，其中192个原文不变，并按真实unit_roster核对33单元的合法局部排序；见 [源码核对](../continuation/f64_mse_scalar_view44_v1/forward-parameter-composition-v1/root-complete-source-review.json)。
 
-当前统一源码快照为 [d2c60a1](https://github.com/TrillionniumFoundation/HeptaTorch/commit/d2c60a1eeb36fec8e2e878a2bfbecdcb3f3428ee)。13,295,121字节，SHA256为32d62e075787f2f4e51efe96f52c4bbbd2e50def5be72ac94f3985581a1349d5；4005核心函数、4033原生定义和64单元保持。本次只替换48/52/57中五个既有函数，其余61个单元完整保留，包括既有50/51布局。组合了retained-MSE-root Saved处理与双追踪F64减法；减法右梯度使用私有副本翻转符号位，保留原seed及正负零。完整函数与单元对应、原图结果及重建清单见 [源码READY](../continuation/f64_mse_scalar_view44_v1/corrective-saved-sub-v1/READY.json)。
+unit49修复旧参数解析器提前拒绝F64指令16/17的问题。MSE两个Tensor位置继续使用原mse_f64_v1_operand_valid，view输入继续使用原f64permview_source_v1，其他dtype、指令与原错误返回保持。unit33仅对F64 detached descriptor把+64 base设为新节点自身，满足原geometry/leaf90条件；唯一bind_alias、共享Storage/Version、原子19/90帧和Owner路径保留。这两处针对 [aa3d0da完整公共失败](../continuation/f64_mse_scalar_view44_v1/actual-ci-aa3d0da/combined50928745169-complete-terminal-result.json) 的真实阻塞，新镜像仍需通过原Parameter/Module/Optimizer及Saved/Version/Owner门。
 
-公共安装、原E/T/B、Root19、scalar61、Saved、view5和Sub12声明绑定同一快照。原270/252/32/38/122比较义务保留；[Sub12](../continuation/f64_sub_v1/final-binding-v1/READY.json)另有12例、24比较，覆盖正负零、各rank、空张量、共享叶x-x、重复反向与前向后的修改。完整配对观察先保存后比较。组合流程增加Sub12 SOURCE/独立数值诊断及公共报告输出；公共SOURCE增加两个真实加载分支与六项拒绝控制，Python编译增加六个Sub12文件及输出器。
+a375aac的 [独立原生运行50940521995](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50940521995) 已完成SUCCESS：三条新工具链、unit49、两轮冷构建、每冷55例、17个owned进程、41个固定参考和82次比较通过。两镜像均为14,868,480字节，SHA256为40318ea2e3d30c704977b0eb900a49b731a6dd87b71934156fa52e3ab837ef32。其执行的是上一版Saved/Sub组合，尚未执行本轮F64入口和Parameter修复。[Python运行50940521965](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50940521965) 已实际编译165个文件，0失败。完整原日志及终态在 [actual-ci-a375aac](../continuation/f64_mse_scalar_view44_v1/actual-ci-a375aac/complete-native-result.json)。
 
-源码追踪已定位16/17被旧F64指令允许集提前拒绝，后续修复应保留各算子的严格参数校验。Parameter需核定detach及requires-grad的具体拒绝谓词，整帧状态不能单独确定19或90。下一轮先修复这些前向入口，再执行相同数值义务；当前Saved/Sub12组合仍待实际原生验证。全量PyTorch重写验收继续HOLD。以下保留此前执行记录。
+同一a375aac的 [公共SOURCE运行50940522006](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50940522006) 通过原公共安装、原人口、Root19/scalar61、Saved、view5加载，然后在Sub12 common.module失败。三份重叠pin的blob/bytes/SHA256完全一致，diagnostic额外path字段触发错误的整字典比较；同一循环还覆盖了请求worker路径。现修复为严格合并完整身份、保留更强可选字段，并独立保存requested_path。新增18项module检查，原6项声明拒绝保持，CI将实际执行两worker SOURCE分支。完整失败证据和修复在 [SOURCE终态](../continuation/f64_mse_scalar_view44_v1/actual-ci-a375aac/complete-source-result.json) 与 [Sub12 READY](../continuation/f64_sub_v1/source-loader-fix-v1/READY.json)。
+
+公共C、E/T/B、Root19、scalar61、Saved、view5、Sub12及组合工作流绑定同一b11e8d3快照。保留原270/252/32/38/122比较，独立Saved2、view5的10和Sub12的24比较；Sub仍为12例、4进程、每进程600秒。公共Python数值方法保持，实际Runtime仅更新四处身份和调用数。下一步执行新快照的完整SOURCE及原生链，按首个真实失败继续修复。全量PyTorch验收维持HOLD，具体通过范围以对应新运行和完整结果为准。
 
 ## 前阶段记录：view44发布与参考环境修复
 

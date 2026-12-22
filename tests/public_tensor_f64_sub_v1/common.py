@@ -139,20 +139,50 @@ def admit(env,M,installation):
          "unchanged original image admission binds this public installation")
     return image
 
+def module_source_pins(env):
+    pins={}
+    for origin in ("config","diagnostic"):
+        for group in ("basis_files","production_files"):
+            source_map=env[origin][group]
+            need(type(source_map) is dict,"complete module source map")
+            for source_path,pin in source_map.items():
+                need(type(source_path) is str and source_path,"explicit module source path")
+                relative(ROOT,source_path)
+                need(type(pin) is dict and type(pin.get("bytes")) is int
+                     and pin["bytes"]>=0,"complete nonnegative module source size")
+                for field,width in (("sha256",64),("blob_sha",40)):
+                    if field=="sha256" or field in pin:
+                        value=pin.get(field)
+                        need(type(value) is str and len(value)==width
+                             and all(char in "0123456789abcdef" for char in value),
+                             "complete module source "+field)
+                need("path" not in pin or pin["path"]==source_path,
+                     "module source pin path equals its map key")
+                if "name" in pin:
+                    need(type(pin["name"]) is str and pin["name"],
+                         "explicit module source name")
+                candidate=dict(pin,path=source_path)
+                if source_path in pins:
+                    previous=pins[source_path]
+                    for field,value in candidate.items():
+                        need(field not in previous
+                             or (type(previous[field]) is type(value) and previous[field]==value),
+                             "no conflicting independent source identity: "+source_path+" "+field)
+                    previous.update(candidate)
+                else:
+                    pins[source_path]=candidate
+    return pins
+
 def module(env,path,name):
-    path=Path(path).absolute()
-    role=path.relative_to(ROOT).as_posix()
-    pins=dict(env["config"]["basis_files"],**env["config"]["production_files"])
-    for group in ("basis_files","production_files"):
-        for path,pin in env["diagnostic"][group].items():
-            need(path not in pins or pins[path]==pin,"no conflicting independent source identity")
-            pins[path]=pin
+    requested_path=Path(path).absolute()
+    role=requested_path.relative_to(ROOT).as_posix()
+    pins=module_source_pins(env)
     need(role in pins,"only a complete source-bound module may load: "+role)
     prior=sys.modules.get("common")
     # Existing private_reference explicitly imports its C adapter; no original function is rewritten.
     sys.modules["common"]=sys.modules[__name__]
     try:
-        return env["inputs"].module(path,pins[role],name)
+        return env["inputs"].module(requested_path,pins[role],name)
     finally:
         if prior is None:
             del sys.modules["common"]

@@ -8,9 +8,9 @@ const FIXED={
     },
     {
       "path": "tests/public_tensor_f64_sub_v1/common.py",
-      "blob_sha": "fd29e9622e28b755a2bd262d58096a1a0188d504",
-      "bytes": 9549,
-      "sha256": "2d1c66cd2d91c5c8a52807686d6f1407d683676f1fdbbc9117bec2b252a0f966"
+      "blob_sha": "e8827478b22942e1e1998e7d20cbd2b96585bcdd",
+      "bytes": 11155,
+      "sha256": "6eef8967213fa8d68d2d83ab18ae4a6fe82e2fbfd424c6c896ee11930851cca3"
     },
     {
       "path": "tests/public_tensor_f64_sub_v1/worker.py",
@@ -32,9 +32,9 @@ const FIXED={
     },
     {
       "path": "tests/public_tensor_f64_sub_v1/check_source.py",
-      "blob_sha": "4d553dbb90e78f7dbfc01b92a59b369b832dca70",
-      "bytes": 4397,
-      "sha256": "9abb218e51c4307963a96dccdf86af889ce37d4ed412ae93d8de25e8cc392b62"
+      "blob_sha": "bf32b241bfe8ad3500e16e1c76a0de25bb0451c4",
+      "bytes": 11720,
+      "sha256": "4e046307d07f9d825b4a647a842c7a5f962f6fd43b343b7e318c4dbf8f7bbbb7"
     }
   ],
   "component": {
