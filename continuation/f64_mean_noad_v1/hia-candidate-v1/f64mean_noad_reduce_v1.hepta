@@ -1,0 +1,72 @@
+fn f64mean_noad_reduce_v1(mean_s:mutbuf,mean_op:u64,mean_input:u64) -> (u64) effects(read,write,trap) entry(mean_start)
+block mean_start(mean_s:mutbuf,mean_op:u64,mean_input:u64)
+  mean_eight:u64 = const() {"value":8}
+  mean_selected:bool = compare.eq(mean_op,mean_eight)
+  branch mean_selected mean_probe(mean_s,mean_op,mean_input) mean_legacy(mean_s,mean_op,mean_input)
+block mean_probe(probe_s:mutbuf,probe_op:u64,probe_input:u64)
+  probe_valid:u64 = call(probe_s,probe_input) {"function":"valid"}
+  probe_zero:u64 = const() {"value":0}
+  probe_live:bool = compare.ne(probe_valid,probe_zero)
+  branch probe_live mean_dtype(probe_s,probe_op,probe_input) mean_zero()
+block mean_dtype(dtype_s:mutbuf,dtype_op:u64,dtype_input:u64)
+  dtype_code:u64 = call(dtype_s,dtype_input) {"function":"tensor_dtype"}
+  dtype_four:u64 = const() {"value":4}
+  dtype_f64:bool = compare.eq(dtype_code,dtype_four)
+  branch dtype_f64 mean_domain(dtype_s,dtype_input) mean_legacy(dtype_s,dtype_op,dtype_input)
+block mean_domain(domain_s:mutbuf,domain_input:u64)
+  domain_ptr:u64 = call(domain_s,domain_input) {"function":"dptr"}
+  domain_rank:u64 = call(domain_s,domain_ptr) {"function":"getw"}
+  domain_count_offset:u64 = const() {"value":8}
+  domain_count_at:u64 = int.add.wrap(domain_ptr,domain_count_offset)
+  domain_count:u64 = call(domain_s,domain_count_at) {"function":"getw"}
+  domain_requires_offset:u64 = const() {"value":32}
+  domain_requires_at:u64 = int.add.wrap(domain_ptr,domain_requires_offset)
+  domain_requires:u64 = call(domain_s,domain_requires_at) {"function":"getw"}
+  domain_zero:u64 = const() {"value":0}
+  domain_four:u64 = const() {"value":4}
+  domain_limit:u64 = const() {"value":256}
+  domain_noad:bool = compare.eq(domain_requires,domain_zero)
+  domain_small_rank:bool = compare.le(domain_rank,domain_four)
+  domain_small_count:bool = compare.le(domain_count,domain_limit)
+  domain_geometry:bool = bool.and(domain_small_rank,domain_small_count)
+  domain_ok:bool = bool.and(domain_noad,domain_geometry)
+  branch domain_ok mean_allocate(domain_s,domain_input,domain_count) mean_unsupported(domain_s)
+block mean_allocate(allocate_s:mutbuf,allocate_input:u64,allocate_count:u64)
+  allocate_zero:u64 = const() {"value":0}
+  allocate_shape:u64 = const() {"value":128}
+  allocate_own:u64 = const() {"value":1}
+  allocate_dtype:u64 = const() {"value":4}
+  allocate_result:u64 = call(allocate_s,allocate_zero,allocate_shape,allocate_zero,allocate_own,allocate_dtype) {"function":"typed_descriptor"}
+  allocate_ok:bool = compare.ne(allocate_result,allocate_zero)
+  branch allocate_ok mean_loop(allocate_s,allocate_input,allocate_result,allocate_count,allocate_zero,allocate_zero) mean_zero()
+block mean_loop(loop_s:mutbuf,loop_input:u64,loop_result:u64,loop_count:u64,loop_index:u64,loop_total:u64)
+  loop_more:bool = compare.lt(loop_index,loop_count)
+  branch loop_more mean_element(loop_s,loop_input,loop_result,loop_count,loop_index,loop_total) mean_divide(loop_s,loop_input,loop_result,loop_count,loop_total)
+block mean_element(element_s:mutbuf,element_input:u64,element_result:u64,element_count:u64,element_index:u64,element_total:u64)
+  element_word:u64 = call(element_s,element_input,element_index) {"function":"tget"}
+  element_add:u64 = const() {"value":1}
+  element_left_first:u64 = const() {"value":0}
+  element_next_total:u64 = call(element_total,element_word,element_add,element_left_first) {"function":"half_addsub_f64"}
+  element_next_index:u64 = int.add.wrap(element_index,element_add)
+  jump mean_loop(element_s,element_input,element_result,element_count,element_next_index,element_next_total)
+block mean_divide(divide_s:mutbuf,divide_input:u64,divide_result:u64,divide_count:u64,divide_total:u64)
+  divide_denominator:u64 = call(divide_count) {"function":"integer_i64_to_f64"}
+  divide_value:u64 = call(divide_total,divide_denominator) {"function":"half_div_f64"}
+  divide_index:u64 = const() {"value":0}
+  divide_address:u64 = call(divide_s,divide_result,divide_index) {"function":"taddr"}
+  divide_width:u64 = const() {"value":8}
+  divide_stored:u64 = call(divide_s,divide_address,divide_width,divide_value) {"function":"typed_store"}
+  divide_kind:u64 = const() {"value":8}
+  divide_recorded:u64 = call(divide_s,divide_result,divide_kind,divide_input,divide_index) {"function":"record"}
+  ret(divide_recorded)
+block mean_unsupported(unsupported_s:mutbuf)
+  unsupported_code:u64 = const() {"value":7}
+  unsupported_result:u64 = call(unsupported_s,unsupported_code) {"function":"terror"}
+  ret(unsupported_result)
+block mean_legacy(legacy_s:mutbuf,legacy_op:u64,legacy_input:u64)
+  legacy_result:u64 = call(legacy_s,legacy_op,legacy_input) {"function":"reduce"}
+  ret(legacy_result)
+block mean_zero()
+  zero_result:u64 = const() {"value":0}
+  ret(zero_result)
+end
