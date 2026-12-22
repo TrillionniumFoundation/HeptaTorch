@@ -1,0 +1,376 @@
+name: Two fresh fixed-Torch original optimizer30 strict self-comparison
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/hia-optimizer-reference-self-comparison.yml'
+      - 'compatibility/pytorch-oracle-lock.json'
+      - 'compatibility/upstream-lock.json'
+      - 'compatibility/pytorch-reference-requirements.txt'
+      - 'tools/strict_private_reference_v1/prepare.py'
+      - 'tools/strict_private_reference_v1/dependencies.py'
+      - 'tests/layout_extensions_v1/oracle.py'
+      - 'tests/rankn_float_copysign_v1/reference_environment.py'
+      - 'tools/private_reference_single_link_v1/prepare.py'
+      - 'tests/private_reference_single_link_v1/source_controls.py'
+      - 'tests/main3908_cumsum_autograd_f32_v1/forward224/common.py'
+      - 'tests/current_runtime_process.py'
+      - 'compatibility/pytorch-official-wheel-members.json'
+      - 'tests/rankn_expand_v1/reference.py'
+      - 'tests/public_tensor_f64_sub_v1/common.py'
+      - 'tests/public_tensor_training_main3908_v1/common.py'
+      - 'tests/pinned_reference_custody.py'
+      - 'tests/pytorch_oracle.py'
+      - 'continuation/tensor_frontend_reference_v1/private-boundary-v2/private_reference.py'
+      - 'tests/public_tensor_training_f64_mse_reductions_v1/original_gates/common.py'
+      - 'tests/public_tensor_training_f64_mse_reductions_v1/original_gates/backends.py'
+      - 'tests/public_tensor_training_f64_mse_reductions_v1/original_gates/observe.py'
+      - 'tests/public_tensor_training_f64_mse_reductions_v1/original_gates/optimizer_cases_nesterov_successor.py'
+      - 'tests/public_tensor_training_f64_mse_reductions_v1/original_gates/training_readback.py'
+      - 'continuation/optimizer_typed_load_v1/reference-self-comparison-v1/original-execution-contract.json'
+      - 'continuation/optimizer_typed_load_v1/reference-self-comparison-v1/run_reference_self_comparison.py'
+      - 'continuation/optimizer_typed_load_v1/reference-self-comparison-v1/complete-inputs.json'
+permissions:
+  contents: read
+jobs:
+  reference_self_compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - name: Check out exact original reference and optimizer30 sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/hia-optimizer-reference-self-comparison.yml
+            /compatibility/pytorch-oracle-lock.json
+            /compatibility/upstream-lock.json
+            /compatibility/pytorch-reference-requirements.txt
+            /tools/strict_private_reference_v1/prepare.py
+            /tools/strict_private_reference_v1/dependencies.py
+            /tests/layout_extensions_v1/oracle.py
+            /tests/rankn_float_copysign_v1/reference_environment.py
+            /tools/private_reference_single_link_v1/prepare.py
+            /tests/private_reference_single_link_v1/source_controls.py
+            /tests/main3908_cumsum_autograd_f32_v1/forward224/common.py
+            /tests/current_runtime_process.py
+            /compatibility/pytorch-official-wheel-members.json
+            /tests/rankn_expand_v1/reference.py
+            /tests/public_tensor_f64_sub_v1/common.py
+            /tests/public_tensor_training_main3908_v1/common.py
+            /tests/pinned_reference_custody.py
+            /tests/pytorch_oracle.py
+            /continuation/tensor_frontend_reference_v1/private-boundary-v2/private_reference.py
+            /tests/public_tensor_training_f64_mse_reductions_v1/original_gates/common.py
+            /tests/public_tensor_training_f64_mse_reductions_v1/original_gates/backends.py
+            /tests/public_tensor_training_f64_mse_reductions_v1/original_gates/observe.py
+            /tests/public_tensor_training_f64_mse_reductions_v1/original_gates/optimizer_cases_nesterov_successor.py
+            /tests/public_tensor_training_f64_mse_reductions_v1/original_gates/training_readback.py
+            /continuation/optimizer_typed_load_v1/reference-self-comparison-v1/original-execution-contract.json
+            /continuation/optimizer_typed_load_v1/reference-self-comparison-v1/run_reference_self_comparison.py
+            /continuation/optimizer_typed_load_v1/reference-self-comparison-v1/complete-inputs.json
+      - name: Verify all complete fixed sources before actual wheel preparation
+        shell: bash
+        run: |
+          set -euo pipefail
+          export REFERENCE_IDENTITY_SCOPE="$RUNNER_TEMP/hia-optimizer-reference-self-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf 'REFERENCE_IDENTITY_SCOPE=%s\n' "$REFERENCE_IDENTITY_SCOPE" >> "$GITHUB_ENV"
+          test ! -e "$REFERENCE_IDENTITY_SCOPE"
+          mkdir -p "$REFERENCE_IDENTITY_SCOPE" build
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, pathlib, stat, sys
+          root = pathlib.Path.cwd()
+          out = pathlib.Path(os.environ["REFERENCE_IDENTITY_SCOPE"])/"complete-source-preflight.json"
+          manifest_pin = {"path":"continuation/optimizer_typed_load_v1/reference-self-comparison-v1/complete-inputs.json","blob_sha":"9be64c78b3803fbb4893a539ae828e10b75a0128","bytes":14094,"sha256":"7b4aed2309fb55b1cf530b3fe1ec9cb59c4bd6b5f8e3622d0652cc30dbaf2db1"}
+          def identity(raw):
+              return dict(blob_sha=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest(),
+                          bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          def fixed(pin):
+              path = root/pin["path"]
+              before = path.lstat()
+              assert stat.S_ISREG(before.st_mode) and not path.is_symlink()
+              assert before.st_size == pin["bytes"] and 0 < before.st_size <= 8*1024*1024
+              with path.open("rb") as stream:
+                  raw = stream.read(pin["bytes"]+1)
+              after = path.lstat()
+              fields = ("st_dev","st_ino","st_mode","st_size","st_mtime_ns","st_ctime_ns","st_nlink")
+              assert all(getattr(before,k)==getattr(after,k) for k in fields)
+              assert identity(raw) == {k:pin[k] for k in ("blob_sha","bytes","sha256")}
+              return raw
+          raw = fixed(manifest_pin)
+          manifest = json.loads(raw)
+          assert manifest["schema"] == "heptatorch.optimizer.reference-self-comparison-input.v1"
+          assert manifest["source_files"] == 25 == len(manifest["files"])
+          assert len({p["path"] for p in manifest["files"]}) == 25
+          assert sys.implementation.name == "cpython" and sys.version_info[:2] == (3,12)
+          assert sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and __debug__
+          files = []
+          for pin in manifest["files"]:
+              raw = fixed(pin)
+              compiled = pin["path"].endswith(".py")
+              if compiled:
+                  compile(raw, pin["path"], "exec", dont_inherit=True)
+              files.append(dict(pin=pin,whole_fixed_bytes=True,actual_CPython_compile=compiled))
+          report = dict(schema="heptatorch.optimizer.reference-self-comparison-source-preflight.v1",
+              status="PASS_COMPLETE_FIXED_SOURCES",manifest=manifest_pin,files=files,
+              actual_CPython=True,actual_Torch=False,actual_native=False,numerical_comparisons=0)
+          with out.open("x",encoding="utf-8") as stream:
+              stream.write(json.dumps(report,sort_keys=True,indent=2,allow_nan=False)+"\n")
+          print(json.dumps(dict(status=report["status"],complete_fixed_files=len(files),
+              actual_CPython_compile=sum(x["actual_CPython_compile"] for x in files)),sort_keys=True))
+          PY
+      - name: Prepare and verify the original complete private reference environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e "$RUNNER_TEMP/hia-dtype-properties-runtime"
+          evidence_root="$RUNNER_TEMP/hia-dtype-properties-runtime/evidence"
+          mkdir -p "$evidence_root"
+          python3.12 -m venv --copies "$RUNNER_TEMP/hia-dtype-properties-runtime/reference"
+          oracle_python="$RUNNER_TEMP/hia-dtype-properties-runtime/reference/bin/python"
+          oracle_url="$(python3.12 -I -S -B -c 'import json; w=json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]; print(w["url"]+"#sha256="+w["sha256"])')"
+          oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+          "$oracle_python" -I -B -m pip download --disable-pip-version-check --no-cache-dir \
+            --no-deps --require-hashes --dest "$RUNNER_TEMP/hia-dtype-properties-runtime/wheels" "$oracle_url"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --dry-run --ignore-installed --only-binary=:all: \
+            --report "$evidence_root/complete-reference-resolution.json" \
+            "$oracle_url" -r compatibility/pytorch-reference-requirements.txt
+          python3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan \
+            --resolution "$evidence_root/complete-reference-resolution.json" \
+            --requirements "$evidence_root/complete-reference-dependencies.lock" \
+            --output "$evidence_root/complete-reference-dependencies.json"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --no-deps --require-hashes --force-reinstall \
+            --report "$evidence_root/pytorch-install.json" \
+            -r "$evidence_root/complete-reference-dependencies.lock" "$oracle_url"
+          "$oracle_python" -I -B -m pip check
+          "$oracle_python" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+            --plan "$evidence_root/complete-reference-dependencies.json" \
+            --prefix "$RUNNER_TEMP/hia-dtype-properties-runtime/reference" \
+            --output "$evidence_root/reference-import-before.json"
+          "$oracle_python" -I -B tests/layout_extensions_v1/oracle.py \
+            --wheel "$RUNNER_TEMP/hia-dtype-properties-runtime/wheels/$oracle_filename" \
+            --install-report "$evidence_root/pytorch-install.json" \
+            --output "$evidence_root/oracle-before.json"
+          
+          root="$RUNNER_TEMP/hia-dtype-properties-runtime"
+          python3.12 -I -S -B tools/strict_private_reference_v1/prepare.py \
+            --installed-prefix "$root/reference" --wheel "$root/wheels/$oracle_filename" \
+            --output "$root/private-reference" --manifest "$evidence_root/private-copy-manifest.json" \
+            --report "$evidence_root/private-preparation.json"
+          "$root/private-reference/bin/python3.12" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+            --plan "$evidence_root/complete-reference-dependencies.json" --prefix "$root/private-reference" \
+            --output "$evidence_root/private-dependencies-before.json"
+          "$root/private-reference/bin/python3.12" -I -B tests/rankn_float_copysign_v1/reference_environment.py \
+            --prefix "$root/private-reference" --wheel "$root/private-reference/pytorch-reference-wheel.whl" \
+            --copied-manifest "$evidence_root/private-copy-manifest.json" \
+            --output "$evidence_root/private-environment-before.json"
+      - name: Prepare exact original wheel entities and same-execution installation report roles
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'PINS'
+          fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e  tests/pinned_reference_custody.py
+          ef8fe89aa7dbff4ee03f9d5762d2736a3648d9e48e97ad5df7bec615676f04ae  tests/pytorch_oracle.py
+          a745b82fbf4fae23689c160fbfe035b7f12c178932303fc9fcfb6961c4ae5599  tools/private_reference_single_link_v1/prepare.py
+          d9d4c17f6f321f266cc1110bc65b1b21d62af06d7f5eaf9c56c3703ba6b9fde9  tests/private_reference_single_link_v1/source_controls.py
+          PINS
+          test ! -e build/pytorch-reference-wheel.whl
+          test ! -e build/pytorch-reference-installed
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, pathlib, traceback
+          root = pathlib.Path.cwd()
+          source = pathlib.Path(os.environ["RUNNER_TEMP"])/"hia-dtype-properties-runtime/evidence/pytorch-install.json"
+          output = pathlib.Path(os.environ["REFERENCE_IDENTITY_SCOPE"])/"reference-original-role-copies.json"
+          def stable(info):
+              return tuple(getattr(info,key) for key in ("st_dev","st_ino","st_mode","st_size","st_mtime_ns","st_ctime_ns","st_nlink"))
+          report = dict(schema="heptatorch.unified4005.original-reference-role-copies.v1",status="ENTERED_ONCE",
+              source=str(source),copies=[],actual_native=False,actual_Torch=False)
+          try:
+              before = source.stat()
+              raw = source.read_bytes()
+              assert stable(source.stat()) == stable(before) and len(raw) == before.st_size and not source.is_symlink()
+              installation = json.loads(raw)
+              for name in ("torch","numpy"):
+                  rows = [r for r in installation["install"] if r.get("metadata",{}).get("name","").lower() == name]
+                  assert len(rows) == 1 and rows[0]["requested"] is True
+              digest = dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+              report["complete_original_identity"] = digest
+              for name in ("pytorch-install.json","pytorch-reference-support-install.json"):
+                  destination = root/"build"/name
+                  assert not destination.exists() and not destination.is_symlink()
+                  with destination.open("xb") as stream:
+                      stream.write(raw)
+                      stream.flush()
+                      os.fsync(stream.fileno())
+                  assert destination.read_bytes() == raw
+                  report["copies"].append(dict(path=str(destination),identity=digest,whole_original_bytes_unchanged=True))
+              assert stable(source.stat()) == stable(before) and source.read_bytes() == raw
+              report["status"] = "PASS_ORIGINAL_SAME_EXECUTION_PIP_BYTES_IN_BOTH_DECLARED_ROLES"
+          except BaseException:
+              report["status"] = "FAIL"
+              report["complete_failure"] = traceback.format_exc()
+              raise
+          finally:
+              output.write_text(json.dumps(report,sort_keys=True,indent=2,allow_nan=False)+"\n",encoding="utf-8")
+          PY
+          python3.12 -I -S -B tests/private_reference_single_link_v1/source_controls.py \
+            --output "$REFERENCE_IDENTITY_SCOPE/private-wheel-source-controls.json"
+          "$RUNNER_TEMP/hia-dtype-properties-runtime/private-reference/bin/python3.12" -I -B \
+            tools/private_reference_single_link_v1/prepare.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --prefix "$RUNNER_TEMP/hia-dtype-properties-runtime/private-reference" \
+            --wheel "$RUNNER_TEMP/hia-dtype-properties-runtime/private-reference/pytorch-reference-wheel.whl" \
+            --copied-manifest "$RUNNER_TEMP/hia-dtype-properties-runtime/evidence/private-copy-manifest.json" \
+            --output "$REFERENCE_IDENTITY_SCOPE/private-wheel-preparation" \
+            2>&1 | tee "$REFERENCE_IDENTITY_SCOPE/original-installed-snapshot.console"
+      - name: Run two fresh original optimizer30 reference processes and the unchanged strict comparator
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          python3.12 -I -S -B continuation/optimizer_typed_load_v1/reference-self-comparison-v1/run_reference_self_comparison.py collect \
+            --repository "$GITHUB_WORKSPACE" \
+            --input "$GITHUB_WORKSPACE/continuation/optimizer_typed_load_v1/reference-self-comparison-v1/complete-inputs.json" \
+            --input-sha256 7b4aed2309fb55b1cf530b3fe1ec9cb59c4bd6b5f8e3622d0652cc30dbaf2db1 \
+            --python "$RUNNER_TEMP/hia-dtype-properties-runtime/private-reference/bin/python3.12" \
+            --output "$REFERENCE_IDENTITY_SCOPE/observations" \
+            2>&1 | tee "$REFERENCE_IDENTITY_SCOPE/reference-self-comparison.console"
+          original_pipeline_status=("${PIPESTATUS[@]}")
+          set -e
+          printf '%s\n' "${original_pipeline_status[0]}" > "$REFERENCE_IDENTITY_SCOPE/collector-exit.txt"
+          test "${original_pipeline_status[1]}" -eq 0
+          exit "${original_pipeline_status[0]}"
+      - name: Verify the unchanged complete private reference after actual observations
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-dtype-properties-runtime"
+          if [ ! -f "$root/private-reference/bin/python3.12" ]; then
+            printf '%s\n' 'Private reference preparation did not reach the copied interpreter.'
+            exit 0
+          fi
+          "$root/private-reference/bin/python3.12" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+            --plan "$root/evidence/complete-reference-dependencies.json" --prefix "$root/private-reference" \
+            --output "$root/evidence/private-dependencies-after-identity.json"
+          "$root/private-reference/bin/python3.12" -I -B tests/rankn_float_copysign_v1/reference_environment.py \
+            --prefix "$root/private-reference" --wheel "$root/private-reference/pytorch-reference-wheel.whl" \
+            --copied-manifest "$root/evidence/private-copy-manifest.json" \
+            --output "$root/evidence/private-environment-after-identity.json"
+      - name: Reread both complete reference populations and all output bytes while preserving the original verdict
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f "$REFERENCE_IDENTITY_SCOPE/observations/report.json" ]; then
+            printf '%s\n' 'The actual reference experiment did not produce a collector report.'
+            exit 1
+          fi
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, pathlib, stat
+          scope = pathlib.Path(os.environ["REFERENCE_IDENTITY_SCOPE"])
+          out = scope/"observations"
+          report = json.loads((out/"report.json").read_bytes())
+          assert report["schema"] == "heptatorch.optimizer.reference-self-comparison.v1"
+          assert report["actual_CPython"] is True and report["actual_native"] is False
+          assert report["reference_only"] is True and report["full_Optimizer_qualified"] is False
+          assert report["native_qualification_granted"] is False
+          assert report["optimizer_candidate_loaded"] is False
+          assert report["original_comparator_modified"] is False
+          assert report["address_normalization"] is False
+          assert report["original_names_guard_modified"] is False and report["original_scenarios_modified"] is False
+          assert report["population"] == "optimizer" and report["population_count"] == 30
+          assert report["actual_completed_reference_processes"] == report["expected_reference_processes"] == 2
+          assert report["complete_retention_errors"] == []
+          observations = report["complete_observations"]
+          assert [r["side"] for r in observations] == ["a","b"]
+          names = report["expected_case_names"]
+          assert len(names) == len(set(names)) == 30
+          for row in observations:
+              assert row["status"] == "PASS_COMPLETE_FIXED_TORCH_OPTIMIZER30_REFERENCE"
+              child = row["complete_child_report"]["value"]
+              assert child["status"] == "PASS_COMPLETE_UNIFIED_OPTIMIZER_FIXED_REFERENCE"
+              assert child["actual_Torch_executed"] is True and child["actual_native_executed"] is False
+              assert [c["id"] for c in child["cases"]] == names
+              assert len(child["cases"]) == len(child["case_outputs"]) == len(row["complete_case_readbacks"]) == 30
+              assert row["complete_private_custody_readback"]["status"] == "PASS"
+              assert row["complete_private_custody_readback"]["original_eleven_checks_unchanged"] is True
+          compared = report["complete_comparison_observations"]
+          assert len(compared) == 30 and [r["case"] for r in compared] == names
+          strict = report["original_strict_comparison"]
+          assert strict["entered"] is True
+          exit_code = int((scope/"collector-exit.txt").read_text())
+          if report["status"] == "PASS_ORIGINAL_EXACT_REFERENCE_SELF_COMPARISON":
+              assert exit_code == 0 and report["primary_present"] is False
+              assert strict["returned"] is True and len(strict["complete_original_return"]) == 30
+              assert all(r["exact"] is True and r["complete_differences"] == [] for r in compared)
+          else:
+              assert report["status"] == "FAIL_ORIGINAL_EXACT_REFERENCE_SELF_COMPARISON"
+              assert exit_code != 0 and report["primary_present"] is True and strict["returned"] is False
+              assert strict["status"] == "FAIL_ORIGINAL_EXACT_REFERENCE_SELF_COMPARISON"
+              assert strict["complete_original_error"]["traceback"]
+              assert len(strict["complete_original_comparison_frames"]) == 1
+              assert any(r["exact"] is False and r["complete_differences"] for r in compared)
+          custody = json.loads((out/"custody.json").read_bytes())
+          assert custody["schema"] == "heptatorch.optimizer.reference-self-comparison-output-custody.v1"
+          assert custody["self_exclusions"] == ["custody.json"]
+          paths = []
+          for path in sorted(out.rglob("*")):
+              info = path.lstat()
+              assert not path.is_symlink() and (stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode))
+              if stat.S_ISREG(info.st_mode) and path.relative_to(out).as_posix() != "custody.json":
+                  paths.append(path.relative_to(out).as_posix())
+          assert sorted(paths) == sorted(custody["complete_files"])
+          fields = ("st_dev","st_ino","st_mode","st_size","st_mtime_ns","st_ctime_ns","st_nlink")
+          total = 0
+          for relative, fact in custody["complete_files"].items():
+              path = out/relative
+              before = path.lstat()
+              expected = fact["identity"]
+              assert fact["path"] == str(path) and path.resolve(strict=True) == path
+              assert {k:getattr(before,k) for k in fields} == fact["physical"]
+              assert type(expected["bytes"]) is int and expected["bytes"] >= 0
+              assert before.st_size == expected["bytes"]
+              digest = hashlib.sha256()
+              with path.open("rb") as stream:
+                  opened = os.fstat(stream.fileno())
+                  assert {k:getattr(opened,k) for k in fields} == fact["physical"]
+                  remaining = expected["bytes"]
+                  while remaining:
+                      raw = stream.read(min(1<<20, remaining))
+                      assert raw and len(raw) <= remaining
+                      digest.update(raw)
+                      remaining -= len(raw)
+                  assert stream.read(1) == b""
+                  assert {k:getattr(os.fstat(stream.fileno()),k) for k in fields} == fact["physical"]
+              assert digest.hexdigest() == expected["sha256"]
+              assert {k:getattr(path.lstat(),k) for k in fields} == fact["physical"]
+              total += expected["bytes"]
+          assert custody["files"] == len(paths) and custody["bytes"] == total
+          print(json.dumps(dict(status="PASS_COMPLETE_REFERENCE_SELF_COMPARISON_OUTPUT_RETENTION",
+              original_comparator_status=report["status"],original_collector_exit_code=exit_code,
+              original_reference_cases=60,complete_files=len(paths),complete_bytes=total,
+              actual_native=False,native_qualification_granted=False),sort_keys=True))
+          PY
+      - name: Preserve all original cases, raw representations, comparator failure, wheel custody and process streams
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: optimizer-reference-self-comparison-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.REFERENCE_IDENTITY_SCOPE }}
+            ${{ runner.temp }}/hia-dtype-properties-runtime/evidence/
+            ${{ runner.temp }}/hia-dtype-properties-runtime/wheels/
+          if-no-files-found: error
+          compression-level: 0
+          include-hidden-files: true
