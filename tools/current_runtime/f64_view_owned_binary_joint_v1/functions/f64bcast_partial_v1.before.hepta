@@ -1,0 +1,38 @@
+fn f64bcast_partial_v1(b0_s:mutbuf,b0_base:u64,b0_count:u64,b0_negate:bool,b0_width:u64,b0_lane:u64,b0_column:u64,b0_factor:u64,b0_multiply:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(b0_s:mutbuf,b0_base:u64,b0_count:u64,b0_negate:bool,b0_width:u64,b0_lane:u64,b0_column:u64,b0_factor:u64,b0_multiply:bool)
+  b0_four:u64 = const() {"value":4}
+  b0_step:u64 = int.mul.wrap(b0_width,b0_four)
+  b0_groups:u64 = int.div.checked(b0_count,b0_step)
+  b0_limit:u64 = int.mul.wrap(b0_groups,b0_step)
+  b0_offset:u64 = int.mul.wrap(b0_column,b0_width)
+  b0_first:u64 = int.add.wrap(b0_offset,b0_lane)
+  b0_full:u64 = int.div.checked(b0_count,b0_width)
+  b0_end_index:u64 = int.mul.wrap(b0_full,b0_width)
+  b0_zero:u64 = const() {"value":0}
+  jump loop(b0_s,b0_base,b0_negate,b0_width,b0_lane,b0_column,b0_step,b0_limit,b0_end_index,b0_first,b0_zero,b0_factor,b0_multiply)
+block loop(b1_ls:mutbuf,b1_lb:u64,b1_ln:bool,b1_lw:u64,b1_ll:u64,b1_lc:u64,b1_ld:u64,b1_le:u64,b1_lf:u64,b1_li:u64,b1_la:u64,b1_factor:u64,b1_multiply:bool)
+  b1_more:bool = compare.lt(b1_li,b1_le)
+  branch b1_more element(b1_ls,b1_lb,b1_ln,b1_lw,b1_ll,b1_lc,b1_ld,b1_le,b1_lf,b1_li,b1_la,b1_factor,b1_multiply) dispatch(b1_ls,b1_lb,b1_ln,b1_lw,b1_ll,b1_lc,b1_le,b1_lf,b1_la,b1_factor,b1_multiply)
+block element(b2_es:mutbuf,b2_eb:u64,b2_en:bool,b2_ew:u64,b2_el:u64,b2_ec:u64,b2_ed:u64,b2_ee:u64,b2_ef:u64,b2_ei:u64,b2_ea:u64,b2_factor:u64,b2_multiply:bool)
+  b2_value:u64 = call(b2_es,b2_eb,b2_ei,b2_en,b2_factor,b2_multiply) {"function":"f64bcast_value_v1"}
+  b2_one:u64 = const() {"value":1}
+  b2_added:u64 = call(b2_ea,b2_value,b2_one,b2_one) {"function":"half_addsub_f64"}
+  b2_next_index:u64 = int.add.wrap(b2_ei,b2_ed)
+  jump loop(b2_es,b2_eb,b2_en,b2_ew,b2_el,b2_ec,b2_ed,b2_ee,b2_ef,b2_next_index,b2_added,b2_factor,b2_multiply)
+block dispatch(b3_ds:mutbuf,b3_db:u64,b3_dn:bool,b3_dw:u64,b3_dl:u64,b3_dc:u64,b3_de:u64,b3_df:u64,b3_da:u64,b3_factor:u64,b3_multiply:bool)
+  b3_zero:u64 = const() {"value":0}
+  b3_first_column:bool = compare.eq(b3_dc,b3_zero)
+  b3_tail_start:u64 = int.add.wrap(b3_de,b3_dl)
+  branch b3_first_column tail(b3_ds,b3_db,b3_dn,b3_dw,b3_df,b3_tail_start,b3_da,b3_factor,b3_multiply) done(b3_da)
+block tail(b4_ts:mutbuf,b4_tb:u64,b4_tn:bool,b4_tw:u64,b4_tf:u64,b4_ti:u64,b4_ta:u64,b4_factor:u64,b4_multiply:bool)
+  b4_more:bool = compare.lt(b4_ti,b4_tf)
+  branch b4_more tail_element(b4_ts,b4_tb,b4_tn,b4_tw,b4_tf,b4_ti,b4_ta,b4_factor,b4_multiply) done(b4_ta)
+block tail_element(b5_xs:mutbuf,b5_xb:u64,b5_xn:bool,b5_xw:u64,b5_xf:u64,b5_xi:u64,b5_xa:u64,b5_factor:u64,b5_multiply:bool)
+  b5_value:u64 = call(b5_xs,b5_xb,b5_xi,b5_xn,b5_factor,b5_multiply) {"function":"f64bcast_value_v1"}
+  b5_one:u64 = const() {"value":1}
+  b5_added:u64 = call(b5_xa,b5_value,b5_one,b5_one) {"function":"half_addsub_f64"}
+  b5_next_index:u64 = int.add.wrap(b5_xi,b5_xw)
+  jump tail(b5_xs,b5_xb,b5_xn,b5_xw,b5_xf,b5_next_index,b5_added,b5_factor,b5_multiply)
+block done(b6_result:u64)
+  ret(b6_result)
+end

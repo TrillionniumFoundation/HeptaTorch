@@ -1,0 +1,180 @@
+fn f64permview_gradient_v1(s:mutbuf,node:u64,gradient:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,gradient:u64)
+  pv1:u64 = call(s,node) {"function":"f64permview_valid_v1"}
+  pv2:u64 = const() {"value":1}
+  pv3:bool = compare.eq(pv1,pv2)
+  branch pv3 inverse_try(s,node,gradient) bad(s)
+block inverse_try(iv_s:mutbuf,iv_node:u64,iv_gradient:u64)
+  iv_mapped:u64 = call(iv_s,iv_node,iv_gradient) {"function":"f64permview_inverse_gradient_v1"}
+  iv_zero:u64 = const() {"value":0}
+  iv_ready:bool = compare.ne(iv_mapped,iv_zero)
+  branch iv_ready inverse_done(iv_mapped) inverse_fallback(iv_s,iv_node,iv_gradient)
+block inverse_done(iv_result:u64)
+  ret(iv_result)
+block inverse_fallback(ivf_s:mutbuf,ivf_node:u64,ivf_gradient:u64)
+  ivf_zero:u64 = const() {"value":0}
+  ivf_error:u64 = call(ivf_s,ivf_zero) {"function":"getw"}
+  ivf_clear:bool = compare.eq(ivf_error,ivf_zero)
+  branch ivf_clear reshape_try(ivf_s,ivf_node,ivf_gradient) no()
+block reshape_try(rs:mutbuf,rn:u64,rg:u64)
+  reshaped:u64 = call(rs,rn,rg) {"function":"f64viewdag_reshape_inverse_v1"}
+  rz:u64 = const() {"value":0}
+  rok:bool = compare.ne(reshaped,rz)
+  branch rok inverse_done(reshaped) reshape_fallback(rs,rn,rg)
+block reshape_fallback(rfs:mutbuf,rfn:u64,rfg:u64)
+  rfz:u64 = const() {"value":0}
+  rfe:u64 = call(rfs,rfz) {"function":"getw"}
+  rfc:bool = compare.eq(rfe,rfz)
+  branch rfc allocate(rfs,rfn,rfg) no()
+block allocate(als:mutbuf,aln:u64,alg:u64)
+  pv4:u64 = const() {"value":48}
+  pv5:u64 = call(als,aln,pv4) {"function":"cumprodad3845_field"}
+  pv6:u64 = const() {"value":8}
+  pv7:u64 = call(als,aln,pv6) {"function":"cumprodad3845_field"}
+  pv8:u64 = const() {"value":8}
+  pv9:u64 = call(als,pv5,pv8) {"function":"cumprodad3845_field"}
+  pv10:u64 = call(als,pv5) {"function":"f64ad_empty_like"}
+  pv11:u64 = call(als,aln) {"function":"f64stridedview_unique_v1"}
+  pv12:u64 = const() {"value":0}
+  pv13:bool = compare.ne(pv10,pv12)
+  branch pv13 factory_select(als,aln,alg,pv5,pv10,pv7,pv9,pv11,pv12) no()
+block factory_select(fs:mutbuf,fn:u64,fg:u64,fp:u64,fy:u64,fc:u64,fpc:u64,fu:u64,fi:u64)
+  factory_ptr:u64 = call(fs,fn) {"function":"dptr"}
+  factory_origin_offset:u64 = const() {"value":176}
+  factory_origin_at:u64 = int.add.wrap(factory_ptr,factory_origin_offset)
+  factory_origin:u64 = call(fs,factory_origin_at) {"function":"getw"}
+  factory_public_origin:u64 = const() {"value":111}
+  factory_zero:u64 = const() {"value":0}
+  factory_public:bool = compare.eq(factory_origin,factory_public_origin)
+  factory_empty:bool = compare.eq(fc,factory_zero)
+  factory_required:bool = bool.and(factory_public,factory_empty)
+  branch factory_required factory_mode(fs,fy) parent_layout(fs,fn,fg,fp,fy,fc,fpc,fu,fi)
+block factory_mode(fms:mutbuf,fmy:u64)
+  factory_mode_offset:u64 = const() {"value":4064}
+  factory_settings:u64 = call(fms,factory_mode_offset) {"function":"getw"}
+  factory_fill_enabled:u64 = const() {"value":3}
+  factory_deterministic_fill:bool = compare.eq(factory_settings,factory_fill_enabled)
+  branch factory_deterministic_fill factory_nan(fms,fmy) factory_zero(fms,fmy)
+block factory_nan(fns:mutbuf,fny:u64)
+  factory_nan_word:u64 = const() {"value":9221120237041090560}
+  factory_nan_filled:u64 = call(fns,fny,factory_nan_word) {"function":"rankn_fill_tensor"}
+  factory_nan_one:u64 = const() {"value":1}
+  factory_nan_ok:bool = compare.eq(factory_nan_filled,factory_nan_one)
+  branch factory_nan_ok factory_zero(fns,fny) no()
+block factory_zero(fzs:mutbuf,fzy:u64)
+  factory_zero_word:u64 = const() {"value":0}
+  factory_zero_filled:u64 = call(fzs,fzy,factory_zero_word) {"function":"rankn_fill_tensor"}
+  factory_zero_one:u64 = const() {"value":1}
+  factory_zero_ok:bool = compare.eq(factory_zero_filled,factory_zero_one)
+  branch factory_zero_ok done(fzy) no()
+block parent_layout(pls:mutbuf,pln:u64,plg:u64,plp:u64,ply:u64,plc:u64,plpc:u64,plu:u64,plfirst:u64)
+  parent_unique:u64 = call(pls,plp) {"function":"f64stridedview_unique_v1"}
+  parent_one:u64 = const() {"value":1}
+  parent_is_unique:bool = compare.eq(parent_unique,parent_one)
+  branch parent_is_unique initialize(pls,pln,plg,plp,ply,plc,plpc,plu,plfirst) parent_overlap(pls,pln,plg,plp,ply,plc,plpc,plu)
+block parent_overlap(pos:mutbuf,pon:u64,pog:u64,pop:u64,poy:u64,poc:u64,popc:u64,pou:u64)
+  parent_gradient:u64 = call(pos,pon,pog,pop,poy,poc,popc,pou) {"function":"f64nestedview_overlap_gradient_v1"}
+  producer_zero:u64 = const() {"value":0}
+  producer_valid:bool = compare.ne(parent_gradient,producer_zero)
+  producer_overlap:u64 = const() {"value":1}
+  branch producer_valid producer_version(pos,pon,parent_gradient,poc,popc,producer_overlap) no()
+block initialize(zs:mutbuf,zn:u64,zg:u64,zp:u64,zy:u64,zc:u64,zpc:u64,zu:u64,zi:u64)
+  pv14:u64 = const() {"value":0}
+  pv15:bool = compare.lt(zi,zpc)
+  branch pv15 zero_store(zs,zn,zg,zp,zy,zc,zpc,zu,zi) loop(zs,zn,zg,zp,zy,zc,zpc,zu,pv14)
+block zero_store(zss:mutbuf,zsn:u64,zsg:u64,zsp:u64,zsy:u64,zsc:u64,zspc:u64,zsu:u64,zsi:u64)
+  pv16:u64 = call(zss,zsy,zsi) {"function":"taddr"}
+  pv17:u64 = const() {"value":8}
+  pv18:u64 = const() {"value":0}
+  pv19:u64 = call(zss,pv16,pv17,pv18) {"function":"typed_store"}
+  pv20:u64 = const() {"value":1}
+  pv21:u64 = int.add.wrap(zsi,pv20)
+  jump initialize(zss,zsn,zsg,zsp,zsy,zsc,zspc,zsu,pv21)
+block loop(ls:mutbuf,ln:u64,lg:u64,lp:u64,ly:u64,lc:u64,lpc:u64,lu:u64,li:u64)
+  pv22:u64 = const() {"value":0}
+  pv23:bool = compare.lt(li,lc)
+  branch pv23 search(ls,ln,lg,lp,ly,lc,lpc,lu,li,pv22) producer_version(ls,ln,ly,lc,lpc,pv22)
+block search(ss:mutbuf,sn:u64,sg:u64,sp:u64,sy:u64,sc:u64,spc:u64,su:u64,si:u64,sj:u64)
+  pv24:bool = compare.lt(sj,spc)
+  branch pv24 match(ss,sn,sg,sp,sy,sc,spc,su,si,sj) bad(ss)
+block match(ms:mutbuf,mn:u64,mg:u64,mp:u64,my:u64,mc:u64,mpc:u64,mu:u64,mi:u64,mj:u64)
+  pv25:u64 = call(ms,mn,mi) {"function":"taddr"}
+  pv26:u64 = call(ms,mp,mj) {"function":"taddr"}
+  pv27:bool = compare.eq(pv25,pv26)
+  pv28:u64 = const() {"value":1}
+  pv29:u64 = int.add.wrap(mj,pv28)
+  branch pv27 value(ms,mn,mg,mp,my,mc,mpc,mu,mi,mj) search(ms,mn,mg,mp,my,mc,mpc,mu,mi,pv29)
+block value(zv_s:mutbuf,zv_n:u64,zv_g:u64,zv_p:u64,zv_y:u64,zv_c:u64,zv_pc:u64,zv_u:u64,zv_i:u64,zv_j:u64)
+  zv_kind:u64 = call(zv_s,zv_n,zv_g,zv_i) {"function":"f64strided_zero_axis_kind_v2"}
+  zv_zero:u64 = const() {"value":0}
+  zv_supported:bool = compare.ne(zv_kind,zv_zero)
+  branch zv_supported zero_axis_select_v2(zv_s,zv_n,zv_g,zv_p,zv_y,zv_c,zv_pc,zv_u,zv_i,zv_j,zv_kind) original_value_v2(zv_s,zv_n,zv_g,zv_p,zv_y,zv_c,zv_pc,zv_u,zv_i,zv_j)
+block zero_axis_select_v2(zsel_s:mutbuf,zsel_n:u64,zsel_g:u64,zsel_p:u64,zsel_y:u64,zsel_c:u64,zsel_pc:u64,zsel_u:u64,zsel_i:u64,zsel_j:u64,zsel_kind:u64)
+  zsel_three:u64 = const() {"value":3}
+  zsel_repeated:bool = compare.eq(zsel_kind,zsel_three)
+  branch zsel_repeated zero_axis_skip_v2(zsel_s,zsel_n,zsel_g,zsel_p,zsel_y,zsel_c,zsel_pc,zsel_u,zsel_i) zero_axis_word_v2(zsel_s,zsel_n,zsel_g,zsel_p,zsel_y,zsel_c,zsel_pc,zsel_u,zsel_i,zsel_j,zsel_kind)
+block zero_axis_skip_v2(zskip_s:mutbuf,zskip_n:u64,zskip_g:u64,zskip_p:u64,zskip_y:u64,zskip_c:u64,zskip_pc:u64,zskip_u:u64,zskip_i:u64)
+  zskip_one:u64 = const() {"value":1}
+  zskip_next:u64 = int.add.wrap(zskip_i,zskip_one)
+  jump loop(zskip_s,zskip_n,zskip_g,zskip_p,zskip_y,zskip_c,zskip_pc,zskip_u,zskip_next)
+block zero_axis_word_v2(zw_s:mutbuf,zw_n:u64,zw_g:u64,zw_p:u64,zw_y:u64,zw_c:u64,zw_pc:u64,zw_u:u64,zw_i:u64,zw_j:u64,zw_kind:u64)
+  zw_total:u64 = call(zw_s,zw_n,zw_g,zw_i,zw_kind) {"function":"f64strided_zero_axis_sum_v2"}
+  jump store(zw_s,zw_n,zw_g,zw_p,zw_y,zw_c,zw_pc,zw_u,zw_i,zw_j,zw_total)
+block original_value_v2(vs:mutbuf,vn:u64,vg:u64,vp:u64,vy:u64,vc:u64,vpc:u64,vu:u64,vi:u64,vj:u64)
+  pv30:u64 = call(vs,vg,vi) {"function":"tget"}
+  pv31:u64 = const() {"value":1}
+  pv32:bool = compare.eq(vu,pv31)
+  branch pv32 store(vs,vn,vg,vp,vy,vc,vpc,vu,vi,vj,pv30) accumulate(vs,vn,vg,vp,vy,vc,vpc,vu,vi,vj,pv30)
+block accumulate(acs:mutbuf,acn:u64,acg:u64,acp:u64,acy:u64,acc:u64,acpc:u64,acu:u64,aci:u64,acj:u64,acw:u64)
+  pv33:u64 = call(acs,acy,acj) {"function":"tget"}
+  pv34:u64 = const() {"value":4}
+  pv35:u64 = call(pv33,acw,pv34) {"function":"rankn_as_strided_vjp_overlap_add"}
+  jump store(acs,acn,acg,acp,acy,acc,acpc,acu,aci,acj,pv35)
+block store(cs:mutbuf,cn:u64,cg:u64,cp:u64,cy:u64,cc:u64,cpc:u64,cu:u64,ci:u64,cj:u64,cw:u64)
+  pv36:u64 = call(cs,cy,cj) {"function":"taddr"}
+  pv37:u64 = const() {"value":8}
+  pv38:u64 = call(cs,pv36,pv37,cw) {"function":"typed_store"}
+  pv39:u64 = const() {"value":0}
+  pv40:u64 = call(cs,pv39) {"function":"getw"}
+  pv41:u64 = const() {"value":0}
+  pv42:bool = compare.eq(pv40,pv41)
+  pv43:u64 = const() {"value":1}
+  pv44:u64 = int.add.wrap(ci,pv43)
+  branch pv42 loop(cs,cn,cg,cp,cy,cc,cpc,cu,pv44) no()
+block producer_version(pvs:mutbuf,pvn:u64,pvy:u64,pvc:u64,pvpc:u64,pvdivision:u64)
+  producer_ptr:u64 = call(pvs,pvn) {"function":"dptr"}
+  producer_offset:u64 = const() {"value":176}
+  producer_at:u64 = int.add.wrap(producer_ptr,producer_offset)
+  producer_origin:u64 = call(pvs,producer_at) {"function":"getw"}
+  producer_marker:u64 = const() {"value":111}
+  producer_public_strided:bool = compare.eq(producer_origin,producer_marker)
+  producer_empty:u64 = const() {"value":0}
+  producer_nonempty_output:bool = compare.gt(pvc,producer_empty)
+  producer_nonempty_input:bool = compare.gt(pvpc,producer_empty)
+  producer_nonempty:bool = bool.and(producer_nonempty_output,producer_nonempty_input)
+  producer_wrote:bool = bool.and(producer_public_strided,producer_nonempty)
+  branch producer_wrote producer_scatter(pvs,pvy,pvdivision) done(pvy)
+block producer_scatter(pss:mutbuf,psy:u64,psdivision:u64)
+  producer_scatter_bump:u64 = call(pss,psy) {"function":"bump_version"}
+  producer_scatter_one:u64 = const() {"value":1}
+  producer_scatter_ok:bool = compare.eq(producer_scatter_bump,producer_scatter_one)
+  branch producer_scatter_ok producer_normalized(pss,psy,psdivision) no()
+block producer_normalized(pns:mutbuf,pny:u64,pndivision:u64)
+  producer_division_one:u64 = const() {"value":1}
+  producer_divided:bool = compare.eq(pndivision,producer_division_one)
+  branch producer_divided producer_division(pns,pny) done(pny)
+block producer_division(pds:mutbuf,pdy:u64)
+  producer_division_bump:u64 = call(pds,pdy) {"function":"bump_version"}
+  producer_division_success:u64 = const() {"value":1}
+  producer_division_ok:bool = compare.eq(producer_division_bump,producer_division_success)
+  branch producer_division_ok done(pdy) no()
+block done(dy:u64)
+  ret(dy)
+block bad(bs:mutbuf)
+  pv45:u64 = const() {"value":9}
+  pv46:u64 = call(bs,pv45) {"function":"terror"}
+  ret(pv46)
+block no()
+  pv47:u64 = const() {"value":0}
+  ret(pv47)
+end

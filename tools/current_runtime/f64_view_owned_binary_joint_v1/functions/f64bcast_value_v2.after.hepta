@@ -1,0 +1,115 @@
+fn f64bcast_value_v2(b0_s:mutbuf,b0_base:u64,b0_index:u64,b0_stride:u64,b0_node:u64,b0_seed:u64,b0_side:u64,b0_order:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(b0_s:mutbuf,b0_base:u64,b0_index:u64,b0_stride:u64,b0_node:u64,b0_seed:u64,b0_side:u64,b0_order:u64)
+  b0_zero:u64 = const() {"value":0}
+  b0_raw:bool = compare.eq(b0_node,b0_zero)
+  branch b0_raw raw_load(b0_s,b0_base,b0_index,b0_stride) prepare(b0_s,b0_index,b0_node,b0_seed,b0_side,b0_order)
+block raw_load(b1_s:mutbuf,b1_base:u64,b1_index:u64,b1_stride:u64)
+  b1_delta:u64 = int.mul.wrap(b1_index,b1_stride)
+  b1_address:u64 = int.add.wrap(b1_base,b1_delta)
+  b1_width:u64 = const() {"value":8}
+  b1_value:u64 = call(b1_s,b1_address,b1_width) {"function":"typed_load"}
+  ret(b1_value)
+block prepare(b2_s:mutbuf,b2_index:u64,b2_node:u64,b2_seed:u64,b2_side:u64,b2_order:u64)
+  b2_pointer:u64 = call(b2_s,b2_node) {"function":"dptr"}
+  b2_rank:u64 = call(b2_s,b2_pointer) {"function":"getw"}
+  b2_shape_offset:u64 = const() {"value":96}
+  b2_shape:u64 = int.add.wrap(b2_pointer,b2_shape_offset)
+  b2_zero:u64 = const() {"value":0}
+  jump coordinates(b2_s,b2_node,b2_seed,b2_side,b2_order,b2_rank,b2_shape,b2_index,b2_zero,b2_zero)
+block coordinates(b3_s:mutbuf,b3_node:u64,b3_seed:u64,b3_side:u64,b3_order:u64,b3_rank:u64,b3_shape:u64,b3_remaining:u64,b3_position:u64,b3_packed_coordinates:u64)
+  b3_more:bool = compare.lt(b3_position,b3_rank)
+  branch b3_more coordinate_element(b3_s,b3_node,b3_seed,b3_side,b3_order,b3_rank,b3_shape,b3_remaining,b3_position,b3_packed_coordinates) logical_start(b3_s,b3_node,b3_seed,b3_side,b3_rank,b3_shape,b3_packed_coordinates)
+block coordinate_element(b4_s:mutbuf,b4_node:u64,b4_seed:u64,b4_side:u64,b4_order:u64,b4_rank:u64,b4_shape:u64,b4_remaining:u64,b4_position:u64,b4_packed_coordinates:u64)
+  b4_eight:u64 = const() {"value":8}
+  b4_order_shift:u64 = int.mul.wrap(b4_position,b4_eight)
+  b4_packed_order:u64 = int.shr.checked(b4_order,b4_order_shift)
+  b4_mask:u64 = const() {"value":255}
+  b4_axis:u64 = bit.and(b4_packed_order,b4_mask)
+  b4_axis_shift:u64 = int.mul.wrap(b4_axis,b4_eight)
+  b4_size_address:u64 = int.add.wrap(b4_shape,b4_axis_shift)
+  b4_size:u64 = call(b4_s,b4_size_address) {"function":"getw"}
+  b4_next_remaining:u64 = int.div.checked(b4_remaining,b4_size)
+  b4_multiples:u64 = int.mul.wrap(b4_next_remaining,b4_size)
+  b4_coordinate:u64 = int.sub.wrap(b4_remaining,b4_multiples)
+  b4_packed_coordinate:u64 = int.shl.checked(b4_coordinate,b4_axis_shift)
+  b4_combined:u64 = bit.or(b4_packed_coordinates,b4_packed_coordinate)
+  b4_one:u64 = const() {"value":1}
+  b4_next_position:u64 = int.add.wrap(b4_position,b4_one)
+  jump coordinates(b4_s,b4_node,b4_seed,b4_side,b4_order,b4_rank,b4_shape,b4_next_remaining,b4_next_position,b4_combined)
+block logical_start(b5_s:mutbuf,b5_node:u64,b5_seed:u64,b5_side:u64,b5_rank:u64,b5_shape:u64,b5_packed_coordinates:u64)
+  b5_zero:u64 = const() {"value":0}
+  jump logical(b5_s,b5_node,b5_seed,b5_side,b5_rank,b5_shape,b5_packed_coordinates,b5_zero,b5_zero)
+block logical(b6_s:mutbuf,b6_node:u64,b6_seed:u64,b6_side:u64,b6_rank:u64,b6_shape:u64,b6_packed_coordinates:u64,b6_axis:u64,b6_index:u64)
+  b6_more:bool = compare.lt(b6_axis,b6_rank)
+  branch b6_more logical_element(b6_s,b6_node,b6_seed,b6_side,b6_rank,b6_shape,b6_packed_coordinates,b6_axis,b6_index) contribution(b6_s,b6_node,b6_seed,b6_side,b6_index)
+block logical_element(b7_s:mutbuf,b7_node:u64,b7_seed:u64,b7_side:u64,b7_rank:u64,b7_shape:u64,b7_packed_coordinates:u64,b7_axis:u64,b7_index:u64)
+  b7_eight:u64 = const() {"value":8}
+  b7_shift:u64 = int.mul.wrap(b7_axis,b7_eight)
+  b7_size_address:u64 = int.add.wrap(b7_shape,b7_shift)
+  b7_size:u64 = call(b7_s,b7_size_address) {"function":"getw"}
+  b7_packed:u64 = int.shr.checked(b7_packed_coordinates,b7_shift)
+  b7_mask:u64 = const() {"value":255}
+  b7_coordinate:u64 = bit.and(b7_packed,b7_mask)
+  b7_previous:u64 = int.mul.wrap(b7_index,b7_size)
+  b7_next_index:u64 = int.add.wrap(b7_previous,b7_coordinate)
+  b7_one:u64 = const() {"value":1}
+  b7_next_axis:u64 = int.add.wrap(b7_axis,b7_one)
+  jump logical(b7_s,b7_node,b7_seed,b7_side,b7_rank,b7_shape,b7_packed_coordinates,b7_next_axis,b7_next_index)
+block contribution(b8_s:mutbuf,b8_node:u64,b8_seed:u64,b8_side:u64,b8_index:u64)
+  b8_gradient:u64 = call(b8_s,b8_seed,b8_index) {"function":"tget"}
+  b8_pointer:u64 = call(b8_s,b8_node) {"function":"dptr"}
+  b8_operation_offset:u64 = const() {"value":40}
+  b8_operation_address:u64 = int.add.wrap(b8_pointer,b8_operation_offset)
+  b8_operation:u64 = call(b8_s,b8_operation_address) {"function":"getw"}
+  b8_left_offset:u64 = const() {"value":48}
+  b8_left_address:u64 = int.add.wrap(b8_pointer,b8_left_offset)
+  b8_left:u64 = call(b8_s,b8_left_address) {"function":"getw"}
+  b8_right_offset:u64 = const() {"value":56}
+  b8_right_address:u64 = int.add.wrap(b8_pointer,b8_right_offset)
+  b8_right:u64 = call(b8_s,b8_right_address) {"function":"getw"}
+  b8_two:u64 = const() {"value":2}
+  b8_additive:bool = compare.le(b8_operation,b8_two)
+  branch b8_additive addsub(b8_gradient,b8_operation,b8_side) product_kind(b8_s,b8_node,b8_side,b8_index,b8_gradient,b8_operation,b8_left,b8_right)
+block addsub(b9_gradient:u64,b9_operation:u64,b9_side:u64)
+  b9_two:u64 = const() {"value":2}
+  b9_one:u64 = const() {"value":1}
+  b9_subtraction:bool = compare.eq(b9_operation,b9_two)
+  b9_right_side:bool = compare.eq(b9_side,b9_one)
+  b9_negate:bool = bool.and(b9_subtraction,b9_right_side)
+  b9_sign:u64 = const() {"value":9223372036854775808}
+  b9_negative:u64 = bit.xor(b9_gradient,b9_sign)
+  b9_value:u64 = select(b9_negate,b9_negative,b9_gradient)
+  ret(b9_value)
+block product_kind(b10_s:mutbuf,b10_node:u64,b10_side:u64,b10_index:u64,b10_gradient:u64,b10_operation:u64,b10_left:u64,b10_right:u64)
+  b10_three:u64 = const() {"value":3}
+  b10_multiplication:bool = compare.eq(b10_operation,b10_three)
+  branch b10_multiplication multiply(b10_s,b10_node,b10_side,b10_index,b10_gradient,b10_left,b10_right) divide(b10_s,b10_node,b10_side,b10_index,b10_gradient,b10_left,b10_right)
+block multiply(b11_s:mutbuf,b11_node:u64,b11_side:u64,b11_index:u64,b11_gradient:u64,b11_left:u64,b11_right:u64)
+  b11_zero:u64 = const() {"value":0}
+  b11_left_side:bool = compare.eq(b11_side,b11_zero)
+  b11_other:u64 = select(b11_left_side,b11_right,b11_left)
+  b11_other_index:u64 = call(b11_s,b11_node,b11_other,b11_index) {"function":"bindex"}
+  b11_other_value:u64 = call(b11_s,b11_other,b11_other_index) {"function":"tget"}
+  b11_one:u64 = const() {"value":1}
+  b11_value:u64 = call(b11_gradient,b11_other_value,b11_one) {"function":"half_mul_f64"}
+  ret(b11_value)
+block divide(b12_s:mutbuf,b12_node:u64,b12_side:u64,b12_index:u64,b12_gradient:u64,b12_left:u64,b12_right:u64)
+  b12_denominator_index:u64 = call(b12_s,b12_node,b12_right,b12_index) {"function":"bindex"}
+  b12_denominator:u64 = call(b12_s,b12_right,b12_denominator_index) {"function":"tget"}
+  b12_zero:u64 = const() {"value":0}
+  b12_left_side:bool = compare.eq(b12_side,b12_zero)
+  branch b12_left_side divide_left(b12_gradient,b12_denominator) divide_right(b12_s,b12_node,b12_index,b12_gradient,b12_left,b12_denominator)
+block divide_left(b13_gradient:u64,b13_denominator:u64)
+  b13_value:u64 = call(b13_gradient,b13_denominator) {"function":"half_div_f64"}
+  ret(b13_value)
+block divide_right(b14_s:mutbuf,b14_node:u64,b14_index:u64,b14_gradient:u64,b14_left:u64,b14_denominator:u64)
+  b14_numerator_index:u64 = call(b14_s,b14_node,b14_left,b14_index) {"function":"bindex"}
+  b14_numerator:u64 = call(b14_s,b14_left,b14_numerator_index) {"function":"tget"}
+  b14_ratio:u64 = call(b14_numerator,b14_denominator) {"function":"half_div_f64"}
+  b14_second_ratio:u64 = call(b14_ratio,b14_denominator) {"function":"half_div_f64"}
+  b14_sign:u64 = const() {"value":9223372036854775808}
+  b14_negative_gradient:u64 = bit.xor(b14_gradient,b14_sign)
+  b14_one:u64 = const() {"value":1}
+  b14_value:u64 = call(b14_negative_gradient,b14_second_ratio,b14_one) {"function":"half_mul_f64"}
+  ret(b14_value)
+end

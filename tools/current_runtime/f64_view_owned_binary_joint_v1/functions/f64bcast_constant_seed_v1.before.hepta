@@ -1,0 +1,36 @@
+fn f64bcast_constant_seed_v1(b0_s:mutbuf,b0_seed:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(b0_s:mutbuf,b0_seed:u64)
+  b0_pointer:u64 = call(b0_s,b0_seed) {"function":"dptr"}
+  b0_rank:u64 = call(b0_s,b0_pointer) {"function":"getw"}
+  b0_four:u64 = const() {"value":4}
+  b0_bounded:bool = compare.le(b0_rank,b0_four)
+  b0_zero:u64 = const() {"value":0}
+  branch b0_bounded loop(b0_s,b0_pointer,b0_rank,b0_zero) no()
+block loop(b1_s:mutbuf,b1_pointer:u64,b1_rank:u64,b1_axis:u64)
+  b1_more:bool = compare.lt(b1_axis,b1_rank)
+  branch b1_more element(b1_s,b1_pointer,b1_rank,b1_axis) yes()
+block element(b2_s:mutbuf,b2_pointer:u64,b2_rank:u64,b2_axis:u64)
+  b2_width:u64 = const() {"value":8}
+  b2_delta:u64 = int.mul.wrap(b2_axis,b2_width)
+  b2_shape_offset:u64 = const() {"value":96}
+  b2_shape:u64 = int.add.wrap(b2_pointer,b2_shape_offset)
+  b2_shape_address:u64 = int.add.wrap(b2_shape,b2_delta)
+  b2_size:u64 = call(b2_s,b2_shape_address) {"function":"getw"}
+  b2_stride_offset:u64 = const() {"value":128}
+  b2_strides:u64 = int.add.wrap(b2_pointer,b2_stride_offset)
+  b2_stride_address:u64 = int.add.wrap(b2_strides,b2_delta)
+  b2_stride:u64 = call(b2_s,b2_stride_address) {"function":"getw"}
+  b2_one:u64 = const() {"value":1}
+  b2_zero:u64 = const() {"value":0}
+  b2_singleton:bool = compare.le(b2_size,b2_one)
+  b2_repeated:bool = compare.eq(b2_stride,b2_zero)
+  b2_constant:bool = bool.or(b2_singleton,b2_repeated)
+  b2_next_axis:u64 = int.add.wrap(b2_axis,b2_one)
+  branch b2_constant loop(b2_s,b2_pointer,b2_rank,b2_next_axis) no()
+block yes()
+  b3_one:u64 = const() {"value":1}
+  ret(b3_one)
+block no()
+  b4_zero:u64 = const() {"value":0}
+  ret(b4_zero)
+end

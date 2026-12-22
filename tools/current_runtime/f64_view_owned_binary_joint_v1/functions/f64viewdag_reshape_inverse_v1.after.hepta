@@ -1,0 +1,128 @@
+fn f64viewdag_reshape_inverse_v1(s:mutbuf,node:u64,gradient:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,gradient:u64)
+  parent_offset:u64 = const() {"value":48}
+  parent:u64 = call(s,node,parent_offset) {"function":"cumprodad3845_field"}
+  count_offset:u64 = const() {"value":8}
+  count:u64 = call(s,node,count_offset) {"function":"cumprodad3845_field"}
+  parent_count:u64 = call(s,parent,count_offset) {"function":"cumprodad3845_field"}
+  origin_offset:u64 = const() {"value":176}
+  origin:u64 = call(s,node,origin_offset) {"function":"cumprodad3845_field"}
+  parent_pointer:u64 = call(s,parent) {"function":"dptr"}
+  parent_rank:u64 = call(s,parent_pointer) {"function":"getw"}
+  gradient_geometry:u64 = call(s,gradient) {"function":"f64ad_geometry"}
+  gradient_shape:u64 = call(s,node,gradient) {"function":"gradient_shape_matches"}
+  requires_offset:u64 = const() {"value":32}
+  gradient_requires:u64 = call(s,gradient,requires_offset) {"function":"cumprodad3845_field"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  four:u64 = const() {"value":4}
+  limit:u64 = const() {"value":256}
+  public_strided:u64 = const() {"value":111}
+  nonempty:bool = compare.gt(count,zero)
+  bounded:bool = compare.le(count,limit)
+  same_count:bool = compare.eq(count,parent_count)
+  rank_ok:bool = compare.le(parent_rank,four)
+  non_scatter:bool = compare.ne(origin,public_strided)
+  geometry_ok:bool = compare.eq(gradient_geometry,one)
+  shape_ok:bool = compare.eq(gradient_shape,one)
+  constant:bool = compare.eq(gradient_requires,zero)
+  size_ok:bool = bool.and(nonempty,bounded)
+  layout_ok:bool = bool.and(size_ok,same_count)
+  rank_layout:bool = bool.and(layout_ok,rank_ok)
+  operation_ok:bool = bool.and(rank_layout,non_scatter)
+  seed_ok:bool = bool.and(geometry_ok,shape_ok)
+  seed_plain:bool = bool.and(seed_ok,constant)
+  accepted:bool = bool.and(operation_ok,seed_plain)
+  branch accepted order(s,node,gradient,parent,parent_pointer,parent_rank,count,zero) no()
+block order(os:mutbuf,on:u64,og:u64,op:u64,opp:u64,orr:u64,oc:u64,oi:u64)
+  more:bool = compare.lt(oi,oc)
+  branch more element(os,on,og,op,opp,orr,oc,oi) allocate(os,og,opp,orr,oc)
+block element(es:mutbuf,en:u64,eg:u64,ep:u64,epp:u64,er:u64,ec:u64,ei:u64)
+  node_address:u64 = call(es,en,ei) {"function":"taddr"}
+  parent_address:u64 = call(es,ep,ei) {"function":"taddr"}
+  equal:bool = compare.eq(node_address,parent_address)
+  next_one:u64 = const() {"value":1}
+  next_index:u64 = int.add.wrap(ei,next_one)
+  branch equal order(es,en,eg,ep,epp,er,ec,next_index) no()
+block allocate(als:mutbuf,alg:u64,alpp:u64,alr:u64,alc:u64)
+  bytes:u64 = const() {"value":128}
+  geometry:u64 = call(als,bytes) {"function":"alloc"}
+  hold_offset:u64 = const() {"value":80}
+  hold:u64 = call(als,hold_offset) {"function":"getw"}
+  azero:u64 = const() {"value":0}
+  error:u64 = call(als,azero) {"function":"getw"}
+  allocated:bool = compare.ne(geometry,azero)
+  clean:bool = compare.eq(error,azero)
+  ready:bool = bool.and(allocated,clean)
+  branch ready copy(als,alg,alpp,alr,alc,geometry,hold,azero) no()
+block copy(cs:mutbuf,cg:u64,cpp:u64,cr:u64,cc:u64,cgeo:u64,ch:u64,ci:u64)
+  copy_more:bool = compare.lt(ci,cr)
+  branch copy_more copy_axis(cs,cg,cpp,cr,cc,cgeo,ch,ci) layout(cs,cg,cr,cc,cgeo,ch)
+block copy_axis(cas:mutbuf,cag:u64,capp:u64,car:u64,cac:u64,cageo:u64,cah:u64,cai:u64)
+  word:u64 = const() {"value":8}
+  offset:u64 = int.mul.wrap(cai,word)
+  shape_offset:u64 = const() {"value":96}
+  source_start:u64 = int.add.wrap(capp,shape_offset)
+  source_at:u64 = int.add.wrap(source_start,offset)
+  size:u64 = call(cas,source_at) {"function":"getw"}
+  header:u64 = const() {"value":64}
+  destination_start:u64 = int.add.wrap(cageo,header)
+  destination_at:u64 = int.add.wrap(destination_start,offset)
+  copied:u64 = call(cas,destination_at,size) {"function":"putw"}
+  caone:u64 = const() {"value":1}
+  canext:u64 = int.add.wrap(cai,caone)
+  jump copy(cas,cag,capp,car,cac,cageo,cah,canext)
+block layout(ls:mutbuf,lg:u64,lr:u64,lc:u64,lgeo:u64,lh:u64)
+  layout_header:u64 = const() {"value":64}
+  shape:u64 = int.add.wrap(lgeo,layout_header)
+  width:u64 = const() {"value":8}
+  shape_bytes:u64 = int.mul.wrap(lr,width)
+  strides:u64 = int.add.wrap(shape,shape_bytes)
+  representable:u64 = call(ls,lg,lr,shape,strides) {"function":"shape_compute_strides"}
+  lone:u64 = const() {"value":1}
+  layout_valid:bool = compare.eq(representable,lone)
+  branch layout_valid descriptor(ls,lg,lr,lc,lgeo,lh) discard(ls,lh)
+block descriptor(ds:mutbuf,dg:u64,dr:u64,dc:u64,dgeo:u64,dh:u64)
+  gradient_pointer:u64 = call(ds,dg) {"function":"dptr"}
+  storage_offset:u64 = const() {"value":216}
+  storage_at:u64 = int.add.wrap(gradient_pointer,storage_offset)
+  storage:u64 = call(ds,storage_at) {"function":"getw"}
+  storage_row:u64 = call(ds,storage) {"function":"so_storage_live"}
+  bytes_offset:u64 = const() {"value":24}
+  bytes_at:u64 = int.add.wrap(storage_row,bytes_offset)
+  storage_bytes:u64 = call(ds,bytes_at) {"function":"so_uget"}
+  element_width:u64 = const() {"value":8}
+  elements:u64 = int.div.checked(storage_bytes,element_width)
+  tensor_offset_field:u64 = const() {"value":232}
+  tensor_offset_at:u64 = int.add.wrap(gradient_pointer,tensor_offset_field)
+  tensor_offset_bytes:u64 = call(ds,tensor_offset_at) {"function":"getw"}
+  tensor_offset:u64 = int.div.checked(tensor_offset_bytes,element_width)
+  dtype:u64 = const() {"value":4}
+  output:u64 = call(ds,dtype,dr,dc,elements,tensor_offset,dgeo,dh,dg) {"function":"rankn_make_descriptor"}
+  dzero:u64 = const() {"value":0}
+  created:bool = compare.ne(output,dzero)
+  branch created validate(ds,output) no()
+block validate(vs:mutbuf,vo:u64)
+  private_pointer:u64 = call(vs,vo) {"function":"dptr"}
+  private_public_offset:u64 = const() {"value":200}
+  private_public_at:u64 = int.add.wrap(private_pointer,private_public_offset)
+  private_zero:u64 = const() {"value":0}
+  private_transfer:u64 = call(vs,private_public_at,private_zero) {"function":"putw"}
+  validated:u64 = call(vs,vo) {"function":"rankn_descriptor_valid"}
+  vone:u64 = const() {"value":1}
+  valid:bool = compare.eq(validated,vone)
+  branch valid done(vo) bad(vs)
+block done(done_output:u64)
+  ret(done_output)
+block discard(dis:mutbuf,dih:u64)
+  released:u64 = call(dis,dih) {"function":"hold_release"}
+  discard_zero:u64 = const() {"value":0}
+  ret(discard_zero)
+block bad(bs:mutbuf)
+  status:u64 = const() {"value":9}
+  failed:u64 = call(bs,status) {"function":"terror"}
+  ret(failed)
+block no()
+  absent:u64 = const() {"value":0}
+  ret(absent)
+end

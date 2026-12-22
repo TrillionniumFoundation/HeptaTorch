@@ -1,0 +1,61 @@
+fn f64strided_zero_axis_sum_v2(zb0_s:mutbuf,zb0_node:u64,zb0_gradient:u64,zb0_index:u64,zb0_kind:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(zb0_s:mutbuf,zb0_node:u64,zb0_gradient:u64,zb0_index:u64,zb0_kind:u64)
+  zb0_row_offset:u64 = const() {"value":96}
+  zb0_rows:u64 = call(zb0_s,zb0_node,zb0_row_offset) {"function":"cumprodad3845_field"}
+  zb0_column_offset:u64 = const() {"value":104}
+  zb0_columns:u64 = call(zb0_s,zb0_node,zb0_column_offset) {"function":"cumprodad3845_field"}
+  zb0_row_stride_offset:u64 = const() {"value":128}
+  zb0_row_stride:u64 = call(zb0_s,zb0_gradient,zb0_row_stride_offset) {"function":"cumprodad3845_field"}
+  zb0_column_stride_offset:u64 = const() {"value":136}
+  zb0_column_stride:u64 = call(zb0_s,zb0_gradient,zb0_column_stride_offset) {"function":"cumprodad3845_field"}
+  zb0_one:u64 = const() {"value":1}
+  zb0_row_reduction:bool = compare.eq(zb0_kind,zb0_one)
+  zb0_count:u64 = select(zb0_row_reduction,zb0_rows,zb0_columns)
+  zb0_outer_count:u64 = select(zb0_row_reduction,zb0_columns,zb0_rows)
+  zb0_element_stride:u64 = select(zb0_row_reduction,zb0_row_stride,zb0_column_stride)
+  zb0_outer_element_stride:u64 = select(zb0_row_reduction,zb0_column_stride,zb0_row_stride)
+  zb0_eight:u64 = const() {"value":8}
+  zb0_stride:u64 = int.mul.wrap(zb0_element_stride,zb0_eight)
+  zb0_outer_stride:u64 = int.mul.wrap(zb0_outer_element_stride,zb0_eight)
+  zb0_row:u64 = int.div.checked(zb0_index,zb0_columns)
+  zb0_column:u64 = select(zb0_row_reduction,zb0_index,zb0_row)
+  zb0_base:u64 = call(zb0_s,zb0_gradient,zb0_index) {"function":"taddr"}
+  zb0_scalar_output:bool = compare.eq(zb0_outer_count,zb0_one)
+  branch zb0_scalar_output row_sum(zb0_s,zb0_base,zb0_count,zb0_stride) inner_dispatch(zb0_s,zb0_base,zb0_count,zb0_stride,zb0_outer_count,zb0_outer_stride,zb0_column)
+block inner_dispatch(zb1_s:mutbuf,zb1_base:u64,zb1_count:u64,zb1_stride:u64,zb1_outer_count:u64,zb1_outer_stride:u64,zb1_column:u64)
+  zb1_eight:u64 = const() {"value":8}
+  zb1_four:u64 = const() {"value":4}
+  zb1_contiguous:bool = compare.eq(zb1_stride,zb1_eight)
+  zb1_enough:bool = compare.ge(zb1_count,zb1_four)
+  zb1_inner_vector:bool = bool.and(zb1_contiguous,zb1_enough)
+  branch zb1_inner_vector row_sum(zb1_s,zb1_base,zb1_count,zb1_stride) outer_dispatch(zb1_s,zb1_base,zb1_count,zb1_stride,zb1_outer_count,zb1_outer_stride,zb1_column)
+block outer_dispatch(zb2_s:mutbuf,zb2_base:u64,zb2_count:u64,zb2_stride:u64,zb2_outer_count:u64,zb2_outer_stride:u64,zb2_column:u64)
+  zb2_eight:u64 = const() {"value":8}
+  zb2_four:u64 = const() {"value":4}
+  zb2_contiguous:bool = compare.eq(zb2_outer_stride,zb2_eight)
+  zb2_enough:bool = compare.ge(zb2_outer_count,zb2_four)
+  zb2_outer_vector:bool = bool.and(zb2_contiguous,zb2_enough)
+  branch zb2_outer_vector vector_outer(zb2_s,zb2_base,zb2_count,zb2_stride,zb2_outer_count,zb2_column) scalar_dispatch(zb2_s,zb2_base,zb2_count,zb2_stride,zb2_outer_count,zb2_outer_stride,zb2_column)
+block vector_outer(zb3_s:mutbuf,zb3_base:u64,zb3_count:u64,zb3_stride:u64,zb3_outer_count:u64,zb3_column:u64)
+  zb3_group:u64 = const() {"value":16}
+  zb3_groups:u64 = int.div.checked(zb3_outer_count,zb3_group)
+  zb3_limit:u64 = int.mul.wrap(zb3_groups,zb3_group)
+  zb3_multi_row:bool = compare.lt(zb3_column,zb3_limit)
+  branch zb3_multi_row direct_sum(zb3_s,zb3_base,zb3_count,zb3_stride) row_sum(zb3_s,zb3_base,zb3_count,zb3_stride)
+block scalar_dispatch(zb4_s:mutbuf,zb4_base:u64,zb4_count:u64,zb4_stride:u64,zb4_outer_count:u64,zb4_outer_stride:u64,zb4_column:u64)
+  zb4_inner:bool = compare.lt(zb4_stride,zb4_outer_stride)
+  branch zb4_inner row_sum(zb4_s,zb4_base,zb4_count,zb4_stride) scalar_outer(zb4_s,zb4_base,zb4_count,zb4_stride,zb4_outer_count,zb4_column)
+block scalar_outer(zb5_s:mutbuf,zb5_base:u64,zb5_count:u64,zb5_stride:u64,zb5_outer_count:u64,zb5_column:u64)
+  zb5_group:u64 = const() {"value":4}
+  zb5_groups:u64 = int.div.checked(zb5_outer_count,zb5_group)
+  zb5_limit:u64 = int.mul.wrap(zb5_groups,zb5_group)
+  zb5_multi_row:bool = compare.lt(zb5_column,zb5_limit)
+  branch zb5_multi_row direct_sum(zb5_s,zb5_base,zb5_count,zb5_stride) row_sum(zb5_s,zb5_base,zb5_count,zb5_stride)
+block row_sum(zb6_s:mutbuf,zb6_base:u64,zb6_count:u64,zb6_stride:u64)
+  zb6_zero:u64 = const() {"value":0}
+  zb6_total:u64 = call(zb6_s,zb6_base,zb6_count,zb6_stride,zb6_zero,zb6_zero,zb6_zero,zb6_zero) {"function":"f64bcast_scalar_sum_v2"}
+  ret(zb6_total)
+block direct_sum(zb7_s:mutbuf,zb7_base:u64,zb7_count:u64,zb7_stride:u64)
+  zb7_total:u64 = call(zb7_s,zb7_base,zb7_count,zb7_stride) {"function":"f64strided_cascade_sum_v2"}
+  ret(zb7_total)
+end

@@ -1,0 +1,108 @@
+fn f64bcast_tensor_sum_v2(b0_s:mutbuf,b0_tensor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(b0_s:mutbuf,b0_tensor:u64)
+  b0_pointer:u64 = call(b0_s,b0_tensor) {"function":"dptr"}
+  b0_rank:u64 = call(b0_s,b0_pointer) {"function":"getw"}
+  b0_eight:u64 = const() {"value":8}
+  b0_count_address:u64 = int.add.wrap(b0_pointer,b0_eight)
+  b0_total:u64 = call(b0_s,b0_count_address) {"function":"getw"}
+  b0_zero:u64 = const() {"value":0}
+  b0_empty:bool = compare.eq(b0_total,b0_zero)
+  branch b0_empty done(b0_zero) scope(b0_s,b0_tensor,b0_pointer,b0_rank,b0_total)
+block scope(b1_s:mutbuf,b1_tensor:u64,b1_pointer:u64,b1_rank:u64,b1_total:u64)
+  b1_four:u64 = const() {"value":4}
+  b1_limit:u64 = const() {"value":256}
+  b1_bounded_rank:bool = compare.le(b1_rank,b1_four)
+  b1_bounded_count:bool = compare.le(b1_total,b1_limit)
+  b1_supported:bool = bool.and(b1_bounded_rank,b1_bounded_count)
+  branch b1_supported prepare(b1_s,b1_tensor,b1_pointer,b1_rank,b1_total) bad(b1_s)
+block prepare(b2_s:mutbuf,b2_tensor:u64,b2_pointer:u64,b2_rank:u64,b2_total:u64)
+  b2_order:u64 = call(b2_s,b2_pointer,b2_pointer,b2_pointer) {"function":"integer_pointwise_axis_order"}
+  b2_zero:u64 = const() {"value":0}
+  b2_base:u64 = call(b2_s,b2_tensor,b2_zero) {"function":"taddr"}
+  b2_one:u64 = const() {"value":1}
+  jump plan(b2_s,b2_pointer,b2_rank,b2_order,b2_base,b2_total,b2_zero,b2_one,b2_zero)
+block plan(b3_s:mutbuf,b3_pointer:u64,b3_rank:u64,b3_order:u64,b3_base:u64,b3_total:u64,b3_position:u64,b3_inner_count:u64,b3_inner_stride:u64)
+  b3_more:bool = compare.lt(b3_position,b3_rank)
+  branch b3_more plan_element(b3_s,b3_pointer,b3_rank,b3_order,b3_base,b3_total,b3_position,b3_inner_count,b3_inner_stride) rows_start(b3_s,b3_pointer,b3_rank,b3_order,b3_base,b3_total,b3_position,b3_inner_count,b3_inner_stride)
+block plan_element(b4_s:mutbuf,b4_pointer:u64,b4_rank:u64,b4_order:u64,b4_base:u64,b4_total:u64,b4_position:u64,b4_inner_count:u64,b4_inner_stride:u64)
+  b4_eight:u64 = const() {"value":8}
+  b4_shift:u64 = int.mul.wrap(b4_position,b4_eight)
+  b4_packed:u64 = int.shr.checked(b4_order,b4_shift)
+  b4_mask:u64 = const() {"value":255}
+  b4_axis:u64 = bit.and(b4_packed,b4_mask)
+  b4_delta:u64 = int.mul.wrap(b4_axis,b4_eight)
+  b4_shape_offset:u64 = const() {"value":96}
+  b4_shape_base:u64 = int.add.wrap(b4_pointer,b4_shape_offset)
+  b4_shape_address:u64 = int.add.wrap(b4_shape_base,b4_delta)
+  b4_size:u64 = call(b4_s,b4_shape_address) {"function":"getw"}
+  b4_stride_offset:u64 = const() {"value":128}
+  b4_stride_base:u64 = int.add.wrap(b4_pointer,b4_stride_offset)
+  b4_stride_address:u64 = int.add.wrap(b4_stride_base,b4_delta)
+  b4_element_stride:u64 = call(b4_s,b4_stride_address) {"function":"getw"}
+  b4_byte_stride:u64 = int.mul.wrap(b4_element_stride,b4_eight)
+  b4_one:u64 = const() {"value":1}
+  b4_singleton:bool = compare.eq(b4_size,b4_one)
+  branch b4_singleton plan_next(b4_s,b4_pointer,b4_rank,b4_order,b4_base,b4_total,b4_position,b4_inner_count,b4_inner_stride) plan_nontrivial(b4_s,b4_pointer,b4_rank,b4_order,b4_base,b4_total,b4_position,b4_inner_count,b4_inner_stride,b4_size,b4_byte_stride)
+block plan_nontrivial(b5_s:mutbuf,b5_pointer:u64,b5_rank:u64,b5_order:u64,b5_base:u64,b5_total:u64,b5_position:u64,b5_inner_count:u64,b5_inner_stride:u64,b5_size:u64,b5_byte_stride:u64)
+  b5_one:u64 = const() {"value":1}
+  b5_first:bool = compare.eq(b5_inner_count,b5_one)
+  branch b5_first plan_next(b5_s,b5_pointer,b5_rank,b5_order,b5_base,b5_total,b5_position,b5_size,b5_byte_stride) plan_coalesce(b5_s,b5_pointer,b5_rank,b5_order,b5_base,b5_total,b5_position,b5_inner_count,b5_inner_stride,b5_size,b5_byte_stride)
+block plan_coalesce(b6_s:mutbuf,b6_pointer:u64,b6_rank:u64,b6_order:u64,b6_base:u64,b6_total:u64,b6_position:u64,b6_inner_count:u64,b6_inner_stride:u64,b6_size:u64,b6_byte_stride:u64)
+  b6_expected_stride:u64 = int.mul.wrap(b6_inner_count,b6_inner_stride)
+  b6_adjacent:bool = compare.eq(b6_byte_stride,b6_expected_stride)
+  b6_combined_count:u64 = int.mul.wrap(b6_inner_count,b6_size)
+  branch b6_adjacent plan_next(b6_s,b6_pointer,b6_rank,b6_order,b6_base,b6_total,b6_position,b6_combined_count,b6_inner_stride) rows_start(b6_s,b6_pointer,b6_rank,b6_order,b6_base,b6_total,b6_position,b6_inner_count,b6_inner_stride)
+block plan_next(b7_s:mutbuf,b7_pointer:u64,b7_rank:u64,b7_order:u64,b7_base:u64,b7_total:u64,b7_position:u64,b7_inner_count:u64,b7_inner_stride:u64)
+  b7_one:u64 = const() {"value":1}
+  b7_next_position:u64 = int.add.wrap(b7_position,b7_one)
+  jump plan(b7_s,b7_pointer,b7_rank,b7_order,b7_base,b7_total,b7_next_position,b7_inner_count,b7_inner_stride)
+block rows_start(b8_s:mutbuf,b8_pointer:u64,b8_rank:u64,b8_order:u64,b8_base:u64,b8_total:u64,b8_outer_position:u64,b8_inner_count:u64,b8_inner_stride:u64)
+  b8_rows:u64 = int.div.checked(b8_total,b8_inner_count)
+  b8_zero:u64 = const() {"value":0}
+  jump rows_loop(b8_s,b8_pointer,b8_rank,b8_order,b8_base,b8_outer_position,b8_inner_count,b8_inner_stride,b8_rows,b8_zero,b8_zero)
+block rows_loop(b9_s:mutbuf,b9_pointer:u64,b9_rank:u64,b9_order:u64,b9_base:u64,b9_outer_position:u64,b9_inner_count:u64,b9_inner_stride:u64,b9_rows:u64,b9_row:u64,b9_accumulator:u64)
+  b9_more:bool = compare.lt(b9_row,b9_rows)
+  b9_zero:u64 = const() {"value":0}
+  branch b9_more coordinates(b9_s,b9_pointer,b9_rank,b9_order,b9_base,b9_outer_position,b9_inner_count,b9_inner_stride,b9_rows,b9_row,b9_accumulator,b9_outer_position,b9_row,b9_zero) done(b9_accumulator)
+block coordinates(b10_s:mutbuf,b10_pointer:u64,b10_rank:u64,b10_order:u64,b10_base:u64,b10_outer_position:u64,b10_inner_count:u64,b10_inner_stride:u64,b10_rows:u64,b10_row:u64,b10_accumulator:u64,b10_position:u64,b10_remaining:u64,b10_offset:u64)
+  b10_more:bool = compare.lt(b10_position,b10_rank)
+  branch b10_more coordinate_element(b10_s,b10_pointer,b10_rank,b10_order,b10_base,b10_outer_position,b10_inner_count,b10_inner_stride,b10_rows,b10_row,b10_accumulator,b10_position,b10_remaining,b10_offset) row_value(b10_s,b10_pointer,b10_rank,b10_order,b10_base,b10_outer_position,b10_inner_count,b10_inner_stride,b10_rows,b10_row,b10_accumulator,b10_offset)
+block coordinate_element(b11_s:mutbuf,b11_pointer:u64,b11_rank:u64,b11_order:u64,b11_base:u64,b11_outer_position:u64,b11_inner_count:u64,b11_inner_stride:u64,b11_rows:u64,b11_row:u64,b11_accumulator:u64,b11_position:u64,b11_remaining:u64,b11_offset:u64)
+  b11_eight:u64 = const() {"value":8}
+  b11_shift:u64 = int.mul.wrap(b11_position,b11_eight)
+  b11_packed:u64 = int.shr.checked(b11_order,b11_shift)
+  b11_mask:u64 = const() {"value":255}
+  b11_axis:u64 = bit.and(b11_packed,b11_mask)
+  b11_delta:u64 = int.mul.wrap(b11_axis,b11_eight)
+  b11_shape_offset:u64 = const() {"value":96}
+  b11_shape_base:u64 = int.add.wrap(b11_pointer,b11_shape_offset)
+  b11_shape_address:u64 = int.add.wrap(b11_shape_base,b11_delta)
+  b11_size:u64 = call(b11_s,b11_shape_address) {"function":"getw"}
+  b11_stride_offset:u64 = const() {"value":128}
+  b11_stride_base:u64 = int.add.wrap(b11_pointer,b11_stride_offset)
+  b11_stride_address:u64 = int.add.wrap(b11_stride_base,b11_delta)
+  b11_stride:u64 = call(b11_s,b11_stride_address) {"function":"getw"}
+  b11_next_remaining:u64 = int.div.checked(b11_remaining,b11_size)
+  b11_multiples:u64 = int.mul.wrap(b11_next_remaining,b11_size)
+  b11_coordinate:u64 = int.sub.wrap(b11_remaining,b11_multiples)
+  b11_element_delta:u64 = int.mul.wrap(b11_coordinate,b11_stride)
+  b11_byte_delta:u64 = int.mul.wrap(b11_element_delta,b11_eight)
+  b11_next_offset:u64 = int.add.wrap(b11_offset,b11_byte_delta)
+  b11_one:u64 = const() {"value":1}
+  b11_next_position:u64 = int.add.wrap(b11_position,b11_one)
+  jump coordinates(b11_s,b11_pointer,b11_rank,b11_order,b11_base,b11_outer_position,b11_inner_count,b11_inner_stride,b11_rows,b11_row,b11_accumulator,b11_next_position,b11_next_remaining,b11_next_offset)
+block row_value(b12_s:mutbuf,b12_pointer:u64,b12_rank:u64,b12_order:u64,b12_base:u64,b12_outer_position:u64,b12_inner_count:u64,b12_inner_stride:u64,b12_rows:u64,b12_row:u64,b12_accumulator:u64,b12_offset:u64)
+  b12_address:u64 = int.add.wrap(b12_base,b12_offset)
+  b12_zero:u64 = const() {"value":0}
+  b12_subtotal:u64 = call(b12_s,b12_address,b12_inner_count,b12_inner_stride,b12_zero,b12_zero,b12_zero,b12_zero) {"function":"f64bcast_scalar_sum_v2"}
+  b12_one:u64 = const() {"value":1}
+  b12_added:u64 = call(b12_accumulator,b12_subtotal,b12_one,b12_one) {"function":"half_addsub_f64"}
+  b12_next_row:u64 = int.add.wrap(b12_row,b12_one)
+  jump rows_loop(b12_s,b12_pointer,b12_rank,b12_order,b12_base,b12_outer_position,b12_inner_count,b12_inner_stride,b12_rows,b12_next_row,b12_added)
+block done(b13_result:u64)
+  ret(b13_result)
+block bad(b14_s:mutbuf)
+  b14_code:u64 = const() {"value":7}
+  b14_refused:u64 = call(b14_s,b14_code) {"function":"terror"}
+  ret(b14_refused)
+end

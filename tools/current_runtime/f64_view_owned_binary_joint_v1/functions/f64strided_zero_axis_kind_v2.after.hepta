@@ -1,0 +1,83 @@
+fn f64strided_zero_axis_kind_v2(zb0_s:mutbuf,zb0_node:u64,zb0_gradient:u64,zb0_index:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(zb0_s:mutbuf,zb0_node:u64,zb0_gradient:u64,zb0_index:u64)
+  zb0_zero:u64 = const() {"value":0}
+  zb0_rank:u64 = call(zb0_s,zb0_node,zb0_zero) {"function":"cumprodad3845_field"}
+  zb0_two:u64 = const() {"value":2}
+  zb0_rank_two:bool = compare.eq(zb0_rank,zb0_two)
+  branch zb0_rank_two scope(zb0_s,zb0_node,zb0_gradient,zb0_index) absent()
+block scope(zb1_s:mutbuf,zb1_node:u64,zb1_gradient:u64,zb1_index:u64)
+  zb1_count_offset:u64 = const() {"value":8}
+  zb1_count:u64 = call(zb1_s,zb1_node,zb1_count_offset) {"function":"cumprodad3845_field"}
+  zb1_zero:u64 = const() {"value":0}
+  zb1_maximum:u64 = const() {"value":256}
+  zb1_nonempty:bool = compare.gt(zb1_count,zb1_zero)
+  zb1_bounded:bool = compare.le(zb1_count,zb1_maximum)
+  zb1_in_scope:bool = bool.and(zb1_nonempty,zb1_bounded)
+  branch zb1_in_scope origin(zb1_s,zb1_node,zb1_gradient,zb1_index) absent()
+block origin(zb2_s:mutbuf,zb2_node:u64,zb2_gradient:u64,zb2_index:u64)
+  zb2_offset:u64 = const() {"value":176}
+  zb2_provenance:u64 = call(zb2_s,zb2_node,zb2_offset) {"function":"cumprodad3845_field"}
+  zb2_public_strided:u64 = const() {"value":111}
+  zb2_matches:bool = compare.eq(zb2_provenance,zb2_public_strided)
+  branch zb2_matches gradient_shape(zb2_s,zb2_node,zb2_gradient,zb2_index) absent()
+block gradient_shape(zb3_s:mutbuf,zb3_node:u64,zb3_gradient:u64,zb3_index:u64)
+  zb3_matched:u64 = call(zb3_s,zb3_node,zb3_gradient) {"function":"gradient_shape_matches"}
+  zb3_one:u64 = const() {"value":1}
+  zb3_same:bool = compare.eq(zb3_matched,zb3_one)
+  branch zb3_same shape(zb3_s,zb3_node,zb3_index) absent()
+block shape(zb4_s:mutbuf,zb4_node:u64,zb4_index:u64)
+  zb4_row_offset:u64 = const() {"value":96}
+  zb4_rows:u64 = call(zb4_s,zb4_node,zb4_row_offset) {"function":"cumprodad3845_field"}
+  zb4_column_offset:u64 = const() {"value":104}
+  zb4_columns:u64 = call(zb4_s,zb4_node,zb4_column_offset) {"function":"cumprodad3845_field"}
+  zb4_row_stride_offset:u64 = const() {"value":128}
+  zb4_row_stride:u64 = call(zb4_s,zb4_node,zb4_row_stride_offset) {"function":"cumprodad3845_field"}
+  zb4_column_stride_offset:u64 = const() {"value":136}
+  zb4_column_stride:u64 = call(zb4_s,zb4_node,zb4_column_stride_offset) {"function":"cumprodad3845_field"}
+  zb4_zero:u64 = const() {"value":0}
+  zb4_one:u64 = const() {"value":1}
+  zb4_row_zero:bool = compare.eq(zb4_row_stride,zb4_zero)
+  zb4_row_large:bool = compare.gt(zb4_rows,zb4_one)
+  zb4_row_expanded:bool = bool.and(zb4_row_zero,zb4_row_large)
+  zb4_column_zero:bool = compare.eq(zb4_column_stride,zb4_zero)
+  zb4_column_large:bool = compare.gt(zb4_columns,zb4_one)
+  zb4_column_expanded:bool = bool.and(zb4_column_zero,zb4_column_large)
+  branch zb4_row_expanded row_scope(zb4_index,zb4_columns,zb4_column_stride,zb4_column_expanded) column_scope(zb4_index,zb4_rows,zb4_columns,zb4_row_stride,zb4_column_expanded)
+block row_scope(zb5_index:u64,zb5_columns:u64,zb5_column_stride:u64,zb5_column_expanded:bool)
+  branch zb5_column_expanded absent() row_unique(zb5_index,zb5_columns,zb5_column_stride)
+block row_unique(zb6_index:u64,zb6_columns:u64,zb6_column_stride:u64)
+  zb6_zero:u64 = const() {"value":0}
+  zb6_one:u64 = const() {"value":1}
+  zb6_nonzero:bool = compare.gt(zb6_column_stride,zb6_zero)
+  zb6_singleton:bool = compare.eq(zb6_columns,zb6_one)
+  zb6_unique:bool = bool.or(zb6_nonzero,zb6_singleton)
+  branch zb6_unique row_first(zb6_index,zb6_columns) absent()
+block row_first(zb7_index:u64,zb7_columns:u64)
+  zb7_first:bool = compare.lt(zb7_index,zb7_columns)
+  zb7_one:u64 = const() {"value":1}
+  zb7_skip:u64 = const() {"value":3}
+  zb7_kind:u64 = select(zb7_first,zb7_one,zb7_skip)
+  ret(zb7_kind)
+block column_scope(zb8_index:u64,zb8_rows:u64,zb8_columns:u64,zb8_row_stride:u64,zb8_column_expanded:bool)
+  branch zb8_column_expanded column_unique(zb8_index,zb8_rows,zb8_columns,zb8_row_stride) absent()
+block column_unique(zb9_index:u64,zb9_rows:u64,zb9_columns:u64,zb9_row_stride:u64)
+  zb9_zero:u64 = const() {"value":0}
+  zb9_one:u64 = const() {"value":1}
+  zb9_nonzero:bool = compare.gt(zb9_row_stride,zb9_zero)
+  zb9_singleton:bool = compare.eq(zb9_rows,zb9_one)
+  zb9_unique:bool = bool.or(zb9_nonzero,zb9_singleton)
+  branch zb9_unique column_first(zb9_index,zb9_columns) absent()
+block column_first(zb10_index:u64,zb10_columns:u64)
+  zb10_row:u64 = int.div.checked(zb10_index,zb10_columns)
+  zb10_start:u64 = int.mul.wrap(zb10_row,zb10_columns)
+  zb10_zero:u64 = const() {"value":0}
+  zb10_remainder:u64 = int.sub.wrap(zb10_index,zb10_start)
+  zb10_first:bool = compare.eq(zb10_remainder,zb10_zero)
+  zb10_two:u64 = const() {"value":2}
+  zb10_skip:u64 = const() {"value":3}
+  zb10_kind:u64 = select(zb10_first,zb10_two,zb10_skip)
+  ret(zb10_kind)
+block absent()
+  zb11_zero:u64 = const() {"value":0}
+  ret(zb11_zero)
+end

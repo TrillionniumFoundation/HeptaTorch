@@ -1,0 +1,39 @@
+fn f64strided_cascade_sum_v2(zb0_s:mutbuf,zb0_base:u64,zb0_count:u64,zb0_stride:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(zb0_s:mutbuf,zb0_base:u64,zb0_count:u64,zb0_stride:u64)
+  zb0_zero:u64 = const() {"value":0}
+  jump loop(zb0_s,zb0_base,zb0_count,zb0_stride,zb0_zero,zb0_zero,zb0_zero,zb0_zero)
+block loop(zb1_s:mutbuf,zb1_base:u64,zb1_count:u64,zb1_stride:u64,zb1_index:u64,zb1_low:u64,zb1_high:u64,zb1_top:u64)
+  zb1_more:bool = compare.lt(zb1_index,zb1_count)
+  branch zb1_more element(zb1_s,zb1_base,zb1_count,zb1_stride,zb1_index,zb1_low,zb1_high,zb1_top) finish(zb1_low,zb1_high,zb1_top)
+block element(zb2_s:mutbuf,zb2_base:u64,zb2_count:u64,zb2_stride:u64,zb2_index:u64,zb2_low:u64,zb2_high:u64,zb2_top:u64)
+  zb2_delta:u64 = int.mul.wrap(zb2_index,zb2_stride)
+  zb2_address:u64 = int.add.wrap(zb2_base,zb2_delta)
+  zb2_width:u64 = const() {"value":8}
+  zb2_value:u64 = call(zb2_s,zb2_address,zb2_width) {"function":"typed_load"}
+  zb2_one:u64 = const() {"value":1}
+  zb2_added:u64 = call(zb2_low,zb2_value,zb2_one,zb2_one) {"function":"half_addsub_f64"}
+  zb2_next_index:u64 = int.add.wrap(zb2_index,zb2_one)
+  zb2_mask:u64 = const() {"value":15}
+  zb2_remainder:u64 = bit.and(zb2_next_index,zb2_mask)
+  zb2_zero:u64 = const() {"value":0}
+  zb2_carry:bool = compare.eq(zb2_remainder,zb2_zero)
+  branch zb2_carry carry_high(zb2_s,zb2_base,zb2_count,zb2_stride,zb2_next_index,zb2_added,zb2_high,zb2_top) loop(zb2_s,zb2_base,zb2_count,zb2_stride,zb2_next_index,zb2_added,zb2_high,zb2_top)
+block carry_high(zb3_s:mutbuf,zb3_base:u64,zb3_count:u64,zb3_stride:u64,zb3_index:u64,zb3_low:u64,zb3_high:u64,zb3_top:u64)
+  zb3_one:u64 = const() {"value":1}
+  zb3_added:u64 = call(zb3_high,zb3_low,zb3_one,zb3_one) {"function":"half_addsub_f64"}
+  zb3_zero:u64 = const() {"value":0}
+  zb3_mask:u64 = const() {"value":255}
+  zb3_remainder:u64 = bit.and(zb3_index,zb3_mask)
+  zb3_carry:bool = compare.eq(zb3_remainder,zb3_zero)
+  branch zb3_carry carry_top(zb3_s,zb3_base,zb3_count,zb3_stride,zb3_index,zb3_added,zb3_top) loop(zb3_s,zb3_base,zb3_count,zb3_stride,zb3_index,zb3_zero,zb3_added,zb3_top)
+block carry_top(zb4_s:mutbuf,zb4_base:u64,zb4_count:u64,zb4_stride:u64,zb4_index:u64,zb4_high:u64,zb4_top:u64)
+  zb4_one:u64 = const() {"value":1}
+  zb4_added:u64 = call(zb4_top,zb4_high,zb4_one,zb4_one) {"function":"half_addsub_f64"}
+  zb4_zero:u64 = const() {"value":0}
+  jump loop(zb4_s,zb4_base,zb4_count,zb4_stride,zb4_index,zb4_zero,zb4_zero,zb4_added)
+block finish(zb5_low:u64,zb5_high:u64,zb5_top:u64)
+  zb5_one:u64 = const() {"value":1}
+  zb5_subtotal:u64 = call(zb5_low,zb5_high,zb5_one,zb5_one) {"function":"half_addsub_f64"}
+  zb5_total:u64 = call(zb5_subtotal,zb5_top,zb5_one,zb5_one) {"function":"half_addsub_f64"}
+  ret(zb5_total)
+end
