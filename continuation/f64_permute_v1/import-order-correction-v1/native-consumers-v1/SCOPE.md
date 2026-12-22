@@ -1,0 +1,11 @@
+# Unit54 import-order repair: native bindings
+
+The immediate SOURCE change moves one complete 92-byte external declaration in unit54 from import index 188 to its required sorted position 44. All HIA function bodies, ABIs, exports, call sites, aggregate source bytes and existing numerical populations remain unchanged. The original source checker predicates remain intact; only its current contract identity changes.
+
+The real SOURCE snapshot is a24b1caec67232f57cc04624359bfe0aac4e1707, tree 618f60316b603ca3a982a7fcc5e3924381f91860, parent 361382083582499e1466af6d7481531e748b5a8a. All 74 bound SOURCE paths and all 23 current native before paths were read from actual Git trees and matched exactly.
+
+The native successor changes six binding outputs and preserves 17 complete Python production modules byte for byte. It retains all 14 standalone workflow steps, 11 shell command scalars, three fresh toolchain phases, both cold-image requirements, 55 native cases per cold image, 17 owned-entry cases and 82 reference comparisons. The original 25 transition checks, 9 fresh binder controls, 12 workspace checks, 9 workspace binder controls and all 32 consumer controls remain unchanged. Current order-only provenance is recorded separately from the historical permutation delta.
+
+The complete finite replay executes the unchanged previous R9 native replayer, reproduces its complete return and complete inverse, executes the current successor (210 checks), compares every actual current output, and verifies every full forward/inverse reconstruction. The outer replay completed 445 checks over 140 complete callback reads. The complete 3,112,935-byte generation return is preserved in five ordered UTF-8 parts with exact offsets and three whole identities; its logical blob was not created and must not be fetched by its computed SHA. The complete canonical production inverse is saved separately.
+
+This is JavaScript SOURCE derivation evidence only. It does not establish CPython execution, HIA compiler acceptance, native numerical execution, Torch comparisons, production qualification or full PyTorch coverage. Historical native success is not transferred. The independent nested-Sub candidate is outside this repair. No reference or workflow state was mutated by this package.
