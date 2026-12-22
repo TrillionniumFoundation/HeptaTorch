@@ -1436,3 +1436,38 @@ class SiLU(Module):
 
 
 __all__ += ["SiLU"]
+
+
+class Hardsigmoid(Module):
+    """Apply native F32 Hardsigmoid to an owned tensor."""
+
+    __constants__ = ["inplace"]
+
+    def __init__(self, inplace=False):
+        super().__init__()
+        self.inplace = inplace
+
+    def forward(self, input):
+        return functional.hardsigmoid(input, inplace=self.inplace)
+
+    def extra_repr(self):
+        return "inplace=True" if self.inplace else ""
+
+
+class Hardswish(Module):
+    """Apply native F32 Hardswish to an owned tensor."""
+
+    __constants__ = ["inplace"]
+
+    def __init__(self, inplace=False):
+        super().__init__()
+        self.inplace = inplace
+
+    def forward(self, input):
+        return functional.hardswish(input, inplace=self.inplace)
+
+    def extra_repr(self):
+        return "inplace=True" if self.inplace else ""
+
+
+__all__ += ["Hardsigmoid", "Hardswish"]

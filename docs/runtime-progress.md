@@ -1,5 +1,13 @@
 # Current HIA implementation and remaining contracts
 
+## F32 HardSigmoid and HardSwish
+
+The [HardSigmoid and HardSwish implementation](../tools/current_runtime/nn_hard_activations1008_f32_v1/README.md) adds `functional.hardsigmoid`, `functional.hardswish`, `nn.Hardsigmoid` and `nn.Hardswish` to the current client. The fixed 1,008-case comparison passes across 1,008 native sessions, 93,808 complete protocol frames and 517,416 fields. The reference records 976 returned operations and 32 expected exceptions. Both default calls and explicit `inplace=False` use the existing native HIA forward kernels and saved-input backward graphs.
+
+The two frontend additions preserve every earlier definition; all twelve modules match the qualified profile. ROOT independently restored all 9,152 scientific originals (219,998,188 bytes), reran the original saved-history comparisons and checked the complete 266-input source/product set and all 66 products. The native image remains `aba4bda8b84d2080da6bc8a5f1419660c4f073dab5da469b3eeafef16aea468f`. The [ROOT review](../tools/current_runtime/nn_hard_activations1008_f32_v1.git-replay.json) records that independent execution; the [Git readback](../tools/current_runtime/nn_hard_activations1008_f32_v1.git-transport-readback.json) verifies all 262 published files and six directory trees.
+
+This qualification covers F32 calls with `inplace=False`. The seventeen complete subsystem contracts, default runtime, source33 and original35 retain their existing status.
+
 ## F32 SiLU
 
 The [SiLU implementation](../tools/current_runtime/nn_silu_f32_v1/README.md) adds `functional.silu` and `nn.SiLU` to the current client. Both use the native HIA F32 forward kernel and saved-input backward graph. The frozen 376-case comparison passes across 376 native sessions, 35,480 complete protocol frames and 183,176 comparison fields. It covers default calls and explicit `inplace=False`, eighteen input layouts, computed parents, special floating-point values, module state, ownership, storage versions and three backward traversals. The reference records 360 returned operations and sixteen expected exceptions; eight export observations are counted separately.

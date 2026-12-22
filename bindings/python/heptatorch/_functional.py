@@ -458,3 +458,19 @@ def silu(input, inplace=False):
     if inplace:
         raise NotImplementedError("in-place silu requires a native mutation path")
     return tensor._unary(65548)
+
+
+def hardsigmoid(input, inplace=False):
+    """Apply native F32 Hardsigmoid and its saved-input backward graph."""
+    tensor = _input(input, "hardsigmoid")
+    if inplace:
+        raise NotImplementedError("hardsigmoid inplace requires native mutation support")
+    return tensor._unary(65543)
+
+
+def hardswish(input, inplace=False):
+    """Apply native F32 Hardswish and its saved-input backward graph."""
+    tensor = _input(input, "hardswish")
+    if inplace:
+        raise NotImplementedError("hardswish inplace requires native mutation support")
+    return tensor._unary(65544)
