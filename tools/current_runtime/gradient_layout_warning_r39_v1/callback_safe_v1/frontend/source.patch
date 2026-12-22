@@ -1,0 +1,97 @@
+--- old-warning/_tensor.py
++++ callback-safe/_tensor.py
+@@ -341,8 +341,8 @@
+             raise ProtocolError("Tensor or its native session has been released")
+         return tensor._handle
+ 
+-    def _warn_gradient_layout(self):
+-        """Report the native event from the most recent backward command."""
++    def _take_gradient_layout_warning(self):
++        """Reserve a warning message while the caller holds the session gate."""
+         global _GRADIENT_LAYOUT_WARNED
+         row = self.native.command(60133)
+         if row.value == 0 and not row.payload:
+@@ -369,9 +369,10 @@
+             f"(Triggered internally at {_GRADIENT_LAYOUT_WARNING_SITE}.)"
+         )
+         with _GRADIENT_LAYOUT_WARNING_LOCK:
+-            if not _GRADIENT_LAYOUT_WARNED:
+-                _GRADIENT_LAYOUT_WARNED = True
+-                warnings.warn(message, UserWarning, stacklevel=3)
++            if _GRADIENT_LAYOUT_WARNED:
++                return None
++            _GRADIENT_LAYOUT_WARNED = True
++        return message
+ 
+     def _release_owned_public_reference(self, handle, *, rankn=False):
+         """Balance one owned result without releasing its cached Python Tensor."""
+@@ -667,35 +668,45 @@
+         retain = _flag(retain_graph, "retain_graph")
+         if _flag(create_graph, "create_graph"):
+             raise NotImplementedError("higher-order graph construction requires a native backend")
++        warning_message = None
++        native_error = None
++        semantic_error = 0
++        failing_operation = 0
+         with self._session._gate:
+             handle = self._session._handle(self)
+             seed = 0 if gradient is None else self._session._handle(gradient)
+-            if not self._session._requires_partial_backward:
+-                try:
+-                    self._session.native.command(57, handle, seed, retain)
+-                except NativeError as error:
+-                    self._session._warn_gradient_layout()
+-                    if error.status == 6:
+-                        raise RuntimeError(str(error)) from None
+-                    raise
+-                self._session._warn_gradient_layout()
+-                return
++            partial = self._session._requires_partial_backward
+             try:
+-                row = self._session.native.command(58, handle, seed, retain)
++                row = self._session.native.command(58 if partial else 57, handle, seed, retain)
+             except NativeError as error:
+-                self._session._warn_gradient_layout()
+-                raise RuntimeError(str(error)) from None
+-            if len(row.payload) != 32:
+-                raise ProtocolError("incomplete native partial-backward result")
+-            semantic_error, completed_nodes, completed_leaves, failing_operation = struct.unpack(
+-                "<4Q", row.payload)
+-            if semantic_error != row.value:
+-                raise ProtocolError("inconsistent native partial-backward status")
+-            self._session._warn_gradient_layout()
+-            if semantic_error:
+-                raise RuntimeError(
+-                    f"HIA backward stopped with status {semantic_error} "
+-                    f"at graph operation {failing_operation}")
++                warning_message = self._session._take_gradient_layout_warning()
++                native_error = error
++            else:
++                if partial:
++                    if len(row.payload) != 32:
++                        raise ProtocolError("incomplete native partial-backward result")
++                    semantic_error, completed_nodes, completed_leaves, failing_operation = struct.unpack(
++                        "<4Q", row.payload)
++                    if semantic_error != row.value:
++                        raise ProtocolError("inconsistent native partial-backward status")
++                warning_message = self._session._take_gradient_layout_warning()
++        # User warning hooks run after both session and once locks are released.
++        # The native command and snapshot query remain in one session transaction.
++        if native_error is not None:
++            try:
++                raise native_error.with_traceback(native_error.__traceback__)
++            except NativeError as error:
++                if warning_message is not None:
++                    warnings.warn(warning_message, UserWarning, stacklevel=2)
++                if partial or error.status == 6:
++                    raise RuntimeError(str(error)) from None
++                raise
++        if warning_message is not None:
++            warnings.warn(warning_message, UserWarning, stacklevel=2)
++        if semantic_error:
++            raise RuntimeError(
++                f"HIA backward stopped with status {semantic_error} "
++                f"at graph operation {failing_operation}")
+ 
+     def _values(self):
+         """Read every logical element through the bounded native public getter."""
