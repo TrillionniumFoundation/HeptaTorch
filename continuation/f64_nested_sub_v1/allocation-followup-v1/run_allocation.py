@@ -515,7 +515,7 @@ def main():
         C.need(C.decode(built_raw) == built, "complete original actual build admission")
         expected = C.decode(bind(F["source_construction"]))
         C.need(built["candidate_source"] == expected["candidate_source"]
-               and built["private_probe"]["actual_relocations"] == 31782,
+               and built["private_probe"]["actual_relocations"] == 31789,
                "exact candidate source and original Owner probe relocation population")
         binary = (build / "cold" / args.side / "heptatorch").resolve(strict=True)
         executable = (build / "entry-probe").resolve(strict=True)

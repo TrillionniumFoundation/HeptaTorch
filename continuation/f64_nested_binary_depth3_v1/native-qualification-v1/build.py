@@ -82,7 +82,7 @@ def admit_candidate(I, fixture_raw, source, base, native, inputs):
     records = [dict(name=e["name"], path=e["path"], raw=r, parsed=p) for e,r,p in units]
     graph = Q.check_global(B, records, adapter, packing, 32768)
     C.need(graph == C.decode(outputs["main_graph"])
-           and graph["source_call_prediction"] == dict(all_calls=45502, external_calls=31794,
+           and graph["source_call_prediction"] == dict(all_calls=45509, external_calls=31801,
                 strict_limit=32768, actual_ELF_rows_received=False),
            "entire freshly recomputed candidate source graph equals its actual SOURCE report")
     joint, parsed, inverse = Q.compose_sources(B, records[-1]["raw"], bind(S["probe"]), adapter)
@@ -93,7 +93,7 @@ def admit_candidate(I, fixture_raw, source, base, native, inputs):
                                   raw=joint, parsed=parsed)]
     probe_graph = Q.check_global(B, variant, adapter, packing, 32768)
     C.need(probe_graph == C.decode(outputs["probe_graph"])
-           and probe_graph["source_call_prediction"] == dict(all_calls=45510, external_calls=31801,
+           and probe_graph["source_call_prediction"] == dict(all_calls=45517, external_calls=31808,
                 strict_limit=32768, actual_ELF_rows_received=False),
            "entire fresh qualification graph and unchanged strict limit")
     spec = dict(candidate_source=expected["candidate_source"], candidate_manifest=C.identity(outputs["manifest"]),
@@ -132,7 +132,7 @@ def inspect_build(B, inspector, elf, spec, source, directory, inputs):
         objects.append(obj); views.append(view)
         rows.append({"ordinal": ordinal, "name": entry["name"], "source": C.identity(unit_raw),
                      "object": C.identity(obj), "ELF": parsed_elf, "stack": view})
-    C.need(len(rows) == 64 and sum(row["ELF"]["actual_relocation_count"] for row in rows) == 31794 < 32768,
+    C.need(len(rows) == 64 and sum(row["ELF"]["actual_relocation_count"] for row in rows) == 31801 < 32768,
            "all64 actual ELF populations and unchanged strict relocation limit")
     stack = inspector.longest(views)
     C.need(stack["maximum_path_bytes"] <= 8384512
@@ -261,7 +261,7 @@ def main():
         budget = inspector.longest(views)
         relocations = sum(row["ELF"]["actual_relocation_count"]
                           for row in audits[0]["complete_objects"][:-1]) + joint_ELF["actual_relocation_count"]
-        C.need(relocations == 31801 < 32768 and budget["maximum_path_bytes"] <= 8384512
+        C.need(relocations == 31808 < 32768 and budget["maximum_path_bytes"] <= 8384512
                and budget["required_stack_bytes"] <= 8388608
                and budget["reserved_helper_and_startup_bytes"] == 4096,
                "candidate qualification64 actual ELF and unchanged original stack limits")

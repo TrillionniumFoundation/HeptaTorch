@@ -344,7 +344,7 @@ def main():
            and built["actual_cold_processes"] == 130 and len(built["cold"]) == 2
            and built["cold"][0]["image"] == built["cold"][1]["image"] == built["image"]
            and len(built["private_probe_preparation_processes"]) == 2
-           and built["private_probe"]["actual_relocations"] == 31782
+           and built["private_probe"]["actual_relocations"] == 31789
            and built["native_application_executed"] is False
            and built["historical_native_qualification_transferred"] is False
            and built["original_production_owners_unchanged"] is True

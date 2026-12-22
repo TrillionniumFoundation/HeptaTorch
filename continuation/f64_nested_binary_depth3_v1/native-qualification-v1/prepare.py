@@ -93,10 +93,10 @@ def main():
         replacements = {row["name"]:row for row in component["changed_functions"]}
         additions = {row["name"]:row for row in component["added_functions"]}
         moves = component["moves"]
-        C.need(len(replacements) == 8 and len(additions) == 4 and len(moves) == 1
+        C.need(len(replacements) == 9 and len(additions) == 4 and len(moves) == 1
                and (moves[0]["name"], moves[0]["from_unit"], moves[0]["to_unit"])
                    == ("f64binaryad_backward", "main_callforward_3908_v1_48", "main_callforward_3908_v1_49"),
-               "eight exact replacements, four additions and one fixed earlier-provider move")
+               "nine exact replacements, four additions and one fixed earlier-provider move")
         candidate_by_name = {row["name"]:row for row in I["candidate_units"]}
         source_by_name = {row["name"]:row for row in S["complete_units"]}
         records, candidate_definitions = [], {}
@@ -195,7 +195,7 @@ def main():
                 rendered += b"".join(parsed["definitions"][fn] for fn in ordered)
                 C.need(rendered == raw, "whole candidate unit reproduction after the fixed move")
             else:
-                C.need(raw == old_raw, "all sixty-one other whole units remain exact")
+                C.need(raw == old_raw, "all sixty other whole units remain exact")
             if name in B.SUPPORT:
                 recovered = raw
             else:
@@ -260,13 +260,13 @@ def main():
                                            body=C.identity(body), highest_ssa_slot=highest))
         calls = typed.scoped_calls(modules)
         C.need(len(structure_rows) == len(calls) == 4037
-               and sum(row["calls"] for row in calls) == 45502,
+               and sum(row["calls"] for row in calls) == 45509,
                "every actual candidate and support body has complete structural, SSA and typed-call checks")
         Q = module(S["probe_composer"], "nested_original_probe_composer")
         adapter = types.SimpleNamespace(need=C.need, identity=C.identity)
         packing = dict(functions=256, blocks=2560, instructions=8192)
         graph = Q.check_global(B, records, adapter, packing, 32768)
-        C.need(graph["source_call_prediction"] == dict(all_calls=45502, external_calls=31794,
+        C.need(graph["source_call_prediction"] == dict(all_calls=45509, external_calls=31801,
                strict_limit=32768, actual_ELF_rows_received=False)
                and len(graph["complete_provider_ABIs"]) == 4020,
                "complete actual candidate graph and unchanged strict external limit")
@@ -279,7 +279,7 @@ def main():
         probe_records = records[:-1] + [dict(name="owners_probe", path="qualification/owners_probe.hepta",
                                             raw=joint, parsed=joint_parsed)]
         probe_graph = Q.check_global(B, probe_records, adapter, packing, 32768)
-        C.need(probe_graph["source_call_prediction"] == dict(all_calls=45510, external_calls=31801,
+        C.need(probe_graph["source_call_prediction"] == dict(all_calls=45517, external_calls=31808,
                strict_limit=32768, actual_ELF_rows_received=False),
                "separate qualification graph preserves the original call limit")
         manifest = expected["manifest"]
@@ -330,7 +330,7 @@ def main():
             else:
                 raise
     print(json.dumps(dict(status=report["status"], candidate_source=report["candidate_source"],
-                          all_calls=45502, external_calls=31794, actual_native=False), sort_keys=True))
+                          all_calls=45509, external_calls=31801, actual_native=False), sort_keys=True))
 
 
 if __name__ == "__main__":
