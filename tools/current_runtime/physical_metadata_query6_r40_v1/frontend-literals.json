@@ -1,0 +1,62 @@
+[
+  {
+    "after": "    def metadata(self):\n        \"\"\"Read physical fields while preserving native autograd metadata errors.\"\"\"\n        with self._session._gate:\n            try:\n                return self._metadata_native(physical=True)\n            except NativeError as error:\n                if error.status not in (6, 64115):\n                    raise\n                from ._grad_mode import is_grad_enabled, no_grad\n                if not is_grad_enabled():\n                    raise RuntimeError(str(error)) from None\n                try:\n                    with no_grad():\n                        physical = self._metadata_native(physical=True)\n                except NativeError as inner:\n                    raise RuntimeError(str(inner)) from None\n                if error.status == 64115:\n                    return _InvalidNoGradViewMetadata(**vars(physical))\n                return physical\n\n",
+    "before": "    def metadata(self):\n        \"\"\"Read physical fields while preserving native autograd metadata errors.\"\"\"\n        with self._session._gate:\n            try:\n                return self._metadata_native()\n            except NativeError as error:\n                if error.status not in (6, 64115):\n                    raise\n                from ._grad_mode import is_grad_enabled, no_grad\n                if not is_grad_enabled():\n                    raise RuntimeError(str(error)) from None\n                try:\n                    with no_grad():\n                        physical = self._metadata_native()\n                except NativeError as inner:\n                    raise RuntimeError(str(inner)) from None\n                if error.status == 64115:\n                    return _InvalidNoGradViewMetadata(**vars(physical))\n                return physical\n\n",
+    "file": "_tensor.py"
+  },
+  {
+    "after": "    def _metadata_native(self, *, physical=False):",
+    "before": "    def _metadata_native(self):",
+    "file": "_tensor.py"
+  },
+  {
+    "after": "            if self._rankn:\n                return _rankn.metadata(self, handle, physical=physical)\n            try:\n                query = 6 if physical else 0\n                meta, typed = self._session.native.request([(13, handle), (96, handle, query)])",
+    "before": "            if self._rankn:\n                return _rankn.metadata(self, handle)\n            try:\n                meta, typed = self._session.native.request([(13, handle), (96, handle, 0)])",
+    "file": "_tensor.py"
+  },
+  {
+    "after": "                result = _rankn.metadata(self, handle, physical=physical)\n                self._rankn = True",
+    "before": "                result = _rankn.metadata(self, handle)\n                self._rankn = True",
+    "file": "_tensor.py"
+  },
+  {
+    "after": "            expected_typed_bytes = 40 if physical else 32\n            if meta.value != handle or len(meta.payload) != 128 or len(typed.payload) != expected_typed_bytes:\n                raise ProtocolError(\"incomplete native Tensor metadata\")\n            words = struct.unpack(\"<16Q\", meta.payload)\n            code, width, incarnation, leaf = struct.unpack(\"<4Q\", typed.payload[:32])\n            if physical:\n                view = struct.unpack(\"<Q\", typed.payload[32:])[0]\n                if typed.value != code or view not in (0, 1) or (leaf == 2 and view != 1):\n                    raise ProtocolError(\"invalid native physical dtype metadata\")",
+    "before": "            if meta.value != handle or len(meta.payload) != 128 or len(typed.payload) != 32:\n                raise ProtocolError(\"incomplete native Tensor metadata\")\n            words = struct.unpack(\"<16Q\", meta.payload)\n            code, width, incarnation, leaf = struct.unpack(\"<4Q\", typed.payload)",
+    "file": "_tensor.py"
+  },
+  {
+    "after": "or (leaf == 2 and (dtype not in (float32, float64) or requires != 1)):",
+    "before": "or (leaf == 2 and (dtype is not float64 or requires != 1)):",
+    "file": "_tensor.py"
+  },
+  {
+    "after": "            with self._session._gate, enable_grad():\n                # Native physical metadata marks a stale no-grad-created view.\n                # Check that marker without rebasing, then retain the actual\n                # autograd getter's refresh for every admitted non-stale view.\n                self._metadata_native(physical=True).is_leaf\n                return self._metadata_native().is_leaf",
+    "before": "            with enable_grad():\n                return self._metadata_native().is_leaf",
+    "file": "_tensor.py"
+  },
+  {
+    "after": "def metadata(tensor, handle, *, physical=False):",
+    "before": "def metadata(tensor, handle):",
+    "file": "_rankn.py"
+  },
+  {
+    "after": "    typed = native.command(96, handle, 6 if physical else 2)",
+    "before": "    typed = native.command(96, handle, 2)",
+    "file": "_rankn.py"
+  },
+  {
+    "after": "or (leaf == 2 and (dtype not in (DType.float32, DType.float64) or requires != 1 or view != 1)):",
+    "before": "or (leaf == 2 and (dtype is not DType.float64 or requires != 1 or view != 1)):",
+    "file": "_rankn.py"
+  },
+  {
+    "after": "                if physical:\n                    meta = self._session.native.command(13, handle)\n                    typed = self._session.native.command(96, handle, 6)\n                else:\n                    meta, typed = self._session.native.request([(13, handle), (96, handle, 0)])",
+    "before": "                query = 6 if physical else 0\n                meta, typed = self._session.native.request([(13, handle), (96, handle, query)])",
+    "file": "_tensor.py"
+  },
+  {
+    "after": "            inspect |= query in (2, 4, 5, 6)",
+    "before": "            inspect |= query in (2, 4, 5)",
+    "file": "_native.py"
+  }
+]
