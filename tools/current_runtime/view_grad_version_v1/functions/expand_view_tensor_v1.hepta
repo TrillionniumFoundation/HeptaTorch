@@ -1,0 +1,83 @@
+fn expand_view_tensor_v1(r:readbuf,s:mutbuf,source:u64,action:u64,arg0:u64,arg1:u64,floor:u64) -> (u64) effects(read,write,trap) entry(begin)
+block begin(r:readbuf,s:mutbuf,source:u64,action:u64,arg0:u64,arg1:u64,floor:u64)
+  allowed:u64 = call(s,source) {"function":"valid_f32"}
+  one:u64 = const() {"value":1}
+  admitted:bool = compare.eq(allowed,one)
+  maximum_rank:u64 = const() {"value":4}
+  bounded:bool = compare.le(arg1,maximum_rank)
+  ready:bool = bool.and(admitted,bounded)
+  branch ready construct(r,s,source,action,arg0,arg1,floor) unsupported(s)
+block construct(cr:readbuf,cs:mutbuf,cp:u64,ca:u64,carg0:u64,carg1:u64,cf:u64)
+  output:u64 = call(cr,cs,cp,ca,carg0,carg1,cf) {"function":"rankn_expand225_tensor"}
+  zero:u64 = const() {"value":0}
+  created:bool = compare.ne(output,zero)
+  branch created tracking(cs,cp,output) failed()
+block tracking(ts:mutbuf,tp:u64,to:u64)
+  source_pointer:u64 = call(ts,tp) {"function":"dptr"}
+  tracking_offset:u64 = const() {"value":32}
+  source_tracking_at:u64 = int.add.wrap(source_pointer,tracking_offset)
+  tracked:u64 = call(ts,source_tracking_at) {"function":"getw"}
+  tzero:u64 = const() {"value":0}
+  requires_gradient:bool = compare.ne(tracked,tzero)
+  branch requires_gradient record_edge(ts,tp,to,source_pointer) done(to)
+block record_edge(es:mutbuf,ep:u64,eo:u64,epp:u64)
+  output_pointer:u64 = call(es,eo) {"function":"dptr"}
+  tracking_field:u64 = const() {"value":32}
+  output_tracking_at:u64 = int.add.wrap(output_pointer,tracking_field)
+  eone:u64 = const() {"value":1}
+  tracking_written:u64 = call(es,output_tracking_at,eone) {"function":"putw"}
+  operation:u64 = const() {"value":60133}
+  ezero:u64 = const() {"value":0}
+  recorded:u64 = call(es,eo,operation,ep,ezero) {"function":"record"}
+  edge_ready:bool = compare.ne(recorded,ezero)
+  branch edge_ready dimensions(es,eo,epp,output_pointer) failed()
+block dimensions(ds:mutbuf,do:u64,dp:u64,dop:u64)
+  parent_rank:u64 = call(ds,dp) {"function":"getw"}
+  output_rank:u64 = call(ds,dop) {"function":"getw"}
+  leading:u64 = int.sub.wrap(output_rank,parent_rank)
+  dzero:u64 = const() {"value":0}
+  jump mask_loop(ds,do,dp,dop,output_rank,leading,dzero,dzero)
+block mask_loop(ms:mutbuf,mo:u64,mp:u64,mop:u64,mrank:u64,mleading:u64,axis:u64,mask:u64)
+  remaining:bool = compare.lt(axis,mrank)
+  branch remaining axis_kind(ms,mo,mp,mop,mrank,mleading,axis,mask) mask_done(ms,mo,mop,mask)
+block axis_kind(ks:mutbuf,ko:u64,kp:u64,kop:u64,krank:u64,kleading:u64,ka:u64,km:u64)
+  leading_axis:bool = compare.lt(ka,kleading)
+  branch leading_axis mark(ks,ko,kp,kop,krank,kleading,ka,km) aligned(ks,ko,kp,kop,krank,kleading,ka,km)
+block aligned(as:mutbuf,ao:u64,ap:u64,aop:u64,arank:u64,aleading:u64,aa:u64,am:u64)
+  parent_axis:u64 = int.sub.wrap(aa,aleading)
+  eight:u64 = const() {"value":8}
+  shape_offset:u64 = const() {"value":96}
+  parent_shape:u64 = int.add.wrap(ap,shape_offset)
+  parent_delta:u64 = int.mul.wrap(parent_axis,eight)
+  parent_at:u64 = int.add.wrap(parent_shape,parent_delta)
+  parent_extent:u64 = call(as,parent_at) {"function":"getw"}
+  output_shape:u64 = int.add.wrap(aop,shape_offset)
+  output_delta:u64 = int.mul.wrap(aa,eight)
+  output_at:u64 = int.add.wrap(output_shape,output_delta)
+  output_extent:u64 = call(as,output_at) {"function":"getw"}
+  broadcasted:bool = compare.ne(parent_extent,output_extent)
+  branch broadcasted mark(as,ao,ap,aop,arank,aleading,aa,am) advance(as,ao,ap,aop,arank,aleading,aa,am)
+block mark(bs:mutbuf,bo:u64,bp:u64,bop:u64,brank:u64,bleading:u64,ba:u64,bm:u64)
+  bit_one:u64 = const() {"value":1}
+  axis_bit:u64 = int.shl.checked(bit_one,ba)
+  next_mask:u64 = bit.or(bm,axis_bit)
+  jump advance(bs,bo,bp,bop,brank,bleading,ba,next_mask)
+block advance(ns:mutbuf,no:u64,np:u64,nop:u64,nrank:u64,nleading:u64,na:u64,nm:u64)
+  step:u64 = const() {"value":1}
+  next_axis:u64 = int.add.wrap(na,step)
+  jump mask_loop(ns,no,np,nop,nrank,nleading,next_axis,nm)
+block mask_done(fs:mutbuf,fo:u64,fp:u64,fm:u64)
+  mask_field:u64 = const() {"value":64}
+  field_at:u64 = int.add.wrap(fp,mask_field)
+  mask_written:u64 = call(fs,field_at,fm) {"function":"putw"}
+  ret(fo)
+block unsupported(us:mutbuf)
+  error_code:u64 = const() {"value":7}
+  error:u64 = call(us,error_code) {"function":"terror"}
+  ret(error)
+block failed()
+  absent:u64 = const() {"value":0}
+  ret(absent)
+block done(result:u64)
+  ret(result)
+end

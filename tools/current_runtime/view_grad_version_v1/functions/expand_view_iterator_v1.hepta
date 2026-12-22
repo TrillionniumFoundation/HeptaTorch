@@ -1,0 +1,134 @@
+fn expand_view_iterator_v1(begin_s:mutbuf,begin_node:u64,begin_mask:u64) -> (u64) effects(read,write,trap) entry(begin)
+block begin(begin_s:mutbuf,begin_node:u64,begin_mask:u64)
+  begin_pointer:u64 = call(begin_s,begin_node) {"function":"dptr"}
+  begin_rank:u64 = call(begin_s,begin_pointer) {"function":"getw"}
+  begin_zero:u64 = const() {"value":0}
+  jump collect(begin_s,begin_pointer,begin_mask,begin_rank,begin_zero,begin_zero)
+block collect(collect_s:mutbuf,collect_pointer:u64,collect_mask:u64,collect_axis:u64,collect_order:u64,collect_count:u64)
+  collect_zero:u64 = const() {"value":0}
+  collect_more:bool = compare.gt(collect_axis,collect_zero)
+  branch collect_more collect_axis(collect_s,collect_pointer,collect_mask,collect_axis,collect_order,collect_count) sort_start(collect_s,collect_pointer,collect_mask,collect_order,collect_count)
+block collect_axis(collect_axis_s:mutbuf,collect_axis_pointer:u64,collect_axis_mask:u64,collect_axis_axis:u64,collect_axis_order:u64,collect_axis_count:u64)
+  collect_axis_one:u64 = const() {"value":1}
+  collect_axis_next_axis:u64 = int.sub.wrap(collect_axis_axis,collect_axis_one)
+  collect_axis_eight:u64 = const() {"value":8}
+  collect_axis_delta:u64 = int.mul.wrap(collect_axis_next_axis,collect_axis_eight)
+  collect_axis_shape_field:u64 = const() {"value":96}
+  collect_axis_shapes:u64 = int.add.wrap(collect_axis_pointer,collect_axis_shape_field)
+  collect_axis_shape_at:u64 = int.add.wrap(collect_axis_shapes,collect_axis_delta)
+  collect_axis_extent:u64 = call(collect_axis_s,collect_axis_shape_at) {"function":"getw"}
+  collect_axis_relevant:bool = compare.gt(collect_axis_extent,collect_axis_one)
+  branch collect_axis_relevant append(collect_axis_s,collect_axis_pointer,collect_axis_mask,collect_axis_next_axis,collect_axis_axis,collect_axis_order,collect_axis_count) collect(collect_axis_s,collect_axis_pointer,collect_axis_mask,collect_axis_next_axis,collect_axis_order,collect_axis_count)
+block append(append_s:mutbuf,append_pointer:u64,append_mask:u64,append_next_axis:u64,append_code:u64,append_order:u64,append_count:u64)
+  append_three:u64 = const() {"value":3}
+  append_shift:u64 = int.mul.wrap(append_count,append_three)
+  append_encoded:u64 = int.shl.checked(append_code,append_shift)
+  append_updated:u64 = bit.or(append_order,append_encoded)
+  append_one:u64 = const() {"value":1}
+  append_next_count:u64 = int.add.wrap(append_count,append_one)
+  jump collect(append_s,append_pointer,append_mask,append_next_axis,append_updated,append_next_count)
+block sort_start(sort_start_s:mutbuf,sort_start_pointer:u64,sort_start_mask:u64,sort_start_order:u64,sort_start_count:u64)
+  sort_start_first:u64 = const() {"value":1}
+  jump sort(sort_start_s,sort_start_pointer,sort_start_mask,sort_start_order,sort_start_count,sort_start_first)
+block sort(sort_s:mutbuf,sort_pointer:u64,sort_mask:u64,sort_order:u64,sort_count:u64,sort_index:u64)
+  sort_more:bool = compare.lt(sort_index,sort_count)
+  sort_one:u64 = const() {"value":1}
+  sort_before:u64 = int.sub.wrap(sort_index,sort_one)
+  branch sort_more insertion(sort_s,sort_pointer,sort_mask,sort_order,sort_count,sort_index,sort_before,sort_index) group_start(sort_s,sort_pointer,sort_mask,sort_order,sort_count)
+block insertion(insertion_s:mutbuf,insertion_pointer:u64,insertion_mask:u64,insertion_order:u64,insertion_count:u64,insertion_index:u64,insertion_before:u64,insertion_current:u64)
+  insertion_three:u64 = const() {"value":3}
+  insertion_left_shift:u64 = int.mul.wrap(insertion_before,insertion_three)
+  insertion_right_shift:u64 = int.mul.wrap(insertion_current,insertion_three)
+  insertion_left_word:u64 = int.shr.checked(insertion_order,insertion_left_shift)
+  insertion_right_word:u64 = int.shr.checked(insertion_order,insertion_right_shift)
+  insertion_seven:u64 = const() {"value":7}
+  insertion_left_code:u64 = bit.and(insertion_left_word,insertion_seven)
+  insertion_right_code:u64 = bit.and(insertion_right_word,insertion_seven)
+  insertion_one:u64 = const() {"value":1}
+  insertion_left:u64 = int.sub.wrap(insertion_left_code,insertion_one)
+  insertion_right:u64 = int.sub.wrap(insertion_right_code,insertion_one)
+  insertion_comparison:u64 = call(insertion_s,insertion_pointer,insertion_mask,insertion_left,insertion_right) {"function":"expand_view_compare_v1"}
+  insertion_swap:bool = compare.eq(insertion_comparison,insertion_one)
+  branch insertion_swap exchange(insertion_s,insertion_pointer,insertion_mask,insertion_order,insertion_count,insertion_index,insertion_before,insertion_left_shift,insertion_right_shift,insertion_left_code,insertion_right_code) no_exchange(insertion_s,insertion_pointer,insertion_mask,insertion_order,insertion_count,insertion_index,insertion_before,insertion_current,insertion_comparison)
+block exchange(exchange_s:mutbuf,exchange_pointer:u64,exchange_mask:u64,exchange_order:u64,exchange_count:u64,exchange_index:u64,exchange_before:u64,exchange_left_shift:u64,exchange_right_shift:u64,exchange_left_code:u64,exchange_right_code:u64)
+  exchange_difference:u64 = bit.xor(exchange_left_code,exchange_right_code)
+  exchange_left_change:u64 = int.shl.checked(exchange_difference,exchange_left_shift)
+  exchange_right_change:u64 = int.shl.checked(exchange_difference,exchange_right_shift)
+  exchange_change:u64 = bit.or(exchange_left_change,exchange_right_change)
+  exchange_updated:u64 = bit.xor(exchange_order,exchange_change)
+  jump preceding(exchange_s,exchange_pointer,exchange_mask,exchange_updated,exchange_count,exchange_index,exchange_before,exchange_before)
+block no_exchange(no_exchange_s:mutbuf,no_exchange_pointer:u64,no_exchange_mask:u64,no_exchange_order:u64,no_exchange_count:u64,no_exchange_index:u64,no_exchange_before:u64,no_exchange_current:u64,no_exchange_comparison:u64)
+  no_exchange_negative:u64 = const() {"value":2}
+  no_exchange_ordered:bool = compare.eq(no_exchange_comparison,no_exchange_negative)
+  branch no_exchange_ordered advance(no_exchange_s,no_exchange_pointer,no_exchange_mask,no_exchange_order,no_exchange_count,no_exchange_index) preceding(no_exchange_s,no_exchange_pointer,no_exchange_mask,no_exchange_order,no_exchange_count,no_exchange_index,no_exchange_before,no_exchange_current)
+block preceding(preceding_s:mutbuf,preceding_pointer:u64,preceding_mask:u64,preceding_order:u64,preceding_count:u64,preceding_index:u64,preceding_before:u64,preceding_current:u64)
+  preceding_zero:u64 = const() {"value":0}
+  preceding_more:bool = compare.gt(preceding_before,preceding_zero)
+  preceding_one:u64 = const() {"value":1}
+  preceding_previous:u64 = int.sub.wrap(preceding_before,preceding_one)
+  branch preceding_more insertion(preceding_s,preceding_pointer,preceding_mask,preceding_order,preceding_count,preceding_index,preceding_previous,preceding_current) advance(preceding_s,preceding_pointer,preceding_mask,preceding_order,preceding_count,preceding_index)
+block advance(advance_s:mutbuf,advance_pointer:u64,advance_mask:u64,advance_order:u64,advance_count:u64,advance_index:u64)
+  advance_one:u64 = const() {"value":1}
+  advance_next:u64 = int.add.wrap(advance_index,advance_one)
+  jump sort(advance_s,advance_pointer,advance_mask,advance_order,advance_count,advance_next)
+block group_start(group_start_s:mutbuf,group_start_pointer:u64,group_start_mask:u64,group_start_order:u64,group_start_count:u64)
+  group_start_zero:u64 = const() {"value":0}
+  group_start_one:u64 = const() {"value":1}
+  jump groups(group_start_s,group_start_pointer,group_start_mask,group_start_order,group_start_count,group_start_zero,group_start_zero,group_start_zero,group_start_zero,group_start_one,group_start_zero,group_start_zero)
+block groups(groups_s:mutbuf,groups_pointer:u64,groups_mask:u64,groups_order:u64,groups_count:u64,groups_position:u64,groups_packed:u64,groups_group:u64,groups_group_mask:u64,groups_group_size:u64,groups_group_stride:u64,groups_group_kind:u64)
+  groups_more:bool = compare.lt(groups_position,groups_count)
+  branch groups_more dimension(groups_s,groups_pointer,groups_mask,groups_order,groups_count,groups_position,groups_packed,groups_group,groups_group_mask,groups_group_size,groups_group_stride,groups_group_kind) finish(groups_order,groups_packed,groups_group,groups_group_mask)
+block dimension(dimension_s:mutbuf,dimension_pointer:u64,dimension_mask:u64,dimension_order:u64,dimension_count:u64,dimension_position:u64,dimension_packed:u64,dimension_group:u64,dimension_group_mask:u64,dimension_group_size:u64,dimension_group_stride:u64,dimension_group_kind:u64)
+  dimension_three:u64 = const() {"value":3}
+  dimension_shift:u64 = int.mul.wrap(dimension_position,dimension_three)
+  dimension_word:u64 = int.shr.checked(dimension_order,dimension_shift)
+  dimension_seven:u64 = const() {"value":7}
+  dimension_code:u64 = bit.and(dimension_word,dimension_seven)
+  dimension_one:u64 = const() {"value":1}
+  dimension_axis:u64 = int.sub.wrap(dimension_code,dimension_one)
+  dimension_bit:u64 = int.shl.checked(dimension_one,dimension_axis)
+  dimension_selected:u64 = bit.and(dimension_mask,dimension_bit)
+  dimension_zero:u64 = const() {"value":0}
+  dimension_reduced:bool = compare.ne(dimension_selected,dimension_zero)
+  dimension_kind:u64 = select(dimension_reduced,dimension_one,dimension_zero)
+  dimension_eight:u64 = const() {"value":8}
+  dimension_delta:u64 = int.mul.wrap(dimension_axis,dimension_eight)
+  dimension_shape_field:u64 = const() {"value":96}
+  dimension_shapes:u64 = int.add.wrap(dimension_pointer,dimension_shape_field)
+  dimension_shape_at:u64 = int.add.wrap(dimension_shapes,dimension_delta)
+  dimension_extent:u64 = call(dimension_s,dimension_shape_at) {"function":"getw"}
+  dimension_stride_field:u64 = const() {"value":496}
+  dimension_strides:u64 = int.add.wrap(dimension_pointer,dimension_stride_field)
+  dimension_stride_at:u64 = int.add.wrap(dimension_strides,dimension_delta)
+  dimension_stride:u64 = call(dimension_s,dimension_stride_at) {"function":"getw"}
+  dimension_first:bool = compare.eq(dimension_group_mask,dimension_zero)
+  dimension_next_position:u64 = int.add.wrap(dimension_position,dimension_one)
+  branch dimension_first groups(dimension_s,dimension_pointer,dimension_mask,dimension_order,dimension_count,dimension_next_position,dimension_packed,dimension_group,dimension_bit,dimension_extent,dimension_stride,dimension_kind) coalesce(dimension_s,dimension_pointer,dimension_mask,dimension_order,dimension_count,dimension_next_position,dimension_packed,dimension_group,dimension_group_mask,dimension_group_size,dimension_group_stride,dimension_group_kind,dimension_bit,dimension_extent,dimension_stride,dimension_kind)
+block coalesce(coalesce_s:mutbuf,coalesce_pointer:u64,coalesce_mask:u64,coalesce_order:u64,coalesce_count:u64,coalesce_position:u64,coalesce_packed:u64,coalesce_group:u64,coalesce_group_mask:u64,coalesce_group_size:u64,coalesce_group_stride:u64,coalesce_group_kind:u64,coalesce_bit:u64,coalesce_extent:u64,coalesce_stride:u64,coalesce_kind:u64)
+  coalesce_same_kind:bool = compare.eq(coalesce_group_kind,coalesce_kind)
+  coalesce_expected_stride:u64 = int.mul.wrap(coalesce_group_size,coalesce_group_stride)
+  coalesce_adjacent:bool = compare.eq(coalesce_expected_stride,coalesce_stride)
+  coalesce_merge:bool = bool.and(coalesce_same_kind,coalesce_adjacent)
+  branch coalesce_merge merged(coalesce_s,coalesce_pointer,coalesce_mask,coalesce_order,coalesce_count,coalesce_position,coalesce_packed,coalesce_group,coalesce_group_mask,coalesce_group_size,coalesce_group_stride,coalesce_group_kind,coalesce_bit,coalesce_extent) next_group(coalesce_s,coalesce_pointer,coalesce_mask,coalesce_order,coalesce_count,coalesce_position,coalesce_packed,coalesce_group,coalesce_group_mask,coalesce_bit,coalesce_extent,coalesce_stride,coalesce_kind)
+block merged(merged_s:mutbuf,merged_pointer:u64,merged_mask:u64,merged_order:u64,merged_count:u64,merged_position:u64,merged_packed:u64,merged_group:u64,merged_group_mask:u64,merged_group_size:u64,merged_group_stride:u64,merged_group_kind:u64,merged_bit:u64,merged_extent:u64)
+  merged_updated_mask:u64 = bit.or(merged_group_mask,merged_bit)
+  merged_updated_size:u64 = int.mul.wrap(merged_group_size,merged_extent)
+  jump groups(merged_s,merged_pointer,merged_mask,merged_order,merged_count,merged_position,merged_packed,merged_group,merged_updated_mask,merged_updated_size,merged_group_stride,merged_group_kind)
+block next_group(next_group_s:mutbuf,next_group_pointer:u64,next_group_mask:u64,next_group_order:u64,next_group_count:u64,next_group_position:u64,next_group_packed:u64,next_group_group:u64,next_group_group_mask:u64,next_group_bit:u64,next_group_extent:u64,next_group_stride:u64,next_group_kind:u64)
+  next_group_four:u64 = const() {"value":4}
+  next_group_shift:u64 = int.mul.wrap(next_group_group,next_group_four)
+  next_group_encoded:u64 = int.shl.checked(next_group_group_mask,next_group_shift)
+  next_group_updated:u64 = bit.or(next_group_packed,next_group_encoded)
+  next_group_one:u64 = const() {"value":1}
+  next_group_next:u64 = int.add.wrap(next_group_group,next_group_one)
+  jump groups(next_group_s,next_group_pointer,next_group_mask,next_group_order,next_group_count,next_group_position,next_group_updated,next_group_next,next_group_bit,next_group_extent,next_group_stride,next_group_kind)
+block finish(finish_order:u64,finish_packed:u64,finish_group:u64,finish_group_mask:u64)
+  finish_four:u64 = const() {"value":4}
+  finish_shift:u64 = int.mul.wrap(finish_group,finish_four)
+  finish_encoded:u64 = int.shl.checked(finish_group_mask,finish_shift)
+  finish_groups:u64 = bit.or(finish_packed,finish_encoded)
+  finish_sixteen:u64 = const() {"value":16}
+  finish_encoded_order:u64 = int.shl.checked(finish_order,finish_sixteen)
+  finish_result:u64 = bit.or(finish_groups,finish_encoded_order)
+  ret(finish_result)
+end

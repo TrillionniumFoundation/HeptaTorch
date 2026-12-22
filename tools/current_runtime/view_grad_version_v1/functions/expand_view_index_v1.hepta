@@ -1,0 +1,70 @@
+fn expand_view_index_v1(begin_s:mutbuf,begin_node:u64,begin_index:u64,begin_base:u64,begin_mask:u64,begin_order:u64,begin_reverse:u64) -> (u64) effects(read,write,trap) entry(begin)
+block begin(begin_s:mutbuf,begin_node:u64,begin_index:u64,begin_base:u64,begin_mask:u64,begin_order:u64,begin_reverse:u64)
+  begin_pointer:u64 = call(begin_s,begin_node) {"function":"dptr"}
+  begin_rank:u64 = call(begin_s,begin_pointer) {"function":"getw"}
+  begin_zero:u64 = const() {"value":0}
+  begin_one:u64 = const() {"value":1}
+  begin_inverted:bool = compare.ne(begin_reverse,begin_zero)
+  begin_result:u64 = select(begin_inverted,begin_zero,begin_base)
+  jump axes(begin_s,begin_pointer,begin_rank,begin_index,begin_base,begin_mask,begin_order,begin_reverse,begin_zero,begin_result,begin_one)
+block axes(axes_as:mutbuf,axes_ap:u64,axes_ar:u64,axes_ai:u64,axes_ab:u64,axes_am:u64,axes_ao:u64,axes_av:u64,axes_position:u64,axes_acc:u64,axes_factor:u64)
+  axes_three:u64 = const() {"value":3}
+  axes_shift:u64 = int.mul.wrap(axes_position,axes_three)
+  axes_shifted:u64 = int.shr.checked(axes_ao,axes_shift)
+  axes_seven:u64 = const() {"value":7}
+  axes_code:u64 = bit.and(axes_shifted,axes_seven)
+  axes_azero:u64 = const() {"value":0}
+  axes_present:bool = compare.ne(axes_code,axes_azero)
+  branch axes_present selected(axes_as,axes_ap,axes_ar,axes_ai,axes_ab,axes_am,axes_ao,axes_av,axes_position,axes_acc,axes_factor,axes_code) done(axes_acc)
+block selected(selected_ss:mutbuf,selected_sp:u64,selected_sr:u64,selected_si:u64,selected_sb:u64,selected_sm:u64,selected_so:u64,selected_sv:u64,selected_sk:u64,selected_sa:u64,selected_sf:u64,selected_sc:u64)
+  selected_sone:u64 = const() {"value":1}
+  selected_axis:u64 = int.sub.wrap(selected_sc,selected_sone)
+  selected_axis_bit:u64 = int.shl.checked(selected_sone,selected_axis)
+  selected_included:u64 = bit.and(selected_sm,selected_axis_bit)
+  selected_szero:u64 = const() {"value":0}
+  selected_use_axis:bool = compare.ne(selected_included,selected_szero)
+  selected_next_position:u64 = int.add.wrap(selected_sk,selected_sone)
+  branch selected_use_axis shape(selected_ss,selected_sp,selected_sr,selected_si,selected_sb,selected_sm,selected_so,selected_sv,selected_next_position,selected_sa,selected_sf,selected_axis,selected_sc) axes(selected_ss,selected_sp,selected_sr,selected_si,selected_sb,selected_sm,selected_so,selected_sv,selected_next_position,selected_sa,selected_sf)
+block shape(shape_ds:mutbuf,shape_dp:u64,shape_dr:u64,shape_di:u64,shape_db:u64,shape_dm:u64,shape_do:u64,shape_dv:u64,shape_dk:u64,shape_da:u64,shape_df:u64,shape_axis:u64,shape_next_axis:u64)
+  shape_eight:u64 = const() {"value":8}
+  shape_delta:u64 = int.mul.wrap(shape_axis,shape_eight)
+  shape_shape_field:u64 = const() {"value":96}
+  shape_shapes:u64 = int.add.wrap(shape_dp,shape_shape_field)
+  shape_extent_at:u64 = int.add.wrap(shape_shapes,shape_delta)
+  shape_extent:u64 = call(shape_ds,shape_extent_at) {"function":"getw"}
+  shape_initial_step:u64 = const() {"value":1}
+  jump stride(shape_ds,shape_dp,shape_dr,shape_di,shape_db,shape_dm,shape_do,shape_dv,shape_dk,shape_da,shape_df,shape_extent,shape_next_axis,shape_initial_step)
+block stride(stride_ts:mutbuf,stride_tp:u64,stride_tr:u64,stride_ti:u64,stride_tb:u64,stride_tm:u64,stride_to:u64,stride_tv:u64,stride_tk:u64,stride_ta:u64,stride_tf:u64,stride_te:u64,stride_axis:u64,stride_step:u64)
+  stride_remaining:bool = compare.lt(stride_axis,stride_tr)
+  branch stride_remaining stride_axis(stride_ts,stride_tp,stride_tr,stride_ti,stride_tb,stride_tm,stride_to,stride_tv,stride_tk,stride_ta,stride_tf,stride_te,stride_axis,stride_step) direction(stride_ts,stride_tp,stride_tr,stride_ti,stride_tb,stride_tm,stride_to,stride_tv,stride_tk,stride_ta,stride_tf,stride_te,stride_step)
+block stride_axis(stride_axis_xs:mutbuf,stride_axis_xp:u64,stride_axis_xr:u64,stride_axis_xi:u64,stride_axis_xb:u64,stride_axis_xm:u64,stride_axis_xo:u64,stride_axis_xv:u64,stride_axis_xk:u64,stride_axis_xa:u64,stride_axis_xf:u64,stride_axis_xe:u64,stride_axis_axis:u64,stride_axis_step:u64)
+  stride_axis_width:u64 = const() {"value":8}
+  stride_axis_displacement:u64 = int.mul.wrap(stride_axis_axis,stride_axis_width)
+  stride_axis_offset:u64 = const() {"value":96}
+  stride_axis_shape_base:u64 = int.add.wrap(stride_axis_xp,stride_axis_offset)
+  stride_axis_address:u64 = int.add.wrap(stride_axis_shape_base,stride_axis_displacement)
+  stride_axis_size:u64 = call(stride_axis_xs,stride_axis_address) {"function":"getw"}
+  stride_axis_product:u64 = int.mul.wrap(stride_axis_step,stride_axis_size)
+  stride_axis_xone:u64 = const() {"value":1}
+  stride_axis_next:u64 = int.add.wrap(stride_axis_axis,stride_axis_xone)
+  jump stride(stride_axis_xs,stride_axis_xp,stride_axis_xr,stride_axis_xi,stride_axis_xb,stride_axis_xm,stride_axis_xo,stride_axis_xv,stride_axis_xk,stride_axis_xa,stride_axis_xf,stride_axis_xe,stride_axis_next,stride_axis_product)
+block direction(direction_vs:mutbuf,direction_vp:u64,direction_vr:u64,direction_vi:u64,direction_vb:u64,direction_vm:u64,direction_vo:u64,direction_vv:u64,direction_vk:u64,direction_va:u64,direction_vf:u64,direction_ve:u64,direction_step:u64)
+  direction_vzero:u64 = const() {"value":0}
+  direction_invert:bool = compare.ne(direction_vv,direction_vzero)
+  branch direction_invert inverse(direction_vs,direction_vp,direction_vr,direction_vi,direction_vb,direction_vm,direction_vo,direction_vv,direction_vk,direction_va,direction_vf,direction_ve,direction_step) forward(direction_vs,direction_vp,direction_vr,direction_vi,direction_vb,direction_vm,direction_vo,direction_vv,direction_vk,direction_va,direction_vf,direction_ve,direction_step)
+block forward(forward_fs:mutbuf,forward_fp:u64,forward_fr:u64,forward_fi:u64,forward_fb:u64,forward_fm:u64,forward_fo:u64,forward_fv:u64,forward_fk:u64,forward_fa:u64,forward_ff:u64,forward_fe:u64,forward_step:u64)
+  forward_coordinate:u64 = int.rem.checked(forward_fi,forward_fe)
+  forward_remainder:u64 = int.div.checked(forward_fi,forward_fe)
+  forward_displacement:u64 = int.mul.wrap(forward_coordinate,forward_step)
+  forward_next_acc:u64 = int.add.wrap(forward_fa,forward_displacement)
+  jump axes(forward_fs,forward_fp,forward_fr,forward_remainder,forward_fb,forward_fm,forward_fo,forward_fv,forward_fk,forward_next_acc,forward_ff)
+block inverse(inverse_rs:mutbuf,inverse_rp:u64,inverse_rr:u64,inverse_ri:u64,inverse_rb:u64,inverse_rm:u64,inverse_ro:u64,inverse_rv:u64,inverse_rk:u64,inverse_ra:u64,inverse_rf:u64,inverse_re:u64,inverse_step:u64)
+  inverse_quotient:u64 = int.div.checked(inverse_rb,inverse_step)
+  inverse_coordinate:u64 = int.rem.checked(inverse_quotient,inverse_re)
+  inverse_contribution:u64 = int.mul.wrap(inverse_coordinate,inverse_rf)
+  inverse_next_acc:u64 = int.add.wrap(inverse_ra,inverse_contribution)
+  inverse_next_factor:u64 = int.mul.wrap(inverse_rf,inverse_re)
+  jump axes(inverse_rs,inverse_rp,inverse_rr,inverse_ri,inverse_rb,inverse_rm,inverse_ro,inverse_rv,inverse_rk,inverse_next_acc,inverse_next_factor)
+block done(done_result:u64)
+  ret(done_result)
+end

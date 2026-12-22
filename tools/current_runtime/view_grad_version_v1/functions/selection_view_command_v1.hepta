@@ -1,0 +1,63 @@
+fn selection_view_command_v1(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64) -> (u64) effects(read,write,trap) entry(begin)
+block begin(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64)
+  version_offset:u64 = const() {"value":8}
+  version_address:u64 = int.add.wrap(rec,version_offset)
+  version:u64 = call(r,version_address) {"function":"getr"}
+  one:u64 = const() {"value":1}
+  version_ok:bool = compare.eq(version,one)
+  branch version_ok fields(r,o,s,rec,at) invalid(o,s,at)
+block fields(fr:readbuf,fo:mutbuf,fs:mutbuf,fc:u64,fa:u64)
+  action_offset:u64 = const() {"value":16}
+  action_address:u64 = int.add.wrap(fc,action_offset)
+  action:u64 = call(fr,action_address) {"function":"getr"}
+  action_min:u64 = const() {"value":1}
+  action_max:u64 = const() {"value":2}
+  action_low:bool = compare.ge(action,action_min)
+  action_high:bool = compare.le(action,action_max)
+  action_ok:bool = bool.and(action_low,action_high)
+  branch action_ok arguments(fr,fo,fs,fc,fa,action) invalid(fo,fs,fa)
+block arguments(ar:readbuf,ao:mutbuf,as:mutbuf,ac:u64,aa:u64,ak:u64)
+  handle_offset:u64 = const() {"value":24}
+  handle_address:u64 = int.add.wrap(ac,handle_offset)
+  handle:u64 = call(ar,handle_address) {"function":"getr"}
+  dim_offset:u64 = const() {"value":32}
+  dim_address:u64 = int.add.wrap(ac,dim_offset)
+  dim:u64 = call(ar,dim_address) {"function":"getr"}
+  index_offset:u64 = const() {"value":40}
+  index_address:u64 = int.add.wrap(ac,index_offset)
+  index:u64 = call(ar,index_address) {"function":"getr"}
+  length_offset:u64 = const() {"value":48}
+  length_address:u64 = int.add.wrap(ac,length_offset)
+  length:u64 = call(ar,length_address) {"function":"getr"}
+  reserved_offset:u64 = const() {"value":56}
+  reserved_address:u64 = int.add.wrap(ac,reserved_offset)
+  reserved:u64 = call(ar,reserved_address) {"function":"getr"}
+  zero:u64 = const() {"value":0}
+  select_action:u64 = const() {"value":1}
+  is_select:bool = compare.eq(ak,select_action)
+  select_reserved:u64 = select(is_select,length,zero)
+  reserved_words:u64 = bit.or(reserved,select_reserved)
+  reserved_ok:bool = compare.eq(reserved_words,zero)
+  branch reserved_ok lookup(ao,as,aa,ak,handle,dim,index,length) invalid(ao,as,aa)
+block lookup(lo:mutbuf,ls:mutbuf,la:u64,lk:u64,lh:u64,ld:u64,li:u64,ll:u64)
+  allocation_offset:u64 = const() {"value":8}
+  allocation_start:u64 = call(ls,allocation_offset) {"function":"getw"}
+  parent:u64 = call(ls,lh) {"function":"to_view_public"}
+  missing:u64 = const() {"value":0}
+  present:bool = compare.ne(parent,missing)
+  branch present tensor(lo,ls,la,lk,ld,li,ll,allocation_start,parent) reply(lo,ls,la,missing)
+block tensor(to:mutbuf,ts:mutbuf,ta:u64,tk:u64,td:u64,ti:u64,tl:u64,tb:u64,tp:u64)
+  unused_step:u64 = const() {"value":0}
+  view:u64 = call(ts,tp,tk,td,ti,tl,unused_step) {"function":"selection_view_tensor_v1"}
+  public_result:u64 = call(ts,view,tb) {"function":"rankn_created_result"}
+  jump reply(to,ts,ta,public_result)
+block invalid(io:mutbuf,is:mutbuf,ia:u64)
+  code:u64 = const() {"value":7}
+  rejected:u64 = call(is,code) {"function":"terror"}
+  jump reply(io,is,ia,rejected)
+block reply(ro:mutbuf,rs:mutbuf,ra:u64,rv:u64)
+  opcode:u64 = const() {"value":60131}
+  empty_payload:u64 = const() {"value":0}
+  end:u64 = call(rs,ro,ra,opcode,rv,empty_payload) {"function":"native_softmin_protocol_reply"}
+  ret(end)
+end

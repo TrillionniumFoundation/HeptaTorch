@@ -1,0 +1,68 @@
+fn expand_view_backward_v1(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(begin)
+block begin(s:mutbuf,node:u64)
+  zero:u64 = const() {"value":0}
+  parent:u64 = call(s,node,zero) {"function":"gradient_parent_at"}
+  absent:bool = compare.eq(parent,zero)
+  branch absent done() describe(s,node,parent)
+block describe(ds:mutbuf,dn:u64,dp:u64)
+  node_pointer:u64 = call(ds,dn) {"function":"dptr"}
+  parent_pointer:u64 = call(ds,dp) {"function":"dptr"}
+  count_offset:u64 = const() {"value":8}
+  parent_count_at:u64 = int.add.wrap(parent_pointer,count_offset)
+  parent_count:u64 = call(ds,parent_count_at) {"function":"getw"}
+  output_count_at:u64 = int.add.wrap(node_pointer,count_offset)
+  output_count:u64 = call(ds,output_count_at) {"function":"getw"}
+  parent_rank:u64 = call(ds,parent_pointer) {"function":"getw"}
+  output_rank:u64 = call(ds,node_pointer) {"function":"getw"}
+  leading:u64 = int.sub.wrap(output_rank,parent_rank)
+  first:u64 = const() {"value":0}
+  jump elements(ds,dn,dp,node_pointer,parent_pointer,parent_count,output_count,parent_rank,leading,first)
+block elements(es:mutbuf,en:u64,ep:u64,enp:u64,epp:u64,ecount:u64,ecountout:u64,erank:u64,eleading:u64,index:u64)
+  more:bool = compare.lt(index,ecount)
+  branch more empty_output(es,en,ep,enp,epp,ecount,ecountout,erank,eleading,index) done()
+block empty_output(zs:mutbuf,zn:u64,zp:u64,znp:u64,zpp:u64,zcount:u64,zcountout:u64,zrank:u64,zleading:u64,zi:u64)
+  zzero:u64 = const() {"value":0}
+  empty:bool = compare.eq(zcountout,zzero)
+  zone:u64 = const() {"value":1}
+  branch empty accumulate(zs,zn,zp,znp,zpp,zcount,zcountout,zrank,zleading,zi,zzero) coordinates(zs,zn,zp,znp,zpp,zcount,zcountout,zrank,zleading,zi,zrank,zi,zzero,zone)
+block coordinates(cs:mutbuf,cn:u64,cp:u64,cnp:u64,cpp:u64,ccount:u64,ccountout:u64,crank:u64,cleading:u64,ci:u64,axis:u64,remainder:u64,logical:u64,step:u64)
+  czero:u64 = const() {"value":0}
+  has_axis:bool = compare.gt(axis,czero)
+  branch has_axis coordinate(cs,cn,cp,cnp,cpp,ccount,ccountout,crank,cleading,ci,axis,remainder,logical,step) value(cs,cn,cp,cnp,cpp,ccount,ccountout,crank,cleading,ci,logical)
+block coordinate(as:mutbuf,an:u64,ap:u64,anp:u64,app:u64,acount:u64,acountout:u64,arank:u64,aleading:u64,ai:u64,aa:u64,arem:u64,alog:u64,astep:u64)
+  one:u64 = const() {"value":1}
+  parent_axis:u64 = int.sub.wrap(aa,one)
+  output_axis:u64 = int.add.wrap(parent_axis,aleading)
+  eight:u64 = const() {"value":8}
+  shape_field:u64 = const() {"value":96}
+  parent_shapes:u64 = int.add.wrap(app,shape_field)
+  parent_delta:u64 = int.mul.wrap(parent_axis,eight)
+  parent_at:u64 = int.add.wrap(parent_shapes,parent_delta)
+  parent_extent:u64 = call(as,parent_at) {"function":"getw"}
+  output_shapes:u64 = int.add.wrap(anp,shape_field)
+  output_delta:u64 = int.mul.wrap(output_axis,eight)
+  output_at:u64 = int.add.wrap(output_shapes,output_delta)
+  output_extent:u64 = call(as,output_at) {"function":"getw"}
+  position:u64 = int.rem.checked(arem,parent_extent)
+  next_remainder:u64 = int.div.checked(arem,parent_extent)
+  delta:u64 = int.mul.wrap(position,astep)
+  next_logical:u64 = int.add.wrap(alog,delta)
+  next_step:u64 = int.mul.wrap(astep,output_extent)
+  jump coordinates(as,an,ap,anp,app,acount,acountout,arank,aleading,ai,parent_axis,next_remainder,next_logical,next_step)
+block value(vs:mutbuf,vn:u64,vp:u64,vnp:u64,vpp:u64,vcount:u64,vcountout:u64,vrank:u64,vleading:u64,vi:u64,logical_index:u64)
+  contribution:u64 = call(vs,vn,logical_index,vcount) {"function":"expand_view_sum_v1"}
+  jump accumulate(vs,vn,vp,vnp,vpp,vcount,vcountout,vrank,vleading,vi,contribution)
+block accumulate(gs:mutbuf,gn:u64,gp:u64,gnp:u64,gpp:u64,gcount:u64,gcountout:u64,grank:u64,gleading:u64,gi:u64,gradient:u64)
+  added:u64 = call(gs,gp,gi,gradient) {"function":"gadd"}
+  gzero:u64 = const() {"value":0}
+  success:bool = compare.ne(added,gzero)
+  gone:u64 = const() {"value":1}
+  next_index:u64 = int.add.wrap(gi,gone)
+  branch success elements(gs,gn,gp,gnp,gpp,gcount,gcountout,grank,gleading,next_index) failed()
+block done()
+  complete:u64 = const() {"value":1}
+  ret(complete)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

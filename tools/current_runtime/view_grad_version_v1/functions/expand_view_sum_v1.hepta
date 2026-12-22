@@ -1,0 +1,125 @@
+fn expand_view_sum_v1(begin_s:mutbuf,begin_node:u64,begin_base:u64,begin_parent_count:u64) -> (u64) effects(read,write,trap) entry(begin)
+block begin(begin_s:mutbuf,begin_node:u64,begin_base:u64,begin_parent_count:u64)
+  begin_pointer:u64 = call(begin_s,begin_node) {"function":"dptr"}
+  begin_mask_field:u64 = const() {"value":64}
+  begin_mask_at:u64 = int.add.wrap(begin_pointer,begin_mask_field)
+  begin_mask:u64 = call(begin_s,begin_mask_at) {"function":"getw"}
+  begin_zero:u64 = const() {"value":0}
+  begin_identity:bool = compare.eq(begin_mask,begin_zero)
+  begin_rank:u64 = call(begin_s,begin_pointer) {"function":"getw"}
+  begin_nonscalar:bool = compare.ne(begin_rank,begin_zero)
+  begin_preserve:bool = bool.and(begin_identity,begin_nonscalar)
+  branch begin_preserve passthrough(begin_s,begin_node,begin_base) iterator(begin_s,begin_node,begin_base,begin_parent_count,begin_pointer,begin_mask)
+block passthrough(passthrough_s:mutbuf,passthrough_node:u64,passthrough_base:u64)
+  passthrough_zero:u64 = const() {"value":0}
+  passthrough_value:u64 = call(passthrough_s,passthrough_node,passthrough_zero,passthrough_base,passthrough_zero,passthrough_zero) {"function":"expand_view_reduce_element_v1"}
+  ret(passthrough_value)
+block iterator(iterator_s:mutbuf,iterator_node:u64,iterator_base:u64,iterator_parent_count:u64,iterator_pointer:u64,iterator_mask:u64)
+  iterator_plan:u64 = call(iterator_s,iterator_node,iterator_mask) {"function":"expand_view_iterator_v1"}
+  iterator_sixteen:u64 = const() {"value":16}
+  iterator_order:u64 = int.shr.checked(iterator_plan,iterator_sixteen)
+  iterator_fifteen:u64 = const() {"value":15}
+  iterator_group0:u64 = bit.and(iterator_plan,iterator_fifteen)
+  iterator_reduced:u64 = bit.and(iterator_group0,iterator_mask)
+  iterator_zero:u64 = const() {"value":0}
+  iterator_trivial:bool = compare.eq(iterator_reduced,iterator_zero)
+  iterator_four:u64 = const() {"value":4}
+  iterator_next_group:u64 = int.shr.checked(iterator_plan,iterator_four)
+  iterator_group1:u64 = bit.and(iterator_next_group,iterator_fifteen)
+  iterator_one:u64 = const() {"value":1}
+  branch iterator_trivial singleton(iterator_s,iterator_node,iterator_base) attributes(iterator_s,iterator_node,iterator_base,iterator_parent_count,iterator_pointer,iterator_mask,iterator_order,iterator_group0,iterator_group1,iterator_zero,iterator_one,iterator_zero,iterator_one,iterator_zero)
+block singleton(singleton_s:mutbuf,singleton_node:u64,singleton_base:u64)
+  singleton_zero:u64 = const() {"value":0}
+  singleton_value:u64 = call(singleton_s,singleton_node,singleton_zero,singleton_base,singleton_zero,singleton_zero) {"function":"expand_view_reduce_element_v1"}
+  singleton_result:u64 = call(singleton_zero,singleton_value) {"function":"native_softmax_exact_add"}
+  ret(singleton_result)
+block attributes(attributes_s:mutbuf,attributes_node:u64,attributes_base:u64,attributes_parent_count:u64,attributes_pointer:u64,attributes_mask:u64,attributes_order:u64,attributes_group0:u64,attributes_group1:u64,attributes_position:u64,attributes_count0:u64,attributes_stride0:u64,attributes_count1:u64,attributes_stride1:u64)
+  attributes_three:u64 = const() {"value":3}
+  attributes_shift:u64 = int.mul.wrap(attributes_position,attributes_three)
+  attributes_shifted:u64 = int.shr.checked(attributes_order,attributes_shift)
+  attributes_seven:u64 = const() {"value":7}
+  attributes_code:u64 = bit.and(attributes_shifted,attributes_seven)
+  attributes_zero:u64 = const() {"value":0}
+  attributes_more:bool = compare.ne(attributes_code,attributes_zero)
+  branch attributes_more dimension(attributes_s,attributes_node,attributes_base,attributes_parent_count,attributes_pointer,attributes_mask,attributes_order,attributes_group0,attributes_group1,attributes_position,attributes_count0,attributes_stride0,attributes_count1,attributes_stride1,attributes_code) ready(attributes_s,attributes_node,attributes_base,attributes_parent_count,attributes_pointer,attributes_mask,attributes_order,attributes_group0,attributes_group1,attributes_count0,attributes_stride0,attributes_count1,attributes_stride1)
+block dimension(dimension_s:mutbuf,dimension_node:u64,dimension_base:u64,dimension_parent_count:u64,dimension_pointer:u64,dimension_mask:u64,dimension_order:u64,dimension_group0:u64,dimension_group1:u64,dimension_position:u64,dimension_count0:u64,dimension_stride0:u64,dimension_count1:u64,dimension_stride1:u64,dimension_code:u64)
+  dimension_one:u64 = const() {"value":1}
+  dimension_zero:u64 = const() {"value":0}
+  dimension_axis:u64 = int.sub.wrap(dimension_code,dimension_one)
+  dimension_bit:u64 = int.shl.checked(dimension_one,dimension_axis)
+  dimension_included0:u64 = bit.and(dimension_group0,dimension_bit)
+  dimension_included1:u64 = bit.and(dimension_group1,dimension_bit)
+  dimension_selected0:bool = compare.ne(dimension_included0,dimension_zero)
+  dimension_selected1:bool = compare.ne(dimension_included1,dimension_zero)
+  dimension_eight:u64 = const() {"value":8}
+  dimension_delta:u64 = int.mul.wrap(dimension_axis,dimension_eight)
+  dimension_shape_field:u64 = const() {"value":96}
+  dimension_shapes:u64 = int.add.wrap(dimension_pointer,dimension_shape_field)
+  dimension_shape_at:u64 = int.add.wrap(dimension_shapes,dimension_delta)
+  dimension_extent:u64 = call(dimension_s,dimension_shape_at) {"function":"getw"}
+  dimension_stride_field:u64 = const() {"value":496}
+  dimension_strides:u64 = int.add.wrap(dimension_pointer,dimension_stride_field)
+  dimension_stride_at:u64 = int.add.wrap(dimension_strides,dimension_delta)
+  dimension_stride:u64 = call(dimension_s,dimension_stride_at) {"function":"getw"}
+  dimension_first0:bool = compare.eq(dimension_count0,dimension_one)
+  dimension_first1:bool = compare.eq(dimension_count1,dimension_one)
+  dimension_assign0:bool = bool.and(dimension_first0,dimension_selected0)
+  dimension_assign1:bool = bool.and(dimension_first1,dimension_selected1)
+  dimension_next_stride0:u64 = select(dimension_assign0,dimension_stride,dimension_stride0)
+  dimension_next_stride1:u64 = select(dimension_assign1,dimension_stride,dimension_stride1)
+  dimension_factor0:u64 = select(dimension_selected0,dimension_extent,dimension_one)
+  dimension_factor1:u64 = select(dimension_selected1,dimension_extent,dimension_one)
+  dimension_next_count0:u64 = int.mul.wrap(dimension_count0,dimension_factor0)
+  dimension_next_count1:u64 = int.mul.wrap(dimension_count1,dimension_factor1)
+  dimension_next_position:u64 = int.add.wrap(dimension_position,dimension_one)
+  jump attributes(dimension_s,dimension_node,dimension_base,dimension_parent_count,dimension_pointer,dimension_mask,dimension_order,dimension_group0,dimension_group1,dimension_next_position,dimension_next_count0,dimension_next_stride0,dimension_next_count1,dimension_next_stride1)
+block ready(ready_s:mutbuf,ready_node:u64,ready_base:u64,ready_parent_count:u64,ready_pointer:u64,ready_mask:u64,ready_order:u64,ready_group0:u64,ready_group1:u64,ready_count0:u64,ready_stride0:u64,ready_count1:u64,ready_stride1:u64)
+  ready_count_field:u64 = const() {"value":8}
+  ready_count_at:u64 = int.add.wrap(ready_pointer,ready_count_field)
+  ready_count:u64 = call(ready_s,ready_count_at) {"function":"getw"}
+  ready_reduced_count:u64 = int.div.checked(ready_count,ready_parent_count)
+  ready_outer_count:u64 = int.div.checked(ready_reduced_count,ready_count0)
+  ready_reduced0:u64 = bit.and(ready_mask,ready_group0)
+  ready_outer_mask:u64 = bit.xor(ready_mask,ready_reduced0)
+  ready_reduced1:u64 = bit.and(ready_mask,ready_group1)
+  ready_zero:u64 = const() {"value":0}
+  ready_one:u64 = const() {"value":1}
+  ready_second_reduced:bool = compare.ne(ready_reduced1,ready_zero)
+  ready_column:u64 = call(ready_s,ready_node,ready_zero,ready_base,ready_group1,ready_order,ready_one) {"function":"expand_view_index_v1"}
+  jump outer(ready_s,ready_node,ready_base,ready_order,ready_group0,ready_count0,ready_stride0,ready_count1,ready_stride1,ready_outer_mask,ready_outer_count,ready_second_reduced,ready_column,ready_zero,ready_zero)
+block outer(outer_s:mutbuf,outer_node:u64,outer_base:u64,outer_order:u64,outer_group0:u64,outer_count0:u64,outer_stride0:u64,outer_count1:u64,outer_stride1:u64,outer_outer_mask:u64,outer_outer_count:u64,outer_second_reduced:bool,outer_column:u64,outer_index:u64,outer_acc:u64)
+  outer_more:bool = compare.lt(outer_index,outer_outer_count)
+  branch outer_more route(outer_s,outer_node,outer_base,outer_order,outer_group0,outer_count0,outer_stride0,outer_count1,outer_stride1,outer_outer_mask,outer_outer_count,outer_second_reduced,outer_column,outer_index,outer_acc) done(outer_acc)
+block route(route_s:mutbuf,route_node:u64,route_base:u64,route_order:u64,route_group0:u64,route_count0:u64,route_stride0:u64,route_count1:u64,route_stride1:u64,route_outer_mask:u64,route_outer_count:u64,route_second_reduced:bool,route_column:u64,route_index:u64,route_acc:u64)
+  route_zero:u64 = const() {"value":0}
+  route_one:u64 = const() {"value":1}
+  route_two:u64 = const() {"value":2}
+  route_three:u64 = const() {"value":3}
+  route_eight:u64 = const() {"value":8}
+  route_four:u64 = const() {"value":4}
+  route_thirtytwo:u64 = const() {"value":32}
+  route_reduced_column:u64 = int.rem.checked(route_index,route_count1)
+  route_active_column:u64 = select(route_second_reduced,route_reduced_column,route_column)
+  route_inner_contiguous:bool = compare.eq(route_stride0,route_one)
+  route_long_inner:bool = compare.ge(route_count0,route_eight)
+  route_vector_inner:bool = bool.and(route_inner_contiguous,route_long_inner)
+  route_outer_contiguous:bool = compare.eq(route_stride1,route_one)
+  route_long_outer:bool = compare.ge(route_count1,route_eight)
+  route_vector_outer:bool = bool.and(route_outer_contiguous,route_long_outer)
+  route_scalar_outer:bool = compare.ge(route_stride0,route_stride1)
+  route_direct_possible:bool = bool.or(route_vector_outer,route_scalar_outer)
+  route_width:u64 = select(route_vector_outer,route_thirtytwo,route_four)
+  route_groups:u64 = int.div.checked(route_count1,route_width)
+  route_limit:u64 = int.mul.wrap(route_groups,route_width)
+  route_full_group:bool = compare.lt(route_active_column,route_limit)
+  route_direct:bool = bool.and(route_direct_possible,route_full_group)
+  route_ordinary_mode:u64 = select(route_direct,route_three,route_one)
+  route_mode:u64 = select(route_vector_inner,route_two,route_ordinary_mode)
+  route_adjusted_base:u64 = call(route_s,route_node,route_index,route_base,route_outer_mask,route_order,route_zero) {"function":"expand_view_index_v1"}
+  route_subtotal:u64 = call(route_s,route_node,route_count0,route_adjusted_base,route_group0,route_order,route_mode) {"function":"expand_view_reduce_sum_v1"}
+  route_updated:u64 = call(route_acc,route_subtotal) {"function":"native_softmax_exact_add"}
+  route_next_index:u64 = int.add.wrap(route_index,route_one)
+  jump outer(route_s,route_node,route_base,route_order,route_group0,route_count0,route_stride0,route_count1,route_stride1,route_outer_mask,route_outer_count,route_second_reduced,route_column,route_next_index,route_updated)
+block done(done_result:u64)
+  ret(done_result)
+end

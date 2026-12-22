@@ -1,0 +1,66 @@
+fn expand_view_compare_v1(begin_s:mutbuf,begin_pointer:u64,begin_mask:u64,begin_left:u64,begin_right:u64) -> (u64) effects(read,write,trap) entry(begin)
+block begin(begin_s:mutbuf,begin_pointer:u64,begin_mask:u64,begin_left:u64,begin_right:u64)
+  begin_one:u64 = const() {"value":1}
+  begin_zero:u64 = const() {"value":0}
+  begin_left_bit:u64 = int.shl.checked(begin_one,begin_left)
+  begin_right_bit:u64 = int.shl.checked(begin_one,begin_right)
+  begin_left_mask:u64 = bit.and(begin_mask,begin_left_bit)
+  begin_right_mask:u64 = bit.and(begin_mask,begin_right_bit)
+  begin_left_reduce:bool = compare.ne(begin_left_mask,begin_zero)
+  begin_right_reduce:bool = compare.ne(begin_right_mask,begin_zero)
+  begin_same:bool = compare.eq(begin_left_reduce,begin_right_reduce)
+  branch begin_same same_kind(begin_s,begin_pointer,begin_left,begin_right,begin_left_reduce) mixed(begin_left_reduce)
+block mixed(mixed_left_reduce:bool)
+  mixed_before:u64 = const() {"value":2}
+  mixed_after:u64 = const() {"value":1}
+  mixed_result:u64 = select(mixed_left_reduce,mixed_before,mixed_after)
+  ret(mixed_result)
+block same_kind(same_kind_s:mutbuf,same_kind_pointer:u64,same_kind_left:u64,same_kind_right:u64,same_kind_reduced:bool)
+  branch same_kind_reduced input(same_kind_s,same_kind_pointer,same_kind_left,same_kind_right) output(same_kind_left,same_kind_right)
+block output(output_left:u64,output_right:u64)
+  output_lower:bool = compare.gt(output_left,output_right)
+  output_before:u64 = const() {"value":2}
+  output_after:u64 = const() {"value":1}
+  output_result:u64 = select(output_lower,output_before,output_after)
+  ret(output_result)
+block input(input_s:mutbuf,input_pointer:u64,input_left:u64,input_right:u64)
+  input_width:u64 = const() {"value":8}
+  input_left_delta:u64 = int.mul.wrap(input_left,input_width)
+  input_right_delta:u64 = int.mul.wrap(input_right,input_width)
+  input_field:u64 = const() {"value":496}
+  input_strides:u64 = int.add.wrap(input_pointer,input_field)
+  input_left_at:u64 = int.add.wrap(input_strides,input_left_delta)
+  input_right_at:u64 = int.add.wrap(input_strides,input_right_delta)
+  input_left_stride:u64 = call(input_s,input_left_at) {"function":"getw"}
+  input_right_stride:u64 = call(input_s,input_right_at) {"function":"getw"}
+  input_zero:u64 = const() {"value":0}
+  input_left_zero:bool = compare.eq(input_left_stride,input_zero)
+  input_right_zero:bool = compare.eq(input_right_stride,input_zero)
+  input_ambiguous:bool = bool.or(input_left_zero,input_right_zero)
+  branch input_ambiguous unclear() compare_stride(input_s,input_pointer,input_left_delta,input_right_delta,input_left_stride,input_right_stride)
+block compare_stride(compare_stride_s:mutbuf,compare_stride_pointer:u64,compare_stride_left_delta:u64,compare_stride_right_delta:u64,compare_stride_left_stride:u64,compare_stride_right_stride:u64)
+  compare_stride_lower:bool = compare.lt(compare_stride_left_stride,compare_stride_right_stride)
+  compare_stride_higher:bool = compare.gt(compare_stride_left_stride,compare_stride_right_stride)
+  compare_stride_equal:bool = compare.eq(compare_stride_left_stride,compare_stride_right_stride)
+  compare_stride_before:u64 = const() {"value":2}
+  compare_stride_after:u64 = const() {"value":1}
+  compare_stride_result:u64 = select(compare_stride_lower,compare_stride_before,compare_stride_after)
+  branch compare_stride_equal dimensions(compare_stride_s,compare_stride_pointer,compare_stride_left_delta,compare_stride_right_delta) done(compare_stride_result)
+block dimensions(dimensions_s:mutbuf,dimensions_pointer:u64,dimensions_left_delta:u64,dimensions_right_delta:u64)
+  dimensions_field:u64 = const() {"value":96}
+  dimensions_shapes:u64 = int.add.wrap(dimensions_pointer,dimensions_field)
+  dimensions_left_at:u64 = int.add.wrap(dimensions_shapes,dimensions_left_delta)
+  dimensions_right_at:u64 = int.add.wrap(dimensions_shapes,dimensions_right_delta)
+  dimensions_left_size:u64 = call(dimensions_s,dimensions_left_at) {"function":"getw"}
+  dimensions_right_size:u64 = call(dimensions_s,dimensions_right_at) {"function":"getw"}
+  dimensions_larger:bool = compare.gt(dimensions_left_size,dimensions_right_size)
+  dimensions_zero:u64 = const() {"value":0}
+  dimensions_one:u64 = const() {"value":1}
+  dimensions_result:u64 = select(dimensions_larger,dimensions_one,dimensions_zero)
+  ret(dimensions_result)
+block unclear()
+  unclear_zero:u64 = const() {"value":0}
+  ret(unclear_zero)
+block done(done_result:u64)
+  ret(done_result)
+end

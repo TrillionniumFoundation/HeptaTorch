@@ -1,0 +1,44 @@
+fn classndlog3613_backward_exp(start_s:mutbuf,start_y:u64,start_group:u64,start_word:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_y:u64,start_group:u64,start_word:u64)
+  descriptor:u64 = call(start_s,start_y) {"function":"dptr"}
+  rank:u64 = call(start_s,descriptor) {"function":"getw"}
+  axis_offset:u64 = const() {"value":176}
+  axis_address:u64 = int.add.wrap(descriptor,axis_offset)
+  axis:u64 = call(start_s,axis_address) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  following:u64 = int.add.wrap(axis,one)
+  nonlast:bool = compare.lt(following,rank)
+  branch nonlast inner_loop(start_s,descriptor,rank,following,one,start_group,start_word) original(start_word)
+block inner_loop(inner_s:mutbuf,inner_descriptor:u64,inner_rank:u64,inner_axis:u64,inner_size:u64,inner_group:u64,inner_word:u64)
+  more:bool = compare.lt(inner_axis,inner_rank)
+  branch more inner_body(inner_s,inner_descriptor,inner_rank,inner_axis,inner_size,inner_group,inner_word) choose(inner_size,inner_group,inner_word)
+block inner_body(body_s:mutbuf,body_descriptor:u64,body_rank:u64,body_axis:u64,body_size:u64,body_group:u64,body_word:u64)
+  stride:u64 = const() {"value":8}
+  shape_offset:u64 = const() {"value":96}
+  dimension_offset:u64 = int.mul.wrap(body_axis,stride)
+  shape_address:u64 = int.add.wrap(body_descriptor,shape_offset)
+  dimension_address:u64 = int.add.wrap(shape_address,dimension_offset)
+  dimension:u64 = call(body_s,dimension_address) {"function":"getw"}
+  next_size:u64 = int.mul.wrap(body_size,dimension)
+  increment:u64 = const() {"value":1}
+  next_axis:u64 = int.add.wrap(body_axis,increment)
+  jump inner_loop(body_s,body_descriptor,body_rank,next_axis,next_size,body_group,body_word)
+block choose(choose_size:u64,choose_group:u64,choose_word:u64)
+  zero:u64 = const() {"value":0}
+  nonempty:bool = compare.ne(choose_size,zero)
+  branch nonempty lane(choose_size,choose_group,choose_word) original(choose_word)
+block lane(lane_size:u64,lane_group:u64,lane_word:u64)
+  vector_width:u64 = const() {"value":8}
+  tail:u64 = int.rem.checked(lane_size,vector_width)
+  vector_end:u64 = int.sub.wrap(lane_size,tail)
+  position:u64 = int.rem.checked(lane_group,lane_size)
+  vector_lane:bool = compare.lt(position,vector_end)
+  vector_flag:u64 = const() {"value":1}
+  scalar_flag:u64 = const() {"value":0}
+  mode:u64 = select(vector_lane,vector_flag,scalar_flag)
+  result:u64 = call(lane_word,mode) {"function":"native_softmax_exact_exp"}
+  ret(result)
+block original(original_word:u64)
+  original_result:u64 = call(original_word) {"function":"classnll3410_log_exp_payload"}
+  ret(original_result)
+end

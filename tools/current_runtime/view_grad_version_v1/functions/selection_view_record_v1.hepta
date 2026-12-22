@@ -1,0 +1,50 @@
+fn selection_view_record_v1(s:mutbuf,parent:u64,view:u64,axis:u64,start:u64,extent:u64) -> (u64) effects(read,write,trap) entry(begin)
+block begin(s:mutbuf,parent:u64,view:u64,axis:u64,start:u64,extent:u64)
+  zero:u64 = const() {"value":0}
+  status:u64 = call(s,zero) {"function":"getw"}
+  clean:bool = compare.eq(status,zero)
+  present:bool = compare.ne(view,zero)
+  ready:bool = bool.and(clean,present)
+  branch ready tracking(s,parent,view,axis,start,extent) failed()
+block tracking(ts:mutbuf,tp:u64,tv:u64,ta:u64,ti:u64,te:u64)
+  parent_pointer:u64 = call(ts,tp) {"function":"dptr"}
+  tracking_offset:u64 = const() {"value":32}
+  tracking_address:u64 = int.add.wrap(parent_pointer,tracking_offset)
+  tracking_word:u64 = call(ts,tracking_address) {"function":"getw"}
+  tracking_zero:u64 = const() {"value":0}
+  tracked:bool = compare.ne(tracking_word,tracking_zero)
+  branch tracked record(ts,tp,tv,ta,ti,te,parent_pointer) done(tv)
+block record(rs:mutbuf,rp:u64,rv:u64,ra:u64,ri:u64,re:u64,rpp:u64)
+  view_pointer:u64 = call(rs,rv) {"function":"dptr"}
+  view_tracking_offset:u64 = const() {"value":32}
+  view_tracking_address:u64 = int.add.wrap(view_pointer,view_tracking_offset)
+  one:u64 = const() {"value":1}
+  set_tracking:u64 = call(rs,view_tracking_address,one) {"function":"putw"}
+  parent_rank:u64 = call(rs,rpp) {"function":"getw"}
+  view_rank:u64 = call(rs,view_pointer) {"function":"getw"}
+  selected:bool = compare.ne(parent_rank,view_rank)
+  select_tag:u64 = const() {"value":60131}
+  narrow_tag:u64 = const() {"value":60132}
+  graph_tag:u64 = select(selected,select_tag,narrow_tag)
+  no_second_parent:u64 = const() {"value":0}
+  recorded:u64 = call(rs,rv,graph_tag,rp,no_second_parent) {"function":"record"}
+  record_ok:bool = compare.ne(recorded,no_second_parent)
+  branch record_ok arguments(rs,rv,ra,ri,re,view_pointer) failed()
+block arguments(as:mutbuf,av:u64,aa:u64,ai:u64,ae:u64,ap:u64)
+  signed_boundary:u64 = const() {"value":9223372036854775808}
+  negative:bool = compare.ge(ai,signed_boundary)
+  adjusted:u64 = int.add.wrap(ai,ae)
+  normalized:u64 = select(negative,adjusted,ai)
+  axis_offset:u64 = const() {"value":64}
+  axis_address:u64 = int.add.wrap(ap,axis_offset)
+  axis_written:u64 = call(as,axis_address,aa) {"function":"putw"}
+  start_offset:u64 = const() {"value":184}
+  start_address:u64 = int.add.wrap(ap,start_offset)
+  start_written:u64 = call(as,start_address,normalized) {"function":"putw"}
+  jump done(av)
+block done(result:u64)
+  ret(result)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

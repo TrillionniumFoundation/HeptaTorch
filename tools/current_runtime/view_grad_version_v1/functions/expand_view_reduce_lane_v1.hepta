@@ -1,0 +1,39 @@
+fn expand_view_reduce_lane_v1(entry_s:mutbuf,entry_node:u64,entry_units:u64,entry_rows:u64,entry_lane:u64,entry_step:u64,entry_width:u64,entry_view_base:u64,entry_view_mask:u64,entry_view_order:u64) -> (u64) effects(read,write,trap) entry(entry)
+block entry(entry_s:mutbuf,entry_node:u64,entry_units:u64,entry_rows:u64,entry_lane:u64,entry_step:u64,entry_width:u64,entry_view_base:u64,entry_view_mask:u64,entry_view_order:u64)
+  mso0:u64 = const() {"value":4}
+  mso1:u64 = int.mul.wrap(entry_width,mso0)
+  mso2:u64 = call(entry_s,entry_node,entry_lane,entry_rows,entry_step,mso1,entry_view_base,entry_view_mask,entry_view_order) {"function":"expand_view_reduce_cascade_v1"}
+  mso3:u64 = const() {"value":4}
+  mso4:u64 = int.mul.wrap(entry_rows,mso3)
+  jump tail(entry_s,entry_node,entry_units,entry_rows,entry_lane,entry_step,entry_width,mso4,mso2,entry_view_base,entry_view_mask,entry_view_order)
+block tail(tail_s:mutbuf,tail_node:u64,tail_units:u64,tail_rows:u64,tail_lane:u64,tail_step:u64,tail_width:u64,tail_i:u64,tail_acc:u64,tail_view_base:u64,tail_view_mask:u64,tail_view_order:u64)
+  mso5:bool = compare.lt(tail_i,tail_units)
+  branch mso5 tail_element(tail_s,tail_node,tail_units,tail_rows,tail_lane,tail_step,tail_width,tail_i,tail_acc,tail_view_base,tail_view_mask,tail_view_order) groups_start(tail_s,tail_node,tail_units,tail_rows,tail_lane,tail_step,tail_width,tail_i,tail_acc,tail_view_base,tail_view_mask,tail_view_order)
+block tail_element(tail_element_s:mutbuf,tail_element_node:u64,tail_element_units:u64,tail_element_rows:u64,tail_element_lane:u64,tail_element_step:u64,tail_element_width:u64,tail_element_i:u64,tail_element_acc:u64,tail_element_view_base:u64,tail_element_view_mask:u64,tail_element_view_order:u64)
+  mso6:u64 = int.mul.wrap(tail_element_i,tail_element_width)
+  mso7:u64 = int.add.wrap(mso6,tail_element_lane)
+  mso11:u64 = call(tail_element_s,tail_element_node,mso7,tail_element_view_base,tail_element_view_mask,tail_element_view_order) {"function":"expand_view_reduce_element_v1"}
+  mso12:u64 = call(tail_element_acc,mso11) {"function":"native_softmax_exact_add"}
+  mso13:u64 = const() {"value":1}
+  mso14:u64 = int.add.wrap(tail_element_i,mso13)
+  jump tail(tail_element_s,tail_element_node,tail_element_units,tail_element_rows,tail_element_lane,tail_element_step,tail_element_width,mso14,mso12,tail_element_view_base,tail_element_view_mask,tail_element_view_order)
+block groups_start(groups_start_s:mutbuf,groups_start_node:u64,groups_start_units:u64,groups_start_rows:u64,groups_start_lane:u64,groups_start_step:u64,groups_start_width:u64,groups_start_i:u64,groups_start_acc:u64,groups_start_view_base:u64,groups_start_view_mask:u64,groups_start_view_order:u64)
+  mso15:u64 = const() {"value":1}
+  jump groups(groups_start_s,groups_start_node,groups_start_rows,groups_start_lane,groups_start_step,groups_start_width,mso15,groups_start_acc,groups_start_view_base,groups_start_view_mask,groups_start_view_order)
+block groups(groups_s:mutbuf,groups_node:u64,groups_rows:u64,groups_lane:u64,groups_step:u64,groups_width:u64,groups_group:u64,groups_acc:u64,groups_view_base:u64,groups_view_mask:u64,groups_view_order:u64)
+  mso16:u64 = const() {"value":4}
+  mso17:bool = compare.lt(groups_group,mso16)
+  branch mso17 group(groups_s,groups_node,groups_rows,groups_lane,groups_step,groups_width,groups_group,groups_acc,groups_view_base,groups_view_mask,groups_view_order) finish(groups_s,groups_node,groups_rows,groups_lane,groups_step,groups_width,groups_group,groups_acc,groups_view_base,groups_view_mask,groups_view_order)
+block group(group_s:mutbuf,group_node:u64,group_rows:u64,group_lane:u64,group_step:u64,group_width:u64,group_group:u64,group_acc:u64,group_view_base:u64,group_view_mask:u64,group_view_order:u64)
+  mso18:u64 = int.mul.wrap(group_group,group_width)
+  mso19:u64 = int.add.wrap(mso18,group_lane)
+  mso20:u64 = const() {"value":4}
+  mso21:u64 = int.mul.wrap(group_width,mso20)
+  mso22:u64 = call(group_s,group_node,mso19,group_rows,group_step,mso21,group_view_base,group_view_mask,group_view_order) {"function":"expand_view_reduce_cascade_v1"}
+  mso23:u64 = call(group_acc,mso22) {"function":"native_softmax_exact_add"}
+  mso24:u64 = const() {"value":1}
+  mso25:u64 = int.add.wrap(group_group,mso24)
+  jump groups(group_s,group_node,group_rows,group_lane,group_step,group_width,mso25,mso23,group_view_base,group_view_mask,group_view_order)
+block finish(finish_s:mutbuf,finish_node:u64,finish_rows:u64,finish_lane:u64,finish_step:u64,finish_width:u64,finish_group:u64,finish_acc:u64,finish_view_base:u64,finish_view_mask:u64,finish_view_order:u64)
+  ret(finish_acc)
+end
