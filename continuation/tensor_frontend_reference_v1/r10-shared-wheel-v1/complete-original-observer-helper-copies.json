@@ -1,0 +1,65 @@
+{
+  "schema": "heptatorch.tensor-frontends.complete-original-observer-helper-copies.v1",
+  "donor": {
+    "path": "continuation/private_reference_process_identity_v1/actual-fixed-wheel-v1/observe_identity.py",
+    "blob_sha": "6b83d2240907346811741c12de6371ce3551dc3b",
+    "bytes": 30086,
+    "sha256": "206110f0adf81531d9ccb96b73ec38cfdae9c5789ddcdfe0a708284d4394a640"
+  },
+  "helpers": [
+    {
+      "name": "need",
+      "complete_original_utf8": "def need(value,message):\n    if not value:\n        raise ValueError(\"reference identity observation: \"+message)\n\n",
+      "complete_current_utf8": "def need(value,message):\n    if not value:\n        raise ValueError(\"tensor frontend reference: \"+message)\n\n"
+    },
+    {
+      "name": "identity",
+      "complete_original_utf8": "def identity(raw):\n    return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),\n        blob_sha=hashlib.sha1(b\"blob \"+str(len(raw)).encode(\"ascii\")+b\"\\0\"+raw).hexdigest())\n\n",
+      "complete_current_utf8": "def identity(raw):\n    return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),\n        blob_sha=hashlib.sha1(b\"blob \"+str(len(raw)).encode(\"ascii\")+b\"\\0\"+raw).hexdigest())\n\n"
+    },
+    {
+      "name": "emit_complete_json",
+      "complete_original_utf8": "def emit_complete_json(role,raw):\n    \"\"\"Transport every original JSON byte in bounded console rows.\"\"\"\n    full=identity(raw)\n    count=(len(raw)+32767)//32768\n    print(json.dumps(dict(schema=\"heptatorch.private-reference.complete-json-console-manifest.v1\",\n        role=role,complete_identity=full,part_count=count),sort_keys=True),flush=True)\n    for ordinal,offset in enumerate(range(0,len(raw),32768)):\n        part=raw[offset:offset+32768]\n        print(json.dumps(dict(schema=\"heptatorch.private-reference.complete-json-console-part.v1\",\n            role=role,complete_identity=full,ordinal=ordinal,part_count=count,\n            offset_bytes=offset,bytes=len(part),sha256=hashlib.sha256(part).hexdigest(),\n            complete_base64=base64.b64encode(part).decode(\"ascii\")),sort_keys=True),flush=True)\n    print(json.dumps(dict(schema=\"heptatorch.private-reference.complete-json-console-end.v1\",\n        role=role,complete_identity=full,part_count=count,complete=True),sort_keys=True),flush=True)\n\n",
+      "complete_current_utf8": "def emit_complete_json(role,raw):\n    \"\"\"Transport every original JSON byte in bounded console rows.\"\"\"\n    full=identity(raw)\n    count=(len(raw)+32767)//32768\n    print(json.dumps(dict(schema=\"heptatorch.tensor-frontends.complete-json-console-manifest.v1\",\n        role=role,complete_identity=full,part_count=count),sort_keys=True),flush=True)\n    for ordinal,offset in enumerate(range(0,len(raw),32768)):\n        part=raw[offset:offset+32768]\n        print(json.dumps(dict(schema=\"heptatorch.tensor-frontends.complete-json-console-part.v1\",\n            role=role,complete_identity=full,ordinal=ordinal,part_count=count,\n            offset_bytes=offset,bytes=len(part),sha256=hashlib.sha256(part).hexdigest(),\n            complete_base64=base64.b64encode(part).decode(\"ascii\")),sort_keys=True),flush=True)\n    print(json.dumps(dict(schema=\"heptatorch.tensor-frontends.complete-json-console-end.v1\",\n        role=role,complete_identity=full,part_count=count,complete=True),sort_keys=True),flush=True)\n\n"
+    },
+    {
+      "name": "fixed",
+      "complete_original_utf8": "def fixed(root,pin):\n    path=(root/pin[\"path\"]).absolute()\n    need(path.resolve(strict=True)==path and path.is_file() and not path.is_symlink(),\"canonical fixed source\")\n    raw=path.read_bytes()\n    need(identity(raw)=={k:pin[k] for k in (\"bytes\",\"sha256\",\"blob_sha\")},\"whole fixed source \"+pin[\"path\"])\n    need(path.read_bytes()==raw,\"whole stable source\")\n    return path,raw\n\n",
+      "complete_current_utf8": "def fixed(root,pin):\n    path=(root/pin[\"path\"]).absolute()\n    need(path.resolve(strict=True)==path and path.is_file() and not path.is_symlink(),\"canonical fixed source\")\n    raw=path.read_bytes()\n    need(identity(raw)=={k:pin[k] for k in (\"bytes\",\"sha256\",\"blob_sha\")},\"whole fixed source \"+pin[\"path\"])\n    need(path.read_bytes()==raw,\"whole stable source\")\n    return path,raw\n\n"
+    },
+    {
+      "name": "module",
+      "complete_original_utf8": "def module(root,pin,name,register=False):\n    path,raw=fixed(root,pin)\n    need(name not in sys.modules,\"fresh source module\")\n    value=types.ModuleType(name)\n    value.__file__=str(path)\n    if register:\n        sys.modules[name]=value\n    exec(compile(raw,str(path),\"exec\",dont_inherit=True,optimize=0),value.__dict__)\n    need(path.read_bytes()==raw,\"whole imported source unchanged\")\n    return value\n\n",
+      "complete_current_utf8": "def module(root,pin,name,register=False):\n    path,raw=fixed(root,pin)\n    need(name not in sys.modules,\"fresh source module\")\n    value=types.ModuleType(name)\n    value.__file__=str(path)\n    if register:\n        sys.modules[name]=value\n    exec(compile(raw,str(path),\"exec\",dont_inherit=True,optimize=0),value.__dict__)\n    need(path.read_bytes()==raw,\"whole imported source unchanged\")\n    return value\n\n"
+    },
+    {
+      "name": "complete_error",
+      "complete_original_utf8": "def complete_error(error):\n    return dict(type_module=type(error).__module__,type=type(error).__name__,\n        message=str(error),traceback=\"\".join(traceback.format_exception(error)),\n        notes=list(getattr(error,\"__notes__\",[])))\n\n",
+      "complete_current_utf8": "def complete_error(error):\n    return dict(type_module=type(error).__module__,type=type(error).__name__,\n        message=str(error),traceback=\"\".join(traceback.format_exception(error)),\n        notes=list(getattr(error,\"__notes__\",[])))\n\n"
+    },
+    {
+      "name": "difference",
+      "complete_original_utf8": "def difference(before,after,path=()):\n    rows=[]\n    if type(before) is dict and type(after) is dict:\n        for key in sorted(set(before)|set(after)):\n            a,b=key in before,key in after\n            if a and b:\n                rows.extend(difference(before[key],after[key],path+(key,)))\n            else:\n                row=dict(path=list(path+(key,)),before_present=a,after_present=b)\n                if a:row[\"before\"]=before[key]\n                if b:row[\"after\"]=after[key]\n                rows.append(row)\n    elif type(before) is list and type(after) is list and len(before)==len(after):\n        for i,(a,b) in enumerate(zip(before,after)):\n            rows.extend(difference(a,b,path+(i,)))\n    elif type(before) is not type(after) or before!=after:\n        rows.append(dict(path=list(path),before_present=True,after_present=True,before=before,after=after))\n    return rows\n\n",
+      "complete_current_utf8": "def difference(before,after,path=()):\n    rows=[]\n    if type(before) is dict and type(after) is dict:\n        for key in sorted(set(before)|set(after)):\n            a,b=key in before,key in after\n            if a and b:\n                rows.extend(difference(before[key],after[key],path+(key,)))\n            else:\n                row=dict(path=list(path+(key,)),before_present=a,after_present=b)\n                if a:row[\"before\"]=before[key]\n                if b:row[\"after\"]=after[key]\n                rows.append(row)\n    elif type(before) is list and type(after) is list and len(before)==len(after):\n        for i,(a,b) in enumerate(zip(before,after)):\n            rows.extend(difference(a,b,path+(i,)))\n    elif type(before) is not type(after) or before!=after:\n        rows.append(dict(path=list(path),before_present=True,after_present=True,before=before,after=after))\n    return rows\n\n"
+    },
+    {
+      "name": "add_identity_comparison",
+      "complete_original_utf8": "def add_identity_comparison(records,updates):\n    result=dict(complete_original_records=copy.deepcopy(records))\n    if \"initial\" in records:\n        expected=dict(records[\"initial\"],environment=dict(records[\"initial\"][\"environment\"],**updates))\n        result[\"expected_process_from_unchanged_predicate\"]=expected\n        if \"actual\" in records:\n            result[\"expected_to_actual_differences\"]=difference(expected,records[\"actual\"])\n            result[\"actual_equals_expected\"]=records[\"actual\"]==expected\n    if \"actual\" in records and \"receipt_process\" in records:\n        result[\"receipt_to_actual_differences\"]=difference(records[\"receipt_process\"],records[\"actual\"])\n        result[\"receipt_equals_actual\"]=records[\"receipt_process\"]==records[\"actual\"]\n    result[\"both_original_comparisons_available\"]=all(k in result for k in\n        (\"actual_equals_expected\",\"receipt_equals_actual\"))\n    return result\n\n",
+      "complete_current_utf8": "def add_identity_comparison(records,updates):\n    result=dict(complete_original_records=copy.deepcopy(records))\n    if \"initial\" in records:\n        expected=dict(records[\"initial\"],environment=dict(records[\"initial\"][\"environment\"],**updates))\n        result[\"expected_process_from_unchanged_predicate\"]=expected\n        if \"actual\" in records:\n            result[\"expected_to_actual_differences\"]=difference(expected,records[\"actual\"])\n            result[\"actual_equals_expected\"]=records[\"actual\"]==expected\n    if \"actual\" in records and \"receipt_process\" in records:\n        result[\"receipt_to_actual_differences\"]=difference(records[\"receipt_process\"],records[\"actual\"])\n        result[\"receipt_equals_actual\"]=records[\"receipt_process\"]==records[\"actual\"]\n    result[\"both_original_comparisons_available\"]=all(k in result for k in\n        (\"actual_equals_expected\",\"receipt_equals_actual\"))\n    return result\n\n"
+    },
+    {
+      "name": "fresh",
+      "complete_original_utf8": "def fresh(path):\n    path=path.absolute()\n    need(path.resolve()==path and not path.exists(),\"fresh canonical output\")\n    path.mkdir(parents=True)\n    return path\n\n",
+      "complete_current_utf8": "def fresh(path):\n    path=path.absolute()\n    need(path.resolve()==path and not path.exists(),\"fresh canonical output\")\n    path.mkdir(parents=True)\n    return path\n\n"
+    }
+  ],
+  "adaptations": [
+    "new SOURCE error prefix",
+    "new complete-console transport schema prefix"
+  ],
+  "original_private_reference_helpers_modified": false,
+  "original_process_supervisor_modified": false,
+  "actual_CPython": false,
+  "actual_Torch": false,
+  "actual_native": false
+}
