@@ -1,0 +1,74 @@
+name: Recover original failed Torch deep Saved artifact
+on:
+  push:
+    branches:
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-f64-binary-saved-artifact-recovery.yml
+      - tools/f64_binary_saved_artifact_recovery_v1/**
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-fixed-failed-oracle-artifact-recovery-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  recover:
+    if: github.repository == 'TrillionniumFoundation/HeptaTorch' && github.ref == 'refs/heads/hia/continuation-20261215'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - name: Check out only the immutable recovery source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/f64_binary_saved_artifact_recovery_v1/recover.py
+            /.github/workflows/hia-f64-binary-saved-artifact-recovery.yml
+      - name: Bind and compile the complete recovery driver
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          sha256sum --check <<'PINS'
+          cf83dc5d96e99413595c148de07c33d35bdb5580c1ba48f93ee39823e36d4b2b  tools/f64_binary_saved_artifact_recovery_v1/recover.py
+          PINS
+          python3.12 -I -S -B - <<'PY'
+          import hashlib
+          from pathlib import Path
+          path = Path("tools/f64_binary_saved_artifact_recovery_v1/recover.py")
+          raw = path.read_bytes()
+          assert len(raw) == 22926
+          assert hashlib.sha256(raw).hexdigest() == "cf83dc5d96e99413595c148de07c33d35bdb5580c1ba48f93ee39823e36d4b2b"
+          compile(raw, str(path), "exec", dont_inherit=True, optimize=0)
+          print("PASS_COMPLETE_RECOVERY_DRIVER_COMPILE_SOURCE_ONLY")
+          PY
+      - name: Recover the exact prior artifact without executing the Oracle
+        id: recover
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          scope="$RUNNER_TEMP/fixed-oracle-artifact-recovery-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test ! -e "$scope"
+          timeout --signal=TERM --kill-after=30s 2400s \
+            python3.12 -I -S -B tools/f64_binary_saved_artifact_recovery_v1/recover.py \
+              --output "$scope"
+      - name: Preserve original selected bytes and complete recovery diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: recovered-original-torch-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/fixed-oracle-artifact-recovery-${{ github.run_id }}-${{ github.run_attempt }}/recovered/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          include-hidden-files: true
+          overwrite: false
