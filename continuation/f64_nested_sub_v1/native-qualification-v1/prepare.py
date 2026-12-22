@@ -57,7 +57,7 @@ def main():
            "whole original unactivated native contract retained")
     before_native = C.decode(before_native_raw)
     native = C.decode(inputs.bind(NATIVE / "contract.json", a.active_native_sha256))
-    changed = {"native_execution_enabled", "source_publication", "actual_source_qualification"}
+    changed = {"native_execution_enabled", "status", "actual_source_qualification"}
     C.need({k:v for k,v in before_native.items() if k not in changed}
            == {k:v for k,v in native.items() if k not in changed},
            "original activation changes only its exact three fields")
