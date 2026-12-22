@@ -1,0 +1,65 @@
+--- before.py
++++ after.py
+@@ -1,4 +1,4 @@
+-"""Restore standalone strict F64 and joint F64/L1 records from two fixed predecessor manifests."""
++"""Restore activation and session-mode scientific records from the fixed F64J predecessor."""
+ import argparse,base64,hashlib,json,lzma,os,re,shutil,stat,sys,tarfile,time
+ from pathlib import Path,PurePosixPath
+ FIELDS=('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns','st_uid','st_gid')
+@@ -16,16 +16,13 @@
+ def read(p):
+  ph=phys(p);b=p.read_bytes();assert phys(p)==ph and len(b)==int(ph['st_size']);return b,ph
+ def main():
+- ap=argparse.ArgumentParser(allow_abbrev=False);ap.add_argument('--packet',type=Path,required=True);ap.add_argument('--weighted-restored',type=Path,required=True);ap.add_argument('--weighted-manifest',type=Path,required=True);ap.add_argument('--l1-restored',type=Path,required=True);ap.add_argument('--l1-manifest',type=Path,required=True);ap.add_argument('--output',type=Path,required=True);a=ap.parse_args()
++ ap=argparse.ArgumentParser(allow_abbrev=False);ap.add_argument('--packet',type=Path,required=True);ap.add_argument('--f64-restored',type=Path,required=True);ap.add_argument('--f64-manifest',type=Path,required=True);ap.add_argument('--output',type=Path,required=True);a=ap.parse_args()
+  assert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+- started=time.monotonic();packet=a.packet.resolve(strict=True);joint=a.weighted_restored.resolve(strict=True);l1root=a.l1_restored.resolve(strict=True);out=a.output.absolute();out.mkdir(parents=True,exist_ok=False)
+- traw,tph=read(packet/'transport.json');t=json.loads(traw);assert t['schema']=='heptatorch.weighted-f64-l1.transport.v1'
+- jraw,jph=read(a.weighted_manifest);assert pin(jraw)==t['weighted_manifest']=={'bytes':32405840,'sha256':'deac0337ea044cd2b5b79ba2cbdf093151f21f28209b9d95c9d28dbbfe34f957'}
+- jm=json.loads(jraw);assert jm['schema']=='heptatorch.weighted-mse.scientific-records.v1'
+- jrows={r['path']:r for r in jm['files']};assert len(jrows)==len(jm['files'])==32703
+- lraw,lph=read(a.l1_manifest);assert pin(lraw)==t['l1_manifest']=={'bytes':17694672,'sha256':'b97130046a9ad9abe4f70ee799e8f493c60bef59441be9e18340e976ed99b59b'}
+- lm=json.loads(lraw);assert lm['schema']=='heptatorch.l1-f32.scientific-records.v1'
+- lrows={r['path']:r for r in lm['files']};assert len(lrows)==len(lm['files'])==17380
++ started=time.monotonic();packet=a.packet.resolve(strict=True);f64root=a.f64_restored.resolve(strict=True);out=a.output.absolute();out.mkdir(parents=True,exist_ok=False)
++ traw,tph=read(packet/'transport.json');t=json.loads(traw);assert t['schema']=='heptatorch.activation-mode.transport.v1'
++ fraw,fph=read(a.f64_manifest);assert pin(fraw)==t['f64_manifest']=={'bytes':29301180,'sha256':'c51e48e36d78b29af81e1a78e9d2fdbfd1f13ed82c7d979b9b55c34e6d5928d3'}
++ fm=json.loads(fraw);assert fm['schema']=='heptatorch.weighted-f64-l1.scientific-records.v1'
++ frows={r['path']:r for r in fm['files']};assert len(frows)==len(fm['files'])==27751
+  archive=out/'scientific-atoms.tar.xz';parts=[];seen=set();size=0;digest=hashlib.sha256()
+  with archive.open('xb')as dst:
+   for r in t['parts']:
+@@ -55,7 +52,7 @@
+      while b:=inp.read(1<<20):assert dst.write(b)==len(b);h.update(b);n+=len(b)
+      dst.flush();os.fsync(dst.fileno())
+     assert n==m.size and h.hexdigest()==key
+- assert manifest and manifest['schema']=='heptatorch.weighted-f64-l1.scientific-records.v1'
++ assert manifest and manifest['schema']=='heptatorch.activation-mode.scientific-records.v1'
+  assert manifest['ancestors']==t['ancestors']
+  assert manifest['atoms']==t['atoms']and len(members)==manifest['atoms']['count']+1
+  assert {p.name for p in atoms.iterdir()}==set(manifest['atoms']['sha256'])
+@@ -70,9 +67,9 @@
+   assert int(old['st_nlink'])==1 and int(old['st_size'])==r['bytes']and stat.S_IMODE(int(old['st_mode']))==r['mode']
+   recipe=r['recipe'];assert recipe['sha256']==r['sha256']
+   if recipe['kind']=='atom':src=atoms/recipe['sha256']
+-  elif recipe['kind']in('weighted-record','l1-record'):
+-   ar=(jrows if recipe['kind']=='weighted-record'else lrows)[safe(recipe['path'])];assert {k:ar[k]for k in('bytes','sha256')}=={k:r[k]for k in('bytes','sha256')}
+-   src=(joint if recipe['kind']=='weighted-record'else l1root)/ar['path'];assert src.resolve(strict=True)==src
++  elif recipe['kind']=='f64-record':
++   ar=frows[safe(recipe['path'])];assert {k:ar[k]for k in('bytes','sha256')}=={k:r[k]for k in('bytes','sha256')}
++   src=f64root/ar['path'];assert src.resolve(strict=True)==src
+    key=recipe['kind']+':'+ar['path']
+    if key not in ancestor_inputs:
+     b,ph=read(src);assert pin(b)=={k:ar[k]for k in('bytes','sha256')}and stat.S_IMODE(int(ph['st_mode']))==ar['mode']
+@@ -87,9 +84,9 @@
+  assert len(needed)==len(manifest['files'])
+  save(out/'product-identity-manifest.json',{'restore_root':str(root),'files':[needed[k]for k in sorted(needed)],'historical_identity_distinct_from_restored':True})
+  for r in parts+list(ancestor_inputs.values()):assert phys(Path(r['path']))==r['physical']
+- assert phys(packet/'transport.json')==tph and phys(a.weighted_manifest)==jph and phys(a.l1_manifest)==lph
++ assert phys(packet/'transport.json')==tph and phys(a.f64_manifest)==fph
+  save(out/'new-identities.json',identities)
+  save(out/'inputs-before-after.json',{'parts':parts,'ancestor_records':list(ancestor_inputs.values()),'all_unchanged':True})
+- report={'status':'PASS_COMPLETE_N_AND_J_SCIENTIFIC_RESTORE','files':len(paths),'bytes':t['scientific_bytes'],'atoms':manifest['atoms']['count'],'ancestor_files_read':len(ancestor_inputs),'product_identity_files':len(needed),'all_logical_files_fully_restored':True,'all_bytes_modes_verified':True,'new_physical_identities_recorded_separately':True,'historical_physical_identities_not_claimed_for_copies':True,'native_Torch_compiler_executed':False,'seconds':time.monotonic()-started}
++ report={'status':'PASS_COMPLETE_ACTIVATION_MODE_SCIENTIFIC_RESTORE','files':len(paths),'bytes':t['scientific_bytes'],'atoms':manifest['atoms']['count'],'ancestor_files_read':len(ancestor_inputs),'product_identity_files':len(needed),'all_logical_files_fully_restored':True,'all_bytes_modes_verified':True,'new_physical_identities_recorded_separately':True,'historical_physical_identities_not_claimed_for_copies':True,'native_Torch_compiler_executed':False,'seconds':time.monotonic()-started}
+  save(out/'report.json',report);print(json.dumps(report,sort_keys=True))
+ if __name__=='__main__':main()

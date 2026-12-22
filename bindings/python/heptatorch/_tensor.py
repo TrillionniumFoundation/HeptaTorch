@@ -178,10 +178,63 @@ _TOKEN = object()
 class TensorSession:
     """Own a HIA process and all Tensor handles created through this client."""
 
-    def __init__(self, binary, **options):
+    def __init__(self, binary, *, deterministic_algorithms=False,
+                 fill_uninitialized_memory=True, **options):
+        _flag(deterministic_algorithms, "deterministic_algorithms")
+        _flag(fill_uninitialized_memory, "fill_uninitialized_memory")
         self.native = NativeSession(binary, **options)
         self._gate = threading.RLock()
         self._tensors = weakref.WeakValueDictionary()
+        try:
+            self.set_deterministic_settings(
+                deterministic_algorithms=deterministic_algorithms,
+                fill_uninitialized_memory=fill_uninitialized_memory)
+        except BaseException:
+            self.native.close()
+            raise
+
+    def get_deterministic_settings(self):
+        """Query the native session's deterministic allocation settings."""
+        with self._gate:
+            row = self.native.command(60083)
+            if row.payload or row.value not in (0, 1, 2, 3):
+                raise ProtocolError("invalid native deterministic settings")
+            return {"deterministic_algorithms": bool(row.value & 1),
+                    "fill_uninitialized_memory": bool(row.value & 2)}
+
+    def set_deterministic_settings(self, *, deterministic_algorithms,
+                                   fill_uninitialized_memory):
+        """Atomically set both native deterministic allocation flags."""
+        deterministic = _flag(deterministic_algorithms, "deterministic_algorithms")
+        fill = _flag(fill_uninitialized_memory, "fill_uninitialized_memory")
+        with self._gate:
+            row = self.native.command(60082, deterministic, fill)
+            if row.payload or row.value != deterministic + 2 * fill:
+                raise ProtocolError("native deterministic settings were not applied")
+
+    def are_deterministic_algorithms_enabled(self):
+        return self.get_deterministic_settings()["deterministic_algorithms"]
+
+    def use_deterministic_algorithms(self, mode):
+        _flag(mode, "mode")
+        with self._gate:
+            current = self.get_deterministic_settings()
+            self.set_deterministic_settings(
+                deterministic_algorithms=mode,
+                fill_uninitialized_memory=current["fill_uninitialized_memory"])
+
+    @property
+    def fill_uninitialized_memory(self):
+        return self.get_deterministic_settings()["fill_uninitialized_memory"]
+
+    @fill_uninitialized_memory.setter
+    def fill_uninitialized_memory(self, mode):
+        _flag(mode, "fill_uninitialized_memory")
+        with self._gate:
+            current = self.get_deterministic_settings()
+            self.set_deterministic_settings(
+                deterministic_algorithms=current["deterministic_algorithms"],
+                fill_uninitialized_memory=mode)
 
     @property
     def closed(self):

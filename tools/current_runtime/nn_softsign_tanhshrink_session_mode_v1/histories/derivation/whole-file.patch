@@ -1,0 +1,48 @@
+--- before.py
++++ after.py
+@@ -1,4 +1,4 @@
+-"""Replay strict weighted F64 histories and immutable F64 plus F32 L1 joint records."""
++"""Recheck complete saved activation histories and session-mode controls."""
+ import argparse,copy,hashlib,json,os,signal,stat,subprocess,sys,time
+ from pathlib import Path,PurePosixPath
+ FIELDS=('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')
+@@ -19,10 +19,10 @@
+  assert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+  root=a.restored.resolve(strict=True);out=a.output.absolute();out.mkdir(parents=True,exist_ok=False);started=time.monotonic()
+  manifest=json.loads(a.manifest.read_bytes());spec=json.loads(a.runs.read_bytes())
+- assert manifest['schema']in('heptatorch.weighted-f64-l1.scientific-base.v1','heptatorch.weighted-f64-l1.scientific-records.v1')
+- assert spec['schema']=='heptatorch.mse.frozen-history-replay-plan.v1'
++ assert manifest['schema']in('heptatorch.activation-mode.scientific-base.v1','heptatorch.activation-mode.scientific-records.v1')
++ assert spec['schema']=='heptatorch.activation-mode.frozen-history-replay-plan.v1'
+  rows=manifest['files'];by_source={r['source']:r for r in rows};assert len(by_source)==len(rows)
+- observed={};terminals=[];results=[]
++ observed={};terminals=[];results=[];control_results=[]
+  def mapped(source):
+   row=by_source[source];p=root/safe(row['path']);assert p.resolve(strict=True)==p
+   ph=physical(p);b=p.read_bytes();assert physical(p)==ph
+@@ -111,11 +111,23 @@
+   compare=out/(name+'-compare');execute(name+'-compare',comparer,['--reference',reference,'--native',wire,'--plan',plan,'--output',compare],0 if passed==case_count else 1)
+   assert(compare/'case-comparisons.json').read_bytes()==(saved_compare/'case-comparisons.json').read_bytes()
+   assert load(compare/'report.json')==frozen_comparison
+-  results.append({'name':name,'cases':case_count,'sessions':case_count,'frames':item['frames'],'semantic_passed':passed,'historical_wire_record_present':saved_wire is not None,'failed_ids':frozen_comparison['failed_ids'],'same_original_observer_plan_reference_comparer':True,'all_original_comparison_differences_exactly_preserved':True})
++  results.append({'name':name,'cases':case_count,'sessions':case_count,'frames':item['frames'],'semantic_passed':passed,'historical_wire_record_present':saved_wire is not None,'failed_ids':frozen_comparison['failed_ids'],'same_original_observer_plan_reference_comparer':True,'all_original_comparison_differences_exactly_preserved':True,'prequalification_invalid_observer':item['prequalification_invalid_observer'],'acceptance_coverage_claimed':item['acceptance_coverage_claimed']})
+  assert len(results)==len(spec['runs'])and len(results)>0
++ for item in spec['controls']:
++  name=item['name'];assert safe(name)==name and '/'not in name and name not in seen_names;seen_names.add(name)
++  assert (item['checks'],item['sessions'],item['frames'])==(11,3,122)
++  profile=relocate_profile(name,item['profile']);plan=mapped(item['plan']);runner=mapped(item['runner'])
++  native=directory(item['native']);saved_wire=directory(item['wire']);captured=load(native/'report.json');original=load(saved_wire/'report.json')
++  assert captured['controls']==original['controls']==11 and captured['sessions']==original['sessions']==3 and captured['frames']==original['frames']==122
++  assert captured['native_executed']is True and original['native_executed']is False
++  wire=out/(name+'-wire');execute(name+'-wire',runner,['--profile',profile,'--plan',plan,'--replay',native,'--output',wire],0)
++  assert (wire/'control-results.json').read_bytes()==(native/'control-results.json').read_bytes()==(saved_wire/'control-results.json').read_bytes()
++  actual=load(wire/'report.json');actual.pop('elapsed_seconds',None);expected=copy.deepcopy(original);expected.pop('elapsed_seconds',None);assert actual==expected
++  control_results.append({'name':name,'checks':11,'sessions':3,'frames':122,'same_original_control_runner_and_plan':True,'all_original_control_results_and_complete_wire_exactly_preserved':True})
++ assert len(control_results)==len(spec['controls'])==2
+  for path,before in observed.items():
+   p=Path(path);assert {'physical':physical(p),**pin(p.read_bytes())}==before
+  save(out/'inputs-before-after.json',{'files':observed,'all_restored_input_bytes_and_physical_identities_unchanged':True})
+- report={'schema':'heptatorch.mse.complete-history-replay-result.v1','status':'PASS_ALL_FROZEN_HISTORY_WIRE_AND_ORIGINAL_COMPARISONS','runs':results,'run_count':len(results),'replayed_cases':sum(r['cases']for r in results),'replayed_sessions':sum(r['sessions']for r in results),'replayed_frames':sum(r['frames']for r in results),'historical_failures_preserved':True,'profile_whole_byte_inverses':len(results),'new_native_Torch_compiler_execution':False,'new_default_or_full_rewrite_qualification':False,'terminals':terminals,'seconds':time.monotonic()-started}
++ report={'schema':'heptatorch.activation-mode.complete-history-replay-result.v1','status':'PASS_ALL_FROZEN_HISTORY_WIRE_AND_ORIGINAL_COMPARISONS','runs':results,'run_count':len(results),'replayed_cases':sum(r['cases']for r in results),'replayed_sessions':sum(r['sessions']for r in results),'replayed_frames':sum(r['frames']for r in results),'historical_failures_preserved':True,'profile_whole_byte_inverses':len(results)+len(control_results),'controls':control_results,'control_checks':sum(r['checks']for r in control_results),'control_sessions':sum(r['sessions']for r in control_results),'control_frames':sum(r['frames']for r in control_results),'invalid_observer_history_is_not_final_functional_coverage':True,'new_native_Torch_compiler_execution':False,'new_default_or_full_rewrite_qualification':False,'terminals':terminals,'seconds':time.monotonic()-started}
+  save(out/'report.json',report);print(json.dumps({k:report[k]for k in('status','run_count','replayed_cases','replayed_sessions','replayed_frames','seconds')},sort_keys=True))
+ if __name__=='__main__':main()

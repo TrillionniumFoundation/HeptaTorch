@@ -21,7 +21,7 @@ from . import _functional as functional
 sys.modules[__name__ + ".functional"] = functional
 
 __all__ = ["Parameter", "Module", "ModuleList", "ModuleDict", "ParameterList", "ParameterDict", "Sequential", "Flatten", "Unflatten", "Identity", "ReLU", "Sigmoid",
-           "Tanh", "MSELoss", "Linear", "functional"]
+           "Tanh", "Tanhshrink", "MSELoss", "Linear", "functional"]
 
 
 class Parameter(Tensor):
@@ -1335,3 +1335,20 @@ class L1Loss(Module):
 
     def forward(self, input, target):
         return functional.l1_loss(input, target, reduction=self.reduction)
+
+
+class Tanhshrink(Module):
+    """Apply the native F32 Tanhshrink operation."""
+
+    def forward(self, input):
+        return functional.tanhshrink(input)
+
+
+class Softsign(Module):
+    """Apply the native Softsign activation to an owned tensor."""
+
+    def forward(self, input):
+        return functional.softsign(input)
+
+
+__all__ += ["L1Loss", "Softsign"]

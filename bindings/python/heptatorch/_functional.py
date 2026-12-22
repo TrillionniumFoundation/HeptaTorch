@@ -351,3 +351,16 @@ def l1_loss(input, target, size_average=None, reduce=None, reduction="mean", wei
         if input_meta.dtype == target_meta.dtype == _mse_float32 and rank <= 4:
             return _l1_owned_f32(input, target, None, reduction_code)
         raise NotImplementedError("l1_loss requires native F32 tensors of rank at most four")
+
+
+def tanhshrink(input):
+    """Apply the existing native F32 Tanhshrink forward and backward."""
+    if not isinstance(input, Tensor):
+        raise AttributeError(
+            f"'{type(input).__name__}' object has no attribute 'tanh'")
+    return input._unary(65552)
+
+
+def softsign(input):
+    """Apply Softsign through the native F32 unary and backward graph."""
+    return input._unary(65551)
