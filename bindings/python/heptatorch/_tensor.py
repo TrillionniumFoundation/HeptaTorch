@@ -1080,8 +1080,39 @@ class Tensor:
         data = struct.pack("<" + str(len(shape)) + "q", *shape)
         with self._session._gate:
             handle = self._session._handle(self)
+            meta = self.metadata()
+            if meta.dtype is float32 and meta.requires_grad and not self._rankn and len(shape) <= 4:
+                # The rank-N expansion command currently admits untracked
+                # tensors. Native F32 as_strided already records the view
+                # graph, including the zero-stride reduction in its VJP.
+                if len(shape) < len(meta.shape):
+                    raise RuntimeError("expand requires at least as many sizes as input dimensions")
+                if not meta.shape:
+                    if any(size == -1 for size in shape):
+                        raise RuntimeError("expand cannot use -1 for a new leading dimension")
+                    expanded, strides = shape, (0,) * len(shape)
+                else:
+                    expanded, strides = list(shape), [0] * len(shape)
+                    padding = len(shape) - len(meta.shape)
+                    for axis in range(len(shape) - 1, -1, -1):
+                        source_axis = axis - padding
+                        size = meta.shape[source_axis] if source_axis >= 0 else 1
+                        stride = (meta.strides[source_axis] if source_axis >= 0
+                                  else expanded[axis + 1] * strides[axis + 1])
+                        target = expanded[axis]
+                        if target == -1:
+                            if source_axis < 0:
+                                raise RuntimeError("expand cannot use -1 for a new leading dimension")
+                            target = size
+                        if target != size:
+                            if size != 1:
+                                raise RuntimeError("expanded size must match each non-singleton input dimension")
+                            stride = 0
+                        expanded[axis], strides[axis] = target, stride
+                return self.as_strided(expanded, strides,
+                                       meta.storage_offset_bytes // meta.dtype.itemsize)
             return self._session._wrap(self._session.native.command(
-                225, 1, 1, handle, Payload(data) if shape else 0, len(shape)),
+                225, 1, 1, handle, Payload(data), len(shape)),
                 rankn=self._rankn or len(shape) > 4)
 
     def permute(self, *dims):
