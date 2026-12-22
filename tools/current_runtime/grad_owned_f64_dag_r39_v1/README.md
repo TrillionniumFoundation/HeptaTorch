@@ -32,3 +32,36 @@ The ownership controls use a fixed 13-module client and its bounded companion. T
 ## Public source contract
 
 `old-function.hepta` and `new-function.hepta` contain the entire before and after function. The applicator checks both hashes, the parent source, the builder and inspector, all unit limits, the exact whole-unit inverse, and stable input bytes and metadata before and after publication. Existing output directories are refused.
+
+## One-command public cold build
+
+The integrated entry reconstructs the pinned bootstrap, applies the call partition, SiLU/resize/GELU union, F64 partition, DAG partition and owned-gradient repair, then compiles all 34 units and links a fresh executable. Its 42 indexed public inputs include the complete build entry, expected products and every source transform. It validates their full bytes and nine physical file fields before and after the run.
+
+With the frozen packet already present in the checkout:
+
+```sh
+make grad-owned-f64-dag-runtime-r39 \
+  GRAD_OWNED_F64_DAG_OUTPUT=/absolute/path/to/new-build
+```
+
+With the original archive instead:
+
+```sh
+make grad-owned-f64-dag-runtime-r39 \
+  GRAD_OWNED_F64_DAG_OUTPUT=/absolute/path/to/new-build \
+  GRAD_OWNED_F64_DAG_ARCHIVE=/absolute/path/to/scientific-atoms.tar.xz
+```
+
+The archive is 37,604,812 bytes with SHA-256 `f8b544963efb61fe722b458a4f8adade273732c2792da4524e3dbd80cb51c642`. The packet alternative is validated by the pinned bootstrap materializer against the same complete archive. Set `GRAD_OWNED_F64_DAG_PACKET` to select a different directory containing that exact packet. The existing parent of the new output directory must be writable, and the output must be outside the checkout. An existing output directory is refused.
+
+The direct equivalent is:
+
+```sh
+python3 -I -S -B tools/current_runtime/grad_owned_f64_dag_r39_v1/build.py \
+  --output /absolute/path/to/new-build \
+  --archive /absolute/path/to/scientific-atoms.tar.xz
+```
+
+Use `--source-only` or `grad-owned-f64-dag-source-r39` with a separate fresh output to validate source construction without compilation. The native image is written to `OUTPUT/cold/heptatorch`. Every phase retains its exact argv, exit status, timeout state and closed stdout/stderr files. The final pass requires all 35 compiler/linker processes to finish successfully, verifies the complete bytes of all 34 objects and the image, and parses actual ELF relocations. The expected external-call total is **32,631**, with **137** remaining entries under the unchanged limit.
+
+The first integrated entry failed during source validation because its read callback did not accept the verifier's optional expected digest. The corrected callback accepts and checks that digest. The original failed run is retained in `evidence/public-entry/first-failure.json`; it did not reach compilation. The successful archive-path run is recorded in `evidence/public-entry/report.json` and produced the exact image and object hashes already recorded by the two independent cold builds. Rejected input and output cases are retained alongside the successful run.

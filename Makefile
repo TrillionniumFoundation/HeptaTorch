@@ -1560,3 +1560,6 @@ include tools/current_runtime/detached_leaf3924_v1/Makefile.inc
 
 # Integrated lifecycle scan/view candidate, with explicit frozen basis inputs.
 include tools/current_runtime/scan_view_integration_v1/Makefile.inc
+
+# Reconstruct and cold-build the explicitly selected owned-gradient F64/DAG candidate.
+include tools/current_runtime/grad_owned_f64_dag_r39_v1/Makefile.inc
