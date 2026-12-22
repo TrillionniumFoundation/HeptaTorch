@@ -4,7 +4,15 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
-### Merged35 source build and status 12/13 frontend
+### Current 41-unit source-to-native entry
+
+The [current end-to-end entry](tools/current_runtime/node12_end_to_end_r40_v1/README.md) reconstructs the complete 3,941-function HIA source from the pinned 3,935-function basis, including the arithmetic autograd node and physical-metadata query changes. One invocation verifies the source edits and inverses, builds the thirteen-module frontend, cold-compiles all 41 HIA units, links the native image and runs the original twelve arithmetic-node cases. The [recorded execution](tools/current_runtime/node12_end_to_end_r40_v1/evidence/entry-report.json) passes all eight supervised phases, all 97 frontend decoder controls and all twelve native cases, comparing 2,184 fields with 912 frames and 924 commands. Native lifetime checks and complete saved-wire replay also pass.
+
+The resulting native image is `8f2cedd0ccc0ba50d188deaa60d8e209d7651beff557aa0a408a750578bfb5a9`. The execution creates 41 objects and one linked image, reproduces all 45 qualified products byte for byte and retains the fourteen original compiler and linker limits. Its measured 32,768 external relocations exactly reach the existing limit; further source changes must fit that capacity. [Four preflight controls](tools/current_runtime/node12_end_to_end_r40_v1/evidence/preflight-report.json) reject a changed input index, changed basis manifest, changed compiler byte and an existing output directory before compilation. The [results and invocation records](tools/current_runtime/node12_end_to_end_r40_v1/RESULTS.md) retain both failed attempts and the corrected successful executions.
+
+This entry qualifies the stated CPU source, frontend and native checks. The [full acceptance ledger](compatibility/full-acceptance.json) continues to track the seventeen full PyTorch rewrite gates.
+
+### Earlier Merged35 source build and status 12/13 frontend
 
 The [Merged35 cold-build entry](tools/current_runtime/merged_peer_source_r39_v1/status12_13_cold_v1/README.md) builds the 3,889-function HIA source in 35 units and runs the original 2,130 numerical cases and 14 protocol controls with the current 13-module frontend. The recorded execution compares 358,756 fields and retains 2,134 native sessions, 145,518 frames and 2,114 complete saved-wire replays. It executes 35 module compilations and one link; the native image is `35d6005cf0163347e53801c0dbc48d45385846707aaae297c79f50c3c3ed558e`.
 
