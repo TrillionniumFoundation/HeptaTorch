@@ -1,0 +1,87 @@
+name: Original nested compiler artifact diagnostic
+
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - .github/workflows/hia-nested-compiler-artifact-diagnostic.yml
+      - continuation/f64_nested_ssa_alpha_v1/actual-compiler-diagnostic-v1/read_original_artifact.py
+      - continuation/f64_nested_ssa_alpha_v1/actual-compiler-diagnostic-v1/complete-input.json
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: original-nested-compiler-artifact-17565945364
+  cancel-in-progress: false
+
+jobs:
+  recover_original:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out this diagnostic source at the exact published commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/f64_nested_ssa_alpha_v1/actual-compiler-diagnostic-v1/
+            /.github/workflows/hia-nested-compiler-artifact-diagnostic.yml
+      - name: Verify complete fixed diagnostic sources and compile only the Python reader
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, stat, sys
+          from pathlib import Path
+          assert sys.version_info[:2] == (3, 12) and not sys.flags.optimize
+          root = Path(os.environ['GITHUB_WORKSPACE']).resolve(strict=True)
+          pins = [{"path":"continuation/f64_nested_ssa_alpha_v1/actual-compiler-diagnostic-v1/read_original_artifact.py","blob_sha":"89c09658491c4c67cd9e20fd1d44f9c18b1cb0e0","bytes":20136,"sha256":"80158728fbc95e3c675aa085292ab5353263f58e7649c98e54cfb1bcf3fe3676"},{"path":"continuation/f64_nested_ssa_alpha_v1/actual-compiler-diagnostic-v1/complete-input.json","blob_sha":"f762a6628235888e13189c0755bbbce48bfe0324","bytes":2550,"sha256":"39cbd1b378f41e297dd67f914ddb5507e3507acba0d8ee011feec73955d8207c"}]
+          sources = []
+          for pin in pins:
+              path = root / pin['path']
+              assert path.resolve(strict=True) == path and not path.is_symlink()
+              before = path.stat()
+              assert stat.S_ISREG(before.st_mode)
+              raw = path.read_bytes()
+              after = path.stat()
+              assert (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) == (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns)
+              actual = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(), blob_sha=hashlib.sha1(b'blob '+str(len(raw)).encode('ascii')+b'\0'+raw).hexdigest())
+              assert all(actual[key] == pin[key] for key in actual)
+              if pin['path'].endswith('.py'):
+                  compile(raw, str(path), 'exec', dont_inherit=True, optimize=0)
+              else:
+                  value = json.loads(raw)
+                  assert value['run_id'] == 51089711355 and value['job_id'] == 157756201782
+                  assert value['artifact']['id'] == 17565945364
+                  assert value['original_head'] == 'c4e96f8d22cc426bc1f7936309caedce08328a35'
+              sources.append(dict(path=pin['path'], identity=actual))
+          print(json.dumps(dict(status='FIXED_DIAGNOSTIC_SOURCES_COMPILED_ONLY', sources=sources, native_executed=False), sort_keys=True), flush=True)
+          PY
+      - name: Download one original ZIP and preserve its exact original failure reports
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B continuation/f64_nested_ssa_alpha_v1/actual-compiler-diagnostic-v1/read_original_artifact.py \
+            --input continuation/f64_nested_ssa_alpha_v1/actual-compiler-diagnostic-v1/complete-input.json \
+            --input-sha256 39cbd1b378f41e297dd67f914ddb5507e3507acba0d8ee011feec73955d8207c \
+            --archive "$RUNNER_TEMP/original-nested-artifact-17565945364.zip" \
+            --output "$RUNNER_TEMP/original-nested-compiler-diagnostic"
+      - name: Preserve every selected original file and complete diagnostic failure report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original-nested-compiler-artifact-17565945364-${{ github.run_id }}
+          path: ${{ runner.temp }}/original-nested-compiler-diagnostic/
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 0
+          include-hidden-files: true
