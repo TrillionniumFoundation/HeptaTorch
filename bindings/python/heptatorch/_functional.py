@@ -518,3 +518,61 @@ def selu(input, inplace=False):
     if inplace:
         raise NotImplementedError("native SELU inplace is not implemented")
     return tensor._unary(65555)
+
+
+def _activation_alpha_word(value, operation):
+    if not isinstance(value, _softplus_numbers.Complex):
+        raise TypeError(
+            f"{operation}(): argument 'alpha' must be Number, not {type(value).__name__}")
+    if isinstance(value, _softplus_numbers.Integral):
+        if not -(1 << 63) <= value < (1 << 64):
+            raise OverflowError("int too big to convert")
+    if isinstance(value, _softplus_numbers.Real):
+        converted = float(value)
+    else:
+        if value.imag != 0:
+            raise RuntimeError("value cannot be converted to type float without overflow")
+        converted = float(value.real)
+    return _softplus_struct.unpack("<Q", _softplus_struct.pack("<d", converted))[0]
+
+
+def _activation_parameterized_unary(tensor, operation, parameter):
+    session = tensor._session
+    with session._gate:
+        handle = session._handle(tensor)
+        try:
+            return session._wrap(session.native.command(3, operation, handle, parameter))
+        except _SoftplusNativeError as error:
+            translated = RuntimeError(str(error))
+            translated.status = error.status
+            raise translated from error
+
+
+def elu(input, alpha=1.0, inplace=False):
+    """Apply native F32 ELU with its saved alpha and backward graph."""
+    tensor = _input(input, "elu")
+    if inplace:
+        raise NotImplementedError("ELU inplace requires native mutation support")
+    return _activation_parameterized_unary(
+        tensor, 65545, _activation_alpha_word(alpha, "elu"))
+
+
+def celu(input, alpha=1.0, inplace=False):
+    """Apply native F32 CELU with its saved alpha and backward graph."""
+    tensor = _input(input, "celu")
+    if inplace:
+        raise NotImplementedError("CELU inplace requires native mutation support")
+    return _activation_parameterized_unary(
+        tensor, 65558, _activation_alpha_word(alpha, "celu"))
+
+
+def gelu(input, *, approximate="none"):
+    """Apply native F32 GELU in exact or tanh approximation mode."""
+    tensor = _input(input, "gelu")
+    if not isinstance(approximate, str):
+        raise TypeError(
+            f"gelu(): argument 'approximate' must be str, not {type(approximate).__name__}")
+    if approximate not in ("none", "tanh"):
+        raise RuntimeError("approximate must be either 'none' or 'tanh'")
+    return _activation_parameterized_unary(
+        tensor, 65559, 0 if approximate == "none" else 1)
