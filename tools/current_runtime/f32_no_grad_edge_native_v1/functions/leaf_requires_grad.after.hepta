@@ -1,0 +1,121 @@
+fn leaf_requires_grad(start_s:mutbuf,start_handle:u64,start_flag:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_handle:u64,start_flag:u64)
+  a1:u64 = call(start_s,start_handle) {"function":"rankn_previous_public_node"}
+  a2:u64 = const() {"value":0}
+  a3:bool = compare.ne(a1,a2)
+  branch a3 canonical(start_s,start_flag,a1) zero()
+block canonical(canonical_s:mutbuf,canonical_flag:u64,canonical_node:u64)
+  canonical_pointer:u64 = call(canonical_s,canonical_node) {"function":"dptr"}
+  canonical_offset:u64 = const() {"value":192}
+  canonical_at:u64 = int.add.wrap(canonical_pointer,canonical_offset)
+  canonical_handle:u64 = call(canonical_s,canonical_at) {"function":"getw"}
+  component_field:u64 = const() {"value":664}
+  component_at:u64 = int.add.wrap(canonical_pointer,component_field)
+  component_flags:u64 = call(canonical_s,component_at) {"function":"getw"}
+  component_tag:u64 = const() {"value":5}
+  component_selected:bool = compare.eq(component_flags,component_tag)
+  branch component_selected component_requires(canonical_s,canonical_handle,canonical_flag,canonical_node) creation_noop(canonical_s,canonical_handle,canonical_flag,canonical_node,canonical_pointer,component_flags)
+block creation_noop(ns:mutbuf,nh:u64,nf:u64,nn:u64,np:u64,nv:u64)
+  creation_bit:u64 = const() {"value":8}
+  creation:u64 = bit.and(nv,creation_bit)
+  empty:u64 = const() {"value":0}
+  no_grad_view:bool = compare.ne(creation,empty)
+  requires_offset:u64 = const() {"value":32}
+  requires_at:u64 = int.add.wrap(np,requires_offset)
+  requires:u64 = call(ns,requires_at) {"function":"getw"}
+  unchanged:bool = compare.eq(requires,nf)
+  preserve_creation:bool = bool.and(no_grad_view,unchanged)
+  branch preserve_creation creation_transition(ns,nh,nf,np,nv) select(ns,nh,nf,nn)
+block creation_transition(transition_s:mutbuf,transition_handle:u64,transition_flag:u64,transition_pointer:u64,transition_flags:u64)
+  transition_one:u64 = const() {"value":1}
+  transition_enable:bool = compare.eq(transition_flag,transition_one)
+  branch transition_enable creation_enable(transition_s,transition_handle,transition_pointer,transition_flags) done(transition_handle)
+block creation_enable(enable_s:mutbuf,enable_handle:u64,enable_pointer:u64,enable_flags:u64)
+  enable_bit:u64 = const() {"value":2}
+  enable_independent:u64 = bit.or(enable_flags,enable_bit)
+  enable_offset:u64 = const() {"value":664}
+  enable_address:u64 = int.add.wrap(enable_pointer,enable_offset)
+  enable_written:u64 = call(enable_s,enable_address,enable_independent) {"function":"putw"}
+  jump done(enable_handle)
+block component_requires(cgs:mutbuf,cgh:u64,cgf:u64,cgn:u64)
+  cg0:u64 = const() {"value":0}
+  cg_noop:bool = compare.eq(cgf,cg0)
+  branch cg_noop component_noop(cgs,cgh,cgn) badleaf(cgs)
+block component_noop(cns:mutbuf,cnh:u64,cnn:u64)
+  cnv:u64 = call(cns,cnn) {"function":"complex_component_valid_v1"}
+  cn1:u64 = const() {"value":1}
+  cnok:bool = compare.eq(cnv,cn1)
+  branch cnok done(cnh) badleaf(cns)
+block select(select_s:mutbuf,select_handle:u64,select_flag:u64,select_node:u64)
+  a4:u64 = call(select_s,select_node) {"function":"dptr"}
+  a5:u64 = const() {"value":576}
+  a6:u64 = int.add.wrap(a4,a5)
+  a7:u64 = call(select_s,a6) {"function":"getw"}
+  a8:u64 = call(select_s,a4) {"function":"getw"}
+  a9:u64 = const() {"value":4}
+  a10:bool = compare.gt(a8,a9)
+  a11:u64 = const() {"value":0}
+  a12:bool = compare.eq(a7,a11)
+  a13:u64 = const() {"value":4}
+  a14:bool = compare.eq(a7,a13)
+  a15:bool = bool.or(a12,a14)
+  a16:bool = bool.and(a10,a15)
+  branch a16 flag(select_s,select_handle,select_flag,select_node) previous(select_s,select_handle,select_flag)
+block flag(flag_s:mutbuf,flag_handle:u64,flag_flag:u64,flag_node:u64)
+  a17:u64 = const() {"value":1}
+  a18:bool = compare.le(flag_flag,a17)
+  branch a18 validate(flag_s,flag_handle,flag_flag,flag_node) badflag(flag_s)
+block validate(validate_s:mutbuf,validate_handle:u64,validate_flag:u64,validate_node:u64)
+  a19:u64 = call(validate_s,validate_node) {"function":"dptr"}
+  a20:u64 = const() {"value":40}
+  a21:u64 = int.add.wrap(a19,a20)
+  a22:u64 = call(validate_s,a21) {"function":"getw"}
+  a23:u64 = const() {"value":0}
+  a24:bool = compare.eq(a22,a23)
+  a25:u64 = call(validate_s,validate_node) {"function":"scanad3845_input"}
+  a26:u64 = const() {"value":1}
+  a27:bool = compare.eq(a25,a26)
+  a28:bool = bool.and(a24,a27)
+  branch a28 apply(validate_s,validate_handle,validate_flag,validate_node) badleaf(validate_s)
+block apply(apply_s:mutbuf,apply_handle:u64,apply_flag:u64,apply_node:u64)
+  a29:u64 = call(apply_s,apply_node) {"function":"dptr"}
+  a30:u64 = const() {"value":32}
+  a31:u64 = int.add.wrap(a29,a30)
+  a32:u64 = call(apply_s,a31,apply_flag) {"function":"putw"}
+  a33:u64 = const() {"value":408}
+  a34:u64 = int.add.wrap(a29,a33)
+  a35:u64 = call(apply_s,a34) {"function":"getw"}
+  a36:u64 = const() {"value":1}
+  a37:bool = compare.eq(a35,a36)
+  branch a37 view(apply_s,apply_handle,apply_flag,a29) sync(apply_s,apply_handle)
+block view(view_s:mutbuf,view_handle:u64,view_flag:u64,view_pointer:u64)
+  a38:u64 = const() {"value":1}
+  a39:u64 = const() {"value":1}
+  a40:u64 = int.shl.checked(view_flag,a39)
+  a41:u64 = bit.or(a38,a40)
+  a42:u64 = const() {"value":664}
+  a43:u64 = int.add.wrap(view_pointer,a42)
+  a44:u64 = call(view_s,a43,a41) {"function":"putw"}
+  jump sync(view_s,view_handle)
+block sync(sync_s:mutbuf,sync_handle:u64)
+  a45:u64 = call(sync_s) {"function":"to_view_sync_requires"}
+  a46:u64 = const() {"value":1}
+  a47:bool = compare.eq(a45,a46)
+  branch a47 done(sync_handle) zero()
+block done(done_handle:u64)
+  ret(done_handle)
+block previous(previous_s:mutbuf,previous_handle:u64,previous_flag:u64)
+  a48:u64 = call(previous_s,previous_handle,previous_flag) {"function":"scanad3845_previous_leaf_requires_grad"}
+  ret(a48)
+block badflag(badflag_s:mutbuf)
+  a49:u64 = const() {"value":7}
+  a50:u64 = call(badflag_s,a49) {"function":"terror"}
+  ret(a50)
+block badleaf(badleaf_s:mutbuf)
+  a51:u64 = const() {"value":5}
+  a52:u64 = call(badleaf_s,a51) {"function":"terror"}
+  ret(a52)
+block zero()
+  a53:u64 = const() {"value":0}
+  ret(a53)
+end

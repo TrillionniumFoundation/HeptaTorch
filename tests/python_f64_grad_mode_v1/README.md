@@ -124,6 +124,9 @@ observers, process records and full request/response streams. The final image is
 14,569,472 bytes with SHA-256
 `484585899910508bda6dd69cbb39ab46a46e6f555778c0971e0ab2d6988ca6ee`.
 
+The exact four-function native repair can be reconstructed through
+[the F32 no-grad native entry](../../tools/current_runtime/f32_no_grad_edge_native_v1/README.md).
+
 ## Actual execution
 
 The native image can be rebuilt with the public entry documented in
