@@ -4,7 +4,25 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
-### Current 41-unit source-to-native entry
+### Current 41-unit source-to-native sum entry
+
+The [sum end-to-end entry](tools/current_runtime/sum_end_to_end_r40_v1/README.md) reconstructs the complete 3,941-function HIA runtime from the [offline 3,935-function source basis](tools/current_runtime/source_basis3935_r40_v1/README.md), rebuilds the thirteen-module frontend, cold-compiles all 41 units, links a new image and executes the original twelve arithmetic-node cases and all 32 frozen sum cases.
+
+```sh
+make native3941-sum-reproduce \
+  HT3941_SUM_COMPILER=/absolute/toolchain/stack-module-compiler \
+  HT3941_SUM_LINKER=/absolute/toolchain/stack-linker-session
+```
+
+This command first restores all 42 pinned basis source files, then runs the complete sum entry. Both output directories must be absent; their defaults are `build/source3935-r40` and `build/sum3941-r40`. Set `HT3935_SOURCE_OUTPUT` and `HT3941_SUM_OUTPUT` to select fresh locations. The [build guide](docs/current-runtime.md) records the required compiler and linker identities.
+
+The [actual Make execution](tools/current_runtime/source_basis3935_r40_v1/RESULTS.md) passes every one of the entry's thirteen supervised phases, all 97 frontend decoder controls, all twelve arithmetic-node cases and all 32 sum cases. The arithmetic population compares 2,184 fields with 912 frames and 924 commands; the sum population compares 6,536 fields with 2,784 frames and 2,844 commands. Both populations pass native lifetime checks and complete saved-wire replay. All 41 compiler processes and the linker execute afresh, and all 45 expected products match exactly.
+
+The resulting image is `695cfdacfecc845aa6abf46b0284ac89bc9efd48d6ff066d5de6c0aca13811c3`. The target has 40,494 blocks and 182,149 instructions and retains all fourteen original compiler/linker limits. Its 32,768 external relocations reach the existing limit. The separately bound [original 2,130-case sum-runtime regression](tools/current_runtime/sum_original2130_qualification_r40_v1/README.md) and [sum/view union regression](tools/current_runtime/sum_view_original2130_qualification_r40_v1/README.md) retain their own exact products, observations and scope.
+
+The [full acceptance ledger](compatibility/full-acceptance.json) continues to track the seventeen full PyTorch rewrite gates. The command selects the explicit sum candidate and leaves the default runtime selection intact.
+
+### Earlier 41-unit arithmetic-node entry
 
 The [current end-to-end entry](tools/current_runtime/node12_end_to_end_r40_v1/README.md) reconstructs the complete 3,941-function HIA source from the pinned 3,935-function basis, including the arithmetic autograd node and physical-metadata query changes. One invocation verifies the source edits and inverses, builds the thirteen-module frontend, cold-compiles all 41 HIA units, links the native image and runs the original twelve arithmetic-node cases. The [recorded execution](tools/current_runtime/node12_end_to_end_r40_v1/evidence/entry-report.json) passes all eight supervised phases, all 97 frontend decoder controls and all twelve native cases, comparing 2,184 fields with 912 frames and 924 commands. Native lifetime checks and complete saved-wire replay also pass.
 

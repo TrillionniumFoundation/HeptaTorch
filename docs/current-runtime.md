@@ -1,6 +1,33 @@
 # Build and qualify HIA runtime candidates
 
-## Merged35 with the current status 12/13 frontend
+## Current 41-unit sum source build and native qualification
+
+The [sum source-to-native entry](../tools/current_runtime/sum_end_to_end_r40_v1/README.md) now has a complete offline [3,935-function basis packet](../tools/current_runtime/source_basis3935_r40_v1/README.md). The Make target restores every basis source file before rebuilding the 3,941-function candidate and qualifying the new image.
+
+```sh
+make native3941-sum-reproduce \
+  HT3941_SUM_COMPILER=/absolute/toolchain/stack-module-compiler \
+  HT3941_SUM_LINKER=/absolute/toolchain/stack-linker-session
+```
+
+Run from the repository root with Python 3 and the two pinned native tools. Their identities are:
+
+| Tool | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Native module compiler | 729088 | `b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f` |
+| Native session linker | 450560 | `63ccc847f9e0ae61f2642922d8023e3e75d71ae5a37d66d7a994ee009947fc68` |
+
+`HT3941_SUM_PYTHON` selects the Python executable. The source restoration and sum runner use isolated mode, disabled site imports and disabled bytecode writes. No network or Torch execution is required. The target restores the complete source carrier, verifies all 169 repository resources and both entry packets, then performs 41 new module compilations and one link.
+
+The basis output defaults to `build/source3935-r40`; the native qualification output defaults to `build/sum3941-r40`. Set `HT3935_SOURCE_OUTPUT` and `HT3941_SUM_OUTPUT` to choose different locations. Both directories must be absent, and custom output parents must already exist. An existing directory is preserved and refused. `make native3935-source` performs source restoration alone.
+
+The [recorded Make run](../tools/current_runtime/source_basis3935_r40_v1/RESULTS.md) passes source restoration and all thirteen sum-entry phases. Its [entry report](../tools/current_runtime/source_basis3935_r40_v1/evidence/make-entry-report.json) records 97 passing decoder controls, 12/12 original arithmetic-node cases and 32/32 frozen sum cases. Both native populations retain their complete observations, lifetime checks and saved-wire comparison. The new image has SHA-256 `695cfdacfecc845aa6abf46b0284ac89bc9efd48d6ff066d5de6c0aca13811c3`; all 45 expected cold products match the fixed contract.
+
+The restored basis contains 42 source files: the complete runtime, manifest and 40 units, totalling 26,319,217 bytes. The [source restoration report](../tools/current_runtime/source_basis3935_r40_v1/evidence/restore-report.json) records all file identities. An independent byte comparison checks every restored file against the published parent contract. The [refusal controls](../tools/current_runtime/source_basis3935_r40_v1/evidence/controls-report.json) preserve an existing output and reject a corrupted carrier and a symlinked carrier before restoring any source.
+
+The candidate remains subject to the original fourteen compiler/linker limits and has 32,768 external relocations with no remaining slots. The original [2,130 numerical cases and fourteen protocol controls](../tools/current_runtime/sum_original2130_qualification_r40_v1/README.md) have a separate explicit qualification; this Make target executes the twelve arithmetic-node and 32 sum cases described above. All seventeen full-rewrite gates retain their own acceptance requirements.
+
+## Earlier Merged35 with the status 12/13 frontend
 
 The [current Merged35 entry](../tools/current_runtime/merged_peer_source_r39_v1/status12_13_cold_v1/README.md) reconstructs the full 3,889-function source and its inverse, cold-compiles 35 HIA units, links a new native image and executes the original 2,130 numerical cases plus 14 protocol controls with the fixed status 12/13 frontend. Its [actual execution record](../tools/current_runtime/merged_peer_source_r39_v1/status12_13_cold_v1/qualification_v1/qualification.json) binds source, process completion and complete product identities.
 

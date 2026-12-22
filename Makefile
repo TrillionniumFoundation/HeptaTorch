@@ -61,6 +61,29 @@ CURRENT_RUNTIME_INPUTS := tools/current_runtime/build.py tools/stack_budget/insp
 
 all: current-runtime
 
+# Restore the complete fixed HIA basis and build the qualified sum candidate.
+HT3935_SOURCE_OUTPUT ?= $(CURDIR)/build/source3935-r40
+HT3941_SUM_OUTPUT ?= $(CURDIR)/build/sum3941-r40
+HT3941_SUM_PYTHON ?= python3
+HT3941_SUM_COMPILER ?= $(HEPTA_CURRENT_COMPILER)
+HT3941_SUM_LINKER ?= $(HEPTA_STACK_BUILD)/native/stack-linker-session
+
+.PHONY: native3935-source native3941-sum-reproduce
+
+native3935-source: | build
+	$(HT3941_SUM_PYTHON) -I -S -B tools/current_runtime/source_basis3935_r40_v1/restore.py \
+	  --inputs-sha256 aff601eed57efbb5f58dab3b44c78624fc0757b6d5dc82d78dece07f83ce2075 \
+	  --output "$(abspath $(HT3935_SOURCE_OUTPUT))"
+
+native3941-sum-reproduce: native3935-source
+	$(HT3941_SUM_PYTHON) -I -S -B tools/current_runtime/sum_end_to_end_r40_v1/run.py \
+	  --repository "$(CURDIR)" \
+	  --basis "$(abspath $(HT3935_SOURCE_OUTPUT))" \
+	  --compiler "$(abspath $(HT3941_SUM_COMPILER))" \
+	  --linker "$(abspath $(HT3941_SUM_LINKER))" \
+	  --inputs-sha256 69ba38f42ed4e8bb6e8834d21bb9c7ac3c042637a49918f0ad3ed75be60ca547 \
+	  --output "$(abspath $(HT3941_SUM_OUTPUT))"
+
 JOINT3892_DEVELOPER_OUTPUT ?= build/joint3892-developer
 .PHONY: joint3892-developer joint3892-developer-source test-joint3892-developer test-module-state-hooks
 
