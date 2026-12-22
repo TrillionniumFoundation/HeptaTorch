@@ -1,0 +1,9 @@
+# Actual R8 combined terminal evidence
+
+This records run 51002947743, job 157461508187, at exact commit 49c0dc2b6e9c203ab6a8109383d6f9185736e654. Both actually completed with failure. The decoded GitHub job log was fetched once and retained without omitted lines in three ordered physical parts. Its logical identity is not an additional Git blob. The complete analysis is 4,670,237 UTF-8 bytes in eight ordered parts. Both manifests have exact byte offsets and triple identities; whole GET and exact reassembly were checked.
+
+Replay the unchanged createR8ActualTerminalParser(H).run(input, readWhole), recursively sort object keys while retaining array order, JSON.stringify the entire result with two-space indentation, and append one LF. This reproduces the complete-terminal-analysis.json logical identity. The parser does not execute a SOURCE generator, Python, or HIA compiler.
+
+The original low-level baseline was observed in this run: two R8-bound cold images, 55 sessions each, 17 owned-entry processes, and 82 exact comparisons against 41 pinned reference cases. This result is not transferred from another run. Complete original public populations are not qualified: steps 47 and 52-56 failed, 48-51 were skipped. The original135 selected projection says FAIL without a complete comparison census. The view5 projection retains five complete native observations, but the worker fails Owner terminal validation and the diagnostic records zero comparisons. Sub12 also records zero comparisons.
+
+The full original report bodies remain in GitHub artifacts and have not been downloaded here. The selected-field-projections directory contains entire selected projections and is not a replacement for those reports. All three artifact IDs and SHA256 digests occur in this terminal and independently join the API run/head metadata. No result is inferred for R9, permute, all 4,005 functions, or full PyTorch.
