@@ -1,0 +1,35 @@
+--- before/client/heptatorch/_tensor.py
++++ after/client/heptatorch/_tensor.py
+@@ -298,6 +298,17 @@
+             raise ProtocolError("Tensor or its native session has been released")
+         return tensor._handle
+ 
++    def _release_owned_public_reference(self, handle, *, rankn=False):
++        """Balance one owned result without releasing its cached Python Tensor."""
++        try:
++            row = self.native.command(147, 1, 5, handle) if rankn else self.native.command(41, handle)
++        except NativeError as error:
++            if error.status != 7 or rankn:
++                raise
++            row = self.native.command(147, 1, 5, handle)
++        if row.value != 1 or row.payload:
++            raise ProtocolError("native owned Tensor reference release did not succeed")
++
+     def _wrap(self, row, *, rankn=False):
+         handle = row.value
+         if row.payload or not 0 < handle < 1 << 64 or not handle >> 32 \
+@@ -542,7 +553,13 @@
+             row = self._session.native.command(91, self._session._handle(self))
+             if row.value == 0 and not row.payload:
+                 return None
+-            return self._session._wrap(row, rankn=self._rankn)
++            cached = self._session._tensors.get(row.value)
++            result = self._session._wrap(row, rankn=self._rankn)
++            if cached is result:
++                # Each nonzero gradient result owns one native public reference.
++                self._session._release_owned_public_reference(
++                    row.value, rankn=result._rankn)
++            return result
+ 
+     @grad.setter
+     def grad(self, value):
