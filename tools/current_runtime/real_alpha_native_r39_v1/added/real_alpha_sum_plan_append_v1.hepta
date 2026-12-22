@@ -1,0 +1,60 @@
+fn real_alpha_sum_plan_append_v1(s:mutbuf,plan:u64,dims:u64,size:u64,input_stride:u64,output_stride:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,plan:u64,dims:u64,size:u64,input_stride:u64,output_stride:u64)
+  zero:u64 = const() {"value":0}
+  first:bool = compare.eq(dims,zero)
+  branch first append(s,plan,dims,size,input_stride,output_stride) previous(s,plan,dims,size,input_stride,output_stride)
+block previous(ps:mutbuf,pp:u64,pd:u64,pn:u64,pi:u64,po:u64)
+  one:u64 = const() {"value":1}
+  last:u64 = int.sub.wrap(pd,one)
+  record_bytes:u64 = const() {"value":24}
+  delta:u64 = int.mul.wrap(last,record_bytes)
+  address:u64 = int.add.wrap(pp,delta)
+  old_size:u64 = call(ps,address) {"function":"getw"}
+  eight:u64 = const() {"value":8}
+  input_at:u64 = int.add.wrap(address,eight)
+  old_input:u64 = call(ps,input_at) {"function":"getw"}
+  output_at:u64 = int.add.wrap(input_at,eight)
+  old_output:u64 = call(ps,output_at) {"function":"getw"}
+  expected_input:u64 = int.mul.wrap(old_size,old_input)
+  expected_output:u64 = int.mul.wrap(old_size,old_output)
+  adjacent_input:bool = compare.eq(expected_input,pi)
+  adjacent_output:bool = compare.eq(expected_output,po)
+  adjacent:bool = bool.and(adjacent_input,adjacent_output)
+  old_singleton:bool = compare.eq(old_size,one)
+  current_singleton:bool = compare.eq(pn,one)
+  singleton:bool = bool.or(old_singleton,current_singleton)
+  coalesce:bool = bool.or(adjacent,singleton)
+  branch coalesce combine(ps,pd,pn,pi,po,address,old_size,old_input,old_output,old_singleton) append(ps,pp,pd,pn,pi,po)
+block combine(cs:mutbuf,cd:u64,cn:u64,ci:u64,co:u64,ca:u64,cnold:u64,ciold:u64,coold:u64,cfirst:bool)
+  combined:u64 = int.mul.wrap(cnold,cn)
+  selected_input:u64 = select(cfirst,ci,ciold)
+  selected_output:u64 = select(cfirst,co,coold)
+  nwrite:u64 = call(cs,ca,combined) {"function":"putw"}
+  eight_c:u64 = const() {"value":8}
+  ia:u64 = int.add.wrap(ca,eight_c)
+  oa:u64 = int.add.wrap(ia,eight_c)
+  iwrite:u64 = call(cs,ia,selected_input) {"function":"putw"}
+  owrite:u64 = call(cs,oa,selected_output) {"function":"putw"}
+  ret(cd)
+block append(as:mutbuf,ap:u64,ad:u64,an:u64,ai:u64,ao:u64)
+  maximum:u64 = const() {"value":4}
+  available:bool = compare.lt(ad,maximum)
+  branch available write(as,ap,ad,an,ai,ao) bad(as)
+block write(ws:mutbuf,wp:u64,wd:u64,wn:u64,wi:u64,wo:u64)
+  record:u64 = const() {"value":24}
+  offset:u64 = int.mul.wrap(wd,record)
+  na:u64 = int.add.wrap(wp,offset)
+  eight_w:u64 = const() {"value":8}
+  ia_w:u64 = int.add.wrap(na,eight_w)
+  oa_w:u64 = int.add.wrap(ia_w,eight_w)
+  n_written:u64 = call(ws,na,wn) {"function":"putw"}
+  i_written:u64 = call(ws,ia_w,wi) {"function":"putw"}
+  o_written:u64 = call(ws,oa_w,wo) {"function":"putw"}
+  one_w:u64 = const() {"value":1}
+  next_dims:u64 = int.add.wrap(wd,one_w)
+  ret(next_dims)
+block bad(bs:mutbuf)
+  code:u64 = const() {"value":9}
+  result:u64 = call(bs,code) {"function":"terror"}
+  ret(result)
+end

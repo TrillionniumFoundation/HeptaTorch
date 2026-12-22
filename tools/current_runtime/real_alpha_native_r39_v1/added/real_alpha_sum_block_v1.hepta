@@ -1,0 +1,96 @@
+fn real_alpha_sum_block_v1(s:mutbuf,input:u64,output:u64,n0:u64,n1:u64,i0:u64,i1:u64,o0:u64,o1:u64,width:u64,factor:u64,negate:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,input:u64,output:u64,n0:u64,n1:u64,i0:u64,i1:u64,o0:u64,o1:u64,width:u64,factor:u64,negate:u64)
+  zero:u64 = const() {"value":0}
+  first_output:bool = compare.ne(o0,zero)
+  second_reduced:bool = compare.eq(o1,zero)
+  swap:bool = bool.and(first_output,second_reduced)
+  branch swap columns(s,input,output,n1,n0,i1,i0,o1,o0,width,factor,negate,zero) columns(s,input,output,n0,n1,i0,i1,o0,o1,width,factor,negate,zero)
+block columns(cs:mutbuf,ci:u64,co:u64,cn0:u64,cn1:u64,cis0:u64,cis1:u64,cos0:u64,cos1:u64,cw:u64,cf:u64,cn:u64,cj:u64)
+  more:bool = compare.lt(cj,cn1)
+  branch more select_kernel(cs,ci,co,cn0,cn1,cis0,cis1,cos0,cos1,cw,cf,cn,cj) yes()
+block select_kernel(ks:mutbuf,ki:u64,ko:u64,kn0:u64,kn1:u64,kis0:u64,kis1:u64,kos0:u64,kos1:u64,kw:u64,kf:u64,kn:u64,kj:u64)
+  zero_k:u64 = const() {"value":0}
+  no_reduction:bool = compare.ne(kos0,zero_k)
+  branch no_reduction plain_loop(ks,ki,ko,kn0,kn1,kis0,kis1,kos0,kos1,kw,kf,kn,kj,zero_k) inner_scope(ks,ki,ko,kn0,kn1,kis0,kis1,kos0,kos1,kw,kf,kn,kj)
+block inner_scope(is:mutbuf,ii:u64,io:u64,in0:u64,in1:u64,iis0:u64,iis1:u64,ios0:u64,ios1:u64,iw:u64,ifactor:u64,inegate:u64,ij:u64)
+  vector_bytes:u64 = const() {"value":32}
+  lanes:u64 = int.div.checked(vector_bytes,iw)
+  contiguous:bool = compare.eq(iis0,iw)
+  enough:bool = compare.ge(in0,lanes)
+  selected:bool = bool.and(contiguous,enough)
+  branch selected row(is,ii,io,in0,in1,iis0,iis1,ios0,ios1,iw,ifactor,inegate,ij,lanes) outer_scope(is,ii,io,in0,in1,iis0,iis1,ios0,ios1,iw,ifactor,inegate,ij,lanes)
+block outer_scope(vs:mutbuf,vi:u64,vo:u64,vn0:u64,vn1:u64,vis0:u64,vis1:u64,vos0:u64,vos1:u64,vw:u64,vf:u64,vn:u64,vj:u64,vlanes:u64)
+  outer_contiguous:bool = compare.eq(vis1,vw)
+  enough_outer:bool = compare.ge(vn1,vlanes)
+  vector_outer:bool = bool.and(outer_contiguous,enough_outer)
+  branch vector_outer outer_group(vs,vi,vo,vn0,vn1,vis0,vis1,vos0,vos1,vw,vf,vn,vj,vlanes) scalar_scope(vs,vi,vo,vn0,vn1,vis0,vis1,vos0,vos1,vw,vf,vn,vj)
+block outer_group(gs:mutbuf,gi:u64,go:u64,gn0:u64,gn1:u64,gis0:u64,gis1:u64,gos0:u64,gos1:u64,gw:u64,gf:u64,gn:u64,gj:u64,glanes:u64)
+  four_g:u64 = const() {"value":4}
+  group:u64 = int.mul.wrap(four_g,glanes)
+  groups:u64 = int.div.checked(gn1,group)
+  limit:u64 = int.mul.wrap(groups,group)
+  full_group:bool = compare.lt(gj,limit)
+  one_g:u64 = const() {"value":1}
+  branch full_group series(gs,gi,go,gn0,gn1,gis0,gis1,gos0,gos1,gw,gf,gn,gj) row(gs,gi,go,gn0,gn1,gis0,gis1,gos0,gos1,gw,gf,gn,gj,one_g)
+block scalar_scope(ss:mutbuf,si:u64,so:u64,sn0:u64,sn1:u64,sis0:u64,sis1:u64,sos0:u64,sos1:u64,sw:u64,sf:u64,sn:u64,sj:u64)
+  inner:bool = compare.lt(sis0,sis1)
+  one_s:u64 = const() {"value":1}
+  branch inner row(ss,si,so,sn0,sn1,sis0,sis1,sos0,sos1,sw,sf,sn,sj,one_s) scalar_group(ss,si,so,sn0,sn1,sis0,sis1,sos0,sos1,sw,sf,sn,sj)
+block scalar_group(xs:mutbuf,xi:u64,xo:u64,xn0:u64,xn1:u64,xis0:u64,xis1:u64,xos0:u64,xos1:u64,xw:u64,xf:u64,xn:u64,xj:u64)
+  four_x:u64 = const() {"value":4}
+  groups_x:u64 = int.div.checked(xn1,four_x)
+  limit_x:u64 = int.mul.wrap(groups_x,four_x)
+  full_x:bool = compare.lt(xj,limit_x)
+  one_x:u64 = const() {"value":1}
+  branch full_x series(xs,xi,xo,xn0,xn1,xis0,xis1,xos0,xos1,xw,xf,xn,xj) row(xs,xi,xo,xn0,xn1,xis0,xis1,xos0,xos1,xw,xf,xn,xj,one_x)
+block row(rs:mutbuf,ri:u64,ro:u64,rn0:u64,rn1:u64,ris0:u64,ris1:u64,ros0:u64,ros1:u64,rw:u64,rf:u64,rn:u64,rj:u64,rlanes:u64)
+  delta_r:u64 = int.mul.wrap(rj,ris1)
+  address_r:u64 = int.add.wrap(ri,delta_r)
+  value_r:u64 = call(rs,address_r,rn0,ris0,rw,rf,rn,rlanes) {"function":"real_alpha_sum_row_v1"}
+  jump store(rs,ri,ro,rn0,rn1,ris0,ris1,ros0,ros1,rw,rf,rn,rj,value_r)
+block series(qs:mutbuf,qi:u64,qo:u64,qn0:u64,qn1:u64,qis0:u64,qis1:u64,qos0:u64,qos1:u64,qw:u64,qf:u64,qn:u64,qj:u64)
+  delta_q:u64 = int.mul.wrap(qj,qis1)
+  address_q:u64 = int.add.wrap(qi,delta_q)
+  value_q:u64 = call(qs,address_q,qn0,qis0,qw,qf,qn) {"function":"real_alpha_sum_series_v1"}
+  jump store(qs,qi,qo,qn0,qn1,qis0,qis1,qos0,qos1,qw,qf,qn,qj,value_q)
+block store(ws:mutbuf,wi:u64,wo:u64,wn0:u64,wn1:u64,wis0:u64,wis1:u64,wos0:u64,wos1:u64,ww:u64,wf:u64,wn:u64,wj:u64,wvalue:u64)
+  out_delta:u64 = int.mul.wrap(wj,wos1)
+  out_address:u64 = int.add.wrap(wo,out_delta)
+  previous:u64 = call(ws,out_address,ww) {"function":"typed_load"}
+  sum:u64 = call(previous,wvalue,ww) {"function":"real_alpha_sum_add_v1"}
+  stored:u64 = call(ws,out_address,ww,sum) {"function":"typed_store"}
+  one_w:u64 = const() {"value":1}
+  valid_w:bool = compare.eq(stored,one_w)
+  next_j:u64 = int.add.wrap(wj,one_w)
+  branch valid_w columns(ws,wi,wo,wn0,wn1,wis0,wis1,wos0,wos1,ww,wf,wn,next_j) no()
+block plain_loop(ps:mutbuf,pi:u64,po:u64,pn0:u64,pn1:u64,pis0:u64,pis1:u64,pos0:u64,pos1:u64,pw:u64,pf:u64,pn:u64,pj:u64,pindex:u64)
+  more_p:bool = compare.lt(pindex,pn0)
+  branch more_p plain_element(ps,pi,po,pn0,pn1,pis0,pis1,pos0,pos1,pw,pf,pn,pj,pindex) plain_done(ps,pi,po,pn0,pn1,pis0,pis1,pos0,pos1,pw,pf,pn,pj)
+block plain_element(es:mutbuf,ei:u64,eo:u64,en0:u64,en1:u64,eis0:u64,eis1:u64,eos0:u64,eos1:u64,ew:u64,ef:u64,en:u64,ej:u64,eindex:u64)
+  id0:u64 = int.mul.wrap(eindex,eis0)
+  id1:u64 = int.mul.wrap(ej,eis1)
+  idelta:u64 = int.add.wrap(id0,id1)
+  iaddr:u64 = int.add.wrap(ei,idelta)
+  value_e:u64 = call(es,iaddr,ew,ef,en) {"function":"real_alpha_sum_value_v1"}
+  od0:u64 = int.mul.wrap(eindex,eos0)
+  od1:u64 = int.mul.wrap(ej,eos1)
+  odelta:u64 = int.add.wrap(od0,od1)
+  oaddr:u64 = int.add.wrap(eo,odelta)
+  previous_e:u64 = call(es,oaddr,ew) {"function":"typed_load"}
+  sum_e:u64 = call(previous_e,value_e,ew) {"function":"real_alpha_sum_add_v1"}
+  written:u64 = call(es,oaddr,ew,sum_e) {"function":"typed_store"}
+  one_e:u64 = const() {"value":1}
+  checked:bool = compare.eq(written,one_e)
+  next_e:u64 = int.add.wrap(eindex,one_e)
+  branch checked plain_loop(es,ei,eo,en0,en1,eis0,eis1,eos0,eos1,ew,ef,en,ej,next_e) no()
+block plain_done(ds:mutbuf,di:u64,do:u64,dn0:u64,dn1:u64,dis0:u64,dis1:u64,dos0:u64,dos1:u64,dw:u64,df:u64,dn:u64,dj:u64)
+  one_d:u64 = const() {"value":1}
+  next_d:u64 = int.add.wrap(dj,one_d)
+  jump columns(ds,di,do,dn0,dn1,dis0,dis1,dos0,dos1,dw,df,dn,next_d)
+block yes()
+  yes_value:u64 = const() {"value":1}
+  ret(yes_value)
+block no()
+  no_value:u64 = const() {"value":0}
+  ret(no_value)
+end

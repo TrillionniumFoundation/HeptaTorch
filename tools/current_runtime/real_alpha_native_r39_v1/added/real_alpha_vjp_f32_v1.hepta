@@ -1,0 +1,24 @@
+fn real_alpha_vjp_f32_v1(s:mutbuf,p:u64,kind:u64,word:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,p:u64,kind:u64,word:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  lower:bool = compare.ge(kind,one)
+  upper:bool = compare.le(kind,two)
+  additive:bool = bool.and(lower,upper)
+  branch additive parameter(s,p,word) unchanged(word)
+block parameter(ps:mutbuf,pp:u64,pw:u64)
+  offset:u64 = const() {"value":176}
+  address:u64 = int.add.wrap(pp,offset)
+  encoded:u64 = call(ps,address) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  unit:bool = compare.eq(encoded,zero)
+  branch unit unchanged(pw) scale(pw,encoded)
+block scale(sw:u64,se:u64)
+  one_word:u64 = const() {"value":1065353216}
+  factor:u64 = bit.xor(se,one_word)
+  negative_zero:u64 = const() {"value":2147483648}
+  result:u64 = call(sw,factor,negative_zero) {"function":"tsgd_ieee_fma32"}
+  ret(result)
+block unchanged(uw:u64)
+  ret(uw)
+end

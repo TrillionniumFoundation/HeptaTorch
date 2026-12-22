@@ -1,0 +1,70 @@
+fn real_alpha_reduce_c_into_v1(s:mutbuf,node:u64,parent:u64,input:u64,width:u64,factor:u64,negate:u64,output:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,parent:u64,input:u64,width:u64,factor:u64,negate:u64,output:u64)
+  parent_pointer:u64 = call(s,parent) {"function":"dptr"}
+  count_offset:u64 = const() {"value":8}
+  parent_count_at:u64 = int.add.wrap(parent_pointer,count_offset)
+  count:u64 = call(s,parent_count_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  jump clear(s,node,parent,input,width,factor,negate,output,count,zero)
+block clear(cs:mutbuf,cn:u64,cp:u64,ci:u64,cw:u64,cf:u64,cnegative:u64,co:u64,cc:u64,cindex:u64)
+  more:bool = compare.lt(cindex,cc)
+  branch more clear_word(cs,cn,cp,ci,cw,cf,cnegative,co,cc,cindex) prepare(cs,cn,cp,ci,cw,cf,cnegative,co)
+block clear_word(ws:mutbuf,wn:u64,wp:u64,wi:u64,ww:u64,wf:u64,wnegative:u64,wo:u64,wc:u64,windex:u64)
+  offset:u64 = int.mul.wrap(windex,ww)
+  address:u64 = int.add.wrap(wo,offset)
+  zero_w:u64 = const() {"value":0}
+  written:u64 = call(ws,address,ww,zero_w) {"function":"typed_store"}
+  one_w:u64 = const() {"value":1}
+  checked:bool = compare.eq(written,one_w)
+  next:u64 = int.add.wrap(windex,one_w)
+  branch checked clear(ws,wn,wp,wi,ww,wf,wnegative,wo,wc,next) no()
+block prepare(ps:mutbuf,pn:u64,pp:u64,pi:u64,pw:u64,pf:u64,pnegative:u64,po:u64)
+  pointer:u64 = call(ps,pn) {"function":"dptr"}
+  count_offset_p:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(pointer,count_offset_p)
+  total:u64 = call(ps,count_at) {"function":"getw"}
+  zero_p:u64 = const() {"value":0}
+  empty:bool = compare.eq(total,zero_p)
+  branch empty yes() allocate(ps,pn,pp,pi,pw,pf,pnegative,po,total)
+block allocate(as:mutbuf,an:u64,ap:u64,ai:u64,aw:u64,af:u64,anegative:u64,ao:u64,atotal:u64)
+  bytes:u64 = const() {"value":96}
+  plan:u64 = call(as,bytes) {"function":"alloc"}
+  zero_a:u64 = const() {"value":0}
+  allocated:bool = compare.ne(plan,zero_a)
+  branch allocated build(as,an,ap,ai,aw,af,anegative,ao,atotal,plan) no()
+block build(bs:mutbuf,bn:u64,bp:u64,bi:u64,bw:u64,bf:u64,bnegative:u64,bo:u64,btotal:u64,bplan:u64)
+  dims:u64 = call(bs,bn,bp,bplan) {"function":"real_alpha_sum_plan_v1"}
+  zero_b:u64 = const() {"value":0}
+  present:bool = compare.ne(dims,zero_b)
+  branch present first_size(bs,bplan,dims,bi,bo,bw,bf,bnegative,btotal) no()
+block first_size(fs:mutbuf,fp:u64,fd:u64,fi:u64,fo:u64,fw:u64,ff:u64,fnegative:u64,ftotal:u64)
+  size0:u64 = call(fs,fp) {"function":"getw"}
+  one_f:u64 = const() {"value":1}
+  second:bool = compare.gt(fd,one_f)
+  branch second second_size(fs,fp,fd,fi,fo,fw,ff,fnegative,ftotal,size0) loop_start(fs,fp,fd,fi,fo,fw,ff,fnegative,ftotal,size0,one_f)
+block second_size(ss:mutbuf,sp:u64,sd:u64,si:u64,so:u64,sw:u64,sf:u64,snegative:u64,stotal:u64,ssize0:u64)
+  record:u64 = const() {"value":24}
+  size1at:u64 = int.add.wrap(sp,record)
+  size1:u64 = call(ss,size1at) {"function":"getw"}
+  jump loop_start(ss,sp,sd,si,so,sw,sf,snegative,stotal,ssize0,size1)
+block loop_start(ls:mutbuf,lp:u64,ld:u64,li:u64,lo:u64,lw:u64,lf:u64,lnegative:u64,ltotal:u64,lsize0:u64,lsize1:u64)
+  tile_size:u64 = int.mul.wrap(lsize0,lsize1)
+  tile_count:u64 = int.div.checked(ltotal,tile_size)
+  zero_l:u64 = const() {"value":0}
+  jump tiles(ls,lp,ld,li,lo,lw,lf,lnegative,tile_count,zero_l)
+block tiles(ts:mutbuf,tp:u64,td:u64,ti:u64,to:u64,tw:u64,tf:u64,tnegative:u64,tcount:u64,tindex:u64)
+  more_t:bool = compare.lt(tindex,tcount)
+  branch more_t tile(ts,tp,td,ti,to,tw,tf,tnegative,tcount,tindex) yes()
+block tile(xs:mutbuf,xp:u64,xd:u64,xi:u64,xo:u64,xw:u64,xf:u64,xnegative:u64,xcount:u64,xindex:u64)
+  result:u64 = call(xs,xp,xd,xindex,xi,xo,xw,xf,xnegative) {"function":"real_alpha_sum_tile_v1"}
+  one_x:u64 = const() {"value":1}
+  valid:bool = compare.eq(result,one_x)
+  next_x:u64 = int.add.wrap(xindex,one_x)
+  branch valid tiles(xs,xp,xd,xi,xo,xw,xf,xnegative,xcount,next_x) no()
+block yes()
+  success:u64 = const() {"value":1}
+  ret(success)
+block no()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

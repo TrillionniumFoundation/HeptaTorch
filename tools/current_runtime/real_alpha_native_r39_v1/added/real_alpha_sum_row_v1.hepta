@@ -1,0 +1,41 @@
+fn real_alpha_sum_row_v1(s:mutbuf,base:u64,count:u64,stride:u64,width:u64,factor:u64,negate:u64,lanes:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,base:u64,count:u64,stride:u64,width:u64,factor:u64,negate:u64,lanes:u64)
+  vectors:u64 = int.div.checked(count,lanes)
+  first_tail:u64 = int.mul.wrap(vectors,lanes)
+  zero:u64 = const() {"value":0}
+  jump tail(s,base,count,stride,width,factor,negate,lanes,first_tail,zero)
+block tail(ts:mutbuf,tb:u64,tc:u64,tt:u64,tw:u64,tf:u64,tn:u64,tl:u64,ti:u64,ta:u64)
+  more:bool = compare.lt(ti,tc)
+  branch more element(ts,tb,tc,tt,tw,tf,tn,tl,ti,ta) lanes_start(ts,tb,tc,tt,tw,tf,tn,tl,ta)
+block element(es:mutbuf,eb:u64,ec:u64,et:u64,ew:u64,ef:u64,en:u64,el:u64,ei:u64,ea:u64)
+  delta:u64 = int.mul.wrap(ei,et)
+  address:u64 = int.add.wrap(eb,delta)
+  value:u64 = call(es,address,ew,ef,en) {"function":"real_alpha_sum_value_v1"}
+  sum:u64 = call(ea,value,ew) {"function":"real_alpha_sum_add_v1"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ei,one)
+  jump tail(es,eb,ec,et,ew,ef,en,el,next,sum)
+block lanes_start(ls:mutbuf,lb:u64,lc:u64,lt:u64,lw:u64,lf:u64,ln:u64,ll:u64,la:u64)
+  zero_l:u64 = const() {"value":0}
+  jump lane_loop(ls,lb,lc,lt,lw,lf,ln,ll,zero_l,la)
+block lane_loop(ss:mutbuf,sb:u64,sc:u64,st:u64,sw:u64,sf:u64,sn:u64,sl:u64,si:u64,sa:u64)
+  more_l:bool = compare.lt(si,sl)
+  branch more_l lane(ss,sb,sc,st,sw,sf,sn,sl,si,sa) done(sa)
+block lane(ps:mutbuf,pb:u64,pc:u64,pt:u64,pw:u64,pf:u64,pn:u64,pl:u64,pi:u64,pa:u64)
+  c0:u64 = const() {"value":0}
+  c1:u64 = const() {"value":1}
+  c2:u64 = const() {"value":2}
+  c3:u64 = const() {"value":3}
+  p0:u64 = call(ps,pb,pc,pt,pw,pf,pn,pl,pi,c0) {"function":"real_alpha_sum_part_v1"}
+  p1:u64 = call(ps,pb,pc,pt,pw,pf,pn,pl,pi,c1) {"function":"real_alpha_sum_part_v1"}
+  p2:u64 = call(ps,pb,pc,pt,pw,pf,pn,pl,pi,c2) {"function":"real_alpha_sum_part_v1"}
+  p3:u64 = call(ps,pb,pc,pt,pw,pf,pn,pl,pi,c3) {"function":"real_alpha_sum_part_v1"}
+  q1:u64 = call(p0,p1,pw) {"function":"real_alpha_sum_add_v1"}
+  q2:u64 = call(q1,p2,pw) {"function":"real_alpha_sum_add_v1"}
+  q3:u64 = call(q2,p3,pw) {"function":"real_alpha_sum_add_v1"}
+  total:u64 = call(pa,q3,pw) {"function":"real_alpha_sum_add_v1"}
+  next_lane:u64 = int.add.wrap(pi,c1)
+  jump lane_loop(ps,pb,pc,pt,pw,pf,pn,pl,next_lane,total)
+block done(result:u64)
+  ret(result)
+end

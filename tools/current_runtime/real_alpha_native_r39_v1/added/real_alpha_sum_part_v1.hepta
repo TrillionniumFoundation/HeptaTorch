@@ -1,0 +1,31 @@
+fn real_alpha_sum_part_v1(s:mutbuf,base:u64,count:u64,stride:u64,width:u64,factor:u64,negate:u64,lanes:u64,lane:u64,column:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,base:u64,count:u64,stride:u64,width:u64,factor:u64,negate:u64,lanes:u64,lane:u64,column:u64)
+  four:u64 = const() {"value":4}
+  block_size:u64 = int.mul.wrap(lanes,four)
+  groups:u64 = int.div.checked(count,block_size)
+  column_offset:u64 = int.mul.wrap(column,lanes)
+  first:u64 = int.add.wrap(column_offset,lane)
+  delta:u64 = int.mul.wrap(first,stride)
+  first_base:u64 = int.add.wrap(base,delta)
+  step:u64 = int.mul.wrap(stride,block_size)
+  partial:u64 = call(s,first_base,groups,step,width,factor,negate) {"function":"real_alpha_sum_series_v1"}
+  zero:u64 = const() {"value":0}
+  first_column:bool = compare.eq(column,zero)
+  next_block:u64 = int.mul.wrap(groups,block_size)
+  first_tail:u64 = int.add.wrap(next_block,lane)
+  vectors:u64 = int.div.checked(count,lanes)
+  limit:u64 = int.mul.wrap(vectors,lanes)
+  branch first_column tail(s,base,stride,width,factor,negate,lanes,first_tail,limit,partial) done(partial)
+block tail(ts:mutbuf,tb:u64,tt:u64,tw:u64,tf:u64,tn:u64,tl:u64,ti:u64,tlimit:u64,ta:u64)
+  more:bool = compare.lt(ti,tlimit)
+  branch more element(ts,tb,tt,tw,tf,tn,tl,ti,tlimit,ta) done(ta)
+block element(es:mutbuf,eb:u64,et:u64,ew:u64,ef:u64,en:u64,el:u64,ei:u64,elimit:u64,ea:u64)
+  delta_e:u64 = int.mul.wrap(ei,et)
+  address_e:u64 = int.add.wrap(eb,delta_e)
+  value_e:u64 = call(es,address_e,ew,ef,en) {"function":"real_alpha_sum_value_v1"}
+  sum_e:u64 = call(ea,value_e,ew) {"function":"real_alpha_sum_add_v1"}
+  next_e:u64 = int.add.wrap(ei,el)
+  jump tail(es,eb,et,ew,ef,en,el,next_e,elimit,sum_e)
+block done(result:u64)
+  ret(result)
+end

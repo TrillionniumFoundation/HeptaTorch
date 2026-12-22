@@ -1,0 +1,76 @@
+fn real_alpha_sum_series_v1(s:mutbuf,base:u64,count:u64,stride:u64,width:u64,factor:u64,negate:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,base:u64,count:u64,stride:u64,width:u64,factor:u64,negate:u64)
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(count,zero)
+  branch empty done(zero) power(s,base,count,stride,width,factor,negate)
+block power(ps:mutbuf,pbase:u64,pcount:u64,pstride:u64,pwidth:u64,pfactor:u64,pnegate:u64)
+  one:u64 = const() {"value":1}
+  remaining:u64 = int.sub.wrap(pcount,one)
+  zero_p:u64 = const() {"value":0}
+  jump log2(ps,pbase,pcount,pstride,pwidth,pfactor,pnegate,remaining,zero_p)
+block log2(ls:mutbuf,lbase:u64,lcount:u64,lstride:u64,lwidth:u64,lfactor:u64,lnegate:u64,left:u64,bits:u64)
+  zero_l:u64 = const() {"value":0}
+  more:bool = compare.ne(left,zero_l)
+  branch more log_step(ls,lbase,lcount,lstride,lwidth,lfactor,lnegate,left,bits) initialize(ls,lbase,lcount,lstride,lwidth,lfactor,lnegate,bits)
+block log_step(xs:mutbuf,xb:u64,xc:u64,xt:u64,xw:u64,xf:u64,xn:u64,xleft:u64,xbits:u64)
+  one_x:u64 = const() {"value":1}
+  next_left:u64 = int.shr.checked(xleft,one_x)
+  next_bits:u64 = int.add.wrap(xbits,one_x)
+  jump log2(xs,xb,xc,xt,xw,xf,xn,next_left,next_bits)
+block initialize(is:mutbuf,ib:u64,ic:u64,it:u64,iw:u64,ifactor:u64,inegate:u64,ibits:u64)
+  four_i:u64 = const() {"value":4}
+  quarter:u64 = int.div.checked(ibits,four_i)
+  large:bool = compare.gt(quarter,four_i)
+  power_i:u64 = select(large,quarter,four_i)
+  zero_i:u64 = const() {"value":0}
+  jump loop(is,ib,ic,it,iw,ifactor,inegate,power_i,zero_i,zero_i,zero_i,zero_i,zero_i)
+block loop(ss:mutbuf,sb:u64,sc:u64,st:u64,sw:u64,sf:u64,sn:u64,sp:u64,index:u64,a:u64,b:u64,c:u64,d:u64)
+  more_s:bool = compare.lt(index,sc)
+  branch more_s element(ss,sb,sc,st,sw,sf,sn,sp,index,a,b,c,d) finish(sw,a,b,c,d)
+block element(es:mutbuf,eb:u64,ec:u64,et:u64,ew:u64,ef:u64,en:u64,ep:u64,ei:u64,ea:u64,ebsum:u64,ecsum:u64,edsum:u64)
+  delta:u64 = int.mul.wrap(ei,et)
+  address:u64 = int.add.wrap(eb,delta)
+  value_e:u64 = call(es,address,ew,ef,en) {"function":"real_alpha_sum_value_v1"}
+  sum_e:u64 = call(ea,value_e,ew) {"function":"real_alpha_sum_add_v1"}
+  one_e:u64 = const() {"value":1}
+  next_i:u64 = int.add.wrap(ei,one_e)
+  chunk:u64 = int.shl.checked(one_e,ep)
+  mask:u64 = int.sub.wrap(chunk,one_e)
+  remainder:u64 = bit.and(next_i,mask)
+  zero_e:u64 = const() {"value":0}
+  carry:bool = compare.eq(remainder,zero_e)
+  branch carry carry1(es,eb,ec,et,ew,ef,en,ep,next_i,sum_e,ebsum,ecsum,edsum) loop(es,eb,ec,et,ew,ef,en,ep,next_i,sum_e,ebsum,ecsum,edsum)
+block carry1(c1s:mutbuf,c1b:u64,c1c:u64,c1t:u64,c1w:u64,c1f:u64,c1n:u64,c1p:u64,c1i:u64,c1a:u64,c1old:u64,c1higher:u64,c1top:u64)
+  added1:u64 = call(c1old,c1a,c1w) {"function":"real_alpha_sum_add_v1"}
+  one1:u64 = const() {"value":1}
+  chunk1:u64 = int.shl.checked(one1,c1p)
+  mask1:u64 = int.sub.wrap(chunk1,one1)
+  shifted_mask1:u64 = int.shl.checked(mask1,c1p)
+  remain1:u64 = bit.and(c1i,shifted_mask1)
+  zero1:u64 = const() {"value":0}
+  carry_next1:bool = compare.eq(remain1,zero1)
+  branch carry_next1 carry2(c1s,c1b,c1c,c1t,c1w,c1f,c1n,c1p,c1i,added1,c1higher,c1top) loop(c1s,c1b,c1c,c1t,c1w,c1f,c1n,c1p,c1i,zero1,added1,c1higher,c1top)
+block carry2(c2s:mutbuf,c2b:u64,c2c:u64,c2t:u64,c2w:u64,c2f:u64,c2n:u64,c2p:u64,c2i:u64,c2a:u64,c2old:u64,c2top:u64)
+  added2:u64 = call(c2old,c2a,c2w) {"function":"real_alpha_sum_add_v1"}
+  one2:u64 = const() {"value":1}
+  chunk2:u64 = int.shl.checked(one2,c2p)
+  mask2:u64 = int.sub.wrap(chunk2,one2)
+  two2:u64 = const() {"value":2}
+  shift2:u64 = int.mul.wrap(c2p,two2)
+  shifted_mask2:u64 = int.shl.checked(mask2,shift2)
+  remain2:u64 = bit.and(c2i,shifted_mask2)
+  zero2:u64 = const() {"value":0}
+  carry_next2:bool = compare.eq(remain2,zero2)
+  branch carry_next2 carry3(c2s,c2b,c2c,c2t,c2w,c2f,c2n,c2p,c2i,added2,c2top) loop(c2s,c2b,c2c,c2t,c2w,c2f,c2n,c2p,c2i,zero2,zero2,added2,c2top)
+block carry3(c3s:mutbuf,c3b:u64,c3c:u64,c3t:u64,c3w:u64,c3f:u64,c3n:u64,c3p:u64,c3i:u64,c3a:u64,c3old:u64)
+  added3:u64 = call(c3old,c3a,c3w) {"function":"real_alpha_sum_add_v1"}
+  zero3:u64 = const() {"value":0}
+  jump loop(c3s,c3b,c3c,c3t,c3w,c3f,c3n,c3p,c3i,zero3,zero3,zero3,added3)
+block finish(fw:u64,fa:u64,fb:u64,fc:u64,fd:u64)
+  f1:u64 = call(fa,fb,fw) {"function":"real_alpha_sum_add_v1"}
+  f2:u64 = call(f1,fc,fw) {"function":"real_alpha_sum_add_v1"}
+  f3:u64 = call(f2,fd,fw) {"function":"real_alpha_sum_add_v1"}
+  ret(f3)
+block done(dz:u64)
+  ret(dz)
+end

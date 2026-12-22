@@ -1,0 +1,81 @@
+fn real_alpha_binary_v1(s:mutbuf,operation:u64,left:u64,right:u64,alpha:u64,dtype:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,operation:u64,left:u64,right:u64,alpha:u64,dtype:u64)
+  result:u64 = call(s,operation,left,right) {"function":"binary"}
+  zero:u64 = const() {"value":0}
+  absent:bool = compare.eq(result,zero)
+  branch absent failure() fields(s,operation,left,right,alpha,dtype,result)
+block fields(fs:mutbuf,fo:u64,fl:u64,fr:u64,fa:u64,fd:u64,fy:u64)
+  pointer:u64 = call(fs,fy) {"function":"dptr"}
+  count_offset:u64 = const() {"value":8}
+  count_address:u64 = int.add.wrap(pointer,count_offset)
+  count:u64 = call(fs,count_address) {"function":"getw"}
+  zero_f:u64 = const() {"value":0}
+  is_f32:bool = compare.eq(fd,zero_f)
+  sign32:u64 = const() {"value":2147483648}
+  sign64:u64 = const() {"value":9223372036854775808}
+  sign:u64 = select(is_f32,sign32,sign64)
+  negative_alpha:u64 = bit.xor(fa,sign)
+  two:u64 = const() {"value":2}
+  subtract:bool = compare.eq(fo,two)
+  signed_alpha:u64 = select(subtract,negative_alpha,fa)
+  width32:u64 = const() {"value":4}
+  width64:u64 = const() {"value":8}
+  width:u64 = select(is_f32,width32,width64)
+  jump loop(fs,fl,fr,fa,fy,pointer,count,zero_f,signed_alpha,width)
+block loop(ls:mutbuf,ll:u64,lr:u64,la:u64,ly:u64,lp:u64,lc:u64,li:u64,lsa:u64,lw:u64)
+  more:bool = compare.lt(li,lc)
+  branch more element(ls,ll,lr,la,ly,lp,lc,li,lsa,lw) complete(ls,la,ly,lp,lw)
+block element(es:mutbuf,el:u64,er:u64,ea:u64,ey:u64,ep:u64,ec:u64,ei:u64,esa:u64,ew:u64)
+  left_index:u64 = call(es,ey,el,ei) {"function":"bindex"}
+  right_index:u64 = call(es,ey,er,ei) {"function":"bindex"}
+  left_word:u64 = call(es,el,left_index) {"function":"tget"}
+  right_word:u64 = call(es,er,right_index) {"function":"tget"}
+  four:u64 = const() {"value":4}
+  narrow:bool = compare.eq(ew,four)
+  branch narrow f32(es,el,er,ea,ey,ep,ec,ei,esa,ew,left_word,right_word) f64(es,el,er,ea,ey,ep,ec,ei,esa,ew,left_word,right_word)
+block f32(ns:mutbuf,nl:u64,nr:u64,na:u64,ny:u64,np:u64,nc:u64,ni:u64,nsa:u64,nw:u64,nleft:u64,nright:u64)
+  narrow_value:u64 = call(nright,nsa,nleft) {"function":"tsgd_ieee_fma32"}
+  jump store(ns,nl,nr,na,ny,np,nc,ni,nsa,nw,narrow_value)
+block f64(ws:mutbuf,wl:u64,wr:u64,wa:u64,wy:u64,wp:u64,wc:u64,wi:u64,wsa:u64,ww:u64,wleft:u64,wright:u64)
+  wide_value:u64 = call(wright,wsa,wleft) {"function":"real_alpha_ieee_fma64_v1"}
+  jump store(ws,wl,wr,wa,wy,wp,wc,wi,wsa,ww,wide_value)
+block store(ss:mutbuf,sl:u64,sr:u64,sa:u64,sy:u64,sp:u64,sc:u64,si:u64,ssa:u64,sw:u64,sv:u64)
+  destination:u64 = call(ss,sy,si) {"function":"taddr"}
+  stored:u64 = call(ss,destination,sw,sv) {"function":"typed_store"}
+  one_s:u64 = const() {"value":1}
+  success:bool = compare.eq(stored,one_s)
+  next:u64 = int.add.wrap(si,one_s)
+  branch success loop(ss,sl,sr,sa,sy,sp,sc,next,ssa,sw) failure()
+block complete(cs:mutbuf,ca:u64,cy:u64,cp:u64,cw:u64)
+  requires_offset:u64 = const() {"value":32}
+  requires_address:u64 = int.add.wrap(cp,requires_offset)
+  requires:u64 = call(cs,requires_address) {"function":"getw"}
+  zero_c:u64 = const() {"value":0}
+  untracked:bool = compare.eq(requires,zero_c)
+  branch untracked done(cy) parameter(cs,ca,cy,cp,cw)
+block parameter(ps:mutbuf,pa:u64,py:u64,pp:u64,pw:u64)
+  parameter_offset:u64 = const() {"value":176}
+  parameter_address:u64 = int.add.wrap(pp,parameter_offset)
+  previous:u64 = call(ps,parameter_address) {"function":"getw"}
+  zero_p:u64 = const() {"value":0}
+  unused:bool = compare.eq(previous,zero_p)
+  branch unused encode(ps,pa,py,pw,parameter_address) invalid(ps)
+block encode(xs:mutbuf,xa:u64,xy:u64,xw:u64,xaddress:u64)
+  four_x:u64 = const() {"value":4}
+  is_f32_x:bool = compare.eq(xw,four_x)
+  unit32:u64 = const() {"value":1065353216}
+  unit64:u64 = const() {"value":4607182418800017408}
+  unit_word:u64 = select(is_f32_x,unit32,unit64)
+  encoded:u64 = bit.xor(xa,unit_word)
+  retained:u64 = call(xs,xaddress,encoded) {"function":"putw"}
+  ret(xy)
+block invalid(is:mutbuf)
+  error:u64 = const() {"value":9}
+  failed:u64 = call(is,error) {"function":"terror"}
+  ret(failed)
+block done(dy:u64)
+  ret(dy)
+block failure()
+  zero_failure:u64 = const() {"value":0}
+  ret(zero_failure)
+end

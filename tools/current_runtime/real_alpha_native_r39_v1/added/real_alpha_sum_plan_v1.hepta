@@ -1,0 +1,73 @@
+fn real_alpha_sum_plan_v1(s:mutbuf,node:u64,parent:u64,plan:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,parent:u64,plan:u64)
+  pointer:u64 = call(s,node) {"function":"dptr"}
+  parent_pointer:u64 = call(s,parent) {"function":"dptr"}
+  rank:u64 = call(s,pointer) {"function":"getw"}
+  parent_rank:u64 = call(s,parent_pointer) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  bounded:bool = compare.le(rank,four)
+  ordered:bool = compare.le(parent_rank,rank)
+  valid:bool = bool.and(bounded,ordered)
+  branch valid prepare(s,pointer,parent_pointer,rank,parent_rank,plan) bad(s)
+block prepare(ps:mutbuf,pnode:u64,pparent:u64,prank:u64,pparentrank:u64,pplan:u64)
+  gap:u64 = int.sub.wrap(prank,pparentrank)
+  shape_offset:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(pnode,shape_offset)
+  parent_shape:u64 = int.add.wrap(pparent,shape_offset)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  jump axes(ps,shape,parent_shape,prank,gap,pplan,zero,prank,one,one,zero)
+block axes(ss:mutbuf,ssource:u64,starget:u64,srank:u64,sgap:u64,splan:u64,sphase:u64,sremaining:u64,sinput:u64,soutput:u64,sdims:u64)
+  zero_s:u64 = const() {"value":0}
+  more:bool = compare.gt(sremaining,zero_s)
+  branch more axis(ss,ssource,starget,srank,sgap,splan,sphase,sremaining,sinput,soutput,sdims) phase_done(ss,ssource,starget,srank,sgap,splan,sphase,sdims)
+block axis(as:mutbuf,asource:u64,atarget:u64,arank:u64,agap:u64,aplan:u64,aphase:u64,aremaining:u64,ainput:u64,aoutput:u64,adims:u64)
+  one_a:u64 = const() {"value":1}
+  index:u64 = int.sub.wrap(aremaining,one_a)
+  eight:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(index,eight)
+  address:u64 = int.add.wrap(asource,delta)
+  extent:u64 = call(as,address) {"function":"getw"}
+  leading:bool = compare.lt(index,agap)
+  branch leading select_axis(as,asource,atarget,arank,agap,aplan,aphase,index,ainput,aoutput,adims,extent,one_a,leading) parent_axis(as,asource,atarget,arank,agap,aplan,aphase,index,ainput,aoutput,adims,extent)
+block parent_axis(ts:mutbuf,tsource:u64,ttarget:u64,trank:u64,tgap:u64,tplan:u64,tphase:u64,tindex:u64,tinput:u64,toutput:u64,tdims:u64,textent:u64)
+  parent_index:u64 = int.sub.wrap(tindex,tgap)
+  eight_t:u64 = const() {"value":8}
+  parent_delta:u64 = int.mul.wrap(parent_index,eight_t)
+  parent_address:u64 = int.add.wrap(ttarget,parent_delta)
+  parent_extent:u64 = call(ts,parent_address) {"function":"getw"}
+  one_t:u64 = const() {"value":1}
+  singleton:bool = compare.eq(parent_extent,one_t)
+  different:bool = compare.ne(parent_extent,textent)
+  reduced:bool = bool.and(singleton,different)
+  jump select_axis(ts,tsource,ttarget,trank,tgap,tplan,tphase,tindex,tinput,toutput,tdims,textent,parent_extent,reduced)
+block select_axis(xs:mutbuf,xsource:u64,xtarget:u64,xrank:u64,xgap:u64,xplan:u64,xphase:u64,xindex:u64,xinput:u64,xoutput:u64,xdims:u64,xextent:u64,xparentextent:u64,xreduced:bool)
+  zero_x:u64 = const() {"value":0}
+  is_reduced_phase:bool = compare.eq(xphase,zero_x)
+  one_x:u64 = const() {"value":1}
+  selected_phase:u64 = select(xreduced,zero_x,one_x)
+  same_phase:bool = compare.eq(xphase,selected_phase)
+  stride_out:u64 = select(xreduced,zero_x,xoutput)
+  next_input:u64 = int.mul.wrap(xinput,xextent)
+  next_output:u64 = int.mul.wrap(xoutput,xparentextent)
+  branch same_phase append_axis(xs,xsource,xtarget,xrank,xgap,xplan,xphase,xindex,next_input,next_output,xdims,xextent,xinput,stride_out) axes(xs,xsource,xtarget,xrank,xgap,xplan,xphase,xindex,next_input,next_output,xdims)
+block append_axis(cs:mutbuf,csource:u64,ctarget:u64,crank:u64,cgap:u64,cplan:u64,cphase:u64,cindex:u64,cnextinput:u64,cnextoutput:u64,cdims:u64,cextent:u64,cinput:u64,coutput:u64)
+  appended:u64 = call(cs,cplan,cdims,cextent,cinput,coutput) {"function":"real_alpha_sum_plan_append_v1"}
+  zero_c:u64 = const() {"value":0}
+  failed:bool = compare.eq(appended,zero_c)
+  branch failed no() axes(cs,csource,ctarget,crank,cgap,cplan,cphase,cindex,cnextinput,cnextoutput,appended)
+block phase_done(ds:mutbuf,dsource:u64,dtarget:u64,drank:u64,dgap:u64,dplan:u64,dphase:u64,ddims:u64)
+  zero_d:u64 = const() {"value":0}
+  first_phase:bool = compare.eq(dphase,zero_d)
+  one_d:u64 = const() {"value":1}
+  branch first_phase axes(ds,dsource,dtarget,drank,dgap,dplan,one_d,drank,one_d,one_d,ddims) done(ddims)
+block done(result:u64)
+  ret(result)
+block no()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+block bad(bs:mutbuf)
+  code:u64 = const() {"value":9}
+  failure_b:u64 = call(bs,code) {"function":"terror"}
+  ret(failure_b)
+end

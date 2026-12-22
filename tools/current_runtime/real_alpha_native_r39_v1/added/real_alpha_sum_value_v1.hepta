@@ -1,0 +1,28 @@
+fn real_alpha_sum_value_v1(s:mutbuf,address:u64,width:u64,factor:u64,negate:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,address:u64,width:u64,factor:u64,negate:u64)
+  value:u64 = call(s,address,width) {"function":"typed_load"}
+  four:u64 = const() {"value":4}
+  narrow:bool = compare.eq(width,four)
+  sign32:u64 = const() {"value":2147483648}
+  sign64:u64 = const() {"value":9223372036854775808}
+  sign:u64 = select(narrow,sign32,sign64)
+  negative:u64 = bit.xor(value,sign)
+  zero:u64 = const() {"value":0}
+  flip:bool = compare.ne(negate,zero)
+  word:u64 = select(flip,negative,value)
+  unit32:u64 = const() {"value":1065353216}
+  unit64:u64 = const() {"value":4607182418800017408}
+  unit:u64 = select(narrow,unit32,unit64)
+  identity:bool = compare.eq(factor,unit)
+  branch identity done(word) multiply(word,factor,sign,narrow)
+block multiply(mword:u64,mfactor:u64,msign:u64,mnarrow:bool)
+  branch mnarrow f32(mword,mfactor,msign) f64(mword,mfactor,msign)
+block f32(nword:u64,nfactor:u64,nzero:u64)
+  nr:u64 = call(nword,nfactor,nzero) {"function":"tsgd_ieee_fma32"}
+  ret(nr)
+block f64(wword:u64,wfactor:u64,wzero:u64)
+  wr:u64 = call(wword,wfactor,wzero) {"function":"real_alpha_ieee_fma64_v1"}
+  ret(wr)
+block done(result:u64)
+  ret(result)
+end

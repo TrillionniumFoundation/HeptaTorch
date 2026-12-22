@@ -1,0 +1,106 @@
+fn real_alpha_back_f32_reduced_v1(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  pointer:u64 = call(s,node) {"function":"dptr"}
+  kind_offset:u64 = const() {"value":40}
+  kind_at:u64 = int.add.wrap(pointer,kind_offset)
+  operation:u64 = call(s,kind_at) {"function":"backward_getw"}
+  base_offset:u64 = const() {"value":160}
+  base_at:u64 = int.add.wrap(pointer,base_offset)
+  input:u64 = call(s,base_at) {"function":"backward_getw"}
+  parameter_offset:u64 = const() {"value":176}
+  parameter_at:u64 = int.add.wrap(pointer,parameter_offset)
+  encoded:u64 = call(s,parameter_at) {"function":"getw"}
+  unit:u64 = const() {"value":1065353216}
+  factor:u64 = bit.xor(encoded,unit)
+  zero:u64 = const() {"value":0}
+  jump edges(s,node,pointer,operation,input,factor,zero)
+block edges(es:mutbuf,en:u64,ep:u64,eo:u64,ei:u64,ef:u64,edge:u64)
+  two:u64 = const() {"value":2}
+  more:bool = compare.lt(edge,two)
+  branch more parent(es,en,ep,eo,ei,ef,edge) yes()
+block parent(ps:mutbuf,pn:u64,pp:u64,po:u64,pi:u64,pf:u64,pedge:u64)
+  first_parent:u64 = const() {"value":48}
+  eight:u64 = const() {"value":8}
+  edge_delta:u64 = int.mul.wrap(pedge,eight)
+  parent_offset:u64 = int.add.wrap(first_parent,edge_delta)
+  parent_address:u64 = int.add.wrap(pp,parent_offset)
+  target:u64 = call(ps,parent_address) {"function":"backward_getw"}
+  target_pointer:u64 = call(ps,target) {"function":"dptr"}
+  requires_offset:u64 = const() {"value":32}
+  requires_at:u64 = int.add.wrap(target_pointer,requires_offset)
+  requires:u64 = call(ps,requires_at) {"function":"backward_getw"}
+  zero_p:u64 = const() {"value":0}
+  enabled:bool = compare.ne(requires,zero_p)
+  branch enabled scope(ps,pn,pp,po,pi,pf,pedge,target,target_pointer) next_edge(ps,pn,pp,po,pi,pf,pedge)
+block scope(ss:mutbuf,sn:u64,sp:u64,so:u64,si:u64,sf:u64,sedge:u64,st:u64,stp:u64)
+  count_offset:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(stp,count_offset)
+  count:u64 = call(ss,count_at) {"function":"getw"}
+  zero_s:u64 = const() {"value":0}
+  empty:bool = compare.eq(count,zero_s)
+  branch empty next_edge(ss,sn,sp,so,si,sf,sedge) classify(ss,sn,sp,so,si,sf,sedge,st,count)
+block classify(cs:mutbuf,cn:u64,cp:u64,co:u64,ci:u64,cf:u64,cedge:u64,ct:u64,ccount:u64)
+  zero_c:u64 = const() {"value":0}
+  one_c:u64 = const() {"value":1}
+  two_c:u64 = const() {"value":2}
+  left:bool = compare.eq(cedge,zero_c)
+  unit_c:u64 = const() {"value":1065353216}
+  factor_c:u64 = select(left,unit_c,cf)
+  sub:bool = compare.eq(co,two_c)
+  right:bool = compare.eq(cedge,one_c)
+  negate_bool:bool = bool.and(sub,right)
+  negate_c:u64 = select(negate_bool,one_c,zero_c)
+  same:u64 = call(cs,cn,ct) {"function":"incoming_same_shape"}
+  direct:bool = compare.eq(same,one_c)
+  branch direct direct_loop(cs,cn,cp,co,ci,cf,cedge,ct,ccount,factor_c,negate_c,zero_c) allocate(cs,cn,cp,co,ci,cf,cedge,ct,ccount,factor_c,negate_c)
+block direct_loop(ds:mutbuf,dn:u64,dp:u64,dop:u64,di:u64,df:u64,dedge:u64,dt:u64,dc:u64,dfactor:u64,dnegative:u64,dindex:u64)
+  more_d:bool = compare.lt(dindex,dc)
+  branch more_d direct_element(ds,dn,dp,dop,di,df,dedge,dt,dc,dfactor,dnegative,dindex) next_edge(ds,dn,dp,dop,di,df,dedge)
+block direct_element(xs:mutbuf,xn:u64,xp:u64,xop:u64,xi:u64,xf:u64,xedge:u64,xt:u64,xc:u64,xfactor:u64,xnegative:u64,xindex:u64)
+  four_x:u64 = const() {"value":4}
+  delta_x:u64 = int.mul.wrap(xindex,four_x)
+  address_x:u64 = int.add.wrap(xi,delta_x)
+  value_x:u64 = call(xs,address_x,four_x,xfactor,xnegative) {"function":"real_alpha_sum_value_v1"}
+  added_x:u64 = call(xs,xedge,xt,xindex,value_x) {"function":"incoming_gadd"}
+  one_x:u64 = const() {"value":1}
+  good_x:bool = compare.eq(added_x,one_x)
+  next_x:u64 = int.add.wrap(xindex,one_x)
+  branch good_x direct_loop(xs,xn,xp,xop,xi,xf,xedge,xt,xc,xfactor,xnegative,next_x) no()
+block allocate(as:mutbuf,an:u64,ap:u64,aop:u64,ai:u64,af:u64,aedge:u64,at:u64,ac:u64,afactor:u64,anegative:u64)
+  four_a:u64 = const() {"value":4}
+  bytes:u64 = int.mul.wrap(ac,four_a)
+  buffer:u64 = call(as,bytes) {"function":"alloc"}
+  zero_a:u64 = const() {"value":0}
+  allocated:bool = compare.ne(buffer,zero_a)
+  branch allocated reduce(as,an,ap,aop,ai,af,aedge,at,ac,afactor,anegative,buffer) no()
+block reduce(rs:mutbuf,rn:u64,rp:u64,rop:u64,ri:u64,rf:u64,redge:u64,rt:u64,rc:u64,rfactor:u64,rnegative:u64,rbuffer:u64)
+  four_r:u64 = const() {"value":4}
+  result:u64 = call(rs,rn,rt,ri,four_r,rfactor,rnegative,rbuffer) {"function":"real_alpha_reduce_c_into_v1"}
+  one_r:u64 = const() {"value":1}
+  zero_r:u64 = const() {"value":0}
+  ready:bool = compare.eq(result,one_r)
+  branch ready emit_loop(rs,rn,rp,rop,ri,rf,redge,rt,rc,rbuffer,zero_r) no()
+block emit_loop(ls:mutbuf,ln:u64,lp:u64,lop:u64,li:u64,lf:u64,ledge:u64,lt:u64,lc:u64,lb:u64,lindex:u64)
+  more_l:bool = compare.lt(lindex,lc)
+  branch more_l emit(ls,ln,lp,lop,li,lf,ledge,lt,lc,lb,lindex) next_edge(ls,ln,lp,lop,li,lf,ledge)
+block emit(vs:mutbuf,vn:u64,vp:u64,vop:u64,vi:u64,vf:u64,vedge:u64,vt:u64,vc:u64,vb:u64,vindex:u64)
+  four_v:u64 = const() {"value":4}
+  delta_v:u64 = int.mul.wrap(vindex,four_v)
+  address_v:u64 = int.add.wrap(vb,delta_v)
+  value_v:u64 = call(vs,address_v) {"function":"get4"}
+  added_v:u64 = call(vs,vedge,vt,vindex,value_v) {"function":"incoming_gadd"}
+  one_v:u64 = const() {"value":1}
+  good_v:bool = compare.eq(added_v,one_v)
+  next_v:u64 = int.add.wrap(vindex,one_v)
+  branch good_v emit_loop(vs,vn,vp,vop,vi,vf,vedge,vt,vc,vb,next_v) no()
+block next_edge(ns:mutbuf,nn:u64,np:u64,nop:u64,ni:u64,nf:u64,nedge:u64)
+  one_n:u64 = const() {"value":1}
+  next_n:u64 = int.add.wrap(nedge,one_n)
+  jump edges(ns,nn,np,nop,ni,nf,next_n)
+block yes()
+  success:u64 = const() {"value":1}
+  ret(success)
+block no()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

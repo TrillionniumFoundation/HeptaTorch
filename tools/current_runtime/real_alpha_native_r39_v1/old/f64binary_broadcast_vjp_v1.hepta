@@ -1,0 +1,225 @@
+fn f64binary_broadcast_vjp_v1(s:mutbuf,node:u64,seed:u64,side:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,seed:u64,side:u64)
+  one:u64 = const() {"value":1}
+  bounded:bool = compare.le(side,one)
+  branch bounded fields(s,node,seed,side) bad(s)
+block fields(fs:mutbuf,fnode:u64,fg:u64,sidef:u64)
+  p:u64 = call(fs,fnode) {"function":"dptr"}
+  oo:u64 = const() {"value":40}
+  oa:u64 = int.add.wrap(p,oo)
+  operation:u64 = call(fs,oa) {"function":"getw"}
+  lo:u64 = const() {"value":48}
+  la:u64 = int.add.wrap(p,lo)
+  left:u64 = call(fs,la) {"function":"getw"}
+  ro:u64 = const() {"value":56}
+  ra:u64 = int.add.wrap(p,ro)
+  right:u64 = call(fs,ra) {"function":"getw"}
+  noff:u64 = const() {"value":8}
+  na:u64 = int.add.wrap(p,noff)
+  total:u64 = call(fs,na) {"function":"getw"}
+  z:u64 = const() {"value":0}
+  is_left:bool = compare.eq(sidef,z)
+  parent:u64 = select(is_left,left,right)
+  pp:u64 = call(fs,parent) {"function":"dptr"}
+  rank:u64 = call(fs,pp) {"function":"getw"}
+  poff:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(pp,poff)
+  pna:u64 = int.add.wrap(pp,noff)
+  parent_count:u64 = call(fs,pna) {"function":"getw"}
+  matching_shape:u64 = call(fs,fnode,parent) {"function":"gradient_shape_matches"}
+  matching_one:u64 = const() {"value":1}
+  direct:bool = compare.eq(matching_shape,matching_one)
+  own:u64 = const() {"value":1}
+  dtype:u64 = const() {"value":4}
+  result:u64 = call(fs,rank,shape,z,own,dtype) {"function":"typed_descriptor"}
+  allocated:bool = compare.ne(result,z)
+  branch allocated vjp_layout_dispatch(fs,fnode,fg,parent,result,left,right,operation,total,sidef,direct,parent_count,z) no()
+block vjp_layout_dispatch(wld_s:mutbuf,wld_node:u64,wld_seed:u64,wld_parent:u64,wld_result:u64,wld_left:u64,wld_right:u64,wld_operation:u64,wld_total:u64,wld_side:u64,wld_direct:bool,wld_parent_count:u64,wld_zero:u64)
+  wld_mul_tag:u64 = const() {"value":3}
+  wld_elementwise:bool = compare.le(wld_operation,wld_mul_tag)
+  wld_candidate:bool = bool.and(wld_direct,wld_elementwise)
+  branch wld_candidate vjp_layout_shape(wld_s,wld_node,wld_seed,wld_parent,wld_result,wld_left,wld_right,wld_operation,wld_total,wld_side,wld_direct,wld_parent_count,wld_zero) initialize(wld_s,wld_node,wld_seed,wld_parent,wld_result,wld_left,wld_right,wld_operation,wld_total,wld_side,wld_direct,wld_parent_count,wld_zero)
+block vjp_layout_shape(wls_s:mutbuf,wls_node:u64,wls_seed:u64,wls_parent:u64,wls_result:u64,wls_left:u64,wls_right:u64,wls_operation:u64,wls_total:u64,wls_side:u64,wls_direct:bool,wls_parent_count:u64,wls_zero:u64)
+  wls_matches:u64 = call(wls_s,wls_node,wls_parent) {"function":"gradient_shape_matches"}
+  wls_one:u64 = const() {"value":1}
+  wls_same:bool = compare.eq(wls_matches,wls_one)
+  branch wls_same vjp_layout_apply(wls_s,wls_node,wls_seed,wls_parent,wls_result,wls_left,wls_right,wls_operation,wls_total,wls_side,wls_direct,wls_parent_count,wls_zero) initialize(wls_s,wls_node,wls_seed,wls_parent,wls_result,wls_left,wls_right,wls_operation,wls_total,wls_side,wls_direct,wls_parent_count,wls_zero)
+block vjp_layout_apply(wla_s:mutbuf,wla_node:u64,wla_seed:u64,wla_parent:u64,wla_result:u64,wla_left:u64,wla_right:u64,wla_operation:u64,wla_total:u64,wla_side:u64,wla_direct:bool,wla_parent_count:u64,wla_zero:u64)
+  wla_is_left:bool = compare.eq(wla_side,wla_zero)
+  wla_other:u64 = select(wla_is_left,wla_right,wla_left)
+  wla_mul_tag:u64 = const() {"value":3}
+  wla_is_mul:bool = compare.eq(wla_operation,wla_mul_tag)
+  wla_rhs:u64 = select(wla_is_mul,wla_other,wla_seed)
+  wla_layout:u64 = call(wla_s,wla_result,wla_seed,wla_rhs) {"function":"integer_pointwise_layout"}
+  wla_one:u64 = const() {"value":1}
+  wla_ready:bool = compare.eq(wla_layout,wla_one)
+  branch wla_ready initialize(wla_s,wla_node,wla_seed,wla_parent,wla_result,wla_left,wla_right,wla_operation,wla_total,wla_side,wla_direct,wla_parent_count,wla_zero) no()
+block initialize(zs:mutbuf,zn:u64,zg:u64,zt:u64,zy:u64,zl:u64,zr:u64,zo:u64,zc:u64,zside:u64,zdirect:bool,zcount:u64,zi:u64)
+  zmore:bool = compare.lt(zi,zcount)
+  branch zmore zero_element(zs,zn,zg,zt,zy,zl,zr,zo,zc,zside,zdirect,zcount,zi) ready(zs,zn,zg,zt,zy,zl,zr,zo,zc,zside,zdirect,zcount)
+block zero_element(es:mutbuf,en:u64,eg:u64,et:u64,ey:u64,el:u64,er:u64,eo:u64,ec:u64,eside:u64,edirect:bool,ecount:u64,ei:u64)
+  ea:u64 = call(es,ey,ei) {"function":"taddr"}
+  ez:u64 = const() {"value":0}
+  ew:u64 = const() {"value":8}
+  written:u64 = call(es,ea,ew,ez) {"function":"typed_store"}
+  eone:u64 = const() {"value":1}
+  eok:bool = compare.eq(written,eone)
+  enext:u64 = int.add.wrap(ei,eone)
+  branch eok initialize(es,en,eg,et,ey,el,er,eo,ec,eside,edirect,ecount,enext) no()
+block ready(b0_rs:mutbuf,b0_rn:u64,b0_rg:u64,b0_rt:u64,b0_ry:u64,b0_rl:u64,b0_rr:u64,b0_roperation:u64,b0_rc:u64,b0_rside:u64,b0_rdirect:bool,b0_rparent_count:u64)
+  b0_rz:u64 = const() {"value":0}
+  b0_rone:u64 = const() {"value":1}
+  b0_rtwo:u64 = const() {"value":3}
+  b0_rlimit:u64 = const() {"value":256}
+  b0_scalar_parent:bool = compare.eq(b0_rparent_count,b0_rone)
+  b0_bounded_count:bool = compare.le(b0_rc,b0_rlimit)
+  b0_nonempty:bool = compare.gt(b0_rc,b0_rz)
+  b0_additive:bool = compare.le(b0_roperation,b0_rtwo)
+  b0_reduced:bool = bool.not(b0_rdirect)
+  b0_scoped_count:bool = bool.and(b0_bounded_count,b0_nonempty)
+  b0_scalar_scope:bool = bool.and(b0_scalar_parent,b0_scoped_count)
+  b0_reduced_additive:bool = bool.and(b0_reduced,b0_additive)
+  b0_candidate:bool = bool.and(b0_scalar_scope,b0_reduced_additive)
+  branch b0_candidate scalar_kind(b0_rs,b0_rn,b0_rg,b0_rt,b0_ry,b0_rl,b0_rr,b0_roperation,b0_rc,b0_rz,b0_rside,b0_rdirect) loop(b0_rs,b0_rn,b0_rg,b0_rt,b0_ry,b0_rl,b0_rr,b0_roperation,b0_rc,b0_rz,b0_rside,b0_rdirect)
+block scalar_rank(b1_ks:mutbuf,b1_kn:u64,b1_kg:u64,b1_kt:u64,b1_ky:u64,b1_kl:u64,b1_kr:u64,b1_ko:u64,b1_kc:u64,b1_kz:u64,b1_kside:u64,b1_kdirect:bool)
+  b1_seed_pointer:u64 = call(b1_ks,b1_kg) {"function":"dptr"}
+  b1_seed_rank:u64 = call(b1_ks,b1_seed_pointer) {"function":"getw"}
+  b1_four:u64 = const() {"value":4}
+  b1_supported_rank:bool = compare.le(b1_seed_rank,b1_four)
+  branch b1_supported_rank scalar_dense(b1_ks,b1_kn,b1_kg,b1_kt,b1_ky,b1_kl,b1_kr,b1_ko,b1_kc,b1_kz,b1_kside,b1_kdirect) loop(b1_ks,b1_kn,b1_kg,b1_kt,b1_ky,b1_kl,b1_kr,b1_ko,b1_kc,b1_kz,b1_kside,b1_kdirect)
+block scalar_dense(b2_ds:mutbuf,b2_dn:u64,b2_dg:u64,b2_dt:u64,b2_dy:u64,b2_dl:u64,b2_dr:u64,b2_do:u64,b2_dc:u64,b2_dz:u64,b2_dside:u64,b2_ddirect:bool)
+  b2_dense:u64 = call(b2_ds,b2_dg) {"function":"is_dense"}
+  b2_one:u64 = const() {"value":1}
+  b2_dense_seed:bool = compare.eq(b2_dense,b2_one)
+  branch b2_dense_seed scalar_sum(b2_ds,b2_dg,b2_dy,b2_do,b2_dc,b2_dside) loop(b2_ds,b2_dn,b2_dg,b2_dt,b2_dy,b2_dl,b2_dr,b2_do,b2_dc,b2_dz,b2_dside,b2_ddirect)
+block scalar_sum(b3_ss:mutbuf,b3_sg:u64,b3_sy:u64,b3_so:u64,b3_sc:u64,b3_sside:u64)
+  b3_zero:u64 = const() {"value":0}
+  b3_one:u64 = const() {"value":1}
+  b3_two:u64 = const() {"value":2}
+  b3_subtraction:bool = compare.eq(b3_so,b3_two)
+  b3_right_side:bool = compare.eq(b3_sside,b3_one)
+  b3_negate:bool = bool.and(b3_subtraction,b3_right_side)
+  b3_base:u64 = call(b3_ss,b3_sg,b3_zero) {"function":"taddr"}
+  b3_multiply:bool = compare.ne(b3_zero,b3_zero)
+  b3_summed:u64 = call(b3_ss,b3_base,b3_sc,b3_negate,b3_zero,b3_multiply) {"function":"f64bcast_scalar_sum_v1"}
+  b3_destination:u64 = call(b3_ss,b3_sy,b3_zero) {"function":"taddr"}
+  b3_width:u64 = const() {"value":8}
+  b3_written:u64 = call(b3_ss,b3_destination,b3_width,b3_summed) {"function":"typed_store"}
+  b3_stored:bool = compare.eq(b3_written,b3_one)
+  branch b3_stored done(b3_sy) no()
+block scalar_kind(b4_ks:mutbuf,b4_kn:u64,b4_kg:u64,b4_kt:u64,b4_ky:u64,b4_kl:u64,b4_kr:u64,b4_ko:u64,b4_kc:u64,b4_kz:u64,b4_kside:u64,b4_kdirect:bool)
+  b4_three:u64 = const() {"value":3}
+  b4_multiplication:bool = compare.eq(b4_ko,b4_three)
+  branch b4_multiplication scalar_mul_seed(b4_ks,b4_kn,b4_kg,b4_kt,b4_ky,b4_kl,b4_kr,b4_ko,b4_kc,b4_kz,b4_kside,b4_kdirect) scalar_rank(b4_ks,b4_kn,b4_kg,b4_kt,b4_ky,b4_kl,b4_kr,b4_ko,b4_kc,b4_kz,b4_kside,b4_kdirect)
+block scalar_mul_seed(b5_cs:mutbuf,b5_cn:u64,b5_cg:u64,b5_ct:u64,b5_cy:u64,b5_cl:u64,b5_cr:u64,b5_co:u64,b5_cc:u64,b5_cz:u64,b5_cside:u64,b5_cdirect:bool)
+  b5_constant:u64 = call(b5_cs,b5_cg) {"function":"f64bcast_constant_seed_v1"}
+  b5_one:u64 = const() {"value":1}
+  b5_repeated_seed:bool = compare.eq(b5_constant,b5_one)
+  branch b5_repeated_seed scalar_mul_other(b5_cs,b5_cn,b5_cg,b5_ct,b5_cy,b5_cl,b5_cr,b5_co,b5_cc,b5_cz,b5_cside,b5_cdirect) loop(b5_cs,b5_cn,b5_cg,b5_ct,b5_cy,b5_cl,b5_cr,b5_co,b5_cc,b5_cz,b5_cside,b5_cdirect)
+block scalar_mul_other(b6_os:mutbuf,b6_on:u64,b6_og:u64,b6_ot:u64,b6_oy:u64,b6_ol:u64,b6_oright:u64,b6_operation:u64,b6_oc:u64,b6_oz:u64,b6_oside:u64,b6_odirect:bool)
+  b6_left_side:bool = compare.eq(b6_oside,b6_oz)
+  b6_other:u64 = select(b6_left_side,b6_oright,b6_ol)
+  b6_pointer:u64 = call(b6_os,b6_other) {"function":"dptr"}
+  b6_rank:u64 = call(b6_os,b6_pointer) {"function":"getw"}
+  b6_count_offset:u64 = const() {"value":8}
+  b6_count_address:u64 = int.add.wrap(b6_pointer,b6_count_offset)
+  b6_count:u64 = call(b6_os,b6_count_address) {"function":"getw"}
+  b6_same_count:bool = compare.eq(b6_count,b6_oc)
+  b6_four:u64 = const() {"value":4}
+  b6_bounded_rank:bool = compare.le(b6_rank,b6_four)
+  b6_supported:bool = bool.and(b6_same_count,b6_bounded_rank)
+  branch b6_supported scalar_mul_dense(b6_os,b6_on,b6_og,b6_ot,b6_oy,b6_ol,b6_oright,b6_operation,b6_oc,b6_oz,b6_oside,b6_odirect,b6_other) loop(b6_os,b6_on,b6_og,b6_ot,b6_oy,b6_ol,b6_oright,b6_operation,b6_oc,b6_oz,b6_oside,b6_odirect)
+block scalar_mul_dense(b7_ds:mutbuf,b7_dn:u64,b7_dg:u64,b7_dt:u64,b7_dy:u64,b7_dl:u64,b7_dr:u64,b7_operation:u64,b7_dc:u64,b7_dz:u64,b7_dside:u64,b7_ddirect:bool,b7_other:u64)
+  b7_dense:u64 = call(b7_ds,b7_other) {"function":"is_dense"}
+  b7_one:u64 = const() {"value":1}
+  b7_supported:bool = compare.eq(b7_dense,b7_one)
+  branch b7_supported scalar_mul_sum(b7_ds,b7_dg,b7_dy,b7_dc,b7_other) loop(b7_ds,b7_dn,b7_dg,b7_dt,b7_dy,b7_dl,b7_dr,b7_operation,b7_dc,b7_dz,b7_dside,b7_ddirect)
+block scalar_mul_sum(b8_ms:mutbuf,b8_mg:u64,b8_my:u64,b8_mc:u64,b8_other:u64)
+  b8_zero:u64 = const() {"value":0}
+  b8_one:u64 = const() {"value":1}
+  b8_factor:u64 = call(b8_ms,b8_mg,b8_zero) {"function":"tget"}
+  b8_base:u64 = call(b8_ms,b8_other,b8_zero) {"function":"taddr"}
+  b8_negate:bool = compare.ne(b8_zero,b8_zero)
+  b8_multiply:bool = compare.eq(b8_one,b8_one)
+  b8_summed:u64 = call(b8_ms,b8_base,b8_mc,b8_negate,b8_factor,b8_multiply) {"function":"f64bcast_scalar_sum_v1"}
+  b8_destination:u64 = call(b8_ms,b8_my,b8_zero) {"function":"taddr"}
+  b8_width:u64 = const() {"value":8}
+  b8_written:u64 = call(b8_ms,b8_destination,b8_width,b8_summed) {"function":"typed_store"}
+  b8_stored:bool = compare.eq(b8_written,b8_one)
+  branch b8_stored done(b8_my) no()
+block loop(ls:mutbuf,ln:u64,lg:u64,lt:u64,ly:u64,ll:u64,lr:u64,lop:u64,lc:u64,li:u64,lside:u64,ldirect:bool)
+  more:bool = compare.lt(li,lc)
+  branch more element(ls,ln,lg,lt,ly,ll,lr,lop,lc,li,lside,ldirect) done(ly)
+block element(vs:mutbuf,vn:u64,vg:u64,vt:u64,vy:u64,vl:u64,vr:u64,vop:u64,vc:u64,vi:u64,vside:u64,vdirect:bool)
+  value:u64 = call(vs,vg,vi) {"function":"tget"}
+  two:u64 = const() {"value":2}
+  additive:bool = compare.le(vop,two)
+  branch additive addsub(vs,vn,vg,vt,vy,vl,vr,vop,vc,vi,vside,vdirect,value) product_kind(vs,vn,vg,vt,vy,vl,vr,vop,vc,vi,vside,vdirect,value)
+block addsub(as:mutbuf,an:u64,ag:u64,atarget:u64,ay:u64,al:u64,ar:u64,aop:u64,ac:u64,ai:u64,aside:u64,adirect:bool,av:u64)
+  atwo:u64 = const() {"value":2}
+  sub:bool = compare.eq(aop,atwo)
+  aone:u64 = const() {"value":1}
+  right_side:bool = compare.eq(aside,aone)
+  negate:bool = bool.and(sub,right_side)
+  sign:u64 = const() {"value":9223372036854775808}
+  negative:u64 = bit.xor(av,sign)
+  contribution:u64 = select(negate,negative,av)
+  jump accumulate(as,an,ag,atarget,ay,al,ar,aop,ac,ai,aside,adirect,contribution)
+block product_kind(ps:mutbuf,pn:u64,pg:u64,pt:u64,py:u64,pl:u64,pr:u64,pop:u64,pc:u64,pi:u64,pside:u64,pdirect:bool,pv:u64)
+  three:u64 = const() {"value":3}
+  mul:bool = compare.eq(pop,three)
+  branch mul multiply(ps,pn,pg,pt,py,pl,pr,pop,pc,pi,pside,pdirect,pv) divide(ps,pn,pg,pt,py,pl,pr,pop,pc,pi,pside,pdirect,pv)
+block multiply(ms:mutbuf,mn:u64,mg:u64,mt:u64,my:u64,ml:u64,mr:u64,mop:u64,mc:u64,mi:u64,mside:u64,mdirect:bool,mv:u64)
+  mz:u64 = const() {"value":0}
+  mleft:bool = compare.eq(mside,mz)
+  other:u64 = select(mleft,mr,ml)
+  other_index:u64 = call(ms,mn,other,mi) {"function":"bindex"}
+  other_value:u64 = call(ms,other,other_index) {"function":"tget"}
+  priority:u64 = const() {"value":1}
+  product:u64 = call(mv,other_value,priority) {"function":"half_mul_f64"}
+  jump accumulate(ms,mn,mg,mt,my,ml,mr,mop,mc,mi,mside,mdirect,product)
+block divide(ds:mutbuf,dn:u64,dg:u64,dt:u64,dy:u64,dl:u64,dr:u64,dop:u64,dc:u64,di:u64,dside:u64,ddirect:bool,dv:u64)
+  denominator_index:u64 = call(ds,dn,dr,di) {"function":"bindex"}
+  denominator:u64 = call(ds,dr,denominator_index) {"function":"tget"}
+  dz:u64 = const() {"value":0}
+  dleft:bool = compare.eq(dside,dz)
+  branch dleft divide_left(ds,dn,dg,dt,dy,dl,dr,dop,dc,di,dside,ddirect,dv,denominator) divide_right(ds,dn,dg,dt,dy,dl,dr,dop,dc,di,dside,ddirect,dv,denominator)
+block divide_left(ds1:mutbuf,dn1:u64,dg1:u64,dt1:u64,dy1:u64,dl1:u64,dr1:u64,dop1:u64,dc1:u64,di1:u64,dside1:u64,ddirect1:bool,dv1:u64,den1:u64)
+  quotient:u64 = call(dv1,den1) {"function":"half_div_f64"}
+  jump accumulate(ds1,dn1,dg1,dt1,dy1,dl1,dr1,dop1,dc1,di1,dside1,ddirect1,quotient)
+block divide_right(ds2:mutbuf,dn2:u64,dg2:u64,dt2:u64,dy2:u64,dl2:u64,dr2:u64,dop2:u64,dc2:u64,di2:u64,dside2:u64,ddirect2:bool,dv2:u64,den2:u64)
+  numerator_index:u64 = call(ds2,dn2,dl2,di2) {"function":"bindex"}
+  numerator:u64 = call(ds2,dl2,numerator_index) {"function":"tget"}
+  ratio:u64 = call(numerator,den2) {"function":"half_div_f64"}
+  second_ratio:u64 = call(ratio,den2) {"function":"half_div_f64"}
+  dsign:u64 = const() {"value":9223372036854775808}
+  negative_grad:u64 = bit.xor(dv2,dsign)
+  dpriority:u64 = const() {"value":1}
+  right_contribution:u64 = call(negative_grad,second_ratio,dpriority) {"function":"half_mul_f64"}
+  jump accumulate(ds2,dn2,dg2,dt2,dy2,dl2,dr2,dop2,dc2,di2,dside2,ddirect2,right_contribution)
+block accumulate(bs:mutbuf,bn:u64,bg:u64,bt:u64,by:u64,bl:u64,br:u64,bop:u64,bc:u64,bi:u64,bside:u64,bdirect:bool,bv:u64)
+  parent_index:u64 = call(bs,bn,bt,bi) {"function":"bindex"}
+  destination:u64 = call(bs,by,parent_index) {"function":"taddr"}
+  branch bdirect store(bs,bn,bg,bt,by,bl,br,bop,bc,bi,bside,bdirect,destination,bv) sum(bs,bn,bg,bt,by,bl,br,bop,bc,bi,bside,bdirect,destination,bv,parent_index)
+block sum(ss:mutbuf,sn:u64,sg:u64,st:u64,sy:u64,sl:u64,sr:u64,sop:u64,sc:u64,si:u64,sside:u64,sdirect:bool,sa:u64,sv:u64,sindex:u64)
+  previous:u64 = call(ss,sy,sindex) {"function":"tget"}
+  sone:u64 = const() {"value":1}
+  added:u64 = call(previous,sv,sone,sone) {"function":"half_addsub_f64"}
+  jump store(ss,sn,sg,st,sy,sl,sr,sop,sc,si,sside,sdirect,sa,added)
+block store(ws:mutbuf,wn:u64,wg:u64,wt:u64,wy:u64,wl:u64,wr:u64,wop:u64,wc:u64,wi:u64,wside:u64,wdirect:bool,wa:u64,wv:u64)
+  width:u64 = const() {"value":8}
+  stored:u64 = call(ws,wa,width,wv) {"function":"typed_store"}
+  wone:u64 = const() {"value":1}
+  wrote:bool = compare.eq(stored,wone)
+  next_index:u64 = int.add.wrap(wi,wone)
+  branch wrote loop(ws,wn,wg,wt,wy,wl,wr,wop,wc,next_index,wside,wdirect) no()
+block done(dyfinal:u64)
+  ret(dyfinal)
+block no()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+block bad(bads:mutbuf)
+  code:u64 = const() {"value":7}
+  refused:u64 = call(bads,code) {"function":"terror"}
+  ret(refused)
+end

@@ -1,0 +1,61 @@
+fn real_alpha_sum_tile_v1(s:mutbuf,plan:u64,dims:u64,outer_index:u64,input:u64,output:u64,width:u64,factor:u64,negate:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,plan:u64,dims:u64,outer_index:u64,input:u64,output:u64,width:u64,factor:u64,negate:u64)
+  two:u64 = const() {"value":2}
+  zero:u64 = const() {"value":0}
+  jump coordinates(s,plan,dims,two,outer_index,input,output,width,factor,negate,zero,zero)
+block coordinates(cs:mutbuf,cp:u64,cd:u64,axis:u64,remaining:u64,ci:u64,co:u64,cw:u64,cf:u64,cn:u64,input_offset:u64,output_offset:u64)
+  more:bool = compare.lt(axis,cd)
+  branch more coordinate(cs,cp,cd,axis,remaining,ci,co,cw,cf,cn,input_offset,output_offset) prepare(cs,cp,cd,ci,co,cw,cf,cn,input_offset,output_offset)
+block coordinate(xs:mutbuf,xp:u64,xd:u64,xa:u64,xr:u64,xi:u64,xo:u64,xw:u64,xf:u64,xn:u64,xio:u64,xoo:u64)
+  record:u64 = const() {"value":24}
+  delta:u64 = int.mul.wrap(xa,record)
+  address:u64 = int.add.wrap(xp,delta)
+  size:u64 = call(xs,address) {"function":"getw"}
+  eight:u64 = const() {"value":8}
+  input_at:u64 = int.add.wrap(address,eight)
+  output_at:u64 = int.add.wrap(input_at,eight)
+  input_stride:u64 = call(xs,input_at) {"function":"getw"}
+  output_stride:u64 = call(xs,output_at) {"function":"getw"}
+  next_remaining:u64 = int.div.checked(xr,size)
+  multiples:u64 = int.mul.wrap(next_remaining,size)
+  coordinate_value:u64 = int.sub.wrap(xr,multiples)
+  input_delta:u64 = int.mul.wrap(coordinate_value,input_stride)
+  output_delta:u64 = int.mul.wrap(coordinate_value,output_stride)
+  next_input:u64 = int.add.wrap(xio,input_delta)
+  next_output:u64 = int.add.wrap(xoo,output_delta)
+  one:u64 = const() {"value":1}
+  next_axis:u64 = int.add.wrap(xa,one)
+  jump coordinates(xs,xp,xd,next_axis,next_remaining,xi,xo,xw,xf,xn,next_input,next_output)
+block prepare(ps:mutbuf,pp:u64,pd:u64,pi:u64,po:u64,pw:u64,pf:u64,pn:u64,pio:u64,poo:u64)
+  input_bytes:u64 = int.mul.wrap(pio,pw)
+  output_bytes:u64 = int.mul.wrap(poo,pw)
+  input_address:u64 = int.add.wrap(pi,input_bytes)
+  output_address:u64 = int.add.wrap(po,output_bytes)
+  n0:u64 = call(ps,pp) {"function":"getw"}
+  eight_p:u64 = const() {"value":8}
+  i0at:u64 = int.add.wrap(pp,eight_p)
+  o0at:u64 = int.add.wrap(i0at,eight_p)
+  i0:u64 = call(ps,i0at) {"function":"getw"}
+  o0:u64 = call(ps,o0at) {"function":"getw"}
+  i0bytes:u64 = int.mul.wrap(i0,pw)
+  o0bytes:u64 = int.mul.wrap(o0,pw)
+  one_p:u64 = const() {"value":1}
+  zero_p:u64 = const() {"value":0}
+  second:bool = compare.gt(pd,one_p)
+  branch second second_axis(ps,pp,input_address,output_address,pw,pf,pn,n0,i0bytes,o0bytes) dispatch(ps,input_address,output_address,n0,one_p,i0bytes,zero_p,o0bytes,zero_p,pw,pf,pn)
+block second_axis(ss:mutbuf,sp:u64,si:u64,so:u64,sw:u64,sf:u64,sn:u64,sn0:u64,si0:u64,so0:u64)
+  record_s:u64 = const() {"value":24}
+  n1at:u64 = int.add.wrap(sp,record_s)
+  eight_s:u64 = const() {"value":8}
+  i1at:u64 = int.add.wrap(n1at,eight_s)
+  o1at:u64 = int.add.wrap(i1at,eight_s)
+  n1:u64 = call(ss,n1at) {"function":"getw"}
+  i1:u64 = call(ss,i1at) {"function":"getw"}
+  o1:u64 = call(ss,o1at) {"function":"getw"}
+  i1bytes:u64 = int.mul.wrap(i1,sw)
+  o1bytes:u64 = int.mul.wrap(o1,sw)
+  jump dispatch(ss,si,so,sn0,n1,si0,i1bytes,so0,o1bytes,sw,sf,sn)
+block dispatch(ds:mutbuf,di:u64,do:u64,dn0:u64,dn1:u64,dis0:u64,dis1:u64,dos0:u64,dos1:u64,dw:u64,df:u64,dn:u64)
+  result:u64 = call(ds,di,do,dn0,dn1,dis0,dis1,dos0,dos1,dw,df,dn) {"function":"real_alpha_sum_block_v1"}
+  ret(result)
+end

@@ -1,0 +1,112 @@
+fn command(ar:readbuf,ao:mutbuf,as:mutbuf,arec:u64,aat:u64,afloor:u64) -> (u64) effects(read,write,trap) entry(real_alpha_dispatch)
+block real_alpha_dispatch(ar:readbuf,ao:mutbuf,as:mutbuf,arec:u64,aat:u64,afloor:u64)
+  alpha_opcode:u64 = call(ar,arec) {"function":"getr"}
+  alpha_code:u64 = const() {"value":60134}
+  alpha_selected:bool = compare.eq(alpha_opcode,alpha_code)
+  branch alpha_selected real_alpha_selected(ar,ao,as,arec,aat,afloor) gradient_layout_dispatch(ar,ao,as,arec,aat,afloor)
+block real_alpha_selected(qr:readbuf,qo:mutbuf,qs:mutbuf,qrec:u64,qat:u64,qfloor:u64)
+  alpha_response:u64 = call(qr,qo,qs,qrec,qat,qfloor) {"function":"real_alpha_command_v1"}
+  ret(alpha_response)
+block gradient_layout_dispatch(gl_r:readbuf,gl_o:mutbuf,gl_s:mutbuf,gl_rec:u64,gl_at:u64,gl_floor:u64)
+  gl_opcode:u64 = call(gl_r,gl_rec) {"function":"getr"}
+  gl_code:u64 = const() {"value":60133}
+  gl_selected:bool = compare.eq(gl_opcode,gl_code)
+  branch gl_selected gradient_layout_query(gl_r,gl_o,gl_s,gl_rec,gl_at,gl_floor) gradient_layout_backward(gl_r,gl_o,gl_s,gl_rec,gl_at,gl_floor,gl_opcode)
+block gradient_layout_query(gq_r:readbuf,gq_o:mutbuf,gq_s:mutbuf,gq_rec:u64,gq_at:u64,gq_floor:u64)
+  gq_result:u64 = call(gq_r,gq_o,gq_s,gq_rec,gq_at,gq_floor) {"function":"runtime_gradient_layout_event_command_v1"}
+  ret(gq_result)
+block gradient_layout_backward(gb_r:readbuf,gb_o:mutbuf,gb_s:mutbuf,gb_rec:u64,gb_at:u64,gb_floor:u64,gb_opcode:u64)
+  gb_full:u64 = const() {"value":57}
+  gb_partial:u64 = const() {"value":58}
+  gb_is_full:bool = compare.eq(gb_opcode,gb_full)
+  gb_is_partial:bool = compare.eq(gb_opcode,gb_partial)
+  gb_reset:bool = bool.or(gb_is_full,gb_is_partial)
+  branch gb_reset gradient_layout_reset(gb_r,gb_o,gb_s,gb_rec,gb_at,gb_floor) resize_inplace_dispatch(gb_r,gb_o,gb_s,gb_rec,gb_at,gb_floor)
+block gradient_layout_reset(gr_r:readbuf,gr_o:mutbuf,gr_s:mutbuf,gr_rec:u64,gr_at:u64,gr_floor:u64)
+  gr_start:u64 = const() {"value":3640}
+  gr_bytes:u64 = const() {"value":152}
+  gr_zero:u64 = const() {"value":0}
+  gr_cleared:u64 = call(gr_s,gr_start,gr_bytes,gr_zero) {"function":"memory_fill"}
+  jump resize_inplace_dispatch(gr_r,gr_o,gr_s,gr_rec,gr_at,gr_floor)
+block resize_inplace_dispatch(rz_r:readbuf,rz_o:mutbuf,rz_s:mutbuf,rz_rec:u64,rz_at:u64,rz_floor:u64)
+  rz_opcode:u64 = call(rz_r,rz_rec) {"function":"getr"}
+  rz_code:u64 = const() {"value":60132}
+  rz_selected:bool = compare.eq(rz_opcode,rz_code)
+  branch rz_selected resize_inplace_selected(rz_r,rz_o,rz_s,rz_rec,rz_at,rz_floor) gradient_mode_command(rz_r,rz_o,rz_s,rz_rec,rz_at,rz_floor)
+block resize_inplace_selected(rzs_r:readbuf,rzs_o:mutbuf,rzs_s:mutbuf,rzs_rec:u64,rzs_at:u64,rzs_floor:u64)
+  rzs_result:u64 = call(rzs_r,rzs_o,rzs_s,rzs_rec,rzs_at,rzs_floor) {"function":"runtime_resize_inplace_command_v1"}
+  ret(rzs_result)
+block gradient_mode_command(gm_r:readbuf,gm_o:mutbuf,gm_s:mutbuf,gm_rec:u64,gm_at:u64,gm_floor:u64)
+  gm_opcode:u64 = call(gm_r,gm_rec) {"function":"getr"}
+  gm_code:u64 = const() {"value":60130}
+  gm_selected:bool = compare.eq(gm_opcode,gm_code)
+  branch gm_selected gradient_mode_dispatch(gm_r,gm_o,gm_s,gm_rec,gm_at,gm_floor) session_mode_command(gm_r,gm_o,gm_s,gm_rec,gm_at,gm_floor)
+block gradient_mode_dispatch(gd_r:readbuf,gd_o:mutbuf,gd_s:mutbuf,gd_rec:u64,gd_at:u64,gd_floor:u64)
+  gd_result:u64 = call(gd_r,gd_o,gd_s,gd_rec,gd_at,gd_floor) {"function":"runtime_grad_mode_command_v1"}
+  ret(gd_result)
+block session_mode_command(mode_r:readbuf,mode_o:mutbuf,mode_s:mutbuf,mode_rec:u64,mode_at:u64,mode_floor:u64)
+  mode_opcode:u64 = call(mode_r,mode_rec) {"function":"getr"}
+  mode_setter_code:u64 = const() {"value":60082}
+  mode_setter:bool = compare.eq(mode_opcode,mode_setter_code)
+  branch mode_setter session_mode_selected(mode_r,mode_o,mode_s,mode_rec,mode_at,mode_floor) session_mode_getter(mode_r,mode_o,mode_s,mode_rec,mode_at,mode_floor,mode_opcode)
+block session_mode_getter(mgr:readbuf,mgo:mutbuf,mgs:mutbuf,mg_rec:u64,mg_at:u64,mg_floor:u64,mg_opcode:u64)
+  mode_getter_code:u64 = const() {"value":60083}
+  mode_getter:bool = compare.eq(mg_opcode,mode_getter_code)
+  branch mode_getter session_mode_selected(mgr,mgo,mgs,mg_rec,mg_at,mg_floor) loadstate_command(mgr,mgo,mgs,mg_rec,mg_at,mg_floor)
+block session_mode_selected(msr:readbuf,mso:mutbuf,mss:mutbuf,msrec:u64,msat:u64,msfloor:u64)
+  mode_response:u64 = call(msr,mso,mss,msrec,msat,msfloor) {"function":"runtime_deterministic_mode_command_v1"}
+  ret(mode_response)
+block loadstate_command(lsr:readbuf,lso:mutbuf,lss:mutbuf,lsrec:u64,lsat:u64,lsfloor:u64)
+  loadstate_reply:u64 = call(lsr,lso,lss,lsrec,lsat) {"function":"loadstate_copy_command_v1"}
+  loadstate_zero:u64 = const() {"value":0}
+  loadstate_selected:bool = compare.ne(loadstate_reply,loadstate_zero)
+  branch loadstate_selected loadstate_return(loadstate_reply) component_command(lsr,lso,lss,lsrec,lsat,lsfloor)
+block loadstate_return(lsresult:u64)
+  ret(lsresult)
+block component_command(cpc_r:readbuf,cpc_o:mutbuf,cpc_s:mutbuf,cpc_rec:u64,cpc_at:u64,cpc_floor:u64)
+  cpc_response:u64 = call(cpc_r,cpc_o,cpc_s,cpc_rec,cpc_at,cpc_floor) {"function":"complex_component_command_v1"}
+  cpc_zero:u64 = const() {"value":0}
+  cpc_selected:bool = compare.ne(cpc_response,cpc_zero)
+  branch cpc_selected component_reply(cpc_response) fill_guard(cpc_r,cpc_o,cpc_s,cpc_rec,cpc_at,cpc_floor)
+block component_reply(cpc_reply:u64)
+  ret(cpc_reply)
+block fill_guard(fill_r:readbuf,fill_o:mutbuf,fill_s:mutbuf,fill_rec:u64,fill_at:u64,fill_floor:u64)
+  fill_response:u64 = call(fill_r,fill_o,fill_s,fill_rec,fill_at,fill_floor) {"function":"complex_fill_command_v1"}
+  fill_zero:u64 = const() {"value":0}
+  fill_selected:bool = compare.ne(fill_response,fill_zero)
+  branch fill_selected fill_reply(fill_response) negative_guard(fill_r,fill_o,fill_s,fill_rec,fill_at,fill_floor)
+block fill_reply(fr_response:u64)
+  ret(fr_response)
+block negative_guard(ng_r:readbuf,ng_o:mutbuf,ng_s:mutbuf,ng_rec:u64,ng_at:u64,ng_floor:u64)
+  negative_response:u64 = call(ng_r,ng_o,ng_s,ng_rec,ng_at,ng_floor) {"function":"complex_neg_command_v1"}
+  ng_zero:u64 = const() {"value":0}
+  negative_selected:bool = compare.ne(negative_response,ng_zero)
+  branch negative_selected negative_reply(negative_response) conjugate_guard(ng_r,ng_o,ng_s,ng_rec,ng_at,ng_floor)
+block negative_reply(nr_response:u64)
+  ret(nr_response)
+block conjugate_guard(cg_r:readbuf,cg_o:mutbuf,cg_s:mutbuf,cg_rec:u64,cg_at:u64,cg_floor:u64)
+  conjugate_response:u64 = call(cg_r,cg_o,cg_s,cg_rec,cg_at,cg_floor) {"function":"complex_conj_physical_command_v1"}
+  cg_zero:u64 = const() {"value":0}
+  conjugate_selected:bool = compare.ne(conjugate_response,cg_zero)
+  branch conjugate_selected conjugate_reply(conjugate_response) complex_guard(cg_r,cg_o,cg_s,cg_rec,cg_at,cg_floor)
+block conjugate_reply(cr_response:u64)
+  ret(cr_response)
+block complex_guard(cr:readbuf,co:mutbuf,cs:mutbuf,crec:u64,cat:u64,cfloor:u64)
+  cresult:u64 = call(cr,co,cs,crec,cat) {"function":"complex_command_refusal_v1"}
+  czero:u64 = const() {"value":0}
+  cselected:bool = compare.ne(cresult,czero)
+  branch cselected complex_return(cresult) start(cr,co,cs,crec,cat,cfloor)
+block complex_return(cend:u64)
+  ret(cend)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
+  opcode:u64 = call(r,rec) {"function":"getr"}
+  l1_opcode:u64 = const() {"value":60121}
+  selected:bool = compare.eq(opcode,l1_opcode)
+  branch selected loss(r,o,s,rec,at,floor) previous(r,o,s,rec,at,floor)
+block loss(lr:readbuf,lo:mutbuf,ls:mutbuf,lrec:u64,lat:u64,lfloor:u64)
+  result:u64 = call(lr,lo,ls,lrec,lat,lfloor) {"function":"mse3602_command"}
+  ret(result)
+block previous(pr:readbuf,po:mutbuf,ps:mutbuf,prec:u64,pat:u64,pfloor:u64)
+  inherited:u64 = call(pr,po,ps,prec,pat,pfloor) {"function":"mse3602_previous_command"}
+  ret(inherited)
+end
