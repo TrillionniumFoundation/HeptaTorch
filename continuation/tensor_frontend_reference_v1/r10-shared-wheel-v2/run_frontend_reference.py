@@ -430,7 +430,7 @@ def collect(args):
             row=dict(suite=name,argv=argv,status="ENTERED",complete_original_supervisor=None)
             report["complete_suites"].append(row)
             try:
-                base.process_intent(env,process_dir,argv,600)
+                adapter.process_intent(env,process_dir,argv,600)
                 receipt=supervisor.execute(argv,process_dir,600,cwd=root)
                 row["complete_original_supervisor"]=receipt
                 saved=base.decode(base.whole(process_dir/"runner.json")[0])
