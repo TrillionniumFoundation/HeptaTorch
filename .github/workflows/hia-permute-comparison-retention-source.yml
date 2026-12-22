@@ -1,0 +1,164 @@
+name: Permute complete comparison retention SOURCE controls
+on:
+  push:
+    branches:
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-permute-comparison-retention-source.yml
+      - continuation/permute_projected_comparisons_v1/source-retention-v1/**
+      - tests/public_tensor_permute_native_v1/retain_projected_comparisons.py
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: hia-permute-comparison-retention-source-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source:
+    if: github.repository == 'TrillionniumFoundation/HeptaTorch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out exact retained sources and canonical capture
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/permute_projected_comparisons_v1/source-retention-v1/
+            /tests/public_tensor_permute_native_v1/retain_projected_comparisons.py
+            /.github/workflows/hia-unified3997-f64-mse-reductions-loan-native.yml
+            /.github/workflows/hia-permute-comparison-retention-source.yml
+      - name: Select CPython 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+          check-latest: false
+      - name: Verify all complete control inputs
+        id: inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          export RETENTION_SCOPE="$RUNNER_TEMP/permute-retention-source-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf 'RETENTION_SCOPE=%s\n' "$RETENTION_SCOPE" >> "$GITHUB_ENV"
+          mkdir "$RETENTION_SCOPE"
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, pathlib, stat, traceback
+          root=pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          scope=pathlib.Path(os.environ["RETENTION_SCOPE"])
+          pins=json.loads("[{\"path\":\"continuation/permute_projected_comparisons_v1/source-retention-v1/complete-source-controls-input.json\",\"blob_sha\":\"bd3891021e8c4edbb2b9a9f971d3b18296af17b0\",\"bytes\":3179,\"sha256\":\"fbbd6d0a00211fc9ed983c7389411f470803db73ac262fdae4ba1f4908384ee5\"},{\"path\":\"continuation/permute_projected_comparisons_v1/source-retention-v1/run_source_controls.py\",\"blob_sha\":\"d85727669982aacd16a055a65e15579e0de8d410\",\"bytes\":24890,\"sha256\":\"25647d626733c1d0d578a392b1831711f04fc5f3f1e72867f1eba60a8b43d976\"},{\"path\":\"continuation/permute_projected_comparisons_v1/source-retention-v1/original-combined-workflow.yml\",\"blob_sha\":\"f8124519c417b58ce69e5d359550577540ef5f5b\",\"bytes\":209497,\"sha256\":\"b8f4d7e8a9db5193718706fbdd60b8f74e3690a917ccf2b17268c21e22b7ccef\"},{\"path\":\"continuation/permute_projected_comparisons_v1/source-retention-v1/candidate-combined-workflow.yml\",\"blob_sha\":\"934c12d120253b2301857b372a3b55ae9a949518\",\"bytes\":212340,\"sha256\":\"8bcadf1e994d5c4200e953dc7f2242607ba0171df761aa5330f7c66a4c344774\"},{\"path\":\"continuation/permute_projected_comparisons_v1/source-retention-v1/retain_projected_comparisons.py\",\"blob_sha\":\"f37a8e53ae22084bec3b1a86f8130d1ac418208f\",\"bytes\":9924,\"sha256\":\"d956745152ca9ade6edfb8156136bbf8dc88dc828f7633eb99089b8018593b2f\"},{\"path\":\"continuation/permute_projected_comparisons_v1/source-retention-v1/complete-file-forward-inverse.json\",\"blob_sha\":\"8d617b72bfb6eb31df09cf70e28676c54d9cb066\",\"bytes\":682045,\"sha256\":\"6fb091e140b2328f7135d8f3574746922b1cfc188adcebdd9e1dcb15a95547e2\"},{\"path\":\"continuation/permute_projected_comparisons_v1/source-retention-v1/fixed-diagnostic.json\",\"blob_sha\":\"2314f6f8a198465ba6cdd19f3c514376cc47c0e4\",\"bytes\":10598,\"sha256\":\"999f39358438a9e6e6d51b5eead8a9439808ccb1eed18024d3a2d6fa60d1f739\"},{\"path\":\"continuation/permute_projected_comparisons_v1/source-retention-v1/fixed-population.json\",\"blob_sha\":\"0331ce37c9771e7ed0e8114c33f13d624578c44e\",\"bytes\":59730,\"sha256\":\"d0256297db5d9fa50a2f69850c53c2b50705c8077f0d3adee9fcbbd9731b3991\"},{\"path\":\"tests/public_tensor_permute_native_v1/retain_projected_comparisons.py\",\"blob_sha\":\"f37a8e53ae22084bec3b1a86f8130d1ac418208f\",\"bytes\":9924,\"sha256\":\"d956745152ca9ade6edfb8156136bbf8dc88dc828f7633eb99089b8018593b2f\"},{\"path\":\".github/workflows/hia-unified3997-f64-mse-reductions-loan-native.yml\",\"blob_sha\":\"934c12d120253b2301857b372a3b55ae9a949518\",\"bytes\":212340,\"sha256\":\"8bcadf1e994d5c4200e953dc7f2242607ba0171df761aa5330f7c66a4c344774\"}]")
+          report=dict(schema="heptatorch.permute-retention.SOURCE-preflight.v1",
+              status="FAIL",actual_CPython=True,actual_native=False,actual_Torch=False,inputs=[])
+          def identity(raw):
+              return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),
+                  blob_sha=hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest())
+          try:
+              for pin in pins:
+                  path=root/pin["path"]
+                  before=path.lstat()
+                  assert path.resolve(strict=True)==path and stat.S_ISREG(before.st_mode) and before.st_nlink==1
+                  fields=("st_dev","st_ino","st_mode","st_nlink","st_size","st_mtime_ns","st_ctime_ns")
+                  with path.open("rb") as stream:
+                      opened=os.fstat(stream.fileno())
+                      raw=stream.read()
+                      closed=os.fstat(stream.fileno())
+                  after=path.lstat()
+                  assert all(tuple(getattr(s,k) for k in fields)==tuple(getattr(before,k) for k in fields) for s in (opened,closed,after))
+                  assert identity(raw)=={k:pin[k] for k in ("bytes","sha256","blob_sha")}
+                  if pin["path"].endswith(".py"):
+                      compile(raw,str(path),"exec",dont_inherit=True,optimize=0)
+                  report["inputs"].append(pin)
+              report["status"]="PASS_COMPLETE_SOURCE_INPUTS"
+          except BaseException:
+              report["complete_error"]=traceback.format_exc()
+              raise
+          finally:
+              (scope/"complete-input-readback.json").write_text(json.dumps(report,sort_keys=True,indent=2)+"\n",encoding="utf-8")
+          print(json.dumps(report,sort_keys=True),flush=True)
+          PY
+      - name: Run fourteen actual file and original guard controls
+        id: controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          control_exit=0
+          python3.12 -I -S -B continuation/permute_projected_comparisons_v1/source-retention-v1/run_source_controls.py \
+            --repository "$GITHUB_WORKSPACE" --output "$RETENTION_SCOPE/controls" \
+            > "$RETENTION_SCOPE/controls.stdout" 2> "$RETENTION_SCOPE/controls.stderr" || control_exit=$?
+          printf '%s\n' "$control_exit" > "$RETENTION_SCOPE/controls.exit"
+          exit "$control_exit"
+      - name: Retain complete result bytes and validate actual outcome
+        if: always() && steps.inputs.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import base64, hashlib, json, os, pathlib, stat, traceback
+          scope=pathlib.Path(os.environ["RETENTION_SCOPE"]).resolve()
+          marker="HEPTATORCH_PERMUTE_SOURCE14_V1 "
+          def identity(raw):
+              return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),
+                  blob_sha=hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest())
+          def whole(path):
+              before=path.lstat()
+              assert path.resolve(strict=True)==path and stat.S_ISREG(before.st_mode) and before.st_nlink==1
+              with path.open("rb") as stream:
+                  opened=os.fstat(stream.fileno())
+                  raw=stream.read()
+                  closed=os.fstat(stream.fileno())
+              after=path.lstat()
+              fields=("st_dev","st_ino","st_mode","st_nlink","st_size","st_mtime_ns","st_ctime_ns")
+              assert all(tuple(getattr(s,k) for k in fields)==tuple(getattr(before,k) for k in fields) for s in (opened,closed,after))
+              assert len(raw)==before.st_size
+              return raw
+          def emit(path):
+              raw=whole(path); fact=identity(raw); size=12288; count=(len(raw)+size-1)//size
+              name=path.relative_to(scope).as_posix()
+              print(marker+json.dumps(dict(kind="begin",path=name,complete_identity=fact,part_count=count,part_bytes_bound=size),sort_keys=True),flush=True)
+              for ordinal in range(count):
+                  offset=ordinal*size; part=raw[offset:offset+size]
+                  print(marker+json.dumps(dict(kind="part",path=name,ordinal=ordinal,offset_bytes=offset,base64=base64.b64encode(part).decode("ascii"),**identity(part)),sort_keys=True),flush=True)
+              print(marker+json.dumps(dict(kind="end",path=name,complete_identity=fact,part_count=count,complete_bytes=len(raw)),sort_keys=True),flush=True)
+              assert whole(path)==raw
+              return raw,fact
+          readback=dict(schema="heptatorch.permute-retention.SOURCE14-actual-readback.v1",
+              status="FAIL",actual_CPython=True,actual_native=False,actual_Torch=False,complete_primary=None,files=[])
+          try:
+              for name in ("complete-input-readback.json","controls.stdout","controls.stderr","controls.exit","controls/complete-source-controls.json"):
+                  raw,fact=emit(scope/name)
+                  readback["files"].append(dict(path=name,**fact))
+              code=int(whole(scope/"controls.exit").decode("ascii").strip())
+              report=json.loads(whole(scope/"controls/complete-source-controls.json").decode("utf-8"))
+              assert code==0
+              assert report["status"]=="PASS_COMPLETE_PROJECTED_RETENTION_SOURCE_CONTROLS"
+              assert report["control_count"]==14 and report["expected_control_count"]==14
+              assert len(report["cases"])==14 and all(case["status"]=="PASS" for case in report["cases"])
+              assert report["actual_CPython"] is True and report["actual_SOURCE_file_IO"] is True
+              assert report["actual_native"] is False and report["actual_Torch"] is False
+              assert report["complete_primary"] is None
+              assert whole(scope/"controls.stderr")==b""
+              readback.update(status="PASS14_ACTUAL_CPYTHON_SOURCE_CONTROLS_ONLY",controls=14,original_exit_code=code)
+          except BaseException:
+              readback["complete_primary"]=traceback.format_exc()
+              raise
+          finally:
+              (scope/"complete-actual-readback.json").write_text(json.dumps(readback,sort_keys=True,indent=2)+"\n",encoding="utf-8")
+              print(json.dumps(readback,sort_keys=True),flush=True)
+          PY
+      - name: Preserve complete inputs, controls and raw process streams
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: permute-retention-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/permute-retention-source-${{ github.run_id }}-${{ github.run_attempt }}/
+            continuation/permute_projected_comparisons_v1/source-retention-v1/
+            tests/public_tensor_permute_native_v1/retain_projected_comparisons.py
+            .github/workflows/hia-permute-comparison-retention-source.yml
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 6
+          include-hidden-files: true
