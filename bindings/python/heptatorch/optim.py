@@ -1,8 +1,9 @@
 """Optimizer objects whose parameter updates execute in the HIA process.
 
-The current SGD object exposes the native F32, binary32-rate, plain-SGD
-command. One step (and one zero_grad call) is a single native mutation frame,
-including every parameter group. Tensor arithmetic never runs in Python.
+The SGD object exposes native F32 and F64 plain-SGD commands. F32 keeps its
+binary32 learning-rate protocol; F64 passes the complete binary64 scalar.
+One step (and one zero_grad call) is a single native mutation frame, including
+every parameter group. Tensor arithmetic never runs in Python.
 """
 from collections.abc import Mapping
 import math
@@ -10,7 +11,7 @@ import numbers
 import struct
 
 from ._native import ProtocolError
-from ._tensor import Tensor, float32
+from ._tensor import Tensor, float32, float64
 
 
 __all__ = ["SGD"]
@@ -39,11 +40,14 @@ def _rate_bits(value):
         raise ValueError("lr must fit a finite binary32 value") from error
 
 
+def _rate64_bits(value):
+    return struct.unpack("<Q", struct.pack("<d", _real(value, "lr")))[0]
+
+
 def _options(values):
     result = dict(values)
     for name in ("lr", "momentum", "dampening", "weight_decay"):
         result[name] = _real(result[name], name)
-    _rate_bits(result["lr"])
     for name in ("nesterov", "maximize", "differentiable"):
         if type(result[name]) is not bool:
             raise TypeError(name + " must be bool")
@@ -69,12 +73,13 @@ def _parameter_list(values):
 
 
 class SGD:
-    """Plain SGD for live rank-0..4 F32 leaves in one TensorSession.
+    """Plain SGD for live rank-0..4 F32/F64 leaves in one TensorSession.
 
     ``params`` is an ordered Tensor iterable or an iterable of parameter-group
     dictionaries. Each group may override ``lr``. ``step`` skips parameters
     with a native ``grad=None`` binding and commits all remaining updates in
-    one HIA transaction. Rates use the native command's binary32 conversion.
+    one HIA transaction. F32 rates use binary32 conversion and F64 rates keep
+    their complete Python binary64 value. Groups may contain both dtypes.
 
     The state dictionary contains parameter-order identifiers and optimizer
     configuration. Plain SGD has no momentum tensors or per-parameter step
@@ -147,8 +152,10 @@ class SGD:
         for group in groups:
             for parameter in group["params"]:
                 metadata = parameter.metadata()
-                if metadata.dtype is not float32:
-                    raise TypeError("SGD currently requires native F32 parameters")
+                if metadata.dtype not in (float32, float64):
+                    raise TypeError("SGD currently requires native F32 or F64 parameters")
+                if metadata.dtype is float32:
+                    _rate_bits(group["lr"])
                 if not metadata.is_leaf:
                     raise ValueError("SGD parameters must be native leaf Tensors")
                 if len(metadata.shape) > 4:
@@ -193,14 +200,16 @@ class SGD:
             groups = self._snapshot()
             commands = []
             for group in groups:
-                bits = _rate_bits(group["lr"])
                 for parameter in group["params"]:
                     handle = self._session._handle(parameter)
                     gradient = self._session.native.command(91, handle)
                     if gradient.payload:
                         raise ProtocolError("native gradient query returned a payload")
                     if gradient.value:
-                        commands.append((9, handle, bits))
+                        if parameter.dtype is float64:
+                            commands.append((60130, 1, handle, _rate64_bits(group["lr"])))
+                        else:
+                            commands.append((9, handle, _rate_bits(group["lr"])))
             self._mutate(commands)
             return loss
 
@@ -266,5 +275,6 @@ class SGD:
                 group["params"] = target["params"]
                 groups.append(group)
             restored, _ = self._prepare(groups, expected_session=self._session)
+            self._validate_parameters(restored)
             # All parsing and validation finish before replacing any group.
             self.param_groups = restored
