@@ -1,0 +1,98 @@
+fn scalar_float_fill_command(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
+  off8:u64 = const() {"value":8}
+  version_at:u64 = int.add.wrap(rec,off8)
+  version:u64 = call(r,version_at) {"function":"getr"}
+  off16:u64 = const() {"value":16}
+  action_at:u64 = int.add.wrap(rec,off16)
+  action:u64 = call(r,action_at) {"function":"getr"}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  version_ok:bool = compare.eq(version,one)
+  convert_action:bool = compare.eq(action,one)
+  fill_action:bool = compare.eq(action,two)
+  action_ok:bool = bool.or(convert_action,fill_action)
+  header_ok:bool = bool.and(version_ok,action_ok)
+  branch header_ok arguments(r,o,s,rec,at,action) format(s,o,at)
+block arguments(ar_r:readbuf,ar_o:mutbuf,ar_s:mutbuf,ar_rec:u64,ar_at:u64,ar_action:u64)
+  off24:u64 = const() {"value":24}
+  target_at:u64 = int.add.wrap(ar_rec,off24)
+  target:u64 = call(ar_r,target_at) {"function":"getr"}
+  off32:u64 = const() {"value":32}
+  kind_at:u64 = int.add.wrap(ar_rec,off32)
+  kind:u64 = call(ar_r,kind_at) {"function":"getr"}
+  off40:u64 = const() {"value":40}
+  value_at:u64 = int.add.wrap(ar_rec,off40)
+  value:u64 = call(ar_r,value_at) {"function":"getr"}
+  off48:u64 = const() {"value":48}
+  option_at:u64 = int.add.wrap(ar_rec,off48)
+  option:u64 = call(ar_r,option_at) {"function":"getr"}
+  off56:u64 = const() {"value":56}
+  reserved_at:u64 = int.add.wrap(ar_rec,off56)
+  reserved:u64 = call(ar_r,reserved_at) {"function":"getr"}
+  zero_a:u64 = const() {"value":0}
+  reserved_ok:bool = compare.eq(reserved,zero_a)
+  branch reserved_ok route(ar_s,ar_o,ar_at,ar_action,target,kind,value,option) format(ar_s,ar_o,ar_at)
+block route(rt_s:mutbuf,rt_o:mutbuf,rt_at:u64,rt_action:u64,rt_target:u64,rt_kind:u64,rt_word:u64,rt_option:u64)
+  rt_one:u64 = const() {"value":1}
+  conversion_only:bool = compare.eq(rt_action,rt_one)
+  branch conversion_only convert(rt_s,rt_o,rt_at,rt_target,rt_kind,rt_word,rt_option) fill_option(rt_s,rt_o,rt_at,rt_target,rt_kind,rt_word,rt_option)
+block convert(co_s:mutbuf,co_o:mutbuf,co_at:u64,co_dtype:u64,co_kind:u64,co_word:u64,co_numel:u64)
+  converted:u64 = call(co_s,co_kind,co_word,co_dtype,co_numel) {"function":"scalar_float_fill_convert"}
+  jump emit(co_s,co_o,co_at,converted)
+block fill_option(fo_s:mutbuf,fo_o:mutbuf,fo_at:u64,fo_handle:u64,fo_kind:u64,fo_word:u64,fo_no_grad:u64)
+  fo_one:u64 = const() {"value":1}
+  no_grad_valid:bool = compare.le(fo_no_grad,fo_one)
+  branch no_grad_valid lookup(fo_s,fo_o,fo_at,fo_handle,fo_kind,fo_word,fo_no_grad) format(fo_s,fo_o,fo_at)
+block lookup(lu_s:mutbuf,lu_o:mutbuf,lu_at:u64,lu_handle:u64,lu_kind:u64,lu_word:u64,lu_no_grad:u64)
+  count_field:u64 = const() {"value":8}
+  startnode:u64 = call(lu_s,count_field) {"function":"getw"}
+  node:u64 = call(lu_s,lu_handle) {"function":"u1524_rankn_fill_lookup"}
+  lu_zero:u64 = const() {"value":0}
+  found:bool = compare.ne(node,lu_zero)
+  branch found leaf_guard(lu_s,lu_o,lu_at,node,lu_kind,lu_word,lu_no_grad,startnode) failed(lu_s,lu_o,lu_at)
+block leaf_guard(lg_s:mutbuf,lg_o:mutbuf,lg_at:u64,lg_node:u64,lg_kind:u64,lg_word:u64,lg_no_grad:u64,lg_startnode:u64)
+  pointer:u64 = call(lg_s,lg_node) {"function":"dptr"}
+  requires_field:u64 = const() {"value":32}
+  requires_at:u64 = int.add.wrap(pointer,requires_field)
+  requires:u64 = call(lg_s,requires_at) {"function":"getw"}
+  lg_zero:u64 = const() {"value":0}
+  tracks:bool = compare.ne(requires,lg_zero)
+  enabled_grad:bool = compare.eq(lg_no_grad,lg_zero)
+  forbidden:bool = bool.and(tracks,enabled_grad)
+  branch forbidden leaf_error(lg_s,lg_o,lg_at) conversion(lg_s,lg_o,lg_at,lg_node,lg_kind,lg_word,lg_no_grad,lg_startnode,pointer)
+block conversion(cv_s:mutbuf,cv_o:mutbuf,cv_at:u64,cv_node:u64,cv_kind:u64,cv_word:u64,cv_no_grad:u64,cv_startnode:u64,cv_pointer:u64)
+  dtype:u64 = call(cv_s,cv_node) {"function":"tensor_dtype"}
+  numel_field:u64 = const() {"value":8}
+  numel_at:u64 = int.add.wrap(cv_pointer,numel_field)
+  numel:u64 = call(cv_s,numel_at) {"function":"getw"}
+  destination_word:u64 = call(cv_s,cv_kind,cv_word,dtype,numel) {"function":"scalar_float_fill_convert"}
+  cv_zero:u64 = const() {"value":0}
+  conversion_error:u64 = call(cv_s,cv_zero) {"function":"getw"}
+  conversion_ok:bool = compare.eq(conversion_error,cv_zero)
+  branch conversion_ok fill(cv_s,cv_o,cv_at,cv_node,destination_word,cv_no_grad,cv_startnode) failed(cv_s,cv_o,cv_at)
+block fill(fi_s:mutbuf,fi_o:mutbuf,fi_at:u64,fi_node:u64,fi_word:u64,fi_no_grad:u64,fi_startnode:u64)
+  acknowledgment:u64 = call(fi_s,fi_node,fi_word,fi_no_grad) {"function":"u1524_rankn_fill_tensor"}
+  fi_zero:u64 = const() {"value":0}
+  fill_error:u64 = call(fi_s,fi_zero) {"function":"getw"}
+  fill_ok:bool = compare.eq(fill_error,fi_zero)
+  branch fill_ok finish(fi_s,fi_o,fi_at,fi_startnode,acknowledgment) failed(fi_s,fi_o,fi_at)
+block finish(fn_s:mutbuf,fn_o:mutbuf,fn_at:u64,fn_startnode:u64,fn_result:u64)
+  collected:u64 = call(fn_s,fn_startnode) {"function":"finish_command"}
+  jump emit(fn_s,fn_o,fn_at,fn_result)
+block leaf_error(le_s:mutbuf,le_o:mutbuf,le_at:u64)
+  leaf_status:u64 = const() {"value":5}
+  leaf_refused:u64 = call(le_s,leaf_status) {"function":"terror"}
+  jump failed(le_s,le_o,le_at)
+block format(er_s:mutbuf,er_o:mutbuf,er_at:u64)
+  format_status:u64 = const() {"value":7}
+  format_refused:u64 = call(er_s,format_status) {"function":"terror"}
+  jump failed(er_s,er_o,er_at)
+block failed(fa_s:mutbuf,fa_o:mutbuf,fa_at:u64)
+  fa_zero:u64 = const() {"value":0}
+  jump emit(fa_s,fa_o,fa_at,fa_zero)
+block emit(em_s:mutbuf,em_o:mutbuf,em_at:u64,em_result:u64)
+  em_zero:u64 = const() {"value":0}
+  end_at:u64 = call(em_s,em_o,em_at,em_result,em_zero) {"function":"scalar_float_fill_emit_response"}
+  ret(end_at)
+end
