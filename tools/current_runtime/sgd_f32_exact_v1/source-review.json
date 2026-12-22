@@ -1,0 +1,43 @@
+{
+  "implementation": "Replace only the legacy F32 SGD arithmetic calls with negf(lr) and the existing tsgd_ieee_fma32(gradient, negative_lr, parameter). Preserve all command decoding, dtype/leaf/rate/gradient guards, tensor traversal, gradient access, storage writes, and version behavior.",
+  "interpretation": "The plain eager SGD path calls parameter.add_(gradient, alpha=-lr), after negating the gradient for maximize. The pinned x86 AVX2 wheel contracts its scalar alpha-add and uses the explicit vector FMA. Both round the product-plus-parameter once. The legacy HIA cmd9 rounded a multiplication and then a subtraction, and its generic arithmetic canonicalized NaN signs and payloads.",
+  "limitations": "Qualification uses the fixed Torch2.15+cpu x86 AVX2 wheel and its actual loaded libraries. This delta does not qualify arbitrary Torch builds, other optimizer algorithms, all numerical formats, or the full optimizer acceptance contract.",
+  "oracle_commit": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+  "owned_gradient_audit": {
+    "changed_sites": [
+      "Only the initial node-admission call in f64ad_audit_node uses sgd_f64_node_valid_v1. All subsequent ownership counts, root relations, private handles, versions and scratch-state checks remain intact.",
+      "Only the legacy_leaf_view call in f64_dtype_audit changes f64leafviewad_requires_v1 to f64leafview_valid_v1. The full geometry, binding, version, live base, leaf kind and flags checks remain in the existing validator."
+    ],
+    "observed_failure": "Binding a strided F64 gradient above 256 elements caused audit53 to reject an otherwise valid session before any optimizer step. The same parameter with a contiguous gradient audited successfully.",
+    "placement": "Move ranknmmad3128_audit_private unchanged from unit16 to its sole caller unit20 to preserve the original256-function unit ceiling. Place the new leaf validator in unit16 so the import DAG remains acyclic.",
+    "requires_grad_proof": "The dtype audit reaches legacy_leaf_view only when flags > 1 or view != flags. The full validator requires view=1, flags=(requires_grad << 1)|1, and requires_grad in {0,1}. A valid requires_grad=0 object has flags=1 and view=1 and cannot reach this branch. Therefore this call substitution preserves requires_grad=1 admission without reusing the 256-element backward graph budget.",
+    "unchanged_admission": "No f64ad_node_valid, f64leafviewad_selected_v1, f64leafviewad_requires_v1, f64inplacead_leaf_valid, backward dispatcher or graph-budget constant is changed. The separate inplace-AD caller still uses the bounded validator."
+  },
+  "scalar_expression": "self + alpha * other",
+  "schema": "heptatorch.sgd-f32-exact-source-review.v1",
+  "sources": [
+    {
+      "git_blob_sha": "cd8c33bd40c992480f5a62794e7f6af71d435bb2",
+      "path": "aten/src/ATen/native/ufunc/add.h",
+      "url": "https://github.com/pytorch/pytorch/blob/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/aten/src/ATen/native/ufunc/add.h"
+    },
+    {
+      "git_blob_sha": "adadb636e7f9bde460984f1adc443613d25eb43c",
+      "path": "aten/src/ATen/native/cpu/Loops.h",
+      "url": "https://github.com/pytorch/pytorch/blob/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/aten/src/ATen/native/cpu/Loops.h"
+    },
+    {
+      "git_blob_sha": "f3af1a0b5b893e815f12a4a664086542889dc198",
+      "path": "aten/src/ATen/cpu/vec/vec256/vec256_float.h",
+      "url": "https://github.com/pytorch/pytorch/blob/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/aten/src/ATen/cpu/vec/vec256/vec256_float.h"
+    }
+  ],
+  "streamed_f64_validation": {
+    "new_path": "sgd_f64_node_valid_v1 first preserves existing node admission, then uses f64leafview_valid_v1 for a fully checked leaf view. The existing optimizer still checks leaf/retained state, requires_grad0/1, rate, nonoverlap, gradient binding and version capacity.",
+    "observed_failure": "All 26 noncontiguous F64 cases with more than 256 elements failed the existing scalar64 entry, including ordinary minimization. Numerical and gradient-ownership checks passed for the other 240 cases.",
+    "old_path": "f64sgd_scalar64_step_v1 -> f64ad_node_valid -> f64leafviewad_selected_v1 -> numel <= 256",
+    "reason": "The 256-element gate budgets a backward graph. SGD streams element reads and writes, never builds that graph, and its live leaf-view validator already verifies the full geometry, dtype, private gradient binding, version, view-base lifetime and flags without this AD work budget.",
+    "unchanged": "Every AD graph validator and bound remains byte-identical. No constant or generic admission guard is relaxed."
+  },
+  "vector_expression": "vec::fmadd(other, alpha, self)"
+}
