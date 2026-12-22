@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile only the scalar-broadcast unit49 under the unchanged fixed compiler.
+"""Compile only the repaired forward-admission unit49 under the unchanged fixed compiler.
 
 This diagnostic precedes the complete cold/native gate. It grants no image,
 Owner, numerical, Torch, or full-PyTorch qualification.
@@ -19,9 +19,9 @@ COMMON_PATH = "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_nati
 COMMON_SHA256 = "096ab3266bd5f92875cec6ed4be43b95dc64dbd52f1e69019433cfcf7b63792c"
 SUPERVISOR_PATH = "tests/current_runtime_process.py"
 SUPERVISOR_SHA256 = "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
-UNIT_PATH = "tools/current_runtime/main3908_unified_f64_mse_scalar_broadcast_v1/units/main_callforward_3908_v1_49.hepta"
-UNIT = dict(bytes=396404, sha256="22872fa12bb314bc1c46a51f74423e851862d8c2a4051e56a138907deb95de4c")
-UNIT_BLOB = "25b94158a2f2d453be1c19502e0906ed2feb340d"
+UNIT_PATH = "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/units/main_callforward_3908_v1_49.hepta"
+UNIT = dict(bytes=397801, sha256="310fa145d4a2382019cd1cf0ced9499b6f4409520e3d291df57a61417cd9c9b0")
+UNIT_BLOB = "e9b5c512d6bd692ab812d17945b6dceb535f0966"
 COMPILER = dict(bytes=729088, sha256="b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f")
 OBJECT_LIMIT = 1048576
 common_raw = (ROOT / COMMON_PATH).read_bytes()

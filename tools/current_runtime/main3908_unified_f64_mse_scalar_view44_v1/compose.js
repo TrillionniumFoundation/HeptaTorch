@@ -8,10 +8,37 @@ function createF64MseScalarView44CorrectiveImage(U,T) {
   const checks=[],check=(v,m)=>{if(!v)throw Error("verified4005 scalar-view44 SOURCE successor: "+m);checks.push(m);};
   check(records.length===64&&C.complete_units.length===64,"complete64 fixed parent units");
   check(K.schema==="heptatorch.f64-opcode17-kind44.placement-component.v1"&&K.status==="SOURCE_CANDIDATE_NATIVE_AND_COMPLETE_IMAGE_PENDING"&&K.source_only===true&&K.native_execution===false&&K.actual_CPython===false&&K.actual_Torch===false,"exact SOURCE-only inline view44 with explicit whole-body placement");
-  check(Array.isArray(K.replacements)&&encode(K.replacements.map(r=>r.name))===encode(["view","saved6prefix_v1_prepare","binary","f64binaryad_node_valid","f64binaryad_saved_check","f64binaryad_backward"])&&Array.isArray(K.additions)&&K.additions.length===0&&Array.isArray(K.moves)&&K.moves.length===1&&K.moves[0].name==="tosgd_try_previous_drop"&&K.moves[0].from_unit==="main_callforward_3908_v1_50"&&K.moves[0].to_unit==="main_callforward_3908_v1_51","exact original view plus five corrective replacements and one historical unchanged exported-body move with no additions");
+  check(Array.isArray(K.replacements)&&encode(K.replacements.map(r=>r.name))===encode(["view","saved6prefix_v1_prepare","binary","f64binaryad_node_valid","f64binaryad_saved_check","f64binaryad_backward","unifiedhalf2876_previous_command_argument","rankndetach3227_previous_detach"])&&Array.isArray(K.additions)&&K.additions.length===0&&Array.isArray(K.moves)&&K.moves.length===1&&K.moves[0].name==="tosgd_try_previous_drop"&&K.moves[0].from_unit==="main_callforward_3908_v1_50"&&K.moves[0].to_unit==="main_callforward_3908_v1_51","exact original view plus seven corrective replacements and one historical unchanged exported-body move with no additions");
   check(K.scope.opcode===17&&K.scope.dtype===4&&encode(K.scope.ranks)===encode([0,1,2,3,4])&&K.scope.preexisting_valid_and_contiguous_checks===true&&K.scope.cases46_47_unchanged===true&&K.scope.deterministic_inline===true,"fixed finite existing F64 view44 selected domain and unchanged case constructors");
   check(new Set(K.replacements.map(r=>r.name)).size===K.replacements.length&&new Set(K.additions.map(r=>r.name)).size===K.additions.length,"no repeated declared function changes");
   check(same(U.identity(encode(C)),{blob_sha:"e5677da5c4abe9898a10f1e7f991efa25e0a5744",bytes:112920,sha256:"32783d334f5c03d186c902e1858aaed27f8c0b7bcdf9fa99a2554b352f0bf8bc"})&&K.basis.published_scalar_source==="effa45fc8434b7552eea261d5bb4b6bccc38dcff","exact complete published parent4005 SOURCE contract");
+  const admissionNames=["unifiedhalf2876_previous_command_argument","rankndetach3227_previous_detach"];
+  const admissionPins=[
+   {blob_sha:"95bb5f2c629934001e0b211c5141eb719bf6c2c6",bytes:21275,sha256:"ac54ba07737a70813e76a8c1aac91384e561b6c641cab9b1c593886110b243c6"},
+   {blob_sha:"c77120546975275c0c7d690701a4b2e2bc748a6d",bytes:10828,sha256:"233f9a36127498badfec1536caaf03dcb719dd8959b849e07f6a4478946f337d"}
+  ],fr=K.forward_parameter_revision,fi=K.complete_forward_parameter_inverse;
+  check(fr.schema==="heptatorch.view44.forward16-17-parameter-detach.corrective-revision.v1"&&encode(fr.replacements)===encode(admissionNames)&&fr.additions.length===0&&fr.new_moves.length===0&&fr.exact_edits===2&&fr.qualification_transferred===false,"two exact new forward/Parameter replacements and no qualification transfer");
+  check(same(fr.current_published_source_contract,{blob_sha:"e50be32a84dd75cee475de34595d56c002b41570",bytes:119398,sha256:"603abbc79deaa42f108fd714490d157b71c544eb3627af83418918bb8f7f3097"})&&same(fr.current_published_source,{blob_sha:"d13bb0efb7b5e3e7c910795cba57de65d7520fdd",bytes:13295121,sha256:"32d62e075787f2f4e51efe96f52c4bbbd2e50def5be72ac94f3985581a1349d5"})&&fr.current_published_units.length===64,"exact published Saved/Sub source and64 current unit identities");
+  check(K.forward_parameter_component_sources.length===2,"two whole immutable forward/Parameter sources");
+  const newSources=K.forward_parameter_component_sources.map((r,i)=>{check(same(r.pin,admissionPins[i])&&same(U.identity(r.complete_raw),admissionPins[i]),"whole authored forward/Parameter source "+i);return JSON.parse(r.complete_raw);});
+  const fa=newSources[0].replacements[0],da=newSources[1].changes[0];
+  check(newSources[0].replacements.length===1&&newSources[0].additions.length===0&&newSources[0].moves.length===0&&newSources[1].changes.length===1&&newSources[1].added_functions.length===0&&newSources[1].removed_functions.length===0,"entire two authored change populations");
+  const admissionRows=[
+   {name:fa.name,unit:fa.unit_name,source_unit:fa.unit_before,source_range:fa.before_range,before:fa.before,after:fa.after,edits:fa.edits},
+   {name:da.name,unit:da.unit,source_unit:newSources[1].baseline.complete_unit,source_range:[da.range.start,da.range.end],before:da.complete_before,after:da.complete_after,edits:da.edits}
+  ];
+  for(let i=0;i<2;i++){
+   const a=admissionRows[i],r=K.replacements[6+i],source=records.find(q=>q.name===a.unit);
+   check(source&&same(U.identity(source.raw),a.source_unit)&&source.raw.slice(...a.source_range)===a.before,"whole actual admission before unit/range "+a.name);
+   let value=a.before;const normalized=[];
+   for(const e of a.edits){check(value.split(e.before).length===2,"unique admission edit "+a.name);normalized.push({offset:value.indexOf(e.before),before:e.before,after:e.after,before_identity:U.identity(e.before),after_identity:U.identity(e.after)});value=value.replace(e.before,e.after);}
+   check(value===a.after&&r.name===a.name&&r.unit===a.unit&&same(r.source_unit,a.source_unit)&&encode(r.source_range)===encode(a.source_range)&&r.before===a.before&&r.after===a.after&&encode(r.edits)===encode(normalized),"entire authored admission after and exact normalized fragments "+a.name);
+  }
+  check(fi.original_replacement_count===6&&encode(fi.added_body_map_keys)===encode(admissionNames)&&encode(fi.removed_keys)===encode(["forward_parameter_revision","forward_parameter_component_sources","complete_forward_parameter_inverse"]),"exact whole placement inverse to published Saved/Sub component");
+  const previousPlacement=JSON.parse(encode(K));previousPlacement.replacements=previousPlacement.replacements.slice(0,6);
+  for(const name of admissionNames)delete previousPlacement.body_map[name];
+  for(const key of fi.removed_keys)delete previousPlacement[key];
+  check(same(U.identity(encode(previousPlacement)),fi.placement_before)&&same(U.identity(encode(previousPlacement)),{blob_sha:"f991d7539adbf74bde3f3836bff03b9e0109a6ca",bytes:479469,sha256:"ecdd4b026b0b2fc8372d504659fbe296694d93d2e8d64d56aff1f18ef3fa5f13"}),"whole prior Saved/Sub placement restored byte for byte");
   const correctiveNames=["saved6prefix_v1_prepare","binary","f64binaryad_node_valid","f64binaryad_saved_check","f64binaryad_backward"];
   const correctivePins=[
    {blob_sha:"47ba3d04f38593e5cd4e936186a7d0f3d480026f",bytes:32944,sha256:"f915c2145ef17b891f9453b30fe229dd680ef07a3fa3f726c0f1b0d5ba3124f2"},
@@ -39,7 +66,7 @@ function createF64MseScalarView44CorrectiveImage(U,T) {
    }
    check(value===a.after&&r.name===a.name&&r.unit===a.unit&&encode(r.source_range)===encode(a.source_range)&&same(r.source_unit,a.source_unit)&&r.before===a.before&&r.after===a.after&&encode(r.edits)===encode(normalized),"entire authored corrective after and literal normalization "+a.name);
   }
-  const restoredPlacement=JSON.parse(encode(K)),ci=K.complete_corrective_inverse;
+  const restoredPlacement=JSON.parse(encode(previousPlacement)),ci=K.complete_corrective_inverse;
   check(ci.original_replacement_count===1&&encode(ci.added_body_map_keys)===encode(correctiveNames)&&encode(ci.removed_keys)===encode(["corrective_revision","corrective_component_sources","complete_corrective_inverse"]),"complete corrective metadata inverse recipe");
   restoredPlacement.replacements=restoredPlacement.replacements.slice(0,1);
   for(const name of correctiveNames)delete restoredPlacement.body_map[name];
@@ -87,7 +114,7 @@ function createF64MseScalarView44CorrectiveImage(U,T) {
    check(source.raw.slice(p.range[0],p.range[1])&&same(U.identity(source.raw.slice(p.range[0],p.range[1])),p.body_identity),"complete exact protected source range "+p.name);
   }
   for(const [name,ABI] of Object.entries(K.direct_provider_headers))check(oldRows[name]&&encode(oldRows[name].ABI)===encode(ABI),"actual complete direct-callee provider ABI "+name);
-  check(K.replacements.every(r=>r.after===K.body_map[r.name])&&Object.keys(K.body_map).length===6&&K.replacements[0].after.endsWith(K.replacements[0].before.slice(K.replacements[0].before.indexOf("block b4(")))&&same(U.identity(K.body_map.view),K.corrective_revision.unchanged_view_body),"complete original view fallback and fixed1118 body unchanged; exact six whole after bodies");
+  check(K.replacements.every(r=>r.after===K.body_map[r.name])&&Object.keys(K.body_map).length===8&&K.replacements[0].after.endsWith(K.replacements[0].before.slice(K.replacements[0].before.indexOf("block b4(")))&&same(U.identity(K.body_map.view),K.corrective_revision.unchanged_view_body),"complete original view fallback and fixed1118 body unchanged; exact eight whole after bodies");
   const movedName=K.moves[0].name,rootOccurrences=[];
   for(const source of records)for(const text of source.raw.split("\n"))if(new RegExp("\\b"+movedName+"\\b").test(text))rootOccurrences.push({unit:source.name,text});
   check(rootOccurrences.length===2&&rootOccurrences.every(r=>r.unit==="main_callforward_3908_v1_50")&&rootOccurrences.filter(r=>r.text.startsWith("exports(")).length===1&&rootOccurrences.filter(r=>r.text.startsWith("fn "+movedName+"(")&&r.text.endsWith("entry(b0)")).length===1,"whole64 symbol/root audit has one exact exported entry and definition with no caller or hidden name reference");
@@ -191,7 +218,7 @@ function createF64MseScalarView44CorrectiveImage(U,T) {
    unitInverse.push({name:q.name,before:out.before,after:out.pin,complete_original_envelope:q.raw.slice(0,old.first_body_offset),complete_old_definition_order:oldNames,complete_new_definition_order:out.complete_defined_function_order,removed_added_definitions:[...additions.keys()].filter(n=>destinations[n]===q.name),incoming_unchanged_moves:moveRows.filter(r=>r.to_unit===q.name),outgoing_unchanged_moves:moveRows.filter(r=>r.from_unit===q.name),complete_reverse_replacements:oldNames.filter(n=>changed.has(n)),entire_parent_reconstructed:true});
   }
   for(const r of moveRows)check(actualCoreBodies[r.name].unit===r.to_unit&&actualCoreBodies[r.name].body===r.body,"whole moved definition observed at its exact new location "+r.name);
-  check(encode(unitResults.filter(r=>!r.whole_unchanged).map(r=>r.name))===encode(["main_callforward_3908_v1_48","main_callforward_3908_v1_50","main_callforward_3908_v1_51","main_callforward_3908_v1_52","main_callforward_3908_v1_57"]),"only five units differ from immutable scalar baseline; all59 other original units are identical");
+  check(encode(unitResults.filter(r=>!r.whole_unchanged).map(r=>r.name))===encode(["main_callforward_3908_v1_33","main_callforward_3908_v1_48","main_callforward_3908_v1_49","main_callforward_3908_v1_50","main_callforward_3908_v1_51","main_callforward_3908_v1_52","main_callforward_3908_v1_57"]),"only seven units differ from immutable scalar baseline; all57 other original units are identical");
   for(const p of K.protected_functions){
    const unit=currentUnits.find(q=>q.name===p.unit.name),row=unit.rows.find(r=>r.name===p.name);
    check(row&&same(U.identity(row.external?row.header:currentRawByName[p.unit.name].slice(row.offset,row.end)),p.body_identity),"complete protected declaration or definition retained "+p.name);
@@ -199,6 +226,13 @@ function createF64MseScalarView44CorrectiveImage(U,T) {
   const before50=oldUnits.find(q=>q.name==="main_callforward_3908_v1_50"),after50=currentUnits.find(q=>q.name==="main_callforward_3908_v1_50");
   const oldImports=before50.rows.filter(r=>r.external).map(r=>r.name),newImports=after50.rows.filter(r=>r.external).map(r=>r.name);
   check(encode(newImports.filter(n=>!oldImports.includes(n)))===encode(["bind_alias","f64permview_valid_v1"])&&oldImports.every(n=>newImports.includes(n)),"exact two new complete imported provider declarations and all original imports retained");
+  const before49=oldUnits.find(q=>q.name==="main_callforward_3908_v1_49"),after49=currentUnits.find(q=>q.name==="main_callforward_3908_v1_49");
+  const before49Imports=before49.rows.filter(r=>r.external).map(r=>r.name),after49Imports=after49.rows.filter(r=>r.external).map(r=>r.name);
+  check(encode(after49Imports.filter(n=>!before49Imports.includes(n)))===encode(["f64permview_source_v1"])&&before49Imports.every(n=>after49Imports.includes(n))&&after49.rows.length===before49.rows.length+1&&after49.rows.length<=256,"unit49 has precisely one necessary earlier external declaration and retains the256 signature bound");
+  check(rows.f64permview_source_v1.unit==="main_callforward_3908_v1_41"&&rows.mse_f64_v1_operand_valid.unit==="main_callforward_3908_v1_49","forward admission resolves both actual providers without a reverse dependency");
+  const admissionChanged=fr.current_published_units.filter(pin=>!same(U.identity(currentRawByName[pin.name]),pin)).map(pin=>pin.name);
+  check(encode(admissionChanged)===encode(fr.changed_current_units)&&admissionChanged.length===2,"only unit33 and49 change from published Saved/Sub source");
+  for(const r of fr.prior_five_corrective_bodies_preserved)check(same(U.identity(bodies[r.name]),r.identity),"whole previous Saved/Sub correction preserved "+r.name);
   const main=T.graph(currentUnits);
   const originalProbe=T.parse(probeRaw);
   check(originalProbe.name==="tensor_generator_owners01"&&same(U.identity(probeRaw),C.owners_probe_storage),"entire unchanged qualification Owner probe");
@@ -239,7 +273,7 @@ function createF64MseScalarView44CorrectiveImage(U,T) {
   const immediateViewAggregate=prefix+oldOrder.map(n=>n==="view"?bodies[n]:oldBodies[n]).join("");
   check(same(U.identity(immediateViewAggregate),K.corrective_revision.current_published_source),"complete immediate published view44 aggregate independently reconstructed");
   const correctiveRestored=prefix+oldOrder.map(n=>{
-   const r=K.replacements.find(r=>r.name===n&&correctiveNames.includes(n));
+   const r=K.replacements.find(r=>r.name===n&&(correctiveNames.includes(n)||admissionNames.includes(n)));
    let body=bodies[n];
    if(r)for(const e of r.edits.slice().reverse()){check(body.split(e.after).length===2,"unique immediate corrective inverse "+n);body=body.replace(e.after,e.before);}
    return body;
@@ -247,6 +281,12 @@ function createF64MseScalarView44CorrectiveImage(U,T) {
   check(correctiveRestored===immediateViewAggregate,"entire corrective aggregate inverse back to actual published view44");
   for(const pin of K.corrective_revision.unchanged_current_view_units)check(same(U.identity(currentRawByName[pin.name]),pin),"whole current view unit unchanged "+pin.name);
   check(K.corrective_revision.unchanged_current_view_units.length===2&&encode(K.corrective_revision.changed_current_units)===encode(["main_callforward_3908_v1_48","main_callforward_3908_v1_52","main_callforward_3908_v1_57"]),"exact three current units change with no new move");
+  const publishedSavedSubAggregate=prefix+oldOrder.map(n=>{
+   let body=bodies[n];const r=K.replacements.find(r=>r.name===n&&admissionNames.includes(n));
+   if(r)for(const e of r.edits.slice().reverse()){check(body.split(e.after).length===2,"complete immediate admission inverse "+n);body=body.replace(e.after,e.before);}
+   return body;
+  }).join("");
+  check(same(U.identity(publishedSavedSubAggregate),fr.current_published_source),"entire final aggregate reverses to published Saved/Sub source");
   const classes=Object.fromEntries(["WHOLE_UNCHANGED","EXACT_REVERSIBLE_REPLACEMENT","ADDED"].map(kind=>[kind,completeFunctionCorrespondence.filter(r=>r.classification===kind).length]));
   check(classes.WHOLE_UNCHANGED===parentNative-replacements&&classes.EXACT_REVERSIBLE_REPLACEMENT===replacements&&classes.ADDED===added,"entire exact unchanged/replaced/added function partition");
   capture("complete-main-graph",main);capture("complete-probe-graph",probe);
@@ -262,7 +302,8 @@ function createF64MseScalarView44CorrectiveImage(U,T) {
     complete_units:unitResults,whole_unchanged_units:unitResults.filter(r=>r.whole_unchanged).length,
     changed_units:unitResults.filter(r=>!r.whole_unchanged).map(r=>r.name),old_function_moves:moveRows.length,complete_function_moves:moveRows,new_placements:destinations,
     complete_function_correspondence:U.identity(encode(completeFunctionCorrespondence)),function_classes:classes,
-    corrective_parent:K.corrective_revision.current_published_source,complete_corrective_parent_inverse:true,corrective_changed_units:K.corrective_revision.changed_current_units,corrective_replacements:correctiveNames,corrective_new_moves:0,corrective_whole_unchanged_units:61,
+    corrective_parent:K.corrective_revision.current_published_source,complete_corrective_parent_inverse:true,corrective_changed_units:["main_callforward_3908_v1_33","main_callforward_3908_v1_48","main_callforward_3908_v1_49","main_callforward_3908_v1_52","main_callforward_3908_v1_57"],corrective_replacements:[...correctiveNames,...admissionNames],corrective_new_moves:0,corrective_whole_unchanged_units:59,
+    admission_parent:fr.current_published_source,complete_admission_parent_inverse:true,admission_changed_units:admissionChanged,admission_replacements:admissionNames,admission_new_moves:0,admission_whole_unchanged_units:62,
     complete_unit_inverse:U.identity(encode(unitInverse)),complete_parent_aggregate_inverse:true,
     complete_aggregate_definition_order:order,complete_topological_function_order:topological,affected_local_definitions_dependency_first:true,original_all_source_and_compiler_caps_preserved:true,
     actual_CPython:false,actual_compiler:false,actual_native:false,actual_Torch:false,actual_ELF_and_stack_qualified:false,formal_acceptance_increment:0};
