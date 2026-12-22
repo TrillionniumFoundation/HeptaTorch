@@ -1,0 +1,171 @@
+{
+  "schema": "heptatorch.retained-root-Saved.journal-join-complete-source-proof.v1",
+  "status": "PASS_FINITE_SOURCE_INTERFACE_REPAIR_ONLY",
+  "checks": 18,
+  "complete_checks": [
+    "executed059/currentR5 whole Runtime method unchanged: _parameter_into",
+    "executed059/currentR5 whole Runtime method unchanged: _requires_grad",
+    "executed059/currentR5 whole Runtime method unchanged: _event_history",
+    "executed059/currentR5 whole Runtime method unchanged: _save",
+    "executed059/currentR5 whole Runtime method unchanged: _exchange_locked",
+    "executed059/currentR5 whole Runtime method unchanged: close",
+    "actual Runtime explicitly removes only event vector from saved proof",
+    "saved journal file receives summary proof",
+    "runtime record retains the full original event vector",
+    "original fresh reader returns full summary and all event records",
+    "original open-writer readback uses exact externally expected identity",
+    "old worker directly compared unequal producer shapes",
+    "new adapter compares full exact summary and exact full event vector separately",
+    "all original closed-frame counters remain",
+    "reported complete original fresh readback is not truncated or mutated",
+    "complete unchanged worker function: source_inputs",
+    "complete unchanged worker function: diagnostic_inputs",
+    "complete unchanged worker function: complete_error"
+  ],
+  "actual_failure": {
+    "path": "continuation/f64_sub_mse_binary_joint_v1/actual-ci-0597247/complete-terminal-failure-receipt.json",
+    "blob_sha": "27a6cd7392417d0d76f45583d6e552d8482fbbf1",
+    "bytes": 35626,
+    "sha256": "4dc138f56088293af1dc1a518007e74e6ae1da92a7e608a694fcd4bef7bc59fd"
+  },
+  "executed_runtime": {
+    "path": "tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/tensors.py",
+    "blob_sha": "1d2ad76828b2f0cb06134e429db2cdd7f337b9c0",
+    "bytes": 121262,
+    "sha256": "73294ea62d2fe448826362e76c47ac09940b35fa1e753bddeeab1f3cdb49cf70"
+  },
+  "current_runtime": {
+    "path": "tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/tensors.py",
+    "blob_sha": "f2980849381e689fbf02c1855b81c02f79363a3b",
+    "bytes": 121262,
+    "sha256": "100ce94f7d4e151fcbc2267de544b3acb66621fc94d7464f46a9e51f9efcb7dd"
+  },
+  "whole_actual_and_current_function_equalities": [
+    {
+      "name": "_parameter_into",
+      "complete_body_equal": true
+    },
+    {
+      "name": "_requires_grad",
+      "complete_body_equal": true
+    },
+    {
+      "name": "_event_history",
+      "complete_body_equal": true
+    },
+    {
+      "name": "_save",
+      "complete_body_equal": true
+    },
+    {
+      "name": "_exchange_locked",
+      "complete_body_equal": true
+    },
+    {
+      "name": "close",
+      "complete_body_equal": true
+    }
+  ],
+  "complete_producer_reader_bodies": [
+    {
+      "role": "current_runtime_event_history",
+      "source": {
+        "path": "tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/tensors.py",
+        "blob_sha": "f2980849381e689fbf02c1855b81c02f79363a3b",
+        "bytes": 121262,
+        "sha256": "100ce94f7d4e151fcbc2267de544b3acb66621fc94d7464f46a9e51f9efcb7dd"
+      },
+      "complete_body": "    def _event_history(self, *, require_terminal):\n        if self._eventlog is None:\n            return [], None\n        state = self._eventlog.snapshot()\n        _need(not state[\"failed\"], \"request journal has an uncommitted failed write\")\n        if state[\"closed\"]:\n            proof = self._eventlog_reader(self._eventlog.path, state[\"identity\"],\n                                         require_terminal=require_terminal)\n            _need(all(proof[key] == state[key]\n                      for key in (\"records\", \"started\", \"finished\", \"open_ordinal\")),\n                  \"closed complete journal agrees with its committed counters\")\n        else:\n            proof = self._eventlog.read_complete(require_terminal=require_terminal)\n        events = proof.pop(\"complete_request_events\")\n        return events, proof\n\n",
+      "body_identity": {
+        "blob_sha": "2e9275aeb432c7dcdb0365d27fa0af8a2ed3a711",
+        "bytes": 823,
+        "sha256": "cde4809ecb8c2d520d24f0db2095cb42984a6e1b9823624673046e08af0626c8"
+      }
+    },
+    {
+      "role": "current_runtime_save",
+      "source": {
+        "path": "tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/tensors.py",
+        "blob_sha": "f2980849381e689fbf02c1855b81c02f79363a3b",
+        "bytes": 121262,
+        "sha256": "100ce94f7d4e151fcbc2267de544b3acb66621fc94d7464f46a9e51f9efcb7dd"
+      },
+      "complete_body": "    def _save(self, status):\n        if self._admission_identity is None:\n            self._admission_identity = _dump(self._journal / \"admission.json\", dict(\n                schema=\"heptatorch.public.tensor-runtime-admission.v1\",\n                complete_original_build_readback=self._proof,\n                complete_source_and_image_inputs=self._observed))\n        final = self._closed or self._broken\n        events = None\n        if final:\n            try:\n                events, proof = self._event_history(\n                    require_terminal=status == \"CLOSED_ORIGINAL_NATIVE_EOF_AND_EXIT_ZERO\")\n            except BaseException as journal_error:\n                if status == \"CLOSED_ORIGINAL_NATIVE_EOF_AND_EXIT_ZERO\":\n                    raise\n                self._broken = True\n                proof = dict(status=\"INCOMPLETE_OR_FAILED_REQUEST_JOURNAL\",\n                    complete_request_history_received=False,\n                    error=dict(type=type(journal_error).__name__, message=str(journal_error)),\n                    committed_writer_state=None if self._eventlog is None else self._eventlog.snapshot())\n                if not any(item.get(\"stage\") == \"request-journal-readback\" for item in self._errors):\n                    self._errors.append(dict(stage=\"request-journal-readback\",\n                        type=type(journal_error).__name__, message=str(journal_error)))\n            if proof is not None:\n                _dump(self._journal / \"request-events-readback.json\", proof)\n            if self._closed and self._eventlog is not None:\n                self._eventlog.close()\n        _dump(self._journal / \"runtime-state.json\", dict(\n            schema=\"heptatorch.public.tensor-runtime-live-state.v1\", status=status,\n            immutable_admission=self._admission_identity,\n            journal=None if self._eventlog is None else self._eventlog.snapshot(),\n            child_pid=getattr(self._session, \"pid\", None),\n            native_frames=getattr(self._session, \"frames\", 0),\n            native_exit_code=getattr(self._session, \"exit_code\", None),\n            pending_release_count=len(self._pending), tracked_public_handle_count=len(self._handles),\n            closed=self._closed, broken_transport=self._broken, errors=self._errors,\n            terminal_checkpoint_requested=final))\n        if not final:\n            return\n        _dump(self._journal / \"runtime.json\", dict(\n            schema=\"heptatorch.public.module-state-runtime.v1\", status=status,\n            profile=\"main3908-module-state-v1\", source=getattr(self, \"_spec\", {}).get(\"source\"),\n            native=getattr(self, \"_spec\", {}).get(\"native\"), side=self._side,\n            public_process=os.getpid(), child_pid=getattr(self._session, \"pid\", None),\n            native_frames=getattr(self._session, \"frames\", 0),\n            native_exit_code=getattr(self._session, \"exit_code\", None),\n            complete_original_build_readback=self._proof, complete_source_and_image_inputs=self._observed,\n            complete_request_events=events, pending_release_count=len(self._pending),\n            tracked_public_handles=sorted(self._handles), closed=self._closed,\n            broken_transport=self._broken, errors=self._errors,\n            numerical_kernels_in_HIA=True, Python_numerical_kernels=False,\n            public_dtype_table_added=False, original_session_source_unchanged=True,\n            original_HIA_source_unchanged=False, native_variant=\"main3908-exp-state60200-localforwarders\",\n            original_Owner_source_unchanged=True, old_image_qualification_transferred=False,\n            native_source_or_image_hashes_from_caller=False,\n            original_input_and_response_body_bytes=1 << 20,\n            original_read_deadline_seconds=120, original_close_deadline_seconds=5,\n            explicit_Owner_close_probe_executed=False, full_frontend_qualified=False,\n            canonical_default_changed=False, global_coverage_counts_changed=False))\n\n",
+      "body_identity": {
+        "blob_sha": "15cf83f64a064c0135b3c7693b6a534dedca7b1c",
+        "bytes": 3961,
+        "sha256": "b9f578fd379997c66d726fcad3e280d223362e1e6011160ce696e30a41ba4166"
+      }
+    },
+    {
+      "role": "original_journal_reader",
+      "source": {
+        "path": "tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/_module_journal.py",
+        "blob_sha": "239debce87f4813ea00963361fafb10428e016dc",
+        "bytes": 10229,
+        "sha256": "a440f5cb508ebf00d7cf8dae6d96f66c8753dc7ee57afa41f77cfd03f77eba2d"
+      },
+      "complete_body": "def read_event_log(path, expected=None, *, require_terminal=True):\n    \"\"\"Read every record, chain link and byte. An unmatched start remains explicit.\"\"\"\n    path = Path(path).absolute()\n    before = regular(path)\n    digest = hashlib.sha256()\n    total = sequence = starts = finishes = 0\n    events, pending = [], None\n    with path.open(\"rb\") as stream:\n        require(physical(os.fstat(stream.fileno())) == before,\n                \"reader opened the observed complete journal\")\n        while True:\n            raw = stream.readline(MAX_RECORD_BYTES + 1)\n            if not raw:\n                break\n            require(len(raw) <= MAX_RECORD_BYTES and raw.endswith(b\"\\n\"),\n                    \"complete bounded record and newline\")\n            value = decode(raw)\n            require(type(value) is dict and set(value) ==\n                    {\"schema\", \"sequence\", \"previous_sha256\", \"phase\", \"event\"},\n                    \"all and only record envelope fields\")\n            require(value[\"schema\"] == SCHEMA and type(value[\"sequence\"]) is int\n                    and value[\"sequence\"] == sequence\n                    and value[\"previous_sha256\"] == digest.hexdigest(),\n                    \"complete ordered prefix identity\")\n            event = value[\"event\"]\n            if value[\"phase\"] == \"start\":\n                require(pending is None, \"no overlapping unfinished request\")\n                require(type(event) is dict and type(event.get(\"opcodes\")) is list,\n                        \"original start opcodes\")\n                event_shape(event, starts, event[\"opcodes\"], False)\n                events.append(event)\n                pending = event\n                starts += 1\n            else:\n                require(value[\"phase\"] == \"finish\" and pending is not None,\n                        \"one terminal record follows its original start\")\n                event_shape(event, pending[\"ordinal\"], pending[\"opcodes\"], True)\n                events[-1] = event\n                pending = None\n                finishes += 1\n            digest.update(raw)\n            total += len(raw)\n            sequence += 1\n        require(physical(os.fstat(stream.fileno())) == before,\n                \"complete journal remains unchanged through EOF\")\n    require(regular(path) == before and total == before[\"st_size\"],\n            \"complete physical journal remains unchanged\")\n    got = dict(bytes=total, sha256=digest.hexdigest())\n    require(expected is None or got == expected, \"complete externally expected journal identity\")\n    require(not require_terminal or pending is None, \"every started request has a terminal record\")\n    return dict(schema=SCHEMA, identity=got, physical=before,\n        records=sequence, started=starts, finished=finishes,\n        open_ordinal=None if pending is None else pending[\"ordinal\"],\n        all_complete_records_read=True, expected_identity_checked=expected is not None,\n        complete_request_events=events)\n\n\n",
+      "body_identity": {
+        "blob_sha": "ac7067a5ccb270e6fb1faa37466e17c594f611ff",
+        "bytes": 2948,
+        "sha256": "eeb99c62b83c028e7af15a198ded576e264444ca0bb4aafbf72f9ce0d904c22e"
+      }
+    },
+    {
+      "role": "original_journal_writer_reader",
+      "source": {
+        "path": "tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/_module_journal.py",
+        "blob_sha": "239debce87f4813ea00963361fafb10428e016dc",
+        "bytes": 10229,
+        "sha256": "a440f5cb508ebf00d7cf8dae6d96f66c8753dc7ee57afa41f77cfd03f77eba2d"
+      },
+      "complete_body": "    def read_complete(self, *, require_terminal=True):\n        self._check_file()\n        result = read_event_log(self.path, self.snapshot()[\"identity\"],\n                                require_terminal=require_terminal)\n        require(result[\"records\"] == self._sequence and result[\"started\"] == self._starts\n                and result[\"finished\"] == self._finishes\n                and result[\"open_ordinal\"] == self.snapshot()[\"open_ordinal\"],\n                \"complete independent reader and live writer agree\")\n        return result\n\n",
+      "body_identity": {
+        "blob_sha": "45950a3aa14340a002dafc1088aed0a50a9855ac",
+        "bytes": 539,
+        "sha256": "da0d32264cbc99b60d0f60dda695f755ee27491e80516b6054255350e47f7f36"
+      }
+    }
+  ],
+  "worker_before": {
+    "path": "tests/public_tensor_mse_scalar_broadcast_cases_v1/retained_root_saved_worker.py",
+    "blob_sha": "99d95f7d1b225fa4c69f15ea54752fb465d7bb79",
+    "bytes": 18789,
+    "sha256": "a4b986b4690f355b793735e5d0e682c8f79eb60b711c327f52e849e2de9b68b3"
+  },
+  "worker_after": {
+    "path": "tests/public_tensor_mse_scalar_broadcast_cases_v1/retained_root_saved_worker.py",
+    "blob_sha": "cac9157fc47599b5890867d27b9f8cc89f4cda0c",
+    "bytes": 18903,
+    "sha256": "6938da824bd1ebc5ff2271d18e061039ba1ac055980b5eaa2d886eef5f7ea995"
+  },
+  "complete_worker_inverse": {
+    "path": "continuation/f64_mse_scalar_view44_v1/retained-saved-journal-fix-v1/complete-worker-before-after.json",
+    "blob_sha": "ec8be51a17441066884901fa9d23e3dabcde7d7c",
+    "bytes": 42021,
+    "sha256": "4106cb3ef97f43985015761edebf8641cfe5e394eeec93aa4e8662c679a2a39a"
+  },
+  "builder_before": {
+    "path": "continuation/f64_mse_scalar_view44_v1/execution-v1/build-saved-execution.js",
+    "blob_sha": "39c0d70cf07298a18ac849a804e1d40e8dce3843",
+    "bytes": 10076,
+    "sha256": "ccae9cd56d60a00ca2580794af3b8ee485c21bb1d8bbda251bf3e4d81aaa5acf"
+  },
+  "builder_after": {
+    "path": "continuation/f64_mse_scalar_view44_v1/retained-saved-journal-fix-v1/build-saved-execution.js",
+    "blob_sha": "84d4f520930f6c25e31dc2e06b41f9c1fb3d8f13",
+    "bytes": 10076,
+    "sha256": "bd20edf3a4457e44f2764208fe8affcf8ecf55d68a50d18c62a4785c8074c13a"
+  },
+  "complete_builder_inverse": {
+    "path": "continuation/f64_mse_scalar_view44_v1/retained-saved-journal-fix-v1/complete-builder-before-after.json",
+    "blob_sha": "d790253c3b774f8a952aa35928fcaec41c2e1b66",
+    "bytes": 22826,
+    "sha256": "7e24c8d075691dfee9a8c41fb14ae939d9a2e32da0ab5a11711c23278d4a1115"
+  },
+  "actual_CPython": false,
+  "actual_native": false,
+  "old_failure_preserved": true,
+  "ref_written": false
+}
