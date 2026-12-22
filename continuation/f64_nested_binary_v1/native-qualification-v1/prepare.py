@@ -241,6 +241,19 @@ def main():
         for scope, parsed in modules.items():
             for name, body in parsed["definitions"].items():
                 structural.check_function(name, body)
+                _function_header = B.HEADER.match(body)
+                C.need(_function_header is not None
+                       and _function_header[1] == name.encode("ascii")
+                       and _function_header[5].startswith(b"entry("),
+                       "complete selected function header: " + scope + "." + name)
+                _entry_label = _function_header[5][6:-1]
+                _entry_prefix = b"block " + _entry_label + b"("
+                _entry_headers = [line for line in body.splitlines()
+                                  if line.startswith(_entry_prefix) and line.endswith(b")")]
+                C.need(len(_entry_headers) == 1
+                       and _entry_headers[0][len(_entry_prefix):-1] == _function_header[2],
+                       "complete function and entry parameters have identical names, types and order: "
+                       + scope + "." + name)
                 highest = slots.highest_slot(body)
                 C.need(highest <= 2047, "original per-function SSA slot bound")
                 structure_rows.append(dict(scope=scope, function=name,
