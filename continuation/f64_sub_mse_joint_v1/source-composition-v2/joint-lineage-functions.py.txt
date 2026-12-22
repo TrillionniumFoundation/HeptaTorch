@@ -1,0 +1,123 @@
+def restore_joint_placement(component):
+    need(identity(encode(component)) == COMPONENT_NORMALIZED
+         and component["joint_revision"] == JOINT_REVISION
+         and component["joint_component_sources"] == JOINT_SOURCES
+         and component["complete_joint_inverse"] == JOINT_INVERSE,
+         "entire exact one-sided subtraction and MSE binary revision")
+    pin_identity(JOINT_SOURCE)
+    need({k:JOINT_SOURCE[k] for k in ("bytes","sha256")} == JOINT_REVISION["current_source"],
+         "current source pair and complete Git identity agree")
+    restored = decode(encode(component))
+    inverse = restored["complete_joint_inverse"]
+    for info in inverse["updated_rows"]:
+        row = restored["replacements"][info["index"]]
+        need(row["name"] == info["name"], "exact earlier subtraction row")
+        body = ascii_body(row["after"],row["name"])
+        for edit in reversed(row["edits"][info["original_edit_count"]:]):
+            old,new = ascii_body(edit["before"],row["name"]),ascii_body(edit["after"],row["name"])
+            at = edit["offset"]
+            need(body[at:at+len(new)] == new and body.count(new) == 1,
+                 "complete appended literal inverse")
+            body = body[:at] + old + body[at+len(new):]
+        whole(body,info["original_after_identity"],"whole earlier subtraction body")
+        row["after"] = body.decode("ascii")
+        row["after_identity"] = info["original_after_identity"]
+        row["edits"] = row["edits"][:info["original_edit_count"]]
+        restored["body_map"][row["name"]] = row["after"]
+    restored["replacements"] = restored["replacements"][:inverse["original_replacement_count"]]
+    restored["moves"] = restored["moves"][:inverse["original_move_count"]]
+    for name in inverse["added_body_map_keys"]:
+        del restored["body_map"][name]
+    for key in inverse["removed_keys"]:
+        del restored[key]
+    need(identity(encode(restored)) == PRIOR_FORWARD_COMPONENT_NORMALIZED,
+         "entire current forward/Parameter/Saved/sub/view placement restored")
+    return restored
+
+def validate_joint_sources(component, complete_raws):
+    restored = restore_joint_placement(component)
+    need(type(complete_raws) is list and len(complete_raws) == len(JOINT_SOURCES) == 2,
+         "both complete independent authored components")
+    values = []
+    for source,raw in zip(JOINT_SOURCES,complete_raws):
+        values.append(decode(whole(raw,source["pin"],"whole independent authored component")))
+    sub,mse = values
+    need(sub["changed_functions"] == ["binary","f64binaryad_node_valid","f64binaryad_backward"]
+         and sub["added_functions"] == [] and len(sub["complete_replacements"]) == 3
+         and len(mse["replacements"]) == 4 and mse["additions"] == [] and mse["moves"] == []
+         and all(value[k] is False for value in values
+                 for k in ("actual_CPython","actual_native","actual_Torch")),
+         "strict three plus four replacements without added functions or qualification")
+    rows = {r["name"]:r for r in component["replacements"]}
+    prior = {r["name"]:r for r in restored["replacements"]}
+    units = {p["name"]:p for p in JOINT_REVISION["current_published_units"]}
+    for role, originals in (("sub",sub["complete_replacements"]),("mse",mse["replacements"])):
+        for original in originals:
+            name = original["name"]
+            row = rows[name]
+            prefix = len(prior[name]["edits"]) if role == "sub" else 0
+            need(row["unit"] == original["whole_unit"]["name"]
+                 and path_pin(original["whole_unit"]) == path_pin(units[row["unit"]])
+                 and original["complete_before"] == (prior[name]["after"] if role == "sub" else row["before"])
+                 and original["complete_after"] == row["after"]
+                 and original["complete_inverse"] == original["complete_before"]
+                 and pin_identity(original["before_identity"])
+                     == full_identity(ascii_body(original["complete_before"],name))
+                 and pin_identity(original["after_identity"]) == pin_identity(row["after_identity"])
+                 and [(e["before"],e["after"]) for e in original["literal_edits"]]
+                     == [(e["before"],e["after"]) for e in row["edits"][prefix:]],
+                 "whole authored body, exact provider, identity and appended edits")
+            exact_edits(ascii_body(original["complete_before"],name),
+                        ascii_body(row["after"],name),row["edits"][prefix:],name)
+    need([r["name"] for r in sub["complete_replacements"]+mse["replacements"]]
+             == JOINT_REVISION["exact_replacement_names"],
+         "complete ordered independent replacement names")
+    return True
+
+def joint_parent_unit_inverse(component, prior, current, plan, new_units):
+    previous = restore_joint_placement(component)
+    bodies = dict(prior["definitions"])
+    bodies.update({name:ascii_body(body,name) for name,body in previous["body_map"].items()})
+    descriptor = plan["joint_parent_unit_reconstruction"]
+    need(descriptor["schema"] == "heptatorch.view44.joint-current-parent-whole-unit-inverse.v1"
+         and descriptor["source"] == JOINT_SOURCE
+         and descriptor["plan"] == JOINT_REVISION["current_plan"]
+         and descriptor["aggregate_order_unchanged"] is True
+         and descriptor["whole_unchanged_units"] == 61
+         and [r["name"] for r in descriptor["changed_units"]]
+             == JOINT_REVISION["expected_changed_current_units"],
+         "strict whole current-parent reconstruction declaration")
+    order = plan["whole_current_aggregate_definition_order"]
+    need(list(prior["definitions"]) == list(current["definitions"]) == order
+         and set(bodies) == set(order),
+         "all complete original, current and immediate-parent aggregate bodies")
+    whole(HEADER+b"".join(bodies[n] for n in order),JOINT_SOURCE,
+          "entire previous current aggregate after seven whole-body inverses")
+    changed = {r["name"]:r for r in descriptor["changed_units"]}
+    rows = []
+    for pin in JOINT_REVISION["current_published_units"]:
+        name = pin["name"]
+        actual = new_units[name]["raw"]
+        if name in changed:
+            entry = changed[name]
+            need(path_pin(entry["before"]) == path_pin(pin)
+                 and type(entry["before_definition_order"]) is list
+                 and len(entry["before_definition_order"]) == len(set(entry["before_definition_order"]))
+                 and set(entry["before_definition_order"]) == set(new_units[name]["parsed"]["definitions"]),
+                 "exact three original current unit inventories")
+            raw = ascii_body(entry["complete_before_envelope"],name) + b"".join(
+                bodies[n] for n in entry["before_definition_order"])
+            need(raw != actual,"each declared immediate changed unit really differs")
+        else:
+            raw = actual
+        whole(raw,pin,"whole previous current unit restored")
+        rows.append(dict(name=name,before=full_identity(raw),after=full_identity(actual),
+                         whole_inverse=True,whole_unchanged=raw == actual))
+    need(len(rows) == 64 and sum(r["whole_unchanged"] for r in rows) == 61,
+         "all64 immediate whole-unit inverses and exactly61 intact units")
+    return dict(schema="heptatorch.view44.joint-current-parent-whole-inverse.v1",
+        source=JOINT_SOURCE,plan=JOINT_REVISION["current_plan"],
+        source_contract=JOINT_REVISION["current_source_contract"],complete_units=rows,
+        whole_aggregate_inverse=True,whole_unchanged_units=61,
+        actual_native=False,actual_Torch=False)
+
