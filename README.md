@@ -595,3 +595,11 @@ The new optimizer results do not transfer the historical 35-suite qualification 
 
 The [history index](docs/history.md) retains older development lines. The previous long-form progress page remains available at its [immutable Git revision](https://github.com/TrillionniumFoundation/HeptaTorch/blob/6ca5981bbd6617a9d89f3ddf8ece06755412d9e0/README.md). Current instructions and implementation status are maintained here and in the linked implementation record.
 
+
+## Rebuildable SiLU, resize_, and GELU HIA union
+
+The [frozen source union](tools/current_runtime/resize_gelu_joint_source_r38_v1/README.md) is now published as a complete, reversible three-layer source chain with 3,873 HIA functions in 33 compilation units and its exact 13-module qualified frontend. The five public source carriers reconstruct all layers from the public Joint partition, including every complete inverse. An independent read of the GitHub objects reproduced that chain in a fresh directory.
+
+This fixed image passed 6,379 observer cases, 4,272 original wire sessions and 56 checkpoint/Module/SGD native sessions. Two cold builds produced identical objects, link input and image. The source package includes the unchanged saved-evidence reader and its qualification records; the complete 4.08 GB scientific inventory remains separately retained. See the [independent source reconstruction](tools/current_runtime/resize_gelu_joint_source_r38_v1/evidence/independent-public-source-restore.json) and [independent saved-evidence verification](tools/current_runtime/resize_gelu_joint_source_r38_v1/evidence/independent-saved-union-reader.json).
+
+The newer F64 L1/scalar-broadcast update remains in the main frontend and still needs qualification in the combined image. All seventeen full-contract gates retain their recorded HOLD/open status; this source publication adds a reproducible qualified increment.
