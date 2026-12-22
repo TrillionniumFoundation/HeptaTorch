@@ -1,0 +1,145 @@
+fn f64bcast_value_v1(s:mutbuf,base:u64,index:u64,negate:bool,factor:u64,multiply:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,base:u64,index:u64,negate:bool,factor:u64,multiply:bool)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(index,width)
+  address:u64 = int.add.wrap(base,delta)
+  value:u64 = call(s,address,width) {"function":"typed_load"}
+  sign:u64 = const() {"value":9223372036854775808}
+  negative:u64 = bit.xor(value,sign)
+  result:u64 = select(negate,negative,value)
+  branch multiply product(value,factor) done(result)
+block product(word:u64,scale:u64)
+  priority:u64 = const() {"value":1}
+  multiplied:u64 = call(scale,word,priority) {"function":"half_mul_f64"}
+  ret(multiplied)
+block done(result:u64)
+  ret(result)
+end
+
+fn f64bcast_partial_v1(s:mutbuf,base:u64,count:u64,negate:bool,width:u64,lane:u64,column:u64,factor:u64,multiply:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,base:u64,count:u64,negate:bool,width:u64,lane:u64,column:u64,factor:u64,multiply:bool)
+  four:u64 = const() {"value":4}
+  step:u64 = int.mul.wrap(width,four)
+  groups:u64 = int.div.checked(count,step)
+  limit:u64 = int.mul.wrap(groups,step)
+  offset:u64 = int.mul.wrap(column,width)
+  first:u64 = int.add.wrap(offset,lane)
+  full:u64 = int.div.checked(count,width)
+  end_index:u64 = int.mul.wrap(full,width)
+  zero:u64 = const() {"value":0}
+  jump loop(s,base,negate,width,lane,column,step,limit,end_index,first,zero,factor,multiply)
+block loop(ls:mutbuf,lb:u64,ln:bool,lw:u64,ll:u64,lc:u64,ld:u64,le:u64,lf:u64,li:u64,la:u64,factor:u64,multiply:bool)
+  more:bool = compare.lt(li,le)
+  branch more element(ls,lb,ln,lw,ll,lc,ld,le,lf,li,la,factor,multiply) dispatch(ls,lb,ln,lw,ll,lc,le,lf,la,factor,multiply)
+block element(es:mutbuf,eb:u64,en:bool,ew:u64,el:u64,ec:u64,ed:u64,ee:u64,ef:u64,ei:u64,ea:u64,factor:u64,multiply:bool)
+  value:u64 = call(es,eb,ei,en,factor,multiply) {"function":"f64bcast_value_v1"}
+  one:u64 = const() {"value":1}
+  added:u64 = call(ea,value,one,one) {"function":"half_addsub_f64"}
+  next_index:u64 = int.add.wrap(ei,ed)
+  jump loop(es,eb,en,ew,el,ec,ed,ee,ef,next_index,added,factor,multiply)
+block dispatch(ds:mutbuf,db:u64,dn:bool,dw:u64,dl:u64,dc:u64,de:u64,df:u64,da:u64,factor:u64,multiply:bool)
+  zero:u64 = const() {"value":0}
+  first_column:bool = compare.eq(dc,zero)
+  tail_start:u64 = int.add.wrap(de,dl)
+  branch first_column tail(ds,db,dn,dw,df,tail_start,da,factor,multiply) done(da)
+block tail(ts:mutbuf,tb:u64,tn:bool,tw:u64,tf:u64,ti:u64,ta:u64,factor:u64,multiply:bool)
+  more:bool = compare.lt(ti,tf)
+  branch more tail_element(ts,tb,tn,tw,tf,ti,ta,factor,multiply) done(ta)
+block tail_element(xs:mutbuf,xb:u64,xn:bool,xw:u64,xf:u64,xi:u64,xa:u64,factor:u64,multiply:bool)
+  value:u64 = call(xs,xb,xi,xn,factor,multiply) {"function":"f64bcast_value_v1"}
+  one:u64 = const() {"value":1}
+  added:u64 = call(xa,value,one,one) {"function":"half_addsub_f64"}
+  next_index:u64 = int.add.wrap(xi,xw)
+  jump tail(xs,xb,xn,xw,xf,next_index,added,factor,multiply)
+block done(result:u64)
+  ret(result)
+end
+
+fn f64bcast_lane_v1(s:mutbuf,base:u64,count:u64,negate:bool,width:u64,lane:u64,factor:u64,multiply:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,base:u64,count:u64,negate:bool,width:u64,lane:u64,factor:u64,multiply:bool)
+  zero:u64 = const() {"value":0}
+  jump loop(s,base,count,negate,width,lane,zero,zero,factor,multiply)
+block loop(ls:mutbuf,lb:u64,lc:u64,ln:bool,lw:u64,ll:u64,li:u64,la:u64,factor:u64,multiply:bool)
+  four:u64 = const() {"value":4}
+  more:bool = compare.lt(li,four)
+  branch more element(ls,lb,lc,ln,lw,ll,li,la,factor,multiply) done(la)
+block element(es:mutbuf,eb:u64,ec:u64,en:bool,ew:u64,el:u64,ei:u64,ea:u64,factor:u64,multiply:bool)
+  partial:u64 = call(es,eb,ec,en,ew,el,ei,factor,multiply) {"function":"f64bcast_partial_v1"}
+  one:u64 = const() {"value":1}
+  added:u64 = call(ea,partial,one,one) {"function":"half_addsub_f64"}
+  next_index:u64 = int.add.wrap(ei,one)
+  jump loop(es,eb,ec,en,ew,el,next_index,added,factor,multiply)
+block done(result:u64)
+  ret(result)
+end
+
+fn f64bcast_scalar_sum_v1(s:mutbuf,base:u64,count:u64,negate:bool,factor:u64,multiply:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,base:u64,count:u64,negate:bool,factor:u64,multiply:bool)
+  vector_width:u64 = const() {"value":4}
+  one:u64 = const() {"value":1}
+  vector:bool = compare.ge(count,vector_width)
+  width:u64 = select(vector,vector_width,one)
+  full:u64 = int.div.checked(count,width)
+  tail_start:u64 = int.mul.wrap(full,width)
+  zero:u64 = const() {"value":0}
+  jump tail(s,base,count,negate,width,tail_start,zero,factor,multiply)
+block tail(ts:mutbuf,tb:u64,tc:u64,tn:bool,tw:u64,ti:u64,ta:u64,factor:u64,multiply:bool)
+  more:bool = compare.lt(ti,tc)
+  branch more tail_element(ts,tb,tc,tn,tw,ti,ta,factor,multiply) lanes_start(ts,tb,tc,tn,tw,ta,factor,multiply)
+block tail_element(xs:mutbuf,xb:u64,xc:u64,xn:bool,xw:u64,xi:u64,xa:u64,factor:u64,multiply:bool)
+  value:u64 = call(xs,xb,xi,xn,factor,multiply) {"function":"f64bcast_value_v1"}
+  one:u64 = const() {"value":1}
+  added:u64 = call(xa,value,one,one) {"function":"half_addsub_f64"}
+  next_index:u64 = int.add.wrap(xi,one)
+  jump tail(xs,xb,xc,xn,xw,next_index,added,factor,multiply)
+block lanes_start(ss:mutbuf,sb:u64,sc:u64,sn:bool,sw:u64,sa:u64,factor:u64,multiply:bool)
+  zero:u64 = const() {"value":0}
+  jump lanes(ss,sb,sc,sn,sw,zero,sa,factor,multiply)
+block lanes(ls:mutbuf,lb:u64,lc:u64,ln:bool,lw:u64,li:u64,la:u64,factor:u64,multiply:bool)
+  more:bool = compare.lt(li,lw)
+  branch more lane_element(ls,lb,lc,ln,lw,li,la,factor,multiply) done(la)
+block lane_element(es:mutbuf,eb:u64,ec:u64,en:bool,ew:u64,ei:u64,ea:u64,factor:u64,multiply:bool)
+  subtotal:u64 = call(es,eb,ec,en,ew,ei,factor,multiply) {"function":"f64bcast_lane_v1"}
+  one:u64 = const() {"value":1}
+  added:u64 = call(ea,subtotal,one,one) {"function":"half_addsub_f64"}
+  next_index:u64 = int.add.wrap(ei,one)
+  jump lanes(es,eb,ec,en,ew,next_index,added,factor,multiply)
+block done(result:u64)
+  ret(result)
+end
+fn f64bcast_constant_seed_v1(s:mutbuf,seed:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,seed:u64)
+  pointer:u64 = call(s,seed) {"function":"dptr"}
+  rank:u64 = call(s,pointer) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  bounded:bool = compare.le(rank,four)
+  zero:u64 = const() {"value":0}
+  branch bounded loop(s,pointer,rank,zero) no()
+block loop(s:mutbuf,pointer:u64,rank:u64,axis:u64)
+  more:bool = compare.lt(axis,rank)
+  branch more element(s,pointer,rank,axis) yes()
+block element(s:mutbuf,pointer:u64,rank:u64,axis:u64)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(axis,width)
+  shape_offset:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(pointer,shape_offset)
+  shape_address:u64 = int.add.wrap(shape,delta)
+  size:u64 = call(s,shape_address) {"function":"getw"}
+  stride_offset:u64 = const() {"value":128}
+  strides:u64 = int.add.wrap(pointer,stride_offset)
+  stride_address:u64 = int.add.wrap(strides,delta)
+  stride:u64 = call(s,stride_address) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  singleton:bool = compare.le(size,one)
+  repeated:bool = compare.eq(stride,zero)
+  constant:bool = bool.or(singleton,repeated)
+  next_axis:u64 = int.add.wrap(axis,one)
+  branch constant loop(s,pointer,rank,next_axis) no()
+block yes()
+  one:u64 = const() {"value":1}
+  ret(one)
+block no()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end

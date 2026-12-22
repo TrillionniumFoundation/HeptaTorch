@@ -4,6 +4,16 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
+### F64 L1 and exact scalar-broadcast gradients
+
+The [F64 L1 implementation](tests/python_l1_f64_v1/README.md) extends `functional.l1_loss` and `nn.L1Loss` to native F64 weighted and unweighted `none`, `mean` and `sum` reductions. The fixed populations pass **266/266 original cases, 96/96 rounding cases, 96/96 scalar-shape cases and 24/24 layout cases**, plus **7/7 separate boundary controls**. The 482 numerical cases include twelve F32 regressions. The final L1 execution comprises 490 clean native sessions and 56,360 complete protocol frames. Finite values, infinities and signed zeros retain their exact word comparisons; the original NaN-class policy and all failed histories remain available.
+
+The [HIA source delta and public cold-build entry](tools/current_runtime/f64_scalar_broadcast_vjp_v1/README.md) repair scalar broadcast VJP accumulation order, same-element-count/different-shape reduction, dense physical traversal and scalar-weight multiplication before reduction. The implementation follows the pinned kernel's actual AVX2 sum dispatch. It changes one existing HIA function and adds five helpers, retaining the complete 3,852-function source, 31 units and fourteen original limits. ROOT independently ran the public entry in a new directory and reproduced every object and the complete image byte for byte. The explicit native image is `7a8ca50004adc92456114f9ad86c02588dab85afd1c818331166f35436bf156a`.
+
+The [same-image numerical regressions](tests/python_f64_broadcast_regression_v1/README.md) pass 173/173 strict weighted F64 MSE cases with the final twelve-module client and 64/64 DAG cases with their separately frozen eleven-module client and original comparison policy. They retain 237 complete native sessions and 31,751 frames. The [independent final-client integration](tests/python_l1_f64_v1/integration/README.md) uses ROOT's rebuilt image and passes 41 checkpoint controls, 14 native state observations, 16 Module regressions and 25 SGD regressions across 56 clean native sessions and 1,648 frames.
+
+Run `make f64-l1-runtime` with a fresh `F64_L1_RUNTIME_OUTPUT` path to rebuild this explicit image. Run `make test-f64-l1` with a fresh `F64_L1_REGRESSION_OUTPUT` path to recheck the complete saved histories and retain the regression replay. F64 L1 inputs, targets and broadcast outputs support rank zero through four and at most 256 elements. The complete PyTorch contracts and existing default runtime retain their status.
+
 ### Public HIA source chain for GELU
 
 The [recorded call-partition entry](tools/current_runtime/joint_call_partition_r36_v1/README.md) reconstructs the exact 31-unit parent from the public Joint3892 development source. It replays 62 fixed moves, preserves all 3,847 HIA function bodies, and recovers all 29 original core modules byte for byte. Three negative controls reject an existing output directory, changed move records and a changed parent manifest before candidate publication.

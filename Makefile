@@ -79,6 +79,19 @@ test-module-state-hooks:
 	python3 -I -S -B tests/python_module_state_hooks_v1/verify.py
 	python3 -I -S -B tests/python_module_state_hooks_v1/verify_current.py
 
+F64_L1_RUNTIME_OUTPUT ?= build/f64-l1-runtime
+F64_L1_REGRESSION_OUTPUT ?= build/f64-l1-regression-verification
+.PHONY: f64-l1-runtime test-f64-l1
+f64-l1-runtime:
+	python3 -I -S -B tools/current_runtime/f64_scalar_broadcast_vjp_v1/build.py \
+		--output "$(F64_L1_RUNTIME_OUTPUT)"
+
+test-f64-l1:
+	python3 -I -S -B tests/python_l1_f64_v1/verify.py
+	python3 -I -S -B tests/python_f64_broadcast_regression_v1/verify.py \
+		--output "$(F64_L1_REGRESSION_OUTPUT)"
+	python3 -I -S -B tests/python_l1_f64_v1/integration/verify.py
+
 .PHONY: rankn-runtime rankn-source rankn-profiles test-rankn-source
 rankn-profiles:
 	python3 -I -S -B tools/current_runtime/rankn_current/build.py --list-profiles

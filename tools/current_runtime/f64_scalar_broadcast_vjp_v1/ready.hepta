@@ -1,0 +1,81 @@
+block ready(rs:mutbuf,rn:u64,rg:u64,rt:u64,ry:u64,rl:u64,rr:u64,roperation:u64,rc:u64,rside:u64,rdirect:bool,rparent_count:u64)
+  rz:u64 = const() {"value":0}
+  rone:u64 = const() {"value":1}
+  rtwo:u64 = const() {"value":3}
+  rlimit:u64 = const() {"value":256}
+  scalar_parent:bool = compare.eq(rparent_count,rone)
+  bounded_count:bool = compare.le(rc,rlimit)
+  nonempty:bool = compare.gt(rc,rz)
+  additive:bool = compare.le(roperation,rtwo)
+  reduced:bool = bool.not(rdirect)
+  scoped_count:bool = bool.and(bounded_count,nonempty)
+  scalar_scope:bool = bool.and(scalar_parent,scoped_count)
+  reduced_additive:bool = bool.and(reduced,additive)
+  candidate:bool = bool.and(scalar_scope,reduced_additive)
+  branch candidate scalar_kind(rs,rn,rg,rt,ry,rl,rr,roperation,rc,rz,rside,rdirect) loop(rs,rn,rg,rt,ry,rl,rr,roperation,rc,rz,rside,rdirect)
+block scalar_rank(ks:mutbuf,kn:u64,kg:u64,kt:u64,ky:u64,kl:u64,kr:u64,ko:u64,kc:u64,kz:u64,kside:u64,kdirect:bool)
+  seed_pointer:u64 = call(ks,kg) {"function":"dptr"}
+  seed_rank:u64 = call(ks,seed_pointer) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  supported_rank:bool = compare.le(seed_rank,four)
+  branch supported_rank scalar_dense(ks,kn,kg,kt,ky,kl,kr,ko,kc,kz,kside,kdirect) loop(ks,kn,kg,kt,ky,kl,kr,ko,kc,kz,kside,kdirect)
+block scalar_dense(ds:mutbuf,dn:u64,dg:u64,dt:u64,dy:u64,dl:u64,dr:u64,do:u64,dc:u64,dz:u64,dside:u64,ddirect:bool)
+  dense:u64 = call(ds,dg) {"function":"is_dense"}
+  one:u64 = const() {"value":1}
+  dense_seed:bool = compare.eq(dense,one)
+  branch dense_seed scalar_sum(ds,dg,dy,do,dc,dside) loop(ds,dn,dg,dt,dy,dl,dr,do,dc,dz,dside,ddirect)
+block scalar_sum(ss:mutbuf,sg:u64,sy:u64,so:u64,sc:u64,sside:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  subtraction:bool = compare.eq(so,two)
+  right_side:bool = compare.eq(sside,one)
+  negate:bool = bool.and(subtraction,right_side)
+  base:u64 = call(ss,sg,zero) {"function":"taddr"}
+  multiply:bool = compare.ne(zero,zero)
+  summed:u64 = call(ss,base,sc,negate,zero,multiply) {"function":"f64bcast_scalar_sum_v1"}
+  destination:u64 = call(ss,sy,zero) {"function":"taddr"}
+  width:u64 = const() {"value":8}
+  written:u64 = call(ss,destination,width,summed) {"function":"typed_store"}
+  stored:bool = compare.eq(written,one)
+  branch stored done(sy) no()
+block scalar_kind(ks:mutbuf,kn:u64,kg:u64,kt:u64,ky:u64,kl:u64,kr:u64,ko:u64,kc:u64,kz:u64,kside:u64,kdirect:bool)
+  three:u64 = const() {"value":3}
+  multiplication:bool = compare.eq(ko,three)
+  branch multiplication scalar_mul_seed(ks,kn,kg,kt,ky,kl,kr,ko,kc,kz,kside,kdirect) scalar_rank(ks,kn,kg,kt,ky,kl,kr,ko,kc,kz,kside,kdirect)
+block scalar_mul_seed(cs:mutbuf,cn:u64,cg:u64,ct:u64,cy:u64,cl:u64,cr:u64,co:u64,cc:u64,cz:u64,cside:u64,cdirect:bool)
+  constant:u64 = call(cs,cg) {"function":"f64bcast_constant_seed_v1"}
+  one:u64 = const() {"value":1}
+  repeated_seed:bool = compare.eq(constant,one)
+  branch repeated_seed scalar_mul_other(cs,cn,cg,ct,cy,cl,cr,co,cc,cz,cside,cdirect) loop(cs,cn,cg,ct,cy,cl,cr,co,cc,cz,cside,cdirect)
+block scalar_mul_other(os:mutbuf,on:u64,og:u64,ot:u64,oy:u64,ol:u64,oright:u64,operation:u64,oc:u64,oz:u64,oside:u64,odirect:bool)
+  left_side:bool = compare.eq(oside,oz)
+  other:u64 = select(left_side,oright,ol)
+  pointer:u64 = call(os,other) {"function":"dptr"}
+  rank:u64 = call(os,pointer) {"function":"getw"}
+  count_offset:u64 = const() {"value":8}
+  count_address:u64 = int.add.wrap(pointer,count_offset)
+  count:u64 = call(os,count_address) {"function":"getw"}
+  same_count:bool = compare.eq(count,oc)
+  four:u64 = const() {"value":4}
+  bounded_rank:bool = compare.le(rank,four)
+  supported:bool = bool.and(same_count,bounded_rank)
+  branch supported scalar_mul_dense(os,on,og,ot,oy,ol,oright,operation,oc,oz,oside,odirect,other) loop(os,on,og,ot,oy,ol,oright,operation,oc,oz,oside,odirect)
+block scalar_mul_dense(ds:mutbuf,dn:u64,dg:u64,dt:u64,dy:u64,dl:u64,dr:u64,operation:u64,dc:u64,dz:u64,dside:u64,ddirect:bool,other:u64)
+  dense:u64 = call(ds,other) {"function":"is_dense"}
+  one:u64 = const() {"value":1}
+  supported:bool = compare.eq(dense,one)
+  branch supported scalar_mul_sum(ds,dg,dy,dc,other) loop(ds,dn,dg,dt,dy,dl,dr,operation,dc,dz,dside,ddirect)
+block scalar_mul_sum(ms:mutbuf,mg:u64,my:u64,mc:u64,other:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  factor:u64 = call(ms,mg,zero) {"function":"tget"}
+  base:u64 = call(ms,other,zero) {"function":"taddr"}
+  negate:bool = compare.ne(zero,zero)
+  multiply:bool = compare.eq(one,one)
+  summed:u64 = call(ms,base,mc,negate,factor,multiply) {"function":"f64bcast_scalar_sum_v1"}
+  destination:u64 = call(ms,my,zero) {"function":"taddr"}
+  width:u64 = const() {"value":8}
+  written:u64 = call(ms,destination,width,summed) {"function":"typed_store"}
+  stored:bool = compare.eq(written,one)
+  branch stored done(my) no()

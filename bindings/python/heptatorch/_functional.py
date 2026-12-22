@@ -278,14 +278,14 @@ def mse_loss(input, target, size_average=None, reduce=None, reduction="mean", we
         raise NotImplementedError("mse_loss none and sum require native F32 tensors of rank at most four")
 
 
-def _l1_owned_f32(input, target, weight, reduction):
+def _l1_owned_native(input, target, weight, reduction):
     """Evaluate L1 through native subtraction, abs and reduction graphs."""
     temporary = []
     def hold(tensor):
         temporary.append(tensor)
         return tensor
     try:
-        if input is target:
+        if input is target and input.metadata().dtype == _mse_float32:
             target = hold(target.clone())
         difference = hold(input - target)
         absolute = hold(difference.abs())
@@ -309,8 +309,30 @@ def _l1_owned_f32(input, target, weight, reduction):
             tensor.release()
 
 
+def _l1_f64_domain(input_shape, target_shape):
+    """Check the native F64 graph bounds before allocating intermediates."""
+    rank = max(len(input_shape), len(target_shape))
+    input_count = target_count = output_count = 1
+    for size in input_shape:
+        input_count *= size
+    for size in target_shape:
+        target_count *= size
+    left = (1,) * (rank - len(input_shape)) + input_shape
+    right = (1,) * (rank - len(target_shape)) + target_shape
+    for a, b in zip(left, right):
+        output_count *= b if a == 1 else a
+    if rank > 4 or max(input_count, target_count, output_count) > 256:
+        raise NotImplementedError(
+            "F64 l1_loss supports ranks zero through four and at most "
+            "256 input, target and broadcast elements")
+
+
 def l1_loss(input, target, size_average=None, reduce=None, reduction="mean", weight=None):
-    """Compute L1 loss with native F32 tensors of rank zero through four."""
+    """Compute L1 through native F32/F64 subtraction, abs and reduction.
+
+    Both dtypes support ranks zero through four. F64 inputs, targets and
+    broadcast outputs are bounded to 256 elements by the native graph.
+    """
     input = _input(input, "l1_loss")
     target = _input(target, "l1_loss target")
     session = input._session
@@ -344,13 +366,19 @@ def l1_loss(input, target, size_average=None, reduce=None, reduction="mean", wei
             if reduction not in ("none", "mean", "sum"):
                 raise ValueError(
                     f"Invalid reduction mode: {reduction}. Expected one of 'none', 'mean', 'sum'.")
-            if input_meta.dtype == target_meta.dtype == weight_meta.dtype == _mse_float32 and rank <= 4:
-                return _l1_owned_f32(input, target, weight, reduction)
-            raise NotImplementedError("weighted l1_loss requires native F32 tensors of rank at most four")
+            if (input_meta.dtype == target_meta.dtype == weight_meta.dtype
+                    and input_meta.dtype in (_mse_float32, _mse_float64) and rank <= 4):
+                if input_meta.dtype == _mse_float64:
+                    _l1_f64_domain(input_shape, target_shape)
+                return _l1_owned_native(input, target, weight, reduction)
+            raise NotImplementedError("weighted l1_loss requires native F32 or F64 tensors of rank at most four")
         reduction_code = _mse_reduction_enum(reduction)
-        if input_meta.dtype == target_meta.dtype == _mse_float32 and rank <= 4:
-            return _l1_owned_f32(input, target, None, reduction_code)
-        raise NotImplementedError("l1_loss requires native F32 tensors of rank at most four")
+        if (input_meta.dtype == target_meta.dtype
+                and input_meta.dtype in (_mse_float32, _mse_float64) and rank <= 4):
+            if input_meta.dtype == _mse_float64:
+                _l1_f64_domain(input_shape, target_shape)
+            return _l1_owned_native(input, target, None, reduction_code)
+        raise NotImplementedError("l1_loss requires native F32 or F64 tensors of rank at most four")
 
 
 def tanhshrink(input):
