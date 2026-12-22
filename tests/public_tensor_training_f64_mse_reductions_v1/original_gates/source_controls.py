@@ -2,6 +2,105 @@
 from pathlib import Path
 
 
+def proof_parts_reader_controls(C,inputs,spec,out,report):
+    """Actual bound reader and real temporary files; no image admission or process execution."""
+    rows=report["complete_proof_parts_reader_control_results"]
+    common_path="tests/public_tensor_cumsum_typed_training3997_v1/common.py"
+    common_pin=spec["production_files"][common_path]
+    parts=inputs.module(C.relative(C.ROOT,common_path),common_pin,"proof_parts_control_typed_common")
+    gate_pin=spec["mse_modules"]["supervisor"]
+    gate=inputs.module(C.relative(C.ROOT,gate_pin["path"]),gate_pin,"proof_parts_control_actual_mse_gate")
+    root=Path(out)/"proof-parts-reader-controls";root.mkdir()
+    def record(label,operation,refusal=False):
+        row=dict(name=label,classification="NON_NATIVE_REAL_FILE_IO",
+                 refusal_expected=refusal,passed=False)
+        rows.append(row)
+        try:
+            row["complete_return"]=operation(row)
+        except (ValueError,TypeError,KeyError,OSError) as error:
+            row["complete_error"]=C.error(error)
+            C.need(refusal,"unexpected actual parts-reader rejection: "+label)
+            row["passed"]=True
+        else:
+            C.need(not refusal,"required actual parts-reader rejection did not occur: "+label)
+            row["passed"]=True
+    def fixture(label,value,row):
+        directory=root/label;directory.mkdir()
+        progress={}
+        row["complete_storage_progress"]=progress
+        receipt=parts.write_complete_json_parts(directory/"new-image-before.json",value,progress)
+        row["complete_receipt"]=receipt
+        return directory,receipt,C.Inputs()
+    small=dict(metadata=dict(shape=(2,),strides=(1,)),words=["0000000000000000","8000000000000000"])
+    original=C.encode(small)
+    def complete_small(row):
+        directory,receipt,observed=fixture("complete-small",small,row)
+        C.need(gate.verify_typed126_image_parts(C,observed,spec,directory,
+            "new-image-before.json",receipt,small) is True,
+            "the actual predecessor helper accepts all complete original proof bytes")
+        C.need(type(small["metadata"]["shape"]) is tuple and C.encode(small)==original,
+            "tuple-bearing caller proof stays unchanged")
+        return dict(complete_input_facts=observed.recheck(),
+                    complete_original_json_utf8=original.decode("utf-8","strict"))
+    record("actual-bound-reader-retains-entire-tuple-bearing-proof",complete_small)
+    def complete_large(row):
+        value=dict(payload="p"*((1<<24)+37),words=["8000000000000000"])
+        directory,receipt,observed=fixture("complete-large",value,row)
+        C.need(gate.verify_typed126_image_parts(C,observed,spec,directory,
+            "new-image-before.json",receipt,value) is True,
+            "the actual predecessor helper accepts an over-cap complete proof via bounded parts")
+        members=row["complete_storage_progress"]["complete_parts"]
+        C.need(len(members)==17 and all(part["file"]["path"] in observed.rows for part in members)
+            and str(directory/"new-image-before.json") in observed.rows,
+            "all seventeen complete physical members and their manifest enter original input custody")
+        return dict(logical_identity=C.identity(C.encode(value)),
+                    complete_input_facts=observed.recheck(),physical_parts=len(members))
+    record("actual-bound-reader-over16MiB-seventeen-parts",complete_large)
+    def old_receipt(row):
+        directory=root/"old-single-file";directory.mkdir()
+        fact=C.write(directory/"new-image-before.json",small)
+        row["complete_original_single_file_receipt"]=fact
+        return gate.verify_typed126_image_parts(C,C.Inputs(),spec,directory,
+            "new-image-before.json",fact,small)
+    record("ordinary-file-receipt-cannot-masquerade-as-parts",old_receipt,True)
+    def digest_only(row):
+        directory,receipt,observed=fixture("digest-only",small,row)
+        bad={key:receipt[key] for key in ("schema","logical_identity")}
+        row["complete_changed_receipt"]=bad
+        return gate.verify_typed126_image_parts(C,observed,spec,directory,
+            "new-image-before.json",bad,small)
+    record("logical-digest-without-complete-physical-parts-refused",digest_only,True)
+    def different_proof(row):
+        directory,receipt,observed=fixture("different-proof",small,row)
+        changed=dict(small,words=["8000000000000000","8000000000000000"])
+        row["complete_expected_json_utf8"]=C.encode(changed).decode("utf-8","strict")
+        return gate.verify_typed126_image_parts(C,observed,spec,directory,
+            "new-image-before.json",receipt,changed)
+    record("any-original-proof-word-difference-refused",different_proof,True)
+    def conflicting_source(row):
+        directory,receipt,observed=fixture("conflicting-source",small,row)
+        wrong=C.decode(C.encode(spec))
+        wrong["production_files"][common_path]["sha256"]="0"*64
+        row["complete_wrong_common_pin"]=wrong["production_files"][common_path]
+        return gate.verify_typed126_image_parts(C,observed,wrong,directory,
+            "new-image-before.json",receipt,small)
+    record("conflicting-producer-reader-source-identity-refused",conflicting_source,True)
+    def changed_after_read(row):
+        directory,receipt,observed=fixture("changed-after-read",small,row)
+        C.need(gate.verify_typed126_image_parts(C,observed,spec,directory,
+            "new-image-before.json",receipt,small) is True,"initial complete reader acceptance")
+        row["complete_input_facts_before"]=observed.recheck()
+        part=Path(row["complete_storage_progress"]["complete_parts"][0]["file"]["path"])
+        raw=part.read_bytes();part.write_bytes(raw+b" ")
+        row["complete_changed_member"]=C.whole(part)[1]
+        return observed.recheck()
+    record("later-part-change-rejected-by-original-input-recheck",changed_after_read,True)
+    C.need(len(rows)==7 and all(row["passed"] for row in rows),
+        "seven independently counted real bound-reader SOURCE controls")
+    report["complete_proof_parts_reader_controls"]=len(rows)
+
+
+
 def run(C, spec, public_raw):
     cases=[]
     def require(ok,message):

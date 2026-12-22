@@ -51,6 +51,119 @@ def save(path,value):
 def bounded_save(env,path,value):
     return write(path,value)
 
+COMPLETE_JSON_PARTS_SCHEMA="heptatorch.complete-json-physical-parts.v1"
+COMPLETE_JSON_PARTS_RECEIPT="heptatorch.complete-json-physical-parts-receipt.v1"
+COMPLETE_JSON_MEMBER_CAP=1<<24
+COMPLETE_JSON_PART_BYTES=1<<20
+
+def verify_complete_json_parts(path,receipt,raw):
+    """Verify every original byte against bounded physical members, without a lossy projection."""
+    path=Path(path).absolute()
+    need(type(raw) is bytes and type(receipt) is dict
+         and set(receipt)=={"schema","logical_identity","manifest"}
+         and receipt["schema"]==COMPLETE_JSON_PARTS_RECEIPT
+         and receipt["logical_identity"]==identity(raw),
+         "complete logical JSON identity and exact parts receipt")
+    fact=receipt["manifest"]
+    need(type(fact) is dict and set(fact)=={"path","identity","physical"}
+         and fact["path"]==str(path) and set(fact["physical"])==set(FIELDS)
+         and type(fact["identity"].get("bytes")) is int
+         and 0<fact["identity"]["bytes"]<=COMPLETE_JSON_MEMBER_CAP,
+         "one complete bounded manifest and original physical fields")
+    manifest_raw,actual=whole(path,fact["identity"])
+    need(actual==fact and fact["physical"]["st_nlink"]==1,
+         "complete manifest physical identity is unchanged")
+    manifest=decode(manifest_raw)
+    need(encode(manifest)==manifest_raw and type(manifest) is dict
+         and set(manifest)=={"schema","logical_name","logical_identity","member_cap_bytes",
+                            "part_bytes","parts"}
+         and manifest["schema"]==COMPLETE_JSON_PARTS_SCHEMA
+         and manifest["logical_name"]==path.name
+         and manifest["logical_identity"]==identity(raw)
+         and type(manifest["member_cap_bytes"]) is int
+         and manifest["member_cap_bytes"]==COMPLETE_JSON_MEMBER_CAP
+         and type(manifest["part_bytes"]) is int
+         and manifest["part_bytes"]==COMPLETE_JSON_PART_BYTES,
+         "entire exact JSON manifest, logical identity and unchanged member bound")
+    rows=manifest["parts"]
+    need(type(rows) is list and len(rows)==(len(raw)+COMPLETE_JSON_PART_BYTES-1)//COMPLETE_JSON_PART_BYTES
+         and len(rows)>0,"all and only complete logical JSON parts")
+    directory=path.with_name(path.name+".parts")
+    need(directory.resolve(strict=True)==directory and directory.is_dir()
+         and not directory.is_symlink(),"canonical separate complete parts directory")
+    expected_names={"%06d.bin"%index for index in range(len(rows))}
+    need({item.name for item in directory.iterdir()}==expected_names,
+         "no missing or undeclared physical JSON part")
+    offset=0
+    for index,row in enumerate(rows):
+        filename="%06d.bin"%index
+        need(type(row) is dict and set(row)=={"ordinal","offset","file"}
+             and type(row["ordinal"]) is int and row["ordinal"]==index
+             and type(row["offset"]) is int and row["offset"]==offset,
+             "ordered unique contiguous whole JSON parts")
+        part=directory/filename;part_fact=row["file"]
+        size=min(COMPLETE_JSON_PART_BYTES,len(raw)-offset)
+        need(type(part_fact) is dict and set(part_fact)=={"path","identity","physical"}
+             and part_fact["path"]==str(part) and set(part_fact["physical"])==set(FIELDS)
+             and type(part_fact["identity"].get("bytes")) is int
+             and part_fact["identity"]["bytes"]==size
+             and 0<size<=COMPLETE_JSON_PART_BYTES<=COMPLETE_JSON_MEMBER_CAP,
+             "one exact part path, byte extent and original member cap")
+        piece,current=whole(part,part_fact["identity"])
+        need(current==part_fact and part_fact["physical"]["st_nlink"]==1
+             and piece==raw[offset:offset+size],
+             "every original logical byte and all seven physical fields match")
+        offset+=size
+    need(offset==len(raw),"complete original JSON reaches its exact final byte")
+    need(whole(path,fact["identity"])[1]==fact
+         and {item.name for item in directory.iterdir()}==expected_names,
+         "complete manifest and part population remain unchanged after readback")
+    for row in rows:
+        current=Path(row["file"]["path"]).lstat()
+        need(all(getattr(current,key)==row["file"]["physical"][key] for key in FIELDS),
+             "every complete part retains all original physical fields after readback")
+    return receipt
+
+def write_complete_json_parts(path,value,progress):
+    """Keep the complete encoded value; the named JSON file is an explicit physical-parts manifest."""
+    path=Path(path).absolute()
+    need(type(progress) is dict and not progress,"fresh caller-retained complete-storage progress")
+    progress.update(status="ENCODING_COMPLETE_ORIGINAL_JSON",logical_path=str(path),
+                    complete_parts=[])
+    raw=encode(value)
+    progress.update(status="CREATING_COMPLETE_PARTS",logical_identity=identity(raw),
+                    member_cap_bytes=COMPLETE_JSON_MEMBER_CAP,part_bytes=COMPLETE_JSON_PART_BYTES)
+    need(path.resolve()==path and not path.exists() and not path.is_symlink(),
+         "fresh canonical complete JSON manifest; no overwrite or resume")
+    path.parent.mkdir(parents=True,exist_ok=True)
+    directory=path.with_name(path.name+".parts")
+    need(not directory.exists() and not directory.is_symlink(),
+         "fresh independent complete JSON parts directory")
+    directory.mkdir()
+    rows=[]
+    for index,offset in enumerate(range(0,len(raw),COMPLETE_JSON_PART_BYTES)):
+        part=directory/("%06d.bin"%index)
+        progress["pending_part"]=dict(ordinal=index,offset=offset,path=str(part))
+        piece=raw[offset:offset+COMPLETE_JSON_PART_BYTES]
+        need(0<len(piece)<=COMPLETE_JSON_PART_BYTES<=COMPLETE_JSON_MEMBER_CAP,
+             "every complete physical member retains the original16MiB cap")
+        fact=B.write_bytes(part,piece)
+        need(fact["physical"]["st_nlink"]==1,"new complete part has one physical link")
+        row=dict(ordinal=index,offset=offset,file=fact)
+        rows.append(row);progress["complete_parts"].append(row)
+        del progress["pending_part"]
+    manifest=dict(schema=COMPLETE_JSON_PARTS_SCHEMA,logical_name=path.name,
+        logical_identity=identity(raw),member_cap_bytes=COMPLETE_JSON_MEMBER_CAP,
+        part_bytes=COMPLETE_JSON_PART_BYTES,parts=rows)
+    progress["status"]="WRITING_COMPLETE_MANIFEST"
+    manifest_fact=write(path,manifest)
+    progress["complete_manifest"]=manifest_fact
+    receipt=dict(schema=COMPLETE_JSON_PARTS_RECEIPT,logical_identity=identity(raw),
+                 manifest=manifest_fact)
+    verify_complete_json_parts(path,receipt,raw)
+    progress["status"]="COMPLETE_EXACT_JSON_PARTS_READ_BACK"
+    return receipt
+
 def sources(contract_sha,reference=False):
     environment(torch=reference)
     inputs=Inputs();raw=inputs.read(CONTRACT)

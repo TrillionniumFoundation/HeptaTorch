@@ -25,11 +25,13 @@ on:
       - continuation/f64_postscan_v1/mse-reductions-v1/**
       - tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/**
       - tools/current_runtime/main3908_f64_pure_math_group_relocation_v1/**
+      - tools/current_runtime/main3908_parameter_local_reference_v1/**
       - tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/**
       - tools/public_tensor_mse_scalar_view44_v1/**
       - tools/public_tensor_f64_view_numerics_v1/**
       - tests/public_tensor_f64_view_numerics_v1/**
       - continuation/f64_mse_scalar_view44_v1/**
+      - continuation/complete_json_parts_v1/**
       - tools/public_tensor_f64_sub_v1/**
       - tests/public_tensor_f64_sub_v1/**
       - continuation/f64_sub_v1/**
@@ -79,7 +81,7 @@ jobs:
         run: |
           set -euo pipefail
           sha256sum --check <<'PINS'
-          f561c0bf5ca71b88a642028282f1186b352330cf5aaa2cba5f1df68b85b5164e  tools/public_tensor_training_f64_mse_reductions_v1/contract.json
+          c0245a210683552475d00a66d65279e4e71a3ff9039f4644a11ba96e40d4f4f1  tools/public_tensor_training_f64_mse_reductions_v1/contract.json
           3c2e517c5f22bc653338fcb0351160e699cd2f48eaa4dfefa804493e0c7399ac  tests/public_tensor_training_f64_mse_reductions_v1/check_installation_source.py
           42ebaa636859069bc93ecabded86488273bcca2fc864e5c88e82445582f65fc1  tests/public_tensor_training_f64_mse_reductions_v1/installation_common.py
           9400590c0988bd89562609ea59282bcb54383f8019dfc15ab6573d671e3ce0e8  continuation/f64_mse_none_sum_v1/public-installation-source-v1/installation-R2.json
@@ -87,19 +89,19 @@ jobs:
           2001e5eda992558051f696e016ec19046bbe0bf69806e6ed3285b81691f53b2c  tests/public_tensor_training_f64_mse_main3908_v1/check_source.py
           PINS
           python3.12 -I -S -B tests/public_tensor_training_f64_mse_reductions_v1/check_installation_source.py \
-            --contract-sha256 f561c0bf5ca71b88a642028282f1186b352330cf5aaa2cba5f1df68b85b5164e \
+            --contract-sha256 c0245a210683552475d00a66d65279e4e71a3ff9039f4644a11ba96e40d4f4f1 \
             --output build/public-training3997-source
       - name: Execute complete original-population SOURCE and all nine refusal controls
         shell: bash
         run: |
           set -euo pipefail
           sha256sum --check <<'PINS'
-          f66a6883399281ac7b4b325bac7361c1a2dace73473d5287e0bb59566fbbc4a0  tools/public_tensor_training_f64_mse_reductions_v1/original_gates/execution-contract.json
-          33e8db62b43648505d57389c845677adf35e6268d83b5c06da9d25c084f2b8aa  tests/public_tensor_training_f64_mse_reductions_v1/original_gates/check_source.py
+          a83845eaf265bf27f6770a1e57cea0a49a0ca28770526a8298efc4a388501657  tools/public_tensor_training_f64_mse_reductions_v1/original_gates/execution-contract.json
+          5a436ad2c59c523ed63ef9040eb041f17ba38c883c30adaa02314f7e641ec2a5  tests/public_tensor_training_f64_mse_reductions_v1/original_gates/check_source.py
           PINS
           original_populations_status=0
           python3.12 -I -S -B tests/public_tensor_training_f64_mse_reductions_v1/original_gates/check_source.py \
-            --contract-sha256 f66a6883399281ac7b4b325bac7361c1a2dace73473d5287e0bb59566fbbc4a0 \
+            --contract-sha256 a83845eaf265bf27f6770a1e57cea0a49a0ca28770526a8298efc4a388501657 \
             --output build/original-populations3997-source || original_populations_status=$?
           if [ "$original_populations_status" -ne 0 ]; then
             original_populations_diagnostic_status=0
@@ -124,6 +126,102 @@ jobs:
           PY
             printf 'Original SOURCE exit=%s; complete report emitter exit=%s\n' "$original_populations_status" "$original_populations_diagnostic_status"
           fi
+          if [ "$original_populations_status" -eq 0 ]; then
+          python3.12 -I -S -B - build/original-populations3997-source/report.json <<'PROOF_SOURCE'
+          import hashlib, json, os, stat, sys
+          from pathlib import Path
+          def unique(pairs):
+              value = {}
+              for key, item in pairs:
+                  if key in value:
+                      raise ValueError('duplicate complete SOURCE report key: ' + key)
+                  value[key] = item
+              return value
+          def invalid_constant(value):
+              raise ValueError('nonfinite complete SOURCE report constant: ' + value)
+          path = Path(sys.argv[1])
+          before = path.lstat()
+          assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+          with path.open('rb') as stream:
+              opened = os.fstat(stream.fileno())
+              raw = stream.read()
+              closed = os.fstat(stream.fileno())
+          after = path.lstat()
+          fields = ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')
+          assert all(tuple(getattr(value,key) for key in fields) == tuple(getattr(before,key) for key in fields) for value in (opened,closed,after))
+          assert len(raw) == before.st_size
+          report = json.loads(raw.decode('utf-8','strict'), object_pairs_hook=unique, parse_constant=invalid_constant)
+          assert report['schema'] == "heptatorch.public3997.original-gates.SOURCE-report.v1" and report['status'] == "PASS_ORIGINAL_POPULATIONS_3997_EXECUTION_SOURCE_ONLY"
+          assert report["execution_contract"] == {"bytes":180938,"sha256":"a83845eaf265bf27f6770a1e57cea0a49a0ca28770526a8298efc4a388501657"}
+          assert report['actual_native'] is False and report['actual_Torch'] is False
+          assert type(report['actual_subprocesses']) is int and report['actual_subprocesses'] == 0
+          assert report['original_populations_executed'] is False and report['forbidden_attempts'] == []
+          controls = report['complete_NON_NATIVE_controls']
+          assert controls['status'] == 'PASS_FINITE_EXACT_SOURCE_CONTROLS'
+          assert type(controls['assertions']) is int and controls['assertions'] == len(controls['cases']) == 9
+          assert all(row['passed'] is True for row in controls['cases'])
+          assert controls['actual_native'] is False and controls['actual_Torch'] is False
+          assert type(controls['actual_subprocesses']) is int and controls['actual_subprocesses'] == 0
+          assert len(report['complete_source_inverse']) == 13
+          assert report['original_counts'] == {'public135':135,'public135_comparisons':270,'typed126':126,'typed126_comparisons':252,'fixed_reference21':21,'native_MSE15':15,'shared1':1,'MSE_shared_comparisons':32}
+          rows = report['complete_proof_parts_reader_control_results']
+          assert type(report['complete_proof_parts_reader_controls']) is int and report['complete_proof_parts_reader_controls'] == len(rows) == 7
+          assert [row['name'] for row in rows] == ["actual-bound-reader-retains-entire-tuple-bearing-proof","actual-bound-reader-over16MiB-seventeen-parts","ordinary-file-receipt-cannot-masquerade-as-parts","logical-digest-without-complete-physical-parts-refused","any-original-proof-word-difference-refused","conflicting-producer-reader-source-identity-refused","later-part-change-rejected-by-original-input-recheck"]
+          assert all(row['passed'] is True and row['classification'] == 'NON_NATIVE_REAL_FILE_IO' for row in rows)
+          assert [row['refusal_expected'] for row in rows] == [False,False,True,True,True,True,True]
+          observation = dict(family="original", report=dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()), separate_file_IO_controls=len(rows), complete_observed_controls=[dict(name=row['name'],passed=row['passed'],classification=row['classification']) for row in rows], actual_native_executed=False, actual_Torch_executed=False)
+          print('COMPLETE_PROOF_PARTS_SOURCE_OBSERVATION ' + json.dumps(observation,sort_keys=True,allow_nan=False),flush=True)
+          PROOF_SOURCE
+          sha256sum --check <<'TYPED_PROOF_PINS'
+          83e1d52f1dcf3917ebbd6116a13c5220b83e64b0b84bfb2092ee17373eaa33dd  tools/public_tensor_cumsum_typed_training3997_v1/contract.json
+          35c0fd42e59ee91b63fdb2bf2df6c37a2307e1c38b1bb6a707f5804dae271f0d  tests/public_tensor_cumsum_typed_training3997_v1/check_source.py
+          TYPED_PROOF_PINS
+          python3.12 -I -S -B tests/public_tensor_cumsum_typed_training3997_v1/check_source.py \
+            --contract-sha256 83e1d52f1dcf3917ebbd6116a13c5220b83e64b0b84bfb2092ee17373eaa33dd \
+            --output build/typed126-proof-source
+          python3.12 -I -S -B - build/typed126-proof-source/report.json <<'PROOF_SOURCE'
+          import hashlib, json, os, stat, sys
+          from pathlib import Path
+          def unique(pairs):
+              value = {}
+              for key, item in pairs:
+                  if key in value:
+                      raise ValueError('duplicate complete SOURCE report key: ' + key)
+                  value[key] = item
+              return value
+          def invalid_constant(value):
+              raise ValueError('nonfinite complete SOURCE report constant: ' + value)
+          path = Path(sys.argv[1])
+          before = path.lstat()
+          assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+          with path.open('rb') as stream:
+              opened = os.fstat(stream.fileno())
+              raw = stream.read()
+              closed = os.fstat(stream.fileno())
+          after = path.lstat()
+          fields = ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')
+          assert all(tuple(getattr(value,key) for key in fields) == tuple(getattr(before,key) for key in fields) for value in (opened,closed,after))
+          assert len(raw) == before.st_size
+          report = json.loads(raw.decode('utf-8','strict'), object_pairs_hook=unique, parse_constant=invalid_constant)
+          assert report['schema'] == "heptatorch.cumsum-typed.CPython-SOURCE-report.v1" and report['status'] == "PASS_FINITE_CUMSUM_TYPED_CPYTHON_SOURCE_ONLY"
+          assert report["contract"] == {"bytes":32826,"sha256":"83e1d52f1dcf3917ebbd6116a13c5220b83e64b0b84bfb2092ee17373eaa33dd"}
+          assert report['actual_native_executed'] is False and report['actual_Torch_executed'] is False
+          rows = report['complete_json_parts_control_results']
+          assert type(report['complete_json_parts_controls']) is int and report['complete_json_parts_controls'] == len(rows) == 18
+          assert [row['name'] for row in rows] == ["original-single-member-cap-remains","complete-over-cap-record-roundtrip","small-unicode-and-tuple-canonical-bytes","complete-empty-JSON-object","reject-missing-manifest-part","reject-noncontiguous-part-offset","reject-wrong-part-ordinal","reject-altered-whole-logical-identity","reject-altered-part-byte-identity","reject-escaped-part-path","reject-changed-member-cap","reject-unrecognized-manifest-field","reject-missing-physical-member","reject-changed-physical-member","reject-undeclared-physical-member","reject-symbolic-physical-member","reject-overwrite-or-resume","original-write-failure-and-partial-evidence-retained"]
+          assert all(row['passed'] is True and row['classification'] in ('NON_NATIVE_REAL_FILE_IO','NON_NATIVE_REAL_FILE_IO_REFUSAL') for row in rows)
+          assert report['forbidden_attempts'] == [] and report['image_binding'] is None
+          assert report['complete_original30_census']['cases'] == 30 and report['complete_original30_census']['tracked'] == 29
+          assert report['complete_new92_census']['cases'] == 92 and report['complete_new_binary4_census']['cases'] == 4
+          controls = report['complete_NON_NATIVE_controls']
+          assert controls['status'] == 'PASS_FINITE_NON_NATIVE_CONTROLS'
+          assert type(controls['assertions']) is int and controls['assertions'] == len(controls['checks']) > 0
+          assert all(row['passed'] is True and row['domain'] == 'NON_NATIVE' for row in controls['checks'])
+          assert controls['actual_native_executed'] is False and controls['actual_Torch_executed'] is False and controls['fabricated_actual_receipts'] is False
+          observation = dict(family="typed", report=dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()), separate_file_IO_controls=len(rows), complete_observed_controls=[dict(name=row['name'],passed=row['passed'],classification=row['classification']) for row in rows], actual_native_executed=False, actual_Torch_executed=False)
+          print('COMPLETE_PROOF_PARTS_SOURCE_OBSERVATION ' + json.dumps(observation,sort_keys=True,allow_nan=False),flush=True)
+          PROOF_SOURCE
+          fi
           exit "$original_populations_status"
       - name: Execute actual Root19 and scalar61 SOURCE loaders in both contexts
         shell: bash
@@ -133,9 +231,9 @@ jobs:
           e4fdc5aef3e7d58c7e5a351fdb25522b6311908e4d0500a2f0ee59d50bfa65f4  tests/public_tensor_mse_scalar_broadcast_cases_v1/check_execution_source.py
           PINS
           python3.12 -I -S -B tests/public_tensor_mse_scalar_broadcast_cases_v1/check_execution_source.py \
-            --contract-sha256 f561c0bf5ca71b88a642028282f1186b352330cf5aaa2cba5f1df68b85b5164e \
-            --root19-execution-sha256 1c7da8038610f3a1b465fe3659e561e1f0c2f7b1022b7983766e244eefc98cfd \
-            --scalar61-execution-sha256 27f4f5e1a74c59976f0081d840a998091cc38fc0415e7e8000ea668773a60eaa \
+            --contract-sha256 c0245a210683552475d00a66d65279e4e71a3ff9039f4644a11ba96e40d4f4f1 \
+            --root19-execution-sha256 ad10e2cdacac93a5c97109b64f29837068cf9c493fa5500f749f4317bb0ce17f \
+            --scalar61-execution-sha256 c62ebd6cccf5432e1525a986957c2f6c510e4cdbd8967fa0507945effe25284d \
             --output build/current-execution-source-loaders
       - name: Execute both actual retained-root diagnostic SOURCE loaders
         shell: bash
@@ -145,9 +243,9 @@ jobs:
           4d177426ffbcc6d4e4276627ca8fb2fa763b574026638a255fc2a56ead0f5df8  tests/public_tensor_mse_scalar_broadcast_cases_v1/check_retained_root_source.py
           PINS
           python3.12 -I -S -B tests/public_tensor_mse_scalar_broadcast_cases_v1/check_retained_root_source.py \
-            --contract-sha256 f561c0bf5ca71b88a642028282f1186b352330cf5aaa2cba5f1df68b85b5164e \
-            --execution-sha256 27f4f5e1a74c59976f0081d840a998091cc38fc0415e7e8000ea668773a60eaa \
-            --diagnostic-sha256 828991b91a1d2c2c7c7e24bf876d377af12a6a66f20eb57a8e3ae5100dac5762 \
+            --contract-sha256 c0245a210683552475d00a66d65279e4e71a3ff9039f4644a11ba96e40d4f4f1 \
+            --execution-sha256 c62ebd6cccf5432e1525a986957c2f6c510e4cdbd8967fa0507945effe25284d \
+            --diagnostic-sha256 6f3e4ae919c32456c968e38ddf12254866b433458b918c1c431f2398ebf7ecae \
             --output build/retained-root-source-loaders
       - name: Execute both actual nonzero view5 diagnostic SOURCE loaders
         shell: bash
@@ -157,43 +255,184 @@ jobs:
           b3b1dd1cd0aacaf3898941c294a85d5c339ad4b47ec12065fa8806b411168837  tests/public_tensor_f64_view_numerics_v1/check_execution_source.py
           PINS
           python3.12 -I -S -B tests/public_tensor_f64_view_numerics_v1/check_execution_source.py \
-            --contract-sha256 f561c0bf5ca71b88a642028282f1186b352330cf5aaa2cba5f1df68b85b5164e \
-            --execution-sha256 27f4f5e1a74c59976f0081d840a998091cc38fc0415e7e8000ea668773a60eaa \
-            --diagnostic-sha256 64dab4e1a81ab2fff10c71196248a30e3e698a4d50acdd64368bb502d1a2a124 \
+            --contract-sha256 c0245a210683552475d00a66d65279e4e71a3ff9039f4644a11ba96e40d4f4f1 \
+            --execution-sha256 c62ebd6cccf5432e1525a986957c2f6c510e4cdbd8967fa0507945effe25284d \
+            --diagnostic-sha256 edd15a38b05205d12f0ce89558efa1768f6ac9e5a49eb675419ff1a3c10b04af \
             --output build/view5-source-loaders
       - name: Execute both actual Sub12 SOURCE loaders and all six refusals
         shell: bash
         run: |
           set -euo pipefail
           sha256sum --check <<'PINS'
-          cd6e4908a9924f449114d08c89bff6c35363930db1b5130bf616b1b955c77336  tools/public_tensor_f64_sub_v1/diagnostic.json
-          1ee5f40de121de3a0b20c4adfb27c5e9f609006c2f7a1677ce7d03bf8ea3e242  tests/public_tensor_f64_sub_v1/check_source.py
+          db1a044acc1be011084f9da16c17a17aa9deccce0a40b8e84a45bea6394482e0  tools/public_tensor_f64_sub_v1/diagnostic.json
+          7b4c5884113148cc6999ee690f926203a21965b30bbdaf85187ae1d3f694845f  tests/public_tensor_f64_sub_v1/check_source.py
           PINS
           python3.12 -I -S -B tests/public_tensor_f64_sub_v1/check_source.py \
-            --diagnostic-sha256 cd6e4908a9924f449114d08c89bff6c35363930db1b5130bf616b1b955c77336 \
+            --diagnostic-sha256 db1a044acc1be011084f9da16c17a17aa9deccce0a40b8e84a45bea6394482e0 \
             --output build/sub12-source
+          python3.12 -I -S -B - build/sub12-source/report.json <<'PROOF_SOURCE'
+          import hashlib, json, os, stat, sys
+          from pathlib import Path
+          def unique(pairs):
+              value = {}
+              for key, item in pairs:
+                  if key in value:
+                      raise ValueError('duplicate complete SOURCE report key: ' + key)
+                  value[key] = item
+              return value
+          def invalid_constant(value):
+              raise ValueError('nonfinite complete SOURCE report constant: ' + value)
+          path = Path(sys.argv[1])
+          before = path.lstat()
+          assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+          with path.open('rb') as stream:
+              opened = os.fstat(stream.fileno())
+              raw = stream.read()
+              closed = os.fstat(stream.fileno())
+          after = path.lstat()
+          fields = ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')
+          assert all(tuple(getattr(value,key) for key in fields) == tuple(getattr(before,key) for key in fields) for value in (opened,closed,after))
+          assert len(raw) == before.st_size
+          report = json.loads(raw.decode('utf-8','strict'), object_pairs_hook=unique, parse_constant=invalid_constant)
+          assert report['schema'] == "heptatorch.f64-sub.actual-source-check.v1" and report['status'] == "PASS_F64_SUB12_CPYTHON_SOURCE_ONLY"
+          assert report["diagnostic"] == {"bytes":16861,"sha256":"db1a044acc1be011084f9da16c17a17aa9deccce0a40b8e84a45bea6394482e0"}
+          assert report['actual_native_executed'] is False and report['actual_Torch_executed'] is False
+          rows = report['complete_json_parts_control_results']
+          assert type(report['complete_json_parts_controls']) is int and report['complete_json_parts_controls'] == len(rows) == 18
+          assert [row['name'] for row in rows] == ["original-single-member-cap-remains","complete-over-cap-record-roundtrip","small-unicode-and-tuple-canonical-bytes","complete-empty-JSON-object","reject-missing-manifest-part","reject-noncontiguous-part-offset","reject-wrong-part-ordinal","reject-altered-whole-logical-identity","reject-altered-part-byte-identity","reject-escaped-part-path","reject-changed-member-cap","reject-unrecognized-manifest-field","reject-missing-physical-member","reject-changed-physical-member","reject-undeclared-physical-member","reject-symbolic-physical-member","reject-overwrite-or-resume","original-write-failure-and-partial-evidence-retained"]
+          assert all(row['passed'] is True and row['classification'] in ('NON_NATIVE_REAL_FILE_IO','NON_NATIVE_REAL_FILE_IO_REFUSAL') for row in rows)
+          assert type(report['population']) is int and report['population'] == 12
+          assert len(report['complete_compilation']) == 6
+          assert report['source_only_not_reference_environment_admission'] is True
+          assert type(report['controls']) is int and report['controls'] == len(report['complete_controls']) == 6
+          assert all(row['passed'] is True for row in report['complete_controls'])
+          assert type(report['module_controls']) is int and report['module_controls'] == len(report['complete_module_controls']) == 18
+          assert all(row['passed'] is True for row in report['complete_module_controls'])
+          contexts = report['complete_loader_contexts']
+          assert [row['backend'] for row in contexts] == ['native','reference']
+          assert all(row['diagnostic'] == report['diagnostic'] and row['population'] == 12 and row['actual_reference_environment_or_backend_executed'] is False for row in contexts)
+          assert type(report['function_successor_controls']) is int and report['function_successor_controls'] == len(report['complete_function_successor_controls']) == 14
+          assert all(row['passed'] is True for row in report['complete_function_successor_controls'])
+          observation = dict(family="Sub12", report=dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()), separate_file_IO_controls=len(rows), complete_observed_controls=[dict(name=row['name'],passed=row['passed'],classification=row['classification']) for row in rows], actual_native_executed=False, actual_Torch_executed=False)
+          print('COMPLETE_PROOF_PARTS_SOURCE_OBSERVATION ' + json.dumps(observation,sort_keys=True,allow_nan=False),flush=True)
+          PROOF_SOURCE
+
       - name: Execute both actual Sub18 SOURCE loaders and complete refusal controls
         shell: bash
         run: |
           set -euo pipefail
           sha256sum --check <<'PINS'
-          5163b8e23b25e9ff04a6d27831d558f57803abc7a7f39353bf98cdf0383baa3d  tools/public_tensor_f64_sub_one_sided_v1/diagnostic.json
-          e055073aa588035a86bc552d4ea3a27767d54781045029991ddc9ef15e327a65  tests/public_tensor_f64_sub_one_sided_v1/check_source.py
+          5849e414df601cc8a0677c474b05d1b3e960d7682cc2933a7d2c6a0e51f79d04  tools/public_tensor_f64_sub_one_sided_v1/diagnostic.json
+          175afc559bd4ccd3c5d11cc7d6a015ce37a5f3a44050c6f80292bdb6f4b465ce  tests/public_tensor_f64_sub_one_sided_v1/check_source.py
           PINS
           python3.12 -I -S -B tests/public_tensor_f64_sub_one_sided_v1/check_source.py \
-            --diagnostic-sha256 5163b8e23b25e9ff04a6d27831d558f57803abc7a7f39353bf98cdf0383baa3d \
+            --diagnostic-sha256 5849e414df601cc8a0677c474b05d1b3e960d7682cc2933a7d2c6a0e51f79d04 \
             --output build/sub18-source
+          python3.12 -I -S -B - build/sub18-source/report.json <<'PROOF_SOURCE'
+          import hashlib, json, os, stat, sys
+          from pathlib import Path
+          def unique(pairs):
+              value = {}
+              for key, item in pairs:
+                  if key in value:
+                      raise ValueError('duplicate complete SOURCE report key: ' + key)
+                  value[key] = item
+              return value
+          def invalid_constant(value):
+              raise ValueError('nonfinite complete SOURCE report constant: ' + value)
+          path = Path(sys.argv[1])
+          before = path.lstat()
+          assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+          with path.open('rb') as stream:
+              opened = os.fstat(stream.fileno())
+              raw = stream.read()
+              closed = os.fstat(stream.fileno())
+          after = path.lstat()
+          fields = ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')
+          assert all(tuple(getattr(value,key) for key in fields) == tuple(getattr(before,key) for key in fields) for value in (opened,closed,after))
+          assert len(raw) == before.st_size
+          report = json.loads(raw.decode('utf-8','strict'), object_pairs_hook=unique, parse_constant=invalid_constant)
+          assert report['schema'] == "heptatorch.f64-sub-one-sided.actual-source-check.v1" and report['status'] == "PASS_F64_SUB18_CPYTHON_SOURCE_ONLY"
+          assert report["diagnostic"] == {"bytes":15725,"sha256":"5849e414df601cc8a0677c474b05d1b3e960d7682cc2933a7d2c6a0e51f79d04"}
+          assert report['actual_native_executed'] is False and report['actual_Torch_executed'] is False
+          rows = report['complete_json_parts_control_results']
+          assert type(report['complete_json_parts_controls']) is int and report['complete_json_parts_controls'] == len(rows) == 18
+          assert [row['name'] for row in rows] == ["original-single-member-cap-remains","complete-over-cap-record-roundtrip","small-unicode-and-tuple-canonical-bytes","complete-empty-JSON-object","reject-missing-manifest-part","reject-noncontiguous-part-offset","reject-wrong-part-ordinal","reject-altered-whole-logical-identity","reject-altered-part-byte-identity","reject-escaped-part-path","reject-changed-member-cap","reject-unrecognized-manifest-field","reject-missing-physical-member","reject-changed-physical-member","reject-undeclared-physical-member","reject-symbolic-physical-member","reject-overwrite-or-resume","original-write-failure-and-partial-evidence-retained"]
+          assert all(row['passed'] is True and row['classification'] in ('NON_NATIVE_REAL_FILE_IO','NON_NATIVE_REAL_FILE_IO_REFUSAL') for row in rows)
+          assert type(report['population']) is int and report['population'] == 18
+          assert len(report['complete_compilation']) == 6
+          assert report['source_only_not_reference_environment_admission'] is True
+          assert type(report['controls']) is int and report['controls'] == len(report['complete_controls']) == 6
+          assert all(row['passed'] is True for row in report['complete_controls'])
+          assert type(report['module_controls']) is int and report['module_controls'] == len(report['complete_module_controls']) == 18
+          assert all(row['passed'] is True for row in report['complete_module_controls'])
+          contexts = report['complete_loader_contexts']
+          assert [row['backend'] for row in contexts] == ['native','reference']
+          assert all(row['diagnostic'] == report['diagnostic'] and row['population'] == 18 and row['actual_reference_environment_or_backend_executed'] is False for row in contexts)
+          assert type(report['population_controls']) is int and report['population_controls'] == len(report['complete_population_controls']) == 10
+          assert all(row['passed'] is True for row in report['complete_population_controls'])
+          observation = dict(family="Sub18", report=dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()), separate_file_IO_controls=len(rows), complete_observed_controls=[dict(name=row['name'],passed=row['passed'],classification=row['classification']) for row in rows], actual_native_executed=False, actual_Torch_executed=False)
+          print('COMPLETE_PROOF_PARTS_SOURCE_OBSERVATION ' + json.dumps(observation,sort_keys=True,allow_nan=False),flush=True)
+          PROOF_SOURCE
+
       - name: Execute both actual MSE20 SOURCE loaders and complete refusal controls
         shell: bash
         run: |
           set -euo pipefail
           sha256sum --check <<'PINS'
-          190472bea90a0fc4253256961d65675ac536c446fc6f49b5499f2c78483075d4  tools/public_tensor_mse_binary_queue_v1/diagnostic.json
-          3679d4f76fd7953837637e687e7b0558b5d94e8295a145240694299a611b159c  tests/public_tensor_mse_binary_queue_v1/check_source.py
+          8cf1a78eeae05622c4cf165c275fef422f882f893ac48a1b376b588623b4ad75  tools/public_tensor_mse_binary_queue_v1/diagnostic.json
+          18e161c42e945480e2f87aac767950b453ee0f60cd9d9be9580b27954d510a55  tests/public_tensor_mse_binary_queue_v1/check_source.py
           PINS
           python3.12 -I -S -B tests/public_tensor_mse_binary_queue_v1/check_source.py \
-            --diagnostic-sha256 190472bea90a0fc4253256961d65675ac536c446fc6f49b5499f2c78483075d4 \
+            --diagnostic-sha256 8cf1a78eeae05622c4cf165c275fef422f882f893ac48a1b376b588623b4ad75 \
             --output build/mse20-source
+          python3.12 -I -S -B - build/mse20-source/report.json <<'PROOF_SOURCE'
+          import hashlib, json, os, stat, sys
+          from pathlib import Path
+          def unique(pairs):
+              value = {}
+              for key, item in pairs:
+                  if key in value:
+                      raise ValueError('duplicate complete SOURCE report key: ' + key)
+                  value[key] = item
+              return value
+          def invalid_constant(value):
+              raise ValueError('nonfinite complete SOURCE report constant: ' + value)
+          path = Path(sys.argv[1])
+          before = path.lstat()
+          assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+          with path.open('rb') as stream:
+              opened = os.fstat(stream.fileno())
+              raw = stream.read()
+              closed = os.fstat(stream.fileno())
+          after = path.lstat()
+          fields = ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')
+          assert all(tuple(getattr(value,key) for key in fields) == tuple(getattr(before,key) for key in fields) for value in (opened,closed,after))
+          assert len(raw) == before.st_size
+          report = json.loads(raw.decode('utf-8','strict'), object_pairs_hook=unique, parse_constant=invalid_constant)
+          assert report['schema'] == "heptatorch.mse-binary-queue.actual-source-check.v1" and report['status'] == "PASS_MSE_BINARY20_CPYTHON_SOURCE_ONLY"
+          assert report["diagnostic"] == {"bytes":21748,"sha256":"8cf1a78eeae05622c4cf165c275fef422f882f893ac48a1b376b588623b4ad75"}
+          assert report['actual_native_executed'] is False and report['actual_Torch_executed'] is False
+          rows = report['complete_json_parts_control_results']
+          assert type(report['complete_json_parts_controls']) is int and report['complete_json_parts_controls'] == len(rows) == 18
+          assert [row['name'] for row in rows] == ["original-single-member-cap-remains","complete-over-cap-record-roundtrip","small-unicode-and-tuple-canonical-bytes","complete-empty-JSON-object","reject-missing-manifest-part","reject-noncontiguous-part-offset","reject-wrong-part-ordinal","reject-altered-whole-logical-identity","reject-altered-part-byte-identity","reject-escaped-part-path","reject-changed-member-cap","reject-unrecognized-manifest-field","reject-missing-physical-member","reject-changed-physical-member","reject-undeclared-physical-member","reject-symbolic-physical-member","reject-overwrite-or-resume","original-write-failure-and-partial-evidence-retained"]
+          assert all(row['passed'] is True and row['classification'] in ('NON_NATIVE_REAL_FILE_IO','NON_NATIVE_REAL_FILE_IO_REFUSAL') for row in rows)
+          assert type(report['population']) is int and report['population'] == 20
+          assert len(report['complete_compilation']) == 7
+          assert report['source_only_not_reference_environment_admission'] is True
+          assert type(report['controls']) is int and report['controls'] == len(report['complete_controls']) == 6
+          assert all(row['passed'] is True for row in report['complete_controls'])
+          assert type(report['module_controls']) is int and report['module_controls'] == len(report['complete_module_controls']) == 18
+          assert all(row['passed'] is True for row in report['complete_module_controls'])
+          contexts = report['complete_loader_contexts']
+          assert [row['backend'] for row in contexts] == ['native','reference']
+          assert all(row['diagnostic'] == report['diagnostic'] and row['population'] == 20 and row['actual_reference_environment_or_backend_executed'] is False for row in contexts)
+          assert type(report['population_controls']) is int and report['population_controls'] == len(report['complete_population_controls']) == 14
+          assert all(row['passed'] is True for row in report['complete_population_controls'])
+          observation = dict(family="MSE20", report=dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()), separate_file_IO_controls=len(rows), complete_observed_controls=[dict(name=row['name'],passed=row['passed'],classification=row['classification']) for row in rows], actual_native_executed=False, actual_Torch_executed=False)
+          print('COMPLETE_PROOF_PARTS_SOURCE_OBSERVATION ' + json.dumps(observation,sort_keys=True,allow_nan=False),flush=True)
+          PROOF_SOURCE
+
       - name: Preserve every complete SOURCE return and failure report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -202,6 +441,7 @@ jobs:
           path: |
             build/public-training3997-source/
             build/original-populations3997-source/
+            build/typed126-proof-source/
             build/current-execution-source-loaders/
             build/retained-root-source-loaders/
             build/view5-source-loaders/

@@ -242,7 +242,9 @@ def main():
                 saved=C.decode(inputs.read(root/"request-events-readback.json"))
                 fresh=J.read_event_log(root/"request-events.jsonl",saved["identity"],require_terminal=True)
                 inputs.read(root/"request-events.jsonl",saved["identity"])
-                C.need(fresh==saved and fresh["complete_request_events"]==native["complete_request_events"]
+                fresh_summary = dict(fresh)
+                complete_events = fresh_summary.pop("complete_request_events")
+                C.need(fresh_summary==saved and complete_events==native["complete_request_events"]
                     and fresh["started"]==fresh["finished"]==native["native_frames"] and fresh["open_ordinal"] is None,
                     "all actual native request/response events have complete original terminals")
                 report["complete_Owner_journals"].append(dict(

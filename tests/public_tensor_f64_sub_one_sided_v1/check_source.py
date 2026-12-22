@@ -132,6 +132,144 @@ def module_controls(env,report):
            "all eighteen targeted source identity and requested-path controls")
     report["module_controls"]=len(rows)
 
+def complete_json_parts_controls(env,report,out):
+    """Real file IO and actual writer/verifier, with one declared write-fault injection; no native backend."""
+    rows=report["complete_json_parts_control_results"]
+    root=Path(out)/"complete-json-parts-controls";root.mkdir()
+    def passed(label,detail):
+        rows.append(dict(name=label,passed=True,classification="NON_NATIVE_REAL_FILE_IO",
+                         complete_detail=detail))
+    def refused(label,callback,detail):
+        try:
+            callback()
+        except (ValueError,OSError) as error:
+            rows.append(dict(name=label,passed=True,classification="NON_NATIVE_REAL_FILE_IO_REFUSAL",
+                             complete_detail=detail,complete_exception=C.error(error)))
+        else:
+            raise ValueError("required complete JSON parts refusal did not occur: "+label)
+    large=dict(payload="x"*((1<<24)+37),unicode="完整证据 \U0001f642",tuple_value=(0,-0.0,1))
+    large_raw=C.encode(large)
+    C.need(len(large_raw)>1<<24,"actual complete record exceeds the unchanged original member cap")
+    legacy=root/"legacy-too-large.json"
+    refused("original-single-member-cap-remains",lambda:C.write(legacy,large),
+            dict(logical_identity=C.identity(large_raw),member_cap_bytes=1<<24))
+    C.need(not legacy.exists(),"the original large single-member write remains refused before creation")
+    large_path=root/"complete-large.json";large_progress={}
+    large_receipt=C.write_complete_json_parts(large_path,large,large_progress)
+    C.need(C.verify_complete_json_parts(large_path,large_receipt,large_raw)==large_receipt
+           and large_progress["status"]=="COMPLETE_EXACT_JSON_PARTS_READ_BACK"
+           and len(large_progress["complete_parts"])==17
+           and all(0<row["file"]["identity"]["bytes"]<=1<<20
+                   for row in large_progress["complete_parts"]),
+           "all original large JSON bytes survive seventeen bounded physical parts")
+    passed("complete-over-cap-record-roundtrip",
+           dict(receipt=large_receipt,complete_storage_progress=large_progress))
+    def fixture(label,value=None):
+        if value is None:
+            value=dict(label=label,complete_text="原文 \U0001f642",values=(0,-0.0,3))
+        path=root/(label+".json");progress={}
+        receipt=C.write_complete_json_parts(path,value,progress)
+        raw=C.encode(value)
+        C.need(C.verify_complete_json_parts(path,receipt,raw)==receipt,"fresh complete fixture roundtrip")
+        return path,receipt,raw,progress
+    path,receipt,raw,progress=fixture("small")
+    passed("small-unicode-and-tuple-canonical-bytes",dict(
+        receipt=receipt,complete_original_json_utf8=raw.decode("utf-8","strict")))
+    path,receipt,raw,progress=fixture("empty",{})
+    passed("complete-empty-JSON-object",dict(
+        receipt=receipt,complete_original_json_utf8=raw.decode("utf-8","strict")))
+    def manifest_refusal(label,mutate):
+        path,receipt,raw,progress=fixture(label)
+        original_manifest=C.whole(path,receipt["manifest"]["identity"])[0]
+        value=C.decode(original_manifest);mutate(value)
+        C.need(C.whole(path,receipt["manifest"]["identity"])[1]==receipt["manifest"],
+               "only the test-owned manifest is changed by a negative control")
+        path.unlink()
+        changed=C.B.write_bytes(path,C.encode(value))
+        broken=dict(receipt,manifest=changed)
+        refused(label,lambda:C.verify_complete_json_parts(path,broken,raw),
+            dict(complete_original_json_utf8=raw.decode("utf-8","strict"),
+                 complete_original_manifest_utf8=original_manifest.decode("utf-8","strict"),
+                 complete_changed_manifest=value,changed_physical_manifest=changed))
+    manifest_refusal("reject-missing-manifest-part",lambda value:value["parts"].clear())
+    manifest_refusal("reject-noncontiguous-part-offset",
+                     lambda value:value["parts"][0].__setitem__("offset",1))
+    manifest_refusal("reject-wrong-part-ordinal",
+                     lambda value:value["parts"][0].__setitem__("ordinal",1))
+    manifest_refusal("reject-altered-whole-logical-identity",
+                     lambda value:value["logical_identity"].__setitem__("sha256","0"*64))
+    manifest_refusal("reject-altered-part-byte-identity",
+                     lambda value:value["parts"][0]["file"]["identity"].__setitem__("sha256","0"*64))
+    manifest_refusal("reject-escaped-part-path",
+                     lambda value:value["parts"][0]["file"].__setitem__("path",str(root/"outside.bin")))
+    manifest_refusal("reject-changed-member-cap",lambda value:value.__setitem__("member_cap_bytes",1<<25))
+    manifest_refusal("reject-unrecognized-manifest-field",lambda value:value.__setitem__("ignored",True))
+    path,receipt,raw,progress=fixture("missing-file")
+    part=Path(progress["complete_parts"][0]["file"]["path"])
+    kept=root/"kept-missing-file.bin";part.rename(kept)
+    refused("reject-missing-physical-member",lambda:C.verify_complete_json_parts(path,receipt,raw),
+            dict(receipt=receipt,complete_original_json_utf8=raw.decode("utf-8","strict"),
+                 retained_original_member=C.whole(kept)[1]))
+    path,receipt,raw,progress=fixture("changed-file")
+    part=Path(progress["complete_parts"][0]["file"]["path"])
+    original=C.whole(part)[0];part.write_bytes(bytes((original[0]^1,))+original[1:])
+    refused("reject-changed-physical-member",lambda:C.verify_complete_json_parts(path,receipt,raw),
+            dict(receipt=receipt,complete_original_json_utf8=raw.decode("utf-8","strict"),
+                 changed_member=C.whole(part)[1]))
+    path,receipt,raw,progress=fixture("extra-file")
+    extra=path.with_name(path.name+".parts")/"undeclared.bin";extra.write_bytes(b"extra\n")
+    refused("reject-undeclared-physical-member",lambda:C.verify_complete_json_parts(path,receipt,raw),
+            dict(receipt=receipt,undeclared_member=C.whole(extra)[1]))
+    path,receipt,raw,progress=fixture("linked-file")
+    part=Path(progress["complete_parts"][0]["file"]["path"])
+    kept=root/"kept-linked-file.bin";part.rename(kept);part.symlink_to(kept)
+    try:
+        refused("reject-symbolic-physical-member",lambda:C.verify_complete_json_parts(path,receipt,raw),
+                dict(receipt=receipt,retained_original_member=C.whole(kept)[1]))
+    finally:
+        # Test-owned symlink must not leak into the original regular-file-only artifact population.
+        if part.is_symlink():
+            part.unlink()
+        if kept.exists() and not part.exists():
+            kept.rename(part)
+    before_manifest=C.whole(large_path,large_receipt["manifest"]["identity"])
+    refused("reject-overwrite-or-resume",
+            lambda:C.write_complete_json_parts(large_path,large,{}),
+            dict(complete_original_receipt=large_receipt))
+    C.need(C.whole(large_path,large_receipt["manifest"]["identity"])==before_manifest
+           and C.verify_complete_json_parts(large_path,large_receipt,large_raw)==large_receipt,
+           "a refused repeated writer cannot alter any original part or manifest")
+    failure=OSError("declared second physical-part write failure")
+    original_write=C.B.write_bytes;calls=[];failed_progress={};failed_path=root/"write-failure.json"
+    def fail_second(path,raw):
+        calls.append(str(path))
+        if len(calls)==2:
+            raise failure
+        return original_write(path,raw)
+    C.B.write_bytes=fail_second
+    try:
+        try:
+            C.write_complete_json_parts(failed_path,large,failed_progress)
+        except OSError as error:
+            C.need(error is failure and len(calls)==2
+                   and len(failed_progress["complete_parts"])==1
+                   and failed_progress["pending_part"]["ordinal"]==1
+                   and not failed_path.exists(),
+                   "original write failure and complete caller-retained partial progress survive")
+        else:
+            raise ValueError("declared second physical-part failure did not propagate")
+    finally:
+        C.B.write_bytes=original_write
+    first=failed_progress["complete_parts"][0]["file"]
+    C.need(C.whole(first["path"],first["identity"])[1]==first,
+           "the complete first part remains available after the original write failure")
+    passed("original-write-failure-and-partial-evidence-retained",dict(
+        complete_calls=calls,complete_storage_progress=failed_progress,
+        complete_original_exception=dict(type=type(failure).__name__,message=str(failure))))
+    C.need(len(rows)==18 and all(row["passed"] for row in rows),
+           "eighteen separately counted bounded complete-evidence file controls")
+    report["complete_json_parts_controls"]=len(rows)
+
 def check(diagnostic_sha,output):
     C.environment(torch=False)
     out=Path(output).absolute()
@@ -141,6 +279,7 @@ def check(diagnostic_sha,output):
         actual_native_executed=False,actual_Torch_executed=False,
         complete_loader_contexts=[],complete_controls=[],complete_module_controls=[],
         complete_population_controls=[],complete_compilation=[],
+        complete_json_parts_control_results=[],
         source_only_not_reference_environment_admission=True)
     env=None;primary=None
     try:
@@ -153,6 +292,7 @@ def check(diagnostic_sha,output):
                 report["complete_compilation"].append(dict(path=path,identity=C.identity(raw)))
         C.need(len(report["complete_compilation"])==6,"all six actual diagnostic Python sources compile")
         module_controls(env,report)
+        complete_json_parts_controls(env,report,out)
         pin=d["module_roles"]["worker"]
         worker=C.module(env,C.ROOT/pin["path"],"sub18_actual_worker_source")
         contexts=[]

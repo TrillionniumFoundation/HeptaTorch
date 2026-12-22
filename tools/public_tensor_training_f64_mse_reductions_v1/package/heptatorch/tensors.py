@@ -27,7 +27,7 @@ import weakref
 from . import values as _values
 
 _HERE = Path(__file__).resolve().parent
-_SPEC = {"bytes":28724,"sha256":"bc9dc23bf0dcd076a7b9d961ecf32910e7962a4b2c63d9b64e1e141d895d4c06"}
+_SPEC = {"bytes":28761,"sha256":"aeae424737e5aa007226cd8b31181f9e0802224b04970a1871211e90eba12610"}
 _ACTIVE = ContextVar("heptatorch_f32_runtime", default=None)
 _KEY = object()
 _MSE_FUNCTION_COMPONENT = {"bytes":190322,"sha256":"16e36a344b04e536e30e1634767669c7a55e803863446177b72cff875613b039"}
@@ -522,7 +522,7 @@ class Runtime:
         _need(spec["schema"] == "heptatorch.public.training3997.source-spec.v1"
               and spec["profile"] == "main3908-unified-f64-mse-scalar-view44-native-v1"
               and spec["native_variant"] == "main3908-unified3997-mse-reductions-training"
-              and spec["source"] == {"bytes":13317010,"sha256":"043936f96e8d901c14ff51b41d58b2e48cb4324e645de6340304836133e7d8bb"}
+              and spec["source"] == {"bytes":13317100,"sha256":"be4e137f02607c316b6b38cf9beda9d53a08656d416e997639a3e35c0c98490c"}
               and spec["native_image"] is None and spec["old_image_qualification_transferred"] is False,
               "the exact unified3997 source profile; no inherited native image")
         active_raw, active_fact = _read(_HERE / "profiles/training-runtime.json")
@@ -585,9 +585,9 @@ class Runtime:
               and self._proof["Module_application_qualified"] is False
               and self._proof["Optimizer_application_qualified"] is False
               and self._proof["Training_application_qualified"] is False
-              and self._proof["actual_ELF_relocation_rows_per_cold"] == 31700
+              and self._proof["actual_ELF_relocation_rows_per_cold"] == 31701
               and self._proof["original_strict_global_relocation_limit"] == 32768
-              and self._proof["all_source_call_sites"] == 45255,
+              and self._proof["all_source_call_sites"] == 45256,
               "all saved new-image source/object/ELF/stack/Owner/reference predicates reapplied")
         canonical_proof = (json.dumps(self._proof, sort_keys=True, indent=2,
                                      allow_nan=False) + "\n").encode("utf-8")

@@ -140,6 +140,44 @@ def read_fact(C,inputs,fact):
     return C.decode(inputs.read(fact["path"],fact["identity"]))
 
 
+def verify_typed126_image_parts(C,inputs,spec,root,name,receipt,proof):
+    """Read the entire typed126 proof through its exact bound physical-parts implementation."""
+    root=Path(root)
+    C.need(root.is_absolute() and root.resolve(strict=True)==root
+        and name in ("new-image-before.json","new-image-after.json"),
+        "exact typed126 proof role in its canonical original output directory")
+    contract_pin=spec["cumsum126_gate"]["contract"]
+    contract_path=C.relative(ROOT,contract_pin["path"])
+    contract_raw=inputs.read(contract_path,contract_pin)
+    C.need(hashlib.sha1(b"blob "+str(len(contract_raw)).encode("ascii")+b"\0"+contract_raw).hexdigest()
+        ==contract_pin["blob_sha"],"whole typed126 declaration Git identity")
+    typed=C.decode(contract_raw)
+    common_path="tests/public_tensor_cumsum_typed_training3997_v1/common.py"
+    pin=spec["production_files"][common_path]
+    C.need(typed["production_files"][common_path]==pin,
+        "the predecessor reader and typed126 producer bind the same complete parts implementation")
+    path=C.relative(ROOT,common_path);body=inputs.read(path,pin)
+    C.need(hashlib.sha1(b"blob "+str(len(body)).encode("ascii")+b"\0"+body).hexdigest()==pin["blob_sha"],
+        "whole typed126 parts implementation Git identity")
+    parts=inputs.module(path,pin,"original_mse_typed126_complete_parts")
+    expected=C.encode(proof)
+    C.need(parts.encode(proof)==expected,"both original encoders preserve every complete proof byte")
+    manifest_path=root/name
+    parts.verify_complete_json_parts(manifest_path,receipt,expected)
+    manifest_fact=receipt["manifest"]
+    manifest_raw=inputs.read(manifest_path,manifest_fact["identity"])
+    C.need(C.whole(manifest_path,manifest_fact["identity"])[1]==manifest_fact,
+        "the complete typed126 manifest enters original input custody unchanged")
+    manifest=C.decode(manifest_raw)
+    for row in manifest["parts"]:
+        fact=row["file"]
+        inputs.read(fact["path"],fact["identity"])
+        C.need(C.whole(fact["path"],fact["identity"])[1]==fact,
+            "each complete typed126 part enters original input custody unchanged")
+    parts.verify_complete_json_parts(manifest_path,receipt,expected)
+    return True
+
+
 def prior_populations(C,inputs,spec,original135,typed126,proof):
     roots=[Path(original135).resolve(strict=True),Path(typed126).resolve(strict=True)]
     C.need(roots[0]!=roots[1] and not roots[0].is_relative_to(roots[1])
@@ -214,8 +252,10 @@ def prior_populations(C,inputs,spec,original135,typed126,proof):
         and [row["family"] for row in scan["families"]]==["legacy30","typed92","binary4"]
         and all(row["status"]=="COMPLETE_ORIGINAL_SUPERVISOR_RETURNED" for row in scan["processes"]),
         "separate126 gate has all252 comparisons and ten actual process terminals")
-    C.need(read_fact(C,inputs,scan["complete_new_image_admission_before"])==proof
-        and read_fact(C,inputs,scan["complete_new_image_admission_after"])==proof,
+    C.need(verify_typed126_image_parts(C,inputs,spec,roots[1],"new-image-before.json",
+            scan["complete_new_image_admission_before"],proof)
+        and verify_typed126_image_parts(C,inputs,spec,roots[1],"new-image-after.json",
+            scan["complete_new_image_admission_after"],proof),
         "126 original gate uses this exact same installed source and image")
     for row in scan["families"]:
         C.need(row["status"]=="PASS_COMPLETE_FINITE_FAMILY_REQUIRES_FINAL_JOIN"

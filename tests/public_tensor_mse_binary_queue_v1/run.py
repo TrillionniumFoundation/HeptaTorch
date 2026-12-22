@@ -35,7 +35,9 @@ def main():
     primary=None
     try:
         report["resource_before"]=M["resources"].resources(out,initial=True)
-        report["complete_new_image_admission_before"]=C.write(out/"new-image-before.json",image["proof"])
+        report["complete_new_image_admission_before"]=C.write_complete_json_parts(
+            out/"new-image-before.json",image["proof"],
+            report.setdefault("complete_new_image_admission_before_storage",{}))
         def invoke(name,argv,timeout):
             directory=out/"processes"/name;directory.mkdir(parents=True,exist_ok=False)
             intent=C.process_intent(env,directory,argv,timeout)
@@ -75,6 +77,7 @@ def main():
         C.need(source["status"]=="PASS_MSE_BINARY20_CPYTHON_SOURCE_ONLY"
             and source["diagnostic"]==env["diagnostic_identity"]
             and source["actual_native_executed"] is False and source["actual_Torch_executed"] is False
+            and source["complete_json_parts_controls"]==18
             and [x["backend"] for x in source["complete_loader_contexts"]]==["native","reference"]
             and source["population"]==20 and source["controls"]==6
             and source["module_controls"]==18 and source["population_controls"]==14,
@@ -149,7 +152,11 @@ def main():
             and all(f["status"]=="PASS_COMPLETE_FINITE_FAMILY_REQUIRES_FINAL_JOIN" for f in report["families"]),
             "all four supervised processes and all40 exact independent comparisons")
         after=M["image"].recheck(C,env,image)
-        report["complete_new_image_admission_after"]=C.write(out/"new-image-after.json",after)
+        report["complete_new_image_admission_after"]=C.write_complete_json_parts(
+            out/"new-image-after.json",after,
+            report.setdefault("complete_new_image_admission_after_storage",{}))
+        C.verify_complete_json_parts(out/"new-image-before.json",
+            report["complete_new_image_admission_before"],C.encode(image["proof"]))
         report["resource_after"]=M["resources"].resources(out,initial=False)
         report.update(status="PASS_FINITE_MSE_BINARY20_TWO_COLD_FIXED_REFERENCE",
             actual_native_qualified=True,actual_Torch_qualified=True,

@@ -36,7 +36,9 @@ def main():
     primary=None
     try:
         report["resource_before"]=M["resources"].resources(out,initial=True)
-        report["complete_new_image_admission_before"]=C.write(out/"new-image-before.json",image["proof"])
+        report["complete_new_image_admission_before"]=C.write_complete_json_parts(
+            out/"new-image-before.json",image["proof"],
+            report.setdefault("complete_new_image_admission_before_storage",{}))
         def invoke(name,argv,timeout):
             directory=out/"processes"/name;directory.mkdir(parents=True,exist_ok=False)
             intent=C.process_intent(env,directory,argv,timeout)
@@ -69,7 +71,8 @@ def main():
             and source["complete_original30_census"]["cases"]==30
             and source["complete_new92_census"]["cases"]==92
             and source["complete_new_binary4_census"]["cases"]==4
-            and source["complete_NON_NATIVE_controls"]["status"]=="PASS_FINITE_NON_NATIVE_CONTROLS",
+            and source["complete_NON_NATIVE_controls"]["status"]=="PASS_FINITE_NON_NATIVE_CONTROLS"
+            and source["complete_json_parts_controls"]==18,
             "fresh exact isolated SOURCE report precedes every actual numeric worker")
         C.recorded_inputs(env,source["complete_inputs_after"])
         report["complete_actual_SOURCE"]=C.identity(source_raw)
@@ -126,7 +129,11 @@ def main():
             and all(f["status"]=="PASS_COMPLETE_FINITE_FAMILY_REQUIRES_FINAL_JOIN" for f in report["families"]),
             "all ten supervised processes and all252 exact original/new comparisons")
         after=M["image"].recheck(C,env,image)
-        report["complete_new_image_admission_after"]=C.write(out/"new-image-after.json",after)
+        report["complete_new_image_admission_after"]=C.write_complete_json_parts(
+            out/"new-image-after.json",after,
+            report.setdefault("complete_new_image_admission_after_storage",{}))
+        C.verify_complete_json_parts(out/"new-image-before.json",
+            report["complete_new_image_admission_before"],C.encode(image["proof"]))
         report["resource_after"]=M["resources"].resources(out,initial=False)
         report.update(status="PASS_FINITE_CUMSUM_OLD30_PLUS_TYPED92_PLUS_BINARY4_SAME_NEW_IMAGE",
             actual_native_qualified=True,actual_Torch_qualified=True,

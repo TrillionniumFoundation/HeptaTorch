@@ -62,7 +62,8 @@ def run(args):
     out.mkdir(parents=True)
     report=dict(schema="heptatorch.public3997.original-gates.SOURCE-report.v1",status="FAIL",
                 actual_native=False,actual_Torch=False,actual_subprocesses=0,
-                original_populations_executed=False,complete_inputs={})
+                original_populations_executed=False,complete_inputs={},
+                complete_proof_parts_reader_control_results=[])
     inputs=None
     forbidden=[]
     def audit(event,arguments):
@@ -154,6 +155,9 @@ def run(args):
             and result["assertions"]==9 and len(result["cases"])==9
             and result["actual_native"] is False and result["actual_Torch"] is False
             and result["actual_subprocesses"]==0 and not forbidden,"finite exact-source controls only")
+        controls.proof_parts_reader_controls(C,inputs,spec,out,report)
+        C.need(report["complete_proof_parts_reader_controls"]==7,
+               "separate complete typed126 proof-reader controls")
         report.update(status="PASS_ORIGINAL_POPULATIONS_3997_EXECUTION_SOURCE_ONLY",
                       complete_compile_population=compiled,
                       original_counts=dict(public135=135,public135_comparisons=270,
