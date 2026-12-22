@@ -1,0 +1,1 @@
+function createD3BuilderHashAdapter(H){if(typeof H.digest!=="function"||typeof H.identity!=="function")throw Error("complete original identity primitives required");return {...H,sha256:raw=>H.digest(raw)};}

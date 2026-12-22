@@ -1,0 +1,142 @@
+// Parse the complete actual scalar-baseline GitHub terminal, preserving every source span.
+// No HIA execution or numerical result is created by this parser.
+function createScalarTerminalEvidenceParser(U) {
+  "use strict";
+  const ordered=x=>Array.isArray(x)?x.map(ordered):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,ordered(x[k])])):x;
+  const encode=x=>JSON.stringify(ordered(x),null,2)+"\n";
+  const equal=(a,b)=>encode(a)===encode(b);
+  function parseTerminal(raw) {
+    const lines=raw.split("\n").map((original,index)=>({line:index+1,original,text:original.replace(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z /,"")}));
+    const objects=[],plain_pass=[],markers=[];let depth=0;
+    for(let i=0;i<lines.length;i++){
+      const line=lines[i],text=line.text;
+      if(text.startsWith("##[group]")){depth++;continue;}
+      if(text.startsWith("##[endgroup]")){if(depth<1)throw Error("unbalanced complete GitHub group");depth--;continue;}
+      if(depth!==0)continue;
+      if(/^PASS_[A-Z0-9_]+$/.test(text))plain_pass.push({line:line.line,exact_text:text,original_log_line:line.original});
+      if(/^UNIT49_COMPLETE_TEXT_(BEGIN|END) /.test(text))markers.push({line:line.line,exact_text:text,original_log_line:line.original});
+      if(!text.trimStart().startsWith("{"))continue;
+      let candidate="",last=i;
+      for(;last<Math.min(i+128,lines.length);last++){
+        if(lines[last].text.startsWith("##["))break;
+        candidate+=(last===i?"":"\n")+lines[last].text;
+        try{
+          const value=JSON.parse(candidate);
+          if(!value||typeof value!=="object"||Array.isArray(value))break;
+          objects.push({start_line:i+1,end_line:last+1,exact_timestamp_stripped_JSON:candidate,
+            original_log_lines:lines.slice(i,last+1).map(x=>x.original).join("\n"),value});
+          i=last;break;
+        }catch(error){if(!(error instanceof SyntaxError))throw error;}
+      }
+    }
+    if(depth!==0)throw Error("unclosed complete GitHub log group");
+    return {line_count:lines.length,objects,plain_pass,markers,lines};
+  }
+  async function run(I,readWhole) {
+    const checks=[],inputs={},observations=[];
+    function need(ok,m){if(!ok)throw Error(m);checks.push(m);}
+    need(I.schema==="heptatorch.actual-scalar-native-terminal-evidence-input.v1","fixed evidence input schema");
+    for(const role of Object.keys(I.sources).sort()){
+      const pin=I.sources[role],raw=await readWhole(pin),actual=U.identity(raw);
+      need(typeof raw==="string","whole body "+role);
+      for(const key of ["blob_sha","bytes","sha256"])need(pin[key]===actual[key],"whole "+role+" "+key);
+      inputs[role]={pin,raw};observations.push({role,pin,complete_read:true});
+    }
+    const value=role=>JSON.parse(inputs[role].raw);
+    const R=value("run"),J=value("jobs"),A=value("artifacts"),N=value("native"),S=value("source"),config=value("config"),cases=value("cases");
+    need(R.id===50994079693&&R.head_sha==="e678a116986783be09f81fadb8bd09ea65003665"&&R.status==="completed"&&R.conclusion==="success","actual run identity head and success");
+    need(R.path===".github/workflows/hia-unified4005-f64-mse-scalar-broadcast-native.yml"&&R.event==="push","exact separate scalar-broadcast workflow");
+    need(J.total_count===J.jobs.length&&J.jobs.length===1,"complete latest job metadata page");
+    const job=J.jobs[0];
+    need(job.id===157431982555&&job.run_id===R.id&&job.head_sha===R.head_sha&&job.status==="completed"&&job.conclusion==="success","actual native job identity head and success");
+    need(equal(job.steps.map(s=>s.number),[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,29,30,31]),"all original job steps including post actions");
+    for(const step of job.steps)need(step.status==="completed"&&step.conclusion===(step.number===14?"skipped":"success"),"actual step "+step.number+" complete outcome");
+    need(job.steps.find(s=>s.number===14).name==="Emit complete bounded failed compiler and native process text","only failure-diagnostic step skipped on success");
+
+    const parsed=parseTerminal(inputs.terminal.raw),objects=parsed.objects;
+    const by=status=>objects.filter(r=>r.value.status===status);
+    function one(status){const rows=by(status);need(rows.length===1,"one actual terminal observation "+status);return rows[0];}
+    const reporting=one("PASS_REPORTING_SUCCESSOR_FINITE_CPYTHON_NON_NATIVE");
+    need(reporting.value.checks===17&&reporting.value.actual_native===false,"actual seventeen reporting SOURCE controls");
+    const activation=one("PASS_FINITE_SOURCE_ACTIVATION_CONTROLS");
+    need(activation.value.controls===25&&activation.value.actual_native===false,"actual original twenty-five activation controls");
+    const consumer=one("PASS_FINITE_CONSUMER_SOURCE_ONLY");
+    need(consumer.value.checks===32&&consumer.value.actual_native===false,"actual original thirty-two consumer checks");
+    const activated=one("PASS_ACTUAL4005_SOURCE_BOUND_ACTIVE_TEMPLATE_ONLY"),prepared=one("PASS_ORIGINAL4005_SOURCE_ADMISSION_BEFORE_COMPILER");
+    need(activated.value.phase==="activate"&&prepared.value.phase==="prepared"&&activated.value.native_qualification_granted===false&&prepared.value.native_qualification_granted===false,"complete source admission does not alone grant image qualification");
+    const source=one("PASS_COMPLETE_MSE_SCALAR_BROADCAST_NATIVE_SOURCE_PREPARATION_ONLY");
+    need(equal(source.value.source,{bytes:13271231,sha256:"2760852b8cdb9e3382168386200c228a03265e6256bf5c84d6d8ef668a4ef97e"}),"whole actual scalar-baseline source identity");
+    need(equal(source.value.source,N.candidate_source)&&equal(S.complete_source_identity,{blob_sha:"e3d2b1f34410885eb47c383e13bbdaaafbe1c756",...source.value.source})&&equal(config.candidate_source,source.value.source),"actual source matches all exact committed producer inputs");
+    need(equal(N.source_contract,inputs.source.pin)&&equal(config.native_template,inputs.native.pin),"native and config bind entire committed SOURCE/template");
+    need(S.complete_counts.core_functions===4005&&S.complete_counts.objects===64&&S.complete_counts.all_calls===45141&&S.complete_counts.external_calls===32455,"actual baseline main source population");
+    need(S.qualification_only_counts.all_calls===45149&&S.qualification_only_counts.external_calls===32462,"separate qualification probe source population");
+
+    const refs=by("PASS_COMPLETE_REFERENCE_DEPENDENCIES_AND_ACTUAL_IMPORT");
+    need(refs.length===2&&refs.every(x=>x.value.torch_git_commit==="d0f2af8b66b20da4baa50644c0cd3f887a2eae2e"&&x.value.torch_version==="2.15.0+cpu"&&x.value.wheels===11),"both actual complete fixed reference environments");
+    const phases=by("PASS_FRESH_TOOLCHAIN_PHASE");
+    need(equal(phases.map(r=>r.value.phase),["bootstrap","session","runtime"]),"three actual fresh toolchain phases in order");
+    for(const status of ["PASS_SINGLE_UNIT_COMPILE_ONLY","PASS_SINGLE_UNIT_COMPILE_AND_COMPLETE_SUPERVISION_ONLY","PASS_STATE_COPY_FIXED_REFERENCE41_ONLY"])
+      need(parsed.plain_pass.filter(r=>r.exact_text===status).length===1,"one actual plain terminal outcome "+status);
+    const unit49=objects.filter(r=>r.value.role==="compiler.stdout");
+    need(unit49.length===1&&equal(unit49[0].value.identity,{bytes:476624,sha256:"22fb8556b5dd75c4d6a97bd6b72912a011f285d44c0773e9142abf4f2318972a"}),"actual single-unit compiler output identity");
+    need(parsed.markers.some(x=>x.exact_text==="UNIT49_COMPLETE_TEXT_BEGIN compiler.stderr 0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")&&
+      parsed.markers.some(x=>x.exact_text==="UNIT49_COMPLETE_TEXT_END compiler.stderr"),"complete actual empty unit49 compiler stderr");
+
+    const builds=by("PASS_NATIVE_BUILD_ONLY");
+    need(builds.length===2&&builds.every(r=>r.value.source_sha256===source.value.source.sha256&&r.value.functions===4005&&r.value.units_planned===64&&r.value.runtime_qualified===false),"two actual complete 64-object source-bound cold builds");
+    const built=one("PASS_UNIFIED4005_TWO_COLD_AND_OWNED_ENTRY_PREPARATION"),gate=one("PASS_UNIFIED4005_LOWLEVEL_NATIVE_GATE_ONLY");
+    const image={bytes:14848000,sha256:"f37c99f35bcf89b0bb530902a2e0bac3bff96a4d0f5ebebe7e59c061d9f1a363"};
+    need(equal(built.value.image,image)&&equal(gate.value.image,image)&&builds.every(r=>r.value.native_sha256===image.sha256),"two cold and final actual gate have the same entire image identity");
+    const native=by("PASS_STATE_COPY_NATIVE55_ONLY");
+    need(native.length===2&&equal(native.map(r=>r.value.side),["a","b"])&&native.every(r=>r.value.cases===55),"actual fifty-five cases on each cold image");
+    const owned=one("PASS_STATE_COPY_ORIGINAL_OWNED_ENTRY17_ONLY"),joined=one("PASS_STATE_COPY_NATIVE_AND_PINNED_REFERENCE_SUBSET_ONLY");
+    need(owned.value.native_processes===17&&joined.value.exact_common_comparisons===82,"actual seventeen owned-entry and eighty-two exact reference comparisons");
+    need(cases.state_copy_cases.length===50&&cases.AD_lifetime_cases.length===5,"exact complete original fifty plus five declared cases");
+    need(new Set([...cases.state_copy_cases,...cases.AD_lifetime_cases].map(r=>r.id)).size===55,"all fifty-five unique declared case identifiers");
+    const successes=cases.state_copy_cases.filter(r=>r.status===0),refusals=cases.state_copy_cases.filter(r=>r.status!==0);
+    need(successes.length===36&&refusals.length===14,"original thirty-six copy successes and fourteen primitive-specific refusals");
+    need(N.regression_population.native_cases_per_cold_image===55&&N.regression_population.cold_images===2&&
+      N.regression_population.pinned_reference_cases===41&&N.regression_population.complete_cross_execution_comparisons===82&&
+      N.regression_population.owned_entry_processes===17,"actual terminal populations equal exact committed native contract");
+    const gateRaw=inputs.native_gate.raw,joinRaw=inputs.join.raw;
+    need(gateRaw.includes('C.need(result["status"] == "PASS_STATE_COPY_NATIVE55_ONLY"')&&gateRaw.includes('result["native"] == built["image"]')&&
+      gateRaw.includes('receipt["stdout_EOF"] is True and receipt["stderr_EOF"] is True')&&
+      gateRaw.includes('C.need(raw == b"", "strict clean actual process stderr")'),"executed exact gate requires same image and complete strict process supervision");
+    for(const literal of ['("shape", "strides", "numel", "offset", "requires_grad", "physical_hex")',
+      'after["version"] == before["version"] + 1','before["storage"] == after["storage"]',
+      'before["version_handle"] == after["version_handle"]','before["token"] == after["token"]',
+      '"14 primitive-specific refusals remain native-only, not silently discarded"'])
+      need(joinRaw.includes(literal),"executed original exact-reference predicate "+literal);
+    need(inputs.workflow.raw.includes("tools/current_runtime/main3908_unified_f64_mse_scalar_broadcast_native_v1/native_gate.py")&&
+      inputs.workflow.raw.includes(inputs.native.pin.sha256)&&inputs.workflow.raw.includes(inputs.config.pin.sha256),
+      "whole actual workflow binds this separate scalar baseline entrypoint");
+    need(N.scope.full_Torch_compatibility===false&&N.scope.unified_training_application_qualification===false&&
+      N.scope.F64_MSE_scalar_broadcast_application_qualification===false,"declared low-level scope does not include all Torch or application qualification");
+    need(A.total_count===A.artifacts.length&&A.artifacts.length===1,"complete artifact metadata page");
+    const artifact=A.artifacts[0];
+    need(artifact.id===17521925883&&artifact.name==="unified4005-scalar-native-50994079693-1"&&artifact.size_in_bytes===6034499729&&
+      artifact.digest==="sha256:7f03c68f32a2ea73824c571bb7565591f0db904cb29cbc1a160f31164f353c68"&&artifact.expired===false,
+      "exact complete artifact metadata");
+    need(parsed.lines.some(r=>r.text==="SHA256 digest of uploaded artifact zip is "+artifact.digest.slice(7))&&
+      parsed.lines.some(r=>r.text==="Artifact download URL: https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50994079693/artifacts/17521925883"),
+      "actual terminal upload identity matches the independent artifact metadata");
+    return {schema:"heptatorch.actual-scalar-native-terminal-evidence.v1",status:"PASS_ACTUAL_SCALAR_BASELINE_LOWLEVEL_NATIVE_ONLY",
+      run_id:R.id,job_id:job.id,head_commit:R.head_sha,workflow_path:R.path,run_url:R.html_url,
+      complete_inputs:observations,checks,complete_steps:job.steps,
+      terminal:{identity:U.identity(inputs.terminal.raw),line_count:parsed.line_count,complete_JSON_observations:objects,complete_plain_pass_observations:parsed.plain_pass,complete_unit49_markers:parsed.markers},
+      observed_source:source.value.source,committed_source_contract:inputs.source.pin,committed_native_template:inputs.native.pin,
+      complete_declared_main_population:S.complete_counts,complete_declared_probe_population:S.qualification_only_counts,
+      observed_native_image:image,observed_unit49_object:unit49[0].value.identity,
+      observed_successful_gate_population:{cold_images:2,native_cases_per_cold:55,native_application_sessions:110,owned_entry_processes:17,pinned_reference_cases:41,exact_reference_comparisons:82},
+      declared_case_catalog:{state_copy:cases.state_copy_cases.map(r=>({id:r.id,kind:r.kind,expected_status:r.status})),AD_lifetime:cases.AD_lifetime_cases,copy_successes:36,primitive_refusals:14,
+        expected_values_basis:cases.expected_values,observed_per_case_values_in_this_terminal:false},
+      fixed_reference:{torch_git_commit:refs[0].value.torch_git_commit,torch_version:refs[0].value.torch_version,complete_dependency_environments:2,wheels_per_environment:11},
+      artifact_metadata:artifact,artifact_archive_downloaded:false,artifact_archive_contents_independently_replayed:false,
+      per_case_native_and_reference_report_bodies_available_in_terminal:false,
+      qualifications:{separate_scalar_baseline_lowlevel_gate_passed:true,current_view44_native:false,R8_view_audit_repair:false,R8_configuration_binder_controls:false,
+        F64_MSE_scalar_application:false,all4005_functions_numerically_tested:false,full_PyTorch_compatibility:false},
+      actual_CPython_from_observed_job:true,actual_HIA_compiler_from_observed_job:true,actual_native_from_observed_job:true,actual_Torch_from_observed_job:true,
+      this_parser_executes_no_CPython_no_HIA_no_Torch:true,ref_writes:false};
+  }
+  return {run,parseTerminal,encode};
+}

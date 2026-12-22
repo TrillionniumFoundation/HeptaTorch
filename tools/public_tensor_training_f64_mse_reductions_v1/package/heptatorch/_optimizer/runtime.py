@@ -10,7 +10,7 @@ import weakref
 from heptatorch.tensors import Runtime, Tensor, NativeError, _identity, _need, _read, _decode
 from .protocol import packet, Payload, qwords
 
-_SOURCE = {"bytes":13317100,"sha256":"be4e137f02607c316b6b38cf9beda9d53a08656d416e997639a3e35c0c98490c"}
+_SOURCE = {"bytes":13317527,"sha256":"ef9d4a34d9b09aa9f5f963924f47776aa01ae3290d1744f4c7f1cd76bde33ad4"}
 _PUBLIC_PROFILE = "public-tensor-training-f64-mse-reductions-v1"
 _REQUIRED = {"optim.py", "_optimizer/__init__.py", *(
     "_optimizer/" + name + ".py" for name in

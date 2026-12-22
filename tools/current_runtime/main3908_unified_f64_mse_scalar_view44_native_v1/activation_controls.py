@@ -118,6 +118,94 @@ def run(config, template_raw, A):
         actual_Torch=False, native_qualification_granted=False)
 
 
+def run_config_controls(config_raw, A, output_parent, config_name):
+    """Exercise the actual binder with whole config files and the existing identity reader."""
+    original = C.decode(config_raw)
+    C.need(C.encode(original) == config_raw, "complete canonical configuration control basis")
+    root = output_parent / ("config-controls-" + Path(config_name).stem)
+    C.need(not root.exists() and not root.is_symlink(), "fresh complete configuration control scope")
+    root.mkdir(parents=True, exist_ok=False)
+    actual_path = (A.HERE / config_name).resolve(strict=True)
+    rows = []
+
+    def execute(name, changed, expected_error=None, wrong_bound_hash=False):
+        raw = C.encode(changed)
+        path = root / (name + ".json")
+        C.write_bytes(path, raw)
+        case_inputs = C.Inputs()
+        class RoutedInputs:
+            def __init__(self):
+                self.configuration_reads = 0
+            def bind(self, candidate, expected=None):
+                if Path(candidate).resolve(strict=True) == actual_path:
+                    self.configuration_reads += 1
+                    return case_inputs.bind(path, expected)
+                return case_inputs.bind(candidate, expected)
+        routed = RoutedInputs()
+        digest = C.identity(raw)["sha256"]
+        if wrong_bound_hash:
+            digest = ("0" if digest[0] != "0" else "1") + digest[1:]
+        args = types.SimpleNamespace(toolchain_contract_sha256=digest)
+        row = dict(name=name, classification="NON_NATIVE_ACTUAL_CONFIG_BINDER_FILE_IO_CONTROL",
+            complete_input=full_identity(raw), actual_function="bind_config")
+        try:
+            returned, returned_raw = A.bind_config(args, routed)
+        except ValueError as error:
+            C.need(expected_error is not None and str(error) == expected_error,
+                   "configuration control rejected at the intended complete predicate")
+            row.update(rejected=True, expected_error=expected_error,
+                complete_error=dict(module=type(error).__module__, name=type(error).__qualname__,
+                    representation=repr(error), complete_traceback=traceback.format_exc()))
+        else:
+            C.need(expected_error is None, "configuration control unexpectedly admitted: " + name)
+            C.need(returned == changed and returned_raw == raw,
+                   "entire actual current configuration binder return")
+            row.update(passed=True, complete_return_identity=full_identity(returned_raw))
+        C.need(routed.configuration_reads == 1, "one complete actual configuration read")
+        row["complete_inputs"] = case_inputs.rows
+        row["complete_inputs_after"] = case_inputs.recheck()
+        rows.append(row)
+
+    guard = "complete own4005 job/toolchain configuration"
+    execute("current-complete-configuration", copy.deepcopy(original))
+    changed = copy.deepcopy(original)
+    changed["candidate_source"]["bytes"] += 1
+    execute("wrong-source-byte-count", changed, guard)
+    changed = copy.deepcopy(original)
+    digest = changed["candidate_source"]["sha256"]
+    changed["candidate_source"]["sha256"] = ("0" if digest[0] != "0" else "1") + digest[1:]
+    execute("wrong-source-digest", changed, guard)
+    for name, pair in (
+        ("old-R5-source-pair", dict(bytes=13317010,
+            sha256="043936f96e8d901c14ff51b41d58b2e48cb4324e645de6340304836133e7d8bb")),
+        ("old-R7-source-pair", dict(bytes=13317100,
+            sha256="be4e137f02607c316b6b38cf9beda9d53a08656d416e997639a3e35c0c98490c"))):
+        changed = copy.deepcopy(original)
+        changed["candidate_source"] = pair
+        execute(name, changed, guard)
+    changed = copy.deepcopy(original)
+    changed["schema"] = "heptatorch.unrelated-configuration.v1"
+    execute("wrong-configuration-schema", changed, guard)
+    changed = copy.deepcopy(original)
+    changed["native_image_qualification_transferred"] = True
+    execute("transferred-native-qualification", changed, guard)
+    changed = copy.deepcopy(original)
+    changed["activation_controller"]["bytes"] += 1
+    execute("wrong-controller-whole-identity", changed, "complete expected byte identity")
+    execute("wrong-bound-configuration-hash", copy.deepcopy(original), "exact expected SHA-256", True)
+    C.need(len(rows) == 9, "fixed nine actual configuration binder file IO controls")
+    C.need(sum(row.get("passed", False) for row in rows) == 1
+           and sum(row.get("rejected", False) for row in rows) == 8,
+           "one actual current configuration and eight complete refusals")
+    return dict(schema="heptatorch.view-audit-scratch.actual-config-binder-controls.v1",
+        status="PASS_ACTUAL_CONFIG_BINDER_FILE_IO_CONTROLS_ONLY",
+        complete_original_configuration=full_identity(config_raw), configuration_name=config_name,
+        controls=len(rows), complete_cases=rows, actual_configuration_binder_executed=True,
+        actual_SOURCE_report_received=False, actual_active_contract_written=False,
+        actual_compiler=False, actual_native=False, actual_Torch=False,
+        native_qualification_granted=False)
+
+
 def main():
     p = argparse.ArgumentParser(allow_abbrev=False)
     p.add_argument("--toolchain-contract-sha256", required=True)
@@ -130,12 +218,17 @@ def main():
         status="FAIL", actual_compiler=False, actual_native=False, actual_Torch=False)
     primary = None
     try:
-        config = C.decode(inputs.bind(HERE/"toolchain-contract.json", a.toolchain_contract_sha256))
+        config_raw = inputs.bind(HERE/"toolchain-contract.json", a.toolchain_contract_sha256)
+        config = C.decode(config_raw)
         inputs.bind(Path(__file__), config["activation_controls"])
         template_raw = inputs.bind(HERE/"contract.json", config["native_template"])
         A = inputs.module(HERE/"activate_source.py", config["activation_controller"],
                           "actual_unified4005_source_activation")
+        checked, checked_raw = A.bind_config(a, inputs)
+        C.need(checked == config and checked_raw == config_raw, "actual complete job/config binding")
         report["complete_original_return"] = run(config, template_raw, A)
+        report["complete_configuration_control_return"] = run_config_controls(
+            config_raw, A, output.parent, "toolchain-contract.json")
         report["complete_inputs_after"] = inputs.recheck()
         report["status"] = "PASS_FINITE_SOURCE_ACTIVATION_CONTROLS"
     except BaseException as error:
@@ -151,7 +244,8 @@ def main():
                 raise
             primary.add_note("finite control result persistence also failed: "+repr(secondary))
     print(C.encode(dict(status=report["status"],
-        controls=report["complete_original_return"]["controls"],actual_native=False)).decode(),end="")
+        controls=report["complete_original_return"]["controls"],
+        configuration_controls=report["complete_configuration_control_return"]["controls"],actual_native=False)).decode(),end="")
 
 
 if __name__ == "__main__":

@@ -145,9 +145,9 @@ def bind_config(args, inputs):
     config = C.decode(raw)
     C.need(config["schema"] == "heptatorch.training-unified.fresh-toolchain.v1"
            and config["native_image_qualification_transferred"] is False
-           and config["candidate_source"]["bytes"] == 13317010
+           and config["candidate_source"]["bytes"] == 13317527
            and config["candidate_source"]["sha256"] ==
-               "043936f96e8d901c14ff51b41d58b2e48cb4324e645de6340304836133e7d8bb",
+               "ef9d4a34d9b09aa9f5f963924f47776aa01ae3290d1744f4c7f1cd76bde33ad4",
            "complete own4005 job/toolchain configuration")
     original_raw = inputs.bind(HERE / "toolchain-contract.json",
                                config["original_fresh_toolchain_contract"])

@@ -2,7 +2,7 @@
 """Complete SOURCE-only view44 successor with immutable4005 scalar ancestry.
 
 All64 units and every complete body receive original structure/SSA/ABI gates.
-Thirteen replacements and seven historical intact moves reverse before unchanged4005 scalar.
+Fourteen replacements and seven historical intact moves reverse before unchanged4005 scalar.
 No compiler, native or Torch process is started by this module.
 """
 import argparse
@@ -18,8 +18,8 @@ import traceback
 import types
 
 ROOT = Path(__file__).resolve().parents[3]
-CONTRACT = {"bytes":206730,"sha256":"02bddb3ed4c4f497c5e390878ef04d11dc3e5c154f23403cea04baaee784b4b8"}
-SOURCE = {"bytes":13317100,"sha256":"be4e137f02607c316b6b38cf9beda9d53a08656d416e997639a3e35c0c98490c"}
+CONTRACT = {"bytes":217868,"sha256":"d250e934614424dfcb7aaaf4f23a3ef73015ed8f8b62ac95188ae1f7970fa189"}
+SOURCE = {"bytes":13317527,"sha256":"ef9d4a34d9b09aa9f5f963924f47776aa01ae3290d1744f4c7f1cd76bde33ad4"}
 FIELDS = ("st_dev","st_ino","st_mode","st_size","st_mtime_ns","st_ctime_ns","st_nlink")
 CONTRACT_PATH = "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/contract.json"
 SOURCE_ROOT = "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1"
@@ -108,7 +108,7 @@ def validate_contract(C):
          "own4005 SOURCE only; no transferred image")
     need(C["complete_counts"] == dict(core_functions=4005,native_definitions=4033,
          global_exports=4016,all_calls=45256,external_calls=31701,objects=64,
-         changed_units=12,whole_unchanged_units=52)
+         changed_units=13,whole_unchanged_units=51)
          and C["qualification_only_counts"] == dict(core_functions=4005,
          native_definitions=4034,global_exports=4017,all_calls=45264,
          external_calls=31708,objects=64), "exact separate main and Owner/probe populations")
@@ -145,6 +145,7 @@ def read_source_interface(C, bind):
          and I["joint_revision"] == C["joint_revision"]
          and I["pure_math_group_revision"] == C["pure_math_group_revision"]
          and I["parameter_reply_revision"] == C["parameter_reply_revision"]
+         and I["view_audit_scratch_revision"] == C["view_audit_scratch_revision"]
          and I["qualification_probe"]["all_calls"] == 45264
          and I["qualification_probe"]["external_calls"] == 31708
          and I["qualification_probe"]["unchanged_owner_probe"] == C["owners_probe_storage"]
@@ -237,6 +238,10 @@ def report_dependencies(C, bind):
     need(C["joint_component_sources"] == L.JOINT_SOURCES,
          "exact two whole authored joint SOURCE dependencies")
     component = decode(bind(C["canonical_component"]))
+    need(C["view_audit_scratch_component"] == L.VIEW_AUDIT_SCRATCH_AUTHORED
+         and C["view_audit_scratch_revision"] == L.VIEW_AUDIT_SCRATCH_REVISION,
+         "exact whole authored view-audit-scratch SOURCE dependency")
+    L.validate_view_audit_scratch_sources(component,bind(C["view_audit_scratch_component"]))
     need(C["parameter_reply_component"] == L.PARAMETER_REPLY_AUTHORED
          and C["parameter_reply_revision"] == L.PARAMETER_REPLY_REVISION,
          "exact whole authored parameter_reply SOURCE dependency")
@@ -282,7 +287,7 @@ def validate_complete_source_report(value, C, bind):
          and len(value["complete_original_DFS"]) == 4005
          and len(value["complete_new_unit_inverses"]) == 64
          and all(r["whole_inverse"] is True for r in value["complete_new_unit_inverses"])
-         and sum(r["original"] == r["current"] for r in value["complete_new_unit_inverses"]) == 52
+         and sum(r["original"] == r["current"] for r in value["complete_new_unit_inverses"]) == 51
          and value["new_packing_strategy"] == C["packing_strategy"]
          and value["changed_original_functions"] == list(L.REPLACEMENTS)
          and value["new_native_functions"] == list(L.ADDITIONS),
@@ -554,8 +559,8 @@ def run(output):
             need(reproduced == raw, "entire changed unit regenerated from complete bodies")
             changed_units.append(name)
         need(changed_units == I["changed_units"]
-             and sum(r["before"] == r["after"] for r in inverse["complete_unit_inverses"]) == 52,
-             "exact twelve changed and52 unchanged scalar-parent whole units")
+             and sum(r["before"] == r["after"] for r in inverse["complete_unit_inverses"]) == 51,
+             "exact thirteen changed and51 unchanged scalar-parent whole units")
         report["complete_lineage_controls"] = controls_module.run(
             L,builder,component_raw,candidate_raw,bind(C["immediate_parent_checker"]))
         report["complete_parent4005_scalar_source"] = {}
