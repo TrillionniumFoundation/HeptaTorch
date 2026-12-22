@@ -2,11 +2,13 @@
 
 ## 最新执行：view44已发布，完整公共回归与参考环境修复
 
-新view44 HIA源码和独立原生流程已在 [dc6b790](https://github.com/TrillionniumFoundation/HeptaTorch/commit/dc6b7908d7c5c3dcd552ddaa2bf1f96f26b4a25e) 发布。64单元中只改动50、51；完整SGD函数移到51后，50单元保持256签名上限，32768外部调用上限不变。新主源码13,274,560字节、4005核心函数、32480外部调用；这是源码规模，不是全PyTorch API完成率。独立原生运行 [50926683530](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50926683530) 正在执行。
+新view44 HIA源码和独立原生流程已在 [dc6b790](https://github.com/TrillionniumFoundation/HeptaTorch/commit/dc6b7908d7c5c3dcd552ddaa2bf1f96f26b4a25e) 发布。64单元中只改动50、51；完整SGD函数移到51后，50单元保持256签名上限，32768外部调用上限不变。新主源码13,274,560字节、4005核心函数、32480外部调用；这是源码规模，不是全PyTorch API完成率。独立原生运行 [50926683530](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50926683530) 已完成SUCCESS：三条新工具链、原unit49预编译及两个独立冷镜像均通过。两镜像都是14,852,096字节，SHA256为257f1ab65e385318c9490f0be9d86d925522ec173b1402ce24be7a2f895e093f；每冷55个底层用例、17个owned进程、41个固定参考用例及82次比较通过。完整日志和元数据在 [native低层实际结果](../continuation/f64_mse_scalar_view44_v1/actual-ci-dc6b790/complete-native-result.json)。该运行没有执行公共135／126／MSE／19／61或非零view5／Saved诊断。
 
 同一提交的 [实际Python运行50926683449](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50926683449) 成功：158个完整源文件编译、0失败，原有Saved、adapter、typed、19和61准备检查及view5的16项SOURCE检查、5项NON_NATIVE拒绝通过。完整日志、元数据和原输出在 [actual-ci-dc6b790](../continuation/f64_mse_scalar_view44_v1/actual-ci-dc6b790/)。该运行没有执行原生数值或Torch比较。
 
 此前f66649f的独立原生运行50920220002实际通过；组合运行50920220288越过原归档根故障后，在4608组dtype参考步骤的环境复核中失败，尚未进入该步骤的C++配置、编译或观察。原verify拒绝普通单链接文件谓词；源码显示先前prepare的absent-target分支会硬链接私人wheel，与nlink==1要求冲突。旧日志未记录具体失败文件和inode。完整首因见 [失败日志](../continuation/f64_mse_scalar_broadcast_v1/actual-ci-f66649f/combined-private-reference-failure.log)，源码分析及独立peer见 [修复包](../continuation/private_reference_single_link_v1/AUTHOR_READY.json)。
+
+aa3d0da 的 [公共SOURCE运行50928745342](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50928745342) 已实际通过新公共安装声明、原人口声明，以及Root19／scalar61四个、Saved两个、view5两个真实SOURCE加载分支；[Python运行50928745148](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50928745148) 再次完成158源文件编译、0失败。两份完整日志与元数据保存在 [actual-ci-aa3d0da](../continuation/f64_mse_scalar_view44_v1/actual-ci-aa3d0da/)。综合运行50928745169继续实际执行新wheel修复和所有数值前置门。
 
 本轮公共包、原135／126／MSE／19／61以及Saved和非零view5诊断统一绑定dc6b790。57阶段组合工作流保留原270／252／32／38／122比较义务，Saved另外2次、view5另外10次；两诊断在同一镜像安装成功后独立执行。339份SOURCE输入与本次文件及已发布祖先逐项一致。公共SOURCE工作流会实际运行Root19、scalar61、Saved和view5的对应加载分支。
 
