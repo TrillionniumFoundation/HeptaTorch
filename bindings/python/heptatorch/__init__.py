@@ -60,3 +60,6 @@ __all__ += ["abs", "absolute", "square", "reciprocal"]
 from ._functional_ops import numel, is_floating_point, is_complex
 __all__ += ["numel", "is_floating_point", "is_complex"]
 
+from ._functional_partition import split, chunk, tensor_split
+__all__ += ["split", "chunk", "tensor_split"]
+

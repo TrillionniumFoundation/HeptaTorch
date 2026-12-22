@@ -995,6 +995,21 @@ class Tensor:
                 raise
             return tuple(outputs)
 
+    def split(self, split_size, dim=0):
+        """Return native views partitioned by one size or a list of sizes."""
+        from ._functional_partition import split
+        return split(self, split_size, dim)
+
+    def chunk(self, chunks, dim=0):
+        """Return native views using the requested maximum chunk count."""
+        from ._functional_partition import chunk
+        return chunk(self, chunks, dim)
+
+    def tensor_split(self, indices_or_sections, dim=0):
+        """Return native views using section counts or slice boundaries."""
+        from ._functional_partition import tensor_split
+        return tensor_split(self, indices_or_sections, dim)
+
     def __matmul__(self, other):
         with self._session._gate:
             return self._session._wrap(self._session.native.command(
