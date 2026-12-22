@@ -1439,6 +1439,58 @@ def permute_runtime_functional_inverse(inputs, public, packet, core, before, row
     return current
 
 
+def owner_event_retention_inverse(inputs, public, packet, core, after, row):
+    """Verify the one terminal-history producer repair before replaying all original derivations."""
+    import json
+    expected_pin = json.loads(r'''{"path":"continuation/terminal_event_readback_v1/r9-producer-fix-v1/complete-producer-component.json","blob_sha":"d9eb9010685c15e49b88bf9a5b05fe0933db823f","bytes":268156,"sha256":"0714970f4117fd55837d94a58253410342dbb558589e968d55e66dff9fe9341e"}''')
+    expected_before = json.loads(r'''{"blob_sha":"5d6cc8a6ac7b5b23e36173f5656c37974866fb8b","bytes":123479,"sha256":"100279bf08f18ce174c55a939d890b7339199ab568a615b4f925fd9162500d51"}''')
+    expected_after = json.loads(r'''{"blob_sha":"49f9113ece098da52cabaa15c5c8dd61de3b093d","bytes":123475,"sha256":"09527f7bc985d8b6b9ca862d332d9bbbe98c4249f10a82845e030c474c1438b2"}''')
+    C.need(public.get("owner_event_retention_component") == expected_pin
+           and packet.get("owner_event_retention_component") == expected_pin
+           and core.get("owner_event_retention_component") == expected_pin
+           and row.get("owner_event_retention_component") == expected_pin
+           and public["basis_files"].get(expected_pin["path"]) == expected_pin,
+           "one fixed complete event-history producer component across all declarations")
+    C.need(row["role"] == "runtime"
+           and row["method"] == "permute-functional-then-literal-then-owner-event-retention"
+           and row["after"]["path"] == row["before"]["path"] == PUBLIC + "/package/heptatorch/tensors.py",
+           "only the explicit Runtime terminal-history derivation")
+    component = C.decode(read(inputs, expected_pin))
+    C.need(component["schema"] == "heptatorch.public.runtime.complete-terminal-event-readback-component.v1"
+           and component["canonical_parent_commit"] == "733e7584fff786672a54113f47311aba4a550fc0"
+           and component["intended_production_path"] == row["after"]["path"]
+           and component["before"] == expected_before and component["after"] == expected_after
+           and component["actual_CPython"] is False and component["actual_native"] is False
+           and component["actual_Torch"] is False and component["numeric_qualification"] is False,
+           "fixed complete original producer repair and its unexecuted qualification")
+    old = 'events = proof.pop("complete_request_events")'
+    new = 'events = proof["complete_request_events"]'
+    parent = component["complete_before"]
+    C.need(type(parent) is str and type(after) is str
+           and component["complete_after"] == after
+           and C.identity(parent.encode("utf-8")) == pair(expected_before)
+           and git_identity(parent.encode("utf-8")) == expected_before["blob_sha"]
+           and C.identity(after.encode("utf-8")) == pair(expected_after)
+           and git_identity(after.encode("utf-8")) == expected_after["blob_sha"],
+           "whole fixed Runtime parent and repaired source bytes")
+    C.need(component["unique_literal_edits"] == [
+               {"before": old, "after": new, "count": 1, "source_byte_offset": 28923}]
+           and parent.count(old) == 1 and after.count(new) == 1
+           and parent.encode("utf-8").find(old.encode("utf-8")) == 28923
+           and parent.replace(old, new) == after
+           and after.replace(new, old) == parent,
+           "only the one exact destructive-pop to nondestructive-index producer repair")
+    C.need(component["original_journal_bytes_and_history_validation_unchanged"] is True
+           and component["original_consumer_complete_object_equality_unchanged"] is True
+           and component["all_source_native_image_and_numerical_commands_unchanged"] is True,
+           "existing event-history, image-admission and numerical predicates retained")
+    parent_row = dict(row)
+    parent_row.pop("owner_event_retention_component")
+    parent_row["method"] = "permute-functional-then-literal"
+    parent_row["after"] = dict(path=row["after"]["path"], complete_utf8=parent, **expected_before)
+    return parent, parent_row
+
+
 def replay_view44_identity_successor(inputs, public, packet, ancestor, historical):
     import json
     allowed = {"candidate_source", "source_population", "qualification_only_counts", "packing_strategy",
@@ -1447,7 +1499,7 @@ def replay_view44_identity_successor(inputs, public, packet, ancestor, historica
                "installed_package", "production_files", "basis_files", "source_parents",
                "f64_mse_mean", "f64_mse_reductions", "optimizer_sources", "current_SOURCE_interface",
                "f64_mse_scalar_broadcast", "view44_identity_successor",
-               "view44_original_afterimages", "permute_profile"}
+               "view44_original_afterimages", "permute_profile", "owner_event_retention_component"}
     C.need({key:value for key,value in ancestor.items() if key not in allowed}
            == {key:value for key,value in public.items() if key not in allowed},
            "all previous numerical populations and other obligations remain unchanged")
@@ -1505,6 +1557,10 @@ def replay_view44_identity_successor(inputs, public, packet, ancestor, historica
         elif method == "permute-functional-then-literal":
             middle = permute_runtime_functional_inverse(inputs, public, packet, core, before, row)
             scalar_literal_forward_inverse(middle, after, row["literal_edits"])
+        elif method == "permute-functional-then-literal-then-owner-event-retention":
+            parent, parent_row = owner_event_retention_inverse(inputs, public, packet, core, after, row)
+            middle = permute_runtime_functional_inverse(inputs, public, packet, core, before, parent_row)
+            scalar_literal_forward_inverse(middle, parent, row["literal_edits"])
         elif method == "JSON-fields":
             value = C.decode(before.encode("utf-8"))
             C.need(json_text(value) == before, "exact scalar JSON original writer")
@@ -1530,8 +1586,20 @@ def replay_view44_identity_successor(inputs, public, packet, ancestor, historica
         rows.append({"path": path, "before": pair(row["before"]), "after": pair(row["after"]),
                      "method": method, "whole_forward": True, "whole_inverse": True})
     C.need(seen == set(public["view44_original_afterimages"]), "all eight scalar source successors")
+    event_rows = [row for row in core["complete_files"] + checker["complete_files"]
+                  if row["method"] == "permute-functional-then-literal-then-owner-event-retention"]
+    if "owner_event_retention_component" in public:
+        C.need(len(event_rows) == 1 and event_rows[0]["role"] == "runtime"
+               and public["owner_event_retention_component"] == core.get("owner_event_retention_component")
+               == packet.get("owner_event_retention_component") == event_rows[0].get("owner_event_retention_component"),
+               "one complete explicitly declared event-history Runtime repair")
+    else:
+        C.need(not event_rows and "owner_event_retention_component" not in core
+               and "owner_event_retention_component" not in packet,
+               "original Runtime derivation has no undeclared event-history repair")
     permute_rows = [row for row in core["complete_files"] + checker["complete_files"]
-                    if row["method"] == "permute-functional-then-literal"]
+                    if row["method"] in ("permute-functional-then-literal",
+                                         "permute-functional-then-literal-then-owner-event-retention")]
     if "permute_profile" in public:
         C.need(len(permute_rows) == 1 and permute_rows[0]["role"] == "runtime"
                and public["permute_profile"] == core.get("permute_profile") == packet.get("permute_profile")

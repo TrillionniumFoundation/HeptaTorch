@@ -663,7 +663,7 @@ class Runtime:
                   "closed complete journal agrees with its committed counters")
         else:
             proof = self._eventlog.read_complete(require_terminal=require_terminal)
-        events = proof.pop("complete_request_events")
+        events = proof["complete_request_events"]
         return events, proof
 
     def _save_failure(self, status, original_error):

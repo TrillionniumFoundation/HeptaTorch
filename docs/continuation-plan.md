@@ -1,6 +1,23 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
-## Current joint increment: one-sided Sub and MSE binary queues
+## Current increment: HIA permutation and complete terminal history
+
+The integrated R9 revision is [733e7584](https://github.com/TrillionniumFoundation/HeptaTorch/commit/733e7584fff786672a54113f47311aba4a550fc0). Its [public permutation path](permute-r9.md) connects the actual HIA operation and first-order backward path to the installed Tensor frontend. The fixed population has 27 cases, two cold native images, and the pinned PyTorch reference.
+
+The current source snapshot is `1ebef4628e0cc59b9d06803c79077cc79edc4188`. Source contract `7f8e2e77`, native contract `948455b6`, and the 4005-function/64-unit image remain unchanged by R10. The [R10 terminal-history correction](terminal-event-r10.md) preserves the complete event list in the object saved by the public runtime. The new public installation contract is `2c766e05`; its dependencies, execution declarations, and source/workflow inputs follow that exact repaired runtime.
+
+Actual R9 scalar native run [51020616478](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51020616478) completed successfully. That run executes the retained scalar baseline. The newer R9 public permutation installation and the R10 correction require their own actual installed-runtime numerical runs and independent complete readback. SOURCE regression execution is tracked separately from numerical qualification.
+
+Continue these concrete blockers:
+
+1. Complete the repaired training, Saved/retained-root, view, subtraction, MSE, and permutation executions, preserving the existing strict readers and original case populations.
+2. Obtain the exact process-object difference from the failing pinned PyTorch reference child. The diagnostic candidate and its source test preserve the original complete identity predicate.
+3. Extend the remaining arithmetic/autograd graphs and frontend operations using the HIA execution path, with an independent upstream comparison for each implemented domain.
+4. Close the declaration and subsystem requirements in [full acceptance](../compatibility/full-acceptance.json). All 2590 native declarations, 688 derivative declarations, and 17 subsystem contracts remain the acceptance scope.
+
+Keep completed independent work in `continuation/` until it is ready to join production. Changes under broad `tests/**` or `tools/**` push filters can replace another pending native workflow in the same branch concurrency group; actual pending cancellation is not numerical failure. Publish completed production integrations atomically and read their real execution outcomes.
+
+## Previous joint increment: one-sided Sub and MSE binary queues
 
 The complete source snapshot is [0f65949](https://github.com/TrillionniumFoundation/HeptaTorch/commit/0f65949fafdec90976b30d1bce92a4d6ad5b9f9d). The preceding ca61dbc publication added 86 component, diagnostic and evidence paths without changing its runtime. This increment integrates the actual HIA functions into 64 units and binds source, native, public, original test populations and diagnostics to that snapshot. New CPython, compiler, installation and numerical qualification must come from actual execution.
 
