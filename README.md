@@ -4,6 +4,12 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
+### Merged35 source build and status 12/13 frontend
+
+The [Merged35 cold-build entry](tools/current_runtime/merged_peer_source_r39_v1/status12_13_cold_v1/README.md) builds the 3,889-function HIA source in 35 units and runs the original 2,130 numerical cases and 14 protocol controls with the current 13-module frontend. The recorded execution compares 358,756 fields and retains 2,134 native sessions, 145,518 frames and 2,114 complete saved-wire replays. It executes 35 module compilations and one link; the native image is `35d6005cf0163347e53801c0dbc48d45385846707aaae297c79f50c3c3ed558e`.
+
+The Tensor frontend `bc480d9d33569df06dd7e748de18d72f34e0fb4ca78eff40d46c34ab9bcda338` maps the two scoped native failures to their Python `RuntimeError` behavior while preserving callback-safe warning delivery. The entry verifies both complete source edits and their inverse, stages only three changed files in the original indexed closure, and rechecks the completed source and result trees after the supervised child exits. See the [actual cold-run record](tools/current_runtime/merged_peer_source_r39_v1/status12_13_cold_v1/qualification_v1/qualification.json) and [build instructions](docs/current-runtime.md#merged35-with-the-current-status-1213-frontend). This is an explicit CPU candidate; the 17 full PyTorch rewrite gates remain open in the [acceptance ledger](compatibility/full-acceptance.json).
+
 ### Joint GELU/F64 runtime and current activation interfaces
 
 The [current ELU/CELU/GELU implementation](tests/python_elu_celu_gelu_f32_v1/README.md) connects all three functional and Module interfaces to the current checkpoint and F64 L1 client. The original 2,944-case matrix passes on one combined HIA image, comparing 1,403,244 semantic fields and retaining 270,972 complete native frames. The same current client and image also pass 41 checkpoint controls, 14 native state cases, 16 Module regressions and 25 SGD regressions across 56 clean native sessions and 1,648 frames.

@@ -1,5 +1,19 @@
 # Build and qualify HIA runtime candidates
 
+## Merged35 with the current status 12/13 frontend
+
+The [current Merged35 entry](../tools/current_runtime/merged_peer_source_r39_v1/status12_13_cold_v1/README.md) reconstructs the full 3,889-function source and its inverse, cold-compiles 35 HIA units, links a new native image and executes the original 2,130 numerical cases plus 14 protocol controls with the fixed status 12/13 frontend. Its [actual execution record](../tools/current_runtime/merged_peer_source_r39_v1/status12_13_cold_v1/qualification_v1/qualification.json) binds source, process completion and complete product identities.
+
+```sh
+python3 -I -S -B tools/current_runtime/merged_peer_source_r39_v1/status12_13_cold_v1/check.py --archive /absolute/path/scientific-atoms.tar.xz --output /absolute/absent/heptatorch-merged35
+```
+
+Use an existing output parent and an absent output directory. `--packet` accepts the same verified unpacked source packet as the [original fresh checker](../tools/current_runtime/merged_peer_source_r39_v1/CHECK.md). The transport's complete contents and digest are checked before compilation. The wrapper preserves the original checker and references, constructs a separate 124-file staged repository, and changes exactly the Tensor source, its contract and the checker's fixed Tensor pin, with the three matching input-index rows. The new frontend contains 13 modules; twelve are byte-identical to the original fresh qualification.
+
+The recorded run requires 36 actual compiler/linker processes, 358,756 semantic fields, 2,134 native sessions, 145,518 complete frames and 2,114 saved-wire replays. The original 14 compiler limits remain fixed. The native source digest is `73e0bcbfb5dc6e284f9091f319f6932e5e02d884ea6b8426a42fb3f8cb271586`, and the linked image digest is `35d6005cf0163347e53801c0dbc48d45385846707aaae297c79f50c3c3ed558e`. This entry selects an explicit candidate and retains all 17 full rewrite gates as HOLD. Later F64 view, alpha-gradient and grad-enabled fill changes require their own source and execution records.
+
+## Earlier fixed runtime entries
+
 For the independently reproducible 3811 optimizer runtime, use the [portable entry](../tools/current_runtime/optimizer_scalar66_powcompat3811_v1/README.md):
 
 ```sh
