@@ -1,0 +1,95 @@
+name: Original public failure artifact diagnostic
+
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - .github/workflows/hia-original-public-failure-artifact-diagnostic.yml
+      - continuation/actual47_52_execution_repair_v1/original-failure-artifact-recovery-v1/read_original_public_failures.py
+      - continuation/actual47_52_execution_repair_v1/original-failure-artifact-recovery-v1/complete-input.json
+      - continuation/actual47_52_execution_repair_v1/original-failure-artifact-recovery-v1/sources/pinned_reference_custody.py
+      - continuation/actual47_52_execution_repair_v1/original-failure-artifact-recovery-v1/sources/private_reference.py
+      - continuation/actual47_52_execution_repair_v1/original-failure-artifact-recovery-v1/sources/training_run.py
+      - continuation/actual47_52_execution_repair_v1/original-failure-artifact-recovery-v1/sources/sub12_run.py
+      - continuation/public_diagnostic_retention_v1/emit_public_diagnostics.py
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: original-public-failure-artifact-17569901946
+  cancel-in-progress: false
+
+jobs:
+  recover_original:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out this diagnostic source at the exact published commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/actual47_52_execution_repair_v1/original-failure-artifact-recovery-v1/
+            /.github/workflows/hia-original-public-failure-artifact-diagnostic.yml
+            /continuation/public_diagnostic_retention_v1/emit_public_diagnostics.py
+      - name: Verify complete fixed diagnostic sources and compile Python without running experiments
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, stat, sys
+          from pathlib import Path
+          assert sys.version_info[:2] == (3, 12) and not sys.flags.optimize
+          root = Path(os.environ['GITHUB_WORKSPACE']).resolve(strict=True)
+          pins = [{"path":"continuation/actual47_52_execution_repair_v1/original-failure-artifact-recovery-v1/read_original_public_failures.py","blob_sha":"6ff043b50afd198048e37366eaaa0699be96b2c7","bytes":29462,"sha256":"ea9e0c1937736a58b175f98c314453d58712508b1e84262d95b0aa731fd6e15c"},{"path":"continuation/actual47_52_execution_repair_v1/original-failure-artifact-recovery-v1/complete-input.json","blob_sha":"d3274503ceed7fd9385e72e147b0b620ce7a97b0","bytes":5607,"sha256":"0c7443c79c754d210f407fbd380a26caebea78d307e04a11302d00de108f1ca7"},{"blob_sha":"f6eccdb5591ac561d3a7d14aee34b329d4f04752","bytes":10090,"path":"continuation/public_diagnostic_retention_v1/emit_public_diagnostics.py","sha256":"a2a056b138a766d92296c23044b5b8d44d4cc343fb71a8fe8bfd809b9232a36b"},{"path":"continuation/actual47_52_execution_repair_v1/original-failure-artifact-recovery-v1/sources/pinned_reference_custody.py","blob_sha":"bd8f02a22ebee134580e87781352fe9f00a06598","bytes":52536,"sha256":"fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e"},{"path":"continuation/actual47_52_execution_repair_v1/original-failure-artifact-recovery-v1/sources/private_reference.py","blob_sha":"ff5f4eb33a672b33b258a35b85bdfbe6e60b8b66","bytes":6860,"sha256":"de03220a969f9799c41465351dc82be5ef52253813f64266a8546a6b876d2f62"},{"path":"continuation/actual47_52_execution_repair_v1/original-failure-artifact-recovery-v1/sources/training_run.py","blob_sha":"ea05953bcc466207aadb3ef389837cc9ff37ded0","bytes":23402,"sha256":"fbb61d44f82dbc2855dd3e634c8fe14aa0291e94d1e777b3e06e7317f2d2094a"},{"path":"continuation/actual47_52_execution_repair_v1/original-failure-artifact-recovery-v1/sources/sub12_run.py","blob_sha":"27f0824d595ea6551215d5d45d669cc3de2c62a6","bytes":11569,"sha256":"7d133f8dc960b5df065ecb84619cc03b88ecf803224ca0734066d1bf23634520"}]
+          sources = []
+          for pin in pins:
+              path = root / pin['path']
+              assert path.resolve(strict=True) == path and not path.is_symlink()
+              before = path.stat()
+              assert stat.S_ISREG(before.st_mode)
+              raw = path.read_bytes()
+              after = path.stat()
+              assert (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) == (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns)
+              actual = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(), blob_sha=hashlib.sha1(b'blob '+str(len(raw)).encode('ascii')+b'\0'+raw).hexdigest())
+              assert all(actual[key] == pin[key] for key in actual)
+              if pin['path'].endswith('.py'):
+                  compile(raw, str(path), 'exec', dont_inherit=True, optimize=0)
+              else:
+                  value = json.loads(raw)
+                  assert value['run_id'] == 51083455024 and value['job_id'] == 157734332615
+                  assert value['artifact']['id'] == 17569901946 and value['artifact']['bytes'] == 15368499780
+                  assert value['artifact']['sha256'] == '1b6f28751b439431f8e8ea265b5a5655076ef73f5e3edff5aa5d1d506a821741'
+                  assert value['original_head'] == 'a455c31d95a7ee1aafd9c1c850b2c1312d66468c'
+                  assert value['member_prefix'] == 'hia-training4005-scalar-public/51083455024-1/'
+              sources.append(dict(path=pin['path'], identity=actual))
+          print(json.dumps(dict(status='FIXED_DIAGNOSTIC_SOURCES_COMPILED_ONLY', sources=sources, native_executed=False), sort_keys=True), flush=True)
+          PY
+      - name: Download one original ZIP and preserve its exact original failure reports
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B continuation/actual47_52_execution_repair_v1/original-failure-artifact-recovery-v1/read_original_public_failures.py \
+            --input continuation/actual47_52_execution_repair_v1/original-failure-artifact-recovery-v1/complete-input.json \
+            --input-sha256 0c7443c79c754d210f407fbd380a26caebea78d307e04a11302d00de108f1ca7 \
+            --archive "$RUNNER_TEMP/original-public-artifact-17569901946.zip" \
+            --output "$RUNNER_TEMP/original-public-failure-diagnostic"
+      - name: Preserve every selected original file and complete diagnostic failure report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original-public-failure-artifact-17569901946-${{ github.run_id }}
+          path: ${{ runner.temp }}/original-public-failure-diagnostic/
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 0
+          include-hidden-files: true

@@ -1,0 +1,535 @@
+#!/usr/bin/env python3
+"""Recover original optimizer and private-reference failures without rerunning them."""
+import argparse
+import ast
+import base64
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import shutil
+import stat
+import sys
+import time
+import traceback
+import types
+import urllib.error
+import urllib.parse
+import urllib.request
+import zipfile
+
+MARKER = "HEPTATORCH_ORIGINAL_PUBLIC_FAILURE_ARTIFACT_V1 "
+PART_BYTES = 32768
+MAX_METADATA = 4 << 20
+MAX_MEMBER = 64 << 20
+MAX_SELECTED_TOTAL = 256 << 20
+MAX_ENTRIES = 200000
+MAX_ARCHIVE = 16 << 30
+MAX_CONSOLE_FILE = 8 << 20
+MAX_CONSOLE_TOTAL = 24 << 20
+CONSOLE_BYTES = 0
+
+
+def need(ok, label):
+    if not ok:
+        raise AssertionError("original public failure artifact: " + label)
+
+
+def identity(raw):
+    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                blob_sha=hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest())
+
+
+def decode(raw):
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            need(key not in result, "duplicate JSON key")
+            result[key] = value
+        return result
+    def nonfinite(value):
+        raise ValueError("non-finite JSON constant: " + value)
+    return json.loads(raw, object_pairs_hook=unique, parse_constant=nonfinite)
+
+
+def json_bytes(value):
+    return (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2,
+                       allow_nan=False) + "\n").encode("utf-8")
+
+
+def emit(role, raw, member=None):
+    global CONSOLE_BYTES
+    need(len(raw) <= MAX_CONSOLE_FILE and CONSOLE_BYTES + len(raw) <= MAX_CONSOLE_TOTAL,
+         "complete console transport byte budget; no partial file")
+    CONSOLE_BYTES += len(raw)
+    whole = identity(raw)
+    count = max(1, (len(raw) + PART_BYTES - 1) // PART_BYTES)
+    def line(value):
+        print(MARKER + json.dumps(value, sort_keys=True, separators=(",", ":"),
+                                 ensure_ascii=True, allow_nan=False), flush=True)
+    line(dict(event="BEGIN", role=role, original_member=member, identity=whole,
+              part_count=count, part_bytes_bound=PART_BYTES))
+    for ordinal in range(count):
+        offset = ordinal * PART_BYTES
+        piece = raw[offset:offset + PART_BYTES]
+        line(dict(event="PART", role=role, ordinal=ordinal, offset_bytes=offset,
+                  identity=identity(piece), base64=base64.b64encode(piece).decode("ascii")))
+    line(dict(event="END", role=role, original_member=member, identity=whole,
+              part_count=count, complete_bytes=len(raw)))
+
+
+def save(output, relative, raw):
+    parts = PurePosixPath(relative).parts
+    need(parts and not relative.startswith("/") and "\\" not in relative
+         and all(part not in ("", ".", "..") for part in parts)
+         and "/".join(parts) == relative, "fixed output relative path")
+    destination = output.joinpath(*parts)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    need(destination.parent.resolve(strict=True) == destination.parent,
+         "no output parent symlink")
+    with destination.open("xb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    need(destination.read_bytes() == raw, "complete saved file readback")
+    return dict(path=relative, identity=identity(raw))
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, response, code, message, headers, new_url):
+        return None
+
+
+def api_read(opener, path, token):
+    need(path.startswith("/repos/TrillionniumFoundation/HeptaTorch/actions/"),
+         "one fixed repository Actions API")
+    request = urllib.request.Request("https://api.github.com" + path,
+        headers={"Accept": "application/vnd.github+json",
+                 "X-GitHub-Api-Version": "2022-11-28",
+                 "Authorization": "Bearer " + token,
+                 "User-Agent": "HeptaTorch-original-artifact-diagnostic"})
+    try:
+        with opener.open(request, timeout=60) as response:
+            need(response.status == 200, "Actions metadata HTTP200")
+            raw = response.read(MAX_METADATA + 1)
+    except (urllib.error.URLError, OSError) as error:
+        raise RuntimeError("Actions metadata transport: " + type(error).__name__) from None
+    need(len(raw) <= MAX_METADATA, "complete bounded Actions metadata")
+    return raw, decode(raw)
+
+
+def artifact_location(opener, path, token):
+    request = urllib.request.Request("https://api.github.com" + path,
+        headers={"Accept": "application/vnd.github+json",
+                 "X-GitHub-Api-Version": "2022-11-28",
+                 "Authorization": "Bearer " + token,
+                 "User-Agent": "HeptaTorch-original-artifact-diagnostic"})
+    try:
+        response = opener.open(request, timeout=60)
+    except urllib.error.HTTPError as error:
+        need(error.code in (301, 302, 303, 307, 308), "artifact download redirect")
+        location = error.headers.get("Location")
+        error.close()
+    except (urllib.error.URLError, OSError) as error:
+        raise RuntimeError("Artifact redirect transport: " + type(error).__name__) from None
+    else:
+        response.close()
+        raise AssertionError("original artifact API did not redirect")
+    need(type(location) is str, "artifact redirect has one URL")
+    parsed = urllib.parse.urlsplit(location)
+    host = parsed.hostname or ""
+    need(parsed.scheme == "https" and parsed.port in (None, 443)
+         and parsed.username is None and parsed.password is None
+         and (host.endswith(".blob.core.windows.net")
+              or host.endswith(".actions.githubusercontent.com")
+              or host.endswith(".githubusercontent.com")
+              or host.endswith(".amazonaws.com")),
+         "HTTPS GitHub artifact storage host")
+    return location
+
+
+def download_archive(location, destination, expected):
+    need(type(expected["bytes"]) is int and 0 < expected["bytes"] <= MAX_ARCHIVE,
+         "exact original ZIP size in bounded disk budget")
+    need(shutil.disk_usage(destination.parent).free > expected["bytes"] + (256 << 20),
+         "enough disk for one original ZIP and bounded selected files")
+    # This request intentionally carries no GitHub Authorization header.
+    request = urllib.request.Request(location,
+        headers={"Accept-Encoding": "identity",
+                 "User-Agent": "HeptaTorch-original-artifact-diagnostic"})
+    opener = urllib.request.build_opener(NoRedirect())
+    sha256 = hashlib.sha256()
+    git = hashlib.sha1(b"blob " + str(expected["bytes"]).encode("ascii") + b"\0")
+    count = 0
+    deadline = time.monotonic() + 2400
+    try:
+        with opener.open(request, timeout=60) as response, destination.open("xb") as stream:
+            need(response.status == 200
+                 and response.headers.get("Content-Encoding", "identity") == "identity",
+                 "whole unencoded ZIP response")
+            declared = response.headers.get("Content-Length")
+            need(declared is None or int(declared) == expected["bytes"],
+                 "original ZIP declared content length")
+            while True:
+                need(time.monotonic() < deadline, "bounded original ZIP download deadline")
+                block = response.read(1 << 20)
+                if not block:
+                    break
+                count += len(block)
+                need(count <= expected["bytes"], "no ZIP bytes beyond original exact size")
+                stream.write(block)
+                sha256.update(block)
+                git.update(block)
+            stream.flush()
+            os.fsync(stream.fileno())
+    except (urllib.error.URLError, OSError) as error:
+        raise RuntimeError("Artifact ZIP transport: " + type(error).__name__) from None
+    result = dict(bytes=count, sha256=sha256.hexdigest(), blob_sha=git.hexdigest())
+    need(count == expected["bytes"] and result["sha256"] == expected["sha256"],
+         "complete original ZIP size and full SHA256")
+    need(destination.stat().st_size == count, "whole original ZIP disk size")
+    return result
+
+
+def selected_member(archive, name, output, role, report, emit_complete=True):
+    need(type(name) is str and "\0" not in name and "\\" not in name,
+         "plain original ZIP member name")
+    path = PurePosixPath(name)
+    need(not path.is_absolute() and path.parts
+         and "/".join(path.parts) == name
+         and all(part not in ("", ".", "..") for part in path.parts),
+         "canonical original ZIP member path")
+    matches = [entry for entry in archive.infolist() if entry.filename == name]
+    need(len(matches) == 1, "one exact original member " + role)
+    entry = matches[0]
+    mode = entry.external_attr >> 16
+    need(not entry.is_dir() and stat.S_IFMT(mode) in (0, stat.S_IFREG)
+         and not entry.flag_bits & 1
+         and entry.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+         and type(entry.file_size) is int and 0 <= entry.file_size <= MAX_MEMBER
+         and 0 <= entry.compress_size <= MAX_MEMBER,
+         "bounded unencrypted regular original member " + role)
+    need(report["selected_bytes"] + entry.file_size <= MAX_SELECTED_TOTAL,
+         "complete selected-member byte budget")
+    with archive.open(entry, "r") as stream:
+        raw = stream.read(MAX_MEMBER + 1)
+        need(stream.read(1) == b"", "complete member EOF")
+    need(len(raw) == entry.file_size, "complete original member size")
+    # ZipFile verifies the selected member CRC while consuming its complete bytes.
+    fact = save(output, "members/" + role, raw)
+    row = dict(role=role, original_member=name, complete_file=fact,
+               ZIP_CRC32=entry.CRC, compressed_bytes=entry.compress_size,
+               selected_member_CRC_verified=True)
+    report["members"].append(row)
+    report["selected_bytes"] += len(raw)
+    if emit_complete:
+        emit(role, raw, name)
+    return raw, fact["identity"]
+
+
+def bind_identity(actual, expected, label):
+    need(type(expected) is dict, label + " expected identity object")
+    need(all(type(expected.get(key)) is type(actual[key])
+             and expected[key] == actual[key]
+             for key in ("bytes", "sha256", "blob_sha")), label)
+
+
+def read_source(root, pin):
+    relative = pin["path"]
+    parts = PurePosixPath(relative).parts
+    need(parts and not relative.startswith("/") and "\\" not in relative
+         and "/".join(parts) == relative and all(x not in ("", ".", "..") for x in parts),
+         "fixed source canonical relative path")
+    path = root.joinpath(*parts)
+    need(path.resolve(strict=True) == path and not path.is_symlink()
+         and stat.S_ISREG(path.stat().st_mode), "whole fixed regular source")
+    raw = path.read_bytes()
+    bind_identity(identity(raw), pin, "complete fixed source identity")
+    return raw
+
+
+def literal_assignment(raw, name):
+    rows = [node for node in ast.parse(raw).body
+            if isinstance(node, ast.Assign) and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name) and node.targets[0].id == name]
+    need(len(rows) == 1, "one original literal " + name)
+    value = ast.literal_eval(rows[0].value)
+    need(type(value) is dict and all(type(k) is str and type(v) is str for k, v in value.items()),
+         "complete original string literal map " + name)
+    return value
+
+
+def console_safe(role, raw, report, projection):
+    try:
+        value = raw.decode("utf-8", errors="strict")
+    except UnicodeError:
+        report["console_omissions"].append(dict(role=role, identity=identity(raw),
+            reason="non-UTF8 original stream remains complete in copied artifact"))
+        return False
+    if projection.secret(value):
+        report["console_omissions"].append(dict(role=role, identity=identity(raw),
+            reason="credential-pattern original bytes remain complete in copied artifact"))
+        return False
+    return True
+
+
+def project_report(role, value, original_identity, output, report, projection, member):
+    selected = projection.projection(value)
+    extra = {key: value[key] for key in ("cleanup_error", "capture_error") if key in value}
+    if extra:
+        selected["complete_additional_terminal_errors"] = extra
+    raw = projection.encoded(selected)
+    fact = save(output, "projections/" + role, raw)
+    row = dict(role=role, original_member=member, complete_original_identity=original_identity,
+               complete_projection_file=fact, original_projection_source=report["projection_source"],
+               qualification_granted_by_recovery=False)
+    report["projections"].append(row)
+    if projection.secret(selected) or len(raw) > projection.PROJECTION_LIMIT:
+        row["complete_console_emitted"] = False
+        report["console_omissions"].append(dict(role=role, identity=identity(raw),
+            reason="unchanged original projection secret or complete-size guard"))
+        return False
+    emit(role, raw, member)
+    row["complete_console_emitted"] = True
+    return True
+
+
+def original_report(archive, prefix, spec, output, role, report):
+    member = prefix + spec["relative"]
+    raw, actual = selected_member(archive, member, output, role, report, False)
+    expected = spec["identity"]
+    need(actual["bytes"] == expected["bytes"] and actual["sha256"] == expected["sha256"],
+         "whole original report identity published in original terminal " + role)
+    value = decode(raw)
+    need(type(value) is dict, "whole original report object " + role)
+    return raw, value, actual, member
+
+
+def recover_runner(archive, prefix, relative, label, expected, output, report, projection):
+    raw, actual = selected_member(archive, prefix + relative + "runner.json", output,
+                                   label + "-runner.json", report, False)
+    runner = decode(raw)
+    need(type(runner) is dict and runner == expected,
+         "whole saved original runner equals original report " + label)
+    need(not projection.secret(runner) and console_safe(label + "-runner.json", raw, report, projection),
+         "complete original runner safe console " + label)
+    emit(label + "-runner.json", raw, prefix + relative + "runner.json")
+    row = dict(label=label, original_runner_identity=actual, complete_streams={})
+    report["runners"].append(row)
+    for stream in ("stdout", "stderr"):
+        role = label + "-runner." + stream
+        member = prefix + relative + "runner." + stream
+        body, stream_identity = selected_member(archive, member, output, role, report, False)
+        need(type(runner.get(stream + "_bytes")) is int
+             and stream_identity["bytes"] == runner[stream + "_bytes"]
+             and stream_identity["sha256"] == runner[stream + "_sha256"],
+             "complete original supervised stream equals original receipt " + role)
+        row["complete_streams"][stream] = stream_identity
+        need(console_safe(role, body, report, projection), "complete original stream safe console " + role)
+        emit(role, body, member)
+    return runner
+
+
+def reference_environment_report(raw, source_pins, base_environment, explicit_updates,
+                                 output, report, projection, member):
+    receipt = decode(raw)
+    need(type(receipt) is dict
+         and receipt.get("schema") == "heptatorch.rng-consumer.reference-inputs.v2"
+         and receipt.get("original_eleven_checks_recomputed") is True,
+         "original complete private reference custody receipt")
+    process = receipt["actual_process"]
+    need(type(process) is dict and type(process.get("environment")) is dict
+         and all(type(k) is str and type(v) is str for k, v in process["environment"].items()),
+         "whole original recorded actual process and string environment")
+    environment = process["environment"]
+    expected = dict(base_environment, **explicit_updates)
+    keys = sorted(set(environment) | set(expected))
+    rows = []
+    for key in keys:
+        rows.append(dict(key=key, actual_present=key in environment, expected_present=key in expected,
+                         equal=(key in environment and key in expected and environment[key] == expected[key]),
+                         actual_value_identity=identity(environment[key].encode("utf-8")) if key in environment else None,
+                         expected_value_identity=identity(expected[key].encode("utf-8")) if key in expected else None))
+    value = dict(schema="heptatorch.original-private-reference-complete-environment-difference.v1",
+                 complete_original_receipt_identity=identity(raw), original_member=member,
+                 original_source_snapshots=source_pins,
+                 complete_recorded_process_without_environment={k: v for k, v in process.items() if k != "environment"},
+                 original_expected_literal_values=expected, complete_key_union=rows,
+                 added_keys=sorted(set(environment) - set(expected)),
+                 missing_keys=sorted(set(expected) - set(environment)),
+                 changed_keys=sorted(key for key in set(environment) & set(expected)
+                                     if environment[key] != expected[key]),
+                 complete_recorded_environment_equal_to_original_expected=(environment == expected),
+                 later_unsaved_actual_process_reconstructed=False,
+                 original_full_environment_retained_in_copied_receipt=True,
+                 raw_environment_values_emitted=False, original_strict_process_predicate_changed=False,
+                 numerical_qualification_granted=False)
+    need(not projection.secret(value), "environment difference emits complete value identities without credentials")
+    encoded = json_bytes(value)
+    report["reference_environment_difference"] = save(output, "reference-environment-difference.json", encoded)
+    emit("reference-environment-difference.json", encoded, member)
+
+
+def main():
+    parser = argparse.ArgumentParser(allow_abbrev=False)
+    parser.add_argument("--input", type=Path, required=True)
+    parser.add_argument("--input-sha256", required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--archive", type=Path, required=True)
+    args = parser.parse_args()
+    need(sys.version_info[:2] == (3, 12) and not sys.flags.optimize, "CPython3.12 without optimization")
+    raw = args.input.read_bytes()
+    need(hashlib.sha256(raw).hexdigest() == args.input_sha256, "whole fixed input")
+    I = decode(raw)
+    need(I["schema"] == "heptatorch.original-combined-public-failure-artifact-input.v1"
+         and I["repository"] == "TrillionniumFoundation/HeptaTorch"
+         and I["run_id"] == 51083455024 and I["job_id"] == 157734332615
+         and I["artifact"]["id"] == 17569901946
+         and I["original_head"] == "a455c31d95a7ee1aafd9c1c850b2c1312d66468c"
+         and I["member_prefix"] == "hia-training4005-scalar-public/51083455024-1/",
+         "one exact original failed run, job, artifact, head and member prefix")
+    output = args.output.absolute()
+    archive_path = args.archive.absolute()
+    need(output.resolve() == output and not output.exists()
+         and archive_path.parent.resolve(strict=True) == archive_path.parent
+         and not archive_path.exists() and output != archive_path,
+         "fresh separate diagnostic output and original ZIP")
+    output.mkdir()
+    report = dict(schema="heptatorch.original-combined-public-failure-artifact-readback.v1",
+                  status="ENTERED", fixed_input=identity(raw), original_head=I["original_head"],
+                  original_run_id=I["run_id"], original_job_id=I["job_id"],
+                  original_artifact_id=I["artifact"]["id"], members=[], metadata=[],
+                  projections=[], runners=[], optional_members=[], console_omissions=[],
+                  selected_bytes=0, error=None, archive_identity=None,
+                  reran_compiler=False, reran_native_experiment=False, reran_Torch=False,
+                  changed_original_output=False, native_qualification_granted=False)
+    try:
+        root = Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
+        projection_raw = read_source(root, I["projection_source"])
+        projection = types.ModuleType("fixed_complete_failure_projection")
+        exec(compile(projection_raw, I["projection_source"]["path"], "exec", dont_inherit=True, optimize=0),
+             projection.__dict__)
+        report["projection_source"] = I["projection_source"]
+        sources = {}
+        for name, row in I["original_source_snapshots"].items():
+            body = read_source(root, row["frozen"])
+            bind_identity(identity(body), row["original_at_a455"], "original actual-head source copy " + name)
+            sources[name] = body
+        base_environment = literal_assignment(sources["pinned_reference_custody"], "BASE_ENVIRONMENT")
+        explicit_updates = literal_assignment(sources["private_reference"], "ENVIRONMENT_UPDATES")
+        need(b'process_root=out/"processes"/population/label' in sources["training_run"]
+             and b'complete_original_runner=C.decode(inputs.read(runner))' in sources["training_run"]
+             and b'directory=out/"processes"/name' in sources["sub12_run"]
+             and b'row["complete_saved_runner"]' in sources["sub12_run"],
+             "actual original report and process-directory writer interfaces")
+        report["original_source_snapshots"] = I["original_source_snapshots"]
+        token = os.environ.get("GH_TOKEN")
+        need(type(token) is str and token != "", "Actions read credential present")
+        opener = urllib.request.build_opener(NoRedirect())
+        base = "/repos/TrillionniumFoundation/HeptaTorch/actions/"
+        metadata = {}
+        for role, endpoint in (("run", "runs/" + str(I["run_id"])),
+                               ("job", "jobs/" + str(I["job_id"])),
+                               ("artifact", "artifacts/" + str(I["artifact"]["id"]))):
+            body, value = api_read(opener, base + endpoint, token)
+            fact = save(output, "metadata/" + role + ".json", body)
+            report["metadata"].append(dict(role=role, complete_file=fact))
+            metadata[role] = value
+            emit("metadata-" + role + ".json", body)
+        run, job, artifact = metadata["run"], metadata["job"], metadata["artifact"]
+        need(run["id"] == I["run_id"] and run["run_attempt"] == 1
+             and run["head_sha"] == I["original_head"] and run["path"] == I["workflow_path"]
+             and run["status"] == "completed" and run["conclusion"] == "failure",
+             "original terminal run identity and failure")
+        need(job["id"] == I["job_id"] and job["run_id"] == I["run_id"]
+             and job["head_sha"] == I["original_head"]
+             and job["status"] == "completed" and job["conclusion"] == "failure",
+             "original terminal job identity and failure")
+        need(artifact["id"] == I["artifact"]["id"] and artifact["name"] == I["artifact"]["name"]
+             and artifact["size_in_bytes"] == I["artifact"]["bytes"]
+             and artifact["digest"] == "sha256:" + I["artifact"]["sha256"]
+             and artifact["expired"] is False
+             and artifact["workflow_run"]["id"] == I["run_id"]
+             and artifact["workflow_run"]["head_sha"] == I["original_head"],
+             "actual original artifact metadata and complete ZIP digest")
+        report["available_disk_bytes_before_download"] = shutil.disk_usage(archive_path.parent).free
+        report["required_archive_bytes"] = I["artifact"]["bytes"]
+        report["required_free_disk_guard_bytes"] = I["artifact"]["bytes"] + (256 << 20)
+        location = artifact_location(opener, base + "artifacts/" + str(I["artifact"]["id"]) + "/zip", token)
+        os.environ.pop("GH_TOKEN", None)
+        token = None
+        report["archive_identity"] = download_archive(location, archive_path, I["artifact"])
+        location = None
+        emit("complete-ZIP-identity.json", json_bytes(report["archive_identity"]))
+        with zipfile.ZipFile(archive_path, mode="r", allowZip64=True) as archive:
+            need(0 < len(archive.infolist()) <= MAX_ENTRIES, "bounded original ZIP directory")
+            report["archive_entry_count"] = len(archive.infolist())
+            present = {entry.filename for entry in archive.infolist()}
+            prefix = I["member_prefix"]
+            original_raw, original, original_id, original_member = original_report(
+                archive, prefix, I["original135_report"], output, "original135-report.json", report)
+            need(original.get("schema") == "heptatorch.training-unified.actual-join.v1"
+                 and original.get("status") == "FAIL" and type(original.get("error")) is str
+                 and I["expected_original_optimizer_failure"] in original["error"],
+                 "complete original optimizer failure remains original failure")
+            need(project_report("original135-complete-failure-projection.json", original, original_id,
+                                output, report, projection, original_member),
+                 "complete original optimizer failure fields transported")
+            optimizer_rows = [row for row in original["processes"] if type(row) is dict
+                              and row.get("population") == "optimizer" and row.get("label") == "a"]
+            need(len(optimizer_rows) == 1
+                 and type(optimizer_rows[0].get("complete_original_runner")) is dict,
+                 "one original optimizer a complete supervisor receipt")
+            recover_runner(archive, prefix, I["optimizer_process_prefix"], "optimizer-a",
+                           optimizer_rows[0]["complete_original_runner"], output, report, projection)
+            sub_raw, sub, sub_id, sub_member = original_report(
+                archive, prefix, I["sub12_report"], output, "sub12-report.json", report)
+            need(sub.get("schema") == "heptatorch.f64-sub.actual-attempt.v1" and sub.get("status") == "FAIL",
+                 "complete original Sub12 diagnostic remains failed")
+            need(project_report("sub12-complete-failure-projection.json", sub, sub_id,
+                                output, report, projection, sub_member),
+                 "complete original Sub12 failure fields transported")
+            reference_rows = [row for row in sub["processes"] if type(row) is dict
+                              and row.get("name") == "sub12-reference"]
+            need(len(reference_rows) == 1 and type(reference_rows[0].get("complete_saved_runner")) is dict
+                 and reference_rows[0].get("receipt") == reference_rows[0]["complete_saved_runner"],
+                 "one original private reference complete supervisor receipt")
+            reference = recover_runner(archive, prefix, I["sub12_process_prefix"], "sub12-reference",
+                                       reference_rows[0]["complete_saved_runner"], output, report, projection)
+            stderr = (output / "members" / "sub12-reference-runner.stderr").read_bytes()
+            need(I["expected_original_private_reference_failure"].encode("utf-8") in stderr,
+                 "whole original private reference stderr contains original strict failure")
+            for role, relative in (("optimizer-a-worker-report.json", I["optimizer_worker_report"]),
+                                   ("sub12-reference-worker-report.json", I["sub12_worker_report"])):
+                member = prefix + relative
+                report["optional_members"].append(dict(role=role, original_member=member, created=(member in present)))
+                if member in present:
+                    body, actual = selected_member(archive, member, output, role, report, False)
+                    value = decode(body)
+                    need(type(value) is dict, "complete original worker report object " + role)
+                    project_report(role + ".complete-failure-projection.json", value, actual,
+                                   output, report, projection, member)
+            custody_member = prefix + I["sub12_reference_prefix"] + "reference-inputs.json"
+            custody_raw, custody_id = selected_member(archive, custody_member, output,
+                                                      "sub12-reference-inputs.json", report, False)
+            reference_environment_report(custody_raw, I["original_source_snapshots"],
+                                         base_environment, explicit_updates, output, report,
+                                         projection, custody_member)
+            binding_member = prefix + I["sub12_reference_prefix"] + "binding.json"
+            report["optional_members"].append(dict(role="private-reference-binding.json",
+                                                    original_member=binding_member,
+                                                    created=(binding_member in present)))
+            report["status"] = "COMPLETE_ORIGINAL_OPTIMIZER_AND_PRIVATE_REFERENCE_FAILURE_RECOVERED_ONLY"
+    except BaseException:
+        report["status"] = "FAIL_ORIGINAL_PUBLIC_ARTIFACT_DIAGNOSTIC"
+        report["error"] = traceback.format_exc()
+        raise
+    finally:
+        os.environ.pop("GH_TOKEN", None)
+        report_raw = json_bytes(report)
+        save(output, "complete-diagnostic-report.json", report_raw)
+        emit("complete-diagnostic-report.json", report_raw)
+
+
+if __name__ == "__main__":
+    main()
