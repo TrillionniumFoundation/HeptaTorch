@@ -101,8 +101,8 @@ def main():
     native = pin(binary.read_bytes())
     need(native["sha256"] == args.sha256, "explicit native image identity")
     args.output.mkdir(parents=True, exist_ok=False)
-    source_paths = [bindings / "heptatorch" / name for name in
-                    ("__init__.py", "_native.py", "_rankn.py", "_tensor.py", "nn.py", "optim.py")]
+    source_paths = sorted((bindings / "heptatorch").glob("*.py"))
+    need(bool(source_paths), "complete public client source inventory")
     source_paths.append(Path(__file__).resolve())
     before = {str(path): pin(path.read_bytes()) for path in source_paths}
     source_copies = []
@@ -361,9 +361,22 @@ def main():
         loss.backward()
         need(model.weight.grad.tolist() == [[2.0, 3.0]]
              and model.bias.grad.tolist() == [1.0], "native parameter derivatives")
-        refuses(NotImplementedError, lambda: nn.MSELoss(reduction="sum"))
+        # The current native loss supports all three reduction modes. Exercise
+        # their values and derivatives instead of preserving the obsolete
+        # constructor refusal from the first Module frontend.
+        sum_input = session.tensor([2.0, 4.0], requires_grad=True)
+        sum_target = session.tensor([1.0, 1.0])
+        sum_loss = nn.MSELoss(reduction="sum")(sum_input, sum_target)
+        need(sum_loss.item() == 10.0, "native sum squared error")
+        sum_loss.backward()
+        need(sum_input.grad.tolist() == [2.0, 6.0], "native summed loss derivative")
+        element_loss = nn.MSELoss(reduction="none")(
+            session.tensor([2.0, 4.0]), sum_target)
+        need(element_loss.tolist() == [1.0, 9.0], "native elementwise squared error")
         return {"output": output.tolist(), "loss": loss.item(),
-                "weight_grad": model.weight.grad.tolist(), "bias_grad": model.bias.grad.tolist()}
+                "weight_grad": model.weight.grad.tolist(), "bias_grad": model.bias.grad.tolist(),
+                "sum_loss": sum_loss.item(), "sum_input_grad": sum_input.grad.tolist(),
+                "element_loss": element_loss.tolist()}
 
     @case("sequential_native_forward_backward")
     def sequential(session):
