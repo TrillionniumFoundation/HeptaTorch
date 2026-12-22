@@ -60,6 +60,49 @@ def bind_source(inputs, root, pin):
     return path, raw
 
 
+def check_private_reference_successor(env):
+    d = env["declaration"]
+    bridge = d["private_reference_successor"]
+    expected_original = {"path": "tests/main3908_cumsum_autograd_f32_v1/public/private_reference.py", "blob_sha": "ff5f4eb33a672b33b258a35b85bdfbe6e60b8b66", "bytes": 6860, "sha256": "de03220a969f9799c41465351dc82be5ef52253813f64266a8546a6b876d2f62"}
+    need(bridge["schema"] == "heptatorch.fixed-reference.explicit-private-cache-successor.v1" and
+         bridge["original"] == expected_original and
+         bridge["current"]["path"] == d["entry_points"]["private_reference"] ==
+             "tests/f64_binary_dag_retained_saved_reference_v1/private_reference_cache.py" and
+         bridge["initial_environment_unchanged"] is True and
+         bridge["all_original_process_fields_compared"] is True and
+         bridge["original_eleven_predicates_unchanged"] is True,
+         "exact whole isolated reference successor and original environment predicates")
+    _, before = bind_source(env["inputs"], BASIS, bridge["original"])
+    _, after = bind_source(env["inputs"], ROOT, bridge["current"])
+    need(sum(pin == bridge["current"] for pin in d["production_files"]) == 1,
+         "one complete current private reference source")
+    text = after.decode("utf-8")
+    edits = bridge["complete_edits"]
+    need(type(edits) is list and len(edits) == 9,
+         "complete finite private reference successor inverse")
+    for edit in reversed(edits):
+        need(type(edit) is dict and set(edit) == {"label", "offset", "before", "after"} and
+             type(edit["offset"]) is int and edit["offset"] >= 0 and
+             type(edit["before"]) is str and type(edit["after"]) is str and edit["after"],
+             "complete unique private reference edit")
+        at = edit["offset"]
+        need(text[at:at + len(edit["after"])] == edit["after"],
+             "exact current private reference inverse span")
+        text = text[:at] + edit["before"] + text[at + len(edit["after"]):]
+    need(text.encode("utf-8") == before,
+         "entire immutable original private reference restored")
+    protocol = d["process_contract"]
+    need(protocol["private_reference"] == bridge["current"]["path"] and
+         protocol["immutable_original_private_reference"] == bridge["original"] and
+         protocol["initial_environment"] == {"PATH": "/bin:/usr/bin", "LANG": "C.UTF-8",
+                                             "LC_ALL": "C.UTF-8"} and
+         protocol["declared_child_updates"] == {"ATEN_CPU_CAPABILITY": "avx2",
+             "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"} and
+         protocol["declared_child_output_relative_updates"] ==
+             {"TORCHINDUCTOR_CACHE_DIR": "private-reference-custody/torchinductor-cache"},
+         "exact initial three fields, original four updates and one private output role")
+
+
 def sources(contract_sha256, reference=False):
     environment(torch=reference)
     need(ROOT.resolve(strict=True) == ROOT and BASIS.resolve(strict=True) == BASIS
@@ -89,12 +132,13 @@ def sources(contract_sha256, reference=False):
             bind_source(inputs, root, pin)
     env = dict(producer=BASIS, source_root=ROOT, G=G, inputs=inputs,
                declaration=value, contract=identity(raw), contract_sha256=contract_sha256)
-    for role in ("observer", "worker", "runner", "source_checker", "common"):
+    for role in ("observer", "worker", "runner", "source_checker", "common", "private_reference"):
         path = G.relative(ROOT, value["entry_points"][role])
         need(sum(path == G.relative(ROOT, pin["path"]) for pin in value["production_files"]) == 1,
              "one actual complete source for each oracle role")
     need(G.relative(ROOT, value["entry_points"]["common"]) == Path(__file__).resolve(),
          "actual current common body is bound")
+    check_private_reference_successor(env)
     return env
 
 
@@ -116,8 +160,8 @@ def modules(env):
     d = env["declaration"]
     return dict(
         observer=module(env, ROOT / d["entry_points"]["observer"], "deep_saved_reference_observer"),
-        private=module(env, BASIS / "tests/main3908_cumsum_autograd_f32_v1/public/private_reference.py",
-                       "deep_saved_original_private_reference"),
+        private=module(env, ROOT / d["entry_points"]["private_reference"],
+                       "deep_saved_explicit_cache_private_reference"),
         supervisor=module(env, BASIS / "tests/current_runtime_process.py",
                           "deep_saved_original_process_supervisor"),
         verifier=module(env, BASIS / "tests/rankn_float_copysign_v1/reference_environment.py",

@@ -86,6 +86,42 @@ def main():
                     report["complete_saved_outputs"][label] = item
                     if label == "worker_report":
                         worker_report = item["complete_value"]
+                        if worker_report.get("status") == "FAIL":
+                            # Keep the bound child's error before attempting
+                            # observation output that it never produced.
+                            receipt = report["complete_saved_outputs"]["runner_receipt"]["complete_value"]
+                            C.need(worker_report["schema"] ==
+                                   "heptatorch.f64-binary-deep-saved.reference-worker.v1"
+                                   and worker_report["contract"] == env["contract"]
+                                   and worker_report["native_executed"] is False
+                                   and worker_report["HIA_qualification_granted"] is False
+                                   and type(process) is dict and receipt == process
+                                   and receipt["argv"] == argv
+                                   and receipt["timeout_seconds"] == timeout
+                                   and receipt["started"] is True
+                                   and receipt["stdout_EOF"] is True and receipt["stderr_EOF"] is True
+                                   and type(receipt["exit_code"]) is int and receipt["exit_code"] != 0,
+                                   "same exact failed worker and complete supervised receipt")
+                            for channel in ("stdout", "stderr"):
+                                stream_identity = report["complete_saved_outputs"]["runner_" + channel]["identity"]
+                                C.need(stream_identity == dict(
+                                    bytes=receipt[channel + "_bytes"],
+                                    sha256=receipt[channel + "_sha256"]),
+                                    "both complete original failed-worker streams")
+                            child_failure = worker_report["complete_primary_failure"]
+                            C.need(type(child_failure) is dict and
+                                   set(child_failure) == {"type", "message", "complete_traceback"}
+                                   and all(type(child_failure[key]) is str for key in child_failure),
+                                   "complete original child exception without reconstruction")
+                            report["complete_original_worker_primary_failure"] = child_failure
+                            if primary is None:
+                                primary = ChildProcessError(
+                                    "original Oracle worker failed; exact child exception is retained in report")
+                                report["complete_primary_failure"] = child_failure
+                                report["complete_primary_failure_origin"] = "exact-original-worker-report"
+                            else:
+                                report["complete_secondary_failures"].append(
+                                    dict(stage="original-worker-primary-failure", error=child_failure))
                 except BaseException as exc:
                     report["complete_secondary_failures"].append(
                         dict(stage="read-" + label, error=C.error(exc)))
