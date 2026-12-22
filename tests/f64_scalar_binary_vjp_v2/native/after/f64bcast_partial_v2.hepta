@@ -1,0 +1,54 @@
+fn f64bcast_partial_v2(b0_s:mutbuf,b0_base:u64,b0_count:u64,b0_stride:u64,b0_width:u64,b0_lane:u64,b0_column:u64,b0_node:u64,b0_seed:u64,b0_side:u64,b0_order:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(b0_s:mutbuf,b0_base:u64,b0_count:u64,b0_stride:u64,b0_width:u64,b0_lane:u64,b0_column:u64,b0_node:u64,b0_seed:u64,b0_side:u64,b0_order:u64)
+  b0_four:u64 = const() {"value":4}
+  b0_step:u64 = int.mul.wrap(b0_width,b0_four)
+  b0_groups:u64 = int.div.checked(b0_count,b0_step)
+  b0_offset:u64 = int.mul.wrap(b0_column,b0_width)
+  b0_first:u64 = int.add.wrap(b0_offset,b0_lane)
+  b0_zero:u64 = const() {"value":0}
+  jump loop(b0_s,b0_base,b0_count,b0_stride,b0_width,b0_lane,b0_column,b0_groups,b0_first,b0_zero,b0_zero,b0_zero,b0_node,b0_seed,b0_side,b0_order)
+block loop(b1_s:mutbuf,b1_base:u64,b1_count:u64,b1_stride:u64,b1_width:u64,b1_lane:u64,b1_column:u64,b1_groups:u64,b1_index:u64,b1_group:u64,b1_low:u64,b1_high:u64,b1_node:u64,b1_seed:u64,b1_side:u64,b1_order:u64)
+  b1_more:bool = compare.lt(b1_group,b1_groups)
+  branch b1_more element(b1_s,b1_base,b1_count,b1_stride,b1_width,b1_lane,b1_column,b1_groups,b1_index,b1_group,b1_low,b1_high,b1_node,b1_seed,b1_side,b1_order) finish(b1_s,b1_base,b1_count,b1_stride,b1_width,b1_lane,b1_column,b1_groups,b1_low,b1_high,b1_node,b1_seed,b1_side,b1_order)
+block element(b2_s:mutbuf,b2_base:u64,b2_count:u64,b2_stride:u64,b2_width:u64,b2_lane:u64,b2_column:u64,b2_groups:u64,b2_index:u64,b2_group:u64,b2_low:u64,b2_high:u64,b2_node:u64,b2_seed:u64,b2_side:u64,b2_order:u64)
+  b2_value:u64 = call(b2_s,b2_base,b2_index,b2_stride,b2_node,b2_seed,b2_side,b2_order) {"function":"f64bcast_value_v2"}
+  b2_one:u64 = const() {"value":1}
+  b2_added:u64 = call(b2_low,b2_value,b2_one,b2_one) {"function":"half_addsub_f64"}
+  b2_next_group:u64 = int.add.wrap(b2_group,b2_one)
+  b2_four:u64 = const() {"value":4}
+  b2_step:u64 = int.mul.wrap(b2_width,b2_four)
+  b2_next_index:u64 = int.add.wrap(b2_index,b2_step)
+  b2_mask:u64 = const() {"value":15}
+  b2_remainder:u64 = bit.and(b2_next_group,b2_mask)
+  b2_zero:u64 = const() {"value":0}
+  b2_carry:bool = compare.eq(b2_remainder,b2_zero)
+  branch b2_carry carry_block(b2_s,b2_base,b2_count,b2_stride,b2_width,b2_lane,b2_column,b2_groups,b2_next_index,b2_next_group,b2_added,b2_high,b2_node,b2_seed,b2_side,b2_order) loop(b2_s,b2_base,b2_count,b2_stride,b2_width,b2_lane,b2_column,b2_groups,b2_next_index,b2_next_group,b2_added,b2_high,b2_node,b2_seed,b2_side,b2_order)
+block carry_block(b3_s:mutbuf,b3_base:u64,b3_count:u64,b3_stride:u64,b3_width:u64,b3_lane:u64,b3_column:u64,b3_groups:u64,b3_index:u64,b3_group:u64,b3_low:u64,b3_high:u64,b3_node:u64,b3_seed:u64,b3_side:u64,b3_order:u64)
+  b3_one:u64 = const() {"value":1}
+  b3_carried:u64 = call(b3_high,b3_low,b3_one,b3_one) {"function":"half_addsub_f64"}
+  b3_zero:u64 = const() {"value":0}
+  jump loop(b3_s,b3_base,b3_count,b3_stride,b3_width,b3_lane,b3_column,b3_groups,b3_index,b3_group,b3_zero,b3_carried,b3_node,b3_seed,b3_side,b3_order)
+block finish(b4_s:mutbuf,b4_base:u64,b4_count:u64,b4_stride:u64,b4_width:u64,b4_lane:u64,b4_column:u64,b4_groups:u64,b4_low:u64,b4_high:u64,b4_node:u64,b4_seed:u64,b4_side:u64,b4_order:u64)
+  b4_one:u64 = const() {"value":1}
+  b4_combined:u64 = call(b4_low,b4_high,b4_one,b4_one) {"function":"half_addsub_f64"}
+  b4_four:u64 = const() {"value":4}
+  b4_step:u64 = int.mul.wrap(b4_width,b4_four)
+  b4_first_full:u64 = int.mul.wrap(b4_groups,b4_step)
+  b4_first_tail:u64 = int.add.wrap(b4_first_full,b4_lane)
+  b4_full:u64 = int.div.checked(b4_count,b4_width)
+  b4_limit:u64 = int.mul.wrap(b4_full,b4_width)
+  b4_zero:u64 = const() {"value":0}
+  b4_first_column:bool = compare.eq(b4_column,b4_zero)
+  branch b4_first_column tail(b4_s,b4_base,b4_stride,b4_width,b4_limit,b4_first_tail,b4_combined,b4_node,b4_seed,b4_side,b4_order) done(b4_combined)
+block tail(b5_s:mutbuf,b5_base:u64,b5_stride:u64,b5_width:u64,b5_limit:u64,b5_index:u64,b5_accumulator:u64,b5_node:u64,b5_seed:u64,b5_side:u64,b5_order:u64)
+  b5_more:bool = compare.lt(b5_index,b5_limit)
+  branch b5_more tail_element(b5_s,b5_base,b5_stride,b5_width,b5_limit,b5_index,b5_accumulator,b5_node,b5_seed,b5_side,b5_order) done(b5_accumulator)
+block tail_element(b6_s:mutbuf,b6_base:u64,b6_stride:u64,b6_width:u64,b6_limit:u64,b6_index:u64,b6_accumulator:u64,b6_node:u64,b6_seed:u64,b6_side:u64,b6_order:u64)
+  b6_value:u64 = call(b6_s,b6_base,b6_index,b6_stride,b6_node,b6_seed,b6_side,b6_order) {"function":"f64bcast_value_v2"}
+  b6_one:u64 = const() {"value":1}
+  b6_added:u64 = call(b6_accumulator,b6_value,b6_one,b6_one) {"function":"half_addsub_f64"}
+  b6_next_index:u64 = int.add.wrap(b6_index,b6_width)
+  jump tail(b6_s,b6_base,b6_stride,b6_width,b6_limit,b6_next_index,b6_added,b6_node,b6_seed,b6_side,b6_order)
+block done(b7_result:u64)
+  ret(b7_result)
+end

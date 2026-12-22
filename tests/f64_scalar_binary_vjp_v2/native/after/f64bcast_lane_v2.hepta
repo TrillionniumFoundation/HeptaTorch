@@ -1,0 +1,17 @@
+fn f64bcast_lane_v2(b0_s:mutbuf,b0_base:u64,b0_count:u64,b0_stride:u64,b0_width:u64,b0_lane:u64,b0_node:u64,b0_seed:u64,b0_side:u64,b0_order:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(b0_s:mutbuf,b0_base:u64,b0_count:u64,b0_stride:u64,b0_width:u64,b0_lane:u64,b0_node:u64,b0_seed:u64,b0_side:u64,b0_order:u64)
+  b0_zero:u64 = const() {"value":0}
+  jump loop(b0_s,b0_base,b0_count,b0_stride,b0_width,b0_lane,b0_zero,b0_zero,b0_node,b0_seed,b0_side,b0_order)
+block loop(b1_s:mutbuf,b1_base:u64,b1_count:u64,b1_stride:u64,b1_width:u64,b1_lane:u64,b1_column:u64,b1_accumulator:u64,b1_node:u64,b1_seed:u64,b1_side:u64,b1_order:u64)
+  b1_four:u64 = const() {"value":4}
+  b1_more:bool = compare.lt(b1_column,b1_four)
+  branch b1_more element(b1_s,b1_base,b1_count,b1_stride,b1_width,b1_lane,b1_column,b1_accumulator,b1_node,b1_seed,b1_side,b1_order) done(b1_accumulator)
+block element(b2_s:mutbuf,b2_base:u64,b2_count:u64,b2_stride:u64,b2_width:u64,b2_lane:u64,b2_column:u64,b2_accumulator:u64,b2_node:u64,b2_seed:u64,b2_side:u64,b2_order:u64)
+  b2_value:u64 = call(b2_s,b2_base,b2_count,b2_stride,b2_width,b2_lane,b2_column,b2_node,b2_seed,b2_side,b2_order) {"function":"f64bcast_partial_v2"}
+  b2_one:u64 = const() {"value":1}
+  b2_added:u64 = call(b2_accumulator,b2_value,b2_one,b2_one) {"function":"half_addsub_f64"}
+  b2_next_column:u64 = int.add.wrap(b2_column,b2_one)
+  jump loop(b2_s,b2_base,b2_count,b2_stride,b2_width,b2_lane,b2_next_column,b2_added,b2_node,b2_seed,b2_side,b2_order)
+block done(b3_result:u64)
+  ret(b3_result)
+end
