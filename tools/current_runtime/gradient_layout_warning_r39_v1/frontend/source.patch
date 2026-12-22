@@ -1,0 +1,92 @@
+--- before/client/heptatorch/_tensor.py
++++ after/client/heptatorch/_tensor.py
+@@ -15,6 +15,13 @@
+ 
+ _TRANSPOSE_WARNED = set()
+ _TRANSPOSE_WARNING_LOCK = threading.Lock()
++
++_GRADIENT_LAYOUT_WARNED = False
++_GRADIENT_LAYOUT_WARNING_LOCK = threading.Lock()
++# Compatibility message location in the pinned PyTorch 2.15.0 CPU build.
++_GRADIENT_LAYOUT_WARNING_SITE = (
++    "/__w/pytorch/pytorch/torch/csrc/autograd/functions/accumulate_grad.h:252"
++)
+ 
+ 
+ def _warn_transpose_once(key, message):
+@@ -334,6 +341,38 @@
+             raise ProtocolError("Tensor or its native session has been released")
+         return tensor._handle
+ 
++    def _warn_gradient_layout(self):
++        """Report the native event from the most recent backward command."""
++        global _GRADIENT_LAYOUT_WARNED
++        row = self.native.command(60133)
++        if row.value == 0 and not row.payload:
++            return
++        if row.value != 1 or len(row.payload) != 144:
++            raise ProtocolError("invalid native gradient-layout event")
++        values = struct.unpack("<2Q4Q4q4Q4q", row.payload)
++        variable_rank, gradient_rank = values[:2]
++        if variable_rank > 4 or gradient_rank > 4:
++            raise ProtocolError("invalid native gradient-layout event rank")
++        variable_shape, variable_stride = values[2:6], values[6:10]
++        gradient_shape, gradient_stride = values[10:14], values[14:18]
++        if any(variable_shape[variable_rank:]) or any(variable_stride[variable_rank:]):
++            raise ProtocolError("invalid native gradient-layout variable padding")
++        if any(gradient_shape[gradient_rank:]) or any(gradient_stride[gradient_rank:]):
++            raise ProtocolError("invalid native gradient-layout gradient padding")
++        message = (
++            "grad and param do not obey the gradient layout contract. "
++            "This is not an error, but may impair performance.\n"
++            f"grad.sizes() = {list(gradient_shape[:gradient_rank])}, "
++            f"strides() = {list(gradient_stride[:gradient_rank])}\n"
++            f"param.sizes() = {list(variable_shape[:variable_rank])}, "
++            f"strides() = {list(variable_stride[:variable_rank])} "
++            f"(Triggered internally at {_GRADIENT_LAYOUT_WARNING_SITE}.)"
++        )
++        with _GRADIENT_LAYOUT_WARNING_LOCK:
++            if not _GRADIENT_LAYOUT_WARNED:
++                _GRADIENT_LAYOUT_WARNED = True
++                warnings.warn(message, UserWarning, stacklevel=3)
++
+     def _release_owned_public_reference(self, handle, *, rankn=False):
+         """Balance one owned result without releasing its cached Python Tensor."""
+         try:
+@@ -629,21 +668,22 @@
+         if _flag(create_graph, "create_graph"):
+             raise NotImplementedError("higher-order graph construction requires a native backend")
+         with self._session._gate:
++            handle = self._session._handle(self)
++            seed = 0 if gradient is None else self._session._handle(gradient)
+             if not self._session._requires_partial_backward:
+                 try:
+-                    self._session.native.command(
+-                        57, self._session._handle(self),
+-                        0 if gradient is None else self._session._handle(gradient), retain)
++                    self._session.native.command(57, handle, seed, retain)
+                 except NativeError as error:
++                    self._session._warn_gradient_layout()
+                     if error.status == 6:
+                         raise RuntimeError(str(error)) from None
+                     raise
++                self._session._warn_gradient_layout()
+                 return
+             try:
+-                row = self._session.native.command(
+-                    58, self._session._handle(self),
+-                    0 if gradient is None else self._session._handle(gradient), retain)
++                row = self._session.native.command(58, handle, seed, retain)
+             except NativeError as error:
++                self._session._warn_gradient_layout()
+                 raise RuntimeError(str(error)) from None
+             if len(row.payload) != 32:
+                 raise ProtocolError("incomplete native partial-backward result")
+@@ -651,6 +691,7 @@
+                 "<4Q", row.payload)
+             if semantic_error != row.value:
+                 raise ProtocolError("inconsistent native partial-backward status")
++            self._session._warn_gradient_layout()
+             if semantic_error:
+                 raise RuntimeError(
+                     f"HIA backward stopped with status {semantic_error} "

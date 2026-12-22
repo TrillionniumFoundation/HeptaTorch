@@ -1,0 +1,303 @@
+--- joint/client/heptatorch/__init__.py
++++ candidate/client/heptatorch/__init__.py
+@@ -63,3 +63,6 @@
+ 
+ from ._grad_mode import no_grad, enable_grad, is_grad_enabled, set_grad_enabled
+ __all__ += ["no_grad", "enable_grad", "is_grad_enabled", "set_grad_enabled"]
++
++from ._tensor import memory_format, contiguous_format, preserve_format, channels_last, channels_last_3d
++__all__ += ["memory_format", "contiguous_format", "preserve_format", "channels_last", "channels_last_3d"]
+--- joint/client/heptatorch/_functional_ops.py
++++ candidate/client/heptatorch/_functional_ops.py
+@@ -45,9 +45,9 @@
+     return _tensor(input).tanh()
+ 
+ 
+-def clone(input):
+-    """Copy using the native Tensor.clone default layout behavior."""
+-    return _tensor(input).clone()
++def clone(input, *args, **kwargs):
++    """Copy using the native Tensor.clone layout behavior."""
++    return _tensor(input).clone(*args, **kwargs)
+ 
+ 
+ def matmul(input, other):
+--- joint/client/heptatorch/_tensor.py
++++ candidate/client/heptatorch/_tensor.py
+@@ -16,6 +16,13 @@
+ _TRANSPOSE_WARNED = set()
+ _TRANSPOSE_WARNING_LOCK = threading.Lock()
+ 
++_GRADIENT_LAYOUT_WARNED = False
++_GRADIENT_LAYOUT_WARNING_LOCK = threading.Lock()
++# Compatibility message location in the pinned PyTorch 2.15.0 CPU build.
++_GRADIENT_LAYOUT_WARNING_SITE = (
++    "/__w/pytorch/pytorch/torch/csrc/autograd/functions/accumulate_grad.h:252"
++)
++
+ 
+ def _warn_transpose_once(key, message):
+     with _TRANSPOSE_WARNING_LOCK:
+@@ -25,6 +32,42 @@
+ 
+ 
+ _REDUCTION_UNSPECIFIED = object()
++
++
++
++class memory_format(Enum):
++    """Symbolic layout arguments for the native memory-format commands."""
++
++    contiguous_format = 0
++    preserve_format = 1
++    channels_last = 2
++    channels_last_3d = 3
++
++    def __repr__(self):
++        return "heptatorch." + self.name
++
++
++contiguous_format = memory_format.contiguous_format
++preserve_format = memory_format.preserve_format
++channels_last = memory_format.channels_last
++channels_last_3d = memory_format.channels_last_3d
++
++
++def _memory_format_args(name, args, kwargs, *, default, allow_none=False):
++    if args:
++        count = len(args)
++        verb = "was" if count == 1 else "were"
++        raise TypeError(f"{name}() takes 0 positional arguments but {count} {verb} given")
++    unknown = next((key for key in kwargs if key != "memory_format"), None)
++    if unknown is not None:
++        raise TypeError(f"{name}() got an unexpected keyword argument '{unknown}'")
++    value = kwargs.get("memory_format", default)
++    if value is None and allow_none:
++        value = preserve_format
++    if not isinstance(value, memory_format):
++        raise TypeError(f"{name}(): argument 'memory_format' must be torch.memory_format, not "
++                        + type(value).__name__)
++    return value
+ 
+ 
+ class DType(Enum):
+@@ -298,6 +341,49 @@
+             raise ProtocolError("Tensor or its native session has been released")
+         return tensor._handle
+ 
++    def _warn_gradient_layout(self):
++        """Report the native event from the most recent backward command."""
++        global _GRADIENT_LAYOUT_WARNED
++        row = self.native.command(60133)
++        if row.value == 0 and not row.payload:
++            return
++        if row.value != 1 or len(row.payload) != 144:
++            raise ProtocolError("invalid native gradient-layout event")
++        values = struct.unpack("<2Q4Q4q4Q4q", row.payload)
++        variable_rank, gradient_rank = values[:2]
++        if variable_rank > 4 or gradient_rank > 4:
++            raise ProtocolError("invalid native gradient-layout event rank")
++        variable_shape, variable_stride = values[2:6], values[6:10]
++        gradient_shape, gradient_stride = values[10:14], values[14:18]
++        if any(variable_shape[variable_rank:]) or any(variable_stride[variable_rank:]):
++            raise ProtocolError("invalid native gradient-layout variable padding")
++        if any(gradient_shape[gradient_rank:]) or any(gradient_stride[gradient_rank:]):
++            raise ProtocolError("invalid native gradient-layout gradient padding")
++        message = (
++            "grad and param do not obey the gradient layout contract. "
++            "This is not an error, but may impair performance.\n"
++            f"grad.sizes() = {list(gradient_shape[:gradient_rank])}, "
++            f"strides() = {list(gradient_stride[:gradient_rank])}\n"
++            f"param.sizes() = {list(variable_shape[:variable_rank])}, "
++            f"strides() = {list(variable_stride[:variable_rank])} "
++            f"(Triggered internally at {_GRADIENT_LAYOUT_WARNING_SITE}.)"
++        )
++        with _GRADIENT_LAYOUT_WARNING_LOCK:
++            if not _GRADIENT_LAYOUT_WARNED:
++                _GRADIENT_LAYOUT_WARNED = True
++                warnings.warn(message, UserWarning, stacklevel=3)
++
++    def _release_owned_public_reference(self, handle, *, rankn=False):
++        """Balance one owned result without releasing its cached Python Tensor."""
++        try:
++            row = self.native.command(147, 1, 5, handle) if rankn else self.native.command(41, handle)
++        except NativeError as error:
++            if error.status != 7 or rankn:
++                raise
++            row = self.native.command(147, 1, 5, handle)
++        if row.value != 1 or row.payload:
++            raise ProtocolError("native owned Tensor reference release did not succeed")
++
+     def _wrap(self, row, *, rankn=False):
+         handle = row.value
+         if row.payload or not 0 < handle < 1 << 64 or not handle >> 32 \
+@@ -542,7 +628,13 @@
+             row = self._session.native.command(91, self._session._handle(self))
+             if row.value == 0 and not row.payload:
+                 return None
+-            return self._session._wrap(row, rankn=self._rankn)
++            cached = self._session._tensors.get(row.value)
++            result = self._session._wrap(row, rankn=self._rankn)
++            if cached is result:
++                # Each nonzero gradient result owns one native public reference.
++                self._session._release_owned_public_reference(
++                    row.value, rankn=result._rankn)
++            return result
+ 
+     @grad.setter
+     def grad(self, value):
+@@ -576,21 +668,22 @@
+         if _flag(create_graph, "create_graph"):
+             raise NotImplementedError("higher-order graph construction requires a native backend")
+         with self._session._gate:
++            handle = self._session._handle(self)
++            seed = 0 if gradient is None else self._session._handle(gradient)
+             if not self._session._requires_partial_backward:
+                 try:
+-                    self._session.native.command(
+-                        57, self._session._handle(self),
+-                        0 if gradient is None else self._session._handle(gradient), retain)
++                    self._session.native.command(57, handle, seed, retain)
+                 except NativeError as error:
++                    self._session._warn_gradient_layout()
+                     if error.status == 6:
+                         raise RuntimeError(str(error)) from None
+                     raise
++                self._session._warn_gradient_layout()
+                 return
+             try:
+-                row = self._session.native.command(
+-                    58, self._session._handle(self),
+-                    0 if gradient is None else self._session._handle(gradient), retain)
++                row = self._session.native.command(58, handle, seed, retain)
+             except NativeError as error:
++                self._session._warn_gradient_layout()
+                 raise RuntimeError(str(error)) from None
+             if len(row.payload) != 32:
+                 raise ProtocolError("incomplete native partial-backward result")
+@@ -598,6 +691,7 @@
+                 "<4Q", row.payload)
+             if semantic_error != row.value:
+                 raise ProtocolError("inconsistent native partial-backward status")
++            self._session._warn_gradient_layout()
+             if semantic_error:
+                 raise RuntimeError(
+                     f"HIA backward stopped with status {semantic_error} "
+@@ -692,6 +786,8 @@
+         if not isinstance(value, numbers.Complex):
+             raise TypeError("fill_ requires a numeric scalar")
+         with self._session._gate:
++            from ._grad_mode import is_grad_enabled
++            no_grad = not is_grad_enabled()
+             handle = self._session._handle(self)
+             dtype = self.dtype
+             if dtype in (complex64, complex128):
+@@ -699,7 +795,7 @@
+                 real, imag = struct.unpack("<II" if dtype is complex64 else "<QQ", raw)
+                 row = self._session.native.command(3, 60124, handle, real, imag)
+             elif dtype in (float32, float64):
+-                if self.requires_grad:
++                if self.requires_grad and not no_grad:
+                     raise RuntimeError("native real fill_ requires requires_grad=False")
+                 scalar_type = "float" if dtype is float32 else "double"
+                 conversion_error = f"value cannot be converted to type {scalar_type} without overflow"
+@@ -712,7 +808,7 @@
+                 except OverflowError as error:
+                     raise RuntimeError(conversion_error) from error
+                 word = int.from_bytes(raw, "little")
+-                row = self._session.native.command(163, 1, 1, handle, word)
++                row = self._session.native.command(201 if no_grad else 163, 1, 1, handle, word, int(no_grad))
+             elif dtype in (int64, bool_dtype):
+                 # Python scalar unpacking admits signed int64 and unsigned uint64.
+                 if isinstance(value, numbers.Integral):
+@@ -736,11 +832,13 @@
+                     if not -(1 << 63) <= integer < (1 << 63):
+                         raise RuntimeError(conversion_error)
+                     word = integer & ((1 << 64) - 1)
+-                row = self._session.native.command(163, 1, 1, handle, word)
++                row = self._session.native.command(201 if no_grad else 163, 1, 1, handle, word, int(no_grad))
+             else:
+                 raise TypeError("native fill_ received an unsupported dtype")
+-            if row.value != handle or row.payload:
+-                raise ProtocolError("fill_ changed the public handle")
++            # The no-grad protocol returns a success bit; legacy fill returns the handle.
++            expected = 1 if no_grad and dtype not in (complex64, complex128) else handle
++            if row.value != expected or row.payload:
++                raise ProtocolError("invalid native fill_ result")
+             return self
+ 
+     def conj_physical(self):
+@@ -1389,9 +1487,70 @@
+                 raise RuntimeError("unflatten sizes do not multiply to the selected dimension")
+             return self.reshape(shape[:axis] + parts + shape[axis + 1:])
+ 
+-    def clone(self):
+-        with self._session._gate:
+-            return self._session._wrap(self._session.native.command(18, self._session._handle(self)))
++    def _memory_format_metadata(self):
++        metadata = self.metadata()
++        if len(metadata.shape) > 4 or metadata.dtype not in (float32, float64, int64, bool_dtype):
++            raise NotImplementedError(
++                "native memory-format commands currently support real and bool tensors of rank 0..4")
++        return metadata
++
++    def _is_contiguous_native(self, format):
++        row = self._session.native.command(144, self._session._handle(self), format.value)
++        if row.payload or row.value not in (0, 1):
++            raise ProtocolError("invalid native memory-format query result")
++        return bool(row.value)
++
++    def _memory_format_copy(self, opcode, format, metadata):
++        handle = self._session._handle(self)
++        try:
++            row = self._session.native.command(opcode, handle, format.value)
++        except NativeError as error:
++            if error.status == 1:
++                if opcode == 145 and format is preserve_format:
++                    raise RuntimeError(
++                        "preserve memory format is unsupported by the contiguous operator") from None
++                if format is channels_last and len(metadata.shape) != 4:
++                    raise RuntimeError("required rank 4 tensor to use channels_last format") from None
++                if format is channels_last_3d:
++                    raise RuntimeError("required rank 5 tensor to use channels_last_3d format") from None
++            raise
++        if row.value == handle:
++            raise ProtocolError("native memory-format copy returned the input handle")
++        return self._session._wrap(row)
++
++    def is_contiguous(self, *args, **kwargs):
++        """Ask HIA whether the current descriptor matches a memory format."""
++        format = _memory_format_args("is_contiguous", args, kwargs, default=contiguous_format)
++        with self._session._gate:
++            self._memory_format_metadata()
++            return self._is_contiguous_native(format)
++
++    def contiguous(self, *args, **kwargs):
++        """Return this Tensor when its layout matches, otherwise copy in HIA."""
++        format = _memory_format_args("contiguous", args, kwargs, default=contiguous_format)
++        with self._session._gate:
++            metadata = self._memory_format_metadata()
++            if self._is_contiguous_native(format):
++                # Opcode 145 acquires a public reference on its identity path.
++                # The existing Python object already owns that reference.
++                return self
++            return self._memory_format_copy(145, format, metadata)
++
++    def clone(self, *args, **kwargs):
++        """Copy in HIA, optionally choosing the destination memory format."""
++        if not args and not kwargs:
++            with self._session._gate:
++                metadata = self.metadata()
++                if (len(metadata.shape) <= 4
++                        and metadata.dtype in (float32, float64, int64, bool_dtype)
++                        and (metadata.dtype is not float64 or not metadata.requires_grad)):
++                    return self._memory_format_copy(143, preserve_format, metadata)
++                return self._session._wrap(self._session.native.command(18, self._session._handle(self)))
++        format = _memory_format_args(
++            "clone", args, kwargs, default=preserve_format, allow_none=True)
++        with self._session._gate:
++            metadata = self._memory_format_metadata()
++            return self._memory_format_copy(143, format, metadata)
+ 
+     def detach(self):
+         with self._session._gate:
