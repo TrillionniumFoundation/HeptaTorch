@@ -1,0 +1,273 @@
+name: Public diagnostic retention exact CPython SOURCE controls
+on:
+  push:
+    branches:
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-public-diagnostic-retention-source.yml
+      - continuation/public_diagnostic_retention_v1/complete-forward-inverse.json
+      - continuation/public_diagnostic_retention_v1/emit_public_diagnostics.py
+      - continuation/public_diagnostic_retention_v1/original-emit_public_diagnostics.py
+      - continuation/public_diagnostic_retention_v1/run_source_controls.py
+      - continuation/public_diagnostic_retention_v1/source-ci/complete-inputs.json
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: hia-public-diagnostic-retention-source-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source:
+    if: github.repository == 'TrillionniumFoundation/HeptaTorch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out exact diagnostic candidates and complete source evidence
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/public_diagnostic_retention_v1/
+            /.github/workflows/hia-public-diagnostic-retention-source.yml
+      - name: Select the fixed CPython minor version
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+          check-latest: false
+      - name: Verify every whole source, compile complete modules and reverse the exact four edits
+        id: source_inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PDR_SCOPE="$RUNNER_TEMP/public-diagnostic-retention-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf 'PDR_SCOPE=%s\n' "$PDR_SCOPE" >> "$GITHUB_ENV"
+          test ! -e "$PDR_SCOPE"
+          mkdir -p "$PDR_SCOPE"
+          set +e
+          python3.12 -I -S -B - >"$PDR_SCOPE/preflight.stdout" 2>"$PDR_SCOPE/preflight.stderr" <<'PY'
+          import hashlib, json, os, pathlib, stat, sys, traceback
+          root=pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
+          out=pathlib.Path(os.environ["PDR_SCOPE"])
+          report=dict(schema="heptatorch.public-diagnostic-retention.actual-source-preflight.v1",
+              status="ENTERED",complete_sources=[],actual_CPython_compile=False,
+              actual_native=False,actual_Torch=False,production_modified=False)
+          def identity(raw):
+              return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),
+                  blob_sha=hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest())
+          try:
+              assert sys.implementation.name=="cpython" and sys.version_info[:2]==(3,12)
+              assert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and __debug__
+              manifest=root/"continuation/public_diagnostic_retention_v1/source-ci/complete-inputs.json"
+              raw=manifest.read_bytes()
+              assert identity(raw)=={"bytes":1861,"sha256":"294a93976572fac8043b50a7cd8e18de9ef8e6ff9941377773fc3cfa2e78f3de","blob_sha":"2fec5c242a1b7ed9210eec236dfe695d865cf869"}
+              I=json.loads(raw)
+              assert I["schema"]=="heptatorch.public-diagnostic-retention.source-ci-inputs.v1"
+              assert I["status"]=="ACTUAL_CPYTHON_CONTROLS_PENDING" and I["expected_controls"]==34
+              assert I["canonical_production_modified"] is False
+              bodies={}
+              fields=("st_dev","st_ino","st_mode","st_size","st_mtime_ns","st_ctime_ns","st_nlink")
+              for role,pin in I["files"].items():
+                  path=root/pin["path"]
+                  assert path.resolve(strict=True)==path and path.is_file() and not path.is_symlink()
+                  before=path.lstat()
+                  assert stat.S_ISREG(before.st_mode) and before.st_nlink==1
+                  body=path.read_bytes()
+                  assert identity(body)=={key:pin[key] for key in ("bytes","sha256","blob_sha")}
+                  assert all(getattr(before,key)==getattr(path.lstat(),key) for key in fields)
+                  if path.suffix==".py":
+                      compile(body,str(path),"exec",dont_inherit=True,optimize=0)
+                  bodies[role]=body
+                  report["complete_sources"].append(dict(role=role,pin=pin,
+                      physical={key:getattr(before,key) for key in fields},compiled=path.suffix==".py"))
+              component=json.loads(bodies["component"])
+              assert component["complete_before_source"].encode()==bodies["original"]
+              assert component["complete_after_source"].encode()==bodies["candidate"]
+              value=bodies["original"]
+              assert len(component["edits"])==4
+              for edit in component["edits"]:
+                  at=edit["offset_in_current_before_UTF8"]
+                  before,after=edit["before"].encode(),edit["after"].encode()
+                  assert value[at:at+len(before)]==before
+                  value=value[:at]+after+value[at+len(before):]
+              assert value==bodies["candidate"]
+              for edit in reversed(component["edits"]):
+                  at=edit["offset_in_current_before_UTF8"]
+                  before,after=edit["before"].encode(),edit["after"].encode()
+                  assert value[at:at+len(after)]==after
+                  value=value[:at]+before+value[at+len(after):]
+              assert value==bodies["original"]==component["complete_restored_source"].encode()
+              report.update(status="PASS_COMPLETE_SOURCE_COMPILE_AND_INVERSE_ONLY",
+                  actual_CPython_compile=True,compiled_modules=3,complete_forward_and_inverse=True)
+          except BaseException:
+              report["status"]="FAIL_SOURCE_PREFLIGHT"
+              report["complete_failure"]=traceback.format_exc()
+              raise
+          finally:
+              (out/"preflight.json").write_text(json.dumps(report,sort_keys=True,indent=2)+"\n",encoding="utf-8")
+          print(report["status"],flush=True)
+          PY
+          result_code=$?
+          set -e
+          printf '%s\n' "$result_code" > "$PDR_SCOPE/preflight.exit-code"
+          cat "$PDR_SCOPE/preflight.stdout"
+          cat "$PDR_SCOPE/preflight.stderr" >&2
+          exit "$result_code"
+      - name: Execute all 34 controls through both complete original and candidate emitters
+        id: actual_controls
+        working-directory: continuation/public_diagnostic_retention_v1
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          python3.12 -I -S -B run_source_controls.py \
+            --original original-emit_public_diagnostics.py \
+            --candidate emit_public_diagnostics.py \
+            --output "$PDR_SCOPE/controls" \
+            >"$PDR_SCOPE/controls.stdout" 2>"$PDR_SCOPE/controls.stderr"
+          result_code=$?
+          set -e
+          printf '%s\n' "$result_code" > "$PDR_SCOPE/controls.exit-code"
+          cat "$PDR_SCOPE/controls.stdout"
+          cat "$PDR_SCOPE/controls.stderr" >&2
+          exit "$result_code"
+      - name: Independently read the whole actual report and retain the original process exit
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, pathlib, traceback
+          root=pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/("public-diagnostic-retention-"+os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"])
+          out.mkdir(parents=True,exist_ok=True)
+          readback=dict(schema="heptatorch.public-diagnostic-retention.actual-source-readback.v1",
+              status="ENTERED",actual_native=False,actual_Torch=False,production_modified=False)
+          try:
+              manifest=(root/"continuation/public_diagnostic_retention_v1/source-ci/complete-inputs.json").read_bytes()
+              assert len(manifest)==1861 and hashlib.sha256(manifest).hexdigest()=="294a93976572fac8043b50a7cd8e18de9ef8e6ff9941377773fc3cfa2e78f3de"
+              I=json.loads(manifest)
+              assert (out/"controls.exit-code").read_text()=="0\n"
+              raw=(out/"controls/complete-source-controls.json").read_bytes()
+              value=json.loads(raw)
+              assert value["schema"]=="heptatorch.public-diagnostic-retention.actual-source-controls.v1"
+              assert value["status"]=="PASS_PUBLIC_DIAGNOSTIC_RETENTION_SOURCE_ONLY"
+              assert value["controls_passed"]==len(value["controls"])==34
+              assert all(row["status"]=="PASS" for row in value["controls"])
+              assert len({row["label"] for row in value["controls"]})==34
+              assert value["before"]=={k:I["files"]["original"][k] for k in ("blob_sha","bytes","sha256")}
+              assert value["after"]=={k:I["files"]["candidate"][k] for k in ("blob_sha","bytes","sha256")}
+              assert value["synthetic_report_inputs"] is True
+              assert value["actual_complete_Python_modules_loaded"] is True and value["actual_CPython_executed"] is True
+              assert value["actual_file_IO_and_console_reassembly"] is True
+              assert value["actual_HIA_executed"] is False and value["actual_native_executed"] is False
+              assert value["actual_Torch_executed"] is False
+              assert value["production_execution_or_exit_conditions_changed"] is False
+              assert "complete_failure" not in value
+              for pin in I["files"].values():
+                  current=(root/pin["path"]).read_bytes()
+                  assert len(current)==pin["bytes"] and hashlib.sha256(current).hexdigest()==pin["sha256"]
+              readback.update(status="PASS34_ACTUAL_CPYTHON_SOURCE_CONTROLS_ONLY",controls=34,
+                  whole_report=dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()),
+                  complete_control_labels=[row["label"] for row in value["controls"]],
+                  original_control_exit_code=0,actual_CPython=True)
+              readback["complete_process_streams"]={}
+              for name in ("stdout","stderr"):
+                  stream=(out/("controls."+name)).read_bytes()
+                  readback["complete_process_streams"][name]=dict(bytes=len(stream),sha256=hashlib.sha256(stream).hexdigest())
+              assert (out/"controls/complete-source-controls.json").read_bytes()==raw
+          except BaseException:
+              readback["status"]="FAIL_ACTUAL_SOURCE_READBACK"
+              readback["complete_failure"]=traceback.format_exc()
+              raise
+          finally:
+              (out/"complete-readback.json").write_text(json.dumps(readback,sort_keys=True,indent=2)+"\n",encoding="utf-8")
+          print(json.dumps(readback,sort_keys=True),flush=True)
+          PY
+      - name: Archive every complete source, raw stream and report even after failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, pathlib, stat, tarfile
+          from decimal import Decimal
+          runner=pathlib.Path(os.environ["RUNNER_TEMP"]).resolve()
+          workspace=pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          tag=os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"]
+          scope=runner/("public-diagnostic-retention-"+tag)
+          destination=runner/("public-diagnostic-retention-archive-"+tag)
+          destination.mkdir(parents=True,exist_ok=False)
+          roots={"execution":scope,
+              "source":workspace/"continuation/public_diagnostic_retention_v1",
+              "workflow.yml":workspace/".github/workflows/hia-public-diagnostic-retention-source.yml"}
+          fields=("st_dev","st_ino","st_mode","st_size","st_mtime_ns","st_ctime_ns","st_nlink")
+          records=[]
+          missing=[]
+          with tarfile.open(destination/"complete-evidence.tar","w",format=tarfile.PAX_FORMAT) as archive:
+              for label,root in roots.items():
+                  if not root.exists():
+                      missing.append(dict(label=label,path=str(root)))
+                      continue
+                  paths=[root]+(sorted(root.rglob("*")) if root.is_dir() else [])
+                  for path in paths:
+                      before=path.lstat()
+                      assert not path.is_symlink() and (path.is_file() or path.is_dir())
+                      name=label if path==root else label+"/"+path.relative_to(root).as_posix()
+                      info=archive.gettarinfo(str(path),arcname=name)
+                      info.pax_headers["mtime"]=str(Decimal(before.st_mtime_ns)/Decimal(1000000000))
+                      row=dict(path=name,mode=stat.S_IMODE(before.st_mode),uid=before.st_uid,
+                          gid=before.st_gid,mtime_ns=before.st_mtime_ns,
+                          type="directory" if path.is_dir() else "file")
+                      if path.is_file():
+                          raw=path.read_bytes()
+                          assert len(raw)==before.st_size
+                          row.update(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+                          with path.open("rb") as stream:
+                              assert all(getattr(os.fstat(stream.fileno()),key)==getattr(before,key) for key in fields)
+                              archive.addfile(info,stream)
+                              assert all(getattr(os.fstat(stream.fileno()),key)==getattr(before,key) for key in fields)
+                      else:
+                          archive.addfile(info)
+                      assert all(getattr(path.lstat(),key)==getattr(before,key) for key in fields)
+                      records.append(row)
+          with tarfile.open(destination/"complete-evidence.tar","r") as archive:
+              members=archive.getmembers()
+              assert len(members)==len(records)
+              for member,row in zip(members,records,strict=True):
+                  assert member.name==row["path"] and member.mode==row["mode"]
+                  assert member.uid==row["uid"] and member.gid==row["gid"]
+                  assert int(Decimal(member.pax_headers["mtime"])*Decimal(1000000000))==row["mtime_ns"]
+                  if row["type"]=="file":
+                      assert member.isfile() and member.size==row["bytes"]
+                      with archive.extractfile(member) as stream:
+                          raw=stream.read()
+                      assert len(raw)==row["bytes"] and hashlib.sha256(raw).hexdigest()==row["sha256"]
+                  else:
+                      assert member.isdir()
+          raw=(destination/"complete-evidence.tar").read_bytes()
+          manifest=dict(schema="heptatorch.public-diagnostic-retention.complete-evidence-archive.v1",
+              status="PASS_COMPLETE_PAX_TRANSPORT_READBACK_ONLY",members=records,missing_roots=missing,
+              archive=dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()),
+              source_test_outcomes_reclassified=False,qualification_granted=False)
+          (destination/"complete-archive-manifest.json").write_text(json.dumps(manifest,sort_keys=True,indent=2)+"\n",encoding="utf-8")
+          print(json.dumps(dict(status=manifest["status"],members=len(records),
+              missing_roots=missing,archive=manifest["archive"],qualification_granted=False),sort_keys=True),flush=True)
+          PY
+      - name: Preserve complete diagnostics and source results regardless of outcome
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-diagnostic-retention-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/public-diagnostic-retention-${{ github.run_id }}-${{ github.run_attempt }}/
+            ${{ runner.temp }}/public-diagnostic-retention-archive-${{ github.run_id }}-${{ github.run_attempt }}/
+            continuation/public_diagnostic_retention_v1/
+            .github/workflows/hia-public-diagnostic-retention-source.yml
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          include-hidden-files: true
