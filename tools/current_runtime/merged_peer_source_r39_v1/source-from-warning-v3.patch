@@ -1,0 +1,295 @@
+--- warning-v3/check.py
++++ fresh-v2/check.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Restore the pinned warning source, cold-build it once, and run the original finite populations."""
++"""Build the complete merged HIA source once, prove its inverse, and run original finite populations."""
+ import argparse
+ import base64
+ import gzip
+@@ -14,7 +14,8 @@
+ import traceback
+ import types
+ 
+-HOME_REL = "tools/current_runtime/gradient_layout_warning_r39_v1"
++HOME_REL = "tools/current_runtime/merged_peer_source_r39_v1"
++WARNING_REL = "tools/current_runtime/gradient_layout_warning_r39_v1"
+ GRAD_REL = "tools/current_runtime/grad_owned_f64_dag_r39_v1"
+ FILL_REL = "tools/current_runtime/f32_nograd_fill_r39_v1"
+ ELF_REL = "tools/current_runtime/f64_joint_native_r39_v1/inspect_relocations.py"
+@@ -152,13 +153,24 @@
+     original, build_bodies = builder.public_inputs(repo, grad_home)
+     required = set(builder.REQUIRED) | {GRAD_REL + "/" + name for name in
+         ("INPUTS.json", "check.py", "process_supervisor.py")}
+-    for relative in (FILL_REL, HOME_REL):
++    for relative in (FILL_REL, WARNING_REL):
+         contract = parse(body(relative + "/contract.json"))
+         required.update((relative + "/apply.py", relative + "/contract.json"))
+         for path, expected in contract["payloads"].items():
+             rel = relative + "/" + str(canonical_relative(path))
+             body(rel, expected)
+             required.add(rel)
++    carrier = parse(body(HOME_REL + "/INPUTS.json",
++        {"bytes": 23736, "sha256": "f1e4f153a79b01cdb5d34d6e54bfcdb1d2f9525c8ff57701ca6b63936270f428"}))
++    require(carrier["schema"] == "heptatorch.merged-peer-source-inputs.v1"
++            and set(carrier["files"]) == {"apply.py", "SOURCE_DELTA.json", "LAYOUT.json",
++                                          "base-manifest.json", "target-manifest.json"},
++            "complete portable merged carrier required")
++    required.add(HOME_REL + "/INPUTS.json")
++    for name, expected_pin in carrier["files"].items():
++        path = HOME_REL + "/" + str(canonical_relative(name))
++        body(path, expected_pin)
++        required.add(path)
+     asset_contract = parse(body(HOME_REL + "/assets/contract.json", ASSET_CONTRACT))
+     require(asset_contract["schema"] == "heptatorch.warning-finite-original-assets.r39.v1"
+             and asset_contract["expected_regenerated"] is False
+@@ -189,12 +201,13 @@
+     for path, state in original.items():
+         require(path in states and states[path] == state, "source builder input identity differs")
+     require(all(bodies[path] == raw for path, raw in build_bodies.items()), "source builder bytes differ")
+-    expected = parse(body(HOME_REL + "/expected-products.json", {'bytes': 17477, 'sha256': '77b91ce982b8becf2b02907662eea3a969d7f9f2aa7ba6e98f9c18ddbcdac43f'}))
+-    require(expected["native_sha256"] == "a8cf3b0b3f04780b8864dd569c17c3e5c71c95d18463bd17e98626d8c6daea9d"
+-            and expected["source_sha256"] == "04ec01b52323a926099945184e20ecd4f8d20455b006c83996b9ed1aabdaef57"
+-            and expected["manifest_sha256"] == "35746baa1598ffb148da3daecb8f04d9d8311ea1979a2593af0fa937874819ef"
+-            and expected["functions"] == 3884 and expected["external_calls"] == 32711
+-            and expected["external_headroom"] == 57 and len(expected["limits"]) == 14,
++    expected = parse(body(HOME_REL + "/expected-products.json", {'bytes': 17861, 'sha256': 'd1b8bff3cd9c99d8b69fe29536e325b9fe5e771bb11bc758bbb4a5cf82d50d0b'}))
++    helper.exact(expected["limits"], carrier["limits"], "carrier.original14limits")
++    require(expected["native_sha256"] == "35d6005cf0163347e53801c0dbc48d45385846707aaae297c79f50c3c3ed558e"
++            and expected["source_sha256"] == "73e0bcbfb5dc6e284f9091f319f6932e5e02d884ea6b8426a42fb3f8cb271586"
++            and expected["manifest_sha256"] == "a5cd0036b31c97489f64bfdcb503442ab29800e65aee462901c20ff8b238651c"
++            and expected["functions"] == 3889 and expected["external_calls"] == 32688
++            and expected["external_headroom"] == 80 and len(expected["limits"]) == 14,
+             "fixed warning source/build contract differs")
+     unchanged(states)
+     return helper, supervisor, builder, states, bodies, assets, modules, expected
+@@ -327,11 +340,11 @@
+     manifest_raw = bind(root / "manifest.json", expected["products"]["manifest"])
+     runtime, units, summary = builder.check_sources(parse(manifest_raw), root, bind)
+     helper.exact(expected["source_check"], summary, "complete.source.check")
+-    require(len(units) == 34 and builder.LIMITS == expected["limits"]
++    require(len(units) == 35 and builder.LIMITS == expected["limits"]
+             and hashlib.sha256(runtime).hexdigest() == expected["source_sha256"],
+             "full generated source/14 capacities differ")
+-    require(summary["functions"] == summary["complete_core_bodies_matched"] == 3884
+-            and summary["global_exports"] == 3895, "complete warning function/export census differs")
++    require(summary["functions"] == summary["complete_core_bodies_matched"] == 3889
++            and summary["global_exports"] == 3900, "complete warning function/export census differs")
+     save(output / "source-summary.json", summary)
+     save(output / "source-identities.json", watched)
+     unchanged(watched)
+@@ -354,11 +367,11 @@
+                 "functions", "blocks", "instructions", "units_planned", "limits",
+                 "compiler_sha256", "linker_sha256", "stack_inspector_sha256", "stack"):
+         helper.exact(expected[key], cold[key], "cold." + key)
+-    require(cold["complete_core_bodies_matched"] == 3884 and len(cold["units"]) == 34,
++    require(cold["complete_core_bodies_matched"] == 3889 and len(cold["units"]) == 35,
+             "complete warning body/object census required")
+-    require(len(cold["processes"]) == 35 and all(p["started"] is True and p["exit_code"] == 0
++    require(len(cold["processes"]) == 36 and all(p["started"] is True and type(p["exit_code"]) is int and p["exit_code"] == 0
+             and p["stdout_EOF"] is True and p["stderr_EOF"] is True for p in cold["processes"]),
+-            "all 35 real compiler/linker exits and both EOFs required")
++            "all 36 real compiler/linker exits and both EOFs required")
+     objects = {u["name"]: {"bytes": u["object_bytes"], "sha256": u["object_sha256"]}
+                for u in cold["units"]}
+     helper.exact(expected["objects"], objects, "cold.objects")
+@@ -373,17 +386,17 @@
+                            ("runtime", "runtime.hepta"), ("manifest", "manifest.json")):
+         _, state = bind(cold_dir / filename, expected["products"].get(name))
+         products[name] = {"path": str(cold_dir / filename), **pin(state)}
+-    bind(cold_dir / "link.request.bin", {"bytes": 18057588,
+-        "sha256": "15f820b43a5ac9bfdee571b5c82867e125a120a105fe54a9a6082b59fdd1a1d2"})
++    bind(cold_dir / "link.request.bin", {"bytes": 18098772,
++        "sha256": "0864eb887c6867c4de92d8cab792c55271975e8bbc33a58bef6700775168941b"})
+     census = parse(bind(output / "elf-census/report.json")[0])
+     require(census["status"] == "PASS_EXACT_BUILD_OBJECTS"
+             and census["all_input_bytes_and_nine_physical_fields_unchanged"] is True
+             and census["builds"]["joint"]["native_sha256"] == expected["native_sha256"]
+-            and census["builds"]["joint"]["undefined_symbol_relocations"] == 32711
+-            and 32768 - census["builds"]["joint"]["undefined_symbol_relocations"] == 57,
++            and census["builds"]["joint"]["undefined_symbol_relocations"] == 32688
++            and 32768 - census["builds"]["joint"]["undefined_symbol_relocations"] == 80,
+             "actual full ELF census/headroom differs")
+     helper.exact(expected["limits"], census["builds"]["joint"]["limits"], "elf.limits")
+-    require(len(census["builds"]["joint"]["units"]) == 34, "whole 34-object ELF census required")
++    require(len(census["builds"]["joint"]["units"]) == 35, "whole 35-object ELF census required")
+     unchanged(watched)
+     save(receipts / "verified-products.json", watched)
+     save(receipts / "products.json", products)
+@@ -509,8 +522,6 @@
+     transport.add_argument("--archive", type=Path)
+     transport.add_argument("--packet", type=Path)
+     parser.add_argument("--timeout", type=int, default=600)
+-    parser.add_argument("--reuse-build", type=Path,
+-        help="explicitly reuse a separately completed fixed warning build; this run records zero compiler processes")
+     args = parser.parse_args()
+     require(args.timeout > 0 and args.output.is_absolute(), "positive timeout and absolute output required")
+     output = Path(os.path.abspath(args.output))
+@@ -531,16 +542,17 @@
+         require(packet.is_dir() and output != packet and output not in packet.parents, "invalid packet")
+         extra = ["--packet", str(packet)]
+     output.mkdir(mode=0o700)
+-    report = {"schema": "heptatorch.warning-unified-cold-finite-check.r39.v1", "status": "RUNNING",
++    report = {"schema": "heptatorch.merged-peer-source-cold-finite-check.r39.v1", "status": "RUNNING",
+               "phases": [], "groups": [], "all17_global_gates": "HOLD",
+               "default_runtime_changed": False, "default_frontend_changed": False,
+               "production_oracle_qualified": False, "full_pytorch_rewrite_complete": False,
+               "torch_executed": False, "expected_regenerated": False, "automatic_retry": False,
+-              "separately_completed_build_reused": args.reuse_build is not None}
++              "separately_completed_build_reused": False}
+     save(output / "inputs-before.json", original)
+     save(output / "report.json", report)
+     watched = {}
+     accepted_trees = {}
++    accepted_source_trees = {}
+     started = time.monotonic()
+     try:
+         def run(name, script, arguments):
+@@ -563,66 +575,73 @@
+                 arguments = list(arguments)
+                 require(arguments.count("--output") == 1, "single result output required")
+                 accept_tree(Path(arguments[arguments.index("--output") + 1]), watched, accepted_trees)
++            if name in {"merged-source", "merged-inverse"}:
++                arguments = list(arguments)
++                require(arguments.count("--output") == 1, "single source output required")
++                accept_tree(Path(arguments[arguments.index("--output") + 1]), watched, accepted_source_trees)
++            if name == "elf-census":
++                accept_tree(output / "elf-census", watched, accepted_source_trees)
+             save(output / "report.json", report, replace=True)
+         decoded = materialize_assets(output, home, bodies, assets)
+         for path in sorted((output / "assets").rglob("*")) + sorted((output / "adapters").rglob("*")):
+             if path.is_file():
+                 watched[str(path)] = read(path)[1]
+-        if args.reuse_build is None:
+-            run("source-chain", repo / GRAD_REL / "build.py",
+-                ["--output", output / "source-chain", "--source-only", "--timeout", args.timeout, *extra])
+-            run("fill-source", repo / FILL_REL / "apply.py",
+-                ["--basis", output / "source-chain/source", "--output", output / "fill-source"])
+-            run("warning-source", home / "apply.py",
+-                ["--basis", output / "fill-source", "--output", output / "warning-source"])
+-            native_builder, source = verify_source(output, output / "warning-source", expected, helper, watched)
+-            run("cold", native_builder, ["--manifest", source / "manifest.json", "--source-root", source,
+-                "--compiler", output / "source-chain/base/toolchain/stack-module-compiler",
+-                "--linker", output / "source-chain/base/toolchain/stack-linker-session",
+-                "--output", output / "cold"])
+-            save(output / "elf-request.json", {"root": str(output / "elf-census"),
+-                 "builds": {"joint": str(output / "cold")}})
+-            run("elf-census", output / "adapters/elf-adapter.py",
+-                ["--source", repo / ELF_REL, "--request", output / "elf-request.json"])
+-            products = verify_cold(output, expected, helper, watched)
+-            report["fresh_compiler_and_linker_processes"] = 35
+-
+-        else:
+-            reused = Path(os.path.abspath(args.reuse_build))
+-            no_links(reused)
+-            require(reused.is_dir() and reused != output and output not in reused.parents,
+-                    "completed separate build directory required")
+-            for filename in ("report.json", "verified-products.json"):
+-                _, state = read(reused / filename)
+-                watched[str(reused / filename)] = state
+-            previous = parse(read(reused / "report.json")[0])
+-            require(previous["status"] == "PASS_FRESH_SOURCE_COLD_BUILD_IDENTICAL"
+-                    and previous["native_processes"] == 35 and previous["objects_reused"] is False
+-                    and previous["all149_source_bytes_and_nine_fields_unchanged"] is True
+-                    and previous["all_cold_products_and_nine_fields_unchanged"] is True,
+-                    "separate fixed source/cold qualification receipt required")
+-            for path, state in parse(read(reused / "verified-products.json")[0]).items():
+-                current = read(Path(path), state)[1]
+-                require(current == state, "reused product/source nine fields differ")
+-                watched[path] = current
+-            cold = parse(read(reused / "cold/build.json")[0])
+-            manifests = [Path(path) for path, value in cold["inputs"].items()
+-                         if Path(path).name == "manifest.json"
+-                         and value["sha256"] == expected["manifest_sha256"]]
+-            require(len(manifests) == 1, "single original warning source manifest required")
+-            source_basis = manifests[0].parent.parents[2]
+-            verify_source(output, source_basis, expected, helper, watched)
+-            products = verify_cold(reused, expected, helper, watched, receipt_output=output)
+-            report["reused_build"] = {"path": str(reused),
+-                "report": pin(watched[str(reused / "report.json")]),
+-                "source_whole_bytes_revalidated": True, "all_34_object_bytes_revalidated": True}
+-            report["fresh_compiler_and_linker_processes"] = 0
++        run("source-chain", repo / GRAD_REL / "build.py",
++            ["--output", output / "source-chain", "--source-only", "--timeout", args.timeout, *extra])
++        run("fill-source", repo / FILL_REL / "apply.py",
++            ["--basis", output / "source-chain/source", "--output", output / "fill-source"])
++        run("warning-source", repo / WARNING_REL / "apply.py",
++            ["--basis", output / "fill-source", "--output", output / "warning-source"])
++        run("merged-source", home / "apply.py",
++            ["--basis", output / "warning-source", "--output", output / "merged-source"])
++        run("merged-inverse", home / "apply.py",
++            ["--basis", output / "merged-source", "--output", output / "merged-inverse", "--reverse"])
++        forward = parse(checked_read(output / "merged-source/APPLY_REPORT.json", watched)[0])
++        reverse = parse(checked_read(output / "merged-inverse/APPLY_REPORT.json", watched)[0])
++        for item, direction in ((forward, "base_to_target"), (reverse, "target_to_base")):
++            require(item["status"] == "PASS_COMPLETE_SOURCE" and item["direction"] == direction
++                    and item["all_input_and_output_bytes_and_nine_physical_fields_unchanged"] is True
++                    and item["source_tree_membership_unchanged"] is True
++                    and item["output_tree_membership_unchanged"] is True
++                    and item["native_build_executed"] is False
++                    and item["numerical_qualification"] is False,
++                    "complete source carrier forward/inverse proof required")
++            helper.exact(expected["limits"], item["limits"], "carrier.original14limits")
++            for path, state in {**item["inputs"], **item["outputs"]}.items():
++                _, current = checked_read(Path(path), watched, state)
++                helper.exact(state, current, "carrier.source_identity")
++        helper.exact(expected["source_check"], forward["target"], "carrier.forward.target")
++        helper.exact(forward["source"], reverse["target"], "carrier.inverse.target")
++        helper.exact(forward["target"], reverse["source"], "carrier.inverse.source")
++        require(len(forward["outputs"]) == 39 and len(reverse["outputs"]) == 38,
++                "whole carrier file populations differ")
++        for path, state in reverse["outputs"].items():
++            rel = Path(path).relative_to(output / "merged-inverse")
++            original_bytes = checked_read(output / "warning-source" / rel, watched)[0]
++            inverse_bytes = checked_read(Path(path), watched, state)[0]
++            require(original_bytes == inverse_bytes, "whole source inverse bytes differ")
++        report["complete_carrier_forward_source_files"] = 39
++        report["complete_carrier_inverse_source_files"] = 38
++        native_builder, source = verify_source(output, output / "merged-source", expected, helper, watched)
++        run("cold", native_builder, ["--manifest", source / "manifest.json", "--source-root", source,
++            "--compiler", output / "source-chain/base/toolchain/stack-module-compiler",
++            "--linker", output / "source-chain/base/toolchain/stack-linker-session",
++            "--output", output / "cold"])
++        elf_request = {"root": str(output / "elf-census"),
++                       "builds": {"joint": str(output / "cold")}}
++        save(output / "elf-request.json", elf_request)
++        helper.exact(elf_request, parse(checked_read(output / "elf-request.json", watched)[0]),
++                     "elf.input.request")
++        run("elf-census", output / "adapters/elf-adapter.py",
++            ["--source", repo / ELF_REL, "--request", output / "elf-request.json"])
++        products = verify_cold(output, expected, helper, watched)
++        report["fresh_compiler_and_linker_processes"] = 36
+         for filename in ("source-summary.json", "source-identities.json", "verified-products.json", "products.json", "relocation-report.json"):
+             checked_read(output / filename, watched)
+         report["native_products"] = products
+         save(output / "report.json", report, replace=True)
+         print(json.dumps({"stage": "NATIVE_PRODUCTS_READY", "products": products,
+-              "separately_completed_build_reused": args.reuse_build is not None}, sort_keys=True), flush=True)
++              "separately_completed_build_reused": False}, sort_keys=True), flush=True)
+         (output / "profiles").mkdir()
+         (output / "runs").mkdir()
+         bindings = home / "companion/heptatorch"
+@@ -677,10 +696,12 @@
+         unchanged(original)
+         unchanged(watched)
+         unchanged_trees(accepted_trees)
++        unchanged_trees(accepted_source_trees)
++        save(output / "accepted-source-trees.json", accepted_source_trees)
+         save(output / "accepted-result-trees.json", accepted_trees)
+         save(output / "inputs-after.json", {path: read(Path(path))[1] for path in original})
+         save(output / "all-products-after.json", watched)
+-        report.update(status="PASS_WARNING_BUILD_AND_ORIGINAL_FINITE_QUALIFICATION",
++        report.update(status="PASS_MERGED_PEER_SOURCE_COLD_AND_ORIGINAL_FINITE_QUALIFICATION",
+             original_numerical_cases=2130, declared_protocol_cases=14, native_sessions=2134,
+             native_frames=145518, native_commands=204865, numerical_fields=358756,
+             original_expected_fields_dropped=False, original_expected_values_regenerated=False,
+@@ -691,6 +712,9 @@
+             accepted_result_files=len({str(Path(root) / name) for root, names in accepted_trees.items() for name in names}),
+             accepted_result_bytes_nine_fields_and_membership_unchanged=True,
+             accepted_phase_requests_terminals_and_streams_unchanged=True,
++            accepted_source_trees=len(accepted_source_trees),
++            accepted_source_files=len({str(Path(root) / name) for root, names in accepted_source_trees.items() for name in names}),
++            accepted_source_bytes_nine_fields_and_membership_unchanged=True,
+             elapsed_seconds=time.monotonic() - started)
+     except BaseException as error:
+         report.update(status="FAIL", error=str(error), error_type=type(error).__name__,
