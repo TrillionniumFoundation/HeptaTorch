@@ -1,0 +1,168 @@
+{
+  "schema": "heptatorch.native-permute.fixed-torch-source-findings.v1",
+  "classification": "FIXED_PRIMARY_SOURCE_REVIEW_ONLY",
+  "reference_revision": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+  "whole_sources_read": [
+    {
+      "repository": "pytorch/pytorch",
+      "ref": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+      "path": "aten/src/ATen/native/TensorShape.cpp",
+      "blob_sha": "99e06c707bca016f1989af21f5cec0a4b380c9a2",
+      "bytes": 172416,
+      "sha256": "ea89ebf0352140a392c29db196c010e8c715b9f98f774b47e8a25e0ca8d542ba",
+      "role": "torch-shape"
+    },
+    {
+      "repository": "pytorch/pytorch",
+      "ref": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+      "path": "tools/autograd/derivatives.yaml",
+      "blob_sha": "d0ee6fb1e7b5261eb1e02eaf07cf08deff09a95f",
+      "bytes": 188779,
+      "sha256": "4a4d1ae1ddea605f57594de991da2c92e89ae11d6aa6edf348107589b548082c",
+      "role": "torch-derivatives"
+    },
+    {
+      "repository": "pytorch/pytorch",
+      "ref": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+      "path": "torch/csrc/autograd/FunctionsManual.cpp",
+      "blob_sha": "94f18a437f6e0edf57d44872d46c011b2b1b6853",
+      "bytes": 322787,
+      "sha256": "a8603d6309822a3f93fa4fcb5ada05e2f0f7e29a1b96db64fe6f59ce0c730558",
+      "role": "torch-backward"
+    }
+  ],
+  "cuts": [
+    {
+      "label": "complete permutation size/stride estimation",
+      "source": {
+        "repository": "pytorch/pytorch",
+        "ref": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+        "path": "aten/src/ATen/native/TensorShape.cpp",
+        "blob_sha": "99e06c707bca016f1989af21f5cec0a4b380c9a2",
+        "bytes": 172416,
+        "sha256": "ea89ebf0352140a392c29db196c010e8c715b9f98f774b47e8a25e0ca8d542ba",
+        "role": "torch-shape"
+      },
+      "source_range": {
+        "utf16_code_units": [
+          59549,
+          60866
+        ],
+        "utf8_bytes": [
+          59549,
+          60866
+        ]
+      },
+      "complete_text": "std::\n    tuple<DimVector, DimVector, std::vector<int64_t>> static _permute_size_stride_estimation(\n        const Tensor& self,\n        IntArrayRef dims) {\n  const auto ndim = self.dim();\n  TORCH_CHECK(\n      ndim == static_cast<int64_t>(dims.size()),\n      \"permute(sparse_coo): number of dimensions in the tensor input \",\n      \"does not match the length of the desired ordering of dimensions \",\n      \"i.e. input.dim() = \",\n      ndim,\n      \" is not equal to len(dims) = \",\n      dims.size());\n\n  const auto is_strided_layout = self.options().layout() == at::kStrided;\n  const auto old_sizes = self.sizes();\n  const auto old_strides = is_strided_layout ? self.strides() : IntArrayRef{};\n\n  auto new_sizes = DimVector(ndim);\n  auto new_strides = DimVector(is_strided_layout ? ndim : 0);\n  auto wrapped_dims = std::vector<int64_t>(ndim);\n  std::vector<bool> seen_dims(ndim);\n\n  for (const auto i : c10::irange(ndim)) {\n    const auto d = maybe_wrap_dim(dims[i], ndim);\n    TORCH_CHECK(!seen_dims[d], \"permute(): duplicate dims are not allowed.\");\n    seen_dims[d] = true;\n    wrapped_dims[i] = d;\n    new_sizes[i] = old_sizes[d];\n    if (is_strided_layout) {\n      new_strides[i] = old_strides[d];\n    }\n  }\n\n  return std::make_tuple(\n      std::move(new_sizes), std::move(new_strides), std::move(wrapped_dims));\n}\n",
+      "cut_identity": {
+        "blob_sha": "9b1dce583e251bc453608203354a67f3e4fc1092",
+        "bytes": 1317,
+        "sha256": "5070ef6518d0d43563fc224f655be429430f79e3a77b34d785bb411654255707"
+      }
+    },
+    {
+      "label": "complete strided Tensor permute",
+      "source": {
+        "repository": "pytorch/pytorch",
+        "ref": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+        "path": "aten/src/ATen/native/TensorShape.cpp",
+        "blob_sha": "99e06c707bca016f1989af21f5cec0a4b380c9a2",
+        "bytes": 172416,
+        "sha256": "ea89ebf0352140a392c29db196c010e8c715b9f98f774b47e8a25e0ca8d542ba",
+        "role": "torch-shape"
+      },
+      "source_range": {
+        "utf16_code_units": [
+          60867,
+          61062
+        ],
+        "utf8_bytes": [
+          60867,
+          61062
+        ]
+      },
+      "complete_text": "Tensor permute(const Tensor& self, IntArrayRef dims) {\n  auto [new_sizes, new_strides, _] =\n      _permute_size_stride_estimation(self, dims);\n  return self.as_strided(new_sizes, new_strides);\n}\n",
+      "cut_identity": {
+        "blob_sha": "c2adf30711325f1d6ced27f611df94972adf179d",
+        "bytes": 195,
+        "sha256": "832f5e3726d3d654ecefa4bb088535982daf908dd000777af55670e2bea0b98c"
+      }
+    },
+    {
+      "label": "complete permute derivative entry",
+      "source": {
+        "repository": "pytorch/pytorch",
+        "ref": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+        "path": "tools/autograd/derivatives.yaml",
+        "blob_sha": "d0ee6fb1e7b5261eb1e02eaf07cf08deff09a95f",
+        "bytes": 188779,
+        "sha256": "4a4d1ae1ddea605f57594de991da2c92e89ae11d6aa6edf348107589b548082c",
+        "role": "torch-derivatives"
+      },
+      "source_range": {
+        "utf16_code_units": [
+          74226,
+          74343
+        ],
+        "utf8_bytes": [
+          74226,
+          74343
+        ]
+      },
+      "complete_text": "- name: permute(Tensor(a) self, int[] dims) -> Tensor(a)\n  self: permute_backwards(grad, dims)\n  result: auto_linear\n",
+      "cut_identity": {
+        "blob_sha": "94a4b3727fcf2d90f3f09234bf1f342073f5a639",
+        "bytes": 117,
+        "sha256": "5b0bcfbafe31cf4ecee17e28b098ff8a4694fdeca89c1ddd328291bdbb42c2dd"
+      }
+    },
+    {
+      "label": "complete inverse permutation VJP",
+      "source": {
+        "repository": "pytorch/pytorch",
+        "ref": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+        "path": "torch/csrc/autograd/FunctionsManual.cpp",
+        "blob_sha": "94f18a437f6e0edf57d44872d46c011b2b1b6853",
+        "bytes": 322787,
+        "sha256": "a8603d6309822a3f93fa4fcb5ada05e2f0f7e29a1b96db64fe6f59ce0c730558",
+        "role": "torch-backward"
+      },
+      "source_range": {
+        "utf16_code_units": [
+          28584,
+          28934
+        ],
+        "utf8_bytes": [
+          28584,
+          28934
+        ]
+      },
+      "complete_text": "Tensor permute_backwards(const Tensor& grad, IntArrayRef fwd_dims) {\n  // invert the permutation\n  auto ndims = fwd_dims.size();\n  std::vector<int64_t> dims(ndims);\n  for (const auto i : c10::irange(ndims)) {\n    dims[at::maybe_wrap_dim(fwd_dims[i], static_cast<int64_t>(ndims))] =\n        static_cast<int64_t>(i);\n  }\n  return grad.permute(dims);\n}\n",
+      "cut_identity": {
+        "blob_sha": "65360d6482c43fe2cfae185f3ec38366db05e889",
+        "bytes": 350,
+        "sha256": "1ae801129fb966b4802b4c7bd63ec96b932dafe4c03d25dda8b8885cae638fbd"
+      }
+    }
+  ],
+  "findings": [
+    "The strided forward requires one dimension per input axis; each axis is normalized by maybe_wrap_dim and duplicate axes are rejected.",
+    "The source derives new sizes and strides by axis selection, then calls self.as_strided without changing the storage offset.",
+    "The derivative constructs the inverse permutation and returns grad.permute(inverse); this is a layout transformation, not an arithmetic approximation.",
+    "A scalar has no axes, so the empty dimension sequence is the scalar permutation. Empty dimensions preserve their geometry and still participate in the axis permutation.",
+    "These source facts do not establish actual correctness of the new HIA candidate, native ownership, compiler acceptance, or new-image qualification."
+  ],
+  "license": {
+    "source": {
+      "repository": "pytorch/pytorch",
+      "ref": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+      "path": "LICENSE",
+      "blob_sha": "c23172f7aff0254e4f0f163fb2e6e355cbaec5f4",
+      "bytes": 3464,
+      "sha256": "bd018feef8825e88181c84eb7e3aa4eafb8f08a20d9fd6ef948569610c4a3e43"
+    },
+    "complete_text": "From PyTorch:\n\nCopyright (c) 2016-     Facebook, Inc            (Adam Paszke)\nCopyright (c) 2014-     Facebook, Inc            (Soumith Chintala)\nCopyright (c) 2011-2014 Idiap Research Institute (Ronan Collobert)\nCopyright (c) 2012-2014 Deepmind Technologies    (Koray Kavukcuoglu)\nCopyright (c) 2011-2012 NEC Laboratories America (Koray Kavukcuoglu)\nCopyright (c) 2011-2013 NYU                      (Clement Farabet)\nCopyright (c) 2006-2010 NEC Laboratories America (Ronan Collobert, Leon Bottou, Iain Melvin, Jason Weston)\nCopyright (c) 2006      Idiap Research Institute (Samy Bengio)\nCopyright (c) 2001-2004 Idiap Research Institute (Ronan Collobert, Samy Bengio, Johnny Mariethoz)\n\nFrom Caffe2:\n\nCopyright (c) 2016-present, Facebook Inc. All rights reserved.\n\nAll contributions by Facebook:\nCopyright (c) 2016 Facebook Inc.\n\nAll contributions by Google:\nCopyright (c) 2015 Google Inc.\nAll rights reserved.\n\nAll contributions by Yangqing Jia:\nCopyright (c) 2015 Yangqing Jia\nAll rights reserved.\n\nAll contributions by Kakao Brain:\nCopyright 2019-2020 Kakao Brain\n\nAll contributions by Cruise LLC:\nCopyright (c) 2022 Cruise LLC.\nAll rights reserved.\n\nAll contributions by Tri Dao:\nCopyright (c) 2024 Tri Dao.\nAll rights reserved.\n\nAll contributions by Arm:\nCopyright (c) 2021, 2023-2025 Arm Limited and/or its affiliates\n\nAll contributions from Caffe:\nCopyright(c) 2013, 2014, 2015, the respective contributors\nAll rights reserved.\n\nAll other contributions:\nCopyright(c) 2015, 2016 the respective contributors\nAll rights reserved.\n\nCaffe2 uses a copyright model similar to Caffe: each contributor holds\ncopyright over their contributions to Caffe2. The project versioning records\nall such contribution and copyright details. If a contributor wants to further\nmark their specific copyright on a particular contribution, they should\nindicate their copyright solely in the commit message of the change when it is\ncommitted.\n\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are met:\n\n1. Redistributions of source code must retain the above copyright\n   notice, this list of conditions and the following disclaimer.\n\n2. Redistributions in binary form must reproduce the above copyright\n   notice, this list of conditions and the following disclaimer in the\n   documentation and/or other materials provided with the distribution.\n\n3. Neither the names of Facebook, Deepmind Technologies, NYU, NEC Laboratories America\n   and IDIAP Research Institute nor the names of its contributors may be\n   used to endorse or promote products derived from this software without\n   specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\nAND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\nIMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\nARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE\nLIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\nCONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\nSUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\nINTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\nCONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\nARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\nPOSSIBILITY OF SUCH DAMAGE.\n"
+  },
+  "actual_Torch_execution": false,
+  "native_qualification": false
+}
