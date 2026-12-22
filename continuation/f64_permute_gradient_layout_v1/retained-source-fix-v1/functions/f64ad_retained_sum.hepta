@@ -1,0 +1,41 @@
+fn f64ad_retained_sum(start_s:mutbuf,start_node:u64,start_left:u64,start_right:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_node:u64,start_left:u64,start_right:u64)
+  rv_sum_pointer:u64 = call(start_s,start_node) {"function":"dptr"}
+  rv_sum_offset:u64 = const() {"value":40}
+  rv_sum_address:u64 = int.add.wrap(rv_sum_pointer,rv_sum_offset)
+  rv_sum_kind:u64 = call(start_s,rv_sum_address) {"function":"getw"}
+  rv_sum_view:u64 = const() {"value":44}
+  rv_sum_is_view:bool = compare.eq(rv_sum_kind,rv_sum_view)
+  rv_sum_layout:u64 = select(rv_sum_is_view,start_left,start_node)
+  v1:u64 = call(start_s,rv_sum_layout) {"function":"f64ad_empty_like"}
+  v2:u64 = const() {"value":0}
+  v3:bool = compare.ne(v1,v2)
+  branch v3 begin(start_s,start_node,start_left,start_right,v1) zero()
+block begin(begin_s:mutbuf,begin_node:u64,begin_left:u64,begin_right:u64,begin_y:u64)
+  v4:u64 = call(begin_s,begin_node) {"function":"dptr"}
+  v5:u64 = const() {"value":8}
+  v6:u64 = int.add.wrap(v4,v5)
+  v7:u64 = call(begin_s,v6) {"function":"getw"}
+  v8:u64 = const() {"value":0}
+  jump loop(begin_s,begin_left,begin_right,begin_y,v7,v8)
+block loop(loop_s:mutbuf,loop_left:u64,loop_right:u64,loop_y:u64,loop_count:u64,loop_i:u64)
+  v9:bool = compare.lt(loop_i,loop_count)
+  branch v9 element(loop_s,loop_left,loop_right,loop_y,loop_count,loop_i) done(loop_y)
+block element(element_s:mutbuf,element_left:u64,element_right:u64,element_y:u64,element_count:u64,element_i:u64)
+  v10:u64 = call(element_s,element_left,element_i) {"function":"tget"}
+  v11:u64 = call(element_s,element_right,element_i) {"function":"tget"}
+  v12:u64 = const() {"value":1}
+  v13:u64 = const() {"value":0}
+  v14:u64 = call(v10,v11,v12,v13) {"function":"half_addsub_f64"}
+  v15:u64 = call(element_s,element_y,element_i) {"function":"taddr"}
+  v16:u64 = const() {"value":8}
+  v17:u64 = call(element_s,v15,v16,v14) {"function":"typed_store"}
+  v18:u64 = const() {"value":1}
+  v19:u64 = int.add.wrap(element_i,v18)
+  jump loop(element_s,element_left,element_right,element_y,element_count,v19)
+block done(done_y:u64)
+  ret(done_y)
+block zero()
+  v20:u64 = const() {"value":0}
+  ret(v20)
+end
