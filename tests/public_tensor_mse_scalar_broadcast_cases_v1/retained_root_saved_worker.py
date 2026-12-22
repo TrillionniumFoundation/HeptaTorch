@@ -243,7 +243,7 @@ def main():
                 fresh=J.read_event_log(root/"request-events.jsonl",saved["identity"],require_terminal=True)
                 inputs.read(root/"request-events.jsonl",saved["identity"])
                 fresh_summary = dict(fresh)
-                complete_events = fresh_summary.pop("complete_request_events")
+                complete_events = fresh_summary["complete_request_events"]
                 C.need(fresh_summary==saved and complete_events==native["complete_request_events"]
                     and fresh["started"]==fresh["finished"]==native["native_frames"] and fresh["open_ordinal"] is None,
                     "all actual native request/response events have complete original terminals")

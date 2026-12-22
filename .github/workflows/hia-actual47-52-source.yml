@@ -1,0 +1,330 @@
+name: Actual original135 and Saved complete-proof SOURCE regressions
+on:
+  push:
+    branches:
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-actual47-52-source.yml
+      - continuation/actual47_52_execution_repair_v1/source-ci/complete-inputs.json
+      - continuation/actual47_52_execution_repair_v1/source-ci/fixed-execution-contract.json
+      - continuation/optimizer_nesterov_assertions_v1/source-fix-v1/candidate-optimizer_cases.py
+      - continuation/optimizer_nesterov_assertions_v1/source-fix-v1/complete-file-and-function-forward-inverse.json
+      - continuation/optimizer_nesterov_assertions_v1/source-fix-v1/run_source_controls.py
+      - continuation/optimizer_nesterov_assertions_v1/source-fix-v1/source-control-input.json
+      - continuation/retained_saved_complete_events_v1/consumer-fix-v1/complete-consumer-forward-inverse.json
+      - continuation/retained_saved_complete_events_v1/consumer-fix-v1/fixed-installation-common.py
+      - continuation/retained_saved_complete_events_v1/consumer-fix-v1/fixed-module-journal.py
+      - continuation/retained_saved_complete_events_v1/consumer-fix-v1/fixed-runtime-tensors.py
+      - continuation/retained_saved_complete_events_v1/consumer-fix-v1/original-retained_root_saved_worker.py
+      - continuation/retained_saved_complete_events_v1/consumer-fix-v1/retained_root_saved_worker.py
+      - continuation/retained_saved_complete_events_v1/consumer-fix-v1/run_source_controls.py
+      - continuation/retained_saved_complete_events_v1/consumer-fix-v1/source-control-input.json
+      - tests/public_tensor_training_f64_mse_main3908_v1/optimizer_cases.py
+      - tests/public_tensor_training_f64_mse_reductions_v1/original_gates/check_source_nesterov_successor.py
+      - tests/public_tensor_training_f64_mse_reductions_v1/original_gates/common.py
+      - tests/public_tensor_training_f64_mse_reductions_v1/original_gates/optimizer_cases_nesterov_successor.py
+      - tests/public_tensor_training_f64_mse_reductions_v1/original_gates/training_readback.py
+      - tools/public_tensor_training_f64_mse_main3908_v1/contract.json
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: hia-actual47-52-source-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source:
+    if: github.repository == 'TrillionniumFoundation/HeptaTorch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out exact current and frozen regression sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/actual47_52_execution_repair_v1/
+            /continuation/retained_saved_complete_events_v1/
+            /continuation/optimizer_nesterov_assertions_v1/
+            /tests/public_tensor_training_f64_mse_main3908_v1/optimizer_cases.py
+            /tests/public_tensor_training_f64_mse_reductions_v1/
+            /tools/public_tensor_training_f64_mse_main3908_v1/contract.json
+            /.github/workflows/hia-actual47-52-source.yml
+      - name: Select the fixed CPython minor version
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+          check-latest: false
+      - name: Verify 19 whole sources and execute the exact optimizer inverse before controls
+        id: source_inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PAIR_SCOPE="$RUNNER_TEMP/actual47-52-source-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf 'PAIR_SCOPE=%s\n' "$PAIR_SCOPE" >> "$GITHUB_ENV"
+          mkdir "$PAIR_SCOPE"
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, pathlib, stat, traceback, types
+          root=pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          scope=pathlib.Path(os.environ["PAIR_SCOPE"])
+          report=dict(schema="heptatorch.actual47-52.SOURCE-preflight.v1",status="FAIL",
+              actual_CPython=True,actual_native=False,actual_Torch=False,complete_inputs=[],compiled=[])
+          def identity(raw):
+              return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),
+                  blob_sha=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest())
+          def read(pin):
+              path=root/pin["path"]
+              before=path.lstat()
+              assert path.resolve(strict=True)==path and stat.S_ISREG(before.st_mode) and not path.is_symlink()
+              fields=("st_dev","st_ino","st_mode","st_size","st_mtime_ns","st_ctime_ns","st_nlink")
+              with path.open("rb") as stream:
+                  assert all(getattr(os.fstat(stream.fileno()),k)==getattr(before,k) for k in fields)
+                  raw=stream.read()
+                  assert all(getattr(os.fstat(stream.fileno()),k)==getattr(before,k) for k in fields)
+              assert all(getattr(path.lstat(),k)==getattr(before,k) for k in fields)
+              assert identity(raw)=={k:pin[k] for k in ("bytes","sha256","blob_sha")}
+              return raw
+          try:
+              manifest_pin={"path":"continuation/actual47_52_execution_repair_v1/source-ci/complete-inputs.json","blob_sha":"fc6081a86fe4c7b333ad2c6252aa4f4c1cebcdf1","bytes":7820,"sha256":"8d0ff729291682dbf191d40c64494c05a05f3cd41cf1e245b57969a66d138d61"}
+              manifest=read(manifest_pin)
+              I=json.loads(manifest)
+              assert I["schema"]=="heptatorch.actual47-52.SOURCE-CI-inputs.v1" and len(I["files"])==19
+              assert len({p["path"] for p in I["files"]})==19
+              for pin in [manifest_pin]+I["files"]:
+                  raw=read(pin)
+                  report["complete_inputs"].append(pin)
+                  target=scope/"complete-fixed-sources"/pin["path"]
+                  target.parent.mkdir(parents=True,exist_ok=True)
+                  with target.open("xb") as stream:
+                      stream.write(raw);stream.flush();os.fsync(stream.fileno())
+                  assert target.read_bytes()==raw
+                  if pin["path"].endswith(".py"):
+                      compile(raw,pin["path"],"exec",dont_inherit=True,optimize=0)
+                      report["compiled"].append(pin)
+              assert len(report["compiled"])==13
+              checker_pin=I["source_checker"]
+              checker=types.ModuleType("actual47_complete_SOURCE_successor")
+              checker.__file__=str(root/checker_pin["path"])
+              exec(compile(read(checker_pin),checker.__file__,"exec",dont_inherit=True,optimize=0),checker.__dict__)
+              E=json.loads(read(I["execution"]))
+              parent=json.loads(read(I["parent"]))
+              before=checker.C.encode(E)
+              inputs=checker.C.Inputs()
+              restored,proof=checker.restore_optimizer_population(inputs,E,parent)
+              assert restored["population_modules"]==parent["population_modules"]
+              assert checker.C.encode(E)==before
+              assert proof["whole_forward"] is True and proof["whole_inverse"] is True
+              assert proof["complete_parent_population_restored"] is True
+              assert proof["actual_native"] is False and proof["actual_Torch"] is False
+              report["complete_actual_successor_return"]=proof
+              report["complete_actual_successor_inputs"]=inputs.recheck()
+              report.update(status="PASS_COMPLETE19_SOURCE_AND_ACTUAL_OPTIMIZER_INVERSE",input_manifest=manifest_pin)
+          except BaseException:
+              report["complete_error"]=traceback.format_exc()
+              raise
+          finally:
+              (scope/"complete-source-preflight.json").write_text(json.dumps(report,sort_keys=True,indent=2)+"\n")
+          print(report["status"],flush=True)
+          PY
+      - name: Execute both original-source regressions and preserve both original exit codes
+        id: actual_controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          python3.12 -I -S -B continuation/retained_saved_complete_events_v1/consumer-fix-v1/run_source_controls.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --input "$GITHUB_WORKSPACE/continuation/retained_saved_complete_events_v1/consumer-fix-v1/source-control-input.json" \
+            --output "$PAIR_SCOPE/saved" >"$PAIR_SCOPE/saved.stdout" 2>"$PAIR_SCOPE/saved.stderr"
+          saved_code=$?
+          python3.12 -I -S -B continuation/optimizer_nesterov_assertions_v1/source-fix-v1/run_source_controls.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --input "$GITHUB_WORKSPACE/continuation/optimizer_nesterov_assertions_v1/source-fix-v1/source-control-input.json" \
+            --output "$PAIR_SCOPE/optimizer" >"$PAIR_SCOPE/optimizer.stdout" 2>"$PAIR_SCOPE/optimizer.stderr"
+          optimizer_code=$?
+          set -e
+          printf '%s\n' "$saved_code" > "$PAIR_SCOPE/saved.exit-code"
+          printf '%s\n' "$optimizer_code" > "$PAIR_SCOPE/optimizer.exit-code"
+          cat "$PAIR_SCOPE/saved.stdout" "$PAIR_SCOPE/optimizer.stdout"
+          cat "$PAIR_SCOPE/saved.stderr" "$PAIR_SCOPE/optimizer.stderr" >&2
+          if [ "$saved_code" -ne 0 ]; then exit "$saved_code"; fi
+          exit "$optimizer_code"
+      - name: Preserve every whole report and independently require all 37 actual SOURCE controls
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import base64, hashlib, json, os, pathlib, traceback
+          root=pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          scope=pathlib.Path(os.environ["RUNNER_TEMP"])/("actual47-52-source-"+os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"])
+          scope.mkdir(parents=True,exist_ok=True)
+          readback=dict(schema="heptatorch.actual47-52.complete-actual-SOURCE-readback.v1",status="FAIL",
+              actual_native=False,actual_Torch=False,qualification_granted=False,complete_reports={})
+          def identity(raw):
+              return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          def preserve(family,path):
+              if not path.is_file():
+                  print("ACTUAL47_52_REPORT_MISSING "+json.dumps(dict(family=family,path=str(path))),flush=True)
+                  return None
+              raw=path.read_bytes()
+              fact=identity(raw)
+              print("ACTUAL47_52_REPORT_BEGIN "+json.dumps(dict(family=family,identity=fact),sort_keys=True),flush=True)
+              for ordinal,offset in enumerate(range(0,len(raw),12000)):
+                  chunk=raw[offset:offset+12000]
+                  print("ACTUAL47_52_REPORT_CHUNK "+json.dumps(dict(family=family,ordinal=ordinal,
+                      offset=offset,bytes=len(chunk),base64=base64.b64encode(chunk).decode("ascii")),sort_keys=True),flush=True)
+              print("ACTUAL47_52_REPORT_END "+json.dumps(dict(family=family,identity=fact),sort_keys=True),flush=True)
+              readback["complete_reports"][family]=dict(path=str(path),identity=fact)
+              assert path.read_bytes()==raw
+              return json.loads(raw)
+          try:
+              values={family:preserve(family,scope/relative) for family,relative in (
+                  ("preflight","complete-source-preflight.json"),
+                  ("saved","saved/complete-source-controls.json"),("optimizer","optimizer/report.json"))}
+              manifest_pin={"path":"continuation/actual47_52_execution_repair_v1/source-ci/complete-inputs.json","blob_sha":"fc6081a86fe4c7b333ad2c6252aa4f4c1cebcdf1","bytes":7820,"sha256":"8d0ff729291682dbf191d40c64494c05a05f3cd41cf1e245b57969a66d138d61"}
+              raw=(root/manifest_pin["path"]).read_bytes()
+              assert len(raw)==manifest_pin["bytes"] and hashlib.sha256(raw).hexdigest()==manifest_pin["sha256"]
+              I=json.loads(raw)
+              assert values["preflight"]["status"]=="PASS_COMPLETE19_SOURCE_AND_ACTUAL_OPTIMIZER_INVERSE"
+              assert values["preflight"]["actual_CPython"] is True
+              assert values["preflight"]["complete_actual_successor_return"]["whole_inverse"] is True
+              for family in ("saved","optimizer"):
+                  assert (scope/(family+".exit-code")).read_text()=="0\n"
+              saved=values["saved"]
+              assert saved["schema"]=="heptatorch.retained-saved.actual-source-controls.v1"
+              assert saved["status"]=="PASS_COMPLETE_SAVED_CONSUMER_SOURCE_CONTROLS"
+              assert saved["case_count"]==len(saved["cases"])==24
+              expected=json.loads((root/I["inputs"]["saved"]["path"]).read_bytes())["expected_cases"]
+              assert [row["name"] for row in saved["cases"]]==expected
+              assert all(row["status"]=="PASS" for row in saved["cases"])
+              assert sum(row["actual_acceptance"] is True for row in saved["cases"])==3
+              assert sum(row["expected_refusal"] is True for row in saved["cases"])==21
+              assert saved["actual_CPython"] is True and saved["actual_file_IO"] is True
+              assert saved["actual_native"] is False and saved["actual_Torch"] is False
+              assert saved["actual_subprocesses"]==0 and saved["original_Owner_or_tensor_math_executed"] is False
+              assert not saved["forbidden_attempts"] and "complete_error" not in saved
+              assert saved["complete_inputs_after"]==saved["complete_inputs"]
+              optimizer=values["optimizer"]
+              assert optimizer["schema"]=="heptatorch.optimizer.nesterov-return-assertion.source-controls.v1"
+              assert optimizer["status"]=="PASS_NESTEROV_ACTUAL_SOURCE_RETURN_ASSERTIONS"
+              assert optimizer["case_count"]==len(optimizer["cases"])==13
+              assert len({row["name"] for row in optimizer["cases"]})==13
+              assert all(row["passed"] is True for row in optimizer["cases"])
+              assert optimizer["actual_CPython_executed"] is True
+              assert optimizer["actual_native_executed"] is False and optimizer["actual_Torch_executed"] is False
+              assert optimizer["full_original_reader_unchanged"] is True and "complete_primary" not in optimizer
+              controls_input=json.loads((root/I["inputs"]["optimizer"]["path"]).read_bytes())
+              for role in ("original","candidate","strict_reader"):
+                  fact=optimizer["complete_input_identities"][role]
+                  assert {key:fact[key] for key in ("bytes","sha256","blob_sha")}=={
+                      key:controls_input[role][key] for key in ("bytes","sha256","blob_sha")}
+              for pin in I["files"]:
+                  current=(root/pin["path"]).read_bytes()
+                  assert len(current)==pin["bytes"] and hashlib.sha256(current).hexdigest()==pin["sha256"]
+              readback["complete_process_streams"]={}
+              for family in ("saved","optimizer"):
+                  for stream in ("stdout","stderr"):
+                      raw=(scope/(family+"."+stream)).read_bytes()
+                      readback["complete_process_streams"][family+"."+stream]=identity(raw)
+              readback.update(status="PASS37_ACTUAL_CPYTHON_SOURCE_CONTROLS_ONLY",
+                  controls=37,saved_controls=24,optimizer_controls=13,original_exit_codes={"saved":0,"optimizer":0},
+                  actual_CPython=True,actual_file_IO=True)
+          except BaseException:
+              readback["complete_error"]=traceback.format_exc()
+              raise
+          finally:
+              (scope/"complete-readback.json").write_text(json.dumps(readback,sort_keys=True,indent=2)+"\n")
+          print(json.dumps(readback,sort_keys=True),flush=True)
+          PY
+      - name: Archive every complete source, raw stream and report even after failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, pathlib, stat, tarfile
+          from decimal import Decimal
+          runner=pathlib.Path(os.environ["RUNNER_TEMP"]).resolve()
+          workspace=pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          tag=os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"]
+          scope=runner/("actual47-52-source-"+tag)
+          destination=runner/("actual47-52-source-archive-"+tag)
+          destination.mkdir(parents=True,exist_ok=False)
+          roots={"execution":scope,
+              "joint-source":workspace/"continuation/actual47_52_execution_repair_v1",
+              "saved-source":workspace/"continuation/retained_saved_complete_events_v1",
+              "optimizer-source":workspace/"continuation/optimizer_nesterov_assertions_v1",
+              "workflow.yml":workspace/".github/workflows/hia-actual47-52-source.yml"}
+          fields=("st_dev","st_ino","st_mode","st_size","st_mtime_ns","st_ctime_ns","st_nlink")
+          records=[]
+          missing=[]
+          with tarfile.open(destination/"complete-evidence.tar","w",format=tarfile.PAX_FORMAT) as archive:
+              for label,root in roots.items():
+                  if not root.exists():
+                      missing.append(dict(label=label,path=str(root)))
+                      continue
+                  paths=[root]+(sorted(root.rglob("*")) if root.is_dir() else [])
+                  for path in paths:
+                      before=path.lstat()
+                      assert not path.is_symlink() and (path.is_file() or path.is_dir())
+                      name=label if path==root else label+"/"+path.relative_to(root).as_posix()
+                      info=archive.gettarinfo(str(path),arcname=name)
+                      info.pax_headers["mtime"]=str(Decimal(before.st_mtime_ns)/Decimal(1000000000))
+                      row=dict(path=name,mode=stat.S_IMODE(before.st_mode),uid=before.st_uid,
+                          gid=before.st_gid,mtime_ns=before.st_mtime_ns,
+                          type="directory" if path.is_dir() else "file")
+                      if path.is_file():
+                          raw=path.read_bytes()
+                          assert len(raw)==before.st_size
+                          row.update(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+                          with path.open("rb") as stream:
+                              assert all(getattr(os.fstat(stream.fileno()),key)==getattr(before,key) for key in fields)
+                              archive.addfile(info,stream)
+                              assert all(getattr(os.fstat(stream.fileno()),key)==getattr(before,key) for key in fields)
+                      else:
+                          archive.addfile(info)
+                      assert all(getattr(path.lstat(),key)==getattr(before,key) for key in fields)
+                      records.append(row)
+          with tarfile.open(destination/"complete-evidence.tar","r") as archive:
+              members=archive.getmembers()
+              assert len(members)==len(records)
+              for member,row in zip(members,records,strict=True):
+                  assert member.name==row["path"] and member.mode==row["mode"]
+                  assert member.uid==row["uid"] and member.gid==row["gid"]
+                  assert int(Decimal(member.pax_headers["mtime"])*Decimal(1000000000))==row["mtime_ns"]
+                  if row["type"]=="file":
+                      assert member.isfile() and member.size==row["bytes"]
+                      with archive.extractfile(member) as stream:
+                          raw=stream.read()
+                      assert len(raw)==row["bytes"] and hashlib.sha256(raw).hexdigest()==row["sha256"]
+                  else:
+                      assert member.isdir()
+          raw=(destination/"complete-evidence.tar").read_bytes()
+          manifest=dict(schema="heptatorch.actual47-52-source.complete-evidence-archive.v1",
+              status="PASS_COMPLETE_PAX_TRANSPORT_READBACK_ONLY",members=records,missing_roots=missing,
+              archive=dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()),
+              source_test_outcomes_reclassified=False,qualification_granted=False)
+          (destination/"complete-archive-manifest.json").write_text(json.dumps(manifest,sort_keys=True,indent=2)+"\n",encoding="utf-8")
+          print(json.dumps(dict(status=manifest["status"],members=len(records),
+              missing_roots=missing,archive=manifest["archive"],qualification_granted=False),sort_keys=True),flush=True)
+          PY
+      - name: Preserve complete diagnostics and source results regardless of outcome
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: actual47-52-source-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/actual47-52-source-${{ github.run_id }}-${{ github.run_attempt }}/
+            ${{ runner.temp }}/actual47-52-source-archive-${{ github.run_id }}-${{ github.run_attempt }}/
+            continuation/actual47_52_execution_repair_v1/
+            continuation/retained_saved_complete_events_v1/
+            continuation/optimizer_nesterov_assertions_v1/
+            .github/workflows/hia-actual47-52-source.yml
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          include-hidden-files: true
