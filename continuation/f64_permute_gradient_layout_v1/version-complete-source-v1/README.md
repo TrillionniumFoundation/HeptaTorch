@@ -1,0 +1,9 @@
+# Complete retained-gradient and Version SOURCE candidate
+
+This isolated candidate composes the retained-gradient layout changes with the reviewed Version/overlap changes and the special-seed detach successor. It changes six original functions and adds five helpers, all from the pinned parent components. The other 3,999 original core function bodies and the complete original Owner and RNG units remain byte-for-byte identical.
+
+The function/unit composer reads the saved fixed input and all physical input bodies. It constructs five units with the original DFS encounter order, sorted imports and complete provider headers. Each complete unit restores both to the original SOURCE and to the retained-only parent. Unit 32 remains the exact retained parent. Unit 41 contains both the retained accumulation change and the Version changes; it is not overwritten by an old whole unit.
+
+The independent complete-source construction reads all 64 units and all seven physical plan parts. It validates the whole scoped acyclic graph, all earlier provider ABIs, the original unit/compiler/call bounds, all 64 inverse units, and the full aggregate inverse. Actual counts are 4,010 core functions, 4,038 native definitions, 4,021 exports, 45,363 calls and 31,797 external calls. The unchanged Owner probe produces 45,371 calls and 31,804 external calls, below the unchanged 32,768 external-call limit.
+
+The composer performed 109,213 checks and the complete-source constructor performed 212,025 checks. Their exact saved-input returns are retained in full. These are SOURCE results only. CPython checks, actual compiler results, fresh native images, numerical comparisons and the seed/alias stress observations remain separate runtime gates. No existing comparison rule, expected error, Owner guard or production ref was changed by this package.
