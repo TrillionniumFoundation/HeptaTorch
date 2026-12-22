@@ -1,0 +1,131 @@
+--- old/reduce_axis.hepta
++++ new/reduce_axis.hepta
+@@ -13,7 +13,10 @@
+   v21:u64 = const() {"value":19}
+   v22:bool = compare.ne(v14,v21)
+   v23:bool = bool.and(v20,v22)
+-  branch v23 b3(v13) b4(v13,v14,v15,v16,v17)
++  sar_packed_sum:u64 = const() {"value":274}
++  sar_not_packed:bool = compare.ne(v14,sar_packed_sum)
++  sar_bad_op:bool = bool.and(v23,sar_not_packed)
++  branch sar_bad_op b3(v13) b4(v13,v14,v15,v16,v17)
+ block b3(v24:mutbuf)
+   v34:u64 = const() {"value":4}
+   v35:u64 = call(v24,v34) {"function":"terror"}
+@@ -29,9 +32,25 @@
+ block b6(v43:mutbuf,v44:u64,v45:u64,v46:u64,v47:u64)
+   v50:u64 = call(v43,v45) {"function":"dptr"}
+   v51:u64 = call(v43,v50) {"function":"getw"}
++  sar_packed_op:u64 = const() {"value":274}
++  sar_all_axes:bool = compare.eq(v44,sar_packed_op)
++  branch sar_all_axes sum_all_gate(v43,v45,v46,v47,v50,v51) sum_axis_rank(v43,v44,v45,v46,v47,v50,v51)
++block sum_axis_rank(sar_s:mutbuf,sar_op:u64,sar_node:u64,sar_dim:u64,sar_keep:u64,sar_ptr:u64,sar_rank:u64)
+   v52:u64 = const() {"value":0}
+-  v53:bool = compare.eq(v51,v52)
+-  branch v53 b7(v43,v44,v45,v46) b8(v43,v44,v45,v46,v47,v50,v51)
++  v53:bool = compare.eq(sar_rank,v52)
++  branch v53 b7(sar_s,sar_op,sar_node,sar_dim) b8(sar_s,sar_op,sar_node,sar_dim,sar_keep,sar_ptr,sar_rank)
++block sum_all_gate(sag_s:mutbuf,sag_node:u64,sag_mask:u64,sag_keep:u64,sag_ptr:u64,sag_rank:u64)
++  sag_four:u64 = const() {"value":4}
++  sag_rank_ok:bool = compare.le(sag_rank,sag_four)
++  branch sag_rank_ok sum_all_mask(sag_s,sag_node,sag_mask,sag_keep,sag_ptr,sag_rank) b5(sag_s)
++block sum_all_mask(sam_s:mutbuf,sam_node:u64,sam_mask:u64,sam_keep:u64,sam_ptr:u64,sam_rank:u64)
++  sam_one:u64 = const() {"value":1}
++  sam_power:u64 = int.shl.checked(sam_one,sam_rank)
++  sam_all:u64 = int.sub.wrap(sam_power,sam_one)
++  sam_valid:bool = compare.eq(sam_mask,sam_all)
++  sam_kind:u64 = const() {"value":18}
++  sam_marker:u64 = const() {"value":64}
++  branch sam_valid b12(sam_s,sam_kind,sam_node,sam_marker,sam_keep,sam_ptr,sam_rank) b5(sam_s)
+ block b7(v54:mutbuf,v55:u64,v56:u64,v57:u64)
+   v68:u64 = const() {"value":0}
+   v69:bool = compare.ne(v57,v68)
+@@ -70,7 +89,10 @@
+   branch v126 b14(v117,v118,v119,v120,v121,v122,v123,v124,v125) b15(v117,v118,v119,v120,v121,v122,v125)
+ block b14(v127:mutbuf,v128:u64,v129:u64,v130:u64,v131:u64,v132:u64,v133:u64,v134:u64,v135:u64)
+   v145:bool = compare.ne(v134,v130)
+-  branch v145 b16(v127,v128,v129,v130,v131,v132,v133,v134,v135) b17(v127,v128,v129,v130,v131,v132,v133,v134,v135)
++  sas_all_marker:u64 = const() {"value":64}
++  sas_single:bool = compare.ne(v130,sas_all_marker)
++  sas_keep_axis:bool = bool.and(v145,sas_single)
++  branch sas_keep_axis b16(v127,v128,v129,v130,v131,v132,v133,v134,v135) b17(v127,v128,v129,v130,v131,v132,v133,v134,v135)
+ block b15(v136:mutbuf,v137:u64,v138:u64,v139:u64,v140:u64,v141:u64,v144:u64)
+   v223:u64 = const() {"value":128}
+   v224:u64 = const() {"value":32}
+@@ -131,7 +153,11 @@
+   v264:u64 = int.add.wrap(v245,v263)
+   v265:u64 = int.mul.wrap(v243,v260)
+   v266:u64 = int.add.wrap(v264,v265)
+-  v267:u64 = call(v240,v266) {"function":"getw"}
++  sal_marker:u64 = const() {"value":64}
++  sal_all:bool = compare.eq(v243,sal_marker)
++  sal_numel_address:u64 = int.add.wrap(v245,v260)
++  sal_length_address:u64 = select(sal_all,sal_numel_address,v266)
++  v267:u64 = call(v240,sal_length_address) {"function":"getw"}
+   jump b24(v240,v241,v242,v258,v249,v251,v262,v267)
+ block b24(v268:mutbuf,v269:u64,v270:u64,v275:u64,v277:u64,v278:u64,v279:u64,v280:u64)
+   v281:bool = compare.lt(v275,v279)
+--- old/axis_source.hepta
++++ new/axis_source.hepta
+@@ -14,7 +14,11 @@
+   v15:u64 = call(v0,v8) {"function":"getw"}
+   v16:u64 = const() {"value":1}
+   v17:u64 = const() {"value":0}
+-  jump b1(v0,v1,v2,v3,v8,v11,v14,v15,v16,v17)
++  sai_marker:u64 = const() {"value":64}
++  sai_all:bool = compare.eq(v11,sai_marker)
++  branch sai_all sai_all_result(v3) b1(v0,v1,v2,v3,v8,v11,v14,v15,v16,v17)
++block sai_all_result(sai_linear:u64)
++  ret(sai_linear)
+ block b1(v18:mutbuf,v19:u64,v20:u64,v21:u64,v23:u64,v24:u64,v25:u64,v26:u64,v27:u64,v28:u64)
+   v29:u64 = const() {"value":0}
+   v30:bool = compare.gt(v26,v29)
+--- old/axis_source_forward.hepta
++++ new/axis_source_forward.hepta
+@@ -22,7 +22,11 @@
+   v29:u64 = call(v16,v22) {"function":"getw"}
+   v30:u64 = const() {"value":1}
+   v31:u64 = const() {"value":0}
+-  jump b1(v16,v17,v18,v19,v22,v25,v28,v29,v30,v31)
++  saf_marker:u64 = const() {"value":64}
++  saf_all:bool = compare.eq(v25,saf_marker)
++  branch saf_all saf_all_result(v19) b1(v16,v17,v18,v19,v22,v25,v28,v29,v30,v31)
++block saf_all_result(saf_linear:u64)
++  ret(saf_linear)
+ block b1(v32:mutbuf,v33:u64,v34:u64,v35:u64,v36:u64,v37:u64,v38:u64,v39:u64,v40:u64,v41:u64)
+   v42:u64 = const() {"value":0}
+   v43:bool = compare.gt(v39,v42)
+--- old/back_axis.hepta
++++ new/back_axis.hepta
+@@ -13,7 +13,11 @@
+   v12:u64 = const() {"value":8}
+   v13:u64 = int.mul.wrap(v8,v12)
+   v14:u64 = int.add.wrap(v11,v13)
+-  v15:u64 = call(v0,v14) {"function":"backward_getw"}
++  sab_marker:u64 = const() {"value":64}
++  sab_all:bool = compare.eq(v8,sab_marker)
++  sab_numel_address:u64 = int.add.wrap(v9,v12)
++  sab_length_address:u64 = select(sab_all,sab_numel_address,v14)
++  v15:u64 = call(v0,sab_length_address) {"function":"backward_getw"}
+   v16:u64 = int.add.wrap(v2,v12)
+   v17:u64 = call(v0,v16) {"function":"backward_getw"}
+   v18:u64 = const() {"value":0}
+--- old/publicinspect_typed_body_v1.hepta
++++ new/publicinspect_typed_body_v1.hepta
+@@ -582,8 +582,14 @@
+   gcl_n12_selected5:bool = compare.eq(gcl_kind,gcl_n12_kind5)
+   gcl_n12_class5:u64 = select(gcl_n12_selected5,gcl_n12_enum5,gcl_n12_class4)
+   gcl_n12_prov5:u64 = select(gcl_n12_selected5,gcl_n12_kind5,gcl_n12_prov4)
+-  gcl_supported:bool = compare.ne(gcl_n12_class5,gcl_zero)
+-  branch gcl_supported gradfn_payload(gcl_r,gcl_out,gcl_s,gcl_scratch,gcl_reply,gcl_op,gcl_floor,gcl_node,gcl_birth,gcl_epoch,gcl_kind,gcl_n12_class5,gcl_n12_prov5) gradfn_unsupported(gcl_r,gcl_out,gcl_s,gcl_scratch,gcl_reply,gcl_op,gcl_floor,gcl_node)
++  gcl_sum1_max_flags:u64 = const() {"value":1}
++  gcl_sum1_flags:bool = compare.le(gcl_origin,gcl_sum1_max_flags)
++  gcl_sum1_selected:bool = bool.and(gcl_n12_axis_sum,gcl_sum1_flags)
++  gcl_sum1_enum:u64 = const() {"value":11}
++  gcl_sum1_class:u64 = select(gcl_sum1_selected,gcl_sum1_enum,gcl_n12_class5)
++  gcl_sum1_prov:u64 = select(gcl_sum1_selected,gcl_n12_axis_kind,gcl_n12_prov5)
++  gcl_supported:bool = compare.ne(gcl_sum1_class,gcl_zero)
++  branch gcl_supported gradfn_payload(gcl_r,gcl_out,gcl_s,gcl_scratch,gcl_reply,gcl_op,gcl_floor,gcl_node,gcl_birth,gcl_epoch,gcl_kind,gcl_sum1_class,gcl_sum1_prov) gradfn_unsupported(gcl_r,gcl_out,gcl_s,gcl_scratch,gcl_reply,gcl_op,gcl_floor,gcl_node)
+ block gradfn_payload(gp_r:readbuf,gp_out:mutbuf,gp_s:mutbuf,gp_scratch:mutbuf,gp_reply:u64,gp_op:u64,gp_floor:u64,gp_node:u64,gp_birth:u64,gp_epoch:u64,gp_kind:u64,gp_class:u64,gp_provenance:u64)
+   gp_len_usize:usize = buffer.len(gp_out)
+   gp_len:u64 = int.cast(gp_len_usize) {"mode":"wrap"}

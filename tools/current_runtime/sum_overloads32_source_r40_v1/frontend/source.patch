@@ -1,0 +1,57 @@
+--- original/_tensor.py
++++ candidate/_tensor.py
+@@ -350,6 +350,10 @@
+     __slots__ = ()
+ 
+ 
++class SumBackward1(_NativeGradNode):
++    __slots__ = ()
++
++
+ _GRAD_NODE_TYPES = {
+     1: TransposeBackward0,
+     2: PermuteBackward0,
+@@ -361,6 +365,7 @@
+     8: NegBackward0,
+     9: ReluBackward0,
+     10: SigmoidBackward0,
++    11: SumBackward1,
+ }
+ 
+ 
+@@ -1316,8 +1321,14 @@
+         return self._unary(15)
+ 
+     def _reduce(self, operation, dim, keepdim):
+-        if dim is _REDUCTION_UNSPECIFIED:
++        dim_omitted = dim is _REDUCTION_UNSPECIFIED
++        if dim_omitted:
+             if keepdim is not _REDUCTION_UNSPECIFIED:
++                if operation == 7 and isinstance(keepdim, bool):
++                    raise TypeError(
++                        "sum() received an invalid combination of arguments - got (keepdim=bool, ), but expected one of:\n"
++                        " * (*, torch.dtype dtype = None)\n"
++                        " * (tuple of ints dim, bool keepdim = False, *, torch.dtype dtype = None)\n")
+                 raise TypeError("keepdim requires an explicit dim; use dim=None to reduce all dimensions")
+             dim = None
+         if keepdim is _REDUCTION_UNSPECIFIED:
+@@ -1339,9 +1350,18 @@
+                 if len(set(axes)) != len(axes):
+                     raise RuntimeError("a reduction dimension appears more than once")
+                 mask = sum(1 << axis for axis in axes) if rank else 0
+-                provenance = 16 if all_dimensions else 0
++                provenance = 16 if all_dimensions and (operation != 7 or dim_omitted) else 0
+                 return self._session._wrap(self._session.native.command(
+                     20, 274 if operation == 7 else 275, handle, mask | provenance, keep))
++            if operation == 7 and not dim_omitted and meta.dtype is float32 and rank <= 4:
++                all_dimensions = dim is None or isinstance(dim, (tuple, list)) and not dim
++                if not all_dimensions and isinstance(dim, (tuple, list)):
++                    axes = tuple(_axis(int(axis) if isinstance(axis, bool) else axis, rank, scalar=True) for axis in dim)
++                    all_dimensions = len(axes) == rank and set(axes) == set(range(rank))
++                if all_dimensions:
++                    mask = (1 << rank) - 1
++                    return self._session._wrap(self._session.native.command(
++                        20, 274, handle, mask, keep))
+             if dim is not None:
+                 return self._session._wrap(self._session.native.command(
+                     20, 18 if operation == 7 else 19, handle, _integer(dim, "dim"), keep))

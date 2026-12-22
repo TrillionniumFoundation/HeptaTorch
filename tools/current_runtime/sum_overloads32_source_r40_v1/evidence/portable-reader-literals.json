@@ -1,0 +1,38 @@
+[
+  {
+    "new": "\"\"\"Source-only complete source/frontend reader of the sum32 portable layer.\"\"\"",
+    "old": "\"\"\"Independent source-only reader of the closed Node12 portable layer.\"\"\""
+  },
+  {
+    "new": "need(contract[\"schema\"]==\"heptatorch.sum-overloads32-source.r40.v1\",\"exact sum32 contract\")",
+    "old": "need(contract[\"schema\"]==\"heptatorch.gradfn-node12-source.r40.v1\",\"exact Node12 contract\")"
+  },
+  {
+    "new": "need(len(inputs[\"parent\"])==len(inputs[\"target\"])==45,\"exact full source population\")\n frontend=json.loads(core[\"FRONTEND.json\"]);frontend_inputs={}\n need(frontend[\"schema\"]==\"heptatorch.sum-overloads32-frontend.r40.v1\",\"exact frontend contract\")\n for side,key in((\"parent\",\"frontend_basis\"),(\"target\",\"frontend_target\")):\n  root=Path(q[key]);frontend_inputs[side]={n:bind(root/n,row)for n,row in frontend[side][\"modules\"].items()}\n need(len(frontend_inputs[\"parent\"])==len(frontend_inputs[\"target\"])==13,\"complete thirteen modules on each side\")",
+    "old": "need(len(inputs[\"parent\"])==len(inputs[\"target\"])==45,\"exact full source population\")"
+  },
+  {
+    "new": "frraw,frstate=read(forward/\"source-reconstruction-report.json\");outputs[str(forward/\"source-reconstruction-report.json\")]=frstate\n fr=json.loads(frraw);need(fr[\"status\"]==\"PASS_EXACT_SOURCE_RECONSTRUCTION\"and fr[\"direction\"]==\"forward\",\"actual forward report\")",
+    "old": "fr=json.loads((forward/\"source-reconstruction-report.json\").read_bytes());need(fr[\"status\"]==\"PASS_EXACT_SOURCE_RECONSTRUCTION\"and fr[\"direction\"]==\"forward\",\"actual forward report\")"
+  },
+  {
+    "new": "rrraw,rrstate=read(reverse/\"source-reconstruction-report.json\");outputs[str(reverse/\"source-reconstruction-report.json\")]=rrstate\n rr=json.loads(rrraw);need(rr[\"status\"]==\"PASS_EXACT_SOURCE_RECONSTRUCTION\"and rr[\"direction\"]==\"reverse\",\"actual reverse report\")",
+    "old": "rr=json.loads((reverse/\"source-reconstruction-report.json\").read_bytes());need(rr[\"status\"]==\"PASS_EXACT_SOURCE_RECONSTRUCTION\"and rr[\"direction\"]==\"reverse\",\"actual reverse report\")"
+  },
+  {
+    "new": "fprefix=[\"/usr/bin/python3\",\"-I\",\"-S\",\"-B\",str(package/\"apply_frontend.py\")]\n fforward=O/\"frontend-forward\";phase(\"frontend-forward\",fprefix+[\"--basis\",q[\"frontend_basis\"],\"--output\",str(fforward),\"--inputs-sha256\",q[\"inputs\"][\"sha256\"]],True)\n for n,b in frontend_inputs[\"target\"].items():\n  raw,state=read(fforward/n);need(raw==b,\"entire frontend target bytes\");outputs[str(fforward/n)]=state\n ffr=json.loads(phases[-1][\"stream_records\"][\".stdout\"][\"text\"]);need(ffr[\"status\"]==\"PASS_EXACT_THIRTEEN_MODULES\"and ffr[\"direction\"]==\"forward\",\"frontend actual report\")\n freverse=O/\"frontend-reverse\";phase(\"frontend-reverse\",fprefix+[\"--basis\",str(fforward),\"--output\",str(freverse),\"--inputs-sha256\",q[\"inputs\"][\"sha256\"],\"--reverse\"],True)\n for n,b in frontend_inputs[\"parent\"].items():\n  raw,state=read(freverse/n);need(raw==b,\"entire frontend inverse bytes\");outputs[str(freverse/n)]=state\n frr=json.loads(phases[-1][\"stream_records\"][\".stdout\"][\"text\"]);need(frr[\"status\"]==\"PASS_EXACT_THIRTEEN_MODULES\"and frr[\"direction\"]==\"reverse\",\"frontend actual inverse report\")\n fbad=O/\"frontend-rejected-corrupt-output\";phase(\"frontend-reject-corrupt\",[\"/usr/bin/python3\",\"-I\",\"-S\",\"-B\",str(invalid/\"apply_frontend.py\"),\"--basis\",q[\"frontend_basis\"],\"--output\",str(fbad),\"--inputs-sha256\",q[\"inputs\"][\"sha256\"]],False,\"exact input pin\");need(not fbad.exists(),\"frontend corrupt rejected before output\")\n fparent=O/\"frontend-rejected-parent-output\";phase(\"frontend-reject-parent\",fprefix+[\"--basis\",q[\"frontend_target\"],\"--output\",str(fparent),\"--inputs-sha256\",q[\"inputs\"][\"sha256\"]],False,\"exact input pin\");need(not fparent.exists(),\"frontend wrong parent rejected before output\")\n fexists=O/\"frontend-existing-output\";fexists.mkdir(mode=0o700);put(\"frontend-existing-output/marker.txt\",b\"existing-output-must-remain\\n\");fbefore=read(fexists/\"marker.txt\")[1]\n phase(\"frontend-reject-existing\",fprefix+[\"--basis\",q[\"frontend_basis\"],\"--output\",str(fexists),\"--inputs-sha256\",q[\"inputs\"][\"sha256\"]],False,\"new separate output\")\n need(read(fexists/\"marker.txt\")[1]==fbefore and sorted(p.name for p in fexists.iterdir())==[\"marker.txt\"],\"frontend existing output untouched\")\n foptimized=O/\"frontend-rejected-optimized-output\";phase(\"frontend-reject-optimized\",[\"/usr/bin/python3\",\"-I\",\"-S\",\"-B\",\"-O\",str(package/\"apply_frontend.py\"),\"--basis\",q[\"frontend_basis\"],\"--output\",str(foptimized),\"--inputs-sha256\",q[\"inputs\"][\"sha256\"]],False,\"unoptimized\")\n need(not foptimized.exists(),\"frontend optimized rejected before output\")\n need(sorted(p.name for p in fforward.iterdir())==sorted(frontend[\"target\"][\"modules\"]),\"exact frontend forward population\")\n need(sorted(p.name for p in freverse.iterdir())==sorted(frontend[\"parent\"][\"modules\"]),\"exact frontend inverse population\")\n for path,state in list(watch.items()):need(read(path,state)[1]==state,\"all input bytes and nine fields unchanged\")",
+    "old": "for path,s in list(watch.items()):need(read(path,s)[1]==s,\"all input bytes and nine fields unchanged\")"
+  },
+  {
+    "new": "\"schema\":\"heptatorch.sum32.independent-source-frontend-reader.r40.v1\"",
+    "old": "\"schema\":\"heptatorch.node12.independent-source-reader.r40.v1\""
+  },
+  {
+    "new": "\"frontend_forward_complete_files\":13,\"frontend_reverse_complete_files\":13,\"source_rejects\":4,\"frontend_rejects\":4,\"rejects\":8,\"rejection_names\":",
+    "old": "\"rejects\":4,\"rejection_names\":"
+  },
+  {
+    "new": "\"forward_files\":45,\"reverse_files\":45,\"frontend_forward_files\":13,\"frontend_reverse_files\":13,\"rejects\":8",
+    "old": "\"forward_files\":45,\"reverse_files\":45,\"rejects\":4"
+  }
+]
