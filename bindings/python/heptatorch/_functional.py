@@ -450,3 +450,11 @@ def softplus(input, beta=1.0, threshold=20.0):
 def logsigmoid(input):
     """Apply native F32 LogSigmoid with its saved backward buffer."""
     return _input(input, "logsigmoid")._unary(65550)
+
+
+def silu(input, inplace=False):
+    """Apply native F32 SiLU with its saved-input backward graph."""
+    tensor = _input(input, "silu")
+    if inplace:
+        raise NotImplementedError("in-place silu requires a native mutation path")
+    return tensor._unary(65548)

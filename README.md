@@ -4,6 +4,14 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
+### F32 SiLU
+
+The [SiLU implementation](tools/current_runtime/nn_silu_f32_v1/README.md) adds `functional.silu` and `nn.SiLU` to the current client. Both use the native HIA F32 forward kernel and saved-input backward graph. The frozen 376-case comparison passes across 376 native sessions, 35,480 complete protocol frames and 183,176 comparison fields. It covers default calls and explicit `inplace=False`, eighteen input layouts, computed parents, special floating-point values, module state, ownership, storage versions and three backward traversals. The reference records 360 returned operations and sixteen expected exceptions; eight export observations are counted separately.
+
+All twelve client modules match the qualified profile. The change appends the SiLU definitions to two files and preserves every earlier definition and the other ten modules. The explicit native image remains `aba4bda8b84d2080da6bc8a5f1419660c4f073dab5da469b3eeafef16aea468f`. ROOT independently restored all 6,604 scientific files (150,304,046 bytes), replayed the preserved failed baseline and passing final histories, and verified 266 source/product inputs and all 66 native products. The [ROOT review](tools/current_runtime/nn_silu_f32_v1.git-replay.json) records this execution; the [Git readback](tools/current_runtime/nn_silu_f32_v1.git-transport-readback.json) verifies all 246 published files and six directory trees.
+
+This increment qualifies F32 SiLU with `inplace=False`. In-place mutation and other dtypes remain separate work. All seventeen complete subsystem contracts remain open; the default runtime and source33/original35 qualification are unchanged.
+
 ### Joint Abs, Softplus and LogSigmoid
 
 The [joint Abs, Softplus and LogSigmoid implementation](tools/current_runtime/abs_softplus_logsigmoid_joint_v1/README.md) combines the F64 Abs repair, native F32 Softplus with beta/threshold parameters, and native F32 LogSigmoid in one HIA image. The fixed populations pass 294 Abs, 756 Softplus and 188 LogSigmoid cases. The complete same-image comparison passes 3,892 numerical/regression cases across 3,893 native sessions and 437,266 protocol frames, plus eleven separately counted mode controls across three sessions and 122 frames. Of the numerical cases, 3,729 use the final twelve-module client and 163 preserve their original eleven-module clients.

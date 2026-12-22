@@ -1417,3 +1417,22 @@ class LogSigmoid(Module):
 
 
 __all__ += ["LogSigmoid"]
+
+
+class SiLU(Module):
+    """Apply SiLU to an owned F32 tensor."""
+
+    __constants__ = ["inplace"]
+
+    def __init__(self, inplace=False):
+        super().__init__()
+        self.inplace = inplace
+
+    def forward(self, input):
+        return functional.silu(input, inplace=self.inplace)
+
+    def extra_repr(self):
+        return "inplace=True" if self.inplace else ""
+
+
+__all__ += ["SiLU"]
