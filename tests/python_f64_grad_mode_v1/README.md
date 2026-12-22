@@ -81,6 +81,49 @@ populations' `FAIL` compatibility status. It performs no new native or Torch
 execution. Both the original remote verification and an independent local
 verification are retained.
 
+## Native edge repairs
+
+Two successive native variants were executed against both unchanged populations.
+The fixed real Torch observations were reused; these variant runs performed new
+native executions and did not regenerate the references.
+
+| Native image | View population | F32 view subset | Explicit-edge controls | Lifecycle failures |
+| --- | ---: | ---: | ---: | ---: |
+| `034e28fa` | 16/32 | 16/16 | 20/24 | 0 |
+| `48458589` | 16/32 | 16/16 | 24/24 | 0 |
+
+The first variant checks whether a backward gradient edge exists before seed
+allocation on both native backward routes. Status 12 identifies a missing edge.
+Status 11 retains its existing history-accumulator meaning. The frontend maps
+status 12 to the exact observed RuntimeError.
+
+That guard exposed an existing state-transition defect: explicitly enabling an
+already-requiring-grad no-grad view left its creation flags at 9. The second
+variant sets the independent-edge bit, producing flags 11 while preserving the
+no-grad creation bit. It also gives a prohibited nonleaf gradient-state change
+its distinct status 13 and exact observed RuntimeError. All other validator
+branches remain unchanged.
+
+The four variant captures retain 923 files, 6,494,887 uncompressed bytes,
+112 native sessions, 6,064 complete frames and 8,128 commands. The archive
+`evidence/edge-v2-v3/records.tar.xz` is 111,112 bytes with SHA-256
+`10f3796bb235a42bdfe68fa4f70d93d850f85c77be550b89f2510e7208f14b0b`.
+It preserves the first variant's two explicit-enable regressions and the
+remaining sixteen F64 failures in both variants.
+
+```sh
+python3 -I -S -B tests/python_f64_grad_mode_v1/records.py \
+  --archive tests/python_f64_grad_mode_v1/evidence/edge-v2-v3/records.tar.xz \
+  --receipt tests/python_f64_grad_mode_v1/evidence/edge-v2-v3/receipt.json \
+  --output /absolute/path/to/new-edge-variant-verification.json
+```
+
+The same independent verifier checks both passing and failing captures. Every
+capture includes its complete 13-module client, exact native profile, unchanged
+observers, process records and full request/response streams. The final image is
+14,569,472 bytes with SHA-256
+`484585899910508bda6dd69cbb39ab46a46e6f555778c0971e0ab2d6988ca6ee`.
+
 ## Actual execution
 
 The native image can be rebuilt with the public entry documented in
