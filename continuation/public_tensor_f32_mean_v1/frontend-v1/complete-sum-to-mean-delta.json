@@ -1,0 +1,53 @@
+{
+  "schema": "heptatorch.public.f32-mean.frontend-delta.v1",
+  "status": "SOURCE_CANDIDATE_NATIVE_QUALIFICATION_PENDING",
+  "before": {
+    "path": "continuation/public_tensor_f32_dim_sum_v1/frontend-v1/candidate-tensors.py",
+    "blob_sha": "6ecdb6ba9a4785e72a4281ae4d47c986d8ccd4ac",
+    "bytes": 127806,
+    "sha256": "8a8354e2c9b3f95398469451ffd13856ab66721bee91f6994ab8e837f69224ae"
+  },
+  "after": {
+    "path": "continuation/public_tensor_f32_mean_v1/frontend-v1/candidate-tensors.py",
+    "blob_sha": "c54ca54abb6382fee1e0acb8fb797aee1e06e515",
+    "bytes": 132346,
+    "sha256": "ada2cecb7c6c31f1bae74e5a257c1b1a89fcf6ebc00af0e893f4f16227e8d95f"
+  },
+  "edits": [
+    {
+      "role": "Tensor.mean",
+      "kind": "insert",
+      "offset_in_current_before_bytes": 9576,
+      "offset_in_current_after_bytes": 9576,
+      "before": "",
+      "after": "    def mean(self, dim=None, keepdim=False):\n        \"\"\"Return the native F32 mean over all elements or one dimension.\"\"\"\n        return self._live()._mean(self, dim=dim, keepdim=keepdim)\n\n",
+      "anchor": "    def backward(self, gradient=None, *, retain_graph=False):\n",
+      "anchor_before_offset": 9576,
+      "anchor_after_offset": 9765
+    },
+    {
+      "role": "Runtime._mean",
+      "kind": "insert",
+      "offset_in_current_before_bytes": 62321,
+      "offset_in_current_after_bytes": 62321,
+      "before": "",
+      "after": "    def _mean(self, value, dim=None, keepdim=False):\n        if type(keepdim) is not bool:\n            raise TypeError(\"mean keepdim must be a bool\")\n        if dim is not None:\n            if type(dim) in (tuple, list):\n                raise NotImplementedError(\"native mean currently accepts one axis or None\")\n            if type(dim) is not int:\n                raise TypeError(\"mean dim must be None or a Python int, not bool\")\n            if not -(1 << 63) <= dim < (1 << 63):\n                raise ValueError(\"native mean axis must fit signed int64\")\n        with self._lock:\n            self._check_open()\n            self._drain_locked()\n            self._require_tensor(value)\n            before = self._metadata_locked(value)\n            if before[\"dtype_code\"] != 0:\n                raise NotImplementedError(\"mean currently accepts native F32 tensors\")\n            rank = len(before[\"shape\"])\n            command = ((4, 8, value._handle) if dim is None\n                       else (20, 19, value._handle, dim & ((1 << 64) - 1), int(keepdim)))\n            record, = self._exchange_locked([command])\n            result = self._adopt_locked(record)\n            shaped = None\n            try:\n                if dim is None:\n                    shape = ()\n                else:\n                    effective_rank = max(rank, 1)\n                    axis = dim + effective_rank if dim < 0 else dim\n                    self._postcondition(\n                        0 <= axis < effective_rank,\n                        \"native mean accepted an out-of-range axis\",\n                        stage=\"mean-commit-axis\", committed=True)\n                    shape = (tuple(1 if index == axis else size\n                                   for index, size in enumerate(before[\"shape\"])) if keepdim\n                             else tuple(size for index, size in enumerate(before[\"shape\"])\n                                        if index != axis))\n                fact = self._metadata_locked(result)\n                self._postcondition(\n                    fact[\"dtype_code\"] == 0 and fact[\"dtype_width\"] == 4\n                    and fact[\"shape\"] == shape and fact[\"numel\"] == math.prod(shape)\n                    and fact[\"requires_grad\"] == before[\"requires_grad\"]\n                    and fact[\"is_leaf\"] == (not bool(before[\"requires_grad\"]))\n                    and fact[\"storage_offset\"] == 0 and fact[\"version\"] == 0\n                    and fact[\"storage\"] != before[\"storage\"]\n                    and fact[\"version_handle\"] != before[\"version_handle\"],\n                    \"native mean returns its independent F32 result\",\n                    stage=\"mean-commit-metadata\", committed=True)\n                self._postcondition(\n                    self._metadata_locked(value) == before,\n                    \"native mean preserves complete input metadata and Version\",\n                    stage=\"mean-commit-source\", committed=True)\n                if dim is None and keepdim and rank:\n                    kept_shape = (1,) * rank\n                    shaped = self._view(result, kept_shape)\n                    kept = self._metadata_locked(shaped)\n                    self._postcondition(\n                        kept[\"dtype_code\"] == 0 and kept[\"dtype_width\"] == 4\n                        and kept[\"shape\"] == kept_shape and kept[\"numel\"] == 1\n                        and kept[\"requires_grad\"] == fact[\"requires_grad\"]\n                        and kept[\"is_leaf\"] == fact[\"is_leaf\"]\n                        and kept[\"storage_offset\"] == 0 and kept[\"version\"] == 0\n                        and kept[\"storage\"] == fact[\"storage\"]\n                        and kept[\"version_handle\"] == fact[\"version_handle\"],\n                        \"native all-mean keepdim is the exact original scalar view\",\n                        stage=\"mean-keepdim-view\", committed=True)\n                    result.close()\n                    return shaped\n                return result\n            except BaseException as primary:\n                for temporary in (shaped, result):\n                    if temporary is not None:\n                        try:\n                            temporary.close()\n                        except BaseException as cleanup:\n                            primary.add_note(\"mean wrapper cleanup also failed: \" + repr(cleanup))\n                raise\n\n",
+      "anchor": "    def _backward(self, value, gradient, retain_graph):\n",
+      "anchor_before_offset": 62321,
+      "anchor_after_offset": 66672
+    }
+  ],
+  "complete_inverse": {
+    "restored_identity": {
+      "blob_sha": "6ecdb6ba9a4785e72a4281ae4d47c986d8ccd4ac",
+      "bytes": 127806,
+      "sha256": "8a8354e2c9b3f95398469451ffd13856ab66721bee91f6994ab8e837f69224ae"
+    },
+    "complete_before_equal": true
+  },
+  "sum_methods_preserved_verbatim": true,
+  "all_existing_parent_bytes_preserved": true,
+  "CPython_executed": false,
+  "native_executed": false,
+  "Torch_executed": false
+}

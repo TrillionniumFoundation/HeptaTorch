@@ -1,0 +1,305 @@
+{
+  "schema": "heptatorch.public-mean.actual-suite.complete-source-assembly.v1",
+  "status": "SOURCE_ONLY_REVIEWED_ASSEMBLY",
+  "retained_sum_suite": {
+    "path": "continuation/public_tensor_f32_dim_sum_v1/native-qualification-v1/suite.py",
+    "blob_sha": "42dadfe8418d426d6e04bd842bf32f2992cc5b75",
+    "bytes": 22719,
+    "sha256": "cd948ab63423382f2d7515680dcae9c1a750ea9b4c8dd2c2ab8f84fe9401df49"
+  },
+  "original_sum_run_case": {
+    "start": 7184,
+    "end": 16767,
+    "separator_before_next_function": "\n",
+    "identity": {
+      "blob_sha": "3e4f99ea1e0010f34ea12fb168b80d4c24b7e820",
+      "bytes": 9583,
+      "sha256": "a00b2e21eefb446631a98c94c3389fcc8ae3dacc43672ef19eea3cc66ede3741"
+    },
+    "complete_source": "def run_case(api, case, report, row):\n    held, primary = [], None\n    name, kind, dtype = case[\"name\"], case[\"kind\"], case[\"dtype\"]\n    observed = row[\"observed\"]\n\n    def observe(tensor, suffix):\n        return snapshot(api, tensor, dtype, report, name + \"/\" + suffix)\n\n    def observe_version(tensor, suffix):\n        return version(tensor, report, name + \"/\" + suffix)\n\n    try:\n        checkpoint(api, report, name + \"/before\")\n        tracked = kind in (\"backward\", \"backward_mutated\", \"backward_refusal\")\n        base = api.make(case[\"shape\"], input_values(math.prod(case[\"shape\"])), dtype, tracked)\n        held.append(base)\n        tensor = base\n        if kind == \"layout\":\n            layout = case[\"layout\"]\n            if layout[\"kind\"] == \"permute\":\n                tensor = base.permute(*layout[\"dims\"])\n            else:\n                need(layout[\"kind\"] == \"as_strided\", \"explicit actual strided view\")\n                tensor = base.as_strided(layout[\"shape\"], layout[\"strides\"],\n                                         storage_offset=layout[\"storage_offset\"])\n            held.append(tensor)\n        before = observe(tensor, \"input-before\")\n        observed[\"input\"] = before\n        before_version = observe_version(tensor, \"input-version-before\")\n        need(before[\"shape\"] == case[\"logical_input_shape\"]\n             and before[\"requires_grad\"] == tracked, \"actual logical input and autograd state\")\n        if kind == \"refusal\":\n            observed[\"rejected\"] = capture_refusal(\n                api, case, report, name, lambda: sum_call(tensor, case), held)\n            after = observe(tensor, \"input-after-refusal\")\n            observed[\"input_after\"] = after\n            observed[\"input_version_delta\"] = observe_version(\n                tensor, \"input-version-after-refusal\") - before_version\n            need(after == before and observed[\"input_version_delta\"] == 0,\n                 \"invalid reduction preserves all input values, metadata, and Version\")\n            recovery = tensor.sum(dim=0, keepdim=False)\n            held.append(recovery)\n            observed[\"recovery\"] = observe(recovery, \"recovery-output\")\n            recovery_version = observe_version(recovery, \"recovery-output-version\")\n            need(observed[\"recovery\"][\"shape\"] == case[\"shape\"][1:]\n                 and observed[\"recovery\"][\"requires_grad\"] is False\n                 and recovery_version == 0,\n                 \"a valid actual reduction succeeds after the refused call\")\n            return\n\n        result = sum_call(tensor, case)\n        held.append(result)\n        output = observe(result, \"output\")\n        observed[\"output\"] = output\n        output_version = observe_version(result, \"output-version\")\n        observed[\"output_version\"] = output_version\n        need(output[\"shape\"] == case[\"expected_shape\"]\n             and output[\"requires_grad\"] == tracked and output_version == 0,\n             \"actual reduction shape, gradient flag, and new output Version\")\n        if not tracked:\n            after = observe(tensor, \"input-after-forward\")\n            observed[\"input_after\"] = after\n            observed[\"input_version_delta\"] = observe_version(\n                tensor, \"input-version-after-forward\") - before_version\n            need(after == before and observed[\"input_version_delta\"] == 0,\n                 \"actual forward reduction preserves its complete input\")\n            return\n\n        initial_gradient = tensor.grad\n        report[\"observations\"].append(dict(\n            name=name + \"/gradient-before-backward\", kind=\"gradient-presence\",\n            present=initial_gradient is not None))\n        if initial_gradient is not None:\n            held.append(initial_gradient)\n            observe(initial_gradient, \"unexpected-gradient-before-backward\")\n        need(initial_gradient is None, \"tracked leaf has no gradient before the first backward\")\n        if kind == \"backward_mutated\":\n            replacement = api.make(case[\"shape\"],\n                                   input_values(math.prod(case[\"shape\"]), updated=True), dtype, False)\n            held.append(replacement)\n            checkpoint(api, report, name + \"/before-copy\")\n            api.copy_into(tensor, replacement)\n            checkpoint(api, report, name + \"/after-copy\")\n            after_copy = observe(tensor, \"input-after-copy\")\n            observed[\"input_after_copy\"] = after_copy\n            copy_version = observe_version(tensor, \"input-version-after-copy\")\n            output_after_copy = observe(result, \"output-after-input-copy\")\n            need(after_copy[\"complete_ieee754_little_endian\"]\n                 == bits(input_values(math.prod(case[\"shape\"]), updated=True), dtype)\n                 and copy_version - before_version == 1 and output_after_copy == output,\n                 \"actual input copy advances its Version and leaves the independent sum result intact\")\n\n        if kind == \"backward_refusal\":\n            rejected = capture_refusal(api, case, report, name + \"/missing-seed\",\n                                       lambda: result.backward(), held)\n            partial_gradient = tensor.grad\n            report[\"observations\"].append(dict(\n                name=name + \"/gradient-after-missing-seed\", kind=\"gradient-presence\",\n                present=partial_gradient is not None))\n            if partial_gradient is not None:\n                held.append(partial_gradient)\n                observe(partial_gradient, \"unexpected-gradient-after-missing-seed\")\n            refused_output = observe(result, \"output-after-missing-seed\")\n            refused_input = observe(tensor, \"input-after-missing-seed\")\n            refused_version = observe_version(tensor, \"input-version-after-missing-seed\")\n            observed[\"missing_seed_rejected_without_partial_gradient\"] = rejected\n            need(partial_gradient is None and refused_output == output\n                 and refused_input == before and refused_version == before_version,\n                 \"missing seed refuses before publishing any partial leaf gradient\")\n\n        seed = None\n        if case[\"seed\"] is not None:\n            seed = api.make(case[\"expected_shape\"], case[\"seed\"], dtype, False)\n            held.append(seed)\n        observed[\"seed\"] = None if seed is None else observe(seed, \"seed\")\n        need(case[\"backward_calls\"] in (1, 2), \"fixed finite backward-call population\")\n        gradients = []\n        observed[\"leaf_gradients\"] = gradients\n        observed[\"backward_calls\"] = 0\n        for iteration in range(case[\"backward_calls\"]):\n            retain = iteration + 1 < case[\"backward_calls\"]\n            checkpoint(api, report, name + \"/before-backward-\" + str(iteration + 1))\n            if seed is None:\n                result.backward(retain_graph=retain)\n            else:\n                result.backward(seed, retain_graph=retain)\n            observed[\"backward_calls\"] = iteration + 1\n            checkpoint(api, report, name + \"/after-backward-\" + str(iteration + 1))\n            gradient = tensor.grad\n            report[\"observations\"].append(dict(\n                name=name + \"/gradient-after-backward-\" + str(iteration + 1),\n                kind=\"gradient-presence\", present=gradient is not None))\n            need(gradient is not None, \"actual backward publishes the tracked leaf gradient\")\n            held.append(gradient)\n            check_gradient(api, gradient, case, iteration + 1, report,\n                           name + \"/leaf-gradient-\" + str(iteration + 1), gradients)\n        after = observe(tensor, \"input-after-backward\")\n        observed[\"input_after\"] = after\n        observed[\"input_version_delta\"] = observe_version(\n            tensor, \"input-version-after-backward\") - before_version\n        wanted_after = observed.get(\"input_after_copy\", before)\n        wanted_delta = 1 if kind == \"backward_mutated\" else 0\n        output_after_backward = observe(result, \"output-after-backward\")\n        final_output_version = observe_version(result, \"output-version-after-backward\")\n        need(after == wanted_after and observed[\"input_version_delta\"] == wanted_delta\n             and output_after_backward == output and final_output_version == output_version,\n             \"actual backward preserves all forward values and input/output Versions\")\n        if seed is not None:\n            seed_after = observe(seed, \"seed-after-backward\")\n            need(seed_after == observed[\"seed\"], \"actual backward preserves the complete user seed\")\n    except BaseException as error:\n        primary = error\n        row[\"status\"] = \"FAIL\"\n        report[\"diagnostics\"].append(dict(\n            name=name + \"/case-failed\", exception_type=type(error).__name__,\n            message=str(error), traceback=traceback.format_exc()))\n        raise\n    finally:\n        cleanup_entry = dict(name=name, status=\"ENTERED\",\n                             held_references=len(held),\n                             distinct_objects=len({id(tensor) for tensor in held}))\n        report[\"cleanup\"].append(cleanup_entry)\n        try:\n            close_all(api, held)\n            cleanup_entry[\"closed_all\"] = True\n            checkpoint(api, report, name + \"/after-release\")\n            cleanup_entry[\"status\"] = \"PASS\"\n        except BaseException as cleanup:\n            row[\"status\"] = \"FAIL\"\n            cleanup_entry[\"status\"] = \"FAIL\"\n            cleanup_entry[\"error\"] = traceback.format_exc()\n            if primary is not None:\n                primary.add_note(\"actual dim-sum case cleanup/checkpoint failed: \" + repr(cleanup))\n            else:\n                raise\n"
+  },
+  "adapted_mean_run_case": {
+    "identity": {
+      "blob_sha": "37ca2a0ccde5a7875d032858bc92e4a07f418b22",
+      "bytes": 9911,
+      "sha256": "ab6db3a9421b8dc0886e28c80743532545ecf25ccd7e438878300f1ab10e5f6f"
+    },
+    "complete_source": "def run_mean_case(api, case, report, row, retained):\n    held, primary = [], None\n    name, kind, dtype = case[\"name\"], case[\"kind\"], case[\"dtype\"]\n    observed = row[\"observed\"]\n\n    def observe(tensor, suffix):\n        return snapshot(api, tensor, dtype, report, name + \"/\" + suffix)\n\n    def observe_version(tensor, suffix):\n        return retained.version(tensor, report, name + \"/\" + suffix)\n\n    try:\n        retained.checkpoint(api, report, name + \"/before\")\n        tracked = kind in (\"backward\", \"backward_mutated\", \"backward_refusal\")\n        base = api.make(case[\"shape\"], retained.input_values(math.prod(case[\"shape\"])), dtype, tracked)\n        held.append(base)\n        tensor = base\n        if kind == \"layout\":\n            layout = case[\"layout\"]\n            if layout[\"kind\"] == \"permute\":\n                tensor = base.permute(*layout[\"dims\"])\n            else:\n                need(layout[\"kind\"] == \"as_strided\", \"explicit actual strided view\")\n                tensor = base.as_strided(layout[\"shape\"], layout[\"strides\"],\n                                         storage_offset=layout[\"storage_offset\"])\n            held.append(tensor)\n        before = observe(tensor, \"input-before\")\n        observed[\"input\"] = before\n        before_version = observe_version(tensor, \"input-version-before\")\n        need(before[\"shape\"] == case[\"logical_input_shape\"]\n             and before[\"requires_grad\"] == tracked and nan_count(before) == 0,\n             \"actual finite logical input and autograd state\")\n        if kind == \"refusal\":\n            observed[\"rejected\"] = retained.capture_refusal(\n                api, case, report, name, lambda: mean_call(tensor, case, retained), held)\n            after = observe(tensor, \"input-after-refusal\")\n            observed[\"input_after\"] = after\n            observed[\"input_version_delta\"] = observe_version(\n                tensor, \"input-version-after-refusal\") - before_version\n            need(after == before and observed[\"input_version_delta\"] == 0,\n                 \"invalid reduction preserves all input values, metadata, and Version\")\n            recovery = tensor.mean(dim=0, keepdim=False)\n            held.append(recovery)\n            observed[\"recovery\"] = observe(recovery, \"recovery-output\")\n            recovery_version = observe_version(recovery, \"recovery-output-version\")\n            need(observed[\"recovery\"][\"shape\"] == case[\"shape\"][1:]\n                 and observed[\"recovery\"][\"requires_grad\"] is False\n                 and recovery_version == 0 and nan_count(observed[\"recovery\"]) == 0,\n                 \"a valid actual mean succeeds after the refused call\")\n            return\n\n        result = mean_call(tensor, case, retained)\n        held.append(result)\n        output = observe(result, \"output\")\n        observed[\"output\"] = output\n        output_version = observe_version(result, \"output-version\")\n        observed[\"output_version\"] = output_version\n        need(output[\"shape\"] == case[\"expected_shape\"]\n             and output[\"requires_grad\"] == tracked and output_version == 0\n             and nan_count(output) == case[\"expected_nan_elements\"],\n             \"actual mean shape, gradient flag, Version, and exact empty-denominator NaN population\")\n        if not tracked:\n            after = observe(tensor, \"input-after-forward\")\n            observed[\"input_after\"] = after\n            observed[\"input_version_delta\"] = observe_version(\n                tensor, \"input-version-after-forward\") - before_version\n            need(after == before and observed[\"input_version_delta\"] == 0,\n                 \"actual forward reduction preserves its complete input\")\n            return\n\n        initial_gradient = tensor.grad\n        report[\"observations\"].append(dict(\n            name=name + \"/gradient-before-backward\", kind=\"gradient-presence\",\n            present=initial_gradient is not None))\n        if initial_gradient is not None:\n            held.append(initial_gradient)\n            observe(initial_gradient, \"unexpected-gradient-before-backward\")\n        need(initial_gradient is None, \"tracked leaf has no gradient before the first backward\")\n        if kind == \"backward_mutated\":\n            replacement = api.make(case[\"shape\"],\n                                   retained.input_values(math.prod(case[\"shape\"]), updated=True), dtype, False)\n            held.append(replacement)\n            retained.checkpoint(api, report, name + \"/before-copy\")\n            api.copy_into(tensor, replacement)\n            retained.checkpoint(api, report, name + \"/after-copy\")\n            after_copy = observe(tensor, \"input-after-copy\")\n            observed[\"input_after_copy\"] = after_copy\n            copy_version = observe_version(tensor, \"input-version-after-copy\")\n            output_after_copy = observe(result, \"output-after-input-copy\")\n            need(after_copy[\"complete_ieee754_little_endian\"]\n                 == bits(retained.input_values(math.prod(case[\"shape\"]), updated=True), dtype)\n                 and copy_version - before_version == 1 and output_after_copy == output,\n                 \"actual input copy advances its Version and leaves the independent mean result intact\")\n\n        if kind == \"backward_refusal\":\n            rejected = retained.capture_refusal(api, case, report, name + \"/missing-seed\",\n                                       lambda: result.backward(), held)\n            partial_gradient = tensor.grad\n            report[\"observations\"].append(dict(\n                name=name + \"/gradient-after-missing-seed\", kind=\"gradient-presence\",\n                present=partial_gradient is not None))\n            if partial_gradient is not None:\n                held.append(partial_gradient)\n                observe(partial_gradient, \"unexpected-gradient-after-missing-seed\")\n            refused_output = observe(result, \"output-after-missing-seed\")\n            refused_input = observe(tensor, \"input-after-missing-seed\")\n            refused_version = observe_version(tensor, \"input-version-after-missing-seed\")\n            observed[\"missing_seed_rejected_without_partial_gradient\"] = rejected\n            need(partial_gradient is None and refused_output == output\n                 and refused_input == before and refused_version == before_version,\n                 \"missing seed refuses before publishing any partial leaf gradient\")\n\n        seed = None\n        if case[\"seed\"] is not None:\n            seed = api.make(case[\"expected_shape\"], case[\"seed\"], dtype, False)\n            held.append(seed)\n        observed[\"seed\"] = None if seed is None else observe(seed, \"seed\")\n        need(case[\"backward_calls\"] in (1, 2), \"fixed finite backward-call population\")\n        gradients = []\n        observed[\"leaf_gradients\"] = gradients\n        observed[\"backward_calls\"] = 0\n        for iteration in range(case[\"backward_calls\"]):\n            retain = iteration + 1 < case[\"backward_calls\"]\n            retained.checkpoint(api, report, name + \"/before-backward-\" + str(iteration + 1))\n            if seed is None:\n                result.backward(retain_graph=retain)\n            else:\n                result.backward(seed, retain_graph=retain)\n            observed[\"backward_calls\"] = iteration + 1\n            retained.checkpoint(api, report, name + \"/after-backward-\" + str(iteration + 1))\n            gradient = tensor.grad\n            report[\"observations\"].append(dict(\n                name=name + \"/gradient-after-backward-\" + str(iteration + 1),\n                kind=\"gradient-presence\", present=gradient is not None))\n            need(gradient is not None, \"actual backward publishes the tracked leaf gradient\")\n            held.append(gradient)\n            check_gradient(api, gradient, case, iteration + 1, report,\n                           name + \"/leaf-gradient-\" + str(iteration + 1), gradients)\n        after = observe(tensor, \"input-after-backward\")\n        observed[\"input_after\"] = after\n        observed[\"input_version_delta\"] = observe_version(\n            tensor, \"input-version-after-backward\") - before_version\n        wanted_after = observed.get(\"input_after_copy\", before)\n        wanted_delta = 1 if kind == \"backward_mutated\" else 0\n        output_after_backward = observe(result, \"output-after-backward\")\n        final_output_version = observe_version(result, \"output-version-after-backward\")\n        need(after == wanted_after and observed[\"input_version_delta\"] == wanted_delta\n             and output_after_backward == output and final_output_version == output_version,\n             \"actual backward preserves all forward values and input/output Versions\")\n        if seed is not None:\n            seed_after = observe(seed, \"seed-after-backward\")\n            need(seed_after == observed[\"seed\"], \"actual backward preserves the complete user seed\")\n    except BaseException as error:\n        primary = error\n        row[\"status\"] = \"FAIL\"\n        report[\"diagnostics\"].append(dict(\n            name=name + \"/case-failed\", exception_type=type(error).__name__,\n            message=str(error), traceback=traceback.format_exc()))\n        raise\n    finally:\n        cleanup_entry = dict(name=name, status=\"ENTERED\",\n                             held_references=len(held),\n                             distinct_objects=len({id(tensor) for tensor in held}))\n        report[\"cleanup\"].append(cleanup_entry)\n        try:\n            retained.close_all(api, held)\n            cleanup_entry[\"closed_all\"] = True\n            retained.checkpoint(api, report, name + \"/after-release\")\n            cleanup_entry[\"status\"] = \"PASS\"\n        except BaseException as cleanup:\n            row[\"status\"] = \"FAIL\"\n            cleanup_entry[\"status\"] = \"FAIL\"\n            cleanup_entry[\"error\"] = traceback.format_exc()\n            if primary is not None:\n                primary.add_note(\"actual mean case cleanup/checkpoint failed: \" + repr(cleanup))\n            else:\n                raise\n",
+    "steps": [
+      {
+        "old": "def run_case(api, case, report, row):",
+        "new": "def run_mean_case(api, case, report, row, retained):",
+        "occurrences": 1,
+        "offsets": [
+          0
+        ],
+        "before": {
+          "blob_sha": "3e4f99ea1e0010f34ea12fb168b80d4c24b7e820",
+          "bytes": 9583,
+          "sha256": "a00b2e21eefb446631a98c94c3389fcc8ae3dacc43672ef19eea3cc66ede3741"
+        },
+        "after": {
+          "blob_sha": "085b8cd27ba8f1b8a00c96e0a1aee8a79c6f7b76",
+          "bytes": 9598,
+          "sha256": "37d807b1fb3cf585ba81c76ae4b0945d0f4d58013b6459fa5ea8e6300c350948"
+        }
+      },
+      {
+        "old": "return version(tensor, report, name + \"/\" + suffix)",
+        "new": "return retained.version(tensor, report, name + \"/\" + suffix)",
+        "occurrences": 1,
+        "offsets": [
+          336
+        ],
+        "before": {
+          "blob_sha": "085b8cd27ba8f1b8a00c96e0a1aee8a79c6f7b76",
+          "bytes": 9598,
+          "sha256": "37d807b1fb3cf585ba81c76ae4b0945d0f4d58013b6459fa5ea8e6300c350948"
+        },
+        "after": {
+          "blob_sha": "ec7daab5529c07d3f548d86b19cc52ddb076747c",
+          "bytes": 9607,
+          "sha256": "94ec697006c6a9147ba15de88d566b1902e58c1ca27f930aa48d7960149e5238"
+        }
+      },
+      {
+        "old": "checkpoint(",
+        "new": "retained.checkpoint(",
+        "occurrences": 6,
+        "offsets": [
+          415,
+          4153,
+          4259,
+          6642,
+          6941,
+          9156
+        ],
+        "before": {
+          "blob_sha": "ec7daab5529c07d3f548d86b19cc52ddb076747c",
+          "bytes": 9607,
+          "sha256": "94ec697006c6a9147ba15de88d566b1902e58c1ca27f930aa48d7960149e5238"
+        },
+        "after": {
+          "blob_sha": "ae4c11c7cc1482e8fa13457abc24c982de6d447c",
+          "bytes": 9661,
+          "sha256": "84d3c06dce7047f24a0247e0db5ccbed81bdf050144b67b74067a77172ff4fae"
+        }
+      },
+      {
+        "old": "input_values(",
+        "new": "retained.input_values(",
+        "occurrences": 3,
+        "offsets": [
+          584,
+          4045,
+          4688
+        ],
+        "before": {
+          "blob_sha": "ae4c11c7cc1482e8fa13457abc24c982de6d447c",
+          "bytes": 9661,
+          "sha256": "84d3c06dce7047f24a0247e0db5ccbed81bdf050144b67b74067a77172ff4fae"
+        },
+        "after": {
+          "blob_sha": "6f7f5dd097960d8e864c7d083b00a13dd7233af2",
+          "bytes": 9688,
+          "sha256": "2570499dc94f5cc0d94fb950a656497099e52e874698df25fd571d7433e6f1b8"
+        }
+      },
+      {
+        "old": "capture_refusal(",
+        "new": "retained.capture_refusal(",
+        "occurrences": 2,
+        "offsets": [
+          1533,
+          5032
+        ],
+        "before": {
+          "blob_sha": "6f7f5dd097960d8e864c7d083b00a13dd7233af2",
+          "bytes": 9688,
+          "sha256": "2570499dc94f5cc0d94fb950a656497099e52e874698df25fd571d7433e6f1b8"
+        },
+        "after": {
+          "blob_sha": "25cbd44fc1923f89bd892c055e81c73e5012501e",
+          "bytes": 9706,
+          "sha256": "19eaedfccf8764874c3b1c7bcb6fa2daa09511507cefaad526a32b31882efce1"
+        }
+      },
+      {
+        "old": "close_all(",
+        "new": "retained.close_all(",
+        "occurrences": 1,
+        "offsets": [
+          9166
+        ],
+        "before": {
+          "blob_sha": "25cbd44fc1923f89bd892c055e81c73e5012501e",
+          "bytes": 9706,
+          "sha256": "19eaedfccf8764874c3b1c7bcb6fa2daa09511507cefaad526a32b31882efce1"
+        },
+        "after": {
+          "blob_sha": "a29c33d4f36a684909390e022cfe7ac75b35d386",
+          "bytes": 9715,
+          "sha256": "7961230605cf1c3f039f38c611128eb495934a6a9c9fa23ff624a85f009cb1b6"
+        }
+      },
+      {
+        "old": "sum_call(tensor, case)",
+        "new": "mean_call(tensor, case, retained)",
+        "occurrences": 2,
+        "offsets": [
+          1608,
+          2579
+        ],
+        "before": {
+          "blob_sha": "a29c33d4f36a684909390e022cfe7ac75b35d386",
+          "bytes": 9715,
+          "sha256": "7961230605cf1c3f039f38c611128eb495934a6a9c9fa23ff624a85f009cb1b6"
+        },
+        "after": {
+          "blob_sha": "8a7c529c55e3ed9c8fbaab61324c0d417ea3a158",
+          "bytes": 9737,
+          "sha256": "719cf81c1148aa68a564c5649f331ce23952d25a8e625230476892980264a139"
+        }
+      },
+      {
+        "old": "tensor.sum(dim=0, keepdim=False)",
+        "new": "tensor.mean(dim=0, keepdim=False)",
+        "occurrences": 1,
+        "offsets": [
+          2073
+        ],
+        "before": {
+          "blob_sha": "8a7c529c55e3ed9c8fbaab61324c0d417ea3a158",
+          "bytes": 9737,
+          "sha256": "719cf81c1148aa68a564c5649f331ce23952d25a8e625230476892980264a139"
+        },
+        "after": {
+          "blob_sha": "676d6870fb2c18226c54084d7c77a902b48a1cc6",
+          "bytes": 9738,
+          "sha256": "c44db1a9e31ef86b1c46cdebb3f333b6720f75fa35ecd1ca46c32a225b103b5e"
+        }
+      },
+      {
+        "old": "need(before[\"shape\"] == case[\"logical_input_shape\"]\n             and before[\"requires_grad\"] == tracked, \"actual logical input and autograd state\")",
+        "new": "need(before[\"shape\"] == case[\"logical_input_shape\"]\n             and before[\"requires_grad\"] == tracked and nan_count(before) == 0,\n             \"actual finite logical input and autograd state\")",
+        "occurrences": 1,
+        "offsets": [
+          1320
+        ],
+        "before": {
+          "blob_sha": "676d6870fb2c18226c54084d7c77a902b48a1cc6",
+          "bytes": 9738,
+          "sha256": "c44db1a9e31ef86b1c46cdebb3f333b6720f75fa35ecd1ca46c32a225b103b5e"
+        },
+        "after": {
+          "blob_sha": "21a911956d5c83c8a41fed30e8fbd13dca31bde7",
+          "bytes": 9785,
+          "sha256": "617e9cdcccf91395e8354ea18503d9b3927ee6c656d654f1541f98c11a1f986d"
+        }
+      },
+      {
+        "old": "and recovery_version == 0,\n                 \"a valid actual reduction succeeds after the refused call\")",
+        "new": "and recovery_version == 0 and nan_count(observed[\"recovery\"]) == 0,\n                 \"a valid actual mean succeeds after the refused call\")",
+        "occurrences": 1,
+        "offsets": [
+          2497
+        ],
+        "before": {
+          "blob_sha": "21a911956d5c83c8a41fed30e8fbd13dca31bde7",
+          "bytes": 9785,
+          "sha256": "617e9cdcccf91395e8354ea18503d9b3927ee6c656d654f1541f98c11a1f986d"
+        },
+        "after": {
+          "blob_sha": "970905940fc0f2ae73036c703a3ce165c1cbcfff",
+          "bytes": 9821,
+          "sha256": "35d4376a6301c13a3b5473f5259da772465c7dc922e92ed3b78db4d94b8ffbc8"
+        }
+      },
+      {
+        "old": "and output[\"requires_grad\"] == tracked and output_version == 0,\n             \"actual reduction shape, gradient flag, and new output Version\")",
+        "new": "and output[\"requires_grad\"] == tracked and output_version == 0\n             and nan_count(output) == case[\"expected_nan_elements\"],\n             \"actual mean shape, gradient flag, Version, and exact empty-denominator NaN population\")",
+        "occurrences": 1,
+        "offsets": [
+          3002
+        ],
+        "before": {
+          "blob_sha": "970905940fc0f2ae73036c703a3ce165c1cbcfff",
+          "bytes": 9821,
+          "sha256": "35d4376a6301c13a3b5473f5259da772465c7dc922e92ed3b78db4d94b8ffbc8"
+        },
+        "after": {
+          "blob_sha": "e315b63f1553735eab1529def222f651d3a5c66b",
+          "bytes": 9913,
+          "sha256": "35a1856205c68e10f63ee639e628ecf5c83bbfea423d7c295899b65e64827d3e"
+        }
+      },
+      {
+        "old": "independent sum result intact",
+        "new": "independent mean result intact",
+        "occurrences": 1,
+        "offsets": [
+          5144
+        ],
+        "before": {
+          "blob_sha": "e315b63f1553735eab1529def222f651d3a5c66b",
+          "bytes": 9913,
+          "sha256": "35a1856205c68e10f63ee639e628ecf5c83bbfea423d7c295899b65e64827d3e"
+        },
+        "after": {
+          "blob_sha": "e8b958feb122f6807ce8da60c021ffcad830b4fe",
+          "bytes": 9914,
+          "sha256": "33ccd1ffcd7e1cf7226a5fe67609072c9a8ca8e65d927a79dfc045f98e14f970"
+        }
+      },
+      {
+        "old": "actual dim-sum case cleanup/checkpoint failed",
+        "new": "actual mean case cleanup/checkpoint failed",
+        "occurrences": 1,
+        "offsets": [
+          9808
+        ],
+        "before": {
+          "blob_sha": "e8b958feb122f6807ce8da60c021ffcad830b4fe",
+          "bytes": 9914,
+          "sha256": "33ccd1ffcd7e1cf7226a5fe67609072c9a8ca8e65d927a79dfc045f98e14f970"
+        },
+        "after": {
+          "blob_sha": "37ca2a0ccde5a7875d032858bc92e4a07f418b22",
+          "bytes": 9911,
+          "sha256": "ab6db3a9421b8dc0886e28c80743532545ecf25ccd7e438878300f1ab10e5f6f"
+        }
+      }
+    ]
+  },
+  "complete_reverse_recovered_original_method": true,
+  "new_sections": {
+    "header": "\"\"\"Run real F32 mean cases after the complete unchanged public dim-sum suite.\"\"\"\nimport math\nimport struct\nimport traceback\n\nPLAN_SCHEMA = \"heptatorch.public-f32-mean.actual-cases.v1\"\nSUITE_SCHEMA = \"heptatorch.public-f32-mean.actual-suite.v1\"\nMEAN_KINDS = {\"forward\": 20, \"layout\": 4, \"backward\": 12,\n              \"backward_mutated\": 2, \"backward_refusal\": 1, \"refusal\": 7}\nMEAN_NATIVE_CONTROLS = [\n    \"mean-output-closed-input-live\", \"mean-input-closed-output-live\",\n    \"mean-f64-unsupported\", \"mean-tuple-unsupported\", \"mean-list-unsupported\",\n]\n\n\ndef need(ok, message):\n    if not ok:\n        raise AssertionError(\"actual public mean suite: \" + message)\n\n\ndef flatten(value):\n    if isinstance(value, list):\n        return [element for child in value for element in flatten(child)]\n    need(type(value) in (int, float), \"every actual logical element is a number\")\n    return [float(value)]\n\n\ndef json_values(value):\n    if isinstance(value, list):\n        return [json_values(child) for child in value]\n    need(type(value) in (int, float), \"complete actual logical numerical tree\")\n    value = float(value)\n    if math.isnan(value):\n        return {\"ieee754\": \"NaN\"}\n    if math.isinf(value):\n        return {\"ieee754\": \"+Infinity\" if value > 0 else \"-Infinity\"}\n    return value\n\n\ndef bits(values, dtype):\n    need(dtype in (\"float32\", \"float64\"), \"explicit floating element encoding\")\n    return b\"\".join(struct.pack(\"<f\" if dtype == \"float32\" else \"<d\", value)\n                    for value in values).hex()\n\n\ndef nan_comparison_bits(values, dtype):\n    need(dtype in (\"float32\", \"float64\"), \"explicit floating comparison encoding\")\n    canonical_nan = bytes.fromhex(\"0000c07f\" if dtype == \"float32\"\n                                  else \"000000000000f87f\")\n    return b\"\".join(canonical_nan if math.isnan(value)\n                    else struct.pack(\"<f\" if dtype == \"float32\" else \"<d\", value)\n                    for value in values).hex()\n\n\ndef nan_count(value):\n    raw = bytes.fromhex(value[\"complete_ieee754_little_endian\"])\n    if value[\"dtype\"] == \"float32\":\n        return sum((word & 0x7f800000) == 0x7f800000\n                   and (word & 0x007fffff) != 0\n                   for (word,) in struct.iter_unpack(\"<I\", raw))\n    need(value[\"dtype\"] == \"float64\", \"known actual snapshot dtype\")\n    return sum((word & 0x7ff0000000000000) == 0x7ff0000000000000\n               and (word & 0x000fffffffffffff) != 0\n               for (word,) in struct.iter_unpack(\"<Q\", raw))\n\n\ndef snapshot(api, tensor, dtype, report, label):\n    entry = dict(name=label, kind=\"tensor-snapshot\", status=\"READING\", raw={})\n    report[\"observations\"].append(entry)\n    raw = entry[\"raw\"]\n    try:\n        expected_dtype = (getattr(api.runtime.dtypes, dtype) if api.side == \"native\"\n                          else getattr(api.torch, dtype))\n        actual_dtype = tensor.dtype\n        raw[\"actual_dtype\"] = str(actual_dtype)\n        raw[\"dtype_matches_expected\"] = bool(actual_dtype == expected_dtype)\n        shape = list(tensor.shape)\n        raw[\"shape\"] = shape\n        stride = list(tensor.stride())\n        raw[\"stride\"] = stride\n        count = tensor.numel()\n        raw[\"numel\"] = count\n        logical = tensor.tolist()\n        raw[\"complete_logical_values_repr\"] = repr(logical)\n        requires_grad = bool(tensor.requires_grad)\n        raw[\"requires_grad\"] = requires_grad\n        flat = flatten(logical)\n        actual = dict(shape=shape, stride=stride, numel=count, dtype=dtype,\n                      requires_grad=requires_grad, logical_values=json_values(logical),\n                      complete_ieee754_little_endian=bits(flat, dtype))\n        entry[\"value\"] = actual\n        comparison = dict(actual)\n        comparison[\"complete_ieee754_little_endian\"] = nan_comparison_bits(flat, dtype)\n        entry[\"comparison_value\"] = comparison\n        entry[\"nan_elements\"] = sum(math.isnan(value) for value in flat)\n        entry[\"infinite_elements\"] = sum(math.isinf(value) for value in flat)\n        need(raw[\"dtype_matches_expected\"], \"actual dtype object matches the fixed case\")\n        need(all(type(size) is int and size >= 0 for size in shape)\n             and all(type(step) is int for step in stride)\n             and len(shape) == len(stride) and type(count) is int\n             and count == math.prod(shape) == len(flat),\n             \"complete actual logical metadata and element count\")\n        need(entry[\"infinite_elements\"] == 0,\n             \"unexpected Infinity is retained and then rejected\")\n        entry[\"status\"] = \"READ\"\n        return comparison\n    except BaseException:\n        entry[\"status\"] = \"FAILED\"\n        entry[\"error\"] = traceback.format_exc()\n        raise\n\n\ndef mean_call(tensor, case, retained):\n    return tensor.mean(dim=retained.dim_argument(case[\"dim\"]), keepdim=case[\"keepdim\"])\n\n\ndef check_gradient(api, tensor, case, multiplier, report, label, gradients):\n    actual = snapshot(api, tensor, case[\"dtype\"], report, label)\n    gradients.append(actual)\n    wanted = [multiplier * value for value in case[\"expected_first_gradient\"]]\n    need(actual[\"shape\"] == case[\"shape\"]\n         and actual[\"numel\"] == len(wanted)\n         and actual[\"requires_grad\"] is False\n         and nan_count(actual) == 0\n         and actual[\"complete_ieee754_little_endian\"] == bits(wanted, case[\"dtype\"]),\n         \"every actual leaf-gradient element equals the fixed F32 derivative\")\n\n\n",
+    "native_only_controls": "def native_mean_control(api, name, report, row, retained):\n    need(api.side == \"native\" and name in MEAN_NATIVE_CONTROLS,\n         \"explicit actual native-only mean control\")\n    held, primary = [], None\n    dtype = \"float64\" if name == \"mean-f64-unsupported\" else \"float32\"\n    observed = row[\"observed\"]\n\n    def observe(tensor, suffix):\n        return snapshot(api, tensor, dtype, report, name + \"/\" + suffix)\n\n    try:\n        retained.checkpoint(api, report, name + \"/before\")\n        base = api.make([2, 3], retained.input_values(6), dtype, False)\n        held.append(base)\n        original_input = observe(base, \"original-input\")\n        original_version = retained.version(base, report, name + \"/input-version-before\")\n        need(nan_count(original_input) == 0 and original_version == 0,\n             \"fresh finite untracked input for the actual native control\")\n        observed[\"input\"] = original_input\n        if name in MEAN_NATIVE_CONTROLS[:2]:\n            result = base.mean(dim=None, keepdim=True)\n            held.append(result)\n            original_output = observe(result, \"original-output\")\n            observed[\"output\"] = original_output\n            need(original_output[\"shape\"] == [1, 1]\n                 and not original_output[\"requires_grad\"] and nan_count(original_output) == 0,\n                 \"actual kept global mean owns a live view of its mean scalar storage\")\n            if name == \"mean-output-closed-input-live\":\n                api.close(result)\n                observed[\"closed_call_rejected\"] = retained.capture_refusal(\n                    api, {\"expected_native_error\": \"RuntimeError\"},\n                    report, name, lambda: result.mean(dim=0), held)\n                survivor = observe(base, \"complete-survivor\")\n                observed[\"complete_survivor\"] = survivor\n                need(survivor == original_input\n                     and retained.version(base, report, name + \"/survivor-version\") == original_version,\n                     \"closing the kept mean preserves its original input and Version\")\n                recovery = base.mean(dim=0, keepdim=True)\n                held.append(recovery)\n                recovery_value = observe(recovery, \"recovery-output\")\n                observed[\"recovery\"] = recovery_value\n                need(recovery_value[\"shape\"] == [1, 3]\n                     and nan_count(recovery_value) == 0\n                     and retained.version(recovery, report, name + \"/recovery-version\") == 0,\n                     \"live input creates another actual mean after closing the kept output\")\n            else:\n                api.close(base)\n                observed[\"closed_call_rejected\"] = retained.capture_refusal(\n                    api, {\"expected_native_error\": \"RuntimeError\"},\n                    report, name, lambda: base.mean(dim=0), held)\n                survivor = observe(result, \"complete-survivor\")\n                observed[\"complete_survivor\"] = survivor\n                observed[\"recovery\"] = None\n                need(survivor == original_output,\n                     \"the kept mean storage remains usable after closing its original input\")\n        else:\n            refusal = {\"expected_native_error\": \"NotImplementedError\"}\n            if name == \"mean-f64-unsupported\":\n                observed[\"global_rejected\"] = retained.capture_refusal(\n                    api, refusal, report, name + \"/global\", lambda: base.mean(), held)\n                observed[\"axis_rejected\"] = retained.capture_refusal(\n                    api, refusal, report, name + \"/axis\",\n                    lambda: base.mean(dim=0, keepdim=False), held)\n            else:\n                dimensions = (0, 1) if name == \"mean-tuple-unsupported\" else [0, 1]\n                observed[\"multi_axis_rejected\"] = retained.capture_refusal(\n                    api, refusal, report, name, lambda: base.mean(dim=dimensions), held)\n            after = observe(base, \"input-after-refusal\")\n            version_after = retained.version(base, report, name + \"/input-version-after-refusal\")\n            observed[\"input_after\"] = after\n            observed[\"input_version_delta\"] = version_after - original_version\n            need(after == original_input and version_after == original_version,\n                 \"unsupported actual mean preserves the full input and Version\")\n            recovery = base.sum() if dtype == \"float64\" else base.mean(dim=0, keepdim=True)\n            held.append(recovery)\n            recovery_value = observe(recovery, \"recovery-output\")\n            observed[\"recovery\"] = recovery_value\n            need(recovery_value[\"shape\"] == ([] if dtype == \"float64\" else [1, 3])\n                 and not recovery_value[\"requires_grad\"] and nan_count(recovery_value) == 0\n                 and retained.version(recovery, report, name + \"/recovery-version\") == 0,\n                 \"an already supported actual reduction succeeds after unsupported mean\")\n    except BaseException as error:\n        primary = error\n        row[\"status\"] = \"FAIL\"\n        report[\"diagnostics\"].append(dict(\n            name=name + \"/native-control-failed\", exception_type=type(error).__name__,\n            message=str(error), traceback=traceback.format_exc()))\n        raise\n    finally:\n        cleanup_entry = dict(name=name, status=\"ENTERED\",\n                             held_references=len(held),\n                             distinct_objects=len({id(tensor) for tensor in held}))\n        report[\"cleanup\"].append(cleanup_entry)\n        try:\n            retained.close_all(api, held)\n            cleanup_entry[\"closed_all\"] = True\n            retained.checkpoint(api, report, name + \"/after-release\")\n            cleanup_entry[\"status\"] = \"PASS\"\n        except BaseException as cleanup:\n            row[\"status\"] = \"FAIL\"\n            cleanup_entry[\"status\"] = \"FAIL\"\n            cleanup_entry[\"error\"] = traceback.format_exc()\n            if primary is not None:\n                primary.add_note(\"native mean control cleanup/checkpoint failed: \" + repr(cleanup))\n            else:\n                raise\n    row[\"actual_original_empty_Owner\"] = api.assert_empty(name + \"/complete-empty-Owner\")\n    row[\"Torch_close_equivalence_claimed\"] = False\n\n\n",
+    "wrapper": "def run_suite(api, plan, retained_sum_suite):\n    need(api.side in (\"native\", \"torch\"), \"explicit actual execution backend\")\n    cases = plan[\"paired_cases\"]\n    sum_plan = plan[\"retained_sum\"][\"plan\"]\n    mean_cases = cases[54:]\n    observed_kinds = {kind: sum(case[\"kind\"] == kind for case in mean_cases)\n                      for kind in MEAN_KINDS}\n    need(plan[\"schema\"] == PLAN_SCHEMA and plan[\"paired_case_count\"] == 100\n         and plan[\"retained_sum_case_count\"] == 54 and plan[\"mean_case_count\"] == 46\n         and len(cases) == len({case[\"name\"] for case in cases}) == 100\n         and cases[:54] == sum_plan[\"paired_cases\"]\n         and len(mean_cases) == 46 and observed_kinds == MEAN_KINDS\n         and plan[\"mean_case_kinds\"] == MEAN_KINDS\n         and plan[\"native_only_controls\"] == sum_plan[\"native_only_controls\"] + MEAN_NATIVE_CONTROLS\n         and sum_plan[\"native_only_controls\"] == retained_sum_suite.NATIVE_CONTROLS\n         and plan[\"native_empty_owner_proofs_per_cold_execution\"] == 9\n         and plan[\"required_interface\"]\n             == \"Tensor.sum(dim=None, keepdim=False) + Tensor.mean(dim=None, keepdim=False)\",\n         \"exact original sum54 and new mean46 population and declared interface\")\n    report = dict(schema=SUITE_SCHEMA, status=\"ENTERED\", backend=api.side,\n                  retained_sum_report=None, paired_cases=[], native_only_controls=[],\n                  checkpoints=[], diagnostics=[], observations=[], cleanup=[],\n                  error=None, Tensor_methods_simulated=False, full_PyTorch_qualification=False)\n    try:\n        try:\n            sum_report = retained_sum_suite.run_suite(api, sum_plan)\n        except BaseException as original_error:\n            sum_report = getattr(original_error, \"complete_suite_report\", None)\n            report[\"retained_sum_report\"] = sum_report\n            if isinstance(sum_report, dict):\n                report[\"paired_cases\"] = list(sum_report.get(\"paired_cases\", []))\n                report[\"native_only_controls\"] = list(sum_report.get(\"native_only_controls\", []))\n            raise\n        report[\"retained_sum_report\"] = sum_report\n        report[\"paired_cases\"] = list(sum_report[\"paired_cases\"])\n        report[\"native_only_controls\"] = list(sum_report[\"native_only_controls\"])\n        need(sum_report[\"schema\"] == retained_sum_suite.SUITE_SCHEMA\n             and sum_report[\"status\"] == \"PASS_ACTUAL_PUBLIC_F32_DIM_SUM_ONLY\"\n             and sum_report[\"backend\"] == api.side\n             and len(report[\"paired_cases\"]) == 54 and sum_report[\"error\"] is None\n             and sum_report[\"Tensor_methods_simulated\"] is False\n             and sum_report[\"full_PyTorch_qualification\"] is False,\n             \"the whole unchanged actual sum suite succeeded before any new mean case\")\n        api.save_progress(report)\n        for case in mean_cases:\n            row = dict(name=case[\"name\"], status=\"ENTERED\", observed={})\n            report[\"paired_cases\"].append(row)\n            run_mean_case(api, case, report, row, retained_sum_suite)\n            row[\"status\"] = \"PASS\"\n            api.save_progress(report)\n        need([row[\"name\"] for row in report[\"paired_cases\"]]\n             == [case[\"name\"] for case in cases]\n             and all(row[\"status\"] == \"PASS\" for row in report[\"paired_cases\"])\n             and report[\"paired_cases\"][:54] == sum_report[\"paired_cases\"],\n             \"all100 actual cases completed with original sum54 rows retained exactly\")\n        if api.side == \"native\":\n            report[\"empty_after_all_paired_cases\"] = api.assert_empty(\"mean46/complete-empty-Owner\")\n            for name in MEAN_NATIVE_CONTROLS:\n                row = dict(name=name, status=\"ENTERED\", observed={})\n                report[\"native_only_controls\"].append(row)\n                native_mean_control(api, name, report, row, retained_sum_suite)\n                row[\"status\"] = \"PASS\"\n                api.save_progress(report)\n            need([row[\"name\"] for row in report[\"native_only_controls\"]]\n                 == plan[\"native_only_controls\"]\n                 and all(row[\"status\"] == \"PASS\" for row in report[\"native_only_controls\"])\n                 and report[\"native_only_controls\"][:2] == sum_report[\"native_only_controls\"],\n                 \"original two and new five actual native controls completed\")\n        else:\n            need(not report[\"native_only_controls\"], \"no synthetic native lifecycle assertions in Torch\")\n        report[\"status\"] = \"PASS_ACTUAL_PUBLIC_F32_SUM_AND_MEAN_ONLY\"\n        api.save_progress(report)\n        return report\n    except BaseException as error:\n        for row in report[\"paired_cases\"][54:] + report[\"native_only_controls\"][2:]:\n            if row[\"status\"] == \"ENTERED\":\n                row[\"status\"] = \"FAIL\"\n        report[\"status\"] = \"FAIL_ACTUAL_PUBLIC_F32_SUM_AND_MEAN\"\n        report[\"error\"] = traceback.format_exc()\n        error.complete_suite_report = report\n        try:\n            api.save_progress(report)\n        except BaseException as retention:\n            error.add_note(\"complete partial mean and retained sum suite retention failed: \" + repr(retention))\n        raise\n"
+  },
+  "assembly_rule": "header + adapted_mean_run_case.complete_source + '\\n\\n' + native_only_controls + wrapper",
+  "actual_suite": {
+    "path": "continuation/public_tensor_f32_mean_v1/native-qualification-v1/suite.py",
+    "blob_sha": "37a56ef3a2a795ccfde5c43a00b42219a5586d1a",
+    "bytes": 26698,
+    "sha256": "42d91d5662810fe6e116afd9d00be8be71ae05fee89cd04a05b5c16bbddcb733"
+  },
+  "actual_cases": {
+    "path": "continuation/public_tensor_f32_mean_v1/native-qualification-v1/case-plan.json",
+    "blob_sha": "571b6a065ff816cd8c9be2258a74ea0c072e78ee",
+    "bytes": 74242,
+    "sha256": "2edf4516a4ca255992a7163d37cd961d804b616b9725eeaa9d4df34d05ea2e17"
+  },
+  "retained_sum_implementation": "The exact original sum module is loaded separately by its full pinned identity and called unchanged before the new mean cases. Its entire report is retained under retained_sum_report. No Tensor method is replaced.",
+  "finite_checks": {
+    "sequential_edits": 13,
+    "body_full_forward": true,
+    "body_full_inverse": true,
+    "original_method_whole_slice": true,
+    "final_assembly_equal": true
+  },
+  "actual_CPython": false,
+  "actual_native": false,
+  "actual_Torch": false,
+  "full_PyTorch_qualification": false
+}
