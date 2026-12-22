@@ -1,0 +1,115 @@
+name: Original retain failure artifact recovery
+
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - .github/workflows/hia-original-retain-failure-artifacts.yml
+      - continuation/nested_retain_failure_recovery_v1/read_original_retain_failures.py
+      - continuation/nested_retain_failure_recovery_v1/complete-input.json
+      - continuation/actual47_52_execution_repair_v1/original-failure-artifact-recovery-v1/read_original_public_failures.py
+      - continuation/public_diagnostic_retention_v1/emit_public_diagnostics.py
+      - tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/run.py
+      - tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/common.py
+      - tests/differentiable_view_native_review/owner_client.py
+      - tests/differentiable_view_native_review/protocol.py
+      - continuation/f64_nested_sub_v1/native-qualification-v1/run.py
+      - continuation/f64_nested_retained_v1/native-qualification-v1/run.py
+      - continuation/f64_nested_binary_v1/native-qualification-v1/run.py
+      - continuation/f64_nested_binary_depth3_v1/native-qualification-v1/run.py
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: original-retain-failure-artifacts-c489
+  cancel-in-progress: false
+
+jobs:
+  recover_original:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        case: [sub, retained, depth3, binary]
+    steps:
+      - name: Check out the exact recovery source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/nested_retain_failure_recovery_v1/read_original_retain_failures.py
+            /continuation/nested_retain_failure_recovery_v1/complete-input.json
+            /continuation/actual47_52_execution_repair_v1/original-failure-artifact-recovery-v1/read_original_public_failures.py
+            /continuation/public_diagnostic_retention_v1/emit_public_diagnostics.py
+            /tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/run.py
+            /tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/common.py
+            /tests/differentiable_view_native_review/owner_client.py
+            /tests/differentiable_view_native_review/protocol.py
+            /continuation/f64_nested_sub_v1/native-qualification-v1/run.py
+            /continuation/f64_nested_retained_v1/native-qualification-v1/run.py
+            /continuation/f64_nested_binary_v1/native-qualification-v1/run.py
+            /continuation/f64_nested_binary_depth3_v1/native-qualification-v1/run.py
+            /.github/workflows/hia-original-retain-failure-artifacts.yml
+      - name: Verify whole sources and compile without executing original experiments
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, stat, sys
+          from pathlib import Path
+          assert sys.version_info[:2] == (3, 12) and not sys.flags.optimize
+          root = Path(os.environ['GITHUB_WORKSPACE']).resolve(strict=True)
+          pins = [{"path":"continuation/nested_retain_failure_recovery_v1/read_original_retain_failures.py","blob_sha":"1b70c2a56812c546350802f6f9dda6cb20a8df77","bytes":23085,"sha256":"2f809ebf9b188574121fa6a25960b34f9337863871c93ab57f1a78e6a7559ec0"},{"path":"continuation/nested_retain_failure_recovery_v1/complete-input.json","blob_sha":"2bfc46e10c8ac312e18412f510a3b615c335b07d","bytes":5723,"sha256":"42df826d3fef46d441d2e5d3a23833284aff49732623e7eaaca9799f9081c9b6"},{"path":"continuation/actual47_52_execution_repair_v1/original-failure-artifact-recovery-v1/read_original_public_failures.py","blob_sha":"6ff043b50afd198048e37366eaaa0699be96b2c7","bytes":29462,"sha256":"ea9e0c1937736a58b175f98c314453d58712508b1e84262d95b0aa731fd6e15c"},{"path":"continuation/public_diagnostic_retention_v1/emit_public_diagnostics.py","blob_sha":"f6eccdb5591ac561d3a7d14aee34b329d4f04752","bytes":10090,"sha256":"a2a056b138a766d92296c23044b5b8d44d4cc343fb71a8fe8bfd809b9232a36b"},{"path":"tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/run.py","blob_sha":"da1b592235d3389bb39886530365674717c8e044","bytes":19680,"sha256":"3bf3a0493dad89d421a4a9fa66c20c25359e19a29df450a2681931108947ec9f"},{"path":"tests/differentiable_view_native_review/owner_client.py","blob_sha":"be3c2f608bea3971be3e0bd72a1322f5f64f2106","bytes":9780,"sha256":"dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b"},{"path":"tests/differentiable_view_native_review/protocol.py","blob_sha":"89bae4e52991554e40824eb4abdafe2f6f9a29b7","bytes":4215,"sha256":"7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9"},{"path":"continuation/f64_nested_sub_v1/native-qualification-v1/run.py","blob_sha":"47a5d931b78cdc93eb744e878d081eb6874f2c2d","bytes":23759,"sha256":"57ff0c9205cd6a8d9a33b7b3be3ff791dd80c04b555d7264f525b619d903da61"},{"path":"continuation/f64_nested_retained_v1/native-qualification-v1/run.py","blob_sha":"32bfe4db8c86abf62797256bb638455a46a0afa0","bytes":46506,"sha256":"31ffbc11d88256d622cb98a761ce6e673c88ecbcc79cbbc3b65af93c06fda69c"},{"path":"continuation/f64_nested_binary_v1/native-qualification-v1/run.py","blob_sha":"b4de06d383f60330756e61664c6236897c95b685","bytes":26220,"sha256":"0f7ceccb2845d9f81820d9c98ef2bfc6133a248ac816f1d15ac88d976ad3b3ef"},{"path":"continuation/f64_nested_binary_depth3_v1/native-qualification-v1/run.py","blob_sha":"d2ca9f93721cc569d24494b2a8ef84bc5df45fe8","bytes":41550,"sha256":"58c07506314479083ee74795d34a3e77db1fb084077a1c65a74f81f50620278a"},{"path":"tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/common.py","blob_sha":"dff5f44377b2885f8fa7ec3256d3b9281aa877c7","bytes":5155,"sha256":"3f5c43d2c271a51059d29fd159d96da68ab0730be966a6c5efd3e0b68b560605"}]
+          result = []
+          for pin in pins:
+              path = root / pin['path']
+              assert path.resolve(strict=True) == path and not path.is_symlink()
+              before = path.stat()
+              assert stat.S_ISREG(before.st_mode)
+              raw = path.read_bytes()
+              after = path.stat()
+              assert (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) == (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns)
+              actual = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(), blob_sha=hashlib.sha1(b'blob '+str(len(raw)).encode('ascii')+b'\0'+raw).hexdigest())
+              assert all(actual[key] == pin[key] for key in actual)
+              if pin['path'].endswith('.py'):
+                  compile(raw, str(path), 'exec', dont_inherit=True, optimize=0)
+              else:
+                  value = json.loads(raw)
+                  assert value['schema'] == 'heptatorch.original-retain-failure-input.v1'
+                  assert value['original_head'] == 'c48968ce106f5a6f262e1f8f2b5c831a06aef1b8'
+                  assert sorted(value['cases']) == ['binary', 'depth3', 'retained', 'sub']
+              result.append(dict(path=pin['path'], identity=actual))
+          print(json.dumps(dict(status='COMPLETE_RECOVERY_SOURCES_COMPILED_ONLY', sources=result, original_experiment_executed=False), sort_keys=True), flush=True)
+          PY
+      - name: Recover exact original failure bytes and correlate every preserved wire frame
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B continuation/nested_retain_failure_recovery_v1/read_original_retain_failures.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --input continuation/nested_retain_failure_recovery_v1/complete-input.json \
+            --input-sha256 42df826d3fef46d441d2e5d3a23833284aff49732623e7eaaca9799f9081c9b6 \
+            --case ${{ matrix.case }} \
+            --archive "$RUNNER_TEMP/original-retain-${{ matrix.case }}.zip" \
+            --output "$RUNNER_TEMP/original-retain-${{ matrix.case }}"
+      - name: Preserve complete selected original files and recovery report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original-retain-failure-${{ matrix.case }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/original-retain-${{ matrix.case }}/
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 0
+          include-hidden-files: true
