@@ -1,0 +1,103 @@
+name: Typed permute original failed artifact recovery
+
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - .github/workflows/hia-typed-permute-original-failure-recovery.yml
+      - continuation/typed_permute_noad_v1/original-failure-recovery-v1/read_original_typed_failure.py
+      - continuation/typed_permute_noad_v1/original-failure-recovery-v1/complete-input.json
+      - continuation/typed_permute_noad_v1/original-failure-recovery-v1/sources/**
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: typed-permute-original-artifact-17589518428
+  cancel-in-progress: false
+
+jobs:
+  recover_original:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out the exact published recovery source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/typed_permute_noad_v1/original-failure-recovery-v1/
+            /.github/workflows/hia-typed-permute-original-failure-recovery.yml
+      - name: Verify every complete fixed source and compile without running experiments
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, json, os, stat, sys
+          from pathlib import Path
+          assert sys.version_info[:2] == (3, 12) and not sys.flags.optimize
+          root = Path(os.environ['GITHUB_WORKSPACE']).resolve(strict=True)
+          pins = [{"path":"continuation/typed_permute_noad_v1/original-failure-recovery-v1/read_original_typed_failure.py","blob_sha":"55039b22e706525a4426dd50f88180ff93cad226","bytes":36402,"sha256":"9ac38112dae395ee016bf4fa40cf6608c5c42d5be7717ae2ad1b295f14c207d4"},{"path":"continuation/typed_permute_noad_v1/original-failure-recovery-v1/complete-input.json","blob_sha":"d33625ac03c96ab26a19e6ab4f08c5e4f31cfccb","bytes":8562,"sha256":"6ef896884f05eb64830e97fbac17763d014fdb2c3b525a76ee84885e13f13308"},{"path":"continuation/typed_permute_noad_v1/original-failure-recovery-v1/sources/original-workflow.yml","blob_sha":"461f566cbcb07cc65ee677dd38f9c00f2b643d2b","bytes":145896,"sha256":"52552dd201591faae417763b7c02ae627a1b591eaec6a22f484c687d4fe255dd"},{"path":"continuation/typed_permute_noad_v1/original-failure-recovery-v1/sources/original-driver.py","blob_sha":"87a7f8f3c0b66e34cc0d78f754c80d10f5a7ed6c","bytes":65762,"sha256":"8590f969f29eb74a30e74fc3b29c888f6971390bbf4508179d4b823656dd1ba2"},{"path":"continuation/typed_permute_noad_v1/original-failure-recovery-v1/sources/original-fixture.json","blob_sha":"737acf3633a130ccc8a8af830605a10eb5315051","bytes":41795,"sha256":"e5eddf93d51ac7f20cd3afcfb76a90e6bb8de2cb7f06d0ed7127e504001f3d82"},{"path":"continuation/typed_permute_noad_v1/original-failure-recovery-v1/sources/emit_public_diagnostics.py","blob_sha":"f6eccdb5591ac561d3a7d14aee34b329d4f04752","bytes":10090,"sha256":"a2a056b138a766d92296c23044b5b8d44d4cc343fb71a8fe8bfd809b9232a36b"},{"path":"continuation/typed_permute_noad_v1/original-failure-recovery-v1/sources/original-reader-donor.py","blob_sha":"fd23218cf36ef1da1e36ecfa5c90c89f4ce3dfb5","bytes":44586,"sha256":"ff2d792fe45ad0ef73216a387f13fcff65a11a8053da39b35b990aed66937470"},{"path":"continuation/typed_permute_noad_v1/original-failure-recovery-v1/sources/original-native-adapter.py","blob_sha":"d27acbc84a946254d4330e04ea0b862b0fa3e4ae","bytes":17524,"sha256":"4170e135343d9d6819c2c1a9baaa63296fa0de47bc463b791115c3c99e5375ec"}]
+          sources, bodies = [], {}
+          for pin in pins:
+              path = root / pin['path']
+              assert path.resolve(strict=True) == path and not path.is_symlink()
+              before = path.stat()
+              assert stat.S_ISREG(before.st_mode)
+              raw = path.read_bytes()
+              after = path.stat()
+              assert (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) == (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns)
+              actual = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(), blob_sha=hashlib.sha1(b'blob '+str(len(raw)).encode('ascii')+b'\0'+raw).hexdigest())
+              assert all(actual[key] == pin[key] for key in actual)
+              raw.decode('utf-8', 'strict')
+              if pin['path'].endswith('.py'):
+                  compile(raw, str(path), 'exec', dont_inherit=True, optimize=0)
+                  ast.parse(raw, filename=str(path))
+              elif pin['path'].endswith('.json'):
+                  json.loads(raw)
+              else:
+                  assert pin['path'].endswith('.yml')
+              bodies[pin['path']] = raw
+              sources.append(dict(path=pin['path'], identity=actual))
+          value = json.loads(bodies["continuation/typed_permute_noad_v1/original-failure-recovery-v1/complete-input.json"])
+          assert value['schema'] == 'heptatorch.typed-permute-original-failure-input.v1'
+          assert value['run_id'] == 51141379703 and value['job_id'] == 157937716481
+          assert value['artifact']['id'] == 17589518428 and value['artifact']['bytes'] == 2921948655
+          assert value['artifact']['sha256'] == '57a1eeeca5a4f9b67481f9d5821928dd5a10739af2ff5a95688d415b687619a6'
+          assert value['original_head'] == '6d4c71beb718f0dfc7d35b61db9aff89df9d2433'
+          assert value['member_prefix'] == 'hia-typed-permute-noad-51141379703-1/'
+          assert value['failed_step']['number'] == 47 and len(value['selected_members']) == 20
+          assert len(value['source_snapshots']) == 4
+          assert all(row['frozen'] in pins for row in value['source_snapshots'].values())
+          assert value['projection_source'] in pins and value['reader_helper_donor']['frozen'] in pins
+          assert value['program'] in pins and len(value['unchanged_reader_helpers']) == 16
+          assert value['scope']['qualification_granted'] is False
+          print(json.dumps(dict(status='FIXED_RECOVERY_SOURCES_COMPILED_ONLY', sources=sources, native_executed=False, Torch_executed=False), sort_keys=True), flush=True)
+          PY
+      - name: Read the one original failed artifact and retain complete diagnostics
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B "continuation/typed_permute_noad_v1/original-failure-recovery-v1/read_original_typed_failure.py" \
+            --input "continuation/typed_permute_noad_v1/original-failure-recovery-v1/complete-input.json" \
+            --input-sha256 "6ef896884f05eb64830e97fbac17763d014fdb2c3b525a76ee84885e13f13308" \
+            --archive "$RUNNER_TEMP/typed-permute-original-17589518428.zip" \
+            --output "$RUNNER_TEMP/typed-permute-original-recovery"
+      - name: Preserve every selected original file and the complete recovery failure report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: typed-permute-original-recovery-17589518428-${{ github.run_id }}
+          path: ${{ runner.temp }}/typed-permute-original-recovery/
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 0
+          include-hidden-files: true
