@@ -669,11 +669,14 @@ def child(args):
             retain("original-diagnostic-source-recheck",retain_diagnostic_inputs)
         if returned is not None:
             def retain_suite():
-                fact=base.write(out/"suite-report.json",returned)
+                expected=base.encode(returned)
+                fact=base.write_bytes(out/"suite-report.json",expected)
                 saved,actual=base.whole(out/"suite-report.json")
-                need(actual==fact and base.decode(saved)==returned,
-                     "whole complete original diagnostic return and saved record")
-                report["complete_suite_report"]=dict(fact=fact,value=returned)
+                saved_value=base.decode(saved)
+                need(actual==fact and saved==expected
+                     and base.encode(saved_value)==expected,
+                     "whole complete original diagnostic return and saved canonical JSON bytes")
+                report["complete_suite_report"]=dict(fact=fact,value=saved_value)
             retain("complete-original-diagnostic-return",retain_suite)
         if reference:
             def retain_original_receipt():
