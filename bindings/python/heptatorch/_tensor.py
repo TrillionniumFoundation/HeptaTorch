@@ -247,6 +247,17 @@ class TensorSession:
             raise ProtocolError("Tensor or its native session has been released")
         return tensor._handle
 
+    def _release_owned_public_reference(self, handle, *, rankn=False):
+        """Balance one owned result without releasing its cached Python Tensor."""
+        try:
+            row = self.native.command(147, 1, 5, handle) if rankn else self.native.command(41, handle)
+        except NativeError as error:
+            if error.status != 7 or rankn:
+                raise
+            row = self.native.command(147, 1, 5, handle)
+        if row.value != 1 or row.payload:
+            raise ProtocolError("native owned Tensor reference release did not succeed")
+
     def _wrap(self, row, *, rankn=False):
         handle = row.value
         if row.payload or not 0 < handle < 1 << 64 or not handle >> 32 \
@@ -462,7 +473,13 @@ class Tensor:
             row = self._session.native.command(91, self._session._handle(self))
             if row.value == 0 and not row.payload:
                 return None
-            return self._session._wrap(row, rankn=self._rankn)
+            cached = self._session._tensors.get(row.value)
+            result = self._session._wrap(row, rankn=self._rankn)
+            if cached is result:
+                # Each nonzero gradient result owns one native public reference.
+                self._session._release_owned_public_reference(
+                    row.value, rankn=result._rankn)
+            return result
 
     @grad.setter
     def grad(self, value):
@@ -678,7 +695,8 @@ class Tensor:
                     complex_pair = left_dtype in (complex64, complex128) or other.dtype in (complex64, complex128)
                 if complex_pair:
                     operation += 256
-                return self._session._wrap(self._session.native.command(2, operation, left, right))
+                return self._session._wrap(self._session.native.command(2, operation, left, right),
+                                           rankn=self._rankn or other._rankn)
             if not isinstance(other, numbers.Complex):
                 return NotImplemented
             meta = self.metadata()
@@ -927,8 +945,10 @@ class Tensor:
                     storage_offset = meta.storage_offset_bytes // meta.dtype.itemsize
                 config = _rankn.geometry(shape, strides, meta.dtype,
                                          storage_offset, meta.storage_bytes // meta.dtype.itemsize)
-                return self._session._wrap(self._session.native.command(
-                    *_rankn.alias_command(handle, config, meta.dtype)), rankn=True)
+                command = ((60025, 1, 1, handle, Payload(config), len(config))
+                           if meta.dtype in (float32, float64) and meta.requires_grad
+                           else _rankn.alias_command(handle, config, meta.dtype))
+                return self._session._wrap(self._session.native.command(*command), rankn=True)
             if storage_offset is None:
                 storage_offset = self.storage_offset()
             padding = (0,) * (4 - len(shape))

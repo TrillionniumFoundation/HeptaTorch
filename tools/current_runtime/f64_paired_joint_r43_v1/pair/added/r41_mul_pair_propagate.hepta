@@ -1,0 +1,138 @@
+fn r41_mul_pair_propagate(s:mutbuf,left:u64,leftgrad:u64,right:u64,rightgrad:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,left:u64,leftgrad:u64,right:u64,rightgrad:u64)
+  limit:u64 = const() {"value":20}
+  jump loop(s,left,leftgrad,right,rightgrad,limit)
+block loop(ls:mutbuf,ll:u64,llg:u64,lr:u64,lrg:u64,remaining:u64)
+  zero:u64 = const() {"value":0}
+  leftempty:bool = compare.eq(ll,zero)
+  rightempty:bool = compare.eq(lr,zero)
+  empty:bool = bool.and(leftempty,rightempty)
+  branch empty yes() bounded(ls,ll,llg,lr,lrg,remaining)
+block bounded(bs:mutbuf,bl:u64,blg:u64,br:u64,brg:u64,bremaining:u64)
+  bz:u64 = const() {"value":0}
+  available:bool = compare.gt(bremaining,bz)
+  branch available pair(bs,bl,blg,br,brg,bremaining) corrupt(bs)
+block pair(ps:mutbuf,pl:u64,plg:u64,pr:u64,prg:u64,premaining:u64)
+  same:bool = compare.eq(pl,pr)
+  branch same merge(ps,pl,plg,prg,premaining) order(ps,pl,plg,pr,prg,premaining)
+block order(os:mutbuf,ol:u64,olg:u64,orr:u64,org:u64,oremaining:u64)
+  newerleft:bool = compare.gt(ol,orr)
+  branch newerleft chosen(os,ol,olg,orr,org,oremaining) chosen(os,orr,org,ol,olg,oremaining)
+block merge(ms:mutbuf,mn:u64,ma:u64,mb:u64,mremaining:u64)
+  distinct:bool = compare.ne(ma,mb)
+  branch distinct merge_allocate(ms,mn,ma,mb,mremaining) corrupt(ms)
+block merge_allocate(mas:mutbuf,man:u64,maa:u64,mab:u64,maremaining:u64)
+  sum:u64 = call(mas,maa) {"function":"stridedretain60025_gradient_allocate"}
+  maz:u64 = const() {"value":0}
+  made:bool = compare.ne(sum,maz)
+  branch made merge_copy(mas,man,maa,mab,maremaining,sum) no()
+block merge_copy(mcs:mutbuf,mcn:u64,mca:u64,mcb:u64,mcremaining:u64,mcout:u64)
+  mcz:u64 = const() {"value":0}
+  copied:u64 = call(mcs,mca,mcz,mcout) {"function":"stridedretain60025_gradient_fill"}
+  mcone:u64 = const() {"value":1}
+  copyokay:bool = compare.eq(copied,mcone)
+  branch copyokay merge_add(mcs,mcn,mca,mcb,mcremaining,mcout) no()
+block merge_add(mds:mutbuf,mdn:u64,mda:u64,mdb:u64,mdremaining:u64,mdout:u64)
+  mdone:u64 = const() {"value":1}
+  summed:u64 = call(mds,mdout,mdb,mdout,mdone) {"function":"ranknmmad3128_accumulate_fill"}
+  sumokay:bool = compare.eq(summed,mdone)
+  branch sumokay merge_finite(mds,mdn,mda,mdb,mdremaining,mdout) no()
+block merge_finite(mfs:mutbuf,mfn:u64,mfa:u64,mfb:u64,mfremaining:u64,mfout:u64)
+  finite:u64 = call(mfs,mfout) {"function":"strided60015_finite"}
+  mfone:u64 = const() {"value":1}
+  finiteokay:bool = compare.eq(finite,mfone)
+  branch finiteokay merge_release(mfs,mfn,mfa,mfb,mfremaining,mfout) unsupported(mfs)
+block merge_release(mrs:mutbuf,mrn:u64,mra:u64,mrb:u64,mrremaining:u64,mrout:u64)
+  ap:u64 = call(mrs,mra) {"function":"dptr"}
+  bp:u64 = call(mrs,mrb) {"function":"dptr"}
+  scratchoff:u64 = const() {"value":200}
+  aat:u64 = int.add.wrap(ap,scratchoff)
+  bat:u64 = int.add.wrap(bp,scratchoff)
+  mrzero:u64 = const() {"value":0}
+  releaseda:u64 = call(mrs,aat,mrzero) {"function":"putw"}
+  releasedb:u64 = call(mrs,bat,mrzero) {"function":"putw"}
+  jump chosen(mrs,mrn,mrout,mrzero,mrzero,mrremaining)
+block chosen(cs:mutbuf,cn:u64,cg:u64,cpending:u64,cpg:u64,cremaining:u64)
+  leaf:u64 = call(cs,cn) {"function":"retainedlayout_leaf_valid"}
+  cone:u64 = const() {"value":1}
+  isleaf:bool = compare.eq(leaf,cone)
+  branch isleaf retained_leaf(cs,cn,cg,cpending,cpg,cremaining) rankn_leaf(cs,cn,cg,cpending,cpg,cremaining)
+block retained_leaf(rls:mutbuf,rln:u64,rlg:u64,rlpending:u64,rlpg:u64,rlremaining:u64)
+  accumulated:u64 = call(rls,rln,rlg) {"function":"strided60015_accumulate"}
+  rlone:u64 = const() {"value":1}
+  accumulatedokay:bool = compare.eq(accumulated,rlone)
+  branch accumulatedokay next(rls,rlpending,rlpg,rlremaining) no()
+block rankn_leaf(kls:mutbuf,kln:u64,klg:u64,klpending:u64,klpg:u64,klremaining:u64)
+  ranknleaf:u64 = call(kls,kln) {"function":"ranknmmad3128_leaf"}
+  klone:u64 = const() {"value":1}
+  isranknleaf:bool = compare.eq(ranknleaf,klone)
+  branch isranknleaf rankn_accumulate(kls,kln,klg,klpending,klpg,klremaining) view(kls,kln,klg,klpending,klpg,klremaining)
+block rankn_accumulate(kas:mutbuf,kan:u64,kag:u64,kapending:u64,kapg:u64,karemaining:u64)
+  ranknaccumulated:u64 = call(kas,kan,kag) {"function":"ranknmmad3128_accumulate"}
+  kaone:u64 = const() {"value":1}
+  ranknokay:bool = compare.eq(ranknaccumulated,kaone)
+  branch ranknokay next(kas,kapending,kapg,karemaining) no()
+block next(ns:mutbuf,npending:u64,npg:u64,nremaining:u64)
+  none:u64 = const() {"value":1}
+  nextremaining:u64 = int.sub.wrap(nremaining,none)
+  nz:u64 = const() {"value":0}
+  jump loop(ns,npending,npg,nz,nz,nextremaining)
+block view(vs:mutbuf,vn:u64,vg:u64,vpending:u64,vpg:u64,vremaining:u64)
+  captured:u64 = call(vs,vn,vg) {"function":"stridedretain60025_capture"}
+  vone:u64 = const() {"value":1}
+  capturedokay:bool = compare.eq(captured,vone)
+  branch capturedokay parent(vs,vn,vg,vpending,vpg,vremaining) no()
+block parent(xs:mutbuf,xn:u64,xg:u64,xpending:u64,xpg:u64,xremaining:u64)
+  xp:u64 = call(xs,xn) {"function":"dptr"}
+  parentoff:u64 = const() {"value":48}
+  parentat:u64 = int.add.wrap(xp,parentoff)
+  input:u64 = call(xs,parentat) {"function":"getw"}
+  xzero:u64 = const() {"value":0}
+  positive:bool = compare.gt(input,xzero)
+  older:bool = compare.lt(input,xn)
+  ordered:bool = bool.and(positive,older)
+  branch ordered parent_kind(xs,xn,xg,xpending,xpg,xremaining,input) corrupt(xs)
+block parent_kind(ys:mutbuf,yn:u64,yg:u64,ypending:u64,ypg:u64,yremaining:u64,yinput:u64)
+  parentleaf:u64 = call(ys,yinput) {"function":"retainedlayout_leaf_valid"}
+  yone:u64 = const() {"value":1}
+  leafparent:bool = compare.eq(parentleaf,yone)
+  branch leafparent leaf_contribution(ys,yn,yg,ypending,ypg,yremaining,yinput) edge_contribution(ys,yn,yg,ypending,ypg,yremaining,yinput)
+block leaf_contribution(lcs:mutbuf,lcn:u64,lcg:u64,lcpending:u64,lcpg:u64,lcremaining:u64,lcinput:u64)
+  leafgrad:u64 = call(lcs,lcn,lcg) {"function":"retainedlayout_leaf_contribution"}
+  jump contribution(lcs,lcg,lcpending,lcpg,lcremaining,lcinput,leafgrad)
+block edge_contribution(ecs:mutbuf,ecn:u64,ecg:u64,ecpending:u64,ecpg:u64,ecremaining:u64,ecinput:u64)
+  edgegrad:u64 = call(ecs,ecn,ecg) {"function":"stridedlayout60021_edge_contribution"}
+  jump contribution(ecs,ecg,ecpending,ecpg,ecremaining,ecinput,edgegrad)
+block contribution(ts:mutbuf,tg:u64,tpending:u64,tpg:u64,tremaining:u64,tinput:u64,tgradient:u64)
+  tz:u64 = const() {"value":0}
+  contributionpresent:bool = compare.ne(tgradient,tz)
+  branch contributionpresent replace(ts,tg,tpending,tpg,tremaining,tinput,tgradient) no()
+block replace(zs:mutbuf,zg:u64,zpending:u64,zpg:u64,zremaining:u64,zinput:u64,zgradient:u64)
+  reused:bool = compare.eq(zg,zgradient)
+  branch reused continue(zs,zpending,zpg,zremaining,zinput,zgradient) release_old(zs,zg,zpending,zpg,zremaining,zinput,zgradient)
+block release_old(ros:mutbuf,rog:u64,ropending:u64,ropg:u64,roremaining:u64,roinput:u64,rogradient:u64)
+  oldp:u64 = call(ros,rog) {"function":"dptr"}
+  oldoff:u64 = const() {"value":200}
+  oldat:u64 = int.add.wrap(oldp,oldoff)
+  oldzero:u64 = const() {"value":0}
+  oldreleased:u64 = call(ros,oldat,oldzero) {"function":"putw"}
+  jump continue(ros,ropending,ropg,roremaining,roinput,rogradient)
+block continue(fts:mutbuf,ftpending:u64,ftpg:u64,ftremaining:u64,ftinput:u64,ftgradient:u64)
+  ftone:u64 = const() {"value":1}
+  ftnext:u64 = int.sub.wrap(ftremaining,ftone)
+  jump loop(fts,ftinput,ftgradient,ftpending,ftpg,ftnext)
+block yes()
+  success:u64 = const() {"value":1}
+  ret(success)
+block no()
+  failed:u64 = const() {"value":0}
+  ret(failed)
+block corrupt(es:mutbuf)
+  code:u64 = const() {"value":9}
+  error:u64 = call(es,code) {"function":"terror"}
+  ret(error)
+block unsupported(us:mutbuf)
+  ucode:u64 = const() {"value":7}
+  uerror:u64 = call(us,ucode) {"function":"terror"}
+  ret(uerror)
+end

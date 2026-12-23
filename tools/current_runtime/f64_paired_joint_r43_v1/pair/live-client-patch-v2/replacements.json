@@ -1,0 +1,22 @@
+[
+  {
+    "file": "_tensor.py",
+    "old": "                return self._session._wrap(self._session.native.command(2, operation, left, right))\n",
+    "new": "                return self._session._wrap(self._session.native.command(2, operation, left, right),\n                                           rankn=self._rankn or other._rankn)\n"
+  },
+  {
+    "file": "_tensor.py",
+    "old": "    def _wrap(",
+    "new": "    def _release_owned_public_reference(self, handle, *, rankn=False):\n        \"\"\"Balance one owned result without releasing its cached Python Tensor.\"\"\"\n        try:\n            row = self.native.command(147, 1, 5, handle) if rankn else self.native.command(41, handle)\n        except NativeError as error:\n            if error.status != 7 or rankn:\n                raise\n            row = self.native.command(147, 1, 5, handle)\n        if row.value != 1 or row.payload:\n            raise ProtocolError(\"native owned Tensor reference release did not succeed\")\n\n    def _wrap("
+  },
+  {
+    "file": "_tensor.py",
+    "old": "    @property\n    def grad(self):\n        with self._session._gate:\n            row = self._session.native.command(91, self._session._handle(self))\n            if row.value == 0 and not row.payload:\n                return None\n            return self._session._wrap(row, rankn=self._rankn)\n\n",
+    "new": "    @property\n    def grad(self):\n        with self._session._gate:\n            row = self._session.native.command(91, self._session._handle(self))\n            if row.value == 0 and not row.payload:\n                return None\n            cached = self._session._tensors.get(row.value)\n            result = self._session._wrap(row, rankn=self._rankn)\n            if cached is result:\n                # Each nonzero gradient result owns one native public reference.\n                self._session._release_owned_public_reference(\n                    row.value, rankn=result._rankn)\n            return result\n\n"
+  },
+  {
+    "file": "_native.py",
+    "old": "            inspect |= query == 2\n",
+    "new": "            inspect |= query in (2, 4, 5, 6)\n"
+  }
+]

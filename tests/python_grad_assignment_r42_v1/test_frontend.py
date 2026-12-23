@@ -196,10 +196,54 @@ class GradientFrontendTests(unittest.TestCase):
 
     def test_gradient_getter_reuses_public_wrapper_and_propagates_rankn(self):
         self.target._rankn = True
-        self.session.native.command.return_value = ht.Response(91, self.gradient._handle, b"")
+        self.session.native.command.side_effect = [
+            ht.Response(91, self.gradient._handle, b""), ht.Response(147, 1, b"")]
         self.assertIs(self.target.grad, self.gradient)
         self.assertTrue(self.gradient._rankn)
-        self.assert_single_command(91, self.target._handle)
+        self.assertFalse(self.gradient._released)
+        self.assertEqual(self.session.native.command.call_args_list, [
+            mock.call(91, self.target._handle), mock.call(147, 1, 5, self.gradient._handle)])
+        self.session.native.request.assert_not_called()
+
+    def test_gradient_getter_balances_cached_legacy_reference(self):
+        self.session.native.command.side_effect = [
+            ht.Response(91, self.gradient._handle, b""), ht.Response(41, 1, b"")]
+        self.assertIs(self.target.grad, self.gradient)
+        self.assertFalse(self.gradient._rankn)
+        self.assertFalse(self.gradient._released)
+        self.assertEqual(self.session.native.command.call_args_list, [
+            mock.call(91, self.target._handle), mock.call(41, self.gradient._handle)])
+        self.session.native.request.assert_not_called()
+
+    def test_gradient_getter_keeps_first_owned_reference(self):
+        for slot, rankn in ((3, False), (4, True)):
+            with self.subTest(rankn=rankn):
+                self.target._rankn = rankn
+                handle = (1 << 32) | (1 << 24) | slot
+                self.session.native.reset_mock()
+                self.session.native.command.return_value = ht.Response(91, handle, b"")
+                result = self.target.grad
+                self.assertEqual(result._handle, handle)
+                self.assertEqual(result._rankn, rankn)
+                self.assertFalse(result._released)
+                self.assertIs(self.session._tensors[handle], result)
+                self.assert_single_command(91, self.target._handle)
+
+    def test_cached_gradient_getter_rejects_invalid_reference_release_ack(self):
+        self.target._rankn = True
+        for result, payload in ((0, b""), (2, b""), (1, b"unexpected")):
+            with self.subTest(result=result, payload=payload):
+                self.session.native.reset_mock()
+                self.session.native.command.side_effect = [
+                    ht.Response(91, self.gradient._handle, b""),
+                    ht.Response(147, result, payload)]
+                with self.assertRaises(ht.ProtocolError):
+                    self.target.grad
+                self.assertFalse(self.gradient._released)
+                self.assertEqual(self.session.native.command.call_args_list, [
+                    mock.call(91, self.target._handle),
+                    mock.call(147, 1, 5, self.gradient._handle)])
+                self.session.native.request.assert_not_called()
 
     def test_gradient_getter_rejects_republication_of_released_handle(self):
         self.gradient._released = True

@@ -24,6 +24,12 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
+### Paired high-rank F64 multiplication and gradient reference lifetime
+
+The [combined R43 increment](tools/current_runtime/f64_paired_joint_r43_v1/README.md) improves the frozen high-rank multiplication population from **6/16 to 16/16** with independent operands and shared-leaf aliases. Both the original client and the repaired live client match the unchanged actual-PyTorch observations, including output layout, two backward rounds, retained/held gradients, storage and versions. Paired no-grad/error controls pass **40/40** on each client; the existing no-grad20, state16 and error16 populations also pass.
+
+The live client now balances native references on cached `.grad` reads, routes inspection queries correctly and preserves tracked-view/rank-N dispatch. **14/14 native reference-lifetime cases**, **32/32 live view/sibling cases**, **100/100 low-rank cases with all 7,010 frames replayed**, **12 negative controls**, and the **34/38/3 Python suites** pass on the same image. Four negative controls reproduce the old reference leak. The exact source producer preserves all fourteen limits and reproduces **3,968 functions / 43 units / 32,179 external calls** with complete inverses and 43 fresh compiles plus one link. [Qualification](tools/current_runtime/f64_paired_joint_r43_v1/QUALIFICATION.json) retains successes and historical failures separately. Mixed tracking and both-untracked high-rank multiplication, original full-gate admission and default promotion remain active work.
+
 ### Joint F64 gradient-mode, low-rank self-multiply and layout repair
 
 The [R43 native semantic increment](tools/current_runtime/f64_semantics_joint_r43_v1/README.md) composes nine complete HIA repairs on the qualified R42 source. Its fixed low-rank matrix improves from **50/100 to 100/100**, covering ten arithmetic operations, ranks zero through four and both gradient modes. Exact replay reproduces all **7,010 frames**. The same cold-built image passes **12 rollback/refusal controls**, the existing **34 gradient-mode tests**, **35 gradient-assignment tests**, **three original arithmetic diagnostics**, **20 no-grad self-multiply cases**, **16 retained-state cases**, and **16 frozen actual-PyTorch backward-error cases**.

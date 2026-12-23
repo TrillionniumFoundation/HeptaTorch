@@ -1,0 +1,156 @@
+fn r41_mul_backward(s:mutbuf,node:u64,seed:u64,retain:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,seed:u64,retain:u64)
+  valid:u64 = call(s,node) {"function":"r41_selfmul_valid"}
+  one:u64 = const() {"value":1}
+  okay:bool = compare.eq(valid,one)
+  boolean:bool = compare.le(retain,one)
+  accepted:bool = bool.and(okay,boolean)
+  branch accepted parents(s,node,seed,retain) unsupported(s)
+block parents(ps:mutbuf,pn:u64,pg:u64,pr:u64)
+  pp:u64 = call(ps,pn) {"function":"dptr"}
+  leftoff:u64 = const() {"value":48}
+  rightoff:u64 = const() {"value":56}
+  leftat:u64 = int.add.wrap(pp,leftoff)
+  rightat:u64 = int.add.wrap(pp,rightoff)
+  left:u64 = call(ps,leftat) {"function":"getw"}
+  right:u64 = call(ps,rightat) {"function":"getw"}
+  same:bool = compare.eq(left,right)
+  branch same self(ps,pn,pg,pr) seed_present(ps,pn,pg,pr,left,right)
+block self(ss:mutbuf,sn:u64,sg:u64,sr:u64)
+  selfresult:u64 = call(ss,sn,sg,sr) {"function":"r41_selfmul_backward"}
+  ret(selfresult)
+block seed_present(qs:mutbuf,qn:u64,qg:u64,qr:u64,ql:u64,qright:u64)
+  qzero:u64 = const() {"value":0}
+  explicit:bool = compare.ne(qg,qzero)
+  branch explicit seed_valid(qs,qn,qg,qr,ql,qright) shape_error(qs)
+block seed_valid(vs:mutbuf,vn:u64,vg:u64,vr:u64,vl:u64,vright:u64)
+  vz:u64 = const() {"value":0}
+  gv:u64 = call(vs,vg,vz) {"function":"strided60015_gradient_valid"}
+  vone:u64 = const() {"value":1}
+  validseed:bool = compare.eq(gv,vone)
+  branch validseed seed_shape(vs,vn,vg,vr,vl,vright) external_seed(vs,vn,vg,vr,vl,vright)
+block external_seed(xs:mutbuf,xn:u64,xg:u64,xr:u64,xl:u64,xright:u64)
+  xzero:u64 = const() {"value":0}
+  xv:u64 = call(xs,xg,xzero) {"function":"r41_rankn_external_seed_valid"}
+  xone:u64 = const() {"value":1}
+  xokay:bool = compare.eq(xv,xone)
+  branch xokay seed_shape(xs,xn,xg,xr,xl,xright) shape_error(xs)
+block seed_shape(shs:mutbuf,shn:u64,shg:u64,shr:u64,shl:u64,shright:u64)
+  shape:u64 = call(shs,shn,shg) {"function":"ranknmmad3128_shape_equal"}
+  shone:u64 = const() {"value":1}
+  shapeokay:bool = compare.eq(shape,shone)
+  branch shapeokay saved_state(shs,shn,shg,shr,shl,shright) shape_error(shs)
+block saved_state(sts:mutbuf,stn:u64,stg:u64,str:u64,stl:u64,stright:u64)
+  stp:u64 = call(sts,stn) {"function":"dptr"}
+  freedoff:u64 = const() {"value":328}
+  freedat:u64 = int.add.wrap(stp,freedoff)
+  freed:u64 = call(sts,freedat) {"function":"getw"}
+  stzero:u64 = const() {"value":0}
+  live:bool = compare.eq(freed,stzero)
+  branch live saved_first(sts,stn,stg,str,stl,stright,stp) freed_error(sts,stn,stg)
+block saved_first(as:mutbuf,an:u64,ag:u64,ar:u64,al:u64,aright:u64,ap:u64)
+  aoff:u64 = const() {"value":280}
+  aat:u64 = int.add.wrap(ap,aoff)
+  saved0:u64 = call(as,aat) {"function":"getw"}
+  azero:u64 = const() {"value":0}
+  av:u64 = call(as,an,ag,saved0,azero) {"function":"r41_selfmul_saved_check"}
+  aone:u64 = const() {"value":1}
+  aokay:bool = compare.eq(av,aone)
+  branch aokay saved_second(as,an,ag,ar,al,aright,ap) forwarded_error(av)
+block saved_second(bs:mutbuf,bn:u64,bg:u64,br:u64,bl:u64,bright:u64,bp:u64)
+  boff:u64 = const() {"value":288}
+  bat:u64 = int.add.wrap(bp,boff)
+  saved1:u64 = call(bs,bat) {"function":"getw"}
+  bzero:u64 = const() {"value":0}
+  bv:u64 = call(bs,bn,bg,saved1,bzero) {"function":"r41_selfmul_saved_check"}
+  bone:u64 = const() {"value":1}
+  bokay:bool = compare.eq(bv,bone)
+  branch bokay refreshleft(bs,bn,bg,br,bl,bright) forwarded_error(bv)
+block refreshleft(ls:mutbuf,ln:u64,lg:u64,lr:u64,ll:u64,lright:u64)
+  leftfresh:u64 = call(ls,ll) {"function":"to_view_refresh"}
+  lone:u64 = const() {"value":1}
+  leftokay:bool = compare.eq(leftfresh,lone)
+  branch leftokay refreshright(ls,ln,lg,lr,ll,lright) no()
+block refreshright(rs:mutbuf,rn:u64,rg:u64,rr:u64,rl:u64,rright:u64)
+  rightfresh:u64 = call(rs,rright) {"function":"to_view_refresh"}
+  rone:u64 = const() {"value":1}
+  rightokay:bool = compare.eq(rightfresh,rone)
+  branch rightokay allocateleft(rs,rn,rg,rr,rl,rright) no()
+block allocateleft(cs:mutbuf,cn:u64,cg:u64,cr:u64,cl:u64,cright:u64)
+  eight:u64 = const() {"value":8}
+  floor:u64 = call(cs,eight) {"function":"getw"}
+  leftgrad:u64 = call(cs,cl) {"function":"stridedretain60025_gradient_allocate"}
+  cz:u64 = const() {"value":0}
+  present:bool = compare.ne(leftgrad,cz)
+  branch present allocateright(cs,cn,cg,cr,cl,cright,floor,leftgrad) cleanup(cs,floor)
+block allocateright(ds:mutbuf,dn:u64,dg:u64,dr:u64,dl:u64,dright:u64,dfloor:u64,dlg:u64)
+  rightgrad:u64 = call(ds,dright) {"function":"stridedretain60025_gradient_allocate"}
+  dz:u64 = const() {"value":0}
+  dpresent:bool = compare.ne(rightgrad,dz)
+  branch dpresent fillleft(ds,dn,dg,dr,dl,dright,dfloor,dlg,rightgrad) cleanup(ds,dfloor)
+block fillleft(fs:mutbuf,fn:u64,fg:u64,fr:u64,fl:u64,fright:u64,ffloor:u64,flg:u64,frg:u64)
+  action:u64 = const() {"value":3}
+  filledleft:u64 = call(fs,fg,fright,flg,action) {"function":"rankn_f64_binary_fill"}
+  fone:u64 = const() {"value":1}
+  fillokay:bool = compare.eq(filledleft,fone)
+  branch fillokay fillright(fs,fn,fg,fr,fl,fright,ffloor,flg,frg) cleanup(fs,ffloor)
+block fillright(is:mutbuf,in:u64,ig:u64,ir:u64,il:u64,iright:u64,ifloor:u64,ilg:u64,irg:u64)
+  iaction:u64 = const() {"value":3}
+  filledright:u64 = call(is,ig,il,irg,iaction) {"function":"rankn_f64_binary_fill"}
+  ione:u64 = const() {"value":1}
+  iokay:bool = compare.eq(filledright,ione)
+  branch iokay finite(is,in,ig,ir,il,iright,ifloor,ilg,irg) cleanup(is,ifloor)
+block finite(ns:mutbuf,nn:u64,ng:u64,nr:u64,nl:u64,nright:u64,nfloor:u64,nlg:u64,nrg:u64)
+  finiteleft:u64 = call(ns,nlg) {"function":"strided60015_finite"}
+  finiteright:u64 = call(ns,nrg) {"function":"strided60015_finite"}
+  none:u64 = const() {"value":1}
+  nlokay:bool = compare.eq(finiteleft,none)
+  nrokay:bool = compare.eq(finiteright,none)
+  finiteokay:bool = bool.and(nlokay,nrokay)
+  branch finiteokay capture(ns,nn,ng,nr,nl,nright,nfloor,nlg,nrg) nonfinite(ns,nfloor)
+block capture(ks:mutbuf,kn:u64,kg:u64,kr:u64,kl:u64,kright:u64,kfloor:u64,klg:u64,krg:u64)
+  captured:u64 = call(ks,kn,kg) {"function":"r41_selfmul_capture"}
+  kone:u64 = const() {"value":1}
+  capturedokay:bool = compare.eq(captured,kone)
+  branch capturedokay propagate(ks,kn,kr,kl,kright,kfloor,klg,krg) cleanup(ks,kfloor)
+block propagate(ts:mutbuf,tn:u64,tr:u64,tl:u64,tright:u64,tfloor:u64,tlg:u64,trg:u64)
+  propagated:u64 = call(ts,tl,tlg,tright,trg) {"function":"r41_mul_pair_propagate"}
+  tone:u64 = const() {"value":1}
+  complete:bool = compare.eq(propagated,tone)
+  branch complete retained(ts,tn,tr,tfloor) cleanup(ts,tfloor)
+block retained(hs:mutbuf,hn:u64,hr:u64,hfloor:u64)
+  hz:u64 = const() {"value":0}
+  consume:bool = compare.eq(hr,hz)
+  branch consume release(hs,hn,hfloor) cleanup(hs,hfloor)
+block release(es:mutbuf,en:u64,efloor:u64)
+  released:u64 = call(es,en) {"function":"release_backward_saved"}
+  jump cleanup(es,efloor)
+block cleanup(zs:mutbuf,zfloor:u64)
+  cleaned:u64 = call(zs,zfloor) {"function":"finish_command"}
+  zz:u64 = const() {"value":0}
+  error:u64 = call(zs,zz) {"function":"getw"}
+  success:bool = compare.eq(error,zz)
+  result:u64 = select(success,cleaned,zz)
+  ret(result)
+block nonfinite(ifs:mutbuf,iffloor:u64)
+  cleared:u64 = call(ifs,iffloor) {"function":"finish_command"}
+  jump unsupported(ifs)
+block unsupported(us:mutbuf)
+  uc:u64 = const() {"value":7}
+  uv:u64 = call(us,uc) {"function":"terror"}
+  ret(uv)
+block shape_error(qes:mutbuf)
+  qc:u64 = const() {"value":2}
+  qv:u64 = call(qes,qc) {"function":"terror"}
+  ret(qv)
+block freed_error(frs:mutbuf,frn:u64,frg0:u64)
+  frzero:u64 = const() {"value":0}
+  frone:u64 = const() {"value":1}
+  frv:u64 = call(frs,frn,frg0,frzero,frone) {"function":"r41_selfmul_saved_check"}
+  ret(frv)
+block forwarded_error(forwarded:u64)
+  ret(forwarded)
+block no()
+  nz:u64 = const() {"value":0}
+  ret(nz)
+end
