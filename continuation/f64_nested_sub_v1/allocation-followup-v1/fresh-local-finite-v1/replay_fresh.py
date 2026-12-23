@@ -57,6 +57,7 @@ CONTROL_NAMES = (
     "different-job-context-refused",
     "oversized-complete-file-index-only-without-partial-payload",
     "following-small-report-emitted-completely-within-total-budget",
+    "annotated-original-workflow-role-refused",
 )
 
 def need(value, message):
@@ -170,6 +171,11 @@ def selected_module(raw, filename, names, namespace):
          module.__dict__)
     return module, receipts
 
+def admit_fixed_roles(config, by_path):
+    for pin in [config["program"], config["parent"], config["manifest"], config["original_workflow"],
+                config["original_preflight"], config["emitter_workflow"], *config["original_fixed"].values()]:
+        need(by_path.get(pin["path"]) == pin, "all executable and original roles belong to whole fixed closure")
+
 def load_package(root, config_path, expected_sha256, scope, report):
     raw, fact = whole(config_path, bound=MAX_SOURCE)
     need(re.fullmatch(r"[0-9a-f]{64}", expected_sha256) and fact["identity"]["sha256"] == expected_sha256
@@ -207,9 +213,7 @@ def load_package(root, config_path, expected_sha256, scope, report):
         if pin["path"].endswith(".py"):
             compile(body, str(root / pin["path"]), "exec", dont_inherit=True, optimize=0)
             compiled.append(dict(source=pin, complete_source_compiled=True))
-    for pin in [config["program"], config["parent"], config["manifest"], config["original_workflow"],
-                config["original_preflight"], config["emitter_workflow"], *config["original_fixed"].values()]:
-        need(by_path.get(pin["path"]) == pin, "all executable and original roles belong to whole fixed closure")
+    admit_fixed_roles(config, by_path)
     need(Path(__file__).resolve(strict=True) == root / config["program"]["path"]
          and whole(Path(__file__), config["program"], MAX_SOURCE)[0] == bodies[config["program"]["path"]],
          "entire actually executing program")
@@ -423,7 +427,7 @@ class LocalRawStore:
                     all_members_consumed=True, all_complete_raw_inputs_unchanged=True,
                     archive_read=False, HTTP_requests=0, old_RangeFile_contract_claimed=False)
 
-def source_controls(root, scope, output, emitter):
+def source_controls(root, scope, output, emitter, config):
     rows = []
     def passed(name, evidence):
         rows.append(dict(name=name, status="PASS", actual_CPython=True,
@@ -491,14 +495,31 @@ def source_controls(root, scope, output, emitter):
          and value["passed_controls"] == 2 and value["actual_CPython"] is True
          and value["actual_file_IO"] is True and value["actual_native"] is False
          and value["actual_Torch"] is False and value["console_bytes_limit"] == CONSOLE_LIMIT
-         and [row["name"] for row in value["controls"]] == list(CONTROL_NAMES[14:])
+         and [row["name"] for row in value["controls"]] == list(CONTROL_NAMES[14:16])
          and all(row["status"] == "PASS" for row in value["controls"]),
          "actual two original complete-file emitter controls")
     for row in value["controls"]:
         passed(row["name"], row)
-    need([row["name"] for row in rows] == list(CONTROL_NAMES) and len(rows) == 16,
-         "all exact16 adapter/source controls passed")
-    return dict(controls=rows, passed_controls=16, positive_controls=4, rejection_controls=12,
+    by_path = {pin["path"]:pin for pin in config["complete_fixed_inputs"]}
+    admit_fixed_roles(config, by_path)
+    original_workflow = config["original_workflow"]
+    original_raw, original_fact = whole(relative(root, original_workflow["path"]),
+                                        original_workflow, MAX_SOURCE)
+    need(original_fact["identity"] == {key:original_workflow[key]
+         for key in ("blob_sha", "bytes", "sha256")} and original_raw == whole(
+             relative(root, original_workflow["path"]), original_workflow, MAX_SOURCE)[0],
+         "regression uses the complete actual original workflow and closed four-field role")
+    annotated = copy.deepcopy(config)
+    annotated["original_workflow"]["role"] = "workflow"
+    reject(CONTROL_NAMES[16], lambda: admit_fixed_roles(annotated, by_path))
+    rows[-1]["synthetic_source_fixture_only"] = False
+    rows[-1]["evidence"].update(complete_actual_original_workflow=original_fact,
+        admitted_closed_role=original_workflow,
+        rejected_original_annotated_role=annotated["original_workflow"],
+        exact_original_role_predicate_preserved=True)
+    need([row["name"] for row in rows] == list(CONTROL_NAMES) and len(rows) == 17,
+         "all exact17 adapter/source controls passed")
+    return dict(controls=rows, passed_controls=17, positive_controls=4, rejection_controls=13,
                 complete_original_emitter_controls=fact, actual_file_IO=True)
 
 def require_source(output, root, scope, config, before, current_context):
@@ -516,9 +537,9 @@ def require_source(output, root, scope, config, before, current_context):
          and value["all_complete_source_inputs_unchanged"] is True
          and value["complete_fixed_inputs"] == value["complete_fixed_inputs_after"] == before
          and len(value["compiled_python"]) == 19
-         and value["source_controls"]["passed_controls"] == 16
+         and value["source_controls"]["passed_controls"] == 17
          and value["source_controls"]["positive_controls"] == 4
-         and value["source_controls"]["rejection_controls"] == 12
+         and value["source_controls"]["rejection_controls"] == 13
          and [row["name"] for row in value["source_controls"]["controls"]] == list(CONTROL_NAMES)
          and all(row["status"] == "PASS" and row["actual_CPython"] is True
                  for row in value["source_controls"]["controls"]), "same-job actual full SOURCE admission")
@@ -756,7 +777,7 @@ def main():
             emitter, emitter_receipts = emitter_module(config, bodies)
             report["unchanged_bounded_emitter_functions"] = emitter_receipts
             if args.source:
-                report["source_controls"] = source_controls(root, scope, output, emitter)
+                report["source_controls"] = source_controls(root, scope, output, emitter, config)
                 report.update(status="PASS_FRESH_LOCAL_FINITE_SOURCE_ONLY",
                               complete_original_native_definitions=23,
                               complete_original_native_constants=16, complete_original_modules=2,
