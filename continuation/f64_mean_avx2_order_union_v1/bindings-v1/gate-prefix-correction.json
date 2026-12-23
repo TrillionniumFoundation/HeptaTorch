@@ -1,0 +1,242 @@
+{
+  "schema": "heptatorch.f64-mean-avx2-order-union.gate-prefix-correction.v1",
+  "status": "SOURCE_CORRECTION_PENDING_ACTUAL_CPYTHON_PATH_REGRESSION",
+  "before": {
+    "path": "continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/gate.py",
+    "blob_sha": "9cfc02e695e7a90950acadb2b632557c007764aa",
+    "bytes": 17127,
+    "sha256": "80bcd927151f6e613df1b3308965ecf632598415963d1a7e6d869a2097c82cd2",
+    "source": "#!/usr/bin/env python3\n\"\"\"Supervise the complete isolated F64 no-AD mean native build process.\"\"\"\nimport argparse\nimport hashlib\nimport importlib.util\nimport json\nimport os\nfrom pathlib import Path\nimport sys\nimport traceback\n\nPREFIX=\"continuation/typed_permute_f64_mean_ad_union_v1/native-qualification-v1/\"\nSUPERVISOR={\"path\":\"tests/current_runtime_process.py\",\"blob_sha\":\"d4341ebeaea9423433f92b1ea19807445a843724\",\"bytes\":9586,\"sha256\":\"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523\"}\nSTATUSES={\"build\":\"PASS_TYPED_PERMUTE_F64_MEAN_AD_UNION_TWO_COLD_AND_ORIGINAL_OWNER_PREPARATION\"}\n\ndef need(ok,label):\n    if not ok:\n        raise AssertionError(\"F64 no-AD mean outer build gate: \"+label)\n\ndef identity(raw):\n    return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),\n        blob_sha=hashlib.sha1(b\"blob \"+str(len(raw)).encode(\"ascii\")+b\"\\0\"+raw).hexdigest())\n\ndef decode(raw):\n    def object_pairs(pairs):\n        result={}\n        for key,value in pairs:\n            need(key not in result,\"no duplicate JSON object key\")\n            result[key]=value\n        return result\n    def nonfinite(value):\n        raise ValueError(\"non-finite JSON constant \"+value)\n    return json.loads(raw,object_pairs_hook=object_pairs,parse_constant=nonfinite)\n\ndef physical(path):\n    path=Path(path)\n    need(path.is_absolute() and path.resolve(strict=True)==path and path.is_file()\n        and not path.is_symlink(),\"canonical complete regular file \"+str(path))\n    def fact(info):\n        return dict(device=info.st_dev,inode=info.st_ino,mode=info.st_mode,\n                    links=info.st_nlink,size=info.st_size,\n                    mtime_ns=info.st_mtime_ns,ctime_ns=info.st_ctime_ns)\n    before=fact(path.stat())\n    raw=path.read_bytes()\n    need(fact(path.stat())==before and len(raw)==before[\"size\"],\"whole file stable during read \"+str(path))\n    return raw,dict(path=str(path),identity=identity(raw),stat=before)\n\ndef fixed(root,pin):\n    need(isinstance(pin,dict) and type(pin.get(\"path\")) is str,\"whole fixed source pin\")\n    path=Path(pin[\"path\"])\n    need(not path.is_absolute() and path.as_posix()==pin[\"path\"] and path.parts and all(x not in (\".\",\"..\") for x in path.parts),\n         \"canonical repository relative input\")\n    raw,fact=physical(root/path)\n    need(all(type(pin.get(k)) is type(fact[\"identity\"][k]) and pin[k]==fact[\"identity\"][k]\n             for k in (\"bytes\",\"sha256\",\"blob_sha\")),\"whole source three identities \"+pin[\"path\"])\n    return raw,fact\n\ndef module_from_raw(raw,path,name):\n    spec=importlib.util.spec_from_file_location(name,path)\n    need(spec is not None and spec.loader is not None,\"original module spec\")\n    module=importlib.util.module_from_spec(spec)\n    sys.modules[name]=module\n    exec(compile(raw,str(path),\"exec\",dont_inherit=True,optimize=0),module.__dict__)\n    return module\n\ndef error_record(error):\n    return dict(type=type(error).__name__,message=str(error),\n                traceback=\"\".join(traceback.format_exception(error)))\n\ndef save(path,value):\n    raw=(json.dumps(value,sort_keys=True,indent=2,ensure_ascii=False,allow_nan=False)+\"\\n\").encode(\"utf-8\")\n    with Path(path).open(\"xb\") as stream:\n        stream.write(raw)\n    reread,fact=physical(path)\n    need(reread==raw and decode(reread)==value,\"complete gate report write and readback\")\n    return fact\n\ndef bind_terminal(directory,receipt,argv,report):\n    saved_raw,saved_fact=physical(directory/\"runner.json\")\n    saved=decode(saved_raw)\n    if receipt is not None:\n        need(saved==receipt,\"entire original supervisor returned and saved receipt\")\n    result=dict(complete_original_receipt=saved,complete_original_receipt_fact=saved_fact,complete_streams={})\n    for name in (\"stdout\",\"stderr\"):\n        raw,fact=physical(directory/(\"runner.\"+name))\n        need(type(saved[name+\"_bytes\"]) is int and len(raw)==saved[name+\"_bytes\"]\n             and hashlib.sha256(raw).hexdigest()==saved[name+\"_sha256\"],\n             \"entire original \"+name+\" stream\")\n        result[\"complete_streams\"][name]=fact\n    report[\"complete_supervised_terminal\"]=result\n    return result\n\ndef require_success(saved,argv,budget):\n    need(saved[\"argv\"]==argv and type(saved[\"timeout_seconds\"]) is int and saved[\"timeout_seconds\"]==budget,\n         \"exact original process command and phase budget\")\n    need(saved[\"started\"] is True and saved[\"stdout_EOF\"] is True and saved[\"stderr_EOF\"] is True\n         and saved[\"forced_cleanup\"] is False and saved[\"stderr_mirrored\"] is True\n         and not saved.get(\"timed_out\") and not saved.get(\"execution_error\")\n         and type(saved[\"exit_code\"]) is int and saved[\"exit_code\"]==0\n         and saved[\"cleanup_errors\"]==[] and saved[\"running_descendants_after_cleanup\"]==[]\n         and saved[\"terminated_process_groups\"]==[]\n         and saved[\"termination_method\"]==\"exact-PID-starttime-and-pidfd-signals\",\n         \"unchanged full original EOF zero-exit and process cleanup predicates\")\n\ndef observed_pair(value):\n    need(type(value) is dict and type(value.get(\"bytes\")) is int and value[\"bytes\"]>0\n         and type(value.get(\"sha256\")) is str and len(value[\"sha256\"])==64\n         and all(x in \"0123456789abcdef\" for x in value[\"sha256\"]),\"whole observed bytes and SHA256\")\n    return dict(bytes=value[\"bytes\"],sha256=value[\"sha256\"])\n\ndef validate_build_directory(directory,fixture_identity,outer):\n    raw,fact=physical(directory/\"result.json\")\n    result=decode(raw)\n    need(result[\"schema\"]==\"heptatorch.f64-mean-avx2-order-union.actual-build.v1\"\n         and result[\"status\"]==STATUSES[\"build\"]\n         and result[\"fixture_input\"]==observed_pair(fixture_identity)\n         and result[\"native_application_executed\"] is False\n         and result[\"historical_native_qualification_transferred\"] is False\n         and result[\"original_production_owners_unchanged\"] is True\n         and result[\"error\"] is None\n         and result[\"complete_inputs_after\"]==result[\"complete_inputs\"],\n         \"whole successful SOURCE-bound build and original Owner preparation\")\n    need(type(result[\"actual_cold_processes\"]) is int and result[\"actual_cold_processes\"]==130\n         and len(result[\"cold\"])==2 and len(result[\"private_probe_preparation_processes\"])==2,\n         \"all130 cold compiler processes and two separate original Owner preparation processes\")\n    image=observed_pair(result[\"image\"])\n    need(image[\"bytes\"]<=16777216 and all(row[\"image\"]==image for row in result[\"cold\"]),\n         \"two cold images equal exact complete image16\")\n    reads=[]\n    for ordinal,side in enumerate((\"a\",\"b\")):\n        cold=directory/\"cold\"/side\n        build_raw,build_fact=physical(cold/\"build.json\")\n        built=decode(build_raw)\n        need(observed_pair(build_fact[\"identity\"])==result[\"cold\"][ordinal][\"build\"]\n             and built[\"status\"]==\"PASS_NATIVE_BUILD_ONLY\" and built[\"all_inputs_unchanged\"] is True\n             and built[\"functions\"]==4019 and built[\"units_planned\"]==64\n             and len(built[\"units\"])==64 and len(built[\"processes\"])==65,\n             \"whole original65-process64-unit cold report \"+side)\n        image_raw,image_fact=physical(cold/\"heptatorch\")\n        need(observed_pair(image_fact[\"identity\"])==image\n             and image_raw[:6]==b\"\\x7fELF\\x02\\x01\"\n             and built[\"native_bytes\"]==image[\"bytes\"] and built[\"native_sha256\"]==image[\"sha256\"],\n             \"complete actual cold ELF image readback \"+side)\n        reads.append(dict(side=side,complete_build_report=dict(fact=build_fact,value=built),\n                          complete_image=image_fact))\n    for row in result[\"private_probe_preparation_processes\"]:\n        need(row[\"started\"] is True and row[\"stdout_EOF\"] is True and row[\"stderr_EOF\"] is True\n             and type(row[\"exit_code\"]) is int and row[\"exit_code\"]==0\n             and not row.get(\"timed_out\") and not row.get(\"error\")\n             and row[\"stderr\"]==dict(bytes=0,sha256=hashlib.sha256(b\"\").hexdigest()),\n             \"complete original Owner preparation tool process\")\n    old=outer.get(\"complete_build_input\")\n    current=dict(fact=fact,value=result,complete_cold_readbacks=reads)\n    need(old is None or old==current,\"entire successful build unchanged between validation reads\")\n    outer[\"complete_build_input\"]=current\n    return result\n\ndef validate_child(phase,result,args,fixture,fixture_identity,outer):\n    need(phase==\"build\",\"this independent outer gate only supervises actual compilation\")\n    built=validate_build_directory(args.output.absolute(),fixture_identity,outer)\n    need(result==built,\"complete build child return equals physical successful build\")\n    outer[\"candidate_application_executed\"]=False\n    outer[\"native_fixture_qualification_granted\"]=False\n\ndef main():\n    parser=argparse.ArgumentParser(allow_abbrev=False)\n    parser.add_argument(\"phase\",choices=(\"build\",))\n    parser.add_argument(\"--repository\",type=Path,required=True)\n    parser.add_argument(\"--fixture\",type=Path,required=True)\n    parser.add_argument(\"--fixture-sha256\",required=True)\n    parser.add_argument(\"--child-report\",required=True)\n    parser.add_argument(\"--output\",type=Path,required=True)\n    parser.add_argument(\"--gate-output\",type=Path,required=True)\n    parser.add_argument(\"--active-native-sha256\")\n    for name in (\"base-source\",\"source\",\"compiler\",\"session-linker\",\"runtime-linker\",\"runtime-tool-report\"):\n        parser.add_argument(\"--\"+name,type=Path)\n    args=parser.parse_args()\n    root=args.repository.absolute()\n    need(root.resolve(strict=True)==root and Path.cwd().resolve(strict=True)==root\n         and root==Path(__file__).resolve(strict=True).parents[3],\"exact repository and original process cwd\")\n    need(len(args.fixture_sha256)==64 and all(x in \"0123456789abcdef\" for x in args.fixture_sha256),\n         \"complete caller fixture SHA256\")\n    need(args.child_report==\"result.json\",\n         \"exact original child report filename for phase\")\n    output=args.output.absolute()\n    gate=args.gate_output.absolute()\n    need(gate.parent.resolve(strict=True)==gate.parent and not gate.exists()\n         and not gate.is_symlink(),\"fresh canonical outer gate directory\")\n    need(output.parent.resolve(strict=True)==output.parent and not output.exists()\n         and not output.is_symlink() and output!=gate,\"fresh separate canonical child output\")\n    gate.mkdir()\n    budget=1800\n    process_dir=gate/\"process\"\n    process_dir.mkdir()\n    report=dict(schema=\"heptatorch.f64-mean-avx2-order-union.complete-supervised-build.v1\",phase=args.phase,\n        status=\"ENTERED\",fixture_sha256=args.fixture_sha256,original_supervisor=SUPERVISOR,\n        process_seconds=budget,actual_CPython=True,actual_native=False,actual_Torch=False,\n        numeric_qualification=False,full_PyTorch_qualification=False,\n        source_inputs=[],complete_retention_errors=[])\n    primary=None\n    retained=[]\n    receipt=None\n    argv=None\n    child_report_path=output/args.child_report\n    try:\n        fixture_path=args.fixture.absolute()\n        need(fixture_path.resolve(strict=True)==fixture_path\n             and fixture_path==root/PREFIX/\"fixture-input.json\",\"fixed fixture under isolated candidate prefix\")\n        fixture_raw,fixture_fact=physical(fixture_path)\n        need(fixture_fact[\"identity\"][\"sha256\"]==args.fixture_sha256,\"complete fixture caller digest\")\n        fixture=decode(fixture_raw)\n        need(type(fixture) is dict and fixture.get(\"schema\")==\"heptatorch.f64-mean-avx2-order-union.native-fixture-input.v1\"\n             and fixture.get(\"status\")==\"PENDING_ACTUAL_SOURCE_AND_NATIVE\",\"complete fixed isolated fixture object\")\n        report[\"complete_fixture_identity\"]=fixture_fact\n        retained.append(fixture_fact)\n        own_pin=fixture[\"programs\"][\"gate\"]\n        need(own_pin[\"path\"]==PREFIX+\"gate.py\",\"fixed own gate role\")\n        own_raw,own_fact=fixed(root,own_pin)\n        need(root/own_pin[\"path\"]==Path(__file__).resolve(strict=True),\"actual outer gate is fixed fixture body\")\n        report[\"own_pin\"]=own_pin\n        retained.append(own_fact)\n        child_pin=fixture[\"programs\"][args.phase]\n        need(child_pin[\"path\"]==PREFIX+args.phase+\".py\",\"fixed child phase role\")\n        child_raw,child_fact=fixed(root,child_pin)\n        compile(child_raw,str(root/child_pin[\"path\"]),\"exec\",dont_inherit=True,optimize=0)\n        retained.append(child_fact)\n        supervisor_raw,supervisor_fact=fixed(root,SUPERVISOR)\n        retained.append(supervisor_fact)\n        supervisor=module_from_raw(supervisor_raw,root/SUPERVISOR[\"path\"],\"nested_original_process_supervisor\")\n        interpreter=Path(sys.executable).resolve(strict=True)\n        argv=[str(interpreter),\"-I\",\"-S\",\"-B\",str(root/child_pin[\"path\"]),\n              \"--fixture-sha256\",args.fixture_sha256]\n        need(type(args.active_native_sha256) is str and len(args.active_native_sha256)==64\n             and all(x in \"0123456789abcdef\" for x in args.active_native_sha256),\n             \"whole active native contract SHA256\")\n        argv+=[\"--active-native-sha256\",args.active_native_sha256]\n        for name in (\"base-source\",\"source\",\"compiler\",\"session-linker\",\"runtime-linker\",\"runtime-tool-report\"):\n            path=getattr(args,name.replace(\"-\",\"_\"))\n            need(path is not None,\"required actual build input \"+name)\n            path=path.absolute()\n            need(path.resolve(strict=True)==path,\"canonical actual build input \"+name)\n            argv+=[\"--\"+name,str(path)]\n        argv+=[\"--output\",str(output)]\n        report[\"argv\"]=argv\n        report[\"source_inputs\"]=retained\n        receipt=supervisor.execute(argv,process_dir,budget,cwd=root)\n        report[\"complete_supervised_terminal\"]=bind_terminal(process_dir,receipt,argv,report)\n        require_success(report[\"complete_supervised_terminal\"][\"complete_original_receipt\"],argv,budget)\n        raw,fact=physical(child_report_path)\n        result=decode(raw)\n        report[\"complete_child_report\"]=dict(fact=fact,value=result)\n        need(type(result) is dict and result.get(\"status\")==STATUSES[args.phase],\n             \"complete successful original child report status\")\n        validate_child(args.phase,result,args,fixture,fixture_fact[\"identity\"],report)\n        report[\"actual_native\"]=False\n        report[\"actual_native_build_tools\"]=True\n        report[\"status\"]=\"PASS_TYPED_PERMUTE_F64_MEAN_AD_UNION_SUPERVISED_\"+args.phase.upper()\n    except BaseException as error:\n        primary=error\n        report[\"status\"]=\"FAIL_TYPED_PERMUTE_F64_MEAN_AD_UNION_SUPERVISED_\"+args.phase.upper()\n        report[\"complete_primary\"]=error_record(error)\n    finally:\n        failures=[]\n        def retain(stage,action):\n            try:\n                action()\n            except BaseException as error:\n                failures.append(error)\n                report[\"complete_retention_errors\"].append(dict(stage=stage,exception=error_record(error)))\n                if primary is not None:\n                    primary.add_note(\"nested outer gate \"+stage+\" also failed: \"+repr(error))\n        def retain_process():\n            if argv is not None and (process_dir/\"runner.json\").is_file():\n                bind_terminal(process_dir,receipt,argv,report)\n        def retain_child():\n            if child_report_path.is_file():\n                raw,fact=physical(child_report_path)\n                value=decode(raw)\n                existing=report.get(\"complete_child_report\")\n                need(existing is None or existing==dict(fact=fact,value=value),\n                     \"entire child report remains unchanged through outer gate\")\n                report[\"complete_child_report\"]=dict(fact=fact,value=value)\n                report[\"actual_native_reported_by_child\"]=value.get(\"actual_native\") if isinstance(value,dict) else None\n        def retain_inputs():\n            after=[]\n            for before in retained:\n                unused,fact=physical(Path(before[\"path\"]))\n                need(fact==before,\"whole original fixed input unchanged \"+before[\"path\"])\n                after.append(fact)\n            report[\"complete_source_inputs_after\"]=after\n        retain(\"original-full-process-receipt-and-streams\",retain_process)\n        retain(\"whole-original-child-report\",retain_child)\n        retain(\"whole-fixed-input-readback\",retain_inputs)\n        report[\"primary_present\"]=primary is not None\n        if failures:\n            report[\"status\"]=\"FAIL_TYPED_PERMUTE_F64_MEAN_AD_UNION_COMPLETE_RETENTION\"\n        try:\n            report_fact=save(gate/\"report.json\",report)\n        except BaseException as error:\n            if primary is not None:\n                primary.add_note(\"complete outer gate report retention failed: \"+repr(error))\n                raise primary from error\n            raise\n    print(json.dumps(dict(status=report[\"status\"],phase=args.phase,\n        complete_report=report_fact[\"identity\"],actual_native=report[\"actual_native\"],\n        actual_Torch=False,numeric_qualification=False),sort_keys=True),flush=True)\n    if primary is not None:\n        raise primary\n    if failures:\n        raise failures[0]\n\nif __name__==\"__main__\":\n    main()\n"
+  },
+  "after": {
+    "path": "continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/gate.py",
+    "blob_sha": "24d0d2b6331da19352b402b2dcb0d19e41462898",
+    "bytes": 17121,
+    "sha256": "5cb0302fc77ad2ab271033d1f4f7de85a377bef8ef8ec18fc81a49fbb8227ef2",
+    "source": "#!/usr/bin/env python3\n\"\"\"Supervise the complete isolated F64 no-AD mean native build process.\"\"\"\nimport argparse\nimport hashlib\nimport importlib.util\nimport json\nimport os\nfrom pathlib import Path\nimport sys\nimport traceback\n\nPREFIX=\"continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/\"\nSUPERVISOR={\"path\":\"tests/current_runtime_process.py\",\"blob_sha\":\"d4341ebeaea9423433f92b1ea19807445a843724\",\"bytes\":9586,\"sha256\":\"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523\"}\nSTATUSES={\"build\":\"PASS_TYPED_PERMUTE_F64_MEAN_AD_UNION_TWO_COLD_AND_ORIGINAL_OWNER_PREPARATION\"}\n\ndef need(ok,label):\n    if not ok:\n        raise AssertionError(\"F64 no-AD mean outer build gate: \"+label)\n\ndef identity(raw):\n    return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),\n        blob_sha=hashlib.sha1(b\"blob \"+str(len(raw)).encode(\"ascii\")+b\"\\0\"+raw).hexdigest())\n\ndef decode(raw):\n    def object_pairs(pairs):\n        result={}\n        for key,value in pairs:\n            need(key not in result,\"no duplicate JSON object key\")\n            result[key]=value\n        return result\n    def nonfinite(value):\n        raise ValueError(\"non-finite JSON constant \"+value)\n    return json.loads(raw,object_pairs_hook=object_pairs,parse_constant=nonfinite)\n\ndef physical(path):\n    path=Path(path)\n    need(path.is_absolute() and path.resolve(strict=True)==path and path.is_file()\n        and not path.is_symlink(),\"canonical complete regular file \"+str(path))\n    def fact(info):\n        return dict(device=info.st_dev,inode=info.st_ino,mode=info.st_mode,\n                    links=info.st_nlink,size=info.st_size,\n                    mtime_ns=info.st_mtime_ns,ctime_ns=info.st_ctime_ns)\n    before=fact(path.stat())\n    raw=path.read_bytes()\n    need(fact(path.stat())==before and len(raw)==before[\"size\"],\"whole file stable during read \"+str(path))\n    return raw,dict(path=str(path),identity=identity(raw),stat=before)\n\ndef fixed(root,pin):\n    need(isinstance(pin,dict) and type(pin.get(\"path\")) is str,\"whole fixed source pin\")\n    path=Path(pin[\"path\"])\n    need(not path.is_absolute() and path.as_posix()==pin[\"path\"] and path.parts and all(x not in (\".\",\"..\") for x in path.parts),\n         \"canonical repository relative input\")\n    raw,fact=physical(root/path)\n    need(all(type(pin.get(k)) is type(fact[\"identity\"][k]) and pin[k]==fact[\"identity\"][k]\n             for k in (\"bytes\",\"sha256\",\"blob_sha\")),\"whole source three identities \"+pin[\"path\"])\n    return raw,fact\n\ndef module_from_raw(raw,path,name):\n    spec=importlib.util.spec_from_file_location(name,path)\n    need(spec is not None and spec.loader is not None,\"original module spec\")\n    module=importlib.util.module_from_spec(spec)\n    sys.modules[name]=module\n    exec(compile(raw,str(path),\"exec\",dont_inherit=True,optimize=0),module.__dict__)\n    return module\n\ndef error_record(error):\n    return dict(type=type(error).__name__,message=str(error),\n                traceback=\"\".join(traceback.format_exception(error)))\n\ndef save(path,value):\n    raw=(json.dumps(value,sort_keys=True,indent=2,ensure_ascii=False,allow_nan=False)+\"\\n\").encode(\"utf-8\")\n    with Path(path).open(\"xb\") as stream:\n        stream.write(raw)\n    reread,fact=physical(path)\n    need(reread==raw and decode(reread)==value,\"complete gate report write and readback\")\n    return fact\n\ndef bind_terminal(directory,receipt,argv,report):\n    saved_raw,saved_fact=physical(directory/\"runner.json\")\n    saved=decode(saved_raw)\n    if receipt is not None:\n        need(saved==receipt,\"entire original supervisor returned and saved receipt\")\n    result=dict(complete_original_receipt=saved,complete_original_receipt_fact=saved_fact,complete_streams={})\n    for name in (\"stdout\",\"stderr\"):\n        raw,fact=physical(directory/(\"runner.\"+name))\n        need(type(saved[name+\"_bytes\"]) is int and len(raw)==saved[name+\"_bytes\"]\n             and hashlib.sha256(raw).hexdigest()==saved[name+\"_sha256\"],\n             \"entire original \"+name+\" stream\")\n        result[\"complete_streams\"][name]=fact\n    report[\"complete_supervised_terminal\"]=result\n    return result\n\ndef require_success(saved,argv,budget):\n    need(saved[\"argv\"]==argv and type(saved[\"timeout_seconds\"]) is int and saved[\"timeout_seconds\"]==budget,\n         \"exact original process command and phase budget\")\n    need(saved[\"started\"] is True and saved[\"stdout_EOF\"] is True and saved[\"stderr_EOF\"] is True\n         and saved[\"forced_cleanup\"] is False and saved[\"stderr_mirrored\"] is True\n         and not saved.get(\"timed_out\") and not saved.get(\"execution_error\")\n         and type(saved[\"exit_code\"]) is int and saved[\"exit_code\"]==0\n         and saved[\"cleanup_errors\"]==[] and saved[\"running_descendants_after_cleanup\"]==[]\n         and saved[\"terminated_process_groups\"]==[]\n         and saved[\"termination_method\"]==\"exact-PID-starttime-and-pidfd-signals\",\n         \"unchanged full original EOF zero-exit and process cleanup predicates\")\n\ndef observed_pair(value):\n    need(type(value) is dict and type(value.get(\"bytes\")) is int and value[\"bytes\"]>0\n         and type(value.get(\"sha256\")) is str and len(value[\"sha256\"])==64\n         and all(x in \"0123456789abcdef\" for x in value[\"sha256\"]),\"whole observed bytes and SHA256\")\n    return dict(bytes=value[\"bytes\"],sha256=value[\"sha256\"])\n\ndef validate_build_directory(directory,fixture_identity,outer):\n    raw,fact=physical(directory/\"result.json\")\n    result=decode(raw)\n    need(result[\"schema\"]==\"heptatorch.f64-mean-avx2-order-union.actual-build.v1\"\n         and result[\"status\"]==STATUSES[\"build\"]\n         and result[\"fixture_input\"]==observed_pair(fixture_identity)\n         and result[\"native_application_executed\"] is False\n         and result[\"historical_native_qualification_transferred\"] is False\n         and result[\"original_production_owners_unchanged\"] is True\n         and result[\"error\"] is None\n         and result[\"complete_inputs_after\"]==result[\"complete_inputs\"],\n         \"whole successful SOURCE-bound build and original Owner preparation\")\n    need(type(result[\"actual_cold_processes\"]) is int and result[\"actual_cold_processes\"]==130\n         and len(result[\"cold\"])==2 and len(result[\"private_probe_preparation_processes\"])==2,\n         \"all130 cold compiler processes and two separate original Owner preparation processes\")\n    image=observed_pair(result[\"image\"])\n    need(image[\"bytes\"]<=16777216 and all(row[\"image\"]==image for row in result[\"cold\"]),\n         \"two cold images equal exact complete image16\")\n    reads=[]\n    for ordinal,side in enumerate((\"a\",\"b\")):\n        cold=directory/\"cold\"/side\n        build_raw,build_fact=physical(cold/\"build.json\")\n        built=decode(build_raw)\n        need(observed_pair(build_fact[\"identity\"])==result[\"cold\"][ordinal][\"build\"]\n             and built[\"status\"]==\"PASS_NATIVE_BUILD_ONLY\" and built[\"all_inputs_unchanged\"] is True\n             and built[\"functions\"]==4019 and built[\"units_planned\"]==64\n             and len(built[\"units\"])==64 and len(built[\"processes\"])==65,\n             \"whole original65-process64-unit cold report \"+side)\n        image_raw,image_fact=physical(cold/\"heptatorch\")\n        need(observed_pair(image_fact[\"identity\"])==image\n             and image_raw[:6]==b\"\\x7fELF\\x02\\x01\"\n             and built[\"native_bytes\"]==image[\"bytes\"] and built[\"native_sha256\"]==image[\"sha256\"],\n             \"complete actual cold ELF image readback \"+side)\n        reads.append(dict(side=side,complete_build_report=dict(fact=build_fact,value=built),\n                          complete_image=image_fact))\n    for row in result[\"private_probe_preparation_processes\"]:\n        need(row[\"started\"] is True and row[\"stdout_EOF\"] is True and row[\"stderr_EOF\"] is True\n             and type(row[\"exit_code\"]) is int and row[\"exit_code\"]==0\n             and not row.get(\"timed_out\") and not row.get(\"error\")\n             and row[\"stderr\"]==dict(bytes=0,sha256=hashlib.sha256(b\"\").hexdigest()),\n             \"complete original Owner preparation tool process\")\n    old=outer.get(\"complete_build_input\")\n    current=dict(fact=fact,value=result,complete_cold_readbacks=reads)\n    need(old is None or old==current,\"entire successful build unchanged between validation reads\")\n    outer[\"complete_build_input\"]=current\n    return result\n\ndef validate_child(phase,result,args,fixture,fixture_identity,outer):\n    need(phase==\"build\",\"this independent outer gate only supervises actual compilation\")\n    built=validate_build_directory(args.output.absolute(),fixture_identity,outer)\n    need(result==built,\"complete build child return equals physical successful build\")\n    outer[\"candidate_application_executed\"]=False\n    outer[\"native_fixture_qualification_granted\"]=False\n\ndef main():\n    parser=argparse.ArgumentParser(allow_abbrev=False)\n    parser.add_argument(\"phase\",choices=(\"build\",))\n    parser.add_argument(\"--repository\",type=Path,required=True)\n    parser.add_argument(\"--fixture\",type=Path,required=True)\n    parser.add_argument(\"--fixture-sha256\",required=True)\n    parser.add_argument(\"--child-report\",required=True)\n    parser.add_argument(\"--output\",type=Path,required=True)\n    parser.add_argument(\"--gate-output\",type=Path,required=True)\n    parser.add_argument(\"--active-native-sha256\")\n    for name in (\"base-source\",\"source\",\"compiler\",\"session-linker\",\"runtime-linker\",\"runtime-tool-report\"):\n        parser.add_argument(\"--\"+name,type=Path)\n    args=parser.parse_args()\n    root=args.repository.absolute()\n    need(root.resolve(strict=True)==root and Path.cwd().resolve(strict=True)==root\n         and root==Path(__file__).resolve(strict=True).parents[3],\"exact repository and original process cwd\")\n    need(len(args.fixture_sha256)==64 and all(x in \"0123456789abcdef\" for x in args.fixture_sha256),\n         \"complete caller fixture SHA256\")\n    need(args.child_report==\"result.json\",\n         \"exact original child report filename for phase\")\n    output=args.output.absolute()\n    gate=args.gate_output.absolute()\n    need(gate.parent.resolve(strict=True)==gate.parent and not gate.exists()\n         and not gate.is_symlink(),\"fresh canonical outer gate directory\")\n    need(output.parent.resolve(strict=True)==output.parent and not output.exists()\n         and not output.is_symlink() and output!=gate,\"fresh separate canonical child output\")\n    gate.mkdir()\n    budget=1800\n    process_dir=gate/\"process\"\n    process_dir.mkdir()\n    report=dict(schema=\"heptatorch.f64-mean-avx2-order-union.complete-supervised-build.v1\",phase=args.phase,\n        status=\"ENTERED\",fixture_sha256=args.fixture_sha256,original_supervisor=SUPERVISOR,\n        process_seconds=budget,actual_CPython=True,actual_native=False,actual_Torch=False,\n        numeric_qualification=False,full_PyTorch_qualification=False,\n        source_inputs=[],complete_retention_errors=[])\n    primary=None\n    retained=[]\n    receipt=None\n    argv=None\n    child_report_path=output/args.child_report\n    try:\n        fixture_path=args.fixture.absolute()\n        need(fixture_path.resolve(strict=True)==fixture_path\n             and fixture_path==root/PREFIX/\"fixture-input.json\",\"fixed fixture under isolated candidate prefix\")\n        fixture_raw,fixture_fact=physical(fixture_path)\n        need(fixture_fact[\"identity\"][\"sha256\"]==args.fixture_sha256,\"complete fixture caller digest\")\n        fixture=decode(fixture_raw)\n        need(type(fixture) is dict and fixture.get(\"schema\")==\"heptatorch.f64-mean-avx2-order-union.native-fixture-input.v1\"\n             and fixture.get(\"status\")==\"PENDING_ACTUAL_SOURCE_AND_NATIVE\",\"complete fixed isolated fixture object\")\n        report[\"complete_fixture_identity\"]=fixture_fact\n        retained.append(fixture_fact)\n        own_pin=fixture[\"programs\"][\"gate\"]\n        need(own_pin[\"path\"]==PREFIX+\"gate.py\",\"fixed own gate role\")\n        own_raw,own_fact=fixed(root,own_pin)\n        need(root/own_pin[\"path\"]==Path(__file__).resolve(strict=True),\"actual outer gate is fixed fixture body\")\n        report[\"own_pin\"]=own_pin\n        retained.append(own_fact)\n        child_pin=fixture[\"programs\"][args.phase]\n        need(child_pin[\"path\"]==PREFIX+args.phase+\".py\",\"fixed child phase role\")\n        child_raw,child_fact=fixed(root,child_pin)\n        compile(child_raw,str(root/child_pin[\"path\"]),\"exec\",dont_inherit=True,optimize=0)\n        retained.append(child_fact)\n        supervisor_raw,supervisor_fact=fixed(root,SUPERVISOR)\n        retained.append(supervisor_fact)\n        supervisor=module_from_raw(supervisor_raw,root/SUPERVISOR[\"path\"],\"nested_original_process_supervisor\")\n        interpreter=Path(sys.executable).resolve(strict=True)\n        argv=[str(interpreter),\"-I\",\"-S\",\"-B\",str(root/child_pin[\"path\"]),\n              \"--fixture-sha256\",args.fixture_sha256]\n        need(type(args.active_native_sha256) is str and len(args.active_native_sha256)==64\n             and all(x in \"0123456789abcdef\" for x in args.active_native_sha256),\n             \"whole active native contract SHA256\")\n        argv+=[\"--active-native-sha256\",args.active_native_sha256]\n        for name in (\"base-source\",\"source\",\"compiler\",\"session-linker\",\"runtime-linker\",\"runtime-tool-report\"):\n            path=getattr(args,name.replace(\"-\",\"_\"))\n            need(path is not None,\"required actual build input \"+name)\n            path=path.absolute()\n            need(path.resolve(strict=True)==path,\"canonical actual build input \"+name)\n            argv+=[\"--\"+name,str(path)]\n        argv+=[\"--output\",str(output)]\n        report[\"argv\"]=argv\n        report[\"source_inputs\"]=retained\n        receipt=supervisor.execute(argv,process_dir,budget,cwd=root)\n        report[\"complete_supervised_terminal\"]=bind_terminal(process_dir,receipt,argv,report)\n        require_success(report[\"complete_supervised_terminal\"][\"complete_original_receipt\"],argv,budget)\n        raw,fact=physical(child_report_path)\n        result=decode(raw)\n        report[\"complete_child_report\"]=dict(fact=fact,value=result)\n        need(type(result) is dict and result.get(\"status\")==STATUSES[args.phase],\n             \"complete successful original child report status\")\n        validate_child(args.phase,result,args,fixture,fixture_fact[\"identity\"],report)\n        report[\"actual_native\"]=False\n        report[\"actual_native_build_tools\"]=True\n        report[\"status\"]=\"PASS_TYPED_PERMUTE_F64_MEAN_AD_UNION_SUPERVISED_\"+args.phase.upper()\n    except BaseException as error:\n        primary=error\n        report[\"status\"]=\"FAIL_TYPED_PERMUTE_F64_MEAN_AD_UNION_SUPERVISED_\"+args.phase.upper()\n        report[\"complete_primary\"]=error_record(error)\n    finally:\n        failures=[]\n        def retain(stage,action):\n            try:\n                action()\n            except BaseException as error:\n                failures.append(error)\n                report[\"complete_retention_errors\"].append(dict(stage=stage,exception=error_record(error)))\n                if primary is not None:\n                    primary.add_note(\"nested outer gate \"+stage+\" also failed: \"+repr(error))\n        def retain_process():\n            if argv is not None and (process_dir/\"runner.json\").is_file():\n                bind_terminal(process_dir,receipt,argv,report)\n        def retain_child():\n            if child_report_path.is_file():\n                raw,fact=physical(child_report_path)\n                value=decode(raw)\n                existing=report.get(\"complete_child_report\")\n                need(existing is None or existing==dict(fact=fact,value=value),\n                     \"entire child report remains unchanged through outer gate\")\n                report[\"complete_child_report\"]=dict(fact=fact,value=value)\n                report[\"actual_native_reported_by_child\"]=value.get(\"actual_native\") if isinstance(value,dict) else None\n        def retain_inputs():\n            after=[]\n            for before in retained:\n                unused,fact=physical(Path(before[\"path\"]))\n                need(fact==before,\"whole original fixed input unchanged \"+before[\"path\"])\n                after.append(fact)\n            report[\"complete_source_inputs_after\"]=after\n        retain(\"original-full-process-receipt-and-streams\",retain_process)\n        retain(\"whole-original-child-report\",retain_child)\n        retain(\"whole-fixed-input-readback\",retain_inputs)\n        report[\"primary_present\"]=primary is not None\n        if failures:\n            report[\"status\"]=\"FAIL_TYPED_PERMUTE_F64_MEAN_AD_UNION_COMPLETE_RETENTION\"\n        try:\n            report_fact=save(gate/\"report.json\",report)\n        except BaseException as error:\n            if primary is not None:\n                primary.add_note(\"complete outer gate report retention failed: \"+repr(error))\n                raise primary from error\n            raise\n    print(json.dumps(dict(status=report[\"status\"],phase=args.phase,\n        complete_report=report_fact[\"identity\"],actual_native=report[\"actual_native\"],\n        actual_Torch=False,numeric_qualification=False),sort_keys=True),flush=True)\n    if primary is not None:\n        raise primary\n    if failures:\n        raise failures[0]\n\nif __name__==\"__main__\":\n    main()\n"
+  },
+  "literal_edits": [
+    {
+      "offset": 227,
+      "before": "PREFIX=\"continuation/typed_permute_f64_mean_ad_union_v1/native-qualification-v1/\"",
+      "after": "PREFIX=\"continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/\""
+    }
+  ],
+  "whole_forward": true,
+  "whole_inverse": true,
+  "guards_retained": [
+    "fixed fixture under isolated candidate prefix",
+    "fixed own gate role",
+    "fixed child phase role"
+  ],
+  "affected_binding_pins": [
+    {
+      "role": "Gate",
+      "before": {
+        "path": "continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/gate.py",
+        "blob_sha": "9cfc02e695e7a90950acadb2b632557c007764aa",
+        "bytes": 17127,
+        "sha256": "80bcd927151f6e613df1b3308965ecf632598415963d1a7e6d869a2097c82cd2"
+      },
+      "after": {
+        "path": "continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/gate.py",
+        "blob_sha": "24d0d2b6331da19352b402b2dcb0d19e41462898",
+        "bytes": 17121,
+        "sha256": "5cb0302fc77ad2ab271033d1f4f7de85a377bef8ef8ec18fc81a49fbb8227ef2"
+      }
+    },
+    {
+      "role": "BuildFixture",
+      "before": {
+        "path": "continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/fixture-input.json",
+        "blob_sha": "e27fc7543e34dd2ab52700e1946b559e6764973f",
+        "bytes": 114796,
+        "sha256": "f11a3be729032d070b2b418f9b52ebb7021c61e570919000cb3fe1c69dffe178"
+      },
+      "after": {
+        "path": "continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/fixture-input.json",
+        "blob_sha": "cb5c886fa1777cdf312501aa805d5b3ba18d03b4",
+        "bytes": 114796,
+        "sha256": "d0b79dd4f493f5ccffbee1e7b84b15fb8deb3f005fc04981bd8b13c2e0b1d6b0"
+      }
+    },
+    {
+      "role": "Qualifier",
+      "before": {
+        "path": "continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/candidate_admission.py",
+        "blob_sha": "35d5c18a17426c4c3f47f1fafc0aba1540532d0b",
+        "bytes": 28239,
+        "sha256": "62dda2b212da9562260a9387f6e8fc0beeac3174531dbb77f9d0243a5a2e8087"
+      },
+      "after": {
+        "path": "continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/candidate_admission.py",
+        "blob_sha": "cb3399140198301259e76ce566e3287f2c54f41f",
+        "bytes": 28239,
+        "sha256": "6306450356313058e6c93d64632b2f895917409bbe190794cce8be5579f7c0e3"
+      }
+    },
+    {
+      "role": "Runtime",
+      "before": {
+        "path": "continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/candidate-tensors.py",
+        "blob_sha": "172239923e9188628be389335b021f600eb72c32",
+        "bytes": 122999,
+        "sha256": "a8b7b303f62d25b07d48a39079ce5e80732245a6c30949b0feeacc4d3e7edab4"
+      },
+      "after": {
+        "path": "continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/candidate-tensors.py",
+        "blob_sha": "6e065b089fb5f65f868ed52e2e6e02adc8ce27e3",
+        "bytes": 122999,
+        "sha256": "1781d9f002f592729a583d4e8cadcc2124923bb21b87a1b0124e8bde97c0ab69"
+      }
+    },
+    {
+      "role": "RuntimeComponent",
+      "before": {
+        "path": "continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/runtime-loading-component.json",
+        "blob_sha": "621ccb9a212a447e6be22fd7522af7c2d3a2161d",
+        "bytes": 277067,
+        "sha256": "7e125663056a997dec31da5d7fad457f535c79a276d814dc5969e1e57df62135"
+      },
+      "after": {
+        "path": "continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/runtime-loading-component.json",
+        "blob_sha": "a3300fdd54211829da848bb5515cd93511528ded",
+        "bytes": 277067,
+        "sha256": "bc9d0c2a5a32705d330977676bee74becc3e073ed372baa33558567f6fff8a08"
+      }
+    },
+    {
+      "role": "PublicVerifier",
+      "before": {
+        "path": "continuation/f64_mean_avx2_order_union_v1/public-interfaces-mean-source-v1/package_verifier.py",
+        "blob_sha": "281b9d43ce5fd9aba649c7b289a60faac8dfc285",
+        "bytes": 34417,
+        "sha256": "17b2349080508c0a8f2a9dfe2f84729cfa35aa3a0182103d0129059af6792041"
+      },
+      "after": {
+        "path": "continuation/f64_mean_avx2_order_union_v1/public-interfaces-mean-source-v1/package_verifier.py",
+        "blob_sha": "06bc4f93679000a45209343bd42bf2bf2bd27f63",
+        "bytes": 34417,
+        "sha256": "8e4b808fdb8587808ad12d192aa32acf41200520c4d3ccb73afcd5a429211315"
+      }
+    },
+    {
+      "role": "PublicQualifier",
+      "before": {
+        "path": "continuation/f64_mean_avx2_order_union_v1/public-interfaces-mean-source-v1/candidate_admission.py",
+        "blob_sha": "32f2a4cc2a6c2d335d8c22ada07b83e1d6b3b6c4",
+        "bytes": 35840,
+        "sha256": "8d7c3d68254d96ac5fbad559391cdbecea4cc7289ad6e5a390d84eedfe62e2d8"
+      },
+      "after": {
+        "path": "continuation/f64_mean_avx2_order_union_v1/public-interfaces-mean-source-v1/candidate_admission.py",
+        "blob_sha": "d0bca7ccfdfbe5a6180268a52cb0c5ec172f1869",
+        "bytes": 35840,
+        "sha256": "de862b58768145dbe5dc3d67db4dde7071349cd904cdc10b95a736d9d97a6576"
+      }
+    },
+    {
+      "role": "PublicRuntime",
+      "before": {
+        "path": "continuation/f64_mean_avx2_order_union_v1/public-interfaces-mean-source-v1/candidate-tensors.py",
+        "blob_sha": "e4fd5ef913f59d860714d045da79dc8d49e3ed44",
+        "bytes": 142389,
+        "sha256": "341e7ea4c6585d88a29fb678a714e3f61916645a6d7ee0ac1395ae7d36d8f2b9"
+      },
+      "after": {
+        "path": "continuation/f64_mean_avx2_order_union_v1/public-interfaces-mean-source-v1/candidate-tensors.py",
+        "blob_sha": "f9d14d00c1915fa860abac051219d46bdad2ab10",
+        "bytes": 142389,
+        "sha256": "d69208e672e05e9af98218693f93dc7e4a64036f7b80cfc7b8b35c9289f41a4e"
+      }
+    },
+    {
+      "role": "PublicComponent",
+      "before": {
+        "path": "continuation/f64_mean_avx2_order_union_v1/public-interfaces-mean-source-v1/runtime-loading-component.json",
+        "blob_sha": "5116254ad97a3a40efd43275f0a0237a62e8816e",
+        "bytes": 888707,
+        "sha256": "067d3659d4bed8411719cb76f20fcf3b1dca1ec73f45fe8aeff0323eabb71327"
+      },
+      "after": {
+        "path": "continuation/f64_mean_avx2_order_union_v1/public-interfaces-mean-source-v1/runtime-loading-component.json",
+        "blob_sha": "f33e96e22b735865a7523ed7d78723f09825b10e",
+        "bytes": 888707,
+        "sha256": "156312d6cbe9baf3111691eb9f9e69af55b00cd61df98838f46310032c141dce"
+      }
+    },
+    {
+      "role": "PublicFixture",
+      "before": {
+        "path": "continuation/f64_mean_avx2_order_union_v1/public-interfaces-mean-source-v1/fixture-input.json",
+        "blob_sha": "1675f6ff6479dddc3a5cefb8ea7b1d66a5568a29",
+        "bytes": 139026,
+        "sha256": "76fd897766801380ff2726f7a5aa76e6fc81a7b0d1ce637cf006c96ddad8629b"
+      },
+      "after": {
+        "path": "continuation/f64_mean_avx2_order_union_v1/public-interfaces-mean-source-v1/fixture-input.json",
+        "blob_sha": "c605346b9e7571178604eb13e0077167da262ee0",
+        "bytes": 139026,
+        "sha256": "ddedd70eeb59e195d185470d2482a7eabd9965c86ac18d9964fa8d213bbef595"
+      }
+    }
+  ],
+  "planned_actual_source_regression": {
+    "program": {
+      "path": "continuation/f64_mean_avx2_order_union_v1/source-ci-v1/source_preflight.py",
+      "blob_sha": "2a0d190c449962156e15e81a08861f7360cfe474",
+      "bytes": 7546,
+      "sha256": "a3a6856fddb0f1cc69974c894f5f2de8c2b0ef9c4da4ea15a2ad94de24b4a056"
+    },
+    "manifest": {
+      "path": "continuation/f64_mean_avx2_order_union_v1/source-ci-v1/checkout-inputs.json",
+      "blob_sha": "b98e731230a8270770a60b240164e9327c35f605",
+      "bytes": 102872,
+      "sha256": "c5367acf02cd76864be0817e058222c54ed9df0ffc2855eb32d80908ce2bac45"
+    },
+    "functions": [
+      "fixed",
+      "physical",
+      "decode"
+    ],
+    "complete_fixture": {
+      "path": "continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/fixture-input.json",
+      "blob_sha": "cb5c886fa1777cdf312501aa805d5b3ba18d03b4",
+      "bytes": 114796,
+      "sha256": "d0b79dd4f493f5ccffbee1e7b84b15fb8deb3f005fc04981bd8b13c2e0b1d6b0"
+    },
+    "positive": "Read the actual gate.PREFIX fixture through the imported gate's unchanged helpers.",
+    "negative": "The original helper rejects a wrong full fixture SHA-256.",
+    "main_called": false,
+    "boundary": "The gate main entry invokes original process supervision and may compile/link native sources; SOURCE executes only its original read-only custody helpers."
+  },
+  "executable_target_scan": {
+    "roles": [
+      "SourceAdmission",
+      "Prepare",
+      "BuildProgram",
+      "Gate",
+      "Qualifier",
+      "Runtime",
+      "PublicVerifier",
+      "PublicQualifier",
+      "PublicRuntime",
+      "PublicSourceControls",
+      "SourcePreflight",
+      "meanDriver",
+      "typedDriver",
+      "PipelineControls",
+      "NativeJoin"
+    ],
+    "old_active_namespace_references_remaining": 0,
+    "retained_old_namespace_evidence": [
+      "SourceAdmission.FIXED parent_union_* pins",
+      "PublicVerifier.PARENTS prior-union immutable suite ancestry",
+      "PublicQualifier.PUBLIC prior-union immutable suite ancestry"
+    ]
+  },
+  "actual_CPython": false,
+  "HIA_compiler_executed": false,
+  "native_executed": false,
+  "Torch_executed": false
+}

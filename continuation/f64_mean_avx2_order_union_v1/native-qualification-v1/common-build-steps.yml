@@ -1,0 +1,43 @@
+      - name: Reconstruct the numerical successor and all four whole parent routes with original SOURCE guards
+        working-directory: .native-active
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'PINS'
+          8a9c01cd3706d88784e17aaa14dcaaaee51b92d5c0eb2f24a329d76fe8016181  continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/prepare.py
+          d0b79dd4f493f5ccffbee1e7b84b15fb8deb3f005fc04981bd8b13c2e0b1d6b0  continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/fixture-input.json
+          PINS
+          python3.12 -I -S -B continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/prepare.py \
+            --fixture-sha256 d0b79dd4f493f5ccffbee1e7b84b15fb8deb3f005fc04981bd8b13c2e0b1d6b0 \
+            --active-native-sha256 "$MSE4005_ACTIVE_SHA256" \
+            --original-native "$UNION_SCOPE/original-native-contract.json" \
+            --base-source "$MSE4005_SCOPE/prepared-source" \
+            --output "$UNION_SCOPE/candidate-source" \
+            >"$UNION_SCOPE/candidate-source.stdout" 2>"$UNION_SCOPE/candidate-source.stderr"
+      - name: Build one fresh complete64 union image per cold and prepare the unchanged original Owner probe
+        id: union_build
+        working-directory: .native-active
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$UNION_SCOPE/native"
+          sha256sum --check <<'PINS'
+          5cb0302fc77ad2ab271033d1f4f7de85a377bef8ef8ec18fc81a49fbb8227ef2  continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/gate.py
+          5e70a42ec3216274edfbdca8152387a9c36a1f22be77d6793d1ec71d248169fe  continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/build.py
+          d0b79dd4f493f5ccffbee1e7b84b15fb8deb3f005fc04981bd8b13c2e0b1d6b0  continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/fixture-input.json
+          PINS
+          python3.12 -I -S -B continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/gate.py build \
+            --repository "$GITHUB_WORKSPACE/.native-active" \
+            --fixture "$GITHUB_WORKSPACE/.native-active/continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/fixture-input.json" \
+            --fixture-sha256 d0b79dd4f493f5ccffbee1e7b84b15fb8deb3f005fc04981bd8b13c2e0b1d6b0 \
+            --child-report result.json \
+            --active-native-sha256 "$MSE4005_ACTIVE_SHA256" \
+            --base-source "$MSE4005_SCOPE/prepared-source" \
+            --source "$UNION_SCOPE/candidate-source" \
+            --compiler "$MSE4005_SCOPE/toolchain/bootstrap/hepta-stack-budget/native/stack-module-compiler" \
+            --session-linker "$MSE4005_SCOPE/toolchain/session/generator-session-linker-image16" \
+            --runtime-linker "$MSE4005_SCOPE/toolchain/runtime/stack-linker-runtime-image16" \
+            --runtime-tool-report "$MSE4005_SCOPE/toolchain/runtime/build.json" \
+            --output "$UNION_SCOPE/native/build" \
+            --gate-output "$UNION_SCOPE/native/build-gate" \
+            >"$UNION_SCOPE/candidate-build.stdout" 2>"$UNION_SCOPE/candidate-build.stderr"

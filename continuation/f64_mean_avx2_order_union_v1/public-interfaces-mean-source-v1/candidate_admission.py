@@ -1,0 +1,298 @@
+"""Read back this candidate's real source, objects, ELF and stack before a new Owner.
+
+This module grants only permission to execute the isolated finite candidate.
+It never transfers the old image's numerical qualification to this image.
+"""
+import collections
+import hashlib
+import json
+import os
+from pathlib import Path
+import struct
+import sys
+import types
+
+FIXED = json.loads(r'''{"base_source":{"path":"tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/contract.json","blob_sha":"191540daad5585891282fffd02662cdc661b0a61","bytes":252799,"sha256":"8de57c1a1b4e30bb846f90b6539b247959f848c11103aa40dc98ff7fc207dd7c"},"base_native":{"path":"tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/contract.json","blob_sha":"cc4d4d03dbe5f6819a106dcf1a928ae9e6e449f1","bytes":242068,"sha256":"5e0e2cbe56ef25b3b8df551092625f1a8e9505f2a1053759f9f6a7ebe5d92e51"},"base_SOURCE_snapshot":"a24b1caec67232f57cc04624359bfe0aac4e1707","candidate_component":{"path":"continuation/f64_mean_avx2_order_union_v1/complete-component.json","blob_sha":"9b27ef6457d1e30c0b701fb8028688a6c9f1c917","bytes":476648,"sha256":"882f665d179883b22104dbaba6bc3ace5a1fc3c707f4bd88a87f821085759ee0"},"source_construction":{"path":"continuation/f64_mean_avx2_order_union_v1/construction.json","blob_sha":"d1e807d5b6634252d7e20601705869f15e0577fb","bytes":337879,"sha256":"4f5b8e933d44bef660f75f50ab289e42443aa0592fabbfcf31fdbbfa7c02f4d4"},"prepare":{"path":"continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/prepare.py","blob_sha":"9871a628c4dde9c97a6076655bcf0a926679622f","bytes":22466,"sha256":"8a9c01cd3706d88784e17aaa14dcaaaee51b92d5c0eb2f24a329d76fe8016181"},"build":{"path":"continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/build.py","blob_sha":"c8d8c9b46834706984c58955afe6aeba63ba9f66","bytes":19176,"sha256":"5e70a42ec3216274edfbdca8152387a9c36a1f22be77d6793d1ec71d248169fe"},"runtime_base":{"path":"tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/tensors.py","blob_sha":"62d744f943d07914be10c18de2b037db9da32a20","bytes":123475,"sha256":"40eb8aa86ff98d33844865965eb48d8f29743fb7724080ea9e1c70c6835cd6b2"},"source_spec":{"path":"tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/profiles/training-source-spec.json","blob_sha":"01feed809f78099c72bc3e1a2440ce8825f97936","bytes":28872,"sha256":"1537fb181e09f0f3b95321210f56a342826367039fcc2e4fd169cb55dbe27dbe"},"public_contract":{"path":"tools/public_tensor_training_f64_mse_reductions_v1/contract.json","blob_sha":"efb834fdccb5c1a2dc2b74e6a41fba536025bbe6","bytes":123710,"sha256":"ac0e20b5a0ccef148c5018ac92c6f265e4f21dc6a979c5a46826c5aba985df83"},"dependencies":{"common":{"path":"tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/common.py","blob_sha":"dff5f44377b2885f8fa7ec3256d3b9281aa877c7","bytes":5155,"sha256":"3f5c43d2c271a51059d29fd159d96da68ab0730be966a6c5efd3e0b68b560605"},"original_native_build":{"path":"tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/build.py","blob_sha":"98a207784c950d1b7a7a4c94b298208226e9644a","bytes":18874,"sha256":"e3cd56079122f0f10642a4d3897943027d6c4176ffcabe5eba98b2a76b225efa"},"portable":{"path":"tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/portable.py","blob_sha":"2c5fc4ea5d306941ad89de7f2f9a0a95659191eb","bytes":18797,"sha256":"9182c60bff15e42343438154b2e771caff311241e57f2286b163d91f9037957d"},"elf":{"path":"tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/elf.py","blob_sha":"7b404252f59eabee931295419c75c4278f75acf4","bytes":7884,"sha256":"2c2379090d65db6bc6671ac0f607ce38e9895141daf72fb514f606a3e0b4af90"},"original_native_run":{"path":"tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/run.py","blob_sha":"da1b592235d3389bb39886530365674717c8e044","bytes":19680,"sha256":"3bf3a0493dad89d421a4a9fa66c20c25359e19a29df450a2681931108947ec9f"},"observer":{"path":"tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/observer.py","blob_sha":"2fa6da932ecff4e0134782bf75b88d13f0554129","bytes":4624,"sha256":"fd7153991c0453d455c222c7bf6d8fb2c517dfe2e06afa4d162d5cc66b2af76b"},"owner_client":{"blob_sha":"be3c2f608bea3971be3e0bd72a1322f5f64f2106","bytes":9780,"path":"tests/differentiable_view_native_review/owner_client.py","sha256":"dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b"},"wire":{"blob_sha":"89bae4e52991554e40824eb4abdafe2f6f9a29b7","bytes":4215,"path":"tests/differentiable_view_native_review/protocol.py","sha256":"7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9"},"memory_observer":{"blob_sha":"6415e3e76c81a65e166edeacbcdbdfbeb94e8c1e","bytes":6156,"path":"tests/rankn_tensor/observer.py","sha256":"59ef9fee5d6cede4f5a42c3bba69fd017d80c208f7037fdd6b4e4933dc244547"},"stack_inspector":{"blob_sha":"1212da145674c3dd3f2afcd319d02a38b5cf9bc6","bytes":4962,"path":"tools/stack_budget/inspect_stack.py","sha256":"71b72260014417db72ffcebd80c86543e257c80d76cdd6c878b41feaa117cf92"},"supervisor":{"blob_sha":"d4341ebeaea9423433f92b1ea19807445a843724","bytes":9586,"path":"tests/current_runtime_process.py","sha256":"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"},"candidate_typed_calls":{"path":"continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/typed_calls.py","blob_sha":"73ecc1fbd1e38512084668c93a6cd7876a83dd65","bytes":3731,"sha256":"133ae54dbbbd3661a6753332ca3a2df334301c5a76b97b89c742dce1d9dc82c2"},"union_source_admission":{"path":"continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/source_admission.py","blob_sha":"bde813795aadb9d9850de5debce3cba097ee7d11","bytes":43875,"sha256":"04e04bb04974861a51e5558aae48b51a6eca478b077614de121b509d8fe16ead"}},"native_tools":{"compiler":{"bytes":729088,"sha256":"b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f"},"runtime_linker":{"bytes":421888,"sha256":"083667843c5ff479e5a282c0fc5053c75257c696291a4c9baf4f2ad0de2bee89"},"session_linker":{"bytes":450560,"sha256":"63ccc847f9e0ae61f2642922d8023e3e75d71ae5a37d66d7a994ee009947fc68"}},"candidate_source":{"blob_sha":"71227ddd093529ef2ff642cb6550646218dc04dc","bytes":13396449,"sha256":"14e1d1975333f9586a18204b1ee163d6c0ea9118dc1e79870c718f92b9a2e897"},"main":{"core_functions":4019,"native_definitions":4047,"global_exports":4024,"signatures":9771,"external_declarations":5724,"all_calls":45456,"external_calls":31867,"objects":64},"probe":{"all_calls":45464,"external_calls":31874,"native_definitions":4048,"owner_probe":{"blob_sha":"d644a804b8fbf269936b80ca5a434d4832ca6135","bytes":28887,"sha256":"871ca32819110c51542ae339976ca52d6bbc335303ab0d2f7141acdff55a869d"}},"union_source_inputs":{"path":"continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/source-input.json","blob_sha":"0d40370696778600a8792d6c1c7d19d5185fca64","bytes":7221,"sha256":"6b5682e7a4415b565254b49b795786128c0f90cc47480743617f7421cad38649"},"build_fixture":{"path":"continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/fixture-input.json","blob_sha":"cb5c886fa1777cdf312501aa805d5b3ba18d03b4","bytes":114796,"sha256":"d0b79dd4f493f5ccffbee1e7b84b15fb8deb3f005fc04981bd8b13c2e0b1d6b0"},"parent_suites":{"mean":{"plan":{"path":"continuation/f64_mean_ad_v1/native-qualification-v1/case-plan.json","blob_sha":"25672e1bf7ee984e5742c304b9314332e6d68452","bytes":50520,"sha256":"df054336062175aa30fdd3ee8df7a6c855a9cc9c1bb403a190bfc38337ea1033"},"suite":{"path":"continuation/f64_mean_ad_v1/native-qualification-v1/suite.py","blob_sha":"a6328cca962eea610459cc7da4adf4f5d5d81a62","bytes":47754,"sha256":"5266e8357b545790aec1e26d8e7de3ea4b35a5ed4af0d6754295900cb99c2fca"},"native_adapter":{"path":"continuation/f64_permute_gradient_layout_v1/version-native-qualification-v1/native_adapter.py","blob_sha":"d83fbddd6567070bd500fa399cae40b15b319800","bytes":17542,"sha256":"ca054d555bf0ad50439c250f83e7b394f0ff0ee774899decd615ae5ce73c6c77"},"paired_cases":71,"native_only_controls":14},"typed":{"plan":{"path":"continuation/typed_permute_noad_v1/native-qualification-v1/actual-plan.json","blob_sha":"7c78876be41c0f9be3addcc0ebeb4dbb629452d1","bytes":142467,"sha256":"8da2e0dbde58e834e086f8ad6f6c6ca47b70b336daeb7c6a0cc707e2bd9df10f"},"suite":{"path":"continuation/typed_permute_noad_v1/native-qualification-v1/actual_suite.py","blob_sha":"8684405b1b38638dc2acc1e7d7df621bafbe03fa","bytes":26283,"sha256":"54c6c07748de831d38d6ece9209e57ceaafbefa4e6cc3f75eb2c99b48fca918f"},"native_adapter":{"path":"continuation/typed_permute_noad_v1/native-qualification-v1/native_adapter.py","blob_sha":"d27acbc84a946254d4330e04ea0b862b0fa3e4ae","bytes":17524,"sha256":"4170e135343d9d6819c2c1a9baaa63296fa0de47bc463b791115c3c99e5375ec"},"paired_cases":70,"native_only_controls":15}},"parent_fixtures":{"mean":{"path":"continuation/f64_mean_ad_v1/native-qualification-v1/fixture-input.json","blob_sha":"d2a9ed5fb6575077ec785264b37b015a33ec4d11","bytes":68095,"sha256":"c03f2da74e08ff08bb165291caee8164923d98468f5d6a5dd9b9d11ef773ced8"},"typed":{"path":"continuation/typed_permute_noad_v1/native-qualification-v1/fixture-input.json","blob_sha":"a3294e1e1f4d0e8da0d6fc4105470ddc09e78a0d","bytes":43162,"sha256":"c9c20aa3a4906058ce8be33416bed435b3429ad0bd6f72aa13b9468a5d732786"}}}''')
+PUBLIC = json.loads(r'''{"parents":{"public11":{"runtime":{"path":"continuation/tensor_public_interfaces_v1/r11-combined-v1/candidate-tensors.py","blob_sha":"21ca08179396e0a2174fdbde206d47730a1606c3","bytes":126140,"sha256":"ba152853dc528804760abd287b4ece070a0e5ab201994f9034d5b91a52c79bc5"},"component":{"path":"continuation/tensor_public_interfaces_v1/r11-combined-v1/complete-combined-component.json","blob_sha":"fb51fc465d3d9aa68095e4c6d5bb6b640ef52f44","bytes":266793,"sha256":"037e4f52184f0a945352e3eb46d7b795992b3c32b6d2a0306f3b829f12bd3805"},"fixture":{"path":"continuation/tensor_public_interfaces_v1/progress-preservation-v1/fixture-input.json","blob_sha":"845a7799b7dc3f71be9077ed92e954ae85754f21","bytes":17430,"sha256":"c232fcf6d343becfa7820780601e3d84ebb35f0988975d22a30e8e8a8e411a3b"},"suite":{"path":"continuation/tensor_public_interfaces_v1/r11-combined-v1/suite.py","blob_sha":"8934f3568ec882558eeb421e92c3615e183021bd","bytes":14126,"sha256":"d1d97d78c631009223b1966286c365e63d24602c062d61f290020c0588b3c4fa"},"plan":{"path":"continuation/tensor_public_interfaces_v1/r11-combined-v1/cases.json","blob_sha":"a0bf98aeb83550f200993e0ec77015db7bbd3929","bytes":17905,"sha256":"69d64cf4321a560ae004b82cfb6526d74e42c2c95a8722c979a522ad39819725"}},"mean":{"runtime":{"path":"continuation/f64_mean_ad_v1/public-qualification-v1/candidate-tensors.py","blob_sha":"a86eb26199411210e74535c0147b818bb95ee429","bytes":139552,"sha256":"3545598a6f7a4d00b57976bb04a2689f3632056f24ecfb20e8fb29be5b986dfc"},"component":{"path":"continuation/f64_mean_ad_v1/public-qualification-v1/runtime-loading-component.json","blob_sha":"09b35b7be952ddf77c4995d9086cde77ffd2d7c3","bytes":346048,"sha256":"560b8d52670824e8e27ab5bdaa5604d082a0cdaf6bb9378afa989788b20b0c7a"},"fixture":{"path":"continuation/f64_mean_ad_v1/public-qualification-v1/fixture-input.json","blob_sha":"da98e6227f75d8f34151eb471c590d3ee918ceb4","bytes":75961,"sha256":"c8980bed9374906c0615f68b0b94649af8463a321308af4eb7366c3b9b3f6c34"},"qualifier":{"path":"continuation/f64_mean_ad_v1/public-qualification-v1/candidate_admission.py","blob_sha":"f9d0bca0f504d088750b15151d62268bae004da1","bytes":22218,"sha256":"958e02a86e469f37a54eae5be1a6b3a8f73e542daee6793c73eca8eda1ba1508"},"initializer":{"path":"continuation/f64_mean_ad_v1/public-api-v1/candidate-init.py","blob_sha":"5dc389d0a4fe82f0b5e8fd1a557107aa4d293215","bytes":462,"sha256":"8757bf10ac7adbc972513561e64f78bdfb35238afc8d03cf34715e4aeb325b73"},"public_component":{"path":"continuation/f64_mean_ad_v1/public-api-v1/complete-component.json","blob_sha":"b912116cf37921b97a2887be59a7d356c2641ddc","bytes":106303,"sha256":"43abbd778c8287b016ba8531b708b81a0ac9ce66f51615f4ef479af6ebf8ed82"},"source_controls":{"path":"continuation/f64_mean_ad_v1/public-qualification-v1/run_source_interfaces.py","blob_sha":"840b9d7d3821a8e78a546831aff8db481acbcd41","bytes":12901,"sha256":"e7fb10f84f8cde986a677092aa9e0a0d80bedb5ce04edb50d2994b17c325c4ca"},"driver":{"path":"continuation/f64_mean_ad_v1/public-qualification-v1/driver.py","blob_sha":"4e80e6d6b46d37197bbe731c7eb98d917fbfb512","bytes":95758,"sha256":"0d733e6c605bcd63fdb7646df0ec707567ad65e875043f89357400879a99b05c"},"binder":{"path":"continuation/f64_mean_ad_v1/public-api-v1/bind_public_package.py","blob_sha":"72109bc24c59b1c262ef2527a7144fb6d25c7c43","bytes":5425,"sha256":"49dce3a3c9dafa831892fea7f801cdd4bf28635565983af00da9edcc56258b7d"},"public_suite":{"path":"continuation/f64_mean_ad_v1/public-api-v1/public_suite.py","blob_sha":"9c058d0cbab01022a78bfe49ce3e295ab3172ca0","bytes":12332,"sha256":"a861d19054c2b408cb72073f25452531342d246b15a162793f074b0c2492bb47"},"public_plan":{"path":"continuation/f64_mean_ad_v1/public-api-v1/public-entry-plan.json","blob_sha":"0239e9abc9f881c08c912750fd4184d11133e42f","bytes":7408,"sha256":"b1b40e78e879b83bba527cc5244fe477f41eee449a8a3e68877843396c5e5127"},"extension":{"path":"continuation/f64_mean_ad_v1/public-api-v1/public_api_extension.py","blob_sha":"56d2c46d19b2668d4f110f25f1cf161fcbd5f80b","bytes":1828,"sha256":"fd7445a51b3e790e4702edbbc98b1935083dad158c729bc5d4852e208ce5859d"},"package_verifier":{"path":"continuation/f64_mean_ad_v1/public-qualification-v1/package_verifier.py","blob_sha":"8a91e0f81faae1a18ae827af1e9b52d1cc5b7bcc","bytes":7408,"sha256":"d53c0e2a43cd6318ee76614462f6354240cf5536360bb109e9b0067fb57b6b2b"}},"native_union":{"runtime":{"path":"continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/candidate-tensors.py","blob_sha":"6e065b089fb5f65f868ed52e2e6e02adc8ce27e3","bytes":122999,"sha256":"1781d9f002f592729a583d4e8cadcc2124923bb21b87a1b0124e8bde97c0ab69"},"component":{"path":"continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/runtime-loading-component.json","blob_sha":"a3300fdd54211829da848bb5515cd93511528ded","bytes":277067,"sha256":"bc9d0c2a5a32705d330977676bee74becc3e073ed372baa33558567f6fff8a08"},"qualifier":{"path":"continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/candidate_admission.py","blob_sha":"cb3399140198301259e76ce566e3287f2c54f41f","bytes":28239,"sha256":"6306450356313058e6c93d64632b2f895917409bbe190794cce8be5579f7c0e3"},"build_fixture":{"path":"continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/fixture-input.json","blob_sha":"cb5c886fa1777cdf312501aa805d5b3ba18d03b4","bytes":114796,"sha256":"d0b79dd4f493f5ccffbee1e7b84b15fb8deb3f005fc04981bd8b13c2e0b1d6b0"},"mean_fixture":{"path":"continuation/typed_permute_f64_mean_ad_union_v1/native-qualification-v1/mean-fixture-input.json","blob_sha":"8d78cd8680b4f13f137e63a88d95b6d599d27858","bytes":109037,"sha256":"f4553f0fbe0b87df953e23d5d5a2a928d7ee4ec2e0dd8db08dd98b0c0947d0de"},"typed_fixture":{"path":"continuation/typed_permute_f64_mean_ad_union_v1/native-qualification-v1/typed-fixture-input.json","blob_sha":"60bb3448e4ea95dd7c2713298285fe589390770c","bytes":106943,"sha256":"321ca32843c929650eb51d8ad00695070a549f0ec9aef49e0a7c10af1ce224ff"},"source_inputs":{"path":"continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/source-input.json","blob_sha":"0d40370696778600a8792d6c1c7d19d5185fca64","bytes":7221,"sha256":"6b5682e7a4415b565254b49b795786128c0f90cc47480743617f7421cad38649"},"hia_component":{"path":"continuation/f64_mean_avx2_order_union_v1/complete-component.json","blob_sha":"9b27ef6457d1e30c0b701fb8028688a6c9f1c917","bytes":476648,"sha256":"882f665d179883b22104dbaba6bc3ace5a1fc3c707f4bd88a87f821085759ee0"},"construction":{"path":"continuation/f64_mean_avx2_order_union_v1/construction.json","blob_sha":"d1e807d5b6634252d7e20601705869f15e0577fb","bytes":337879,"sha256":"4f5b8e933d44bef660f75f50ab289e42443aa0592fabbfcf31fdbbfa7c02f4d4"},"actual_pipeline_source_report":{"path":"continuation/actual_collector_terminal_recovery_v1/union-pipeline-source/69991f959ba1f541baf70f0c3b25586eef7b3490/decoded-report.json","blob_sha":"17c28b5f97c18ef3b1b4373b897541fe810c9bab","bytes":34470,"sha256":"0969091efc15f6ec2987cb7cf028688e4cd1fb50481b6b2b288d1174405b7c39"}}},"package_verifier":{"path":"continuation/f64_mean_avx2_order_union_v1/public-interfaces-mean-source-v1/package_verifier.py","blob_sha":"06bc4f93679000a45209343bd42bf2bf2bd27f63","bytes":34417,"sha256":"8e4b808fdb8587808ad12d192aa32acf41200520c4d3ccb73afcd5a429211315"},"initializer":{"path":"continuation/f64_mean_ad_v1/public-api-v1/candidate-init.py","blob_sha":"5dc389d0a4fe82f0b5e8fd1a557107aa4d293215","bytes":462,"sha256":"8757bf10ac7adbc972513561e64f78bdfb35238afc8d03cf34715e4aeb325b73"},"profile_schema":"heptatorch.f64-mean-avx2-order-union.public-isolated-runtime-profile.v1"}''')
+PREFIX = "continuation/f64_mean_avx2_order_union_v1/public-interfaces-mean-source-v1/"
+
+
+def need(ok, message):
+    if not ok:
+        raise ValueError("F64 mean reduction-order union candidate admission: " + message)
+
+
+def whole(raw):
+    return dict(blob_sha=hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
+                bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+
+
+def wanted(pin):
+    return {key:pin[key] for key in ("blob_sha", "bytes", "sha256")}
+
+
+def canonical(path, directory=False):
+    path = Path(path).absolute()
+    need(path.resolve(strict=True) == path and not path.is_symlink()
+         and (path.is_dir() if directory else path.is_file()), "canonical complete input")
+    return path
+
+
+def admit(build, repository, side, package, dtype_runtime):
+    need(sys.implementation.name == "cpython" and sys.version_info[:2] == (3, 12)
+         and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
+         and __debug__ and side in ("a", "b"), "original isolated CPython and cold side")
+    root, build, package = canonical(repository, True), canonical(build, True), canonical(package, True)
+    common_path = root / FIXED["dependencies"]["common"]["path"]
+    common_raw = common_path.read_bytes()
+    need(whole(common_raw) == wanted(FIXED["dependencies"]["common"]), "entire original native custody source")
+    C = types.ModuleType("f64_mean_ad_candidate_custody")
+    C.__file__ = str(common_path)
+    exec(compile(common_raw, str(common_path), "exec", dont_inherit=True, optimize=0), C.__dict__)
+    inputs = C.Inputs()
+    inputs.bind(common_path, FIXED["dependencies"]["common"])
+    def bind(pin):
+        value = inputs.bind(C.relative(root, pin["path"]), pin)
+        need(whole(value) == wanted(pin), "whole fixed Git/source identity " + pin["path"])
+        return value
+    def module(pin, name):
+        bind(pin)
+        return inputs.module(C.relative(root, pin["path"]), pin, name)
+    profile_raw = inputs.bind(package / "profiles/f64-mean-avx2-order-union-runtime.json")
+    profile = C.decode(profile_raw)
+    need(set(profile) == {"schema", "status", "fixture", "native_repository", "build",
+                          "source_directory", "base_source_directory", "original_native_contract",
+                          "active_native_sha256", "dtype_runtime_directories", "source", "native",
+                          "complete_build_report", "old_image_qualification_transferred"}
+         and profile["schema"] == PUBLIC["profile_schema"]
+         and profile["status"] == "ACTUAL_CANDIDATE_BUILD_ONLY_PENDING_THIS_PUBLIC_SUITE"
+         and profile["native_repository"] == str(root) and profile["build"] == str(build)
+         and profile["source"] == FIXED["candidate_source"]
+         and profile["old_image_qualification_transferred"] is False,
+         "closed explicit candidate-only runtime profile")
+    need(profile["fixture"]["path"] == PREFIX + "fixture-input.json",
+         "one explicit source-owned public union fixture; no prior image profile")
+    fixture_raw = bind(profile["fixture"])
+    I = C.decode(fixture_raw)
+    need(I["schema"] == "heptatorch.f64-mean-avx2-order-union.public-surface-fixture.v1"
+         and I["status"] == "PENDING_ACTUAL_SOURCE_AND_NATIVE"
+         and I["base_SOURCE_snapshot"] == FIXED["base_SOURCE_snapshot"]
+         and I["parents"] == PUBLIC["parents"]
+         and I["programs"]["package_verifier"] == PUBLIC["package_verifier"]
+         and I["programs"]["initializer"] == PUBLIC["initializer"]
+         and I["build_fixture"] == FIXED["build_fixture"]
+         and I["union_source_inputs"] == FIXED["union_source_inputs"],
+         "both complete public parents and the exact shared union build")
+    for family in PUBLIC["parents"].values():
+        for pin in family.values():
+            bind(pin)
+    for suite_key in ("mean", "typed"):
+        bind(FIXED["parent_fixtures"][suite_key])
+        for role in ("plan", "suite", "native_adapter"):
+            bind(FIXED["parent_suites"][suite_key][role])
+    suite_key = "public11-and-mean"
+    build_fixture_raw = bind(FIXED["build_fixture"])
+    build_I = C.decode(build_fixture_raw)
+    need(build_I["schema"] == "heptatorch.f64-mean-avx2-order-union.native-fixture-input.v1"
+         and build_I["status"] == "PENDING_ACTUAL_SOURCE_AND_NATIVE"
+         and build_I["candidate_component"] == FIXED["candidate_component"]
+         and build_I["source_construction"] == FIXED["source_construction"]
+         and build_I["union_source_inputs"] == FIXED["union_source_inputs"],
+         "the common build is explicitly the union source, with both parent routes")
+    for key in ("base_source", "base_native", "candidate_component", "source_construction",
+                "runtime_base", "source_spec", "public_contract", "native_tools"):
+        need(I[key] == FIXED[key], "exact source-owned candidate role " + key)
+    for role in ("prepare", "build"):
+        need(I["programs"][role] == FIXED[role], "fixed complete candidate producer " + role)
+        bind(FIXED[role])
+    for role, pin in FIXED["dependencies"].items():
+        need(I["dependencies"][role] == pin, "fixed original complete dependency " + role)
+        bind(pin)
+    helper_raw = inputs.bind(Path(__file__).resolve(strict=True), I["programs"]["qualifier"])
+    need(whole(helper_raw) == wanted(I["programs"]["qualifier"]), "this whole candidate qualifier")
+    runtime_raw = inputs.bind(package / "tensors.py", I["programs"]["runtime_candidate"])
+    verifier = module(PUBLIC["package_verifier"], "public_interfaces_mean_union_source_verifier")
+    runtime_component, original_runtime, verified_runtime = verifier.verify(I, bind)
+    need(verified_runtime == runtime_raw
+         and whole(runtime_raw) == wanted(I["programs"]["runtime_candidate"])
+         and runtime_component["full_parent_routes"] is True,
+         "complete public11 and mean composition with the exact strict union loader")
+    need(inputs.bind(package / "_public_interfaces_mean_union_verifier.py",
+                     PUBLIC["package_verifier"]) == bind(PUBLIC["package_verifier"])
+         and inputs.bind(package / "_public_interfaces_mean_union_qualifier.py",
+                         I["programs"]["qualifier"]) == helper_raw,
+         "whole installed verifier and qualifier are the fixed source-owned modules")
+    spec_raw = inputs.bind(package / "profiles/training-source-spec.json", FIXED["source_spec"])
+    need(whole(spec_raw) == wanted(FIXED["source_spec"]), "original helper/spec identity retained separately")
+    base_spec = C.decode(spec_raw)
+    P = C.decode(bind(FIXED["public_contract"]))
+    for rel, pin in P["installed_package"].items():
+        original = bind(pin)
+        target = package.parent / rel
+        if rel == "heptatorch/tensors.py":
+            need(inputs.bind(target, I["programs"]["runtime_candidate"]) == runtime_raw,
+                 "whole public runtime matches the reconstructed three-parent candidate")
+        elif rel == "heptatorch/__init__.py":
+            need(inputs.bind(target, PUBLIC["initializer"]) == bind(PUBLIC["initializer"]),
+                 "complete corrected mean initializer and actual public exports")
+        else:
+            need(inputs.bind(target, pin) == original, "all other original package bytes unchanged")
+    source = canonical(profile["source_directory"], True)
+    base_source = canonical(profile["base_source_directory"], True)
+    original_native_path = canonical(profile["original_native_contract"])
+    original_native_raw = inputs.bind(original_native_path, FIXED["base_native"])
+    need(whole(original_native_raw) == wanted(FIXED["base_native"]), "whole original preactivation contract")
+    original_native = C.decode(original_native_raw)
+    active_native = C.contract(profile["active_native_sha256"], inputs)
+    changed = {"native_execution_enabled", "status", "actual_source_qualification"}
+    need({k:v for k,v in active_native.items() if k not in changed}
+         == {k:v for k,v in original_native.items() if k not in changed}
+         and active_native["source_contract"] == FIXED["base_source"]
+         and active_native["tools"] == FIXED["native_tools"],
+         "baseline activation only changes the original three SOURCE fields")
+    builder = module(FIXED["build"], "f64_mean_ad_fixed_actual_build")
+    spec, B, source_admission = builder.admit_candidate(
+        build_I, build_fixture_raw, source, base_source, active_native, inputs)
+    need(spec["candidate_source"] == FIXED["candidate_source"]
+         and source_admission["native_qualification_granted"] is False
+         and source_admission["union_component"] == FIXED["candidate_component"]
+         and source_admission["union_source_inputs"] == FIXED["union_source_inputs"]
+         and type(source_admission["complete_union_parent_SOURCE"]) is dict,
+         "current complete candidate SOURCE admission grants no inherited image")
+    expected = C.decode(bind(FIXED["source_construction"]))
+    need(expected["candidate_source"] == FIXED["candidate_source"]
+         and expected["main"] == FIXED["main"] and expected["probe"] == FIXED["probe"],
+         "whole reconstructed4019/4047 graph and exact counts")
+    build_raw = inputs.bind(build / "build/result.json", profile["complete_build_report"])
+    report = C.decode(build_raw)
+    need(report["schema"] == "heptatorch.f64-mean-avx2-order-union.actual-build.v1"
+         and report["status"] == "PASS_TYPED_PERMUTE_F64_MEAN_AD_UNION_TWO_COLD_AND_ORIGINAL_OWNER_PREPARATION"
+         and report["fixture_input"] == C.identity(build_fixture_raw)
+         and report["source_qualification"] == source_admission
+         and report["candidate_source"] == FIXED["candidate_source"]
+         and report["source_directory"] == str(source)
+         and report["native_application_executed"] is False
+         and report["historical_native_qualification_transferred"] is False
+         and report["original_production_owners_unchanged"] is True
+         and report["actual_cold_processes"] == 130
+         and report["error"] is None and len(report["cold"]) == 2
+         and report["complete_inputs_after"] == report["complete_inputs"],
+         "complete actual two-cold build terminal and no application claim")
+    for path, fact in report["complete_inputs"].items():
+        inputs.bind(canonical(path), fact["identity"])
+        need(inputs.rows[path] == fact, "all original build inputs still physically identical")
+    inspector = module(FIXED["dependencies"]["stack_inspector"], "f64_mean_ad_original_stack")
+    elf = module(FIXED["dependencies"]["elf"], "f64_mean_ad_original_ELF")
+    audits, object_sets, process_groups = [], [], []
+    for index, cold in enumerate(("a", "b")):
+        directory = build / "build/cold" / cold
+        audit, objects, units = builder.inspect_build(B, inspector, elf, spec, source, directory, inputs)
+        need(audit == report["cold"][index], "entire recomputed actual64 object/ELF/stack audit")
+        cold_report = C.decode(inputs.bind(directory / "build.json"))
+        need(cold_report["objects_reused"] is False
+             and cold_report["historical_runtime_executed"] is False
+             and cold_report["result_executable_executed"] is False
+             and cold_report["runtime_qualified"] is False
+             and cold_report["torch_executed"] is False
+             and len(cold_report["processes"]) == 65,
+             "all original cold process scope flags")
+        process_rows = []
+        for n, record in enumerate(cold_report["processes"]):
+            label = units[n][0]["name"] if n < 64 else "link"
+            need(record["name"] == label and record["started"] is True
+                 and record["exit_code"] == 0 and record["stdout_EOF"] is True
+                 and record["stderr_EOF"] is True and not record.get("timed_out")
+                 and "error" not in record,
+                 "every actual compiler/linker terminal succeeded without timeout")
+            output_path = directory / (label + ".o" if n < 64 else "heptatorch")
+            stdout = inputs.bind(output_path, {"bytes":record["stdout_bytes"],
+                                               "sha256":record["stdout_sha256"]})
+            stderr = inputs.bind(directory / (label + ".stderr"),
+                                 {"bytes":record["stderr_bytes"], "sha256":record["stderr_sha256"]})
+            payload = units[n][1] if n < 64 else inputs.bind(directory / "link.request.bin")
+            need(stderr == b"" and C.identity(payload) ==
+                 {"bytes":record["input_bytes"], "sha256":record["input_sha256"]},
+                 "whole actual native input/output streams and original empty stderr")
+            process_rows.append(dict(record=record, stdout=C.identity(stdout), stderr=C.identity(stderr)))
+        for role, filename in (("compiler", "stack-module-compiler"), ("session_linker", "stack-linker-session")):
+            inputs.bind(directory / "toolchain" / filename, FIXED["native_tools"][role])
+        audits.append(audit); object_sets.append(objects); process_groups.append(process_rows)
+    need(object_sets[0] == object_sets[1] and audits[0]["image"] == audits[1]["image"]
+         == report["image"] == profile["native"], "both actual64 object sets and fresh executable images equal")
+    joint = inputs.bind(source / "qualification/owners_probe.hepta", spec["owners_probe"])
+    parsed = B.parse_source(joint, unit=True)
+    probe_object = inputs.bind(build / "build/owners_probe.o", report["private_probe"]["object"])
+    external = collections.Counter(name.decode("ascii")
+        for body in parsed["definitions"].values() for name in B.CALL.findall(body)
+        if name.decode("ascii") in parsed["imports"])
+    probe_elf = elf.audit_object(probe_object, parsed, external)
+    probe_stack = inspector.inspect(joint, probe_object)
+    probe_budget = inspector.longest([row["stack"] for row in audits[0]["complete_objects"][:-1]] + [probe_stack])
+    relocations = sum(row["ELF"]["actual_relocation_count"]
+                      for row in audits[0]["complete_objects"][:-1]) + probe_elf["actual_relocation_count"]
+    private = report["private_probe"]
+    probe_image = inputs.bind(build / "build/entry-probe", private["image"])
+    need(private["source"] == C.identity(joint) and private["ELF"] == probe_elf
+         and private["stack"] == probe_budget and private["actual_relocations"] == relocations == 31874
+         and relocations < 32768 and probe_budget["maximum_path_bytes"] <= 8384512
+         and probe_budget["required_stack_bytes"] <= 8388608
+         and probe_budget["reserved_helper_and_startup_bytes"] == 4096
+         and probe_image[:6] == b"\x7fELF\x02\x01" and len(probe_image) <= 16777216
+         and struct.unpack_from("<H", probe_image, 16)[0] == 2,
+         "complete original Owner probe object/ELF/stack and separate new executable")
+    probe_rows = report["private_probe_preparation_processes"]
+    need(len(probe_rows) == 2, "two exact original Owner preparation processes")
+    for row, label, role in zip(probe_rows, ("01-compile-original-owner-probe", "02-link-original-owner-probe"),
+                               ("compiler", "runtime_linker")):
+        directory = build / "build/probe-preparation" / label
+        saved = C.decode(inputs.bind(directory / "terminal.json"))
+        request = inputs.bind(directory / "request.bin", row["input"])
+        stdout = inputs.bind(directory / "stdout.bin", row["stdout"])
+        stderr = inputs.bind(directory / "stderr.bin", row["stderr"])
+        need(saved == row and row["name"] == label and row["tool"] == FIXED["native_tools"][role]
+             and row["environment"] == {"PATH": ""} and row["deadline_seconds"] == 120
+             and row["started"] is True and row["exit_code"] == 0
+             and row["stdout_EOF"] is True and row["stderr_EOF"] is True
+             and not row.get("timed_out") and "error" not in row and stderr == b"",
+             "complete original Owner compiler/linker process and full streams")
+        if role == "compiler":
+            need(request == joint and stdout == probe_object, "whole original probe compile byte association")
+        else:
+            objects = object_sets[0][:-1] + [probe_object]
+            expected_request = b"HIASTKR1" + struct.pack("<3Q", 64, 5, 0) + b"probe"
+            expected_request += b"".join(struct.pack("<Q", len(obj)) + obj for obj in objects)
+            need(request == expected_request and stdout == probe_image,
+                 "whole original owned-entry link packet and image")
+    need(len(profile["dtype_runtime_directories"]) == 2
+         and canonical(dtype_runtime, True) == canonical(
+             profile["dtype_runtime_directories"][0 if side == "a" else 1], True),
+         "explicit independent original qualified dtype cold side")
+    after = inputs.recheck()
+    need(after == inputs.rows, "all complete candidate loading inputs physically unchanged")
+    source_pair = {key:FIXED["candidate_source"][key] for key in ("bytes", "sha256")}
+    proof = dict(schema="heptatorch.f64-mean-avx2-order-union.complete-candidate-native-admission.v1",
+        status="PASS_ACTUAL_CANDIDATE_BUILD_ONLY_PENDING_PUBLIC_EXECUTION",
+        source=source_pair, native=audits[0]["image"], cold_side=side,
+        fixture=profile["fixture"], build_fixture=FIXED["build_fixture"],
+        suite_key=suite_key, parent_public_fixtures={key: PUBLIC["parents"][key]["fixture"]
+                                                    for key in ("public11", "mean")},
+        original_native_suite_fixtures=FIXED["parent_fixtures"],
+        union_component=FIXED["candidate_component"], union_source_inputs=FIXED["union_source_inputs"],
+        source_construction=FIXED["source_construction"],
+        complete_candidate_SOURCE_admission=source_admission,
+        complete_gate_report=C.identity(build_raw), complete_cold_audits=audits,
+        complete_compiler_linker_processes=process_groups,
+        complete_original_Owner_probe=private,
+        actual_ELF_relocation_rows_per_cold=31867, all_source_call_sites=45456,
+        original_strict_global_relocation_limit=32768,
+        original_Owner_source_unchanged=True, original_Session_source_unchanged=True,
+        original_EventJournal_source_unchanged=True,
+        Tensor_operations_unchanged=False, Runtime_loading_layer_derived=True,
+        public_surface_exactly_composed=True,
+        public_parent_routes_replayed=["public11", "public_mean", "native_union"],
+        public_runtime_component=I["runtime_loading_component"],
+        Module_application_qualified=False, Optimizer_application_qualified=False,
+        Training_application_qualified=False, mean_application_qualified=False,
+        actual_Torch=False, actual_native_application=False,
+        old_image_qualification_transferred=False, complete_inputs_after=after)
+    return dict(proof=proof, source=source_pair, native=audits[0]["image"])
