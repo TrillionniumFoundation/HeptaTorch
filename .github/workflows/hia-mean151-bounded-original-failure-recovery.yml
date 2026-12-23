@@ -1,0 +1,97 @@
+name: Recover the exact bounded Mean151 failure once
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - '.github/workflows/hia-mean151-bounded-original-failure-recovery.yml'
+      - 'continuation/native_failure_report_recovery_v1/mean151-bounded-v1/read_original_failure.py'
+      - 'continuation/native_failure_report_recovery_v1/mean151-bounded-v1/input.json'
+      - 'continuation/native_failure_report_recovery_v1/mean151-bounded-v1/check_source.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recover:
+    name: Diagnose the exact completed bounded Mean151 failure
+    if: ${{ github.run_attempt == 1 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the exact original sources and dedicated bounded reader
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/native_failure_report_recovery_v1/mean151-bounded-v1/read_original_failure.py
+            /continuation/native_failure_report_recovery_v1/mean151-bounded-v1/input.json
+            /continuation/native_failure_report_recovery_v1/mean151-bounded-v1/complete-reader-derivation.json
+            /continuation/native_failure_report_recovery_v1/mean151-bounded-v1/check_source.py
+            /continuation/native_failure_report_recovery_v1/repaired-typed-permute-v1/read_original_failure.py
+            /continuation/native_failure_report_recovery_v1/repaired-typed-permute-v1/input.json
+            /continuation/actual_collector_terminal_recovery_v1/mean151-bounded/e6f2fba1e155cd41fe66168cc9cd3898a65a2ec2/root-exact-failure-state.json
+            /.github/workflows/hia-public-tensor-f32-multi-axis-mean-native.yml
+            /continuation/public_tensor_f32_multi_axis_mean_v1/native-qualification-v1/run_multi_axis_mean.py
+            /continuation/collector_execution_bounds_v1/outer-supervision-v1/run_bounded_collector.py
+            /continuation/collector_execution_bounds_v1/outer-supervision-v1/fixed-input.json
+            /continuation/public_tensor_f32_multi_axis_mean_v1/native-qualification-v1/fixture-input.json
+            /continuation/public_tensor_f32_multi_axis_mean_v1/native-qualification-v1/suite.py
+            /tests/current_runtime_process.py
+      - name: Run exact tuple, whole-source and unchanged range SOURCE controls
+        id: source
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          export MEAN151_RECOVERY_SCOPE="$RUNNER_TEMP/hia-mean151-original-recovery-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf 'MEAN151_RECOVERY_SCOPE=%s\n' "$MEAN151_RECOVERY_SCOPE" >> "$GITHUB_ENV"
+          test ! -e "$MEAN151_RECOVERY_SCOPE"
+          mkdir -p "$MEAN151_RECOVERY_SCOPE"
+          sha256sum --check <<'PINS'
+          0c420f86e2a9234caa54f446ae803e2e1746b282e675df7bd59ae4e63edd67e9  continuation/native_failure_report_recovery_v1/mean151-bounded-v1/read_original_failure.py
+          9e85e1c0e3bf98a1327f00ed34316115a13fe0cd17627a926ff0d30c4912d20d  continuation/native_failure_report_recovery_v1/mean151-bounded-v1/input.json
+          9e04ac4a77c97685dac86a314f714116a1ecb82429c62d5b55ccee3764d4d367  continuation/native_failure_report_recovery_v1/mean151-bounded-v1/complete-reader-derivation.json
+          83129e36bb32b8e4d823b83be050e1144ac70060ffa80143f361c209bd0c1510  continuation/native_failure_report_recovery_v1/mean151-bounded-v1/check_source.py
+          0ede87c5f498b17b71f6f862d8ffb8f8f20763d0516baafee3e901c5f77db2da  continuation/native_failure_report_recovery_v1/repaired-typed-permute-v1/read_original_failure.py
+          33b2d799b7974bbdacdac77181a6bbabb3932d8cd7889464a9e5fdd339df9616  continuation/native_failure_report_recovery_v1/repaired-typed-permute-v1/input.json
+          e52d1cf0e11d97ee40430788836f9e3acbbb0e2ed12c5c610d5586352768b63d  continuation/actual_collector_terminal_recovery_v1/mean151-bounded/e6f2fba1e155cd41fe66168cc9cd3898a65a2ec2/root-exact-failure-state.json
+          c54ebf7be3b87ceabf2f3dae2de658ec4ef88ff2031c25de80a52ab2d521a36c  .github/workflows/hia-public-tensor-f32-multi-axis-mean-native.yml
+          679cd969e08e67e7eed80cc5889a5e41f9d37ee55c8bd6ae8d3d659a3a217db1  continuation/public_tensor_f32_multi_axis_mean_v1/native-qualification-v1/run_multi_axis_mean.py
+          2e364fd0c4bdd03afcd0e41a18f7d619fff21c7d63bd6a83c09b0b77a93d3f9d  continuation/collector_execution_bounds_v1/outer-supervision-v1/run_bounded_collector.py
+          fe98556ac1911794df2c7c44b699189912bdd8af3f4f1288238b20594f6515e8  continuation/collector_execution_bounds_v1/outer-supervision-v1/fixed-input.json
+          b495c913a66220d809df286501689e4f96520d4892f33221f446730741ec7be0  continuation/public_tensor_f32_multi_axis_mean_v1/native-qualification-v1/fixture-input.json
+          612d5c085c403bfcb60d865c7f3d20ecf452f160b0ac9153e3a4ddf3c112e9ec  continuation/public_tensor_f32_multi_axis_mean_v1/native-qualification-v1/suite.py
+          36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523  tests/current_runtime_process.py
+          PINS
+          timeout --signal=INT --kill-after=10s 60s \
+            python3.12 -I -S -B continuation/native_failure_report_recovery_v1/mean151-bounded-v1/check_source.py \
+              --repository "$GITHUB_WORKSPACE" \
+              --input continuation/native_failure_report_recovery_v1/mean151-bounded-v1/input.json --input-sha256 9e85e1c0e3bf98a1327f00ed34316115a13fe0cd17627a926ff0d30c4912d20d \
+              --output "$MEAN151_RECOVERY_SCOPE/source-controls" \
+              2>&1 | tee "$MEAN151_RECOVERY_SCOPE/source-controls.console"
+      - name: Recover complete bounded original outcomes and named failure fields
+        id: original
+        timeout-minutes: 12
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          timeout --signal=INT --kill-after=30s 600s \
+            python3.12 -I -S -B continuation/native_failure_report_recovery_v1/mean151-bounded-v1/read_original_failure.py \
+              --input continuation/native_failure_report_recovery_v1/mean151-bounded-v1/input.json --input-sha256 9e85e1c0e3bf98a1327f00ed34316115a13fe0cd17627a926ff0d30c4912d20d \
+              --output "$MEAN151_RECOVERY_SCOPE/recovery" \
+              2>&1 | tee "$MEAN151_RECOVERY_SCOPE/recovery.console"
+      - name: Retain complete original members and every partial diagnostic
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mean151-bounded-original-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-mean151-original-recovery-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          include-hidden-files: true
