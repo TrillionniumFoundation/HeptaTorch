@@ -1,6 +1,6 @@
 # HIA 全量重写：当前推进状态
 
-最新已核验代码提交为 [c40d1e0](https://github.com/TrillionniumFoundation/HeptaTorch/commit/c40d1e04bb036a57533f7d1529136d26054f80e1)，开发分支为 `hia/continuation-20261215`。较早阶段的完整说明仍保留在 [此前状态页](https://github.com/TrillionniumFoundation/HeptaTorch/blob/c40d1e04bb036a57533f7d1529136d26054f80e1/docs/active-continuation-status.md) 与各自的原始证据目录。以下按实际执行结果区分源码检查与数值验收。
+最新已核验代码提交为 [99cfcc7](https://github.com/TrillionniumFoundation/HeptaTorch/commit/99cfcc7dde5c108b323932256b4f67b968dff082)，开发分支为 `hia/continuation-20261215`。较早阶段的完整说明仍保留在 [此前状态页](https://github.com/TrillionniumFoundation/HeptaTorch/blob/c40d1e04bb036a57533f7d1529136d26054f80e1/docs/active-continuation-status.md) 与各自的原始证据目录。以下按实际执行结果区分源码检查与数值验收。
 
 ## 完整目标与实际进展
 
@@ -16,7 +16,7 @@
 
 边界修复明确验证：原模块2587字节函数区域等于2586字节函数体加一个换行；三个 join 的完整函数体保持不变。root 保存30个完整输出和19个身份索引；较大报告由 CI 完整读回，索引没有替代其完整内容。
 
-七组 collector 的新 native 激活包正在复核。验收仍要求同一候选的两次冷构建、7组原 collector、1320次比较、180项控制及74份空 Owner 证明。[旧七组运行](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51302350750) 的四组失败保持原状态；其他 mean 失败仍需各自完整诊断，不能推定与标量查询同因。
+七组 collector 的新 native 激活包已在 [1d5fe93](https://github.com/TrillionniumFoundation/HeptaTorch/commit/1d5fe93acf983924041d0cec6d8dfc7f30d3be63) 推送，[运行51370418068](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51370418068) 正在执行。根端与独立复核均保存完整源码路线及依赖读回；[根端发布审查](../continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native-activation-v1/root-active-release.json) 要求在同作业内重新执行全部前置 SOURCE。验收仍要求同一候选的两次冷构建、7组原 collector、1320次比较、180项控制及74份空 Owner 证明。[旧七组运行](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51302350750) 的四组失败保持原状态；其他 mean 失败仍需各自完整诊断，不能推定与标量查询同因。
 
 ## self-seed Storage 修复
 
@@ -28,7 +28,7 @@ HIA 修复只改 `f64permute_seed_v1` 三处源码：tracked leaf 尚无 gradien
 
 新 [native 运行 51360746812](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51360746812) 的当前 checkout、作用域 SOURCE、绑定、不可变准入及原 OwnedLeaf SOURCE 均退出0；第15步因 `.native-active` 未检出原 `tests/main3908_unified_mse_reporting_v1/controls.py`，在 HIA 编译前失败。[完整失败记录](../continuation/actual_collector_terminal_recovery_v1/self-seed-native-qualification/81af736cc1057f299932e379b5eca0bc6eef9fb1/root-precompile-failure-finding.json) 保存23个完整输出、5个身份索引及原始缺失文件错误。
 
-正在补齐原工作流、参考脚本及原 SOURCE 的间接依赖。原54次主比较、压力集32次交叉比较、16次 native 冷一致性和16次参考冷一致性保持，仍待新运行。
+原工作流、参考脚本及原 SOURCE 的间接依赖已在99cfcc7补齐：[根端完整复核](../continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/native-qualification-v1/checkout-closure-fix-v1/root-review.json) 与[独立复核](../continuation/f64_permute_gradient_layout_v1/independent-review-v1/self-seed-native-checkout-closure-source-review.json) 保留原828项输入的顺序，补入291项未修改源码。两个实际 checkout 均固定1121条路径；55个完整步骤、21段 heredoc、2段 inline Python 和2349字节原 PAX 程序保持。原54次主比较、压力集32次交叉比较、16次 native 冷一致性和16次参考冷一致性保持。[新运行51373223774](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51373223774) 已触发，尚未获得该候选的原生验收结果。
 
 ## AdamW 状态初始化顺序
 
@@ -48,6 +48,10 @@ HIA 修复只改 `f64permute_seed_v1` 三处源码：tracked leaf 尚无 gradien
 
 经完整工作流和实际依赖复核，native 包已由 [060f556](https://github.com/TrillionniumFoundation/HeptaTorch/commit/060f55636e40ac61c5c6591939e4f1275f860deb) 发布，[运行 51365049934](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51365049934) 正在执行。原79种输入配方与两种公开调用形式形成每子进程158例；验收要求316次 native/参考比较、158次冷一致性、318次空 Owner 观察及1582次查询重放。原600秒子进程和3600/30/60秒外层限制保持。该候选包含 c7 Owner，未合入独立 self-seed 修复。
 
+## 五个公开谓词入口
+
+正在补齐 `isnan`、`isinf`、`isposinf`、`isneginf` 和 `signbit` 的 Tensor 方法与函数入口。当前审查确认已有 HIA 路由120、121、123、124、126，但公开 Runtime 尚未暴露这些入口。实现与测试正在独立目录推进，尚未发布或通过原生验证；现有 `isfinite` 的79种输入配方与158例人口保持。扩展范围为已有 CPU Bool/I64/F32/F64/F16/BF16、rank0–4及原容量上限，完整类型和全部 PyTorch 重载仍由完整验收账本约束。
+
 ## 其他已经通过的有限原生结果
 
 | 范围 | 实际结果 | 完整记录与边界 |
@@ -57,8 +61,9 @@ HIA 修复只改 `f64permute_seed_v1` 三处源码：tracked leaf 尚无 gradien
 
 ## 接下来的执行出口
 
-1. 补齐 self-seed 原工作流与 SOURCE 依赖，重跑原完整 native 比较。
-2. 根据已通过的 Owner 布局 SOURCE 激活七组原 collector，保留全部比较、失败诊断和停止后读回。
+1. 跟进已补齐依赖的 self-seed 新运行，执行原完整 native 比较并按实际结果修复。
+2. 跟进已激活的 Owner 七组原 collector，保留全部比较、失败诊断和停止后读回。
 3. 将通过 SOURCE20 的 AdamW 顺序修复接入实际 native 调用，重跑原30例及90次比较。
 4. 跟进当前 isfinite native 运行，按实际结果修复数值或生命周期问题。
-5. 将通过的明确实现继续整合到统一运行时，推进完整声明、导数与17个子系统合同。完整账本当前保持 HOLD。
+5. 完成五个公开谓词入口、对应源码检查和独立原生测试。
+6. 将通过的明确实现继续整合到统一运行时，推进完整声明、导数与17个子系统合同。完整账本当前保持 HOLD。
