@@ -1,0 +1,84 @@
+name: Optimizer30 HELD closed generator observation SOURCE
+on:
+  push:
+    branches:
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-optimizer30-closed-generator-observation-source.yml
+      - continuation/optimizer_typed_load_v1/closed-generator-observation-v1/**
+      - continuation/optimizer_typed_load_v1/current-view-replay-v1/replay_original_views.py
+      - continuation/actual_collector_terminal_recovery_v1/optimizer30-current-failed-case-frames/2a7c7626c4ca3fb13db1361814abca57405834ae/decoded-original-failure-fields.json
+      - tests/public_tensor_training_f64_mse_reductions_v1/original_gates/optimizer_cases_nesterov_successor.py
+      - tests/public_tensor_training_f64_mse_reductions_v1/original_gates/common.py
+      - tests/public_tensor_training_f64_mse_reductions_v1/original_gates/training_readback.py
+      - continuation/optimizer_typed_load_v1/recursive-container-candidate-v1/candidate-loading.py
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: optimizer30-closed-generator-observation-source-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source:
+    if: github.repository == 'TrillionniumFoundation/HeptaTorch' && github.ref == 'refs/heads/hia/continuation-20261215'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Check out complete HELD contract controls and fixed original sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/optimizer_typed_load_v1/closed-generator-observation-v1/observation_contract.py
+            /continuation/optimizer_typed_load_v1/closed-generator-observation-v1/source_controls.py
+            /continuation/optimizer_typed_load_v1/current-view-replay-v1/replay_original_views.py
+            /continuation/actual_collector_terminal_recovery_v1/optimizer30-current-failed-case-frames/2a7c7626c4ca3fb13db1361814abca57405834ae/decoded-original-failure-fields.json
+            /tests/public_tensor_training_f64_mse_reductions_v1/original_gates/optimizer_cases_nesterov_successor.py
+            /tests/public_tensor_training_f64_mse_reductions_v1/original_gates/common.py
+            /tests/public_tensor_training_f64_mse_reductions_v1/original_gates/training_readback.py
+            /continuation/optimizer_typed_load_v1/recursive-container-candidate-v1/candidate-loading.py
+            /continuation/optimizer_typed_load_v1/closed-generator-observation-v1/upstream/torch_optimizer.py
+            /continuation/optimizer_typed_load_v1/closed-generator-observation-v1/input.json
+            /.github/workflows/hia-optimizer30-closed-generator-observation-source.yml
+            /continuation/optimizer_typed_load_v1/closed-generator-observation-v1/HELD_READY.json
+      - name: Execute four positive and nine negative CPython SOURCE controls while HELD
+        timeout-minutes: 4
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 022
+          scope="$RUNNER_TEMP/optimizer30-closed-generator-observation-source-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test ! -e "$scope"
+          mkdir "$scope"
+          sha256sum --check <<'PINS'
+          17c025cb5d286010c8af51c68d9a7a29471b6aac6e9b1d79c347e195bcee5d96  continuation/optimizer_typed_load_v1/closed-generator-observation-v1/source_controls.py
+          ce259bfdc1949a5bf4a177ee5dea5f435c6287180b25adecb630044c3960e39d  continuation/optimizer_typed_load_v1/closed-generator-observation-v1/input.json
+          PINS
+          set +e
+          timeout --signal=TERM --kill-after=30s 120s \
+            python3.12 -I -S -B "$GITHUB_WORKSPACE/continuation/optimizer_typed_load_v1/closed-generator-observation-v1/source_controls.py" \
+            --repository "$GITHUB_WORKSPACE" \
+            --input "$GITHUB_WORKSPACE/continuation/optimizer_typed_load_v1/closed-generator-observation-v1/input.json" \
+            --input-blob-sha 535c20ac8dec75259c1d372cf0ab4ecc9fbd1429 --input-bytes 5125 \
+            --input-sha256 ce259bfdc1949a5bf4a177ee5dea5f435c6287180b25adecb630044c3960e39d \
+            --output "$scope/controls" > "$scope/controls.stdout" 2> "$scope/controls.stderr"
+          status=$?
+          set -e
+          printf '%s\n' "$status" > "$scope/exit.txt"
+          cat "$scope/controls.stdout"
+          cat "$scope/controls.stderr" >&2
+          exit "$status"
+      - name: Retain complete fixed inputs all control fixtures views and partial failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: optimizer30-closed-generator-observation-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/optimizer30-closed-generator-observation-source-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: error
+          retention-days: 14
+          include-hidden-files: true
