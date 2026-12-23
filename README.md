@@ -4,7 +4,15 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
-### Cumulative high-axis external seeds, F64 and complex runtime
+### Cumulative tracked-view external seeds, F64 and complex runtime
+
+The [tracked-view seed entry](tools/current_runtime/rankn_view_seed_r41_v1/README.md) passes all **32 supervised phases** through `make native-view-seed-reproduce`. Five complete source inverses, 42 cold compilations and one link precede all original F64 groups, complex184, tracked-leaf seed6, high-axis seed14, tracked-view seed6, historical2130/protocol14, the public example and six launcher checks.
+
+[Qualification](tools/current_runtime/rankn_view_seed_r41_v1/QUALIFICATION.json) records all 2,802 unchanged input identities. Three literal edits to one validator admit valid tracked view seeds while preserving descriptor, ownership, Version, layout and finite-value checks. Six cases improve from 0/6 to 6/6 with gradient identities, lifecycle and replay passing. Image `d296a83d02a74b4d2bee424e1e274b7dfab0c48f54853763116e6ca56692b9e0` has 3,964 functions and 32,063 external calls, leaving 705. Use an absent directory selected by `HT_VIEW_SEED_OUTPUT`.
+
+All seventeen full-project gates remain in force. Historical seed-domain failures and separate positive transition checks are retained.
+
+### Earlier cumulative high-axis external seeds, F64 and complex runtime
 
 The [high-axis seed entry](tools/current_runtime/rankn_seed_axes_r41_v1/README.md) has passed all **29 supervised phases** through the actual public Make target. It restores the full source chain, verifies four complete source inverses, cold-compiles 42 HIA units and checks one image against the original F64 populations, all 184 complex cases, tracked-leaf seed6, new high-axis seed14, historical2130/protocol14, the client example and launcher controls.
 

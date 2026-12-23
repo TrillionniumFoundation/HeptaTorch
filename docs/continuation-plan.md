@@ -1,5 +1,13 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
+## Cumulative tracked-view seed entry (2026-12-22)
+
+V23 `make native-view-seed-reproduce` passes all 32 phases with five complete 46-file source inverses and 42 cold compilations. Six tracked-view seed cases improve from 0/6 to 6/6; all previous populations pass on the same image. Postchecks verify 2,802 input identities, all 43 cold streams, 12,986 historical products and 194,354 raw frames. The historical suite passes 2,130 numerical cases, 14 protocol controls and 358,756 fields.
+
+[Reproduction and evidence](../tools/current_runtime/rankn_view_seed_r41_v1/README.md) include independent cold/legacy/F64 raw archives. The 242-member fresh-entry small-product archive remains distinct from the complete raw directory retained on the host. CI covers all 535 recorded repository inputs in 39 patterns; hosted execution has a separate result.
+
+Next work adds leaf self-multiplication and computed seeds, followed by retained-gradient updates on backward errors, supported transposed-view fill and grad=None. Each successor retains frozen actual-PyTorch observations, failed predecessors and same-image regressions. Full acceptance remains HOLD under all seventeen original gates.
+
 ## Cumulative physical-stride seed entry (2026-12-22)
 
 The v22 `make native-seed-axes-reproduce` entry has actually passed all 29 supervised phases. The exact image is `62068229238768f420f3b1187e7a609fab9a8810a7ce68f836852375d9b93a53`. Four 46-file source inverses, the complete thirteen-module frontend inverse, 42 cold compilations and one link precede the numerical populations and original launcher controls. Final read-only postchecks re-read all 2,609 accepted input identities, all 43 cold-build streams and the historical suite's 194,354 raw frames. The original 2,130 historical cases, 14 protocol controls and 358,756 numerical fields pass.

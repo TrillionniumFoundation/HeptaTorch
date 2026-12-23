@@ -1674,3 +1674,21 @@ native-seed-axes-reproduce: | build
 	  --timeout "$(HT_SEED_AXES_TIMEOUT)" \
 	  --supervisor-children "$(HT_SEED_AXES_SUPERVISOR_CHILDREN)"
 
+# Reproduce cumulative tracked-view seed support with every V22 gate retained.
+HT_VIEW_SEED_OUTPUT ?= $(CURDIR)/build/rankn-view-seed-r41
+HT_VIEW_SEED_PYTHON ?= python3
+HT_VIEW_SEED_COMPILER ?=
+HT_VIEW_SEED_LINKER ?=
+HT_VIEW_SEED_TIMEOUT ?= 1800
+HT_VIEW_SEED_SUPERVISOR_CHILDREN ?= native
+
+.PHONY: native-view-seed-reproduce
+native-view-seed-reproduce: | build
+	"$(HT_VIEW_SEED_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/rankn_view_seed_r41_v1/reproduce.py" \
+	  --repository "$(CURDIR)" \
+	  $(if $(HT_VIEW_SEED_COMPILER),--compiler "$(abspath $(HT_VIEW_SEED_COMPILER))") \
+	  $(if $(HT_VIEW_SEED_LINKER),--linker "$(abspath $(HT_VIEW_SEED_LINKER))") \
+	  --output "$(abspath $(HT_VIEW_SEED_OUTPUT))" \
+	  --timeout "$(HT_VIEW_SEED_TIMEOUT)" \
+	  --supervisor-children "$(HT_VIEW_SEED_SUPERVISOR_CHILDREN)"
+
