@@ -1709,3 +1709,20 @@ native-leaf-selfmul-reproduce: | build
 	  --output "$(abspath $(HT_LEAF_SELFMUL_OUTPUT))" \
 	  --timeout "$(HT_LEAF_SELFMUL_TIMEOUT)" \
 	  --supervisor-children "$(HT_LEAF_SELFMUL_SUPERVISOR_CHILDREN)"
+# Reproduce error-gradient semantics with every V24 gate retained.
+HT_ERROR_GRAD_V2_OUTPUT ?= $(CURDIR)/build/rankn-error-grad-r41-v2
+HT_ERROR_GRAD_V2_PYTHON ?= python3
+HT_ERROR_GRAD_V2_COMPILER ?=
+HT_ERROR_GRAD_V2_LINKER ?=
+HT_ERROR_GRAD_V2_TIMEOUT ?= 1800
+HT_ERROR_GRAD_V2_SUPERVISOR_CHILDREN ?= native
+
+.PHONY: native-error-grad-v2-reproduce
+native-error-grad-v2-reproduce: | build
+	"$(HT_ERROR_GRAD_V2_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/rankn_error_grad_r41_v2/reproduce.py" \
+	  --repository "$(CURDIR)" \
+	  $(if $(HT_ERROR_GRAD_V2_COMPILER),--compiler "$(abspath $(HT_ERROR_GRAD_V2_COMPILER))") \
+	  $(if $(HT_ERROR_GRAD_V2_LINKER),--linker "$(abspath $(HT_ERROR_GRAD_V2_LINKER))") \
+	  --output "$(abspath $(HT_ERROR_GRAD_V2_OUTPUT))" \
+	  --timeout "$(HT_ERROR_GRAD_V2_TIMEOUT)" \
+	  --supervisor-children "$(HT_ERROR_GRAD_V2_SUPERVISOR_CHILDREN)"

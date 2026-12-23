@@ -4,7 +4,13 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
-### Cumulative leaf self-multiplication and computed seeds
+### Cumulative backward-error gradient semantics
+
+The [backward-error entry](tools/current_runtime/rankn_error_grad_r41_v2/README.md) passes all **39 supervised phases** through `make native-error-grad-v2-reproduce`. The sixteen frozen saved-version/freed-graph scenarios improve from 0/16 to 16/16, with 32 matched error events and all lifetime/wire checks passing. Seven complete source inverses, 42 cold compilations and one link retain every preceding F64, complex184, seed, leaf, historical2130/protocol14 and launcher population on the same image.
+
+[Qualification](tools/current_runtime/rankn_error_grad_r41_v2/QUALIFICATION.json) records 3,613 unchanged accepted input identities and all 194,354 historical raw frames. The new HIA path preserves retained-gradient updates before a genuine backward error through the existing owner transaction; validated tracked-view fill and `grad = None` are included. Forward-layout compatibility and default-runtime promotion have independent ongoing qualification. Full acceptance retains all seventeen original gates.
+
+### Earlier cumulative leaf self-multiplication and computed seeds
 
 The [leaf self-multiply entry](tools/current_runtime/rankn_leaf_selfmul_r41_v1/README.md) passes all **36 supervised phases** through `make native-leaf-selfmul-reproduce`. Original leaf controls improve from 4/16 to 16/16 and computed seeds from 0/6 to 6/6, with every lifecycle and wire check passing. Six source inverses and 42 cold compilations retain all previous F64, complex184, seed and historical2130/protocol14 populations, the public example and six launcher controls. [Qualification](tools/current_runtime/rankn_leaf_selfmul_r41_v1/QUALIFICATION.json) records 3,226 unchanged accepted input identities. Full acceptance retains all seventeen original gates.
 
