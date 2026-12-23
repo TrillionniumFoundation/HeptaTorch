@@ -1,0 +1,118 @@
+{
+  "schema": "heptatorch.rankn-f64-self-mul.oracle-and-scope.r41.v1",
+  "source_commit": "31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457",
+  "sources": [
+    {
+      "sha": "d0ee6fb1e7b5261eb1e02eaf07cf08deff09a95f",
+      "path": "tools/autograd/derivatives.yaml",
+      "lines": [
+        1251,
+        1254
+      ],
+      "basis": "Both Tensor arguments receive an independent grad * other contribution.",
+      "url": "https://github.com/pytorch/pytorch/blob/31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457/tools/autograd/derivatives.yaml"
+    },
+    {
+      "sha": "94f18a437f6e0edf57d44872d46c011b2b1b6853",
+      "path": "torch/csrc/autograd/FunctionsManual.cpp",
+      "lines": [
+        853,
+        862
+      ],
+      "basis": "The real F64 MulBackward0 edge multiplies the incoming gradient by the other operand.",
+      "url": "https://github.com/pytorch/pytorch/blob/31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457/torch/csrc/autograd/FunctionsManual.cpp"
+    },
+    {
+      "sha": "0b619370852c0546fcb89532cb6bb33d183f002c",
+      "path": "torch/csrc/autograd/input_buffer.cpp",
+      "lines": [
+        132,
+        173
+      ],
+      "basis": "Two contributions arriving at the same node are added after the individual multiplications.",
+      "url": "https://github.com/pytorch/pytorch/blob/31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457/torch/csrc/autograd/input_buffer.cpp"
+    },
+    {
+      "sha": "6343aec7c27b0e133eb94a6aed4ba36e4106734b",
+      "path": "torch/csrc/autograd/functions/accumulate_grad.h",
+      "lines": [
+        187,
+        251
+      ],
+      "basis": "Absent gradients preserve first contribution bytes; later leaf contributions use addition.",
+      "url": "https://github.com/pytorch/pytorch/blob/31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457/torch/csrc/autograd/functions/accumulate_grad.h"
+    },
+    {
+      "path": "torch/csrc/autograd/variable.cpp",
+      "sha": "63e2ef57c05b19fd17479fe67abd36e49fc598e6",
+      "url": "https://github.com/pytorch/pytorch/blob/31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457/torch/csrc/autograd/variable.cpp",
+      "lines": [
+        582,
+        604
+      ],
+      "basis": "The nonleaf retain hook clones the first gradient into contiguous storage and replaces later retained gradients with an out-of-place addition result."
+    }
+  ],
+  "current_torch_execution": false,
+  "numerical_oracle": "Each finite product is calculated as an exact rational product and independently rounded to binary64. The two rounded edge contributions are then added and rounded, including IEEE signed-zero behavior. Leaf/nonleaf cumulative expectations use first-copy followed by separately rounded additions.",
+  "admission": {
+    "dtype": "float64",
+    "rank": [
+      5,
+      64
+    ],
+    "operation": "same tracked as_strided view object multiplied by itself",
+    "output_numel": [
+      1,
+      256
+    ],
+    "grad_mode": "enabled",
+    "parent": "existing 60025 full view-chain validator, nonoverlapping leaf <=256, intermediate views <=256, depth <=8",
+    "seed": "explicit, same-shape contiguous untracked float64 tensor admitted by strided60015_gradient_valid",
+    "backward_values": "the computed combined derivative must be finite"
+  },
+  "out_of_scope": [
+    "distinct operands",
+    "broadcasting",
+    "arbitrary binary DAGs",
+    "empty outputs",
+    "more than 256 output elements",
+    "implicit seeds",
+    "strided seeds",
+    "GradMode disabled self-multiply"
+  ],
+  "graph_invariants": [
+    "two live SavedVariable records with actual Storage and Version identity",
+    "two retained parent edges and an exact incoming-edge census",
+    "version validation before gradient allocation or publication",
+    "existing full geometry/basic/gradient-binding validators",
+    "fresh independent output Storage and Version",
+    "saved-value release after successful retain_graph=False backward",
+    "public handle revocation and complete owned-object cleanup"
+  ],
+  "tests": "self_mul_controls.py: 16 controls (rank 5 and 64, eight scenarios), original 16-case run.py is unchanged",
+  "validation_status": "SOURCE_RECOVERED_PROTOCOL_PARSE_PASS_NATIVE_QUALIFICATION_PENDING",
+  "full_pytorch_rewrite_complete": false,
+  "recovery": {
+    "old_workspace": "/workspace/scratch/c491c3ae5e36/HeptaTorch",
+    "replacement_workspace": "/workspace/scratch/c491c3ae5e36/recovered/HeptaTorch",
+    "original_native_fragments_recovered_byte_identically": true,
+    "native_fragments": {
+      "self-mul.hepta": "c706c217b44217587a6f67fa0b15811a13d9205c51c098114aeb5f2b79d1dc56",
+      "self_mul_patch.py": "17cb1bc4762050b6e60dcaad25742980b42727f05680e3437f5114d2fa942c5c"
+    },
+    "reconstructed_control_driver_byte_identical": false,
+    "control_reconstruction_basis": "Same recorded 16 scenarios, independent Fraction operation order, retained identity assertions and cleanup attempts. The original unpublished driver and detailed run traces were lost with the execution volume.",
+    "old_driver_known_intermediate_pin": {
+      "bytes": 16242,
+      "sha256": "f53f30e030acd6a0167ae97e223efff514ed8fa0bb85de3254001b683e00ba38",
+      "qualification": "This checkpoint preceded the final retained-object identity assertions; it is not a pin of the final lost driver."
+    },
+    "recovered_driver_pin": {
+      "bytes": 19453,
+      "sha256": "d0ed94cb7f9528a920168a536415acce580e1d7fe2dae6bfc624b8942dcc4a15"
+    },
+    "historical_v13b_observation": "4/16 controls passed; all 12 positive paths stopped at opcode 2/action 3/status 7, before forward. All cleanup and replay controls passed. These are historical observations; their complete local trace directories are no longer available.",
+    "new_protocol_delta": "self_mul_protocol_patch.py and self-mul-command.hepta explicitly intercept only same-handle tracked F64 rank-N opcode 2/action 3 after full parent validation, then use the normal publication and cleanup primitives. All other requests use the unchanged inherited command chain."
+  }
+}
