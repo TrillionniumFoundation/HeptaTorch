@@ -1,0 +1,50 @@
+name: Recover original nested allocation failure
+on:
+  push:
+    branches:
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-nested-sub-allocation-failure-recovery.yml
+      - continuation/f64_nested_sub_v1/allocation-followup-v1/failure-recovery-v1/read_original_allocation_failure.py
+      - continuation/f64_nested_sub_v1/allocation-followup-v1/failure-recovery-v1/complete-input.json
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: nested-allocation-original-failure-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the exact recovery source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify source and recover only fixed original reports
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum -c <<'SHA'
+          040c3265a5776cb1942cd750d8bff9f4b8400c3b60da67366efed419a72eb9f0  continuation/f64_nested_sub_v1/allocation-followup-v1/failure-recovery-v1/read_original_allocation_failure.py
+          f32af806cb31a1fb2b2e09cf54322e3b685fb0022a058c5d5ae8f9aacd15b5ad  continuation/f64_nested_sub_v1/allocation-followup-v1/failure-recovery-v1/complete-input.json
+          SHA
+          python3.12 -I -S -B continuation/f64_nested_sub_v1/allocation-followup-v1/failure-recovery-v1/read_original_allocation_failure.py \
+            --input continuation/f64_nested_sub_v1/allocation-followup-v1/failure-recovery-v1/complete-input.json \
+            --input-sha256 f32af806cb31a1fb2b2e09cf54322e3b685fb0022a058c5d5ae8f9aacd15b5ad \
+            --output build/nested-allocation-original-failure
+      - name: Preserve complete selected original bytes and recovery report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nested-allocation-original-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/nested-allocation-original-failure/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 6
+          include-hidden-files: false
