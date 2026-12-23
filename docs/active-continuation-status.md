@@ -1,23 +1,23 @@
 # HeptaTorch HIA rewrite — current verified continuation
 
-Current code head before this evidence commit: `9220869ea0d76d811335516b6044f604f7350b92`.
+Current code head before this evidence commit: `4ee3ff9efdd21ef9405cdf9577a64e6d831b9bda`.
 
 ## Current outcomes
 
-| Workstream | Verified result | Next blocker |
+| Workstream | Verified result | Pending execution or work |
 | --- | --- | --- |
-| Five-predicate public admission | Corrected actual SOURCE job `51390321579` passed all 150 method, 13 rejection, 7 annotated-parent, 5 original import and 2 additional package-import checks. | Native numerical execution remains separate. |
-| Five-predicate finite collectors | Actual SOURCE job `51390321782` passed 18 controls for each of isnan, isinf, isposinf, isneginf and signbit: 90 controls. Each rechecked 622 complete inputs and 253 Python programs. All five compact gates are received whole; two full source reports are received whole and three remain INDEX-only at root. | Native HELD package `a3e1316986b5250e470698ef7c5de503ca79cbfa` is undergoing root and independent review. |
-| isfinite finite native | Prior actual job `51365049934` passed its complete finite gate: 316 reference comparisons, 158 cold comparisons, 318 empty-Owner checks and 1,582 checkpoints. | This does not qualify the new five predicates or all of PyTorch. |
-| Current Owner seven collectors | Actual job `51370418068` failed: seven outer collectors returned exit 1 with outer timeout false. Eight retained native-b F64 public refusal rows show the expected NotImplementedError but a relocated Owner pointer despite equal 699,024-byte identity and live count 1. | Review the narrowly scoped `owners.hepta` metadata-query fix. Original seven collector stderr and 21 child runner receipts need bounded recovery or improved future emission; child timeout outcomes remain unknown from current retained outputs. |
-| Self-seed checkout closure | Actual job `51385178416` completed two HIA cold builds: 4,019 functions, 64 units, identical native SHA-256 `8d414721c1aa8a2753f52f174d299856bce761ae4b2e2a824c0c934d02f70af1`, image 14,970,880 bytes. | Subsequent immutable binding failed on missing `tests/public_tensor_training_f64_mse_reductions_v1/cases.json`. Remaining data dependencies are being closed without changing workload or limits. No native workload qualification was obtained. |
-| Optimizer lazy Adam | Native successor is published at `ad4c349c964d95ee7b9b52c6018f0b3a6be767cd`; run `51386138033` was still in progress at the latest metadata read. | Await actual terminal result under unchanged 600-second child limits. No terminal log GET has been used. |
+| Owner F64 metadata preservation | HIA support-unit fix published as `ec9b4ee`. Actual SOURCE run `51396069727` passed: 76 predecessor + 106 successor classifier cases (15 preserve, 91 fallback), 10 portable refusals, 10 pin-boundary checks and 2 emitter controls. Whole 659,808-byte report received. It verified 115 inputs, 16 physical + 3 embedded Python programs and the complete 64-unit source graph; 63 units stay unchanged. | New canonical/build/profile bindings are being prepared. Actual HIA compilation and native rerun of this successor are still required. |
+| Owner error visibility | Published as `4525d12`. Actual SOURCE run `51394750253` passed 6 new + 2 inherited controls, with 28 controlled fixture bodies reconstructed under the original 2 MiB budget. Whole 59,739-byte report retained without reserialization. | This does not recover the 28 original native stderr/runner bodies. Bounded original PAX metadata recovery is separately under root review. |
+| Five finite predicates | Corrected admission SOURCE and all five 18-control SOURCE suites passed at `9220869`. Native workflow activated at `62dd202` after root and independent reviews, with five original independent outer collectors and unchanged 600-second children. | Native run `51396634409` is in progress. No new numerical pass is claimed. |
+| Self-seed data closure | Published as `4ee3ff9`: seven unchanged original observer/data files added to the sparse checkout; original 1,211 rows retained, final 1,218 fixed files / 447 Python files / 1,220 paths per current checkout. Root independently joined 157 declared role occurrences over 124 paths and the Main435/pressure448 registries. | Native run `51397176297` was queued at the last read. Prior run `51385178416` successfully built twice but failed on missing cases.json; that failure remains recorded. |
+| Optimizer lazy Adam | Native successor remains at `ad4c349`. Run `51386138033` has reached the original optimizer30 experiment with two native children and one fixed Torch child. | Result pending under original 600-second child limits. No terminal log GET yet. |
+| Prior isfinite finite native | Actual `51365049934` passed 316 reference comparisons, 158 cold comparisons, 318 empty-Owner checks and 1,582 checkpoints. | This finite result is not transferred to the five new predicates or whole PyTorch. |
 
-## Evidence and acceptance
+## Evidence and scope
 
-Four complete terminal captures and 128 complete decoded files from actual runs 98–101 are retained with their immutable identities. Findings explicitly distinguish complete root-received bytes from INDEX-only reports. The total terminal log GET stop list is 101; every captured run used one GET and is stopped against retries. No artifact archive GET was performed for the Owner seven run.
+The terminal capture stop list now contains **103** actual jobs. Captured jobs use one terminal log GET and are never fetched again. Runs102–103 retain all complete original SOURCE bodies, with no INDEX-only or missing output. No archive GET has been made for the failed Owner7 artifact. Original Owner7 run `51370418068` remains failed: all seven outer collectors exited1, and eight retained native-b F64 refusal rows show allocation relocation despite equal recorded Owner contents. Missing child outcomes are not inferred from elapsed time.
 
-The whole-project acceptance ledger remains **HOLD**: **0/2590 native operation contracts, 0/688 derivative contracts, 0/17 system contracts**. The contract verifier registry remains empty. Finite passing cases do not close those contracts. Full PyTorch replacement and 40 hours of continuous execution are not claimed.
+The project-wide acceptance ledger remains **HOLD**: **0/2590 native operation contracts, 0/688 derivative contracts and 0/17 system contracts**. The registered full-contract verifier set remains empty. Full PyTorch replacement and 40 hours of continuous execution are not claimed.
 
 ## Previous recorded status (historical)
 
