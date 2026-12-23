@@ -24,7 +24,7 @@
 
 这次源码整合逐一核对 418 个物理文件及当前树绑定，包含 415 个 fixture 输入、169 个 Python 源。SOURCE 工作流保留五项原包导入控制，增加完整接口与拒绝检查；完整证据输出按 2MiB 实际渲染预算保存，超预算文件仅输出完整身份索引且保留原文件，并有两项真实文件控制。实际 CPython、原生构建及数值结果仍待执行。标量 Tensor index 与后续 bool 维度修复将分别经过实际门禁后并入同一 Runtime。
 
-共同原生运行 `51257196053` 及 Main54 / Version16 运行 `51246376102` 已结束并报告 `failure`；root 正在读取完整终态记录，当前不从状态猜测原因。公共原生运行 `51257196012` 仍在执行。
+共同原生运行 `51257196053` 的[完整失败定位](../continuation/actual_collector_terminal_recovery_v1/4019-common-native-failure/314543a07ea7d79b128a91480da515e9c66636bc/root-original-core-export-failure.json) 已读回：候选 build 在原 `portable.check_sources` 拒绝核心单元未导出全部定义，尚未进入这次候选编译。root 整读第 57 单元，确认 53 个本地函数仅导出 47 个，缺少六个 `f64mean_avx2_*` helper；接下来补齐导出并调用完整原检查器执行新的 SOURCE 门禁，保留所有函数体和原严格检查。Main54 / Version16 运行 `51246376102` 的[完整终态及固定产物元数据](../continuation/actual_collector_terminal_recovery_v1/permute-version-native-failure/884ef34cae066659713c9338044205290dd07a5c/root-original-comparison-failure-status.json) 已封存：步骤 48 的原 54 比较、49/50 的两侧观察报告成功，51 压力比较失败；其完整比较报告与 stderr 需要从固定原产物独立读取，当前不推断具体数值原因或新资格通过。公共原生运行 `51257196012` 仍在执行。
 
 ## 新增标量整数 Tensor 接口
 
@@ -69,7 +69,7 @@ Mean161 修复及独立 SOURCE 工作流现已提交：[完整源码审查](../c
 
 ### Main54 / Version16 的挂起
 
-[实际 SOURCE 报告](../continuation/actual_collector_terminal_recovery_v1/permute-bounds-source/9fd8020453087055ac5aa94757518cfe7406240d/actual-source-bindings-report.json) 通过 6 项真实加载/错误 fixture 拒绝控制，工作流 20 个 Python 块也实际编译通过。[有界替代](../continuation/collector_execution_bounds_v1/permute-version-v1/verified-bounded-replacement.json) 已在 `884ef34c` 发布；原 3/2/2 子进程与数值谓词保持，整轮加入 3,600 秒执行、30 秒清理、60 秒封存。旧 `51194937086` 已取消，新 `51246376102` 已结束并报告失败，完整终态记录待读取定位。
+[实际 SOURCE 报告](../continuation/actual_collector_terminal_recovery_v1/permute-bounds-source/9fd8020453087055ac5aa94757518cfe7406240d/actual-source-bindings-report.json) 通过 6 项真实加载/错误 fixture 拒绝控制，工作流 20 个 Python 块也实际编译通过。[有界替代](../continuation/collector_execution_bounds_v1/permute-version-v1/verified-bounded-replacement.json) 已在 `884ef34c` 发布；原 3/2/2 子进程与数值谓词保持，整轮加入 3,600 秒执行、30 秒清理、60 秒封存。旧 `51194937086` 已取消，新 `51246376102` 已在第 51 步压力比较失败。完整 4,246,361 字节终态已一次取回并封存；固定原比较产物为 5,602,704,104 字节，正准备有界成员读取。旧比较规则保持，最终根因依实际完整成员判定。
 
 ### 私有分配容量
 
