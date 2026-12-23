@@ -1,5 +1,26 @@
 # 当前 HIA 重写审计
 
+## R44 累计原生 SGD、公开复现与真实训练
+
+最新累计源码已发布于 [3b12b576](https://github.com/TrillionniumFoundation/HeptaTorch/commit/3b12b57607668efb6e1aa87ee976e7991a088c89)：**4,065 个 HIA 函数、42 个编译单元、20,560 个外部重定位**，保持原有 14 项编译／链接资源限制。它继承 [95c5677a](https://github.com/TrillionniumFoundation/HeptaTorch/commit/95c5677a2024f65c9cc2cb8efb978732494acd95) 的 Complex 普通查询和 F32 Sum grad_fn 修复，增加 17 个原生 SGD 辅助函数。动量、dampening、Nesterov、weight decay 和 maximize 的数值执行均在 HIA 中。
+
+公开入口包含完整的 60 文件源码重建与逆向、14 个客户端模块的精确绑定、42 次原生编译和一次链接，以及新旧 SGD 验收。独立冷编译得到相同的 42 个对象和镜像 `7dce23a0ad9dacc5d9d47fea16b60eda1897bea998863a13ec44b99dbe9baa24`（15,376,384 字节）。151 个发布文件均完成完整字节回读，179 个递归 Git 对象经过独立重算。
+
+| 同一镜像上的实际验收 | 结果 |
+| --- | --- |
+| 新 SGD | direct16、owner16、state12、layout24、IEEE16、coefficient8、protocol63 通过 |
+| 原始 SGD | 82 数值、派生协议25、原始52、no-grad156、grad-fn64、lowrank48 通过；4,000 帧、196 份完整所有权观察 |
+| F32 / F64 | F32 原始221＋ordinary112；F64 selection234＋owner16＋protocol16＋regression72 通过 |
+| 保存张量与复制 | Saved204、Copy grad_fn36 通过 |
+| 通用回归 | grouped103、原始192、原始2130＋14 通过 |
+| 真实训练 | F32 动量、Nesterov、maximize、两层 MLP 共4组通过；F64 对应4组保留真实失败 |
+
+训练入口执行真实 forward、backward 和 native SGD，每组八步，并在第四步保存模型及优化器状态，在新原生会话中恢复后续四步。F32 的 loss、预测、实际梯度、参数、动量及版本增量共 **3,320 项数值比较最大差异为0**；恢复轨迹与未中断轨迹逐项相同。原始八组训练诊断保持 **4/8、exit1**：三个 F64 Linear 训练在首次 backward 返回 status7；F64 MLP 在后续 Linear forward 返回 status7。四次失败均发生在优化器更新前，全部八组实际 PyTorch 参考运行成功。
+
+当前发布镜像使用 SGD 协议版本2，其错误副作用语义仍待后继版本3集成。F64 组合反向、Complex 跟踪梯度运算、完整设备／布局／自动微分范围及原始子系统总验收继续推进。当前有限验收保持各自的源码、镜像与用例边界；各行存在重叠，不相加为唯一覆盖数。
+
+复现入口：[执行命令](../tools/current_runtime/cumulative_stateful_sgd_r44_v1/EXECUTION.md)、[源码与范围](../tools/current_runtime/cumulative_stateful_sgd_r44_v1/README.md)、[检查点](../tools/current_runtime/cumulative_stateful_sgd_r44_v1/CHECKPOINT.json)、[真实训练诊断](../tools/current_runtime/cumulative_stateful_sgd_r44_v1/tests/training/run.py)。默认运行时和完整 PyTorch 验收状态保持原门槛。
+
 ## R43 cumulative HIA runtime: Saved Copy and external-call capacity
 
 The cumulative source entry at [bb98e697](https://github.com/TrillionniumFoundation/HeptaTorch/commit/bb98e697ff6a42376436f539867730ce59d2a5a6) contains **4,048 HIA functions in 42 native units**. It preserves the 4,016-function Saved Copy parent, adds 32 byte-identical local state-word helpers, and rebinds 10,650 existing calls. External call relocations fall from **31,102 to 20,484**, recovering 10,618 positions while preserving all original function owners, relative positions and exports and all 14 resource limits.
