@@ -1468,9 +1468,9 @@ jobs:
           set -euo pipefail
           timeout --signal=TERM --kill-after=30s 7200s python3.12 -I -S -B continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/collector-source/source_collectors.py \
             --repository "$PWD" \
-            --self-sha256 cf0a8f41ea052296d767c6009d9d1c6622d29e6fbcc4503a9d15a5fb4bdaabea \
+            --self-sha256 6bfc3995eddb65d1140e632930c93a332755a2a3ed761a33f6a8995fcad34e2e \
             --input "$PWD/continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/collector-source/source-input.json" \
-            --input-sha256 4dc23ef98bdfb682d32b010b22ebfb62b164e77bbc041f189ecc6c9d7c24b49e \
+            --input-sha256 2d105fad04bc93c2dc78c7ee346ca622afe04947fa8e431594d5e04c98a4d1cb \
             --output "$OWNER_COLLECTOR_SOURCE_DIR" \
             > "$OWNER_COLLECTOR_SOURCE_DIR/checker.stdout" 2> "$OWNER_COLLECTOR_SOURCE_DIR/checker.stderr"
       - name: Reread all seven stopped SOURCE processes and every complete gate report
@@ -1484,7 +1484,7 @@ jobs:
           def identity(raw):
               return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),
                           blob_sha=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest())
-          FIXED = json.loads("{\"program\":{\"path\":\"continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/collector-source/source_collectors.py\",\"blob_sha\":\"9a853ae1876373a891bc11300e8b0cd2399947ee\",\"bytes\":107995,\"sha256\":\"cf0a8f41ea052296d767c6009d9d1c6622d29e6fbcc4503a9d15a5fb4bdaabea\"},\"input\":{\"path\":\"continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/collector-source/source-input.json\",\"blob_sha\":\"b992e1c2c2ac87612023d418f626ef751cc63075\",\"bytes\":228651,\"sha256\":\"4dc23ef98bdfb682d32b010b22ebfb62b164e77bbc041f189ecc6c9d7c24b49e\"}}")
+          FIXED = json.loads("{\"program\":{\"path\":\"continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/collector-source/source_collectors.py\",\"blob_sha\":\"96d46c829f6ec360d85f74770286f47fe5ddb838\",\"bytes\":116615,\"sha256\":\"6bfc3995eddb65d1140e632930c93a332755a2a3ed761a33f6a8995fcad34e2e\"},\"input\":{\"path\":\"continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/collector-source/source-input.json\",\"blob_sha\":\"8de57a1f7eb3adaa3e58663be4e2a15f0c10693d\",\"bytes\":228976,\"sha256\":\"2d105fad04bc93c2dc78c7ee346ca622afe04947fa8e431594d5e04c98a4d1cb\"}}")
           root=Path.cwd().resolve(strict=True)
           directory=Path(os.environ["OWNER_COLLECTOR_SOURCE_DIR"])
           assert directory.resolve(strict=True)==directory and not directory.is_relative_to(root)
@@ -1545,6 +1545,57 @@ jobs:
           for key in ("actual_native","actual_Torch","actual_HIA_compiler","Runtime_constructed","Owner_constructed",
                       "numerical_qualification_claimed"):
               assert controls[key] is False
+          annotation=controls["complete_original_adapter_edit_annotation_controls"]
+          assert annotation["schema"]=="heptatorch.f64-metadata-owner-preservation.original-edit-annotation-source-controls.v1"
+          assert annotation["status"]=="PASS_ACTUAL_ORIGINAL_EDIT_ANNOTATION_SOURCE_CONTROLS_ONLY"
+          assert annotation["helper_source"]==C.FIXED["numeric_bindings"] and annotation["scalar_API_source"]==C.FIXED["scalar_api"]
+          assert annotation["helper"]=="exact_original_adapter_edit_annotations"
+          binding_helper=C.definitions(fixed(C.FIXED["numeric_bindings"]))[annotation["helper"]]
+          scalar_helper=C.definitions(fixed(C.FIXED["scalar_api"]))[annotation["helper"]]
+          assert binding_helper==scalar_helper and len(binding_helper)==2091
+          assert annotation["identical_complete_helper_definition"]==identity(binding_helper)
+          adapter_route=json.loads(fixed(C.FIXED["adapter_proof"]))
+          assert annotation["original_derivation"]==adapter_route["parent_adapter_derivation"]
+          assert annotation["cumulative_derivation"]==C.FIXED["adapter_proof"]
+          assert (annotation["control_count"],annotation["positive_count"],annotation["rejection_count"])==(23,11,12)
+          assert (annotation["numeric_helper_controls"],annotation["scalar_API_helper_controls"],annotation["complete_scalar_API_controls"])==(11,11,1)
+          assert admitted["original_adapter_edit_annotation_controls"]==23
+          assert annotation["actual_CPython"] is annotation["actual_complete_fixed_proofs_read"] is True
+          assert annotation["explicit_source_dictionary_mutations"] is annotation["actual_complete_scalar_API_source_check"] is True
+          annotation_roles=("public_mean","public_interfaces","f32_mean100","arg164","scalar_index29")
+          negative_annotation_names=("unexpected-original-field","unexpected-cumulative-field","wrong-before-identity",
+                                    "wrong-after-identity","changed-original-offset","changed-literal-with-consistent-new-identity")
+          expected_annotation_cases=[]
+          for implementation in ("numeric_binding","scalar_api"):
+              expected_annotation_cases += [(implementation+"/"+role+"/exact-five-plus-two-fields",implementation,role,True)
+                                            for role in annotation_roles]
+              expected_annotation_cases += [(implementation+"/"+name,implementation,"public_mean",False)
+                                            for name in negative_annotation_names]
+          expected_annotation_cases += [("scalar_api/complete-source-check","scalar_api_complete_source","scalar_index29",True)]
+          assert [(row["name"],row["helper_role"],row["role"],row["expected_acceptance"])
+                  for row in annotation["controls"]]==expected_annotation_cases
+          assert len(annotation["controls"])==len({row["name"] for row in annotation["controls"]})==23
+          for row in annotation["controls"]:
+              assert type(row["expected_acceptance"]) is bool and row["status"]=="PASS"
+              assert row["original_derivation"]==annotation["original_derivation"]
+              assert row["cumulative_derivation"]==annotation["cumulative_derivation"]
+              if row["helper_role"]=="scalar_api_complete_source":
+                  assert row["integration"]==C.FIXED["scalar_api"] and row["full_source_check_executed"] is True
+              elif row["expected_acceptance"]:
+                  assert row["complete_original_row_equal"] is True
+                  assert (row["original_edit_count"],row["cumulative_edit_count"])==(3,3)
+              else:
+                  assert row["refusal"]["type"]=="ValueError" and row["complete_mutations"]
+          scalar_source=annotation["complete_scalar_API_source_route"]
+          assert scalar_source==report["complete_numeric_binding_routes"]["arg"]["complete_scalar_API_source_route"]
+          assert scalar_source["integration"]==C.FIXED["scalar_api"] and scalar_source["status"]=="PASS_COMPLETE_SOURCE_ROUTE_ONLY"
+          assert scalar_source["full_adapter_forward_inverse"] is True
+          assert (scalar_source["paired_cases"],scalar_source["native_controls"],scalar_source["native_empty_proofs"])==(29,3,4)
+          for key in ("actual_native","actual_Torch","numerical_qualification_claimed"):
+              assert scalar_source[key] is False
+          for key in ("actual_native","actual_Torch","actual_HIA_compiler","Runtime_constructed","Owner_constructed",
+                      "numerical_qualification_claimed"):
+              assert annotation[key] is False
           assert report["all_serialization_controls_passed"] is True
           assert report["serialization_total_controls"]==96
           assert [row["group"] for row in report["complete_serialization_controls"]]==["core","public","reductions"]
@@ -1592,6 +1643,8 @@ jobs:
               compiled_python=280,declared_inputs=698,readback_inputs=len(expected),whole_literal_routes=24,
               actual_SOURCE_processes=7,distinct_driver_SOURCE_programs=6,original_boundary_controls_each=32,
               actual_original_smoke_processes=6,serialization_controls=96,adapter_controls=21,fixture_controls=16,
+              original_adapter_edit_annotation_controls=23,annotation_positive_controls=11,annotation_rejection_controls=12,
+              annotation_helper_implementations=2,annotation_boundary_controls_per_helper=11,complete_scalar_API_controls=1,
               canonical_counts=report["canonical_public_SOURCE_counts"],actual_CPython=True,actual_native=False,
               actual_Torch=False,actual_HIA_compiler=False,numerical_qualification_claimed=False)
           

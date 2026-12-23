@@ -34,6 +34,39 @@ def wanted(pin):
     return {key: pin[key] for key in ("bytes", "sha256", "blob_sha")}
 
 
+def exact_original_adapter_edit_annotations(prior_edits, current_edits):
+    need(type(prior_edits) is list and type(current_edits) is list
+         and len(prior_edits) == len(current_edits) == 3,
+         "exactly three complete original and cumulative adapter edits")
+    original_fields = {"role", "before", "after", "offset_in_current_before_bytes",
+                       "offset_in_current_after_bytes"}
+    annotated_fields = original_fields | {"before_identity", "after_identity"}
+    identity_fields = {"blob_sha", "bytes", "sha256"}
+    for original, annotated in zip(prior_edits, current_edits, strict=True):
+        need(type(original) is dict and set(original) == original_fields
+             and type(annotated) is dict and set(annotated) == annotated_fields,
+             "exact five original fields and exactly two complete identity annotations")
+        for field in ("role", "before", "after"):
+            need(type(original[field]) is str and type(annotated[field]) is str,
+                 "complete literal text and role remain strings")
+        for field in ("offset_in_current_before_bytes", "offset_in_current_after_bytes"):
+            need(type(original[field]) is int and original[field] >= 0
+                 and type(annotated[field]) is int and annotated[field] >= 0,
+                 "exact nonnegative integer byte offsets")
+        for field in ("before_identity", "after_identity"):
+            fact = annotated[field]
+            need(type(fact) is dict and set(fact) == identity_fields
+                 and type(fact["blob_sha"]) is str and type(fact["sha256"]) is str
+                 and type(fact["bytes"]) is int and fact["bytes"] >= 0,
+                 "closed complete literal identity annotation")
+        expected = dict(original,
+                        before_identity=identity(original["before"].encode("utf-8")),
+                        after_identity=identity(original["after"].encode("utf-8")))
+        need(annotated == expected,
+             "every original field and both full UTF-8 literal identities match exactly")
+    return True
+
+
 def source_check(read, self_pin):
     need(self_pin["path"] == SELF_PATH, "exact new integration source path")
     own = read(self_pin)
@@ -109,7 +142,7 @@ def source_check(read, self_pin):
              FIXED["previous_owner_scalar_native_adapter"]
          and parent_route["profile"] == "public4019-scalar-owner-repair-candidate-v1"
          and parent_route["whole_forward_inverse"] is True
-         and parent_route["edits"] == route["edits"][:3]
+         and exact_original_adapter_edit_annotations(parent_route["edits"], route["edits"][:3]) is True
          and route["immediate_predecessor_edits"] == route["edits"][3:]
          and len(route["immediate_predecessor_edits"]) == 2
          and route["immediate_predecessor_whole_forward_inverse"] is True
