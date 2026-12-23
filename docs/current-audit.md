@@ -1,8 +1,33 @@
 # 当前 HIA 重写审计
 
+## R46 F64 真实训练与公开入口已贯通
+
+已推送 [3343a51](https://github.com/TrillionniumFoundation/HeptaTorch/commit/3343a51eed4608f7efd39d1b9fd0e2669f446f0f)。本次修改十个完整 HIA 函数，统一矩阵乘法、转置／视图、ReLU 与后续矩阵乘法的反向图调度。原生图为 **4,065 函数、42 单元、20,555 个外部重定位**；其他 4,055 个函数、函数 ABI、owner、imports、exports、位置及 14 项资源限制保持不变。
+
+公开入口实际恢复全部 60 个源码／工具文件和 14 个客户端模块，并完成其完整逆变换；42 次原生编译与一次链接得到 **15,372,288 字节**、SHA-256 `29bee1d285db550270ab4f4d696f182e47f3daf74f7be7504a917933666e7e05` 的镜像。全部 42 个对象及完整镜像与原先资格版本逐字节一致。58 个发布文件完成 GitHub 全文回读；现有目录项完整保留。
+
+| 在该镜像上实际执行的固定集合 | 结果 |
+| --- | --- |
+| F32／F64 动量、Nesterov、maximize、两层 MLP 真实 forward/backward/SGD | **8/8**；每组八步 |
+| 第四步保存后，在新会话恢复四步 | 与连续训练完全一致；没有人工赋值梯度 |
+| 训练数值、owner 与完整请求回放 | **6,640** 个数值字段最大绝对差 **0**；**208** 次 owner 审计，**16** 次新进程回放 |
+| Linear／Parameter／factory、bias、sum／MSE、显式 seed、输入梯度及 ReLU 组合 | **52/52**；**996** 个数值字段最大绝对差 **0**，**52** 次新进程回放 |
+| 原 F32 | 221＋ordinary112 通过 |
+| 原 F64 | selection234＋owner16＋protocol16＋regression72 通过 |
+| 保存张量、复制与分组 | Saved204、Copy36、group103 通过 |
+| 独立冷产物对比 | 原 46 项完整文件比较通过 |
+| 新增图行为诊断 | 发布入口 **10/16**；完整 **16** 条轨迹均回放，六项失败保留 |
+| 更广的 192／2130＋14 回归 | **192、2130＋14 均通过**；绑定描述与短时请求超时已定位，原失败留档，原 10 秒时限不变 |
+
+修复了先前 Matmul 私下消耗视图梯度、公共调度器再次访问同一视图而失败的问题。Matmul 现在把贡献交给实际父节点；ReLU 使用已有严格节点 schema、保存输出版本校验及原生 VJP；后续 Matmul 接受已经验证的有界 DAG 输入，避免重复整图验证形成递归。
+
+公开 16 项图诊断中的五项因缺少 `Tensor.add_` 而未完成，另一项在重复 backward 报错前的 retained gradient 副作用上有差异。工作区的新标量 `add_` 路径已使原集合执行到 **13/16**；剩余三项均涉及错误发生前应保留的梯度更新，此后继仍在独立资格阶段。
+
+同一镜像的公开执行与六组原回归记录见 [实际回归记录](qualification/f64_training_dag_r46_v1.json)。源码、实际失败及可复现命令见 [f64_training_dag_r45_v1](../tools/current_runtime/f64_training_dag_r45_v1/README.md) 和 [执行命令](../tools/current_runtime/f64_training_dag_r45_v1/EXECUTION.md)。以上是固定 CPU 集合的逐项资格；完整 PyTorch API、设备后端、高阶微分、所有错误副作用及默认运行时准入仍需继续闭合。
+
 ## R44 累计原生 SGD、公开复现与真实训练
 
-最新累计源码已发布于 [3b12b576](https://github.com/TrillionniumFoundation/HeptaTorch/commit/3b12b57607668efb6e1aa87ee976e7991a088c89)：**4,065 个 HIA 函数、42 个编译单元、20,560 个外部重定位**，保持原有 14 项编译／链接资源限制。它继承 [95c5677a](https://github.com/TrillionniumFoundation/HeptaTorch/commit/95c5677a2024f65c9cc2cb8efb978732494acd95) 的 Complex 普通查询和 F32 Sum grad_fn 修复，增加 17 个原生 SGD 辅助函数。动量、dampening、Nesterov、weight decay 和 maximize 的数值执行均在 HIA 中。
+该阶段累计源码发布于 [3b12b576](https://github.com/TrillionniumFoundation/HeptaTorch/commit/3b12b57607668efb6e1aa87ee976e7991a088c89)：**4,065 个 HIA 函数、42 个编译单元、20,560 个外部重定位**，保持原有 14 项编译／链接资源限制。它继承 [95c5677a](https://github.com/TrillionniumFoundation/HeptaTorch/commit/95c5677a2024f65c9cc2cb8efb978732494acd95) 的 Complex 普通查询和 F32 Sum grad_fn 修复，增加 17 个原生 SGD 辅助函数。动量、dampening、Nesterov、weight decay 和 maximize 的数值执行均在 HIA 中。
 
 公开入口包含完整的 60 文件源码重建与逆向、14 个客户端模块的精确绑定、42 次原生编译和一次链接，以及新旧 SGD 验收。独立冷编译得到相同的 42 个对象和镜像 `7dce23a0ad9dacc5d9d47fea16b60eda1897bea998863a13ec44b99dbe9baa24`（15,376,384 字节）。151 个发布文件均完成完整字节回读，179 个递归 Git 对象经过独立重算。
 
