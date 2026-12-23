@@ -1,0 +1,58 @@
+fn r41_mul_forward(s:mutbuf,left:u64,right:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,left:u64,right:u64)
+  same:bool = compare.eq(left,right)
+  branch same self(s,left) refreshleft(s,left,right)
+block self(ss:mutbuf,sx:u64)
+  selfresult:u64 = call(ss,sx) {"function":"r41_selfmul_forward"}
+  ret(selfresult)
+block refreshleft(ls:mutbuf,ll:u64,lr:u64)
+  freshleft:u64 = call(ls,ll) {"function":"to_view_refresh"}
+  lone:u64 = const() {"value":1}
+  leftokay:bool = compare.eq(freshleft,lone)
+  branch leftokay refreshright(ls,ll,lr) no()
+block refreshright(rs:mutbuf,rl:u64,rr:u64)
+  freshright:u64 = call(rs,rr) {"function":"to_view_refresh"}
+  rone:u64 = const() {"value":1}
+  rightokay:bool = compare.eq(freshright,rone)
+  branch rightokay allocate(rs,rl,rr) no()
+block allocate(as:mutbuf,al:u64,ar:u64)
+  output:u64 = call(as,al) {"function":"stridedretain60025_gradient_allocate"}
+  azero:u64 = const() {"value":0}
+  allocated:bool = compare.ne(output,azero)
+  branch allocated layout(as,al,ar,output) no()
+block layout(ys:mutbuf,yl:u64,yr:u64,yy:u64)
+  yp:u64 = call(ys,yy) {"function":"dptr"}
+  rank:u64 = call(ys,yp) {"function":"getw"}
+  shape:u64 = call(ys,yy) {"function":"rankn_shape_base"}
+  strides:u64 = call(ys,yy) {"function":"rankn_stride_base"}
+  laidout:u64 = call(ys,yl,yr,rank,shape,strides) {"function":"rankn_f64_binary_layout"}
+  yzero:u64 = const() {"value":0}
+  layoutokay:bool = compare.ne(laidout,yzero)
+  branch layoutokay fill(ys,yl,yr,yy) no()
+block fill(fs:mutbuf,fl:u64,fr:u64,fy:u64)
+  three:u64 = const() {"value":3}
+  filled:u64 = call(fs,fl,fr,fy,three) {"function":"rankn_f64_binary_fill"}
+  fone:u64 = const() {"value":1}
+  complete:bool = compare.eq(filled,fone)
+  branch complete select_mode(fs,fl,fr,fy) no()
+block select_mode(ms:mutbuf,ml:u64,mr:u64,my:u64)
+  modeat:u64 = const() {"value":4080}
+  disabled:u64 = call(ms,modeat) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  enabled:bool = compare.eq(disabled,zero)
+  branch enabled record(ms,ml,mr,my) untracked(my)
+block untracked(uy:u64)
+  ret(uy)
+block record(gs:mutbuf,gl:u64,gr:u64,gy:u64)
+  pointer:u64 = call(gs,gy) {"function":"dptr"}
+  reqoff:u64 = const() {"value":32}
+  reqat:u64 = int.add.wrap(pointer,reqoff)
+  gone:u64 = const() {"value":1}
+  tracked:u64 = call(gs,reqat,gone) {"function":"putw"}
+  action:u64 = const() {"value":3}
+  result:u64 = call(gs,gy,action,gl,gr) {"function":"ranknmmad3128_record"}
+  ret(result)
+block no()
+  nzero:u64 = const() {"value":0}
+  ret(nzero)
+end
