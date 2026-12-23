@@ -1,0 +1,63 @@
+name: Read the fixed Optimizer30 recovery report completely
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - '.github/workflows/hia-optimizer30-complete-recovery-report.yml'
+      - 'continuation/native_failure_report_recovery_v1/optimizer30-bounded-v1/complete-report-followup-v1/read_complete_recovery_report.py'
+      - 'continuation/native_failure_report_recovery_v1/optimizer30-bounded-v1/complete-report-followup-v1/input.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: optimizer30-complete-recovery-report
+  cancel-in-progress: false
+jobs:
+  read:
+    name: Read the original recovery report and complete failure fields
+    if: ${{ github.run_attempt == 1 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the exact fixed reader and input
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/hia-optimizer30-complete-recovery-report.yml
+            /continuation/native_failure_report_recovery_v1/optimizer30-bounded-v1/complete-report-followup-v1/read_complete_recovery_report.py
+            /continuation/native_failure_report_recovery_v1/optimizer30-bounded-v1/complete-report-followup-v1/input.json
+      - name: Verify both complete sources and compile the actual reader
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' 'e5dea742d6b343b1606184359e4adb0d25f294361ae076a431a03c795d62239d' 'continuation/native_failure_report_recovery_v1/optimizer30-bounded-v1/complete-report-followup-v1/read_complete_recovery_report.py' | sha256sum --check --strict
+          printf '%s  %s\n' 'a62cec67e1063fd4a22eaa8b1b9dae29a263be7f4a5d0a3080e94c8f464e9f1c' 'continuation/native_failure_report_recovery_v1/optimizer30-bounded-v1/complete-report-followup-v1/input.json' | sha256sum --check --strict
+          python3.12 -I -S -B -c 'import pathlib, sys; p=pathlib.Path(sys.argv[1]); compile(p.read_bytes(), str(p), "exec", dont_inherit=True, optimize=0)' 'continuation/native_failure_report_recovery_v1/optimizer30-bounded-v1/complete-report-followup-v1/read_complete_recovery_report.py'
+      - name: Read the fixed complete ZIP and original diagnostic report
+        timeout-minutes: 5
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=30s 240s \
+            python3.12 -I -S -B 'continuation/native_failure_report_recovery_v1/optimizer30-bounded-v1/complete-report-followup-v1/read_complete_recovery_report.py' \
+              --input 'continuation/native_failure_report_recovery_v1/optimizer30-bounded-v1/complete-report-followup-v1/input.json' \
+              --input-sha256 'a62cec67e1063fd4a22eaa8b1b9dae29a263be7f4a5d0a3080e94c8f464e9f1c' \
+              --output "$RUNNER_TEMP/optimizer30-complete-recovery-report"
+      - name: Retain the whole fixed ZIP, original report and partial failure evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: optimizer30-complete-recovery-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/optimizer30-complete-recovery-report/
+          if-no-files-found: warn
+          retention-days: 7
+          compression-level: 0
+          include-hidden-files: true
