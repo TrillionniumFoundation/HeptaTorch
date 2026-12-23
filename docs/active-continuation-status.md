@@ -1,6 +1,6 @@
 # HIA 全量重写：当前推进状态
 
-最新已核验代码提交为 [99cfcc7](https://github.com/TrillionniumFoundation/HeptaTorch/commit/99cfcc7dde5c108b323932256b4f67b968dff082)，开发分支为 `hia/continuation-20261215`。较早阶段的完整说明仍保留在 [此前状态页](https://github.com/TrillionniumFoundation/HeptaTorch/blob/c40d1e04bb036a57533f7d1529136d26054f80e1/docs/active-continuation-status.md) 与各自的原始证据目录。以下按实际执行结果区分源码检查与数值验收。
+开发分支为 [`hia/continuation-20261215`](https://github.com/TrillionniumFoundation/HeptaTorch/tree/hia/continuation-20261215)。本页按对应固定提交、实际作业和完整证据记录进展；较早状态仍保留在提交历史和各自证据目录。源码验证与原生数值验收分别记录。
 
 ## 完整目标与实际进展
 
@@ -28,7 +28,7 @@ HIA 修复只改 `f64permute_seed_v1` 三处源码：tracked leaf 尚无 gradien
 
 新 [native 运行 51360746812](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51360746812) 的当前 checkout、作用域 SOURCE、绑定、不可变准入及原 OwnedLeaf SOURCE 均退出0；第15步因 `.native-active` 未检出原 `tests/main3908_unified_mse_reporting_v1/controls.py`，在 HIA 编译前失败。[完整失败记录](../continuation/actual_collector_terminal_recovery_v1/self-seed-native-qualification/81af736cc1057f299932e379b5eca0bc6eef9fb1/root-precompile-failure-finding.json) 保存23个完整输出、5个身份索引及原始缺失文件错误。
 
-原工作流、参考脚本及原 SOURCE 的间接依赖已在99cfcc7补齐：[根端完整复核](../continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/native-qualification-v1/checkout-closure-fix-v1/root-review.json) 与[独立复核](../continuation/f64_permute_gradient_layout_v1/independent-review-v1/self-seed-native-checkout-closure-source-review.json) 保留原828项输入的顺序，补入291项未修改源码。两个实际 checkout 均固定1121条路径；55个完整步骤、21段 heredoc、2段 inline Python 和2349字节原 PAX 程序保持。原54次主比较、压力集32次交叉比较、16次 native 冷一致性和16次参考冷一致性保持。[新运行51373223774](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51373223774) 已触发，尚未获得该候选的原生验收结果。
+原工作流、参考脚本及原 SOURCE 的间接依赖已在99cfcc7补齐：[根端完整复核](../continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/native-qualification-v1/checkout-closure-fix-v1/root-review.json) 与[独立复核](../continuation/f64_permute_gradient_layout_v1/independent-review-v1/self-seed-native-checkout-closure-source-review.json) 保留原828项输入的顺序，补入291项未修改源码。两个实际 checkout 均固定1121条路径；55个完整步骤、21段 heredoc、2段 inline Python 和2349字节原 PAX 程序保持。原54次主比较、压力集32次交叉比较、16次 native 冷一致性和16次参考冷一致性保持。[新运行51373223774](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51373223774) 已越过原缺失 reporting controls 的步骤，之后第20步 bootstrap 构建失败：原 rankn 工具链要求的 `.native-active/tools/modules` 未被检出。[完整终态与失败诊断](../continuation/actual_collector_terminal_recovery_v1/self-seed-checkout-closure-native/99cfcc7dde5c108b323932256b4f67b968dff082/root-bootstrap-failure-finding.json) 已保存3,381,159字节完整日志、23个完整源码输出和5个身份索引。正在按原工具链的实际文件读取与目录遍历继续补齐编译依赖；该候选的原生比较尚未执行。
 
 ## AdamW 状态初始化顺序
 
@@ -40,6 +40,8 @@ HIA 修复只改 `f64permute_seed_v1` 三处源码：tracked leaf 尚无 gradien
 
 [实际 SOURCE 运行 51365758275](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51365758275) 已通过20项顺序、分配、导入、视图、清理及文件控制，及原2项输出控制；24项执行输入、15个 Python 源和2段完整工作流程序已验证。[6个完整输出](../continuation/actual_collector_terminal_recovery_v1/optimizer-adam-lazy-state-source/c40d1e04bb036a57533f7d1529136d26054f80e1/root-actual-source-finding.json) 已保存。SOURCE 使用明确的 recording seams。下一步接入实际 native 调用，重跑原30例、90次比较及600秒期限。
 
+新的原生接入代码及 [SOURCE 工作流](../.github/workflows/hia-optimizer-lazy-adam-native-source.yml) 已随当前交付发布：[完整接入复核](../continuation/optimizer_typed_load_v1/lazy-adam-state-order-v1/native-qualification-v1/root-source-release.json) 保留原93项输入，当前数值输入117项，SOURCE固定输入120项、69个 Python 源、2段内嵌程序和121条检出路径。原26文件安装增加第五个明确替换成员 `_optimizer/owned.py`；原9848字节采集比较段保持，增加17项绑定控制并要求同作业内重跑原20项状态控制。独立复核发现的 standalone gate 未传 observation 回调已精确修正；原30例、90比较及600秒限制保持，原生数值结果仍待新运行。
+
 ## 公共 isfinite
 
 公共方法与函数调用、原生 opcode122、当前 Runtime 准入均已实现并完成 SOURCE 检查。准入 SOURCE 通过45项方法检查、5项原导入控制、2项完整包导入、12项拒绝控制及7个明确父来源绑定。
@@ -50,7 +52,11 @@ HIA 修复只改 `f64permute_seed_v1` 三处源码：tracked leaf 尚无 gradien
 
 ## 五个公开谓词入口
 
-正在补齐 `isnan`、`isinf`、`isposinf`、`isneginf` 和 `signbit` 的 Tensor 方法与函数入口。当前审查确认已有 HIA 路由120、121、123、124、126，但公开 Runtime 尚未暴露这些入口。实现与测试正在独立目录推进，尚未发布或通过原生验证；现有 `isfinite` 的79种输入配方与158例人口保持。扩展范围为已有 CPU Bool/I64/F32/F64/F16/BF16、rank0–4及原容量上限，完整类型和全部 PyTorch 重载仍由完整验收账本约束。
+`isnan`、`isinf`、`isposinf`、`isneginf` 和 `signbit` 的 Tensor 方法与函数入口已在 [cdac7a4](https://github.com/TrillionniumFoundation/HeptaTorch/commit/cdac7a495c377ad343c5cfa1fc3d5bf8c746f950) 发布。它们通过现有 HIA 路由120、121、123、124、126返回独立 Bool Storage、零 Version 和原输入形状，保留主异常与清理行为；现有 `isfinite` 和原202个定义区域保持。
+
+[实际 SOURCE 运行51376129749](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51376129749) 已通过150项控制（原45项 isfinite、45项新事务、52项其他入口类型/签名、8项封闭路由拒绝）、2次完整26文件包导入、2项文件控制及2项原输出控制；66项固定输入与36个 Python 源全部完整检查。[全部5个完整输出及实际诊断](../continuation/actual_collector_terminal_recovery_v1/predicate-public-extension-source/cdac7a495c377ad343c5cfa1fc3d5bf8c746f950/root-actual-source-finding.json) 已保存，没有未接收的索引替代完整输出。该测试使用明确的 SOURCE transport fixtures，没有实例化实际 Runtime/Owner，也未进行数值数学；原生准入与真实比较继续推进。
+
+当前扩展范围为既有 CPU Bool/I64/F32/F64/F16/BF16、rank0–4及原容量上限，未增加 out、complex、sparse 或非CPU重载。完整类型与全部 PyTorch 重载仍由完整验收账本约束。
 
 ## 其他已经通过的有限原生结果
 
@@ -61,9 +67,9 @@ HIA 修复只改 `f64permute_seed_v1` 三处源码：tracked leaf 尚无 gradien
 
 ## 接下来的执行出口
 
-1. 跟进已补齐依赖的 self-seed 新运行，执行原完整 native 比较并按实际结果修复。
+1. 补齐 self-seed 原 bootstrap 的模块目录与完整编译依赖，重跑原完整 native 比较。
 2. 跟进已激活的 Owner 七组原 collector，保留全部比较、失败诊断和停止后读回。
-3. 将通过 SOURCE20 的 AdamW 顺序修复接入实际 native 调用，重跑原30例及90次比较。
+3. 执行新的 AdamW 原生绑定 SOURCE，再按原30例及90次比较执行修复候选。
 4. 跟进当前 isfinite native 运行，按实际结果修复数值或生命周期问题。
-5. 完成五个公开谓词入口、对应源码检查和独立原生测试。
+5. 在已通过五谓词 SOURCE 的基础上，完成候选准入与真实原生数值测试。
 6. 将通过的明确实现继续整合到统一运行时，推进完整声明、导数与17个子系统合同。完整账本当前保持 HOLD。
