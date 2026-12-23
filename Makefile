@@ -1637,3 +1637,21 @@ include tools/current_runtime/scan_view_integration_v1/Makefile.inc
 
 # Reconstruct and cold-build the explicitly selected owned-gradient F64/DAG candidate.
 include tools/current_runtime/grad_owned_f64_dag_r39_v1/Makefile.inc
+# Reproduce capacity and tracked-leaf seeds with the cumulative CPU populations.
+HT_TRACKED_SEED_OUTPUT ?= $(CURDIR)/build/rankn-tracked-seed-r41
+HT_TRACKED_SEED_PYTHON ?= python3
+HT_TRACKED_SEED_COMPILER ?=
+HT_TRACKED_SEED_LINKER ?=
+HT_TRACKED_SEED_TIMEOUT ?= 1800
+HT_TRACKED_SEED_SUPERVISOR_CHILDREN ?= native
+
+.PHONY: native-tracked-seed-reproduce
+native-tracked-seed-reproduce: | build
+	$(HT_TRACKED_SEED_PYTHON) -I -S -B tools/current_runtime/rankn_tracked_seed_r41_v1/run.py \
+	  --repository "$(CURDIR)" \
+	  $(if $(HT_TRACKED_SEED_COMPILER),--compiler "$(abspath $(HT_TRACKED_SEED_COMPILER))") \
+	  $(if $(HT_TRACKED_SEED_LINKER),--linker "$(abspath $(HT_TRACKED_SEED_LINKER))") \
+	  --output "$(abspath $(HT_TRACKED_SEED_OUTPUT))" \
+	  --timeout "$(HT_TRACKED_SEED_TIMEOUT)" \
+	  --supervisor-children "$(HT_TRACKED_SEED_SUPERVISOR_CHILDREN)"
+

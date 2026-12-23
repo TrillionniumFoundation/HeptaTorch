@@ -1,6 +1,16 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
-## Cumulative F64 and complex rank-N entry (2026-12-22)
+## Cumulative capacity and tracked leaf seed entry (2026-12-22)
+
+The v21 `make native-tracked-seed-reproduce` entry has actually passed all 26 phases in a fresh directory. It restores the tools and complete source chain, reverses all three 46-file deltas and the thirteen-module frontend, cold-compiles 42 units and links once, then runs the original F64 populations, complex184, tracked-leaf seed6, historical2130/protocol14, the public example and all six launcher controls. Its 2,181 accepted inputs retain their complete bytes and nine identity fields; the unchanged original native supervisor owns the execution.
+
+The exact image is `37354bc1e987780547c92b1375e9992e3415e3c4875da399c507b8ca5ae54f6a`. Capacity placement preserves every complete runtime function while releasing 696 calls. Three added admission instructions then extend valid leaf seeds to `requires_grad=True`; the original six cases improve from 2/6 to 6/6, with all lifetime and saved-wire checks passing. The final image has 3,964 functions and 32,068 external calls, leaving 700 under the original limit. Every original compiler/linker limit remains fixed.
+
+[Complete reproduction](../tools/current_runtime/rankn_tracked_seed_r41_v1/README.md), [qualification](../tools/current_runtime/rankn_tracked_seed_r41_v1/QUALIFICATION.json) and [the actual entry report](../tools/current_runtime/rankn_tracked_seed_r41_v1/evidence/complete-entry.json) retain the exact products and results. The independent cold/F64/historical raw archive is included; complete fresh Make output remains retained for separate publication.
+
+The next source candidate generalizes actual-stride seed reduction beyond two active axes. It uses newly executed fixed Torch references, including true three-axis/zero-stride output cases that distinguish gather-first from actual-stride reduction by one ULP. Domain extensions will retain the old bounded-refusal observations and explicitly qualify their supported replacements. The separately published tracked-view seed increment also requires minimal source integration and same-image qualification. Full PyTorch acceptance remains HOLD under all original seventeen subsystem gates.
+
+## Earlier cumulative F64 and complex rank-N entry (2026-12-22)
 
 The recovery-r2 v19 image integrates the six original complex changes with the complete v18 F64 implementation. The full `make native-f64-complex-reproduce` invocation has actually passed all 21 phases in a fresh directory: source/tool restoration, complete source/client inverses, 42 cold compilations and one link, the original F64 populations, all 184 complex controls, 2,130 historical numerical cases, 14 protocol controls, a paired example and all six launcher checks.
 

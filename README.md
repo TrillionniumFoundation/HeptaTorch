@@ -4,7 +4,18 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
-### Cumulative F64 and complex rank-N runtime
+### Cumulative tracked leaf seeds, F64 and complex runtime
+
+The [tracked leaf seed entry](tools/current_runtime/rankn_tracked_seed_r41_v1/README.md) restores the cumulative source, verifies each complete inverse, cold-compiles all 42 HIA units and qualifies one image through 26 supervised phases. The actual run passes the original F64 populations, all 184 complex cases, six tracked leaf seed cases, 2,130 historical numerical cases, 14 protocol controls, the public-client example and all six launcher checks.
+
+```sh
+make native-tracked-seed-reproduce
+python3 build/rankn-tracked-seed-r41/python.py build/rankn-tracked-seed-r41/example.py
+```
+
+The output must be absent; `HT_TRACKED_SEED_OUTPUT` selects its path. [Qualification](tools/current_runtime/rankn_tracked_seed_r41_v1/QUALIFICATION.json) records the complete run and all 2,181 unchanged accepted input identities. The source contains 3,964 HIA functions; a whole-function placement change frees 696 calls, and the tracked seed admission adds three instructions with no calls. The final image `37354bc1e987780547c92b1375e9992e3415e3c4875da399c507b8ca5ae54f6a` uses 32,068 of the original 32,768 external calls, leaving 700.
+
+### Earlier cumulative F64 and complex rank-N runtime
 
 The [cumulative entry](tools/current_runtime/rankn_f64_complex_joint_r41_v1/README.md) cold-compiles 42 HIA units and runs F64 tracked views, gradients and self-multiplication together with all 184 original complex construction, alias and fill controls on one image. The actual complete Make invocation passes all 21 phases, including the original 2,130 numerical cases, 14 protocol controls, paired-client example and six launcher checks.
 
