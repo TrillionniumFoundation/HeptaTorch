@@ -1,5 +1,7 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
+See [the active continuation status](active-continuation-status.md) for the current typed-permute/F64-mean union, public-interface work, bounded executions and exact actual results. The stage records below retain their original snapshots.
+
 ## Current increment: HIA permutation and complete terminal history
 
 The integrated R9 revision is [733e7584](https://github.com/TrillionniumFoundation/HeptaTorch/commit/733e7584fff786672a54113f47311aba4a550fc0). Its [public permutation path](permute-r9.md) connects the actual HIA operation and first-order backward path to the installed Tensor frontend. The fixed population has 27 cases, two cold native images, and the pinned PyTorch reference.

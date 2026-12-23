@@ -1,5 +1,7 @@
 # HeptaTorch
 
+Current execution status, actual source results and remaining native blockers are recorded in [the active continuation status](docs/active-continuation-status.md). The sections below retain their original stage-specific evidence.
+
 ## Current continuation: HIA runtime and public PyTorch behavior
 
 The target remains a complete HIA implementation of PyTorch. The formal public acceptance ledger is **0/2,590 native operators, 0/688 derivative entries and 0/17 subsystems**, with an **800-function canonical runtime**. Runtime function counts, SOURCE checks, received bytes and official CI step outcomes remain separate measures.

@@ -1,5 +1,7 @@
 # 当前 HIA 重写审计
 
+最新合并候选、实际源码结果、容量修复及原生执行阻塞项见[当前推进状态](active-continuation-status.md)。以下阶段记录保留各自原始快照和验收范围。
+
 ## 当前联合增量：单侧 Sub 与 MSE 二元贡献队列
 
 本轮完整源快照为 [0f65949](https://github.com/TrillionniumFoundation/HeptaTorch/commit/0f65949fafdec90976b30d1bce92a4d6ad5b9f9d)。此前 [ca61dbc](https://github.com/TrillionniumFoundation/HeptaTorch/commit/ca61dbc8a34f55d7d74361aac4f7f3756a986797) 已发布86个新增组件、诊断及证据路径。本轮把两组HIA函数实际合入64单元，并将S、N、公共包、原有执行用例和全部诊断绑定到同一源快照。完整SOURCE合成通过；新的CPython、编译、安装和数值资格仍须实际工作流取得。
