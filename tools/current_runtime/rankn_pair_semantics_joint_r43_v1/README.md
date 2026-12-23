@@ -98,3 +98,7 @@ The portable entry itself completed all ten phases successfully in a fresh tree,
 The legacy archive retains 14,673 payloads with complete member indexes. Archives remain compressed in the repository.
 
 Mixed-tracking and both-untracked high-rank multiplication, general broadcasting and broader dtype/layout coverage remain active native work. Source33 still requires the outstanding current-source proofs. Default promotion also requires original35, Generator131 and the original public-F64 gate on the chosen successor. The project-wide acceptance gates remain open.
+
+## Original F64 observations on this image
+
+The [complete original F64 qualification](original_f64/README.md) now executes all 1,175 original sessions on this V30 image: 1,174 pass and the original Half/BF16 refusal remains a failure. All 1,175 result dictionaries independently replay exactly. The separate frozen 19-slot protocol migration passes with all numerical, ownership, mutation and release predicates preserved. This result retains the failed original assertion and leaves source33, original35 and default admission open.
