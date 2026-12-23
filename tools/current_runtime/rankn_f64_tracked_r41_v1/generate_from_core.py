@@ -21,8 +21,9 @@ def main():
     for name in ("basis", "core", "output"): p.add_argument("--"+name, type=Path, required=True)
     p.add_argument("--verify-v13b", action="store_true")
     p.add_argument("--with-protocol", action="store_true")
-    p.add_argument("--with-alias-seed", action="store_true");a=p.parse_args()
-    need(not (a.verify_v13b and (a.with_protocol or a.with_alias_seed)),
+    p.add_argument("--with-alias-seed", action="store_true")
+    p.add_argument("--with-leaf-fill", action="store_true");a=p.parse_args()
+    need(not (a.verify_v13b and (a.with_protocol or a.with_alias_seed or a.with_leaf_fill)),
          "historical identity gate excludes later protocol/seed delta")
     need(all(v.is_absolute() for v in (a.basis,a.core,a.output)) and not a.output.exists(), "absolute inputs/fresh output")
     source=a.basis/"tools/current_runtime/source";bp=a.basis/"tools/current_runtime/build.py"
@@ -39,6 +40,7 @@ def main():
     modules=["seed_patch","self_mul_patch"]
     if a.with_protocol:modules.append("self_mul_protocol_patch")
     if a.with_alias_seed:modules.append("seed_alias_patch")
+    if a.with_leaf_fill:modules.append("fill_patch")
     for name in modules:
         m=types.ModuleType("r41_"+name);m.__file__=str(Path(__file__).parent/(name+".py"))
         exec(compile(Path(m.__file__).read_bytes(),m.__file__,"exec"),m.__dict__);defs=m.transform(defs)

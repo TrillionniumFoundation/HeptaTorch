@@ -28,9 +28,12 @@ block r41_select(r41_s:mutbuf,r41_n:u64,r41_rank:u64,r41_dtype:u64,r41_req:u64,r
   r41_selected:bool = bool.and(r41_p3,r41_root)
   branch r41_selected r41_leaf(r41_s,r41_n) previous(r41_s,r41_n)
 block r41_leaf(r41_ls:mutbuf,r41_ln:u64)
-  r41_complete:u64 = call(r41_ls,r41_ln) {"function":"strided60015_leaf_valid"}
+  r41_complete:u64 = call(r41_ls,r41_ln) {"function":"retainedlayout_leaf_valid"}
+  r41_dense:u64 = call(r41_ls,r41_ln) {"function":"strided60015_contiguous"}
   r41_expected:u64 = const() {"value":1}
-  r41_valid:bool = compare.eq(r41_complete,r41_expected)
+  r41_leaf_ok:bool = compare.eq(r41_complete,r41_expected)
+  r41_dense_ok:bool = compare.eq(r41_dense,r41_expected)
+  r41_valid:bool = bool.and(r41_leaf_ok,r41_dense_ok)
   r41_bad:u64 = const() {"value":9}
   branch r41_valid r41_audit(r41_ls) rejected(r41_ls,r41_bad)
 block r41_audit(r41_as:mutbuf)

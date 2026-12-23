@@ -1,5 +1,38 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
+## Cumulative F64 rank-N source and public entry (2026-12-22)
+
+The cumulative v18 image closes the four independent F64 failures preserved
+from v12. The original 32-case tracked-view population, 8 multiview cases,
+16 independent checks, 6 external-seed controls, 6 frozen-reference reduction
+relations and 16 self-multiplication controls all pass on one fresh 42-unit
+native build. The original 2,130 numerical cases and 14 protocol controls
+also pass on that image, comparing 358,756 fields and retaining 2,134 native
+sessions, 194,354 frames and 2,114 saved-wire replays.
+
+The exact source contains 3,964 HIA functions. Its static source package
+reconstructs and reverses all 46 source/tool files. All fourteen compiler and
+linker limits remain unchanged; the actual ELF uses 32,747 of 32,768 external
+calls. The runtime fixes F64 physical widths and gradient ownership, logical
+strided-seed validation, actual-stride reduction order, two-edge self-multiply
+backward, and saved-version failure after a real no-grad leaf mutation.
+
+Run `make native-f64-rankn-reproduce` with a fresh output directory. The entry
+restores pinned tools and source, builds the paired client, compiles every
+object anew, executes the complete listed populations, installs a verified
+launcher, runs a native example, and verifies four ordinary sessions plus
+two single-byte startup refusals. Its CI workflow tracks the full dependency
+closure and archives output in a tar file that preserves executable modes.
+
+[Implementation and scope](../tools/current_runtime/rankn_f64_tracked_r41_v1/README.md)
+and [qualification](../tools/current_runtime/rankn_f64_tracked_r41_v1/QUALIFICATION.json)
+retain exact source/image/client identities, independent oracle provenance,
+original failed executions and controller corrections. The next cumulative
+integration combines the separately published complex rank-N alias/fill
+changes with this same F64 implementation and reruns both sets of contracts.
+Full PyTorch rewrite acceptance remains HOLD under the original seventeen
+subsystem gates.
+
 ## Genuine-view gather sharing and lifetime qualification (2026-12-13)
 
 The exact standalone1660 image now passes a new **1,312-case** genuine-view

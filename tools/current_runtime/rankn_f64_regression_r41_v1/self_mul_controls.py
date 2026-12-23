@@ -71,6 +71,25 @@ def refusal(api, operation, status, label):
     raise AssertionError(label + ": operation unexpectedly succeeded")
 
 
+def saved_version_refusal(api, session, operation):
+    """Verify the preserved native error under the original public translation."""
+    need(session._requires_partial_backward is False, "this control uses native backward opcode 57")
+    try:
+        operation()
+    except RuntimeError as error:
+        need(type(error) is RuntimeError, "unchanged public backward translates status 6 to RuntimeError")
+        native_error = error.__context__
+        need(isinstance(native_error, api.NativeError) and native_error.status == 6,
+             "the preserved actual NativeError has exact Saved Version status 6")
+        need(error.__cause__ is None and error.__suppress_context__,
+             "original backward translates the native exception with from None")
+        return {"public_type": type(error).__name__, "public_message": str(error),
+                "native_type": type(native_error).__name__, "native_status": native_error.status,
+                "native_opcode": 57, "native_evidence": "preserved original __context__",
+                "basis": "unchanged original Tensor.backward method; see SELF_MUL_CONTROLLER_CORRECTION.json"}
+    raise AssertionError("saved Version mismatch unexpectedly succeeded")
+
+
 def unchanged(objects, records, label):
     need([snapshot(tensor) for tensor in objects] == records, label)
 
@@ -228,8 +247,8 @@ def observe_case(api, session, case):
         need(base._version == before_version + 1 and view._version == base._version,
              "mutation increments the shared Version exactly once")
         forward_after_mutation = [snapshot(tensor) for tensor in objects]
-        events.append({"saved_version_refusal": refusal(
-            api, lambda: output.backward(last_seed, retain_graph=True), 6, "real saved Version mismatch")})
+        events.append({"saved_version_refusal": saved_version_refusal(
+            api, session, lambda: output.backward(last_seed, retain_graph=True))})
         unchanged(objects, forward_after_mutation, "saved-Version refusal preserves mutated forward objects")
     else:
         events.append({"freed_graph_refusal": refusal(

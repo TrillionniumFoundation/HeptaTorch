@@ -224,7 +224,7 @@ class EntryRun:
                   REGRESSION: ("run.py", "reduce.py", "freeze_reduce.py", "reduction-fixtures.json",
                                "fixture-recovery.json", "seed_controls.py", "self_mul_controls.py"),
                   ENTRY: ("run.py", "qualify.py", "legacy.py", "restore_tools.py",
-                          "runtime_template.py", "python_template.py", "example_template.py"),
+                          "runtime_template.py", "python_template.py", "example_template.py", "test_launcher.py"),
                   REFERENCE: ("restore_evidence.py",)}
         for directory, names in groups.items():
             for name in names:
@@ -466,6 +466,19 @@ class EntryRun:
         require(transport["clean_eof"] is True and transport["exit_code"] == 0
                 and transport["process_stopped"] is True and transport["cleanup_errors"] == [],
                 "paired-client native process must terminate with real clean EOF")
+        self.phase("launcher-controls", self.python + [repo / ENTRY / "test_launcher.py",
+                   "--repository", repo, "--native", output / "native", "--client", output / "client/heptatorch",
+                   "--output", output / "launcher-controls", "--timeout", str(min(args.timeout, 60.0)),
+                   "--supervisor-children", args.supervisor_children])
+        launcher, launcher_pin = self.json_report(output / "launcher-controls/report.json")
+        require(launcher["status"] == "PASS" and launcher["cases_passed"] == len(launcher["cases"]) == 6
+                and launcher["ordinary_native_sessions_passed"] == 4
+                and launcher["single_byte_refusals_before_native_start"] == 2
+                and launcher["original_inputs_unchanged"] is True
+                and launcher["native_image_sha256"] == products["image"]["sha256"]
+                and all(row["status"] == "PASS" for row in launcher["cases"]),
+                "all real paired-launcher sessions and single-byte startup refusals must pass")
+        self.report["launcher_controls"] = launcher_pin
         for path, expected in self.inputs.items():
             require(read(Path(path))[1] == expected, "accepted input changed: " + path)
         self.report.update(status="PASS", original32_passed=32, lifetime32_passed=32, multiview8_passed=8,
@@ -473,6 +486,7 @@ class EntryRun:
                            seed_admission_controls6_passed=6, self_multiply_controls16_passed=16,
                            legacy_numerical_cases=2130, declared_protocol_cases=14, legacy_numerical_fields=358756,
                            paired_client_example_passed=True,
+                           launcher_positive_sessions_passed=4, launcher_startup_refusal_controls_passed=2,
                            all_accepted_input_bytes_and_physical_fields_unchanged=True,
                            actual_elf_external_calls=legacy["actual_elf_external_calls"],
                            remaining_external_call_capacity=legacy["remaining_external_call_capacity"],

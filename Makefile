@@ -61,6 +61,24 @@ CURRENT_RUNTIME_INPUTS := tools/current_runtime/build.py tools/stack_budget/insp
 
 all: current-runtime
 
+# Restore the exact toolchain, cold-build HIA and run all F64 rank-N gates.
+HT_F64_RANKN_OUTPUT ?= $(CURDIR)/build/rankn-f64-r41
+HT_F64_RANKN_PYTHON ?= python3
+HT_F64_RANKN_COMPILER ?=
+HT_F64_RANKN_LINKER ?=
+HT_F64_RANKN_TIMEOUT ?= 1800
+HT_F64_RANKN_SUPERVISOR_CHILDREN ?= native
+
+.PHONY: native-f64-rankn-reproduce
+native-f64-rankn-reproduce: | build
+	$(HT_F64_RANKN_PYTHON) -I -S -B tools/current_runtime/rankn_f64_entry_r41_v1/run.py \
+	  --repository "$(CURDIR)" \
+	  $(if $(HT_F64_RANKN_COMPILER),--compiler "$(abspath $(HT_F64_RANKN_COMPILER))") \
+	  $(if $(HT_F64_RANKN_LINKER),--linker "$(abspath $(HT_F64_RANKN_LINKER))") \
+	  --output "$(abspath $(HT_F64_RANKN_OUTPUT))" \
+	  --timeout "$(HT_F64_RANKN_TIMEOUT)" \
+	  --supervisor-children "$(HT_F64_RANKN_SUPERVISOR_CHILDREN)"
+
 # Restore, cold-build and run the published complex rank-N source/client pair.
 HT3941_COMPLEX_OUTPUT ?= $(CURDIR)/build/complex3941-r40
 HT3941_COMPLEX_PYTHON ?= python3

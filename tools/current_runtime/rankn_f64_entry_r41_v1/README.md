@@ -1,5 +1,83 @@
 # Reproducible rank-N F64 qualification
 
+## Build and use the paired runtime
+
+The cumulative entry restores the pinned HIA compiler and linker automatically,
+restores and applies the complete native source package, applies both frontend
+deltas, and cold-compiles every one of the 42 units. Run from the repository:
+
+```sh
+make native-f64-rankn-reproduce
+```
+
+The output defaults to `build/rankn-f64-r41/` and must not already exist. Select
+a different absent directory with `HT_F64_RANKN_OUTPUT=/absolute/new-directory`.
+The same entry is available directly:
+
+```sh
+python3 -I -S -B tools/current_runtime/rankn_f64_entry_r41_v1/run.py \
+  --repository /absolute/HeptaTorch \
+  --output /absolute/new-runtime \
+  --timeout 1800
+```
+
+Both compiler and linker may be supplied explicitly as a pair. Their executable
+identities still have to match the pinned tools. On hosts without Linux task
+children files, set `HT_F64_RANKN_SUPERVISOR_CHILDREN=proc-stat`, or append
+`--supervisor-children proc-stat` to the direct command.
+
+The entry runs the original 32-case comparison and eight multiview controls,
+16 independent F64 cases, six frozen-reference reduction cases, six external
+seed controls, 16 self-multiply controls, and the complete original 2,130-case
+numerical and 14-case protocol regressions on the newly built image. The
+source/client/image identities, complete comparisons, object lifetime, native
+process completion and saved-wire replays are checked together. Every phase
+retains its request, terminal result, process-supervision receipt and streams.
+
+After successful qualification, use the generated launcher:
+
+```sh
+python3 build/rankn-f64-r41/python.py build/rankn-f64-r41/example.py
+python3 build/rankn-f64-r41/python.py your_program.py
+python3 build/rankn-f64-r41/python.py -c 'import heptatorch; print(heptatorch.float64)'
+```
+
+Programs can import `open_session` from `heptatorch_runtime` to use the native
+image paired with the complete thirteen-module client. The launcher switches
+to isolated Python, verifies the runtime profile, image and modules, and then
+executes the program. Its relative runtime paths allow the complete output
+directory to be moved together. `report.json` records the complete entry result.
+
+## Completed cumulative execution
+
+The [actual Make invocation](evidence/entry-v18-make.json) completed with exit
+status 0 in 372.74 seconds. Its [complete entry report](evidence/entry-v18-report.json)
+records all sixteen phases passing, 42 fresh module compilations, one link,
+and the image `47da824a07a5a22713c8370d521a9a284ec57f300f48c933985a0f67f8873960`.
+Every population listed above passed on that image. The native client example
+also passed, followed by four real launcher sessions and two startup refusals.
+All accepted input bytes and their nine recorded physical fields remained
+unchanged through completion.
+
+The six launcher controls cover `-c`, script execution, an audited native
+process launch, ordinary Python automatically entering isolated mode, and
+one-byte changes to independent copies of the native image and a client
+module. Both modified copies are refused before user code and before any
+native process starts. The original image and thirteen modules stay intact.
+
+The [complete execution evidence](evidence/complete-v18.tar.xz) contains the
+raw population observations, native/replay protocol traffic, process receipts,
+source and frontend transformation reports, launcher controls and original
+phase streams. `MEMBERS.json` indexes every retained file. Rebuildable source,
+tool, object and image copies have a separate exclusion index with complete
+lengths, hashes and reasons; the Make command reproduces those products.
+
+This execution used the explicit `proc-stat` supervisor and its ten real
+controls. The GitHub workflow uses the original native supervisor on
+`ubuntu-24.04`; remote execution is a separate recorded result. CI triggers
+for changes throughout the checked dependency closure and uploads a tar
+archive so downloaded executable products retain their modes.
+
 ## Recover the fixed native tools
 
 The compiler and linker can be recovered directly from the existing committed

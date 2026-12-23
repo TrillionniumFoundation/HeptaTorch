@@ -4,7 +4,39 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
-### Current 41-unit complex rank-N build and paired client
+### F64 rank-N tracked views, gradients and self-multiplication
+
+The [F64 rank-N entry](tools/current_runtime/rankn_f64_entry_r41_v1/README.md)
+restores the exact native toolchain, complete 3,964-function HIA source and
+thirteen-module client. One command cold-compiles all 42 units, links the
+image, runs the original 32 view and 8 multiview cases, 16 independent F64
+cases, 6 strided-seed controls, 6 frozen-reference reduction cases, 16
+self-multiplication controls, and the original 2,130 numerical cases with
+14 protocol controls. It then runs a public-client example and all six
+launcher controls.
+
+```sh
+make native-f64-rankn-reproduce
+python3 build/rankn-f64-r41/python.py build/rankn-f64-r41/example.py
+```
+
+The output directory must be absent; choose a different path with
+`HT_F64_RANKN_OUTPUT`. The entry restores the exact compiler and linker from
+repository inputs, or accepts an explicitly supplied pair. Its launcher
+verifies the complete paired client and image before running the user script.
+The [qualification](tools/current_runtime/rankn_f64_tracked_r41_v1/QUALIFICATION.json)
+binds all same-image populations, source inverses and original failure history.
+
+The native image is
+`47da824a07a5a22713c8370d521a9a284ec57f300f48c933985a0f67f8873960`.
+The ELF has 32,747 external calls under the unchanged 32,768 limit. Native
+F64 view propagation, logical-address seed admission, stride-sensitive
+binary64 reduction, retained-gradient lifetime and real SavedVariable version
+checks share this image. The [scope](tools/current_runtime/rankn_f64_tracked_r41_v1/README.md)
+describes the supported rank, layout and graph domains. The seventeen full
+PyTorch acceptance gates retain their complete requirements.
+
+### Earlier 41-unit complex rank-N build and paired client
 
 The [complex runtime entry](tools/current_runtime/complex_rankn_entry_r40_v1/README.md) restores the complete 3,941-function source, its thirteen-module client and both build helpers. One Make command cold-compiles all 41 units, links the image, runs all 32 original complex creation and refusal controls, and executes an ordinary public-client example through the installed launcher.
 
