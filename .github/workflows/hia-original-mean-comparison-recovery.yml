@@ -1,0 +1,104 @@
+name: Recover the original mean comparison reports once
+
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - '.github/workflows/hia-original-mean-comparison-recovery.yml'
+      - 'continuation/native_failure_report_recovery_v1/mean-comparison-followup-v1/input.json'
+      - 'continuation/native_failure_report_recovery_v1/mean-comparison-followup-v1/diagnose_original_comparisons.py'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  recover-original-mean-comparisons:
+    name: Read original mean comparison a and b once
+    if: ${{ github.run_attempt == 1 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the complete fixed comparison recovery source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/native_failure_report_recovery_v1/mean-comparison-followup-v1/
+            /continuation/native_failure_report_recovery_v1/two-original-runs-v1/read_two_original_failures.py
+            /continuation/native_failure_report_recovery_v1/two-original-runs-v1/f64-mean-noad-input.json
+            /continuation/f64_mean_noad_v1/native-qualification-v1/case-plan.json
+            /continuation/f64_mean_noad_v1/native-qualification-v1/driver.py
+            /continuation/f64_mean_noad_v1/native-qualification-v1/suite.py
+
+      - name: Verify fixed input and six source-only projection controls
+        id: source_controls
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          export COMPARISON_SCOPE="$RUNNER_TEMP/hia-original-mean-comparisons-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf 'COMPARISON_SCOPE=%s\n' "$COMPARISON_SCOPE" >> "$GITHUB_ENV"
+          test ! -e "$COMPARISON_SCOPE"
+          mkdir -p "$COMPARISON_SCOPE"
+          sha256sum --check <<'PINS'
+          df39bf43f87b6bf234307652961ae569c2d04982174e993884ba6d3745192ce8  continuation/native_failure_report_recovery_v1/mean-comparison-followup-v1/input.json
+          091bbb7de52d280063dbb5b1922ade4683ac6d16a969ba29450cde25891685d8  continuation/native_failure_report_recovery_v1/mean-comparison-followup-v1/diagnose_original_comparisons.py
+          b7972ff8caf20de06b7f957cdf9396847c04b5ff5d5af77887dc14a661c6d166  continuation/native_failure_report_recovery_v1/two-original-runs-v1/read_two_original_failures.py
+          641d0911d0295debb3bc399e247d17d21aa37fe7871ecd6fa64d9261e64acf36  continuation/native_failure_report_recovery_v1/two-original-runs-v1/f64-mean-noad-input.json
+          a4750a21585f445e26c19a289d08539e5276fc99874c194a72c08142b51716fd  continuation/f64_mean_noad_v1/native-qualification-v1/case-plan.json
+          bb19510362f779602f650d37497c48380b75977f5486447eaf154134ac6d709e  continuation/f64_mean_noad_v1/native-qualification-v1/driver.py
+          e80d1c3ec1acf6fd23f611f8bcda5d61355fcd7e4b88fe46204e9c6f98d4f64c  continuation/f64_mean_noad_v1/native-qualification-v1/suite.py
+          PINS
+          timeout --signal=INT --kill-after=10s 60s \
+            python3.12 -I -S -B continuation/native_failure_report_recovery_v1/mean-comparison-followup-v1/diagnose_original_comparisons.py \
+              --mode controls --repository "$GITHUB_WORKSPACE" \
+              --input continuation/native_failure_report_recovery_v1/mean-comparison-followup-v1/input.json \
+              --input-sha256 df39bf43f87b6bf234307652961ae569c2d04982174e993884ba6d3745192ce8 \
+              --output "$COMPARISON_SCOPE/source-controls" \
+              2>&1 | tee "$COMPARISON_SCOPE/source-controls.console"
+
+      - name: Read only the two original comparison members through the unchanged bounded reader
+        id: original_recovery
+        timeout-minutes: 12
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          timeout --signal=INT --kill-after=30s 600s \
+            python3.12 -I -S -B continuation/native_failure_report_recovery_v1/two-original-runs-v1/read_two_original_failures.py \
+              --input continuation/native_failure_report_recovery_v1/mean-comparison-followup-v1/input.json \
+              --input-sha256 df39bf43f87b6bf234307652961ae569c2d04982174e993884ba6d3745192ce8 \
+              --output "$COMPARISON_SCOPE/recovery" \
+              2>&1 | tee "$COMPARISON_SCOPE/recovery.console"
+
+      - name: Preserve original comparison verdicts or exact missing-member metadata
+        if: ${{ always() && steps.source_controls.outcome == 'success' }}
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=INT --kill-after=30s 120s \
+            python3.12 -I -S -B continuation/native_failure_report_recovery_v1/mean-comparison-followup-v1/diagnose_original_comparisons.py \
+              --mode project --repository "$GITHUB_WORKSPACE" \
+              --input continuation/native_failure_report_recovery_v1/mean-comparison-followup-v1/input.json \
+              --input-sha256 df39bf43f87b6bf234307652961ae569c2d04982174e993884ba6d3745192ce8 \
+              --recovery "$COMPARISON_SCOPE/recovery" \
+              --output "$COMPARISON_SCOPE/phase" \
+              2>&1 | tee "$COMPARISON_SCOPE/phase.console"
+
+      - name: Preserve complete original comparison members and every partial diagnostic
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original-mean-comparison-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-original-mean-comparisons-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          include-hidden-files: true
