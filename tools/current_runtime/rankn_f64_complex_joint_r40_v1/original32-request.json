@@ -1,0 +1,121 @@
+{
+  "driver_source": "import os,sys,json,hashlib,stat,pathlib,struct,traceback,re\nif not __debug__:raise RuntimeError(\"optimized execution rejected\")\nos.umask(0o077);sys.dont_write_bytecode=True\ncfg=json.load(sys.stdin);R=pathlib.Path(cfg[\"output\"]);R.mkdir(exist_ok=False)\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef sha(b):return hashlib.sha256(b).hexdigest()\ndef js(x):return(json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode(\"ascii\")\nP=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")\ndef state(s):return{k:str(getattr(s,k))for k in P}\ndef read(p):\n p=pathlib.Path(p);need(not any(q.is_symlink()for q in(p,*p.parents)),\"nonlinked path\")\n fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)\n try:\n  a=os.fstat(fd);need(stat.S_ISREG(a.st_mode)and a.st_nlink==1,\"ordinary single-link file\");parts=[]\n  while True:\n   b=os.read(fd,1048576)\n   if not b:break\n   parts.append(b)\n  raw=b\"\".join(parts);z=os.fstat(fd);need(state(a)==state(z)and len(raw)==z.st_size,\"stable full read\")\n  return raw,{\"path\":str(p),\"bytes\":len(raw),\"sha256\":sha(raw),\"physical\":state(z)}\n finally:os.close(fd)\ndef write(p,b):\n p=pathlib.Path(p);p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:need(f.write(b)==len(b),\"full write\");f.flush();os.fsync(f.fileno())\n p.chmod(0o600);raw,pin=read(p);need(raw==b,\"full writeback\");return pin\nwatched={}\ndef checked(p,pin):\n b,q=read(p);need(len(b)==pin[\"bytes\"]and sha(b)==pin[\"sha256\"],\"fixed input \"+str(p));watched[str(p)]=(b,q);return b\n\nimport importlib.util,weakref\nwrite(R/\"source.py\",cfg[\"driver_source\"].encode(\"ascii\"));write(R/\"request-input.json\",js(cfg))\nprofile=cfg[\"profile\"];index=checked(profile[\"client_index\"][\"path\"],profile[\"client_index\"]);need(json.loads(index)==profile[\"modules\"],\"fixed13\")\ntarget=R/\"client/heptatorch\"\nfor name,pin in profile[\"modules\"].items():write(target/name,checked(pathlib.Path(profile[\"client\"])/name,pin))\nfor name,pin in profile[\"products\"].items():checked(pin[\"path\"],pin)\nF=pathlib.Path(cfg[\"fixture\"]);ir=checked(F/\"FIXTURE_INPUTS.json\",cfg[\"fixture_index\"]);ix=json.loads(ir)\nfor pin in ix[\"files\"]:checked(F/pin[\"path\"],pin)\ndef module(path,name):\n spec=importlib.util.spec_from_file_location(name,path);m=importlib.util.module_from_spec(spec);sys.modules[name]=m;spec.loader.exec_module(m);return m\ncommon=module(F/\"source/common.py\",\"rankn32_common\");plan,contract,_=common.fixture(F,cfg[\"fixture_index\"][\"sha256\"])\nobserver=module(F/\"source/observer.py\",\"rankn32_observer\")\nreference=[json.loads(x)for x in checked(cfg[\"reference\"][\"path\"],cfg[\"reference\"]).splitlines()]\nneed(len(plan)==len(reference)==32 and all(a[\"id\"]==b[\"case_id\"]for a,b in zip(plan,reference)),\"fixed complete population\")\nsys.path.insert(0,str(target.parent));import heptatorch as H\nfrom heptatorch._native import NativeSession,NativeError\ndef err(e):return{\"type\":type(e).__name__,\"message\":str(e),\"native_status\":getattr(e,\"status\",None)}\ndef compare(a,b,path=\"$\"):\n if type(a)is not type(b):return[{\"path\":path,\"expected\":a,\"actual\":b}]\n if isinstance(a,dict):\n  out=[]\n  for key in sorted(a.keys()|b.keys()):\n   if key not in a or key not in b:out.append({\"path\":path+\".\"+key,\"expected\":a.get(key),\"actual\":b.get(key),\"missing\":True})\n   else:out.extend(compare(a[key],b[key],path+\".\"+key))\n  return out\n if isinstance(a,list):\n  if len(a)!=len(b):return[{\"path\":path,\"expected\":a,\"actual\":b}]\n  return[d for i,(x,y)in enumerate(zip(a,b))for d in compare(x,y,path+\"[\"+str(i)+\"]\")]\n return[]if a==b else[{\"path\":path,\"expected\":a,\"actual\":b}]\nobservations=[];qualifications=[];differences=[]\nfor case,expected in zip(plan,reference):\n D=R/\"cases\"/case[\"id\"];s=H.TensorSession(profile[\"products\"][\"image\"][\"path\"],expected_sha256=profile[\"products\"][\"image\"][\"sha256\"],trace_directory=D/\"native\",timeout=10,deterministic_algorithms=True,fill_uninitialized_memory=True)\n need(s.get_deterministic_settings()=={\"deterministic_algorithms\":True,\"fill_uninitialized_memory\":True},\"actual native mode equals fixed Torch configuration\")\n ledger=[];original_wrap=s._wrap\n def tracked_wrap(row,*,rankn=False):\n  previous=s._tensors.get(row.value);result=original_wrap(row,rankn=rankn)\n  if previous is None:ledger.append({\"handle\":result._handle,\"rankn\":bool(result._rankn),\"weak\":weakref.ref(result)})\n  return result\n s._wrap=tracked_wrap;life={\"status\":\"PASS\",\"audit_before\":False,\"audit_after\":False,\"revoked\":[],\"releases\":[]}\n try:\n  actual=observer.observe(H,s,case);observations.append(actual)\n  try:\n   life[\"audit_before\"]=s.audit();need(life[\"audit_before\"]is True,\"audit before\")\n   for entry in reversed(ledger):\n    value=entry[\"weak\"]()\n    if value is not None and value._released:life[\"releases\"].append({\"handle\":entry[\"handle\"],\"already_released\":True});continue\n    if value is None:s._release_owned_public_reference(entry[\"handle\"],rankn=entry[\"rankn\"])\n    else:value.release()\n    life[\"releases\"].append({\"handle\":entry[\"handle\"],\"already_released\":False})\n   life[\"audit_after\"]=s.audit();need(life[\"audit_after\"]is True,\"audit after\")\n   for handle in sorted({x[\"handle\"]for x in ledger}):\n    try:s.native.command(96,handle,4)\n    except NativeError as error:life[\"revoked\"].append({\"handle\":handle,\"status\":error.status});need(error.status==1,\"owned public handle revoked\")\n    else:raise AssertionError(\"public owner leaked\")\n  except BaseException as error:life[\"status\"]=\"FAIL\";life[\"error\"]=err(error);life[\"traceback\"]=traceback.format_exc()\n finally:\n  s._wrap=original_wrap;s.close()\n write(D/\"observation.json\",js(actual));write(D/\"lifetime.json\",js(life))\n rq,_=read(D/\"native/requests.frames.bin\");rs,_=read(D/\"native/responses.frames.bin\");tr,_=read(D/\"native/transport.json\");native_transport=json.loads(tr)\n need(native_transport[\"clean_eof\"]and native_transport[\"exit_code\"]==0,\"native complete\")\n replay=NativeSession(profile[\"products\"][\"image\"][\"path\"],expected_sha256=profile[\"products\"][\"image\"][\"sha256\"],trace_directory=D/\"replay\",timeout=10);at=0\n try:\n  while at<len(rq):\n   need(rq[at:at+8]==b\"HTOWNR01\",\"saved framing\");size=struct.unpack_from(\"<Q\",rq,at+8)[0];wire=rq[at+16:at+16+size];need(len(wire)==size,\"full saved frame\")\n   try:replay.exchange(wire)\n   except NativeError:pass\n   at+=16+size\n finally:replay.close()\n rqr,_=read(D/\"replay/requests.frames.bin\");rsr,_=read(D/\"replay/responses.frames.bin\");rt,_=read(D/\"replay/transport.json\");rt=json.loads(rt)\n equal=rq==rqr and rs==rsr;need(equal and rt[\"clean_eof\"]and rt[\"exit_code\"]==0,\"all saved wire equal\")\n delta=compare(expected,actual)\n qualifications.append({\"case_id\":case[\"id\"],\"semantic_equal\":not delta,\"difference_count\":len(delta),\"lifetime\":life,\"wire_replay\":equal,\"transport\":native_transport})\n if delta:differences.append({\"case_id\":case[\"id\"],\"differences\":delta})\nresults=write(R/\"case-results.jsonl\",b\"\".join(common.line(x)for x in observations));diffpin=write(R/\"differences.json\",js(differences));qpin=write(R/\"case-qualification.json\",js(qualifications))\nfor p,(b,pin)in watched.items():need(read(p)==(b,pin),\"all input bytes and nine fields unchanged\")\nstates={str(p):read(p)[1]for p in sorted(R.rglob(\"*\"))if p.is_file()}\nfor p,pin in states.items():need(read(p)[1]==pin,\"whole outputs stable\")\npassed=sum(x[\"semantic_equal\"]and x[\"lifetime\"][\"status\"]==\"PASS\"and x[\"wire_replay\"]for x in qualifications)\nreport={\"schema\":\"heptatorch.rankn-asstrided32.actual-native-qualification.r40.v1\",\"status\":\"PASS\"if passed==32 else\"DIFFERENCES_PRESERVED\",\"cases\":32,\"passed\":passed,\"failed\":32-passed,\"semantic_equal\":sum(x[\"semantic_equal\"]for x in qualifications),\"lifetime_passed\":sum(x[\"lifetime\"][\"status\"]==\"PASS\"for x in qualifications),\"native_sessions\":64,\"all_wire_equal\":all(x[\"wire_replay\"]for x in qualifications),\"weak_wrapper_tracking_does_not_keep_semantic_tensor_alive\":True,\"single_owned_reference_released_per_created_wrapper\":True,\"reference_and_observer_changed\":False,\"production_oracle_qualified\":False,\"inputs\":{p:q for p,(_,q)in watched.items()},\"outputs\":states,\"case_results\":results,\"differences\":diffpin,\"case_qualification\":qpin}\npin=write(R/\"report.json\",js(report));print(json.dumps({\"report\":pin,\"status\":report[\"status\"],\"passed\":passed,\"semantic_equal\":report[\"semantic_equal\"],\"lifetime_passed\":report[\"lifetime_passed\"],\"differences\":diffpin},sort_keys=True))\nif passed!=32:raise SystemExit(2)\n",
+  "fixture": "/home/qq/HeptaTorch-work/tracked-rankn-asstrided-reference-r40-v1/frozen-v1",
+  "fixture_index": {
+    "bytes": 995,
+    "path": "/home/qq/HeptaTorch-work/tracked-rankn-asstrided-reference-r40-v1/frozen-v1/FIXTURE_INPUTS.json",
+    "physical": {
+      "st_ctime_ns": "1797970912986452198",
+      "st_dev": "66306",
+      "st_gid": "1000",
+      "st_ino": "75937241",
+      "st_mode": "33152",
+      "st_mtime_ns": "1797970912986452198",
+      "st_nlink": "1",
+      "st_size": "995",
+      "st_uid": "1000"
+    },
+    "sha256": "45870410b748886ec58a817609b8f51021007e63af2413fc3dac1b83db81c650"
+  },
+  "output": "/home/qq/HeptaTorch-work/r40-f64-numeric-resume3/numeric-v5/native32-v1",
+  "profile": {
+    "client": "/home/qq/HeptaTorch-work/r40-f64-structure-resume3/candidate-v2/candidate/client/heptatorch",
+    "client_index": {
+      "bytes": 1649,
+      "path": "/home/qq/HeptaTorch-work/r40-f64-structure-resume3/candidate-v2/candidate/CLIENT_INPUTS.json",
+      "sha256": "2d505aa0db23bb053b4617d83bd04068424a82959087c13795f41fe3107f8a33"
+    },
+    "modules": {
+      "__init__.py": {
+        "bytes": 2299,
+        "sha256": "2ebe02d082e2f1d76424b258a44df6da2c0344d7af2f3e5e5b8f0aa200c51dd8"
+      },
+      "_functional.py": {
+        "bytes": 23714,
+        "sha256": "45d07233f7707ecef4d3a27b78ad33ef84126ea5026c0f4bd59c4ad462211708"
+      },
+      "_functional_binary.py": {
+        "bytes": 7133,
+        "sha256": "794827aa111fa932f48210f18fb82828744ff52bfbee166db720e64ce52136ff"
+      },
+      "_functional_complex.py": {
+        "bytes": 268,
+        "sha256": "141cab0e1b1f09ceb769799a5b657f6a6dfeb7129cc03b1d5f6be1bb7cd08a2f"
+      },
+      "_functional_ops.py": {
+        "bytes": 2265,
+        "sha256": "fef6bbed2d2817d3fe29ce49a82a3bc33b4c364055e0dd6787e2bb3eb88728ea"
+      },
+      "_functional_selection.py": {
+        "bytes": 733,
+        "sha256": "726327a975ff739ccd626ef21db7e2fed00875458aa826d0c142dcc033fd36fa"
+      },
+      "_grad_mode.py": {
+        "bytes": 3980,
+        "sha256": "a6b2d39e51dfad1d04844347614403da054426099fa3cdfcfed260ce718d0dbc"
+      },
+      "_hooks.py": {
+        "bytes": 1834,
+        "sha256": "65fe58f96d94f2206e3818a75070ff173ad56c7c685be870444c721db203e6b4"
+      },
+      "_native.py": {
+        "bytes": 18703,
+        "sha256": "ce15c2ea99a847073e6b3d9cc8e65c1daee95043403c83298591c3149ea00b2b"
+      },
+      "_rankn.py": {
+        "bytes": 6677,
+        "sha256": "62fe675affc856d2ed99137bdde9b1b78740f862fadd919e4c75b5109320a5aa"
+      },
+      "_tensor.py": {
+        "bytes": 86502,
+        "sha256": "a5a7c906067ac0c75bd0153efd9d8568b2ff80df7a455ed4b1b8c6ae0685a7f3"
+      },
+      "nn.py": {
+        "bytes": 63457,
+        "sha256": "b25380495905bf6b75010622b0acd90aa7a32b6110fcd91b80508df9b4130fbd"
+      },
+      "optim.py": {
+        "bytes": 12637,
+        "sha256": "d8106781f0ebe5d71d7d271242d57ab7f9c9575be12468060e9461d02e03803f"
+      }
+    },
+    "products": {
+      "build": {
+        "bytes": 68461,
+        "path": "/home/qq/HeptaTorch-work/r40-f64-numeric-resume3/numeric-v5/cold-qualification-v1/cold1/build.json",
+        "sha256": "1013adcfad0cae584b063605ee503921b561fe3df4242bedb87bd9515bb8e808"
+      },
+      "image": {
+        "bytes": 14970880,
+        "path": "/home/qq/HeptaTorch-work/r40-f64-numeric-resume3/numeric-v5/cold-qualification-v1/cold1/heptatorch",
+        "sha256": "e214faf76ef73ed6206f9d35aef1e9cb8d316cee77857f58674e9ae48c67b68b"
+      },
+      "manifest": {
+        "bytes": 7989,
+        "path": "/home/qq/HeptaTorch-work/r40-f64-numeric-resume3/numeric-v5/cold-qualification-v1/cold1/manifest.json",
+        "sha256": "c78a38ccd2382ac65703bc1b8edaaaac21e91773e26b5f3062096b0d2732a45b"
+      },
+      "runtime": {
+        "bytes": 13053607,
+        "path": "/home/qq/HeptaTorch-work/r40-f64-numeric-resume3/numeric-v5/cold-qualification-v1/cold1/runtime.hepta",
+        "sha256": "1d2781eef462604767892a257727818b3efad738ddb898a8cc6c2b5ca260416c"
+      }
+    }
+  },
+  "reference": {
+    "bytes": 228280,
+    "path": "/home/qq/HeptaTorch-work/tracked-rankn-asstrided-reference-r40-v1/reference-v1/case-results.jsonl",
+    "physical": {
+      "st_ctime_ns": "1797970938345623320",
+      "st_dev": "66306",
+      "st_gid": "1000",
+      "st_ino": "75937429",
+      "st_mode": "33152",
+      "st_mtime_ns": "1797970938345623320",
+      "st_nlink": "1",
+      "st_size": "228280",
+      "st_uid": "1000"
+    },
+    "sha256": "f489ce37421847c56354d439236ecd483ab1cd38e0e0d620bfb600c769e6c3d1"
+  }
+}
