@@ -199,7 +199,7 @@ class NativeSession:
         self.identity = _binary_pin(self.binary)
         if expected_sha256 is not None and self.identity["sha256"] != expected_sha256:
             raise ValueError("native executable does not match expected_sha256")
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._closed = True
         self._stderr_open = True
         self._stderr = bytearray()
@@ -351,9 +351,28 @@ class NativeSession:
                 raise
 
     def request(self, commands):
-        """Encode and execute one atomic command frame."""
+        """Execute one atomic frame with the caller's thread-local gradient mode."""
+        from ._grad_mode import is_grad_enabled
         commands = _commands(commands)
-        return self.exchange(_encode(commands), expected_opcodes=(c[0] for c in commands))
+        body = _encode(commands)
+        opcodes = tuple(c[0] for c in commands)
+        if is_grad_enabled():
+            return self.exchange(body, expected_opcodes=opcodes)
+
+        def set_native_mode(enabled):
+            rows = self.exchange(_encode([(60130, int(enabled))]),
+                                 expected_opcodes=(60130,))
+            if len(rows) != 1 or rows[0].payload or rows[0].value != int(enabled):
+                self._abort()
+                raise ProtocolError("invalid native gradient-mode response")
+
+        with self._lock:
+            try:
+                set_native_mode(False)
+                return self.exchange(body, expected_opcodes=opcodes)
+            finally:
+                if not self._closed:
+                    set_native_mode(True)
 
     def command(self, opcode, *fields):
         """Execute one command and return its Response."""

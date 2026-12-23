@@ -591,6 +591,8 @@ class Tensor:
         if not isinstance(value, numbers.Complex):
             raise TypeError("fill_ requires a numeric scalar")
         with self._session._gate:
+            from ._grad_mode import is_grad_enabled
+            no_grad = not is_grad_enabled()
             handle = self._session._handle(self)
             dtype = self.dtype
             if dtype in (complex64, complex128):
@@ -598,7 +600,7 @@ class Tensor:
                 real, imag = struct.unpack("<II" if dtype is complex64 else "<QQ", raw)
                 row = self._session.native.command(3, 60124, handle, real, imag)
             elif dtype in (float32, float64):
-                if self.requires_grad:
+                if self.requires_grad and not no_grad:
                     raise RuntimeError("native real fill_ requires requires_grad=False")
                 scalar_type = "float" if dtype is float32 else "double"
                 conversion_error = f"value cannot be converted to type {scalar_type} without overflow"
@@ -611,7 +613,8 @@ class Tensor:
                 except OverflowError as error:
                     raise RuntimeError(conversion_error) from error
                 word = int.from_bytes(raw, "little")
-                row = self._session.native.command(163, 1, 1, handle, word)
+                row = (self._session.native.command(201, 1, 1, handle, word, 1) if no_grad
+                       else self._session.native.command(163, 1, 1, handle, word))
             elif dtype in (int64, bool_dtype):
                 # Python scalar unpacking admits signed int64 and unsigned uint64.
                 if isinstance(value, numbers.Integral):
@@ -635,11 +638,13 @@ class Tensor:
                     if not -(1 << 63) <= integer < (1 << 63):
                         raise RuntimeError(conversion_error)
                     word = integer & ((1 << 64) - 1)
-                row = self._session.native.command(163, 1, 1, handle, word)
+                row = (self._session.native.command(201, 1, 1, handle, word, 1) if no_grad
+                       else self._session.native.command(163, 1, 1, handle, word))
             else:
                 raise TypeError("native fill_ received an unsupported dtype")
-            if row.value != handle or row.payload:
-                raise ProtocolError("fill_ changed the public handle")
+            expected = 1 if no_grad and dtype not in (complex64, complex128) else handle
+            if row.value != expected or row.payload:
+                raise ProtocolError("invalid native fill_ result")
             return self
 
     def conj_physical(self):

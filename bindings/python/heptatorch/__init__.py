@@ -63,3 +63,6 @@ __all__ += ["numel", "is_floating_point", "is_complex"]
 from ._functional_partition import split, chunk, tensor_split
 __all__ += ["split", "chunk", "tensor_split"]
 
+from ._grad_mode import no_grad, enable_grad, set_grad_enabled, is_grad_enabled
+__all__ += ["no_grad", "enable_grad", "set_grad_enabled", "is_grad_enabled"]
+

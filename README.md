@@ -4,6 +4,14 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
+### Retained-gradient state and public gradient-mode controls
+
+The [R42 retained-gradient entry](tools/current_runtime/rankn_selfmul_grad_none_r42_v1/README.md) qualifies the cumulative native query fix with **16/16 new state cases**, **16/16 frozen backward-error cases**, and exact replay of **2,457 original native sessions / 228,140 request-response frame pairs**. The complete 36-phase V24 baseline was reproduced; all nine additional entry phases passed, including fresh compilation of both parent and candidate images. [Qualification and complete new-case evidence](tools/current_runtime/rankn_selfmul_grad_none_r42_v1/QUALIFICATION.json) bind the source inverse, native images and full populations.
+
+The current Python client also exposes thread-local `no_grad`, `enable_grad`, `set_grad_enabled` and `is_grad_enabled`, with native control-frame restoration and tracked fill routing. **35 gradient-interface tests and 34 gradient-mode tests pass** on the explicit candidate image. The frontend retains existing partition APIs and the gradient-mutation acknowledgement checks. All numerical and storage operations remain native HIA.
+
+This increment changes one HIA function, retains 3,965 functions and 42 units, and uses 32,088 of the original 32,768 external-call slots. Full-project acceptance remains HOLD and the default runtime is unchanged.
+
 ### Cumulative backward-error gradient semantics
 
 The [backward-error entry](tools/current_runtime/rankn_error_grad_r41_v2/README.md) passes all **39 supervised phases** through `make native-error-grad-v2-reproduce`. The sixteen frozen saved-version/freed-graph scenarios improve from 0/16 to 16/16, with 32 matched error events and all lifetime/wire checks passing. Seven complete source inverses, 42 cold compilations and one link retain every preceding F64, complex184, seed, leaf, historical2130/protocol14 and launcher population on the same image.
