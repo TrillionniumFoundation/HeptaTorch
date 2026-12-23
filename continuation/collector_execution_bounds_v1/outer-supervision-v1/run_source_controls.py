@@ -218,6 +218,55 @@ def main():
             return r
         check("actual-fast-parent-and-nested-session-orphan", orphan)
 
+        def initialization_failures():
+            original_init = process.ProcessTree.__init__
+            constructor_calls = []
+            def partial_initializer(self, pid):
+                constructor_calls.append(pid)
+                self.root = pid
+                self.__dict__.pop("known", None)
+                raise RuntimeError("controlled incomplete ProcessTree initialization")
+            process.ProcessTree.__init__ = partial_initializer
+            try:
+                first = child("constructor-failure", "import time\ntime.sleep(60)\n")
+            finally:
+                process.ProcessTree.__init__ = original_init
+            no_running(first)
+            need(len(constructor_calls) == 1 and first["started"]
+                 and first["complete_initialization_cleanup_fallback"]
+                 and first["forced_cleanup"] and first["status"] == "FAIL_ORIGINAL_PROCESS"
+                 and "controlled incomplete ProcessTree initialization" in first["complete_primary"]["message"]
+                 and not (Path("/proc")/str(first["pid"])).exists(),
+                 "actual partial constructor failure preserves error and cleans its owned child")
+            original_popen = M.subprocess.Popen
+            unreturned_children = []
+            def spawn_then_fail(*values, **keywords):
+                child_process = original_popen(*values, **keywords)
+                unreturned_children.append(child_process)
+                raise RuntimeError("controlled Popen return-assignment interruption")
+            M.subprocess.Popen = spawn_then_fail
+            try:
+                second = child("unreturned-spawn", "import time\ntime.sleep(60)\n")
+            finally:
+                M.subprocess.Popen = original_popen
+            no_running(second)
+            need(len(unreturned_children) == 1 and not second["started"]
+                 and second["launch_attempted"]
+                 and second["complete_initialization_cleanup_fallback"]
+                 and second["forced_cleanup"] and second["status"] == "FAIL_ORIGINAL_PROCESS"
+                 and "controlled Popen return-assignment interruption" in second["complete_primary"]["message"],
+                 "unreturned actual spawn remains failure and is found through kernel parentage")
+            pid = unreturned_children[0].pid
+            need(any(row["pid"] == pid for row in second["complete_adopted_descendants"])
+                 and not (Path("/proc")/str(pid)).exists(),
+                 "actual unreturned spawn reaped under exact original pidfd methods")
+            # It has already been reaped by the fallback. Do not infer an exit
+            # status from the discarded Popen object's subsequent poll.
+            unreturned_children[0].poll()
+            return dict(complete_constructor_failure=first,
+                        complete_unreturned_spawn_failure=second, actual_unreturned_pid=pid)
+        check("actual-initialization-and-unreturned-spawn-cleanup", initialization_failures)
+
         def fresh_only():
             path = out / "preexisting"
             path.mkdir()
@@ -319,11 +368,11 @@ def main():
             return dict(complete_process=r, complete_preflight_error=error)
         check("actual-production-cli-rejects-wrong-fixed-input", bad_cli)
 
-        need(len(report["controls"]) == 12
+        need(len(report["controls"]) == 13
              and all(row["status"] == "PASS" for row in report["controls"]),
-             "all twelve actual SOURCE controls")
+             "all thirteen actual SOURCE controls")
         report["status"] = "PASS_ACTUAL_BOUNDED_PROCESS_SOURCE_CONTROLS_ONLY"
-        report["passed"] = 12
+        report["passed"] = 13
     except BaseException as error:
         primary = error
         report["status"] = "FAIL_ACTUAL_BOUNDED_PROCESS_SOURCE_CONTROLS"

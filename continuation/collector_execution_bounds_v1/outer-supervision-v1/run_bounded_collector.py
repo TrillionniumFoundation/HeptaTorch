@@ -173,7 +173,7 @@ def direct_children(process):
 
 
 def track_owned(tree, process, root_pid, adopted):
-    """Adopt only kernel-reparented children of this fresh single-threaded wrapper."""
+    """Bind kernel-direct children only during this exclusive owned launch phase."""
     for pid, row in direct_children(process).items():
         if pid == root_pid:
             continue
@@ -186,7 +186,7 @@ def track_owned(tree, process, root_pid, adopted):
         if key not in adopted:
             adopted[key] = dict(pid=pid, kernel_parent=os.getpid(),
                 start_ticks=row["start_ticks"], session=row["session"],
-                reason="kernel-direct-child-after-subreaper-adoption")
+                reason="kernel-direct-child-during-exclusive-owned-launch-phase")
     return tree.running()
 
 
@@ -200,6 +200,16 @@ def reap_adopted(tree, process, adopted):
         except (FileNotFoundError, ProcessLookupError, ChildProcessError):
             pass
 
+def process_tree_shell(process, root_pid):
+    """Complete local shell before returning; no constructor or /proc work here."""
+    shell = object.__new__(process.ProcessTree)
+    shell.__dict__.update(root=root_pid, known={}, root_initialized=True,
+                          cleanup_errors=[], terminated_groups=set())
+    # True prevents a bare historical root PID from granting authority in a
+    # fallback. Only actual kernel-direct children seed that fallback.
+    return shell
+
+
 def run_process(command, cwd, output, process, execution_seconds, cleanup_seconds,
                 *, phase, fixed_context=None, sources=(), precreated=False):
     """Direct regular-file capture; no pipes, stream mirroring, or console writes."""
@@ -207,12 +217,15 @@ def run_process(command, cwd, output, process, execution_seconds, cleanup_second
     started = time.monotonic()
     output = Path(output).absolute()
     child = tree = stdout = stderr = None
+    tree_ready = False
+    root_pid = 0
     adopted = {}
     created = False
     receipt = dict(schema=REPORT_SCHEMA, phase=phase, status="ENTERED",
         argv=[str(value) for value in command], cwd=str(cwd),
         execution_seconds=execution_seconds, cleanup_seconds=cleanup_seconds,
-        started=False, timed_out=False, forced_cleanup=False, complete_primary=None,
+        started=False, launch_attempted=False, timed_out=False, forced_cleanup=False,
+        complete_initialization_cleanup_fallback=False, complete_primary=None,
         complete_cleanup_errors=[], capture="direct-regular-files",
         original_environment_inherited=True, live_console_mirroring=False,
         pipe_EOF_assertion_applicable=False, fixed_context=fixed_context,
@@ -238,10 +251,14 @@ def run_process(command, cwd, output, process, execution_seconds, cleanup_second
             receipt["complete_actual_execution_sources"] = copy_sources(output, sources) if sources else {}
             stdout = (output / "collector.stdout").open("xb", buffering=0)
             stderr = (output / "collector.stderr").open("xb", buffering=0)
+            receipt["launch_attempted"] = True
             child = subprocess.Popen(command, cwd=cwd, stdin=subprocess.DEVNULL,
                 stdout=stdout, stderr=stderr, start_new_session=True)
             receipt.update(started=True, pid=child.pid, status="RUNNING")
-            tree = process.ProcessTree(child.pid)
+            root_pid = child.pid
+            tree = process_tree_shell(process, root_pid)
+            process.ProcessTree.__init__(tree, root_pid)
+            tree_ready = True
             atomic_small(output / "phase-progress.json", receipt)
             end = started + execution_seconds
             while True:
@@ -260,10 +277,17 @@ def run_process(command, cwd, output, process, execution_seconds, cleanup_second
         cleanup_started = time.monotonic()
         try:
             with deadline(cleanup_seconds, phase + "-cleanup"):
+                if receipt["launch_attempted"] and not tree_ready:
+                    root_pid = child.pid if child is not None else 0
+                    tree = process_tree_shell(process, root_pid)
+                    # Prelaunch kernel census was empty. This also covers a
+                    # Popen interrupted before assigning its returned object.
+                    track_owned(tree, process, -1, adopted)
+                    receipt["complete_initialization_cleanup_fallback"] = True
                 if tree is not None:
                     end = cleanup_started + cleanup_seconds
                     while True:
-                        remaining = track_owned(tree, process, child.pid, adopted)
+                        remaining = track_owned(tree, process, root_pid, adopted)
                         if not remaining:
                             break
                         receipt["forced_cleanup"] = True
@@ -271,7 +295,7 @@ def run_process(command, cwd, output, process, execution_seconds, cleanup_second
                         if time.monotonic() >= end:
                             raise PhaseDeadline(phase + " cleanup wall-clock deadline exceeded")
                         time.sleep(min(POLL_SECONDS, max(0.001, end - time.monotonic())))
-                    if child.poll() is None:
+                    if child is not None and child.poll() is None:
                         child.wait(timeout=max(0.001, end - time.monotonic()))
                     reap_adopted(tree, process, adopted)
                     receipt.update(
@@ -282,7 +306,7 @@ def run_process(command, cwd, output, process, execution_seconds, cleanup_second
                         terminated_process_groups=sorted(tree.terminated_groups),
                         complete_original_cleanup_errors=tree.cleanup_errors,
                         running_descendants_after_cleanup=sorted(track_owned(
-                            tree, process, child.pid, adopted)))
+                            tree, process, root_pid, adopted)))
                 else:
                     receipt.update(tracked_processes=[], complete_adopted_descendants=[],
                         complete_original_cleanup_errors=[], running_descendants_after_cleanup=[],

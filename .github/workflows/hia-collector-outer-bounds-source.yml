@@ -26,8 +26,6 @@ jobs:
   source:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    env:
-      SOURCE_SCOPE: ${{ runner.temp }}/collector-outer-bounds-source
     steps:
       - name: Checkout all complete fixed SOURCE inputs
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -54,6 +52,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Verify and retain all complete original SOURCE files
+        env:
+          SOURCE_SCOPE: ${{ runner.temp }}/collector-outer-bounds-source
         shell: bash
         run: |
           set -euo pipefail
@@ -64,7 +64,7 @@ jobs:
           out=Path(os.environ["SOURCE_SCOPE"])
           assert not out.exists()
           out.mkdir()
-          pin={"path":"continuation/collector_execution_bounds_v1/outer-supervision-v1/source-inputs.json","blob_sha":"e904b6c7e1207219231557238a5a81010cef97a0","bytes":4077,"sha256":"4590fd795fd1903021174e7a2ac44d4aedc4d736c3f8e0cc2445750216465508"}
+          pin={"path":"continuation/collector_execution_bounds_v1/outer-supervision-v1/source-inputs.json","blob_sha":"5d161ebb701818328dcb65eff8cee93fde0165b1","bytes":4077,"sha256":"bfe0a1bdc6a46a03570318c23e06b105a97bd3104d50e1318bb67562f380f1c7"}
           def identity(raw):
               return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),blob_sha=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest())
           def whole(p,expected):
@@ -78,7 +78,7 @@ jobs:
               return raw
           raw=whole(root/pin["path"],pin)
           I=json.loads(raw)
-          assert I["schema"]=="heptatorch.collector.outer-supervision.source-inputs.v1" and I["controlled_process_cases"]==12 and len(I["files"])==12
+          assert I["schema"]=="heptatorch.collector.outer-supervision.source-inputs.v1" and I["controlled_process_cases"]==13 and len(I["files"])==12
           facts=[]
           for row in [pin]+I["files"]:
               raw=whole(root/row["path"],row)
@@ -92,24 +92,28 @@ jobs:
               facts.append(row)
           (out/"source-file-readback.json").write_text(json.dumps(dict(schema="heptatorch.collector.outer-source.whole-readback.v1",complete_sources=facts,actual_CPython=True,actual_native=False,actual_Torch=False),sort_keys=True,indent=2)+"\n")
           PY
-      - name: Execute twelve actual bounded SOURCE process controls
+      - name: Execute thirteen actual bounded SOURCE process controls
+        env:
+          SOURCE_SCOPE: ${{ runner.temp }}/collector-outer-bounds-source
         shell: bash
         timeout-minutes: 6
         run: |
           set -euo pipefail
-          timeout --signal=TERM --kill-after=10s 180s python3.12 -I -S -B continuation/collector_execution_bounds_v1/outer-supervision-v1/run_source_controls.py --repository "$GITHUB_WORKSPACE" --input-sha256 e50e8f2fc7dbeea16bc2e96fab01357bdb59f8c1cef12ba37f70c555b92bfff9 --output "$SOURCE_SCOPE/controls" > "$SOURCE_SCOPE/source-controls.stdout" 2> "$SOURCE_SCOPE/source-controls.stderr"
+          timeout --signal=TERM --kill-after=10s 180s python3.12 -I -S -B continuation/collector_execution_bounds_v1/outer-supervision-v1/run_source_controls.py --repository "$GITHUB_WORKSPACE" --input-sha256 fe98556ac1911794df2c7c44b699189912bdd8af3f4f1288238b20594f6515e8 --output "$SOURCE_SCOPE/controls" > "$SOURCE_SCOPE/source-controls.stdout" 2> "$SOURCE_SCOPE/source-controls.stderr"
           python3.12 -I -S -B - <<'PY'
           import json,os
           from pathlib import Path
           p=Path(os.environ["SOURCE_SCOPE"])/"controls"/"source-controls-report.json"
           r=json.loads(p.read_bytes())
           assert r["schema"]=="heptatorch.collector.outer-supervision.source-controls.v1"
-          assert r["status"]=="PASS_ACTUAL_BOUNDED_PROCESS_SOURCE_CONTROLS_ONLY" and r["passed"]==12
-          assert len(r["controls"])==12 and all(x["status"]=="PASS" for x in r["controls"])
+          assert r["status"]=="PASS_ACTUAL_BOUNDED_PROCESS_SOURCE_CONTROLS_ONLY" and r["passed"]==13
+          assert len(r["controls"])==13 and all(x["status"]=="PASS" for x in r["controls"])
           assert r["actual_CPython"] is True and r["actual_controlled_child_processes"] is True
           assert r["actual_native"] is False and r["actual_Torch"] is False and r["full_PyTorch_qualification"] is False
           PY
       - name: Preserve complete SOURCE report in the original terminal
+        env:
+          SOURCE_SCOPE: ${{ runner.temp }}/collector-outer-bounds-source
         if: always()
         shell: bash
         timeout-minutes: 2
@@ -135,7 +139,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: collector-outer-bounds-source-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ env.SOURCE_SCOPE }}
+          path: ${{ runner.temp }}/collector-outer-bounds-source
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
