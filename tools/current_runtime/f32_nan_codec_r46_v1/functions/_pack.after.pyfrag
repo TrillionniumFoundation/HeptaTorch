@@ -1,0 +1,23 @@
+def _pack(values, dtype):
+    if dtype in (complex64, complex128):
+        # Wire encoding only; the HIA runtime performs Tensor arithmetic.
+        pairs = [complex(value) for value in values]
+        components = [part for value in pairs for part in (value.real, value.imag)]
+        raw = struct.pack("<" + str(len(components)) + dtype.format[0], *components)
+    else:
+        if dtype is int64:
+            values = [int(x) for x in values]
+        raw = struct.pack("<" + str(len(values)) + dtype.format, *values)
+    if dtype in (float32, complex64):
+        # Python versions differ in whether F32 packing quiets a signaling NaN.
+        # Numerical conversion quiets it while retaining its sign and payload.
+        # Explicit from_bytes imports bypass this numeric-input encoder.
+        quieted = None
+        for index, (word,) in enumerate(struct.iter_unpack("<I", raw)):
+            if (word & 0x7fffffff) > 0x7f800000 and not word & 0x00400000:
+                if quieted is None:
+                    quieted = bytearray(raw)
+                struct.pack_into("<I", quieted, index * 4, word | 0x00400000)
+        if quieted is not None:
+            raw = bytes(quieted)
+    return raw

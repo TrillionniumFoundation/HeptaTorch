@@ -1,0 +1,1326 @@
+{
+  "baseline": "/home/qq/HeptaTorch-work/r46-sgd-ieee-scalar-root-v2/client14",
+  "candidate": "/home/qq/HeptaTorch-work/r46-f32-snan-codec-root-v1/client14",
+  "client_source_proof": {
+    "bytes": 5863,
+    "path": "/home/qq/HeptaTorch-work/r46-f32-snan-codec-root-v1/SOURCE_PROOF.json",
+    "sha256": "33d46f6fc52acf618ba484bf6251c61734d017338b7a9af5a415cd546e369fec"
+  },
+  "controller": "import hashlib,json,os,stat,sys,types\nfrom pathlib import Path\nq=json.load(sys.stdin);STAT_KEYS=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\");watch={}\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):return{\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef read(p):\n p=Path(p);need(p.is_absolute()and not any(x.is_symlink()for x in(p,*p.parents)),\"direct path\")\n with os.fdopen(os.open(p,os.O_RDONLY|os.O_NOFOLLOW),\"rb\")as f:\n  st=os.fstat(f.fileno());need(stat.S_ISREG(st.st_mode)and st.st_nlink==1,\"single regular file\");ph={k:str(getattr(st,k))for k in STAT_KEYS};b=f.read();need(ph=={k:str(getattr(os.fstat(f.fileno()),k))for k in STAT_KEYS},\"open stable\")\n need(ph=={k:str(getattr(p.lstat(),k))for k in STAT_KEYS}and len(b)==st.st_size,\"path stable\");return b,{**pin(b),\"physical\":ph}\ndef bind(p,expected=None):\n b,v=read(p)\n if isinstance(expected,str):need(pin(b)[\"sha256\"]==expected,\"bound digest \"+str(p))\n elif expected is not None:need(pin(b)=={k:expected[k]for k in(\"bytes\",\"sha256\")},\"bound input \"+str(p))\n if str(p)in watch:need(watch[str(p)]==v,\"same physical input\")\n watch[str(p)]=v;return b\ndef members(p):\n out=[]\n for d,ds,fs in os.walk(p,followlinks=False):\n  for name in ds:need(not(Path(d)/name).is_symlink(),\"direct directory\")\n  out.extend(str((Path(d)/name).relative_to(p))for name in fs)\n return sorted(out)\n\nimport concurrent.futures,subprocess,time,traceback\nO=Path(q[\"output\"]);need(not O.exists(),\"fresh qualification\");O.mkdir(parents=True)\ndef put(name,raw):\n p=O/name;p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:f.write(raw);f.flush();os.fsync(f.fileno())\n need(read(p)[0]==raw,\"full output readback\");return {\"path\":str(p),**pin(raw)}\nput(\"WORKER.py\",q[\"worker\"].encode());put(\"CONTROLLER.py\",q[\"controller\"].encode());put(\"PLAN.json\",enc(q[\"plan\"]));put(\"REQUEST.json\",enc(q))\nbind(q[\"native\"][\"path\"],q[\"native\"]);P=json.loads(bind(q[\"client_source_proof\"][\"path\"],q[\"client_source_proof\"]))\nfor name,p in P[\"client_before\"].items():bind(Path(q[\"baseline\"])/name,p)\nfor name,p in P[\"client_after\"].items():bind(Path(q[\"candidate\"])/name,p)\nbind(q[\"plan\"][\"owner_path\"]);bind(str(Path(q[\"plan\"][\"owner_path\"]).with_name(\"owner_client.py\")))\ndef run(spec):\n argv=[spec[\"python\"],\"-I\",\"-B\"]+([]if spec[\"backend\"]==\"torch\"else[\"-S\"])+[str(O/\"WORKER.py\"),\"--backend\",spec[\"backend\"],\"--output\",str(O/spec[\"id\"]),\"--image\",q[\"native\"][\"path\"],\"--client\",spec.get(\"client\",q[\"candidate\"]),\"--expected\",q[\"native\"][\"sha256\"]]\n started=time.monotonic();p=subprocess.run(argv,input=enc(q[\"plan\"]),capture_output=True,timeout=180,env={\"PATH\":\"/usr/bin:/bin\",\"PYTHONDONTWRITEBYTECODE\":\"1\"})\n a=put(spec[\"id\"]+\".stdout\",p.stdout);b=put(spec[\"id\"]+\".stderr\",p.stderr)\n authority={\"argv\":argv,\"exit_code\":p.returncode,\"elapsed_seconds\":time.monotonic()-started,\"stdout\":a,\"stderr\":b,\"stdout_EOF\":True,\"stderr_EOF\":True}\n put(spec[\"id\"]+\".PROCESS.json\",enc(authority));return spec[\"id\"],authority\nwith concurrent.futures.ThreadPoolExecutor(max_workers=3)as ex:processes=dict(ex.map(run,q[\"runs\"]))\nreports={key:json.loads(bind(O/key/\"REPORT.json\"))for key in processes};oracle={c[\"id\"]:c for c in reports[\"torch312\"][\"cases\"]};checks={}\nfor key,report in reports.items():\n if key==\"torch312\":continue\n checks[key]=[]\n for row in report[\"cases\"]:\n  target=oracle[row[\"id\"]];ok=row[\"status\"]==target[\"status\"]==\"PASS_OBSERVATION\"and row.get(\"observation\")==target.get(\"observation\")\n  owner=bool(row.get(\"ownership\",{}).get(\"only_descriptor_pages_remain\")and row.get(\"replay\",{}).get(\"all_wire_bytes_equal\"))\n  checks[key].append({\"id\":row[\"id\"],\"kind\":row[\"kind\"],\"numeric_or_raw_exact\":ok,\"owner_and_replay\":owner,\"passed\":ok and owner,\"native_error\":row.get(\"error\"),\"oracle_error\":target.get(\"error\")})\nfor name,v in list(watch.items()):need(read(name)[1]==v,\"all physical inputs stable\")\npassed=all(all(row[\"passed\"]for row in checks[key])for key in (\"candidate314\",\"candidate312\"))\nresult={\"schema\":\"heptatorch.scalar-codec-cross-python.r46.v1\",\"status\":\"PASS_NUMERIC_CODEC_CROSS_PYTHON_AND_RAW_IMPORT\"if passed else\"FAIL_CODEC\",\"cases_per_run\":len(q[\"plan\"][\"cases\"]),\"candidate_passed\":{key:sum(row[\"passed\"]for row in checks[key])for key in checks},\"comparisons\":checks,\"processes\":processes,\"native\":q[\"native\"],\"client_source\":q[\"client_source_proof\"],\"original_baseline_results_preserved\":True,\"full_pytorch_rewrite_complete\":False}\nref=put(\"REPORT.json\",enc(result));put(\"ALL_INPUTS.json\",enc(watch))\nprint(json.dumps({\"status\":result[\"status\"],\"report\":ref,\"cases\":result[\"cases_per_run\"],\"passed\":result[\"candidate_passed\"],\"failures\":{key:[x for x in rows if not x[\"passed\"]]for key,rows in checks.items()}},sort_keys=True));sys.exit(0 if passed else 1)\n",
+  "native": {
+    "bytes": 15409152,
+    "path": "/home/qq/HeptaTorch-work/r46-sgd-ieee-scalar-root-v2/cold-v1/native/heptatorch",
+    "sha256": "f4cdb5ac49be6803af722ee1a91e0883a3647d73111278ab12df61bfde1ba8b0"
+  },
+  "output": "/home/qq/HeptaTorch-work/r46-f32-snan-codec-root-v1/factory28-v1",
+  "plan": {
+    "cases": [
+      {
+        "dtype": "float32",
+        "id": "float32-vector48",
+        "kind": "numeric",
+        "requires_grad": false,
+        "shape": [
+          48
+        ],
+        "values": [
+          "0000000000000000",
+          "0000000000000001",
+          "0010000000000000",
+          "3690000000000000",
+          "3690000000000001",
+          "36a0000000000000",
+          "3810000000000000",
+          "3ff0000000000000",
+          "3ff0000010000000",
+          "3ff0000010000001",
+          "47efffffe0000000",
+          "7ff0000000000000",
+          "7ff0000000000001",
+          "7ff0000010000000",
+          "7ff000001fffffff",
+          "7ff0000020000000",
+          "7ff000003fffffff",
+          "7ff0123456789abc",
+          "7ff3ffffffffffff",
+          "7ff7ffffffffffff",
+          "7ff8000000000000",
+          "7ff8000000000001",
+          "7ff8123456789abc",
+          "7fffffffffffffff",
+          "8000000000000000",
+          "8000000000000001",
+          "8010000000000000",
+          "b690000000000000",
+          "b690000000000001",
+          "b6a0000000000000",
+          "b810000000000000",
+          "bff0000000000000",
+          "bff0000010000000",
+          "bff0000010000001",
+          "c7efffffe0000000",
+          "fff0000000000000",
+          "fff0000000000001",
+          "fff0000010000000",
+          "fff000001fffffff",
+          "fff0000020000000",
+          "fff000003fffffff",
+          "fff0123456789abc",
+          "fff3ffffffffffff",
+          "fff7ffffffffffff",
+          "fff8000000000000",
+          "fff8000000000001",
+          "fff8123456789abc",
+          "ffffffffffffffff"
+        ]
+      },
+      {
+        "dtype": "float32",
+        "id": "float32-matrix6x8",
+        "kind": "numeric",
+        "requires_grad": true,
+        "shape": [
+          6,
+          8
+        ],
+        "values": [
+          "0000000000000000",
+          "0000000000000001",
+          "0010000000000000",
+          "3690000000000000",
+          "3690000000000001",
+          "36a0000000000000",
+          "3810000000000000",
+          "3ff0000000000000",
+          "3ff0000010000000",
+          "3ff0000010000001",
+          "47efffffe0000000",
+          "7ff0000000000000",
+          "7ff0000000000001",
+          "7ff0000010000000",
+          "7ff000001fffffff",
+          "7ff0000020000000",
+          "7ff000003fffffff",
+          "7ff0123456789abc",
+          "7ff3ffffffffffff",
+          "7ff7ffffffffffff",
+          "7ff8000000000000",
+          "7ff8000000000001",
+          "7ff8123456789abc",
+          "7fffffffffffffff",
+          "8000000000000000",
+          "8000000000000001",
+          "8010000000000000",
+          "b690000000000000",
+          "b690000000000001",
+          "b6a0000000000000",
+          "b810000000000000",
+          "bff0000000000000",
+          "bff0000010000000",
+          "bff0000010000001",
+          "c7efffffe0000000",
+          "fff0000000000000",
+          "fff0000000000001",
+          "fff0000010000000",
+          "fff000001fffffff",
+          "fff0000020000000",
+          "fff000003fffffff",
+          "fff0123456789abc",
+          "fff3ffffffffffff",
+          "fff7ffffffffffff",
+          "fff8000000000000",
+          "fff8000000000001",
+          "fff8123456789abc",
+          "ffffffffffffffff"
+        ]
+      },
+      {
+        "dtype": "float32",
+        "id": "float32-scalar-17",
+        "kind": "numeric",
+        "requires_grad": false,
+        "shape": [],
+        "values": [
+          "7ff0123456789abc"
+        ]
+      },
+      {
+        "dtype": "float32",
+        "id": "float32-scalar-41",
+        "kind": "numeric",
+        "requires_grad": false,
+        "shape": [],
+        "values": [
+          "fff0123456789abc"
+        ]
+      },
+      {
+        "dtype": "float32",
+        "id": "float32-scalar-22",
+        "kind": "numeric",
+        "requires_grad": false,
+        "shape": [],
+        "values": [
+          "7ff8123456789abc"
+        ]
+      },
+      {
+        "dtype": "float32",
+        "id": "float32-scalar-24",
+        "kind": "numeric",
+        "requires_grad": false,
+        "shape": [],
+        "values": [
+          "8000000000000000"
+        ]
+      },
+      {
+        "dtype": "float64",
+        "id": "float64-vector48",
+        "kind": "numeric",
+        "requires_grad": false,
+        "shape": [
+          48
+        ],
+        "values": [
+          "0000000000000000",
+          "0000000000000001",
+          "0010000000000000",
+          "3690000000000000",
+          "3690000000000001",
+          "36a0000000000000",
+          "3810000000000000",
+          "3ff0000000000000",
+          "3ff0000010000000",
+          "3ff0000010000001",
+          "47efffffe0000000",
+          "7ff0000000000000",
+          "7ff0000000000001",
+          "7ff0000010000000",
+          "7ff000001fffffff",
+          "7ff0000020000000",
+          "7ff000003fffffff",
+          "7ff0123456789abc",
+          "7ff3ffffffffffff",
+          "7ff7ffffffffffff",
+          "7ff8000000000000",
+          "7ff8000000000001",
+          "7ff8123456789abc",
+          "7fffffffffffffff",
+          "8000000000000000",
+          "8000000000000001",
+          "8010000000000000",
+          "b690000000000000",
+          "b690000000000001",
+          "b6a0000000000000",
+          "b810000000000000",
+          "bff0000000000000",
+          "bff0000010000000",
+          "bff0000010000001",
+          "c7efffffe0000000",
+          "fff0000000000000",
+          "fff0000000000001",
+          "fff0000010000000",
+          "fff000001fffffff",
+          "fff0000020000000",
+          "fff000003fffffff",
+          "fff0123456789abc",
+          "fff3ffffffffffff",
+          "fff7ffffffffffff",
+          "fff8000000000000",
+          "fff8000000000001",
+          "fff8123456789abc",
+          "ffffffffffffffff"
+        ]
+      },
+      {
+        "dtype": "float64",
+        "id": "float64-matrix6x8",
+        "kind": "numeric",
+        "requires_grad": true,
+        "shape": [
+          6,
+          8
+        ],
+        "values": [
+          "0000000000000000",
+          "0000000000000001",
+          "0010000000000000",
+          "3690000000000000",
+          "3690000000000001",
+          "36a0000000000000",
+          "3810000000000000",
+          "3ff0000000000000",
+          "3ff0000010000000",
+          "3ff0000010000001",
+          "47efffffe0000000",
+          "7ff0000000000000",
+          "7ff0000000000001",
+          "7ff0000010000000",
+          "7ff000001fffffff",
+          "7ff0000020000000",
+          "7ff000003fffffff",
+          "7ff0123456789abc",
+          "7ff3ffffffffffff",
+          "7ff7ffffffffffff",
+          "7ff8000000000000",
+          "7ff8000000000001",
+          "7ff8123456789abc",
+          "7fffffffffffffff",
+          "8000000000000000",
+          "8000000000000001",
+          "8010000000000000",
+          "b690000000000000",
+          "b690000000000001",
+          "b6a0000000000000",
+          "b810000000000000",
+          "bff0000000000000",
+          "bff0000010000000",
+          "bff0000010000001",
+          "c7efffffe0000000",
+          "fff0000000000000",
+          "fff0000000000001",
+          "fff0000010000000",
+          "fff000001fffffff",
+          "fff0000020000000",
+          "fff000003fffffff",
+          "fff0123456789abc",
+          "fff3ffffffffffff",
+          "fff7ffffffffffff",
+          "fff8000000000000",
+          "fff8000000000001",
+          "fff8123456789abc",
+          "ffffffffffffffff"
+        ]
+      },
+      {
+        "dtype": "float64",
+        "id": "float64-scalar-17",
+        "kind": "numeric",
+        "requires_grad": false,
+        "shape": [],
+        "values": [
+          "7ff0123456789abc"
+        ]
+      },
+      {
+        "dtype": "float64",
+        "id": "float64-scalar-41",
+        "kind": "numeric",
+        "requires_grad": false,
+        "shape": [],
+        "values": [
+          "fff0123456789abc"
+        ]
+      },
+      {
+        "dtype": "float64",
+        "id": "float64-scalar-22",
+        "kind": "numeric",
+        "requires_grad": false,
+        "shape": [],
+        "values": [
+          "7ff8123456789abc"
+        ]
+      },
+      {
+        "dtype": "float64",
+        "id": "float64-scalar-24",
+        "kind": "numeric",
+        "requires_grad": false,
+        "shape": [],
+        "values": [
+          "8000000000000000"
+        ]
+      },
+      {
+        "dtype": "complex64",
+        "id": "complex64-vector48",
+        "kind": "numeric",
+        "requires_grad": false,
+        "shape": [
+          48
+        ],
+        "values": [
+          [
+            "0000000000000000",
+            "ffffffffffffffff"
+          ],
+          [
+            "0000000000000001",
+            "fff8123456789abc"
+          ],
+          [
+            "0010000000000000",
+            "fff8000000000001"
+          ],
+          [
+            "3690000000000000",
+            "fff8000000000000"
+          ],
+          [
+            "3690000000000001",
+            "fff7ffffffffffff"
+          ],
+          [
+            "36a0000000000000",
+            "fff3ffffffffffff"
+          ],
+          [
+            "3810000000000000",
+            "fff0123456789abc"
+          ],
+          [
+            "3ff0000000000000",
+            "fff000003fffffff"
+          ],
+          [
+            "3ff0000010000000",
+            "fff0000020000000"
+          ],
+          [
+            "3ff0000010000001",
+            "fff000001fffffff"
+          ],
+          [
+            "47efffffe0000000",
+            "fff0000010000000"
+          ],
+          [
+            "7ff0000000000000",
+            "fff0000000000001"
+          ],
+          [
+            "7ff0000000000001",
+            "fff0000000000000"
+          ],
+          [
+            "7ff0000010000000",
+            "c7efffffe0000000"
+          ],
+          [
+            "7ff000001fffffff",
+            "bff0000010000001"
+          ],
+          [
+            "7ff0000020000000",
+            "bff0000010000000"
+          ],
+          [
+            "7ff000003fffffff",
+            "bff0000000000000"
+          ],
+          [
+            "7ff0123456789abc",
+            "b810000000000000"
+          ],
+          [
+            "7ff3ffffffffffff",
+            "b6a0000000000000"
+          ],
+          [
+            "7ff7ffffffffffff",
+            "b690000000000001"
+          ],
+          [
+            "7ff8000000000000",
+            "b690000000000000"
+          ],
+          [
+            "7ff8000000000001",
+            "8010000000000000"
+          ],
+          [
+            "7ff8123456789abc",
+            "8000000000000001"
+          ],
+          [
+            "7fffffffffffffff",
+            "8000000000000000"
+          ],
+          [
+            "8000000000000000",
+            "7fffffffffffffff"
+          ],
+          [
+            "8000000000000001",
+            "7ff8123456789abc"
+          ],
+          [
+            "8010000000000000",
+            "7ff8000000000001"
+          ],
+          [
+            "b690000000000000",
+            "7ff8000000000000"
+          ],
+          [
+            "b690000000000001",
+            "7ff7ffffffffffff"
+          ],
+          [
+            "b6a0000000000000",
+            "7ff3ffffffffffff"
+          ],
+          [
+            "b810000000000000",
+            "7ff0123456789abc"
+          ],
+          [
+            "bff0000000000000",
+            "7ff000003fffffff"
+          ],
+          [
+            "bff0000010000000",
+            "7ff0000020000000"
+          ],
+          [
+            "bff0000010000001",
+            "7ff000001fffffff"
+          ],
+          [
+            "c7efffffe0000000",
+            "7ff0000010000000"
+          ],
+          [
+            "fff0000000000000",
+            "7ff0000000000001"
+          ],
+          [
+            "fff0000000000001",
+            "7ff0000000000000"
+          ],
+          [
+            "fff0000010000000",
+            "47efffffe0000000"
+          ],
+          [
+            "fff000001fffffff",
+            "3ff0000010000001"
+          ],
+          [
+            "fff0000020000000",
+            "3ff0000010000000"
+          ],
+          [
+            "fff000003fffffff",
+            "3ff0000000000000"
+          ],
+          [
+            "fff0123456789abc",
+            "3810000000000000"
+          ],
+          [
+            "fff3ffffffffffff",
+            "36a0000000000000"
+          ],
+          [
+            "fff7ffffffffffff",
+            "3690000000000001"
+          ],
+          [
+            "fff8000000000000",
+            "3690000000000000"
+          ],
+          [
+            "fff8000000000001",
+            "0010000000000000"
+          ],
+          [
+            "fff8123456789abc",
+            "0000000000000001"
+          ],
+          [
+            "ffffffffffffffff",
+            "0000000000000000"
+          ]
+        ]
+      },
+      {
+        "dtype": "complex64",
+        "id": "complex64-matrix6x8",
+        "kind": "numeric",
+        "requires_grad": true,
+        "shape": [
+          6,
+          8
+        ],
+        "values": [
+          [
+            "0000000000000000",
+            "ffffffffffffffff"
+          ],
+          [
+            "0000000000000001",
+            "fff8123456789abc"
+          ],
+          [
+            "0010000000000000",
+            "fff8000000000001"
+          ],
+          [
+            "3690000000000000",
+            "fff8000000000000"
+          ],
+          [
+            "3690000000000001",
+            "fff7ffffffffffff"
+          ],
+          [
+            "36a0000000000000",
+            "fff3ffffffffffff"
+          ],
+          [
+            "3810000000000000",
+            "fff0123456789abc"
+          ],
+          [
+            "3ff0000000000000",
+            "fff000003fffffff"
+          ],
+          [
+            "3ff0000010000000",
+            "fff0000020000000"
+          ],
+          [
+            "3ff0000010000001",
+            "fff000001fffffff"
+          ],
+          [
+            "47efffffe0000000",
+            "fff0000010000000"
+          ],
+          [
+            "7ff0000000000000",
+            "fff0000000000001"
+          ],
+          [
+            "7ff0000000000001",
+            "fff0000000000000"
+          ],
+          [
+            "7ff0000010000000",
+            "c7efffffe0000000"
+          ],
+          [
+            "7ff000001fffffff",
+            "bff0000010000001"
+          ],
+          [
+            "7ff0000020000000",
+            "bff0000010000000"
+          ],
+          [
+            "7ff000003fffffff",
+            "bff0000000000000"
+          ],
+          [
+            "7ff0123456789abc",
+            "b810000000000000"
+          ],
+          [
+            "7ff3ffffffffffff",
+            "b6a0000000000000"
+          ],
+          [
+            "7ff7ffffffffffff",
+            "b690000000000001"
+          ],
+          [
+            "7ff8000000000000",
+            "b690000000000000"
+          ],
+          [
+            "7ff8000000000001",
+            "8010000000000000"
+          ],
+          [
+            "7ff8123456789abc",
+            "8000000000000001"
+          ],
+          [
+            "7fffffffffffffff",
+            "8000000000000000"
+          ],
+          [
+            "8000000000000000",
+            "7fffffffffffffff"
+          ],
+          [
+            "8000000000000001",
+            "7ff8123456789abc"
+          ],
+          [
+            "8010000000000000",
+            "7ff8000000000001"
+          ],
+          [
+            "b690000000000000",
+            "7ff8000000000000"
+          ],
+          [
+            "b690000000000001",
+            "7ff7ffffffffffff"
+          ],
+          [
+            "b6a0000000000000",
+            "7ff3ffffffffffff"
+          ],
+          [
+            "b810000000000000",
+            "7ff0123456789abc"
+          ],
+          [
+            "bff0000000000000",
+            "7ff000003fffffff"
+          ],
+          [
+            "bff0000010000000",
+            "7ff0000020000000"
+          ],
+          [
+            "bff0000010000001",
+            "7ff000001fffffff"
+          ],
+          [
+            "c7efffffe0000000",
+            "7ff0000010000000"
+          ],
+          [
+            "fff0000000000000",
+            "7ff0000000000001"
+          ],
+          [
+            "fff0000000000001",
+            "7ff0000000000000"
+          ],
+          [
+            "fff0000010000000",
+            "47efffffe0000000"
+          ],
+          [
+            "fff000001fffffff",
+            "3ff0000010000001"
+          ],
+          [
+            "fff0000020000000",
+            "3ff0000010000000"
+          ],
+          [
+            "fff000003fffffff",
+            "3ff0000000000000"
+          ],
+          [
+            "fff0123456789abc",
+            "3810000000000000"
+          ],
+          [
+            "fff3ffffffffffff",
+            "36a0000000000000"
+          ],
+          [
+            "fff7ffffffffffff",
+            "3690000000000001"
+          ],
+          [
+            "fff8000000000000",
+            "3690000000000000"
+          ],
+          [
+            "fff8000000000001",
+            "0010000000000000"
+          ],
+          [
+            "fff8123456789abc",
+            "0000000000000001"
+          ],
+          [
+            "ffffffffffffffff",
+            "0000000000000000"
+          ]
+        ]
+      },
+      {
+        "dtype": "complex64",
+        "id": "complex64-scalar-17",
+        "kind": "numeric",
+        "requires_grad": false,
+        "shape": [],
+        "values": [
+          [
+            "7ff0123456789abc",
+            "b810000000000000"
+          ]
+        ]
+      },
+      {
+        "dtype": "complex64",
+        "id": "complex64-scalar-41",
+        "kind": "numeric",
+        "requires_grad": false,
+        "shape": [],
+        "values": [
+          [
+            "fff0123456789abc",
+            "3810000000000000"
+          ]
+        ]
+      },
+      {
+        "dtype": "complex64",
+        "id": "complex64-scalar-22",
+        "kind": "numeric",
+        "requires_grad": false,
+        "shape": [],
+        "values": [
+          [
+            "7ff8123456789abc",
+            "8000000000000001"
+          ]
+        ]
+      },
+      {
+        "dtype": "complex64",
+        "id": "complex64-scalar-24",
+        "kind": "numeric",
+        "requires_grad": false,
+        "shape": [],
+        "values": [
+          [
+            "8000000000000000",
+            "7fffffffffffffff"
+          ]
+        ]
+      },
+      {
+        "dtype": "complex128",
+        "id": "complex128-vector48",
+        "kind": "numeric",
+        "requires_grad": false,
+        "shape": [
+          48
+        ],
+        "values": [
+          [
+            "0000000000000000",
+            "ffffffffffffffff"
+          ],
+          [
+            "0000000000000001",
+            "fff8123456789abc"
+          ],
+          [
+            "0010000000000000",
+            "fff8000000000001"
+          ],
+          [
+            "3690000000000000",
+            "fff8000000000000"
+          ],
+          [
+            "3690000000000001",
+            "fff7ffffffffffff"
+          ],
+          [
+            "36a0000000000000",
+            "fff3ffffffffffff"
+          ],
+          [
+            "3810000000000000",
+            "fff0123456789abc"
+          ],
+          [
+            "3ff0000000000000",
+            "fff000003fffffff"
+          ],
+          [
+            "3ff0000010000000",
+            "fff0000020000000"
+          ],
+          [
+            "3ff0000010000001",
+            "fff000001fffffff"
+          ],
+          [
+            "47efffffe0000000",
+            "fff0000010000000"
+          ],
+          [
+            "7ff0000000000000",
+            "fff0000000000001"
+          ],
+          [
+            "7ff0000000000001",
+            "fff0000000000000"
+          ],
+          [
+            "7ff0000010000000",
+            "c7efffffe0000000"
+          ],
+          [
+            "7ff000001fffffff",
+            "bff0000010000001"
+          ],
+          [
+            "7ff0000020000000",
+            "bff0000010000000"
+          ],
+          [
+            "7ff000003fffffff",
+            "bff0000000000000"
+          ],
+          [
+            "7ff0123456789abc",
+            "b810000000000000"
+          ],
+          [
+            "7ff3ffffffffffff",
+            "b6a0000000000000"
+          ],
+          [
+            "7ff7ffffffffffff",
+            "b690000000000001"
+          ],
+          [
+            "7ff8000000000000",
+            "b690000000000000"
+          ],
+          [
+            "7ff8000000000001",
+            "8010000000000000"
+          ],
+          [
+            "7ff8123456789abc",
+            "8000000000000001"
+          ],
+          [
+            "7fffffffffffffff",
+            "8000000000000000"
+          ],
+          [
+            "8000000000000000",
+            "7fffffffffffffff"
+          ],
+          [
+            "8000000000000001",
+            "7ff8123456789abc"
+          ],
+          [
+            "8010000000000000",
+            "7ff8000000000001"
+          ],
+          [
+            "b690000000000000",
+            "7ff8000000000000"
+          ],
+          [
+            "b690000000000001",
+            "7ff7ffffffffffff"
+          ],
+          [
+            "b6a0000000000000",
+            "7ff3ffffffffffff"
+          ],
+          [
+            "b810000000000000",
+            "7ff0123456789abc"
+          ],
+          [
+            "bff0000000000000",
+            "7ff000003fffffff"
+          ],
+          [
+            "bff0000010000000",
+            "7ff0000020000000"
+          ],
+          [
+            "bff0000010000001",
+            "7ff000001fffffff"
+          ],
+          [
+            "c7efffffe0000000",
+            "7ff0000010000000"
+          ],
+          [
+            "fff0000000000000",
+            "7ff0000000000001"
+          ],
+          [
+            "fff0000000000001",
+            "7ff0000000000000"
+          ],
+          [
+            "fff0000010000000",
+            "47efffffe0000000"
+          ],
+          [
+            "fff000001fffffff",
+            "3ff0000010000001"
+          ],
+          [
+            "fff0000020000000",
+            "3ff0000010000000"
+          ],
+          [
+            "fff000003fffffff",
+            "3ff0000000000000"
+          ],
+          [
+            "fff0123456789abc",
+            "3810000000000000"
+          ],
+          [
+            "fff3ffffffffffff",
+            "36a0000000000000"
+          ],
+          [
+            "fff7ffffffffffff",
+            "3690000000000001"
+          ],
+          [
+            "fff8000000000000",
+            "3690000000000000"
+          ],
+          [
+            "fff8000000000001",
+            "0010000000000000"
+          ],
+          [
+            "fff8123456789abc",
+            "0000000000000001"
+          ],
+          [
+            "ffffffffffffffff",
+            "0000000000000000"
+          ]
+        ]
+      },
+      {
+        "dtype": "complex128",
+        "id": "complex128-matrix6x8",
+        "kind": "numeric",
+        "requires_grad": true,
+        "shape": [
+          6,
+          8
+        ],
+        "values": [
+          [
+            "0000000000000000",
+            "ffffffffffffffff"
+          ],
+          [
+            "0000000000000001",
+            "fff8123456789abc"
+          ],
+          [
+            "0010000000000000",
+            "fff8000000000001"
+          ],
+          [
+            "3690000000000000",
+            "fff8000000000000"
+          ],
+          [
+            "3690000000000001",
+            "fff7ffffffffffff"
+          ],
+          [
+            "36a0000000000000",
+            "fff3ffffffffffff"
+          ],
+          [
+            "3810000000000000",
+            "fff0123456789abc"
+          ],
+          [
+            "3ff0000000000000",
+            "fff000003fffffff"
+          ],
+          [
+            "3ff0000010000000",
+            "fff0000020000000"
+          ],
+          [
+            "3ff0000010000001",
+            "fff000001fffffff"
+          ],
+          [
+            "47efffffe0000000",
+            "fff0000010000000"
+          ],
+          [
+            "7ff0000000000000",
+            "fff0000000000001"
+          ],
+          [
+            "7ff0000000000001",
+            "fff0000000000000"
+          ],
+          [
+            "7ff0000010000000",
+            "c7efffffe0000000"
+          ],
+          [
+            "7ff000001fffffff",
+            "bff0000010000001"
+          ],
+          [
+            "7ff0000020000000",
+            "bff0000010000000"
+          ],
+          [
+            "7ff000003fffffff",
+            "bff0000000000000"
+          ],
+          [
+            "7ff0123456789abc",
+            "b810000000000000"
+          ],
+          [
+            "7ff3ffffffffffff",
+            "b6a0000000000000"
+          ],
+          [
+            "7ff7ffffffffffff",
+            "b690000000000001"
+          ],
+          [
+            "7ff8000000000000",
+            "b690000000000000"
+          ],
+          [
+            "7ff8000000000001",
+            "8010000000000000"
+          ],
+          [
+            "7ff8123456789abc",
+            "8000000000000001"
+          ],
+          [
+            "7fffffffffffffff",
+            "8000000000000000"
+          ],
+          [
+            "8000000000000000",
+            "7fffffffffffffff"
+          ],
+          [
+            "8000000000000001",
+            "7ff8123456789abc"
+          ],
+          [
+            "8010000000000000",
+            "7ff8000000000001"
+          ],
+          [
+            "b690000000000000",
+            "7ff8000000000000"
+          ],
+          [
+            "b690000000000001",
+            "7ff7ffffffffffff"
+          ],
+          [
+            "b6a0000000000000",
+            "7ff3ffffffffffff"
+          ],
+          [
+            "b810000000000000",
+            "7ff0123456789abc"
+          ],
+          [
+            "bff0000000000000",
+            "7ff000003fffffff"
+          ],
+          [
+            "bff0000010000000",
+            "7ff0000020000000"
+          ],
+          [
+            "bff0000010000001",
+            "7ff000001fffffff"
+          ],
+          [
+            "c7efffffe0000000",
+            "7ff0000010000000"
+          ],
+          [
+            "fff0000000000000",
+            "7ff0000000000001"
+          ],
+          [
+            "fff0000000000001",
+            "7ff0000000000000"
+          ],
+          [
+            "fff0000010000000",
+            "47efffffe0000000"
+          ],
+          [
+            "fff000001fffffff",
+            "3ff0000010000001"
+          ],
+          [
+            "fff0000020000000",
+            "3ff0000010000000"
+          ],
+          [
+            "fff000003fffffff",
+            "3ff0000000000000"
+          ],
+          [
+            "fff0123456789abc",
+            "3810000000000000"
+          ],
+          [
+            "fff3ffffffffffff",
+            "36a0000000000000"
+          ],
+          [
+            "fff7ffffffffffff",
+            "3690000000000001"
+          ],
+          [
+            "fff8000000000000",
+            "3690000000000000"
+          ],
+          [
+            "fff8000000000001",
+            "0010000000000000"
+          ],
+          [
+            "fff8123456789abc",
+            "0000000000000001"
+          ],
+          [
+            "ffffffffffffffff",
+            "0000000000000000"
+          ]
+        ]
+      },
+      {
+        "dtype": "complex128",
+        "id": "complex128-scalar-17",
+        "kind": "numeric",
+        "requires_grad": false,
+        "shape": [],
+        "values": [
+          [
+            "7ff0123456789abc",
+            "b810000000000000"
+          ]
+        ]
+      },
+      {
+        "dtype": "complex128",
+        "id": "complex128-scalar-41",
+        "kind": "numeric",
+        "requires_grad": false,
+        "shape": [],
+        "values": [
+          [
+            "fff0123456789abc",
+            "3810000000000000"
+          ]
+        ]
+      },
+      {
+        "dtype": "complex128",
+        "id": "complex128-scalar-22",
+        "kind": "numeric",
+        "requires_grad": false,
+        "shape": [],
+        "values": [
+          [
+            "7ff8123456789abc",
+            "8000000000000001"
+          ]
+        ]
+      },
+      {
+        "dtype": "complex128",
+        "id": "complex128-scalar-24",
+        "kind": "numeric",
+        "requires_grad": false,
+        "shape": [],
+        "values": [
+          [
+            "8000000000000000",
+            "7fffffffffffffff"
+          ]
+        ]
+      },
+      {
+        "dtype": "float32",
+        "id": "float32-raw-bits",
+        "kind": "raw",
+        "raw": "0100807f4523817f0100c07f010080ff452381ff0100c0ff0000807f000080ff0000000000000080",
+        "shape": [
+          10
+        ]
+      },
+      {
+        "dtype": "complex64",
+        "id": "complex64-raw-bits",
+        "kind": "raw",
+        "raw": "0100807f4523817f0100c07f010080ff452381ff0100c0ff0000807f000080ff0000000000000080",
+        "shape": [
+          5
+        ]
+      },
+      {
+        "dtype": "float64",
+        "id": "float64-raw-bits",
+        "kind": "raw",
+        "raw": "010000000000f07fbc9a78563412f07fbc9a78563412f87f010000000000f0ffbc9a78563412f0ffbc9a78563412f8ff000000000000f07f000000000000f0ff00000000000000000000000000000080",
+        "shape": [
+          10
+        ]
+      },
+      {
+        "dtype": "complex128",
+        "id": "complex128-raw-bits",
+        "kind": "raw",
+        "raw": "010000000000f07fbc9a78563412f07fbc9a78563412f87f010000000000f0ffbc9a78563412f0ffbc9a78563412f8ff000000000000f07f000000000000f0ff00000000000000000000000000000080",
+        "shape": [
+          5
+        ]
+      }
+    ],
+    "owner_path": "/home/qq/HeptaTorch-work/r46-cumulative-4068-qualification-pub-v1/portable-v1/package/payload/helpers/owner_observer.py",
+    "schema": "heptatorch.scalar-codec28.r46.v1"
+  },
+  "runs": [
+    {
+      "backend": "native",
+      "client": "/home/qq/HeptaTorch-work/r46-sgd-ieee-scalar-root-v2/client14",
+      "id": "baseline314",
+      "python": "/usr/bin/python3"
+    },
+    {
+      "backend": "native",
+      "client": "/home/qq/HeptaTorch-work/r46-f32-snan-codec-root-v1/client14",
+      "id": "candidate314",
+      "python": "/usr/bin/python3"
+    },
+    {
+      "backend": "native",
+      "client": "/home/qq/HeptaTorch-work/r46-sgd-ieee-scalar-root-v2/client14",
+      "id": "baseline312",
+      "python": "/tmp/HeptaTorch-original35-ai395-original-oracle-prefix-v1/oracle/bin/python"
+    },
+    {
+      "backend": "native",
+      "client": "/home/qq/HeptaTorch-work/r46-f32-snan-codec-root-v1/client14",
+      "id": "candidate312",
+      "python": "/tmp/HeptaTorch-original35-ai395-original-oracle-prefix-v1/oracle/bin/python"
+    },
+    {
+      "backend": "torch",
+      "id": "torch312",
+      "python": "/tmp/HeptaTorch-original35-ai395-original-oracle-prefix-v1/oracle/bin/python"
+    }
+  ],
+  "worker": "import argparse,hashlib,json,pathlib,struct,sys,types,traceback\nap=argparse.ArgumentParser()\nfor key in (\"backend\",\"output\",\"image\",\"client\",\"expected\"):ap.add_argument(\"--\"+key,required=True)\na=ap.parse_args();O=pathlib.Path(a.output);O.mkdir(parents=True,exist_ok=False);plan=json.load(sys.stdin)\nif a.backend==\"native\":\n sys.path.insert(0,a.client);import heptatorch as ht\n op=pathlib.Path(plan[\"owner_path\"]);raw=op.read_bytes();assert len(raw)==14175 and hashlib.sha256(raw).hexdigest()==\"663d83cf9c11ff50c51da6dd9e193427188d017203e56a3ee4b68b9f8bdba318\"\n OWNER=types.ModuleType(\"owner\");OWNER.__file__=str(op);exec(compile(raw,str(op),\"exec\"),OWNER.__dict__)\nelse:import torch as ht\ndef number(word):return struct.unpack(\"<d\",bytes.fromhex(word)[::-1])[0]\ndef value(v):return complex(number(v[0]),number(v[1])) if isinstance(v,list)else number(v)\ndef shaped(values,shape):\n if not shape:assert len(values)==1;return values[0]\n if len(shape)==1:return values\n width=shape[-1];return [values[i:i+width]for i in range(0,len(values),width)]\ndef observe(t):\n raw=t._values()[1]if a.backend==\"native\"else bytes(t.detach().contiguous().reshape(-1).view(ht.uint8).tolist())\n return {\"raw\":raw.hex(),\"shape\":list(t.shape),\"stride\":list(t.stride()),\"dtype\":str(t.dtype),\"version\":t._version,\"requires_grad\":bool(t.requires_grad)}\ndef replay(case):\n src=case/\"native\";dst=case/\"replay\";frames=(src/\"requests.frames.bin\").read_bytes();at=0;count=0\n with OWNER.replay_type(ht.NativeSession)(a.image,expected_sha256=a.expected,trace_directory=dst)as session:\n  while at<len(frames):\n   magic,size=struct.unpack_from(\"<8sQ\",frames,at);assert magic==b\"HTOWNR01\"and at+16+size<=len(frames)\n   body=frames[at+16:at+16+size];at+=16+size;session.exchange(body);count+=1\n assert at==len(frames)\n for name in (\"requests.frames.bin\",\"responses.frames.bin\"):assert (src/name).read_bytes()==(dst/name).read_bytes()\n owner=json.loads((dst/\"full-owner-replay.json\").read_bytes());assert owner[\"status\"]==\"PASS\"\n return {\"frames\":count,\"all_wire_bytes_equal\":True,\"owner\":owner}\nrows=[]\nfor c in plan[\"cases\"]:\n case=O/c[\"id\"];case.mkdir();r={\"id\":c[\"id\"],\"kind\":c[\"kind\"],\"status\":\"PASS_OBSERVATION\"};session=t=collector=None\n try:\n  dt=getattr(ht,c[\"dtype\"])\n  if a.backend==\"native\":session=ht.TensorSession(a.image,expected_sha256=a.expected,trace_directory=case/\"native\")\n  if c[\"kind\"]==\"raw\":\n   raw=bytes.fromhex(c[\"raw\"])\n   t=session.from_bytes(raw,c[\"shape\"],dtype=dt)if session is not None else ht.frombuffer(bytearray(raw),dtype=dt).clone().reshape(c[\"shape\"])\n  else:\n   data=shaped([value(v)for v in c[\"values\"]],c[\"shape\"])\n   t=session.tensor(data,dtype=dt,requires_grad=c[\"requires_grad\"])if session is not None else ht.tensor(data,dtype=dt,requires_grad=c[\"requires_grad\"])\n  if session is not None:\n   collector=OWNER.Collector(session.native,case/\"native\"/\"owners\");collector.bind_root(t._handle);r[\"physical\"]=collector.capture(\"after-constructor\")[\"record\"]\n  r[\"observation\"]=observe(t)\n  if c[\"kind\"]==\"raw\":assert r[\"observation\"][\"raw\"]==c[\"raw\"],\"explicit byte import must preserve every bit\"\n except Exception as error:r[\"status\"]=\"FAIL_OBSERVATION\";r[\"error\"]={\"type\":type(error).__name__,\"message\":str(error),\"traceback\":traceback.format_exc()}\n finally:\n  if session is not None:\n   try:\n    if t is not None and not t._released:t.release()\n    r[\"audit\"]=session.audit();r[\"ownership\"]=collector.finish_after_release()if collector else None\n   except Exception as error:r[\"status\"]=\"FAIL_OBSERVATION\";r[\"cleanup_error\"]={\"type\":type(error).__name__,\"message\":str(error),\"traceback\":traceback.format_exc()}\n   finally:session.close()\n if session is not None and r[\"status\"]==\"PASS_OBSERVATION\":\n  try:r[\"replay\"]=replay(case)\n  except Exception as error:r[\"status\"]=\"FAIL_OBSERVATION\";r[\"replay_error\"]={\"type\":type(error).__name__,\"message\":str(error),\"traceback\":traceback.format_exc()}\n rows.append(r)\nreport={\"backend\":a.backend,\"python\":sys.version,\"torch_version\":getattr(ht,\"__version__\",None),\"cases\":rows,\"observed\":sum(r[\"status\"]==\"PASS_OBSERVATION\"for r in rows)}\nraw=(json.dumps(report,sort_keys=True,indent=2)+\"\\n\").encode();(O/\"REPORT.json\").write_bytes(raw)\nprint(json.dumps({\"cases\":len(rows),\"observed\":report[\"observed\"],\"report\":{\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()}},sort_keys=True));sys.exit(0 if report[\"observed\"]==len(rows)else 1)\n"
+}
