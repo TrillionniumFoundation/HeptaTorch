@@ -1,5 +1,24 @@
 # Reproducible rank-N F64 qualification
 
+## Recover the fixed native tools
+
+The compiler and linker can be recovered directly from the existing committed
+archive; a separate Hepta installation is not required. The recovery verifies
+the complete compressed stream, tar contents and all four original members,
+then writes only the two executable tools to a new directory.
+
+```sh
+python3 -I -S -B /absolute/HeptaTorch/tools/current_runtime/rankn_f64_entry_r41_v1/restore_tools.py \
+  --repository /absolute/HeptaTorch \
+  --output /absolute/new-toolchain
+```
+
+The existing parent directory must be writable. `toolchain.json` records the
+archive and recovered executable identities. This restores the pinned tool
+bytes; it does not rebuild the tools or execute a tensor program.
+
+## Run the original qualification
+
 `qualify.py` runs the original 32-case Torch-reference comparison and the
 original eight no-grad multiview lifetime controls against one explicit native
 image and its complete thirteen-module client. Both original drivers are used
