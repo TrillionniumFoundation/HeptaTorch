@@ -1,0 +1,229 @@
+{
+  "schema": "heptatorch.collector.initialization-cleanup.fixed-input.v1",
+  "before": {
+    "wrapper": {
+      "path": "continuation/collector_execution_bounds_v1/outer-supervision-v1/run_bounded_collector.py",
+      "blob_sha": "e26b64faca1c56f4129ba2081fb6e6256c2c93dc",
+      "bytes": 30228,
+      "sha256": "19104685dc2501289ea252c687e39f60439470ebdfd92e43ba5769b8bd295b14"
+    },
+    "runtime_input": {
+      "path": "continuation/collector_execution_bounds_v1/outer-supervision-v1/fixed-input.json",
+      "blob_sha": "5cd850d2de6755fe2baa4548cc3d5536f8cb1b43",
+      "bytes": 4241,
+      "sha256": "e50e8f2fc7dbeea16bc2e96fab01357bdb59f8c1cef12ba37f70c555b92bfff9"
+    },
+    "controls": {
+      "path": "continuation/collector_execution_bounds_v1/outer-supervision-v1/run_source_controls.py",
+      "blob_sha": "090f995edf4b317f5e3bbdc4ac2466f4218a248f",
+      "bytes": 17015,
+      "sha256": "b5ab06aeb1b220a8a68c6dbd4cb1ac4d41b7a54e828a9162cc353c866e092eb7"
+    },
+    "source_input": {
+      "path": "continuation/collector_execution_bounds_v1/outer-supervision-v1/source-inputs.json",
+      "blob_sha": "e904b6c7e1207219231557238a5a81010cef97a0",
+      "bytes": 4077,
+      "sha256": "4590fd795fd1903021174e7a2ac44d4aedc4d736c3f8e0cc2445750216465508"
+    },
+    "workflow": {
+      "path": ".github/workflows/hia-collector-outer-bounds-source.yml",
+      "blob_sha": "6792545908f8f919c2c9f93b7502dc16f0f08173",
+      "bytes": 8665,
+      "sha256": "3dd5d979eeb9c3f7e8d20851e0ff87d35743132e61c328a480af6b87d1027785"
+    }
+  },
+  "after": {
+    "wrapper": {
+      "path": "continuation/collector_execution_bounds_v1/outer-supervision-v1/run_bounded_collector.py",
+      "blob_sha": "68fdaa77e091c9357d97de5adb90718eeee4fd92",
+      "bytes": 31530,
+      "sha256": "2e364fd0c4bdd03afcd0e41a18f7d619fff21c7d63bd6a83c09b0b77a93d3f9d"
+    },
+    "runtime_input": {
+      "path": "continuation/collector_execution_bounds_v1/outer-supervision-v1/fixed-input.json",
+      "blob_sha": "ef103f8a9275c7ae56b10796fe5212315283a015",
+      "bytes": 4241,
+      "sha256": "fe98556ac1911794df2c7c44b699189912bdd8af3f4f1288238b20594f6515e8"
+    },
+    "controls": {
+      "path": "continuation/collector_execution_bounds_v1/outer-supervision-v1/run_source_controls.py",
+      "blob_sha": "388922f7e9e565e67a054ff6390bca716db25a98",
+      "bytes": 20020,
+      "sha256": "78463b835cf76dcd784ae51f6ef24b7750d8d559e07c64b4adda3a9429552556"
+    },
+    "source_input": {
+      "path": "continuation/collector_execution_bounds_v1/outer-supervision-v1/source-inputs.json",
+      "blob_sha": "5d161ebb701818328dcb65eff8cee93fde0165b1",
+      "bytes": 4077,
+      "sha256": "bfe0a1bdc6a46a03570318c23e06b105a97bd3104d50e1318bb67562f380f1c7"
+    },
+    "workflow": {
+      "path": ".github/workflows/hia-collector-outer-bounds-source.yml",
+      "blob_sha": "ac1bbf83bab67d7c1bb4401d9caa7eb8cdef924d",
+      "bytes": 8872,
+      "sha256": "2700189813858648b0ae2ecb6f2d3e9ae0bdec31f278fed3a62d31e6abe4874d"
+    }
+  },
+  "wrapper_edits": [
+    {
+      "label": "precise ownership wording for unreturned spawns",
+      "offset": 6467,
+      "before": "    \"\"\"Adopt only kernel-reparented children of this fresh single-threaded wrapper.\"\"\"\n",
+      "after": "    \"\"\"Bind kernel-direct children only during this exclusive owned launch phase.\"\"\"\n"
+    },
+    {
+      "label": "record observed kernel ownership without inferring reparenting",
+      "offset": 7155,
+      "before": "                reason=\"kernel-direct-child-after-subreaper-adoption\")\n",
+      "after": "                reason=\"kernel-direct-child-during-exclusive-owned-launch-phase\")\n"
+    },
+    {
+      "label": "fully initialized local original-class shell",
+      "offset": 7652,
+      "before": "def run_process(command, cwd, output, process, execution_seconds, cleanup_seconds,\n",
+      "after": "def process_tree_shell(process, root_pid):\n    \"\"\"Complete local shell before returning; no constructor or /proc work here.\"\"\"\n    shell = object.__new__(process.ProcessTree)\n    shell.__dict__.update(root=root_pid, known={}, root_initialized=True,\n                          cleanup_errors=[], terminated_groups=set())\n    # True prevents a bare historical root PID from granting authority in a\n    # fallback. Only actual kernel-direct children seed that fallback.\n    return shell\n\n\ndef run_process(command, cwd, output, process, execution_seconds, cleanup_seconds,\n"
+    },
+    {
+      "label": "separate normal initialization completion",
+      "offset": 8477,
+      "before": "    child = tree = stdout = stderr = None\n",
+      "after": "    child = tree = stdout = stderr = None\n    tree_ready = False\n    root_pid = 0\n"
+    },
+    {
+      "label": "explicit launch and fallback states",
+      "offset": 8808,
+      "before": "        started=False, timed_out=False, forced_cleanup=False, complete_primary=None,\n",
+      "after": "        started=False, launch_attempted=False, timed_out=False, forced_cleanup=False,\n        complete_initialization_cleanup_fallback=False, complete_primary=None,\n"
+    },
+    {
+      "label": "remember launch before the Popen return window",
+      "offset": 10519,
+      "before": "            child = subprocess.Popen(command, cwd=cwd, stdin=subprocess.DEVNULL,\n",
+      "after": "            receipt[\"launch_attempted\"] = True\n            child = subprocess.Popen(command, cwd=cwd, stdin=subprocess.DEVNULL,\n"
+    },
+    {
+      "label": "hold complete shell before original constructor",
+      "offset": 10791,
+      "before": "            tree = process.ProcessTree(child.pid)\n",
+      "after": "            root_pid = child.pid\n            tree = process_tree_shell(process, root_pid)\n            process.ProcessTree.__init__(tree, root_pid)\n            tree_ready = True\n"
+    },
+    {
+      "label": "kernel-owned cleanup independent of partially initialized tree",
+      "offset": 11752,
+      "before": "            with deadline(cleanup_seconds, phase + \"-cleanup\"):\n                if tree is not None:\n",
+      "after": "            with deadline(cleanup_seconds, phase + \"-cleanup\"):\n                if receipt[\"launch_attempted\"] and not tree_ready:\n                    root_pid = child.pid if child is not None else 0\n                    tree = process_tree_shell(process, root_pid)\n                    # Prelaunch kernel census was empty. This also covers a\n                    # Popen interrupted before assigning its returned object.\n                    track_owned(tree, process, -1, adopted)\n                    receipt[\"complete_initialization_cleanup_fallback\"] = True\n                if tree is not None:\n"
+    },
+    {
+      "label": "cleanup handles an unreturned Popen",
+      "offset": 12439,
+      "before": "                        remaining = track_owned(tree, process, child.pid, adopted)\n",
+      "after": "                        remaining = track_owned(tree, process, root_pid, adopted)\n"
+    },
+    {
+      "label": "wait only a returned Popen object",
+      "offset": 12929,
+      "before": "                    if child.poll() is None:\n                        child.wait(timeout=max(0.001, end - time.monotonic()))\n",
+      "after": "                    if child is not None and child.poll() is None:\n                        child.wait(timeout=max(0.001, end - time.monotonic()))\n"
+    },
+    {
+      "label": "final exact census independent of returned object",
+      "offset": 13728,
+      "before": "                            tree, process, child.pid, adopted)))\n",
+      "after": "                            tree, process, root_pid, adopted)))\n"
+    }
+  ],
+  "control_edits": [
+    {
+      "offset": 10450,
+      "before": "        def fresh_only():\n",
+      "after": "        def initialization_failures():\n            original_init = process.ProcessTree.__init__\n            constructor_calls = []\n            def partial_initializer(self, pid):\n                constructor_calls.append(pid)\n                self.root = pid\n                self.__dict__.pop(\"known\", None)\n                raise RuntimeError(\"controlled incomplete ProcessTree initialization\")\n            process.ProcessTree.__init__ = partial_initializer\n            try:\n                first = child(\"constructor-failure\", \"import time\\ntime.sleep(60)\\n\")\n            finally:\n                process.ProcessTree.__init__ = original_init\n            no_running(first)\n            need(len(constructor_calls) == 1 and first[\"started\"]\n                 and first[\"complete_initialization_cleanup_fallback\"]\n                 and first[\"forced_cleanup\"] and first[\"status\"] == \"FAIL_ORIGINAL_PROCESS\"\n                 and \"controlled incomplete ProcessTree initialization\" in first[\"complete_primary\"][\"message\"]\n                 and not (Path(\"/proc\")/str(first[\"pid\"])).exists(),\n                 \"actual partial constructor failure preserves error and cleans its owned child\")\n            original_popen = M.subprocess.Popen\n            unreturned_children = []\n            def spawn_then_fail(*values, **keywords):\n                child_process = original_popen(*values, **keywords)\n                unreturned_children.append(child_process)\n                raise RuntimeError(\"controlled Popen return-assignment interruption\")\n            M.subprocess.Popen = spawn_then_fail\n            try:\n                second = child(\"unreturned-spawn\", \"import time\\ntime.sleep(60)\\n\")\n            finally:\n                M.subprocess.Popen = original_popen\n            no_running(second)\n            need(len(unreturned_children) == 1 and not second[\"started\"]\n                 and second[\"launch_attempted\"]\n                 and second[\"complete_initialization_cleanup_fallback\"]\n                 and second[\"forced_cleanup\"] and second[\"status\"] == \"FAIL_ORIGINAL_PROCESS\"\n                 and \"controlled Popen return-assignment interruption\" in second[\"complete_primary\"][\"message\"],\n                 \"unreturned actual spawn remains failure and is found through kernel parentage\")\n            pid = unreturned_children[0].pid\n            need(any(row[\"pid\"] == pid for row in second[\"complete_adopted_descendants\"])\n                 and not (Path(\"/proc\")/str(pid)).exists(),\n                 \"actual unreturned spawn reaped under exact original pidfd methods\")\n            # It has already been reaped by the fallback. Do not infer an exit\n            # status from the discarded Popen object's subsequent poll.\n            unreturned_children[0].poll()\n            return dict(complete_constructor_failure=first,\n                        complete_unreturned_spawn_failure=second, actual_unreturned_pid=pid)\n        check(\"actual-initialization-and-unreturned-spawn-cleanup\", initialization_failures)\n\n        def fresh_only():\n",
+      "label": "actual two initialization failure subcases"
+    },
+    {
+      "label": "thirteen retained plus new control count",
+      "offset": 19304,
+      "before": "need(len(report[\"controls\"]) == 12",
+      "after": "need(len(report[\"controls\"]) == 13"
+    },
+    {
+      "label": "count label",
+      "offset": 19429,
+      "before": "\"all twelve actual SOURCE controls\"",
+      "after": "\"all thirteen actual SOURCE controls\""
+    },
+    {
+      "label": "reported exact control count",
+      "offset": 19554,
+      "before": "report[\"passed\"] = 12",
+      "after": "report[\"passed\"] = 13"
+    }
+  ],
+  "workflow_edits": [
+    {
+      "label": "complete source manifest pin",
+      "offset": 3741,
+      "before": "{\"path\":\"continuation/collector_execution_bounds_v1/outer-supervision-v1/source-inputs.json\",\"blob_sha\":\"e904b6c7e1207219231557238a5a81010cef97a0\",\"bytes\":4077,\"sha256\":\"4590fd795fd1903021174e7a2ac44d4aedc4d736c3f8e0cc2445750216465508\"}",
+      "after": "{\"path\":\"continuation/collector_execution_bounds_v1/outer-supervision-v1/source-inputs.json\",\"blob_sha\":\"5d161ebb701818328dcb65eff8cee93fde0165b1\",\"bytes\":4077,\"sha256\":\"bfe0a1bdc6a46a03570318c23e06b105a97bd3104d50e1318bb67562f380f1c7\"}"
+    },
+    {
+      "label": "runtime input full SHA",
+      "offset": 6005,
+      "before": "e50e8f2fc7dbeea16bc2e96fab01357bdb59f8c1cef12ba37f70c555b92bfff9",
+      "after": "fe98556ac1911794df2c7c44b699189912bdd8af3f4f1288238b20594f6515e8"
+    },
+    {
+      "label": "control count in fixed source gate",
+      "offset": 4834,
+      "before": "I[\"controlled_process_cases\"]==12",
+      "after": "I[\"controlled_process_cases\"]==13"
+    },
+    {
+      "label": "actual SOURCE13 stage label",
+      "offset": 5652,
+      "before": "Execute twelve actual bounded SOURCE process controls",
+      "after": "Execute thirteen actual bounded SOURCE process controls"
+    },
+    {
+      "label": "actual report passed count",
+      "offset": 6588,
+      "before": "r[\"passed\"]==12",
+      "after": "r[\"passed\"]==13"
+    },
+    {
+      "label": "complete control row count",
+      "offset": 6621,
+      "before": "len(r[\"controls\"])==12",
+      "after": "len(r[\"controls\"])==13"
+    },
+    {
+      "label": "remove invalid job-level runner context",
+      "offset": 1508,
+      "before": "    env:\n      SOURCE_SCOPE: ${{ runner.temp }}/collector-outer-bounds-source\n",
+      "after": ""
+    },
+    {
+      "label": "permitted step env Verify and retain all complete original SOURCE files",
+      "offset": 3231,
+      "before": "      - name: Verify and retain all complete original SOURCE files\n",
+      "after": "      - name: Verify and retain all complete original SOURCE files\n        env:\n          SOURCE_SCOPE: ${{ runner.temp }}/collector-outer-bounds-source\n"
+    },
+    {
+      "label": "permitted step env Execute thirteen actual bounded SOURCE process controls",
+      "offset": 5646,
+      "before": "      - name: Execute thirteen actual bounded SOURCE process controls\n",
+      "after": "      - name: Execute thirteen actual bounded SOURCE process controls\n        env:\n          SOURCE_SCOPE: ${{ runner.temp }}/collector-outer-bounds-source\n"
+    },
+    {
+      "label": "permitted step env Preserve complete SOURCE report in the original terminal",
+      "offset": 7020,
+      "before": "      - name: Preserve complete SOURCE report in the original terminal\n",
+      "after": "      - name: Preserve complete SOURCE report in the original terminal\n        env:\n          SOURCE_SCOPE: ${{ runner.temp }}/collector-outer-bounds-source\n"
+    },
+    {
+      "label": "permitted upload with runner context",
+      "offset": 8712,
+      "before": "          path: ${{ env.SOURCE_SCOPE }}",
+      "after": "          path: ${{ runner.temp }}/collector-outer-bounds-source"
+    }
+  ]
+}
