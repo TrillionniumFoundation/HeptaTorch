@@ -12,6 +12,14 @@ The five [indexed evidence archives](tools/current_runtime/rankn_copy_owned_save
 
 The [4,066-function baseline](artifacts/current_runtime/leaf_view_selection_copy_sgd_r46_v1/README.md), [its complete two-cold evidence](artifacts/current_runtime/leaf_view_selection_copy_sgd_r46_v1/complete/INDEX.json), and [the independent one-function seed repair](tools/current_runtime/f64_axis_seed_lifetime_r46_v1/README.md) retain their own source, image and regression identities. The [public memory-format client](tools/current_runtime/public_memory_format_r45_v3/README.md) and [its complete history](artifacts/current_runtime/public_memory_format_r45_v3/complete/INDEX.json) remain available. The new public Copy/Saved diagnostic client has separate source and qualification records. Original35 common admission, default-profile promotion and complete PyTorch acceptance remain open gates.
 
+## Original public F64 logical192 on the cumulative HIA runtime
+
+The [complete public F64 logical192 qualification](artifacts/current_runtime/original35_public192_r46_v1/README.md) passes on source `0e6e4414c307772fdc4245bde602c507e5556e7efdf247eb1c1e8248dfecb1ba` and image `42545a2a7414310e9f7a2580c1999513c5864b76c9842a6ab97caf4ac61aaec5`: all 192 original cases, 18 protocol controls, two actual OOM/retry controls and two exact-request leaf/view scope successors. The original main code object and numerical methods are retained. Full readback covers 196 native children, 3,733 frames and 8,675 checks; an independent postcheck rereads all 14,809 inputs and their nine physical fields.
+
+The new signed-zero leaf reference passes the complete original wheel/installation/process predicates, including all 12,567 immutable installed members and 12 shared libraries. Both independent 43-unit cold builds are admitted and compared. [The complete evidence archive](artifacts/current_runtime/original35_public192_r46_v1/complete/INDEX.json) preserves 1,439 files and 410 directories, with an actual standalone restore comparing every original byte and mode. Shared original source, reference and cold-build dependencies have a complete external input census.
+
+The original qualifier's cold-input binding and scope dispatch have explicit whole-source inverses. Earlier scope evidence retains its original scope and flags. Qualification on the later 4,073-function product, full original35 acceptance and default-profile promotion remain separately identified integration steps.
+
 ## Shared high-rank graphs and grad mode: qualified HIA composition
 
 The [V30 HIA composition](tools/current_runtime/rankn_pair_semantics_joint_r43_v1/README.md)

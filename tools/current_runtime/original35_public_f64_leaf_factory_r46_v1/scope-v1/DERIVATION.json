@@ -1,0 +1,67 @@
+{
+  "Native_original_methods_unchanged": true,
+  "OwnerModel_original_methods_unchanged": true,
+  "added_definitions": [
+    "leaf_factory_observe"
+  ],
+  "after": {
+    "bytes": 40015,
+    "path": "/home/qq/heptatorch-c491-r41-recovery/HeptaTorch/tools/current_runtime/original35_public_f64_leaf_factory_r46_v1/scope-v1/after.py",
+    "sha256": "89668a28f455ee96de0d1a6a0ccf832fae9cc106fc31002f5d0271db807c722e"
+  },
+  "before": {
+    "bytes": 34532,
+    "path": "/home/qq/heptatorch-c491-r41-recovery/HeptaTorch/tools/current_runtime/original35_public_f64_leaf_factory_r46_v1/scope-v1/before.py",
+    "sha256": "d07fcfcc0429161ea876a28259f6acc02a8cf2a7c1b8f2113f16a240a39b7dc0"
+  },
+  "changed_original_definitions": [
+    "replay_scope",
+    "scope_controls"
+  ],
+  "hunks": [
+    {
+      "after": "The\npublic192 successor retains both original scope inputs and adds one explicit\ntracked-leaf contract with an independently executed signed-zero reference.",
+      "before": "The\npublic192 successor retains its original two scope inputs and the AD refusal."
+    },
+    {
+      "after": "def leaf_factory_observe(n, wire, payload, name, successor):\n    \"\"\"Exact signed-zero tracked F64 factory; every live word and owner is checked.\"\"\"\n    reference = successor.leaf_factory_reference\n    n.check(name + '/literal-request-sha256', sha(wire.packet([(97, 4, payload)])),\n            '3618ace0333a22bbad23a8103a32b6a45766eb11808341e916c64a1c407d4868')\n    n.check(name + '/actual-Torch-population', reference['population'], 1)\n    n.check(name + '/actual-Torch-inputs-stable', reference['all_inputs_unchanged'], True)\n    n.check(name + '/actual-Torch-RNG-unchanged', reference['rng_unchanged'], True)\n    n.check(name + '/actual-Torch-complete-RNG', len(bytes.fromhex(reference['rng_before_hex'])), 5056)\n    n.check(name + '/actual-Torch-complete-RNG-equality', reference['rng_after_hex'], reference['rng_before_hex'])\n    n.check(name + '/actual-Torch-lifetime-ended', reference['all_Torch_Tensors_released'], True)\n    status, records, before, after = n.issue([(97, 4, payload)], name)\n    n.check(name + '/status', status, 0)\n    n.check(name + '/one-factory-result', [record['opcode'] for record in records], [97])\n    token = records[0]['value']\n    initial = view_native.Memory(before['bytes'])\n    created = view_native.Memory(after['bytes'])\n    index = initial.q(8)\n    counter = initial.q(120)\n    baseline = {kind: view_native.live_rows(initial, kind) for kind in range(1, 9)}\n    tensor = created.row(1, token)\n    node = created.node(token)\n    storage, version = node[27:29]\n    n.check(name + '/fresh-Tensor', token not in baseline[1], True)\n    n.check(name + '/fresh-Storage', storage not in baseline[2], True)\n    n.check(name + '/fresh-Version', version not in baseline[3], True)\n    n.check(name + '/exact-new-descriptor-index', tensor[6], index)\n    storage_row = created.row(2, storage)\n    expected = [0] * 84\n    expected[0:3] = [1, 2, (1 << 63) + storage_row[2]]\n    expected[4] = 1\n    expected[8] = index\n    expected[12] = 2\n    expected[16] = 1\n    expected[24:31] = [token, 1, 0, storage, version, 0, 1]\n    expected[38] = 1\n    expected[40] = counter + 1\n    expected[72] = 4\n    inventory = {kind: dict(rows) for kind, rows in baseline.items()}\n    inventory[1][token] = (token >> 32, 1, storage, version, 0, 16, index, 0)\n    inventory[2][storage] = (storage >> 32, 1, storage_row[2], 16, 16, 1, 1, 0)\n    inventory[3][version] = (version >> 32, 1, 0, 1, 0, 0, 0, 0)\n\n    def old_nodes(memory, label):\n        for old_index in range(1, initial.q(8)):\n            old = view_native.indexed_node(initial, old_index)\n            if old[38]:\n                n.check(name + '/' + label + '/all84-original-node-%d' % old_index,\n                        view_native.indexed_node(memory, old_index), old)\n\n    def exact_live(memory, label):\n        n.check(name + '/' + label + '/all84-new-tracked-leaf', list(memory.node(token)), expected)\n        n.check(name + '/' + label + '/one-descriptor-consumed', memory.q(8), index + 1)\n        n.check(name + '/' + label + '/one-incarnation-consumed', memory.q(120), counter + 1)\n        for kind in range(1, 9):\n            n.check(name + '/' + label + '/entire-live-owner-table%d' % kind,\n                    view_native.live_rows(memory, kind), inventory[kind])\n        old_nodes(memory, label)\n        start = memory.start + storage_row[2]\n        n.check(name + '/' + label + '/complete-actual-Torch-Storage',\n                memory.raw[start:start + 16].hex(), reference['observation']['storage_hex'])\n\n    exact_live(created, 'committed')\n    n.check(name + '/native-audit-before-metadata', n.one(53)['value'], 1)\n    actual, _ = n.tensor(token)\n    n.check(name + '/complete-actual-Torch-public-observation', actual, reference['public_observation'])\n    exact_live(view_native.Memory(n.s.owner()['bytes']), 'after-all-metadata')\n    n.one(41, token)\n    released = view_native.Memory(n.s.owner()['bytes'])\n    n.check(name + '/descriptor-released', view_native.indexed_node(released, index)[38], 0)\n    n.check(name + '/public-capability-released', token in view_native.live_rows(released, 1), False)\n    for kind in range(1, 9):\n        n.check(name + '/released-entire-original-owner-table%d' % kind,\n                view_native.live_rows(released, kind), baseline[kind])\n    old_nodes(released, 'released')\n    n.check(name + '/native-audit-after-release', n.one(53)['value'], 1)\n    return dict(name=name, status='PASS_EXPLICIT_F64_LEAF_FACTORY_SUCCESSOR',\n                actual_status=status, predecessor_error_status=5,\n                request_sha256='3618ace0333a22bbad23a8103a32b6a45766eb11808341e916c64a1c407d4868',\n                reference_sha256=successor.leaf_factory_reference_sha256,\n                all84_live_descriptor_words_checked=True, all8_live_owner_inventories_checked=True,\n                original_live_nodes_unchanged=True, complete_Tensor_Storage_Version_release=True,\n                fresh_Tensor_Storage_Version=True, exact_actual_Torch_public_dictionary=True,\n                complete_owner_rollback=False, Torch_executed_by_observer=False,\n                oracle_verification_scope=reference['oracle']['verification_scope'],\n                strict_full_installation_census_reexecuted=False)\n\n\ndef scope_controls(args, wire, folder, old_native, successor):\n",
+      "before": "def scope_controls(args, wire, folder, old_native, successor):\n"
+    },
+    {
+      "after": "    \"\"\"Exact original192 two-scope inputs, with tracked-leaf and view successors.\"\"\"",
+      "before": "    \"\"\"Exact original192 two-scope inventory, with one observed view successor.\"\"\""
+    },
+    {
+      "after": "        memory = view_native.Memory(n.s.owner()['bytes'])\n        counter = memory.node(source)[40]\n        model = view_native.OwnerModel(observer, source, row['stages'][0]['tensors']['root'], counter - 1)\n        model.observe(observer, {'root': source}, row['stages'][0])\n        rows.append(leaf_factory_observe(n, wire, payload, name, successor))\n        after, _ = n.tensor(source)\n        n.check(name + '/source-unchanged', after, before)\n        model.observe(observer, {'root': source}, row['stages'][0])\n        counter = view_native.Memory(n.s.owner()['bytes']).q(120)\n",
+      "before": "        status, records, _, _ = n.issue([(97, 4, payload)], name)\n        n.check(name + '/status', status, 5)\n        n.check(name + '/no-records', records, [])\n        after, _ = n.tensor(source)\n        n.check(name + '/source-unchanged', after, before)\n        rows.append(dict(name=name, status='PASS_NATIVE_BOUNDARY_ONLY', error_status=status,\n                         complete_owner_rollback=True, torch_compatibility_claimed=False))\n        memory = view_native.Memory(n.s.owner()['bytes'])\n        counter = memory.node(source)[40]\n        model = view_native.OwnerModel(observer, source, row['stages'][0]['tensors']['root'], counter - 1)\n        model.observe(observer, {'root': source}, row['stages'][0])\n"
+    },
+    {
+      "after": "return dict(status='PASS_SCOPE_WITH_EXPLICIT_FACTORY_AND_VIEW_SUCCESSORS', controls=2, rows=rows,",
+      "before": "return dict(status='PASS_SCOPE_WITH_EXPLICIT_VIEW_SUCCESSOR', controls=2, rows=rows,"
+    },
+    {
+      "after": "checks=n.checks, frames=n.s.frames, retained_refusals=0, view_successors=1, leaf_factory_successors=1,\n                    leaf_factory_reference_sha256=successor.leaf_factory_reference_sha256,\n                    leaf_factory_full_installation_census_reexecuted=False,",
+      "before": "checks=n.checks, frames=n.s.frames, retained_refusals=1, view_successors=1,"
+    },
+    {
+      "after": "retained_scope_refusals=0, actual_view_successors=1, actual_leaf_factory_successors=1,\n        leaf_factory_reference_sha256=successor.leaf_factory_reference_sha256,\n        frames=result['frames'], checks=result['checks'],",
+      "before": "retained_scope_refusals=1, actual_view_successors=1, frames=result['frames'], checks=result['checks'],"
+    }
+  ],
+  "leaf_reference_full_installation_census_reexecuted": false,
+  "native_source_modified": false,
+  "new_native_execution": false,
+  "original_request_bytes_unchanged": true,
+  "original_two_control_order_unchanged": true,
+  "schema": "heptatorch.original192.leaf-factory.scope-source.v1",
+  "unchanged_definitions": [
+    "EntryOverlay",
+    "Family",
+    "ScopeOwnerRecording",
+    "Successor",
+    "definitions",
+    "require"
+  ],
+  "view_counter_uses_actual_global_after_new_constructor": true,
+  "whole_module_forward_and_inverse": true
+}
