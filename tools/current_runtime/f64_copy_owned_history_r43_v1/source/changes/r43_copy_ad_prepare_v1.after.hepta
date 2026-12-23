@@ -1,0 +1,101 @@
+fn r43_copy_ad_prepare_v1(v0:mutbuf,v1:u64,v2:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(v0:mutbuf,v1:u64,v2:u64)
+  v3:u64 = const() {"value":4080}
+  v4:u64 = call(v0,v3) {"function":"getw"}
+  v5:u64 = const() {"value":1}
+  v6:bool = compare.eq(v4,v5)
+  branch v6 good() tracked(v0,v1,v2)
+block tracked(v7:mutbuf,v8:u64,v9:u64)
+  v10:u64 = call(v7,v8) {"function":"dptr"}
+  v11:u64 = call(v7,v9) {"function":"dptr"}
+  v12:u64 = const() {"value":32}
+  v13:u64 = int.add.wrap(v10,v12)
+  v14:u64 = call(v7,v13) {"function":"getw"}
+  v15:u64 = const() {"value":32}
+  v16:u64 = int.add.wrap(v11,v15)
+  v17:u64 = call(v7,v16) {"function":"getw"}
+  v18:u64 = bit.or(v14,v17)
+  v19:u64 = const() {"value":0}
+  v20:bool = compare.ne(v18,v19)
+  branch v20 refresh(v7,v8,v9,v14) good()
+block refresh(v21:mutbuf,v22:u64,v23:u64,v24:u64)
+  v25:u64 = call(v21,v22) {"function":"to_view_refresh"}
+  v26:u64 = call(v21,v23) {"function":"to_view_refresh"}
+  v27:u64 = const() {"value":0}
+  v28:bool = compare.ne(v25,v27)
+  v29:u64 = const() {"value":0}
+  v30:bool = compare.ne(v26,v29)
+  v31:bool = bool.and(v28,v30)
+  branch v31 choose(v21,v22,v23,v24) fail()
+block choose(v32:mutbuf,v33:u64,v34:u64,v35:u64)
+  v36:u64 = const() {"value":0}
+  v37:bool = compare.ne(v35,v36)
+  branch v37 capture(v32,v33,v34) order(v32,v33,v34)
+block capture(v38:mutbuf,v39:u64,v40:u64)
+  capture_pointer:u64 = call(v38,v39) {"function":"dptr"}
+  capture_dtype_off:u64 = const() {"value":576}
+  capture_dtype_at:u64 = int.add.wrap(capture_pointer,capture_dtype_off)
+  capture_dtype:u64 = call(v38,capture_dtype_at) {"function":"getw"}
+  capture_four:u64 = const() {"value":4}
+  capture_f64:bool = compare.eq(capture_dtype,capture_four)
+  branch capture_f64 capture_owned(v38,v39,v40) capture_f32(v38,v39,v40)
+block capture_owned(cos:mutbuf,coy:u64,cox:u64)
+  owned_history:u64 = call(cos,coy) {"function":"r43_f64_owned_history_capture_v1"}
+  jump capture_result(cos,coy,cox,owned_history)
+block capture_f32(cfs:mutbuf,cfy:u64,cfx:u64)
+  original_history:u64 = call(cfs,cfy) {"function":"native_f32_silu_inplace_capture_v1"}
+  jump capture_result(cfs,cfy,cfx,original_history)
+block capture_result(crs:mutbuf,cry:u64,crx:u64,crh:u64)
+  capture_zero:u64 = const() {"value":0}
+  capture_okay:bool = compare.ne(crh,capture_zero)
+  branch capture_okay self(crs,cry,crx,crh) fail()
+block self(v44:mutbuf,v45:u64,v46:u64,v47:u64)
+  v48:u64 = const() {"value":0}
+  v49:bool = compare.eq(v45,v46)
+  branch v49 record(v44,v45,v47,v47) record(v44,v45,v46,v47)
+block record(v50:mutbuf,v51:u64,v52:u64,v53:u64)
+  v54:u64 = call(v50,v51) {"function":"dptr"}
+  v55:u64 = const() {"value":32}
+  v56:u64 = int.add.wrap(v54,v55)
+  v57:u64 = const() {"value":1}
+  v58:u64 = call(v50,v56,v57) {"function":"putw"}
+  v59:u64 = const() {"value":63323}
+  v60:u64 = call(v50,v51,v59,v53,v52) {"function":"record"}
+  copy_record_zero:u64 = const() {"value":0}
+  copy_record_okay:bool = compare.ne(v60,copy_record_zero)
+  branch copy_record_okay copy_audit(v50) fail()
+block good()
+  v61:u64 = const() {"value":1}
+  ret(v61)
+block fail()
+  v62:u64 = const() {"value":0}
+  ret(v62)
+block order(order_s:mutbuf,order_y:u64,order_x:u64)
+  order_clock_at:u64 = const() {"value":120}
+  order_clock:u64 = call(order_s,order_clock_at) {"function":"getw"}
+  order_max:u64 = const() {"value":18446744073709551615}
+  order_ready:bool = compare.lt(order_clock,order_max)
+  branch order_ready advance(order_s,order_y,order_x,order_clock,order_clock_at) overflow(order_s)
+block advance(adv_s:mutbuf,adv_y:u64,adv_x:u64,adv_clock:u64,adv_clock_at:u64)
+  adv_one:u64 = const() {"value":1}
+  adv_next:u64 = int.add.wrap(adv_clock,adv_one)
+  adv_global:u64 = call(adv_s,adv_clock_at,adv_next) {"function":"putw"}
+  adv_p:u64 = call(adv_s,adv_y) {"function":"dptr"}
+  adv_offset:u64 = const() {"value":632}
+  adv_at:u64 = int.add.wrap(adv_p,adv_offset)
+  adv_node:u64 = call(adv_s,adv_at,adv_next) {"function":"putw"}
+  adv_zero:u64 = const() {"value":0}
+  jump record(adv_s,adv_y,adv_x,adv_zero)
+block overflow(ov_s:mutbuf)
+  ov_code:u64 = const() {"value":8}
+  ov_result:u64 = call(ov_s,ov_code) {"function":"terror"}
+  ret(ov_result)
+block copy_audit(caudit_s:mutbuf)
+  caudit_result:u64 = call(caudit_s) {"function":"so_audit"}
+  caudit_zero:u64 = const() {"value":0}
+  caudit_clean:bool = compare.eq(caudit_result,caudit_zero)
+  branch caudit_clean good() copy_reject(caudit_s,caudit_result)
+block copy_reject(creject_s:mutbuf,creject_code:u64)
+  creject_result:u64 = call(creject_s,creject_code) {"function":"terror"}
+  ret(creject_result)
+end

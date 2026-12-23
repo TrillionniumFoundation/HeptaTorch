@@ -1,0 +1,88 @@
+fn r43_f64_owned_history_snapshot_v1(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  zero:u64 = const() {"value":0}
+  limit:u64 = const() {"value":16}
+  count:u64 = call(s,node,zero,limit,zero,zero) {"function":"f64dag_collect_v1"}
+  two:u64 = const() {"value":2}
+  upper:u64 = const() {"value":17}
+  nonleaf:bool = compare.ge(count,two)
+  bounded:bool = compare.le(count,upper)
+  valid:bool = bool.and(nonleaf,bounded)
+  branch valid scope(s,node) bad(s)
+block scope(ss:mutbuf,sn:u64)
+  sp:u64 = call(ss,sn) {"function":"dptr"}
+  kind_off:u64 = const() {"value":40}
+  kind_at:u64 = int.add.wrap(sp,kind_off)
+  kind:u64 = call(ss,kind_at) {"function":"getw"}
+  first:u64 = const() {"value":1}
+  last:u64 = const() {"value":4}
+  low:bool = compare.ge(kind,first)
+  high:bool = compare.le(kind,last)
+  binary:bool = bool.and(low,high)
+  clone_tag:u64 = const() {"value":17}
+  copy_tag:u64 = const() {"value":63323}
+  clone:bool = compare.eq(kind,clone_tag)
+  copy:bool = compare.eq(kind,copy_tag)
+  pair:bool = bool.or(binary,clone)
+  supported:bool = bool.or(pair,copy)
+  branch supported allocate(ss,sn,sp) bad(ss)
+block allocate(as:mutbuf,an:u64,ap:u64)
+  rank:u64 = call(as,ap) {"function":"getw"}
+  shape_off:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(ap,shape_off)
+  az:u64 = const() {"value":0}
+  dtype:u64 = const() {"value":4}
+  out:u64 = call(as,rank,shape,az,az,dtype) {"function":"typed_descriptor"}
+  present:bool = compare.ne(out,az)
+  branch present bind(as,an,ap,out) no()
+block bind(bs:mutbuf,bn:u64,bp:u64,by:u64)
+  bound:u64 = call(bs,by,bn) {"function":"bind_alias"}
+  bo:u64 = const() {"value":1}
+  okay:bool = compare.eq(bound,bo)
+  branch okay initialize(bs,bn,bp,by) no()
+block initialize(is:mutbuf,in_node:u64,ip:u64,iy:u64)
+  yp:u64 = call(is,iy) {"function":"dptr"}
+  data_off:u64 = const() {"value":16}
+  data_at:u64 = int.add.wrap(ip,data_off)
+  data:u64 = call(is,data_at) {"function":"getw"}
+  out_data:u64 = int.add.wrap(yp,data_off)
+  data_write:u64 = call(is,out_data,data) {"function":"putw"}
+  self_off:u64 = const() {"value":64}
+  self_at:u64 = int.add.wrap(yp,self_off)
+  self_write:u64 = call(is,self_at,iy) {"function":"putw"}
+  requires_off:u64 = const() {"value":32}
+  requires_at:u64 = int.add.wrap(yp,requires_off)
+  io:u64 = const() {"value":1}
+  requires_write:u64 = call(is,requires_at,io) {"function":"putw"}
+  public_off:u64 = const() {"value":200}
+  public_at:u64 = int.add.wrap(yp,public_off)
+  iz:u64 = const() {"value":0}
+  public_write:u64 = call(is,public_at,iz) {"function":"putw"}
+  epoch_off:u64 = const() {"value":632}
+  epoch_at:u64 = int.add.wrap(yp,epoch_off)
+  order:u64 = call(is,in_node) {"function":"history_order"}
+  epoch_write:u64 = call(is,epoch_at,order) {"function":"putw"}
+  beginning:u64 = const() {"value":96}
+  jump geometry(is,ip,iy,yp,beginning)
+block geometry(gs:mutbuf,gp:u64,gy:u64,gyp:u64,offset:u64)
+  end:u64 = const() {"value":160}
+  more:bool = compare.lt(offset,end)
+  branch more word(gs,gp,gy,gyp,offset) done(gy)
+block word(ws:mutbuf,wp:u64,wy:u64,wyp:u64,wo:u64)
+  source_at:u64 = int.add.wrap(wp,wo)
+  destination_at:u64 = int.add.wrap(wyp,wo)
+  value:u64 = call(ws,source_at) {"function":"getw"}
+  written:u64 = call(ws,destination_at,value) {"function":"putw"}
+  eight:u64 = const() {"value":8}
+  next:u64 = int.add.wrap(wo,eight)
+  jump geometry(ws,wp,wy,wyp,next)
+block done(result:u64)
+  ret(result)
+block no()
+  nothing:u64 = const() {"value":0}
+  ret(nothing)
+block bad(es:mutbuf)
+  code:u64 = const() {"value":7}
+  refused:u64 = call(es,code) {"function":"terror"}
+  ret(refused)
+end

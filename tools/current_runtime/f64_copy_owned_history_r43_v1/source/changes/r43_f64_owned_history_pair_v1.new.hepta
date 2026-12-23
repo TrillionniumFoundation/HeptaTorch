@@ -1,0 +1,56 @@
+fn r43_f64_owned_history_pair_v1(s:mutbuf,node:u64,parent:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,parent:u64)
+  history:u64 = call(s,parent) {"function":"r43_f64_owned_history_order_v1"}
+  order:u64 = call(s,parent,node) {"function":"f64history_before_v1"}
+  one:u64 = const() {"value":1}
+  valid_history:bool = compare.eq(history,one)
+  valid_order:bool = compare.eq(order,one)
+  valid:bool = bool.and(valid_history,valid_order)
+  branch valid owners(s,node,parent) no()
+block owners(os:mutbuf,on:u64,oparent:u64)
+  np:u64 = call(os,on) {"function":"dptr"}
+  pp:u64 = call(os,oparent) {"function":"dptr"}
+  storage_off:u64 = const() {"value":216}
+  ns_at:u64 = int.add.wrap(np,storage_off)
+  ps_at:u64 = int.add.wrap(pp,storage_off)
+  ns:u64 = call(os,ns_at) {"function":"getw"}
+  ps:u64 = call(os,ps_at) {"function":"getw"}
+  version_off:u64 = const() {"value":224}
+  nv_at:u64 = int.add.wrap(np,version_off)
+  pv_at:u64 = int.add.wrap(pp,version_off)
+  nv:u64 = call(os,nv_at) {"function":"getw"}
+  pv:u64 = call(os,pv_at) {"function":"getw"}
+  same_storage:bool = compare.eq(ns,ps)
+  same_version:bool = compare.eq(nv,pv)
+  both:bool = bool.and(same_storage,same_version)
+  zero:u64 = const() {"value":0}
+  branch both shape(os,np,pp,zero) no()
+block shape(ss:mutbuf,snp:u64,spp:u64,index:u64)
+  words:u64 = const() {"value":11}
+  more:bool = compare.lt(index,words)
+  branch more word(ss,snp,spp,index) yes()
+block word(ws:mutbuf,wnp:u64,wpp:u64,wi:u64)
+  first_count:u64 = const() {"value":3}
+  first:bool = compare.lt(wi,first_count)
+  eight:u64 = const() {"value":8}
+  first_offset:u64 = int.mul.wrap(wi,eight)
+  later_index:u64 = int.sub.wrap(wi,first_count)
+  later_bytes:u64 = int.mul.wrap(later_index,eight)
+  later_start:u64 = const() {"value":96}
+  later_offset:u64 = int.add.wrap(later_start,later_bytes)
+  offset:u64 = select(first,first_offset,later_offset)
+  na:u64 = int.add.wrap(wnp,offset)
+  pa:u64 = int.add.wrap(wpp,offset)
+  nvalue:u64 = call(ws,na) {"function":"getw"}
+  pvalue:u64 = call(ws,pa) {"function":"getw"}
+  same:bool = compare.eq(nvalue,pvalue)
+  step:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(wi,step)
+  branch same shape(ws,wnp,wpp,next) no()
+block yes()
+  result:u64 = const() {"value":1}
+  ret(result)
+block no()
+  absent:u64 = const() {"value":0}
+  ret(absent)
+end

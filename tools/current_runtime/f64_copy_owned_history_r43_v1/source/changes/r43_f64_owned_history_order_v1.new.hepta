@@ -1,0 +1,39 @@
+fn r43_f64_owned_history_order_v1(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  geometry:u64 = call(s,node) {"function":"f64ad_geometry"}
+  one:u64 = const() {"value":1}
+  valid:bool = compare.eq(geometry,one)
+  branch valid fields(s,node) no()
+block fields(fs:mutbuf,fn_node:u64)
+  fp:u64 = call(fs,fn_node) {"function":"dptr"}
+  zero:u64 = const() {"value":0}
+  public_off:u64 = const() {"value":200}
+  public_at:u64 = int.add.wrap(fp,public_off)
+  public:u64 = call(fs,public_at) {"function":"getw"}
+  epoch_off:u64 = const() {"value":632}
+  epoch_at:u64 = int.add.wrap(fp,epoch_off)
+  epoch:u64 = call(fs,epoch_at) {"function":"getw"}
+  birth_off:u64 = const() {"value":320}
+  birth_at:u64 = int.add.wrap(fp,birth_off)
+  birth:u64 = call(fs,birth_at) {"function":"getw"}
+  clock_off:u64 = const() {"value":120}
+  clock:u64 = call(fs,clock_off) {"function":"getw"}
+  requires_off:u64 = const() {"value":32}
+  requires_at:u64 = int.add.wrap(fp,requires_off)
+  requires:u64 = call(fs,requires_at) {"function":"getw"}
+  yes:u64 = const() {"value":1}
+  private:bool = compare.eq(public,zero)
+  tracked:bool = compare.eq(requires,yes)
+  positive:bool = compare.gt(epoch,zero)
+  earlier:bool = compare.lt(epoch,birth)
+  bounded:bool = compare.le(birth,clock)
+  first:bool = bool.and(private,tracked)
+  second:bool = bool.and(first,positive)
+  third:bool = bool.and(second,earlier)
+  final:bool = bool.and(third,bounded)
+  result:u64 = select(final,yes,zero)
+  ret(result)
+block no()
+  absent:u64 = const() {"value":0}
+  ret(absent)
+end
