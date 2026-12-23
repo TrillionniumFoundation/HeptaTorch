@@ -1,0 +1,64 @@
+fn r43_sgd_fill_v2(start_s:mutbuf,start_target:u64,start_gradient:u64,start_parameter:u64,start_dtype:u64,start_decay:u64,start_maximize:u64,start_has_decay:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_target:u64,start_gradient:u64,start_parameter:u64,start_dtype:u64,start_decay:u64,start_maximize:u64,start_has_decay:u64)
+  x0:u64 = call(start_s,start_target) {"function":"dptr"}
+  x1:u64 = const() {"value":8}
+  x2:u64 = int.add.wrap(x0,x1)
+  x3:u64 = call(start_s,x2) {"function":"r43_local_getw_scan3920v1_24"}
+  x4:u64 = const() {"value":0}
+  jump loop(start_s,start_target,start_gradient,start_parameter,start_dtype,start_decay,start_maximize,start_has_decay,x3,x4)
+block loop(loop_s:mutbuf,loop_target:u64,loop_gradient:u64,loop_parameter:u64,loop_dtype:u64,loop_decay:u64,loop_maximize:u64,loop_has_decay:u64,loop_count:u64,loop_index:u64)
+  x5:bool = compare.lt(loop_index,loop_count)
+  branch x5 element(loop_s,loop_target,loop_gradient,loop_parameter,loop_dtype,loop_decay,loop_maximize,loop_has_decay,loop_count,loop_index) done(loop_s,loop_target)
+block element(element_s:mutbuf,element_target:u64,element_gradient:u64,element_parameter:u64,element_dtype:u64,element_decay:u64,element_maximize:u64,element_has_decay:u64,element_count:u64,element_index:u64)
+  x6:u64 = call(element_s,element_gradient,element_index) {"function":"tget"}
+  x7:u64 = call(element_s,element_parameter,element_index) {"function":"tget"}
+  x8:u64 = call(element_dtype,x6,x7,element_decay,element_maximize,element_has_decay) {"function":"r43_sgd_gradient_value_v2"}
+  r46_zero:u64 = const() {"value":0}
+  r46_one:u64 = const() {"value":1}
+  r46_two:u64 = const() {"value":2}
+  r46_three:u64 = const() {"value":3}
+  r46_seven:u64 = const() {"value":7}
+  r46_fifteen:u64 = const() {"value":15}
+  r46_is_f32:bool = compare.eq(element_dtype,r46_zero)
+  r46_is_f64:bool = compare.ne(element_dtype,r46_zero)
+  r46_mask32:u64 = const() {"value":2147483647}
+  r46_mask64:u64 = const() {"value":9223372036854775807}
+  r46_mask:u64 = select(r46_is_f32,r46_mask32,r46_mask64)
+  r46_inf32:u64 = const() {"value":2139095040}
+  r46_inf64:u64 = const() {"value":9218868437227405312}
+  r46_inf:u64 = select(r46_is_f32,r46_inf32,r46_inf64)
+  r46_quiet32:u64 = const() {"value":4194304}
+  r46_quiet64:u64 = const() {"value":2251799813685248}
+  r46_quiet:u64 = select(r46_is_f32,r46_quiet32,r46_quiet64)
+  r46_alpha_magnitude:u64 = bit.and(element_decay,r46_mask)
+  r46_alpha_nan:bool = compare.gt(r46_alpha_magnitude,r46_inf)
+  r46_quiet_alpha:u64 = bit.or(element_decay,r46_quiet)
+  r46_tail_mask:u64 = select(r46_is_f32,r46_fifteen,r46_seven)
+  r46_tail:u64 = bit.and(element_count,r46_tail_mask)
+  r46_prefix:u64 = int.sub.wrap(element_count,r46_tail)
+  r46_in_tail:bool = compare.ge(element_index,r46_prefix)
+  r46_remainder3:u64 = bit.and(element_count,r46_three)
+  r46_quads_end:u64 = int.sub.wrap(element_count,r46_remainder3)
+  r46_in_quad:bool = compare.lt(element_index,r46_quads_end)
+  r46_last:u64 = int.sub.wrap(element_count,r46_one)
+  r46_is_last:bool = compare.eq(element_index,r46_last)
+  r46_three_tail:bool = compare.eq(r46_remainder3,r46_three)
+  r46_last_of_three:bool = bool.and(r46_is_last,r46_three_tail)
+  r46_f32_order:bool = bool.or(r46_in_quad,r46_last_of_three)
+  r46_f64_order:bool = compare.ge(r46_tail,r46_two)
+  r46_f32_active:bool = bool.and(r46_is_f32,r46_f32_order)
+  r46_f64_active:bool = bool.and(r46_is_f64,r46_f64_order)
+  r46_alpha_first:bool = bool.or(r46_f32_active,r46_f64_active)
+  r46_tail_alpha_first:bool = bool.and(r46_in_tail,r46_alpha_first)
+  r46_nan_override:bool = bool.and(r46_alpha_nan,r46_tail_alpha_first)
+  r46_has_decay:bool = compare.ne(element_has_decay,r46_zero)
+  r46_decay_override:bool = bool.and(r46_has_decay,r46_nan_override)
+  r46_value:u64 = select(r46_decay_override,r46_quiet_alpha,x8)
+  x9:u64 = call(element_s,element_target,element_index,element_dtype,r46_value) {"function":"r43_sgd_store_v2"}
+  x10:u64 = const() {"value":1}
+  x11:u64 = int.add.wrap(element_index,x10)
+  jump loop(element_s,element_target,element_gradient,element_parameter,element_dtype,element_decay,element_maximize,element_has_decay,element_count,x11)
+block done(done_s:mutbuf,done_target:u64)
+  x12:u64 = const() {"value":1}
+  ret(x12)
+end
