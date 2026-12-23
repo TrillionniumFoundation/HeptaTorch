@@ -1,0 +1,126 @@
+name: Permute collector bounds SOURCE bindings
+on:
+  workflow_dispatch: {}
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-permute-collector-bounds-source.yml
+      - continuation/collector_execution_bounds_v1/permute-version-v1/binding-inputs.json
+      - continuation/collector_execution_bounds_v1/outer-supervision-v1/run_bounded_collector.py
+      - continuation/collector_execution_bounds_v1/permute-version-v1/run_bounded_collector.py
+      - continuation/collector_execution_bounds_v1/permute-version-v1/fixed-input.json
+      - tests/current_runtime_process.py
+      - continuation/f64_permute_gradient_layout_v1/version-native-qualification-v1/run_retained_permute.py
+      - continuation/f64_permute_gradient_layout_v1/version-native-qualification-v1/fixture-input.json
+      - continuation/f64_permute_gradient_layout_v1/version-seed-alias-native-v1/run_native_pressure.py
+      - continuation/f64_permute_gradient_layout_v1/version-seed-alias-native-v1/complete-inputs.json
+      - continuation/f64_permute_gradient_layout_v1/version-seed-alias-pressure-v1/run_reference_pressure.py
+      - continuation/f64_permute_gradient_layout_v1/version-seed-alias-pressure-v1/complete-inputs.json
+      - continuation/f64_permute_gradient_layout_v1/version-seed-alias-native-v1/compare_actual_pressure.py
+      - continuation/collector_execution_bounds_v1/permute-version-v1/check_bindings.py
+      - .github/workflows/hia-permute-gradient-version-native-qualification.yml
+permissions:
+  contents: read
+concurrency:
+  group: permute-collector-bounds-source-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      SOURCE_SCOPE: ${{ runner.temp }}/hia-permute-collector-bindings-source
+    steps:
+      - name: Checkout the complete pinned entrypoint SOURCE population
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/hia-permute-collector-bounds-source.yml
+            /continuation/collector_execution_bounds_v1/permute-version-v1/binding-inputs.json
+            /continuation/collector_execution_bounds_v1/outer-supervision-v1/run_bounded_collector.py
+            /continuation/collector_execution_bounds_v1/permute-version-v1/run_bounded_collector.py
+            /continuation/collector_execution_bounds_v1/permute-version-v1/fixed-input.json
+            /tests/current_runtime_process.py
+            /continuation/f64_permute_gradient_layout_v1/version-native-qualification-v1/run_retained_permute.py
+            /continuation/f64_permute_gradient_layout_v1/version-native-qualification-v1/fixture-input.json
+            /continuation/f64_permute_gradient_layout_v1/version-seed-alias-native-v1/run_native_pressure.py
+            /continuation/f64_permute_gradient_layout_v1/version-seed-alias-native-v1/complete-inputs.json
+            /continuation/f64_permute_gradient_layout_v1/version-seed-alias-pressure-v1/run_reference_pressure.py
+            /continuation/f64_permute_gradient_layout_v1/version-seed-alias-pressure-v1/complete-inputs.json
+            /continuation/f64_permute_gradient_layout_v1/version-seed-alias-native-v1/compare_actual_pressure.py
+            /continuation/collector_execution_bounds_v1/permute-version-v1/check_bindings.py
+            /.github/workflows/hia-permute-gradient-version-native-qualification.yml
+      - name: Set up isolated CPython 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Compile complete sources and execute the six exact entrypoint binding controls
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e "$SOURCE_SCOPE"
+          mkdir "$SOURCE_SCOPE"
+          sha256sum --check <<'PINS'
+          222e8440655fcd27685e846b55ee0ffd1c8fa321de3689740cdd1729e50b5704  continuation/collector_execution_bounds_v1/permute-version-v1/check_bindings.py
+          e0bde6bf8c553f7af9585dfac2a417c27938b5ffeefa72b089be20895cbeb260  continuation/collector_execution_bounds_v1/permute-version-v1/binding-inputs.json
+          PINS
+          set +e
+          timeout --signal=TERM --kill-after=30s 180s python3.12 -I -S -B continuation/collector_execution_bounds_v1/permute-version-v1/check_bindings.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --input continuation/collector_execution_bounds_v1/permute-version-v1/binding-inputs.json --input-sha256 e0bde6bf8c553f7af9585dfac2a417c27938b5ffeefa72b089be20895cbeb260 \
+            --output "$SOURCE_SCOPE/controls" \
+            >"$SOURCE_SCOPE/source-bindings.stdout" \
+            2>"$SOURCE_SCOPE/source-bindings.stderr"
+          bindings_exit=$?
+          set -e
+          printf '{"schema":"heptatorch.permute-collector-bounds.source-launch.v1","exit_code":%s,"deadline_seconds":180,"kill_after_seconds":30}\n' \
+            "$bindings_exit" >"$SOURCE_SCOPE/source-launch-status.json"
+          exit "$bindings_exit"
+      - name: Retain complete original SOURCE report and failure streams in the terminal
+        if: always()
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          timeout --signal=TERM --kill-after=10s 75s python3.12 -I -S -B - <<'PY'
+          import base64, hashlib, json, os
+          from pathlib import Path
+          out = Path(os.environ["SOURCE_SCOPE"])
+          for role, relative in (("report", "controls/source-bindings-report.json"),
+                  ("stdout", "source-bindings.stdout"), ("stderr", "source-bindings.stderr"),
+                  ("launch", "source-launch-status.json")):
+              path = out / relative
+              if not path.is_file():
+                  print("PERMUTE-BOUNDS-SOURCE-COMPLETE " + json.dumps(dict(role=role,
+                      status="ABSENT", path=str(path)), sort_keys=True), flush=True)
+                  continue
+              raw = path.read_bytes()
+              assert len(raw) <= 1048576
+              parts = [raw[i:i+24576] for i in range(0, len(raw), 24576)] or [b""]
+              identity = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                  blob_sha=hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest())
+              print("PERMUTE-BOUNDS-SOURCE-COMPLETE " + json.dumps(dict(role=role,
+                  status="COMPLETE", identity=identity, parts=len(parts)), sort_keys=True), flush=True)
+              for index, part in enumerate(parts):
+                  print("PERMUTE-BOUNDS-SOURCE-PART " + json.dumps(dict(role=role, index=index,
+                      bytes=len(part), sha256=hashlib.sha256(part).hexdigest(),
+                      base64=base64.b64encode(part).decode("ascii")), sort_keys=True), flush=True)
+          PY
+      - name: Upload all original SOURCE controls and complete file output
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: permute-collector-bounds-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-permute-collector-bindings-source
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+          include-hidden-files: true

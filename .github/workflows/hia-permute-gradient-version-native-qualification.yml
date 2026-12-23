@@ -6,6 +6,10 @@ on:
       - hia/continuation-20261215
     paths:
       - .github/workflows/hia-permute-gradient-version-native-qualification.yml
+      - continuation/collector_execution_bounds_v1/permute-version-v1/run_bounded_collector.py
+      - continuation/collector_execution_bounds_v1/permute-version-v1/fixed-input.json
+      - continuation/collector_execution_bounds_v1/permute-version-v1/check_bindings.py
+      - continuation/collector_execution_bounds_v1/permute-version-v1/binding-inputs.json
       - compatibility/pytorch-official-wheel-members.json
       - compatibility/pytorch-oracle-lock.json
       - compatibility/pytorch-reference-requirements.txt
@@ -271,6 +275,33 @@ jobs:
             /reports/
             /continuation/
             /.github/workflows/
+      - name: Compile and admit the bounded Main54 and Version16 collector bindings
+        id: permute_collector_bounds_source
+        timeout-minutes: 5
+        working-directory: .frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PERMUTE_BOUNDS_SOURCE_SCOPE="$RUNNER_TEMP/hia-permute-collector-bounds-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf 'PERMUTE_BOUNDS_SOURCE_SCOPE=%s\n' "$PERMUTE_BOUNDS_SOURCE_SCOPE" >> "$GITHUB_ENV"
+          test ! -e "$PERMUTE_BOUNDS_SOURCE_SCOPE"
+          mkdir "$PERMUTE_BOUNDS_SOURCE_SCOPE"
+          sha256sum --check <<'PINS'
+          222e8440655fcd27685e846b55ee0ffd1c8fa321de3689740cdd1729e50b5704  continuation/collector_execution_bounds_v1/permute-version-v1/check_bindings.py
+          e0bde6bf8c553f7af9585dfac2a417c27938b5ffeefa72b089be20895cbeb260  continuation/collector_execution_bounds_v1/permute-version-v1/binding-inputs.json
+          PINS
+          set +e
+          timeout --signal=TERM --kill-after=30s 180s python3.12 -I -S -B continuation/collector_execution_bounds_v1/permute-version-v1/check_bindings.py \
+            --repository "$GITHUB_WORKSPACE/.frontend" \
+            --input continuation/collector_execution_bounds_v1/permute-version-v1/binding-inputs.json --input-sha256 e0bde6bf8c553f7af9585dfac2a417c27938b5ffeefa72b089be20895cbeb260 \
+            --output "$PERMUTE_BOUNDS_SOURCE_SCOPE/controls" \
+            >"$PERMUTE_BOUNDS_SOURCE_SCOPE/source-bindings.stdout" \
+            2>"$PERMUTE_BOUNDS_SOURCE_SCOPE/source-bindings.stderr"
+          bindings_exit=$?
+          set -e
+          printf '{"schema":"heptatorch.permute-collector-bounds.source-launch.v1","exit_code":%s,"deadline_seconds":180,"kill_after_seconds":30}\n' \
+            "$bindings_exit" >"$PERMUTE_BOUNDS_SOURCE_SCOPE/source-launch-status.json"
+          exit "$bindings_exit"
       - name: Compile all candidate inputs and execute13 original Prepared controls plus32 original boundary controls
         id: permute_version_source
         working-directory: .frontend
@@ -1385,7 +1416,8 @@ jobs:
 
       - name: Execute all original27 permute cases on both new cold images and require all54 strict comparisons
         id: permute_version_actual
-        if: ${{ always() && !cancelled() && steps.permute_version_source.outcome == 'success' && steps.permute_version_build.outcome == 'success' && steps.dtype_qualification.outcome == 'success' }}
+        timeout-minutes: 75
+        if: ${{ always() && !cancelled() && steps.permute_collector_bounds_source.outcome == 'success' && steps.permute_version_source.outcome == 'success' && steps.permute_version_build.outcome == 'success' && steps.dtype_qualification.outcome == 'success' }}
         working-directory: .frontend
         shell: bash
         run: |
@@ -1393,8 +1425,15 @@ jobs:
           sha256sum --check <<'PINS'
           d8283388ed54da7257ea67104f2da0d3bbe5c9e81cfdc795c60b855b0ee6481d  continuation/f64_permute_gradient_layout_v1/version-native-qualification-v1/run_retained_permute.py
           e6dc32220bfeb09ebf80cbf039e2f80fcbe59d2f052aba58ec7dccb3484f57d8  continuation/f64_permute_gradient_layout_v1/version-native-qualification-v1/fixture-input.json
+          34f6c8a105daf881de9e3ae69e2fd815a0f36d49243a977b0f2502e4d94233de  continuation/collector_execution_bounds_v1/permute-version-v1/run_bounded_collector.py
+          6cc3a377086326384fb0186e16733270e144127c6bc762267fa2765e501937be  continuation/collector_execution_bounds_v1/permute-version-v1/fixed-input.json
           PINS
-          python3.12 -I -S -B continuation/f64_permute_gradient_layout_v1/version-native-qualification-v1/run_retained_permute.py collect \
+          python3.12 -I -S -B continuation/collector_execution_bounds_v1/permute-version-v1/run_bounded_collector.py \
+            --repository "$GITHUB_WORKSPACE/.frontend" \
+            --input continuation/collector_execution_bounds_v1/permute-version-v1/fixed-input.json --input-sha256 6cc3a377086326384fb0186e16733270e144127c6bc762267fa2765e501937be \
+            --output "$VERSION_PERMUTE_SCOPE/main54-supervision" \
+            --cwd "$GITHUB_WORKSPACE/.frontend" \
+            -- python3.12 -I -S -B continuation/f64_permute_gradient_layout_v1/version-native-qualification-v1/run_retained_permute.py collect \
             --repository "$GITHUB_WORKSPACE/.frontend" --fixture-sha256 e6dc32220bfeb09ebf80cbf039e2f80fcbe59d2f052aba58ec7dccb3484f57d8 \
             --python "$RUNNER_TEMP/hia-dtype-properties-runtime/private-reference/bin/python3.12" \
             --dtype-package "$GITHUB_WORKSPACE" \
@@ -1407,9 +1446,11 @@ jobs:
             --original-native "$VERSION_PERMUTE_SCOPE/original-native-contract.json" \
             --active-native-sha256 "$MSE4005_ACTIVE_SHA256" \
             --source-report "$VERSION_PERMUTE_SCOPE/source-preflight/source-report.json" \
-            --output "$VERSION_PERMUTE_SCOPE/qualification" \
-            2>&1 | tee "$VERSION_PERMUTE_SCOPE/qualification.console"
-          python3.12 -I -S -B - <<'PY'
+            --output "$VERSION_PERMUTE_SCOPE/qualification"
+          set +e
+          timeout --signal=TERM --kill-after=30s 300s python3.12 -I -S -B - \
+            >"$VERSION_PERMUTE_SCOPE/main54-supervision/post-validation.stdout" \
+            2>"$VERSION_PERMUTE_SCOPE/main54-supervision/post-validation.stderr" <<'PY'
           import json, os
           from pathlib import Path
           root=Path(os.environ["VERSION_PERMUTE_SCOPE"])
@@ -1430,9 +1471,24 @@ jobs:
               actual_native_Runtime_processes=2,actual_Torch_reference_processes=1,
               production_admission_granted=False),sort_keys=True),flush=True)
           PY
+          main54_post_exit=$?
+          set -e
+          main54_post_timeout=false
+          main54_post_status=FAILED
+          if [ "$main54_post_exit" -eq 0 ]; then
+            main54_post_status=RETURNED_SUCCESS
+          elif [ "$main54_post_exit" -eq 124 ]; then
+            main54_post_timeout=true
+            main54_post_status=TIMEOUT
+          fi
+          printf '{"schema":"heptatorch.permute-collector-bounds.phase-status.v1","phase":"post-validation","status":"%s","exit_code":%s,"timeout_exit_124":%s,"deadline_seconds":300,"kill_after_seconds":30,"signal_137_is_not_classified_as_timeout":true,"original_body_unchanged":true}\n' \
+            "$main54_post_status" "$main54_post_exit" "$main54_post_timeout" \
+            >"$VERSION_PERMUTE_SCOPE/main54-supervision/post-validation-status.json"
+          exit "$main54_post_exit"
       - name: Observe all16 seed alias cases twice through the exact admitted native Version candidate
         id: permute_version_pressure_native
-        if: ${{ always() && !cancelled() && steps.permute_version_source.outcome == 'success' && steps.permute_version_build.outcome == 'success' && steps.dtype_qualification.outcome == 'success' }}
+        timeout-minutes: 75
+        if: ${{ always() && !cancelled() && steps.permute_collector_bounds_source.outcome == 'success' && steps.permute_version_source.outcome == 'success' && steps.permute_version_build.outcome == 'success' && steps.dtype_qualification.outcome == 'success' }}
         working-directory: .frontend
         shell: bash
         run: |
@@ -1442,8 +1498,13 @@ jobs:
           49fed4798f5bb21524079a6f909208457ece1c9ee702e68a4181a09fb05303c5  continuation/f64_permute_gradient_layout_v1/version-seed-alias-native-v1/run_native_pressure.py
           ecd515dcc1594e5259c718186f84b0493b12d7a97dde81cd81eb2d04e66fc071  continuation/f64_permute_gradient_layout_v1/version-seed-alias-native-v1/native_adapter.py
           95cf55c266d9b0aedc8fb5bb08ed82e1f6a7b7ff05299bfbee06914f9c1838db  continuation/f64_permute_gradient_layout_v1/version-seed-alias-native-v1/compare_actual_pressure.py
+          34f6c8a105daf881de9e3ae69e2fd815a0f36d49243a977b0f2502e4d94233de  continuation/collector_execution_bounds_v1/permute-version-v1/run_bounded_collector.py
+          6cc3a377086326384fb0186e16733270e144127c6bc762267fa2765e501937be  continuation/collector_execution_bounds_v1/permute-version-v1/fixed-input.json
           PINS
-          python3.12 -I -S -B - <<'PY'
+          set +e
+          timeout --signal=TERM --kill-after=30s 300s python3.12 -I -S -B - \
+            >"$VERSION_PERMUTE_SCOPE/native16-source-copy.stdout" \
+            2>"$VERSION_PERMUTE_SCOPE/native16-source-copy.stderr" <<'PY'
           import hashlib, json, os, stat
           from pathlib import Path
           root=Path.cwd().resolve(strict=True)
@@ -1496,18 +1557,37 @@ jobs:
           print(json.dumps(dict(status=report["status"],whole_files=len(records),
               complete_report=identity(payload)),sort_keys=True),flush=True)
           PY
-          python3.12 -I -S -B continuation/f64_permute_gradient_layout_v1/version-seed-alias-native-v1/run_native_pressure.py collect \
+          native16_copy_exit=$?
+          set -e
+          native16_copy_timeout=false
+          native16_copy_status=FAILED
+          if [ "$native16_copy_exit" -eq 0 ]; then
+            native16_copy_status=RETURNED_SUCCESS
+          elif [ "$native16_copy_exit" -eq 124 ]; then
+            native16_copy_timeout=true
+            native16_copy_status=TIMEOUT
+          fi
+          printf '{"schema":"heptatorch.permute-collector-bounds.phase-status.v1","phase":"native16-source-copy","status":"%s","exit_code":%s,"timeout_exit_124":%s,"deadline_seconds":300,"kill_after_seconds":30,"signal_137_is_not_classified_as_timeout":true,"original_body_unchanged":true}\n' \
+            "$native16_copy_status" "$native16_copy_exit" "$native16_copy_timeout" \
+            >"$VERSION_PERMUTE_SCOPE/native16-source-copy-status.json"
+          if [ "$native16_copy_exit" -ne 0 ]; then exit "$native16_copy_exit"; fi
+          python3.12 -I -S -B continuation/collector_execution_bounds_v1/permute-version-v1/run_bounded_collector.py \
+            --repository "$GITHUB_WORKSPACE/.frontend" \
+            --input continuation/collector_execution_bounds_v1/permute-version-v1/fixed-input.json --input-sha256 6cc3a377086326384fb0186e16733270e144127c6bc762267fa2765e501937be \
+            --output "$VERSION_PERMUTE_SCOPE/seed-alias-pressure/native-supervision" \
+            --cwd "$GITHUB_WORKSPACE/.frontend" \
+            -- python3.12 -I -S -B continuation/f64_permute_gradient_layout_v1/version-seed-alias-native-v1/run_native_pressure.py collect \
             --repository "$GITHUB_WORKSPACE/.frontend" \
             --input "$GITHUB_WORKSPACE/.frontend/continuation/f64_permute_gradient_layout_v1/version-seed-alias-native-v1/complete-inputs.json" \
             --input-sha256 ecad57419a6266dcb1a21cd4762f3710540863acd3330f85288bc4594b7c50d9 \
             --fixture-sha256 e6dc32220bfeb09ebf80cbf039e2f80fcbe59d2f052aba58ec7dccb3484f57d8 \
             --candidate-manifest "$VERSION_PERMUTE_SCOPE/qualification/candidate-copy-manifest.json" \
-            --output "$VERSION_PERMUTE_SCOPE/seed-alias-pressure/native" \
-            2>&1 | tee "$VERSION_PERMUTE_SCOPE/seed-alias-pressure/native.console"
+            --output "$VERSION_PERMUTE_SCOPE/seed-alias-pressure/native"
 
       - name: Observe the unchanged16 pressure cases in two fresh fixed Torch reference processes
         id: permute_version_pressure_reference
-        if: ${{ always() && !cancelled() && steps.dtype_qualification.outcome == 'success' }}
+        timeout-minutes: 75
+        if: ${{ always() && !cancelled() && steps.permute_collector_bounds_source.outcome == 'success' && steps.dtype_qualification.outcome == 'success' }}
         working-directory: .frontend
         shell: bash
         run: |
@@ -1516,18 +1596,25 @@ jobs:
           sha256sum --check <<'PINS'
           106bcc95ffc4a2ec949b69b10251af44dee7049a71c8012b970d5fdabfb107f6  continuation/f64_permute_gradient_layout_v1/version-seed-alias-pressure-v1/run_reference_pressure.py
           0f1c78f55aef5566824f9704caaf7b499efaa82b8e840feaf285e5758baee71b  continuation/f64_permute_gradient_layout_v1/version-seed-alias-pressure-v1/complete-inputs.json
+          34f6c8a105daf881de9e3ae69e2fd815a0f36d49243a977b0f2502e4d94233de  continuation/collector_execution_bounds_v1/permute-version-v1/run_bounded_collector.py
+          6cc3a377086326384fb0186e16733270e144127c6bc762267fa2765e501937be  continuation/collector_execution_bounds_v1/permute-version-v1/fixed-input.json
           PINS
-          python3.12 -I -S -B continuation/f64_permute_gradient_layout_v1/version-seed-alias-pressure-v1/run_reference_pressure.py collect \
+          python3.12 -I -S -B continuation/collector_execution_bounds_v1/permute-version-v1/run_bounded_collector.py \
+            --repository "$GITHUB_WORKSPACE/.frontend" \
+            --input continuation/collector_execution_bounds_v1/permute-version-v1/fixed-input.json --input-sha256 6cc3a377086326384fb0186e16733270e144127c6bc762267fa2765e501937be \
+            --output "$VERSION_PERMUTE_SCOPE/seed-alias-pressure/reference-supervision" \
+            --cwd "$GITHUB_WORKSPACE/.frontend" \
+            -- python3.12 -I -S -B continuation/f64_permute_gradient_layout_v1/version-seed-alias-pressure-v1/run_reference_pressure.py collect \
             --repository "$GITHUB_WORKSPACE/.frontend" \
             --input "$GITHUB_WORKSPACE/.frontend/continuation/f64_permute_gradient_layout_v1/version-seed-alias-pressure-v1/complete-inputs.json" \
             --input-sha256 0f1c78f55aef5566824f9704caaf7b499efaa82b8e840feaf285e5758baee71b \
             --python "$RUNNER_TEMP/hia-dtype-properties-runtime/private-reference/bin/python3.12" \
-            --output "$VERSION_PERMUTE_SCOPE/seed-alias-pressure/reference" \
-            2>&1 | tee "$VERSION_PERMUTE_SCOPE/seed-alias-pressure/reference.console"
+            --output "$VERSION_PERMUTE_SCOPE/seed-alias-pressure/reference"
 
       - name: Compare all32 actual pressure pairs and both complete cold observation populations
         id: permute_version_pressure_compare
-        if: ${{ always() && !cancelled() && steps.permute_version_pressure_native.outcome == 'success' && steps.permute_version_pressure_reference.outcome == 'success' }}
+        timeout-minutes: 10
+        if: ${{ always() && !cancelled() && steps.permute_collector_bounds_source.outcome == 'success' && steps.permute_version_pressure_native.outcome == 'success' && steps.permute_version_pressure_reference.outcome == 'success' }}
         working-directory: .frontend
         shell: bash
         run: |
@@ -1536,7 +1623,9 @@ jobs:
           95cf55c266d9b0aedc8fb5bb08ed82e1f6a7b7ff05299bfbee06914f9c1838db  continuation/f64_permute_gradient_layout_v1/version-seed-alias-native-v1/compare_actual_pressure.py
           ecad57419a6266dcb1a21cd4762f3710540863acd3330f85288bc4594b7c50d9  continuation/f64_permute_gradient_layout_v1/version-seed-alias-native-v1/complete-inputs.json
           PINS
-          python3.12 -I -S -B continuation/f64_permute_gradient_layout_v1/version-seed-alias-native-v1/compare_actual_pressure.py \
+          mkdir "$VERSION_PERMUTE_SCOPE/seed-alias-pressure/comparison-supervision"
+          set +e
+          timeout --signal=TERM --kill-after=30s 300s python3.12 -I -S -B continuation/f64_permute_gradient_layout_v1/version-seed-alias-native-v1/compare_actual_pressure.py \
             --repository "$GITHUB_WORKSPACE/.frontend" \
             --input "$GITHUB_WORKSPACE/.frontend/continuation/f64_permute_gradient_layout_v1/version-seed-alias-native-v1/complete-inputs.json" \
             --input-sha256 ecad57419a6266dcb1a21cd4762f3710540863acd3330f85288bc4594b7c50d9 \
@@ -1545,7 +1634,22 @@ jobs:
             --reference-output "$VERSION_PERMUTE_SCOPE/seed-alias-pressure/reference" \
             --python "$RUNNER_TEMP/hia-dtype-properties-runtime/private-reference/bin/python3.12" \
             --output "$VERSION_PERMUTE_SCOPE/seed-alias-pressure/comparison" \
-            2>&1 | tee "$VERSION_PERMUTE_SCOPE/seed-alias-pressure/comparison.console"
+            >"$VERSION_PERMUTE_SCOPE/seed-alias-pressure/comparison-supervision/comparison.stdout" \
+            2>"$VERSION_PERMUTE_SCOPE/seed-alias-pressure/comparison-supervision/comparison.stderr"
+          version16_compare_exit=$?
+          set -e
+          version16_compare_timeout=false
+          version16_compare_status=FAILED
+          if [ "$version16_compare_exit" -eq 0 ]; then
+            version16_compare_status=RETURNED_SUCCESS
+          elif [ "$version16_compare_exit" -eq 124 ]; then
+            version16_compare_timeout=true
+            version16_compare_status=TIMEOUT
+          fi
+          printf '{"schema":"heptatorch.permute-collector-bounds.phase-status.v1","phase":"comparison","status":"%s","exit_code":%s,"timeout_exit_124":%s,"deadline_seconds":300,"kill_after_seconds":30,"signal_137_is_not_classified_as_timeout":true,"original_body_unchanged":true}\n' \
+            "$version16_compare_status" "$version16_compare_exit" "$version16_compare_timeout" \
+            >"$VERSION_PERMUTE_SCOPE/seed-alias-pressure/comparison-supervision/comparison-status.json"
+          exit "$version16_compare_exit"
       - name: Archive all permute gradient-Version inputs and actual outputs with original complete PAX readback
         if: always()
         shell: bash
@@ -1593,6 +1697,8 @@ jobs:
               requested.append("workspace/.frontend/"+pin["path"])
           interface_scope = runner/("hia-permute-gradient-version-"+os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"])
           requested.append("runner-temp/"+interface_scope.relative_to(runner).as_posix())
+          bounds_scope = runner/("hia-permute-collector-bounds-"+os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"])
+          requested.append("runner-temp/"+bounds_scope.relative_to(runner).as_posix())
           interface_fixture_path = public/"continuation/f64_permute_gradient_layout_v1/version-native-qualification-v1/fixture-input.json"
           interface_fixture_raw = interface_fixture_path.read_bytes()
           assert len(interface_fixture_raw) == 55276 and hashlib.sha256(interface_fixture_raw).hexdigest() == "e6dc32220bfeb09ebf80cbf039e2f80fcbe59d2f052aba58ec7dccb3484f57d8"
@@ -1688,6 +1794,7 @@ jobs:
           name: permute-gradient-version-actual-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/hia-permute-gradient-version-${{ github.run_id }}-${{ github.run_attempt }}/
+            ${{ runner.temp }}/hia-permute-collector-bounds-${{ github.run_id }}-${{ github.run_attempt }}/
             ${{ runner.temp }}/hia-permute-gradient-version-complete-archive-${{ github.run_id }}-${{ github.run_attempt }}/
             ${{ runner.temp }}/hia-training4005-scalar-public/
             ${{ runner.temp }}/hia-public-dtype-sysv-archive/
