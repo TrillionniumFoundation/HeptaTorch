@@ -1,5 +1,25 @@
 # HeptaTorch
 
+## Rank-N distinct-operand multiplication: qualified HIA increment
+
+The new [pair-multiply v4 package](tools/current_runtime/rankn_mul_pair_r41_v4/README.md)
+composes a validated two-operand forward/backward path with owned gradient merging.
+On its exact cold-built image `e5d0f17e45ecd6e79dd0f8d1d731055ee7e01b0a52b31ee8ffa8dab0f9a842bd`,
+the frozen layout comparison passes **16/16**, error/gradient-state comparison
+**16/16**, and original numerical/protocol regression **2,130 + 14**. The source
+contains 3,968 functions in 43 units; 43 compiles and one link remain within all
+14 original limits, with 595 external-call slots free.
+
+The independent shared-graph comparison is **16/20**, with four forward
+admission failures retained and all 20 lifetime/replay checks passing. The
+original self-multiply and leaf refusal populations are each **12/16** because
+distinct operands and strided seeds are now accepted; their original failures
+remain explicit. [Qualification and raw records](tools/current_runtime/rankn_mul_pair_r41_v4/QUALIFICATION.json)
+bind complete source round trips, actual processes, 14,671 original-regression
+files, and fixed PyTorch comparisons. Source33, original35, default promotion, and
+the full PyTorch completion gates remain open.
+
+
 HeptaTorch develops a HIA-native tensor, automatic differentiation and training runtime toward complete PyTorch compatibility. Tensor arithmetic, state updates, allocation and public command execution run in native HIA machine code. Python composes source, coordinates builds, drives independent validation and exposes the public native session through a standard-library client.
 
 ## Latest bounded CPU implementation
