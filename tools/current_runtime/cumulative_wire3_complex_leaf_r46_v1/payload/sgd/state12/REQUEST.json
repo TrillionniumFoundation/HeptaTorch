@@ -1,0 +1,237 @@
+{
+  "binding_derivation": {
+    "after_without_derivation": {
+      "client": "/home/qq/HeptaTorch-work/r44-sgd-scalar-domain-pub4-v1/frontend-v2/client14",
+      "controller": "import concurrent.futures,hashlib,json,os,pathlib,stat,subprocess,sys,time,traceback\nq=json.load(sys.stdin);O=pathlib.Path(q[\"output\"]);O.mkdir(parents=True,exist_ok=False)\ndef pin(b):return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef enc(x):return(json.dumps(x,sort_keys=True,indent=2)+\"\\n\").encode()\nF=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\");watch={}\ndef read(p):\n p=pathlib.Path(p);s=p.stat();assert p.is_file();b=p.read_bytes();v={**pin(b),\"physical\":{k:str(getattr(s,k))for k in F}};assert v[\"physical\"]=={k:str(getattr(p.stat(),k))for k in F};watch[str(p)]=v;return b\ndef put(n,b):p=O/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b);assert p.read_bytes()==b;return pin(b)\nput(\"controller.py\",q[\"controller\"].encode());put(\"REQUEST.json\",enc(q));put(\"worker.py\",q[\"worker\"].encode());put(\"PLAN.json\",enc(q[\"plan\"]))\nassert pin(read(q[\"image\"]))[\"sha256\"]==q[\"expected\"]\nfor p in pathlib.Path(q[\"client\"]).rglob(\"*.py\"):read(p)\nread(q[\"torch_source\"]);read(q[\"plan\"][\"owner_path\"]);read(str(pathlib.Path(q[\"plan\"][\"owner_path\"]).with_name(\"owner_client.py\")));result={}\ndef run(engine):\n interpreter=q[\"torch_python\"]if engine==\"torch\"else\"/usr/bin/python3\"\n assert pathlib.Path(interpreter).exists()\n argv=[interpreter,\"-I\",\"-B\"]+([]if engine==\"torch\"else[\"-S\"])+[str(O/\"worker.py\"),\"--backend\",engine,\"--output\",str(O/engine),\"--image\",q[\"image\"],\"--client\",q[\"client\"],\"--expected\",q[\"expected\"]]\n start=time.monotonic();p=subprocess.run(argv,input=enc(q[\"plan\"]),capture_output=True,timeout=180,env={\"PATH\":\"/usr/bin:/bin\",\"PYTHONDONTWRITEBYTECODE\":\"1\"});put(engine+\".stdout\",p.stdout);put(engine+\".stderr\",p.stderr);record={\"argv\":argv,\"exit_code\":p.returncode,\"seconds\":time.monotonic()-start,\"stdout\":pin(p.stdout),\"stderr\":pin(p.stderr),\"stdout_EOF\":True,\"stderr_EOF\":True};put(engine+\".PROCESS.json\",enc(record));return engine,record\nwith concurrent.futures.ThreadPoolExecutor(max_workers=2)as ex:\n for engine,p in ex.map(run,(\"native\",\"torch\")):result[engine]=p\nreports={e:json.loads(read(O/e/\"REPORT.json\"))for e in(\"native\",\"torch\")}\nby={e:{c[\"id\"]:c for c in r[\"cases\"]}for e,r in reports.items()};checks=[]\nfor c in q[\"plan\"][\"cases\"]:\n a=by[\"native\"][c[\"id\"]];b=by[\"torch\"][c[\"id\"]];checks.append({\"id\":c[\"id\"],\"passed\":a[\"status\"]==b[\"status\"]==\"PASS_EXECUTION\"and all(a.get(k)==b.get(k)for k in(\"steps\",\"checkpoint\",\"zeroed\",\"cleared\")),\"native_error\":a.get(\"error\"),\"torch_error\":b.get(\"error\")})\nfor p,v in watch.copy().items():assert v==watch[p] and read(p)==pathlib.Path(p).read_bytes() and watch[p]==v\nout={\"status\":\"PASS_STATE12\"if all(x[\"passed\"]for x in checks)else\"FAIL_STATE12\",\"cases\":checks,\"passed\":sum(x[\"passed\"]for x in checks),\"total\":len(checks),\"image\":{\"path\":q[\"image\"],**pin(read(q[\"image\"]))},\"processes\":result,\"inputs\":watch,\"torch_version\":reports[\"torch\"][\"torch_version\"],\"full_owner_qualification\":all(x.get(\"ownership\",{}).get(\"only_descriptor_pages_remain\")and x.get(\"replay\",{}).get(\"every_request_response_byte_equal\")for x in reports[\"native\"][\"cases\"]),\"owner_summaries\":[{\"id\":x[\"id\"],\"ownership\":x.get(\"ownership\"),\"replay\":x.get(\"replay\")}for x in reports[\"native\"][\"cases\"]]}\nout[\"status\"]=\"PASS_STATE12_FULL_OWNER_AND_REPLAY\"if out[\"status\"]==\"PASS_STATE12\"and out[\"full_owner_qualification\"]else\"FAIL_STATE12_FULL_OWNER_AND_REPLAY\"\nrp=put(\"REPORT.json\",enc(out));print(json.dumps({\"status\":out[\"status\"],\"passed\":out[\"passed\"],\"total\":out[\"total\"],\"report\":rp,\"failures\":[x for x in checks if not x[\"passed\"]]},sort_keys=True));sys.exit(0 if out[\"status\"].startswith(\"PASS\")else 1)\n",
+      "expected": "35158c18889302c075cdd052f4d266e2ffbdf5c1de5b405db4eb1e17cffe629a",
+      "image": "/home/qq/HeptaTorch-work/r44-sgd-scalar-domain-pub4-v1/cold-v1/cold-qualification-v1/cold1/heptatorch",
+      "output": "/home/qq/HeptaTorch-work/r44-sgd-scalar-domain-pub4-v1/qualification-v2/state12",
+      "plan": {
+        "cases": [
+          {
+            "dtype": "float32",
+            "id": "float32-momentum",
+            "mode": "momentum"
+          },
+          {
+            "dtype": "float32",
+            "id": "float32-nesterov",
+            "mode": "nesterov"
+          },
+          {
+            "dtype": "float32",
+            "id": "float32-combined",
+            "mode": "combined"
+          },
+          {
+            "dtype": "float32",
+            "id": "float32-group_switch",
+            "mode": "group_switch"
+          },
+          {
+            "dtype": "float64",
+            "id": "float64-momentum",
+            "mode": "momentum"
+          },
+          {
+            "dtype": "float64",
+            "id": "float64-nesterov",
+            "mode": "nesterov"
+          },
+          {
+            "dtype": "float64",
+            "id": "float64-combined",
+            "mode": "combined"
+          },
+          {
+            "dtype": "float64",
+            "id": "float64-group_switch",
+            "mode": "group_switch"
+          },
+          {
+            "dtype": "mixed",
+            "id": "mixed-momentum",
+            "mode": "momentum"
+          },
+          {
+            "dtype": "mixed",
+            "id": "mixed-nesterov",
+            "mode": "nesterov"
+          },
+          {
+            "dtype": "mixed",
+            "id": "mixed-combined",
+            "mode": "combined"
+          },
+          {
+            "dtype": "mixed",
+            "id": "mixed-group_switch",
+            "mode": "group_switch"
+          }
+        ],
+        "owner_path": "/home/qq/HeptaTorch-work/r43-f64-copy-history-pub4-v1/saved-public-run-v1/payload/helpers/owner_observer.py",
+        "schema": "heptatorch.sgd.stateful.sequence.v1"
+      },
+      "torch_python": "/tmp/HeptaTorch-original35-ai395-original-oracle-prefix-v1/oracle/bin/python",
+      "torch_source": "/tmp/HeptaTorch-original35-ai395-original-oracle-prefix-v1/oracle/lib/python3.12/site-packages/torch/optim/sgd.py",
+      "worker": "import argparse,json,pathlib,struct,sys,traceback,hashlib\nap=argparse.ArgumentParser()\nfor k in(\"backend\",\"output\",\"image\",\"client\",\"expected\"):ap.add_argument(\"--\"+k,required=True)\na=ap.parse_args();O=pathlib.Path(a.output);O.mkdir(parents=True,exist_ok=False);plan=json.load(sys.stdin)\nif a.backend==\"native\":sys.path.insert(0,a.client);import heptatorch as h\nelse:import torch as h\ndef obs(t):\n if t is None:return None\n values=t.tolist();flat=[]\n def visit(x):\n  if isinstance(x,list):\n   for y in x:visit(y)\n  else:flat.append(x)\n visit(values);fmt=\"f\"if str(t.dtype)==\"torch.float32\"else\"d\"\n return{\"dtype\":str(t.dtype),\"shape\":list(t.shape),\"stride\":list(t.stride()),\"raw\":struct.pack(\"<\"+fmt*len(flat),*flat).hex(),\"version\":t._version,\"requires_grad\":bool(t.requires_grad)}\nimport types\nif a.backend==\"native\":\n owner_path=pathlib.Path(plan[\"owner_path\"]);owner_raw=owner_path.read_bytes()\n assert len(owner_raw)==14175 and hashlib.sha256(owner_raw).hexdigest()==\"663d83cf9c11ff50c51da6dd9e193427188d017203e56a3ee4b68b9f8bdba318\"\n OWNER=types.ModuleType(\"sgd_original_owner\");OWNER.__file__=str(owner_path);exec(compile(owner_raw,str(owner_path),\"exec\"),OWNER.__dict__)\ndef replay(case):\n before=case/\"native\";after=case/\"replay\";frames=(before/\"requests.frames.bin\").read_bytes();at=0;count=0\n with OWNER.replay_type(h.NativeSession)(a.image,expected_sha256=a.expected,trace_directory=after)as r:\n  while at<len(frames):\n   magic,size=struct.unpack_from(\"<8sQ\",frames,at);assert magic==b\"HTOWNR01\"and at+16+size<=len(frames)\n   body=frames[at+16:at+16+size];at+=16+size\n   try:r.exchange(body)\n   except h.NativeError:pass\n   count+=1\n assert at==len(frames)\n for name in(\"requests.frames.bin\",\"responses.frames.bin\"):assert(before/name).read_bytes()==(after/name).read_bytes()\n report=json.loads((after/\"full-owner-replay.json\").read_bytes());assert report[\"status\"]==\"PASS\"\n return{\"frames\":count,\"every_request_response_byte_equal\":True,\"complete_owner\":report}\ndef physical_step(before,after,p,g,b,old):\n bm,am=before[\"memory\"],after[\"memory\"];pn=bm.node(p._handle);gn=bm.node(g._handle)\n assert pn==am.node(p._handle)and gn==am.node(g._handle),\"all84 parameter/gradient descriptor words\"\n pv=bm.row(3,pn[28]);av=am.row(3,pn[28]);expected=list(pv);expected[2]+=1;assert tuple(expected)==av,\"parameter actual Version table increment\"\n assert bm.row(3,gn[28])==am.row(3,gn[28]),\"gradient Version unchanged\"\n if b is not None:\n  bn=am.node(b._handle);assert bn[4]==bn[5]==0 and bn[25]==1 and bn[72]==pn[72],\"detached public native buffer\"\n  assert bn[27]not in(pn[27],gn[27])and bn[28]not in(pn[28],gn[28]),\"independent buffer Storage and Version\"\n  if old:\n   assert bn==bm.node(old),\"all84 existing buffer words\"\n   v=list(bm.row(3,bn[28]));v[2]+=2;assert tuple(v)==am.row(3,bn[28]),\"buffer two in-place Version bumps\"\n  else:assert am.row(3,bn[28])[2]==0,\"new buffer Version zero\"\n return{\"all84_parameter_gradient_buffer\":True,\"all8_tables_captured\":True,\"version_table_exact\":True,\"buffer_independent\":True}\nrows=[]\nfor c in plan[\"cases\"]:\n s=None;collector=None;objects=[];case=O/c[\"id\"];case.mkdir();row={\"id\":c[\"id\"],\"steps\":[]}\n try:\n  if a.backend==\"native\":s=h.TensorSession(a.image,expected_sha256=a.expected,trace_directory=case/\"native\")\n  def make(values,dtype,req=False):\n   t=s.tensor(values,dtype=dtype,requires_grad=req)if s is not None else h.tensor(values,dtype=dtype,requires_grad=req)\n   objects.append(t);return t\n  dtypes=[h.float32,h.float64]if c[\"dtype\"]==\"mixed\"else[getattr(h,c[\"dtype\"])]*2\n  ps=[make([1.,2.,-3.],dtypes[0],True),make([-2.,.5,4.],dtypes[1],True)]\n  if s is not None:collector=OWNER.Collector(s.native,case/\"native\"/\"owners\");collector.bind_root(ps[0]._handle)\n  config={\"lr\":.1,\"momentum\":.9,\"dampening\":0.,\"weight_decay\":0.,\"nesterov\":False,\"maximize\":False,\"foreach\":False}\n  if c[\"mode\"]==\"nesterov\":config.update(momentum=.5,nesterov=True)\n  if c[\"mode\"]==\"combined\":config.update(dampening=.25,weight_decay=.1,maximize=True)\n  opt=h.optim.SGD([{\"params\":[ps[0]]},{\"params\":[ps[1]],\"lr\":.05}],**config);grads=[None,None]\n  def step(label,values):\n   for i,vs in enumerate(values):\n    old=grads[i];grads[i]=None if vs is None else make(vs,dtypes[i])\n    ps[i].grad=grads[i]\n    if s is not None and old is not None and not old._released:old.release()\n   if collector is not None:collector.capture(\"before-\"+label)\n   loss=opt.step(lambda:17)\n   if collector is not None:collector.capture(\"after-\"+label)\n   assert loss==17\n   for p in ps:\n    b=opt.state.get(p,{}).get(\"momentum_buffer\")\n    if b is not None and all(t is not b for t in objects):objects.append(b)\n   row[\"steps\"].append({\"label\":label,\"parameters\":[obs(p)for p in ps],\"gradients\":[obs(g)for g in grads],\"buffers\":[obs(opt.state.get(p,{}).get(\"momentum_buffer\"))for p in ps]})\n  step(\"first\",[[.25,-.5,1.5],[-1.,0.,.5]])\n  step(\"skip-second\",[[.5,.25,-.125],None])\n  saved=opt.state_dict()\n  encoded={\"param_groups\":saved[\"param_groups\"],\"state\":{str(k):{\"momentum_buffer\":obs(v[\"momentum_buffer\"])}for k,v in saved[\"state\"].items()}}\n  payload=(json.dumps(encoded,sort_keys=True,indent=2)+\"\\n\").encode();checkpoint=O/(c[\"id\"]+\"-checkpoint.json\");checkpoint.write_bytes(payload);assert checkpoint.read_bytes()==payload\n  row[\"checkpoint\"]={\"groups\":encoded[\"param_groups\"],\"buffers\":encoded[\"state\"]}\n  opt.param_groups[0][\"lr\"]=.2\n  step(\"advance\",[[.125,.5,-.25],[.5,-.25,.125]])\n  decoded=json.loads(checkpoint.read_bytes());state={}\n  for k,v in decoded[\"state\"].items():\n   info=v[\"momentum_buffer\"];raw=bytes.fromhex(info[\"raw\"]);dtype=getattr(h,info[\"dtype\"].split(\".\")[-1]);shape=tuple(info[\"shape\"])\n   if s is not None:\n    from heptatorch._tensor import _literal\n    b=s._wrap(s.native.request([_literal(raw,shape,dtype,0)])[0])\n   else:b=h.frombuffer(bytearray(raw),dtype=dtype).clone().reshape(shape)\n   objects.append(b);state[int(k)]={\"momentum_buffer\":b}\n  opt.load_state_dict({\"param_groups\":decoded[\"param_groups\"],\"state\":state})\n  step(\"loaded-next\",[[.75,-.125,.5],[.25,.5,-.75]])\n  if c[\"mode\"]==\"group_switch\":\n   for group in opt.param_groups:group.update(momentum=0.,weight_decay=0.,maximize=False,nesterov=False)\n   step(\"momentum-disabled\",[[.5,.5,.5],[.25,.25,.25]])\n   for group in opt.param_groups:group.update(momentum=.9)\n   step(\"momentum-resumed\",[[.25,-.5,.5],[.125,-.25,.25]])\n  opt.zero_grad(set_to_none=False)\n  row[\"zeroed\"]=[]\n  for p in ps:\n   g=p.grad;row[\"zeroed\"].append(obs(g))\n  opt.zero_grad(set_to_none=True)\n  row[\"cleared\"]=[p.grad is None for p in ps]\n  if s is not None:\n   for t in reversed(objects):\n    if not t._released:t.release()\n   row[\"audit\"]=s.audit();row[\"ownership\"]=collector.finish_after_release()\n  row[\"status\"]=\"PASS_EXECUTION\"\n except Exception as e:row[\"status\"]=\"FAIL\";row[\"error\"]={\"type\":type(e).__name__,\"message\":str(e),\"status\":getattr(e,\"status\",None),\"traceback\":traceback.format_exc()}\n finally:\n  if s is not None:\n   try:s.close()\n   except Exception as e:row[\"status\"]=\"FAIL\";row[\"close_error\"]=str(e)\n if a.backend==\"native\"and row[\"status\"]==\"PASS_EXECUTION\":\n  try:row[\"replay\"]=replay(case)\n  except Exception as e:row[\"status\"]=\"FAIL\";row[\"replay_error\"]={\"message\":str(e),\"traceback\":traceback.format_exc()}\n rows.append(row)\nresult={\"backend\":a.backend,\"torch_version\":getattr(h,\"__version__\",None),\"cases\":rows,\"succeeded\":sum(c[\"status\"]==\"PASS_EXECUTION\"for c in rows)}\nb=(json.dumps(result,sort_keys=True,indent=2)+\"\\n\").encode();(O/\"REPORT.json\").write_bytes(b);print(json.dumps({\"report\":str(O/\"REPORT.json\"),\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest(),\"executed\":len(rows),\"succeeded\":result[\"succeeded\"]}))\nsys.exit(0 if result[\"succeeded\"]==len(rows)else 1)\n"
+    },
+    "before": {
+      "client": "/home/qq/HeptaTorch-work/r43-sgd-semantic-errors-pub4-v1/frontend-v2/client14",
+      "controller": "import concurrent.futures,hashlib,json,os,pathlib,stat,subprocess,sys,time,traceback\nq=json.load(sys.stdin);O=pathlib.Path(q[\"output\"]);O.mkdir(parents=True,exist_ok=False)\ndef pin(b):return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef enc(x):return(json.dumps(x,sort_keys=True,indent=2)+\"\\n\").encode()\nF=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\");watch={}\ndef read(p):\n p=pathlib.Path(p);s=p.stat();assert p.is_file();b=p.read_bytes();v={**pin(b),\"physical\":{k:str(getattr(s,k))for k in F}};assert v[\"physical\"]=={k:str(getattr(p.stat(),k))for k in F};watch[str(p)]=v;return b\ndef put(n,b):p=O/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b);assert p.read_bytes()==b;return pin(b)\nput(\"controller.py\",q[\"controller\"].encode());put(\"REQUEST.json\",enc(q));put(\"worker.py\",q[\"worker\"].encode());put(\"PLAN.json\",enc(q[\"plan\"]))\nassert pin(read(q[\"image\"]))[\"sha256\"]==q[\"expected\"]\nfor p in pathlib.Path(q[\"client\"]).rglob(\"*.py\"):read(p)\nread(q[\"torch_source\"]);read(q[\"plan\"][\"owner_path\"]);read(str(pathlib.Path(q[\"plan\"][\"owner_path\"]).with_name(\"owner_client.py\")));result={}\ndef run(engine):\n interpreter=q[\"torch_python\"]if engine==\"torch\"else\"/usr/bin/python3\"\n assert pathlib.Path(interpreter).exists()\n argv=[interpreter,\"-I\",\"-B\"]+([]if engine==\"torch\"else[\"-S\"])+[str(O/\"worker.py\"),\"--backend\",engine,\"--output\",str(O/engine),\"--image\",q[\"image\"],\"--client\",q[\"client\"],\"--expected\",q[\"expected\"]]\n start=time.monotonic();p=subprocess.run(argv,input=enc(q[\"plan\"]),capture_output=True,timeout=180,env={\"PATH\":\"/usr/bin:/bin\",\"PYTHONDONTWRITEBYTECODE\":\"1\"});put(engine+\".stdout\",p.stdout);put(engine+\".stderr\",p.stderr);record={\"argv\":argv,\"exit_code\":p.returncode,\"seconds\":time.monotonic()-start,\"stdout\":pin(p.stdout),\"stderr\":pin(p.stderr),\"stdout_EOF\":True,\"stderr_EOF\":True};put(engine+\".PROCESS.json\",enc(record));return engine,record\nwith concurrent.futures.ThreadPoolExecutor(max_workers=2)as ex:\n for engine,p in ex.map(run,(\"native\",\"torch\")):result[engine]=p\nreports={e:json.loads(read(O/e/\"REPORT.json\"))for e in(\"native\",\"torch\")}\nby={e:{c[\"id\"]:c for c in r[\"cases\"]}for e,r in reports.items()};checks=[]\nfor c in q[\"plan\"][\"cases\"]:\n a=by[\"native\"][c[\"id\"]];b=by[\"torch\"][c[\"id\"]];checks.append({\"id\":c[\"id\"],\"passed\":a[\"status\"]==b[\"status\"]==\"PASS_EXECUTION\"and all(a.get(k)==b.get(k)for k in(\"steps\",\"checkpoint\",\"zeroed\",\"cleared\")),\"native_error\":a.get(\"error\"),\"torch_error\":b.get(\"error\")})\nfor p,v in watch.copy().items():assert v==watch[p] and read(p)==pathlib.Path(p).read_bytes() and watch[p]==v\nout={\"status\":\"PASS_STATE12\"if all(x[\"passed\"]for x in checks)else\"FAIL_STATE12\",\"cases\":checks,\"passed\":sum(x[\"passed\"]for x in checks),\"total\":len(checks),\"image\":{\"path\":q[\"image\"],**pin(read(q[\"image\"]))},\"processes\":result,\"inputs\":watch,\"torch_version\":reports[\"torch\"][\"torch_version\"],\"full_owner_qualification\":all(x.get(\"ownership\",{}).get(\"only_descriptor_pages_remain\")and x.get(\"replay\",{}).get(\"every_request_response_byte_equal\")for x in reports[\"native\"][\"cases\"]),\"owner_summaries\":[{\"id\":x[\"id\"],\"ownership\":x.get(\"ownership\"),\"replay\":x.get(\"replay\")}for x in reports[\"native\"][\"cases\"]]}\nout[\"status\"]=\"PASS_STATE12_FULL_OWNER_AND_REPLAY\"if out[\"status\"]==\"PASS_STATE12\"and out[\"full_owner_qualification\"]else\"FAIL_STATE12_FULL_OWNER_AND_REPLAY\"\nrp=put(\"REPORT.json\",enc(out));print(json.dumps({\"status\":out[\"status\"],\"passed\":out[\"passed\"],\"total\":out[\"total\"],\"report\":rp,\"failures\":[x for x in checks if not x[\"passed\"]]},sort_keys=True));sys.exit(0 if out[\"status\"].startswith(\"PASS\")else 1)\n",
+      "expected": "a77f7245b587b531d3765f1a042a4ba50c61cd3d181a405ae5fd817c8b5955e5",
+      "image": "/home/qq/HeptaTorch-work/r43-sgd-semantic-errors-pub4-v1/cold-v1/cold-qualification-v1/cold1/heptatorch",
+      "output": "/home/qq/HeptaTorch-work/r43-sgd-semantic-errors-pub4-v1/state12-v1",
+      "plan": {
+        "cases": [
+          {
+            "dtype": "float32",
+            "id": "float32-momentum",
+            "mode": "momentum"
+          },
+          {
+            "dtype": "float32",
+            "id": "float32-nesterov",
+            "mode": "nesterov"
+          },
+          {
+            "dtype": "float32",
+            "id": "float32-combined",
+            "mode": "combined"
+          },
+          {
+            "dtype": "float32",
+            "id": "float32-group_switch",
+            "mode": "group_switch"
+          },
+          {
+            "dtype": "float64",
+            "id": "float64-momentum",
+            "mode": "momentum"
+          },
+          {
+            "dtype": "float64",
+            "id": "float64-nesterov",
+            "mode": "nesterov"
+          },
+          {
+            "dtype": "float64",
+            "id": "float64-combined",
+            "mode": "combined"
+          },
+          {
+            "dtype": "float64",
+            "id": "float64-group_switch",
+            "mode": "group_switch"
+          },
+          {
+            "dtype": "mixed",
+            "id": "mixed-momentum",
+            "mode": "momentum"
+          },
+          {
+            "dtype": "mixed",
+            "id": "mixed-nesterov",
+            "mode": "nesterov"
+          },
+          {
+            "dtype": "mixed",
+            "id": "mixed-combined",
+            "mode": "combined"
+          },
+          {
+            "dtype": "mixed",
+            "id": "mixed-group_switch",
+            "mode": "group_switch"
+          }
+        ],
+        "owner_path": "/home/qq/HeptaTorch-work/r43-f64-copy-history-pub4-v1/saved-public-run-v1/payload/helpers/owner_observer.py",
+        "schema": "heptatorch.sgd.stateful.sequence.v1"
+      },
+      "torch_python": "/tmp/HeptaTorch-original35-ai395-original-oracle-prefix-v1/oracle/bin/python",
+      "torch_source": "/tmp/HeptaTorch-original35-ai395-original-oracle-prefix-v1/oracle/lib/python3.12/site-packages/torch/optim/sgd.py",
+      "worker": "import argparse,json,pathlib,struct,sys,traceback,hashlib\nap=argparse.ArgumentParser()\nfor k in(\"backend\",\"output\",\"image\",\"client\",\"expected\"):ap.add_argument(\"--\"+k,required=True)\na=ap.parse_args();O=pathlib.Path(a.output);O.mkdir(parents=True,exist_ok=False);plan=json.load(sys.stdin)\nif a.backend==\"native\":sys.path.insert(0,a.client);import heptatorch as h\nelse:import torch as h\ndef obs(t):\n if t is None:return None\n values=t.tolist();flat=[]\n def visit(x):\n  if isinstance(x,list):\n   for y in x:visit(y)\n  else:flat.append(x)\n visit(values);fmt=\"f\"if str(t.dtype)==\"torch.float32\"else\"d\"\n return{\"dtype\":str(t.dtype),\"shape\":list(t.shape),\"stride\":list(t.stride()),\"raw\":struct.pack(\"<\"+fmt*len(flat),*flat).hex(),\"version\":t._version,\"requires_grad\":bool(t.requires_grad)}\nimport types\nif a.backend==\"native\":\n owner_path=pathlib.Path(plan[\"owner_path\"]);owner_raw=owner_path.read_bytes()\n assert len(owner_raw)==14175 and hashlib.sha256(owner_raw).hexdigest()==\"663d83cf9c11ff50c51da6dd9e193427188d017203e56a3ee4b68b9f8bdba318\"\n OWNER=types.ModuleType(\"sgd_original_owner\");OWNER.__file__=str(owner_path);exec(compile(owner_raw,str(owner_path),\"exec\"),OWNER.__dict__)\ndef replay(case):\n before=case/\"native\";after=case/\"replay\";frames=(before/\"requests.frames.bin\").read_bytes();at=0;count=0\n with OWNER.replay_type(h.NativeSession)(a.image,expected_sha256=a.expected,trace_directory=after)as r:\n  while at<len(frames):\n   magic,size=struct.unpack_from(\"<8sQ\",frames,at);assert magic==b\"HTOWNR01\"and at+16+size<=len(frames)\n   body=frames[at+16:at+16+size];at+=16+size\n   try:r.exchange(body)\n   except h.NativeError:pass\n   count+=1\n assert at==len(frames)\n for name in(\"requests.frames.bin\",\"responses.frames.bin\"):assert(before/name).read_bytes()==(after/name).read_bytes()\n report=json.loads((after/\"full-owner-replay.json\").read_bytes());assert report[\"status\"]==\"PASS\"\n return{\"frames\":count,\"every_request_response_byte_equal\":True,\"complete_owner\":report}\ndef physical_step(before,after,p,g,b,old):\n bm,am=before[\"memory\"],after[\"memory\"];pn=bm.node(p._handle);gn=bm.node(g._handle)\n assert pn==am.node(p._handle)and gn==am.node(g._handle),\"all84 parameter/gradient descriptor words\"\n pv=bm.row(3,pn[28]);av=am.row(3,pn[28]);expected=list(pv);expected[2]+=1;assert tuple(expected)==av,\"parameter actual Version table increment\"\n assert bm.row(3,gn[28])==am.row(3,gn[28]),\"gradient Version unchanged\"\n if b is not None:\n  bn=am.node(b._handle);assert bn[4]==bn[5]==0 and bn[25]==1 and bn[72]==pn[72],\"detached public native buffer\"\n  assert bn[27]not in(pn[27],gn[27])and bn[28]not in(pn[28],gn[28]),\"independent buffer Storage and Version\"\n  if old:\n   assert bn==bm.node(old),\"all84 existing buffer words\"\n   v=list(bm.row(3,bn[28]));v[2]+=2;assert tuple(v)==am.row(3,bn[28]),\"buffer two in-place Version bumps\"\n  else:assert am.row(3,bn[28])[2]==0,\"new buffer Version zero\"\n return{\"all84_parameter_gradient_buffer\":True,\"all8_tables_captured\":True,\"version_table_exact\":True,\"buffer_independent\":True}\nrows=[]\nfor c in plan[\"cases\"]:\n s=None;collector=None;objects=[];case=O/c[\"id\"];case.mkdir();row={\"id\":c[\"id\"],\"steps\":[]}\n try:\n  if a.backend==\"native\":s=h.TensorSession(a.image,expected_sha256=a.expected,trace_directory=case/\"native\")\n  def make(values,dtype,req=False):\n   t=s.tensor(values,dtype=dtype,requires_grad=req)if s is not None else h.tensor(values,dtype=dtype,requires_grad=req)\n   objects.append(t);return t\n  dtypes=[h.float32,h.float64]if c[\"dtype\"]==\"mixed\"else[getattr(h,c[\"dtype\"])]*2\n  ps=[make([1.,2.,-3.],dtypes[0],True),make([-2.,.5,4.],dtypes[1],True)]\n  if s is not None:collector=OWNER.Collector(s.native,case/\"native\"/\"owners\");collector.bind_root(ps[0]._handle)\n  config={\"lr\":.1,\"momentum\":.9,\"dampening\":0.,\"weight_decay\":0.,\"nesterov\":False,\"maximize\":False,\"foreach\":False}\n  if c[\"mode\"]==\"nesterov\":config.update(momentum=.5,nesterov=True)\n  if c[\"mode\"]==\"combined\":config.update(dampening=.25,weight_decay=.1,maximize=True)\n  opt=h.optim.SGD([{\"params\":[ps[0]]},{\"params\":[ps[1]],\"lr\":.05}],**config);grads=[None,None]\n  def step(label,values):\n   for i,vs in enumerate(values):\n    old=grads[i];grads[i]=None if vs is None else make(vs,dtypes[i])\n    ps[i].grad=grads[i]\n    if s is not None and old is not None and not old._released:old.release()\n   if collector is not None:collector.capture(\"before-\"+label)\n   loss=opt.step(lambda:17)\n   if collector is not None:collector.capture(\"after-\"+label)\n   assert loss==17\n   for p in ps:\n    b=opt.state.get(p,{}).get(\"momentum_buffer\")\n    if b is not None and all(t is not b for t in objects):objects.append(b)\n   row[\"steps\"].append({\"label\":label,\"parameters\":[obs(p)for p in ps],\"gradients\":[obs(g)for g in grads],\"buffers\":[obs(opt.state.get(p,{}).get(\"momentum_buffer\"))for p in ps]})\n  step(\"first\",[[.25,-.5,1.5],[-1.,0.,.5]])\n  step(\"skip-second\",[[.5,.25,-.125],None])\n  saved=opt.state_dict()\n  encoded={\"param_groups\":saved[\"param_groups\"],\"state\":{str(k):{\"momentum_buffer\":obs(v[\"momentum_buffer\"])}for k,v in saved[\"state\"].items()}}\n  payload=(json.dumps(encoded,sort_keys=True,indent=2)+\"\\n\").encode();checkpoint=O/(c[\"id\"]+\"-checkpoint.json\");checkpoint.write_bytes(payload);assert checkpoint.read_bytes()==payload\n  row[\"checkpoint\"]={\"groups\":encoded[\"param_groups\"],\"buffers\":encoded[\"state\"]}\n  opt.param_groups[0][\"lr\"]=.2\n  step(\"advance\",[[.125,.5,-.25],[.5,-.25,.125]])\n  decoded=json.loads(checkpoint.read_bytes());state={}\n  for k,v in decoded[\"state\"].items():\n   info=v[\"momentum_buffer\"];raw=bytes.fromhex(info[\"raw\"]);dtype=getattr(h,info[\"dtype\"].split(\".\")[-1]);shape=tuple(info[\"shape\"])\n   if s is not None:\n    from heptatorch._tensor import _literal\n    b=s._wrap(s.native.request([_literal(raw,shape,dtype,0)])[0])\n   else:b=h.frombuffer(bytearray(raw),dtype=dtype).clone().reshape(shape)\n   objects.append(b);state[int(k)]={\"momentum_buffer\":b}\n  opt.load_state_dict({\"param_groups\":decoded[\"param_groups\"],\"state\":state})\n  step(\"loaded-next\",[[.75,-.125,.5],[.25,.5,-.75]])\n  if c[\"mode\"]==\"group_switch\":\n   for group in opt.param_groups:group.update(momentum=0.,weight_decay=0.,maximize=False,nesterov=False)\n   step(\"momentum-disabled\",[[.5,.5,.5],[.25,.25,.25]])\n   for group in opt.param_groups:group.update(momentum=.9)\n   step(\"momentum-resumed\",[[.25,-.5,.5],[.125,-.25,.25]])\n  opt.zero_grad(set_to_none=False)\n  row[\"zeroed\"]=[]\n  for p in ps:\n   g=p.grad;row[\"zeroed\"].append(obs(g))\n  opt.zero_grad(set_to_none=True)\n  row[\"cleared\"]=[p.grad is None for p in ps]\n  if s is not None:\n   for t in reversed(objects):\n    if not t._released:t.release()\n   row[\"audit\"]=s.audit();row[\"ownership\"]=collector.finish_after_release()\n  row[\"status\"]=\"PASS_EXECUTION\"\n except Exception as e:row[\"status\"]=\"FAIL\";row[\"error\"]={\"type\":type(e).__name__,\"message\":str(e),\"status\":getattr(e,\"status\",None),\"traceback\":traceback.format_exc()}\n finally:\n  if s is not None:\n   try:s.close()\n   except Exception as e:row[\"status\"]=\"FAIL\";row[\"close_error\"]=str(e)\n if a.backend==\"native\"and row[\"status\"]==\"PASS_EXECUTION\":\n  try:row[\"replay\"]=replay(case)\n  except Exception as e:row[\"status\"]=\"FAIL\";row[\"replay_error\"]={\"message\":str(e),\"traceback\":traceback.format_exc()}\n rows.append(row)\nresult={\"backend\":a.backend,\"torch_version\":getattr(h,\"__version__\",None),\"cases\":rows,\"succeeded\":sum(c[\"status\"]==\"PASS_EXECUTION\"for c in rows)}\nb=(json.dumps(result,sort_keys=True,indent=2)+\"\\n\").encode();(O/\"REPORT.json\").write_bytes(b);print(json.dumps({\"report\":str(O/\"REPORT.json\"),\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest(),\"executed\":len(rows),\"succeeded\":result[\"succeeded\"]}))\nsys.exit(0 if result[\"succeeded\"]==len(rows)else 1)\n"
+    },
+    "exact_inverse": true,
+    "only_output_image_client_bindings_changed": true,
+    "original_request": {
+      "bytes": 14229,
+      "path": "/home/qq/HeptaTorch-work/r43-sgd-semantic-errors-pub4-v1/state12-v1/REQUEST.json",
+      "sha256": "3cfaaa4b2bdbc45fbc4fcd6d5e7c46274c6b6627d59692bba134c9f5f11b0a09"
+    }
+  },
+  "client": "/home/qq/HeptaTorch-work/r44-cumulative-wire3-complex-leaf-pub4-v1/source-v5/client14",
+  "controller": "import concurrent.futures,hashlib,json,os,pathlib,stat,subprocess,sys,time,traceback\nq=json.load(sys.stdin);O=pathlib.Path(q[\"output\"]);O.mkdir(parents=True,exist_ok=False)\ndef pin(b):return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef enc(x):return(json.dumps(x,sort_keys=True,indent=2)+\"\\n\").encode()\nF=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\");watch={}\ndef read(p):\n p=pathlib.Path(p);s=p.stat();assert p.is_file();b=p.read_bytes();v={**pin(b),\"physical\":{k:str(getattr(s,k))for k in F}};assert v[\"physical\"]=={k:str(getattr(p.stat(),k))for k in F};watch[str(p)]=v;return b\ndef put(n,b):p=O/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b);assert p.read_bytes()==b;return pin(b)\nput(\"controller.py\",q[\"controller\"].encode());put(\"REQUEST.json\",enc(q));put(\"worker.py\",q[\"worker\"].encode());put(\"PLAN.json\",enc(q[\"plan\"]))\nassert pin(read(q[\"image\"]))[\"sha256\"]==q[\"expected\"]\nfor p in pathlib.Path(q[\"client\"]).rglob(\"*.py\"):read(p)\nread(q[\"torch_source\"]);read(q[\"plan\"][\"owner_path\"]);read(str(pathlib.Path(q[\"plan\"][\"owner_path\"]).with_name(\"owner_client.py\")));result={}\ndef run(engine):\n interpreter=q[\"torch_python\"]if engine==\"torch\"else\"/usr/bin/python3\"\n assert pathlib.Path(interpreter).exists()\n argv=[interpreter,\"-I\",\"-B\"]+([]if engine==\"torch\"else[\"-S\"])+[str(O/\"worker.py\"),\"--backend\",engine,\"--output\",str(O/engine),\"--image\",q[\"image\"],\"--client\",q[\"client\"],\"--expected\",q[\"expected\"]]\n start=time.monotonic();p=subprocess.run(argv,input=enc(q[\"plan\"]),capture_output=True,timeout=180,env={\"PATH\":\"/usr/bin:/bin\",\"PYTHONDONTWRITEBYTECODE\":\"1\"});put(engine+\".stdout\",p.stdout);put(engine+\".stderr\",p.stderr);record={\"argv\":argv,\"exit_code\":p.returncode,\"seconds\":time.monotonic()-start,\"stdout\":pin(p.stdout),\"stderr\":pin(p.stderr),\"stdout_EOF\":True,\"stderr_EOF\":True};put(engine+\".PROCESS.json\",enc(record));return engine,record\nwith concurrent.futures.ThreadPoolExecutor(max_workers=2)as ex:\n for engine,p in ex.map(run,(\"native\",\"torch\")):result[engine]=p\nreports={e:json.loads(read(O/e/\"REPORT.json\"))for e in(\"native\",\"torch\")}\nby={e:{c[\"id\"]:c for c in r[\"cases\"]}for e,r in reports.items()};checks=[]\nfor c in q[\"plan\"][\"cases\"]:\n a=by[\"native\"][c[\"id\"]];b=by[\"torch\"][c[\"id\"]];checks.append({\"id\":c[\"id\"],\"passed\":a[\"status\"]==b[\"status\"]==\"PASS_EXECUTION\"and all(a.get(k)==b.get(k)for k in(\"steps\",\"checkpoint\",\"zeroed\",\"cleared\")),\"native_error\":a.get(\"error\"),\"torch_error\":b.get(\"error\")})\nfor p,v in watch.copy().items():assert v==watch[p] and read(p)==pathlib.Path(p).read_bytes() and watch[p]==v\nout={\"status\":\"PASS_STATE12\"if all(x[\"passed\"]for x in checks)else\"FAIL_STATE12\",\"cases\":checks,\"passed\":sum(x[\"passed\"]for x in checks),\"total\":len(checks),\"image\":{\"path\":q[\"image\"],**pin(read(q[\"image\"]))},\"processes\":result,\"inputs\":watch,\"torch_version\":reports[\"torch\"][\"torch_version\"],\"full_owner_qualification\":all(x.get(\"ownership\",{}).get(\"only_descriptor_pages_remain\")and x.get(\"replay\",{}).get(\"every_request_response_byte_equal\")for x in reports[\"native\"][\"cases\"]),\"owner_summaries\":[{\"id\":x[\"id\"],\"ownership\":x.get(\"ownership\"),\"replay\":x.get(\"replay\")}for x in reports[\"native\"][\"cases\"]]}\nout[\"status\"]=\"PASS_STATE12_FULL_OWNER_AND_REPLAY\"if out[\"status\"]==\"PASS_STATE12\"and out[\"full_owner_qualification\"]else\"FAIL_STATE12_FULL_OWNER_AND_REPLAY\"\nrp=put(\"REPORT.json\",enc(out));print(json.dumps({\"status\":out[\"status\"],\"passed\":out[\"passed\"],\"total\":out[\"total\"],\"report\":rp,\"failures\":[x for x in checks if not x[\"passed\"]]},sort_keys=True));sys.exit(0 if out[\"status\"].startswith(\"PASS\")else 1)\n",
+  "expected": "0704e898327c898486b70270c7ccb5e4e5427a7e0fa52337e623ba2abe5ab722",
+  "image": "/home/qq/HeptaTorch-work/r44-cumulative-wire3-complex-leaf-pub4-v1/cold-v1/cold-qualification-v1/cold1/heptatorch",
+  "output": "/home/qq/HeptaTorch-work/r46-cumulative-4068-qualification-pub-v1/sgd10-v2/state12",
+  "plan": {
+    "cases": [
+      {
+        "dtype": "float32",
+        "id": "float32-momentum",
+        "mode": "momentum"
+      },
+      {
+        "dtype": "float32",
+        "id": "float32-nesterov",
+        "mode": "nesterov"
+      },
+      {
+        "dtype": "float32",
+        "id": "float32-combined",
+        "mode": "combined"
+      },
+      {
+        "dtype": "float32",
+        "id": "float32-group_switch",
+        "mode": "group_switch"
+      },
+      {
+        "dtype": "float64",
+        "id": "float64-momentum",
+        "mode": "momentum"
+      },
+      {
+        "dtype": "float64",
+        "id": "float64-nesterov",
+        "mode": "nesterov"
+      },
+      {
+        "dtype": "float64",
+        "id": "float64-combined",
+        "mode": "combined"
+      },
+      {
+        "dtype": "float64",
+        "id": "float64-group_switch",
+        "mode": "group_switch"
+      },
+      {
+        "dtype": "mixed",
+        "id": "mixed-momentum",
+        "mode": "momentum"
+      },
+      {
+        "dtype": "mixed",
+        "id": "mixed-nesterov",
+        "mode": "nesterov"
+      },
+      {
+        "dtype": "mixed",
+        "id": "mixed-combined",
+        "mode": "combined"
+      },
+      {
+        "dtype": "mixed",
+        "id": "mixed-group_switch",
+        "mode": "group_switch"
+      }
+    ],
+    "owner_path": "/home/qq/HeptaTorch-work/r46-cumulative-4068-qualification-pub-v1/sgd10-v2/helpers/owner_observer.py",
+    "schema": "heptatorch.sgd.stateful.sequence.v1"
+  },
+  "torch_python": "/tmp/HeptaTorch-original35-ai395-original-oracle-prefix-v1/oracle/bin/python",
+  "torch_source": "/tmp/HeptaTorch-original35-ai395-original-oracle-prefix-v1/oracle/lib/python3.12/site-packages/torch/optim/sgd.py",
+  "worker": "import argparse,json,pathlib,struct,sys,traceback,hashlib\nap=argparse.ArgumentParser()\nfor k in(\"backend\",\"output\",\"image\",\"client\",\"expected\"):ap.add_argument(\"--\"+k,required=True)\na=ap.parse_args();O=pathlib.Path(a.output);O.mkdir(parents=True,exist_ok=False);plan=json.load(sys.stdin)\nif a.backend==\"native\":sys.path.insert(0,a.client);import heptatorch as h\nelse:import torch as h\ndef obs(t):\n if t is None:return None\n values=t.tolist();flat=[]\n def visit(x):\n  if isinstance(x,list):\n   for y in x:visit(y)\n  else:flat.append(x)\n visit(values);fmt=\"f\"if str(t.dtype)==\"torch.float32\"else\"d\"\n return{\"dtype\":str(t.dtype),\"shape\":list(t.shape),\"stride\":list(t.stride()),\"raw\":struct.pack(\"<\"+fmt*len(flat),*flat).hex(),\"version\":t._version,\"requires_grad\":bool(t.requires_grad)}\nimport types\nif a.backend==\"native\":\n owner_path=pathlib.Path(plan[\"owner_path\"]);owner_raw=owner_path.read_bytes()\n assert len(owner_raw)==14175 and hashlib.sha256(owner_raw).hexdigest()==\"663d83cf9c11ff50c51da6dd9e193427188d017203e56a3ee4b68b9f8bdba318\"\n OWNER=types.ModuleType(\"sgd_original_owner\");OWNER.__file__=str(owner_path);exec(compile(owner_raw,str(owner_path),\"exec\"),OWNER.__dict__)\ndef replay(case):\n before=case/\"native\";after=case/\"replay\";frames=(before/\"requests.frames.bin\").read_bytes();at=0;count=0\n with OWNER.replay_type(h.NativeSession)(a.image,expected_sha256=a.expected,trace_directory=after)as r:\n  while at<len(frames):\n   magic,size=struct.unpack_from(\"<8sQ\",frames,at);assert magic==b\"HTOWNR01\"and at+16+size<=len(frames)\n   body=frames[at+16:at+16+size];at+=16+size\n   try:r.exchange(body)\n   except h.NativeError:pass\n   count+=1\n assert at==len(frames)\n for name in(\"requests.frames.bin\",\"responses.frames.bin\"):assert(before/name).read_bytes()==(after/name).read_bytes()\n report=json.loads((after/\"full-owner-replay.json\").read_bytes());assert report[\"status\"]==\"PASS\"\n return{\"frames\":count,\"every_request_response_byte_equal\":True,\"complete_owner\":report}\ndef physical_step(before,after,p,g,b,old):\n bm,am=before[\"memory\"],after[\"memory\"];pn=bm.node(p._handle);gn=bm.node(g._handle)\n assert pn==am.node(p._handle)and gn==am.node(g._handle),\"all84 parameter/gradient descriptor words\"\n pv=bm.row(3,pn[28]);av=am.row(3,pn[28]);expected=list(pv);expected[2]+=1;assert tuple(expected)==av,\"parameter actual Version table increment\"\n assert bm.row(3,gn[28])==am.row(3,gn[28]),\"gradient Version unchanged\"\n if b is not None:\n  bn=am.node(b._handle);assert bn[4]==bn[5]==0 and bn[25]==1 and bn[72]==pn[72],\"detached public native buffer\"\n  assert bn[27]not in(pn[27],gn[27])and bn[28]not in(pn[28],gn[28]),\"independent buffer Storage and Version\"\n  if old:\n   assert bn==bm.node(old),\"all84 existing buffer words\"\n   v=list(bm.row(3,bn[28]));v[2]+=2;assert tuple(v)==am.row(3,bn[28]),\"buffer two in-place Version bumps\"\n  else:assert am.row(3,bn[28])[2]==0,\"new buffer Version zero\"\n return{\"all84_parameter_gradient_buffer\":True,\"all8_tables_captured\":True,\"version_table_exact\":True,\"buffer_independent\":True}\nrows=[]\nfor c in plan[\"cases\"]:\n s=None;collector=None;objects=[];case=O/c[\"id\"];case.mkdir();row={\"id\":c[\"id\"],\"steps\":[]}\n try:\n  if a.backend==\"native\":s=h.TensorSession(a.image,expected_sha256=a.expected,trace_directory=case/\"native\")\n  def make(values,dtype,req=False):\n   t=s.tensor(values,dtype=dtype,requires_grad=req)if s is not None else h.tensor(values,dtype=dtype,requires_grad=req)\n   objects.append(t);return t\n  dtypes=[h.float32,h.float64]if c[\"dtype\"]==\"mixed\"else[getattr(h,c[\"dtype\"])]*2\n  ps=[make([1.,2.,-3.],dtypes[0],True),make([-2.,.5,4.],dtypes[1],True)]\n  if s is not None:collector=OWNER.Collector(s.native,case/\"native\"/\"owners\");collector.bind_root(ps[0]._handle)\n  config={\"lr\":.1,\"momentum\":.9,\"dampening\":0.,\"weight_decay\":0.,\"nesterov\":False,\"maximize\":False,\"foreach\":False}\n  if c[\"mode\"]==\"nesterov\":config.update(momentum=.5,nesterov=True)\n  if c[\"mode\"]==\"combined\":config.update(dampening=.25,weight_decay=.1,maximize=True)\n  opt=h.optim.SGD([{\"params\":[ps[0]]},{\"params\":[ps[1]],\"lr\":.05}],**config);grads=[None,None]\n  def step(label,values):\n   for i,vs in enumerate(values):\n    old=grads[i];grads[i]=None if vs is None else make(vs,dtypes[i])\n    ps[i].grad=grads[i]\n    if s is not None and old is not None and not old._released:old.release()\n   if collector is not None:collector.capture(\"before-\"+label)\n   loss=opt.step(lambda:17)\n   if collector is not None:collector.capture(\"after-\"+label)\n   assert loss==17\n   for p in ps:\n    b=opt.state.get(p,{}).get(\"momentum_buffer\")\n    if b is not None and all(t is not b for t in objects):objects.append(b)\n   row[\"steps\"].append({\"label\":label,\"parameters\":[obs(p)for p in ps],\"gradients\":[obs(g)for g in grads],\"buffers\":[obs(opt.state.get(p,{}).get(\"momentum_buffer\"))for p in ps]})\n  step(\"first\",[[.25,-.5,1.5],[-1.,0.,.5]])\n  step(\"skip-second\",[[.5,.25,-.125],None])\n  saved=opt.state_dict()\n  encoded={\"param_groups\":saved[\"param_groups\"],\"state\":{str(k):{\"momentum_buffer\":obs(v[\"momentum_buffer\"])}for k,v in saved[\"state\"].items()}}\n  payload=(json.dumps(encoded,sort_keys=True,indent=2)+\"\\n\").encode();checkpoint=O/(c[\"id\"]+\"-checkpoint.json\");checkpoint.write_bytes(payload);assert checkpoint.read_bytes()==payload\n  row[\"checkpoint\"]={\"groups\":encoded[\"param_groups\"],\"buffers\":encoded[\"state\"]}\n  opt.param_groups[0][\"lr\"]=.2\n  step(\"advance\",[[.125,.5,-.25],[.5,-.25,.125]])\n  decoded=json.loads(checkpoint.read_bytes());state={}\n  for k,v in decoded[\"state\"].items():\n   info=v[\"momentum_buffer\"];raw=bytes.fromhex(info[\"raw\"]);dtype=getattr(h,info[\"dtype\"].split(\".\")[-1]);shape=tuple(info[\"shape\"])\n   if s is not None:\n    from heptatorch._tensor import _literal\n    b=s._wrap(s.native.request([_literal(raw,shape,dtype,0)])[0])\n   else:b=h.frombuffer(bytearray(raw),dtype=dtype).clone().reshape(shape)\n   objects.append(b);state[int(k)]={\"momentum_buffer\":b}\n  opt.load_state_dict({\"param_groups\":decoded[\"param_groups\"],\"state\":state})\n  step(\"loaded-next\",[[.75,-.125,.5],[.25,.5,-.75]])\n  if c[\"mode\"]==\"group_switch\":\n   for group in opt.param_groups:group.update(momentum=0.,weight_decay=0.,maximize=False,nesterov=False)\n   step(\"momentum-disabled\",[[.5,.5,.5],[.25,.25,.25]])\n   for group in opt.param_groups:group.update(momentum=.9)\n   step(\"momentum-resumed\",[[.25,-.5,.5],[.125,-.25,.25]])\n  opt.zero_grad(set_to_none=False)\n  row[\"zeroed\"]=[]\n  for p in ps:\n   g=p.grad;row[\"zeroed\"].append(obs(g))\n  opt.zero_grad(set_to_none=True)\n  row[\"cleared\"]=[p.grad is None for p in ps]\n  if s is not None:\n   for t in reversed(objects):\n    if not t._released:t.release()\n   row[\"audit\"]=s.audit();row[\"ownership\"]=collector.finish_after_release()\n  row[\"status\"]=\"PASS_EXECUTION\"\n except Exception as e:row[\"status\"]=\"FAIL\";row[\"error\"]={\"type\":type(e).__name__,\"message\":str(e),\"status\":getattr(e,\"status\",None),\"traceback\":traceback.format_exc()}\n finally:\n  if s is not None:\n   try:s.close()\n   except Exception as e:row[\"status\"]=\"FAIL\";row[\"close_error\"]=str(e)\n if a.backend==\"native\"and row[\"status\"]==\"PASS_EXECUTION\":\n  try:row[\"replay\"]=replay(case)\n  except Exception as e:row[\"status\"]=\"FAIL\";row[\"replay_error\"]={\"message\":str(e),\"traceback\":traceback.format_exc()}\n rows.append(row)\nresult={\"backend\":a.backend,\"torch_version\":getattr(h,\"__version__\",None),\"cases\":rows,\"succeeded\":sum(c[\"status\"]==\"PASS_EXECUTION\"for c in rows)}\nb=(json.dumps(result,sort_keys=True,indent=2)+\"\\n\").encode();(O/\"REPORT.json\").write_bytes(b);print(json.dumps({\"report\":str(O/\"REPORT.json\"),\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest(),\"executed\":len(rows),\"succeeded\":result[\"succeeded\"]}))\nsys.exit(0 if result[\"succeeded\"]==len(rows)else 1)\n"
+}

@@ -1,0 +1,904 @@
+{
+  "client": "/home/qq/HeptaTorch-work/r44-cumulative-wire3-complex-leaf-pub4-v1/source-v5/client14",
+  "controller": "import concurrent.futures,hashlib,json,os,pathlib,stat,subprocess,sys,time,traceback\nq=json.load(sys.stdin);O=pathlib.Path(q[\"output\"]);O.mkdir(parents=True,exist_ok=False)\ndef pin(b):return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef enc(x):return(json.dumps(x,sort_keys=True,indent=2)+\"\\n\").encode()\nF=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\");watch={}\ndef read(p):\n p=pathlib.Path(p);s=p.stat();assert p.is_file();b=p.read_bytes();v={**pin(b),\"physical\":{k:str(getattr(s,k))for k in F}};assert v[\"physical\"]=={k:str(getattr(p.stat(),k))for k in F};watch[str(p)]=v;return b\ndef put(n,b):p=O/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b);assert p.read_bytes()==b;return pin(b)\nput(\"controller.py\",q[\"controller\"].encode());put(\"REQUEST.json\",enc(q));put(\"worker.py\",q[\"worker\"].encode());put(\"PLAN.json\",enc(q[\"plan\"]))\nassert pin(read(q[\"image\"]))[\"sha256\"]==q[\"expected\"]\nfor p in pathlib.Path(q[\"client\"]).rglob(\"*.py\"):read(p)\nread(q[\"torch_source\"]);read(q[\"plan\"][\"owner_path\"]);read(str(pathlib.Path(q[\"plan\"][\"owner_path\"]).with_name(\"owner_client.py\")));result={}\ndef run(engine):\n interpreter=q[\"torch_python\"]if engine==\"torch\"else\"/usr/bin/python3\"\n assert pathlib.Path(interpreter).exists()\n argv=[interpreter,\"-I\",\"-B\"]+([]if engine==\"torch\"else[\"-S\"])+[str(O/\"worker.py\"),\"--backend\",engine,\"--output\",str(O/engine),\"--image\",q[\"image\"],\"--client\",q[\"client\"],\"--expected\",q[\"expected\"]]\n start=time.monotonic();p=subprocess.run(argv,input=enc(q[\"plan\"]),capture_output=True,timeout=180,env={\"PATH\":\"/usr/bin:/bin\",\"PYTHONDONTWRITEBYTECODE\":\"1\"});put(engine+\".stdout\",p.stdout);put(engine+\".stderr\",p.stderr);record={\"argv\":argv,\"exit_code\":p.returncode,\"seconds\":time.monotonic()-start,\"stdout\":pin(p.stdout),\"stderr\":pin(p.stderr),\"stdout_EOF\":True,\"stderr_EOF\":True};put(engine+\".PROCESS.json\",enc(record));return engine,record\nwith concurrent.futures.ThreadPoolExecutor(max_workers=2)as ex:\n for engine,p in ex.map(run,(\"native\",\"torch\")):result[engine]=p\nreports={e:json.loads(read(O/e/\"REPORT.json\"))for e in(\"native\",\"torch\")}\nby={e:{c[\"id\"]:c for c in r[\"cases\"]}for e,r in reports.items()};checks=[]\nfor c in q[\"plan\"][\"cases\"]:\n a=by[\"native\"][c[\"id\"]];b=by[\"torch\"][c[\"id\"]];checks.append({\"id\":c[\"id\"],\"passed\":a[\"status\"]==b[\"status\"]==\"PASS_OBSERVATION\"and a[\"observation\"]==b[\"observation\"],\"native_error\":a.get(\"observation\",{}).get(\"error\"),\"torch_error\":b.get(\"observation\",{}).get(\"error\"),\"native_probe_error\":a.get(\"probe_error\"),\"torch_probe_error\":b.get(\"probe_error\")})\nfor p,v in watch.copy().items():assert v==watch[p] and read(p)==pathlib.Path(p).read_bytes() and watch[p]==v\nout={\"status\":\"PASS_SCALAR64_COMPARISON\"if all(x[\"passed\"]for x in checks)else\"SCALAR64_GAPS_PRESERVED\",\"cases\":checks,\"passed\":sum(x[\"passed\"]for x in checks),\"total\":len(checks),\"image\":{\"path\":q[\"image\"],**pin(read(q[\"image\"]))},\"processes\":result,\"inputs\":watch,\"torch_version\":reports[\"torch\"][\"torch_version\"],\"full_owner_qualification\":all(c.get(\"ownership\",{}).get(\"only_descriptor_pages_remain\")and c.get(\"replay\",{}).get(\"every_request_response_byte_equal\") for c in reports[\"native\"][\"cases\"]),\"owner_summaries\":[{\"id\":c[\"id\"],\"ownership\":c.get(\"ownership\"),\"replay\":c.get(\"replay\")}for c in reports[\"native\"][\"cases\"]]}\nout[\"status\"]=\"PASS_SGD_SCALAR64_EXACT_TORCH_AND_OWNER\"if out[\"status\"]==\"PASS_SCALAR64_COMPARISON\"and out[\"full_owner_qualification\"]else\"SCALAR64_GAPS_PRESERVED\"\nrp=put(\"REPORT.json\",enc(out));print(json.dumps({\"status\":out[\"status\"],\"passed\":out[\"passed\"],\"total\":out[\"total\"],\"report\":rp,\"failures\":[x for x in checks if not x[\"passed\"]]},sort_keys=True));sys.exit(0 if out[\"status\"].startswith(\"PASS\")else 1)\n",
+  "expected": "0704e898327c898486b70270c7ccb5e4e5427a7e0fa52337e623ba2abe5ab722",
+  "image": "/home/qq/HeptaTorch-work/r44-cumulative-wire3-complex-leaf-pub4-v1/cold-v1/cold-qualification-v1/cold1/heptatorch",
+  "output": "/home/qq/HeptaTorch-work/r46-cumulative-4068-qualification-pub-v1/sgd10-v2/scalar64-gaps",
+  "plan": {
+    "cases": [
+      {
+        "dtype": "float32",
+        "field": "lr",
+        "id": "float32-lr-negative",
+        "options": {
+          "dampening": 0,
+          "lr": -0.5,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "negative"
+      },
+      {
+        "dtype": "float32",
+        "field": "lr",
+        "id": "float32-lr-negative-inf",
+        "options": {
+          "dampening": 0,
+          "lr": "-inf",
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "negative-inf"
+      },
+      {
+        "dtype": "float32",
+        "field": "lr",
+        "id": "float32-lr-inf",
+        "options": {
+          "dampening": 0,
+          "lr": "inf",
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "inf"
+      },
+      {
+        "dtype": "float32",
+        "field": "lr",
+        "id": "float32-lr-nan",
+        "options": {
+          "dampening": 0,
+          "lr": "nan",
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "nan"
+      },
+      {
+        "dtype": "float32",
+        "field": "lr",
+        "id": "float32-lr-negative-nan",
+        "options": {
+          "dampening": 0,
+          "lr": "-nan",
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "negative-nan"
+      },
+      {
+        "dtype": "float32",
+        "field": "lr",
+        "id": "float32-lr-negative-zero",
+        "options": {
+          "dampening": 0,
+          "lr": "-zero",
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "negative-zero"
+      },
+      {
+        "dtype": "float32",
+        "field": "lr",
+        "id": "float32-lr-huge",
+        "options": {
+          "dampening": 0,
+          "lr": 1e+300,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "huge"
+      },
+      {
+        "dtype": "float32",
+        "field": "momentum",
+        "id": "float32-momentum-negative",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": -0.5,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "negative"
+      },
+      {
+        "dtype": "float32",
+        "field": "momentum",
+        "id": "float32-momentum-negative-inf",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": "-inf",
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "negative-inf"
+      },
+      {
+        "dtype": "float32",
+        "field": "momentum",
+        "id": "float32-momentum-inf",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": "inf",
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "inf"
+      },
+      {
+        "dtype": "float32",
+        "field": "momentum",
+        "id": "float32-momentum-nan",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": "nan",
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "nan"
+      },
+      {
+        "dtype": "float32",
+        "field": "momentum",
+        "id": "float32-momentum-negative-nan",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": "-nan",
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "negative-nan"
+      },
+      {
+        "dtype": "float32",
+        "field": "momentum",
+        "id": "float32-momentum-negative-zero",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": "-zero",
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "negative-zero"
+      },
+      {
+        "dtype": "float32",
+        "field": "momentum",
+        "id": "float32-momentum-huge",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 1e+300,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "huge"
+      },
+      {
+        "dtype": "float32",
+        "field": "dampening",
+        "id": "float32-dampening-negative",
+        "options": {
+          "dampening": -0.5,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "negative"
+      },
+      {
+        "dtype": "float32",
+        "field": "dampening",
+        "id": "float32-dampening-negative-inf",
+        "options": {
+          "dampening": "-inf",
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "negative-inf"
+      },
+      {
+        "dtype": "float32",
+        "field": "dampening",
+        "id": "float32-dampening-inf",
+        "options": {
+          "dampening": "inf",
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "inf"
+      },
+      {
+        "dtype": "float32",
+        "field": "dampening",
+        "id": "float32-dampening-nan",
+        "options": {
+          "dampening": "nan",
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "nan"
+      },
+      {
+        "dtype": "float32",
+        "field": "dampening",
+        "id": "float32-dampening-negative-nan",
+        "options": {
+          "dampening": "-nan",
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "negative-nan"
+      },
+      {
+        "dtype": "float32",
+        "field": "dampening",
+        "id": "float32-dampening-negative-zero",
+        "options": {
+          "dampening": "-zero",
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "negative-zero"
+      },
+      {
+        "dtype": "float32",
+        "field": "dampening",
+        "id": "float32-dampening-huge",
+        "options": {
+          "dampening": 1e+300,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "huge"
+      },
+      {
+        "dtype": "float32",
+        "field": "weight_decay",
+        "id": "float32-weight_decay-negative",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": -0.5
+        },
+        "value_label": "negative"
+      },
+      {
+        "dtype": "float32",
+        "field": "weight_decay",
+        "id": "float32-weight_decay-negative-inf",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": "-inf"
+        },
+        "value_label": "negative-inf"
+      },
+      {
+        "dtype": "float32",
+        "field": "weight_decay",
+        "id": "float32-weight_decay-inf",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": "inf"
+        },
+        "value_label": "inf"
+      },
+      {
+        "dtype": "float32",
+        "field": "weight_decay",
+        "id": "float32-weight_decay-nan",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": "nan"
+        },
+        "value_label": "nan"
+      },
+      {
+        "dtype": "float32",
+        "field": "weight_decay",
+        "id": "float32-weight_decay-negative-nan",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": "-nan"
+        },
+        "value_label": "negative-nan"
+      },
+      {
+        "dtype": "float32",
+        "field": "weight_decay",
+        "id": "float32-weight_decay-negative-zero",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": "-zero"
+        },
+        "value_label": "negative-zero"
+      },
+      {
+        "dtype": "float32",
+        "field": "weight_decay",
+        "id": "float32-weight_decay-huge",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 1e+300
+        },
+        "value_label": "huge"
+      },
+      {
+        "dtype": "float32",
+        "field": "plain-lr-inf",
+        "id": "float32-plain-lr-inf",
+        "options": {
+          "dampening": 0,
+          "lr": "inf",
+          "maximize": false,
+          "momentum": 0,
+          "nesterov": false,
+          "weight_decay": 0
+        }
+      },
+      {
+        "dtype": "float32",
+        "field": "plain-lr-nan",
+        "id": "float32-plain-lr-nan",
+        "options": {
+          "dampening": 0,
+          "lr": "nan",
+          "maximize": false,
+          "momentum": 0,
+          "nesterov": false,
+          "weight_decay": 0
+        }
+      },
+      {
+        "dtype": "float32",
+        "field": "plain-lr-huge",
+        "id": "float32-plain-lr-huge",
+        "options": {
+          "dampening": 0,
+          "lr": 1e+300,
+          "maximize": false,
+          "momentum": 0,
+          "nesterov": false,
+          "weight_decay": 0
+        }
+      },
+      {
+        "dtype": "float32",
+        "field": "ignored-negative-dampening",
+        "id": "float32-ignored-negative-dampening",
+        "options": {
+          "dampening": -0.5,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0,
+          "nesterov": false,
+          "weight_decay": 0
+        }
+      },
+      {
+        "dtype": "float64",
+        "field": "lr",
+        "id": "float64-lr-negative",
+        "options": {
+          "dampening": 0,
+          "lr": -0.5,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "negative"
+      },
+      {
+        "dtype": "float64",
+        "field": "lr",
+        "id": "float64-lr-negative-inf",
+        "options": {
+          "dampening": 0,
+          "lr": "-inf",
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "negative-inf"
+      },
+      {
+        "dtype": "float64",
+        "field": "lr",
+        "id": "float64-lr-inf",
+        "options": {
+          "dampening": 0,
+          "lr": "inf",
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "inf"
+      },
+      {
+        "dtype": "float64",
+        "field": "lr",
+        "id": "float64-lr-nan",
+        "options": {
+          "dampening": 0,
+          "lr": "nan",
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "nan"
+      },
+      {
+        "dtype": "float64",
+        "field": "lr",
+        "id": "float64-lr-negative-nan",
+        "options": {
+          "dampening": 0,
+          "lr": "-nan",
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "negative-nan"
+      },
+      {
+        "dtype": "float64",
+        "field": "lr",
+        "id": "float64-lr-negative-zero",
+        "options": {
+          "dampening": 0,
+          "lr": "-zero",
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "negative-zero"
+      },
+      {
+        "dtype": "float64",
+        "field": "lr",
+        "id": "float64-lr-huge",
+        "options": {
+          "dampening": 0,
+          "lr": 1e+300,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "huge"
+      },
+      {
+        "dtype": "float64",
+        "field": "momentum",
+        "id": "float64-momentum-negative",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": -0.5,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "negative"
+      },
+      {
+        "dtype": "float64",
+        "field": "momentum",
+        "id": "float64-momentum-negative-inf",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": "-inf",
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "negative-inf"
+      },
+      {
+        "dtype": "float64",
+        "field": "momentum",
+        "id": "float64-momentum-inf",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": "inf",
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "inf"
+      },
+      {
+        "dtype": "float64",
+        "field": "momentum",
+        "id": "float64-momentum-nan",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": "nan",
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "nan"
+      },
+      {
+        "dtype": "float64",
+        "field": "momentum",
+        "id": "float64-momentum-negative-nan",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": "-nan",
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "negative-nan"
+      },
+      {
+        "dtype": "float64",
+        "field": "momentum",
+        "id": "float64-momentum-negative-zero",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": "-zero",
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "negative-zero"
+      },
+      {
+        "dtype": "float64",
+        "field": "momentum",
+        "id": "float64-momentum-huge",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 1e+300,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "huge"
+      },
+      {
+        "dtype": "float64",
+        "field": "dampening",
+        "id": "float64-dampening-negative",
+        "options": {
+          "dampening": -0.5,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "negative"
+      },
+      {
+        "dtype": "float64",
+        "field": "dampening",
+        "id": "float64-dampening-negative-inf",
+        "options": {
+          "dampening": "-inf",
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "negative-inf"
+      },
+      {
+        "dtype": "float64",
+        "field": "dampening",
+        "id": "float64-dampening-inf",
+        "options": {
+          "dampening": "inf",
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "inf"
+      },
+      {
+        "dtype": "float64",
+        "field": "dampening",
+        "id": "float64-dampening-nan",
+        "options": {
+          "dampening": "nan",
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "nan"
+      },
+      {
+        "dtype": "float64",
+        "field": "dampening",
+        "id": "float64-dampening-negative-nan",
+        "options": {
+          "dampening": "-nan",
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "negative-nan"
+      },
+      {
+        "dtype": "float64",
+        "field": "dampening",
+        "id": "float64-dampening-negative-zero",
+        "options": {
+          "dampening": "-zero",
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "negative-zero"
+      },
+      {
+        "dtype": "float64",
+        "field": "dampening",
+        "id": "float64-dampening-huge",
+        "options": {
+          "dampening": 1e+300,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "value_label": "huge"
+      },
+      {
+        "dtype": "float64",
+        "field": "weight_decay",
+        "id": "float64-weight_decay-negative",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": -0.5
+        },
+        "value_label": "negative"
+      },
+      {
+        "dtype": "float64",
+        "field": "weight_decay",
+        "id": "float64-weight_decay-negative-inf",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": "-inf"
+        },
+        "value_label": "negative-inf"
+      },
+      {
+        "dtype": "float64",
+        "field": "weight_decay",
+        "id": "float64-weight_decay-inf",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": "inf"
+        },
+        "value_label": "inf"
+      },
+      {
+        "dtype": "float64",
+        "field": "weight_decay",
+        "id": "float64-weight_decay-nan",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": "nan"
+        },
+        "value_label": "nan"
+      },
+      {
+        "dtype": "float64",
+        "field": "weight_decay",
+        "id": "float64-weight_decay-negative-nan",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": "-nan"
+        },
+        "value_label": "negative-nan"
+      },
+      {
+        "dtype": "float64",
+        "field": "weight_decay",
+        "id": "float64-weight_decay-negative-zero",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": "-zero"
+        },
+        "value_label": "negative-zero"
+      },
+      {
+        "dtype": "float64",
+        "field": "weight_decay",
+        "id": "float64-weight_decay-huge",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 1e+300
+        },
+        "value_label": "huge"
+      },
+      {
+        "dtype": "float64",
+        "field": "plain-lr-inf",
+        "id": "float64-plain-lr-inf",
+        "options": {
+          "dampening": 0,
+          "lr": "inf",
+          "maximize": false,
+          "momentum": 0,
+          "nesterov": false,
+          "weight_decay": 0
+        }
+      },
+      {
+        "dtype": "float64",
+        "field": "plain-lr-nan",
+        "id": "float64-plain-lr-nan",
+        "options": {
+          "dampening": 0,
+          "lr": "nan",
+          "maximize": false,
+          "momentum": 0,
+          "nesterov": false,
+          "weight_decay": 0
+        }
+      },
+      {
+        "dtype": "float64",
+        "field": "plain-lr-huge",
+        "id": "float64-plain-lr-huge",
+        "options": {
+          "dampening": 0,
+          "lr": 1e+300,
+          "maximize": false,
+          "momentum": 0,
+          "nesterov": false,
+          "weight_decay": 0
+        }
+      },
+      {
+        "dtype": "float64",
+        "field": "ignored-negative-dampening",
+        "id": "float64-ignored-negative-dampening",
+        "options": {
+          "dampening": -0.5,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0,
+          "nesterov": false,
+          "weight_decay": 0
+        }
+      }
+    ],
+    "owner_path": "/home/qq/HeptaTorch-work/r46-cumulative-4068-qualification-pub-v1/sgd10-v2/helpers/owner_observer.py",
+    "schema": "heptatorch.sgd-scalar64-actual-domain.v1"
+  },
+  "torch_python": "/tmp/HeptaTorch-original35-ai395-original-oracle-prefix-v1/oracle/bin/python",
+  "torch_source": "/tmp/HeptaTorch-original35-ai395-original-oracle-prefix-v1/oracle/lib/python3.12/site-packages/torch/optim/sgd.py",
+  "worker": "import argparse,hashlib,json,pathlib,struct,sys,traceback\nap=argparse.ArgumentParser()\nfor k in(\"backend\",\"output\",\"image\",\"client\",\"expected\"):ap.add_argument(\"--\"+k,required=True)\na=ap.parse_args();O=pathlib.Path(a.output);O.mkdir(parents=True,exist_ok=False);plan=json.load(sys.stdin)\nif a.backend==\"native\":sys.path.insert(0,a.client);import heptatorch as ht\nelse:import torch as ht\ndef scalar(x):\n if isinstance(x,str):\n  return{\"nan\":float(\"nan\"),\"-nan\":struct.unpack(\"<d\",struct.pack(\"<Q\",0xfff8000000000000))[0],\"inf\":float(\"inf\"),\"-inf\":float(\"-inf\"),\"-zero\":-0.0}[x]\n return x\ndef observe(t):\n if t is None:return None\n if a.backend==\"native\":meta,raw=t._values()\n else:raw=bytes(t.detach().contiguous().reshape(-1).view(ht.uint8).tolist())\n return{\"raw\":raw.hex(),\"shape\":list(t.shape),\"stride\":list(t.stride()),\"dtype\":str(t.dtype),\"version\":t._version,\"requires_grad\":bool(t.requires_grad)}\nimport types\nif a.backend==\"native\":\n owner_path=pathlib.Path(plan[\"owner_path\"]);owner_raw=owner_path.read_bytes()\n assert len(owner_raw)==14175 and hashlib.sha256(owner_raw).hexdigest()==\"663d83cf9c11ff50c51da6dd9e193427188d017203e56a3ee4b68b9f8bdba318\"\n OWNER=types.ModuleType(\"sgd_original_owner\");OWNER.__file__=str(owner_path);exec(compile(owner_raw,str(owner_path),\"exec\"),OWNER.__dict__)\ndef replay(case):\n before=case/\"native\";after=case/\"replay\";frames=(before/\"requests.frames.bin\").read_bytes();at=0;count=0\n with OWNER.replay_type(ht.NativeSession)(a.image,expected_sha256=a.expected,trace_directory=after)as r:\n  while at<len(frames):\n   magic,size=struct.unpack_from(\"<8sQ\",frames,at);assert magic==b\"HTOWNR01\"and at+16+size<=len(frames)\n   body=frames[at+16:at+16+size];at+=16+size\n   try:r.exchange(body)\n   except ht.NativeError:pass\n   count+=1\n assert at==len(frames)\n for name in(\"requests.frames.bin\",\"responses.frames.bin\"):assert(before/name).read_bytes()==(after/name).read_bytes()\n report=json.loads((after/\"full-owner-replay.json\").read_bytes());assert report[\"status\"]==\"PASS\"\n return{\"frames\":count,\"every_request_response_byte_equal\":True,\"complete_owner\":report}\ndef physical_step(before,after,p,g,b,old):\n bm,am=before[\"memory\"],after[\"memory\"];pn=bm.node(p._handle);gn=bm.node(g._handle)\n assert pn==am.node(p._handle)and gn==am.node(g._handle),\"all84 parameter/gradient descriptor words\"\n pv=bm.row(3,pn[28]);av=am.row(3,pn[28]);expected=list(pv);expected[2]+=1;assert tuple(expected)==av,\"parameter actual Version table increment\"\n assert bm.row(3,gn[28])==am.row(3,gn[28]),\"gradient Version unchanged\"\n if b is not None:\n  bn=am.node(b._handle);assert bn[4]==bn[5]==0 and bn[25]==1 and bn[72]==pn[72],\"detached public native buffer\"\n  assert bn[27]not in(pn[27],gn[27])and bn[28]not in(pn[28],gn[28]),\"independent buffer Storage and Version\"\n  if old:\n   assert bn==bm.node(old),\"all84 existing buffer words\"\n   v=list(bm.row(3,bn[28]));v[2]+=2;assert tuple(v)==am.row(3,bn[28]),\"buffer two in-place Version bumps\"\n  else:assert am.row(3,bn[28])[2]==0,\"new buffer Version zero\"\n return{\"all84_parameter_gradient_buffer\":True,\"all8_tables_captured\":True,\"version_table_exact\":True,\"buffer_independent\":True}\n\nrows=[]\nfor c in plan[\"cases\"]:\n s=None;collector=None;owned=[];p=g=opt=None;case=O/c[\"id\"];case.mkdir();r={\"id\":c[\"id\"],\"physical\":[]};record={\"steps\":[]};phase=\"construct\";step=None\n try:\n  if a.backend==\"native\":s=ht.TensorSession(a.image,expected_sha256=a.expected,trace_directory=case/\"native\")\n  dt=getattr(ht,c[\"dtype\"])\n  def keep(t):\n   if all(x is not t for x in owned):owned.append(t)\n   return t\n  def make(v,req=False):return keep(s.tensor(v,dtype=dt,requires_grad=req)if s is not None else ht.tensor(v,dtype=dt,requires_grad=req))\n  p=make([1.,-2.,0.],True)\n  if s is not None:collector=OWNER.Collector(s.native,case/\"native\"/\"owners\");collector.bind_root(p._handle);r[\"physical\"].append(collector.capture(\"before-constructor\")[\"record\"])\n  options={k:scalar(v)for k,v in c[\"options\"].items()}\n  def state():\n   exists=opt is not None and p in opt.state;entry=opt.state[p]if exists else{}\n   return{\"parameter\":observe(p),\"gradient\":observe(g),\"state_exists\":exists,\"state_keys\":sorted(entry),\"buffer\":observe(entry.get(\"momentum_buffer\"))}\n  record[\"before_constructor\"]=state()\n  try:\n   opt=ht.optim.SGD([p],foreach=False,**options);record[\"constructed\"]=True\n   for step,values in enumerate(([.25,-.5,0.],[1.,0.,-.25],[-.5,.25,.125])):\n    phase=\"step\";ng=make(values);p.grad=ng\n    if s is not None and g is not None and not g._released:g.release()\n    g=ng;record[\"before_step\"]=state()\n    if collector is not None:r[\"physical\"].append(collector.capture(\"before-step-\"+str(step))[\"record\"])\n    opt.step();b=opt.state.get(p,{}).get(\"momentum_buffer\")\n    if b is not None:keep(b)\n    record[\"steps\"].append(state())\n    if collector is not None:r[\"physical\"].append(collector.capture(\"after-step-\"+str(step))[\"record\"])\n   record[\"outcome\"]=\"success\"\n  except Exception as e:\n   record[\"outcome\"]=\"error\";record[\"error\"]={\"phase\":phase,\"step\":step,\"type\":type(e).__name__,\"message\":str(e)}\n   if collector is not None:r[\"physical\"].append(collector.capture(\"after-observed-error\")[\"record\"])\n  record[\"terminal\"]=state()\n  if opt is not None:\n   b=opt.state.get(p,{}).get(\"momentum_buffer\")\n   if b is not None:keep(b)\n  r[\"observation\"]=record;r[\"status\"]=\"PASS_OBSERVATION\"\n except Exception as e:r[\"status\"]=\"FAIL_PROBE\";r[\"probe_error\"]={\"message\":str(e),\"traceback\":traceback.format_exc()}\n finally:\n  if s is not None:\n   try:\n    if p is not None:p.grad=None\n    for t in reversed(owned):\n     if not t._released:t.release()\n    r[\"audit\"]=s.audit();r[\"ownership\"]=collector.finish_after_release()if collector is not None else None\n   except Exception as e:r[\"status\"]=\"FAIL_PROBE\";r[\"cleanup_error\"]={\"message\":str(e),\"traceback\":traceback.format_exc()}\n   finally:s.close()\n if s is not None and r[\"status\"]==\"PASS_OBSERVATION\":\n  try:r[\"replay\"]=replay(case)\n  except Exception as e:r[\"status\"]=\"FAIL_PROBE\";r[\"replay_error\"]={\"message\":str(e),\"traceback\":traceback.format_exc()}\n rows.append(r)\nreport={\"backend\":a.backend,\"torch_version\":getattr(ht,\"__version__\",None),\"cases\":rows,\"observed\":sum(r[\"status\"]==\"PASS_OBSERVATION\"for r in rows)}\nb=(json.dumps(report,sort_keys=True,indent=2)+\"\\n\").encode();(O/\"REPORT.json\").write_bytes(b);print(json.dumps({\"observed\":report[\"observed\"],\"cases\":len(rows),\"report\":{\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}}));sys.exit(0 if report[\"observed\"]==len(rows)else 1)\n"
+}
