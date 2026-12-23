@@ -58,10 +58,12 @@ jobs:
             /continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/complete-64-unit-inputs.json
             /continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/derivation-source.json
             /continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/source-aggregate-fix-v1/check_source.py
-            /continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/source-aggregate-fix-v1/complete-input.json
             /continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/source-aggregate-fix-v1/derivation-source.json
             /continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/source-image-ancestry.json
             /continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/source-route-cases.json
+            /continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/source-support-scope-fix-v1/check_source.py
+            /continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/source-support-scope-fix-v1/complete-input.json
+            /continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/source-support-scope-fix-v1/derivation-source.json
             /continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/units/main_callforward_3908_v1_41.hepta
             /continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/upstream/torch/csrc/autograd/functions/accumulate_grad.cpp
             /continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/upstream/torch/csrc/autograd/functions/accumulate_grad.h
@@ -144,7 +146,7 @@ jobs:
           SOURCE_SCOPE="$RUNNER_TEMP/hia-permute-self-seed-storage-source-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           mkdir "$SOURCE_SCOPE"
           echo "SOURCE_SCOPE=$SOURCE_SCOPE" >> "$GITHUB_ENV"
-      - name: Verify all 107 whole inputs and compile all 14 Python programs
+      - name: Verify all 109 whole inputs and compile all 15 Python programs
         timeout-minutes: 5
         shell: bash
         run: |
@@ -153,8 +155,8 @@ jobs:
           python3.12 -I -S -B - <<'SOURCE_BOOTSTRAP' > "$SOURCE_SCOPE/bootstrap.stdout" 2> "$SOURCE_SCOPE/bootstrap.stderr"
           import hashlib, json, os, re, stat, subprocess, sys
           from pathlib import Path
-          PROGRAM = {"path":"continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/source-aggregate-fix-v1/check_source.py","blob_sha":"f95ec7893740392b1032e859c4fdcdcd12fea9c2","bytes":60574,"sha256":"71eff9bf5bcbacabc6a015e1e60b42cd78bb90508602edcbaff852783ea611a4"}
-          INPUT = {"path":"continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/source-aggregate-fix-v1/complete-input.json","blob_sha":"ee60bef95afc42c22ad09d6166b9b63eefc03968","bytes":43346,"sha256":"47aea9a5c5c8a904b972cc38b9cda87547ee8f0149592abb1e84eee7cf6f31e8"}
+          PROGRAM = {"path":"continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/source-support-scope-fix-v1/check_source.py","blob_sha":"68ee46595993f82b6e8f003bfa6f0f5ef8fcc9d4","bytes":65820,"sha256":"f84d1b33e8e2d441712fd848a7b1f16a27372c7d96137b5a2c5f040490c5459c"}
+          INPUT = {"path":"continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/source-support-scope-fix-v1/complete-input.json","blob_sha":"d0ff4d4af4a60aaa3a5112d9edb3693c37c82a6e","bytes":43974,"sha256":"67d11e232b4c1fc3d1902fb63a3fa429a477cf0cf8efb3748920aa94ad585366"}
           WORKFLOW = ".github/workflows/hia-permute-self-seed-storage-source.yml"
           root = Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
           scope = Path(os.environ["SOURCE_SCOPE"]).resolve(strict=True)
@@ -185,7 +187,7 @@ jobs:
           raw_input = read(INPUT)
           document = json.loads(raw_input)
           assert document["roles"]["program"] == PROGRAM
-          assert len(document["files"]) == len({pin["path"] for pin in document["files"]}) == 107
+          assert len(document["files"]) == len({pin["path"] for pin in document["files"]}) == 109
           compiled, files = [], []
           for pin in document["files"]:
               raw = read(pin)
@@ -193,7 +195,7 @@ jobs:
               if pin["path"].endswith(".py"):
                   compile(raw, pin["path"], "exec", dont_inherit=True, optimize=0)
                   compiled.append(pin)
-          assert len(compiled) == document["expected"]["compiled_python"] == 12
+          assert len(compiled) == document["expected"]["compiled_python"] == 13
           workflow_path = root / WORKFLOW
           assert not workflow_path.is_symlink()
           workflow_raw = workflow_path.read_bytes()
@@ -236,7 +238,7 @@ jobs:
               actual_native=False, actual_Torch=False, actual_HIA_compiler=False,
               program=PROGRAM, input=INPUT, complete_files=files, compiled_python=compiled,
               workflow=dict(path=WORKFLOW, identity=workflow_identity, git_head=git_head),
-              complete_embedded_python=embedded, complete_python_program_count=14)
+              complete_embedded_python=embedded, complete_python_program_count=15)
           raw_report = (json.dumps(report, sort_keys=True, indent=2, allow_nan=False) + "\n").encode("utf-8")
           with (scope / "bootstrap-report.json").open("xb") as stream:
               stream.write(raw_report)
@@ -257,12 +259,12 @@ jobs:
           set -euo pipefail
           set +e
           timeout --signal=TERM --kill-after=30s 600s \
-            python3.12 -I -S -B 'continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/source-aggregate-fix-v1/check_source.py' \
+            python3.12 -I -S -B 'continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/source-support-scope-fix-v1/check_source.py' \
             --repository "$GITHUB_WORKSPACE" \
-            --input-path 'continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/source-aggregate-fix-v1/complete-input.json' \
-            --input-blob-sha 'ee60bef95afc42c22ad09d6166b9b63eefc03968' \
-            --input-bytes 43346 \
-            --input-sha256 '47aea9a5c5c8a904b972cc38b9cda87547ee8f0149592abb1e84eee7cf6f31e8' \
+            --input-path 'continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/source-support-scope-fix-v1/complete-input.json' \
+            --input-blob-sha 'd0ff4d4af4a60aaa3a5112d9edb3693c37c82a6e' \
+            --input-bytes 43974 \
+            --input-sha256 '67d11e232b4c1fc3d1902fb63a3fa429a477cf0cf8efb3748920aa94ad585366' \
             --output "$SOURCE_SCOPE/checked" \
             > "$SOURCE_SCOPE/source.stdout" 2> "$SOURCE_SCOPE/source.stderr"
           rc=$?
