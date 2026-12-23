@@ -1,0 +1,206 @@
+fn r43_mul_pair_propagate_epoch(s:mutbuf,left:u64,leftgrad:u64,right:u64,rightgrad:u64,r43_ea_start:u64,r43_eb_start:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,left:u64,leftgrad:u64,right:u64,rightgrad:u64,r43_ea_start:u64,r43_eb_start:u64)
+  remaining:u64 = const() {"value":20}
+  jump loop(s,left,leftgrad,right,rightgrad,remaining,leftgrad,rightgrad,r43_ea_start,r43_eb_start)
+block loop(ls:mutbuf,la:u64,lga:u64,lb:u64,lgb:u64,lr:u64,origin_left_loop:u64,origin_right_loop:u64,r43_ea_loop:u64,r43_eb_loop:u64)
+  lzero:u64 = const() {"value":0}
+  active:u64 = bit.or(la,lb)
+  complete:bool = compare.eq(active,lzero)
+  branch complete yes() bounded(ls,la,lga,lb,lgb,lr,origin_left_loop,origin_right_loop,r43_ea_loop,r43_eb_loop)
+block bounded(bs:mutbuf,ba:u64,bga:u64,bb:u64,bgb:u64,br:u64,origin_left_bounded:u64,origin_right_bounded:u64,r43_ea_bounded:u64,r43_eb_bounded:u64)
+  bzero:u64 = const() {"value":0}
+  more:bool = compare.gt(br,bzero)
+  branch more joined(bs,ba,bga,bb,bgb,br,origin_left_bounded,origin_right_bounded,r43_ea_bounded,r43_eb_bounded) corrupt(bs)
+block joined(js:mutbuf,ja:u64,jga:u64,jb:u64,jgb:u64,jr:u64,origin_left_joined:u64,origin_right_joined:u64,r43_ea_joined:u64,r43_eb_joined:u64)
+  r43_same_node:bool = compare.eq(ja,jb)
+  r43_same_epoch:bool = compare.eq(r43_ea_joined,r43_eb_joined)
+  same:bool = bool.and(r43_same_node,r43_same_epoch)
+  branch same merge_guard(js,ja,jga,jgb,jr,origin_left_joined,origin_right_joined,r43_ea_joined,r43_eb_joined) order(js,ja,jga,jb,jgb,jr,origin_left_joined,origin_right_joined,r43_ea_joined,r43_eb_joined)
+block merge_guard(ms:mutbuf,mn:u64,mga:u64,mgb:u64,mr:u64,origin_left_merge_guard:u64,origin_right_merge_guard:u64,r43_ea_merge_guard:u64,r43_eb_merge_guard:u64)
+  distinct:bool = compare.ne(mga,mgb)
+  branch distinct owned_select(ms,mn,mga,mgb,mr,origin_left_merge_guard,origin_right_merge_guard,r43_ea_merge_guard,r43_eb_merge_guard) corrupt(ms)
+block owned_select(os_s:mutbuf,os_node:u64,os_a:u64,os_b:u64,os_remaining:u64,origin_left_owned_select:u64,origin_right_owned_select:u64,r43_ea_owned_select:u64,r43_eb_owned_select:u64)
+  os_initial_left:bool = compare.eq(os_a,origin_left_owned_select)
+  os_initial_right:bool = compare.eq(os_a,origin_right_owned_select)
+  os_initial_owned:bool = bool.or(os_initial_left,os_initial_right)
+  branch os_initial_owned owned_guard(os_s,os_node,os_a,os_b,os_remaining,origin_left_owned_select,origin_right_owned_select,r43_ea_owned_select,r43_eb_owned_select) owned_second(os_s,os_node,os_a,os_b,os_remaining,origin_left_owned_select,origin_right_owned_select,r43_ea_owned_select,r43_eb_owned_select)
+block owned_second(ot_s:mutbuf,ot_node:u64,ot_a:u64,ot_b:u64,ot_remaining:u64,origin_left_owned_second:u64,origin_right_owned_second:u64,r43_ea_owned_second:u64,r43_eb_owned_second:u64)
+  ot_initial_left:bool = compare.eq(ot_b,origin_left_owned_second)
+  ot_initial_right:bool = compare.eq(ot_b,origin_right_owned_second)
+  ot_initial_owned:bool = bool.or(ot_initial_left,ot_initial_right)
+  branch ot_initial_owned owned_guard(ot_s,ot_node,ot_b,ot_a,ot_remaining,origin_left_owned_second,origin_right_owned_second,r43_ea_owned_second,r43_eb_owned_second) merge(ot_s,ot_node,ot_a,ot_b,ot_remaining,origin_left_owned_second,origin_right_owned_second,r43_ea_owned_second,r43_eb_owned_second)
+block owned_guard(og_s:mutbuf,og_node:u64,og_output:u64,og_other:u64,og_remaining:u64,origin_left_owned_guard:u64,origin_right_owned_guard:u64,r43_ea_owned_guard:u64,r43_eb_owned_guard:u64)
+  og_zero:u64 = const() {"value":0}
+  og_valid:u64 = call(og_s,og_output,og_zero) {"function":"retainedlayout_gradient_valid"}
+  og_one:u64 = const() {"value":1}
+  og_okay:bool = compare.eq(og_valid,og_one)
+  branch og_okay owned_state(og_s,og_node,og_output,og_other,og_remaining,origin_left_owned_guard,origin_right_owned_guard,r43_ea_owned_guard,r43_eb_owned_guard) corrupt(og_s)
+block owned_state(ow_s:mutbuf,ow_node:u64,ow_output:u64,ow_other:u64,ow_remaining:u64,origin_left_owned_state:u64,origin_right_owned_state:u64,r43_ea_owned_state:u64,r43_eb_owned_state:u64)
+  ow_pointer:u64 = call(ow_s,ow_output) {"function":"dptr"}
+  ow_reference_off:u64 = const() {"value":400}
+  ow_reference_at:u64 = int.add.wrap(ow_pointer,ow_reference_off)
+  ow_references:u64 = call(ow_s,ow_reference_at) {"function":"getw"}
+  ow_zero:u64 = const() {"value":0}
+  ow_unreferenced:bool = compare.eq(ow_references,ow_zero)
+  ow_scratch_off:u64 = const() {"value":200}
+  ow_scratch_at:u64 = int.add.wrap(ow_pointer,ow_scratch_off)
+  ow_scratch:u64 = call(ow_s,ow_scratch_at) {"function":"getw"}
+  ow_one:u64 = const() {"value":1}
+  ow_private:bool = compare.eq(ow_scratch,ow_one)
+  ow_owned:bool = bool.and(ow_unreferenced,ow_private)
+  branch ow_owned owned_capacity(ow_s,ow_node,ow_output,ow_other,ow_remaining,origin_left_owned_state,origin_right_owned_state,r43_ea_owned_state,r43_eb_owned_state) corrupt(ow_s)
+block owned_capacity(oc_s:mutbuf,oc_node:u64,oc_output:u64,oc_other:u64,oc_remaining:u64,origin_left_owned_capacity:u64,origin_right_owned_capacity:u64,r43_ea_owned_capacity:u64,r43_eb_owned_capacity:u64)
+  oc_one:u64 = const() {"value":1}
+  oc_capacity:u64 = call(oc_s,oc_output,oc_one) {"function":"version_can_bump"}
+  oc_available:bool = compare.eq(oc_capacity,oc_one)
+  branch oc_available owned_add(oc_s,oc_node,oc_output,oc_other,oc_remaining,origin_left_owned_capacity,origin_right_owned_capacity,r43_ea_owned_capacity,r43_eb_owned_capacity) corrupt(oc_s)
+block owned_add(oa_s:mutbuf,oa_node:u64,oa_output:u64,oa_other:u64,oa_remaining:u64,origin_left_owned_add:u64,origin_right_owned_add:u64,r43_ea_owned_add:u64,r43_eb_owned_add:u64)
+  oa_action:u64 = const() {"value":1}
+  oa_result:u64 = call(oa_s,oa_output,oa_other,oa_output,oa_action) {"function":"ranknmmad3128_accumulate_fill"}
+  oa_one:u64 = const() {"value":1}
+  oa_added:bool = compare.eq(oa_result,oa_one)
+  branch oa_added owned_finite(oa_s,oa_node,oa_output,oa_other,oa_remaining,origin_left_owned_add,origin_right_owned_add,r43_ea_owned_add,r43_eb_owned_add) no()
+block owned_finite(of_s:mutbuf,of_node:u64,of_output:u64,of_other:u64,of_remaining:u64,origin_left_owned_finite:u64,origin_right_owned_finite:u64,r43_ea_owned_finite:u64,r43_eb_owned_finite:u64)
+  of_result:u64 = call(of_s,of_output) {"function":"strided60015_finite"}
+  of_one:u64 = const() {"value":1}
+  of_finite:bool = compare.eq(of_result,of_one)
+  branch of_finite owned_version(of_s,of_node,of_output,of_other,of_remaining,origin_left_owned_finite,origin_right_owned_finite,r43_ea_owned_finite,r43_eb_owned_finite) nonfinite(of_s)
+block owned_version(ov_s:mutbuf,ov_node:u64,ov_output:u64,ov_other:u64,ov_remaining:u64,origin_left_owned_version:u64,origin_right_owned_version:u64,r43_ea_owned_version:u64,r43_eb_owned_version:u64)
+  ov_result:u64 = call(ov_s,ov_output) {"function":"bump_version"}
+  ov_one:u64 = const() {"value":1}
+  ov_bumped:bool = compare.eq(ov_result,ov_one)
+  branch ov_bumped owned_retire(ov_s,ov_node,ov_output,ov_other,ov_remaining,origin_left_owned_version,origin_right_owned_version,r43_ea_owned_version,r43_eb_owned_version) no()
+block owned_retire(or_s:mutbuf,or_node:u64,or_output:u64,or_other:u64,or_remaining:u64,origin_left_owned_retire:u64,origin_right_owned_retire:u64,r43_ea_owned_retire:u64,r43_eb_owned_retire:u64)
+  or_pointer:u64 = call(or_s,or_other) {"function":"dptr"}
+  or_scratch_off:u64 = const() {"value":200}
+  or_scratch_at:u64 = int.add.wrap(or_pointer,or_scratch_off)
+  or_zero:u64 = const() {"value":0}
+  or_retired:u64 = call(or_s,or_scratch_at,or_zero) {"function":"putw"}
+  jump chosen(or_s,or_node,or_output,or_zero,or_zero,or_remaining,origin_left_owned_retire,origin_right_owned_retire,r43_ea_owned_retire,or_zero)
+block merge(as:mutbuf,an:u64,aga:u64,agb:u64,ar:u64,origin_left_merge:u64,origin_right_merge:u64,r43_ea_merge:u64,r43_eb_merge:u64)
+  m4_output:u64 = call(as,aga) {"function":"stridedretain60025_gradient_allocate"}
+  m4_zero:u64 = const() {"value":0}
+  m4_made:bool = compare.ne(m4_output,m4_zero)
+  branch m4_made merge_copy(as,an,aga,agb,ar,m4_output,origin_left_merge,origin_right_merge,r43_ea_merge,r43_eb_merge) no()
+block merge_copy(c4s:mutbuf,c4n:u64,c4a:u64,c4b:u64,c4r:u64,c4out:u64,origin_left_merge_copy:u64,origin_right_merge_copy:u64,r43_ea_merge_copy:u64,r43_eb_merge_copy:u64)
+  c4zero:u64 = const() {"value":0}
+  c4copied:u64 = call(c4s,c4a,c4zero,c4out) {"function":"stridedretain60025_gradient_fill"}
+  c4one:u64 = const() {"value":1}
+  c4okay:bool = compare.eq(c4copied,c4one)
+  branch c4okay merge_add(c4s,c4n,c4a,c4b,c4r,c4out,origin_left_merge_copy,origin_right_merge_copy,r43_ea_merge_copy,r43_eb_merge_copy) no()
+block merge_add(a4s:mutbuf,a4n:u64,a4a:u64,a4b:u64,a4r:u64,a4out:u64,origin_left_merge_add:u64,origin_right_merge_add:u64,r43_ea_merge_add:u64,r43_eb_merge_add:u64)
+  a4action:u64 = const() {"value":1}
+  a4added:u64 = call(a4s,a4out,a4b,a4out,a4action) {"function":"ranknmmad3128_accumulate_fill"}
+  a4one:u64 = const() {"value":1}
+  a4merged:bool = compare.eq(a4added,a4one)
+  branch a4merged merge_finite(a4s,a4n,a4a,a4b,a4r,a4out,origin_left_merge_add,origin_right_merge_add,r43_ea_merge_add,r43_eb_merge_add) no()
+block merge_finite(fs:mutbuf,fn:u64,fga:u64,fgb:u64,fr:u64,fgsum:u64,origin_left_merge_finite:u64,origin_right_merge_finite:u64,r43_ea_merge_finite:u64,r43_eb_merge_finite:u64)
+  finite:u64 = call(fs,fgsum) {"function":"strided60015_finite"}
+  fone:u64 = const() {"value":1}
+  finiteokay:bool = compare.eq(finite,fone)
+  branch finiteokay merge_retire(fs,fn,fga,fgb,fr,fgsum,origin_left_merge_finite,origin_right_merge_finite,r43_ea_merge_finite,r43_eb_merge_finite) nonfinite(fs)
+block merge_retire(rs:mutbuf,rn:u64,rga:u64,rgb:u64,rr:u64,rgsum:u64,origin_left_merge_retire:u64,origin_right_merge_retire:u64,r43_ea_merge_retire:u64,r43_eb_merge_retire:u64)
+  r4pa:u64 = call(rs,rga) {"function":"dptr"}
+  rp:u64 = call(rs,rgb) {"function":"dptr"}
+  scratchoff:u64 = const() {"value":200}
+  r4scratcha:u64 = int.add.wrap(r4pa,scratchoff)
+  scratchat:u64 = int.add.wrap(rp,scratchoff)
+  rzero:u64 = const() {"value":0}
+  r4retireda:u64 = call(rs,r4scratcha,rzero) {"function":"putw"}
+  retired:u64 = call(rs,scratchat,rzero) {"function":"putw"}
+  jump chosen(rs,rn,rgsum,rzero,rzero,rr,origin_left_merge_retire,origin_right_merge_retire,r43_ea_merge_retire,rzero)
+block order(os:mutbuf,oa:u64,oga:u64,ob:u64,ogb:u64,orr:u64,origin_left_order:u64,origin_right_order:u64,r43_ea_order:u64,r43_eb_order:u64)
+  firstnewer:bool = compare.gt(r43_ea_order,r43_eb_order)
+  branch firstnewer chosen(os,oa,oga,ob,ogb,orr,origin_left_order,origin_right_order,r43_ea_order,r43_eb_order) chosen(os,ob,ogb,oa,oga,orr,origin_left_order,origin_right_order,r43_eb_order,r43_ea_order)
+block chosen(cs:mutbuf,cn:u64,cg:u64,co:u64,cog:u64,cr:u64,origin_left_chosen:u64,origin_right_chosen:u64,r43_ea_chosen:u64,r43_eb_chosen:u64)
+  leafvalid:u64 = call(cs,cn) {"function":"retainedlayout_leaf_valid"}
+  cone:u64 = const() {"value":1}
+  isleaf:bool = compare.eq(leafvalid,cone)
+  branch isleaf accumulate_view_leaf(cs,cn,cg,co,cog,cr,origin_left_chosen,origin_right_chosen,r43_ea_chosen,r43_eb_chosen) ordinary_leaf(cs,cn,cg,co,cog,cr,origin_left_chosen,origin_right_chosen,r43_ea_chosen,r43_eb_chosen)
+block ordinary_leaf(ps:mutbuf,pn:u64,pg:u64,po:u64,pog:u64,pr:u64,origin_left_ordinary_leaf:u64,origin_right_ordinary_leaf:u64,r43_ea_ordinary_leaf:u64,r43_eb_ordinary_leaf:u64)
+  ordinary:u64 = call(ps,pn) {"function":"ranknmmad3128_leaf"}
+  pone:u64 = const() {"value":1}
+  ordinaryokay:bool = compare.eq(ordinary,pone)
+  branch ordinaryokay accumulate_leaf(ps,pn,pg,po,pog,pr,origin_left_ordinary_leaf,origin_right_ordinary_leaf,r43_ea_ordinary_leaf,r43_eb_ordinary_leaf) capture(ps,pn,pg,po,pog,pr,origin_left_ordinary_leaf,origin_right_ordinary_leaf,r43_ea_ordinary_leaf,r43_eb_ordinary_leaf)
+block accumulate_view_leaf(vs:mutbuf,vn:u64,vg:u64,vo:u64,vog:u64,vr:u64,origin_left_accumulate_view_leaf:u64,origin_right_accumulate_view_leaf:u64,r43_ea_accumulate_view_leaf:u64,r43_eb_accumulate_view_leaf:u64)
+  viewaccumulated:u64 = call(vs,vn,vg) {"function":"strided60015_accumulate"}
+  jump accumulated(vs,vo,vog,vr,viewaccumulated,origin_left_accumulate_view_leaf,origin_right_accumulate_view_leaf,r43_ea_accumulate_view_leaf,r43_eb_accumulate_view_leaf)
+block accumulate_leaf(ds:mutbuf,dn:u64,dg:u64,doo:u64,dog:u64,dr:u64,origin_left_accumulate_leaf:u64,origin_right_accumulate_leaf:u64,r43_ea_accumulate_leaf:u64,r43_eb_accumulate_leaf:u64)
+  ordinaryaccumulated:u64 = call(ds,dn,dg) {"function":"ranknmmad3128_accumulate"}
+  jump accumulated(ds,doo,dog,dr,ordinaryaccumulated,origin_left_accumulate_leaf,origin_right_accumulate_leaf,r43_ea_accumulate_leaf,r43_eb_accumulate_leaf)
+block accumulated(ks:mutbuf,ko:u64,kog:u64,kr:u64,kv:u64,origin_left_accumulated:u64,origin_right_accumulated:u64,r43_ea_accumulated:u64,r43_eb_accumulated:u64)
+  kone:u64 = const() {"value":1}
+  accumulatedokay:bool = compare.eq(kv,kone)
+  nextremaining:u64 = int.sub.wrap(kr,kone)
+  kzero:u64 = const() {"value":0}
+  branch accumulatedokay loop(ks,ko,kog,kzero,kzero,nextremaining,origin_left_accumulated,origin_right_accumulated,r43_eb_accumulated,kzero) no()
+block capture(ts:mutbuf,tn:u64,tg:u64,too:u64,tog:u64,tr:u64,origin_left_capture:u64,origin_right_capture:u64,r43_ea_capture:u64,r43_eb_capture:u64)
+  captured:u64 = call(ts,tn,tg,r43_ea_capture) {"function":"r43_view_epoch_capture"}
+  tone:u64 = const() {"value":1}
+  captureokay:bool = compare.eq(captured,tone)
+  branch captureokay parent(ts,tn,tg,too,tog,tr,origin_left_capture,origin_right_capture,r43_ea_capture,r43_eb_capture) no()
+block parent(xs:mutbuf,xn:u64,xg:u64,xo:u64,xog:u64,xr:u64,origin_left_parent:u64,origin_right_parent:u64,r43_ea_parent:u64,r43_eb_parent:u64)
+  xp:u64 = call(xs,xn) {"function":"dptr"}
+  r43_xbirthoff:u64 = const() {"value":320}
+  r43_xbirthat:u64 = int.add.wrap(xp,r43_xbirthoff)
+  r43_xbirth:u64 = call(xs,r43_xbirthat) {"function":"getw"}
+  r43_xinitial:bool = compare.eq(r43_ea_parent,r43_xbirth)
+  xzero:u64 = const() {"value":0}
+  r43_xone:u64 = const() {"value":1}
+  parentnode:u64 = call(xs,xn,r43_ea_parent,xzero) {"function":"r43_view_epoch_parent"}
+  r43_xparentepoch:u64 = call(xs,xn,r43_ea_parent,r43_xone) {"function":"r43_view_epoch_parent"}
+  older:bool = compare.lt(parentnode,xn)
+  positive:bool = compare.gt(parentnode,xzero)
+  r43_xepolder:bool = compare.lt(r43_xparentepoch,r43_ea_parent)
+  r43_xepvalid:bool = bool.and(older,r43_xepolder)
+  validorder:bool = bool.and(r43_xepvalid,positive)
+  branch validorder r43_parent_kind(xs,xn,xg,xo,xog,xr,parentnode,origin_left_parent,origin_right_parent,r43_xparentepoch,r43_eb_parent,r43_xinitial) corrupt(xs)
+block parent_kind(ys:mutbuf,yn:u64,yg:u64,yo:u64,yog:u64,yr:u64,yp:u64,origin_left_parent_kind:u64,origin_right_parent_kind:u64,r43_ea_parent_kind:u64,r43_eb_parent_kind:u64)
+  rootvalid:u64 = call(ys,yp) {"function":"retainedlayout_leaf_valid"}
+  yone:u64 = const() {"value":1}
+  rootleaf:bool = compare.eq(rootvalid,yone)
+  branch rootleaf leaf_contribution(ys,yn,yg,yo,yog,yr,yp,origin_left_parent_kind,origin_right_parent_kind,r43_ea_parent_kind,r43_eb_parent_kind) edge_contribution(ys,yn,yg,yo,yog,yr,yp,origin_left_parent_kind,origin_right_parent_kind,r43_ea_parent_kind,r43_eb_parent_kind)
+block leaf_contribution(lcs:mutbuf,lcn:u64,lcg:u64,lco:u64,lcog:u64,lcr:u64,lcp:u64,origin_left_leaf_contribution:u64,origin_right_leaf_contribution:u64,r43_ea_leaf_contribution:u64,r43_eb_leaf_contribution:u64)
+  leafgradient:u64 = call(lcs,lcn,lcg) {"function":"retainedlayout_leaf_contribution"}
+  jump contribution(lcs,lcg,lco,lcog,lcr,lcp,leafgradient,origin_left_leaf_contribution,origin_right_leaf_contribution,r43_ea_leaf_contribution,r43_eb_leaf_contribution)
+block edge_contribution(ecs:mutbuf,ecn:u64,ecg:u64,eco:u64,ecog:u64,ecr:u64,ecp:u64,origin_left_edge_contribution:u64,origin_right_edge_contribution:u64,r43_ea_edge_contribution:u64,r43_eb_edge_contribution:u64)
+  edgegradient:u64 = call(ecs,ecn,ecg) {"function":"stridedlayout60021_edge_contribution"}
+  jump contribution(ecs,ecg,eco,ecog,ecr,ecp,edgegradient,origin_left_edge_contribution,origin_right_edge_contribution,r43_ea_edge_contribution,r43_eb_edge_contribution)
+block contribution(gs:mutbuf,gg:u64,go:u64,gog:u64,gr:u64,gp:u64,gn:u64,origin_left_contribution:u64,origin_right_contribution:u64,r43_ea_contribution:u64,r43_eb_contribution:u64)
+  gzero:u64 = const() {"value":0}
+  made:bool = compare.ne(gn,gzero)
+  branch made retire_guard(gs,gg,go,gog,gr,gp,gn,origin_left_contribution,origin_right_contribution,r43_ea_contribution,r43_eb_contribution) no()
+block retire_guard(rgs:mutbuf,rgg:u64,rgo:u64,rgog:u64,rgr:u64,rgp:u64,rgn:u64,origin_left_retire_guard:u64,origin_right_retire_guard:u64,r43_ea_retire_guard:u64,r43_eb_retire_guard:u64)
+  changed:bool = compare.ne(rgg,rgn)
+  branch changed retire(rgs,rgg,rgo,rgog,rgr,rgp,rgn,origin_left_retire_guard,origin_right_retire_guard,r43_ea_retire_guard,r43_eb_retire_guard) next(rgs,rgo,rgog,rgr,rgp,rgn,origin_left_retire_guard,origin_right_retire_guard,r43_ea_retire_guard,r43_eb_retire_guard)
+block retire(rts:mutbuf,rtg:u64,rto:u64,rtog:u64,rtr:u64,rtp:u64,rtn:u64,origin_left_retire:u64,origin_right_retire:u64,r43_ea_retire:u64,r43_eb_retire:u64)
+  oldpointer:u64 = call(rts,rtg) {"function":"dptr"}
+  oldscratchoff:u64 = const() {"value":200}
+  oldscratchat:u64 = int.add.wrap(oldpointer,oldscratchoff)
+  rtz:u64 = const() {"value":0}
+  oldretired:u64 = call(rts,oldscratchat,rtz) {"function":"putw"}
+  jump next(rts,rto,rtog,rtr,rtp,rtn,origin_left_retire,origin_right_retire,r43_ea_retire,r43_eb_retire)
+block next(ns:mutbuf,noo:u64,nog:u64,nr:u64,np:u64,ng:u64,origin_left_next:u64,origin_right_next:u64,r43_ea_next:u64,r43_eb_next:u64)
+  none:u64 = const() {"value":1}
+  decremented:u64 = int.sub.wrap(nr,none)
+  jump loop(ns,np,ng,noo,nog,decremented,origin_left_next,origin_right_next,r43_ea_next,r43_eb_next)
+block yes()
+  yesone:u64 = const() {"value":1}
+  ret(yesone)
+block no()
+  nozero:u64 = const() {"value":0}
+  ret(nozero)
+block corrupt(es:mutbuf)
+  errorcode:u64 = const() {"value":9}
+  errorresult:u64 = call(es,errorcode) {"function":"terror"}
+  ret(errorresult)
+block nonfinite(ifs:mutbuf)
+  infinitecode:u64 = const() {"value":7}
+  infiniteresult:u64 = call(ifs,infinitecode) {"function":"terror"}
+  ret(infiniteresult)
+block r43_parent_kind(r43_pks:mutbuf,r43_pkn:u64,r43_pkg:u64,r43_pko:u64,r43_pkog:u64,r43_pkr:u64,r43_pkp:u64,r43_pkleft:u64,r43_pkright:u64,r43_pke:u64,r43_pkoe:u64,r43_pki:bool)
+  branch r43_pki parent_kind(r43_pks,r43_pkn,r43_pkg,r43_pko,r43_pkog,r43_pkr,r43_pkp,r43_pkleft,r43_pkright,r43_pke,r43_pkoe) r43_root_contribution(r43_pks,r43_pkn,r43_pkg,r43_pko,r43_pkog,r43_pkr,r43_pkp,r43_pkleft,r43_pkright,r43_pke,r43_pkoe)
+block r43_root_contribution(r43_rcs:mutbuf,r43_rcn:u64,r43_rcg:u64,r43_rco:u64,r43_rcog:u64,r43_rcr:u64,r43_rcp:u64,r43_rcleft:u64,r43_rcright:u64,r43_rce:u64,r43_rcoe:u64)
+  r43_rcgradient:u64 = call(r43_rcs,r43_rcn,r43_rcg,r43_rcp) {"function":"r43_view_root_contribution"}
+  jump contribution(r43_rcs,r43_rcg,r43_rco,r43_rcog,r43_rcr,r43_rcp,r43_rcgradient,r43_rcleft,r43_rcright,r43_rce,r43_rcoe)
+end

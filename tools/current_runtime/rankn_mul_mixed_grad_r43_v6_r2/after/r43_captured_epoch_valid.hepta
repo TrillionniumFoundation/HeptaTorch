@@ -1,0 +1,38 @@
+fn r43_captured_epoch_valid(s:mutbuf,node:u64,parent:u64,slot:u64,active:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,parent:u64,slot:u64,active:u64)
+  pointer:u64 = call(s,node) {"function":"dptr"}
+  slotat:u64 = int.add.wrap(pointer,slot)
+  captured:u64 = call(s,slotat) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  inactive:bool = compare.eq(active,zero)
+  branch inactive absent(captured) present(s,pointer,parent,captured)
+block absent(ac:u64)
+  az:u64 = const() {"value":0}
+  ao:u64 = const() {"value":1}
+  anone:bool = compare.eq(ac,az)
+  av:u64 = select(anone,ao,az)
+  ret(av)
+block present(ps:mutbuf,pointerp:u64,pparent:u64,pcaptured:u64)
+  parentp:u64 = call(ps,pparent) {"function":"dptr"}
+  birthoffp:u64 = const() {"value":320}
+  nodebirthat:u64 = int.add.wrap(pointerp,birthoffp)
+  parentbirthat:u64 = int.add.wrap(parentp,birthoffp)
+  nodebirth:u64 = call(ps,nodebirthat) {"function":"getw"}
+  parentbirth:u64 = call(ps,parentbirthat) {"function":"getw"}
+  current:u64 = call(ps,pparent) {"function":"r43_node_epoch"}
+  clockoff:u64 = const() {"value":120}
+  clock:u64 = call(ps,clockoff) {"function":"getw"}
+  pzero:u64 = const() {"value":0}
+  pone:u64 = const() {"value":1}
+  positive:bool = compare.gt(parentbirth,pzero)
+  captured_after_birth:bool = compare.ge(pcaptured,parentbirth)
+  captured_before_child:bool = compare.lt(pcaptured,nodebirth)
+  current_bounds_capture:bool = compare.ge(current,pcaptured)
+  clock_bounds_current:bool = compare.le(current,clock)
+  check0:bool = bool.and(positive,captured_after_birth)
+  check1:bool = bool.and(check0,captured_before_child)
+  check2:bool = bool.and(check1,current_bounds_capture)
+  check3:bool = bool.and(check2,clock_bounds_current)
+  resultp:u64 = select(check3,pone,pzero)
+  ret(resultp)
+end

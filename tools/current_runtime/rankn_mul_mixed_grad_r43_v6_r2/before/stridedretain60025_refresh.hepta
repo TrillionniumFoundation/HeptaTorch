@@ -1,0 +1,78 @@
+fn stridedretain60025_refresh(start_s:mutbuf,start_view:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_view:u64)
+  v1:u64 = const() {"value":0}
+  v2:bool = compare.eq(start_view,v1)
+  branch v2 one() leaf(start_s,start_view)
+block leaf(leaf_s:mutbuf,leaf_view:u64)
+  v3:u64 = call(leaf_s,leaf_view) {"function":"retainedlayout_leaf_valid"}
+  v4:u64 = const() {"value":1}
+  v5:bool = compare.eq(v3,v4)
+  branch v5 one() chain(leaf_s,leaf_view)
+block chain(chain_s:mutbuf,chain_view:u64)
+  v6:u64 = call(chain_s,chain_view) {"function":"stridedretain60025_chain_depth"}
+  v7:u64 = const() {"value":0}
+  v8:bool = compare.gt(v6,v7)
+  branch v8 version(chain_s,chain_view) bad(chain_s)
+block version(version_s:mutbuf,version_view:u64)
+  v9:u64 = call(version_s,version_view) {"function":"dptr"}
+  v10:u64 = call(version_s,version_view) {"function":"tversion"}
+  v11:u64 = const() {"value":656}
+  v12:u64 = int.add.wrap(v9,v11)
+  v13:u64 = call(version_s,v12) {"function":"getw"}
+  v14:bool = compare.eq(v10,v13)
+  branch v14 one() parent(version_s,version_view,v9,v10)
+block parent(parent_s:mutbuf,parent_view:u64,parent_p:u64,parent_version:u64)
+  v15:u64 = const() {"value":48}
+  v16:u64 = int.add.wrap(parent_p,v15)
+  v17:u64 = call(parent_s,v16) {"function":"getw"}
+  v18:u64 = const() {"value":640}
+  v19:u64 = int.add.wrap(parent_p,v18)
+  v20:u64 = call(parent_s,v19) {"function":"getw"}
+  v21:bool = compare.eq(v17,v20)
+  branch v21 snapshot(parent_s,parent_p,parent_version) retain(parent_s,parent_p,parent_version,v17,v20)
+block retain(retain_s:mutbuf,retain_p:u64,retain_version:u64,retain_old_parent:u64,retain_root:u64)
+  v22:u64 = call(retain_s,retain_root) {"function":"dptr"}
+  v23:u64 = const() {"value":88}
+  v24:u64 = int.add.wrap(v22,v23)
+  v25:u64 = call(retain_s,v24) {"function":"getw"}
+  v26:u64 = const() {"value":4294967295}
+  v27:bool = compare.lt(v25,v26)
+  branch v27 retain_root(retain_s,retain_p,retain_version,retain_old_parent,retain_root,v22,v25) capacity(retain_s)
+block retain_root(retain_root_s:mutbuf,retain_root_p:u64,retain_root_version:u64,retain_root_old_parent:u64,retain_root_root:u64,retain_root_rp:u64,retain_root_refs:u64)
+  v28:u64 = call(retain_root_s,retain_root_root) {"function":"node_retain"}
+  v29:u64 = const() {"value":1}
+  v30:bool = compare.eq(v28,v29)
+  branch v30 switch(retain_root_s,retain_root_p,retain_root_version,retain_root_old_parent,retain_root_root,retain_root_rp,retain_root_refs) zero()
+block switch(switch_s:mutbuf,switch_p:u64,switch_version:u64,switch_old_parent:u64,switch_root:u64,switch_rp:u64,switch_refs:u64)
+  v31:u64 = const() {"value":1}
+  v32:u64 = int.add.wrap(switch_refs,v31)
+  v33:u64 = const() {"value":88}
+  v34:u64 = int.add.wrap(switch_rp,v33)
+  v35:u64 = call(switch_s,v34,v32) {"function":"putw"}
+  v36:u64 = const() {"value":48}
+  v37:u64 = int.add.wrap(switch_p,v36)
+  v38:u64 = call(switch_s,v37,switch_root) {"function":"putw"}
+  v39:u64 = call(switch_s,switch_old_parent) {"function":"node_release"}
+  v40:u64 = const() {"value":1}
+  v41:bool = compare.eq(v39,v40)
+  branch v41 snapshot(switch_s,switch_p,switch_version) zero()
+block snapshot(snapshot_s:mutbuf,snapshot_p:u64,snapshot_version:u64)
+  v42:u64 = const() {"value":656}
+  v43:u64 = int.add.wrap(snapshot_p,v42)
+  v44:u64 = call(snapshot_s,v43,snapshot_version) {"function":"putw"}
+  jump one()
+block one()
+  v45:u64 = const() {"value":1}
+  ret(v45)
+block zero()
+  v46:u64 = const() {"value":0}
+  ret(v46)
+block bad(bad_s:mutbuf)
+  v47:u64 = const() {"value":9}
+  v48:u64 = call(bad_s,v47) {"function":"terror"}
+  ret(v48)
+block capacity(capacity_s:mutbuf)
+  v49:u64 = const() {"value":8}
+  v50:u64 = call(capacity_s,v49) {"function":"terror"}
+  ret(v50)
+end

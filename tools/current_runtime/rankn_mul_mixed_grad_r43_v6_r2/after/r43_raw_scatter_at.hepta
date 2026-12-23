@@ -1,0 +1,91 @@
+fn r43_raw_scatter_at(start_s:mutbuf,start_view:u64,start_seed:u64,start_parent:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_view:u64,start_seed:u64,start_parent:u64)
+  r41_dtype:u64 = call(start_s,start_view) {"function":"tensor_dtype"}
+  r41_four:u64 = const() {"value":4}
+  r41_w_start:u64 = int.add.wrap(r41_dtype,r41_four)
+  v1:u64 = call(start_s,start_view) {"function":"dptr"}
+  v2:u64 = const() {"value":48}
+  v3:u64 = int.add.wrap(v1,v2)
+  v4:u64 = bit.or(start_parent,start_parent)
+  v5:u64 = call(start_s,v4) {"function":"dptr"}
+  v6:u64 = const() {"value":8}
+  v7:u64 = int.add.wrap(v1,v6)
+  v8:u64 = call(start_s,v7) {"function":"getw"}
+  v9:u64 = const() {"value":8}
+  v10:u64 = int.add.wrap(v5,v9)
+  v11:u64 = call(start_s,v10) {"function":"getw"}
+  v12:u64 = call(start_s,v4,start_view) {"function":"strided60015_allocate_gradient"}
+  v13:u64 = const() {"value":0}
+  v14:bool = compare.ne(v12,v13)
+  branch v14 classify(start_s,start_view,start_seed,v1,v8,v11,v12,r41_w_start,start_parent) zero(r41_w_start)
+block classify(classify_s:mutbuf,classify_view:u64,classify_seed:u64,classify_vp:u64,classify_count:u64,classify_leaf_count:u64,classify_gradient:u64,r41_w_classify:u64,r43_parent_classify:u64)
+  v15:u64 = const() {"value":0}
+  v16:bool = compare.eq(classify_count,v15)
+  v17:u64 = const() {"value":0}
+  v18:bool = compare.eq(classify_leaf_count,v17)
+  v19:bool = bool.or(v16,v18)
+  branch v19 factory_mode(classify_s,classify_gradient,r41_w_classify) scratch(classify_s,classify_view,classify_seed,classify_vp,classify_count,classify_gradient,r41_w_classify,r43_parent_classify)
+block scratch(scratch_s:mutbuf,scratch_view:u64,scratch_seed:u64,scratch_vp:u64,scratch_vp_count:u64,scratch_gradient:u64,r41_w_scratch:u64,r43_parent_scratch:u64)
+  v20:u64 = call(scratch_s,scratch_vp) {"function":"getw"}
+  v21:u64 = const() {"value":544}
+  v22:u64 = const() {"value":8}
+  v23:u64 = int.mul.wrap(v20,v22)
+  v24:u64 = int.add.wrap(r41_w_scratch,r41_w_scratch)
+  v25:u64 = int.mul.wrap(scratch_vp_count,v24)
+  v26:u64 = int.add.wrap(v23,v25)
+  v27:u64 = int.add.wrap(v21,v26)
+  v28:u64 = call(scratch_s,v27) {"function":"alloc"}
+  v29:u64 = const() {"value":0}
+  v30:bool = compare.ne(v28,v29)
+  branch v30 reduce(scratch_s,scratch_view,scratch_seed,scratch_gradient,v28,r41_w_scratch,r43_parent_scratch) zero(r41_w_scratch)
+block reduce(reduce_s:mutbuf,reduce_view:u64,reduce_seed:u64,reduce_gradient:u64,reduce_scratch:u64,r41_w_reduce:u64,r43_parent_reduce:u64)
+  v31:u64 = const() {"value":80}
+  v32:u64 = call(reduce_s,v31) {"function":"getw"}
+  v33:u64 = call(reduce_s,reduce_view,reduce_seed,reduce_scratch) {"function":"stridedlayout60021_reduce"}
+  v34:u64 = const() {"value":1}
+  v35:bool = compare.eq(v33,v34)
+  branch v35 scatter(reduce_s,reduce_view,reduce_gradient,reduce_scratch,v32,r41_w_reduce,r43_parent_reduce) zero(r41_w_reduce)
+block scatter(scatter_s:mutbuf,scatter_view:u64,scatter_gradient:u64,scatter_scratch:u64,scatter_hold:u64,r41_w_scatter:u64,r43_parent_scatter:u64)
+  v36:u64 = call(scatter_s,scatter_view,scatter_gradient,scatter_scratch,r43_parent_scatter) {"function":"r43_scatter_at"}
+  v37:u64 = call(scatter_s,scatter_hold) {"function":"hold_release"}
+  v38:u64 = const() {"value":1}
+  v39:bool = compare.eq(v36,v38)
+  v40:u64 = const() {"value":1}
+  v41:bool = compare.eq(v37,v40)
+  v42:bool = bool.and(v39,v41)
+  branch v42 version(scatter_s,scatter_gradient,r41_w_scatter) zero(r41_w_scatter)
+block version(version_s:mutbuf,version_gradient:u64,r41_w_version:u64)
+  v43:u64 = call(version_s,version_gradient) {"function":"bump_version"}
+  v44:u64 = const() {"value":1}
+  v45:bool = compare.eq(v43,v44)
+  branch v45 done(version_gradient,r41_w_version) zero(r41_w_version)
+block done(done_gradient:u64,r41_w_done:u64)
+  ret(done_gradient)
+block zero(r41_w_zero:u64)
+  v46:u64 = const() {"value":0}
+  ret(v46)
+block factory_mode(factory_s:mutbuf,factory_gradient:u64,r41_w_factory_mode:u64)
+  factory_at:u64 = const() {"value":4064}
+  factory_settings:u64 = call(factory_s,factory_at) {"function":"getw"}
+  factory_three:u64 = const() {"value":3}
+  factory_deterministic:bool = compare.eq(factory_settings,factory_three)
+  r41_nan32:u64 = const() {"value":2143289344}
+  r41_nan64:u64 = const() {"value":9221120237041090560}
+  r41_eight_factory:u64 = const() {"value":8}
+  r41_f64_factory:bool = compare.eq(r41_w_factory_mode,r41_eight_factory)
+  factory_nan:u64 = select(r41_f64_factory,r41_nan64,r41_nan32)
+  factory_zero:u64 = const() {"value":0}
+  factory_one:u64 = const() {"value":1}
+  factory_word:u64 = select(factory_deterministic,factory_nan,factory_zero)
+  factory_phase:u64 = select(factory_deterministic,factory_one,factory_zero)
+  jump factory_fill(factory_s,factory_gradient,factory_word,factory_phase,r41_w_factory_mode)
+block factory_fill(fill_s:mutbuf,fill_gradient:u64,fill_word:u64,fill_phase:u64,r41_w_factory_fill:u64)
+  fill_result:u64 = call(fill_s,fill_gradient,fill_word) {"function":"rankn_fill_tensor"}
+  fill_one:u64 = const() {"value":1}
+  fill_ok:bool = compare.eq(fill_result,fill_one)
+  branch fill_ok factory_next(fill_s,fill_gradient,fill_phase,r41_w_factory_fill) zero(r41_w_factory_fill)
+block factory_next(next_s:mutbuf,next_gradient:u64,next_phase:u64,r41_w_factory_next:u64)
+  next_zero:u64 = const() {"value":0}
+  next_repeat:bool = compare.ne(next_phase,next_zero)
+  branch next_repeat factory_fill(next_s,next_gradient,next_zero,next_zero,r41_w_factory_next) done(next_gradient,r41_w_factory_next)
+end
