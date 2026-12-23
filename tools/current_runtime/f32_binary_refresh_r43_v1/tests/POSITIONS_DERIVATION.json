@@ -1,0 +1,29 @@
+{
+  "parent": {
+    "bytes": 5077,
+    "sha256": "833308bd3adc82b9f8efd933fc4aaf76af1b0faf11407f605b14551d7cb20930"
+  },
+  "edits": [
+    [
+      "operations={\"add\":lambda t:t+2,\"sub\":lambda t:t-2,\"mul\":lambda t:t*2,\"div\":lambda t:t/2,\"neg\":lambda t:-t,\"clone\":lambda t:t.clone(),\"reshape\":lambda t:t.reshape(4),\"transpose\":lambda t:t.transpose(0,1)}",
+      "operations={\"add\":lambda l,r:l+r,\"sub\":lambda l,r:l-r,\"mul\":lambda l,r:l*r,\"div\":lambda l,r:l/r}"
+    ],
+    [
+      "for i,(method,kind,operation)in enumerate(itertools.product((\"narrow\",\"as_strided\"),(\"leaf\",\"mul\"),operations)):",
+      "for i,(method,kind,operation,position)in enumerate(itertools.product((\"narrow\",\"as_strided\"),(\"leaf\",\"mul\"),operations,(\"left\",\"right\",\"both\"))):"
+    ],
+    [
+      "row={\"case\":[method,kind,operation],\"status\":\"RUNNING\"}",
+      "row={\"case\":[method,kind,operation,position],\"status\":\"RUNNING\"}"
+    ],
+    [
+      "  row[\"phase\"]=\"operation\";y,ry=operations[operation](v),operations[operation](rv)",
+      "  z=s.tensor([[2.,3.,4.,5.],[6.,7.,8.,9.]],requires_grad=True);rz=torch.tensor([[2.,3.,4.,5.],[6.,7.,8.,9.]],requires_grad=True)\n  u,ru=(z,rz)if kind==\"leaf\"else(z*2,rz*2)\n  w,rw=(u.narrow(1,1,2),ru.narrow(1,1,2))if method==\"narrow\"else(u.as_strided((2,2),(4,1),1),ru.as_strided((2,2),(4,1),1))\n  za=u.detach();za.fill_(4.)\n  with torch.no_grad():ru.fill_(4.)\n  c=s.tensor([[2.,5.],[3.,7.]]);rc=torch.tensor([[2.,5.],[3.,7.]])\n  lft,rgt,rlft,rrgt=(v,c,rv,rc)if position==\"left\"else(c,v,rc,rv)if position==\"right\"else(v,w,rv,rw)\n  row[\"phase\"]=\"operation\";y,ry=operations[operation](lft,rgt),operations[operation](rlft,rrgt)"
+    ],
+    [
+      "  assert s.audit();row[\"status\"]=\"PASS\"",
+      "  row[\"second_gradient\"]={\"native\":hm(z.grad),\"torch\":tm(rz.grad)};assert row[\"second_gradient\"][\"native\"]==row[\"second_gradient\"][\"torch\"]\n  assert s.audit();row[\"status\"]=\"PASS\""
+    ]
+  ],
+  "purpose": "Compare left, right and both stale operands using exact actual Torch outputs and both leaf gradients."
+}
