@@ -1,0 +1,108 @@
+{
+  "launch": {
+    "audit_recorded": true,
+    "job": {
+      "args": [
+        "-I",
+        "-S",
+        "-B",
+        "-c",
+        "import hashlib,io,json,os,stat,sys,tarfile\nfrom pathlib import Path\nR=Path('/home/qq/heptatorch-c491-r41-recovery/HeptaTorch');W=R/'build/default-promotion-v25-root64-source33'\nC=W/'candidate';P=R/'tools/current_runtime/rankn_view_root_r41_v1/source_parameter125127';E=P/'evidence'\npayload=json.load(sys.stdin)\ndef data(v):return (json.dumps(v,indent=2,sort_keys=True)+'\\n').encode()\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef p9(s):return [s.st_dev,s.st_ino,s.st_mode,s.st_nlink,s.st_uid,s.st_gid,s.st_size,s.st_mtime_ns,s.st_ctime_ns]\ndef read(p):\n s=p.lstat();assert p.resolve(strict=True)==p and stat.S_ISREG(s.st_mode) and s.st_nlink==1,p\n b=p.read_bytes();assert p9(s)==p9(p.lstat()),p\n return b,s\ndef write(p,b):\n p.parent.mkdir(parents=True,exist_ok=True)\n with p.open('xb')as f:f.write(b)\n return pin(b)\nE.mkdir(exist_ok=False)\nJ=W/'parameter-process-receipts-v1';J.mkdir(exist_ok=False)\nfor name,value in payload['receipts'].items():write(J/(name+'.json'),data(value))\nwrite(P/'README.md',payload['readme'].encode())\nqr,qs=read(W/'parameter-public-qualification/report.json');cr,cs=read(W/'parameter-source-controls/report.json')\nq=json.loads(qr);c=json.loads(cr)\nassert q['status']=='PASS_PARAMETER_SOURCE_GATE_OTHER18_HELD' and c['status']=='PASS_ALL10_SOURCE_MUTATIONS_REJECTED'\nassert q['after']['passed']==15 and q['after']['failed']==18 and c['controls']==10\nqt=payload['receipts']['hia_source33_parameter_public_qualify_terminal'];ct=payload['receipts']['hia_source33_parameter_public_controls_terminal']\nfor t,ec in[(qt,1),(ct,0)]:\n assert t['exit_code']==ec and t['output_complete']and t['output_durable']and t['terminal_publication_confirmed']and not t['timed_out']\nwrite(E/'qualification.json',qr);write(E/'source-controls.json',cr)\nwrite(E/'qualification-terminal.json',data(qt));write(E/'controls-terminal.json',data(ct))\nbefore=json.loads((W/'source33-wheel-restored-r2/report.json').read_bytes())\ncurrent=json.loads((W/'parameter-public-qualification/source33/report.json').read_bytes())\nassert [x['name']for x in before['stages']]==[x['name']for x in current['stages']]\nstage_rows=[]\nfor b,a in zip(before['stages'],current['stages']):\n stage_rows.append(dict(name=b['name'],before=b['status'],after=a['status'],changed=b['status']!=a['status']))\nassert sum(x['changed']for x in stage_rows)==1\nsummary=dict(schema='heptatorch.root64.original125127.complete-source33-summary.v1',status='PARTIAL_SOURCE_GATE_CLOSURE',stages=stage_rows,remaining_failures=current['failures'],\n original_before=dict(report=pin((W/'source33-wheel-restored-r2/report.json').read_bytes()),passed=14,failed=19),\n versioned_after=dict(report=pin((W/'parameter-public-qualification/source33/report.json').read_bytes()),passed=15,failed=18),\n original_case_count=current['original_case_count'],original_group_count=current['original_group_count'],\n mandatory_f64_cases=current['mandatory_f64_cases'],mandatory_f64_sessions=current['mandatory_f64_sessions'],\n source_gate_complete=False,source_gate_exit_code=1,numerical_qualification=False,default_promotion_qualified=False)\nwrite(E/'SOURCE33_SUMMARY.json',data(summary))\nqual=dict(schema='heptatorch.root64.original125127.qualification.v1',status='PASS_PARAMETER_STAGE_OTHER18_HELD',\n original33_before=dict(passed=14,failed=19),versioned33_after=dict(passed=15,failed=18),changed_stage=q['changed_stage'],\n source_gate_complete=False,numerical_qualification=False,default_promotion_qualified=False,full_pytorch_rewrite_complete=False,\n actual_source_sha256=q['actual_source_sha256'],actual_native_sha256=c['actual_native_sha256'],\n native_manifest_sha256=json.loads((P/'BINDING.json').read_bytes())['manifest']['sha256'],\n qualification_report=pin(qr),source_mutation_controls=pin(cr),accepted_inputs=q['total_bound_inputs'],\n all_inputs_unchanged=True,whole_original_source_inverses=True,\n qualification_job=dict(id=qt['job_id'],exit_code=1,output_complete=True,output_durable=True,terminal_publication_confirmed=True),\n controls_job=dict(id=ct['job_id'],exit_code=0,controls=10,output_complete=True,output_durable=True,terminal_publication_confirmed=True),\n original_root64_f64=dict(passed=1174,cases=1175,original_result_unchanged=True),\n source_populations=dict(groups=35,cases=16365,mandatory_f64_cases=1124,mandatory_f64_sessions=1175),\n archive='evidence/parameter125127-complete.tar.xz',archive_verification='evidence/ARCHIVE.json',\n scope='Only original opcodes 125 and 127; no inference to other complex opcodes')\nwrite(P/'QUALIFICATION.json',data(qual))\nsources={}\ndef add(path,name):\n assert name not in sources and not name.startswith('/') and '..'not in Path(name).parts,name\n assert path.is_file() and not path.is_symlink(),path\n sources[name]=path\ntrees=['source33-wheel-restored-r2']+['parameter-domain-v'+str(x)for x in range(3,10)]+['parameter-public-qualification','parameter-source-controls','parameter-entry-inspection-v2']\nfor name in trees:\n for f in sorted((W/name).rglob('*')):\n  if f.is_file():add(f,'observations/'+str(f.relative_to(W)))\nfor f in sorted(J.iterdir()):add(f,'transport/'+f.name)\nfor f in sorted(P.iterdir()):\n if f.is_file():add(f,'package/'+f.name)\nfor f in sorted(E.iterdir()):\n if f.is_file():add(f,'summary/'+f.name)\nall_inputs=json.loads((W/'parameter-public-qualification/inputs-after.json').read_bytes())\nbasis_inputs=json.loads((W/'parameter-source-controls/inputs-after.json').read_bytes())\nbasis_names={}\nfor path,row in basis_inputs.items():\n p=Path(path)\n if p.is_relative_to(C)and row['bytes']<=1048576:\n  name='frozen-original-basis/'+str(p.relative_to(C))\n  add(p,name);basis_names[path]=name\njobs=['1a2a1ebc195-d253-114d6','1a2a20b622d-d253-1183d','1a2a20be45d-d253-11846',\n '1a2a20db702-d253-1187e','1a2a20ed136-d253-11894','1a2a2111aa9-d253-118cb','1a2a21405ba-d253-1190f',\n '1a2a2157f17-d253-11931','1a2a21993f4-d253-1199a','1a2a21bba71-d253-119ce','1a2a21bc360-d253-119cf']\njobroot=Path('/home/qq/.local/state/hepta-runtime-mac-worker/jobs')\nfor job in jobs:\n d=jobroot/job;assert d.is_dir()and(d/'exit.json').is_file(),job\n for f in sorted(d.rglob('*')):\n  if f.is_file():add(f,'durable-processes/'+job+'/'+str(f.relative_to(d)))\nincluded_paths=set(str(p)for p in sources.values())\nexcluded={path:dict(**row,reason=('immutable original input retained at its recorded origin; complete identity included; not generated evidence'))\n for path,row in all_inputs.items()if path not in included_paths}\nexcluded_index=dict(schema='heptatorch.root64.original125127.archived-input-coverage.v1',excluded_inputs=excluded,\n retained_basis_members=basis_names,all_generated_observations_included=True,\n large_native_image_objects_and_reconstructible_source_not_copied=True)\nwrite(E/'EXCLUDED_INPUTS.json',data(excluded_index));add(E/'EXCLUDED_INPUTS.json','EXCLUDED_INPUTS.json')\nindex={}\nfor name,p in sources.items():\n b,s=read(p);index[name]=dict(**pin(b),mode=stat.S_IMODE(s.st_mode),physical9=p9(s),origin=str(p))\nindex_raw=data(dict(schema='heptatorch.root64.original125127.archive-index.v1',files=index))\narchive=E/'parameter125127-complete.tar.xz';temporary=archive.with_suffix(archive.suffix+'.partial')\nassert not archive.exists()and not temporary.exists()\nwith tarfile.open(temporary,'w:xz',preset=6,format=tarfile.PAX_FORMAT)as tf:\n for name,p in sources.items():\n  b,s=read(p);row=index[name];assert pin(b)=={k:row[k]for k in('bytes','sha256')}and p9(s)==row['physical9']\n  member=tarfile.TarInfo(name);member.size=len(b);member.mode=row['mode'];member.mtime=0;member.uid=0;member.gid=0\n  tf.addfile(member,io.BytesIO(b))\n member=tarfile.TarInfo('INDEX.json');member.size=len(index_raw);member.mode=0o644;member.mtime=0\n tf.addfile(member,io.BytesIO(index_raw))\nexpected=set(index)|{'INDEX.json'};seen=set()\nwith tarfile.open(temporary,'r:xz')as tf:\n for member in tf:\n  assert member.isfile()and member.name in expected and member.name not in seen,member.name\n  seen.add(member.name);b=tf.extractfile(member).read()\n  if member.name=='INDEX.json':assert b==index_raw\n  else:\n   row=index[member.name];assert pin(b)=={k:row[k]for k in('bytes','sha256')}and member.size==row['bytes']and member.mode==row['mode']\n assert seen==expected\nfor name,p in sources.items():\n b,s=read(p);row=index[name];assert pin(b)=={k:row[k]for k in('bytes','sha256')}and p9(s)==row['physical9']\nos.replace(temporary,archive)\narchive_bytes,archive_stat=read(archive)\narchive_report=dict(schema='heptatorch.root64.original125127.archive-verification.v1',status='PASS_COMPLETE_MEMBER_READBACK',\n archive=dict(path=str(archive.relative_to(R)),**pin(archive_bytes),git_blob_sha1=hashlib.sha1(b'blob '+str(len(archive_bytes)).encode()+b'\\0'+archive_bytes).hexdigest()),\n members=len(expected),payload_members=len(index),payload_bytes=sum(x['bytes']for x in index.values()),index=pin(index_raw),\n excluded_original_inputs=len(excluded),durable_jobs=jobs,all_observations_and_original_failures_retained=True,\n every_member_size_sha256_mode_read_back=True,all_source_bytes_and_physical9_unchanged=True)\nwrite(E/'ARCHIVE.json',data(archive_report))\nmanifest=[]\nfor f in sorted(P.rglob('*')):\n if f.is_file():\n  b,s=read(f);manifest.append(dict(path=str(f.relative_to(R)),**pin(b),git_blob_sha1=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest(),mode=stat.S_IMODE(s.st_mode)))\nm=dict(schema='heptatorch.root64.original125127.publish-transfer.v1',files=manifest,bytes=sum(x['bytes']for x in manifest),source_root=str(R),changes_limited_to_new_package=True)\nout=W/'parameter-publish-manifest-v1.json';write(out,data(m))\nprint(json.dumps(dict(status=archive_report['status'],archive=archive_report['archive'],members=archive_report['members'],payload_bytes=archive_report['payload_bytes'],manifest=dict(path=str(out),**pin(out.read_bytes())),publish_files=len(manifest),publish_bytes=m['bytes'])),flush=True)\n"
+      ],
+      "created_unix_ms": 1798016279023,
+      "cwd": "/home/qq/heptatorch-c491-r41-recovery/HeptaTorch",
+      "env_keys": [],
+      "executable": "/home/qq/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/bin/python3.12",
+      "execution_mode": "operator",
+      "host": "ai395",
+      "id": "1a2a21f21ef-d253-11a1d",
+      "idempotency_key": "c491-source33-parameter-public-evidence-archive-001",
+      "launch_error": null,
+      "launch_state": "launched",
+      "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2a21f21ef-d253-11a1d",
+      "request_digest": "b21b34798c9e662e615b829d5ca078e628d66580a92ae11fa657c845d4cab0d5",
+      "request_fingerprint": 12833909259777240000,
+      "ssh_target": "ai395-lan",
+      "system_jobctl": false,
+      "unit": "hepta-runtime-job-1a2a21f21ef-d253-11a1d"
+    },
+    "launch": {
+      "backend": "systemd",
+      "launcher_pid": null,
+      "ok": true,
+      "unit": "hepta-runtime-job-1a2a21f21ef-d253-11a1d"
+    },
+    "local_record_pending": false,
+    "reused": false
+  },
+  "read": {
+    "audit_recorded": true,
+    "job_id": "1a2a21f21ef-d253-11a1d",
+    "stderr": {
+      "bytes_hex": "",
+      "eof": true,
+      "next_offset": 0,
+      "offset": 0,
+      "size": 0,
+      "text": ""
+    },
+    "stdout": {
+      "bytes_hex": "7b22737461747573223a2022504153535f434f4d504c4554455f4d454d4245525f524541444241434b222c202261726368697665223a207b2270617468223a2022746f6f6c732f63757272656e745f72756e74696d652f72616e6b6e5f766965775f726f6f745f7234315f76312f736f757263655f706172616d657465723132353132372f65766964656e63652f706172616d657465723132353132372d636f6d706c6574652e7461722e787a222c20226279746573223a203438353435362c2022736861323536223a202265353932656165393435386439663064623764623038633832613338356531376133376432393731626135396666613134323331653336613736356533363466222c20226769745f626c6f625f73686131223a202237613565356534633765663337333939393939663533633136356638643162366263393661636331227d2c20226d656d62657273223a203338382c20227061796c6f61645f6279746573223a2034373837353430332c20226d616e6966657374223a207b2270617468223a20222f686f6d652f71712f6865707461746f7263682d633439312d7234312d7265636f766572792f4865707461546f7263682f6275696c642f64656661756c742d70726f6d6f74696f6e2d7632352d726f6f7436342d736f7572636533332f706172616d657465722d7075626c6973682d6d616e69666573742d76312e6a736f6e222c20226279746573223a20343839392c2022736861323536223a202262393135653362343730373866363064646536386531323435326337396435313134643233376339343837346632383430336232643863326339356432396638227d2c20227075626c6973685f66696c6573223a2031352c20227075626c6973685f6279746573223a20313132313238397d0a",
+      "eof": true,
+      "next_offset": 669,
+      "offset": 0,
+      "size": 669,
+      "text": "{\"status\": \"PASS_COMPLETE_MEMBER_READBACK\", \"archive\": {\"path\": \"tools/current_runtime/rankn_view_root_r41_v1/source_parameter125127/evidence/parameter125127-complete.tar.xz\", \"bytes\": 485456, \"sha256\": \"e592eae9458d9f0db7db08c82a385e17a37d2971ba59ffa14231e36a765e364f\", \"git_blob_sha1\": \"7a5e5e4c7ef37399999f53c165f8d1b6bc96acc1\"}, \"members\": 388, \"payload_bytes\": 47875403, \"manifest\": {\"path\": \"/home/qq/heptatorch-c491-r41-recovery/HeptaTorch/build/default-promotion-v25-root64-source33/parameter-publish-manifest-v1.json\", \"bytes\": 4899, \"sha256\": \"b915e3b47078f60dde68e12452c79d5114d237c94874f28403b2d8c2c95d29f8\"}, \"publish_files\": 15, \"publish_bytes\": 1121289}\n"
+    }
+  },
+  "request_identity": {
+    "bytes": 526941,
+    "sha256": "5eaeb867e99445d9ca4d83f10d922c4dcba72825d500779cc4ce9f97e7f52e1d"
+  },
+  "request_summary": {
+    "cwd": "/home/qq/heptatorch-c491-r41-recovery/HeptaTorch",
+    "executable": "/home/qq/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/bin/python3.12",
+    "host": "ai395",
+    "idempotency_key": "c491-source33-parameter-public-evidence-archive-001",
+    "timeout_seconds": 900
+  },
+  "script_sha256": "44b42993171fd45404672144f11fc8ca4f1ed7064eaeb63c79febf55d591898a",
+  "stdin_sha256": "aacbd58c5b85c96cbaa6a4aefa97629ec8c56ef3f3e510629c9ffbc862a26de1",
+  "terminal": {
+    "at_unix_ms": 1798016281499,
+    "audit_recorded": true,
+    "automatic_retry": false,
+    "cancelled": false,
+    "exit_code": 0,
+    "job_id": "1a2a21f21ef-d253-11a1d",
+    "launch_nonce": "17bc131b50cb37fb80af2dd9d0b8dcd0",
+    "log_bytes": {
+      "stderr": {
+        "seen": 0,
+        "stored": 0
+      },
+      "stdout": {
+        "seen": 669,
+        "stored": 669
+      }
+    },
+    "log_errors": {
+      "stderr": null,
+      "stdout": null
+    },
+    "log_synced": {
+      "stderr": true,
+      "stdout": true
+    },
+    "log_truncated": {
+      "stderr": false,
+      "stdout": false
+    },
+    "output_complete": true,
+    "output_durable": true,
+    "state": "succeeded",
+    "terminal_publication_confirmed": true,
+    "terminal_publication_protocol": 1,
+    "timed_out": false
+  }
+}
