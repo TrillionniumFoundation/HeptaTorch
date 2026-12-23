@@ -1,0 +1,154 @@
+name: Recover two fixed original native failure reports
+
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - '.github/workflows/hia-two-original-native-failure-report-recovery.yml'
+      - 'continuation/native_failure_report_recovery_v1/two-original-runs-v1/read_two_original_failures.py'
+      - 'continuation/native_failure_report_recovery_v1/two-original-runs-v1/check_source.py'
+      - 'continuation/native_failure_report_recovery_v1/two-original-runs-v1/source-inspection.json'
+      - 'continuation/native_failure_report_recovery_v1/two-original-runs-v1/typed-permute-input.json'
+      - 'continuation/native_failure_report_recovery_v1/two-original-runs-v1/f64-mean-noad-input.json'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  recover-typed-permute:
+    name: Read original typed-permute failure reports once
+    if: ${{ github.run_attempt == 1 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out this complete fixed recovery source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/native_failure_report_recovery_v1/two-original-runs-v1/
+            /continuation/f64_nested_sub_v1/allocation-followup-v1/failure-recovery-v1/read_original_allocation_failure.py
+
+      - name: Execute25 actual CPython admission and literal-source controls without HTTP
+        id: source_controls
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          export RECOVERY_SCOPE="$RUNNER_TEMP/hia-original-report-recovery-typed-permute-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf 'RECOVERY_SCOPE=%s\n' "$RECOVERY_SCOPE" >> "$GITHUB_ENV"
+          test ! -e "$RECOVERY_SCOPE"
+          mkdir -p "$RECOVERY_SCOPE"
+          sha256sum --check <<'PINS'
+          b7972ff8caf20de06b7f957cdf9396847c04b5ff5d5af77887dc14a661c6d166  continuation/native_failure_report_recovery_v1/two-original-runs-v1/read_two_original_failures.py
+          58355bf67742493cdcb28354f505c6fee9df13ded45df7b5dad391e2b5512565  continuation/native_failure_report_recovery_v1/two-original-runs-v1/check_source.py
+          7d86bc601ff1aaec72938512b21496f807ac2dfad6a510e4c23e221937868753  continuation/native_failure_report_recovery_v1/two-original-runs-v1/source-inspection.json
+          7cac27c8592420266745b757b8d974e227a4aef8a5f09cd2c5f2b87e000ef3d1  continuation/native_failure_report_recovery_v1/two-original-runs-v1/typed-permute-input.json
+          641d0911d0295debb3bc399e247d17d21aa37fe7871ecd6fa64d9261e64acf36  continuation/native_failure_report_recovery_v1/two-original-runs-v1/f64-mean-noad-input.json
+          62ba68380064506093f326c7990f9e8806b15a0ecb4c4c54f36ab57588cbd14c  continuation/f64_nested_sub_v1/allocation-followup-v1/failure-recovery-v1/read_original_allocation_failure.py
+          PINS
+          python3.12 -I -S -B continuation/native_failure_report_recovery_v1/two-original-runs-v1/check_source.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --inspection-sha256 7d86bc601ff1aaec72938512b21496f807ac2dfad6a510e4c23e221937868753 \
+            --output "$RECOVERY_SCOPE/source-controls" \
+            2>&1 | tee "$RECOVERY_SCOPE/source-controls.console"
+
+      - name: Recover the fixed original artifact through the unchanged bounded reader
+        id: original_recovery
+        timeout-minutes: 12
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          timeout --signal=INT --kill-after=30s 600s \
+            python3.12 -I -S -B continuation/native_failure_report_recovery_v1/two-original-runs-v1/read_two_original_failures.py \
+              --input continuation/native_failure_report_recovery_v1/two-original-runs-v1/typed-permute-input.json \
+              --input-sha256 7cac27c8592420266745b757b8d974e227a4aef8a5f09cd2c5f2b87e000ef3d1 \
+              --output "$RECOVERY_SCOPE/recovery" \
+              2>&1 | tee "$RECOVERY_SCOPE/recovery.console"
+
+      - name: Preserve complete recovered members and all partial failure outputs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original-typed-permute-failure-report-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-original-report-recovery-typed-permute-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          include-hidden-files: true
+
+  recover-f64-mean-noad:
+    name: Read original f64-mean-noad failure reports once
+    if: ${{ github.run_attempt == 1 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out this complete fixed recovery source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/native_failure_report_recovery_v1/two-original-runs-v1/
+            /continuation/f64_nested_sub_v1/allocation-followup-v1/failure-recovery-v1/read_original_allocation_failure.py
+
+      - name: Execute25 actual CPython admission and literal-source controls without HTTP
+        id: source_controls
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          export RECOVERY_SCOPE="$RUNNER_TEMP/hia-original-report-recovery-f64-mean-noad-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf 'RECOVERY_SCOPE=%s\n' "$RECOVERY_SCOPE" >> "$GITHUB_ENV"
+          test ! -e "$RECOVERY_SCOPE"
+          mkdir -p "$RECOVERY_SCOPE"
+          sha256sum --check <<'PINS'
+          b7972ff8caf20de06b7f957cdf9396847c04b5ff5d5af77887dc14a661c6d166  continuation/native_failure_report_recovery_v1/two-original-runs-v1/read_two_original_failures.py
+          58355bf67742493cdcb28354f505c6fee9df13ded45df7b5dad391e2b5512565  continuation/native_failure_report_recovery_v1/two-original-runs-v1/check_source.py
+          7d86bc601ff1aaec72938512b21496f807ac2dfad6a510e4c23e221937868753  continuation/native_failure_report_recovery_v1/two-original-runs-v1/source-inspection.json
+          7cac27c8592420266745b757b8d974e227a4aef8a5f09cd2c5f2b87e000ef3d1  continuation/native_failure_report_recovery_v1/two-original-runs-v1/typed-permute-input.json
+          641d0911d0295debb3bc399e247d17d21aa37fe7871ecd6fa64d9261e64acf36  continuation/native_failure_report_recovery_v1/two-original-runs-v1/f64-mean-noad-input.json
+          62ba68380064506093f326c7990f9e8806b15a0ecb4c4c54f36ab57588cbd14c  continuation/f64_nested_sub_v1/allocation-followup-v1/failure-recovery-v1/read_original_allocation_failure.py
+          PINS
+          python3.12 -I -S -B continuation/native_failure_report_recovery_v1/two-original-runs-v1/check_source.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --inspection-sha256 7d86bc601ff1aaec72938512b21496f807ac2dfad6a510e4c23e221937868753 \
+            --output "$RECOVERY_SCOPE/source-controls" \
+            2>&1 | tee "$RECOVERY_SCOPE/source-controls.console"
+
+      - name: Recover the fixed original artifact through the unchanged bounded reader
+        id: original_recovery
+        timeout-minutes: 12
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          timeout --signal=INT --kill-after=30s 600s \
+            python3.12 -I -S -B continuation/native_failure_report_recovery_v1/two-original-runs-v1/read_two_original_failures.py \
+              --input continuation/native_failure_report_recovery_v1/two-original-runs-v1/f64-mean-noad-input.json \
+              --input-sha256 641d0911d0295debb3bc399e247d17d21aa37fe7871ecd6fa64d9261e64acf36 \
+              --output "$RECOVERY_SCOPE/recovery" \
+              2>&1 | tee "$RECOVERY_SCOPE/recovery.console"
+
+      - name: Preserve complete recovered members and all partial failure outputs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original-f64-mean-noad-failure-report-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-original-report-recovery-f64-mean-noad-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          include-hidden-files: true
+
