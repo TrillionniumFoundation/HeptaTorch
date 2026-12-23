@@ -1,0 +1,104 @@
+{
+  "schema": "heptatorch.f64.mean-ad.public-api-input.v1",
+  "canonical_runtime": {
+    "path": "tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/tensors.py",
+    "blob_sha": "62d744f943d07914be10c18de2b037db9da32a20",
+    "bytes": 123475,
+    "sha256": "40eb8aa86ff98d33844865965eb48d8f29743fb7724080ea9e1c70c6835cd6b2"
+  },
+  "runtime_before": {
+    "path": "continuation/f64_mean_noad_v1/native-qualification-v1/candidate-tensors.py",
+    "blob_sha": "88912239d88c4364ae44caac666990adfcb47b41",
+    "bytes": 122951,
+    "sha256": "82c917a27913c4ac6868a493f57eaba88a3bd50b79838beb9ba23a830107858d"
+  },
+  "f32_candidate": {
+    "path": "continuation/public_tensor_f32_multi_axis_mean_v1/frontend-v1/candidate-tensors.py",
+    "blob_sha": "2cc3dccb96e622f3216de6617af32b7e225348e3",
+    "bytes": 137724,
+    "sha256": "ef08290481cecd8574692278ac68d7ac643a75bcce68ac17fb0088a9a47216f1"
+  },
+  "f32_component": {
+    "path": "continuation/public_tensor_f32_multi_axis_mean_v1/frontend-v1/complete-frontend-component.json",
+    "blob_sha": "fc02e96ba67274265632330cd08cdccc62dcc0bc",
+    "bytes": 23694,
+    "sha256": "8f7621ac86ed3d83be6bf2f71c4a81b1f993acd23b8f0636f70a6c205316b4c1"
+  },
+  "package_init_before": {
+    "path": "tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/__init__.py",
+    "blob_sha": "62f4f3ed1b5866145f0c7e4919e3defb762df01d",
+    "bytes": 448,
+    "sha256": "86c22acf02938da80565cd3c8dec6e49c0f1b0c1bdc7a9d38fbc0bdde868e623"
+  },
+  "output_runtime": "continuation/f64_mean_ad_v1/public-api-v1/candidate-tensors.py",
+  "output_init": "continuation/f64_mean_ad_v1/public-api-v1/candidate-init.py",
+  "runtime_edits": [
+    {
+      "role": "Tensor.mean public scope",
+      "kind": "replace",
+      "before": "        \"\"\"Return the native F32 mean over all elements or selected dimensions.\"\"\"\n",
+      "after": "        \"\"\"Return dimensioned F32 mean or the admitted global F64 mean.\"\"\"\n"
+    },
+    {
+      "role": "Runtime._mean F64 dispatch",
+      "kind": "replace",
+      "before": "            if before[\"dtype_code\"] != 0:\n                raise NotImplementedError(\"mean currently accepts native F32 tensors\")\n",
+      "after": "            if before[\"dtype_code\"] == 4:\n                if dim is not None or keepdim:\n                    raise NotImplementedError(\n                        \"native F64 mean currently requires dim=None and keepdim=False\")\n                return self._mean_f64_global_locked(value, before)\n            if before[\"dtype_code\"] != 0:\n                raise NotImplementedError(\"mean currently accepts native F32 tensors\")\n"
+    },
+    {
+      "role": "Runtime._mean_f64_global_locked",
+      "kind": "insert",
+      "before": "",
+      "after": "    def _mean_f64_global_locked(self, value, before):\n        \"\"\"Use the admitted all-element F64 mean without saving input values.\"\"\"\n        record, = self._exchange_locked([(4, 8, value._handle)])\n        result = self._adopt_locked(record)\n        try:\n            fact = self._metadata_locked(result)\n            self._postcondition(\n                fact[\"dtype_code\"] == 4 and fact[\"dtype_width\"] == 8\n                and fact[\"shape\"] == () and fact[\"strides\"] == ()\n                and fact[\"numel\"] == 1\n                and fact[\"requires_grad\"] == before[\"requires_grad\"]\n                and fact[\"is_leaf\"] == (not bool(before[\"requires_grad\"]))\n                and fact[\"storage_offset\"] == 0 and fact[\"version\"] == 0\n                and fact[\"storage\"] != before[\"storage\"]\n                and fact[\"version_handle\"] != before[\"version_handle\"],\n                \"native global F64 mean returns its independent scalar result\",\n                stage=\"mean-f64-commit-metadata\", committed=True)\n            self._postcondition(\n                self._metadata_locked(value) == before,\n                \"native global F64 mean preserves complete input metadata and Version\",\n                stage=\"mean-f64-commit-source\", committed=True)\n            result._training_f64_graph = bool(fact[\"requires_grad\"])\n            return result\n        except BaseException as primary:\n            try:\n                result.close()\n            except BaseException as cleanup:\n                primary.add_note(\"F64 mean result cleanup also failed: \" + repr(cleanup))\n            raise\n\n",
+      "anchor": "    def _mean_dimensions(self, value, dimensions, keepdim):\n"
+    },
+    {
+      "role": "module mean function",
+      "kind": "insert",
+      "before": "",
+      "after": "def mean(input, dim=None, keepdim=False):\n    \"\"\"Reduce a native Tensor using its owning Runtime.\n\n    F32 supports the existing dimension forms. F64 currently supports only\n    dim=None with keepdim=False, including its admitted first-order gradient.\n    \"\"\"\n    if not isinstance(input, Tensor):\n        raise TypeError(\"mean input must be a native Tensor\")\n    return input.mean(dim=dim, keepdim=keepdim)\n\n\n",
+      "anchor": "def _linear_active_runtime():\n"
+    },
+    {
+      "role": "module mean export",
+      "kind": "replace",
+      "before": "__all__ = (\"Runtime\", \"Tensor\", \"Generator\", \"NativeError\", \"tensor\", \"empty\",\n",
+      "after": "__all__ = (\"Runtime\", \"Tensor\", \"Generator\", \"NativeError\", \"tensor\", \"empty\", \"mean\",\n"
+    }
+  ],
+  "init_edits": [
+    {
+      "role": "installed package mean import",
+      "kind": "replace",
+      "before": "from .tensors import (Runtime, Tensor, Generator, NativeError, tensor, empty,\n",
+      "after": "from .tensors import (Runtime, Tensor, Generator, NativeError, tensor, empty, mean,\n"
+    },
+    {
+      "role": "installed package mean export",
+      "kind": "replace",
+      "before": "__all__ = (\"values\", \"Runtime\", \"Tensor\", \"Generator\", \"NativeError\", \"tensor\", \"empty\",\n",
+      "after": "__all__ = (\"values\", \"Runtime\", \"Tensor\", \"Generator\", \"NativeError\", \"tensor\", \"empty\", \"mean\",\n"
+    }
+  ],
+  "hia_dependency": {
+    "path": "continuation/f64_mean_ad_v1/complete-source-v1/construction.json",
+    "blob_sha": "b2bdec8e081d03fa3db6f951cf0e66ce6e650615",
+    "bytes": 120032,
+    "sha256": "d18a080bf39cf55abe9864bbd51a6929023fe96e331cb3469146bc03a0a2b5ba"
+  },
+  "admitted_scope": {
+    "f32": "existing donor methods preserved",
+    "f64": {
+      "dim": null,
+      "keepdim": false,
+      "rank_min": 0,
+      "rank_max": 4,
+      "first_order_AD_parent_count_max": 256
+    },
+    "dtype_keyword": false,
+    "out_keyword": false,
+    "public_package_init_must_execute": true
+  },
+  "canonical_installation_modified": false,
+  "branch_ref_updated": false
+}

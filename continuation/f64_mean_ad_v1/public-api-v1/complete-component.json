@@ -1,0 +1,1642 @@
+{
+  "schema": "heptatorch.f64.mean-ad.complete-public-api-component.v1",
+  "status": "SOURCE_CANDIDATE_PENDING_ACTUAL_PUBLIC_ENTRY_QUALIFICATION",
+  "execution_before": {
+    "path": "continuation/f64_mean_noad_v1/native-qualification-v1/candidate-tensors.py",
+    "blob_sha": "88912239d88c4364ae44caac666990adfcb47b41",
+    "bytes": 122951,
+    "sha256": "82c917a27913c4ac6868a493f57eaba88a3bd50b79838beb9ba23a830107858d"
+  },
+  "donor_f32_candidate": {
+    "path": "continuation/public_tensor_f32_multi_axis_mean_v1/frontend-v1/candidate-tensors.py",
+    "blob_sha": "2cc3dccb96e622f3216de6617af32b7e225348e3",
+    "bytes": 137724,
+    "sha256": "ef08290481cecd8574692278ac68d7ac643a75bcce68ac17fb0088a9a47216f1"
+  },
+  "donor_f32_component": {
+    "path": "continuation/public_tensor_f32_multi_axis_mean_v1/frontend-v1/complete-frontend-component.json",
+    "blob_sha": "fc02e96ba67274265632330cd08cdccc62dcc0bc",
+    "bytes": 23694,
+    "sha256": "8f7621ac86ed3d83be6bf2f71c4a81b1f993acd23b8f0636f70a6c205316b4c1"
+  },
+  "outputs": [
+    {
+      "path": "continuation/f64_mean_ad_v1/public-api-v1/candidate-tensors.py",
+      "installed_relative": "heptatorch/tensors.py",
+      "before": {
+        "path": "continuation/f64_mean_noad_v1/native-qualification-v1/candidate-tensors.py",
+        "blob_sha": "88912239d88c4364ae44caac666990adfcb47b41",
+        "bytes": 122951,
+        "sha256": "82c917a27913c4ac6868a493f57eaba88a3bd50b79838beb9ba23a830107858d"
+      },
+      "after": {
+        "path": "continuation/f64_mean_ad_v1/public-api-v1/candidate-tensors.py",
+        "blob_sha": "4ceaf0f690869ddfafc2469b0d803f33dfe60ae2",
+        "bytes": 139486,
+        "sha256": "7e06c6ea31561dc53e715f9ce223016c3471c02a4481ad5ccbdb3ef7ab6daaa6"
+      },
+      "edits": [
+        {
+          "role": "Tensor.sum",
+          "kind": "replace",
+          "offset_bytes": 9217,
+          "before": "    def sum(self):\n        \"\"\"Reduce all elements through the original native sum operation.\"\"\"\n        return self._live()._sum(self)\n",
+          "after": "    def sum(self, dim=None, keepdim=False):\n        \"\"\"Sum all elements, or reduce selected F32 dimensions through native115.\n\n        The no-argument route retains its existing dtype support. Dimensioned\n        reduction accepts None, an integer, or a list/tuple of signed axes.\n        \"\"\"\n        return self._live()._sum(self, dim=dim, keepdim=keepdim)\n"
+        },
+        {
+          "role": "Runtime._sum",
+          "kind": "replace",
+          "offset_bytes": 56803,
+          "before": "    def _sum(self, value):\n        with self._lock:\n            self._check_open()\n            self._drain_locked()\n            self._require_tensor(value)\n            record, = self._exchange_locked([(4, 7, value._handle)])\n            result = self._adopt_locked(record)\n            try:\n                fact = self._metadata_locked(result)\n                _need(fact[\"shape\"] == () and fact[\"numel\"] == 1,\n                      \"the native all-element sum returns a scalar\")\n                result._training_f64_graph = fact[\"dtype_code\"] == 4 and bool(fact[\"requires_grad\"])\n                return result\n            except BaseException:\n                result.close()\n                raise\n",
+          "after": "    def _sum(self, value, dim=None, keepdim=False):\n        if type(keepdim) is not bool:\n            raise TypeError(\"sum keepdim must be a bool\")\n        if dim is not None or keepdim:\n            if dim is None:\n                dimensions = None\n            elif type(dim) is int:\n                dimensions = (dim,)\n            elif type(dim) in (tuple, list):\n                dimensions = tuple(dim)\n            else:\n                raise TypeError(\"sum dim must be None, an integer, or an axis list/tuple\")\n            if dimensions is not None:\n                if len(dimensions) > 4:\n                    raise ValueError(\"native sum accepts at most four axes\")\n                if any(type(axis) is not int for axis in dimensions):\n                    raise TypeError(\"native sum axes must be integers\")\n                if any(not -(1 << 63) <= axis < 1 << 63 for axis in dimensions):\n                    raise ValueError(\"native sum axes must fit signed int64\")\n            with self._lock:\n                self._check_open()\n                self._drain_locked()\n                self._require_tensor(value)\n                before = self._metadata_locked(value)\n                if before[\"dtype_code\"] != 0:\n                    raise NotImplementedError(\"dimensioned sum currently accepts native F32 tensors\")\n                axes = (self._wire.Payload(struct.pack(\"<\" + str(len(dimensions)) + \"q\", *dimensions))\n                        if dimensions else 0)\n                count = (1 << 64) - 1 if dimensions is None else len(dimensions)\n                record, = self._exchange_locked([\n                    (115, value._handle, count, axes, int(keepdim), 0, 0, 0)])\n                result = self._adopt_locked(record)\n                try:\n                    # Native115 validates signed axes and duplicates before commit.\n                    # Recheck successful replies against that original admission.\n                    rank = len(before[\"shape\"])\n                    effective_rank = max(rank, 1)\n                    normalized = (tuple(axis + effective_rank if axis < 0 else axis\n                                        for axis in dimensions) if dimensions else ())\n                    self._postcondition(\n                        all(0 <= axis < effective_rank for axis in normalized)\n                        and len(set(normalized)) == len(normalized),\n                        \"native sum accepted invalid or duplicate axes\",\n                        stage=\"sum-dimensions-commit-axes\", committed=True)\n                    selected = (set(range(rank)) if not dimensions\n                                else set(normalized) if rank else set())\n                    shape = (tuple(1 if index in selected else size\n                                   for index, size in enumerate(before[\"shape\"])) if keepdim\n                             else tuple(size for index, size in enumerate(before[\"shape\"])\n                                        if index not in selected))\n                    fact = self._metadata_locked(result)\n                    self._postcondition(\n                        fact[\"dtype_code\"] == 0 and fact[\"dtype_width\"] == 4\n                        and fact[\"shape\"] == shape and fact[\"numel\"] == math.prod(shape)\n                        and fact[\"requires_grad\"] == before[\"requires_grad\"]\n                        and fact[\"is_leaf\"] == (not bool(before[\"requires_grad\"]))\n                        and fact[\"storage_offset\"] == 0 and fact[\"version\"] == 0\n                        and fact[\"storage\"] != before[\"storage\"]\n                        and fact[\"version_handle\"] != before[\"version_handle\"],\n                        \"native dimensioned sum returns its exact independent F32 result\",\n                        stage=\"sum-dimensions-commit-metadata\", committed=True)\n                    return result\n                except BaseException as primary:\n                    try:\n                        result.close()\n                    except BaseException as cleanup:\n                        primary.add_note(\"dimensioned sum wrapper cleanup also failed: \" + repr(cleanup))\n                    raise\n        with self._lock:\n            self._check_open()\n            self._drain_locked()\n            self._require_tensor(value)\n            record, = self._exchange_locked([(4, 7, value._handle)])\n            result = self._adopt_locked(record)\n            try:\n                fact = self._metadata_locked(result)\n                _need(fact[\"shape\"] == () and fact[\"numel\"] == 1,\n                      \"the native all-element sum returns a scalar\")\n                result._training_f64_graph = fact[\"dtype_code\"] == 4 and bool(fact[\"requires_grad\"])\n                return result\n            except BaseException:\n                result.close()\n                raise\n"
+        },
+        {
+          "role": "Tensor.mean",
+          "kind": "insert",
+          "offset_bytes": 9576,
+          "before": "",
+          "after": "    def mean(self, dim=None, keepdim=False):\n        \"\"\"Return the native F32 mean over all elements or one dimension.\"\"\"\n        return self._live()._mean(self, dim=dim, keepdim=keepdim)\n\n",
+          "anchor": "    def backward(self, gradient=None, *, retain_graph=False):\n"
+        },
+        {
+          "role": "Runtime._mean",
+          "kind": "insert",
+          "offset_bytes": 61797,
+          "before": "",
+          "after": "    def _mean(self, value, dim=None, keepdim=False):\n        if type(keepdim) is not bool:\n            raise TypeError(\"mean keepdim must be a bool\")\n        if dim is not None:\n            if type(dim) in (tuple, list):\n                raise NotImplementedError(\"native mean currently accepts one axis or None\")\n            if type(dim) is not int:\n                raise TypeError(\"mean dim must be None or a Python int, not bool\")\n            if not -(1 << 63) <= dim < (1 << 63):\n                raise ValueError(\"native mean axis must fit signed int64\")\n        with self._lock:\n            self._check_open()\n            self._drain_locked()\n            self._require_tensor(value)\n            before = self._metadata_locked(value)\n            if before[\"dtype_code\"] != 0:\n                raise NotImplementedError(\"mean currently accepts native F32 tensors\")\n            rank = len(before[\"shape\"])\n            command = ((4, 8, value._handle) if dim is None\n                       else (20, 19, value._handle, dim & ((1 << 64) - 1), int(keepdim)))\n            record, = self._exchange_locked([command])\n            result = self._adopt_locked(record)\n            shaped = None\n            try:\n                if dim is None:\n                    shape = ()\n                else:\n                    effective_rank = max(rank, 1)\n                    axis = dim + effective_rank if dim < 0 else dim\n                    self._postcondition(\n                        0 <= axis < effective_rank,\n                        \"native mean accepted an out-of-range axis\",\n                        stage=\"mean-commit-axis\", committed=True)\n                    shape = (tuple(1 if index == axis else size\n                                   for index, size in enumerate(before[\"shape\"])) if keepdim\n                             else tuple(size for index, size in enumerate(before[\"shape\"])\n                                        if index != axis))\n                fact = self._metadata_locked(result)\n                self._postcondition(\n                    fact[\"dtype_code\"] == 0 and fact[\"dtype_width\"] == 4\n                    and fact[\"shape\"] == shape and fact[\"numel\"] == math.prod(shape)\n                    and fact[\"requires_grad\"] == before[\"requires_grad\"]\n                    and fact[\"is_leaf\"] == (not bool(before[\"requires_grad\"]))\n                    and fact[\"storage_offset\"] == 0 and fact[\"version\"] == 0\n                    and fact[\"storage\"] != before[\"storage\"]\n                    and fact[\"version_handle\"] != before[\"version_handle\"],\n                    \"native mean returns its independent F32 result\",\n                    stage=\"mean-commit-metadata\", committed=True)\n                self._postcondition(\n                    self._metadata_locked(value) == before,\n                    \"native mean preserves complete input metadata and Version\",\n                    stage=\"mean-commit-source\", committed=True)\n                if dim is None and keepdim and rank:\n                    kept_shape = (1,) * rank\n                    shaped = self._view(result, kept_shape)\n                    kept = self._metadata_locked(shaped)\n                    self._postcondition(\n                        kept[\"dtype_code\"] == 0 and kept[\"dtype_width\"] == 4\n                        and kept[\"shape\"] == kept_shape and kept[\"numel\"] == 1\n                        and kept[\"requires_grad\"] == fact[\"requires_grad\"]\n                        and kept[\"is_leaf\"] == fact[\"is_leaf\"]\n                        and kept[\"storage_offset\"] == 0 and kept[\"version\"] == 0\n                        and kept[\"storage\"] == fact[\"storage\"]\n                        and kept[\"version_handle\"] == fact[\"version_handle\"],\n                        \"native all-mean keepdim is the exact original scalar view\",\n                        stage=\"mean-keepdim-view\", committed=True)\n                    result.close()\n                    return shaped\n                return result\n            except BaseException as primary:\n                for temporary in (shaped, result):\n                    if temporary is not None:\n                        try:\n                            temporary.close()\n                        except BaseException as cleanup:\n                            primary.add_note(\"mean wrapper cleanup also failed: \" + repr(cleanup))\n                raise\n\n",
+          "anchor": "    def _backward(self, value, gradient, retain_graph):\n"
+        },
+        {
+          "role": "Tensor.mean docstring",
+          "kind": "replace",
+          "offset_bytes": 9621,
+          "before": "        \"\"\"Return the native F32 mean over all elements or one dimension.\"\"\"\n",
+          "after": "        \"\"\"Return the native F32 mean over all elements or selected dimensions.\"\"\"\n"
+        },
+        {
+          "role": "Runtime._mean tuple/list delegation",
+          "kind": "replace",
+          "offset_bytes": 61981,
+          "before": "            if type(dim) in (tuple, list):\n                raise NotImplementedError(\"native mean currently accepts one axis or None\")\n",
+          "after": "            if type(dim) in (tuple, list):\n                return self._mean_dimensions(value, tuple(dim), keepdim)\n"
+        },
+        {
+          "role": "Runtime._mean_dimensions",
+          "kind": "insert",
+          "offset_bytes": 66135,
+          "before": "",
+          "after": "    def _mean_dimensions(self, value, dimensions, keepdim):\n        \"\"\"Use one original Owner frame for joint F32 sum, division and cleanup.\"\"\"\n        if type(keepdim) is not bool:\n            raise TypeError(\"mean keepdim must be a bool\")\n        if type(dimensions) is not tuple or len(dimensions) > 4:\n            raise ValueError(\"mean dim contains at most four dimensions\")\n        if any(type(axis) is not int for axis in dimensions):\n            raise TypeError(\"mean dimensions must be Python ints, not bool\")\n        if any(not -(1 << 63) <= axis < (1 << 63) for axis in dimensions):\n            raise ValueError(\"mean dimension is outside signed int64\")\n        with self._lock:\n            self._check_open()\n            self._drain_locked()\n            self._require_tensor(value)\n            before = self._metadata_locked(value)\n            if before[\"dtype_code\"] != 0:\n                raise NotImplementedError(\"dimensioned native mean currently supports float32\")\n            rank = len(before[\"shape\"])\n            effective_rank = max(rank, 1)\n            normalized = tuple(axis + effective_rank if axis < 0 else axis\n                               for axis in dimensions)\n            valid_axes = (all(0 <= axis < effective_rank for axis in normalized)\n                          and len(set(normalized)) == len(normalized))\n            selected = tuple(range(rank)) if not dimensions else normalized\n            divisor = 1\n            # Invalid geometry is still sent first to the original 115 validator.\n            # Its failed transaction cannot reach scalar creation or division.\n            if valid_axes:\n                for axis in (selected if rank else ()):\n                    divisor *= before[\"shape\"][axis]\n            axes = (self._wire.Payload(struct.pack(\"<\" + str(len(dimensions)) + \"q\",\n                                                  *dimensions))\n                    if dimensions else 0)\n            sum_ref = self._wire.reference(1)\n            divisor_ref = self._wire.reference(2)\n            records = self._exchange_locked([\n                (115, value._handle, len(dimensions), axes, int(keepdim), 0, 0, 0),\n                self._wire.tensor((), [divisor], 0),\n                (2, 4, sum_ref, divisor_ref),\n                (41, sum_ref),\n                (41, divisor_ref),\n            ])\n            result = self._adopt_locked(records[2])\n            try:\n                self._postcondition(valid_axes,\n                    \"native multi-axis mean accepted only unique in-range dimensions\",\n                    stage=\"mean-dimensions-commit-axes\", committed=True)\n                created = tuple(record[\"value\"] for record in records[:3])\n                self._postcondition(\n                    all(not record[\"payload\"] for record in records[:3])\n                    and all(type(handle) is int and 0 < handle < (1 << 64)\n                            and handle >> 32 and (handle >> 24) & 255 == 1\n                            and handle & 0xffffff for handle in created)\n                    and len(set(created)) == 3 and value._handle not in created,\n                    \"joint mean has distinct original sum, scalar and result handles\",\n                    stage=\"mean-dimensions-commit-handles\", committed=True)\n                self._postcondition(\n                    all(record[\"value\"] == 1 and not record[\"payload\"]\n                        for record in records[3:]),\n                    \"both temporary public handles were released in the committed mean frame\",\n                    stage=\"mean-dimensions-commit-temporaries\", committed=True)\n                selected_set = set(selected) if rank else set()\n                expected_shape = tuple(1 if axis in selected_set else size\n                                       for axis, size in enumerate(before[\"shape\"])\n                                       if keepdim or axis not in selected_set)\n                expected_count = 1\n                for size in expected_shape:\n                    expected_count *= size\n                fact = self._metadata_locked(result)\n                self._postcondition(\n                    fact[\"dtype_code\"] == 0 and fact[\"dtype_width\"] == 4\n                    and fact[\"shape\"] == expected_shape\n                    and fact[\"numel\"] == expected_count\n                    and fact[\"requires_grad\"] == before[\"requires_grad\"]\n                    and fact[\"is_leaf\"] == (not bool(before[\"requires_grad\"]))\n                    and fact[\"storage_offset\"] == 0 and fact[\"version\"] == 0\n                    and fact[\"storage\"] != before[\"storage\"]\n                    and fact[\"version_handle\"] != before[\"version_handle\"],\n                    \"native multi-axis mean geometry, dtype, autograd and independent result\",\n                    stage=\"mean-dimensions-commit-metadata\", committed=True)\n                self._postcondition(self._metadata_locked(value) == before,\n                    \"multi-axis mean preserves complete original input metadata and Version\",\n                    stage=\"mean-dimensions-commit-source\", committed=True)\n                return result\n            except BaseException as primary:\n                try:\n                    result.close()\n                except BaseException as cleanup_error:\n                    primary.add_note(\"mean result cleanup also failed: \" + repr(cleanup_error))\n                raise\n\n",
+          "anchor": "    def _backward(self, value, gradient, retain_graph):\n"
+        },
+        {
+          "role": "Tensor.mean public scope",
+          "kind": "replace",
+          "offset_bytes": 9621,
+          "before": "        \"\"\"Return the native F32 mean over all elements or selected dimensions.\"\"\"\n",
+          "after": "        \"\"\"Return dimensioned F32 mean or the admitted global F64 mean.\"\"\"\n"
+        },
+        {
+          "role": "Runtime._mean F64 dispatch",
+          "kind": "replace",
+          "offset_bytes": 62513,
+          "before": "            if before[\"dtype_code\"] != 0:\n                raise NotImplementedError(\"mean currently accepts native F32 tensors\")\n",
+          "after": "            if before[\"dtype_code\"] == 4:\n                if dim is not None or keepdim:\n                    raise NotImplementedError(\n                        \"native F64 mean currently requires dim=None and keepdim=False\")\n                return self._mean_f64_global_locked(value, before)\n            if before[\"dtype_code\"] != 0:\n                raise NotImplementedError(\"mean currently accepts native F32 tensors\")\n"
+        },
+        {
+          "role": "Runtime._mean_f64_global_locked",
+          "kind": "insert",
+          "offset_bytes": 66419,
+          "before": "",
+          "after": "    def _mean_f64_global_locked(self, value, before):\n        \"\"\"Use the admitted all-element F64 mean without saving input values.\"\"\"\n        record, = self._exchange_locked([(4, 8, value._handle)])\n        result = self._adopt_locked(record)\n        try:\n            fact = self._metadata_locked(result)\n            self._postcondition(\n                fact[\"dtype_code\"] == 4 and fact[\"dtype_width\"] == 8\n                and fact[\"shape\"] == () and fact[\"strides\"] == ()\n                and fact[\"numel\"] == 1\n                and fact[\"requires_grad\"] == before[\"requires_grad\"]\n                and fact[\"is_leaf\"] == (not bool(before[\"requires_grad\"]))\n                and fact[\"storage_offset\"] == 0 and fact[\"version\"] == 0\n                and fact[\"storage\"] != before[\"storage\"]\n                and fact[\"version_handle\"] != before[\"version_handle\"],\n                \"native global F64 mean returns its independent scalar result\",\n                stage=\"mean-f64-commit-metadata\", committed=True)\n            self._postcondition(\n                self._metadata_locked(value) == before,\n                \"native global F64 mean preserves complete input metadata and Version\",\n                stage=\"mean-f64-commit-source\", committed=True)\n            result._training_f64_graph = bool(fact[\"requires_grad\"])\n            return result\n        except BaseException as primary:\n            try:\n                result.close()\n            except BaseException as cleanup:\n                primary.add_note(\"F64 mean result cleanup also failed: \" + repr(cleanup))\n            raise\n\n",
+          "anchor": "    def _mean_dimensions(self, value, dimensions, keepdim):\n"
+        },
+        {
+          "role": "module mean function",
+          "kind": "insert",
+          "offset_bytes": 138165,
+          "before": "",
+          "after": "def mean(input, dim=None, keepdim=False):\n    \"\"\"Reduce a native Tensor using its owning Runtime.\n\n    F32 supports the existing dimension forms. F64 currently supports only\n    dim=None with keepdim=False, including its admitted first-order gradient.\n    \"\"\"\n    if not isinstance(input, Tensor):\n        raise TypeError(\"mean input must be a native Tensor\")\n    return input.mean(dim=dim, keepdim=keepdim)\n\n\n",
+          "anchor": "def _linear_active_runtime():\n"
+        },
+        {
+          "role": "module mean export",
+          "kind": "replace",
+          "offset_bytes": 1518,
+          "before": "__all__ = (\"Runtime\", \"Tensor\", \"Generator\", \"NativeError\", \"tensor\", \"empty\",\n",
+          "after": "__all__ = (\"Runtime\", \"Tensor\", \"Generator\", \"NativeError\", \"tensor\", \"empty\", \"mean\",\n"
+        }
+      ],
+      "complete_whole_inverse_identity": {
+        "blob_sha": "88912239d88c4364ae44caac666990adfcb47b41",
+        "bytes": 122951,
+        "sha256": "82c917a27913c4ac6868a493f57eaba88a3bd50b79838beb9ba23a830107858d"
+      }
+    },
+    {
+      "path": "continuation/f64_mean_ad_v1/public-api-v1/candidate-init.py",
+      "installed_relative": "heptatorch/__init__.py",
+      "before": {
+        "path": "tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/__init__.py",
+        "blob_sha": "62f4f3ed1b5866145f0c7e4919e3defb762df01d",
+        "bytes": 448,
+        "sha256": "86c22acf02938da80565cd3c8dec6e49c0f1b0c1bdc7a9d38fbc0bdde868e623"
+      },
+      "after": {
+        "path": "continuation/f64_mean_ad_v1/public-api-v1/candidate-init.py",
+        "blob_sha": "5dc389d0a4fe82f0b5e8fd1a557107aa4d293215",
+        "bytes": 462,
+        "sha256": "8757bf10ac7adbc972513561e64f78bdfb35238afc8d03cf34715e4aeb325b73"
+      },
+      "edits": [
+        {
+          "role": "installed package mean import",
+          "kind": "replace",
+          "offset_bytes": 80,
+          "before": "from .tensors import (Runtime, Tensor, Generator, NativeError, tensor, empty,\n",
+          "after": "from .tensors import (Runtime, Tensor, Generator, NativeError, tensor, empty, mean,\n"
+        },
+        {
+          "role": "installed package mean export",
+          "kind": "replace",
+          "offset_bytes": 262,
+          "before": "__all__ = (\"values\", \"Runtime\", \"Tensor\", \"Generator\", \"NativeError\", \"tensor\", \"empty\",\n",
+          "after": "__all__ = (\"values\", \"Runtime\", \"Tensor\", \"Generator\", \"NativeError\", \"tensor\", \"empty\", \"mean\",\n"
+        }
+      ],
+      "complete_whole_inverse_identity": {
+        "blob_sha": "62f4f3ed1b5866145f0c7e4919e3defb762df01d",
+        "bytes": 448,
+        "sha256": "86c22acf02938da80565cd3c8dec6e49c0f1b0c1bdc7a9d38fbc0bdde868e623"
+      }
+    }
+  ],
+  "complete_functional_methods": {
+    "Tensor.sum": {
+      "before": "    def sum(self):\n        \"\"\"Reduce all elements through the original native sum operation.\"\"\"\n        return self._live()._sum(self)\n",
+      "after": "    def sum(self, dim=None, keepdim=False):\n        \"\"\"Sum all elements, or reduce selected F32 dimensions through native115.\n\n        The no-argument route retains its existing dtype support. Dimensioned\n        reduction accepts None, an integer, or a list/tuple of signed axes.\n        \"\"\"\n        return self._live()._sum(self, dim=dim, keepdim=keepdim)\n",
+      "before_identity": {
+        "blob_sha": "63e472ecd547f4af9786cb51faae47222419e59e",
+        "bytes": 135,
+        "sha256": "4dc4d83edf27f6913415b2c2957b427453e1be8de192feaabe8fb11021c5cf9e"
+      },
+      "after_identity": {
+        "blob_sha": "960d417465c9f2851ab2c2021c903bce61b7780f",
+        "bytes": 358,
+        "sha256": "e077377d6ed8530fb0a94d8f593f4649fb70641da193908572b8bafd780e2c55"
+      }
+    },
+    "Runtime._sum": {
+      "before": "    def _sum(self, value):\n        with self._lock:\n            self._check_open()\n            self._drain_locked()\n            self._require_tensor(value)\n            record, = self._exchange_locked([(4, 7, value._handle)])\n            result = self._adopt_locked(record)\n            try:\n                fact = self._metadata_locked(result)\n                _need(fact[\"shape\"] == () and fact[\"numel\"] == 1,\n                      \"the native all-element sum returns a scalar\")\n                result._training_f64_graph = fact[\"dtype_code\"] == 4 and bool(fact[\"requires_grad\"])\n                return result\n            except BaseException:\n                result.close()\n                raise\n",
+      "after": "    def _sum(self, value, dim=None, keepdim=False):\n        if type(keepdim) is not bool:\n            raise TypeError(\"sum keepdim must be a bool\")\n        if dim is not None or keepdim:\n            if dim is None:\n                dimensions = None\n            elif type(dim) is int:\n                dimensions = (dim,)\n            elif type(dim) in (tuple, list):\n                dimensions = tuple(dim)\n            else:\n                raise TypeError(\"sum dim must be None, an integer, or an axis list/tuple\")\n            if dimensions is not None:\n                if len(dimensions) > 4:\n                    raise ValueError(\"native sum accepts at most four axes\")\n                if any(type(axis) is not int for axis in dimensions):\n                    raise TypeError(\"native sum axes must be integers\")\n                if any(not -(1 << 63) <= axis < 1 << 63 for axis in dimensions):\n                    raise ValueError(\"native sum axes must fit signed int64\")\n            with self._lock:\n                self._check_open()\n                self._drain_locked()\n                self._require_tensor(value)\n                before = self._metadata_locked(value)\n                if before[\"dtype_code\"] != 0:\n                    raise NotImplementedError(\"dimensioned sum currently accepts native F32 tensors\")\n                axes = (self._wire.Payload(struct.pack(\"<\" + str(len(dimensions)) + \"q\", *dimensions))\n                        if dimensions else 0)\n                count = (1 << 64) - 1 if dimensions is None else len(dimensions)\n                record, = self._exchange_locked([\n                    (115, value._handle, count, axes, int(keepdim), 0, 0, 0)])\n                result = self._adopt_locked(record)\n                try:\n                    # Native115 validates signed axes and duplicates before commit.\n                    # Recheck successful replies against that original admission.\n                    rank = len(before[\"shape\"])\n                    effective_rank = max(rank, 1)\n                    normalized = (tuple(axis + effective_rank if axis < 0 else axis\n                                        for axis in dimensions) if dimensions else ())\n                    self._postcondition(\n                        all(0 <= axis < effective_rank for axis in normalized)\n                        and len(set(normalized)) == len(normalized),\n                        \"native sum accepted invalid or duplicate axes\",\n                        stage=\"sum-dimensions-commit-axes\", committed=True)\n                    selected = (set(range(rank)) if not dimensions\n                                else set(normalized) if rank else set())\n                    shape = (tuple(1 if index in selected else size\n                                   for index, size in enumerate(before[\"shape\"])) if keepdim\n                             else tuple(size for index, size in enumerate(before[\"shape\"])\n                                        if index not in selected))\n                    fact = self._metadata_locked(result)\n                    self._postcondition(\n                        fact[\"dtype_code\"] == 0 and fact[\"dtype_width\"] == 4\n                        and fact[\"shape\"] == shape and fact[\"numel\"] == math.prod(shape)\n                        and fact[\"requires_grad\"] == before[\"requires_grad\"]\n                        and fact[\"is_leaf\"] == (not bool(before[\"requires_grad\"]))\n                        and fact[\"storage_offset\"] == 0 and fact[\"version\"] == 0\n                        and fact[\"storage\"] != before[\"storage\"]\n                        and fact[\"version_handle\"] != before[\"version_handle\"],\n                        \"native dimensioned sum returns its exact independent F32 result\",\n                        stage=\"sum-dimensions-commit-metadata\", committed=True)\n                    return result\n                except BaseException as primary:\n                    try:\n                        result.close()\n                    except BaseException as cleanup:\n                        primary.add_note(\"dimensioned sum wrapper cleanup also failed: \" + repr(cleanup))\n                    raise\n        with self._lock:\n            self._check_open()\n            self._drain_locked()\n            self._require_tensor(value)\n            record, = self._exchange_locked([(4, 7, value._handle)])\n            result = self._adopt_locked(record)\n            try:\n                fact = self._metadata_locked(result)\n                _need(fact[\"shape\"] == () and fact[\"numel\"] == 1,\n                      \"the native all-element sum returns a scalar\")\n                result._training_f64_graph = fact[\"dtype_code\"] == 4 and bool(fact[\"requires_grad\"])\n                return result\n            except BaseException:\n                result.close()\n                raise\n",
+      "before_identity": {
+        "blob_sha": "054b5ac0a89af2096ac45ce91467343a4422b129",
+        "bytes": 696,
+        "sha256": "b06e2eb88c700ab7273f26cd147c0f4d858ac62fc3f464360a59a1e5610cfd4b"
+      },
+      "after_identity": {
+        "blob_sha": "b8db0153d620c0af25c191dfafb4e053b06c5a50",
+        "bytes": 4804,
+        "sha256": "b930e7bbfcf22ddf2097d14b26bb42cd18f0ebad9b554dcea3105a54de2e5cab"
+      }
+    },
+    "Tensor.mean": {
+      "before": "",
+      "after": "    def mean(self, dim=None, keepdim=False):\n        \"\"\"Return dimensioned F32 mean or the admitted global F64 mean.\"\"\"\n        return self._live()._mean(self, dim=dim, keepdim=keepdim)\n",
+      "before_identity": {
+        "blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "after_identity": {
+        "blob_sha": "1cafcb8ae9557bbcb654b366ad5bcb8566c56e56",
+        "bytes": 186,
+        "sha256": "5a86179859b39ede582e684279d4856326b0ef33f1a606818a4ec0142edb491c"
+      }
+    },
+    "Runtime._mean": {
+      "before": "",
+      "after": "    def _mean(self, value, dim=None, keepdim=False):\n        if type(keepdim) is not bool:\n            raise TypeError(\"mean keepdim must be a bool\")\n        if dim is not None:\n            if type(dim) in (tuple, list):\n                return self._mean_dimensions(value, tuple(dim), keepdim)\n            if type(dim) is not int:\n                raise TypeError(\"mean dim must be None or a Python int, not bool\")\n            if not -(1 << 63) <= dim < (1 << 63):\n                raise ValueError(\"native mean axis must fit signed int64\")\n        with self._lock:\n            self._check_open()\n            self._drain_locked()\n            self._require_tensor(value)\n            before = self._metadata_locked(value)\n            if before[\"dtype_code\"] == 4:\n                if dim is not None or keepdim:\n                    raise NotImplementedError(\n                        \"native F64 mean currently requires dim=None and keepdim=False\")\n                return self._mean_f64_global_locked(value, before)\n            if before[\"dtype_code\"] != 0:\n                raise NotImplementedError(\"mean currently accepts native F32 tensors\")\n            rank = len(before[\"shape\"])\n            command = ((4, 8, value._handle) if dim is None\n                       else (20, 19, value._handle, dim & ((1 << 64) - 1), int(keepdim)))\n            record, = self._exchange_locked([command])\n            result = self._adopt_locked(record)\n            shaped = None\n            try:\n                if dim is None:\n                    shape = ()\n                else:\n                    effective_rank = max(rank, 1)\n                    axis = dim + effective_rank if dim < 0 else dim\n                    self._postcondition(\n                        0 <= axis < effective_rank,\n                        \"native mean accepted an out-of-range axis\",\n                        stage=\"mean-commit-axis\", committed=True)\n                    shape = (tuple(1 if index == axis else size\n                                   for index, size in enumerate(before[\"shape\"])) if keepdim\n                             else tuple(size for index, size in enumerate(before[\"shape\"])\n                                        if index != axis))\n                fact = self._metadata_locked(result)\n                self._postcondition(\n                    fact[\"dtype_code\"] == 0 and fact[\"dtype_width\"] == 4\n                    and fact[\"shape\"] == shape and fact[\"numel\"] == math.prod(shape)\n                    and fact[\"requires_grad\"] == before[\"requires_grad\"]\n                    and fact[\"is_leaf\"] == (not bool(before[\"requires_grad\"]))\n                    and fact[\"storage_offset\"] == 0 and fact[\"version\"] == 0\n                    and fact[\"storage\"] != before[\"storage\"]\n                    and fact[\"version_handle\"] != before[\"version_handle\"],\n                    \"native mean returns its independent F32 result\",\n                    stage=\"mean-commit-metadata\", committed=True)\n                self._postcondition(\n                    self._metadata_locked(value) == before,\n                    \"native mean preserves complete input metadata and Version\",\n                    stage=\"mean-commit-source\", committed=True)\n                if dim is None and keepdim and rank:\n                    kept_shape = (1,) * rank\n                    shaped = self._view(result, kept_shape)\n                    kept = self._metadata_locked(shaped)\n                    self._postcondition(\n                        kept[\"dtype_code\"] == 0 and kept[\"dtype_width\"] == 4\n                        and kept[\"shape\"] == kept_shape and kept[\"numel\"] == 1\n                        and kept[\"requires_grad\"] == fact[\"requires_grad\"]\n                        and kept[\"is_leaf\"] == fact[\"is_leaf\"]\n                        and kept[\"storage_offset\"] == 0 and kept[\"version\"] == 0\n                        and kept[\"storage\"] == fact[\"storage\"]\n                        and kept[\"version_handle\"] == fact[\"version_handle\"],\n                        \"native all-mean keepdim is the exact original scalar view\",\n                        stage=\"mean-keepdim-view\", committed=True)\n                    result.close()\n                    return shaped\n                return result\n            except BaseException as primary:\n                for temporary in (shaped, result):\n                    if temporary is not None:\n                        try:\n                            temporary.close()\n                        except BaseException as cleanup:\n                            primary.add_note(\"mean wrapper cleanup also failed: \" + repr(cleanup))\n                raise\n",
+      "before_identity": {
+        "blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "after_identity": {
+        "blob_sha": "0b0b0035374bfdb71a7cdda2d5e02f127a56eba0",
+        "bytes": 4623,
+        "sha256": "45cc7e0eae558f95642399a4acbf9104e7f3bcffb92f2e7a365f7420d1aa5f91"
+      }
+    },
+    "Runtime._mean_dimensions": {
+      "before": "",
+      "after": "    def _mean_dimensions(self, value, dimensions, keepdim):\n        \"\"\"Use one original Owner frame for joint F32 sum, division and cleanup.\"\"\"\n        if type(keepdim) is not bool:\n            raise TypeError(\"mean keepdim must be a bool\")\n        if type(dimensions) is not tuple or len(dimensions) > 4:\n            raise ValueError(\"mean dim contains at most four dimensions\")\n        if any(type(axis) is not int for axis in dimensions):\n            raise TypeError(\"mean dimensions must be Python ints, not bool\")\n        if any(not -(1 << 63) <= axis < (1 << 63) for axis in dimensions):\n            raise ValueError(\"mean dimension is outside signed int64\")\n        with self._lock:\n            self._check_open()\n            self._drain_locked()\n            self._require_tensor(value)\n            before = self._metadata_locked(value)\n            if before[\"dtype_code\"] != 0:\n                raise NotImplementedError(\"dimensioned native mean currently supports float32\")\n            rank = len(before[\"shape\"])\n            effective_rank = max(rank, 1)\n            normalized = tuple(axis + effective_rank if axis < 0 else axis\n                               for axis in dimensions)\n            valid_axes = (all(0 <= axis < effective_rank for axis in normalized)\n                          and len(set(normalized)) == len(normalized))\n            selected = tuple(range(rank)) if not dimensions else normalized\n            divisor = 1\n            # Invalid geometry is still sent first to the original 115 validator.\n            # Its failed transaction cannot reach scalar creation or division.\n            if valid_axes:\n                for axis in (selected if rank else ()):\n                    divisor *= before[\"shape\"][axis]\n            axes = (self._wire.Payload(struct.pack(\"<\" + str(len(dimensions)) + \"q\",\n                                                  *dimensions))\n                    if dimensions else 0)\n            sum_ref = self._wire.reference(1)\n            divisor_ref = self._wire.reference(2)\n            records = self._exchange_locked([\n                (115, value._handle, len(dimensions), axes, int(keepdim), 0, 0, 0),\n                self._wire.tensor((), [divisor], 0),\n                (2, 4, sum_ref, divisor_ref),\n                (41, sum_ref),\n                (41, divisor_ref),\n            ])\n            result = self._adopt_locked(records[2])\n            try:\n                self._postcondition(valid_axes,\n                    \"native multi-axis mean accepted only unique in-range dimensions\",\n                    stage=\"mean-dimensions-commit-axes\", committed=True)\n                created = tuple(record[\"value\"] for record in records[:3])\n                self._postcondition(\n                    all(not record[\"payload\"] for record in records[:3])\n                    and all(type(handle) is int and 0 < handle < (1 << 64)\n                            and handle >> 32 and (handle >> 24) & 255 == 1\n                            and handle & 0xffffff for handle in created)\n                    and len(set(created)) == 3 and value._handle not in created,\n                    \"joint mean has distinct original sum, scalar and result handles\",\n                    stage=\"mean-dimensions-commit-handles\", committed=True)\n                self._postcondition(\n                    all(record[\"value\"] == 1 and not record[\"payload\"]\n                        for record in records[3:]),\n                    \"both temporary public handles were released in the committed mean frame\",\n                    stage=\"mean-dimensions-commit-temporaries\", committed=True)\n                selected_set = set(selected) if rank else set()\n                expected_shape = tuple(1 if axis in selected_set else size\n                                       for axis, size in enumerate(before[\"shape\"])\n                                       if keepdim or axis not in selected_set)\n                expected_count = 1\n                for size in expected_shape:\n                    expected_count *= size\n                fact = self._metadata_locked(result)\n                self._postcondition(\n                    fact[\"dtype_code\"] == 0 and fact[\"dtype_width\"] == 4\n                    and fact[\"shape\"] == expected_shape\n                    and fact[\"numel\"] == expected_count\n                    and fact[\"requires_grad\"] == before[\"requires_grad\"]\n                    and fact[\"is_leaf\"] == (not bool(before[\"requires_grad\"]))\n                    and fact[\"storage_offset\"] == 0 and fact[\"version\"] == 0\n                    and fact[\"storage\"] != before[\"storage\"]\n                    and fact[\"version_handle\"] != before[\"version_handle\"],\n                    \"native multi-axis mean geometry, dtype, autograd and independent result\",\n                    stage=\"mean-dimensions-commit-metadata\", committed=True)\n                self._postcondition(self._metadata_locked(value) == before,\n                    \"multi-axis mean preserves complete original input metadata and Version\",\n                    stage=\"mean-dimensions-commit-source\", committed=True)\n                return result\n            except BaseException as primary:\n                try:\n                    result.close()\n                except BaseException as cleanup_error:\n                    primary.add_note(\"mean result cleanup also failed: \" + repr(cleanup_error))\n                raise\n",
+      "before_identity": {
+        "blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "after_identity": {
+        "blob_sha": "e0ce28629c9f6e6e4ebbbf26d9497a48fbae01ad",
+        "bytes": 5390,
+        "sha256": "a1777d7f9f0c404e8216feeb5942a525324c024c9f0cab5a6d489a9f78941494"
+      }
+    },
+    "Runtime._mean_f64_global_locked": {
+      "before": "",
+      "after": "    def _mean_f64_global_locked(self, value, before):\n        \"\"\"Use the admitted all-element F64 mean without saving input values.\"\"\"\n        record, = self._exchange_locked([(4, 8, value._handle)])\n        result = self._adopt_locked(record)\n        try:\n            fact = self._metadata_locked(result)\n            self._postcondition(\n                fact[\"dtype_code\"] == 4 and fact[\"dtype_width\"] == 8\n                and fact[\"shape\"] == () and fact[\"strides\"] == ()\n                and fact[\"numel\"] == 1\n                and fact[\"requires_grad\"] == before[\"requires_grad\"]\n                and fact[\"is_leaf\"] == (not bool(before[\"requires_grad\"]))\n                and fact[\"storage_offset\"] == 0 and fact[\"version\"] == 0\n                and fact[\"storage\"] != before[\"storage\"]\n                and fact[\"version_handle\"] != before[\"version_handle\"],\n                \"native global F64 mean returns its independent scalar result\",\n                stage=\"mean-f64-commit-metadata\", committed=True)\n            self._postcondition(\n                self._metadata_locked(value) == before,\n                \"native global F64 mean preserves complete input metadata and Version\",\n                stage=\"mean-f64-commit-source\", committed=True)\n            result._training_f64_graph = bool(fact[\"requires_grad\"])\n            return result\n        except BaseException as primary:\n            try:\n                result.close()\n            except BaseException as cleanup:\n                primary.add_note(\"F64 mean result cleanup also failed: \" + repr(cleanup))\n            raise\n",
+      "before_identity": {
+        "blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "after_identity": {
+        "blob_sha": "892bc329e8f08b4c5dd09c91d4b5f49c8dac447e",
+        "bytes": 1583,
+        "sha256": "fcbfcfaf070aae8335ba2b14f8794c07fadb652309e79a2792e5d4347e090086"
+      }
+    }
+  },
+  "preserved_execution_methods": [
+    {
+      "name": "NativeError.__init__",
+      "identity": {
+        "blob_sha": "36af97fd962a49c3085934bac6f866fdc05b7318",
+        "bytes": 256,
+        "sha256": "38f1119c1f3438f4905aa8fb934b65785d9f547f6dfbb72604c4596193345526"
+      }
+    },
+    {
+      "name": "Tensor.__init__",
+      "identity": {
+        "blob_sha": "d47263a8f7df1ec5387389be83e488c1c90057ac",
+        "bytes": 642,
+        "sha256": "3da3f635dd4bf051d4430263caf5600620a1ac7a42f47c126b9320c454535323"
+      }
+    },
+    {
+      "name": "Tensor._live",
+      "identity": {
+        "blob_sha": "f6206dabdbe049343b904d7198acf30329fd44d8",
+        "bytes": 184,
+        "sha256": "8441a8d913337b167be0a6f786f5d3a337a4a67005f9fe571e0c5b6701554639"
+      }
+    },
+    {
+      "name": "Tensor.shape",
+      "identity": {
+        "blob_sha": "e9c96f9069553099c91b26adc010c601fae2b0dd",
+        "bytes": 74,
+        "sha256": "2b6888639a98be1981f6258481a9f226b8697fc46c6da2ba9c0d8cfc741c71cc"
+      }
+    },
+    {
+      "name": "Tensor.dtype",
+      "identity": {
+        "blob_sha": "0a9708d8ee45a83a923f9eb87ac9da756e332cd5",
+        "bytes": 128,
+        "sha256": "24133a3a33c84a6a94df9d0f7a7c063413bb53021d9ad083c8547e7417d8f385"
+      }
+    },
+    {
+      "name": "Tensor.requires_grad",
+      "identity": {
+        "blob_sha": "7d9d5d3aba3137d8a4fafd1e364325136392aa57",
+        "bytes": 96,
+        "sha256": "401e7b8456b03fc38f19afef8bda715ab4ef26a704528f9a07d3227c22891e3d"
+      }
+    },
+    {
+      "name": "Tensor.numel",
+      "identity": {
+        "blob_sha": "5b6cd4045c5645d3ede3da754d1a17e9a04605d2",
+        "bytes": 74,
+        "sha256": "a18dee14346227fcbf5b7fdd74f13acc7414072a9ffb45f99d980a554f8f839e"
+      }
+    },
+    {
+      "name": "Tensor.stride",
+      "identity": {
+        "blob_sha": "ec39fb0cf490fb6774587dd1ee4c356199101c09",
+        "bytes": 77,
+        "sha256": "2a9dadff6cf85336140ff0db9958bfd96bd914d6857af347731b443de82bb888"
+      }
+    },
+    {
+      "name": "Tensor.tolist",
+      "identity": {
+        "blob_sha": "e1dd710a107e5e71bfc03e70693337aefafb8dc1",
+        "bytes": 64,
+        "sha256": "8dac3840883d1435b16d30c75d594df1374275985370fc491b7e4092b22853aa"
+      }
+    },
+    {
+      "name": "Tensor.item",
+      "identity": {
+        "blob_sha": "ac6d7861f8a7b05823d0d6eec3e140f1035cb55f",
+        "bytes": 247,
+        "sha256": "c02239cbab6d00f16de790eda73d3110c93e585cc737574d8b42d27259e4e235"
+      }
+    },
+    {
+      "name": "Tensor.add",
+      "identity": {
+        "blob_sha": "71c60297b33ba04e1517df4ed68554e04e7fe20f",
+        "bytes": 72,
+        "sha256": "6db2da5c9ee3fc0b01be0334a2355ef11a1a38465094b97481856fd973ad5fb3"
+      }
+    },
+    {
+      "name": "Tensor.sub",
+      "identity": {
+        "blob_sha": "69ddcfe7978c35f225f7a6bb7a8fd4444ba24ae6",
+        "bytes": 155,
+        "sha256": "1b50984cb15a122f12cc56897742a08ff7be28727e7d254b97ff7c459fd546c4"
+      }
+    },
+    {
+      "name": "Tensor.div",
+      "identity": {
+        "blob_sha": "0a09b97ba69eecf6c7faa471e15a351869c1e88d",
+        "bytes": 153,
+        "sha256": "10281dcd452c00baf9994e263e73a46017f8f046bd773b73727dfa90e11483f1"
+      }
+    },
+    {
+      "name": "Tensor.mul",
+      "identity": {
+        "blob_sha": "ae7e8eeebd87bbad80e9fec1c33e793151e9c918",
+        "bytes": 155,
+        "sha256": "2d63c390800f8d909c85405b5f43adf6f4404f812fc4bb1cad91620a79020e66"
+      }
+    },
+    {
+      "name": "Tensor.relu",
+      "identity": {
+        "blob_sha": "0a2ad79c062f9c5686f6a5c03f1622811c64b9d7",
+        "bytes": 125,
+        "sha256": "91d9ca084ebc6c4978f537e5631371448a970cf94cd780d3381ecef8bcdb8235"
+      }
+    },
+    {
+      "name": "Tensor.neg",
+      "identity": {
+        "blob_sha": "54d5d9aa80c39fa3e5a71585e0f3a48c6653cbe6",
+        "bytes": 143,
+        "sha256": "64fdbfa7abbd7a1dd247a24644331e426d901b1944afdb4e625fff865941e674"
+      }
+    },
+    {
+      "name": "Tensor.exp",
+      "identity": {
+        "blob_sha": "3e0d9cdd10e6bf5080e3165a7b9f7ee72639ae56",
+        "bytes": 136,
+        "sha256": "8e4af4bb23c5554037cf622128bea6185e4e50ceeddb1f741aff0b8c959fe017"
+      }
+    },
+    {
+      "name": "Tensor.sqrt",
+      "identity": {
+        "blob_sha": "2e2cb64084217f9663960440b94919337d442854",
+        "bytes": 138,
+        "sha256": "bafcc1b1c1b87becf8d5368c0e89d5ff49bc162894d1acd6981c0be10bfdc390"
+      }
+    },
+    {
+      "name": "Tensor.square",
+      "identity": {
+        "blob_sha": "23a13b3bc2064f461344321e2af0ac937700e5e8",
+        "bytes": 136,
+        "sha256": "87cbd395496c2bfc1d50504681d1950cdb796af30a3db17f9144b81c94bf734b"
+      }
+    },
+    {
+      "name": "Tensor.abs",
+      "identity": {
+        "blob_sha": "468ef2b711a0c0a6ca9f2e95ef2136a3bdaf80bc",
+        "bytes": 141,
+        "sha256": "a2e4b5b19a6a879f0b2ce067de442b3c1771ee6863b67b3763e7fd06bf396b52"
+      }
+    },
+    {
+      "name": "Tensor.matmul",
+      "identity": {
+        "blob_sha": "54bbfe257ce7a64a60467f48830368ee44ea5d6c",
+        "bytes": 151,
+        "sha256": "d13d63ed9cc9e77ca401b6118db7ef7d6091f6b217c9dacdeacb175ff2cfe597"
+      }
+    },
+    {
+      "name": "Tensor.retain_grad",
+      "identity": {
+        "blob_sha": "ae0d3f09786e79378f550f0b1b0a376d159b8aa9",
+        "bytes": 156,
+        "sha256": "c22c033bdd3deea7a3635a40a2c3bf4e585db69d5911868e71f1d00acd76c7b4"
+      }
+    },
+    {
+      "name": "Tensor.cumsum",
+      "identity": {
+        "blob_sha": "7c0bc90310d4ea3f99e46d7d66626fbbb4f27179",
+        "bytes": 154,
+        "sha256": "24b1360ec3931a0cb913f2512742237bd074b0f3d1f40f411aa0fbb9981231dc"
+      }
+    },
+    {
+      "name": "Tensor.backward",
+      "identity": {
+        "blob_sha": "1835c0db4ce8c6928b5f0fdffbd2e3bff447a3d9",
+        "bytes": 216,
+        "sha256": "b65a6d00547a3744c99e2f4368652f835f2101774b72373a01912fa2aa2cc7b8"
+      }
+    },
+    {
+      "name": "Tensor.grad",
+      "identity": {
+        "blob_sha": "3f01ddab26207ece881fe4d8e2afa3af3efb070b",
+        "bytes": 144,
+        "sha256": "7babc4c9a0a2f7d8b391af2f4fc8d766f1e6b9d86fe4a49ce052bbbb6aa0d2d9"
+      }
+    },
+    {
+      "name": "Tensor.grad#2",
+      "identity": {
+        "blob_sha": "b9dbe6b76592fe1b6fe9aeed4570638ce181c3f3",
+        "bytes": 183,
+        "sha256": "065a04d65ad0041677f52f6f605dbefdccd199a3edf226c0baf59970af678b45"
+      }
+    },
+    {
+      "name": "Tensor.zero_grad",
+      "identity": {
+        "blob_sha": "a70338271b180053bb0ab5cd829b53a762f1a398",
+        "bytes": 348,
+        "sha256": "43187f1fe153c60a7ab79e8f17a93ac71f27eea75a35f9f7a1c2064572fa422b"
+      }
+    },
+    {
+      "name": "Tensor.__add__",
+      "identity": {
+        "blob_sha": "f063eb6d52b9bc49e1d6f8d4b91766889798dd4e",
+        "bytes": 137,
+        "sha256": "60681b0f11bea161317258c5db5be71dfb9f38c2bb7c6c96e1a36731376907bf"
+      }
+    },
+    {
+      "name": "Tensor.__sub__",
+      "identity": {
+        "blob_sha": "9e5091d9509b8e09df18e9bd650bf9e992aaaa3a",
+        "bytes": 137,
+        "sha256": "d328cacf4b2d5d24987c3e19d4d3b7f739e1d3cd1fd323a99194c365c9d42f24"
+      }
+    },
+    {
+      "name": "Tensor.__truediv__",
+      "identity": {
+        "blob_sha": "4bfa3ed85235b87620743e43039ac30b883b75ec",
+        "bytes": 141,
+        "sha256": "ffab3d43ceb56c50d9053d0bc9c6f8509d3c12cbdc0c1476c561e6c4cdea218d"
+      }
+    },
+    {
+      "name": "Tensor.__mul__",
+      "identity": {
+        "blob_sha": "7487f3e08546dcdc87fb26d77e3cb8632ddf80a0",
+        "bytes": 137,
+        "sha256": "095164672170d9ef409bfb6eddbc390f67ac0a33026e30a08d263f4a533fdc18"
+      }
+    },
+    {
+      "name": "Tensor.__neg__",
+      "identity": {
+        "blob_sha": "ef9215c350d257e0d28723fd310b64c566c8fe04",
+        "bytes": 49,
+        "sha256": "6fc149e0523c7a3f2e1a7f7b9d46f9c50def786a5c312afe164a2c8fbbe3d249"
+      }
+    },
+    {
+      "name": "Tensor.__abs__",
+      "identity": {
+        "blob_sha": "15403fcd126455b3c5476a896e3c4cfcda588f61",
+        "bytes": 49,
+        "sha256": "796cdb5af85b60d678aded64be37fe4ceb8e71493b43754a1bd5f759265fdae2"
+      }
+    },
+    {
+      "name": "Tensor.__matmul__",
+      "identity": {
+        "blob_sha": "a43bdc37320a508a9d74e5bda027fa3f26c635dc",
+        "bytes": 143,
+        "sha256": "a1d89ac7f49bbbb5f7c79680d3fb4e771662989bb7badfe8b7335fe7de8fc2be"
+      }
+    },
+    {
+      "name": "Tensor.device",
+      "identity": {
+        "blob_sha": "68276114ca6a290c2511ca011cda467fc96c6dd4",
+        "bytes": 64,
+        "sha256": "5248c7697103be042c4f62aa99f0d98cfd8e4f966297030e9f25058d3035e37e"
+      }
+    },
+    {
+      "name": "Tensor.is_leaf",
+      "identity": {
+        "blob_sha": "22a19bcc8dda3845c2bf2e7aa22e17e7a1f405f5",
+        "bytes": 78,
+        "sha256": "ce5f738ce08f7216c22c19d3f299e64ae22d1c605ebc432dca9e5f96c1b0e0bb"
+      }
+    },
+    {
+      "name": "Tensor._version",
+      "identity": {
+        "blob_sha": "f1a4693673a003eab692742679fea7ab178f4446",
+        "bytes": 79,
+        "sha256": "6b451e9f2ce2b487a3dc16160ddec05d2902701edb609b263af2a6acc2357b04"
+      }
+    },
+    {
+      "name": "Tensor.requires_grad_",
+      "identity": {
+        "blob_sha": "e8c389f880f8f51ccb7ecd8090d797a3fa4881d4",
+        "bytes": 114,
+        "sha256": "018e893ba202d55083718bdddd6de2f98c58ce5c9e7241782c20d779dd2d07a4"
+      }
+    },
+    {
+      "name": "Tensor.clone",
+      "identity": {
+        "blob_sha": "2435d886ce1263cb89fb8dcd6a019d2df993f344",
+        "bytes": 138,
+        "sha256": "ae281681cf65bd27b67e3c53dcc77e9c1340e6001763d12c7d0b7a7fd4360d6b"
+      }
+    },
+    {
+      "name": "Tensor.detach",
+      "identity": {
+        "blob_sha": "17cd36fd7282b1db5f7b5fcc6ab6ac2ef50f57bd",
+        "bytes": 64,
+        "sha256": "e960d3d1eb23674933fd922ab3825c76d8e15990802279f527e93886783b4c96"
+      }
+    },
+    {
+      "name": "Tensor.uniform_",
+      "identity": {
+        "blob_sha": "09494b2eb07852733d51c1c3dc5e9253ae2fdd56",
+        "bytes": 257,
+        "sha256": "03e4049f855cb0f576d7095f62fbfa9fe7f598059b89d58a0c8423d3c0359095"
+      }
+    },
+    {
+      "name": "Tensor.copy_",
+      "identity": {
+        "blob_sha": "adb76e2ee590d15129a15f20b6662e1ec96b9777",
+        "bytes": 429,
+        "sha256": "337db0d65df01c7eb8b36126c05343911e891a9885c89e06361b5e51c607e2cd"
+      }
+    },
+    {
+      "name": "Tensor.to_bytes",
+      "identity": {
+        "blob_sha": "29bb28cca9ba15723939d4127c88b7d658e870d5",
+        "bytes": 68,
+        "sha256": "678d48b8c1920dbfd1536529fb3c89423ecca9fc8bea0f84d3d30b8facd75ff5"
+      }
+    },
+    {
+      "name": "Tensor.as_strided",
+      "identity": {
+        "blob_sha": "f860e6c195fa24d85d2d8b88accfff17be8dad37",
+        "bytes": 141,
+        "sha256": "8e91b105f118f94b500672829416ba9de12702895078a4a70a2ec9024d9ffd70"
+      }
+    },
+    {
+      "name": "Tensor.permute",
+      "identity": {
+        "blob_sha": "ece01217a23e67e0301ad769316c5785f53aec84",
+        "bytes": 168,
+        "sha256": "11c4706ff42dfe308d97a802f0273022a046c82d0f2aae28fc611c012b15dc4d"
+      }
+    },
+    {
+      "name": "Tensor.view",
+      "identity": {
+        "blob_sha": "78102bb7004843d046011f91b0b0f2633c80058d",
+        "bytes": 168,
+        "sha256": "a9599dd5cc308921bd0168b9773dd33c7e8165db858c019308106b379fcda82a"
+      }
+    },
+    {
+      "name": "Tensor.sigmoid",
+      "identity": {
+        "blob_sha": "5bc10073ff12ed9b87cbfeadb01e9c70d97dc3f5",
+        "bytes": 75,
+        "sha256": "84e836d789518ae7132f9b531e3247f8d4f0852f2441e6d54f2d27feb8057178"
+      }
+    },
+    {
+      "name": "Tensor.tanh",
+      "identity": {
+        "blob_sha": "d41d27d713b4c2ecc4138bb9f5a00655d29f6639",
+        "bytes": 72,
+        "sha256": "cb43499b0bed9cb8ce1c9fe22e1027a08132559f670720e93d34081be5f70d4b"
+      }
+    },
+    {
+      "name": "Tensor.metadata",
+      "identity": {
+        "blob_sha": "357138ea0d9ead154bda5c69fd1f36240dd5dc3b",
+        "bytes": 628,
+        "sha256": "164b9cff1738a48835b6fa49a2e02d3c5380f5f2bead266c3d68588e4c2ada84"
+      }
+    },
+    {
+      "name": "Tensor.release",
+      "identity": {
+        "blob_sha": "1be180aa222fda0136ab894a8c63a00003c56f01",
+        "bytes": 51,
+        "sha256": "5b52bc7d41cd66aa631df62d1d16cf754e374dea15afd785ced80af7b737fec5"
+      }
+    },
+    {
+      "name": "Tensor.close",
+      "identity": {
+        "blob_sha": "33c6b271d6f204ac88aab43489141deef905f1ea",
+        "bytes": 228,
+        "sha256": "c61ccb9683f776c19754d2a92fe7236d138ef9f85a314d985a8e0a92a4c5bf8d"
+      }
+    },
+    {
+      "name": "Tensor.__enter__",
+      "identity": {
+        "blob_sha": "bc9a8054fc343fc44726038a4c0ac166dc7194ef",
+        "bytes": 66,
+        "sha256": "f7712f96d2164a11b49d07877c5dd2080b73b5a32fdb893aeece092a3809efae"
+      }
+    },
+    {
+      "name": "Tensor.__exit__",
+      "identity": {
+        "blob_sha": "51cac8fc6c5c48f5f265769f36a0b47320c013b5",
+        "bytes": 90,
+        "sha256": "546c71bc059e8e18da288b832ea27de306dab5f59bc1728096936ca4e417fdd1"
+      }
+    },
+    {
+      "name": "Tensor.__repr__",
+      "identity": {
+        "blob_sha": "3e681ab43469f9b4632b1b0a354f6ef675f4e29f",
+        "bytes": 219,
+        "sha256": "db6580cde8f071ac6c4e64946a8ce12f0812acc89bbe4a9ae137081c9ff97137"
+      }
+    },
+    {
+      "name": "Generator.__init__",
+      "identity": {
+        "blob_sha": "cec8831a5b28e8de33701fe4d86f8b9dfd669c4d",
+        "bytes": 542,
+        "sha256": "a9a36491a2a3dd365747d3c44891d6f739e5deaaf39dde7721c6883242fe22c0"
+      }
+    },
+    {
+      "name": "Generator.device",
+      "identity": {
+        "blob_sha": "1c853497271fc303c1ac941932e65063b45711dd",
+        "bytes": 43,
+        "sha256": "0e2d5573b73b1632aa317c4a387930d33c53e67871426e0e8422e95c11a07a29"
+      }
+    },
+    {
+      "name": "Generator._live",
+      "identity": {
+        "blob_sha": "cd9f94ec9e4c74bc1075c5dbc469fa5e042d28bc",
+        "bytes": 178,
+        "sha256": "ae298f97e9321cff9b60bc657aa8001866e415b6e257b6601971e9b0fee7e625"
+      }
+    },
+    {
+      "name": "Generator.manual_seed",
+      "identity": {
+        "blob_sha": "05d0c8760a2040ba2a5c4ca2ce32495d693c25fa",
+        "bytes": 102,
+        "sha256": "9b9c27c3fb4b79db6fd4e6a56f98e4de61447f8e3feb26e1b77fc32dbf537998"
+      }
+    },
+    {
+      "name": "Generator.initial_seed",
+      "identity": {
+        "blob_sha": "52d2cad712eac4daeffa4ab656df0716fc6202e4",
+        "bytes": 86,
+        "sha256": "5b86017f1666f2f0b49ac375117f34f85a6e226f1efb5d7fe8ae3d12b9eec774"
+      }
+    },
+    {
+      "name": "Generator.get_state_bytes",
+      "identity": {
+        "blob_sha": "ac7a3ba383710da95124b64b9498ebafda09a6f9",
+        "bytes": 176,
+        "sha256": "244459048f83d96abcdbeb8f35c669265b2ddd21ad46fd623a9a521acc40f9a0"
+      }
+    },
+    {
+      "name": "Generator.set_state_bytes",
+      "identity": {
+        "blob_sha": "25cc671b8a15d3ec550238c02033fbebd7c1fb22",
+        "bytes": 200,
+        "sha256": "44791e0aa154ae73c065f04448bf05302f496efee7ef123bebd7245947386ce9"
+      }
+    },
+    {
+      "name": "Generator.clone_state",
+      "identity": {
+        "blob_sha": "425bccefab8f4e3b41b052c4cb38435765e411ce",
+        "bytes": 78,
+        "sha256": "4c679e424cf8137d10636252149bfd18208f1f87ada8a0bd58d2b4cd8ac65edb"
+      }
+    },
+    {
+      "name": "Generator.close",
+      "identity": {
+        "blob_sha": "ff81610f781ae6f1da3b4686f275a5efe89196e3",
+        "bytes": 231,
+        "sha256": "cae771a1f088392c8270c62223bd776c6859fbb97971311f2ac8c44bc6724f37"
+      }
+    },
+    {
+      "name": "Generator.__enter__",
+      "identity": {
+        "blob_sha": "bc9a8054fc343fc44726038a4c0ac166dc7194ef",
+        "bytes": 66,
+        "sha256": "f7712f96d2164a11b49d07877c5dd2080b73b5a32fdb893aeece092a3809efae"
+      }
+    },
+    {
+      "name": "Generator.__exit__",
+      "identity": {
+        "blob_sha": "7fdcd0115d1a04dc10720a308a847304ff444dba",
+        "bytes": 285,
+        "sha256": "77b878e9f3cea340fd37ef06df2096a271e7a7e94a90f491d0858d40c521d2c0"
+      }
+    },
+    {
+      "name": "Generator.__repr__",
+      "identity": {
+        "blob_sha": "6b6c44b7f91d408ecdc0fae055595d1fcd4cfee7",
+        "bytes": 184,
+        "sha256": "109265110c6306e0c56a60f22e90258b9562bc8e0793ac61968bd0cc182b0b72"
+      }
+    },
+    {
+      "name": "Runtime.__init__",
+      "identity": {
+        "blob_sha": "b6020ab28889872dc1d53afe23ff10b44a804b4d",
+        "bytes": 2578,
+        "sha256": "002520c454b6bff3e0274c9e4e696fe95c6968fd813cbc62e33e90e39fb0d9e4"
+      }
+    },
+    {
+      "name": "Runtime._load",
+      "identity": {
+        "blob_sha": "a6fc5054cf0789131336e0d340b1d3551613809f",
+        "bytes": 7159,
+        "sha256": "4974ed4b24f35ae41bced9219e278581eeae1ab5d3686fe8e78ea47f2dcbc714"
+      }
+    },
+    {
+      "name": "Runtime.journal",
+      "identity": {
+        "blob_sha": "50e9dc3a06c8e40a3b6dc89eaceafbb96bc3ece7",
+        "bytes": 52,
+        "sha256": "3c500ace058c08c62debe6eb8c9da1b7ae2cc90413aede4d5c73028739f81dd8"
+      }
+    },
+    {
+      "name": "Runtime.closed",
+      "identity": {
+        "blob_sha": "2c78a111de6636f5d856035eb0f0edb9dd191fa4",
+        "bytes": 50,
+        "sha256": "af52788cfe39409929d3031fe06db553abf2bf0481f2652a4754fcf3cdbf63ab"
+      }
+    },
+    {
+      "name": "Runtime.dtypes",
+      "identity": {
+        "blob_sha": "fa2c3c42863167406a862dfc0d2dd3ae8f4508b4",
+        "bytes": 77,
+        "sha256": "a2a0917110bba280bc4a7775679e72d6983c53fcf02f7cf62f969900346e9b10"
+      }
+    },
+    {
+      "name": "Runtime._check_open",
+      "identity": {
+        "blob_sha": "8b9f23fed1e1d9c4adcf91f9ff149c2f3e9e901e",
+        "bytes": 212,
+        "sha256": "eb17705ba14f643062c364034c75aecb447c2e05e412098e7f61917290c12ac1"
+      }
+    },
+    {
+      "name": "Runtime._recheck",
+      "identity": {
+        "blob_sha": "b01c510b03af2800edd0d465a17473d29d2fd9c1",
+        "bytes": 200,
+        "sha256": "f9f9c1a81b2e3ef6870e212f77af31ecca803829ee16387f6a707f3fb3ed5c35"
+      }
+    },
+    {
+      "name": "Runtime._event_history",
+      "identity": {
+        "blob_sha": "0e75037eec2a3f08625ab26182b7dd4eb7d81321",
+        "bytes": 818,
+        "sha256": "08b738946a24919cf277855d6c5338dea424c5da53ee44cdcad1bcb3c421dcae"
+      }
+    },
+    {
+      "name": "Runtime._save_failure",
+      "identity": {
+        "blob_sha": "f1fb14f5b6b344256811ba9a546381c9029dba53",
+        "bytes": 306,
+        "sha256": "0760e424a466466c6950130d0e71356d5b884c6d66db051d87683698f35fef0b"
+      }
+    },
+    {
+      "name": "Runtime._close_eventlog_after_failure",
+      "identity": {
+        "blob_sha": "e8b4d0ad7df46ef7cd132c294ab5c282e0b16330",
+        "bytes": 308,
+        "sha256": "79717513cc217c74b3133485e92712ee8ad4496b4aa3629e9830cb931ec6cb18"
+      }
+    },
+    {
+      "name": "Runtime._save",
+      "identity": {
+        "blob_sha": "4f0efb24f393da91be16d7f0e937603b90f1ab44",
+        "bytes": 3960,
+        "sha256": "c7dae5554357d4f59eb375524e494d7cf9adfbf545dcdac61fddeb42570a4784"
+      }
+    },
+    {
+      "name": "Runtime._exchange_locked",
+      "identity": {
+        "blob_sha": "101b5ef6536dcace1668c361df852585270c2487",
+        "bytes": 2121,
+        "sha256": "f6d7e7211d5700aa91221c4d3d50e122209a88dacb4bb3c31da1268cb38c8355"
+      }
+    },
+    {
+      "name": "Runtime._release_locked",
+      "identity": {
+        "blob_sha": "be442259a351eec9e5b5fd4328fd495226db3685",
+        "bytes": 531,
+        "sha256": "c6008724aba490da7a598beaf01a077f81bb1758efda34bd68cf121a7c2d5974"
+      }
+    },
+    {
+      "name": "Runtime._drain_locked",
+      "identity": {
+        "blob_sha": "221719f7e9cbb17562502a711c6a33f946e5bb10",
+        "bytes": 152,
+        "sha256": "e9e4965ae31b6e8736a14741d1a2bc18846a7e400521dd58102aa0d9434c0dd8"
+      }
+    },
+    {
+      "name": "Runtime._require_tensor",
+      "identity": {
+        "blob_sha": "ad2eda5f8e400ca408b58f7110a02d3e317b2d89",
+        "bytes": 381,
+        "sha256": "179fa67dc6d3d90bdb32b4131f3a757f4dbeef1c67b94fa93d230fe3405cb112"
+      }
+    },
+    {
+      "name": "Runtime._adopt_locked",
+      "identity": {
+        "blob_sha": "d480fde5471c9300030ec3ee6174fbec6291ab6b",
+        "bytes": 855,
+        "sha256": "42db533f91bb654a080f2e75af702a35fc3bd3152d41d7c96e3707d5c1d65add"
+      }
+    },
+    {
+      "name": "Runtime._tensor_f32",
+      "identity": {
+        "blob_sha": "d8b1004557bbbb194cdfc1d5afa9a42bec08a3a1",
+        "bytes": 1908,
+        "sha256": "2f5c737cea8f262f1c333e5af8b9c13e4dcdd82e797c0d9398e476a7dd787d27"
+      }
+    },
+    {
+      "name": "Runtime._metadata_locked",
+      "identity": {
+        "blob_sha": "1560fcca4c9e3dbb7a26e0ff7b1adfd274d2c839",
+        "bytes": 1911,
+        "sha256": "f9c7e5ede7fdf13a4ac5b10a09a0cc001def61d90f5987e5cc1141e88d52c515"
+      }
+    },
+    {
+      "name": "Runtime._metadata",
+      "identity": {
+        "blob_sha": "615cbf55d401fb263ea9e17458d81f51ae397cab",
+        "bytes": 169,
+        "sha256": "4bb8f93071a53f342caa66b7867037d763f55625be3cbdeb8f8d1a35f1b957da"
+      }
+    },
+    {
+      "name": "Runtime._read_values",
+      "identity": {
+        "blob_sha": "fb58fceb84f878a8aa6915b8fd8ae52d5c048298",
+        "bytes": 1014,
+        "sha256": "7466fa431f38836759aa0a9ba5cf7ca62d7b3ff00269f774cc75792cc3623258"
+      }
+    },
+    {
+      "name": "Runtime._tolist",
+      "identity": {
+        "blob_sha": "be3cb7fcc2dddea12b819066d6c555458bd668b5",
+        "bytes": 527,
+        "sha256": "07cd13923ed1a357b77a40e77f00741c3a6fd70ca06a10dd79132caad6e55e40"
+      }
+    },
+    {
+      "name": "Runtime._add",
+      "identity": {
+        "blob_sha": "f64a93380c222f126cec65cd0c724d7628f89e1f",
+        "bytes": 512,
+        "sha256": "ae58938b390ebd7ba445210063a35cbd926a41ca10d1e420ba6c675af633696c"
+      }
+    },
+    {
+      "name": "Runtime._sub",
+      "identity": {
+        "blob_sha": "48a7b91a46a52546e2b6cd905e5347f1acb79848",
+        "bytes": 715,
+        "sha256": "faf97d15a1a7f4db016420a80e3d28c6b8f52614c8bdb678fdf345f37c0265cc"
+      }
+    },
+    {
+      "name": "Runtime._div",
+      "identity": {
+        "blob_sha": "71b718dcd5914bc6c66156034cd9d32dc81831f2",
+        "bytes": 715,
+        "sha256": "495bede7dbbb5591788584d262a32af7542584a210eb86f0ac02e7aa367a7b4d"
+      }
+    },
+    {
+      "name": "Runtime._mul",
+      "identity": {
+        "blob_sha": "0cd2bc2a9bab8691c29a2025da9d8b02bfa71d21",
+        "bytes": 512,
+        "sha256": "cd8db4c0d28d2790a265eff36f87a28fc79fa1435bc54f59d095d90f4b301f4e"
+      }
+    },
+    {
+      "name": "Runtime._relu",
+      "identity": {
+        "blob_sha": "7fa66ffc2864702217e6768b54644e2af9872cfd",
+        "bytes": 454,
+        "sha256": "3a0b6468ed39a202cf199f71d5363d996f03af47d36111fb6fd258fe4149c1e4"
+      }
+    },
+    {
+      "name": "Runtime._neg",
+      "identity": {
+        "blob_sha": "b3580da8fb12bf736debea70d4624b9a82d2f658",
+        "bytes": 656,
+        "sha256": "7ec2ebe154d528010406c10bd6b524a6c602d0198dbf29bec2fe4a59a16a28bd"
+      }
+    },
+    {
+      "name": "Runtime._exp",
+      "identity": {
+        "blob_sha": "1de39c3137272a5020ce93d2c5958a140b1da21e",
+        "bytes": 657,
+        "sha256": "f7212e6ceab266efd843556dcf2c6696d95f2e0a4c168338a6928c897000bae6"
+      }
+    },
+    {
+      "name": "Runtime._sqrt",
+      "identity": {
+        "blob_sha": "a77bd759081b327e113ceec884ace6814ed084a7",
+        "bytes": 659,
+        "sha256": "c41080330b29933fa1f972213a7bcdb66ef6711baf05c2e21af82ea63e947323"
+      }
+    },
+    {
+      "name": "Runtime._square",
+      "identity": {
+        "blob_sha": "ef918aee56fd80c98f8a158e0fc98ca801fbd364",
+        "bytes": 663,
+        "sha256": "e3dad2a6bd161e41ea9a15f27fad903bb523d737a3ee9fcf44c1422877fd5072"
+      }
+    },
+    {
+      "name": "Runtime._abs",
+      "identity": {
+        "blob_sha": "0090b728ef939d5369682dd9dbfb39ebb2f444c1",
+        "bytes": 657,
+        "sha256": "a1bdf8ebda63cadb5c82a8b0fc75a56a6c46057be5c8ecfd1deff0e5b516bb45"
+      }
+    },
+    {
+      "name": "Runtime._matmul",
+      "identity": {
+        "blob_sha": "777753433a7a83bdc9127abb804292681d9a3623",
+        "bytes": 1595,
+        "sha256": "22db3ef78fffc9f041711529f1f4397255042fa6491b36143a53b8a3a0a434ac"
+      }
+    },
+    {
+      "name": "Runtime._retain_grad",
+      "identity": {
+        "blob_sha": "a6750963782abd14416a710addebac1ee7fec972",
+        "bytes": 916,
+        "sha256": "387b4946f9a1535ffeeb9e43597580273dcc025e23c603d067d347fbd2bee0bc"
+      }
+    },
+    {
+      "name": "Runtime._balance_grad_acquire_locked",
+      "identity": {
+        "blob_sha": "212bf1cf28c7695965fc99c125b73a347ceee38a",
+        "bytes": 811,
+        "sha256": "bd92b00bf36508db92bb001b7683a4a4712d07d3bc0e5086bbb0b4466fba5093"
+      }
+    },
+    {
+      "name": "Runtime._cumsum",
+      "identity": {
+        "blob_sha": "9f44eb7a01e332b36c52f5eec2ce89a2de631af9",
+        "bytes": 2190,
+        "sha256": "4bd2ec967733b0d061dace5330982ee59834fba78e1b5978b32af6f1b3947851"
+      }
+    },
+    {
+      "name": "Runtime._clone",
+      "identity": {
+        "blob_sha": "a1156594d01f46f9af078b936d8704a43f060e14",
+        "bytes": 2226,
+        "sha256": "59e24a54844147c07968f5a4053bb8526071dbb6f2ee35df2549b4299fad636f"
+      }
+    },
+    {
+      "name": "Runtime._backward",
+      "identity": {
+        "blob_sha": "4d8b261d7c656c50f286c3fb05a9f28b8c954dbe",
+        "bytes": 680,
+        "sha256": "58e642cb84da4f50865271a458c7e59fe0f0a790016836dca75002925cb9ac94"
+      }
+    },
+    {
+      "name": "Runtime._grad",
+      "identity": {
+        "blob_sha": "1a2c00fd81df53fa492553a3edb2c72cb52ae98f",
+        "bytes": 2009,
+        "sha256": "62530130c3cd0d8553756c374fe829fe75269e20ef244ad463c044e4d3b504d3"
+      }
+    },
+    {
+      "name": "Runtime._clear_grad",
+      "identity": {
+        "blob_sha": "c71d8cefc7bb7ad376a908e0694377714eef8b14",
+        "bytes": 385,
+        "sha256": "23212b837106ba62f97764152daaca7d7d8706d8960f3838ddeef1217f0e6fce"
+      }
+    },
+    {
+      "name": "Runtime._close_tensor",
+      "identity": {
+        "blob_sha": "c2e89a3030ef2a0feba9e16b41904ad050b70c3f",
+        "bytes": 244,
+        "sha256": "3ca918cb2c162b6f1db6d85fb386574c5eddb5d3ffe01b485df3c42e9b56a9fe"
+      }
+    },
+    {
+      "name": "Runtime._record_postcondition_failure",
+      "identity": {
+        "blob_sha": "63b933d5194928f0d0046577e4cb5aa029b23bea",
+        "bytes": 612,
+        "sha256": "dfb9024e51cb44648955b704a1e0841b742cf25ad5e318357deee6e18f18e51d"
+      }
+    },
+    {
+      "name": "Runtime._postcondition",
+      "identity": {
+        "blob_sha": "e977aec3e8c38b5c85f1ecb2dff98e94331bd830",
+        "bytes": 291,
+        "sha256": "688331965fe5d66499ef74ad86f9e5fb24165113c24e5edb284a6ed3646f74fb"
+      }
+    },
+    {
+      "name": "Runtime._typed_metadata_locked",
+      "identity": {
+        "blob_sha": "d9f6efe5629cfecc43ddb7f412036eca6c29c6e7",
+        "bytes": 771,
+        "sha256": "245d8da4ff886d51c3ad8ffe48a3d251a9143aa9f05e335eea261e0670d76f35"
+      }
+    },
+    {
+      "name": "Runtime._typed_metadata",
+      "identity": {
+        "blob_sha": "b57aa1a61ac7741d95f027b32e0a67a9a25209cf",
+        "bytes": 181,
+        "sha256": "8a2d3a169183c9bed6d19ce6878e3929aeb67d37ad1e99375443b40a09840ba1"
+      }
+    },
+    {
+      "name": "Runtime._dtype_object",
+      "identity": {
+        "blob_sha": "faa7bd628d783d95c0b291c575abe5f61219c494",
+        "bytes": 290,
+        "sha256": "fd65f94c95ba4ee66b3c5abf2fc779b430a8759ccb5208bddf7ddc7e477d83e4"
+      }
+    },
+    {
+      "name": "Runtime._dtype_code",
+      "identity": {
+        "blob_sha": "c8b1eadf885cb0b54f5c17d4b291b055b44ee43d",
+        "bytes": 243,
+        "sha256": "4131ca3585e0315e793f2e1b3a14d8f65ec3c237cbc3c28c8f5a652d8f3ecc99"
+      }
+    },
+    {
+      "name": "Runtime._parameter_into",
+      "identity": {
+        "blob_sha": "3d7208de6ec27b800d4f50981e9cd175a89143d5",
+        "bytes": 2026,
+        "sha256": "8ebc67aac498dbf06fb0558f73068b559f896946a7d071c758eef8a2efa23218"
+      }
+    },
+    {
+      "name": "Runtime._detach",
+      "identity": {
+        "blob_sha": "a1643df7343adca8c6b4a440c2192c4717ce6ac6",
+        "bytes": 1206,
+        "sha256": "6ec744cc9cd17f9f80cf48cc924c5ad1d62180ff18f36cc706aa45cfefcc0ee6"
+      }
+    },
+    {
+      "name": "Runtime._requires_grad",
+      "identity": {
+        "blob_sha": "f4f5d0937a1e3a6244b4f353d3c53965849c2164",
+        "bytes": 876,
+        "sha256": "9f82451ecf51cd8ce26df880f06c962d167ba51b4054bd9ba2eab14b72524a83"
+      }
+    },
+    {
+      "name": "Runtime._shape_words",
+      "identity": {
+        "blob_sha": "dffb6934bb7c80af7febb74c5f89466a26971c8e",
+        "bytes": 584,
+        "sha256": "2e50014600a69e563b4dc5b055822a7e94b335c1ac7c6016220b921f64a803b0"
+      }
+    },
+    {
+      "name": "Runtime._literal_command",
+      "identity": {
+        "blob_sha": "98aa4ec3d347de7a1fdb3b7809c0f4033848d4e6",
+        "bytes": 1148,
+        "sha256": "8400b25601f0421ef5921d6ad20b997c7508d65c45da493a85e1f33ea4e989a5"
+      }
+    },
+    {
+      "name": "Runtime._logical_chunks_locked",
+      "identity": {
+        "blob_sha": "ab1de120ad959ac24bbdda828b80f4211e70e588",
+        "bytes": 629,
+        "sha256": "a8bb2446c62c3fe9c89bfe96a927f827668452f0e659ce39dc0d147df816ee85"
+      }
+    },
+    {
+      "name": "Runtime._to_bytes",
+      "identity": {
+        "blob_sha": "ac94c972cdf2da747e9087d0cd024f82a4be9aa0",
+        "bytes": 587,
+        "sha256": "fdf8d506843f2d15f83bd535f6f27d4974b080a67487cfc6f946a816b3f6330f"
+      }
+    },
+    {
+      "name": "Runtime._from_bytes_locked",
+      "identity": {
+        "blob_sha": "cbf714465dc5c9ab1af540b26391e8e43cc05544",
+        "bytes": 1013,
+        "sha256": "cad6dfd243cf9255a964889dd28d14c79a9a109c1333d42b66f45def7de8ea11"
+      }
+    },
+    {
+      "name": "Runtime.from_bytes",
+      "identity": {
+        "blob_sha": "379158811a83222ee36f84da25ca3a42452f1478",
+        "bytes": 558,
+        "sha256": "471ceb54ab2df9ea75068374c285fd07418ed1eaf72fad76879fa877c2212ded"
+      }
+    },
+    {
+      "name": "Runtime._allocate_stage_locked",
+      "identity": {
+        "blob_sha": "ffdde7f3ca0884175abc418c0c98ff8accb1ac76",
+        "bytes": 1317,
+        "sha256": "8c045cff82d9e79260581700cc8297725200dfa403736993c16255c5891f250f"
+      }
+    },
+    {
+      "name": "Runtime._write_stage_chunk_locked",
+      "identity": {
+        "blob_sha": "7c51ed2923a1b0c0cd9c2bd1f0ef02964c9e5701",
+        "bytes": 950,
+        "sha256": "8f310e63703a036c7b92dc262fbf59fbc2d3aad9bf2407d42074626ab4d8252b"
+      }
+    },
+    {
+      "name": "Runtime._as_strided",
+      "identity": {
+        "blob_sha": "ac46734fe04fa5b08889606cdd96201527f5578f",
+        "bytes": 1931,
+        "sha256": "7699ad88ef935447eec83a531e7e2853530a8c542963de788674feec1644bba6"
+      }
+    },
+    {
+      "name": "Runtime._permute",
+      "identity": {
+        "blob_sha": "a4874208d17536958815c84a63d79b7262e87a53",
+        "bytes": 1955,
+        "sha256": "06886dfa65e014bca907f9a2b2a81f4e07f9bb1361f2a4614ca92b78aea68498"
+      }
+    },
+    {
+      "name": "Runtime._view",
+      "identity": {
+        "blob_sha": "48213951acfb8119a46952022ec0ddb2d0b7c5bf",
+        "bytes": 1112,
+        "sha256": "f9f0ae77afef102ad398cf3f8811844d5bbc5bac7386f332a9160e785eef097b"
+      }
+    },
+    {
+      "name": "Runtime._module_unary",
+      "identity": {
+        "blob_sha": "3769aa8c80e7e81071f4bfc84f6e10c9062c5f1f",
+        "bytes": 792,
+        "sha256": "521137031fe9cb5ec23a9b370979bdb4458393b499df814c62f27d5cee385b57"
+      }
+    },
+    {
+      "name": "Runtime.mse_loss",
+      "identity": {
+        "blob_sha": "f31ea424027caf15262e2032c98dfc20b5fbf807",
+        "bytes": 423,
+        "sha256": "398312f77b3b1c3e6f88dc1f3783b57a93c4ac248945ba914e9f4f9aa355f874"
+      }
+    },
+    {
+      "name": "Runtime._mse_scalar_geometry",
+      "identity": {
+        "blob_sha": "b3a7eb7e70aacf4f9887af65a8e9321cc493dc7e",
+        "bytes": 1923,
+        "sha256": "63b4f55dba28bd780e77e0835443f0d8afb9def023182cc04fa29a9c6d09902d"
+      }
+    },
+    {
+      "name": "Runtime._mse_reduction",
+      "identity": {
+        "blob_sha": "4b2e2ad1f551e3375d84fd416c21afd707003b29",
+        "bytes": 4255,
+        "sha256": "447b21c1dcb84de30e8839c74c00f9724fb67f2aef336160094988ab9eac5a53"
+      }
+    },
+    {
+      "name": "Runtime._mse_mean",
+      "identity": {
+        "blob_sha": "913b9daaf0cacc36d895e91ad0ae70f939a6f92d",
+        "bytes": 3626,
+        "sha256": "ed8bd82d169946523b2ffac53881d2b83e8c78d6a584824bac327bc321b26bc6"
+      }
+    },
+    {
+      "name": "Runtime._zero_grad_values",
+      "identity": {
+        "blob_sha": "6eb8dd19a359ad0efd1134c0188db0a7674dc596",
+        "bytes": 418,
+        "sha256": "3a282498fd58d5181cc91d7153f6d30aef4a039c4c43f7ab09a1f57552f30987"
+      }
+    },
+    {
+      "name": "Runtime._copy_same_owner_locked",
+      "identity": {
+        "blob_sha": "3e6d6e38325296a95eefbae1aaaad66a21202371",
+        "bytes": 1387,
+        "sha256": "3564333f82a82d0f3256cf6119091006e559acd602ea1e70134c48ec160ab004"
+      }
+    },
+    {
+      "name": "Runtime._copy_other_owner_locked",
+      "identity": {
+        "blob_sha": "7b0fff3207eeecf0f0f74ae0a2d14ef208bec7f2",
+        "bytes": 2441,
+        "sha256": "edc22c8716f85f5ca1fbea9fed422501697441fbe295223ccc4b74beb29d3729"
+      }
+    },
+    {
+      "name": "Runtime._copy_state",
+      "identity": {
+        "blob_sha": "6b3af5851b4be071bdcefb702fc83e33745cf4ae",
+        "bytes": 2225,
+        "sha256": "bb9aa304806d9a2660255e5c27de0957607893c19ac62c9e0df8a5f3b7c1509b"
+      }
+    },
+    {
+      "name": "Runtime.tensor",
+      "identity": {
+        "blob_sha": "297cfe4a7afa9088613aa97e02c86b402d74a89f",
+        "bytes": 4094,
+        "sha256": "6eb9b4b3b769612c32c74e474c7d24b8bf9ce0399c8343c3757061d0ccdf3fed"
+      }
+    },
+    {
+      "name": "Runtime.linear",
+      "identity": {
+        "blob_sha": "76214ae2c49b2320ff2c15a4cb11cb9dfdd393e7",
+        "bytes": 980,
+        "sha256": "1c4ff5ce225a68c281199d14d5dcae179204b5df07687cbc4cc8071f78760409"
+      }
+    },
+    {
+      "name": "Runtime._seed_word",
+      "identity": {
+        "blob_sha": "fa2531e285678ceeb558a4b5f7db370846222ad3",
+        "bytes": 249,
+        "sha256": "9ef900c35258defb779c3253378a84ec7ff117d64576f2aecc37dfb26ee9c088"
+      }
+    },
+    {
+      "name": "Runtime._require_generator",
+      "identity": {
+        "blob_sha": "f4aa339fba4b5c55d8f8a759e102e00d1d1b50bc",
+        "bytes": 484,
+        "sha256": "f18b399cf6a15733c9f4dbbeb4a39405977f05d7647edde89e8474cb25f1eca7"
+      }
+    },
+    {
+      "name": "Runtime._adopt_generator_locked",
+      "identity": {
+        "blob_sha": "f9688a9876ea619db1709bec950e492be5c61621",
+        "bytes": 1307,
+        "sha256": "ff9a65ecdab05de9cd7d4c8b10aa8b401fa48fa21bb2b3da9db2eca1aaef7df3"
+      }
+    },
+    {
+      "name": "Runtime._generator_into",
+      "identity": {
+        "blob_sha": "849a3de9b84f8944479ac8afd4e6d6d5fe1538fb",
+        "bytes": 761,
+        "sha256": "577d09d67b1106f0c4393279243ad695243e6d105f445e32ab15eaa8c3ff1393"
+      }
+    },
+    {
+      "name": "Runtime._default_generator_locked",
+      "identity": {
+        "blob_sha": "b82d8ddc746595dfd6f0ff8fdcb15a0adc777512",
+        "bytes": 574,
+        "sha256": "4ae09fc3563c5ccca0ea65e730e6e24ce7ab8f04ef774db569514cf47c92c3ee"
+      }
+    },
+    {
+      "name": "Runtime.manual_seed",
+      "identity": {
+        "blob_sha": "b3de4b203a78ea23efa6385b8ece933584fcdf0e",
+        "bytes": 494,
+        "sha256": "9ba710c602b5ab6b24382d50a555d2956e64ce8bc6e5f49ed2d67ed2153d57a3"
+      }
+    },
+    {
+      "name": "Runtime.initial_seed",
+      "identity": {
+        "blob_sha": "ae61258cb95b26a936ae9e549f8d60d98de24f69",
+        "bytes": 199,
+        "sha256": "779b97a92cf64986a03e8345eb76a6993a12d58a4b9e479c90a96de929a1dd13"
+      }
+    },
+    {
+      "name": "Runtime.get_rng_state_bytes",
+      "identity": {
+        "blob_sha": "0ec1a03c572b879fc13ac41e72bdad7ac8ebf4f6",
+        "bytes": 209,
+        "sha256": "4897ef5136873b5e97d2d4cdbce338611b0d2583f2b3eea7939a06ab3288b297"
+      }
+    },
+    {
+      "name": "Runtime.set_rng_state_bytes",
+      "identity": {
+        "blob_sha": "b7860f0e8f47446a490c2eabff691fd6c184620f",
+        "bytes": 504,
+        "sha256": "e5f2bc5d46d5c640a191c0a09745ab3ebc60562dbc74e51f2aeccf5f49854d44"
+      }
+    },
+    {
+      "name": "Runtime._seed_generator",
+      "identity": {
+        "blob_sha": "6e018071f1150983cf7ce65f7323bd5146bac74a",
+        "bytes": 639,
+        "sha256": "685f13d896113e3bcce817fdd3aa0f72790784997b7824909b99bba1510ea2b5"
+      }
+    },
+    {
+      "name": "Runtime._generator_initial_seed",
+      "identity": {
+        "blob_sha": "54403099d71d2716627af027376fabe0435bf223",
+        "bytes": 495,
+        "sha256": "7cb99f049d638d27aa8058965c3f509958260ab7addc247c76a209201094effc"
+      }
+    },
+    {
+      "name": "Runtime._generator_get_state_bytes",
+      "identity": {
+        "blob_sha": "d95ee99e4aa4595dacd5167df2d56306e5158950",
+        "bytes": 449,
+        "sha256": "fc6b864c768fe49eaa1554275c3281ebe5710efa6c868709ec14e5ac4e5f9d6e"
+      }
+    },
+    {
+      "name": "Runtime._generator_set_state_bytes",
+      "identity": {
+        "blob_sha": "b89ea2df11b12abe6e899c56b6bbbb0d0739e64d",
+        "bytes": 1208,
+        "sha256": "10f07f8682c6d6cf09f6a40fd0772a8920402f54d6a5a4222ca222962d06e4f9"
+      }
+    },
+    {
+      "name": "Runtime._clone_generator",
+      "identity": {
+        "blob_sha": "86fcecc2e5111c75871f2d63982a26d0b99f9b1a",
+        "bytes": 747,
+        "sha256": "292c528aee51e01d067dd19440f686c1f9de2dcb4a84a99a41ac373858cbe434"
+      }
+    },
+    {
+      "name": "Runtime._release_generator_locked",
+      "identity": {
+        "blob_sha": "b46aa34df861782c0a7e8993d3543dd8e3583f61",
+        "bytes": 530,
+        "sha256": "7eba26e6ed7f999a38071dd4e643fff6fc192c5e2dd4f9cfb3fe65379ab9719a"
+      }
+    },
+    {
+      "name": "Runtime._close_generator",
+      "identity": {
+        "blob_sha": "141164fde03381b09a5222d83af6efa8656adbc3",
+        "bytes": 229,
+        "sha256": "7718f1d2fc24fc5f415d585d72f26b9fb62b56205f193b5dbb4e989c10d3eec7"
+      }
+    },
+    {
+      "name": "Runtime.empty",
+      "identity": {
+        "blob_sha": "24eb77c3e8d3705cbe70a46cf07d7e5b9d766f95",
+        "bytes": 2915,
+        "sha256": "bea9033aa4cd95df58300cb349c0465b28ac53ef010fb71765ae091266776e92"
+      }
+    },
+    {
+      "name": "Runtime._uniform",
+      "identity": {
+        "blob_sha": "8b4161dd9c9b2b0c183c13aa3b76190df9fe1991",
+        "bytes": 3030,
+        "sha256": "c100ff183b6533c1ae5938ffadc7a636eb3045b80c8b09721f15f419b105368c"
+      }
+    },
+    {
+      "name": "Runtime.collect",
+      "identity": {
+        "blob_sha": "6050965950e27de19ffce64708e4e2ff6f36df0c",
+        "bytes": 213,
+        "sha256": "1d06ac1154ebcdb0c4998dd262572dc63de80218ca72294d6d7a2552c70ae8bd"
+      }
+    },
+    {
+      "name": "Runtime._terminate_after_failure",
+      "identity": {
+        "blob_sha": "99aaf2f13fba5395dd3fe24f21b05131f8f019d3",
+        "bytes": 2098,
+        "sha256": "9a0c313f666eebf20913299e84d2166c70e5069bcdff4b3639b3def5cbe8507f"
+      }
+    },
+    {
+      "name": "Runtime.close",
+      "identity": {
+        "blob_sha": "0bdc1881eaca70d8844c7b8a652dae85688da9ff",
+        "bytes": 1708,
+        "sha256": "ff4d1fd306e8627df3d8349a1679d72d9a5ffef0877d3bd02791f125ad46b444"
+      }
+    },
+    {
+      "name": "Runtime.__enter__",
+      "identity": {
+        "blob_sha": "b77f2e33f7cb7bc1fec6fcd84df067a5a2129495",
+        "bytes": 203,
+        "sha256": "9358f16d23d017463d98ed7c72fb0406f03c7fcd0d688c8d9fb2d87cbf9c199c"
+      }
+    },
+    {
+      "name": "Runtime.__exit__",
+      "identity": {
+        "blob_sha": "de1c1a0fce4c8af920ffc2f25f583c1ca9dc84cf",
+        "bytes": 524,
+        "sha256": "ef4fcef8c51efad210df55d89a716b0b3d3a1b7bbfbf2c1d8423258196de7986"
+      }
+    },
+    {
+      "name": "Runtime.__del__",
+      "identity": {
+        "blob_sha": "be3e5b5c60b65f8ece6bea2a6b518120d6c27e5e",
+        "bytes": 211,
+        "sha256": "f845d054b7fa24feb554fcc6940f9697a2e558b4077a78ca4c3164a5f7804524"
+      }
+    }
+  ],
+  "preserved_F32_methods": [
+    {
+      "name": "Tensor.sum",
+      "identity": {
+        "blob_sha": "960d417465c9f2851ab2c2021c903bce61b7780f",
+        "bytes": 358,
+        "sha256": "e077377d6ed8530fb0a94d8f593f4649fb70641da193908572b8bafd780e2c55"
+      }
+    },
+    {
+      "name": "Runtime._sum",
+      "identity": {
+        "blob_sha": "b8db0153d620c0af25c191dfafb4e053b06c5a50",
+        "bytes": 4804,
+        "sha256": "b930e7bbfcf22ddf2097d14b26bb42cd18f0ebad9b554dcea3105a54de2e5cab"
+      }
+    },
+    {
+      "name": "Runtime._mean_dimensions",
+      "identity": {
+        "blob_sha": "e0ce28629c9f6e6e4ebbbf26d9497a48fbae01ad",
+        "bytes": 5390,
+        "sha256": "a1777d7f9f0c404e8216feeb5942a525324c024c9f0cab5a6d489a9f78941494"
+      }
+    }
+  ],
+  "complete_execution_load": {
+    "before_identity": {
+      "blob_sha": "a6fc5054cf0789131336e0d340b1d3551613809f",
+      "bytes": 7159,
+      "sha256": "4974ed4b24f35ae41bced9219e278581eeae1ab5d3686fe8e78ea47f2dcbc714"
+    },
+    "after_identity": {
+      "blob_sha": "a6fc5054cf0789131336e0d340b1d3551613809f",
+      "bytes": 7159,
+      "sha256": "4974ed4b24f35ae41bced9219e278581eeae1ab5d3686fe8e78ea47f2dcbc714"
+    },
+    "unchanged": true
+  },
+  "canonical_load_delta": {
+    "canonical": "    def _load(self, build, dtype_runtime, repository):\n        raw, fact = _read(_HERE / \"profiles/training-source-spec.json\", _SPEC)\n        self._observed.append(fact)\n        spec = _decode(raw)\n        _need(spec[\"schema\"] == \"heptatorch.public.training3997.source-spec.v1\"\n              and spec[\"profile\"] == \"main3908-unified-f64-mse-scalar-view44-native-v1\"\n              and spec[\"native_variant\"] == \"main3908-unified3997-mse-reductions-training\"\n              and spec[\"source\"] == {\"bytes\":13330061,\"sha256\":\"d378a6a060a0589d8a3e1e11eef764611951dc55d9a7cc9dcf0e6de9ea2102a1\"}\n              and spec[\"native_image\"] is None and spec[\"old_image_qualification_transferred\"] is False,\n              \"the exact unified3997 source profile; no inherited native image\")\n        active_raw, active_fact = _read(_HERE / \"profiles/training-runtime.json\")\n        self._observed.append(active_fact)\n        active = _decode(active_raw)\n        _need(set(active) == {\"schema\", \"profile\", \"spec\", \"activation\", \"native\"}\n              and active[\"schema\"] == \"heptatorch.public.training3997.runtime-profile.v1\"\n              and active[\"profile\"] == spec[\"profile\"] and active[\"spec\"] == _SPEC\n              and isinstance(active[\"activation\"], dict) and isinstance(active[\"native\"], dict),\n              \"install this image's complete qualified low-level gate before Runtime construction\")\n        activation = active[\"activation\"]\n        _need(set(activation) == {\"schema\", \"status\", \"source\", \"native_contract\",\n                  \"complete_gate_report\", \"complete_admission\", \"old_image_qualification_transferred\",\n                  \"Module_application_qualified\", \"Optimizer_application_qualified\"}\n              and activation[\"schema\"] == \"heptatorch.public.training3997.activation.v1\"\n              and activation[\"status\"] == \"ADMITTED_UNIFIED3997_LOWLEVEL_TRAINING_UNEXECUTED\"\n              and activation[\"source\"] == spec[\"source\"]\n              and activation[\"old_image_qualification_transferred\"] is False\n              and activation[\"Module_application_qualified\"] is False\n              and activation[\"Optimizer_application_qualified\"] is False,\n              \"the source-owned installer admits only this new image's actual saved gate\")\n        modules = {}\n        for name, item in spec[\"helper_sources\"].items():\n            path = _HERE / item[\"path\"]\n            source, current = _read(path, item[\"identity\"])\n            self._observed.append(current)\n            modules[name] = (path, source)\n        for name, pin in ((\"values.py\", spec[\"dtype_values\"]), (\"nn.py\", spec[\"module_source\"])):\n            unused, current = _read(_HERE / name, pin)\n            self._observed.append(current)\n        required_optimizer = {\"optim.py\", \"_optimizer/__init__.py\", *(\n            \"_optimizer/\" + name + \".py\" for name in\n            (\"options\", \"protocol\", \"state\", \"stateio\", \"loading\", \"owned\", \"sgd\", \"adamw\", \"runtime\")\n        )}\n        _need(spec[\"optimizer_public_profile\"] == \"public-tensor-training-f64-mse-reductions-v1\"\n              and set(spec[\"optimizer_sources\"]) == required_optimizer,\n              \"all eleven whole source-owned optimizer modules\")\n        for name, wanted in spec[\"optimizer_sources\"].items():\n            unused, current = _read(_HERE / name, wanted)\n            self._observed.append(current)\n        alias = spec[\"optimizer_alias\"]\n        _need(alias[\"path\"] == \"heptatorch_optimizer.py\", \"explicit public optimizer import bridge\")\n        unused, current = _read(_HERE.parent / alias[\"path\"], alias[\"identity\"])\n        self._observed.append(current)\n        template = spec[\"native_contract_template\"]\n        template_raw, template_fact = _read(_HERE / template[\"path\"], template[\"identity\"])\n        self._observed.append(template_fact)\n        admit_path, admit_raw = modules[\"admit\"]\n        admitter = _module(admit_path, admit_raw, \"heptatorch_module_state_complete_admitter\")\n        build = Path(build).resolve(strict=True)\n        repository = Path(repository).resolve(strict=True)\n        _need(build.is_dir() and repository.is_dir(), \"complete new gate and exact source repository\")\n        self._proof = admitter.admit(build, repository, activation[\"native_contract\"],\n                                     spec[\"source\"], template_contract=template_raw)\n        _need(self._proof[\"schema\"] == \"heptatorch.training-unified.public-native-admission.v1\"\n              and self._proof[\"status\"] == \"PASS_COMPLETE_NEW_LOWLEVEL_IMAGE_ONLY\"\n              and self._proof[\"source\"] == spec[\"source\"]\n              and self._proof[\"native\"] == active[\"native\"]\n              and self._proof[\"complete_gate_report\"] == activation[\"complete_gate_report\"]\n              and self._proof[\"Module_application_qualified\"] is False\n              and self._proof[\"Optimizer_application_qualified\"] is False\n              and self._proof[\"Training_application_qualified\"] is False\n              and self._proof[\"actual_ELF_relocation_rows_per_cold\"] == 31738\n              and self._proof[\"original_strict_global_relocation_limit\"] == 32768\n              and self._proof[\"all_source_call_sites\"] == 45297,\n              \"all saved new-image source/object/ELF/stack/Owner/reference predicates reapplied\")\n        canonical_proof = (json.dumps(self._proof, sort_keys=True, indent=2,\n                                     allow_nan=False) + \"\\n\").encode(\"utf-8\")\n        _need(_identity(canonical_proof) == activation[\"complete_admission\"],\n              \"the entire independently reapplied admission matches the installer\")\n        custody_names = dict(device=\"st_dev\", inode=\"st_ino\", mode=\"st_mode\",\n                             size=\"st_size\", mtime_ns=\"st_mtime_ns\",\n                             ctime_ns=\"st_ctime_ns\", links=\"st_nlink\")\n        for path, original in self._proof[\"complete_inputs_after\"].items():\n            unused, current = _read(path, original[\"identity\"])\n            _need({name: current[\"physical\"][key] for name, key in custody_names.items()}\n                  == original[\"physical\"], \"both complete custody field conventions agree exactly\")\n            self._observed.append(current)\n        self._spec = dict(spec, native=active[\"native\"], native_execution_enabled=True)\n        self._build, self._repository = build, repository\n        self._executable = build / \"build\" / \"cold\" / self._side / \"heptatorch\"\n        unused, executable = _read(self._executable, active[\"native\"])\n        self._observed.append(executable)\n        _need(os.access(self._executable, os.X_OK), \"admitted composed image is executable\")\n        wire_path, wire_raw = modules[\"protocol\"]\n        self._wire = _module(wire_path, wire_raw, \"heptatorch_original_module_state_wire\")\n        _need(self._wire.MIB == 1 << 20\n              and self._wire.transport.REQUEST_MAGIC == b\"HTOWNR01\"\n              and self._wire.transport.RESPONSE_MAGIC == b\"HTOWNS01\",\n              \"unchanged persistent original Owner transport\")\n        journal_path, journal_raw = modules[\"journal\"]\n        journal_module = _module(journal_path, journal_raw, \"heptatorch_module_state_request_journal\")\n        self._eventlog_reader = journal_module.read_event_log\n        self._eventlog = journal_module.EventJournal(self._journal / \"request-events.jsonl\")\n        self._dtypes = _values.load_dtype(dtype_runtime, receipts=self._journal / \"dtype\")\n        _need(self._dtypes._heptatorch_profile_token is _values._TOKEN\n              and not self._dtypes._native._closed, \"the original live qualified native dtype namespace\")\n        self._session = self._wire.Session(self._executable, directory=self._journal / \"session\")\n        self._recheck()\n\n    @property\n",
+    "current": "    def _load(self, build, dtype_runtime, repository):\n        raw, fact = _read(_HERE / \"profiles/training-source-spec.json\", _SPEC)\n        self._observed.append(fact)\n        spec = _decode(raw)\n        _need(spec[\"schema\"] == \"heptatorch.public.training3997.source-spec.v1\"\n              and spec[\"profile\"] == \"main3908-unified-f64-mse-scalar-view44-native-v1\"\n              and spec[\"native_variant\"] == \"main3908-unified3997-mse-reductions-training\"\n              and spec[\"source\"] == {\"bytes\":13330061,\"sha256\":\"d378a6a060a0589d8a3e1e11eef764611951dc55d9a7cc9dcf0e6de9ea2102a1\"}\n              and spec[\"native_image\"] is None and spec[\"old_image_qualification_transferred\"] is False,\n              \"the exact unified3997 source profile; no inherited native image\")\n        modules = {}\n        for name, item in spec[\"helper_sources\"].items():\n            path = _HERE / item[\"path\"]\n            source, current = _read(path, item[\"identity\"])\n            self._observed.append(current)\n            modules[name] = (path, source)\n        for name, pin in ((\"values.py\", spec[\"dtype_values\"]), (\"nn.py\", spec[\"module_source\"])):\n            unused, current = _read(_HERE / name, pin)\n            self._observed.append(current)\n        required_optimizer = {\"optim.py\", \"_optimizer/__init__.py\", *(\n            \"_optimizer/\" + name + \".py\" for name in\n            (\"options\", \"protocol\", \"state\", \"stateio\", \"loading\", \"owned\", \"sgd\", \"adamw\", \"runtime\")\n        )}\n        _need(spec[\"optimizer_public_profile\"] == \"public-tensor-training-f64-mse-reductions-v1\"\n              and set(spec[\"optimizer_sources\"]) == required_optimizer,\n              \"all eleven whole source-owned optimizer modules\")\n        for name, wanted in spec[\"optimizer_sources\"].items():\n            unused, current = _read(_HERE / name, wanted)\n            self._observed.append(current)\n        alias = spec[\"optimizer_alias\"]\n        _need(alias[\"path\"] == \"heptatorch_optimizer.py\", \"explicit public optimizer import bridge\")\n        unused, current = _read(_HERE.parent / alias[\"path\"], alias[\"identity\"])\n        self._observed.append(current)\n        template = spec[\"native_contract_template\"]\n        template_raw, template_fact = _read(_HERE / template[\"path\"], template[\"identity\"])\n        self._observed.append(template_fact)\n        build = Path(build).resolve(strict=True)\n        repository = Path(repository).resolve(strict=True)\n        _need(build.is_dir() and repository.is_dir(), \"candidate build and fixed active source repository\")\n        qualifier_path = _HERE / \"_f64_mean_noad_qualifier.py\"\n        qualifier_raw, qualifier_fact = _read(qualifier_path, {\"bytes\":21900,\"sha256\":\"21f798fd5f6f65d08f25059009e5e4219afdc9cb2b91f8f132faa92da5798fa4\"})\n        self._observed.append(qualifier_fact)\n        qualifier = _module(qualifier_path, qualifier_raw, \"heptatorch_f64_mean_noad_candidate_admission\")\n        candidate = qualifier.admit(build, repository, self._side, _HERE, dtype_runtime)\n        self._proof = candidate[\"proof\"]\n        _need(self._proof[\"schema\"] == \"heptatorch.f64.mean-noad.complete-candidate-native-admission.v1\"\n              and self._proof[\"status\"] == \"PASS_ACTUAL_CANDIDATE_BUILD_ONLY_PENDING_PUBLIC_EXECUTION\"\n              and self._proof[\"source\"] == candidate[\"source\"]\n              == {\"bytes\":13355077,\"sha256\":\"de4dfe52f16b6a1e3624f8cfbef0b34ddf7da41a1aef7dc671f77ead644e3ca4\"}\n              and self._proof[\"native\"] == candidate[\"native\"]\n              and self._proof[\"cold_side\"] == self._side\n              and self._proof[\"actual_ELF_relocation_rows_per_cold\"] == 31812\n              and self._proof[\"all_source_call_sites\"] == 45379\n              and self._proof[\"original_strict_global_relocation_limit\"] == 32768\n              and self._proof[\"Runtime_loading_layer_derived\"] is True\n              and self._proof[\"Tensor_operations_unchanged\"] is True\n              and self._proof[\"original_Owner_source_unchanged\"] is True\n              and self._proof[\"original_Session_source_unchanged\"] is True\n              and self._proof[\"original_EventJournal_source_unchanged\"] is True\n              and self._proof[\"mean_application_qualified\"] is False\n              and self._proof[\"actual_Torch\"] is False\n              and self._proof[\"actual_native_application\"] is False\n              and self._proof[\"old_image_qualification_transferred\"] is False,\n              \"complete independently re-read candidate source/object/ELF/stack; public execution remains pending\")\n        active = dict(native=candidate[\"native\"])\n        custody_names = dict(device=\"st_dev\", inode=\"st_ino\", mode=\"st_mode\",\n                             size=\"st_size\", mtime_ns=\"st_mtime_ns\",\n                             ctime_ns=\"st_ctime_ns\", links=\"st_nlink\")\n        for path, original in self._proof[\"complete_inputs_after\"].items():\n            unused, current = _read(path, original[\"identity\"])\n            _need({name: current[\"physical\"][key] for name, key in custody_names.items()}\n                  == original[\"physical\"], \"both complete custody field conventions agree exactly\")\n            self._observed.append(current)\n        original_scalar_profile = spec[\"f64_mse_scalar_broadcast\"]\n        _need(original_scalar_profile[\"source\"] == spec[\"source\"],\n              \"the entire old scalar profile is bound to its exact original source\")\n        candidate_scalar_profile = dict(original_scalar_profile, source=candidate[\"source\"])\n        self._spec = dict(spec, source=candidate[\"source\"], profile=\"f64-mean-noad-candidate-v1\",\n                          f64_mse_scalar_broadcast=candidate_scalar_profile,\n                          native=active[\"native\"], native_execution_enabled=True)\n        self._build, self._repository = build, repository\n        self._executable = build / \"build\" / \"cold\" / self._side / \"heptatorch\"\n        unused, executable = _read(self._executable, active[\"native\"])\n        self._observed.append(executable)\n        _need(os.access(self._executable, os.X_OK), \"admitted composed image is executable\")\n        wire_path, wire_raw = modules[\"protocol\"]\n        self._wire = _module(wire_path, wire_raw, \"heptatorch_original_module_state_wire\")\n        _need(self._wire.MIB == 1 << 20\n              and self._wire.transport.REQUEST_MAGIC == b\"HTOWNR01\"\n              and self._wire.transport.RESPONSE_MAGIC == b\"HTOWNS01\",\n              \"unchanged persistent original Owner transport\")\n        journal_path, journal_raw = modules[\"journal\"]\n        journal_module = _module(journal_path, journal_raw, \"heptatorch_module_state_request_journal\")\n        self._eventlog_reader = journal_module.read_event_log\n        self._eventlog = journal_module.EventJournal(self._journal / \"request-events.jsonl\")\n        self._dtypes = _values.load_dtype(dtype_runtime, receipts=self._journal / \"dtype\")\n        _need(self._dtypes._heptatorch_profile_token is _values._TOKEN\n              and not self._dtypes._native._closed, \"the original live qualified native dtype namespace\")\n        self._session = self._wire.Session(self._executable, directory=self._journal / \"session\")\n        self._recheck()\n\n    @property\n",
+    "other_runtime_bytes_equal": true,
+    "canonical_runtime": {
+      "path": "tools/public_tensor_training_f64_mse_reductions_v1/package/heptatorch/tensors.py",
+      "blob_sha": "62d744f943d07914be10c18de2b037db9da32a20",
+      "bytes": 123475,
+      "sha256": "40eb8aa86ff98d33844865965eb48d8f29743fb7724080ea9e1c70c6835cd6b2"
+    }
+  },
+  "public_scope": {
+    "f32": "existing donor methods preserved",
+    "f64": {
+      "dim": null,
+      "keepdim": false,
+      "rank_min": 0,
+      "rank_max": 4,
+      "first_order_AD_parent_count_max": 256
+    },
+    "dtype_keyword": false,
+    "out_keyword": false,
+    "public_package_init_must_execute": true
+  },
+  "hia_source_required": {
+    "path": "continuation/f64_mean_ad_v1/complete-source-v1/construction.json",
+    "blob_sha": "b2bdec8e081d03fa3db6f951cf0e66ce6e650615",
+    "bytes": 120032,
+    "sha256": "d18a080bf39cf55abe9864bbd51a6929023fe96e331cb3469146bc03a0a2b5ba"
+  },
+  "actual_installation_requirements": {
+    "allowed_changed_original_package_members": [
+      "heptatorch/tensors.py",
+      "heptatorch/__init__.py"
+    ],
+    "original_package_inventory_must_be_retained": true,
+    "original_values_real_qualified_path_must_be_retained": true,
+    "current_Runtime_load_preserved_verbatim": true,
+    "actual_4012_candidate_admission_must_be_separately_bound": true,
+    "complete_package_initializer_must_execute": true,
+    "initializer_adds_imports_of_unchanged_nn_and_optim": true,
+    "complete_dynamic_package_namespace_must_be_retained_and_cleaned": true,
+    "assigning_package_mean_manually_is_not_initializer_execution": true
+  },
+  "qualification": {
+    "actual_CPython": false,
+    "actual_native": false,
+    "actual_Torch": false,
+    "HIA_compiler_executed": false,
+    "canonical_installation_modified": false,
+    "branch_ref_updated": false,
+    "previous_native_numerical_qualification_transferred": false,
+    "Public11_candidate_methods_merged": false
+  }
+}
