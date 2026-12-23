@@ -1,0 +1,71 @@
+{
+  "changed_modules": [
+    "__init__.py",
+    "_functional_ops.py",
+    "_tensor.py"
+  ],
+  "edits": {
+    "__init__.py": [
+      {
+        "after": "\nfrom ._tensor import memory_format, contiguous_format, preserve_format, channels_last, channels_last_3d\n__all__ += [\"memory_format\", \"contiguous_format\", \"preserve_format\", \"channels_last\", \"channels_last_3d\"]\n",
+        "before": "",
+        "byte_offset": 2197,
+        "description": "exact public exports preserving every existing export",
+        "donor_declarations": [
+          "memory_format",
+          "contiguous_format",
+          "preserve_format",
+          "channels_last",
+          "channels_last_3d"
+        ],
+        "operation": "append"
+      }
+    ],
+    "_functional_ops.py": [
+      {
+        "after": "def clone(input, *args, **kwargs):\n    \"\"\"Copy using the native Tensor.clone layout behavior.\"\"\"\n    return _tensor(input).clone(*args, **kwargs)\n",
+        "before": "def clone(input):\n    \"\"\"Copy using the native Tensor.clone default layout behavior.\"\"\"\n    return _tensor(input).clone()\n",
+        "description": "exact donor public clone forwarding",
+        "donor_declarations": [
+          "clone"
+        ],
+        "operation": "replace"
+      }
+    ],
+    "_tensor.py": [
+      {
+        "after": "class memory_format(Enum):\n    \"\"\"Symbolic layout arguments for the native memory-format commands.\"\"\"\n\n    contiguous_format = 0\n    preserve_format = 1\n    channels_last = 2\n    channels_last_3d = 3\n\n    def __repr__(self):\n        return \"heptatorch.\" + self.name\n\n\ncontiguous_format = memory_format.contiguous_format\npreserve_format = memory_format.preserve_format\nchannels_last = memory_format.channels_last\nchannels_last_3d = memory_format.channels_last_3d\n\n\ndef _memory_format_args(name, args, kwargs, *, default, allow_none=False):\n    if args:\n        count = len(args)\n        verb = \"was\" if count == 1 else \"were\"\n        raise TypeError(f\"{name}() takes 0 positional arguments but {count} {verb} given\")\n    unknown = next((key for key in kwargs if key != \"memory_format\"), None)\n    if unknown is not None:\n        raise TypeError(f\"{name}() got an unexpected keyword argument '{unknown}'\")\n    value = kwargs.get(\"memory_format\", default)\n    if value is None and allow_none:\n        value = preserve_format\n    if not isinstance(value, memory_format):\n        raise TypeError(f\"{name}(): argument 'memory_format' must be torch.memory_format, not \"\n                        + type(value).__name__)\n    return value\n\n\nclass DType(Enum):\n",
+        "before": "class DType(Enum):\n",
+        "description": "exact donor symbolic formats and argument parser",
+        "donor_declarations": [
+          "memory_format",
+          "contiguous_format",
+          "preserve_format",
+          "channels_last",
+          "channels_last_3d",
+          "_memory_format_args"
+        ],
+        "operation": "replace"
+      },
+      {
+        "after": "    def _memory_format_metadata(self):\n        metadata = self.metadata()\n        if len(metadata.shape) > 4 or metadata.dtype not in (float32, float64, int64, bool_dtype):\n            raise NotImplementedError(\n                \"native memory-format commands currently support real and bool tensors of rank 0..4\")\n        return metadata\n\n    def _is_contiguous_native(self, format):\n        row = self._session.native.command(144, self._session._handle(self), format.value)\n        if row.payload or row.value not in (0, 1):\n            raise ProtocolError(\"invalid native memory-format query result\")\n        return bool(row.value)\n\n    def _memory_format_copy(self, opcode, format, metadata):\n        handle = self._session._handle(self)\n        try:\n            row = self._session.native.command(opcode, handle, format.value)\n        except NativeError as error:\n            if error.status == 1:\n                if opcode == 145 and format is preserve_format:\n                    raise RuntimeError(\n                        \"preserve memory format is unsupported by the contiguous operator\") from None\n                if format is channels_last and len(metadata.shape) != 4:\n                    raise RuntimeError(\"required rank 4 tensor to use channels_last format\") from None\n                if format is channels_last_3d:\n                    raise RuntimeError(\"required rank 5 tensor to use channels_last_3d format\") from None\n            raise\n        if row.value == handle:\n            raise ProtocolError(\"native memory-format copy returned the input handle\")\n        return self._session._wrap(row)\n\n    def is_contiguous(self, *args, **kwargs):\n        \"\"\"Ask HIA whether the current descriptor matches a memory format.\"\"\"\n        format = _memory_format_args(\"is_contiguous\", args, kwargs, default=contiguous_format)\n        with self._session._gate:\n            self._memory_format_metadata()\n            return self._is_contiguous_native(format)\n\n    def contiguous(self, *args, **kwargs):\n        \"\"\"Return this Tensor when its layout matches, otherwise copy in HIA.\"\"\"\n        format = _memory_format_args(\"contiguous\", args, kwargs, default=contiguous_format)\n        with self._session._gate:\n            metadata = self._memory_format_metadata()\n            if self._is_contiguous_native(format):\n                # Opcode 145 acquires a public reference on its identity path.\n                # The existing Python object already owns that reference.\n                return self\n            return self._memory_format_copy(145, format, metadata)\n\n    def clone(self, *args, **kwargs):\n        \"\"\"Copy in HIA, optionally choosing the destination memory format.\"\"\"\n        if not args and not kwargs:\n            with self._session._gate:\n                metadata = self.metadata()\n                if (len(metadata.shape) <= 4\n                        and metadata.dtype in (float32, float64, int64, bool_dtype)\n                        and (metadata.dtype is not float64 or not metadata.requires_grad)):\n                    return self._memory_format_copy(143, preserve_format, metadata)\n                return self._session._wrap(self._session.native.command(18, self._session._handle(self)))\n        format = _memory_format_args(\n            \"clone\", args, kwargs, default=preserve_format, allow_none=True)\n        with self._session._gate:\n            metadata = self._memory_format_metadata()\n            return self._memory_format_copy(143, format, metadata)\n",
+        "before": "    def clone(self):\n        with self._session._gate:\n            return self._session._wrap(self._session.native.command(18, self._session._handle(self)))\n",
+        "description": "five added exact layout methods and exact clone",
+        "donor_declarations": [
+          "Tensor._memory_format_metadata",
+          "Tensor._is_contiguous_native",
+          "Tensor._memory_format_copy",
+          "Tensor.is_contiguous",
+          "Tensor.contiguous",
+          "Tensor.clone"
+        ],
+        "operation": "replace"
+      }
+    ]
+  },
+  "native_image_modified": false,
+  "no_python_numeric_or_layout_implementation": true,
+  "schema": "heptatorch.public-memory-format.exact-closure.r45.v1",
+  "status": "PASS_SOURCE_ONLY",
+  "whole_module_inverse": true
+}

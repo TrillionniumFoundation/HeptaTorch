@@ -1,0 +1,26 @@
+{
+  "actual_shell_command": "/home/qq/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/bin/python3.12 -I -S -B - <<'PY'\nfrom pathlib import Path\nimport collections,hashlib,json,os,struct\nR=Path(\"/home/qq/heptatorch-c491-r41-recovery/HeptaTorch\")\nB=R/'build/leaf-view-legacy2130-memory14-v2-seed-joint'\nO=R/'build/public-memory-format-error-status-audit-r45-v1'\nO.mkdir(mode=0o700)\ndef need(x,m):\n if not x:raise ValueError(m)\ndef pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}\ndef phys(p):\n s=p.stat();return {k:str(getattr(s,k)) for k in ('st_dev','st_ino','st_mode','st_nlink','st_uid','st_gid','st_size','st_mtime_ns','st_ctime_ns')}\ninputs={}\ndef read(p):\n s=phys(p);b=p.read_bytes();need(s==phys(p),'stable read');inputs[str(p)]={**pin(b),'physical':s};return b\ndef put(n,x):\n b=x if isinstance(x,bytes)else(json.dumps(x,sort_keys=True,indent=2)+'\\n').encode()\n with (O/n).open('xb')as f:f.write(b);f.flush();os.fsync(f.fileno())\n return pin(b)\ndef frames(raw,magic):\n out=[];off=0\n while off<len(raw):\n  need(off+16<=len(raw),'envelope');m,n=struct.unpack_from('<8sQ',raw,off);need(m==magic and off+16+n<=len(raw),'extent')\n  out.append(raw[off:off+16+n]);off+=16+n\n need(off==len(raw),'complete streams');return out\ncases=[json.loads(x)for x in read(B/'runs/fill34/case-results.jsonl').splitlines()]\ndifferences=json.loads(read(B/'runs/fill34-comparison/differences.json'))\nrows=[];status=collections.Counter();messages=collections.Counter()\nfor trace in sorted((B/'runs/fill34/traces').iterdir()):\n tr=json.loads(read(trace/'transport.json'))\n need(tr['clean_eof'] and tr['exit_code']==0 and not tr['cleanup_errors'] and tr['attempted_frames']==tr['completed_frames'],'clean transport')\n req=frames(read(trace/'requests.frames.bin'),b'HTOWNR01');rsp=frames(read(trace/'responses.frames.bin'),b'HTOWNS01')\n events=[json.loads(x)for x in read(trace/'frames.jsonl').splitlines()]\n need(len(req)==len(rsp)==len(events)==tr['completed_frames'],'complete frame count')\n errors=[]\n for i,(a,b,e)in enumerate(zip(req,rsp,events),1):\n  need(e['frame']==i and e['request']==pin(a)and e['response']==pin(b),'exact all event bindings')\n  magic,count,extent,flags=struct.unpack_from('<8s3Q',a,16)\n  need(extent==len(a)-16,'request extent')\n  words=[struct.unpack_from('<8Q',a,48+64*j)for j in range(count)]\n  rm,ver,rc,st=struct.unpack_from('<8s3Q',b,16)\n  need(rm==b'HTORSP03'and ver==3 and e['status']==st,'response status')\n  if st:\n   need(rc==0 and len(b)==48,'atomic refusal')\n   errors.append({'frame':i,'commands':[list(x)for x in words],'status':st,'request':pin(a),'response':pin(b)})\n   status.update((str((x[0],st))for x in words))\n rows.append({'case':trace.name,'frames':len(req),'errors':errors})\ndef walk(v,path=()):\n if isinstance(v,dict):\n  if v.get('type')=='NativeError':messages.update([json.dumps(v,sort_keys=True)])\n  for k,x in v.items():walk(x,path+(k,))\n elif isinstance(v,list):\n  for i,x in enumerate(v):walk(x,path+(i,))\nwalk(cases)\nfor p,e in inputs.items():need(phys(Path(p))==e['physical']and pin(Path(p).read_bytes())=={k:e[k]for k in('bytes','sha256')},'unchanged input')\nbackward=[{'case':x['case'],'error':y}for x in rows for y in x['errors']if any(z[0]==57 for z in y['commands'])]\nneed(len(backward)==30 and all(x['error']['status']==6 for x in backward),'exact original thirty backward refusals')\nip=put('inputs.json',inputs)\nreport={'status':'PASS_READONLY_ORIGINAL_FILL34_STATUS_AUDIT','cases':len(rows),'original_failed_comparison_cases':30,'backward_refusals':backward,'all_backward_refusals_status6':True,'all_original_raw_events_verified':True,'all_inputs_unchanged':True,'status_histogram':dict(status),'public_error_objects':dict(messages),'rows':rows,'inputs':ip,'comparison_differences':differences}\nrp=put('report.json',report)\nprint(json.dumps({'status':report['status'],'report':rp,'status_histogram':dict(status),'error_objects':dict(messages),'backward_refusals':len(backward)},sort_keys=True),flush=True)\n\nPY",
+  "job_id": "1a2a3a593ff-d253-141af",
+  "original_report": {
+    "bytes": 189078,
+    "destination": "artifacts/current_runtime/public_memory_format_r45_v3/qualification/reports/original-fill34-status-audit.json",
+    "original_physical": {
+      "st_ctime_ns": "1798041867980051274",
+      "st_dev": "66306",
+      "st_gid": "1000",
+      "st_ino": "51294404",
+      "st_mode": "33152",
+      "st_mtime_ns": "1798041867980051274",
+      "st_nlink": "1",
+      "st_size": "189078",
+      "st_uid": "1000"
+    },
+    "sha256": "1bf80f8b563d24515b546d0fc2870825338e0a3445d67514881fffdfb7aff660",
+    "source": "build/public-memory-format-error-status-audit-r45-v1/report.json"
+  },
+  "source": {
+    "bytes": 3858,
+    "sha256": "e128204c30091994fc088e36811a18d87511c0e54706dae4dd8db58f3ad59333"
+  },
+  "source_is_exact_executed_heredoc_bytes": true
+}
