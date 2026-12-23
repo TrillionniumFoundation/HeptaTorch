@@ -1,6 +1,6 @@
 # HIA 全量重写：当前推进状态
 
-已核验代码基线：[bc1fed89](https://github.com/TrillionniumFoundation/HeptaTorch/commit/bc1fed897e282c1fe5bf0b9128495e6b0e5e8728)。开发分支为 `hia/continuation-20261215`。
+已核验代码基线：[77afa5da](https://github.com/TrillionniumFoundation/HeptaTorch/commit/77afa5da86a8e7fe6ace1a1d75e8d89ff96ba3c1)。开发分支为 `hia/continuation-20261215`。
 
 ## 完整验收
 
@@ -39,13 +39,13 @@
 
 [完整定位记录](../continuation/actual_collector_terminal_recovery_v1/mean151-bounded-recovery/36d731182eb751e1490b81d9cb7a43b32f2e1dcc/root-original-bool-axis-finding.json) 确认固定 Torch 接受形状 `[2,3]`、`dim=(0,True)`、`keepdim=False` 的实际调用。原 `mean-multi-tuple-bool-axis` 计划误列为应抛 TypeError；native 的拒绝恰好符合错误计划，Torch 因未拒绝退出 1。必须修复前端 iterable 维度解析和案例分类，保留该调用，并核对 scalar bool、重复维度等边界。原 `51225591490` 失败保持，恢复程序成功不等于数值通过。
 
-Mean161 修复及独立 SOURCE 工作流现已提交：[完整源码审查](../continuation/public_tensor_f32_multi_axis_mean_integer_v1/frontend-v1/root-source-review.json) 保留原 151 个调用，其中 150 行原案例逐字不变；只纠正序号 142 的错误预期，再添加 10 个案例（包括两个两次 backward 的追踪案例）。前端只在原 exact-int 的 tuple/list 域内接受后续 builtin bool，转换后沿用原 4,725 字节锁内事务；32 个原函数体保持。40 项 SOURCE 控制和新 322/18/22 数值出口等待实际执行。[收集器 SOURCE 与固定 Torch 探针整合审查](../continuation/public_tensor_f32_multi_axis_mean_integer_v1/source-ci-v1/root-collector-and-reference-review.json) 已完成：收集器 CI 将核对 78 个完整输入，并在实际 CPython 中执行原 32/23/49 项控制、新 40 项解析控制和 17 项真实文件序列化控制；独立参考探针有 25 个位置、重复维度和 index-protocol 观察，保留原私有 Torch 安装及完整 custody 检查，其结果不预先设定。实际执行后，frontend `51255575601` 的 40 控制主步骤成功，但末尾完整证据输出触发文件类型、link 数或剩余 512KiB 预算的合取断言，整作业为失败；原文件已完整上传。collector `51256240831` 中实际 driver SOURCE 子进程退出 0，17 项文件序列化控制及 11 个编译通过，78 输入和 46 编译已核对；外层在第 137 行重建 fact/value 字典的等式失败。正在修正 SOURCE 读回与证据输出的整合，保持数值实现、原计划与原失败状态。完整子报告 2,495,001 字节由原作业保留，root 目前读到完整外层报告和序列化报告；独立固定 Torch 探针仍待结果。
+Mean161 修复及独立 SOURCE 工作流现已提交：[完整源码审查](../continuation/public_tensor_f32_multi_axis_mean_integer_v1/frontend-v1/root-source-review.json) 保留原 151 个调用，其中 150 行原案例逐字不变；只纠正序号 142 的错误预期，再添加 10 个案例（包括两个两次 backward 的追踪案例）。前端只在原 exact-int 的 tuple/list 域内接受后续 builtin bool，转换后沿用原 4,725 字节锁内事务；32 个原函数体保持。40 项 SOURCE 控制和新 322/18/22 数值出口等待实际执行。[收集器 SOURCE 与固定 Torch 探针整合审查](../continuation/public_tensor_f32_multi_axis_mean_integer_v1/source-ci-v1/root-collector-and-reference-review.json) 已完成：收集器 CI 将核对 78 个完整输入，并在实际 CPython 中执行原 32/23/49 项控制、新 40 项解析控制和 17 项真实文件序列化控制；独立参考探针有 25 个位置、重复维度和 index-protocol 观察，保留原私有 Torch 安装及完整 custody 检查，其结果不预先设定。实际执行后，frontend `51255575601` 的 40 控制主步骤成功，但末尾完整证据输出触发文件类型、link 数或剩余 512KiB 预算的合取断言，整作业为失败；原文件已完整上传。collector `51256240831` 中实际 driver SOURCE 子进程退出 0，17 项文件序列化控制及 11 个编译通过，78 输入和 46 编译已核对；外层在第 137 行重建 fact/value 字典的等式失败。正在修正 SOURCE 读回与证据输出的整合，保持数值实现、原计划与原失败状态。完整子报告 2,495,001 字节由原作业保留，root 目前读到完整外层报告和序列化报告；[固定 Torch 探针实际记录](../continuation/actual_collector_terminal_recovery_v1/mean161-fixed-reference/bc1fed897e282c1fe5bf0b9128495e6b0e5e8728/root-actual-reference-observations-and-parent-failure.json) 已读回：25 案例中 8 个 forward 返回、17 个按实际类型抛错，7 个 backward 返回，所有输入值、metadata 和 Version 保持。两种后续 bool 轴调用分别返回标量与 `[1,1]`，实际梯度完整保留；首位置 bool 被拒绝，`__index__` 首位置与后位置的实际调用次数分别为 2 与 1。子进程退出 0 且 stderr 为空，但父收集器漏写启动前 `intent.json`，在原 `check_process` 读回时失败；整体运行 `51256240823` 保持失败。修复必须在新执行中先保存原 intent，再通过全部原 readback 检查，不能补造历史文件。
 
 ### Optimizer30 的完整失败报告
 
-[恢复记录](../continuation/actual_collector_terminal_recovery_v1/optimizer30-bounded-recovery/9f57ab9e57dcfe6417065ea2bfdfa60502709a2e/) 已保存。完整诊断报告为 2,775,054 字节，原控制台只给出身份索引，尚不能据此断言具体数值根因。[独立读取工作流](../.github/workflows/hia-optimizer30-complete-recovery-report.yml) 已推送，读取固定 6,228,671 字节恢复 ZIP，核对完整 ZIP digest、目标成员 CRC 和三种内容身份，保留全部原报告及有界完整失败字段。实际读取运行 `51249396157` 已成功核对整个恢复 ZIP 与完整诊断报告。[原始比较定位](../continuation/actual_collector_terminal_recovery_v1/optimizer30-complete-report-followup/e22e85f0c5264e0dd05f48b0ec88dd99eb9cf07e/root-original-strict-comparison-finding.json) 确认三个子进程均退出 0，外层因原始严格比较退出 1，三组比较（包括 native-a 对 native-b）均在 `optimizer/typed-load-f32-moments-to-f64` 失败。确切差异字段仍待从该案例完整比较帧读取；另一个案例的预期 missing-lr 异常不作为此处根因。原数值运行仍为失败，没有执行新的 native 或 Torch。
+[恢复记录](../continuation/actual_collector_terminal_recovery_v1/optimizer30-bounded-recovery/9f57ab9e57dcfe6417065ea2bfdfa60502709a2e/) 已保存。完整诊断报告为 2,775,054 字节，原控制台只给出身份索引，尚不能据此断言具体数值根因。[独立读取工作流](../.github/workflows/hia-optimizer30-complete-recovery-report.yml) 已推送，读取固定 6,228,671 字节恢复 ZIP，核对完整 ZIP digest、目标成员 CRC 和三种内容身份，保留全部原报告及有界完整失败字段。实际读取运行 `51249396157` 已成功核对整个恢复 ZIP 与完整诊断报告。[原始比较定位](../continuation/actual_collector_terminal_recovery_v1/optimizer30-complete-report-followup/e22e85f0c5264e0dd05f48b0ec88dd99eb9cf07e/root-original-strict-comparison-finding.json) 确认三个子进程均退出 0，外层因原始严格比较退出 1，三组比较（包括 native-a 对 native-b）均在 `optimizer/typed-load-f32-moments-to-f64` 失败。后续已读回完整比较帧；另一个案例的预期 missing-lr 异常不作为此处根因。原数值运行仍为失败，没有执行新的 native 或 Torch。
 
-已提交[精确失败帧读取工作流](../.github/workflows/hia-optimizer30-current-failed-case-frames.yml)：沿用同一已核验恢复 ZIP，先执行 9 个实际 CPython SOURCE 控制，再读取三组失败比较的完整左右案例、完整左右 view 和完整错误。保留原比较器及失败状态，不规范化字符串或地址。已读取的固定官方 PyTorch 与候选源码都包含字符串 Iterable 生成 generator 表示的路径；它是待由实际完整帧核实的比较障碍，尚未据此断言张量状态无差异。
+已提交[精确失败帧读取工作流](../.github/workflows/hia-optimizer30-current-failed-case-frames.yml)：沿用同一已核验恢复 ZIP，先执行 9 个实际 CPython SOURCE 控制，再读取三组失败比较的完整左右案例、完整左右 view 和完整错误。保留原比较器及失败状态，不规范化字符串或地址。实际读取作业 `51258265655` 已成功，完整三组 pair 共 144,340 字节全部保留。[逐叶定位](../continuation/actual_collector_terminal_recovery_v1/optimizer30-current-failed-case-frames/2a7c7626c4ca3fb13db1361814abca57405834ae/root-original-single-leaf-comparison-finding.json) 确认三组原 stored comparison view 各只有一个不同叶：`optimizer_state.state[parameter0].metadata.name` 的 generator 表示字符串，包含不同 producer 名称及进程地址。其他 stored view 叶全部相等；原 raw case 仍包含不同 backend、Owner 路径与对象身份，不宣称 raw case 相等。接下来用实际 CPython 重跑原 `comparison_view` 并与所存 view 精确核对，之后才允许对这两个固定 typed-load 案例设计保留 raw string、单叶可逆的新版比较合同；原失败状态保持，张量和其他状态比较不放宽。
 
 ### 旧 Public11 收集器
 
@@ -53,11 +53,11 @@ Mean161 修复及独立 SOURCE 工作流现已提交：[完整源码审查](../c
 
 ### Main54 / Version16 的挂起
 
-[实际 SOURCE 报告](../continuation/actual_collector_terminal_recovery_v1/permute-bounds-source/9fd8020453087055ac5aa94757518cfe7406240d/actual-source-bindings-report.json) 通过 6 项真实加载/错误 fixture 拒绝控制，工作流 20 个 Python 块也实际编译通过。[有界替代](../continuation/collector_execution_bounds_v1/permute-version-v1/verified-bounded-replacement.json) 已在 `884ef34c` 发布；原 3/2/2 子进程与数值谓词保持，整轮加入 3,600 秒执行、30 秒清理、60 秒封存。旧 `51194937086` 已取消，新 `51246376102` 正在排队。
+[实际 SOURCE 报告](../continuation/actual_collector_terminal_recovery_v1/permute-bounds-source/9fd8020453087055ac5aa94757518cfe7406240d/actual-source-bindings-report.json) 通过 6 项真实加载/错误 fixture 拒绝控制，工作流 20 个 Python 块也实际编译通过。[有界替代](../continuation/collector_execution_bounds_v1/permute-version-v1/verified-bounded-replacement.json) 已在 `884ef34c` 发布；原 3/2/2 子进程与数值谓词保持，整轮加入 3,600 秒执行、30 秒清理、60 秒封存。旧 `51194937086` 已取消，新 `51246376102` 正在执行。
 
 ### 私有分配容量
 
-原成功 Owner 为 1,223,312 字节，加上 `24+64` 封装后为 1,223,400 字节，原 1 MiB 输出区缺少 174,824 字节。[HIA 容量修复及 CI](../continuation/f64_nested_sub_v1/allocation-followup-v1/private-output-capacity-v1/ci-v1/all-physical-roster.json) 已发布，只改私有构造器 f6 的五处容量常量，其他 43 函数、输入/workspace 容量、原分配失败搜索和 Owner 判断保持。新输出容量为 `16 MiB+24+64`。运行 `51230088484` 最近已进入冷镜像 b 的独立分配测试，完整通过结果仍待取得；原 SIGILL 精确指令没有据此补写为已定位。
+原成功 Owner 为 1,223,312 字节，加上 `24+64` 封装后为 1,223,400 字节，原 1 MiB 输出区缺少 174,824 字节。[HIA 容量修复及 CI](../continuation/f64_nested_sub_v1/allocation-followup-v1/private-output-capacity-v1/ci-v1/all-physical-roster.json) 已发布，只改私有构造器 f6 的五处容量常量，其他 43 函数、输入/workspace 容量、原分配失败搜索和 Owner 判断保持。新输出容量为 `16 MiB+24+64`。[运行 `51230088484` 的完整作业状态](../continuation/actual_collector_terminal_recovery_v1/private-capacity-native/cb43218671edf7a2019cc080233ca19c671797cc/root-workflow-success-and-transport-stop.json) 已为成功：两冷独立分配步骤、原完整出口及产物上传全部成功。唯一一次终态日志读取返回 Transport closed，已保存传输失败并停止该日志重取；完整详细产物尚待独立读取，因此不从绿色作业推定未读到的案例计数。原 SIGILL 精确指令没有据此补写为已定位。
 
 ## 继续闭合的出口
 
@@ -66,9 +66,9 @@ Mean161 修复及独立 SOURCE 工作流现已提交：[完整源码审查](../c
 | 4019 HIA | SOURCE 已通过，执行真实两冷构建、原 mean / typed 数值结果与 join |
 | 公共 mean 与 11 接口 | 两个真实 SOURCE 已通过，执行三个独立 collector 与完整 join，取得原计划 452/100/10 的实际记录 |
 | Mean161 | 40 项 SOURCE 控制、新收集器 SOURCE、322 次数值比较 / 18 控制 / 22 空 Owner 结果 |
-| Optimizer30 | 读取 typed-load-f32-moments-to-f64 的完整失败比较帧，定位三个严格比较的实际差异 |
+| Optimizer30 | 完整三失败帧已读回，重放原 comparison_view 并验证单叶可逆的新比较合同 |
 | Main54 / Version16 | 有界替代作业的原数值、清理与完整输出 |
-| 私有分配 | 新构造器边界、两冷原测试和独立读回全部通过 |
+| 私有分配 | 两冷原作业已成功，独立读回完整详细产物 |
 | 全量 PyTorch | 补齐适用 overload、dtype/layout/device、AD、资源与错误语义，用独立完整验证器闭合固定账本 |
 
 完成的实现和必要核验随即推送远端。原失败记录保持；从真实结果定位 HIA、接口或测试错误，再执行对应完整覆盖。
