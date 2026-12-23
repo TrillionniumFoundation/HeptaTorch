@@ -36,12 +36,14 @@ report = public_suite.run_suite(
 
 Each invocation runs four additional F32 public routing cases, ten native-only public argument/lifetime refusals, then the complete unchanged 71-case AD suite. The original suite and comparator execute as full original functions. Their complete reports remain nested in public progress, with all original observations/errors intact. Public prelude tensors are closed before the original suite's single final empty-Owner proof.
 
+Every public pure-refusal control compares the entire original `checkpoint["owner"]` dictionary before and after the call. The unchanged original adapter supplies exactly `pointer`, `length`, `live` and `identity`; the identity describes all Owner bytes. Evidence paths and journal records remain outside that dictionary. The pointer participates in the refusal invariant.
+
 Each native invocation therefore has 75 paired observations, 24 native controls and one original empty proof. Both call forms on both cold images use four fresh Runtime processes and two fresh fixed-Torch processes: 300 strict comparisons, 96 controls and four empty proofs. The original 600-second child bound, fixed private reference preparation and complete raw retention remain required.
 
 The public comparator retains every comparison and returns FAIL on mismatch. The caller must save the full comparison report before rejecting FAIL. Finite, infinity, signed-zero and metadata comparisons remain exact. Only the existing NaN class projection is reused; all original payloads remain in observations. Unsupported native API arguments are scope checks, not claims that PyTorch rejects them.
 
 ## Verification boundary
 
-`deriveF64MeanPublicAPI(I, B, H)` consumes the five complete source files named in fixed-input.json. Saved hosted-JavaScript replay passed 938 finite checks and reproduced the full 600985-byte return exactly. All 12 runtime and two initializer edits have complete inverses. Eighteen additional source-interface checks cover the executable test and binding entry.
+`deriveF64MeanPublicAPI(I, B, H)` consumes the five complete source files named in fixed-input.json. Saved hosted-JavaScript replay passed 938 finite checks and reproduced the full 600985-byte return exactly. All 12 runtime and two initializer edits have complete inverses. Eighteen existing source-interface checks cover the executable test and binding entry. Three added source assertions verify the complete Owner comparison, the original four-field Owner dictionary, and the exact one-predicate suite edit. The core 938-check replay is unchanged and was not rerun for this correction.
 
 No CPython/HIA compilation, native Tensor execution or fixed-Torch execution has run for this increment. No branch ref or canonical installed source has been modified.

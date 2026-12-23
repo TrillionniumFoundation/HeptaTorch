@@ -116,7 +116,7 @@ def _run_public_control(api, S, report, case):
         S.need(failure is not None and type(failure) is wanted,
                "the exact public unsupported-argument or closed-input refusal")
         left, right = owner_before["owner"], owner_after["owner"]
-        S.need(all(left[name] == right[name] for name in ("identity", "length", "live")),
+        S.need(left == right,
                "complete original Owner state is unchanged by public refusal")
         if not closed:
             after = S.snapshot(api, report, row["name"], "input-after", value)
