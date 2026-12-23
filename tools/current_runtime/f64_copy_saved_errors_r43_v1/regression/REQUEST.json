@@ -1,0 +1,122 @@
+{
+  "basis_package": "/home/qq/HeptaTorch-work/r43-paired-mul-numeric-resume4-v1/regression-v1/regression/package",
+  "basis_run": "/home/qq/HeptaTorch-work/r43-f64-copy-history-pub4-v1/saved-broad-basis-restore-v1",
+  "candidate": "/home/qq/HeptaTorch-work/r43-f64-copy-history-pub4-v1/saved-query-native-v3/candidate",
+  "client_derivation": {
+    "bytes": 190387,
+    "path": "/home/qq/HeptaTorch-work/r43-f64-copy-history-pub4-v1/saved-broad-regression-launch-v2/CLIENT_DERIVATION.json",
+    "physical": {
+      "st_ctime_ns": "1798043377900510391",
+      "st_dev": "66306",
+      "st_gid": "1000",
+      "st_ino": "103733688",
+      "st_mode": "33204",
+      "st_mtime_ns": "1798043377900510391",
+      "st_nlink": "1",
+      "st_size": "190387",
+      "st_uid": "1000"
+    },
+    "sha256": "2645b8f276f6c51c25083ae649b49b1af826eba1de42a60039cbfa003d2564dd"
+  },
+  "cold_pin": {
+    "bytes": 32239,
+    "path": "/home/qq/HeptaTorch-work/r43-f64-copy-history-pub4-v1/saved-broad-regression-launch-v2/COLD_ENVELOPE.json",
+    "physical": {
+      "st_ctime_ns": "1798043377895370939",
+      "st_dev": "66306",
+      "st_gid": "1000",
+      "st_ino": "103733687",
+      "st_mode": "33204",
+      "st_mtime_ns": "1798043377895370939",
+      "st_nlink": "1",
+      "st_size": "32239",
+      "st_uid": "1000"
+    },
+    "sha256": "d48ebaf68c564874520206f0b727ff512ac956d5dbe2394ec281b13266c3ddcc"
+  },
+  "cold_report": "/home/qq/HeptaTorch-work/r43-f64-copy-history-pub4-v1/saved-broad-regression-launch-v2/COLD_ENVELOPE.json",
+  "common": {
+    "bytes": 5187,
+    "sha256": "08e527a2c901d7655bb4fa6fb42bfe91ab19fef634819df429f1604195ba3369"
+  },
+  "controller": "import ast,concurrent.futures,copy,hashlib,json,os,sys,types,traceback\nfrom pathlib import Path\nq=json.load(sys.stdin)\ndef digest(b):return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\npkg=Path(q[\"basis_package\"]);O=Path(q[\"output\"]);base=Path(q[\"basis_run\"]);candidate=Path(q[\"candidate\"]);coldpath=Path(q[\"cold_report\"])\ncommon_raw=(pkg/\"public_common.py\").read_bytes()\nassert digest(common_raw)==q[\"common\"]\nc=types.ModuleType(\"v7_regression_binding_io\");c.__file__=str(pkg/\"public_common.py\");exec(compile(common_raw,c.__file__,\"exec\"),c.__dict__)\nc.read(pkg/\"public_common.py\",q[\"common\"])\nc.need(not O.exists() and O.parent.is_dir(),\"fresh complete regression directory\")\nidx_raw,idx_pin=c.read(pkg/\"INPUTS.json\",q[\"inputs\"]);oldidx=c.parse(idx_raw);idx=copy.deepcopy(oldidx)\npayload={name:c.read(pkg/c.relative(name),pin)[0]for name,pin in idx[\"files\"].items()}\ncold_raw,cold_pin=c.read(coldpath,q[\"cold_pin\"]);cold=c.parse(cold_raw)\nc.need(cold[\"status\"]==\"PASS_ONE_COLD_BUILD\" and cold[\"actual_elf_external_calls\"]==32751 and cold[\"native_compiler_and_linker_processes\"]==43 and cold[\"limits\"]==idx[\"limits\"],\"qualified combined native products\")\nbuildroot=Path(cold[\"products\"][\"cold1\"][\"directory\"]);buildraw,buildpin=c.read(buildroot/\"build.json\",cold[\"products\"][\"cold1\"][\"build\"]);build=c.parse(buildraw)\nc.need(build[\"status\"]==\"PASS_NATIVE_BUILD_ONLY\" and build[\"functions\"]==3991 and len(build[\"units\"])==42 and len(build[\"processes\"])==43 and build[\"objects_reused\"]is False,\"exact combined actual source census\")\nproducts={\"build\":buildpin}\nfor key,name in ((\"image\",\"heptatorch\"),(\"runtime\",\"runtime.hepta\"),(\"manifest\",\"manifest.json\")):\n products[key]=c.read(buildroot/name,cold[\"products\"][\"cold1\"][\"whole_products\"][name])[1]\nO.mkdir(mode=0o700);newpkg=O/\"package\";source=O/\"candidate\";newpkg.mkdir();source.mkdir()\nc.put(O/\"controller.py\",q[\"controller\"].encode());c.put(O/\"request.json\",c.encoded(q));c.put(O/\"basis/INPUTS.json\",idx_raw)\nfront=q[\"frontend\"];front_modules=front[\"modules\"]\nc.need(set(front_modules)==set(idx[\"modules\"]) and len(front_modules)==13,\"complete selected13 frontend\")\nchanged_modules=[name for name in front_modules if front_modules[name]!=idx[\"modules\"][name]]\nc.need(changed_modules==[\"_tensor.py\"],\"only one whole selected frontend module differs\")\nfront_index=c.parse(c.read(front[\"client_index\"][\"path\"],front[\"client_index\"])[0])\nc.need(front_index[\"modules\"]==front_modules,\"complete selected frontend index\")\nfrontend_derivation=c.parse(c.read(q[\"client_derivation\"][\"path\"],q[\"client_derivation\"])[0])\nfor name,pin in front_modules.items():c.read(Path(front[\"client\"])/name,pin)\nidx[\"modules\"]=copy.deepcopy(front_modules)\nsource_rows=[]\nfor name,oldpin in oldidx[\"source_outputs\"].items():\n oldraw,_=c.read(base/\"candidate\"/c.relative(name),oldpin)\n if name==\"CLIENT_INPUTS.json\":\n  raw=c.encoded(front_modules);newpin={\"derived_from\":front[\"client_index\"],**digest(raw)}\n elif name.startswith(\"client/heptatorch/\"):\n  module=Path(name).name;raw,newpin=c.read(Path(front[\"client\"])/module,front_modules[module])\n  if module==\"_tensor.py\":\n   c.need(oldraw.decode()==frontend_derivation[\"before\"] and raw.decode()==frontend_derivation[\"after\"],\"complete actual before/after client module\")\n   c.need(digest(oldraw)==frontend_derivation[\"before_pin\"] and digest(raw)==frontend_derivation[\"after_pin\"],\"complete original and current module identities\")\n   c.need(raw.decode().count(frontend_derivation[\"after\"])==1 and raw.decode().replace(frontend_derivation[\"after\"],frontend_derivation[\"before\"],1)==oldraw.decode(),\"complete whole module exact inverse\")\n  else:c.need(raw==oldraw,\"other12 complete frontend modules unchanged\")\n else:\n  origin=candidate/c.relative(name) if name.startswith(\"tools/\") else base/\"candidate\"/c.relative(name)\n  raw,newpin=c.read(origin)\n  if not name.startswith(\"tools/current_runtime/source/\"):c.need(raw==oldraw,\"unchanged full helper\")\n target=c.put(source/c.relative(name),raw);idx[\"source_outputs\"][name]={k:target[k]for k in(\"bytes\",\"sha256\")}\n source_rows.append({\"name\":name,\"old\":oldpin,\"new\":idx[\"source_outputs\"][name],\"source\":newpin,\"changed\":raw!=oldraw})\nfor key in idx[\"products\"]:idx[\"products\"][key]={k:products[key][k]for k in(\"bytes\",\"sha256\")}\nidx[\"external_calls\"]=32751\nfor name in idx[\"objects\"]:\n pin=cold[\"products\"][\"cold1\"][\"whole_products\"][name];c.read(buildroot/c.relative(name),pin);idx[\"objects\"][name]=pin\ndeltas=[]\ndef edit_file(name,edits):\n old=payload[name].decode();new=old\n for a,b in edits:\n  c.need(new.count(a)==1,\"unique exact physical census binding \"+name+\" \"+a);new=new.replace(a,b,1)\n inv=new\n for a,b in reversed(edits):\n  c.need(inv.count(b)==1,\"unique complete binding inverse\");inv=inv.replace(b,a,1)\n c.need(inv==old,\"complete original program inverse\");ast.parse(new);payload[name]=new.encode()\n deltas.append({\"file\":name,\"old\":digest(old.encode()),\"new\":digest(new.encode()),\"edits\":[{\"old\":a,\"new\":b}for a,b in edits],\"whole_inverse\":True})\nedit_file(\"run_focused.py\",[( 'build[\"functions\"]==3969','build[\"functions\"]==3991')])\nedit_file(\"original2130/original2130.py\",[\n ('cold[\"actual_elf_external_calls\"]==32396','cold[\"actual_elf_external_calls\"]==32751'),\n ('build[\"functions\"]==3969','build[\"functions\"]==3991'),\n ('prep[\"functions\"]==3969','prep[\"functions\"]==3991'),\n ('prep[\"actual_elf_external_calls\"]==32396','prep[\"actual_elf_external_calls\"]==32751'),\n])\nfp=c.parse(payload[\"fill16-profile-template.json\"]);fpold=copy.deepcopy(fp);fp[\"products\"]=products;fp[\"modules\"]=copy.deepcopy(front_modules)\nc.need({k:v for k,v in fp.items()if k not in(\"products\",\"modules\")}=={k:v for k,v in fpold.items()if k not in(\"products\",\"modules\")},\"fill16 product and explicitly qualified client binding only\")\npayload[\"fill16-profile-template.json\"]=c.encoded(fp)\noi=c.parse(payload[\"original2130/ORIGINAL2130_INPUTS.json\"]);oldoi=copy.deepcopy(oi);oi[\"products\"]=idx[\"products\"];oi[\"modules\"]=copy.deepcopy(front_modules)\nfor row in oi[\"census_edits\"]:\n row[\"new\"]=row[\"new\"].replace(\"==32396\",\"==32751\").replace(\":32396\",\":32751\").replace(\"==3969\",\"==3991\").replace(\":3969\",\":3991\")\nevidence=Path(q[\"evidence_basis\"]);prefix=\"v5/original2130-binding-v1/\"\nfor name,member in ((\"prepare.py\",\"before.prepare.py\"),(\"native-driver.py\",\"before.native-driver.py\")):\n raw,_=c.read(evidence/\"alias\"/(prefix+member),oi[\"evidence_members\"][prefix+member]);old=raw.decode();new=old\n for row in oi[\"census_edits\"]:\n  if row[\"file\"]==name:c.need(new.count(row[\"old\"])==1,\"unique original observer census\");new=new.replace(row[\"old\"],row[\"new\"],1)\n inv=new\n for row in reversed(oi[\"census_edits\"]):\n  if row[\"file\"]==name:c.need(inv.count(row[\"new\"])==1,\"unique observer inverse\");inv=inv.replace(row[\"new\"],row[\"old\"],1)\n c.need(inv==old,\"complete original numerical observer inverse\");ast.parse(new);oi[\"adapted_source\"][name]=digest(new.encode())\n c.put(O/(\"basis/original.\"+name),raw);c.put(O/(\"binding/after.\"+name),new.encode())\nfor name in oi[\"files\"]:oi[\"files\"][name]=digest(payload[\"original2130/\"+name])\nc.need({k:v for k,v in oi.items()if k not in(\"products\",\"census_edits\",\"adapted_source\",\"files\",\"modules\")}=={k:v for k,v in oldoi.items()if k not in(\"products\",\"census_edits\",\"adapted_source\",\"files\",\"modules\")},\"frozen original2130 semantic inputs unchanged\")\npayload[\"original2130/ORIGINAL2130_INPUTS.json\"]=c.encoded(oi);idx[\"original2130\"]=digest(payload[\"original2130/ORIGINAL2130_INPUTS.json\"])\nchanged=[name for name in payload if digest(payload[name])!=oldidx[\"files\"][name]]\nc.need(set(changed)=={\"run_focused.py\",\"original2130/original2130.py\",\"original2130/ORIGINAL2130_INPUTS.json\",\"fill16-profile-template.json\"},\"only four explicit qualification bindings\")\nfor name,raw in payload.items():\n pin=c.put(newpkg/c.relative(name),raw);idx[\"files\"][name]={k:pin[k]for k in(\"bytes\",\"sha256\")}\nindexpin=c.put(newpkg/\"INPUTS.json\",c.encoded(idx))\nbindings={\"schema\":\"heptatorch.joint-v7.original-regression-bindings.r40.v1\",\"status\":\"PASS_BINDINGS_ONLY\",\"basis_index\":idx_pin,\"current_index\":indexpin,\"changed_package_files\":changed,\"whole_program_deltas\":deltas,\"all_other_package_files_identical\":len(payload)-len(changed),\"source_rows\":source_rows,\"original2130_before_index\":oldoi,\"original2130_after_index\":oi,\"fill16_before\":fpold,\"fill16_after\":fp,\"products\":products,\"actual_elf_external_calls\":32751,\"full_pytorch_rewrite_complete\":False}\nbindings[\"frontend_before\"]=oldidx[\"modules\"];bindings[\"frontend_after\"]=front_modules;bindings[\"frontend_whole_module_derivation\"]=frontend_derivation;bindings[\"client_index_normalized_to_original_plain13_schema\"]=True\nc.put(O/\"BINDINGS.json\",c.encoded(bindings));c.unchanged()\npython=[sys.executable,\"-I\",\"-S\",\"-B\"]\njobs=[\n(\"focused192\",[newpkg/\"run_focused.py\",\"--source\",source,\"--build\",buildroot,\"--evidence\",evidence,\"--output\",O/\"focused\",\"--inputs-sha256\",indexpin[\"sha256\"]],1200),\n(\"original2130\",[newpkg/\"original2130/original2130.py\",\"--evidence\",evidence/\"alias\",\"--cold-report\",coldpath,\"--cold-report-sha256\",cold_pin[\"sha256\"],\"--client\",source/\"client/heptatorch\",\"--output\",O/\"original2130\",\"--inputs-sha256\",idx[\"original2130\"][\"sha256\"],\"--timeout\",\"600\"],1800)]\nprint(json.dumps({\"status\":\"PASS_BINDINGS_ONLY\",\"package\":str(newpkg),\"inputs\":indexpin,\"populations\":[192,2130,14],\"changed_bindings\":changed}),flush=True)\nresults=[]\ndef phase(t):\n name,args,timeout=t\n try:return {\"name\":name,\"status\":\"PASS\",\"phase\":c.phase(O,name,python+args,timeout)}\n except BaseException as error:return {\"name\":name,\"status\":\"FAIL\",\"error\":str(error),\"traceback\":traceback.format_exc()}\nwith concurrent.futures.ThreadPoolExecutor(max_workers=2)as pool:\n for row in pool.map(phase,jobs):results.append(row);print(json.dumps({k:row[k]for k in(\"name\",\"status\")}),flush=True)\nreports={}\nfor name in(\"focused\",\"original2130\"):\n path=O/name/\"report.json\"\n if path.is_file():\n  raw,pin=c.read(path);reports[name]={\"pin\":pin,\"value\":c.parse(raw)}\npassed=all(row[\"status\"]==\"PASS\"for row in results)\nif passed:\n f=reports[\"focused\"][\"value\"];r=reports[\"original2130\"][\"value\"]\n c.need(f[\"status\"]==\"PASS_ALL192_FOCUSED_CASES_ON_ONE_JOINT_IMAGE\"and f[\"cases\"]==192,\"all focused checks\")\n c.need(r[\"status\"]==\"PASS_PUBLIC_ORIGINAL2130_AND14_ON_JOINT_V7\"and r[\"original_numerical_cases\"]==2130 and r[\"declared_protocol_cases\"]==14 and r[\"native_sessions\"]==2134 and r[\"numerical_fields\"]==358756,\"all original checks\")\n for key in(\"image\",\"runtime\",\"manifest\"):\n  for rr in(f,r):c.need({k:rr[\"products\"][key][k]for k in(\"bytes\",\"sha256\")}==idx[\"products\"][key],\"all populations same actual image\")\nc.unchanged()\nreport={\"schema\":\"heptatorch.joint-v7.original-regression.execution.r40.v1\",\"status\":\"PASS_ALL192_AND_ORIGINAL2130_PLUS14\"if passed else\"FAILURES_PRESERVED\",\"phases\":results,\"reports\":reports,\"all_accepted_input_bytes_nine_fields_unchanged\":True,\"original_numerical_expectations_unchanged\":True,\"functions\":3991,\"units\":42,\"external_calls\":32751,\"products\":products,\"current_torch_executed\":False,\"full_pytorch_rewrite_complete\":False}\nreport[\"frontend\"]=front;report[\"changed_frontend_modules\"]=changed_modules;report[\"all_other_12_frontend_modules_unchanged\"]=True;report[\"all_numerical_protocol_observers_and_expectations_unchanged\"]=True\nrp=c.put(O/\"REPORT.json\",c.encoded(report));print(json.dumps({\"status\":report[\"status\"],\"report\":rp}),flush=True);raise SystemExit(0 if passed else 2)\n",
+  "evidence_basis": "/home/qq/HeptaTorch-work/r43-f64-copy-history-pub4-v1/saved-broad-evidence-v2",
+  "frontend": {
+    "client": "/home/qq/HeptaTorch-work/r43-f64-copy-history-pub4-v1/saved-query-client-v1/client/heptatorch",
+    "client_index": {
+      "bytes": 2306,
+      "path": "/home/qq/HeptaTorch-work/r43-f64-copy-history-pub4-v1/saved-broad-regression-launch-v2/CLIENT_INPUTS.json",
+      "physical": {
+        "st_ctime_ns": "1798043377901749312",
+        "st_dev": "66306",
+        "st_gid": "1000",
+        "st_ino": "103733689",
+        "st_mode": "33204",
+        "st_mtime_ns": "1798043377901749312",
+        "st_nlink": "1",
+        "st_size": "2306",
+        "st_uid": "1000"
+      },
+      "sha256": "2e01f01a8237970de924da7250489a529e6931f238d01e66bf3d246fe3f077c3"
+    },
+    "modules": {
+      "__init__.py": {
+        "bytes": 2299,
+        "sha256": "2ebe02d082e2f1d76424b258a44df6da2c0344d7af2f3e5e5b8f0aa200c51dd8"
+      },
+      "_functional.py": {
+        "bytes": 23714,
+        "sha256": "45d07233f7707ecef4d3a27b78ad33ef84126ea5026c0f4bd59c4ad462211708"
+      },
+      "_functional_binary.py": {
+        "bytes": 7133,
+        "sha256": "794827aa111fa932f48210f18fb82828744ff52bfbee166db720e64ce52136ff"
+      },
+      "_functional_complex.py": {
+        "bytes": 268,
+        "sha256": "141cab0e1b1f09ceb769799a5b657f6a6dfeb7129cc03b1d5f6be1bb7cd08a2f"
+      },
+      "_functional_ops.py": {
+        "bytes": 2265,
+        "sha256": "fef6bbed2d2817d3fe29ce49a82a3bc33b4c364055e0dd6787e2bb3eb88728ea"
+      },
+      "_functional_selection.py": {
+        "bytes": 733,
+        "sha256": "726327a975ff739ccd626ef21db7e2fed00875458aa826d0c142dcc033fd36fa"
+      },
+      "_grad_mode.py": {
+        "bytes": 3980,
+        "sha256": "a6b2d39e51dfad1d04844347614403da054426099fa3cdfcfed260ce718d0dbc"
+      },
+      "_hooks.py": {
+        "bytes": 1834,
+        "sha256": "65fe58f96d94f2206e3818a75070ff173ad56c7c685be870444c721db203e6b4"
+      },
+      "_native.py": {
+        "bytes": 18703,
+        "sha256": "ce15c2ea99a847073e6b3d9cc8e65c1daee95043403c83298591c3149ea00b2b"
+      },
+      "_rankn.py": {
+        "bytes": 6554,
+        "sha256": "4de2c21e65e7da1b2250c93378e7f784a6f8419cf447d48e17e8e6f2865ff158"
+      },
+      "_tensor.py": {
+        "bytes": 94060,
+        "sha256": "2492d862c981f5c88f661b1787f30f2d7a475c7fc40f45342bfa4e290fa4439e"
+      },
+      "nn.py": {
+        "bytes": 63457,
+        "sha256": "b25380495905bf6b75010622b0acd90aa7a32b6110fcd91b80508df9b4130fbd"
+      },
+      "optim.py": {
+        "bytes": 12637,
+        "sha256": "d8106781f0ebe5d71d7d271242d57ab7f9c9575be12468060e9461d02e03803f"
+      }
+    }
+  },
+  "inputs": {
+    "bytes": 181535,
+    "sha256": "7160601c29c6c96012f8bde853f3f761bfbd60ec9700033de306b7aa0ce02a83"
+  },
+  "output": "/home/qq/HeptaTorch-work/r43-f64-copy-history-pub4-v1/saved-broad-regression-launch-v2/regression"
+}
