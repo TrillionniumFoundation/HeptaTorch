@@ -1,0 +1,57 @@
+{
+  "basis": {
+    "bytes": 61904,
+    "sha256": "60f7c0f485f86b42105b8e455e3373cbc765baaa47b998d081feac14c5c8d758"
+  },
+  "donor": {
+    "bytes": 86564,
+    "sha256": "31e0ec11dd520c6c91bdeba07a8c425a7b44f449e2045447daf898832ed1a3a8"
+  },
+  "snippets": {
+    "AsStridedBackward0": {
+      "bytes": 62,
+      "sha256": "cf918fc822df0683e4accec60eb10947ecc66a4009c564dd63bdbca864bc573d",
+      "text": "class AsStridedBackward0(_NativeGradNode):\n    __slots__ = ()\n"
+    },
+    "CloneBackward0": {
+      "bytes": 58,
+      "sha256": "a38e13e43b23ac4dd201affa30d1fb6e40a979c642e90d16af3c0f6c9a2035f4",
+      "text": "class CloneBackward0(_NativeGradNode):\n    __slots__ = ()\n"
+    },
+    "PermuteBackward0": {
+      "bytes": 60,
+      "sha256": "47e06ec6b39e4840d2d27fdac7c697f3b5d0c68acad2e609587a44e665b560bc",
+      "text": "class PermuteBackward0(_NativeGradNode):\n    __slots__ = ()\n"
+    },
+    "Tensor.grad_fn": {
+      "bytes": 518,
+      "sha256": "7162e587d3a3df8885dd4b6f657026c6a97bd7576d016cfa831a3028fa6e8364",
+      "text": "    @property\n    def grad_fn(self):\n        \"\"\"Read the native graph and retain the identity of a held Node.\"\"\"\n        with self._session._gate:\n            handle = self._session._handle(self)\n            try:\n                row = self._session.native.command(96, handle, 5)\n            except NativeError as error:\n                if error.status == 64115:\n                    raise RuntimeError(_NO_GRAD_VIEW_REBASE_ERROR) from None\n                raise\n            return _native_grad_node(self._session, row)\n"
+    },
+    "TransposeBackward0": {
+      "bytes": 62,
+      "sha256": "0e55ee46317fd59ea96d5abdad791ded23c3d8563ed7e607725b8b1a0cec033a",
+      "text": "class TransposeBackward0(_NativeGradNode):\n    __slots__ = ()\n"
+    },
+    "_GRAD_NODE_TYPES": {
+      "bytes": 125,
+      "sha256": "26f53eb79de4e4ffee613c55e279da4285b13631e4e3c4fe138230d7905c9d66",
+      "text": "_GRAD_NODE_TYPES = {\n    1: TransposeBackward0,\n    2: PermuteBackward0,\n    3: AsStridedBackward0,\n    4: CloneBackward0,\n}\n"
+    },
+    "_NO_GRAD_VIEW_REBASE_ERROR": {
+      "bytes": 471,
+      "sha256": "f08f19b34eaa6230783b337971ecbfd11b9248a22fab16e9b70fb7c1d73a50f1",
+      "text": "_NO_GRAD_VIEW_REBASE_ERROR = (\n    \"A view was created in no_grad mode and its base or another view of its base has been \"\n    \"modified inplace with grad mode enabled. Given that this use case is ambiguous and \"\n    \"error-prone, it is forbidden. You can clarify your code by moving both the view and \"\n    \"the inplace either both inside the no_grad block (if you don't want the inplace to be \"\n    \"tracked) or both outside (if you want the inplace to be tracked).\"\n)\n"
+    },
+    "_NativeGradNode": {
+      "bytes": 740,
+      "sha256": "0e29c6da2351c94645a5417ced526d1f23e611185561be68b9cb0af56908e0d5",
+      "text": "class _NativeGradNode:\n    \"\"\"Immutable identity and name returned by the native graph inspection ABI.\"\"\"\n\n    __slots__ = (\"_identity\", \"_description\", \"__weakref__\")\n\n    def __init__(self, identity, description, *, _key=None):\n        if _key is not _TOKEN:\n            raise TypeError(\"read a native autograd Node through Tensor.grad_fn\")\n        object.__setattr__(self, \"_identity\", identity)\n        object.__setattr__(self, \"_description\", description)\n\n    def __setattr__(self, name, value):\n        raise AttributeError(\"native autograd Node fields are read-only\")\n\n    def __delattr__(self, name):\n        raise AttributeError(\"native autograd Node fields are read-only\")\n\n    def name(self):\n        return type(self).__name__\n"
+    },
+    "_native_grad_node": {
+      "bytes": 1022,
+      "sha256": "f925717b358068c3fef4b09b56c65d88e8a04474608e9c058532d637f9f3f25f",
+      "text": "def _native_grad_node(session, row):\n    if row.value == 0:\n        if row.payload:\n            raise ProtocolError(\"native empty grad_fn returned a payload\")\n        return None\n    node_type = _GRAD_NODE_TYPES.get(row.value)\n    if node_type is None or len(row.payload) != 48:\n        raise ProtocolError(\"invalid native grad_fn result\")\n    abi, node, birth, epoch, kind, provenance = struct.unpack(\"<6Q\", row.payload)\n    if abi != 1 or not node or not birth or epoch < birth or not kind or not provenance:\n        raise ProtocolError(\"invalid native grad_fn identity\")\n    identity = (node, birth, epoch)\n    description = (row.value, kind, provenance)\n    result = session._grad_nodes.get(identity)\n    if result is None:\n        result = node_type(identity, description, _key=_TOKEN)\n        session._grad_nodes[identity] = result\n    elif type(result) is not node_type or result._description != description:\n        raise ProtocolError(\"native grad_fn identity changed without a new generation\")\n    return result\n"
+    }
+  }
+}

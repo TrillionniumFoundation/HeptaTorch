@@ -172,7 +172,76 @@ class TensorMetadata:
     storage_bytes: int
 
 
+_NO_GRAD_VIEW_REBASE_ERROR = (
+    "A view was created in no_grad mode and its base or another view of its base has been "
+    "modified inplace with grad mode enabled. Given that this use case is ambiguous and "
+    "error-prone, it is forbidden. You can clarify your code by moving both the view and "
+    "the inplace either both inside the no_grad block (if you don't want the inplace to be "
+    "tracked) or both outside (if you want the inplace to be tracked)."
+)
+
 _TOKEN = object()
+
+
+class _NativeGradNode:
+    """Immutable identity and name returned by the native graph inspection ABI."""
+
+    __slots__ = ("_identity", "_description", "__weakref__")
+
+    def __init__(self, identity, description, *, _key=None):
+        if _key is not _TOKEN:
+            raise TypeError("read a native autograd Node through Tensor.grad_fn")
+        object.__setattr__(self, "_identity", identity)
+        object.__setattr__(self, "_description", description)
+
+    def __setattr__(self, name, value):
+        raise AttributeError("native autograd Node fields are read-only")
+
+    def __delattr__(self, name):
+        raise AttributeError("native autograd Node fields are read-only")
+
+    def name(self):
+        return type(self).__name__
+
+class TransposeBackward0(_NativeGradNode):
+    __slots__ = ()
+
+class PermuteBackward0(_NativeGradNode):
+    __slots__ = ()
+
+class AsStridedBackward0(_NativeGradNode):
+    __slots__ = ()
+
+class CloneBackward0(_NativeGradNode):
+    __slots__ = ()
+
+_GRAD_NODE_TYPES = {
+    1: TransposeBackward0,
+    2: PermuteBackward0,
+    3: AsStridedBackward0,
+    4: CloneBackward0,
+}
+
+def _native_grad_node(session, row):
+    if row.value == 0:
+        if row.payload:
+            raise ProtocolError("native empty grad_fn returned a payload")
+        return None
+    node_type = _GRAD_NODE_TYPES.get(row.value)
+    if node_type is None or len(row.payload) != 48:
+        raise ProtocolError("invalid native grad_fn result")
+    abi, node, birth, epoch, kind, provenance = struct.unpack("<6Q", row.payload)
+    if abi != 1 or not node or not birth or epoch < birth or not kind or not provenance:
+        raise ProtocolError("invalid native grad_fn identity")
+    identity = (node, birth, epoch)
+    description = (row.value, kind, provenance)
+    result = session._grad_nodes.get(identity)
+    if result is None:
+        result = node_type(identity, description, _key=_TOKEN)
+        session._grad_nodes[identity] = result
+    elif type(result) is not node_type or result._description != description:
+        raise ProtocolError("native grad_fn identity changed without a new generation")
+    return result
 
 
 class TensorSession:
@@ -185,6 +254,7 @@ class TensorSession:
         self.native = NativeSession(binary, **options)
         self._gate = threading.RLock()
         self._tensors = weakref.WeakValueDictionary()
+        self._grad_nodes = weakref.WeakValueDictionary()
         try:
             self.set_deterministic_settings(
                 deterministic_algorithms=deterministic_algorithms,
@@ -352,6 +422,19 @@ class Tensor:
     """A public native handle. Python holds no numerical Tensor implementation."""
 
     __slots__ = ("_session", "_handle", "_released", "_rankn", "__weakref__")
+
+    @property
+    def grad_fn(self):
+        """Read the native graph and retain the identity of a held Node."""
+        with self._session._gate:
+            handle = self._session._handle(self)
+            try:
+                row = self._session.native.command(96, handle, 5)
+            except NativeError as error:
+                if error.status == 64115:
+                    raise RuntimeError(_NO_GRAD_VIEW_REBASE_ERROR) from None
+                raise
+            return _native_grad_node(self._session, row)
 
     def __init__(self, session, handle, *, _key=None):
         if _key is not _TOKEN:
