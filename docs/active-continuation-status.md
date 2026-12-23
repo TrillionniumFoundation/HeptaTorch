@@ -45,6 +45,12 @@ Mean161 修复及独立 SOURCE 工作流现已提交：[完整源码审查](../c
 
 [恢复记录](../continuation/actual_collector_terminal_recovery_v1/optimizer30-bounded-recovery/9f57ab9e57dcfe6417065ea2bfdfa60502709a2e/) 已保存。完整诊断报告为 2,775,054 字节，原控制台只给出身份索引，尚不能据此断言具体数值根因。[独立读取工作流](../.github/workflows/hia-optimizer30-complete-recovery-report.yml) 已推送，读取固定 6,228,671 字节恢复 ZIP，核对完整 ZIP digest、目标成员 CRC 和三种内容身份，保留全部原报告及有界完整失败字段。实际读取运行 `51249396157` 已成功核对整个恢复 ZIP 与完整诊断报告。[原始比较定位](../continuation/actual_collector_terminal_recovery_v1/optimizer30-complete-report-followup/e22e85f0c5264e0dd05f48b0ec88dd99eb9cf07e/root-original-strict-comparison-finding.json) 确认三个子进程均退出 0，外层因原始严格比较退出 1，三组比较（包括 native-a 对 native-b）均在 `optimizer/typed-load-f32-moments-to-f64` 失败。确切差异字段仍待从该案例完整比较帧读取；另一个案例的预期 missing-lr 异常不作为此处根因。原数值运行仍为失败，没有执行新的 native 或 Torch。
 
+已提交[精确失败帧读取工作流](../.github/workflows/hia-optimizer30-current-failed-case-frames.yml)：沿用同一已核验恢复 ZIP，先执行 9 个实际 CPython SOURCE 控制，再读取三组失败比较的完整左右案例、完整左右 view 和完整错误。保留原比较器及失败状态，不规范化字符串或地址。已读取的固定官方 PyTorch 与候选源码都包含字符串 Iterable 生成 generator 表示的路径；它是待由实际完整帧核实的比较障碍，尚未据此断言张量状态无差异。
+
+### 旧 Public11 收集器
+
+旧 `51217321878` / job `158203305827` 的完整 collector 缺少整轮超时。已提交[定向取消工作流](../.github/workflows/hia-one-time-public11-cancel-51217321878.yml)，绑定新公共 SOURCE 的完整实际通过报告与已发布的替代工作流。CI 先实际执行 23 个控制，再两次读取原运行、job、commit、attempt 和 step48；只有完全匹配且仍执行该步骤时才发出一次普通 cancel，已经终态则跳过，不自动重试。此处记录的是提交及约束，实际取消结果仍待取得。
+
 ### Main54 / Version16 的挂起
 
 [实际 SOURCE 报告](../continuation/actual_collector_terminal_recovery_v1/permute-bounds-source/9fd8020453087055ac5aa94757518cfe7406240d/actual-source-bindings-report.json) 通过 6 项真实加载/错误 fixture 拒绝控制，工作流 20 个 Python 块也实际编译通过。[有界替代](../continuation/collector_execution_bounds_v1/permute-version-v1/verified-bounded-replacement.json) 已在 `884ef34c` 发布；原 3/2/2 子进程与数值谓词保持，整轮加入 3,600 秒执行、30 秒清理、60 秒封存。旧 `51194937086` 已取消，新 `51246376102` 正在排队。

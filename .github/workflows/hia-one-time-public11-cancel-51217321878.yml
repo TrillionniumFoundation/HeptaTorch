@@ -1,0 +1,116 @@
+name: One-time cancel old Public11 51217321878
+
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - 'continuation/one_time_public11_cancel_51217321878_v1/activation.json'
+
+permissions: {}
+
+concurrency:
+  group: hia-one-time-public11-cancel-51217321878
+  cancel-in-progress: false
+
+jobs:
+  cancel_exact_original:
+    if: github.repository == 'TrillionniumFoundation/HeptaTorch' && github.ref == 'refs/heads/hia/continuation-20261215' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Check out only fixed cancellation and replacement inputs
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/one_time_public11_cancel_51217321878_v1/
+            /.github/workflows/hia-one-time-public11-cancel-51217321878.yml
+            /.github/workflows/hia-f64-mean-avx2-order-public-native-qualification.yml
+            /continuation/f64_mean_avx2_order_union_v1/public-native-qualification-v1/source_public_collectors.py
+
+      - name: Compile the complete program and execute fixed target decision controls
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'PINS'
+          25787efe66f90dfa02d57a35ea9f9ff3f13ff2e8e490eaaef85605e9437a516e  continuation/one_time_public11_cancel_51217321878_v1/cancel_exact_old_run.py
+          0726454b643e36d66472aa0b06bde56e071f71fbeb4e26cc1046491ec2619da1  continuation/one_time_public11_cancel_51217321878_v1/activation.json
+          PINS
+          python3.12 -I -S -B - <<'PY'
+          from pathlib import Path
+          path = Path("continuation/one_time_public11_cancel_51217321878_v1/cancel_exact_old_run.py")
+          raw = path.read_bytes()
+          compile(raw, str(path), "exec", dont_inherit=True, optimize=0)
+          assert path.read_bytes() == raw
+          PY
+          python3.12 -I -S -B continuation/one_time_public11_cancel_51217321878_v1/cancel_exact_old_run.py \
+            --self-test --output "$GITHUB_WORKSPACE/build/one-time-public11-cancel-51217321878/source"
+
+      - name: Recheck exactly the old run and request one ordinary cancellation
+        timeout-minutes: 4
+        shell: bash
+        env:
+          GITHUB_TOKEN_FOR_EXACT_CANCEL: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B continuation/one_time_public11_cancel_51217321878_v1/cancel_exact_old_run.py \
+            --repository "$GITHUB_WORKSPACE" --activation-sha256 0726454b643e36d66472aa0b06bde56e071f71fbeb4e26cc1046491ec2619da1 \
+            --output "$GITHUB_WORKSPACE/build/one-time-public11-cancel-51217321878/execute"
+
+      - name: Retain bounded complete decision receipts after the process stops
+        if: always()
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import base64, hashlib, json, os, stat
+          from pathlib import Path
+          scope = Path(os.environ["GITHUB_WORKSPACE"]) / "build/one-time-public11-cancel-51217321878"
+          total = 0
+          for role, relative in (("source", "source/source-controls.json"), ("cancellation", "execute/receipt.json")):
+              path = scope / relative
+              if not path.exists():
+                  print(json.dumps(dict(marker="EXACT-CANCEL-MISSING", role=role), sort_keys=True), flush=True)
+                  continue
+              before = path.lstat()
+              assert path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode)
+              assert not path.is_symlink() and before.st_size <= 524288
+              raw = path.read_bytes()
+              after = path.lstat()
+              assert (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) == (
+                  after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns)
+              assert len(raw) == before.st_size and path.read_bytes() == raw
+              total += len(raw)
+              assert total <= 524288
+              full = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                          blob_sha=hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest())
+              count = (len(raw) + 24575) // 24576
+              print(json.dumps(dict(marker="EXACT-CANCEL-COMPLETE", role=role, identity=full, parts=count),
+                               sort_keys=True), flush=True)
+              for ordinal, offset in enumerate(range(0, len(raw), 24576)):
+                  part = raw[offset:offset + 24576]
+                  print(json.dumps(dict(marker="EXACT-CANCEL-PART", role=role, ordinal=ordinal, offset=offset,
+                                        bytes=len(part), sha256=hashlib.sha256(part).hexdigest(),
+                                        full_identity=full, complete_base64=base64.b64encode(part).decode("ascii")),
+                                   sort_keys=True), flush=True)
+              print(json.dumps(dict(marker="EXACT-CANCEL-END", role=role, complete=True, identity=full),
+                               sort_keys=True), flush=True)
+          PY
+
+      - name: Preserve bounded metadata bodies and complete cancellation receipts
+        if: always()
+        timeout-minutes: 1
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exact-public11-cancel-51217321878-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/one-time-public11-cancel-51217321878/
+          if-no-files-found: warn
+          include-hidden-files: true
+          compression-level: 6
+          retention-days: 7
