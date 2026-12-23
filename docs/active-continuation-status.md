@@ -90,3 +90,9 @@ Mean161 修复及独立 SOURCE 工作流现已提交：[完整源码审查](../c
 | 全量 PyTorch | 补齐适用 overload、dtype/layout/device、AD、资源与错误语义，用独立完整验证器闭合固定账本 |
 
 完成的实现和必要核验随即推送远端。原失败记录保持；从真实结果定位 HIA、接口或测试错误，再执行对应完整覆盖。
+
+## Original Main54 / Version16 bounded artifact readback
+
+The exact original run `51246376102`, job `158299689269`, head `884ef34cae066659713c9338044205290dd07a5c` remains failed at comparison step51. The new `hia-permute-gradient-version-original-artifact-readback.yml` workflow reads only artifact `17631594911` and rejects the unrelated unified4005 artifact from the same run. Nine complete source snapshots were bound to the original commit. Root verified all 15 new payload files, all three complete forward/inverse derivations (8 edits each), and 14 unchanged complete Range/ZIP/HTTP/CRC/budget functions and classes.
+
+The workflow must execute 19 fixed-target controls, 10 actual-source metadata guard controls, and the unchanged 12 Range/ZIP controls before read-only artifact access. The 16 MiB member, 64 MiB selected-member and 128 MiB transfer bounds remain fixed. Seven required original report roles are requested; absent or oversized required reports fail recovery and retain their metadata. This is pending actual SOURCE and HTTP execution, does not rerun native or Torch, does not reclassify the original failure, and does not grant complete PyTorch qualification. See `continuation/permute_gradient_version_artifact_readback_v1/root-integration-review.json`.
