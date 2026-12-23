@@ -1,18 +1,31 @@
 # HeptaTorch
 
-## R46 cumulative training and IEEE scalar execution
+## R46 published HIA integration and current blockers
 
-The published [cumulative F64 training package](tools/current_runtime/cumulative4068_f64_training_r46_v1/README.md) combines the complete ten-function F64 training repair with wire3 SGD scalar handling and Complex leaf creation. Its 4,068-function, 42-unit source is the parent of the [SGD IEEE scalar increment](tools/current_runtime/sgd_ieee_scalar_r46_v2/README.md) and the [numeric packing increment](tools/current_runtime/f32_nan_codec_r46_v1/README.md).
+Four further increments are published on main. Each row identifies its own source and executable; qualification is not transferred between images.
 
-| Published increment | Actual result | Native image |
+| Published increment | Reconstructed native source | Actual qualification |
 | --- | --- | --- |
-| Cumulative F64 training | Six original regression families and public training8/composition52 pass on the combined source | `da8449173764ebf92868e3d244a8ea295fd5a61c43dc70ad258ff9ab4ada3398` |
-| IEEE SGD scalar semantics | Public reconstruction of 60 source files and 14 client modules; 42 compiles plus one link; all 46 build products checked; fixed scalar64/training8/composition52 pass | `f4cdb5ac49be6803af722ee1a91e0883a3647d73111278ab12df61bfde1ba8b0` |
-| F32 and Complex64 numeric packing | Factory28 passes on Python 3.14.4 and 3.12.16; raw imports remain bit exact; scalar64 remains 64/64; unchanged IEEE96 improves from 38/96 to 68/96 | The same `f4cdb5` image; all HIA sources unchanged |
+| [Complex global sum](tools/current_runtime/complex_global_sum_r46_v1/README.md), [a641d94](https://github.com/TrillionniumFoundation/HeptaTorch/commit/a641d9405f7f45c8b19284696c9dc8678e2c28ae) | 4,069 functions / 43 units; image `49ab9e83` | Original Complex56 moves from 0/56 to 56/56; scalar64, training8 and composition52 also pass on this image. Public source reconstruction, cold compilation and these four populations execute again. |
+| [Semantic union](tools/current_runtime/cumulative_union_4139_r46_v1/README.md), [6e396c1](https://github.com/TrillionniumFoundation/HeptaTorch/commit/6e396c1cc593924271511bb4d26558508a4671ff) | 4,139 functions / 43 units; image `3f48e92f` | Combines the complete 4,068- and 4,073-function lineages with exact inverses. Original 2,130 + 14, Selection103, training8, composition52 and add60 pass. The subsequently executed high-rank40 is 24/40; its 16 failures remain open. |
+| [SGD NaN operand order](tools/current_runtime/sgd_nan_operand_order_r46_v1/README.md), [ad24f6d](https://github.com/TrillionniumFoundation/HeptaTorch/commit/ad24f6d62881d3761a3c666489084c9d384c63a2) | 4,068 functions / 42 units; image `1dc46482` | Only two whole HIA functions change. Scalar64, IEEE96, training8, composition52 and the expanded 1,920 population all pass, including all 1,120 NaN-alpha cases. This closes the earlier 28 IEEE96 differences for the pinned CPU implementation. |
+| [F64 partial backward and scalar add_](tools/current_runtime/f64_partial_backward_r46_v1/README.md), [cad1e67](https://github.com/TrillionniumFoundation/HeptaTorch/commit/cad1e67e9ac06aeb65dd43594c22c85e49561b95) | Separate 4,073 functions / 42 units; image `4b52abe7` | Original graph16, training8, composition52, branch20, Saved-message42, tracked-Copy8, atomic2, add60 and Saved204 pass. Public reconstruction, 43 cold processes, 46 exact products and complete archive verification pass. The subsequently executed high-rank40 is 38/40, with two error-type differences still open. |
 
-The scalar repair changes three complete HIA functions and three complete optimizer methods. The packing repair changes the complete `_pack` frontend function. Numeric operations execute in HIA; Python supplies the public client, input encoding, and verification controllers. Each package retains exact source inverses, fixed populations, process streams, and complete ownership and fresh native wire replay evidence.
+The four publications contain 675 Git files, all read back in full, with their complete new directory trees and every existing ancestor entry checked. Numeric kernels execute as native HIA. Python remains the public client, encoder and verification controller. The partial-backward package retains 14,265 complete lossless archive members, including its original failures. Its public replay entry covers 554 captured streams; those streams are not counted as 554 original cases or as a new Torch execution.
 
-IEEE96 still returns exit 1, with all 28 remaining differences preserved. These are bounded CPU execution qualifications. The separately qualified 4,073-function lineage below, original35 admission, default-profile promotion, full device/layout/autograd coverage, and the complete 2,590 / 688 / 17 contracts require integrated acceptance. See the [current audit](docs/current-audit.md) and [publication identities](docs/qualification/r46_sgd_codec_publication.json).
+### Current integration blocker
+
+The combined **4,148-function / 44-unit** candidate has been built as the exact `afb549a53ab2c786a28d1e209be337e4512338073bd2c03c71bfaf5c1d3816a8` image. Its original F64 regression72 is **56/72**, so it is held from full F64 qualification. A fresh, unchanged original high-rank40 comparison across three executables gives:
+
+| Exact executable | Boundary24 | Domain-leaf16 | Total |
+| --- | ---: | ---: | ---: |
+| Separate partial `4b52abe7` | 24/24 | 14/16 | 38/40 |
+| Published union `3f48e92f` | 20/24 | 4/16 | 24/40 |
+| Combined candidate `afb549a5` | 20/24 | 4/16 | 24/40 |
+
+Both union images have four failed atomic-refusal observations and ten retained-gradient differences. All three images have two rank5/rank64 Saved-error type differences. Complete original cases, values, owner assertions and wire comparisons are unchanged; all 40 terminal-lifetime and fresh-wire checks pass on each image. The [six original reports and complete input manifest](docs/qualification/r46_f64_highrank_baseline/MANIFEST.json) preserve the failures. Corrective HIA work proceeds on a separate successor.
+
+Complex AD, same-final-image original35 admission, default-profile promotion, and general device/layout/higher-order behavior also remain open. The production full-contract verifier registry is empty: **0/2,590 native declarations, 0/688 derivative declarations, 0/17 subsystem contracts**. These are complete-contract denominators, not counts of scoped kernels. See the [current audit](docs/current-audit.md), [current publication identities](docs/qualification/r46_integrated_publication.json), and the [earlier scalar/codec publication](docs/qualification/r46_sgd_codec_publication.json). The remaining sections retain their historical source, image and qualification scopes.
 
 ## Separately qualified HIA leaf views, Selection, Copy, Saved diagnostics and SGD
 
