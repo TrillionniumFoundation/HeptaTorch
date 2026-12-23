@@ -4,6 +4,12 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
+### Original F64 retained-root descriptor repair
+
+The [retained-root HIA repair](tools/current_runtime/rankn_view_root_r41_v1/README.md) removes the final F64 view-self overwrite at descriptor byte offset 64. On the exact cold-built V25r2-derived image, the unchanged original F64 population improves from **285/1,175 to 1,174/1,175 passing native sessions**: all 889 descriptor/root-identity failures are resolved. All 1,124 original tensor cases, 44 owner-fault cases and three allocation controls pass. The run observes 55,508 frames and 391,712 checks; independent raw replay reproduces all 1,175 observation dictionaries exactly.
+
+The one remaining original packet-control session retains its old Half/BF16 direct-view refusal assertion and fails on that now-supported input. Its original request, expectation and raw failure remain preserved for explicit protocol-transition qualification. The complete 46-file source inverse and 42-compile/one-link cold build preserve 3,964 unrelated HIA bodies and all original limits. This one-function delta uses 32,084 external calls and has a separate [qualification record](tools/current_runtime/rankn_view_root_r41_v1/QUALIFICATION.json). The full original 35-group gate and default-runtime promotion remain open.
+
 ### Native no-grad high-rank F64 self-multiplication
 
 The [R42 no-grad self-multiply increment](tools/current_runtime/rankn_selfmul_nograd_r42_v1/README.md) adds native graph suppression for validated high-rank F64 self-multiplication. Its fixed **20-case** rational/ownership population improves from **0/20 to 20/20**, while the retained-gradient16, frozen backward-error16 and live-client35 gates pass on the same image.

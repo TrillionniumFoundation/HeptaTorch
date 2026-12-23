@@ -1,0 +1,72 @@
+{
+  "case": "packet-controls",
+  "differences": [
+    {
+      "actual": 0,
+      "expected": 7,
+      "label": "original Half/BF16 direct-view refusal retained",
+      "original_request_and_response": {
+        "records": [
+          {
+            "opcode": 111,
+            "payload": {
+              "bytes": 0,
+              "bytes_hex": ""
+            },
+            "value": 4311744515
+          }
+        ],
+        "request_hex": "48544f52434830330100000000000000b00000000000000000000000000000006f0000000000000002000001020000006000000000000000500000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000010000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "status": 0
+      }
+    }
+  ],
+  "exact_view_payload_words": [
+    1,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+  ],
+  "independent_Torch_positive_reference_not_yet_collected": true,
+  "inputs": {
+    "all_inputs_unchanged": true,
+    "records": 14008
+  },
+  "native_execution_performed": false,
+  "native_observer": {
+    "bytes": 27876,
+    "path": "/home/qq/heptatorch-c491-r41-recovery/HeptaTorch/build/default-promotion-v25-root64-original-gates/candidate/tests/f64_view/native.py",
+    "sha256": "8c2c49b9c12369e4cddfce12feb7ec9a0525208c9a9421174e0be831572ee0cb"
+  },
+  "original_comparison_called": true,
+  "original_comparison_modified": false,
+  "original_packet_controls": {
+    "bytes": 3866,
+    "sha256": "1281ed5e35e6b96f1dcb7f89cf0939106cc50e428505bebcbcd93ffbe26f82d9",
+    "source": "def packet_controls(n, row):\n    generator, rng = n.begin()\n    spec = row['spec']\n    root = n.create(4, spec['base']['shape'], raw_input(spec['base']))\n    before = n.tensor(root)[0]\n    n.check('protocol-control input equals actual Torch', before, n.expected(row['stages'][0]['tensors']['root']))\n    operation = spec['operations'][0]\n    controls = 0\n\n    def refused(request, status, label):\n        nonlocal controls\n        actual, records, _, _ = n.issue(request)\n        n.check(label, actual, status)\n        n.check('no rejected view capability is published', records, [])\n        controls += 1\n\n    for invalid in (0, 1, generator):\n        refused(view_packet(n.wire, invalid, operation), 1, 'zero/raw/wrong-kind source capability')\n    stale = n.create(4, [1], b'\\0' * 8)\n    n.one(41, stale)\n    refused(view_packet(n.wire, stale, operation), 1, 'stale source capability')\n    words = list(struct.unpack('<10Q', view_config(operation)))\n    for position, value, expected in ((0, 5, 2), (2, 1, 2), (6, 1, 2),\n                                     (1, 262145, 3), (9, 134217729, 3)):\n        bad = words.copy()\n        bad[position] = value\n        refused(n.wire.packet([(111, root, n.wire.Payload(struct.pack('<10Q', *bad)), 80)]),\n                expected, 'exact unchanged rank/tail/element/offset capacity refusal')\n    malformed = bytearray(view_packet(n.wire, root, operation))\n    struct.pack_into('<Q', malformed, 48, 97)\n    refused(bytes(malformed), 100, 'unaligned or incomplete view payload')\n    malformed = bytearray(view_packet(n.wire, root, operation))\n    struct.pack_into('<Q', malformed, 48, len(malformed) - 72)\n    refused(bytes(malformed), 100, 'view payload extent shorter than eighty bytes')\n    refused(n.wire.packet([(69, root, n.wire.Payload(view_config(operation)), 80)]),\n            7, 'original public F64 command69 refusal retained')\n    for dtype in (5, 6):\n        reduced = n.create(dtype, [1], b'\\0\\0')\n        refused(view_packet(n.wire, reduced, dict(shape=[1], strides=[1], offset=0)),\n                7, 'original Half/BF16 direct-view refusal retained')\n        n.one(41, reduced)\n    parent = n.create(0, [1], struct.pack('<I', 0x3f800000), True)\n    graph = n.one(114, parent, 0x3ff0000000000000)['value']\n    wrapped = n.one(107, graph, 1)['value']\n    refused(view_packet(n.wire, wrapped, dict(shape=[], strides=[], offset=0)),\n            7, 'original private scalar3 direct-view refusal retained')\n    for token in (wrapped, graph, parent):\n        n.one(41, token)\n    cfg = struct.pack('<8Q', 1, 1, 2, 0, 0, 0, 160, 16)\n    refused(n.wire.packet([(97, 4, n.wire.Payload(cfg + raw_input(spec['base'])))]),\n            5, 'original public F64 requires-grad refusal retained')\n    maps = n.s.maps()\n    refused(n.wire.packet([(111, root, n.wire.Payload(view_config(operation)), 80), (125, root)]),\n            4, 'allocated direct view and invalid suffix roll back complete root retention')\n    n.check('all mappings restored after direct-view transaction failure', n.s.maps(), maps)\n    maps = n.s.maps()\n    refused(factory_view_packet(n.wire, spec, True), 4, 'factory plus FE view and invalid suffix roll back')\n    n.check('all mappings restored after factory/FE transaction failure', n.s.maps(), maps)\n    n.check('all protocol failures preserve complete original input', n.tensor(root)[0], before)\n    n.one(41, root)\n    refused(view_packet(n.wire, root, operation), 1, 'released original public root is not reusable')\n    n.end(generator, rng)\n    n.check('all nineteen exact native packet controls executed', controls, 19)\n    return dict(controls=controls, complete_owner_rollback=True, complete_mapping_rollback=True,\n                F64_command69_and_AD_refusals_retained=True, private3_Half_BF16_refusals_retained=True,\n                actual_Torch_geometry_errors_recounted_as_controls=False)\n"
+  },
+  "result": {
+    "checks": 76,
+    "error": {
+      "message": "original Half/BF16 direct-view refusal retained",
+      "traceback": "Traceback (most recent call last):\n  File \"/home/qq/heptatorch-c491-r41-recovery/HeptaTorch/build/default-promotion-v25-root64-original-gates/candidate/tests/f64_view/run.py\", line 109, in execute_plan\n    saved.update(result=compare(observer, *arguments), status='PASS')\n                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/qq/heptatorch-c491-r41-recovery/HeptaTorch/build/default-promotion-v25-root64-original-gates/candidate/tests/f64_view/native.py\", line 342, in packet_controls\n    refused(view_packet(n.wire, reduced, dict(shape=[1], strides=[1], offset=0)),\n  File \"/home/qq/heptatorch-c491-r41-recovery/HeptaTorch/build/default-promotion-v25-root64-original-gates/candidate/tests/f64_view/native.py\", line 316, in refused\n    n.check(label, actual, status)\n  File \"<string>\", line 13, in check\n  File \"/home/qq/heptatorch-c491-r41-recovery/HeptaTorch/build/default-promotion-v25-root64-original-gates/candidate/tests/half_logical/native.py\", line 281, in check\n    require(actual == expected, label)\n  File \"/home/qq/heptatorch-c491-r41-recovery/HeptaTorch/build/default-promotion-v25-root64-original-gates/candidate/tests/half_logical/reference.py\", line 22, in require\n    raise ValueError(message)\nValueError: original Half/BF16 direct-view refusal retained\n",
+      "type": "ValueError"
+    },
+    "finish": {
+      "frames": 22,
+      "mapping_reads": 0,
+      "owner_reads": 27
+    },
+    "name": "packet-controls",
+    "original_native_process_observed": true,
+    "status": "FAIL"
+  },
+  "schema": "heptatorch.original-f64-protocol-failure-raw-readback.v1",
+  "status": "ORIGINAL_PROTOCOL_FAILURE_REPLAYED"
+}
