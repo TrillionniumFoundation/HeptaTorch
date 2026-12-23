@@ -1,0 +1,101 @@
+fn strided_numeric_seed_reduce_v1(s:mutbuf,view:u64,seed:u64,scratch:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,view:u64,seed:u64,scratch:u64)
+  width_offset:u64 = const() {"value":536}
+  width_address:u64 = int.add.wrap(scratch,width_offset)
+  width:u64 = const() {"value":8}
+  width_saved:u64 = call(s,width_address,width) {"function":"putw"}
+  jump prepare(s,view,seed,scratch)
+block prepare(ps:mutbuf,pview:u64,pseed:u64,pscratch:u64)
+  pointer:u64 = call(ps,pview) {"function":"dptr"}
+  rank:u64 = call(ps,pointer) {"function":"getw"}
+  eight:u64 = const() {"value":8}
+  count_address:u64 = int.add.wrap(pointer,eight)
+  count:u64 = call(ps,count_address) {"function":"getw"}
+  shape_offset:u64 = const() {"value":544}
+  shape:u64 = int.add.wrap(pscratch,shape_offset)
+  shape_bytes:u64 = int.mul.wrap(rank,eight)
+  original_shape:u64 = call(ps,pview) {"function":"rankn_shape_base"}
+  copied:u64 = call(ps,original_shape,shape,shape_bytes) {"function":"rankn_copy_same_buffer_bytes"}
+  strides:u64 = call(ps,pview) {"function":"rankn_stride_base"}
+  first:u64 = int.add.wrap(shape,shape_bytes)
+  buffer_bytes:u64 = int.mul.wrap(count,eight)
+  second:u64 = int.add.wrap(first,buffer_bytes)
+  zero:u64 = const() {"value":0}
+  jump axes(ps,pseed,pscratch,shape,strides,rank,rank,count,zero,first,second)
+block axes(as:mutbuf,aseed:u64,ascratch:u64,ashape:u64,astrides:u64,arank:u64,aaxis:u64,acount:u64,adata:u64,afirst:u64,asecond:u64)
+  azero:u64 = const() {"value":0}
+  more:bool = compare.gt(aaxis,azero)
+  branch more axis(as,aseed,ascratch,ashape,astrides,arank,aaxis,acount,adata,afirst,asecond) done(as,aseed,ascratch,acount,adata,afirst)
+block axis(xs:mutbuf,xseed:u64,xscratch:u64,xshape:u64,xstrides:u64,xrank:u64,xaxis:u64,xcount:u64,xdata:u64,xfirst:u64,xsecond:u64)
+  xone:u64 = const() {"value":1}
+  selected_axis:u64 = int.sub.wrap(xaxis,xone)
+  xeight:u64 = const() {"value":8}
+  offset:u64 = int.mul.wrap(selected_axis,xeight)
+  shape_at:u64 = int.add.wrap(xshape,offset)
+  extent:u64 = call(xs,shape_at) {"function":"getw"}
+  stride_at:u64 = int.add.wrap(xstrides,offset)
+  stride:u64 = call(xs,stride_at) {"function":"getw"}
+  reducible:bool = compare.gt(extent,xone)
+  xzero:u64 = const() {"value":0}
+  broadcast:bool = compare.eq(stride,xzero)
+  selected:bool = bool.and(reducible,broadcast)
+  branch selected tail(xs,xseed,xscratch,xshape,xstrides,xrank,selected_axis,xcount,xdata,xfirst,xsecond,extent,xaxis,xone) axes(xs,xseed,xscratch,xshape,xstrides,xrank,selected_axis,xcount,xdata,xfirst,xsecond)
+block tail(ts:mutbuf,tseed:u64,tscratch:u64,tshape:u64,tstrides:u64,trank:u64,taxis:u64,tcount:u64,tdata:u64,tfirst:u64,tsecond:u64,textent:u64,ttail:u64,tinner:u64)
+  tail_more:bool = compare.lt(ttail,trank)
+  branch tail_more multiply(ts,tseed,tscratch,tshape,tstrides,trank,taxis,tcount,tdata,tfirst,tsecond,textent,ttail,tinner) choose(ts,tseed,tscratch,tshape,tstrides,trank,taxis,tcount,tdata,tfirst,tsecond,textent,tinner)
+block multiply(ms:mutbuf,mseed:u64,mscratch:u64,mshape:u64,mstrides:u64,mrank:u64,maxis:u64,mcount:u64,mdata:u64,mfirst:u64,msecond:u64,mextent:u64,mtail:u64,minner:u64)
+  meight:u64 = const() {"value":8}
+  moffset:u64 = int.mul.wrap(mtail,meight)
+  mat:u64 = int.add.wrap(mshape,moffset)
+  size:u64 = call(ms,mat) {"function":"getw"}
+  mone:u64 = const() {"value":1}
+  next_tail:u64 = int.add.wrap(mtail,mone)
+  next_inner:u64 = int.mul.wrap(minner,size)
+  jump tail(ms,mseed,mscratch,mshape,mstrides,mrank,maxis,mcount,mdata,mfirst,msecond,mextent,next_tail,next_inner)
+block choose(cs:mutbuf,cseed:u64,cscratch:u64,cshape:u64,cstrides:u64,crank:u64,caxis:u64,ccount:u64,cdata:u64,cfirst:u64,csecond:u64,cextent:u64,cinner:u64)
+  first_used:bool = compare.eq(cdata,cfirst)
+  output:u64 = select(first_used,csecond,cfirst)
+  czero:u64 = const() {"value":0}
+  original:bool = compare.eq(cdata,czero)
+  branch original from_seed(cs,cseed,cscratch,cshape,cstrides,crank,caxis,ccount,cfirst,csecond,cextent,cinner,output) from_scratch(cs,cseed,cscratch,cshape,cstrides,crank,caxis,ccount,cdata,cfirst,csecond,cextent,cinner,output)
+block from_seed(fs:mutbuf,fseed:u64,fscratch:u64,fshape:u64,fstrides:u64,frank:u64,faxis:u64,fcount:u64,ffirst:u64,fsecond:u64,fextent:u64,finner:u64,foutput:u64)
+  first_result:u64 = call(fs,fseed,foutput,faxis,fextent,finner,fcount) {"function":"strided_numeric_seed_axis_v1"}
+  jump reduced(fs,fseed,fscratch,fshape,fstrides,frank,faxis,fcount,ffirst,fsecond,fextent,foutput,first_result)
+block from_scratch(ss:mutbuf,sseed:u64,sscratch:u64,sshape:u64,sstrides:u64,srank:u64,saxis:u64,scount:u64,sdata:u64,sfirst:u64,ssecond:u64,sextent:u64,sinner:u64,soutput:u64)
+  seight:u64 = const() {"value":8}
+  later_result:u64 = call(ss,sscratch,sdata,soutput,sextent,sinner,scount) {"function":"strided60015_reduce_axis"}
+  jump reduced(ss,sseed,sscratch,sshape,sstrides,srank,saxis,scount,sfirst,ssecond,sextent,soutput,later_result)
+block reduced(rs:mutbuf,rseed:u64,rscratch:u64,rshape:u64,rstrides:u64,rrank:u64,raxis:u64,rcount:u64,rfirst:u64,rsecond:u64,rextent:u64,routput:u64,rresult:u64)
+  rone:u64 = const() {"value":1}
+  success:bool = compare.eq(rresult,rone)
+  branch success advance(rs,rseed,rscratch,rshape,rstrides,rrank,raxis,rcount,rfirst,rsecond,rextent,routput) no()
+block advance(vs:mutbuf,vseed:u64,vscratch:u64,vshape:u64,vstrides:u64,vrank:u64,vaxis:u64,vcount:u64,vfirst:u64,vsecond:u64,vextent:u64,voutput:u64)
+  veight:u64 = const() {"value":8}
+  voffset:u64 = int.mul.wrap(vaxis,veight)
+  vat:u64 = int.add.wrap(vshape,voffset)
+  vone:u64 = const() {"value":1}
+  shrunk:u64 = call(vs,vat,vone) {"function":"putw"}
+  next_count:u64 = int.div.checked(vcount,vextent)
+  jump axes(vs,vseed,vscratch,vshape,vstrides,vrank,vaxis,next_count,voutput,vfirst,vsecond)
+block done(ds:mutbuf,dseed:u64,dscratch:u64,dcount:u64,ddata:u64,dfirst:u64)
+  dzero:u64 = const() {"value":0}
+  untouched:bool = compare.eq(ddata,dzero)
+  branch untouched gather(ds,dseed,dscratch,dcount,dfirst) finish(ds,dscratch,dcount,ddata)
+block gather(gs:mutbuf,gseed:u64,gscratch:u64,gcount:u64,gfirst:u64)
+  gathered:u64 = call(gs,gseed,gfirst,gcount) {"function":"stridedlayout60021_gather"}
+  gone:u64 = const() {"value":1}
+  ready:bool = compare.eq(gathered,gone)
+  branch ready finish(gs,gscratch,gcount,gfirst) no()
+block finish(zs:mutbuf,zscratch:u64,zcount:u64,zdata:u64)
+  data_offset:u64 = const() {"value":520}
+  data_at:u64 = int.add.wrap(zscratch,data_offset)
+  data_saved:u64 = call(zs,data_at,zdata) {"function":"putw"}
+  count_offset:u64 = const() {"value":528}
+  count_at:u64 = int.add.wrap(zscratch,count_offset)
+  count_saved:u64 = call(zs,count_at,zcount) {"function":"putw"}
+  result:u64 = const() {"value":1}
+  ret(result)
+block no()
+  absent:u64 = const() {"value":0}
+  ret(absent)
+end
