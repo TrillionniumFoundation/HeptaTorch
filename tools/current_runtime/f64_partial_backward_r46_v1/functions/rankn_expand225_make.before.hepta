@@ -1,0 +1,67 @@
+fn rankn_expand225_make(r:readbuf,s:mutbuf,source:u64,rank:u64,dimensions:u64,from_state:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,s:mutbuf,source:u64,rank:u64,dimensions:u64,from_state:u64)
+  zero:u64 = const() {"value":0}
+  validated:u64 = call(r,s,source,rank,dimensions,from_state,zero) {"function":"rankn_expand225_fill"}
+  one:u64 = const() {"value":1}
+  valid:bool = compare.eq(validated,one)
+  branch valid allocate(r,s,source,rank,dimensions,from_state) failed()
+block allocate(al_r:readbuf,al_s:mutbuf,al_source:u64,al_rank:u64,al_dimensions:u64,al_from_state:u64)
+  header:u64 = const() {"value":64}
+  sixteen:u64 = const() {"value":16}
+  arrays:u64 = int.mul.wrap(al_rank,sixteen)
+  bytes:u64 = int.add.wrap(header,arrays)
+  geometry:u64 = call(al_s,bytes) {"function":"alloc"}
+  hold_field:u64 = const() {"value":80}
+  hold:u64 = call(al_s,hold_field) {"function":"r43_local_getw_scan3920v1_11"}
+  al_zero:u64 = const() {"value":0}
+  state:u64 = call(al_s,al_zero) {"function":"r43_local_getw_scan3920v1_11"}
+  allocated:bool = compare.eq(state,al_zero)
+  branch allocated fill(al_r,al_s,al_source,al_rank,al_dimensions,al_from_state,geometry,hold) failed()
+block fill(fi_r:readbuf,fi_s:mutbuf,fi_source:u64,fi_rank:u64,fi_dimensions:u64,fi_from_state:u64,fi_geometry:u64,fi_hold:u64)
+  filled:u64 = call(fi_r,fi_s,fi_source,fi_rank,fi_dimensions,fi_from_state,fi_geometry) {"function":"rankn_expand225_fill"}
+  fi_one:u64 = const() {"value":1}
+  complete:bool = compare.eq(filled,fi_one)
+  branch complete descriptor(fi_s,fi_source,fi_rank,fi_geometry,fi_hold) failed()
+block descriptor(de_s:mutbuf,de_source:u64,de_rank:u64,de_geometry:u64,de_hold:u64)
+  expand_source_valid:u64 = call(de_s,de_source) {"function":"f64permview_source_v1"}
+  output:u64 = call(de_s,de_source,de_rank,de_geometry,de_hold) {"function":"rankn_shape_views_descriptor"}
+  expand_zero:u64 = const() {"value":0}
+  expand_created:bool = compare.ne(output,expand_zero)
+  branch expand_created expand_source(de_s,de_source,output,expand_source_valid) failed()
+block expand_source(es_s:mutbuf,es_source:u64,es_output:u64,es_valid:u64)
+  es_one:u64 = const() {"value":1}
+  es_selected:bool = compare.eq(es_valid,es_one)
+  branch es_selected expand_kind(es_s,es_source,es_output) expanded(es_output)
+block expand_kind(ek_s:mutbuf,ek_source:u64,ek_output:u64)
+  ek_pointer:u64 = call(ek_s,ek_output) {"function":"dptr"}
+  ek_offset:u64 = const() {"value":40}
+  ek_at:u64 = int.add.wrap(ek_pointer,ek_offset)
+  ek_kind:u64 = call(ek_s,ek_at) {"function":"r43_local_getw_scan3920v1_11"}
+  ek_zero:u64 = const() {"value":0}
+  ek_plain:bool = compare.eq(ek_kind,ek_zero)
+  branch ek_plain expand_record(ek_s,ek_source,ek_output,ek_pointer) expanded(ek_output)
+block expand_record(er_s:mutbuf,er_source:u64,er_output:u64,er_pointer:u64)
+  er_req_offset:u64 = const() {"value":32}
+  er_req_at:u64 = int.add.wrap(er_pointer,er_req_offset)
+  er_one:u64 = const() {"value":1}
+  er_set:u64 = call(er_s,er_req_at,er_one) {"function":"putw"}
+  er_kind:u64 = const() {"value":44}
+  er_zero:u64 = const() {"value":0}
+  er_recorded:u64 = call(er_s,er_output,er_kind,er_source,er_zero) {"function":"record"}
+  er_ready:bool = compare.ne(er_recorded,er_zero)
+  branch er_ready expand_validate(er_s,er_output) failed()
+block expand_validate(ev_s:mutbuf,ev_output:u64)
+  ev_valid:u64 = call(ev_s,ev_output) {"function":"f64permview_valid_v1"}
+  ev_one:u64 = const() {"value":1}
+  ev_ready:bool = compare.eq(ev_valid,ev_one)
+  branch ev_ready expanded(ev_output) expand_unsupported(ev_s)
+block expand_unsupported(eu_s:mutbuf)
+  eu_code:u64 = const() {"value":7}
+  eu_refused:u64 = call(eu_s,eu_code) {"function":"terror"}
+  ret(eu_refused)
+block expanded(ex_output:u64)
+  ret(ex_output)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

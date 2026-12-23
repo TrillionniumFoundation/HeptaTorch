@@ -1,0 +1,195 @@
+fn runtime_saved_failure_command_v1(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
+  opcode:u64 = call(r,rec) {"function":"getr"}
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  jump reserved(r,o,s,rec,at,opcode,one,zero)
+block reserved(rr:readbuf,ro:mutbuf,rs:mutbuf,rrec:u64,rat:u64,rop:u64,ri:u64,rbad:u64)
+  limit:u64 = const() {"value":8}
+  more:bool = compare.lt(ri,limit)
+  branch more read_reserved(rr,ro,rs,rrec,rat,rop,ri,rbad) validate(ro,rs,rat,rop,rbad)
+block read_reserved(wr:readbuf,wo:mutbuf,ws:mutbuf,wrec:u64,wat:u64,wop:u64,wi:u64,wbad:u64)
+  width:u64 = const() {"value":8}
+  displacement:u64 = int.mul.wrap(wi,width)
+  address:u64 = int.add.wrap(wrec,displacement)
+  word:u64 = call(wr,address) {"function":"getr"}
+  bad:u64 = bit.or(wbad,word)
+  increment:u64 = const() {"value":1}
+  next_operand:u64 = int.add.wrap(wi,increment)
+  jump reserved(wr,wo,ws,wrec,wat,wop,next_operand,bad)
+block validate(vo:mutbuf,vs:mutbuf,vat:u64,vop:u64,vbad:u64)
+  vzero:u64 = const() {"value":0}
+  clean:bool = compare.eq(vbad,vzero)
+  branch clean query(vo,vs,vat,vop) invalid(vo,vs,vat,vop)
+block query(qo:mutbuf,qs:mutbuf,qat:u64,qop:u64)
+  event_at:u64 = const() {"value":4016}
+  saved:u64 = call(qs,event_at) {"function":"getw"}
+  qzero:u64 = const() {"value":0}
+  no_event:bool = compare.eq(saved,qzero)
+  branch no_event empty(qo,qs,qat,qop) saved_live(qo,qs,qat,qop,saved)
+block saved_live(lo:mutbuf,ls:mutbuf,lat:u64,lop:u64,lh:u64)
+  saved_row:u64 = call(ls,lh) {"function":"so_saved_live"}
+  lzero:u64 = const() {"value":0}
+  present:bool = compare.ne(saved_row,lzero)
+  branch present version_row(lo,ls,lat,lop,lh,saved_row) empty(lo,ls,lat,lop)
+block version_row(co:mutbuf,cs:mutbuf,cat:u64,cop:u64,ch:u64,cr:u64)
+  counter_offset:u64 = const() {"value":24}
+  counter_at:u64 = int.add.wrap(cr,counter_offset)
+  counter_handle:u64 = call(cs,counter_at) {"function":"so_uget"}
+  counter:u64 = call(cs,counter_handle) {"function":"so_version_live"}
+  czero:u64 = const() {"value":0}
+  counter_live:bool = compare.ne(counter,czero)
+  branch counter_live mismatch(co,cs,cat,cop,ch,cr,counter) corrupt(co,cs,cat,cop)
+block mismatch(mo:mutbuf,ms:mutbuf,mat:u64,mop:u64,mh:u64,mr:u64,mc:u64)
+  expected_offset:u64 = const() {"value":32}
+  current_offset:u64 = const() {"value":16}
+  expected_at:u64 = int.add.wrap(mr,expected_offset)
+  current_at:u64 = int.add.wrap(mc,current_offset)
+  expected:u64 = call(ms,expected_at) {"function":"so_uget"}
+  current:u64 = call(ms,current_at) {"function":"so_uget"}
+  changed:bool = compare.ne(expected,current)
+  branch changed source(mo,ms,mat,mop,mh,mr,expected,current) empty(mo,ms,mat,mop)
+block source(fo:mutbuf,fs:mutbuf,fat:u64,fop:u64,fh:u64,fr:u64,fe:u64,fc:u64)
+  origin:u64 = call(fs,fh) {"function":"native_saved_failure_source_v1"}
+  fzero:u64 = const() {"value":0}
+  has_origin:bool = compare.ne(origin,fzero)
+  branch has_origin source_binding(fo,fs,fat,fop,fr,origin,fe,fc) empty(fo,fs,fat,fop)
+block source_binding(bo:mutbuf,bs:mutbuf,bat:u64,bop:u64,br:u64,bp:u64,be:u64,bc:u64)
+  storage_offset:u64 = const() {"value":16}
+  version_offset:u64 = const() {"value":24}
+  storage_at:u64 = int.add.wrap(br,storage_offset)
+  version_at:u64 = int.add.wrap(br,version_offset)
+  saved_storage:u64 = call(bs,storage_at) {"function":"so_uget"}
+  saved_version:u64 = call(bs,version_at) {"function":"so_uget"}
+  tensor_storage_offset:u64 = const() {"value":216}
+  tensor_version_offset:u64 = const() {"value":224}
+  tensor_storage_at:u64 = int.add.wrap(bp,tensor_storage_offset)
+  tensor_version_at:u64 = int.add.wrap(bp,tensor_version_offset)
+  tensor_storage:u64 = call(bs,tensor_storage_at) {"function":"getw"}
+  tensor_version:u64 = call(bs,tensor_version_at) {"function":"getw"}
+  same_storage:bool = compare.eq(saved_storage,tensor_storage)
+  same_version:bool = compare.eq(saved_version,tensor_version)
+  same_binding:bool = bool.and(same_storage,same_version)
+  branch same_binding metadata(bo,bs,bat,bop,bp,be,bc) corrupt(bo,bs,bat,bop)
+block metadata(do:mutbuf,ds:mutbuf,dat:u64,dop:u64,dp:u64,de:u64,dc:u64)
+  rank:u64 = call(ds,dp) {"function":"getw"}
+  rank_max:u64 = const() {"value":4}
+  inline:bool = compare.le(rank,rank_max)
+  dtype_offset:u64 = const() {"value":576}
+  dtype_at:u64 = int.add.wrap(dp,dtype_offset)
+  dtype:u64 = call(ds,dtype_at) {"function":"getw"}
+  f32:u64 = const() {"value":0}
+  real32:bool = compare.eq(dtype,f32)
+  scoped:bool = bool.and(inline,real32)
+  branch scoped operation(do,ds,dat,dop,dp,rank,de,dc) empty(do,ds,dat,dop)
+block operation(ko:mutbuf,ks:mutbuf,kat:u64,kop:u64,kp:u64,kr:u64,ke:u64,kc:u64)
+  kind_offset:u64 = const() {"value":40}
+  kind_at:u64 = int.add.wrap(kp,kind_offset)
+  kind:u64 = call(ks,kind_at) {"function":"getw"}
+  fill_kind:u64 = const() {"value":63322}
+  fill:bool = compare.eq(kind,fill_kind)
+  flags_offset:u64 = const() {"value":664}
+  flags_at:u64 = int.add.wrap(kp,flags_offset)
+  flags:u64 = call(ks,flags_at) {"function":"getw"}
+  alias_bit:u64 = const() {"value":1}
+  alias:u64 = bit.and(flags,alias_bit)
+  alias_zero:u64 = const() {"value":0}
+  view:bool = compare.ne(alias,alias_zero)
+  named:bool = bool.or(fill,view)
+  fill_tag:u64 = const() {"value":1}
+  view_tag:u64 = const() {"value":2}
+  tag:u64 = select(view,view_tag,fill_tag)
+  branch named capacity(ko,ks,kat,kop,kp,kr,ke,kc,tag) empty(ko,ks,kat,kop)
+block capacity(po:mutbuf,ps:mutbuf,pat:u64,pop:u64,pp:u64,pr:u64,pe:u64,pc:u64,pt:u64)
+  length_word:usize = buffer.len(po)
+  length:u64 = int.cast(length_word) {"mode":"wrap"}
+  available:u64 = int.sub.wrap(length,pat)
+  full_size:u64 = const() {"value":96}
+  fits:bool = compare.le(full_size,available)
+  branch fits populated(po,ps,pat,pop,pp,pr,pe,pc,pt) no_room(po,ps,pat,pop)
+block populated(ao:mutbuf,as:mutbuf,aat:u64,aop:u64,ap:u64,ar:u64,ae:u64,ac:u64,atg:u64)
+  one_a:u64 = const() {"value":1}
+  jump response(ao,as,aat,aop,one_a,ap,ar,ae,ac,atg)
+block no_room(no:mutbuf,ns:mutbuf,nat:u64,nop:u64)
+  room_code:u64 = const() {"value":3}
+  room_status:u64 = call(ns,room_code) {"function":"terror"}
+  jump empty(no,ns,nat,nop)
+block invalid(io:mutbuf,is:mutbuf,iat:u64,iop:u64)
+  invalid_code:u64 = const() {"value":7}
+  invalid_status:u64 = call(is,invalid_code) {"function":"terror"}
+  jump empty(io,is,iat,iop)
+block corrupt(eo:mutbuf,es:mutbuf,eat:u64,eop:u64)
+  corrupt_code:u64 = const() {"value":9}
+  corrupt_status:u64 = call(es,corrupt_code) {"function":"terror"}
+  jump empty(eo,es,eat,eop)
+block empty(zo:mutbuf,zs:mutbuf,zat:u64,zop:u64)
+  zero_z:u64 = const() {"value":0}
+  jump response(zo,zs,zat,zop,zero_z,zero_z,zero_z,zero_z,zero_z,zero_z)
+block response(so:mutbuf,ss:mutbuf,sat:u64,sop:u64,svalue:u64,sp:u64,srank:u64,se:u64,sc:u64,stag:u64)
+  szero:u64 = const() {"value":0}
+  status:u64 = call(ss,szero) {"function":"getw"}
+  okay_s:bool = compare.eq(status,szero)
+  value:u64 = select(okay_s,svalue,szero)
+  sone:u64 = const() {"value":1}
+  present_s:bool = compare.eq(value,sone)
+  full_bytes:u64 = const() {"value":64}
+  payload_bytes:u64 = select(present_s,full_bytes,szero)
+  wrote_opcode:u64 = call(so,sat,sop) {"function":"putw"}
+  e8:u64 = const() {"value":8}
+  e16:u64 = const() {"value":16}
+  e24:u64 = const() {"value":24}
+  e32:u64 = const() {"value":32}
+  status_at:u64 = int.add.wrap(sat,e8)
+  value_at:u64 = int.add.wrap(sat,e16)
+  payload_at:u64 = int.add.wrap(sat,e24)
+  wrote_status:u64 = call(so,status_at,status) {"function":"putw"}
+  wrote_value:u64 = call(so,value_at,value) {"function":"putw"}
+  wrote_payload:u64 = call(so,payload_at,payload_bytes) {"function":"putw"}
+  begin:u64 = int.add.wrap(sat,e32)
+  end:u64 = int.add.wrap(begin,payload_bytes)
+  branch present_s copy(so,ss,begin,end,sp,srank,se,sc,stag,szero) done(end)
+block copy(yo:mutbuf,ys:mutbuf,ybegin:u64,yend:u64,yp:u64,yr:u64,ye:u64,yc:u64,yt:u64,yi:u64)
+  count:u64 = const() {"value":8}
+  another:bool = compare.lt(yi,count)
+  branch another word_kind(yo,ys,ybegin,yend,yp,yr,ye,yc,yt,yi) done(yend)
+block word_kind(xo:mutbuf,xs:mutbuf,xb:u64,xe:u64,xp:u64,xr:u64,xexpected:u64,xcurrent:u64,xt:u64,xi:u64)
+  zero_x:u64 = const() {"value":0}
+  is_rank:bool = compare.eq(xi,zero_x)
+  branch is_rank write_word(xo,xs,xb,xe,xp,xr,xexpected,xcurrent,xt,xi,xr) shape_or_version(xo,xs,xb,xe,xp,xr,xexpected,xcurrent,xt,xi)
+block shape_or_version(ho:mutbuf,hs:mutbuf,hb:u64,he:u64,hp:u64,hr:u64,hexpected:u64,hcurrent:u64,ht:u64,hi:u64)
+  shape_last:u64 = const() {"value":4}
+  shape_word:bool = compare.le(hi,shape_last)
+  branch shape_word shape_axis(ho,hs,hb,he,hp,hr,hexpected,hcurrent,ht,hi) version_word(ho,hs,hb,he,hp,hr,hexpected,hcurrent,ht,hi)
+block shape_axis(jo:mutbuf,js:mutbuf,jb:u64,je:u64,jp:u64,jr:u64,jexpected:u64,jcurrent:u64,jt:u64,ji:u64)
+  defined_axis:bool = compare.le(ji,jr)
+  axis_zero:u64 = const() {"value":0}
+  branch defined_axis shape_value(jo,js,jb,je,jp,jr,jexpected,jcurrent,jt,ji) write_word(jo,js,jb,je,jp,jr,jexpected,jcurrent,jt,ji,axis_zero)
+block shape_value(uo:mutbuf,us:mutbuf,ub:u64,ue:u64,up:u64,ur:u64,uexpected:u64,ucurrent:u64,ut:u64,ui:u64)
+  uone:u64 = const() {"value":1}
+  axis:u64 = int.sub.wrap(ui,uone)
+  uwidth:u64 = const() {"value":8}
+  axis_bytes:u64 = int.mul.wrap(axis,uwidth)
+  shape_base:u64 = const() {"value":96}
+  shape_delta:u64 = int.add.wrap(shape_base,axis_bytes)
+  shape_at:u64 = int.add.wrap(up,shape_delta)
+  shape:u64 = call(us,shape_at) {"function":"getw"}
+  jump write_word(uo,us,ub,ue,up,ur,uexpected,ucurrent,ut,ui,shape)
+block version_word(vo2:mutbuf,vs2:mutbuf,vb2:u64,ve2:u64,vp2:u64,vr2:u64,vexpected2:u64,vcurrent2:u64,vt2:u64,vi2:u64)
+  expected_index:u64 = const() {"value":5}
+  current_index:u64 = const() {"value":6}
+  is_expected:bool = compare.eq(vi2,expected_index)
+  is_current:bool = compare.eq(vi2,current_index)
+  current_or_tag:u64 = select(is_current,vcurrent2,vt2)
+  version_or_tag:u64 = select(is_expected,vexpected2,current_or_tag)
+  jump write_word(vo2,vs2,vb2,ve2,vp2,vr2,vexpected2,vcurrent2,vt2,vi2,version_or_tag)
+block write_word(wo2:mutbuf,ws2:mutbuf,wb2:u64,we2:u64,wp2:u64,wr2:u64,wexpected2:u64,wcurrent2:u64,wt2:u64,wi2:u64,ww2:u64)
+  output_width:u64 = const() {"value":8}
+  output_delta:u64 = int.mul.wrap(wi2,output_width)
+  output_at:u64 = int.add.wrap(wb2,output_delta)
+  written_word:u64 = call(wo2,output_at,ww2) {"function":"putw"}
+  output_one:u64 = const() {"value":1}
+  next_word:u64 = int.add.wrap(wi2,output_one)
+  jump copy(wo2,ws2,wb2,we2,wp2,wr2,wexpected2,wcurrent2,wt2,next_word)
+block done(result:u64)
+  ret(result)
+end
