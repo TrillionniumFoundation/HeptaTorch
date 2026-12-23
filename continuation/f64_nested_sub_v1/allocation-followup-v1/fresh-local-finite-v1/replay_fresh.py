@@ -58,7 +58,74 @@ CONTROL_NAMES = (
     "oversized-complete-file-index-only-without-partial-payload",
     "following-small-report-emitted-completely-within-total-budget",
     "annotated-original-workflow-role-refused",
+    "complete-original-workflow-program-extraction",
+    "under-indented-nonblank-workflow-line-refused",
+    "unterminated-original-Python-heredoc-refused",
 )
+
+WORKFLOW_PARSER_EXPECTED = {
+    "original_workflow": {
+        "heredocs": [
+            {
+                "blob_sha": "77085180d110755acf72918a91b20a2ab22df3b3",
+                "bytes": 2225,
+                "sha256": "3eb6d7bba863b3d0a1258752266fa89e65107d4557858cd46feb031e1b18f279"
+            },
+            {
+                "blob_sha": "58f2d03052e7442216fc2f0a0b11e2caaf22304b",
+                "bytes": 3309,
+                "sha256": "0314e23c094096deee017d739c31284c9c662185f9427a3cb54433d75d01da22"
+            },
+            {
+                "blob_sha": "c874029e6173b5a9b533a73bf320a470f182d527",
+                "bytes": 366,
+                "sha256": "b16bb361e6c71c7ed1764ab06aa566f775d4199adc5dcc6604714a3ef10838d5"
+            },
+            {
+                "blob_sha": "2bff7972b7471f7110a629fa0d0c7908038dc82d",
+                "bytes": 905,
+                "sha256": "4da83d3cfca498f16d0f45f8fe15f2285e56dd9dde9d9e7e609b997b1b534d76"
+            },
+            {
+                "blob_sha": "955dba66d10185253c3dd89db22b92cd870d9033",
+                "bytes": 2027,
+                "sha256": "01be2207b61d69170f4645cc589a1bcf0d70f33dfa2be91338b1d3d80a11be5f"
+            },
+            {
+                "blob_sha": "ab9686a50e92f20725f89ec7cf75eb6520637844",
+                "bytes": 2383,
+                "sha256": "b38b5756b16d31c77c2e4bc0192773db502c8b1b39ccce7776f8d83bcce3cf65"
+            },
+            {
+                "blob_sha": "ace61e843a5f1d7e486b1b314f48498f4076faa6",
+                "bytes": 14359,
+                "sha256": "7725f5079a924a784da843bfd583669de357fa7638cc027b27d70340f1bc6a87"
+            }
+        ],
+        "commands": [
+            {
+                "blob_sha": "2c74cfec8d4a2bd00d38d606dcac19c8345e131a",
+                "bytes": 131,
+                "sha256": "644165ba113b8e7078149ba150a43bed8da49cce01df2ddbcf0b257289ed0408"
+            },
+            {
+                "blob_sha": "29ee8e9bf78b936ac7d1850a7ba912befb884677",
+                "bytes": 108,
+                "sha256": "59f1639871913a47927d43a8cf6e7cd210e57a851da57ec348d684512bfb162c"
+            }
+        ]
+    },
+    "emitter_workflow": {
+        "heredocs": [
+            {
+                "blob_sha": "812159b3b516572c9fc9b299236e0360a3e40596",
+                "bytes": 13224,
+                "sha256": "a39223c8b9f76b99a0a5e59432b6aee82fd9a5f7eb10dff5f0df871a02102f41"
+            }
+        ],
+        "commands": []
+    }
+}
 
 def need(value, message):
     if not value:
@@ -288,8 +355,10 @@ def workflow_programs(raw):
             index += 1
             body = []
             while index < len(lines) and lines[index].rstrip("\r\n") != indentation + delimiter:
-                need(lines[index].startswith(indentation), "complete unchanged workflow indentation")
-                body.append(lines[index][len(indentation):])
+                need(lines[index] in ("\n", "\r\n") or lines[index].startswith(indentation),
+                     "complete unchanged workflow indentation")
+                body.append(lines[index] if lines[index] in ("\n", "\r\n")
+                            else lines[index][len(indentation):])
                 index += 1
             need(index < len(lines), "closed complete Python heredoc")
             blocks.append("".join(body).encode("utf-8"))
@@ -297,6 +366,44 @@ def workflow_programs(raw):
             commands.append(command.group(1).encode("utf-8"))
         index += 1
     return blocks, commands
+
+def workflow_parser_regression(root, config):
+    """Compile every complete fixed donor body, preserving the original empty line."""
+    evidence, original_donor = [], None
+    for role in ("original_workflow", "emitter_workflow"):
+        pin = config[role]
+        raw, fact = whole(relative(root, pin["path"]), pin, MAX_SOURCE)
+        blocks, commands = workflow_programs(raw)
+        expected = WORKFLOW_PARSER_EXPECTED[role]
+        need([identity(body) for body in blocks] == expected["heredocs"]
+             and [identity(body) for body in commands] == expected["commands"],
+             "every complete original heredoc and single-quoted command body")
+        compiled = []
+        for index, body in enumerate(blocks + commands):
+            compile(body, pin["path"] + ":parser-regression:" + str(index),
+                    "exec", dont_inherit=True, optimize=0)
+            compiled.append(identity(body))
+        checked, checked_fact = whole(relative(root, pin["path"]), pin, MAX_SOURCE)
+        need(checked == raw and checked_fact == fact, "complete original donor remains unchanged")
+        evidence.append(dict(role=role, source=pin, complete_actual_file=fact,
+                             heredoc_identities=expected["heredocs"],
+                             command_identities=expected["commands"],
+                             complete_compiled_programs=compiled))
+        if role == "emitter_workflow":
+            original_donor = raw
+    need(original_donor is not None, "one complete original emitter donor")
+    lines = original_donor.decode("utf-8").splitlines(keepends=True)
+    need(lines[416] == "          python3.12 -I -S -B - <<'PY'\n"
+         and lines[595] == "\n" and lines[596] == "          PY\n",
+         "exact original observed command, literal empty line and closing delimiter")
+    return dict(complete_original_workflows=evidence,
+                complete_compiled_program_count=sum(len(row["complete_compiled_programs"])
+                                                    for row in evidence),
+                original_bare_empty_line_preserved=True,
+                complete_original_multiline_bodies_preserved=True,
+                original_native_program_count=9, original_emitter_program_count=1,
+                actual_CPython_compile_only=True, actual_program_bodies_executed=False), lines
+
 
 def workflow_binding(root, config, bodies, report):
     original = bodies[config["original_workflow"]["path"]]
@@ -517,9 +624,28 @@ def source_controls(root, scope, output, emitter, config):
         admitted_closed_role=original_workflow,
         rejected_original_annotated_role=annotated["original_workflow"],
         exact_original_role_predicate_preserved=True)
-    need([row["name"] for row in rows] == list(CONTROL_NAMES) and len(rows) == 17,
-         "all exact17 adapter/source controls passed")
-    return dict(controls=rows, passed_controls=17, positive_controls=4, rejection_controls=13,
+    parser_evidence, donor_lines = workflow_parser_regression(root, config)
+    need(parser_evidence["complete_compiled_program_count"] == 10,
+         "all original7 heredocs/two commands and the complete emitter donor compiled")
+    passed(CONTROL_NAMES[17], parser_evidence)
+    rows[-1]["synthetic_source_fixture_only"] = False
+    under_indented = list(donor_lines)
+    under_indented[595] = " pass\n"
+    reject(CONTROL_NAMES[18], lambda: workflow_programs("".join(under_indented).encode("utf-8")))
+    need(rows[-1]["evidence"]["message"] == "complete unchanged workflow indentation",
+         "nonblank under-indentation remains explicitly rejected")
+    rows[-1]["evidence"].update(original_donor=config["emitter_workflow"],
+                               changed_complete_input=identity("".join(under_indented).encode("utf-8")),
+                               only_line_596_changed=True)
+    truncated = "".join(donor_lines[:596]).encode("utf-8")
+    reject(CONTROL_NAMES[19], lambda: workflow_programs(truncated))
+    need(rows[-1]["evidence"]["message"] == "closed complete Python heredoc",
+         "missing complete delimiter remains explicitly rejected")
+    rows[-1]["evidence"].update(original_donor=config["emitter_workflow"],
+                               deliberately_unclosed_input=identity(truncated))
+    need([row["name"] for row in rows] == list(CONTROL_NAMES) and len(rows) == 20,
+         "all exact20 adapter/source controls passed")
+    return dict(controls=rows, passed_controls=20, positive_controls=5, rejection_controls=15,
                 complete_original_emitter_controls=fact, actual_file_IO=True)
 
 def require_source(output, root, scope, config, before, current_context):
@@ -537,9 +663,9 @@ def require_source(output, root, scope, config, before, current_context):
          and value["all_complete_source_inputs_unchanged"] is True
          and value["complete_fixed_inputs"] == value["complete_fixed_inputs_after"] == before
          and len(value["compiled_python"]) == 19
-         and value["source_controls"]["passed_controls"] == 17
-         and value["source_controls"]["positive_controls"] == 4
-         and value["source_controls"]["rejection_controls"] == 13
+         and value["source_controls"]["passed_controls"] == 20
+         and value["source_controls"]["positive_controls"] == 5
+         and value["source_controls"]["rejection_controls"] == 15
          and [row["name"] for row in value["source_controls"]["controls"]] == list(CONTROL_NAMES)
          and all(row["status"] == "PASS" and row["actual_CPython"] is True
                  for row in value["source_controls"]["controls"]), "same-job actual full SOURCE admission")
