@@ -1,0 +1,34 @@
+{
+  "schema": "heptatorch.original-upstream-successful-acquisition.v1",
+  "request": {
+    "repository_full_name": "pytorch/pytorch",
+    "ref": "31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457",
+    "path": "torch/csrc/DynamicTypes.cpp",
+    "encoding": "utf-8"
+  },
+  "requested_at": "2026-12-23 21:39:50 UTC",
+  "completed_at": "2026-12-23 21:39:50 UTC",
+  "response": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "content": "\n#include <torch/csrc/Dtype.h>\n#include <torch/csrc/DynamicTypes.h>\n#include <torch/csrc/Exceptions.h>\n#include <torch/csrc/Layout.h>\n#include <torch/csrc/Storage.h>\n#include <torch/csrc/utils/object_ptr.h>\n\n#include <array>\n\nnamespace torch {\nnamespace {\nstd::array<THPDtype*, static_cast<int>(at::ScalarType::NumOptions)>\n    dtype_registry = {};\n\nstd::array<THPLayout*, static_cast<int>(at::Layout::NumOptions)>\n    layout_registry = {};\n\n} // namespace\n\nvoid registerDtypeObject(THPDtype* dtype, at::ScalarType scalarType) {\n  dtype_registry[static_cast<int>(scalarType)] = dtype;\n}\n\nvoid registerLayoutObject(THPLayout* thp_layout, at::Layout layout) {\n  layout_registry[static_cast<int>(layout)] = thp_layout;\n}\n\nTHPDtype* getTHPDtype(at::ScalarType scalarType) {\n  auto dtype = dtype_registry[static_cast<int>(scalarType)];\n  TORCH_CHECK(dtype, \"unsupported scalarType\");\n  return dtype;\n}\n\nTHPLayout* getTHPLayout(at::Layout layout) {\n  auto thp_layout = layout_registry[static_cast<int>(layout)];\n  TORCH_CHECK(thp_layout, \"unsupported at::Layout\");\n  return thp_layout;\n}\n\nPyObject* createPyObject(const at::Storage& storage) {\n  // Note [Invalid Python Storages]\n  // When a user creates a python tensor wrapper subclass, the subclass\n  // is a tensor object that has a nullptr storage.\n  // We still allow users to call `my_subclass.untyped_storage()`, and get back\n  // a valid storage object (this can be useful for detecting aliasing\n  // information about storages from python). However, any accesses to the\n  // data_ptr is not allowed, through methods like\n  // x.untyped_storage().data_ptr()\n  PyObject* obj = THPStorage_Wrap(storage);\n  TORCH_CHECK_PYTHON(obj);\n  return obj;\n}\n\nstatic PyTypeObject* loadTypedStorageTypeObject() {\n  THPObjectPtr storage_module(PyImport_ImportModule(\"torch.storage\"));\n  TORCH_INTERNAL_ASSERT(storage_module && PyModule_Check(storage_module));\n\n  PyObject* typed_storage_obj =\n      PyObject_GetAttrString(storage_module, \"TypedStorage\");\n  TORCH_INTERNAL_ASSERT(typed_storage_obj && PyType_Check(typed_storage_obj));\n  return reinterpret_cast<PyTypeObject*>(typed_storage_obj);\n}\n\nstatic PyTypeObject* getTypedStorageTypeObject() {\n  // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)\n  static PyTypeObject* typed_storage_type_obj = loadTypedStorageTypeObject();\n  return typed_storage_type_obj;\n}\n\nbool isStorage(PyObject* obj) {\n  if (PyObject_TypeCheck(obj, getTypedStorageTypeObject())) {\n    return true;\n  }\n  return THPStorage_Check(obj);\n}\n\nstd::tuple<at::Storage, at::ScalarType, bool> createStorageGetType(\n    PyObject* obj) {\n  at::ScalarType scalar_type = at::ScalarType::Undefined;\n  bool is_typed_storage = PyObject_TypeCheck(obj, getTypedStorageTypeObject());\n  PyObject* untyped_storage_obj = nullptr;\n\n  if (is_typed_storage) {\n    // NOTE: `PyObject_GetAttrString` increments the refcounts to `dtype` and\n    // `_untyped_storage`, so we must decrement them. The refcounts will still\n    // stay nonzero since the `TypedStorage` maintains a reference.\n    PyObject* dtype_obj = PyObject_GetAttrString(obj, \"dtype\");\n    TORCH_INTERNAL_ASSERT(dtype_obj);\n    TORCH_INTERNAL_ASSERT(THPDtype_Check(dtype_obj));\n    scalar_type = reinterpret_cast<THPDtype*>(dtype_obj)->scalar_type;\n    Py_DECREF(dtype_obj);\n\n    untyped_storage_obj = PyObject_GetAttrString(obj, \"_untyped_storage\");\n    TORCH_INTERNAL_ASSERT(untyped_storage_obj);\n    Py_DECREF(untyped_storage_obj);\n\n  } else {\n    scalar_type = at::kByte;\n    untyped_storage_obj = obj;\n  }\n\n  TORCH_CHECK(\n      THPStorage_Check(untyped_storage_obj),\n      \"not a storage '\",\n      Py_TYPE(obj)->tp_name,\n      \"'\");\n\n  auto storage = THPStorage_Unpack(untyped_storage_obj);\n  return std::make_tuple(std::move(storage), scalar_type, is_typed_storage);\n}\n\nat::Storage createStorage(PyObject* obj) {\n  return std::get<0>(createStorageGetType(obj));\n}\n\n} // namespace torch\n",
+      "encoding": "utf-8",
+      "sha": "0131b986575c2abbb5ce9e64695285e41ca15088",
+      "display_url": "https://github.com/pytorch/pytorch/blob/31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457/torch/csrc/DynamicTypes.cpp",
+      "display_title": "DynamicTypes.cpp"
+    },
+    "isError": false
+  },
+  "acquisition_policy": {
+    "same_connector": true,
+    "source_commit_fixed": true,
+    "scope": "only missing complete original body",
+    "first_request_after_previous_4800_second_backoff": false,
+    "previous_not_before_UTC": null
+  }
+}
