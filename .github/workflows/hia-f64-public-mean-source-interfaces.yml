@@ -1,0 +1,115 @@
+name: Actual public mean package import source interfaces
+on:
+  push:
+    branches:
+      - hia/continuation-20261215
+    paths:
+      - '.github/workflows/hia-f64-public-mean-source-interfaces.yml'
+      - 'continuation/f64_mean_ad_v1/public-qualification-v1/**'
+      - 'continuation/f64_mean_ad_v1/public-api-v1/**'
+      - 'tools/public_tensor_training_f64_mse_reductions_v1/package/**'
+      - 'heptatorch/values.py'
+permissions:
+  contents: read
+concurrency:
+  group: hia-public-mean-source-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source:
+    if: github.repository == 'TrillionniumFoundation/HeptaTorch' && github.ref == 'refs/heads/hia/continuation-20261215'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Check out the exact public source commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /heptatorch/
+            /tools/
+            /tests/
+            /compatibility/
+            /continuation/
+      - name: Execute five actual CPython complete package import and cleanup controls
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PUBLIC_MEAN_SOURCE_SCOPE="$RUNNER_TEMP/hia-f64-public-mean-source-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf 'PUBLIC_MEAN_SOURCE_SCOPE=%s\n' "$PUBLIC_MEAN_SOURCE_SCOPE" >> "$GITHUB_ENV"
+          test ! -e "$PUBLIC_MEAN_SOURCE_SCOPE"
+          mkdir -p "$PUBLIC_MEAN_SOURCE_SCOPE"
+          sha256sum --check <<'PINS'
+          0d733e6c605bcd63fdb7646df0ec707567ad65e875043f89357400879a99b05c  continuation/f64_mean_ad_v1/public-qualification-v1/driver.py
+          03860f033795a5ee14a949e06a4e76be44e2289164d9e87811b19052dca80c2b  continuation/f64_mean_ad_v1/public-qualification-v1/run_source_interfaces.py
+          d53c0e2a43cd6318ee76614462f6354240cf5536360bb109e9b0067fb57b6b2b  continuation/f64_mean_ad_v1/public-qualification-v1/package_verifier.py
+          d359b8a09a651e90a833e16f2e79c211b3126c65045eb612484138b40f2655e1  continuation/f64_mean_ad_v1/public-qualification-v1/candidate_admission.py
+          9b4d97dabdadfd2ca61b4190962aa1b9a527c5a8fb72f329ef5c2e751f7dfeec  continuation/f64_mean_ad_v1/public-qualification-v1/candidate-tensors.py
+          4776272840ae864544fdccb86a4c095f4323785b1232511d3a46538f26e19bc4  continuation/f64_mean_ad_v1/public-qualification-v1/runtime-loading-component.json
+          d03f2e3e2ece173181e2e35b043b7beb9a3d33b8f0881e1bd8379bbc95d47bf6  continuation/f64_mean_ad_v1/public-qualification-v1/fixture-input.json
+          49dce3a3c9dafa831892fea7f801cdd4bf28635565983af00da9edcc56258b7d  continuation/f64_mean_ad_v1/public-api-v1/bind_public_package.py
+          8757bf10ac7adbc972513561e64f78bdfb35238afc8d03cf34715e4aeb325b73  continuation/f64_mean_ad_v1/public-api-v1/candidate-init.py
+          a861d19054c2b408cb72073f25452531342d246b15a162793f074b0c2492bb47  continuation/f64_mean_ad_v1/public-api-v1/public_suite.py
+          fd7445a51b3e790e4702edbbc98b1935083dad158c729bc5d4852e208ce5859d  continuation/f64_mean_ad_v1/public-api-v1/public_api_extension.py
+          b1b40e78e879b83bba527cc5244fe477f41eee449a8a3e68877843396c5e5127  continuation/f64_mean_ad_v1/public-api-v1/public-entry-plan.json
+          PINS
+          set +e
+          timeout --signal=TERM --kill-after=30s 300s python3.12 -I -S -B continuation/f64_mean_ad_v1/public-qualification-v1/run_source_interfaces.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --fixture "$GITHUB_WORKSPACE/continuation/f64_mean_ad_v1/public-qualification-v1/fixture-input.json" \
+            --fixture-sha256 d03f2e3e2ece173181e2e35b043b7beb9a3d33b8f0881e1bd8379bbc95d47bf6 \
+            --output "$PUBLIC_MEAN_SOURCE_SCOPE/controls" \
+            2>&1 | tee "$PUBLIC_MEAN_SOURCE_SCOPE/source-controls.console"
+          source_exit=${PIPESTATUS[0]}
+          set -e
+          printf '{"exit_code":%s,"deadline_seconds":300,"kill_after_seconds":30,"actual_native":false,"actual_Torch":false}\n' \
+            "$source_exit" > "$PUBLIC_MEAN_SOURCE_SCOPE/source-controls-exit.json"
+          exit "$source_exit"
+      - name: Re-read the complete actual source control report
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          path=Path(os.environ["PUBLIC_MEAN_SOURCE_SCOPE"])/"controls/source-interface-report.json"
+          raw=path.read_bytes()
+          value=json.loads(raw)
+          assert value["schema"]=="heptatorch.f64.mean-ad.public-import-source-controls.v1"
+          assert value["status"]=="PASS_ACTUAL_CPYTHON_PUBLIC_IMPORT_INTERFACES"
+          assert value["actual_CPython"] is True
+          assert value["actual_native"] is False and value["actual_Torch"] is False
+          assert value["actual_HIA_compiler"] is False
+          assert value["primary_present"] is False and value["complete_retention_errors"]==[]
+          assert len(value["controlled_cases"])==5
+          assert all(row["status"]=="PASS" and row["all_actual_candidate_namespaces_removed"] is True
+                     and row["complete_before_sys_path"]==row["complete_after_sys_path"]
+                     for row in value["controlled_cases"])
+          assert all(row["binding"]["complete_initializer_executed"] is True
+                     and row["binding"]["original_absolute_imports_executed"] is True
+                     and row["actual_call_form_interfaces"]==["tensor","functional"]
+                     for row in value["controlled_cases"][:2])
+          assert value["manual_package_export_alias_assigned"] is False
+          assert value["copied_original_nn_and_optimizer_sources_unchanged"] is True
+          assert path.read_bytes()==raw
+          print(json.dumps(dict(status=value["status"],actual_CPython=True,
+              actual_native=False,actual_Torch=False,controlled_cases=5,
+              complete_report=dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())),
+              sort_keys=True),flush=True)
+          PY
+      - name: Preserve complete source reports and original failure traces
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-mean-source-interfaces-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-f64-public-mean-source-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          include-hidden-files: true
