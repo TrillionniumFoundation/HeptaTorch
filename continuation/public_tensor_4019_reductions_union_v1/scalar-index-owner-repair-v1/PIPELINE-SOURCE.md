@@ -1,0 +1,11 @@
+# Owner successor common pipeline SOURCE
+
+This standalone workflow runs no HIA compiler or native numerical process. It reads416 complete fixed source inputs, compiles139 Python files, and compiles all three complete workflow Python heredocs before either source process starts. The original2.2MiB wheel manifest remains an exact pinned historical input and is read as a whole in CI; all new physical source files remain below1MiB.
+
+The first source process reruns the new Owner SOURCE gate in this job, including the whole64 portable positives,9 portable refusals,76 exact candidate-source classifier cases and10 annotated-plan boundary controls. The second process checks that complete report against the same physical checkout file facts, imports all seven new source/build helpers, replays all53 exact full-file code and fixture edits in both directions, calls the actual new gate.fixed and gate.decode on the complete new fixture, and exercises its original wrong-hash rejection. It independently executes the entire original four-parent admission and the Owner successor admission, verifies all256 composed parent routes and64 current Owner routes, then exercises a wrong input-SHA rejection.
+
+The pipeline source coordinator does not pass arbitrary metadata into its strict four-field file reader. Original ancestor readers retain their own unchanged metadata contracts; their complete declared physical identities are checked against the fixed checkout inventory after execution. The new Owner checker handles the original multipart plan's annotated rows only at its explicitly bound full-row boundary.
+
+Each source command has an explicit1200-second deadline and30-second termination grace, within separate25-minute steps. The job allows60 minutes for both source commands plus fixed input compilation and post-stop retention. The workflow's original five complete bounded emitter functions are unchanged, with a2MiB rendered console cap and complete artifact retention. The CLI and report paths are included in the immutable workflow.
+
+Expected pipeline status: PASS_ACTUAL_OWNER_SUCCESSOR_PIPELINE_SOURCE_ONLY. Schema: heptatorch.scalar-index-owner-repair.actual-pipeline-source.v1. Actual values can be claimed only after execution. All hosted preparation flags remain actual_CPython=false, actual_HIA_compiler=false, actual_native=false, actual_Torch=false.
