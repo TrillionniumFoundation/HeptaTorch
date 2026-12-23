@@ -1,0 +1,134 @@
+{
+  "client": "/home/qq/HeptaTorch-work/r42-nograd-selfmul-numeric-resume4-v1/cold-v2/candidate/client",
+  "client_modules": {
+    "__init__.py": {
+      "bytes": 2299,
+      "sha256": "2ebe02d082e2f1d76424b258a44df6da2c0344d7af2f3e5e5b8f0aa200c51dd8"
+    },
+    "_functional.py": {
+      "bytes": 23714,
+      "sha256": "45d07233f7707ecef4d3a27b78ad33ef84126ea5026c0f4bd59c4ad462211708"
+    },
+    "_functional_binary.py": {
+      "bytes": 7133,
+      "sha256": "794827aa111fa932f48210f18fb82828744ff52bfbee166db720e64ce52136ff"
+    },
+    "_functional_complex.py": {
+      "bytes": 268,
+      "sha256": "141cab0e1b1f09ceb769799a5b657f6a6dfeb7129cc03b1d5f6be1bb7cd08a2f"
+    },
+    "_functional_ops.py": {
+      "bytes": 2265,
+      "sha256": "fef6bbed2d2817d3fe29ce49a82a3bc33b4c364055e0dd6787e2bb3eb88728ea"
+    },
+    "_functional_selection.py": {
+      "bytes": 733,
+      "sha256": "726327a975ff739ccd626ef21db7e2fed00875458aa826d0c142dcc033fd36fa"
+    },
+    "_grad_mode.py": {
+      "bytes": 3980,
+      "sha256": "a6b2d39e51dfad1d04844347614403da054426099fa3cdfcfed260ce718d0dbc"
+    },
+    "_hooks.py": {
+      "bytes": 1834,
+      "sha256": "65fe58f96d94f2206e3818a75070ff173ad56c7c685be870444c721db203e6b4"
+    },
+    "_native.py": {
+      "bytes": 18703,
+      "sha256": "ce15c2ea99a847073e6b3d9cc8e65c1daee95043403c83298591c3149ea00b2b"
+    },
+    "_rankn.py": {
+      "bytes": 6554,
+      "sha256": "4de2c21e65e7da1b2250c93378e7f784a6f8419cf447d48e17e8e6f2865ff158"
+    },
+    "_tensor.py": {
+      "bytes": 89189,
+      "sha256": "96f66d1da824872739d1c97bfc14fc50d773f13db5814aac34792841c664414a"
+    },
+    "nn.py": {
+      "bytes": 63457,
+      "sha256": "b25380495905bf6b75010622b0acd90aa7a32b6110fcd91b80508df9b4130fbd"
+    },
+    "optim.py": {
+      "bytes": 12637,
+      "sha256": "d8106781f0ebe5d71d7d271242d57ab7f9c9575be12468060e9461d02e03803f"
+    }
+  },
+  "controller": "import hashlib,json,os,stat,struct,subprocess,sys,time,traceback\nfrom pathlib import Path\nq=json.load(sys.stdin);F=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\");watch={}\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef pin(b):return{\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef bind(p,expected=None):\n p=Path(p);s=p.lstat();need(stat.S_ISREG(s.st_mode)and s.st_nlink==1 and not any(x.is_symlink()for x in(p,*p.parents)),\"ordinary input\");b=p.read_bytes();ph={k:str(getattr(s,k))for k in F};need(ph=={k:str(getattr(p.lstat(),k))for k in F},\"stable bytes\")\n if expected:need(pin(b)=={k:expected[k]for k in(\"bytes\",\"sha256\")},\"bound complete file \"+str(p))\n v={**pin(b),\"physical\":ph}\n if str(p)in watch:need(watch[str(p)]==v,\"all nine input fields unchanged\")\n watch[str(p)]=v;return b\ndef record(p,expected=None):\n raw=bind(p,expected);return json.loads(raw),{\"path\":str(p),**pin(raw)}\nO=Path(q[\"output\"]);O.mkdir(parents=True,exist_ok=False)\ndef put(n,b):\n p=O/n;p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:need(f.write(b)==len(b),\"complete write\");f.flush();os.fsync(f.fileno())\n need(bind(p)==b,\"complete readback\");return{\"path\":str(p),**pin(b)}\nput(\"controller.py\",q[\"controller\"].encode());put(\"request.json\",enc(q));bind(q[\"image\"][\"path\"],q[\"image\"])\nfrozen,fp=record(q[\"original154\"][\"path\"],q[\"original154\"]);need(frozen[\"status\"]==\"FAILURES_PRESERVED\"and frozen[\"original_focused_cases\"]==154 and frozen[\"image\"]==q[\"image\"],\"preserved whole original154 execution\")\noriginal76,sp=record(q[\"original76\"][\"path\"],q[\"original76\"]);need(original76[\"status\"]==\"FAILURES_PRESERVED\"and original76[\"cases\"]==76 and original76[\"image\"]==q[\"image\"],\"preserved whole original76 execution\")\nexpected_phases={\"owned16\",\"protocol16\",\"highaxis\",\"all76\",\"core\",\"transaction\",\"regression\"};need({x[\"phase\"]for x in frozen[\"phases\"]}==expected_phases,\"all original phase receipts\")\nfor row in frozen[\"phases\"]:\n if row[\"phase\"]==\"regression\":need(row[\"status\"]==\"NOT_RUN_PRIOR154_FAILURE\",\"broad phase not run past original known failure\")\n elif row[\"phase\"]==\"all76\":need(row[\"status\"]==\"FAIL\"and row[\"exit_code\"]==2,\"original76 not relabeled\")\n else:\n  need(row[\"status\"]==\"PASS\"and row[\"exit_code\"]==0,\"all other original phases pass\");rr,rp=record(row[\"phase_report\"][\"path\"],row[\"phase_report\"]);need(rr[\"status\"].startswith(\"PASS\"),\"whole original phase report\")\nphase76={x[\"name\"]:x for x in original76[\"phases\"]};need(len(phase76)==7 and sum(x[\"cases\"]for x in phase76.values())==76,\"complete76\")\nneed({n for n,x in phase76.items()if x[\"status\"]!=\"PASS\"}=={\"selfmul16-v1\",\"leafmul16-v1\"},\"only scoped old no-grad refusal populations differ\")\nfor n,row in phase76.items():\n if n not in{\"selfmul16-v1\",\"leafmul16-v1\"}:need(row[\"passed\"]==row[\"cases\"]and row[\"failed\"]==0 and row[\"exit_code\"]==0,\"original remaining44 unchanged\")\npositive,pp=record(q[\"positive20\"][\"path\"],q[\"positive20\"]);retained,rp=record(q[\"retained16\"][\"path\"],q[\"retained16\"])\nfor report,cases in((positive,20),(retained,16)):\n need(report[\"status\"]==\"PASS\"and report[\"cases\"]==report[\"passed\"]==cases and report[\"failed\"]==0 and report[\"complete_population\"]and report[\"image\"]=={k:q[\"image\"][k]for k in(\"bytes\",\"sha256\")}and report[\"client\"]==q[\"client_modules\"],\"complete independent original new populations\")\n need(all(x[\"lifetime\"][\"status\"]==\"PASS\"and x[\"wire_replay\"]is True for x in report[\"results\"]),\"new population lifetime and full wire\")\ntorch_compare,tp=record(q[\"torch_comparison\"][\"path\"],q[\"torch_comparison\"]);need(torch_compare[\"status\"]==\"PASS20_VALUES_MODE_OWNER_VERSION_WITH_LAYOUT_OPEN\"and torch_compare[\"cases\"]==torch_compare[\"passed\"]==20 and not torch_compare[\"failures\"]and torch_compare[\"native_report\"]==q[\"positive20\"],\"independent actual Torch values/mode/owner/Version evidence\")\nneed(torch_compare[\"owned_torch_creation_records\"]==40 and torch_compare[\"independent_version_mutation_cases\"]==10,\"actual independent owner/version controls\")\ntorch4,torch4_pin=record(q[\"torch4\"][\"path\"],q[\"torch4\"]);torch4_capture,torch4_capture_pin=record(q[\"torch4_capture\"][\"path\"],q[\"torch4_capture\"]);need(torch4[\"status\"]==\"PASS_ACTUAL_TORCH_ORIGINAL4\"and torch4[\"cases\"]==torch4[\"passed\"]==4 and torch4[\"failed\"]==0 and torch4[\"torch_executed\"]and torch4_capture[\"process\"][\"exit_code\"]==0 and torch4_capture[\"reference\"]==q[\"torch4\"],\"fresh actual Torch exact original four inputs\")\nactual4_comparisons=[]\ndef frames(raw):\n result=[];at=0\n while at<len(raw):\n  need(len(raw)-at>=16,\"complete frame envelope\");n=16+struct.unpack_from(\"<Q\",raw,at+8)[0];need(n<=len(raw)-at,\"complete frame body\");result.append(raw[at:at+n]);at+=n\n return result\ndef first_transition(kind,case_id,old_trace,new_trace):\n paths={};arrays={}\n for side,root in((\"old\",old_trace),(\"new\",new_trace)):\n  for label in(\"requests.frames.bin\",\"responses.frames.bin\"):\n   p=root/label;raw=bind(p);paths[side+\"/\"+label]={\"path\":str(p),**pin(raw)};arrays[side+\"/\"+label]=frames(raw)\n  transport,tp=record(root/\"transport.json\");need(transport[\"clean_eof\"]and transport[\"exit_code\"]==0,\"both native traces terminate cleanly\");paths[side+\"/transport.json\"]=tp\n oldq=arrays[\"old/requests.frames.bin\"];newq=arrays[\"new/requests.frames.bin\"];oldr=arrays[\"old/responses.frames.bin\"];newr=arrays[\"new/responses.frames.bin\"]\n need(len(oldq)==len(oldr)and len(newq)==len(newr),\"complete command/response correspondence\")\n first=next(i for i,(a,b)in enumerate(zip(oldr,newr))if a!=b)\n need(first>0 and oldq[:first+1]==newq[:first+1]and oldr[:first]==newr[:first],\"identical actual original requests and responses through pre-admission prefix\")\n command=struct.unpack_from(\"<8Q\",newq[first],48);previous=struct.unpack_from(\"<8Q\",newq[first-1],48)\n need(previous[:2]==(60130,0)and command[:2]==(2,3)and command[2]==command[3]>0 and command[4:]==(0,0,0,0),\"exact previous disabled-mode self-multiply\")\n need(len(oldr[first])==48 and struct.unpack_from(\"<Q\",oldr[first],40)[0]==7,\"original exact unsupported response\")\n need(len(newr[first])==80 and struct.unpack_from(\"<3Q\",newr[first],24)==(3,1,0),\"new ordinary single success\")\n opcode,error,handle,payload=struct.unpack_from(\"<4Q\",newr[first],48);need(opcode==2 and error==payload==0 and handle>0,\"ordinary native output handle\")\n return{\"kind\":kind,\"id\":case_id,\"first_changed_frame\":first+1,\"command\":list(command),\"previous_command\":list(previous),\"old_status\":7,\"new_status\":0,\"original_frames\":len(oldq),\"candidate_frames\":len(newq),\"full_trace_inputs\":paths,\"identical_request_and_response_prefix\":True,\"different_post_refusal_control_flow_not_compared_as_same_oracle\":True}\ntransitions=[];jobs=[];derivations=[];original_results=[]\nfor row in q[\"drivers\"]:\n kind=row[\"kind\"];phase=phase76[row[\"phase\"]];old_report,op=record(phase[\"report\"][\"path\"],phase[\"report\"])\n need(old_report[\"status\"]==\"FAILURES_PRESERVED\"and old_report[\"cases\"]==16 and old_report[\"passed\"]==14 and old_report[\"failed\"]==2 and old_report[\"complete_population\"],\"exact complete original16 14pass2fail\")\n need(old_report[\"image\"]=={k:q[\"image\"][k]for k in(\"bytes\",\"sha256\")}and old_report[\"client\"]==q[\"client_modules\"],\"same original new image/client\")\n failures=[x for x in old_report[\"results\"]if x[\"status\"]!=\"PASS\"];need({x[\"id\"]for x in failures}=={row[\"prefix\"]+str(rank)+\"-normal_backward\"for rank in(5,64)},\"only exact two no-grad assumptions\")\n need(all(x[\"lifetime\"][\"status\"]==\"PASS\"and x[\"wire_replay\"]for x in old_report[\"results\"]),\"all original16 lifetimes and wire preserved\")\n for x in failures:\n  need(x[\"error\"][\"type\"]==\"AssertionError\"and x[\"error\"][\"message\"]==row[\"label\"]+\": operation unexpectedly succeeded\",\"original positive-admission failure retained\")\n  old_trace=Path(row[\"qualified_parent_actual\"])/\"cases\"/x[\"id\"]/\"native\";new_trace=Path(phase[\"report\"][\"path\"]).parent/\"cases\"/x[\"id\"]/\"native\"\n  transitions.append(first_transition(kind,x[\"id\"],old_trace,new_trace))\n source_path=Path(row[\"source\"]);original=bind(source_path,row[\"pin\"]);need(old_report[\"runner\"]==pin(original),\"original executed exact driver\")\n before=row[\"before_block\"].encode();after=row[\"after_block\"].encode();need(original.count(before)==1,\"one exact whole admission block\")\n extended=original.replace(before,after,1);need(extended.count(after)==1 and extended.replace(after,before,1)==original,\"whole-program inverse and every other byte unchanged\");compile(extended,str(source_path),\"exec\")\n inventory={}\n for path in sorted(source_path.parent.iterdir()):\n  if path.is_file()and path.suffix in(\".py\",\".json\"):\n   raw=bind(path);inventory[path.name]={\"before\":put(\"basis/\"+kind+\"/\"+path.name,raw),\"after\":put(\"generated/\"+kind+\"/\"+path.name,extended if path==source_path else raw)}\n need(\"run.py\"in inventory and inventory[\"run.py\"][\"before\"][\"sha256\"]==q[\"helper\"][\"sha256\"],\"entire unchanged rational helper\")\n derivation={\"kind\":kind,\"whole_program_before\":original.decode(),\"whole_program_after\":extended.decode(),\"before\":pin(original),\"after\":pin(extended),\"before_block\":before.decode(),\"after_block\":after.decode(),\"whole_original_byte_inverse\":True,\"every_other_program_byte_unchanged\":True,\"complete_original_population_unchanged\":True,\"original_helper_unchanged\":q[\"helper\"],\"existing_terminal_error_observer_corrections_retained\":kind==\"leaf\",\"all_companions\":inventory}\n dp=put(\"generated/\"+kind+\"/DOMAIN_DERIVATION.json\",enc(derivation));derivations.append(dp)\n driver=O/\"generated\"/kind/source_path.name;actual=O/(kind+\"-extended16\");logs=O/\"phases\"/kind;logs.mkdir(parents=True)\n args=[sys.executable,\"-I\",\"-S\",\"-B\",str(driver),\"--client\",q[\"client\"],\"--binary\",q[\"image\"][\"path\"],\"--expected-image-sha256\",q[\"image\"][\"sha256\"],\"--output\",str(actual)]\n put(\"phases/\"+kind+\"/invocation.json\",enc({\"argv\":args,\"automatic_retry\":False,\"timeout_seconds\":900}))\n jobs.append((kind,args,actual,logs,pin(extended)));original_results.append({\"kind\":kind,\"report\":op,\"passed\":14,\"failed\":2,\"original_refusal_failures_not_relabeled\":True})\nneed(len(transitions)==4,\"complete four observed domain transitions\");put(\"WIRE_TRANSITIONS.json\",enc(transitions));put(\"inputs-before.json\",enc(watch))\nresults=[]\nfor kind,args,actual,logs,driver_pin in jobs:\n start=time.monotonic()\n with(logs/\"stdout\").open(\"xb\")as so,(logs/\"stderr\").open(\"xb\")as se:p=subprocess.run(args,stdout=so,stderr=se,timeout=900)\n report,reportpin=record(actual/\"report.json\");passed=p.returncode==0 and report[\"status\"]==\"PASS\"and report[\"cases\"]==report[\"passed\"]==16 and report[\"failed\"]==0 and report[\"complete_population\"]and report[\"runner\"]==driver_pin and report[\"client\"]==q[\"client_modules\"]and report[\"image\"]=={k:q[\"image\"][k]for k in(\"bytes\",\"sha256\")}and all(x[\"lifetime\"][\"status\"]==\"PASS\"and x[\"wire_replay\"]for x in report[\"results\"])\n if passed:\n  selected=[x for x in torch4[\"results\"]if x[\"case\"][\"parent\"]==kind];need(len(selected)==2,\"exact two original Torch cases\")\n  for tr in selected:\n   case_path=actual/\"cases\"/tr[\"case\"][\"id\"]/\"result.json\";case_result,case_pin=record(case_path)\n   events=[x[\"disabled_gradmode_positive\"]for x in case_result[\"observation\"][\"events\"]if \"disabled_gradmode_positive\"in x];need(len(events)==1,\"one complete new admission observation\")\n   observed=events[0];expected=tr[\"output\"];fields=(\"shape\",\"strides\",\"dtype\",\"requires_grad\",\"is_leaf\",\"version\",\"offset_bytes\",\"storage_bytes\",\"raw_hex\")\n   differences=[{\"field\":f,\"native\":observed[f],\"torch\":expected[f]}for f in fields if observed[f]!=expected[f]]\n   need(tr[\"status\"]==\"PASS\"and tr[\"output_grad_is_none\"]and tr[\"independent_input_mutation_version\"]and tr[\"input_weakrefs_dead\"]and tr[\"restored_gradient_mode\"]and expected[\"base_is_none\"],\"actual Torch complete ownership and Version semantics\")\n   actual4_comparisons.append({\"id\":tr[\"case\"][\"id\"],\"status\":\"PASS\"if not differences else\"FAIL\",\"fields\":list(fields),\"differences\":differences,\"native_case\":case_pin,\"native\":observed,\"torch\":expected})\n   if differences:passed=False\n result={\"kind\":kind,\"status\":\"PASS\"if passed else\"FAILURES_PRESERVED\",\"exit_code\":p.returncode,\"report\":reportpin,\"cases\":report[\"cases\"],\"passed\":report[\"passed\"],\"failed\":report[\"failed\"],\"seconds\":time.monotonic()-start,\"stdout\":pin((logs/\"stdout\").read_bytes()),\"stderr\":pin((logs/\"stderr\").read_bytes())};results.append(result);put(\"phases/\"+kind+\"/PROCESS.json\",enc(result));print(json.dumps(result),flush=True)\nfor path in list(watch):bind(path)\nput(\"inputs-after.json\",enc(watch))\npassed=all(x[\"status\"]==\"PASS\"for x in results)and len(actual4_comparisons)==4 and all(x[\"status\"]==\"PASS\"for x in actual4_comparisons)\nreport={\"schema\":\"heptatorch.nograd.explicit-domain-transition.r42.v1\",\"status\":\"PASS_DOMAIN_EXTENSION_WITH_PRESERVED_ORIGINAL4_REFUSALS\"if passed else\"FAILURES_PRESERVED\",\"original154_status\":\"FAILURES_PRESERVED\",\"original154_passed\":150,\"original154_failed\":4,\"original122_outside_both16_passed\":122,\"original32_passed\":28,\"original32_failed\":4,\"qualified_previous_population\":154 if passed else None,\"qualified_previous_population_composition\":\"122 original unchanged cases plus both complete 16-case programs with one exact no-grad admission-block extension each\",\"external2457_session_qualification_inherited\":False,\"actual_torch_comparison\":tp,\"actual_torch_original4\":torch4_pin,\"actual_torch_original4_capture\":torch4_capture_pin,\"actual_torch_original4_comparisons\":actual4_comparisons,\"forward_layout_open\":torch_compare[\"forward_layout_mismatches\"],\"original_fresh_trace_prefix_comparison\":transitions,\"original16_results\":original_results,\"extended16_results\":results,\"whole_program_derivations\":derivations,\"independent_original20\":pp,\"independent_original16_retained\":rp,\"all_input_bytes_and_nine_fields_unchanged\":True,\"image\":q[\"image\"],\"client\":q[\"client_modules\"],\"full_pytorch_rewrite_complete\":False}\np=put(\"REPORT.json\",enc(report));print(json.dumps({\"status\":report[\"status\"],\"report\":p,\"original_failed\":4,\"extended32_passed\":sum(x[\"passed\"]for x in results)}),flush=True);raise SystemExit(0 if passed else 2)\n",
+  "drivers": [
+    {
+      "after_block": "        with api.no_grad():\n            untracked = view * view\n        need(untracked.shape == shape and untracked.dtype is api.float64, \"complete no-grad geometry\")\n        need(untracked.to_bytes() == pack([product(value, value) for value in values]), \"independent no-grad squares\")\n        need(not untracked.requires_grad and untracked.is_leaf and untracked.grad is None, \"native no-grad result\")\n        need(untracked.metadata().storage_id != view.metadata().storage_id, \"independent no-grad Storage\")\n        need(untracked.metadata().version_id != view.metadata().version_id, \"independent no-grad Version\")\n        events.append({\"disabled_gradmode_positive\": snapshot(untracked)})\n        untracked.release()\n",
+      "before_block": "        with api.no_grad():\n            events.append({\"disabled_gradmode_refusal\": refusal(\n                api, lambda: view * view, 7, \"GradMode-disabled tracked self-multiply\")})\n",
+      "kind": "view",
+      "label": "GradMode-disabled tracked self-multiply",
+      "phase": "selfmul16-v1",
+      "pin": {
+        "bytes": 22096,
+        "sha256": "ca5517bc2244737868a6471d538e1518c89e4c7dcaac7247b28dd462c2e0a39e"
+      },
+      "prefix": "self-mul-rank",
+      "qualified_parent_actual": "/home/qq/HeptaTorch-work/r42-clientack-numeric-resume4-v1/regression-v1/all76/phases/selfmul16-v1/actual",
+      "source": "/home/qq/HeptaTorch-work/r42-nograd-selfmul-numeric-resume4-v1/regression-v1/all76/phases/selfmul16-v1/inputs/self_mul_controls.py"
+    },
+    {
+      "after_block": "        with api.no_grad():\n            untracked = leaf * leaf\n        need(untracked.shape == shape and untracked.dtype is api.float64, \"complete no-grad geometry\")\n        need(untracked.to_bytes() == pack([product(value, value) for value in values]), \"independent no-grad squares\")\n        need(not untracked.requires_grad and untracked.is_leaf and untracked.grad is None, \"native no-grad result\")\n        need(untracked.metadata().storage_id != leaf.metadata().storage_id, \"independent no-grad Storage\")\n        need(untracked.metadata().version_id != leaf.metadata().version_id, \"independent no-grad Version\")\n        events.append({\"disabled_gradmode_positive\": snapshot(untracked)})\n        untracked.release()\n",
+      "before_block": "        with api.no_grad():\n            events.append({\"disabled_gradmode_refusal\": refusal(\n                api, lambda: leaf * leaf, 7, \"GradMode-disabled leaf square\")})\n",
+      "kind": "leaf",
+      "label": "GradMode-disabled leaf square",
+      "phase": "leafmul16-v1",
+      "pin": {
+        "bytes": 23043,
+        "sha256": "6eedb92e7726e4f71f9d64e5b8c1b6d43e695df26aedf63d19f31ef617bd549c"
+      },
+      "prefix": "leaf-self-mul-rank",
+      "qualified_parent_actual": "/home/qq/HeptaTorch-work/r42-clientack-numeric-resume4-v1/regression-v1/all76/phases/leafmul16-v1/actual",
+      "source": "/home/qq/HeptaTorch-work/r42-nograd-selfmul-numeric-resume4-v1/regression-v1/all76/phases/leafmul16-v1/inputs/self_mul_controls.py"
+    }
+  ],
+  "helper": {
+    "bytes": 19219,
+    "sha256": "acd6f6503d21d0a7022eb996cc4498fa51096211455e12fb29560cb1a39af80b"
+  },
+  "image": {
+    "bytes": 15044608,
+    "path": "/home/qq/HeptaTorch-work/r42-nograd-selfmul-numeric-resume4-v1/cold-v2/cold-qualification-v1/cold1/heptatorch",
+    "sha256": "700e3100cec27d566da79e14f86d62ce012a8d53773e2dfc1c81d61b7edda0f0"
+  },
+  "original154": {
+    "bytes": 10220,
+    "path": "/home/qq/HeptaTorch-work/r42-nograd-selfmul-numeric-resume4-v1/regression-run-v1/REPORT.json",
+    "sha256": "5b1317f93cdfc9b40d63a766be8df17945dae7551a32d15ed1f2316c5d788152"
+  },
+  "original76": {
+    "bytes": 8475,
+    "path": "/home/qq/HeptaTorch-work/r42-nograd-selfmul-numeric-resume4-v1/regression-v1/all76/REPORT.json",
+    "sha256": "976fa3f14a5b91eb8f3eb2e3a24d4382cc11c11646d327d4614aa845c5848882",
+    "status": "FAILURES_PRESERVED"
+  },
+  "output": "/home/qq/HeptaTorch-work/r42-nograd-selfmul-numeric-resume4-v1/domain-extension-v1",
+  "positive20": {
+    "bytes": 10350,
+    "path": "/home/qq/HeptaTorch-work/r42-nograd-selfmul-numeric-resume4-v1/positive20-v2/actual/report.json",
+    "sha256": "348a179891e644ba0f103975fd9240fba7cf6f940e150896e1dd53323b6608b1"
+  },
+  "retained16": {
+    "bytes": 8846,
+    "path": "/home/qq/HeptaTorch-work/r42-nograd-selfmul-numeric-resume4-v1/retained16-v1/actual/report.json",
+    "sha256": "29850cad979b871ad8a13636bf3f11e4bed1a19f0eafd69483c74b1ed197dfc4"
+  },
+  "torch4": {
+    "bytes": 31029,
+    "path": "/home/qq/HeptaTorch-work/r42-nograd-selfmul-numeric-resume4-v1/torch-original-admission4-v1/actual/reference.json",
+    "sha256": "65d35a810e4f15e2ddd10c947e6acced6913c4c04297ecc06e74089d47cef91f"
+  },
+  "torch4_capture": {
+    "bytes": 1163,
+    "path": "/home/qq/HeptaTorch-work/r42-nograd-selfmul-numeric-resume4-v1/torch-original-admission4-v1/REPORT.json",
+    "sha256": "de6d1387edf23fdf554de0e713874ebd3e7366d8a9de28dd05b5c344f18734a1"
+  },
+  "torch_comparison": {
+    "bytes": 80953,
+    "path": "/home/qq/HeptaTorch-work/r42-nograd-selfmul-numeric-resume4-v1/torch-native-compare-v1/REPORT.json",
+    "sha256": "78b7f2e3729d0eed0a2403ce88d8796b57bf9c224eb75ddba5f0ebe788fdba27"
+  }
+}
