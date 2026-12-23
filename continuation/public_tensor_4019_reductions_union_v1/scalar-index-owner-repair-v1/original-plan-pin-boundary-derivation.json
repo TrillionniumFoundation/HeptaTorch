@@ -1,0 +1,136 @@
+{
+  "schema": "heptatorch.scalar-index-owner-repair.exact-original-plan-pin-boundary.v1",
+  "before": {
+    "path": "continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/source_controls.py",
+    "blob_sha": "36fd49dd6d9bb5f0c68de9cf34db5dfc0ac6b089",
+    "bytes": 42978,
+    "sha256": "508656847f01628ddbc92ebfff38a5c4fb5f6e0448612d615c2c107b0f70201e"
+  },
+  "after": {
+    "path": "continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/source_controls.py",
+    "blob_sha": "21eadf6254a9b803dfe4b067220e70d99af5e111",
+    "bytes": 46255,
+    "sha256": "c1323db6184bbca21a6a0f9e883aa13925e61fc1dda098481294353b0a895be2"
+  },
+  "ordered_literal_edits": [
+    {
+      "role": "explicit-original-plan-part-boundary-and-real-file-controls",
+      "before": "def replay(before, after, edits):\n",
+      "after": "def original_plan_part(inputs, parts, row):\n    fields = set(PIN_FIELDS) | {\"ordinal\", \"start\", \"end_exclusive\"}\n    need(type(row) is dict and set(row) == fields and type(row[\"ordinal\"]) is int\n         and 0 <= row[\"ordinal\"] < len(parts) and parts[row[\"ordinal\"]] == row\n         and type(row[\"start\"]) is int and type(row[\"end_exclusive\"]) is int\n         and row[\"start\"] >= 0 and row[\"end_exclusive\"] - row[\"start\"] == row[\"bytes\"],\n         \"exact complete annotated original plan part\")\n    raw = inputs.read({key: row[key] for key in PIN_FIELDS})\n    need(len(raw) == row[\"end_exclusive\"] - row[\"start\"],\n         \"whole original plan part occupies its complete fixed interval\")\n    return raw\n\n\ndef plan_pin_boundary_controls(inputs, parts):\n    row = copy.deepcopy(parts[0])\n    plain = {key: row[key] for key in PIN_FIELDS}\n    saved = inputs.read(plain)\n    need(original_plan_part(inputs, parts, row) == saved,\n         \"actual complete annotated and plain plan reads agree\")\n    result = [dict(name=\"exact-annotated-and-plain-whole-file-agree\", status=\"PASS\",\n                   annotated=row, physical_pin=plain, complete_file=identity(saved),\n                   actual_file_IO=True)]\n    try:\n        inputs.read(row)\n    except ValueError as error:\n        need(str(error) == \"exact declared physical input\",\n             \"the original strict four-field registry guard remains exact\")\n        result.append(dict(name=\"unchanged-registry-rejects-annotated-direct-read\",\n                           status=\"REJECTED\", complete_error=str(error)))\n    else:\n        raise ValueError(\"annotated direct read bypassed the original registry guard\")\n    changes = ((\"ordinal\", row[\"ordinal\"] + 1), (\"start\", row[\"start\"] + 1),\n               (\"end_exclusive\", row[\"end_exclusive\"] + 1),\n               (\"path\", row[\"path\"] + \".unbound\"), (\"bytes\", row[\"bytes\"] + 1),\n               (\"blob_sha\", \"0\" * 40), (\"sha256\", \"0\" * 64),\n               (\"unexpected_metadata\", True))\n    for field, value in changes:\n        changed = dict(row)\n        changed[field] = value\n        try:\n            original_plan_part(inputs, parts, changed)\n        except ValueError as error:\n            need(str(error) == \"exact complete annotated original plan part\",\n                 \"only the exact immutable part row may cross the metadata boundary\")\n            result.append(dict(name=\"reject-changed-plan-part-\" + field,\n                               status=\"REJECTED\", original=row, changed=changed,\n                               complete_error=str(error)))\n        else:\n            raise ValueError(\"changed annotated plan part was admitted: \" + field)\n    need(inputs.read(plain) == saved and original_plan_part(inputs, parts, row) == saved,\n         \"both complete original physical reads remain unchanged after all controls\")\n    need(len(result) == 10, \"one whole-file agreement and nine exact plan-pin refusals\")\n    return result\n\n\ndef replay(before, after, edits):\n",
+      "offset_in_current_before_bytes": 11124,
+      "offset_in_current_after_bytes": 11124
+    },
+    {
+      "role": "normalize-only-fully-bound-original-annotated-plan-rows",
+      "before": "    plan_raw = b\"\".join(inputs.read(pin) for pin in I[\"plan_parts\"])\n",
+      "after": "    plan_boundary = plan_pin_boundary_controls(inputs, PM[\"complete_ordered_parts\"]) if controls else []\n    plan_raw = b\"\".join(original_plan_part(inputs, PM[\"complete_ordered_parts\"], pin)\n                        for pin in I[\"plan_parts\"])\n",
+      "offset_in_current_before_bytes": 33059,
+      "offset_in_current_after_bytes": 33059
+    },
+    {
+      "role": "retain-full-plan-boundary-controls",
+      "before": "        portable_rejection_control_count=len(negative), complete_portable_rejections=negative,\n",
+      "after": "        portable_rejection_control_count=len(negative), complete_portable_rejections=negative,\n        original_plan_pin_boundary_control_count=len(plan_boundary),\n        complete_original_plan_pin_boundary_controls=plan_boundary,\n",
+      "offset_in_current_before_bytes": 40716,
+      "offset_in_current_after_bytes": 40716
+    },
+    {
+      "role": "require-complete-real-plan-boundary-population",
+      "before": "        need(len(negative) == 9 and len(source_cases) == 76\n",
+      "after": "        need(len(negative) == 9 and len(source_cases) == 76 and len(plan_boundary) == 10\n",
+      "offset_in_current_before_bytes": 42158,
+      "offset_in_current_after_bytes": 42158
+    }
+  ],
+  "whole_forward": {
+    "blob_sha": "21eadf6254a9b803dfe4b067220e70d99af5e111",
+    "bytes": 46255,
+    "sha256": "c1323db6184bbca21a6a0f9e883aa13925e61fc1dda098481294353b0a895be2"
+  },
+  "whole_inverse": {
+    "blob_sha": "36fd49dd6d9bb5f0c68de9cf34db5dfc0ac6b089",
+    "bytes": 42978,
+    "sha256": "508656847f01628ddbc92ebfff38a5c4fb5f6e0448612d615c2c107b0f70201e"
+  },
+  "unchanged_complete_Inputs_read_body": {
+    "blob_sha": "d752be22fe4ac051e3fd7d74797c3eabe530926d",
+    "bytes": 626,
+    "sha256": "06a74e9f706737047f48512328ff8f38f59bb0be41ae28c4bf1adf1ecd8337aa"
+  },
+  "complete_manifest": {
+    "blob_sha": "eda313485ff85b8214029e293ba19eb374168240",
+    "bytes": 3254,
+    "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/complete-plan.json.parts-manifest.json",
+    "sha256": "a84a92dcca0cea380f75c4f9e96360a85292ea940d2ca9c3f825398a35922033"
+  },
+  "exact_fixed_part_rows": [
+    {
+      "ordinal": 0,
+      "start": 0,
+      "end_exclusive": 675000,
+      "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/complete-plan.json.parts/part-000.json.part",
+      "blob_sha": "d1c665a45091d0fa5fa487f3b75a8ccf191c96d1",
+      "bytes": 675000,
+      "sha256": "e1655f7dc9ac5cf8e2457ebd705f9e101fb1179ffd534cf83f31ea56312e83bc"
+    },
+    {
+      "ordinal": 1,
+      "start": 675000,
+      "end_exclusive": 1350000,
+      "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/complete-plan.json.parts/part-001.json.part",
+      "blob_sha": "dbf7a984680d34bf09eceadb4a58cb65c6fbf6e1",
+      "bytes": 675000,
+      "sha256": "b70f62e796a83fe5a75f468c0ee49d8fba08823f4c96e054bf93a1658619b603"
+    },
+    {
+      "ordinal": 2,
+      "start": 1350000,
+      "end_exclusive": 2025000,
+      "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/complete-plan.json.parts/part-002.json.part",
+      "blob_sha": "52401dfd0abd6584bd47b301d10bf19059f86124",
+      "bytes": 675000,
+      "sha256": "8950c4badf842cd1141161b870b18da729116f1b0d502c3fd94a285f4eced478"
+    },
+    {
+      "ordinal": 3,
+      "start": 2025000,
+      "end_exclusive": 2700000,
+      "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/complete-plan.json.parts/part-003.json.part",
+      "blob_sha": "27297a5e030122b479cca0b1fdebeec184a20139",
+      "bytes": 675000,
+      "sha256": "334d6c4dbc791cc38ba71a352a6bdd8f3a01994b5cf4f21b5b41f1637b01d661"
+    },
+    {
+      "ordinal": 4,
+      "start": 2700000,
+      "end_exclusive": 3375000,
+      "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/complete-plan.json.parts/part-004.json.part",
+      "blob_sha": "39dbdcd27e23d2a6a3f49f2020213c2da311420f",
+      "bytes": 675000,
+      "sha256": "0505c5f2c46d6c3d6cebb193e88ad6d6ed19a69b14b4e330850a681659f41543"
+    },
+    {
+      "ordinal": 5,
+      "start": 3375000,
+      "end_exclusive": 4050000,
+      "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/complete-plan.json.parts/part-005.json.part",
+      "blob_sha": "7bdadc980e618478a3b7df8c3dcb86310abb4884",
+      "bytes": 675000,
+      "sha256": "392894637a0c2ba531345c64b33979c9b2322910f2527850f5c39a4a7094a624"
+    },
+    {
+      "ordinal": 6,
+      "start": 4050000,
+      "end_exclusive": 4555762,
+      "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/complete-plan.json.parts/part-006.json.part",
+      "blob_sha": "812edc033ca877b1fcb78f93bf045a5117bf627a",
+      "bytes": 505762,
+      "sha256": "46c3396d6b64631a6534b273d7976dfe55a9745ba5a4f7714b5d72af61cc7777"
+    }
+  ],
+  "original_PM_complete_annotated_equality_preserved": true,
+  "metadata_dropped_only_after_complete_ordinal_row_equality": true,
+  "expected_actual_plan_boundary_controls": 10,
+  "actual_CPython": false,
+  "actual_native": false
+}

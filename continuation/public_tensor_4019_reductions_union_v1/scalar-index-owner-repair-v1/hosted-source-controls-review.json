@@ -1,0 +1,2346 @@
+{
+  "schema": "heptatorch.scalar-index-owner-repair.hosted-source-controls-review.v1",
+  "source_program": {
+    "path": "continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/source_controls.py",
+    "blob_sha": "21eadf6254a9b803dfe4b067220e70d99af5e111",
+    "bytes": 46255,
+    "sha256": "c1323db6184bbca21a6a0f9e883aa13925e61fc1dda098481294353b0a895be2"
+  },
+  "source_input": {
+    "path": "continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/source-input.json",
+    "blob_sha": "73da5917cc16d749919c8dd58140707a1255aca4",
+    "bytes": 39431,
+    "sha256": "8fe323db6890fe5240c64b1d9e0752190374dbe291df6d9704c67acde9391439"
+  },
+  "workflow": {
+    "path": ".github/workflows/hia-public4019-scalar-index-owner-source.yml",
+    "blob_sha": "0cd31f1f4d27ae344d2f8f13fe21cad70591ecf0",
+    "bytes": 43985,
+    "sha256": "5105d040042b19ea4a16c37378daf5d58f47c5ab54d51680ac73fa4c48d8bdf1"
+  },
+  "complete_runtime_input_count": 99,
+  "complete_python_input_count": 11,
+  "complete_runtime_input_bytes": 20290230,
+  "all99_inputs_whole_bytes_verified": true,
+  "source_model_code": "function runOwnerSourceClassifier(raw,plan,H){\n function need(x,m){if(!x)throw Error(m);}\n const def=raw.slice(raw.indexOf(\"fn step_impl(\"),raw.indexOf(\"\\nend\\n\",raw.indexOf(\"fn step_impl(\"))+5);\n const re=/^block ([A-Za-z_][A-Za-z_0-9]*)\\(([^\\n]*)\\)\\n/gm, matches=[...def.matchAll(re)], blocks={};\n for(let i=0;i<matches.length;i++){\n  const m=matches[i],name=m[1];\n  if(!name.startsWith(\"readonly_query_\")&&name!==\"commit\")continue;\n  const end=matches[i+1]?.index??def.lastIndexOf(\"\\nend\\n\");\n  blocks[name]={params:m[2]?m[2].split(\",\").map(p=>p.split(\":\")[0]):[],lines:def.slice(m.index+m[0].length,end).trim().split(\"\\n\").map(x=>x.trim()).filter(Boolean).map(line=>{\n   let m;\n   if((m=/^branch (\\w+) (\\w+)\\(([^)]*)\\) (\\w+)\\(([^)]*)\\)$/.exec(line)))return {op:\"branch\",test:m[1],yes:m[2],ya:m[3]?m[3].split(\",\"):[],no:m[4],na:m[5]?m[5].split(\",\"):[]};\n   if((m=/^jump (\\w+)\\(([^)]*)\\)$/.exec(line)))return {op:\"jump\",target:m[1],args:m[2]?m[2].split(\",\"):[]};\n   if((m=/^ret\\(([^)]*)\\)$/.exec(line)))return {op:\"ret\",args:m[1]?m[1].split(\",\"):[]};\n   m=/^(.*?) = ([A-Za-z0-9_.]+)\\(([^)]*)\\)(?: (.*))?$/.exec(line);need(m,\"instruction \"+line);\n   const lhs=m[1].split(\":\"),attrs=m[4]||\"\";\n   return {op:m[2],lhs:lhs[0],type:lhs[1],args:m[3]?m[3].split(\",\"):[],callee:/\"function\":\"([^\"]+)\"/.exec(attrs)?.[1],constant:/\"value\":([0-9]+)/.exec(attrs)?.[1]};\n  })};\n }\n need(Object.keys(blocks).length===14,\"13 new +1originalblocks\");\n const rows=[];\n for(const c of plan.cases){\n  let commands=[];for(let i=0;i<(c.repeat||1);i++)commands.push(...c.commands);\n  const tail=H.fromHex?H.fromHex(c.append_hex||\"\"):Uint8Array.from((c.append_hex||\"\").match(/../g)||[],x=>parseInt(x,16));\n  let size=Math.max(32+commands.length*64+tail.length,c.pad_to||0);\n  let packet=new Uint8Array(size),dv=new DataView(packet.buffer);\n  packet.set([...c.magic||\"HTORCH03\"].map(x=>x.charCodeAt(0)),0);\n  dv.setBigUint64(8,BigInt(c.count_override??commands.length),true);\n  dv.setBigUint64(16,BigInt(c.declared_override??size),true);\n  dv.setBigUint64(24,BigInt(c.header_reserved||0),true);\n  commands.forEach((cmd,i)=>{for(let j=0;j<8;j++)dv.setBigUint64(32+i*64+j*8,BigInt(cmd[j]||0),true);});\n  packet.set(tail,32+64*commands.length);\n  if(c.truncate_to!==undefined)packet=packet.slice(0,c.truncate_to);\n  const oldSize=c.original_length??plan.default_original_length,trialSize=c.trial_length??oldSize;\n  const old={role:\"original\",raw:Uint8Array.from({length:oldSize},(_,i)=>(i*17+3)&255),dropped:false};\n  const trial={role:\"trial\",raw:Uint8Array.from({length:trialSize},(_,i)=>(i*17+3)&255),dropped:false};\n  for(const at of c.trial_flips||[]){need(at>=0&&at<trial.raw.length,\"flipbounded\");trial.raw[at]^=1;}\n  const work={role:\"fixture\",raw:new Uint8Array(0)};\n  const handles=JSON.parse(JSON.stringify(plan.default_handles));\n  for(const [h,v]of Object.entries(c.handle_overrides||{}))Object.assign(handles[h],v);\n  const slots={},desc={},vals={\"8\":BigInt(plan.node_limit)};\n  for(const row of Object.values(handles)){\n   slots[String(row.slot+48)]=BigInt(row.node);desc[String(row.node)]=BigInt(row.descriptor);\n   for(const [off,key]of [[576,\"dtype\"],[32,\"requires_grad\"],[40,\"history\"]])vals[String(row.descriptor+off)]=BigInt(row[key]);\n  }\n  const calls={},visits={},dropped=[];let steps=0,label=\"readonly_query_header\",passed=[packet,old,trial,BigInt(plan.returned_output_bytes),work],result;\n  const bytes=v=>v instanceof Uint8Array?v:v.raw;\n  function invoke(fn,args){\n   calls[fn]=(calls[fn]||0)+1;\n   if(fn===\"getr\"){let p=bytes(args[0]),at=Number(args[1]);need(at>=0&&at+8<=p.length,\"getr bounds\");return new DataView(p.buffer,p.byteOffset,p.byteLength).getBigUint64(at,true);}\n   if(fn===\"so_slot_lookup\"){need(args[0]===trial&&args[1]===1n,\"trialslot\");return BigInt(handles[String(args[2])]?.slot||0);}\n   if(fn===\"so_uget\"){need(args[0]===trial&&String(args[1])in slots,\"slotreply\");return slots[String(args[1])];}\n   if(fn===\"getw\"){need(args[0]===trial&&String(args[1])in vals,\"getwreply\");return vals[String(args[1])];}\n   if(fn===\"dptr\"){need(args[0]===trial&&String(args[1])in desc,\"dptrreply\");return desc[String(args[1])];}\n   throw Error(\"callee \"+fn);\n  }\n  while(!result){\n   const b=blocks[label];need(b&&passed.length===b.params.length,\"block \"+label);\n   visits[label]=(visits[label]||0)+1;\n   const env=Object.fromEntries(b.params.map((n,i)=>[n,passed[i]]));let transfer=false;\n   for(const ins of b.lines){\n    steps++;need(steps<=20000000,\"bounded\");\n    const args=(ins.args||[]).map(n=>{need(n in env,\"undeclared \"+n);return env[n]});\n    if(ins.op===\"branch\"){need(typeof env[ins.test]===\"boolean\",\"bool\");let yes=env[ins.test];label=yes?ins.yes:ins.no;passed=(yes?ins.ya:ins.na).map(n=>env[n]);transfer=true;break;}\n    if(ins.op===\"jump\"){label=ins.target;passed=args;transfer=true;break;}\n    if(ins.op===\"ret\"){result=args;transfer=true;break;}\n    let v;\n    switch(ins.op){\n     case \"const\":v=BigInt(ins.constant);break;\n     case \"call\":v=invoke(ins.callee,args);break;\n     case \"buffer.len\":v=BigInt(bytes(args[0]).length);break;\n     case \"borrow.mut\":case \"borrow.read\":need(!args[0].dropped,\"live loan\");v=args[0];break;\n     case \"loan.end\":break;\n     case \"owner.drop\":need(!args[0].dropped&&(args[0]===old||args[0]===trial),\"one drop\");args[0].dropped=true;dropped.push(args[0].role);break;\n     case \"buffer.load\":{const p=bytes(args[0]),i=Number(args[1]);need(i>=0&&i<p.length,\"load bounds\");v=BigInt(p[i]);break;}\n     case \"compare.eq\":v=args[0]===args[1];break;\n     case \"compare.ne\":v=args[0]!==args[1];break;\n     case \"compare.lt\":v=args[0]<args[1];break;\n     case \"compare.le\":v=args[0]<=args[1];break;\n     case \"compare.gt\":v=args[0]>args[1];break;\n     case \"compare.ge\":v=args[0]>=args[1];break;\n     case \"bool.and\":v=args[0]&&args[1];break;\n     case \"bool.or\":v=args[0]||args[1];break;\n     case \"bit.and\":v=args[0]&args[1];break;\n     case \"bit.or\":v=args[0]|args[1];break;\n     case \"int.cast\":v=args[0];break;\n     case \"int.add.wrap\":v=args[0]+args[1];break;\n     case \"int.sub.wrap\":v=args[0]-args[1];break;\n     case \"int.mul.wrap\":v=args[0]*args[1];break;\n     case \"int.div.checked\":need(args[1]!==0n,\"div\");v=args[0]/args[1];break;\n     case \"int.shr.checked\":need(args[1]>=0n&&args[1]<64n,\"shift\");v=args[0]>>args[1];break;\n     default:throw Error(ins.op);\n    }\n    if(ins.lhs!==\"_\"){const width={u64:64,usize:64,u32:32,u8:8}[ins.type];if(width)v=BigInt.asUintN(width,v);env[ins.lhs]=v;}\n   }\n   need(transfer,\"transfer\");\n  }\n  const wanted=c.expected===\"preserve\"?old:trial;\n  need(result[0]===wanted&&result[1]===BigInt(plan.returned_output_bytes),\"case result \"+c.name);\n  need(dropped.length===1&&dropped[0]===(wanted===old?\"trial\":\"original\")&&!wanted.dropped,\"case owner \"+c.name);\n  rows.push({name:c.name,status:\"PASS_HOSTED_SOURCE_MODEL_ONLY\",selected:c.expected,steps,calls,block_visits:visits,packet:H.identity(packet),actual_CPython:false,actual_HIA_compiler:false,actual_native:false,actual_Torch:false});\n }\n return {schema:\"heptatorch.scalar-index-owner-repair.hosted-classifier-source-model.v1\",candidate:H.identity(raw),complete_case_rows:rows,source_model_controls:rows.length,positive:rows.filter(x=>x.selected===\"preserve\").length,fallback:rows.filter(x=>x.selected===\"commit\").length,scope:\"Exact candidate block source interpreted with explicit helper replies, not HIA compilation or native Owner evidence\",actual_CPython:false,actual_native:false,actual_Torch:false};\n}",
+  "source_model_code_identity": {
+    "blob_sha": "7e217023946934aa445d6b620194ebe625d57228",
+    "bytes": 7462,
+    "sha256": "7e4fed98463b627ca6b6e032458847c88c0c2f7c2fe02e2df7236ac235ed3aaf"
+  },
+  "complete_source_model_result": {
+    "schema": "heptatorch.scalar-index-owner-repair.hosted-classifier-source-model.v1",
+    "candidate": {
+      "blob_sha": "c7cc035dc34abf1015f264d3cae42cda02a1a1f2",
+      "bytes": 47630,
+      "sha256": "1be678d28bb9893a92d0b9f0b832e60481e74735a8c081e2a0a2ef885e5ad8cd"
+    },
+    "complete_case_rows": [
+      {
+        "name": "preserve-i64-metadata",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "preserve",
+        "steps": 1922,
+        "calls": {
+          "getr": 24,
+          "so_slot_lookup": 2,
+          "so_uget": 2,
+          "getw": 8,
+          "dptr": 2
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 3,
+          "readonly_query_record": 2,
+          "readonly_query_slot": 2,
+          "readonly_query_node": 2,
+          "readonly_query_descriptor": 2,
+          "readonly_query_equal_sizes": 1,
+          "readonly_query_equal_loop": 129,
+          "readonly_query_equal_byte": 128,
+          "readonly_query_equal_next": 128,
+          "readonly_query_preserve": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "preserve-bool-metadata",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "preserve",
+        "steps": 1922,
+        "calls": {
+          "getr": 24,
+          "so_slot_lookup": 2,
+          "so_uget": 2,
+          "getw": 8,
+          "dptr": 2
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 3,
+          "readonly_query_record": 2,
+          "readonly_query_slot": 2,
+          "readonly_query_node": 2,
+          "readonly_query_descriptor": 2,
+          "readonly_query_equal_sizes": 1,
+          "readonly_query_equal_loop": 129,
+          "readonly_query_equal_byte": 128,
+          "readonly_query_equal_next": 128,
+          "readonly_query_preserve": 1
+        },
+        "packet": {
+          "blob_sha": "46b47f24069359f044b484ecf3eceb7f1a8a7035",
+          "bytes": 160,
+          "sha256": "30f2b2d4f48c1149b058793608eacb606f2ea433baa1388982e16aff47dd6316"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "preserve-i64-values",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "preserve",
+        "steps": 1823,
+        "calls": {
+          "getr": 15,
+          "so_slot_lookup": 1,
+          "so_uget": 1,
+          "getw": 4,
+          "dptr": 1
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 2,
+          "readonly_query_record": 1,
+          "readonly_query_slot": 1,
+          "readonly_query_node": 1,
+          "readonly_query_descriptor": 1,
+          "readonly_query_equal_sizes": 1,
+          "readonly_query_equal_loop": 129,
+          "readonly_query_equal_byte": 128,
+          "readonly_query_equal_next": 128,
+          "readonly_query_preserve": 1
+        },
+        "packet": {
+          "blob_sha": "7906113f9277b98ff8a26ebd1a8d86568decac13",
+          "bytes": 96,
+          "sha256": "4d3f67a7be11e6d8d929724442045f539dfbe2ef471cc4aba63871cd5f057c3e"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "preserve-bool-values",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "preserve",
+        "steps": 1823,
+        "calls": {
+          "getr": 15,
+          "so_slot_lookup": 1,
+          "so_uget": 1,
+          "getw": 4,
+          "dptr": 1
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 2,
+          "readonly_query_record": 1,
+          "readonly_query_slot": 1,
+          "readonly_query_node": 1,
+          "readonly_query_descriptor": 1,
+          "readonly_query_equal_sizes": 1,
+          "readonly_query_equal_loop": 129,
+          "readonly_query_equal_byte": 128,
+          "readonly_query_equal_next": 128,
+          "readonly_query_preserve": 1
+        },
+        "packet": {
+          "blob_sha": "c244e115c3c6e26d02b2ea90bd0dcbb3b41d96ac",
+          "bytes": 96,
+          "sha256": "a4efa15c1538014f8046e08a910100d3d6f178e9c2e2d2962c3b44a81d777e87"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "preserve-zero-element-read",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "preserve",
+        "steps": 1823,
+        "calls": {
+          "getr": 15,
+          "so_slot_lookup": 1,
+          "so_uget": 1,
+          "getw": 4,
+          "dptr": 1
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 2,
+          "readonly_query_record": 1,
+          "readonly_query_slot": 1,
+          "readonly_query_node": 1,
+          "readonly_query_descriptor": 1,
+          "readonly_query_equal_sizes": 1,
+          "readonly_query_equal_loop": 129,
+          "readonly_query_equal_byte": 128,
+          "readonly_query_equal_next": 128,
+          "readonly_query_preserve": 1
+        },
+        "packet": {
+          "blob_sha": "53c1d7c6109ad8a305320d28318a44dfa868aed1",
+          "bytes": 96,
+          "sha256": "df9f3b9c1d58116365d644af60a187ab69d17818b0adcad7df51a7a0e7408828"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "preserve-complete-multi-handle-frame",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "preserve",
+        "steps": 2318,
+        "calls": {
+          "getr": 60,
+          "so_slot_lookup": 6,
+          "so_uget": 6,
+          "getw": 24,
+          "dptr": 6
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 7,
+          "readonly_query_record": 6,
+          "readonly_query_slot": 6,
+          "readonly_query_node": 6,
+          "readonly_query_descriptor": 6,
+          "readonly_query_equal_sizes": 1,
+          "readonly_query_equal_loop": 129,
+          "readonly_query_equal_byte": 128,
+          "readonly_query_equal_next": 128,
+          "readonly_query_preserve": 1
+        },
+        "packet": {
+          "blob_sha": "1ca12a05b00605d603c5fed88d5822196b61db82",
+          "bytes": 416,
+          "sha256": "eb1bf707df4bf3b15271362c61416c41981ffd2e9e1bde2a0112a17d9b87c874"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "preserve-complete-maximum-canonical-record-count",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "preserve",
+        "steps": 1623641,
+        "calls": {
+          "getr": 147453,
+          "so_slot_lookup": 16383,
+          "so_uget": 16383,
+          "getw": 65532,
+          "dptr": 16383
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 16384,
+          "readonly_query_record": 16383,
+          "readonly_query_slot": 16383,
+          "readonly_query_node": 16383,
+          "readonly_query_descriptor": 16383,
+          "readonly_query_equal_sizes": 1,
+          "readonly_query_equal_loop": 129,
+          "readonly_query_equal_byte": 128,
+          "readonly_query_equal_next": 128,
+          "readonly_query_preserve": 1
+        },
+        "packet": {
+          "blob_sha": "030f9dcde001e4b82540c0193b023cecd94aeed5",
+          "bytes": 1048544,
+          "sha256": "92f0fbafb49dbd5c9c7917d8564646f874e5f5fe7d4a07c65be4087c316d2a09"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-op13-nonzero-word2",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 105,
+        "calls": {
+          "getr": 14
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "18b2ad282042753246c3062f8c6bb997bd05adf4",
+          "bytes": 96,
+          "sha256": "234e5013837cc0dbdd73bb3a7710b1ba4401421fcda6df76412d109667444ffd"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-op13-nonzero-word3",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 105,
+        "calls": {
+          "getr": 14
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "2d38e3b3398e259127e62d698006ed938b9221f1",
+          "bytes": 96,
+          "sha256": "99bbf30736feb0e516fed4f9062cedc8465191d3b74d13224e0716b7ba42db38"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-op13-nonzero-word4",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 105,
+        "calls": {
+          "getr": 14
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "106b3349a2d0bc93360558dcc715f1c91ef0a8ec",
+          "bytes": 96,
+          "sha256": "e09eb82c4c81147132713c4a4a186f92a3022d8c2b9f4117a8d4cb02e23d538a"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-op13-nonzero-word5",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 105,
+        "calls": {
+          "getr": 14
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "7b20cd945d421b30561ba54fa53e8a7178f6b62f",
+          "bytes": 96,
+          "sha256": "ae699bb0c90da12b2057f3743a8fd4c3ec4219f7a052a4fb61567b46aa56e980"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-op13-nonzero-word6",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 105,
+        "calls": {
+          "getr": 14
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "d1f9b8f61bc1065c8dc1f3aa5a27ee26a6adfd4f",
+          "bytes": 96,
+          "sha256": "be59dc840de72aef4bf972f321286dc97f826755f3ee21c313532ada885fa0e7"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-op13-nonzero-word7",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 105,
+        "calls": {
+          "getr": 14
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "1ddedd2d54daa5b926898581a22e4f77a5981902",
+          "bytes": 96,
+          "sha256": "14f40a607cf6af484b843ddb20d2e101296932f4fc8758998de09e409b83fb1b"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-op96-nonzero-word2",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 105,
+        "calls": {
+          "getr": 14
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "d9f4ef6e200f7be90a164437a677f514afa288a8",
+          "bytes": 96,
+          "sha256": "6c323d0f0aa00bdc495c7e4af158e2f3f64e31e727cadeab14291eb499c28dec"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-op96-nonzero-word3",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 105,
+        "calls": {
+          "getr": 14
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "0bb0f166ba07d61feaa4c277ce1d5fa6f81e8a55",
+          "bytes": 96,
+          "sha256": "fb8fdbadb9d2a08e4ee82f97394f5d664fd9603885b4baa3748e672644005ef6"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-op96-nonzero-word4",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 105,
+        "calls": {
+          "getr": 14
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "0b07ffe501642e767755022c01602f8d0dd1b71e",
+          "bytes": 96,
+          "sha256": "e03dacf8e8d5358bf3a3bae871de9f646925e59a4978dfac626114b5cdc7832e"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-op96-nonzero-word5",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 105,
+        "calls": {
+          "getr": 14
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "d7e60bbcbed6bf30a455e32788485034040ef191",
+          "bytes": 96,
+          "sha256": "f225c3918435b101652783f395ae0c107a7aaf3afc818f5c440afc830f265e9f"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-op96-nonzero-word6",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 105,
+        "calls": {
+          "getr": 14
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "c4813b90ccb8d830cb68d6572144462e740b6437",
+          "bytes": 96,
+          "sha256": "1ce51e714a6eb1af7f3608ed9d8d324f8af0c848096b36b7b5ab92d113faae9d"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-op96-nonzero-word7",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 105,
+        "calls": {
+          "getr": 14
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "97d105b9baa1bfbc64a4d0743371e9071972375a",
+          "bytes": 96,
+          "sha256": "ec4c0461a409e23c7d0c8b40a3dc6c357e1baaab1d167b88dca8137fcf3ade0d"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-op98-nonzero-word4",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 105,
+        "calls": {
+          "getr": 14
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "972c50123658ba8ba8b341ad56b1af35bbbd1af9",
+          "bytes": 96,
+          "sha256": "0f296f7346f17c454258e15042dd190aa2be44221c4ea7f88a46d39cba2f94d2"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-op98-nonzero-word5",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 105,
+        "calls": {
+          "getr": 14
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "ea4d59f945d8bac8100cb14dd71ae6baca29aa8a",
+          "bytes": 96,
+          "sha256": "764dedcbbfbdd1859c26f5e773a7e7caa807f3667890a49537cc67cc177eb0a9"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-op98-nonzero-word6",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 105,
+        "calls": {
+          "getr": 14
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "a5bee5c9eb27cfdc3b804cb66def511f2d882ff8",
+          "bytes": 96,
+          "sha256": "0d47897a5d0d1b7bd3b37b5e9f59e4244dc027403e9bcbd344e4b885114a1f68"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-op98-nonzero-word7",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 105,
+        "calls": {
+          "getr": 14
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "0927e8ec142f5114a103acb0787562c2424ab67f",
+          "bytes": 96,
+          "sha256": "34467de6c2cc64ac8be6e8587cede7856607647b2ff20bc74214440d968cbe25"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-mixed-41-first",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 105,
+        "calls": {
+          "getr": 14
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "b1b8ceb29d97dc5c69b3507e8ccf212db7329086",
+          "bytes": 160,
+          "sha256": "3ec9334ed957d4babc54ba1d39e46cf9729144187cfb45cb4e3550a5d450e30b"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-mixed-41-last",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 204,
+        "calls": {
+          "getr": 23,
+          "so_slot_lookup": 1,
+          "so_uget": 1,
+          "getw": 4,
+          "dptr": 1
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 2,
+          "readonly_query_record": 2,
+          "readonly_query_slot": 1,
+          "readonly_query_node": 1,
+          "readonly_query_descriptor": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "861e18e98d4114969fea23e193ebbc376274cf34",
+          "bytes": 160,
+          "sha256": "ba95beba3870833cdfd9226c28d20ad7a27541e6e17919fa493e9ef6d239b93d"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-mixed-100-first",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 105,
+        "calls": {
+          "getr": 14
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "7a13e7022674e43d24bb402e283b48040e741b81",
+          "bytes": 160,
+          "sha256": "01a2ecb1e5a41d6d580e00a2dcfdd0a9da3df3e93d1bb09762f7fd74a4048998"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-mixed-100-last",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 204,
+        "calls": {
+          "getr": 23,
+          "so_slot_lookup": 1,
+          "so_uget": 1,
+          "getw": 4,
+          "dptr": 1
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 2,
+          "readonly_query_record": 2,
+          "readonly_query_slot": 1,
+          "readonly_query_node": 1,
+          "readonly_query_descriptor": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "42e70a8929f978d085f792e30457d2f393159f7f",
+          "bytes": 160,
+          "sha256": "e1ae872bf10ead5cbc45372a8c9bcc38aa382c8c895fda3e9ff782c3252890e1"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-mixed-147-first",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 105,
+        "calls": {
+          "getr": 14
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "717f27cdb76a8be2dbd9380d4d08df6ca3c5186d",
+          "bytes": 160,
+          "sha256": "0153f45eb19779c70243cb4c5f30e4d2f0262c94372db61317d391803206e5f2"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-mixed-147-last",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 204,
+        "calls": {
+          "getr": 23,
+          "so_slot_lookup": 1,
+          "so_uget": 1,
+          "getw": 4,
+          "dptr": 1
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 2,
+          "readonly_query_record": 2,
+          "readonly_query_slot": 1,
+          "readonly_query_node": 1,
+          "readonly_query_descriptor": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "d6b8e83e142c6ae016b913ef81462067bcc95d81",
+          "bytes": 160,
+          "sha256": "f95a99cf1ca89710563db8f9084b3f06974940270cafaf38100d7b4d8ab5df98"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-mixed-4-first",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 105,
+        "calls": {
+          "getr": 14
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "b5e2835088e9943cc0419e8ce6e00be4558b5da6",
+          "bytes": 160,
+          "sha256": "876f20a1111b73ff225215b38fb37af9ac45518e7b0aaca045c8e175534da267"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-mixed-4-last",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 204,
+        "calls": {
+          "getr": 23,
+          "so_slot_lookup": 1,
+          "so_uget": 1,
+          "getw": 4,
+          "dptr": 1
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 2,
+          "readonly_query_record": 2,
+          "readonly_query_slot": 1,
+          "readonly_query_node": 1,
+          "readonly_query_descriptor": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5b5da4a6cd62e99a937f543763a13da9ad2044d1",
+          "bytes": 160,
+          "sha256": "5400a4c69ff2eba382ff2dd818c867a9e54742f483d2b0c69a2c8ebeb5574ee3"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-mixed-0-first",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 105,
+        "calls": {
+          "getr": 14
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "54c4aa939a42747a252e3083e7de11ae9617f10a",
+          "bytes": 160,
+          "sha256": "8fa11134a10a693838f2c2864b4c9180982d430e59dfc1ce24c7473ec698c97a"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-mixed-0-last",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 204,
+        "calls": {
+          "getr": 23,
+          "so_slot_lookup": 1,
+          "so_uget": 1,
+          "getw": 4,
+          "dptr": 1
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 2,
+          "readonly_query_record": 2,
+          "readonly_query_slot": 1,
+          "readonly_query_node": 1,
+          "readonly_query_descriptor": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "abd1d9be1fc59b4820069e53bd001c7aced5912e",
+          "bytes": 160,
+          "sha256": "047f8ab50cf47abf0d9ede647e4e0d250d810279dbcba25193b86f9507bc6da0"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-mixed-96-first",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 105,
+        "calls": {
+          "getr": 14
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "990ae4230666bcf84fe25c12241fc236d5e9ef98",
+          "bytes": 160,
+          "sha256": "7cfdb589356b7fd178e5adc358ea8d3720b8a5207fb462a6ae00a1070e4e7dc6"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-mixed-96-last",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 204,
+        "calls": {
+          "getr": 23,
+          "so_slot_lookup": 1,
+          "so_uget": 1,
+          "getw": 4,
+          "dptr": 1
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 2,
+          "readonly_query_record": 2,
+          "readonly_query_slot": 1,
+          "readonly_query_node": 1,
+          "readonly_query_descriptor": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "99502bdfe60a4e7dad614b4d1a1445b75e5609e8",
+          "bytes": 160,
+          "sha256": "22c00886709ebac56653464864d94b7a1edd222cb781151f2f7abf0f7e3ae77a"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-other-wire-magic",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 38,
+        "calls": {
+          "getr": 4
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "8363507f568e343f0abab710598611e374e0eea3",
+          "bytes": 160,
+          "sha256": "dd0b03412094ec3e5fbb18787ce2a0a10ce73e1f2368afeee2fb69f61055fccd"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-header-reserved",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 38,
+        "calls": {
+          "getr": 4
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "36171d69b0952bc558e0679d42a942c05d4cc8ce",
+          "bytes": 160,
+          "sha256": "2d5235dd4b04436a15c963f27dde246f6e6daa16edfa0bf262fea8d87b496fe5"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-zero-header-count",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 38,
+        "calls": {
+          "getr": 4
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "2055e67f19cff09a3a74ec64b22b0b0dad625ddc",
+          "bytes": 160,
+          "sha256": "fcb9892da5c8856228281bacc35c4376a2440df7ac6fc00fb199e4b009004db4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-count-exceeds-whole-records",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 38,
+        "calls": {
+          "getr": 4
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "c67fe4151e5c0097b56a0f499e4b8e6c9fc45473",
+          "bytes": 160,
+          "sha256": "c289b77e8ee67f2bfec54da6d1fac279c9619451bd5cb8450348ebf26cb6e4f7"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-u64-count-overflow",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 38,
+        "calls": {
+          "getr": 4
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "9c748024605cdb40cc615906e2aa59ecedd213a2",
+          "bytes": 96,
+          "sha256": "77c7c7ea7ff4ec9591bbe4c57b3a9975f58357c7648afe1960eebbd2ce598843"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-multiply-wrap-count",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 38,
+        "calls": {
+          "getr": 4
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "56edde9b5e5cf43a5c5641154e52e190f5edc684",
+          "bytes": 96,
+          "sha256": "b37e4dc811b49526df84214854b995d53e16a4fb1e676d8a205c793cf01fa373"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-declared-size-differs",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 38,
+        "calls": {
+          "getr": 4
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "0fe0404f9a225d0628123d49b602d9fda8c40be6",
+          "bytes": 160,
+          "sha256": "9acccadb2912530f89d785b6490b86e89a941c3f255df13be11b6b115547f265"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-extra-trailing-byte",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 49,
+        "calls": {
+          "getr": 5
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "072bfcd44fca12e0065d4b313481ab7ee7aae18d",
+          "bytes": 161,
+          "sha256": "65f2f8fff3a56083580fd96bc690b405f44e220e619ab88eee814b858bf1fe4e"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-extra-trailing-full-word",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 49,
+        "calls": {
+          "getr": 5
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "be7a232bb34926137e828576b5c4b37a4b369158",
+          "bytes": 168,
+          "sha256": "455590f02770e901dfa7a7e47c362528222792eeaf1783e2d0cccbf366990073"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-short-header",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 13,
+        "calls": {},
+        "block_visits": {
+          "readonly_query_header": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "fc17165ed6ba254f201840db6800edbd030b689c",
+          "bytes": 8,
+          "sha256": "5d320f43bc23691b6a536a24dab7f3f94bc42a610d4c7591314bb4025942ca54"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-short-record",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 13,
+        "calls": {},
+        "block_visits": {
+          "readonly_query_header": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "bfaa38a715d3c31fec9e268793a0c74d4fd4afce",
+          "bytes": 95,
+          "sha256": "39f608432157657dbb494a6c4c3dd94ba11eb1be4e8a5bcecfe0e8aa151dcc13"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-over-maximum-frame",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 13,
+        "calls": {},
+        "block_visits": {
+          "readonly_query_header": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "361fb7dc925567530a01ebb40f9e4f47294bfe9d",
+          "bytes": 1048577,
+          "sha256": "85017be5ee2933971599e1cef454ad7a4642293ad456325db95ecf5ba638dcb3"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-empty-original-Owner",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 13,
+        "calls": {},
+        "block_visits": {
+          "readonly_query_header": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-unequal-Owner-length",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 256,
+        "calls": {
+          "getr": 24,
+          "so_slot_lookup": 2,
+          "so_uget": 2,
+          "getw": 8,
+          "dptr": 2
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 3,
+          "readonly_query_record": 2,
+          "readonly_query_slot": 2,
+          "readonly_query_node": 2,
+          "readonly_query_descriptor": 2,
+          "readonly_query_equal_sizes": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-relative-result-handle",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 105,
+        "calls": {
+          "getr": 14
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "e23cdeadec693e5bbdc909af6a7eef942fe96a62",
+          "bytes": 96,
+          "sha256": "747b8476733013a8371cf87e3b1ba6c076fbb4d5caab2b910a893709dba528e5"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-nontensor-handle",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 105,
+        "calls": {
+          "getr": 14
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "efe125a666844101ddc3668501568069a04ec201",
+          "bytes": 96,
+          "sha256": "42d9dfae9b07ed713ab4d7a2977eb6b9ab5dc9bc3f48420061090d1ab947e7e7"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-stale-handle-generation",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 112,
+        "calls": {
+          "getr": 14,
+          "so_slot_lookup": 1
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "readonly_query_slot": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "b912a579cb07e537fe3c1006c8f24c8957d23609",
+          "bytes": 96,
+          "sha256": "9793d90f83df3cd460dd13bd75d9c08984b03ccd1010ef7148d81395a9a80b19"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-dead-slot",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 112,
+        "calls": {
+          "getr": 14,
+          "so_slot_lookup": 1
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "readonly_query_slot": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-zero-node",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 124,
+        "calls": {
+          "getr": 14,
+          "so_slot_lookup": 1,
+          "so_uget": 1,
+          "getw": 1
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "readonly_query_slot": 1,
+          "readonly_query_node": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-outside-node",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 124,
+        "calls": {
+          "getr": 14,
+          "so_slot_lookup": 1,
+          "so_uget": 1,
+          "getw": 1
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "readonly_query_slot": 1,
+          "readonly_query_node": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-dtype-0",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 148,
+        "calls": {
+          "getr": 14,
+          "so_slot_lookup": 1,
+          "so_uget": 1,
+          "getw": 4,
+          "dptr": 1
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "readonly_query_slot": 1,
+          "readonly_query_node": 1,
+          "readonly_query_descriptor": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-dtype-3",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 148,
+        "calls": {
+          "getr": 14,
+          "so_slot_lookup": 1,
+          "so_uget": 1,
+          "getw": 4,
+          "dptr": 1
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "readonly_query_slot": 1,
+          "readonly_query_node": 1,
+          "readonly_query_descriptor": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-dtype-4",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 148,
+        "calls": {
+          "getr": 14,
+          "so_slot_lookup": 1,
+          "so_uget": 1,
+          "getw": 4,
+          "dptr": 1
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "readonly_query_slot": 1,
+          "readonly_query_node": 1,
+          "readonly_query_descriptor": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-dtype-5",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 148,
+        "calls": {
+          "getr": 14,
+          "so_slot_lookup": 1,
+          "so_uget": 1,
+          "getw": 4,
+          "dptr": 1
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "readonly_query_slot": 1,
+          "readonly_query_node": 1,
+          "readonly_query_descriptor": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-dtype-6",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 148,
+        "calls": {
+          "getr": 14,
+          "so_slot_lookup": 1,
+          "so_uget": 1,
+          "getw": 4,
+          "dptr": 1
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "readonly_query_slot": 1,
+          "readonly_query_node": 1,
+          "readonly_query_descriptor": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-dtype-7",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 148,
+        "calls": {
+          "getr": 14,
+          "so_slot_lookup": 1,
+          "so_uget": 1,
+          "getw": 4,
+          "dptr": 1
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "readonly_query_slot": 1,
+          "readonly_query_node": 1,
+          "readonly_query_descriptor": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-requires-gradient",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 148,
+        "calls": {
+          "getr": 14,
+          "so_slot_lookup": 1,
+          "so_uget": 1,
+          "getw": 4,
+          "dptr": 1
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "readonly_query_slot": 1,
+          "readonly_query_node": 1,
+          "readonly_query_descriptor": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-history-opcode",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 148,
+        "calls": {
+          "getr": 14,
+          "so_slot_lookup": 1,
+          "so_uget": 1,
+          "getw": 4,
+          "dptr": 1
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 1,
+          "readonly_query_record": 1,
+          "readonly_query_slot": 1,
+          "readonly_query_node": 1,
+          "readonly_query_descriptor": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-complete-Owner-byte-0",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 266,
+        "calls": {
+          "getr": 24,
+          "so_slot_lookup": 2,
+          "so_uget": 2,
+          "getw": 8,
+          "dptr": 2
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 3,
+          "readonly_query_record": 2,
+          "readonly_query_slot": 2,
+          "readonly_query_node": 2,
+          "readonly_query_descriptor": 2,
+          "readonly_query_equal_sizes": 1,
+          "readonly_query_equal_loop": 1,
+          "readonly_query_equal_byte": 1,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-complete-Owner-byte-31",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 669,
+        "calls": {
+          "getr": 24,
+          "so_slot_lookup": 2,
+          "so_uget": 2,
+          "getw": 8,
+          "dptr": 2
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 3,
+          "readonly_query_record": 2,
+          "readonly_query_slot": 2,
+          "readonly_query_node": 2,
+          "readonly_query_descriptor": 2,
+          "readonly_query_equal_sizes": 1,
+          "readonly_query_equal_loop": 32,
+          "readonly_query_equal_byte": 32,
+          "readonly_query_equal_next": 31,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-complete-Owner-byte-32",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 682,
+        "calls": {
+          "getr": 24,
+          "so_slot_lookup": 2,
+          "so_uget": 2,
+          "getw": 8,
+          "dptr": 2
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 3,
+          "readonly_query_record": 2,
+          "readonly_query_slot": 2,
+          "readonly_query_node": 2,
+          "readonly_query_descriptor": 2,
+          "readonly_query_equal_sizes": 1,
+          "readonly_query_equal_loop": 33,
+          "readonly_query_equal_byte": 33,
+          "readonly_query_equal_next": 32,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-complete-Owner-byte-40",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 786,
+        "calls": {
+          "getr": 24,
+          "so_slot_lookup": 2,
+          "so_uget": 2,
+          "getw": 8,
+          "dptr": 2
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 3,
+          "readonly_query_record": 2,
+          "readonly_query_slot": 2,
+          "readonly_query_node": 2,
+          "readonly_query_descriptor": 2,
+          "readonly_query_equal_sizes": 1,
+          "readonly_query_equal_loop": 41,
+          "readonly_query_equal_byte": 41,
+          "readonly_query_equal_next": 40,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-complete-Owner-byte-48",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 890,
+        "calls": {
+          "getr": 24,
+          "so_slot_lookup": 2,
+          "so_uget": 2,
+          "getw": 8,
+          "dptr": 2
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 3,
+          "readonly_query_record": 2,
+          "readonly_query_slot": 2,
+          "readonly_query_node": 2,
+          "readonly_query_descriptor": 2,
+          "readonly_query_equal_sizes": 1,
+          "readonly_query_equal_loop": 49,
+          "readonly_query_equal_byte": 49,
+          "readonly_query_equal_next": 48,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-complete-Owner-byte-56",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 994,
+        "calls": {
+          "getr": 24,
+          "so_slot_lookup": 2,
+          "so_uget": 2,
+          "getw": 8,
+          "dptr": 2
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 3,
+          "readonly_query_record": 2,
+          "readonly_query_slot": 2,
+          "readonly_query_node": 2,
+          "readonly_query_descriptor": 2,
+          "readonly_query_equal_sizes": 1,
+          "readonly_query_equal_loop": 57,
+          "readonly_query_equal_byte": 57,
+          "readonly_query_equal_next": 56,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-complete-Owner-byte-80",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 1306,
+        "calls": {
+          "getr": 24,
+          "so_slot_lookup": 2,
+          "so_uget": 2,
+          "getw": 8,
+          "dptr": 2
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 3,
+          "readonly_query_record": 2,
+          "readonly_query_slot": 2,
+          "readonly_query_node": 2,
+          "readonly_query_descriptor": 2,
+          "readonly_query_equal_sizes": 1,
+          "readonly_query_equal_loop": 81,
+          "readonly_query_equal_byte": 81,
+          "readonly_query_equal_next": 80,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-complete-Owner-byte-96",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 1514,
+        "calls": {
+          "getr": 24,
+          "so_slot_lookup": 2,
+          "so_uget": 2,
+          "getw": 8,
+          "dptr": 2
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 3,
+          "readonly_query_record": 2,
+          "readonly_query_slot": 2,
+          "readonly_query_node": 2,
+          "readonly_query_descriptor": 2,
+          "readonly_query_equal_sizes": 1,
+          "readonly_query_equal_loop": 97,
+          "readonly_query_equal_byte": 97,
+          "readonly_query_equal_next": 96,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-complete-Owner-byte-104",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 1618,
+        "calls": {
+          "getr": 24,
+          "so_slot_lookup": 2,
+          "so_uget": 2,
+          "getw": 8,
+          "dptr": 2
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 3,
+          "readonly_query_record": 2,
+          "readonly_query_slot": 2,
+          "readonly_query_node": 2,
+          "readonly_query_descriptor": 2,
+          "readonly_query_equal_sizes": 1,
+          "readonly_query_equal_loop": 105,
+          "readonly_query_equal_byte": 105,
+          "readonly_query_equal_next": 104,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-complete-Owner-byte-127",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 1917,
+        "calls": {
+          "getr": 24,
+          "so_slot_lookup": 2,
+          "so_uget": 2,
+          "getw": 8,
+          "dptr": 2
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 3,
+          "readonly_query_record": 2,
+          "readonly_query_slot": 2,
+          "readonly_query_node": 2,
+          "readonly_query_descriptor": 2,
+          "readonly_query_equal_sizes": 1,
+          "readonly_query_equal_loop": 128,
+          "readonly_query_equal_byte": 128,
+          "readonly_query_equal_next": 127,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-global-GC-queue-byte",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 51850,
+        "calls": {
+          "getr": 24,
+          "so_slot_lookup": 2,
+          "so_uget": 2,
+          "getw": 8,
+          "dptr": 2
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 3,
+          "readonly_query_record": 2,
+          "readonly_query_slot": 2,
+          "readonly_query_node": 2,
+          "readonly_query_descriptor": 2,
+          "readonly_query_equal_sizes": 1,
+          "readonly_query_equal_loop": 3969,
+          "readonly_query_equal_byte": 3969,
+          "readonly_query_equal_next": 3968,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-unrelated-view-requires-byte",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 27306,
+        "calls": {
+          "getr": 24,
+          "so_slot_lookup": 2,
+          "so_uget": 2,
+          "getw": 8,
+          "dptr": 2
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 3,
+          "readonly_query_record": 2,
+          "readonly_query_slot": 2,
+          "readonly_query_node": 2,
+          "readonly_query_descriptor": 2,
+          "readonly_query_equal_sizes": 1,
+          "readonly_query_equal_loop": 2081,
+          "readonly_query_equal_byte": 2081,
+          "readonly_query_equal_next": 2080,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      },
+      {
+        "name": "fallback-last-unrelated-pool-byte",
+        "status": "PASS_HOSTED_SOURCE_MODEL_ONLY",
+        "selected": "commit",
+        "steps": 53501,
+        "calls": {
+          "getr": 24,
+          "so_slot_lookup": 2,
+          "so_uget": 2,
+          "getw": 8,
+          "dptr": 2
+        },
+        "block_visits": {
+          "readonly_query_header": 1,
+          "readonly_query_fields": 1,
+          "readonly_query_exact": 1,
+          "readonly_query_loop": 3,
+          "readonly_query_record": 2,
+          "readonly_query_slot": 2,
+          "readonly_query_node": 2,
+          "readonly_query_descriptor": 2,
+          "readonly_query_equal_sizes": 1,
+          "readonly_query_equal_loop": 4096,
+          "readonly_query_equal_byte": 4096,
+          "readonly_query_equal_next": 4095,
+          "commit": 1
+        },
+        "packet": {
+          "blob_sha": "5430065f44e325521a06898353ed329314e3562c",
+          "bytes": 160,
+          "sha256": "8dfae8306851275fde4496b19992b67445b3b95540d9bf828b28ea8ed20638d4"
+        },
+        "actual_CPython": false,
+        "actual_HIA_compiler": false,
+        "actual_native": false,
+        "actual_Torch": false
+      }
+    ],
+    "source_model_controls": 76,
+    "positive": 7,
+    "fallback": 69,
+    "scope": "Exact candidate block source interpreted with explicit helper replies, not HIA compilation or native Owner evidence",
+    "actual_CPython": false,
+    "actual_native": false,
+    "actual_Torch": false
+  },
+  "workflow_complete_forward_inverse_verified": true,
+  "workflow_literal_edits": 10,
+  "complete_original_emitter_region": {
+    "blob_sha": "6fc8c5760d7cb61591b9808c602ff74981194f1a",
+    "bytes": 8586,
+    "sha256": "72ede9a867837cbadd1f86fc9e8f869478d5493cad26a8fee41940ea82ea7434"
+  },
+  "source_guards": {
+    "original_portable_positive": "whole original64 units through original check_sources",
+    "candidate_portable_positive": "whole successor64 units through exactly versioned support SHA and unchanged check_sources body",
+    "portable_rejections": 9,
+    "source_classifier_cases": 76,
+    "source_classifier_positive": 7,
+    "source_classifier_fallback": 69,
+    "whole_4019_core_aggregate_unchanged": true,
+    "new_native_definitions": 4047,
+    "new_global_exports": 4030,
+    "call_counts": null
+  },
+  "actual_CPython": false,
+  "actual_HIA_compiler": false,
+  "actual_native": false,
+  "actual_Torch": false,
+  "actual_failed_case_unknown": true,
+  "all_original_numerical_suites_and_full_Owner_predicates_unchanged": true,
+  "original_plan_pin_boundary_derivation": {
+    "path": "continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/original-plan-pin-boundary-derivation.json",
+    "blob_sha": "801314afc2ebf6be024684b6c29d5fceaca1e1f5",
+    "bytes": 9340,
+    "sha256": "5d7bb6f53aee3f9ad94bed91d7cf875cf7196d762ef79012e76bf68fc52e4817"
+  },
+  "expected_actual_original_plan_pin_boundary_controls": 10
+}
