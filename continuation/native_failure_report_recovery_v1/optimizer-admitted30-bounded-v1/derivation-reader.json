@@ -1,0 +1,681 @@
+{
+  "schema": "heptatorch.optimizer-admitted30.artifact-reader-whole-derivation.v1",
+  "before": {
+    "pin": {
+      "path": "continuation/permute_gradient_version_artifact_readback_v1/read_original_reports.py",
+      "blob_sha": "a254e51aa880d3d8006ed30a72f6604119e09fa4",
+      "bytes": 36491,
+      "sha256": "831ba73e61edfd084570166969d611e9c61107b65465deb1a12678230c291562"
+    },
+    "source": "#!/usr/bin/env python3\n\"\"\"Read exact completed Main54 and Version16 reports through bounded HTTP ranges.\"\"\"\nimport argparse\nimport base64\nfrom collections import OrderedDict\nimport hashlib\nimport io\nimport json\nimport os\nfrom pathlib import Path\nimport re\nimport sys\nimport traceback\nimport urllib.error\nimport urllib.parse\nimport urllib.request\nimport zipfile\n\nMARKER = \"HEPTATORCH_ALLOCATION_RECOVERY_V1 \"\nPART = 24576\n\ndef need(value, label):\n    if not value:\n        raise ValueError(label)\n\ndef identity(raw):\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),\n                blob_sha=hashlib.sha1(b\"blob \" + str(len(raw)).encode(\"ascii\") + b\"\\0\" + raw).hexdigest())\n\ndef encode(value):\n    return (json.dumps(value, ensure_ascii=True, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode(\"utf-8\")\n\ndef save(path, raw):\n    with path.open(\"xb\") as stream:\n        stream.write(raw)\n    need(path.read_bytes() == raw, \"complete saved bytes changed\")\n    return dict(path=path.name, **identity(raw))\n\ndef safe_host(url):\n    parsed = urllib.parse.urlsplit(url)\n    host = (parsed.hostname or \"\").lower()\n    need(parsed.scheme == \"https\" and parsed.username is None and parsed.password is None\n         and parsed.port in (None, 443)\n         and any(host.endswith(suffix) for suffix in\n                 (\".blob.core.windows.net\", \".amazonaws.com\", \".githubusercontent.com\")),\n         \"unexpected signed artifact host\")\n\ndef response_range(response, start, end, total):\n    need(response.status == 206, \"server did not honor the exact byte range\")\n    match = re.fullmatch(r\"bytes ([0-9]+)-([0-9]+)/([0-9]+)\", response.headers.get(\"Content-Range\", \"\"))\n    need(match is not None and tuple(map(int, match.groups())) == (start, end, total),\n         \"exact Content-Range mismatch\")\n    need(response.headers.get(\"Content-Encoding\", \"identity\") == \"identity\", \"range content encoding\")\n    declared = response.headers.get(\"Content-Length\")\n    need(declared is None or int(declared) == end - start + 1, \"range Content-Length mismatch\")\n    raw = response.read(end - start + 2)\n    need(len(raw) == end - start + 1, \"short or overlong range response\")\n    return raw\n\nclass RangeFile(io.RawIOBase):\n    \"\"\"zipfile sees one seekable byte sequence; every actual fetch has a strict budget.\"\"\"\n    def __init__(self, size, fetch, limits):\n        super().__init__()\n        need(type(size) is int and size > 0, \"positive archive size\")\n        self.size, self.fetch, self.limits = size, fetch, limits\n        self.position, self.transferred, self.cache_bytes = 0, 0, 0\n        self.ranges, self.cache = [], OrderedDict()\n        self.requested_bytes, self.reserved_body_bytes = 0, 0\n        self.attempts = []\n\n    def readable(self):\n        return True\n\n    def seekable(self):\n        return True\n\n    def tell(self):\n        return self.position\n\n    def seek(self, offset, whence=0):\n        need(type(offset) is int and whence in (0, 1, 2), \"bounded seek arguments\")\n        target = offset + (0 if whence == 0 else self.position if whence == 1 else self.size)\n        need(0 <= target <= self.size, \"seek outside fixed archive\")\n        self.position = target\n        return target\n\n    def read(self, amount=-1):\n        need(type(amount) is int and amount >= -1, \"integer range read\")\n        amount = self.size - self.position if amount < 0 else min(amount, self.size - self.position)\n        if amount == 0:\n            return b\"\"\n        need(amount <= self.limits[\"max_single_range_bytes\"], \"single read exceeds explicit range bound\")\n        start, end = self.position, self.position + amount\n        for key, raw in list(self.cache.items()):\n            left, right = key\n            if left <= start and end <= right:\n                self.cache.move_to_end(key)\n                self.position = end\n                return raw[start-left:end-left]\n        block = self.limits[\"cache_block_bytes\"]\n        left = (start // block) * block if amount <= block else start\n        right = min(self.size, max(left + block, end)) if amount <= block else end\n        length = right - left\n        # response_range reads requested length plus one byte to reject an\n        # overlong response. Reserve that entire read bound before attempting\n        # I/O; failed requests never refund bytes or request slots.\n        reserved = length + 1\n        need(not any(row[\"start\"] == left and row[\"end_exclusive\"] == right\n                     and row[\"status\"] != \"CONFIRMED_COMPLETE_RANGE\" for row in self.attempts),\n             \"failed exact range is not retried\")\n        need(reserved <= self.limits[\"max_single_range_bytes\"]\n             and self.reserved_body_bytes + reserved <= self.limits[\"max_transferred_bytes\"]\n             and len(self.attempts) < self.limits[\"max_requests\"], \"range resource budget exhausted\")\n        attempt = dict(start=left, end_exclusive=right, requested_range_bytes=length,\n                       reserved_response_read_bytes=reserved, status=\"RESERVED_BEFORE_FETCH\")\n        self.requested_bytes += length\n        self.reserved_body_bytes += reserved\n        self.attempts.append(attempt)\n        try:\n            raw = self.fetch(left, right - 1)\n            if type(raw) is bytes:\n                attempt[\"returned_body_bytes\"] = len(raw)\n            need(type(raw) is bytes and len(raw) == length, \"complete requested range body\")\n        except Exception:\n            attempt[\"status\"] = \"FAILED_FETCH_OR_RANGE_VALIDATION\"\n            attempt[\"error\"] = traceback.format_exc()\n            raise\n        observed_identity = identity(raw)\n        self.transferred += length\n        self.ranges.append(dict(start=left, end_exclusive=right, identity=observed_identity))\n        attempt.update(status=\"CONFIRMED_COMPLETE_RANGE\", complete_identity=observed_identity)\n        if length <= self.limits[\"max_cache_bytes\"]:\n            while self.cache and self.cache_bytes + length > self.limits[\"max_cache_bytes\"]:\n                _, removed = self.cache.popitem(last=False)\n                self.cache_bytes -= len(removed)\n            self.cache[(left, right)] = raw\n            self.cache_bytes += length\n        self.position = end\n        return raw[start-left:end-left]\n\nclass NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, headers, newurl):\n        return None\n\ndef api_json(repo, relative, token):\n    need(relative.startswith(\"/\") and not relative.startswith(\"//\"), \"fixed relative API path\")\n    request = urllib.request.Request(\"https://api.github.com/repos/\" + repo + relative,\n        headers={\"Authorization\": \"Bearer \" + token, \"Accept\": \"application/vnd.github+json\",\n                 \"X-GitHub-Api-Version\": \"2022-11-28\", \"User-Agent\": \"heptatorch-exact-artifact-recovery\"})\n    try:\n        with urllib.request.build_opener(NoRedirect).open(request, timeout=30) as response:\n            need(response.status == 200, \"GitHub metadata status\")\n            raw = response.read(2097153)\n    except urllib.error.HTTPError as error:\n        raise RuntimeError(\"GitHub metadata HTTP \" + str(error.code)) from None\n    except urllib.error.URLError:\n        raise RuntimeError(\"GitHub metadata transport failed\") from None\n    need(len(raw) <= 2097152, \"metadata size bound\")\n    return raw, json.loads(raw)\n\ndef signed_artifact_url(repo, artifact, token):\n    request = urllib.request.Request(\n        \"https://api.github.com/repos/\" + repo + \"/actions/artifacts/\" + str(artifact) + \"/zip\",\n        headers={\"Authorization\": \"Bearer \" + token, \"Accept\": \"application/vnd.github+json\",\n                 \"X-GitHub-Api-Version\": \"2022-11-28\", \"User-Agent\": \"heptatorch-exact-artifact-recovery\"})\n    try:\n        response = urllib.request.build_opener(NoRedirect).open(request, timeout=30)\n    except urllib.error.HTTPError as error:\n        if error.code not in (301, 302, 303, 307, 308):\n            raise RuntimeError(\"GitHub artifact redirect HTTP \" + str(error.code)) from None\n        response = error\n    except urllib.error.URLError:\n        raise RuntimeError(\"GitHub artifact redirect transport failed\") from None\n    try:\n        need(response.status in (301, 302, 303, 307, 308), \"one explicit artifact redirect required\")\n        url = response.headers.get(\"Location\", \"\")\n        safe_host(url)\n        return url\n    finally:\n        response.close()\n\ndef actual_fetch(url, total):\n    def fetch(start, end):\n        request = urllib.request.Request(url, headers={\n            \"Range\": \"bytes=%d-%d\" % (start, end), \"Accept-Encoding\": \"identity\",\n            \"User-Agent\": \"heptatorch-exact-artifact-recovery\"})\n        try:\n            with urllib.request.build_opener(NoRedirect).open(request, timeout=45) as response:\n                safe_host(response.geturl())\n                return response_range(response, start, end, total)\n        except urllib.error.HTTPError as error:\n            raise RuntimeError(\"Artifact range HTTP \" + str(error.code)) from None\n        except urllib.error.URLError:\n            raise RuntimeError(\"Artifact range transport failed\") from None\n    return fetch\n\ndef selected_members(source, selectors, limits, output):\n    rows, used, total, attempted = [], set(), 0, 0\n    with zipfile.ZipFile(source, \"r\", allowZip64=True) as archive:\n        entries = archive.infolist()\n        need(len(entries) <= limits[\"max_archive_members\"], \"archive member count bound\")\n        names = [row.filename for row in entries]\n        need(len(names) == len(set(names)), \"duplicate archive names\")\n        selected = []\n        index = []\n        for selector in selectors:\n            suffix, role = selector[\"suffix\"], selector[\"role\"]\n            matches = [row for row in entries if row.filename == suffix or row.filename.endswith(\"/\" + suffix)]\n            need(len(matches) <= 1, \"ambiguous exact suffix for \" + role)\n            info = matches[0] if matches else None\n            selected.append((selector, info))\n            fact = dict(role=role, requested_suffix=suffix, present=info is not None)\n            if info is not None:\n                fact.update(archive_path=info.filename, original_bytes=info.file_size,\n                    compressed_bytes=info.compress_size, compression_method=info.compress_type,\n                    zip_crc32=info.CRC, header_offset=info.header_offset,\n                    encrypted=bool(info.flag_bits & 1), is_directory=info.is_dir())\n            index.append(fact)\n        index_pin = save(output / \"selection-index.json\", encode(dict(\n            schema=\"heptatorch.allocation-recovery.original-member-index.v1\",\n            archive_members=len(entries), complete_requested_metadata=index,\n            metadata_only=True, selected_member_bytes_verified=False)))\n        for (selector, info), fact in zip(selected, index):\n            row = dict(fact, attempted_member_read=False, attempted_member_bytes=0,\n                       complete_member_read=False, attempted_selected_bytes_before=attempted)\n            rows.append(row)\n            if info is None:\n                row[\"status\"] = \"ABSENT_IN_ORIGINAL_ARCHIVE\"\n                continue\n            reasons = []\n            if info.is_dir(): reasons.append(\"directory\")\n            if info.filename in used: reasons.append(\"already selected by another role\")\n            if info.flag_bits & 1: reasons.append(\"encrypted member\")\n            if info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):\n                reasons.append(\"unsupported compression method\")\n            if not (0 <= info.file_size <= limits[\"max_member_bytes\"]):\n                reasons.append(\"original member size outside fixed bound\")\n            if not (0 <= info.compress_size <= limits[\"max_member_bytes\"]):\n                reasons.append(\"compressed member size outside fixed bound\")\n            if not (0 <= info.header_offset < source.size):\n                reasons.append(\"header offset outside original artifact\")\n            used.add(info.filename)\n            if reasons:\n                row.update(status=\"NOT_READ_METADATA_BOUND\", complete_member_read=False,\n                           refusal_reasons=reasons)\n                continue\n            if attempted + info.file_size > limits[\"max_selected_bytes\"]:\n                row.update(status=\"NOT_READ_TOTAL_SELECTED_BOUND\", complete_member_read=False,\n                           remaining_selected_budget_bytes=limits[\"max_selected_bytes\"] - attempted)\n                continue\n            attempted += info.file_size\n            row.update(attempted_member_read=True, attempted_member_bytes=info.file_size,\n                       attempted_selected_bytes_after=attempted)\n            try:\n                with archive.open(info, \"r\") as stream:\n                    raw = stream.read(info.file_size + 1)\n                need(len(raw) == info.file_size, \"whole selected member read\")\n                retained = save(output / (selector[\"role\"] + (\".json\" if selector[\"json\"] else \".bin\")), raw)\n                total += len(raw)\n                row.update(status=\"COMPLETE_ORIGINAL_MEMBER\", complete_member_read=True,\n                           retained=retained)\n                if selector[\"json\"]:\n                    value = json.loads(raw)\n                    need(type(value) is dict, \"original report object\")\n                    row[\"complete_top_level_keys\"] = list(value.keys())\n                    row[\"diagnostic_projection\"] = (value if selector.get(\"complete_json\", False) else\n                        {key:value[key] for key in selector[\"fields\"] if key in value})\n                elif len(raw) <= limits[\"max_console_stderr_bytes\"]:\n                    try:\n                        row[\"complete_utf8\"] = raw.decode(\"utf-8\", \"strict\")\n                    except UnicodeDecodeError:\n                        row[\"complete_base64\"] = base64.b64encode(raw).decode(\"ascii\")\n                else:\n                    row[\"console_text_omitted\"] = \"Complete original binary retained; exceeds explicit console bound.\"\n            except Exception:\n                row[\"status\"] = \"FAILED_ORIGINAL_MEMBER_RECOVERY\"\n                row[\"error\"] = traceback.format_exc()\n        return dict(archive_members=len(entries), complete_selected_bytes=total,\n                    attempted_selected_bytes=attempted,\n                    original_member_index=index_pin, members=rows)\n\ndef emit_file(path):\n    raw = path.read_bytes()\n    full = identity(raw)\n    count = (len(raw) + PART - 1) // PART\n    print(MARKER + json.dumps(dict(kind=\"begin\", name=path.name, identity=full, part_count=count), sort_keys=True), flush=True)\n    for ordinal in range(count):\n        part = raw[ordinal*PART:(ordinal+1)*PART]\n        print(MARKER + json.dumps(dict(kind=\"part\", name=path.name, ordinal=ordinal,\n            offset=ordinal*PART, identity=identity(part), base64=base64.b64encode(part).decode(\"ascii\")), sort_keys=True), flush=True)\n    print(MARKER + json.dumps(dict(kind=\"end\", name=path.name, identity=full, part_count=count), sort_keys=True), flush=True)\n\ndef selftest(limits):\n    checks = []\n    for force_zip64 in (False, True):\n        buffer = io.BytesIO()\n        old_limit = zipfile.ZIP64_LIMIT\n        try:\n            if force_zip64:\n                zipfile.ZIP64_LIMIT = 0\n            with zipfile.ZipFile(buffer, \"w\", allowZip64=True) as archive:\n                for name, method, body in [\n                    (\"prefix/a/report.json\", zipfile.ZIP_STORED, b'{\"status\":\"FAIL\",\"error\":\"original failure\"}\\n'),\n                    (\"prefix/b/stderr\", zipfile.ZIP_DEFLATED, b\"unmodified stderr\\n\" * 40)]:\n                    entry = zipfile.ZipInfo(name)\n                    entry.compress_type = method\n                    with archive.open(entry, \"w\", force_zip64=force_zip64) as stream:\n                        stream.write(body)\n        finally:\n            zipfile.ZIP64_LIMIT = old_limit\n        raw = buffer.getvalue()\n        reader = RangeFile(len(raw), lambda start,end:raw[start:end+1], limits)\n        with zipfile.ZipFile(reader, \"r\", allowZip64=True) as archive:\n            need(archive.read(\"prefix/a/report.json\") == b'{\"status\":\"FAIL\",\"error\":\"original failure\"}\\n',\n                 \"original stored JSON bytes\")\n            need(archive.read(\"prefix/b/stderr\") == b\"unmodified stderr\\n\" * 40,\n                 \"original deflated stderr bytes\")\n        need(not force_zip64 or b\"PK\\x06\\x06\" in raw, \"actual Zip64 end record exercised\")\n        checks.append(dict(case=\"zip64\" if force_zip64 else \"zip32\", status=\"PASS\",\n                           requested_bytes=reader.transferred, requests=len(reader.ranges)))\n    class FakeResponse:\n        def __init__(self, status, headers, body):\n            self.status, self.headers, self.body = status, headers, body\n        def read(self, bound):\n            return self.body[:bound]\n    need(response_range(FakeResponse(206, {\"Content-Range\":\"bytes 3-5/10\",\"Content-Length\":\"3\"}, b\"abc\"),\n                        3, 5, 10) == b\"abc\", \"exact206 positive control\")\n    bad = [\n        FakeResponse(200, {\"Content-Range\":\"bytes 3-5/10\"}, b\"abc\"),\n        FakeResponse(206, {\"Content-Range\":\"bytes 2-4/10\"}, b\"abc\"),\n        FakeResponse(206, {\"Content-Range\":\"bytes 3-5/11\"}, b\"abc\"),\n        FakeResponse(206, {\"Content-Range\":\"bytes 3-5/10\"}, b\"ab\"),\n        FakeResponse(206, {\"Content-Range\":\"bytes 3-5/10\"}, b\"abcd\"),\n        FakeResponse(206, {\"Content-Range\":\"bytes 3-5/10\",\"Content-Encoding\":\"gzip\"}, b\"abc\")]\n    for ordinal, response in enumerate(bad):\n        try:\n            response_range(response, 3, 5, 10)\n        except ValueError:\n            checks.append(dict(case=\"invalid-range-%d\" % ordinal, status=\"REJECTED\"))\n        else:\n            raise AssertionError(\"invalid HTTP range accepted\")\n    tiny = dict(limits, max_transferred_bytes=2)\n    try:\n        RangeFile(10, lambda start,end:b\"x\"*(end-start+1), tiny).read(1)\n    except ValueError:\n        checks.append(dict(case=\"network-budget-before-fetch\", status=\"REJECTED\"))\n    else:\n        raise AssertionError(\"range budget not enforced\")\n    # This actual ZIP reproduces the observed failure: an oversized optional\n    # report between two small diagnostics must not discard the latter.\n    import tempfile\n    data = io.BytesIO()\n    with zipfile.ZipFile(data, \"w\") as archive:\n        archive.writestr(\"fixed/first.json\", b'{\"status\":\"FAIL\"}' + b\"\\n\")\n        archive.writestr(\"fixed/oversized.json\", b\"x\" * 129)\n        archive.writestr(\"fixed/last.stderr\", b\"complete original stderr\\n\")\n    blob = data.getvalue()\n    selected_limits = dict(limits, max_member_bytes=128, max_selected_bytes=128)\n    selectors = [\n        dict(role=\"first\", suffix=\"fixed/first.json\", json=True, fields=[], complete_json=True),\n        dict(role=\"oversized\", suffix=\"fixed/oversized.json\", json=True, fields=[]),\n        dict(role=\"last\", suffix=\"fixed/last.stderr\", json=False)]\n    with tempfile.TemporaryDirectory(prefix=\"hepta-range-selected-\") as temporary:\n        observed = selected_members(\n            RangeFile(len(blob), lambda start,end:blob[start:end+1], selected_limits),\n            selectors, selected_limits, Path(temporary))\n        need([row[\"status\"] for row in observed[\"members\"]] == [\n            \"COMPLETE_ORIGINAL_MEMBER\", \"NOT_READ_METADATA_BOUND\", \"COMPLETE_ORIGINAL_MEMBER\"],\n            \"bounded oversized member does not prevent later complete diagnostics\")\n        need((Path(temporary) / \"first.json\").read_bytes() == b'{\"status\":\"FAIL\"}' + b\"\\n\"\n             and (Path(temporary) / \"last.bin\").read_bytes() == b\"complete original stderr\\n\"\n             and not (Path(temporary) / \"oversized.json\").exists(),\n             \"small members preserved exactly; oversized member not decompressed or saved\")\n        need(json.loads((Path(temporary) / \"selection-index.json\").read_bytes())\n             [\"complete_requested_metadata\"][1][\"original_bytes\"] == 129,\n             \"whole original metadata saved before member reads\")\n        need(observed[\"members\"][0][\"diagnostic_projection\"] == {\"status\":\"FAIL\"},\n             \"explicit complete JSON retains all fields even with an empty projection list\")\n        checks.append(dict(case=\"oversized-between-complete-diagnostics\", status=\"PASS\",\n                           selected_original_bytes=observed[\"complete_selected_bytes\"]))\n    # Reserve before a complete read can fail its CRC: the next member must\n    # not regain bytes already consumed by the failed attempt.\n    data = io.BytesIO()\n    with zipfile.ZipFile(data, \"w\", compression=zipfile.ZIP_DEFLATED) as archive:\n        archive.writestr(\"fixed/crc-first.bin\", b\"A\" * 32)\n        archive.writestr(\"fixed/exceeds-remaining.bin\", b\"B\" * 48)\n        archive.writestr(\"fixed/last-small.bin\", b\"later-raw-bytes\\n\")\n    damaged = bytearray(data.getvalue())\n    central = damaged.index(b\"PK\\x01\\x02\")\n    expected_crc = int.from_bytes(damaged[central+16:central+20], \"little\")\n    damaged[central+16:central+20] = (expected_crc ^ 1).to_bytes(4, \"little\")\n    blob = bytes(damaged)\n    selected_limits = dict(limits, max_member_bytes=128, max_selected_bytes=64)\n    selectors = [\n        dict(role=\"crc-first\", suffix=\"fixed/crc-first.bin\", json=False),\n        dict(role=\"exceeds-remaining\", suffix=\"fixed/exceeds-remaining.bin\", json=False),\n        dict(role=\"last-small\", suffix=\"fixed/last-small.bin\", json=False)]\n    opened = []\n    original_open = zipfile.ZipFile.open\n    def observed_open(self, name, mode=\"r\", pwd=None, *, force_zip64=False):\n        if mode == \"r\":\n            opened.append(name.filename if isinstance(name, zipfile.ZipInfo) else name)\n        return original_open(self, name, mode, pwd, force_zip64=force_zip64)\n    with tempfile.TemporaryDirectory(prefix=\"hepta-range-crc-budget-\") as temporary:\n        zipfile.ZipFile.open = observed_open\n        try:\n            observed = selected_members(\n                RangeFile(len(blob), lambda start,end:blob[start:end+1], selected_limits),\n                selectors, selected_limits, Path(temporary))\n        finally:\n            zipfile.ZipFile.open = original_open\n        need([row[\"status\"] for row in observed[\"members\"]] == [\n            \"FAILED_ORIGINAL_MEMBER_RECOVERY\", \"NOT_READ_TOTAL_SELECTED_BOUND\",\n            \"COMPLETE_ORIGINAL_MEMBER\"], \"failed CRC consumes attempted selected budget\")\n        first, refused, last = observed[\"members\"]\n        need(\"BadZipFile\" in first[\"error\"] and \"CRC\" in first[\"error\"]\n             and first[\"attempted_member_read\"] is True\n             and first[\"attempted_member_bytes\"] == 32\n             and first[\"complete_member_read\"] is False,\n             \"actual complete decompression ends in original CRC refusal\")\n        need(refused[\"attempted_member_read\"] is False\n             and refused[\"remaining_selected_budget_bytes\"] == 32\n             and opened == [\"fixed/crc-first.bin\", \"fixed/last-small.bin\"],\n             \"later oversized remainder is not opened or decompressed\")\n        need(observed[\"attempted_selected_bytes\"] == 48\n             and observed[\"complete_selected_bytes\"] == 16\n             and not (Path(temporary) / \"crc-first.bin\").exists()\n             and not (Path(temporary) / \"exceeds-remaining.bin\").exists()\n             and (Path(temporary) / \"last-small.bin\").read_bytes() == b\"later-raw-bytes\\n\",\n             \"failed attempt retained as error; later within-budget original bytes saved\")\n        checks.append(dict(case=\"bad-crc-reserves-selected-budget-before-next-member\",\n                           status=\"PASS\", attempted_selected_bytes=48,\n                           complete_selected_bytes=16, complete_opened_members=opened))\n    # Actual fetch exceptions consume declared read reservations and request\n    # slots, even though no successful response body can be asserted.\n    calls = []\n    def failing_fetch(start, end):\n        calls.append((start, end))\n        raise OSError(\"controlled failed HTTP fetch\")\n    attempt_limits = dict(limits, cache_block_bytes=4, max_single_range_bytes=16,\n                          max_transferred_bytes=10, max_requests=3)\n    reader = RangeFile(64, failing_fetch, attempt_limits)\n    for offset in (0, 4):\n        reader.seek(offset)\n        try:\n            reader.read(4)\n        except OSError:\n            pass\n        else:\n            raise AssertionError(\"controlled fetch failure unexpectedly returned\")\n    reader.seek(0)\n    try:\n        reader.read(4)\n    except ValueError as error:\n        need(str(error) == \"failed exact range is not retried\", \"explicit no-retry refusal\")\n    else:\n        raise AssertionError(\"failed exact HTTP request was retried\")\n    reader.seek(8)\n    try:\n        reader.read(4)\n    except ValueError:\n        pass\n    else:\n        raise AssertionError(\"failed fetch reservations did not exhaust total budget\")\n    need(calls == [(0, 3), (4, 7)] and reader.requested_bytes == 8\n         and reader.reserved_body_bytes == 10 and len(reader.attempts) == 2\n         and reader.transferred == 0 and reader.ranges == []\n         and all(row[\"status\"] == \"FAILED_FETCH_OR_RANGE_VALIDATION\" for row in reader.attempts),\n         \"failed attempts count full length-plus-one reservations without inventing transferred bytes\")\n    request_calls = []\n    def one_failed_fetch(start, end):\n        request_calls.append((start, end))\n        raise OSError(\"controlled request-slot failure\")\n    request_limits = dict(attempt_limits, max_transferred_bytes=64, max_requests=1)\n    request_reader = RangeFile(64, one_failed_fetch, request_limits)\n    try:\n        request_reader.read(4)\n    except OSError:\n        pass\n    else:\n        raise AssertionError(\"controlled first request did not fail\")\n    request_reader.seek(4)\n    try:\n        request_reader.read(4)\n    except ValueError:\n        pass\n    else:\n        raise AssertionError(\"failed request slot was refunded\")\n    probe_calls = []\n    def forbidden_probe_fetch(start, end):\n        probe_calls.append((start, end))\n        return b\"x\" * (end - start + 1)\n    probe_limits = dict(attempt_limits, max_single_range_bytes=4)\n    try:\n        RangeFile(64, forbidden_probe_fetch, probe_limits).read(4)\n    except ValueError:\n        pass\n    else:\n        raise AssertionError(\"length-plus-one read exceeded the original single-range limit\")\n    need(request_calls == [(0, 3)] and len(request_reader.attempts) == 1\n         and request_reader.reserved_body_bytes == 5\n         and request_reader.transferred == 0 and probe_calls == [],\n         \"failed request slot and overlong-response probe remain inside unchanged limits\")\n    checks.append(dict(case=\"failed-fetch-reservations-and-request-slots\", status=\"PASS\",\n                       successful_bytes=0, requested_bytes=8, reserved_read_bytes=10,\n                       complete_failed_attempts=reader.attempts,\n                       complete_single_request_attempts=request_reader.attempts))\n    return dict(schema=\"heptatorch.allocation-artifact-range-controls.v1\", status=\"PASS\",\n                actual_CPython=True, actual_HTTP=False, actual_native=False, checks=checks)\n\ndef admit_original(config):\n    \"\"\"Admit only the exact failed comparison run and its permute-version artifact.\"\"\"\n    expected = dict(\n        repository=\"TrillionniumFoundation/HeptaTorch\",\n        original_run=51246376102,\n        original_job=158299689269,\n        original_head=\"884ef34cae066659713c9338044205290dd07a5c\",\n        original_workflow=\".github/workflows/hia-permute-gradient-version-native-qualification.yml\",\n        original_artifact=17631594911,\n        original_artifact_name=\"permute-gradient-version-actual-51246376102-1\",\n        original_artifact_bytes=5602704104,\n        original_artifact_declared_digest=\"sha256:010cc01c3c1bb3b6514f92b27bd881b273a010e31d764dec4789a514ae70ca9d\",\n    )\n    need(type(config) is dict and all(key in config for key in expected),\n         \"complete exact Main54 and Version16 failure tuple\")\n    need(all(type(config[key]) is type(value) and config[key] == value\n             for key, value in expected.items()),\n         \"exact run/job/head/workflow/artifact/name/size/digest tuple; no sibling unified4005 artifact\")\n\n\ndef main():\n    parser = argparse.ArgumentParser(allow_abbrev=False)\n    parser.add_argument(\"--input\", type=Path, required=True)\n    parser.add_argument(\"--input-sha256\", required=True)\n    parser.add_argument(\"--output\", type=Path, required=True)\n    args = parser.parse_args()\n    need(__debug__ and sys.implementation.name == \"cpython\" and sys.version_info[:2] == (3,12)\n         and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,\n         \"exact isolated CPython3.12\")\n    output = args.output.absolute()\n    need(output.resolve() == output and not output.exists(), \"fresh canonical recovery output\")\n    output.mkdir(parents=True)\n    report = dict(schema=\"heptatorch.permute-gradient-version-original-artifact-readback.v1\",\n        status=\"FAIL_RECOVERY\", actual_native_executed=False, actual_Torch=False,\n        original_native_reexecuted=False, original_archive_complete_digest_verified=False,\n        original_qualification_granted=False, error=None)\n    failure = None\n    try:\n        raw = args.input.read_bytes()\n        need(hashlib.sha256(raw).hexdigest() == args.input_sha256, \"whole fixed recovery input\")\n        config = json.loads(raw)\n        need(identity(Path(__file__).read_bytes()) == config[\"program_identity\"], \"whole executing recovery source\")\n        admit_original(config)\n        report[\"input\"] = save(output / \"complete-input.json\", raw)\n        controls = selftest(config[\"limits\"])\n        report[\"controls\"] = save(output / \"source-controls.json\", encode(controls))\n        token = os.environ.get(\"GH_TOKEN\", \"\")\n        need(bool(token), \"read-only GitHub token required\")\n        run_raw, run = api_json(config[\"repository\"], \"/actions/runs/\" + str(config[\"original_run\"]), token)\n        artifact_raw, artifact = api_json(config[\"repository\"], \"/actions/artifacts/\" + str(config[\"original_artifact\"]), token)\n        report[\"original_run_metadata\"] = save(output / \"original-run.json\", run_raw)\n        report[\"original_artifact_metadata\"] = save(output / \"original-artifact.json\", artifact_raw)\n        need(run[\"id\"] == config[\"original_run\"] and run[\"head_sha\"] == config[\"original_head\"]\n             and run[\"run_attempt\"] == 1 and run[\"status\"] == \"completed\"\n             and run[\"conclusion\"] == \"failure\" and run[\"path\"] == config[\"original_workflow\"],\n             \"exact completed original failed Main54 and Version16 workflow\")\n        need(artifact[\"id\"] == config[\"original_artifact\"]\n             and artifact[\"name\"] == config[\"original_artifact_name\"]\n             and artifact[\"size_in_bytes\"] == config[\"original_artifact_bytes\"]\n             and artifact[\"digest\"] == config[\"original_artifact_declared_digest\"]\n             and artifact[\"expired\"] is False\n             and artifact[\"workflow_run\"][\"id\"] == config[\"original_run\"]\n             and artifact[\"workflow_run\"][\"head_sha\"] == config[\"original_head\"],\n             \"exact unexpired original artifact metadata\")\n        jobs_raw, jobs = api_json(config[\"repository\"],\n            \"/actions/runs/\" + str(config[\"original_run\"]) + \"/jobs?filter=latest&per_page=100\", token)\n        report[\"original_jobs_metadata\"] = save(output / \"original-jobs.json\", jobs_raw)\n        need(jobs[\"total_count\"] == 1 and len(jobs[\"jobs\"]) == 1, \"one original Main54 and Version16 job\")\n        job = jobs[\"jobs\"][0]\n        need(job[\"id\"] == config[\"original_job\"] and job[\"run_id\"] == config[\"original_run\"]\n             and job[\"head_sha\"] == config[\"original_head\"] and job[\"run_attempt\"] == 1\n             and job[\"status\"] == \"completed\" and job[\"conclusion\"] == \"failure\"\n             and job[\"name\"] == \"native\", \"exact completed original failed comparison job\")\n        failed = [step for step in job[\"steps\"] if step[\"number\"] == 51]\n        need(len(failed) == 1\n             and failed[0][\"name\"] == \"Compare all32 actual pressure pairs and both complete cold observation populations\"\n             and failed[0][\"status\"] == \"completed\" and failed[0][\"conclusion\"] == \"failure\",\n             \"exact original failed comparison step51\")\n        url = signed_artifact_url(config[\"repository\"], config[\"original_artifact\"], token)\n        reader = RangeFile(config[\"original_artifact_bytes\"],\n                           actual_fetch(url, config[\"original_artifact_bytes\"]), config[\"limits\"])\n        try:\n            selected = selected_members(reader, config[\"selectors\"], config[\"limits\"], output)\n        finally:\n            report[\"complete_HTTP_range_receipts\"] = reader.ranges\n            report[\"actual_archive_bytes_transferred\"] = reader.transferred\n            report[\"complete_HTTP_range_attempts\"] = reader.attempts\n            report[\"requested_HTTP_range_bytes\"] = reader.requested_bytes\n            report[\"reserved_HTTP_response_read_bytes\"] = reader.reserved_body_bytes\n            report[\"HTTP_attempt_count\"] = len(reader.attempts)\n            report[\"HTTP_budget_includes_failed_attempts\"] = True\n            report[\"transferred_bytes_are_confirmed_successes_only\"] = True\n        report.update(selected)\n        present = {row[\"role\"] for row in selected[\"members\"] if row[\"status\"] == \"COMPLETE_ORIGINAL_MEMBER\"}\n        need(set(config[\"required_roles\"]) <= present, \"missing required original comparison or bounded outer report\")\n        report[\"missing_requested_roles\"] = [row[\"role\"] for row in selected[\"members\"]\n                                            if row[\"status\"] == \"ABSENT_IN_ORIGINAL_ARCHIVE\"]\n        report[\"unread_requested_roles\"] = [row[\"role\"] for row in selected[\"members\"]\n                                            if row[\"status\"] != \"COMPLETE_ORIGINAL_MEMBER\"]\n        report[\"archive_declared_digest\"] = artifact[\"digest\"]\n        report[\"scope\"] = \"Complete required original comparison reports and available bounded members. Every unread role retains original ZIP metadata and its explicit refusal or absence. The whole original artifact digest is not verified by selected range reads. Original step51 failure remains a failure; recovery does not execute a comparator or grant numerical or complete PyTorch qualification.\"\n        report[\"status\"] = \"PASS_REQUIRED_ORIGINAL_MEMBERS_RECOVERED\"\n    except BaseException as error:\n        failure = error\n        report[\"error\"] = traceback.format_exc()\n    finally:\n        body = encode(report)\n        retained_report = save(output / \"diagnostic-report.json\", body)\n        if len(body) <= 1048576:\n            emit_file(output / \"diagnostic-report.json\")\n        else:\n            errors = []\n            for row in report.get(\"members\", []):\n                projection = row.get(\"diagnostic_projection\", {})\n                for key in (\"error\", \"final_retention_or_identity_error\", \"retention_errors\",\n                            \"complete_primary\", \"complete_validation_errors\", \"complete_retention_errors\"):\n                    if key in projection:\n                        raw_error = encode(projection[key])\n                        item = dict(role=row[\"role\"], field=key, complete_value_identity=identity(raw_error))\n                        if len(raw_error) <= 16384:\n                            item[\"complete_value\"] = projection[key]\n                        else:\n                            item[\"retained_original\"] = row[\"retained\"]\n                        errors.append(item)\n            original_error = encode(report.get(\"error\"))\n            index = dict(schema=\"heptatorch.allocation-recovery.complete-report-console-index.v1\",\n                status=report[\"status\"], complete_report=retained_report,\n                console_is_index_only=True, complete_report_retained=True,\n                complete_original_errors=errors, original_qualification_granted=False,\n                actual_native_executed=False, primary_error_identity=identity(original_error))\n            if len(original_error) <= 16384:\n                index[\"complete_primary_error\"] = report.get(\"error\")\n            index_raw = encode(index)\n            need(len(index_raw) <= 1048576, \"bounded complete-report console index\")\n            save(output / \"complete-report-console-index.json\", index_raw)\n            emit_file(output / \"complete-report-console-index.json\")\n    if failure is not None:\n        raise failure\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  "after": {
+    "pin": {
+      "path": "continuation/native_failure_report_recovery_v1/optimizer-admitted30-bounded-v1/read_original_reports.py",
+      "blob_sha": "8d0b0ccc353afb4a22931e5c71a1f5e9219f9c89",
+      "bytes": 46449,
+      "sha256": "57d7a684d37ff606d60a04bb4f88fc721cf1dbe43854e9d09e315e5652c4e84e"
+    },
+    "source": "#!/usr/bin/env python3\n\"\"\"Read exact failed admitted-optimizer30 reports through one bounded HTTP range session.\"\"\"\nimport argparse\nimport base64\nfrom collections import OrderedDict\nimport hashlib\nimport io\nimport json\nimport os\nfrom pathlib import Path\nimport re\nimport sys\nimport traceback\nimport urllib.error\nimport urllib.parse\nimport urllib.request\nimport zipfile\n\nMARKER = \"HEPTATORCH_ALLOCATION_RECOVERY_V1 \"\nPART = 24576\n\ndef need(value, label):\n    if not value:\n        raise ValueError(label)\n\ndef identity(raw):\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),\n                blob_sha=hashlib.sha1(b\"blob \" + str(len(raw)).encode(\"ascii\") + b\"\\0\" + raw).hexdigest())\n\ndef encode(value):\n    return (json.dumps(value, ensure_ascii=True, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode(\"utf-8\")\n\ndef save(path, raw):\n    with path.open(\"xb\") as stream:\n        stream.write(raw)\n    need(path.read_bytes() == raw, \"complete saved bytes changed\")\n    return dict(path=path.name, **identity(raw))\n\ndef safe_host(url):\n    parsed = urllib.parse.urlsplit(url)\n    host = (parsed.hostname or \"\").lower()\n    need(parsed.scheme == \"https\" and parsed.username is None and parsed.password is None\n         and parsed.port in (None, 443)\n         and any(host.endswith(suffix) for suffix in\n                 (\".blob.core.windows.net\", \".amazonaws.com\", \".githubusercontent.com\")),\n         \"unexpected signed artifact host\")\n\ndef response_range(response, start, end, total):\n    need(response.status == 206, \"server did not honor the exact byte range\")\n    match = re.fullmatch(r\"bytes ([0-9]+)-([0-9]+)/([0-9]+)\", response.headers.get(\"Content-Range\", \"\"))\n    need(match is not None and tuple(map(int, match.groups())) == (start, end, total),\n         \"exact Content-Range mismatch\")\n    need(response.headers.get(\"Content-Encoding\", \"identity\") == \"identity\", \"range content encoding\")\n    declared = response.headers.get(\"Content-Length\")\n    need(declared is None or int(declared) == end - start + 1, \"range Content-Length mismatch\")\n    raw = response.read(end - start + 2)\n    need(len(raw) == end - start + 1, \"short or overlong range response\")\n    return raw\n\nclass RangeFile(io.RawIOBase):\n    \"\"\"zipfile sees one seekable byte sequence; every actual fetch has a strict budget.\"\"\"\n    def __init__(self, size, fetch, limits):\n        super().__init__()\n        need(type(size) is int and size > 0, \"positive archive size\")\n        self.size, self.fetch, self.limits = size, fetch, limits\n        self.position, self.transferred, self.cache_bytes = 0, 0, 0\n        self.ranges, self.cache = [], OrderedDict()\n        self.requested_bytes, self.reserved_body_bytes = 0, 0\n        self.attempts = []\n\n    def readable(self):\n        return True\n\n    def seekable(self):\n        return True\n\n    def tell(self):\n        return self.position\n\n    def seek(self, offset, whence=0):\n        need(type(offset) is int and whence in (0, 1, 2), \"bounded seek arguments\")\n        target = offset + (0 if whence == 0 else self.position if whence == 1 else self.size)\n        need(0 <= target <= self.size, \"seek outside fixed archive\")\n        self.position = target\n        return target\n\n    def read(self, amount=-1):\n        need(type(amount) is int and amount >= -1, \"integer range read\")\n        amount = self.size - self.position if amount < 0 else min(amount, self.size - self.position)\n        if amount == 0:\n            return b\"\"\n        need(amount <= self.limits[\"max_single_range_bytes\"], \"single read exceeds explicit range bound\")\n        start, end = self.position, self.position + amount\n        for key, raw in list(self.cache.items()):\n            left, right = key\n            if left <= start and end <= right:\n                self.cache.move_to_end(key)\n                self.position = end\n                return raw[start-left:end-left]\n        block = self.limits[\"cache_block_bytes\"]\n        left = (start // block) * block if amount <= block else start\n        right = min(self.size, max(left + block, end)) if amount <= block else end\n        length = right - left\n        # response_range reads requested length plus one byte to reject an\n        # overlong response. Reserve that entire read bound before attempting\n        # I/O; failed requests never refund bytes or request slots.\n        reserved = length + 1\n        need(not any(row[\"start\"] == left and row[\"end_exclusive\"] == right\n                     and row[\"status\"] != \"CONFIRMED_COMPLETE_RANGE\" for row in self.attempts),\n             \"failed exact range is not retried\")\n        need(reserved <= self.limits[\"max_single_range_bytes\"]\n             and self.reserved_body_bytes + reserved <= self.limits[\"max_transferred_bytes\"]\n             and len(self.attempts) < self.limits[\"max_requests\"], \"range resource budget exhausted\")\n        attempt = dict(start=left, end_exclusive=right, requested_range_bytes=length,\n                       reserved_response_read_bytes=reserved, status=\"RESERVED_BEFORE_FETCH\")\n        self.requested_bytes += length\n        self.reserved_body_bytes += reserved\n        self.attempts.append(attempt)\n        try:\n            raw = self.fetch(left, right - 1)\n            if type(raw) is bytes:\n                attempt[\"returned_body_bytes\"] = len(raw)\n            need(type(raw) is bytes and len(raw) == length, \"complete requested range body\")\n        except Exception:\n            attempt[\"status\"] = \"FAILED_FETCH_OR_RANGE_VALIDATION\"\n            attempt[\"error\"] = traceback.format_exc()\n            raise\n        observed_identity = identity(raw)\n        self.transferred += length\n        self.ranges.append(dict(start=left, end_exclusive=right, identity=observed_identity))\n        attempt.update(status=\"CONFIRMED_COMPLETE_RANGE\", complete_identity=observed_identity)\n        if length <= self.limits[\"max_cache_bytes\"]:\n            while self.cache and self.cache_bytes + length > self.limits[\"max_cache_bytes\"]:\n                _, removed = self.cache.popitem(last=False)\n                self.cache_bytes -= len(removed)\n            self.cache[(left, right)] = raw\n            self.cache_bytes += length\n        self.position = end\n        return raw[start-left:end-left]\n\nclass NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, headers, newurl):\n        return None\n\ndef api_json(repo, relative, token):\n    need(relative.startswith(\"/\") and not relative.startswith(\"//\"), \"fixed relative API path\")\n    request = urllib.request.Request(\"https://api.github.com/repos/\" + repo + relative,\n        headers={\"Authorization\": \"Bearer \" + token, \"Accept\": \"application/vnd.github+json\",\n                 \"X-GitHub-Api-Version\": \"2022-11-28\", \"User-Agent\": \"heptatorch-exact-artifact-recovery\"})\n    try:\n        with urllib.request.build_opener(NoRedirect).open(request, timeout=30) as response:\n            need(response.status == 200, \"GitHub metadata status\")\n            raw = response.read(2097153)\n    except urllib.error.HTTPError as error:\n        raise RuntimeError(\"GitHub metadata HTTP \" + str(error.code)) from None\n    except urllib.error.URLError:\n        raise RuntimeError(\"GitHub metadata transport failed\") from None\n    need(len(raw) <= 2097152, \"metadata size bound\")\n    return raw, json.loads(raw)\n\ndef signed_artifact_url(repo, artifact, token):\n    request = urllib.request.Request(\n        \"https://api.github.com/repos/\" + repo + \"/actions/artifacts/\" + str(artifact) + \"/zip\",\n        headers={\"Authorization\": \"Bearer \" + token, \"Accept\": \"application/vnd.github+json\",\n                 \"X-GitHub-Api-Version\": \"2022-11-28\", \"User-Agent\": \"heptatorch-exact-artifact-recovery\"})\n    try:\n        response = urllib.request.build_opener(NoRedirect).open(request, timeout=30)\n    except urllib.error.HTTPError as error:\n        if error.code not in (301, 302, 303, 307, 308):\n            raise RuntimeError(\"GitHub artifact redirect HTTP \" + str(error.code)) from None\n        response = error\n    except urllib.error.URLError:\n        raise RuntimeError(\"GitHub artifact redirect transport failed\") from None\n    try:\n        need(response.status in (301, 302, 303, 307, 308), \"one explicit artifact redirect required\")\n        url = response.headers.get(\"Location\", \"\")\n        safe_host(url)\n        return url\n    finally:\n        response.close()\n\ndef actual_fetch(url, total):\n    def fetch(start, end):\n        request = urllib.request.Request(url, headers={\n            \"Range\": \"bytes=%d-%d\" % (start, end), \"Accept-Encoding\": \"identity\",\n            \"User-Agent\": \"heptatorch-exact-artifact-recovery\"})\n        try:\n            with urllib.request.build_opener(NoRedirect).open(request, timeout=45) as response:\n                safe_host(response.geturl())\n                return response_range(response, start, end, total)\n        except urllib.error.HTTPError as error:\n            raise RuntimeError(\"Artifact range HTTP \" + str(error.code)) from None\n        except urllib.error.URLError:\n            raise RuntimeError(\"Artifact range transport failed\") from None\n    return fetch\n\ndef selected_members(source, selectors, limits, output):\n    rows, used, total, attempted = [], set(), 0, 0\n    with zipfile.ZipFile(source, \"r\", allowZip64=True) as archive:\n        entries = archive.infolist()\n        need(len(entries) <= limits[\"max_archive_members\"], \"archive member count bound\")\n        names = [row.filename for row in entries]\n        need(len(names) == len(set(names)), \"duplicate archive names\")\n        selected = []\n        index = []\n        for selector in selectors:\n            suffix, role = selector[\"suffix\"], selector[\"role\"]\n            matches = [row for row in entries if row.filename == suffix or row.filename.endswith(\"/\" + suffix)]\n            need(len(matches) <= 1, \"ambiguous exact suffix for \" + role)\n            info = matches[0] if matches else None\n            selected.append((selector, info))\n            fact = dict(role=role, requested_suffix=suffix, present=info is not None)\n            if info is not None:\n                fact.update(archive_path=info.filename, original_bytes=info.file_size,\n                    compressed_bytes=info.compress_size, compression_method=info.compress_type,\n                    zip_crc32=info.CRC, header_offset=info.header_offset,\n                    encrypted=bool(info.flag_bits & 1), is_directory=info.is_dir())\n            index.append(fact)\n        index_pin = save(output / \"selection-index.json\", encode(dict(\n            schema=\"heptatorch.allocation-recovery.original-member-index.v1\",\n            archive_members=len(entries), complete_requested_metadata=index,\n            metadata_only=True, selected_member_bytes_verified=False)))\n        for (selector, info), fact in zip(selected, index):\n            row = dict(fact, attempted_member_read=False, attempted_member_bytes=0,\n                       complete_member_read=False, attempted_selected_bytes_before=attempted)\n            rows.append(row)\n            if info is None:\n                row[\"status\"] = \"ABSENT_IN_ORIGINAL_ARCHIVE\"\n                continue\n            reasons = []\n            if info.is_dir(): reasons.append(\"directory\")\n            if info.filename in used: reasons.append(\"already selected by another role\")\n            if info.flag_bits & 1: reasons.append(\"encrypted member\")\n            if info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):\n                reasons.append(\"unsupported compression method\")\n            if not (0 <= info.file_size <= limits[\"max_member_bytes\"]):\n                reasons.append(\"original member size outside fixed bound\")\n            if not (0 <= info.compress_size <= limits[\"max_member_bytes\"]):\n                reasons.append(\"compressed member size outside fixed bound\")\n            if not (0 <= info.header_offset < source.size):\n                reasons.append(\"header offset outside original artifact\")\n            used.add(info.filename)\n            if reasons:\n                row.update(status=\"NOT_READ_METADATA_BOUND\", complete_member_read=False,\n                           refusal_reasons=reasons)\n                continue\n            if attempted + info.file_size > limits[\"max_selected_bytes\"]:\n                row.update(status=\"NOT_READ_TOTAL_SELECTED_BOUND\", complete_member_read=False,\n                           remaining_selected_budget_bytes=limits[\"max_selected_bytes\"] - attempted)\n                continue\n            attempted += info.file_size\n            row.update(attempted_member_read=True, attempted_member_bytes=info.file_size,\n                       attempted_selected_bytes_after=attempted)\n            try:\n                with archive.open(info, \"r\") as stream:\n                    raw = stream.read(info.file_size + 1)\n                need(len(raw) == info.file_size, \"whole selected member read\")\n                retained = save(output / (selector[\"role\"] + (\".json\" if selector[\"json\"] else \".bin\")), raw)\n                total += len(raw)\n                row.update(status=\"COMPLETE_ORIGINAL_MEMBER\", complete_member_read=True,\n                           retained=retained)\n                if selector[\"json\"]:\n                    value = json.loads(raw)\n                    need(type(value) is dict, \"original report object\")\n                    row[\"complete_top_level_keys\"] = list(value.keys())\n                    row[\"diagnostic_projection\"] = (value if selector.get(\"complete_json\", False) else\n                        {key:value[key] for key in selector[\"fields\"] if key in value})\n                elif len(raw) <= limits[\"max_console_stderr_bytes\"]:\n                    try:\n                        row[\"complete_utf8\"] = raw.decode(\"utf-8\", \"strict\")\n                    except UnicodeDecodeError:\n                        row[\"complete_base64\"] = base64.b64encode(raw).decode(\"ascii\")\n                else:\n                    row[\"console_text_omitted\"] = \"Complete original binary retained; exceeds explicit console bound.\"\n            except Exception:\n                row[\"status\"] = \"FAILED_ORIGINAL_MEMBER_RECOVERY\"\n                row[\"error\"] = traceback.format_exc()\n        return dict(archive_members=len(entries), complete_selected_bytes=total,\n                    attempted_selected_bytes=attempted,\n                    original_member_index=index_pin, members=rows)\n\ndef emit_file(path):\n    raw = path.read_bytes()\n    full = identity(raw)\n    count = (len(raw) + PART - 1) // PART\n    print(MARKER + json.dumps(dict(kind=\"begin\", name=path.name, identity=full, part_count=count), sort_keys=True), flush=True)\n    for ordinal in range(count):\n        part = raw[ordinal*PART:(ordinal+1)*PART]\n        print(MARKER + json.dumps(dict(kind=\"part\", name=path.name, ordinal=ordinal,\n            offset=ordinal*PART, identity=identity(part), base64=base64.b64encode(part).decode(\"ascii\")), sort_keys=True), flush=True)\n    print(MARKER + json.dumps(dict(kind=\"end\", name=path.name, identity=full, part_count=count), sort_keys=True), flush=True)\n\ndef selftest(limits):\n    checks = []\n    for force_zip64 in (False, True):\n        buffer = io.BytesIO()\n        old_limit = zipfile.ZIP64_LIMIT\n        try:\n            if force_zip64:\n                zipfile.ZIP64_LIMIT = 0\n            with zipfile.ZipFile(buffer, \"w\", allowZip64=True) as archive:\n                for name, method, body in [\n                    (\"prefix/a/report.json\", zipfile.ZIP_STORED, b'{\"status\":\"FAIL\",\"error\":\"original failure\"}\\n'),\n                    (\"prefix/b/stderr\", zipfile.ZIP_DEFLATED, b\"unmodified stderr\\n\" * 40)]:\n                    entry = zipfile.ZipInfo(name)\n                    entry.compress_type = method\n                    with archive.open(entry, \"w\", force_zip64=force_zip64) as stream:\n                        stream.write(body)\n        finally:\n            zipfile.ZIP64_LIMIT = old_limit\n        raw = buffer.getvalue()\n        reader = RangeFile(len(raw), lambda start,end:raw[start:end+1], limits)\n        with zipfile.ZipFile(reader, \"r\", allowZip64=True) as archive:\n            need(archive.read(\"prefix/a/report.json\") == b'{\"status\":\"FAIL\",\"error\":\"original failure\"}\\n',\n                 \"original stored JSON bytes\")\n            need(archive.read(\"prefix/b/stderr\") == b\"unmodified stderr\\n\" * 40,\n                 \"original deflated stderr bytes\")\n        need(not force_zip64 or b\"PK\\x06\\x06\" in raw, \"actual Zip64 end record exercised\")\n        checks.append(dict(case=\"zip64\" if force_zip64 else \"zip32\", status=\"PASS\",\n                           requested_bytes=reader.transferred, requests=len(reader.ranges)))\n    class FakeResponse:\n        def __init__(self, status, headers, body):\n            self.status, self.headers, self.body = status, headers, body\n        def read(self, bound):\n            return self.body[:bound]\n    need(response_range(FakeResponse(206, {\"Content-Range\":\"bytes 3-5/10\",\"Content-Length\":\"3\"}, b\"abc\"),\n                        3, 5, 10) == b\"abc\", \"exact206 positive control\")\n    bad = [\n        FakeResponse(200, {\"Content-Range\":\"bytes 3-5/10\"}, b\"abc\"),\n        FakeResponse(206, {\"Content-Range\":\"bytes 2-4/10\"}, b\"abc\"),\n        FakeResponse(206, {\"Content-Range\":\"bytes 3-5/11\"}, b\"abc\"),\n        FakeResponse(206, {\"Content-Range\":\"bytes 3-5/10\"}, b\"ab\"),\n        FakeResponse(206, {\"Content-Range\":\"bytes 3-5/10\"}, b\"abcd\"),\n        FakeResponse(206, {\"Content-Range\":\"bytes 3-5/10\",\"Content-Encoding\":\"gzip\"}, b\"abc\")]\n    for ordinal, response in enumerate(bad):\n        try:\n            response_range(response, 3, 5, 10)\n        except ValueError:\n            checks.append(dict(case=\"invalid-range-%d\" % ordinal, status=\"REJECTED\"))\n        else:\n            raise AssertionError(\"invalid HTTP range accepted\")\n    tiny = dict(limits, max_transferred_bytes=2)\n    try:\n        RangeFile(10, lambda start,end:b\"x\"*(end-start+1), tiny).read(1)\n    except ValueError:\n        checks.append(dict(case=\"network-budget-before-fetch\", status=\"REJECTED\"))\n    else:\n        raise AssertionError(\"range budget not enforced\")\n    # This actual ZIP reproduces the observed failure: an oversized optional\n    # report between two small diagnostics must not discard the latter.\n    import tempfile\n    data = io.BytesIO()\n    with zipfile.ZipFile(data, \"w\") as archive:\n        archive.writestr(\"fixed/first.json\", b'{\"status\":\"FAIL\"}' + b\"\\n\")\n        archive.writestr(\"fixed/oversized.json\", b\"x\" * 129)\n        archive.writestr(\"fixed/last.stderr\", b\"complete original stderr\\n\")\n    blob = data.getvalue()\n    selected_limits = dict(limits, max_member_bytes=128, max_selected_bytes=128)\n    selectors = [\n        dict(role=\"first\", suffix=\"fixed/first.json\", json=True, fields=[], complete_json=True),\n        dict(role=\"oversized\", suffix=\"fixed/oversized.json\", json=True, fields=[]),\n        dict(role=\"last\", suffix=\"fixed/last.stderr\", json=False)]\n    with tempfile.TemporaryDirectory(prefix=\"hepta-range-selected-\") as temporary:\n        observed = selected_members(\n            RangeFile(len(blob), lambda start,end:blob[start:end+1], selected_limits),\n            selectors, selected_limits, Path(temporary))\n        need([row[\"status\"] for row in observed[\"members\"]] == [\n            \"COMPLETE_ORIGINAL_MEMBER\", \"NOT_READ_METADATA_BOUND\", \"COMPLETE_ORIGINAL_MEMBER\"],\n            \"bounded oversized member does not prevent later complete diagnostics\")\n        need((Path(temporary) / \"first.json\").read_bytes() == b'{\"status\":\"FAIL\"}' + b\"\\n\"\n             and (Path(temporary) / \"last.bin\").read_bytes() == b\"complete original stderr\\n\"\n             and not (Path(temporary) / \"oversized.json\").exists(),\n             \"small members preserved exactly; oversized member not decompressed or saved\")\n        need(json.loads((Path(temporary) / \"selection-index.json\").read_bytes())\n             [\"complete_requested_metadata\"][1][\"original_bytes\"] == 129,\n             \"whole original metadata saved before member reads\")\n        need(observed[\"members\"][0][\"diagnostic_projection\"] == {\"status\":\"FAIL\"},\n             \"explicit complete JSON retains all fields even with an empty projection list\")\n        checks.append(dict(case=\"oversized-between-complete-diagnostics\", status=\"PASS\",\n                           selected_original_bytes=observed[\"complete_selected_bytes\"]))\n    # Reserve before a complete read can fail its CRC: the next member must\n    # not regain bytes already consumed by the failed attempt.\n    data = io.BytesIO()\n    with zipfile.ZipFile(data, \"w\", compression=zipfile.ZIP_DEFLATED) as archive:\n        archive.writestr(\"fixed/crc-first.bin\", b\"A\" * 32)\n        archive.writestr(\"fixed/exceeds-remaining.bin\", b\"B\" * 48)\n        archive.writestr(\"fixed/last-small.bin\", b\"later-raw-bytes\\n\")\n    damaged = bytearray(data.getvalue())\n    central = damaged.index(b\"PK\\x01\\x02\")\n    expected_crc = int.from_bytes(damaged[central+16:central+20], \"little\")\n    damaged[central+16:central+20] = (expected_crc ^ 1).to_bytes(4, \"little\")\n    blob = bytes(damaged)\n    selected_limits = dict(limits, max_member_bytes=128, max_selected_bytes=64)\n    selectors = [\n        dict(role=\"crc-first\", suffix=\"fixed/crc-first.bin\", json=False),\n        dict(role=\"exceeds-remaining\", suffix=\"fixed/exceeds-remaining.bin\", json=False),\n        dict(role=\"last-small\", suffix=\"fixed/last-small.bin\", json=False)]\n    opened = []\n    original_open = zipfile.ZipFile.open\n    def observed_open(self, name, mode=\"r\", pwd=None, *, force_zip64=False):\n        if mode == \"r\":\n            opened.append(name.filename if isinstance(name, zipfile.ZipInfo) else name)\n        return original_open(self, name, mode, pwd, force_zip64=force_zip64)\n    with tempfile.TemporaryDirectory(prefix=\"hepta-range-crc-budget-\") as temporary:\n        zipfile.ZipFile.open = observed_open\n        try:\n            observed = selected_members(\n                RangeFile(len(blob), lambda start,end:blob[start:end+1], selected_limits),\n                selectors, selected_limits, Path(temporary))\n        finally:\n            zipfile.ZipFile.open = original_open\n        need([row[\"status\"] for row in observed[\"members\"]] == [\n            \"FAILED_ORIGINAL_MEMBER_RECOVERY\", \"NOT_READ_TOTAL_SELECTED_BOUND\",\n            \"COMPLETE_ORIGINAL_MEMBER\"], \"failed CRC consumes attempted selected budget\")\n        first, refused, last = observed[\"members\"]\n        need(\"BadZipFile\" in first[\"error\"] and \"CRC\" in first[\"error\"]\n             and first[\"attempted_member_read\"] is True\n             and first[\"attempted_member_bytes\"] == 32\n             and first[\"complete_member_read\"] is False,\n             \"actual complete decompression ends in original CRC refusal\")\n        need(refused[\"attempted_member_read\"] is False\n             and refused[\"remaining_selected_budget_bytes\"] == 32\n             and opened == [\"fixed/crc-first.bin\", \"fixed/last-small.bin\"],\n             \"later oversized remainder is not opened or decompressed\")\n        need(observed[\"attempted_selected_bytes\"] == 48\n             and observed[\"complete_selected_bytes\"] == 16\n             and not (Path(temporary) / \"crc-first.bin\").exists()\n             and not (Path(temporary) / \"exceeds-remaining.bin\").exists()\n             and (Path(temporary) / \"last-small.bin\").read_bytes() == b\"later-raw-bytes\\n\",\n             \"failed attempt retained as error; later within-budget original bytes saved\")\n        checks.append(dict(case=\"bad-crc-reserves-selected-budget-before-next-member\",\n                           status=\"PASS\", attempted_selected_bytes=48,\n                           complete_selected_bytes=16, complete_opened_members=opened))\n    # Actual fetch exceptions consume declared read reservations and request\n    # slots, even though no successful response body can be asserted.\n    calls = []\n    def failing_fetch(start, end):\n        calls.append((start, end))\n        raise OSError(\"controlled failed HTTP fetch\")\n    attempt_limits = dict(limits, cache_block_bytes=4, max_single_range_bytes=16,\n                          max_transferred_bytes=10, max_requests=3)\n    reader = RangeFile(64, failing_fetch, attempt_limits)\n    for offset in (0, 4):\n        reader.seek(offset)\n        try:\n            reader.read(4)\n        except OSError:\n            pass\n        else:\n            raise AssertionError(\"controlled fetch failure unexpectedly returned\")\n    reader.seek(0)\n    try:\n        reader.read(4)\n    except ValueError as error:\n        need(str(error) == \"failed exact range is not retried\", \"explicit no-retry refusal\")\n    else:\n        raise AssertionError(\"failed exact HTTP request was retried\")\n    reader.seek(8)\n    try:\n        reader.read(4)\n    except ValueError:\n        pass\n    else:\n        raise AssertionError(\"failed fetch reservations did not exhaust total budget\")\n    need(calls == [(0, 3), (4, 7)] and reader.requested_bytes == 8\n         and reader.reserved_body_bytes == 10 and len(reader.attempts) == 2\n         and reader.transferred == 0 and reader.ranges == []\n         and all(row[\"status\"] == \"FAILED_FETCH_OR_RANGE_VALIDATION\" for row in reader.attempts),\n         \"failed attempts count full length-plus-one reservations without inventing transferred bytes\")\n    request_calls = []\n    def one_failed_fetch(start, end):\n        request_calls.append((start, end))\n        raise OSError(\"controlled request-slot failure\")\n    request_limits = dict(attempt_limits, max_transferred_bytes=64, max_requests=1)\n    request_reader = RangeFile(64, one_failed_fetch, request_limits)\n    try:\n        request_reader.read(4)\n    except OSError:\n        pass\n    else:\n        raise AssertionError(\"controlled first request did not fail\")\n    request_reader.seek(4)\n    try:\n        request_reader.read(4)\n    except ValueError:\n        pass\n    else:\n        raise AssertionError(\"failed request slot was refunded\")\n    probe_calls = []\n    def forbidden_probe_fetch(start, end):\n        probe_calls.append((start, end))\n        return b\"x\" * (end - start + 1)\n    probe_limits = dict(attempt_limits, max_single_range_bytes=4)\n    try:\n        RangeFile(64, forbidden_probe_fetch, probe_limits).read(4)\n    except ValueError:\n        pass\n    else:\n        raise AssertionError(\"length-plus-one read exceeded the original single-range limit\")\n    need(request_calls == [(0, 3)] and len(request_reader.attempts) == 1\n         and request_reader.reserved_body_bytes == 5\n         and request_reader.transferred == 0 and probe_calls == [],\n         \"failed request slot and overlong-response probe remain inside unchanged limits\")\n    checks.append(dict(case=\"failed-fetch-reservations-and-request-slots\", status=\"PASS\",\n                       successful_bytes=0, requested_bytes=8, reserved_read_bytes=10,\n                       complete_failed_attempts=reader.attempts,\n                       complete_single_request_attempts=request_reader.attempts))\n    return dict(schema=\"heptatorch.allocation-artifact-range-controls.v1\", status=\"PASS\",\n                actual_CPython=True, actual_HTTP=False, actual_native=False, checks=checks)\n\ndef admit_original(config):\n    \"\"\"Admit one complete failed admitted-optimizer tuple, exact selectors and original caps.\"\"\"\n    expected = json.loads(r'''{\"repository\":\"TrillionniumFoundation/HeptaTorch\",\"original_run\":51284183351,\"original_job\":158418941642,\"original_head\":\"ebdad1538bb040ede9f75b39df7f14b465750037\",\"original_workflow\":\".github/workflows/hia-optimizer-admitted-generator-observation-native.yml\",\"original_artifact\":17648597160,\"original_artifact_name\":\"public-optimizer-admitted-generator-candidate-actual-51284183351-1\",\"original_artifact_bytes\":4155385146,\"original_artifact_declared_digest\":\"sha256:6c3a3e4da6626c6873ced156fbecda6c82dd86c9037a9903553e4276d204cc26\"}''')\n    need(type(config) is dict and all(key in config for key in expected),\n         \"complete exact failed admitted-optimizer tuple\")\n    need(all(type(config[key]) is type(value) and config[key] == value\n             for key, value in expected.items()),\n         \"exact run/job/head/workflow/artifact/name/size/digest tuple; no baseline sibling\")\n    limits = json.loads(r'''{\"max_single_range_bytes\":33554432,\"max_transferred_bytes\":134217728,\"max_requests\":256,\"cache_block_bytes\":1048576,\"max_cache_bytes\":12582912,\"max_archive_members\":200000,\"max_member_bytes\":16777216,\"max_selected_bytes\":67108864,\"max_console_stderr_bytes\":65536}''')\n    need(config.get(\"schema\") == \"heptatorch.optimizer-admitted30.original-artifact-input.v1\"\n         and type(config.get(\"limits\")) is dict and config[\"limits\"] == limits\n         and all(type(config[\"limits\"][key]) is int for key in limits),\n         \"explicit input schema and every original range/member/request budget unchanged\")\n    selectors = json.loads(r'''[{\"role\":\"outer-receipt\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/collector-supervision/outer-receipt.json\",\"json\":true,\"complete_json\":true,\"fields\":[]},{\"role\":\"outer-error\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/collector-supervision/outer-top-level-error.json\",\"json\":true,\"complete_json\":true,\"fields\":[]},{\"role\":\"outer-progress\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/collector-supervision/phase-progress.json\",\"json\":true,\"complete_json\":true,\"fields\":[]},{\"role\":\"collector-stderr\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/collector-supervision/collector.stderr\",\"json\":false},{\"role\":\"post-validation-status\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/collector-supervision/post-validation-status.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"schema\",\"status\",\"phase\",\"error\",\"primary_present\",\"complete_primary\",\"complete_retention_errors\",\"errors\",\"execution\",\"cleanup\",\"seal\",\"timeout_seconds\",\"exit_code\",\"actual_native\",\"actual_Torch\",\"original_failure_status_unchanged\"]},{\"role\":\"post-validation-stderr\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/collector-supervision/post-validation.stderr\",\"json\":false},{\"role\":\"post-validation-stdout\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/collector-supervision/post-validation.stdout\",\"json\":false},{\"role\":\"reference-runner\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/processes/reference/runner.json\",\"json\":true,\"complete_json\":true,\"fields\":[]},{\"role\":\"reference-stderr\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/processes/reference/runner.stderr\",\"json\":false},{\"role\":\"native-a-runner\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/processes/native-a/runner.json\",\"json\":true,\"complete_json\":true,\"fields\":[]},{\"role\":\"native-a-stderr\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/processes/native-a/runner.stderr\",\"json\":false},{\"role\":\"native-b-runner\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/processes/native-b/runner.json\",\"json\":true,\"complete_json\":true,\"fields\":[]},{\"role\":\"native-b-stderr\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/processes/native-b/runner.stderr\",\"json\":false},{\"role\":\"native-a-to-reference-strict\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/comparisons/native-a-to-reference-versioned-strict-result.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"status\",\"entered\",\"returned\",\"complete_comparison_error\",\"complete_original_comparison_frames\",\"complete_primary_error_after_retention\"]},{\"role\":\"native-b-to-reference-strict\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/comparisons/native-b-to-reference-versioned-strict-result.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"status\",\"entered\",\"returned\",\"complete_comparison_error\",\"complete_original_comparison_frames\",\"complete_primary_error_after_retention\"]},{\"role\":\"native-a-to-native-b-strict\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/comparisons/native-a-to-native-b-versioned-strict-result.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"status\",\"entered\",\"returned\",\"complete_comparison_error\",\"complete_original_comparison_frames\",\"complete_primary_error_after_retention\"]},{\"role\":\"native-a-to-reference-receipt\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/comparisons/native-a-to-reference-versioned-observation-receipt.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"schema\",\"status\",\"error\",\"complete_primary\",\"complete_retention_errors\",\"complete_original_cases_unchanged\",\"complete_projection_receipts\"]},{\"role\":\"native-b-to-reference-receipt\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/comparisons/native-b-to-reference-versioned-observation-receipt.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"schema\",\"status\",\"error\",\"complete_primary\",\"complete_retention_errors\",\"complete_original_cases_unchanged\",\"complete_projection_receipts\"]},{\"role\":\"native-a-to-native-b-receipt\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/comparisons/native-a-to-native-b-versioned-observation-receipt.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"schema\",\"status\",\"error\",\"complete_primary\",\"complete_retention_errors\",\"complete_original_cases_unchanged\",\"complete_projection_receipts\"]},{\"role\":\"collector-report\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/report.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"schema\",\"status\",\"phase\",\"error\",\"primary_present\",\"complete_primary\",\"complete_retention_errors\",\"errors\",\"execution\",\"cleanup\",\"seal\",\"timeout_seconds\",\"exit_code\",\"actual_native\",\"actual_Torch\",\"original_failure_status_unchanged\",\"actual_completed_reference_processes\",\"actual_completed_native_processes\",\"execution_flags_from_complete_child_reports\",\"full_Optimizer_qualified\",\"candidate_installation_admitted\",\"canonical_installation_modified\",\"original_comparator_modified\",\"generic_address_normalization\",\"complete_versioned_original30_comparisons\",\"complete_original_raw_view_inverses\"]},{\"role\":\"reference-child\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/children/reference/report.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"schema\",\"status\",\"population\",\"backend\",\"side\",\"actual_CPython\",\"actual_native_executed\",\"actual_Torch_executed\",\"primary_present\",\"complete_primary\",\"complete_retention_errors\",\"complete_cleanup\",\"optimizer_candidate_loaded\",\"native_constructor_entered\",\"complete_private_finish\"]},{\"role\":\"native-a-child\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/children/native-a/report.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"schema\",\"status\",\"population\",\"backend\",\"side\",\"actual_CPython\",\"actual_native_executed\",\"actual_Torch_executed\",\"primary_present\",\"complete_primary\",\"complete_retention_errors\",\"complete_cleanup\",\"optimizer_candidate_loaded\",\"native_constructor_entered\",\"complete_private_finish\"]},{\"role\":\"native-b-child\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/children/native-b/report.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"schema\",\"status\",\"population\",\"backend\",\"side\",\"actual_CPython\",\"actual_native_executed\",\"actual_Torch_executed\",\"primary_present\",\"complete_primary\",\"complete_retention_errors\",\"complete_cleanup\",\"optimizer_candidate_loaded\",\"native_constructor_entered\",\"complete_private_finish\"]},{\"role\":\"reference-readback\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/readbacks/reference.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"label\",\"backend\",\"side\",\"status\",\"supervisor_call_returned\",\"complete_supervisor_error\",\"complete_primary\",\"complete_process_retention_errors\",\"readback_storage_error\"]},{\"role\":\"native-a-readback\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/readbacks/native-a.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"label\",\"backend\",\"side\",\"status\",\"supervisor_call_returned\",\"complete_supervisor_error\",\"complete_primary\",\"complete_process_retention_errors\",\"readback_storage_error\"]},{\"role\":\"native-b-readback\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/readbacks/native-b.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"label\",\"backend\",\"side\",\"status\",\"supervisor_call_returned\",\"complete_supervisor_error\",\"complete_primary\",\"complete_process_retention_errors\",\"readback_storage_error\"]},{\"role\":\"reference-stdout\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/processes/reference/runner.stdout\",\"json\":false},{\"role\":\"native-a-stdout\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/processes/native-a/runner.stdout\",\"json\":false},{\"role\":\"native-b-stdout\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/processes/native-b/runner.stdout\",\"json\":false},{\"role\":\"collector-stdout\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/collector-supervision/collector.stdout\",\"json\":false}]''')\n    need(type(config.get(\"selectors\")) is list\n         and encode(config[\"selectors\"]) == encode(selectors)\n         and config.get(\"required_roles\") == [\"outer-receipt\", \"collector-stderr\", \"collector-report\"],\n         \"fixed source-derived30 members and exact minimum complete error chain\")\n\n\ndef main():\n    parser = argparse.ArgumentParser(allow_abbrev=False)\n    parser.add_argument(\"--input\", type=Path, required=True)\n    parser.add_argument(\"--input-sha256\", required=True)\n    parser.add_argument(\"--output\", type=Path, required=True)\n    args = parser.parse_args()\n    need(__debug__ and sys.implementation.name == \"cpython\" and sys.version_info[:2] == (3,12)\n         and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,\n         \"exact isolated CPython3.12\")\n    output = args.output.absolute()\n    need(output.resolve() == output and not output.exists(), \"fresh canonical recovery output\")\n    output.mkdir(parents=True)\n    report = dict(schema=\"heptatorch.optimizer-admitted30.original-artifact-readback.v1\",\n        status=\"FAIL_RECOVERY\", actual_native_executed=False, actual_Torch=False,\n        original_native_reexecuted=False, original_archive_complete_digest_verified=False,\n        original_qualification_granted=False, error=None)\n    failure = None\n    try:\n        raw = args.input.read_bytes()\n        need(hashlib.sha256(raw).hexdigest() == args.input_sha256, \"whole fixed recovery input\")\n        config = json.loads(raw)\n        need(identity(Path(__file__).read_bytes()) == config[\"program_identity\"], \"whole executing recovery source\")\n        admit_original(config)\n        report[\"input\"] = save(output / \"complete-input.json\", raw)\n        controls = selftest(config[\"limits\"])\n        report[\"controls\"] = save(output / \"source-controls.json\", encode(controls))\n        token = os.environ.get(\"GH_TOKEN\", \"\")\n        need(bool(token), \"read-only GitHub token required\")\n        run_raw, run = api_json(config[\"repository\"], \"/actions/runs/\" + str(config[\"original_run\"]), token)\n        artifact_raw, artifact = api_json(config[\"repository\"], \"/actions/artifacts/\" + str(config[\"original_artifact\"]), token)\n        report[\"original_run_metadata\"] = save(output / \"original-run.json\", run_raw)\n        report[\"original_artifact_metadata\"] = save(output / \"original-artifact.json\", artifact_raw)\n        need(run[\"id\"] == config[\"original_run\"] and run[\"head_sha\"] == config[\"original_head\"]\n             and run[\"run_attempt\"] == 1 and run[\"status\"] == \"completed\"\n             and run[\"conclusion\"] == \"failure\" and run[\"path\"] == config[\"original_workflow\"],\n             \"exact completed original failed admitted-optimizer workflow\")\n        need(artifact[\"id\"] == config[\"original_artifact\"]\n             and artifact[\"name\"] == config[\"original_artifact_name\"]\n             and artifact[\"size_in_bytes\"] == config[\"original_artifact_bytes\"]\n             and artifact[\"digest\"] == config[\"original_artifact_declared_digest\"]\n             and artifact[\"expired\"] is False\n             and artifact[\"workflow_run\"][\"id\"] == config[\"original_run\"]\n             and artifact[\"workflow_run\"][\"head_sha\"] == config[\"original_head\"],\n             \"exact unexpired original artifact metadata\")\n        jobs_raw, jobs = api_json(config[\"repository\"],\n            \"/actions/runs/\" + str(config[\"original_run\"]) + \"/jobs?filter=latest&per_page=100\", token)\n        report[\"original_jobs_metadata\"] = save(output / \"original-jobs.json\", jobs_raw)\n        need(jobs[\"total_count\"] == 1 and len(jobs[\"jobs\"]) == 1, \"one original admitted-optimizer job\")\n        job = jobs[\"jobs\"][0]\n        need(job[\"id\"] == config[\"original_job\"] and job[\"run_id\"] == config[\"original_run\"]\n             and job[\"head_sha\"] == config[\"original_head\"] and job[\"run_attempt\"] == 1\n             and job[\"status\"] == \"completed\" and job[\"conclusion\"] == \"failure\"\n             and job[\"name\"] == \"native\", \"exact completed original failed optimizer collection job\")\n        failed = [step for step in job[\"steps\"] if step[\"number\"] == 48]\n        need(len(failed) == 1\n             and failed[0][\"name\"] == \"Execute all original optimizer30 cases in two native processes and one fixed Torch process\"\n             and failed[0][\"status\"] == \"completed\" and failed[0][\"conclusion\"] == \"failure\"\n             and [step for step in job[\"steps\"] if step[\"conclusion\"] == \"failure\"] == failed,\n             \"exact unique original failed optimizer collection step48\")\n        url = signed_artifact_url(config[\"repository\"], config[\"original_artifact\"], token)\n        reader = RangeFile(config[\"original_artifact_bytes\"],\n                           actual_fetch(url, config[\"original_artifact_bytes\"]), config[\"limits\"])\n        try:\n            selected = selected_members(reader, config[\"selectors\"], config[\"limits\"], output)\n        finally:\n            report[\"complete_HTTP_range_receipts\"] = reader.ranges\n            report[\"actual_archive_bytes_transferred\"] = reader.transferred\n            report[\"complete_HTTP_range_attempts\"] = reader.attempts\n            report[\"requested_HTTP_range_bytes\"] = reader.requested_bytes\n            report[\"reserved_HTTP_response_read_bytes\"] = reader.reserved_body_bytes\n            report[\"HTTP_attempt_count\"] = len(reader.attempts)\n            report[\"HTTP_budget_includes_failed_attempts\"] = True\n            report[\"transferred_bytes_are_confirmed_successes_only\"] = True\n        report.update(selected)\n        present = {row[\"role\"] for row in selected[\"members\"] if row[\"status\"] == \"COMPLETE_ORIGINAL_MEMBER\"}\n        need(set(config[\"required_roles\"]) <= present, \"missing required whole original outer receipt, collector stderr or collector report\")\n        report[\"missing_requested_roles\"] = [row[\"role\"] for row in selected[\"members\"]\n                                            if row[\"status\"] == \"ABSENT_IN_ORIGINAL_ARCHIVE\"]\n        report[\"unread_requested_roles\"] = [row[\"role\"] for row in selected[\"members\"]\n                                            if row[\"status\"] != \"COMPLETE_ORIGINAL_MEMBER\"]\n        report[\"archive_declared_digest\"] = artifact[\"digest\"]\n        report[\"scope\"] = \"Complete required original outer receipt, collector stderr and collector report, plus available requested bounded original child and versioned-comparison reports. Every unread role retains original ZIP metadata and its explicit refusal or absence. The whole original artifact digest is not verified by selected range reads. Original optimizer step48 failure remains a failure. This single new range session neither reexecutes native or Torch nor grants any numeric, comparator, Optimizer or complete PyTorch qualification.\"\n        report[\"status\"] = \"PASS_REQUIRED_ORIGINAL_MEMBERS_RECOVERED\"\n    except BaseException as error:\n        failure = error\n        report[\"error\"] = traceback.format_exc()\n    finally:\n        body = encode(report)\n        retained_report = save(output / \"diagnostic-report.json\", body)\n        if len(body) <= 1048576:\n            emit_file(output / \"diagnostic-report.json\")\n        else:\n            errors = []\n            for row in report.get(\"members\", []):\n                projection = row.get(\"diagnostic_projection\", {})\n                for key in (\"error\", \"final_retention_or_identity_error\", \"retention_errors\",\n                            \"complete_primary\", \"complete_validation_errors\", \"complete_retention_errors\"):\n                    if key in projection:\n                        raw_error = encode(projection[key])\n                        item = dict(role=row[\"role\"], field=key, complete_value_identity=identity(raw_error))\n                        if len(raw_error) <= 16384:\n                            item[\"complete_value\"] = projection[key]\n                        else:\n                            item[\"retained_original\"] = row[\"retained\"]\n                        errors.append(item)\n            original_error = encode(report.get(\"error\"))\n            index = dict(schema=\"heptatorch.allocation-recovery.complete-report-console-index.v1\",\n                status=report[\"status\"], complete_report=retained_report,\n                console_is_index_only=True, complete_report_retained=True,\n                complete_original_errors=errors, original_qualification_granted=False,\n                actual_native_executed=False, primary_error_identity=identity(original_error))\n            if len(original_error) <= 16384:\n                index[\"complete_primary_error\"] = report.get(\"error\")\n            index_raw = encode(index)\n            need(len(index_raw) <= 1048576, \"bounded complete-report console index\")\n            save(output / \"complete-report-console-index.json\", index_raw)\n            emit_file(output / \"complete-report-console-index.json\")\n    if failure is not None:\n        raise failure\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  "literal_edits": [
+    {
+      "role": "explicit-reader-scope-docstring",
+      "offset_bytes": 23,
+      "before": "\"\"\"Read exact completed Main54 and Version16 reports through bounded HTTP ranges.\"\"\"",
+      "after": "\"\"\"Read exact failed admitted-optimizer30 reports through one bounded HTTP range session.\"\"\""
+    },
+    {
+      "role": "complete-fixed-run-selector-and-budget-admission",
+      "offset_bytes": 27123,
+      "before": "def admit_original(config):\n    \"\"\"Admit only the exact failed comparison run and its permute-version artifact.\"\"\"\n    expected = dict(\n        repository=\"TrillionniumFoundation/HeptaTorch\",\n        original_run=51246376102,\n        original_job=158299689269,\n        original_head=\"884ef34cae066659713c9338044205290dd07a5c\",\n        original_workflow=\".github/workflows/hia-permute-gradient-version-native-qualification.yml\",\n        original_artifact=17631594911,\n        original_artifact_name=\"permute-gradient-version-actual-51246376102-1\",\n        original_artifact_bytes=5602704104,\n        original_artifact_declared_digest=\"sha256:010cc01c3c1bb3b6514f92b27bd881b273a010e31d764dec4789a514ae70ca9d\",\n    )\n    need(type(config) is dict and all(key in config for key in expected),\n         \"complete exact Main54 and Version16 failure tuple\")\n    need(all(type(config[key]) is type(value) and config[key] == value\n             for key, value in expected.items()),\n         \"exact run/job/head/workflow/artifact/name/size/digest tuple; no sibling unified4005 artifact\")\n\n\n",
+      "after": "def admit_original(config):\n    \"\"\"Admit one complete failed admitted-optimizer tuple, exact selectors and original caps.\"\"\"\n    expected = json.loads(r'''{\"repository\":\"TrillionniumFoundation/HeptaTorch\",\"original_run\":51284183351,\"original_job\":158418941642,\"original_head\":\"ebdad1538bb040ede9f75b39df7f14b465750037\",\"original_workflow\":\".github/workflows/hia-optimizer-admitted-generator-observation-native.yml\",\"original_artifact\":17648597160,\"original_artifact_name\":\"public-optimizer-admitted-generator-candidate-actual-51284183351-1\",\"original_artifact_bytes\":4155385146,\"original_artifact_declared_digest\":\"sha256:6c3a3e4da6626c6873ced156fbecda6c82dd86c9037a9903553e4276d204cc26\"}''')\n    need(type(config) is dict and all(key in config for key in expected),\n         \"complete exact failed admitted-optimizer tuple\")\n    need(all(type(config[key]) is type(value) and config[key] == value\n             for key, value in expected.items()),\n         \"exact run/job/head/workflow/artifact/name/size/digest tuple; no baseline sibling\")\n    limits = json.loads(r'''{\"max_single_range_bytes\":33554432,\"max_transferred_bytes\":134217728,\"max_requests\":256,\"cache_block_bytes\":1048576,\"max_cache_bytes\":12582912,\"max_archive_members\":200000,\"max_member_bytes\":16777216,\"max_selected_bytes\":67108864,\"max_console_stderr_bytes\":65536}''')\n    need(config.get(\"schema\") == \"heptatorch.optimizer-admitted30.original-artifact-input.v1\"\n         and type(config.get(\"limits\")) is dict and config[\"limits\"] == limits\n         and all(type(config[\"limits\"][key]) is int for key in limits),\n         \"explicit input schema and every original range/member/request budget unchanged\")\n    selectors = json.loads(r'''[{\"role\":\"outer-receipt\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/collector-supervision/outer-receipt.json\",\"json\":true,\"complete_json\":true,\"fields\":[]},{\"role\":\"outer-error\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/collector-supervision/outer-top-level-error.json\",\"json\":true,\"complete_json\":true,\"fields\":[]},{\"role\":\"outer-progress\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/collector-supervision/phase-progress.json\",\"json\":true,\"complete_json\":true,\"fields\":[]},{\"role\":\"collector-stderr\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/collector-supervision/collector.stderr\",\"json\":false},{\"role\":\"post-validation-status\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/collector-supervision/post-validation-status.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"schema\",\"status\",\"phase\",\"error\",\"primary_present\",\"complete_primary\",\"complete_retention_errors\",\"errors\",\"execution\",\"cleanup\",\"seal\",\"timeout_seconds\",\"exit_code\",\"actual_native\",\"actual_Torch\",\"original_failure_status_unchanged\"]},{\"role\":\"post-validation-stderr\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/collector-supervision/post-validation.stderr\",\"json\":false},{\"role\":\"post-validation-stdout\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/collector-supervision/post-validation.stdout\",\"json\":false},{\"role\":\"reference-runner\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/processes/reference/runner.json\",\"json\":true,\"complete_json\":true,\"fields\":[]},{\"role\":\"reference-stderr\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/processes/reference/runner.stderr\",\"json\":false},{\"role\":\"native-a-runner\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/processes/native-a/runner.json\",\"json\":true,\"complete_json\":true,\"fields\":[]},{\"role\":\"native-a-stderr\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/processes/native-a/runner.stderr\",\"json\":false},{\"role\":\"native-b-runner\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/processes/native-b/runner.json\",\"json\":true,\"complete_json\":true,\"fields\":[]},{\"role\":\"native-b-stderr\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/processes/native-b/runner.stderr\",\"json\":false},{\"role\":\"native-a-to-reference-strict\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/comparisons/native-a-to-reference-versioned-strict-result.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"status\",\"entered\",\"returned\",\"complete_comparison_error\",\"complete_original_comparison_frames\",\"complete_primary_error_after_retention\"]},{\"role\":\"native-b-to-reference-strict\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/comparisons/native-b-to-reference-versioned-strict-result.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"status\",\"entered\",\"returned\",\"complete_comparison_error\",\"complete_original_comparison_frames\",\"complete_primary_error_after_retention\"]},{\"role\":\"native-a-to-native-b-strict\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/comparisons/native-a-to-native-b-versioned-strict-result.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"status\",\"entered\",\"returned\",\"complete_comparison_error\",\"complete_original_comparison_frames\",\"complete_primary_error_after_retention\"]},{\"role\":\"native-a-to-reference-receipt\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/comparisons/native-a-to-reference-versioned-observation-receipt.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"schema\",\"status\",\"error\",\"complete_primary\",\"complete_retention_errors\",\"complete_original_cases_unchanged\",\"complete_projection_receipts\"]},{\"role\":\"native-b-to-reference-receipt\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/comparisons/native-b-to-reference-versioned-observation-receipt.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"schema\",\"status\",\"error\",\"complete_primary\",\"complete_retention_errors\",\"complete_original_cases_unchanged\",\"complete_projection_receipts\"]},{\"role\":\"native-a-to-native-b-receipt\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/comparisons/native-a-to-native-b-versioned-observation-receipt.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"schema\",\"status\",\"error\",\"complete_primary\",\"complete_retention_errors\",\"complete_original_cases_unchanged\",\"complete_projection_receipts\"]},{\"role\":\"collector-report\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/report.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"schema\",\"status\",\"phase\",\"error\",\"primary_present\",\"complete_primary\",\"complete_retention_errors\",\"errors\",\"execution\",\"cleanup\",\"seal\",\"timeout_seconds\",\"exit_code\",\"actual_native\",\"actual_Torch\",\"original_failure_status_unchanged\",\"actual_completed_reference_processes\",\"actual_completed_native_processes\",\"execution_flags_from_complete_child_reports\",\"full_Optimizer_qualified\",\"candidate_installation_admitted\",\"canonical_installation_modified\",\"original_comparator_modified\",\"generic_address_normalization\",\"complete_versioned_original30_comparisons\",\"complete_original_raw_view_inverses\"]},{\"role\":\"reference-child\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/children/reference/report.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"schema\",\"status\",\"population\",\"backend\",\"side\",\"actual_CPython\",\"actual_native_executed\",\"actual_Torch_executed\",\"primary_present\",\"complete_primary\",\"complete_retention_errors\",\"complete_cleanup\",\"optimizer_candidate_loaded\",\"native_constructor_entered\",\"complete_private_finish\"]},{\"role\":\"native-a-child\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/children/native-a/report.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"schema\",\"status\",\"population\",\"backend\",\"side\",\"actual_CPython\",\"actual_native_executed\",\"actual_Torch_executed\",\"primary_present\",\"complete_primary\",\"complete_retention_errors\",\"complete_cleanup\",\"optimizer_candidate_loaded\",\"native_constructor_entered\",\"complete_private_finish\"]},{\"role\":\"native-b-child\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/children/native-b/report.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"schema\",\"status\",\"population\",\"backend\",\"side\",\"actual_CPython\",\"actual_native_executed\",\"actual_Torch_executed\",\"primary_present\",\"complete_primary\",\"complete_retention_errors\",\"complete_cleanup\",\"optimizer_candidate_loaded\",\"native_constructor_entered\",\"complete_private_finish\"]},{\"role\":\"reference-readback\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/readbacks/reference.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"label\",\"backend\",\"side\",\"status\",\"supervisor_call_returned\",\"complete_supervisor_error\",\"complete_primary\",\"complete_process_retention_errors\",\"readback_storage_error\"]},{\"role\":\"native-a-readback\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/readbacks/native-a.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"label\",\"backend\",\"side\",\"status\",\"supervisor_call_returned\",\"complete_supervisor_error\",\"complete_primary\",\"complete_process_retention_errors\",\"readback_storage_error\"]},{\"role\":\"native-b-readback\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/readbacks/native-b.json\",\"json\":true,\"complete_json\":false,\"fields\":[\"label\",\"backend\",\"side\",\"status\",\"supervisor_call_returned\",\"complete_supervisor_error\",\"complete_primary\",\"complete_process_retention_errors\",\"readback_storage_error\"]},{\"role\":\"reference-stdout\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/processes/reference/runner.stdout\",\"json\":false},{\"role\":\"native-a-stdout\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/processes/native-a/runner.stdout\",\"json\":false},{\"role\":\"native-b-stdout\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/qualification/processes/native-b/runner.stdout\",\"json\":false},{\"role\":\"collector-stdout\",\"suffix\":\"hia-public-optimizer-admitted-generator-candidate-51284183351-1/collector-supervision/collector.stdout\",\"json\":false}]''')\n    need(type(config.get(\"selectors\")) is list\n         and encode(config[\"selectors\"]) == encode(selectors)\n         and config.get(\"required_roles\") == [\"outer-receipt\", \"collector-stderr\", \"collector-report\"],\n         \"fixed source-derived30 members and exact minimum complete error chain\")\n\n\n"
+    },
+    {
+      "role": "explicit-diagnostic-schema",
+      "offset_bytes": 38549,
+      "before": "\"heptatorch.permute-gradient-version-original-artifact-readback.v1\"",
+      "after": "\"heptatorch.optimizer-admitted30.original-artifact-readback.v1\""
+    },
+    {
+      "role": "original-run-metadata-label",
+      "offset_bytes": 40200,
+      "before": "\"exact completed original failed Main54 and Version16 workflow\"",
+      "after": "\"exact completed original failed admitted-optimizer workflow\""
+    },
+    {
+      "role": "single-original-job-label",
+      "offset_bytes": 41131,
+      "before": "\"one original Main54 and Version16 job\"",
+      "after": "\"one original admitted-optimizer job\""
+    },
+    {
+      "role": "job-admission-label",
+      "offset_bytes": 41504,
+      "before": "\"exact completed original failed comparison job\"",
+      "after": "\"exact completed original failed optimizer collection job\""
+    },
+    {
+      "role": "original-failed-step-number",
+      "offset_bytes": 41572,
+      "before": "failed = [step for step in job[\"steps\"] if step[\"number\"] == 51]",
+      "after": "failed = [step for step in job[\"steps\"] if step[\"number\"] == 48]"
+    },
+    {
+      "role": "original-failed-step-name",
+      "offset_bytes": 41705,
+      "before": "\"Compare all32 actual pressure pairs and both complete cold observation populations\"",
+      "after": "\"Execute all original optimizer30 cases in two native processes and one fixed Torch process\""
+    },
+    {
+      "role": "unique-failed-collection-step",
+      "offset_bytes": 41798,
+      "before": "             and failed[0][\"status\"] == \"completed\" and failed[0][\"conclusion\"] == \"failure\",\n             \"exact original failed comparison step51\")",
+      "after": "             and failed[0][\"status\"] == \"completed\" and failed[0][\"conclusion\"] == \"failure\"\n             and [step for step in job[\"steps\"] if step[\"conclusion\"] == \"failure\"] == failed,\n             \"exact unique original failed optimizer collection step48\")"
+    },
+    {
+      "role": "minimum-whole-error-chain-label",
+      "offset_bytes": 43211,
+      "before": "\"missing required original comparison or bounded outer report\"",
+      "after": "\"missing required whole original outer receipt, collector stderr or collector report\""
+    },
+    {
+      "role": "explicit-recovery-scope",
+      "offset_bytes": 43749,
+      "before": "Complete required original comparison reports and available bounded members. Every unread role retains original ZIP metadata and its explicit refusal or absence. The whole original artifact digest is not verified by selected range reads. Original step51 failure remains a failure; recovery does not execute a comparator or grant numerical or complete PyTorch qualification.",
+      "after": "Complete required original outer receipt, collector stderr and collector report, plus available requested bounded original child and versioned-comparison reports. Every unread role retains original ZIP metadata and its explicit refusal or absence. The whole original artifact digest is not verified by selected range reads. Original optimizer step48 failure remains a failure. This single new range session neither reexecutes native or Torch nor grants any numeric, comparator, Optimizer or complete PyTorch qualification."
+    }
+  ],
+  "whole_forward_inverse": true,
+  "protected_complete_original_definitions": [
+    {
+      "name": "need",
+      "blob_sha": "97f49c09d46af436770c0e7baf2cfee1ba9d6772",
+      "bytes": 75,
+      "sha256": "351b263d21b84edcf0bffb332de77652e8539452c49747b352fdf9ac2d722c42"
+    },
+    {
+      "name": "identity",
+      "blob_sha": "ef7516c8ece123ffd080cc5d852f6ba387849e3b",
+      "bytes": 199,
+      "sha256": "1357fc1e5df4fa110ffd32d06ccd72c98f215d82d8a6028167aa96a336dcb7df"
+    },
+    {
+      "name": "encode",
+      "blob_sha": "7640c3351f03497d8e78af8668e78d7f059589c1",
+      "bytes": 136,
+      "sha256": "c7a268843affae1b222d585853650455e692515181b1d7b8dfae72053932e87f"
+    },
+    {
+      "name": "save",
+      "blob_sha": "6def42ebf41723004032d374559ab06a2c0a06fd",
+      "bytes": 200,
+      "sha256": "33c2af1d6f4b0f56bb3c73bbfdd360aa2faba1613dcb38a78b3d80ac8a3f25e2"
+    },
+    {
+      "name": "safe_host",
+      "blob_sha": "febd138aaefb1d21be0d6544a7ddba1bdd8399e3",
+      "bytes": 421,
+      "sha256": "bc3667bc2dab9780a9a5bc4e826e70f517810fa5cbab25bff61798ce7f3022bc"
+    },
+    {
+      "name": "response_range",
+      "blob_sha": "709b96e1f694f54db26bdb1c2362bc7a94bf3cce",
+      "bytes": 744,
+      "sha256": "68320580b9a464efc1ed6ce926146a4118972688b700788b59d1c4e1afd9e75f"
+    },
+    {
+      "name": "RangeFile",
+      "blob_sha": "ecc6c2485009de363ce5a0a016ee280fa3fe5f6b",
+      "bytes": 4038,
+      "sha256": "56d9f4183a16d5500efe26df2523e57ae992948004b7540d02e5de58f0fff4ac"
+    },
+    {
+      "name": "NoRedirect",
+      "blob_sha": "a52d9894452697b3e7e38b2fe9f7b0d5d17419d5",
+      "bytes": 144,
+      "sha256": "975d20c25bbca2b15cbc9724b09e6d06fb66e336b34dc781ee6b629e0c8ff92f"
+    },
+    {
+      "name": "api_json",
+      "blob_sha": "48867be458e7f9b1251a5c9651993619111e58e4",
+      "bytes": 949,
+      "sha256": "a978ced7f9d66bfab185dd25ffbee174c08e84627711ba21b3f6e09bed477b6c"
+    },
+    {
+      "name": "signed_artifact_url",
+      "blob_sha": "c8f3c996685d7a9cd53452c9f333b13475a72d0c",
+      "bytes": 1056,
+      "sha256": "7e77aeb355eab033f88491e9394ca0d8c4abe103a9c361c8af90104790beef04"
+    },
+    {
+      "name": "actual_fetch",
+      "blob_sha": "fc259a33cafc831ba489855400039793b6588623",
+      "bytes": 744,
+      "sha256": "32fb59a84aedc561322218fed0f6f7909f81146f4eec53cfd5c288f545677fcd"
+    },
+    {
+      "name": "selected_members",
+      "blob_sha": "017548a542096e00cf3d3a949abbbeb013c110e7",
+      "bytes": 5265,
+      "sha256": "93ecba1d76d2bb29c336cd4890da8e36047c586cf69df438ae824a0525bb66a8"
+    },
+    {
+      "name": "emit_file",
+      "blob_sha": "95d40c78a35231c93f74bbd57f46ec8741720a2a",
+      "bytes": 674,
+      "sha256": "67480dbcfb9cfcee52dbb7fcf18cf4862d71190e903bd95f0aed8b0683e1e6ad"
+    },
+    {
+      "name": "selftest",
+      "blob_sha": "3116755eab5a533f084c42e65f1186bec828fa38",
+      "bytes": 12048,
+      "sha256": "6ce78376c68ba632fcc2d16caa04f7a7bc52a619b6ceaad14afc44765e4b41cb"
+    }
+  ],
+  "complete_original_RangeFile_transport_ZIP_CRC_budget_selftests_unchanged": true,
+  "input": {
+    "path": "continuation/native_failure_report_recovery_v1/optimizer-admitted30-bounded-v1/input.json",
+    "blob_sha": "4af31f8b57ab6fd88e99ae47fd8a652044a65b94",
+    "bytes": 18340,
+    "sha256": "da19165750670f08b791b2bf072499cb891dfc2fa06906e35bd124e2d5696625"
+  },
+  "path_proofs": [
+    {
+      "role": "outer-receipt",
+      "relative": "collector-supervision/outer-receipt.json",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/collector_execution_bounds_v1/outer-supervision-v1/run_bounded_collector.py",
+          "blob_sha": "68fdaa77e091c9357d97de5adb90718eeee4fd92",
+          "bytes": 31530,
+          "sha256": "2e364fd0c4bdd03afcd0e41a18f7d619fff21c7d63bd6a83c09b0b77a93d3f9d"
+        },
+        "literal": "atomic_small(out / \"outer-receipt.json\", receipt)"
+      }
+    },
+    {
+      "role": "outer-error",
+      "relative": "collector-supervision/outer-top-level-error.json",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/collector_execution_bounds_v1/outer-supervision-v1/run_bounded_collector.py",
+          "blob_sha": "68fdaa77e091c9357d97de5adb90718eeee4fd92",
+          "bytes": 31530,
+          "sha256": "2e364fd0c4bdd03afcd0e41a18f7d619fff21c7d63bd6a83c09b0b77a93d3f9d"
+        },
+        "literal": "ERROR_FILE_NAME = \"outer-top-level-error.json\""
+      }
+    },
+    {
+      "role": "outer-progress",
+      "relative": "collector-supervision/phase-progress.json",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/collector_execution_bounds_v1/outer-supervision-v1/run_bounded_collector.py",
+          "blob_sha": "68fdaa77e091c9357d97de5adb90718eeee4fd92",
+          "bytes": 31530,
+          "sha256": "2e364fd0c4bdd03afcd0e41a18f7d619fff21c7d63bd6a83c09b0b77a93d3f9d"
+        },
+        "literal": "atomic_small(out / \"phase-progress.json\", receipt)"
+      }
+    },
+    {
+      "role": "collector-stderr",
+      "relative": "collector-supervision/collector.stderr",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/collector_execution_bounds_v1/outer-supervision-v1/run_bounded_collector.py",
+          "blob_sha": "68fdaa77e091c9357d97de5adb90718eeee4fd92",
+          "bytes": 31530,
+          "sha256": "2e364fd0c4bdd03afcd0e41a18f7d619fff21c7d63bd6a83c09b0b77a93d3f9d"
+        },
+        "literal": "stderr = (output / \"collector.stderr\").open(\"xb\", buffering=0)"
+      }
+    },
+    {
+      "role": "post-validation-status",
+      "relative": "collector-supervision/post-validation-status.json",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": ".github/workflows/hia-optimizer-admitted-generator-observation-native.yml",
+          "blob_sha": "56127835fc59f869ab5d04da02aee34cc95a401b",
+          "bytes": 150560,
+          "sha256": "0e4bc72aeca5aeeed7cb91c650c402cda348a5a9849eb6e86ee5e6ba6865b46e"
+        },
+        "literal": "\"$MEAN_SCOPE/collector-supervision/post-validation-status.json\""
+      }
+    },
+    {
+      "role": "post-validation-stderr",
+      "relative": "collector-supervision/post-validation.stderr",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": ".github/workflows/hia-optimizer-admitted-generator-observation-native.yml",
+          "blob_sha": "56127835fc59f869ab5d04da02aee34cc95a401b",
+          "bytes": 150560,
+          "sha256": "0e4bc72aeca5aeeed7cb91c650c402cda348a5a9849eb6e86ee5e6ba6865b46e"
+        },
+        "literal": "\"$MEAN_SCOPE/collector-supervision/post-validation.stderr\""
+      }
+    },
+    {
+      "role": "post-validation-stdout",
+      "relative": "collector-supervision/post-validation.stdout",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": ".github/workflows/hia-optimizer-admitted-generator-observation-native.yml",
+          "blob_sha": "56127835fc59f869ab5d04da02aee34cc95a401b",
+          "bytes": 150560,
+          "sha256": "0e4bc72aeca5aeeed7cb91c650c402cda348a5a9849eb6e86ee5e6ba6865b46e"
+        },
+        "literal": "\"$MEAN_SCOPE/collector-supervision/post-validation.stdout\""
+      }
+    },
+    {
+      "role": "reference-runner",
+      "relative": "qualification/processes/reference/runner.json",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/optimizer_typed_load_v1/admitted-generator-observation-v1/native-qualification-v1/run_optimizer_candidate.py",
+          "blob_sha": "db9b1bd94b2c3547453d59d9dd12bf65db24c887",
+          "bytes": 76168,
+          "sha256": "6bcff943d57a41933465688b78fe17c7e672517669e4152a0fbcb078f2f2afba"
+        },
+        "literal": "process_dir, child_out = out/\"processes\"/label, out/\"children\"/label",
+        "process": {
+          "path": "tests/current_runtime_process.py",
+          "blob_sha": "d4341ebeaea9423433f92b1ea19807445a843724",
+          "bytes": 9586,
+          "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+        }
+      }
+    },
+    {
+      "role": "reference-stderr",
+      "relative": "qualification/processes/reference/runner.stderr",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/optimizer_typed_load_v1/admitted-generator-observation-v1/native-qualification-v1/run_optimizer_candidate.py",
+          "blob_sha": "db9b1bd94b2c3547453d59d9dd12bf65db24c887",
+          "bytes": 76168,
+          "sha256": "6bcff943d57a41933465688b78fe17c7e672517669e4152a0fbcb078f2f2afba"
+        },
+        "literal": "raw, fact = C.whole(directory/(\"runner.\"+channel))",
+        "process": {
+          "path": "tests/current_runtime_process.py",
+          "blob_sha": "d4341ebeaea9423433f92b1ea19807445a843724",
+          "bytes": 9586,
+          "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+        }
+      }
+    },
+    {
+      "role": "native-a-runner",
+      "relative": "qualification/processes/native-a/runner.json",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/optimizer_typed_load_v1/admitted-generator-observation-v1/native-qualification-v1/run_optimizer_candidate.py",
+          "blob_sha": "db9b1bd94b2c3547453d59d9dd12bf65db24c887",
+          "bytes": 76168,
+          "sha256": "6bcff943d57a41933465688b78fe17c7e672517669e4152a0fbcb078f2f2afba"
+        },
+        "literal": "process_dir, child_out = out/\"processes\"/label, out/\"children\"/label",
+        "process": {
+          "path": "tests/current_runtime_process.py",
+          "blob_sha": "d4341ebeaea9423433f92b1ea19807445a843724",
+          "bytes": 9586,
+          "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+        }
+      }
+    },
+    {
+      "role": "native-a-stderr",
+      "relative": "qualification/processes/native-a/runner.stderr",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/optimizer_typed_load_v1/admitted-generator-observation-v1/native-qualification-v1/run_optimizer_candidate.py",
+          "blob_sha": "db9b1bd94b2c3547453d59d9dd12bf65db24c887",
+          "bytes": 76168,
+          "sha256": "6bcff943d57a41933465688b78fe17c7e672517669e4152a0fbcb078f2f2afba"
+        },
+        "literal": "raw, fact = C.whole(directory/(\"runner.\"+channel))",
+        "process": {
+          "path": "tests/current_runtime_process.py",
+          "blob_sha": "d4341ebeaea9423433f92b1ea19807445a843724",
+          "bytes": 9586,
+          "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+        }
+      }
+    },
+    {
+      "role": "native-b-runner",
+      "relative": "qualification/processes/native-b/runner.json",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/optimizer_typed_load_v1/admitted-generator-observation-v1/native-qualification-v1/run_optimizer_candidate.py",
+          "blob_sha": "db9b1bd94b2c3547453d59d9dd12bf65db24c887",
+          "bytes": 76168,
+          "sha256": "6bcff943d57a41933465688b78fe17c7e672517669e4152a0fbcb078f2f2afba"
+        },
+        "literal": "process_dir, child_out = out/\"processes\"/label, out/\"children\"/label",
+        "process": {
+          "path": "tests/current_runtime_process.py",
+          "blob_sha": "d4341ebeaea9423433f92b1ea19807445a843724",
+          "bytes": 9586,
+          "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+        }
+      }
+    },
+    {
+      "role": "native-b-stderr",
+      "relative": "qualification/processes/native-b/runner.stderr",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/optimizer_typed_load_v1/admitted-generator-observation-v1/native-qualification-v1/run_optimizer_candidate.py",
+          "blob_sha": "db9b1bd94b2c3547453d59d9dd12bf65db24c887",
+          "bytes": 76168,
+          "sha256": "6bcff943d57a41933465688b78fe17c7e672517669e4152a0fbcb078f2f2afba"
+        },
+        "literal": "raw, fact = C.whole(directory/(\"runner.\"+channel))",
+        "process": {
+          "path": "tests/current_runtime_process.py",
+          "blob_sha": "d4341ebeaea9423433f92b1ea19807445a843724",
+          "bytes": 9586,
+          "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+        }
+      }
+    },
+    {
+      "role": "native-a-to-reference-strict",
+      "relative": "qualification/comparisons/native-a-to-reference-versioned-strict-result.json",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/optimizer_typed_load_v1/admitted-generator-observation-v1/native-qualification-v1/run_optimizer_candidate.py",
+          "blob_sha": "db9b1bd94b2c3547453d59d9dd12bf65db24c887",
+          "bytes": 76168,
+          "sha256": "6bcff943d57a41933465688b78fe17c7e672517669e4152a0fbcb078f2f2afba"
+        },
+        "literal": "(\"versioned-strict-result\", strict, \"versioned_strict_comparator_fact\","
+      }
+    },
+    {
+      "role": "native-b-to-reference-strict",
+      "relative": "qualification/comparisons/native-b-to-reference-versioned-strict-result.json",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/optimizer_typed_load_v1/admitted-generator-observation-v1/native-qualification-v1/run_optimizer_candidate.py",
+          "blob_sha": "db9b1bd94b2c3547453d59d9dd12bf65db24c887",
+          "bytes": 76168,
+          "sha256": "6bcff943d57a41933465688b78fe17c7e672517669e4152a0fbcb078f2f2afba"
+        },
+        "literal": "(\"versioned-strict-result\", strict, \"versioned_strict_comparator_fact\","
+      }
+    },
+    {
+      "role": "native-a-to-native-b-strict",
+      "relative": "qualification/comparisons/native-a-to-native-b-versioned-strict-result.json",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/optimizer_typed_load_v1/admitted-generator-observation-v1/native-qualification-v1/run_optimizer_candidate.py",
+          "blob_sha": "db9b1bd94b2c3547453d59d9dd12bf65db24c887",
+          "bytes": 76168,
+          "sha256": "6bcff943d57a41933465688b78fe17c7e672517669e4152a0fbcb078f2f2afba"
+        },
+        "literal": "(\"versioned-strict-result\", strict, \"versioned_strict_comparator_fact\","
+      }
+    },
+    {
+      "role": "native-a-to-reference-receipt",
+      "relative": "qualification/comparisons/native-a-to-reference-versioned-observation-receipt.json",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/optimizer_typed_load_v1/admitted-generator-observation-v1/native-qualification-v1/run_optimizer_candidate.py",
+          "blob_sha": "db9b1bd94b2c3547453d59d9dd12bf65db24c887",
+          "bytes": 76168,
+          "sha256": "6bcff943d57a41933465688b78fe17c7e672517669e4152a0fbcb078f2f2afba"
+        },
+        "literal": "(\"versioned-observation-receipt\", retention, \"complete_versioned_receipt_fact\","
+      }
+    },
+    {
+      "role": "native-b-to-reference-receipt",
+      "relative": "qualification/comparisons/native-b-to-reference-versioned-observation-receipt.json",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/optimizer_typed_load_v1/admitted-generator-observation-v1/native-qualification-v1/run_optimizer_candidate.py",
+          "blob_sha": "db9b1bd94b2c3547453d59d9dd12bf65db24c887",
+          "bytes": 76168,
+          "sha256": "6bcff943d57a41933465688b78fe17c7e672517669e4152a0fbcb078f2f2afba"
+        },
+        "literal": "(\"versioned-observation-receipt\", retention, \"complete_versioned_receipt_fact\","
+      }
+    },
+    {
+      "role": "native-a-to-native-b-receipt",
+      "relative": "qualification/comparisons/native-a-to-native-b-versioned-observation-receipt.json",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/optimizer_typed_load_v1/admitted-generator-observation-v1/native-qualification-v1/run_optimizer_candidate.py",
+          "blob_sha": "db9b1bd94b2c3547453d59d9dd12bf65db24c887",
+          "bytes": 76168,
+          "sha256": "6bcff943d57a41933465688b78fe17c7e672517669e4152a0fbcb078f2f2afba"
+        },
+        "literal": "(\"versioned-observation-receipt\", retention, \"complete_versioned_receipt_fact\","
+      }
+    },
+    {
+      "role": "collector-report",
+      "relative": "qualification/report.json",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/optimizer_typed_load_v1/admitted-generator-observation-v1/native-qualification-v1/run_optimizer_candidate.py",
+          "blob_sha": "db9b1bd94b2c3547453d59d9dd12bf65db24c887",
+          "bytes": 76168,
+          "sha256": "6bcff943d57a41933465688b78fe17c7e672517669e4152a0fbcb078f2f2afba"
+        },
+        "literal": "C.write(out/\"report.json\", report)"
+      }
+    },
+    {
+      "role": "reference-child",
+      "relative": "qualification/children/reference/report.json",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/optimizer_typed_load_v1/admitted-generator-observation-v1/native-qualification-v1/run_optimizer_candidate.py",
+          "blob_sha": "db9b1bd94b2c3547453d59d9dd12bf65db24c887",
+          "bytes": 76168,
+          "sha256": "6bcff943d57a41933465688b78fe17c7e672517669e4152a0fbcb078f2f2afba"
+        },
+        "literal": "context[\"C\"].write(out/\"report.json\", report)"
+      }
+    },
+    {
+      "role": "native-a-child",
+      "relative": "qualification/children/native-a/report.json",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/optimizer_typed_load_v1/admitted-generator-observation-v1/native-qualification-v1/run_optimizer_candidate.py",
+          "blob_sha": "db9b1bd94b2c3547453d59d9dd12bf65db24c887",
+          "bytes": 76168,
+          "sha256": "6bcff943d57a41933465688b78fe17c7e672517669e4152a0fbcb078f2f2afba"
+        },
+        "literal": "context[\"C\"].write(out/\"report.json\", report)"
+      }
+    },
+    {
+      "role": "native-b-child",
+      "relative": "qualification/children/native-b/report.json",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/optimizer_typed_load_v1/admitted-generator-observation-v1/native-qualification-v1/run_optimizer_candidate.py",
+          "blob_sha": "db9b1bd94b2c3547453d59d9dd12bf65db24c887",
+          "bytes": 76168,
+          "sha256": "6bcff943d57a41933465688b78fe17c7e672517669e4152a0fbcb078f2f2afba"
+        },
+        "literal": "context[\"C\"].write(out/\"report.json\", report)"
+      }
+    },
+    {
+      "role": "reference-readback",
+      "relative": "qualification/readbacks/reference.json",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/optimizer_typed_load_v1/admitted-generator-observation-v1/native-qualification-v1/run_optimizer_candidate.py",
+          "blob_sha": "db9b1bd94b2c3547453d59d9dd12bf65db24c887",
+          "bytes": 76168,
+          "sha256": "6bcff943d57a41933465688b78fe17c7e672517669e4152a0fbcb078f2f2afba"
+        },
+        "literal": "out/\"readbacks\"/(label+\".json\"), copy.deepcopy(row))"
+      }
+    },
+    {
+      "role": "native-a-readback",
+      "relative": "qualification/readbacks/native-a.json",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/optimizer_typed_load_v1/admitted-generator-observation-v1/native-qualification-v1/run_optimizer_candidate.py",
+          "blob_sha": "db9b1bd94b2c3547453d59d9dd12bf65db24c887",
+          "bytes": 76168,
+          "sha256": "6bcff943d57a41933465688b78fe17c7e672517669e4152a0fbcb078f2f2afba"
+        },
+        "literal": "out/\"readbacks\"/(label+\".json\"), copy.deepcopy(row))"
+      }
+    },
+    {
+      "role": "native-b-readback",
+      "relative": "qualification/readbacks/native-b.json",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/optimizer_typed_load_v1/admitted-generator-observation-v1/native-qualification-v1/run_optimizer_candidate.py",
+          "blob_sha": "db9b1bd94b2c3547453d59d9dd12bf65db24c887",
+          "bytes": 76168,
+          "sha256": "6bcff943d57a41933465688b78fe17c7e672517669e4152a0fbcb078f2f2afba"
+        },
+        "literal": "out/\"readbacks\"/(label+\".json\"), copy.deepcopy(row))"
+      }
+    },
+    {
+      "role": "reference-stdout",
+      "relative": "qualification/processes/reference/runner.stdout",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/optimizer_typed_load_v1/admitted-generator-observation-v1/native-qualification-v1/run_optimizer_candidate.py",
+          "blob_sha": "db9b1bd94b2c3547453d59d9dd12bf65db24c887",
+          "bytes": 76168,
+          "sha256": "6bcff943d57a41933465688b78fe17c7e672517669e4152a0fbcb078f2f2afba"
+        },
+        "literal": "raw, fact = C.whole(directory/(\"runner.\"+channel))",
+        "process": {
+          "path": "tests/current_runtime_process.py",
+          "blob_sha": "d4341ebeaea9423433f92b1ea19807445a843724",
+          "bytes": 9586,
+          "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+        }
+      }
+    },
+    {
+      "role": "native-a-stdout",
+      "relative": "qualification/processes/native-a/runner.stdout",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/optimizer_typed_load_v1/admitted-generator-observation-v1/native-qualification-v1/run_optimizer_candidate.py",
+          "blob_sha": "db9b1bd94b2c3547453d59d9dd12bf65db24c887",
+          "bytes": 76168,
+          "sha256": "6bcff943d57a41933465688b78fe17c7e672517669e4152a0fbcb078f2f2afba"
+        },
+        "literal": "raw, fact = C.whole(directory/(\"runner.\"+channel))",
+        "process": {
+          "path": "tests/current_runtime_process.py",
+          "blob_sha": "d4341ebeaea9423433f92b1ea19807445a843724",
+          "bytes": 9586,
+          "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+        }
+      }
+    },
+    {
+      "role": "native-b-stdout",
+      "relative": "qualification/processes/native-b/runner.stdout",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/optimizer_typed_load_v1/admitted-generator-observation-v1/native-qualification-v1/run_optimizer_candidate.py",
+          "blob_sha": "db9b1bd94b2c3547453d59d9dd12bf65db24c887",
+          "bytes": 76168,
+          "sha256": "6bcff943d57a41933465688b78fe17c7e672517669e4152a0fbcb078f2f2afba"
+        },
+        "literal": "raw, fact = C.whole(directory/(\"runner.\"+channel))",
+        "process": {
+          "path": "tests/current_runtime_process.py",
+          "blob_sha": "d4341ebeaea9423433f92b1ea19807445a843724",
+          "bytes": 9586,
+          "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+        }
+      }
+    },
+    {
+      "role": "collector-stdout",
+      "relative": "collector-supervision/collector.stdout",
+      "scope": "hia-public-optimizer-admitted-generator-candidate-51284183351-1",
+      "evidence": {
+        "pin": {
+          "path": "continuation/collector_execution_bounds_v1/outer-supervision-v1/run_bounded_collector.py",
+          "blob_sha": "68fdaa77e091c9357d97de5adb90718eeee4fd92",
+          "bytes": 31530,
+          "sha256": "2e364fd0c4bdd03afcd0e41a18f7d619fff21c7d63bd6a83c09b0b77a93d3f9d"
+        },
+        "literal": "stdout = (output / \"collector.stdout\").open(\"xb\", buffering=0)"
+      }
+    }
+  ],
+  "original_scope_proof": {
+    "workflow": {
+      "path": ".github/workflows/hia-optimizer-admitted-generator-observation-native.yml",
+      "blob_sha": "56127835fc59f869ab5d04da02aee34cc95a401b",
+      "bytes": 150560,
+      "sha256": "0e4bc72aeca5aeeed7cb91c650c402cda348a5a9849eb6e86ee5e6ba6865b46e"
+    },
+    "env_literal": "export MEAN_SCOPE=\"$RUNNER_TEMP/hia-public-optimizer-admitted-generator-candidate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"",
+    "collect_output": "--output \"$MEAN_SCOPE/qualification\"",
+    "outer_output": "--output \"$MEAN_SCOPE/collector-supervision\"",
+    "raw_artifact_path": "${{ runner.temp }}/hia-public-optimizer-admitted-generator-candidate-${{ github.run_id }}-${{ github.run_attempt }}/"
+  },
+  "actual_authored_execution": {
+    "actual_CPython": false,
+    "actual_HTTP": false,
+    "actual_native": false,
+    "actual_Torch": false
+  },
+  "publication": {
+    "before": null,
+    "new_path_only": true
+  }
+}
