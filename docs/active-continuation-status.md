@@ -30,25 +30,23 @@ HIA 修复只改 `f64permute_seed_v1` 三处源码：tracked leaf 尚无 gradien
 
 原工作流、参考脚本及原 SOURCE 的间接依赖已在99cfcc7补齐：[根端完整复核](../continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/native-qualification-v1/checkout-closure-fix-v1/root-review.json) 与[独立复核](../continuation/f64_permute_gradient_layout_v1/independent-review-v1/self-seed-native-checkout-closure-source-review.json) 保留原828项输入的顺序，补入291项未修改源码。两个实际 checkout 均固定1121条路径；55个完整步骤、21段 heredoc、2段 inline Python 和2349字节原 PAX 程序保持。原54次主比较、压力集32次交叉比较、16次 native 冷一致性和16次参考冷一致性保持。[新运行51373223774](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51373223774) 已越过原缺失 reporting controls 的步骤，之后第20步 bootstrap 构建失败：原 rankn 工具链要求的 `.native-active/tools/modules` 未被检出。[完整终态与失败诊断](../continuation/actual_collector_terminal_recovery_v1/self-seed-checkout-closure-native/99cfcc7dde5c108b323932256b4f67b968dff082/root-bootstrap-failure-finding.json) 已保存3,381,159字节完整日志、23个完整源码输出和5个身份索引。正在按原工具链的实际文件读取与目录遍历继续补齐编译依赖；该候选的原生比较尚未执行。
 
+本次发布补齐原 bootstrap、sessions、runtime 三阶段实际读取的六个工具链包。保留1119项原输入及顺序，补入92项未修改文件；6个 Git 目录的全部93个成员、90条初始及60条嵌套校验关系已完成根端与独立复核。两次当前检出各1213项路径、1211项固定输入、441个 Python 和3个 Bash 文件完整对应；原59步中的56步及全部23段 Python 程序保持原字节，编译器、HIA、数值检查与所有时限保持。见[修复根端复核](../continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/native-qualification-v1/bootstrap-checkout-closure-v1/root-review.json)。新的实际原生作业仍须通过，原失败记录保留。
+
 ## AdamW 状态初始化顺序
 
-原 [30例运行](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51332494702) 的两次 native 子进程均在600秒内完成，原比较停在第27例 `typed-mixed-ordered-failure`。一次受限恢复会话已从原 artifact 完整恢复并核对99个选定成员，使用16次 HTTP 请求、17,257,654字节确认传输，没有重新执行原生计算或重置旧预算。
+原30案例运行暴露了 AdamW 对第二参数组读取缺失学习率前已创建状态的顺序差异。当前候选通过原生零值、cast、view 与导入60202建立 step、exp_avg、exp_avg_sq，然后进入原参数组逻辑；只清理尚未发布的包装对象，保留已发布状态和主异常。原30例、90次比较、600秒子进程及3600/30/60秒外层限制保持。
 
-[完整恢复及诊断](../continuation/actual_collector_terminal_recovery_v1/optimizer-phase30-original99/1dbdf7e7998c7862d0a5c0b9c936d4b97812fdd4/root-original99-recovery-finding.json) 已保存90个原案例、3个完整观察凭据和7个辅助输出；6个大型原始比较输出在 root 仍只有身份索引。两次 native 的状态键为 `[0]`，固定 Torch 为 `[0, 1]`：Torch 在读取第二组缺失的 `lr` 前已创建 `step`、`exp_avg`、`exp_avg_sq` 零状态，原接口先读取所有选项。
+[实际状态顺序 SOURCE 运行51365758275](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51365758275) 已通过20项控制。新的[实际 native 绑定 SOURCE 运行51378737587](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51378737587) 也通过：35项递归、32项边界、18项阶段、17项观察、17项当前绑定、20项状态顺序检查及原 smoke。完整[实际 gate 与诊断](../continuation/actual_collector_terminal_recovery_v1/optimizer-lazy-adam-native-binding-source/635116e28810c9b2eb228b00775d1c38b48cecc3/root-actual-source-finding.json) 已在0097731发布，root保存11个完整输出；两个较大输出为身份索引，由 CI 完整读取。
 
-已发布 [候选代码](../continuation/optimizer_typed_load_v1/lazy-adam-state-order-v1/candidate-owned.py)，在对应位置调用原 native 零分配、视图及60202状态导入接口；保留已发布状态，清理未发布临时值。该优化器实际候选仍属原4005 core/4033 definitions 镜像，未把其他镜像的结果转移过来。
-
-[实际 SOURCE 运行 51365758275](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51365758275) 已通过20项顺序、分配、导入、视图、清理及文件控制，及原2项输出控制；24项执行输入、15个 Python 源和2段完整工作流程序已验证。[6个完整输出](../continuation/actual_collector_terminal_recovery_v1/optimizer-adam-lazy-state-source/c40d1e04bb036a57533f7d1529136d26054f80e1/root-actual-source-finding.json) 已保存。SOURCE 使用明确的 recording seams。下一步接入实际 native 调用，重跑原30例、90次比较及600秒期限。
-
-新的原生接入代码及 [SOURCE 工作流](../.github/workflows/hia-optimizer-lazy-adam-native-source.yml) 已随当前交付发布：[完整接入复核](../continuation/optimizer_typed_load_v1/lazy-adam-state-order-v1/native-qualification-v1/root-source-release.json) 保留原93项输入，当前数值输入117项，SOURCE固定输入120项、69个 Python 源、2段内嵌程序和121条检出路径。原26文件安装增加第五个明确替换成员 `_optimizer/owned.py`；原9848字节采集比较段保持，增加17项绑定控制并要求同作业内重跑原20项状态控制。独立复核发现的 standalone gate 未传 observation 回调已精确修正；原30例、90比较及600秒限制保持，原生数值结果仍待新运行。
+原生 HELD/ACTIVE 工作流的归档请求曾重复加入449项已请求路径。修正版保留原完整请求前缀，追加项仅在缺席时加入，完整集合为574/585项；严格唯一性、目录重叠检查及 PAX 读回保持。修正版已完成独立源码复核，根端正在完成发布复核。当前 SOURCE 通过不代替原30例的实际原生90次比较。
 
 ## 公共 isfinite
 
-公共方法与函数调用、原生 opcode122、当前 Runtime 准入均已实现并完成 SOURCE 检查。准入 SOURCE 通过45项方法检查、5项原导入控制、2项完整包导入、12项拒绝控制及7个明确父来源绑定。
+[完整原生运行51365049934](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51365049934) 已成功，实际完整 gate 为 `PASS_COMPLETE_FINITE_ISFINITE316_158COLD_318EMPTY_1582CHECKPOINTS`。79组原配方分别经 Tensor 方法和函数入口形成每个子进程158例；两次独立 native 与一次原 Torch 参考完成316次数值比较、158次冷一致性比较、318次空 Owner 检查及1582次检查点重放。原600秒子进程和3600/30/60秒外层限制均保持，所有退出码为0。
 
-[有限 collector SOURCE](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51362620595) 已通过17项实际控制、588项固定输入及238个 Python 源。[完整512,482字节报告及派生门](../continuation/actual_collector_terminal_recovery_v1/isfinite-finite-source/0babd876f74b29da7a2fbf9dfe359d1ed1779f11/root-actual-source-finding.json) 已保留。同作业1,616,056字节 canonical 准入报告在 CI 完整读回，root 只收到该大报告的身份索引。
+[完整 gate、实际原生诊断及接收范围](../continuation/actual_collector_terminal_recovery_v1/isfinite-finite-native/060f55636e40ac61c5c6591939e4f1275f860deb/root-actual-finite-native-finding.json) 已发布。root接收到47个完整输出及14个索引；11,579,041字节的完整联合报告、原始大观察与比较由 CI 完整读回，root未收到这些大报告的完整内容，未重新计算其中的全部数值。
 
-经完整工作流和实际依赖复核，native 包已由 [060f556](https://github.com/TrillionniumFoundation/HeptaTorch/commit/060f55636e40ac61c5c6591939e4f1275f860deb) 发布，[运行 51365049934](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51365049934) 正在执行。原79种输入配方与两种公开调用形式形成每子进程158例；验收要求316次 native/参考比较、158次冷一致性、318次空 Owner 观察及1582次查询重放。原600秒子进程和3600/30/60秒外层限制保持。该候选包含 c7 Owner，未合入独立 self-seed 修复。
+该通过结果绑定060f556候选、其有限 CPU dtype/rank/容量范围与 c7 Owner，未合入独立 self-seed 修复，也不转移给五个新谓词或完整 PyTorch 账本。
 
 ## 五个公开谓词入口
 
@@ -57,6 +55,8 @@ HIA 修复只改 `f64permute_seed_v1` 三处源码：tracked leaf 尚无 gradien
 [实际 SOURCE 运行51376129749](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51376129749) 已通过150项控制（原45项 isfinite、45项新事务、52项其他入口类型/签名、8项封闭路由拒绝）、2次完整26文件包导入、2项文件控制及2项原输出控制；66项固定输入与36个 Python 源全部完整检查。[全部5个完整输出及实际诊断](../continuation/actual_collector_terminal_recovery_v1/predicate-public-extension-source/cdac7a495c377ad343c5cfa1fc3d5bf8c746f950/root-actual-source-finding.json) 已保存，没有未接收的索引替代完整输出。该测试使用明确的 SOURCE transport fixtures，没有实例化实际 Runtime/Owner，也未进行数值数学；原生准入与真实比较继续推进。
 
 当前扩展范围为既有 CPU Bool/I64/F32/F64/F16/BF16、rank0–4及原容量上限，未增加 out、complex、sparse 或非CPU重载。完整类型与全部 PyTorch 重载仍由完整验收账本约束。
+
+完整准入源码已在[0097731](https://github.com/TrillionniumFoundation/HeptaTorch/commit/0097731d0a52f39b7dbb9db73df0efafb563c4bc)发布，保留原10445字节 native 准入函数、完整父验证器与全部原输入。[实际准入 SOURCE 运行51384348647](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51384348647) 在负向测试定位新方法文本时失败：`runtime_raw.count(original_new) == 1` 不成立。root保存完整1112字节 stderr、退出码1与[原失败记录](../continuation/actual_collector_terminal_recovery_v1/predicate-public-extension-admission-source/0097731d0a52f39b7dbb9db73df0efafb563c4bc/root-actual-source-finding.json)。源测试目标正在按真实定义修复，13项拒绝检查、7项精确父身份检查和完整原生准入函数保留；后续五谓词数值流程须绑定修正版。
 
 ## 其他已经通过的有限原生结果
 
@@ -67,9 +67,10 @@ HIA 修复只改 `f64permute_seed_v1` 三处源码：tracked leaf 尚无 gradien
 
 ## 接下来的执行出口
 
-1. 补齐 self-seed 原 bootstrap 的模块目录与完整编译依赖，重跑原完整 native 比较。
-2. 跟进已激活的 Owner 七组原 collector，保留全部比较、失败诊断和停止后读回。
-3. 执行新的 AdamW 原生绑定 SOURCE，再按原30例及90次比较执行修复候选。
-4. 跟进当前 isfinite native 运行，按实际结果修复数值或生命周期问题。
-5. 在已通过五谓词 SOURCE 的基础上，完成候选准入与真实原生数值测试。
+1. 跟进已发布的 self-seed bootstrap 完整依赖修复，推进原54次 permute 与32次 pressure 比较。
+2. 跟进 Owner 七组原 collector，保留全部比较、失败诊断和停止后读回。
+3. 发布完成复核的 AdamW 原生候选，按原30例及90次比较验证修复。
+4. 修正五谓词准入的实际负向测试目标，重跑原完整 SOURCE 并同步后续全部绑定。
+5. 接入五个谓词各79配方、双入口、两冷 native 与一次 Torch 参考的实际数值测试。
 6. 将通过的明确实现继续整合到统一运行时，推进完整声明、导数与17个子系统合同。完整账本当前保持 HOLD。
+
