@@ -1,0 +1,40 @@
+fn runtime_capabilities_command_v1(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64)
+  version_offset:u64 = const() {"value":8}
+  version_address:u64 = int.add.wrap(rec,version_offset)
+  version:u64 = call(r,version_address) {"function":"getr"}
+  expected_version:u64 = const() {"value":1}
+  supported:bool = compare.eq(version,expected_version)
+  branch supported reserved_start(r,o,s,rec,at) unsupported(o,s,at)
+block reserved_start(rr:readbuf,ro:mutbuf,rs:mutbuf,rc:u64,ra:u64)
+  first_reserved:u64 = const() {"value":2}
+  jump reserved(rr,ro,rs,rc,ra,first_reserved)
+block reserved(lr:readbuf,lo:mutbuf,ls:mutbuf,lc:u64,la:u64,index:u64)
+  fields:u64 = const() {"value":8}
+  more:bool = compare.lt(index,fields)
+  branch more reserved_word(lr,lo,ls,lc,la,index) features(lo,ls,la)
+block reserved_word(wr:readbuf,wo:mutbuf,ws:mutbuf,wc:u64,wa:u64,wi:u64)
+  width:u64 = const() {"value":8}
+  displacement:u64 = int.mul.wrap(wi,width)
+  address:u64 = int.add.wrap(wc,displacement)
+  word:u64 = call(wr,address) {"function":"getr"}
+  zero:u64 = const() {"value":0}
+  clean:bool = compare.eq(word,zero)
+  branch clean reserved_next(wr,wo,ws,wc,wa,wi) unsupported(wo,ws,wa)
+block reserved_next(nr:readbuf,no:mutbuf,ns:mutbuf,nc:u64,na:u64,ni:u64)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ni,one)
+  jump reserved(nr,no,ns,nc,na,next)
+block features(fo:mutbuf,fs:mutbuf,fa:u64)
+  feature_word:u64 = const() {"value":5211864546506966995}
+  jump reply(fo,fs,fa,feature_word)
+block unsupported(uo:mutbuf,us:mutbuf,ua:u64)
+  unsupported_code:u64 = const() {"value":7}
+  error:u64 = call(us,unsupported_code) {"function":"terror"}
+  jump reply(uo,us,ua,error)
+block reply(reply_o:mutbuf,reply_s:mutbuf,reply_at:u64,reply_value:u64)
+  opcode:u64 = const() {"value":61000}
+  payload_bytes:u64 = const() {"value":0}
+  end:u64 = call(reply_s,reply_o,reply_at,opcode,reply_value,payload_bytes) {"function":"native_softmin_protocol_reply"}
+  ret(end)
+end

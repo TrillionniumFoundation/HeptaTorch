@@ -1,0 +1,412 @@
+{
+  "binary": "/home/qq/HeptaTorch-work/r43-paired-mul-numeric-resume4-v1/cold-v6/cold-qualification-v1/cold1/heptatorch",
+  "client": "/home/qq/HeptaTorch-work/r43-live14-merged-client-root-v1/client",
+  "controller": "import ast,concurrent.futures,hashlib,json,os,signal,stat,subprocess,sys,time,traceback\nfrom pathlib import Path\nq=json.load(sys.stdin);R=Path(q[\"root\"]);assert R.is_absolute()and not R.exists();R.mkdir(mode=0o700);fields=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")\ndef pin(b):return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef read(p):\n p=Path(p);assert p.is_absolute()and not any(x.is_symlink()for x in(p,*p.parents))\n with p.open(\"rb\")as f:\n  s=os.fstat(f.fileno());ph={k:str(getattr(s,k))for k in fields};assert stat.S_ISREG(s.st_mode)and s.st_nlink==1;b=f.read();assert ph=={k:str(getattr(os.fstat(f.fileno()),k))for k in fields}\n assert ph=={k:str(getattr(p.stat(),k))for k in fields};return b,{**pin(b),\"physical\":ph}\ndef put(n,v):\n b=v if isinstance(v,bytes)else(json.dumps(v,sort_keys=True,indent=2)+\"\\n\").encode();p=R/n;p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:f.write(b);f.flush();os.fsync(f.fileno())\n assert read(p)[0]==b;return {\"path\":str(p),**pin(b)}\ndef members():\n paths=set(q[\"pins\"])\n for d in q[\"input_directories\"]:\n  for p in Path(d).rglob(\"*\"):\n   assert not p.is_symlink()\n   if p.is_file():paths.add(str(p))\n return sorted(paths)\nput(\"request.json\",q);put(\"controller.py\",q[\"controller\"].encode());put(\"worker.py\",q[\"worker\"].encode());put(\"plan.json\",q[\"plan\"])\ncompile(q[\"worker\"],str(R/\"worker.py\"),\"exec\",dont_inherit=True,optimize=0)\npaths=members();before={p:read(p)[1]for p in paths}\nfor p,expected in q[\"pins\"].items():assert {k:before[p][k]for k in(\"bytes\",\"sha256\")}==expected\nfor p in Path(q[\"client\"]).rglob(\"*.py\"):compile(read(p)[0],str(p),\"exec\",dont_inherit=True,optimize=0)\nput(\"INPUTS.json\",before)\ndef execute(backend):\n python=q[\"native_python\"]if backend==\"native\"else q[\"torch_python\"];argv=[python,\"-I\",\"-B\"]\n if backend==\"native\":argv.append(\"-S\")\n argv.extend([str(R/\"worker.py\"),\"--backend\",backend,\"--plan\",str(R/\"plan.json\"),\"--output\",str(R/backend)])\n if backend==\"native\":argv.extend([\"--client\",q[\"client\"],\"--binary\",q[\"binary\"],\"--binary-sha\",q[\"pins\"][q[\"binary\"]][\"sha256\"],\"--observer\",q[\"observer\"]])\n put(backend+\"-invocation.json\",{\"argv\":argv,\"timeout\":1800});started=time.monotonic()\n with(R/(backend+\"-stdout\")).open(\"xb\")as so,(R/(backend+\"-stderr\")).open(\"xb\")as se:\n  proc=subprocess.Popen(argv,stdin=subprocess.DEVNULL,stdout=so,stderr=se,start_new_session=True)\n  put(backend+\"-process-start.json\",{\"pid\":proc.pid,\"argv\":argv})\n  try:rc=proc.wait(timeout=1800);timeout=False\n  except subprocess.TimeoutExpired:os.killpg(proc.pid,signal.SIGKILL);rc=proc.wait();timeout=True\n  so.flush();se.flush();os.fsync(so.fileno());os.fsync(se.fileno())\n result={\"exit_code\":rc,\"timeout\":timeout,\"seconds\":time.monotonic()-started};put(backend+\"-process.json\",result);return backend,result\nwith concurrent.futures.ThreadPoolExecutor(max_workers=2)as pool:processes=dict(pool.map(execute,(\"native\",\"torch\")))\nreports={};pins={}\nfor backend in(\"native\",\"torch\"):\n p=R/backend/\"REPORT.json\"\n if p.exists():raw,record=read(p);reports[backend]=json.loads(raw);pins[backend]={\"path\":str(p),**record}\nexcluded={\"backend\",\"status\",\"error\",\"native_exit\",\"native_attempted\",\"native_completed\",\"owner_checks\"}\ndef semantic(row):return {k:v for k,v in row.items()if k not in excluded}\ndef diff(left,right,path=\"$\"):\n if type(left)!=type(right):return [{\"path\":path,\"native\":left,\"torch\":right}]\n if isinstance(left,dict):\n  out=[]\n  for k in sorted(set(left)|set(right)):\n   if k not in left or k not in right:out.append({\"path\":path+\".\"+k,\"native\":left.get(k),\"torch\":right.get(k),\"missing\":True})\n   else:out.extend(diff(left[k],right[k],path+\".\"+k))\n  return out\n if isinstance(left,list):\n  if len(left)!=len(right):return [{\"path\":path+\".length\",\"native\":len(left),\"torch\":len(right)}]\n  return [d for i,(x,y)in enumerate(zip(left,right))for d in diff(x,y,path+\"[\"+str(i)+\"]\")]\n return []if left==right else[{\"path\":path,\"native\":left,\"torch\":right}]\ncomparisons=[]\nif set(reports)=={\"native\",\"torch\"}:\n native={r[\"id\"]:r for r in reports[\"native\"][\"results\"]};torch={r[\"id\"]:r for r in reports[\"torch\"][\"results\"]};assert set(native)==set(torch)=={r[\"id\"]for r in q[\"plan\"]}\n for plan in q[\"plan\"]:\n  name=plan[\"id\"];x,y=native[name],torch[name];differences=diff(semantic(x),semantic(y));okay=x[\"status\"]==y[\"status\"]==\"PASS_EXECUTION\"and not differences and x[\"native_exit\"]==0 and x[\"native_attempted\"]==x[\"native_completed\"]\n  comparisons.append({\"id\":name,\"status\":\"PASS\"if okay else\"FAIL_PRESERVED\",\"native_status\":x[\"status\"],\"torch_status\":y[\"status\"],\"native_error\":x.get(\"error\"),\"torch_error\":y.get(\"error\"),\"differences\":differences})\nafter={p:read(p)[1]for p in paths};stable=before==after and paths==members();put(\"INPUTS_AFTER.json\",after)\npassed=sum(x[\"status\"]==\"PASS\"for x in comparisons);result={\"schema\":\"heptatorch.live14.actual-comparison.r43.v1\",\"status\":\"PASS_ACTUAL52_SAME_B5E1\"if passed==len(q[\"plan\"])and stable and all(p[\"exit_code\"]==0 for p in processes.values())else\"FAILURES_PRESERVED\",\"cases\":len(q[\"plan\"]),\"passed\":passed,\"failed\":len(q[\"plan\"])-passed,\"processes\":processes,\"reports\":pins,\"comparisons\":comparisons,\"input_files\":len(paths),\"all_inputs_bytes_and_nine_fields_unchanged\":stable,\"full_pytorch_rewrite_complete\":False,\"default_promoted\":False}\nrp=put(\"REPORT.json\",result);print(json.dumps({\"status\":result[\"status\"],\"cases\":result[\"cases\"],\"passed\":passed,\"failed\":result[\"failed\"],\"report\":rp,\"stable\":stable}),flush=True)\n",
+  "input_directories": [
+    "/home/qq/HeptaTorch-work/r43-live14-merged-client-root-v1",
+    "/home/qq/HeptaTorch-work/r43-paired-mul-numeric-resume4-v1/cold-v6/cold-qualification-v1/cold1"
+  ],
+  "native_python": "/tmp/HeptaTorch-original35-ai395-cpython31216-v3/actual-v1/runtime/bin/python3.12",
+  "observer": "/home/qq/HeptaTorch-work/r40-original35-joint-admission-resume3-v1/execution-prepared-resume4-v32-f846-factory-complete/candidate/tests/differentiable_view_native_review/owner_client.py",
+  "pins": {
+    "/home/qq/HeptaTorch-work/r40-original35-joint-admission-resume3-v1/execution-prepared-resume4-v32-f846-factory-complete/candidate/tests/differentiable_view_native_review/owner_client.py": {
+      "bytes": 9780,
+      "sha256": "dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b"
+    },
+    "/home/qq/HeptaTorch-work/r43-live14-merged-client-root-v1/MERGE.json": {
+      "bytes": 47321,
+      "sha256": "fc70fd82b552af9a4a504853b5cebea3f0191879550045d9b15cc44ac2295c60"
+    },
+    "/home/qq/HeptaTorch-work/r43-live14-merged-client-root-v1/client/heptatorch/__init__.py": {
+      "bytes": 2408,
+      "sha256": "e3812278e769d9ab10d5a5d570511b94330a9ba78e0efba4d875741c53ff436f"
+    },
+    "/home/qq/HeptaTorch-work/r43-live14-merged-client-root-v1/client/heptatorch/_functional.py": {
+      "bytes": 25039,
+      "sha256": "008bca8a32c9008d103894e2421353ebf72186f769f77231b6874f1247ec641b"
+    },
+    "/home/qq/HeptaTorch-work/r43-live14-merged-client-root-v1/client/heptatorch/_functional_binary.py": {
+      "bytes": 7133,
+      "sha256": "794827aa111fa932f48210f18fb82828744ff52bfbee166db720e64ce52136ff"
+    },
+    "/home/qq/HeptaTorch-work/r43-live14-merged-client-root-v1/client/heptatorch/_functional_complex.py": {
+      "bytes": 268,
+      "sha256": "141cab0e1b1f09ceb769799a5b657f6a6dfeb7129cc03b1d5f6be1bb7cd08a2f"
+    },
+    "/home/qq/HeptaTorch-work/r43-live14-merged-client-root-v1/client/heptatorch/_functional_ops.py": {
+      "bytes": 2265,
+      "sha256": "fef6bbed2d2817d3fe29ce49a82a3bc33b4c364055e0dd6787e2bb3eb88728ea"
+    },
+    "/home/qq/HeptaTorch-work/r43-live14-merged-client-root-v1/client/heptatorch/_functional_partition.py": {
+      "bytes": 6616,
+      "sha256": "52b75ba0fb26db5b5ec713302f127e5e2fa83d4fa9f76b236385f3e9b4c3df53"
+    },
+    "/home/qq/HeptaTorch-work/r43-live14-merged-client-root-v1/client/heptatorch/_functional_selection.py": {
+      "bytes": 733,
+      "sha256": "726327a975ff739ccd626ef21db7e2fed00875458aa826d0c142dcc033fd36fa"
+    },
+    "/home/qq/HeptaTorch-work/r43-live14-merged-client-root-v1/client/heptatorch/_grad_mode.py": {
+      "bytes": 3980,
+      "sha256": "a6b2d39e51dfad1d04844347614403da054426099fa3cdfcfed260ce718d0dbc"
+    },
+    "/home/qq/HeptaTorch-work/r43-live14-merged-client-root-v1/client/heptatorch/_hooks.py": {
+      "bytes": 1834,
+      "sha256": "65fe58f96d94f2206e3818a75070ff173ad56c7c685be870444c721db203e6b4"
+    },
+    "/home/qq/HeptaTorch-work/r43-live14-merged-client-root-v1/client/heptatorch/_native.py": {
+      "bytes": 18703,
+      "sha256": "ce15c2ea99a847073e6b3d9cc8e65c1daee95043403c83298591c3149ea00b2b"
+    },
+    "/home/qq/HeptaTorch-work/r43-live14-merged-client-root-v1/client/heptatorch/_rankn.py": {
+      "bytes": 6554,
+      "sha256": "4de2c21e65e7da1b2250c93378e7f784a6f8419cf447d48e17e8e6f2865ff158"
+    },
+    "/home/qq/HeptaTorch-work/r43-live14-merged-client-root-v1/client/heptatorch/_tensor.py": {
+      "bytes": 89851,
+      "sha256": "7239c0fa1a88e7e3ec0f6f06fecb99316383384b0bdc3add0b449f610d05a707"
+    },
+    "/home/qq/HeptaTorch-work/r43-live14-merged-client-root-v1/client/heptatorch/nn.py": {
+      "bytes": 63457,
+      "sha256": "b25380495905bf6b75010622b0acd90aa7a32b6110fcd91b80508df9b4130fbd"
+    },
+    "/home/qq/HeptaTorch-work/r43-live14-merged-client-root-v1/client/heptatorch/optim.py": {
+      "bytes": 13522,
+      "sha256": "afcdf2a7a1074b52ffd479560ae1ee6a5e887aaa37af23f59a158cdc442c68ce"
+    },
+    "/home/qq/HeptaTorch-work/r43-paired-mul-numeric-resume4-v1/cold-v6/cold-qualification-v1/cold1/heptatorch": {
+      "bytes": 15073280,
+      "sha256": "b5e1f0eded3db4fcc508caad20c828ec5d94275fb078d1fe01977f9bbb2393e1"
+    }
+  },
+  "plan": [
+    {
+      "dtype": "float32",
+      "family": "partition",
+      "id": "partition-float32-split_size",
+      "kind": "split_size"
+    },
+    {
+      "dtype": "float32",
+      "family": "partition",
+      "id": "partition-float32-split_sections",
+      "kind": "split_sections"
+    },
+    {
+      "dtype": "float32",
+      "family": "partition",
+      "id": "partition-float32-decreasing_indices",
+      "kind": "decreasing_indices"
+    },
+    {
+      "dtype": "float32",
+      "family": "partition",
+      "id": "partition-float32-empty_chunk",
+      "kind": "empty_chunk"
+    },
+    {
+      "dtype": "float32",
+      "family": "partition",
+      "id": "partition-float32-transpose_chunk",
+      "kind": "transpose_chunk"
+    },
+    {
+      "dtype": "float64",
+      "family": "partition",
+      "id": "partition-float64-split_size",
+      "kind": "split_size"
+    },
+    {
+      "dtype": "float64",
+      "family": "partition",
+      "id": "partition-float64-split_sections",
+      "kind": "split_sections"
+    },
+    {
+      "dtype": "float64",
+      "family": "partition",
+      "id": "partition-float64-decreasing_indices",
+      "kind": "decreasing_indices"
+    },
+    {
+      "dtype": "float64",
+      "family": "partition",
+      "id": "partition-float64-empty_chunk",
+      "kind": "empty_chunk"
+    },
+    {
+      "dtype": "float64",
+      "family": "partition",
+      "id": "partition-float64-transpose_chunk",
+      "kind": "transpose_chunk"
+    },
+    {
+      "dtype": "int64",
+      "family": "partition",
+      "id": "partition-int64-split_size",
+      "kind": "split_size"
+    },
+    {
+      "dtype": "int64",
+      "family": "partition",
+      "id": "partition-int64-split_sections",
+      "kind": "split_sections"
+    },
+    {
+      "dtype": "int64",
+      "family": "partition",
+      "id": "partition-int64-decreasing_indices",
+      "kind": "decreasing_indices"
+    },
+    {
+      "dtype": "int64",
+      "family": "partition",
+      "id": "partition-int64-empty_chunk",
+      "kind": "empty_chunk"
+    },
+    {
+      "dtype": "int64",
+      "family": "partition",
+      "id": "partition-int64-transpose_chunk",
+      "kind": "transpose_chunk"
+    },
+    {
+      "dtype": "bool",
+      "family": "partition",
+      "id": "partition-bool-split_size",
+      "kind": "split_size"
+    },
+    {
+      "dtype": "bool",
+      "family": "partition",
+      "id": "partition-bool-split_sections",
+      "kind": "split_sections"
+    },
+    {
+      "dtype": "bool",
+      "family": "partition",
+      "id": "partition-bool-decreasing_indices",
+      "kind": "decreasing_indices"
+    },
+    {
+      "dtype": "bool",
+      "family": "partition",
+      "id": "partition-bool-empty_chunk",
+      "kind": "empty_chunk"
+    },
+    {
+      "dtype": "bool",
+      "family": "partition",
+      "id": "partition-bool-transpose_chunk",
+      "kind": "transpose_chunk"
+    },
+    {
+      "dtype": "float32",
+      "family": "l1",
+      "id": "l1-float32-plain-none",
+      "kind": "plain",
+      "reduction": "none"
+    },
+    {
+      "dtype": "float32",
+      "family": "l1",
+      "id": "l1-float32-plain-sum",
+      "kind": "plain",
+      "reduction": "sum"
+    },
+    {
+      "dtype": "float32",
+      "family": "l1",
+      "id": "l1-float32-plain-mean",
+      "kind": "plain",
+      "reduction": "mean"
+    },
+    {
+      "dtype": "float32",
+      "family": "l1",
+      "id": "l1-float32-weighted-none",
+      "kind": "weighted",
+      "reduction": "none"
+    },
+    {
+      "dtype": "float32",
+      "family": "l1",
+      "id": "l1-float32-weighted-sum",
+      "kind": "weighted",
+      "reduction": "sum"
+    },
+    {
+      "dtype": "float32",
+      "family": "l1",
+      "id": "l1-float32-weighted-mean",
+      "kind": "weighted",
+      "reduction": "mean"
+    },
+    {
+      "dtype": "float32",
+      "family": "l1",
+      "id": "l1-float32-broadcast",
+      "kind": "broadcast",
+      "reduction": "sum"
+    },
+    {
+      "dtype": "float32",
+      "family": "l1",
+      "id": "l1-float32-self",
+      "kind": "self",
+      "reduction": "sum"
+    },
+    {
+      "dtype": "float32",
+      "family": "alpha",
+      "id": "alpha-float32-add",
+      "operation": "add"
+    },
+    {
+      "dtype": "float32",
+      "family": "alpha",
+      "id": "alpha-float32-sub",
+      "operation": "sub"
+    },
+    {
+      "dtype": "float32",
+      "family": "layout",
+      "format": "contiguous_format",
+      "id": "layout-float32-contiguous_format"
+    },
+    {
+      "dtype": "float32",
+      "family": "layout",
+      "format": "preserve_format",
+      "id": "layout-float32-preserve_format"
+    },
+    {
+      "dtype": "float32",
+      "family": "grad_mode",
+      "id": "grad-mode-float32"
+    },
+    {
+      "dtype": "float64",
+      "family": "l1",
+      "id": "l1-float64-plain-none",
+      "kind": "plain",
+      "reduction": "none"
+    },
+    {
+      "dtype": "float64",
+      "family": "l1",
+      "id": "l1-float64-plain-sum",
+      "kind": "plain",
+      "reduction": "sum"
+    },
+    {
+      "dtype": "float64",
+      "family": "l1",
+      "id": "l1-float64-plain-mean",
+      "kind": "plain",
+      "reduction": "mean"
+    },
+    {
+      "dtype": "float64",
+      "family": "l1",
+      "id": "l1-float64-weighted-none",
+      "kind": "weighted",
+      "reduction": "none"
+    },
+    {
+      "dtype": "float64",
+      "family": "l1",
+      "id": "l1-float64-weighted-sum",
+      "kind": "weighted",
+      "reduction": "sum"
+    },
+    {
+      "dtype": "float64",
+      "family": "l1",
+      "id": "l1-float64-weighted-mean",
+      "kind": "weighted",
+      "reduction": "mean"
+    },
+    {
+      "dtype": "float64",
+      "family": "l1",
+      "id": "l1-float64-broadcast",
+      "kind": "broadcast",
+      "reduction": "sum"
+    },
+    {
+      "dtype": "float64",
+      "family": "l1",
+      "id": "l1-float64-self",
+      "kind": "self",
+      "reduction": "sum"
+    },
+    {
+      "dtype": "float64",
+      "family": "alpha",
+      "id": "alpha-float64-add",
+      "operation": "add"
+    },
+    {
+      "dtype": "float64",
+      "family": "alpha",
+      "id": "alpha-float64-sub",
+      "operation": "sub"
+    },
+    {
+      "dtype": "float64",
+      "family": "layout",
+      "format": "contiguous_format",
+      "id": "layout-float64-contiguous_format"
+    },
+    {
+      "dtype": "float64",
+      "family": "layout",
+      "format": "preserve_format",
+      "id": "layout-float64-preserve_format"
+    },
+    {
+      "dtype": "float64",
+      "family": "grad_mode",
+      "id": "grad-mode-float64"
+    },
+    {
+      "cached": false,
+      "dtype": "float32",
+      "family": "sgd",
+      "id": "sgd-float32-temporary"
+    },
+    {
+      "cached": true,
+      "dtype": "float32",
+      "family": "sgd",
+      "id": "sgd-float32-cached"
+    },
+    {
+      "cached": false,
+      "dtype": "float64",
+      "family": "sgd",
+      "id": "sgd-float64-temporary"
+    },
+    {
+      "cached": true,
+      "dtype": "float64",
+      "family": "sgd",
+      "id": "sgd-float64-cached"
+    },
+    {
+      "cached": false,
+      "dtype": "mixed",
+      "family": "sgd",
+      "id": "sgd-mixed-temporary"
+    },
+    {
+      "cached": true,
+      "dtype": "mixed",
+      "family": "sgd",
+      "id": "sgd-mixed-cached"
+    }
+  ],
+  "root": "/home/qq/HeptaTorch-work/r43-live14-differential-root-v1",
+  "torch_python": "/tmp/HeptaTorch-original35-ai395-original-oracle-prefix-v1/oracle/bin/python3",
+  "worker": "import argparse,contextlib,hashlib,importlib.util,json,os,struct,sys,traceback,warnings,zlib\nfrom pathlib import Path\nap=argparse.ArgumentParser(allow_abbrev=False);ap.add_argument(\"--backend\",choices=(\"native\",\"torch\"),required=True);ap.add_argument(\"--client\");ap.add_argument(\"--binary\");ap.add_argument(\"--binary-sha\");ap.add_argument(\"--observer\");ap.add_argument(\"--plan\",type=Path,required=True);ap.add_argument(\"--output\",type=Path,required=True);a=ap.parse_args();O=a.output;O.mkdir(parents=True,exist_ok=False)\ndef pin(b):return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef put(p,b):\n p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:f.write(b);f.flush();os.fsync(f.fileno())\n assert p.read_bytes()==b;return {\"path\":str(p),**pin(b)}\ndef js(p,v):return put(p,(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode())\ndef flatten(v):\n if isinstance(v,(list,tuple)):\n  for x in v:yield from flatten(x)\n else:yield v\nif a.backend==\"native\":\n sys.path.insert(0,str(Path(a.client).resolve()));import heptatorch as T\n from heptatorch import _functional as F\n raw=Path(a.observer).read_bytes();assert hashlib.sha256(raw).hexdigest()==\"dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b\"\n spec=importlib.util.spec_from_file_location(\"merge_owner_reader\",a.observer);own=importlib.util.module_from_spec(spec);spec.loader.exec_module(own)\n class Reader(own.OwnerSession):\n  def __init__(self,native):self.pid=native._process.pid;self.process=native._process;self.base=None\n  def poll(self):return self.process.poll()\nelse:\n import torch as T\n import torch.nn.functional as F\n T.set_num_threads(1)\ndef metadata(x):\n vals=x.tolist();flat=list(flatten(vals));dtype=str(x.dtype)\n fmt={\"torch.float32\":\"f\",\"torch.float64\":\"d\",\"torch.int64\":\"q\",\"torch.bool\":\"?\"}[dtype]\n return {\"shape\":list(x.shape),\"stride\":list(x.stride()),\"values\":vals,\"logical_bytes_hex\":struct.pack(\"<\"+fmt*len(flat),*flat).hex(),\"dtype\":dtype,\"requires_grad\":bool(x.requires_grad),\"is_leaf\":bool(x.is_leaf),\"version\":int(x._version)}\nresults=[]\nfor plan in json.loads(a.plan.read_text()):\n name=plan[\"id\"];D=O/name;D.mkdir();records={\"id\":name,\"family\":plan[\"family\"],\"backend\":a.backend};retained=[];owner_checks=[];native_session=None\n cm=T.TensorSession(a.binary,expected_sha256=a.binary_sha,trace_directory=D/\"wire\")if a.backend==\"native\"else contextlib.nullcontext(None)\n try:\n  with warnings.catch_warnings(record=True)as captured,cm as session:\n   native_session=session;dtype=getattr(T,plan.get(\"dtype\",\"float32\")if plan.get(\"dtype\")!=\"mixed\"else\"float32\")\n   def tensor(values,dt=None,grad=False):\n    x=(session.tensor(values,dtype=dt or dtype,requires_grad=grad)if session else T.tensor(values,dtype=dt or dtype,requires_grad=grad));retained.append(x);return x\n   def keep(x):retained.append(x);return x\n   family=plan[\"family\"]\n   if family==\"partition\":\n    kind=plan[\"kind\"];values=[[1,2,3,4,5,6],[7,8,9,10,11,12]]if kind!=\"empty_chunk\"else[[],[]]\n    if plan[\"dtype\"]==\"bool\":values=[[bool(v%2)for v in row]for row in values]\n    grad=plan[\"dtype\"]in(\"float32\",\"float64\")and kind!=\"empty_chunk\";base=tensor(values,grad=grad);x=keep(base.transpose(0,1))if kind==\"transpose_chunk\"else base\n    if kind==\"split_size\":ys=x.split(4,dim=1)\n    elif kind==\"split_sections\":ys=T.split(x,[2,0,4],dim=-1)\n    elif kind==\"decreasing_indices\":ys=x.tensor_split([4,1,-1,20],dim=1)\n    elif kind==\"empty_chunk\":ys=T.chunk(x,3,dim=1)\n    elif kind==\"transpose_chunk\":ys=x.chunk(4,dim=0)\n    else:raise AssertionError(kind)\n    retained.extend(ys);records[\"outputs\"]=[metadata(y)for y in ys]\n    if grad:\n     total=None\n     for y in ys:\n      term=keep(y.sum());total=term if total is None else keep(total+term)\n     total.backward();g=base.grad;retained.append(g);records[\"gradient\"]=metadata(g)\n   elif family==\"l1\":\n    kind=plan[\"kind\"];base=tensor([[1.25,-2.0,4.0],[0.5,3.0,-1.0]],grad=True)\n    target=base if kind==\"self\"else tensor([[0.25,-1.0,2.0]]if kind==\"broadcast\"else[[0.25,-1.0,2.0],[1.5,1.0,-1.0]],grad=True)\n    kwargs={\"reduction\":plan[\"reduction\"]}\n    if kind==\"weighted\":kwargs[\"weight\"]=tensor([[1.0,2.0,0.5],[1.0,0.25,2.0]])\n    y=keep(F.l1_loss(base,target,**kwargs));records[\"output\"]=metadata(y)\n    loss=keep(y.sum())if plan[\"reduction\"]==\"none\"else y;loss.backward()\n    g=base.grad;retained.append(g);records[\"gradient\"]=metadata(g)\n    if target is not base:\n     g=target.grad;retained.append(g);records[\"target_gradient\"]=metadata(g)\n   elif family==\"alpha\":\n    x=tensor([[1.0,-2.0,3.0],[4.0,-5.0,6.0]],grad=True);other=tensor([0.25,0.5,-1.0],grad=True);method=getattr(x,plan[\"operation\"]);y=keep(method(other,alpha=0.125));records[\"output\"]=metadata(y);loss=keep(y.sum());loss.backward()\n    gx=x.grad;gy=other.grad;retained.extend((gx,gy));records[\"gradients\"]=[metadata(gx),metadata(gy)]\n   elif family==\"layout\":\n    x=tensor([[1.,2.,3.],[4.,5.,6.]],grad=True);v=keep(x.transpose(0,1))\n    y=keep(v.clone(memory_format=getattr(T,plan[\"format\"])));records[\"output\"]=metadata(y);records[\"contiguous\"]=y.is_contiguous();loss=keep(y.sum());loss.backward();g=x.grad;retained.append(g);records[\"gradient\"]=metadata(g)\n   elif family==\"grad_mode\":\n    x=tensor([1.0,2.0,3.0],grad=True)\n    with T.no_grad():y=keep(x+2.0);records[\"disabled\"]=metadata(y);records[\"disabled_flag\"]=T.is_grad_enabled()\n    z=keep(x*2.0);records[\"enabled\"]=metadata(z);records[\"enabled_flag\"]=T.is_grad_enabled();loss=keep(z.sum());loss.backward();g=x.grad;retained.append(g);records[\"gradient\"]=metadata(g)\n   elif family==\"sgd\":\n    types=[T.float32,T.float64]if plan[\"dtype\"]==\"mixed\"else[dtype];params=[tensor([1.25,-2.0,4.0],dt=t,grad=True)for t in types];groups=[{\"params\":[p],\"lr\":0.1+2.0**-40 if p.dtype is T.float64 else 0.125}for p in params];opt=T.optim.SGD(groups,lr=0.125);records[\"steps\"]=[];cached=[]\n    for p in params:\n     seed=tensor([0.25,-2.0,3.0],dt=p.dtype);p.backward(seed,retain_graph=True)\n     if plan[\"cached\"]:cached.append(p.grad)\n    retained.extend(cached);pending={};watching=[False]\n    if session:\n     reader=Reader(session.native);original=session.native.command;sequence=[0]\n     def snapshot(label):\n      data=reader.owner();raw=data.pop(\"bytes\");entry={\"label\":label,\"pointer\":data[\"pointer\"],\"length\":data[\"length\"],\"raw\":pin(raw)};entry[\"compressed\"]=put(D/\"owners\"/(str(sequence[0])+\"-\"+label+\".zlib\"),zlib.compress(raw,9));sequence[0]+=1;return raw,entry\n     def traced(opcode,*fields):\n      if not watching[0]:return original(opcode,*fields)\n      if opcode==91:\n       before,bp=snapshot(\"before-getter\");row=original(opcode,*fields);after,ap=snapshot(\"after-getter\");owner_checks.append({\"before\":bp,\"after\":ap,\"returned\":row.value})\n       if row.value:pending[row.value]=(before,len(owner_checks)-1)\n       return row\n      row=original(opcode,*fields)\n      if opcode in(41,147):\n       handle=fields[0]if opcode==41 else fields[2]if len(fields)>2 and fields[:2]==(1,5)else None\n       if handle in pending:\n        before,index=pending.pop(handle);after,rp=snapshot(\"after-release\");owner_checks[index][\"release\"]=rp;owner_checks[index][\"whole_owner_restored\"]=before==after\n        if plan[\"cached\"]:assert before==after,\"cached optimizer getter must restore the entire owner\"\n      return row\n     session.native.command=traced\n    def observed(fn,*args,**kw):\n     watching[0]=True\n     try:return fn(*args,**kw)\n     finally:watching[0]=False\n    for step in range(3):\n     observed(opt.step);records[\"steps\"].append([metadata(p)for p in params])\n    observed(opt.zero_grad,set_to_none=False);zeroed=[p.grad for p in params];retained.extend(zeroed);records[\"zeroed\"]=[metadata(g)for g in zeroed]\n    observed(opt.zero_grad,set_to_none=True);records[\"grad_none\"]=[p.grad is None for p in params]\n    if session:\n     session.native.command=original\n     assert not pending,\"optimizer left a temporary gradient reference outstanding\"\n     records[\"owner_checks\"]=owner_checks\n    records[\"cached_after_zero\"]=[metadata(g)for g in cached]\n    state=opt.state_dict();opt.load_state_dict(state);records[\"state_roundtrip\"]={\"group_count\":len(state[\"param_groups\"]),\"rates\":[g[\"lr\"]for g in state[\"param_groups\"]],\"state_empty\":state[\"state\"]=={}}\n   else:raise AssertionError(family)\n   records[\"warnings\"]=[{\"category\":w.category.__name__,\"message\":str(w.message)}for w in captured]\n  records[\"status\"]=\"PASS_EXECUTION\"\n except BaseException as error:\n  records.update(status=\"FAIL_EXECUTION\",error={\"type\":type(error).__name__,\"message\":str(error),\"traceback\":traceback.format_exc()})\n  if owner_checks:records[\"owner_checks\"]=owner_checks\n if native_session:\n  records[\"native_exit\"]=native_session.native._process.returncode;records[\"native_attempted\"]=native_session.native._attempted;records[\"native_completed\"]=native_session.native._completed\n js(D/\"case.json\",records);results.append(records)\n print(json.dumps({\"case\":name,\"status\":records[\"status\"]}),flush=True)\nversion={\"backend\":a.backend,\"torch_version\":T.__version__ if a.backend==\"torch\"else None,\"torch_git\":getattr(T.version,\"git_version\",None)if a.backend==\"torch\"else None,\"python\":sys.version,\"executable\":sys.executable}\nif a.backend==\"torch\":version[\"torch_C\"]={\"path\":T._C.__file__,**pin(Path(T._C.__file__).read_bytes())}\nreport={\"schema\":\"heptatorch.live14.actual-differential.r43.v1\",\"version\":version,\"cases\":len(results),\"executed\":sum(r[\"status\"]==\"PASS_EXECUTION\"for r in results),\"results\":results};rp=js(O/\"REPORT.json\",report);print(json.dumps({\"report\":rp,\"cases\":len(results),\"executed\":report[\"executed\"]}),flush=True)\n"
+}

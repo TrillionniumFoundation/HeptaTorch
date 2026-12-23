@@ -1,0 +1,38 @@
+fn f64ad_view_root_identity_r43_v1(s:mutbuf,node:u64,pointer:u64,rank_valid:bool,dtype_valid:bool,root:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,pointer:u64,rank_valid:bool,dtype_valid:bool,root:u64)
+  self_root:bool = compare.eq(root,node)
+  branch self_root yes() view_root(s,node,pointer,rank_valid,dtype_valid,root)
+block view_root(view_s:mutbuf,view_node:u64,view_pointer:u64,view_rank:bool,view_dtype:bool,view_root:u64)
+  view_offset:u64 = const() {"value":408}
+  view_at:u64 = int.add.wrap(view_pointer,view_offset)
+  view_value:u64 = call(view_s,view_at) {"function":"getw"}
+  view_one:u64 = const() {"value":1}
+  is_view:bool = compare.eq(view_value,view_one)
+  flags_offset:u64 = const() {"value":664}
+  flags_at:u64 = int.add.wrap(view_pointer,flags_offset)
+  flags:u64 = call(view_s,flags_at) {"function":"getw"}
+  view_bit:u64 = bit.and(flags,view_one)
+  flagged:bool = compare.eq(view_bit,view_one)
+  root_offset:u64 = const() {"value":640}
+  root_at:u64 = int.add.wrap(view_pointer,root_offset)
+  view_declared_root:u64 = call(view_s,root_at) {"function":"getw"}
+  matches_root:bool = compare.eq(view_root,view_declared_root)
+  tagged:bool = bool.and(is_view,flagged)
+  matching:bool = bool.and(tagged,matches_root)
+  low_f64:bool = bool.and(view_rank,view_dtype)
+  declared:bool = bool.and(matching,low_f64)
+  branch declared validate_root(view_s,view_node,view_pointer,view_rank,view_dtype,view_root) no()
+block validate_root(root_s:mutbuf,root_node:u64,root_pointer:u64,root_rank:bool,root_dtype:bool,root_expected:u64)
+  root_actual:u64 = call(root_s,root_node) {"function":"to_view_base_node"}
+  root_zero:u64 = const() {"value":0}
+  root_present:bool = compare.ne(root_actual,root_zero)
+  root_matches:bool = compare.eq(root_actual,root_expected)
+  root_valid:bool = bool.and(root_present,root_matches)
+  branch root_valid yes() no()
+block yes()
+  one:u64 = const() {"value":1}
+  ret(one)
+block no()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end

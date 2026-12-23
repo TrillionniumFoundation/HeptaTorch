@@ -1,0 +1,117 @@
+fn r41_selfmul_command(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
+  opcode:u64 = call(r,rec) {"function":"getr"}
+  two:u64 = const() {"value":2}
+  selected:bool = compare.eq(opcode,two)
+  branch selected fields(r,o,s,rec,at) no()
+block fields(fr:readbuf,fo:mutbuf,fs:mutbuf,frec:u64,fat:u64)
+  eight:u64 = const() {"value":8}
+  sixteen:u64 = const() {"value":16}
+  twentyfour:u64 = const() {"value":24}
+  actionat:u64 = int.add.wrap(frec,eight)
+  leftat:u64 = int.add.wrap(frec,sixteen)
+  rightat:u64 = int.add.wrap(frec,twentyfour)
+  action:u64 = call(fr,actionat) {"function":"getr"}
+  left:u64 = call(fr,leftat) {"function":"getr"}
+  right:u64 = call(fr,rightat) {"function":"getr"}
+  three:u64 = const() {"value":3}
+  multiply:bool = compare.eq(action,three)
+  branch multiply lookup(fr,fo,fs,frec,fat,left,right) no()
+block lookup(lr:readbuf,lo:mutbuf,ls:mutbuf,lrec:u64,lat:u64,lh:u64,rh:u64)
+  leftnode:u64 = call(ls,lh) {"function":"rankn_previous_public_node"}
+  rightnode:u64 = call(ls,rh) {"function":"rankn_previous_public_node"}
+  zero:u64 = const() {"value":0}
+  leftpresent:bool = compare.ne(leftnode,zero)
+  rightpresent:bool = compare.ne(rightnode,zero)
+  present:bool = bool.and(leftpresent,rightpresent)
+  branch present validate(lr,lo,ls,lrec,lat,leftnode,rightnode) no()
+block validate(vr:readbuf,vo:mutbuf,vs:mutbuf,vrec:u64,vat:u64,vl:u64,vright:u64)
+  leftvalid:u64 = call(vs,vl) {"function":"r41_selfmul_parent"}
+  rightvalid:u64 = call(vs,vright) {"function":"r41_selfmul_parent"}
+  shape:u64 = call(vs,vl,vright) {"function":"ranknmmad3128_shape_equal"}
+  one:u64 = const() {"value":1}
+  leftokay:bool = compare.eq(leftvalid,one)
+  rightokay:bool = compare.eq(rightvalid,one)
+  shapeokay:bool = compare.eq(shape,one)
+  pair:bool = bool.and(leftokay,rightokay)
+  okay:bool = bool.and(pair,shapeokay)
+  branch okay scope(vr,vo,vs,vrec,vat,vl,vright) no()
+block scope(sr:readbuf,so:mutbuf,ss:mutbuf,srec:u64,sat:u64,sl:u64,sright:u64)
+  sp:u64 = call(ss,sl) {"function":"dptr"}
+  rank:u64 = call(ss,sp) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  limit:u64 = const() {"value":64}
+  high:bool = compare.gt(rank,four)
+  bounded:bool = compare.le(rank,limit)
+  highrank:bool = bool.and(high,bounded)
+  same:bool = compare.eq(sl,sright)
+  supported:bool = bool.or(highrank,same)
+  branch supported reserved(sr,so,ss,srec,sat,sl,sright) no()
+block reserved(rr:readbuf,ro:mutbuf,rs:mutbuf,rrec:u64,rat:u64,rn:u64,rright:u64)
+  off0:u64 = const() {"value":32}
+  off1:u64 = const() {"value":40}
+  off2:u64 = const() {"value":48}
+  off3:u64 = const() {"value":56}
+  at0:u64 = int.add.wrap(rrec,off0)
+  at1:u64 = int.add.wrap(rrec,off1)
+  at2:u64 = int.add.wrap(rrec,off2)
+  at3:u64 = int.add.wrap(rrec,off3)
+  reserved0:u64 = call(rr,at0) {"function":"getr"}
+  reserved1:u64 = call(rr,at1) {"function":"getr"}
+  reserved2:u64 = call(rr,at2) {"function":"getr"}
+  reserved3:u64 = call(rr,at3) {"function":"getr"}
+  pair0:u64 = bit.or(reserved0,reserved1)
+  pair1:u64 = bit.or(reserved2,reserved3)
+  allreserved:u64 = bit.or(pair0,pair1)
+  rz:u64 = const() {"value":0}
+  empty:bool = compare.eq(allreserved,rz)
+  branch empty forward(ro,rs,rat,rn,rright) malformed(ro,rs,rat)
+block forward(bo:mutbuf,bs:mutbuf,bat:u64,bn:u64,bright:u64)
+  statecount:u64 = const() {"value":8}
+  startnode:u64 = call(bs,statecount) {"function":"getw"}
+  floorat:u64 = const() {"value":88}
+  recorded:u64 = call(bs,floorat,startnode) {"function":"putw"}
+  output:u64 = call(bs,bn,bright) {"function":"r41_mul_forward"}
+  bz:u64 = const() {"value":0}
+  error:u64 = call(bs,bz) {"function":"getw"}
+  clean:bool = compare.eq(error,bz)
+  made:bool = compare.ne(output,bz)
+  success:bool = bool.and(clean,made)
+  branch success publish(bo,bs,bat,startnode,output) finish(bo,bs,bat,startnode,bz)
+block publish(po:mutbuf,ps:mutbuf,pat:u64,pfloor:u64,pn:u64)
+  handle:u64 = call(ps,pn) {"function":"ranknmmad3128_publish"}
+  jump finish(po,ps,pat,pfloor,handle)
+block finish(eo:mutbuf,es:mutbuf,eat:u64,efloor:u64,eh:u64)
+  cleaned:u64 = call(es,efloor) {"function":"finish_command"}
+  resetat:u64 = const() {"value":88}
+  resetzero:u64 = const() {"value":0}
+  reset:u64 = call(es,resetat,resetzero) {"function":"putw"}
+  jump response(eo,es,eat,eh)
+block malformed(mo:mutbuf,ms:mutbuf,mat:u64)
+  code:u64 = const() {"value":7}
+  failed:u64 = call(ms,code) {"function":"terror"}
+  mz:u64 = const() {"value":0}
+  jump response(mo,ms,mat,mz)
+block response(qo:mutbuf,qs:mutbuf,qat:u64,qh:u64)
+  qzero:u64 = const() {"value":0}
+  status:u64 = call(qs,qzero) {"function":"getw"}
+  qclean:bool = compare.eq(status,qzero)
+  result:u64 = select(qclean,qh,qzero)
+  qopcode:u64 = const() {"value":2}
+  qeight:u64 = const() {"value":8}
+  qsixteen:u64 = const() {"value":16}
+  qtwentyfour:u64 = const() {"value":24}
+  qthirtytwo:u64 = const() {"value":32}
+  statusat:u64 = int.add.wrap(qat,qeight)
+  resultat:u64 = int.add.wrap(qat,qsixteen)
+  lengthat:u64 = int.add.wrap(qat,qtwentyfour)
+  wroteopcode:u64 = call(qo,qat,qopcode) {"function":"putw"}
+  wrotestatus:u64 = call(qo,statusat,status) {"function":"putw"}
+  wroteresult:u64 = call(qo,resultat,result) {"function":"putw"}
+  wrotelength:u64 = call(qo,lengthat,qzero) {"function":"putw"}
+  endat:u64 = int.add.wrap(qat,qthirtytwo)
+  ret(endat)
+block no()
+  nzero:u64 = const() {"value":0}
+  ret(nzero)
+end
