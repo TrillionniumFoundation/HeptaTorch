@@ -331,7 +331,7 @@ function deriveWorkflow(I,before,H){
  paths.sort((a,b)=>a===I.after_path?-1:b===I.after_path?1:a.localeCompare(b));
  const oldTrigger=before.slice(before.indexOf("    paths:\n"),before.indexOf("\npermissions:"));
  e.exact(oldTrigger,"    paths:\n"+paths.map(p=>"      - "+p+"\n").join(""),"complete public actual input trigger population");
- e.exact("name: F64 global mean gradient native\n","name: Public Tensor and package F64 mean gradient native\n","actual public workflow title");
+ e.exact("name: F64 global mean gradient native\n","name: Unified4005 F64 MSE scalar view44 native\n","actual public workflow title");
  const nameCount=e.get().split("hia-f64-mean-ad-").length-1;
  e.all("hia-f64-mean-ad-","hia-f64-public-mean-ad-",nameCount,"independent public scope concurrency and complete archives");
  step(6,s=>{
