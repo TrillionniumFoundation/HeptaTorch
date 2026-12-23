@@ -1,6 +1,6 @@
 # HIA 全量重写：当前推进状态
 
-已核验代码基线：[e22e85f0](https://github.com/TrillionniumFoundation/HeptaTorch/commit/e22e85f0c5264e0dd05f48b0ec88dd99eb9cf07e)。开发分支为 `hia/continuation-20261215`。
+已核验代码基线：[2ba352c4](https://github.com/TrillionniumFoundation/HeptaTorch/commit/2ba352c4de0a08c24e20c6e5303b2cf6b9693bd6)。开发分支为 `hia/continuation-20261215`。
 
 ## 完整验收
 
@@ -10,7 +10,9 @@
 
 [完整源码及父版本还原](../continuation/f64_mean_avx2_order_union_v1/READY-source.json) 合并 typed permutation、F64 mean AD 和 AVX2 归约次序修复：**4,019 core 函数、4,047 native definitions、64 单元、45,456 调用、31,867 跨单元调用**。完整逻辑源为 13,396,449 字节，SHA256 为 `14e1d1975333f9586a18204b1ee163d6c0ea9118dc1e79870c718f92b9a2e897`。本次变更在第 57、58 单元，其余 62 单元保持；原 32,768 跨单元调用上限保持。
 
-[统一加载和门绑定](../continuation/f64_mean_avx2_order_union_v1/bindings-v1/root-integration-review.json) 已发布。共同构建 fixture 为 `cb5c886f`，公共 SOURCE fixture 为 `c605346b`。新 [HIA SOURCE](../.github/workflows/hia-f64-mean-avx2-order-union-source.yml) 和 [公共包 SOURCE](../.github/workflows/hia-f64-mean-avx2-order-public-source.yml) 运行 `51246074411`、`51246074371` 当前排队。新的两冷构建和数值结果仍待实际执行。
+[统一加载和门绑定](../continuation/f64_mean_avx2_order_union_v1/bindings-v1/root-integration-review.json) 已发布。共同构建 fixture 为 `cb5c886f`，公共 SOURCE fixture 为 `c605346b`。新 [HIA SOURCE](../.github/workflows/hia-f64-mean-avx2-order-union-source.yml) 和 [公共包 SOURCE](../.github/workflows/hia-f64-mean-avx2-order-public-source.yml) 运行 `51246074411`、`51246074371` 已实际通过，完整报告已恢复并核对。前者读取 361 文件、编译 136 个 Python 源、通过真实 gate 正负输入控制及 13 项源码拒绝控制；后者编译 149 个 Python 源、通过原 5 项包控制、22 项接口 class-source 检查和 4 项负控制。新的两冷构建和数值结果仍待实际执行。
+
+完整证据：[4019 SOURCE](../continuation/actual_collector_terminal_recovery_v1/4019-union-source/1e176f76cc77de9aa421c38b529d785a3f591ae9/root-actual-source-pass.json)、[公共包 SOURCE](../continuation/actual_collector_terminal_recovery_v1/4019-public-source/1e176f76cc77de9aa421c38b529d785a3f591ae9/root-actual-source-pass.json)。新 collector 保存控制对应独立运行 `51251547514`、`51251547767`，不能用这两份早先 SOURCE 结果替代。
 
 共同原测试计划为 282 次比较、58 项 controls、34 份空 Owner 证明；公共 mean 两种调用与 11 接口计划为 452 次比较、100 项 controls、10 份空 Owner 证明。这些是计划覆盖，并非已通过计数。
 
@@ -35,9 +37,11 @@
 
 [完整定位记录](../continuation/actual_collector_terminal_recovery_v1/mean151-bounded-recovery/36d731182eb751e1490b81d9cb7a43b32f2e1dcc/root-original-bool-axis-finding.json) 确认固定 Torch 接受形状 `[2,3]`、`dim=(0,True)`、`keepdim=False` 的实际调用。原 `mean-multi-tuple-bool-axis` 计划误列为应抛 TypeError；native 的拒绝恰好符合错误计划，Torch 因未拒绝退出 1。必须修复前端 iterable 维度解析和案例分类，保留该调用，并核对 scalar bool、重复维度等边界。原 `51225591490` 失败保持，恢复程序成功不等于数值通过。
 
+Mean161 修复及独立 SOURCE 工作流现已提交：[完整源码审查](../continuation/public_tensor_f32_multi_axis_mean_integer_v1/frontend-v1/root-source-review.json) 保留原 151 个调用，其中 150 行原案例逐字不变；只纠正序号 142 的错误预期，再添加 10 个案例（包括两个两次 backward 的追踪案例）。前端只在原 exact-int 的 tuple/list 域内接受后续 builtin bool，转换后沿用原 4,725 字节锁内事务；32 个原函数体保持。40 项 SOURCE 控制和新 322/18/22 数值出口等待实际执行。
+
 ### Optimizer30 的完整失败报告
 
-[恢复记录](../continuation/actual_collector_terminal_recovery_v1/optimizer30-bounded-recovery/9f57ab9e57dcfe6417065ea2bfdfa60502709a2e/) 已保存。完整诊断报告为 2,775,054 字节，原控制台只给出身份索引，尚不能据此断言具体数值根因。[独立读取工作流](../.github/workflows/hia-optimizer30-complete-recovery-report.yml) 已推送，读取固定 6,228,671 字节恢复 ZIP，核对完整 ZIP digest、目标成员 CRC 和三种内容身份，保留全部原报告及有界完整失败字段。它不重跑 native 或 Torch；实际读取结果待取得。
+[恢复记录](../continuation/actual_collector_terminal_recovery_v1/optimizer30-bounded-recovery/9f57ab9e57dcfe6417065ea2bfdfa60502709a2e/) 已保存。完整诊断报告为 2,775,054 字节，原控制台只给出身份索引，尚不能据此断言具体数值根因。[独立读取工作流](../.github/workflows/hia-optimizer30-complete-recovery-report.yml) 已推送，读取固定 6,228,671 字节恢复 ZIP，核对完整 ZIP digest、目标成员 CRC 和三种内容身份，保留全部原报告及有界完整失败字段。实际读取运行 `51249396157` 已成功核对整个恢复 ZIP 与完整诊断报告。[原始比较定位](../continuation/actual_collector_terminal_recovery_v1/optimizer30-complete-report-followup/e22e85f0c5264e0dd05f48b0ec88dd99eb9cf07e/root-original-strict-comparison-finding.json) 确认三个子进程均退出 0，外层因原始严格比较退出 1，三组比较（包括 native-a 对 native-b）均在 `optimizer/typed-load-f32-moments-to-f64` 失败。确切差异字段仍待从该案例完整比较帧读取；另一个案例的预期 missing-lr 异常不作为此处根因。原数值运行仍为失败，没有执行新的 native 或 Torch。
 
 ### Main54 / Version16 的挂起
 
@@ -53,8 +57,8 @@
 | --- | --- |
 | 4019 HIA | 新 SOURCE、真实两冷构建、修复后报告保存控制、原 mean / typed 数值结果与 join |
 | 公共 mean 与 11 接口 | 两个真实 SOURCE 模式、三个独立 collector 与完整独立 join，取得原计划 452/100/10 的实际记录 |
-| Mean151 | 正确实现固定 Torch 的 iterable bool 维度行为，修正案例分类后执行完整覆盖 |
-| Optimizer30 | 完整读取原恢复报告，定位实际失败并修复对应实现 |
+| Mean161 | 40 项 SOURCE 控制、新收集器 SOURCE、322 次数值比较 / 18 控制 / 22 空 Owner 结果 |
+| Optimizer30 | 读取 typed-load-f32-moments-to-f64 的完整失败比较帧，定位三个严格比较的实际差异 |
 | Main54 / Version16 | 有界替代作业的原数值、清理与完整输出 |
 | 私有分配 | 新构造器边界、两冷原测试和独立读回全部通过 |
 | 全量 PyTorch | 补齐适用 overload、dtype/layout/device、AD、资源与错误语义，用独立完整验证器闭合固定账本 |
