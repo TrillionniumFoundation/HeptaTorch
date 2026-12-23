@@ -51,7 +51,7 @@ Two additional positive controls use the actual journal file and reopen its desc
 
 The complete-roster positive file control also uses the actual original Inputs class to check the input snapshot boundary. A separate full progress readback preserves equality between the copied final input snapshot and its live registry. Registering a new progress input after that snapshot is deliberately reproduced on an isolated SOURCE instance and shown to break that equality. The native driver retains the independent whole progress facts without that redundant late registration; its original final input equality remains unchanged.
 
-The current SOURCE status is PASS_OPTIMIZER_ORIGINAL_SOURCE_AND_DURABLE_PHASE_CONTROLS_ONLY. The nested phase status is PASS_ACTUAL_DURABLE_PHASE_SOURCE_CONTROLS_ONLY. Every SOURCE report retains actual_native=false, actual_Torch=false, and no numerical qualification.
+The required success status for a fresh SOURCE run is PASS_OPTIMIZER_ORIGINAL_SOURCE_AND_DURABLE_PHASE_CONTROLS_ONLY. The nested phase status is PASS_ACTUAL_DURABLE_PHASE_SOURCE_CONTROLS_ONLY. Every SOURCE report retains actual_native=false, actual_Torch=false, and no numerical qualification.
 
 ## Fresh numerical workflow
 
@@ -69,4 +69,12 @@ A post-stop emitter prioritizes both complete native progress files, the actual 
 
 Source and collector outputs are kept under hia-optimizer-native-phase-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}. The source stream and exit receipts are retained separately. The current outer binding selects only this driver/input pair and keeps all original limits.
 
-All files in this package are new paths. The root agent alone publishes commits and refs. Authoring performed complete immutable source reads, exact literal and JSON forward/inverse checks, and a tree join for all86 existing ancestry files at a5f08e8535531793324121d5a69596127f2b4209. Authoring did not execute CPython, Torch, native code, or HIA, and did not retrieve CI logs or artifact contents.
+The original SOURCE package was published at 1ba799230d7e1df8390f84982348ec2bfd09e0d0. This revision replaces the SOURCE control expectations and their fixed input, proof, and workflow bindings. The root agent alone publishes commits and refs. All 93 original fixed pins were joined to that published tree; 91 current pins are unchanged and the two changed fixed files are the SOURCE helper and its derivation. Complete literal and JSON forward/inverse checks retain the original code and input routes. Authoring did not execute CPython, Torch, native code, or HIA, and did not retrieve CI logs or artifact contents.
+
+## Published SOURCE note-format correction
+
+The actual SOURCE run 51322653046 failed in the original-errors-preserved-after-real-marker-write-failure control after five positive controls had passed. Its complete report and stderr retain the original LookupError and the secondary note `durable cleanup begin also failed: OSError(9, 'Bad file descriptor')`. The production journal intentionally uses `repr(marker_error)`; the SOURCE helper incorrectly expected the `str(OSError)` substring `[Errno 9]`.
+
+Exactly two expectation expressions now use `repr(OSError(errno.EBADF, os.strerror(errno.EBADF)))`. They continue to require the same primary exception objects, recorded cleanup callback, failed journal state, one secondary note, producer-specific prefix, and complete non-success journal readback. Both actual read-only-descriptor write-failure paths remain in the original control. The production journal, native driver, observer, emitter, all 22 embedded workflow Python bodies, and manifest are unchanged.
+
+This correction requires a new complete SOURCE18 run, followed by the original SOURCE35, boundary32, and supervised smoke checks. It does not mark the failed run successful. The numerical workflow is still held and cannot be activated by this SOURCE-only publication. Its updated input pins are supplied only as a held candidate for later review. All 30 original cases, 90 comparisons, four Owners per native child, and 600-second child deadlines remain required.

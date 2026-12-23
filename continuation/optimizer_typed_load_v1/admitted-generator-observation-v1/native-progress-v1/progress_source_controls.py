@@ -365,7 +365,7 @@ def run(context, output):
                 need(actual is original_error and invoked == ["backend-close"]
                      and j.failed and len(getattr(actual, "__notes__", ())) == 1
                      and "durable cleanup begin also failed: " in actual.__notes__[0]
-                     and "[Errno " + str(errno.EBADF) + "]" in actual.__notes__[0],
+                     and repr(OSError(errno.EBADF, os.strerror(errno.EBADF))) in actual.__notes__[0],
                      "original cleanup exception remains primary despite actual begin-write failure")
             else:
                 raise ValueError("original cleanup exception missing")
@@ -385,7 +385,7 @@ def run(context, output):
                 need(actual is callback_error and k.failed
                      and len(getattr(actual, "__notes__", ())) == 1
                      and "durable phase terminal also failed: " in actual.__notes__[0]
-                     and "[Errno " + str(errno.EBADF) + "]" in actual.__notes__[0],
+                     and repr(OSError(errno.EBADF, os.strerror(errno.EBADF))) in actual.__notes__[0],
                      "original ordinary callback exception remains primary after end-marker failure")
             else:
                 raise ValueError("original callback exception missing")
