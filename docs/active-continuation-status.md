@@ -30,7 +30,7 @@
 
 [完整标量接口及 SOURCE 整合审查](../continuation/public_tensor_arg_reduce_scalar_index_v1/source-qualification-v1/root-source-integration-review.json) 已实现 `Tensor.__index__`，并让 `argmin/argmax(dim=...)` 接受无梯度的零维 I64 Tensor。Python 整数协议接受单元素 Bool/I64；维度 Tensor 在自身 Owner 锁中读取，再进入数据 Owner 的原归约事务。沿用原 60017 HIA 归约与原读值、metadata/Version 检查，原 3,071 字节锁内事务和八个原方法体逐字保持，没有增加 Python 数值内核。
 
-独立 SOURCE 工作流将完整编译 13 个 Python 源、读取 24 个固定输入，执行原 46 项及新增 29 项控制，再执行两项真实文件输出控制。另已实现 29 个真实 API 对照案例的调用与比较代码，等待接入已准入的两冷 Runtime 和固定 Torch；当前不计为实际数值通过，也不改变完整合同账本。
+独立 SOURCE 运行 `51262525746` 已实际通过：[完整原结果](../continuation/actual_collector_terminal_recovery_v1/scalar-index75-source/4f78938f631f0a3d56c2f4ca72446df21c515ade/root-actual-source-pass.json) 编译 13 个 Python 源、读取 24 个固定输入，通过原 46 项及新增 29 项控制和两项真实文件输出控制。root 已读回完整 223,887 字节子报告、全部 75 项控制及原进程记录。另有 29 个真实 API 对照案例的调用与比较代码等待接入已准入的两冷 Runtime 和固定 Torch；这次 SOURCE 未执行该 API hook，不计为数值通过，也不改变完整合同账本。
 
 ## 已核实的有限原生结果
 
@@ -55,7 +55,9 @@
 
 Mean161 修复及独立 SOURCE 工作流现已提交：[完整源码审查](../continuation/public_tensor_f32_multi_axis_mean_integer_v1/frontend-v1/root-source-review.json) 保留原 151 个调用，其中 150 行原案例逐字不变；只纠正序号 142 的错误预期，再添加 10 个案例（包括两个两次 backward 的追踪案例）。前端只在原 exact-int 的 tuple/list 域内接受后续 builtin bool，转换后沿用原 4,725 字节锁内事务；32 个原函数体保持。40 项 SOURCE 控制和新 322/18/22 数值出口等待实际执行。[收集器 SOURCE 与固定 Torch 探针整合审查](../continuation/public_tensor_f32_multi_axis_mean_integer_v1/source-ci-v1/root-collector-and-reference-review.json) 已完成：收集器 CI 将核对 78 个完整输入，并在实际 CPython 中执行原 32/23/49 项控制、新 40 项解析控制和 17 项真实文件序列化控制；独立参考探针有 25 个位置、重复维度和 index-protocol 观察，保留原私有 Torch 安装及完整 custody 检查，其结果不预先设定。实际执行后，frontend `51255575601` 的 40 控制主步骤成功，但末尾完整证据输出触发文件类型、link 数或剩余 512KiB 预算的合取断言，整作业为失败；原文件已完整上传。collector `51256240831` 中实际 driver SOURCE 子进程退出 0，17 项文件序列化控制及 11 个编译通过，78 输入和 46 编译已核对；外层在第 137 行重建 fact/value 字典的等式失败。正在修正 SOURCE 读回与证据输出的整合，保持数值实现、原计划与原失败状态。完整子报告 2,495,001 字节由原作业保留，root 目前读到完整外层报告和序列化报告；[固定 Torch 探针实际记录](../continuation/actual_collector_terminal_recovery_v1/mean161-fixed-reference/bc1fed897e282c1fe5bf0b9128495e6b0e5e8728/root-actual-reference-observations-and-parent-failure.json) 已读回：25 案例中 8 个 forward 返回、17 个按实际类型抛错，7 个 backward 返回，所有输入值、metadata 和 Version 保持。两种后续 bool 轴调用分别返回标量与 `[1,1]`，实际梯度完整保留；首位置 bool 被拒绝，`__index__` 首位置与后位置的实际调用次数分别为 2 与 1。子进程退出 0 且 stderr 为空，但父收集器漏写启动前 `intent.json`，在原 `check_process` 读回时失败；整体运行 `51256240823` 保持失败。修复必须在新执行中先保存原 intent，再通过全部原 readback 检查，不能补造历史文件。
 
-[SOURCE 与启动记录修复](../continuation/public_tensor_f32_multi_axis_mean_integer_v1/source-ci-v1/workflow-repair-v1/root-source-and-intent-repair-review.json) 已完成完整正反还原及 91 文件整合核对，现已推送三个 successor 工作流。前端保留 512KiB 实际渲染预算，用完整文件索引保留超预算文件，并新增两项实际文件控制；collector 用原 `e097` helper 保留完整 fact/value 等式，新增三项真实文件控制；参考探针仅在原启动调用前插入原 `process_intent`。两项 SOURCE 和固定 Torch 25 探针需要新运行实际通过后，再启用已更新但尚未发布的 Mean161 原生工作流。
+[SOURCE 与启动记录修复](../continuation/public_tensor_f32_multi_axis_mean_integer_v1/source-ci-v1/workflow-repair-v1/root-source-and-intent-repair-review.json) 已完成完整正反还原及 91 文件整合核对，现已推送三个 successor 工作流。前端保留 512KiB 实际渲染预算，用完整文件索引保留超预算文件，并新增两项实际文件控制；collector 用原 `e097` helper 保留完整 fact/value 等式，新增三项真实文件控制；参考探针仅在原启动调用前插入原 `process_intent`。三个实际前置门禁现已全部通过：[前端运行 `51262025864`](../continuation/actual_collector_terminal_recovery_v1/mean161-frontend-source-repaired/cab81c17d0fe36188217a406713ecd0786db0c93/root-actual-source-pass.json) 通过 40 项控制及两项文件输出控制；[收集器运行 `51262025810`](../continuation/actual_collector_terminal_recovery_v1/mean161-collector-source-repaired/cab81c17d0fe36188217a406713ecd0786db0c93/root-actual-source-pass.json) 读取 78 输入、编译 46 个 Python 源，保持原 32/23/49/40/17 控制与 11 个共享编译、一个 smoke，并通过三项原文件事实控制；[固定 Torch 运行 `51262025787`](../continuation/actual_collector_terminal_recovery_v1/mean161-fixed-reference-repaired/cab81c17d0fe36188217a406713ecd0786db0c93/root-actual-reference-pass.json) 完成 25 案例、8 个 forward 返回、17 个抛错、7 个 backward 返回，原子进程和外层监督均退出 0，私有边界 begin/finish 及原 provenance 检查通过。两个 SOURCE 的较大原子报告由 CI 完整读回；root 已读完整外层报告并明确保留未独立读取子报告正文的边界。
+
+[Mean161 原生工作流](../.github/workflows/hia-public-tensor-f32-multi-axis-mean-integer-native.yml) 现已启用，[根端整合审查](../continuation/public_tensor_f32_multi_axis_mean_integer_v1/native-qualification-v1/root-native-activation-review.json) 完整核对 81 个双 checkout 输入、九项整体正反还原、50 个原步骤及 116,150 字节原构建基线。新增三个尾段程序在原生执行前完整编译；清单补齐一个原先遗漏的 postvalidator，实际代码不变。下一项真实出口为 322 次比较、18 项 controls、22 份空 Owner 证明，仍待新原生运行判定。
 
 ### Optimizer30 的完整失败报告
 
@@ -73,7 +75,7 @@ Mean161 修复及独立 SOURCE 工作流现已提交：[完整源码审查](../c
 
 ### 私有分配容量
 
-原成功 Owner 为 1,223,312 字节，加上 `24+64` 封装后为 1,223,400 字节，原 1 MiB 输出区缺少 174,824 字节。[HIA 容量修复及 CI](../continuation/f64_nested_sub_v1/allocation-followup-v1/private-output-capacity-v1/ci-v1/all-physical-roster.json) 已发布，只改私有构造器 f6 的五处容量常量，其他 43 函数、输入/workspace 容量、原分配失败搜索和 Owner 判断保持。新输出容量为 `16 MiB+24+64`。[运行 `51230088484` 的完整作业状态](../continuation/actual_collector_terminal_recovery_v1/private-capacity-native/cb43218671edf7a2019cc080233ca19c671797cc/root-workflow-success-and-transport-stop.json) 已为成功：两冷独立分配步骤、原完整出口及产物上传全部成功。唯一一次终态日志读取返回 Transport closed，已保存传输失败并停止该日志重取；完整详细产物尚待独立读取，因此不从绿色作业推定未读到的案例计数。原 SIGILL 精确指令没有据此补写为已定位。 [独立产物读取](../continuation/private_allocation_artifact_readback_v1/root-source-review.json) 已提交：固定原 6,842,352,125 字节 ZIP 的 run/job/artifact 身份，先执行 18 项目标控制及原 12 项 Zip32/Zip64/CRC/HTTP 控制，再在原 16MiB 单成员、64MiB 所选总量和 128MiB 传输限额内读取 12 个明确角色。超限成员保留完整目录元数据和拒绝原因，不声称未读取的内容或整个原 ZIP 的 digest 已核实。
+原成功 Owner 为 1,223,312 字节，加上 `24+64` 封装后为 1,223,400 字节，原 1 MiB 输出区缺少 174,824 字节。[HIA 容量修复及 CI](../continuation/f64_nested_sub_v1/allocation-followup-v1/private-output-capacity-v1/ci-v1/all-physical-roster.json) 已发布，只改私有构造器 f6 的五处容量常量，其他 43 函数、输入/workspace 容量、原分配失败搜索和 Owner 判断保持。新输出容量为 `16 MiB+24+64`。[运行 `51230088484` 的完整作业状态](../continuation/actual_collector_terminal_recovery_v1/private-capacity-native/cb43218671edf7a2019cc080233ca19c671797cc/root-workflow-success-and-transport-stop.json) 已为成功：两冷独立分配步骤、原完整出口及产物上传全部成功。唯一一次终态日志读取返回 Transport closed，已保存传输失败并停止该日志重取；完整详细产物尚待独立读取，因此不从绿色作业推定未读到的案例计数。原 SIGILL 精确指令没有据此补写为已定位。 [独立产物读取](../continuation/private_allocation_artifact_readback_v1/root-source-review.json) 已提交：固定原 6,842,352,125 字节 ZIP 的 run/job/artifact 身份，先执行 18 项目标控制及原 12 项 Zip32/Zip64/CRC/HTTP 控制，再在原 16MiB 单成员、64MiB 所选总量和 128MiB 传输限额内读取 12 个明确角色。超限成员保留完整目录元数据和拒绝原因，不声称未读取的内容或整个原 ZIP 的 digest 已核实。[实际读取运行 `51262525745`](../continuation/actual_collector_terminal_recovery_v1/private-allocation-artifact-readback/4f78938f631f0a3d56c2f4ca72446df21c515ade/root-actual-bounded-readback-refusal.json) 的 18 项目标及 12 项原 Range/Zip/CRC 控制通过，五次范围请求读取 15,550,325 字节及 67,213 成员目录，完整取得六个小成员共 390,438 字节。六个大报告因 28–145MB 的实际大小超过原 16MiB 单成员界限而拒绝，必要成员不齐使读取作业保持失败；没有提高预算或把拒绝改记为成功。原 a/b 进程记录中 exit 为 0、stderr 为空、清理完成；大报告、完整 join 和全体案例细节仍未独立读回，正在研究从原小子成员重做完整有限验证。
 
 ## 继续闭合的出口
 
@@ -81,7 +83,7 @@ Mean161 修复及独立 SOURCE 工作流现已提交：[完整源码审查](../c
 | --- | --- |
 | 4019 HIA | SOURCE 已通过，执行真实两冷构建、原 mean / typed 数值结果与 join |
 | 公共 mean 与 11 接口 | 两个真实 SOURCE 已通过，执行三个独立 collector 与完整 join，取得原计划 452/100/10 的实际记录 |
-| Mean161 | 40 项 SOURCE 控制、新收集器 SOURCE、322 次数值比较 / 18 控制 / 22 空 Owner 结果 |
+| Mean161 | 三个实际前置门禁已通过，原生工作流已启用，等待 322 次数值比较 / 18 控制 / 22 空 Owner 结果 |
 | Optimizer30 | 完整三失败帧已读回，重放原 comparison_view 并验证单叶可逆的新比较合同 |
 | Main54 / Version16 | 有界替代作业的原数值、清理与完整输出 |
 | 私有分配 | 两冷原作业已成功，独立读回完整详细产物 |
