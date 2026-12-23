@@ -1,0 +1,122 @@
+{
+  "after_index": {
+    "bytes": 1649,
+    "sha256": "2d505aa0db23bb053b4617d83bd04068424a82959087c13795f41fe3107f8a33"
+  },
+  "after_method": "def as_strided(self, size, stride, storage_offset=None):\n        \"\"\"Create a native Storage alias with explicit nonnegative strides.\"\"\"\n        shape = _shape(size)\n        strides = tuple(_integer(x, \"stride\") for x in stride)\n        if len(strides) != len(shape) or any(x < 0 or x >= 1 << 63 for x in strides):\n            raise ValueError(\"one nonnegative signed 64-bit stride is required per dimension\")\n        if storage_offset is not None:\n            storage_offset = _integer(storage_offset, \"storage_offset\")\n            if not 0 <= storage_offset < 1 << 63:\n                raise ValueError(\"storage_offset must be a nonnegative signed 64-bit integer\")\n        with self._session._gate:\n            handle = self._session._handle(self)\n            if self._rankn or len(shape) > 4:\n                meta = self.metadata()\n                if storage_offset is None:\n                    storage_offset = meta.storage_offset_bytes // meta.dtype.itemsize\n                config = _rankn.geometry(shape, strides, meta.dtype,\n                                         storage_offset, meta.storage_bytes // meta.dtype.itemsize)\n                command = ((60025, 1, 1, handle, Payload(config), len(config))\n                           if (meta.dtype is float32 or meta.dtype is float64) and meta.requires_grad\n                           else _rankn.alias_command(handle, config, meta.dtype))\n                return self._session._wrap(self._session.native.command(*command), rankn=True)\n            if storage_offset is None:\n                storage_offset = self.storage_offset()\n            padding = (0,) * (4 - len(shape))\n            data = struct.pack(\"<10Q\", len(shape), *(shape + padding),\n                               *(strides + padding), storage_offset)\n            return self._session._wrap(self._session.native.command(\n                111, handle, Payload(data), len(data)))",
+  "after_modules": {
+    "__init__.py": {
+      "bytes": 2299,
+      "sha256": "2ebe02d082e2f1d76424b258a44df6da2c0344d7af2f3e5e5b8f0aa200c51dd8"
+    },
+    "_functional.py": {
+      "bytes": 23714,
+      "sha256": "45d07233f7707ecef4d3a27b78ad33ef84126ea5026c0f4bd59c4ad462211708"
+    },
+    "_functional_binary.py": {
+      "bytes": 7133,
+      "sha256": "794827aa111fa932f48210f18fb82828744ff52bfbee166db720e64ce52136ff"
+    },
+    "_functional_complex.py": {
+      "bytes": 268,
+      "sha256": "141cab0e1b1f09ceb769799a5b657f6a6dfeb7129cc03b1d5f6be1bb7cd08a2f"
+    },
+    "_functional_ops.py": {
+      "bytes": 2265,
+      "sha256": "fef6bbed2d2817d3fe29ce49a82a3bc33b4c364055e0dd6787e2bb3eb88728ea"
+    },
+    "_functional_selection.py": {
+      "bytes": 733,
+      "sha256": "726327a975ff739ccd626ef21db7e2fed00875458aa826d0c142dcc033fd36fa"
+    },
+    "_grad_mode.py": {
+      "bytes": 3980,
+      "sha256": "a6b2d39e51dfad1d04844347614403da054426099fa3cdfcfed260ce718d0dbc"
+    },
+    "_hooks.py": {
+      "bytes": 1834,
+      "sha256": "65fe58f96d94f2206e3818a75070ff173ad56c7c685be870444c721db203e6b4"
+    },
+    "_native.py": {
+      "bytes": 18703,
+      "sha256": "ce15c2ea99a847073e6b3d9cc8e65c1daee95043403c83298591c3149ea00b2b"
+    },
+    "_rankn.py": {
+      "bytes": 6677,
+      "sha256": "62fe675affc856d2ed99137bdde9b1b78740f862fadd919e4c75b5109320a5aa"
+    },
+    "_tensor.py": {
+      "bytes": 86502,
+      "sha256": "a5a7c906067ac0c75bd0153efd9d8568b2ff80df7a455ed4b1b8c6ae0685a7f3"
+    },
+    "nn.py": {
+      "bytes": 63457,
+      "sha256": "b25380495905bf6b75010622b0acd90aa7a32b6110fcd91b80508df9b4130fbd"
+    },
+    "optim.py": {
+      "bytes": 12637,
+      "sha256": "d8106781f0ebe5d71d7d271242d57ab7f9c9575be12468060e9461d02e03803f"
+    }
+  },
+  "before_index": {
+    "bytes": 1649,
+    "sha256": "aff20397b42b68aba7f44ac1ea5f73add503a52ed5fe54129484a8be63cb4f46"
+  },
+  "before_method": "def as_strided(self, size, stride, storage_offset=None):\n        \"\"\"Create a native Storage alias with explicit nonnegative strides.\"\"\"\n        shape = _shape(size)\n        strides = tuple(_integer(x, \"stride\") for x in stride)\n        if len(strides) != len(shape) or any(x < 0 or x >= 1 << 63 for x in strides):\n            raise ValueError(\"one nonnegative signed 64-bit stride is required per dimension\")\n        if storage_offset is not None:\n            storage_offset = _integer(storage_offset, \"storage_offset\")\n            if not 0 <= storage_offset < 1 << 63:\n                raise ValueError(\"storage_offset must be a nonnegative signed 64-bit integer\")\n        with self._session._gate:\n            handle = self._session._handle(self)\n            if self._rankn or len(shape) > 4:\n                meta = self.metadata()\n                if storage_offset is None:\n                    storage_offset = meta.storage_offset_bytes // meta.dtype.itemsize\n                config = _rankn.geometry(shape, strides, meta.dtype,\n                                         storage_offset, meta.storage_bytes // meta.dtype.itemsize)\n                from ._grad_mode import is_grad_enabled\n                no_grad_real = meta.dtype is float64 and not is_grad_enabled()\n                command = ((60025, 1, 1, handle, Payload(config), len(config))\n                           if (meta.dtype is float32 or no_grad_real) and meta.requires_grad\n                           else _rankn.alias_command(handle, config, meta.dtype))\n                return self._session._wrap(self._session.native.command(*command), rankn=True)\n            if storage_offset is None:\n                storage_offset = self.storage_offset()\n            padding = (0,) * (4 - len(shape))\n            data = struct.pack(\"<10Q\", len(shape), *(shape + padding),\n                               *(strides + padding), storage_offset)\n            return self._session._wrap(self._session.native.command(\n                111, handle, Payload(data), len(data)))",
+  "before_modules": {
+    "__init__.py": {
+      "bytes": 2299,
+      "sha256": "2ebe02d082e2f1d76424b258a44df6da2c0344d7af2f3e5e5b8f0aa200c51dd8"
+    },
+    "_functional.py": {
+      "bytes": 23714,
+      "sha256": "45d07233f7707ecef4d3a27b78ad33ef84126ea5026c0f4bd59c4ad462211708"
+    },
+    "_functional_binary.py": {
+      "bytes": 7133,
+      "sha256": "794827aa111fa932f48210f18fb82828744ff52bfbee166db720e64ce52136ff"
+    },
+    "_functional_complex.py": {
+      "bytes": 268,
+      "sha256": "141cab0e1b1f09ceb769799a5b657f6a6dfeb7129cc03b1d5f6be1bb7cd08a2f"
+    },
+    "_functional_ops.py": {
+      "bytes": 2265,
+      "sha256": "fef6bbed2d2817d3fe29ce49a82a3bc33b4c364055e0dd6787e2bb3eb88728ea"
+    },
+    "_functional_selection.py": {
+      "bytes": 733,
+      "sha256": "726327a975ff739ccd626ef21db7e2fed00875458aa826d0c142dcc033fd36fa"
+    },
+    "_grad_mode.py": {
+      "bytes": 3980,
+      "sha256": "a6b2d39e51dfad1d04844347614403da054426099fa3cdfcfed260ce718d0dbc"
+    },
+    "_hooks.py": {
+      "bytes": 1834,
+      "sha256": "65fe58f96d94f2206e3818a75070ff173ad56c7c685be870444c721db203e6b4"
+    },
+    "_native.py": {
+      "bytes": 18703,
+      "sha256": "ce15c2ea99a847073e6b3d9cc8e65c1daee95043403c83298591c3149ea00b2b"
+    },
+    "_rankn.py": {
+      "bytes": 6677,
+      "sha256": "62fe675affc856d2ed99137bdde9b1b78740f862fadd919e4c75b5109320a5aa"
+    },
+    "_tensor.py": {
+      "bytes": 86628,
+      "sha256": "556cc94f4c8fe5000f164485eba3fd4686b50678514e6cd2f307f8998b8089ca"
+    },
+    "nn.py": {
+      "bytes": 63457,
+      "sha256": "b25380495905bf6b75010622b0acd90aa7a32b6110fcd91b80508df9b4130fbd"
+    },
+    "optim.py": {
+      "bytes": 12637,
+      "sha256": "d8106781f0ebe5d71d7d271242d57ab7f9c9575be12468060e9461d02e03803f"
+    }
+  },
+  "schema": "heptatorch.f64-rankn-numeric32.frontend-delta.r40.v1",
+  "whole_method_and_module_inverse_required": true
+}
