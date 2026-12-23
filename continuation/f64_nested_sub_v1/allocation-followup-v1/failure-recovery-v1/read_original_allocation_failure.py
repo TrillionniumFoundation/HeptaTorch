@@ -178,44 +178,76 @@ def selected_members(source, selectors, limits, output):
         need(len(entries) <= limits["max_archive_members"], "archive member count bound")
         names = [row.filename for row in entries]
         need(len(names) == len(set(names)), "duplicate archive names")
+        selected = []
+        index = []
         for selector in selectors:
             suffix, role = selector["suffix"], selector["role"]
             matches = [row for row in entries if row.filename == suffix or row.filename.endswith("/" + suffix)]
             need(len(matches) <= 1, "ambiguous exact suffix for " + role)
-            if not matches:
-                rows.append(dict(role=role, requested_suffix=suffix, status="ABSENT_IN_ORIGINAL_ARCHIVE"))
+            info = matches[0] if matches else None
+            selected.append((selector, info))
+            fact = dict(role=role, requested_suffix=suffix, present=info is not None)
+            if info is not None:
+                fact.update(archive_path=info.filename, original_bytes=info.file_size,
+                    compressed_bytes=info.compress_size, compression_method=info.compress_type,
+                    zip_crc32=info.CRC, header_offset=info.header_offset,
+                    encrypted=bool(info.flag_bits & 1), is_directory=info.is_dir())
+            index.append(fact)
+        index_pin = save(output / "selection-index.json", encode(dict(
+            schema="heptatorch.allocation-recovery.original-member-index.v1",
+            archive_members=len(entries), complete_requested_metadata=index,
+            metadata_only=True, selected_member_bytes_verified=False)))
+        for (selector, info), fact in zip(selected, index):
+            row = dict(fact)
+            rows.append(row)
+            if info is None:
+                row["status"] = "ABSENT_IN_ORIGINAL_ARCHIVE"
                 continue
-            info = matches[0]
-            need(not info.is_dir() and info.filename not in used and not (info.flag_bits & 1)
-                 and info.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
-                 and 0 <= info.file_size <= limits["max_member_bytes"]
-                 and 0 <= info.compress_size <= limits["max_member_bytes"]
-                 and 0 <= info.header_offset < source.size, "invalid or oversized selected member")
-            need(total + info.file_size <= limits["max_selected_bytes"], "selected original bytes bound")
-            with archive.open(info, "r") as stream:
-                raw = stream.read(info.file_size + 1)
-            need(len(raw) == info.file_size, "whole selected member read")
+            reasons = []
+            if info.is_dir(): reasons.append("directory")
+            if info.filename in used: reasons.append("already selected by another role")
+            if info.flag_bits & 1: reasons.append("encrypted member")
+            if info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+                reasons.append("unsupported compression method")
+            if not (0 <= info.file_size <= limits["max_member_bytes"]):
+                reasons.append("original member size outside fixed bound")
+            if not (0 <= info.compress_size <= limits["max_member_bytes"]):
+                reasons.append("compressed member size outside fixed bound")
+            if not (0 <= info.header_offset < source.size):
+                reasons.append("header offset outside original artifact")
             used.add(info.filename)
-            total += len(raw)
-            retained = save(output / (role + (".json" if selector["json"] else ".bin")), raw)
-            result = dict(role=role, requested_suffix=suffix, status="COMPLETE_ORIGINAL_MEMBER",
-                archive_path=info.filename, zip_crc32=info.CRC, compressed_bytes=info.compress_size,
-                compression_method=info.compress_type, retained=retained)
-            if selector["json"]:
-                value = json.loads(raw)
-                need(type(value) is dict, "original report object")
-                result["complete_top_level_keys"] = list(value.keys())
-                result["diagnostic_projection"] = {key:value[key] for key in selector["fields"] if key in value}
-            else:
-                if len(raw) <= limits["max_console_stderr_bytes"]:
+            if reasons:
+                row.update(status="NOT_READ_METADATA_BOUND", complete_member_read=False,
+                           refusal_reasons=reasons)
+                continue
+            if total + info.file_size > limits["max_selected_bytes"]:
+                row.update(status="NOT_READ_TOTAL_SELECTED_BOUND", complete_member_read=False)
+                continue
+            try:
+                with archive.open(info, "r") as stream:
+                    raw = stream.read(info.file_size + 1)
+                need(len(raw) == info.file_size, "whole selected member read")
+                total += len(raw)
+                retained = save(output / (selector["role"] + (".json" if selector["json"] else ".bin")), raw)
+                row.update(status="COMPLETE_ORIGINAL_MEMBER", complete_member_read=True,
+                           retained=retained)
+                if selector["json"]:
+                    value = json.loads(raw)
+                    need(type(value) is dict, "original report object")
+                    row["complete_top_level_keys"] = list(value.keys())
+                    row["diagnostic_projection"] = {key:value[key] for key in selector["fields"] if key in value}
+                elif len(raw) <= limits["max_console_stderr_bytes"]:
                     try:
-                        result["complete_utf8"] = raw.decode("utf-8", "strict")
+                        row["complete_utf8"] = raw.decode("utf-8", "strict")
                     except UnicodeDecodeError:
-                        result["complete_base64"] = base64.b64encode(raw).decode("ascii")
+                        row["complete_base64"] = base64.b64encode(raw).decode("ascii")
                 else:
-                    result["console_text_omitted"] = "Complete original binary retained; exceeds explicit console bound."
-            rows.append(result)
-        return dict(archive_members=len(entries), complete_selected_bytes=total, members=rows)
+                    row["console_text_omitted"] = "Complete original binary retained; exceeds explicit console bound."
+            except Exception:
+                row["status"] = "FAILED_ORIGINAL_MEMBER_RECOVERY"
+                row["error"] = traceback.format_exc()
+        return dict(archive_members=len(entries), complete_selected_bytes=total,
+                    original_member_index=index_pin, members=rows)
 
 def emit_file(path):
     raw = path.read_bytes()
@@ -284,6 +316,36 @@ def selftest(limits):
         checks.append(dict(case="network-budget-before-fetch", status="REJECTED"))
     else:
         raise AssertionError("range budget not enforced")
+    # This actual ZIP reproduces the observed failure: an oversized optional
+    # report between two small diagnostics must not discard the latter.
+    import tempfile
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as archive:
+        archive.writestr("fixed/first.json", b'{"status":"FAIL"}' + b"\n")
+        archive.writestr("fixed/oversized.json", b"x" * 129)
+        archive.writestr("fixed/last.stderr", b"complete original stderr\n")
+    blob = data.getvalue()
+    selected_limits = dict(limits, max_member_bytes=128, max_selected_bytes=128)
+    selectors = [
+        dict(role="first", suffix="fixed/first.json", json=True, fields=["status"]),
+        dict(role="oversized", suffix="fixed/oversized.json", json=True, fields=[]),
+        dict(role="last", suffix="fixed/last.stderr", json=False)]
+    with tempfile.TemporaryDirectory(prefix="hepta-range-selected-") as temporary:
+        observed = selected_members(
+            RangeFile(len(blob), lambda start,end:blob[start:end+1], selected_limits),
+            selectors, selected_limits, Path(temporary))
+        need([row["status"] for row in observed["members"]] == [
+            "COMPLETE_ORIGINAL_MEMBER", "NOT_READ_METADATA_BOUND", "COMPLETE_ORIGINAL_MEMBER"],
+            "bounded oversized member does not prevent later complete diagnostics")
+        need((Path(temporary) / "first.json").read_bytes() == b'{"status":"FAIL"}' + b"\n"
+             and (Path(temporary) / "last.bin").read_bytes() == b"complete original stderr\n"
+             and not (Path(temporary) / "oversized.json").exists(),
+             "small members preserved exactly; oversized member not decompressed or saved")
+        need(json.loads((Path(temporary) / "selection-index.json").read_bytes())
+             ["complete_requested_metadata"][1]["original_bytes"] == 129,
+             "whole original metadata saved before member reads")
+        checks.append(dict(case="oversized-between-complete-diagnostics", status="PASS",
+                           selected_original_bytes=observed["complete_selected_bytes"]))
     return dict(schema="heptatorch.allocation-artifact-range-controls.v1", status="PASS",
                 actual_CPython=True, actual_HTTP=False, actual_native=False, checks=checks)
 
@@ -346,9 +408,11 @@ def main():
         need(set(config["required_roles"]) <= present, "missing required original outer report or join")
         report["missing_requested_roles"] = [row["role"] for row in selected["members"]
                                             if row["status"] == "ABSENT_IN_ORIGINAL_ARCHIVE"]
+        report["unread_requested_roles"] = [row["role"] for row in selected["members"]
+                                            if row["status"] != "COMPLETE_ORIGINAL_MEMBER"]
         report["archive_declared_digest"] = artifact["digest"]
-        report["scope"] = "Complete selected original members; console contains explicit diagnostic field projections and complete bounded stderr. No complete6.4GB archive digest or native qualification is claimed."
-        report["status"] = "PASS_EXACT_AVAILABLE_ORIGINAL_MEMBERS_RECOVERED"
+        report["scope"] = "Complete required original reports and available bounded diagnostic members. Every unread role retains original ZIP metadata and its explicit refusal or absence. No unread member identity, complete6.4GB archive digest or native qualification is claimed."
+        report["status"] = "PASS_REQUIRED_ORIGINAL_MEMBERS_RECOVERED"
     except BaseException as error:
         failure = error
         report["error"] = traceback.format_exc()
