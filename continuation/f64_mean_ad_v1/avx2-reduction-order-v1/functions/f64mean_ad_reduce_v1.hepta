@@ -1,0 +1,71 @@
+fn f64mean_ad_reduce_v1(ad_s:mutbuf,ad_op:u64,ad_input:u64) -> (u64) effects(read,write,trap) entry(ad_start)
+block ad_start(ad_s:mutbuf,ad_op:u64,ad_input:u64)
+  ad_mean_tag:u64 = const() {"value":8}
+  ad_selected:bool = compare.eq(ad_op,ad_mean_tag)
+  branch ad_selected ad_live(ad_s,ad_op,ad_input) ad_previous(ad_s,ad_op,ad_input)
+block ad_live(al_s:mutbuf,al_op:u64,al_input:u64)
+  al_valid:u64 = call(al_s,al_input) {"function":"valid"}
+  al_zero:u64 = const() {"value":0}
+  al_live:bool = compare.ne(al_valid,al_zero)
+  branch al_live ad_dtype(al_s,al_op,al_input) ad_zero()
+block ad_dtype(at_s:mutbuf,at_op:u64,at_input:u64)
+  at_dtype:u64 = call(at_s,at_input) {"function":"tensor_dtype"}
+  at_f64:u64 = const() {"value":4}
+  at_selected:bool = compare.eq(at_dtype,at_f64)
+  branch at_selected ad_requires(at_s,at_op,at_input) ad_previous(at_s,at_op,at_input)
+block ad_requires(ar_s:mutbuf,ar_op:u64,ar_input:u64)
+  ar_pointer:u64 = call(ar_s,ar_input) {"function":"dptr"}
+  ar_requires_offset:u64 = const() {"value":32}
+  ar_requires_at:u64 = int.add.wrap(ar_pointer,ar_requires_offset)
+  ar_requires:u64 = call(ar_s,ar_requires_at) {"function":"getw"}
+  ar_one:u64 = const() {"value":1}
+  ar_tracked:bool = compare.eq(ar_requires,ar_one)
+  branch ar_tracked ad_bounds(ar_s,ar_input,ar_pointer) ad_previous(ar_s,ar_op,ar_input)
+block ad_bounds(ab_s:mutbuf,ab_input:u64,ab_pointer:u64)
+  ab_rank:u64 = call(ab_s,ab_pointer) {"function":"getw"}
+  ab_count_offset:u64 = const() {"value":8}
+  ab_count_at:u64 = int.add.wrap(ab_pointer,ab_count_offset)
+  ab_count:u64 = call(ab_s,ab_count_at) {"function":"getw"}
+  ab_rank_limit:u64 = const() {"value":4}
+  ab_count_limit:u64 = const() {"value":256}
+  ab_rank_ok:bool = compare.le(ab_rank,ab_rank_limit)
+  ab_count_ok:bool = compare.le(ab_count,ab_count_limit)
+  ab_bounded:bool = bool.and(ab_rank_ok,ab_count_ok)
+  branch ab_bounded ad_validate(ab_s,ab_input,ab_count) ad_unsupported(ab_s)
+block ad_validate(av_s:mutbuf,av_input:u64,av_count:u64)
+  av_valid:u64 = call(av_s,av_input) {"function":"f64ad_node_valid"}
+  av_one:u64 = const() {"value":1}
+  av_admitted:bool = compare.eq(av_valid,av_one)
+  branch av_admitted ad_allocate(av_s,av_input,av_count) ad_unsupported(av_s)
+block ad_allocate(aa_s:mutbuf,aa_input:u64,aa_count:u64)
+  aa_scalar:u64 = const() {"value":0}
+  aa_shape:u64 = const() {"value":128}
+  aa_one:u64 = const() {"value":1}
+  aa_f64:u64 = const() {"value":4}
+  aa_output:u64 = call(aa_s,aa_scalar,aa_shape,aa_one,aa_one,aa_f64) {"function":"typed_descriptor"}
+  aa_made:bool = compare.ne(aa_output,aa_scalar)
+  branch aa_made ad_accumulate(aa_s,aa_input,aa_output,aa_count) ad_zero()
+block ad_accumulate(ac_s:mutbuf,ac_input:u64,ac_output:u64,ac_count:u64)
+  ac_total:u64 = call(ac_s,ac_input,ac_count) {"function":"f64mean_avx2_sum_v1"}
+  jump ad_store(ac_s,ac_input,ac_output,ac_count,ac_total)
+block ad_store(as_s:mutbuf,as_input:u64,as_output:u64,as_count:u64,as_total:u64)
+  as_denominator:u64 = call(as_count) {"function":"integer_i64_to_f64"}
+  as_mean:u64 = call(as_total,as_denominator) {"function":"half_div_f64"}
+  as_zero:u64 = const() {"value":0}
+  as_address:u64 = call(as_s,as_output,as_zero) {"function":"taddr"}
+  as_width:u64 = const() {"value":8}
+  as_stored:u64 = call(as_s,as_address,as_width,as_mean) {"function":"typed_store"}
+  as_kind:u64 = const() {"value":8}
+  as_recorded:u64 = call(as_s,as_output,as_kind,as_input,as_zero) {"function":"record"}
+  ret(as_recorded)
+block ad_previous(ap_s:mutbuf,ap_op:u64,ap_input:u64)
+  ap_result:u64 = call(ap_s,ap_op,ap_input) {"function":"f64mean_noad_reduce_v1"}
+  ret(ap_result)
+block ad_unsupported(au_s:mutbuf)
+  au_code:u64 = const() {"value":7}
+  au_result:u64 = call(au_s,au_code) {"function":"terror"}
+  ret(au_result)
+block ad_zero()
+  az_zero:u64 = const() {"value":0}
+  ret(az_zero)
+end
