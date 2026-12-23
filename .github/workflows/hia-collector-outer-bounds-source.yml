@@ -1,0 +1,141 @@
+name: Collector outer bounds SOURCE controls
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/hia-collector-outer-bounds-source.yml
+      - continuation/collector_execution_bounds_v1/outer-supervision-v1/source-inputs.json
+      - continuation/collector_execution_bounds_v1/outer-supervision-v1/run_bounded_collector.py
+      - continuation/collector_execution_bounds_v1/outer-supervision-v1/fixed-input.json
+      - continuation/collector_execution_bounds_v1/outer-supervision-v1/run_source_controls.py
+      - tests/current_runtime_process.py
+      - continuation/public_tensor_f32_mean_v1/native-qualification-v1/run_mean.py
+      - continuation/public_tensor_f32_mean_v1/native-qualification-v1/fixture-input.json
+      - continuation/public_tensor_arg_reduce_v1/native-qualification-v1/run_arg_reduce.py
+      - continuation/public_tensor_arg_reduce_v1/native-qualification-v1/fixture-input.json
+      - continuation/public_tensor_f32_multi_axis_mean_v1/native-qualification-v1/run_multi_axis_mean.py
+      - continuation/public_tensor_f32_multi_axis_mean_v1/native-qualification-v1/fixture-input.json
+      - continuation/optimizer_typed_load_v1/native-qualification-v1/run_optimizer_candidate.py
+      - continuation/optimizer_typed_load_v1/native-qualification-v1/complete-inputs.json
+permissions:
+  contents: read
+concurrency:
+  group: collector-outer-bounds-source-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      SOURCE_SCOPE: ${{ runner.temp }}/collector-outer-bounds-source
+    steps:
+      - name: Checkout all complete fixed SOURCE inputs
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/hia-collector-outer-bounds-source.yml
+            /continuation/collector_execution_bounds_v1/outer-supervision-v1/source-inputs.json
+            /continuation/collector_execution_bounds_v1/outer-supervision-v1/run_bounded_collector.py
+            /continuation/collector_execution_bounds_v1/outer-supervision-v1/fixed-input.json
+            /continuation/collector_execution_bounds_v1/outer-supervision-v1/run_source_controls.py
+            /tests/current_runtime_process.py
+            /continuation/public_tensor_f32_mean_v1/native-qualification-v1/run_mean.py
+            /continuation/public_tensor_f32_mean_v1/native-qualification-v1/fixture-input.json
+            /continuation/public_tensor_arg_reduce_v1/native-qualification-v1/run_arg_reduce.py
+            /continuation/public_tensor_arg_reduce_v1/native-qualification-v1/fixture-input.json
+            /continuation/public_tensor_f32_multi_axis_mean_v1/native-qualification-v1/run_multi_axis_mean.py
+            /continuation/public_tensor_f32_multi_axis_mean_v1/native-qualification-v1/fixture-input.json
+            /continuation/optimizer_typed_load_v1/native-qualification-v1/run_optimizer_candidate.py
+            /continuation/optimizer_typed_load_v1/native-qualification-v1/complete-inputs.json
+      - name: Set up isolated CPython 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Verify and retain all complete original SOURCE files
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib,json,os,stat
+          from pathlib import Path
+          root=Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
+          out=Path(os.environ["SOURCE_SCOPE"])
+          assert not out.exists()
+          out.mkdir()
+          pin={"path":"continuation/collector_execution_bounds_v1/outer-supervision-v1/source-inputs.json","blob_sha":"e904b6c7e1207219231557238a5a81010cef97a0","bytes":4077,"sha256":"4590fd795fd1903021174e7a2ac44d4aedc4d736c3f8e0cc2445750216465508"}
+          def identity(raw):
+              return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),blob_sha=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest())
+          def whole(p,expected):
+              assert p.resolve(strict=True)==p and not p.is_symlink()
+              a=p.stat()
+              assert stat.S_ISREG(a.st_mode)
+              raw=p.read_bytes()
+              b=p.stat()
+              assert (a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns,a.st_nlink)==(b.st_dev,b.st_ino,b.st_size,b.st_mtime_ns,b.st_ctime_ns,b.st_nlink)
+              assert identity(raw)=={k:expected[k] for k in ("bytes","sha256","blob_sha")}
+              return raw
+          raw=whole(root/pin["path"],pin)
+          I=json.loads(raw)
+          assert I["schema"]=="heptatorch.collector.outer-supervision.source-inputs.v1" and I["controlled_process_cases"]==12 and len(I["files"])==12
+          facts=[]
+          for row in [pin]+I["files"]:
+              raw=whole(root/row["path"],row)
+              if row["path"].endswith(".py"):
+                  compile(raw,row["path"],"exec")
+              dest=out/"source-files"/row["path"]
+              dest.parent.mkdir(parents=True,exist_ok=True)
+              with dest.open("xb") as f:
+                  f.write(raw);f.flush();os.fsync(f.fileno())
+              assert whole(dest,row)==raw
+              facts.append(row)
+          (out/"source-file-readback.json").write_text(json.dumps(dict(schema="heptatorch.collector.outer-source.whole-readback.v1",complete_sources=facts,actual_CPython=True,actual_native=False,actual_Torch=False),sort_keys=True,indent=2)+"\n")
+          PY
+      - name: Execute twelve actual bounded SOURCE process controls
+        shell: bash
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=10s 180s python3.12 -I -S -B continuation/collector_execution_bounds_v1/outer-supervision-v1/run_source_controls.py --repository "$GITHUB_WORKSPACE" --input-sha256 e50e8f2fc7dbeea16bc2e96fab01357bdb59f8c1cef12ba37f70c555b92bfff9 --output "$SOURCE_SCOPE/controls" > "$SOURCE_SCOPE/source-controls.stdout" 2> "$SOURCE_SCOPE/source-controls.stderr"
+          python3.12 -I -S -B - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path(os.environ["SOURCE_SCOPE"])/"controls"/"source-controls-report.json"
+          r=json.loads(p.read_bytes())
+          assert r["schema"]=="heptatorch.collector.outer-supervision.source-controls.v1"
+          assert r["status"]=="PASS_ACTUAL_BOUNDED_PROCESS_SOURCE_CONTROLS_ONLY" and r["passed"]==12
+          assert len(r["controls"])==12 and all(x["status"]=="PASS" for x in r["controls"])
+          assert r["actual_CPython"] is True and r["actual_controlled_child_processes"] is True
+          assert r["actual_native"] is False and r["actual_Torch"] is False and r["full_PyTorch_qualification"] is False
+          PY
+      - name: Preserve complete SOURCE report in the original terminal
+        if: always()
+        shell: bash
+        timeout-minutes: 2
+        run: |
+          python3.12 -I -S -B - <<'PY'
+          import base64,hashlib,json,os
+          from pathlib import Path
+          out=Path(os.environ["SOURCE_SCOPE"])
+          for role,path in (("report",out/"controls"/"source-controls-report.json"),("stderr",out/"source-controls.stderr")):
+              if not path.is_file():
+                  print(json.dumps(dict(role=role,status="ABSENT",path=str(path)),sort_keys=True),flush=True)
+                  continue
+              raw=path.read_bytes()
+              assert len(raw)<=1048576
+              parts=[raw[i:i+24576] for i in range(0,len(raw),24576)] or [b""]
+              identity=dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),blob_sha=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest())
+              print("OUTER-SOURCE-COMPLETE "+json.dumps(dict(role=role,identity=identity,parts=len(parts)),sort_keys=True),flush=True)
+              for i,part in enumerate(parts):
+                  print("OUTER-SOURCE-PART "+json.dumps(dict(role=role,index=i,bytes=len(part),sha256=hashlib.sha256(part).hexdigest(),base64=base64.b64encode(part).decode()),sort_keys=True),flush=True)
+          PY
+      - name: Upload all original SOURCE controls and raw process output
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: collector-outer-bounds-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.SOURCE_SCOPE }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
