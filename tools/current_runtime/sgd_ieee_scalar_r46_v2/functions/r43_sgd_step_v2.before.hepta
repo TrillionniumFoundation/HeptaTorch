@@ -1,0 +1,192 @@
+fn r43_sgd_step_v2(start_s:mutbuf,start_parameter:u64,start_buffer:u64,start_lr:u64,start_momentum:u64,start_dampening:u64,start_decay:u64,start_nesterov:u64,start_maximize:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_parameter:u64,start_buffer:u64,start_lr:u64,start_momentum:u64,start_dampening:u64,start_decay:u64,start_nesterov:u64,start_maximize:u64)
+  x0:u64 = call(start_s,start_parameter) {"function":"tensor_dtype"}
+  x1:u64 = call(start_s,start_parameter) {"function":"gradient_binding"}
+  x2:u64 = const() {"value":0}
+  x3:bool = compare.eq(x1,x2)
+  branch x3 unchanged(start_buffer) gradient(start_s,start_parameter,start_buffer,start_lr,start_momentum,start_dampening,start_decay,start_nesterov,start_maximize,x0,x1)
+block gradient(gradient_s:mutbuf,gradient_parameter:u64,gradient_buffer:u64,gradient_lr:u64,gradient_momentum:u64,gradient_dampening:u64,gradient_decay:u64,gradient_nesterov:u64,gradient_maximize:u64,gradient_dtype:u64,gradient_gradient:u64)
+  x4:u64 = const() {"value":2}
+  x5:u64 = call(gradient_s,gradient_gradient,gradient_dtype,x4) {"function":"r43_sgd_node_valid_v2"}
+  x6:u64 = const() {"value":1}
+  x7:bool = compare.eq(x5,x6)
+  branch x7 effective(gradient_s,gradient_parameter,gradient_buffer,gradient_lr,gradient_momentum,gradient_dampening,gradient_decay,gradient_nesterov,gradient_maximize,gradient_dtype,gradient_gradient) zero()
+block effective(effective_s:mutbuf,effective_parameter:u64,effective_buffer:u64,effective_lr:u64,effective_momentum:u64,effective_dampening:u64,effective_decay:u64,effective_nesterov:u64,effective_maximize:u64,effective_dtype:u64,effective_gradient:u64)
+  x8:u64 = const() {"value":9223372036854775807}
+  x9:u64 = bit.and(effective_decay,x8)
+  x10:u64 = const() {"value":0}
+  x11:bool = compare.ne(x9,x10)
+  x12:u64 = const() {"value":0}
+  x13:bool = compare.ne(effective_maximize,x12)
+  x14:bool = bool.or(x11,x13)
+  x15:u64 = const() {"value":0}
+  branch x14 make_effective(effective_s,effective_parameter,effective_buffer,effective_lr,effective_momentum,effective_dampening,effective_decay,effective_nesterov,effective_maximize,effective_dtype,effective_gradient) momentum(effective_s,effective_parameter,effective_buffer,effective_lr,effective_momentum,effective_dampening,effective_nesterov,effective_dtype,effective_gradient,x15)
+block make_effective(make_effective_s:mutbuf,make_effective_parameter:u64,make_effective_buffer:u64,make_effective_lr:u64,make_effective_momentum:u64,make_effective_dampening:u64,make_effective_decay:u64,make_effective_nesterov:u64,make_effective_maximize:u64,make_effective_dtype:u64,make_effective_gradient:u64)
+  x16:u64 = const() {"value":1}
+  x17:u64 = call(make_effective_s,make_effective_gradient,make_effective_dtype,x16,make_effective_gradient,make_effective_gradient) {"function":"r43_sgd_make_v2"}
+  x18:u64 = const() {"value":0}
+  x19:bool = compare.ne(x17,x18)
+  branch x19 effective_layout(make_effective_s,make_effective_parameter,make_effective_buffer,make_effective_lr,make_effective_momentum,make_effective_dampening,make_effective_decay,make_effective_nesterov,make_effective_maximize,make_effective_dtype,make_effective_gradient,x17) zero()
+block effective_layout(effective_layout_s:mutbuf,effective_layout_parameter:u64,effective_layout_buffer:u64,effective_layout_lr:u64,effective_layout_momentum:u64,effective_layout_dampening:u64,effective_layout_decay:u64,effective_layout_nesterov:u64,effective_layout_maximize:u64,effective_layout_dtype:u64,effective_layout_gradient:u64,effective_layout_out:u64)
+  x20:u64 = const() {"value":9223372036854775807}
+  x21:u64 = bit.and(effective_layout_decay,x20)
+  x22:u64 = const() {"value":0}
+  x23:bool = compare.ne(x21,x22)
+  x24:u64 = const() {"value":1}
+  x25:u64 = const() {"value":0}
+  x26:u64 = select(x23,x24,x25)
+  x27:u64 = const() {"value":0}
+  x28:bool = compare.ne(x26,x27)
+  branch x28 decay_layout(effective_layout_s,effective_layout_parameter,effective_layout_buffer,effective_layout_lr,effective_layout_momentum,effective_layout_dampening,effective_layout_decay,effective_layout_nesterov,effective_layout_maximize,effective_layout_dtype,effective_layout_gradient,effective_layout_out,x26) effective_fill(effective_layout_s,effective_layout_parameter,effective_layout_buffer,effective_layout_lr,effective_layout_momentum,effective_layout_dampening,effective_layout_decay,effective_layout_nesterov,effective_layout_maximize,effective_layout_dtype,effective_layout_gradient,effective_layout_out,x26)
+block decay_layout(decay_layout_s:mutbuf,decay_layout_parameter:u64,decay_layout_buffer:u64,decay_layout_lr:u64,decay_layout_momentum:u64,decay_layout_dampening:u64,decay_layout_decay:u64,decay_layout_nesterov:u64,decay_layout_maximize:u64,decay_layout_dtype:u64,decay_layout_gradient:u64,decay_layout_out:u64,decay_layout_has_decay:u64)
+  x29:u64 = const() {"value":0}
+  x30:bool = compare.ne(decay_layout_maximize,x29)
+  x31:u64 = select(x30,decay_layout_out,decay_layout_gradient)
+  x32:u64 = call(decay_layout_s,decay_layout_out,x31,decay_layout_parameter) {"function":"optimizer_effective_pointwise_layout"}
+  x33:u64 = const() {"value":1}
+  x34:bool = compare.eq(x32,x33)
+  branch x34 effective_fill(decay_layout_s,decay_layout_parameter,decay_layout_buffer,decay_layout_lr,decay_layout_momentum,decay_layout_dampening,decay_layout_decay,decay_layout_nesterov,decay_layout_maximize,decay_layout_dtype,decay_layout_gradient,decay_layout_out,decay_layout_has_decay) zero()
+block effective_fill(effective_fill_s:mutbuf,effective_fill_parameter:u64,effective_fill_buffer:u64,effective_fill_lr:u64,effective_fill_momentum:u64,effective_fill_dampening:u64,effective_fill_decay:u64,effective_fill_nesterov:u64,effective_fill_maximize:u64,effective_fill_dtype:u64,effective_fill_gradient:u64,effective_fill_out:u64,effective_fill_has_decay:u64)
+  x35:u64 = const() {"value":9223372036854775807}
+  x36:u64 = bit.and(effective_fill_decay,x35)
+  x37:u64 = const() {"value":0}
+  x38:bool = compare.eq(effective_fill_dtype,x37)
+  x39:u64 = const() {"value":5183643170566569984}
+  x40:bool = compare.gt(x36,x39)
+  x41:bool = bool.and(x38,x40)
+  branch x41 coefficient_overflow(effective_fill_s) effective_alpha(effective_fill_s,effective_fill_parameter,effective_fill_buffer,effective_fill_lr,effective_fill_momentum,effective_fill_dampening,effective_fill_decay,effective_fill_nesterov,effective_fill_maximize,effective_fill_dtype,effective_fill_gradient,effective_fill_out,effective_fill_has_decay)
+block effective_alpha(effective_alpha_s:mutbuf,effective_alpha_parameter:u64,effective_alpha_buffer:u64,effective_alpha_lr:u64,effective_alpha_momentum:u64,effective_alpha_dampening:u64,effective_alpha_decay:u64,effective_alpha_nesterov:u64,effective_alpha_maximize:u64,effective_alpha_dtype:u64,effective_alpha_gradient:u64,effective_alpha_out:u64,effective_alpha_has_decay:u64)
+  x42:u64 = call(effective_alpha_dtype,effective_alpha_decay) {"function":"r43_sgd_coefficient_v2"}
+  x43:u64 = call(effective_alpha_s,effective_alpha_out,effective_alpha_gradient,effective_alpha_parameter,effective_alpha_dtype,x42,effective_alpha_maximize,effective_alpha_has_decay) {"function":"r43_sgd_fill_v2"}
+  x44:u64 = const() {"value":1}
+  x45:bool = compare.eq(x43,x44)
+  branch x45 momentum(effective_alpha_s,effective_alpha_parameter,effective_alpha_buffer,effective_alpha_lr,effective_alpha_momentum,effective_alpha_dampening,effective_alpha_nesterov,effective_alpha_dtype,effective_alpha_out,effective_alpha_out) zero()
+block momentum(momentum_s:mutbuf,momentum_parameter:u64,momentum_buffer:u64,momentum_lr:u64,momentum_momentum:u64,momentum_dampening:u64,momentum_nesterov:u64,momentum_dtype:u64,momentum_effective:u64,momentum_scratch:u64)
+  x46:u64 = const() {"value":9223372036854775807}
+  x47:u64 = bit.and(momentum_momentum,x46)
+  x48:u64 = const() {"value":0}
+  x49:bool = compare.eq(x47,x48)
+  x50:u64 = const() {"value":0}
+  branch x49 update(momentum_s,momentum_parameter,momentum_buffer,momentum_effective,momentum_scratch,x50,momentum_dtype,momentum_lr) momentum_buffer(momentum_s,momentum_parameter,momentum_buffer,momentum_lr,momentum_momentum,momentum_dampening,momentum_nesterov,momentum_dtype,momentum_effective,momentum_scratch)
+block momentum_buffer(momentum_buffer_s:mutbuf,momentum_buffer_parameter:u64,momentum_buffer_buffer:u64,momentum_buffer_lr:u64,momentum_buffer_momentum:u64,momentum_buffer_dampening:u64,momentum_buffer_nesterov:u64,momentum_buffer_dtype:u64,momentum_buffer_effective:u64,momentum_buffer_scratch:u64)
+  x51:u64 = const() {"value":0}
+  x52:bool = compare.eq(momentum_buffer_buffer,x51)
+  branch x52 new_buffer(momentum_buffer_s,momentum_buffer_parameter,momentum_buffer_lr,momentum_buffer_momentum,momentum_buffer_nesterov,momentum_buffer_dtype,momentum_buffer_effective,momentum_buffer_scratch) old_buffer(momentum_buffer_s,momentum_buffer_parameter,momentum_buffer_buffer,momentum_buffer_lr,momentum_buffer_momentum,momentum_buffer_dampening,momentum_buffer_nesterov,momentum_buffer_dtype,momentum_buffer_effective,momentum_buffer_scratch)
+block new_buffer(new_buffer_s:mutbuf,new_buffer_parameter:u64,new_buffer_lr:u64,new_buffer_momentum:u64,new_buffer_nesterov:u64,new_buffer_dtype:u64,new_buffer_effective:u64,new_buffer_scratch:u64)
+  x53:u64 = const() {"value":0}
+  x54:bool = compare.ne(new_buffer_scratch,x53)
+  x55:u64 = const() {"value":0}
+  branch x54 direction(new_buffer_s,new_buffer_parameter,new_buffer_scratch,new_buffer_lr,new_buffer_momentum,new_buffer_nesterov,new_buffer_dtype,new_buffer_effective,x55) clone_buffer(new_buffer_s,new_buffer_parameter,new_buffer_lr,new_buffer_momentum,new_buffer_nesterov,new_buffer_dtype,new_buffer_effective)
+block clone_buffer(clone_buffer_s:mutbuf,clone_buffer_parameter:u64,clone_buffer_lr:u64,clone_buffer_momentum:u64,clone_buffer_nesterov:u64,clone_buffer_dtype:u64,clone_buffer_effective:u64)
+  x56:u64 = const() {"value":0}
+  x57:u64 = call(clone_buffer_s,clone_buffer_effective,clone_buffer_dtype,x56,clone_buffer_effective,clone_buffer_effective) {"function":"r43_sgd_make_v2"}
+  x58:u64 = const() {"value":0}
+  x59:bool = compare.ne(x57,x58)
+  branch x59 copy_buffer(clone_buffer_s,clone_buffer_parameter,x57,clone_buffer_lr,clone_buffer_momentum,clone_buffer_nesterov,clone_buffer_dtype,clone_buffer_effective) zero()
+block copy_buffer(copy_buffer_s:mutbuf,copy_buffer_parameter:u64,copy_buffer_buffer:u64,copy_buffer_lr:u64,copy_buffer_momentum:u64,copy_buffer_nesterov:u64,copy_buffer_dtype:u64,copy_buffer_effective:u64)
+  x60:u64 = const() {"value":0}
+  x61:u64 = const() {"value":0}
+  x62:u64 = const() {"value":0}
+  x63:u64 = call(copy_buffer_s,copy_buffer_buffer,copy_buffer_effective,copy_buffer_parameter,copy_buffer_dtype,x60,x61,x62) {"function":"r43_sgd_fill_v2"}
+  x64:u64 = const() {"value":1}
+  x65:bool = compare.eq(x63,x64)
+  x66:u64 = const() {"value":0}
+  branch x65 direction(copy_buffer_s,copy_buffer_parameter,copy_buffer_buffer,copy_buffer_lr,copy_buffer_momentum,copy_buffer_nesterov,copy_buffer_dtype,copy_buffer_effective,x66) zero()
+block old_buffer(old_buffer_s:mutbuf,old_buffer_parameter:u64,old_buffer_buffer:u64,old_buffer_lr:u64,old_buffer_momentum:u64,old_buffer_dampening:u64,old_buffer_nesterov:u64,old_buffer_dtype:u64,old_buffer_effective:u64,old_buffer_scratch:u64)
+  x67:u64 = const() {"value":2}
+  x68:u64 = call(old_buffer_s,old_buffer_buffer,x67) {"function":"version_can_bump"}
+  x69:u64 = const() {"value":1}
+  x70:bool = compare.eq(x68,x69)
+  branch x70 scale_buffer(old_buffer_s,old_buffer_parameter,old_buffer_buffer,old_buffer_lr,old_buffer_momentum,old_buffer_dampening,old_buffer_nesterov,old_buffer_dtype,old_buffer_effective,old_buffer_scratch) zero()
+block scale_buffer(scale_buffer_s:mutbuf,scale_buffer_parameter:u64,scale_buffer_buffer:u64,scale_buffer_lr:u64,scale_buffer_momentum:u64,scale_buffer_dampening:u64,scale_buffer_nesterov:u64,scale_buffer_dtype:u64,scale_buffer_effective:u64,scale_buffer_scratch:u64)
+  x71:u64 = call(scale_buffer_dtype,scale_buffer_momentum) {"function":"r43_sgd_coefficient_v2"}
+  x72:u64 = call(scale_buffer_s,scale_buffer_buffer,scale_buffer_dtype,x71) {"function":"r43_sgd_scale_tensor_v2"}
+  x73:u64 = const() {"value":1}
+  x74:bool = compare.eq(x72,x73)
+  branch x74 add_buffer(scale_buffer_s,scale_buffer_parameter,scale_buffer_buffer,scale_buffer_lr,scale_buffer_momentum,scale_buffer_dampening,scale_buffer_nesterov,scale_buffer_dtype,scale_buffer_effective,scale_buffer_scratch) zero()
+block add_buffer(add_buffer_s:mutbuf,add_buffer_parameter:u64,add_buffer_buffer:u64,add_buffer_lr:u64,add_buffer_momentum:u64,add_buffer_dampening:u64,add_buffer_nesterov:u64,add_buffer_dtype:u64,add_buffer_effective:u64,add_buffer_scratch:u64)
+  x75:u64 = const() {"value":4607182418800017408}
+  x76:u64 = call(x75,add_buffer_dampening) {"function":"sub64"}
+  x77:u64 = const() {"value":9223372036854775807}
+  x78:u64 = bit.and(x76,x77)
+  x79:u64 = const() {"value":0}
+  x80:bool = compare.eq(add_buffer_dtype,x79)
+  x81:u64 = const() {"value":5183643170566569984}
+  x82:bool = compare.gt(x78,x81)
+  x83:bool = bool.and(x80,x82)
+  branch x83 coefficient_overflow(add_buffer_s) buffer_alpha(add_buffer_s,add_buffer_parameter,add_buffer_buffer,add_buffer_lr,add_buffer_momentum,add_buffer_nesterov,add_buffer_dtype,add_buffer_effective,add_buffer_scratch,x76)
+block buffer_alpha(buffer_alpha_s:mutbuf,buffer_alpha_parameter:u64,buffer_alpha_buffer:u64,buffer_alpha_lr:u64,buffer_alpha_momentum:u64,buffer_alpha_nesterov:u64,buffer_alpha_dtype:u64,buffer_alpha_effective:u64,buffer_alpha_scratch:u64,buffer_alpha_alpha:u64)
+  x84:u64 = call(buffer_alpha_dtype,buffer_alpha_alpha) {"function":"r43_sgd_coefficient_v2"}
+  x85:u64 = call(buffer_alpha_s,buffer_alpha_buffer,buffer_alpha_effective,buffer_alpha_dtype,x84) {"function":"r43_sgd_add_tensor_v2"}
+  x86:u64 = const() {"value":1}
+  x87:bool = compare.eq(x85,x86)
+  branch x87 direction(buffer_alpha_s,buffer_alpha_parameter,buffer_alpha_buffer,buffer_alpha_lr,buffer_alpha_momentum,buffer_alpha_nesterov,buffer_alpha_dtype,buffer_alpha_effective,buffer_alpha_scratch) zero()
+block direction(direction_s:mutbuf,direction_parameter:u64,direction_buffer:u64,direction_lr:u64,direction_momentum:u64,direction_nesterov:u64,direction_dtype:u64,direction_effective:u64,direction_scratch:u64)
+  x88:u64 = const() {"value":0}
+  x89:bool = compare.ne(direction_nesterov,x88)
+  x90:u64 = const() {"value":0}
+  branch x89 nesterov(direction_s,direction_parameter,direction_buffer,direction_lr,direction_momentum,direction_dtype,direction_effective,direction_scratch) update(direction_s,direction_parameter,direction_buffer,direction_buffer,direction_scratch,x90,direction_dtype,direction_lr)
+block nesterov(nesterov_s:mutbuf,nesterov_parameter:u64,nesterov_buffer:u64,nesterov_lr:u64,nesterov_momentum:u64,nesterov_dtype:u64,nesterov_effective:u64,nesterov_scratch:u64)
+  x91:u64 = const() {"value":1}
+  x92:u64 = call(nesterov_s,nesterov_effective,nesterov_dtype,x91,nesterov_effective,nesterov_buffer) {"function":"r43_sgd_make_v2"}
+  x93:u64 = const() {"value":0}
+  x94:bool = compare.ne(x92,x93)
+  branch x94 nesterov_fill(nesterov_s,nesterov_parameter,nesterov_buffer,nesterov_lr,nesterov_momentum,nesterov_dtype,nesterov_effective,nesterov_scratch,x92) zero()
+block nesterov_fill(nesterov_fill_s:mutbuf,nesterov_fill_parameter:u64,nesterov_fill_buffer:u64,nesterov_fill_lr:u64,nesterov_fill_momentum:u64,nesterov_fill_dtype:u64,nesterov_fill_effective:u64,nesterov_fill_scratch:u64,nesterov_fill_out:u64)
+  x95:u64 = const() {"value":9223372036854775807}
+  x96:u64 = bit.and(nesterov_fill_momentum,x95)
+  x97:u64 = const() {"value":0}
+  x98:bool = compare.eq(nesterov_fill_dtype,x97)
+  x99:u64 = const() {"value":5183643170566569984}
+  x100:bool = compare.gt(x96,x99)
+  x101:bool = bool.and(x98,x100)
+  branch x101 coefficient_overflow(nesterov_fill_s) nesterov_alpha(nesterov_fill_s,nesterov_fill_parameter,nesterov_fill_buffer,nesterov_fill_lr,nesterov_fill_momentum,nesterov_fill_dtype,nesterov_fill_effective,nesterov_fill_scratch,nesterov_fill_out)
+block nesterov_alpha(nesterov_alpha_s:mutbuf,nesterov_alpha_parameter:u64,nesterov_alpha_buffer:u64,nesterov_alpha_lr:u64,nesterov_alpha_momentum:u64,nesterov_alpha_dtype:u64,nesterov_alpha_effective:u64,nesterov_alpha_scratch:u64,nesterov_alpha_out:u64)
+  x102:u64 = call(nesterov_alpha_dtype,nesterov_alpha_momentum) {"function":"r43_sgd_coefficient_v2"}
+  x103:u64 = call(nesterov_alpha_s,nesterov_alpha_out,nesterov_alpha_effective,nesterov_alpha_buffer,nesterov_alpha_dtype,x102) {"function":"r43_sgd_add_new_v2"}
+  x104:u64 = const() {"value":1}
+  x105:bool = compare.eq(x103,x104)
+  branch x105 update(nesterov_alpha_s,nesterov_alpha_parameter,nesterov_alpha_buffer,nesterov_alpha_out,nesterov_alpha_scratch,nesterov_alpha_out,nesterov_alpha_dtype,nesterov_alpha_lr) zero()
+block update(update_s:mutbuf,update_parameter:u64,update_buffer:u64,update_direction:u64,update_scratch:u64,update_extra:u64,update_dtype:u64,update_lr:u64)
+  x106:u64 = const() {"value":1}
+  x107:u64 = call(update_s,update_parameter,x106) {"function":"version_can_bump"}
+  x108:u64 = const() {"value":1}
+  x109:bool = compare.eq(x107,x108)
+  branch x109 apply(update_s,update_parameter,update_buffer,update_direction,update_scratch,update_extra,update_dtype,update_lr) zero()
+block apply(apply_s:mutbuf,apply_parameter:u64,apply_buffer:u64,apply_direction:u64,apply_scratch:u64,apply_extra:u64,apply_dtype:u64,apply_lr:u64)
+  x110:u64 = const() {"value":9223372036854775807}
+  x111:u64 = bit.and(apply_lr,x110)
+  x112:u64 = const() {"value":0}
+  x113:bool = compare.eq(apply_dtype,x112)
+  x114:u64 = const() {"value":5183643170566569984}
+  x115:bool = compare.gt(x111,x114)
+  x116:bool = bool.and(x113,x115)
+  branch x116 coefficient_overflow(apply_s) parameter_alpha(apply_s,apply_parameter,apply_buffer,apply_direction,apply_scratch,apply_extra,apply_dtype,apply_lr)
+block parameter_alpha(parameter_alpha_s:mutbuf,parameter_alpha_parameter:u64,parameter_alpha_buffer:u64,parameter_alpha_direction:u64,parameter_alpha_scratch:u64,parameter_alpha_extra:u64,parameter_alpha_dtype:u64,parameter_alpha_lr:u64)
+  x117:u64 = const() {"value":9223372036854775808}
+  x118:u64 = bit.xor(parameter_alpha_lr,x117)
+  x119:u64 = call(parameter_alpha_dtype,x118) {"function":"r43_sgd_coefficient_v2"}
+  x120:u64 = call(parameter_alpha_s,parameter_alpha_parameter,parameter_alpha_direction,parameter_alpha_dtype,x119) {"function":"r43_sgd_add_tensor_v2"}
+  x121:u64 = const() {"value":1}
+  x122:bool = compare.eq(x120,x121)
+  branch x122 cleanup(parameter_alpha_s,parameter_alpha_buffer,parameter_alpha_scratch,parameter_alpha_extra) zero()
+block cleanup(cleanup_s:mutbuf,cleanup_buffer:u64,cleanup_scratch:u64,cleanup_extra:u64)
+  x123:u64 = call(cleanup_s,cleanup_scratch) {"function":"r43_sgd_dispose_v2"}
+  x124:u64 = const() {"value":1}
+  x125:bool = compare.eq(x123,x124)
+  branch x125 cleanup_extra(cleanup_s,cleanup_buffer,cleanup_extra) zero()
+block cleanup_extra(cleanup_extra_s:mutbuf,cleanup_extra_buffer:u64,cleanup_extra_extra:u64)
+  x126:u64 = call(cleanup_extra_s,cleanup_extra_extra) {"function":"r43_sgd_dispose_v2"}
+  x127:u64 = const() {"value":1}
+  x128:bool = compare.eq(x126,x127)
+  branch x128 unchanged(cleanup_extra_buffer) zero()
+block unchanged(unchanged_buffer:u64)
+  ret(unchanged_buffer)
+block coefficient_overflow(coefficient_overflow_s:mutbuf)
+  x129:u64 = const() {"value":611303}
+  x130:u64 = call(coefficient_overflow_s,x129) {"function":"terror"}
+  ret(x130)
+block zero()
+  x131:u64 = const() {"value":0}
+  ret(x131)
+end

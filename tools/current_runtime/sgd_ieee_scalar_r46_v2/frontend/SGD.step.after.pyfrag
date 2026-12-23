@@ -1,0 +1,30 @@
+    def step(self, closure=None):
+        """Evaluate an optional closure once and commit one native update frame."""
+        if closure is not None and not callable(closure):
+            raise TypeError("closure must be callable")
+        with self._session._gate:
+            loss = None if closure is None else closure()
+            groups = self._snapshot()
+            if any(group["momentum"] or group["weight_decay"] or group["maximize"]
+                   or not math.isfinite(group["lr"])
+                   or (group["lr"] > 3.4028234663852886e38
+                       and any(parameter.dtype is float32 for parameter in group["params"]))
+                   for group in groups):
+                self._stateful_step(groups)
+                return loss
+            commands = []
+            for group in groups:
+                for parameter in group["params"]:
+                    handle = self._session._handle(parameter)
+                    gradient = self._session.native.command(91, handle)
+                    if gradient.payload:
+                        raise ProtocolError("native gradient query returned a payload")
+                    if gradient.value:
+                        # A nonzero gradient query owns one public native reference.
+                        self._session._release_owned_public_reference(gradient.value)
+                        if parameter.dtype is float64:
+                            commands.append((61130, 1, handle, _rate64_bits(group["lr"])))
+                        else:
+                            commands.append((9, handle, _rate_bits(group["lr"])))
+            self._mutate(commands)
+            return loss

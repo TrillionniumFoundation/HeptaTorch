@@ -1,0 +1,64 @@
+fn r43_sgd_axpy_value_v2(start_dtype:u64,start_base:u64,start_grad:u64,start_alpha:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_dtype:u64,start_base:u64,start_grad:u64,start_alpha:u64)
+  x0:u64 = const() {"value":0}
+  x1:bool = compare.eq(start_dtype,x0)
+  branch x1 f32(start_base,start_grad,start_alpha) f64(start_base,start_grad,start_alpha)
+block f32(f32_base:u64,f32_grad:u64,f32_alpha:u64)
+  x2:u64 = call(f32_grad,f32_alpha,f32_base) {"function":"tsgd_ieee_fma32"}
+  ret(x2)
+block f64(f64_base:u64,f64_grad:u64,f64_alpha:u64)
+  magnitude_mask:u64 = const() {"value":9223372036854775807}
+  alpha_magnitude:u64 = bit.and(f64_alpha,magnitude_mask)
+  infinity:u64 = const() {"value":9218868437227405312}
+  nonfinite:bool = compare.ge(alpha_magnitude,infinity)
+  branch nonfinite gradient_nan(f64_base,f64_grad,f64_alpha) finite(f64_base,f64_grad,f64_alpha)
+block finite(finite_base:u64,finite_grad:u64,finite_alpha:u64)
+  previous:u64 = call(finite_base,finite_grad,finite_alpha) {"function":"f64sgd2971_value"}
+  ret(previous)
+block gradient_nan(gn_base:u64,gn_grad:u64,gn_alpha:u64)
+  gn_mask:u64 = const() {"value":9223372036854775807}
+  gn_magnitude:u64 = bit.and(gn_grad,gn_mask)
+  gn_infinity:u64 = const() {"value":9218868437227405312}
+  gn_nan:bool = compare.gt(gn_magnitude,gn_infinity)
+  branch gn_nan quiet(gn_grad) alpha_nan(gn_base,gn_grad,gn_alpha)
+block alpha_nan(an_base:u64,an_grad:u64,an_alpha:u64)
+  an_mask:u64 = const() {"value":9223372036854775807}
+  an_magnitude:u64 = bit.and(an_alpha,an_mask)
+  an_infinity:u64 = const() {"value":9218868437227405312}
+  an_nan:bool = compare.gt(an_magnitude,an_infinity)
+  branch an_nan quiet(an_alpha) parameter_nan(an_base,an_grad,an_alpha)
+block parameter_nan(pn_base:u64,pn_grad:u64,pn_alpha:u64)
+  pn_mask:u64 = const() {"value":9223372036854775807}
+  pn_magnitude:u64 = bit.and(pn_base,pn_mask)
+  pn_infinity:u64 = const() {"value":9218868437227405312}
+  pn_nan:bool = compare.gt(pn_magnitude,pn_infinity)
+  branch pn_nan quiet(pn_base) zero_product(pn_base,pn_grad,pn_alpha)
+block zero_product(zp_base:u64,zp_grad:u64,zp_alpha:u64)
+  zp_mask:u64 = const() {"value":9223372036854775807}
+  zp_magnitude:u64 = bit.and(zp_grad,zp_mask)
+  zp_zero:u64 = const() {"value":0}
+  zp_invalid:bool = compare.eq(zp_magnitude,zp_zero)
+  branch zp_invalid invalid() infinite_product(zp_base,zp_grad,zp_alpha)
+block infinite_product(ip_base:u64,ip_grad:u64,ip_alpha:u64)
+  ip_sign_mask:u64 = const() {"value":9223372036854775808}
+  ip_magnitude_mask:u64 = const() {"value":9223372036854775807}
+  ip_infinity:u64 = const() {"value":9218868437227405312}
+  ip_product:u64 = bit.xor(ip_grad,ip_alpha)
+  ip_product_sign:u64 = bit.and(ip_product,ip_sign_mask)
+  ip_parameter_sign:u64 = bit.and(ip_base,ip_sign_mask)
+  ip_parameter_magnitude:u64 = bit.and(ip_base,ip_magnitude_mask)
+  ip_parameter_infinite:bool = compare.eq(ip_parameter_magnitude,ip_infinity)
+  ip_opposite:bool = compare.ne(ip_product_sign,ip_parameter_sign)
+  ip_invalid:bool = bool.and(ip_parameter_infinite,ip_opposite)
+  ip_value:u64 = bit.or(ip_product_sign,ip_infinity)
+  branch ip_invalid invalid() result(ip_value)
+block quiet(quiet_word:u64)
+  quiet_mask:u64 = const() {"value":2251799813685248}
+  quiet_result:u64 = bit.or(quiet_word,quiet_mask)
+  ret(quiet_result)
+block invalid()
+  invalid_word:u64 = const() {"value":18444492273895866368}
+  ret(invalid_word)
+block result(result_word:u64)
+  ret(result_word)
+end

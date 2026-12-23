@@ -1,0 +1,57 @@
+fn r44_sgd_config_valid_v3(start_s:mutbuf,start_lr:u64,start_momentum:u64,start_dampening:u64,start_decay:u64,start_nesterov:u64,start_maximize:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_lr:u64,start_momentum:u64,start_dampening:u64,start_decay:u64,start_nesterov:u64,start_maximize:u64)
+  ieee_zero:u64 = const() {"value":0}
+  ieee_one:u64 = const() {"value":1}
+  ieee_sign:u64 = const() {"value":9223372036854775808}
+  ieee_magnitude:u64 = const() {"value":9223372036854775807}
+  ieee_infinity:u64 = const() {"value":9218868437227405312}
+  lr_magnitude:u64 = bit.and(start_lr,ieee_magnitude)
+  lr_sign:u64 = bit.and(start_lr,ieee_sign)
+  lr_positive:bool = compare.eq(lr_sign,ieee_zero)
+  lr_zero:bool = compare.eq(lr_magnitude,ieee_zero)
+  lr_nan:bool = compare.gt(lr_magnitude,ieee_infinity)
+  lr_unsigned:bool = bool.or(lr_positive,lr_zero)
+  lr_allowed:bool = bool.or(lr_unsigned,lr_nan)
+  momentum_magnitude:u64 = bit.and(start_momentum,ieee_magnitude)
+  momentum_sign:u64 = bit.and(start_momentum,ieee_sign)
+  momentum_positive:bool = compare.eq(momentum_sign,ieee_zero)
+  momentum_zero:bool = compare.eq(momentum_magnitude,ieee_zero)
+  momentum_nan:bool = compare.gt(momentum_magnitude,ieee_infinity)
+  momentum_unsigned:bool = bool.or(momentum_positive,momentum_zero)
+  momentum_allowed:bool = bool.or(momentum_unsigned,momentum_nan)
+  decay_magnitude:u64 = bit.and(start_decay,ieee_magnitude)
+  decay_sign:u64 = bit.and(start_decay,ieee_sign)
+  decay_positive:bool = compare.eq(decay_sign,ieee_zero)
+  decay_zero:bool = compare.eq(decay_magnitude,ieee_zero)
+  decay_nan:bool = compare.gt(decay_magnitude,ieee_infinity)
+  decay_unsigned:bool = bool.or(decay_positive,decay_zero)
+  decay_allowed:bool = bool.or(decay_unsigned,decay_nan)
+  scalars_first:bool = bool.and(lr_allowed,momentum_allowed)
+  scalars_allowed:bool = bool.and(scalars_first,decay_allowed)
+  nesterov_flag:bool = compare.le(start_nesterov,ieee_one)
+  maximize_flag:bool = compare.le(start_maximize,ieee_one)
+  flags_allowed:bool = bool.and(nesterov_flag,maximize_flag)
+  configuration_allowed:bool = bool.and(scalars_allowed,flags_allowed)
+  branch configuration_allowed nesterov(start_s,start_momentum,start_dampening,start_nesterov) error(start_s)
+block nesterov(nesterov_s:mutbuf,nesterov_momentum:u64,nesterov_dampening:u64,nesterov_nesterov:u64)
+  x21:u64 = const() {"value":0}
+  x22:bool = compare.eq(nesterov_nesterov,x21)
+  branch x22 yes() rule(nesterov_s,nesterov_momentum,nesterov_dampening)
+block rule(rule_s:mutbuf,rule_momentum:u64,rule_dampening:u64)
+  x23:u64 = const() {"value":9223372036854775807}
+  x24:u64 = bit.and(rule_momentum,x23)
+  x25:u64 = const() {"value":0}
+  x26:bool = compare.ne(x24,x25)
+  x27:u64 = bit.and(rule_dampening,x23)
+  x28:u64 = const() {"value":0}
+  x29:bool = compare.eq(x27,x28)
+  x30:bool = bool.and(x26,x29)
+  branch x30 yes() error(rule_s)
+block yes()
+  x31:u64 = const() {"value":1}
+  ret(x31)
+block error(error_s:mutbuf)
+  x32:u64 = const() {"value":7}
+  x33:u64 = call(error_s,x32) {"function":"terror"}
+  ret(x33)
+end
