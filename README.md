@@ -1,5 +1,13 @@
 # HeptaTorch
 
+## Native leaf views: metadata and differentiation queries
+
+The [joint leaf-view metadata increment](artifacts/current_runtime/leaf_view_metadata_joint_r45_v1/README.md) preserves readable values, shape, strides, Storage and Version for valid no_grad-created views after detached mutation. Explicit differentiation queries retain their error semantics. High-rank no_grad construction now derives requires_grad from the fully validated physical root. The accompanying two-module public-client change defers invalid is_leaf evaluation until that property is requested.
+
+On one freshly compiled HIA image, the construction-aligned Node20 population passes **20/20**, the low-rank five-backward population passes **12/16**, and the high-rank population passes **8/16**. All **72 lifetime checks and 72 wire replays pass**. The separate original-constructor20 population remains **16/20**. Four low-rank F64 post-rebase multiplication failures and eight high-rank F32 mixed-multiplication failures remain under active repair; complete original observations and errors are preserved.
+
+The [source package](tools/current_runtime/rankn_leaf_view_metadata_joint_r45_v1/) changes ten HIA functions and adds two helpers, preserving 4,009 other complete bodies. All 47 source/tool files restore forward and backward; 43 fresh object builds and one link produce **4,021 functions / 43 units / 32,694 external calls** within the original limits. [Evidence](artifacts/current_runtime/leaf_view_metadata_joint_r45_v1/INDEX.json) includes the complete source, native products and public client. An actual archive restoration checked all 1,577 files, 285 directories and 232,425,528 original bytes. This explicit image continues through common-image integration before default promotion.
+
 ## Shared high-rank graphs and grad mode: qualified HIA composition
 
 The [V30 HIA composition](tools/current_runtime/rankn_pair_semantics_joint_r43_v1/README.md)

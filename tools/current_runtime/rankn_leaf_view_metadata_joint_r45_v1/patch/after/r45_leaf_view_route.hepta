@@ -1,0 +1,128 @@
+fn r45_leaf_view_route(start_s:mutbuf,start_node:u64,start_route:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_node:u64,start_route:u64)
+  v1:u64 = const() {"value":0}
+  v2:bool = compare.eq(start_route,v1)
+  branch v2 ad(start_s,start_node) select1(start_s,start_node,start_route)
+block select1(select1_s:mutbuf,select1_node:u64,select1_route:u64)
+  v3:u64 = const() {"value":1}
+  v4:bool = compare.eq(select1_route,v3)
+  branch v4 root(select1_s,select1_node) select2(select1_s,select1_node,select1_route)
+block select2(select2_s:mutbuf,select2_node:u64,select2_route:u64)
+  v5:u64 = const() {"value":2}
+  v6:bool = compare.eq(select2_route,v5)
+  branch v6 alias(select2_s,select2_node) select3(select2_s,select2_node,select2_route)
+block select3(select3_s:mutbuf,select3_node:u64,select3_route:u64)
+  v7:u64 = const() {"value":3}
+  v8:bool = compare.eq(select3_route,v7)
+  branch v8 edge_header(select3_s,select3_node) select4(select3_s,select3_node,select3_route)
+block select4(select4_s:mutbuf,select4_node:u64,select4_route:u64)
+  v9:u64 = const() {"value":4}
+  v10:bool = compare.eq(select4_route,v9)
+  branch v10 header(select4_s,select4_node) no()
+block ad(ad_s:mutbuf,ad_node:u64)
+  v11:u64 = call(ad_s,ad_node) {"function":"r45_ad_leaf_valid"}
+  ret(v11)
+block root(root_s:mutbuf,root_node:u64)
+  v12:u64 = call(root_s,root_node) {"function":"r45_physical_root_valid"}
+  ret(v12)
+block alias(alias_s:mutbuf,alias_node:u64)
+  r46_alias_required:u64 = const() {"value":1}
+  v13:u64 = call(alias_s,alias_node,r46_alias_required) {"function":"r45_leaf_view_state_mode"}
+  v14:u64 = const() {"value":1}
+  v15:bool = compare.eq(v13,v14)
+  branch v15 alias_root(alias_s,alias_node) no()
+block alias_root(alias_root_s:mutbuf,alias_root_node:u64)
+  v16:u64 = call(alias_root_s,alias_root_node) {"function":"dptr"}
+  v17:u64 = const() {"value":640}
+  v18:u64 = int.add.wrap(v16,v17)
+  v19:u64 = call(alias_root_s,v18) {"function":"r45_leaf_view_getw"}
+  ret(v19)
+block header(header_s:mutbuf,header_node:u64)
+  v20:u64 = call(header_s,header_node) {"function":"r41_rankn_strided_header"}
+  v21:u64 = const() {"value":1}
+  v22:bool = compare.eq(v20,v21)
+  branch v22 yes() plain_root(header_s,header_node)
+block plain_root(plain_root_s:mutbuf,plain_root_node:u64)
+  v23:u64 = call(plain_root_s,plain_root_node) {"function":"r45_leaf_view_root_valid"}
+  ret(v23)
+block edge_header(edge_header_s:mutbuf,edge_header_node:u64)
+  v24:u64 = call(edge_header_s,edge_header_node) {"function":"r41_rankn_strided_header"}
+  v25:u64 = const() {"value":1}
+  v26:bool = compare.eq(v24,v25)
+  branch v26 edge_range(edge_header_s,edge_header_node) no()
+block edge_range(edge_range_s:mutbuf,edge_range_node:u64)
+  v27:u64 = call(edge_range_s,edge_range_node) {"function":"dptr"}
+  v28:u64 = const() {"value":48}
+  v29:u64 = int.add.wrap(v27,v28)
+  v30:u64 = call(edge_range_s,v29) {"function":"r45_leaf_view_getw"}
+  v31:u64 = const() {"value":72}
+  v32:u64 = int.add.wrap(v27,v31)
+  v33:u64 = call(edge_range_s,v32) {"function":"r45_leaf_view_getw"}
+  v34:u64 = const() {"value":0}
+  v35:bool = compare.gt(v30,v34)
+  v36:bool = compare.lt(v30,edge_range_node)
+  v37:u64 = const() {"value":1}
+  v38:bool = compare.le(v33,v37)
+  v39:bool = bool.and(v35,v36)
+  v40:bool = bool.and(v39,v38)
+  branch v40 edge_parent(edge_range_s,edge_range_node,v27,v30,v33) no()
+block edge_parent(edge_parent_s:mutbuf,edge_parent_node:u64,edge_parent_p:u64,edge_parent_parent:u64,edge_parent_active:u64)
+  v41:u64 = call(edge_parent_s,edge_parent_parent) {"function":"dptr"}
+  v42:u64 = const() {"value":32}
+  v43:u64 = int.add.wrap(v41,v42)
+  v44:u64 = call(edge_parent_s,v43) {"function":"r45_leaf_view_getw"}
+  v45:bool = compare.eq(v44,edge_parent_active)
+  branch v45 edge_select(edge_parent_s,edge_parent_node,edge_parent_p,edge_parent_parent,edge_parent_active) no()
+block edge_select(edge_select_s:mutbuf,edge_select_node:u64,edge_select_p:u64,edge_select_parent:u64,edge_select_active:u64)
+  v46:u64 = const() {"value":1}
+  v47:bool = compare.eq(edge_select_active,v46)
+  branch v47 yes() inactive(edge_select_s,edge_select_node,edge_select_p,edge_select_parent)
+block inactive(inactive_s:mutbuf,inactive_node:u64,inactive_p:u64,inactive_parent:u64)
+  v48:u64 = const() {"value":576}
+  v49:u64 = int.add.wrap(inactive_p,v48)
+  v50:u64 = call(inactive_s,v49) {"function":"r45_leaf_view_getw"}
+  v51:u64 = const() {"value":40}
+  v52:u64 = int.add.wrap(inactive_p,v51)
+  v53:u64 = call(inactive_s,v52) {"function":"r45_leaf_view_getw"}
+  v54:u64 = const() {"value":664}
+  v55:u64 = int.add.wrap(inactive_p,v54)
+  v56:u64 = call(inactive_s,v55) {"function":"r45_leaf_view_getw"}
+  v57:u64 = const() {"value":408}
+  v58:u64 = int.add.wrap(inactive_p,v57)
+  v59:u64 = call(inactive_s,v58) {"function":"r45_leaf_view_getw"}
+  v60:u64 = const() {"value":640}
+  v61:u64 = int.add.wrap(inactive_p,v60)
+  v62:u64 = call(inactive_s,v61) {"function":"r45_leaf_view_getw"}
+  v63:u64 = const() {"value":632}
+  v64:u64 = int.add.wrap(inactive_p,v63)
+  v65:u64 = call(inactive_s,v64) {"function":"r45_leaf_view_getw"}
+  v66:u64 = const() {"value":320}
+  v67:u64 = int.add.wrap(inactive_p,v66)
+  v68:u64 = call(inactive_s,v67) {"function":"r45_leaf_view_getw"}
+  v69:u64 = const() {"value":120}
+  v70:u64 = call(inactive_s,v69) {"function":"r45_leaf_view_getw"}
+  v71:u64 = const() {"value":0}
+  v72:bool = compare.eq(v50,v71)
+  v73:u64 = const() {"value":44}
+  v74:bool = compare.eq(v53,v73)
+  v75:u64 = const() {"value":1}
+  v76:bool = compare.eq(v56,v75)
+  v77:u64 = const() {"value":1}
+  v78:bool = compare.eq(v59,v77)
+  v79:bool = compare.eq(v62,inactive_parent)
+  v80:bool = compare.gt(v65,v68)
+  v81:bool = compare.le(v65,v70)
+  v82:bool = bool.and(v72,v74)
+  v83:bool = bool.and(v82,v76)
+  v84:bool = bool.and(v83,v78)
+  v85:bool = bool.and(v84,v79)
+  v86:bool = bool.and(v85,v80)
+  v87:bool = bool.and(v86,v81)
+  branch v87 plain_root(inactive_s,inactive_parent) no()
+block yes()
+  v88:u64 = const() {"value":1}
+  ret(v88)
+block no()
+  v89:u64 = const() {"value":0}
+  ret(v89)
+end
