@@ -68,4 +68,21 @@ with (evidence / "source-cold-v4.tar.xz").open("xb") as stream:
 
 The core and legacy archives are directly available as evidence/core30-public-v4.tar.xz and evidence/legacy-v4.tar.xz. The full original source/cold archive remains unchanged at its execution location. DELIVERY_INDEX.json maps the 104 delivered payload files to their sizes, SHA-256 values, and Git blob identities.
 
-Additional completed compatibility populations and earlier development history are sealed separately for a subsequent evidence increment. The qualified source here is a concrete native rewrite increment; full PyTorch coverage and every remaining integration blocker remain open.
+## Supplementary compatibility and development history
+
+The supplementary evidence was qualified on the same 4ef539c7... native image; these results are separate from the original populations listed above.
+
+| Population | Result | Evidence |
+| --- | --- | --- |
+| Original layout, graph, error, distinct operand, adoption and strided cases | 62/62; lifetime and wire replay 62/62 | evidence/supplement/ORIGINAL62.json |
+| Mixed backward and view rebase phases | 58 cases across five passing phases; original inputs unchanged | evidence/supplement/MIXED_REBASE58.json |
+| Original tracked leaf, tracked view and computed seeds | 18/18; lifetime and wire replay 18/18 | evidence/supplement/ORIGINAL_SEED18.json |
+| Original compatibility groups | Five phases pass; selfmul16 and leaf16 each retain six refusal-expectation differences | evidence/supplement/ORIGINAL7_WITH_HISTORICAL_REFUSALS.json |
+
+The complete 32 selfmul/leaf result records and complete 20 original Node query result records are identical to the V6 records. Their original observers and expectations remain unchanged. HISTORICAL_DIFFERENCE_COMPARISON.json records this equality; it does not reclassify the differences as passing original tests.
+
+The remaining-compat-v4.tar.xz archive retains 3,780 selected payload files and their embedded manifest, including original inputs, raw native observations, wire replays and process records. The development-history-solid.tar.xz archive retains all selected earlier development records, including compiler and static refusals, release and implicit-seed failures, controller path failures, non-triggering resource experiments, and actual resource refusals with retries. Its complete 540,979,200-byte decoded tar stream was compared byte-for-byte against the original verified archive. The original archive and source records remain unchanged.
+
+SUPPLEMENT_DELIVERY_INDEX.json maps all thirteen supplementary payload files to exact sizes, SHA-256 values and Git identities. SUPPLEMENT_ROOT_REVIEW.json records the independent terminal-status readbacks and review scope. Archive member readback and lossless recompression are verified; fresh restoration and execution of these archives are not claimed.
+
+The qualified source here is a concrete native rewrite increment; full PyTorch coverage and remaining integration blockers stay open.
