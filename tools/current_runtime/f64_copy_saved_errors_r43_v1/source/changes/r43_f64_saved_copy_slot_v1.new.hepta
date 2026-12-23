@@ -1,0 +1,61 @@
+fn r43_f64_saved_copy_slot_v1(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  p:u64 = call(s,node) {"function":"dptr"}
+  ko:u64 = const() {"value":40}
+  ka:u64 = int.add.wrap(p,ko)
+  kind:u64 = call(s,ka) {"function":"getw"}
+  two:u64 = const() {"value":2}
+  additive:bool = compare.le(kind,two)
+  clone_tag:u64 = const() {"value":17}
+  clone:bool = compare.eq(kind,clone_tag)
+  copy_tag:u64 = const() {"value":63323}
+  copy:bool = compare.eq(kind,copy_tag)
+  view_tag:u64 = const() {"value":44}
+  view:bool = compare.eq(kind,view_tag)
+  linear_tag:u64 = const() {"value":61001}
+  linear:bool = compare.eq(kind,linear_tag)
+  a:bool = bool.or(additive,clone)
+  b:bool = bool.or(a,copy)
+  c:bool = bool.or(b,view)
+  none:bool = bool.or(c,linear)
+  branch none absent() value_kind(s,p,kind)
+block value_kind(vs:mutbuf,vp:u64,vk:u64)
+  mul_tag:u64 = const() {"value":3}
+  div_tag:u64 = const() {"value":4}
+  mul:bool = compare.eq(vk,mul_tag)
+  div:bool = compare.eq(vk,div_tag)
+  supported:bool = bool.or(mul,div)
+  branch supported freed(vs,vp) unknown()
+block freed(fs:mutbuf,fp:u64)
+  freed_offset:u64 = const() {"value":328}
+  freed_at:u64 = int.add.wrap(fp,freed_offset)
+  freed_flag:u64 = call(fs,freed_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  live:bool = compare.eq(freed_flag,zero)
+  left:u64 = const() {"value":280}
+  branch live slot(fs,fp,left) unknown()
+block slot(ss:mutbuf,sp:u64,offset:u64)
+  slot_at:u64 = int.add.wrap(sp,offset)
+  saved:u64 = call(ss,slot_at) {"function":"getw"}
+  status:u64 = call(ss,saved) {"function":"so_saved_check"}
+  stale_code:u64 = const() {"value":5}
+  stale:bool = compare.eq(status,stale_code)
+  branch stale found(saved) next(ss,sp,offset,status)
+block next(ns:mutbuf,np:u64,no:u64,status_now:u64)
+  valid_code:u64 = const() {"value":0}
+  valid:bool = compare.eq(status_now,valid_code)
+  branch valid side(ns,np,no) unknown()
+block side(as:mutbuf,ap:u64,ao:u64)
+  left_offset:u64 = const() {"value":280}
+  is_left:bool = compare.eq(ao,left_offset)
+  right_offset:u64 = const() {"value":288}
+  branch is_left slot(as,ap,right_offset) absent()
+block found(result:u64)
+  ret(result)
+block absent()
+  zero_result:u64 = const() {"value":0}
+  ret(zero_result)
+block unknown()
+  unknown_result:u64 = const() {"value":1}
+  ret(unknown_result)
+end
