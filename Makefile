@@ -61,6 +61,21 @@ CURRENT_RUNTIME_INPUTS := tools/current_runtime/build.py tools/stack_budget/insp
 
 all: current-runtime
 
+# Restore, cold-build and run the published complex rank-N source/client pair.
+HT3941_COMPLEX_OUTPUT ?= $(CURDIR)/build/complex3941-r40
+HT3941_COMPLEX_PYTHON ?= python3
+HT3941_COMPLEX_COMPILER ?= $(HEPTA_CURRENT_COMPILER)
+HT3941_COMPLEX_LINKER ?= $(HEPTA_STACK_BUILD)/native/stack-linker-session
+
+.PHONY: native3941-complex-reproduce
+native3941-complex-reproduce: | build
+	$(HT3941_COMPLEX_PYTHON) -I -S -B tools/current_runtime/complex_rankn_entry_r40_v1/run.py \
+	  --repository "$(CURDIR)" \
+	  --compiler "$(abspath $(HT3941_COMPLEX_COMPILER))" \
+	  --linker "$(abspath $(HT3941_COMPLEX_LINKER))" \
+	  --inputs-sha256 e9100c7019e03d1e1aeda9c279de5318f47cc9326f6ca3665d36f6ec29cd9ad1 \
+	  --output "$(abspath $(HT3941_COMPLEX_OUTPUT))"
+
 # Restore the complete fixed HIA basis and build the qualified sum candidate.
 HT3935_SOURCE_OUTPUT ?= $(CURDIR)/build/source3935-r40
 HT3941_SUM_OUTPUT ?= $(CURDIR)/build/sum3941-r40

@@ -4,7 +4,21 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
-### Current 41-unit source-to-native sum entry
+### Current 41-unit complex rank-N build and paired client
+
+The [complex runtime entry](tools/current_runtime/complex_rankn_entry_r40_v1/README.md) restores the complete 3,941-function source, its thirteen-module client and both build helpers. One Make command cold-compiles all 41 units, links the image, runs all 32 original complex creation and refusal controls, and executes an ordinary public-client example through the installed launcher.
+
+```sh
+make native3941-complex-reproduce \
+  HT3941_COMPLEX_COMPILER=/absolute/toolchain/stack-module-compiler \
+  HT3941_COMPLEX_LINKER=/absolute/toolchain/stack-linker-session
+```
+
+The output defaults to `build/complex3941-r40`; choose an absent directory with `HT3941_COMPLEX_OUTPUT`. The output includes `python.py`, which checks the complete source-matched client and native image before running a user script. The [usage guide](tools/current_runtime/complex_rankn_entry_r40_v1/README.md#use-the-paired-client) shows how to import `heptatorch` and open a session through `heptatorch_runtime.open_session`.
+
+The image is `90b6121074ad3fa688ff45764299b67eecb16d8b33a12dfad85bf6303474d6de`. The unchanged complex32 fixture requires eight exact Torch-reference comparisons, 712 fields, all 24 malformed/stale trials, native lifetime checks and complete saved-wire replay. The [execution record](tools/current_runtime/complex_rankn_entry_r40_v1/RESULTS.md) retains the actual Make command, native builds, raw protocol traffic and entry-refusal controls. These are bounded CPU entry qualifications; the [seventeen complete acceptance gates](compatibility/full-acceptance.json) retain their original requirements.
+
+### Earlier 41-unit source-to-native sum entry
 
 The [sum end-to-end entry](tools/current_runtime/sum_end_to_end_r40_v1/README.md) reconstructs the complete 3,941-function HIA runtime from the [offline 3,935-function source basis](tools/current_runtime/source_basis3935_r40_v1/README.md), rebuilds the thirteen-module frontend, cold-compiles all 41 units, links a new image and executes the original twelve arithmetic-node cases and all 32 frozen sum cases.
 

@@ -1,6 +1,34 @@
 # Build and qualify HIA runtime candidates
 
-## Current 41-unit sum source build and native qualification
+## Current complex rank-N source, native build and paired client
+
+Run the [complete complex entry](../tools/current_runtime/complex_rankn_entry_r40_v1/README.md) from the repository root:
+
+```sh
+make native3941-complex-reproduce \
+  HT3941_COMPLEX_COMPILER=/absolute/toolchain/stack-module-compiler \
+  HT3941_COMPLEX_LINKER=/absolute/toolchain/stack-linker-session
+```
+
+The target restores all 43 HIA source files, thirteen matching Python modules and two build helpers, executes 41 fresh compilations and one link, checks all 41 object bytes and the final image, then runs the unchanged complex32 qualification. It also executes two public-API examples through the output's paired-client launcher and retains complete wire and process records.
+
+The tools are the 729,088-byte module compiler with SHA-256 `b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f` and the 450,560-byte session linker with SHA-256 `63ccc847f9e0ae61f2642922d8023e3e75d71ae5a37d66d7a994ee009947fc68`. The entry validates both whole files and all 86 package resources before creating the selected output. The resulting image is 14,934,016 bytes with SHA-256 `90b6121074ad3fa688ff45764299b67eecb16d8b33a12dfad85bf6303474d6de`; all fourteen original build limits remain active.
+
+`HT3941_COMPLEX_OUTPUT` selects an absent directory, defaulting to `build/complex3941-r40`. Its parent must exist; the Make target creates the default `build` parent. `HT3941_COMPLEX_PYTHON` selects Python. The entry requires isolated, unoptimized `-I -S -B` operation and uses the complete frozen actual Torch capture without starting Torch.
+
+Use the freshly built pair with:
+
+```sh
+python3 -I -S -B build/complex3941-r40/python.py \
+  build/complex3941-r40/example.py \
+  --output "$PWD/build/complex3941-example-again"
+```
+
+User scripts can import `heptatorch` and `heptatorch_runtime.open_session` through the same launcher. It checks the fixed image and complete thirteen-module client and resolves both relative to its output directory. The [actual results and controls](../tools/current_runtime/complex_rankn_entry_r40_v1/RESULTS.md) bind the public recipe to its fresh build and complete 32-case native run.
+
+The default Make source remains the separately qualified canonical800 baseline. This explicit candidate has its own source/client/image identity; full source33/original35/F64-view promotion and all seventeen subsystem gates retain their independent acceptance requirements.
+
+## Earlier 41-unit sum source build and native qualification
 
 The [sum source-to-native entry](../tools/current_runtime/sum_end_to_end_r40_v1/README.md) now has a complete offline [3,935-function basis packet](../tools/current_runtime/source_basis3935_r40_v1/README.md). The Make target restores every basis source file before rebuilding the 3,941-function candidate and qualifying the new image.
 
