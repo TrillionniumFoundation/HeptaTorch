@@ -4,7 +4,20 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
-### Cumulative tracked leaf seeds, F64 and complex runtime
+### Cumulative high-axis external seeds, F64 and complex runtime
+
+The [high-axis seed entry](tools/current_runtime/rankn_seed_axes_r41_v1/README.md) has passed all **29 supervised phases** through the actual public Make target. It restores the full source chain, verifies four complete source inverses, cold-compiles 42 HIA units and checks one image against the original F64 populations, all 184 complex cases, tracked-leaf seed6, new high-axis seed14, historical2130/protocol14, the client example and launcher controls.
+
+```sh
+make native-seed-axes-reproduce
+python3 build/rankn-seed-axes-r41/python.py build/rankn-seed-axes-r41/example.py
+```
+
+The output must be absent; `HT_SEED_AXES_OUTPUT` selects its path. [Qualification](tools/current_runtime/rankn_seed_axes_r41_v1/QUALIFICATION.json) records the exact products and all 2,609 unchanged accepted input identities. Two HIA function changes add fourteen instructions with no added calls or functions. The fourteen new exact-reference seed cases improve from 0/14 to 14/14; the image `62068229238768f420f3b1187e7a609fab9a8810a7ce68f836852375d9b93a53` retains 3,964 functions and 32,068 external calls, leaving 700.
+
+The old six-case seed-domain observer remains unchanged and records **4 PASS / 2 FAIL** because two valid geometries are now admitted. Separate actual-PyTorch references verify those two positive behaviors. The [transition evidence](tools/current_runtime/rankn_seed_axes_r41_v1/evidence/domain-transition.json) preserves both original failures and the independent positive checks. All seventeen full-project acceptance gates remain in force.
+
+### Earlier cumulative tracked leaf seeds, F64 and complex runtime
 
 The [tracked leaf seed entry](tools/current_runtime/rankn_tracked_seed_r41_v1/README.md) restores the cumulative source, verifies each complete inverse, cold-compiles all 42 HIA units and qualifies one image through 26 supervised phases. The actual run passes the original F64 populations, all 184 complex cases, six tracked leaf seed cases, 2,130 historical numerical cases, 14 protocol controls, the public-client example and all six launcher checks.
 
@@ -713,3 +726,4 @@ The [frozen source union](tools/current_runtime/resize_gelu_joint_source_r38_v1/
 This fixed image passed 6,379 observer cases, 4,272 original wire sessions and 56 checkpoint/Module/SGD native sessions. Two cold builds produced identical objects, link input and image. The source package includes the unchanged saved-evidence reader and its qualification records; the complete 4.08 GB scientific inventory remains separately retained. See the [independent source reconstruction](tools/current_runtime/resize_gelu_joint_source_r38_v1/evidence/independent-public-source-restore.json) and [independent saved-evidence verification](tools/current_runtime/resize_gelu_joint_source_r38_v1/evidence/independent-saved-union-reader.json).
 
 The newer F64 L1/scalar-broadcast update remains in the main frontend and still needs qualification in the combined image. All seventeen full-contract gates retain their recorded HOLD/open status; this source publication adds a reproducible qualified increment.
+

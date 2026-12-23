@@ -1,5 +1,13 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
+## Cumulative physical-stride seed entry (2026-12-22)
+
+The v22 `make native-seed-axes-reproduce` entry has actually passed all 29 supervised phases. The exact image is `62068229238768f420f3b1187e7a609fab9a8810a7ce68f836852375d9b93a53`. Four 46-file source inverses, the complete thirteen-module frontend inverse, 42 cold compilations and one link precede the numerical populations and original launcher controls. Final read-only postchecks re-read all 2,609 accepted input identities, all 43 cold-build streams and the historical suite's 194,354 raw frames. The original 2,130 historical cases, 14 protocol controls and 358,756 numerical fields pass.
+
+Two HIA function edits retain all 3,962 other bodies and add fourteen instructions without adding calls. They preserve physical-stride reduction behavior for fourteen high-axis seed cases, improving their numerical result from 0/14 to 14/14 with lifecycle and wire replay also passing. The unchanged six-case seed-domain observer records four passes and two preserved failures; an independent actual-PyTorch transition population validates the two newly admitted geometries. Existing numerical fixtures and rejection expectations stay intact.
+
+[Reproduction](../tools/current_runtime/rankn_seed_axes_r41_v1/README.md), [qualification](../tools/current_runtime/rankn_seed_axes_r41_v1/QUALIFICATION.json), [full entry](../tools/current_runtime/rankn_seed_axes_r41_v1/evidence/complete-entry.json) and independent raw archives are published together. The CI sparse closure covers all 506 recorded repository inputs in 37 patterns. The fresh complete Make directory remains separately retained for archival publication. Full PyTorch acceptance remains HOLD across all seventeen original gates. Next cumulative work covers non-leaf view seeds, leaf self-multiplication and exact retained-gradient behavior on backward errors, with frozen baselines and same-image regressions.
+
 ## Cumulative capacity and tracked leaf seed entry (2026-12-22)
 
 The v21 `make native-tracked-seed-reproduce` entry has actually passed all 26 phases in a fresh directory. It restores the tools and complete source chain, reverses all three 46-file deltas and the thirteen-module frontend, cold-compiles 42 units and links once, then runs the original F64 populations, complex184, tracked-leaf seed6, historical2130/protocol14, the public example and all six launcher controls. Its 2,181 accepted inputs retain their complete bytes and nine identity fields; the unchanged original native supervisor owns the execution.
@@ -724,3 +732,4 @@ The current acceptance checker validates accounting and source-registered comple
 - Continue substantive implementation while full requirements remain open. Status polling, repeated audits, stubs or reduced targets do not complete this work.
 
 `make acceptance-status` checks target accounting. `make full-acceptance` remains unsuccessful until full native contracts and independent verifiers are complete.
+

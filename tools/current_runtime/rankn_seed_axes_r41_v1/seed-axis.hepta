@@ -1,0 +1,73 @@
+fn r41_rankn_f64_reduce_seed_axis(s:mutbuf,seed:u64,output:u64,axis:u64,extent:u64,inner:u64,count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,seed:u64,output:u64,axis:u64,extent:u64,inner:u64,count:u64)
+  pointer:u64 = call(s,seed) {"function":"dptr"}
+  rank:u64 = call(s,pointer) {"function":"getw"}
+  shape:u64 = call(s,seed) {"function":"rankn_shape_base"}
+  strides:u64 = call(s,seed) {"function":"rankn_stride_base"}
+  eight:u64 = const() {"value":8}
+  offset:u64 = int.mul.wrap(axis,eight)
+  address:u64 = int.add.wrap(strides,offset)
+  stride_elements:u64 = call(s,address) {"function":"getw"}
+  stride:u64 = int.mul.wrap(stride_elements,eight)
+  outer_count:u64 = int.div.checked(count,extent)
+  zero:u64 = const() {"value":0}
+  jump outer(s,seed,output,axis,extent,inner,rank,shape,strides,stride,outer_count,rank,zero,zero)
+block outer(os:mutbuf,oseed:u64,ooutput:u64,oaxis:u64,oextent:u64,oinner:u64,orank:u64,oshape:u64,ostrides:u64,ostride:u64,ocount:u64,oscan:u64,oouter:u64,ogroup:u64)
+  ozero:u64 = const() {"value":0}
+  more:bool = compare.gt(oscan,ozero)
+  branch more outer_axis(os,oseed,ooutput,oaxis,oextent,oinner,orank,oshape,ostrides,ostride,ocount,oscan,oouter,ogroup) ready(os,oseed,ooutput,oextent,oinner,ostride,ocount,oouter,ogroup)
+block outer_axis(as:mutbuf,aseed:u64,aoutput:u64,aaxis:u64,aextent:u64,ainner:u64,arank:u64,ashape:u64,astrides:u64,astride:u64,acount:u64,ascan:u64,aouter:u64,agroup:u64)
+  aone:u64 = const() {"value":1}
+  next_scan:u64 = int.sub.wrap(ascan,aone)
+  aeight:u64 = const() {"value":8}
+  aoffset:u64 = int.mul.wrap(next_scan,aeight)
+  shape_address:u64 = int.add.wrap(ashape,aoffset)
+  size:u64 = call(as,shape_address) {"function":"getw"}
+  active:bool = compare.gt(size,aone)
+  other:bool = compare.ne(next_scan,aaxis)
+  selected:bool = bool.and(active,other)
+  branch selected merge(as,aseed,aoutput,aaxis,aextent,ainner,arank,ashape,astrides,astride,acount,next_scan,aouter,agroup,size) outer(as,aseed,aoutput,aaxis,aextent,ainner,arank,ashape,astrides,astride,acount,next_scan,aouter,agroup)
+block merge(ms:mutbuf,mseed:u64,moutput:u64,maxis:u64,mextent:u64,minner:u64,mrank:u64,mshape:u64,mstrides:u64,mstride:u64,mcount:u64,mscan:u64,mouter:u64,mgroup:u64,msize:u64)
+  meight:u64 = const() {"value":8}
+  moffset:u64 = int.mul.wrap(mscan,meight)
+  stride_address:u64 = int.add.wrap(mstrides,moffset)
+  outer_elements:u64 = call(ms,stride_address) {"function":"getw"}
+  outer_bytes:u64 = int.mul.wrap(outer_elements,meight)
+  mzero:u64 = const() {"value":0}
+  empty_group:bool = compare.eq(mgroup,mzero)
+  expected_stride:u64 = int.mul.wrap(mgroup,mouter)
+  adjacent:bool = compare.eq(outer_bytes,expected_stride)
+  mergeable:bool = bool.or(empty_group,adjacent)
+  next_outer:u64 = select(empty_group,outer_bytes,mouter)
+  product:u64 = int.mul.wrap(mgroup,msize)
+  next_group:u64 = select(empty_group,msize,product)
+  branch mergeable outer(ms,mseed,moutput,maxis,mextent,minner,mrank,mshape,mstrides,mstride,mcount,mscan,next_outer,next_group) ready(ms,mseed,moutput,mextent,minner,mstride,mcount,mouter,mgroup)
+block ready(rs:mutbuf,rseed:u64,routput:u64,rextent:u64,rinner:u64,rstride:u64,rcount:u64,router:u64,rgroup:u64)
+  rzero:u64 = const() {"value":0}
+  rone:u64 = const() {"value":1}
+  scalar_output:bool = compare.eq(rgroup,rzero)
+  group_count:u64 = select(scalar_output,rone,rgroup)
+  jump loop(rs,rseed,routput,rextent,rinner,rstride,rcount,router,group_count,rzero)
+block loop(ls:mutbuf,lseed:u64,loutput:u64,lextent:u64,linner:u64,lstride:u64,lcount:u64,louter:u64,lgroup:u64,lindex:u64)
+  lmore:bool = compare.lt(lindex,lcount)
+  branch lmore element(ls,lseed,loutput,lextent,linner,lstride,lcount,louter,lgroup,lindex) done()
+block element(es:mutbuf,eseed:u64,eoutput:u64,eextent:u64,einner:u64,estride:u64,ecount:u64,eouter:u64,egroup:u64,eindex:u64)
+  row:u64 = int.div.checked(eindex,einner)
+  column:u64 = int.rem.checked(eindex,einner)
+  row_extent:u64 = int.mul.wrap(row,eextent)
+  row_start:u64 = int.mul.wrap(row_extent,einner)
+  logical:u64 = int.add.wrap(row_start,column)
+  base:u64 = call(es,eseed,logical) {"function":"u1524_rankn_fill_address"}
+  group_column:u64 = int.rem.checked(eindex,egroup)
+  value:u64 = call(es,base,eextent,estride,egroup,eouter,group_column) {"function":"r41_rankn_f64_strided_sum"}
+  eeight:u64 = const() {"value":8}
+  byte_offset:u64 = int.mul.wrap(eindex,eeight)
+  destination:u64 = int.add.wrap(eoutput,byte_offset)
+  stored:u64 = call(es,destination,eeight,value) {"function":"typed_store"}
+  eone:u64 = const() {"value":1}
+  next_index:u64 = int.add.wrap(eindex,eone)
+  jump loop(es,eseed,eoutput,eextent,einner,estride,ecount,eouter,egroup,next_index)
+block done()
+  result:u64 = const() {"value":1}
+  ret(result)
+end

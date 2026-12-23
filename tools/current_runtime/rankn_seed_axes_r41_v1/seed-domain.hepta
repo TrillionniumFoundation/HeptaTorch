@@ -1,0 +1,31 @@
+fn r41_rankn_f64_seed_domain(s:mutbuf,seed:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,seed:u64)
+  pointer:u64 = call(s,seed) {"function":"dptr"}
+  rank:u64 = call(s,pointer) {"function":"getw"}
+  shape:u64 = call(s,seed) {"function":"rankn_shape_base"}
+  zero:u64 = const() {"value":0}
+  jump loop(s,shape,rank,zero,zero)
+block loop(ls:mutbuf,lshape:u64,lrank:u64,laxis:u64,lactive:u64)
+  more:bool = compare.lt(laxis,lrank)
+  branch more axis(ls,lshape,lrank,laxis,lactive) yes()
+block axis(as:mutbuf,ashape:u64,arank:u64,aaxis:u64,aactive:u64)
+  eight:u64 = const() {"value":8}
+  offset:u64 = int.mul.wrap(aaxis,eight)
+  address:u64 = int.add.wrap(ashape,offset)
+  extent:u64 = call(as,address) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  azero:u64 = const() {"value":0}
+  active:bool = compare.gt(extent,one)
+  increment:u64 = select(active,one,azero)
+  next_active:u64 = int.add.wrap(aactive,increment)
+  max_active:u64 = const() {"value":64}
+  supported:bool = compare.le(next_active,max_active)
+  next_axis:u64 = int.add.wrap(aaxis,one)
+  branch supported loop(as,ashape,arank,next_axis,next_active) no()
+block yes()
+  result:u64 = const() {"value":1}
+  ret(result)
+block no()
+  absent:u64 = const() {"value":0}
+  ret(absent)
+end

@@ -1655,3 +1655,22 @@ native-tracked-seed-reproduce: | build
 	  --timeout "$(HT_TRACKED_SEED_TIMEOUT)" \
 	  --supervisor-children "$(HT_TRACKED_SEED_SUPERVISOR_CHILDREN)"
 
+
+# Reproduce the cumulative high-axis seed candidate and its explicit domain transition.
+HT_SEED_AXES_OUTPUT ?= $(CURDIR)/build/rankn-seed-axes-r41
+HT_SEED_AXES_PYTHON ?= python3
+HT_SEED_AXES_COMPILER ?=
+HT_SEED_AXES_LINKER ?=
+HT_SEED_AXES_TIMEOUT ?= 1800
+HT_SEED_AXES_SUPERVISOR_CHILDREN ?= native
+
+.PHONY: native-seed-axes-reproduce
+native-seed-axes-reproduce: | build
+	"$(HT_SEED_AXES_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/rankn_seed_axes_r41_v1/reproduce.py" \
+	  --repository "$(CURDIR)" \
+	  $(if $(HT_SEED_AXES_COMPILER),--compiler "$(abspath $(HT_SEED_AXES_COMPILER))") \
+	  $(if $(HT_SEED_AXES_LINKER),--linker "$(abspath $(HT_SEED_AXES_LINKER))") \
+	  --output "$(abspath $(HT_SEED_AXES_OUTPUT))" \
+	  --timeout "$(HT_SEED_AXES_TIMEOUT)" \
+	  --supervisor-children "$(HT_SEED_AXES_SUPERVISOR_CHILDREN)"
+
