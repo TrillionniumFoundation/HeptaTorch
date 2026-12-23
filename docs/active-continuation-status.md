@@ -1,6 +1,6 @@
 # HIA 全量重写：当前推进状态
 
-已核验代码基线：[2ba352c4](https://github.com/TrillionniumFoundation/HeptaTorch/commit/2ba352c4de0a08c24e20c6e5303b2cf6b9693bd6)。开发分支为 `hia/continuation-20261215`。
+已核验代码基线：[bc1fed89](https://github.com/TrillionniumFoundation/HeptaTorch/commit/bc1fed897e282c1fe5bf0b9128495e6b0e5e8728)。开发分支为 `hia/continuation-20261215`。
 
 ## 完整验收
 
@@ -12,9 +12,11 @@
 
 [统一加载和门绑定](../continuation/f64_mean_avx2_order_union_v1/bindings-v1/root-integration-review.json) 已发布。共同构建 fixture 为 `cb5c886f`，公共 SOURCE fixture 为 `c605346b`。新 [HIA SOURCE](../.github/workflows/hia-f64-mean-avx2-order-union-source.yml) 和 [公共包 SOURCE](../.github/workflows/hia-f64-mean-avx2-order-public-source.yml) 运行 `51246074411`、`51246074371` 已实际通过，完整报告已恢复并核对。前者读取 361 文件、编译 136 个 Python 源、通过真实 gate 正负输入控制及 13 项源码拒绝控制；后者编译 149 个 Python 源、通过原 5 项包控制、22 项接口 class-source 检查和 4 项负控制。新的两冷构建和数值结果仍待实际执行。
 
-完整证据：[4019 SOURCE](../continuation/actual_collector_terminal_recovery_v1/4019-union-source/1e176f76cc77de9aa421c38b529d785a3f591ae9/root-actual-source-pass.json)、[公共包 SOURCE](../continuation/actual_collector_terminal_recovery_v1/4019-public-source/1e176f76cc77de9aa421c38b529d785a3f591ae9/root-actual-source-pass.json)。新 collector 保存控制对应独立运行 `51251547514`、`51251547767`，不能用这两份早先 SOURCE 结果替代。
+完整证据：[4019 SOURCE](../continuation/actual_collector_terminal_recovery_v1/4019-union-source/1e176f76cc77de9aa421c38b529d785a3f591ae9/root-actual-source-pass.json)、[公共包 SOURCE](../continuation/actual_collector_terminal_recovery_v1/4019-public-source/1e176f76cc77de9aa421c38b529d785a3f591ae9/root-actual-source-pass.json)。新 collector 保存控制对应独立运行 `51251547514`、`51251547767` 也已实际成功：[共同管线完整结果](../continuation/actual_collector_terminal_recovery_v1/4019-common-collector-source/2ba352c4de0a08c24e20c6e5303b2cf6b9693bd6/root-actual-collector-source-pass.json) 通过 9 个 SOURCE 组、7 个 Python 编译和 6 个实际模块导入；[公共管线完整结果](../continuation/actual_collector_terminal_recovery_v1/4019-public-collector-source/2ba352c4de0a08c24e20c6e5303b2cf6b9693bd6/root-actual-collector-source-pass.json) 实际编译 155 个 Python 文件，执行两个 SOURCE collector 与两个监督器 smoke，保留两组各 32 项原 boundary、13 项原 Prepared mean 和 5 项导入控制。两条管线分别通过 32 项实际文件 I/O 和序列化控制；两份完整原始报告已逐分片及整体核对。
 
 共同原测试计划为 282 次比较、58 项 controls、34 份空 Owner 证明；公共 mean 两种调用与 11 接口计划为 452 次比较、100 项 controls、10 份空 Owner 证明。这些是计划覆盖，并非已通过计数。
+
+两条原生工作流已提交：[共同 HIA 构建及 mean / typed](../.github/workflows/hia-f64-mean-avx2-order-union-native-qualification.yml)、[公共 mean 与 11 接口](../.github/workflows/hia-f64-mean-avx2-order-public-native-qualification.yml)。[完整整合审查](../continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/root-native-workflows-integration-review.json) 分别核对 404 与 397 个固定输入、12 与 10 项完整源码正反还原、42 与 43 个完整原步骤；公共工作流保留原 16 项 HTTP 传输检查。两个流程在同次作业内重新执行 SOURCE 后才构建 HIA，完整 collector 采用 3,600 秒执行、30 秒清理、60 秒封存和 75 分钟 step 上限。新的真实两冷构建、数值出口和最终 join 仍须以实际作业结果判定。
 
 ## 已核实的有限原生结果
 
@@ -31,13 +33,13 @@
 
 [原始恢复](../continuation/actual_collector_terminal_recovery_v1/typed-permute-repaired-recovery/ba6d303d98ad02d37213fcb60980228111aee3cf/) 表明原 `51205977756` 的 Torch child 退出 0，两个 native child 在完整 suite 返回值保存阶段退出 1。Runtime metadata 的 shape、strides 是 tuple，JSON 后成为 list，原 `base.decode(saved)==returned` 会误拒绝。原文件身份与对象比较写在一个条件中，历史记录没有单独证明前半条件为真。后续 140 次完整编码比较相等属于失败后分析，原资格失败保持。
 
-修复冻结完整编码，保留文件身份检查，核对全部回读字节、decode 后重编码及返回值最终编码。真实原 ProgressAPI、NativeAPI 进度写入方法也已纳入待执行的文件 I/O 控制。本次提交把修复和真实 CPython SOURCE 入口接入共同与公共 collector；原数值 suite、计划、比较器和 Owner 判断保持。公共 mean 的历史失败根因仍需独立原始证据。
+修复冻结完整编码，保留文件身份检查，核对全部回读字节、decode 后重编码及返回值最终编码。真实原 ProgressAPI、NativeAPI 进度写入方法已经在上述 32 项文件 I/O 控制中实际执行并通过。本次提交把修复和真实 CPython SOURCE 入口接入共同与公共 collector；原数值 suite、计划、比较器和 Owner 判断保持。公共 mean 的历史失败根因仍需独立原始证据。
 
 ### Mean151 的 bool 维度
 
 [完整定位记录](../continuation/actual_collector_terminal_recovery_v1/mean151-bounded-recovery/36d731182eb751e1490b81d9cb7a43b32f2e1dcc/root-original-bool-axis-finding.json) 确认固定 Torch 接受形状 `[2,3]`、`dim=(0,True)`、`keepdim=False` 的实际调用。原 `mean-multi-tuple-bool-axis` 计划误列为应抛 TypeError；native 的拒绝恰好符合错误计划，Torch 因未拒绝退出 1。必须修复前端 iterable 维度解析和案例分类，保留该调用，并核对 scalar bool、重复维度等边界。原 `51225591490` 失败保持，恢复程序成功不等于数值通过。
 
-Mean161 修复及独立 SOURCE 工作流现已提交：[完整源码审查](../continuation/public_tensor_f32_multi_axis_mean_integer_v1/frontend-v1/root-source-review.json) 保留原 151 个调用，其中 150 行原案例逐字不变；只纠正序号 142 的错误预期，再添加 10 个案例（包括两个两次 backward 的追踪案例）。前端只在原 exact-int 的 tuple/list 域内接受后续 builtin bool，转换后沿用原 4,725 字节锁内事务；32 个原函数体保持。40 项 SOURCE 控制和新 322/18/22 数值出口等待实际执行。[收集器 SOURCE 与固定 Torch 探针整合审查](../continuation/public_tensor_f32_multi_axis_mean_integer_v1/source-ci-v1/root-collector-and-reference-review.json) 已完成：收集器核对 78 个完整输入并实际执行原 32/23/49 项控制、新 40 项解析控制和 17 项真实文件序列化控制；独立参考探针有 25 个位置、重复维度和 index-protocol 观察，保留原私有 Torch 安装及完整 custody 检查，其结果不预先设定。两条新工作流等待实际执行。
+Mean161 修复及独立 SOURCE 工作流现已提交：[完整源码审查](../continuation/public_tensor_f32_multi_axis_mean_integer_v1/frontend-v1/root-source-review.json) 保留原 151 个调用，其中 150 行原案例逐字不变；只纠正序号 142 的错误预期，再添加 10 个案例（包括两个两次 backward 的追踪案例）。前端只在原 exact-int 的 tuple/list 域内接受后续 builtin bool，转换后沿用原 4,725 字节锁内事务；32 个原函数体保持。40 项 SOURCE 控制和新 322/18/22 数值出口等待实际执行。[收集器 SOURCE 与固定 Torch 探针整合审查](../continuation/public_tensor_f32_multi_axis_mean_integer_v1/source-ci-v1/root-collector-and-reference-review.json) 已完成：收集器 CI 将核对 78 个完整输入，并在实际 CPython 中执行原 32/23/49 项控制、新 40 项解析控制和 17 项真实文件序列化控制；独立参考探针有 25 个位置、重复维度和 index-protocol 观察，保留原私有 Torch 安装及完整 custody 检查，其结果不预先设定。两条新工作流等待实际执行。
 
 ### Optimizer30 的完整失败报告
 
@@ -55,8 +57,8 @@ Mean161 修复及独立 SOURCE 工作流现已提交：[完整源码审查](../c
 
 | 范围 | 下一项必要结果 |
 | --- | --- |
-| 4019 HIA | 新 SOURCE、真实两冷构建、修复后报告保存控制、原 mean / typed 数值结果与 join |
-| 公共 mean 与 11 接口 | 两个真实 SOURCE 模式、三个独立 collector 与完整独立 join，取得原计划 452/100/10 的实际记录 |
+| 4019 HIA | SOURCE 已通过，执行真实两冷构建、原 mean / typed 数值结果与 join |
+| 公共 mean 与 11 接口 | 两个真实 SOURCE 已通过，执行三个独立 collector 与完整 join，取得原计划 452/100/10 的实际记录 |
 | Mean161 | 40 项 SOURCE 控制、新收集器 SOURCE、322 次数值比较 / 18 控制 / 22 空 Owner 结果 |
 | Optimizer30 | 读取 typed-load-f32-moments-to-f64 的完整失败比较帧，定位三个严格比较的实际差异 |
 | Main54 / Version16 | 有界替代作业的原数值、清理与完整输出 |
