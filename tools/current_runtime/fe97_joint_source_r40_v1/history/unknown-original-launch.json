@@ -1,0 +1,38 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import sys,json,hashlib,base64,tarfile,io,shutil\nfrom pathlib import Path\nq=json.load(sys.stdin);P=Path(q[\"basis\"]);O=Path(q[\"output\"]);O.mkdir(exist_ok=False)\ndef sha(b):return hashlib.sha256(b).hexdigest()\ndef ident(b):return dict(bytes=len(b),sha256=sha(b))\ndef dump(p,x):p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(x,indent=2,sort_keys=True)+\"\\n\")\narchive=(P/\"FE97_JOINT_V6_COMPLETE.tar.gz\").read_bytes()\nassert ident(archive)==dict(bytes=7860710,sha256=\"03921e4ae14dfcd859840a01d45a6092f5ef823765fe1520e6b1e2ed45352c1f\")\nmembers={};entries={}\nwith tarfile.open(fileobj=io.BytesIO(archive),mode=\"r:gz\")as tar:\n for m in tar.getmembers():\n  assert m.isfile()and m.name not in members\n  b=tar.extractfile(m).read();members[m.name]=ident(b);entries[m.name]=b\nassert len(members)==206 and sum(x[\"bytes\"]for x in members.values())==25438104\ndump(O/\"MEMBERS.json\",dict(file_count=206,total_bytes=25438104,files=members))\noverlay=json.loads(entries[\"OVERLAY.json\"]);old={}\nfor name in overlay[\"unchanged_files\"]:\n b=(Path(q[\"old_component\"])/name).read_bytes()\n assert b==entries[\"component/\"+name];old[name]=ident(b)\nassert len(old)==171\ndump(O/\"ORIGINAL171.json\",dict(file_count=171,files=old,all_original_byte_identical=True))\nparts=[];(O/\"archive\").mkdir()\nfor index,at in enumerate(range(0,len(archive),49152)):\n name=f\"archive/part-{index:04}.b64\";(O/name).write_bytes(base64.b64encode(archive[at:at+49152]));parts.append(name)\n(O/\"restore.py\").write_text(q[\"restore\"]);(O/\"run.py\").write_text(q[\"run\"]);(O/\"README.md\").write_text(q[\"readme\"])\nfiles={p.relative_to(O).as_posix():ident(p.read_bytes())for p in sorted(O.rglob(\"*\"))if p.is_file()}\nassert all(pin[\"bytes\"]<=65536 for pin in files.values())\ndump(O/\"PUBLIC_INPUTS.json\",dict(schema=\"heptatorch.fe99-public-source-inputs.v1\",archive=dict(identity=ident(archive),parts=parts),file_count=len(files),files=files,\n original97_plus2_preserved=True,native_and_numeric_qualification_not_inferred=True))\nraw=(O/\"PUBLIC_INPUTS.json\").read_bytes()\npreparation=dict(directory=str(O),manifest=ident(raw),part_count=len(parts),files=len(files)+1,unchanged_original_files=171,\n all206_archive_members_checked=True,total_public_bytes=sum(x[\"bytes\"]for x in files.values())+len(raw))\ndump(O.parent/\"FE97_PUBLIC_PREPARED.json\",preparation);print(json.dumps(preparation))\n"
+    ],
+    "created_unix_ms": 1797997214956,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a2a0fc3cec-d253-f170",
+    "idempotency_key": "r40-fe97-public-source-package-v1",
+    "launch_error": "Remote launch outcome unavailable",
+    "launch_state": "launch_unknown",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2a0fc3cec-d253-f170",
+    "request_digest": "b914a1974c7fc6e34840b807a4fcb4797cb34fc47137108e3751b32da6e1796b",
+    "request_fingerprint": 13336462067746458000,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2a0fc3cec-d253-f170"
+  },
+  "launch": {
+    "automatic_retry": false,
+    "job_id": "1a2a0fc3cec-d253-f170",
+    "outcome": "unknown",
+    "reconcile_via": "process_status",
+    "state": "launch_unknown",
+    "status_authoritative": false
+  },
+  "local_record_pending": false,
+  "reused": false
+}
