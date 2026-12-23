@@ -1,0 +1,13 @@
+# Original76 and Sum32: actual admission on the frozen f846 image
+
+Both original outer entries and their unchanged complete qualification functions have executed successfully after the complete legacy source identity bridge. Original76 passed all 76 cases, 83,129 frames and 481,580 assertions. Sum32 passed all 32 cases, all 626 reference events, 65,069 frames and 460,075 assertions. These are new actual executions on the same f846 image and build receipt recorded in SCOPE.json.
+
+The complete selected producer ran three stages. Its authoritative process exit is **1** because the subsequent Half47 stage was blocked by its missing strict semantic reference locator before native execution. That failure and the entire producer report remain included. It does not invalidate the two completed outer phases, and it is not converted to a passing producer status. The two child processes each completed with exit 0, both streams at EOF, no cleanup errors, and the original full qualification predicates passed.
+
+This scope includes every complete native report found in both successful output trees, complete current observer source inputs, the whole legacy source bridge and exact inverses to the original700 observers, original reference identities, both original qualification functions in the complete coordinator, and the source/build membership and nine-field fences. Larger artifacts are losslessly gzip/base64 encoded in ordered parts. verify_evidence.py decodes every artifact, runs both complete original qualification functions, restores both original700 source recipes and executes their original assertions, and verifies whole source inverses and physical fence equality. It does not execute native tests.
+
+All raw owner payloads and wire journals remain retained in the operator producer directories recorded in ARTIFACTS.json; this scope does not include every such payload or qualify a portable full-repository restoration. Existing original76 and Sum protocol publications remain separate and unchanged. No Full35 or full PyTorch rewrite qualification is claimed. The original E44 Full35 failures are retained separately; this package closes only these two actual selected outer phases.
+
+Use `python3 -I -S -B verify_evidence.py --expected-inputs-sha256 <published INPUTS.json SHA256> --extract <fresh directory>` to verify and recover all complete included artifacts.
+
+The first packaging attempt is preserved under retained-packaging-failures. Its missing `inputs` key was a packaging error: the original Sum32 report binds its full 2,001-file registry under `checked_inputs`. The v2 packer reads that exact complete original registry, retaining the original report bytes and all input identities.
