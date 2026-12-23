@@ -1,0 +1,76 @@
+name: Private allocation cross-run raw producer SOURCE held
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - '.github/workflows/hia-private-allocation-raw-producer-source.yml'
+      - 'continuation/private_allocation_artifact_readback_v1/finite-raw-producer-v1/**'
+permissions:
+  contents: read
+concurrency:
+  group: hia-private-allocation-raw-producer-source-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source:
+    if: ${{ github.run_attempt == 1 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Check out all fixed producer, unchanged reader, discovery, and HELD replay sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/private_allocation_artifact_readback_v1/finite-owner-replay-v1/replay_finite.py
+            /continuation/private_allocation_artifact_readback_v1/finite-owner-replay-v1/replay-input.json
+            /continuation/private_allocation_artifact_readback_v1/finite-owner-replay-v1/original-function-bodies.json
+            /continuation/private_allocation_artifact_readback_v1/finite-evidence-discovery-v1/check_source.py
+            /continuation/private_allocation_artifact_readback_v1/finite-evidence-discovery-v1/input.json
+            /continuation/private_allocation_artifact_readback_v1/read_original_allocation.py
+            /continuation/private_allocation_artifact_readback_v1/finite-raw-producer-v1/original-prior-bounded-readback.json
+            /continuation/private_allocation_artifact_readback_v1/input.json
+            /continuation/private_allocation_artifact_readback_v1/finite-raw-producer-v1/produce_raw_closure.py
+            /continuation/private_allocation_artifact_readback_v1/finite-raw-producer-v1/producer-input.json
+            /.github/workflows/hia-private-allocation-raw-producer-source.yml
+      - name: Compile all four Python sources and exercise four actual unbound constructor refusals
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          export RAW_PRODUCER_SOURCE_SCOPE="$RUNNER_TEMP/hia-private-allocation-raw-producer-source-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf '%s\n' "RAW_PRODUCER_SOURCE_SCOPE=$RAW_PRODUCER_SOURCE_SCOPE" >> "$GITHUB_ENV"
+          mkdir -p "$RAW_PRODUCER_SOURCE_SCOPE"
+          sha256sum --check --strict <<'PINS'
+          bfc2f33ee1c9d9071300de15a2bb56e10d0c4aeb93a2066176db244a20b11281  continuation/private_allocation_artifact_readback_v1/finite-owner-replay-v1/replay_finite.py
+          28e65af5c3185a54872f9761c998ec1b0b7d958f402f3bb002a47e7d30d1b376  continuation/private_allocation_artifact_readback_v1/finite-owner-replay-v1/replay-input.json
+          66cebe3cfe3daf573e57b7ce967e09dcf2f973302781de8fc6efcae72abb5b49  continuation/private_allocation_artifact_readback_v1/finite-owner-replay-v1/original-function-bodies.json
+          90d27055447deea3a853d423e6937e63713f2ddcb8f9c44d301dad9b1c98f26a  continuation/private_allocation_artifact_readback_v1/finite-evidence-discovery-v1/check_source.py
+          49a7d305121da9939a9e43ab6ce49ac92c84c3cbad2fabd5dcbb91cb78a83889  continuation/private_allocation_artifact_readback_v1/finite-evidence-discovery-v1/input.json
+          12f141c0805c5df3508399cfc286767c54e163b5371c683c98311a53614e41a5  continuation/private_allocation_artifact_readback_v1/read_original_allocation.py
+          38aea0ab3671946754fd29a38689f8e6521bd47ee30ac064dbc5345724a995c9  continuation/private_allocation_artifact_readback_v1/finite-raw-producer-v1/original-prior-bounded-readback.json
+          3e45b963f75d9c16bcf31f49d4cd8491b8e948d754137edbfbe30903e5cf1301  continuation/private_allocation_artifact_readback_v1/input.json
+          f31f17d4a2d71c4b544f57a7a51b8a19ce1fdff328312a1c5ee9406ae8875478  continuation/private_allocation_artifact_readback_v1/finite-raw-producer-v1/produce_raw_closure.py
+          5a669cff194ccf38ad5dadc92d0c7838f75e17ef3309d5f68b101bc44ba3960f  continuation/private_allocation_artifact_readback_v1/finite-raw-producer-v1/producer-input.json
+          PINS
+          timeout --signal=INT --kill-after=10s 60s \
+            python3.12 -I -S -B continuation/private_allocation_artifact_readback_v1/finite-raw-producer-v1/produce_raw_closure.py \
+              --repository "$GITHUB_WORKSPACE" \
+              --input "$GITHUB_WORKSPACE/continuation/private_allocation_artifact_readback_v1/finite-raw-producer-v1/producer-input.json" \
+              --input-sha256 5a669cff194ccf38ad5dadc92d0c7838f75e17ef3309d5f68b101bc44ba3960f \
+              --mode source \
+              --output "$RAW_PRODUCER_SOURCE_SCOPE/source" \
+              2>&1 | tee "$RAW_PRODUCER_SOURCE_SCOPE/source.console"
+      - name: Preserve complete SOURCE report and any original exception
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: private-allocation-raw-producer-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-private-allocation-raw-producer-source-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          include-hidden-files: true
