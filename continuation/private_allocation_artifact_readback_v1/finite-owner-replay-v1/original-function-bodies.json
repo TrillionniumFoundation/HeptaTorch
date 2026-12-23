@@ -1,0 +1,563 @@
+{
+  "schema": "heptatorch.private-allocation-finite-replay.original-source-bodies.v1",
+  "status": "SOURCE_ONLY_NO_ACTUAL_REPLAY",
+  "modules": {
+    "common": {
+      "pin": {
+        "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/common.py",
+        "blob_sha": "dff5f44377b2885f8fa7ec3256d3b9281aa877c7",
+        "bytes": 5155,
+        "sha256": "3f5c43d2c271a51059d29fd159d96da68ab0730be966a6c5efd3e0b68b560605"
+      },
+      "whole_module": true,
+      "complete_original_source": "\"\"\"Bounded custody for the own4005 unified training source and new-image profile.\"\"\"\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path, PurePosixPath\nimport re\nimport stat\nimport sys\nimport types\n\nHERE = Path(__file__).resolve().parent\nROOT = HERE.parents[2]\n\n\ndef need(ok, message):\n    if not ok:\n        raise ValueError(message)\n\n\ndef identity(raw):\n    need(type(raw) is bytes, \"whole bytes required\")\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest()}\n\n\ndef encode(value):\n    return (json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + \"\\n\").encode(\"utf-8\")\n\n\ndef unique(pairs):\n    result = {}\n    for key, value in pairs:\n        need(key not in result, \"duplicate JSON key: \" + key)\n        result[key] = value\n    return result\n\n\ndef decode(raw):\n    return json.loads(raw.decode(\"utf-8\", \"strict\"), object_pairs_hook=unique,\n                      parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))\n\n\ndef relative(root, value):\n    need(type(value) is str and value and \"\\\\\" not in value, \"relative source path\")\n    name = PurePosixPath(value)\n    need(not name.is_absolute() and str(name) == value and \"..\" not in name.parts,\n         \"normalized relative source path\")\n    path = root\n    for part in name.parts:\n        path /= part\n        need(not path.is_symlink(), \"no symlink in bound source path\")\n    return path\n\n\ndef physical(info):\n    return {\"device\": info.st_dev, \"inode\": info.st_ino, \"mode\": info.st_mode,\n            \"size\": info.st_size, \"mtime_ns\": info.st_mtime_ns,\n            \"ctime_ns\": info.st_ctime_ns, \"links\": info.st_nlink}\n\n\ndef regular(path, expected=None):\n    path = Path(path)\n    need(not path.is_symlink(), \"regular non-symlink input\")\n    with path.open(\"rb\") as stream:\n        before = os.fstat(stream.fileno())\n        need(stat.S_ISREG(before.st_mode), \"regular input descriptor\")\n        raw = stream.read()\n        after = os.fstat(stream.fileno())\n    need(physical(before) == physical(after) and len(raw) == before.st_size,\n         \"whole input stable during read\")\n    value = identity(raw)\n    if type(expected) is str:\n        need(re.fullmatch(r\"[0-9a-f]{64}\", expected) and value[\"sha256\"] == expected,\n             \"exact expected SHA-256\")\n    elif expected is not None:\n        need(all(value[key] == expected[key] for key in (\"bytes\", \"sha256\")),\n             \"complete expected byte identity\")\n    return raw, {\"identity\": value, \"physical\": physical(after)}\n\n\ndef write_bytes(path, raw, mode=0o600):\n    path = Path(path)\n    need(type(raw) is bytes and not path.exists(), \"fresh complete output\")\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open(\"xb\") as stream:\n        stream.write(raw)\n        stream.flush()\n        os.fsync(stream.fileno())\n    path.chmod(mode)\n    reread, fact = regular(path)\n    need(reread == raw, \"whole output readback\")\n    return fact\n\n\ndef write(path, value):\n    return write_bytes(path, encode(value))\n\n\nclass Inputs:\n    def __init__(self):\n        self.rows = {}\n\n    def bind(self, path, expected=None):\n        path = Path(path).resolve(strict=True)\n        raw, fact = regular(path, expected)\n        key = str(path)\n        need(key not in self.rows or self.rows[key] == fact, \"previous complete input changed\")\n        self.rows[key] = fact\n        return raw\n\n    def recheck(self):\n        result = {}\n        for path, before in self.rows.items():\n            unused, after = regular(Path(path), before[\"identity\"])\n            need(before == after, \"whole input and physical identity unchanged\")\n            result[path] = after\n        return result\n\n    def module(self, path, expected, name):\n        path = Path(path)\n        raw = self.bind(path, expected)\n        module = types.ModuleType(name)\n        module.__file__ = str(path)\n        exec(compile(raw, str(path), \"exec\", dont_inherit=True, optimize=0), module.__dict__)\n        need(self.bind(path, expected) == raw, \"module source unchanged after import\")\n        return module\n\n\ndef contract(expected_sha, inputs):\n    need(__debug__ and sys.implementation.name == \"cpython\" and sys.version_info[:2] == (3, 12)\n         and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,\n         \"isolated CPython3.12 -I -S -B with assertions\")\n    raw = inputs.bind(HERE / \"contract.json\", expected_sha)\n    value = decode(raw)\n    need(value[\"schema\"] == \"heptatorch.main3908.unified-f64-mse-scalar-view44-native.v1\"\n         and value[\"opcode\"] == 60200 and value[\"optimizer_opcodes\"] == [60201, 60202]\n         and value[\"profile\"] == \"main3908-unified-f64-mse-scalar-view44-native-v1\" and value[\"wire_version\"] == 1\n         and value[\"strict_external_call_limit\"] == 32768\n         and value[\"packing_limits\"] == {\"functions\":256,\"blocks\":2560,\"instructions\":8192}\n         and value[\"packing_strategy\"][\"name\"] == \"preserve4005-bodies-view44-seven-intact-moves-v1\"\n         and value[\"packing_strategy\"][\"legacy_heuristic\"][\"applies_to_this_strategy\"] is False,\n         \"exact own4005 unified contract and independent strategy; original hard bounds\")\n    return value\n"
+    },
+    "driver": {
+      "pin": {
+        "path": "continuation/f64_nested_sub_v1/allocation-followup-v1/run_allocation.py",
+        "blob_sha": "cdbe14ee5892e83954bc663c22c8db701cbeb3aa",
+        "bytes": 31530,
+        "sha256": "2b115c9ce93fb67a12a7b9d51f80624dcbcc369c6aa264c6c9c0f1189f52b9ca"
+      },
+      "constants": [
+        {
+          "name": "BASE",
+          "source": "BASE = 139264\n",
+          "identity": {
+            "blob_sha": "df68b6b26301d5e34487f30e35f03b0c59212e65",
+            "bytes": 14,
+            "sha256": "5712d21b9091df8047ea855cf6c113b26badfa64b6de0259c4bc67b179626aa5"
+          }
+        },
+        {
+          "name": "MAX_OWNER",
+          "source": "MAX_OWNER = 16777216\n",
+          "identity": {
+            "blob_sha": "5cd08419fd726d1216cb161499a7d2188ec70f46",
+            "bytes": 21,
+            "sha256": "ed7c7106b360e729b5f7505c666ebce2461b4c1e7b791678e5f7b2a38b6ece0f"
+          }
+        },
+        {
+          "name": "MAX_RAW_ITEM",
+          "source": "MAX_RAW_ITEM = 67108864\n",
+          "identity": {
+            "blob_sha": "f1e489b4d815b17d71d3daee7cc3dc4e55bee9b9",
+            "bytes": 24,
+            "sha256": "33fbd0b005b4c0be9426fb7582d45d0486ca140bb64f79d7a58c59d70901acae"
+          }
+        },
+        {
+          "name": "HIGH_AS",
+          "source": "HIGH_AS = 536870912\n",
+          "identity": {
+            "blob_sha": "5fa21100d13e035e0e14023847fb241f1276c48f",
+            "bytes": 20,
+            "sha256": "af7ae309a9c62fe76b0e5a8cfcf3574e06d9139e2940ae1dd473bd75c8a64ef7"
+          }
+        },
+        {
+          "name": "PAGE",
+          "source": "PAGE = 4096\n",
+          "identity": {
+            "blob_sha": "9150e1abf91b55abea87c5bf425b721ca384671f",
+            "bytes": 12,
+            "sha256": "e91236eaf4148985989f2da1f388d6686883e8e744119aa24a215dc4c493b8b3"
+          }
+        },
+        {
+          "name": "MAX_FILLERS",
+          "source": "MAX_FILLERS = 48\n",
+          "identity": {
+            "blob_sha": "e716291f4df9d1aeb92371637f60e8a405c490b4",
+            "bytes": 17,
+            "sha256": "afa691332d008d295292f5958d307ad0aa93057044234976048c46f602cbecf4"
+          }
+        },
+        {
+          "name": "MAX_PROCESSES",
+          "source": "MAX_PROCESSES = 48\n",
+          "identity": {
+            "blob_sha": "8acc96cf1146cb9c3664414e5dbabfcefa82adfc",
+            "bytes": 19,
+            "sha256": "c2dc5bbd866ff474f1f90b7d5267e00cc77282728b8f8b597bbea9dffb0b33ba"
+          }
+        },
+        {
+          "name": "PROCESS_SECONDS",
+          "source": "PROCESS_SECONDS = 120\n",
+          "identity": {
+            "blob_sha": "8854165e5c9dd746cea58644caed90b53ae513b8",
+            "bytes": 22,
+            "sha256": "a3cad1bc4ec8c8706e4bf886dd9d38dacd97fee5dcdc891dbed5f744fc3ac3e8"
+          }
+        },
+        {
+          "name": "TOTAL_SECONDS",
+          "source": "TOTAL_SECONDS = 600\n",
+          "identity": {
+            "blob_sha": "73f6568f1520875fe09e375e4a4d3e033c7859db",
+            "bytes": 20,
+            "sha256": "c40da28ab516996e87354e4579cb4339ad8b20b9157561252efd4b7c8879981d"
+          }
+        },
+        {
+          "name": "RAW_PART",
+          "source": "RAW_PART = 32768\n",
+          "identity": {
+            "blob_sha": "a24a850bb9929dfcddf4681288e71653bae4b526",
+            "bytes": 17,
+            "sha256": "11c76bb69169d2784aff3d494813294c38dde1c8bb93ebd064e85923e4d68587"
+          }
+        },
+        {
+          "name": "RAW_MARKER",
+          "source": "RAW_MARKER = \"HEPTATORCH_ALLOCATION_RAW_V1 \"\n",
+          "identity": {
+            "blob_sha": "b0d00d94469988734f4edf1f9a03b7f2873d920f",
+            "bytes": 45,
+            "sha256": "f18aad383c81a7829f27e23ea33c751f8877ec28d6296183adcb3f2ebfc032a8"
+          }
+        },
+        {
+          "name": "REPORT_MARKER",
+          "source": "REPORT_MARKER = \"HEPTATORCH_ALLOCATION_REPORT_V1 \"\n",
+          "identity": {
+            "blob_sha": "080a729198b781af1612e6c5348d3abca131b9b8",
+            "bytes": 51,
+            "sha256": "532bb40fdf38e5b78d48fd975dbcc5d609abac779cd54f49c1221ca68dbc2e92"
+          }
+        },
+        {
+          "name": "EMPTY_SHA256",
+          "source": "EMPTY_SHA256 = hashlib.sha256(b\"\").hexdigest()\n",
+          "identity": {
+            "blob_sha": "508d5955aedad3c9eecc9dafd1f84bf164cf9d3b",
+            "bytes": 47,
+            "sha256": "dbead678dfc6b0204dfb186f3d316c509a2eb34cd05e53bade940c0fde4b7efb"
+          }
+        }
+      ],
+      "definitions": [
+        {
+          "name": "whole",
+          "source": "def whole(raw):\n    C.need(type(raw) is bytes, \"whole raw bytes\")\n    return dict(blob_sha=hashlib.sha1(b\"blob \" + str(len(raw)).encode(\"ascii\") + b\"\\0\" + raw).hexdigest(),\n                bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n",
+          "identity": {
+            "blob_sha": "4fc3a4a463dda9c1fa60c0f2da2043e79e3c3a43",
+            "bytes": 245,
+            "sha256": "4dc76407b273d32862d502bd0aeed7f3f1023b634e2ae74e72710f236f904fbe"
+          }
+        },
+        {
+          "name": "NativeDeadline",
+          "source": "class NativeDeadline(TimeoutError):\n    pass\n",
+          "identity": {
+            "blob_sha": "521165193c6fc23df29c4538a821b6f075d73a55",
+            "bytes": 45,
+            "sha256": "425ac3fb7514fceca868339699ab53f69f92adcd265e1b4459355323e1bad425"
+          }
+        },
+        {
+          "name": "Budget",
+          "source": "class Budget:\n    def __init__(self):\n        self.started = time.monotonic()\n        self.processes = 0\n        self.old_handler = None\n        self.armed = False\n\n    def alarm(self, unused_signum, unused_frame):\n        raise NativeDeadline(\"complete actual native setup/search exceeded 600 seconds\")\n\n    def arm(self):\n        C.need(not self.armed and signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0),\n               \"one explicit native deadline, no overwritten timer\")\n        self.old_handler = signal.signal(signal.SIGALRM, self.alarm)\n        signal.setitimer(signal.ITIMER_REAL, TOTAL_SECONDS)\n        self.started = time.monotonic()\n        self.armed = True\n\n    def disarm(self):\n        if self.armed:\n            signal.setitimer(signal.ITIMER_REAL, 0.0)\n            signal.signal(signal.SIGALRM, self.old_handler)\n            self.armed = False\n\n    def remaining(self):\n        left = TOTAL_SECONDS - (time.monotonic() - self.started)\n        if left <= 0:\n            raise NativeDeadline(\"complete actual native setup/search deadline\")\n        return left\n\n    def next_process(self):\n        self.remaining()\n        C.need(self.processes < MAX_PROCESSES, \"at most48 complete private processes\")\n        self.processes += 1\n        return self.processes\n",
+          "identity": {
+            "blob_sha": "cba3e6cfcfb56a9217101297f1c7bb9348f265a9",
+            "bytes": 1278,
+            "sha256": "db79a865735f224d6fcba06724828ae21f39537e1b259c4e882162de2c98d3e2"
+          }
+        },
+        {
+          "name": "RawEvidence",
+          "source": "class RawEvidence:\n    def __init__(self, output):\n        self.output = output\n        self.directory = output / \"raw-cas\"\n        self.directory.mkdir(parents=True, exist_ok=False)\n        self.rows = {}\n\n    def capture(self, label, raw):\n        C.need(type(label) is str and label and type(raw) is bytes and len(raw) <= MAX_RAW_ITEM,\n               \"complete bounded raw evidence item\")\n        identity = whole(raw)\n        name = identity[\"sha256\"] + \".bin\"\n        target = self.directory / name\n        key = identity[\"sha256\"]\n        if key not in self.rows:\n            C.write_bytes(target, raw)\n            self.rows[key] = dict(path=target.relative_to(self.output).as_posix(),\n                                  identity=identity, labels=[])\n        row = self.rows[key]\n        C.need(row[\"identity\"] == identity and C.regular(target, identity)[0] == raw,\n               \"complete deduplicated evidence readback\")\n        if label not in row[\"labels\"]:\n            row[\"labels\"].append(label)\n        return dict(path=row[\"path\"], identity=dict(identity))\n\n    def collect_setup(self, setup):\n        if not setup.exists():\n            return\n        for path in sorted(setup.rglob(\"*\")):\n            C.need(not path.is_symlink(), \"no linked setup evidence\")\n            if path.is_dir():\n                continue\n            C.need(path.is_file(), \"one regular complete setup evidence file\")\n            raw, unused = C.regular(path)\n            self.capture(\"setup-file:\" + path.relative_to(self.output).as_posix(), raw)\n\n    def transport(self, stream=None):\n        stream = sys.stdout if stream is None else stream\n        for key in sorted(self.rows):\n            row = self.rows[key]\n            raw, unused = C.regular(self.output / row[\"path\"], row[\"identity\"])\n            C.need(whole(raw) == row[\"identity\"], \"whole original bytes before console transport\")\n            count = (len(raw) + RAW_PART - 1) // RAW_PART\n            begin = dict(kind=\"begin\", path=row[\"path\"], complete_identity=row[\"identity\"],\n                         labels=row[\"labels\"], part_count=count, part_bytes_bound=RAW_PART)\n            stream.write(RAW_MARKER + json.dumps(begin, sort_keys=True) + \"\\n\")\n            for ordinal in range(count):\n                offset = ordinal * RAW_PART\n                part = raw[offset:offset + RAW_PART]\n                item = dict(kind=\"part\", path=row[\"path\"], ordinal=ordinal, offset_bytes=offset,\n                            bytes=len(part), sha256=hashlib.sha256(part).hexdigest(),\n                            base64=base64.b64encode(part).decode(\"ascii\"))\n                stream.write(RAW_MARKER + json.dumps(item, sort_keys=True) + \"\\n\")\n            end = dict(kind=\"end\", path=row[\"path\"], complete_identity=row[\"identity\"],\n                       part_count=count, complete_bytes=len(raw))\n            stream.write(RAW_MARKER + json.dumps(end, sort_keys=True) + \"\\n\")\n        stream.flush()\n",
+          "identity": {
+            "blob_sha": "db32ed6c264f415fd77bc846d89d2bffbbe1855e",
+            "bytes": 2941,
+            "sha256": "e6005b8d8308c3b4e265797f74f4f1e97b0f732a8d01b800b44f46eea9f5c8eb"
+          }
+        },
+        {
+          "name": "clean_native_result",
+          "source": "def clean_native_result(row):\n    return (row.get(\"started\") is True\n            and type(row.get(\"exit_code\")) is int and row[\"exit_code\"] == 0\n            and row.get(\"stdout_EOF\") is True and row.get(\"stderr_EOF\") is True\n            and row.get(\"limit_applied_before_exec\") is True\n            and row.get(\"timed_out\") is False and row.get(\"forced_cleanup\") is False\n            and row.get(\"protocol_valid\") is True and row.get(\"error\") is None\n            and row.get(\"stderr\") == dict(bytes=0, sha256=EMPTY_SHA256))\n",
+          "identity": {
+            "blob_sha": "ada7195ed80ae1c62e4f035b45d17a6460ff4dfe",
+            "bytes": 523,
+            "sha256": "d08d1f33be701e80250d0b1a5cc09b70c08f7ca880e1b8b0e633f4dcd061ce47"
+          }
+        },
+        {
+          "name": "classify",
+          "source": "def classify(row, returned_owner, original_owner, expected_owner):\n    \"\"\"Classify only a complete actual native response, never a process failure.\"\"\"\n    if not clean_native_result(row):\n        return \"NONQUALIFYING_PROCESS_OR_PROTOCOL\"\n    if not (type(returned_owner) is bytes and type(original_owner) is bytes\n            and type(expected_owner) is bytes and original_owner and expected_owner):\n        return \"UNEXPECTED_CLEAN_NATIVE_RESPONSE\"\n    if type(row.get(\"returned_bytes\")) is not int:\n        return \"UNEXPECTED_CLEAN_NATIVE_RESPONSE\"\n    status = row.get(\"actual_status\")\n    if type(status) is not int:\n        return \"UNEXPECTED_CLEAN_NATIVE_RESPONSE\"\n    records = row.get(\"complete_records\")\n    if not (type(records) is list and all(type(r) is dict\n            and set(r) == {\"opcode\", \"value\", \"payload_hex\"}\n            and type(r[\"opcode\"]) is int and type(r[\"value\"]) is int\n            and type(r[\"payload_hex\"]) is str for r in records)):\n        return \"UNEXPECTED_CLEAN_NATIVE_RESPONSE\"\n    if (row.get(\"returned_bytes\") == 64 and status == 0\n            and records == [dict(opcode=57, value=1, payload_hex=\"\")]\n            and returned_owner == expected_owner):\n        return \"BACKWARD_SUCCESS_EXACT_OWNER\"\n    if (row.get(\"returned_bytes\") == 64 and status == 0\n            and records == [dict(opcode=98, value=0, payload_hex=\"\")]\n            and returned_owner == original_owner):\n        return \"EMPTY_READ_SUCCESS_EXACT_OWNER\"\n    if (row.get(\"returned_bytes\") == 32 and status == 3\n            and records == [] and returned_owner == original_owner):\n        return \"ALLOCATION3_EXACT_OWNER_ROLLBACK\"\n    return \"UNEXPECTED_CLEAN_NATIVE_RESPONSE\"\n",
+          "identity": {
+            "blob_sha": "6cc16232c186d28d828c04c775e75e9013cb1ef7",
+            "bytes": 1687,
+            "sha256": "6ab94b9a7ef738976462d570cf0b30eda6af2721f4aa615f908e0bde8e11edb5"
+          }
+        },
+        {
+          "name": "free_extents",
+          "source": "def free_extents(raw, observer):\n    memory = observer.Memory(raw)\n    slots, pool, start = memory.slots, memory.original.pool, memory.start\n    C.need(type(raw) is bytes and 0 < len(raw) <= MAX_OWNER\n           and BASE == observer.base.BASE and start + pool == len(raw),\n           \"complete real bounded original Owner geometry\")\n    count = memory.q(BASE + 32)\n    table = BASE + 128 + 512 * slots\n    C.need(0 <= count <= slots + 1 and table + 16 * (slots + 1) <= start,\n           \"original slots-plus-one free extent table\")\n    rows, previous_end = [], 0\n    for ordinal in range(count):\n        offset, length = struct.unpack_from(\"<2Q\", raw, table + ordinal * 16)\n        C.need(length > 0 and offset % 16 == length % 16 == 0\n               and previous_end <= offset <= pool and length <= pool - offset,\n               \"sorted complete aligned free extent inside original pool\")\n        rows.append(dict(ordinal=ordinal, offset=offset, bytes=length))\n        previous_end = offset + length\n    return dict(owner=whole(raw), slots=slots, pool_bytes=pool, pool_start=start,\n                table_offset=table, count=count, rows=rows,\n                maximum_free_bytes=max((r[\"bytes\"] for r in rows), default=0))\n",
+          "identity": {
+            "blob_sha": "e61501e3ae156bb562b3370f1cf95c2f8bf082c3",
+            "bytes": 1222,
+            "sha256": "0b34e14328556316dc604824780652081f5525a4da53bad286f97e65b6914046"
+          }
+        },
+        {
+          "name": "setup_owner",
+          "source": "def setup_owner(binary, output, wire, observer, native_run, fixture_run, evidence, budget, report):\n    active = native_run.Run(binary, output / \"setup\", wire, observer, HIGH_AS)\n    report[\"actual_native_started\"] = True\n    report[\"active_pid\"] = active.session.pid\n    try:\n        state = fixture_run.graph(active, [2], \"shared-leaf-diamond\", \"allocation-setup\")\n        for name, handle in state[\"leaves\"].items():\n            row = active.call([(91, handle)], \"allocation-setup/\" + name + \"/grad-unallocated\",\n                              readonly=True)[0]\n            C.need(row[\"value\"] == 0 and row[\"payload\"] == b\"\",\n                   \"no existing gradient allocation before capacity exhaustion\")\n        active.audit(\"allocation-setup/native-audit-before-capacity-fill\")\n        handles = dict(state[\"leaves\"], p=state[\"p\"], q=state[\"q\"],\n                       root=state[\"root\"], seed=state[\"seed\"])\n        before_facts = {name:active.memory(\"allocation-setup/before/\" + name).tensor(handle)\n                        for name, handle in handles.items()}\n        root_id = before_facts[\"root\"][\"node\"]\n        C.need(0 < root_id <= 65535, \"actual admitted bounded nested root descriptor\")\n        queue_bytes = 56 + 40 * (root_id + 1)\n        aligned_queue = (queue_bytes + 15) & ~15\n        fillers = []\n        for ordinal in range(MAX_FILLERS + 1):\n            budget.remaining()\n            snapshot = active.owner(\"allocation-capacity/%02d/before\" % ordinal)\n            inventory = free_extents(snapshot[\"bytes\"], observer)\n            if inventory[\"maximum_free_bytes\"] < aligned_queue:\n                break\n            C.need(ordinal < MAX_FILLERS, \"at most48 genuine noAD filler Tensors\")\n            amount = min(inventory[\"maximum_free_bytes\"] - 256, (1048576 - 4096) & ~15) & ~15\n            C.need(amount >= 16, \"genuine filler makes finite original pool progress\")\n            row = fixture_run.tensor_row([amount // 8], [0.0] * (amount // 8), False)\n            handle = active.create(row, \"allocation-capacity/%02d/filler\" % ordinal)\n            after = active.owner(\"allocation-capacity/%02d/after\" % ordinal)\n            fillers.append(dict(ordinal=ordinal, public_handle=handle,\n                                requested_data_bytes=amount, before=inventory,\n                                after=free_extents(after[\"bytes\"], observer)))\n        frozen = active.owner(\"allocation-input/frozen\")\n        inventory = free_extents(frozen[\"bytes\"], observer)\n        C.need(inventory[\"maximum_free_bytes\"] < aligned_queue,\n               \"actual unchanged queue allocation cannot fit any current real free extent\")\n        memory = observer.Memory(frozen[\"bytes\"])\n        after_facts = {name:memory.tensor(handle) for name, handle in handles.items()}\n        C.need(after_facts == before_facts,\n               \"all real nested graph descriptors Storage Version and data unchanged by fillers\")\n        command = (57, state[\"root\"], state[\"seed\"], 1)\n        empty = (98, state[\"root\"], 0, 0)\n        C.need(len(wire.packet([command])) == len(wire.packet([empty])) == 96,\n               \"matched input lengths for only public opcode57 versus empty98\")\n        fixture_run.backward(active, state[\"root\"], state[\"seed\"], 1,\n                             \"allocation-high-session/first-backward\")\n        expected = active.owner(\"allocation-high-session/complete-before-grad-publication\")\n        expected_inventory = free_extents(expected[\"bytes\"], observer)\n        C.need(expected_inventory[\"pool_bytes\"] > inventory[\"pool_bytes\"],\n               \"actual successful nested backward expanded the original pool\")\n        unused, gradients = fixture_run.gradients(active, state, \"allocation-high-session/gradients\")\n        active.audit(\"allocation-high-session/native-audit\")\n        report[\"setup\"] = dict(graph=\"shared-leaf-diamond\", shape=[2],\n            complete_state=state, complete_before_filler_graph=before_facts,\n            complete_after_filler_graph=after_facts, root_descriptor=root_id,\n            exact_original_queue_bytes=queue_bytes, aligned_queue_bytes=aligned_queue,\n            complete_fillers=fillers, frozen_inventory=inventory,\n            successful_inventory=expected_inventory, no_private_state_mutation=True,\n            graph_data_and_Versions_preserved=True,\n            before_owner=evidence.capture(\"frozen-genuine-owner\", frozen[\"bytes\"]),\n            successful_owner=evidence.capture(\"successful-genuine-owner\", expected[\"bytes\"]),\n            complete_actual_gradients=gradients,\n            graph_claim=\"Sub(Mul(x,y),Mul(x,z)); same x parent accumulates after both incoming edges\")\n        report[\"setup_session\"] = active.finish()\n        budget.remaining()\n        return frozen[\"bytes\"], expected[\"bytes\"], command, empty\n    except BaseException:\n        try:\n            active.failure()\n        finally:\n            for name in (\"requests\", \"responses\"):\n                handle = getattr(active.session, name, None)\n                if handle is not None and not handle.closed:\n                    handle.flush()\n                    handle.close()\n        raise\n",
+          "identity": {
+            "blob_sha": "3b52b79e9e932f0dc70aa4845e0cdb5b89dc21d2",
+            "bytes": 5132,
+            "sha256": "f681afa013776b8cb394a575d919b62f29607007aea8e6638bf81dd2f4033495"
+          }
+        },
+        {
+          "name": "find_window",
+          "source": "def find_window(probe, frozen, expected, backward_command, empty_command):\n    attempts = []\n    def observe(command, limit, label):\n        row, after = probe.run(frozen, command, limit, label)\n        classification = classify(row, after, frozen, expected)\n        observation = dict(ordinal=row[\"ordinal\"], limit_bytes=limit,\n                           command=list(command), classification=classification)\n        attempts.append(observation)\n        C.need(classification != \"UNEXPECTED_CLEAN_NATIVE_RESPONSE\",\n               \"a clean unrelated status or changed Owner is never an allocation result\")\n        return classification, observation\n\n    outcome, high = observe(backward_command, HIGH_AS, \"initial-high57\")\n    C.need(outcome == \"BACKWARD_SUCCESS_EXACT_OWNER\",\n           \"private high-limit57 exactly reproduces genuine session whole Owner\")\n    outcome, high_empty = observe(empty_command, HIGH_AS, \"initial-high98\")\n    C.need(outcome == \"EMPTY_READ_SUCCESS_EXACT_OWNER\",\n           \"private empty98 starts from and returns exact same Owner\")\n    lo, hi = 1, HIGH_AS // PAGE\n    selected = None\n    for ordinal in range(18):\n        if lo > hi:\n            break\n        middle = (lo + hi) // 2\n        limit = middle * PAGE\n        outcome, row = observe(backward_command, limit, \"search-%02d-57\" % ordinal)\n        if outcome == \"ALLOCATION3_EXACT_OWNER_ROLLBACK\":\n            empty_outcome, empty_row = observe(empty_command, limit, \"search-%02d-98\" % ordinal)\n            if empty_outcome == \"EMPTY_READ_SUCCESS_EXACT_OWNER\":\n                selected = dict(limit_bytes=limit, backward=row, empty=empty_row)\n                break\n            lo = middle + 1\n        elif outcome == \"BACKWARD_SUCCESS_EXACT_OWNER\":\n            hi = middle - 1\n        else:\n            lo = middle + 1\n    if selected is None:\n        # At most two adjacent page controls; no unbounded platform-dependent search.\n        for ordinal, pages in enumerate(sorted({max(1, hi), max(1, lo - 1)})):\n            if pages > HIGH_AS // PAGE:\n                continue\n            limit = pages * PAGE\n            outcome, row = observe(backward_command, limit, \"adjacent-%02d-57\" % ordinal)\n            if outcome != \"ALLOCATION3_EXACT_OWNER_ROLLBACK\":\n                continue\n            empty_outcome, empty_row = observe(empty_command, limit, \"adjacent-%02d-98\" % ordinal)\n            if empty_outcome == \"EMPTY_READ_SUCCESS_EXACT_OWNER\":\n                selected = dict(limit_bytes=limit, backward=row, empty=empty_row)\n                break\n    C.need(selected is not None,\n           \"no clean same-limit empty98 / allocation3 window found: actual allocator qualification remains unclosed\")\n    triples = []\n    for ordinal in range(2):\n        high_outcome, high = observe(backward_command, HIGH_AS, \"confirm-%d-high57\" % ordinal)\n        empty_outcome, empty = observe(empty_command, selected[\"limit_bytes\"], \"confirm-%d-low98\" % ordinal)\n        low_outcome, low = observe(backward_command, selected[\"limit_bytes\"], \"confirm-%d-low57\" % ordinal)\n        C.need(high_outcome == \"BACKWARD_SUCCESS_EXACT_OWNER\"\n               and empty_outcome == \"EMPTY_READ_SUCCESS_EXACT_OWNER\"\n               and low_outcome == \"ALLOCATION3_EXACT_OWNER_ROLLBACK\",\n               \"complete repeated high57 / same-low98 / low57 native triple\")\n        triples.append(dict(ordinal=ordinal, high57=high, low98=empty, low57=low))\n    return dict(complete_search_attempts=attempts, selected=selected, complete_repeated_triples=triples,\n                signals_timeouts_and_startup_failures_count_as_success=False,\n                direct_allocator_hard_limit_used=False, exact_failure_instruction_instrumented=False)\n",
+          "identity": {
+            "blob_sha": "a4f520054ac2324713bfda74b93ed8865d1b1545",
+            "bytes": 3697,
+            "sha256": "13efb6da5bc375e1d26c5b5ac63bdd4b4b0e758dc61b70b9f549b6a8dac16037"
+          }
+        }
+      ]
+    },
+    "fixture_run": {
+      "pin": {
+        "path": "continuation/f64_nested_sub_v1/native-qualification-v1/run.py",
+        "blob_sha": "250378247834a87912017a57c82c6a71eaa71127",
+        "bytes": 23759,
+        "sha256": "64e9a1bc4571efe3389517a13ede97fbe2a893244894ecc4f6f30e371e8eb777"
+      },
+      "constants": [
+        {
+          "name": "SHAPES",
+          "source": "SHAPES = [[], [2], [2, 2], [2, 2, 2, 2], [0], [2, 0, 3], [16, 16]]\n",
+          "identity": {
+            "blob_sha": "6b9c38deb86ecbcd766a14b891d53ed51f740009",
+            "bytes": 67,
+            "sha256": "0b85f7998eedbd7ee13ff4587733510a9426a24f87cc841e90d60a2ae079a03b"
+          }
+        },
+        {
+          "name": "GRAPHS",
+          "source": "GRAPHS = (\"shared-intermediate\", \"flat-mul-parent\", \"shared-leaf-diamond\")\n",
+          "identity": {
+            "blob_sha": "f558d943bd42744fa004f07879311f4b924654c1",
+            "bytes": 75,
+            "sha256": "e5a9be4fc8324b01dec836a5205cd0e79577953cd8ca3e38ae41d1a3a0d8a671"
+          }
+        }
+      ],
+      "definitions": [
+        {
+          "name": "plan",
+          "source": "def plan():\n    rows = []\n    for number, shape in enumerate(SHAPES):\n        for graph_name in GRAPHS:\n            rows.append(dict(id=\"numeric-%02d-%s\" % (number, graph_name), kind=\"numeric\",\n                             graph=graph_name, shape=shape))\n    for name in (\"retain-accumulate-release\", \"saved-earlier-left\", \"saved-later-right\",\n                 \"seed-retain-depth-boundaries\", \"batch-saved-rollback\",\n                 \"private-grad-version-exhaustion\"):\n        rows.append(dict(id=name, kind=name))\n    return rows\n",
+          "identity": {
+            "blob_sha": "56c270c7ac21808df4124e04e38eac4609d9ab7e",
+            "bytes": 532,
+            "sha256": "fbe4fc0c9a93b7d7b8769ea82068ba9fd277e595d23b18274a6f9614b17c6fe5"
+          }
+        },
+        {
+          "name": "encoded",
+          "source": "def encoded(values):\n    return struct.pack(\"<\" + \"d\" * len(values), *values).hex()\n",
+          "identity": {
+            "blob_sha": "0f8ecc5f16b37e9221b6803d3f10f7ee05c0f44e",
+            "bytes": 84,
+            "sha256": "cdd7004767d192f14b9d5d3cdbe67c46861f5a6c23f170e4687e7cbff5ebc9dc"
+          }
+        },
+        {
+          "name": "tensor_row",
+          "source": "def tensor_row(shape, values, tracked=True, dtype=4):\n    count = math.prod(shape)\n    C.need(len(shape) <= 4 and count == len(values), \"complete bounded fixture geometry\")\n    strides, stride = [], 1\n    for size in reversed(shape):\n        strides.append(stride)\n        stride *= size\n    raw = struct.pack(\"<\" + (\"d\" if dtype == 4 else \"f\") * count, *values)\n    return dict(dtype=dtype, shape=list(shape), strides=list(reversed(strides)), offset=0,\n                storage_elements=count, physical_hex=raw.hex(), requires_grad=tracked)\n",
+          "identity": {
+            "blob_sha": "37d419a6333441b634cf438cc7b2f7544dcf757c",
+            "bytes": 541,
+            "sha256": "fd011ca5293fc12ffa0058513b2ec70203bb4c8d5c3166286adaba574637334e"
+          }
+        },
+        {
+          "name": "backward",
+          "source": "def backward(run, root, seed, retain, label):\n    row = run.call([(57, root, seed, retain)], label)[0]\n    C.need(row[\"value\"] == 1 and not row[\"payload\"], \"original complete public57 result\")\n",
+          "identity": {
+            "blob_sha": "769591f4bbdda91913a97df81f6fbeaebcf3db84",
+            "bytes": 193,
+            "sha256": "ca39f3dd51781622b963ea0142416ce553df0e892ad17e6d1ede8f71b80652c6"
+          }
+        },
+        {
+          "name": "binary",
+          "source": "def binary(run, opcode, left, right, label):\n    return run.own(run.call([(2, opcode, left, right)], label)[0])\n",
+          "identity": {
+            "blob_sha": "4d765febec0ceb574bbc2a9a40e9de9b84887b5e",
+            "bytes": 112,
+            "sha256": "aa7aee55ec45bad5c525acbe8e0e5fef00baff8adfa2fe20e7357448cd2c144b"
+          }
+        },
+        {
+          "name": "graph",
+          "source": "def graph(run, shape, kind, label):\n    count = math.prod(shape)\n    x = [(i % 7 + 1) / 4 for i in range(count)]\n    y = [(i % 5 + 2) / 2 for i in range(count)]\n    z = [-(i % 3 + 1) / 4 for i in range(count)]\n    seed_values = [1.0] if not shape else [(i % 3 + 1) / 2 for i in range(count)]\n    leaves = {\"x\": run.create(tensor_row(shape, x), label + \"/x\"),\n              \"y\": run.create(tensor_row(shape, y), label + \"/y\")}\n    if kind != \"shared-intermediate\":\n        leaves[\"z\"] = run.create(tensor_row(shape, z), label + \"/z\")\n    p = binary(run, 3, leaves[\"x\"], leaves[\"y\"], label + \"/Mul-p\")\n    if kind == \"shared-intermediate\":\n        root = binary(run, 2, p, p, label + \"/Sub-identical-intermediate\")\n        forward = [0.0] * count\n        derivatives = {\"x\": [0.0] * count, \"y\": [0.0] * count}\n        q = None\n    elif kind == \"flat-mul-parent\":\n        root = binary(run, 2, p, leaves[\"z\"], label + \"/Sub-flat-Mul-parent\")\n        forward = [a * b - c for a, b, c in zip(x, y, z)]\n        derivatives = {\"x\": [b * s for b, s in zip(y, seed_values)],\n                       \"y\": [a * s for a, s in zip(x, seed_values)],\n                       \"z\": [-s for s in seed_values]}\n        q = None\n    else:\n        C.need(kind == \"shared-leaf-diamond\", \"fixed analytical graph\")\n        q = binary(run, 3, leaves[\"x\"], leaves[\"z\"], label + \"/Mul-q\")\n        root = binary(run, 2, p, q, label + \"/Sub-diamond\")\n        forward = [a * b - a * c for a, b, c in zip(x, y, z)]\n        derivatives = {\"x\": [(b - c) * s for b, c, s in zip(y, z, seed_values)],\n                       \"y\": [a * s for a, s in zip(x, seed_values)],\n                       \"z\": [-a * s for a, s in zip(x, seed_values)]}\n    seed = 0 if not shape else run.create(tensor_row(shape, seed_values, False), label + \"/explicit-seed\")\n    root_fact = run.values(root, encoded(forward), label + \"/forward\")\n    C.need(root_fact[\"dtype\"] == 4 and root_fact[\"shape\"] == shape\n           and root_fact[\"requires_grad\"] is True and root_fact[\"operation_kind\"] == 0\n           and root_fact[\"history_word\"] == 2 and root_fact[\"descriptor_words\"][9:11] == [1, 1],\n           \"actual same-shape F64 both-tracked Sub descriptor\")\n    return dict(root=root, seed=seed, leaves=leaves, p=p, q=q, shape=shape,\n                values=dict(x=x, y=y, z=z), forward=forward, derivatives=derivatives,\n                root_fact=root_fact)\n",
+          "identity": {
+            "blob_sha": "6534b1d0191e1254a294341bfaaa1fea079673ed",
+            "bytes": 2394,
+            "sha256": "6a2bc1543ed51a335deffd2a6a8ea576b56e10ca11fa2785ae811c647a10fcc5"
+          }
+        },
+        {
+          "name": "gradients",
+          "source": "def gradients(run, state, label, existing=None, factor=1):\n    result = {} if existing is None else dict(existing)\n    observed = {}\n    for name, leaf in state[\"leaves\"].items():\n        if name not in result:\n            row = run.call([(91, leaf)], label + \"/\" + name + \"/publish-grad\")[0]\n            C.need(not row[\"payload\"] and row[\"value\"] != 0,\n                   \"each reachable leaf has an allocated gradient, including cancellation and empty\")\n            result[name] = run.own(row)\n        expected = [value * factor for value in state[\"derivatives\"][name]]\n        fact = run.values(result[name], encoded(expected), label + \"/\" + name + \"/whole-grad\")\n        C.need(fact[\"dtype\"] == 4 and fact[\"shape\"] == state[\"shape\"]\n               and fact[\"requires_grad\"] is False, \"complete first-order F64 leaf gradient\")\n        observed[name] = dict(leaf=leaf, gradient=result[name], complete_descriptor=fact,\n                              expected_hex=encoded(expected))\n    return result, observed\n",
+          "identity": {
+            "blob_sha": "be5d41240992f74a33c6942023091cd7792bc53c",
+            "bytes": 1010,
+            "sha256": "e44187d50ca525a3edd48a7fb6adda9bf863a776ab5df8f203bbc877c0b495d3"
+          }
+        }
+      ]
+    },
+    "native_run": {
+      "pin": {
+        "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/run.py",
+        "blob_sha": "da1b592235d3389bb39886530365674717c8e044",
+        "bytes": 19680,
+        "sha256": "3bf3a0493dad89d421a4a9fa66c20c25359e19a29df450a2681931108947ec9f"
+      },
+      "constants": [],
+      "definitions": [
+        {
+          "name": "Run",
+          "source": "class Run:\n    def __init__(self, binary, output, wire, observer, address_limit):\n        self.output, self.wire, self.O = output, wire, observer\n        output.mkdir(parents=True, exist_ok=False)\n        self.session = wire.Session(binary, directory=output / \"transport\", address_limit=address_limit)\n        self.events, self.owners, self.owned = [], [], {}\n        self.closed = False\n\n    def owner(self, label):\n        state = self.session.owner()\n        pin = C.identity(state[\"bytes\"])\n        target = self.output / \"owner-cas\" / (pin[\"sha256\"] + \".bin\")\n        if target.exists():\n            C.need(C.regular(target, pin)[0] == state[\"bytes\"], \"whole existing Owner CAS readback\")\n        else:\n            C.write_bytes(target, state[\"bytes\"])\n        self.owners.append({\"label\": label, \"frame\": self.session.frames,\n            \"pid\": self.session.pid, \"pointer\": state[\"pointer\"], \"length\": state[\"length\"],\n            \"live\": state[\"live\"], \"identity\": pin, \"path\": target.relative_to(self.output).as_posix()})\n        return state\n\n    def memory(self, label):\n        return self.O.Memory(self.owner(label)[\"bytes\"])\n\n    def call(self, commands, label, error=0, readonly=False, exact_refusal=True):\n        before = self.owner(label + \"/before\") if error or readonly else None\n        request = self.wire.packet(commands)\n        response = self.session.exchange(request)\n        status, records = self.wire.parse(response)\n        event = {\"label\": label, \"frame\": self.session.frames, \"pid\": self.session.pid,\n                 \"request\": C.identity(request), \"response\": C.identity(response),\n                 \"commands\": len(commands), \"expected_status\": error, \"status\": status,\n                 \"complete_records\": [{\"opcode\": r[\"opcode\"], \"value\": r[\"value\"],\n                                        \"payload_hex\": r[\"payload\"].hex()} for r in records]}\n        self.events.append(event)\n        C.need(status == error, \"actual native status \" + label)\n        if before is not None:\n            after = self.owner(label + \"/after\")\n            event[\"complete_owner_before\"] = C.identity(before[\"bytes\"])\n            event[\"complete_owner_after\"] = C.identity(after[\"bytes\"])\n            if readonly or (error and exact_refusal):\n                C.need(before[\"length\"] == after[\"length\"] and before[\"bytes\"] == after[\"bytes\"],\n                       \"whole read-only or refused Owner bytes\")\n            if error and exact_refusal:\n                C.need(before == after, \"refused transaction keeps the exact Owner pointer and bytes\")\n        if error:\n            C.need(not records, \"rejected request exposes no partial result\")\n        else:\n            C.need(len(records) == len(commands)\n                   and [r[\"opcode\"] for r in records] == [c[0] for c in commands],\n                   \"whole successful opcode order and count\")\n        return records\n\n    def own(self, row):\n        handle = row[\"value\"]\n        C.need(handle and not row[\"payload\"] and (handle >> 24) & 255 == 1,\n               \"real returned public Tensor\")\n        self.owned.setdefault(handle, 1)\n        return handle\n\n    def create(self, row, label):\n        if row[\"requires_grad\"]:\n            C.need(row[\"dtype\"] in (0, 4) and row[\"offset\"] == 0,\n                   \"tracked fixtures use the original typed floating constructor\")\n            expected, stride = [], 1\n            for size in reversed(row[\"shape\"]):\n                expected.append(stride)\n                stride *= size\n            C.need(row[\"strides\"] == list(reversed(expected))\n                   and row[\"storage_elements\"] == stride,\n                   \"complete original tracked literal geometry\")\n            data = bytes.fromhex(row[\"physical_hex\"])\n            shape = row[\"shape\"]\n            config = struct.pack(\"<8Q\", len(shape), 1, *(shape + [0] * (4 - len(shape))),\n                                 160, len(data))\n            handle = self.own(self.call([(97, row[\"dtype\"], self.wire.Payload(config + data))],\n                                       label + \"/original-tracked-literal\")[0])\n            return handle\n        geometry = [row[\"dtype\"], len(row[\"shape\"]), row[\"offset\"], row[\"storage_elements\"],\n                    *row[\"shape\"], *row[\"strides\"]]\n        packed = struct.pack(\"<\" + \"Q\" * len(geometry), *geometry)\n        data = bytes.fromhex(row[\"physical_hex\"])\n        command = (147, 1, 1, self.wire.Payload(packed), len(packed),\n                   self.wire.Payload(data), len(data), 0)\n        handle = self.own(self.call([command], label + \"/create\")[0])\n        return handle\n\n    def scalar(self, word, requires, label):\n        raw = bytes.fromhex(word)[::-1]\n        row = {\"dtype\": 0, \"shape\": [], \"strides\": [], \"offset\": 0,\n               \"storage_elements\": 1, \"physical_hex\": raw.hex(), \"requires_grad\": requires}\n        return self.create(row, label)\n\n    def values(self, handle, expected, label):\n        tensor = self.memory(label + \"/memory\").tensor(handle)\n        result = self.call([(98, handle, 0, tensor[\"numel\"])], label + \"/read\", readonly=True)[0]\n        C.need(result[\"value\"] == tensor[\"numel\"]\n               and result[\"payload\"].hex() == expected == tensor[\"logical_hex\"],\n               \"complete actual native logical bytes\")\n        return tensor\n\n    def audit(self, label):\n        result = self.call([(53,)], label)[0]\n        C.need(result[\"value\"] == 1 and result[\"payload\"] == b\"\", \"original whole native Owner audit\")\n\n    def release(self, handle, label):\n        before = self.owner(label + \"/before\")\n        request = self.wire.packet([(41, handle)])\n        response = self.session.exchange(request)\n        status, rows = self.wire.parse(response)\n        self.events.append({\"label\": label, \"frame\": self.session.frames,\n                            \"request\": C.identity(request), \"response\": C.identity(response),\n                            \"status\": status, \"original_public_release_fallback\": status == 7})\n        if status == 7:\n            C.need(self.owner(label + \"/refused\") == before,\n                   \"original legacy-to-rankN release refusal preserves complete Owner\")\n            rows = self.call([(147, 1, 5, handle)], label + \"/rankN\")\n        else:\n            C.need(status == 0, \"original public release status\")\n        C.need(len(rows) == 1 and rows[0][\"value\"] == 1 and rows[0][\"payload\"] == b\"\",\n               \"one original public reference released\")\n\n    def finish(self):\n        for handle, count in reversed(list(self.owned.items())):\n            for index in range(count):\n                self.release(handle, \"release/\" + str(handle) + \"/\" + str(index))\n        self.audit(\"final-native-audit\")\n        closed = self.memory(\"all-public-and-graph-closed\").empty_public_and_graph()\n        self.session.finish()\n        self.closed = True\n        report = {\"pid\": self.session.pid, \"exit_code\": self.session.exit_code,\n                  \"frames\": self.session.frames, \"whole_owner_snapshots\": self.owners,\n                  \"complete_events\": self.events, \"lifetime\": closed,\n                  \"original_owner_finish_returned\": True, \"stdout_EOF\": True,\n                  \"stderr_EOF\": True, \"clean_stderr\": True}\n        C.write(self.output / \"session.json\", report)\n        return report\n\n    def failure(self):\n        failure = {\"traceback\": traceback.format_exc(), \"pid\": self.session.pid,\n                   \"frames\": self.session.frames, \"complete_events\": self.events,\n                   \"complete_owner_snapshots\": self.owners}\n        try:\n            self.session.close_input()\n            end = time.monotonic() + 5\n            while self.session.poll() is None and time.monotonic() < end:\n                time.sleep(0.01)\n            if self.session.poll() is None:\n                os.kill(self.session.pid, signal.SIGKILL)\n                while self.session.poll() is None:\n                    time.sleep(0.01)\n                failure[\"forced_cleanup\"] = True\n            failure[\"exit_code\"] = self.session.exit_code\n            for name, fd in ((\"stderr\", self.session.stderr), (\"stdout\", self.session.output)):\n                if fd is not None:\n                    chunks = []\n                    while True:\n                        raw = os.read(fd, 65536)\n                        if not raw:\n                            break\n                        chunks.append(raw)\n                    C.write_bytes(self.output / (name + \"-after-failure.bin\"), b\"\".join(chunks))\n        except BaseException:\n            failure[\"cleanup_traceback\"] = traceback.format_exc()\n        finally:\n            C.write(self.output / \"failure.json\", failure)\n",
+          "identity": {
+            "blob_sha": "70ef93c19e93c2b37341910360444854bae3c369",
+            "bytes": 8658,
+            "sha256": "66c15ee5e6431a05108306351e933cb6808718e81caeb02cb39487a187a09dca"
+          }
+        }
+      ]
+    },
+    "wire": {
+      "pin": {
+        "blob_sha": "89bae4e52991554e40824eb4abdafe2f6f9a29b7",
+        "bytes": 4215,
+        "path": "tests/differentiable_view_native_review/protocol.py",
+        "sha256": "7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9"
+      },
+      "constants": [
+        {
+          "name": "MIB",
+          "source": "MIB = 1 << 20\n",
+          "identity": {
+            "blob_sha": "e81fa68674ddee39e5e884801b8f879ba5565d2f",
+            "bytes": 14,
+            "sha256": "9f3afd0fa5991d53d038bd967ff2a6d5a223ab9e8151937854f42a9dd16d69cd"
+          }
+        }
+      ],
+      "definitions": [
+        {
+          "name": "Payload",
+          "source": "class Payload:\n    def __init__(self, data, alignment=8):\n        self.data = bytes(data); self.alignment = alignment\n",
+          "identity": {
+            "blob_sha": "ee620f3ef7290ddd4bbc25221ac2853d3175b5ee",
+            "bytes": 118,
+            "sha256": "ba7c090b47f10bbbc482664bdc7218e7b957c2038db2fd15fa2db6e46d5bf9f0"
+          }
+        },
+        {
+          "name": "packet",
+          "source": "def packet(commands):\n    end = 32 + 64 * len(commands)\n    data = bytearray(); records = bytearray()\n    for command in commands:\n        assert 1 <= len(command) <= 8\n        words = []\n        for word in command:\n            if isinstance(word, Payload):\n                while (end + len(data)) % word.alignment: data.append(0)\n                words.append(end + len(data)); data.extend(word.data)\n            else:\n                words.append(int(word) & ((1 << 64) - 1))\n        records.extend(struct.pack('<8Q', *words, *([0] * (8 - len(words)))))\n    body = b'HTORCH03' + struct.pack('<3Q', len(commands), end + len(data), 0) + records + data\n    assert len(body) <= MIB\n    return bytes(body)\n",
+          "identity": {
+            "blob_sha": "e18322aa93bdfcbe62f7799520f3a1ab49d7ed6d",
+            "bytes": 703,
+            "sha256": "b850dd39e32eb1955355d640d29b1b7eca147ee9ae4ea5dfc726a969ce739f56"
+          }
+        },
+        {
+          "name": "parse",
+          "source": "def parse(raw):\n    assert len(raw) >= 32\n    magic, version, count, status = struct.unpack_from('<8s3Q', raw)\n    assert magic == b'HTORSP03' and version == 3\n    if status:\n        assert count == 0 and len(raw) == 32\n        return status, []\n    result = []; at = 32\n    for _ in range(count):\n        assert at + 32 <= len(raw)\n        opcode, error, value, size = struct.unpack_from('<4Q', raw, at); at += 32\n        assert error == 0 and at + size <= len(raw)\n        result.append({'opcode': opcode, 'value': value, 'payload': raw[at:at + size]})\n        at += size\n    assert at == len(raw)\n    return 0, result\n",
+          "identity": {
+            "blob_sha": "d6b0b660f5b2180c02694cf5ba603770dc4dd905",
+            "bytes": 621,
+            "sha256": "20b0c8f423351cc82956ebcf4e306f64549312a346dc52862a95ff25e005aa0e"
+          }
+        }
+      ]
+    },
+    "observer": {
+      "pin": {
+        "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/observer.py",
+        "blob_sha": "2fa6da932ecff4e0134782bf75b88d13f0554129",
+        "bytes": 4624,
+        "sha256": "fd7153991c0453d455c222c7bf6d8fb2c517dfe2e06afa4d162d5cc66b2af76b"
+      },
+      "constants": [],
+      "definitions": [
+        {
+          "name": "Memory",
+          "source": "class Memory:\n    \"\"\"Use original bounded row/node/storage readers for tracked or noAD tensors.\n\n    The original noAD-only Memory.tensor method is not weakened or invoked.\n    Every descriptor and all other Owner bytes are covered by mutation_only.\n    \"\"\"\n    def __init__(self, raw):\n        C.need(base is not None, \"original Memory reader initialized\")\n        self.original = base.Memory(raw)\n        self.raw, self.slots, self.start = raw, self.original.slots, self.original.start\n\n    def q(self, at):\n        return self.original.q(at)\n\n    def row(self, kind, token):\n        return self.original.row(kind, token)\n\n    def node(self, index):\n        return self.original.node(index)\n\n    def storage(self, token):\n        return self.original.storage(token)\n\n    def tensor(self, token):\n        public = self.row(1, token)\n        index = public[6]\n        node = self.node(index)\n        C.need(node[24] == token and node[25] > 0 and node[30] == node[38] == 1,\n               \"real public Tensor and live complete descriptor\")\n        rank, count, dtype = node[0], node[1], node[72]\n        C.need(rank <= 4 and dtype in base.WIDTH, \"explicit bounded state-copy rank and dtype\")\n        shape, strides = list(node[12:12+rank]), list(node[16:16+rank])\n        C.need(math.prod(shape) == count and node[4] in (0, 1),\n               \"complete shape count and public requires-grad bit\")\n        storage, physical = self.storage(node[27])\n        version = self.row(3, node[28])\n        width = base.WIDTH[dtype]\n        C.need(node[29] % width == 0 and node[29] <= len(physical),\n               \"aligned complete Storage offset\")\n        offset = node[29] // width\n        logical = bytearray()\n        for coordinates in itertools.product(*(range(size) for size in shape)):\n            at = width * (offset + sum(i * stride for i, stride in zip(coordinates, strides)))\n            C.need(0 <= at <= len(physical) - width, \"each logical word lies in actual Storage\")\n            logical.extend(physical[at:at + width])\n        return {\"token\": token, \"node\": index, \"descriptor_words\": list(node),\n                \"public_row\": list(public), \"storage_row\": list(storage),\n                \"version_row\": list(version), \"dtype\": dtype, \"rank\": rank,\n                \"shape\": shape, \"strides\": strides, \"numel\": count, \"offset\": offset,\n                \"width\": width, \"logical_hex\": logical.hex(), \"physical_hex\": physical.hex(),\n                \"storage\": node[27], \"version_handle\": node[28], \"version\": version[2],\n                \"requires_grad\": bool(node[4]), \"operation_kind\": node[3],\n                \"history_word\": node[5], \"storage_bytes\": len(physical),\n                \"is_view\": bool(node[51])}\n\n    def empty_public_and_graph(self):\n        C.need(self.original.live_tensor_count() == 0, \"no remaining live public Tensor\")\n        live = []\n        for index in range(1, self.q(8)):\n            node = self.node(index)\n            if node[30]:\n                live.append(index)\n        C.need(not live, \"all ordinary and AD descriptor lifetimes closed\")\n        return {\"live_tensor_slots\": 0, \"live_descriptors\": live}\n",
+          "identity": {
+            "blob_sha": "dc18a13c0f1eee2cbdf5bcc19c8de980984f7313",
+            "bytes": 3142,
+            "sha256": "31347cfd41c526f8017cb1fa43f5033f15881a0abadcc80ff555ca90a54794fb"
+          }
+        }
+      ]
+    },
+    "memory_observer": {
+      "pin": {
+        "blob_sha": "6415e3e76c81a65e166edeacbcdbdfbeb94e8c1e",
+        "bytes": 6156,
+        "path": "tests/rankn_tensor/observer.py",
+        "sha256": "59ef9fee5d6cede4f5a42c3bba69fd017d80c208f7037fdd6b4e4933dc244547"
+      },
+      "whole_module": true,
+      "complete_original_source": "\"\"\"Read-only, independent decoding of actual native child Owner bytes.\n\nNo HIA functions are interpreted and no native result is used as an oracle.\nThe decoder checks the public protocol's descriptor, Storage and geometry\nownership relationships, then enumerates logical addresses with Python ints.\n\"\"\"\nimport itertools\nimport math\nimport struct\n\nBASE = 139264\nTAG = 1 << 63\nWIDTH = {0: 4, 1: 1, 2: 8, 4: 8, 5: 2, 6: 2}\nUNION_TAG = 5931051888428469041\nGEOMETRY_MAGIC = 5931051888428470065\n\n\ndef need(condition, description):\n    if not condition:\n        raise AssertionError(description)\n\n\nclass Memory:\n    def __init__(self, raw):\n        self.raw = raw\n        need(len(raw) >= BASE + 128, \"whole Owner header present\")\n        self.slots = self.q(BASE + 16)\n        self.pool = self.q(BASE + 24)\n        self.start = BASE + 144 + 552 * self.slots\n        need(0 < self.slots <= 4096 and self.start + self.pool == len(raw), \"complete Owner extent\")\n\n    def q(self, offset):\n        need(0 <= offset <= len(self.raw)-8, \"observer word stays inside actual Owner\")\n        return struct.unpack_from(\"<Q\", self.raw, offset)[0]\n\n    def row(self, kind, token):\n        slot = token & 0xffffff\n        need((token >> 24 & 255) == kind and 0 < slot <= self.slots, \"typed slot identity\")\n        offset = BASE + 128 + ((kind-1)*self.slots + slot-1)*64\n        row = struct.unpack_from(\"<8Q\", self.raw, offset)\n        need(row[0] == token >> 32 and row[1] == 1, \"live generation matches public handle\")\n        return row\n\n    def node(self, index):\n        need(0 < index < self.q(8), \"allocated descriptor index\")\n        page = self.q(4096 + (index >> 8)*8)\n        need(page & TAG, \"descriptor belongs to Owner arena\")\n        offset = self.start + (page & (TAG-1)) + (index & 255)*672\n        need(offset <= len(self.raw)-672, \"complete descriptor physical extent\")\n        return struct.unpack_from(\"<84Q\", self.raw, offset)\n\n    def storage(self, token):\n        row = self.row(2, token)\n        offset = self.start + row[2]\n        need(row[5] > 0 and offset <= len(self.raw) and row[3] <= len(self.raw)-offset,\n             \"live Storage physical extent and strong ownership\")\n        return row, self.raw[offset:offset+row[3]]\n\n    def geometry_holds(self):\n        found = {}\n        for slot in range(1, self.slots+1):\n            offset = BASE + 128 + (5*self.slots + slot-1)*64\n            row = struct.unpack_from(\"<8Q\", self.raw, offset)\n            if row[1] == 1 and row[3:5] == (1, 4):\n                token = row[0] << 32 | 6 << 24 | slot\n                node = self.node(row[5])\n                need(node[0] > 4 and node[30] == 1 and node[13] == token,\n                     \"every geometry hold has a reverse live descriptor association\")\n                need(node[40] == row[6] and node[14] == row[7], \"geometry incarnation and length\")\n                found[token] = row[5]\n        return found\n\n    def live_tensor_count(self):\n        return sum(self.q(BASE+128+(slot-1)*64+8) == 1 for slot in range(1, self.slots+1))\n\n    def tensor(self, token):\n        public = self.row(1, token)\n        index = public[6]\n        node = self.node(index)\n        need(node[24] == token and node[25] != 0 and node[30] == node[38] == 1,\n             \"real public Tensor owns a live descriptor\")\n        rank, count, dtype = node[0], node[1], node[72]\n        need(rank <= 64 and dtype in WIDTH, \"declared rank and dtype\")\n        geometry_hold = 0\n        geometry_bytes = 0\n        if rank <= 4:\n            shape = list(node[12:12+rank])\n            strides = list(node[16:16+rank])\n        else:\n            need(node[12] == UNION_TAG and node[15:20] == (index, node[40], rank, 0, 0),\n                 \"complete descriptor geometry union identity\")\n            geometry_hold, geometry_bytes = node[13:15]\n            need(geometry_bytes == 64+16*rank, \"exact geometry allocation length\")\n            hold = self.row(6, geometry_hold)\n            need(hold[3:] == (1, 4, index, node[40], geometry_bytes), \"private geometry hold record\")\n            storage, raw_geometry = self.storage(hold[2])\n            # Storage's weak count includes its one implicit weak reference\n            # while a strong owner exists; field7 marks expired Storage.\n            need(storage[3] == geometry_bytes and storage[5] == storage[6] == 1 and storage[7] == 0,\n                 \"geometry Storage has one strong owner, one implicit weak reference and is unexpired\")\n            words = struct.unpack(\"<\" + \"Q\" * (geometry_bytes // 8), raw_geometry)\n            need(words[:8] == (GEOMETRY_MAGIC, 1, rank, index, node[40], count, geometry_bytes, 0),\n                 \"complete geometry header binds owner and incarnation\")\n            shape = list(words[8:8+rank])\n            strides = list(words[8+rank:])\n        need(math.prod(shape) == count, \"independent logical size product\")\n        storage, physical = self.storage(node[27])\n        version = self.row(3, node[28])\n        width = WIDTH[dtype]\n        need(node[29] % width == 0, \"aligned element offset\")\n        offset = node[29] // width\n        logical = bytearray()\n        for coordinates in itertools.product(*(range(size) for size in shape)):\n            at = width*(offset + sum(i*s for i, s in zip(coordinates, strides)))\n            need(0 <= at <= len(physical)-width, \"every observed logical address fits physical Storage\")\n            logical.extend(physical[at:at+width])\n        need(node[3] == node[4] == node[5] == node[51] == node[83] == 0,\n             \"noAD Tensor has no operation, requires-grad, history, view or base edge\")\n        return dict(token=token, node=index, incarnation=node[40], dtype=dtype, rank=rank,\n                    shape=shape, strides=strides, numel=count, offset=offset,\n                    width=width, logical_hex=logical.hex(), physical_hex=physical.hex(),\n                    storage=node[27], version_handle=node[28], version=version[2],\n                    storage_bytes=len(physical), storage_references=storage[5],\n                    geometry_hold=geometry_hold, geometry_bytes=geometry_bytes,\n                    requires_grad=False, is_view=False)\n"
+    },
+    "original_outer_gate": {
+      "pin": {
+        "path": "continuation/f64_nested_sub_v1/native-qualification-v1/gate.py",
+        "blob_sha": "b774492f5e0fec3180d449a8fe815bb7290c8b3b",
+        "bytes": 18597,
+        "sha256": "c58a7eaf7952aff59f2d94e3459372ffdff75f8875636c01a1c0bfa203fdf1ec"
+      },
+      "constants": [],
+      "definitions": [
+        {
+          "name": "need",
+          "source": "def need(ok,label):\n    if not ok:\n        raise AssertionError(\"nested Sub outer gate: \"+label)\n",
+          "identity": {
+            "blob_sha": "6ab7b7ceb8958dce0a563e797e373542863c35d1",
+            "bytes": 97,
+            "sha256": "40191751453df9959d9b414b212061d81d426cc42edd2086c38deda9b933e3ab"
+          }
+        },
+        {
+          "name": "require_success",
+          "source": "def require_success(saved,argv,budget):\n    need(saved[\"argv\"]==argv and type(saved[\"timeout_seconds\"]) is int and saved[\"timeout_seconds\"]==budget,\n         \"exact original process command and phase budget\")\n    need(saved[\"started\"] is True and saved[\"stdout_EOF\"] is True and saved[\"stderr_EOF\"] is True\n         and saved[\"forced_cleanup\"] is False and saved[\"stderr_mirrored\"] is True\n         and not saved.get(\"timed_out\") and not saved.get(\"execution_error\")\n         and type(saved[\"exit_code\"]) is int and saved[\"exit_code\"]==0\n         and saved[\"cleanup_errors\"]==[] and saved[\"running_descendants_after_cleanup\"]==[]\n         and saved[\"terminated_process_groups\"]==[]\n         and saved[\"termination_method\"]==\"exact-PID-starttime-and-pidfd-signals\",\n         \"unchanged full original EOF zero-exit and process cleanup predicates\")\n",
+          "identity": {
+            "blob_sha": "7ae186911abff12f8c47b0c20b6dbc1c60c7194d",
+            "bytes": 846,
+            "sha256": "cad5ec3398093c32e6d5312c5b5c5771a1468fe6dfae8dc5096322deddd2b35c"
+          }
+        }
+      ]
+    }
+  },
+  "fixed_source_files": {
+    "driver": {
+      "path": "continuation/f64_nested_sub_v1/allocation-followup-v1/run_allocation.py",
+      "blob_sha": "cdbe14ee5892e83954bc663c22c8db701cbeb3aa",
+      "bytes": 31530,
+      "sha256": "2b115c9ce93fb67a12a7b9d51f80624dcbcc369c6aa264c6c9c0f1189f52b9ca"
+    },
+    "gate": {
+      "path": "continuation/f64_nested_sub_v1/allocation-followup-v1/gate_allocation.py",
+      "blob_sha": "21e34673d7c56523e8c8584b2bfd761d7dc50898",
+      "bytes": 19230,
+      "sha256": "9bd3a64ffd63e509f8d15ced5ee0e01132afd31b97f505363a6bf79056482197"
+    },
+    "private_build_program": {
+      "path": "continuation/f64_nested_sub_v1/allocation-followup-v1/private-output-capacity-v1/build_private_probe.py",
+      "blob_sha": "fda8aa9e11623368010d3c94aad40f4f39a36217",
+      "bytes": 24450,
+      "sha256": "7bead800f7d3758c37df2ab81d56af7da85b5d66779b4749a8a9553e3c8ebb00"
+    },
+    "private_admission": {
+      "path": "continuation/f64_nested_sub_v1/allocation-followup-v1/private-output-capacity-v1/admit_private_probe.py",
+      "blob_sha": "9ff99fa530b2293190a5b5f802dcf100cee1e0eb",
+      "bytes": 13481,
+      "sha256": "81ac9c9af7950839bb1be2b273484b3bdd843bc6481298110479a0a0cd120158"
+    },
+    "allocation_input": {
+      "path": "continuation/f64_nested_sub_v1/allocation-followup-v1/allocation-input.json",
+      "blob_sha": "abafcb98cf10643e8412c886a85990d51e7d6e90",
+      "bytes": 6543,
+      "sha256": "963c567bcfd95facd288eca40b36fdd4258f0d754da207927aba99de3079f06c"
+    },
+    "fixture": {
+      "path": "continuation/f64_nested_sub_v1/native-qualification-v1/fixture-input.json",
+      "blob_sha": "0d0e625000d3f7f1d1e5d5c881a6b05782caba9a",
+      "bytes": 15422,
+      "sha256": "c560fb546cd21988ba8c2d863ae036ee867dfeee006ae56911898e304f15a82b"
+    },
+    "fixture_run": {
+      "path": "continuation/f64_nested_sub_v1/native-qualification-v1/run.py",
+      "blob_sha": "250378247834a87912017a57c82c6a71eaa71127",
+      "bytes": 23759,
+      "sha256": "64e9a1bc4571efe3389517a13ede97fbe2a893244894ecc4f6f30e371e8eb777"
+    },
+    "native_run": {
+      "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/run.py",
+      "blob_sha": "da1b592235d3389bb39886530365674717c8e044",
+      "bytes": 19680,
+      "sha256": "3bf3a0493dad89d421a4a9fa66c20c25359e19a29df450a2681931108947ec9f"
+    },
+    "observer": {
+      "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/observer.py",
+      "blob_sha": "2fa6da932ecff4e0134782bf75b88d13f0554129",
+      "bytes": 4624,
+      "sha256": "fd7153991c0453d455c222c7bf6d8fb2c517dfe2e06afa4d162d5cc66b2af76b"
+    },
+    "memory_observer": {
+      "blob_sha": "6415e3e76c81a65e166edeacbcdbdfbeb94e8c1e",
+      "bytes": 6156,
+      "path": "tests/rankn_tensor/observer.py",
+      "sha256": "59ef9fee5d6cede4f5a42c3bba69fd017d80c208f7037fdd6b4e4933dc244547"
+    },
+    "owner_client": {
+      "blob_sha": "be3c2f608bea3971be3e0bd72a1322f5f64f2106",
+      "bytes": 9780,
+      "path": "tests/differentiable_view_native_review/owner_client.py",
+      "sha256": "dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b"
+    },
+    "wire": {
+      "blob_sha": "89bae4e52991554e40824eb4abdafe2f6f9a29b7",
+      "bytes": 4215,
+      "path": "tests/differentiable_view_native_review/protocol.py",
+      "sha256": "7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9"
+    },
+    "common": {
+      "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/common.py",
+      "blob_sha": "dff5f44377b2885f8fa7ec3256d3b9281aa877c7",
+      "bytes": 5155,
+      "sha256": "3f5c43d2c271a51059d29fd159d96da68ab0730be966a6c5efd3e0b68b560605"
+    },
+    "original_supervisor": {
+      "blob_sha": "d4341ebeaea9423433f92b1ea19807445a843724",
+      "bytes": 9586,
+      "path": "tests/current_runtime_process.py",
+      "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+    },
+    "original_outer_gate": {
+      "path": "continuation/f64_nested_sub_v1/native-qualification-v1/gate.py",
+      "blob_sha": "b774492f5e0fec3180d449a8fe815bb7290c8b3b",
+      "bytes": 18597,
+      "sha256": "c58a7eaf7952aff59f2d94e3459372ffdff75f8875636c01a1c0bfa203fdf1ec"
+    },
+    "discovery_checker": {
+      "path": "continuation/private_allocation_artifact_readback_v1/finite-evidence-discovery-v1/check_source.py",
+      "blob_sha": "4e44028a481c8de3548bdf7d474b787830cabc23",
+      "bytes": 37372,
+      "sha256": "90d27055447deea3a853d423e6937e63713f2ddcb8f9c44d301dad9b1c98f26a"
+    },
+    "discovery_input": {
+      "path": "continuation/private_allocation_artifact_readback_v1/finite-evidence-discovery-v1/input.json",
+      "blob_sha": "a6b43ca27efe2c31dbb0e6adec18a0ab5b24e252",
+      "bytes": 29719,
+      "sha256": "49a7d305121da9939a9e43ab6ce49ac92c84c3cbad2fabd5dcbb91cb78a83889"
+    },
+    "original_reader": {
+      "path": "continuation/private_allocation_artifact_readback_v1/read_original_allocation.py",
+      "blob_sha": "745b0e55c29beaf93d78789b65ca5af34c939682",
+      "bytes": 35862,
+      "sha256": "12f141c0805c5df3508399cfc286767c54e163b5371c683c98311a53614e41a5"
+    },
+    "original_build": {
+      "path": "continuation/f64_nested_sub_v1/native-qualification-v1/build.py",
+      "blob_sha": "dc440028090c899e1b8e338d1459c9f7df4f8a25",
+      "bytes": 18393,
+      "sha256": "e5ff0f8517c72fc2f230e6b1ca47b8da8a75ecd244ecce38db03e69a5ab6a50c"
+    }
+  },
+  "no_original_code_edits": true
+}
