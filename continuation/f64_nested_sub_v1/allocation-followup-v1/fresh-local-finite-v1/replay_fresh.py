@@ -61,6 +61,9 @@ CONTROL_NAMES = (
     "complete-original-workflow-program-extraction",
     "under-indented-nonblank-workflow-line-refused",
     "unterminated-original-Python-heredoc-refused",
+    "complete-original-module-receipts-with-physical-common-readback",
+    "original-implicit-common-receipt-omission-refused",
+    "changed-original-selected-symbol-identity-refused",
 )
 
 WORKFLOW_PARSER_EXPECTED = {
@@ -288,6 +291,74 @@ def load_package(root, config_path, expected_sha256, scope, report):
     report["compiled_python"] = compiled
     return config, bodies, before, bound
 
+def complete_original_module_receipts(manifest, fixed, receipts):
+    """Bind all loaded original bodies, including the separately loaded common module."""
+    roles = ("common", "memory_observer", "observer", "wire", "native_run",
+             "fixture_run", "driver", "original_outer_gate")
+    need(type(manifest) is dict and set(manifest["modules"]) == set(roles),
+         "closed original manifest module roles")
+    expected, definition_count, constant_count = [], 0, 0
+    for role in roles:
+        spec = manifest["modules"][role]
+        need(spec["pin"] == fixed[role], "exact original manifest module pin")
+        if role in ("common", "memory_observer"):
+            need(set(spec) == {"pin", "whole_module", "complete_original_source"}
+                 and spec["whole_module"] is True,
+                 "both original whole modules explicitly declared")
+            expected.append(dict(role=role, whole_original_module=fixed[role]))
+        else:
+            need(set(spec) == {"pin", "constants", "definitions"},
+                 "complete original selected-module declaration")
+            definition_count += len(spec["definitions"])
+            constant_count += len(spec["constants"])
+            selected = spec["constants"] + spec["definitions"]
+            need(len({item["name"] for item in selected}) == len(selected),
+                 "no repeated original selected symbol")
+            expected.append(dict(role=role, whole_original_source=fixed[role],
+                complete_selected_bodies=[dict(name=item["name"], identity=item["identity"])
+                                          for item in selected]))
+    need(type(receipts) is list and receipts == expected,
+         "complete original eight-module receipt roster and every selected symbol identity")
+    counts = dict(definitions=sum(len(row.get("complete_selected_bodies", [])) for row in receipts),
+                  whole_modules=sum("whole_original_module" in row for row in receipts))
+    need(definition_count == 23 and constant_count == 16
+         and counts == dict(definitions=39, whole_modules=2),
+         "all original23 definitions16 constants and two complete original modules")
+    return dict(original_native_definitions=definition_count,
+                original_native_constants=constant_count, counts=counts,
+                complete_module_receipts=copy.deepcopy(receipts))
+
+def original_module_inventory(root, config, manifest, modules):
+    """Read the two complete original modules before supplementing the legacy receipt list."""
+    need(type(modules.C) is types.ModuleType
+         and modules.C.__file__ == str(root / config["original_fixed"]["common"]["path"]),
+         "original separately executed common module returned by the unchanged loader")
+    whole_reads = []
+    for role in ("common", "memory_observer"):
+        pin = config["original_fixed"][role]
+        raw, fact = whole(relative(root, pin["path"]), pin, MAX_SOURCE)
+        spec = manifest["modules"][role]
+        need(spec["pin"] == pin and spec["whole_module"] is True
+             and raw == modules.bodies[role] == spec["complete_original_source"].encode("utf-8"),
+             "complete actual original module agrees with loaded bytes and fixed manifest")
+        checked, checked_fact = whole(relative(root, pin["path"]), pin, MAX_SOURCE)
+        need(checked == raw and checked_fact == fact,
+             "both complete original whole-module files remain unchanged")
+        whole_reads.append(dict(role=role, source=pin, complete_actual_file=fact))
+    common_receipt = dict(role="common", whole_original_module=config["original_fixed"]["common"])
+    inventory = complete_original_module_receipts(
+        manifest, config["original_fixed"], [common_receipt, *modules.source_receipts])
+    inventory.update(
+        original_loader_receipts=copy.deepcopy(modules.source_receipts),
+        original_loader_receipt_counts=dict(
+            definitions=sum(len(row.get("complete_selected_bodies", []))
+                            for row in modules.source_receipts),
+            whole_modules=sum("whole_original_module" in row for row in modules.source_receipts)),
+        supplemental_common_receipt=common_receipt, complete_whole_module_files=whole_reads,
+        original_loader_body_changed=False, original_loader_receipts_modified=False,
+        separate_common_source_verified_by_original_loader=True)
+    return inventory
+
 def load_originals(root, config, bodies, bound, report):
     raw = bodies[config["parent"]["path"]]
     tree = ast.parse(raw)
@@ -310,11 +381,11 @@ def load_originals(root, config, bodies, bound, report):
         return catalog.read(role)
     original.small_member = local_small_member
     modules = original.original_modules(root)
-    counts = dict(definitions=sum(len(row.get("complete_selected_bodies", [])) for row in modules.source_receipts),
-                  whole_modules=sum("whole_original_module" in row for row in modules.source_receipts))
     manifest = decode(bodies[config["manifest"]["path"]])
-    definition_count = sum(len(row.get("definitions", [])) for row in manifest["modules"].values())
-    constant_count = sum(len(row.get("constants", [])) for row in manifest["modules"].values())
+    module_inventory = original_module_inventory(root, config, manifest, modules)
+    counts = module_inventory["counts"]
+    definition_count = module_inventory["original_native_definitions"]
+    constant_count = module_inventory["original_native_constants"]
     need(definition_count == 23 and constant_count == 16 and counts == dict(definitions=39, whole_modules=2),
          "all original23 definitions16 constants and two complete original modules")
     rawstore = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "RawStore")
@@ -339,6 +410,7 @@ def load_originals(root, config, bodies, bound, report):
         complete_replay_definitions=receipts, complete_original_RawStore_read=identity(source_segment(raw, method)),
         original_native_definitions=definition_count, original_native_constants=constant_count,
         whole_original_modules=2, original_module_receipts=modules.source_receipts,
+        complete_original_module_inventory=module_inventory,
         complete_original_gate_definitions=gate_receipts,
         old_consumer_source_changed=False, old_consumer_None_admissions_changed=False,
         archive_reader_called=False, live_process_or_memory_access=False)
@@ -534,7 +606,7 @@ class LocalRawStore:
                     all_members_consumed=True, all_complete_raw_inputs_unchanged=True,
                     archive_read=False, HTTP_requests=0, old_RangeFile_contract_claimed=False)
 
-def source_controls(root, scope, output, emitter, config):
+def source_controls(root, scope, output, emitter, config, modules):
     rows = []
     def passed(name, evidence):
         rows.append(dict(name=name, status="PASS", actual_CPython=True,
@@ -643,9 +715,39 @@ def source_controls(root, scope, output, emitter, config):
          "missing complete delimiter remains explicitly rejected")
     rows[-1]["evidence"].update(original_donor=config["emitter_workflow"],
                                deliberately_unclosed_input=identity(truncated))
-    need([row["name"] for row in rows] == list(CONTROL_NAMES) and len(rows) == 20,
-         "all exact20 adapter/source controls passed")
-    return dict(controls=rows, passed_controls=20, positive_controls=5, rejection_controls=15,
+    manifest_raw, manifest_fact = whole(relative(root, config["manifest"]["path"]),
+                                         config["manifest"], MAX_SOURCE)
+    manifest = decode(manifest_raw)
+    inventory = original_module_inventory(root, config, manifest, modules)
+    need(inventory["original_loader_receipt_counts"] == dict(definitions=39, whole_modules=1)
+         and inventory["counts"] == dict(definitions=39, whole_modules=2),
+         "actual original loader returns39 selected bodies and one of two whole-module receipts")
+    passed(CONTROL_NAMES[20], dict(complete_actual_manifest=manifest_fact, inventory=inventory,
+                                  original_loader_executed=True,
+                                  original_loader_and_all_original_bodies_unchanged=True))
+    rows[-1]["synthetic_source_fixture_only"] = False
+    reject(CONTROL_NAMES[21], lambda: complete_original_module_receipts(
+        manifest, config["original_fixed"], modules.source_receipts))
+    need(rows[-1]["evidence"]["message"] ==
+         "complete original eight-module receipt roster and every selected symbol identity",
+         "the original common-receipt omission remains rejected by the complete boundary")
+    rows[-1]["synthetic_source_fixture_only"] = False
+    rows[-1]["evidence"].update(original_loader_receipts=copy.deepcopy(modules.source_receipts),
+                                complete_actual_manifest=manifest_fact)
+    changed = copy.deepcopy(inventory["complete_module_receipts"])
+    changed[-2]["complete_selected_bodies"][0]["identity"]["sha256"] = "0" * 64
+    reject(CONTROL_NAMES[22], lambda: complete_original_module_receipts(
+        manifest, config["original_fixed"], changed))
+    need(rows[-1]["evidence"]["message"] ==
+         "complete original eight-module receipt roster and every selected symbol identity",
+         "supplementing common cannot hide a changed original selected symbol")
+    rows[-1]["evidence"].update(
+        original_role=changed[-2]["role"],
+        changed_selected_symbol=changed[-2]["complete_selected_bodies"][0],
+        complete_actual_manifest=manifest_fact, only_one_identity_field_changed=True)
+    need([row["name"] for row in rows] == list(CONTROL_NAMES) and len(rows) == 23,
+         "all exact23 adapter/source controls passed")
+    return dict(controls=rows, passed_controls=23, positive_controls=6, rejection_controls=17,
                 complete_original_emitter_controls=fact, actual_file_IO=True)
 
 def require_source(output, root, scope, config, before, current_context):
@@ -663,9 +765,9 @@ def require_source(output, root, scope, config, before, current_context):
          and value["all_complete_source_inputs_unchanged"] is True
          and value["complete_fixed_inputs"] == value["complete_fixed_inputs_after"] == before
          and len(value["compiled_python"]) == 19
-         and value["source_controls"]["passed_controls"] == 20
-         and value["source_controls"]["positive_controls"] == 5
-         and value["source_controls"]["rejection_controls"] == 15
+         and value["source_controls"]["passed_controls"] == 23
+         and value["source_controls"]["positive_controls"] == 6
+         and value["source_controls"]["rejection_controls"] == 17
          and [row["name"] for row in value["source_controls"]["controls"]] == list(CONTROL_NAMES)
          and all(row["status"] == "PASS" and row["actual_CPython"] is True
                  for row in value["source_controls"]["controls"]), "same-job actual full SOURCE admission")
@@ -903,7 +1005,7 @@ def main():
             emitter, emitter_receipts = emitter_module(config, bodies)
             report["unchanged_bounded_emitter_functions"] = emitter_receipts
             if args.source:
-                report["source_controls"] = source_controls(root, scope, output, emitter, config)
+                report["source_controls"] = source_controls(root, scope, output, emitter, config, modules)
                 report.update(status="PASS_FRESH_LOCAL_FINITE_SOURCE_ONLY",
                               complete_original_native_definitions=23,
                               complete_original_native_constants=16, complete_original_modules=2,
