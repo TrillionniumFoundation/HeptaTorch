@@ -1,0 +1,15 @@
+# Current4019 integer161 collector and executable SOURCE gate
+
+This package connects the entire original161 paired-case suite to the independent integer-axis canonical profile. It preserves every paired case and the entire696-byte original322-comparison loop. The original NativeAPI remains byte-identical and still requires eleven complete empty Owner records per cold. Each numerical attempt requires the same strict export-closed4019 image, real package initializer, two independent native Runtime processes and one fixed-Torch process.
+
+Exactly one historical native control is versioned. The previous mean-f64-unsupported body remains in the immutable original suite and in the complete reversible component. Its current replacement checks supported globalF64 mean on the original six binary-quarter inputs: exact0.875 output, full scalar metadata, output Version0, full input and Version preservation, closed-output refusal with the original whole Owner check, and the original dimensioned-F64 refusal and supported sum recovery. The other eight native controls and all eleven empty-Owner checkpoints remain. The legacy global refusal is never reported as passed.
+
+## Executable SOURCE
+
+The workflow .github/workflows/hia-public4019-integer161-collector-source.yml performs four whole embedded-Python compilations, complete driver30 and fixture10 literal forward/inverse replay, all534 physical input reads and210 complete Python compilations. It then runs the fresh integer-axis canonical SOURCE gate and the new collector's actual SOURCE mode. Required results retain the original private-boundary32, Sum23, Mean49, Integer40, serialization17 and one supervised smoke process. The original method controls are explicitly reported as unchanged parent source controls. The fresh canonical gate independently proves the final Runtime and its whole source routes, five package controls,44 class checks,10 refusals and75 scalar-method controls.
+
+The final source-summary.json is written only after the two complete current source reports and original serialization/scalar reports have been wholly reread, their exact physical facts joined, and every required result checked. Large full reports remain on disk and in the complete artifact; the console uses the original bounded complete-payload-or-identity emitter, including its five unchanged7236-byte function bodies and two real file-I/O controls. A console index is not a claim that a root agent has read the indexed body.
+
+## Numerical execution remains held
+
+The collector CLI is complete, but this source delivery does not activate native execution. The separate heavy workflow will keep the existing two-cold common build, the original outer execution/cleanup/seal limits and the complete raw outputs. Native activation requires actual success of the new canonical and collector SOURCE gates and root review. No historical322 numerical PASS, original failed run or original unsupported-domain claim is transferred. The running Unified7 Runtime720/fixtureeee4/buildd547 is unchanged.
