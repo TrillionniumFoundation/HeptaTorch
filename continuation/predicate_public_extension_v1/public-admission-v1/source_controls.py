@@ -200,7 +200,7 @@ def negative_controls(V, I, inputs, output, report):
     altered("wrong-real-isfinite-opcode", runtime_pin,
             runtime_raw.replace(original, original.replace(b"[(122,", b"[(123,")), bind_runtime)
 
-    original_new = b'return self._runtime._numeric_predicate(self, 120, "isnan")'
+    original_new = b'return self._live()._numeric_predicate(self, 120, "isnan")'
     need(runtime_raw.count(original_new) == 1, "one complete real new predicate entry")
     altered("wrong-real-extension-opcode-and-name-pair", runtime_pin,
             runtime_raw.replace(original_new, original_new.replace(b'120, "isnan"', b'121, "isnan"')),

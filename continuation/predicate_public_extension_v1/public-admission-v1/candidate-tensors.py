@@ -671,7 +671,7 @@ class Runtime:
         repository = Path(repository).resolve(strict=True)
         _need(build.is_dir() and repository.is_dir(), "candidate build and fixed active source repository")
         qualifier_path = _HERE / "_public4019_predicate_extension_qualifier.py"
-        qualifier_raw, qualifier_fact = _read(qualifier_path, {"bytes":63179,"sha256":"58d3e35a37f71b80e99544237ad27ccfdb596620ec46ddf0a9e00fded38cce44"})
+        qualifier_raw, qualifier_fact = _read(qualifier_path, {"bytes":63179,"sha256":"b87efe24fb39b0b0d68cd74ba8132cc96e1538b7d1d1e55fd9805df25b5badd8"})
         self._observed.append(qualifier_fact)
         qualifier = _module(qualifier_path, qualifier_raw, "heptatorch_public4019_predicate_extension_candidate_admission")
         candidate = qualifier.admit(build, repository, self._side, _HERE, dtype_runtime)

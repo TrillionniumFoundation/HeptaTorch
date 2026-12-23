@@ -14,7 +14,7 @@ The stager retains its complete 26-file copy and independent readback. Seven lit
 
 ## SOURCE execution
 
-The independent workflow hia-predicate-public-extension-admission-source.yml checks out exactly 603 rooted paths. The canonical input contains601 complete fixed files, 83,087,492 bytes and 242 Python programs. It retains the original official wheel manifest as a complete file; no source index substitutes for its actual read.
+The independent workflow hia-predicate-public-extension-admission-source.yml checks out exactly 603 rooted paths. The canonical input contains601 complete fixed files, 83,087,491 bytes and 242 Python programs. It retains the original official wheel manifest as a complete file; no source index substitutes for its actual read.
 
 The SOURCE entry compiles every declared Python file, executes both complete parent/frontend verification routes, opens the canonical fixture through the actual staging helper, and runs the five original package import/cleanup controls. The two additional complete package imports run the final candidate methods: 45 original isfinite controls, 45 controls for the shared new transaction, 52 other-entry dtype/signature controls and 8 closed dispatch refusals, 150 in total. Transport replies in these SOURCE controls are declared metadata fixtures. They are not native or reference numerical results.
 
@@ -37,3 +37,11 @@ A later native package must execute the 79 original public input recipes in both
 The original historical 485 classifier-case population did not include signbit. Any new signbit cases must explicitly identify the original input recipe and the new operation; no historical signbit case ordinal may be invented. No out=, sparse, complex, non-CPU or additional dtype/rank API is claimed.
 
 The separate frontend SOURCE run 51376129749 actually passed all 150 controls before this admission package was sealed. Its complete report is fixed as 9e8408b0bf09a490b363c8163a895769afa9e58e / 439542 B / SHA256 8e0bee9a13cdadfa2892af26cfc46b6c9b439f707d56f9bf7d6180a4410764d5. That execution did not execute this new loading profile or any numerical predicate suite.
+
+## Published negative-control target correction
+
+The admission SOURCE run 51384348647 / job 158762099518 at commit 0097731d0a52f39b7dbb9db73df0efafb563c4bc failed in the negative-control setup before the complete admission suite finished. Its complete 1,112-byte stderr is Git blob 8f519b05cffcb514622ae36d206e493e58f346f3 (SHA256 d12be7ced246fc45a0526098a7cb428683867355285ce9d2cf2a179e82ed085d). The earlier 1,849,321-byte report was indexed in the terminal and is not treated here as a received complete report or a successful result.
+
+That control searched for `return self._runtime._numeric_predicate(self, 120, "isnan")`. The real, unchanged Tensor.isnan method uses `return self._live()._numeric_predicate(self, 120, "isnan")`. The correction changes only the control's byte-string target. The unique-occurrence guard, deliberate opcode 120 to 121 mismatch, complete mutated-source retention, verifier rejection, all thirteen rejection controls and all seven annotated endpoint controls remain intact.
+
+The verifier pins the complete source-control program, so its CONFIG pin, the qualifier's PUBLIC verifier pin, the Runtime._load qualifier digest, component and canonical fixture also receive exact identity updates. Every production predicate method, the full native-admission body, original parent verifiers, staging and emitter remain unchanged. The original 6/11/8/7/8/5/7 routes and 60 JSON operations are regenerated to the corrected endpoints; the derivations also retain complete published-before correction routes. All 601 fixed paths and 603 checkout/trigger paths remain unchanged, with exactly five current physical rows rebound. The old failed run remains failed. This corrected candidate requires a fresh actual SOURCE invocation and makes no native or numerical qualification claim.
