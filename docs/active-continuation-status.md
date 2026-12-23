@@ -43,7 +43,7 @@
 
 原失败镜像是 **4,010 core / 4,038 definitions**；本次选择的当前父镜像是 **4,019 / 4,047**。两者共有完整 unit41 和 2,242 字节原 seed 函数，但不是同一完整镜像。[明确来源记录](../continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/source-image-ancestry.json) 保存这个区别。当前 self-seed 候选保持旧 Owner，不包含上面的 c7 Owner 候选。
 
-root 已整读 105 个固定输入 / 15,758,084 字节，核对 11 个 Python 文件、两个完整工作流 Python 程序和全部修改的正反还原。[实际 SOURCE 运行 51339001146](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51339001146) 已启用，本次状态更新尚未取得其终态。SOURCE 必须通过后，继续在新 4,019 镜像上执行原 54 项主测试、完整 16 项压力计划、两冷 native 与两冷 reference、32 次跨后端比较和 16+16 次同后端冷比较，保留原 Storage/Version/Owner/生命周期/资源界限。
+root 已整读 105 个固定输入 / 15,758,084 字节，核对 11 个 Python 文件、两个完整工作流 Python 程序和全部修改的正反还原。[实际 SOURCE 运行 51339001146](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51339001146) 已完成：105 个完整输入与 13 个 Python 程序的编译通过，后续核心源码汇总身份比较失败。[完整失败及根端重建](../continuation/actual_collector_terminal_recovery_v1/self-seed-storage-source/00933b317524e024291cb3cc05d99c86002ed2c4/root-actual-source-findings.json) 确认，预期汇总错误地包含了 28 个支持函数，而原检查器正确地只拼接 4,019 个 core 函数；两份预期汇总都已用相同 64 单元独立重建。正在修正汇总记录并增加原解析器控制，HIA 候选和全部严格图/比较条件保持，随后重新执行 SOURCE。SOURCE 必须通过后，继续在新 4,019 镜像上执行原 54 项主测试、完整 16 项压力计划、两冷 native 与两冷 reference、32 次跨后端比较和 16+16 次同后端冷比较，保留原 Storage/Version/Owner/生命周期/资源界限。
 
 ## 优化器剩余阻塞
 
