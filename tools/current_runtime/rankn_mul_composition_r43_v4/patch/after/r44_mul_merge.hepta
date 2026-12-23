@@ -1,0 +1,92 @@
+fn r44_mul_merge(start_s:mutbuf,start_node:u64,start_left:u64,start_right:u64,start_left_owned:u64,start_right_owned:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_node:u64,start_left:u64,start_right:u64,start_left_owned:u64,start_right_owned:u64)
+  v1:bool = compare.ne(start_left,start_right)
+  v2:u64 = bit.or(start_left_owned,start_right_owned)
+  v3:u64 = const() {"value":1}
+  v4:bool = compare.le(v2,v3)
+  v5:bool = bool.and(v1,v4)
+  branch v5 choose(start_s,start_node,start_left,start_right,start_left_owned,start_right_owned) bad(start_s)
+block choose(choose_s:mutbuf,choose_node:u64,choose_left:u64,choose_right:u64,choose_lo:u64,choose_ro:u64)
+  v6:u64 = bit.or(choose_lo,choose_ro)
+  v7:u64 = const() {"value":1}
+  v8:bool = compare.eq(v6,v7)
+  branch v8 owned_select(choose_s,choose_node,choose_left,choose_right,choose_lo) fresh(choose_s,choose_node,choose_left,choose_right)
+block owned_select(owned_select_s:mutbuf,owned_select_node:u64,owned_select_left:u64,owned_select_right:u64,owned_select_lo:u64)
+  v9:u64 = const() {"value":1}
+  v10:bool = compare.eq(owned_select_lo,v9)
+  v11:u64 = select(v10,owned_select_left,owned_select_right)
+  v12:u64 = select(v10,owned_select_right,owned_select_left)
+  v13:u64 = const() {"value":0}
+  v14:u64 = call(owned_select_s,v11,v13) {"function":"retainedlayout_gradient_valid"}
+  v15:u64 = const() {"value":1}
+  v16:bool = compare.eq(v14,v15)
+  branch v16 owned_state(owned_select_s,owned_select_node,v11,v12) bad(owned_select_s)
+block owned_state(owned_state_s:mutbuf,owned_state_node:u64,owned_state_out:u64,owned_state_other:u64)
+  v17:u64 = const() {"value":400}
+  v18:u64 = call(owned_state_s,owned_state_out,v17) {"function":"r44_mul_field"}
+  v19:u64 = const() {"value":200}
+  v20:u64 = call(owned_state_s,owned_state_out,v19) {"function":"r44_mul_field"}
+  v21:u64 = const() {"value":0}
+  v22:bool = compare.eq(v18,v21)
+  v23:u64 = const() {"value":1}
+  v24:bool = compare.eq(v20,v23)
+  v25:bool = bool.and(v22,v24)
+  branch v25 owned_capacity(owned_state_s,owned_state_node,owned_state_out,owned_state_other) bad(owned_state_s)
+block owned_capacity(owned_capacity_s:mutbuf,owned_capacity_node:u64,owned_capacity_out:u64,owned_capacity_other:u64)
+  v26:u64 = const() {"value":1}
+  v27:u64 = call(owned_capacity_s,owned_capacity_out,v26) {"function":"version_can_bump"}
+  v28:u64 = const() {"value":1}
+  v29:bool = compare.eq(v27,v28)
+  branch v29 owned_add(owned_capacity_s,owned_capacity_node,owned_capacity_out,owned_capacity_other) bad(owned_capacity_s)
+block owned_add(owned_add_s:mutbuf,owned_add_node:u64,owned_add_out:u64,owned_add_other:u64)
+  v30:u64 = const() {"value":1}
+  v31:u64 = call(owned_add_s,owned_add_out,owned_add_other,owned_add_out,v30) {"function":"ranknmmad3128_accumulate_fill"}
+  v32:u64 = const() {"value":1}
+  v33:bool = compare.eq(v31,v32)
+  branch v33 owned_finite(owned_add_s,owned_add_out) no()
+block owned_finite(owned_finite_s:mutbuf,owned_finite_out:u64)
+  v34:u64 = call(owned_finite_s,owned_finite_out) {"function":"strided60015_finite"}
+  v35:u64 = const() {"value":1}
+  v36:bool = compare.eq(v34,v35)
+  branch v36 owned_version(owned_finite_s,owned_finite_out) unsupported(owned_finite_s)
+block owned_version(owned_version_s:mutbuf,owned_version_out:u64)
+  v37:u64 = call(owned_version_s,owned_version_out) {"function":"bump_version"}
+  v38:u64 = const() {"value":1}
+  v39:bool = compare.eq(v37,v38)
+  branch v39 result(owned_version_out) bad(owned_version_s)
+block fresh(fresh_s:mutbuf,fresh_node:u64,fresh_left:u64,fresh_right:u64)
+  v40:u64 = call(fresh_s,fresh_node) {"function":"stridedretain60025_gradient_allocate"}
+  v41:u64 = const() {"value":0}
+  v42:bool = compare.ne(v40,v41)
+  branch v42 fresh_copy(fresh_s,fresh_left,fresh_right,v40) no()
+block fresh_copy(fresh_copy_s:mutbuf,fresh_copy_left:u64,fresh_copy_right:u64,fresh_copy_out:u64)
+  v43:u64 = const() {"value":0}
+  v44:u64 = call(fresh_copy_s,fresh_copy_left,v43,fresh_copy_out) {"function":"stridedretain60025_gradient_fill"}
+  v45:u64 = const() {"value":1}
+  v46:bool = compare.eq(v44,v45)
+  branch v46 fresh_add(fresh_copy_s,fresh_copy_right,fresh_copy_out) no()
+block fresh_add(fresh_add_s:mutbuf,fresh_add_right:u64,fresh_add_out:u64)
+  v47:u64 = const() {"value":1}
+  v48:u64 = call(fresh_add_s,fresh_add_out,fresh_add_right,fresh_add_out,v47) {"function":"ranknmmad3128_accumulate_fill"}
+  v49:u64 = const() {"value":1}
+  v50:bool = compare.eq(v48,v49)
+  branch v50 fresh_finite(fresh_add_s,fresh_add_out) no()
+block fresh_finite(fresh_finite_s:mutbuf,fresh_finite_out:u64)
+  v51:u64 = call(fresh_finite_s,fresh_finite_out) {"function":"strided60015_finite"}
+  v52:u64 = const() {"value":1}
+  v53:bool = compare.eq(v51,v52)
+  branch v53 result(fresh_finite_out) unsupported(fresh_finite_s)
+block result(result_out:u64)
+  ret(result_out)
+block unsupported(unsupported_s:mutbuf)
+  v54:u64 = const() {"value":7}
+  v55:u64 = call(unsupported_s,v54) {"function":"terror"}
+  ret(v55)
+block bad(bad_s:mutbuf)
+  v56:u64 = const() {"value":9}
+  v57:u64 = call(bad_s,v56) {"function":"terror"}
+  ret(v57)
+block no()
+  v58:u64 = const() {"value":0}
+  ret(v58)
+end
