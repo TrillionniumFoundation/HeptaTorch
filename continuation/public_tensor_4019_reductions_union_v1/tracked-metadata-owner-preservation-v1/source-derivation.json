@@ -8,9 +8,9 @@
   },
   "after": {
     "path": "continuation/public_tensor_4019_reductions_union_v1/tracked-metadata-owner-preservation-v1/source_controls.py",
-    "blob_sha": "c304b82c08655cb766f0786dc781f155ade85b9f",
-    "bytes": 91152,
-    "sha256": "607a8804e217965608c431eef3aa7dc562e8d2d3b43f80c99445944f2b02b8b7"
+    "blob_sha": "7402a299aa3dd76cd7d3143f1cea1d48c886e115",
+    "bytes": 94432,
+    "sha256": "6d8c944e29080056a78b65c1310922233bcf6ff1d110e4e7734bf346e3b7e3f7"
   },
   "ordered_literal_edits": [
     {
@@ -47,12 +47,33 @@
       "offset_in_current_after_bytes": 88215,
       "before": "def main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--repository\", required=True)\n    parser.add_argument(\"--input\", required=True)\n    parser.add_argument(\"--input-sha256\", required=True)\n    parser.add_argument(\"--output\", required=True)\n    args = parser.parse_args()\n    root = Path(args.repository).resolve(strict=True)\n    output = Path(args.output).absolute()\n    need(output == output.resolve() and not output.exists(), \"fresh normalized source output directory\")\n    output.mkdir(parents=True)\n    report = dict(schema=\"heptatorch.floating-metadata-owner-preservation.actual-source-admission.v1\",\n                  status=\"FAIL\", actual_CPython=True, actual_HIA_compiler=False, actual_native=False,\n                  actual_Torch=False, primary_present=False, complete_retention_errors=[])\n    primary = None\n    try:\n        path = path_under(root, args.input)\n        with path.open(\"rb\") as stream:\n            initial = os.fstat(stream.fileno())\n            need(stat.S_ISREG(initial.st_mode) and 0 <= initial.st_size <= 1 << 20,\n                 \"bounded regular complete source input\")\n            raw = stream.read((1 << 20) + 1)\n            need(stream.read(1) == b\"\" and len(raw) == initial.st_size,\n                 \"whole bounded source input and EOF\")\n            final = os.fstat(stream.fileno())\n        fields = (\"st_dev\", \"st_ino\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n        need(all(getattr(initial, key) == getattr(final, key) for key in fields)\n             and identity(raw)[\"sha256\"] == args.input_sha256,\n             \"stable whole source input and exact SHA\")\n        input_pin = dict(path=args.input, **identity(raw))\n        report = verify(root, input_pin, controls=True, output=output)\n    except BaseException as error:\n        primary = error\n        report[\"primary_present\"] = True\n        report[\"complete_failure\"] = traceback.format_exc()\n        raise\n    finally:\n        try:\n            data = encode(report)\n            need(len(data) <= 1 << 24, \"bounded whole source report\")\n            path = output / \"source-report.json\"\n            with path.open(\"xb\") as stream:\n                need(stream.write(data) == len(data), \"complete source report write\")\n                stream.flush()\n                os.fsync(stream.fileno())\n            need(path.read_bytes() == data, \"whole source report readback\")\n            summary = dict(status=report[\"status\"], source_report=identity(data),\n                primary_present=report[\"primary_present\"], actual_CPython=True,\n                actual_HIA_compiler=False, actual_native=False, actual_Torch=False)\n            print(json.dumps(summary, sort_keys=True))\n        except BaseException as retention:\n            if primary is not None:\n                primary.add_note(\"complete source retention also failed: \" + repr(retention))\n            else:\n                raise\n\n",
       "after": "def main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--repository\", required=True)\n    parser.add_argument(\"--input\", required=True)\n    parser.add_argument(\"--input-sha256\", required=True)\n    parser.add_argument(\"--output\", required=True)\n    args = parser.parse_args()\n    root = Path(args.repository).resolve(strict=True)\n    output = Path(args.output).absolute()\n    need(output == output.resolve() and not output.exists(), \"fresh normalized source output directory\")\n    output.mkdir(parents=True)\n    report = dict(schema=\"heptatorch.tracked-metadata-owner-preservation.actual-source-admission.v1\",\n                  status=\"FAIL\", actual_CPython=True, actual_HIA_compiler=False, actual_native=False,\n                  actual_Torch=False, primary_present=False, complete_retention_errors=[])\n    primary = None\n    try:\n        path = path_under(root, args.input)\n        with path.open(\"rb\") as stream:\n            initial = os.fstat(stream.fileno())\n            need(stat.S_ISREG(initial.st_mode) and 0 <= initial.st_size <= 1 << 20,\n                 \"bounded regular complete source input\")\n            raw = stream.read((1 << 20) + 1)\n            need(stream.read(1) == b\"\" and len(raw) == initial.st_size,\n                 \"whole bounded source input and EOF\")\n            final = os.fstat(stream.fileno())\n        fields = (\"st_dev\", \"st_ino\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n        need(all(getattr(initial, key) == getattr(final, key) for key in fields)\n             and identity(raw)[\"sha256\"] == args.input_sha256,\n             \"stable whole source input and exact SHA\")\n        input_pin = dict(path=args.input, **identity(raw))\n        report = verify(root, input_pin, controls=True, output=output)\n    except BaseException as error:\n        primary = error\n        report[\"primary_present\"] = True\n        report[\"complete_failure\"] = traceback.format_exc()\n        raise\n    finally:\n        try:\n            data = encode(report)\n            need(len(data) <= 1 << 24, \"bounded whole source report\")\n            path = output / \"source-report.json\"\n            with path.open(\"xb\") as stream:\n                need(stream.write(data) == len(data), \"complete source report write\")\n                stream.flush()\n                os.fsync(stream.fileno())\n            need(path.read_bytes() == data, \"whole source report readback\")\n            summary = dict(status=report[\"status\"], source_report=identity(data),\n                primary_present=report[\"primary_present\"], actual_CPython=True,\n                actual_HIA_compiler=False, actual_native=False, actual_Torch=False)\n            print(json.dumps(summary, sort_keys=True))\n        except BaseException as retention:\n            if primary is not None:\n                primary.add_note(\"complete source retention also failed: \" + repr(retention))\n            else:\n                raise\n\n"
+    },
+    {
+      "role": "closed-eight-prefix-and-three-refusal-selector-insertion",
+      "offset_in_current_before_bytes": 47236,
+      "offset_in_current_after_bytes": 47236,
+      "before": "def verify_tracked_context(",
+      "after": "def select_tracked_refusal_recipes(rows):\n    expected_prefix_names = (\n        \"float32_grad_all\", \"float32_grad_no_axes\", \"float32_grad_transpose\",\n        \"float32_grad_overlap\", \"float32_grad_empty\", \"float32_grad_duplicate_axis\",\n        \"float32_grad_positive_axis_out_of_range\", \"float32_grad_negative_axis_out_of_range\")\n    expected_refusal_names = (\n        \"float32_grad_duplicate_axis\", \"float32_grad_positive_axis_out_of_range\",\n        \"float32_grad_negative_axis_out_of_range\")\n    prefix = [row for row in rows if row[\"name\"].startswith(\"float32_grad_\")]\n    need(tuple(row[\"name\"] for row in prefix) == expected_prefix_names,\n         \"exact complete original eight tracked F32 recipe names and order\")\n    selected = [row for row in prefix if row[\"name\"] in expected_refusal_names]\n    need(tuple(row[\"name\"] for row in selected) == expected_refusal_names,\n         \"exact closed three original tracked F32 invalid-axis recipe names and order\")\n    return prefix, selected\n\n\ndef verify_tracked_context("
+    },
+    {
+      "role": "replace-broad-prefix-with-closed-selector-and-actual-recipe-regression",
+      "offset_in_current_before_bytes": 52346,
+      "offset_in_current_after_bytes": 52346,
+      "before": "    tracked = [row for row in recipes.RECIPES if row[\"name\"].startswith(\"float32_grad_\")]\n    need(tracked == evidence[\"expected_tracked_recipes\"] and len(tracked) == 3,\n         \"all three original tracked F32 invalid-axis recipes are unchanged\")\n",
+      "after": "    tracked_prefix, tracked = select_tracked_refusal_recipes(recipes.RECIPES)\n    need(tracked == evidence[\"expected_tracked_recipes\"] and len(tracked) == 3,\n         \"all three original tracked F32 invalid-axis recipes are unchanged\")\n    recipe_controls = [dict(name=\"actual-eight-prefix-and-three-exact-invalid-recipes\",\n        status=\"PASS\", complete_prefix_names=[row[\"name\"] for row in tracked_prefix],\n        selected_names=[row[\"name\"] for row in tracked], actual_original_module=True)]\n    need(len(tracked_prefix) == 8 and tracked_prefix != evidence[\"expected_tracked_recipes\"],\n         \"original broad prefix selected eight actual rows rather than the three invalid-axis rows\")\n    recipe_controls.append(dict(name=\"original-broad-prefix-mismatch-reproduced\", status=\"PASS\",\n        original_broad_count=len(tracked_prefix), required_invalid_count=len(tracked),\n        original_broad_result_matches_three=False, actual_original_module=True))\n    changed_recipes = copy.deepcopy(recipes.RECIPES)\n    changed_rows = [row for row in changed_recipes if row[\"name\"] == \"float32_grad_empty\"]\n    need(len(changed_rows) == 1, \"one original valid tracked row for the closed-selector control\")\n    changed_rows[0][\"name\"] = \"float32_grad_empty_unexpected\"\n    need(len(changed_recipes) == len(recipes.RECIPES) == 49\n         and len([row for row in changed_recipes if row[\"name\"].startswith(\"float32_grad_\")]) == 8,\n         \"changed-name control preserves full49 and prefix8 counts\")\n    try:\n        select_tracked_refusal_recipes(changed_recipes)\n    except ValueError as error:\n        need(str(error) == \"exact complete original eight tracked F32 recipe names and order\",\n             \"closed selector rejects a changed valid recipe name despite unchanged counts\")\n        recipe_controls.append(dict(name=\"changed-valid-prefix-name-refused\", status=\"PASS\",\n            complete_error=str(error), synthetic_changed_name=True, original_row_retained=True))\n    else:\n        raise ValueError(\"changed tracked F32 prefix name bypassed the exact selector\")\n    need(len(recipe_controls) == 3 and all(row[\"status\"] == \"PASS\" for row in recipe_controls)\n         and select_tracked_refusal_recipes(recipes.RECIPES) == (tracked_prefix, tracked),\n         \"all exact recipe selection controls and original complete rows remain unchanged\")\n"
+    },
+    {
+      "role": "retain-all-eight-and-complete-three-selector-control-results",
+      "offset_in_current_before_bytes": 55545,
+      "offset_in_current_after_bytes": 55545,
+      "before": "        complete_tracked_recipes=tracked, retained_any_all_refusal_names=logical_names,\n",
+      "after": "        complete_tracked_recipes=tracked, complete_tracked_prefix_recipes=tracked_prefix,\n        tracked_recipe_selection_control_count=len(recipe_controls),\n        complete_tracked_recipe_selection_controls=recipe_controls,\n        retained_any_all_refusal_names=logical_names,\n"
     }
   ],
   "complete_forward_identity": {
-    "blob_sha": "c304b82c08655cb766f0786dc781f155ade85b9f",
-    "bytes": 91152,
-    "sha256": "607a8804e217965608c431eef3aa7dc562e8d2d3b43f80c99445944f2b02b8b7"
+    "blob_sha": "7402a299aa3dd76cd7d3143f1cea1d48c886e115",
+    "bytes": 94432,
+    "sha256": "6d8c944e29080056a78b65c1310922233bcf6ff1d110e4e7734bf346e3b7e3f7"
   },
   "complete_inverse_identity": {
     "blob_sha": "a623cf344ed0c3ba23aa9f0b79a5b61ee906385e",
@@ -403,7 +424,9 @@
     "additional_cases": 84,
     "portable_rejections": 14,
     "original_plan_pin_boundary_controls": 10,
-    "original_helper_regions_unchanged": 18
+    "original_helper_regions_unchanged": 18,
+    "recipe_selection_controls": 3,
+    "original_tracked_prefix_recipes": 8
   },
   "claim_boundary": {
     "hosted_whole_text_forward_inverse": true,
@@ -415,5 +438,73 @@
     "native_activation": false,
     "legitimate_refresh_byte_changes_still_commit": true,
     "original_value98_restrictions_unchanged": true
+  },
+  "correction": {
+    "before": {
+      "path": "continuation/public_tensor_4019_reductions_union_v1/tracked-metadata-owner-preservation-v1/source_controls.py",
+      "blob_sha": "c304b82c08655cb766f0786dc781f155ade85b9f",
+      "bytes": 91152,
+      "sha256": "607a8804e217965608c431eef3aa7dc562e8d2d3b43f80c99445944f2b02b8b7"
+    },
+    "after": {
+      "path": "continuation/public_tensor_4019_reductions_union_v1/tracked-metadata-owner-preservation-v1/source_controls.py",
+      "blob_sha": "7402a299aa3dd76cd7d3143f1cea1d48c886e115",
+      "bytes": 94432,
+      "sha256": "6d8c944e29080056a78b65c1310922233bcf6ff1d110e4e7734bf346e3b7e3f7"
+    },
+    "ordered_literal_edits": [
+      {
+        "role": "closed-eight-prefix-and-three-refusal-selector-insertion",
+        "offset_in_current_before_bytes": 47236,
+        "offset_in_current_after_bytes": 47236,
+        "before": "def verify_tracked_context(",
+        "after": "def select_tracked_refusal_recipes(rows):\n    expected_prefix_names = (\n        \"float32_grad_all\", \"float32_grad_no_axes\", \"float32_grad_transpose\",\n        \"float32_grad_overlap\", \"float32_grad_empty\", \"float32_grad_duplicate_axis\",\n        \"float32_grad_positive_axis_out_of_range\", \"float32_grad_negative_axis_out_of_range\")\n    expected_refusal_names = (\n        \"float32_grad_duplicate_axis\", \"float32_grad_positive_axis_out_of_range\",\n        \"float32_grad_negative_axis_out_of_range\")\n    prefix = [row for row in rows if row[\"name\"].startswith(\"float32_grad_\")]\n    need(tuple(row[\"name\"] for row in prefix) == expected_prefix_names,\n         \"exact complete original eight tracked F32 recipe names and order\")\n    selected = [row for row in prefix if row[\"name\"] in expected_refusal_names]\n    need(tuple(row[\"name\"] for row in selected) == expected_refusal_names,\n         \"exact closed three original tracked F32 invalid-axis recipe names and order\")\n    return prefix, selected\n\n\ndef verify_tracked_context("
+      },
+      {
+        "role": "replace-broad-prefix-with-closed-selector-and-actual-recipe-regression",
+        "offset_in_current_before_bytes": 52346,
+        "offset_in_current_after_bytes": 52346,
+        "before": "    tracked = [row for row in recipes.RECIPES if row[\"name\"].startswith(\"float32_grad_\")]\n    need(tracked == evidence[\"expected_tracked_recipes\"] and len(tracked) == 3,\n         \"all three original tracked F32 invalid-axis recipes are unchanged\")\n",
+        "after": "    tracked_prefix, tracked = select_tracked_refusal_recipes(recipes.RECIPES)\n    need(tracked == evidence[\"expected_tracked_recipes\"] and len(tracked) == 3,\n         \"all three original tracked F32 invalid-axis recipes are unchanged\")\n    recipe_controls = [dict(name=\"actual-eight-prefix-and-three-exact-invalid-recipes\",\n        status=\"PASS\", complete_prefix_names=[row[\"name\"] for row in tracked_prefix],\n        selected_names=[row[\"name\"] for row in tracked], actual_original_module=True)]\n    need(len(tracked_prefix) == 8 and tracked_prefix != evidence[\"expected_tracked_recipes\"],\n         \"original broad prefix selected eight actual rows rather than the three invalid-axis rows\")\n    recipe_controls.append(dict(name=\"original-broad-prefix-mismatch-reproduced\", status=\"PASS\",\n        original_broad_count=len(tracked_prefix), required_invalid_count=len(tracked),\n        original_broad_result_matches_three=False, actual_original_module=True))\n    changed_recipes = copy.deepcopy(recipes.RECIPES)\n    changed_rows = [row for row in changed_recipes if row[\"name\"] == \"float32_grad_empty\"]\n    need(len(changed_rows) == 1, \"one original valid tracked row for the closed-selector control\")\n    changed_rows[0][\"name\"] = \"float32_grad_empty_unexpected\"\n    need(len(changed_recipes) == len(recipes.RECIPES) == 49\n         and len([row for row in changed_recipes if row[\"name\"].startswith(\"float32_grad_\")]) == 8,\n         \"changed-name control preserves full49 and prefix8 counts\")\n    try:\n        select_tracked_refusal_recipes(changed_recipes)\n    except ValueError as error:\n        need(str(error) == \"exact complete original eight tracked F32 recipe names and order\",\n             \"closed selector rejects a changed valid recipe name despite unchanged counts\")\n        recipe_controls.append(dict(name=\"changed-valid-prefix-name-refused\", status=\"PASS\",\n            complete_error=str(error), synthetic_changed_name=True, original_row_retained=True))\n    else:\n        raise ValueError(\"changed tracked F32 prefix name bypassed the exact selector\")\n    need(len(recipe_controls) == 3 and all(row[\"status\"] == \"PASS\" for row in recipe_controls)\n         and select_tracked_refusal_recipes(recipes.RECIPES) == (tracked_prefix, tracked),\n         \"all exact recipe selection controls and original complete rows remain unchanged\")\n"
+      },
+      {
+        "role": "retain-all-eight-and-complete-three-selector-control-results",
+        "offset_in_current_before_bytes": 55545,
+        "offset_in_current_after_bytes": 55545,
+        "before": "        complete_tracked_recipes=tracked, retained_any_all_refusal_names=logical_names,\n",
+        "after": "        complete_tracked_recipes=tracked, complete_tracked_prefix_recipes=tracked_prefix,\n        tracked_recipe_selection_control_count=len(recipe_controls),\n        complete_tracked_recipe_selection_controls=recipe_controls,\n        retained_any_all_refusal_names=logical_names,\n"
+      }
+    ],
+    "reason": "The unchanged module has eight float32_grad_ recipes, of which exactly the last three fixed names are invalid-axis refusals.",
+    "original_recipe_module": {
+      "path": "tests/logical_reductions/cases.py",
+      "blob_sha": "e97a81d78e365fe0b1ea962421b9802f2b7df732",
+      "bytes": 5689,
+      "sha256": "347bb0d518fc34d589a6018a49729a18f62ce0b29cc2cc028952da38c64b57a5"
+    },
+    "original_population": {
+      "recipes": 49,
+      "cases": 147,
+      "prefix_recipes": 8,
+      "selected_refusal_recipes": 3,
+      "any_all_refusal_cases": 6,
+      "sum_bool_refusal_cases": 3
+    },
+    "new_actual_SOURCE_recipe_controls": 3,
+    "original_classifier_populations_unchanged": [
+      76,
+      106,
+      193,
+      277
+    ],
+    "HIA_candidate_unchanged": {
+      "path": "continuation/public_tensor_4019_reductions_union_v1/tracked-metadata-owner-preservation-v1/owners.hepta",
+      "blob_sha": "8c60cbb880203af9ba579b31567e7e11d6b6cf5c",
+      "bytes": 50575,
+      "sha256": "232bab5da26d0868a603e5949cef32fd5aae0ad3cfc2d52c995fbdd18b5e46c7"
+    },
+    "actual_CPython": false,
+    "actual_native": false,
+    "actual_Torch": false
   }
 }

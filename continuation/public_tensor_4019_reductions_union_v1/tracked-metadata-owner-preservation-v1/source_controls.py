@@ -574,6 +574,23 @@ def verify_actual_floating_source(inputs):
         complete_actual_report_read=True, parent_source_only=True, qualification_transfer=False)
 
 
+def select_tracked_refusal_recipes(rows):
+    expected_prefix_names = (
+        "float32_grad_all", "float32_grad_no_axes", "float32_grad_transpose",
+        "float32_grad_overlap", "float32_grad_empty", "float32_grad_duplicate_axis",
+        "float32_grad_positive_axis_out_of_range", "float32_grad_negative_axis_out_of_range")
+    expected_refusal_names = (
+        "float32_grad_duplicate_axis", "float32_grad_positive_axis_out_of_range",
+        "float32_grad_negative_axis_out_of_range")
+    prefix = [row for row in rows if row["name"].startswith("float32_grad_")]
+    need(tuple(row["name"] for row in prefix) == expected_prefix_names,
+         "exact complete original eight tracked F32 recipe names and order")
+    selected = [row for row in prefix if row["name"] in expected_refusal_names]
+    need(tuple(row["name"] for row in selected) == expected_refusal_names,
+         "exact closed three original tracked F32 invalid-axis recipe names and order")
+    return prefix, selected
+
+
 def verify_tracked_context(inputs, B, component, floating_owner, new_owner):
     need(component["tracked_metadata_semantic_evidence"] == FIXED["semantic_evidence"],
          "one complete semantic evidence declaration")
@@ -630,9 +647,36 @@ def verify_tracked_context(inputs, B, component, floating_owner, new_owner):
     need(len(recipes.RECIPES) == evidence["original_recipes"] == 49
          and len(recipes.CASES) == evidence["original_cases"] == 147,
          "entire original logical recipe and operation populations retained")
-    tracked = [row for row in recipes.RECIPES if row["name"].startswith("float32_grad_")]
+    tracked_prefix, tracked = select_tracked_refusal_recipes(recipes.RECIPES)
     need(tracked == evidence["expected_tracked_recipes"] and len(tracked) == 3,
          "all three original tracked F32 invalid-axis recipes are unchanged")
+    recipe_controls = [dict(name="actual-eight-prefix-and-three-exact-invalid-recipes",
+        status="PASS", complete_prefix_names=[row["name"] for row in tracked_prefix],
+        selected_names=[row["name"] for row in tracked], actual_original_module=True)]
+    need(len(tracked_prefix) == 8 and tracked_prefix != evidence["expected_tracked_recipes"],
+         "original broad prefix selected eight actual rows rather than the three invalid-axis rows")
+    recipe_controls.append(dict(name="original-broad-prefix-mismatch-reproduced", status="PASS",
+        original_broad_count=len(tracked_prefix), required_invalid_count=len(tracked),
+        original_broad_result_matches_three=False, actual_original_module=True))
+    changed_recipes = copy.deepcopy(recipes.RECIPES)
+    changed_rows = [row for row in changed_recipes if row["name"] == "float32_grad_empty"]
+    need(len(changed_rows) == 1, "one original valid tracked row for the closed-selector control")
+    changed_rows[0]["name"] = "float32_grad_empty_unexpected"
+    need(len(changed_recipes) == len(recipes.RECIPES) == 49
+         and len([row for row in changed_recipes if row["name"].startswith("float32_grad_")]) == 8,
+         "changed-name control preserves full49 and prefix8 counts")
+    try:
+        select_tracked_refusal_recipes(changed_recipes)
+    except ValueError as error:
+        need(str(error) == "exact complete original eight tracked F32 recipe names and order",
+             "closed selector rejects a changed valid recipe name despite unchanged counts")
+        recipe_controls.append(dict(name="changed-valid-prefix-name-refused", status="PASS",
+            complete_error=str(error), synthetic_changed_name=True, original_row_retained=True))
+    else:
+        raise ValueError("changed tracked F32 prefix name bypassed the exact selector")
+    need(len(recipe_controls) == 3 and all(row["status"] == "PASS" for row in recipe_controls)
+         and select_tracked_refusal_recipes(recipes.RECIPES) == (tracked_prefix, tracked),
+         "all exact recipe selection controls and original complete rows remain unchanged")
     names = {row["name"] for row in tracked}
     logical_names = [row["name"] for row in recipes.CASES
                      if row["name"].split("/", 1)[-1] in names and row["operation"] in ("any", "all")]
@@ -644,7 +688,10 @@ def verify_tracked_context(inputs, B, component, floating_owner, new_owner):
     return dict(evidence=FIXED["semantic_evidence"], complete_HIA_providers=providers,
         complete_unchanged_Owner_blocks=blocks, complete_current_public_methods=methods,
         original_recipe_module=FIXED["logical_cases"], original_recipes=49, original_cases=147,
-        complete_tracked_recipes=tracked, retained_any_all_refusal_names=logical_names,
+        complete_tracked_recipes=tracked, complete_tracked_prefix_recipes=tracked_prefix,
+        tracked_recipe_selection_control_count=len(recipe_controls),
+        complete_tracked_recipe_selection_controls=recipe_controls,
+        retained_any_all_refusal_names=logical_names,
         retained_sum_bool_refusal_names=sum_names, actual_CPython_recipe_module_import=True,
         actual_metadata_or_logical_call=False, legitimate_refresh_changes_may_still_change_Owner=True,
         actual_native=False, actual_Torch=False, whole_call_refusal_qualification=False)
