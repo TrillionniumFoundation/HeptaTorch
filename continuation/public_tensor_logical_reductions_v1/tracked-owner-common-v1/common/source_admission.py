@@ -32,6 +32,284 @@ def decode(raw):
                       parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))
 
 
+
+# Only complete descriptors selected from these five fixed JSON bodies cross this boundary.
+ANCESTOR_DESCRIPTOR_SOURCES = json.loads("{\"numerical_bundle\":{\"path\":\"continuation/f64_mean_ad_v1/avx2-reduction-order-v1/reduction-bundle.json\",\"blob_sha\":\"35f1745c1c24c2ff132d734d58de3dc59480690f\",\"bytes\":44478,\"sha256\":\"b61058db27b874018d6f0002c671b9e72d2e3c167fe2cd9b88c72e991ec15d4d\"},\"export_units\":{\"path\":\"continuation/f64_mean_avx2_order_union_v1/export-closure-v1/complete-64-unit-inputs.json\",\"blob_sha\":\"638f87aedf5d2df45785e81ba50bb8ac40079c8b\",\"bytes\":126272,\"sha256\":\"6f83aeb2ab553076e889dfdd56490ffb1db68199f7229f7acbbdffa05747f583\"},\"portable_parent_units\":{\"path\":\"continuation/f64_mean_avx2_order_union_v1/complete-64-unit-inputs.json\",\"blob_sha\":\"e219140fc783e1c89b7b356aa051e109cd6c9059\",\"bytes\":126218,\"sha256\":\"974144e120981682f6401a90fbc6e77a288f833f460065405fdb682bb8412c5e\"},\"base_contract\":{\"path\":\"tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/contract.json\",\"blob_sha\":\"191540daad5585891282fffd02662cdc661b0a61\",\"bytes\":252799,\"sha256\":\"8de57c1a1b4e30bb846f90b6539b247959f848c11103aa40dc98ff7fc207dd7c\"},\"aggregate_parts\":{\"blob_sha\":\"eda313485ff85b8214029e293ba19eb374168240\",\"bytes\":3254,\"path\":\"tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/complete-plan.json.parts-manifest.json\",\"sha256\":\"a84a92dcca0cea380f75c4f9e96360a85292ea940d2ca9c3f825398a35922033\"}}")
+ANCESTOR_DESCRIPTOR_CONTROL_NAMES = (
+    "original-four-field-registry-rejects-all73-decorated-descriptors",
+    "all73-exact-descriptors-and-canonical-requests-read-the-same-source",
+    "all87-fixed-metadata-values-refused-before-delegation",
+    "all73-unknown-fields-refused-before-delegation",
+    "all73-changed-paths-refused-before-delegation",
+    "all73-changed-Git-identities-refused-before-delegation",
+    "all73-changed-byte-counts-refused-before-delegation",
+    "all73-changed-SHA256-identities-refused-before-delegation",
+    "all73-missing-identity-fields-refused-before-delegation",
+    "all21-integer-metadata-values-refuse-bool-and-float-aliases",
+    "four-field-unknown-identities-still-rejected-by-original-registry",
+    "non-dictionary-descriptors-refused-before-delegation",
+)
+
+
+def exact_ancestor_descriptor(left, right):
+    return (type(left) is dict and type(right) is dict and set(left) == set(right)
+            and all(type(left[key]) is type(right[key]) and left[key] == right[key]
+                    for key in right))
+
+
+def ancestor_descriptor_inventory(read):
+    values, source_rows = {}, []
+    for role, pin in ANCESTOR_DESCRIPTOR_SOURCES.items():
+        need(type(pin) is dict and set(pin) == set(PIN_FIELDS),
+             "exact four-field original descriptor-container pin")
+        raw = read(pin)
+        need(type(raw) is bytes and whole(raw) == {key: pin[key] for key in ("blob_sha", "bytes", "sha256")},
+             "whole fixed original descriptor container")
+        values[role] = decode(raw)
+        source_rows.append(dict(role=role, pin=copy.deepcopy(pin), whole_original_bytes_verified=True))
+    requests = []
+    def selected(source_role, pointer, descriptor, extra):
+        need(type(descriptor) is dict and set(descriptor) == set(PIN_FIELDS) | set(extra),
+             "complete selected ancestor descriptor field set")
+        need(type(descriptor["path"]) is str and type(descriptor["blob_sha"]) is str
+             and type(descriptor["bytes"]) is int and type(descriptor["sha256"]) is str,
+             "original descriptor identity types")
+        if extra:
+            requests.append(dict(source_role=source_role, json_pointer=pointer,
+                                 descriptor=copy.deepcopy(descriptor)))
+    numerical = values["numerical_bundle"]
+    need(numerical["original_function_provider_unit58"]["role"] == "union58"
+         and numerical["proposed_new_provider_unit57"]["name"] == "main_callforward_3908_v1_57",
+         "both exact metadata roles in the original failure bundle")
+    selected("numerical_bundle", "/original_function_provider_unit58",
+             numerical["original_function_provider_unit58"], ("role",))
+    selected("numerical_bundle", "/proposed_new_provider_unit57",
+             numerical["proposed_new_provider_unit57"], ("name",))
+    units = values["export_units"]["complete_units"]
+    prior = values["portable_parent_units"]["complete_units"]
+    need(type(units) is list and type(prior) is list and len(units) == len(prior) == 64
+         and len({row["name"] for row in units}) == 64
+         and [row["name"] for row in units] == [row["name"] for row in prior],
+         "the complete unchanged export and portable-parent unit populations")
+    selected_positions = 2
+    for index, row in enumerate(units):
+        for population in ("base", "typed_parent", "mean_parent", "parent_union", "candidate"):
+            descriptor = row[population]
+            extra = () if set(descriptor) == set(PIN_FIELDS) else ("name",)
+            if extra:
+                need(descriptor["name"] == row["name"], "original unit name metadata agrees with its complete row")
+            selected("export_units", "/complete_units/%d/%s" % (index, population), descriptor, extra)
+            selected_positions += 1
+    for index, row in enumerate(prior):
+        descriptor = row["candidate"]
+        extra = () if set(descriptor) == set(PIN_FIELDS) else ("name",)
+        if extra:
+            need(descriptor["name"] == row["name"], "original portable-parent name metadata agrees")
+        selected("portable_parent_units", "/complete_units/%d/candidate" % index, descriptor, extra)
+        selected_positions += 1
+    probe = values["base_contract"]["probe"]
+    need(probe["before"] is None, "complete original probe descriptor retains its absent predecessor")
+    selected("base_contract", "/probe", probe, ("before",))
+    selected_positions += 1
+    manifest = values["aggregate_parts"]
+    need(manifest["whole"] == values["base_contract"]["complete_plan_identity"]
+         and manifest["complete_original_bytes_verified"] is True
+         and manifest["logical_aggregate_GET_permitted"] is False
+         and len(manifest["complete_ordered_parts"]) == 7,
+         "the original full aggregate remains seven physical parts")
+    offset = 0
+    for index, descriptor in enumerate(manifest["complete_ordered_parts"]):
+        need(type(descriptor["ordinal"]) is type(descriptor["start"]) is type(descriptor["end_exclusive"]) is int
+             and descriptor["ordinal"] == index and descriptor["start"] == offset
+             and descriptor["end_exclusive"] - descriptor["start"] == descriptor["bytes"],
+             "the complete fixed original part ordinal and byte interval")
+        selected("aggregate_parts", "/complete_ordered_parts/%d" % index, descriptor,
+                 ("ordinal", "start", "end_exclusive"))
+        offset = descriptor["end_exclusive"]
+        selected_positions += 1
+    need(offset == manifest["whole"]["bytes"] == 4555762 and selected_positions == 394,
+         "all original consumer descriptor positions and complete aggregate bytes")
+    bindings = {}
+    for row in requests:
+        descriptor = row["descriptor"]
+        path = descriptor["path"]
+        if path not in bindings:
+            bindings[path] = dict(descriptor=copy.deepcopy(descriptor),
+                                  canonical_pin={key: descriptor[key] for key in PIN_FIELDS},
+                                  provenance=[])
+        need(exact_ancestor_descriptor(bindings[path]["descriptor"], descriptor),
+             "repeated ancestor aliases have one exact complete descriptor per physical path")
+        bindings[path]["provenance"].append(dict(source_role=row["source_role"],
+                                                 json_pointer=row["json_pointer"]))
+    counts = {role: sum(row["source_role"] == role for row in requests)
+              for role in ANCESTOR_DESCRIPTOR_SOURCES}
+    need(counts == dict(numerical_bundle=2, export_units=293, portable_parent_units=55,
+                        base_contract=1, aggregate_parts=7)
+         and len(requests) == 358 and len(bindings) == 73,
+         "the closed full-object allowlist and every duplicate alias")
+    return dict(schema="heptatorch.logical-tracked.exact-ancestor-descriptor-inventory.v1",
+                source_containers=source_rows, selected_consumer_positions=394,
+                decorated_descriptor_occurrences=358, canonical_descriptor_occurrences=36,
+                unique_full_descriptors=73, distinct_physical_paths=73, duplicate_aliases=285,
+                occurrences_by_container=counts,
+                bindings=[bindings[path] for path in sorted(bindings)],
+                source_descriptor_bytes_changed=False, unknown_metadata_accepted=False,
+                original_four_field_reader_changed=False)
+
+
+def ancestor_descriptor_reader(source_read, external_read):
+    inventory = ancestor_descriptor_inventory(source_read)
+    bindings = {row["descriptor"]["path"]: copy.deepcopy(row) for row in inventory["bindings"]}
+    uses = {}
+    def bound(descriptor):
+        need(type(descriptor) is dict, "ancestor source request is a plain dictionary")
+        if set(descriptor) == set(PIN_FIELDS):
+            return external_read(copy.deepcopy(descriptor))
+        path = descriptor.get("path")
+        expected = bindings.get(path) if type(path) is str else None
+        need(expected is not None and exact_ancestor_descriptor(descriptor, expected["descriptor"]),
+             "complete fixed ancestor descriptor before four-field delegation")
+        canonical = copy.deepcopy(expected["canonical_pin"])
+        raw = external_read(canonical)
+        need(type(raw) is bytes and whole(raw) == {key: canonical[key] for key in ("blob_sha", "bytes", "sha256")},
+             "original complete descriptor delegates to the same verified source bytes")
+        uses[path] = uses.get(path, 0) + 1
+        return raw
+    def snapshot():
+        value = copy.deepcopy(inventory)
+        value["actual_decorated_request_count"] = sum(uses.values())
+        value["actual_distinct_decorated_paths"] = len(uses)
+        value["actual_decorated_requests"] = [dict(path=path, requests=uses[path]) for path in sorted(uses)]
+        value["all_fixed_decorated_paths_read"] = set(uses) == set(bindings)
+        return value
+    return bound, snapshot
+
+
+def source_descriptor_controls(read):
+    delegated = []
+    def exact_delegate(pin):
+        delegated.append(copy.deepcopy(pin))
+        return read(pin)
+    bound, snapshot = ancestor_descriptor_reader(read, exact_delegate)
+    initial = snapshot()
+    bindings = initial["bindings"]
+    rows = []
+    def record(name, details):
+        need(name == ANCESTOR_DESCRIPTOR_CONTROL_NAMES[len(rows)], "ordered exact ancestor descriptor SOURCE controls")
+        rows.append(dict(name=name, status="PASS", details=details))
+    original_refusals = []
+    for row in bindings:
+        try:
+            read(copy.deepcopy(row["descriptor"]))
+        except ValueError as error:
+            need(str(error) == "exact bound source input", "unchanged original registry rejects decorated inputs")
+            original_refusals.append(dict(path=row["descriptor"]["path"], complete_error=str(error)))
+        else:
+            raise ValueError("original four-field registry accepted decorated ancestor metadata")
+    record(ANCESTOR_DESCRIPTOR_CONTROL_NAMES[0], original_refusals)
+    positives = []
+    for row in bindings:
+        canonical = row["canonical_pin"]
+        original = read(copy.deepcopy(canonical))
+        start = len(delegated)
+        adapted = bound(copy.deepcopy(row["descriptor"]))
+        unannotated = bound(copy.deepcopy(canonical))
+        need(adapted == unannotated == original and type(original) is bytes
+             and whole(original) == {key: canonical[key] for key in ("blob_sha", "bytes", "sha256")}
+             and delegated[start:] == [canonical, canonical],
+             "both exact requests reach the original same-file physical registry")
+        positives.append(dict(pin=copy.deepcopy(canonical), whole_identity=whole(original),
+                              original_reader_calls=2, same_complete_bytes=True))
+    record(ANCESTOR_DESCRIPTOR_CONTROL_NAMES[1], positives)
+    def refused(variant, label):
+        before = len(delegated)
+        try:
+            bound(variant)
+        except ValueError as error:
+            need(str(error) == "complete fixed ancestor descriptor before four-field delegation"
+                 and len(delegated) == before,
+                 "unknown descriptor is refused before original source-reader delegation")
+            return dict(path=variant.get("path"), changed_field=label,
+                        complete_error=str(error), delegated_reader_calls=0)
+        raise ValueError("mutated complete ancestor descriptor was admitted")
+    metadata = []
+    for row in bindings:
+        for key in sorted(set(row["descriptor"]) - set(PIN_FIELDS)):
+            variant = copy.deepcopy(row["descriptor"])
+            value = variant[key]
+            variant[key] = value + "-changed" if type(value) is str else (False if value is None else value + 1)
+            metadata.append(refused(variant, key))
+    need(len(metadata) == 87, "every fixed role, name, absent-before and part-position value")
+    record(ANCESTOR_DESCRIPTOR_CONTROL_NAMES[2], metadata)
+    for control, field in enumerate(("unexpected_metadata", "path", "blob_sha", "bytes", "sha256", "missing_sha256"), 3):
+        rejected = []
+        for row in bindings:
+            variant = copy.deepcopy(row["descriptor"])
+            if field == "unexpected_metadata":
+                variant[field] = True
+            elif field == "path":
+                variant[field] += ".unbound"
+            elif field in ("blob_sha", "sha256"):
+                variant[field] = ("0" if variant[field][0] != "0" else "1") + variant[field][1:]
+            elif field == "bytes":
+                variant[field] += 1
+            else:
+                del variant["sha256"]
+            rejected.append(refused(variant, field))
+        need(len(rejected) == 73, "all full-object aliases individually refuse the changed field")
+        record(ANCESTOR_DESCRIPTOR_CONTROL_NAMES[control], rejected)
+    type_refusals = []
+    for row in bindings:
+        for key in sorted(set(row["descriptor"]) - set(PIN_FIELDS)):
+            if type(row["descriptor"][key]) is int:
+                for replacement in (bool(row["descriptor"][key]), float(row["descriptor"][key])):
+                    variant = copy.deepcopy(row["descriptor"])
+                    variant[key] = replacement
+                    type_refusals.append(refused(variant, key + ":" + type(replacement).__name__))
+    need(len(type_refusals) == 42, "all twenty-one exact integer metadata fields reject bool and float")
+    record(ANCESTOR_DESCRIPTOR_CONTROL_NAMES[9], type_refusals)
+    strict_refusals = []
+    for field in PIN_FIELDS:
+        variant = copy.deepcopy(bindings[0]["canonical_pin"])
+        variant[field] = variant[field] + 1 if field == "bytes" else variant[field] + "changed"
+        before = len(delegated)
+        try:
+            bound(variant)
+        except ValueError as error:
+            need(str(error) == "exact bound source input" and len(delegated) == before + 1,
+                 "canonical unknown identity still reaches and fails the unchanged original registry")
+            strict_refusals.append(dict(changed_field=field, complete_error=str(error),
+                                        original_registry_delegations=1))
+        else:
+            raise ValueError("unknown four-field identity was accepted")
+    record(ANCESTOR_DESCRIPTOR_CONTROL_NAMES[10], strict_refusals)
+    plain_refusals = []
+    for variant in (None, []):
+        before = len(delegated)
+        try:
+            bound(variant)
+        except ValueError as error:
+            need(str(error) == "ancestor source request is a plain dictionary" and len(delegated) == before,
+                 "non-object requests fail before source-reader delegation")
+            plain_refusals.append(dict(type=type(variant).__name__, complete_error=str(error),
+                                      delegated_reader_calls=0))
+        else:
+            raise ValueError("non-dictionary descriptor was accepted")
+    record(ANCESTOR_DESCRIPTOR_CONTROL_NAMES[11], plain_refusals)
+    final = snapshot()
+    need(len(rows) == 12 and final["all_fixed_decorated_paths_read"] is True
+         and final["actual_decorated_request_count"] == final["actual_distinct_decorated_paths"] == 73
+         and len(delegated) == 150,
+         "all complete positive, original-refusal and mutated-descriptor controls")
+    return dict(schema="heptatorch.logical-tracked.exact-ancestor-descriptor-controls.v1",
+                status="PASS_ACTUAL_FIXED_DESCRIPTOR_BOUNDARY_SOURCE_ONLY",
+                controls=rows, control_count=12, positive_full_descriptor_cases=73,
+                original_four_field_refusals=73, changed_descriptor_refusals_before_delegation=569,
+                canonical_unknown_identity_refusals=4, total_refusal_cases=646,
+                exact_canonical_delegations=len(delegated), complete_inventory=final,
+                actual_CPython=True, actual_file_IO=True, actual_HIA_compiler=False,
+                actual_native=False, actual_Torch=False, numerical_qualification=False)
+
 def verify_union(root, input_pin, external_bind=None):
     need(sys.implementation.name == "cpython" and sys.version_info[:2] == (3, 12)
          and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and __debug__,
@@ -81,7 +359,13 @@ def verify_union(root, input_pin, external_bind=None):
          and I["actual_native_admission"] is None,
          "one exact HELD tracked common source declaration; no absent evidence is admitted")
     parent_module = module(FIXED["parent_program"], "owner_successor_original_four_parent_source")
-    parent = parent_module.verify_union(root, FIXED["parent_input"], external_bind)
+    parent_read, descriptor_snapshot = ancestor_descriptor_reader(
+        read, external_bind if external_bind is not None else read)
+    parent = parent_module.verify_union(root, FIXED["parent_input"], parent_read)
+    descriptor_readback = descriptor_snapshot()
+    need(descriptor_readback["all_fixed_decorated_paths_read"] is True
+         and descriptor_readback["actual_distinct_decorated_paths"] == 73,
+         "the entire original parent chain consumes every explicitly bound decorated source")
     need(parent["schema"] == "heptatorch.f64-metadata-owner-preservation.actual-parent-source-admission.v1"
          and parent["status"] == "PASS_ACTUAL_CPYTHON_SOURCE_ONLY"
          and parent["actual_CPython"] is True and parent["actual_compiler"] is False
@@ -235,6 +519,7 @@ def verify_union(root, input_pin, external_bind=None):
         read(row["pin"])
     need(read_rows == before_rows, "all complete successor admission inputs rechecked")
     result["complete_successor_input_readbacks"] = [read_rows[path] for path in sorted(read_rows)]
+    result["exact_ancestor_descriptor_readback"] = descriptor_readback
     result["complete_original_core_input_pins"] = parent["complete_original_core_input_pins"]
     result["complete_F64_predecessor_input_pins"] = parent["complete_input_pins"]
     combined = {pin["path"]: copy.deepcopy(pin) for pin in parent["complete_input_pins"]}
