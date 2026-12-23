@@ -927,6 +927,19 @@ def source(args):
         base.write(out/"source-report.json",report)
         emit_complete_json("combined11-source-report",base.encode(report))
 
+def verify_serialized_return(base, expected, saved, actual, fact, returned):
+    base.need(type(expected) is bytes and type(saved) is bytes,
+              "complete frozen and saved serialization bytes")
+    base.need(actual == fact, "whole serialized return physical fact is unchanged")
+    base.need(saved == expected, "whole saved return equals frozen original encoded bytes")
+    decoded = base.decode(saved)
+    base.need(base.encode(decoded) == expected,
+              "complete decoded return re-encodes to the original bytes")
+    base.need(base.encode(returned) == expected,
+              "original returned value stayed unchanged during retention")
+    return decoded
+
+
 def child(args):
     root=args.repository.absolute()
     I,pin=load_fixture(root,args)
@@ -1058,10 +1071,10 @@ def child(args):
             retain("original-observer-source-recheck",retain_observer)
         if returned is not None:
             def retain_suite():
+                expected=base.encode(returned)
                 fact=base.write(out/"suite-report.json",returned)
                 saved,actual=base.whole(out/"suite-report.json")
-                need(actual==fact and base.decode(saved)==returned,
-                     "whole complete suite return and saved record")
+                verify_serialized_return(base,expected,saved,actual,fact,returned)
                 report["complete_suite_report"]=dict(fact=fact,value=returned)
             retain("complete-suite-return",retain_suite)
         if reference:

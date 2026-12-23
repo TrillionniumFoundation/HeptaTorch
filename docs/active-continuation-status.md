@@ -1,50 +1,62 @@
 # HIA 全量重写：当前推进状态
 
-本页记录已核验快照 [dc43358a](https://github.com/TrillionniumFoundation/HeptaTorch/commit/dc43358a6a46bd208bd01eb9df7412b29c38b7fa)，开发分支为 `hia/continuation-20261215`。各项实际数值资格由对应镜像、原始测试和完整运行记录确定。
+已核验代码基线：[e22e85f0](https://github.com/TrillionniumFoundation/HeptaTorch/commit/e22e85f0c5264e0dd05f48b0ec88dd99eb9cf07e)。开发分支为 `hia/continuation-20261215`。
 
-## 固定目标与完整验收
+## 完整验收
 
-目标仍为 **2,590 个 native 声明、688 个导数声明、17 个完整子系统合同**。[完整验收账本](../compatibility/full-acceptance.json) 为 `HOLD`，`whole_pytorch_rewrite_complete=false`。[完整验证器注册表](../tools/acceptance_contracts.py) 仍为空，完整合同验收为 **0/2,590、0/688、0/17**。
+固定目标为 **2,590 个 native 声明、688 个导数声明、17 个完整子系统合同**。[完整账本](../compatibility/full-acceptance.json) 仍为 `HOLD`，`whole_pytorch_rewrite_complete=false`；[完整验证器注册表](../tools/acceptance_contracts.py) 仍为空，完整合同验收为 **0/2,590、0/688、0/17**。有限 CPU 测试通过不直接增加完整合同注册数。
 
-已有 HIA 有限域实现和历史数值回归保留各自资格。新候选的函数数量、源码检查和工作流状态分别记录。[完整合同要求](full-contract-qualification.md) 与 [canonical800 构建说明](current-runtime.md) 保持原有范围。
+## 已发布的 4019 HIA 候选
 
-## 已发布的 HIA 合并候选
+[完整源码及父版本还原](../continuation/f64_mean_avx2_order_union_v1/READY-source.json) 合并 typed permutation、F64 mean AD 和 AVX2 归约次序修复：**4,019 core 函数、4,047 native definitions、64 单元、45,456 调用、31,867 跨单元调用**。完整逻辑源为 13,396,449 字节，SHA256 为 `14e1d1975333f9586a18204b1ee163d6c0ea9118dc1e79870c718f92b9a2e897`。本次变更在第 57、58 单元，其余 62 单元保持；原 32,768 跨单元调用上限保持。
 
-[完整源码 roster](../continuation/typed_permute_f64_mean_ad_union_v1/all-physical-roster.json) 将 typed permutation 与 F64 mean AD 合在同一候选中：**4,012 个 core 函数、4,040 个 native definitions、64 个单元、45,408 个调用、31,837 个跨单元调用**。完整逻辑源为 13,364,372 字节，SHA256 为 `412441fae984de865fa50ff3dfa1c28e440b6211ffc46730d5ab88a540fdcda8`。原 32,768 跨单元调用上限保持。
+[统一加载和门绑定](../continuation/f64_mean_avx2_order_union_v1/bindings-v1/root-integration-review.json) 已发布。共同构建 fixture 为 `cb5c886f`，公共 SOURCE fixture 为 `c605346b`。新 [HIA SOURCE](../.github/workflows/hia-f64-mean-avx2-order-union-source.yml) 和 [公共包 SOURCE](../.github/workflows/hia-f64-mean-avx2-order-public-source.yml) 运行 `51246074411`、`51246074371` 当前排队。新的两冷构建和数值结果仍待实际执行。
 
-[执行代码和两套原测试入口](../continuation/typed_permute_f64_mean_ad_union_v1/native-qualification-v1/READY-native-code.json) 已发布。[原生工作流](../.github/workflows/hia-typed-permute-f64-mean-ad-union-native-qualification.yml) 在两个 checkout 各编译全部 124 个 Python 文件，运行源码门，再分别从 64 单元构建两份冷镜像。两套原测试共同使用该合并镜像，计划检查 **282 次严格比较、58 项 native controls、34 份空 Owner 证明**；实际原生结果仍待取得。
+共同原测试计划为 282 次比较、58 项 controls、34 份空 Owner 证明；公共 mean 两种调用与 11 接口计划为 452 次比较、100 项 controls、10 份空 Owner 证明。这些是计划覆盖，并非已通过计数。
 
-旧 typed 失败记录定位到 `float16/root-first` 关闭根对象时的 opcode 41/status 9。[完整源码对应关系](../continuation/typed_permute_f64_mean_ad_union_v1/native-qualification-v1/original-root-first-failure-correspondence.json) 记录持有 view 的无 AD leaf 释放路径及合并修复。修复后镜像仍须执行原完整测试。
+## 已核实的有限原生结果
 
-## 已取得的实际源码结果
-
-| 范围 | 实际结果 | 完整记录 |
+| 范围 | 原作业实际结果 | 原始记录 |
 | --- | --- | --- |
-| 合并 HIA 源码及完整父版本还原 | 实际 CPython SOURCE 检查通过，包含 64 单元和 192 条父版本还原路线 | [SOURCE 报告](../continuation/actual_collector_terminal_recovery_v1/union-source/a46aa5c3e2dd9ea4c60bfed8c5f3b62604637ef7/decoded-report.json) |
-| 合并执行链 | 7 个完整 Python 编译、6 个实际模块导入、8 项 controls 全部通过 | [实际结果](../continuation/actual_collector_terminal_recovery_v1/union-pipeline-source/69991f959ba1f541baf70f0c3b25586eef7b3490/root-actual-source-result.json) |
-| 公开 mean 包 | 15 个完整程序编译、5 项真实包导入及拒绝检查通过 | [原生发布前的实际 SOURCE 门](../continuation/f64_mean_ad_v1/public-qualification-v1/actual-source-gate/native-publication-receipt.json) |
+| F32 mean 100 案例 | 两冷 native 对固定 Torch 共 200 次比较、14 项 controls、18 份空 Owner 证明通过；原 postvalidator 退出 0 | [完整记录](../continuation/actual_collector_terminal_recovery_v1/mean100-bounded/ff586c2aed13a9ca67a0ffbe75af425df7ae6df4/root-original-finite-pass.json)，运行 `51223493765` |
+| argmin / argmax 164 案例 | 328 次比较、8 项 controls、10 份空 Owner 证明通过；原 postvalidator 退出 0 | [完整记录](../continuation/actual_collector_terminal_recovery_v1/arg-reduce-bounded/fe6bb560d70a1c1173ccd5bed5fa0a3d6f0931d6/root-original-finite-pass.json)，运行 `51229726854` |
 
-前两项原始作业的 SOURCE 步骤成功，报告上传因隐藏目录过滤失败。完整报告已从有界终端分片恢复并校验；上传设置在 [917b6066](https://github.com/TrillionniumFoundation/HeptaTorch/commit/917b60661d16e4dd2fb416ed34a42b3205fa243a) 修复。原始整体作业的失败状态保持。
+根端完整读取了固定工作流与作业终端，未单独重新计算两份完整 collection 成员；有限通过记录保持这个证据边界。
 
-公开 mean 的原生管线已在 [0bc78dac](https://github.com/TrillionniumFoundation/HeptaTorch/commit/0bc78dacd4bbdfdf3d98d4aa300c681b8ebf0db0) 发布，分别使用 Tensor 方法和函数调用，计划执行 300 次严格比较、96 项 controls、4 份空 Owner 证明。公开 11 接口与 mean 向合并 HIA 镜像的统一加载正在实现。
+## 已确认的失败及修复
 
-## 私有分配容量修复
+### Typed 保存边界
 
-两份原始 setup 中成功 Owner 都为 **1,223,312 字节**；输出封装需要 `24 + 64 + Owner`，合计 **1,223,400 字节**。原输出区只有 1,048,576 字节，缺少 **174,824 字节**。
+[原始恢复](../continuation/actual_collector_terminal_recovery_v1/typed-permute-repaired-recovery/ba6d303d98ad02d37213fcb60980228111aee3cf/) 表明原 `51205977756` 的 Torch child 退出 0，两个 native child 在完整 suite 返回值保存阶段退出 1。Runtime metadata 的 shape、strides 是 tuple，JSON 后成为 list，原 `base.decode(saved)==returned` 会误拒绝。原文件身份与对象比较写在一个条件中，历史记录没有单独证明前半条件为真。后续 140 次完整编码比较相等属于失败后分析，原资格失败保持。
 
-[独立 private-capacity 源码与 CI](../continuation/f64_nested_sub_v1/allocation-followup-v1/private-output-capacity-v1/ci-v1/all-physical-roster.json) 已在 [cb432186](https://github.com/TrillionniumFoundation/HeptaTorch/commit/cb43218671edf7a2019cc080233ca19c671797cc) 一起发布。只改变私有构造器 `f6` 的五处容量常量，其他 43 个函数保持；输入和 workspace 仍为 1 MiB，输出为 `16 MiB + 24 + 64`。原数值测试、完整 Owner 判断和分配失败搜索保持。
+修复冻结完整编码，保留文件身份检查，核对全部回读字节、decode 后重编码及返回值最终编码。真实原 ProgressAPI、NativeAPI 进度写入方法也已纳入待执行的文件 I/O 控制。本次提交把修复和真实 CPython SOURCE 入口接入共同与公共 collector；原数值 suite、计划、比较器和 Owner 判断保持。公共 mean 的历史失败根因仍需独立原始证据。
 
-CI 重新编译构造器，执行 17 个实际边界与重新链接进程，再运行原分配测试。容量缺口已有原始长度记录支持；原 SIGILL 的精确指令，以及修复后的实际边界和分配结果仍需执行证据。
+### Mean151 的 bool 维度
 
-## 当前阻塞项和闭合出口
+[完整定位记录](../continuation/actual_collector_terminal_recovery_v1/mean151-bounded-recovery/36d731182eb751e1490b81d9cb7a43b32f2e1dcc/root-original-bool-axis-finding.json) 确认固定 Torch 接受形状 `[2,3]`、`dim=(0,True)`、`keepdim=False` 的实际调用。原 `mean-multi-tuple-bool-axis` 计划误列为应抛 TypeError；native 的拒绝恰好符合错误计划，Torch 因未拒绝退出 1。必须修复前端 iterable 维度解析和案例分类，保留该调用，并核对 scalar bool、重复维度等边界。原 `51225591490` 失败保持，恢复程序成功不等于数值通过。
 
-| 阻塞项 | 已有实现或证据 | 下一闭合条件 |
-| --- | --- | --- |
-| 同一镜像上的 typed-permute 与 mean | 完整 union、两冷构建、两套原测试及 join 已发布 | 原测试与四份 Runtime admission 实际通过，完整保留比较和进程输出 |
-| 公开 mean | 实际 SOURCE 15+5 通过，原生工作流已发布 | 两种公开调用形式的数值结果及独立完整 join 通过 |
-| 原 F64 mean 的具体失败差异 | 三个原 child 的本地检查完成；collection 超出原读取上限，旧恢复仍为 FAIL | [定点恢复](../continuation/native_failure_report_recovery_v1/mean-comparison-followup-v1/all-physical-roster.json) 两份原比较，按原 36 个 equal 标记定位差异，保持读取预算 |
-| 私有分配输出容量 | 原始 Owner 长度已恢复，HIA 修复及 CI 已发布 | 新编译构造器边界控制、原分配测试和独立读回全部通过 |
-| Main54 / Version16 整轮挂起 | 内层有 600 秒监督，原整轮 collector 没有独立截止时间 | 补上 3,600 秒执行、30 秒清理、60 秒封存，准确保留 3/2/2 个真实子进程记录；实际 SOURCE 通过后替换旧作业 |
-| 全量 PyTorch | 固定声明和完整子系统合同保持 | 继续实现全部适用 overload、dtype/layout/device、AD、资源和错误语义，并以独立完整验证器闭合账本 |
+### Optimizer30 的完整失败报告
 
-完成的实现和必要核验随即推送远端。后续问题从完整实际结果定位，修复对应 HIA 或接口，再运行原测试。
+[恢复记录](../continuation/actual_collector_terminal_recovery_v1/optimizer30-bounded-recovery/9f57ab9e57dcfe6417065ea2bfdfa60502709a2e/) 已保存。完整诊断报告为 2,775,054 字节，原控制台只给出身份索引，尚不能据此断言具体数值根因。[独立读取工作流](../.github/workflows/hia-optimizer30-complete-recovery-report.yml) 已推送，读取固定 6,228,671 字节恢复 ZIP，核对完整 ZIP digest、目标成员 CRC 和三种内容身份，保留全部原报告及有界完整失败字段。它不重跑 native 或 Torch；实际读取结果待取得。
+
+### Main54 / Version16 的挂起
+
+[实际 SOURCE 报告](../continuation/actual_collector_terminal_recovery_v1/permute-bounds-source/9fd8020453087055ac5aa94757518cfe7406240d/actual-source-bindings-report.json) 通过 6 项真实加载/错误 fixture 拒绝控制，工作流 20 个 Python 块也实际编译通过。[有界替代](../continuation/collector_execution_bounds_v1/permute-version-v1/verified-bounded-replacement.json) 已在 `884ef34c` 发布；原 3/2/2 子进程与数值谓词保持，整轮加入 3,600 秒执行、30 秒清理、60 秒封存。旧 `51194937086` 已取消，新 `51246376102` 正在排队。
+
+### 私有分配容量
+
+原成功 Owner 为 1,223,312 字节，加上 `24+64` 封装后为 1,223,400 字节，原 1 MiB 输出区缺少 174,824 字节。[HIA 容量修复及 CI](../continuation/f64_nested_sub_v1/allocation-followup-v1/private-output-capacity-v1/ci-v1/all-physical-roster.json) 已发布，只改私有构造器 f6 的五处容量常量，其他 43 函数、输入/workspace 容量、原分配失败搜索和 Owner 判断保持。新输出容量为 `16 MiB+24+64`。运行 `51230088484` 最近已进入冷镜像 b 的独立分配测试，完整通过结果仍待取得；原 SIGILL 精确指令没有据此补写为已定位。
+
+## 继续闭合的出口
+
+| 范围 | 下一项必要结果 |
+| --- | --- |
+| 4019 HIA | 新 SOURCE、真实两冷构建、修复后报告保存控制、原 mean / typed 数值结果与 join |
+| 公共 mean 与 11 接口 | 两个真实 SOURCE 模式、三个独立 collector 与完整独立 join，取得原计划 452/100/10 的实际记录 |
+| Mean151 | 正确实现固定 Torch 的 iterable bool 维度行为，修正案例分类后执行完整覆盖 |
+| Optimizer30 | 完整读取原恢复报告，定位实际失败并修复对应实现 |
+| Main54 / Version16 | 有界替代作业的原数值、清理与完整输出 |
+| 私有分配 | 新构造器边界、两冷原测试和独立读回全部通过 |
+| 全量 PyTorch | 补齐适用 overload、dtype/layout/device、AD、资源与错误语义，用独立完整验证器闭合固定账本 |
+
+完成的实现和必要核验随即推送远端。原失败记录保持；从真实结果定位 HIA、接口或测试错误，再执行对应完整覆盖。

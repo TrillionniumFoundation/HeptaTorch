@@ -943,6 +943,19 @@ def source(args):
         if first_retention is not None and primary is None:
             raise first_retention
 
+def verify_serialized_return(base, expected, saved, actual, fact, returned):
+    base.need(type(expected) is bytes and type(saved) is bytes,
+              "complete frozen and saved serialization bytes")
+    base.need(actual == fact, "whole serialized return physical fact is unchanged")
+    base.need(saved == expected, "whole saved return equals frozen original encoded bytes")
+    decoded = base.decode(saved)
+    base.need(base.encode(decoded) == expected,
+              "complete decoded return re-encodes to the original bytes")
+    base.need(base.encode(returned) == expected,
+              "original returned value stayed unchanged during retention")
+    return decoded
+
+
 def child(args):
     root=args.repository.absolute()
     I,pin=load_fixture(root,args)
@@ -1060,12 +1073,14 @@ def child(args):
             def retain_observer():
                 report["complete_original_observer_inputs"]=observer_inputs.recheck()
             retain("original-observer-source-recheck",retain_observer)
+        expected_suite_bytes=None
         if returned is not None:
             def retain_suite():
+                nonlocal expected_suite_bytes
+                expected_suite_bytes=base.encode(returned)
                 fact=base.write(out/"suite-report.json",returned)
                 saved,actual=base.whole(out/"suite-report.json")
-                need(actual==fact and base.decode(saved)==returned,
-                     "whole complete actual suite return and saved record")
+                verify_serialized_return(base,expected_suite_bytes,saved,actual,fact,returned)
                 report["complete_suite_report"]=dict(fact=fact,value=returned)
             retain("complete-actual-suite-return",retain_suite)
         def retain_progress():
@@ -1084,7 +1099,9 @@ def child(args):
                 raise
             row["value"]=value
             if returned is not None:
-                need(value==returned,"original complete progress equals the returned actual suite")
+                saved,actual=base.whole(path,fact["identity"])
+                need(saved==raw,"whole original progress remains unchanged through its decoded readback")
+                verify_serialized_return(base,expected_suite_bytes,saved,actual,fact,returned)
         retain("complete-actual-suite-progress",retain_progress)
         if reference:
             def retain_original_receipt():
