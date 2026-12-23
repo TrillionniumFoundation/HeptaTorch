@@ -1,0 +1,1751 @@
+name: Unified4005 F64 MSE scalar view44 native
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-public4019-owner-repair-native-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  transport_source:
+    if: github.repository == 'TrillionniumFoundation/HeptaTorch' && github.ref == 'refs/heads/hia/continuation-20261215'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the exact bounded transport source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/fixed_upstream_http429_v1/
+      - name: Execute real isolated CPython transport controls before native builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, importlib.util, json, pathlib, sys, traceback
+          assert sys.implementation.name == "cpython" and sys.version_info[:2] == (3,12)
+          assert sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
+          output = pathlib.Path("build/upstream429-controls")
+          output.mkdir(parents=True, exist_ok=False)
+          report = dict(status="FAIL", actual_CPython=True, actual_HTTP=False,
+                        actual_native=False, actual_Torch=False)
+          try:
+              source = pathlib.Path("continuation/fixed_upstream_http429_v1/bounded_http429.py")
+              body = source.read_bytes()
+              inputs = pathlib.Path("continuation/fixed_upstream_http429_v1/complete-input.json").read_bytes()
+              assert hashlib.sha256(body).hexdigest() == "b8da904ddbfb6dcd5c3df53be1863a7f770ba1e9c631bf38d7813d16534cf832"
+              assert hashlib.sha256(inputs).hexdigest() == "bc0e080131bd70821ab1c452787647702d185e4258f91086b5130c711559dcfc"
+              fixed = json.loads(inputs)
+              spec = importlib.util.spec_from_file_location("upstream429_controls", source)
+              module = importlib.util.module_from_spec(spec)
+              exec(compile(body, str(source), "exec", dont_inherit=True, optimize=0), module.__dict__)
+              assert module.identity(body) == fixed["program_identity"]
+              observed = module.selftest()
+              assert observed["status"] == "PASS" and observed["count"] == 16
+              assert observed["actual_CPython"] is True and observed["actual_HTTP"] is False
+              report.update(status="PASS", controls=observed,
+                            complete_program=module.identity(body),
+                            complete_input=module.identity(inputs))
+          except BaseException:
+              report["complete_error"] = traceback.format_exc()
+              raise
+          finally:
+              saved = (json.dumps(report, sort_keys=True, indent=2) + "\n").encode("utf-8")
+              (output / "report.json").write_bytes(saved)
+              assert (output / "report.json").read_bytes() == saved
+              print("HEPTATORCH_UPSTREAM429_CONTROLS_V1 " + json.dumps(report, sort_keys=True), flush=True)
+          PY
+      - name: Preserve complete actual transport controls
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: upstream429-controls-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/upstream429-controls/
+          if-no-files-found: warn
+          retention-days: 7
+          compression-level: 6
+  native:
+    needs: transport_source
+    if: ${{ github.repository == 'TrillionniumFoundation/HeptaTorch' && github.ref == 'refs/heads/hia/continuation-20261215' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MSE4005_SCOPE: ${{ github.workspace }}/.native-active/build/unified4005-scalar-native/${{ github.run_id }}-${{ github.run_attempt }}
+      MSE4005_AUX_SCOPE: ${{ github.workspace }}/.native-active/build/unified4005-scalar-native-prerequisites/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Set the public scope through the supported runner environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'MSE4005_PUBLIC_SCOPE=%s\n' \
+            "$RUNNER_TEMP/hia-training4005-scalar-public/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
+      - name: Check out the original fixed dtype sources at the canonical workspace
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 670904d2fa16aa29a18d986ae4f2b7d1a0842bf4
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/hia-public-dtype-sysv.yml
+            /.github/workflows/hia-public-dtype-shared.yml
+            /tools/current_runtime/public_dtype_shared_linker_v1/
+            /tests/public_dtype_shared_linker_v1/
+            /tools/current_runtime/public_dtype_sysv_v1/
+            /tests/public_dtype_sysv_v1/
+            /tools/current_runtime/public_dtype_rules_v1/
+            /tools/current_runtime/rankn_toolchain/bootstrap.py
+            /tests/public_dtype_reference_v1/
+            /tests/typed_triangle60011_version_probe_v1/observe.py
+            /.github/workflows/hia-typed-triangle-version-probe.yml
+            /.github/workflows/hia-public-dtype-reference.yml
+            /tests/rankn_expand_v1/reference.py
+            /tests/rankn_triangle_autograd_v1/reference_rows.py
+            /tests/pinned_reference_custody.py
+            /tests/current_runtime_process.py
+            /tests/rankn_float_copysign_v1/reference_environment.py
+            /tests/layout_extensions_v1/oracle.py
+            /tools/strict_private_reference_v1/
+            /tools/archive_evidence.py
+            /compatibility/
+            /reports/public_dtype_reference_success_v1/
+            /.github/workflows/hia-public-dtype-object.yml
+            /.github/workflows/hia-public-dtype-arguments.yml
+            /.github/workflows/hia-public-dtype-arguments-source.yml
+            /tools/current_runtime/public_dtype_object_v1/
+            /tools/current_runtime/public_dtype_object_runtime_v1/
+            /tools/public_dtype_object_v1/
+            /tests/public_dtype_object_v1/
+            /tools/public_dtype_bridge_v1/
+            /reports/public_dtype_metaclass_diagnostic_v1/
+            /tools/acceptance_contracts.py
+            /tools/current_runtime/source/manifest.json
+            /reports/public_dtype_object_v1/
+            /.github/workflows/hia-dtype-properties-runtime.yml
+            /tools/current_runtime/public_dtype_arguments_v1/
+            /tools/current_runtime/public_dtype_argument_runtime_v1/
+            /tests/public_dtype_arguments_v1/
+            /tools/current_runtime/dtype_native_domain_v1/
+            /tests/dtype_native_domain_v1/
+            /tools/current_runtime/dtype_properties_v1/
+            /tests/dtype_properties_v1/
+            /reports/dtype_properties_v1/
+            /tools/current_runtime/dtype_properties_runtime_v1/
+            /tests/dtype_properties_qualification_v1/
+            /reports/dtype_properties_runtime_v1/
+
+      - name: Check out this exact commit and all fixed SOURCE ancestry
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          path: .native-active
+          fetch-depth: 1
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /pyproject.toml
+            /heptatorch/
+            /tools/
+            /tests/
+            /compatibility/
+            /validation/
+            /reports/
+            /continuation/
+            /.github/workflows/hia-unified3997-f64-mse-reductions-loan-native.yml
+            /.github/workflows/hia-typed-permute-f64-mean-ad-union-pipeline-source.yml
+            /.github/workflows/hia-f64-mean-avx2-order-union-pipeline-source.yml
+            /.github/workflows/hia-f64-mean-avx2-order-union-native-qualification.yml
+            /.github/workflows/hia-public4019-unified-native-v2.yml
+            /.github/workflows/hia-public4019-owner-native-layout-boundary-source.yml
+            /.github/workflows/hia-public4019-owner-native-layout-source.yml
+            /.github/workflows/hia-public4019-owner-seven-collector-source.yml
+            /.github/workflows/hia-public4019-owner-stopped-diagnostic-source.yml
+            /.github/workflows/hia-public4019-scalar-index-owner-pipeline-source.yml
+            /.github/workflows/hia-public4019-owner-native-qualification.yml
+      - name: Check out the original fixed HIA toolchain sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: upstream
+          fetch-depth: 1
+          persist-credentials: false
+          filter: blob:none
+      - name: Prepare documented CPython host call adapter headers
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3.12-dev
+
+      - name: Check out immutable same-commit public sources separately from active native inputs
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          path: .frontend
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /pyproject.toml
+            /heptatorch/
+            /tools/
+            /tests/
+            /compatibility/
+            /validation/
+            /reports/
+            /continuation/
+            /.github/workflows/
+      - name: Compile every complete current program and both exact checkouts before HIA
+        id: unified_compile
+        timeout-minutes: 15
+        working-directory: .frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          export UNION_SCOPE="$RUNNER_TEMP/hia-public4019-owner-native-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf 'UNION_SCOPE=%s\n' "$UNION_SCOPE" >> "$GITHUB_ENV"
+          test ! -e "$UNION_SCOPE"
+          mkdir -p "$UNION_SCOPE/join-source" "$UNION_SCOPE/collector-source" "$UNION_SCOPE/owner-pipeline-source"
+          export OWNER_COLLECTOR_SOURCE_DIR="$UNION_SCOPE/collector-source"
+          printf 'OWNER_COLLECTOR_SOURCE_DIR=%s\n' "$OWNER_COLLECTOR_SOURCE_DIR" >> "$GITHUB_ENV"
+          sha256sum --check <<'PINS'
+          c111e7dc9f63147aebd1a8a05918f1534dca4cdb54e89a0f2bec2abfe6e64486  continuation/public_tensor_4019_reductions_union_v1/integer-axis-native-v1/activation-v1/compile_current_sources.py
+          9cfa3e9e2b455b45e4e68c346b9259c907a10a1653b3a51b86183bff90f50d0f  continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/checkout-inputs.json
+          PINS
+          python3.12 -I -S -B continuation/public_tensor_4019_reductions_union_v1/integer-axis-native-v1/activation-v1/compile_current_sources.py \
+            --manifest continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/checkout-inputs.json --manifest-sha256 9cfa3e9e2b455b45e4e68c346b9259c907a10a1653b3a51b86183bff90f50d0f \
+            --output "$UNION_SCOPE/complete-checkout-readback.json" \
+            >"$UNION_SCOPE/complete-checkout.stdout" 2>"$UNION_SCOPE/complete-checkout.stderr"
+      - name: Bind all six complete actual SOURCE parents while refusing this HELD activation
+        id: unified_source_activation
+        timeout-minutes: 5
+        working-directory: .frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'PINS'
+          3b89904c627093bdd7668a240e566fa3d7a16f4fdb52a5c48df56c7ab0f72ed2  continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/activate_sources.py
+          c6f3c58a3328a30695905426f8cccfbbd019a496969eb72e23ee68239ca97e39  continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/activation-input.json
+          PINS
+          timeout --signal=TERM --kill-after=30s 240s python3.12 -I -S -B continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/activate_sources.py \
+            --repository "$GITHUB_WORKSPACE/.frontend" \
+            --input "$GITHUB_WORKSPACE/.frontend/continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/activation-input.json" --input-sha256 c6f3c58a3328a30695905426f8cccfbbd019a496969eb72e23ee68239ca97e39 \
+            --output "$UNION_SCOPE/source-activation" \
+            >"$UNION_SCOPE/source-activation.stdout" 2>"$UNION_SCOPE/source-activation.stderr"
+      - name: Execute all95 exact Owner SOURCE controls in this job
+        timeout-minutes: 25
+        working-directory: .frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=30s 1200s python3.12 -I -S -B continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/source_controls.py \
+            --repository "$PWD" \
+            --input continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/source-input.json \
+            --input-sha256 8fe323db6890fe5240c64b1d9e0752190374dbe291df6d9704c67acde9391439 \
+            --output "$UNION_SCOPE/owner-pipeline-source/owner-controls" \
+            > "$UNION_SCOPE/owner-pipeline-source/owner-stdout.txt" 2> "$UNION_SCOPE/owner-pipeline-source/owner-stderr.txt"
+      - name: Execute complete four-parent admission and actual new gate fixture loading
+        timeout-minutes: 25
+        working-directory: .frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=30s 1200s python3.12 -I -S -B continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/pipeline_source_controls.py \
+            --repository "$PWD" \
+            --input continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/pipeline-source-input.json \
+            --input-sha256 892fb30d8203be11cbe748e24d861d005c87ca4d79c23c6c623cf759c472c725 \
+            --owner-source-report "$UNION_SCOPE/owner-pipeline-source/owner-controls/source-report.json" \
+            --output "$UNION_SCOPE/owner-pipeline-source/controls" \
+            > "$UNION_SCOPE/owner-pipeline-source/stdout.txt" 2> "$UNION_SCOPE/owner-pipeline-source/stderr.txt"
+      - name: Require all complete source routes, helper imports and fresh Owner controls
+        timeout-minutes: 3
+        working-directory: .frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, stat
+          from pathlib import Path
+          def identity(raw):
+              return dict(blob_sha=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest(),
+                          bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          def whole(path, maximum):
+              path=path.absolute()
+              assert path==path.resolve(strict=True) and not path.is_symlink()
+              with path.open("rb") as stream:
+                  before=os.fstat(stream.fileno())
+                  assert stat.S_ISREG(before.st_mode) and 0<=before.st_size<=maximum
+                  raw=stream.read(maximum+1)
+                  assert stream.read(1)==b"" and len(raw)==before.st_size
+                  after=os.fstat(stream.fileno())
+              assert all(getattr(before,key)==getattr(after,key) for key in
+                         ("st_dev","st_ino","st_size","st_mtime_ns","st_ctime_ns"))
+              return raw
+          directory=Path(os.environ["UNION_SCOPE"])/"owner-pipeline-source"
+          raw=whole(directory/"controls/source-report.json",1<<26)
+          report=json.loads(raw)
+          assert report["schema"]=="heptatorch.scalar-index-owner-repair.actual-pipeline-source.v1"
+          assert report["status"]=="PASS_ACTUAL_OWNER_SUCCESSOR_PIPELINE_SOURCE_ONLY"
+          assert report["pipeline_input"]==json.loads("{\"path\":\"continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/pipeline-source-input.json\",\"blob_sha\":\"e83013d0e4273fab93209d5c360057fe0f57fa22\",\"bytes\":120484,\"sha256\":\"892fb30d8203be11cbe748e24d861d005c87ca4d79c23c6c623cf759c472c725\"}")
+          assert report["fixture"]==json.loads("{\"path\":\"continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/fixture-input.json\",\"blob_sha\":\"3acfe5f004f2d4892a2b99f61b906941a63a6d90\",\"bytes\":145292,\"sha256\":\"ca9ceac827aa95138d33cc772bad6e7e91d3aba4192ce3384798dca13ac83f36\"}")
+          assert report["actual_CPython"] is True and report["primary_present"] is False
+          assert report["complete_retention_errors"]==[]
+          assert report["complete_input_count"]==len(report["complete_inputs"])==len(report["complete_physical_readbacks"])==416
+          assert report["compiled_python_count"]==len(report["complete_compiled_python"])==139
+          assert report["actual_imported_helper_count"]==len(report["complete_imported_helpers"])==7
+          assert [row["complete_literal_edits"] for row in report["complete_literal_routes"]]==[16,15,9,11,1,1]
+          assert report["actual_gate_prefix"]=="continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/"
+          assert report["input_rejection_control_count"]==len(report["complete_input_rejection_controls"])==2
+          assert all(row["status"]=="REJECTED" for row in report["complete_input_rejection_controls"])
+          assert (report["complete_parent_routes"],report["changed_owner_parent_routes"],report["complete_current_owner_routes"],report["unchanged_units"])==(256,4,64,63)
+          assert report["main"]==dict(all_calls=45477,external_calls=31888,definitions=4047,exports=4030)
+          assert report["probe"]==dict(all_calls=45485,external_calls=31895,definitions=4048)
+          assert report["same_job_original_owner_source_controls"]==95
+          for key in ("actual_HIA_compiler","actual_native","actual_Torch","numerical_qualification_transferred","full_PyTorch_qualification"):
+              assert report[key] is False
+          owner_raw=whole(directory/"owner-controls/source-report.json",1<<24)
+          assert identity(owner_raw)==report["complete_fresh_owner_source_report"]["identity"]
+          owner=json.loads(owner_raw)
+          assert owner["status"]=="PASS_ACTUAL_SCALAR_INDEX_OWNER_CPYTHON_SOURCE_ONLY"
+          assert owner["source_input"]==json.loads("{\"path\":\"continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/source-input.json\",\"blob_sha\":\"73da5917cc16d749919c8dd58140707a1255aca4\",\"bytes\":39431,\"sha256\":\"8fe323db6890fe5240c64b1d9e0752190374dbe291df6d9704c67acde9391439\"}")
+          assert (owner["portable_rejection_control_count"],owner["source_classifier_control_count"],
+                  owner["original_plan_pin_boundary_control_count"])==(9,76,10)
+          for name,fact in report["complete_source_readmission_outputs"].items():
+              saved=whole(directory/"controls"/name,1<<26)
+              assert identity(saved)==fact["identity"]
+          assert whole(directory/"controls/source-report.json",1<<26)==raw
+          summary=dict(schema="heptatorch.scalar-index-owner-repair.pipeline-source-summary.v1",
+              status=report["status"],complete_report=identity(raw),pipeline_input=report["pipeline_input"],
+              fixture=report["fixture"],complete_fresh_owner_source_report=identity(owner_raw),
+              complete_input_count=416,compiled_python=139,actual_helper_imports=7,
+              complete_literal_routes=53,source_input_rejections=2,owner_source_controls=95,
+              complete_parent_routes=256,complete_current_owner_routes=64,unchanged_units=63,
+              actual_CPython=True,actual_HIA_compiler=False,actual_native=False,actual_Torch=False)
+          data=(json.dumps(summary,sort_keys=True,indent=2,allow_nan=False)+"\n").encode()
+          path=directory/"source-summary.json"
+          with path.open("xb") as stream:
+              assert stream.write(data)==len(data)
+              stream.flush()
+              os.fsync(stream.fileno())
+          assert whole(path,1<<20)==data
+          print(json.dumps(summary,sort_keys=True))
+          PY
+      - name: Execute fresh current canonical and all six original SOURCE programs directly in native paths
+        timeout-minutes: 125
+        working-directory: .frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=30s 7200s python3.12 -I -S -B continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/source_collectors.py \
+            --repository "$PWD" --native-scope "$UNION_SCOPE" \
+            --self-sha256 dd69043ef9879c25299990f467f4005d8a54e78a8faa7d6c1620ed57937b8171 \
+            --input "$PWD/continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/source-input.json" --input-sha256 ab422098dafa2f1ab97a0dd26e321453cb07eeda3b3e4e1bb8ea977ce67ac0ca \
+            --output "$OWNER_COLLECTOR_SOURCE_DIR" \
+            > "$OWNER_COLLECTOR_SOURCE_DIR/checker.stdout" 2> "$OWNER_COLLECTOR_SOURCE_DIR/checker.stderr"
+      - name: Read all seven direct native SOURCE locations and exact canonical report
+        timeout-minutes: 6
+        working-directory: .frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'PINS'
+          a3716d9ecd4ef0af1ed5021902275aab255ffcd07726ba70dff540b4a021db67  continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/verify_native_source_layout.py
+          PINS
+          timeout --signal=TERM --kill-after=30s 300s python3.12 -I -S -B continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/verify_native_source_layout.py \
+            >"$UNION_SCOPE/collector-source-gate.stdout" 2>"$UNION_SCOPE/collector-source-gate.stderr"
+      - name: Execute 28 real-file diagnostic controls and the original two emitter controls
+        id: stopped_source
+        timeout-minutes: 20
+        working-directory: .frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          export STOPPED_SOURCE_SCOPE="$UNION_SCOPE/diagnostic-source"
+          export STOPPED_INPUT_SHA256="1b88d72643579995eaa035a1a813d22b21883a35c5a8e365c0bac3ea47030303"
+          printf 'STOPPED_SOURCE_SCOPE=%s\nSTOPPED_INPUT_SHA256=%s\n' \
+            "$STOPPED_SOURCE_SCOPE" "$STOPPED_INPUT_SHA256" >> "$GITHUB_ENV"
+          test ! -e "$STOPPED_SOURCE_SCOPE"
+          mkdir -p "$STOPPED_SOURCE_SCOPE"
+          sha256sum --check <<'PINS'
+          be3a06118d107812fa3df4f7e0ef222f41e4e721eb66aa130de2de3903ce6e81  continuation/public_tensor_4019_reductions_union_v1/stopped-failure-diagnostics-v1/source_controls.py
+          1b88d72643579995eaa035a1a813d22b21883a35c5a8e365c0bac3ea47030303  continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/diagnostics/fixed-input.json
+          6e69c1300728dcf0d07e512d0f30ffc5c411467cf1d57741818e1734a469785c  continuation/public_tensor_4019_reductions_union_v1/stopped-failure-diagnostics-v1/collect_failures.py
+          PINS
+          set +e
+          timeout --signal=TERM --kill-after=30s 900s \
+            python3.12 -I -S -B continuation/public_tensor_4019_reductions_union_v1/stopped-failure-diagnostics-v1/source_controls.py \
+            --repository "$GITHUB_WORKSPACE/.frontend" \
+            --input "$GITHUB_WORKSPACE/.frontend/continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/diagnostics/fixed-input.json" \
+            --input-sha256 1b88d72643579995eaa035a1a813d22b21883a35c5a8e365c0bac3ea47030303 \
+            --output "$STOPPED_SOURCE_SCOPE/controls" \
+            >"$STOPPED_SOURCE_SCOPE/source.stdout" 2>"$STOPPED_SOURCE_SCOPE/source.stderr"
+          stopped_source_exit=$?
+          set -e
+          printf '{"schema":"heptatorch.unified7.stopped-failure.source-launch.v1","exit_code":%s,"deadline_seconds":900,"kill_after_seconds":30}\n' \
+            "$stopped_source_exit" >"$STOPPED_SOURCE_SCOPE/source-exit.json"
+          if [ "$stopped_source_exit" -ne 0 ]; then exit "$stopped_source_exit"; fi
+          set +e
+          timeout --signal=TERM --kill-after=10s 90s python3.12 -I -S -B - \
+            >"$STOPPED_SOURCE_SCOPE/source-post.stdout" 2>"$STOPPED_SOURCE_SCOPE/source-post.stderr" <<'PY'
+          import hashlib, json, os, stat
+          from pathlib import Path
+          root=Path.cwd()
+          scope=Path(os.environ["STOPPED_SOURCE_SCOPE"])
+          p=root/"continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/diagnostics/fixed-input.json"
+          raw=p.read_bytes()
+          assert hashlib.sha256(raw).hexdigest()==os.environ["STOPPED_INPUT_SHA256"]
+          I=json.loads(raw)
+          value=json.loads((scope/"controls/source-report.json").read_bytes())
+          assert value["schema"]=="heptatorch.unified7.stopped-failure.actual-source-controls.v1"
+          assert value["status"]=="PASS_ACTUAL_STOPPED_FILE_SOURCE_CONTROLS_ONLY"
+          assert value["source_only"] is True and value["actual_CPython"] is True and value["actual_file_IO"] is True
+          assert all(value[key] is False for key in ("actual_native","actual_Torch","actual_HIA",
+              "actual_Runtime_constructed","actual_Tensor_operations","actual_native_Owner",
+              "native_requests_sent","numerical_qualification_granted","old_failure_reclassified"))
+          assert value["complete_primary"] is None and value["complete_errors"]==[]
+          assert value["actual_consumer_controls"]==len(value["controls"])==I["source_contract"]["controls"]==28
+          assert all(row["status"]=="PASS" and row["controlled_SOURCE_fixture"] is True for row in value["controls"])
+          assert value["actual_unchanged_emitter_controls"]==I["source_contract"]["unchanged_emitter_controls"]==2
+          assert value["complete_emitter_report"]["status"]=="PASS_ACTUAL_TWO_BOUNDED_FULL_FILE_EMITTER_SOURCE_CONTROLS"
+          assert value["complete_emitter_report"]["actual_native"] is False and value["complete_emitter_report"]["actual_Torch"] is False
+          assert value["complete_compiled_files"]==[pin for pin in I["files"] if pin["path"].endswith(".py")]
+          assert len(value["complete_compiled_files"])==I["source_contract"]["python_files"]
+          assert len(value["complete_compiled_workflow_programs"])==I["source_contract"]["workflow_python_programs"]==2
+          assert value["whole_current_workflow_programs_match_manifest"] is True
+          workflow_raw=(root/I["workflow_path"]).read_bytes()
+          assert value["complete_workflow_file"]["identity"]==dict(
+              blob_sha=hashlib.sha1(b"blob "+str(len(workflow_raw)).encode()+b"\0"+workflow_raw).hexdigest(),
+              bytes=len(workflow_raw),sha256=hashlib.sha256(workflow_raw).hexdigest())
+          manifest=json.loads((root/I["workflow_python"]["path"]).read_bytes())
+          assert [row["identity"] for row in value["complete_compiled_workflow_programs"]]==[
+              row["identity"] for row in manifest["programs"]]
+          assert value["fixed_limits"]==I["limits"]
+          assert value["complete_source_input"]["identity"]["sha256"]==os.environ["STOPPED_INPUT_SHA256"]
+          assert len(value["complete_fixed_source_readback"])==len(I["files"])==I["source_contract"]["files"]
+          assert value["actual_original_EventJournal_writer"] is True
+          assert value["fixed_six_PASS_observations_are_separate"] is True
+          assert value["real_final_output_reservation_exercised"] is True
+          def exact_current(pin):
+              assert pin in I["files"]
+              path=root/pin["path"]
+              assert path.resolve(strict=True)==path and not path.is_symlink()
+              raw=path.read_bytes()
+              got=dict(blob_sha=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest(),
+                       bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+              assert got=={key:pin[key] for key in ("blob_sha","bytes","sha256")} and path.read_bytes()==raw
+              return raw
+          bindings=[]
+          for family,selected in I["collectors"].items():
+              expected=I["current_producer_profile_bindings"][family]
+              assert expected["current_collector"]==selected
+              assert expected["actual_numerical_result_claimed"] is False
+              fixture=json.loads(exact_current(selected["fixture"]))
+              exact_current(selected["driver"])
+              assert fixture["programs"]["driver"]==selected["driver"]
+              assert fixture["programs"]["runtime_candidate"]==expected["current_runtime"]
+              assert fixture["programs"]["native_adapter"]==expected["current_native_adapter"]
+              assert fixture["owner_source"]==expected["current_Owner_source"]
+              assert fixture["owner_component"]==expected["current_Owner_component"]
+              assert fixture["complete_unit_inputs"]==expected["current_complete_units"]
+              assert fixture["build_fixture"]==expected["current_build_fixture"]
+              for name in ("current_runtime","current_native_adapter","current_Owner_source",
+                           "current_Owner_component","current_complete_units","current_build_fixture"):
+                  exact_current(expected[name])
+              if family!="core_mean":
+                  assert fixture["public_source_fixture"]==I["current_canonical_public_fixture"]
+                  assert fixture["profile_contract"]["old_profile_fallback"] is False
+                  assert fixture["profile_contract"]["filename"]=="profiles/public4019-scalar-owner-repair-runtime.json"
+                  assert fixture["original_Owner_bytes_length_live_CAS_journal_frames_lifecycle_EOF_predicates_unchanged"] is True
+              if family=="arg164_scalar29":
+                  assert fixture["programs"]["scalar_index_native_adapter"]==expected["current_scalar_native_adapter"]
+                  assert fixture["programs"]["scalar_index_api"]==expected["current_scalar_API"]
+                  exact_current(expected["current_scalar_native_adapter"])
+                  exact_current(expected["current_scalar_API"])
+              bindings.append(dict(family=family,status="PASS",current_collector=selected,
+                  current_runtime=expected["current_runtime"],current_native_adapter=expected["current_native_adapter"],
+                  actual_native=False,actual_Torch=False,numerical_qualification_granted=False))
+          assert len(bindings)==I["source_contract"]["current_producer_bindings"]==4
+          binding_report=dict(schema="heptatorch.scalar-index-owner-repair.stopped-producer-source-bindings.v1",
+              status="PASS_CURRENT_PRODUCER_SOURCE_BINDINGS_ONLY",actual_CPython=True,source_only=True,
+              complete_bindings=bindings,current_producer_bindings=4,original_diagnostic_SOURCE_controls=28,
+              original_emitter_controls=2,original_seven_output_paths_changed=False,actual_native=False,
+              actual_Torch=False,actual_HIA=False,numerical_qualification_granted=False,
+              earlier_original_failure_reclassified=False)
+          binding_raw=(json.dumps(binding_report,sort_keys=True,indent=2,allow_nan=False)+"\n").encode()
+          binding_path=scope/"current-producer-bindings.json"
+          with binding_path.open("xb") as stream:
+              assert stream.write(binding_raw)==len(binding_raw)
+              stream.flush()
+              os.fsync(stream.fileno())
+          assert binding_path.read_bytes()==binding_raw
+          print(json.dumps(dict(status=value["status"],source_only=True,actual_CPython=True,
+              actual_file_IO=True,consumer_controls=28,unchanged_emitter_controls=2,
+              complete_python_files=len(value["complete_compiled_files"]),workflow_python_programs=2,
+              actual_native=False,actual_Torch=False,numerical_qualification_granted=False),sort_keys=True))
+          PY
+          stopped_post_exit=$?
+          set -e
+          printf '{"schema":"heptatorch.unified7.stopped-failure.source-post.v1","exit_code":%s,"deadline_seconds":90,"kill_after_seconds":10}\n' \
+            "$stopped_post_exit" >"$STOPPED_SOURCE_SCOPE/source-post-exit.json"
+          exit "$stopped_post_exit"
+      - name: Run all42 actual provenance and five exact helper-boundary controls before HIA
+        id: union_source
+        timeout-minutes: 20
+        working-directory: .frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'PINS'
+          47e50a7b818a2a8309f9766ab5cec0c3404f5059cba862ea7fafa5dbdf48e4d4  continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/helper-region-boundary-v1/source_readback_controls.py
+          8bd346267b1f63b0e34bd6fe18e80c03477b0db3147da9addae213a01fc303b6  continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/join_reduction_results.py
+          e5dc1597182544c115076f516bd0e2c19c7bc5f8be44731c546ed59a947d6f09  continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/join_unified_results.py
+          a9f9cef083d6884e96585728e6b770f44ab05c77275c0588a77a8c35e89e808f  continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/verify_native_source_completion.py
+          PINS
+          timeout --signal=TERM --kill-after=30s 300s python3.12 -I -S -B continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/helper-region-boundary-v1/source_readback_controls.py \
+            --repository "$GITHUB_WORKSPACE/.frontend" --scope "$UNION_SCOPE" --output "$UNION_SCOPE/join-source/owner-bindings.json" \
+            >"$UNION_SCOPE/join-source.stdout" 2>"$UNION_SCOPE/join-source.stderr"
+          timeout --signal=TERM --kill-after=30s 180s python3.12 -I -S -B continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/join_reduction_results.py source \
+            --repository "$GITHUB_WORKSPACE/.frontend" --output "$UNION_SCOPE/join-source/reductions.json" \
+            >>"$UNION_SCOPE/join-source.stdout" 2>>"$UNION_SCOPE/join-source.stderr"
+          timeout --signal=TERM --kill-after=30s 180s python3.12 -I -S -B continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/join_unified_results.py source \
+            --repository "$GITHUB_WORKSPACE/.frontend" --output "$UNION_SCOPE/join-source/unified.json" \
+            >>"$UNION_SCOPE/join-source.stdout" 2>>"$UNION_SCOPE/join-source.stderr"
+          timeout --signal=TERM --kill-after=30s 120s python3.12 -I -S -B continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/verify_native_source_completion.py \
+            >"$UNION_SCOPE/source-stage-completion.stdout" 2>"$UNION_SCOPE/source-stage-completion.stderr"
+      - name: Emit bounded complete current SOURCE evidence after all SOURCE processes stop
+        timeout-minutes: 2
+        if: always()
+        working-directory: .frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          scope="$RUNNER_TEMP/hia-public4019-owner-native-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          if [ -d "$scope" ]; then
+            sha256sum --check <<'PINS'
+          0f0534b5dec86327784ed6445878b368bf5a43aca29277ff2cf30c1444f4398c  continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/emit_unified_receipts.py
+          PINS
+            python3.12 -I -S -B continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/emit_unified_receipts.py --scope "$scope" --phase source
+          fi
+      - name: Compile exact sources and execute finite SOURCE activation controls
+        working-directory: .native-active
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e "$MSE4005_AUX_SCOPE"
+          mkdir -p "$MSE4005_AUX_SCOPE"
+          sha256sum --check <<'PINS'
+          cc8fa3ec361e1c38cbb53e0a24ee32432f19d30402ba984eb6e894fee1c8d453  tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/toolchain-workspace-contract.json
+          18e53f2725660fd9e9affaea0809f15e4293f9d6a3b4ce1b27308c7aa182ae88  tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/activate_source_workspace.py
+          1b38b7a0d100c65bd56fd8effb9cb4b6123e56378cdaf3102f873d1a33048b51  tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/activation_workspace_controls.py
+          93c9627e7ccc5e51121d22d568aae49816d3567ea63031b7b406379934130379  tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/toolchain.py
+          5e0e2cbe56ef25b3b8df551092625f1a8e9505f2a1053759f9f6a7ebe5d92e51  tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/contract.json
+          92f0425862f768b3a3089502dba07000d6914a698df0f22338cbd21909be2420  continuation/f64_mse_scalar_view44_v1/source-native-v1/source-native-consumer-map.json
+          8de57c1a1b4e30bb846f90b6539b247959f848c11103aa40dc98ff7fc207dd7c  tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/contract.json
+          19ca64fbb248058de40d654daabf18df1d9220fc40226443ef3ae18a523ea94a  tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/check_source.py
+          b6888bd296d0398d31e28351abfd0c690f0512a858c64999f867e11a2eaf2f23  tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/check_consumers.py
+          073349790da26c5c5f678018d991435113a98feff02ccb007ff029adb62c7643  tests/main3908_unified_mse_reporting_v1/controls.py
+          7ea889f01801a08cf493851d537dbed1523aba6cb75760ef59905a5029ea18b7  tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/compile_unit49.py
+          PINS
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, pathlib, traceback
+          root = pathlib.Path.cwd()
+          output = pathlib.Path(os.environ["MSE4005_AUX_SCOPE"])
+          report = dict(schema="heptatorch.unified4005.native-job-source-compile.v1",
+              status="ENTERED_ONCE", complete_compiled_sources=[], actual_native=False)
+          try:
+              config_raw = (root / "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/toolchain-workspace-contract.json").read_bytes()
+              assert hashlib.sha256(config_raw).hexdigest() == "cc8fa3ec361e1c38cbb53e0a24ee32432f19d30402ba984eb6e894fee1c8d453"
+              config = json.loads(config_raw)
+              fixed_pin = config["consumer_map"]
+              fixed_raw = (root / fixed_pin["path"]).read_bytes()
+              assert len(fixed_raw) == fixed_pin["bytes"] and hashlib.sha256(fixed_raw).hexdigest() == fixed_pin["sha256"]
+              fixed = json.loads(fixed_raw)
+              rows = [fixed[name] for name in ("source_checker","lineage","lineage_controls","typed_calls","consumer_checker")]
+              rows += [pin for name,pin in fixed["native_files"].items() if name.endswith(".py")]
+              rows += [config[name] for name in ("controller","activation_controller","activation_controls")]
+              rows += [pin for name,pin in config["runtime_builder_sources"].items() if name.endswith(".py")]
+              rows += [config["unit49_diagnostic"]]
+              assert len(rows) == len({pin["path"] for pin in rows}) == 23
+              for pin in rows:
+                  path = root / pin["path"]
+                  assert path.is_file() and not path.is_symlink()
+                  raw = path.read_bytes()
+                  actual = dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+                  assert actual == {key:pin[key] for key in ("bytes","sha256")}
+                  assert hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest() == pin["blob_sha"]
+                  compile(raw,str(path),"exec",dont_inherit=True,optimize=0)
+                  report["complete_compiled_sources"].append(dict(path=pin["path"],identity=actual))
+              report["status"] = "PASS_23_COMPLETE_PYTHON_SOURCES_COMPILED_ONLY"
+          except BaseException:
+              report["status"] = "FAIL_SOURCE_COMPILE"
+              report["complete_failure"] = traceback.format_exc()
+              raise
+          finally:
+              (output / "compile.json").write_text(json.dumps(report,sort_keys=True,indent=2,allow_nan=False)+"\n",encoding="utf-8")
+          PY
+          python3.12 -I -S -B tests/main3908_unified_mse_reporting_v1/controls.py 2>&1 | tee "$MSE4005_AUX_SCOPE/original-reporting-controls.console"
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/activation_workspace_controls.py \
+            --toolchain-contract-sha256 cc8fa3ec361e1c38cbb53e0a24ee32432f19d30402ba984eb6e894fee1c8d453 \
+            --output "$MSE4005_AUX_SCOPE/activation-controls.json" 2>&1 | tee "$MSE4005_AUX_SCOPE/activation-controls.console"
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/check_consumers.py \
+            --contract-sha256 5e0e2cbe56ef25b3b8df551092625f1a8e9505f2a1053759f9f6a7ebe5d92e51 \
+            --output "$MSE4005_AUX_SCOPE/consumer" 2>&1 | tee "$MSE4005_AUX_SCOPE/consumer.console"
+      - name: Execute complete own4005 SOURCE and activate only its three contract fields
+        working-directory: .native-active
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/activate_source_workspace.py --phase activate \
+            --contract-sha256 5e0e2cbe56ef25b3b8df551092625f1a8e9505f2a1053759f9f6a7ebe5d92e51 \
+            --toolchain-contract-sha256 cc8fa3ec361e1c38cbb53e0a24ee32432f19d30402ba984eb6e894fee1c8d453 \
+            --commit "$GITHUB_SHA" --scope "$MSE4005_SCOPE" 2>&1 | tee "$MSE4005_AUX_SCOPE/activation.console"
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, pathlib
+          root = pathlib.Path.cwd()
+          scope = pathlib.Path(os.environ["MSE4005_SCOPE"])
+          receipt = json.loads((scope/"activation/active-contract-identity.json").read_bytes())
+          assert receipt["status"] == "PASS_ACTUAL4005_SOURCE_BOUND_ACTIVE_TEMPLATE_ONLY"
+          assert receipt["context"]["head_sha"] == os.environ["GITHUB_SHA"]
+          assert receipt["native_qualification_granted"] is False
+          path = root/"tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/contract.json"
+          assert pathlib.Path(receipt["path"]) == path and path.is_file() and not path.is_symlink()
+          raw = path.read_bytes()
+          identity = dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          assert identity == receipt["identity"] == receipt["complete_physical_fact"]["identity"]
+          with open(os.environ["GITHUB_ENV"],"a",encoding="utf-8") as stream:
+              stream.write("MSE4005_ACTIVE_SHA256="+identity["sha256"]+"\n")
+          PY
+      - name: Prepare the same source and require original source admission before any compiler
+        working-directory: .native-active
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/prepare.py \
+            --contract-sha256 "$MSE4005_ACTIVE_SHA256" --output "$MSE4005_SCOPE/prepared-source" \
+            2>&1 | tee "$MSE4005_AUX_SCOPE/prepare.console"
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/activate_source_workspace.py --phase prepared \
+            --contract-sha256 "$MSE4005_ACTIVE_SHA256" \
+            --toolchain-contract-sha256 cc8fa3ec361e1c38cbb53e0a24ee32432f19d30402ba984eb6e894fee1c8d453 \
+            --commit "$GITHUB_SHA" --scope "$MSE4005_SCOPE" 2>&1 | tee "$MSE4005_AUX_SCOPE/source-admission.console"
+      - name: Prepare and verify the original complete private reference environment
+        working-directory: .native-active
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e "$RUNNER_TEMP/hia-dtype-properties-runtime"
+          evidence_root="$RUNNER_TEMP/hia-dtype-properties-runtime/evidence"
+          mkdir -p "$evidence_root"
+          python3.12 -m venv --copies "$RUNNER_TEMP/hia-dtype-properties-runtime/reference"
+          oracle_python="$RUNNER_TEMP/hia-dtype-properties-runtime/reference/bin/python"
+          oracle_url="$(python3.12 -I -S -B -c 'import json; w=json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]; print(w["url"]+"#sha256="+w["sha256"])')"
+          oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+          "$oracle_python" -I -B -m pip download --disable-pip-version-check --no-cache-dir \
+            --no-deps --require-hashes --dest "$RUNNER_TEMP/hia-dtype-properties-runtime/wheels" "$oracle_url"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --dry-run --ignore-installed --only-binary=:all: \
+            --report "$evidence_root/complete-reference-resolution.json" \
+            "$oracle_url" -r compatibility/pytorch-reference-requirements.txt
+          python3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan \
+            --resolution "$evidence_root/complete-reference-resolution.json" \
+            --requirements "$evidence_root/complete-reference-dependencies.lock" \
+            --output "$evidence_root/complete-reference-dependencies.json"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --no-deps --require-hashes --force-reinstall \
+            --report "$evidence_root/pytorch-install.json" \
+            -r "$evidence_root/complete-reference-dependencies.lock" "$oracle_url"
+          "$oracle_python" -I -B -m pip check
+          "$oracle_python" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+            --plan "$evidence_root/complete-reference-dependencies.json" \
+            --prefix "$RUNNER_TEMP/hia-dtype-properties-runtime/reference" \
+            --output "$evidence_root/reference-import-before.json"
+          "$oracle_python" -I -B tests/layout_extensions_v1/oracle.py \
+            --wheel "$RUNNER_TEMP/hia-dtype-properties-runtime/wheels/$oracle_filename" \
+            --install-report "$evidence_root/pytorch-install.json" \
+            --output "$evidence_root/oracle-before.json"
+          
+          root="$RUNNER_TEMP/hia-dtype-properties-runtime"
+          python3.12 -I -S -B tools/strict_private_reference_v1/prepare.py \
+            --installed-prefix "$root/reference" --wheel "$root/wheels/$oracle_filename" \
+            --output "$root/private-reference" --manifest "$evidence_root/private-copy-manifest.json" \
+            --report "$evidence_root/private-preparation.json"
+          "$root/private-reference/bin/python3.12" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+            --plan "$evidence_root/complete-reference-dependencies.json" --prefix "$root/private-reference" \
+            --output "$evidence_root/private-dependencies-before.json"
+          "$root/private-reference/bin/python3.12" -I -B tests/rankn_float_copysign_v1/reference_environment.py \
+            --prefix "$root/private-reference" --wheel "$root/private-reference/pytorch-reference-wheel.whl" \
+            --copied-manifest "$evidence_root/private-copy-manifest.json" \
+            --output "$evidence_root/private-environment-before.json"
+      - name: Prepare exact original wheel entities and same-execution installation report roles
+        working-directory: .native-active
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'PINS'
+          fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e  tests/pinned_reference_custody.py
+          ef8fe89aa7dbff4ee03f9d5762d2736a3648d9e48e97ad5df7bec615676f04ae  tests/pytorch_oracle.py
+          a745b82fbf4fae23689c160fbfe035b7f12c178932303fc9fcfb6961c4ae5599  tools/private_reference_single_link_v1/prepare.py
+          d9d4c17f6f321f266cc1110bc65b1b21d62af06d7f5eaf9c56c3703ba6b9fde9  tests/private_reference_single_link_v1/source_controls.py
+          PINS
+          test ! -e build/pytorch-reference-wheel.whl
+          test ! -e build/pytorch-reference-installed
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, pathlib, traceback
+          root = pathlib.Path.cwd()
+          source = pathlib.Path(os.environ["RUNNER_TEMP"])/"hia-dtype-properties-runtime/evidence/pytorch-install.json"
+          output = pathlib.Path(os.environ["MSE4005_AUX_SCOPE"])/"reference-original-role-copies.json"
+          def stable(info):
+              return tuple(getattr(info,key) for key in ("st_dev","st_ino","st_mode","st_size","st_mtime_ns","st_ctime_ns","st_nlink"))
+          report = dict(schema="heptatorch.unified4005.original-reference-role-copies.v1",status="ENTERED_ONCE",
+              source=str(source),copies=[],actual_native=False,actual_Torch=False)
+          try:
+              before = source.stat()
+              raw = source.read_bytes()
+              assert stable(source.stat()) == stable(before) and len(raw) == before.st_size and not source.is_symlink()
+              installation = json.loads(raw)
+              for name in ("torch","numpy"):
+                  rows = [r for r in installation["install"] if r.get("metadata",{}).get("name","").lower() == name]
+                  assert len(rows) == 1 and rows[0]["requested"] is True
+              digest = dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+              report["complete_original_identity"] = digest
+              for name in ("pytorch-install.json","pytorch-reference-support-install.json"):
+                  destination = root/"build"/name
+                  assert not destination.exists() and not destination.is_symlink()
+                  with destination.open("xb") as stream:
+                      stream.write(raw)
+                      stream.flush()
+                      os.fsync(stream.fileno())
+                  assert destination.read_bytes() == raw
+                  report["copies"].append(dict(path=str(destination),identity=digest,whole_original_bytes_unchanged=True))
+              assert stable(source.stat()) == stable(before) and source.read_bytes() == raw
+              report["status"] = "PASS_ORIGINAL_SAME_EXECUTION_PIP_BYTES_IN_BOTH_DECLARED_ROLES"
+          except BaseException:
+              report["status"] = "FAIL"
+              report["complete_failure"] = traceback.format_exc()
+              raise
+          finally:
+              output.write_text(json.dumps(report,sort_keys=True,indent=2,allow_nan=False)+"\n",encoding="utf-8")
+          PY
+          python3.12 -I -S -B tests/private_reference_single_link_v1/source_controls.py \
+            --output "$MSE4005_AUX_SCOPE/private-wheel-source-controls.json"
+          "$RUNNER_TEMP/hia-dtype-properties-runtime/private-reference/bin/python3.12" -I -B \
+            tools/private_reference_single_link_v1/prepare.py \
+            --repository "$GITHUB_WORKSPACE/.native-active" \
+            --prefix "$RUNNER_TEMP/hia-dtype-properties-runtime/private-reference" \
+            --wheel "$RUNNER_TEMP/hia-dtype-properties-runtime/private-reference/pytorch-reference-wheel.whl" \
+            --copied-manifest "$RUNNER_TEMP/hia-dtype-properties-runtime/evidence/private-copy-manifest.json" \
+            --output "$MSE4005_AUX_SCOPE/private-wheel-preparation" \
+            2>&1 | tee "$MSE4005_AUX_SCOPE/original-installed-snapshot.console"
+      - name: Build and verify fresh bootstrap tools under the original supervisor
+        working-directory: .native-active
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/toolchain.py --phase bootstrap \
+            --contract-sha256 "$MSE4005_ACTIVE_SHA256" \
+            --toolchain-contract-sha256 2d71f355511eeedccbee4114a9479d11568519576a4847f04b4735a6bc532fba \
+            --upstream "$GITHUB_WORKSPACE/upstream" --root "$MSE4005_SCOPE/toolchain" \
+            2>&1 | tee "$MSE4005_AUX_SCOPE/toolchain-bootstrap.console"
+      - name: Build and verify fresh session tools under the original supervisor
+        working-directory: .native-active
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/toolchain.py --phase session \
+            --contract-sha256 "$MSE4005_ACTIVE_SHA256" \
+            --toolchain-contract-sha256 2d71f355511eeedccbee4114a9479d11568519576a4847f04b4735a6bc532fba \
+            --upstream "$GITHUB_WORKSPACE/upstream" --root "$MSE4005_SCOPE/toolchain" \
+            2>&1 | tee "$MSE4005_AUX_SCOPE/toolchain-session.console"
+      - name: Build and verify fresh runtime tools under the original supervisor
+        working-directory: .native-active
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/toolchain.py --phase runtime \
+            --contract-sha256 "$MSE4005_ACTIVE_SHA256" \
+            --toolchain-contract-sha256 2d71f355511eeedccbee4114a9479d11568519576a4847f04b4735a6bc532fba \
+            --upstream "$GITHUB_WORKSPACE/upstream" --root "$MSE4005_SCOPE/toolchain" \
+            2>&1 | tee "$MSE4005_AUX_SCOPE/toolchain-runtime.console"
+      - name: Reconstruct the exact Owner successor and all original full source routes
+        working-directory: .native-active
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'PINS'
+          f64aa2daf3d2f727701172e0e7888a0de85537a50d6d9f2ec21d0cb088ce9bd0  continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/prepare.py
+          ca9ceac827aa95138d33cc772bad6e7e91d3aba4192ce3384798dca13ac83f36  continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/fixture-input.json
+          PINS
+          python3.12 -I -S -B continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/prepare.py \
+            --fixture-sha256 ca9ceac827aa95138d33cc772bad6e7e91d3aba4192ce3384798dca13ac83f36 \
+            --active-native-sha256 "$MSE4005_ACTIVE_SHA256" \
+            --original-native "$UNION_SCOPE/original-native-contract.json" \
+            --base-source "$MSE4005_SCOPE/prepared-source" \
+            --output "$UNION_SCOPE/candidate-source" \
+            >"$UNION_SCOPE/candidate-source.stdout" 2>"$UNION_SCOPE/candidate-source.stderr"
+      - name: Build one fresh complete64 union image per cold and prepare the unchanged original Owner probe
+        id: union_build
+        working-directory: .native-active
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$UNION_SCOPE/native"
+          sha256sum --check <<'PINS'
+          c23a5f70c9d46453833094fb2f1e204b62b8b4f39162206f7d853db6cfa137bb  continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/gate.py
+          14f9aa68c96b35be49dedd73359e493fec9271f6e72efa53b4d13829cab78683  continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/build.py
+          ca9ceac827aa95138d33cc772bad6e7e91d3aba4192ce3384798dca13ac83f36  continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/fixture-input.json
+          PINS
+          python3.12 -I -S -B continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/gate.py build \
+            --repository "$GITHUB_WORKSPACE/.native-active" \
+            --fixture "$GITHUB_WORKSPACE/.native-active/continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/fixture-input.json" \
+            --fixture-sha256 ca9ceac827aa95138d33cc772bad6e7e91d3aba4192ce3384798dca13ac83f36 \
+            --child-report result.json \
+            --active-native-sha256 "$MSE4005_ACTIVE_SHA256" \
+            --base-source "$MSE4005_SCOPE/prepared-source" \
+            --source "$UNION_SCOPE/candidate-source" \
+            --compiler "$MSE4005_SCOPE/toolchain/bootstrap/hepta-stack-budget/native/stack-module-compiler" \
+            --session-linker "$MSE4005_SCOPE/toolchain/session/generator-session-linker-image16" \
+            --runtime-linker "$MSE4005_SCOPE/toolchain/runtime/stack-linker-runtime-image16" \
+            --runtime-tool-report "$MSE4005_SCOPE/toolchain/runtime/build.json" \
+            --output "$UNION_SCOPE/native/build" \
+            --gate-output "$UNION_SCOPE/native/build-gate" \
+            >"$UNION_SCOPE/candidate-build.stdout" 2>"$UNION_SCOPE/candidate-build.stderr"
+      - name: Bind the immutable public checkout and exact downstream declarations
+        working-directory: .native-active
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e "$MSE4005_PUBLIC_SCOPE"
+          mkdir -p "$MSE4005_PUBLIC_SCOPE"
+          sha256sum --check <<'PINS'
+          f16d4a03d0d7b5ded83935b2f6303073e2c10fcf80beae262c4c80f93f0da696  tools/public_tensor_training4005_view44_workflow_v1/downstream-inputs.json
+          890e18940e528a01aa7504b406963373d99a9d4009faecd967535f2cb872f0d9  tools/public_tensor_training3997_workflow_v1/prepare_reference_roots.py
+          1838e180e2148faa9aa7c0cfb793e8106cbcb873a2b02b3ce5c8577d0b0e7b92  tools/public_tensor_training3997_workflow_v1/reference_role_controls.py
+          PINS
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, pathlib, traceback
+          legacy = pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
+          active = legacy / ".native-active"
+          public = legacy / ".frontend"
+          out = pathlib.Path(os.environ["MSE4005_PUBLIC_SCOPE"])
+          report = dict(schema="heptatorch.training4005.workflow-public-source-preflight.v1",
+              status="ENTERED_ONCE", complete_source_inputs=[], Python_compiled=[],
+              native_executed=False, Torch_executed=False)
+          try:
+              assert legacy.resolve(strict=True) == legacy and public.resolve(strict=True) == public
+              assert active.resolve(strict=True) == active
+              assert (active/".git/HEAD").read_bytes() == (os.environ["GITHUB_SHA"]+"\n").encode("ascii")
+              assert (legacy/".git/HEAD").read_bytes() == b"670904d2fa16aa29a18d986ae4f2b7d1a0842bf4\n"
+              assert (public/".git/HEAD").read_bytes() == (os.environ["GITHUB_SHA"]+"\n").encode("ascii")
+              config_path = active/"tools/public_tensor_training4005_view44_workflow_v1/downstream-inputs.json"
+              config_raw = config_path.read_bytes()
+              assert len(config_raw) == 212034 and hashlib.sha256(config_raw).hexdigest() == "f16d4a03d0d7b5ded83935b2f6303073e2c10fcf80beae262c4c80f93f0da696"
+              config = json.loads(config_raw)
+              assert config["source_files_count"] == len(config["source_files"]) == 447
+              assert len({pin["path"] for pin in config["source_files"]}) == 447
+              for pin in config["source_files"]:
+                  path = public/pin["path"]
+                  assert path.is_file() and not path.is_symlink()
+                  raw = path.read_bytes()
+                  actual = dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+                  assert actual == {key:pin[key] for key in ("bytes","sha256")}, pin["path"]
+                  if "blob_sha" in pin:
+                      assert hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest() == pin["blob_sha"]
+                  report["complete_source_inputs"].append(dict(path=str(path),identity=actual))
+              for pin in (config["reference_root_preparer"],config["reference_role_controls"]):
+                  path = active/pin["path"]
+                  raw = path.read_bytes()
+                  assert len(raw) == pin["bytes"] and hashlib.sha256(raw).hexdigest() == pin["sha256"]
+                  compile(raw,str(path),"exec",dont_inherit=True,optimize=0)
+                  report["Python_compiled"].append(pin)
+              report["status"] = "PASS_EXACT_IMMUTABLE_PUBLIC_SOURCE_DECLARATIONS_ONLY"
+          except BaseException:
+              report["status"] = "FAIL"
+              report["complete_failure"] = traceback.format_exc()
+              raise
+          finally:
+              (out/"source-preflight.json").write_text(
+                  json.dumps(report,sort_keys=True,indent=2,allow_nan=False)+"\n",encoding="utf-8")
+          PY
+          python3.12 -I -S -B tools/public_tensor_training3997_workflow_v1/reference_role_controls.py \
+            --output "$MSE4005_PUBLIC_SCOPE/reference-role-controls" \
+            2>&1 | tee "$MSE4005_PUBLIC_SCOPE/reference-role-controls.console"
+          python3.12 -I -S -B "$GITHUB_WORKSPACE/.frontend/tests/public_tensor_training_f64_mse_reductions_v1/check_installation_source.py" \
+            --contract-sha256 ac0e20b5a0ccef148c5018ac92c6f265e4f21dc6a979c5a46826c5aba985df83 \
+            --output "$MSE4005_PUBLIC_SCOPE/installation-SOURCE" \
+            2>&1 | tee "$MSE4005_PUBLIC_SCOPE/installation-SOURCE.console"
+          python3.12 -I -S -B "$GITHUB_WORKSPACE/.frontend/tests/public_tensor_training_f64_mse_reductions_v1/original_gates/check_source_nesterov_successor.py" \
+            --contract-sha256 20b8402049881388be2b3277ca56fecbc4f3936f4e7b1969aae6a9e9d998a95e \
+            --output "$MSE4005_PUBLIC_SCOPE/original-populations-SOURCE" \
+            2>&1 | tee "$MSE4005_PUBLIC_SCOPE/original-populations-SOURCE.console"
+          python3.12 -I -S -B "$GITHUB_WORKSPACE/.frontend/tests/public_tensor_training_f64_mse_reductions_v1/entry.py" \
+            --repository "$GITHUB_WORKSPACE/.frontend" \
+            --contract tools/public_tensor_training_f64_mse_reductions_v1/observers-contract.json \
+            --contract-sha256 4ac420d7f23a67b5059dbb3f5f1389a9480cc363d5e902c49d98123e21d2ff6e \
+            --report "$MSE4005_PUBLIC_SCOPE/reductions19-SOURCE.json" \
+            2>&1 | tee "$MSE4005_PUBLIC_SCOPE/reductions19-SOURCE.console"
+          python3.12 -I -S -B "$GITHUB_WORKSPACE/.frontend/tests/public_tensor_mse_scalar_broadcast_cases_v1/entry.py" \
+            --repository "$GITHUB_WORKSPACE/.frontend" \
+            --contract tools/public_tensor_mse_scalar_broadcast_cases_v1/observers-contract.json \
+            --contract-sha256 550fb492455aabd118600fec7c1f4e37f2022f96c164ba69326dbe177e54f3c3 \
+            --report "$MSE4005_PUBLIC_SCOPE/scalar61-SOURCE.json" \
+            2>&1 | tee "$MSE4005_PUBLIC_SCOPE/scalar61-SOURCE.console"
+          python3.12 -I -S -B "$GITHUB_WORKSPACE/.frontend/tests/public_tensor_f64_view_numerics_v1/check_source.py" \
+            --repository "$GITHUB_WORKSPACE/.frontend" \
+            --report "$MSE4005_PUBLIC_SCOPE/view5-SOURCE.json" \
+            2>&1 | tee "$MSE4005_PUBLIC_SCOPE/view5-SOURCE.console"
+          python3.12 -I -S -B "$GITHUB_WORKSPACE/.frontend/tests/public_tensor_f64_view_numerics_v1/check_execution_source.py" \
+            --contract-sha256 ac0e20b5a0ccef148c5018ac92c6f265e4f21dc6a979c5a46826c5aba985df83 \
+            --execution-sha256 fbe258ccd7fd50308a35d973764f8d35f45c7af29218f05599eeb6dab063f837 \
+            --diagnostic-sha256 af3d4dfea7bfafc22bbcf1ce6a087f9ce43a9e115855e862aa7ba24d46621696 \
+            --output "$MSE4005_PUBLIC_SCOPE/view5-execution-SOURCE" \
+            2>&1 | tee "$MSE4005_PUBLIC_SCOPE/view5-execution-SOURCE.console"
+          python3.12 -I -S -B - "$MSE4005_PUBLIC_SCOPE/original-populations-SOURCE/report.json" <<'PROOF_SOURCE'
+          import hashlib, json, os, stat, sys
+          from pathlib import Path
+          def unique(pairs):
+              value = {}
+              for key, item in pairs:
+                  if key in value:
+                      raise ValueError('duplicate complete SOURCE report key: ' + key)
+                  value[key] = item
+              return value
+          def invalid_constant(value):
+              raise ValueError('nonfinite complete SOURCE report constant: ' + value)
+          path = Path(sys.argv[1])
+          before = path.lstat()
+          assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+          with path.open('rb') as stream:
+              opened = os.fstat(stream.fileno())
+              raw = stream.read()
+              closed = os.fstat(stream.fileno())
+          after = path.lstat()
+          fields = ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')
+          assert all(tuple(getattr(value,key) for key in fields) == tuple(getattr(before,key) for key in fields) for value in (opened,closed,after))
+          assert len(raw) == before.st_size
+          report = json.loads(raw.decode('utf-8','strict'), object_pairs_hook=unique, parse_constant=invalid_constant)
+          assert report['schema'] == "heptatorch.public3997.original-gates.SOURCE-report.v1" and report['status'] == "PASS_ORIGINAL_POPULATIONS_3997_EXECUTION_SOURCE_ONLY"
+          assert report["execution_contract"] == {"bytes":184634,"sha256":"20b8402049881388be2b3277ca56fecbc4f3936f4e7b1969aae6a9e9d998a95e"}
+          assert report['actual_native'] is False and report['actual_Torch'] is False
+          assert type(report['actual_subprocesses']) is int and report['actual_subprocesses'] == 0
+          assert report['original_populations_executed'] is False and report['forbidden_attempts'] == []
+          controls = report['complete_NON_NATIVE_controls']
+          assert controls['status'] == 'PASS_FINITE_EXACT_SOURCE_CONTROLS'
+          assert type(controls['assertions']) is int and controls['assertions'] == len(controls['cases']) == 9
+          assert all(row['passed'] is True for row in controls['cases'])
+          assert controls['actual_native'] is False and controls['actual_Torch'] is False
+          assert type(controls['actual_subprocesses']) is int and controls['actual_subprocesses'] == 0
+          assert len(report['complete_source_inverse']) == 13
+          assert report['original_counts'] == {'public135':135,'public135_comparisons':270,'typed126':126,'typed126_comparisons':252,'fixed_reference21':21,'native_MSE15':15,'shared1':1,'MSE_shared_comparisons':32}
+          rows = report['complete_proof_parts_reader_control_results']
+          assert type(report['complete_proof_parts_reader_controls']) is int and report['complete_proof_parts_reader_controls'] == len(rows) == 7
+          assert [row['name'] for row in rows] == ["actual-bound-reader-retains-entire-tuple-bearing-proof","actual-bound-reader-over16MiB-seventeen-parts","ordinary-file-receipt-cannot-masquerade-as-parts","logical-digest-without-complete-physical-parts-refused","any-original-proof-word-difference-refused","conflicting-producer-reader-source-identity-refused","later-part-change-rejected-by-original-input-recheck"]
+          assert all(row['passed'] is True and row['classification'] == 'NON_NATIVE_REAL_FILE_IO' for row in rows)
+          assert [row['refusal_expected'] for row in rows] == [False,False,True,True,True,True,True]
+          observation = dict(family="original", report=dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()), separate_file_IO_controls=len(rows), complete_observed_controls=[dict(name=row['name'],passed=row['passed'],classification=row['classification']) for row in rows], actual_native_executed=False, actual_Torch_executed=False)
+          print('COMPLETE_PROOF_PARTS_SOURCE_OBSERVATION ' + json.dumps(observation,sort_keys=True,allow_nan=False),flush=True)
+          PROOF_SOURCE
+          ( cd "$GITHUB_WORKSPACE/.frontend" && sha256sum --check <<'TYPED_PROOF_PINS'
+          db266f8d4aee5385cc51547aeb19477861628eaef24a91a229cd6b78d3f0cfc7  tools/public_tensor_cumsum_typed_training3997_v1/contract.json
+          35c0fd42e59ee91b63fdb2bf2df6c37a2307e1c38b1bb6a707f5804dae271f0d  tests/public_tensor_cumsum_typed_training3997_v1/check_source.py
+          TYPED_PROOF_PINS
+          )
+          python3.12 -I -S -B "$GITHUB_WORKSPACE/.frontend/tests/public_tensor_cumsum_typed_training3997_v1/check_source.py" \
+            --contract-sha256 db266f8d4aee5385cc51547aeb19477861628eaef24a91a229cd6b78d3f0cfc7 \
+            --output "$MSE4005_PUBLIC_SCOPE/typed126-proof-SOURCE" \
+            2>&1 | tee "$MSE4005_PUBLIC_SCOPE/typed126-proof-SOURCE.console"
+          python3.12 -I -S -B - "$MSE4005_PUBLIC_SCOPE/typed126-proof-SOURCE/report.json" <<'PROOF_SOURCE'
+          import hashlib, json, os, stat, sys
+          from pathlib import Path
+          def unique(pairs):
+              value = {}
+              for key, item in pairs:
+                  if key in value:
+                      raise ValueError('duplicate complete SOURCE report key: ' + key)
+                  value[key] = item
+              return value
+          def invalid_constant(value):
+              raise ValueError('nonfinite complete SOURCE report constant: ' + value)
+          path = Path(sys.argv[1])
+          before = path.lstat()
+          assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+          with path.open('rb') as stream:
+              opened = os.fstat(stream.fileno())
+              raw = stream.read()
+              closed = os.fstat(stream.fileno())
+          after = path.lstat()
+          fields = ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')
+          assert all(tuple(getattr(value,key) for key in fields) == tuple(getattr(before,key) for key in fields) for value in (opened,closed,after))
+          assert len(raw) == before.st_size
+          report = json.loads(raw.decode('utf-8','strict'), object_pairs_hook=unique, parse_constant=invalid_constant)
+          assert report['schema'] == "heptatorch.cumsum-typed.CPython-SOURCE-report.v1" and report['status'] == "PASS_FINITE_CUMSUM_TYPED_CPYTHON_SOURCE_ONLY"
+          assert report["contract"] == {"bytes":32824,"sha256":"db266f8d4aee5385cc51547aeb19477861628eaef24a91a229cd6b78d3f0cfc7"}
+          assert report['actual_native_executed'] is False and report['actual_Torch_executed'] is False
+          rows = report['complete_json_parts_control_results']
+          assert type(report['complete_json_parts_controls']) is int and report['complete_json_parts_controls'] == len(rows) == 18
+          assert [row['name'] for row in rows] == ["original-single-member-cap-remains","complete-over-cap-record-roundtrip","small-unicode-and-tuple-canonical-bytes","complete-empty-JSON-object","reject-missing-manifest-part","reject-noncontiguous-part-offset","reject-wrong-part-ordinal","reject-altered-whole-logical-identity","reject-altered-part-byte-identity","reject-escaped-part-path","reject-changed-member-cap","reject-unrecognized-manifest-field","reject-missing-physical-member","reject-changed-physical-member","reject-undeclared-physical-member","reject-symbolic-physical-member","reject-overwrite-or-resume","original-write-failure-and-partial-evidence-retained"]
+          assert all(row['passed'] is True and row['classification'] in ('NON_NATIVE_REAL_FILE_IO','NON_NATIVE_REAL_FILE_IO_REFUSAL') for row in rows)
+          assert report['forbidden_attempts'] == [] and report['image_binding'] is None
+          assert report['complete_original30_census']['cases'] == 30 and report['complete_original30_census']['tracked'] == 29
+          assert report['complete_new92_census']['cases'] == 92 and report['complete_new_binary4_census']['cases'] == 4
+          controls = report['complete_NON_NATIVE_controls']
+          assert controls['status'] == 'PASS_FINITE_NON_NATIVE_CONTROLS'
+          assert type(controls['assertions']) is int and controls['assertions'] == len(controls['checks']) > 0
+          assert all(row['passed'] is True and row['domain'] == 'NON_NATIVE' for row in controls['checks'])
+          assert controls['actual_native_executed'] is False and controls['actual_Torch_executed'] is False and controls['fabricated_actual_receipts'] is False
+          observation = dict(family="typed", report=dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()), separate_file_IO_controls=len(rows), complete_observed_controls=[dict(name=row['name'],passed=row['passed'],classification=row['classification']) for row in rows], actual_native_executed=False, actual_Torch_executed=False)
+          print('COMPLETE_PROOF_PARTS_SOURCE_OBSERVATION ' + json.dumps(observation,sort_keys=True,allow_nan=False),flush=True)
+          PROOF_SOURCE
+
+      - name: Check the independent Sub12 SOURCE declaration
+        id: sub12_source
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE/.frontend"
+          sha256sum --check <<'PINS'
+          927443f59eed9f6c1e610c9136468138fdc9306e7d19a3154bc68d3c4fa90adc  tools/public_tensor_f64_sub_v1/diagnostic.json
+          7b4c5884113148cc6999ee690f926203a21965b30bbdaf85187ae1d3f694845f  tests/public_tensor_f64_sub_v1/check_source.py
+          PINS
+          python3.12 -I -S -B tests/public_tensor_f64_sub_v1/check_source.py \
+            --diagnostic-sha256 927443f59eed9f6c1e610c9136468138fdc9306e7d19a3154bc68d3c4fa90adc \
+            --output "$MSE4005_PUBLIC_SCOPE/sub12-SOURCE" \
+            2>&1 | tee "$MSE4005_PUBLIC_SCOPE/sub12-SOURCE.console"
+
+          python3.12 -I -S -B - "$MSE4005_PUBLIC_SCOPE/sub12-SOURCE/report.json" <<'PROOF_SOURCE'
+          import hashlib, json, os, stat, sys
+          from pathlib import Path
+          def unique(pairs):
+              value = {}
+              for key, item in pairs:
+                  if key in value:
+                      raise ValueError('duplicate complete SOURCE report key: ' + key)
+                  value[key] = item
+              return value
+          def invalid_constant(value):
+              raise ValueError('nonfinite complete SOURCE report constant: ' + value)
+          path = Path(sys.argv[1])
+          before = path.lstat()
+          assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+          with path.open('rb') as stream:
+              opened = os.fstat(stream.fileno())
+              raw = stream.read()
+              closed = os.fstat(stream.fileno())
+          after = path.lstat()
+          fields = ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')
+          assert all(tuple(getattr(value,key) for key in fields) == tuple(getattr(before,key) for key in fields) for value in (opened,closed,after))
+          assert len(raw) == before.st_size
+          report = json.loads(raw.decode('utf-8','strict'), object_pairs_hook=unique, parse_constant=invalid_constant)
+          assert report['schema'] == "heptatorch.f64-sub.actual-source-check.v1" and report['status'] == "PASS_F64_SUB12_CPYTHON_SOURCE_ONLY"
+          assert report["diagnostic"] == {"bytes":16861,"sha256":"927443f59eed9f6c1e610c9136468138fdc9306e7d19a3154bc68d3c4fa90adc"}
+          assert report['actual_native_executed'] is False and report['actual_Torch_executed'] is False
+          rows = report['complete_json_parts_control_results']
+          assert type(report['complete_json_parts_controls']) is int and report['complete_json_parts_controls'] == len(rows) == 18
+          assert [row['name'] for row in rows] == ["original-single-member-cap-remains","complete-over-cap-record-roundtrip","small-unicode-and-tuple-canonical-bytes","complete-empty-JSON-object","reject-missing-manifest-part","reject-noncontiguous-part-offset","reject-wrong-part-ordinal","reject-altered-whole-logical-identity","reject-altered-part-byte-identity","reject-escaped-part-path","reject-changed-member-cap","reject-unrecognized-manifest-field","reject-missing-physical-member","reject-changed-physical-member","reject-undeclared-physical-member","reject-symbolic-physical-member","reject-overwrite-or-resume","original-write-failure-and-partial-evidence-retained"]
+          assert all(row['passed'] is True and row['classification'] in ('NON_NATIVE_REAL_FILE_IO','NON_NATIVE_REAL_FILE_IO_REFUSAL') for row in rows)
+          assert type(report['population']) is int and report['population'] == 12
+          assert len(report['complete_compilation']) == 6
+          assert report['source_only_not_reference_environment_admission'] is True
+          assert type(report['controls']) is int and report['controls'] == len(report['complete_controls']) == 6
+          assert all(row['passed'] is True for row in report['complete_controls'])
+          assert type(report['module_controls']) is int and report['module_controls'] == len(report['complete_module_controls']) == 18
+          assert all(row['passed'] is True for row in report['complete_module_controls'])
+          contexts = report['complete_loader_contexts']
+          assert [row['backend'] for row in contexts] == ['native','reference']
+          assert all(row['diagnostic'] == report['diagnostic'] and row['population'] == 12 and row['actual_reference_environment_or_backend_executed'] is False for row in contexts)
+          assert type(report['function_successor_controls']) is int and report['function_successor_controls'] == len(report['complete_function_successor_controls']) == 14
+          assert all(row['passed'] is True for row in report['complete_function_successor_controls'])
+          observation = dict(family="Sub12", report=dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()), separate_file_IO_controls=len(rows), complete_observed_controls=[dict(name=row['name'],passed=row['passed'],classification=row['classification']) for row in rows], actual_native_executed=False, actual_Torch_executed=False)
+          print('COMPLETE_PROOF_PARTS_SOURCE_OBSERVATION ' + json.dumps(observation,sort_keys=True,allow_nan=False),flush=True)
+          PROOF_SOURCE
+
+      - name: Check the independent Sub18 one-sided SOURCE declaration
+        id: sub18_source
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE/.frontend"
+          sha256sum --check <<'PINS'
+          983e337e1e4f00ab16660b418821ebea741ba35ee290461e678ae7e144c22c5f  tools/public_tensor_f64_sub_one_sided_v1/diagnostic.json
+          175afc559bd4ccd3c5d11cc7d6a015ce37a5f3a44050c6f80292bdb6f4b465ce  tests/public_tensor_f64_sub_one_sided_v1/check_source.py
+          PINS
+          python3.12 -I -S -B - <<'PY'
+          import os
+          from pathlib import Path
+          runner = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+          root = Path(os.environ["MSE4005_PUBLIC_SCOPE"])
+          expected = runner/"hia-training4005-scalar-public"/(os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"])
+          assert root.is_absolute() and root.resolve(strict=True) == root == expected
+          assert root.is_relative_to(runner) and root != runner
+          for relative in ("sub18-SOURCE","sub18-SOURCE.console"):
+              destination = root/relative
+              assert destination.parent == root and destination.resolve() == destination
+              assert not os.path.lexists(destination)
+          PY
+          python3.12 -I -S -B tests/public_tensor_f64_sub_one_sided_v1/check_source.py \
+            --diagnostic-sha256 983e337e1e4f00ab16660b418821ebea741ba35ee290461e678ae7e144c22c5f \
+            --output "$MSE4005_PUBLIC_SCOPE/sub18-SOURCE" \
+            2>&1 | tee "$MSE4005_PUBLIC_SCOPE/sub18-SOURCE.console"
+
+          python3.12 -I -S -B - "$MSE4005_PUBLIC_SCOPE/sub18-SOURCE/report.json" <<'PROOF_SOURCE'
+          import hashlib, json, os, stat, sys
+          from pathlib import Path
+          def unique(pairs):
+              value = {}
+              for key, item in pairs:
+                  if key in value:
+                      raise ValueError('duplicate complete SOURCE report key: ' + key)
+                  value[key] = item
+              return value
+          def invalid_constant(value):
+              raise ValueError('nonfinite complete SOURCE report constant: ' + value)
+          path = Path(sys.argv[1])
+          before = path.lstat()
+          assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+          with path.open('rb') as stream:
+              opened = os.fstat(stream.fileno())
+              raw = stream.read()
+              closed = os.fstat(stream.fileno())
+          after = path.lstat()
+          fields = ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')
+          assert all(tuple(getattr(value,key) for key in fields) == tuple(getattr(before,key) for key in fields) for value in (opened,closed,after))
+          assert len(raw) == before.st_size
+          report = json.loads(raw.decode('utf-8','strict'), object_pairs_hook=unique, parse_constant=invalid_constant)
+          assert report['schema'] == "heptatorch.f64-sub-one-sided.actual-source-check.v1" and report['status'] == "PASS_F64_SUB18_CPYTHON_SOURCE_ONLY"
+          assert report["diagnostic"] == {"bytes":15725,"sha256":"983e337e1e4f00ab16660b418821ebea741ba35ee290461e678ae7e144c22c5f"}
+          assert report['actual_native_executed'] is False and report['actual_Torch_executed'] is False
+          rows = report['complete_json_parts_control_results']
+          assert type(report['complete_json_parts_controls']) is int and report['complete_json_parts_controls'] == len(rows) == 18
+          assert [row['name'] for row in rows] == ["original-single-member-cap-remains","complete-over-cap-record-roundtrip","small-unicode-and-tuple-canonical-bytes","complete-empty-JSON-object","reject-missing-manifest-part","reject-noncontiguous-part-offset","reject-wrong-part-ordinal","reject-altered-whole-logical-identity","reject-altered-part-byte-identity","reject-escaped-part-path","reject-changed-member-cap","reject-unrecognized-manifest-field","reject-missing-physical-member","reject-changed-physical-member","reject-undeclared-physical-member","reject-symbolic-physical-member","reject-overwrite-or-resume","original-write-failure-and-partial-evidence-retained"]
+          assert all(row['passed'] is True and row['classification'] in ('NON_NATIVE_REAL_FILE_IO','NON_NATIVE_REAL_FILE_IO_REFUSAL') for row in rows)
+          assert type(report['population']) is int and report['population'] == 18
+          assert len(report['complete_compilation']) == 6
+          assert report['source_only_not_reference_environment_admission'] is True
+          assert type(report['controls']) is int and report['controls'] == len(report['complete_controls']) == 6
+          assert all(row['passed'] is True for row in report['complete_controls'])
+          assert type(report['module_controls']) is int and report['module_controls'] == len(report['complete_module_controls']) == 18
+          assert all(row['passed'] is True for row in report['complete_module_controls'])
+          contexts = report['complete_loader_contexts']
+          assert [row['backend'] for row in contexts] == ['native','reference']
+          assert all(row['diagnostic'] == report['diagnostic'] and row['population'] == 18 and row['actual_reference_environment_or_backend_executed'] is False for row in contexts)
+          assert type(report['population_controls']) is int and report['population_controls'] == len(report['complete_population_controls']) == 10
+          assert all(row['passed'] is True for row in report['complete_population_controls'])
+          observation = dict(family="Sub18", report=dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()), separate_file_IO_controls=len(rows), complete_observed_controls=[dict(name=row['name'],passed=row['passed'],classification=row['classification']) for row in rows], actual_native_executed=False, actual_Torch_executed=False)
+          print('COMPLETE_PROOF_PARTS_SOURCE_OBSERVATION ' + json.dumps(observation,sort_keys=True,allow_nan=False),flush=True)
+          PROOF_SOURCE
+
+      - name: Check the independent MSE binary20 queue SOURCE declaration
+        id: mse_binary20_source
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE/.frontend"
+          sha256sum --check <<'PINS'
+          99b4b81b1496983234b0b18873f1766cdd10b46d6e69cdef521aee5515f1563a  tools/public_tensor_mse_binary_queue_v1/diagnostic.json
+          18e161c42e945480e2f87aac767950b453ee0f60cd9d9be9580b27954d510a55  tests/public_tensor_mse_binary_queue_v1/check_source.py
+          PINS
+          python3.12 -I -S -B - <<'PY'
+          import os
+          from pathlib import Path
+          runner = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+          root = Path(os.environ["MSE4005_PUBLIC_SCOPE"])
+          expected = runner/"hia-training4005-scalar-public"/(os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"])
+          assert root.is_absolute() and root.resolve(strict=True) == root == expected
+          assert root.is_relative_to(runner) and root != runner
+          for relative in ("mse-binary20-SOURCE","mse-binary20-SOURCE.console"):
+              destination = root/relative
+              assert destination.parent == root and destination.resolve() == destination
+              assert not os.path.lexists(destination)
+          PY
+          python3.12 -I -S -B tests/public_tensor_mse_binary_queue_v1/check_source.py \
+            --diagnostic-sha256 99b4b81b1496983234b0b18873f1766cdd10b46d6e69cdef521aee5515f1563a \
+            --output "$MSE4005_PUBLIC_SCOPE/mse-binary20-SOURCE" \
+            2>&1 | tee "$MSE4005_PUBLIC_SCOPE/mse-binary20-SOURCE.console"
+
+          python3.12 -I -S -B - "$MSE4005_PUBLIC_SCOPE/mse-binary20-SOURCE/report.json" <<'PROOF_SOURCE'
+          import hashlib, json, os, stat, sys
+          from pathlib import Path
+          def unique(pairs):
+              value = {}
+              for key, item in pairs:
+                  if key in value:
+                      raise ValueError('duplicate complete SOURCE report key: ' + key)
+                  value[key] = item
+              return value
+          def invalid_constant(value):
+              raise ValueError('nonfinite complete SOURCE report constant: ' + value)
+          path = Path(sys.argv[1])
+          before = path.lstat()
+          assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+          with path.open('rb') as stream:
+              opened = os.fstat(stream.fileno())
+              raw = stream.read()
+              closed = os.fstat(stream.fileno())
+          after = path.lstat()
+          fields = ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')
+          assert all(tuple(getattr(value,key) for key in fields) == tuple(getattr(before,key) for key in fields) for value in (opened,closed,after))
+          assert len(raw) == before.st_size
+          report = json.loads(raw.decode('utf-8','strict'), object_pairs_hook=unique, parse_constant=invalid_constant)
+          assert report['schema'] == "heptatorch.mse-binary-queue.actual-source-check.v1" and report['status'] == "PASS_MSE_BINARY20_CPYTHON_SOURCE_ONLY"
+          assert report["diagnostic"] == {"bytes":21748,"sha256":"99b4b81b1496983234b0b18873f1766cdd10b46d6e69cdef521aee5515f1563a"}
+          assert report['actual_native_executed'] is False and report['actual_Torch_executed'] is False
+          rows = report['complete_json_parts_control_results']
+          assert type(report['complete_json_parts_controls']) is int and report['complete_json_parts_controls'] == len(rows) == 18
+          assert [row['name'] for row in rows] == ["original-single-member-cap-remains","complete-over-cap-record-roundtrip","small-unicode-and-tuple-canonical-bytes","complete-empty-JSON-object","reject-missing-manifest-part","reject-noncontiguous-part-offset","reject-wrong-part-ordinal","reject-altered-whole-logical-identity","reject-altered-part-byte-identity","reject-escaped-part-path","reject-changed-member-cap","reject-unrecognized-manifest-field","reject-missing-physical-member","reject-changed-physical-member","reject-undeclared-physical-member","reject-symbolic-physical-member","reject-overwrite-or-resume","original-write-failure-and-partial-evidence-retained"]
+          assert all(row['passed'] is True and row['classification'] in ('NON_NATIVE_REAL_FILE_IO','NON_NATIVE_REAL_FILE_IO_REFUSAL') for row in rows)
+          assert type(report['population']) is int and report['population'] == 20
+          assert len(report['complete_compilation']) == 7
+          assert report['source_only_not_reference_environment_admission'] is True
+          assert type(report['controls']) is int and report['controls'] == len(report['complete_controls']) == 6
+          assert all(row['passed'] is True for row in report['complete_controls'])
+          assert type(report['module_controls']) is int and report['module_controls'] == len(report['complete_module_controls']) == 18
+          assert all(row['passed'] is True for row in report['complete_module_controls'])
+          contexts = report['complete_loader_contexts']
+          assert [row['backend'] for row in contexts] == ['native','reference']
+          assert all(row['diagnostic'] == report['diagnostic'] and row['population'] == 20 and row['actual_reference_environment_or_backend_executed'] is False for row in contexts)
+          assert type(report['population_controls']) is int and report['population_controls'] == len(report['complete_population_controls']) == 14
+          assert all(row['passed'] is True for row in report['complete_population_controls'])
+          observation = dict(family="MSE20", report=dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()), separate_file_IO_controls=len(rows), complete_observed_controls=[dict(name=row['name'],passed=row['passed'],classification=row['classification']) for row in rows], actual_native_executed=False, actual_Torch_executed=False)
+          print('COMPLETE_PROOF_PARTS_SOURCE_OBSERVATION ' + json.dumps(observation,sort_keys=True,allow_nan=False),flush=True)
+          PROOF_SOURCE
+
+      - name: Prepare independent original reference roles for both new source roots
+        working-directory: .native-active
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'PINS'
+          890e18940e528a01aa7504b406963373d99a9d4009faecd967535f2cb872f0d9  tools/public_tensor_training3997_workflow_v1/prepare_reference_roots.py
+          PINS
+          "$RUNNER_TEMP/hia-dtype-properties-runtime/private-reference/bin/python3.12" -I -B \
+            tools/public_tensor_training3997_workflow_v1/prepare_reference_roots.py \
+            --source-repository "$GITHUB_WORKSPACE/.native-active" \
+            --repository "$GITHUB_WORKSPACE" \
+            --output "$MSE4005_PUBLIC_SCOPE/reference-roots/legacy" \
+            2>&1 | tee "$MSE4005_PUBLIC_SCOPE/reference-root-legacy.console"
+          "$RUNNER_TEMP/hia-dtype-properties-runtime/private-reference/bin/python3.12" -I -B \
+            tools/public_tensor_training3997_workflow_v1/prepare_reference_roots.py \
+            --source-repository "$GITHUB_WORKSPACE/.native-active" \
+            --repository "$GITHUB_WORKSPACE/.frontend" \
+            --output "$MSE4005_PUBLIC_SCOPE/reference-roots/public" \
+            2>&1 | tee "$MSE4005_PUBLIC_SCOPE/reference-root-public.console"
+      - name: Bind complete property runtime sources and original gates before execution
+        working-directory: .
+        run: |
+          set -euo pipefail
+          git sparse-checkout add --stdin <<'PROPERTY_PATHS'
+          /.github/workflows/hia-dtype-properties-runtime.yml
+          /tools/current_runtime/public_dtype_arguments_v1/
+          /tools/current_runtime/public_dtype_argument_runtime_v1/
+          /tests/public_dtype_arguments_v1/
+          /tools/current_runtime/dtype_native_domain_v1/
+          /tests/dtype_native_domain_v1/
+          /tools/current_runtime/dtype_properties_v1/
+          /tests/dtype_properties_v1/
+          /reports/dtype_properties_v1/
+          /tools/current_runtime/dtype_properties_runtime_v1/
+          /tests/dtype_properties_qualification_v1/
+          /reports/dtype_properties_runtime_v1/
+          PROPERTY_PATHS
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, json
+          from pathlib import Path
+          properties_runtime_pins = {".github/workflows/hia-public-dtype-reference.yml":"dd4373f2bfacbe2332e21a99836d528f1f1e1e2998295fac0ecf013069e1caaf",".github/workflows/hia-public-dtype-shared.yml":"1e258eb592719499a022aaa2d620c4fd0e4454b65b7d4dedfe3d78ccbc1d996c",".github/workflows/hia-public-dtype-sysv.yml":"6ec0ad8cb9ccb2e5cbd482805926915e321b68273f722f919f0fc72a99cc154d",".github/workflows/hia-typed-triangle-version-probe.yml":"95a5bad9569508298dedb98cd4cc8c250d52694324e004173ac8dc3338e50f6a","compatibility/pytorch-official-wheel-members.json":"0e5377c5bd2767e35bfbcb81346dbc522ad9864e0d2d68b6a3705e0befd042f0","compatibility/pytorch-oracle-lock.json":"ca2e54ce65083bbe0ab3d47b6878971271765ab35a9dd70725fa345fceed3944","compatibility/pytorch-reference-requirements.txt":"cd49cdce73d64b096d08b346f171d13c29fd1c40b40e3845383b05c9ac4a0b89","reports/dtype_properties_v1/complete-primary-sources.json":"a84a2a021cd9a611da70ea81ad9ab9299b49c9b2064c7958f3f7196dc0626387","reports/dtype_properties_v1/source-review.json":"a563722cdca83239460d1bd50c40bc1e3bb44144b9966fa17941e906acee1a33","reports/public_dtype_reference_success_v1/artifacts.json":"fa6765424c94ba5dc7ea2f4c63d94cc0b947ac00ead949e61a61d49f4aeede2e","reports/public_dtype_reference_success_v1/job153233777252.log":"f42c59d3c68ddf2e62e7ea55ad6caf230c007b61bfc05be545da3dc33f84e07f","reports/public_dtype_reference_success_v1/jobs.json":"32e174332d9875116c00d5ee80584013df5efe6d01cb3e14a15ebf51ce100e60","reports/public_dtype_reference_success_v1/qualification.json":"bfc3f34da8b23eb1e3da0b51494baf9a538acd92e6b1701ab53adf3f3a289bf0","tests/current_runtime_process.py":"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523","tests/dtype_native_domain_v1/cases.py":"e7b45654bb9b97dbc308b2001b743d19e218fce3e9c7499879d8ebabb1db4f4e","tests/dtype_native_domain_v1/CMakeLists.txt":"ab1798b23030aad4ac447a469a5a63d4621674a5692d8d053475a372bd22a406","tests/dtype_native_domain_v1/reference-contract.json":"7b2b3bda8866ab7456f6db5b499894ebe0221116332100ab00231cfba709d0e2","tests/dtype_native_domain_v1/reference.cpp":"dc6161edbde4a65443920fa865ebb109313273907be6b398f4d87a849d435c22","tests/dtype_native_domain_v1/reference.py":"0e7a11760f04a6384979266c02ad3db623385744904657f14c3fb40b2d062448","tests/dtype_properties_qualification_v1/caller.c":"d1d919f7b55c5a20adcfc5207eb38e51638bdb6aa444677a14624a85787fe109","tests/dtype_properties_qualification_v1/cases.py":"e0973941bbd26b1f13f25e670c1384bbc3f399df61f9d2f53203fb12e96ac862","tests/dtype_properties_qualification_v1/check.py":"1fe09908bcbee5ad2dcf1670496743727e30f4916a286eec610b8e670c6cb168","tests/dtype_properties_qualification_v1/controls.py":"a7c6a05233ec8fb9f80e4ac7f4eeb538fada332a35f92f9a1538871ba8b14992","tests/dtype_properties_qualification_v1/loader.py":"f0022c1c9a4a822afa69a721f1f89aa00bb4e6e5bc6c9dfa03a7721966b274ba","tests/dtype_properties_qualification_v1/native_cases.py":"57b8e0b361bb59c0618011746a9da6cb60dde2d6d486ecebc487360c0ce119fe","tests/dtype_properties_qualification_v1/native_reference.py":"a980e565b4aa7ec13f566dc5fd8de8ce1ee57a5b9db5e93779c5102e89e6fb70","tests/dtype_properties_qualification_v1/property_reference.py":"3cfc281885507579be1be1c3aa26585752f89f3cec8378e0eb97bcaaccbccc02","tests/dtype_properties_qualification_v1/readback.py":"5b2d4f96e8337c906f4cd5df33ba3e5c04435762c9e5da17a121a3612a3ecaeb","tests/dtype_properties_qualification_v1/README.md":"a3594f34f79a869c917426286ed171f4acc3327a0f357658151e820cb584cb2d","tests/dtype_properties_qualification_v1/source-edits.json":"26946ef03b126a43f263f12aca66e739527255a2369b88a545e9e2ea2e980ccc","tests/dtype_properties_v1/cases.py":"21db4467669d7ba6ef8b3dbf84d6c3cf663722bd3a4f067f68ab9d2381b8f498","tests/dtype_properties_v1/check.py":"693208ed7c2bb4fdc1a189f8a821ba5599465ff697e0b2df9affd6b7f1c40962","tests/dtype_properties_v1/collect.py":"4431b6ab3013fa40dda167bb7e9656242297eb05f06fcb8338a76ed55e819f9e","tests/dtype_properties_v1/common.py":"af8fa79e5b584679f42e31cbb3b420887b647f7dab4e46c1d28f4735c290168f","tests/dtype_properties_v1/README.md":"819ef9421b74ced79f117f8408428f5d4ccef6fe7aa16bb1cb6b1605d7523378","tests/dtype_properties_v1/reference_rows.py":"a0848e069d65fea87799ddc6ef7c2c8eca4a9b08ca6f4bfb711af1708d5d722d","tests/dtype_properties_v1/reference-contract.json":"c1cee74a067dcba3902c1f87b5a9afa433c27b7acbbb98a63ff4ec6bc71709b1","tests/dtype_properties_v1/reference.py":"ff6553cfd7b98df67a2ef87001f13aee74606dbc812da1bd1057cb18ff108f34","tests/dtype_properties_v1/source-edits.json":"84e34de26348ac551923055d3042329d83ad31bc74d12529ddfd2218fe9a8993","tests/dtype_properties_v1/upstream-source-agreement.json":"d9184e088486c48fddf607326f683e3d1c8641c30838e1bbe14335cfa75f5c2d","tests/dtype_properties_v1/upstream.py":"182279f76ab9f25d25e0c62e49cfe0dfdce6fc4d6704a36a7ebf4e617e4e554a","tests/layout_extensions_v1/oracle.py":"d6bc53798ee258018e752466a9567ae44aa804bcd38b1e0e5cec805c6a02c566","tests/pinned_reference_custody.py":"fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e","tests/public_dtype_arguments_v1/caller.c":"20043450369c9d22a4d4078c7ccccec85ae4702d53730118e7a5e31060a89411","tests/public_dtype_arguments_v1/cases.py":"790abf6ced487e1231c43e82d851933da5d86a3f3c44b8d3673bd3ffdccdc0d7","tests/public_dtype_arguments_v1/controls.py":"07759e8c012566ff68a2b57e6590f0900ee9ada2a8444b95fe522fe68f970cdf","tests/public_dtype_arguments_v1/loader.py":"2af2839eaeaf1de9836aecfc64d628aa82e708bce350b737286c21e9a242e017","tests/public_dtype_arguments_v1/parent.py":"f69487bf50079930581fdf2335d1f0979849907c6b28ea12bcfe4fbe65997b90","tests/public_dtype_arguments_v1/readback.py":"f380a429df4cf5d9d9394cc3cf21122654540154c0e53d9a299860f5741779d2","tests/public_dtype_reference_v1/cases.py":"b0ef84cc68f1a32cdf3cdb70f81759591d931d8d6195718f22aa3c70dc83bf40","tests/public_dtype_reference_v1/check.py":"d4b27fb1c7f48ddb83b6de77bd7bdae6e549aabbfff29b70793e9d3c7d695786","tests/public_dtype_reference_v1/observe.py":"40b20cfee741cedff1e1dff71972892e7e0d217ebac302ea61ab4ce07dd5656b","tests/public_dtype_reference_v1/source-edits.json":"eb5a9176668efa214b4357f3b6f70c61a131a5b2cd69a06f0bcf490f259c0111","tests/public_dtype_reference_v1/upstream-source-agreement.json":"38f7a2378261ddc12b406478022895b7e039e2474b4f2026ed8e2c35c4eded23","tests/public_dtype_reference_v1/upstream.py":"1dcb136071d274b961c6cde66707fbd9fea72e40b1c65d425749dd1deba65ece","tests/public_dtype_reference_v1/workflow-edits.json":"072fc95baf60fe9402869c0ed7f5f748c485dd8c2fcb36afb47c3178bc88aded","tests/public_dtype_shared_linker_v1/cases.py":"e5d2d99046a0b94095635e65032c2da373dbaa6b2d707fe7bb46032c47727d3d","tests/public_dtype_shared_linker_v1/check.py":"7507c3785335583aa71134f1739aa78af2567db723babcf16afd9d36f0153eb0","tests/public_dtype_shared_linker_v1/elf.py":"c537c544a8e003edd3ee168b3ad6e3bcb1cfa90121107b83fcd5d8d4e6b35f0a","tests/public_dtype_shared_linker_v1/parent.py":"1f54aa327d6a1620a3e02224143f3858b87679e59be4f8917eaca3bf326200bf","tests/public_dtype_shared_linker_v1/readback.py":"b6dff93eee4379dce9e6f64a842c8c2fdd1ba689b623b703656ce3d65035e68f","tests/public_dtype_shared_linker_v1/source-edits.json":"5f56395e786bf8425815da67c6e5988313db041aa8889945a4345b16f49f7b7a","tests/public_dtype_shared_linker_v1/workflow-edits.json":"c701706663b75317ef5ba5973e2d5d14385f3045915bf8c4ee17efeaa2802014","tests/public_dtype_sysv_v1/cases.py":"98ce32bc73e77c9e62b7ba3f8f0c2bb9e242ef4059834b8b25ffb209114fbc1f","tests/public_dtype_sysv_v1/check.py":"b76f1bd37f3ed905e3c72d21025a5470c50a320cf64bf05c959ba20612b31879","tests/public_dtype_sysv_v1/elf.py":"0d15d5ec87d6274b008582cc6925fffb0bc88e4e4f797761319aec67796e787b","tests/public_dtype_sysv_v1/readback.py":"fa3a54344c90cc0c90cb3d4662b4cf86ecdf8876bfd96855b47e9fd36aea4b55","tests/public_dtype_sysv_v1/reference.py":"32dfe59f514d14982ba6b73a1d66edbfc2b8db86e5015b8f6d05aa26164712c5","tests/public_dtype_sysv_v1/transport.py":"51ffbce7ccb944c417211774232cb093dd99b7f70ee7bbaeb47a03cf317f1087","tests/rankn_expand_v1/reference.py":"37946d1ecd281a439c4e7cba8a5ad14beb0af687fb708b9416851ca28417dccd","tests/rankn_float_copysign_v1/reference_environment.py":"04e5f8c06065128f8900708a37ad68c7b027632e937e6ed9b3a1b83541c9d5c1","tests/rankn_triangle_autograd_v1/reference_rows.py":"ac102a3659ea180deae055c9a93837ec98fb52024cf144d04eb4004b893bc1df","tests/typed_triangle60011_version_probe_v1/observe.py":"fec1cb33909d14a93e43ba28d3f672b2a386d629bb9063c5bc5e3bf8d022de63","tools/archive_evidence.py":"5c2228a96c9e8fb57cd5b73d983ef0b5b1c36da26293d165deac0049b8e5b796","tools/current_runtime/dtype_native_domain_v1/compose.py":"baba93c3232153b8151d1491ed4c25310325ce228bb9602cff0d0250b123aa58","tools/current_runtime/dtype_native_domain_v1/exports.hepta":"a65e7d04c0e2b8446cbba8eb5bf7c0c1ce872c5fa20ebbb5305581f57cb60b9a","tools/current_runtime/dtype_native_domain_v1/heptatorch_dtype_native.h":"dc012b9f92c91d107cfc0a1171496692277f3e887f00ad90c1db847b68c9b61a","tools/current_runtime/dtype_native_domain_v1/native.hepta":"4f5af52c0d5f64a4a42216de6c81dae0fa2cb1adde1b22b4affba60d95f52292","tools/current_runtime/dtype_native_domain_v1/README.md":"2dd1c5f4e9e5c447ece9fc4036be5317cda243559ba9dd1096acbefc14a87de4","tools/current_runtime/dtype_native_domain_v1/source-contract.json":"a20367c966aac79f2ce067ee91a93163b98d93dd72bd88381ea68808865a8666","tools/current_runtime/dtype_properties_runtime_v1/build.py":"4aac4e135eb7f507fdd3d12c02c0587ed6d1f01f94fb16c86e86f33e9535a28c","tools/current_runtime/dtype_properties_runtime_v1/README.md":"7d6a6e0b0993d4d51ad41fd3be0f416181e6c914066054335179c3ca3ce88178","tools/current_runtime/dtype_properties_v1/compose.py":"84e6012a9ecd1acb589067f593e21c79f06f0f1e9d344aad70d3228d9862c17e","tools/current_runtime/dtype_properties_v1/exports.hepta":"53a984878f7bbc92baa2e2b4d55a9fc04941969081b523754a5f11bd473ed61e","tools/current_runtime/dtype_properties_v1/heptatorch_dtype_properties.h":"f395d115e735f174e9b4f076f71fb4df2b35a835bda44b21b43f4303fc03e813","tools/current_runtime/dtype_properties_v1/proof.py":"b81322da2b1884e0354f4ab75d6672512056f32e1f67d83710e0d4f30ec6ea9d","tools/current_runtime/dtype_properties_v1/properties.hepta":"63335ac2b8636213e65838863bd2ebd2020b84c45c77f617dedfb3cc6b0911e5","tools/current_runtime/dtype_properties_v1/README.md":"a1bb16ed696bd5a58f9d8b73a78f6050837b47d6c8231f6a4587e43c40311314","tools/current_runtime/dtype_properties_v1/source-contract.json":"217db6d8377fedeb1a41a8126cb888deb6a66c9ffc44aa57ca7aeaf5810dbde9","tools/current_runtime/public_dtype_argument_runtime_v1/build.py":"c9a3ad10e239b60a7b4e4585b6ff245520aaf1be0aaecf66fc5f198f0eef5545","tools/current_runtime/public_dtype_arguments_v1/arguments.hepta":"68406aad9fbef4e13360edc1ebff34ba680897cbec47314e77ccd7109289d5e5","tools/current_runtime/public_dtype_arguments_v1/compose.py":"93cc709ac1ec559fce24c3cf99c6d60bb13d230d6b808e68054724d1f51bce1c","tools/current_runtime/public_dtype_arguments_v1/exports.hepta":"b0c506234ea05fe1b2ff0837557afe2624c3d6d71b1147cdafb444e774c32fd3","tools/current_runtime/public_dtype_arguments_v1/heptatorch_dtype_arguments.h":"b9acbd42f08bed869fc03cd72fabb44e767fb42036e56f33901ff60eef52231c","tools/current_runtime/public_dtype_arguments_v1/source-contract.json":"38948614360d8f723a8eadbf0de6f6313b6df11a19d997b00e3b9506b149f86d","tools/current_runtime/public_dtype_rules_v1/domain.json":"3de92979559283c0b6ff2add04ea89f61263137477c667ccd89ebeb38bcd76e1","tools/current_runtime/public_dtype_rules_v1/exports.hepta":"d701a35c9f4c057ff81c6cd8a9c13f0609ef3f5766d436962a8d903290b3f919","tools/current_runtime/public_dtype_rules_v1/heptatorch_dtype.h":"5a2d4ce54b793612f57b7be911c07e6bfef4a7919c532b35e6330a347e23bbbe","tools/current_runtime/public_dtype_rules_v1/kernels.hepta":"6812dcbd69b573f86e5b2669f11d234d059caddfabb8ad640a42bc854dc427f2","tools/current_runtime/public_dtype_shared_linker_v1/build.py":"70c4d7bee0e94929f12dd55a6aedeb019ba9ca88fff4c2574b5a62b252fd2fbf","tools/current_runtime/public_dtype_shared_linker_v1/linker.hepta":"458b174010db1108cafcf7ec546c8ba8a7c30de2a81724246eb2ca4332ba5a11","tools/current_runtime/public_dtype_shared_linker_v1/source-contract.json":"9738691e7cf695171218cab1f1a617e1e097b12f6d228bfca43aa175dc88afe8","tools/current_runtime/public_dtype_sysv_v1/build.py":"c439f8354c0c2f94f2b3d32d0f7d8590ca5047c5ee5806db47861840c8adf19f","tools/current_runtime/public_dtype_sysv_v1/native-contract.json":"406427fc04d1464f5ae96af459077b74ef348d5ce61839e944b0907de46b57a2","tools/current_runtime/rankn_toolchain/bootstrap.py":"56aa4f1e61c4a33dc215ad0a6491e6a0542e1674ccb3797140f020c1c1e29ed4","tools/strict_private_reference_v1/dependencies.py":"e30f36a815b25bf96c54fee4b5cde19fc9151aa129c2b2c47388433471ba1e6c","tools/strict_private_reference_v1/prepare.py":"e70dc60dd3d210965db2f912f9a9fe653a844bc41ac28ab629acf94b354a292d","tools/strict_private_reference_v1/private-site-packages.pth":"586e739fb2f30a054df7954e630ead1d21d902186fcabb58dfd02eb309dc0f5d"}
+          for path, expected in properties_runtime_pins.items():
+              raw = Path(path).read_bytes()
+              assert hashlib.sha256(raw).hexdigest() == expected, path
+              if path.endswith(".py"):
+                  ast.parse(raw, filename=path)
+                  compile(raw, path, "exec", dont_inherit=True, optimize=0)
+          print(json.dumps(dict(status="PASS_COMPLETE_DTYPE_PROPERTIES_RUNTIME_PINNED_SOURCE_ONLY",
+              complete_source_pins=len(properties_runtime_pins), native_executed=False,
+              Torch_executed=False, public_qualification="HOLD"), sort_keys=True))
+          PY
+          python3.12 -I -S -B tests/dtype_properties_qualification_v1/check.py \
+            --upstream "$GITHUB_WORKSPACE/upstream" \
+            --output "$RUNNER_TEMP/hia-dtype-properties-runtime/source-preflight.json"
+
+      - name: Bind all native dtype object sources and complete original qualification gates
+        working-directory: .
+        run: |
+          set -euo pipefail
+          git sparse-checkout add --stdin <<'OBJECT_PATHS'
+          /.github/workflows/hia-public-dtype-object.yml
+          /.github/workflows/hia-public-dtype-arguments.yml
+          /.github/workflows/hia-public-dtype-arguments-source.yml
+          /tools/current_runtime/public_dtype_object_v1/
+          /tools/current_runtime/public_dtype_object_runtime_v1/
+          /tools/public_dtype_object_v1/
+          /tests/public_dtype_object_v1/
+          /tools/public_dtype_bridge_v1/
+          /reports/public_dtype_metaclass_diagnostic_v1/
+          /tools/acceptance_contracts.py
+          /tools/current_runtime/source/manifest.json
+          /reports/public_dtype_object_v1/
+          OBJECT_PATHS
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, json
+          from pathlib import Path
+          object_runtime_pins = {".github/workflows/hia-dtype-properties-runtime.yml":"06a83bc2ba43a6d3ed77c40c6df9a9991d94ad322b9ede8d7decfeee509faba6",".github/workflows/hia-public-dtype-arguments-source.yml":"e219ee67c058ec417f56041e8008d1a79c1940c8481b158136ce911799b5095e",".github/workflows/hia-public-dtype-arguments.yml":"d2b2568b9fe2dd8c843af7901444054d1ca36e52f97a56e5aa1a96f5036f5e93",".github/workflows/hia-public-dtype-reference.yml":"dd4373f2bfacbe2332e21a99836d528f1f1e1e2998295fac0ecf013069e1caaf",".github/workflows/hia-public-dtype-shared.yml":"1e258eb592719499a022aaa2d620c4fd0e4454b65b7d4dedfe3d78ccbc1d996c",".github/workflows/hia-public-dtype-sysv.yml":"6ec0ad8cb9ccb2e5cbd482805926915e321b68273f722f919f0fc72a99cc154d",".github/workflows/hia-typed-triangle-version-probe.yml":"95a5bad9569508298dedb98cd4cc8c250d52694324e004173ac8dc3338e50f6a","compatibility/capabilities.json":"f466a2501f38df4d6b4887a25a6ff22526b4d254f971bce4c7c30aa82e6e9454","compatibility/full-acceptance.json":"44793c893ae7a9924b7af996f6f7c004d1b1e77ab68a0e4b2c49226ff9ca5697","compatibility/pytorch-official-wheel-members.json":"0e5377c5bd2767e35bfbcb81346dbc522ad9864e0d2d68b6a3705e0befd042f0","compatibility/pytorch-oracle-lock.json":"ca2e54ce65083bbe0ab3d47b6878971271765ab35a9dd70725fa345fceed3944","compatibility/pytorch-reference-requirements.txt":"cd49cdce73d64b096d08b346f171d13c29fd1c40b40e3845383b05c9ac4a0b89","compatibility/upstream-schemas.json":"75affa79f2f38897f1b1c56ecae0d7917c311dea2616b2a92e99acbdbddb3e4d","reports/dtype_properties_v1/complete-primary-sources.json":"a84a2a021cd9a611da70ea81ad9ab9299b49c9b2064c7958f3f7196dc0626387","reports/dtype_properties_v1/source-review.json":"a563722cdca83239460d1bd50c40bc1e3bb44144b9966fa17941e906acee1a33","reports/public_dtype_metaclass_diagnostic_v1/job153464357944.log":"db66ae908d5595972ea577458b82a34252cd9e2fa4a7cc0e98e98bf0d342c2f9","reports/public_dtype_metaclass_diagnostic_v1/jobs.json":"d76560d0f589288fb1688b28cf0f09b3f2b392a9e8f54da3473701ce04c3ed11","reports/public_dtype_metaclass_diagnostic_v1/records.json":"bc4c232b106b2cc9419d0759220ce210b27719dec6d47b3980cac8032f67f716","reports/public_dtype_reference_success_v1/artifacts.json":"fa6765424c94ba5dc7ea2f4c63d94cc0b947ac00ead949e61a61d49f4aeede2e","reports/public_dtype_reference_success_v1/job153233777252.log":"f42c59d3c68ddf2e62e7ea55ad6caf230c007b61bfc05be545da3dc33f84e07f","reports/public_dtype_reference_success_v1/jobs.json":"32e174332d9875116c00d5ee80584013df5efe6d01cb3e14a15ebf51ce100e60","reports/public_dtype_reference_success_v1/qualification.json":"bfc3f34da8b23eb1e3da0b51494baf9a538acd92e6b1701ab53adf3f3a289bf0","tests/current_runtime_process.py":"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523","tests/dtype_native_domain_v1/CMakeLists.txt":"ab1798b23030aad4ac447a469a5a63d4621674a5692d8d053475a372bd22a406","tests/dtype_native_domain_v1/cases.py":"e7b45654bb9b97dbc308b2001b743d19e218fce3e9c7499879d8ebabb1db4f4e","tests/dtype_native_domain_v1/reference-contract.json":"7b2b3bda8866ab7456f6db5b499894ebe0221116332100ab00231cfba709d0e2","tests/dtype_native_domain_v1/reference.cpp":"dc6161edbde4a65443920fa865ebb109313273907be6b398f4d87a849d435c22","tests/dtype_native_domain_v1/reference.py":"0e7a11760f04a6384979266c02ad3db623385744904657f14c3fb40b2d062448","tests/dtype_properties_qualification_v1/README.md":"a3594f34f79a869c917426286ed171f4acc3327a0f357658151e820cb584cb2d","tests/dtype_properties_qualification_v1/caller.c":"d1d919f7b55c5a20adcfc5207eb38e51638bdb6aa444677a14624a85787fe109","tests/dtype_properties_qualification_v1/cases.py":"e0973941bbd26b1f13f25e670c1384bbc3f399df61f9d2f53203fb12e96ac862","tests/dtype_properties_qualification_v1/check.py":"1fe09908bcbee5ad2dcf1670496743727e30f4916a286eec610b8e670c6cb168","tests/dtype_properties_qualification_v1/controls.py":"a7c6a05233ec8fb9f80e4ac7f4eeb538fada332a35f92f9a1538871ba8b14992","tests/dtype_properties_qualification_v1/loader.py":"f0022c1c9a4a822afa69a721f1f89aa00bb4e6e5bc6c9dfa03a7721966b274ba","tests/dtype_properties_qualification_v1/native_cases.py":"57b8e0b361bb59c0618011746a9da6cb60dde2d6d486ecebc487360c0ce119fe","tests/dtype_properties_qualification_v1/native_reference.py":"a980e565b4aa7ec13f566dc5fd8de8ce1ee57a5b9db5e93779c5102e89e6fb70","tests/dtype_properties_qualification_v1/property_reference.py":"3cfc281885507579be1be1c3aa26585752f89f3cec8378e0eb97bcaaccbccc02","tests/dtype_properties_qualification_v1/readback.py":"5b2d4f96e8337c906f4cd5df33ba3e5c04435762c9e5da17a121a3612a3ecaeb","tests/dtype_properties_qualification_v1/source-edits.json":"26946ef03b126a43f263f12aca66e739527255a2369b88a545e9e2ea2e980ccc","tests/dtype_properties_qualification_v1/workflow-edits.json":"be80d0dbabad8e4c1d03c2f371e0c12ff451e0b38a6c6ae067e3ba4edf059fff","tests/dtype_properties_v1/README.md":"819ef9421b74ced79f117f8408428f5d4ccef6fe7aa16bb1cb6b1605d7523378","tests/dtype_properties_v1/cases.py":"21db4467669d7ba6ef8b3dbf84d6c3cf663722bd3a4f067f68ab9d2381b8f498","tests/dtype_properties_v1/check.py":"693208ed7c2bb4fdc1a189f8a821ba5599465ff697e0b2df9affd6b7f1c40962","tests/dtype_properties_v1/collect.py":"4431b6ab3013fa40dda167bb7e9656242297eb05f06fcb8338a76ed55e819f9e","tests/dtype_properties_v1/common.py":"af8fa79e5b584679f42e31cbb3b420887b647f7dab4e46c1d28f4735c290168f","tests/dtype_properties_v1/reference-contract.json":"c1cee74a067dcba3902c1f87b5a9afa433c27b7acbbb98a63ff4ec6bc71709b1","tests/dtype_properties_v1/reference.py":"ff6553cfd7b98df67a2ef87001f13aee74606dbc812da1bd1057cb18ff108f34","tests/dtype_properties_v1/reference_rows.py":"a0848e069d65fea87799ddc6ef7c2c8eca4a9b08ca6f4bfb711af1708d5d722d","tests/dtype_properties_v1/source-edits.json":"84e34de26348ac551923055d3042329d83ad31bc74d12529ddfd2218fe9a8993","tests/dtype_properties_v1/upstream-source-agreement.json":"d9184e088486c48fddf607326f683e3d1c8641c30838e1bbe14335cfa75f5c2d","tests/dtype_properties_v1/upstream.py":"182279f76ab9f25d25e0c62e49cfe0dfdce6fc4d6704a36a7ebf4e617e4e554a","tests/layout_extensions_v1/oracle.py":"d6bc53798ee258018e752466a9567ae44aa804bcd38b1e0e5cec805c6a02c566","tests/pinned_reference_custody.py":"fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e","tests/public_dtype_arguments_v1/README.md":"ebbfba0b75f73032cdb8c2903ffcd68b8a5b5def0aa1dec241967aae11cd73e3","tests/public_dtype_arguments_v1/caller.c":"20043450369c9d22a4d4078c7ccccec85ae4702d53730118e7a5e31060a89411","tests/public_dtype_arguments_v1/capture.py":"9d2a428f77e92a01c4ddbc139e6df9355ddab4d36dcd292796237c1e3d53192b","tests/public_dtype_arguments_v1/cases.py":"790abf6ced487e1231c43e82d851933da5d86a3f3c44b8d3673bd3ffdccdc0d7","tests/public_dtype_arguments_v1/check.py":"245703af46cf7c7a6137fd24f9547bc88f7c7c3c7a988f7a40abd8e4e73ac84a","tests/public_dtype_arguments_v1/compare.py":"efe4bffae793222ed3d9ea563b2075a9472c0e9c556bd016d8659628a87653aa","tests/public_dtype_arguments_v1/controls.py":"07759e8c012566ff68a2b57e6590f0900ee9ada2a8444b95fe522fe68f970cdf","tests/public_dtype_arguments_v1/host-adapter-check-edits.json":"438baee7788b025ae19851709308721771768ef3440e6254e7bfc0e7ed3d71ad","tests/public_dtype_arguments_v1/host_adapter.py":"64acf702ef73dd4d81ecde7bba9c43529f47f3b6547cdc88954933aa7d83729f","tests/public_dtype_arguments_v1/loader.py":"2af2839eaeaf1de9836aecfc64d628aa82e708bce350b737286c21e9a242e017","tests/public_dtype_arguments_v1/parent.py":"f69487bf50079930581fdf2335d1f0979849907c6b28ea12bcfe4fbe65997b90","tests/public_dtype_arguments_v1/readback.py":"f380a429df4cf5d9d9394cc3cf21122654540154c0e53d9a299860f5741779d2","tests/public_dtype_arguments_v1/source-edits.json":"d13c9a0419de49c8e229b0f216ba2e2ca82f1695c682ec94d1fa0db29e342ff7","tests/public_dtype_arguments_v1/workflow-edits.json":"d5636ba828832e407b1bf68536254c09fcb37b0286bbda5e7ba795e7d72cc5b9","tests/public_dtype_object_v1/README.md":"f85faebcecd475c18c366a8d1582e16813decddfce6da3bb8bf166a2bbd440fd","tests/public_dtype_object_v1/caller.c":"57a9e75670658801d50062e8a0246a28c154d3ddb38fe87ec68a5ef458a73111","tests/public_dtype_object_v1/capture.py":"92a980fde7d0c5b5fe3e51062f0e04748aa2d50b387d89252961aead5e82363a","tests/public_dtype_object_v1/cases.py":"d907c6e292917719c732fbb9eef9eaa70cce48f8c9428f0790c6411d1a659619","tests/public_dtype_object_v1/check.py":"8db587e5fd69403c648743fcb0aeed7fd6a4360945f64652f466bd1e6fbd37b6","tests/public_dtype_object_v1/collect.py":"0d7b463ac4aa01cbccf39f4834d7cf61e21e0bb2a956a78b5ef19b2cd769cc85","tests/public_dtype_object_v1/compare.py":"d20a2b0cf23c57f219886f658b5b7a10f997f4399f87a3d580b2e6c526cf9bb3","tests/public_dtype_object_v1/controls.py":"4db1de63cad86ce1f3e5d707c279b6189568d7d4349a615a24041bf164da7fcb","tests/public_dtype_object_v1/host_adapter.py":"f1fb2407460b086d203a2293513d601b45dad4f91d7456abf16ba9ec523dadb8","tests/public_dtype_object_v1/loader.py":"7cac934e0add1d00788f75860146e735884b74f8080611326ddb5efc9c1d439d","tests/public_dtype_object_v1/object_capture.py":"89f8fec50145f2368c1ed5c42097dcde566cdcfde558f06691e99591b0e4c99c","tests/public_dtype_object_v1/object_readback.py":"5d60df23f6d5970963cbb5bc9e30eaaf7a467e441541e28078e6e4ef8a442651","tests/public_dtype_object_v1/object_reference.py":"e879cfafed00c7229b85bffc5635f3ffacc5b00fb7aa444215ac5917d2a29a42","tests/public_dtype_object_v1/observations.py":"27c2490a6a78baf91c7d897efa0aecc4cb104eb370e02ff3f90884ba3bbda8fb","tests/public_dtype_object_v1/ownership.py":"2c67ef3bc680120b55ae7cb9288693b3b2c8b1003640dc94cf6263906ebc5b6d","tests/public_dtype_object_v1/parent.py":"f642a0dc07812990847f7b8cea5987985910336798d6765e012c8bc6daa5e378","tests/public_dtype_object_v1/readback.py":"75b2aea3df55ff2fc37791594b376b0c3ea0758bfcdaa0cbda8f034196b57cf6","tests/public_dtype_object_v1/reference.py":"1431cf6cd6053b58d6fbed12a1022e2fcf4e5f14e86d60e3af50285f502bafbe","tests/public_dtype_object_v1/source-edits.json":"bce3873132612a3b8ee2469231983d7dab8a7b55a938daa4d3de31ad23555702","tests/public_dtype_object_v1/surface.py":"31401b08564a4ad496208ce58a00b563a52bd573442f7b3383ff44dff343ecae","tests/public_dtype_object_v1/traces.py":"318e8ede80acd4f0b21f59363df354d283b464d917c4032c70bb5eb036bf74e4","tests/public_dtype_object_v1/upstream-source-agreement.json":"bbfd0ae1d424844edcda2abf60d49a2d54d63582ea43c0c2d1e757f23f604974","tests/public_dtype_object_v1/upstream.py":"1881b2bd58a2ef9f6f04dc5ec325a45b0aad9b16cf874c5d1f5092a451b24798","tests/public_dtype_reference_v1/cases.py":"b0ef84cc68f1a32cdf3cdb70f81759591d931d8d6195718f22aa3c70dc83bf40","tests/public_dtype_reference_v1/check.py":"d4b27fb1c7f48ddb83b6de77bd7bdae6e549aabbfff29b70793e9d3c7d695786","tests/public_dtype_reference_v1/observe.py":"40b20cfee741cedff1e1dff71972892e7e0d217ebac302ea61ab4ce07dd5656b","tests/public_dtype_reference_v1/source-edits.json":"eb5a9176668efa214b4357f3b6f70c61a131a5b2cd69a06f0bcf490f259c0111","tests/public_dtype_reference_v1/upstream-source-agreement.json":"38f7a2378261ddc12b406478022895b7e039e2474b4f2026ed8e2c35c4eded23","tests/public_dtype_reference_v1/upstream.py":"1dcb136071d274b961c6cde66707fbd9fea72e40b1c65d425749dd1deba65ece","tests/public_dtype_reference_v1/workflow-edits.json":"072fc95baf60fe9402869c0ed7f5f748c485dd8c2fcb36afb47c3178bc88aded","tests/public_dtype_shared_linker_v1/cases.py":"e5d2d99046a0b94095635e65032c2da373dbaa6b2d707fe7bb46032c47727d3d","tests/public_dtype_shared_linker_v1/check.py":"7507c3785335583aa71134f1739aa78af2567db723babcf16afd9d36f0153eb0","tests/public_dtype_shared_linker_v1/elf.py":"c537c544a8e003edd3ee168b3ad6e3bcb1cfa90121107b83fcd5d8d4e6b35f0a","tests/public_dtype_shared_linker_v1/parent.py":"1f54aa327d6a1620a3e02224143f3858b87679e59be4f8917eaca3bf326200bf","tests/public_dtype_shared_linker_v1/readback.py":"b6dff93eee4379dce9e6f64a842c8c2fdd1ba689b623b703656ce3d65035e68f","tests/public_dtype_shared_linker_v1/source-edits.json":"5f56395e786bf8425815da67c6e5988313db041aa8889945a4345b16f49f7b7a","tests/public_dtype_shared_linker_v1/workflow-edits.json":"c701706663b75317ef5ba5973e2d5d14385f3045915bf8c4ee17efeaa2802014","tests/public_dtype_sysv_v1/cases.py":"98ce32bc73e77c9e62b7ba3f8f0c2bb9e242ef4059834b8b25ffb209114fbc1f","tests/public_dtype_sysv_v1/check.py":"b76f1bd37f3ed905e3c72d21025a5470c50a320cf64bf05c959ba20612b31879","tests/public_dtype_sysv_v1/elf.py":"0d15d5ec87d6274b008582cc6925fffb0bc88e4e4f797761319aec67796e787b","tests/public_dtype_sysv_v1/readback.py":"fa3a54344c90cc0c90cb3d4662b4cf86ecdf8876bfd96855b47e9fd36aea4b55","tests/public_dtype_sysv_v1/reference.py":"32dfe59f514d14982ba6b73a1d66edbfc2b8db86e5015b8f6d05aa26164712c5","tests/public_dtype_sysv_v1/transport.py":"51ffbce7ccb944c417211774232cb093dd99b7f70ee7bbaeb47a03cf317f1087","tests/rankn_expand_v1/reference.py":"37946d1ecd281a439c4e7cba8a5ad14beb0af687fb708b9416851ca28417dccd","tests/rankn_float_copysign_v1/reference_environment.py":"04e5f8c06065128f8900708a37ad68c7b027632e937e6ed9b3a1b83541c9d5c1","tests/rankn_triangle_autograd_v1/reference_rows.py":"ac102a3659ea180deae055c9a93837ec98fb52024cf144d04eb4004b893bc1df","tests/typed_triangle60011_version_probe_v1/observe.py":"fec1cb33909d14a93e43ba28d3f672b2a386d629bb9063c5bc5e3bf8d022de63","tools/acceptance_contracts.py":"a7269e1e52f5df36b9fac7d489d930a78c56954afbb292eb95eda5eebecde9bd","tools/archive_evidence.py":"5c2228a96c9e8fb57cd5b73d983ef0b5b1c36da26293d165deac0049b8e5b796","tools/current_runtime/dtype_native_domain_v1/README.md":"2dd1c5f4e9e5c447ece9fc4036be5317cda243559ba9dd1096acbefc14a87de4","tools/current_runtime/dtype_native_domain_v1/compose.py":"baba93c3232153b8151d1491ed4c25310325ce228bb9602cff0d0250b123aa58","tools/current_runtime/dtype_native_domain_v1/exports.hepta":"a65e7d04c0e2b8446cbba8eb5bf7c0c1ce872c5fa20ebbb5305581f57cb60b9a","tools/current_runtime/dtype_native_domain_v1/heptatorch_dtype_native.h":"dc012b9f92c91d107cfc0a1171496692277f3e887f00ad90c1db847b68c9b61a","tools/current_runtime/dtype_native_domain_v1/native.hepta":"4f5af52c0d5f64a4a42216de6c81dae0fa2cb1adde1b22b4affba60d95f52292","tools/current_runtime/dtype_native_domain_v1/source-contract.json":"a20367c966aac79f2ce067ee91a93163b98d93dd72bd88381ea68808865a8666","tools/current_runtime/dtype_properties_runtime_v1/README.md":"7d6a6e0b0993d4d51ad41fd3be0f416181e6c914066054335179c3ca3ce88178","tools/current_runtime/dtype_properties_runtime_v1/build.py":"4aac4e135eb7f507fdd3d12c02c0587ed6d1f01f94fb16c86e86f33e9535a28c","tools/current_runtime/dtype_properties_v1/README.md":"a1bb16ed696bd5a58f9d8b73a78f6050837b47d6c8231f6a4587e43c40311314","tools/current_runtime/dtype_properties_v1/compose.py":"84e6012a9ecd1acb589067f593e21c79f06f0f1e9d344aad70d3228d9862c17e","tools/current_runtime/dtype_properties_v1/exports.hepta":"53a984878f7bbc92baa2e2b4d55a9fc04941969081b523754a5f11bd473ed61e","tools/current_runtime/dtype_properties_v1/heptatorch_dtype_properties.h":"f395d115e735f174e9b4f076f71fb4df2b35a835bda44b21b43f4303fc03e813","tools/current_runtime/dtype_properties_v1/proof.py":"b81322da2b1884e0354f4ab75d6672512056f32e1f67d83710e0d4f30ec6ea9d","tools/current_runtime/dtype_properties_v1/properties.hepta":"63335ac2b8636213e65838863bd2ebd2020b84c45c77f617dedfb3cc6b0911e5","tools/current_runtime/dtype_properties_v1/source-contract.json":"217db6d8377fedeb1a41a8126cb888deb6a66c9ffc44aa57ca7aeaf5810dbde9","tools/current_runtime/public_dtype_argument_runtime_v1/build.py":"c9a3ad10e239b60a7b4e4585b6ff245520aaf1be0aaecf66fc5f198f0eef5545","tools/current_runtime/public_dtype_arguments_v1/README.md":"6b679ec50e4d4db927272fdc2db284af2e1a9e27a4534ea2768dcd40b3d49f87","tools/current_runtime/public_dtype_arguments_v1/arguments.hepta":"68406aad9fbef4e13360edc1ebff34ba680897cbec47314e77ccd7109289d5e5","tools/current_runtime/public_dtype_arguments_v1/compose.py":"93cc709ac1ec559fce24c3cf99c6d60bb13d230d6b808e68054724d1f51bce1c","tools/current_runtime/public_dtype_arguments_v1/exports.hepta":"b0c506234ea05fe1b2ff0837557afe2624c3d6d71b1147cdafb444e774c32fd3","tools/current_runtime/public_dtype_arguments_v1/heptatorch_dtype_arguments.h":"b9acbd42f08bed869fc03cd72fabb44e767fb42036e56f33901ff60eef52231c","tools/current_runtime/public_dtype_arguments_v1/source-contract.json":"38948614360d8f723a8eadbf0de6f6313b6df11a19d997b00e3b9506b149f86d","tools/current_runtime/public_dtype_object_runtime_v1/build.py":"d50bf9911965690595cb8e8ff6a845e38c7fc87d771bcefcd939ec7370ef12a1","tools/current_runtime/public_dtype_object_v1/compose.py":"a27dd54b369c3f15e610aea5b96cacfbf111ff27b613ab8033bc811557b5ccca","tools/current_runtime/public_dtype_object_v1/exports.hepta":"37deac98fa8665fa8366a24c075e5b4cfe6c9b0744c83a31629f98046e336c4e","tools/current_runtime/public_dtype_object_v1/heptatorch_dtype_object.h":"3fe4902ef291c17511eb337977052bc2d36c6ef06d65fea27c26a3fa7c1297ea","tools/current_runtime/public_dtype_object_v1/metadata.hepta":"884b7b07101fe7a54dcb329d23c796e007d3946a4ad03e37c796dbdc82f04403","tools/current_runtime/public_dtype_object_v1/proof.py":"dd6d740ce0af0959bf699fea00afbff96d8ae1fd2324f42de8603c2d0227a123","tools/current_runtime/public_dtype_object_v1/source-contract.json":"6c1384af363c2598073d86dc2e78672e994c4869ef3040387ba2274066cb32e7","tools/current_runtime/public_dtype_rules_v1/domain.json":"3de92979559283c0b6ff2add04ea89f61263137477c667ccd89ebeb38bcd76e1","tools/current_runtime/public_dtype_rules_v1/exports.hepta":"d701a35c9f4c057ff81c6cd8a9c13f0609ef3f5766d436962a8d903290b3f919","tools/current_runtime/public_dtype_rules_v1/heptatorch_dtype.h":"5a2d4ce54b793612f57b7be911c07e6bfef4a7919c532b35e6330a347e23bbbe","tools/current_runtime/public_dtype_rules_v1/kernels.hepta":"6812dcbd69b573f86e5b2669f11d234d059caddfabb8ad640a42bc854dc427f2","tools/current_runtime/public_dtype_shared_linker_v1/build.py":"70c4d7bee0e94929f12dd55a6aedeb019ba9ca88fff4c2574b5a62b252fd2fbf","tools/current_runtime/public_dtype_shared_linker_v1/linker.hepta":"458b174010db1108cafcf7ec546c8ba8a7c30de2a81724246eb2ca4332ba5a11","tools/current_runtime/public_dtype_shared_linker_v1/source-contract.json":"9738691e7cf695171218cab1f1a617e1e097b12f6d228bfca43aa175dc88afe8","tools/current_runtime/public_dtype_sysv_v1/build.py":"c439f8354c0c2f94f2b3d32d0f7d8590ca5047c5ee5806db47861840c8adf19f","tools/current_runtime/public_dtype_sysv_v1/native-contract.json":"406427fc04d1464f5ae96af459077b74ef348d5ce61839e944b0907de46b57a2","tools/current_runtime/rankn_toolchain/bootstrap.py":"56aa4f1e61c4a33dc215ad0a6491e6a0542e1674ccb3797140f020c1c1e29ed4","tools/current_runtime/source/manifest.json":"a5cf09f191db4887b4452001e0b72e75fffb2147f2476544cc3be49d8ffa2c85","tools/public_dtype_bridge_v1/bridge.py":"03b60c8e2f6a9d63698b17dc36eef79b6c7f3a762fe57bfadfd9053117c5365b","tools/public_dtype_bridge_v1/call_adapter.c":"11fc326e8bdfa5531109a16963a8a5aec185877e77fcab0d348c7198d506c8fe","tools/public_dtype_object_v1/argument-engine-edits.json":"6fb20dff294a07c28ea0790f70e221692df70e1f11e919a02cb2c17b38647783","tools/public_dtype_object_v1/argument_engine.py":"7bf7d1f39d38b5ac5b1a3dbbd5e4fed89da0d4a2c089e65908e2ea9cad93c6e4","tools/public_dtype_object_v1/bridge.py":"3697d53b0e36a8ef8a6d54afbe0ddd09f07f369e1ac0d8a2d87f7f767d3b9d2e","tools/public_dtype_object_v1/object_adapter.c":"8ba4c73f6c9fbbc6b4cccff6e9e2f49c7042990acf210e3f828899357d7f830a","tools/strict_private_reference_v1/dependencies.py":"e30f36a815b25bf96c54fee4b5cde19fc9151aa129c2b2c47388433471ba1e6c","tools/strict_private_reference_v1/prepare.py":"e70dc60dd3d210965db2f912f9a9fe653a844bc41ac28ab629acf94b354a292d","tools/strict_private_reference_v1/private-site-packages.pth":"586e739fb2f30a054df7954e630ead1d21d902186fcabb58dfd02eb309dc0f5d"}
+          for path, expected in object_runtime_pins.items():
+              raw = Path(path).read_bytes()
+              assert hashlib.sha256(raw).hexdigest() == expected, path
+              if path.endswith(".py"):
+                  ast.parse(raw, filename=path)
+                  compile(raw, path, "exec", dont_inherit=True, optimize=0)
+          print(json.dumps(dict(status="PASS_COMPLETE_DTYPE_OBJECT_PINNED_SOURCE_ONLY",
+              complete_source_pins=len(object_runtime_pins), native_executed=False,
+              Torch_executed=False, public_qualification="HOLD"), sort_keys=True))
+          PY
+          python3.12 -I -S -B tests/public_dtype_object_v1/check.py \
+            --upstream "$GITHUB_WORKSPACE/upstream" \
+            --output "$RUNNER_TEMP/hia-public-dtype-object/source-preflight.json"
+
+      - name: Bind all exact source identities and parse every direct Python entry
+        working-directory: .
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, json
+          from pathlib import Path
+          pins = {"tools/current_runtime/rankn_toolchain/bootstrap.py":"56aa4f1e61c4a33dc215ad0a6491e6a0542e1674ccb3797140f020c1c1e29ed4","tests/current_runtime_process.py":"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523","tools/current_runtime/public_dtype_rules_v1/kernels.hepta":"6812dcbd69b573f86e5b2669f11d234d059caddfabb8ad640a42bc854dc427f2","tools/current_runtime/public_dtype_rules_v1/exports.hepta":"d701a35c9f4c057ff81c6cd8a9c13f0609ef3f5766d436962a8d903290b3f919","tools/current_runtime/public_dtype_rules_v1/heptatorch_dtype.h":"5a2d4ce54b793612f57b7be911c07e6bfef4a7919c532b35e6330a347e23bbbe","tools/current_runtime/public_dtype_rules_v1/domain.json":"3de92979559283c0b6ff2add04ea89f61263137477c667ccd89ebeb38bcd76e1","tools/strict_private_reference_v1/prepare.py":"e70dc60dd3d210965db2f912f9a9fe653a844bc41ac28ab629acf94b354a292d","tools/strict_private_reference_v1/dependencies.py":"e30f36a815b25bf96c54fee4b5cde19fc9151aa129c2b2c47388433471ba1e6c","tests/rankn_float_copysign_v1/reference_environment.py":"04e5f8c06065128f8900708a37ad68c7b027632e937e6ed9b3a1b83541c9d5c1","tests/layout_extensions_v1/oracle.py":"d6bc53798ee258018e752466a9567ae44aa804bcd38b1e0e5cec805c6a02c566","compatibility/pytorch-oracle-lock.json":"ca2e54ce65083bbe0ab3d47b6878971271765ab35a9dd70725fa345fceed3944","compatibility/pytorch-reference-requirements.txt":"cd49cdce73d64b096d08b346f171d13c29fd1c40b40e3845383b05c9ac4a0b89","tools/archive_evidence.py":"5c2228a96c9e8fb57cd5b73d983ef0b5b1c36da26293d165deac0049b8e5b796","tests/rankn_expand_v1/reference.py":"37946d1ecd281a439c4e7cba8a5ad14beb0af687fb708b9416851ca28417dccd","tests/rankn_triangle_autograd_v1/reference_rows.py":"ac102a3659ea180deae055c9a93837ec98fb52024cf144d04eb4004b893bc1df","tests/pinned_reference_custody.py":"fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e","tests/typed_triangle60011_version_probe_v1/observe.py":"fec1cb33909d14a93e43ba28d3f672b2a386d629bb9063c5bc5e3bf8d022de63","tests/public_dtype_reference_v1/observe.py":"40b20cfee741cedff1e1dff71972892e7e0d217ebac302ea61ab4ce07dd5656b","tests/public_dtype_reference_v1/cases.py":"b0ef84cc68f1a32cdf3cdb70f81759591d931d8d6195718f22aa3c70dc83bf40","tests/public_dtype_reference_v1/upstream.py":"1dcb136071d274b961c6cde66707fbd9fea72e40b1c65d425749dd1deba65ece","tests/public_dtype_reference_v1/upstream-source-agreement.json":"38f7a2378261ddc12b406478022895b7e039e2474b4f2026ed8e2c35c4eded23","tests/public_dtype_reference_v1/source-edits.json":"eb5a9176668efa214b4357f3b6f70c61a131a5b2cd69a06f0bcf490f259c0111","tests/public_dtype_reference_v1/check.py":"d4b27fb1c7f48ddb83b6de77bd7bdae6e549aabbfff29b70793e9d3c7d695786","compatibility/pytorch-official-wheel-members.json":"0e5377c5bd2767e35bfbcb81346dbc522ad9864e0d2d68b6a3705e0befd042f0",".github/workflows/hia-public-dtype-reference.yml":"dd4373f2bfacbe2332e21a99836d528f1f1e1e2998295fac0ecf013069e1caaf",".github/workflows/hia-typed-triangle-version-probe.yml":"95a5bad9569508298dedb98cd4cc8c250d52694324e004173ac8dc3338e50f6a","tests/public_dtype_reference_v1/workflow-edits.json":"072fc95baf60fe9402869c0ed7f5f748c485dd8c2fcb36afb47c3178bc88aded","reports/public_dtype_reference_success_v1/job153233777252.log":"f42c59d3c68ddf2e62e7ea55ad6caf230c007b61bfc05be545da3dc33f84e07f","reports/public_dtype_reference_success_v1/jobs.json":"32e174332d9875116c00d5ee80584013df5efe6d01cb3e14a15ebf51ce100e60","reports/public_dtype_reference_success_v1/artifacts.json":"fa6765424c94ba5dc7ea2f4c63d94cc0b947ac00ead949e61a61d49f4aeede2e","reports/public_dtype_reference_success_v1/qualification.json":"bfc3f34da8b23eb1e3da0b51494baf9a538acd92e6b1701ab53adf3f3a289bf0","tools/current_runtime/public_dtype_sysv_v1/native-contract.json":"406427fc04d1464f5ae96af459077b74ef348d5ce61839e944b0907de46b57a2","tools/current_runtime/public_dtype_sysv_v1/build.py":"c439f8354c0c2f94f2b3d32d0f7d8590ca5047c5ee5806db47861840c8adf19f","tests/public_dtype_sysv_v1/cases.py":"98ce32bc73e77c9e62b7ba3f8f0c2bb9e242ef4059834b8b25ffb209114fbc1f","tests/public_dtype_sysv_v1/elf.py":"0d15d5ec87d6274b008582cc6925fffb0bc88e4e4f797761319aec67796e787b","tests/public_dtype_sysv_v1/transport.py":"51ffbce7ccb944c417211774232cb093dd99b7f70ee7bbaeb47a03cf317f1087","tests/public_dtype_sysv_v1/reference.py":"32dfe59f514d14982ba6b73a1d66edbfc2b8db86e5015b8f6d05aa26164712c5","tests/public_dtype_sysv_v1/readback.py":"fa3a54344c90cc0c90cb3d4662b4cf86ecdf8876bfd96855b47e9fd36aea4b55","tests/public_dtype_sysv_v1/check.py":"b76f1bd37f3ed905e3c72d21025a5470c50a320cf64bf05c959ba20612b31879"}
+          for name, expected in pins.items():
+              raw = Path(name).read_bytes()
+              assert hashlib.sha256(raw).hexdigest() == expected, name
+              if name.endswith(".py"):
+                  ast.parse(raw, filename=name)
+                  compile(raw, name, "exec", dont_inherit=True, optimize=0)
+          print(json.dumps(dict(status="PASS_COMPLETE_PUBLIC_DTYPE_SYSV_PINNED_SOURCE",
+              complete_source_pins=len(pins), native_executed=False), sort_keys=True))
+          PY
+          python3.12 -I -S -B tests/public_dtype_sysv_v1/check.py \
+            --upstream "$GITHUB_WORKSPACE/upstream" \
+            --output "$RUNNER_TEMP/hia-public-dtype-sysv/source-preflight.json"
+
+      - name: Bind every new shared source and whole original scalar gate before native execution
+        working-directory: .
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, json
+          from pathlib import Path
+          shared_pins = {"tools/current_runtime/public_dtype_shared_linker_v1/build.py":"70c4d7bee0e94929f12dd55a6aedeb019ba9ca88fff4c2574b5a62b252fd2fbf","tests/public_dtype_shared_linker_v1/cases.py":"e5d2d99046a0b94095635e65032c2da373dbaa6b2d707fe7bb46032c47727d3d","tests/public_dtype_shared_linker_v1/elf.py":"c537c544a8e003edd3ee168b3ad6e3bcb1cfa90121107b83fcd5d8d4e6b35f0a","tests/public_dtype_shared_linker_v1/parent.py":"1f54aa327d6a1620a3e02224143f3858b87679e59be4f8917eaca3bf326200bf","tests/public_dtype_shared_linker_v1/readback.py":"b6dff93eee4379dce9e6f64a842c8c2fdd1ba689b623b703656ce3d65035e68f","tools/current_runtime/public_dtype_shared_linker_v1/linker.hepta":"458b174010db1108cafcf7ec546c8ba8a7c30de2a81724246eb2ca4332ba5a11","tools/current_runtime/public_dtype_shared_linker_v1/source-contract.json":"9738691e7cf695171218cab1f1a617e1e097b12f6d228bfca43aa175dc88afe8","tests/public_dtype_shared_linker_v1/source-edits.json":"5f56395e786bf8425815da67c6e5988313db041aa8889945a4345b16f49f7b7a","tests/public_dtype_shared_linker_v1/check.py":"7507c3785335583aa71134f1739aa78af2567db723babcf16afd9d36f0153eb0"}
+          for path, expected in shared_pins.items():
+              raw = Path(path).read_bytes()
+              assert hashlib.sha256(raw).hexdigest() == expected, path
+              if path.endswith(".py"):
+                  ast.parse(raw, filename=path)
+                  compile(raw, path, "exec", dont_inherit=True, optimize=0)
+          print(json.dumps(dict(status="PASS_COMPLETE_SHARED_LINKER_PINNED_SOURCE",
+              complete_new_pins=len(shared_pins), native_executed=False), sort_keys=True))
+          PY
+          python3.12 -I -S -B tests/public_dtype_shared_linker_v1/check.py \
+            --upstream "$GITHUB_WORKSPACE/upstream" \
+            --output "$RUNNER_TEMP/hia-public-dtype-shared/source-preflight.json"
+
+      - name: Bind every current source and the exact original observation adapter
+        working-directory: .
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, json
+          from pathlib import Path
+          root = Path('.frontend').resolve()
+          pins = {"heptatorch/__init__.py":{"bytes":102,"sha256":"35c2b98fbff4742d2adb1a3f62002887f26c13fa908c67da5c804bb9d30dde76"},"heptatorch/values.py":{"bytes":12122,"sha256":"b68b65a14aaab2ceb6a6d9f5c1c634c21cbd577426756f3d1dc6ed2498bd7b04"},"heptatorch/profiles/dtype-spec.json":{"bytes":2492,"sha256":"aa99a804f7bda1634346fb54088757b341ee64143c8c7cd5b9fb837e806b6145"},"heptatorch/profiles/public_dtype_object_v1.json":{"bytes":260,"sha256":"a043f60ae72504cb80e7a497bbcffa0d0548bee82046c11c188345170e2f1c64"},"tools/public_dtype_frontend_v1/profile.py":{"bytes":15354,"sha256":"67b53d804ee7d8b854b92e8963f130374122986ca8779e7651d7ccd334136f1a"},"tests/public_dtype_frontend_v1/route.py":{"bytes":8959,"sha256":"7a83895d8e9703c59278f2c29a2b7b23564591118328a09bcf5db0ecbb2f7a21"},"tests/public_dtype_frontend_v1/reader-edits.json":{"bytes":67329,"sha256":"6bdf9ff8ed2e22391044bd1b073f6f295cb5cbfe2ab44916332549931304c8bd"},"tests/public_dtype_frontend_v1/observe.py":{"bytes":10823,"sha256":"098013691025b0098aa774dd2828f58a9338cffae6e1cb8df3d7874ed1073382"},"tests/public_dtype_frontend_v1/common.py":{"bytes":24934,"sha256":"b7cbbcce943da00862dd40f4e05f2b5050701cbe5c22459a1e6d8390d31f0e3a"},"tests/public_dtype_frontend_v1/run.py":{"bytes":5671,"sha256":"b54608c94b95074858e568c27c3345f6c2b074a834964769e3a9904346c12290"},"tests/public_dtype_frontend_v1/readback.py":{"bytes":6302,"sha256":"65b41e30b64e840860d68939e14b5a91c94603d92d2b7d3c22a2e6b9739674c1"},"tests/public_dtype_frontend_v1/check.py":{"bytes":12960,"sha256":"468c74059e755d1544bb30a1d9e03b5bdbb34545c99c3b84720d5a67cafe33a8"},"tests/public_dtype_frontend_v1/README.md":{"bytes":5435,"sha256":"f2c265090d8abf0e5e48867cc57c743095e66d8cd89c9e7ad188b3b182cddba6"},"tools/public_dtype_frontend_v1/source-contract.json":{"bytes":29349,"sha256":"2d63cbaa5b48bc3ff3416af3ecf96e2137de671a5c90421973830562499345e5"}}
+          for name, expected in pins.items():
+              path = root / name
+              raw = path.read_bytes()
+              assert dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest()) == expected, name
+              if name.endswith('.py'):
+                  ast.parse(raw, filename=str(path))
+                  compile(raw, str(path), 'exec', dont_inherit=True, optimize=0)
+          print(json.dumps(dict(status='PASS_COMPLETE_CURRENT_PUBLIC_DTYPE_SOURCE_PINS', files=len(pins), native_executed=False), sort_keys=True))
+          PY
+          python3.12 -I -S -B .frontend/tests/public_dtype_frontend_v1/check.py \
+            --legacy-root "$GITHUB_WORKSPACE" \
+            --output "$RUNNER_TEMP/hia-public-dtype-frontend/source.json"
+
+      - name: Authenticate the entire original30186 ZIP and re-evaluate its complete frozen pure qualifier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: .
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tests/public_dtype_sysv_v1/reference.py capture \
+            --directory "$RUNNER_TEMP/hia-public-dtype-sysv/original-reference"
+
+      - name: First fresh stock native compiler chain and real HIA-linked C11 and C++17 callers
+        working-directory: .
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/public_dtype_sysv_v1/build.py \
+            --upstream "$GITHUB_WORKSPACE/upstream" \
+            --output "$RUNNER_TEMP/hia-public-dtype-sysv/cold-first"
+
+      - name: Second independent cold compiler chain and all13456 actual foreign calls again
+        working-directory: .
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/public_dtype_sysv_v1/build.py \
+            --upstream "$GITHUB_WORKSPACE/upstream" \
+            --output "$RUNNER_TEMP/hia-public-dtype-sysv/cold-second"
+
+      - name: Re-read every native byte and original raw reference after both cold C and C++ executions
+        working-directory: .
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tests/public_dtype_sysv_v1/readback.py \
+            --upstream "$GITHUB_WORKSPACE/upstream" \
+            --first "$RUNNER_TEMP/hia-public-dtype-sysv/cold-first" \
+            --second "$RUNNER_TEMP/hia-public-dtype-sysv/cold-second" \
+            --reference "$RUNNER_TEMP/hia-public-dtype-sysv/original-reference" \
+            --output "$RUNNER_TEMP/hia-public-dtype-sysv/qualification.json"
+
+
+      - name: Compile both complete HIA shared linkers and load their outputs through real C and C++ symbols
+        working-directory: .
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/public_dtype_shared_linker_v1/build.py \
+            --upstream "$GITHUB_WORKSPACE/upstream" \
+            --first "$RUNNER_TEMP/hia-public-dtype-sysv/cold-first" \
+            --second "$RUNNER_TEMP/hia-public-dtype-sysv/cold-second" \
+            --reference "$RUNNER_TEMP/hia-public-dtype-sysv/original-reference" \
+            --output "$RUNNER_TEMP/hia-public-dtype-shared/application"
+
+      - name: Read all shared bytes and actual loader lifetimes and repeat the whole original parent gate
+        working-directory: .
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tests/public_dtype_shared_linker_v1/readback.py \
+            --upstream "$GITHUB_WORKSPACE/upstream" \
+            --first "$RUNNER_TEMP/hia-public-dtype-sysv/cold-first" \
+            --second "$RUNNER_TEMP/hia-public-dtype-sysv/cold-second" \
+            --reference "$RUNNER_TEMP/hia-public-dtype-sysv/original-reference" \
+            --application "$RUNNER_TEMP/hia-public-dtype-shared/application" \
+            --output "$RUNNER_TEMP/hia-public-dtype-shared/qualification.json"
+
+      - name: Capture every original and property source pair at both fixed upstream commits
+        working-directory: .
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'TRANSPORT_PINS'
+          534a92c0532c535e91e0c3f24fca909e1744d881877561b1cc0c689e37fb5eab  .frontend/continuation/upstream_source_transport_v1/transport-v1/transport.py
+          2184eafe8fd6b337c8653b3a17dfd33949382fad1f89f7c07f06108ba9a5a001  .frontend/continuation/upstream_source_transport_v1/transport-v1/transport-inputs.json
+          TRANSPORT_PINS
+          python3.12 -I -S -B ".frontend/continuation/upstream_source_transport_v1/transport-v1/transport.py" \
+            --repository "$GITHUB_WORKSPACE" --transport-repository "$GITHUB_WORKSPACE/.frontend" \
+            --input-sha256 2184eafe8fd6b337c8653b3a17dfd33949382fad1f89f7c07f06108ba9a5a001 --entry properties \
+            --output "$RUNNER_TEMP/hia-dtype-properties-runtime/evidence/upstream-sources" \
+            --transport-output "$UNION_SCOPE/transport/properties"
+
+      - name: Observe all4608 native dtype pairs through the complete fresh official C++ reference
+        working-directory: .
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-dtype-properties-runtime"
+          python3.12 -I -S -B tests/dtype_native_domain_v1/reference.py \
+            --prefix "$root/private-reference" \
+            --wheel "$root/private-reference/pytorch-reference-wheel.whl" \
+            --copied-manifest "$root/evidence/private-copy-manifest.json" \
+            --source-evidence "$root/evidence/upstream-sources/original" \
+            --cmake "$(command -v cmake)" --cxx "$(command -v c++)" \
+            --output "$root/evidence/native-reference"
+
+      - name: Observe all329 public dtype properties with complete exceptions and private custody
+        working-directory: .
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-dtype-properties-runtime"
+          python3.12 -I -S -B tests/dtype_properties_v1/collect.py \
+            --prefix "$root/private-reference" \
+            --wheel "$root/private-reference/pytorch-reference-wheel.whl" \
+            --copied-manifest "$root/evidence/private-copy-manifest.json" \
+            --source-evidence "$root/evidence/upstream-sources" \
+            --output "$root/evidence/property-reference"
+
+      - name: Compile both complete property libraries and execute every old and new foreign call
+        working-directory: .
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/dtype_properties_runtime_v1/build.py \
+            --upstream "$GITHUB_WORKSPACE/upstream" \
+            --first "$RUNNER_TEMP/hia-public-dtype-sysv/cold-first" \
+            --second "$RUNNER_TEMP/hia-public-dtype-sysv/cold-second" \
+            --shared "$RUNNER_TEMP/hia-public-dtype-shared/application" \
+            --reference "$RUNNER_TEMP/hia-public-dtype-sysv/original-reference" \
+            --native-reference "$RUNNER_TEMP/hia-dtype-properties-runtime/evidence/native-reference" \
+            --property-reference "$RUNNER_TEMP/hia-dtype-properties-runtime/evidence/property-reference" \
+            --output "$RUNNER_TEMP/hia-dtype-properties-runtime/application"
+
+      - name: Independently read every property call and rejoin all original and fresh custody
+        working-directory: .
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tests/dtype_properties_qualification_v1/readback.py \
+            --upstream "$GITHUB_WORKSPACE/upstream" \
+            --first "$RUNNER_TEMP/hia-public-dtype-sysv/cold-first" \
+            --second "$RUNNER_TEMP/hia-public-dtype-sysv/cold-second" \
+            --shared "$RUNNER_TEMP/hia-public-dtype-shared/application" \
+            --reference "$RUNNER_TEMP/hia-public-dtype-sysv/original-reference" \
+            --native-reference "$RUNNER_TEMP/hia-dtype-properties-runtime/evidence/native-reference" \
+            --property-reference "$RUNNER_TEMP/hia-dtype-properties-runtime/evidence/property-reference" \
+            --application "$RUNNER_TEMP/hia-dtype-properties-runtime/application" \
+            --output "$RUNNER_TEMP/hia-dtype-properties-runtime/qualification.json"
+
+      - name: Capture all original and object descriptor sources at both fixed upstream commits
+        working-directory: .
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'TRANSPORT_PINS'
+          534a92c0532c535e91e0c3f24fca909e1744d881877561b1cc0c689e37fb5eab  .frontend/continuation/upstream_source_transport_v1/transport-v1/transport.py
+          2184eafe8fd6b337c8653b3a17dfd33949382fad1f89f7c07f06108ba9a5a001  .frontend/continuation/upstream_source_transport_v1/transport-v1/transport-inputs.json
+          TRANSPORT_PINS
+          python3.12 -I -S -B ".frontend/continuation/upstream_source_transport_v1/transport-v1/transport.py" \
+            --repository "$GITHUB_WORKSPACE" --transport-repository "$GITHUB_WORKSPACE/.frontend" \
+            --input-sha256 2184eafe8fd6b337c8653b3a17dfd33949382fad1f89f7c07f06108ba9a5a001 --entry object \
+            --output "$RUNNER_TEMP/hia-public-dtype-object/evidence/upstream-sources" \
+            --transport-output "$UNION_SCOPE/transport/object"
+
+      - name: Observe every actual dtype alias identity property and complete object request
+        working-directory: .
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tests/public_dtype_object_v1/collect.py \
+            --prefix "$RUNNER_TEMP/hia-dtype-properties-runtime/private-reference" \
+            --wheel "$RUNNER_TEMP/hia-dtype-properties-runtime/private-reference/pytorch-reference-wheel.whl" \
+            --copied-manifest "$RUNNER_TEMP/hia-dtype-properties-runtime/evidence/private-copy-manifest.json" \
+            --source-evidence "$RUNNER_TEMP/hia-public-dtype-object/evidence/upstream-sources" \
+            --output "$RUNNER_TEMP/hia-public-dtype-object/evidence/object-reference"
+
+      - name: Build both complete nine export libraries and execute all native argument and object controls
+        working-directory: .
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/public_dtype_object_runtime_v1/build.py \
+            --upstream "$GITHUB_WORKSPACE/upstream" \
+            --first "$RUNNER_TEMP/hia-public-dtype-sysv/cold-first" \
+            --second "$RUNNER_TEMP/hia-public-dtype-sysv/cold-second" \
+            --shared "$RUNNER_TEMP/hia-public-dtype-shared/application" \
+            --reference "$RUNNER_TEMP/hia-public-dtype-sysv/original-reference" \
+            --native-reference "$RUNNER_TEMP/hia-dtype-properties-runtime/evidence/native-reference" \
+            --property-reference "$RUNNER_TEMP/hia-dtype-properties-runtime/evidence/property-reference" \
+            --object-reference "$RUNNER_TEMP/hia-public-dtype-object/evidence/object-reference" \
+            --output "$RUNNER_TEMP/hia-public-dtype-object/application"
+
+      - name: Independently read every native word public outcome object identity and lifetime
+        working-directory: .
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tests/public_dtype_object_v1/readback.py \
+            --upstream "$GITHUB_WORKSPACE/upstream" \
+            --first "$RUNNER_TEMP/hia-public-dtype-sysv/cold-first" \
+            --second "$RUNNER_TEMP/hia-public-dtype-sysv/cold-second" \
+            --shared "$RUNNER_TEMP/hia-public-dtype-shared/application" \
+            --reference "$RUNNER_TEMP/hia-public-dtype-sysv/original-reference" \
+            --native-reference "$RUNNER_TEMP/hia-dtype-properties-runtime/evidence/native-reference" \
+            --property-reference "$RUNNER_TEMP/hia-dtype-properties-runtime/evidence/property-reference" \
+            --object-reference "$RUNNER_TEMP/hia-public-dtype-object/evidence/object-reference" \
+            --application "$RUNNER_TEMP/hia-public-dtype-object/application" \
+            --output "$RUNNER_TEMP/hia-public-dtype-object/qualification.json"
+
+      - name: Install the source owned public dtype profile from both complete qualified cold records
+        working-directory: .
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B .frontend/tools/public_dtype_frontend_v1/profile.py \
+            --legacy-root "$GITHUB_WORKSPACE" \
+            --application "$RUNNER_TEMP/hia-public-dtype-object/application" \
+            --qualification "$RUNNER_TEMP/hia-public-dtype-object/qualification.json" \
+            --output "$RUNNER_TEMP/hia-public-dtype-frontend/installation"
+
+      - name: Run every original public dtype case and lifetime through the normal package
+        working-directory: .
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B .frontend/tests/public_dtype_frontend_v1/run.py \
+            --legacy-root "$GITHUB_WORKSPACE" \
+            --upstream "$GITHUB_WORKSPACE/upstream" \
+            --installation "$RUNNER_TEMP/hia-public-dtype-frontend/installation/installation.json" \
+            --output "$RUNNER_TEMP/hia-public-dtype-frontend/application"
+
+      - name: Independently read every public entry result full original journal and scoped pickle
+        id: dtype_qualification
+        working-directory: .
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B .frontend/tests/public_dtype_frontend_v1/readback.py \
+            --legacy-root "$GITHUB_WORKSPACE" \
+            --upstream "$GITHUB_WORKSPACE/upstream" \
+            --installation "$RUNNER_TEMP/hia-public-dtype-frontend/installation/installation.json" \
+            --application "$RUNNER_TEMP/hia-public-dtype-frontend/application" \
+            --output "$RUNNER_TEMP/hia-public-dtype-frontend/qualification.json"
+
+      - name: Execute seven complete bounded collectors on the same two cold images
+        id: unified_collectors
+        timeout-minutes: 75
+        if: ${{ always() && !cancelled() && steps.union_source.outcome == 'success' && steps.union_build.outcome == 'success' && steps.dtype_qualification.outcome == 'success' }}
+        working-directory: .frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'PINS'
+          c852c0c85f31703026166f0039405218ae3b72818e5e5c2481ef5abd73579b27  continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/run_seven_collectors.sh
+          PINS
+          bash continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/run_seven_collectors.sh
+      - name: Retain exact stopped failures and complete scalar Owner request evidence
+        id: stopped_native_diagnostics
+        if: ${{ always() && !cancelled() && steps.stopped_source.outcome == 'success' && steps.unified_collectors.outcome != 'skipped' }}
+        timeout-minutes: 15
+        working-directory: .frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'PINS'
+          6e69c1300728dcf0d07e512d0f30ffc5c411467cf1d57741818e1734a469785c  continuation/public_tensor_4019_reductions_union_v1/stopped-failure-diagnostics-v1/collect_failures.py
+          1b88d72643579995eaa035a1a813d22b21883a35c5a8e365c0bac3ea47030303  continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/diagnostics/fixed-input.json
+          PINS
+          set +e
+          timeout --signal=TERM --kill-after=30s 600s python3.12 -I -S -B continuation/public_tensor_4019_reductions_union_v1/stopped-failure-diagnostics-v1/collect_failures.py \
+            --repository "$GITHUB_WORKSPACE/.frontend" --input "$GITHUB_WORKSPACE/.frontend/continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/diagnostics/fixed-input.json" \
+            --input-sha256 1b88d72643579995eaa035a1a813d22b21883a35c5a8e365c0bac3ea47030303 --scope "$UNION_SCOPE" \
+            --output "$UNION_SCOPE/stopped-failure-diagnostics" \
+            >"$UNION_SCOPE/stopped-failure-diagnostics.stdout" 2>"$UNION_SCOPE/stopped-failure-diagnostics.stderr"
+          stopped_exit=$?
+          set -e
+          printf '{"schema":"heptatorch.scalar-owner.stopped-failure.exit.v1","exit_code":%s,"deadline_seconds":600,"kill_after_seconds":30,"old_failure_reclassified":false}\n' \
+            "$stopped_exit" >"$UNION_SCOPE/stopped-failure-diagnostics.exit.json"
+          exit "$stopped_exit"
+      - name: Independently re-read every original comparison Owner journal and complete seven outer seals
+        id: unified_joint
+        timeout-minutes: 35
+        if: ${{ always() && !cancelled() && steps.unified_collectors.outcome == 'success' }}
+        working-directory: .frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'PINS'
+          a4a4e8a4043171373727cf74312b00dbd60f91c373a50a4ff36b311423f81e54  continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/join_core_results.py
+          e46070026c5f5b82272f55f0093af9ef264647da2b8e31ae1d43bf5b11b7c28d  continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/join_f64_public_results.py
+          8bd346267b1f63b0e34bd6fe18e80c03477b0db3147da9addae213a01fc303b6  continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/join_reduction_results.py
+          e5dc1597182544c115076f516bd0e2c19c7bc5f8be44731c546ed59a947d6f09  continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/join_unified_results.py
+          PINS
+          timeout --signal=TERM --kill-after=30s 300s python3.12 -I -S -B continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/join_core_results.py \
+            --repository "$GITHUB_WORKSPACE/.frontend" --scope "$UNION_SCOPE" --output "$UNION_SCOPE/core-joint-qualification.json" \
+            >"$UNION_SCOPE/joint-readback.stdout" 2>"$UNION_SCOPE/joint-readback.stderr"
+          timeout --signal=TERM --kill-after=30s 300s python3.12 -I -S -B continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/join_f64_public_results.py \
+            --repository "$GITHUB_WORKSPACE/.frontend" --scope "$UNION_SCOPE/public-collectors-source" --output "$UNION_SCOPE/public-collectors-source/public-joint-qualification.json" \
+            >>"$UNION_SCOPE/joint-readback.stdout" 2>>"$UNION_SCOPE/joint-readback.stderr"
+          timeout --signal=TERM --kill-after=30s 600s python3.12 -I -S -B continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/join_reduction_results.py join \
+            --repository "$GITHUB_WORKSPACE/.frontend" --scope "$UNION_SCOPE/reduction-collectors-source" --output "$UNION_SCOPE/reduction-collectors-source/reduction-joint-qualification.json" \
+            >>"$UNION_SCOPE/joint-readback.stdout" 2>>"$UNION_SCOPE/joint-readback.stderr"
+          timeout --signal=TERM --kill-after=30s 600s python3.12 -I -S -B continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/join_unified_results.py join \
+            --repository "$GITHUB_WORKSPACE/.frontend" --scope "$UNION_SCOPE" --output "$UNION_SCOPE/unified-qualification.json" \
+            >>"$UNION_SCOPE/joint-readback.stdout" 2>>"$UNION_SCOPE/joint-readback.stderr"
+      - name: Emit bounded complete native receipts after all original processes stop
+        timeout-minutes: 2
+        if: always()
+        working-directory: .frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          scope="$RUNNER_TEMP/hia-public4019-owner-native-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          if [ -d "$scope" ]; then
+            sha256sum --check <<'PINS'
+          0f0534b5dec86327784ed6445878b368bf5a43aca29277ff2cf30c1444f4398c  continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/emit_unified_receipts.py
+          PINS
+            python3.12 -I -S -B continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/emit_unified_receipts.py --scope "$scope" --phase native
+          fi
+      - name: Archive every complete original output once with the original full PAX readback
+        id: unified_archive
+        timeout-minutes: 45
+        if: always()
+        working-directory: .frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          status="$RUNNER_TEMP/hia-public4019-unified-archive-status-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          target="$RUNNER_TEMP/hia-public4019-unified-complete-archive-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir "$status"
+          sha256sum --check <<'PINS'
+          6b3023a0d76c64bcca12a43fc7c45a30b9a55811f18698c7fe85ca20a477881a  continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/archive_unified_outputs.py
+          PINS
+          set +e
+          python3.12 -I -S -B continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/archive_unified_outputs.py \
+            --repository "$GITHUB_WORKSPACE/.frontend" \
+            --inventory continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/native/checkout-inputs.json --inventory-sha256 9cfa3e9e2b455b45e4e68c346b9259c907a10a1653b3a51b86183bff90f50d0f \
+            --output "$target" --status "$status" >"$status/archive.stdout" 2>"$status/archive.stderr"
+          archive_exit=$?
+          set -e
+          if [ ! -f "$status/complete-fallback-paths.txt" ]; then
+            printf '%s\n' "$GITHUB_WORKSPACE/.frontend" "$GITHUB_WORKSPACE/.native-active" \
+              "$GITHUB_WORKSPACE/heptatorch" "$GITHUB_WORKSPACE/heptatorch_optimizer.py" \
+              "$UNION_SCOPE" "$MSE4005_PUBLIC_SCOPE" "$RUNNER_TEMP/hia-dtype-properties-runtime" \
+              "$RUNNER_TEMP/hia-public-dtype-frontend" "$RUNNER_TEMP/hia-public-dtype-sysv-archive" \
+              >"$status/complete-fallback-paths.txt"
+          fi
+          {
+            printf 'fallback_paths<<HEPTATORCH_UNIFIED_COMPLETE_FALLBACK_PATHS\n'
+            cat "$status/complete-fallback-paths.txt"
+            printf '%s\n' "$status"
+            printf 'HEPTATORCH_UNIFIED_COMPLETE_FALLBACK_PATHS\n'
+          } >>"$GITHUB_OUTPUT"
+          printf '{"schema":"heptatorch.public4019-unified-native.archive-exit.v1","exit_code":%s,"complete_original_raw_evidence_kept":true,"full_PyTorch_qualification":false}\n' \
+            "$archive_exit" >"$status/archive-exit.json"
+          exit "$archive_exit"
+      - name: Preserve the one complete PAX archive and complete archive custody receipts
+        if: ${{ always() && steps.unified_archive.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public4019-unified-native-complete-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-public4019-unified-complete-archive-${{ github.run_id }}-${{ github.run_attempt }}/
+            ${{ runner.temp }}/hia-public4019-unified-archive-status-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 6
+          include-hidden-files: true
+      - name: Preserve every complete original raw path if archive transport failed
+        if: ${{ always() && steps.unified_archive.outcome != 'success' && steps.unified_archive.outputs.fallback_paths != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public4019-unified-native-complete-raw-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.unified_archive.outputs.fallback_paths }}
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 6
+          include-hidden-files: true
+      - name: Preserve complete raw evidence if archive setup could not produce its path manifest
+        if: ${{ always() && steps.unified_archive.outcome != 'success' && steps.unified_archive.outputs.fallback_paths == '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public4019-unified-native-complete-setup-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ github.workspace }}/.frontend/
+            ${{ github.workspace }}/.native-active/
+            ${{ github.workspace }}/heptatorch/
+            ${{ github.workspace }}/heptatorch_optimizer.py
+            ${{ runner.temp }}/hia-public4019-owner-native-${{ github.run_id }}-${{ github.run_attempt }}/
+            ${{ runner.temp }}/hia-public4019-unified-archive-status-${{ github.run_id }}-${{ github.run_attempt }}/
+            ${{ runner.temp }}/hia-training4005-scalar-public/
+            ${{ runner.temp }}/hia-dtype-properties-runtime/
+            ${{ runner.temp }}/hia-public-dtype-frontend/
+            ${{ runner.temp }}/hia-public-dtype-sysv-archive/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 6
+          include-hidden-files: true
