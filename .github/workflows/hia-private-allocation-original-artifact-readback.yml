@@ -1,0 +1,95 @@
+name: Read exact original two-cold private allocation reports
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - '.github/workflows/hia-private-allocation-original-artifact-readback.yml'
+      - 'continuation/private_allocation_artifact_readback_v1/read_original_allocation.py'
+      - 'continuation/private_allocation_artifact_readback_v1/input.json'
+      - 'continuation/private_allocation_artifact_readback_v1/check_source.py'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hia-private-allocation-original-readback-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  recover:
+    name: Read bounded reports from exact successful original allocation run
+    if: ${{ github.run_attempt == 1 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out exact readback and all fixed original sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/private_allocation_artifact_readback_v1/read_original_allocation.py
+            /continuation/private_allocation_artifact_readback_v1/input.json
+            /continuation/private_allocation_artifact_readback_v1/complete-reader-derivation.json
+            /continuation/private_allocation_artifact_readback_v1/original-artifact-metadata.json
+            /.github/workflows/hia-nested-sub-allocation-qualification.yml
+            /continuation/f64_nested_sub_v1/allocation-followup-v1/gate_allocation.py
+            /continuation/f64_nested_sub_v1/allocation-followup-v1/run_allocation.py
+            /continuation/f64_nested_sub_v1/allocation-followup-v1/private-output-capacity-v1/ci-v1/supervise_private.py
+            /continuation/native_failure_report_recovery_v1/optimizer30-bounded-v1/read_original_failure.py
+            /continuation/actual_collector_terminal_recovery_v1/private-capacity-native/cb43218671edf7a2019cc080233ca19c671797cc/single-terminal-log-capture.json
+            /continuation/actual_collector_terminal_recovery_v1/private-capacity-native/cb43218671edf7a2019cc080233ca19c671797cc/single-terminal-log-intent.json
+            /continuation/actual_collector_terminal_recovery_v1/private-capacity-native/cb43218671edf7a2019cc080233ca19c671797cc/root-workflow-success-and-transport-stop.json
+            /continuation/private_allocation_artifact_readback_v1/check_source.py
+            /.github/workflows/hia-private-allocation-original-artifact-readback.yml
+      - name: Verify whole sources and run original Zip32 Zip64 CRC and bounded HTTP SOURCE controls
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PRIVATE_ALLOCATION_READBACK_SCOPE="$RUNNER_TEMP/hia-private-allocation-readback-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf '%s\n' "PRIVATE_ALLOCATION_READBACK_SCOPE=$PRIVATE_ALLOCATION_READBACK_SCOPE" >> "$GITHUB_ENV"
+          mkdir -p "$PRIVATE_ALLOCATION_READBACK_SCOPE"
+          sha256sum --check --strict <<'PINS'
+          12f141c0805c5df3508399cfc286767c54e163b5371c683c98311a53614e41a5  continuation/private_allocation_artifact_readback_v1/read_original_allocation.py
+          3e45b963f75d9c16bcf31f49d4cd8491b8e948d754137edbfbe30903e5cf1301  continuation/private_allocation_artifact_readback_v1/input.json
+          2bb996d1565dae293c1d5c0542e24a2b8fd300d52b05c72c59e9916fce86a901  continuation/private_allocation_artifact_readback_v1/complete-reader-derivation.json
+          3e1a05cfb67a5a173b3256ea08461d435c160198756cf508999bf4da17539b72  continuation/private_allocation_artifact_readback_v1/original-artifact-metadata.json
+          155e49ca18287c9030bc47c651601a0f1a03bc7a440107bd456440fd825cee0b  .github/workflows/hia-nested-sub-allocation-qualification.yml
+          9bd3a64ffd63e509f8d15ced5ee0e01132afd31b97f505363a6bf79056482197  continuation/f64_nested_sub_v1/allocation-followup-v1/gate_allocation.py
+          2b115c9ce93fb67a12a7b9d51f80624dcbcc369c6aa264c6c9c0f1189f52b9ca  continuation/f64_nested_sub_v1/allocation-followup-v1/run_allocation.py
+          70fe8e441e507bdad9932a6cd0aa6df6a53040024bd76f270a1e49c55c25b9cc  continuation/f64_nested_sub_v1/allocation-followup-v1/private-output-capacity-v1/ci-v1/supervise_private.py
+          7809709eea4e70b22d353ae884cbcf0534f2b4f8919a4aff2e33d943f3110e66  continuation/native_failure_report_recovery_v1/optimizer30-bounded-v1/read_original_failure.py
+          10fa41ff37633dd192d9918252ec956e60cd93748583d012da19370419f6b9c6  continuation/actual_collector_terminal_recovery_v1/private-capacity-native/cb43218671edf7a2019cc080233ca19c671797cc/single-terminal-log-capture.json
+          ba396294906e74d49ff97acdf2c1f76a356481232b7331fb8fffec719f9ed8bc  continuation/actual_collector_terminal_recovery_v1/private-capacity-native/cb43218671edf7a2019cc080233ca19c671797cc/single-terminal-log-intent.json
+          5ea8059cd874a860188eb9764a04b24ff8109d13e387c4171d8b34c19b9954bf  continuation/actual_collector_terminal_recovery_v1/private-capacity-native/cb43218671edf7a2019cc080233ca19c671797cc/root-workflow-success-and-transport-stop.json
+          c752dcc8fb7392f08cac82b6746ff6ec4305bec8499ebba83b7dde876bb289c5  continuation/private_allocation_artifact_readback_v1/check_source.py
+          PINS
+          timeout --signal=INT --kill-after=10s 60s \
+            python3.12 -I -S -B continuation/private_allocation_artifact_readback_v1/check_source.py \
+              --repository "$GITHUB_WORKSPACE" \
+              --output "$PRIVATE_ALLOCATION_READBACK_SCOPE/source-controls" \
+              2>&1 | tee "$PRIVATE_ALLOCATION_READBACK_SCOPE/source-controls.console"
+      - name: Read exact original artifact member ranges after SOURCE
+        timeout-minutes: 12
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          timeout --signal=INT --kill-after=30s 600s \
+            python3.12 -I -S -B continuation/private_allocation_artifact_readback_v1/read_original_allocation.py \
+              --input continuation/private_allocation_artifact_readback_v1/input.json --input-sha256 3e45b963f75d9c16bcf31f49d4cd8491b8e948d754137edbfbe30903e5cf1301 \
+              --output "$PRIVATE_ALLOCATION_READBACK_SCOPE/recovery" \
+              2>&1 | tee "$PRIVATE_ALLOCATION_READBACK_SCOPE/recovery.console"
+      - name: Retain all whole original members and bounded readback diagnostics
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: private-allocation-original-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-private-allocation-readback-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          include-hidden-files: true

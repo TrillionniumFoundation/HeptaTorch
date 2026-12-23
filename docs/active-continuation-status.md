@@ -18,6 +18,12 @@
 
 两条原生工作流已提交：[共同 HIA 构建及 mean / typed](../.github/workflows/hia-f64-mean-avx2-order-union-native-qualification.yml)、[公共 mean 与 11 接口](../.github/workflows/hia-f64-mean-avx2-order-public-native-qualification.yml)。[完整整合审查](../continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/root-native-workflows-integration-review.json) 分别核对 404 与 397 个固定输入、12 与 10 项完整源码正反还原、42 与 43 个完整原步骤；公共工作流保留原 16 项 HTTP 传输检查。两个流程在同次作业内重新执行 SOURCE 后才构建 HIA，完整 collector 采用 3,600 秒执行、30 秒清理、60 秒封存和 75 分钟 step 上限。新的真实两冷构建、数值出口和最终 join 仍须以实际作业结果判定。
 
+## 新增标量整数 Tensor 接口
+
+[完整标量接口及 SOURCE 整合审查](../continuation/public_tensor_arg_reduce_scalar_index_v1/source-qualification-v1/root-source-integration-review.json) 已实现 `Tensor.__index__`，并让 `argmin/argmax(dim=...)` 接受无梯度的零维 I64 Tensor。Python 整数协议接受单元素 Bool/I64；维度 Tensor 在自身 Owner 锁中读取，再进入数据 Owner 的原归约事务。沿用原 60017 HIA 归约与原读值、metadata/Version 检查，原 3,071 字节锁内事务和八个原方法体逐字保持，没有增加 Python 数值内核。
+
+独立 SOURCE 工作流将完整编译 13 个 Python 源、读取 24 个固定输入，执行原 46 项及新增 29 项控制，再执行两项真实文件输出控制。另已实现 29 个真实 API 对照案例的调用与比较代码，等待接入已准入的两冷 Runtime 和固定 Torch；当前不计为实际数值通过，也不改变完整合同账本。
+
 ## 已核实的有限原生结果
 
 | 范围 | 原作业实际结果 | 原始记录 |
@@ -51,7 +57,7 @@ Mean161 修复及独立 SOURCE 工作流现已提交：[完整源码审查](../c
 
 ### 旧 Public11 收集器
 
-旧 `51217321878` / job `158203305827` 的完整 collector 缺少整轮超时。已提交[定向取消工作流](../.github/workflows/hia-one-time-public11-cancel-51217321878.yml)，绑定新公共 SOURCE 的完整实际通过报告与已发布的替代工作流。CI 先实际执行 23 个控制，再两次读取原运行、job、commit、attempt 和 step48；只有完全匹配且仍执行该步骤时才发出一次普通 cancel，已经终态则跳过，不自动重试。此处记录的是提交及约束，实际取消结果仍待取得。
+旧 `51217321878` / job `158203305827` 的完整 collector 缺少整轮超时。已提交[定向取消工作流](../.github/workflows/hia-one-time-public11-cancel-51217321878.yml)，绑定新公共 SOURCE 的完整实际通过报告与已发布的替代工作流。CI 先实际执行 23 个控制，再两次读取原运行、job、commit、attempt 和 step48；只有完全匹配且仍执行该步骤时才发出一次普通 cancel，已经终态则跳过，不自动重试。[实际取消记录](../continuation/actual_collector_terminal_recovery_v1/old-public11-cancellation/2a7c7626c4ca3fb13db1361814abca57405834ae/root-actual-cancellation-result.json) 已读回：23 项实际 CPython 与文件控制全部通过，七次有界 HTTP 请求中只有一次普通 cancel POST，返回 202；root 再读取原运行已为 `completed / cancelled`。没有 force-cancel，没有修改其他作业，也没有把旧作业改记为通过。
 
 ### Main54 / Version16 的挂起
 
@@ -59,7 +65,7 @@ Mean161 修复及独立 SOURCE 工作流现已提交：[完整源码审查](../c
 
 ### 私有分配容量
 
-原成功 Owner 为 1,223,312 字节，加上 `24+64` 封装后为 1,223,400 字节，原 1 MiB 输出区缺少 174,824 字节。[HIA 容量修复及 CI](../continuation/f64_nested_sub_v1/allocation-followup-v1/private-output-capacity-v1/ci-v1/all-physical-roster.json) 已发布，只改私有构造器 f6 的五处容量常量，其他 43 函数、输入/workspace 容量、原分配失败搜索和 Owner 判断保持。新输出容量为 `16 MiB+24+64`。[运行 `51230088484` 的完整作业状态](../continuation/actual_collector_terminal_recovery_v1/private-capacity-native/cb43218671edf7a2019cc080233ca19c671797cc/root-workflow-success-and-transport-stop.json) 已为成功：两冷独立分配步骤、原完整出口及产物上传全部成功。唯一一次终态日志读取返回 Transport closed，已保存传输失败并停止该日志重取；完整详细产物尚待独立读取，因此不从绿色作业推定未读到的案例计数。原 SIGILL 精确指令没有据此补写为已定位。
+原成功 Owner 为 1,223,312 字节，加上 `24+64` 封装后为 1,223,400 字节，原 1 MiB 输出区缺少 174,824 字节。[HIA 容量修复及 CI](../continuation/f64_nested_sub_v1/allocation-followup-v1/private-output-capacity-v1/ci-v1/all-physical-roster.json) 已发布，只改私有构造器 f6 的五处容量常量，其他 43 函数、输入/workspace 容量、原分配失败搜索和 Owner 判断保持。新输出容量为 `16 MiB+24+64`。[运行 `51230088484` 的完整作业状态](../continuation/actual_collector_terminal_recovery_v1/private-capacity-native/cb43218671edf7a2019cc080233ca19c671797cc/root-workflow-success-and-transport-stop.json) 已为成功：两冷独立分配步骤、原完整出口及产物上传全部成功。唯一一次终态日志读取返回 Transport closed，已保存传输失败并停止该日志重取；完整详细产物尚待独立读取，因此不从绿色作业推定未读到的案例计数。原 SIGILL 精确指令没有据此补写为已定位。 [独立产物读取](../continuation/private_allocation_artifact_readback_v1/root-source-review.json) 已提交：固定原 6,842,352,125 字节 ZIP 的 run/job/artifact 身份，先执行 18 项目标控制及原 12 项 Zip32/Zip64/CRC/HTTP 控制，再在原 16MiB 单成员、64MiB 所选总量和 128MiB 传输限额内读取 12 个明确角色。超限成员保留完整目录元数据和拒绝原因，不声称未读取的内容或整个原 ZIP 的 digest 已核实。
 
 ## 继续闭合的出口
 
