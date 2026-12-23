@@ -4,7 +4,20 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
-### F64 rank-N tracked views, gradients and self-multiplication
+### Cumulative F64 and complex rank-N runtime
+
+The [cumulative entry](tools/current_runtime/rankn_f64_complex_joint_r41_v1/README.md) cold-compiles 42 HIA units and runs F64 tracked views, gradients and self-multiplication together with all 184 original complex construction, alias and fill controls on one image. The actual complete Make invocation passes all 21 phases, including the original 2,130 numerical cases, 14 protocol controls, paired-client example and six launcher checks.
+
+```sh
+make native-f64-complex-reproduce
+python3 build/rankn-f64-complex-r41/python.py build/rankn-f64-complex-r41/example.py
+```
+
+Use an absent output directory; `HT_F64_COMPLEX_OUTPUT` selects its path. The entry restores the exact native tools, source and thirteen-module client. [Qualification](tools/current_runtime/rankn_f64_complex_joint_r41_v1/QUALIFICATION.json) records the full run, unchanged accepted inputs, source/client inverses, launcher binding correction and retained failure history.
+
+The native image is `6175edbbc16bd9dd038eb7016885ecc0057f894e2bd09616ab198692057f95df`. It contains 3,964 HIA functions, uses 32,764 of the original 32,768 external calls, and preserves every compiler/linker limit. The original seventeen full PyTorch acceptance gates retain their requirements.
+
+### Earlier F64 rank-N tracked views, gradients and self-multiplication
 
 The [F64 rank-N entry](tools/current_runtime/rankn_f64_entry_r41_v1/README.md)
 restores the exact native toolchain, complete 3,964-function HIA source and

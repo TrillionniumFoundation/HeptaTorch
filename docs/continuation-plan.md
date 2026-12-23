@@ -1,6 +1,16 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
-## Cumulative F64 rank-N source and public entry (2026-12-22)
+## Cumulative F64 and complex rank-N entry (2026-12-22)
+
+The recovery-r2 v19 image integrates the six original complex changes with the complete v18 F64 implementation. The full `make native-f64-complex-reproduce` invocation has actually passed all 21 phases in a fresh directory: source/tool restoration, complete source/client inverses, 42 cold compilations and one link, the original F64 populations, all 184 complex controls, 2,130 historical numerical cases, 14 protocol controls, a paired example and all six launcher checks.
+
+The 15,028,224-byte image is `6175edbbc16bd9dd038eb7016885ecc0057f894e2bd09616ab198692057f95df`. It has 3,964 functions and 32,764 external calls under the unchanged 32,768 limit. All 1,887 accepted inputs retain their bytes and nine recorded identity fields. The first whole-entry launcher failure remains recorded; a two-fragment controller binding correction preserves all original case bodies and assertions and passes the complete entry afresh.
+
+[Implementation and reproduction](../tools/current_runtime/rankn_f64_complex_joint_r41_v1/README.md), [qualification](../tools/current_runtime/rankn_f64_complex_joint_r41_v1/QUALIFICATION.json) and [the actual Make receipt](../tools/current_runtime/rankn_f64_complex_joint_r41_v1/evidence/complete-entry-recovery-r2-make.json) bind the exact scope and product identities. Complete output archives remain retained on the execution host for separate publication; the independent cold/legacy raw archive is included. The new CI workflow covers the recorded 466-file repository dependency closure.
+
+The next concrete capacity candidate preserves all 3,964 complete function bodies and reduces external calls to 32,068 through verified whole-function placement. Its source and cold build are separately qualified; cumulative semantic and public-entry acceptance will be recorded under its own image. Tracked-leaf seed admission and the higher-axis actual-stride reduction boundary have independent fixed-reference work. Full PyTorch acceptance remains HOLD under the original seventeen subsystem gates.
+
+## Earlier cumulative F64 rank-N source and public entry (2026-12-22)
 
 The cumulative v18 image closes the four independent F64 failures preserved
 from v12. The original 32-case tracked-view population, 8 multiview cases,
@@ -27,9 +37,7 @@ closure and archives output in a tar file that preserves executable modes.
 [Implementation and scope](../tools/current_runtime/rankn_f64_tracked_r41_v1/README.md)
 and [qualification](../tools/current_runtime/rankn_f64_tracked_r41_v1/QUALIFICATION.json)
 retain exact source/image/client identities, independent oracle provenance,
-original failed executions and controller corrections. The next cumulative
-integration combines the separately published complex rank-N alias/fill
-changes with this same F64 implementation and reruns both sets of contracts.
+original failed executions and controller corrections. The subsequent cumulative complex integration is completed in the v19 entry above.
 Full PyTorch rewrite acceptance remains HOLD under the original seventeen
 subsystem gates.
 

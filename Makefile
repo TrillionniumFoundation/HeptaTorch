@@ -61,6 +61,24 @@ CURRENT_RUNTIME_INPUTS := tools/current_runtime/build.py tools/stack_budget/insp
 
 all: current-runtime
 
+# Reproduce the cumulative F64 and complex candidate with every same-image gate.
+HT_F64_COMPLEX_OUTPUT ?= $(CURDIR)/build/rankn-f64-complex-r41
+HT_F64_COMPLEX_PYTHON ?= python3
+HT_F64_COMPLEX_COMPILER ?=
+HT_F64_COMPLEX_LINKER ?=
+HT_F64_COMPLEX_TIMEOUT ?= 1800
+HT_F64_COMPLEX_SUPERVISOR_CHILDREN ?= native
+
+.PHONY: native-f64-complex-reproduce
+native-f64-complex-reproduce: | build
+	$(HT_F64_COMPLEX_PYTHON) -I -S -B tools/current_runtime/rankn_f64_complex_joint_r41_v1/run.py \
+	  --repository "$(CURDIR)" \
+	  $(if $(HT_F64_COMPLEX_COMPILER),--compiler "$(abspath $(HT_F64_COMPLEX_COMPILER))") \
+	  $(if $(HT_F64_COMPLEX_LINKER),--linker "$(abspath $(HT_F64_COMPLEX_LINKER))") \
+	  --output "$(abspath $(HT_F64_COMPLEX_OUTPUT))" \
+	  --timeout "$(HT_F64_COMPLEX_TIMEOUT)" \
+	  --supervisor-children "$(HT_F64_COMPLEX_SUPERVISOR_CHILDREN)"
+
 # Restore the exact toolchain, cold-build HIA and run all F64 rank-N gates.
 HT_F64_RANKN_OUTPUT ?= $(CURDIR)/build/rankn-f64-r41
 HT_F64_RANKN_PYTHON ?= python3
