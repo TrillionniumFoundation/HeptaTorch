@@ -37,7 +37,7 @@
 
 [完整定位记录](../continuation/actual_collector_terminal_recovery_v1/mean151-bounded-recovery/36d731182eb751e1490b81d9cb7a43b32f2e1dcc/root-original-bool-axis-finding.json) 确认固定 Torch 接受形状 `[2,3]`、`dim=(0,True)`、`keepdim=False` 的实际调用。原 `mean-multi-tuple-bool-axis` 计划误列为应抛 TypeError；native 的拒绝恰好符合错误计划，Torch 因未拒绝退出 1。必须修复前端 iterable 维度解析和案例分类，保留该调用，并核对 scalar bool、重复维度等边界。原 `51225591490` 失败保持，恢复程序成功不等于数值通过。
 
-Mean161 修复及独立 SOURCE 工作流现已提交：[完整源码审查](../continuation/public_tensor_f32_multi_axis_mean_integer_v1/frontend-v1/root-source-review.json) 保留原 151 个调用，其中 150 行原案例逐字不变；只纠正序号 142 的错误预期，再添加 10 个案例（包括两个两次 backward 的追踪案例）。前端只在原 exact-int 的 tuple/list 域内接受后续 builtin bool，转换后沿用原 4,725 字节锁内事务；32 个原函数体保持。40 项 SOURCE 控制和新 322/18/22 数值出口等待实际执行。
+Mean161 修复及独立 SOURCE 工作流现已提交：[完整源码审查](../continuation/public_tensor_f32_multi_axis_mean_integer_v1/frontend-v1/root-source-review.json) 保留原 151 个调用，其中 150 行原案例逐字不变；只纠正序号 142 的错误预期，再添加 10 个案例（包括两个两次 backward 的追踪案例）。前端只在原 exact-int 的 tuple/list 域内接受后续 builtin bool，转换后沿用原 4,725 字节锁内事务；32 个原函数体保持。40 项 SOURCE 控制和新 322/18/22 数值出口等待实际执行。[收集器 SOURCE 与固定 Torch 探针整合审查](../continuation/public_tensor_f32_multi_axis_mean_integer_v1/source-ci-v1/root-collector-and-reference-review.json) 已完成：收集器核对 78 个完整输入并实际执行原 32/23/49 项控制、新 40 项解析控制和 17 项真实文件序列化控制；独立参考探针有 25 个位置、重复维度和 index-protocol 观察，保留原私有 Torch 安装及完整 custody 检查，其结果不预先设定。两条新工作流等待实际执行。
 
 ### Optimizer30 的完整失败报告
 
