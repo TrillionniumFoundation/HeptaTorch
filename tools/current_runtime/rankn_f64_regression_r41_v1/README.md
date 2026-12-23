@@ -47,3 +47,16 @@ gradient alias checks and cleanup are deterministic. It does not infer Python
 garbage-collection behavior from those observations. Wire replay checks
 deterministic native execution; it is not a second numerical oracle. No runtime
 default, compiler limit or full-PyTorch acceptance requirement is changed.
+## Signed-zero expectation correction
+
+The current driver preserves the sign of a copied first gradient. The original
+driver in commit `9c628495` converted nonoverlapping scatter values through
+`Fraction` and added a positive-zero initializer to a leaf whose gradient was
+absent. Both operations incorrectly erased copied negative zeros.
+
+[ORACLE_CORRECTION.json](ORACLE_CORRECTION.json) binds the correction to the
+fixed upstream `as_strided_backward` and `AccumulateGrad` source definitions,
+the complete previous driver identity and the triggering diagnostic. The
+sixteen cases, seed values and exact eight-byte comparisons are unchanged.
+No current Torch execution is claimed for this source-based correction.
+

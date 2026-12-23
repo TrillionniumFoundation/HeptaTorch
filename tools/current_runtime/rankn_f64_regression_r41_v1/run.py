@@ -53,6 +53,14 @@ def addresses(shape, steps, offset):
 
 
 def scatter(seed, locations, count):
+    # Fixed upstream as_strided_backward copies nonoverlapping gradients.
+    # A rational sum would erase negative zero even when no addition occurs.
+    # See ORACLE_CORRECTION.json for the independent source and prior driver.
+    if len(set(locations)) == len(locations):
+        result = [0.0] * count
+        for value, address in zip(seed, locations):
+            result[address] = value
+        return result
     # Exact rational addition is independent of the native scatter implementation.
     # These finite dyadic cases require each partial sum to be exactly binary64.
     result = [Fraction(0) for _ in range(count)]
@@ -183,7 +191,7 @@ def observe_case(api, session, case):
         require(session.audit(), "audit after saved-version refusal")
         return {"events": events, "saved_version": True}
 
-    leaf_values = [0.0] * count
+    leaf_values = None
     retained_values = None
     leaf_alias = None
     old_retained = []
@@ -208,10 +216,10 @@ def observe_case(api, session, case):
             base.grad = None
             view.grad = None
             require(base.grad is None and view.grad is None, "explicit gradient reset is visible")
-            leaf_values, retained_values, leaf_alias = [0.0] * count, None, None
+            leaf_values, retained_values, leaf_alias = None, None, None
         view.backward(seed, retain_graph=step_number < 3)
         contribution = scatter(incoming, locations, count)
-        leaf_values = add_exact(leaf_values, contribution)
+        leaf_values = contribution[:] if leaf_values is None else add_exact(leaf_values, contribution)
         retained_values = incoming[:] if retained_values is None else add_exact(retained_values, incoming)
         leaf, retained = base.grad, view.grad
         leaf_record = check_gradient(leaf, base_shape, leaf_values, "leaf", api)
@@ -355,7 +363,8 @@ def main():
               "cases": len(results), "passed": passed, "failed": len(results) - passed,
               "complete_population": len(results) == 16, "native_sessions": 2 * len(results),
               "image": binary_pin, "client": client_pins, "runner": pin(Path(__file__).read_bytes()),
-              "oracle": "exact finite dyadic scatter and accumulation; no Torch execution",
+              "oracle": "fixed upstream first-copy signed zero plus exact finite dyadic scatter and accumulation; no Torch execution",
+              "oracle_correction_document": "ORACLE_CORRECTION.json",
               "retained_identity_basis": "original frozen32 observed leaf identity stable and nonleaf identity replaced",
               "strong_wrappers_held_until_explicit_release": True,
               "deterministic_replay_is_not_an_independent_numerical_oracle": True,
