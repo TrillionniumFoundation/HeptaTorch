@@ -1,28 +1,28 @@
 # HeptaTorch HIA 重写：当前已核验推进状态
 
-本页根据 `fbd0484d3e34f295ee254c87cec4964917cb9bf4` 及保存的实际记录更新。分支为 `hia/continuation-20261215`；完整证据入口为 [v21状态](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v21/root-continuation-status.json) 和 [恢复清单](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v21/recovery-delta.json)。
+本页记录 `cbec57d0287d00f37d050d438f753f8165a88914` 上已发布的实现，以及各固定作业实际观察到的结果。工作分支为 `hia/continuation-20261215`。可复放证据入口为 [v27 状态](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v28/status.json) 和 [恢复清单](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v28/recovery-delta.json)。下表明确区分完整源码审查、真实 SOURCE 执行和原生数值验收。
 
 ## 当前执行
 
 | 工作项 | 已核验结果 | 剩余出口 |
 | --- | --- | --- |
-| 七组F64 native总装 | 在a5641b6发布。根实际重跑2491项独立静态检查，七份实际SOURCE报告168个谓词通过；保留965旧输入并加14项、19个完整内嵌Python及原七组launcher。 | [作业51447423157](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51447423157)的transport_source已成功，native运行中。仍须实际达到1320比较、180控制、74空Owner、14 native children、7 reference children与2次cold build。 |
-| native布局SOURCE120 | [51437579148](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51437579148)成功，29份完整输出1,332,459B，144项根核对和148项独立核对通过。 | 20份大输出仍为INDEX。新native作业内仍重跑完整SOURCE前置门。 |
-| 停止后诊断SOURCE121 | [51438609834](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51438609834)成功，16份完整输出301,744B，0 INDEX；28真实文件控制、2 emitter及115项根核对通过。独立decoder13控制由根重跑。 | 已绑定新native总装；不转移为数值资格。 |
-| logical／tracked JSON报告修复 | 在3223a65发布；[SOURCE123](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51446512745)成功，7新增边界控制通过。原12个custody区域和严格writer完整保留，原122失败保留。 | 完整小报告与组合门记录322方法、18组合、684个tuple字段转换、679输入和270 Python。根已读7完整输出；2,598,387B main和1,563,713B tracked仍为INDEX。native constructor/admission保持HELD。 |
-| 固定原始源码36／36 | 原缺失3文件18,077B已真实取得、完整hash和固定commit一致；36份共1,234,365B。binder实际读39固定输入1,800,452B，生成11文件。UTC修复15控制通过，原11完整结果保留。 | 实际SOURCE工作流在fbd0484发布；[51449552333](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51449552333)正在运行。需原35+13和新8控制、真实物化88文件／44配对／2,627,098B及原3个verify通过。 |
-| 完整报告与共用HIA链 | logical／tracked新artifact固定为24,123,176B，尚未下载；旧115与Owner archive预算仍关闭。 | reader将只读取两个固定member，完整校验并保存不可变UTF-8 parts。共用HIA build/probe/portable/pipeline与新鲜同作业SOURCE协调器继续实现，native仍待独立验收。 |
+| retained36 原生总装 | [`33397e2`](https://github.com/TrillionniumFoundation/HeptaTorch/commit/33397e21c6ed698e176264a0ee856b7cd1a44929) 发布显式 ACTIVE 版本。1,043 个 HELD 输入完整保留，再加入 4 个固定输入；每个当前 checkout 核对 1,049 条执行路径、369 个 Python、3 个 shell、21 个 workflow heredoc 和 2 个原 inline Python。72 步顺序保持，68 个完整步骤原文不变。 | [51460811374](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51460811374) 的 transport SOURCE job 159025396054 已成功；native job 159025601953 已完成源码和 HIA 工具链检出，正在执行双 checkout 全量编译前置门。必须实际完成所有原 SOURCE、冷构建及七组数值比较。 |
+| 原七组 native 失败 | [51447423157](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51447423157) 已失败，固定上游 `torchgen/api/python.py` 返回 HTTP 429，Retry-After 300 秒超过 180 秒原窗口剩余时间，监督器按原规则停止。完整终端、worker、supervisor、最后尝试及原 INDEX 边界已封存。 | 旧失败不重标通过。retained36 ACTIVE 使用已经实际取得并校验的不可变原始正文；它仍须原三份完整 verifier 和 900 秒监督通过。 |
+| 固定原始源码 36/36 | [51449552333](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51449552333) 实际通过原 35、原 13 和新 8 共 56 项 SOURCE 控制，物化 88 文件／44 对／2,627,098 B。813,915 B 主报告及完整 readback 均已取回；根与独立复核分别执行 257 和 3,574 项检查。 | 实际原生作业重新执行这些 SOURCE 前置控制；历史 SOURCE 通过不转移为原生数值资格。独立 6 份 INDEX 正文仍未声称单独读回。 |
+| logical/tracked 完整报告 | 原 SOURCE [51446512745](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51446512745) 保留成功；reader [51453868290](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51453868290) 实际通过 40 个读取控制，单会话保存 11 个原文分片。2,598,387 B main 和 1,563,713 B tracked 均已完整重组，三项身份一致，原大整数文本保留。 | 根完成 5,130 项字节语义核对后，独立 peer 发现审查输入误写 `source-input.json`，实际应为 `fixture-input.json`。显式路径／原 tree 绑定修复已经完成：根重跑 5,138 项检查和 4 个路径／tree／正文拒绝控制，原 5,130 项有序前缀保持；两份原报告及历史 SOURCE gate 不变。 |
+| logical/tracked common 描述符修复 | 原 [51453006364](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51453006364) 失败保留。修复 [`cbec57d`](https://github.com/TrillionniumFoundation/HeptaTorch/commit/cbec57d0287d00f37d050d438f753f8165a88914) 对 73 种完整装饰描述符先执行精确对象／值类型校验，再交原四字段严格 reader。根完整读取 143 文件／26,142,616 B，重跑 27,881 项检查，与作者完整报告逐字一致；独立 peer 的 scope 53→63 修正已关闭。 | [51461413252](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51461413252) 实际成功：300 个 Python 与 3 个内嵌程序编译、原 15 组边界及新 12 组描述符控制均通过，含 73 正例／646 拒绝。根取回 26 完整输出／830,444 B 并通过 887 项核对；四份大报告仍只 INDEX，独立完整 reader 正在准备，native 入口仍 HELD。 |
+| canonical/profile/common 新组合 | 854 固定输入／322 Python 的 HELD 核心已完成派生、父 common 重绑与独立复核，并随本次提交发布。合法 `Tensor.grad` getter/setter 的重复名称缺陷已按完整 occurrence／decorator 身份修复。 | getter/setter 修复已在源码层独立核对：216 个声明 occurrence、215 个名称以及两个 accessor 的完整实现均保留，正在封存新版本并执行 SOURCE。原 23 个 half 二进制必须在实际 Git checkout 中全量校验；连接器损坏的 3 个返回体没有充当原始字节。当前没有 canonical native 准入。 |
 
-七组native保持600秒child、3600秒外层、30秒清理和60秒封存。十份完整同作业SOURCE报告必须先于HIA阶段通过；28个stderr／runner优先输出、2MiB渲染预算、完整原始输出及PAX/fallback保留。详见 [native根审阅](../continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/native-activation-v1/root-native-publication-review.json) 和 [SOURCE123根门](../continuation/actual_collector_terminal_recovery_v1/logical-tracked-report-json-repair-source/3223a65c25a477a7e7369b398bdb614fba6d974b/actual-source-gate.json)。
+七组原生目标仍为 **1,320 比较、180 控制、74 空 Owner、14 native children、7 reference children、2 次 cold build**，保持原 600 秒 child、3,600 秒外层、30 秒清理及 60 秒封存。完整 Owner/CAS/journal/EOF、异常与数值谓词保持；成功 SOURCE 或已收取字节不构成原生数值通过。新工作流保留完整 PAX 和两条 fallback 的原始输出，完整 archive 请求集合包含所有旧路径与新输入。
 
-## 接下来的闭环
+## 正在闭合的执行链
 
-1. 完成当前七组native运行和完整读回，按原比较与Owner条件处理真实结果。
-2. 完成36／36实际SOURCE门后，独立审阅retained-Git来源接入，保留真实取得记录、原verify、原35+13与新8控制。
-3. 取得logical／tracked两份完整大报告，联结新7控制、原322方法、18组合及tracked结果。
-4. 完成共用HIA构建、固定image与新鲜SOURCE协调器，再执行独立native/Torch比较。
+1. 取得 retained36 ACTIVE 的真实原生作业结果，按原比较、Owner 和完整读回要求定位下一处实际失败。
+2. 完成修复后的 common 实际 SOURCE；通过后再连接 canonical/profile/common 的独立执行与原生准入。
+3. 已修正原123完整报告审查的路径绑定；继续一次性读取并核验当前 common131 的四份大报告，保留独立会话上限和原文整数。
+4. 修正 canonical getter/setter 的声明枚举，执行 34 个 HELD SOURCE 控制及完整实际二进制输入校验，再完成独立完整方法／包 staging/import SOURCE、两次冷构建和固定 Torch/native 比较。
 
-[完整验收账本](../compatibility/full-acceptance.json)仍为 **HOLD：0／2590完整native声明、0／688完整derivative声明、0／17完整子系统**；17项中10项IN_PROGRESS、7项OPEN。有限域的原生成果保留其原始范围。完整前端dispatch、序列化、加速器、分布式、compiler/export、数据流水线及最终集成等契约仍需完成；全量PyTorch替换尚未完成。
+[完整验收账本](../compatibility/full-acceptance.json)仍为 **HOLD：0／2590 完整 native 声明、0／688 完整 derivative 声明、0／17 完整子系统**。完整前端 dispatch、序列化、加速器、分布式、compiler/export、数据流水线及最终集成等原契约继续保留；全量 PyTorch 替换尚未完成。
 
 ## 历史阶段记录
 
