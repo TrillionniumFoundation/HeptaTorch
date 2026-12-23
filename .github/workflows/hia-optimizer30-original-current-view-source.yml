@@ -1,0 +1,78 @@
+name: Optimizer30 original current-view SOURCE
+on:
+  push:
+    branches:
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-optimizer30-original-current-view-source.yml
+      - continuation/optimizer_typed_load_v1/current-view-replay-v1/**
+      - continuation/actual_collector_terminal_recovery_v1/optimizer30-current-failed-case-frames/2a7c7626c4ca3fb13db1361814abca57405834ae/decoded-original-failure-fields.json
+      - tests/public_tensor_training_f64_mse_reductions_v1/original_gates/optimizer_cases_nesterov_successor.py
+      - tests/public_tensor_training_f64_mse_reductions_v1/original_gates/common.py
+      - tests/public_tensor_training_f64_mse_reductions_v1/original_gates/training_readback.py
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: optimizer30-original-current-view-source-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source:
+    if: github.repository == 'TrillionniumFoundation/HeptaTorch' && github.ref == 'refs/heads/hia/continuation-20261215'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Check out the complete fixed original cases views encoder and reader
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/optimizer_typed_load_v1/current-view-replay-v1/replay_original_views.py
+            /continuation/actual_collector_terminal_recovery_v1/optimizer30-current-failed-case-frames/2a7c7626c4ca3fb13db1361814abca57405834ae/decoded-original-failure-fields.json
+            /tests/public_tensor_training_f64_mse_reductions_v1/original_gates/optimizer_cases_nesterov_successor.py
+            /tests/public_tensor_training_f64_mse_reductions_v1/original_gates/common.py
+            /tests/public_tensor_training_f64_mse_reductions_v1/original_gates/training_readback.py
+            /continuation/optimizer_typed_load_v1/current-view-replay-v1/input.json
+            /.github/workflows/hia-optimizer30-original-current-view-source.yml
+            /continuation/optimizer_typed_load_v1/current-view-replay-v1/READY-source-first.json
+      - name: Actual CPython replay of all six complete original comparison views
+        timeout-minutes: 4
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 022
+          scope="$RUNNER_TEMP/optimizer30-original-current-view-source-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test ! -e "$scope"
+          mkdir "$scope"
+          sha256sum --check <<'PINS'
+          01195a15ed3b05601b89276ca088f64415bb952957284d188bbe1287c418c946  continuation/optimizer_typed_load_v1/current-view-replay-v1/replay_original_views.py
+          f30148930a1aac847ed2adbbd03b899f6304a7bcbae7e0f9624895b0a7dfdd6f  continuation/optimizer_typed_load_v1/current-view-replay-v1/input.json
+          PINS
+          set +e
+          timeout --signal=TERM --kill-after=30s 120s \
+            python3.12 -I -S -B "$GITHUB_WORKSPACE/continuation/optimizer_typed_load_v1/current-view-replay-v1/replay_original_views.py" \
+            --repository "$GITHUB_WORKSPACE" \
+            --input "$GITHUB_WORKSPACE/continuation/optimizer_typed_load_v1/current-view-replay-v1/input.json" \
+            --input-blob-sha dddfea2fb5d4837d8820b28db75946da171cd79b --input-bytes 3646 \
+            --input-sha256 f30148930a1aac847ed2adbbd03b899f6304a7bcbae7e0f9624895b0a7dfdd6f \
+            --output "$scope/replay" > "$scope/replay.stdout" 2> "$scope/replay.stderr"
+          status=$?
+          set -e
+          printf '%s\n' "$status" > "$scope/exit.txt"
+          cat "$scope/replay.stdout"
+          cat "$scope/replay.stderr" >&2
+          exit "$status"
+      - name: Retain all complete original input copies rebuilt views and partial failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: optimizer30-original-current-view-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/optimizer30-original-current-view-source-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: error
+          retention-days: 14
+          include-hidden-files: true
