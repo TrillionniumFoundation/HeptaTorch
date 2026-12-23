@@ -1,0 +1,560 @@
+{
+  "client": "/home/qq/HeptaTorch-work/r44-cumulative-stateful-sgd-root-v1/client14",
+  "controller": "import concurrent.futures,hashlib,json,os,pathlib,stat,subprocess,sys,time,traceback\nq=json.load(sys.stdin);O=pathlib.Path(q[\"output\"]);O.mkdir(parents=True,exist_ok=False)\ndef pin(b):return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef enc(x):return(json.dumps(x,sort_keys=True,indent=2)+\"\\n\").encode()\nF=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\");watch={}\ndef read(p):\n p=pathlib.Path(p);s=p.stat();assert p.is_file();b=p.read_bytes();v={**pin(b),\"physical\":{k:str(getattr(s,k))for k in F}};assert v[\"physical\"]=={k:str(getattr(p.stat(),k))for k in F};watch[str(p)]=v;return b\ndef put(n,b):p=O/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b);assert p.read_bytes()==b;return pin(b)\nput(\"controller.py\",q[\"controller\"].encode());put(\"REQUEST.json\",enc(q));put(\"worker.py\",q[\"worker\"].encode());put(\"PLAN.json\",enc(q[\"plan\"]))\nassert pin(read(q[\"image\"]))[\"sha256\"]==q[\"expected\"]\nfor p in pathlib.Path(q[\"client\"]).rglob(\"*.py\"):read(p)\nread(q[\"torch_source\"]);read(q[\"plan\"][\"owner_path\"]);read(str(pathlib.Path(q[\"plan\"][\"owner_path\"]).with_name(\"owner_client.py\")));result={}\ndef run(engine):\n interpreter=q[\"torch_python\"]if engine==\"torch\"else\"/usr/bin/python3\"\n assert pathlib.Path(interpreter).exists()\n argv=[interpreter,\"-I\",\"-B\"]+([]if engine==\"torch\"else[\"-S\"])+[str(O/\"worker.py\"),\"--backend\",engine,\"--output\",str(O/engine),\"--image\",q[\"image\"],\"--client\",q[\"client\"],\"--expected\",q[\"expected\"]]\n start=time.monotonic();p=subprocess.run(argv,input=enc(q[\"plan\"]),capture_output=True,timeout=180,env={\"PATH\":\"/usr/bin:/bin\",\"PYTHONDONTWRITEBYTECODE\":\"1\"});put(engine+\".stdout\",p.stdout);put(engine+\".stderr\",p.stderr);record={\"argv\":argv,\"exit_code\":p.returncode,\"seconds\":time.monotonic()-start,\"stdout\":pin(p.stdout),\"stderr\":pin(p.stderr),\"stdout_EOF\":True,\"stderr_EOF\":True};put(engine+\".PROCESS.json\",enc(record));return engine,record\nwith concurrent.futures.ThreadPoolExecutor(max_workers=2)as ex:\n for engine,p in ex.map(run,(\"native\",\"torch\")):result[engine]=p\nreports={e:json.loads(read(O/e/\"REPORT.json\"))for e in(\"native\",\"torch\")}\nby={e:{c[\"id\"]:c for c in r[\"cases\"]}for e,r in reports.items()};checks=[]\nfor c in q[\"plan\"][\"cases\"]:\n a=by[\"native\"][c[\"id\"]];b=by[\"torch\"][c[\"id\"]];checks.append({\"id\":c[\"id\"],\"passed\":a[\"status\"]==b[\"status\"]==\"PASS_EXECUTION\"and a[\"steps\"]==b[\"steps\"],\"native_error\":a.get(\"error\"),\"torch_error\":b.get(\"error\")})\nfor p,v in watch.copy().items():assert v==watch[p] and read(p)==pathlib.Path(p).read_bytes() and watch[p]==v\nout={\"status\":\"PASS_DIRECT16\"if all(x[\"passed\"]for x in checks)else\"FAIL_DIRECT16\",\"cases\":checks,\"passed\":sum(x[\"passed\"]for x in checks),\"total\":len(checks),\"image\":{\"path\":q[\"image\"],**pin(read(q[\"image\"]))},\"processes\":result,\"inputs\":watch,\"torch_version\":reports[\"torch\"][\"torch_version\"],\"full_owner_qualification\":all(c.get(\"ownership\",{}).get(\"only_descriptor_pages_remain\")and c.get(\"replay\",{}).get(\"every_request_response_byte_equal\")and len(c.get(\"physical\",[]))==3 for c in reports[\"native\"][\"cases\"]),\"owner_summaries\":[{\"id\":c[\"id\"],\"ownership\":c.get(\"ownership\"),\"replay\":c.get(\"replay\")}for c in reports[\"native\"][\"cases\"]]}\nout[\"status\"]=\"PASS_SGD16_FULL_OWNER_AND_REPLAY\"if out[\"status\"]==\"PASS_DIRECT16\"and out[\"full_owner_qualification\"]else\"FAIL_SGD16_FULL_OWNER_AND_REPLAY\"\nrp=put(\"REPORT.json\",enc(out));print(json.dumps({\"status\":out[\"status\"],\"passed\":out[\"passed\"],\"total\":out[\"total\"],\"report\":rp,\"failures\":[x for x in checks if not x[\"passed\"]]},sort_keys=True));sys.exit(0 if out[\"status\"].startswith(\"PASS\")else 1)\n",
+  "expected": "7dce23a0ad9dacc5d9d47fea16b60eda1897bea998863a13ec44b99dbe9baa24",
+  "image": "/home/qq/HeptaTorch-work/r44-cumulative-stateful-sgd-root-v1/cold-v1/heptatorch",
+  "output": "/home/qq/HeptaTorch-work/r44-cumulative-stateful-sgd-regression-pub4-v1/new-gates-v1/owner16",
+  "plan": {
+    "cases": [
+      {
+        "dtype": "float32",
+        "gradients": [
+          [
+            0.25,
+            -0.5,
+            1.5
+          ],
+          [
+            -0.125,
+            0.75,
+            -2
+          ],
+          [
+            0,
+            0.25,
+            0.5
+          ]
+        ],
+        "id": "float32-plain",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0,
+          "nesterov": false,
+          "weight_decay": 0
+        },
+        "parameter": [
+          1,
+          2,
+          -3
+        ]
+      },
+      {
+        "dtype": "float32",
+        "gradients": [
+          [
+            0.25,
+            -0.5,
+            1.5
+          ],
+          [
+            -0.125,
+            0.75,
+            -2
+          ],
+          [
+            0,
+            0.25,
+            0.5
+          ]
+        ],
+        "id": "float32-momentum",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0
+        },
+        "parameter": [
+          1,
+          2,
+          -3
+        ]
+      },
+      {
+        "dtype": "float32",
+        "gradients": [
+          [
+            0.25,
+            -0.5,
+            1.5
+          ],
+          [
+            -0.125,
+            0.75,
+            -2
+          ],
+          [
+            0,
+            0.25,
+            0.5
+          ]
+        ],
+        "id": "float32-decay",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "parameter": [
+          1,
+          2,
+          -3
+        ]
+      },
+      {
+        "dtype": "float32",
+        "gradients": [
+          [
+            0.25,
+            -0.5,
+            1.5
+          ],
+          [
+            -0.125,
+            0.75,
+            -2
+          ],
+          [
+            0,
+            0.25,
+            0.5
+          ]
+        ],
+        "id": "float32-maximize",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": true,
+          "momentum": 0,
+          "nesterov": false,
+          "weight_decay": 0
+        },
+        "parameter": [
+          1,
+          2,
+          -3
+        ]
+      },
+      {
+        "dtype": "float32",
+        "gradients": [
+          [
+            0.25,
+            -0.5,
+            1.5
+          ],
+          [
+            -0.125,
+            0.75,
+            -2
+          ],
+          [
+            0,
+            0.25,
+            0.5
+          ]
+        ],
+        "id": "float32-combined",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": true,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "parameter": [
+          1,
+          2,
+          -3
+        ]
+      },
+      {
+        "dtype": "float32",
+        "gradients": [
+          [
+            0.25,
+            -0.5,
+            1.5
+          ],
+          [
+            -0.125,
+            0.75,
+            -2
+          ],
+          [
+            0,
+            0.25,
+            0.5
+          ]
+        ],
+        "id": "float32-dampened",
+        "options": {
+          "dampening": 0.25,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.75,
+          "nesterov": false,
+          "weight_decay": 0
+        },
+        "parameter": [
+          1,
+          2,
+          -3
+        ]
+      },
+      {
+        "dtype": "float32",
+        "gradients": [
+          [
+            0.25,
+            -0.5,
+            1.5
+          ],
+          [
+            -0.125,
+            0.75,
+            -2
+          ],
+          [
+            0,
+            0.25,
+            0.5
+          ]
+        ],
+        "id": "float32-nesterov",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.5,
+          "nesterov": true,
+          "weight_decay": 0
+        },
+        "parameter": [
+          1,
+          2,
+          -3
+        ]
+      },
+      {
+        "dtype": "float32",
+        "gradients": [
+          [
+            0.25,
+            -0.5,
+            1.5
+          ],
+          [
+            -0.125,
+            0.75,
+            -2
+          ],
+          [
+            0,
+            0.25,
+            0.5
+          ]
+        ],
+        "id": "float32-zero_lr",
+        "options": {
+          "dampening": 0,
+          "lr": 0,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0
+        },
+        "parameter": [
+          1,
+          2,
+          -3
+        ]
+      },
+      {
+        "dtype": "float64",
+        "gradients": [
+          [
+            0.25,
+            -0.5,
+            1.5
+          ],
+          [
+            -0.125,
+            0.75,
+            -2
+          ],
+          [
+            0,
+            0.25,
+            0.5
+          ]
+        ],
+        "id": "float64-plain",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0,
+          "nesterov": false,
+          "weight_decay": 0
+        },
+        "parameter": [
+          1,
+          2,
+          -3
+        ]
+      },
+      {
+        "dtype": "float64",
+        "gradients": [
+          [
+            0.25,
+            -0.5,
+            1.5
+          ],
+          [
+            -0.125,
+            0.75,
+            -2
+          ],
+          [
+            0,
+            0.25,
+            0.5
+          ]
+        ],
+        "id": "float64-momentum",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0
+        },
+        "parameter": [
+          1,
+          2,
+          -3
+        ]
+      },
+      {
+        "dtype": "float64",
+        "gradients": [
+          [
+            0.25,
+            -0.5,
+            1.5
+          ],
+          [
+            -0.125,
+            0.75,
+            -2
+          ],
+          [
+            0,
+            0.25,
+            0.5
+          ]
+        ],
+        "id": "float64-decay",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "parameter": [
+          1,
+          2,
+          -3
+        ]
+      },
+      {
+        "dtype": "float64",
+        "gradients": [
+          [
+            0.25,
+            -0.5,
+            1.5
+          ],
+          [
+            -0.125,
+            0.75,
+            -2
+          ],
+          [
+            0,
+            0.25,
+            0.5
+          ]
+        ],
+        "id": "float64-maximize",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": true,
+          "momentum": 0,
+          "nesterov": false,
+          "weight_decay": 0
+        },
+        "parameter": [
+          1,
+          2,
+          -3
+        ]
+      },
+      {
+        "dtype": "float64",
+        "gradients": [
+          [
+            0.25,
+            -0.5,
+            1.5
+          ],
+          [
+            -0.125,
+            0.75,
+            -2
+          ],
+          [
+            0,
+            0.25,
+            0.5
+          ]
+        ],
+        "id": "float64-combined",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": true,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "parameter": [
+          1,
+          2,
+          -3
+        ]
+      },
+      {
+        "dtype": "float64",
+        "gradients": [
+          [
+            0.25,
+            -0.5,
+            1.5
+          ],
+          [
+            -0.125,
+            0.75,
+            -2
+          ],
+          [
+            0,
+            0.25,
+            0.5
+          ]
+        ],
+        "id": "float64-dampened",
+        "options": {
+          "dampening": 0.25,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.75,
+          "nesterov": false,
+          "weight_decay": 0
+        },
+        "parameter": [
+          1,
+          2,
+          -3
+        ]
+      },
+      {
+        "dtype": "float64",
+        "gradients": [
+          [
+            0.25,
+            -0.5,
+            1.5
+          ],
+          [
+            -0.125,
+            0.75,
+            -2
+          ],
+          [
+            0,
+            0.25,
+            0.5
+          ]
+        ],
+        "id": "float64-nesterov",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.5,
+          "nesterov": true,
+          "weight_decay": 0
+        },
+        "parameter": [
+          1,
+          2,
+          -3
+        ]
+      },
+      {
+        "dtype": "float64",
+        "gradients": [
+          [
+            0.25,
+            -0.5,
+            1.5
+          ],
+          [
+            -0.125,
+            0.75,
+            -2
+          ],
+          [
+            0,
+            0.25,
+            0.5
+          ]
+        ],
+        "id": "float64-zero_lr",
+        "options": {
+          "dampening": 0,
+          "lr": 0,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0
+        },
+        "parameter": [
+          1,
+          2,
+          -3
+        ]
+      }
+    ],
+    "owner_path": "/home/qq/HeptaTorch-work/r43-f64-copy-history-pub4-v1/saved-public-run-v1/payload/helpers/owner_observer.py",
+    "schema": "heptatorch.sgd.stateful.direct16.v1"
+  },
+  "torch_python": "/tmp/HeptaTorch-original35-ai395-original-oracle-prefix-v1/oracle/bin/python",
+  "torch_source": "/tmp/HeptaTorch-original35-ai395-original-oracle-prefix-v1/oracle/lib/python3.12/site-packages/torch/optim/sgd.py",
+  "worker": "import argparse,json,pathlib,struct,sys,traceback,hashlib\nap=argparse.ArgumentParser()\nfor k in(\"backend\",\"output\",\"image\",\"client\",\"expected\"):ap.add_argument(\"--\"+k,required=True)\na=ap.parse_args();O=pathlib.Path(a.output);O.mkdir(parents=True,exist_ok=False);plan=json.load(sys.stdin)\nif a.backend==\"native\":sys.path.insert(0,a.client);import heptatorch as ht\nelse:import torch as ht\ndef observe(t):\n values=t.tolist()\n def flat(v):\n  if isinstance(v,list):return [x for e in v for x in flat(e)]\n  return [v]\n v=flat(values);fmt=\"f\"if str(t.dtype)==\"torch.float32\"else\"d\"\n return {\"values\":values,\"raw\":struct.pack(\"<\"+fmt*len(v),*v).hex(),\"dtype\":str(t.dtype),\"shape\":list(t.shape),\"stride\":list(t.stride()),\"version\":t._version,\"requires_grad\":bool(t.requires_grad)}\nimport types\nif a.backend==\"native\":\n owner_path=pathlib.Path(plan[\"owner_path\"]);owner_raw=owner_path.read_bytes()\n assert len(owner_raw)==14175 and hashlib.sha256(owner_raw).hexdigest()==\"663d83cf9c11ff50c51da6dd9e193427188d017203e56a3ee4b68b9f8bdba318\"\n OWNER=types.ModuleType(\"sgd_original_owner\");OWNER.__file__=str(owner_path);exec(compile(owner_raw,str(owner_path),\"exec\"),OWNER.__dict__)\ndef replay(case):\n before=case/\"native\";after=case/\"replay\";frames=(before/\"requests.frames.bin\").read_bytes();at=0;count=0\n with OWNER.replay_type(ht.NativeSession)(a.image,expected_sha256=a.expected,trace_directory=after)as r:\n  while at<len(frames):\n   magic,size=struct.unpack_from(\"<8sQ\",frames,at);assert magic==b\"HTOWNR01\"and at+16+size<=len(frames)\n   body=frames[at+16:at+16+size];at+=16+size\n   try:r.exchange(body)\n   except ht.NativeError:pass\n   count+=1\n assert at==len(frames)\n for name in(\"requests.frames.bin\",\"responses.frames.bin\"):assert(before/name).read_bytes()==(after/name).read_bytes()\n report=json.loads((after/\"full-owner-replay.json\").read_bytes());assert report[\"status\"]==\"PASS\"\n return{\"frames\":count,\"every_request_response_byte_equal\":True,\"complete_owner\":report}\ndef physical_step(before,after,p,g,b,old):\n bm,am=before[\"memory\"],after[\"memory\"];pn=bm.node(p._handle);gn=bm.node(g._handle)\n assert pn==am.node(p._handle)and gn==am.node(g._handle),\"all84 parameter/gradient descriptor words\"\n pv=bm.row(3,pn[28]);av=am.row(3,pn[28]);expected=list(pv);expected[2]+=1;assert tuple(expected)==av,\"parameter actual Version table increment\"\n assert bm.row(3,gn[28])==am.row(3,gn[28]),\"gradient Version unchanged\"\n if b is not None:\n  bn=am.node(b._handle);assert bn[4]==bn[5]==0 and bn[25]==1 and bn[72]==pn[72],\"detached public native buffer\"\n  assert bn[27]not in(pn[27],gn[27])and bn[28]not in(pn[28],gn[28]),\"independent buffer Storage and Version\"\n  if old:\n   assert bn==bm.node(old),\"all84 existing buffer words\"\n   v=list(bm.row(3,bn[28]));v[2]+=2;assert tuple(v)==am.row(3,bn[28]),\"buffer two in-place Version bumps\"\n  else:assert am.row(3,bn[28])[2]==0,\"new buffer Version zero\"\n return{\"all84_parameter_gradient_buffer\":True,\"all8_tables_captured\":True,\"version_table_exact\":True,\"buffer_independent\":True}\nrows=[]\nfor c in plan[\"cases\"]:\n s=None;collector=None;objects=[];case=O/c[\"id\"];row={\"id\":c[\"id\"],\"steps\":[],\"physical\":[]};case.mkdir()\n try:\n  dtype=getattr(ht,c[\"dtype\"])\n  if a.backend==\"native\":\n   s=ht.TensorSession(a.image,expected_sha256=a.expected,trace_directory=case/\"native\");p=s.tensor(c[\"parameter\"],dtype=dtype,requires_grad=True);objects.append(p);buffer=None;opt=ht.optim.SGD([p],foreach=False,**c[\"options\"]);collector=OWNER.Collector(s.native,case/\"native\"/\"owners\");collector.bind_root(p._handle)\n  else:\n   p=ht.tensor(c[\"parameter\"],dtype=dtype,requires_grad=True);opt=ht.optim.SGD([p],foreach=False,**c[\"options\"])\n  g=None\n  for i,values in enumerate(c[\"gradients\"]):\n   if a.backend==\"native\":ng=s.tensor(values,dtype=dtype);objects.append(ng)\n   else:ng=ht.tensor(values,dtype=dtype)\n   p.grad=ng\n   if a.backend==\"native\"and g is not None:g.release()\n   g=ng\n   if a.backend==\"native\":\n    before=collector.capture(\"before-step-\"+str(i));old=0 if buffer is None else buffer._handle\n    opt.step();buffer=opt.state.get(p,{}).get(\"momentum_buffer\")\n    after=collector.capture(\"after-step-\"+str(i));row[\"physical\"].append(physical_step(before,after,p,g,buffer,old))\n    if buffer is not None and all(x is not buffer for x in objects):objects.append(buffer)\n   else:opt.step();buffer=opt.state.get(p,{}).get(\"momentum_buffer\")\n   row[\"steps\"].append({\"parameter\":observe(p),\"gradient\":observe(g),\"buffer\":None if buffer is None else observe(buffer)})\n\n  if a.backend==\"native\":\n   p.grad=None\n   for t in reversed(objects):\n    if not t._released:t.release()\n   row[\"audit\"]=s.audit();row[\"ownership\"]=collector.finish_after_release()\n  row[\"status\"]=\"PASS_EXECUTION\"\n except Exception as e:row[\"status\"]=\"FAIL\";row[\"error\"]={\"type\":type(e).__name__,\"message\":str(e),\"status\":getattr(e,\"status\",None),\"traceback\":traceback.format_exc()}\n finally:\n  if s is not None:\n   try:s.close()\n   except Exception as e:row[\"close_error\"]=repr(e);row[\"status\"]=\"FAIL\"\n if a.backend==\"native\"and row[\"status\"]==\"PASS_EXECUTION\":\n  try:row[\"replay\"]=replay(case)\n  except Exception as e:row[\"status\"]=\"FAIL\";row[\"replay_error\"]={\"message\":str(e),\"traceback\":traceback.format_exc()}\n rows.append(row)\nresult={\"backend\":a.backend,\"torch_version\":getattr(ht,\"__version__\",None),\"cases\":rows,\"executed\":len(rows),\"succeeded\":sum(r[\"status\"]==\"PASS_EXECUTION\"for r in rows)}\nb=(json.dumps(result,sort_keys=True,indent=2)+\"\\n\").encode();(O/\"REPORT.json\").write_bytes(b);print(json.dumps({\"report\":str(O/\"REPORT.json\"),\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest(),\"executed\":len(rows),\"succeeded\":result[\"succeeded\"]}))\nsys.exit(0 if result[\"succeeded\"]==len(rows)else 1)\n"
+}

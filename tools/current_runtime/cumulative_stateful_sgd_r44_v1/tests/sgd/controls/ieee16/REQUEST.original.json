@@ -1,0 +1,879 @@
+{
+  "client": "/home/qq/HeptaTorch-work/r44-cumulative-stateful-sgd-root-v1/client14",
+  "controller": "import concurrent.futures,hashlib,json,os,pathlib,stat,subprocess,sys,time,traceback\nq=json.load(sys.stdin);O=pathlib.Path(q[\"output\"]);O.mkdir(parents=True,exist_ok=False)\ndef pin(b):return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef enc(x):return(json.dumps(x,sort_keys=True,indent=2)+\"\\n\").encode()\nF=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\");watch={}\ndef read(p):\n p=pathlib.Path(p);s=p.stat();assert p.is_file();b=p.read_bytes();v={**pin(b),\"physical\":{k:str(getattr(s,k))for k in F}};assert v[\"physical\"]=={k:str(getattr(p.stat(),k))for k in F};watch[str(p)]=v;return b\ndef put(n,b):p=O/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b);assert p.read_bytes()==b;return pin(b)\nput(\"controller.py\",q[\"controller\"].encode());put(\"REQUEST.json\",enc(q));put(\"worker.py\",q[\"worker\"].encode());put(\"PLAN.json\",enc(q[\"plan\"]))\nassert pin(read(q[\"image\"]))[\"sha256\"]==q[\"expected\"]\nfor p in pathlib.Path(q[\"client\"]).rglob(\"*.py\"):read(p)\nread(q[\"torch_source\"]);result={}\ndef run(engine):\n interpreter=q[\"torch_python\"]if engine==\"torch\"else\"/usr/bin/python3\"\n assert pathlib.Path(interpreter).exists()\n argv=[interpreter,\"-I\",\"-B\"]+([]if engine==\"torch\"else[\"-S\"])+[str(O/\"worker.py\"),\"--backend\",engine,\"--output\",str(O/engine),\"--image\",q[\"image\"],\"--client\",q[\"client\"],\"--expected\",q[\"expected\"]]\n start=time.monotonic();p=subprocess.run(argv,input=enc(q[\"plan\"]),capture_output=True,timeout=180,env={\"PATH\":\"/usr/bin:/bin\",\"PYTHONDONTWRITEBYTECODE\":\"1\"});put(engine+\".stdout\",p.stdout);put(engine+\".stderr\",p.stderr);record={\"argv\":argv,\"exit_code\":p.returncode,\"seconds\":time.monotonic()-start,\"stdout\":pin(p.stdout),\"stderr\":pin(p.stderr),\"stdout_EOF\":True,\"stderr_EOF\":True};put(engine+\".PROCESS.json\",enc(record));return engine,record\nwith concurrent.futures.ThreadPoolExecutor(max_workers=2)as ex:\n for engine,p in ex.map(run,(\"native\",\"torch\")):result[engine]=p\nreports={e:json.loads(read(O/e/\"REPORT.json\"))for e in(\"native\",\"torch\")}\nby={e:{c[\"id\"]:c for c in r[\"cases\"]}for e,r in reports.items()};checks=[]\nfor c in q[\"plan\"][\"cases\"]:\n a=by[\"native\"][c[\"id\"]];b=by[\"torch\"][c[\"id\"]];checks.append({\"id\":c[\"id\"],\"passed\":a[\"status\"]==b[\"status\"]==\"PASS_EXECUTION\"and a[\"steps\"]==b[\"steps\"],\"native_error\":a.get(\"error\"),\"torch_error\":b.get(\"error\")})\nfor p,v in watch.copy().items():assert v==watch[p] and read(p)==pathlib.Path(p).read_bytes() and watch[p]==v\nout={\"status\":\"PASS_IEEE16\"if all(x[\"passed\"]for x in checks)else\"FAIL_IEEE16\",\"cases\":checks,\"passed\":sum(x[\"passed\"]for x in checks),\"total\":len(checks),\"image\":{\"path\":q[\"image\"],**pin(read(q[\"image\"]))},\"processes\":result,\"inputs\":watch,\"torch_version\":reports[\"torch\"][\"torch_version\"],\"full_owner_qualification\":False}\nrp=put(\"REPORT.json\",enc(out));print(json.dumps({\"status\":out[\"status\"],\"passed\":out[\"passed\"],\"total\":out[\"total\"],\"report\":rp,\"failures\":[x for x in checks if not x[\"passed\"]]},sort_keys=True));sys.exit(0 if out[\"status\"].startswith(\"PASS\")else 1)\n",
+  "expected": "7dce23a0ad9dacc5d9d47fea16b60eda1897bea998863a13ec44b99dbe9baa24",
+  "image": "/home/qq/HeptaTorch-work/r44-cumulative-stateful-sgd-root-v1/cold-v1/heptatorch",
+  "output": "/home/qq/HeptaTorch-work/r44-cumulative-stateful-sgd-regression-pub4-v1/new-gates-v1/ieee16",
+  "plan": {
+    "cases": [
+      {
+        "dtype": "float32",
+        "gradients": [
+          [
+            "ffc54321",
+            "7f800000",
+            "ff800000",
+            "00000000",
+            "7f800000",
+            "3f800000",
+            "00000001",
+            "80000000"
+          ],
+          [
+            "3f000000",
+            "3e800000",
+            "80000000",
+            "3f800000",
+            "3f800000",
+            "7fc34567",
+            "00800000",
+            "80000001"
+          ],
+          [
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000"
+          ]
+        ],
+        "id": "float32-plain-ieee",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0,
+          "nesterov": false,
+          "weight_decay": 0
+        },
+        "parameter": [
+          "3f800000",
+          "80000000",
+          "00000000",
+          "7f800000",
+          "ff800000",
+          "7fc12345",
+          "00800000",
+          "00000001"
+        ]
+      },
+      {
+        "dtype": "float32",
+        "gradients": [
+          [
+            "ffc54321",
+            "7f800000",
+            "ff800000",
+            "00000000",
+            "7f800000",
+            "3f800000",
+            "00000001",
+            "80000000"
+          ],
+          [
+            "3f000000",
+            "3e800000",
+            "80000000",
+            "3f800000",
+            "3f800000",
+            "7fc34567",
+            "00800000",
+            "80000001"
+          ],
+          [
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000"
+          ]
+        ],
+        "id": "float32-momentum-ieee",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0
+        },
+        "parameter": [
+          "3f800000",
+          "80000000",
+          "00000000",
+          "7f800000",
+          "ff800000",
+          "7fc12345",
+          "00800000",
+          "00000001"
+        ]
+      },
+      {
+        "dtype": "float32",
+        "gradients": [
+          [
+            "ffc54321",
+            "7f800000",
+            "ff800000",
+            "00000000",
+            "7f800000",
+            "3f800000",
+            "00000001",
+            "80000000"
+          ],
+          [
+            "3f000000",
+            "3e800000",
+            "80000000",
+            "3f800000",
+            "3f800000",
+            "7fc34567",
+            "00800000",
+            "80000001"
+          ],
+          [
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000"
+          ]
+        ],
+        "id": "float32-decay-ieee",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "parameter": [
+          "3f800000",
+          "80000000",
+          "00000000",
+          "7f800000",
+          "ff800000",
+          "7fc12345",
+          "00800000",
+          "00000001"
+        ]
+      },
+      {
+        "dtype": "float32",
+        "gradients": [
+          [
+            "ffc54321",
+            "7f800000",
+            "ff800000",
+            "00000000",
+            "7f800000",
+            "3f800000",
+            "00000001",
+            "80000000"
+          ],
+          [
+            "3f000000",
+            "3e800000",
+            "80000000",
+            "3f800000",
+            "3f800000",
+            "7fc34567",
+            "00800000",
+            "80000001"
+          ],
+          [
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000"
+          ]
+        ],
+        "id": "float32-maximize-ieee",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": true,
+          "momentum": 0,
+          "nesterov": false,
+          "weight_decay": 0
+        },
+        "parameter": [
+          "3f800000",
+          "80000000",
+          "00000000",
+          "7f800000",
+          "ff800000",
+          "7fc12345",
+          "00800000",
+          "00000001"
+        ]
+      },
+      {
+        "dtype": "float32",
+        "gradients": [
+          [
+            "ffc54321",
+            "7f800000",
+            "ff800000",
+            "00000000",
+            "7f800000",
+            "3f800000",
+            "00000001",
+            "80000000"
+          ],
+          [
+            "3f000000",
+            "3e800000",
+            "80000000",
+            "3f800000",
+            "3f800000",
+            "7fc34567",
+            "00800000",
+            "80000001"
+          ],
+          [
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000"
+          ]
+        ],
+        "id": "float32-combined-ieee",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": true,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "parameter": [
+          "3f800000",
+          "80000000",
+          "00000000",
+          "7f800000",
+          "ff800000",
+          "7fc12345",
+          "00800000",
+          "00000001"
+        ]
+      },
+      {
+        "dtype": "float32",
+        "gradients": [
+          [
+            "ffc54321",
+            "7f800000",
+            "ff800000",
+            "00000000",
+            "7f800000",
+            "3f800000",
+            "00000001",
+            "80000000"
+          ],
+          [
+            "3f000000",
+            "3e800000",
+            "80000000",
+            "3f800000",
+            "3f800000",
+            "7fc34567",
+            "00800000",
+            "80000001"
+          ],
+          [
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000"
+          ]
+        ],
+        "id": "float32-dampened-ieee",
+        "options": {
+          "dampening": 0.25,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.75,
+          "nesterov": false,
+          "weight_decay": 0
+        },
+        "parameter": [
+          "3f800000",
+          "80000000",
+          "00000000",
+          "7f800000",
+          "ff800000",
+          "7fc12345",
+          "00800000",
+          "00000001"
+        ]
+      },
+      {
+        "dtype": "float32",
+        "gradients": [
+          [
+            "ffc54321",
+            "7f800000",
+            "ff800000",
+            "00000000",
+            "7f800000",
+            "3f800000",
+            "00000001",
+            "80000000"
+          ],
+          [
+            "3f000000",
+            "3e800000",
+            "80000000",
+            "3f800000",
+            "3f800000",
+            "7fc34567",
+            "00800000",
+            "80000001"
+          ],
+          [
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000"
+          ]
+        ],
+        "id": "float32-nesterov-ieee",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.5,
+          "nesterov": true,
+          "weight_decay": 0
+        },
+        "parameter": [
+          "3f800000",
+          "80000000",
+          "00000000",
+          "7f800000",
+          "ff800000",
+          "7fc12345",
+          "00800000",
+          "00000001"
+        ]
+      },
+      {
+        "dtype": "float32",
+        "gradients": [
+          [
+            "ffc54321",
+            "7f800000",
+            "ff800000",
+            "00000000",
+            "7f800000",
+            "3f800000",
+            "00000001",
+            "80000000"
+          ],
+          [
+            "3f000000",
+            "3e800000",
+            "80000000",
+            "3f800000",
+            "3f800000",
+            "7fc34567",
+            "00800000",
+            "80000001"
+          ],
+          [
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000",
+            "00000000"
+          ]
+        ],
+        "id": "float32-zero_lr-ieee",
+        "options": {
+          "dampening": 0,
+          "lr": 0,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0
+        },
+        "parameter": [
+          "3f800000",
+          "80000000",
+          "00000000",
+          "7f800000",
+          "ff800000",
+          "7fc12345",
+          "00800000",
+          "00000001"
+        ]
+      },
+      {
+        "dtype": "float64",
+        "gradients": [
+          [
+            "fff8543212345678",
+            "7ff0000000000000",
+            "fff0000000000000",
+            "0000000000000000",
+            "7ff0000000000000",
+            "3ff0000000000000",
+            "0000000000000001",
+            "8000000000000000"
+          ],
+          [
+            "3fe0000000000000",
+            "3fd0000000000000",
+            "8000000000000000",
+            "3ff0000000000000",
+            "3ff0000000000000",
+            "7ff83456789abcde",
+            "0010000000000000",
+            "8000000000000001"
+          ],
+          [
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000"
+          ]
+        ],
+        "id": "float64-plain-ieee",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0,
+          "nesterov": false,
+          "weight_decay": 0
+        },
+        "parameter": [
+          "3ff0000000000000",
+          "8000000000000000",
+          "0000000000000000",
+          "7ff0000000000000",
+          "fff0000000000000",
+          "7ff8123456789abc",
+          "0010000000000000",
+          "0000000000000001"
+        ]
+      },
+      {
+        "dtype": "float64",
+        "gradients": [
+          [
+            "fff8543212345678",
+            "7ff0000000000000",
+            "fff0000000000000",
+            "0000000000000000",
+            "7ff0000000000000",
+            "3ff0000000000000",
+            "0000000000000001",
+            "8000000000000000"
+          ],
+          [
+            "3fe0000000000000",
+            "3fd0000000000000",
+            "8000000000000000",
+            "3ff0000000000000",
+            "3ff0000000000000",
+            "7ff83456789abcde",
+            "0010000000000000",
+            "8000000000000001"
+          ],
+          [
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000"
+          ]
+        ],
+        "id": "float64-momentum-ieee",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0
+        },
+        "parameter": [
+          "3ff0000000000000",
+          "8000000000000000",
+          "0000000000000000",
+          "7ff0000000000000",
+          "fff0000000000000",
+          "7ff8123456789abc",
+          "0010000000000000",
+          "0000000000000001"
+        ]
+      },
+      {
+        "dtype": "float64",
+        "gradients": [
+          [
+            "fff8543212345678",
+            "7ff0000000000000",
+            "fff0000000000000",
+            "0000000000000000",
+            "7ff0000000000000",
+            "3ff0000000000000",
+            "0000000000000001",
+            "8000000000000000"
+          ],
+          [
+            "3fe0000000000000",
+            "3fd0000000000000",
+            "8000000000000000",
+            "3ff0000000000000",
+            "3ff0000000000000",
+            "7ff83456789abcde",
+            "0010000000000000",
+            "8000000000000001"
+          ],
+          [
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000"
+          ]
+        ],
+        "id": "float64-decay-ieee",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "parameter": [
+          "3ff0000000000000",
+          "8000000000000000",
+          "0000000000000000",
+          "7ff0000000000000",
+          "fff0000000000000",
+          "7ff8123456789abc",
+          "0010000000000000",
+          "0000000000000001"
+        ]
+      },
+      {
+        "dtype": "float64",
+        "gradients": [
+          [
+            "fff8543212345678",
+            "7ff0000000000000",
+            "fff0000000000000",
+            "0000000000000000",
+            "7ff0000000000000",
+            "3ff0000000000000",
+            "0000000000000001",
+            "8000000000000000"
+          ],
+          [
+            "3fe0000000000000",
+            "3fd0000000000000",
+            "8000000000000000",
+            "3ff0000000000000",
+            "3ff0000000000000",
+            "7ff83456789abcde",
+            "0010000000000000",
+            "8000000000000001"
+          ],
+          [
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000"
+          ]
+        ],
+        "id": "float64-maximize-ieee",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": true,
+          "momentum": 0,
+          "nesterov": false,
+          "weight_decay": 0
+        },
+        "parameter": [
+          "3ff0000000000000",
+          "8000000000000000",
+          "0000000000000000",
+          "7ff0000000000000",
+          "fff0000000000000",
+          "7ff8123456789abc",
+          "0010000000000000",
+          "0000000000000001"
+        ]
+      },
+      {
+        "dtype": "float64",
+        "gradients": [
+          [
+            "fff8543212345678",
+            "7ff0000000000000",
+            "fff0000000000000",
+            "0000000000000000",
+            "7ff0000000000000",
+            "3ff0000000000000",
+            "0000000000000001",
+            "8000000000000000"
+          ],
+          [
+            "3fe0000000000000",
+            "3fd0000000000000",
+            "8000000000000000",
+            "3ff0000000000000",
+            "3ff0000000000000",
+            "7ff83456789abcde",
+            "0010000000000000",
+            "8000000000000001"
+          ],
+          [
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000"
+          ]
+        ],
+        "id": "float64-combined-ieee",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": true,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0.1
+        },
+        "parameter": [
+          "3ff0000000000000",
+          "8000000000000000",
+          "0000000000000000",
+          "7ff0000000000000",
+          "fff0000000000000",
+          "7ff8123456789abc",
+          "0010000000000000",
+          "0000000000000001"
+        ]
+      },
+      {
+        "dtype": "float64",
+        "gradients": [
+          [
+            "fff8543212345678",
+            "7ff0000000000000",
+            "fff0000000000000",
+            "0000000000000000",
+            "7ff0000000000000",
+            "3ff0000000000000",
+            "0000000000000001",
+            "8000000000000000"
+          ],
+          [
+            "3fe0000000000000",
+            "3fd0000000000000",
+            "8000000000000000",
+            "3ff0000000000000",
+            "3ff0000000000000",
+            "7ff83456789abcde",
+            "0010000000000000",
+            "8000000000000001"
+          ],
+          [
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000"
+          ]
+        ],
+        "id": "float64-dampened-ieee",
+        "options": {
+          "dampening": 0.25,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.75,
+          "nesterov": false,
+          "weight_decay": 0
+        },
+        "parameter": [
+          "3ff0000000000000",
+          "8000000000000000",
+          "0000000000000000",
+          "7ff0000000000000",
+          "fff0000000000000",
+          "7ff8123456789abc",
+          "0010000000000000",
+          "0000000000000001"
+        ]
+      },
+      {
+        "dtype": "float64",
+        "gradients": [
+          [
+            "fff8543212345678",
+            "7ff0000000000000",
+            "fff0000000000000",
+            "0000000000000000",
+            "7ff0000000000000",
+            "3ff0000000000000",
+            "0000000000000001",
+            "8000000000000000"
+          ],
+          [
+            "3fe0000000000000",
+            "3fd0000000000000",
+            "8000000000000000",
+            "3ff0000000000000",
+            "3ff0000000000000",
+            "7ff83456789abcde",
+            "0010000000000000",
+            "8000000000000001"
+          ],
+          [
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000"
+          ]
+        ],
+        "id": "float64-nesterov-ieee",
+        "options": {
+          "dampening": 0,
+          "lr": 0.1,
+          "maximize": false,
+          "momentum": 0.5,
+          "nesterov": true,
+          "weight_decay": 0
+        },
+        "parameter": [
+          "3ff0000000000000",
+          "8000000000000000",
+          "0000000000000000",
+          "7ff0000000000000",
+          "fff0000000000000",
+          "7ff8123456789abc",
+          "0010000000000000",
+          "0000000000000001"
+        ]
+      },
+      {
+        "dtype": "float64",
+        "gradients": [
+          [
+            "fff8543212345678",
+            "7ff0000000000000",
+            "fff0000000000000",
+            "0000000000000000",
+            "7ff0000000000000",
+            "3ff0000000000000",
+            "0000000000000001",
+            "8000000000000000"
+          ],
+          [
+            "3fe0000000000000",
+            "3fd0000000000000",
+            "8000000000000000",
+            "3ff0000000000000",
+            "3ff0000000000000",
+            "7ff83456789abcde",
+            "0010000000000000",
+            "8000000000000001"
+          ],
+          [
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000",
+            "0000000000000000"
+          ]
+        ],
+        "id": "float64-zero_lr-ieee",
+        "options": {
+          "dampening": 0,
+          "lr": 0,
+          "maximize": false,
+          "momentum": 0.9,
+          "nesterov": false,
+          "weight_decay": 0
+        },
+        "parameter": [
+          "3ff0000000000000",
+          "8000000000000000",
+          "0000000000000000",
+          "7ff0000000000000",
+          "fff0000000000000",
+          "7ff8123456789abc",
+          "0010000000000000",
+          "0000000000000001"
+        ]
+      }
+    ],
+    "schema": "heptatorch.sgd.ieee16.rawbits.v1"
+  },
+  "torch_python": "/tmp/HeptaTorch-original35-ai395-original-oracle-prefix-v1/oracle/bin/python",
+  "torch_source": "/tmp/HeptaTorch-original35-ai395-original-oracle-prefix-v1/oracle/lib/python3.12/site-packages/torch/optim/sgd.py",
+  "worker": "import argparse,json,pathlib,struct,sys,traceback,hashlib\nap=argparse.ArgumentParser()\nfor k in(\"backend\",\"output\",\"image\",\"client\",\"expected\"):ap.add_argument(\"--\"+k,required=True)\na=ap.parse_args();O=pathlib.Path(a.output);O.mkdir(parents=True,exist_ok=False);plan=json.load(sys.stdin)\nif a.backend==\"native\":sys.path.insert(0,a.client);import heptatorch as ht\nelse:import torch as ht\ndef observe(t):\n if a.backend==\"native\":meta,raw=t._values()\n else:raw=bytes(t.detach().contiguous().view(ht.uint8).tolist())\n return {\"raw\":raw.hex(),\"dtype\":str(t.dtype),\"shape\":list(t.shape),\"stride\":list(t.stride()),\"version\":t._version,\"requires_grad\":bool(t.requires_grad)}\ndef make(bits,dtype,requires=False):\n width=4 if str(dtype)==\"torch.float32\"else 8;raw=b\"\".join(int(x,16).to_bytes(width,\"little\")for x in bits)\n if a.backend==\"native\":\n  from heptatorch._tensor import _literal\n  return s._wrap(s.native.request([_literal(raw,(len(bits),),dtype,int(requires))])[0])\n return ht.frombuffer(bytearray(raw),dtype=dtype).clone().requires_grad_(requires)\nrows=[]\nfor c in plan[\"cases\"]:\n s=None;objects=[];row={\"id\":c[\"id\"],\"steps\":[]}\n try:\n  dtype=getattr(ht,c[\"dtype\"])\n  if a.backend==\"native\":\n   s=ht.TensorSession(a.image,expected_sha256=a.expected,trace_directory=O/(c[\"id\"]+\"-trace\"));p=make(c[\"parameter\"],dtype,True);objects.append(p);buffer=None;opt=ht.optim.SGD([p],foreach=False,**c[\"options\"])\n  else:\n   p=make(c[\"parameter\"],dtype,True);opt=ht.optim.SGD([p],foreach=False,**c[\"options\"])\n  g=None\n  for i,values in enumerate(c[\"gradients\"]):\n   if a.backend==\"native\":ng=make(values,dtype);objects.append(ng)\n   else:ng=make(values,dtype)\n   p.grad=ng\n   if a.backend==\"native\"and g is not None:g.release()\n   g=ng\n   if a.backend==\"native\":\n    opt.step();buffer=opt.state.get(p,{}).get(\"momentum_buffer\")\n    if buffer is not None and all(x is not buffer for x in objects):objects.append(buffer)\n   else:opt.step();buffer=opt.state.get(p,{}).get(\"momentum_buffer\")\n   row[\"steps\"].append({\"parameter\":observe(p),\"gradient\":observe(g),\"buffer\":None if buffer is None else observe(buffer)})\n\n  if a.backend==\"native\":\n   p.grad=None\n   for t in reversed(objects):\n    if not t._released:t.release()\n   row[\"audit\"]=s.audit()\n  row[\"status\"]=\"PASS_EXECUTION\"\n except Exception as e:row[\"status\"]=\"FAIL\";row[\"error\"]={\"type\":type(e).__name__,\"message\":str(e),\"status\":getattr(e,\"status\",None),\"traceback\":traceback.format_exc()}\n finally:\n  if s is not None:\n   try:s.close()\n   except Exception as e:row[\"close_error\"]=repr(e);row[\"status\"]=\"FAIL\"\n rows.append(row)\nresult={\"backend\":a.backend,\"torch_version\":getattr(ht,\"__version__\",None),\"cases\":rows,\"executed\":len(rows),\"succeeded\":sum(r[\"status\"]==\"PASS_EXECUTION\"for r in rows)}\nb=(json.dumps(result,sort_keys=True,indent=2)+\"\\n\").encode();(O/\"REPORT.json\").write_bytes(b);print(json.dumps({\"report\":str(O/\"REPORT.json\"),\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest(),\"executed\":len(rows),\"succeeded\":result[\"succeeded\"]}))\nsys.exit(0 if result[\"succeeded\"]==len(rows)else 1)\n"
+}

@@ -1,0 +1,747 @@
+{
+  "capacity_controller_derivation": {
+    "after": "import ast,collections,copy,difflib,hashlib,json,os,re,stat,sys,traceback,types\nfrom pathlib import Path\nq=json.load(sys.stdin);O=Path(q[\"output\"]);O.mkdir(parents=True,exist_ok=False);F=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\");inputs={}\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(j):return(json.dumps(j,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef read(p,expected=None):\n p=Path(p);s=p.lstat();assert stat.S_ISREG(s.st_mode)and s.st_nlink==1 and not any(x.is_symlink()for x in(p,*p.parents));ph={k:str(getattr(s,k))for k in F};b=p.read_bytes();assert ph=={k:str(getattr(p.lstat(),k))for k in F}\n if expected:assert pin(b)=={k:expected[k]for k in(\"bytes\",\"sha256\")},str(p)\n inputs[str(p)]=dict(path=str(p),**pin(b),physical=ph);return b\ndef put(p,b):\n p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:assert f.write(b)==len(b);f.flush();os.fsync(f.fileno())\n assert p.read_bytes()==b;return dict(path=str(p),**pin(b))\ndef members(root):\n root=Path(root);return {p.relative_to(root).as_posix():read(p)for p in sorted(root.rglob(\"*\"))if p.is_file()}\ndef change(before,edits):\n x=before\n for e in edits:\n  a=e[\"before\"].encode();b=e[\"after\"].encode();assert a!=b and x.count(a)==1,(a[:100],x.count(a));x=x.replace(a,b,1)\n after=x\n for e in reversed(edits):\n  a=e[\"before\"].encode();b=e[\"after\"].encode();assert x.count(b)==1;x=x.replace(b,a,1)\n assert x==before\n return after\ndef line_edits(a,b):\n ed=[dict(before=a.decode(),after=b.decode())];assert change(a,ed)==b;return ed\n\nimport subprocess,time\nput(O/\"CONTROLLER.py\",q[\"controller\"].encode());put(O/\"REQUEST.json\",enc(q));report=dict(status=\"RUNNING\",full_pytorch_rewrite_complete=False)\ntry:\n P=O/\"package\";P.mkdir();D=Path(q[\"donor\"]);original={}\n for row in q[\"donor_files\"]:\n  rel=row[\"path\"];raw=read(D/rel,row);assert hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()==row[\"blob\"]\n  original[rel]=raw;put(P/\"original\"/rel,raw)\n  if rel.startswith(\"tests/\"):put(P/rel,raw)\n oldrun=original[\"tests/run.py\"];newrun=q[\"runner\"].encode();assert change(oldrun,q[\"runner_edits\"])==newrun;compile(newrun,\"cumulative_run103.py\",\"exec\")\n # This is a newly created, isolated control copy; replace only its outer binding runner.\n (P/\"tests/run.py\").unlink();put(P/\"tests/run.py\",newrun)\n source=json.loads(read(q[\"source\"][\"path\"],q[\"source\"]));assert source[\"status\"]==\"PASS_COMPLETE_SOURCE_AND_DUAL60_INVERSE\"and source[\"functions\"]==4009 and source[\"units\"]==42 and source[\"source_external_calls\"]==30974 and source[\"all4009_owner_positions_identical\"]and source[\"original934_positions_retained\"]\n cold=json.loads(read(q[\"cold\"][\"path\"],q[\"cold\"]));assert cold[\"status\"]==\"PASS_SGD_FRESH43_NATIVE_BUILD\"and cold[\"external_calls\"]==30974 and cold[\"functions\"]==4009 and cold[\"units\"]==42\n cold_report=json.loads(read(cold[\"cold_report\"][\"path\"],cold[\"cold_report\"]));assert cold_report[\"status\"]==\"PASS_ONE_COLD_BUILD\"and cold_report[\"native_compiler_and_linker_processes\"]==43 and cold_report[\"actual_elf_external_calls\"]==30974 and cold_report[\"all_input_and_output_bytes_and_nine_physical_fields_unchanged\"]\n C=Path(q[\"cold_root\"]);candidate=C/\"candidate\";actual=members(candidate);assert len(actual)==60 and set(actual)==set(source[\"source60\"])\n for name,b in actual.items():assert pin(b)=={k:source[\"source60\"][name][k]for k in(\"bytes\",\"sha256\")}\n composition_raw=read(q[\"composition\"][\"path\"],q[\"composition\"]);m=types.ModuleType(\"complete_source_binding\");m.__file__=q[\"composition\"][\"path\"];exec(compile(composition_raw,m.__file__,\"exec\"),m.__dict__)\n c=m.Composition(candidate);prior=m.Composition(Path(q[\"parent_source\"]));assert len(c.old)==len(prior.old)==4009 and c.ownership==prior.ownership\n changed={d[\"name\"]:d for d in source[\"changed_functions\"]};assert len(changed)==186\n for name,body in c.old.items():\n  if name in changed:\n   d=changed[name];a=read(d[\"before\"][\"path\"],d[\"before\"]);b=read(d[\"after\"][\"path\"],d[\"after\"]);assert a==prior.old[name]and b==body and change(a,d[\"edits\"])==b\n  else:assert body==prior.old[name]\n export_proof={}\n for name,(entry,raw,parsed)in c.rows.items():\n  before=prior.rows[name][2];assert parsed[\"exports\"]==before[\"exports\"];export_proof[name]=dict(exports=sorted(parsed[\"exports\"]),whole_exports_identical=True)\n inverse={}\n for name,p in source[\"dual_inverses\"].items():\n  v=json.loads(read(p[\"path\"],p));assert v[\"status\"]==\"PASS_EXACT_ALL60_INVERSE\"and len(v[\"files\"])==60\n  inverse[name]=dict(report=p,files=v[\"files\"])\n admission=dict(schema=\"heptatorch.cumulative-group.source-admission.r43.v1\",status=\"PASS_SOURCE_ONLY\",complete60_inverse=True,whole_function_inverse=True,all_exports_unchanged=True,all_owner_positions_unchanged=True,whole_runtime_inverse=True,after={k:pin(v)for k,v in actual.items()},external_calls_after=30974,functions=4009,units=42,source_proof=q[\"source\"],inverse_reports=inverse,exports=export_proof,changed_functions=source[\"changed_functions\"],native_executed=False,full_pytorch_rewrite_complete=False)\n ap=put(P/\"CUMULATIVE_SOURCE_ADMISSION.json\",enc(admission))\n cp=json.loads(read(source[\"client14_proof\"][\"path\"],source[\"client14_proof\"]));assert cp[\"status\"]==\"PASS_EXACT14_INVERSE\"and len(cp[\"modules\"])==14\n client=Path(source[\"client14\"]);front=members(client);assert set(front)==set(cp[\"modules\"])\n for name,b in front.items():assert pin(b)=={k:cp[\"modules\"][name][k]for k in(\"bytes\",\"sha256\")}\n E=json.loads(original[\"EXPECTED.json\"]);before_expected=copy.deepcopy(E);E[\"source60\"]={k:pin(v)for k,v in actual.items()};E[\"client14\"]={k:pin(v)for k,v in front.items()};E[\"external_calls\"]=30974\n whole=cold[\"products\"][\"cold1\"][\"whole_products\"];E[\"native\"]=whole[\"heptatorch\"];E[\"objects42\"]={k:v for k,v in whole.items()if k.endswith(\".o\")};E[\"whole_products\"]=whole\n assert len(E[\"objects42\"])==42 and E[\"limits\"]==c.builder.LIMITS\n assert E[\"native\"][\"sha256\"]==\"d7b31489f97ca6d23a9d83c6cd23d134413654f6aa3bf69a0b5ce7df2825e49d\"\n put(P/\"CUMULATIVE_EXPECTED.json\",enc(E))\n inverse_expected=copy.deepcopy(E);inverse_expected.pop(\"whole_products\")\n for k in(\"source60\",\"client14\",\"external_calls\",\"native\",\"objects42\"):inverse_expected[k]=before_expected[k]\n assert inverse_expected==before_expected\n expected_text_edit=[dict(before=original[\"EXPECTED.json\"].decode(),after=enc(E).decode())];assert change(original[\"EXPECTED.json\"],expected_text_edit)==enc(E)\n put(P/\"RUNNER_DERIVATION.json\",enc(dict(status=\"PASS_COMPLETE_OUTER_BINDING_INVERSE\",before=pin(oldrun),after=pin(newrun),edits=q[\"runner_edits\"],whole_inverse_exact=True,expected_before=before_expected,expected_after=E,expected_changed_keys=[\"source60\",\"client14\",\"external_calls\",\"native\",\"objects42\",\"whole_products\"],expected_whole_inverse=True,expected_text_edits=expected_text_edit,original_workers_and_plans_and_all_comparisons_unchanged=True)))\n put(P/\"README.md\",b\"Same original group44, protocol43 and original16 on the cumulative Copy/group image. The original published capsule is preserved verbatim under original/. Only outer source/native/client bindings change; full program/index inverses are recorded.\\n\")\n I=json.loads(original[\"QUALIFICATION_INPUTS.json\"]);oldI=copy.deepcopy(I);I[\"files\"]={p:pin(b)for p,b in members(P).items()};ip=put(P/\"QUALIFICATION_INPUTS.json\",enc(I))\n for rel,b in original.items():\n  assert read(P/\"original\"/rel)==b\n  if rel.startswith(\"tests/\")and rel!=\"tests/run.py\":assert read(P/rel)==b\n put(O/\"PREPARED.json\",enc(dict(status=\"PASS_ORIGINAL103_BINDINGS_ONLY\",package=str(P),inputs=ip,source_admission=ap,source=q[\"source\"],cold=q[\"cold\"],image=E[\"native\"],client14=E[\"client14\"],original_qualification_index=oldI,source_original_files=len(original),all_workers_oracles_plans_unchanged=True)))\n argv=[\"/usr/bin/python3\",\"-I\",\"-S\",\"-B\",str(P/\"tests/run.py\"),\"--cold\",str(C),\"--client\",str(client),\"--output\",str(O/\"actual\"),\"--inputs-sha256\",ip[\"sha256\"]]\n request=put(O/\"EXECUTION.json\",enc(dict(argv=argv,timeout_seconds=600,automatic_retry=False)))\n start=time.monotonic()\n with(O/\"stdout\").open(\"xb\")as so,(O/\"stderr\").open(\"xb\")as se:\n  process=subprocess.run(argv,stdout=so,stderr=se,timeout=600);so.flush();se.flush();os.fsync(so.fileno());os.fsync(se.fileno())\n receipt=put(O/\"PROCESS.json\",enc(dict(exit_code=process.returncode,seconds=time.monotonic()-start,stdout=dict(path=str(O/\"stdout\"),**pin(read(O/\"stdout\"))),stderr=dict(path=str(O/\"stderr\"),**pin(read(O/\"stderr\"))),automatic_retry=False)))\n assert process.returncode==0,read(O/\"stderr\").decode()[-4000:]\n result=json.loads(read(O/\"actual/REPORT.json\"));assert result[\"status\"]==\"PASS_F64_GROUP_PUBLIC103\"and result[\"count\"]==result[\"passed\"]==103 and result[\"actual_atomic_rejection_checks\"]==94 and result[\"all_actual_103_lifetime_and_independent_wire_owner_replay\"]and result[\"all_bound_inputs_bytes_and_nine_fields_unchanged\"]\n for p,row in inputs.items():assert pin(Path(p).read_bytes())=={k:row[k]for k in(\"bytes\",\"sha256\")}and row[\"physical\"]=={k:str(getattr(Path(p).lstat(),k))for k in F}\n report.update(status=\"PASS_SAME_IMAGE_ORIGINAL_GROUP103\",count=103,passed=103,rejections=94,actual=dict(path=str(O/\"actual/REPORT.json\"),**pin(read(O/\"actual/REPORT.json\"))),package=str(P),inputs=ip,source=q[\"source\"],cold=q[\"cold\"],image=E[\"native\"],client14=E[\"client14\"],process=receipt,original_program_inverse=True,all_inputs_unchanged=True)\nexcept BaseException as e:report.update(status=\"FAIL\",error=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc()))\nrp=put(O/\"REPORT.json\",enc(report));print(json.dumps(dict(status=report[\"status\"],report=rp,error=report.get(\"error\"),actual=report.get(\"actual\"))),flush=True);sys.exit(0 if report[\"status\"].startswith(\"PASS\")else 2)\n",
+    "all_original103_workers_and_predicates_unchanged": true,
+    "before": "import ast,collections,copy,difflib,hashlib,json,os,re,stat,sys,traceback,types\nfrom pathlib import Path\nq=json.load(sys.stdin);O=Path(q[\"output\"]);O.mkdir(parents=True,exist_ok=False);F=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\");inputs={}\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(j):return(json.dumps(j,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef read(p,expected=None):\n p=Path(p);s=p.lstat();assert stat.S_ISREG(s.st_mode)and s.st_nlink==1 and not any(x.is_symlink()for x in(p,*p.parents));ph={k:str(getattr(s,k))for k in F};b=p.read_bytes();assert ph=={k:str(getattr(p.lstat(),k))for k in F}\n if expected:assert pin(b)=={k:expected[k]for k in(\"bytes\",\"sha256\")},str(p)\n inputs[str(p)]=dict(path=str(p),**pin(b),physical=ph);return b\ndef put(p,b):\n p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:assert f.write(b)==len(b);f.flush();os.fsync(f.fileno())\n assert p.read_bytes()==b;return dict(path=str(p),**pin(b))\ndef members(root):\n root=Path(root);return {p.relative_to(root).as_posix():read(p)for p in sorted(root.rglob(\"*\"))if p.is_file()}\ndef change(before,edits):\n x=before\n for e in edits:\n  a=e[\"before\"].encode();b=e[\"after\"].encode();assert a!=b and x.count(a)==1,(a[:100],x.count(a));x=x.replace(a,b,1)\n after=x\n for e in reversed(edits):\n  a=e[\"before\"].encode();b=e[\"after\"].encode();assert x.count(b)==1;x=x.replace(b,a,1)\n assert x==before\n return after\ndef line_edits(a,b):\n ed=[dict(before=a.decode(),after=b.decode())];assert change(a,ed)==b;return ed\n\nimport subprocess,time\nput(O/\"CONTROLLER.py\",q[\"controller\"].encode());put(O/\"REQUEST.json\",enc(q));report=dict(status=\"RUNNING\",full_pytorch_rewrite_complete=False)\ntry:\n P=O/\"package\";P.mkdir();D=Path(q[\"donor\"]);original={}\n for row in q[\"donor_files\"]:\n  rel=row[\"path\"];raw=read(D/rel,row);assert hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()==row[\"blob\"]\n  original[rel]=raw;put(P/\"original\"/rel,raw)\n  if rel.startswith(\"tests/\"):put(P/rel,raw)\n oldrun=original[\"tests/run.py\"];newrun=q[\"runner\"].encode();assert change(oldrun,q[\"runner_edits\"])==newrun;compile(newrun,\"cumulative_run103.py\",\"exec\")\n # This is a newly created, isolated control copy; replace only its outer binding runner.\n (P/\"tests/run.py\").unlink();put(P/\"tests/run.py\",newrun)\n source=json.loads(read(q[\"source\"][\"path\"],q[\"source\"]));assert source[\"status\"]==\"PASS_COMPLETE_SOURCE_AND_DUAL60_INVERSE\"and source[\"functions\"]==4009 and source[\"units\"]==42 and source[\"source_external_calls\"]==32669 and source[\"all4009_owner_positions_identical\"]and source[\"original934_positions_retained\"]\n cold=json.loads(read(q[\"cold\"][\"path\"],q[\"cold\"]));assert cold[\"status\"]==\"PASS_SGD_FRESH43_NATIVE_BUILD\"and cold[\"external_calls\"]==32669 and cold[\"functions\"]==4009 and cold[\"units\"]==42\n cold_report=json.loads(read(cold[\"cold_report\"][\"path\"],cold[\"cold_report\"]));assert cold_report[\"status\"]==\"PASS_ONE_COLD_BUILD\"and cold_report[\"native_compiler_and_linker_processes\"]==43 and cold_report[\"actual_elf_external_calls\"]==32669 and cold_report[\"all_input_and_output_bytes_and_nine_physical_fields_unchanged\"]\n C=Path(q[\"cold_root\"]);candidate=C/\"candidate\";actual=members(candidate);assert len(actual)==60 and set(actual)==set(source[\"source60\"])\n for name,b in actual.items():assert pin(b)=={k:source[\"source60\"][name][k]for k in(\"bytes\",\"sha256\")}\n composition_raw=read(q[\"composition\"][\"path\"],q[\"composition\"]);m=types.ModuleType(\"complete_source_binding\");m.__file__=q[\"composition\"][\"path\"];exec(compile(composition_raw,m.__file__,\"exec\"),m.__dict__)\n c=m.Composition(candidate);prior=m.Composition(Path(q[\"parent_source\"]));assert len(c.old)==len(prior.old)==4009 and c.ownership==prior.ownership\n changed={d[\"name\"]:d for d in source[\"changed_functions\"]};assert len(changed)==4\n for name,body in c.old.items():\n  if name in changed:\n   d=changed[name];a=read(d[\"before\"][\"path\"],d[\"before\"]);b=read(d[\"after\"][\"path\"],d[\"after\"]);assert a==prior.old[name]and b==body and change(a,d[\"edits\"])==b\n  else:assert body==prior.old[name]\n export_proof={}\n for name,(entry,raw,parsed)in c.rows.items():\n  before=prior.rows[name][2];assert parsed[\"exports\"]==before[\"exports\"];export_proof[name]=dict(exports=sorted(parsed[\"exports\"]),whole_exports_identical=True)\n inverse={}\n for name,p in source[\"dual_inverses\"].items():\n  v=json.loads(read(p[\"path\"],p));assert v[\"status\"]==\"PASS_EXACT_ALL60_INVERSE\"and len(v[\"files\"])==60\n  inverse[name]=dict(report=p,files=v[\"files\"])\n admission=dict(schema=\"heptatorch.cumulative-group.source-admission.r43.v1\",status=\"PASS_SOURCE_ONLY\",complete60_inverse=True,whole_function_inverse=True,all_exports_unchanged=True,all_owner_positions_unchanged=True,whole_runtime_inverse=True,after={k:pin(v)for k,v in actual.items()},external_calls_after=32669,functions=4009,units=42,source_proof=q[\"source\"],inverse_reports=inverse,exports=export_proof,changed_functions=source[\"changed_functions\"],native_executed=False,full_pytorch_rewrite_complete=False)\n ap=put(P/\"CUMULATIVE_SOURCE_ADMISSION.json\",enc(admission))\n cp=json.loads(read(source[\"client14_proof\"][\"path\"],source[\"client14_proof\"]));assert cp[\"status\"]==\"PASS_EXACT14_INVERSE\"and len(cp[\"modules\"])==14\n client=Path(source[\"client14\"]);front=members(client);assert set(front)==set(cp[\"modules\"])\n for name,b in front.items():assert pin(b)=={k:cp[\"modules\"][name][k]for k in(\"bytes\",\"sha256\")}\n E=json.loads(original[\"EXPECTED.json\"]);before_expected=copy.deepcopy(E);E[\"source60\"]={k:pin(v)for k,v in actual.items()};E[\"client14\"]={k:pin(v)for k,v in front.items()};E[\"external_calls\"]=32669\n whole=cold[\"products\"][\"cold1\"][\"whole_products\"];E[\"native\"]=whole[\"heptatorch\"];E[\"objects42\"]={k:v for k,v in whole.items()if k.endswith(\".o\")};E[\"whole_products\"]=whole\n assert len(E[\"objects42\"])==42 and E[\"limits\"]==c.builder.LIMITS\n assert E[\"native\"][\"sha256\"]==\"64752a0f91133867de4952f194b954e26bd6a7b7d53d8f150a2dfb962b65f8d9\"\n put(P/\"CUMULATIVE_EXPECTED.json\",enc(E))\n inverse_expected=copy.deepcopy(E);inverse_expected.pop(\"whole_products\")\n for k in(\"source60\",\"client14\",\"external_calls\",\"native\",\"objects42\"):inverse_expected[k]=before_expected[k]\n assert inverse_expected==before_expected\n expected_text_edit=[dict(before=original[\"EXPECTED.json\"].decode(),after=enc(E).decode())];assert change(original[\"EXPECTED.json\"],expected_text_edit)==enc(E)\n put(P/\"RUNNER_DERIVATION.json\",enc(dict(status=\"PASS_COMPLETE_OUTER_BINDING_INVERSE\",before=pin(oldrun),after=pin(newrun),edits=q[\"runner_edits\"],whole_inverse_exact=True,expected_before=before_expected,expected_after=E,expected_changed_keys=[\"source60\",\"client14\",\"external_calls\",\"native\",\"objects42\",\"whole_products\"],expected_whole_inverse=True,expected_text_edits=expected_text_edit,original_workers_and_plans_and_all_comparisons_unchanged=True)))\n put(P/\"README.md\",b\"Same original group44, protocol43 and original16 on the cumulative Copy/group image. The original published capsule is preserved verbatim under original/. Only outer source/native/client bindings change; full program/index inverses are recorded.\\n\")\n I=json.loads(original[\"QUALIFICATION_INPUTS.json\"]);oldI=copy.deepcopy(I);I[\"files\"]={p:pin(b)for p,b in members(P).items()};ip=put(P/\"QUALIFICATION_INPUTS.json\",enc(I))\n for rel,b in original.items():\n  assert read(P/\"original\"/rel)==b\n  if rel.startswith(\"tests/\")and rel!=\"tests/run.py\":assert read(P/rel)==b\n put(O/\"PREPARED.json\",enc(dict(status=\"PASS_ORIGINAL103_BINDINGS_ONLY\",package=str(P),inputs=ip,source_admission=ap,source=q[\"source\"],cold=q[\"cold\"],image=E[\"native\"],client14=E[\"client14\"],original_qualification_index=oldI,source_original_files=len(original),all_workers_oracles_plans_unchanged=True)))\n argv=[\"/usr/bin/python3\",\"-I\",\"-S\",\"-B\",str(P/\"tests/run.py\"),\"--cold\",str(C),\"--client\",str(client),\"--output\",str(O/\"actual\"),\"--inputs-sha256\",ip[\"sha256\"]]\n request=put(O/\"EXECUTION.json\",enc(dict(argv=argv,timeout_seconds=600,automatic_retry=False)))\n start=time.monotonic()\n with(O/\"stdout\").open(\"xb\")as so,(O/\"stderr\").open(\"xb\")as se:\n  process=subprocess.run(argv,stdout=so,stderr=se,timeout=600);so.flush();se.flush();os.fsync(so.fileno());os.fsync(se.fileno())\n receipt=put(O/\"PROCESS.json\",enc(dict(exit_code=process.returncode,seconds=time.monotonic()-start,stdout=dict(path=str(O/\"stdout\"),**pin(read(O/\"stdout\"))),stderr=dict(path=str(O/\"stderr\"),**pin(read(O/\"stderr\"))),automatic_retry=False)))\n assert process.returncode==0,read(O/\"stderr\").decode()[-4000:]\n result=json.loads(read(O/\"actual/REPORT.json\"));assert result[\"status\"]==\"PASS_F64_GROUP_PUBLIC103\"and result[\"count\"]==result[\"passed\"]==103 and result[\"actual_atomic_rejection_checks\"]==94 and result[\"all_actual_103_lifetime_and_independent_wire_owner_replay\"]and result[\"all_bound_inputs_bytes_and_nine_fields_unchanged\"]\n for p,row in inputs.items():assert pin(Path(p).read_bytes())=={k:row[k]for k in(\"bytes\",\"sha256\")}and row[\"physical\"]=={k:str(getattr(Path(p).lstat(),k))for k in F}\n report.update(status=\"PASS_SAME_IMAGE_ORIGINAL_GROUP103\",count=103,passed=103,rejections=94,actual=dict(path=str(O/\"actual/REPORT.json\"),**pin(read(O/\"actual/REPORT.json\"))),package=str(P),inputs=ip,source=q[\"source\"],cold=q[\"cold\"],image=E[\"native\"],client14=E[\"client14\"],process=receipt,original_program_inverse=True,all_inputs_unchanged=True)\nexcept BaseException as e:report.update(status=\"FAIL\",error=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc()))\nrp=put(O/\"REPORT.json\",enc(report));print(json.dumps(dict(status=report[\"status\"],report=rp,error=report.get(\"error\"),actual=report.get(\"actual\"))),flush=True);sys.exit(0 if report[\"status\"].startswith(\"PASS\")else 2)\n",
+    "changed_source_population_186_existing_callees_only": true,
+    "edits": [
+      {
+        "after": "30974",
+        "before": "32669",
+        "count": 5
+      },
+      {
+        "after": "assert len(changed)==186",
+        "before": "assert len(changed)==4",
+        "count": 1
+      },
+      {
+        "after": "d7b31489f97ca6d23a9d83c6cd23d134413654f6aa3bf69a0b5ce7df2825e49d",
+        "before": "64752a0f91133867de4952f194b954e26bd6a7b7d53d8f150a2dfb962b65f8d9",
+        "count": 1
+      }
+    ],
+    "whole_inverse_exact": true
+  },
+  "capacity_parent": "/home/qq/HeptaTorch-work/r43-cumulative-saved-getw-expanded-root-v1/candidate",
+  "capacity_source": {
+    "bytes": 594320,
+    "path": "/home/qq/HeptaTorch-work/r43-cumulative-saved-getw-expanded-root-v1/SOURCE_PROOF.json",
+    "sha256": "8b6180df2953a58ab66bd68356d5a332565308026124123ae3e6f09331a988ea"
+  },
+  "client": "/home/qq/HeptaTorch-work/r44-cumulative-stateful-sgd-root-v1/client14",
+  "cold": {
+    "bytes": 8411,
+    "path": "/home/qq/HeptaTorch-work/r44-stateful-sgd-gates-numeric-v1/cold-v1/REPORT.json",
+    "sha256": "11b24dca595714471a884bd8f4b9f4000bd80a158956a70313726ee62ebbf5f9"
+  },
+  "cold_root": "/home/qq/HeptaTorch-work/r44-stateful-sgd-gates-numeric-v1/cold-v1",
+  "composition": {
+    "bytes": 9141,
+    "path": "/home/qq/HeptaTorch-work/r43-sgd-joint-numeric-resume4-v1/audit-v1/public-basis/tools/current_runtime/joint_session_v1/composition.py",
+    "sha256": "89723736190b0d33fdc72fe0cfd9401fe823984e48523c14f093df6f34f0445d"
+  },
+  "controller": "import ast,collections,copy,difflib,hashlib,json,os,re,stat,sys,traceback,types\nfrom pathlib import Path\nq=json.load(sys.stdin);O=Path(q[\"output\"]);O.mkdir(parents=True,exist_ok=False);F=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\");inputs={}\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(j):return(json.dumps(j,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef read(p,expected=None):\n p=Path(p);s=p.lstat();assert stat.S_ISREG(s.st_mode)and s.st_nlink==1 and not any(x.is_symlink()for x in(p,*p.parents));ph={k:str(getattr(s,k))for k in F};b=p.read_bytes();assert ph=={k:str(getattr(p.lstat(),k))for k in F}\n if expected:assert pin(b)=={k:expected[k]for k in(\"bytes\",\"sha256\")},str(p)\n inputs[str(p)]=dict(path=str(p),**pin(b),physical=ph);return b\ndef put(p,b):\n p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:assert f.write(b)==len(b);f.flush();os.fsync(f.fileno())\n assert p.read_bytes()==b;return dict(path=str(p),**pin(b))\ndef members(root):\n root=Path(root);return {p.relative_to(root).as_posix():read(p)for p in sorted(root.rglob(\"*\"))if p.is_file()}\ndef change(before,edits):\n x=before\n for e in edits:\n  a=e[\"before\"].encode();b=e[\"after\"].encode();assert a!=b and x.count(a)==1,(a[:100],x.count(a));x=x.replace(a,b,1)\n after=x\n for e in reversed(edits):\n  a=e[\"before\"].encode();b=e[\"after\"].encode();assert x.count(b)==1;x=x.replace(b,a,1)\n assert x==before\n return after\ndef line_edits(a,b):\n ed=[dict(before=a.decode(),after=b.decode())];assert change(a,ed)==b;return ed\n\nimport subprocess,time\ndef bind_stateful_source(reader,source_pin,candidate,client,limits):\n U=json.loads(reader(source_pin[\"path\"],source_pin));assert U[\"status\"]==\"PASS_SOURCE_ONLY\"and U[\"schema\"]==\"heptatorch.cumulative-complex-sum-stateful-sgd.full-source-inverse.r44.v1\"and U[\"summary\"][\"functions\"]==4065 and U[\"source_external_calls\"]==20560 and U[\"unit_count\"]==42\n assert U[\"complete60_inverse\"]and U[\"whole_function_inverse\"]and U[\"whole_runtime_inverse\"]and U[\"all14_limits_unchanged\"]and U[\"all_other4047_function_bodies_and_owners_unchanged\"]and U[\"all_original_global_exports_retained\"]and U[\"all_original_monolithic_positions_unchanged\"]and U[\"all_unmoved_relative_positions_unchanged\"]and U[\"all13_source_ACK_modules_unchanged\"]and U[\"limits\"]==limits\n assert U[\"changed_functions\"]==[\"sgd_scalar64_command_v1\"]and U[\"owner_moves\"]=={\"sgd_scalar64_command_v1\":{\"before\":\"scan3920v1_28\",\"after\":\"scan3920v1_24\"}}and len(U[\"new_helpers\"])==17 and all(e[\"owner\"]==\"scan3920v1_24\"for e in U[\"new_helpers\"].values())\n P=json.loads(reader(U[\"parent_source\"][\"path\"],U[\"parent_source\"]));assert P[\"status\"]==\"PASS_CUMULATIVE_COMPLEX_QUERY_AND_F32_SUM_SOURCE\"and P[\"functions\"]==4048 and P[\"source_external_calls\"]==20487 and P[\"complete60_inverse\"]and P[\"capacity_parent60_inverse\"]and P[\"direct60_inverse\"]and P[\"whole_function_inverse\"]and P[\"all_owner_positions_retained\"]and P[\"original934_positions_retained\"]and P[\"all_exports_and_imports_unchanged\"]and P[\"limits\"]==limits\n A=json.loads(reader(P[\"capacity_parent_source\"][\"path\"],P[\"capacity_parent_source\"]));assert A[\"status\"]==\"PASS_SOURCE_ONLY\"and A[\"functions\"]==4048 and A[\"external_calls_after\"]==20484 and A[\"complete60_inverse\"]and A[\"whole_function_inverse\"]and A[\"all_original_owner_positions_unchanged\"]and A[\"all_original_exports_unchanged\"]and A[\"only_new_helper_exports\"]and len(A[\"new_helpers\"])==32 and A[\"all14_limits_unchanged\"]\n parent_files={n:{k:v[k]for k in(\"bytes\",\"sha256\")}for n,v in P[\"source60\"].items()};assert U[\"before\"]==parent_files\n for root,expected in((Path(U[\"physical_reverse60\"]),parent_files),(Path(P[\"source_inverse_directory\"]),A[\"after\"])):\n  assert {p.relative_to(root).as_posix()for p in root.rglob(\"*\")if p.is_file()}==set(expected)and len(expected)==60\n  for rel,e in expected.items():reader(root/rel,e)\n files=U[\"after\"];candidate=Path(candidate);assert len(files)==60 and {p.relative_to(candidate).as_posix()for p in candidate.rglob(\"*\")if p.is_file()}==set(files)\n for rel,e in files.items():reader(candidate/rel,e)\n cp=json.loads(reader(U[\"client14_proof\"][\"path\"],U[\"client14_proof\"]));assert cp[\"status\"]==\"PASS_SINGLE_OPTIM_MODULE_EXACT14_INVERSE\"and cp[\"whole14_inverse\"]and cp[\"other13_modules_unchanged\"]and cp[\"changed_modules\"]==[\"heptatorch/optim.py\"]and U[\"client14_changed_modules\"]==[\"heptatorch/optim.py\"]and U[\"all_other13_client_modules_unchanged\"]\n previous_cp=json.loads(reader(cp[\"parent_client14_proof\"][\"path\"],cp[\"parent_client14_proof\"]));assert cp[\"parent_client14_proof\"]==P[\"client14_proof\"]and previous_cp[\"status\"]==\"PASS_EXACT14_INVERSE\"and previous_cp[\"whole14_inverse\"]\n assert cp[\"modules_before\"]=={n:{k:v[k]for k in(\"bytes\",\"sha256\")}for n,v in previous_cp[\"modules\"].items()}\n assert set(cp[\"modules_after\"])==set(cp[\"modules_before\"])and len(cp[\"modules_after\"])==14 and [n for n in cp[\"modules_before\"]if cp[\"modules_before\"][n]!=cp[\"modules_after\"][n]]==[\"heptatorch/optim.py\"]\n client=Path(client);assert {p.relative_to(client).as_posix()for p in client.rglob(\"*\")if p.is_file()}==set(cp[\"modules_after\"])\n for rel,e in cp[\"modules_after\"].items():reader(client/rel,e)\n reader(cp[\"optimizer_derivation\"][\"path\"],cp[\"optimizer_derivation\"])\n return U,P,cp,files\nput(O/\"CONTROLLER.py\",q[\"controller\"].encode());put(O/\"REQUEST.json\",enc(q));report=dict(status=\"RUNNING\",full_pytorch_rewrite_complete=False)\ntry:\n P=O/\"package\";P.mkdir();D=Path(q[\"donor\"]);original={}\n put(O/\"CONTROLLER_BEFORE.py\",q[\"previous_controller\"].encode());put(O/\"CONTROLLER_DERIVATION.json\",enc(q[\"controller_derivation\"]))\n assert change(q[\"previous_controller\"].encode(),q[\"controller_derivation\"])==q[\"controller\"].encode()\n for row in q[\"donor_files\"]:\n  rel=row[\"path\"];raw=read(D/rel,row);assert hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()==row[\"blob\"]\n  original[rel]=raw;put(P/\"original\"/rel,raw)\n  if rel.startswith(\"tests/\"):put(P/rel,raw)\n oldrun=original[\"tests/run.py\"];newrun=q[\"runner\"].encode();assert change(oldrun,q[\"runner_edits\"])==newrun;compile(newrun,\"cumulative_run103.py\",\"exec\")\n # This is a newly created, isolated control copy; replace only its outer binding runner.\n (P/\"tests/run.py\").unlink();put(P/\"tests/run.py\",newrun)\n oldqual=original[\"tests/qualify44.py\"];newqual=change(oldqual,q[\"qualifier_edits\"]);assert newqual==q[\"qualifier\"].encode();compile(newqual,\"cumulative_qualify44.py\",\"exec\")\n (P/\"tests/qualify44.py\").unlink();put(P/\"tests/qualify44.py\",newqual)\n put(P/\"QUALIFIER_DERIVATION.json\",enc(dict(before=pin(oldqual),after=pin(newqual),edits=q[\"qualifier_edits\"],whole_program_inverse=True,all44_numeric_lifetime_query_owner_replay_predicates_unchanged=True)))\n C=Path(q[\"cold_root\"]);candidate=C/\"candidate\";source,parent4,cp,current_files=bind_stateful_source(read,q[\"source\"],candidate,q[\"client\"],q[\"expected_limits\"])\n cold=json.loads(read(q[\"cold\"][\"path\"],q[\"cold\"]));assert cold[\"status\"]==\"PASS_SGD_FRESH43_NATIVE_BUILD\"and cold[\"external_calls\"]==20560 and cold[\"functions\"]==4065 and cold[\"units\"]==42\n cold_report=json.loads(read(cold[\"cold_report\"][\"path\"],cold[\"cold_report\"]));assert cold_report[\"status\"]==\"PASS_ONE_COLD_BUILD\"and cold_report[\"native_compiler_and_linker_processes\"]==43 and cold_report[\"actual_elf_external_calls\"]==20560 and cold_report[\"all_input_and_output_bytes_and_nine_physical_fields_unchanged\"]\n actual=members(candidate);assert {k:pin(v)for k,v in actual.items()}==source[\"after\"]and len(actual)==60\n prior_root=Path(source[\"physical_reverse60\"]);prior_bytes=members(prior_root);assert {k:pin(v)for k,v in prior_bytes.items()}==source[\"before\"]and len(prior_bytes)==60\n composition_raw=read(q[\"composition\"][\"path\"],q[\"composition\"]);m=types.ModuleType(\"complete_source_binding\");m.__file__=q[\"composition\"][\"path\"];exec(compile(composition_raw,m.__file__,\"exec\"),m.__dict__)\n c=m.Composition(candidate);prior=m.Composition(prior_root);assert len(c.old)==4065 and len(prior.old)==4048 and len(c.rows)==len(prior.rows)==42 and c.builder.LIMITS==source[\"limits\"]==q[\"expected_limits\"]\n assert set(c.old)-set(prior.old)==set(source[\"new_helpers\"])and set(prior.old)<=set(c.old)\n actual_changed=[name for name in prior.old if c.old[name]!=prior.old[name]];assert actual_changed==[\"sgd_scalar64_command_v1\"]\n actual_moves={n:{\"before\":prior.ownership[n],\"after\":c.ownership[n]}for n in prior.old if prior.ownership[n]!=c.ownership[n]};assert actual_moves==source[\"owner_moves\"]\n for name,e in source[\"new_helpers\"].items():assert pin(c.old[name])==e[\"body\"]and c.ownership[name]==e[\"owner\"]==\"scan3920v1_24\"\n abi=lambda raw:(tuple(re.findall(rb\":(readbuf|mutbuf|u64)\",raw.split(b\" -> \",1)[0])),raw.split(b\" -> \",1)[1].split(b\" effects\",1)[0])\n assert abi(c.old[\"sgd_scalar64_command_v1\"])==abi(prior.old[\"sgd_scalar64_command_v1\"])\n native_derivation={}\n for name in prior.old:\n  if name not in actual_changed:assert c.old[name]==prior.old[name]\n  else:\n   bp=put(P/\"native-delta\"/(name+\".before.hepta\"),prior.old[name]);ap=put(P/\"native-delta\"/(name+\".after.hepta\"),c.old[name]);ed=line_edits(prior.old[name],c.old[name]);assert change(prior.old[name],ed)==c.old[name];native_derivation[name]=dict(before=bp,after=ap,edits=ed,whole_inverse=True)\n export_proof={};before_global=set();after_global=set()\n for name,(entry,raw,parsed)in c.rows.items():\n  oldparsed=prior.rows[name][2];before_global.update(oldparsed[\"exports\"]);after_global.update(parsed[\"exports\"])\n  if name not in source[\"unit_derivations\"]:assert raw==prior.rows[name][1]\n  else:\n   d=source[\"unit_derivations\"][name];assert pin(raw)==d[\"after\"]and pin(prior.rows[name][1])==d[\"before\"]and d[\"whole_unit_inverse\"]\n  export_proof[name]=dict(before=oldparsed[\"exports\"],after=parsed[\"exports\"],imports_before={n:repr(v)for n,v in oldparsed[\"imports\"].items()},imports_after={n:repr(v)for n,v in parsed[\"imports\"].items()})\n assert after_global==before_global|set(source[\"new_helpers\"])\n external=sum(sum(target.decode()in parsed[\"imports\"]for target in c.builder.CALL.findall(raw))for entry,raw,parsed in c.rows.values());assert external==20560\n inverse={\"four_query_parent\":dict(report=q[\"source\"],directory=source[\"physical_reverse60\"],files={n:pin(b)for n,b in prior_bytes.items()},exact_complete60=True)}\n admission=dict(schema=\"heptatorch.cumulative-stateful-sgd-group.source-admission.r44.v1\",status=\"PASS_SOURCE_ONLY\",complete60_inverse=True,whole_function_inverse=True,all_existing_public_ABIs_unchanged=True,exact_declared_owner_and_new_helper_exports=True,original934_positions_retained=parent4[\"original934_positions_retained\"],all4047_other_existing_owner_positions_unchanged=True,whole_runtime_inverse=source[\"whole_runtime_inverse\"],after={k:pin(v)for k,v in actual.items()},external_calls_after=20560,functions=4065,units=42,source_proof=q[\"source\"],inverse_reports=inverse,exports=export_proof,existing_owner_moves=actual_moves,all_owner_moves=actual_moves,added_functions=sorted(source[\"new_helpers\"]),changed_functions=actual_changed,native_derivation=native_derivation,native_executed=False,full_pytorch_rewrite_complete=False)\n ap=put(P/\"CUMULATIVE_SOURCE_ADMISSION.json\",enc(admission))\n client=Path(q[\"client\"]);front=members(client);assert {k:pin(v)for k,v in front.items()}==cp[\"modules_after\"]\n E=json.loads(original[\"EXPECTED.json\"]);before_expected=copy.deepcopy(E);E[\"source60\"]={k:pin(v)for k,v in actual.items()};E[\"client14\"]={k:pin(v)for k,v in front.items()};E[\"external_calls\"]=20560\n whole=cold[\"products\"][\"cold1\"][\"whole_products\"];E[\"native\"]=whole[\"heptatorch\"];E[\"objects42\"]={k:v for k,v in whole.items()if k.endswith(\".o\")};E[\"whole_products\"]=whole\n assert len(E[\"objects42\"])==42 and E[\"limits\"]==c.builder.LIMITS\n assert E[\"native\"][\"sha256\"]==q[\"expected_native_sha256\"]\n put(P/\"CUMULATIVE_EXPECTED.json\",enc(E))\n inverse_expected=copy.deepcopy(E);inverse_expected.pop(\"whole_products\")\n for k in(\"source60\",\"client14\",\"external_calls\",\"native\",\"objects42\"):inverse_expected[k]=before_expected[k]\n assert inverse_expected==before_expected\n expected_text_edit=[dict(before=original[\"EXPECTED.json\"].decode(),after=enc(E).decode())];assert change(original[\"EXPECTED.json\"],expected_text_edit)==enc(E)\n put(P/\"RUNNER_DERIVATION.json\",enc(dict(status=\"PASS_COMPLETE_OUTER_BINDING_INVERSE\",before=pin(oldrun),after=pin(newrun),edits=q[\"runner_edits\"],whole_inverse_exact=True,expected_before=before_expected,expected_after=E,expected_changed_keys=[\"source60\",\"client14\",\"external_calls\",\"native\",\"objects42\",\"whole_products\"],expected_whole_inverse=True,expected_text_edits=expected_text_edit,original_workers_and_plans_and_all_comparisons_unchanged=True)))\n put(P/\"README.md\",b\"Same original group44, protocol43 and original16 on the cumulative Copy/group image. The original published capsule is preserved verbatim under original/. Only outer source/native/client bindings change; full program/index inverses are recorded.\\n\")\n I=json.loads(original[\"QUALIFICATION_INPUTS.json\"]);oldI=copy.deepcopy(I);I[\"files\"]={p:pin(b)for p,b in members(P).items()};ip=put(P/\"QUALIFICATION_INPUTS.json\",enc(I))\n for rel,b in original.items():\n  assert read(P/\"original\"/rel)==b\n  if rel.startswith(\"tests/\")and rel not in(\"tests/run.py\",\"tests/qualify44.py\"):assert read(P/rel)==b\n put(O/\"PREPARED.json\",enc(dict(status=\"PASS_ORIGINAL103_BINDINGS_ONLY\",package=str(P),inputs=ip,source_admission=ap,source=q[\"source\"],cold=q[\"cold\"],image=E[\"native\"],client14=E[\"client14\"],original_qualification_index=oldI,source_original_files=len(original),all_workers_oracles_plans_unchanged=True)))\n argv=[\"/usr/bin/python3\",\"-I\",\"-S\",\"-B\",str(P/\"tests/run.py\"),\"--cold\",str(C),\"--client\",str(client),\"--output\",str(O/\"actual\"),\"--inputs-sha256\",ip[\"sha256\"]]\n request=put(O/\"EXECUTION.json\",enc(dict(argv=argv,timeout_seconds=600,automatic_retry=False)))\n start=time.monotonic()\n with(O/\"stdout\").open(\"xb\")as so,(O/\"stderr\").open(\"xb\")as se:\n  process=subprocess.run(argv,stdout=so,stderr=se,timeout=600);so.flush();se.flush();os.fsync(so.fileno());os.fsync(se.fileno())\n receipt=put(O/\"PROCESS.json\",enc(dict(exit_code=process.returncode,seconds=time.monotonic()-start,stdout=dict(path=str(O/\"stdout\"),**pin(read(O/\"stdout\"))),stderr=dict(path=str(O/\"stderr\"),**pin(read(O/\"stderr\"))),automatic_retry=False)))\n assert process.returncode==0,read(O/\"stderr\").decode()[-4000:]\n result=json.loads(read(O/\"actual/REPORT.json\"));assert result[\"status\"]==\"PASS_F64_GROUP_PUBLIC103\"and result[\"count\"]==result[\"passed\"]==103 and result[\"actual_atomic_rejection_checks\"]==94 and result[\"all_actual_103_lifetime_and_independent_wire_owner_replay\"]and result[\"all_bound_inputs_bytes_and_nine_fields_unchanged\"]\n for p,row in inputs.items():assert pin(Path(p).read_bytes())=={k:row[k]for k in(\"bytes\",\"sha256\")}and row[\"physical\"]=={k:str(getattr(Path(p).lstat(),k))for k in F}\n report.update(status=\"PASS_SAME_IMAGE_ORIGINAL_GROUP103\",count=103,passed=103,rejections=94,actual=dict(path=str(O/\"actual/REPORT.json\"),**pin(read(O/\"actual/REPORT.json\"))),package=str(P),inputs=ip,source=q[\"source\"],cold=q[\"cold\"],image=E[\"native\"],client14=E[\"client14\"],process=receipt,original_program_inverse=True,all_inputs_unchanged=True)\nexcept BaseException as e:report.update(status=\"FAIL\",error=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc()))\nrp=put(O/\"REPORT.json\",enc(report));print(json.dumps(dict(status=report[\"status\"],report=rp,error=report.get(\"error\"),actual=report.get(\"actual\"))),flush=True);sys.exit(0 if report[\"status\"].startswith(\"PASS\")else 2)\n",
+  "controller_derivation": [
+    {
+      "after": "import ast,collections,copy,difflib,hashlib,json,os,re,stat,sys,traceback,types\nfrom pathlib import Path\nq=json.load(sys.stdin);O=Path(q[\"output\"]);O.mkdir(parents=True,exist_ok=False);F=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\");inputs={}\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(j):return(json.dumps(j,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef read(p,expected=None):\n p=Path(p);s=p.lstat();assert stat.S_ISREG(s.st_mode)and s.st_nlink==1 and not any(x.is_symlink()for x in(p,*p.parents));ph={k:str(getattr(s,k))for k in F};b=p.read_bytes();assert ph=={k:str(getattr(p.lstat(),k))for k in F}\n if expected:assert pin(b)=={k:expected[k]for k in(\"bytes\",\"sha256\")},str(p)\n inputs[str(p)]=dict(path=str(p),**pin(b),physical=ph);return b\ndef put(p,b):\n p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:assert f.write(b)==len(b);f.flush();os.fsync(f.fileno())\n assert p.read_bytes()==b;return dict(path=str(p),**pin(b))\ndef members(root):\n root=Path(root);return {p.relative_to(root).as_posix():read(p)for p in sorted(root.rglob(\"*\"))if p.is_file()}\ndef change(before,edits):\n x=before\n for e in edits:\n  a=e[\"before\"].encode();b=e[\"after\"].encode();assert a!=b and x.count(a)==1,(a[:100],x.count(a));x=x.replace(a,b,1)\n after=x\n for e in reversed(edits):\n  a=e[\"before\"].encode();b=e[\"after\"].encode();assert x.count(b)==1;x=x.replace(b,a,1)\n assert x==before\n return after\ndef line_edits(a,b):\n ed=[dict(before=a.decode(),after=b.decode())];assert change(a,ed)==b;return ed\n\nimport subprocess,time\ndef bind_stateful_source(reader,source_pin,candidate,client,limits):\n U=json.loads(reader(source_pin[\"path\"],source_pin));assert U[\"status\"]==\"PASS_SOURCE_ONLY\"and U[\"schema\"]==\"heptatorch.cumulative-complex-sum-stateful-sgd.full-source-inverse.r44.v1\"and U[\"summary\"][\"functions\"]==4065 and U[\"source_external_calls\"]==20560 and U[\"unit_count\"]==42\n assert U[\"complete60_inverse\"]and U[\"whole_function_inverse\"]and U[\"whole_runtime_inverse\"]and U[\"all14_limits_unchanged\"]and U[\"all_other4047_function_bodies_and_owners_unchanged\"]and U[\"all_original_global_exports_retained\"]and U[\"all_original_monolithic_positions_unchanged\"]and U[\"all_unmoved_relative_positions_unchanged\"]and U[\"all13_source_ACK_modules_unchanged\"]and U[\"limits\"]==limits\n assert U[\"changed_functions\"]==[\"sgd_scalar64_command_v1\"]and U[\"owner_moves\"]=={\"sgd_scalar64_command_v1\":{\"before\":\"scan3920v1_28\",\"after\":\"scan3920v1_24\"}}and len(U[\"new_helpers\"])==17 and all(e[\"owner\"]==\"scan3920v1_24\"for e in U[\"new_helpers\"].values())\n P=json.loads(reader(U[\"parent_source\"][\"path\"],U[\"parent_source\"]));assert P[\"status\"]==\"PASS_CUMULATIVE_COMPLEX_QUERY_AND_F32_SUM_SOURCE\"and P[\"functions\"]==4048 and P[\"source_external_calls\"]==20487 and P[\"complete60_inverse\"]and P[\"capacity_parent60_inverse\"]and P[\"direct60_inverse\"]and P[\"whole_function_inverse\"]and P[\"all_owner_positions_retained\"]and P[\"original934_positions_retained\"]and P[\"all_exports_and_imports_unchanged\"]and P[\"limits\"]==limits\n A=json.loads(reader(P[\"capacity_parent_source\"][\"path\"],P[\"capacity_parent_source\"]));assert A[\"status\"]==\"PASS_SOURCE_ONLY\"and A[\"functions\"]==4048 and A[\"external_calls_after\"]==20484 and A[\"complete60_inverse\"]and A[\"whole_function_inverse\"]and A[\"all_original_owner_positions_unchanged\"]and A[\"all_original_exports_unchanged\"]and A[\"only_new_helper_exports\"]and len(A[\"new_helpers\"])==32 and A[\"all14_limits_unchanged\"]\n parent_files={n:{k:v[k]for k in(\"bytes\",\"sha256\")}for n,v in P[\"source60\"].items()};assert U[\"before\"]==parent_files\n for root,expected in((Path(U[\"physical_reverse60\"]),parent_files),(Path(P[\"source_inverse_directory\"]),A[\"after\"])):\n  assert {p.relative_to(root).as_posix()for p in root.rglob(\"*\")if p.is_file()}==set(expected)and len(expected)==60\n  for rel,e in expected.items():reader(root/rel,e)\n files=U[\"after\"];candidate=Path(candidate);assert len(files)==60 and {p.relative_to(candidate).as_posix()for p in candidate.rglob(\"*\")if p.is_file()}==set(files)\n for rel,e in files.items():reader(candidate/rel,e)\n cp=json.loads(reader(U[\"client14_proof\"][\"path\"],U[\"client14_proof\"]));assert cp[\"status\"]==\"PASS_SINGLE_OPTIM_MODULE_EXACT14_INVERSE\"and cp[\"whole14_inverse\"]and cp[\"other13_modules_unchanged\"]and cp[\"changed_modules\"]==[\"heptatorch/optim.py\"]and U[\"client14_changed_modules\"]==[\"heptatorch/optim.py\"]and U[\"all_other13_client_modules_unchanged\"]\n previous_cp=json.loads(reader(cp[\"parent_client14_proof\"][\"path\"],cp[\"parent_client14_proof\"]));assert cp[\"parent_client14_proof\"]==P[\"client14_proof\"]and previous_cp[\"status\"]==\"PASS_EXACT14_INVERSE\"and previous_cp[\"whole14_inverse\"]\n assert cp[\"modules_before\"]=={n:{k:v[k]for k in(\"bytes\",\"sha256\")}for n,v in previous_cp[\"modules\"].items()}\n assert set(cp[\"modules_after\"])==set(cp[\"modules_before\"])and len(cp[\"modules_after\"])==14 and [n for n in cp[\"modules_before\"]if cp[\"modules_before\"][n]!=cp[\"modules_after\"][n]]==[\"heptatorch/optim.py\"]\n client=Path(client);assert {p.relative_to(client).as_posix()for p in client.rglob(\"*\")if p.is_file()}==set(cp[\"modules_after\"])\n for rel,e in cp[\"modules_after\"].items():reader(client/rel,e)\n reader(cp[\"optimizer_derivation\"][\"path\"],cp[\"optimizer_derivation\"])\n return U,P,cp,files\nput(O/\"CONTROLLER.py\",q[\"controller\"].encode());put(O/\"REQUEST.json\",enc(q));report=dict(status=\"RUNNING\",full_pytorch_rewrite_complete=False)\ntry:\n P=O/\"package\";P.mkdir();D=Path(q[\"donor\"]);original={}\n put(O/\"CONTROLLER_BEFORE.py\",q[\"previous_controller\"].encode());put(O/\"CONTROLLER_DERIVATION.json\",enc(q[\"controller_derivation\"]))\n assert change(q[\"previous_controller\"].encode(),q[\"controller_derivation\"])==q[\"controller\"].encode()\n for row in q[\"donor_files\"]:\n  rel=row[\"path\"];raw=read(D/rel,row);assert hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()==row[\"blob\"]\n  original[rel]=raw;put(P/\"original\"/rel,raw)\n  if rel.startswith(\"tests/\"):put(P/rel,raw)\n oldrun=original[\"tests/run.py\"];newrun=q[\"runner\"].encode();assert change(oldrun,q[\"runner_edits\"])==newrun;compile(newrun,\"cumulative_run103.py\",\"exec\")\n # This is a newly created, isolated control copy; replace only its outer binding runner.\n (P/\"tests/run.py\").unlink();put(P/\"tests/run.py\",newrun)\n oldqual=original[\"tests/qualify44.py\"];newqual=change(oldqual,q[\"qualifier_edits\"]);assert newqual==q[\"qualifier\"].encode();compile(newqual,\"cumulative_qualify44.py\",\"exec\")\n (P/\"tests/qualify44.py\").unlink();put(P/\"tests/qualify44.py\",newqual)\n put(P/\"QUALIFIER_DERIVATION.json\",enc(dict(before=pin(oldqual),after=pin(newqual),edits=q[\"qualifier_edits\"],whole_program_inverse=True,all44_numeric_lifetime_query_owner_replay_predicates_unchanged=True)))\n C=Path(q[\"cold_root\"]);candidate=C/\"candidate\";source,parent4,cp,current_files=bind_stateful_source(read,q[\"source\"],candidate,q[\"client\"],q[\"expected_limits\"])\n cold=json.loads(read(q[\"cold\"][\"path\"],q[\"cold\"]));assert cold[\"status\"]==\"PASS_SGD_FRESH43_NATIVE_BUILD\"and cold[\"external_calls\"]==20560 and cold[\"functions\"]==4065 and cold[\"units\"]==42\n cold_report=json.loads(read(cold[\"cold_report\"][\"path\"],cold[\"cold_report\"]));assert cold_report[\"status\"]==\"PASS_ONE_COLD_BUILD\"and cold_report[\"native_compiler_and_linker_processes\"]==43 and cold_report[\"actual_elf_external_calls\"]==20560 and cold_report[\"all_input_and_output_bytes_and_nine_physical_fields_unchanged\"]\n actual=members(candidate);assert {k:pin(v)for k,v in actual.items()}==source[\"after\"]and len(actual)==60\n prior_root=Path(source[\"physical_reverse60\"]);prior_bytes=members(prior_root);assert {k:pin(v)for k,v in prior_bytes.items()}==source[\"before\"]and len(prior_bytes)==60\n composition_raw=read(q[\"composition\"][\"path\"],q[\"composition\"]);m=types.ModuleType(\"complete_source_binding\");m.__file__=q[\"composition\"][\"path\"];exec(compile(composition_raw,m.__file__,\"exec\"),m.__dict__)\n c=m.Composition(candidate);prior=m.Composition(prior_root);assert len(c.old)==4065 and len(prior.old)==4048 and len(c.rows)==len(prior.rows)==42 and c.builder.LIMITS==source[\"limits\"]==q[\"expected_limits\"]\n assert set(c.old)-set(prior.old)==set(source[\"new_helpers\"])and set(prior.old)<=set(c.old)\n actual_changed=[name for name in prior.old if c.old[name]!=prior.old[name]];assert actual_changed==[\"sgd_scalar64_command_v1\"]\n actual_moves={n:{\"before\":prior.ownership[n],\"after\":c.ownership[n]}for n in prior.old if prior.ownership[n]!=c.ownership[n]};assert actual_moves==source[\"owner_moves\"]\n for name,e in source[\"new_helpers\"].items():assert pin(c.old[name])==e[\"body\"]and c.ownership[name]==e[\"owner\"]==\"scan3920v1_24\"\n abi=lambda raw:(tuple(re.findall(rb\":(readbuf|mutbuf|u64)\",raw.split(b\" -> \",1)[0])),raw.split(b\" -> \",1)[1].split(b\" effects\",1)[0])\n assert abi(c.old[\"sgd_scalar64_command_v1\"])==abi(prior.old[\"sgd_scalar64_command_v1\"])\n native_derivation={}\n for name in prior.old:\n  if name not in actual_changed:assert c.old[name]==prior.old[name]\n  else:\n   bp=put(P/\"native-delta\"/(name+\".before.hepta\"),prior.old[name]);ap=put(P/\"native-delta\"/(name+\".after.hepta\"),c.old[name]);ed=line_edits(prior.old[name],c.old[name]);assert change(prior.old[name],ed)==c.old[name];native_derivation[name]=dict(before=bp,after=ap,edits=ed,whole_inverse=True)\n export_proof={};before_global=set();after_global=set()\n for name,(entry,raw,parsed)in c.rows.items():\n  oldparsed=prior.rows[name][2];before_global.update(oldparsed[\"exports\"]);after_global.update(parsed[\"exports\"])\n  if name not in source[\"unit_derivations\"]:assert raw==prior.rows[name][1]\n  else:\n   d=source[\"unit_derivations\"][name];assert pin(raw)==d[\"after\"]and pin(prior.rows[name][1])==d[\"before\"]and d[\"whole_unit_inverse\"]\n  export_proof[name]=dict(before=oldparsed[\"exports\"],after=parsed[\"exports\"],imports_before={n:repr(v)for n,v in oldparsed[\"imports\"].items()},imports_after={n:repr(v)for n,v in parsed[\"imports\"].items()})\n assert after_global==before_global|set(source[\"new_helpers\"])\n external=sum(sum(target.decode()in parsed[\"imports\"]for target in c.builder.CALL.findall(raw))for entry,raw,parsed in c.rows.values());assert external==20560\n inverse={\"four_query_parent\":dict(report=q[\"source\"],directory=source[\"physical_reverse60\"],files={n:pin(b)for n,b in prior_bytes.items()},exact_complete60=True)}\n admission=dict(schema=\"heptatorch.cumulative-stateful-sgd-group.source-admission.r44.v1\",status=\"PASS_SOURCE_ONLY\",complete60_inverse=True,whole_function_inverse=True,all_existing_public_ABIs_unchanged=True,exact_declared_owner_and_new_helper_exports=True,original934_positions_retained=parent4[\"original934_positions_retained\"],all4047_other_existing_owner_positions_unchanged=True,whole_runtime_inverse=source[\"whole_runtime_inverse\"],after={k:pin(v)for k,v in actual.items()},external_calls_after=20560,functions=4065,units=42,source_proof=q[\"source\"],inverse_reports=inverse,exports=export_proof,existing_owner_moves=actual_moves,all_owner_moves=actual_moves,added_functions=sorted(source[\"new_helpers\"]),changed_functions=actual_changed,native_derivation=native_derivation,native_executed=False,full_pytorch_rewrite_complete=False)\n ap=put(P/\"CUMULATIVE_SOURCE_ADMISSION.json\",enc(admission))\n client=Path(q[\"client\"]);front=members(client);assert {k:pin(v)for k,v in front.items()}==cp[\"modules_after\"]\n E=json.loads(original[\"EXPECTED.json\"]);before_expected=copy.deepcopy(E);E[\"source60\"]={k:pin(v)for k,v in actual.items()};E[\"client14\"]={k:pin(v)for k,v in front.items()};E[\"external_calls\"]=20560\n whole=cold[\"products\"][\"cold1\"][\"whole_products\"];E[\"native\"]=whole[\"heptatorch\"];E[\"objects42\"]={k:v for k,v in whole.items()if k.endswith(\".o\")};E[\"whole_products\"]=whole\n assert len(E[\"objects42\"])==42 and E[\"limits\"]==c.builder.LIMITS\n assert E[\"native\"][\"sha256\"]==q[\"expected_native_sha256\"]\n put(P/\"CUMULATIVE_EXPECTED.json\",enc(E))\n inverse_expected=copy.deepcopy(E);inverse_expected.pop(\"whole_products\")\n for k in(\"source60\",\"client14\",\"external_calls\",\"native\",\"objects42\"):inverse_expected[k]=before_expected[k]\n assert inverse_expected==before_expected\n expected_text_edit=[dict(before=original[\"EXPECTED.json\"].decode(),after=enc(E).decode())];assert change(original[\"EXPECTED.json\"],expected_text_edit)==enc(E)\n put(P/\"RUNNER_DERIVATION.json\",enc(dict(status=\"PASS_COMPLETE_OUTER_BINDING_INVERSE\",before=pin(oldrun),after=pin(newrun),edits=q[\"runner_edits\"],whole_inverse_exact=True,expected_before=before_expected,expected_after=E,expected_changed_keys=[\"source60\",\"client14\",\"external_calls\",\"native\",\"objects42\",\"whole_products\"],expected_whole_inverse=True,expected_text_edits=expected_text_edit,original_workers_and_plans_and_all_comparisons_unchanged=True)))\n put(P/\"README.md\",b\"Same original group44, protocol43 and original16 on the cumulative Copy/group image. The original published capsule is preserved verbatim under original/. Only outer source/native/client bindings change; full program/index inverses are recorded.\\n\")\n I=json.loads(original[\"QUALIFICATION_INPUTS.json\"]);oldI=copy.deepcopy(I);I[\"files\"]={p:pin(b)for p,b in members(P).items()};ip=put(P/\"QUALIFICATION_INPUTS.json\",enc(I))\n for rel,b in original.items():\n  assert read(P/\"original\"/rel)==b\n  if rel.startswith(\"tests/\")and rel not in(\"tests/run.py\",\"tests/qualify44.py\"):assert read(P/rel)==b\n put(O/\"PREPARED.json\",enc(dict(status=\"PASS_ORIGINAL103_BINDINGS_ONLY\",package=str(P),inputs=ip,source_admission=ap,source=q[\"source\"],cold=q[\"cold\"],image=E[\"native\"],client14=E[\"client14\"],original_qualification_index=oldI,source_original_files=len(original),all_workers_oracles_plans_unchanged=True)))\n argv=[\"/usr/bin/python3\",\"-I\",\"-S\",\"-B\",str(P/\"tests/run.py\"),\"--cold\",str(C),\"--client\",str(client),\"--output\",str(O/\"actual\"),\"--inputs-sha256\",ip[\"sha256\"]]\n request=put(O/\"EXECUTION.json\",enc(dict(argv=argv,timeout_seconds=600,automatic_retry=False)))\n start=time.monotonic()\n with(O/\"stdout\").open(\"xb\")as so,(O/\"stderr\").open(\"xb\")as se:\n  process=subprocess.run(argv,stdout=so,stderr=se,timeout=600);so.flush();se.flush();os.fsync(so.fileno());os.fsync(se.fileno())\n receipt=put(O/\"PROCESS.json\",enc(dict(exit_code=process.returncode,seconds=time.monotonic()-start,stdout=dict(path=str(O/\"stdout\"),**pin(read(O/\"stdout\"))),stderr=dict(path=str(O/\"stderr\"),**pin(read(O/\"stderr\"))),automatic_retry=False)))\n assert process.returncode==0,read(O/\"stderr\").decode()[-4000:]\n result=json.loads(read(O/\"actual/REPORT.json\"));assert result[\"status\"]==\"PASS_F64_GROUP_PUBLIC103\"and result[\"count\"]==result[\"passed\"]==103 and result[\"actual_atomic_rejection_checks\"]==94 and result[\"all_actual_103_lifetime_and_independent_wire_owner_replay\"]and result[\"all_bound_inputs_bytes_and_nine_fields_unchanged\"]\n for p,row in inputs.items():assert pin(Path(p).read_bytes())=={k:row[k]for k in(\"bytes\",\"sha256\")}and row[\"physical\"]=={k:str(getattr(Path(p).lstat(),k))for k in F}\n report.update(status=\"PASS_SAME_IMAGE_ORIGINAL_GROUP103\",count=103,passed=103,rejections=94,actual=dict(path=str(O/\"actual/REPORT.json\"),**pin(read(O/\"actual/REPORT.json\"))),package=str(P),inputs=ip,source=q[\"source\"],cold=q[\"cold\"],image=E[\"native\"],client14=E[\"client14\"],process=receipt,original_program_inverse=True,all_inputs_unchanged=True)\nexcept BaseException as e:report.update(status=\"FAIL\",error=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc()))\nrp=put(O/\"REPORT.json\",enc(report));print(json.dumps(dict(status=report[\"status\"],report=rp,error=report.get(\"error\"),actual=report.get(\"actual\"))),flush=True);sys.exit(0 if report[\"status\"].startswith(\"PASS\")else 2)\n",
+      "before": "import ast,collections,copy,difflib,hashlib,json,os,re,stat,sys,traceback,types\nfrom pathlib import Path\nq=json.load(sys.stdin);O=Path(q[\"output\"]);O.mkdir(parents=True,exist_ok=False);F=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\");inputs={}\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(j):return(json.dumps(j,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef read(p,expected=None):\n p=Path(p);s=p.lstat();assert stat.S_ISREG(s.st_mode)and s.st_nlink==1 and not any(x.is_symlink()for x in(p,*p.parents));ph={k:str(getattr(s,k))for k in F};b=p.read_bytes();assert ph=={k:str(getattr(p.lstat(),k))for k in F}\n if expected:assert pin(b)=={k:expected[k]for k in(\"bytes\",\"sha256\")},str(p)\n inputs[str(p)]=dict(path=str(p),**pin(b),physical=ph);return b\ndef put(p,b):\n p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:assert f.write(b)==len(b);f.flush();os.fsync(f.fileno())\n assert p.read_bytes()==b;return dict(path=str(p),**pin(b))\ndef members(root):\n root=Path(root);return {p.relative_to(root).as_posix():read(p)for p in sorted(root.rglob(\"*\"))if p.is_file()}\ndef change(before,edits):\n x=before\n for e in edits:\n  a=e[\"before\"].encode();b=e[\"after\"].encode();assert a!=b and x.count(a)==1,(a[:100],x.count(a));x=x.replace(a,b,1)\n after=x\n for e in reversed(edits):\n  a=e[\"before\"].encode();b=e[\"after\"].encode();assert x.count(b)==1;x=x.replace(b,a,1)\n assert x==before\n return after\ndef line_edits(a,b):\n ed=[dict(before=a.decode(),after=b.decode())];assert change(a,ed)==b;return ed\n\nimport subprocess,time\ndef bind_stateful_source(reader,source_pin,candidate,client,limits):\n U=json.loads(reader(source_pin[\"path\"],source_pin));assert U[\"status\"]==\"PASS_SOURCE_ONLY\"and U[\"schema\"]==\"heptatorch.cumulative-complex-sum-stateful-sgd.full-source-inverse.r44.v1\"and U[\"summary\"][\"functions\"]==4065 and U[\"source_external_calls\"]==20560 and U[\"unit_count\"]==42\n assert U[\"complete60_inverse\"]and U[\"whole_function_inverse\"]and U[\"whole_runtime_inverse\"]and U[\"all14_limits_unchanged\"]and U[\"all_other4047_function_bodies_and_owners_unchanged\"]and U[\"all_original_global_exports_retained\"]and U[\"all_original_monolithic_positions_unchanged\"]and U[\"all_unmoved_relative_positions_unchanged\"]and U[\"all13_source_ACK_modules_unchanged\"]and U[\"limits\"]==limits\n assert U[\"changed_functions\"]==[\"sgd_scalar64_command_v1\"]and U[\"owner_moves\"]=={\"sgd_scalar64_command_v1\":{\"before\":\"scan3920v1_28\",\"after\":\"scan3920v1_24\"}}and len(U[\"new_helpers\"])==17 and all(e[\"owner\"]==\"scan3920v1_24\"for e in U[\"new_helpers\"].values())\n P=json.loads(reader(U[\"parent_source\"][\"path\"],U[\"parent_source\"]));assert P[\"status\"]==\"PASS_CUMULATIVE_COMPLEX_QUERY_AND_F32_SUM_SOURCE\"and P[\"functions\"]==4048 and P[\"source_external_calls\"]==20487 and P[\"complete60_inverse\"]and P[\"capacity_parent60_inverse\"]and P[\"direct60_inverse\"]and P[\"whole_function_inverse\"]and P[\"all_owner_positions_retained\"]and P[\"original934_positions_retained\"]and P[\"all_exports_and_imports_unchanged\"]and P[\"limits\"]==limits\n A=json.loads(reader(P[\"capacity_parent_source\"][\"path\"],P[\"capacity_parent_source\"]));assert A[\"status\"]==\"PASS_SOURCE_ONLY\"and A[\"functions\"]==4048 and A[\"external_calls_after\"]==20484 and A[\"complete60_inverse\"]and A[\"whole_function_inverse\"]and A[\"all_original_owner_positions_unchanged\"]and A[\"all_original_exports_unchanged\"]and A[\"only_new_helper_exports\"]and len(A[\"new_helpers\"])==32 and A[\"all14_limits_unchanged\"]\n parent_files={n:{k:v[k]for k in(\"bytes\",\"sha256\")}for n,v in P[\"source60\"].items()};assert U[\"before\"]==parent_files\n for root,expected in((Path(U[\"physical_reverse60\"]),parent_files),(Path(P[\"source_inverse_directory\"]),A[\"after\"])):\n  assert {p.relative_to(root).as_posix()for p in root.rglob(\"*\")if p.is_file()}==set(expected)and len(expected)==60\n  for rel,e in expected.items():reader(root/rel,e)\n files=U[\"after\"];candidate=Path(candidate);assert len(files)==60 and {p.relative_to(candidate).as_posix()for p in candidate.rglob(\"*\")if p.is_file()}==set(files)\n for rel,e in files.items():reader(candidate/rel,e)\n cp=json.loads(reader(U[\"client14_proof\"][\"path\"],U[\"client14_proof\"]));assert cp[\"status\"]==\"PASS_SINGLE_OPTIM_MODULE_EXACT14_INVERSE\"and cp[\"whole14_inverse\"]and cp[\"other13_modules_unchanged\"]and cp[\"changed_modules\"]==[\"heptatorch/optim.py\"]and U[\"client14_changed_modules\"]==[\"heptatorch/optim.py\"]and U[\"all_other13_client_modules_unchanged\"]\n previous_cp=json.loads(reader(cp[\"parent_client14_proof\"][\"path\"],cp[\"parent_client14_proof\"]));assert cp[\"parent_client14_proof\"]==P[\"client14_proof\"]and previous_cp[\"status\"]==\"PASS_EXACT14_INVERSE\"and previous_cp[\"whole14_inverse\"]\n assert cp[\"modules_before\"]=={n:{k:v[k]for k in(\"bytes\",\"sha256\")}for n,v in previous_cp[\"modules\"].items()}\n assert set(cp[\"modules_after\"])==set(cp[\"modules_before\"])and len(cp[\"modules_after\"])==14 and [n for n in cp[\"modules_before\"]if cp[\"modules_before\"][n]!=cp[\"modules_after\"][n]]==[\"heptatorch/optim.py\"]\n client=Path(client);assert {p.relative_to(client).as_posix()for p in client.rglob(\"*\")if p.is_file()}==set(cp[\"modules_after\"])\n for rel,e in cp[\"modules_after\"].items():reader(client/rel,e)\n reader(cp[\"optimizer_derivation\"][\"path\"],cp[\"optimizer_derivation\"])\n return U,P,cp,files\nput(O/\"CONTROLLER.py\",q[\"controller\"].encode());put(O/\"REQUEST.json\",enc(q));report=dict(status=\"RUNNING\",full_pytorch_rewrite_complete=False)\ntry:\n P=O/\"package\";P.mkdir();D=Path(q[\"donor\"]);original={}\n put(O/\"CONTROLLER_BEFORE.py\",q[\"previous_controller\"].encode());put(O/\"CONTROLLER_DERIVATION.json\",enc(q[\"controller_derivation\"]))\n assert change(q[\"previous_controller\"].encode(),q[\"controller_derivation\"])==q[\"controller\"].encode()\n for row in q[\"donor_files\"]:\n  rel=row[\"path\"];raw=read(D/rel,row);assert hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()==row[\"blob\"]\n  original[rel]=raw;put(P/\"original\"/rel,raw)\n  if rel.startswith(\"tests/\"):put(P/rel,raw)\n oldrun=original[\"tests/run.py\"];newrun=q[\"runner\"].encode();assert change(oldrun,q[\"runner_edits\"])==newrun;compile(newrun,\"cumulative_run103.py\",\"exec\")\n # This is a newly created, isolated control copy; replace only its outer binding runner.\n (P/\"tests/run.py\").unlink();put(P/\"tests/run.py\",newrun)\n oldqual=original[\"tests/qualify44.py\"];newqual=change(oldqual,q[\"qualifier_edits\"]);assert newqual==q[\"qualifier\"].encode();compile(newqual,\"cumulative_qualify44.py\",\"exec\")\n (P/\"tests/qualify44.py\").unlink();put(P/\"tests/qualify44.py\",newqual)\n put(P/\"QUALIFIER_DERIVATION.json\",enc(dict(before=pin(oldqual),after=pin(newqual),edits=q[\"qualifier_edits\"],whole_program_inverse=True,all44_numeric_lifetime_query_owner_replay_predicates_unchanged=True)))\n C=Path(q[\"cold_root\"]);candidate=C/\"candidate\";source,parent4,cp,current_files=bind_stateful_source(read,q[\"source\"],candidate,q[\"client\"],q[\"expected_limits\"])\n cold=json.loads(read(q[\"cold\"][\"path\"],q[\"cold\"]));assert cold[\"status\"]==\"PASS_SGD_FRESH43_NATIVE_BUILD\"and cold[\"external_calls\"]==20560 and cold[\"functions\"]==4065 and cold[\"units\"]==42\n cold_report=json.loads(read(cold[\"cold_report\"][\"path\"],cold[\"cold_report\"]));assert cold_report[\"status\"]==\"PASS_ONE_COLD_BUILD\"and cold_report[\"native_compiler_and_linker_processes\"]==43 and cold_report[\"actual_elf_external_calls\"]==20560 and cold_report[\"all_input_and_output_bytes_and_nine_physical_fields_unchanged\"]\n actual=members(candidate);assert {k:pin(v)for k,v in actual.items()}==source[\"after\"]and len(actual)==60\n prior_root=Path(source[\"physical_reverse60\"]);prior_bytes=members(prior_root);assert {k:pin(v)for k,v in prior_bytes.items()}==source[\"before\"]and len(prior_bytes)==60\n composition_raw=read(q[\"composition\"][\"path\"],q[\"composition\"]);m=types.ModuleType(\"complete_source_binding\");m.__file__=q[\"composition\"][\"path\"];exec(compile(composition_raw,m.__file__,\"exec\"),m.__dict__)\n c=m.Composition(candidate);prior=m.Composition(prior_root);assert len(c.old)==4065 and len(prior.old)==4048 and len(c.rows)==len(prior.rows)==42 and c.builder.LIMITS==source[\"limits\"]==q[\"expected_limits\"]\n assert set(c.old)-set(prior.old)==set(source[\"new_helpers\"])and set(prior.old)<=set(c.old)\n actual_changed=[name for name in prior.old if c.old[name]!=prior.old[name]];assert actual_changed==[\"sgd_scalar64_command_v1\"]\n actual_moves={n:{\"before\":prior.ownership[n],\"after\":c.ownership[n]}for n in prior.old if prior.ownership[n]!=c.ownership[n]};assert actual_moves==source[\"owner_moves\"]\n for name,e in source[\"new_helpers\"].items():assert pin(c.old[name])==e[\"body\"]and c.ownership[name]==e[\"owner\"]==\"scan3920v1_24\"\n abi=lambda raw:(tuple(re.findall(rb\":(readbuf|mutbuf|u64)\",raw.split(b\" -> \",1)[0])),raw.split(b\" -> \",1)[1].split(b\" effects\",1)[0])\n assert abi(c.old[\"sgd_scalar64_command_v1\"])==abi(prior.old[\"sgd_scalar64_command_v1\"])\n native_derivation={}\n for name in prior.old:\n  if name not in actual_changed:assert c.old[name]==prior.old[name]\n  else:\n   bp=put(P/\"native-delta\"/(name+\".before.hepta\"),prior.old[name]);ap=put(P/\"native-delta\"/(name+\".after.hepta\"),c.old[name]);ed=line_edits(prior.old[name],c.old[name]);assert change(prior.old[name],ed)==c.old[name];native_derivation[name]=dict(before=bp,after=ap,edits=ed,whole_inverse=True)\n export_proof={};before_global=set();after_global=set()\n for name,(entry,raw,parsed)in c.rows.items():\n  oldparsed=prior.rows[name][2];before_global.update(oldparsed[\"exports\"]);after_global.update(parsed[\"exports\"])\n  if name not in source[\"unit_derivations\"]:assert raw==prior.rows[name][1]\n  else:\n   d=source[\"unit_derivations\"][name];assert pin(raw)==d[\"after\"]and pin(prior.rows[name][1])==d[\"before\"]and d[\"whole_unit_inverse\"]\n  export_proof[name]=dict(before=oldparsed[\"exports\"],after=parsed[\"exports\"],imports_before=oldparsed[\"imports\"],imports_after=parsed[\"imports\"])\n assert after_global==before_global|set(source[\"new_helpers\"])\n external=sum(sum(target.decode()in parsed[\"imports\"]for target in c.builder.CALL.findall(raw))for entry,raw,parsed in c.rows.values());assert external==20560\n inverse={\"four_query_parent\":dict(report=q[\"source\"],directory=source[\"physical_reverse60\"],files={n:pin(b)for n,b in prior_bytes.items()},exact_complete60=True)}\n admission=dict(schema=\"heptatorch.cumulative-stateful-sgd-group.source-admission.r44.v1\",status=\"PASS_SOURCE_ONLY\",complete60_inverse=True,whole_function_inverse=True,all_existing_public_ABIs_unchanged=True,exact_declared_owner_and_new_helper_exports=True,original934_positions_retained=parent4[\"original934_positions_retained\"],all4047_other_existing_owner_positions_unchanged=True,whole_runtime_inverse=source[\"whole_runtime_inverse\"],after={k:pin(v)for k,v in actual.items()},external_calls_after=20560,functions=4065,units=42,source_proof=q[\"source\"],inverse_reports=inverse,exports=export_proof,existing_owner_moves=actual_moves,all_owner_moves=actual_moves,added_functions=sorted(source[\"new_helpers\"]),changed_functions=actual_changed,native_derivation=native_derivation,native_executed=False,full_pytorch_rewrite_complete=False)\n ap=put(P/\"CUMULATIVE_SOURCE_ADMISSION.json\",enc(admission))\n client=Path(q[\"client\"]);front=members(client);assert {k:pin(v)for k,v in front.items()}==cp[\"modules_after\"]\n E=json.loads(original[\"EXPECTED.json\"]);before_expected=copy.deepcopy(E);E[\"source60\"]={k:pin(v)for k,v in actual.items()};E[\"client14\"]={k:pin(v)for k,v in front.items()};E[\"external_calls\"]=20560\n whole=cold[\"products\"][\"cold1\"][\"whole_products\"];E[\"native\"]=whole[\"heptatorch\"];E[\"objects42\"]={k:v for k,v in whole.items()if k.endswith(\".o\")};E[\"whole_products\"]=whole\n assert len(E[\"objects42\"])==42 and E[\"limits\"]==c.builder.LIMITS\n assert E[\"native\"][\"sha256\"]==q[\"expected_native_sha256\"]\n put(P/\"CUMULATIVE_EXPECTED.json\",enc(E))\n inverse_expected=copy.deepcopy(E);inverse_expected.pop(\"whole_products\")\n for k in(\"source60\",\"client14\",\"external_calls\",\"native\",\"objects42\"):inverse_expected[k]=before_expected[k]\n assert inverse_expected==before_expected\n expected_text_edit=[dict(before=original[\"EXPECTED.json\"].decode(),after=enc(E).decode())];assert change(original[\"EXPECTED.json\"],expected_text_edit)==enc(E)\n put(P/\"RUNNER_DERIVATION.json\",enc(dict(status=\"PASS_COMPLETE_OUTER_BINDING_INVERSE\",before=pin(oldrun),after=pin(newrun),edits=q[\"runner_edits\"],whole_inverse_exact=True,expected_before=before_expected,expected_after=E,expected_changed_keys=[\"source60\",\"client14\",\"external_calls\",\"native\",\"objects42\",\"whole_products\"],expected_whole_inverse=True,expected_text_edits=expected_text_edit,original_workers_and_plans_and_all_comparisons_unchanged=True)))\n put(P/\"README.md\",b\"Same original group44, protocol43 and original16 on the cumulative Copy/group image. The original published capsule is preserved verbatim under original/. Only outer source/native/client bindings change; full program/index inverses are recorded.\\n\")\n I=json.loads(original[\"QUALIFICATION_INPUTS.json\"]);oldI=copy.deepcopy(I);I[\"files\"]={p:pin(b)for p,b in members(P).items()};ip=put(P/\"QUALIFICATION_INPUTS.json\",enc(I))\n for rel,b in original.items():\n  assert read(P/\"original\"/rel)==b\n  if rel.startswith(\"tests/\")and rel not in(\"tests/run.py\",\"tests/qualify44.py\"):assert read(P/rel)==b\n put(O/\"PREPARED.json\",enc(dict(status=\"PASS_ORIGINAL103_BINDINGS_ONLY\",package=str(P),inputs=ip,source_admission=ap,source=q[\"source\"],cold=q[\"cold\"],image=E[\"native\"],client14=E[\"client14\"],original_qualification_index=oldI,source_original_files=len(original),all_workers_oracles_plans_unchanged=True)))\n argv=[\"/usr/bin/python3\",\"-I\",\"-S\",\"-B\",str(P/\"tests/run.py\"),\"--cold\",str(C),\"--client\",str(client),\"--output\",str(O/\"actual\"),\"--inputs-sha256\",ip[\"sha256\"]]\n request=put(O/\"EXECUTION.json\",enc(dict(argv=argv,timeout_seconds=600,automatic_retry=False)))\n start=time.monotonic()\n with(O/\"stdout\").open(\"xb\")as so,(O/\"stderr\").open(\"xb\")as se:\n  process=subprocess.run(argv,stdout=so,stderr=se,timeout=600);so.flush();se.flush();os.fsync(so.fileno());os.fsync(se.fileno())\n receipt=put(O/\"PROCESS.json\",enc(dict(exit_code=process.returncode,seconds=time.monotonic()-start,stdout=dict(path=str(O/\"stdout\"),**pin(read(O/\"stdout\"))),stderr=dict(path=str(O/\"stderr\"),**pin(read(O/\"stderr\"))),automatic_retry=False)))\n assert process.returncode==0,read(O/\"stderr\").decode()[-4000:]\n result=json.loads(read(O/\"actual/REPORT.json\"));assert result[\"status\"]==\"PASS_F64_GROUP_PUBLIC103\"and result[\"count\"]==result[\"passed\"]==103 and result[\"actual_atomic_rejection_checks\"]==94 and result[\"all_actual_103_lifetime_and_independent_wire_owner_replay\"]and result[\"all_bound_inputs_bytes_and_nine_fields_unchanged\"]\n for p,row in inputs.items():assert pin(Path(p).read_bytes())=={k:row[k]for k in(\"bytes\",\"sha256\")}and row[\"physical\"]=={k:str(getattr(Path(p).lstat(),k))for k in F}\n report.update(status=\"PASS_SAME_IMAGE_ORIGINAL_GROUP103\",count=103,passed=103,rejections=94,actual=dict(path=str(O/\"actual/REPORT.json\"),**pin(read(O/\"actual/REPORT.json\"))),package=str(P),inputs=ip,source=q[\"source\"],cold=q[\"cold\"],image=E[\"native\"],client14=E[\"client14\"],process=receipt,original_program_inverse=True,all_inputs_unchanged=True)\nexcept BaseException as e:report.update(status=\"FAIL\",error=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc()))\nrp=put(O/\"REPORT.json\",enc(report));print(json.dumps(dict(status=report[\"status\"],report=rp,error=report.get(\"error\"),actual=report.get(\"actual\"))),flush=True);sys.exit(0 if report[\"status\"].startswith(\"PASS\")else 2)\n"
+    }
+  ],
+  "donor": "/home/qq/HeptaTorch-work/r43-f64-group-public-capsule-root-v1",
+  "donor_files": [
+    {
+      "blob": "3c3b4c047a3ae568463531cff1995e370d4bae15",
+      "bytes": 12809,
+      "mode": "100644",
+      "path": "BASE.json",
+      "sha256": "d427aa9ea4647b060cfdb67d76383ab5c0e33d7752e60a81fa7ae6280a68fa74",
+      "type": "blob"
+    },
+    {
+      "blob": "44c7dd0a431c94b8ae4e202260f0d00bdebd9aee",
+      "bytes": 217382,
+      "mode": "100644",
+      "path": "CLIENT_PATCHES.json",
+      "sha256": "bcffc4f1ff3af5e53ba29ae57720a9cea18633a65dcc1bf4e7bac986e4336368",
+      "type": "blob"
+    },
+    {
+      "blob": "ffda593b92812affd0bd0edc2f70ac0d0b370975",
+      "bytes": 19208,
+      "mode": "100644",
+      "path": "EXPECTED.json",
+      "sha256": "bbc73a45a82c3611865bec8e7bfc99d3a955fe1f8c54d2521ff9ad2fbe6bd236",
+      "type": "blob"
+    },
+    {
+      "blob": "89fbed52bfd3f21f34496452b4565895624078e0",
+      "bytes": 456,
+      "mode": "100644",
+      "path": "IMPORTS.json",
+      "sha256": "b7ebed310dc9057ce6d7a43c4e5caa920e64d9e2c23d522392b7172036b41093",
+      "type": "blob"
+    },
+    {
+      "blob": "f41267150c6794c894037f31c3724357978d95f6",
+      "bytes": 170164,
+      "mode": "100644",
+      "path": "PATCHES.json",
+      "sha256": "b00a7057a6619bb6dd10757437fe6e8ac4b105ced65c57f6c35e1593ad25066a",
+      "type": "blob"
+    },
+    {
+      "blob": "02adf82d4cbdec267e97cd1ae0a54fadb0bcfd78",
+      "bytes": 5992,
+      "mode": "100644",
+      "path": "QUALIFICATION_INPUTS.json",
+      "sha256": "864796c7c16709513a7a8b97e875b1891e04e1c64ecfca2f19db02ca02a7ed49",
+      "type": "blob"
+    },
+    {
+      "blob": "cc1d651023bf0affa91b3266cbccda2455f22bf5",
+      "bytes": 4697,
+      "mode": "100644",
+      "path": "README.md",
+      "sha256": "d04b703f70687cc8226ed03d7e8873bcf82fde8e0796dd971abf5041d636631f",
+      "type": "blob"
+    },
+    {
+      "blob": "47b7b7bf9a87e0368282f56d90df25e397ac8916",
+      "bytes": 5408,
+      "mode": "100644",
+      "path": "SOURCE_INPUTS.json",
+      "sha256": "f539f02e9745e59f6b172231f4db3f8bf0903ff0e9fee0601640d7f5bb40d17d",
+      "type": "blob"
+    },
+    {
+      "blob": "9ee6b2ea0bc80e91f767c2d439734ff0b4152e1b",
+      "bytes": 3928,
+      "mode": "100644",
+      "path": "apply.py",
+      "sha256": "60ab11eca4ded4fe9045cf0b210c0f287410b6ef44fbb28b6019e41ae3562ecf",
+      "type": "blob"
+    },
+    {
+      "blob": "4f880b1eb41665444f75d8c1e6a90b9a15d46bda",
+      "bytes": 5138,
+      "mode": "100644",
+      "path": "build.py",
+      "sha256": "596e009a9d222c004f270b9f1d59c05a5fd4689f365288c479699372862f80a7",
+      "type": "blob"
+    },
+    {
+      "blob": "11bb36134d9affab334c7e3965add88bfba4702d",
+      "bytes": 9086,
+      "mode": "100644",
+      "path": "changes/client/heptatorch/_functional_partition.py.after.py",
+      "sha256": "82dd31e3dc809bdf850c2fa2c068d69524dea30de64918298892dea4faf1f688",
+      "type": "blob"
+    },
+    {
+      "blob": "f96120993e64129e2875d1e663e19f4626f417ca",
+      "bytes": 8632,
+      "mode": "100644",
+      "path": "changes/client/heptatorch/_functional_partition.py.before.py",
+      "sha256": "f674d681da35913fb755bc65f423e7c36fa19378fc72d1824c89b52b1f2421d9",
+      "type": "blob"
+    },
+    {
+      "blob": "c70dfe0c772bb5430bd8abd1a195575d53a22fb7",
+      "bytes": 94437,
+      "mode": "100644",
+      "path": "changes/client/heptatorch/_tensor.py.after.py",
+      "sha256": "69150e263a518ac56ae7e73aa9d760b464593a448eb42accd20af344607d076b",
+      "type": "blob"
+    },
+    {
+      "blob": "a96df4f0aae70395167a54d3f54ca82dd9b4d258",
+      "bytes": 94251,
+      "mode": "100644",
+      "path": "changes/client/heptatorch/_tensor.py.before.py",
+      "sha256": "d522eb78bfa7a7c4748384b4375a3678972c2ffb122eabd2b4f8f9358b665be3",
+      "type": "blob"
+    },
+    {
+      "blob": "05b076deeb69bf6e622ef1012d27ff1758c93f0c",
+      "bytes": 12327,
+      "mode": "100644",
+      "path": "changes/f64permview_plain_v1.after.hepta",
+      "sha256": "405254b13f790326aae283639dca1db8c62b260ab1e59eb7f6fbf7194c75fdc5",
+      "type": "blob"
+    },
+    {
+      "blob": "c2bbc03419e64b95b0e747622cf7c05f1716b96d",
+      "bytes": 11860,
+      "mode": "100644",
+      "path": "changes/f64permview_plain_v1.before.hepta",
+      "sha256": "8772aff39caa2accc3fbbe22520f7654df178e4174740f3e6b5dfb1871f14c9b",
+      "type": "blob"
+    },
+    {
+      "blob": "ba95474ef56e754c8df612c7a007e5feb1fb1d7a",
+      "bytes": 9080,
+      "mode": "100644",
+      "path": "changes/f64selection_command_v1.after.hepta",
+      "sha256": "66d7bd0d7dc1ff26e3ae23e06c377bfd10ce85f1138188adb85311996f106204",
+      "type": "blob"
+    },
+    {
+      "blob": "1f3ed1f84fa44b97f1ca75dfdfed19f2b3273037",
+      "bytes": 6329,
+      "mode": "100644",
+      "path": "changes/f64selection_command_v1.before.hepta",
+      "sha256": "be31ce14663cb616a24fc713a35624f9e7fe3bc6e427d87a7aa0d096ee9066d2",
+      "type": "blob"
+    },
+    {
+      "blob": "b3d93eca9ce593652927671569b0e64633170aea",
+      "bytes": 54042,
+      "mode": "100644",
+      "path": "changes/publicinspect_typed_body_v1.after.hepta",
+      "sha256": "0e01022c8181fc198816abeb7f6e631261e12680ebcdf3cbc7c82ab9db05723c",
+      "type": "blob"
+    },
+    {
+      "blob": "430114e12206555946a0db09bed89179976eb186",
+      "bytes": 50899,
+      "mode": "100644",
+      "path": "changes/publicinspect_typed_body_v1.before.hepta",
+      "sha256": "64ed407917cce689856727b8851ed1f9d74b9e4bfc0a33d7576c9f7c3e1f4f37",
+      "type": "blob"
+    },
+    {
+      "blob": "516849b8bd6b90e2d6647f66d83b430905b19c4f",
+      "bytes": 2054,
+      "mode": "100644",
+      "path": "changes/runtime_capabilities_command_v1.after.hepta",
+      "sha256": "fd1a092c20bd1c512352ed3b6854fd1a57ba4088c69178745f21a0e001a9995a",
+      "type": "blob"
+    },
+    {
+      "blob": "04c4d87fb9c4028a67fbb98d129df4f469d7ff14",
+      "bytes": 2054,
+      "mode": "100644",
+      "path": "changes/runtime_capabilities_command_v1.before.hepta",
+      "sha256": "bdf7906d5d597fd69a75364dafc58e986c862edc355ce17691bb688530f9c0ba",
+      "type": "blob"
+    },
+    {
+      "blob": "3869801170b1f795bfb965ff277dc6f875cd4ed6",
+      "bytes": 2408,
+      "mode": "100644",
+      "path": "client-base/heptatorch/__init__.py",
+      "sha256": "e3812278e769d9ab10d5a5d570511b94330a9ba78e0efba4d875741c53ff436f",
+      "type": "blob"
+    },
+    {
+      "blob": "347bddcb4084f3f646bec26db2c96d1d8589d805",
+      "bytes": 25039,
+      "mode": "100644",
+      "path": "client-base/heptatorch/_functional.py",
+      "sha256": "008bca8a32c9008d103894e2421353ebf72186f769f77231b6874f1247ec641b",
+      "type": "blob"
+    },
+    {
+      "blob": "2f8491c7ff50c95b9c72cb616f1e50ba0edd7315",
+      "bytes": 7133,
+      "mode": "100644",
+      "path": "client-base/heptatorch/_functional_binary.py",
+      "sha256": "794827aa111fa932f48210f18fb82828744ff52bfbee166db720e64ce52136ff",
+      "type": "blob"
+    },
+    {
+      "blob": "42bd25fe42a686ba0227b9e52d700283e67512b7",
+      "bytes": 268,
+      "mode": "100644",
+      "path": "client-base/heptatorch/_functional_complex.py",
+      "sha256": "141cab0e1b1f09ceb769799a5b657f6a6dfeb7129cc03b1d5f6be1bb7cd08a2f",
+      "type": "blob"
+    },
+    {
+      "blob": "7ba5b7a996b68b5ddee5dfc71e6d57abe01f56ee",
+      "bytes": 2265,
+      "mode": "100644",
+      "path": "client-base/heptatorch/_functional_ops.py",
+      "sha256": "fef6bbed2d2817d3fe29ce49a82a3bc33b4c364055e0dd6787e2bb3eb88728ea",
+      "type": "blob"
+    },
+    {
+      "blob": "f96120993e64129e2875d1e663e19f4626f417ca",
+      "bytes": 8632,
+      "mode": "100644",
+      "path": "client-base/heptatorch/_functional_partition.py",
+      "sha256": "f674d681da35913fb755bc65f423e7c36fa19378fc72d1824c89b52b1f2421d9",
+      "type": "blob"
+    },
+    {
+      "blob": "ea4df2b900530e54069ed24039d9c033a3487f68",
+      "bytes": 733,
+      "mode": "100644",
+      "path": "client-base/heptatorch/_functional_selection.py",
+      "sha256": "726327a975ff739ccd626ef21db7e2fed00875458aa826d0c142dcc033fd36fa",
+      "type": "blob"
+    },
+    {
+      "blob": "a6002b6d68be32c868acb140fa27bcf0741aa4a4",
+      "bytes": 3980,
+      "mode": "100644",
+      "path": "client-base/heptatorch/_grad_mode.py",
+      "sha256": "a6b2d39e51dfad1d04844347614403da054426099fa3cdfcfed260ce718d0dbc",
+      "type": "blob"
+    },
+    {
+      "blob": "8dfe4a180fe653e78dff0f0116c9e2231dbb0f64",
+      "bytes": 1834,
+      "mode": "100644",
+      "path": "client-base/heptatorch/_hooks.py",
+      "sha256": "65fe58f96d94f2206e3818a75070ff173ad56c7c685be870444c721db203e6b4",
+      "type": "blob"
+    },
+    {
+      "blob": "bd3466576dd1a9c21560a59b6b921038dee86747",
+      "bytes": 18703,
+      "mode": "100644",
+      "path": "client-base/heptatorch/_native.py",
+      "sha256": "ce15c2ea99a847073e6b3d9cc8e65c1daee95043403c83298591c3149ea00b2b",
+      "type": "blob"
+    },
+    {
+      "blob": "e1a7fbc761c086da0efb90b0f6531c35bb1de1c6",
+      "bytes": 6554,
+      "mode": "100644",
+      "path": "client-base/heptatorch/_rankn.py",
+      "sha256": "4de2c21e65e7da1b2250c93378e7f784a6f8419cf447d48e17e8e6f2865ff158",
+      "type": "blob"
+    },
+    {
+      "blob": "a96df4f0aae70395167a54d3f54ca82dd9b4d258",
+      "bytes": 94251,
+      "mode": "100644",
+      "path": "client-base/heptatorch/_tensor.py",
+      "sha256": "d522eb78bfa7a7c4748384b4375a3678972c2ffb122eabd2b4f8f9358b665be3",
+      "type": "blob"
+    },
+    {
+      "blob": "fc851c710f1f0e76630e454ba8046aabb26844f8",
+      "bytes": 63457,
+      "mode": "100644",
+      "path": "client-base/heptatorch/nn.py",
+      "sha256": "b25380495905bf6b75010622b0acd90aa7a32b6110fcd91b80508df9b4130fbd",
+      "type": "blob"
+    },
+    {
+      "blob": "7e504582035a02b7913f1da5cef89c38b11bede5",
+      "bytes": 13522,
+      "mode": "100644",
+      "path": "client-base/heptatorch/optim.py",
+      "sha256": "cada1052eb8d1cf19b72c0b567d608fd8cb411e9dc3cdb10358d3d759da5f650",
+      "type": "blob"
+    },
+    {
+      "blob": "82c5e9a389b20932570611cbba480e30a96fe1dd",
+      "bytes": 10707,
+      "mode": "100644",
+      "path": "producer.py",
+      "sha256": "592878347b7342a68909bf99d034658048ce2e03daf98ea4b24a96fefbb0bbd0",
+      "type": "blob"
+    },
+    {
+      "blob": "e965d29cae26ecf337ca79968c39d14dba74a1b6",
+      "bytes": 14823,
+      "mode": "100644",
+      "path": "tests/PLAN44.json",
+      "sha256": "4833ff03d1c182d91f7e89eaf6ea71a8680bade9d210814b1259c3d020e69358",
+      "type": "blob"
+    },
+    {
+      "blob": "1be42f40af1a95fe2711be29c381d97ab17543dc",
+      "bytes": 971,
+      "mode": "100644",
+      "path": "tests/WORKER_DERIVATION.json",
+      "sha256": "06b911f5d26e352944b5a5063387bc01cfa221b9deddfb6b2b91471f5d24a881",
+      "type": "blob"
+    },
+    {
+      "blob": "36d540fd8867d085dd08c6771886df1fc9b60afb",
+      "bytes": 3172,
+      "mode": "100644",
+      "path": "tests/capture44.py",
+      "sha256": "467a6e86c2086e11c03fa5c4091bc1bd741c28610430c9bd9687b45e4cb56ecb",
+      "type": "blob"
+    },
+    {
+      "blob": "0302f51e8c4a60423a5d7068598c9964a1f14014",
+      "bytes": 168826,
+      "mode": "100644",
+      "path": "tests/history/baseline44.json",
+      "sha256": "551d3f1c55dcc6f4b406ee54643359eeb7923cb2eb375eddb1bfcdcae462c108",
+      "type": "blob"
+    },
+    {
+      "blob": "7e5382ed1fb213bd97b7349cb8aa7c57a3afd88c",
+      "bytes": 60765,
+      "mode": "100644",
+      "path": "tests/history/qualified44_v2.json",
+      "sha256": "f0aef45b3160cee0356aa90f0c0ea8dc49538632747cbaf35407cd4d4b4946b6",
+      "type": "blob"
+    },
+    {
+      "blob": "2f8186f1bf7859071f315cb7bd8a8c07b4dd38c6",
+      "bytes": 7772,
+      "mode": "100644",
+      "path": "tests/original_worker28.py",
+      "sha256": "814da46da62bd7997432c28e0806ed5f87751512dd23af9e5be361cea44570df",
+      "type": "blob"
+    },
+    {
+      "blob": "6aaeeefb37510305b8661ee8e4c806e79cc914dd",
+      "bytes": 1267,
+      "mode": "100644",
+      "path": "tests/protocol16/DERIVATION.json",
+      "sha256": "b9e83a3d911cc1970bc2b16f7530702b10112359dae147fd431c5a3518ed33f9",
+      "type": "blob"
+    },
+    {
+      "blob": "ed094b4cc593e8a65c6cc1e5e7ce07af4c231226",
+      "bytes": 2384,
+      "mode": "100644",
+      "path": "tests/protocol16/INPUTS.json",
+      "sha256": "ef7a28d8efc46b08c666a30cc92b11fe7cf2216dba2a5261e1f520abfd489e02",
+      "type": "blob"
+    },
+    {
+      "blob": "bb0e175ac22c5ff2628df50f99a5bc84db755aa7",
+      "bytes": 2505,
+      "mode": "100644",
+      "path": "tests/protocol16/PLAN.json",
+      "sha256": "f11298a38da521b4a9e78fd278b1cff7af2d0dde35d5dc6c0ec268b2c7a4479f",
+      "type": "blob"
+    },
+    {
+      "blob": "9ed827c809ad121d4bbd82159f99a34bba8eb037",
+      "bytes": 606,
+      "mode": "100644",
+      "path": "tests/protocol16/README.md",
+      "sha256": "16011abc199ec2150235dde0576a526e1718d2e71b3260c4529a98b6ad61b53a",
+      "type": "blob"
+    },
+    {
+      "blob": "be3c2f608bea3971be3e0bd72a1322f5f64f2106",
+      "bytes": 9780,
+      "mode": "100644",
+      "path": "tests/protocol16/helpers/owner_client.py",
+      "sha256": "dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b",
+      "type": "blob"
+    },
+    {
+      "blob": "2a1484180b9dfe12082c45e657c08b2b28060eb1",
+      "bytes": 14175,
+      "mode": "100644",
+      "path": "tests/protocol16/helpers/owner_observer.py",
+      "sha256": "663d83cf9c11ff50c51da6dd9e193427188d017203e56a3ee4b68b9f8bdba318",
+      "type": "blob"
+    },
+    {
+      "blob": "1000364140c5c364e477fdeb8b041b3104422d91",
+      "bytes": 19219,
+      "mode": "100644",
+      "path": "tests/protocol16/helpers/run.py",
+      "sha256": "acd6f6503d21d0a7022eb996cc4498fa51096211455e12fb29560cb1a39af80b",
+      "type": "blob"
+    },
+    {
+      "blob": "3a6ce28c4a24b637f8273ee44107c4d29177d627",
+      "bytes": 10881,
+      "mode": "100644",
+      "path": "tests/protocol16/history/PARENT_DERIVATION.json",
+      "sha256": "b8cc9ecfb2bc47257c0572cb1e95df803ed857e884b9e3aba7467d0ff9d3ca49",
+      "type": "blob"
+    },
+    {
+      "blob": "c2a6b652453a8be5e9ddb32d5986f9e6c89ed921",
+      "bytes": 1654,
+      "mode": "100644",
+      "path": "tests/protocol16/history/PARENT_INPUTS.json",
+      "sha256": "6caf4555c87bb10c041a02b305336c0d10af275a2b7c6ec0a93287b0f1a65154",
+      "type": "blob"
+    },
+    {
+      "blob": "0afeb8885369087a5d2f0c318cb6dfb83cdd88e1",
+      "bytes": 1215,
+      "mode": "100644",
+      "path": "tests/protocol16/history/PARENT_README.md",
+      "sha256": "981b362c2f1a3577b480180794fa6d097f99c731338567e1038f6c9246c8a098",
+      "type": "blob"
+    },
+    {
+      "blob": "d3ebe93dd4bdcfa71cd5ddf821d397bf6a19f8a4",
+      "bytes": 4398,
+      "mode": "100644",
+      "path": "tests/protocol16/history/PARENT_RUN.py",
+      "sha256": "9ba7d07c78287824ae9d3de0a44626abdffe939af6c9b8a6dff3d2e0e7b5abc2",
+      "type": "blob"
+    },
+    {
+      "blob": "01c9684cd1fe52964fa613b249760e85029c4ca7",
+      "bytes": 4691,
+      "mode": "100644",
+      "path": "tests/protocol16/history/PARENT_WORKER.py",
+      "sha256": "f2279249c52eceafd40aa43c090454a2abef70bf5a82817af10f0280bd4f5cb3",
+      "type": "blob"
+    },
+    {
+      "blob": "149016b27fe83a1a725105117d0eafab3d0790fa",
+      "bytes": 17428,
+      "mode": "100644",
+      "path": "tests/protocol16/history/REPORT.json",
+      "sha256": "8040d15771be401b552c3dc40c9dbf2ba455c02bfbaf564b95200abd4df60492",
+      "type": "blob"
+    },
+    {
+      "blob": "cdb8c20f0b62798dac08bc3e3b0a9dd792ca212f",
+      "bytes": 3953,
+      "mode": "100644",
+      "path": "tests/protocol16/history/REQUEST.json",
+      "sha256": "c2904a3bc0b1ba91f8484d90fb1a2f5ca3ca1d1ad03c431f829be9916ca4ff11",
+      "type": "blob"
+    },
+    {
+      "blob": "220064f195a63e935cffece1dba1447f5953628e",
+      "bytes": 4691,
+      "mode": "100644",
+      "path": "tests/protocol16/original_worker.py",
+      "sha256": "aa7375d1c2dac9e2dae1d514999b386eb5196658a11d8a33bf5d7767a56df53c",
+      "type": "blob"
+    },
+    {
+      "blob": "af39a3407462181b96ee25ca8d7d369ebe7a5bb5",
+      "bytes": 4399,
+      "mode": "100644",
+      "path": "tests/protocol16/run.py",
+      "sha256": "9db42b90f9098b277017365448f747c16af26b58804691a91dc42c043d41efff",
+      "type": "blob"
+    },
+    {
+      "blob": "5152b4b2d46c399c8bc41cb1cb9cc8faee79178a",
+      "bytes": 4691,
+      "mode": "100644",
+      "path": "tests/protocol16/worker.py",
+      "sha256": "632d9076a281e911818ee4ec7f0f97be901d7c4eab32a91501e54c7fc4f9c627",
+      "type": "blob"
+    },
+    {
+      "blob": "c093e8124ba4ccabeacf2b249e5f6fb7ea51d292",
+      "bytes": 8526,
+      "mode": "100644",
+      "path": "tests/protocol43/PLAN.json",
+      "sha256": "6ca33a976043c7868575a50be1c76d232f98e7b688c2cd14a93c2d24ff5af8ca",
+      "type": "blob"
+    },
+    {
+      "blob": "58bbea176240f1abf8fa00ba7efd3c306cc722c9",
+      "bytes": 450,
+      "mode": "100644",
+      "path": "tests/protocol43/PLAN_DERIVATION.json",
+      "sha256": "4b0ac4ff56ec3979a80656cc4640aa399c0cde8032efdd5c5d707801d2f23808",
+      "type": "blob"
+    },
+    {
+      "blob": "b2e3ef21862266316baa697f66205068a78efad8",
+      "bytes": 1661,
+      "mode": "100644",
+      "path": "tests/protocol43/WORKER_DERIVATION.json",
+      "sha256": "84dcfe9e6ac243319f5bee71cf78d1523e6660326aeba251c9392d0738ddae13",
+      "type": "blob"
+    },
+    {
+      "blob": "05b1096f1bfdc70c4992ee3b7579d9d5994c5a42",
+      "bytes": 3231,
+      "mode": "100644",
+      "path": "tests/protocol43/capture.py",
+      "sha256": "c6793cf153fabfe345d70eda097a9954f88b77a338f747564b7c54ff013dc371",
+      "type": "blob"
+    },
+    {
+      "blob": "647ca344b0f81cfb393be1cc5e90842fe858876a",
+      "bytes": 2795,
+      "mode": "100644",
+      "path": "tests/protocol43/history/DIAGNOSTICS.json",
+      "sha256": "6c1a23c79ff4102b6ad4ed13ae0d95fc642481bd21b1c22975df0eb351fbb013",
+      "type": "blob"
+    },
+    {
+      "blob": "648834b430c46e3e04b24e684360db693b4a15a1",
+      "bytes": 107547,
+      "mode": "100644",
+      "path": "tests/protocol43/history/FAILED_v1.json",
+      "sha256": "6f8c2c28cfe3f42bd85868fd42b6935bb9d497e7fe460d27b222f2197a4ae1b9",
+      "type": "blob"
+    },
+    {
+      "blob": "f73f06bac62440fb042b5b659321e799eb1c1801",
+      "bytes": 77061,
+      "mode": "100644",
+      "path": "tests/protocol43/history/PASS_v2.json",
+      "sha256": "9c2e3578ae860d589b52f2bea4780f8196eca77003d7e3d159a9fdd1185ef04f",
+      "type": "blob"
+    },
+    {
+      "blob": "7321c07febe5594ad14df7c4be0b39902cbebf97",
+      "bytes": 8526,
+      "mode": "100644",
+      "path": "tests/protocol43/history/PLAN_v1.json",
+      "sha256": "9610e991cd8f544350a1565a7cd0ad4816352ce8051efa48addd81c58b864b03",
+      "type": "blob"
+    },
+    {
+      "blob": "0b28629542868390cd15d77c636c998ca59316b2",
+      "bytes": 9721,
+      "mode": "100644",
+      "path": "tests/protocol43/history/worker_v1.py",
+      "sha256": "140cf2d6f0ef3d05d3f7b681e681b609f33df31516431e3b5c8329d6ce867141",
+      "type": "blob"
+    },
+    {
+      "blob": "4d5fbdbdc8cc42aff9ac36ce5c6f767763d7dfce",
+      "bytes": 9920,
+      "mode": "100644",
+      "path": "tests/protocol43/worker.py",
+      "sha256": "683a309d9cf11aabdc05d57df82977a960c8365c06995fed36172eda8819300b",
+      "type": "blob"
+    },
+    {
+      "blob": "1423b9e0669f666ca6ed17c9f5c994218c0833b8",
+      "bytes": 5557,
+      "mode": "100644",
+      "path": "tests/qualify44.py",
+      "sha256": "a40df5bb034dce39c750523762f54a90b2a6511e7b8f8d5e1dcdd923e490d3d5",
+      "type": "blob"
+    },
+    {
+      "blob": "928437d481bbdafc9bdae2e416a8fddd0301959e",
+      "bytes": 116782,
+      "mode": "100644",
+      "path": "tests/reference44.json",
+      "sha256": "436ab649ee071f13cc106bda9a25214e453068439b389c3d6aa31a99676e2c15",
+      "type": "blob"
+    },
+    {
+      "blob": "06d962df4854069baa27d57f2fb54d9a3b93911e",
+      "bytes": 8294,
+      "mode": "100644",
+      "path": "tests/run.py",
+      "sha256": "52943a9370f3d6ea986c5feeae3d3fb9121660e31d586eb3a0886326be3a07e4",
+      "type": "blob"
+    },
+    {
+      "blob": "1da0215bbb6706f5702152e1ede9f68a4917ebc4",
+      "bytes": 7879,
+      "mode": "100644",
+      "path": "tests/worker44.py",
+      "sha256": "89054885dc939e74c3ecbe019280305690914578a9d0643f19e1e03fbc1e63ed",
+      "type": "blob"
+    }
+  ],
+  "expected_limits": {
+    "blocks": 2560,
+    "blocks_per_function": 256,
+    "functions": 256,
+    "image_bytes": 16777216,
+    "instructions": 8192,
+    "link_bytes": 33554432,
+    "object_bytes": 1048576,
+    "objects": 64,
+    "parameters": 16,
+    "results": 3,
+    "source_bytes": 1048576,
+    "stack_bytes": 8388608,
+    "stack_path_bytes": 8384512,
+    "stack_reserve_bytes": 4096
+  },
+  "expected_native_sha256": "7dce23a0ad9dacc5d9d47fea16b60eda1897bea998863a13ec44b99dbe9baa24",
+  "final_reduction_hint_client_binding": {
+    "no_added_native_queries": true,
+    "original_all_predicates_unchanged": true,
+    "source": {
+      "bytes": 2212955,
+      "path": "/home/qq/HeptaTorch-work/r43-sgd-joint-numeric-resume4-v1/integration-stage7-client-reduction-guard-v2/REPORT.json",
+      "sha256": "e0a1cbebd9c621b02ecb650f2180826f963916980937c1cc324d35dc48dcd8ec"
+    }
+  },
+  "output": "/home/qq/HeptaTorch-work/r44-stateful-sgd-gates-numeric-v1/gates-v2/group103",
+  "parent_source": "/home/qq/HeptaTorch-work/r43-sgd-joint-numeric-resume4-v1/integration-stage5-v1/producer/basis",
+  "previous_controller": "import ast,collections,copy,difflib,hashlib,json,os,re,stat,sys,traceback,types\nfrom pathlib import Path\nq=json.load(sys.stdin);O=Path(q[\"output\"]);O.mkdir(parents=True,exist_ok=False);F=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\");inputs={}\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(j):return(json.dumps(j,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef read(p,expected=None):\n p=Path(p);s=p.lstat();assert stat.S_ISREG(s.st_mode)and s.st_nlink==1 and not any(x.is_symlink()for x in(p,*p.parents));ph={k:str(getattr(s,k))for k in F};b=p.read_bytes();assert ph=={k:str(getattr(p.lstat(),k))for k in F}\n if expected:assert pin(b)=={k:expected[k]for k in(\"bytes\",\"sha256\")},str(p)\n inputs[str(p)]=dict(path=str(p),**pin(b),physical=ph);return b\ndef put(p,b):\n p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:assert f.write(b)==len(b);f.flush();os.fsync(f.fileno())\n assert p.read_bytes()==b;return dict(path=str(p),**pin(b))\ndef members(root):\n root=Path(root);return {p.relative_to(root).as_posix():read(p)for p in sorted(root.rglob(\"*\"))if p.is_file()}\ndef change(before,edits):\n x=before\n for e in edits:\n  a=e[\"before\"].encode();b=e[\"after\"].encode();assert a!=b and x.count(a)==1,(a[:100],x.count(a));x=x.replace(a,b,1)\n after=x\n for e in reversed(edits):\n  a=e[\"before\"].encode();b=e[\"after\"].encode();assert x.count(b)==1;x=x.replace(b,a,1)\n assert x==before\n return after\ndef line_edits(a,b):\n ed=[dict(before=a.decode(),after=b.decode())];assert change(a,ed)==b;return ed\n\nimport subprocess,time\ndef bind_stateful_source(reader,source_pin,candidate,client,limits):\n U=json.loads(reader(source_pin[\"path\"],source_pin));assert U[\"status\"]==\"PASS_SOURCE_ONLY\"and U[\"schema\"]==\"heptatorch.cumulative-complex-sum-stateful-sgd.full-source-inverse.r44.v1\"and U[\"summary\"][\"functions\"]==4065 and U[\"source_external_calls\"]==20560 and U[\"unit_count\"]==42\n assert U[\"complete60_inverse\"]and U[\"whole_function_inverse\"]and U[\"whole_runtime_inverse\"]and U[\"all14_limits_unchanged\"]and U[\"all_other4047_function_bodies_and_owners_unchanged\"]and U[\"all_original_global_exports_retained\"]and U[\"all_original_monolithic_positions_unchanged\"]and U[\"all_unmoved_relative_positions_unchanged\"]and U[\"all13_source_ACK_modules_unchanged\"]and U[\"limits\"]==limits\n assert U[\"changed_functions\"]==[\"sgd_scalar64_command_v1\"]and U[\"owner_moves\"]=={\"sgd_scalar64_command_v1\":{\"before\":\"scan3920v1_28\",\"after\":\"scan3920v1_24\"}}and len(U[\"new_helpers\"])==17 and all(e[\"owner\"]==\"scan3920v1_24\"for e in U[\"new_helpers\"].values())\n P=json.loads(reader(U[\"parent_source\"][\"path\"],U[\"parent_source\"]));assert P[\"status\"]==\"PASS_CUMULATIVE_COMPLEX_QUERY_AND_F32_SUM_SOURCE\"and P[\"functions\"]==4048 and P[\"source_external_calls\"]==20487 and P[\"complete60_inverse\"]and P[\"capacity_parent60_inverse\"]and P[\"direct60_inverse\"]and P[\"whole_function_inverse\"]and P[\"all_owner_positions_retained\"]and P[\"original934_positions_retained\"]and P[\"all_exports_and_imports_unchanged\"]and P[\"limits\"]==limits\n A=json.loads(reader(P[\"capacity_parent_source\"][\"path\"],P[\"capacity_parent_source\"]));assert A[\"status\"]==\"PASS_SOURCE_ONLY\"and A[\"functions\"]==4048 and A[\"external_calls_after\"]==20484 and A[\"complete60_inverse\"]and A[\"whole_function_inverse\"]and A[\"all_original_owner_positions_unchanged\"]and A[\"all_original_exports_unchanged\"]and A[\"only_new_helper_exports\"]and len(A[\"new_helpers\"])==32 and A[\"all14_limits_unchanged\"]\n parent_files={n:{k:v[k]for k in(\"bytes\",\"sha256\")}for n,v in P[\"source60\"].items()};assert U[\"before\"]==parent_files\n for root,expected in((Path(U[\"physical_reverse60\"]),parent_files),(Path(P[\"source_inverse_directory\"]),A[\"after\"])):\n  assert {p.relative_to(root).as_posix()for p in root.rglob(\"*\")if p.is_file()}==set(expected)and len(expected)==60\n  for rel,e in expected.items():reader(root/rel,e)\n files=U[\"after\"];candidate=Path(candidate);assert len(files)==60 and {p.relative_to(candidate).as_posix()for p in candidate.rglob(\"*\")if p.is_file()}==set(files)\n for rel,e in files.items():reader(candidate/rel,e)\n cp=json.loads(reader(U[\"client14_proof\"][\"path\"],U[\"client14_proof\"]));assert cp[\"status\"]==\"PASS_SINGLE_OPTIM_MODULE_EXACT14_INVERSE\"and cp[\"whole14_inverse\"]and cp[\"other13_modules_unchanged\"]and cp[\"changed_modules\"]==[\"heptatorch/optim.py\"]and U[\"client14_changed_modules\"]==[\"heptatorch/optim.py\"]and U[\"all_other13_client_modules_unchanged\"]\n previous_cp=json.loads(reader(cp[\"parent_client14_proof\"][\"path\"],cp[\"parent_client14_proof\"]));assert cp[\"parent_client14_proof\"]==P[\"client14_proof\"]and previous_cp[\"status\"]==\"PASS_EXACT14_INVERSE\"and previous_cp[\"whole14_inverse\"]\n assert cp[\"modules_before\"]=={n:{k:v[k]for k in(\"bytes\",\"sha256\")}for n,v in previous_cp[\"modules\"].items()}\n assert set(cp[\"modules_after\"])==set(cp[\"modules_before\"])and len(cp[\"modules_after\"])==14 and [n for n in cp[\"modules_before\"]if cp[\"modules_before\"][n]!=cp[\"modules_after\"][n]]==[\"heptatorch/optim.py\"]\n client=Path(client);assert {p.relative_to(client).as_posix()for p in client.rglob(\"*\")if p.is_file()}==set(cp[\"modules_after\"])\n for rel,e in cp[\"modules_after\"].items():reader(client/rel,e)\n reader(cp[\"optimizer_derivation\"][\"path\"],cp[\"optimizer_derivation\"])\n return U,P,cp,files\nput(O/\"CONTROLLER.py\",q[\"controller\"].encode());put(O/\"REQUEST.json\",enc(q));report=dict(status=\"RUNNING\",full_pytorch_rewrite_complete=False)\ntry:\n P=O/\"package\";P.mkdir();D=Path(q[\"donor\"]);original={}\n put(O/\"CONTROLLER_BEFORE.py\",q[\"previous_controller\"].encode());put(O/\"CONTROLLER_DERIVATION.json\",enc(q[\"controller_derivation\"]))\n assert change(q[\"previous_controller\"].encode(),q[\"controller_derivation\"])==q[\"controller\"].encode()\n for row in q[\"donor_files\"]:\n  rel=row[\"path\"];raw=read(D/rel,row);assert hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()==row[\"blob\"]\n  original[rel]=raw;put(P/\"original\"/rel,raw)\n  if rel.startswith(\"tests/\"):put(P/rel,raw)\n oldrun=original[\"tests/run.py\"];newrun=q[\"runner\"].encode();assert change(oldrun,q[\"runner_edits\"])==newrun;compile(newrun,\"cumulative_run103.py\",\"exec\")\n # This is a newly created, isolated control copy; replace only its outer binding runner.\n (P/\"tests/run.py\").unlink();put(P/\"tests/run.py\",newrun)\n oldqual=original[\"tests/qualify44.py\"];newqual=change(oldqual,q[\"qualifier_edits\"]);assert newqual==q[\"qualifier\"].encode();compile(newqual,\"cumulative_qualify44.py\",\"exec\")\n (P/\"tests/qualify44.py\").unlink();put(P/\"tests/qualify44.py\",newqual)\n put(P/\"QUALIFIER_DERIVATION.json\",enc(dict(before=pin(oldqual),after=pin(newqual),edits=q[\"qualifier_edits\"],whole_program_inverse=True,all44_numeric_lifetime_query_owner_replay_predicates_unchanged=True)))\n C=Path(q[\"cold_root\"]);candidate=C/\"candidate\";source,parent4,cp,current_files=bind_stateful_source(read,q[\"source\"],candidate,q[\"client\"],q[\"expected_limits\"])\n cold=json.loads(read(q[\"cold\"][\"path\"],q[\"cold\"]));assert cold[\"status\"]==\"PASS_SGD_FRESH43_NATIVE_BUILD\"and cold[\"external_calls\"]==20560 and cold[\"functions\"]==4065 and cold[\"units\"]==42\n cold_report=json.loads(read(cold[\"cold_report\"][\"path\"],cold[\"cold_report\"]));assert cold_report[\"status\"]==\"PASS_ONE_COLD_BUILD\"and cold_report[\"native_compiler_and_linker_processes\"]==43 and cold_report[\"actual_elf_external_calls\"]==20560 and cold_report[\"all_input_and_output_bytes_and_nine_physical_fields_unchanged\"]\n actual=members(candidate);assert {k:pin(v)for k,v in actual.items()}==source[\"after\"]and len(actual)==60\n prior_root=Path(source[\"physical_reverse60\"]);prior_bytes=members(prior_root);assert {k:pin(v)for k,v in prior_bytes.items()}==source[\"before\"]and len(prior_bytes)==60\n composition_raw=read(q[\"composition\"][\"path\"],q[\"composition\"]);m=types.ModuleType(\"complete_source_binding\");m.__file__=q[\"composition\"][\"path\"];exec(compile(composition_raw,m.__file__,\"exec\"),m.__dict__)\n c=m.Composition(candidate);prior=m.Composition(prior_root);assert len(c.old)==4065 and len(prior.old)==4048 and len(c.rows)==len(prior.rows)==42 and c.builder.LIMITS==source[\"limits\"]==q[\"expected_limits\"]\n assert set(c.old)-set(prior.old)==set(source[\"new_helpers\"])and set(prior.old)<=set(c.old)\n actual_changed=[name for name in prior.old if c.old[name]!=prior.old[name]];assert actual_changed==[\"sgd_scalar64_command_v1\"]\n actual_moves={n:{\"before\":prior.ownership[n],\"after\":c.ownership[n]}for n in prior.old if prior.ownership[n]!=c.ownership[n]};assert actual_moves==source[\"owner_moves\"]\n for name,e in source[\"new_helpers\"].items():assert pin(c.old[name])==e[\"body\"]and c.ownership[name]==e[\"owner\"]==\"scan3920v1_24\"\n abi=lambda raw:(tuple(re.findall(rb\":(readbuf|mutbuf|u64)\",raw.split(b\" -> \",1)[0])),raw.split(b\" -> \",1)[1].split(b\" effects\",1)[0])\n assert abi(c.old[\"sgd_scalar64_command_v1\"])==abi(prior.old[\"sgd_scalar64_command_v1\"])\n native_derivation={}\n for name in prior.old:\n  if name not in actual_changed:assert c.old[name]==prior.old[name]\n  else:\n   bp=put(P/\"native-delta\"/(name+\".before.hepta\"),prior.old[name]);ap=put(P/\"native-delta\"/(name+\".after.hepta\"),c.old[name]);ed=line_edits(prior.old[name],c.old[name]);assert change(prior.old[name],ed)==c.old[name];native_derivation[name]=dict(before=bp,after=ap,edits=ed,whole_inverse=True)\n export_proof={};before_global=set();after_global=set()\n for name,(entry,raw,parsed)in c.rows.items():\n  oldparsed=prior.rows[name][2];before_global.update(oldparsed[\"exports\"]);after_global.update(parsed[\"exports\"])\n  if name not in source[\"unit_derivations\"]:assert raw==prior.rows[name][1]\n  else:\n   d=source[\"unit_derivations\"][name];assert pin(raw)==d[\"after\"]and pin(prior.rows[name][1])==d[\"before\"]and d[\"whole_unit_inverse\"]\n  export_proof[name]=dict(before=oldparsed[\"exports\"],after=parsed[\"exports\"],imports_before=oldparsed[\"imports\"],imports_after=parsed[\"imports\"])\n assert after_global==before_global|set(source[\"new_helpers\"])\n external=sum(sum(target.decode()in parsed[\"imports\"]for target in c.builder.CALL.findall(raw))for entry,raw,parsed in c.rows.values());assert external==20560\n inverse={\"four_query_parent\":dict(report=q[\"source\"],directory=source[\"physical_reverse60\"],files={n:pin(b)for n,b in prior_bytes.items()},exact_complete60=True)}\n admission=dict(schema=\"heptatorch.cumulative-stateful-sgd-group.source-admission.r44.v1\",status=\"PASS_SOURCE_ONLY\",complete60_inverse=True,whole_function_inverse=True,all_existing_public_ABIs_unchanged=True,exact_declared_owner_and_new_helper_exports=True,original934_positions_retained=parent4[\"original934_positions_retained\"],all4047_other_existing_owner_positions_unchanged=True,whole_runtime_inverse=source[\"whole_runtime_inverse\"],after={k:pin(v)for k,v in actual.items()},external_calls_after=20560,functions=4065,units=42,source_proof=q[\"source\"],inverse_reports=inverse,exports=export_proof,existing_owner_moves=actual_moves,all_owner_moves=actual_moves,added_functions=sorted(source[\"new_helpers\"]),changed_functions=actual_changed,native_derivation=native_derivation,native_executed=False,full_pytorch_rewrite_complete=False)\n ap=put(P/\"CUMULATIVE_SOURCE_ADMISSION.json\",enc(admission))\n client=Path(q[\"client\"]);front=members(client);assert {k:pin(v)for k,v in front.items()}==cp[\"modules_after\"]\n E=json.loads(original[\"EXPECTED.json\"]);before_expected=copy.deepcopy(E);E[\"source60\"]={k:pin(v)for k,v in actual.items()};E[\"client14\"]={k:pin(v)for k,v in front.items()};E[\"external_calls\"]=20560\n whole=cold[\"products\"][\"cold1\"][\"whole_products\"];E[\"native\"]=whole[\"heptatorch\"];E[\"objects42\"]={k:v for k,v in whole.items()if k.endswith(\".o\")};E[\"whole_products\"]=whole\n assert len(E[\"objects42\"])==42 and E[\"limits\"]==c.builder.LIMITS\n assert E[\"native\"][\"sha256\"]==q[\"expected_native_sha256\"]\n put(P/\"CUMULATIVE_EXPECTED.json\",enc(E))\n inverse_expected=copy.deepcopy(E);inverse_expected.pop(\"whole_products\")\n for k in(\"source60\",\"client14\",\"external_calls\",\"native\",\"objects42\"):inverse_expected[k]=before_expected[k]\n assert inverse_expected==before_expected\n expected_text_edit=[dict(before=original[\"EXPECTED.json\"].decode(),after=enc(E).decode())];assert change(original[\"EXPECTED.json\"],expected_text_edit)==enc(E)\n put(P/\"RUNNER_DERIVATION.json\",enc(dict(status=\"PASS_COMPLETE_OUTER_BINDING_INVERSE\",before=pin(oldrun),after=pin(newrun),edits=q[\"runner_edits\"],whole_inverse_exact=True,expected_before=before_expected,expected_after=E,expected_changed_keys=[\"source60\",\"client14\",\"external_calls\",\"native\",\"objects42\",\"whole_products\"],expected_whole_inverse=True,expected_text_edits=expected_text_edit,original_workers_and_plans_and_all_comparisons_unchanged=True)))\n put(P/\"README.md\",b\"Same original group44, protocol43 and original16 on the cumulative Copy/group image. The original published capsule is preserved verbatim under original/. Only outer source/native/client bindings change; full program/index inverses are recorded.\\n\")\n I=json.loads(original[\"QUALIFICATION_INPUTS.json\"]);oldI=copy.deepcopy(I);I[\"files\"]={p:pin(b)for p,b in members(P).items()};ip=put(P/\"QUALIFICATION_INPUTS.json\",enc(I))\n for rel,b in original.items():\n  assert read(P/\"original\"/rel)==b\n  if rel.startswith(\"tests/\")and rel not in(\"tests/run.py\",\"tests/qualify44.py\"):assert read(P/rel)==b\n put(O/\"PREPARED.json\",enc(dict(status=\"PASS_ORIGINAL103_BINDINGS_ONLY\",package=str(P),inputs=ip,source_admission=ap,source=q[\"source\"],cold=q[\"cold\"],image=E[\"native\"],client14=E[\"client14\"],original_qualification_index=oldI,source_original_files=len(original),all_workers_oracles_plans_unchanged=True)))\n argv=[\"/usr/bin/python3\",\"-I\",\"-S\",\"-B\",str(P/\"tests/run.py\"),\"--cold\",str(C),\"--client\",str(client),\"--output\",str(O/\"actual\"),\"--inputs-sha256\",ip[\"sha256\"]]\n request=put(O/\"EXECUTION.json\",enc(dict(argv=argv,timeout_seconds=600,automatic_retry=False)))\n start=time.monotonic()\n with(O/\"stdout\").open(\"xb\")as so,(O/\"stderr\").open(\"xb\")as se:\n  process=subprocess.run(argv,stdout=so,stderr=se,timeout=600);so.flush();se.flush();os.fsync(so.fileno());os.fsync(se.fileno())\n receipt=put(O/\"PROCESS.json\",enc(dict(exit_code=process.returncode,seconds=time.monotonic()-start,stdout=dict(path=str(O/\"stdout\"),**pin(read(O/\"stdout\"))),stderr=dict(path=str(O/\"stderr\"),**pin(read(O/\"stderr\"))),automatic_retry=False)))\n assert process.returncode==0,read(O/\"stderr\").decode()[-4000:]\n result=json.loads(read(O/\"actual/REPORT.json\"));assert result[\"status\"]==\"PASS_F64_GROUP_PUBLIC103\"and result[\"count\"]==result[\"passed\"]==103 and result[\"actual_atomic_rejection_checks\"]==94 and result[\"all_actual_103_lifetime_and_independent_wire_owner_replay\"]and result[\"all_bound_inputs_bytes_and_nine_fields_unchanged\"]\n for p,row in inputs.items():assert pin(Path(p).read_bytes())=={k:row[k]for k in(\"bytes\",\"sha256\")}and row[\"physical\"]=={k:str(getattr(Path(p).lstat(),k))for k in F}\n report.update(status=\"PASS_SAME_IMAGE_ORIGINAL_GROUP103\",count=103,passed=103,rejections=94,actual=dict(path=str(O/\"actual/REPORT.json\"),**pin(read(O/\"actual/REPORT.json\"))),package=str(P),inputs=ip,source=q[\"source\"],cold=q[\"cold\"],image=E[\"native\"],client14=E[\"client14\"],process=receipt,original_program_inverse=True,all_inputs_unchanged=True)\nexcept BaseException as e:report.update(status=\"FAIL\",error=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc()))\nrp=put(O/\"REPORT.json\",enc(report));print(json.dumps(dict(status=report[\"status\"],report=rp,error=report.get(\"error\"),actual=report.get(\"actual\"))),flush=True);sys.exit(0 if report[\"status\"].startswith(\"PASS\")else 2)\n",
+  "qualifier": "import hashlib,io,json,os,stat,sys,types\nfrom pathlib import Path\nq=json.load(sys.stdin);F=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\");watch={}\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef read(p):\n p=Path(p);need(p.is_absolute()and not any(x.is_symlink()for x in(p,*p.parents)),\"direct path\")\n with os.fdopen(os.open(p,os.O_RDONLY|os.O_NOFOLLOW),\"rb\")as f:\n  st=os.fstat(f.fileno());need(stat.S_ISREG(st.st_mode)and st.st_nlink==1,\"single regular file\");ph={k:str(getattr(st,k))for k in F};b=f.read();need(ph=={k:str(getattr(os.fstat(f.fileno()),k))for k in F},\"open stable\")\n need(ph=={k:str(getattr(p.lstat(),k))for k in F}and len(b)==st.st_size,\"path stable\")\n return b,{**pin(b),\"physical\":ph}\ndef bind(p,expected=None):\n b,v=read(p)\n if expected is not None:need(v[\"sha256\"]==expected if isinstance(expected,str)else pin(b)=={k:expected[k]for k in(\"bytes\",\"sha256\")},\"bound input \"+str(p))\n if str(p)in watch:need(watch[str(p)]==v,\"bound identity stable\")\n watch[str(p)]=v;return b\ndef members(p):\n out=[]\n for d,ds,fs in os.walk(p,followlinks=False):\n  for n in ds:need(not(Path(d)/n).is_symlink(),\"direct directory\")\n  out.extend(str((Path(d)/n).relative_to(p))for n in fs)\n return sorted(out)\n\nR=Path(q[\"root\"]);R.mkdir(parents=True,mode=0o700,exist_ok=False)\ndef put(name,raw):\n p=R/name\n with p.open(\"xb\")as f:need(f.write(raw)==len(raw),\"whole output\");f.flush();os.fsync(f.fileno())\n need(read(p)[0]==raw,\"whole readback\");return {\"path\":str(p),**pin(raw)}\nput(\"controller.py\",q[\"controller\"].encode());put(\"REQUEST.json\",enc(q))\nreports={k:json.loads(bind(v[\"path\"],v))for k,v in q[\"reports\"].items()}\nref,old,new=reports[\"reference\"],reports[\"baseline\"],reports[\"candidate\"]\nneed(ref[\"backend\"]==\"torch\"and ref[\"count\"]==ref[\"executed\"]==44 and ref[\"torch\"]==q[\"oracle\"],\"actual full fixed Torch44\")\nneed(old[\"backend\"]==new[\"backend\"]==\"native\"and old[\"count\"]==new[\"count\"]==44,\"full native44\")\nneed([x[\"id\"]for x in ref[\"cases\"]]==[x[\"id\"]for x in old[\"cases\"]]==[x[\"id\"]for x in new[\"cases\"]],\"exact complete order\")\nchecks=[];failures=[]\nfor r,b,n in zip(ref[\"cases\"],old[\"cases\"],new[\"cases\"]):\n difference=[k for k in sorted(set(r[\"semantic\"])|set(n[\"semantic\"]))if r[\"semantic\"].get(k)!=n[\"semantic\"].get(k)]\n lifetime=n.get(\"ownership\",{}).get(\"only_descriptor_pages_remain\")is True\n wire=n.get(\"wire_owner_replay\",{}).get(\"equal\")is True\n readonly=all(x.get(\"complete_owner_readonly\")is True and x.get(\"all8_tables_and84_words\")is True for x in n[\"query_checks\"])and len(n[\"query_checks\"])==2\n passed=n[\"status\"]==\"PASS_EXECUTION\"and not difference and lifetime and wire and readonly and not n[\"cleanup_errors\"]\n if b[\"scope\"]==\"direct\":need(b[\"status\"]==\"PASS_EXECUTION\"and b[\"semantic\"]==r[\"semantic\"],\"original direct24\")\n else:need(b[\"status\"]==\"FAIL_EXECUTION\"and b[\"phase\"]==\"first_query\"and b[\"error\"][\"native_status\"]==7 and b[\"query_checks\"][0][\"complete_raw_and_pointer_rollback\"]is True,\"original named-group refusal\")\n need(b.get(\"ownership\",{}).get(\"only_descriptor_pages_remain\")is True and b.get(\"wire_owner_replay\",{}).get(\"equal\")is True and not b[\"cleanup_errors\"],\"baseline full lifetime/replay\")\n row={\"id\":n[\"id\"],\"scope\":n[\"scope\"],\"pass\":passed,\"different_semantic_fields\":difference,\"whole_semantic_dictionary_equal\":not difference,\"complete_query_readonly\":readonly,\"complete_lifetime\":lifetime,\"full_wire_owner_replay\":wire,\"before_status\":b[\"status\"],\"after_status\":n[\"status\"]}\n checks.append(row)\n if not passed:failures.append(row)\nproof=json.loads(bind(q[\"source_proof\"][\"path\"],q[\"source_proof\"]));need(proof[\"complete60_inverse\"]and proof[\"whole_function_inverse\"]and proof[\"all_existing_public_ABIs_unchanged\"]and proof[\"exact_declared_owner_and_new_helper_exports\"]and proof[\"original934_positions_retained\"],\"complete source derivation\")\nfor name,p in proof[\"after\"].items():bind(Path(q[\"candidate\"])/name,p)\nbuild=json.loads(bind(q[\"build\"][\"path\"],q[\"build\"]));need(build[\"status\"]==\"PASS_NATIVE_BUILD_ONLY\"and build[\"objects_reused\"]is False and build[\"functions\"]==4065 and build[\"units_planned\"]==42 and build[\"limits\"]==q[\"limits\"],\"exact actual cold\")\nneed(len(build[\"processes\"])==43 and all(x.get(\"started\")and x.get(\"exit_code\")==0 and x.get(\"stdout_EOF\")and x.get(\"stderr_EOF\")and x.get(\"stderr_bytes\")==0 for x in build[\"processes\"]),\"all actual43 native processes\")\nneed(new[\"image\"]==q[\"image\"]and q[\"image\"][\"sha256\"]==build[\"native_sha256\"]and q[\"image\"][\"bytes\"]==build[\"native_bytes\"],\"same native image\");bind(q[\"image\"][\"path\"],q[\"image\"])\nfor name,p in q[\"client14\"].items():bind(Path(q[\"client\"])/name,p)\nfor p,w in watch.items():need(read(p)[1]==w,\"all byte/nine-field stable\")\nresult={\"schema\":\"heptatorch.f64-group-gradfn.qualification44.r43.v1\",\"status\":\"PASS_F64_GROUP_44\"if not failures else\"FAILURES_PRESERVED\",\"count\":44,\"passed\":sum(x[\"pass\"]for x in checks),\"failed\":failures,\"comparisons\":checks,\"native\":q[\"image\"],\"source_proof\":q[\"source_proof\"],\"functions\":4065,\"units\":42,\"external_calls\":proof[\"external_calls_after\"],\"baseline\":{\"passed\":24,\"group_refusals\":20,\"report\":q[\"reports\"][\"baseline\"]},\"oracle\":ref[\"torch\"],\"all_bound_inputs_bytes_and_nine_fields_unchanged\":True,\"inputs\":watch,\"full_pytorch_rewrite_complete\":False,\"default_promoted\":False}\nreport=put(\"REPORT.json\",enc(result));print(json.dumps({k:v for k,v in result.items()if k not in(\"inputs\",\"comparisons\")}|{\"report\":report},sort_keys=True),flush=True);sys.exit(bool(failures))\n",
+  "qualifier_edits": [
+    {
+      "after": "proof[\"complete60_inverse\"]and proof[\"whole_function_inverse\"]and proof[\"all_existing_public_ABIs_unchanged\"]and proof[\"exact_declared_owner_and_new_helper_exports\"]and proof[\"original934_positions_retained\"]",
+      "before": "proof[\"complete60_inverse\"]and proof[\"whole_function_inverse\"]and proof[\"all_exports_unchanged\"]",
+      "count": 1
+    },
+    {
+      "after": "build[\"functions\"]==4065",
+      "before": "build[\"functions\"]==4009",
+      "count": 1
+    },
+    {
+      "after": "\"functions\":4065",
+      "before": "\"functions\":4009",
+      "count": 1
+    }
+  ],
+  "runner": "import argparse,hashlib,io,json,os,stat,subprocess,sys,types\nfrom pathlib import Path\nq={};F=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\");watch={}\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef read(p):\n p=Path(p);need(p.is_absolute()and not any(x.is_symlink()for x in(p,*p.parents)),\"direct path\")\n with os.fdopen(os.open(p,os.O_RDONLY|os.O_NOFOLLOW),\"rb\")as f:\n  st=os.fstat(f.fileno());need(stat.S_ISREG(st.st_mode)and st.st_nlink==1,\"single regular file\");ph={k:str(getattr(st,k))for k in F};b=f.read();need(ph=={k:str(getattr(os.fstat(f.fileno()),k))for k in F},\"open stable\")\n need(ph=={k:str(getattr(p.lstat(),k))for k in F}and len(b)==st.st_size,\"path stable\")\n return b,{**pin(b),\"physical\":ph}\ndef bind(p,expected=None):\n b,v=read(p)\n if expected is not None:need(v[\"sha256\"]==expected if isinstance(expected,str)else pin(b)=={k:expected[k]for k in(\"bytes\",\"sha256\")},\"bound input \"+str(p))\n if str(p)in watch:need(watch[str(p)]==v,\"bound identity stable\")\n watch[str(p)]=v;return b\ndef members(p):\n out=[]\n for d,ds,fs in os.walk(p,followlinks=False):\n  for n in ds:need(not(Path(d)/n).is_symlink(),\"direct directory\")\n  out.extend(str((Path(d)/n).relative_to(p))for n in fs)\n return sorted(out)\nap=argparse.ArgumentParser(description=\"Execute grouped grad_fn 44 plus protocol43 and original protocol16.\")\nap.add_argument(\"--cold\",type=Path,required=True);ap.add_argument(\"--client\",type=Path,required=True);ap.add_argument(\"--output\",type=Path,required=True);ap.add_argument(\"--inputs-sha256\",required=True);a=ap.parse_args()\nS=Path(__file__).absolute().parent.parent;C=a.cold.absolute();O=a.output.absolute()\nneed(not O.exists()and not any(p.is_symlink()for p in(O,*O.parents)),\"fresh direct output\")\nI=json.loads(bind(S/\"QUALIFICATION_INPUTS.json\",a.inputs_sha256));need(I[\"schema\"]==\"heptatorch.f64-group-gradfn.qualification-inputs.r43.v1\",\"qualification schema\")\nfor n,p in I[\"files\"].items():need(not Path(n).is_absolute()and \"..\"not in Path(n).parts,\"relative member\");bind(S/n,p)\nsource_index=json.loads(bind(S/\"original/SOURCE_INPUTS.json\",I[\"source_inputs\"]))\nfor n,p in source_index[\"files\"].items():bind(S/\"original\"/n,p)\nE=json.loads(bind(S/\"CUMULATIVE_EXPECTED.json\"));cold=json.loads(bind(C/\"REPORT.json\"));need(cold[\"status\"]==\"PASS_SGD_FRESH43_NATIVE_BUILD\"and cold[\"functions\"]==4065 and cold[\"units\"]==42 and cold[\"external_calls\"]==E[\"external_calls\"]and cold[\"products\"][\"cold1\"][\"whole_products\"]==E[\"whole_products\"],\"exact cumulative independent native cold\")\nimage={\"path\":str(C/\"cold-qualification-v1/cold1/heptatorch\"),**E[\"native\"]};bind(image[\"path\"],image)\nclient=a.client.absolute();need(members(client)==sorted(E[\"client14\"]),\"complete public14\")\nfor n,p in E[\"client14\"].items():bind(client/n,p)\ncandidate=C/\"candidate\";need(members(candidate)==sorted(E[\"source60\"]),\"complete source60\")\nfor n,p in E[\"source60\"].items():bind(candidate/n,p)\nO.mkdir(parents=True,mode=0o700,exist_ok=False);os.umask(0o077)\ndef put(n,b):\n path=O/n;path.parent.mkdir(parents=True,exist_ok=True)\n with path.open(\"xb\")as f:need(f.write(b)==len(b),\"whole write\");f.flush();os.fsync(f.fileno())\n need(read(path)[0]==b,\"whole output readback\");return{\"path\":str(path),**pin(b)}\ndef bound(p):\n raw=bind(p);return{\"path\":str(p),**pin(raw)}\nprocesses=[]\ndef process(argv,label,request=None):\n if request is not None:put(label+\".request.json\",enc(request))\n p=subprocess.run(argv,input=enc(request)if request is not None else None,capture_output=True,timeout=300,env={**os.environ,\"PYTHONDONTWRITEBYTECODE\":\"1\",\"ATEN_CPU_CAPABILITY\":\"avx2\",\"OMP_NUM_THREADS\":\"1\",\"MKL_NUM_THREADS\":\"1\"})\n so=put(label+\".stdout\",p.stdout);se=put(label+\".stderr\",p.stderr)\n row={\"argv\":argv,\"exit_code\":p.returncode,\"stdout_EOF\":True,\"stderr_EOF\":True,\"stdout\":so,\"stderr\":se};put(label+\".process.json\",enc(row));processes.append(row)\n need(p.returncode==0 and not p.stderr,\"actual process \"+label+\": \"+p.stderr.decode()[-3000:]);return p\nhelpers=S/\"tests/protocol16/helpers\";owner=bound(helpers/\"owner_observer.py\");replay=bound(helpers/\"run.py\");owner_client=bound(helpers/\"owner_client.py\")\nworker44=bind(S/\"tests/worker44.py\").decode();plans44=json.loads(bind(S/\"tests/PLAN44.json\"))\nwq={\"backend\":\"native\",\"client\":str(client),\"client_pins\":E[\"client14\"],\"image\":image,\"owner\":owner,\"replay\":replay,\"worker\":worker44}\ncapture44=bind(S/\"tests/capture44.py\").decode()\nprocess([sys.executable,\"-I\",\"-B\",\"-S\",str(S/\"tests/capture44.py\")],\"capture44\",{\"root\":str(O/\"capture44\"),\"request\":wq,\"plans\":plans44,\"python\":[sys.executable,\"-S\"],\"controller\":capture44})\ncaptured=bound(O/\"capture44/actual/REPORT.json\")\nreference=bound(S/\"tests/reference44.json\");baseline=bound(S/\"tests/history/baseline44.json\");oracle=json.loads(bind(reference[\"path\"],reference))[\"torch\"]\nqualifier=bind(S/\"tests/qualify44.py\").decode()\nqq={\"root\":str(O/\"qualified44\"),\"reports\":{\"reference\":reference,\"baseline\":baseline,\"candidate\":captured},\"oracle\":oracle,\"source_proof\":bound(S/\"CUMULATIVE_SOURCE_ADMISSION.json\"),\"candidate\":str(candidate),\"build\":bound(C/\"cold-qualification-v1/cold1/build.json\"),\"limits\":E[\"limits\"],\"image\":image,\"client\":str(client),\"client14\":E[\"client14\"],\"controller\":qualifier}\nprocess([sys.executable,\"-I\",\"-B\",\"-S\",str(S/\"tests/qualify44.py\")],\"qualify44\",qq)\nqualified44=bound(O/\"qualified44/REPORT.json\");r44=json.loads(bind(qualified44[\"path\"],qualified44));need(r44[\"status\"]==\"PASS_F64_GROUP_44\"and r44[\"passed\"]==44 and not r44[\"failed\"],\"complete exact44\")\nworker43=bind(S/\"tests/protocol43/worker.py\").decode();plans43=json.loads(bind(S/\"tests/protocol43/PLAN.json\"));capture43=bind(S/\"tests/protocol43/capture.py\").decode()\npq={\"backend\":\"native\",\"client\":str(client),\"client_pins\":E[\"client14\"],\"image\":image,\"owner\":owner,\"owner_client\":owner_client,\"replay\":replay,\"worker\":worker43,\"feature_word\":\"5211864546506979315\"}\nprocess([sys.executable,\"-I\",\"-B\",\"-S\",str(S/\"tests/protocol43/capture.py\")],\"protocol43\",{\"root\":str(O/\"protocol43\"),\"request\":pq,\"plans\":plans43,\"python\":[sys.executable,\"-S\"],\"controller\":capture43})\np43=bound(O/\"protocol43/actual/REPORT.json\");r43=json.loads(bind(p43[\"path\"],p43));need(r43[\"status\"]==\"PASS_F64_GROUP_PROTOCOL43\"and r43[\"passed\"]==43 and not r43[\"failed\"],\"complete protocol43\")\nneed(all(x.get(\"ownership\",{}).get(\"only_descriptor_pages_remain\")and x.get(\"wire_owner_replay\",{}).get(\"equal\")and not x[\"cleanup_errors\"]for x in r43[\"cases\"]),\"protocol43 exact lifetime/replay\")\nbad=[c for x in r43[\"cases\"]for c in x[\"checks\"]if c[\"label\"].endswith(\"rejected-frame\")]\nneed(len(bad)==78 and all(c[\"complete_owner_readonly\"]and c[\"all8_tables_and84_words\"]and c[\"pointer_required\"]and c[\"pointer_unchanged\"]and c[\"actual_status\"]==c[\"expected_status\"]for c in bad),\"all78 atomic rejected frames\")\nprotocol16=S/\"tests/protocol16\";pi=bound(protocol16/\"INPUTS.json\")\nprocess([sys.executable,\"-I\",\"-B\",\"-S\",str(protocol16/\"run.py\"),\"--client\",str(client),\"--binary\",image[\"path\"],\"--expected-image-sha256\",image[\"sha256\"],\"--output\",str(O/\"protocol16\"),\"--inputs-sha256\",pi[\"sha256\"]],\"protocol16\")\np16=bound(O/\"protocol16/REPORT.json\");r16=json.loads(bind(p16[\"path\"],p16));need(r16[\"status\"]==\"PASS_PROTOCOL16_EXACT_CUMULATIVE_WORD_FULL_OWNER_AND_REPLAY\"and all(r16[k]==16 for k in(\"cases\",\"passed\",\"life\",\"replay\",\"complete_owner_rollback\"))and r16[\"failed\"]==0 and r16[\"feature_word\"]==5211864546506979315,\"complete unchanged original16\")\nfor path,v in watch.items():need(read(path)[1]==v,\"all bound bytes and nine fields unchanged\")\nneed(members(candidate)==sorted(E[\"source60\"])and members(client)==sorted(E[\"client14\"]),\"unchanged full output populations\")\nresult={\"schema\":\"heptatorch.f64-group-gradfn.public-qualification.r43.v1\",\"status\":\"PASS_F64_GROUP_PUBLIC103\",\"count\":103,\"passed\":103,\"oracle\":oracle,\"native\":image,\"group44\":qualified44,\"protocol43\":p43,\"original_protocol16\":p16,\"actual_atomic_rejection_checks\":94,\"all_actual_103_lifetime_and_independent_wire_owner_replay\":True,\"all_bound_inputs_bytes_and_nine_fields_unchanged\":True,\"source_inputs\":I[\"source_inputs\"],\"cumulative_expected\":bound(S/\"CUMULATIVE_EXPECTED.json\"),\"cumulative_source_admission\":bound(S/\"CUMULATIVE_SOURCE_ADMISSION.json\"),\"processes\":processes,\"inputs\":watch,\"full_pytorch_rewrite_complete\":False,\"default_promoted\":False}\nrp=put(\"REPORT.json\",enc(result));print(json.dumps({k:v for k,v in result.items()if k not in(\"inputs\",\"processes\")}|{\"report\":rp},sort_keys=True),flush=True)\n",
+  "runner_edits": [
+    {
+      "after": "ap.add_argument(\"--cold\",type=Path,required=True);ap.add_argument(\"--client\",type=Path,required=True);ap.add_argument(\"--output\",type=Path,required=True);",
+      "before": "ap.add_argument(\"--cold\",type=Path,required=True);ap.add_argument(\"--output\",type=Path,required=True);"
+    },
+    {
+      "after": "source_index=json.loads(bind(S/\"original/SOURCE_INPUTS.json\",I[\"source_inputs\"]))\nfor n,p in source_index[\"files\"].items():bind(S/\"original\"/n,p)",
+      "before": "source_index=json.loads(bind(S/\"SOURCE_INPUTS.json\",I[\"source_inputs\"]))\nfor n,p in source_index[\"files\"].items():bind(S/n,p)"
+    },
+    {
+      "after": "E=json.loads(bind(S/\"CUMULATIVE_EXPECTED.json\"));cold=json.loads(bind(C/\"REPORT.json\"));need(cold[\"status\"]==\"PASS_SGD_FRESH43_NATIVE_BUILD\"and cold[\"functions\"]==4009 and cold[\"units\"]==42 and cold[\"external_calls\"]==E[\"external_calls\"]and cold[\"products\"][\"cold1\"][\"whole_products\"]==E[\"whole_products\"],\"exact cumulative independent native cold\")",
+      "before": "E=json.loads(bind(S/\"EXPECTED.json\"));cold=json.loads(bind(C/\"REPORT.json\"));need(cold[\"status\"]==\"PASS_PORTABLE_COLD\"and cold[\"all42_objects_match_original_qualified_cold\"]and cold[\"native\"]==E[\"native\"],\"exact independent native cold\")"
+    },
+    {
+      "after": "image={\"path\":str(C/\"cold-qualification-v1/cold1/heptatorch\"),**E[\"native\"]}",
+      "before": "image={\"path\":str(C/\"native/heptatorch\"),**E[\"native\"]}"
+    },
+    {
+      "after": "client=a.client.absolute();",
+      "before": "client=C/\"source/client14\";"
+    },
+    {
+      "after": "candidate=C/\"candidate\";",
+      "before": "candidate=C/\"source/candidate\";"
+    },
+    {
+      "after": "\"source_proof\":bound(S/\"CUMULATIVE_SOURCE_ADMISSION.json\")",
+      "before": "\"source_proof\":bound(C/\"source/SOURCE_PROOF.json\")"
+    },
+    {
+      "after": "\"build\":bound(C/\"cold-qualification-v1/cold1/build.json\")",
+      "before": "\"build\":bound(C/\"native/build.json\")"
+    },
+    {
+      "after": "\"source_inputs\":I[\"source_inputs\"],\"cumulative_expected\":bound(S/\"CUMULATIVE_EXPECTED.json\"),\"cumulative_source_admission\":bound(S/\"CUMULATIVE_SOURCE_ADMISSION.json\"),\"processes\":processes",
+      "before": "\"source_inputs\":I[\"source_inputs\"],\"processes\":processes"
+    },
+    {
+      "after": "cold[\"functions\"]==4065",
+      "before": "cold[\"functions\"]==4009",
+      "count": 1
+    }
+  ],
+  "source": {
+    "bytes": 95097,
+    "path": "/home/qq/HeptaTorch-work/r44-cumulative-stateful-sgd-root-v1/SOURCE_PROOF.json",
+    "sha256": "6f85e3e3043b4fe6c3ab6f32cfb6c60ae9fc0b6ee4b98c3dcc3e748063ca413b"
+  },
+  "source_admission_failure_preserved": {
+    "bytes": 447,
+    "path": "/home/qq/HeptaTorch-work/r43-sgd-joint-numeric-resume4-v1/integration-stage7-group103-v1/REPORT.json",
+    "sha256": "f57fd667595ec0262e8a383ec4df06d41358c768f1792bf4d2c78248d7b9cca3"
+  }
+}

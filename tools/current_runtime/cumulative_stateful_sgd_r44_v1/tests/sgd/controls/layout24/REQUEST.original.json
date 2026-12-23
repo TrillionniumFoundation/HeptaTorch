@@ -1,0 +1,137 @@
+{
+  "client": "/home/qq/HeptaTorch-work/r44-cumulative-stateful-sgd-root-v1/client14",
+  "controller": "import concurrent.futures,hashlib,json,os,pathlib,stat,subprocess,sys,time,traceback\nq=json.load(sys.stdin);O=pathlib.Path(q[\"output\"]);O.mkdir(parents=True,exist_ok=False)\ndef pin(b):return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef enc(x):return(json.dumps(x,sort_keys=True,indent=2)+\"\\n\").encode()\nF=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\");watch={}\ndef read(p):\n p=pathlib.Path(p);s=p.stat();assert p.is_file();b=p.read_bytes();v={**pin(b),\"physical\":{k:str(getattr(s,k))for k in F}};assert v[\"physical\"]=={k:str(getattr(p.stat(),k))for k in F};watch[str(p)]=v;return b\ndef put(n,b):p=O/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b);assert p.read_bytes()==b;return pin(b)\nput(\"controller.py\",q[\"controller\"].encode());put(\"REQUEST.json\",enc(q));put(\"worker.py\",q[\"worker\"].encode());put(\"PLAN.json\",enc(q[\"plan\"]))\nassert pin(read(q[\"image\"]))[\"sha256\"]==q[\"expected\"]\nfor p in pathlib.Path(q[\"client\"]).rglob(\"*.py\"):read(p)\nread(q[\"torch_source\"]);read(q[\"plan\"][\"owner_path\"]);read(str(pathlib.Path(q[\"plan\"][\"owner_path\"]).with_name(\"owner_client.py\")));result={}\ndef run(engine):\n interpreter=q[\"torch_python\"]if engine==\"torch\"else\"/usr/bin/python3\"\n assert pathlib.Path(interpreter).exists()\n argv=[interpreter,\"-I\",\"-B\"]+([]if engine==\"torch\"else[\"-S\"])+[str(O/\"worker.py\"),\"--backend\",engine,\"--output\",str(O/engine),\"--image\",q[\"image\"],\"--client\",q[\"client\"],\"--expected\",q[\"expected\"]]\n start=time.monotonic();p=subprocess.run(argv,input=enc(q[\"plan\"]),capture_output=True,timeout=180,env={\"PATH\":\"/usr/bin:/bin\",\"PYTHONDONTWRITEBYTECODE\":\"1\"});put(engine+\".stdout\",p.stdout);put(engine+\".stderr\",p.stderr);record={\"argv\":argv,\"exit_code\":p.returncode,\"seconds\":time.monotonic()-start,\"stdout\":pin(p.stdout),\"stderr\":pin(p.stderr),\"stdout_EOF\":True,\"stderr_EOF\":True};put(engine+\".PROCESS.json\",enc(record));return engine,record\nwith concurrent.futures.ThreadPoolExecutor(max_workers=2)as ex:\n for engine,p in ex.map(run,(\"native\",\"torch\")):result[engine]=p\nreports={e:json.loads(read(O/e/\"REPORT.json\"))for e in(\"native\",\"torch\")}\nby={e:{c[\"id\"]:c for c in r[\"cases\"]}for e,r in reports.items()};checks=[]\nfor c in q[\"plan\"][\"cases\"]:\n a=by[\"native\"][c[\"id\"]];b=by[\"torch\"][c[\"id\"]];owned=a.get(\"ownership\",{}).get(\"only_descriptor_pages_remain\")and a.get(\"replay\",{}).get(\"every_request_response_byte_equal\")\n if c[\"kind\"].startswith(\"partial_\"):\n  text_equal=all(a.get(\"error\",{}).get(k)==b.get(\"error\",{}).get(k)for k in(\"type\",\"message\"))\n  passed=a[\"status\"]==\"EXPECTED_NATIVE_ATOMIC_ERROR\"and b[\"status\"]==\"EXPECTED_TORCH_ERROR\"and text_equal and a.get(\"atomic_full_owner_rollback\")and owned\n  checks.append({\"id\":c[\"id\"],\"kind\":\"atomic_error_contract\",\"passed\":bool(passed),\"error_text_parity\":text_equal,\"native_atomic_rollback\":a.get(\"atomic_full_owner_rollback\"),\"torch_error_side_effects\":b.get(\"after_error\")!=b.get(\"before\"),\"error_effects_parity\":a.get(\"after_error\")==b.get(\"after_error\"),\"native_error\":a.get(\"error\"),\"torch_error\":b.get(\"error\")})\n else:checks.append({\"id\":c[\"id\"],\"kind\":\"positive\",\"passed\":bool(a[\"status\"]==b[\"status\"]==\"PASS_EXECUTION\"and a[\"steps\"]==b[\"steps\"]and owned),\"native_error\":a.get(\"error\"),\"torch_error\":b.get(\"error\")})\nfor p,v in watch.copy().items():assert v==watch[p] and read(p)==pathlib.Path(p).read_bytes() and watch[p]==v\nout={\"status\":\"PASS20_NUMERIC_AND4_NATIVE_ATOMIC_ERRORS\"if all(x[\"passed\"]for x in checks)else\"FAIL_LAYOUT_CONTRACTS\",\"cases\":checks,\"passed\":sum(x[\"passed\"]for x in checks),\"total\":len(checks),\"image\":{\"path\":q[\"image\"],**pin(read(q[\"image\"]))},\"processes\":result,\"inputs\":watch,\"torch_version\":reports[\"torch\"][\"torch_version\"],\"full_owner_qualification\":all(x[\"passed\"]for x in checks),\"full_torch_error_effects_parity\":False,\"original24_failure_preserved\":True}\nrp=put(\"REPORT.json\",enc(out));print(json.dumps({\"status\":out[\"status\"],\"passed\":out[\"passed\"],\"total\":out[\"total\"],\"report\":rp,\"failures\":[x for x in checks if not x[\"passed\"]]},sort_keys=True));sys.exit(0 if out[\"status\"].startswith(\"PASS\")else 1)\n",
+  "expected": "7dce23a0ad9dacc5d9d47fea16b60eda1897bea998863a13ec44b99dbe9baa24",
+  "image": "/home/qq/HeptaTorch-work/r44-cumulative-stateful-sgd-root-v1/cold-v1/heptatorch",
+  "output": "/home/qq/HeptaTorch-work/r44-cumulative-stateful-sgd-regression-pub4-v1/new-gates-v1/layout24",
+  "plan": {
+    "cases": [
+      {
+        "dtype": "float32",
+        "id": "float32-scalar",
+        "kind": "scalar"
+      },
+      {
+        "dtype": "float32",
+        "id": "float32-vector",
+        "kind": "vector"
+      },
+      {
+        "dtype": "float32",
+        "id": "float32-transpose",
+        "kind": "transpose"
+      },
+      {
+        "dtype": "float32",
+        "id": "float32-rank3",
+        "kind": "rank3"
+      },
+      {
+        "dtype": "float32",
+        "id": "float32-rank4",
+        "kind": "rank4"
+      },
+      {
+        "dtype": "float32",
+        "id": "float32-non_dense",
+        "kind": "non_dense"
+      },
+      {
+        "dtype": "float32",
+        "id": "float32-zero_stride_gradient",
+        "kind": "zero_stride_gradient"
+      },
+      {
+        "dtype": "float32",
+        "id": "float32-empty",
+        "kind": "empty"
+      },
+      {
+        "dtype": "float32",
+        "id": "float32-buffer_parameter",
+        "kind": "buffer_parameter"
+      },
+      {
+        "dtype": "float32",
+        "id": "float32-buffer_gradient",
+        "kind": "buffer_gradient"
+      },
+      {
+        "dtype": "float32",
+        "id": "float32-partial_buffer_gradient",
+        "kind": "partial_buffer_gradient"
+      },
+      {
+        "dtype": "float32",
+        "id": "float32-partial_buffer_parameter",
+        "kind": "partial_buffer_parameter"
+      },
+      {
+        "dtype": "float64",
+        "id": "float64-scalar",
+        "kind": "scalar"
+      },
+      {
+        "dtype": "float64",
+        "id": "float64-vector",
+        "kind": "vector"
+      },
+      {
+        "dtype": "float64",
+        "id": "float64-transpose",
+        "kind": "transpose"
+      },
+      {
+        "dtype": "float64",
+        "id": "float64-rank3",
+        "kind": "rank3"
+      },
+      {
+        "dtype": "float64",
+        "id": "float64-rank4",
+        "kind": "rank4"
+      },
+      {
+        "dtype": "float64",
+        "id": "float64-non_dense",
+        "kind": "non_dense"
+      },
+      {
+        "dtype": "float64",
+        "id": "float64-zero_stride_gradient",
+        "kind": "zero_stride_gradient"
+      },
+      {
+        "dtype": "float64",
+        "id": "float64-empty",
+        "kind": "empty"
+      },
+      {
+        "dtype": "float64",
+        "id": "float64-buffer_parameter",
+        "kind": "buffer_parameter"
+      },
+      {
+        "dtype": "float64",
+        "id": "float64-buffer_gradient",
+        "kind": "buffer_gradient"
+      },
+      {
+        "dtype": "float64",
+        "id": "float64-partial_buffer_gradient",
+        "kind": "partial_buffer_gradient"
+      },
+      {
+        "dtype": "float64",
+        "id": "float64-partial_buffer_parameter",
+        "kind": "partial_buffer_parameter"
+      }
+    ],
+    "owner_path": "/home/qq/HeptaTorch-work/r43-f64-copy-history-pub4-v1/saved-public-run-v1/payload/helpers/owner_observer.py",
+    "partial_overlap_message": "unsupported operation: some elements of the input tensor and the written-to tensor refer to a single memory location. Please clone() the tensor before performing the operation.",
+    "schema": "heptatorch.sgd.stateful.layout24.v1"
+  },
+  "torch_python": "/tmp/HeptaTorch-original35-ai395-original-oracle-prefix-v1/oracle/bin/python",
+  "torch_source": "/tmp/HeptaTorch-original35-ai395-original-oracle-prefix-v1/oracle/lib/python3.12/site-packages/torch/optim/sgd.py",
+  "worker": "import argparse,json,pathlib,struct,sys,traceback,hashlib,types\nap=argparse.ArgumentParser()\nfor k in(\"backend\",\"output\",\"image\",\"client\",\"expected\"):ap.add_argument(\"--\"+k,required=True)\na=ap.parse_args();O=pathlib.Path(a.output);O.mkdir(parents=True,exist_ok=False);plan=json.load(sys.stdin)\nif a.backend==\"native\":sys.path.insert(0,a.client);import heptatorch as h\nelse:import torch as h\ndef obs(t):\n if a.backend==\"native\":meta,raw=t._values()\n else:raw=bytes(t.detach().contiguous().reshape(-1).view(h.uint8).tolist())\n return{\"dtype\":str(t.dtype),\"shape\":list(t.shape),\"stride\":list(t.stride()),\"raw\":raw.hex(),\"version\":t._version,\"requires_grad\":bool(t.requires_grad)}\ndef shaped(shape,x=.25):\n if not shape:return x\n return[shaped(shape[1:],x)for _ in range(shape[0])]\nimport types\nif a.backend==\"native\":\n owner_path=pathlib.Path(plan[\"owner_path\"]);owner_raw=owner_path.read_bytes()\n assert len(owner_raw)==14175 and hashlib.sha256(owner_raw).hexdigest()==\"663d83cf9c11ff50c51da6dd9e193427188d017203e56a3ee4b68b9f8bdba318\"\n OWNER=types.ModuleType(\"sgd_original_owner\");OWNER.__file__=str(owner_path);exec(compile(owner_raw,str(owner_path),\"exec\"),OWNER.__dict__)\ndef replay(case):\n before=case/\"native\";after=case/\"replay\";frames=(before/\"requests.frames.bin\").read_bytes();at=0;count=0\n with OWNER.replay_type(h.NativeSession)(a.image,expected_sha256=a.expected,trace_directory=after)as r:\n  while at<len(frames):\n   magic,size=struct.unpack_from(\"<8sQ\",frames,at);assert magic==b\"HTOWNR01\"and at+16+size<=len(frames)\n   body=frames[at+16:at+16+size];at+=16+size\n   try:r.exchange(body)\n   except h.NativeError:pass\n   count+=1\n assert at==len(frames)\n for name in(\"requests.frames.bin\",\"responses.frames.bin\"):assert(before/name).read_bytes()==(after/name).read_bytes()\n report=json.loads((after/\"full-owner-replay.json\").read_bytes());assert report[\"status\"]==\"PASS\"\n return{\"frames\":count,\"every_request_response_byte_equal\":True,\"complete_owner\":report}\ndef physical_step(before,after,p,g,b,old):\n bm,am=before[\"memory\"],after[\"memory\"];pn=bm.node(p._handle);gn=bm.node(g._handle)\n assert pn==am.node(p._handle)and gn==am.node(g._handle),\"all84 parameter/gradient descriptor words\"\n pv=bm.row(3,pn[28]);av=am.row(3,pn[28]);expected=list(pv);expected[2]+=1;assert tuple(expected)==av,\"parameter actual Version table increment\"\n assert bm.row(3,gn[28])==am.row(3,gn[28]),\"gradient Version unchanged\"\n if b is not None:\n  bn=am.node(b._handle);assert bn[4]==bn[5]==0 and bn[25]==1 and bn[72]==pn[72],\"detached public native buffer\"\n  assert bn[27]not in(pn[27],gn[27])and bn[28]not in(pn[28],gn[28]),\"independent buffer Storage and Version\"\n  if old:\n   assert bn==bm.node(old),\"all84 existing buffer words\"\n   v=list(bm.row(3,bn[28]));v[2]+=2;assert tuple(v)==am.row(3,bn[28]),\"buffer two in-place Version bumps\"\n  else:assert am.row(3,bn[28])[2]==0,\"new buffer Version zero\"\n return{\"all84_parameter_gradient_buffer\":True,\"all8_tables_captured\":True,\"version_table_exact\":True,\"buffer_independent\":True}\nrows=[]\nfor c in plan[\"cases\"]:\n s=None;collector=None;before_owner=None;owned=[];case=O/c[\"id\"];case.mkdir();row={\"id\":c[\"id\"],\"steps\":[]};p=g=buffer=None\n try:\n  if a.backend==\"native\":s=h.TensorSession(a.image,expected_sha256=a.expected,trace_directory=case/\"native\")\n  dt=getattr(h,c[\"dtype\"])\n  def keep(t):owned.append(t);return t\n  def make(v):return keep(s.tensor(v,dtype=dt)if s is not None else h.tensor(v,dtype=dt))\n  k=c[\"kind\"]\n  if k==\"scalar\":p=make(1.5)\n  elif k==\"transpose\":p=keep(make([[1.,2.,3.],[4.,5.,6.]]).transpose(0,1))\n  elif k==\"rank3\":p=keep(make([[[1.,2.],[3.,4.]],[[5.,6.],[7.,8.]]]).permute(2,0,1))\n  elif k==\"rank4\":p=keep(make([[[[1.,2.],[3.,4.]]],[[[5.,6.],[7.,8.]]]]).permute(0,2,3,1))\n  elif k==\"non_dense\":p=keep(make([1.,2.,3.,4.,5.,6.]).as_strided((3,),(2,)))\n  elif k==\"empty\":p=make([[],[]])\n  elif k==\"partial_buffer_parameter\":p=keep(make([1.,2.,3.,4.]).narrow(0,0,3))\n  else:p=make([1.,2.,3.])\n  g=make(shaped(tuple(p.shape)))\n  if k==\"zero_stride_gradient\":g=keep(make([.25]).as_strided(tuple(p.shape),(0,)))\n  if k==\"partial_buffer_gradient\":\n   base=make([.25,.5,.75,1.]);g=keep(base.narrow(0,0,3));buffer=keep(base.narrow(0,1,3))\n  elif k==\"partial_buffer_parameter\":buffer=keep(owned[0].narrow(0,1,3))\n  elif k==\"buffer_parameter\":buffer=p\n  elif k==\"buffer_gradient\":buffer=g\n  else:buffer=None\n  if s is not None:collector=OWNER.Collector(s.native,case/\"native\"/\"owners\");collector.bind_root(p._handle)\n  p.grad=g;opt=h.optim.SGD([p],lr=.1,momentum=.5,foreach=False)\n  if buffer is not None:opt.state[p]={\"momentum_buffer\":buffer}\n  row[\"before\"]={\"parameter\":obs(p),\"gradient\":obs(g),\"buffer\":None if buffer is None else obs(buffer)}\n  for i in range(3):\n   if collector is not None:before_owner=collector.capture(\"before-step-\"+str(i))\n   opt.step();buffer=opt.state.get(p,{}).get(\"momentum_buffer\")\n   if collector is not None:collector.capture(\"after-step-\"+str(i))\n   if buffer is not None and all(t is not buffer for t in owned):owned.append(buffer)\n   row[\"steps\"].append({\"parameter\":obs(p),\"gradient\":obs(g),\"buffer\":None if buffer is None else obs(buffer)})\n  row[\"status\"]=\"PASS_EXECUTION\"\n except Exception as e:\n  row[\"status\"]=\"FAIL\";row[\"error\"]={\"type\":type(e).__name__,\"message\":str(e),\"status\":getattr(e,\"status\",None),\"traceback\":traceback.format_exc()}\n  if c[\"kind\"].startswith(\"partial_\") and type(e) is RuntimeError and str(e)==plan[\"partial_overlap_message\"]:\n   row[\"status\"]=\"EXPECTED_NATIVE_ATOMIC_ERROR\"if s is not None else\"EXPECTED_TORCH_ERROR\"\n   row[\"after_error\"]={\"parameter\":obs(p),\"gradient\":obs(g),\"buffer\":obs(buffer)}\n   if collector is not None:\n    after_owner=collector.capture(\"after-overlap-error\")\n    row[\"atomic_full_owner_rollback\"]=before_owner[\"raw\"]==after_owner[\"raw\"]and before_owner[\"record\"][\"pointer\"]==after_owner[\"record\"][\"pointer\"]\n finally:\n  if s is not None:\n   try:\n    if p is not None:p.grad=None\n    for t in reversed(owned):\n     if not t._released:t.release()\n    row[\"audit\"]=s.audit()\n    if collector is not None:row[\"ownership\"]=collector.finish_after_release()\n   except Exception as e:row[\"status\"]=\"FAIL\";row[\"cleanup_error\"]={\"message\":str(e),\"traceback\":traceback.format_exc()}\n   finally:s.close()\n if s is not None and row[\"status\"] in(\"PASS_EXECUTION\",\"EXPECTED_NATIVE_ATOMIC_ERROR\"):\n  try:row[\"replay\"]=replay(case)\n  except Exception as e:row[\"status\"]=\"FAIL\";row[\"replay_error\"]={\"message\":str(e),\"traceback\":traceback.format_exc()}\n rows.append(row)\nr={\"backend\":a.backend,\"torch_version\":getattr(h,\"__version__\",None),\"cases\":rows,\"succeeded\":sum(c[\"status\"] in(\"PASS_EXECUTION\",\"EXPECTED_NATIVE_ATOMIC_ERROR\",\"EXPECTED_TORCH_ERROR\")for c in rows)};b=(json.dumps(r,sort_keys=True,indent=2)+\"\\n\").encode();(O/\"REPORT.json\").write_bytes(b);print(json.dumps({\"report\":str(O/\"REPORT.json\"),\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest(),\"succeeded\":r[\"succeeded\"]}));sys.exit(0 if r[\"succeeded\"]==len(rows)else 1)\n"
+}

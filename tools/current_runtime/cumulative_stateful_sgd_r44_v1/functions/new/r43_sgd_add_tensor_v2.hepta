@@ -1,0 +1,42 @@
+fn r43_sgd_add_tensor_v2(start_s:mutbuf,start_target:u64,start_gradient:u64,start_dtype:u64,start_alpha:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_target:u64,start_gradient:u64,start_dtype:u64,start_alpha:u64)
+  x0:u64 = call(start_s,start_target,start_gradient) {"function":"integer_inplace_overlap"}
+  x1:u64 = const() {"value":1}
+  x2:bool = compare.eq(x0,x1)
+  branch x2 admitted(start_s,start_target,start_gradient,start_dtype,start_alpha) overlap_error(start_s)
+block overlap_error(overlap_error_s:mutbuf)
+  x3:u64 = const() {"value":0}
+  x4:u64 = call(overlap_error_s,x3) {"function":"r43_local_getw_scan3920v1_24"}
+  x5:u64 = const() {"value":2}
+  x6:bool = compare.eq(x4,x5)
+  branch x6 partial_overlap(overlap_error_s) failed()
+block partial_overlap(partial_overlap_s:mutbuf)
+  x7:u64 = const() {"value":0}
+  x8:u64 = const() {"value":611302}
+  x9:u64 = call(partial_overlap_s,x7,x8) {"function":"putw"}
+  jump failed()
+block failed()
+  x10:u64 = const() {"value":0}
+  ret(x10)
+block admitted(admitted_s:mutbuf,admitted_target:u64,admitted_gradient:u64,admitted_dtype:u64,admitted_alpha:u64)
+  x11:u64 = call(admitted_s,admitted_target) {"function":"dptr"}
+  x12:u64 = const() {"value":8}
+  x13:u64 = int.add.wrap(x11,x12)
+  x14:u64 = call(admitted_s,x13) {"function":"r43_local_getw_scan3920v1_24"}
+  x15:u64 = const() {"value":0}
+  jump loop(admitted_s,admitted_target,admitted_gradient,admitted_dtype,admitted_alpha,x14,x15)
+block loop(loop_s:mutbuf,loop_target:u64,loop_gradient:u64,loop_dtype:u64,loop_alpha:u64,loop_count:u64,loop_index:u64)
+  x16:bool = compare.lt(loop_index,loop_count)
+  branch x16 element(loop_s,loop_target,loop_gradient,loop_dtype,loop_alpha,loop_count,loop_index) done(loop_s,loop_target)
+block element(element_s:mutbuf,element_target:u64,element_gradient:u64,element_dtype:u64,element_alpha:u64,element_count:u64,element_index:u64)
+  x17:u64 = call(element_s,element_target,element_index) {"function":"tget"}
+  x18:u64 = call(element_s,element_gradient,element_index) {"function":"tget"}
+  x19:u64 = call(element_dtype,x17,x18,element_alpha) {"function":"r43_sgd_axpy_value_v2"}
+  x20:u64 = call(element_s,element_target,element_index,element_dtype,x19) {"function":"r43_sgd_store_v2"}
+  x21:u64 = const() {"value":1}
+  x22:u64 = int.add.wrap(element_index,x21)
+  jump loop(element_s,element_target,element_gradient,element_dtype,element_alpha,element_count,x22)
+block done(done_s:mutbuf,done_target:u64)
+  x23:u64 = call(done_s,done_target) {"function":"bump_version"}
+  ret(x23)
+end
