@@ -1,0 +1,59 @@
+{
+  "schema": "heptatorch.rankn-f64.signed-zero-expectation-correction.r41.v1",
+  "status": "INDEPENDENT_FIXED_UPSTREAM_SOURCE_CORRECTION",
+  "original_driver": {
+    "repository": "TrillionniumFoundation/HeptaTorch",
+    "commit": "9c628495",
+    "path": "tools/current_runtime/rankn_f64_regression_r41_v1/run.py",
+    "bytes": 18664,
+    "sha256": "16f9ecdf7ff3e568b158c8daf344bb6dd87a9d00c14580752cda8d086335cffc",
+    "retained_in_published_git_history": true
+  },
+  "source_audit_upstream_git": "31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457",
+  "commit_basis": "The original frozen32 contract's source_audit_upstream_git; the source revision is not claimed to equal its torch_git binary revision.",
+  "sources": [
+    {
+      "repository": "pytorch/pytorch",
+      "path": "torch/csrc/autograd/FunctionsManual.cpp",
+      "blob_sha": "94f18a437f6e0edf57d44872d46c011b2b1b6853",
+      "url": "https://github.com/pytorch/pytorch/blob/31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457/torch/csrc/autograd/FunctionsManual.cpp#L3470-L3605",
+      "function_start_line": 3470,
+      "nonoverlap_copy_lines": [3579, 3580],
+      "finding": "The nonoverlapping as_strided backward branch copies grad into its storage view. It does not add grad to a positive-zero initializer."
+    },
+    {
+      "repository": "pytorch/pytorch",
+      "path": "torch/csrc/autograd/functions/accumulate_grad.h",
+      "blob_sha": "6343aec7c27b0e133eb94a6aed4ba36e4106734b",
+      "url": "https://github.com/pytorch/pytorch/blob/31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457/torch/csrc/autograd/functions/accumulate_grad.h#L187-L251",
+      "absent_gradient_branch_line": 187,
+      "first_detach_line": 199,
+      "first_clone_line": 233,
+      "existing_gradient_add_line": 251,
+      "finding": "An absent leaf gradient is initialized by detaching or cloning new_grad. Arithmetic accumulation applies to an existing gradient."
+    }
+  ],
+  "corrected_errors": [
+    {
+      "site": "scatter",
+      "previous": "Fraction arithmetic normalized a copied negative zero to positive zero even for nonoverlapping geometry.",
+      "corrected": "For the finite nonoverlapping geometries in this plan, copy each incoming binary64 value directly to its addressed location. Retain exact rational partial-sum checks for the existing overlap cases."
+    },
+    {
+      "site": "initial leaf_values and reset-to-None leaf_values",
+      "previous": "An artificial positive-zero gradient was added to the first contribution, although no leaf gradient existed yet.",
+      "corrected": "Represent the absent gradient with None and copy its first contribution. Only subsequent backwards add to the existing gradient. Resetting grad to None restores the first-copy rule."
+    }
+  ],
+  "triggering_diagnostic": "The native-v6 dense_precision first backward exposed a raw negative-zero discrepancy. The expected-value correction is established from the fixed independent upstream source, not from that candidate's output.",
+  "earlier_failure_outputs_preserved": true,
+  "cases_dropped": 0,
+  "default_cases": 16,
+  "raw_binary64_comparison_bytes_per_element": 8,
+  "signed_zero_normalization": false,
+  "float_tolerance": null,
+  "torch_executed_for_this_correction": false,
+  "production_oracle_qualified": false,
+  "candidate_native_used_as_expected_values": false,
+  "scope": "This source-based correction covers first-copy signed zero in the current finite nonoverlapping cases. It does not establish general overlap reduction rounding, larger reduction kernels, or NaN behavior."
+}
