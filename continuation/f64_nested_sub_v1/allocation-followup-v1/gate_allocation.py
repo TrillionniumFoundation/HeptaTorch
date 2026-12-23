@@ -203,6 +203,7 @@ def main():
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--input-sha256", required=True)
     ap.add_argument("--build", type=Path, required=True)
+    ap.add_argument("--private-probe-build", type=Path)
     ap.add_argument("--side", choices=("a","b"), required=True)
     ap.add_argument("--source-controls", type=Path, required=True)
     ap.add_argument("--output", type=Path, required=True)
@@ -257,6 +258,17 @@ def main():
         driver = C.relative(ROOT,I["program"]["path"])
         argv = [sys.executable,"-I","-S","-B",str(driver),"--input-sha256",a.input_sha256,
                 "--build",str(a.build.resolve(strict=True)),"--side",a.side,"--output",str(application)]
+        if a.private_probe_build is not None:
+            private_spec = I["private_output_capacity"]
+            private_admitter = module(private_spec["programs"]["admission"],
+                                      "allocation_outer_explicit_private_probe_admission")
+            original_build = a.build.resolve(strict=True)
+            gate.validate_build_directory(original_build,whole(bind(I["main_fixture"])),report)
+            original_built_raw = inputs.bind(original_build / "result.json")
+            unused_path, unused_probe, private_fact = private_admitter.admit(
+                C,ROOT,private_spec,a.private_probe_build,original_build,original_built_raw,inputs)
+            report["private_output_capacity"] = private_fact
+            argv += ["--private-probe-build",str(a.private_probe_build.resolve(strict=True))]
         receipt = supervisor.execute(argv,process_dir,600,cwd=ROOT)
         terminal = gate.bind_terminal(process_dir,receipt,argv,report)
         gate.require_success(terminal["complete_original_receipt"],argv,600)
@@ -265,6 +277,10 @@ def main():
         C.need(stderr == b"", "original strict clean complete child stderr")
         child_raw, child_fact = C.regular(application/"report.json")
         child = C.decode(child_raw)
+        if a.private_probe_build is not None:
+            C.need(child.get("private_output_capacity") == report["private_output_capacity"]
+                   and child["actual_private_probe"] == report["private_output_capacity"]["private_probe"],
+                   "same complete explicitly admitted private probe in parent and actual child")
         report["complete_child_report"] = dict(fact=child_fact,value=child)
         report["complete_raw_transport"] = transport_readback(stdout,application,child)
         report["independent_raw_triple_readback"] = admit_child(child,application,wire,whole(raw),a.side)

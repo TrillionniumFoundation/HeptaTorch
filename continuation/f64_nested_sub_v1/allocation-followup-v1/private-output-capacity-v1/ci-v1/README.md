@@ -1,0 +1,17 @@
+# Atomic CI integration for private output capacity
+
+Publish this CI set together with the 12-file private-capacity source set. The combined roster in this directory includes both populations and the existing allocation workflow replacement. This prevents a source-only push from triggering that workflow with obsolete input, driver, or outer-gate hashes.
+
+The workflow remains .github/workflows/hia-nested-sub-allocation-qualification.yml. Its name stays exactly Unified4005 F64 MSE scalar view44 native and its job stays native, matching the unchanged baseline context guard and fixed workspace configuration. The concurrency group, original toolchain/source activation, original fixture, original native build, wheel/reference preparation, diagnostic bounds, and artifact retention are unchanged.
+
+There are 11 scoped literal edits, with a complete forward/inverse in complete-workflow-forward-inverse.json. All five old allocation-input hash occurrences are replaced, including source controls, both applications, and the two-cold join. The fixed driver and gate hashes are also cascaded. The private source directory is added to the existing path trigger.
+
+The first source step now checks the exact CI helper pins and runs preflight.py. That actual CPython program compiles all seven complete inline Python heredocs, both complete Python -c bodies, the full pinned private/nested Python population, and both CI helpers. It never executes the compiled workflow bodies. The existing 23-file source preflight remains in place. The separate private constructor is prepared before native execution, then all generated Python authoring files are compiled in a second preflight.
+
+After the unchanged fresh generic tools and original two cold project images are built, supervise_private.py invokes the fresh capacity builder through the same original supervisor with a 600-second deadline and unchanged cleanup behavior. The builder performs the original-boundary, one-byte-over-boundary, maximum-Owner, and unchanged native-input controls, then separately relinks the original project objects. The wrapper re-admits the whole source/process/output evidence before the original allocation applications run.
+
+Both original allocation side tests receive --private-probe-build. Their original strict numerical and whole-Owner predicates, search/process limits, and independent raw-triple validation stay intact. The existing two-cold join keeps every original predicate and adds equality with the explicitly admitted private probe. Both sides and the join require the capacity preparation step to succeed. A failure remains a failure.
+
+Actual CPython compilation, fresh native boundaries, and both allocation results are pending execution of this workflow. Hosted verification performed here checks complete source identities, literal edit cardinalities, whole inverses, and the complete inline-program population only. It does not claim Python syntax or native results from manual inspection.
+
+Root owns the one atomic commit/ref update and all job output capture. Useful additional same-run report paths are private-capacity-build-gate/report.json, private-capacity-build/report.json, private-capacity-build/source-admission.json, and the two prerequisite private-python-*-preflight/report.json files. The original allocation outputs and complete raw evidence remain retained under their original paths.

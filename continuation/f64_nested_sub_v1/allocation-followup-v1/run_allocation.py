@@ -459,6 +459,7 @@ def main():
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--input-sha256", required=True)
     ap.add_argument("--build", type=Path, required=True)
+    ap.add_argument("--private-probe-build", type=Path)
     ap.add_argument("--side", choices=("a", "b"), required=True)
     ap.add_argument("--output", type=Path, required=True)
     args = ap.parse_args()
@@ -521,6 +522,13 @@ def main():
         executable = (build / "entry-probe").resolve(strict=True)
         binary_raw = inputs.bind(binary, built["image"])
         probe_raw = inputs.bind(executable, built["private_probe"]["image"])
+        if args.private_probe_build is not None:
+            private_spec = I["private_output_capacity"]
+            private_admitter = module(private_spec["programs"]["admission"],
+                                      "allocation_explicit_private_probe_admission")
+            executable, probe_raw, private_fact = private_admitter.admit(
+                C, ROOT, private_spec, args.private_probe_build, build, built_raw, inputs)
+            report["private_output_capacity"] = private_fact
         C.need(binary_raw[:6] == probe_raw[:6] == b"\x7fELF\x02\x01",
                "complete actual cold and private ELF identities")
         report.update(actual_cold_image=whole(binary_raw), actual_private_probe=whole(probe_raw),

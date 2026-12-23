@@ -10,6 +10,7 @@ on:
       - continuation/f64_nested_sub_v1/allocation-followup-v1/run_source_controls.py
       - continuation/f64_nested_sub_v1/allocation-followup-v1/run_allocation.py
       - continuation/f64_nested_sub_v1/allocation-followup-v1/gate_allocation.py
+      - continuation/f64_nested_sub_v1/allocation-followup-v1/private-output-capacity-v1/**
       - continuation/f64_nested_sub_v1/native-qualification-v1/fixture-input.json
       - continuation/f64_nested_sub_v1/native-qualification-v1/prepare.py
       - continuation/f64_nested_sub_v1/native-qualification-v1/build.py
@@ -85,6 +86,13 @@ jobs:
           set -euo pipefail
           test ! -e "$MSE4005_AUX_SCOPE"
           mkdir -p "$MSE4005_AUX_SCOPE"
+          sha256sum --check <<'PRIVATE_PYTHON_PINS'
+          1cf46efe0af47702cca29a3ee1fd54281601577b2f070a5b8d2f2377f610e023  continuation/f64_nested_sub_v1/allocation-followup-v1/private-output-capacity-v1/ci-v1/preflight.py
+          70fe8e441e507bdad9932a6cd0aa6df6a53040024bd76f270a1e49c55c25b9cc  continuation/f64_nested_sub_v1/allocation-followup-v1/private-output-capacity-v1/ci-v1/supervise_private.py
+          PRIVATE_PYTHON_PINS
+          python3.12 -I -S -B continuation/f64_nested_sub_v1/allocation-followup-v1/private-output-capacity-v1/ci-v1/preflight.py \
+            --workflow "$GITHUB_WORKSPACE/.github/workflows/hia-nested-sub-allocation-qualification.yml" \
+            --output "$MSE4005_AUX_SCOPE/private-python-source-preflight"
           sha256sum --check <<'PINS'
           2d71f355511eeedccbee4114a9479d11568519576a4847f04b4735a6bc532fba  tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/toolchain-contract.json
           753cf5505b528fbddbd5e3fd0f879638d51112eb118addfc5ee124b9f85cdcb5  tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/activate_source.py
@@ -207,10 +215,10 @@ jobs:
         run: |
           set -euo pipefail
           sha256sum --check <<'PINS'
-          5191fb91bc962fd7ea1f16c6c0afa7bb721bb3ee9ec737d1b82fbf57f784d72a  continuation/f64_nested_sub_v1/allocation-followup-v1/allocation-input.json
-          4769d582aabbe32bc7601e38ba6464386044bc77c464ee69053802f6ee0c7f64  continuation/f64_nested_sub_v1/allocation-followup-v1/run_allocation.py
+          963c567bcfd95facd288eca40b36fdd4258f0d754da207927aba99de3079f06c  continuation/f64_nested_sub_v1/allocation-followup-v1/allocation-input.json
+          2b115c9ce93fb67a12a7b9d51f80624dcbcc369c6aa264c6c9c0f1189f52b9ca  continuation/f64_nested_sub_v1/allocation-followup-v1/run_allocation.py
           e007cd6fb176a0c0d8e97742084c85e3257490ff6bfe75137c9eb8637d823f8c  continuation/f64_nested_sub_v1/allocation-followup-v1/run_source_controls.py
-          5e38a1f77fca8e3dfa07d82d7f33dd9a8a6264c0a4c83268b7a43e8b2156dd58  continuation/f64_nested_sub_v1/allocation-followup-v1/gate_allocation.py
+          9bd3a64ffd63e509f8d15ced5ee0e01132afd31b97f505363a6bf79056482197  continuation/f64_nested_sub_v1/allocation-followup-v1/gate_allocation.py
           PINS
           python3.12 -I -S -B - <<'PY'
           from pathlib import Path
@@ -219,9 +227,23 @@ jobs:
               compile(raw, path, "exec", dont_inherit=True, optimize=0)
           PY
           python3.12 -I -S -B continuation/f64_nested_sub_v1/allocation-followup-v1/run_source_controls.py \
-            --input-sha256 5191fb91bc962fd7ea1f16c6c0afa7bb721bb3ee9ec737d1b82fbf57f784d72a \
+            --input-sha256 963c567bcfd95facd288eca40b36fdd4258f0d754da207927aba99de3079f06c \
             --output "$MSE4005_AUX_SCOPE/allocation-source-controls" \
             2>&1 | tee "$MSE4005_AUX_SCOPE/allocation-source-controls.console"
+      - name: Prepare the separate private constructor and compile all generated Python before native
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B continuation/f64_nested_sub_v1/allocation-followup-v1/private-output-capacity-v1/prepare_private_probe.py \
+            --startup "$GITHUB_WORKSPACE/tools/stack_budget/startup.py" \
+            --native-filter "$GITHUB_WORKSPACE/upstream/tools/generate_hia_native_filter.py" \
+            --reference-runtime "$GITHUB_WORKSPACE/continuation/f64_nested_sub_v1/allocation-followup-v1/private-output-capacity-v1/reference-runtime-linker.hepta" \
+            --expected-private-runtime "$GITHUB_WORKSPACE/continuation/f64_nested_sub_v1/allocation-followup-v1/private-output-capacity-v1/private-runtime-linker.hepta" \
+            --output "$MSE4005_AUX_SCOPE/private-capacity-source" \
+            2>&1 | tee "$MSE4005_AUX_SCOPE/private-capacity-source.console"
+          python3.12 -I -S -B continuation/f64_nested_sub_v1/allocation-followup-v1/private-output-capacity-v1/ci-v1/preflight.py \
+            --generated "$MSE4005_AUX_SCOPE/private-capacity-source" \
+            --output "$MSE4005_AUX_SCOPE/private-python-generated-preflight"
       - name: Execute complete own4005 SOURCE and activate only its three contract fields
         shell: bash
         run: |
@@ -413,30 +435,42 @@ jobs:
             --output "$MSE4005_SCOPE/nested-build" \
             --gate-output "$MSE4005_SCOPE/nested-build-gate" \
             2>&1 | tee "$MSE4005_AUX_SCOPE/nested-build.console"
-      - name: Execute independent bounded allocation rollback with cold image a
+      - name: Supervise fresh native capacity boundaries and the separate original project relink
+        id: private_capacity_build
         if: ${{ always() && !cancelled() && steps.nested_build.outcome == 'success' }}
         shell: bash
         run: |
           set -euo pipefail
+          python3.12 -I -S -B continuation/f64_nested_sub_v1/allocation-followup-v1/private-output-capacity-v1/ci-v1/supervise_private.py \
+            --scope "$MSE4005_SCOPE" \
+            --prepared "$MSE4005_AUX_SCOPE/private-capacity-source" \
+            2>&1 | tee "$MSE4005_AUX_SCOPE/private-capacity-build.console"
+      - name: Execute independent bounded allocation rollback with cold image a
+        if: ${{ always() && !cancelled() && steps.nested_build.outcome == 'success' && steps.private_capacity_build.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
           python3.12 -I -S -B continuation/f64_nested_sub_v1/allocation-followup-v1/gate_allocation.py \
-            --input-sha256 5191fb91bc962fd7ea1f16c6c0afa7bb721bb3ee9ec737d1b82fbf57f784d72a \
+            --input-sha256 963c567bcfd95facd288eca40b36fdd4258f0d754da207927aba99de3079f06c \
             --source-controls "$MSE4005_AUX_SCOPE/allocation-source-controls/report.json" \
             --build "$MSE4005_SCOPE/nested-build" --side a \
+            --private-probe-build "$MSE4005_SCOPE/private-capacity-build" \
             --output "$MSE4005_SCOPE/allocation-a" \
             2>&1 | tee "$MSE4005_AUX_SCOPE/allocation-a.console"
       - name: Execute independent bounded allocation rollback with cold image b
-        if: ${{ always() && !cancelled() && steps.nested_build.outcome == 'success' }}
+        if: ${{ always() && !cancelled() && steps.nested_build.outcome == 'success' && steps.private_capacity_build.outcome == 'success' }}
         shell: bash
         run: |
           set -euo pipefail
           python3.12 -I -S -B continuation/f64_nested_sub_v1/allocation-followup-v1/gate_allocation.py \
-            --input-sha256 5191fb91bc962fd7ea1f16c6c0afa7bb721bb3ee9ec737d1b82fbf57f784d72a \
+            --input-sha256 963c567bcfd95facd288eca40b36fdd4258f0d754da207927aba99de3079f06c \
             --source-controls "$MSE4005_AUX_SCOPE/allocation-source-controls/report.json" \
             --build "$MSE4005_SCOPE/nested-build" --side b \
+            --private-probe-build "$MSE4005_SCOPE/private-capacity-build" \
             --output "$MSE4005_SCOPE/allocation-b" \
             2>&1 | tee "$MSE4005_AUX_SCOPE/allocation-b.console"
       - name: Require both complete cold allocation rollback controls
-        if: ${{ always() && !cancelled() && steps.nested_build.outcome == 'success' }}
+        if: ${{ always() && !cancelled() && steps.nested_build.outcome == 'success' && steps.private_capacity_build.outcome == 'success' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -456,7 +490,9 @@ jobs:
                   assert value["error"] is None and value["retention_errors"]==[]
                   assert value["complete_inputs"]==value["complete_inputs_after"]
                   child=value["complete_child_report"]["value"]
-                  assert child["allocation_input"]["sha256"]=="5191fb91bc962fd7ea1f16c6c0afa7bb721bb3ee9ec737d1b82fbf57f784d72a"
+                  assert child["allocation_input"]["sha256"]=="963c567bcfd95facd288eca40b36fdd4258f0d754da207927aba99de3079f06c"
+                  assert child["private_output_capacity"]==value["private_output_capacity"]
+                  assert child["actual_private_probe"]==child["private_output_capacity"]["private_probe"]
                   assert child["actual_private_process_count"]<=48 and len(child["search"]["complete_repeated_triples"])==2
                   report["complete_sides"].append(dict(side=side,complete_outer_report=value,identity=dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())))
               left,right=[r["complete_outer_report"]["complete_child_report"]["value"] for r in report["complete_sides"]]
