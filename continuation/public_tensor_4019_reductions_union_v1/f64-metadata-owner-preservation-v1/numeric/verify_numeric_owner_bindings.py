@@ -169,7 +169,7 @@ def verify(I, read, expected_role):
                             complete_helper_region=identity(region),
                             previous_owner_adapter=bound["immediate_predecessor"],
                             original_three_literal_route=True,
-                            immediate_two_literal_route=True)))
+                            immediate_two_literal_route=True))
     scalar = None
     if expected_role == "arg164":
         need(I["programs"]["scalar_index_api"] == I["scalar_index"]["api"] == FIXED["scalar_api"]

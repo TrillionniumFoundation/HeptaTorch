@@ -13,7 +13,7 @@ import traceback
 import types
 
 PREFIX="continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/numeric/"
-OWNER_NUMERIC_BINDINGS = json.loads("{\"path\":\"continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/numeric/verify_numeric_owner_bindings.py\",\"blob_sha\":\"f00678e5e7b761119fdd8259bed950647664837c\",\"bytes\":26867,\"sha256\":\"3f66df93c8070a8fde986e53dff478af2af562f86c3e0051e1537ac65a0b03b8\"}")
+OWNER_NUMERIC_BINDINGS = json.loads("{\"path\":\"continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/numeric/verify_numeric_owner_bindings.py\",\"blob_sha\":\"9846afa4a543118fa81c4cfb986be0dba6ee0356\",\"bytes\":26866,\"sha256\":\"6d486a21ca89dc8a4787d843af494516419e3373425e961ececee4a69692a5bc\"}")
 FIXED_SOURCE = json.loads("{\"path\":\"continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/public/fixture-input.json\",\"blob_sha\":\"3f0a8ccb51f05a0574609d737873cd7c49a4c4de\",\"bytes\":270058,\"sha256\":\"62ae25b254c715a91ff534440ce0710c03b096618b14da8f1fb27113cbcb38e8\"}")
 PARENT_FIXTURE=json.loads(r'''{"path":"continuation/public_tensor_f32_mean_v1/native-qualification-v1/fixture-input.json","blob_sha":"9dfef194e8ec90a01ac18521d8499d707fc9d16c","bytes":23744,"sha256":"e78fe9d20fb19b16234ac31c83ee4f54de1016ed9869db330e1f4ea9918cf842"}''')
 PUBLIC_SOURCE_REPORT = json.loads("{\"schema\":\"heptatorch.f64-metadata-owner-preservation.public-source-controls.v1\",\"status\":\"PASS_SOURCE_IMPORT_CONTROLS_ONLY\",\"compiled\":242,\"inputs\":619,\"rejections\":15,\"class_checks\":44,\"imports\":5,\"scalar_behavior_groups\":75,\"original_scalar_groups\":46,\"new_scalar_groups\":29}")
