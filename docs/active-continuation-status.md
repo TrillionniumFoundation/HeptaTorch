@@ -1,3 +1,26 @@
+# HeptaTorch HIA rewrite — current verified continuation
+
+Current code head before this evidence commit: `9220869ea0d76d811335516b6044f604f7350b92`.
+
+## Current outcomes
+
+| Workstream | Verified result | Next blocker |
+| --- | --- | --- |
+| Five-predicate public admission | Corrected actual SOURCE job `51390321579` passed all 150 method, 13 rejection, 7 annotated-parent, 5 original import and 2 additional package-import checks. | Native numerical execution remains separate. |
+| Five-predicate finite collectors | Actual SOURCE job `51390321782` passed 18 controls for each of isnan, isinf, isposinf, isneginf and signbit: 90 controls. Each rechecked 622 complete inputs and 253 Python programs. All five compact gates are received whole; two full source reports are received whole and three remain INDEX-only at root. | Native HELD package `a3e1316986b5250e470698ef7c5de503ca79cbfa` is undergoing root and independent review. |
+| isfinite finite native | Prior actual job `51365049934` passed its complete finite gate: 316 reference comparisons, 158 cold comparisons, 318 empty-Owner checks and 1,582 checkpoints. | This does not qualify the new five predicates or all of PyTorch. |
+| Current Owner seven collectors | Actual job `51370418068` failed: seven outer collectors returned exit 1 with outer timeout false. Eight retained native-b F64 public refusal rows show the expected NotImplementedError but a relocated Owner pointer despite equal 699,024-byte identity and live count 1. | Review the narrowly scoped `owners.hepta` metadata-query fix. Original seven collector stderr and 21 child runner receipts need bounded recovery or improved future emission; child timeout outcomes remain unknown from current retained outputs. |
+| Self-seed checkout closure | Actual job `51385178416` completed two HIA cold builds: 4,019 functions, 64 units, identical native SHA-256 `8d414721c1aa8a2753f52f174d299856bce761ae4b2e2a824c0c934d02f70af1`, image 14,970,880 bytes. | Subsequent immutable binding failed on missing `tests/public_tensor_training_f64_mse_reductions_v1/cases.json`. Remaining data dependencies are being closed without changing workload or limits. No native workload qualification was obtained. |
+| Optimizer lazy Adam | Native successor is published at `ad4c349c964d95ee7b9b52c6018f0b3a6be767cd`; run `51386138033` was still in progress at the latest metadata read. | Await actual terminal result under unchanged 600-second child limits. No terminal log GET has been used. |
+
+## Evidence and acceptance
+
+Four complete terminal captures and 128 complete decoded files from actual runs 98–101 are retained with their immutable identities. Findings explicitly distinguish complete root-received bytes from INDEX-only reports. The total terminal log GET stop list is 101; every captured run used one GET and is stopped against retries. No artifact archive GET was performed for the Owner seven run.
+
+The whole-project acceptance ledger remains **HOLD**: **0/2590 native operation contracts, 0/688 derivative contracts, 0/17 system contracts**. The contract verifier registry remains empty. Finite passing cases do not close those contracts. Full PyTorch replacement and 40 hours of continuous execution are not claimed.
+
+## Previous recorded status (historical)
+
 # HIA 全量重写：当前推进状态
 
 开发分支为 [`hia/continuation-20261215`](https://github.com/TrillionniumFoundation/HeptaTorch/tree/hia/continuation-20261215)。本页按对应固定提交、实际作业和完整证据记录进展；较早状态仍保留在提交历史和各自证据目录。源码验证与原生数值验收分别记录。
