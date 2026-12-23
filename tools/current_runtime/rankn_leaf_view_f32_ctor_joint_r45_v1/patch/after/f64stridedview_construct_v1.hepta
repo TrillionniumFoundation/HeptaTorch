@@ -1,0 +1,96 @@
+fn f64stridedview_construct_v1(r:readbuf,s:mutbuf,handle:u64,config:u64,minimum:u64,parent:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,s:mutbuf,handle:u64,config:u64,minimum:u64,parent:u64)
+  pv1:u64 = call(r,s,handle,config,minimum) {"function":"public_f64_empty_strided_view"}
+  pv2:u64 = const() {"value":0}
+  pv3:bool = compare.ne(pv1,pv2)
+  branch pv3 fields(s,parent,pv1) no()
+block fields(fs:mutbuf,fp:u64,fo:u64)
+  pv4:u64 = call(fs,fo) {"function":"dptr"}
+  pv5:u64 = const() {"value":64}
+  pv6:u64 = int.add.wrap(pv4,pv5)
+  pv7:u64 = call(fs,pv6,fo) {"function":"putw"}
+  pv8:u64 = const() {"value":32}
+  pv9:u64 = int.add.wrap(pv4,pv8)
+  pv10:u64 = const() {"value":1}
+  pv11:u64 = call(fs,pv9,pv10) {"function":"putw"}
+  pv12:u64 = const() {"value":44}
+  pv13:u64 = const() {"value":0}
+  pv14:u64 = call(fs,fo,pv12,fp,pv13) {"function":"record"}
+  pv15:u64 = const() {"value":0}
+  pv16:bool = compare.ne(pv14,pv15)
+  branch pv16 retain(fs,fp,fo) no()
+block retain(rs:mutbuf,rp:u64,ro:u64)
+  pv17:u64 = call(rs,ro,rp) {"function":"to_view_root_retain"}
+  pv18:u64 = const() {"value":1}
+  pv19:bool = compare.eq(pv17,pv18)
+  branch pv19 creation_mode(rs,ro) no()
+block creation_mode(ngcs:mutbuf,ngcn:u64)
+  ngc_mode_at:u64 = const() {"value":4080}
+  ngc_mode:u64 = call(ngcs,ngc_mode_at) {"function":"getw"}
+  ngc_one:u64 = const() {"value":1}
+  ngc_disabled:bool = compare.eq(ngc_mode,ngc_one)
+  branch ngc_disabled creation_flags(ngcs,ngcn) provenance(ngcs,ngcn)
+block creation_flags(ngfs:mutbuf,ngfn:u64)
+  ngf_pointer:u64 = call(ngfs,ngfn) {"function":"dptr"}
+  ngf_flags_offset:u64 = const() {"value":664}
+  ngf_flags_at:u64 = int.add.wrap(ngf_pointer,ngf_flags_offset)
+  ngf_flags:u64 = call(ngfs,ngf_flags_at) {"function":"getw"}
+  ngf_independent:u64 = const() {"value":11}
+  ngf_selected:bool = compare.eq(ngf_flags,ngf_independent)
+  branch ngf_selected creation_root(ngfs,ngfn,ngf_pointer,ngf_flags_at) provenance(ngfs,ngfn)
+block creation_root(ngrs:mutbuf,ngrn:u64,ngrp:u64,ngrf:u64)
+  ngr_root_offset:u64 = const() {"value":640}
+  ngr_root_at:u64 = int.add.wrap(ngrp,ngr_root_offset)
+  ngr_root:u64 = call(ngrs,ngr_root_at) {"function":"getw"}
+  ngr_root_pointer:u64 = call(ngrs,ngr_root) {"function":"dptr"}
+  ngr_requires_offset:u64 = const() {"value":32}
+  ngr_root_requires_at:u64 = int.add.wrap(ngr_root_pointer,ngr_requires_offset)
+  ngr_root_requires:u64 = call(ngrs,ngr_root_requires_at) {"function":"getw"}
+  ngr_zero:u64 = const() {"value":0}
+  ngr_untracked:bool = compare.eq(ngr_root_requires,ngr_zero)
+  branch ngr_untracked creation_untracked(ngrs,ngrn,ngrp,ngrf) provenance(ngrs,ngrn)
+block creation_untracked(ngus:mutbuf,ngun:u64,ngup:u64,nguf:u64)
+  ngu_requires_offset:u64 = const() {"value":32}
+  ngu_requires_at:u64 = int.add.wrap(ngup,ngu_requires_offset)
+  ngu_zero:u64 = const() {"value":0}
+  ngu_requires_written:u64 = call(ngus,ngu_requires_at,ngu_zero) {"function":"putw"}
+  ngu_no_grad_flags:u64 = const() {"value":9}
+  ngu_flags_written:u64 = call(ngus,nguf,ngu_no_grad_flags) {"function":"putw"}
+  jump provenance(ngus,ngun)
+block provenance(provenance_s:mutbuf,provenance_node:u64)
+  provenance_ptr:u64 = call(provenance_s,provenance_node) {"function":"dptr"}
+  provenance_offset:u64 = const() {"value":176}
+  provenance_at:u64 = int.add.wrap(provenance_ptr,provenance_offset)
+  provenance_flags_offset:u64 = const() {"value":664}
+  provenance_flags_at:u64 = int.add.wrap(provenance_ptr,provenance_flags_offset)
+  provenance_flags:u64 = call(provenance_s,provenance_flags_at) {"function":"getw"}
+  provenance_creation_bit:u64 = const() {"value":8}
+  provenance_creation:u64 = bit.and(provenance_flags,provenance_creation_bit)
+  provenance_zero:u64 = const() {"value":0}
+  provenance_no_grad:bool = compare.ne(provenance_creation,provenance_zero)
+  provenance_original_marker:u64 = const() {"value":111}
+  provenance_marker:u64 = select(provenance_no_grad,provenance_zero,provenance_original_marker)
+  provenance_written:u64 = call(provenance_s,provenance_at,provenance_marker) {"function":"putw"}
+  provenance_one:u64 = const() {"value":1}
+  provenance_ok:bool = compare.eq(provenance_written,provenance_marker)
+  branch provenance_ok validate(provenance_s,provenance_node) no()
+block validate(vs:mutbuf,vo:u64)
+  pv20:u64 = call(vs,vo) {"function":"f64permview_valid_v1"}
+  pv21:u64 = const() {"value":1}
+  pv22:bool = compare.eq(pv20,pv21)
+  branch pv22 done(vo) validate_creation(vs,vo)
+block validate_creation(cs:mutbuf,co:u64)
+  creation_valid:u64 = call(cs,co) {"function":"f64permview_source_v1"}
+  creation_one:u64 = const() {"value":1}
+  creation_ok:bool = compare.eq(creation_valid,creation_one)
+  branch creation_ok done(co) unsupported(cs)
+block done(result:u64)
+  ret(result)
+block unsupported(us:mutbuf)
+  pv23:u64 = const() {"value":5}
+  pv24:u64 = call(us,pv23) {"function":"terror"}
+  ret(pv24)
+block no()
+  pv25:u64 = const() {"value":0}
+  ret(pv25)
+end

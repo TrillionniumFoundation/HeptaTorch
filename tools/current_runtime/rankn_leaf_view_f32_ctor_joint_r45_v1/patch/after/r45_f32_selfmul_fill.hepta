@@ -1,0 +1,38 @@
+fn r45_f32_selfmul_fill(s:mutbuf,input:u64,seed:u64,output:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,input:u64,seed:u64,output:u64)
+  ip:u64 = call(s,input) {"function":"dptr"}
+  eight:u64 = const() {"value":8}
+  ca:u64 = int.add.wrap(ip,eight)
+  count:u64 = call(s,ca) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  jump loop(s,input,seed,output,count,zero)
+block loop(ls:mutbuf,lx:u64,lg:u64,ld:u64,lc:u64,li:u64)
+  more:bool = compare.lt(li,lc)
+  branch more read(ls,lx,lg,ld,lc,li) done(ls)
+block read(rs:mutbuf,rx:u64,rg:u64,rd:u64,rc:u64,ri:u64)
+  value:u64 = call(rs,rx,ri) {"function":"ranknmmad3128_linear_word"}
+  rz:u64 = const() {"value":0}
+  forward:bool = compare.eq(rg,rz)
+  branch forward square(rs,rx,rg,rd,rc,ri,value) product(rs,rx,rg,rd,rc,ri,value)
+block square(ss:mutbuf,sx:u64,sg:u64,sd:u64,sc:u64,si:u64,sv:u64)
+  squared:u64 = call(sv,sv) {"function":"mulf"}
+  jump write(ss,sx,sg,sd,sc,si,squared)
+block product(ps:mutbuf,px:u64,pg:u64,pd:u64,pc:u64,pi:u64,pv:u64)
+  incoming:u64 = call(ps,pg,pi) {"function":"ranknmmad3128_linear_word"}
+  contribution:u64 = call(incoming,pv) {"function":"mulf"}
+  peight:u64 = const() {"value":4}
+  doubled:u64 = call(contribution,contribution,peight) {"function":"r41_rankn_add"}
+  jump write(ps,px,pg,pd,pc,pi,doubled)
+block write(ws:mutbuf,wx:u64,wg:u64,wd:u64,wc:u64,wi:u64,wv:u64)
+  stored:u64 = call(ws,wd,wi,wv) {"function":"rankn_f32_binary_store"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(wi,one)
+  jump loop(ws,wx,wg,wd,wc,next)
+block done(ds:mutbuf)
+  dz:u64 = const() {"value":0}
+  error:u64 = call(ds,dz) {"function":"getw"}
+  okay:bool = compare.eq(error,dz)
+  doneone:u64 = const() {"value":1}
+  result:u64 = select(okay,doneone,dz)
+  ret(result)
+end

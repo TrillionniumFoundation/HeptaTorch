@@ -1,0 +1,21 @@
+fn r45_mul_store(s:mutbuf,node:u64,index:u64,word:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,index:u64,word:u64)
+  dtype:u64 = call(s,node) {"function":"tensor_dtype"}
+  zero:u64 = const() {"value":0}
+  single:bool = compare.eq(dtype,zero)
+  branch single f32(s,node,index,word) double_gate(s,node,index,word,dtype)
+block f32(fs:mutbuf,fn:u64,fi:u64,fw:u64)
+  result32:u64 = call(fs,fn,fi,fw) {"function":"rankn_f32_binary_store"}
+  ret(result32)
+block double_gate(ds:mutbuf,dn:u64,di:u64,dw:u64,dt:u64)
+  four:u64 = const() {"value":4}
+  double:bool = compare.eq(dt,four)
+  branch double f64(ds,dn,di,dw) bad(ds)
+block f64(gs:mutbuf,gn:u64,gi:u64,gw:u64)
+  result64:u64 = call(gs,gn,gi,gw) {"function":"rankn_f64_binary_store"}
+  ret(result64)
+block bad(bs:mutbuf)
+  error:u64 = const() {"value":7}
+  failed:u64 = call(bs,error) {"function":"terror"}
+  ret(failed)
+end

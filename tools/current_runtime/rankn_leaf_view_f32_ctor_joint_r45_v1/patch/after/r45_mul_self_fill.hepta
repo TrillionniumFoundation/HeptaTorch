@@ -1,0 +1,21 @@
+fn r45_mul_self_fill(s:mutbuf,input:u64,seed:u64,output:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,input:u64,seed:u64,output:u64)
+  dtype:u64 = call(s,input) {"function":"tensor_dtype"}
+  zero:u64 = const() {"value":0}
+  single:bool = compare.eq(dtype,zero)
+  branch single f32(s,input,seed,output) double_gate(s,input,seed,output,dtype)
+block f32(fs:mutbuf,fi:u64,fg:u64,fo:u64)
+  result32:u64 = call(fs,fi,fg,fo) {"function":"r45_f32_selfmul_fill"}
+  ret(result32)
+block double_gate(ds:mutbuf,di:u64,dg:u64,do:u64,dt:u64)
+  four:u64 = const() {"value":4}
+  double:bool = compare.eq(dt,four)
+  branch double f64(ds,di,dg,do) bad(ds)
+block f64(gs:mutbuf,gi:u64,gg:u64,go:u64)
+  result64:u64 = call(gs,gi,gg,go) {"function":"r41_selfmul_fill"}
+  ret(result64)
+block bad(bs:mutbuf)
+  error:u64 = const() {"value":7}
+  failed:u64 = call(bs,error) {"function":"terror"}
+  ret(failed)
+end

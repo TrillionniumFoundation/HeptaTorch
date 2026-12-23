@@ -1,0 +1,21 @@
+fn r45_mul_binary_fill(s:mutbuf,left:u64,right:u64,output:u64,action:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,left:u64,right:u64,output:u64,action:u64)
+  dtype:u64 = call(s,left) {"function":"tensor_dtype"}
+  zero:u64 = const() {"value":0}
+  single:bool = compare.eq(dtype,zero)
+  branch single f32(s,left,right,output,action) double_gate(s,left,right,output,action,dtype)
+block f32(fs:mutbuf,fl:u64,fr:u64,fo:u64,fa:u64)
+  result32:u64 = call(fs,fl,fr,fo,fa) {"function":"rankn_f32_binary_fill"}
+  ret(result32)
+block double_gate(ds:mutbuf,dl:u64,dr:u64,do:u64,da:u64,dt:u64)
+  four:u64 = const() {"value":4}
+  double:bool = compare.eq(dt,four)
+  branch double f64(ds,dl,dr,do,da) bad(ds)
+block f64(gs:mutbuf,gl:u64,gr:u64,go:u64,ga:u64)
+  result64:u64 = call(gs,gl,gr,go,ga) {"function":"rankn_f64_binary_fill"}
+  ret(result64)
+block bad(bs:mutbuf)
+  error:u64 = const() {"value":7}
+  failed:u64 = call(bs,error) {"function":"terror"}
+  ret(failed)
+end
