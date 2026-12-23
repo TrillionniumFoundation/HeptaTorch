@@ -1,24 +1,28 @@
 # HeptaTorch
 
-## Rank-N distinct-operand multiplication: qualified HIA increment
+## Shared high-rank graphs and grad mode: qualified HIA composition
 
-The new [pair-multiply v4 package](tools/current_runtime/rankn_mul_pair_r41_v4/README.md)
-composes a validated two-operand forward/backward path with owned gradient merging.
-On its exact cold-built image `e5d0f17e45ecd6e79dd0f8d1d731055ee7e01b0a52b31ee8ffa8dab0f9a842bd`,
-the frozen layout comparison passes **16/16**, error/gradient-state comparison
-**16/16**, and original numerical/protocol regression **2,130 + 14**. The source
-contains 3,968 functions in 43 units; 43 compiles and one link remain within all
-14 original limits, with 595 external-call slots free.
+The [V30 HIA composition](tools/current_runtime/rankn_pair_semantics_joint_r43_v1/README.md)
+closes the four live-leaf/shared-graph failures left by the V27v4 pair increment.
+The frozen high-rank population now passes **62/62**, including **20/20 shared
+graphs**, **16/16 layouts** and **16/16 backward-error cases**. The current public
+fourteen-module client also passes the original **36 layout/graph comparisons**.
 
-The independent shared-graph comparison is **16/20**, with four forward
-admission failures retained and all 20 lifetime/replay checks passing. The
-original self-multiply and leaf refusal populations are each **12/16** because
-distinct operands and strided seeds are now accepted; their original failures
-remain explicit. [Qualification and raw records](tools/current_runtime/rankn_mul_pair_r41_v4/QUALIFICATION.json)
-bind complete source round trips, actual processes, 14,671 original-regression
-files, and fixed PyTorch comparisons. Source33, original35, default promotion, and
-the full PyTorch completion gates remain open.
+On the same cold-built image, the original numerical/protocol regression passes
+**2,130 + 14**, with 358,756 numerical fields and all 194,354 raw frames rechecked.
+The current public client passes **100 low-rank cases**, complete **7,010-frame
+replay**, **12 negative controls**, **16 gradient-state cases**, **20 no-grad
+cases**, **32 view/sibling cases**, **14 gradient-reference lifetime cases** and
+the **38/34/3 interface suites**. A [portable qualifier](tools/current_runtime/rankn_pair_semantics_joint_r43_v1/qualify_public.py)
+reproduces ten public populations from pinned Git source in a fresh control tree.
 
+Eight existing HIA bodies change, preserving all other bodies, signatures,
+owners and fourteen toolchain limits. Exact 47-file forward/reverse construction
+and 43 fresh compiles plus one link produce **3,968 functions / 43 units /
+32,189 external calls**, leaving 579 call slots. [Qualification](tools/current_runtime/rankn_pair_semantics_joint_r43_v1/QUALIFICATION.json)
+retains the original refusal failures alongside the separately verified positive
+populations. Mixed tracking, broader operation coverage, source33/original35
+admission and default promotion remain active work.
 
 HeptaTorch develops a HIA-native tensor, automatic differentiation and training runtime toward complete PyTorch compatibility. Tensor arithmetic, state updates, allocation and public command execution run in native HIA machine code. Python composes source, coordinates builds, drives independent validation and exposes the public native session through a standard-library client.
 

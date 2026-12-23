@@ -1,0 +1,315 @@
+{
+  "v1": {
+    "archive": {
+      "bytes": 1366420,
+      "git_blob_sha1": "e8a1b39848f6fe46841d9174e67bed81c604adf9",
+      "sha256": "a0b939ce6ce3dbbc2b2bb934987ea992563fc3c040f93ce1adfa9df8c186b3cd"
+    },
+    "builder_text": "import hashlib,io,json,lzma,os,stat,tarfile\nfrom pathlib import Path\nR=Path(\"/home/qq/heptatorch-c491-r41-recovery/HeptaTorch\");out=R/\"build/mul-layout16-v30-v1-raw-evidence\"\nassert out.is_dir() and (out/\"provenance\").is_dir()\nFIELDS=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")\ndef pin(raw):return {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()}\ndef physical(p):return {k:str(getattr(p.lstat(),k)) for k in FIELDS}\nentries={}\ndef take(p,name):\n s=p.lstat();assert not p.is_symlink()\n assert stat.S_ISDIR(s.st_mode) or (stat.S_ISREG(s.st_mode) and s.st_nlink==1)\n assert name not in entries and not name.startswith(\"/\") and \"..\" not in Path(name).parts\n row={\"path\":str(p),\"type\":\"directory\" if p.is_dir() else \"file\",\"mode\":stat.S_IMODE(s.st_mode),\"physical\":physical(p)}\n if p.is_file():row.update(pin(p.read_bytes()))\n entries[name]=row\nfor name in [\"mul-layout16-v30-v1-candidate\",\"mul-layout16-v30-v1-candidate-supervision\",\"error-grad16-v30-v1-regression\",\"error-grad16-v30-v1-binding-r2\",\"shared-mul-graph20-v30-v1-candidate\",\"shared-mul-graph20-v30-v1-candidate-supervision\",\"distinct-operands-transition4-v30-v1-candidate\",\"distinct-operands-transition4-v30-v1-candidate-supervision\",\"merge-adoption2-v30-v1-candidate\",\"merge-adoption2-v30-v1-candidate-supervision\",\"selfmul-strided-seed-transition2-v30-v1\",\"selfmul-strided-seed-transition2-v30-v1-supervision\",\"leaf-selfmul-strided-seed-transition2-v30-v1\",\"leaf-selfmul-strided-seed-transition2-v30-v1-supervision\",\"v30-public14-frozen-layout-graph\",\"v30-main-a996-public14-frozen-layout-graph\"]:\n root=R/\"build\"/name;assert root.is_dir();take(root,\"outputs/\"+name)\n for p in sorted(root.rglob(\"*\")):take(p,\"outputs/\"+name+\"/\"+p.relative_to(root).as_posix())\npackage=R/\"tools/current_runtime/rankn_mul_layout_r41_v1\"\nindex=json.loads((package/\"NATIVE_INPUTS.json\").read_bytes())\nfor name,expected in sorted(index[\"files\"].items()):\n assert pin((package/name).read_bytes())==expected\n take(package/name,\"formal/\"+name)\ntake(package/\"NATIVE_INPUTS.json\",\"formal/NATIVE_INPUTS.json\")\nerror_package=R/\"tools/current_runtime/rankn_error_grad_r41_v2\"\nfor name in(\"qualify_error.py\",\"ERROR16_SOURCE_INPUTS.json\",\"ERROR16_QUALIFIER_BINDING.json\"):take(error_package/name,\"error-formal/\"+name)\ngraph=R/\"tools/current_runtime/rankn_mul_graph_r41_v1\"\ngindex=json.loads((graph/\"GRAPH20_NATIVE_INPUTS.json\").read_bytes())\nfor name,expected in sorted(gindex[\"files\"].items()):\n assert pin((graph/name).read_bytes())==expected\n take(graph/name,\"graph-formal/\"+name)\ntake(graph/\"GRAPH20_NATIVE_INPUTS.json\",\"graph-formal/GRAPH20_NATIVE_INPUTS.json\")\nfor sub,prefix in ((\"strided-seed-transition2\",\"transition-formal\"),(\"leaf-strided-seed-transition2\",\"leaf-transition-formal\")):\n package=R/\"tools/current_runtime/rankn_mul_layout_r41_v1\"/sub\n raw=(package/\"TRANSITION2_NATIVE_INPUTS.json\").read_bytes();ix=json.loads(raw)\n for name,expected in sorted(ix[\"files\"].items()):\n  assert pin((package/name).read_bytes())==expected\n  take(package/name,prefix+\"/\"+name)\n take(package/\"TRANSITION2_NATIVE_INPUTS.json\",prefix+\"/TRANSITION2_NATIVE_INPUTS.json\")\nfor sub,indexname in ((\"distinct-operands-transition4\",\"DISTINCT4_NATIVE_INPUTS.json\"),(\"merge-adoption2\",\"ADOPTION2_NATIVE_INPUTS.json\")):\n package=graph/sub\n raw=(package/indexname).read_bytes();ix=json.loads(raw)\n for name,expected in sorted(ix[\"files\"].items()):\n  assert pin((package/name).read_bytes())==expected\n  take(package/name,\"graph-formal/\"+sub+\"/\"+name)\n take(package/indexname,\"graph-formal/\"+sub+\"/\"+indexname)\nfor name in (\"distinct-operands-transition4-actual-reference-summary.json\",\"merge-adoption2-actual-reference-summary.json\"):\n take(R/\"build\"/name,\"diagnostics/\"+name)\n\n\npublic=R/\"tools/current_runtime/rankn_public14_compat_r41_v1\"\ntake(public,\"public14-formal\")\nfor p in sorted(public.rglob(\"*\")):take(p,\"public14-formal/\"+p.relative_to(public).as_posix())\nfor root,prefix,count in ((R/\"build/rankn-f64-complex-v19-client/heptatorch\",\"clients/paired13\",13),(R/\"build/r42-public-client-integration-v2/bindings/python/heptatorch\",\"clients/public14-historical-c904\",14),(R/\"build/public-main-a996-v1/bindings/python/heptatorch\",\"clients/public14-main-a996\",14)):\n assert len(list(root.iterdir()))==count\n take(root,prefix)\n for p in sorted(root.iterdir()):assert p.suffix==\".py\";take(p,prefix+\"/\"+p.name)\ntake(R/\"build/public-main-a996-v1/GIT_SOURCE_INDEX.json\",\"clients/public14-main-a996-GIT_SOURCE_INDEX.json\")\n\nfor p in sorted((out/\"provenance\").rglob(\"*\")):take(p,\"provenance/\"+p.relative_to(out/\"provenance\").as_posix())\nmanifest={\"schema\":\"heptatorch.mul-layout16-v30-v1.raw-outputs-and-formal-resources.v1\",\"entries\":entries,\n \"scope\":\"Complete same-image V30 original 62 frozen paired-client cases plus separate historical public14 and current-main-a996 public14 rebindings of unchanged layout16+graph20, 36 cases each. All complete selected 16 output/binding/supervision trees, every request/response stream and wire replay, failure-preserved original 13-module count refusals, seven original formal resource closures, both public14 qualifiers and all actual 13/14-module clients are included. The public14 populations repeat the same frozen semantics with different clients and do not represent 72 additional unique cases. Cold ELF/runtime/objects remain external to the selected outputs and are fixed by complete product pins. Original expectations and observers are unchanged.\",\n \"exclusions\":[],\"reference_or_driver_rewritten\":False,\"reconstructed_cold_products_are_external_to_selected_output_trees\":True}\nmraw=(json.dumps(manifest,indent=2,sort_keys=True)+\"\\n\").encode();(out/\"ARCHIVE-MANIFEST.json\").write_bytes(mraw)\narchive=out/\"mul-layout16-v30-v1-raw.tar.xz\"\nwith archive.open(\"xb\") as f,lzma.LZMAFile(f,\"w\",format=lzma.FORMAT_XZ,check=lzma.CHECK_CRC64,filters=[{\"id\":lzma.FILTER_LZMA2,\"preset\":6,\"dict_size\":1<<26}]) as compressed,tarfile.open(fileobj=compressed,mode=\"w|\",format=tarfile.PAX_FORMAT) as tar:\n for name,row in sorted(entries.items()):\n  info=tarfile.TarInfo(name);info.mode=row[\"mode\"];info.mtime=0;info.uid=info.gid=0;info.uname=info.gname=\"\"\n  if row[\"type\"]==\"directory\":info.type=tarfile.DIRTYPE;tar.addfile(info)\n  else:\n   p=Path(row[\"path\"]);raw=p.read_bytes();assert pin(raw)=={k:row[k] for k in (\"bytes\",\"sha256\")};info.size=len(raw);tar.addfile(info,io.BytesIO(raw))\n info=tarfile.TarInfo(\"ARCHIVE-MANIFEST.json\");info.mode=0o600;info.size=len(mraw);info.mtime=0;info.uid=info.gid=0;info.uname=info.gname=\"\";tar.addfile(info,io.BytesIO(mraw))\narchive.chmod(0o600);seen=set();files=dirs=0\nwith tarfile.open(archive,\"r:xz\") as tar:\n for member in tar:\n  assert member.name not in seen;seen.add(member.name)\n  if member.name==\"ARCHIVE-MANIFEST.json\":assert tar.extractfile(member).read()==mraw;continue\n  row=entries[member.name];assert member.mode==row[\"mode\"]\n  if row[\"type\"]==\"directory\":assert member.isdir();dirs+=1\n  else:\n   raw=tar.extractfile(member).read();assert member.isfile() and raw==Path(row[\"path\"]).read_bytes() and pin(raw)=={k:row[k] for k in (\"bytes\",\"sha256\")};files+=1\nassert seen==set(entries)|{\"ARCHIVE-MANIFEST.json\"}\nfor row in entries.values():assert physical(Path(row[\"path\"]))==row[\"physical\"]\naraw=archive.read_bytes()\nreport={\"schema\":\"heptatorch.mul-layout16-v30-v1.raw-evidence-qualification.v1\",\"status\":\"PASS_COMPLETE_BYTE_AND_MODE_READBACK\",\"builder\":pin(Path(__file__).read_bytes()),\"files\":files,\"directories\":dirs,\"source_file_bytes\":sum(r.get(\"bytes\",0) for r in entries.values()),\"archive\":{**pin(araw),\"git_blob_sha1\":hashlib.sha1(b\"blob \"+str(len(araw)).encode()+b\"\\0\"+araw).hexdigest()},\"manifest\":pin(mraw),\"all_source_bytes_and_nine_fields_unchanged\":True,\"all_original_members_included\":True,\"no_original_outputs_deleted\":True}\ndata=(json.dumps(report,indent=2,sort_keys=True)+\"\\n\").encode();(out/\"REPORT.json\").write_bytes(data)\nprint(json.dumps(report|{\"report\":pin(data)},sort_keys=True),flush=True)\n",
+    "chunks": [
+      {
+        "bytes": 60000,
+        "file": "v1-000000.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "e14cc9501a1bee114c36a215ea5fd8cec8aee21d439620ddfb6e7831dfec7df9"
+        },
+        "sha256": "ccfa4c79559a90412534792c00a92372a722322f8ae29b87fdbe312021c68ae5"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000001.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "f951e0713ed712a750119b06c5bca58cec845a695986569f4cd762f5ee0cb781"
+        },
+        "sha256": "61b8c8e89cf434743f15dcc67e591fd6112b2bfca94e4f6b8f32597d36ff7524"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000002.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "bf1731c0de4ee9813aa6f641bbf0705f1ee6ae6a7b41e5b5a356e48b7816e711"
+        },
+        "sha256": "ce0719213a8802e455adab4dc8a0be8a450c8895006da6f3f16eaa045bfe2325"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000003.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "68f01d645a572110251ff1e3eb09d09d88cac48ed3655f871d0ede34a644dcf4"
+        },
+        "sha256": "e23c6e33cabf408f08a436e46d8fe86a532d820c51c7dd654facbb94e93fd2d7"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000004.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "862f66b5db404100e92e00961f2ffb149a8ee258233a3f9e535f3fc7f4917ca0"
+        },
+        "sha256": "87c8a70997458563f46e2a803bc061e0b3d155e798ed71748cb9174fb16ff1e7"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000005.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "b4cd3a74f935cc449519cf97ffe78a9c7f1d211a9b12843938272d03da9a587f"
+        },
+        "sha256": "152577f3576b570fe81e685b08baaf2e51bfa009d0db75aa7501d5000ecd1a25"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000006.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "8d7ad2d2d3135e16ffbeed6faa90b3ba1bbcda44b489cd388454a3456a0b318e"
+        },
+        "sha256": "bbf1c026c36351bfdfdcfc1ea6f6ea958398cbf65d9d9c01ab3e131da0765d4a"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000007.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "1e3f766a3edeaf54083e06c094eb77ef0d234da67b86bd37a577cd25cfdaa042"
+        },
+        "sha256": "083a8aa7f767b90216007a4b39c64907755bc45e38dda192a5f96f561eea56ba"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000008.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "57ea9ace886a3d26f8924d440d4aa307046d2fdf97e15691fa6ace66204ee940"
+        },
+        "sha256": "c5dcfc5f77be2b5ea65d0e7a065d1f1316733890bc8539c752ab7fee9dcf7c56"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000009.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "42ec74f70d778cf43122b3cd9c1a90e06e5736b8f573c3e072530da6fc2b96a5"
+        },
+        "sha256": "4a7191bdbd264703abafc04b930cb9b3e937153c89ee5dcdda11098a3138df28"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000010.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "b3a80c2f79f7b0a8afe95f05e3f893385da7d36639d918ca88a997c74557b9d3"
+        },
+        "sha256": "42799c28c530ad3613078e18e1577b497ba451d2aa77eda54d99ed88a2dfdd55"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000011.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "f99b501c6481efb6dc727155eda11e70a0c922899cb2d4a86ac15f5fabf8a3c2"
+        },
+        "sha256": "39991622cbe559db6cc60cada830fcbd5c2dc73fd54af00108819a8fb748654d"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000012.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "ba7bc993d486a9edb1e58e013ae20141ceb7a6126b4e886130961326ba804ea9"
+        },
+        "sha256": "34f2e6dc53a624f239edd0f79553966575e6dad74bc7a4063499c30260f18d95"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000013.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "ecf7cb3f6b350346cdab529266efb317318f61690f0d17da89b5789b7060bb54"
+        },
+        "sha256": "9253bb880f95dafa5b7ebfe41d8b456ab2d22f20601ab146143627c3bf8387c9"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000014.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "ea5e607209174b1b019884867a8174937000abd9123b1532fbf07fd700a91032"
+        },
+        "sha256": "66a85c45002813f107d163ad1658b4945cfaa6cb1255ddf031c2f5932e77ed2d"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000015.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "a6159e3ddb93631d1beb3a7ed71e806e1e69a898d28bc771cd9a5ef9cb730808"
+        },
+        "sha256": "a111c4fcd9396cfac2b959f0320f4c04295daa5f9a0d6976b82c06bc8aaf5b3b"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000016.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "14daea66b17b30b8eaba5b89acb70e205ada6c35d8b3795d556688c0565f8d42"
+        },
+        "sha256": "b808b4418c100956aeb3fbf401d68d258b11dd223a597c8fe466e619ef59b3a5"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000017.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "ed6223927ecc6e0503b7a2b8d9fde88fad1520a664da548f735de7d5ed8c9128"
+        },
+        "sha256": "8e6a64a6a6237a00cfafdecec43464338cf1c161706a880ee0c8cf2d0fdb5653"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000018.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "be746e1fa57b68e7b851d2c04ee8e48ac6747dad25b14e79abaef89ee1abaaa1"
+        },
+        "sha256": "55812eb21e0d17eec5e184a58fb1cbb1369e791708195a7c59972d0312e508c5"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000019.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "b04d8dbe35f5506c10868e5766a2527f4bebcefc4527a2ac0df9de112d1fe336"
+        },
+        "sha256": "b3a111f16a6be6c866c67ca7da54dee214804fe31da4bd446d062d84ff73d71b"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000020.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "2ce26d7d854b604a50763f6756c9e49d38b0ae1070ea00f232930c9eec59701f"
+        },
+        "sha256": "18cd05549f7864497de153d2ab449600d4df7bbade32a3383437e32baf78c32f"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000021.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "d9cf4737a29113092ed72b251c8070ae5277d0c9e22fc40e1b15c0852d2bc50b"
+        },
+        "sha256": "1da5c1a145f84bbb185c5e4aada48152cfa158b34ca2a61ea38f564be5e653a9"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000022.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "1318c308042a4e00b0677d97c1e21ec2b5582438166c9ddb7cec813eb7828e4b"
+        },
+        "sha256": "c6dca06bb024a619f7248489b3763c5e5d35be221496bf354764838b2d45c940"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000023.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "49253a2317200df9432f4d74a9b5ccb4c391b15c7ca0bd64529821e723136ab2"
+        },
+        "sha256": "60a60f5013a158651012862f9064c7e8d7669f18632492851b5cde670502cb13"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000024.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "18336389633a032ecf683903c01814e284e743eaadac99cc2f47d875c84f6244"
+        },
+        "sha256": "1dc47afc5526542df067fa2cc7c5904796bef9e71cb0a524bf26074c95a8ac38"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000025.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "47fed2aaa50d36bea8a1e67b8591300ce061c915a1c6f42dd0326be421b84915"
+        },
+        "sha256": "551833885bbe0e8881bc6b1802813a8ff36c6afc44189533fb7cde312d8c54f0"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000026.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "88e332ed0522606dd5dfd457759668cecc1a1ac0e320bfa3c68617388f18ddf4"
+        },
+        "sha256": "e20608a044e89a6da1b4b881c75cb40849081efb376c812c5f37b9ee9961ea00"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000027.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "d4169458ccd3f751d9cd7f2740659b9165f38933dee8ae5f81589dd4eaf33786"
+        },
+        "sha256": "ab8dd6b5c11e0c7feeffda3ca252b87412ed5e4180404b3f1d224bf1c8b96f9c"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000028.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "cb983133cb4d0d8240e8c56221dbf83974b95a6ca3d3aad191ede1203cbee3d8"
+        },
+        "sha256": "8751b5c65625117addee19c314279ae865f79b03c35fa14e967ed1548783318c"
+      },
+      {
+        "bytes": 60000,
+        "file": "v1-000029.b64",
+        "raw": {
+          "bytes": 45000,
+          "sha256": "52c6e574ab96761fed0b6052b09affbbcdbcd24571cd546c3aa4de1c4cc98ec9"
+        },
+        "sha256": "d15519728cca22dc05dcbba010392656e3d2e2cbc4a734c1cc38be7ba396bbd5"
+      },
+      {
+        "bytes": 21896,
+        "file": "v1-000030.b64",
+        "raw": {
+          "bytes": 16420,
+          "sha256": "5ccdafc0bd65bb20cd06bdbd656849dd3155d736395245597f09274b2562c24e"
+        },
+        "sha256": "a681ff075efd10fcd9fa20419c001e97f832985ef16177a726ae5fa43f64dc8b"
+      }
+    ],
+    "report": {
+      "all_original_members_included": true,
+      "all_source_bytes_and_nine_fields_unchanged": true,
+      "archive": {
+        "bytes": 1366420,
+        "git_blob_sha1": "e8a1b39848f6fe46841d9174e67bed81c604adf9",
+        "sha256": "a0b939ce6ce3dbbc2b2bb934987ea992563fc3c040f93ce1adfa9df8c186b3cd"
+      },
+      "builder": {
+        "bytes": 7982,
+        "sha256": "08887d8baaa19d587d9236ec3fe32b585505c377c03dfdceea1d8a1c6cc3ca0d"
+      },
+      "directories": 478,
+      "files": 2278,
+      "manifest": {
+        "bytes": 2010180,
+        "sha256": "e4baea142159a564375cbaa965a8755d95afcb4975af175f2fc46412d0a1e2e9"
+      },
+      "no_original_outputs_deleted": true,
+      "schema": "heptatorch.mul-layout16-v30-v1.raw-evidence-qualification.v1",
+      "source_file_bytes": 189772790,
+      "status": "PASS_COMPLETE_BYTE_AND_MODE_READBACK"
+    },
+    "report_text": "{\n  \"all_original_members_included\": true,\n  \"all_source_bytes_and_nine_fields_unchanged\": true,\n  \"archive\": {\n    \"bytes\": 1366420,\n    \"git_blob_sha1\": \"e8a1b39848f6fe46841d9174e67bed81c604adf9\",\n    \"sha256\": \"a0b939ce6ce3dbbc2b2bb934987ea992563fc3c040f93ce1adfa9df8c186b3cd\"\n  },\n  \"builder\": {\n    \"bytes\": 7982,\n    \"sha256\": \"08887d8baaa19d587d9236ec3fe32b585505c377c03dfdceea1d8a1c6cc3ca0d\"\n  },\n  \"directories\": 478,\n  \"files\": 2278,\n  \"manifest\": {\n    \"bytes\": 2010180,\n    \"sha256\": \"e4baea142159a564375cbaa965a8755d95afcb4975af175f2fc46412d0a1e2e9\"\n  },\n  \"no_original_outputs_deleted\": true,\n  \"schema\": \"heptatorch.mul-layout16-v30-v1.raw-evidence-qualification.v1\",\n  \"source_file_bytes\": 189772790,\n  \"status\": \"PASS_COMPLETE_BYTE_AND_MODE_READBACK\"\n}\n"
+  }
+}
