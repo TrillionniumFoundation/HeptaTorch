@@ -1692,3 +1692,20 @@ native-view-seed-reproduce: | build
 	  --timeout "$(HT_VIEW_SEED_TIMEOUT)" \
 	  --supervisor-children "$(HT_VIEW_SEED_SUPERVISOR_CHILDREN)"
 
+# Reproduce cumulative leaf self-multiply and computed-seed support with every V23 gate retained.
+HT_LEAF_SELFMUL_OUTPUT ?= $(CURDIR)/build/rankn-leaf-selfmul-r41
+HT_LEAF_SELFMUL_PYTHON ?= python3
+HT_LEAF_SELFMUL_COMPILER ?=
+HT_LEAF_SELFMUL_LINKER ?=
+HT_LEAF_SELFMUL_TIMEOUT ?= 1800
+HT_LEAF_SELFMUL_SUPERVISOR_CHILDREN ?= native
+
+.PHONY: native-leaf-selfmul-reproduce
+native-leaf-selfmul-reproduce: | build
+	"$(HT_LEAF_SELFMUL_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/rankn_leaf_selfmul_r41_v1/reproduce.py" \
+	  --repository "$(CURDIR)" \
+	  $(if $(HT_LEAF_SELFMUL_COMPILER),--compiler "$(abspath $(HT_LEAF_SELFMUL_COMPILER))") \
+	  $(if $(HT_LEAF_SELFMUL_LINKER),--linker "$(abspath $(HT_LEAF_SELFMUL_LINKER))") \
+	  --output "$(abspath $(HT_LEAF_SELFMUL_OUTPUT))" \
+	  --timeout "$(HT_LEAF_SELFMUL_TIMEOUT)" \
+	  --supervisor-children "$(HT_LEAF_SELFMUL_SUPERVISOR_CHILDREN)"

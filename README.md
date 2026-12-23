@@ -4,7 +4,11 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
-### Cumulative tracked-view external seeds, F64 and complex runtime
+### Cumulative leaf self-multiplication and computed seeds
+
+The [leaf self-multiply entry](tools/current_runtime/rankn_leaf_selfmul_r41_v1/README.md) passes all **36 supervised phases** through `make native-leaf-selfmul-reproduce`. Original leaf controls improve from 4/16 to 16/16 and computed seeds from 0/6 to 6/6, with every lifecycle and wire check passing. Six source inverses and 42 cold compilations retain all previous F64, complex184, seed and historical2130/protocol14 populations, the public example and six launcher controls. [Qualification](tools/current_runtime/rankn_leaf_selfmul_r41_v1/QUALIFICATION.json) records 3,226 unchanged accepted input identities. Full acceptance retains all seventeen original gates.
+
+### Earlier cumulative tracked-view external seeds, F64 and complex runtime
 
 The [tracked-view seed entry](tools/current_runtime/rankn_view_seed_r41_v1/README.md) passes all **32 supervised phases** through `make native-view-seed-reproduce`. Five complete source inverses, 42 cold compilations and one link precede all original F64 groups, complex184, tracked-leaf seed6, high-axis seed14, tracked-view seed6, historical2130/protocol14, the public example and six launcher checks.
 

@@ -1,5 +1,9 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
+## Cumulative leaf self-multiplication and computed seeds
+
+The [leaf self-multiply entry](../tools/current_runtime/rankn_leaf_selfmul_r41_v1/README.md) passes all **36 supervised phases** through `make native-leaf-selfmul-reproduce`. Original leaf controls improve from 4/16 to 16/16 and computed seeds from 0/6 to 6/6, with every lifecycle and wire check passing. Six source inverses and 42 cold compilations retain all previous F64, complex184, seed and historical2130/protocol14 populations, the public example and six launcher controls. [Qualification](../tools/current_runtime/rankn_leaf_selfmul_r41_v1/QUALIFICATION.json) records 3,226 unchanged accepted input identities. Full acceptance retains all seventeen original gates.
+
 ## Cumulative tracked-view seed entry (2026-12-22)
 
 V23 `make native-view-seed-reproduce` passes all 32 phases with five complete 46-file source inverses and 42 cold compilations. Six tracked-view seed cases improve from 0/6 to 6/6; all previous populations pass on the same image. Postchecks verify 2,802 input identities, all 43 cold streams, 12,986 historical products and 194,354 raw frames. The historical suite passes 2,130 numerical cases, 14 protocol controls and 358,756 fields.
