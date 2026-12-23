@@ -1,0 +1,38 @@
+fn state_header(s:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf)
+  inherited:u64 = call(s) {"function":"default_scalar_previous_state_header"}
+  zero:u64 = const() {"value":0}
+  good:bool = compare.eq(inherited,zero)
+  branch good size(s) previous(inherited)
+block previous(error:u64)
+  ret(error)
+block size(ss:mutbuf)
+  length:usize = buffer.len(ss)
+  bytes:u64 = int.cast(length) {"mode":"wrap"}
+  zero2:u64 = const() {"value":0}
+  empty:bool = compare.eq(bytes,zero2)
+  branch empty done(zero2) inspect(ss)
+block inspect(ds:mutbuf)
+  dtype:u64 = call(ds) {"function":"runtime_default_scalar_dtype_get"}
+  valid:u64 = call(dtype) {"function":"runtime_default_scalar_dtype_valid"}
+  zero3:u64 = const() {"value":0}
+  accepted:bool = compare.ne(valid,zero3)
+  seven:u64 = const() {"value":7}
+  branch accepted session_mode(ds) done(seven)
+block session_mode(ms:mutbuf)
+  mode_at:u64 = const() {"value":4064}
+  mode:u64 = call(ms,mode_at) {"function":"getw"}
+  mode_limit:u64 = const() {"value":4}
+  mode_valid:bool = compare.lt(mode,mode_limit)
+  mode_zero:u64 = const() {"value":0}
+  mode_seven:u64 = const() {"value":7}
+  gradient_mode_at:u64 = const() {"value":4080}
+  gradient_disabled:u64 = call(ms,gradient_mode_at) {"function":"getw"}
+  gradient_limit:u64 = const() {"value":2}
+  gradient_valid:bool = compare.lt(gradient_disabled,gradient_limit)
+  settings_valid:bool = bool.and(mode_valid,gradient_valid)
+  answer:u64 = select(settings_valid,mode_zero,mode_seven)
+  jump done(answer)
+block done(result:u64)
+  ret(result)
+end

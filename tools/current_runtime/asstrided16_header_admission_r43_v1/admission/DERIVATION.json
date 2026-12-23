@@ -1,0 +1,104 @@
+{
+  "schema": "heptatorch.asstrided16.complete-owner-tag-profile.r43.v2",
+  "status": "PASS_WHOLE_COMMON_AND_TWO_OWNER_TAG_INVERSES",
+  "original": {
+    "bytes": 19369,
+    "sha256": "e9dda92f44fffb2a23b7967fa02e83b1151eabfe0a1d8ac6783a14f50fb25ef1"
+  },
+  "derived": {
+    "bytes": 24717,
+    "sha256": "7157d93b699aae766746cf69ccb0e8460432aaa78506258f1d4bf93e5bc88a79"
+  },
+  "edits": [
+    {
+      "label": "explicit_repository_locator_for_isolated_source",
+      "old": "_successor_path = Path(__file__).resolve().parents[2] / \"tools/current_runtime/successor_admission/runtime.py\"\n",
+      "new": "import sys as _successor_sys\n_successor_root = Path(__file__).resolve().parents[2]\nif \"--repository\" in _successor_sys.argv:\n    if _successor_sys.argv.count(\"--repository\") != 1:\n        raise ValueError(\"one explicit repository locator required\")\n    _successor_index = _successor_sys.argv.index(\"--repository\")\n    if _successor_index + 1 >= len(_successor_sys.argv):\n        raise ValueError(\"repository locator argument missing\")\n    _successor_root = Path(_successor_sys.argv[_successor_index + 1]).resolve()\n_successor_path = _successor_root / \"tools/current_runtime/successor_admission/runtime.py\"\n",
+      "count": 1
+    },
+    {
+      "label": "complete_init_session_mode_source_inverse",
+      "old": "    tags = []\n    for tag, bodies in pins['current_owner_tag_functions'].items():\n        literal = ('{\"value\":'+str(struct.unpack('<Q',tag.encode())[0])+'}').encode()\n        for name,pin in bodies.items():\n            require(sha(functions[name])==pin and literal in functions[name],\n                    'current owner tag source changed: '+name)\n        tags.append(dict(tag=tag,functions=bodies))\n",
+      "new": "    tags, session_mode_inverses = [], []\n    for tag, bodies in pins['current_owner_tag_functions'].items():\n        literal = ('{\"value\":'+str(struct.unpack('<Q',tag.encode())[0])+'}').encode()\n        for name,pin in bodies.items():\n            tag_body = functions[name]\n            if name == 'init_state':\n                require(len(tag_body)==1255 and sha(tag_body)=='4a6e0a3139429ed001322acdff068306e3ced25c5774eff3a67ae332419aaa17',\n                        'complete actual init_state session-mode body changed')\n                added = \"  session_mode_at:u64 = const() {\\\"value\\\":4064}\\n  session_mode_legacy:u64 = const() {\\\"value\\\":3}\\n  session_mode_initialized:u64 = call(v12,session_mode_at,session_mode_legacy) {\\\"function\\\":\\\"putw\\\"}\\n\".encode()\n                require(tag_body.count(added)==1, 'one exact session-mode initialization block required')\n                restored = tag_body.replace(added,b'',1)\n                require(restored==canonical_functions[name] and len(restored)==1061\n                        and sha(restored)==pin and literal in restored,\n                        'complete original init_state source inverse and owner-tag literal required')\n                require(restored.replace(b'  ret(v24)\\nend\\n',added+b'  ret(v24)\\nend\\n',1)==tag_body,\n                        'complete init_state round trip required')\n                session_mode_inverses.append(dict(name=name,actual_sha256=sha(tag_body),actual_bytes=len(tag_body),\n                    original_sha256=sha(restored),original_bytes=len(restored),added_hex=added.hex(),\n                    whole_source_inverse_exact=True,whole_round_trip_exact=True,\n                    writes=[dict(offset=4064,value=3)],original_owner_tag_literal_preserved=True))\n                tag_body = restored\n            require(sha(tag_body)==pin and literal in tag_body,\n                    'current owner tag source changed: '+name)\n        tags.append(dict(tag=tag,functions=bodies,\n                         actual_function_sha256={name:sha(functions[name]) for name in bodies}))\n    require(len(session_mode_inverses)==1, 'one explicitly proved init_state source change required')\n",
+      "count": 1
+    },
+    {
+      "label": "separate_proved_initialization_from_unchanged_bodies",
+      "old": "    unchanged_actual_bodies = current_admission.unchanged_native_functions(unchanged_names, inputs.bind)\n",
+      "new": "    require('init_state' in unchanged_names, 'init_state remains part of the complete tag admission')\n    unchanged_names.remove('init_state')\n    unchanged_actual_bodies = current_admission.unchanged_native_functions(unchanged_names, inputs.bind)\n",
+      "count": 1
+    },
+    {
+      "label": "record_complete_actual_init_source_inverse",
+      "old": "        unchanged_actual_body_proof=unchanged_actual_bodies, actual_original_command_route=actual_command_route,\n",
+      "new": "        unchanged_actual_body_proof=unchanged_actual_bodies, actual_original_command_route=actual_command_route,\n        actual_init_session_mode_inverse=session_mode_inverses,\n",
+      "count": 1
+    },
+    {
+      "label": "initialize_header_chain_proof",
+      "old": "    tags, session_mode_inverses = [], []\n",
+      "new": "    tags, session_mode_inverses, header_chain_inverses = [], [], []\n",
+      "count": 1
+    },
+    {
+      "label": "complete_header_checker_chain_inverse",
+      "old": "                tag_body = restored\n            require(sha(tag_body)==pin and literal in tag_body,\n",
+      "new": "                tag_body = restored\n            elif name == 'state_header':\n                checker_chain = [\n                    ('state_header',1565,'423ec50df0ac91731340e9e449b3567ae366828a7270359e2d73ffc791ce45c5'),\n                    ('default_scalar_previous_state_header',1019,'fd45d4e1e9c39bd2d9286420253b7b81adf01cdd41e7287e7fea2a1dbef878c3'),\n                    ('ua2019_state_header',8937,'2d8c85f0b97bb4011655115a512e6079319913caf6f1e9a7b2a5f92488e65cbb')]\n                for checker, size, identity in checker_chain:\n                    require(len(functions[checker])==size and sha(functions[checker])==identity,\n                            'complete actual owner checker-chain body changed: '+checker)\n                require(b'  inherited:u64 = call(s) {\"function\":\"default_scalar_previous_state_header\"}\\n' in tag_body\n                        and b'  branch good size(s) previous(inherited)\\nblock previous(error:u64)\\n  ret(error)\\n' in tag_body,\n                        'outer header calls its predecessor first and preserves every predecessor error')\n                wrapper = functions['default_scalar_previous_state_header']\n                require(b'  v1:u64 = call(v0) {\"function\":\"ua2019_state_header\"}\\n' in wrapper\n                        and b'  branch v3 size(v0) previous(v1)\\nblock previous(v4:u64)\\n  ret(v4)\\n' in wrapper,\n                        'inner header calls the original checker first and preserves every original error')\n                renamed = functions['ua2019_state_header']\n                require(renamed.count(b'fn ua2019_state_header(')==1, 'one original checker definition')\n                restored = renamed.replace(b'fn ua2019_state_header(',b'fn state_header(',1)\n                require(restored==canonical_functions[name] and len(restored)==8930\n                        and sha(restored)==pin and literal in restored,\n                        'complete original owner checker and original tag predicate required')\n                require(restored.replace(b'fn state_header(',b'fn ua2019_state_header(',1)==renamed,\n                        'complete owner checker renaming round trip')\n                header_chain_inverses.append(dict(name=name,actual_sha256=sha(tag_body),\n                    original_sha256=sha(restored),original_bytes=len(restored),\n                    checker_chain=[dict(name=n,bytes=b,sha256=h) for n,b,h in checker_chain],\n                    complete_original_checker_inverse=True,whole_round_trip_exact=True,\n                    original_checker_called_first=True,inherited_errors_propagated_exactly=True,\n                    original_owner_tag_literal_preserved=True))\n                tag_body = restored\n            require(sha(tag_body)==pin and literal in tag_body,\n",
+      "count": 1
+    },
+    {
+      "label": "record_two_proved_tag_changes",
+      "old": "    require('init_state' in unchanged_names, 'init_state remains part of the complete tag admission')\n    unchanged_names.remove('init_state')\n",
+      "new": "    require(len(header_chain_inverses)==1, 'one complete original header-checker chain required')\n    require({'init_state','state_header'} <= unchanged_names, 'both proved tag functions remain admitted')\n    unchanged_names.difference_update({'init_state','state_header'})\n",
+      "count": 1
+    },
+    {
+      "label": "record_checker_chain_in_admission",
+      "old": "        actual_init_session_mode_inverse=session_mode_inverses,\n",
+      "new": "        actual_init_session_mode_inverse=session_mode_inverses,\n        actual_owner_header_checker_chain=header_chain_inverses,\n",
+      "count": 1
+    }
+  ],
+  "whole_file_inverse_exact": true,
+  "init_state_original": {
+    "bytes": 1061,
+    "sha256": "8305c482c7c3837f32e0c8378bc5b036cc074c114d1a4cd8683f6c3626fcaae4"
+  },
+  "state_header_original": {
+    "bytes": 8930,
+    "sha256": "1474cd592a1041c01c517e2bd27c206c07f826dfe498c1f4374212333633e980"
+  },
+  "native_functions": {
+    "init_state": {
+      "bytes": 1255,
+      "sha256": "4a6e0a3139429ed001322acdff068306e3ced25c5774eff3a67ae332419aaa17"
+    },
+    "so_state_header": {
+      "bytes": 2753,
+      "sha256": "3cae67ee831d0d05264a172b8463f16654c646be92e55789bb7723751f9c4b27"
+    },
+    "so_state_init": {
+      "bytes": 1012,
+      "sha256": "87e91dae6ce04c09b7df9d1d253dd467d07227f6f56f2d12c7f0b86daa2d8011"
+    },
+    "state_header": {
+      "bytes": 1565,
+      "sha256": "423ec50df0ac91731340e9e449b3567ae366828a7270359e2d73ffc791ce45c5"
+    },
+    "default_scalar_previous_state_header": {
+      "bytes": 1019,
+      "sha256": "fd45d4e1e9c39bd2d9286420253b7b81adf01cdd41e7287e7fea2a1dbef878c3"
+    },
+    "ua2019_state_header": {
+      "bytes": 8937,
+      "sha256": "2d8c85f0b97bb4011655115a512e6079319913caf6f1e9a7b2a5f92488e65cbb"
+    }
+  },
+  "native_modified": false,
+  "qualifier_modified": false,
+  "worker_modified": false,
+  "sources_json_modified": false,
+  "original_assertions_or_numerical_expectations_modified": false,
+  "native_executed": false,
+  "full35_qualified": false
+}
