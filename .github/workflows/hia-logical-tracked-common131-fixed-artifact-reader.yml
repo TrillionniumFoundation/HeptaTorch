@@ -1,0 +1,116 @@
+name: Exact common131 four original reports immutable-part reader
+on:
+  push:
+    branches:
+      - 'hia/continuation-20261215'
+    paths:
+      - 'continuation/actual_collector_terminal_recovery_v1/logical-tracked-common131-artifact-reader-v1/session-request.json'
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: logical-tracked-common131-artifact17715734938-independent-v1
+  cancel-in-progress: false
+jobs:
+  fixed_artifact:
+    if: github.repository == 'TrillionniumFoundation/HeptaTorch' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the fixed reader and single immutable activation request
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/actual_collector_terminal_recovery_v1/logical-tracked-common131-artifact-reader-v1/read_exact_artifact.py
+            /continuation/actual_collector_terminal_recovery_v1/logical-tracked-common131-artifact-reader-v1/session-request.json
+            /.github/workflows/hia-logical-tracked-common131-fixed-artifact-reader.yml
+      - name: Read exact source files and compile the complete reader
+        id: bootstrap
+        shell: bash
+        run: |
+          set -euo pipefail
+          export HEPTA_COMMON131_SCOPE="$RUNNER_TEMP/common131-fixed-reader-session-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf 'HEPTA_COMMON131_SCOPE=%s\n' "$HEPTA_COMMON131_SCOPE" >> "$GITHUB_ENV"
+          /usr/bin/python3.12 -I -S -B - <<'PY'
+          import hashlib,json,os,pathlib,stat,sys
+          root=pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
+          scope=pathlib.Path(os.environ["HEPTA_COMMON131_SCOPE"]).absolute()
+          assert sys.implementation.name=="cpython" and sys.version_info[:2]==(3,12)
+          assert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+          assert scope.resolve(strict=False)==scope and not scope.exists() and root not in scope.parents
+          scope.mkdir(parents=True,exist_ok=False)
+          pins=json.loads(r'''[{"path":"continuation/actual_collector_terminal_recovery_v1/logical-tracked-common131-artifact-reader-v1/read_exact_artifact.py","blob_sha":"2e875602da8d3522ff78fe93156742bea88d3cca","bytes":81480,"sha256":"8fd49705dd2770184c71a726910bdc0b92046546dcc7c0d2ae20f08b0f2ba983"},{"path":"continuation/actual_collector_terminal_recovery_v1/logical-tracked-common131-artifact-reader-v1/session-request.json","blob_sha":"a41a662a3d926eeb545aeab055c90a1d8da1079a","bytes":8258,"sha256":"842fc99d0f75d13f086f63868307860321aa69bad8b126db2a8db4266256925a"}]''')
+          rows=[]
+          for pin in pins:
+              path=root/pin["path"]
+              assert path.resolve(strict=True)==path
+              before=path.lstat()
+              fields=("st_dev","st_ino","st_size","st_mode","st_nlink","st_mtime_ns","st_ctime_ns")
+              assert stat.S_ISREG(before.st_mode) and before.st_nlink==1 and before.st_size<=1048576
+              with path.open("rb") as stream:
+                  opened=os.fstat(stream.fileno());raw=stream.read(1048577);eof=stream.read(1);finished=os.fstat(stream.fileno())
+              after=path.lstat()
+              assert eof==b"" and len(raw)==before.st_size
+              assert all(tuple(getattr(x,k) for k in fields)==tuple(getattr(before,k) for k in fields)
+                         for x in (opened,finished,after))
+              identity=dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),
+                  blob_sha=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest())
+              assert identity=={k:pin[k] for k in ("blob_sha","bytes","sha256")}
+              if pin["path"].endswith(".py"):
+                  compile(raw,str(path),"exec",dont_inherit=True,optimize=0)
+              rows.append(dict(pin=pin,physical={k:getattr(after,k) for k in fields},complete_EOF=True))
+          report=dict(schema="heptatorch.fixed-artifact.reader-bootstrap.v1",status="PASS_WHOLE_FIXED_READER_SOURCE_COMPILED",
+              complete_inputs=rows,actual_CPython=True,actual_network=False,archive_session_opened=False)
+          raw=(json.dumps(report,sort_keys=True,separators=(",",":"))+"\n").encode()
+          with (scope/"bootstrap-report.json").open("xb") as stream:stream.write(raw)
+          assert (scope/"bootstrap-report.json").read_bytes()==raw
+          PY
+      - name: Run original eighteen and new twenty-two offline SOURCE controls before exposing the token
+        id: source
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          code=0
+          timeout --signal=TERM --kill-after=30s 120s /usr/bin/python3.12 -I -S -B "$GITHUB_WORKSPACE/continuation/actual_collector_terminal_recovery_v1/logical-tracked-common131-artifact-reader-v1/read_exact_artifact.py" \
+            --mode source --repository "$GITHUB_WORKSPACE" \
+            --request "$GITHUB_WORKSPACE/continuation/actual_collector_terminal_recovery_v1/logical-tracked-common131-artifact-reader-v1/session-request.json" \
+            --output "$HEPTA_COMMON131_SCOPE/source" \
+            > "$HEPTA_COMMON131_SCOPE/source.stdout" 2> "$HEPTA_COMMON131_SCOPE/source.stderr" || code=$?
+          printf '%s\n' "$code" > "$HEPTA_COMMON131_SCOPE/source.exit"
+          cat "$HEPTA_COMMON131_SCOPE/source.stdout"
+          exit "$code"
+      - name: Read the one fixed archive and verify twenty-nine immutable original parts before complete manifest
+        if: steps.source.outcome == 'success'
+        id: capture
+        timeout-minutes: 5
+        env:
+          HEPTA_ARTIFACT_BLOB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          code=0
+          timeout --signal=TERM --kill-after=30s 240s /usr/bin/python3.12 -I -S -B "$GITHUB_WORKSPACE/continuation/actual_collector_terminal_recovery_v1/logical-tracked-common131-artifact-reader-v1/read_exact_artifact.py" \
+            --mode capture --repository "$GITHUB_WORKSPACE" \
+            --request "$GITHUB_WORKSPACE/continuation/actual_collector_terminal_recovery_v1/logical-tracked-common131-artifact-reader-v1/session-request.json" \
+            --source-report "$HEPTA_COMMON131_SCOPE/source/source-report.json" \
+            --output "$HEPTA_COMMON131_SCOPE/session" \
+            > "$HEPTA_COMMON131_SCOPE/capture.stdout" 2> "$HEPTA_COMMON131_SCOPE/capture.stderr" || code=$?
+          printf '%s\n' "$code" > "$HEPTA_COMMON131_SCOPE/capture.exit"
+          cat "$HEPTA_COMMON131_SCOPE/capture.stdout"
+          exit "$code"
+      - name: Retain complete SOURCE controls original bytes and single-session receipts on every outcome
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: common131-fixed-reader-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/common131-fixed-reader-session-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 6
+          include-hidden-files: true
