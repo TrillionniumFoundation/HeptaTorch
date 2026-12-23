@@ -1,0 +1,27 @@
+fn r41_selfmul_retain(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  valid:u64 = call(s,node) {"function":"r41_selfmul_valid"}
+  one:u64 = const() {"value":1}
+  accepted:bool = compare.eq(valid,one)
+  branch accepted row(s,node) corrupt(s)
+block row(rs:mutbuf,rn:u64)
+  registry:u64 = call(rs,rn) {"function":"retained_row"}
+  zero:u64 = const() {"value":0}
+  live:bool = compare.ne(registry,zero)
+  branch live flags(rs,registry) corrupt(rs)
+block flags(fs:mutbuf,fr:u64)
+  flagoff:u64 = const() {"value":56}
+  flagat:u64 = int.add.wrap(fr,flagoff)
+  current:u64 = call(fs,flagat) {"function":"so_uget"}
+  fone:u64 = const() {"value":1}
+  bounded:bool = compare.le(current,fone)
+  branch bounded enable(fs,flagat) corrupt(fs)
+block enable(es:mutbuf,ea:u64)
+  eone:u64 = const() {"value":1}
+  result:u64 = call(es,ea,eone) {"function":"so_uput"}
+  ret(eone)
+block corrupt(cs:mutbuf)
+  code:u64 = const() {"value":9}
+  error:u64 = call(cs,code) {"function":"terror"}
+  ret(error)
+end

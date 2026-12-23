@@ -1,0 +1,102 @@
+{
+  "controller_after": "import sys,json,pathlib,hashlib,stat,os,io,tarfile,base64,time\nq=json.load(sys.stdin);R=pathlib.Path(q[\"publication\"]);P=R/\"repository\"/q[\"namespace\"];assert P.is_dir();H=P/\"history\";H.mkdir(exist_ok=True);assert not any(H.iterdir())\nF=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")\ndef sha(b):return hashlib.sha256(b).hexdigest()\ndef js(x):return(json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef pin(b):return{\"bytes\":len(b),\"sha256\":sha(b)}\ndef read(p):\n p=pathlib.Path(p);st=p.lstat();assert stat.S_ISREG(st.st_mode)and st.st_nlink==1 and not p.is_symlink();ph={k:str(getattr(st,k))for k in F};b=p.read_bytes();assert ph=={k:str(getattr(p.lstat(),k))for k in F};return b,ph\ndef put(p,b):\n p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:f.write(b)\n assert p.read_bytes()==b\nwatch={};members={};origins=[];excluded=[];started=time.monotonic()\nfor group in q[\"sources\"]:\n root=pathlib.Path(group[\"root\"]);assert root.is_dir()\n for directory,dirs,files in os.walk(root,followlinks=False):\n  for n in dirs:assert not(pathlib.Path(directory)/n).is_symlink()\n  for n in sorted(files):\n   p=pathlib.Path(directory)/n;rel=p.relative_to(root);name=group[\"prefix\"]+\"/\"+str(rel);b,ph=read(p);state={**pin(b),\"physical\":ph};watch[str(p)]=state\n   row={\"path\":name,**pin(b),\"mode\":stat.S_IMODE(p.stat().st_mode)}\n   is_cold=(\"cold1\"in rel.parts or \"cold2\"in rel.parts)\n   if is_cold and (n==\"heptatorch\"or n.endswith(\".o\")or n==\"link.request.bin\"):\n    excluded.append({**row,\"reason\":\"Rebuildable cold image/object/link request; complete native source, manifest, process record, and object hashes retained.\"});continue\n   assert name not in members;members[name]={\"source\":p,\"record\":row}\n   origins.append({\"member\":name,\"original\":str(p),**state})\nmetadata={\n \"META/EXCLUDED_REBUILDABLE_PRODUCTS.json\":js({\"schema\":\"heptatorch.selfmul-joint.history-exclusions.r40.v1\",\"files\":excluded,\"original_files_deleted\":False}),\n \"META/ORIGINAL_INPUT_IDENTITIES.json\":js({\"schema\":\"heptatorch.selfmul-joint.history-original-identities.r40.v1\",\"sources\":q[\"sources\"],\"files\":origins}),\n \"META/SELECTION.json\":js({\"schema\":\"heptatorch.selfmul-joint.history-selection.r40.v1\",\"sources\":q[\"sources\"],\"raw_request_response_files_excluded\":False,\"excluded_only_explicit_cold_rebuildable_products\":True,\"original_failures_retained\":True,\"old_source_or_test_results_modified\":False})\n}\nfor name,b in metadata.items():members[name]={\"raw\":b,\"record\":{\"path\":name,**pin(b),\"mode\":0o600}}\nindex_raw=js({\"schema\":\"heptatorch.selfmul-joint.history-members.r40.v1\",\"index_self_excluded\":True,\"members\":[v[\"record\"]for k,v in sorted(members.items())]});index_name=\"META/MEMBERS.json\";members[index_name]={\"raw\":index_raw,\"record\":{\"path\":index_name,**pin(index_raw),\"mode\":0o600}}\nput(R/\"history-original-inputs-v2.json\",js(watch))\narchive=R/\"previous-attempts-v2.tar.xz\"\nwith tarfile.open(archive,\"w:xz\",preset=6,format=tarfile.PAX_FORMAT)as tf:\n for name,item in sorted(members.items()):\n  b=item[\"raw\"]if\"raw\"in item else read(item[\"source\"])[0];assert pin(b)=={k:item[\"record\"][k]for k in(\"bytes\",\"sha256\")}\n  ti=tarfile.TarInfo(name);ti.size=len(b);ti.mode=item[\"record\"][\"mode\"];ti.mtime=0;ti.uid=ti.gid=0;ti.uname=ti.gname=\"\";tf.addfile(ti,io.BytesIO(b))\nwith tarfile.open(archive,\"r:xz\")as tf:\n actual=tf.getmembers();assert len(actual)==len(members)and len({m.name for m in actual})==len(members)\n for m in actual:\n  assert m.isfile()and m.name in members;b=tf.extractfile(m).read();e=members[m.name][\"record\"];assert pin(b)=={k:e[k]for k in(\"bytes\",\"sha256\")}and m.mode==e[\"mode\"]\nfor path,state in watch.items():\n b,ph=read(path);assert pin(b)=={k:state[k]for k in(\"bytes\",\"sha256\")}and ph==state[\"physical\"]\nraw=archive.read_bytes();parts=[]\nfor i,start in enumerate(range(0,len(raw),48000)):\n b=base64.b64encode(raw[start:start+48000]);name=\"history/part-%04d.b64\"%i;put(P/name,b);parts.append({\"path\":name,**pin(b)})\nmanifest={\"schema\":\"heptatorch.selfmul-joint.history-archive.r40.v1\",\"archive\":pin(raw),\"format\":\"tar.xz\",\"parts\":parts,\"member_index\":{\"path\":index_name,**pin(index_raw)},\"members\":len(members),\"payload_files\":len(origins),\"payload_bytes\":sum(x[\"bytes\"]for x in origins),\"excluded_rebuildable_files\":len(excluded),\"excluded_rebuildable_bytes\":sum(x[\"bytes\"]for x in excluded),\"all_archived_members_fully_read_back\":True,\"all_original_input_bytes_and_nine_fields_unchanged\":True,\"raw_failures_modified_or_deleted\":False,\"new_native_or_torch_execution\":False}\nmr=js(manifest);put(H/\"MANIFEST.json\",mr);put(R/\"HISTORY_ARCHIVE_RECEIPT.json\",js({**manifest,\"sources\":q[\"sources\"],\"elapsed_seconds\":time.monotonic()-started}))\nprint(json.dumps({\"manifest\":{\"path\":str(H/\"MANIFEST.json\"),**pin(mr)},\"archive\":manifest[\"archive\"],\"members\":len(members),\"payload_files\":len(origins),\"parts\":len(parts),\"excluded_rebuildable_files\":len(excluded),\"seconds\":time.monotonic()-started}),flush=True)\n",
+  "controller_before": "import sys,json,pathlib,hashlib,stat,os,io,tarfile,base64,time\nq=json.load(sys.stdin);R=pathlib.Path(q[\"publication\"]);P=R/\"repository\"/q[\"namespace\"];assert P.is_dir();H=P/\"history\";H.mkdir()\nF=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")\ndef sha(b):return hashlib.sha256(b).hexdigest()\ndef js(x):return(json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef pin(b):return{\"bytes\":len(b),\"sha256\":sha(b)}\ndef read(p):\n st=p.lstat();assert stat.S_ISREG(st.st_mode)and st.st_nlink==1 and not p.is_symlink();ph={k:str(getattr(st,k))for k in F};b=p.read_bytes();assert ph=={k:str(getattr(p.lstat(),k))for k in F};return b,ph\ndef put(p,b):\n p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:f.write(b)\n assert p.read_bytes()==b\nwatch={};members={};origins=[];excluded=[];started=time.monotonic()\nfor group in q[\"sources\"]:\n root=pathlib.Path(group[\"root\"]);assert root.is_dir()\n for directory,dirs,files in os.walk(root,followlinks=False):\n  for n in dirs:assert not(pathlib.Path(directory)/n).is_symlink()\n  for n in sorted(files):\n   p=pathlib.Path(directory)/n;rel=p.relative_to(root);name=group[\"prefix\"]+\"/\"+str(rel);b,ph=read(p);state={**pin(b),\"physical\":ph};watch[str(p)]=state\n   row={\"path\":name,**pin(b),\"mode\":stat.S_IMODE(p.stat().st_mode)}\n   is_cold=(\"cold1\"in rel.parts or \"cold2\"in rel.parts)\n   if is_cold and (n==\"heptatorch\"or n.endswith(\".o\")or n==\"link.request.bin\"):\n    excluded.append({**row,\"reason\":\"Rebuildable cold image/object/link request; complete native source, manifest, process record, and object hashes retained.\"});continue\n   assert name not in members;members[name]={\"source\":p,\"record\":row}\n   origins.append({\"member\":name,\"original\":str(p),**state})\nmetadata={\n \"META/EXCLUDED_REBUILDABLE_PRODUCTS.json\":js({\"schema\":\"heptatorch.selfmul-joint.history-exclusions.r40.v1\",\"files\":excluded,\"original_files_deleted\":False}),\n \"META/ORIGINAL_INPUT_IDENTITIES.json\":js({\"schema\":\"heptatorch.selfmul-joint.history-original-identities.r40.v1\",\"sources\":q[\"sources\"],\"files\":origins}),\n \"META/SELECTION.json\":js({\"schema\":\"heptatorch.selfmul-joint.history-selection.r40.v1\",\"sources\":q[\"sources\"],\"raw_request_response_files_excluded\":False,\"excluded_only_explicit_cold_rebuildable_products\":True,\"original_failures_retained\":True,\"old_source_or_test_results_modified\":False})\n}\nfor name,b in metadata.items():members[name]={\"raw\":b,\"record\":{\"path\":name,**pin(b),\"mode\":0o600}}\nindex_raw=js({\"schema\":\"heptatorch.selfmul-joint.history-members.r40.v1\",\"index_self_excluded\":True,\"members\":[v[\"record\"]for k,v in sorted(members.items())]});index_name=\"META/MEMBERS.json\";members[index_name]={\"raw\":index_raw,\"record\":{\"path\":index_name,**pin(index_raw),\"mode\":0o600}}\narchive=R/\"previous-attempts.tar.xz\"\nwith tarfile.open(archive,\"w:xz\",preset=6,format=tarfile.PAX_FORMAT)as tf:\n for name,item in sorted(members.items()):\n  b=item[\"raw\"]if\"raw\"in item else read(item[\"source\"])[0];assert pin(b)=={k:item[\"record\"][k]for k in(\"bytes\",\"sha256\")}\n  ti=tarfile.TarInfo(name);ti.size=len(b);ti.mode=item[\"record\"][\"mode\"];ti.mtime=0;ti.uid=ti.gid=0;ti.uname=ti.gname=\"\";tf.addfile(ti,io.BytesIO(b))\nwith tarfile.open(archive,\"r:xz\")as tf:\n actual=tf.getmembers();assert len(actual)==len(members)and len({m.name for m in actual})==len(members)\n for m in actual:\n  assert m.isfile()and m.name in members;b=tf.extractfile(m).read();e=members[m.name][\"record\"];assert pin(b)=={k:e[k]for k in(\"bytes\",\"sha256\")}and m.mode==e[\"mode\"]\nfor path,state in watch.items():\n b,ph=read(path);assert pin(b)=={k:state[k]for k in(\"bytes\",\"sha256\")}and ph==state[\"physical\"]\nraw=archive.read_bytes();parts=[]\nfor i,start in enumerate(range(0,len(raw),48000)):\n b=base64.b64encode(raw[start:start+48000]);name=\"history/part-%04d.b64\"%i;put(P/name,b);parts.append({\"path\":name,**pin(b)})\nmanifest={\"schema\":\"heptatorch.selfmul-joint.history-archive.r40.v1\",\"archive\":pin(raw),\"format\":\"tar.xz\",\"parts\":parts,\"member_index\":{\"path\":index_name,**pin(index_raw)},\"members\":len(members),\"payload_files\":len(origins),\"payload_bytes\":sum(x[\"bytes\"]for x in origins),\"excluded_rebuildable_files\":len(excluded),\"excluded_rebuildable_bytes\":sum(x[\"bytes\"]for x in excluded),\"all_archived_members_fully_read_back\":True,\"all_original_input_bytes_and_nine_fields_unchanged\":True,\"raw_failures_modified_or_deleted\":False,\"new_native_or_torch_execution\":False}\nmr=js(manifest);put(H/\"MANIFEST.json\",mr);put(R/\"HISTORY_ARCHIVE_RECEIPT.json\",js({**manifest,\"sources\":q[\"sources\"],\"elapsed_seconds\":time.monotonic()-started}))\nprint(json.dumps({\"manifest\":{\"path\":str(H/\"MANIFEST.json\"),**pin(mr)},\"archive\":manifest[\"archive\"],\"members\":len(members),\"payload_files\":len(origins),\"parts\":len(parts),\"excluded_rebuildable_files\":len(excluded),\"seconds\":time.monotonic()-started}),flush=True)\n",
+  "corrected_status": {
+    "at_unix_ms": 1797996379352,
+    "audit_recorded": true,
+    "automatic_retry": false,
+    "cancelled": false,
+    "exit_code": 0,
+    "job_id": "1a2a0eee252-d253-ef29",
+    "launch_nonce": "5ea9a8d0c94f8058ca927e71dc7a1ecb",
+    "log_bytes": {
+      "stderr": {
+        "seen": 0,
+        "stored": 0
+      },
+      "stdout": {
+        "seen": 498,
+        "stored": 498
+      }
+    },
+    "log_errors": {
+      "stderr": null,
+      "stdout": null
+    },
+    "log_synced": {
+      "stderr": true,
+      "stdout": true
+    },
+    "log_truncated": {
+      "stderr": false,
+      "stdout": false
+    },
+    "output_complete": true,
+    "output_durable": true,
+    "state": "succeeded",
+    "terminal_publication_confirmed": true,
+    "terminal_publication_protocol": 1,
+    "timed_out": false
+  },
+  "native_or_numerical_changes": false,
+  "request": {
+    "namespace": "tools/current_runtime/f64_selfmul_joint_r40_v1",
+    "publication": "/home/qq/HeptaTorch-work/r40-joint-v7-savedmul-pub4-v1/publication-v1",
+    "sources": [
+      {
+        "prefix": "selfmul-before-leaf-fill",
+        "root": "/home/qq/HeptaTorch-work/r40-joint-v6-selfmul-pub4-v1"
+      },
+      {
+        "prefix": "release-and-grad-none",
+        "root": "/home/qq/HeptaTorch-work/r40-joint-v6-release-grad-diagnosis-pub4-v1"
+      },
+      {
+        "prefix": "original-v6-independent16",
+        "root": "/home/qq/HeptaTorch-work/r40-joint-v6-independent16-root-v1"
+      },
+      {
+        "prefix": "tracked-leaf-seed-baseline",
+        "root": "/home/qq/HeptaTorch-work/r40-joint-v7-root-v1/tracked-leaf-seed6-v1/baseline-native-v1"
+      }
+    ]
+  },
+  "status": {
+    "at_unix_ms": 1797996187690,
+    "audit_recorded": true,
+    "automatic_retry": false,
+    "cancelled": false,
+    "exit_code": 1,
+    "job_id": "1a2a0ebb1e7-d253-eec3",
+    "launch_nonce": "4312a86bee8fa9d56bfb997ffd49e2b1",
+    "log_bytes": {
+      "stderr": {
+        "seen": 504,
+        "stored": 504
+      },
+      "stdout": {
+        "seen": 0,
+        "stored": 0
+      }
+    },
+    "log_errors": {
+      "stderr": null,
+      "stdout": null
+    },
+    "log_synced": {
+      "stderr": true,
+      "stdout": true
+    },
+    "log_truncated": {
+      "stderr": false,
+      "stdout": false
+    },
+    "output_complete": true,
+    "output_durable": true,
+    "state": "failed",
+    "terminal_publication_confirmed": true,
+    "terminal_publication_protocol": 1,
+    "timed_out": false
+  },
+  "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 43, in <module>\n    b,ph=read(path);assert pin(b)=={k:state[k]for k in(\"bytes\",\"sha256\")}and ph==state[\"physical\"]\n         ~~~~^^^^^^\n  File \"<string>\", line 8, in read\n    st=p.lstat();assert stat.S_ISREG(st.st_mode)and st.st_nlink==1 and not p.is_symlink();ph={k:str(getattr(st,k))for k in F};b=p.read_bytes();assert ph=={k:str(getattr(p.lstat(),k))for k in F};return b,ph\n       ^^^^^^^\nAttributeError: 'str' object has no attribute 'lstat'\n"
+}
