@@ -1,0 +1,3052 @@
+{
+  "schema": "heptatorch.hosted-root-recovery-delta.v22",
+  "restore_base_in_order": [
+    {
+      "path": "continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v14/recovery-bundle.json",
+      "blob_sha": "1ff9e76738d75fecc0dc94a3d3593a6a105e5634",
+      "bytes": 787428,
+      "sha256": "ada298ebf36ba0a2f3184707a0bb50b7c2e66f161c7ac789d4d5beccd6e01c2e"
+    },
+    {
+      "path": "continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v15/recovery-delta.json",
+      "blob_sha": "613d7a212d6a18887fd66789e9f03df3518d0b7b",
+      "bytes": 219892,
+      "sha256": "980334169a5e349e19a4cbc6514e97ace1eb626c5eca8071bb40dce9fc190b3f"
+    },
+    {
+      "path": "continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v16/recovery-delta.json",
+      "blob_sha": "59c1dd17851f50d5e3e8b960502d9d983139cc9f",
+      "bytes": 80513,
+      "sha256": "5d98f8b3fb05e153166589489479790106dc952239a4ff07889c6dbbcd3cb20a"
+    },
+    {
+      "path": "continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v17/recovery-delta.json",
+      "blob_sha": "10373b90035809fe8392e95e972a75d22c3248c4",
+      "bytes": 101792,
+      "sha256": "af44915bb02245bb52811cbc6a8c15da44e85d86ec4c9bd6be65a6367fd2abde"
+    },
+    {
+      "path": "continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v18/recovery-delta.json",
+      "blob_sha": "b4ed63da354293b46f8a5b27f5465c1c8f0b09f5",
+      "bytes": 204295,
+      "sha256": "45f8599b17db4fefd06dc234b7c227fe28ecfdc1c21f852c69a11571f640f949"
+    },
+    {
+      "path": "continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v19/recovery-delta.json",
+      "blob_sha": "23964a13d5f43a7add0b5de0f65e074e4995727e",
+      "bytes": 162915,
+      "sha256": "7d2fda770f6efa10c1e6cd1416bea159040e753b1a93cb88358321b172991417"
+    },
+    {
+      "path": "continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v20/recovery-delta.json",
+      "blob_sha": "6a10d798836aadfea5f439f730b972b863b27b05",
+      "bytes": 158563,
+      "sha256": "7aedf1696cac953a2709ca1476790efd7aaca95302e8e7ec9434e1beca56da9b"
+    },
+    {
+      "path": "continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v21/recovery-delta.json",
+      "blob_sha": "85befb24e884dae61bbe4fd30f17744b8c2db4fd",
+      "bytes": 113281,
+      "sha256": "db7a01cf6ae6d2c43f6f92dbb63b4899c1f44d894cad1386299fd270f370c849"
+    }
+  ],
+  "restore_procedure": "Restore base deltas sequentially; helpers/additional_stores by key. Read manifest pins (format file => {pin,raw,object if JSON}; otherwise parsed JSON and key+'Pin'). Restore complete_new_captures by R81:Capture:<run>. Preserve closed log and archive budgets. Refresh remote ref before a new publication.",
+  "helpers": {
+    "R125:LowerSourceDecoder": "function createComplete36Decoder(H, strictJSON, from64, fromUTF8) {\n const LIMIT=2097152, CHUNK=12288, FILE_LIMIT=16777216;\n function need(ok,label){if(!ok)throw Error(\"complete36 decoder: \"+label);}\n function idEqual(a,b){return a&&b&&[\"blob_sha\",\"bytes\",\"sha256\"].every(k=>a[k]===b[k]);}\n function validIdentity(v){need(v&&Number.isSafeInteger(v.bytes)&&v.bytes>=0&&v.bytes<=FILE_LIMIT&&/^[0-9a-f]{40}$/.test(v.blob_sha)&&/^[0-9a-f]{64}$/.test(v.sha256),\"bounded three identity\");}\n function decode(terminal, expectedIdentity, expectedRoles, marker=\"RETAINED-UPSTREAM-COMPLETE36-SOURCE \") {\n  need(idEqual(H.identity(terminal),expectedIdentity),\"whole original terminal identity\");\n  need(Array.isArray(expectedRoles)&&expectedRoles.length===new Set(expectedRoles).size,\"unique expected roles\");\n  const rows=[],indexes=[],missing=[],seen=new Set(),parts=[];let active=null,frameCount=0,protocolBytes=0,roleCursor=0;\n  function next(role){need(typeof role===\"string\"&&role===expectedRoles[roleCursor]&&!seen.has(role),\"exact complete role order\");seen.add(role);roleCursor++;}\n  for(const original of terminal.split(\"\\n\")){\n   const line=original.replace(/\\x1b\\[[0-9;]*m/g,\"\").replace(/^\\ufeff?\\d{4}-\\d\\d-\\d\\dT\\S+Z /,\"\");\n   if(!line.startsWith(marker))continue;\n   protocolBytes+=H.utf8(line+\"\\n\").length;need(protocolBytes<=LIMIT,\"total original protocol budget\");\n   const frameRaw=line.slice(marker.length), f=strictJSON(frameRaw).value;frameCount++;\n   need(f&&typeof f===\"object\"&&typeof f.kind===\"string\",\"frame object\");\n   if(f.kind===\"begin\"){\n    need(active===null,\"no interleaved complete file\");next(f.role);validIdentity(f.identity);\n    need(Number.isSafeInteger(f.part_count)&&f.part_count===Math.ceil(f.identity.bytes/CHUNK),\"complete part count\");\n    active={role:f.role,identity:f.identity,part_count:f.part_count,parts:[],offset:0,begin:f};continue;\n   }\n   if(f.kind===\"part\"){\n    need(active&&f.role===active.role,\"part belongs to active complete file\");validIdentity(f.identity);\n    need(f.ordinal===active.parts.length&&f.ordinal<active.part_count&&f.offset===active.offset&&f.offset===f.ordinal*CHUNK,\"exact ordered part offsets\");\n    const bytes=from64(f.base64);need(idEqual(H.identity(bytes),f.identity),\"complete original part identity\");\n    need(bytes.length===Math.min(CHUNK,active.identity.bytes-active.offset),\"exact part byte extent\");\n    active.parts.push(bytes);active.offset+=bytes.length;parts.push({role:f.role,ordinal:f.ordinal,offset:f.offset,identity:f.identity});continue;\n   }\n   if(f.kind===\"end\"){\n    need(active&&f.role===active.role,\"end belongs to complete file\");validIdentity(f.identity);\n    need(idEqual(f.identity,active.identity)&&f.part_count===active.part_count&&active.parts.length===active.part_count&&active.offset===active.identity.bytes,\"whole matching end and no omitted part\");\n    const bytes=[];for(const p of active.parts)for(const b of p)bytes.push(b);\n    need(idEqual(H.identity(bytes),active.identity),\"whole original bytes identity\");\n    const raw=fromUTF8(bytes);need(idEqual(H.identity(raw),active.identity),\"whole strict UTF8 roundtrip\");\n    rows.push({role:active.role,identity:active.identity,part_count:active.part_count,raw});active=null;continue;\n   }\n   need(active===null,\"no replacement of unfinished complete file\");\n   if(f.kind===\"index-only\"){next(f.role);validIdentity(f.identity);need(f.complete_file_retained===true,\"INDEX retains original file\");indexes.push({role:f.role,identity:f.identity,raw_packet:frameRaw,frame:f});continue;}\n   if(f.kind===\"missing\"){next(f.role);need(typeof f.complete_error===\"string\",\"complete missing error\");missing.push({role:f.role,raw_packet:frameRaw,frame:f});continue;}\n   throw Error(\"complete36 decoder: unsupported original frame kind\");\n  }\n  need(active===null,\"complete final end\");\n  need(roleCursor===expectedRoles.length&&seen.size===expectedRoles.length,\"every declared role present\");\n  return {rows,indexes,missing,frame_count:frameCount,part_count:parts.length,parts,protocol_bytes:protocolBytes,whole_bytes:rows.reduce((n,r)=>n+r.identity.bytes,0),root_INDEX_body_reads:0,original_body_bytes_preserved:true};\n }\n return {decode};\n}\n",
+    "R125:RootReadbackCheckCode": "function rootReview125(H,c){\nconst {m,d,i,ready,g,t,b,iv,ti,bi,files,region}=c;\nconst canon=v=>JSON.stringify((function f(x){if(Array.isArray(x))return x.map(f);if(x&&typeof x===\"object\")return Object.fromEntries(Object.keys(x).sort().map(k=>[k,f(x[k])]));return x;})(v)),eq=(a,b)=>canon(a)===canon(b),id=p=>({blob_sha:p.blob_sha,bytes:p.bytes,sha256:p.sha256});\nconst checks=[];function need(ok,name,details){if(!ok)throw Error(\"actual125 root: \"+name);checks.push({name,status:\"PASS\",...(details===undefined?{}:{details})});}\nconst roles=Object.fromEntries(d.rows.map(x=>[x.role,x])),indexes=Object.fromEntries(d.indexes.map(x=>[x.role,x]));\nneed(d.rows.length===14&&d.indexes.length===6&&d.missing.length===0&&d.protocol_bytes===2029372&&d.whole_bytes===1485883,\"complete bounded protocol14 whole6INDEX no missing\");\nneed(m.status===i.expected_status&&m.status===ready.source_report_status&&g.status===ready.final_gate_status,\"exact actual SOURCE and readback status\");\nneed(m.actual_CPython===true&&[\"actual_HIA_compiler\",\"actual_HTTP\",\"actual_Torch\",\"actual_native\",\"numerical_qualification\",\"production_activation\",\"production_materialization_admitted\"].every(k=>m[k]===false),\"actual CPython source only\");\nneed(m.complete_primary===null&&eq(m.retention_errors,[]),\"no primary or retention errors\");\nneed(m.complete_input_count===50&&i.files.length===50&&eq(Object.keys(m.complete_inputs).sort(),i.files.map(p=>p.path).sort())&&eq(m.complete_inputs,m.complete_inputs_after),\"all50 complete input physical receipts unchanged\");\nfor(const p of i.files){const f=m.complete_inputs[p.path];need(f.complete_EOF===true&&eq(f.identity,id(p))&&f.physical.st_size===p.bytes&&f.physical.st_nlink===1&&(f.physical.st_mode&61440)===32768,\"fixed input \"+p.path);}\nneed(eq(m.compiled_python,i.files.filter(p=>p.path.endsWith(\".py\")))&&m.compiled_python.length===13,\"all13 actual fixed Python compilation\");\nneed(eq(m.compiled_workflow_python,i.workflow_python.map(p=>p.identity))&&m.compiled_workflow_python.length===2,\"both complete embedded Python compilation\");\nneed(m.complete_source_input.complete_EOF===true&&eq(m.complete_source_input.identity,id(ready.source_input))&&m.complete_current_workflow.complete_EOF===true&&eq(m.complete_current_workflow.identity,id(ready.workflow)),\"same SOURCE input and workflow full bytes\");\nfor(const p of [\"complete36-controls\",\"transport-controls\",\"retained-controls\"])need(roles[p+\".stderr\"].raw===\"\"&&roles[p+\".exit\"].raw===\"0\\n\",\"actual successful stderr and exit \"+p);\nneed(t.status===\"PASS_BOUNDED_HTTP_TRANSPORT_SOURCE_CONTROLS\"&&t.complete_checks===35&&t.passed_checks===35&&t.checks.length===35&&t.checks.every(x=>x.status===\"PASS\")&&t.complete_primary_error===null&&t.process_globals_restored===true&&eq(t.complete_inputs,t.complete_inputs_after),\"original35 actual controls complete and unchanged\");\nneed(eq(t.checks.map(x=>x.name),ti.expected_case_names)&&eq(m.complete_original35_controls,t.checks)&&eq(m.complete_original13_controls,b.checks),\"entire original35 and13 rows preserved\");\nneed(t.actual_CPython===true&&t.controlled_HTTP_opener===true&&[\"actual_network\",\"native_executed\",\"Torch_executed\",\"HIA_compiler_executed\",\"numerical_tensor_math_performed\"].every(k=>t[k]===false),\"original35 actual controlled HTTP opener is source only\");\nneed(b.status===\"PASS_BLOCKED_RETAINED_SOURCE33_AND_MISSING_BODY_CONTROLS_ONLY\"&&b.checks.length===13&&b.checks.every(x=>x.status===\"PASS\")&&b.materialization_admitted===false&&b.materialized_original_files===0&&b.complete_primary===null&&eq(b.retention_errors,[])&&Object.keys(b.all33_complete_source_bodies).length===33&&eq(b.missing_complete_bodies,bi.missing_complete_bodies),\"original33 of36 remains blocked with all13 passed\");\nneed(eq(m.original_reports.transport.identity,roles[\"transport-controls/source-report.json\"].identity)&&eq(m.original_reports.blocked.identity,roles[\"retained-controls/source-report.json\"].identity)&&eq(b.original_control_report.fact.identity,roles[\"transport-controls/source-report.json\"].identity),\"whole original report identity chain\");\nneed(eq(m.checks.map(x=>x.name),i.expected_complete36_controls)&&m.checks.length===8&&m.checks.every(x=>x.status===\"PASS\"),\"all eight new actual controls fixed ordered\");\nneed(Object.keys(m.all36_complete_source_bodies).length===36&&Object.values(m.all36_complete_source_bodies).reduce((s,v)=>s+v.bytes,0)===1234365,\"36 unique retained bodies1234365 bytes\");\nfor(const row of iv.fixed_sources){const p=row.source.body_identity||row.source.pin;need(eq(m.all36_complete_source_bodies[row.upstream_path],id(p))&&row.expected.bytes===p.bytes&&row.expected.sha256===p.sha256,\"fixed original source \"+row.upstream_path);}\nconst s=m.actual_supervision,w=s.complete_worker,r=s.complete_runner,p=m.complete_materialization_provenance;\nneed(s.status===\"PASS_ORIGINAL900S_SUPERVISION_AND_RETAINED_SOURCE_ONLY\"&&s.original_supervisor_timeout_seconds===900&&r.timeout_seconds===900&&r.started===true&&r.exit_code===0&&r.stdout_EOF===true&&r.stderr_EOF===true&&r.forced_cleanup===false&&eq(r.cleanup_errors,[])&&eq(r.running_descendants_after_cleanup,[])&&!r.timed_out&&!r.execution_error&&s.complete_primary===null&&eq(s.retention_errors,[]),\"original900s actual supervisor clean process EOF termination\");\nneed(w.status===\"PASS_RETAINED_SOURCE_CUSTODY_ONLY\"&&w.materialized_original_files===88&&w.available_source_bodies===36&&eq(w.missing_complete_bodies,[])&&w.complete_error===null&&eq(w.result,p),\"complete actual worker equals entire provenance\");\nneed(p.status===\"PASS_RETAINED_GIT_SOURCE88_AND_UNCHANGED_THREE_VERIFIERS_ONLY\"&&p.fresh_HTTP_requests===0&&p.unique_source_bodies===36&&p.physical_source_files===88&&p.logical_pairs===44&&p.complete_source_bytes===2627098&&p.closed_107_109_retried===false&&p.failed_capture_statuses_reclassified===false&&p.original_URL_fields_are_agreement_addresses_not_new_HTTP_receipts===true,\"explicit retained Git provenance no fresh HTTP or reclassified failure\");\nneed(eq(p.actual_original_verification_results,m.complete_original_verifier_results)&&eq(p.source_files,m.complete_materialized_source_files.map(x=>({path:x.path,identity:x.identity}))),\"all88 physical output identities entire verifier results match provenance\");\nconst paths=new Set,groups={original:0,properties:0,\"object-sources\":0};\nfor(const x of m.complete_materialized_source_files){const q=/^(original|properties|object-sources)\\/(source|wheel-git)\\/(.+)$/.exec(x.path);need(q&&!paths.has(x.path)&&x.complete_EOF===true&&eq(x.identity,m.all36_complete_source_bodies[q[3]])&&x.physical.st_size===x.identity.bytes&&x.physical.st_nlink===1&&(x.physical.st_mode&61440)===32768,\"actual complete physical output \"+x.path);paths.add(x.path);groups[q[1]]++;}\nneed(paths.size===88&&eq(groups,{original:30,properties:46,\"object-sources\":12})&&m.complete_materialized_source_files.reduce((s,v)=>s+v.identity.bytes,0)===2627098,\"44pairs88files2627098 bytes\");\nneed(eq(m.original_HTTP_policy_unchanged,t.checks[0].observed.actual_policy)&&eq(p.original_HTTP_policy,m.original_HTTP_policy_unchanged)&&m.unchanged_loader_input_count===38,\"original HTTP policy and38 context inputs\");\nfor(const v of m.original_verify_functions){const raw=files[v.parent.path].raw,body=region(raw).find(x=>x.name===\"verify\").source,old=iv.original_verify_functions.find(x=>x.parent.path===v.parent.path).complete_body;need(eq(H.identity(old),v.identity)&&body===old+\"\\n\"&&raw.split(old).length===2,\"whole original verifier with explicit separator \"+v.parent.path,{fixed_function:v.identity,top_region_including_one_additional_separator:H.identity(body)});}\nconst mkrows=(profile,prefix)=>profile.files.map(row=>({path:row.path,whole_bytes_equal:true,files:[[\"source\",\"source_commit\"],[\"wheel-git\",\"wheel_git_commit\"]].map(([label,key])=>({path:prefix+label+\"/\"+row.path,bytes:row.bytes,sha256:row.sha256,url:\"https://raw.githubusercontent.com/pytorch/pytorch/\"+profile[key]+\"/\"+row.path}))}));\nconst profile=n=>files[\"tests/\"+n+\"/upstream-source-agreement.json\"],rp=profile(\"public_dtype_reference_v1\"),pp=profile(\"dtype_properties_v1\"),op=profile(\"public_dtype_object_v1\");\nconst small=x=>({bytes:x.bytes,sha256:x.sha256});\nconst ref={schema:\"heptatorch.public-dtype.source-capture.v1\",status:\"PASS_COMPLETE_TWO_COMMIT_DTYPE_SOURCES\",source_commit:rp.object.source_commit,wheel_git_commit:rp.object.wheel_git_commit,agreement:small(H.identity(rp.raw)),files:mkrows(rp.object,\"\"),complete_files:30,complete_equal_pairs:15,native_executed:false,Torch_executed:false};\nconst prop={schema:\"heptatorch.dtype-properties.source-capture.v1\",status:\"PASS_COMPLETE_PROPERTY_AND_ORIGINAL_SOURCE_PAIRS\",source_commit:pp.object.source_commit,wheel_git_commit:pp.object.wheel_git_commit,agreement:small(H.identity(pp.raw)),complete_original_source_capture:ref,files:mkrows(pp.object,\"properties/\"),property_complete_files:46,property_complete_equal_pairs:23,complete_files:76,complete_equal_pairs:38,unique_upstream_paths:34,native_executed:false,Torch_executed:false,runtime_qualified:false,public_qualification:\"HOLD\"};\nconst obj={schema:\"heptatorch.public-dtype-object.source-capture.v1\",status:\"PASS_COMPLETE_ORIGINAL38_AND_OBJECT6_SOURCE_PAIRS\",source_commit:op.object.source_commit,wheel_git_commit:op.object.wheel_git_commit,agreement:small(H.identity(op.raw)),complete_original_property_source_capture:prop,files:mkrows(op.object,\"object-sources/\"),added_complete_source_pairs:6,added_complete_files:12,complete_source_pairs:44,complete_files:88,native_executed:false,Torch_executed:false,runtime_qualified:false,public_qualification:\"HOLD\"};\nneed(eq(m.complete_original_verifier_results,{reference:ref,properties:prop,object:obj}),\"entire three embedded verifier results recomputed from original profiles\");\nfor(const profile of [rp,pp,op]){need(profile.object.source_commit===iv.source_commit&&profile.object.wheel_git_commit===iv.wheel_git_commit,\"original pair source commits \"+profile.pin.path);for(const row of profile.object.files){const actual=m.all36_complete_source_bodies[row.path];need(actual.bytes===row.bytes&&actual.sha256===row.sha256,\"full profile pair source bytes \"+profile.pin.path+\":\"+row.path);}}\nconst e=m.checks.map(x=>x.evidence);\nneed(e[1].output_created===false&&e[1].forged_true_inventory_did_not_admit===true&&e[1].error.type===\"ValueError\"&&e[1].error.message.includes(\"all36 complete immutable source bodies\"),\"missing body refuses before output\");\nneed(e[2].output_created===false&&e[2].complete_bodies===36&&e[2].error.type===\"ValueError\"&&e[2].error.message===\"explicit complete retained inventory admission\",\"false explicit admission refuses before output\");\nneed(e[5].existing_output_overwritten===false&&e[5].new_evidence_created===false&&e[5].error.type===\"ValueError\"&&e[5].error.message===\"fresh separate retained output and original supervisor evidence\",\"existing output refuses without overwrite\");\nfor(const j of [6,7])need(e[j].original_outputs_modified===false&&eq(e[j].original_verifier_rejections.map(x=>x.kind),[\"reference\",\"properties\",\"object\"])&&e[j].original_verifier_rejections.every(x=>x.error.type===(j===6?\"ValueError\":\"FileNotFoundError\")),\"three original verifiers reject \"+(j===6?\"same-length copied mutation\":\"missing copied body\"));\nneed(e[6].original_identity.bytes===e[6].changed_identity.bytes&&e[6].original_identity.blob_sha!==e[6].changed_identity.blob_sha&&e[6].original_identity.sha256!==e[6].changed_identity.sha256,\"same-length output negative control changes full bytes\");\nneed(g.files.length===19&&g.files.every(x=>eq(x.identity,(roles[x.role]||indexes[x.role]).identity)&&x.complete_file_retained===true),\"all19 final role identities whole or INDEX\");\nneed(g.complete36===true&&g.original35===true&&g.retained13===true&&g.complete36_controls===8&&g.actual_materialized_source_files===88&&g.actual_source_pairs===44&&g.actual_source_bytes===2627098&&g.original_verifiers===3&&g.original900s_supervisor===true&&g.complete_error===null&&g.console_budget===2097152,\"complete final factual SOURCE readback\");\nreturn {schema:\"heptatorch.root-complete36-actual-readback.v1\",status:\"PASS_COMPLETE36_ACTUAL_SOURCE_READBACK_ONLY\",checks,check_count:checks.length,actual_SOURCE_controls:56,original35:35,blocked13:13,new8:8,whole_reports:14,index_reports:6,missing_reports:0,unique_original_bodies:36,unique_original_bytes:1234365,logical_pairs:44,materialized_original_files:88,materialized_original_bytes:2627098,original900s_supervisor:true,original_verifiers:3,actual_CPython:true,hosted_review_execution:\"JavaScript complete raw reports and original profiles\",hosted_CPython_executed:false,standalone_INDEX_bodies_read:false,embedded_INDEX_report_values_reviewed:true,actual_HTTP:false,actual_native:false,actual_Torch:false,full_PyTorch_qualification:false};\n}"
+  },
+  "additional_stores": {
+    "R125:Retained36Source:PublicationPlan": [
+      {
+        "path": "continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/source-gate-v1/check_complete_source.py",
+        "blob_sha": "f3d7c4bdbe9bee111b47967091828fb990d68f86",
+        "bytes": 28286,
+        "sha256": "f3f78450f740249825fdd9745cecb6c56dc18d713f1ea2bf2675bdfb78e3e574",
+        "before": null
+      },
+      {
+        "path": "continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/source-gate-v1/source-input.json",
+        "blob_sha": "cce8d7321e2e0e17ec323069251c803980aba8f6",
+        "bytes": 19803,
+        "sha256": "9fd154f13b9827d3d02f8ea7245e2b0382e2904ef87099143aac3dabc1c0eac4",
+        "before": null
+      },
+      {
+        "path": ".github/workflows/hia-retained-upstream-complete36-source.yml",
+        "blob_sha": "0a66ac04982ef76ab71102ee0507d5eec21ffa00",
+        "bytes": 42965,
+        "sha256": "94ae2e8c6f5112dd5818dabc15feb1892413ab4ef05279381fe0c38768fa4624",
+        "before": null
+      },
+      {
+        "path": "continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/source-gate-v1/derivation-source.json",
+        "blob_sha": "82bc847a8adcb28bceb603a1c10ed8455af5b59d",
+        "bytes": 109959,
+        "sha256": "32424a799dc728ec580ce699b6d26025be8fd19be2c482329e7ca82614eb755a",
+        "before": null
+      },
+      {
+        "path": "continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/source-gate-v1/source-review.json",
+        "blob_sha": "785b4438ec8761b43e6c33616bd535c0e7eded74",
+        "bytes": 84105,
+        "sha256": "d78244c7e30bc5f23634822b26281c6cde4eb15e0d89903e6869d7c57932732f",
+        "before": null
+      },
+      {
+        "path": "continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/source-gate-v1/README.md",
+        "blob_sha": "68e885a61ad1665b70301947b0caed6d9dd5002b",
+        "bytes": 7337,
+        "sha256": "661af26efd522d4cf554b2673a56ae794b663c153b932df86a20ca2fad0b91f3",
+        "before": null
+      },
+      {
+        "path": "continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/source-gate-v1/READY-source.json",
+        "blob_sha": "6942188d42d7fae130a8d9df592099d570817b50",
+        "bytes": 10833,
+        "sha256": "601ea349b7470154273a885982370dc0278866583f25eb3dba8df3a72d63f391",
+        "before": null
+      },
+      {
+        "path": "continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/source-gate-v1/root-source-publication-review.json",
+        "blob_sha": "6a8ba1ad46c335b4fecdbd67ccfbac6a8b3c9218",
+        "bytes": 47301,
+        "sha256": "dc8c9e67070710c25519b9879858e4b7d0316bd7b3bb171a52d10d358908afe6",
+        "before": null
+      }
+    ],
+    "R125:Retained36Source:Published": {
+      "commit": "fbd0484d3e34f295ee254c87cec4964917cb9bf4",
+      "parent": "fb8d6c79c6bc4246707fa15283b0f2af2bbbc849",
+      "additional_parents": [],
+      "tree": "4cac03b704af355055bc8466c270f9aaf2edfb8f",
+      "files": 8
+    },
+    "R125:Retained36SourceActual:Intent": {
+      "run": 51449552333,
+      "job": 158987268617,
+      "head": "fbd0484d3e34f295ee254c87cec4964917cb9bf4",
+      "workflow_path": ".github/workflows/hia-retained-upstream-complete36-source.yml",
+      "prefix": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/"
+    },
+    "R125:Retained36SourceActual:DecodedRetained": [
+      {
+        "role": "complete36-controls/source-report.json",
+        "retained": {
+          "identity": {
+            "blob_sha": "3b3744f6bb54f8809daa33ee4a9186fa549054a2",
+            "bytes": 813915,
+            "sha256": "dc98e2b8b10090b5d713b07269fca4c36f52996386b721a637fd365ba9b73d2a"
+          },
+          "storage": "complete-UTF8-parts",
+          "manifest": {
+            "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/decoded/complete36-controls/source-report.json.complete-manifest.json",
+            "blob_sha": "fed1fdd8efb5b1fa500dcf046c555ae840c73736",
+            "bytes": 1896,
+            "sha256": "4a5045e65b656a7f3e1a950a109a70da5fd5fde7c86ce71568bf2f08ae72d756"
+          },
+          "parts": [
+            {
+              "ordinal": 0,
+              "byte_offset": 0,
+              "pin": {
+                "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/decoded/complete36-controls/source-report.json.parts/0000.txt",
+                "blob_sha": "de4df87481384ff35e077f83edc667248a964677",
+                "bytes": 400000,
+                "sha256": "812fe0bbb88af6dda4de90e689da478f3415aea1e5e345a3114c300cb51cd0df"
+              }
+            },
+            {
+              "ordinal": 1,
+              "byte_offset": 400000,
+              "pin": {
+                "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/decoded/complete36-controls/source-report.json.parts/0001.txt",
+                "blob_sha": "63861ef5e33a6ea05be4f5e497e2243430e762c3",
+                "bytes": 400000,
+                "sha256": "cb168afd64e0fa4a23559839d80cfcf8a28d83344294960d668a6cfbfe934a04"
+              }
+            },
+            {
+              "ordinal": 2,
+              "byte_offset": 800000,
+              "pin": {
+                "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/decoded/complete36-controls/source-report.json.parts/0002.txt",
+                "blob_sha": "02cd5c0164651382818497ee2077c4bee1727e7d",
+                "bytes": 13915,
+                "sha256": "57feaf615d3b700aa5b5e32b2a7d44740d6091e3eed94bb73317020ea05a7c52"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "role": "complete36-controls.stderr",
+        "retained": {
+          "identity": {
+            "blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "storage": "whole-file",
+          "pin": {
+            "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/decoded/complete36-controls.stderr",
+            "blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      },
+      {
+        "role": "complete36-controls.exit",
+        "retained": {
+          "identity": {
+            "blob_sha": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56",
+            "bytes": 2,
+            "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+          },
+          "storage": "whole-file",
+          "pin": {
+            "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/decoded/complete36-controls.exit",
+            "blob_sha": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56",
+            "bytes": 2,
+            "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+          }
+        }
+      },
+      {
+        "role": "complete36-controls.stdout",
+        "retained": {
+          "identity": {
+            "blob_sha": "b93f047c669a482c58bf58191438cabb8c3ec19b",
+            "bytes": 276,
+            "sha256": "bad0570dcef0b78573293cb45e2b837f9f38ab4756122d367a327dc938415f6e"
+          },
+          "storage": "whole-file",
+          "pin": {
+            "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/decoded/complete36-controls.stdout",
+            "blob_sha": "b93f047c669a482c58bf58191438cabb8c3ec19b",
+            "bytes": 276,
+            "sha256": "bad0570dcef0b78573293cb45e2b837f9f38ab4756122d367a327dc938415f6e"
+          }
+        }
+      },
+      {
+        "role": "bootstrap-report.json",
+        "retained": {
+          "identity": {
+            "blob_sha": "7e8470ec591921041c56150730367b4b41bc312e",
+            "bytes": 12311,
+            "sha256": "2d1ec9feba28fd8a1cb49dd60bd1cb499a20fbaf3a28ffeda286c58367cd850c"
+          },
+          "storage": "whole-file",
+          "pin": {
+            "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/decoded/bootstrap-report.json",
+            "blob_sha": "7e8470ec591921041c56150730367b4b41bc312e",
+            "bytes": 12311,
+            "sha256": "2d1ec9feba28fd8a1cb49dd60bd1cb499a20fbaf3a28ffeda286c58367cd850c"
+          }
+        }
+      },
+      {
+        "role": "transport-controls/source-report.json",
+        "retained": {
+          "identity": {
+            "blob_sha": "8b11cc35d368d6d8214365f30a31555767eab6ec",
+            "bytes": 602488,
+            "sha256": "eeb15e3103a82eee1bb48cf79c5897add827b2bf5c904b2106070d0042788aa3"
+          },
+          "storage": "whole-file",
+          "pin": {
+            "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/decoded/transport-controls/source-report.json",
+            "blob_sha": "8b11cc35d368d6d8214365f30a31555767eab6ec",
+            "bytes": 602488,
+            "sha256": "eeb15e3103a82eee1bb48cf79c5897add827b2bf5c904b2106070d0042788aa3"
+          }
+        }
+      },
+      {
+        "role": "transport-controls.stdout",
+        "retained": {
+          "identity": {
+            "blob_sha": "d275b598e16078b1024c5fa897759939611f0e4b",
+            "bytes": 340,
+            "sha256": "53beb64a3a643770809b8d71a7fd3abc0cdd7b02ecead3040562f03c7269a5d1"
+          },
+          "storage": "whole-file",
+          "pin": {
+            "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/decoded/transport-controls.stdout",
+            "blob_sha": "d275b598e16078b1024c5fa897759939611f0e4b",
+            "bytes": 340,
+            "sha256": "53beb64a3a643770809b8d71a7fd3abc0cdd7b02ecead3040562f03c7269a5d1"
+          }
+        }
+      },
+      {
+        "role": "transport-controls.stderr",
+        "retained": {
+          "identity": {
+            "blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "storage": "whole-file",
+          "pin": {
+            "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/decoded/transport-controls.stderr",
+            "blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      },
+      {
+        "role": "transport-controls.exit",
+        "retained": {
+          "identity": {
+            "blob_sha": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56",
+            "bytes": 2,
+            "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+          },
+          "storage": "whole-file",
+          "pin": {
+            "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/decoded/transport-controls.exit",
+            "blob_sha": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56",
+            "bytes": 2,
+            "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+          }
+        }
+      },
+      {
+        "role": "retained-controls/source-report.json",
+        "retained": {
+          "identity": {
+            "blob_sha": "ffc125b787b3d9c4e0e9dd69da32489897cd581b",
+            "bytes": 51262,
+            "sha256": "4698f7afcd7e3b227a2e3c487d519d92a917e216d70a9f4bfe8884979c657eba"
+          },
+          "storage": "whole-file",
+          "pin": {
+            "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/decoded/retained-controls/source-report.json",
+            "blob_sha": "ffc125b787b3d9c4e0e9dd69da32489897cd581b",
+            "bytes": 51262,
+            "sha256": "4698f7afcd7e3b227a2e3c487d519d92a917e216d70a9f4bfe8884979c657eba"
+          }
+        }
+      },
+      {
+        "role": "retained-controls.stdout",
+        "retained": {
+          "identity": {
+            "blob_sha": "5b2dadc44cf86d58366380c4f72e6a97a6198c6b",
+            "bytes": 194,
+            "sha256": "1440ee0ef173aa38ac16fb0833fb700cf9e3fe08febb9bd4354ccadea9d2b9f1"
+          },
+          "storage": "whole-file",
+          "pin": {
+            "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/decoded/retained-controls.stdout",
+            "blob_sha": "5b2dadc44cf86d58366380c4f72e6a97a6198c6b",
+            "bytes": 194,
+            "sha256": "1440ee0ef173aa38ac16fb0833fb700cf9e3fe08febb9bd4354ccadea9d2b9f1"
+          }
+        }
+      },
+      {
+        "role": "retained-controls.stderr",
+        "retained": {
+          "identity": {
+            "blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "storage": "whole-file",
+          "pin": {
+            "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/decoded/retained-controls.stderr",
+            "blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      },
+      {
+        "role": "retained-controls.exit",
+        "retained": {
+          "identity": {
+            "blob_sha": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56",
+            "bytes": 2,
+            "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+          },
+          "storage": "whole-file",
+          "pin": {
+            "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/decoded/retained-controls.exit",
+            "blob_sha": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56",
+            "bytes": 2,
+            "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+          }
+        }
+      },
+      {
+        "role": "complete-readback.json",
+        "retained": {
+          "identity": {
+            "blob_sha": "112ba07ad41761b401c78d82fce9f5acdf37ff14",
+            "bytes": 5091,
+            "sha256": "a6173c5c42ffd9d32c5d6ba199a336795b3aad712f7ea9a7e15d661e2972fbb9"
+          },
+          "storage": "whole-file",
+          "pin": {
+            "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/decoded/complete-readback.json",
+            "blob_sha": "112ba07ad41761b401c78d82fce9f5acdf37ff14",
+            "bytes": 5091,
+            "sha256": "a6173c5c42ffd9d32c5d6ba199a336795b3aad712f7ea9a7e15d661e2972fbb9"
+          }
+        }
+      }
+    ],
+    "R125:Retained36SourceActual:RoleSelection": {
+      "workflow": {
+        "path": ".github/workflows/hia-retained-upstream-complete36-source.yml",
+        "blob_sha": "0a66ac04982ef76ab71102ee0507d5eec21ffa00",
+        "bytes": 42965,
+        "sha256": "94ae2e8c6f5112dd5818dabc15feb1892413ab4ef05279381fe0c38768fa4624"
+      },
+      "original_names_region": "          names=(\"complete36-controls/source-report.json\",\"complete36-controls.stderr\",\"complete36-controls.exit\",\n              \"complete36-controls.stdout\")+(\"bootstrap-report.json\",\"transport-controls/source-report.json\",\"transport-controls.stdout\",\n              \"transport-controls.stderr\",\"transport-controls.exit\",\"retained-controls/source-report.json\",\n              \"retained-controls.stdout\",\"retained-controls.stderr\",\"retained-controls.exit\")\n          additional=(\"complete36-controls/actual-supervision/supervised-report.json\",\n              \"complete36-controls/actual-supervision/worker/loader-report.json\",\n              \"complete36-controls/actual-source88/retained-provenance.json\",\n              \"complete36-controls/actual-source88/original/report.json\",\n              \"complete36-controls/actual-source88/report.json\",\n              \"complete36-controls/actual-source88/object-source-report.json\")\n          names=names+additional\n",
+      "expected": [
+        "complete36-controls/source-report.json",
+        "complete36-controls.stderr",
+        "complete36-controls.exit",
+        "complete36-controls.stdout",
+        "bootstrap-report.json",
+        "transport-controls/source-report.json",
+        "transport-controls.stdout",
+        "transport-controls.stderr",
+        "transport-controls.exit",
+        "retained-controls/source-report.json",
+        "retained-controls.stdout",
+        "retained-controls.stderr",
+        "retained-controls.exit",
+        "complete36-controls/actual-supervision/supervised-report.json",
+        "complete36-controls/actual-supervision/worker/loader-report.json",
+        "complete36-controls/actual-source88/retained-provenance.json",
+        "complete36-controls/actual-source88/original/report.json",
+        "complete36-controls/actual-source88/report.json",
+        "complete36-controls/actual-source88/object-source-report.json",
+        "complete-readback.json"
+      ],
+      "expected_file_roles": 19,
+      "final_role": "complete-readback.json"
+    },
+    "R125:Retained36SourceActual:DecoderPin": {
+      "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete_source_decoder.js",
+      "blob_sha": "6caf18efee947f5803cc4da3525c9ec77396ae80",
+      "bytes": 19883,
+      "sha256": "fb422554137cb0a3dee0dec189d176b482c0f8fbebd5ab3e2da291ac69d9e4a2"
+    },
+    "R125:Retained36SourceActual:DecoderControlsPin": {
+      "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/decoder-hosted-controls.json",
+      "blob_sha": "a52255638839401d9839146ac2c8e1574110fa33",
+      "bytes": 2374,
+      "sha256": "86fcee4b858f0c324263eb9bfd02c1f28dfe9a553c106327c03c478c6825e981"
+    },
+    "R125:Retained36SourceActual:IndexesPin": {
+      "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/original-index-only-frames.json",
+      "blob_sha": "7b02b8b2870b21ac8e7d6d5c89897919a085596e",
+      "bytes": 7202,
+      "sha256": "ce39087373ff87e2c319aa7fc9af37d650ebf975bb54d3c10cf62d929e9fdc97"
+    },
+    "R125:Retained36SourceActual:ValidatorPin": {
+      "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/root_readback_review.js",
+      "blob_sha": "bbd7e4ab48f92343b12908300e6118283fa0a373",
+      "bytes": 12763,
+      "sha256": "5f78fe7c6c3311702f0a32d01d5fbe3f55150b51d2b89992430132bcc9811222"
+    },
+    "R125:Retained36SourceActual:RootReadbackReview": {
+      "schema": "heptatorch.root-complete36-actual-readback.v1",
+      "status": "PASS_COMPLETE36_ACTUAL_SOURCE_READBACK_ONLY",
+      "checks": [
+        {
+          "name": "complete bounded protocol14 whole6INDEX no missing",
+          "status": "PASS"
+        },
+        {
+          "name": "exact actual SOURCE and readback status",
+          "status": "PASS"
+        },
+        {
+          "name": "actual CPython source only",
+          "status": "PASS"
+        },
+        {
+          "name": "no primary or retention errors",
+          "status": "PASS"
+        },
+        {
+          "name": "all50 complete input physical receipts unchanged",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/transport-v1/transport-inputs.json",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/transport-v1/transport.py",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input tests/current_runtime_process.py",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input tests/dtype_properties_v1/upstream-source-agreement.json",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input tests/dtype_properties_v1/upstream.py",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input tests/public_dtype_object_v1/upstream-source-agreement.json",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input tests/public_dtype_object_v1/upstream.py",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input tests/public_dtype_reference_v1/upstream-source-agreement.json",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input tests/public_dtype_reference_v1/upstream.py",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/source-ci-v1/complete-inputs.json",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/source-controls-v1/check_source.py",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/source-controls-v1/control-input.json",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/inventory-blocked.json",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/load_retained.py",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/check_source.py",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/post-backoff-retrieval-v1/availability-and-blocker.json",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/post-backoff-retrieval-v1/sequence-index.json",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/new-retrieval-v1/availability-and-blocker.json",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/post-backoff-retrieval-v1/attempt-01.json",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/post-backoff-retrieval-v1/attempt-02.json",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/post-backoff-retrieval-v1/attempt-03.json",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/post-backoff-retrieval-v1/attempt-04.json",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/post-backoff-retrieval-v1/attempt-05.json",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/post-backoff-retrieval-v1/attempt-06.json",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/new-retrieval-v1/connector-attempts.json",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input reports/dtype_properties_v1/complete-primary-sources.json",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/retained/aten/src/ATen/native/TypeProperties.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/upstream/torch/csrc/utils/tensor_dtypes.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/retained/torch/csrc/utils/python_arg_parser.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/retained/torch/csrc/utils/python_arg_parser.h",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/upstream/tools/autograd/gen_python_functions.py",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/upstream/torchgen/api/python.py",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/retained/aten/src/ATen/native/native_functions.yaml",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/upstream/torch/csrc/autograd/python_torch_functions_manual.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/upstream/torch/overrides.py",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/upstream/torch/csrc/utils/python_torch_function_mode.h",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/source-input-blocked.json",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input .github/workflows/hia-retained-upstream-blocked-source.yml",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/load_complete_retained.py",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/inventory-complete.json",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/provenance-complete.json",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/acquisition/attempt-01.json",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/acquisition/attempt-02.json",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/acquisition/attempt-03.json",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/retained/torch/csrc/utils/invalid_arguments.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/retained/torch/csrc/Dtype.h",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/retained/torch/csrc/DynamicTypes.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/input-closure-complete.json",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/loader-pin-derivation.json",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed input continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/source-gate-v1/check_complete_source.py",
+          "status": "PASS"
+        },
+        {
+          "name": "all13 actual fixed Python compilation",
+          "status": "PASS"
+        },
+        {
+          "name": "both complete embedded Python compilation",
+          "status": "PASS"
+        },
+        {
+          "name": "same SOURCE input and workflow full bytes",
+          "status": "PASS"
+        },
+        {
+          "name": "actual successful stderr and exit complete36-controls",
+          "status": "PASS"
+        },
+        {
+          "name": "actual successful stderr and exit transport-controls",
+          "status": "PASS"
+        },
+        {
+          "name": "actual successful stderr and exit retained-controls",
+          "status": "PASS"
+        },
+        {
+          "name": "original35 actual controls complete and unchanged",
+          "status": "PASS"
+        },
+        {
+          "name": "entire original35 and13 rows preserved",
+          "status": "PASS"
+        },
+        {
+          "name": "original35 actual controlled HTTP opener is source only",
+          "status": "PASS"
+        },
+        {
+          "name": "original33 of36 remains blocked with all13 passed",
+          "status": "PASS"
+        },
+        {
+          "name": "whole original report identity chain",
+          "status": "PASS"
+        },
+        {
+          "name": "all eight new actual controls fixed ordered",
+          "status": "PASS"
+        },
+        {
+          "name": "36 unique retained bodies1234365 bytes",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/headeronly/core/ScalarType.h",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source c10/core/ScalarType.h",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source c10/core/ScalarType.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source aten/src/ATen/native/TypeProperties.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/csrc/Dtype.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/csrc/utils/tensor_dtypes.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/csrc/utils/python_arg_parser.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/csrc/utils/python_arg_parser.h",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source tools/autograd/gen_python_functions.py",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torchgen/api/python.py",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source aten/src/ATen/native/native_functions.yaml",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/csrc/autograd/python_torch_functions_manual.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/overrides.py",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/csrc/utils/python_torch_function_mode.h",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/csrc/utils/invalid_arguments.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source c10/core/ScalarTypeToTypeMeta.h",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source c10/util/typeid.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source c10/util/typeid.h",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/headeronly/util/complex.h",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/headeronly/util/complex_utils.h",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/headeronly/util/Half.h",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/headeronly/util/BFloat16.h",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/headeronly/util/Float8_e8m0fnu.h",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/headeronly/util/Float4_e2m1fn_x2.h",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/headeronly/util/bits.h",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/headeronly/util/Float8_e5m2.h",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/headeronly/util/Float8_e4m3fn.h",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/headeronly/util/Float8_e5m2fnuz.h",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/headeronly/util/Float8_e4m3fnuz.h",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/headeronly/util/qint8.h",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/headeronly/util/quint8.h",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/headeronly/util/qint32.h",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/headeronly/util/quint4x2.h",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/headeronly/util/quint2x4.h",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/csrc/Dtype.h",
+          "status": "PASS"
+        },
+        {
+          "name": "fixed original source torch/csrc/DynamicTypes.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "original900s actual supervisor clean process EOF termination",
+          "status": "PASS"
+        },
+        {
+          "name": "complete actual worker equals entire provenance",
+          "status": "PASS"
+        },
+        {
+          "name": "explicit retained Git provenance no fresh HTTP or reclassified failure",
+          "status": "PASS"
+        },
+        {
+          "name": "all88 physical output identities entire verifier results match provenance",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/source/torch/headeronly/core/ScalarType.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/wheel-git/torch/headeronly/core/ScalarType.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/source/c10/core/ScalarType.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/wheel-git/c10/core/ScalarType.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/source/c10/core/ScalarType.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/wheel-git/c10/core/ScalarType.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/source/aten/src/ATen/native/TypeProperties.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/wheel-git/aten/src/ATen/native/TypeProperties.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/source/torch/csrc/Dtype.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/wheel-git/torch/csrc/Dtype.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/source/torch/csrc/utils/tensor_dtypes.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/wheel-git/torch/csrc/utils/tensor_dtypes.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/source/torch/csrc/utils/python_arg_parser.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/wheel-git/torch/csrc/utils/python_arg_parser.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/source/torch/csrc/utils/python_arg_parser.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/wheel-git/torch/csrc/utils/python_arg_parser.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/source/tools/autograd/gen_python_functions.py",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/wheel-git/tools/autograd/gen_python_functions.py",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/source/torchgen/api/python.py",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/wheel-git/torchgen/api/python.py",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/source/aten/src/ATen/native/native_functions.yaml",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/wheel-git/aten/src/ATen/native/native_functions.yaml",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/source/torch/csrc/autograd/python_torch_functions_manual.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/wheel-git/torch/csrc/autograd/python_torch_functions_manual.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/source/torch/overrides.py",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/wheel-git/torch/overrides.py",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/source/torch/csrc/utils/python_torch_function_mode.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/wheel-git/torch/csrc/utils/python_torch_function_mode.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/source/torch/csrc/utils/invalid_arguments.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output original/wheel-git/torch/csrc/utils/invalid_arguments.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/source/torch/csrc/Dtype.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/wheel-git/torch/csrc/Dtype.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/source/c10/core/ScalarType.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/wheel-git/c10/core/ScalarType.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/source/c10/core/ScalarType.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/wheel-git/c10/core/ScalarType.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/source/torch/headeronly/core/ScalarType.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/wheel-git/torch/headeronly/core/ScalarType.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/source/c10/core/ScalarTypeToTypeMeta.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/wheel-git/c10/core/ScalarTypeToTypeMeta.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/source/c10/util/typeid.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/wheel-git/c10/util/typeid.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/source/c10/util/typeid.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/wheel-git/c10/util/typeid.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/source/torch/headeronly/util/complex.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/wheel-git/torch/headeronly/util/complex.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/source/torch/headeronly/util/complex_utils.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/wheel-git/torch/headeronly/util/complex_utils.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/source/torch/headeronly/util/Half.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/wheel-git/torch/headeronly/util/Half.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/source/torch/headeronly/util/BFloat16.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/wheel-git/torch/headeronly/util/BFloat16.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/source/torch/headeronly/util/Float8_e8m0fnu.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/wheel-git/torch/headeronly/util/Float8_e8m0fnu.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/source/torch/headeronly/util/Float4_e2m1fn_x2.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/wheel-git/torch/headeronly/util/Float4_e2m1fn_x2.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/source/torch/headeronly/util/bits.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/wheel-git/torch/headeronly/util/bits.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/source/torch/headeronly/util/Float8_e5m2.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/wheel-git/torch/headeronly/util/Float8_e5m2.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/source/torch/headeronly/util/Float8_e4m3fn.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/wheel-git/torch/headeronly/util/Float8_e4m3fn.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/source/torch/headeronly/util/Float8_e5m2fnuz.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/wheel-git/torch/headeronly/util/Float8_e5m2fnuz.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/source/torch/headeronly/util/Float8_e4m3fnuz.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/wheel-git/torch/headeronly/util/Float8_e4m3fnuz.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/source/torch/headeronly/util/qint8.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/wheel-git/torch/headeronly/util/qint8.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/source/torch/headeronly/util/quint8.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/wheel-git/torch/headeronly/util/quint8.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/source/torch/headeronly/util/qint32.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/wheel-git/torch/headeronly/util/qint32.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/source/torch/headeronly/util/quint4x2.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/wheel-git/torch/headeronly/util/quint4x2.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/source/torch/headeronly/util/quint2x4.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output properties/wheel-git/torch/headeronly/util/quint2x4.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output object-sources/source/torch/csrc/Dtype.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output object-sources/wheel-git/torch/csrc/Dtype.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output object-sources/source/torch/csrc/Dtype.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output object-sources/wheel-git/torch/csrc/Dtype.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output object-sources/source/torch/csrc/utils/tensor_dtypes.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output object-sources/wheel-git/torch/csrc/utils/tensor_dtypes.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output object-sources/source/torch/csrc/DynamicTypes.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output object-sources/wheel-git/torch/csrc/DynamicTypes.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output object-sources/source/c10/core/ScalarType.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output object-sources/wheel-git/c10/core/ScalarType.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output object-sources/source/torch/headeronly/core/ScalarType.h",
+          "status": "PASS"
+        },
+        {
+          "name": "actual complete physical output object-sources/wheel-git/torch/headeronly/core/ScalarType.h",
+          "status": "PASS"
+        },
+        {
+          "name": "44pairs88files2627098 bytes",
+          "status": "PASS"
+        },
+        {
+          "name": "original HTTP policy and38 context inputs",
+          "status": "PASS"
+        },
+        {
+          "name": "whole original verifier with explicit separator tests/dtype_properties_v1/upstream.py",
+          "status": "PASS",
+          "details": {
+            "fixed_function": {
+              "blob_sha": "baa6075f160d4b302dbb92a9b7f2c3eee7b2288a",
+              "bytes": 2485,
+              "sha256": "d93d8a58ca748eb5105eb7a5528ca88f09b4c0de783dc4f899f68aa270a971bd"
+            },
+            "top_region_including_one_additional_separator": {
+              "blob_sha": "c50f9c42d4996e03b6a626bbae43dacecc5cf322",
+              "bytes": 2486,
+              "sha256": "9a68afbda2f5016eca8d1c7c8e37871dddc6fb6f7558cffe75392f8beec220bf"
+            }
+          }
+        },
+        {
+          "name": "whole original verifier with explicit separator tests/public_dtype_object_v1/upstream.py",
+          "status": "PASS",
+          "details": {
+            "fixed_function": {
+              "blob_sha": "ed2cc633dc33a2fd445d53895ac5bc5bb0ca09fd",
+              "bytes": 1955,
+              "sha256": "831a257c73688c16f8b470f4bcb8ba9f9bc227a06d3d1dbfd43c4705afd5bab7"
+            },
+            "top_region_including_one_additional_separator": {
+              "blob_sha": "608784633e97900a77a76e387677ac16442f7450",
+              "bytes": 1956,
+              "sha256": "22c5149b0e3f4fe8c3f719a116a5cb25d559227860692ba03b52e23e51340f5a"
+            }
+          }
+        },
+        {
+          "name": "whole original verifier with explicit separator tests/public_dtype_reference_v1/upstream.py",
+          "status": "PASS",
+          "details": {
+            "fixed_function": {
+              "blob_sha": "7e0c007e8599c00f08b3264f917bfcf7a31f161f",
+              "bytes": 1928,
+              "sha256": "8b9ae71f10b786ee049323abad13d404140d0b5030ba503258f88a9ffea17859"
+            },
+            "top_region_including_one_additional_separator": {
+              "blob_sha": "d77d879018e515e5efcc85fd33f505bb0dd29536",
+              "bytes": 1929,
+              "sha256": "e29d5e2b87f7326540311e38275db245ec193fe47e4a85ccd45347bf890750cd"
+            }
+          }
+        },
+        {
+          "name": "entire three embedded verifier results recomputed from original profiles",
+          "status": "PASS"
+        },
+        {
+          "name": "original pair source commits tests/public_dtype_reference_v1/upstream-source-agreement.json",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/public_dtype_reference_v1/upstream-source-agreement.json:torch/headeronly/core/ScalarType.h",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/public_dtype_reference_v1/upstream-source-agreement.json:c10/core/ScalarType.h",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/public_dtype_reference_v1/upstream-source-agreement.json:c10/core/ScalarType.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/public_dtype_reference_v1/upstream-source-agreement.json:aten/src/ATen/native/TypeProperties.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/public_dtype_reference_v1/upstream-source-agreement.json:torch/csrc/Dtype.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/public_dtype_reference_v1/upstream-source-agreement.json:torch/csrc/utils/tensor_dtypes.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/public_dtype_reference_v1/upstream-source-agreement.json:torch/csrc/utils/python_arg_parser.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/public_dtype_reference_v1/upstream-source-agreement.json:torch/csrc/utils/python_arg_parser.h",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/public_dtype_reference_v1/upstream-source-agreement.json:tools/autograd/gen_python_functions.py",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/public_dtype_reference_v1/upstream-source-agreement.json:torchgen/api/python.py",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/public_dtype_reference_v1/upstream-source-agreement.json:aten/src/ATen/native/native_functions.yaml",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/public_dtype_reference_v1/upstream-source-agreement.json:torch/csrc/autograd/python_torch_functions_manual.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/public_dtype_reference_v1/upstream-source-agreement.json:torch/overrides.py",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/public_dtype_reference_v1/upstream-source-agreement.json:torch/csrc/utils/python_torch_function_mode.h",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/public_dtype_reference_v1/upstream-source-agreement.json:torch/csrc/utils/invalid_arguments.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "original pair source commits tests/dtype_properties_v1/upstream-source-agreement.json",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/dtype_properties_v1/upstream-source-agreement.json:torch/csrc/Dtype.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/dtype_properties_v1/upstream-source-agreement.json:c10/core/ScalarType.h",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/dtype_properties_v1/upstream-source-agreement.json:c10/core/ScalarType.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/dtype_properties_v1/upstream-source-agreement.json:torch/headeronly/core/ScalarType.h",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/dtype_properties_v1/upstream-source-agreement.json:c10/core/ScalarTypeToTypeMeta.h",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/dtype_properties_v1/upstream-source-agreement.json:c10/util/typeid.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/dtype_properties_v1/upstream-source-agreement.json:c10/util/typeid.h",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/dtype_properties_v1/upstream-source-agreement.json:torch/headeronly/util/complex.h",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/dtype_properties_v1/upstream-source-agreement.json:torch/headeronly/util/complex_utils.h",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/dtype_properties_v1/upstream-source-agreement.json:torch/headeronly/util/Half.h",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/dtype_properties_v1/upstream-source-agreement.json:torch/headeronly/util/BFloat16.h",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/dtype_properties_v1/upstream-source-agreement.json:torch/headeronly/util/Float8_e8m0fnu.h",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/dtype_properties_v1/upstream-source-agreement.json:torch/headeronly/util/Float4_e2m1fn_x2.h",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/dtype_properties_v1/upstream-source-agreement.json:torch/headeronly/util/bits.h",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/dtype_properties_v1/upstream-source-agreement.json:torch/headeronly/util/Float8_e5m2.h",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/dtype_properties_v1/upstream-source-agreement.json:torch/headeronly/util/Float8_e4m3fn.h",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/dtype_properties_v1/upstream-source-agreement.json:torch/headeronly/util/Float8_e5m2fnuz.h",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/dtype_properties_v1/upstream-source-agreement.json:torch/headeronly/util/Float8_e4m3fnuz.h",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/dtype_properties_v1/upstream-source-agreement.json:torch/headeronly/util/qint8.h",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/dtype_properties_v1/upstream-source-agreement.json:torch/headeronly/util/quint8.h",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/dtype_properties_v1/upstream-source-agreement.json:torch/headeronly/util/qint32.h",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/dtype_properties_v1/upstream-source-agreement.json:torch/headeronly/util/quint4x2.h",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/dtype_properties_v1/upstream-source-agreement.json:torch/headeronly/util/quint2x4.h",
+          "status": "PASS"
+        },
+        {
+          "name": "original pair source commits tests/public_dtype_object_v1/upstream-source-agreement.json",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/public_dtype_object_v1/upstream-source-agreement.json:torch/csrc/Dtype.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/public_dtype_object_v1/upstream-source-agreement.json:torch/csrc/Dtype.h",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/public_dtype_object_v1/upstream-source-agreement.json:torch/csrc/utils/tensor_dtypes.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/public_dtype_object_v1/upstream-source-agreement.json:torch/csrc/DynamicTypes.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/public_dtype_object_v1/upstream-source-agreement.json:c10/core/ScalarType.cpp",
+          "status": "PASS"
+        },
+        {
+          "name": "full profile pair source bytes tests/public_dtype_object_v1/upstream-source-agreement.json:torch/headeronly/core/ScalarType.h",
+          "status": "PASS"
+        },
+        {
+          "name": "missing body refuses before output",
+          "status": "PASS"
+        },
+        {
+          "name": "false explicit admission refuses before output",
+          "status": "PASS"
+        },
+        {
+          "name": "existing output refuses without overwrite",
+          "status": "PASS"
+        },
+        {
+          "name": "three original verifiers reject same-length copied mutation",
+          "status": "PASS"
+        },
+        {
+          "name": "three original verifiers reject missing copied body",
+          "status": "PASS"
+        },
+        {
+          "name": "same-length output negative control changes full bytes",
+          "status": "PASS"
+        },
+        {
+          "name": "all19 final role identities whole or INDEX",
+          "status": "PASS"
+        },
+        {
+          "name": "complete final factual SOURCE readback",
+          "status": "PASS"
+        }
+      ],
+      "check_count": 257,
+      "actual_SOURCE_controls": 56,
+      "original35": 35,
+      "blocked13": 13,
+      "new8": 8,
+      "whole_reports": 14,
+      "index_reports": 6,
+      "missing_reports": 0,
+      "unique_original_bodies": 36,
+      "unique_original_bytes": 1234365,
+      "logical_pairs": 44,
+      "materialized_original_files": 88,
+      "materialized_original_bytes": 2627098,
+      "original900s_supervisor": true,
+      "original_verifiers": 3,
+      "actual_CPython": true,
+      "hosted_review_execution": "JavaScript complete raw reports and original profiles",
+      "hosted_CPython_executed": false,
+      "standalone_INDEX_bodies_read": false,
+      "embedded_INDEX_report_values_reviewed": true,
+      "actual_HTTP": false,
+      "actual_native": false,
+      "actual_Torch": false,
+      "full_PyTorch_qualification": false
+    },
+    "R125:LogicalCompleteReader:ArchiveBudget": {
+      "status": "NOT_OPENED",
+      "original_run": 51446512745,
+      "original_job": 158976921256,
+      "original_head": "3223a65c25a477a7e7369b398bdb614fba6d974b",
+      "artifact_id": 17709869160,
+      "artifact_name": "public-logical-tracked-owner-source-51446512745-1",
+      "artifact_bytes": 24123176,
+      "artifact_digest": "sha256:c59c2f3d8a76253bf3dd87ea8168cdf358809d8999be132f77d3fc39035a5334",
+      "artifact_API_GETs": 0,
+      "artifact_storage_GETs": 0,
+      "maximum_artifact_API_GETs": 1,
+      "maximum_artifact_storage_GETs": 1,
+      "only_two_complete_target_members": true,
+      "maximum_total_target_member_bytes": 4162100,
+      "maximum_console_bytes": 2097152,
+      "root_new_log_GETs": 0
+    },
+    "R124:NativeActiveActual:Intent": {
+      "run": 51447423157,
+      "job": 158980294581,
+      "head": "a5641b67fad5a44c3333e388735d55bda39ca9f7",
+      "workflow_path": ".github/workflows/hia-public4019-f64-metadata-owner-native-qualification-active.yml",
+      "prefix": "continuation/actual_collector_terminal_recovery_v1/f64-seven-native-qualification/a5641b67fad5a44c3333e388735d55bda39ca9f7/",
+      "transport_source_job": 158980005742,
+      "selected_target_job_name": "native",
+      "job_selection_status": "EXACT_NATIVE_JOB_SELECTED"
+    },
+    "R124:NativeActiveActual:LastJobs": {
+      "total_count": 2,
+      "jobs": [
+        {
+          "id": 158980005742,
+          "run_id": 51447423157,
+          "workflow_name": "Unified4005 F64 MSE scalar view44 native",
+          "head_branch": "hia/continuation-20261215",
+          "run_url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/51447423157",
+          "run_attempt": 1,
+          "node_id": "CR_kwDOVvZx0M8AAAAlA_Jfbg",
+          "head_sha": "a5641b67fad5a44c3333e388735d55bda39ca9f7",
+          "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/jobs/158980005742",
+          "html_url": "https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51447423157/job/158980005742",
+          "status": "completed",
+          "conclusion": "success",
+          "created_at": "2026-12-23T21:56:09Z",
+          "started_at": "2026-12-23T21:56:31Z",
+          "completed_at": "2026-12-23T21:56:37Z",
+          "name": "transport_source",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1,
+              "started_at": "2026-12-23T21:56:31Z",
+              "completed_at": "2026-12-23T21:56:32Z"
+            },
+            {
+              "name": "Check out the exact bounded transport source",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2,
+              "started_at": "2026-12-23T21:56:32Z",
+              "completed_at": "2026-12-23T21:56:34Z"
+            },
+            {
+              "name": "Execute real isolated CPython transport controls before native builds",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3,
+              "started_at": "2026-12-23T21:56:34Z",
+              "completed_at": "2026-12-23T21:56:34Z"
+            },
+            {
+              "name": "Preserve complete actual transport controls",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4,
+              "started_at": "2026-12-23T21:56:34Z",
+              "completed_at": "2026-12-23T21:56:35Z"
+            },
+            {
+              "name": "Post Check out the exact bounded transport source",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8,
+              "started_at": "2026-12-23T21:56:35Z",
+              "completed_at": "2026-12-23T21:56:35Z"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 9,
+              "started_at": "2026-12-23T21:56:35Z",
+              "completed_at": "2026-12-23T21:56:35Z"
+            }
+          ],
+          "check_run_url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/check-runs/158980005742",
+          "labels": [
+            "ubuntu-24.04"
+          ],
+          "runner_id": 1000200547,
+          "runner_name": "GitHub Actions 1000200547",
+          "runner_group_id": 0,
+          "runner_group_name": "GitHub Actions"
+        },
+        {
+          "id": 158980294581,
+          "run_id": 51447423157,
+          "workflow_name": "Unified4005 F64 MSE scalar view44 native",
+          "head_branch": "hia/continuation-20261215",
+          "run_url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/51447423157",
+          "run_attempt": 1,
+          "node_id": "CR_kwDOVvZx0M8AAAAlA_bHtQ",
+          "head_sha": "a5641b67fad5a44c3333e388735d55bda39ca9f7",
+          "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/jobs/158980294581",
+          "html_url": "https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51447423157/job/158980294581",
+          "status": "in_progress",
+          "conclusion": null,
+          "created_at": "2026-12-23T21:56:37Z",
+          "started_at": "2026-12-23T21:56:56Z",
+          "completed_at": null,
+          "name": "native",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1,
+              "started_at": "2026-12-23T21:56:57Z",
+              "completed_at": "2026-12-23T21:56:58Z"
+            },
+            {
+              "name": "Set the public scope through the supported runner environment",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2,
+              "started_at": "2026-12-23T21:56:58Z",
+              "completed_at": "2026-12-23T21:56:58Z"
+            },
+            {
+              "name": "Check out the original fixed dtype sources at the canonical workspace",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3,
+              "started_at": "2026-12-23T21:56:58Z",
+              "completed_at": "2026-12-23T21:57:01Z"
+            },
+            {
+              "name": "Check out this exact commit and all fixed SOURCE ancestry",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4,
+              "started_at": "2026-12-23T21:57:01Z",
+              "completed_at": "2026-12-23T22:02:24Z"
+            },
+            {
+              "name": "Check out the original fixed HIA toolchain sources",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5,
+              "started_at": "2026-12-23T22:02:24Z",
+              "completed_at": "2026-12-23T22:02:28Z"
+            },
+            {
+              "name": "Prepare documented CPython host call adapter headers",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6,
+              "started_at": "2026-12-23T22:02:28Z",
+              "completed_at": "2026-12-23T22:02:45Z"
+            },
+            {
+              "name": "Check out immutable same-commit public sources separately from active native inputs",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7,
+              "started_at": "2026-12-23T22:02:45Z",
+              "completed_at": "2026-12-23T22:08:34Z"
+            },
+            {
+              "name": "Compile every complete current program and both exact checkouts before HIA",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8,
+              "started_at": "2026-12-23T22:08:34Z",
+              "completed_at": "2026-12-23T22:08:40Z"
+            },
+            {
+              "name": "Require seven exact current SOURCE evidence roles and reject HELD native activation",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 9,
+              "started_at": "2026-12-23T22:08:40Z",
+              "completed_at": "2026-12-23T22:08:40Z"
+            },
+            {
+              "name": "Execute all202 predecessor and F64 metadata Owner SOURCE controls in this job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 10,
+              "started_at": "2026-12-23T22:08:40Z",
+              "completed_at": "2026-12-23T22:10:03Z"
+            },
+            {
+              "name": "Execute complete four-parent admission and actual new gate fixture loading",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 11,
+              "started_at": "2026-12-23T22:10:03Z",
+              "completed_at": "2026-12-23T22:10:20Z"
+            },
+            {
+              "name": "Require all complete source routes, helper imports and fresh Owner controls",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 12,
+              "started_at": "2026-12-23T22:10:20Z",
+              "completed_at": "2026-12-23T22:10:20Z"
+            },
+            {
+              "name": "Execute fresh current canonical and all six original SOURCE programs directly in native paths",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 13,
+              "started_at": "2026-12-23T22:10:20Z",
+              "completed_at": "2026-12-23T22:11:10Z"
+            },
+            {
+              "name": "Read all seven direct native SOURCE locations and exact canonical report",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 14,
+              "started_at": "2026-12-23T22:11:10Z",
+              "completed_at": "2026-12-23T22:11:11Z"
+            },
+            {
+              "name": "Execute 28 real-file diagnostic controls and the original two emitter controls",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 15,
+              "started_at": "2026-12-23T22:11:11Z",
+              "completed_at": "2026-12-23T22:11:15Z"
+            },
+            {
+              "name": "Execute all six priority error visibility and two original full-file SOURCE controls",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 16,
+              "started_at": "2026-12-23T22:11:15Z",
+              "completed_at": "2026-12-23T22:11:15Z"
+            },
+            {
+              "name": "Run all42 actual provenance and five exact helper-boundary controls before HIA",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 17,
+              "started_at": "2026-12-23T22:11:15Z",
+              "completed_at": "2026-12-23T22:11:16Z"
+            },
+            {
+              "name": "Emit bounded complete current SOURCE evidence after all SOURCE processes stop",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 18,
+              "started_at": "2026-12-23T22:11:16Z",
+              "completed_at": "2026-12-23T22:12:27Z"
+            },
+            {
+              "name": "Compile exact sources and execute finite SOURCE activation controls",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 19,
+              "started_at": "2026-12-23T22:12:27Z",
+              "completed_at": "2026-12-23T22:12:29Z"
+            },
+            {
+              "name": "Execute complete own4005 SOURCE and activate only its three contract fields",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 20,
+              "started_at": "2026-12-23T22:12:29Z",
+              "completed_at": "2026-12-23T22:14:41Z"
+            },
+            {
+              "name": "Prepare the same source and require original source admission before any compiler",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 21,
+              "started_at": "2026-12-23T22:14:41Z",
+              "completed_at": "2026-12-23T22:18:46Z"
+            },
+            {
+              "name": "Prepare and verify the original complete private reference environment",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 22,
+              "started_at": "2026-12-23T22:18:46Z",
+              "completed_at": "2026-12-23T22:19:58Z"
+            },
+            {
+              "name": "Prepare exact original wheel entities and same-execution installation report roles",
+              "status": "in_progress",
+              "conclusion": null,
+              "number": 23,
+              "started_at": "2026-12-23T22:19:58Z",
+              "completed_at": null
+            },
+            {
+              "name": "Build and verify fresh bootstrap tools under the original supervisor",
+              "status": "pending",
+              "conclusion": null,
+              "number": 24,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Build and verify fresh session tools under the original supervisor",
+              "status": "pending",
+              "conclusion": null,
+              "number": 25,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Build and verify fresh runtime tools under the original supervisor",
+              "status": "pending",
+              "conclusion": null,
+              "number": 26,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Reconstruct the exact F64 metadata Owner successor and all original full source routes",
+              "status": "pending",
+              "conclusion": null,
+              "number": 27,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Build one fresh complete64 union image per cold and prepare the unchanged original Owner probe",
+              "status": "pending",
+              "conclusion": null,
+              "number": 28,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Bind the immutable public checkout and exact downstream declarations",
+              "status": "pending",
+              "conclusion": null,
+              "number": 29,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Check the independent Sub12 SOURCE declaration",
+              "status": "pending",
+              "conclusion": null,
+              "number": 30,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Check the independent Sub18 one-sided SOURCE declaration",
+              "status": "pending",
+              "conclusion": null,
+              "number": 31,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Check the independent MSE binary20 queue SOURCE declaration",
+              "status": "pending",
+              "conclusion": null,
+              "number": 32,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Prepare independent original reference roles for both new source roots",
+              "status": "pending",
+              "conclusion": null,
+              "number": 33,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Bind complete property runtime sources and original gates before execution",
+              "status": "pending",
+              "conclusion": null,
+              "number": 34,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Bind all native dtype object sources and complete original qualification gates",
+              "status": "pending",
+              "conclusion": null,
+              "number": 35,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Bind all exact source identities and parse every direct Python entry",
+              "status": "pending",
+              "conclusion": null,
+              "number": 36,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Bind every new shared source and whole original scalar gate before native execution",
+              "status": "pending",
+              "conclusion": null,
+              "number": 37,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Bind every current source and the exact original observation adapter",
+              "status": "pending",
+              "conclusion": null,
+              "number": 38,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Authenticate the entire original30186 ZIP and re-evaluate its complete frozen pure qualifier",
+              "status": "pending",
+              "conclusion": null,
+              "number": 39,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "First fresh stock native compiler chain and real HIA-linked C11 and C++17 callers",
+              "status": "pending",
+              "conclusion": null,
+              "number": 40,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Second independent cold compiler chain and all13456 actual foreign calls again",
+              "status": "pending",
+              "conclusion": null,
+              "number": 41,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Re-read every native byte and original raw reference after both cold C and C++ executions",
+              "status": "pending",
+              "conclusion": null,
+              "number": 42,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Compile both complete HIA shared linkers and load their outputs through real C and C++ symbols",
+              "status": "pending",
+              "conclusion": null,
+              "number": 43,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Read all shared bytes and actual loader lifetimes and repeat the whole original parent gate",
+              "status": "pending",
+              "conclusion": null,
+              "number": 44,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Capture every original and property source pair at both fixed upstream commits",
+              "status": "pending",
+              "conclusion": null,
+              "number": 45,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Observe all4608 native dtype pairs through the complete fresh official C++ reference",
+              "status": "pending",
+              "conclusion": null,
+              "number": 46,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Observe all329 public dtype properties with complete exceptions and private custody",
+              "status": "pending",
+              "conclusion": null,
+              "number": 47,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Compile both complete property libraries and execute every old and new foreign call",
+              "status": "pending",
+              "conclusion": null,
+              "number": 48,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Independently read every property call and rejoin all original and fresh custody",
+              "status": "pending",
+              "conclusion": null,
+              "number": 49,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Capture all original and object descriptor sources at both fixed upstream commits",
+              "status": "pending",
+              "conclusion": null,
+              "number": 50,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Observe every actual dtype alias identity property and complete object request",
+              "status": "pending",
+              "conclusion": null,
+              "number": 51,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Build both complete nine export libraries and execute all native argument and object controls",
+              "status": "pending",
+              "conclusion": null,
+              "number": 52,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Independently read every native word public outcome object identity and lifetime",
+              "status": "pending",
+              "conclusion": null,
+              "number": 53,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Install the source owned public dtype profile from both complete qualified cold records",
+              "status": "pending",
+              "conclusion": null,
+              "number": 54,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Run every original public dtype case and lifetime through the normal package",
+              "status": "pending",
+              "conclusion": null,
+              "number": 55,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Independently read every public entry result full original journal and scoped pickle",
+              "status": "pending",
+              "conclusion": null,
+              "number": 56,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Execute seven complete bounded collectors on the same two cold images",
+              "status": "pending",
+              "conclusion": null,
+              "number": 57,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Retain exact stopped failures and complete scalar Owner request evidence",
+              "status": "pending",
+              "conclusion": null,
+              "number": 58,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Independently re-read every original comparison Owner journal and complete seven outer seals",
+              "status": "pending",
+              "conclusion": null,
+              "number": 59,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Emit bounded complete native receipts after all original processes stop",
+              "status": "pending",
+              "conclusion": null,
+              "number": 60,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Archive every complete original output once with the original full PAX readback",
+              "status": "pending",
+              "conclusion": null,
+              "number": 61,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Preserve the one complete PAX archive and complete archive custody receipts",
+              "status": "pending",
+              "conclusion": null,
+              "number": 62,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Preserve every complete original raw path if archive transport failed",
+              "status": "pending",
+              "conclusion": null,
+              "number": 63,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Preserve complete raw evidence if archive setup could not produce its path manifest",
+              "status": "pending",
+              "conclusion": null,
+              "number": 64,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Post Check out immutable same-commit public sources separately from active native inputs",
+              "status": "pending",
+              "conclusion": null,
+              "number": 125,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Post Check out the original fixed HIA toolchain sources",
+              "status": "pending",
+              "conclusion": null,
+              "number": 126,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Post Check out this exact commit and all fixed SOURCE ancestry",
+              "status": "pending",
+              "conclusion": null,
+              "number": 127,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Post Check out the original fixed dtype sources at the canonical workspace",
+              "status": "pending",
+              "conclusion": null,
+              "number": 128,
+              "started_at": null,
+              "completed_at": null
+            }
+          ],
+          "check_run_url": "https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/check-runs/158980294581",
+          "labels": [
+            "ubuntu-24.04"
+          ],
+          "runner_id": 1000200552,
+          "runner_name": "GitHub Actions 1000200552",
+          "runner_group_id": 0,
+          "runner_group_name": "GitHub Actions"
+        }
+      ]
+    },
+    "R126:StatusDoc:Published": {
+      "commit": "daf0f7e954fe9f58969d8d691a1d672535dd9297",
+      "parent": "fbd0484d3e34f295ee254c87cec4964917cb9bf4",
+      "additional_parents": [],
+      "tree": "d4b0dd6bae29ded287a01c578dadb4541e3c08e4",
+      "files": 1
+    },
+    "R126:StatusDoc:Pin": {
+      "path": "docs/active-continuation-status.md",
+      "blob_sha": "569db4b0879c6ad6f60a14570ae1eddd2861e9a5",
+      "bytes": 13642,
+      "sha256": "0aab72d54a4ea6fb0a670c47821d74a0856b40f9578756016825f943781a9c8a"
+    },
+    "R126:StatusDoc:PublicationPlan": [
+      {
+        "path": "docs/active-continuation-status.md",
+        "blob_sha": "569db4b0879c6ad6f60a14570ae1eddd2861e9a5",
+        "bytes": 13642,
+        "sha256": "0aab72d54a4ea6fb0a670c47821d74a0856b40f9578756016825f943781a9c8a",
+        "before": "3c116b6978a3a5d35e33adf801b863762ae1a958"
+      }
+    ]
+  },
+  "recovery_read_manifest": [
+    {
+      "key": "R125:Retained36Source:Ready",
+      "pin": {
+        "path": "continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/source-gate-v1/READY-source.json",
+        "blob_sha": "6942188d42d7fae130a8d9df592099d570817b50",
+        "bytes": 10833,
+        "sha256": "601ea349b7470154273a885982370dc0278866583f25eb3dba8df3a72d63f391"
+      },
+      "format": "file"
+    },
+    {
+      "key": "R125:Retained36Source:File:continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/source-gate-v1/check_complete_source.py",
+      "pin": {
+        "path": "continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/source-gate-v1/check_complete_source.py",
+        "blob_sha": "f3d7c4bdbe9bee111b47967091828fb990d68f86",
+        "bytes": 28286,
+        "sha256": "f3f78450f740249825fdd9745cecb6c56dc18d713f1ea2bf2675bdfb78e3e574"
+      },
+      "format": "file"
+    },
+    {
+      "key": "R125:Retained36Source:File:continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/source-gate-v1/source-input.json",
+      "pin": {
+        "path": "continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/source-gate-v1/source-input.json",
+        "blob_sha": "cce8d7321e2e0e17ec323069251c803980aba8f6",
+        "bytes": 19803,
+        "sha256": "9fd154f13b9827d3d02f8ea7245e2b0382e2904ef87099143aac3dabc1c0eac4"
+      },
+      "format": "file"
+    },
+    {
+      "key": "R125:Retained36Source:File:.github/workflows/hia-retained-upstream-complete36-source.yml",
+      "pin": {
+        "path": ".github/workflows/hia-retained-upstream-complete36-source.yml",
+        "blob_sha": "0a66ac04982ef76ab71102ee0507d5eec21ffa00",
+        "bytes": 42965,
+        "sha256": "94ae2e8c6f5112dd5818dabc15feb1892413ab4ef05279381fe0c38768fa4624"
+      },
+      "format": "file"
+    },
+    {
+      "key": "R125:Retained36Source:File:continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/source-gate-v1/derivation-source.json",
+      "pin": {
+        "path": "continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/source-gate-v1/derivation-source.json",
+        "blob_sha": "82bc847a8adcb28bceb603a1c10ed8455af5b59d",
+        "bytes": 109959,
+        "sha256": "32424a799dc728ec580ce699b6d26025be8fd19be2c482329e7ca82614eb755a"
+      },
+      "format": "file"
+    },
+    {
+      "key": "R125:Retained36Source:File:continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/source-gate-v1/source-review.json",
+      "pin": {
+        "path": "continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/source-gate-v1/source-review.json",
+        "blob_sha": "785b4438ec8761b43e6c33616bd535c0e7eded74",
+        "bytes": 84105,
+        "sha256": "d78244c7e30bc5f23634822b26281c6cde4eb15e0d89903e6869d7c57932732f"
+      },
+      "format": "file"
+    },
+    {
+      "key": "R125:Retained36Source:File:continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/source-gate-v1/README.md",
+      "pin": {
+        "path": "continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/source-gate-v1/README.md",
+        "blob_sha": "68e885a61ad1665b70301947b0caed6d9dd5002b",
+        "bytes": 7337,
+        "sha256": "661af26efd522d4cf554b2673a56ae794b663c153b932df86a20ca2fad0b91f3"
+      },
+      "format": "file"
+    },
+    {
+      "key": "R125:Retained36Source:Input",
+      "pin": {
+        "path": "continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/source-gate-v1/source-input.json",
+        "blob_sha": "cce8d7321e2e0e17ec323069251c803980aba8f6",
+        "bytes": 19803,
+        "sha256": "9fd154f13b9827d3d02f8ea7245e2b0382e2904ef87099143aac3dabc1c0eac4"
+      }
+    },
+    {
+      "key": "R125:Retained36Source:RootReview",
+      "pin": {
+        "path": "continuation/upstream_source_transport_v1/retained-source-custody-v1/loader-v1/complete36-v1/source-gate-v1/root-source-publication-review.json",
+        "blob_sha": "6a8ba1ad46c335b4fecdbd67ccfbac6a8b3c9218",
+        "bytes": 47301,
+        "sha256": "dc8c9e67070710c25519b9879858e4b7d0316bd7b3bb171a52d10d358908afe6"
+      }
+    },
+    {
+      "key": "R125:Retained36SourceActual:Finding",
+      "pin": {
+        "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/root-source-finding.json",
+        "blob_sha": "d51a4dca690e0bbe67e8284282ab2cd4e1a0309a",
+        "bytes": 58089,
+        "sha256": "83feea7bff1ecdecca26c3c1feaad1000a49f93391d7172af177b74de54eda9a"
+      }
+    },
+    {
+      "key": "R125:Retained36SourceActual:Gate",
+      "pin": {
+        "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/actual-source-gate.json",
+        "blob_sha": "b002a3b3d5c79a4996947994372f08ffbd8cf18b",
+        "bytes": 2226,
+        "sha256": "d7d287d8879e68f592400fdbecb4fdb66a170f51197e851c7c78f76b9b066c51"
+      }
+    },
+    {
+      "key": "R125:Retained36SourceActual:DecoderControls",
+      "pin": {
+        "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/decoder-hosted-controls.json",
+        "blob_sha": "a52255638839401d9839146ac2c8e1574110fa33",
+        "bytes": 2374,
+        "sha256": "86fcee4b858f0c324263eb9bfd02c1f28dfe9a553c106327c03c478c6825e981"
+      }
+    },
+    {
+      "key": "R126:CommonSource:Ready",
+      "pin": {
+        "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/common/READY-source-first.json",
+        "blob_sha": "4af55031e272f82acb08454458154380ac6f96b4",
+        "bytes": 50014,
+        "sha256": "c449505590939c5bc0cce11e09663c36ed5b450b11ae791240760046ce5ebad6"
+      },
+      "format": "file"
+    }
+  ],
+  "complete_new_captures": [
+    {
+      "schema": "heptatorch.actual-terminal.capture.v2",
+      "run": 51449552333,
+      "job": 158987268617,
+      "head": "fbd0484d3e34f295ee254c87cec4964917cb9bf4",
+      "workflow_path": ".github/workflows/hia-retained-upstream-complete36-source.yml",
+      "run_attempt": 1,
+      "status": "COMPLETE_TERMINAL_CAPTURED_NO_QUALIFICATION",
+      "qualification_claimed": false,
+      "maximum_log_GETs": 1,
+      "prefix": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/",
+      "intent": {
+        "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/capture-intent.json",
+        "blob_sha": "a7123b2a6b42b25a11fc40c3be3ff81b9a7ec9c5",
+        "bytes": 20604,
+        "sha256": "364f16c03d9ed2c02eed01c3954e3f6f72e1dabfea7116377c6fee719b626cf1"
+      },
+      "wrapper": {
+        "identity": {
+          "blob_sha": "988fd93586c259f4465f23916c31dd47bfb1cda8",
+          "bytes": 2109939,
+          "sha256": "33ec18860f1c6fe54a2d253bcbe5a6e6d2c06c1ff67875b8d0038fc27379a47d"
+        },
+        "storage": "complete-UTF8-parts",
+        "manifest": {
+          "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-tool-response.json.complete-manifest.json",
+          "blob_sha": "f4a15612e695a7e7eb2de1d6c8f5be7f690d0baf",
+          "bytes": 3153,
+          "sha256": "54363afda7e36bcfdc26c9809f7326db3da38c2bc9ede90fb6519f41a98f9aab"
+        },
+        "parts": [
+          {
+            "ordinal": 0,
+            "byte_offset": 0,
+            "pin": {
+              "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-tool-response.json.parts/0000.txt",
+              "blob_sha": "0d0b3b9044aa1ea8a6f69708a75b00066cdeeebd",
+              "bytes": 400000,
+              "sha256": "b5e879d97f7d3bec1addba3c7215584c434246de2fc552f314a398e6557155c8"
+            }
+          },
+          {
+            "ordinal": 1,
+            "byte_offset": 400000,
+            "pin": {
+              "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-tool-response.json.parts/0001.txt",
+              "blob_sha": "ad48dbd64157366d087845457a62a23a374346b3",
+              "bytes": 400000,
+              "sha256": "073b2253a729ee28070ae3ba2809bc5475564621ea08c5439f00d5a7ecba67b9"
+            }
+          },
+          {
+            "ordinal": 2,
+            "byte_offset": 800000,
+            "pin": {
+              "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-tool-response.json.parts/0002.txt",
+              "blob_sha": "5a1a903ebe21f252009c7677ea4d8309253cdc6a",
+              "bytes": 400000,
+              "sha256": "de14d288ac6a3033bba1c97c2fdc19f6dfa4f62cd161ab3baa2486edafa04c58"
+            }
+          },
+          {
+            "ordinal": 3,
+            "byte_offset": 1200000,
+            "pin": {
+              "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-tool-response.json.parts/0003.txt",
+              "blob_sha": "926764d5f4cfeeeb37c81139ff6ca7ae6739d104",
+              "bytes": 400000,
+              "sha256": "a8dc3b9d01e2c7a8eb3908223b0f7c8139fc3a848e8f49d3876220592f71ccf4"
+            }
+          },
+          {
+            "ordinal": 4,
+            "byte_offset": 1600000,
+            "pin": {
+              "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-tool-response.json.parts/0004.txt",
+              "blob_sha": "91b74087c5e3ea22c22a61c7a6761df028724872",
+              "bytes": 400000,
+              "sha256": "3bfcfb4c4ce77b9218355a9b8894cc10edec0025ee6e023faa952ac146dd8cac"
+            }
+          },
+          {
+            "ordinal": 5,
+            "byte_offset": 2000000,
+            "pin": {
+              "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-tool-response.json.parts/0005.txt",
+              "blob_sha": "f3484c8362904ba90eb27eb374bbf76d5e221147",
+              "bytes": 109939,
+              "sha256": "e50d1d6968296dca97a23c6d1b2bfbf6932eb0878ebfa08e49ff206190f530ef"
+            }
+          }
+        ]
+      },
+      "terminal": {
+        "identity": {
+          "blob_sha": "d353ff2be64b635d9502d70e8d77ca0e96c5c17d",
+          "bytes": 2100566,
+          "sha256": "6ffc55e214d7904c5dcec7e4e099420a9e856d3bfdf7dbb0dcee0135c4e8bd48"
+        },
+        "storage": "complete-UTF8-parts",
+        "manifest": {
+          "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-terminal.txt.complete-manifest.json",
+          "blob_sha": "9499a85a2924a94a3695b8ac267ced7eb1288451",
+          "bytes": 3111,
+          "sha256": "a8ceedb8f86a749a88f3cdc5a749f8520fc0955013c578be823f5e921c75e85b"
+        },
+        "parts": [
+          {
+            "ordinal": 0,
+            "byte_offset": 0,
+            "pin": {
+              "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-terminal.txt.parts/0000.txt",
+              "blob_sha": "57a87c24caeae2acf12fa86096532cb80c5292ac",
+              "bytes": 400000,
+              "sha256": "dc682c9c164ed51c570d537ad2f34d562331bfcb87d1032e79e2f01f021f9e42"
+            }
+          },
+          {
+            "ordinal": 1,
+            "byte_offset": 400000,
+            "pin": {
+              "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-terminal.txt.parts/0001.txt",
+              "blob_sha": "3baed78d75ffe26adf22549d73244c20bc72e09a",
+              "bytes": 400000,
+              "sha256": "a1c9fab02a48fb992636c536dc767b66ac48c75399afdd54af0b73ebc0c39a91"
+            }
+          },
+          {
+            "ordinal": 2,
+            "byte_offset": 800000,
+            "pin": {
+              "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-terminal.txt.parts/0002.txt",
+              "blob_sha": "c30e06932e37163001631bb0bc96ec3cea04a973",
+              "bytes": 400000,
+              "sha256": "92928b20174a4d48a7c5763eb05ab6c08be3ce310f10cf1579f239daf81645ef"
+            }
+          },
+          {
+            "ordinal": 3,
+            "byte_offset": 1200000,
+            "pin": {
+              "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-terminal.txt.parts/0003.txt",
+              "blob_sha": "7cc8b9e48103a3a4a3438daeefa0b46b54e2613a",
+              "bytes": 400000,
+              "sha256": "3e6c38bd99c2c46f1525ed43ad0428526fe1cf03497cc987f5f4a639f14f82ba"
+            }
+          },
+          {
+            "ordinal": 4,
+            "byte_offset": 1600000,
+            "pin": {
+              "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-terminal.txt.parts/0004.txt",
+              "blob_sha": "b6d897796e8aab84f173c1b3db431fa0ecbdf33f",
+              "bytes": 400000,
+              "sha256": "1336e09daeb32577917262de43b6338843c194bbd69e5ab0212a742347b22a60"
+            }
+          },
+          {
+            "ordinal": 5,
+            "byte_offset": 2000000,
+            "pin": {
+              "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-terminal.txt.parts/0005.txt",
+              "blob_sha": "f25c8b174161fda25648cf46dc9442276d8cb66f",
+              "bytes": 100566,
+              "sha256": "c7502731541cb7fd11aa6db98c590ca48e258da3549add7b6d9d889962a812fc"
+            }
+          }
+        ]
+      },
+      "transport_stop_reason": null,
+      "original_run_conclusion": "success",
+      "original_job_conclusion": "success",
+      "original_failure_steps": [],
+      "log_GET_count": 1,
+      "capture": {
+        "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/capture.json",
+        "blob_sha": "3bf0eca86888da0481e7007635d3a6c6b6ace26c",
+        "bytes": 7788,
+        "sha256": "90d20780389ba29d1fb5d703b8408f35c34fce3abc245e6bc5341002fe622af7"
+      },
+      "pins": [
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/capture-intent.json",
+          "blob_sha": "a7123b2a6b42b25a11fc40c3be3ff81b9a7ec9c5",
+          "bytes": 20604,
+          "sha256": "364f16c03d9ed2c02eed01c3954e3f6f72e1dabfea7116377c6fee719b626cf1"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-tool-response.json.parts/0000.txt",
+          "blob_sha": "0d0b3b9044aa1ea8a6f69708a75b00066cdeeebd",
+          "bytes": 400000,
+          "sha256": "b5e879d97f7d3bec1addba3c7215584c434246de2fc552f314a398e6557155c8"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-tool-response.json.parts/0001.txt",
+          "blob_sha": "ad48dbd64157366d087845457a62a23a374346b3",
+          "bytes": 400000,
+          "sha256": "073b2253a729ee28070ae3ba2809bc5475564621ea08c5439f00d5a7ecba67b9"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-tool-response.json.parts/0002.txt",
+          "blob_sha": "5a1a903ebe21f252009c7677ea4d8309253cdc6a",
+          "bytes": 400000,
+          "sha256": "de14d288ac6a3033bba1c97c2fdc19f6dfa4f62cd161ab3baa2486edafa04c58"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-tool-response.json.parts/0003.txt",
+          "blob_sha": "926764d5f4cfeeeb37c81139ff6ca7ae6739d104",
+          "bytes": 400000,
+          "sha256": "a8dc3b9d01e2c7a8eb3908223b0f7c8139fc3a848e8f49d3876220592f71ccf4"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-tool-response.json.parts/0004.txt",
+          "blob_sha": "91b74087c5e3ea22c22a61c7a6761df028724872",
+          "bytes": 400000,
+          "sha256": "3bfcfb4c4ce77b9218355a9b8894cc10edec0025ee6e023faa952ac146dd8cac"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-tool-response.json.parts/0005.txt",
+          "blob_sha": "f3484c8362904ba90eb27eb374bbf76d5e221147",
+          "bytes": 109939,
+          "sha256": "e50d1d6968296dca97a23c6d1b2bfbf6932eb0878ebfa08e49ff206190f530ef"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-tool-response.json.complete-manifest.json",
+          "blob_sha": "f4a15612e695a7e7eb2de1d6c8f5be7f690d0baf",
+          "bytes": 3153,
+          "sha256": "54363afda7e36bcfdc26c9809f7326db3da38c2bc9ede90fb6519f41a98f9aab"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-terminal.txt.parts/0000.txt",
+          "blob_sha": "57a87c24caeae2acf12fa86096532cb80c5292ac",
+          "bytes": 400000,
+          "sha256": "dc682c9c164ed51c570d537ad2f34d562331bfcb87d1032e79e2f01f021f9e42"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-terminal.txt.parts/0001.txt",
+          "blob_sha": "3baed78d75ffe26adf22549d73244c20bc72e09a",
+          "bytes": 400000,
+          "sha256": "a1c9fab02a48fb992636c536dc767b66ac48c75399afdd54af0b73ebc0c39a91"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-terminal.txt.parts/0002.txt",
+          "blob_sha": "c30e06932e37163001631bb0bc96ec3cea04a973",
+          "bytes": 400000,
+          "sha256": "92928b20174a4d48a7c5763eb05ab6c08be3ce310f10cf1579f239daf81645ef"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-terminal.txt.parts/0003.txt",
+          "blob_sha": "7cc8b9e48103a3a4a3438daeefa0b46b54e2613a",
+          "bytes": 400000,
+          "sha256": "3e6c38bd99c2c46f1525ed43ad0428526fe1cf03497cc987f5f4a639f14f82ba"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-terminal.txt.parts/0004.txt",
+          "blob_sha": "b6d897796e8aab84f173c1b3db431fa0ecbdf33f",
+          "bytes": 400000,
+          "sha256": "1336e09daeb32577917262de43b6338843c194bbd69e5ab0212a742347b22a60"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-terminal.txt.parts/0005.txt",
+          "blob_sha": "f25c8b174161fda25648cf46dc9442276d8cb66f",
+          "bytes": 100566,
+          "sha256": "c7502731541cb7fd11aa6db98c590ca48e258da3549add7b6d9d889962a812fc"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/complete-terminal.txt.complete-manifest.json",
+          "blob_sha": "9499a85a2924a94a3695b8ac267ced7eb1288451",
+          "bytes": 3111,
+          "sha256": "a8ceedb8f86a749a88f3cdc5a749f8520fc0955013c578be823f5e921c75e85b"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/capture.json",
+          "blob_sha": "3bf0eca86888da0481e7007635d3a6c6b6ace26c",
+          "bytes": 7788,
+          "sha256": "90d20780389ba29d1fb5d703b8408f35c34fce3abc245e6bc5341002fe622af7"
+        }
+      ]
+    }
+  ],
+  "already_captured_run_stops": [
+    51308420394,
+    51313647973,
+    51302350750,
+    51307966704,
+    51309458910,
+    51308769183,
+    51302990399,
+    51284183351,
+    51294175897,
+    51296116408,
+    51297119062,
+    51284183291,
+    51287644988,
+    51289364994,
+    51291166134,
+    51279583683,
+    51279583758,
+    51280614136,
+    51280614250,
+    51275721270,
+    51274929318,
+    51274457194,
+    51271173582,
+    51271777072,
+    51270340881,
+    51267627560,
+    51269128105,
+    51268546473,
+    51265133129,
+    51264576680,
+    51257196012,
+    51257196053,
+    51246376102,
+    51262025864,
+    51262025810,
+    51262525745,
+    51262025787,
+    51262525746,
+    51255575601,
+    51256240831,
+    51256240823,
+    51251547514,
+    51251547767,
+    51249396157,
+    51258265655,
+    51230088484,
+    51258265631,
+    51246074411,
+    51246074371,
+    51233633169,
+    51237271916,
+    51229726854,
+    51240959419,
+    51241574906,
+    51230348492,
+    51228582718,
+    51223493765,
+    51205977756,
+    51225591490,
+    51225591400,
+    51231543176,
+    51202055759,
+    51228690112,
+    51137698007,
+    51163367177,
+    51170823507,
+    51315540057,
+    51322653046,
+    51321264627,
+    51314948843,
+    51326205345,
+    51316917400,
+    51328179516,
+    51330525276,
+    51331113942,
+    51330807663,
+    51335408894,
+    51339001146,
+    51332494702,
+    51343714238,
+    51345460940,
+    51346939140,
+    51347313019,
+    51348633346,
+    51350150487,
+    51352488332,
+    51353094886,
+    51356674920,
+    51360746812,
+    51362401743,
+    51362620595,
+    51365758275,
+    51373223774,
+    51376129749,
+    51378737587,
+    51365049934,
+    51384348647,
+    51370418068,
+    51390321579,
+    51385178416,
+    51390321782,
+    51394750253,
+    51396069727,
+    51398590026,
+    51386138033,
+    51401899490,
+    51397176297,
+    51403725316,
+    51396634409,
+    51409878436,
+    51410435063,
+    51416436840,
+    51418222146,
+    51422238102,
+    51423955406,
+    51426374859,
+    51428161191,
+    51430091057,
+    51432798441,
+    51437579148,
+    51438609834,
+    51438742072,
+    51446512745,
+    51449552333
+  ],
+  "old_closed_archive_budget": {
+    "schema": "heptatorch.original-owner7.metadata-archive-budget.v1",
+    "artifact": 17686785770,
+    "original_run": 51370418068,
+    "actual_readback_run": 51398590026,
+    "maximum_sessions": 1,
+    "sessions_completed": 1,
+    "status": "CLOSED_BOUNDED_SESSION_FAILED_REQUIRED_MANIFEST_MEMBER_CAP",
+    "whole_actual_finding": {
+      "path": "continuation/actual_collector_terminal_recovery_v1/owner-seven-pax-metadata/7945b22caa3b42db936026bb04536bae6e23f0b5/independent-actual-metadata-findings.json",
+      "blob_sha": "4ca231afa0af4e01f319a2b123469998bf32aeb6",
+      "bytes": 23745,
+      "sha256": "e3d44195e1f34b2a61c91ee6ae75df7267fede5f881ac4730df4a0b1ca05f21e"
+    },
+    "actual_payload_attempts": 2,
+    "actual_archive_bytes_transferred": 1618194,
+    "reserved_HTTP_response_read_bytes": 1618196,
+    "selected_bytes": 1072647,
+    "complete_small_members": 7,
+    "remaining_HTTP_requests": 254,
+    "remaining_reserved_HTTP_bytes": 132599532,
+    "remaining_selected_bytes": 66036217,
+    "nested_original_body_count": 0,
+    "tar_payload_opened": false,
+    "repeat_session_authorized": false,
+    "remaining_limit_not_new_session_authorization": true,
+    "unchanged_caps": {
+      "max_single_range_bytes": 33554432,
+      "max_transferred_bytes": 134217728,
+      "max_requests": 256,
+      "cache_block_bytes": 1048576,
+      "max_cache_bytes": 12582912,
+      "max_archive_members": 200000,
+      "max_member_bytes": 16777216,
+      "max_selected_bytes": 67108864,
+      "max_console_stderr_bytes": 65536
+    },
+    "complete_actual_ledger": {
+      "HTTP_attempt_count": 2,
+      "HTTP_budget_includes_failed_attempts": true,
+      "actual_archive_bytes_transferred": 1618194,
+      "attempted_selected_bytes": 1072647,
+      "complete_HTTP_range_attempts": [
+        {
+          "complete_identity": {
+            "blob_sha": "628cf4217bf969ce04cd5928af664f904ef14805",
+            "bytes": 569618,
+            "sha256": "4f68933af52e1141dc0d7bbfc562b6cc93517a013c1b2d1cfdb8d599ea0c397b"
+          },
+          "end_exclusive": 1663611154,
+          "requested_range_bytes": 569618,
+          "reserved_response_read_bytes": 569619,
+          "returned_body_bytes": 569618,
+          "start": 1663041536,
+          "status": "CONFIRMED_COMPLETE_RANGE"
+        },
+        {
+          "complete_identity": {
+            "blob_sha": "17daeae9e5d2cbd1390f7c37f1bdf38735105aff",
+            "bytes": 1048576,
+            "sha256": "7b914803ff22797a918cb246e493252e1ec7e8b289de3b8532aa380f299c54f3"
+          },
+          "end_exclusive": 1048576,
+          "requested_range_bytes": 1048576,
+          "reserved_response_read_bytes": 1048577,
+          "returned_body_bytes": 1048576,
+          "start": 0,
+          "status": "CONFIRMED_COMPLETE_RANGE"
+        }
+      ],
+      "complete_HTTP_range_receipts": [
+        {
+          "end_exclusive": 1663611154,
+          "identity": {
+            "blob_sha": "628cf4217bf969ce04cd5928af664f904ef14805",
+            "bytes": 569618,
+            "sha256": "4f68933af52e1141dc0d7bbfc562b6cc93517a013c1b2d1cfdb8d599ea0c397b"
+          },
+          "start": 1663041536
+        },
+        {
+          "end_exclusive": 1048576,
+          "identity": {
+            "blob_sha": "17daeae9e5d2cbd1390f7c37f1bdf38735105aff",
+            "bytes": 1048576,
+            "sha256": "7b914803ff22797a918cb246e493252e1ec7e8b289de3b8532aa380f299c54f3"
+          },
+          "start": 0
+        }
+      ],
+      "historical_archive_payload_attempts": 0,
+      "remaining_HTTP_attempts": 254,
+      "remaining_reserved_HTTP_bytes": 132599532,
+      "remaining_selected_bytes": 66036217,
+      "requested_HTTP_range_bytes": 1618194,
+      "reserved_HTTP_response_read_bytes": 1618196,
+      "same_single_current_RangeFile": true,
+      "selected_debit_is_conservative_full_cap": false,
+      "transferred_bytes_are_confirmed_successes_only": true
+    }
+  },
+  "tracked115_closed_archive_budget": {
+    "schema": "heptatorch.root.fixed-artifact-one-session-budget.v1",
+    "state": "CLOSED_COMPLETED_WORKFLOW_NO_RETRY",
+    "session_id": "tracked115-artifact17700487853-independent-v1",
+    "source_run": 51423955406,
+    "source_job": 158899378244,
+    "source_head": "fcdbb14bfe1fca23a5b24e03410e355a899c235e",
+    "fixed_artifact": {
+      "id": 17700487853,
+      "name": "tracked-metadata-owner-source-51423955406-1",
+      "archive_bytes": 1920130,
+      "archive_sha256": "e97a9dc1b361e23e7a7738e53c2950c71ca73905b44d97bb466795adc18ef364"
+    },
+    "expected_report": {
+      "unique_member_suffix": "controls/source-report.json",
+      "identity": {
+        "blob_sha": "82fd972f9790eeae9bd46d178c85c6200fe1f72c",
+        "bytes": 1563857,
+        "sha256": "bbf49e08421a3a6e50d24525ee07bd390abd3c0042626df1c2b9abdd34f40fe4"
+      }
+    },
+    "maximum_independent_sessions": 1,
+    "maximum_API_GETs": 1,
+    "maximum_storage_GETs": 1,
+    "automatic_retries": 0,
+    "original115_log_permanently_closed": true,
+    "old104_archive_permanently_closed": true,
+    "reader_run": 51430091057,
+    "reader_job": 158920451461,
+    "activation_commit": "c4586b9d2217f9359513c4008d9b51d762482605",
+    "workflow_conclusion": "success",
+    "recovered_from_complete_capture_and_published_session_contract": true
+  },
+  "new_logical_reader_budget": {
+    "status": "NOT_OPENED",
+    "original_run": 51446512745,
+    "original_job": 158976921256,
+    "original_head": "3223a65c25a477a7e7369b398bdb614fba6d974b",
+    "artifact_id": 17709869160,
+    "artifact_name": "public-logical-tracked-owner-source-51446512745-1",
+    "artifact_bytes": 24123176,
+    "artifact_digest": "sha256:c59c2f3d8a76253bf3dd87ea8168cdf358809d8999be132f77d3fc39035a5334",
+    "artifact_API_GETs": 0,
+    "artifact_storage_GETs": 0,
+    "maximum_artifact_API_GETs": 1,
+    "maximum_artifact_storage_GETs": 1,
+    "only_two_complete_target_members": true,
+    "maximum_total_target_member_bytes": 4162100,
+    "maximum_console_bytes": 2097152,
+    "root_new_log_GETs": 0
+  },
+  "last_verified_head": "daf0f7e954fe9f58969d8d691a1d672535dd9297",
+  "last_verified_tree": "d4b0dd6bae29ded287a01c578dadb4541e3c08e4",
+  "status": {
+    "schema": "heptatorch.continuation-status.v22",
+    "branch": "hia/continuation-20261215",
+    "last_verified_head": "daf0f7e954fe9f58969d8d691a1d672535dd9297",
+    "last_verified_tree": "d4b0dd6bae29ded287a01c578dadb4541e3c08e4",
+    "latest_closed_SOURCE": {
+      "run": 51449552333,
+      "job": 158987268617,
+      "head": "fbd0484d3e34f295ee254c87cec4964917cb9bf4",
+      "capture": {
+        "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/capture.json",
+        "blob_sha": "3bf0eca86888da0481e7007635d3a6c6b6ace26c",
+        "bytes": 7788,
+        "sha256": "90d20780389ba29d1fb5d703b8408f35c34fce3abc245e6bc5341002fe622af7"
+      },
+      "gate": {
+        "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/actual-source-gate.json",
+        "blob_sha": "b002a3b3d5c79a4996947994372f08ffbd8cf18b",
+        "bytes": 2226,
+        "sha256": "d7d287d8879e68f592400fdbecb4fdb66a170f51197e851c7c78f76b9b066c51"
+      },
+      "finding": {
+        "path": "continuation/actual_collector_terminal_recovery_v1/retained36-complete-source/fbd0484d3e34f295ee254c87cec4964917cb9bf4/root-source-finding.json",
+        "blob_sha": "d51a4dca690e0bbe67e8284282ab2cd4e1a0309a",
+        "bytes": 58089,
+        "sha256": "83feea7bff1ecdecca26c3c1feaad1000a49f93391d7172af177b74de54eda9a"
+      },
+      "actual_controls": 56,
+      "root_checks": 257,
+      "source_bodies": 36,
+      "source_files": 88,
+      "source_bytes": 2627098,
+      "source_only": true
+    },
+    "native124": {
+      "intent": {
+        "run": 51447423157,
+        "job": 158980294581,
+        "head": "a5641b67fad5a44c3333e388735d55bda39ca9f7",
+        "workflow_path": ".github/workflows/hia-public4019-f64-metadata-owner-native-qualification-active.yml",
+        "prefix": "continuation/actual_collector_terminal_recovery_v1/f64-seven-native-qualification/a5641b67fad5a44c3333e388735d55bda39ca9f7/",
+        "transport_source_job": 158980005742,
+        "selected_target_job_name": "native",
+        "job_selection_status": "EXACT_NATIVE_JOB_SELECTED"
+      },
+      "jobs": [
+        {
+          "id": 158980005742,
+          "name": "transport_source",
+          "status": "completed",
+          "conclusion": "success",
+          "current": []
+        },
+        {
+          "id": 158980294581,
+          "name": "native",
+          "status": "in_progress",
+          "conclusion": null,
+          "current": [
+            "Prepare exact original wheel entities and same-execution installation report roles"
+          ]
+        }
+      ],
+      "native_log_GETs": 0
+    },
+    "logical_common_SOURCE_candidate": {
+      "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/common/READY-source-first.json",
+      "blob_sha": "4af55031e272f82acb08454458154380ac6f96b4",
+      "bytes": 50014,
+      "sha256": "c449505590939c5bc0cce11e09663c36ed5b450b11ae791240760046ce5ebad6"
+    },
+    "new_reader_closed_budget": {
+      "status": "NOT_OPENED",
+      "original_run": 51446512745,
+      "original_job": 158976921256,
+      "original_head": "3223a65c25a477a7e7369b398bdb614fba6d974b",
+      "artifact_id": 17709869160,
+      "artifact_name": "public-logical-tracked-owner-source-51446512745-1",
+      "artifact_bytes": 24123176,
+      "artifact_digest": "sha256:c59c2f3d8a76253bf3dd87ea8168cdf358809d8999be132f77d3fc39035a5334",
+      "artifact_API_GETs": 0,
+      "artifact_storage_GETs": 0,
+      "maximum_artifact_API_GETs": 1,
+      "maximum_artifact_storage_GETs": 1,
+      "only_two_complete_target_members": true,
+      "maximum_total_target_member_bytes": 4162100,
+      "maximum_console_bytes": 2097152,
+      "root_new_log_GETs": 0
+    },
+    "no_existing_archives_reopened": true,
+    "formal_native_qualification": 0,
+    "formal_native_total": 2590,
+    "formal_derivative_qualification": 0,
+    "formal_derivative_total": 688,
+    "formal_system_qualification": 0,
+    "formal_system_total": 17,
+    "production_qualification": "HOLD",
+    "full_PyTorch_qualification": false
+  },
+  "status_pin": {
+    "path": "continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v22/root-continuation-status.json",
+    "blob_sha": "d6f7535df476ddca3296f20ce715242cd88652fd",
+    "bytes": 3962,
+    "sha256": "5609ab6b2ec84ce23b740793b7f277a856fc667c35d567fc643632c57d3f1158"
+  },
+  "full_PyTorch_qualification": false
+}
