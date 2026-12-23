@@ -1,0 +1,103 @@
+name: Recover the repaired typed permute failure once
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - '.github/workflows/hia-repaired-typed-permute-failure-recovery.yml'
+      - 'continuation/native_failure_report_recovery_v1/repaired-typed-permute-v1/input.json'
+      - 'continuation/native_failure_report_recovery_v1/repaired-typed-permute-v1/read_original_failure.py'
+      - 'continuation/native_failure_report_recovery_v1/repaired-typed-permute-v1/diagnose_original_failure.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recover:
+    name: Diagnose the exact completed repaired typed permute run
+    if: ${{ github.run_attempt == 1 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out all fixed original sources and the bounded diagnostic reader
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/native_failure_report_recovery_v1/repaired-typed-permute-v1/read_original_failure.py
+            /continuation/native_failure_report_recovery_v1/repaired-typed-permute-v1/input.json
+            /continuation/native_failure_report_recovery_v1/repaired-typed-permute-v1/complete-reader-derivation.json
+            /continuation/native_failure_report_recovery_v1/repaired-typed-permute-v1/diagnose_original_failure.py
+            /continuation/native_failure_report_recovery_v1/two-original-runs-v1/read_two_original_failures.py
+            /continuation/native_failure_report_recovery_v1/two-original-runs-v1/typed-permute-input.json
+            /continuation/typed_permute_noad_v1/native-qualification-v1/run_typed_permute.py
+            /continuation/typed_permute_noad_v1/native-qualification-v1/fixture-input.json
+            /tests/public_tensor_training_main3908_v1/common.py
+            /continuation/typed_permute_noad_v1/native-qualification-v1/actual-plan.json
+            /continuation/typed_permute_noad_v1/native-qualification-v1/actual_suite.py
+      - name: Verify the exact original tuple and unchanged source controls
+        id: controls
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          export TYPED_RECOVERY_SCOPE="$RUNNER_TEMP/hia-repaired-typed-failure-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf 'TYPED_RECOVERY_SCOPE=%s\n' "$TYPED_RECOVERY_SCOPE" >> "$GITHUB_ENV"
+          test ! -e "$TYPED_RECOVERY_SCOPE"
+          mkdir -p "$TYPED_RECOVERY_SCOPE"
+          sha256sum --check <<'PINS'
+          0ede87c5f498b17b71f6f862d8ffb8f8f20763d0516baafee3e901c5f77db2da  continuation/native_failure_report_recovery_v1/repaired-typed-permute-v1/read_original_failure.py
+          33b2d799b7974bbdacdac77181a6bbabb3932d8cd7889464a9e5fdd339df9616  continuation/native_failure_report_recovery_v1/repaired-typed-permute-v1/input.json
+          083d17169c98f5036891359955e56d87e2b92d99ea8d57be652861583edd5649  continuation/native_failure_report_recovery_v1/repaired-typed-permute-v1/complete-reader-derivation.json
+          e897c8e5819b8037e66904294209a2846f4b65c02c49598527d3222d6143a314  continuation/native_failure_report_recovery_v1/repaired-typed-permute-v1/diagnose_original_failure.py
+          b7972ff8caf20de06b7f957cdf9396847c04b5ff5d5af77887dc14a661c6d166  continuation/native_failure_report_recovery_v1/two-original-runs-v1/read_two_original_failures.py
+          7cac27c8592420266745b757b8d974e227a4aef8a5f09cd2c5f2b87e000ef3d1  continuation/native_failure_report_recovery_v1/two-original-runs-v1/typed-permute-input.json
+          8590f969f29eb74a30e74fc3b29c888f6971390bbf4508179d4b823656dd1ba2  continuation/typed_permute_noad_v1/native-qualification-v1/run_typed_permute.py
+          c9c20aa3a4906058ce8be33416bed435b3429ad0bd6f72aa13b9468a5d732786  continuation/typed_permute_noad_v1/native-qualification-v1/fixture-input.json
+          ccb6250952a74529adfa2b7683ccbd32d40509f4b017a2d14f36a5969f800ba0  tests/public_tensor_training_main3908_v1/common.py
+          8da2e0dbde58e834e086f8ad6f6c6ca47b70b336daeb7c6a0cc707e2bd9df10f  continuation/typed_permute_noad_v1/native-qualification-v1/actual-plan.json
+          54c6c07748de831d38d6ece9209e57ceaafbefa4e6cc3f75eb2c99b48fca918f  continuation/typed_permute_noad_v1/native-qualification-v1/actual_suite.py
+          PINS
+          timeout --signal=INT --kill-after=10s 60s \
+            python3.12 -I -S -B continuation/native_failure_report_recovery_v1/repaired-typed-permute-v1/diagnose_original_failure.py \
+              --mode controls --repository "$GITHUB_WORKSPACE" \
+              --input continuation/native_failure_report_recovery_v1/repaired-typed-permute-v1/input.json --input-sha256 33b2d799b7974bbdacdac77181a6bbabb3932d8cd7889464a9e5fdd339df9616 \
+              --output "$TYPED_RECOVERY_SCOPE/source-controls" \
+              2>&1 | tee "$TYPED_RECOVERY_SCOPE/source-controls.console"
+      - name: Read the bounded original reports from the one exact failed artifact
+        id: original
+        timeout-minutes: 12
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          timeout --signal=INT --kill-after=30s 600s \
+            python3.12 -I -S -B continuation/native_failure_report_recovery_v1/repaired-typed-permute-v1/read_original_failure.py \
+              --input continuation/native_failure_report_recovery_v1/repaired-typed-permute-v1/input.json --input-sha256 33b2d799b7974bbdacdac77181a6bbabb3932d8cd7889464a9e5fdd339df9616 \
+              --output "$TYPED_RECOVERY_SCOPE/recovery" \
+              2>&1 | tee "$TYPED_RECOVERY_SCOPE/recovery.console"
+      - name: Diagnose complete stored failures and compare only valid complete saved suites
+        if: ${{ always() && steps.controls.outcome == 'success' }}
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=INT --kill-after=30s 120s \
+            python3.12 -I -S -B continuation/native_failure_report_recovery_v1/repaired-typed-permute-v1/diagnose_original_failure.py \
+              --mode project --repository "$GITHUB_WORKSPACE" \
+              --input continuation/native_failure_report_recovery_v1/repaired-typed-permute-v1/input.json --input-sha256 33b2d799b7974bbdacdac77181a6bbabb3932d8cd7889464a9e5fdd339df9616 \
+              --recovery "$TYPED_RECOVERY_SCOPE/recovery" --output "$TYPED_RECOVERY_SCOPE/phase" \
+              2>&1 | tee "$TYPED_RECOVERY_SCOPE/phase.console"
+      - name: Retain all complete original members and partial diagnostics
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: repaired-typed-permute-original-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-repaired-typed-failure-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          include-hidden-files: true
