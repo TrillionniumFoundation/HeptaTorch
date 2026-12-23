@@ -1,0 +1,262 @@
+name: HIA permute self-seed Storage SOURCE
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/**'
+      - '.github/workflows/hia-permute-self-seed-storage-source.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-permute-self-seed-storage-source-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout the complete current source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Initialize fresh SOURCE retention
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE_SCOPE="$RUNNER_TEMP/hia-permute-self-seed-storage-source-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir "$SOURCE_SCOPE"
+          echo "SOURCE_SCOPE=$SOURCE_SCOPE" >> "$GITHUB_ENV"
+      - name: Verify all 105 whole inputs and compile all 13 Python programs
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          python3.12 -I -S -B - <<'SOURCE_BOOTSTRAP' > "$SOURCE_SCOPE/bootstrap.stdout" 2> "$SOURCE_SCOPE/bootstrap.stderr"
+          import hashlib, json, os, re, stat, subprocess, sys
+          from pathlib import Path
+          PROGRAM = {"path":"continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/check_source.py","blob_sha":"8c047f12ee55045b416afaec2a7c6dbbb24a523b","bytes":54514,"sha256":"c7bc212f85422666fac41bf961bacc68acb9e6c17b8ef76a8ca8e32affe88287"}
+          INPUT = {"path":"continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/complete-input.json","blob_sha":"5c440b2869cc56e70b3bf54e141029f7390c8270","bytes":42647,"sha256":"52503e507c68ba61cbdf807af1557ded05b2bc9116f3f46b7d4fe5185c601c56"}
+          WORKFLOW = ".github/workflows/hia-permute-self-seed-storage-source.yml"
+          root = Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
+          scope = Path(os.environ["SOURCE_SCOPE"]).resolve(strict=True)
+          assert Path.cwd().resolve() == root
+          assert sys.version_info[:2] == (3, 12) and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
+          def identity(raw):
+              return dict(blob_sha=hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
+                          bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+          def read(pin):
+              assert set(pin) == {"path", "blob_sha", "bytes", "sha256"}
+              path = Path(pin["path"])
+              assert not path.is_absolute() and path.as_posix() == pin["path"] and ".." not in path.parts
+              full = root
+              for part in path.parts:
+                  full /= part
+                  assert not full.is_symlink()
+              with full.open("rb") as stream:
+                  before = os.fstat(stream.fileno())
+                  assert stat.S_ISREG(before.st_mode) and before.st_size == pin["bytes"] <= 1 << 20
+                  raw = stream.read((1 << 20) + 1)
+                  assert stream.read(1) == b""
+                  after = os.fstat(stream.fileno())
+              fields = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns")
+              assert tuple(getattr(before, key) for key in fields) == tuple(getattr(after, key) for key in fields)
+              assert identity(raw) == {key: pin[key] for key in ("blob_sha", "bytes", "sha256")}
+              return raw
+          program = read(PROGRAM)
+          raw_input = read(INPUT)
+          document = json.loads(raw_input)
+          assert document["roles"]["program"] == PROGRAM
+          assert len(document["files"]) == len({pin["path"] for pin in document["files"]}) == 105
+          compiled, files = [], []
+          for pin in document["files"]:
+              raw = read(pin)
+              files.append(pin)
+              if pin["path"].endswith(".py"):
+                  compile(raw, pin["path"], "exec", dont_inherit=True, optimize=0)
+                  compiled.append(pin)
+          assert len(compiled) == document["expected"]["compiled_python"] == 11
+          workflow_path = root / WORKFLOW
+          assert not workflow_path.is_symlink()
+          workflow_raw = workflow_path.read_bytes()
+          workflow_identity = identity(workflow_raw)
+          git_blob = subprocess.run(["git", "rev-parse", "HEAD:" + WORKFLOW], cwd=root,
+              check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30).stdout.decode("ascii").strip()
+          git_head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root,
+              check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30).stdout.decode("ascii").strip()
+          assert git_blob == workflow_identity["blob_sha"] and git_head == os.environ["GITHUB_SHA"]
+          lines = workflow_raw.splitlines(keepends=True)
+          embedded = []
+          index = 0
+          while index < len(lines):
+              match = re.fullmatch(rb"( +)python3[.]12 -I -S -B - <<'([A-Z_]+)'(?: [^\n]*)?\n", lines[index])
+              if not match:
+                  index += 1
+                  continue
+              indent, delimiter = match.groups()
+              index += 1
+              body = []
+              while index < len(lines):
+                  line = lines[index]
+                  if line == indent + delimiter + b"\n":
+                      break
+                  if line == b"\n":
+                      body.append(line)
+                  else:
+                      assert line.startswith(indent), "complete nonblank workflow Python indentation"
+                      body.append(line[len(indent):])
+                  index += 1
+              assert index < len(lines), "whole workflow Python delimiter"
+              raw = b"".join(body)
+              compile(raw, WORKFLOW + ":" + delimiter.decode("ascii"), "exec", dont_inherit=True, optimize=0)
+              embedded.append(dict(delimiter=delimiter.decode("ascii"), identity=identity(raw)))
+              index += 1
+          assert [row["delimiter"] for row in embedded] == ["SOURCE_BOOTSTRAP", "SOURCE_EMIT"]
+          assert workflow_path.read_bytes() == workflow_raw and read(INPUT) == raw_input and read(PROGRAM) == program
+          report = dict(schema="heptatorch.permute-self-seed-storage.bootstrap.v1",
+              status="PASS_WHOLE_FIXED_SOURCE_COMPILE_ONLY", actual_CPython=True,
+              actual_native=False, actual_Torch=False, actual_HIA_compiler=False,
+              program=PROGRAM, input=INPUT, complete_files=files, compiled_python=compiled,
+              workflow=dict(path=WORKFLOW, identity=workflow_identity, git_head=git_head),
+              complete_embedded_python=embedded, complete_python_program_count=13)
+          raw_report = (json.dumps(report, sort_keys=True, indent=2, allow_nan=False) + "\n").encode("utf-8")
+          with (scope / "bootstrap-report.json").open("xb") as stream:
+              stream.write(raw_report)
+              stream.flush()
+              os.fsync(stream.fileno())
+          assert (scope / "bootstrap-report.json").read_bytes() == raw_report
+          print(json.dumps(dict(status=report["status"], complete_files=len(files),
+              compiled_python=len(compiled), embedded_python=len(embedded),
+              actual_native=False, actual_Torch=False), sort_keys=True), flush=True)
+          SOURCE_BOOTSTRAP
+          rc=$?
+          printf '%s\n' "$rc" > "$SOURCE_SCOPE/bootstrap.exitcode"
+          exit "$rc"
+      - name: Execute full source graph, exact original record projections and closed route controls
+        timeout-minutes: 12
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          timeout --signal=TERM --kill-after=30s 600s \
+            python3.12 -I -S -B 'continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/check_source.py' \
+            --repository "$GITHUB_WORKSPACE" \
+            --input-path 'continuation/f64_permute_gradient_layout_v1/self-seed-storage-v1/complete-input.json' \
+            --input-blob-sha '5c440b2869cc56e70b3bf54e141029f7390c8270' \
+            --input-bytes 42647 \
+            --input-sha256 '52503e507c68ba61cbdf807af1557ded05b2bc9116f3f46b7d4fe5185c601c56' \
+            --output "$SOURCE_SCOPE/checked" \
+            > "$SOURCE_SCOPE/source.stdout" 2> "$SOURCE_SCOPE/source.stderr"
+          rc=$?
+          printf '%s\n' "$rc" > "$SOURCE_SCOPE/source.exitcode"
+          exit "$rc"
+      - name: Retain bounded complete SOURCE records after stop
+        if: always()
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'SOURCE_EMIT'
+          import base64, hashlib, json, os, stat
+          from pathlib import Path
+          scope = Path(os.environ["SOURCE_SCOPE"]).resolve(strict=True)
+          roles = [
+              ("source-report", "checked/source-report.json"),
+              ("source-stderr", "source.stderr"),
+              ("bootstrap-stderr", "bootstrap.stderr"),
+              ("recorded-partial-projections", "checked/recorded-partial-projections.json"),
+              ("route-controls", "checked/route-controls.json"),
+              ("rejection-controls", "checked/rejection-controls.json"),
+              ("source-stdout", "source.stdout"),
+              ("source-exitcode", "source.exitcode"),
+              ("bootstrap-report", "bootstrap-report.json"),
+              ("bootstrap-stdout", "bootstrap.stdout"),
+              ("bootstrap-exitcode", "bootstrap.exitcode"),
+              ("complete-source-graph", "checked/complete-source-graph.json"),
+              ("structure-ssa", "checked/structure-ssa.json"),
+              ("typed-calls", "checked/typed-calls.json"),
+          ]
+          limit = 2 << 20
+          payload_limit = 1 << 20
+          whole_read_limit = 128 << 20
+          packet = dict(schema="heptatorch.permute-self-seed-storage.complete-source-console.v1",
+              source_only=True, actual_native=False, actual_Torch=False,
+              native_activation_permitted=False, console_bytes_limit=limit,
+              complete_file_index=[], complete_payloads=[])
+          candidates = []
+          for role, relative in roles:
+              path = scope / relative
+              if not path.exists():
+                  packet["complete_file_index"].append(dict(role=role, relative=relative, status="MISSING"))
+                  continue
+              walk = scope
+              for part in Path(relative).parts:
+                  walk /= part
+                  assert not walk.is_symlink()
+              with path.open("rb") as stream:
+                  before = os.fstat(stream.fileno())
+                  assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+                  assert 0 <= before.st_size <= whole_read_limit
+                  sha256 = hashlib.sha256()
+                  blob = hashlib.sha1(b"blob " + str(before.st_size).encode("ascii") + b"\0")
+                  retained = [] if before.st_size <= payload_limit else None
+                  total = 0
+                  while True:
+                      chunk = stream.read(1 << 16)
+                      if not chunk:
+                          break
+                      total += len(chunk)
+                      assert total <= before.st_size
+                      sha256.update(chunk)
+                      blob.update(chunk)
+                      if retained is not None:
+                          retained.append(chunk)
+                  after = os.fstat(stream.fileno())
+              fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+              assert tuple(getattr(before, key) for key in fields) == tuple(getattr(after, key) for key in fields)
+              assert total == before.st_size
+              pin = dict(blob_sha=blob.hexdigest(), bytes=total, sha256=sha256.hexdigest())
+              row = dict(role=role, relative=relative, status="COMPLETE_FILE_INDEX",
+                  identity=pin, complete_file_read=True, complete_local_file_retained=True,
+                  partial_payload_emitted=False, payload_emitted=False)
+              packet["complete_file_index"].append(row)
+              if retained is not None:
+                  raw = b"".join(retained)
+                  assert len(raw) == total
+                  candidates.append((row, dict(role=role, identity=pin, encoding="base64",
+                                               complete_bytes=base64.b64encode(raw).decode("ascii"))))
+          def render():
+              return (json.dumps(packet, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+                                 allow_nan=False) + "\n").encode("ascii")
+          assert len(render()) <= limit
+          for row, payload in candidates:
+              packet["complete_payloads"].append(payload)
+              row["payload_emitted"] = True
+              if len(render()) > limit:
+                  row["payload_emitted"] = False
+                  packet["complete_payloads"].pop()
+          for row in packet["complete_file_index"]:
+              if row["role"] == "source-report" and row["status"] == "COMPLETE_FILE_INDEX" and row["identity"]["bytes"] <= payload_limit:
+                  assert row["payload_emitted"], "complete small main SOURCE report has first payload priority"
+          raw = render()
+          assert len(raw) <= limit
+          with (scope / "complete-console-packet.json").open("xb") as stream:
+              stream.write(raw)
+              stream.flush()
+              os.fsync(stream.fileno())
+          assert (scope / "complete-console-packet.json").read_bytes() == raw
+          print(raw.decode("ascii"), end="", flush=True)
+          SOURCE_EMIT
+      - name: Upload every complete or partial SOURCE output
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: permute-self-seed-storage-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.SOURCE_SCOPE }}
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
