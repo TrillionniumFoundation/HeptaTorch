@@ -1,0 +1,11 @@
+# Fixed Owner successor: original core suites and native adapters
+
+This source-only binding package preserves the original F64 mean71 and typed-permute70 numerical suites, comparison functions, child supervision and complete raw retention. They share the newly fixed Owner build with the public collectors; their small direct-core Runtime retains its original operation methods. The current public Runtime, including the integer-axis semantics, remains a separate explicitly bound public package on the same image.
+
+The Owner source itself is c7cc035dc34abf1015f264d3cae42cda02a1a1f2. All 63 other complete unit sources remain identical to the predecessor. The original 64-unit source checking, two cold builds, object/ELF/stack verification, 130 build processes and original Owner probe readback remain admission requirements. Previous numerical results do not qualify this candidate.
+
+The Runtime changes are restricted to loading/admission and one versioned terminal provenance receipt. Each of seven native adapters retains its original Owner bytes, length, live objects, CAS, request frames, journal, lifecycle and EOF predicates. Their shared 2,586-byte provenance helper instead requires the exact current profile and all three complete source/component/unit identities. The original arg164 adapter keeps five empty checks; the scalar29 adapter keeps four. Neither checkpoint draining nor Owner-state normalization is added.
+
+Both core collectors retain their complete original source/child/collector/comparison functions. The original mean71 suite still plans 142 paired comparisons, 28 native controls and two empty Owner proofs over two colds. The original typed70 suite still plans 140 comparisons, 30 native controls and 32 empty Owner proofs. Actual results are pending. The full 7-invocation package separately retains all seven numerical scopes and uses the same two cold builds.
+
+Every code and fixture change has a complete literal forward/inverse route. These hosted source derivations are not CPython, HIA compiler, native or Torch execution. A fresh actual SOURCE gate must import the real adapter modules, execute the exact provenance checks, and validate all inputs before any native qualification is activated. No workflow, ref, commit or canonical installation is changed by this package.
