@@ -1,0 +1,126 @@
+{
+  "controller": "import sys,json,pathlib,hashlib,os,stat,io,tarfile,lzma,base64,traceback,subprocess,time\nq=json.load(sys.stdin);O=pathlib.Path(q[\"output\"]);O.mkdir(parents=True,exist_ok=False);watch={};F=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")\ndef enc(x):return(json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef pin(b):return{\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef read(p,e=None):\n p=pathlib.Path(p);assert p.is_absolute()and not any(x.is_symlink()for x in(p,*p.parents));s=p.stat();assert stat.S_ISREG(s.st_mode)and s.st_nlink==1;f={k:str(getattr(s,k))for k in F};b=p.read_bytes();assert f=={k:str(getattr(p.stat(),k))for k in F};v={**pin(b),\"physical\":f}\n if e:assert pin(b)=={k:e[k]for k in(\"bytes\",\"sha256\")},str(p)\n assert str(p)not in watch or watch[str(p)]==v;watch[str(p)]=v;return b\ndef put(p,b):\n p=pathlib.Path(p);p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:f.write(b)\n os.chmod(p,0o600);assert read(p)==b;return{\"path\":str(p),**pin(b)}\ndef inventory(root):return sorted(x.relative_to(root).as_posix()for x in root.rglob(\"*\")if x.is_file())\ndef parts(raw,name,decoded):\n encoded=base64.b64encode(raw);out=[]\n for i,start in enumerate(range(0,len(encoded),61440)):\n  rel=name+\"/part-%04d.b64\"%i;p=put(O/rel,encoded[start:start+61440]+b\"\\n\");out.append({\"path\":rel,**{k:p[k]for k in(\"bytes\",\"sha256\")}})\n return{\"parts\":out,\"compressed\":pin(raw),\"decoded\":decoded}\nput(O/\"producer.py\",q[\"controller\"].encode());put(O/\"REQUEST.json\",enc(q));report={\"status\":\"RUNNING\",\"native_executed\":False}\ntry:\n selected={};root_members={}\n for logical,host in q[\"roots\"].items():\n  root=pathlib.Path(host);assert root.is_dir();names=inventory(root);root_members[host]=names\n  for name in names:assert logical+\"/\"+name not in selected;selected[logical+\"/\"+name]=root/name\n for logical,row in q[\"files\"].items():assert logical not in selected;selected[logical]=pathlib.Path(row[\"path\"]);read(row[\"path\"],row if \"bytes\"in row else None)\n frozen={};members={}\n for name,p in sorted(selected.items()):\n  b=read(p);frozen[name]=b;members[name]={**pin(b),\"mode\":stat.S_IMODE(p.stat().st_mode)}\n memb=enc(members);put(O/\"MEMBERS.raw.json\",memb)\n data=io.BytesIO()\n with tarfile.open(fileobj=data,mode=\"w\",format=tarfile.PAX_FORMAT)as archive:\n  for name,b in frozen.items():\n   r=tarfile.TarInfo(name);r.size=len(b);r.mode=members[name][\"mode\"];r.uid=r.gid=r.mtime=0;r.uname=r.gname=\"\";archive.addfile(r,io.BytesIO(b))\n raw=data.getvalue();compressed=lzma.compress(raw,format=lzma.FORMAT_XZ,preset=6)\n put(O/\"complete.tar.xz\",compressed)\n decoder=lzma.LZMADecompressor();decoded=decoder.decompress(compressed);assert decoder.eof and not decoder.unused_data and decoded==raw\n with tarfile.open(fileobj=io.BytesIO(decoded),mode=\"r:\")as archive:\n  rows=archive.getmembers();assert [x.name for x in rows]==sorted(members)\n  for r in rows:assert r.isfile()and archive.extractfile(r).read()==frozen[r.name]\n if q[\"publish\"]:\n  contract={\"schema\":\"heptatorch.complete-evidence-archive.r43.v1\",\"files\":len(members),\"bytes\":sum(x[\"bytes\"]for x in members.values()),\"archive\":parts(compressed,\"archive\",pin(raw)),\"members\":parts(lzma.compress(memb,format=lzma.FORMAT_XZ,preset=6),\"members\",pin(memb)),\"native_executed\":False,\"runtime_qualified\":False,\"roots\":q[\"roots\"],\"key_files\":q[\"files\"]}\n  index=put(O/\"EVIDENCE.json\",enc(contract));put(O/\"restore_evidence.py\",q[\"restore\"].encode());compile(q[\"restore\"],\"restore_evidence.py\",\"exec\")\n  actual=pathlib.Path(q[\"restore_output\"]);proc=subprocess.run([\"/usr/bin/python3\",\"-I\",\"-S\",\"-B\",str(O/\"restore_evidence.py\"),\"--inputs-sha256\",index[\"sha256\"],\"--output\",str(actual)],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=600,check=False)\n  put(O/\"restore.stdout\",proc.stdout);put(O/\"restore.stderr\",proc.stderr);assert proc.returncode==0,proc.stderr.decode(errors=\"replace\");recovery=json.loads(proc.stdout);assert recovery[\"files\"]==len(members)and recovery[\"status\"]==\"PASS_ALL_EVIDENCE_MEMBERS_RESTORED\"\n else:index=None;recovery=None\n for root,names in root_members.items():assert inventory(pathlib.Path(root))==names\n for path in list(watch):read(path)\n report.update(status=\"PASS_COMPLETE_ARCHIVE_AND_WHOLE_BYTE_RESTORE\"if q[\"publish\"]else\"PASS_COMPLETE_FIXED_HOST_ARCHIVE_VERIFIED\",files=len(members),bytes=sum(x[\"bytes\"]for x in members.values()),archive={\"path\":str(O/\"complete.tar.xz\"),**pin(compressed)},tar=pin(raw),members={\"path\":str(O/\"MEMBERS.raw.json\"),**pin(memb)},index=index,recovery=recovery,all_source_bytes_and_nine_fields_unchanged=True,source_roots_membership_unchanged=True,public_git_archive=q[\"publish\"])\nexcept BaseException as error:report.update(status=\"FAIL\",error={\"type\":type(error).__name__,\"message\":str(error),\"traceback\":traceback.format_exc()})\nr=put(O/\"REPORT.json\",enc(report));print(json.dumps({\"status\":report[\"status\"],\"report\":r,\"files\":report.get(\"files\"),\"bytes\":report.get(\"bytes\"),\"archive\":report.get(\"archive\"),\"index\":report.get(\"index\"),\"error\":report.get(\"error\")}),flush=True);sys.exit(report[\"status\"]==\"FAIL\")\n",
+  "files": {
+    "broad/ACTUAL_GUARD_REQUEST.json": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-broad-v1/ACTUAL_GUARD_REQUEST.json"
+    },
+    "broad/ORIGINAL_GUARD_REQUEST.json": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-broad-v1/ORIGINAL_GUARD_REQUEST.json"
+    },
+    "broad/REQUEST.json": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-broad-v1/REQUEST.json"
+    },
+    "broad/REQUEST_DERIVATION.json": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-broad-v1/REQUEST_DERIVATION.json"
+    },
+    "broad/actual/REPORT.json": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-broad-v1/actual/REPORT.json"
+    },
+    "broad/controller.py": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-broad-v1/controller.py"
+    },
+    "broad/guard/GUARD.json": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-broad-v1/guard/GUARD.json"
+    },
+    "package-construction-v2/REPORT.json": {
+      "bytes": 20718,
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-publication-v2/REPORT.json",
+      "sha256": "eda14588c1e5dd8876ff4f065e8b62d6ad6c83c5ddc268ee5d0353efb57ebcfd"
+    },
+    "packaging-failure-v1/REPORT.json": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-publication-v1/REPORT.json"
+    },
+    "packaging-failure-v1/REQUEST.json": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-publication-v1/REQUEST.json"
+    },
+    "packaging-failure-v1/controller.py": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-publication-v1/controller.py"
+    },
+    "public/REPORT.json": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-publication-v2/public-run-v1/REPORT.json"
+    },
+    "public/build/ARTIFACTS.json": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-publication-v2/public-run-v1/build/ARTIFACTS.json"
+    },
+    "public/build/REPORT.json": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-publication-v2/public-run-v1/build/REPORT.json"
+    },
+    "public/build/SOURCE_RESTORE.json": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-publication-v2/public-run-v1/build/SOURCE_RESTORE.json"
+    },
+    "public/build/cold-qualification-v1/cold1/build.json": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-publication-v2/public-run-v1/build/cold-qualification-v1/cold1/build.json"
+    },
+    "public/build/cold-qualification-v1/report.json": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-publication-v2/public-run-v1/build/cold-qualification-v1/report.json"
+    },
+    "public/build/cold-request.json": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-publication-v2/public-run-v1/build/cold-request.json"
+    },
+    "public/build/source-qualification-v1/report.json": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-publication-v2/public-run-v1/build/source-qualification-v1/report.json"
+    },
+    "public/build/toolchain-inputs.json": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-publication-v2/public-run-v1/build/toolchain-inputs.json"
+    },
+    "public/invocation.json": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-publication-v2/public-run-v1/invocation.json"
+    },
+    "source-v5/FULL60_INVERSE.json": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-f32-cold-v5/FULL60_INVERSE.json"
+    },
+    "source-v5/OWNERSHIP.json": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-f32-cold-v5/OWNERSHIP.json"
+    },
+    "source-v5/REPORT.json": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-f32-cold-v5/REPORT.json"
+    },
+    "source-v5/REQUEST.json": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-f32-cold-v5/REQUEST.json"
+    },
+    "source-v5/SOURCE_PROOF.json": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-f32-cold-v5/SOURCE_PROOF.json"
+    },
+    "source-v5/cold-report.json": {
+      "bytes": 37834,
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-f32-cold-v5/cold-qualification-v1/report.json",
+      "sha256": "8dc09153fc1a27ad744da06509f5d550af1e7df886f2d3f442e2a70a197fea3e"
+    },
+    "source-v5/cold-request.json": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-f32-cold-v5/cold-request.json"
+    },
+    "source-v5/controller.py": {
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-f32-cold-v5/controller.py"
+    },
+    "source-v5/native-build.json": {
+      "bytes": 69245,
+      "path": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-f32-cold-v5/cold-qualification-v1/cold1/build.json",
+      "sha256": "bc3ba22161b8cbcc233870d6c94227907d0b5003068b64b4f7a4d01bd5b28c4f"
+    }
+  },
+  "output": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-publication-v2/package/evidence",
+  "publish": true,
+  "restore": "#!/usr/bin/env python3\n\"\"\"Restore a complete pinned evidence archive; this grants no native qualification.\"\"\"\nimport argparse,base64,hashlib,io,json,lzma,os,stat,tarfile\nfrom pathlib import Path,PurePosixPath\nHERE=Path(__file__).absolute().parent\ndef need(x,m):\n if not x:raise ValueError(m)\ndef pin(b):return{\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef clean(p):\n need(p.is_absolute()and\"..\"not in p.parts and not any(x.is_symlink()for x in(p,*p.parents)),\"ordinary absolute path\");return p\ndef relative(root,n):\n p=PurePosixPath(n);need(isinstance(n,str)and n and not p.is_absolute()and str(p)==n and\"..\"not in p.parts and\"\\\\\"not in n,\"canonical member\");return clean(root/n)\ndef read(p,e):\n clean(p);s=p.stat();need(stat.S_ISREG(s.st_mode)and s.st_nlink==1,\"ordinary one-link file\");b=p.read_bytes();t=p.stat()\n fields=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")\n need(all(getattr(s,k)==getattr(t,k)for k in fields)and pin(b)=={k:e[k]for k in(\"bytes\",\"sha256\")},\"whole input identity\");return b\ndef stream(v):\n blocks=[]\n for part in v[\"parts\"]:\n  b=read(relative(HERE,part[\"path\"]),part);need(b.endswith(b\"\\n\")and b\"\\n\"not in b[:-1],\"canonical base64\");blocks.append(b[:-1])\n compressed=base64.b64decode(b\"\".join(blocks),validate=True);need(pin(compressed)==v[\"compressed\"],\"compressed stream pin\")\n d=lzma.LZMADecompressor(format=lzma.FORMAT_XZ);raw=d.decompress(compressed,max_length=v[\"decoded\"][\"bytes\"]+1)\n need(d.eof and not d.unused_data and pin(raw)==v[\"decoded\"],\"one pinned complete stream\");return raw\ndef main():\n p=argparse.ArgumentParser(description=__doc__,allow_abbrev=False);p.add_argument(\"--inputs-sha256\",required=True);p.add_argument(\"--output\",type=Path,required=True);a=p.parse_args()\n index_raw=(HERE/\"EVIDENCE.json\").read_bytes();need(hashlib.sha256(index_raw).hexdigest()==a.inputs_sha256,\"evidence index pin\");index=json.loads(index_raw);need(index[\"schema\"]==\"heptatorch.complete-evidence-archive.r43.v1\",\"schema\")\n output=clean(a.output.absolute());need(not output.exists()and output!=HERE and HERE not in output.parents and output not in HERE.parents,\"new separate output\");output.mkdir(parents=True,mode=0o700)\n members=json.loads(stream(index[\"members\"]));need(len(members)==index[\"files\"],\"complete member count\");raw=stream(index[\"archive\"]);restored={}\n with tarfile.open(fileobj=io.BytesIO(raw),mode=\"r:\")as archive:\n  rows=archive.getmembers();need([r.name for r in rows]==sorted(members),\"exact sorted archive membership\")\n  for r in rows:\n   e=members[r.name];need(r.isfile()and r.size==e[\"bytes\"]and r.mode==e[\"mode\"]and r.uid==r.gid==0 and r.mtime==0 and r.uname==r.gname==\"\"and set(r.pax_headers)<=set([\"path\"]),\"ordinary deterministic archive member\")\n   b=archive.extractfile(r).read();need(pin(b)=={k:e[k]for k in(\"bytes\",\"sha256\")},\"whole member pin\")\n   dest=relative(output,r.name);dest.parent.mkdir(parents=True,exist_ok=True,mode=0o700)\n   with os.fdopen(os.open(dest,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,e[\"mode\"]),\"wb\")as f:need(f.write(b)==len(b),\"short write\")\n   os.chmod(dest,e[\"mode\"]);need(read(dest,e)==b,\"whole restored readback\");restored[r.name]=pin(b)\n need(sorted(x.relative_to(output).as_posix()for x in output.rglob(\"*\")if x.is_file())==sorted(members),\"restored complete membership\")\n need(sum(r[\"bytes\"]for r in restored.values())==index[\"bytes\"],\"restored complete bytes\")\n print(json.dumps({\"status\":\"PASS_ALL_EVIDENCE_MEMBERS_RESTORED\",\"files\":len(members),\"bytes\":index[\"bytes\"],\"native_executed\":False,\"runtime_qualified\":False,\"evidence_inputs\":{\"bytes\":len(index_raw),\"sha256\":a.inputs_sha256},\"output\":str(output)},sort_keys=True),flush=True)\nif __name__==\"__main__\":main()\n",
+  "restore_output": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-publication-v2/evidence-restore-v1",
+  "roots": {
+    "ad16-domain": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-hybrid-ad16-v1",
+    "ad16-original": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-original-ad16-v1",
+    "boundary24": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-boundary24-v1",
+    "changes": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-publication-v2/package/changes",
+    "copy52-domain": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-hybrid-copy52-v1",
+    "copy52-original": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-original-copy52-v1",
+    "derived32": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-domain32-v1",
+    "history/native22-v1": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad22-native-v1",
+    "history/native22-v2": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad22-native-v2",
+    "history/native22-v3": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad22-native-v3",
+    "native22-final": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad22-native-v4",
+    "native22-public": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-publication-v2/public-run-v1/copy22",
+    "original154": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-regression-v1",
+    "paired16": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-layout16-v1",
+    "prefix12": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-prefix12-v1",
+    "public-cold-phases": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-publication-v2/public-run-v1/build/phases",
+    "public-phases": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-publication-v2/public-run-v1/phases",
+    "regression-bindings": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-regression-bindings-v1",
+    "torch22": "/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad22-reference-v1"
+  }
+}

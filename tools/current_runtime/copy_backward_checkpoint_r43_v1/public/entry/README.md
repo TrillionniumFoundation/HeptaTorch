@@ -1,0 +1,7 @@
+# Exact source60: paired multiplication and F32 CopyBackward
+
+This entry restores all 60 complete source files, checks the original whole-source and dependency predicates, checks all 14 unchanged resource limits, and runs 42 compiler processes plus one linker. It requires the exact pinned compiler and linker through --compiler and --linker; it does not rebuild tools or require a historical archive checkout. Tool bytes and all nine physical identity fields are checked before and after execution. The retained restore_tools.py records the predecessor's optional archive recovery code; this entry does not execute it or claim its archive checks.
+
+Use Python with -I -S -B. Run build.py --compiler /absolute/stack-module-compiler --linker /absolute/stack-linker-session --output /new/output --inputs-sha256 <INPUTS.json SHA-256>. Expected compiler: 729088 bytes / b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f. Expected linker: 450560 bytes / 63ccc847f9e0ae61f2642922d8023e3e75d71ae5a37d66d7a994ee009947fc68.
+
+The isolated client has 13 modules. The repository default client is not replaced. Build success is a source/tool/binary qualification; the parent public/run.py separately executes the strict 22 CopyBackward comparisons. SOURCE_INPUTS.json contains all 60 member pins and all 46 deterministic native product pins. No historical parent build is executed. F64 CopyBackward, tracked destination views, broader dtype/device coverage, exact Saved Version error text, and CopyBackward grad_fn naming remain open.

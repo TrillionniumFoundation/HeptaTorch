@@ -1,0 +1,30 @@
+fn gradient_direct(s:mutbuf,y:u64,parent:u64) -> (u64) effects(read,write,trap) entry(fill_route)
+block fill_route(s:mutbuf,y:u64,parent:u64)
+  valid:u64 = call(s,y) {"function":"rankn_previous_valid"}
+  zero:u64 = const() {"value":0}
+  present:bool = compare.ne(valid,zero)
+  branch present kind(s,y,parent) failure()
+block kind(ks:mutbuf,ky:u64,kp:u64)
+  pointer:u64 = call(ks,ky) {"function":"dptr"}
+  kind_offset:u64 = const() {"value":40}
+  kind_at:u64 = int.add.wrap(pointer,kind_offset)
+  operation:u64 = call(ks,kind_at) {"function":"getw"}
+  fill_kind:u64 = const() {"value":63322}
+  selected:bool = compare.eq(operation,fill_kind)
+  branch selected input(ks,pointer,kp) previous(ks,ky,kp)
+block input(is:mutbuf,ip:u64,it:u64)
+  input_offset:u64 = const() {"value":48}
+  input_at:u64 = int.add.wrap(ip,input_offset)
+  target:u64 = call(is,input_at) {"function":"getw"}
+  match:bool = compare.eq(target,it)
+  one:u64 = const() {"value":1}
+  zero_i:u64 = const() {"value":0}
+  result:u64 = select(match,one,zero_i)
+  ret(result)
+block previous(ps:mutbuf,py:u64,pp:u64)
+  old:u64 = call(ps,py,pp) {"function":"f32_grad_fill_previous_gradient_direct_v1"}
+  ret(old)
+block failure()
+  result_f:u64 = const() {"value":0}
+  ret(result_f)
+end

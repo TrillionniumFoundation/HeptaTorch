@@ -1,0 +1,31 @@
+fn partial_apply_node(s:mutbuf,y:u64) -> (u64) effects(read,write,trap) entry(fill_route)
+block fill_route(s:mutbuf,y:u64)
+  valid:u64 = call(s,y) {"function":"rankn_previous_valid"}
+  zero:u64 = const() {"value":0}
+  present:bool = compare.ne(valid,zero)
+  branch present kind(s,y) failure()
+block kind(ks:mutbuf,ky:u64)
+  pointer:u64 = call(ks,ky) {"function":"dptr"}
+  offset:u64 = const() {"value":40}
+  at:u64 = int.add.wrap(pointer,offset)
+  operation:u64 = call(ks,at) {"function":"getw"}
+  fill_kind:u64 = const() {"value":63322}
+  selected:bool = compare.eq(operation,fill_kind)
+  branch selected fill(ks,ky) copy_kind(ks,ky,operation)
+block fill(fs:mutbuf,fy:u64)
+  result:u64 = call(fs,fy) {"function":"native_f32_grad_fill_backward_v1"}
+  ret(result)
+block previous(ps:mutbuf,py:u64)
+  old:u64 = call(ps,py) {"function":"f32_grad_fill_previous_partial_apply_node_v1"}
+  ret(old)
+block failure()
+  result_f:u64 = const() {"value":0}
+  ret(result_f)
+block copy_kind(cp_s:mutbuf,cp_y:u64,cp_kind:u64)
+  cp_expected:u64 = const() {"value":63323}
+  cp_match:bool = compare.eq(cp_kind,cp_expected)
+  branch cp_match copy_apply(cp_s,cp_y) previous(cp_s,cp_y)
+block copy_apply(cpa_s:mutbuf,cpa_y:u64)
+  cpa_result:u64 = call(cpa_s,cpa_y) {"function":"r43_copy_ad_backward_v1"}
+  ret(cpa_result)
+end

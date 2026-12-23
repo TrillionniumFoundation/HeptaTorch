@@ -1,0 +1,44 @@
+fn incoming_describe(s:mutbuf,parent:u64,target:u64,edge:u64) -> (u64) effects(read,write,trap) entry(fill_route)
+block fill_route(s:mutbuf,parent:u64,target:u64,edge:u64)
+  valid:u64 = call(s,parent) {"function":"rankn_previous_valid"}
+  zero:u64 = const() {"value":0}
+  present:bool = compare.ne(valid,zero)
+  branch present kind(s,parent,target,edge) failure()
+block kind(ks:mutbuf,kp:u64,kt:u64,ke:u64)
+  pointer:u64 = call(ks,kp) {"function":"dptr"}
+  kind_offset:u64 = const() {"value":40}
+  kind_at:u64 = int.add.wrap(pointer,kind_offset)
+  operation:u64 = call(ks,kind_at) {"function":"getw"}
+  fill_kind:u64 = const() {"value":63322}
+  selected:bool = compare.eq(operation,fill_kind)
+  branch selected initialize(ks,kp,kt,pointer) previous(ks,kp,kt,ke)
+block initialize(is:mutbuf,ip:u64,it:u64,id:u64)
+  scratch:u64 = const() {"value":3808}
+  bytes:u64 = const() {"value":88}
+  zero_i:u64 = const() {"value":0}
+  cleared:u64 = call(is,scratch,bytes,zero_i) {"function":"memory_fill"}
+  target_at:u64 = const() {"value":3840}
+  target_stored:u64 = call(is,target_at,it) {"function":"putw"}
+  kind_at_i:u64 = const() {"value":3848}
+  owned:u64 = const() {"value":2}
+  kind_stored:u64 = call(is,kind_at_i,owned) {"function":"putw"}
+  layout:u64 = const() {"value":3856}
+  layout_default:u64 = call(is,it,layout) {"function":"incoming_contiguous_layout"}
+  mask_offset:u64 = const() {"value":56}
+  mask_at:u64 = int.add.wrap(id,mask_offset)
+  mask:u64 = call(is,mask_at) {"function":"getw"}
+  masked:bool = compare.ne(mask,zero_i)
+  branch masked view_layout(is,ip,layout) zero_layout(is,ip,layout)
+block view_layout(vs:mutbuf,vp:u64,vd:u64)
+  result_v:u64 = call(vs,vp,vd) {"function":"native_parameterized_elu_incoming_layout"}
+  ret(result_v)
+block zero_layout(zs:mutbuf,zp:u64,zd:u64)
+  result_z:u64 = call(zs,zp,zd) {"function":"incoming_zero_layout"}
+  ret(result_z)
+block previous(ps:mutbuf,pp:u64,pt:u64,pe:u64)
+  old:u64 = call(ps,pp,pt,pe) {"function":"f32_grad_fill_previous_incoming_describe_v1"}
+  ret(old)
+block failure()
+  result_f:u64 = const() {"value":0}
+  ret(result_f)
+end

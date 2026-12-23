@@ -1,0 +1,12 @@
+import sys,json,torch,pathlib,hashlib,traceback
+O=pathlib.Path("/home/qq/HeptaTorch-work/r43-copy-native-pub4-v1/copy-ad-torch-graph-diagnostic-v1");O.mkdir(exist_ok=False)
+rows=[]
+for name in ("plain","both","self","same_root","broadcast"):
+ a=torch.tensor([[1.,2.,3.],[4.,5.,6.]],requires_grad=True);b=torch.tensor([[7.,8.,9.],[10.,11.,12.]],requires_grad=True);x=a.clone() if name!="plain" else torch.zeros((2,3));y=b.clone() if name=="both" else (x if name=="self" else (a if name=="same_root" else (b[:1] if name=="broadcast" else b)))
+ before=type(x.grad_fn).__name__;result=x.copy_(y);g=torch.ones(x.shape);v=g._version
+ def nodes(fn):
+  return [{"type":type(n).__name__,"id":id(n),"slot":i} for n,i in fn.next_functions]
+ row={"name":name,"before_kind":before,"after_kind":type(x.grad_fn).__name__,"edges":nodes(x.grad_fn),"a_leaf_id":id(a),"b_leaf_id":id(b),"seed_version_before":v}
+ x.backward(g);row.update(seed_version_after=g._version,a_grad=None if a.grad is None else a.grad.tolist(),a_grad_version=None if a.grad is None else a.grad._version,b_grad=None if b.grad is None else b.grad.tolist(),b_grad_version=None if b.grad is None else b.grad._version,seed_storage=g.untyped_storage()._cdata,a_grad_storage=None if a.grad is None else a.grad.untyped_storage()._cdata,b_grad_storage=None if b.grad is None else b.grad.untyped_storage()._cdata)
+ rows.append(row)
+b=(json.dumps({"torch":torch.__version__,"cases":rows},sort_keys=True,indent=2)+"\n").encode();p=O/"REPORT.json";p.write_bytes(b);print(b.decode());print(json.dumps({"path":str(p),"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()}))

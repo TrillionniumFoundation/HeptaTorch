@@ -1,0 +1,94 @@
+import sys,json,pathlib,hashlib,os,stat,re,types,io,traceback
+q=json.load(sys.stdin);O=pathlib.Path(q["output"]);O.mkdir(parents=True,exist_ok=False);os.umask(0o077)
+F=("st_dev","st_ino","st_mode","st_nlink","st_uid","st_gid","st_size","st_mtime_ns","st_ctime_ns");watch={}
+def pin(b):return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()}
+def enc(v):return (json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+"\n").encode()
+def read(path,expected=None):
+ p=pathlib.Path(path);assert p.is_absolute() and not any(x.is_symlink() for x in (p,*p.parents));s=p.stat();assert stat.S_ISREG(s.st_mode) and s.st_nlink==1;b=p.read_bytes();ph={k:str(getattr(s,k)) for k in F};assert ph=={k:str(getattr(p.stat(),k)) for k in F};v={**pin(b),"physical":ph}
+ if expected is not None:assert pin(b)=={k:expected[k] for k in ("bytes","sha256")},str(p)
+ assert str(p) not in watch or watch[str(p)]==v,str(p);watch[str(p)]=v;return b
+def put(relative,b):
+ p=O/relative;p.parent.mkdir(parents=True,exist_ok=True)
+ with p.open("xb") as f:assert f.write(b)==len(b);f.flush();os.fsync(f.fileno())
+ assert read(p)==b;return {"path":str(p),**pin(b)}
+def members(p):return sorted(str(x.relative_to(p)) for x in p.rglob("*") if x.is_file())
+put("controller.py",q["controller"].encode());put("REQUEST.json",enc(q));report={"schema":"heptatorch.copy-ad-source.r43.v1","status":"RUNNING","runtime_qualified":False}
+try:
+ B=pathlib.Path(q["basis"]);expected=sorted(q["source_files"]);assert len(expected)==60 and members(B)==expected
+ old60={n:read(B/n,q["source_files"][n]) for n in expected};m=types.ModuleType("fixed_builder");m.__file__=str(B/"tools/current_runtime/build.py");exec(compile(old60["tools/current_runtime/build.py"],m.__file__,"exec"),m.__dict__)
+ prefix="tools/current_runtime/source/";S=B/prefix;mr=old60[prefix+"manifest.json"];man=json.loads(mr)
+ runtime,units,summary=m.check_sources(man,S,lambda p,sha=None:read(p,{"bytes":p.stat().st_size,"sha256":sha}) if sha else read(p));old=m.parse_source(runtime)
+ assert old["functions"]==q["basis_functions"] and len(units)==42 and m.LIMITS==q["cold_request"]["limits"]
+ assert b'{"value":63323}' not in runtime,"new graph tag must be unused"
+ changed=runtime;patches={};function_proofs=[]
+ for name,row in q["patches"].items():
+  before=row["before"].encode();after=row["after"].encode();assert old["definitions"][name]==before and changed.count(before)==1,name
+  assert m.signature(m.HEADER.match(before))==m.signature(m.HEADER.match(after)),name
+  changed=changed.replace(before,after,1);patches[name]=(before,after)
+  function_proofs.append({"function":name,"before":put("patch/"+name+".before.hepta",before),"after":put("patch/"+name+".after.hepta",after)})
+ additions={n:v.encode() for n,v in q["new_functions"].items()};assert not(set(additions)&old["definitions"].keys());suffix=b"".join(additions.values());changed+=suffix
+ parsed=m.parse_source(changed);assert parsed["functions"]==q["basis_functions"]+len(additions)
+ assert {n for n,v in old["definitions"].items() if parsed["definitions"][n]!=v}==set(patches)
+ for n,b in additions.items():put("patch/new/"+n+".hepta",b)
+ reverse=changed[:-len(suffix)] if suffix else changed
+ for name,(before,after) in reversed(list(patches.items())):assert reverse.count(after)==1;reverse=reverse.replace(after,before,1)
+ assert reverse==runtime
+ owners={e["name"]:list(p["definitions"]) for e,b,p in units if e["name"] not in m.SUPPORT};where={n:u for u,ns in owners.items() for n in ns}
+ for n in q["unchanged_functions"]:assert parsed["definitions"][n]==old["definitions"][n],n
+ headers={n:m.HEADER.match(v)[0] for n,v in parsed["definitions"].items()}
+ newman=json.loads(mr);newman["name"]="copy-f32-backward-native-r43-v1";newman["runtime"]["sha256"]=pin(changed)["sha256"]
+ for k in ("functions","blocks","instructions"):newman["runtime"][k]=parsed[k]
+ overrides={prefix+man["runtime"]["path"]:changed};inverse={prefix+man["runtime"]["path"]:reverse};unit_proofs=[];external_before=external_after=0
+ for e,b,p in units:
+  external_before+=sum(c.decode() in p["imports"] for c in m.CALL.findall(b));v=b;np=p
+  newnames=[n for n in additions if q["new_owners"][n]==e["name"]];names=list(p["definitions"])+newnames
+  if newnames or set(p["definitions"])&set(patches):
+   old_suffix=b"".join(p["definitions"].values());assert b.endswith(old_suffix);old_prefix=b[:-len(old_suffix)]
+   old_exports=("exports("+",".join(p["exports"])+")\n").encode();new_exports=("exports("+",".join(p["exports"]+newnames)+")\n").encode();assert old_prefix.count(old_exports)==1
+   body=b"".join(parsed["definitions"][n] for n in names);needed={x.decode() for x in m.CALL.findall(body)}-set(names)-set(p["imports"]);decls=[]
+   for n in sorted(needed):
+    assert n in headers,n;decl=re.sub(rb"entry\([A-Za-z_]\w*\)\n$",b"external()\n",headers[n]);assert decl.endswith(b"external()\n");decls.append(decl)
+   new_prefix=old_prefix.replace(old_exports,new_exports,1)+b"".join(decls);v=new_prefix+body;np=m.parse_source(v,unit=True)
+   assert list(np["definitions"])==names and set(np["imports"])==set(p["imports"])|needed
+   for n in p["imports"]:assert np["imports"][n]==p["imports"][n]
+   rev_body=b"".join(patches[n][0] if n in patches else np["definitions"][n] for n in names if n not in additions);rev=old_prefix+rev_body;assert rev==b
+   inverse[prefix+e["path"]]=rev
+   unit_proofs.append({"unit":e["name"],"before":pin(b),"after":pin(v),"functions_changed":sorted(set(names)&set(patches)),"functions_added":newnames,"added_imports":sorted(needed),"prefix_before":put("patch/units/"+e["name"]+".before.hepta",old_prefix),"prefix_after":put("patch/units/"+e["name"]+".after.hepta",new_prefix),"whole_inverse":True})
+  external_after+=sum(c.decode() in np["imports"] for c in m.CALL.findall(v));overrides[prefix+e["path"]]=v
+  for ne in newman["units"]:
+   if ne["name"]==e["name"]:ne["sha256"]=pin(v)["sha256"]
+ assert external_after<=32768,(external_before,external_after);newmr=enc(newman);overrides[prefix+"manifest.json"]=newmr
+ for n,b in old60.items():
+  rec=put("candidate/"+n,overrides.get(n,b));os.chmod(rec["path"],stat.S_IMODE((B/n).stat().st_mode));watch.pop(rec["path"]);read(rec["path"])
+ A=O/"candidate";assert members(A)==expected
+ nr,nu,ns=m.check_sources(newman,A/prefix,lambda p,sha=None:read(p,{"bytes":p.stat().st_size,"sha256":sha}) if sha else read(p))
+ assert nr==changed and ns["functions"]==parsed["functions"] and ns["units_planned"]==42
+ newowners={e["name"]:list(p["definitions"]) for e,b,p in nu if e["name"] not in m.SUPPORT}
+ assert all([n for n in newowners[u] if n not in additions]==names for u,names in owners.items())
+ assert all(n in newowners[q["new_owners"][n]] for n in additions)
+ after60={n:read(A/n) for n in expected};revman=json.loads(newmr);revman["name"]=man["name"];revman["runtime"]=man["runtime"]
+ for e,oe in zip(revman["units"],man["units"]):assert e["name"]==oe["name"];e["sha256"]=oe["sha256"]
+ inverse[prefix+"manifest.json"]=enc(revman)
+ for n,b in after60.items():
+  restored=inverse.get(n,b);assert restored==old60[n],n;put("reverse-source/"+n,restored)
+ changed_files=sorted(n for n in expected if after60[n]!=old60[n])
+ assert all(not n.startswith("client/") and n!="CLIENT_INPUTS.json" for n in changed_files)
+ full={"status":"PASS_FULL60_FORWARD_AND_REVERSE","before":{n:pin(b) for n,b in old60.items()},"after":{n:pin(b) for n,b in after60.items()},"reverse":{n:pin(read(O/"reverse-source"/n)) for n in expected},"changed_files":changed_files,"files":60,"existing_functions_changed":list(patches),"new_functions":list(additions),"all_original_owner_positions_unchanged":True,"all13_client_modules_unchanged":True}
+ put("FULL60_INVERSE.json",enc(full));put("OWNERSHIP.json",enc({"before":owners,"after":newowners,"moves":[]}))
+ source={"schema":"heptatorch.copy-ad-source-proof.r43.v1","status":"PASS_SOURCE_ONLY","runtime":pin(changed),"manifest":pin(newmr),"source_summary":ns,"external_before":external_before,"external_after":external_after,"headroom":32768-external_after,"function_proofs":function_proofs,"unit_changes":unit_proofs,"whole_runtime_inverse":True,"full60_inverse":True,"all_14_limits_unchanged":True,"functions_added":list(additions),"existing_functions_changed":list(patches),"source_files_changed":changed_files,"all13_client_modules_unchanged":True,"runtime_qualified":False};put("SOURCE_PROOF.json",enc(source))
+ cp=pathlib.Path(q["cold_driver"]["path"]);original=read(cp,q["cold_driver"]).decode();cold=original
+ edits=[["heptatorch.nograd-selfmul.source-qualified.r42.v1","heptatorch.copy.source-qualified.r43.v1"],["heptatorch.nograd-selfmul-one-cold.r42.v1","heptatorch.copy-one-cold.r43.v1"]]
+ for a,b in edits:assert cold.count(a)==1;cold=cold.replace(a,b,1)
+ rev=cold
+ for a,b in reversed(edits):assert rev.count(b)==1;rev=rev.replace(b,a,1)
+ assert rev==original;compile(cold,"cold-plan.py","exec");coldpin=put("source-qualification-v1/cold-plan.py",cold.encode());put("source-qualification-v1/cold-derivation.json",enc({"before":pin(original.encode()),"after":pin(cold.encode()),"edits":edits,"whole_inverse":True}))
+ for path in list(watch):read(path)
+ qualified={"schema":"heptatorch.copy.source-qualified.r43.v1","status":"PASS","source_only":True,"native_executed":False,"runtime_qualified":False,"full_pytorch_rewrite_complete":False,"accepted_inputs_unchanged":True,"source_summary":ns,"external_calls":{"parent":external_before,"union":external_after,"delta":external_after-external_before,"headroom":32768-external_after},"limits":m.LIMITS,"wholebody_inverse":True,"accepted_inputs":[{"path":p,**{k:v[k] for k in ("bytes","sha256")},"identity":[v["physical"][k] for k in F]} for p,v in sorted(watch.items())]}
+ sp=put("source-qualification-v1/report.json",enc(qualified));d=json.loads(json.dumps(q["cold_request"]));d.update(root=str(O),runtime={**pin(changed),**{k:parsed[k] for k in ("functions","blocks","instructions")}},manifest=pin(newmr),units=42,source_external_calls=external_after,source_report=sp,driver_files={str(cp):watch[str(cp)],coldpin["path"]:watch[coldpin["path"]]})
+ put("cold-request.json",enc(d));print(json.dumps({"status":"PASS_SOURCE_ONLY","functions":parsed["functions"],"units":42,"calls":external_after,"headroom":32768-external_after}),flush=True)
+ sys.stdin=io.StringIO(json.dumps(d));exec(compile(cold,coldpin["path"],"exec"),{"__name__":"__main__","__file__":coldpin["path"]})
+ for path in list(watch):read(path)
+ assert members(B)==expected and members(A)==expected and members(O/"reverse-source")==expected
+ report.update(status="PASS_NATIVE_COLD_AND_FULL60_INVERSE",source=source,inputs=watch,full60=full,cold=pin((O/"cold-qualification-v1/report.json").read_bytes()))
+except BaseException as e:report.update(status="FAIL",error={"type":type(e).__name__,"message":str(e),"traceback":traceback.format_exc()})
+r=put("REPORT.json",enc(report));print(json.dumps({"status":report["status"],"report":r}));sys.exit(report["status"]=="FAIL")
