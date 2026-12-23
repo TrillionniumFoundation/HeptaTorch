@@ -107,6 +107,28 @@ def observe_case(api, session, case):
         need(session.audit(), "audit after distinct-operand refusal")
         return {"events": events, "negative_admission": True}
 
+    if kind == "normal_backward":
+        protocol_objects = [base, view]
+        protocol_before = [snapshot(tensor) for tensor in protocol_objects]
+        for reserved_index in range(4):
+            reserved = [0, 0, 0, 0]
+            reserved[reserved_index] = 1
+            events.append({"reserved_field_refusal": refusal(
+                api, lambda reserved=reserved: session.native.command(
+                    2, 3, view._handle, view._handle, *reserved),
+                7, "nonzero binary reserved field " + str(reserved_index))})
+            unchanged(protocol_objects, protocol_before, "reserved-field refusal has no tensor effects")
+            need(session.audit(), "audit after malformed dedicated protocol input")
+        events.append({"unknown_handle_refusal": refusal(
+            api, lambda: session.native.command(2, 3, 0, 0), 1, "invalid self-multiply handle")})
+        unchanged(protocol_objects, protocol_before, "unknown-handle refusal has no tensor effects")
+        need(session.audit(), "audit after unknown self-multiply handle")
+        with api.no_grad():
+            events.append({"disabled_gradmode_refusal": refusal(
+                api, lambda: view * view, 7, "GradMode-disabled tracked self-multiply")})
+        unchanged(protocol_objects, protocol_before, "GradMode refusal has no tensor effects")
+        need(session.audit(), "audit after refused allocation path resets command floor")
+
     output = view * view
     output.retain_grad()
     meta = output.metadata()

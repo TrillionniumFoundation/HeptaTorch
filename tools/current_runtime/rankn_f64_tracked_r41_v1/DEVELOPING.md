@@ -35,6 +35,21 @@ fixes awaiting the next complete native execution. The six seed controls also
 verify that logical NaNs are rejected, NaNs confined to storage gaps are ignored,
 out-of-domain strides are rejected, and a refused seed leaves the graph usable.
 
+The v16b cold image (`a9e2ef468179b93d57a456b2d7d9ec1eb18294d5cee1cb60f90cd425a061ad85`)
+passes all six external seed controls, including lifetime and wire replay. The
+independent and self-multiply populations each pass 14/16, with every lifetime
+and wire replay check passing. Their remaining two cases share the F64 rank-N
+root `no_grad` fill admission blocker. `fill_patch.py` adds the bounded, fully
+validated root path while preserving the original writer and version machinery.
+
+Complete v14/v15 failure observations, v15 original 32/8 qualification, the v15
+reversible source package and six original-reference reduction observations are
+retained in [development-v15.tar.gz](evidence/development-v15.tar.gz).
+The archive has 1,408 files, 1,589,378 bytes and SHA-256
+`ea6fa40247cd66e76103a279bf572215145eee326fa2f14ff691e46d11d06b93`.
+Its internal index binds every evidence member; an exact extraction round trip
+passed before publication. This development archive includes failed cases.
+
 The previous v13b observations were 12/16 independent semantic controls and 2/6
 seed controls, with lifetime and replay checks passing for those populations.
 Noncontiguous external seed admission and the protocol entry for self-multiply

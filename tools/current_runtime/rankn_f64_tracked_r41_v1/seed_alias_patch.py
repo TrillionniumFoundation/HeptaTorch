@@ -19,12 +19,14 @@ def transform(definitions):
     out = dict(definitions)
     out[name] = after
     capture = "stridedretain60025_capture"
-    needle = '''  v7:u64 = call(incoming_s,incoming_incoming) {"function":"strided60015_gradient_structure"}
+    needle = '''block incoming(incoming_s:mutbuf,incoming_view:u64,incoming_incoming:u64)
+  v7:u64 = call(incoming_s,incoming_incoming) {"function":"strided60015_gradient_structure"}
   v8:u64 = call(incoming_s,incoming_view,incoming_incoming) {"function":"strided60015_shape_equal"}'''
-    replacement = '''  r41_internal:u64 = call(incoming_s,incoming_incoming) {"function":"strided60015_gradient_structure"}
+    replacement = '''block incoming(r41_capture_s:mutbuf,r41_capture_view:u64,r41_capture_incoming:u64)
+  r41_internal:u64 = call(r41_capture_s,r41_capture_incoming) {"function":"strided60015_gradient_structure"}
   r41_one:u64 = const() {"value":1}
   r41_internal_ok:bool = compare.eq(r41_internal,r41_one)
-  branch r41_internal_ok incoming_shape(incoming_s,incoming_view,incoming_incoming,r41_internal) incoming_external(incoming_s,incoming_view,incoming_incoming)
+  branch r41_internal_ok incoming_shape(r41_capture_s,r41_capture_view,r41_capture_incoming,r41_internal) incoming_external(r41_capture_s,r41_capture_view,r41_capture_incoming)
 block incoming_external(es:mutbuf,ev:u64,ei:u64)
   ez:u64 = const() {"value":0}
   ec:u64 = call(es,ei,ez) {"function":"r41_rankn_external_seed_valid"}

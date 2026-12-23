@@ -3,7 +3,7 @@
 No unavailable test result is reconstructed.  --verify-v13b checks both the
 aggregate and complete unit-manifest identities recorded before the outage.
 """
-import argparse, hashlib, json, types
+import argparse, hashlib, json, re, types
 from pathlib import Path
 
 BASIS = "d66a3924aa916189cf59d3ffbb6f9b439fc34ac826ace2fb9491bd29b3a44d28"
@@ -85,6 +85,18 @@ def main():
         defs[clone]=body;all_defs[clone]=body;added.add(clone);move(clone,destination)
         clones.append({"name":clone,"original":"getw","owner":destination,"original_body_sha256":sha(raw),"clone_body_sha256":sha(body),"exact_inverse":True,"rewritten":rewritten})
     nr=runtime.splitlines(keepends=True)[0]+b"".join(defs.values());target=B.parse_source(nr)
+    for name in sorted(changed|added):
+        seen=set()
+        for line in defs[name].decode("ascii").splitlines():
+            values=[]
+            if line.startswith("block "):
+                values=[part.split(":")[0] for part in line.split("(",1)[1][:-1].split(",") if part]
+            else:
+                match=re.match(r"  (\w+):\w+ = ",line)
+                if match:values=[match[1]]
+            for value in values:
+                need(value not in seen,"unique SSA value "+name+"/"+value)
+                seen.add(value)
     if a.verify_v13b:need(sha(nr)==V13B,"exact recovered v13b aggregate")
     # These are the unchanged whole-function moves recorded by the completed
     # v13b generator. Their order is part of the original unit manifest.
