@@ -4,6 +4,14 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
+### Native no-grad high-rank F64 self-multiplication
+
+The [R42 no-grad self-multiply increment](tools/current_runtime/rankn_selfmul_nograd_r42_v1/README.md) adds native graph suppression for validated high-rank F64 self-multiplication. Its fixed **20-case** rational/ownership population improves from **0/20 to 20/20**, while the retained-gradient16, frozen backward-error16 and live-client35 gates pass on the same image.
+
+The complete original wire population has **2,453 identical sessions and four preserved differences** at old unsupported-no-grad assertions. The [domain-extension qualifier](tools/current_runtime/rankn_selfmul_nograd_r42_v1/qualify_domain.py) retains the four original failures and verifies complete byte inverses for separately generated controllers: only that admission expectation changes, and **all 32 complete self-multiply cases pass** with the original numerical, error and lifetime checks retained. [Qualification and raw new-case evidence](tools/current_runtime/rankn_selfmul_nograd_r42_v1/QUALIFICATION.json) preserve both outcomes.
+
+This cumulative native image keeps 3,965 functions and 42 units, with 32,087 external calls under the original 32,768 limit. Low-rank F64 arithmetic mode handling, live-view sibling admission and forward stride parity remain documented follow-ups. Default runtime promotion and all seventeen full-contract gates remain open.
+
 ### Retained-gradient state and public gradient-mode controls
 
 The [R42 retained-gradient entry](tools/current_runtime/rankn_selfmul_grad_none_r42_v1/README.md) qualifies the cumulative native query fix with **16/16 new state cases**, **16/16 frozen backward-error cases**, and exact replay of **2,457 original native sessions / 228,140 request-response frame pairs**. The complete 36-phase V24 baseline was reproduced; all nine additional entry phases passed, including fresh compilation of both parent and candidate images. [Qualification and complete new-case evidence](tools/current_runtime/rankn_selfmul_grad_none_r42_v1/QUALIFICATION.json) bind the source inverse, native images and full populations.
