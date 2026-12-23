@@ -1,0 +1,22 @@
+{
+  "schema": "heptatorch.f32-partition.public14-transport.r43.v1",
+  "before": {
+    "bytes": 6616,
+    "sha256": "52b75ba0fb26db5b5ec713302f127e5e2fa83d4fa9f76b236385f3e9b4c3df53"
+  },
+  "after": {
+    "bytes": 7087,
+    "sha256": "935d2ee1c3b527560f86abde519be1d0ef6823c178615e5fc9e4b68376b2c034"
+  },
+  "edits": [
+    {
+      "before": "def _views(input, axis, intervals, operation):\n    outputs = []\n    try:\n        for start, length in intervals:\n            outputs.append(input.narrow(axis, start, length))\n    except BaseException as error:\n        # A failed result tuple must not leak earlier native view handles.\n        for result in reversed(outputs):\n            try:\n                result.release()\n            except BaseException as cleanup_error:\n                error.add_note(\"native \" + operation + \" cleanup failed: \"\n                               + repr(cleanup_error))\n        raise\n    return tuple(outputs)\n",
+      "after": "def _views(input, axis, intervals, operation):\n    from ._grad_mode import is_grad_enabled\n    from ._tensor import float32\n    outputs = []\n    group = None\n    source = input\n    try:\n        meta = input.metadata()\n        if (is_grad_enabled() and operation in (\"split\", \"chunk\")\n                and meta.dtype is float32 and meta.requires_grad and not input._rankn):\n            group = input._session._wrap(input._session.native.command(\n                60136, 1, 3, input._session._handle(input), axis, 0, 0, 0))\n            source = group\n        for start, length in intervals:\n            outputs.append(source.narrow(axis, start, length))\n    except BaseException as error:\n        for result in reversed(outputs):\n            try:\n                result.release()\n            except BaseException as cleanup_error:\n                error.add_note(\"native \" + operation + \" cleanup failed: \"\n                               + repr(cleanup_error))\n        raise\n    finally:\n        if group is not None:\n            group.release()\n    return tuple(outputs)\n"
+    }
+  ],
+  "complete_inverse": true,
+  "all_other13_modules_unchanged": true,
+  "tensor_split_uses_independent_narrow": true,
+  "native_opcode": 60136,
+  "native_action": 3
+}

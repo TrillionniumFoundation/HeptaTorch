@@ -1,0 +1,98 @@
+fn partition_group_merge_v1(s:mutbuf,child:u64,target:u64,edge:u64,words:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,child:u64,target:u64,edge:u64,words:u64)
+  target_pointer:u64 = call(s,target) {"function":"dptr"}
+  present_offset:u64 = const() {"value":336}
+  present_at:u64 = int.add.wrap(target_pointer,present_offset)
+  present:u64 = call(s,present_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  initial:bool = compare.eq(present,zero)
+  branch initial first(s,child,target,edge,words) ownership(s,child,target,words,target_pointer)
+block first(fs:mutbuf,fc:u64,ft:u64,fe:u64,fw:u64)
+  result:u64 = call(fs,fc,ft,fe,fw) {"function":"tanhshrink_previous_incoming_merge_edge"}
+  ret(result)
+block ownership(os:mutbuf,oc:u64,ot:u64,ow:u64,op:u64)
+  writable:u64 = call(os,ot) {"function":"incoming_can_accumulate"}
+  one:u64 = const() {"value":1}
+  owned:bool = compare.eq(writable,one)
+  branch owned geometry(os,oc,ot,ow,op) invalid(os)
+block geometry(gs:mutbuf,gc:u64,gt:u64,gw:u64,gp:u64)
+  child_pointer:u64 = call(gs,gc) {"function":"dptr"}
+  rank:u64 = call(gs,gp) {"function":"getw"}
+  axis_offset:u64 = const() {"value":64}
+  axis_at:u64 = int.add.wrap(child_pointer,axis_offset)
+  axis:u64 = call(gs,axis_at) {"function":"getw"}
+  start_offset:u64 = const() {"value":184}
+  start_at:u64 = int.add.wrap(child_pointer,start_offset)
+  begin:u64 = call(gs,start_at) {"function":"getw"}
+  count_offset:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(child_pointer,count_offset)
+  count:u64 = call(gs,count_at) {"function":"getw"}
+  shapes:u64 = const() {"value":96}
+  eight:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(axis,eight)
+  shape_field:u64 = int.add.wrap(shapes,delta)
+  extent_at:u64 = int.add.wrap(gp,shape_field)
+  extent:u64 = call(gs,extent_at) {"function":"getw"}
+  length_at:u64 = int.add.wrap(child_pointer,shape_field)
+  length:u64 = call(gs,length_at) {"function":"getw"}
+  gradient_offset:u64 = const() {"value":160}
+  gradient_at:u64 = int.add.wrap(gp,gradient_offset)
+  gradient:u64 = call(gs,gradient_at) {"function":"getw"}
+  inner_one:u64 = const() {"value":1}
+  first_inner:u64 = int.add.wrap(axis,inner_one)
+  jump inner(gs,gt,gw,gp,rank,begin,count,extent,length,gradient,first_inner,inner_one)
+block inner(is:mutbuf,it:u64,iw:u64,ip:u64,ir:u64,ib:u64,ic:u64,ie:u64,il:u64,ig:u64,ia:u64,iproduct:u64)
+  more:bool = compare.lt(ia,ir)
+  index_zero:u64 = const() {"value":0}
+  branch more inner_axis(is,it,iw,ip,ir,ib,ic,ie,il,ig,ia,iproduct) overlay(is,it,iw,ib,ic,ie,il,ig,iproduct,index_zero)
+block inner_axis(xs:mutbuf,xt:u64,xw:u64,xp:u64,xr:u64,xb:u64,xc:u64,xe:u64,xl:u64,xg:u64,xa:u64,xproduct:u64)
+  shapes_offset:u64 = const() {"value":96}
+  word_bytes:u64 = const() {"value":8}
+  displacement:u64 = int.mul.wrap(xa,word_bytes)
+  shape_offset:u64 = int.add.wrap(shapes_offset,displacement)
+  shape_at:u64 = int.add.wrap(xp,shape_offset)
+  size:u64 = call(xs,shape_at) {"function":"getw"}
+  next_product:u64 = int.mul.wrap(xproduct,size)
+  axis_one:u64 = const() {"value":1}
+  next_axis:u64 = int.add.wrap(xa,axis_one)
+  jump inner(xs,xt,xw,xp,xr,xb,xc,xe,xl,xg,next_axis,next_product)
+block overlay(ls:mutbuf,lt:u64,lw:u64,lb:u64,lc:u64,le:u64,ll:u64,lg:u64,linner:u64,li:u64)
+  more_values:bool = compare.lt(li,lc)
+  branch more_values value(ls,lt,lw,lb,lc,le,ll,lg,linner,li) done()
+block value(vs:mutbuf,vt:u64,vw:u64,vb:u64,vc:u64,ve:u64,vl:u64,vg:u64,vinner:u64,vi:u64)
+  row:u64 = int.div.checked(vi,vinner)
+  tail:u64 = int.rem.checked(vi,vinner)
+  outer:u64 = int.div.checked(row,vl)
+  selected_axis:u64 = int.rem.checked(row,vl)
+  shifted_axis:u64 = int.add.wrap(vb,selected_axis)
+  outer_row:u64 = int.mul.wrap(outer,ve)
+  input_row:u64 = int.add.wrap(outer_row,shifted_axis)
+  input_block:u64 = int.mul.wrap(input_row,vinner)
+  index:u64 = int.add.wrap(input_block,tail)
+  width:u64 = const() {"value":4}
+  byte_offset:u64 = int.mul.wrap(index,width)
+  source_at:u64 = int.add.wrap(vw,byte_offset)
+  contribution:u64 = call(vs,source_at) {"function":"get4"}
+  gradient_at2:u64 = int.add.wrap(vg,byte_offset)
+  logical_written:u64 = call(vs,gradient_at2,contribution) {"function":"put4"}
+  incoming_at:u64 = call(vs,vt,index) {"function":"incoming_address"}
+  status_zero:u64 = const() {"value":0}
+  status:u64 = call(vs,status_zero) {"function":"getw"}
+  clean:bool = compare.eq(status,status_zero)
+  branch clean storage(vs,vt,vw,vb,vc,ve,vl,vg,vinner,vi,incoming_at,contribution) failed()
+block storage(ss:mutbuf,st:u64,sw:u64,sb:u64,sc:u64,se:u64,sl:u64,sg:u64,sinner:u64,si:u64,sa:u64,sv:u64)
+  storage_written:u64 = call(ss,sa,sv) {"function":"put4"}
+  one_value:u64 = const() {"value":1}
+  next_index:u64 = int.add.wrap(si,one_value)
+  jump overlay(ss,st,sw,sb,sc,se,sl,sg,sinner,next_index)
+block done()
+  success:u64 = const() {"value":1}
+  ret(success)
+block invalid(ns:mutbuf)
+  code:u64 = const() {"value":9}
+  refused:u64 = call(ns,code) {"function":"terror"}
+  ret(refused)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
