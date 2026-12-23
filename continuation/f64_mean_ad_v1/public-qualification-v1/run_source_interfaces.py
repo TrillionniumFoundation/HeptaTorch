@@ -47,6 +47,14 @@ def run(base, root, I, output, importer, remover, binder, extension, verifier, e
                   manual_package_export_alias_assigned=False, numerical_qualification_claimed=False)
     primary = None
     try:
+        report["complete_compiled_programs"] = []
+        for role, pin in I["programs"].items():
+            raw = read(pin)
+            base.need(pin["path"].endswith(".py"), "every generated program is an explicit Python source")
+            compile(raw, str(root / pin["path"]), "exec", dont_inherit=True, optimize=0)
+            report["complete_compiled_programs"].append(dict(role=role, source=pin))
+        base.need(len(report["complete_compiled_programs"]) == len(I["programs"]),
+                  "every complete fixed program compiled before actual package imports")
         component, original, runtime = verifier(root, I)
         report["complete_public_component"] = I["runtime_loading_component"]
         P = json.loads(read(I["public_contract"]))

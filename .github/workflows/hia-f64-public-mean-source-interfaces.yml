@@ -36,7 +36,7 @@ jobs:
             /tests/
             /compatibility/
             /continuation/
-      - name: Execute five actual CPython complete package import and cleanup controls
+      - name: Compile15 complete programs and execute five actual CPython package import controls
         timeout-minutes: 10
         shell: bash
         run: |
@@ -47,12 +47,12 @@ jobs:
           mkdir -p "$PUBLIC_MEAN_SOURCE_SCOPE"
           sha256sum --check <<'PINS'
           0d733e6c605bcd63fdb7646df0ec707567ad65e875043f89357400879a99b05c  continuation/f64_mean_ad_v1/public-qualification-v1/driver.py
-          03860f033795a5ee14a949e06a4e76be44e2289164d9e87811b19052dca80c2b  continuation/f64_mean_ad_v1/public-qualification-v1/run_source_interfaces.py
+          e7fb10f84f8cde986a677092aa9e0a0d80bedb5ce04edb50d2994b17c325c4ca  continuation/f64_mean_ad_v1/public-qualification-v1/run_source_interfaces.py
           d53c0e2a43cd6318ee76614462f6354240cf5536360bb109e9b0067fb57b6b2b  continuation/f64_mean_ad_v1/public-qualification-v1/package_verifier.py
-          d359b8a09a651e90a833e16f2e79c211b3126c65045eb612484138b40f2655e1  continuation/f64_mean_ad_v1/public-qualification-v1/candidate_admission.py
-          9b4d97dabdadfd2ca61b4190962aa1b9a527c5a8fb72f329ef5c2e751f7dfeec  continuation/f64_mean_ad_v1/public-qualification-v1/candidate-tensors.py
-          4776272840ae864544fdccb86a4c095f4323785b1232511d3a46538f26e19bc4  continuation/f64_mean_ad_v1/public-qualification-v1/runtime-loading-component.json
-          d03f2e3e2ece173181e2e35b043b7beb9a3d33b8f0881e1bd8379bbc95d47bf6  continuation/f64_mean_ad_v1/public-qualification-v1/fixture-input.json
+          958e02a86e469f37a54eae5be1a6b3a8f73e542daee6793c73eca8eda1ba1508  continuation/f64_mean_ad_v1/public-qualification-v1/candidate_admission.py
+          3545598a6f7a4d00b57976bb04a2689f3632056f24ecfb20e8fb29be5b986dfc  continuation/f64_mean_ad_v1/public-qualification-v1/candidate-tensors.py
+          560b8d52670824e8e27ab5bdaa5604d082a0cdaf6bb9378afa989788b20b0c7a  continuation/f64_mean_ad_v1/public-qualification-v1/runtime-loading-component.json
+          c8980bed9374906c0615f68b0b94649af8463a321308af4eb7366c3b9b3f6c34  continuation/f64_mean_ad_v1/public-qualification-v1/fixture-input.json
           49dce3a3c9dafa831892fea7f801cdd4bf28635565983af00da9edcc56258b7d  continuation/f64_mean_ad_v1/public-api-v1/bind_public_package.py
           8757bf10ac7adbc972513561e64f78bdfb35238afc8d03cf34715e4aeb325b73  continuation/f64_mean_ad_v1/public-api-v1/candidate-init.py
           a861d19054c2b408cb72073f25452531342d246b15a162793f074b0c2492bb47  continuation/f64_mean_ad_v1/public-api-v1/public_suite.py
@@ -63,7 +63,7 @@ jobs:
           timeout --signal=TERM --kill-after=30s 300s python3.12 -I -S -B continuation/f64_mean_ad_v1/public-qualification-v1/run_source_interfaces.py \
             --repository "$GITHUB_WORKSPACE" \
             --fixture "$GITHUB_WORKSPACE/continuation/f64_mean_ad_v1/public-qualification-v1/fixture-input.json" \
-            --fixture-sha256 d03f2e3e2ece173181e2e35b043b7beb9a3d33b8f0881e1bd8379bbc95d47bf6 \
+            --fixture-sha256 c8980bed9374906c0615f68b0b94649af8463a321308af4eb7366c3b9b3f6c34 \
             --output "$PUBLIC_MEAN_SOURCE_SCOPE/controls" \
             2>&1 | tee "$PUBLIC_MEAN_SOURCE_SCOPE/source-controls.console"
           source_exit=${PIPESTATUS[0]}
@@ -87,6 +87,11 @@ jobs:
           assert value["actual_native"] is False and value["actual_Torch"] is False
           assert value["actual_HIA_compiler"] is False
           assert value["primary_present"] is False and value["complete_retention_errors"]==[]
+          fixture_path=Path("continuation/f64_mean_ad_v1/public-qualification-v1/fixture-input.json")
+          fixture=json.loads(fixture_path.read_bytes())
+          assert len(value["complete_compiled_programs"])==len(fixture["programs"])==15
+          assert value["complete_compiled_programs"]==[
+              dict(role=role,source=pin) for role,pin in fixture["programs"].items()]
           assert len(value["controlled_cases"])==5
           assert all(row["status"]=="PASS" and row["all_actual_candidate_namespaces_removed"] is True
                      and row["complete_before_sys_path"]==row["complete_after_sys_path"]
@@ -99,7 +104,7 @@ jobs:
           assert value["copied_original_nn_and_optimizer_sources_unchanged"] is True
           assert path.read_bytes()==raw
           print(json.dumps(dict(status=value["status"],actual_CPython=True,
-              actual_native=False,actual_Torch=False,controlled_cases=5,
+              actual_native=False,actual_Torch=False,controlled_cases=5,compiled_programs=15,
               complete_report=dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())),
               sort_keys=True),flush=True)
           PY

@@ -18,7 +18,7 @@ PREFIX = "continuation/f64_mean_ad_v1/public-qualification-v1/"
 
 def need(ok, message):
     if not ok:
-        raise ValueError("F64 public mean candidate admission:  + message)
+        raise ValueError("F64 public mean candidate admission: " + message)
 
 
 def whole(raw):

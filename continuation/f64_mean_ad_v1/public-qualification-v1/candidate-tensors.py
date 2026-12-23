@@ -568,7 +568,7 @@ class Runtime:
         repository = Path(repository).resolve(strict=True)
         _need(build.is_dir() and repository.is_dir(), "candidate build and fixed active source repository")
         qualifier_path = _HERE / "_f64_mean_ad_qualifier.py"
-        qualifier_raw, qualifier_fact = _read(qualifier_path, {"bytes":22217,"sha256":"d359b8a09a651e90a833e16f2e79c211b3126c65045eb612484138b40f2655e1"})
+        qualifier_raw, qualifier_fact = _read(qualifier_path, {"bytes":22218,"sha256":"958e02a86e469f37a54eae5be1a6b3a8f73e542daee6793c73eca8eda1ba1508"})
         self._observed.append(qualifier_fact)
         qualifier = _module(qualifier_path, qualifier_raw, "heptatorch_f64_mean_ad_candidate_admission")
         candidate = qualifier.admit(build, repository, self._side, _HERE, dtype_runtime)
