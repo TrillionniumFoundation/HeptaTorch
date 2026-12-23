@@ -37,4 +37,22 @@ block r41_selfmul_response(sm_result:u64)
 block r41_selfmul_previous_command(sf_r:readbuf,sf_o:mutbuf,sf_s:mutbuf,sf_rec:u64,sf_at:u64,sf_floor:u64)
 """)
     out["command"] = body
+
+    # The rank-N public metadata/read/release route validates descriptors
+    # independently of ranknmmad3128_any. Admit this exact new graph node only
+    # through the same complete readonly validator used at publication.
+    descriptor = once(out["rankn_descriptor_valid"],
+        "fn rankn_descriptor_valid(cs:mutbuf,cn:u64)",
+        "fn rankn_descriptor_valid(sm_ds:mutbuf,sm_dn:u64)")
+    descriptor = once(descriptor, "block complex_view_start(cs:mutbuf,cn:u64)\n",
+        """block complex_view_start(sm_ds:mutbuf,sm_dn:u64)
+  sm_dvalid:u64 = call(sm_ds,sm_dn) {"function":"r41_selfmul_valid"}
+  sm_done:u64 = const() {"value":1}
+  sm_dokay:bool = compare.eq(sm_dvalid,sm_done)
+  branch sm_dokay r41_selfmul_descriptor_done(sm_dvalid) r41_selfmul_previous_descriptor(sm_ds,sm_dn)
+block r41_selfmul_descriptor_done(sm_dresult:u64)
+  ret(sm_dresult)
+block r41_selfmul_previous_descriptor(cs:mutbuf,cn:u64)
+""")
+    out["rankn_descriptor_valid"] = descriptor
     return out

@@ -19,6 +19,22 @@ operation. `--with-protocol` additionally applies the dedicated opcode-2 operand
 admission path. `freeze_candidate.py` prepares a fresh reversible release package;
 it does not update or qualify the published package automatically.
 
+`--with-alias-seed` uses the full public descriptor validator for external F64
+seeds, preserving the existing storage, root, geometry and version checks. The
+retained-gradient capture path accepts this separately validated external input
+while retaining its original internal-gradient check. Capture gathers logical
+elements for its own output; VJP reduction still sees the original physical
+seed strides. Internal ownership validators are unchanged.
+
+The v15 cold image (`85fc1e170adb7dee27199b36dcfd43b40f489aa9e1d9929418988d5f5883cc6c`)
+passed all original 32 numerical/lifetime and eight multi-view cases. Its added
+controls remained incomplete: 12/16 independent, 4/6 external seed, and 4/16
+self-multiply. These results identified missing public-descriptor routing for
+self-multiply and the retained capture input restriction. Both are development
+fixes awaiting the next complete native execution. The six seed controls also
+verify that logical NaNs are rejected, NaNs confined to storage gaps are ignored,
+out-of-domain strides are rejected, and a refused seed leaves the graph usable.
+
 The previous v13b observations were 12/16 independent semantic controls and 2/6
 seed controls, with lifetime and replay checks passing for those populations.
 Noncontiguous external seed admission and the protocol entry for self-multiply

@@ -20,8 +20,10 @@ def main():
     p=argparse.ArgumentParser(allow_abbrev=False)
     for name in ("basis", "core", "output"): p.add_argument("--"+name, type=Path, required=True)
     p.add_argument("--verify-v13b", action="store_true")
-    p.add_argument("--with-protocol", action="store_true");a=p.parse_args()
-    need(not (a.verify_v13b and a.with_protocol), "historical identity gate excludes later protocol delta")
+    p.add_argument("--with-protocol", action="store_true")
+    p.add_argument("--with-alias-seed", action="store_true");a=p.parse_args()
+    need(not (a.verify_v13b and (a.with_protocol or a.with_alias_seed)),
+         "historical identity gate excludes later protocol/seed delta")
     need(all(v.is_absolute() for v in (a.basis,a.core,a.output)) and not a.output.exists(), "absolute inputs/fresh output")
     source=a.basis/"tools/current_runtime/source";bp=a.basis/"tools/current_runtime/build.py"
     B=types.ModuleType("r41_rescue_builder");B.__file__=str(bp)
@@ -36,6 +38,7 @@ def main():
     defs={n:b.decode("ascii") for n,b in B.parse_source(cr)["definitions"].items()}
     modules=["seed_patch","self_mul_patch"]
     if a.with_protocol:modules.append("self_mul_protocol_patch")
+    if a.with_alias_seed:modules.append("seed_alias_patch")
     for name in modules:
         m=types.ModuleType("r41_"+name);m.__file__=str(Path(__file__).parent/(name+".py"))
         exec(compile(Path(m.__file__).read_bytes(),m.__file__,"exec"),m.__dict__);defs=m.transform(defs)
@@ -65,6 +68,8 @@ def main():
         "r41_selfmul_grad_get":"scan3920v1_28",
         "r41_selfmul_command":"scan3920v1_28",
     }
+    if a.with_alias_seed:
+        placement["r41_rankn_external_seed_valid"]="scan3920v1_03"
     for n in sorted(added):move(n,placement.get(n,alpha))
     clones=[]
     for destination,clone in (("scan3920v1_04","r41_rankn_getw_root"),("alpha_f64_partition_r39_v1","r41_rankn_getw_f64")):
