@@ -215,11 +215,15 @@ class AsStridedBackward0(_NativeGradNode):
 class CloneBackward0(_NativeGradNode):
     __slots__ = ()
 
+class MulBackward0(_NativeGradNode):
+    __slots__ = ()
+
 _GRAD_NODE_TYPES = {
     1: TransposeBackward0,
     2: PermuteBackward0,
     3: AsStridedBackward0,
     4: CloneBackward0,
+    5: MulBackward0,
 }
 
 def _native_grad_node(session, row):
@@ -233,6 +237,8 @@ def _native_grad_node(session, row):
     abi, node, birth, epoch, kind, provenance = struct.unpack("<6Q", row.payload)
     if abi != 1 or not node or not birth or epoch < birth or not kind or not provenance:
         raise ProtocolError("invalid native grad_fn identity")
+    if row.value == 5 and (kind != 3 or provenance != 3 or epoch != birth):
+        raise ProtocolError("invalid native Mul grad_fn identity")
     identity = (node, birth, epoch)
     description = (row.value, kind, provenance)
     result = session._grad_nodes.get(identity)
