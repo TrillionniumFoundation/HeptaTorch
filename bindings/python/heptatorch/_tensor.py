@@ -596,6 +596,14 @@ class Tensor:
                 raise ProtocolError("native retain_grad returned an invalid acknowledgement")
 
     @property
+    def _version(self):
+        with self._session._gate:
+            row = self._session.native.command(96, self._session._handle(self), 4)
+            if row.payload:
+                raise ProtocolError("invalid native Tensor version response")
+            return row.value
+
+    @property
     def retains_grad(self):
         with self._session._gate:
             row = self._session.native.command(94, self._session._handle(self))
