@@ -11,7 +11,7 @@ c.need(not O.exists() and O.parent.is_dir(),"fresh complete regression directory
 idx_raw,idx_pin=c.read(pkg/"INPUTS.json",q["inputs"]);oldidx=c.parse(idx_raw);idx=copy.deepcopy(oldidx)
 payload={name:c.read(pkg/c.relative(name),pin)[0]for name,pin in idx["files"].items()}
 cold_raw,cold_pin=c.read(coldpath,q["cold_pin"]);cold=c.parse(cold_raw)
-c.need(cold["status"]=="PASS_ONE_COLD_BUILD" and cold["actual_elf_external_calls"]==32704 and cold["native_compiler_and_linker_processes"]==43 and cold["limits"]==idx["limits"],"qualified combined native products")
+c.need(cold["status"]=="PASS_ONE_COLD_BUILD" and cold["actual_elf_external_calls"]==32701 and cold["native_compiler_and_linker_processes"]==43 and cold["limits"]==idx["limits"],"qualified combined native products")
 buildroot=Path(cold["products"]["cold1"]["directory"]);buildraw,buildpin=c.read(buildroot/"build.json",cold["products"]["cold1"]["build"]);build=c.parse(buildraw)
 c.need(build["status"]=="PASS_NATIVE_BUILD_ONLY" and build["functions"]==3963 and len(build["units"])==42 and len(build["processes"])==43 and build["objects_reused"]is False,"exact combined actual source census")
 products={"build":buildpin}
@@ -28,7 +28,7 @@ for name,oldpin in oldidx["source_outputs"].items():
  target=c.put(source/c.relative(name),raw);idx["source_outputs"][name]={k:target[k]for k in("bytes","sha256")}
  source_rows.append({"name":name,"old":oldpin,"new":idx["source_outputs"][name],"source":newpin,"changed":raw!=oldraw})
 for key in idx["products"]:idx["products"][key]={k:products[key][k]for k in("bytes","sha256")}
-idx["external_calls"]=32704
+idx["external_calls"]=32701
 for name in idx["objects"]:
  pin=cold["products"]["cold1"]["whole_products"][name];c.read(buildroot/c.relative(name),pin);idx["objects"][name]=pin
 deltas=[]
@@ -44,10 +44,10 @@ def edit_file(name,edits):
 edit_file("run_focused.py",[( 'build["functions"]==3950','build["functions"]==3963')])
 edit_file("original2130/original2130.py",[
  ('exact joint-v6 cold image.','exact joint-v7 cold image.'),
- ('cold["actual_elf_external_calls"]==32767','cold["actual_elf_external_calls"]==32704'),
+ ('cold["actual_elf_external_calls"]==32767','cold["actual_elf_external_calls"]==32701'),
  ('build["functions"]==3950','build["functions"]==3963'),
  ('prep["functions"]==3950','prep["functions"]==3963'),
- ('prep["actual_elf_external_calls"]==32767','prep["actual_elf_external_calls"]==32704'),
+ ('prep["actual_elf_external_calls"]==32767','prep["actual_elf_external_calls"]==32701'),
  ('heptatorch.joint-v6.original2130-public.report.r40.v1','heptatorch.joint-v7.original2130-public.report.r40.v1'),
  ('PASS_PUBLIC_ORIGINAL2130_AND14_ON_JOINT_V6','PASS_PUBLIC_ORIGINAL2130_AND14_ON_JOINT_V7')])
 fp=c.parse(payload["fill16-profile-template.json"]);fpold=copy.deepcopy(fp);fp["products"]=products
@@ -55,7 +55,7 @@ c.need({k:v for k,v in fp.items()if k!="products"}=={k:v for k,v in fpold.items(
 payload["fill16-profile-template.json"]=c.encoded(fp)
 oi=c.parse(payload["original2130/ORIGINAL2130_INPUTS.json"]);oldoi=copy.deepcopy(oi);oi["products"]=idx["products"]
 for row in oi["census_edits"]:
- row["new"]=row["new"].replace("==32767","==32704").replace(":32767",":32704").replace("==3950","==3963").replace(":3950",":3963")
+ row["new"]=row["new"].replace("==32767","==32701").replace(":32767",":32701").replace("==3950","==3963").replace(":3950",":3963")
 evidence=Path(q["evidence"]);prefix="v5/original2130-binding-v1/"
 for name,member in (("prepare.py","before.prepare.py"),("native-driver.py","before.native-driver.py")):
  raw,_=c.read(evidence/"alias"/(prefix+member),oi["evidence_members"][prefix+member]);old=raw.decode();new=old
@@ -74,7 +74,7 @@ c.need(set(changed)=={"run_focused.py","original2130/original2130.py","original2
 for name,raw in payload.items():
  pin=c.put(newpkg/c.relative(name),raw);idx["files"][name]={k:pin[k]for k in("bytes","sha256")}
 indexpin=c.put(newpkg/"INPUTS.json",c.encoded(idx))
-bindings={"schema":"heptatorch.joint-v7.original-regression-bindings.r40.v1","status":"PASS_BINDINGS_ONLY","basis_index":idx_pin,"current_index":indexpin,"changed_package_files":changed,"whole_program_deltas":deltas,"all_other_package_files_identical":len(payload)-len(changed),"source_rows":source_rows,"original2130_before_index":oldoi,"original2130_after_index":oi,"fill16_before":fpold,"fill16_after":fp,"products":products,"actual_elf_external_calls":32704,"full_pytorch_rewrite_complete":False}
+bindings={"schema":"heptatorch.joint-v7.original-regression-bindings.r40.v1","status":"PASS_BINDINGS_ONLY","basis_index":idx_pin,"current_index":indexpin,"changed_package_files":changed,"whole_program_deltas":deltas,"all_other_package_files_identical":len(payload)-len(changed),"source_rows":source_rows,"original2130_before_index":oldoi,"original2130_after_index":oi,"fill16_before":fpold,"fill16_after":fp,"products":products,"actual_elf_external_calls":32701,"full_pytorch_rewrite_complete":False}
 c.put(O/"BINDINGS.json",c.encoded(bindings));c.unchanged()
 python=[sys.executable,"-I","-S","-B"]
 jobs=[
@@ -101,5 +101,5 @@ if passed:
  for key in("image","runtime","manifest"):
   for rr in(f,r):c.need({k:rr["products"][key][k]for k in("bytes","sha256")}==idx["products"][key],"all populations same actual image")
 c.unchanged()
-report={"schema":"heptatorch.joint-v7.original-regression.execution.r40.v1","status":"PASS_ALL192_AND_ORIGINAL2130_PLUS14"if passed else"FAILURES_PRESERVED","phases":results,"reports":reports,"all_accepted_input_bytes_nine_fields_unchanged":True,"original_numerical_expectations_unchanged":True,"functions":3963,"units":42,"external_calls":32704,"products":products,"current_torch_executed":False,"full_pytorch_rewrite_complete":False}
+report={"schema":"heptatorch.joint-v7.original-regression.execution.r40.v1","status":"PASS_ALL192_AND_ORIGINAL2130_PLUS14"if passed else"FAILURES_PRESERVED","phases":results,"reports":reports,"all_accepted_input_bytes_nine_fields_unchanged":True,"original_numerical_expectations_unchanged":True,"functions":3963,"units":42,"external_calls":32701,"products":products,"current_torch_executed":False,"full_pytorch_rewrite_complete":False}
 rp=c.put(O/"REPORT.json",c.encoded(report));print(json.dumps({"status":report["status"],"report":rp}),flush=True);raise SystemExit(0 if passed else 2)

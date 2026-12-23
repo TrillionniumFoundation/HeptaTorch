@@ -1,11 +1,9 @@
-# Verified native leaf self-multiply increment
+# Verified leaf self-multiply and view-root increment
 
-The exact public source reconstruction and fresh cold build passed. All 76 independent numerical, lifetime and complete wire-replay controls, 192 focused cases, and the original 2130 numerical plus 14 protocol cases passed on image `79e129742f29266fdefd68591e22139d3bf6469b8204d0984f272a2657e58f03`.
+The complete public reconstruction, fresh 42-module compilation and link passed on image `c969d989c7ea08d5cd5c6f4c72d0e02139e4702a67e37e7c4a933135e036035b`. All 76 independent numerical/lifetime/wire controls, 192 focused cases and the original 2130 numerical plus 14 protocol cases passed with unchanged numerical expectations.
 
-The full public report contains 116129 bytes with SHA-256 `fc13387a8213db268d9d9ab9b4e789e7c3ef10938711c07772177fcb34b24c04`. Root read back the complete report, all sixty restored source/frontend bindings, all native cold/build records and the complete regression report. Authoritative job termination is exit 0 with complete, durable output.
+The current update preserves the original `to_strided_view` function through its final legacy block and returns the constructed descriptor without overwriting its true root at byte offset 64. Relative to the published leaf-square image, the other 3962 whole functions remain identical. The complete four-function reconstruction from the tracked-view parent retains all 42 units, 60 source/frontend files, all fourteen limits and all original ownership placements. It uses 32701 external calls, leaving 67.
 
-The three HIA changes support leaf square forward/backward, preserve its graph when it supplies an external gradient, and admit a valid no-grad fill while a multiply graph owns the leaf. The prior six computed-seed failures and two mutation-admission failures remain included.
+Root read the complete 119516-byte public report (`fb0176b679be180feeb0b40e381cd6114f7dc7aed32a04dd848b4886e2434aff`), complete source reconstruction, native build, cold qualification and regression reports. The authoritative public job exited 0 with complete, durable output. The first public reconstruction's six-byte unit-declaration mismatch was rejected before compilation and is preserved with its exact correction.
 
-**Open compatibility item:** actual PyTorch updates the output retained gradient before a Saved Version exception. The current repository controls require atomic refusal. This known difference remains open and is explicitly excluded from the claimed parity. The actual PyTorch observation and corrected observer are preserved.
-
-The native element bound, finite-contribution scope, all fourteen compiler limits, default runtime and full seventeen-gate acceptance remain as documented in README and QUALIFICATION.json.
+The separate original 1175-scene F64-view qualification has its own execution and physical replay evidence; it is not included in the 76-case entry above. The known actual-PyTorch retained-gradient error-side-effect difference remains open as detailed in README and the original recorded Torch observations. Full seventeen-gate acceptance and default-runtime promotion remain unchanged.

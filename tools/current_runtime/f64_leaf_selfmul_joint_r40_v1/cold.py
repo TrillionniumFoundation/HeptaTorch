@@ -11,7 +11,7 @@ def main():
  c.need(root.is_dir()and not qual.exists()and not(root/"cold-qualification-v1").exists(),"fresh source qualification")
  for name,pin in idx["source_outputs"].items():c.read(source/c.relative(name),pin)
  raw,restore_pin=c.read(source/"restore-report.json");restore=c.parse(raw)
- c.need(restore["status"]=="PASS_EXACT_60_FILE_LEAF_SELFMUL_RECONSTRUCTION"and restore["restored_files"]==60 and restore["whole_function_changes"]==3 and restore["new_helpers"]==[]and restore["full_inverse_matches_published_basis"]and restore["paired_frontend_unchanged"]and restore["all_source_bytes_and_nine_physical_fields_unchanged"],"complete public source derivation")
+ c.need(restore["status"]=="PASS_EXACT_60_FILE_LEAF_SELFMUL_RECONSTRUCTION"and restore["restored_files"]==60 and restore["whole_function_changes"]==4 and restore["new_helpers"]==[]and restore["full_inverse_matches_published_basis"]and restore["paired_frontend_unchanged"]and restore["all_source_bytes_and_nine_physical_fields_unchanged"],"complete public source derivation")
  for name,pin in restore["outputs"].items():c.need(c.read(source/c.relative(name),pin)[1]==pin,"unchanged restored physical source")
  builder=c.module(source/"tools/current_runtime/build.py",idx["source_outputs"]["tools/current_runtime/build.py"],"seed_release_public_builder")
  manifest=c.parse(c.read(source/"tools/current_runtime/source/manifest.json",idx["products"]["manifest"])[0])
@@ -19,10 +19,10 @@ def main():
   raw,_=c.read(path);c.need(c.sha(raw)==digest,"manifest-bound source unit");return raw
  runtime,units,summary=builder.check_sources(manifest,source/"tools/current_runtime/source",bind)
  calls=sum(sum(x.decode()in parsed["imports"]for x in builder.CALL.findall(raw))for _,raw,parsed in units)
- c.need(summary["functions"]==3963 and len(units)==42 and calls==32704 and builder.LIMITS==idx["limits"],"complete bounded source")
+ c.need(summary["functions"]==3963 and len(units)==42 and calls==32701 and builder.LIMITS==idx["limits"],"complete bounded source")
  for key,path in(("compiler",a.compiler),("linker",a.linker)):c.read(c.direct(path),idx["tools"][key]);c.need(os.access(path,os.X_OK),"exact native executable")
  d=c.parse(c.read(pkg/"cold-request-template.json",idx["files"]["cold-request-template.json"])[0]);original=copy.deepcopy(d)
- c.need(d["limits"]==idx["limits"]and d["runtime"]["functions"]==3963 and d["runtime"]["sha256"]==idx["products"]["runtime"]["sha256"]and d["manifest"]==idx["products"]["manifest"]and d["units"]==42 and d["source_external_calls"]==32704,"exact cold request census")
+ c.need(d["limits"]==idx["limits"]and d["runtime"]["functions"]==3963 and d["runtime"]["sha256"]==idx["products"]["runtime"]["sha256"]and d["manifest"]==idx["products"]["manifest"]and d["units"]==42 and d["source_external_calls"]==32701,"exact cold request census")
  c.unchanged();qual.mkdir(mode=0o700)
  src={"schema":"heptatorch.f64-leaf-selfmul.source-qualified.r40.v1","status":"PASS","source_only":True,"native_executed":False,"runtime_qualified":False,"full_pytorch_rewrite_complete":False,"accepted_inputs_unchanged":True,"source_summary":summary,"external_calls":{"parent":32702,"union":calls,"delta":calls-32702,"headroom":32768-calls},"limits":idx["limits"],"wholebody_inverse":True,"new_helpers":[],"ownership_changes":restore["ownership_changes"],"public_restore_report":restore_pin,"accepted_inputs":[{"path":name,"bytes":p["bytes"],"sha256":p["sha256"],"identity":[p["physical"][k]for k in c.FIELDS]}for name,p in sorted(c.WATCH.items())]}
  sr=c.put(qual/"report.json",c.encoded(src));d.update(root=str(root),recovery=str(basis/"cold-support"),compiler=str(a.compiler),linker=str(a.linker),source_report=sr,driver_files={})
@@ -34,7 +34,7 @@ def main():
  qp=c.put(qual/"request.json",c.encoded(d));c.put(qual/"binding-inverse.json",c.encoded({"original":original,"actual":d,"whole_inverse":True}))
  phase=c.phase(qual,"actual42-compile-and-link",[sys.executable,"-I","-S","-B",basis/"invoke_json.py","--program",pkg/"cold-plan.py","--program-sha256",idx["files"]["cold-plan.py"]["sha256"],"--input",qual/"request.json","--input-sha256",qp["sha256"]],900)
  rr,rp=c.read(root/"cold-qualification-v1/report.json");report=c.parse(rr)
- c.need(report["status"]=="PASS_ONE_COLD_BUILD"and report["actual_elf_external_calls"]==32704 and report["native_compiler_and_linker_processes"]==43 and report["identical_whole_products"]==46 and not report["objects_reused"],"complete actual compiler and ELF checks")
+ c.need(report["status"]=="PASS_ONE_COLD_BUILD"and report["actual_elf_external_calls"]==32701 and report["native_compiler_and_linker_processes"]==43 and report["identical_whole_products"]==46 and not report["objects_reused"],"complete actual compiler and ELF checks")
  native=root/"cold-qualification-v1/cold1"
  for key,name in(("image","heptatorch"),("runtime","runtime.hepta"),("manifest","manifest.json")):c.read(native/name,idx["products"][key])
  c.need(len(idx["objects"])==42,"full object population")

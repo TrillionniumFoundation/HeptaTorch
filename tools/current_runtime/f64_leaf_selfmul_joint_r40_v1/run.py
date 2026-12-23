@@ -18,10 +18,10 @@ def main():
  report={"schema":"heptatorch.leaf-selfmul.public.r40.v1","status":"RUNNING","phases":phases,"full_pytorch_rewrite_complete":False}
  try:
   phase("restore-original-regression-basis",[basepkg/"restore.py","--repository",repo,"--output",out/"original-basis","--inputs-sha256",idx["basis_index"]["sha256"]])
-  phase("restore-three-functions",[pkg/"restore.py","--basis-source",basis,"--output",out/"candidate","--inputs-sha256",a.inputs_sha256])
+  phase("restore-four-functions",[pkg/"restore.py","--basis-source",basis,"--output",out/"candidate","--inputs-sha256",a.inputs_sha256])
   phase("cold42-and-link",[pkg/"cold.py","--repository",repo,"--root",out,"--compiler",a.compiler,"--linker",a.linker,"--inputs-sha256",a.inputs_sha256])
   cold_raw,cold_pin=c.read(out/"cold-qualification-v1/report.json");cold=c.parse(cold_raw);native=out/"cold-qualification-v1/cold1"
-  c.need(cold["status"]=="PASS_ONE_COLD_BUILD"and cold["actual_elf_external_calls"]==32704,"complete new native image")
+  c.need(cold["status"]=="PASS_ONE_COLD_BUILD"and cold["actual_elf_external_calls"]==32701,"complete new native image")
   products={}
   for key,name in(("image","heptatorch"),("runtime","runtime.hepta"),("manifest","manifest.json")):products[key]=c.read(native/name,idx["products"][key])[1]
   products["build"]=c.read(native/"build.json",cold["products"]["cold1"]["build"])[1]
@@ -58,7 +58,7 @@ def main():
   c.need(rg["status"]=="PASS_ALL192_AND_ORIGINAL2130_PLUS14","all original joint regression")
   for key in("image","runtime","manifest"):c.need({k:rg["products"][key][k]for k in("bytes","sha256")}==idx["products"][key],"all regression populations same products")
   reports["regression"]={"pin":rp,"value":rg};c.unchanged()
-  report.update(status="PASS_ALL76_AND192_AND_ORIGINAL2130_PLUS14",functions=3963,units=42,external_calls=32704,call_headroom=64,independent_cases=76,independent_lifetime=76,independent_full_wire=76,original16_passed=16,original16_failed=0,selfmul16=16,seed_controls=10,tracked_leaf_controls=6,tracked_view_controls=6,computed_seed_controls=6,leaf_selfmul_controls=16,focused192=192,original_numerical=2130,original_protocol=14,original_numerical_fields=358756,reports=reports,products=products,cold=cold_pin,all_input_bytes_and_nine_fields_unchanged=True,original_comparators_and_numeric_expectations_unchanged=True,current_torch_executed=False,all17_gates_closed=False,default_runtime_promoted=False)
+  report.update(status="PASS_ALL76_AND192_AND_ORIGINAL2130_PLUS14",functions=3963,units=42,external_calls=32701,call_headroom=67,independent_cases=76,independent_lifetime=76,independent_full_wire=76,original16_passed=16,original16_failed=0,selfmul16=16,seed_controls=10,tracked_leaf_controls=6,tracked_view_controls=6,computed_seed_controls=6,leaf_selfmul_controls=16,focused192=192,original_numerical=2130,original_protocol=14,original_numerical_fields=358756,reports=reports,products=products,cold=cold_pin,all_input_bytes_and_nine_fields_unchanged=True,original_comparators_and_numeric_expectations_unchanged=True,current_torch_executed=False,all17_gates_closed=False,default_runtime_promoted=False)
   rp=c.put(out/"report.json",c.encoded(report));print(c.encoded({"status":report["status"],"report":rp,"image":image}).decode(),end="",flush=True)
  except BaseException as error:
   report.update(status="FAIL_PUBLIC_LEAF_SELFMUL_REPRODUCTION",error_type=type(error).__name__,error=str(error))
