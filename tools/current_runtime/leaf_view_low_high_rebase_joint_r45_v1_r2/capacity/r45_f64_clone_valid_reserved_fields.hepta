@@ -1,0 +1,45 @@
+fn r45_f64_clone_valid_reserved_fields(s:mutbuf,p:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,p:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  jump scan(s,p,zero,one,zero)
+block scan(ss:mutbuf,sp:u64,index:u64,power:u64,aggregate:u64)
+  slots:u64 = const() {"value":84}
+  more:bool = compare.lt(index,slots)
+  branch more lane(ss,sp,index,power,aggregate) done(aggregate)
+block lane(ls:mutbuf,lp:u64,li:u64,old_power:u64,la:u64)
+  boundary:u64 = const() {"value":64}
+  split:bool = compare.eq(li,boundary)
+  lone:u64 = const() {"value":1}
+  power_now:u64 = select(split,lone,old_power)
+  lower:bool = compare.lt(li,boundary)
+  read_low:u64 = const() {"value":18444729869354926088}
+  read_high:u64 = const() {"value":1048319}
+  zero_low:u64 = const() {"value":18444729869354926088}
+  zero_high:u64 = const() {"value":1046271}
+  read_mask:u64 = select(lower,read_low,read_high)
+  zero_mask:u64 = select(lower,zero_low,zero_high)
+  selected:u64 = bit.and(read_mask,power_now)
+  lzero:u64 = const() {"value":0}
+  perform:bool = compare.ne(selected,lzero)
+  branch perform read(ls,lp,li,power_now,la,zero_mask) next(ls,lp,li,power_now,la)
+block read(rs:mutbuf,rp:u64,ri:u64,rpower:u64,ra:u64,rmask:u64)
+  width:u64 = const() {"value":8}
+  offset:u64 = int.mul.wrap(ri,width)
+  address:u64 = int.add.wrap(rp,offset)
+  value:u64 = call(rs,address) {"function":"getw"}
+  predicate_bit:u64 = bit.and(rmask,rpower)
+  rzero:u64 = const() {"value":0}
+  used:bool = compare.ne(predicate_bit,rzero)
+  contribution:u64 = select(used,value,rzero)
+  combined:u64 = bit.or(ra,contribution)
+  jump next(rs,rp,ri,rpower,combined)
+block next(ns:mutbuf,np:u64,ni:u64,npower:u64,na:u64)
+  n_one:u64 = const() {"value":1}
+  n_two:u64 = const() {"value":2}
+  new_index:u64 = int.add.wrap(ni,n_one)
+  new_power:u64 = int.mul.wrap(npower,n_two)
+  jump scan(ns,np,new_index,new_power,na)
+block done(result:u64)
+  ret(result)
+end
