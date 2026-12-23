@@ -1,0 +1,110 @@
+{
+  "schema": "heptatorch.public4019-reductions-scalar-composition.closed-readback-source-derivation.v1",
+  "status": "SOURCE_BOUND_PENDING_ACTUAL_CPYTHON_AND_COMPLETE_NATIVE_OUTPUTS",
+  "output": {
+    "path": "continuation/public_tensor_4019_reductions_union_v1/unified-native-v2/join_reduction_results.py",
+    "blob_sha": "261cee7f1f5fb5563b623cb7b5a3ff242b6509e4",
+    "bytes": 37265,
+    "sha256": "4523d1dfda7b464a2b58f86e15d6c06773324163b9508c5968f4f2811a8fca98"
+  },
+  "parent_public_join": {
+    "path": "continuation/public_tensor_4019_reductions_union_v1/unified-native-v2/join_f64_public_results.py",
+    "blob_sha": "f07f8ead24baa0d4748024c8e593688069416cd8",
+    "bytes": 63647,
+    "sha256": "05f7062c8d6fc91207d2a198312f0dda5405494a5aada25b23f358bc3c400405"
+  },
+  "whole_original_readback_regions": {
+    "path": "continuation/public_tensor_4019_reductions_union_v1/unified-native-v2/reduction-readback-regions.json",
+    "blob_sha": "aafd40f305fd33eb5e96ce2ab53ca8edbce052c8",
+    "bytes": 26336,
+    "sha256": "f7c5b488b61120f4379c08dbad061ab23ed39fea4807d6eec4cea882ee1f7655"
+  },
+  "preserved_complete_functions": [
+    {
+      "name": "need",
+      "blob_sha": "f30005ba83aa4331bbc8551f948915aa12593ec8",
+      "bytes": 104,
+      "sha256": "e6be9ecdf9f4db5983c120d8c4bb49e53da24b9833a1dc177d3a331ddd619ccf",
+      "complete_source": "def need(ok, message):\n    if not ok:\n        raise ValueError(\"public mean actual join: \" + message)\n\n\n"
+    },
+    {
+      "name": "identity",
+      "blob_sha": "9e2d59aa9772a1af9db3147a978f6511b4d053a3",
+      "bytes": 200,
+      "sha256": "5bae9170c716cda38905f0bd87b822142f44c3066ba0fac4ec079ec7c50f30f6",
+      "complete_source": "def identity(raw):\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),\n                blob_sha=hashlib.sha1(b\"blob \" + str(len(raw)).encode(\"ascii\") + b\"\\0\" + raw).hexdigest())\n\n\n"
+    },
+    {
+      "name": "error_record",
+      "blob_sha": "45929968867fd7032cb76d56900e8b94e2209e8b",
+      "bytes": 256,
+      "sha256": "b4a0bb33d9a84c3f4ae0d5f9d68fee1e84c5dd63999269e7371901d291d65f8f",
+      "complete_source": "def error_record(error):\n    return dict(module=type(error).__module__, type=type(error).__qualname__,\n                message=str(error), traceback=\"\".join(traceback.format_exception(error)),\n                notes=list(getattr(error, \"__notes__\", ())))\n\n\n"
+    },
+    {
+      "name": "fixed_source",
+      "blob_sha": "75575e34845e78c0567aac0c15a1dbaf60b2ebcc",
+      "bytes": 519,
+      "sha256": "a1b46388dded9530ffc8777e79634b79be51f8e718d55096aefc5195b1348882",
+      "complete_source": "def fixed_source(root, pin):\n    part = Path(pin[\"path\"])\n    need(not part.is_absolute() and \"..\" not in part.parts, \"fixed relative SOURCE path\")\n    path = root / part\n    need(path.resolve(strict=True) == path and path.is_file() and not path.is_symlink(),\n         \"canonical complete fixed source\")\n    raw = path.read_bytes()\n    need(identity(raw) == {key:pin[key] for key in (\"bytes\", \"sha256\", \"blob_sha\")}\n         and path.read_bytes() == raw, \"whole fixed SOURCE identity: \" + pin[\"path\"])\n    return raw\n\n\n"
+    },
+    {
+      "name": "load_context",
+      "blob_sha": "73b92b22e4c743d18992b9bf5f9498edcd10702f",
+      "bytes": 999,
+      "sha256": "f7ced97880fd733afe6d36f8e0cd76bea006040d48005c7bdc546dc06130c46e",
+      "complete_source": "def load_context(root, family):\n    pins = FIXED[family]\n    body = fixed_source(root, pins[\"driver\"])\n    driver = types.ModuleType(\"combined_public_join_\" + family)\n    driver.__file__ = str(root / pins[\"driver\"][\"path\"])\n    exec(compile(body, driver.__file__, \"exec\", dont_inherit=True, optimize=0), driver.__dict__)\n    fixed_source(root, pins[\"fixture\"])\n    F, fixture = driver.load_fixture(root, types.SimpleNamespace(fixture_sha256=pins[\"fixture\"][\"sha256\"]))\n    need(fixture == pins[\"fixture\"] and F[\"programs\"][\"driver\"] == pins[\"driver\"],\n         \"one exact numerical driver and fixture, without caller overrides\")\n    base, adapter, env, helper = driver.boundary_environment(root, F, fixture,\n                                                            \"combined_join_\" + family, False)\n    canonical = driver.public_source_inputs(root, F)\n    return dict(driver=driver, F=F, fixture=fixture, base=base, adapter=adapter,\n                env=env, helper=helper, canonical=canonical)\n\n\n"
+    },
+    {
+      "name": "physical_json",
+      "blob_sha": "d0d2ee4cc5eea29d0c0d06537578eef545f9f66f",
+      "bytes": 535,
+      "sha256": "76a8232f7d24f9cdee06acd2d03126b49ab1ffcb344bf681070c19e986ceef55",
+      "complete_source": "def physical_json(context, path, fact=None):\n    base, driver = context[\"base\"], context[\"driver\"]\n    path = Path(path)\n    need(path.is_absolute() and path.resolve(strict=True) == path and not path.is_symlink(),\n         \"canonical actual report path\")\n    raw, actual = base.whole(path, None if fact is None else fact[\"identity\"])\n    need(fact is None or actual == fact, \"complete original physical record remains unchanged\")\n    context[\"env\"][\"inputs\"].bind(path, actual[\"identity\"])\n    return driver.decode(raw), actual, raw\n\n\n"
+    },
+    {
+      "name": "contained_fact",
+      "blob_sha": "a571cde4b75cdfb34e4521c83cce6d9fb794e219",
+      "bytes": 425,
+      "sha256": "4c617f84fdcd32c43e23a4ff550ba399532f004ab6d8896d6a21f0d83ba69426",
+      "complete_source": "def contained_fact(context, fact, directory):\n    path = Path(fact[\"path\"])\n    path.relative_to(directory)\n    need(path.resolve(strict=True) == path, \"complete original member remains inside its physical scope\")\n    raw, actual = context[\"base\"].whole(path, fact[\"identity\"])\n    need(actual == fact, \"whole original member and physical identity\")\n    context[\"env\"][\"inputs\"].bind(path, fact[\"identity\"])\n    return raw\n\n\n"
+    }
+  ],
+  "package_readback_binding_derivation": {
+    "parent_complete_function": "def verify_package_and_build(context, out, report):\n    base, driver, F = context[\"base\"], context[\"driver\"], context[\"F\"]\n    saved = report[\"complete_candidate_copy\"]\n    path = out / \"candidate-copy-manifest.json\"\n    need(Path(saved[\"fact\"][\"path\"]) == path, \"same collector's original staged manifest\")\n    copied, fact, unused = physical_json(context, path, saved[\"fact\"])\n    need(copied == saved[\"value\"] and copied[\"numerical_fixture\"] == context[\"fixture\"]\n         and copied[\"public_source_fixture\"] == F[\"public_source_fixture\"]\n         and copied[\"common_build_fixture\"] == F[\"common_build_fixture\"]\n         and copied[\"candidate\"] == F[\"candidate\"] and copied[\"component\"] == F[\"component\"]\n         and copied[\"candidate_initializer\"] == F[\"programs\"][\"initializer\"]\n         and copied[\"canonical_installation_modified\"] is False\n         and copied[\"candidate_installation_admitted\"] is False\n         and copied[\"actual_native\"] is False,\n         \"complete original candidate manifest has both exact fixture roles and pending qualification\")\n    package = out / \"candidate-package\"\n    need(Path(copied[\"candidate_package_root\"]) == package,\n         \"separate original package for this collector\")\n    rows, added = copied[\"complete_files\"], copied[\"added_files\"]\n    need(len(rows) == 26 and len({row[\"relative\"] for row in rows}) == 26\n         and {row[\"relative\"] for row in rows if row[\"changed\"]} ==\n             {\"heptatorch/tensors.py\", \"heptatorch/__init__.py\"}\n         and len(added) == 3, \"original26 staged files, exact two changes and three admission files\")\n    for row in rows:\n        relative = Path(row[\"relative\"])\n        need(not relative.is_absolute() and \"..\" not in relative.parts,\n             \"closed original package member path\")\n        before = row[\"complete_before\"]\n        old, again = base.whole(before[\"path\"], before[\"identity\"])\n        need(again == before and driver.identity(old) == row[\"original_identity\"],\n             \"complete original package source remains unchanged\")\n        context[\"env\"][\"inputs\"].bind(before[\"path\"], before[\"identity\"])\n        current = contained_fact(context, row[\"complete_after\"], package)\n        need(Path(row[\"complete_after\"][\"path\"]) == package / relative\n             and driver.identity(current) == row[\"candidate_identity\"]\n             and (old != current) == row[\"changed\"],\n             \"every whole staged file and exact changed-body declaration\")\n    contract = F[\"profile_contract\"]\n    expected = {\n        \"heptatorch/\" + contract[\"qualifier_filename\"]: F[\"programs\"][\"qualifier\"],\n        \"heptatorch/\" + contract[\"verifier_filename\"]: F[\"programs\"][\"package_verifier\"],\n        \"heptatorch/\" + contract[\"filename\"]: None,\n    }\n    need({row[\"relative\"]:row[\"source_pin\"] for row in added} == expected,\n         \"only the canonical qualifier, verifier and current profile were added\")\n    profile = copied[\"candidate_profile\"]\n    for row in added:\n        raw = contained_fact(context, row[\"complete_after\"], package)\n        need(Path(row[\"complete_after\"][\"path\"]) == package / row[\"relative\"],\n             \"exact staged admission file path\")\n        if row[\"source_pin\"] is None:\n            need(driver.decode(raw) == profile, \"whole physical runtime profile equals manifest\")\n        else:\n            need(raw == fixed_source(context[\"env\"][\"producer\"], row[\"source_pin\"]),\n                 \"whole installed admission program equals fixed SOURCE\")\n    construction = driver.decode(fixed_source(context[\"env\"][\"producer\"], F[\"source_construction\"]))\n    need(profile[\"schema\"] == contract[\"schema\"] and profile[\"status\"] == contract[\"status\"]\n         and profile[\"fixture\"] == F[\"public_source_fixture\"]\n         and profile[\"source\"] == contract[\"strict_native_union_source\"] == construction[\"candidate_source\"]\n         and profile[\"old_image_qualification_transferred\"] is False\n         and F[\"common_build_fixture\"] == F[\"build_fixture\"],\n         \"canonical PUBLIC SOURCE, strict4019 source and common numerical build\")\n    build = Path(profile[\"build\"])\n    need(build.is_absolute() and build.resolve(strict=True) == build and build.is_dir(),\n         \"canonical common actual build directory\")\n    raw, build_fact = base.whole(build / \"build/result.json\", profile[\"complete_build_report\"])\n    built = driver.decode(raw)\n    context[\"env\"][\"inputs\"].bind(build / \"build/result.json\", build_fact[\"identity\"])\n    need(built[\"schema\"] == \"heptatorch.f64-mean-avx2-order-union.actual-build.v1\"\n         and built[\"status\"] == \"PASS_TYPED_PERMUTE_F64_MEAN_AD_UNION_TWO_COLD_AND_ORIGINAL_OWNER_PREPARATION\"\n         and built[\"fixture_input\"] == {key:F[\"common_build_fixture\"][key] for key in (\"bytes\", \"sha256\")}\n         and built[\"candidate_source\"] == profile[\"source\"]\n         and built[\"actual_cold_processes\"] == 130 and len(built[\"cold\"]) == 2\n         and built[\"cold\"][0][\"image\"] == built[\"cold\"][1][\"image\"] == built[\"image\"] == profile[\"native\"]\n         and built[\"error\"] is None and built[\"historical_native_qualification_transferred\"] is False\n         and built[\"native_application_executed\"] is False,\n         \"same complete actual130-process two-cold build, with no numerical claim transferred\")\n    return dict(manifest=saved, profile=profile, build_report=build_fact, build=built)\n\n\n",
+    "output_complete_function": "def verify_package_and_build(context, out, report):\n    base, driver, F = context[\"base\"], context[\"driver\"], context[\"F\"]\n    saved = report[\"complete_candidate_copy\"]\n    path = out / \"candidate-copy-manifest.json\"\n    need(Path(saved[\"fact\"][\"path\"]) == path, \"same collector's original staged manifest\")\n    copied, fact, unused = physical_json(context, path, saved[\"fact\"])\n    need(copied == saved[\"value\"]\n         and copied[\"schema\"] == \"heptatorch.public4019-reductions-union.isolated-source-package.v1\"\n         and copied[\"status\"] == \"ISOLATED_CANDIDATE_PACKAGE_PENDING_INDEPENDENT_NATIVE_ADMISSION\"\n         and \"numerical_fixture\" not in copied\n         and copied[\"public_parent_routes_replayed\"] == FIXED[\"public_parent_routes\"]\n         and copied[\"public_source_fixture\"] == F[\"public_source_fixture\"]\n         and copied[\"common_build_fixture\"] == F[\"common_build_fixture\"]\n         and copied[\"candidate\"] == F[\"candidate\"] and copied[\"component\"] == F[\"component\"]\n         and copied[\"candidate_initializer\"] == F[\"programs\"][\"initializer\"]\n         and copied[\"canonical_installation_modified\"] is False\n         and copied[\"candidate_installation_admitted\"] is False\n         and copied[\"actual_native\"] is False,\n         \"complete original candidate manifest has both exact fixture roles and pending qualification\")\n    package = out / \"candidate-package\"\n    need(Path(copied[\"candidate_package_root\"]) == package,\n         \"separate original package for this collector\")\n    rows, added = copied[\"complete_files\"], copied[\"added_files\"]\n    need(len(rows) == 26 and len({row[\"relative\"] for row in rows}) == 26\n         and {row[\"relative\"] for row in rows if row[\"changed\"]} ==\n             {\"heptatorch/tensors.py\", \"heptatorch/__init__.py\"}\n         and len(added) == 3, \"original26 staged files, exact two changes and three admission files\")\n    for row in rows:\n        relative = Path(row[\"relative\"])\n        need(not relative.is_absolute() and \"..\" not in relative.parts,\n             \"closed original package member path\")\n        before = row[\"complete_before\"]\n        old, again = base.whole(before[\"path\"], before[\"identity\"])\n        need(again == before and driver.identity(old) == row[\"original_identity\"],\n             \"complete original package source remains unchanged\")\n        context[\"env\"][\"inputs\"].bind(before[\"path\"], before[\"identity\"])\n        current = contained_fact(context, row[\"complete_after\"], package)\n        need(Path(row[\"complete_after\"][\"path\"]) == package / relative\n             and driver.identity(current) == row[\"candidate_identity\"]\n             and (old != current) == row[\"changed\"],\n             \"every whole staged file and exact changed-body declaration\")\n    contract = F[\"profile_contract\"]\n    expected = {\n        \"heptatorch/\" + contract[\"qualifier_filename\"]: F[\"programs\"][\"qualifier\"],\n        \"heptatorch/\" + contract[\"verifier_filename\"]: F[\"programs\"][\"package_verifier\"],\n        \"heptatorch/\" + contract[\"filename\"]: None,\n    }\n    need({row[\"relative\"]:row[\"source_pin\"] for row in added} == expected,\n         \"only the canonical qualifier, verifier and current profile were added\")\n    profile = copied[\"candidate_profile\"]\n    for row in added:\n        raw = contained_fact(context, row[\"complete_after\"], package)\n        need(Path(row[\"complete_after\"][\"path\"]) == package / row[\"relative\"],\n             \"exact staged admission file path\")\n        if row[\"source_pin\"] is None:\n            need(driver.decode(raw) == profile, \"whole physical runtime profile equals manifest\")\n        else:\n            need(raw == fixed_source(context[\"env\"][\"producer\"], row[\"source_pin\"]),\n                 \"whole installed admission program equals fixed SOURCE\")\n    construction = driver.decode(fixed_source(context[\"env\"][\"producer\"], F[\"source_construction\"]))\n    need(profile[\"schema\"] == contract[\"schema\"] and profile[\"status\"] == contract[\"status\"]\n         and profile[\"fixture\"] == F[\"public_source_fixture\"]\n         and profile[\"source\"] == contract[\"strict_native_union_source\"] == construction[\"candidate_source\"]\n         and profile[\"old_image_qualification_transferred\"] is False\n         and F[\"common_build_fixture\"] == F[\"build_fixture\"],\n         \"canonical PUBLIC SOURCE, strict4019 source and common numerical build\")\n    build = Path(profile[\"build\"])\n    need(build.is_absolute() and build.resolve(strict=True) == build and build.is_dir(),\n         \"canonical common actual build directory\")\n    raw, build_fact = base.whole(build / \"build/result.json\", profile[\"complete_build_report\"])\n    built = driver.decode(raw)\n    context[\"env\"][\"inputs\"].bind(build / \"build/result.json\", build_fact[\"identity\"])\n    need(built[\"schema\"] == \"heptatorch.f64-mean-avx2-order-union.actual-build.v1\"\n         and built[\"status\"] == \"PASS_TYPED_PERMUTE_F64_MEAN_AD_UNION_TWO_COLD_AND_ORIGINAL_OWNER_PREPARATION\"\n         and built[\"fixture_input\"] == {key:F[\"common_build_fixture\"][key] for key in (\"bytes\", \"sha256\")}\n         and built[\"candidate_source\"] == profile[\"source\"]\n         and built[\"actual_cold_processes\"] == 130 and len(built[\"cold\"]) == 2\n         and built[\"cold\"][0][\"image\"] == built[\"cold\"][1][\"image\"] == built[\"image\"] == profile[\"native\"]\n         and built[\"error\"] is None and built[\"historical_native_qualification_transferred\"] is False\n         and built[\"native_application_executed\"] is False,\n         \"same complete actual130-process two-cold build, with no numerical claim transferred\")\n    return dict(manifest=saved, profile=profile, build_report=build_fact, build=built)\n\n\n",
+    "literal_edits": [
+      {
+        "offset": 383,
+        "before": "need(copied == saved[\"value\"] and copied[\"numerical_fixture\"] == context[\"fixture\"]",
+        "after": "need(copied == saved[\"value\"]\n         and copied[\"schema\"] == \"heptatorch.public4019-reductions-union.isolated-source-package.v1\"\n         and copied[\"status\"] == \"ISOLATED_CANDIDATE_PACKAGE_PENDING_INDEPENDENT_NATIVE_ADMISSION\"\n         and \"numerical_fixture\" not in copied\n         and copied[\"public_parent_routes_replayed\"] == FIXED[\"public_parent_routes\"]"
+      }
+    ],
+    "whole_forward_inverse": true,
+    "reason": "The shared stage-package manifest explicitly binds canonical SOURCE and all nine routes; it has no numerical_fixture field. Both numerical fixtures bind it independently."
+  },
+  "closed_outputs_only": true,
+  "original_collector_run_function_executed": false,
+  "original_numerical_suite_reexecuted": false,
+  "only_complete_original_postprocess_validation_and_comparison_regions_executed": true,
+  "additional_original29_comparator_reexecuted_readonly": true,
+  "original_two_readback_scopes_retained": true,
+  "source_mode": {
+    "full_regions_compiled": 4,
+    "original_current_driver_contexts": 2,
+    "exact_region_mutation_controls": 2,
+    "region_statements_executed": false
+  },
+  "planned_closed_finite_totals": {
+    "comparisons": 586,
+    "native_controls": 22,
+    "empty_Owner_proofs": 30,
+    "native_Runtime_processes": 4,
+    "fixed_reference_processes": 2
+  },
+  "actual_CPython": false,
+  "actual_native": false,
+  "actual_Torch": false,
+  "actual_HIA_compiler": false,
+  "full_PyTorch_qualification": false
+}
