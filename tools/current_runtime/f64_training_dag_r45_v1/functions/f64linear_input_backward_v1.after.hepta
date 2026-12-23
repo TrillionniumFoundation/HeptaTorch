@@ -1,0 +1,24 @@
+fn f64linear_input_backward_v1(start_s:mutbuf,start_left:u64,start_right:u64,start_lg:u64,start_rg:u64,start_retain:u64,start_context_table:u64,start_context_count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_left:u64,start_right:u64,start_lg:u64,start_rg:u64,start_retain:u64,start_context_table:u64,start_context_count:u64)
+  zero:u64 = const() {"value":0}
+  has_left:bool = compare.ne(start_lg,zero)
+  branch has_left left(start_s,start_left,start_right,start_lg,start_rg,start_context_table,start_context_count) right(start_s,start_right,start_rg,start_context_table,start_context_count)
+block left(left_s:mutbuf,left_node:u64,left_right:u64,left_gradient:u64,left_rg:u64,left_table:u64,left_count:u64)
+  left_result:u64 = call(left_s,left_table,left_count,left_node,left_gradient) {"function":"f64dag_route_v1"}
+  left_one:u64 = const() {"value":1}
+  left_ok:bool = compare.eq(left_result,left_one)
+  branch left_ok right(left_s,left_right,left_rg,left_table,left_count) failed()
+block right(right_s:mutbuf,right_node:u64,right_gradient:u64,right_table:u64,right_count:u64)
+  right_zero:u64 = const() {"value":0}
+  has_right:bool = compare.ne(right_gradient,right_zero)
+  branch has_right route_right(right_s,right_node,right_gradient,right_table,right_count) success()
+block route_right(route_s:mutbuf,route_node:u64,route_gradient:u64,route_table:u64,route_count:u64)
+  result:u64 = call(route_s,route_table,route_count,route_node,route_gradient) {"function":"f64dag_route_v1"}
+  ret(result)
+block success()
+  one:u64 = const() {"value":1}
+  ret(one)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
