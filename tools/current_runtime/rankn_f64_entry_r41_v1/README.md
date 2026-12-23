@@ -60,3 +60,33 @@ checks and 8/8 multiview controls, with both wire replays equal. The original
 drivers and all their inputs remain unchanged. The combined entry returns `2`,
 preserving the twelve F64 differences for evaluation against the new native
 implementation.
+
+## Run the existing 2,130-case regression
+
+`legacy.py` binds the original numerical observers, expected records and
+fourteen protocol checks to a completed 42-unit cold build and its full client:
+
+```sh
+python3 -I -S -B /absolute/HeptaTorch/tools/current_runtime/rankn_f64_entry_r41_v1/legacy.py \
+  --repository /absolute/HeptaTorch \
+  --client /absolute/client/heptatorch \
+  --native /absolute/cold-build \
+  --output /absolute/new-legacy-qualification
+```
+
+Environments without `/proc/self/task/<pid>/children` can explicitly append
+`--supervisor-children proc-stat`. This selects a two-site reversible change to
+the fixed process supervisor. It enumerates direct children by `/proc/<pid>/stat`
+while preserving PID/start-time/pidfd identity, subreaper adoption, timeout,
+descendant cleanup and reaping through `ECHILD`. Ten real process controls run
+before the numerical population. The output includes both supervisor sources,
+their complete inverse, control requests, receipts and streams.
+
+The [fresh capacity-baseline result](legacy-baseline-results.json) passes all
+2,130 original numerical cases and 14 protocol checks: 358,756 fields, 2,134
+native sessions, 194,354 frames, 206,267 commands and 2,114 complete saved-frame
+replays. All 23 phases finish successfully in 275.06 seconds, and all ten
+supervisor controls pass. Numerical expectations, floating-point comparison
+rules, NaN handling and signed-zero checks retain their original definitions.
+These results qualify the existing capacity image; the new F64 implementation
+must pass the same populations on its own cold-built image.
