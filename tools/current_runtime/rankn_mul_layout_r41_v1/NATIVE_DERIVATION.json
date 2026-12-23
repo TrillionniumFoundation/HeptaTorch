@@ -1,0 +1,104 @@
+{
+  "basis": {
+    "bytes": 16469,
+    "sha256": "c08bfcfd2c22fe0479188d5cf3fc9d9456f9c75afb09faaad12f4c6bf0da8c99"
+  },
+  "complete_actual_torch_reference": {
+    "bytes": 1700355,
+    "sha256": "5c119b9fbe297629e11c18d675a08733b7f053a4af141c69319abcb618afa2a4"
+  },
+  "complete_inverse_equals_original_controller_bytes": true,
+  "contiguous_flag": "Read-only predicate of full reported metadata; separate rank-N public is_contiguous API not claimed implemented",
+  "original_cleanup_release_revoke_close_and_replay_bytes_unchanged": {
+    "bytes": 3069,
+    "sha256": "4aad717861cfd79cff5d2aee645f7cda7c66e705618cc279fc1be0655b08bd57"
+  },
+  "original_difference_comparator_and_stable_input_reader_unchanged": true,
+  "patches": [
+    {
+      "after": "\"\"\"Sixteen multiplication-layout observations against the complete frozen actual Torch reference.\"\"\"",
+      "before": "\"\"\"Sixteen backward-error current retained-gradient bindings compared against actual Torch.\"\"\"",
+      "reason": "Separate layout population"
+    },
+    {
+      "after": "import argparse\nimport gzip\n",
+      "before": "import argparse\n",
+      "reason": "Read lossless original reference gzip"
+    },
+    {
+      "after": "REFERENCE_PATH = HERE / \"torch-reference.json.gz\"\nREFERENCE_RAW = gzip.decompress(REFERENCE_PATH.read_bytes())",
+      "before": "REFERENCE_PATH = HERE / \"torch-reference.json\"\nREFERENCE_RAW = REFERENCE_PATH.read_bytes()",
+      "reason": "Complete unmodified actual Torch reference bytes"
+    },
+    {
+      "after": "{\"bytes\":1700355,\"sha256\":\"5c119b9fbe297629e11c18d675a08733b7f053a4af141c69319abcb618afa2a4\"}",
+      "before": "{\"bytes\":918383,\"sha256\":\"0a7d52b5dabf824c0ae6149cc4b107547fc488243d624fa82b01c87f74b0aa33\"}",
+      "reason": "Pin newly measured full sixteen-case reference"
+    },
+    {
+      "after": "{\"bytes\":5648,\"sha256\":\"7e3a685fe5e17012d3761f1402fb431b0c4d2d3c8287b4693c07f696af6745a1\"}",
+      "before": "{\"bytes\":6251,\"sha256\":\"6840baed45056b713a374cdd36f784bac38a662033c6b5d26c064c7099411864\"}",
+      "reason": "Pin unchanged shared observer used by Torch"
+    },
+    {
+      "after": "types.ModuleType(\"heptatorch_mul_layout_shared_observer\")",
+      "before": "types.ModuleType(\"heptatorch_error_gradient_shared_observer\")",
+      "reason": "Separate observer module"
+    },
+    {
+      "after": "class NativeBackend:\n    def __init__(self, api, session):\n        self.api, self.session, self.progress = api, session, []\n\n    def call(self, label, operation, **arguments):\n        event = {\"ordinal\":len(self.progress)+1, \"operation\":label, \"arguments\":arguments}\n        self.progress.append(event)\n        try:\n            result = operation()\n            event[\"status\"] = \"PASS\"\n            if hasattr(result, \"_handle\"):\n                event[\"result_handle\"] = result._handle\n            return result\n        except BaseException as error:\n            event[\"status\"] = \"FAIL\"\n            event[\"error\"] = error_record(error, True)\n            raise\n\n    def tensor(self, values, shape, tracked):\n        return self.call(\"from_bytes\", lambda:self.session.from_bytes(\n            pack(values), shape, dtype=self.api.float64, requires_grad=tracked),\n            shape=list(shape), requires_grad=tracked, physical_hex=pack(values).hex())\n\n    def as_strided(self, tensor, shape, strides, offset):\n        return self.call(\"as_strided\", lambda:tensor.as_strided(shape,strides,offset),\n                         handle=tensor._handle, shape=list(shape),\n                         strides=list(strides), offset=offset)\n\n    def multiply(self, left, right):\n        return self.call(\"multiply\", lambda:left*right, left=left._handle, right=right._handle,\n                         same_object=left is right)\n\n    def retain_grad(self, tensor):\n        return self.call(\"retain_grad\", tensor.retain_grad, handle=tensor._handle)\n\n    def grad(self, tensor):\n        return self.call(\"grad\", lambda:tensor.grad, handle=tensor._handle)\n\n    def backward(self, tensor, seed, retain):\n        return self.call(\"backward\", lambda:tensor.backward(seed,retain_graph=retain),\n                         handle=tensor._handle, seed=seed._handle, retain_graph=retain)\n\n    def storage_key(self, tensor):\n        return None if tensor is None else int(tensor.metadata().storage_id)\n\n    def describe(self, tensor):\n        if tensor is None:\n            return None\n        def inspect():\n            meta = tensor.metadata()\n            logical = tensor.to_bytes()\n            row = self.session.native.command(96,self.session._handle(tensor),3)\n            need(row.value == meta.storage_bytes and len(row.payload) == meta.storage_bytes,\n                 \"complete actual native Storage allocation bytes, public query 96/3\")\n            contiguous, expected_stride = True, 1\n            for extent, stride in zip(reversed(meta.shape),reversed(meta.strides)):\n                if extent != 1 and stride != expected_stride:\n                    contiguous = False\n                expected_stride *= extent\n            return {\"logical_hex\":logical.hex(),\"storage_hex\":row.payload.hex(),\n                    \"shape\":list(meta.shape),\"strides\":list(meta.strides),\n                    \"version\":int(meta.version),\"dtype\":meta.dtype.name,\n                    \"device\":str(tensor.device),\"layout\":\"torch.strided\",\n                    \"contiguous\":contiguous,\"requires_grad\":bool(meta.requires_grad),\n                    \"is_leaf\":bool(meta.is_leaf),\n                    \"storage_offset_elements\":int(meta.storage_offset_bytes//meta.dtype.itemsize),\n                    \"storage_offset_bytes\":int(meta.storage_offset_bytes),\n                    \"storage_bytes\":int(meta.storage_bytes)}\n        result = self.call(\"describe\",inspect,handle=tensor._handle)\n        self.progress[-1][\"observation\"] = result\n        return result\n\n    def snapshot(self, tensor):\n        if tensor is None:\n            return None\n        meta = tensor.metadata()\n        return {**self.describe(tensor),\"python_object_id\":id(tensor),\n                \"handle\":tensor._handle,\"storage_key\":int(meta.storage_id),\n                \"version_id\":int(meta.version_id),\"incarnation\":int(meta.incarnation)}\n\ndef observe_case(api, session, case):\n    backend = NativeBackend(api, session)\n    try:\n        return OBSERVER.observe_case(backend, case)\n    finally:\n        NATIVE_PROGRESS[:] = backend.progress\n\nNATIVE_PROGRESS = []\n\n",
+      "before": "class NativeBackend:\n    def __init__(self, api, session): self.api, self.session = api, session\n    def tensor(self, values, shape, tracked):\n        return self.session.from_bytes(pack(values), shape, dtype=self.api.float64, requires_grad=tracked)\n    def as_strided(self, tensor, shape, strides, offset):return tensor.as_strided(shape, strides, offset)\n    def square(self, tensor):return tensor * tensor\n    def retain_grad(self, tensor):tensor.retain_grad()\n    def grad(self, tensor):return tensor.grad\n    def clear_grad(self, tensor):tensor.grad = None\n    def backward(self, tensor, seed, retain):tensor.backward(seed, retain_graph=retain)\n    def no_grad_fill(self, tensor, value):\n        with self.api.no_grad():tensor.fill_(value)\n    def version(self, tensor):return int(tensor.metadata().version)\n    def storage_key(self, tensor):\n        return None if tensor is None else int(tensor.metadata().storage_id)\n    def describe(self, tensor):\n        if tensor is None:return None\n        meta = tensor.metadata()\n        return {\"hex\":tensor.to_bytes().hex(),\"shape\":list(meta.shape),\"strides\":list(meta.strides),\n                \"version\":int(meta.version),\"dtype\":meta.dtype.name,\n                \"requires_grad\":bool(meta.requires_grad),\"is_leaf\":bool(meta.is_leaf),\n                \"storage_offset_bytes\":int(meta.storage_offset_bytes),\"storage_bytes\":int(meta.storage_bytes)}\n    def snapshot(self, tensor):\n        if tensor is None:return None\n        meta = tensor.metadata()\n        return {**self.describe(tensor),\"python_object_id\":id(tensor),\"handle\":tensor._handle,\n                \"storage_key\":int(meta.storage_id),\"version_id\":int(meta.version_id),\n                \"incarnation\":int(meta.incarnation)}\n    def error(self, error):return OBSERVER.full_error(error)\n    def error_category(self, error):\n        statuses = {row[\"native_status\"] for row in self.error(error)[\"chain\"]}\n        if 6 in statuses:return \"saved_version\"\n        if 5 in statuses:return \"freed_graph\"\n        return \"other\"\n    def audit(self):return {\"supported\":True,\"ok\":bool(self.session.audit())}\n\ndef observe_case(api, session, case):\n    return OBSERVER.observe_case(NativeBackend(api, session), case)\n\n",
+      "reason": "Native API and physical Storage transport adapter; no native kernel changes"
+    },
+    {
+      "after": "    value[\"full_error\"] = OBSERVER.full_error(error)\n    chain, seen, current = [], set(), error\n    while current is not None and id(current) not in seen:\n        seen.add(id(current))\n        chain.append({\"type\":type(current).__module__+\".\"+type(current).__qualname__,\n                      \"message\":str(current),\"native_status\":getattr(current,\"status\",None)})\n        current = current.__cause__ if current.__cause__ is not None else current.__context__\n    value[\"chain\"] = chain\n",
+      "before": "    value[\"full_error\"] = OBSERVER.full_error(error)\n",
+      "reason": "Complete exception chain for early native refusals"
+    },
+    {
+      "after": "HERE / \"NATIVE_INPUTS.json\"",
+      "before": "HERE / \"OBSERVATION_INPUTS.json\"",
+      "reason": "Explicit full native adapter resource closure"
+    },
+    {
+      "after": "            NATIVE_PROGRESS.clear()\n            try:\n                row[\"observation\"], row[\"details\"] = observe_case(api, session, case)\n            finally:\n                row[\"native_progress\"] = list(NATIVE_PROGRESS)\n",
+      "before": "            row[\"observation\"], row[\"details\"] = observe_case(api, session, case)\n",
+      "reason": "Keep exact progress and failure stage on early refusal"
+    },
+    {
+      "after": "\"every field of the full actual Torch layout and gradient observation\"",
+      "before": "\"full actual Torch current retained-grad error-side-effect scope\"",
+      "reason": "Complete exact layout, value, version and identity comparison"
+    },
+    {
+      "after": "            need(session.audit(), \"native audit after complete shared layout observation\")\n",
+      "before": "            need(all(not entry[\"supported\"] or entry.get(\"ok\") is True for entry in row[\"details\"][\"audits\"]),\n                 \"native audits after setup and both errors\")\n",
+      "reason": "Normal layout observation; finally audit/release/revoke/replay remains original"
+    },
+    {
+      "after": "\"heptatorch.rankn-mul-layout16.native.r41.v1\"",
+      "before": "\"heptatorch.rankn-error-current-retained-gradient16.native.r41.v1\"",
+      "reason": "Separate native report schema"
+    },
+    {
+      "after": "        \"scope\": json.loads((HERE / \"SCOPE.json\").read_text()), \"current_torch_execution\": False,\n        \"comparison\": \"Every shared observation field compared exactly; no value, stride, flag or version normalization\",\n        \"storage_bytes_observation\": \"Actual unmodified native 96/query3 Storage allocation payload\",\n        \"contiguous_flag_observation\": \"Derived from full native shape and stride metadata; public client memory-format API has a separate rank<=4 guard\",\n",
+      "before": "        \"scope\": json.loads((HERE / \"SCOPE.json\").read_text()), \"current_torch_execution\": False,\n",
+      "reason": "Disclose exact observation and public memory-format frontend scope"
+    }
+  ],
+  "public_storage_reader_source": {
+    "bytes": 35488,
+    "sha256": "ae227895d353deb91b67906812c123bfb81ad4919d28c6426dca04100032c114"
+  },
+  "result": {
+    "bytes": 19221,
+    "sha256": "b1c24d9bb5eba685a03e876ef398e839fbc84433d1f604e878186330f01c262c"
+  },
+  "schema": "heptatorch.mul-layout16.native-controller-complete-inverse.r41.v1",
+  "scope": "Every original observation field and all sixteen cases are required, including genuine refusals of distinct operand multiplication",
+  "selfmul_and_distinct_operand_cases_all_preserved": true,
+  "shared_observer": {
+    "bytes": 5648,
+    "sha256": "7e3a685fe5e17012d3761f1402fb431b0c4d2d3c8287b4693c07f696af6745a1"
+  }
+}

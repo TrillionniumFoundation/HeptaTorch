@@ -4,6 +4,14 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
+### Self-multiply output layout and strided backward seeds
+
+The [HIA layout and seed increment](tools/current_runtime/rankn_mul_layout_r41_v4/README.md) completes all six self-multiply cases in the frozen 16-case actual-PyTorch population. Rank-5 and rank-64 outputs now preserve layout and match two backward rounds, including permuted seeds, retained gradients, held gradient objects, storage and absolute version counters. The full population remains **6/16**, with ten distinct-input/alias cases preserved as unsupported.
+
+On the same cold-built image, **16/16 backward-error cases**, **2/2 original view-seed transitions**, **2/2 original leaf-seed transitions**, and **2,130 historical numerical cases plus 14 protocol controls** pass. The two historical self-multiply populations retain their original **14/16** outcomes because four old strided-seed refusal assertions now receive success; independent positive transition populations verify those exact requests. [Qualification](tools/current_runtime/rankn_mul_layout_r41_v4/QUALIFICATION.json) and complete raw archives preserve every result.
+
+Six existing HIA bodies change against V25r2, including the retained-root repair. Complete 46-file forward/reverse construction and 42 cold compilations plus one link preserve all original limits; the resulting image uses 32,086 external calls. Further paired-multiply work, the complete original35 population and default-runtime promotion continue independently.
+
 ### Original F64 retained-root descriptor repair
 
 The [retained-root HIA repair](tools/current_runtime/rankn_view_root_r41_v1/README.md) removes the final F64 view-self overwrite at descriptor byte offset 64. On the exact cold-built V25r2-derived image, the unchanged original F64 population improves from **285/1,175 to 1,174/1,175 passing native sessions**: all 889 descriptor/root-identity failures are resolved. All 1,124 original tensor cases, 44 owner-fault cases and three allocation controls pass. The run observes 55,508 frames and 391,712 checks; independent raw replay reproduces all 1,175 observation dictionaries exactly.
