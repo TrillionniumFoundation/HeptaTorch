@@ -1,0 +1,105 @@
+{
+  "schema": "heptatorch.fixed-upstream-http429.workflow-forward-inverse.v1",
+  "before": {
+    "path": ".github/workflows/hia-public-tensor-interfaces-native.yml",
+    "blob_sha": "97855b5b33d802f1fbba4050b5481b0668e8ab9a",
+    "bytes": 137120,
+    "sha256": "3c54d7e3cab6befbc0bffaa3bd1352814497acf66e18ea8c67861eba70d15bd4"
+  },
+  "after": {
+    "path": ".github/workflows/hia-public-tensor-interfaces-native.yml",
+    "blob_sha": "b11852b9445d9c2b15b38676da5c98aff852b109",
+    "bytes": 142388,
+    "sha256": "4725460aa1b99ebdc4ed54591253b88c979b691cfe42488ba8c2e6ccbd5a2e70"
+  },
+  "exact_sequential_edits": [
+    {
+      "label": "fixed transport inputs trigger exact native job",
+      "offset": 131,
+      "before": "      - .github/workflows/hia-public-tensor-interfaces-native.yml\n",
+      "after": "      - .github/workflows/hia-public-tensor-interfaces-native.yml\n      - continuation/fixed_upstream_http429_v1/bounded_http429.py\n      - continuation/fixed_upstream_http429_v1/complete-input.json\n"
+    },
+    {
+      "label": "actual CPython controls precede expensive native job",
+      "offset": 3063,
+      "before": "jobs:\n  native:\n",
+      "after": "jobs:\n  transport_source:\n    if: github.repository == 'TrillionniumFoundation/HeptaTorch' && github.ref == 'refs/heads/hia/continuation-20261215'\n    runs-on: ubuntu-24.04\n    timeout-minutes: 15\n    steps:\n      - name: Check out the exact bounded transport source\n        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\n        with:\n          ref: ${{ github.sha }}\n          fetch-depth: 1\n          persist-credentials: false\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n            /continuation/fixed_upstream_http429_v1/\n      - name: Execute real isolated CPython transport controls before native builds\n        shell: bash\n        run: |\n          set -euo pipefail\n          python3.12 -I -S -B - <<'PY'\n          import hashlib, importlib.util, json, pathlib, sys, traceback\n          assert sys.implementation.name == \"cpython\" and sys.version_info[:2] == (3,12)\n          assert sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode\n          output = pathlib.Path(\"build/upstream429-controls\")\n          output.mkdir(parents=True, exist_ok=False)\n          report = dict(status=\"FAIL\", actual_CPython=True, actual_HTTP=False,\n                        actual_native=False, actual_Torch=False)\n          try:\n              source = pathlib.Path(\"continuation/fixed_upstream_http429_v1/bounded_http429.py\")\n              body = source.read_bytes()\n              inputs = pathlib.Path(\"continuation/fixed_upstream_http429_v1/complete-input.json\").read_bytes()\n              assert hashlib.sha256(body).hexdigest() == \"b8da904ddbfb6dcd5c3df53be1863a7f770ba1e9c631bf38d7813d16534cf832\"\n              assert hashlib.sha256(inputs).hexdigest() == \"bc0e080131bd70821ab1c452787647702d185e4258f91086b5130c711559dcfc\"\n              fixed = json.loads(inputs)\n              spec = importlib.util.spec_from_file_location(\"upstream429_controls\", source)\n              module = importlib.util.module_from_spec(spec)\n              exec(compile(body, str(source), \"exec\", dont_inherit=True, optimize=0), module.__dict__)\n              assert module.identity(body) == fixed[\"program_identity\"]\n              observed = module.selftest()\n              assert observed[\"status\"] == \"PASS\" and observed[\"count\"] == 16\n              assert observed[\"actual_CPython\"] is True and observed[\"actual_HTTP\"] is False\n              report.update(status=\"PASS\", controls=observed,\n                            complete_program=module.identity(body),\n                            complete_input=module.identity(inputs))\n          except BaseException:\n              report[\"complete_error\"] = traceback.format_exc()\n              raise\n          finally:\n              saved = (json.dumps(report, sort_keys=True, indent=2) + \"\\n\").encode(\"utf-8\")\n              (output / \"report.json\").write_bytes(saved)\n              assert (output / \"report.json\").read_bytes() == saved\n              print(\"HEPTATORCH_UPSTREAM429_CONTROLS_V1 \" + json.dumps(report, sort_keys=True), flush=True)\n          PY\n      - name: Preserve complete actual transport controls\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        with:\n          name: upstream429-controls-${{ github.run_id }}-${{ github.run_attempt }}\n          path: build/upstream429-controls/\n          if-no-files-found: warn\n          retention-days: 7\n          compression-level: 6\n  native:\n    needs: transport_source\n"
+    },
+    {
+      "label": "bound original properties source transport only",
+      "offset": 117739,
+      "before": "      - name: Capture every original and property source pair at both fixed upstream commits\n        working-directory: .\n        run: |\n          set -euo pipefail\n          python3.12 -I -S -B tests/dtype_properties_v1/upstream.py \\\n            --output \"$RUNNER_TEMP/hia-dtype-properties-runtime/evidence/upstream-sources\"\n",
+      "after": "      - name: Capture every original and property source pair at both fixed upstream commits\n        working-directory: .\n        timeout-minutes: 22\n        shell: bash\n        run: |\n          set -euo pipefail\n          sha256sum -c <<'PINS'\n          b8da904ddbfb6dcd5c3df53be1863a7f770ba1e9c631bf38d7813d16534cf832  .native-active/continuation/fixed_upstream_http429_v1/bounded_http429.py\n          bc0e080131bd70821ab1c452787647702d185e4258f91086b5130c711559dcfc  .native-active/continuation/fixed_upstream_http429_v1/complete-input.json\n          PINS\n          timeout --signal=TERM --kill-after=15s 1200s python3.12 -I -S -B .native-active/continuation/fixed_upstream_http429_v1/bounded_http429.py \\\n            --input .native-active/continuation/fixed_upstream_http429_v1/complete-input.json \\\n            --input-sha256 bc0e080131bd70821ab1c452787647702d185e4258f91086b5130c711559dcfc \\\n            --root \"$GITHUB_WORKSPACE\" --profile properties \\\n            --output \"$RUNNER_TEMP/hia-dtype-properties-runtime/evidence/upstream-sources\" \\\n            --report \"$MSE4005_AUX_SCOPE/upstream-transport-properties.json\"\n"
+    },
+    {
+      "label": "bound original objects source transport only",
+      "offset": 122083,
+      "before": "      - name: Capture all original and object descriptor sources at both fixed upstream commits\n        working-directory: .\n        run: |\n          set -euo pipefail\n          python3.12 -I -S -B tests/public_dtype_object_v1/upstream.py \\\n            --output \"$RUNNER_TEMP/hia-public-dtype-object/evidence/upstream-sources\"\n",
+      "after": "      - name: Capture all original and object descriptor sources at both fixed upstream commits\n        working-directory: .\n        timeout-minutes: 22\n        shell: bash\n        run: |\n          set -euo pipefail\n          sha256sum -c <<'PINS'\n          b8da904ddbfb6dcd5c3df53be1863a7f770ba1e9c631bf38d7813d16534cf832  .native-active/continuation/fixed_upstream_http429_v1/bounded_http429.py\n          bc0e080131bd70821ab1c452787647702d185e4258f91086b5130c711559dcfc  .native-active/continuation/fixed_upstream_http429_v1/complete-input.json\n          PINS\n          timeout --signal=TERM --kill-after=15s 1200s python3.12 -I -S -B .native-active/continuation/fixed_upstream_http429_v1/bounded_http429.py \\\n            --input .native-active/continuation/fixed_upstream_http429_v1/complete-input.json \\\n            --input-sha256 bc0e080131bd70821ab1c452787647702d185e4258f91086b5130c711559dcfc \\\n            --root \"$GITHUB_WORKSPACE\" --profile objects \\\n            --output \"$RUNNER_TEMP/hia-public-dtype-object/evidence/upstream-sources\" \\\n            --report \"$MSE4005_AUX_SCOPE/upstream-transport-objects.json\"\n"
+    },
+    {
+      "label": "retain exact new transport sources in original PAX archive",
+      "offset": 134463,
+      "before": "            \"workspace/.native-active/.github/workflows/hia-unified3997-f64-mse-reductions-loan-native.yml\"]",
+      "after": "            \"workspace/.native-active/.github/workflows/hia-unified3997-f64-mse-reductions-loan-native.yml\",\n            \"workspace/.native-active/continuation/fixed_upstream_http429_v1\"]"
+    }
+  ],
+  "whole_inverse_equal": true,
+  "original_native_step_names": [
+    "Set the public scope through the supported runner environment",
+    "Check out the original fixed dtype sources at the canonical workspace",
+    "Check out this exact commit and all fixed SOURCE ancestry",
+    "Check out the original fixed HIA toolchain sources",
+    "Prepare documented CPython host call adapter headers",
+    "Check out immutable same-commit public sources separately from active native inputs",
+    "Compile the complete isolated candidate and exercise the original process caller before building",
+    "Compile exact sources and execute finite SOURCE activation controls",
+    "Execute complete own4005 SOURCE and activate only its three contract fields",
+    "Prepare the same source and require original source admission before any compiler",
+    "Prepare and verify the original complete private reference environment",
+    "Prepare exact original wheel entities and same-execution installation report roles",
+    "Build and verify fresh bootstrap tools under the original supervisor",
+    "Build and verify fresh session tools under the original supervisor",
+    "Build and verify fresh runtime tools under the original supervisor",
+    "Compile the exact scalar-broadcast unit49 before the complete cold-image gate",
+    "Execute both cold images and every original low-level native and reference predicate",
+    "Bind the immutable public checkout and exact downstream declarations",
+    "Check the independent Sub12 SOURCE declaration",
+    "Check the independent Sub18 one-sided SOURCE declaration",
+    "Check the independent MSE binary20 queue SOURCE declaration",
+    "Prepare independent original reference roles for both new source roots",
+    "Bind complete property runtime sources and original gates before execution",
+    "Bind all native dtype object sources and complete original qualification gates",
+    "Bind all exact source identities and parse every direct Python entry",
+    "Bind every new shared source and whole original scalar gate before native execution",
+    "Bind every current source and the exact original observation adapter",
+    "Authenticate the entire original30186 ZIP and re-evaluate its complete frozen pure qualifier",
+    "First fresh stock native compiler chain and real HIA-linked C11 and C++17 callers",
+    "Second independent cold compiler chain and all13456 actual foreign calls again",
+    "Re-read every native byte and original raw reference after both cold C and C++ executions",
+    "Compile both complete HIA shared linkers and load their outputs through real C and C++ symbols",
+    "Read all shared bytes and actual loader lifetimes and repeat the whole original parent gate",
+    "Capture every original and property source pair at both fixed upstream commits",
+    "Observe all4608 native dtype pairs through the complete fresh official C++ reference",
+    "Observe all329 public dtype properties with complete exceptions and private custody",
+    "Compile both complete property libraries and execute every old and new foreign call",
+    "Independently read every property call and rejoin all original and fresh custody",
+    "Capture all original and object descriptor sources at both fixed upstream commits",
+    "Observe every actual dtype alias identity property and complete object request",
+    "Build both complete nine export libraries and execute all native argument and object controls",
+    "Independently read every native word public outcome object identity and lifetime",
+    "Install the source owned public dtype profile from both complete qualified cold records",
+    "Run every original public dtype case and lifetime through the normal package",
+    "Independently read every public entry result full original journal and scoped pickle",
+    "Install one qualified scalar-broadcast image package after the complete original dtype gate",
+    "Execute all eleven candidate interfaces through two original native Owners and fixed Torch",
+    "Archive all combined interface inputs and actual outputs with original complete PAX readback",
+    "Preserve all SOURCE activation toolchain and native outputs including failures",
+    "Preserve complete candidate sources, raw children and mode-preserving archive even on failure"
+  ],
+  "changed_native_steps": [
+    "Capture every original and property source pair at both fixed upstream commits",
+    "Capture all original and object descriptor sources at both fixed upstream commits",
+    "Archive all combined interface inputs and actual outputs with original complete PAX readback"
+  ]
+}

@@ -6,6 +6,8 @@ on:
       - hia/continuation-20261215
     paths:
       - .github/workflows/hia-public-tensor-interfaces-native.yml
+      - continuation/fixed_upstream_http429_v1/bounded_http429.py
+      - continuation/fixed_upstream_http429_v1/complete-input.json
       - compatibility/pytorch-official-wheel-members.json
       - compatibility/pytorch-oracle-lock.json
       - compatibility/pytorch-reference-requirements.txt
@@ -54,7 +56,69 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  transport_source:
+    if: github.repository == 'TrillionniumFoundation/HeptaTorch' && github.ref == 'refs/heads/hia/continuation-20261215'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the exact bounded transport source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/fixed_upstream_http429_v1/
+      - name: Execute real isolated CPython transport controls before native builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, importlib.util, json, pathlib, sys, traceback
+          assert sys.implementation.name == "cpython" and sys.version_info[:2] == (3,12)
+          assert sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
+          output = pathlib.Path("build/upstream429-controls")
+          output.mkdir(parents=True, exist_ok=False)
+          report = dict(status="FAIL", actual_CPython=True, actual_HTTP=False,
+                        actual_native=False, actual_Torch=False)
+          try:
+              source = pathlib.Path("continuation/fixed_upstream_http429_v1/bounded_http429.py")
+              body = source.read_bytes()
+              inputs = pathlib.Path("continuation/fixed_upstream_http429_v1/complete-input.json").read_bytes()
+              assert hashlib.sha256(body).hexdigest() == "b8da904ddbfb6dcd5c3df53be1863a7f770ba1e9c631bf38d7813d16534cf832"
+              assert hashlib.sha256(inputs).hexdigest() == "bc0e080131bd70821ab1c452787647702d185e4258f91086b5130c711559dcfc"
+              fixed = json.loads(inputs)
+              spec = importlib.util.spec_from_file_location("upstream429_controls", source)
+              module = importlib.util.module_from_spec(spec)
+              exec(compile(body, str(source), "exec", dont_inherit=True, optimize=0), module.__dict__)
+              assert module.identity(body) == fixed["program_identity"]
+              observed = module.selftest()
+              assert observed["status"] == "PASS" and observed["count"] == 16
+              assert observed["actual_CPython"] is True and observed["actual_HTTP"] is False
+              report.update(status="PASS", controls=observed,
+                            complete_program=module.identity(body),
+                            complete_input=module.identity(inputs))
+          except BaseException:
+              report["complete_error"] = traceback.format_exc()
+              raise
+          finally:
+              saved = (json.dumps(report, sort_keys=True, indent=2) + "\n").encode("utf-8")
+              (output / "report.json").write_bytes(saved)
+              assert (output / "report.json").read_bytes() == saved
+              print("HEPTATORCH_UPSTREAM429_CONTROLS_V1 " + json.dumps(report, sort_keys=True), flush=True)
+          PY
+      - name: Preserve complete actual transport controls
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: upstream429-controls-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/upstream429-controls/
+          if-no-files-found: warn
+          retention-days: 7
+          compression-level: 6
   native:
+    needs: transport_source
     if: github.repository == 'TrillionniumFoundation/HeptaTorch' && github.ref == 'refs/heads/hia/continuation-20261215'
     runs-on: ubuntu-24.04
     timeout-minutes: 360
@@ -1083,10 +1147,20 @@ jobs:
 
       - name: Capture every original and property source pair at both fixed upstream commits
         working-directory: .
+        timeout-minutes: 22
+        shell: bash
         run: |
           set -euo pipefail
-          python3.12 -I -S -B tests/dtype_properties_v1/upstream.py \
-            --output "$RUNNER_TEMP/hia-dtype-properties-runtime/evidence/upstream-sources"
+          sha256sum -c <<'PINS'
+          b8da904ddbfb6dcd5c3df53be1863a7f770ba1e9c631bf38d7813d16534cf832  .native-active/continuation/fixed_upstream_http429_v1/bounded_http429.py
+          bc0e080131bd70821ab1c452787647702d185e4258f91086b5130c711559dcfc  .native-active/continuation/fixed_upstream_http429_v1/complete-input.json
+          PINS
+          timeout --signal=TERM --kill-after=15s 1200s python3.12 -I -S -B .native-active/continuation/fixed_upstream_http429_v1/bounded_http429.py \
+            --input .native-active/continuation/fixed_upstream_http429_v1/complete-input.json \
+            --input-sha256 bc0e080131bd70821ab1c452787647702d185e4258f91086b5130c711559dcfc \
+            --root "$GITHUB_WORKSPACE" --profile properties \
+            --output "$RUNNER_TEMP/hia-dtype-properties-runtime/evidence/upstream-sources" \
+            --report "$MSE4005_AUX_SCOPE/upstream-transport-properties.json"
 
       - name: Observe all4608 native dtype pairs through the complete fresh official C++ reference
         working-directory: .
@@ -1144,10 +1218,20 @@ jobs:
 
       - name: Capture all original and object descriptor sources at both fixed upstream commits
         working-directory: .
+        timeout-minutes: 22
+        shell: bash
         run: |
           set -euo pipefail
-          python3.12 -I -S -B tests/public_dtype_object_v1/upstream.py \
-            --output "$RUNNER_TEMP/hia-public-dtype-object/evidence/upstream-sources"
+          sha256sum -c <<'PINS'
+          b8da904ddbfb6dcd5c3df53be1863a7f770ba1e9c631bf38d7813d16534cf832  .native-active/continuation/fixed_upstream_http429_v1/bounded_http429.py
+          bc0e080131bd70821ab1c452787647702d185e4258f91086b5130c711559dcfc  .native-active/continuation/fixed_upstream_http429_v1/complete-input.json
+          PINS
+          timeout --signal=TERM --kill-after=15s 1200s python3.12 -I -S -B .native-active/continuation/fixed_upstream_http429_v1/bounded_http429.py \
+            --input .native-active/continuation/fixed_upstream_http429_v1/complete-input.json \
+            --input-sha256 bc0e080131bd70821ab1c452787647702d185e4258f91086b5130c711559dcfc \
+            --root "$GITHUB_WORKSPACE" --profile objects \
+            --output "$RUNNER_TEMP/hia-public-dtype-object/evidence/upstream-sources" \
+            --report "$MSE4005_AUX_SCOPE/upstream-transport-objects.json"
 
       - name: Observe every actual dtype alias identity property and complete object request
         working-directory: .
@@ -1318,7 +1402,8 @@ jobs:
               "workspace/.native-active/tools/public_tensor_training4005_view44_workflow_v1",
               "workspace/.native-active/tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1",
               "workspace/.native-active/tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1",
-              "workspace/.native-active/.github/workflows/hia-unified3997-f64-mse-reductions-loan-native.yml"]
+              "workspace/.native-active/.github/workflows/hia-unified3997-f64-mse-reductions-loan-native.yml",
+            "workspace/.native-active/continuation/fixed_upstream_http429_v1"]
           config_path = active/"tools/public_tensor_training4005_view44_workflow_v1/downstream-inputs.json"
           config_raw = config_path.read_bytes()
           assert len(config_raw) == 212034 and hashlib.sha256(config_raw).hexdigest() == "f16d4a03d0d7b5ded83935b2f6303073e2c10fcf80beae262c4c80f93f0da696"
