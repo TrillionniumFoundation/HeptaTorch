@@ -1,0 +1,33 @@
+--- external/before
++++ external/after
+@@ -467,9 +467,11 @@
+     @grad.setter
+     def grad(self, value):
+         with self._session._gate:
+-            self._session.native.command(
++            row = self._session.native.command(
+                 92, self._session._handle(self),
+                 0 if value is None else self._session._handle(value))
++            if row.value != 1 or row.payload:
++                raise ProtocolError("native gradient assignment returned an invalid acknowledgement")
+ 
+     def zero_grad(self, *, set_to_none=True):
+         _flag(set_to_none, "set_to_none")
+@@ -477,11 +479,15 @@
+             if set_to_none:
+                 self.grad = None
+             else:
+-                self._session.native.command(8, self._session._handle(self))
++                row = self._session.native.command(8, self._session._handle(self))
++                if row.value != 1 or row.payload:
++                    raise ProtocolError("native zero_grad returned an invalid acknowledgement")
+ 
+     def retain_grad(self):
+         with self._session._gate:
+-            self._session.native.command(93, self._session._handle(self))
++            row = self._session.native.command(93, self._session._handle(self))
++            if row.value != 1 or row.payload:
++                raise ProtocolError("native retain_grad returned an invalid acknowledgement")
+ 
+     @property
+     def retains_grad(self):

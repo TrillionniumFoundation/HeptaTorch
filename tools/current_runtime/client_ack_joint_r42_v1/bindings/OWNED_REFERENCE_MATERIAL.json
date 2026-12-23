@@ -1,0 +1,22 @@
+{
+  "Tensor.grad|grad.setter": {
+    "bytes": 393,
+    "sha256": "ba7e593f14ef29a49e9b497203605df1c84a0e17808640710ecfd5c919e2c5e9",
+    "source": "    @grad.setter\n    def grad(self, value):\n        with self._session._gate:\n            row = self._session.native.command(\n                92, self._session._handle(self),\n                0 if value is None else self._session._handle(value))\n            if row.value != 1 or row.payload:\n                raise ProtocolError(\"native gradient assignment returned an invalid acknowledgement\")\n"
+  },
+  "Tensor.grad|property": {
+    "bytes": 606,
+    "sha256": "615fea7675a77348cf43673ca6c242898e59e8d184cc0b3f5f3ca892d470b85a",
+    "source": "    @property\n    def grad(self):\n        with self._session._gate:\n            row = self._session.native.command(91, self._session._handle(self))\n            if row.value == 0 and not row.payload:\n                return None\n            cached = self._session._tensors.get(row.value)\n            result = self._session._wrap(row, rankn=self._rankn)\n            if cached is result:\n                # Each nonzero gradient result owns one native public reference.\n                self._session._release_owned_public_reference(\n                    row.value, rankn=result._rankn)\n            return result\n"
+  },
+  "TensorSession._release_owned_public_reference|": {
+    "bytes": 560,
+    "sha256": "074c908b435451459e625c44262ceba2bc2c046a9b696ef0940725c0cb5ac4fd",
+    "source": "    def _release_owned_public_reference(self, handle, *, rankn=False):\n        \"\"\"Balance one owned result without releasing its cached Python Tensor.\"\"\"\n        try:\n            row = self.native.command(147, 1, 5, handle) if rankn else self.native.command(41, handle)\n        except NativeError as error:\n            if error.status != 7 or rankn:\n                raise\n            row = self.native.command(147, 1, 5, handle)\n        if row.value != 1 or row.payload:\n            raise ProtocolError(\"native owned Tensor reference release did not succeed\")\n"
+  },
+  "TensorSession._wrap|": {
+    "bytes": 684,
+    "sha256": "cdcd01f3a0b3c6709fe5f12713073416a7d66576de984c95fbcf379299fc3015",
+    "source": "    def _wrap(self, row, *, rankn=False):\n        handle = row.value\n        if row.payload or not 0 < handle < 1 << 64 or not handle >> 32 \\\n                or (handle >> 24) & 255 != 1:\n            raise ProtocolError(\"native operation did not return a public Tensor handle\")\n        found = self._tensors.get(handle)\n        if found is not None:\n            if found._released:\n                raise ProtocolError(\"native operation republished a released handle\")\n            found._rankn = found._rankn or rankn\n            return found\n        result = Tensor(self, handle, _key=_TOKEN)\n        result._rankn = rankn\n        self._tensors[handle] = result\n        return result\n"
+  }
+}
