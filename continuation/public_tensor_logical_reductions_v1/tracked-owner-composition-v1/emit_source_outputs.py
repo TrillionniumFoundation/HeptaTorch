@@ -62,6 +62,7 @@ def main():
     output = scope / "post-stop-evidence"
     output.mkdir(exist_ok=False)
     roles = [
+        ("logical-tracked-report-json-boundary-controls", "controls/report-json-boundary-controls/report.json"),
         ("logical-tracked-source-gate", "controls/gate-summary.json"),
         ("logical-tracked-source-report", "controls/source-report.json"),
         ("logical-tracked-source-stdout", "source.stdout"),

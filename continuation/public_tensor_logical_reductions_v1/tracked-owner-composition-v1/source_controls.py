@@ -22,6 +22,7 @@ REPORT_SCHEMA = "heptatorch.public-logical-reductions.tracked-owner-source-repor
 PASS_STATUS = "PASS_ACTUAL_CPYTHON_LOGICAL_TRACKED_OWNER_SOURCE_ONLY"
 HELD_REASON = "HELD: logical any/all plus tracked Owner source composition has no admitted tracked common build, complete native qualifier, or fresh numerical qualification"
 LOCAL_REPORT_LIMIT = 16 * 1024 * 1024
+REPORT_JSON_BOUNDARY_CONTROL_NAMES = ["original-frontend-tuple-producer-rejected-by-unchanged-writer","explicit-details-boundary-preserves-producer-and-complete-readback","actual-record-control-normalizes-only-report-details","non-string-object-keys-refused","non-JSON-values-refused","nonfinite-report-values-refused","cyclic-report-values-refused"]
 FIXED = json.loads(r'''{"verifier":{"path":"continuation/public_tensor_logical_reductions_v1/tracked-owner-composition-v1/package_verifier.py","blob_sha":"13eb5ab15e9ee1e1cacc4b2d15a992836734f813","bytes":27144,"sha256":"6ae9ccd68fa7cf94a8fb2bcc0c40c5e4482ae788405180498804336f73447066"},"logical_input":{"path":"continuation/public_tensor_logical_reductions_v1/frontend-source-v1/source-input.json","blob_sha":"0aa7fd0e62f8a60e88a7c1a81d7e7423fa37366c","bytes":58013,"sha256":"1fd05a646a7db344de2814c97b0d2ebab910cd763e9ca11a50f88ac79e4d386b"},"logical_controls":{"path":"continuation/public_tensor_logical_reductions_v1/frontend-source-v1/source_controls.py","blob_sha":"d4b62a7ada18788386a1535bf20f7a491690bdab","bytes":60796,"sha256":"c02bf91b8fe3725ecad0ff2da49e0b711677de7d2e402f3050cb688cb21d02ca"},"tracked_input":{"path":"continuation/public_tensor_4019_reductions_union_v1/tracked-metadata-owner-preservation-v1/source-input.json","blob_sha":"df7cf8eca15cf682360f3ff5b2a7a6ae1a345935","bytes":66185,"sha256":"275eb341aa7a01b42a7397c2b01458a974ed67947c759e9d0e4de157bf38f8cf"},"tracked_controls":{"path":"continuation/public_tensor_4019_reductions_union_v1/tracked-metadata-owner-preservation-v1/source_controls.py","blob_sha":"7402a299aa3dd76cd7d3143f1cea1d48c886e115","bytes":94432,"sha256":"6d8c944e29080056a78b65c1310922233bcf6ff1d110e4e7734bf346e3b7e3f7"},"emitter":{"path":"continuation/f64_permute_gradient_layout_v1/owned-leaf-native-v1/emit_complete_outputs.py","blob_sha":"d45fe0ba7ca6e6c13ba38c7c9c1bd94924c44433","bytes":16093,"sha256":"337c3e7d3a3abf478b73aef1b91417fa8d243474f0e5489a9439eaa9f48c2e72"},"source_profile":{"path":"continuation/public_tensor_logical_reductions_v1/tracked-owner-composition-v1/source-profile.json","blob_sha":"78c37fca50b13530e1e03e9d2172334605de2a77","bytes":3679,"sha256":"d4d4c333db7935c423da51cee2d94156a99a5f78e6498816d7294fb35a96ae6f"},"custody_parent":{"path":"continuation/public_tensor_4019_reductions_union_v1/scalar-index-owner-repair-v1/collector-source/source_collectors.py","blob_sha":"c60d04c84283b7b0da9168734f24249d58cea225","bytes":102560,"sha256":"d7d7060d97d337924829b04d584dbcf05f4deba35fe70df9bb2d7a1bf98cbd0e"}}''')
 
 
@@ -165,12 +166,154 @@ def expect_failure(action, kind, contains):
     raise ValueError("invalid controlled source call was accepted")
 
 
+def report_json_details(value):
+    """Copy SOURCE action details into the explicit JSON report domain."""
+    active, tuples = set(), []
+    def visit(node, path):
+        kind = type(node)
+        if node is None or kind in (bool, int, str):
+            return node
+        if kind is float:
+            need(node == node and float("-inf") < node < float("inf"),
+                 "report details require finite JSON numbers")
+            return node
+        need(kind in (dict, list, tuple), "unsupported report detail type")
+        marker = id(node)
+        need(marker not in active, "cyclic report detail container")
+        active.add(marker)
+        try:
+            if kind is dict:
+                result = {}
+                for key, item in node.items():
+                    need(type(key) is str, "report detail object keys must be strings")
+                    result[key] = visit(item, path + [key])
+                return result
+            if kind is tuple:
+                tuples.append(dict(path=list(path), source_type="tuple", json_type="array",
+                                   length=len(node)))
+            return [visit(item, path + [index]) for index, item in enumerate(node)]
+        finally:
+            active.remove(marker)
+    result = visit(value, [])
+    need(decode(encode(result)) == result, "explicit report detail JSON fixed point")
+    return result, tuples
+
+
+def report_json_boundary_controls(output, frontend_raw):
+    directory = output / "report-json-boundary-controls"
+    directory.mkdir(exist_ok=False)
+    tree = ast.parse(frontend_raw, filename=FIXED["logical_controls"]["path"])
+    methods = [node for node in tree.body
+               if isinstance(node, ast.FunctionDef) and node.name == "run_method_controls"]
+    need(len(methods) == 1, "one original complete frontend method-control producer")
+    producers = [node for node in methods[0].body
+                 if isinstance(node, ast.FunctionDef) and node.name == "metadata"]
+    need(len(producers) == 1, "one original nested tuple-metadata producer")
+    producer = producers[0]
+    source = ast.get_source_segment(frontend_raw.decode("utf-8"), producer)
+    need(type(source) is str and source, "the complete original nested producer source")
+    namespace = {}
+    unit = ast.Module(body=[copy.deepcopy(producer)], type_ignores=[])
+    exec(compile(ast.fix_missing_locations(unit), FIXED["logical_controls"]["path"],
+                 "exec", dont_inherit=True, optimize=0), namespace)
+    metadata = namespace["metadata"]
+    original = dict(explicit_input_metadata=metadata(),
+                    explicit_result_metadata=metadata(1, shape=(), strides=(), count=1))
+    before = copy.deepcopy(original)
+    need(type(original["explicit_input_metadata"]["shape"]) is tuple
+         and type(original["explicit_input_metadata"]["strides"]) is tuple
+         and type(original["explicit_result_metadata"]["shape"]) is tuple
+         and type(original["explicit_result_metadata"]["strides"]) is tuple,
+         "actual retained frontend producer creates the four tuple-valued report fields")
+    rows = []
+    old_path = directory / "original-producer-rejected.json"
+    old_error = expect_failure(lambda: write(old_path, original), ValueError,
+                               "complete saved report readback")
+    old_raw, old_fact = whole(old_path, identity(encode(original)), LOCAL_REPORT_LIMIT)
+    need(old_raw == encode(original) and decode(old_raw) != original and original == before,
+         "the unchanged strict writer rejects the actual producer solely at its JSON value readback")
+    rows.append(dict(name=REPORT_JSON_BOUNDARY_CONTROL_NAMES[0], status="PASS",
+        original_producer=FIXED["logical_controls"], complete_nested_producer_source=source,
+        complete_nested_producer_identity=identity(source.encode("utf-8")),
+        expected_writer_error=old_error, complete_rejected_file=old_fact,
+        original_tuple_fields=4, producer_value_changed=False))
+    normalized, tuple_fields = report_json_details(original)
+    expected_paths = [[outer, inner] for outer in
+                      ("explicit_input_metadata", "explicit_result_metadata")
+                      for inner in ("shape", "strides")]
+    need([row["path"] for row in tuple_fields] == expected_paths
+         and [row["length"] for row in tuple_fields] == [2, 2, 0, 0]
+         and normalized == decode(encode(original)) and original == before
+         and report_json_details(normalized) == (normalized, []),
+         "explicit tuple-to-array report mapping is value-preserving and idempotent")
+    valid_path = directory / "normalized-producer.json"
+    valid_fact = write(valid_path, normalized)
+    valid_raw, valid_after = whole(valid_path, valid_fact["identity"], LOCAL_REPORT_LIMIT)
+    need(valid_after == valid_fact and decode(valid_raw) == normalized,
+         "complete physical and value readback through the unchanged writer")
+    rows.append(dict(name=REPORT_JSON_BOUNDARY_CONTROL_NAMES[1], status="PASS",
+        complete_saved_file=valid_fact, complete_tuple_fields=tuple_fields,
+        producer_value_changed=False, exact_JSON_fixed_point=True))
+    recorded = []
+    record_control(recorded, "actual-original-producer-report-boundary", lambda: original)
+    need(len(recorded) == 1 and recorded[0]["status"] == "PASS"
+         and recorded[0]["details"] == normalized
+         and recorded[0]["report_json_boundary"]["tuple_fields"] == tuple_fields
+         and original == before,
+         "actual SOURCE record_control applies the explicit boundary without mutating the producer")
+    recorded_fact = write(directory / "actual-record-control.json", recorded)
+    rows.append(dict(name=REPORT_JSON_BOUNDARY_CONTROL_NAMES[2], status="PASS",
+        complete_recorded_control=recorded[0], complete_saved_file=recorded_fact,
+        actual_record_control_executed=True, original_writer_unchanged=True))
+    bad_keys = []
+    for key in (1, True, None, (1,)):
+        bad_keys.append(expect_failure(lambda key=key: report_json_details({"nested": {key: "value"}}),
+                                       ValueError, "report detail object keys must be strings"))
+    rows.append(dict(name=REPORT_JSON_BOUNDARY_CONTROL_NAMES[3], status="PASS",
+                     complete_rejections=bad_keys, non_string_key_count=4))
+    bad_values = []
+    for value in (b"bytes", {"set"}, Path("relative"), object()):
+        bad_values.append(expect_failure(lambda value=value: report_json_details({"nested": value}),
+                                         ValueError, "unsupported report detail type"))
+    rows.append(dict(name=REPORT_JSON_BOUNDARY_CONTROL_NAMES[4], status="PASS",
+                     complete_rejections=bad_values, unsupported_type_count=4))
+    bad_numbers = []
+    for value in (float("nan"), float("inf"), float("-inf")):
+        bad_numbers.append(expect_failure(lambda value=value: report_json_details({"nested": value}),
+                                          ValueError, "report details require finite JSON numbers"))
+    rows.append(dict(name=REPORT_JSON_BOUNDARY_CONTROL_NAMES[5], status="PASS",
+                     complete_rejections=bad_numbers, nonfinite_number_count=3))
+    cycle_list = []
+    cycle_list.append(cycle_list)
+    cycle_dict = {}
+    cycle_dict["self"] = cycle_dict
+    bad_cycles = [expect_failure(lambda value=value: report_json_details(value), ValueError,
+                                "cyclic report detail container")
+                  for value in (cycle_list, cycle_dict)]
+    rows.append(dict(name=REPORT_JSON_BOUNDARY_CONTROL_NAMES[6], status="PASS",
+                     complete_rejections=bad_cycles, cyclic_container_count=2))
+    need([row["name"] for row in rows] == list(REPORT_JSON_BOUNDARY_CONTROL_NAMES)
+         and len(rows) == 7 and original == before, "all original-producer report boundary controls")
+    complete = dict(schema="heptatorch.logical-tracked.report-json-boundary-controls.v1",
+        status="PASS_ORIGINAL_PRODUCER_STRICT_REPORT_BOUNDARY_SOURCE_CONTROLS",
+        control_count=7, controls=rows, original_writer_unchanged=True,
+        source_only=True, actual_CPython=True, actual_file_IO=True,
+        actual_native=False, actual_Torch=False, native_qualification_granted=False)
+    fact = write(directory / "report.json", complete)
+    return dict(complete_report=fact, controls=rows)
+
+
 def record_control(rows, name, action):
     need(not any(row["name"] == name for row in rows), "unique controlled SOURCE name")
     row = dict(name=name, status="RUNNING")
     rows.append(row)
     try:
-        row["details"] = action()
+        result = action()
+        details, tuple_fields = report_json_details(result)
+        row["details"] = details
+        row["report_json_boundary"] = dict(schema="heptatorch.source-report-json-details.v1",
+            tuple_fields=tuple_fields, producer_value_mutated=False,
+            only_exact_builtin_tuples_converted=True)
         row["status"] = "PASS"
     except SourceInterrupted:
         raise
@@ -552,6 +695,44 @@ def validate_complete_report(report, I, read, output):
          and report["composition_positive_controls"] == 4
          and report["composition_rejection_controls"] == 14,
          "all actual original and current controls, whole names/order/results")
+    need(report["report_json_boundary_control_count"] == len(report["report_json_boundary_controls"]) == 7
+         and [row["name"] for row in report["report_json_boundary_controls"]]
+             == list(REPORT_JSON_BOUNDARY_CONTROL_NAMES)
+             == I["report_json_boundary_control_names"]
+         and all(row["status"] == "PASS" for row in report["report_json_boundary_controls"]),
+         "all seven actual original-producer report boundary controls")
+    boundary_file = report["report_json_boundary_report"]
+    boundary_raw, boundary_fact = whole(output / "report-json-boundary-controls/report.json",
+                                        boundary_file["identity"], LOCAL_REPORT_LIMIT)
+    boundary = decode(boundary_raw)
+    need(boundary_fact == boundary_file
+         and boundary["schema"] == "heptatorch.logical-tracked.report-json-boundary-controls.v1"
+         and boundary["status"] == "PASS_ORIGINAL_PRODUCER_STRICT_REPORT_BOUNDARY_SOURCE_CONTROLS"
+         and boundary["control_count"] == 7
+         and boundary["controls"] == report["report_json_boundary_controls"]
+         and boundary["original_writer_unchanged"] is True
+         and boundary["source_only"] is boundary["actual_CPython"] is boundary["actual_file_IO"] is True
+         and boundary["actual_native"] is boundary["actual_Torch"] is boundary["native_qualification_granted"] is False,
+         "whole same-job original-producer boundary report and physical receipt")
+    tuple_count = 0
+    for index, row in enumerate(report["method_controls"] + report["composition_controls"]):
+        boundary = row["report_json_boundary"]
+        need(boundary["schema"] == "heptatorch.source-report-json-details.v1"
+             and boundary["producer_value_mutated"] is False
+             and boundary["only_exact_builtin_tuples_converted"] is True
+             and decode(encode(row["details"])) == row["details"],
+             "every successful action result has the explicit strict JSON report boundary")
+        for converted in boundary["tuple_fields"]:
+            need(set(converted) == {"path", "source_type", "json_type", "length"}
+                 and type(converted["path"]) is list
+                 and all(type(part) in (str, int) for part in converted["path"])
+                 and converted["source_type"] == "tuple" and converted["json_type"] == "array"
+                 and type(converted["length"]) is int and converted["length"] >= 0,
+                 "complete typed tuple-conversion report receipt")
+        if index < len(report["method_controls"]):
+            tuple_count += len(boundary["tuple_fields"])
+    need(report["method_report_tuple_field_count"] == tuple_count and tuple_count > 0,
+         "actual inherited method controls exercised the tuple-valued report producer")
     need(report["complete_source_input_count"] == len(I["files"])
          and report["complete_Python_source_count"] == I["complete_fixed_Python_file_count"]
          and report["complete_compiled_inputs"] ==
@@ -680,6 +861,9 @@ def main():
         report["historical_gate_full_report_body_read_by_this_program"] = False
         logical_input = decode(read(FIXED["logical_input"]))
         frontend = source_module(read, FIXED["logical_controls"], "logical_tracked_original_full_frontend_controls")
+        boundary = report_json_boundary_controls(output, read(FIXED["logical_controls"]))
+        report["report_json_boundary_controls"] = boundary["controls"]
+        report["report_json_boundary_report"] = boundary["complete_report"]
         need(logical_input["method_source_control_count"] == 322
              and I["method_source_control_names"] == logical_input["method_source_control_names"],
              "all original fixed322 method controls")
@@ -723,6 +907,9 @@ def main():
             logical_method_controls=172, any_method_controls=86, all_method_controls=86,
             composition_control_count=18, composition_positive_controls=4, composition_rejection_controls=14,
             whole_package_import_controls=3, real_file_source_controls=2, original_bounded_emitter_controls=2,
+            report_json_boundary_control_count=7,
+            method_report_tuple_field_count=sum(len(row["report_json_boundary"]["tuple_fields"])
+                                               for row in report["method_controls"]),
             complete_source_input_count=len(registry),
             complete_Python_source_count=len(report["complete_compiled_inputs"]),
             all_declared_Python_fully_compiled=True, complete_source_namespace_cleanup=True)
@@ -758,6 +945,9 @@ def main():
                 retained_predicate_controls=150, logical_controls=172, composition_controls=18,
                 composition_positive_controls=4, composition_rejection_controls=14,
                 whole_package_imports=3, real_file_controls=2, original_emitter_controls=2,
+                report_json_boundary_controls=7,
+                report_json_boundary_report=report["report_json_boundary_report"],
+                method_report_tuple_field_count=report["method_report_tuple_field_count"],
                 original_parent_classifier_controls=[76, 106, 193], tracked_classifier_controls=277,
                 tracked_preserve_controls=97, tracked_commit_controls=180, selector_controls=3,
                 portable_rejections=14, plan_pin_controls=10, complete_unit_count=64,
