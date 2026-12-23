@@ -321,6 +321,7 @@ def collect(args):
                    "--repository", str(root), "--input", str(args.input.absolute()),
                    "--input-sha256", args.input_sha256, "--output", str(child_output)]
         report["complete_child_argv"] = command
+        adapter.process_intent(env, directory, command, CHILD_SECONDS)
         receipt = supervisor.execute(command, directory, CHILD_SECONDS, cwd=root, mirror_stderr=False)
         report["complete_original_supervisor_receipt"] = receipt
         readback = helper.read(env, child_output, directory, receipt, command, CHILD_SECONDS)

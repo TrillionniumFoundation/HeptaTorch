@@ -206,6 +206,70 @@ jobs:
               assert len(fixture["files"])==76 and sum(pin["path"].endswith(".py") for pin in fixture["files"])==46
               report["fixture_replay"]=dict(whole_forward_equal=True,whole_inverse_equal=True,
                   fields=len(fixture_entry["field_changes"]),whole_inputs=76,whole_Python_inputs=46)
+              physical_pin=fixture["serialization_source"]["fixed_dependencies"]["physical_common"]
+              assert physical_pin==fixture["original_roles"]["physical_common"]
+              assert physical_pin in FIXED and physical_pin["path"] in raws
+              original_physical=types.ModuleType("mean_integer_original_physical_fact_reader")
+              original_physical.__file__=str(root/physical_pin["path"])
+              exec(compile(raws[physical_pin["path"]],original_physical.__file__,"exec",
+                           dont_inherit=True,optimize=0),original_physical.__dict__)
+              assert original_physical.whole(root/physical_pin["path"],physical_pin)[0]==raws[physical_pin["path"]]
+              physical_controls=out/"original-physical-fact-source-controls"
+              physical_controls.mkdir(exist_ok=False)
+              regression_path=physical_controls/"unchanged.json"
+              regression_value={"schema":"heptatorch.mean-integer.physical-fact-fixture.v1","value":"alpha"}
+              produced_fact=original_physical.write(regression_path,regression_value)
+              bootstrap_raw,bootstrap_fact=whole(regression_path)
+              original_raw,original_fact=original_physical.whole(regression_path,produced_fact["identity"])
+              assert bootstrap_raw==original_raw==original_physical.encode(regression_value)
+              assert original_fact==produced_fact
+              assert set(original_fact)==set(bootstrap_fact)=={"path","identity","physical"}
+              assert original_fact["path"]==bootstrap_fact["path"]
+              assert original_fact["physical"]==bootstrap_fact["physical"]
+              assert set(original_fact["identity"])=={"bytes","sha256"}
+              assert set(bootstrap_fact["identity"])=={"blob_sha","bytes","sha256"}
+              assert all(original_fact["identity"][key]==bootstrap_fact["identity"][key]
+                         for key in ("bytes","sha256"))
+              assert original_fact!=bootstrap_fact
+              changed_path=physical_controls/"changed.json"
+              changed_before=original_physical.write(changed_path,regression_value)
+              changed_raw=original_physical.encode(dict(regression_value,value="omega"))
+              assert len(changed_raw)==len(original_raw) and changed_raw!=original_raw
+              with changed_path.open("r+b") as stream:
+                  assert stream.write(changed_raw)==len(changed_raw)
+                  stream.truncate()
+                  stream.flush()
+                  os.fsync(stream.fileno())
+              changed_error=None
+              try:
+                  original_physical.whole(changed_path,changed_before["identity"])
+              except ValueError as error:
+                  changed_error=dict(type=type(error).__name__,message=str(error))
+              assert changed_error is not None and "complete source-owned input identity" in changed_error["message"]
+              changed_saved,changed_after=original_physical.whole(changed_path)
+              assert changed_saved==changed_raw
+              assert original_physical.whole(regression_path,produced_fact["identity"])[1]==produced_fact
+              physical_control_value=dict(
+                  schema="heptatorch.mean-integer.original-physical-fact-source-controls.v1",
+                  status="PASS_ACTUAL_THREE_ORIGINAL_PHYSICAL_FACT_SOURCE_CONTROLS",
+                  actual_CPython=True,actual_original_file_IO=True,actual_native=False,actual_Torch=False,
+                  fixed_original_helper=physical_pin,passed_controls=3,
+                  controls=[
+                      dict(name="original-bootstrap-fact-schema-mismatch-reproduced",status="PASS",
+                           original_fact=original_fact,bootstrap_fact=bootstrap_fact,old_whole_fact_equal=False),
+                      dict(name="same-original-helper-complete-physical-fact-join",status="PASS",
+                           produced_fact=produced_fact,independent_readback_fact=original_fact,
+                           complete_raw_equal=True,complete_fact_equal=True),
+                      dict(name="same-size-changed-file-refused-by-original-reader",status="PASS",
+                           original_fact=changed_before,changed_fact=changed_after,complete_error=changed_error)])
+              physical_control_path=physical_controls/"report.json"
+              physical_control_fact=original_physical.write(physical_control_path,physical_control_value)
+              physical_control_raw,physical_control_again=original_physical.whole(
+                  physical_control_path,physical_control_fact["identity"])
+              assert physical_control_raw==original_physical.encode(physical_control_value)
+              assert physical_control_again==physical_control_fact
+              report["complete_original_physical_fact_source_controls"]=dict(
+                  fact=physical_control_fact,value=physical_control_value)
               supervisor=types.ModuleType("mean_integer_original_process_supervisor")
               supervisor.__file__=str(root/BOUND["supervisor"]["path"])
               exec(compile(raws[BOUND["supervisor"]["path"]],supervisor.__file__,"exec"),supervisor.__dict__)
@@ -248,8 +312,12 @@ jobs:
                   assert type(source[key]) is int and source[key]==value
               assert source["compiled"]==[pin for pin in fixture["files"] if pin["path"].endswith(".py")]
               serialization_path=out/"source-preflight"/"serialization-source-controls"/"serialization-report.json"
-              serialization_raw,serialization_fact=whole(serialization_path)
-              serialization=json.loads(serialization_raw)
+              serialization_raw,serialization_bootstrap_fact=whole(serialization_path)
+              serialization_original_raw,serialization_fact=original_physical.whole(serialization_path)
+              assert serialization_original_raw==serialization_raw
+              assert original_physical.whole(serialization_path,serialization_fact["identity"])[1]==serialization_fact
+              serialization=original_physical.decode(serialization_original_raw)
+              report["complete_serialization_bootstrap_readback"]=serialization_bootstrap_fact
               assert source["complete_serialization_source_controls"]==dict(fact=serialization_fact,value=serialization)
               assert serialization["status"]=="PASS_ACTUAL_CPYTHON_SERIALIZATION_SOURCE_ONLY"
               assert serialization["actual_driver_count"]==1 and serialization["total_control_count"]==17
