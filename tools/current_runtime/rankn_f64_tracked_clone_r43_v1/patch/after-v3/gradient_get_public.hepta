@@ -1,0 +1,81 @@
+fn gradient_get_public(start_s:mutbuf,start_handle:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_handle:u64)
+  a1:u64 = call(start_s,start_handle) {"function":"rankn_previous_public_node"}
+  a2:u64 = const() {"value":0}
+  a3:bool = compare.ne(a1,a2)
+  branch a3 r43_clone_grad_select(start_s,start_handle,a1) zero()
+block select(ig_s:mutbuf,ig_handle:u64,ig_node:u64)
+  integral_pointer:u64 = call(ig_s,ig_node) {"function":"dptr"}
+  integral_type_field:u64 = const() {"value":576}
+  integral_type_at:u64 = int.add.wrap(integral_pointer,integral_type_field)
+  integral_type:u64 = call(ig_s,integral_type_at) {"function":"getw"}
+  bool_type:u64 = const() {"value":1}
+  int_type:u64 = const() {"value":2}
+  is_bool:bool = compare.eq(integral_type,bool_type)
+  is_int:bool = compare.eq(integral_type,int_type)
+  integral:bool = bool.or(is_bool,is_int)
+  branch integral integral_rank(ig_s,ig_handle,ig_node,integral_pointer) original_select(ig_s,ig_handle,ig_node)
+block integral_rank(irs:mutbuf,irh:u64,irn:u64,irp:u64)
+  dimensions:u64 = call(irs,irp) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  maximum:u64 = const() {"value":64}
+  extended:bool = compare.gt(dimensions,four)
+  bounded:bool = compare.le(dimensions,maximum)
+  rank_valid:bool = bool.and(extended,bounded)
+  branch rank_valid integral_fields(irs,irh,irn,irp) original_select(irs,irh,irn)
+block integral_fields(ifs:mutbuf,ifh:u64,ifn:u64,ifp:u64)
+  gradient_field:u64 = const() {"value":24}
+  gradient_at:u64 = int.add.wrap(ifp,gradient_field)
+  gradient:u64 = call(ifs,gradient_at) {"function":"getw"}
+  requires_field:u64 = const() {"value":32}
+  requires_at:u64 = int.add.wrap(ifp,requires_field)
+  requires:u64 = call(ifs,requires_at) {"function":"getw"}
+  binding_field:u64 = const() {"value":360}
+  binding_at:u64 = int.add.wrap(ifp,binding_field)
+  binding:u64 = call(ifs,binding_at) {"function":"getw"}
+  combined:u64 = bit.or(gradient,requires)
+  all_fields:u64 = bit.or(combined,binding)
+  integral_zero:u64 = const() {"value":0}
+  error:u64 = call(ifs,integral_zero) {"function":"getw"}
+  complete:u64 = bit.or(all_fields,error)
+  empty:bool = compare.eq(complete,integral_zero)
+  branch empty zero() original_select(ifs,ifh,ifn)
+block original_select(select_s:mutbuf,select_handle:u64,select_node:u64)
+  a4:u64 = call(select_s,select_node) {"function":"scanad3845_chain"}
+  a5:u64 = const() {"value":1}
+  a6:bool = compare.eq(a4,a5)
+  branch a6 get(select_s,select_node) strided_select(select_s,select_handle,select_node)
+block get(get_s:mutbuf,get_node:u64)
+  a7:u64 = call(get_s,get_node) {"function":"scanad3845_grad_get"}
+  ret(a7)
+block previous(previous_s:mutbuf,previous_handle:u64)
+  a8:u64 = call(previous_s,previous_handle) {"function":"scanad3845_previous_gradient_get_public"}
+  ret(a8)
+block zero()
+  a9:u64 = const() {"value":0}
+  ret(a9)
+block strided_select(sm_qs:mutbuf,sm_qh:u64,sm_qn:u64)
+  sm_qvalid:u64 = call(sm_qs,sm_qn) {"function":"r41_selfmul_valid"}
+  sm_qone:u64 = const() {"value":1}
+  sm_qokay:bool = compare.eq(sm_qvalid,sm_qone)
+  branch sm_qokay r41_selfmul_get(sm_qs,sm_qn) r41_selfmul_previous_get(sm_qs,sm_qh,sm_qn)
+block r41_selfmul_get(sm_js:mutbuf,sm_jn:u64)
+  sm_gradient:u64 = call(sm_js,sm_jn) {"function":"r41_selfmul_grad_get"}
+  ret(sm_gradient)
+block r41_selfmul_previous_get(ss:mutbuf,sh:u64,sn:u64)
+  strided_validity:u64 = call(ss,sn) {"function":"stridedretain60025_view_valid"}
+  strided_one:u64 = const() {"value":1}
+  strided_ok:bool = compare.eq(strided_validity,strided_one)
+  branch strided_ok strided_get(ss,sn) previous(ss,sh)
+block strided_get(gs:mutbuf,gn:u64)
+  strided_gradient:u64 = call(gs,gn) {"function":"stridedretain60025_grad_get"}
+  ret(strided_gradient)
+block r43_clone_grad_select(r43_qs:mutbuf,r43_qh:u64,r43_qn:u64)
+  r43_qvalid:u64 = call(r43_qs,r43_qn) {"function":"r43_f64_clone_valid"}
+  r43_qone:u64 = const() {"value":1}
+  r43_qgood:bool = compare.eq(r43_qvalid,r43_qone)
+  branch r43_qgood r43_clone_grad_execute(r43_qs,r43_qn) select(r43_qs,r43_qh,r43_qn)
+block r43_clone_grad_execute(r43_qes:mutbuf,r43_qen:u64)
+  r43_gradient:u64 = call(r43_qes,r43_qen) {"function":"r43_f64_clone_grad_get"}
+  ret(r43_gradient)
+end

@@ -1,0 +1,55 @@
+fn rankn_index_select_bool_mode(s:mutbuf,source:u64,output:u64,axis:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,output:u64,axis:u64)
+  dtype:u64 = call(s,source) {"function":"tensor_dtype"}
+  one:u64 = const() {"value":1}
+  boolean:bool = compare.eq(dtype,one)
+  branch boolean rank(s,source,output,axis) raw()
+block rank(ra_s:mutbuf,ra_source:u64,ra_output:u64,ra_axis:u64)
+  p:u64 = call(ra_s,ra_source) {"function":"dptr"}
+  dimensions:u64 = call(ra_s,p) {"function":"getw"}
+  ra_one:u64 = const() {"value":1}
+  scalar_loop:bool = compare.le(dimensions,ra_one)
+  branch scalar_loop raw() axis_gate(ra_s,ra_source,ra_output,ra_axis,p,dimensions)
+block axis_gate(ag_s:mutbuf,ag_source:u64,ag_output:u64,ag_axis:u64,ag_p:u64,ag_rank:u64)
+  ag_one:u64 = const() {"value":1}
+  dimension_one:bool = compare.eq(ag_axis,ag_one)
+  branch dimension_one contiguous(ag_s,ag_source,ag_output,ag_axis,ag_p,ag_rank) slice(ag_s,ag_source,ag_output,ag_axis)
+block contiguous(ct_s:mutbuf,ct_source:u64,ct_output:u64,ct_axis:u64,ct_p:u64,ct_rank:u64)
+  already_contiguous:u64 = call(ct_s,ct_source) {"function":"rankn_i64_default_contiguous"}
+  ct_zero:u64 = const() {"value":0}
+  skip_copy:bool = compare.ne(already_contiguous,ct_zero)
+  branch skip_copy raw() transpose_rank(ct_s,ct_source,ct_output,ct_axis,ct_p,ct_rank)
+block transpose_rank(tr_s:mutbuf,tr_source:u64,tr_output:u64,tr_axis:u64,tr_p:u64,tr_rank:u64)
+  two:u64 = const() {"value":2}
+  matrix:bool = compare.eq(tr_rank,two)
+  branch matrix transpose_size(tr_s,tr_source,tr_output,tr_axis,tr_p) canonical()
+block transpose_size(ts_s:mutbuf,ts_source:u64,ts_output:u64,ts_axis:u64,ts_p:u64)
+  count_field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(ts_p,count_field)
+  count:u64 = call(ts_s,count_at) {"function":"getw"}
+  minimum:u64 = const() {"value":3600}
+  large:bool = compare.ge(count,minimum)
+  branch large transpose_strides(ts_s,ts_source,ts_output,ts_axis) canonical()
+block transpose_strides(tx_s:mutbuf,tx_source:u64,tx_output:u64,tx_axis:u64)
+  shape:u64 = call(tx_s,tx_source) {"function":"rankn_shape_base"}
+  strides:u64 = call(tx_s,tx_source) {"function":"rankn_stride_base"}
+  rows:u64 = call(tx_s,shape) {"function":"getw"}
+  row_stride:u64 = call(tx_s,strides) {"function":"getw"}
+  eight:u64 = const() {"value":8}
+  column_at:u64 = int.add.wrap(strides,eight)
+  column_stride:u64 = call(tx_s,column_at) {"function":"getw"}
+  tx_one:u64 = const() {"value":1}
+  unit_rows:bool = compare.eq(row_stride,tx_one)
+  full_columns:bool = compare.eq(column_stride,rows)
+  transposed:bool = bool.and(unit_rows,full_columns)
+  branch transposed raw() canonical()
+block slice(sl_s:mutbuf,sl_source:u64,sl_output:u64,sl_axis:u64)
+  slice_mode:u64 = call(sl_s,sl_source,sl_output,sl_axis) {"function":"rankn_index_select_bool_slice"}
+  ret(slice_mode)
+block raw()
+  raw_mode:u64 = const() {"value":0}
+  ret(raw_mode)
+block canonical()
+  canonical_mode:u64 = const() {"value":1}
+  ret(canonical_mode)
+end

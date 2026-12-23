@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Connect opcode18 argument1 to the complete owning F64 clone source validator."""
+import hashlib,json,sys,types
+from pathlib import Path
+P=Path(__file__).resolve().parent;R=P.parents[2];S=R/"build/source-v31-mixed-grad-query-v6-r2";BPATH=S/"tools/current_runtime/build.py"
+def pin(b):return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()}
+def js(v):return(json.dumps(v,sort_keys=True,indent=2)+"\n").encode()
+def put(p,b):
+ p.parent.mkdir(parents=True,exist_ok=True)
+ with p.open("xb")as f:f.write(b)
+ assert p.read_bytes()==b
+assert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and __debug__
+br=BPATH.read_bytes();assert pin(br)["sha256"]=="7cf056553670ee4c179e449dcfd91cea7c69f8e90ca5ded85a67c6f9c776cd46"
+B=types.ModuleType("exact_original_builder");B.__file__=str(BPATH);exec(compile(br,str(BPATH),"exec"),B.__dict__)
+runtime=(S/"tools/current_runtime/source/runtime.hepta").read_bytes();assert pin(runtime)["sha256"]=="412ac134590654d94146f7a7f6c908cb1ed5f1704ba0a5b54a723295b51c1c5b"
+bp=B.parse_source(runtime);old="fn command_argument(start_s:mutbuf,start_opcode:u64,start_position:u64,start_handle:u64) -> (u64) effects(read,write,trap) entry(start)\nblock start(start_s:mutbuf,start_opcode:u64,start_position:u64,start_handle:u64)\n  clone_opcode:u64 = const() {\"value\":18}\n  clone_selected:bool = compare.eq(start_opcode,clone_opcode)\n  first_position:u64 = const() {\"value\":1}\n  first_selected:bool = compare.eq(start_position,first_position)\n  selected:bool = bool.and(clone_selected,first_selected)\n  branch selected lookup(start_s,start_opcode,start_position,start_handle) previous(start_s,start_opcode,start_position,start_handle)\nblock lookup(lookup_s:mutbuf,lookup_opcode:u64,lookup_position:u64,lookup_handle:u64)\n  node:u64 = call(lookup_s,lookup_handle) {\"function\":\"rankn_previous_public_node\"}\n  zero_value:u64 = const() {\"value\":0}\n  present:bool = compare.ne(node,zero_value)\n  branch present view(lookup_s,lookup_opcode,lookup_position,lookup_handle,node) absent()\nblock view(view_s:mutbuf,view_opcode:u64,view_position:u64,view_handle:u64,view_node:u64)\n  validated:u64 = call(view_s,view_node) {\"function\":\"f64leafviewad_selected_v1\"}\n  view_one:u64 = const() {\"value\":1}\n  accepted:bool = compare.eq(validated,view_one)\n  branch accepted yes(view_node) previous(view_s,view_opcode,view_position,view_handle)\nblock yes(yes_node:u64)\n  ret(yes_node)\nblock previous(previous_s:mutbuf,previous_opcode:u64,previous_position:u64,previous_handle:u64)\n  inherited:u64 = call(previous_s,previous_opcode,previous_position,previous_handle) {\"function\":\"f64leafviewad_previous_argument_v1\"}\n  ret(inherited)\nblock absent()\n  absent_zero:u64 = const() {\"value\":0}\n  ret(absent_zero)\nend\n".encode();new="fn command_argument(start_s:mutbuf,start_opcode:u64,start_position:u64,start_handle:u64) -> (u64) effects(read,write,trap) entry(start)\nblock start(start_s:mutbuf,start_opcode:u64,start_position:u64,start_handle:u64)\n  clone_opcode:u64 = const() {\"value\":18}\n  clone_selected:bool = compare.eq(start_opcode,clone_opcode)\n  first_position:u64 = const() {\"value\":1}\n  first_selected:bool = compare.eq(start_position,first_position)\n  selected:bool = bool.and(clone_selected,first_selected)\n  branch selected lookup(start_s,start_opcode,start_position,start_handle) previous(start_s,start_opcode,start_position,start_handle)\nblock lookup(lookup_s:mutbuf,lookup_opcode:u64,lookup_position:u64,lookup_handle:u64)\n  node:u64 = call(lookup_s,lookup_handle) {\"function\":\"rankn_previous_public_node\"}\n  zero_value:u64 = const() {\"value\":0}\n  present:bool = compare.ne(node,zero_value)\n  branch present view(lookup_s,lookup_opcode,lookup_position,lookup_handle,node) absent()\nblock view(view_s:mutbuf,view_opcode:u64,view_position:u64,view_handle:u64,view_node:u64)\n  validated:u64 = call(view_s,view_node) {\"function\":\"f64leafviewad_selected_v1\"}\n  view_one:u64 = const() {\"value\":1}\n  accepted:bool = compare.eq(validated,view_one)\n  branch accepted yes(view_node) clone_source(view_s,view_opcode,view_position,view_handle,view_node)\nblock clone_source(clone_s:mutbuf,clone_opcode:u64,clone_position:u64,clone_handle:u64,clone_node:u64)\n  clone_valid:u64 = call(clone_s,clone_node) {\"function\":\"r43_f64_clone_source_valid\"}\n  clone_one:u64 = const() {\"value\":1}\n  clone_accepted:bool = compare.eq(clone_valid,clone_one)\n  branch clone_accepted yes(clone_node) previous(clone_s,clone_opcode,clone_position,clone_handle)\nblock yes(yes_node:u64)\n  ret(yes_node)\nblock previous(previous_s:mutbuf,previous_opcode:u64,previous_position:u64,previous_handle:u64)\n  inherited:u64 = call(previous_s,previous_opcode,previous_position,previous_handle) {\"function\":\"f64leafviewad_previous_argument_v1\"}\n  ret(inherited)\nblock absent()\n  absent_zero:u64 = const() {\"value\":0}\n  ret(absent_zero)\nend\n".encode();assert bp["definitions"]["command_argument"]==old
+hunks=[["  branch accepted yes(view_node) previous(view_s,view_opcode,view_position,view_handle)\n","  branch accepted yes(view_node) clone_source(view_s,view_opcode,view_position,view_handle,view_node)\n"],["block yes(yes_node:u64)\n","block clone_source(clone_s:mutbuf,clone_opcode:u64,clone_position:u64,clone_handle:u64,clone_node:u64)\n  clone_valid:u64 = call(clone_s,clone_node) {\"function\":\"r43_f64_clone_source_valid\"}\n  clone_one:u64 = const() {\"value\":1}\n  clone_accepted:bool = compare.eq(clone_valid,clone_one)\n  branch clone_accepted yes(clone_node) previous(clone_s,clone_opcode,clone_position,clone_handle)\nblock yes(yes_node:u64)\n"]];changed=old.decode()
+for a,b in hunks:assert changed.count(a)==1;changed=changed.replace(a,b)
+assert changed.encode()==new
+for a,b in reversed(hunks):assert changed.count(b)==1;changed=changed.replace(b,a)
+assert changed.encode()==old
+prior=(P/"PATCH_V4.json").read_bytes();patch=json.loads(prior);assert pin(prior)["sha256"]=="75765399f5c4953b380b245c06d2e65c77ef34dfb6883a0ad05d3d47e1abdf63"
+m=json.loads((S/"tools/current_runtime/source/manifest.json").read_bytes());owners={}
+for e in m["units"]:
+ up=B.parse_source((S/"tools/current_runtime/source"/e["path"]).read_bytes())
+ if "command_argument"in up["definitions"]:owners[e["name"]]=up["definitions"]["command_argument"]
+assert len(owners)==1 and next(iter(owners.values()))==old;owner=next(iter(owners))
+before="patch/before/command_argument.hepta";after="patch/after-v5/command_argument.hepta";put(P/before,old);put(P/after,new)
+assert "command_argument"not in patch["functions"]
+patch["functions"]["command_argument"]={"before":{"path":before,**pin(old)},"after":{"path":after,**pin(new)},"owner":owner}
+patch["functions"]=dict(sorted(patch["functions"].items()));patch["changed_functions"]=sorted(patch["changed_functions"]+["command_argument"])
+defs=dict(bp["definitions"])
+for name,item in patch["functions"].items():
+ raw=(P/item["after"]["path"]).read_bytes();assert pin(raw)=={k:item["after"][k]for k in("bytes","sha256")};defs[name]=raw
+first=next(iter(bp["definitions"].values()));header=runtime[:runtime.index(first)];candidate=header+b"".join(defs[n]for n in list(bp["definitions"])+sorted(patch["added_functions"]))
+patch["expected_target_runtime"]=pin(candidate);patch["argument_binding"]={"opcode":18,"position":1,"old_leafview_guard_preserved":True,"new_fallback":"r43_f64_clone_source_valid","all_other_argument_paths_unchanged":True,"native_qualification":"not_yet_run"}
+proof={"schema":"heptatorch.owning-f64-clone-argument-binding.r43.v1","before":pin(old),"after":pin(new),"owner":owner,"hunks":hunks,"full_inverse":True,"scope":"Only opcode18 argument1 after existing leaf-view acceptance fails; original capability lookup and all previous paths preserved. New entire clone source validator required.","prior_patch":pin(prior),"actual_owner_interpretation":{"path":"build/f64-clone-argument-owner-v4-diagnostic/interpretation/report.json","bytes":14130,"sha256":"621aa616b8a22af15af51d1ddc68431e122686729b5c9fb38576e9f60306dfa3"},"native_qualified":False}
+put(P/"PATCH_V5.json",js(patch));put(P/"ARGUMENT_DERIVATION.json",js(proof))
+gold=(P/"generate_v4.py").read_bytes();gnew=(P/"generate_v5.py").read_bytes();gedits=[["PATCH_V4.json","PATCH_V5.json"],["len(changed)==13 and len(added)==12","len(changed)==14 and len(added)==12"],["complete 13 dispatch/validation changes and 12 isolated clone functions","complete 14 dispatch/validation changes and 12 isolated clone functions"]];g=gold.decode()
+for a,b in gedits:assert g.count(a)==1;g=g.replace(a,b)
+assert g.encode()==gnew
+for a,b in reversed(gedits):g=g.replace(b,a)
+assert g.encode()==gold
+put(P/"GENERATOR_V5_BINDING.json",js({"before":pin(gold),"after":pin(gnew),"edits":gedits,"full_inverse":True}))
+print(json.dumps({"status":"PASS_EXACT_ARGUMENT_BINDING_ONLY","patch":pin(js(patch)),"runtime":patch["expected_target_runtime"],"owner":owner,"before":pin(old),"after":pin(new)}))

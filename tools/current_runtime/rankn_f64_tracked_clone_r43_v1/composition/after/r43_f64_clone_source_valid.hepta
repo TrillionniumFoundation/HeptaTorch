@@ -1,0 +1,33 @@
+fn r43_f64_clone_source_valid(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  jump walk(s,node)
+block walk(ws:mutbuf,wn:u64)
+  header:u64 = call(ws,wn) {"function":"r43_f64_clone_header"}
+  one:u64 = const() {"value":1}
+  correct:bool = compare.eq(header,one)
+  branch correct kind(ws,wn) no()
+block kind(ks:mutbuf,kn:u64)
+  pointer:u64 = call(ks,kn) {"function":"dptr"}
+  kind_offset:u64 = const() {"value":40}
+  kind_address:u64 = int.add.wrap(pointer,kind_offset)
+  operation:u64 = call(ks,kind_address) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  leaf:bool = compare.eq(operation,zero)
+  branch leaf leaf_validate(ks,kn) copy_validate(ks,kn,pointer)
+block leaf_validate(ls:mutbuf,ln:u64)
+  leaf_valid:u64 = call(ls,ln) {"function":"retainedlayout_leaf_valid"}
+  ret(leaf_valid)
+block copy_validate(cs:mutbuf,cn:u64,cp:u64)
+  copy_valid:u64 = call(cs,cn) {"function":"r43_f64_clone_copy_structure"}
+  c_one:u64 = const() {"value":1}
+  copy_ok:bool = compare.eq(copy_valid,c_one)
+  branch copy_ok parent(cs,cp) no()
+block parent(ps:mutbuf,pp:u64)
+  parent_offset:u64 = const() {"value":48}
+  parent_address:u64 = int.add.wrap(pp,parent_offset)
+  next_node:u64 = call(ps,parent_address) {"function":"getw"}
+  jump walk(ps,next_node)
+block no()
+  result_zero:u64 = const() {"value":0}
+  ret(result_zero)
+end
