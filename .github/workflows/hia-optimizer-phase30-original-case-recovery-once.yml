@@ -1,0 +1,94 @@
+name: Recover exact optimizer original99 files once
+on:
+  push:
+    branches:
+      - hia/continuation-20261215
+    paths:
+      - ".github/workflows/hia-optimizer-phase30-original-case-recovery-once.yml"
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: optimizer-phase30-original99-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  recover:
+    if: github.repository == 'TrillionniumFoundation/HeptaTorch' && github.ref == 'refs/heads/hia/continuation-20261215' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Check out exact original custody and unchanged bounded reader
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/hia-optimizer-native-phase-diagnostics.yml
+            /.github/workflows/hia-optimizer-phase30-original-case-recovery-once.yml
+            /continuation/actual_collector_terminal_recovery_v1/optimizer-native-phase/5a4e3dee8516bbdf9b428a72b7f9bccafd69bcb9/capture-intent.json
+            /continuation/actual_collector_terminal_recovery_v1/optimizer-native-phase/5a4e3dee8516bbdf9b428a72b7f9bccafd69bcb9/decoded/collector-custody.json
+            /continuation/f64_permute_gradient_layout_v1/owned-leaf-native-v1/emit_complete_outputs.py
+            /continuation/native_failure_report_recovery_v1/optimizer-admitted30-bounded-v1/read_original_reports.py
+            /continuation/native_failure_report_recovery_v1/optimizer-phase30-original-cases-v1/input.json
+            /continuation/native_failure_report_recovery_v1/optimizer-phase30-original-cases-v1/original-artifact-metadata.json
+            /continuation/native_failure_report_recovery_v1/optimizer-phase30-original-cases-v1/recover_original_cases.py
+      - name: Run complete original range and new exact artifact SOURCE controls
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_scope="$RUNNER_TEMP/optimizer-phase30-original99-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test ! -e "$task_scope"
+          mkdir -p "$task_scope"
+          cd "$GITHUB_WORKSPACE"
+          set +e
+          timeout --signal=TERM --kill-after=30s 360s python3.12 -I -S -B continuation/native_failure_report_recovery_v1/optimizer-phase30-original-cases-v1/recover_original_cases.py source \
+            --repository "$GITHUB_WORKSPACE" --input continuation/native_failure_report_recovery_v1/optimizer-phase30-original-cases-v1/input.json --input-sha256 9a349456925b77cf6c82c29503fcb226c3b0a7433fbb1ef53e765fc5c0b5c9d3 --output "$task_scope" \
+            > "$task_scope/source.stdout" 2> "$task_scope/source.stderr"
+          task_code=$?
+          set -e
+          printf '{"exit_code":%s,"source_only":true,"actual_HTTP":false}\n' "$task_code" > "$task_scope/source-exit.json"
+          exit "$task_code"
+      - name: Recover every exact original case and comparison within unchanged range budgets
+        timeout-minutes: 12
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_scope="$RUNNER_TEMP/optimizer-phase30-original99-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test -d "$task_scope/source"
+          test ! -e "$task_scope/recovery"
+          cd "$GITHUB_WORKSPACE"
+          set +e
+          timeout --signal=TERM --kill-after=30s 660s python3.12 -I -S -B continuation/native_failure_report_recovery_v1/optimizer-phase30-original-cases-v1/recover_original_cases.py recover \
+            --repository "$GITHUB_WORKSPACE" --input continuation/native_failure_report_recovery_v1/optimizer-phase30-original-cases-v1/input.json --input-sha256 9a349456925b77cf6c82c29503fcb226c3b0a7433fbb1ef53e765fc5c0b5c9d3 --output "$task_scope" \
+            > "$task_scope/recovery.stdout" 2> "$task_scope/recovery.stderr"
+          task_code=$?
+          set -e
+          printf '{"exit_code":%s,"recovery_invoked":true,"original_native_reexecuted":false}\n' "$task_code" > "$task_scope/recovery-exit.json"
+          exit "$task_code"
+      - name: Retain complete original files and exact recovery ledger
+        if: always()
+        timeout-minutes: 4
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_scope="$RUNNER_TEMP/optimizer-phase30-original99-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          cd "$GITHUB_WORKSPACE"
+          python3.12 -I -S -B continuation/native_failure_report_recovery_v1/optimizer-phase30-original-cases-v1/recover_original_cases.py emit \
+            --repository "$GITHUB_WORKSPACE" --input continuation/native_failure_report_recovery_v1/optimizer-phase30-original-cases-v1/input.json --input-sha256 9a349456925b77cf6c82c29503fcb226c3b0a7433fbb1ef53e765fc5c0b5c9d3 --output "$task_scope" \
+            2> "$task_scope/emission.stderr"
+      - name: Preserve all complete SOURCE and original recovered files
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: optimizer-phase30-original99-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/optimizer-phase30-original99-${{ github.run_id }}-${{ github.run_attempt }}
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 0
