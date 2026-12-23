@@ -1,0 +1,124 @@
+fn native_f32_nograd_fill_admit_v1(s:mutbuf,node:u64,no_grad:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,no_grad:u64)
+  one:u64 = const() {"value":1}
+  disabled:bool = compare.eq(no_grad,one)
+  branch disabled live(s,node) previous(s,node)
+block live(ls:mutbuf,ln:u64)
+  valid:u64 = call(ls,ln) {"function":"rankn_previous_valid"}
+  zero_l:u64 = const() {"value":0}
+  present:bool = compare.ne(valid,zero_l)
+  branch present scope(ls,ln) failure()
+block scope(cs:mutbuf,cn:u64)
+  pointer:u64 = call(cs,cn) {"function":"dptr"}
+  rank:u64 = call(cs,pointer) {"function":"getw"}
+  dtype_field:u64 = const() {"value":576}
+  dtype_at:u64 = int.add.wrap(pointer,dtype_field)
+  dtype:u64 = call(cs,dtype_at) {"function":"getw"}
+  requires_field:u64 = const() {"value":32}
+  requires_at:u64 = int.add.wrap(pointer,requires_field)
+  requires:u64 = call(cs,requires_at) {"function":"getw"}
+  kind_field:u64 = const() {"value":40}
+  kind_at:u64 = int.add.wrap(pointer,kind_field)
+  kind:u64 = call(cs,kind_at) {"function":"getw"}
+  view_field:u64 = const() {"value":664}
+  view_at:u64 = int.add.wrap(pointer,view_field)
+  view:u64 = call(cs,view_at) {"function":"getw"}
+  zero_c:u64 = const() {"value":0}
+  one_c:u64 = const() {"value":1}
+  four:u64 = const() {"value":4}
+  f32:bool = compare.eq(dtype,zero_c)
+  inline:bool = compare.le(rank,four)
+  tracked:bool = compare.eq(requires,one_c)
+  history:u64 = bit.or(kind,view)
+  nonleaf_or_view:bool = compare.ne(history,zero_c)
+  f32_scope:bool = bool.and(f32,nonleaf_or_view)
+  f64:bool = compare.eq(dtype,four)
+  supported:bool = bool.or(f32,f64)
+  typed:bool = bool.and(supported,inline)
+  selected:bool = bool.and(typed,tracked)
+  branch selected audit(cs,cn,view) r41_select(cs,cn,rank,dtype,requires,kind,view)
+block r41_select(r41_s:mutbuf,r41_n:u64,r41_rank:u64,r41_dtype:u64,r41_req:u64,r41_kind:u64,r41_view:u64)
+  r41_zero:u64 = const() {"value":0}
+  r41_one:u64 = const() {"value":1}
+  r41_four:u64 = const() {"value":4}
+  r41_max:u64 = const() {"value":64}
+  r41_high:bool = compare.gt(r41_rank,r41_four)
+  r41_low:bool = compare.le(r41_rank,r41_max)
+  r41_double:bool = compare.eq(r41_dtype,r41_four)
+  r41_tracked:bool = compare.eq(r41_req,r41_one)
+  r41_history:u64 = bit.or(r41_kind,r41_view)
+  r41_root:bool = compare.eq(r41_history,r41_zero)
+  r41_p1:bool = bool.and(r41_high,r41_low)
+  r41_p2:bool = bool.and(r41_p1,r41_double)
+  r41_p3:bool = bool.and(r41_p2,r41_tracked)
+  r41_selected:bool = bool.and(r41_p3,r41_root)
+  branch r41_selected r41_leaf(r41_s,r41_n) r40_nograd_view_scope(r41_s,r41_n,r41_p3,r41_view)
+block r40_nograd_view_scope(r40_nv_s:mutbuf,r40_nv_node:u64,r40_nv_typed:bool,r40_nv_flags:u64)
+  r40_nv_one:u64 = const() {"value":1}
+  r40_nv_bit:u64 = bit.and(r40_nv_flags,r40_nv_one)
+  r40_nv_view:bool = compare.eq(r40_nv_bit,r40_nv_one)
+  r40_nv_selected:bool = bool.and(r40_nv_typed,r40_nv_view)
+  branch r40_nv_selected r40_nograd_view_valid(r40_nv_s,r40_nv_node) previous(r40_nv_s,r40_nv_node)
+block r40_nograd_view_valid(r40_vv_s:mutbuf,r40_vv_node:u64)
+  r40_vv_complete:u64 = call(r40_vv_s,r40_vv_node) {"function":"stridedretain60025_readonly_view_valid"}
+  r40_vv_one:u64 = const() {"value":1}
+  r40_vv_ok:bool = compare.eq(r40_vv_complete,r40_vv_one)
+  branch r40_vv_ok r41_audit(r40_vv_s) previous(r40_vv_s,r40_vv_node)
+block r41_leaf(r41_ls:mutbuf,r41_ln:u64)
+  r41_complete:u64 = call(r41_ls,r41_ln) {"function":"retainedlayout_leaf_valid"}
+  r41_expected:u64 = const() {"value":1}
+  r41_leaf_ok:bool = compare.eq(r41_complete,r41_expected)
+  branch r41_leaf_ok r40_dense_leaf(r41_ls,r41_ln) r40_saved_leaf(r41_ls,r41_ln)
+block r40_saved_leaf(r40_saved_s:mutbuf,r40_saved_node:u64)
+  r40_saved_valid:u64 = call(r40_saved_s,r40_saved_node) {"function":"r41_selfmul_parent"}
+  r40_saved_one:u64 = const() {"value":1}
+  r40_saved_okay:bool = compare.eq(r40_saved_valid,r40_saved_one)
+  r40_saved_bad:u64 = const() {"value":9}
+  branch r40_saved_okay r40_dense_leaf(r40_saved_s,r40_saved_node) rejected(r40_saved_s,r40_saved_bad)
+block r40_dense_leaf(r40_dense_s:mutbuf,r40_dense_node:u64)
+  r41_dense:u64 = call(r40_dense_s,r40_dense_node) {"function":"strided60015_contiguous"}
+  r40_dense_one:u64 = const() {"value":1}
+  r41_dense_ok:bool = compare.eq(r41_dense,r40_dense_one)
+  r41_bad:u64 = const() {"value":9}
+  branch r41_dense_ok r41_audit(r40_dense_s) rejected(r40_dense_s,r41_bad)
+block r41_audit(r41_as:mutbuf)
+  r41_status:u64 = call(r41_as) {"function":"so_audit"}
+  r41_az:u64 = const() {"value":0}
+  r41_clean:bool = compare.eq(r41_status,r41_az)
+  branch r41_clean clean(r41_as) rejected(r41_as,r41_status)
+block audit(as:mutbuf,an:u64,av:u64)
+  complete_status:u64 = call(as) {"function":"so_audit"}
+  zero_a:u64 = const() {"value":0}
+  complete:bool = compare.eq(complete_status,zero_a)
+  branch complete binding(as,an,av) rejected(as,complete_status)
+block binding(bs:mutbuf,bn:u64,bv:u64)
+  valid_binding:u64 = call(bs,bn) {"function":"valid"}
+  zero_b:u64 = const() {"value":0}
+  binding_ok:bool = compare.ne(valid_binding,zero_b)
+  branch binding_ok view(bs,bn,bv) failure()
+block view(vs:mutbuf,vn:u64,vv:u64)
+  zero_v:u64 = const() {"value":0}
+  is_view:bool = compare.ne(vv,zero_v)
+  branch is_view view_base(vs,vn) clean(vs)
+block view_base(vbs:mutbuf,vbn:u64)
+  base:u64 = call(vbs,vbn) {"function":"to_view_base_node"}
+  zero_vb:u64 = const() {"value":0}
+  shared_binding:bool = compare.ne(base,zero_vb)
+  branch shared_binding clean(vbs) failure()
+block clean(fs:mutbuf)
+  zero_f:u64 = const() {"value":0}
+  state_status:u64 = call(fs,zero_f) {"function":"getw"}
+  state_clean:bool = compare.eq(state_status,zero_f)
+  one_f:u64 = const() {"value":1}
+  accepted:u64 = select(state_clean,one_f,zero_f)
+  ret(accepted)
+block rejected(rs:mutbuf,status:u64)
+  refused:u64 = call(rs,status) {"function":"terror"}
+  ret(refused)
+block previous(ps:mutbuf,pn:u64)
+  original:u64 = call(ps,pn) {"function":"u1524_rankn_fill_admit"}
+  ret(original)
+block failure()
+  failure_value:u64 = const() {"value":0}
+  ret(failure_value)
+end
