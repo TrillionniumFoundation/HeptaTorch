@@ -1,5 +1,17 @@
 # 当前 HIA 重写审计
 
+## R43 cumulative HIA runtime: Saved Copy and external-call capacity
+
+The cumulative source entry at [bb98e697](https://github.com/TrillionniumFoundation/HeptaTorch/commit/bb98e697ff6a42376436f539867730ce59d2a5a6) contains **4,048 HIA functions in 42 native units**. It preserves the 4,016-function Saved Copy parent, adds 32 byte-identical local state-word helpers, and rebinds 10,650 existing calls. External call relocations fall from **31,102 to 20,484**, recovering 10,618 positions while preserving all original function owners, relative positions and exports and all 14 resource limits.
+
+Three independent cold builds produced the same complete image `46ecdb17fca345c4536fe009e456bf7282c1c31dd34a711614595026fc1842a1` and all 42 object files. The public entry reconstructs the exact 60 source files and 14 client modules, invokes all 43 compiler/linker processes and executes **103 native cases** with 94 atomic-rejection checks and complete ownership/wire replay. [Exact reproduction commands](../tools/current_runtime/cumulative_saved_local_getw_expanded_r43_v1/EXECUTION.md) and the [checkpoint](../tools/current_runtime/cumulative_saved_local_getw_expanded_r43_v1/CHECKPOINT.json) retain the source, toolchain, object and image identities.
+
+Additional same-image gates pass: original F32 221 and ordinary112; F64 selection234, owner16, protocol16 and original72; SGD original82, protocol25 and original52 with 4,000 replayed frames and 196 complete Owner snapshots; Saved Copy204; Copy grad_fn36; original192 and original2130 plus14 protocol injections. Counts overlap and are not a unique total. The public103 runner uses its included original Torch reference; the separate receipts retain their own actual native and reference executions.
+
+[Original76/Sum32 readmission](https://github.com/TrillionniumFoundation/HeptaTorch/commit/afac2944447ab4b202afc4b894d78b6303a74dea) also publishes 913 files and an unchanged executable verifier. Original76 covers 83,129 frames and 481,580 assertions; Sum32 covers 65,069 frames, 626 events and 460,075 assertions. Its later Half47 failure and outer exit1 are preserved. Root verification reexecuted both original qualification functions and both original700 source recipes over the 666 complete decoded artifacts.
+
+The default runtime and full-contract registry are not promoted by these finite qualifications. The production verifier registry remains empty: **0/2,590 complete native declarations, 0/688 complete derivative contracts and 0/17 complete subsystem contracts**. Remaining integration work includes Complex requires_grad factories, the independently discovered F32 Sum grad_fn classification, extended native SGD contracts, original subsystem gates and complete device/layout/autograd coverage. Successors must retain their own source and image identities and rerun affected gates.
+
 ## Genuine-view gather sharing and lifetime qualification (2026-12-13)
 
 The exact standalone1660 image now passes a new **1,312-case** genuine-view
