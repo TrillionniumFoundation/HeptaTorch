@@ -6,6 +6,8 @@ on:
       - hia/continuation-20261215
     paths:
       - .github/workflows/hia-public-tensor-f32-mean-native.yml
+      - continuation/collector_execution_bounds_v1/outer-supervision-v1/run_bounded_collector.py
+      - continuation/collector_execution_bounds_v1/outer-supervision-v1/fixed-input.json
       - compatibility/pytorch-official-wheel-members.json
       - compatibility/pytorch-oracle-lock.json
       - compatibility/pytorch-reference-requirements.txt
@@ -1281,6 +1283,7 @@ jobs:
           PY
       - name: Execute all100 original sum and new mean cases through two original native Owners and fixed Torch
         id: mean_actual
+        timeout-minutes: 75
         if: always() && steps.public_installation.outcome == 'success' && steps.mean_source.outcome == 'success'
         working-directory: .frontend
         shell: bash
@@ -1289,15 +1292,24 @@ jobs:
           sha256sum --check <<'PINS'
           adb39f197632dc85feb9f76e58b2255eccf875f9df0e874754d024315759ae8f  continuation/public_tensor_f32_mean_v1/native-qualification-v1/run_mean.py
           e78fe9d20fb19b16234ac31c83ee4f54de1016ed9869db330e1f4ea9918cf842  continuation/public_tensor_f32_mean_v1/native-qualification-v1/fixture-input.json
+          2e364fd0c4bdd03afcd0e41a18f7d619fff21c7d63bd6a83c09b0b77a93d3f9d  continuation/collector_execution_bounds_v1/outer-supervision-v1/run_bounded_collector.py
+          fe98556ac1911794df2c7c44b699189912bdd8af3f4f1288238b20594f6515e8  continuation/collector_execution_bounds_v1/outer-supervision-v1/fixed-input.json
           PINS
-          python3.12 -I -S -B continuation/public_tensor_f32_mean_v1/native-qualification-v1/run_mean.py collect \
+          python3.12 -I -S -B continuation/collector_execution_bounds_v1/outer-supervision-v1/run_bounded_collector.py \
+            --repository "$GITHUB_WORKSPACE/.frontend" \
+            --input continuation/collector_execution_bounds_v1/outer-supervision-v1/fixed-input.json --input-sha256 fe98556ac1911794df2c7c44b699189912bdd8af3f4f1288238b20594f6515e8 \
+            --output "$MEAN_SCOPE/collector-supervision" \
+            --cwd "$GITHUB_WORKSPACE/.frontend" \
+            -- python3.12 -I -S -B continuation/public_tensor_f32_mean_v1/native-qualification-v1/run_mean.py collect \
             --repository "$GITHUB_WORKSPACE/.frontend" --fixture-sha256 e78fe9d20fb19b16234ac31c83ee4f54de1016ed9869db330e1f4ea9918cf842 \
             --python "$RUNNER_TEMP/hia-dtype-properties-runtime/private-reference/bin/python3.12" \
             --installation "$MSE4005_PUBLIC_SCOPE/installation/installation.json" \
             --source-report "$MEAN_SCOPE/source-preflight/source-report.json" \
-            --output "$MEAN_SCOPE/qualification" \
-            2>&1 | tee "$MEAN_SCOPE/qualification.console"
-          python3.12 -I -S -B - <<'PY'
+            --output "$MEAN_SCOPE/qualification"
+          set +e
+          timeout --signal=TERM --kill-after=30s 300s python3.12 -I -S -B - \
+            >"$MEAN_SCOPE/collector-supervision/post-validation.stdout" \
+            2>"$MEAN_SCOPE/collector-supervision/post-validation.stderr" <<'PY'
           import json, os, pathlib
           root=pathlib.Path(os.environ["MEAN_SCOPE"])
           report=json.loads((root/"qualification/collection-report.json").read_bytes())
@@ -1312,6 +1324,21 @@ jobs:
               actual_native_Runtime_processes=2,actual_Torch_reference_processes=1,
               production_admission_granted=False),sort_keys=True),flush=True)
           PY
+          collector_post_exit=$?
+          set -e
+          collector_post_timeout=false
+          collector_post_status=POST_VALIDATION_FAILED
+          if [ "$collector_post_exit" -eq 0 ]; then
+            collector_post_status=POST_VALIDATION_RETURNED_SUCCESS
+          elif [ "$collector_post_exit" -eq 124 ]; then
+            collector_post_timeout=true
+            collector_post_status=POST_VALIDATION_TIMEOUT
+          fi
+          printf '{"schema":"heptatorch.collector-bounds.post-validation.v1","status":"%s","exit_code":%s,"timeout_exit_124":%s,"deadline_seconds":300,"kill_after_seconds":30,"signal_137_is_not_classified_as_timeout":true,"original_validation_body_unchanged":true}\n' \
+            "$collector_post_status" "$collector_post_exit" "$collector_post_timeout" \
+            >"$MEAN_SCOPE/collector-supervision/post-validation-status.json"
+          printf 'Original collector post-validation status: %s (exit %s)\n' "$collector_post_status" "$collector_post_exit"
+          exit "$collector_post_exit"
       - name: Archive all sum and mean inputs and actual outputs with original complete PAX readback
         if: always()
         shell: bash

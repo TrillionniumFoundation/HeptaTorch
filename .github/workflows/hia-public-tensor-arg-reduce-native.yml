@@ -6,6 +6,8 @@ on:
       - hia/continuation-20261215
     paths:
       - .github/workflows/hia-public-tensor-arg-reduce-native.yml
+      - continuation/collector_execution_bounds_v1/outer-supervision-v1/run_bounded_collector.py
+      - continuation/collector_execution_bounds_v1/outer-supervision-v1/fixed-input.json
       - compatibility/pytorch-official-wheel-members.json
       - compatibility/pytorch-oracle-lock.json
       - compatibility/pytorch-reference-requirements.txt
@@ -1273,6 +1275,7 @@ jobs:
           PY
       - name: Execute all164 argmin and argmax cases through two original native Owners and fixed Torch
         id: arg_reduce_actual
+        timeout-minutes: 75
         if: always() && steps.public_installation.outcome == 'success' && steps.arg_reduce_source.outcome == 'success'
         working-directory: .frontend
         shell: bash
@@ -1281,15 +1284,24 @@ jobs:
           sha256sum --check <<'PINS'
           819ca004b86db4f203f48bd4c99b8eacf309792b5ae5945d3935d51f41c68be9  continuation/public_tensor_arg_reduce_v1/native-qualification-v1/run_arg_reduce.py
           8542e616d1c36510b8c782602a6a5037c906ca5669c773ccd3711be5fc6f3689  continuation/public_tensor_arg_reduce_v1/native-qualification-v1/fixture-input.json
+          2e364fd0c4bdd03afcd0e41a18f7d619fff21c7d63bd6a83c09b0b77a93d3f9d  continuation/collector_execution_bounds_v1/outer-supervision-v1/run_bounded_collector.py
+          fe98556ac1911794df2c7c44b699189912bdd8af3f4f1288238b20594f6515e8  continuation/collector_execution_bounds_v1/outer-supervision-v1/fixed-input.json
           PINS
-          python3.12 -I -S -B continuation/public_tensor_arg_reduce_v1/native-qualification-v1/run_arg_reduce.py collect \
+          python3.12 -I -S -B continuation/collector_execution_bounds_v1/outer-supervision-v1/run_bounded_collector.py \
+            --repository "$GITHUB_WORKSPACE/.frontend" \
+            --input continuation/collector_execution_bounds_v1/outer-supervision-v1/fixed-input.json --input-sha256 fe98556ac1911794df2c7c44b699189912bdd8af3f4f1288238b20594f6515e8 \
+            --output "$ARG_REDUCE_SCOPE/collector-supervision" \
+            --cwd "$GITHUB_WORKSPACE/.frontend" \
+            -- python3.12 -I -S -B continuation/public_tensor_arg_reduce_v1/native-qualification-v1/run_arg_reduce.py collect \
             --repository "$GITHUB_WORKSPACE/.frontend" --fixture-sha256 8542e616d1c36510b8c782602a6a5037c906ca5669c773ccd3711be5fc6f3689 \
             --python "$RUNNER_TEMP/hia-dtype-properties-runtime/private-reference/bin/python3.12" \
             --installation "$MSE4005_PUBLIC_SCOPE/installation/installation.json" \
             --source-report "$ARG_REDUCE_SCOPE/source-preflight/source-report.json" \
-            --output "$ARG_REDUCE_SCOPE/qualification" \
-            2>&1 | tee "$ARG_REDUCE_SCOPE/qualification.console"
-          python3.12 -I -S -B - <<'PY'
+            --output "$ARG_REDUCE_SCOPE/qualification"
+          set +e
+          timeout --signal=TERM --kill-after=30s 300s python3.12 -I -S -B - \
+            >"$ARG_REDUCE_SCOPE/collector-supervision/post-validation.stdout" \
+            2>"$ARG_REDUCE_SCOPE/collector-supervision/post-validation.stderr" <<'PY'
           import json, os, pathlib
           root=pathlib.Path(os.environ["ARG_REDUCE_SCOPE"])
           report=json.loads((root/"qualification/collection-report.json").read_bytes())
@@ -1304,6 +1316,21 @@ jobs:
               actual_native_Runtime_processes=2,actual_Torch_reference_processes=1,
               production_admission_granted=False),sort_keys=True),flush=True)
           PY
+          collector_post_exit=$?
+          set -e
+          collector_post_timeout=false
+          collector_post_status=POST_VALIDATION_FAILED
+          if [ "$collector_post_exit" -eq 0 ]; then
+            collector_post_status=POST_VALIDATION_RETURNED_SUCCESS
+          elif [ "$collector_post_exit" -eq 124 ]; then
+            collector_post_timeout=true
+            collector_post_status=POST_VALIDATION_TIMEOUT
+          fi
+          printf '{"schema":"heptatorch.collector-bounds.post-validation.v1","status":"%s","exit_code":%s,"timeout_exit_124":%s,"deadline_seconds":300,"kill_after_seconds":30,"signal_137_is_not_classified_as_timeout":true,"original_validation_body_unchanged":true}\n' \
+            "$collector_post_status" "$collector_post_exit" "$collector_post_timeout" \
+            >"$ARG_REDUCE_SCOPE/collector-supervision/post-validation-status.json"
+          printf 'Original collector post-validation status: %s (exit %s)\n' "$collector_post_status" "$collector_post_exit"
+          exit "$collector_post_exit"
       - name: Archive all argmin and argmax inputs and actual outputs with original complete PAX readback
         if: always()
         shell: bash
