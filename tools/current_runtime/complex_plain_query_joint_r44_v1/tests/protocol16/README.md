@@ -1,0 +1,3 @@
+# F64 grouped grad_fn protocol regression
+
+This package runs all 16 original malformed requests and expected errors unchanged. Only the exact capability discovery word is rebound from feature bits 6131 to 14323. Full owner bytes, all eight live tables, 84-word descriptors, failed-frame pointer rollback, lifetime checks and independent native wire replay are unchanged. The complete original runner, worker, input index and derivation are retained under history. The version-2 grouped-operation tests live in the separate protocol43 suite. This finite suite does not establish full PyTorch compatibility.
