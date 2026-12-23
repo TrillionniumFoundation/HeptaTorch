@@ -1,0 +1,11 @@
+# Frozen F64 metadata Owner stopped-file producer SOURCE
+
+This package rebinds the four existing stopped-file producer dictionaries to the corrected F64-only Owner family: core mean, Tensor public mean, functional public mean, and arg164 plus scalar29. It preserves the entire original collect_failures.py and source_controls.py, all 28 real-file controls, both original diagnostic emitter controls, complete families/plans/limits, and the seven existing native output paths.
+
+The SOURCE workflow checks 81 complete inputs, compiles all 38 declared Python files and its two exact embedded programs, then executes the unchanged original real-file controls and the explicit four current producer joins. Its 83 exact trigger/checkout paths include the input and workflow. All 55 predecessor inputs remain present and unchanged. The 26 added complete inputs were whole-read; all 80 existing execution paths match commit 29d63862bc5c9f5f2570eab422ef92732e300dab; three new execution inputs are sealed immutable blobs.
+
+The current producer check binds each complete current fixture to its exact driver, Runtime, native adapter, Owner source, Owner component, complete64 input manifest and common build fixture. Public producers also require the frozen canonical SOURCE fixture and exact F64 public profile. Scalar29 retains its separate count-four adapter and current API, while the unchanged arg164 adapter retains count five. No suite, comparator, byte/lifetime/CAS/journal/frame/EOF predicate or deadline changes.
+
+The exact derivations are one complete manifest field, twelve configuration fields and seven workflow regions. Within the two embedded programs the first has three explicit binding/schema literals and the second changes only its separate SOURCE output scope. Every full forward and inverse endpoint was replayed in hosted JavaScript. This is not a CPython, native or Torch execution result.
+
+The native successor must execute these exact SOURCE controls and both declared workflow programs before reading stopped collector files. It keeps the separately reviewed ef0bf7 priority native emitter with all 28 stderr/runner roles; that emitter is not replaced by this SOURCE package's original bounded diagnostic emitter. All complete stopped files and PAX archive paths remain retained. Previous failures remain failures; no numerical qualification is granted.
