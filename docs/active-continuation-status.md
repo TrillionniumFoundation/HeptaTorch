@@ -1,6 +1,6 @@
 # HIA 全量重写：当前推进状态
 
-已核验代码基线：[77afa5da](https://github.com/TrillionniumFoundation/HeptaTorch/commit/77afa5da86a8e7fe6ace1a1d75e8d89ff96ba3c1)。开发分支为 `hia/continuation-20261215`。
+已核验代码基线：[4f78938f](https://github.com/TrillionniumFoundation/HeptaTorch/commit/4f78938f631f0a3d56c2f4ca72446df21c515ade)。开发分支为 `hia/continuation-20261215`。
 
 ## 完整验收
 
@@ -17,6 +17,14 @@
 共同原测试计划为 282 次比较、58 项 controls、34 份空 Owner 证明；公共 mean 两种调用与 11 接口计划为 452 次比较、100 项 controls、10 份空 Owner 证明。这些是计划覆盖，并非已通过计数。
 
 两条原生工作流已提交：[共同 HIA 构建及 mean / typed](../.github/workflows/hia-f64-mean-avx2-order-union-native-qualification.yml)、[公共 mean 与 11 接口](../.github/workflows/hia-f64-mean-avx2-order-public-native-qualification.yml)。[完整整合审查](../continuation/f64_mean_avx2_order_union_v1/native-qualification-v1/root-native-workflows-integration-review.json) 分别核对 404 与 397 个固定输入、12 与 10 项完整源码正反还原、42 与 43 个完整原步骤；公共工作流保留原 16 项 HTTP 传输检查。两个流程在同次作业内重新执行 SOURCE 后才构建 HIA，完整 collector 采用 3,600 秒执行、30 秒清理、60 秒封存和 75 分钟 step 上限。新的真实两冷构建、数值出口和最终 join 仍须以实际作业结果判定。
+
+## 单一 4019 Runtime 上的归约接口整合
+
+[完整整合审查](../continuation/public_tensor_4019_reductions_union_v1/frontend-v1/root-source-integration-review.json) 已把原 F32 mean100 与 argmin/argmax164 接入公共 4019 Runtime：原 arg 方法完整插入，原 64 个 HIA 单元及七个 opcode60017 provider 单元保持，加载器只接受同一完整 4019 准入，不回退旧镜像。原 F32 的 100 个配对案例和全部比较函数保持；其七个旧控制中四个生命周期控制继续执行，三个“F64/tuple/list 尚不支持”拒绝项按已扩展接口显式迁移，未转移旧 suite 的成功结论。
+
+这次源码整合逐一核对 418 个物理文件及当前树绑定，包含 415 个 fixture 输入、169 个 Python 源。SOURCE 工作流保留五项原包导入控制，增加完整接口与拒绝检查；完整证据输出按 2MiB 实际渲染预算保存，超预算文件仅输出完整身份索引且保留原文件，并有两项真实文件控制。实际 CPython、原生构建及数值结果仍待执行。标量 Tensor index 与后续 bool 维度修复将分别经过实际门禁后并入同一 Runtime。
+
+共同原生运行 `51257196053` 及 Main54 / Version16 运行 `51246376102` 已结束并报告 `failure`；root 正在读取完整终态记录，当前不从状态猜测原因。公共原生运行 `51257196012` 仍在执行。
 
 ## 新增标量整数 Tensor 接口
 
@@ -61,7 +69,7 @@ Mean161 修复及独立 SOURCE 工作流现已提交：[完整源码审查](../c
 
 ### Main54 / Version16 的挂起
 
-[实际 SOURCE 报告](../continuation/actual_collector_terminal_recovery_v1/permute-bounds-source/9fd8020453087055ac5aa94757518cfe7406240d/actual-source-bindings-report.json) 通过 6 项真实加载/错误 fixture 拒绝控制，工作流 20 个 Python 块也实际编译通过。[有界替代](../continuation/collector_execution_bounds_v1/permute-version-v1/verified-bounded-replacement.json) 已在 `884ef34c` 发布；原 3/2/2 子进程与数值谓词保持，整轮加入 3,600 秒执行、30 秒清理、60 秒封存。旧 `51194937086` 已取消，新 `51246376102` 正在执行。
+[实际 SOURCE 报告](../continuation/actual_collector_terminal_recovery_v1/permute-bounds-source/9fd8020453087055ac5aa94757518cfe7406240d/actual-source-bindings-report.json) 通过 6 项真实加载/错误 fixture 拒绝控制，工作流 20 个 Python 块也实际编译通过。[有界替代](../continuation/collector_execution_bounds_v1/permute-version-v1/verified-bounded-replacement.json) 已在 `884ef34c` 发布；原 3/2/2 子进程与数值谓词保持，整轮加入 3,600 秒执行、30 秒清理、60 秒封存。旧 `51194937086` 已取消，新 `51246376102` 已结束并报告失败，完整终态记录待读取定位。
 
 ### 私有分配容量
 
