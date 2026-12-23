@@ -34,6 +34,7 @@ def main():
   rq={"basis_package":str(basepkg),"basis_source":str(out/"candidate.basis"),"evidence":str(evidence),"output":str(out/"regression"),"candidate":str(out/"candidate"),"cold_report":cold_pin["path"],"cold_pin":{k:cold_pin[k]for k in("bytes","sha256")},"common":bi["files"]["public_common.py"],"inputs":idx["basis_index"],"controller":c.read(pkg/"regression.py",idx["files"]["regression.py"])[0].decode()}
   rqp=c.put(out/"regression-request.json",c.encoded(rq));image=products["image"]
   jobs=[
+   ("tracked-leaf-seeds6",[pkg/"independent/tracked_seed6.py","--client",out/"candidate/client","--binary",native/"heptatorch","--expected-image-sha256",image["sha256"],"--output",out/"tracked-leaf-seeds6"],300),
    ("original16",[pkg/"qualify16.py","--client",out/"candidate/client","--binary",native/"heptatorch","--expected-image-sha256",image["sha256"],"--output",out/"independent16","--inputs-sha256",a.inputs_sha256],300),
    ("arbitrary-axis-seeds10",[pkg/"independent/seed_controls10.py","--client",out/"candidate/client","--binary",native/"heptatorch","--expected-image-sha256",image["sha256"],"--output",out/"seed-controls10"],300),
    ("original192-and2130plus14",[basepkg/"invoke_json.py","--program",pkg/"regression.py","--program-sha256",idx["files"]["regression.py"]["sha256"],"--input",out/"regression-request.json","--input-sha256",rqp["sha256"]],2100)]
@@ -45,14 +46,17 @@ def main():
     except BaseException as error:errors.append(str(error))
   c.need(not errors,"complete public populations: "+"; ".join(errors))
   reports={}
-  for key,path in(("original16","independent16/report.json"),("seeds10","seed-controls10/report.json"),("regression","regression/REPORT.json")):
+  for key,path in(("tracked6","tracked-leaf-seeds6/report.json"),("original16","independent16/report.json"),("seeds10","seed-controls10/report.json"),("regression","regression/REPORT.json")):
    raw,pin=c.read(out/path);reports[key]={"pin":pin,"value":c.parse(raw)}
-  r16=reports["original16"]["value"];r10=reports["seeds10"]["value"];rg=reports["regression"]["value"]
+  r6=reports["tracked6"]["value"];r16=reports["original16"]["value"];r10=reports["seeds10"]["value"];rg=reports["regression"]["value"]
+  c.need(r6["status"]=="PASS"and r6["cases"]==r6["passed"]==6 and r6["failed"]==0 and r6["complete_population"],"all6 tracked leaf seed cases")
+  c.need(r6["reference"]==idx["files"]["independent/torch-reference.json"],"same fixed actual Torch observations")
+  for row in r6["results"]:c.need(row["lifetime"]["status"]=="PASS"and row["wire_replay"],"all6 lifetime and full wire")
   c.need(r16["status"]=="PASS14_WITH_TWO_ORIGINAL_FAILURES_PRESERVED"and r16["passed"]==14 and r16["failed"]==2,"exact retained original failures")
   c.need(r10["status"]=="PASS"and r10["cases"]==r10["passed"]==10 and r10["failed"]==0 and r10["complete_population"],"all10 new seed cases")
   for row in r10["results"]:c.need(row["lifetime"]["status"]=="PASS"and row["wire_replay"],"all10 lifetime and full wire")
   c.need(rg["status"]=="PASS_ALL192_AND_ORIGINAL2130_PLUS14","every original joint regression")
-  c.unchanged();report.update(status="PASS_SEED_RELEASE_INCREMENT_WITH_TWO_SAVED_VALUE_CASES_OPEN",functions=3951,units=42,external_calls=32768,call_headroom=0,original16_passed=14,original16_failed=2,original16_lifetime=16,original16_full_wire=16,seed_controls=10,seed_controls_lifetime=10,seed_controls_full_wire=10,focused192=192,original_numerical=2130,original_protocol=14,original_numerical_fields=358756,reports=reports,products=products,cold=cold_pin,all_input_bytes_and_nine_fields_unchanged=True,original_comparators_and_numeric_expectations_unchanged=True,current_torch_executed=False,all17_gates_closed=False,default_runtime_promoted=False)
+  c.unchanged();report.update(status="PASS_SEED_RELEASE_AND_TRACKED_LEAF_INCREMENT_WITH_TWO_SAVED_VALUE_CASES_OPEN",functions=3951,units=42,external_calls=32768,call_headroom=0,original16_passed=14,original16_failed=2,original16_lifetime=16,original16_full_wire=16,seed_controls=10,seed_controls_lifetime=10,seed_controls_full_wire=10,tracked_seed_controls=6,tracked_seed_lifetime=6,tracked_seed_full_wire=6,tracked_seed_reference=r6["reference"],focused192=192,original_numerical=2130,original_protocol=14,original_numerical_fields=358756,reports=reports,products=products,cold=cold_pin,all_input_bytes_and_nine_fields_unchanged=True,original_comparators_and_numeric_expectations_unchanged=True,current_torch_executed=False,all17_gates_closed=False,default_runtime_promoted=False)
   rp=c.put(out/"report.json",c.encoded(report));print(c.encoded({"status":report["status"],"report":rp,"image":image}).decode(),end="",flush=True)
  except BaseException as error:
   report.update(status="FAIL_PUBLIC_SEED_RELEASE_REPRODUCTION",error_type=type(error).__name__,error=str(error))
