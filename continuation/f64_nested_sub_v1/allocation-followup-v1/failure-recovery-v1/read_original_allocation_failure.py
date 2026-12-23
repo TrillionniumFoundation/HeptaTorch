@@ -65,6 +65,8 @@ class RangeFile(io.RawIOBase):
         self.size, self.fetch, self.limits = size, fetch, limits
         self.position, self.transferred, self.cache_bytes = 0, 0, 0
         self.ranges, self.cache = [], OrderedDict()
+        self.requested_bytes, self.reserved_body_bytes = 0, 0
+        self.attempts = []
 
     def readable(self):
         return True
@@ -99,13 +101,34 @@ class RangeFile(io.RawIOBase):
         left = (start // block) * block if amount <= block else start
         right = min(self.size, max(left + block, end)) if amount <= block else end
         length = right - left
-        need(length <= self.limits["max_single_range_bytes"]
-             and self.transferred + length <= self.limits["max_transferred_bytes"]
-             and len(self.ranges) < self.limits["max_requests"], "range resource budget exhausted")
-        raw = self.fetch(left, right - 1)
-        need(type(raw) is bytes and len(raw) == length, "complete requested range body")
+        # response_range reads requested length plus one byte to reject an
+        # overlong response. Reserve that entire read bound before attempting
+        # I/O; failed requests never refund bytes or request slots.
+        reserved = length + 1
+        need(not any(row["start"] == left and row["end_exclusive"] == right
+                     and row["status"] != "CONFIRMED_COMPLETE_RANGE" for row in self.attempts),
+             "failed exact range is not retried")
+        need(reserved <= self.limits["max_single_range_bytes"]
+             and self.reserved_body_bytes + reserved <= self.limits["max_transferred_bytes"]
+             and len(self.attempts) < self.limits["max_requests"], "range resource budget exhausted")
+        attempt = dict(start=left, end_exclusive=right, requested_range_bytes=length,
+                       reserved_response_read_bytes=reserved, status="RESERVED_BEFORE_FETCH")
+        self.requested_bytes += length
+        self.reserved_body_bytes += reserved
+        self.attempts.append(attempt)
+        try:
+            raw = self.fetch(left, right - 1)
+            if type(raw) is bytes:
+                attempt["returned_body_bytes"] = len(raw)
+            need(type(raw) is bytes and len(raw) == length, "complete requested range body")
+        except Exception:
+            attempt["status"] = "FAILED_FETCH_OR_RANGE_VALIDATION"
+            attempt["error"] = traceback.format_exc()
+            raise
+        observed_identity = identity(raw)
         self.transferred += length
-        self.ranges.append(dict(start=left, end_exclusive=right, identity=identity(raw)))
+        self.ranges.append(dict(start=left, end_exclusive=right, identity=observed_identity))
+        attempt.update(status="CONFIRMED_COMPLETE_RANGE", complete_identity=observed_identity)
         if length <= self.limits["max_cache_bytes"]:
             while self.cache and self.cache_bytes + length > self.limits["max_cache_bytes"]:
                 _, removed = self.cache.popitem(last=False)
@@ -172,7 +195,7 @@ def actual_fetch(url, total):
     return fetch
 
 def selected_members(source, selectors, limits, output):
-    rows, used, total = [], set(), 0
+    rows, used, total, attempted = [], set(), 0, 0
     with zipfile.ZipFile(source, "r", allowZip64=True) as archive:
         entries = archive.infolist()
         need(len(entries) <= limits["max_archive_members"], "archive member count bound")
@@ -198,7 +221,8 @@ def selected_members(source, selectors, limits, output):
             archive_members=len(entries), complete_requested_metadata=index,
             metadata_only=True, selected_member_bytes_verified=False)))
         for (selector, info), fact in zip(selected, index):
-            row = dict(fact)
+            row = dict(fact, attempted_member_read=False, attempted_member_bytes=0,
+                       complete_member_read=False, attempted_selected_bytes_before=attempted)
             rows.append(row)
             if info is None:
                 row["status"] = "ABSENT_IN_ORIGINAL_ARCHIVE"
@@ -220,22 +244,27 @@ def selected_members(source, selectors, limits, output):
                 row.update(status="NOT_READ_METADATA_BOUND", complete_member_read=False,
                            refusal_reasons=reasons)
                 continue
-            if total + info.file_size > limits["max_selected_bytes"]:
-                row.update(status="NOT_READ_TOTAL_SELECTED_BOUND", complete_member_read=False)
+            if attempted + info.file_size > limits["max_selected_bytes"]:
+                row.update(status="NOT_READ_TOTAL_SELECTED_BOUND", complete_member_read=False,
+                           remaining_selected_budget_bytes=limits["max_selected_bytes"] - attempted)
                 continue
+            attempted += info.file_size
+            row.update(attempted_member_read=True, attempted_member_bytes=info.file_size,
+                       attempted_selected_bytes_after=attempted)
             try:
                 with archive.open(info, "r") as stream:
                     raw = stream.read(info.file_size + 1)
                 need(len(raw) == info.file_size, "whole selected member read")
-                total += len(raw)
                 retained = save(output / (selector["role"] + (".json" if selector["json"] else ".bin")), raw)
+                total += len(raw)
                 row.update(status="COMPLETE_ORIGINAL_MEMBER", complete_member_read=True,
                            retained=retained)
                 if selector["json"]:
                     value = json.loads(raw)
                     need(type(value) is dict, "original report object")
                     row["complete_top_level_keys"] = list(value.keys())
-                    row["diagnostic_projection"] = {key:value[key] for key in selector["fields"] if key in value}
+                    row["diagnostic_projection"] = (value if selector.get("complete_json", False) else
+                        {key:value[key] for key in selector["fields"] if key in value})
                 elif len(raw) <= limits["max_console_stderr_bytes"]:
                     try:
                         row["complete_utf8"] = raw.decode("utf-8", "strict")
@@ -247,6 +276,7 @@ def selected_members(source, selectors, limits, output):
                 row["status"] = "FAILED_ORIGINAL_MEMBER_RECOVERY"
                 row["error"] = traceback.format_exc()
         return dict(archive_members=len(entries), complete_selected_bytes=total,
+                    attempted_selected_bytes=attempted,
                     original_member_index=index_pin, members=rows)
 
 def emit_file(path):
@@ -327,7 +357,7 @@ def selftest(limits):
     blob = data.getvalue()
     selected_limits = dict(limits, max_member_bytes=128, max_selected_bytes=128)
     selectors = [
-        dict(role="first", suffix="fixed/first.json", json=True, fields=["status"]),
+        dict(role="first", suffix="fixed/first.json", json=True, fields=[], complete_json=True),
         dict(role="oversized", suffix="fixed/oversized.json", json=True, fields=[]),
         dict(role="last", suffix="fixed/last.stderr", json=False)]
     with tempfile.TemporaryDirectory(prefix="hepta-range-selected-") as temporary:
@@ -344,8 +374,137 @@ def selftest(limits):
         need(json.loads((Path(temporary) / "selection-index.json").read_bytes())
              ["complete_requested_metadata"][1]["original_bytes"] == 129,
              "whole original metadata saved before member reads")
+        need(observed["members"][0]["diagnostic_projection"] == {"status":"FAIL"},
+             "explicit complete JSON retains all fields even with an empty projection list")
         checks.append(dict(case="oversized-between-complete-diagnostics", status="PASS",
                            selected_original_bytes=observed["complete_selected_bytes"]))
+    # Reserve before a complete read can fail its CRC: the next member must
+    # not regain bytes already consumed by the failed attempt.
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("fixed/crc-first.bin", b"A" * 32)
+        archive.writestr("fixed/exceeds-remaining.bin", b"B" * 48)
+        archive.writestr("fixed/last-small.bin", b"later-raw-bytes\n")
+    damaged = bytearray(data.getvalue())
+    central = damaged.index(b"PK\x01\x02")
+    expected_crc = int.from_bytes(damaged[central+16:central+20], "little")
+    damaged[central+16:central+20] = (expected_crc ^ 1).to_bytes(4, "little")
+    blob = bytes(damaged)
+    selected_limits = dict(limits, max_member_bytes=128, max_selected_bytes=64)
+    selectors = [
+        dict(role="crc-first", suffix="fixed/crc-first.bin", json=False),
+        dict(role="exceeds-remaining", suffix="fixed/exceeds-remaining.bin", json=False),
+        dict(role="last-small", suffix="fixed/last-small.bin", json=False)]
+    opened = []
+    original_open = zipfile.ZipFile.open
+    def observed_open(self, name, mode="r", pwd=None, *, force_zip64=False):
+        if mode == "r":
+            opened.append(name.filename if isinstance(name, zipfile.ZipInfo) else name)
+        return original_open(self, name, mode, pwd, force_zip64=force_zip64)
+    with tempfile.TemporaryDirectory(prefix="hepta-range-crc-budget-") as temporary:
+        zipfile.ZipFile.open = observed_open
+        try:
+            observed = selected_members(
+                RangeFile(len(blob), lambda start,end:blob[start:end+1], selected_limits),
+                selectors, selected_limits, Path(temporary))
+        finally:
+            zipfile.ZipFile.open = original_open
+        need([row["status"] for row in observed["members"]] == [
+            "FAILED_ORIGINAL_MEMBER_RECOVERY", "NOT_READ_TOTAL_SELECTED_BOUND",
+            "COMPLETE_ORIGINAL_MEMBER"], "failed CRC consumes attempted selected budget")
+        first, refused, last = observed["members"]
+        need("BadZipFile" in first["error"] and "CRC" in first["error"]
+             and first["attempted_member_read"] is True
+             and first["attempted_member_bytes"] == 32
+             and first["complete_member_read"] is False,
+             "actual complete decompression ends in original CRC refusal")
+        need(refused["attempted_member_read"] is False
+             and refused["remaining_selected_budget_bytes"] == 32
+             and opened == ["fixed/crc-first.bin", "fixed/last-small.bin"],
+             "later oversized remainder is not opened or decompressed")
+        need(observed["attempted_selected_bytes"] == 48
+             and observed["complete_selected_bytes"] == 16
+             and not (Path(temporary) / "crc-first.bin").exists()
+             and not (Path(temporary) / "exceeds-remaining.bin").exists()
+             and (Path(temporary) / "last-small.bin").read_bytes() == b"later-raw-bytes\n",
+             "failed attempt retained as error; later within-budget original bytes saved")
+        checks.append(dict(case="bad-crc-reserves-selected-budget-before-next-member",
+                           status="PASS", attempted_selected_bytes=48,
+                           complete_selected_bytes=16, complete_opened_members=opened))
+    # Actual fetch exceptions consume declared read reservations and request
+    # slots, even though no successful response body can be asserted.
+    calls = []
+    def failing_fetch(start, end):
+        calls.append((start, end))
+        raise OSError("controlled failed HTTP fetch")
+    attempt_limits = dict(limits, cache_block_bytes=4, max_single_range_bytes=16,
+                          max_transferred_bytes=10, max_requests=3)
+    reader = RangeFile(64, failing_fetch, attempt_limits)
+    for offset in (0, 4):
+        reader.seek(offset)
+        try:
+            reader.read(4)
+        except OSError:
+            pass
+        else:
+            raise AssertionError("controlled fetch failure unexpectedly returned")
+    reader.seek(0)
+    try:
+        reader.read(4)
+    except ValueError as error:
+        need(str(error) == "failed exact range is not retried", "explicit no-retry refusal")
+    else:
+        raise AssertionError("failed exact HTTP request was retried")
+    reader.seek(8)
+    try:
+        reader.read(4)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("failed fetch reservations did not exhaust total budget")
+    need(calls == [(0, 3), (4, 7)] and reader.requested_bytes == 8
+         and reader.reserved_body_bytes == 10 and len(reader.attempts) == 2
+         and reader.transferred == 0 and reader.ranges == []
+         and all(row["status"] == "FAILED_FETCH_OR_RANGE_VALIDATION" for row in reader.attempts),
+         "failed attempts count full length-plus-one reservations without inventing transferred bytes")
+    request_calls = []
+    def one_failed_fetch(start, end):
+        request_calls.append((start, end))
+        raise OSError("controlled request-slot failure")
+    request_limits = dict(attempt_limits, max_transferred_bytes=64, max_requests=1)
+    request_reader = RangeFile(64, one_failed_fetch, request_limits)
+    try:
+        request_reader.read(4)
+    except OSError:
+        pass
+    else:
+        raise AssertionError("controlled first request did not fail")
+    request_reader.seek(4)
+    try:
+        request_reader.read(4)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("failed request slot was refunded")
+    probe_calls = []
+    def forbidden_probe_fetch(start, end):
+        probe_calls.append((start, end))
+        return b"x" * (end - start + 1)
+    probe_limits = dict(attempt_limits, max_single_range_bytes=4)
+    try:
+        RangeFile(64, forbidden_probe_fetch, probe_limits).read(4)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("length-plus-one read exceeded the original single-range limit")
+    need(request_calls == [(0, 3)] and len(request_reader.attempts) == 1
+         and request_reader.reserved_body_bytes == 5
+         and request_reader.transferred == 0 and probe_calls == [],
+         "failed request slot and overlong-response probe remain inside unchanged limits")
+    checks.append(dict(case="failed-fetch-reservations-and-request-slots", status="PASS",
+                       successful_bytes=0, requested_bytes=8, reserved_read_bytes=10,
+                       complete_failed_attempts=reader.attempts,
+                       complete_single_request_attempts=request_reader.attempts))
     return dict(schema="heptatorch.allocation-artifact-range-controls.v1", status="PASS",
                 actual_CPython=True, actual_HTTP=False, actual_native=False, checks=checks)
 
@@ -403,6 +562,12 @@ def main():
         finally:
             report["complete_HTTP_range_receipts"] = reader.ranges
             report["actual_archive_bytes_transferred"] = reader.transferred
+            report["complete_HTTP_range_attempts"] = reader.attempts
+            report["requested_HTTP_range_bytes"] = reader.requested_bytes
+            report["reserved_HTTP_response_read_bytes"] = reader.reserved_body_bytes
+            report["HTTP_attempt_count"] = len(reader.attempts)
+            report["HTTP_budget_includes_failed_attempts"] = True
+            report["transferred_bytes_are_confirmed_successes_only"] = True
         report.update(selected)
         present = {row["role"] for row in selected["members"] if row["status"] == "COMPLETE_ORIGINAL_MEMBER"}
         need(set(config["required_roles"]) <= present, "missing required original outer report or join")
