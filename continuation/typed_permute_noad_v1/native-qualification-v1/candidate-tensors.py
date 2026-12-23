@@ -560,7 +560,7 @@ class Runtime:
         repository = Path(repository).resolve(strict=True)
         _need(build.is_dir() and repository.is_dir(), "candidate build and fixed active source repository")
         qualifier_path = _HERE / "_typed_permute_qualifier.py"
-        qualifier_raw, qualifier_fact = _read(qualifier_path, {"bytes":21980,"sha256":"545bb3998ccaea9afbad11f072e8a5b08f84d5ee2e2766e784e06eb783f51e81"})
+        qualifier_raw, qualifier_fact = _read(qualifier_path, {"bytes":21998,"sha256":"34300018f38b20715edc1a08f2acff78de3a02bb44fc5ed1cd0cace03e4828e5"})
         self._observed.append(qualifier_fact)
         qualifier = _module(qualifier_path, qualifier_raw, "heptatorch_typed_permute_candidate_admission")
         candidate = qualifier.admit(build, repository, self._side, _HERE, dtype_runtime)
@@ -568,11 +568,11 @@ class Runtime:
         _need(self._proof["schema"] == "heptatorch.typed-permute.noad.complete-candidate-native-admission.v1"
               and self._proof["status"] == "PASS_ACTUAL_CANDIDATE_BUILD_ONLY_PENDING_PUBLIC_EXECUTION"
               and self._proof["source"] == candidate["source"]
-              == {"bytes":13331227,"sha256":"b3a2d8ac64f4e41751ec35be205e503e05be369f0e82b8842cf188befffa2906"}
+              == {"bytes":13331875,"sha256":"4513213bebff590f087530cfee5297a42f1c4e7ee4964f7931e528cbcf9257d5"}
               and self._proof["native"] == candidate["native"]
               and self._proof["cold_side"] == self._side
               and self._proof["actual_ELF_relocation_rows_per_cold"] == 31740
-              and self._proof["all_source_call_sites"] == 45299
+              and self._proof["all_source_call_sites"] == 45301
               and self._proof["original_strict_global_relocation_limit"] == 32768
               and self._proof["Runtime_loading_layer_derived"] is True
               and self._proof["Tensor_operations_unchanged"] is True

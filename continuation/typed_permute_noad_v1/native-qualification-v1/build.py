@@ -82,7 +82,7 @@ def admit_candidate(I, fixture_raw, source, base, native, inputs):
     records = [dict(name=e["name"], path=e["path"], raw=r, parsed=p) for e,r,p in units]
     graph = Q.check_global(B, records, adapter, packing, 32768)
     C.need(graph == C.decode(outputs["main_graph"])
-           and graph["source_call_prediction"] == dict(all_calls=45299, external_calls=31740,
+           and graph["source_call_prediction"] == dict(all_calls=45301, external_calls=31740,
                 strict_limit=32768, actual_ELF_rows_received=False),
            "entire freshly recomputed candidate source graph equals its actual SOURCE report")
     joint, parsed, inverse = Q.compose_sources(B, records[-1]["raw"], bind(S["probe"]), adapter)
@@ -93,7 +93,7 @@ def admit_candidate(I, fixture_raw, source, base, native, inputs):
                                   raw=joint, parsed=parsed)]
     probe_graph = Q.check_global(B, variant, adapter, packing, 32768)
     C.need(probe_graph == C.decode(outputs["probe_graph"])
-           and probe_graph["source_call_prediction"] == dict(all_calls=45307, external_calls=31747,
+           and probe_graph["source_call_prediction"] == dict(all_calls=45309, external_calls=31747,
                 strict_limit=32768, actual_ELF_rows_received=False),
            "entire fresh qualification graph and unchanged strict limit")
     spec = dict(candidate_source=expected["candidate_source"], candidate_manifest=C.identity(outputs["manifest"]),

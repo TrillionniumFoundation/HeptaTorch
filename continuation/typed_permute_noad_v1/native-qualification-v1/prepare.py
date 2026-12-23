@@ -93,9 +93,9 @@ def main():
         replacements = {row["name"]:row for row in component["changed_functions"]}
         additions = {row["name"]:row for row in component["added_functions"]}
         moves = component["moves"]
-        C.need(set(replacements) == {"sd_permute_tensor", "to_command"}
+        C.need(set(replacements) == {"halfgraph2914_previous_tensor_row_release", "sd_permute_tensor", "to_command"}
                and len(additions) == 0 and moves == [],
-               "two exact typed permute replacements, no added functions and no moves")
+               "three exact typed permute and root-release replacements, no added functions and no moves")
         candidate_by_name = {row["name"]:row for row in I["candidate_units"]}
         source_by_name = {row["name"]:row for row in S["complete_units"]}
         records, candidate_definitions = [], {}
@@ -193,14 +193,14 @@ def main():
                 rendered += b"".join(parsed["definitions"][fn] for fn in ordered)
                 C.need(rendered == raw, "whole candidate unit reproduction without a provider move")
             else:
-                C.need(raw == old_raw, "all sixty-two other whole units remain exact")
+                C.need(raw == old_raw, "all sixty-one other whole units remain exact")
             if name in B.SUPPORT:
                 recovered = raw
             else:
                 first = next(iter(old["definitions"].values()))
                 prefix = old_raw[:old_raw.index(first)]
                 recovered = prefix + b"".join(restored[fn] for fn in old["definitions"])
-            C.need(recovered == old_raw, "whole complete unit inverse for both typed permute edits")
+            C.need(recovered == old_raw, "whole complete unit inverse for all three typed permute and root-release edits")
             inverses.append(dict(name=name, before=whole(old_raw), after=whole(raw),
                                  restored=whole(recovered), whole_inverse=True))
             metrics.append(dict(name=name, source=whole(raw), definitions=len(parsed["definitions"]),
@@ -243,13 +243,13 @@ def main():
                                            body=C.identity(body), highest_ssa_slot=highest))
         calls = typed.scoped_calls(modules)
         C.need(len(structure_rows) == len(calls) == 4033
-               and sum(row["calls"] for row in calls) == 45299,
+               and sum(row["calls"] for row in calls) == 45301,
                "every actual candidate and support body has complete structural, SSA and typed-call checks")
         Q = module(S["probe_composer"], "nested_original_probe_composer")
         adapter = types.SimpleNamespace(need=C.need, identity=C.identity)
         packing = dict(functions=256, blocks=2560, instructions=8192)
         graph = Q.check_global(B, records, adapter, packing, 32768)
-        C.need(graph["source_call_prediction"] == dict(all_calls=45299, external_calls=31740,
+        C.need(graph["source_call_prediction"] == dict(all_calls=45301, external_calls=31740,
                strict_limit=32768, actual_ELF_rows_received=False)
                and len(graph["complete_provider_ABIs"]) == 4016,
                "complete actual candidate graph and unchanged strict external limit")
@@ -262,7 +262,7 @@ def main():
         probe_records = records[:-1] + [dict(name="owners_probe", path="qualification/owners_probe.hepta",
                                             raw=joint, parsed=joint_parsed)]
         probe_graph = Q.check_global(B, probe_records, adapter, packing, 32768)
-        C.need(probe_graph["source_call_prediction"] == dict(all_calls=45307, external_calls=31747,
+        C.need(probe_graph["source_call_prediction"] == dict(all_calls=45309, external_calls=31747,
                strict_limit=32768, actual_ELF_rows_received=False),
                "separate qualification graph preserves the original call limit")
         manifest = expected["manifest"]
@@ -313,7 +313,7 @@ def main():
             else:
                 raise
     print(json.dumps(dict(status=report["status"], candidate_source=report["candidate_source"],
-                          all_calls=45299, external_calls=31740, actual_native=False), sort_keys=True))
+                          all_calls=45301, external_calls=31740, actual_native=False), sort_keys=True))
 
 
 if __name__ == "__main__":
