@@ -4,6 +4,12 @@ HeptaTorch develops a HIA-native tensor, automatic differentiation and training 
 
 ## Latest bounded CPU implementation
 
+### Joint F64 gradient-mode, low-rank self-multiply and layout repair
+
+The [R43 native semantic increment](tools/current_runtime/f64_semantics_joint_r43_v1/README.md) composes nine complete HIA repairs on the qualified R42 source. Its fixed low-rank matrix improves from **50/100 to 100/100**, covering ten arithmetic operations, ranks zero through four and both gradient modes. Exact replay reproduces all **7,010 frames**. The same cold-built image passes **12 rollback/refusal controls**, the existing **34 gradient-mode tests**, **35 gradient-assignment tests**, **three original arithmetic diagnostics**, **20 no-grad self-multiply cases**, **16 retained-state cases**, and **16 frozen actual-PyTorch backward-error cases**.
+
+The composition preserves 3,956 unrelated complete bodies, all signatures, 42 unit owners, module dependencies and fourteen original limits. It uses 32,089 external calls and retains the checked high-rank layout/strided-seed and retained-root repairs. [Qualification and fresh raw evidence](tools/current_runtime/f64_semantics_joint_r43_v1/QUALIFICATION.json) bind the exact source and image. Paired high-rank multiplication, live tracked-view/sibling integration, the complete original gate and default promotion continue separately.
+
 ### Self-multiply output layout and strided backward seeds
 
 The [HIA layout and seed increment](tools/current_runtime/rankn_mul_layout_r41_v4/README.md) completes all six self-multiply cases in the frozen 16-case actual-PyTorch population. Rank-5 and rank-64 outputs now preserve layout and match two backward rounds, including permuted seeds, retained gradients, held gradient objects, storage and absolute version counters. The full population remains **6/16**, with ten distinct-input/alias cases preserved as unsupported.
