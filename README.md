@@ -1,8 +1,22 @@
 # HeptaTorch
 
-## Cumulative HIA leaf views, Selection, Copy, Saved diagnostics and SGD
+## R46 cumulative training and IEEE scalar execution
 
-The cumulative HIA source now contains **4,073 functions across 43 units**, combining the leaf-view and seed-operand repairs with Selection/group, owned Copy history, read-only Saved diagnostics, Clone validation, SGD and the internal axis-seed lifetime repair. The [reversible source package](tools/current_runtime/rankn_copy_owned_saved_seed_lifetime_r46_v1/README.md) reconstructs the exact 4,066-function predecessor, the first localized 4,073-function composition and the final lifetime-corrected source. Both source transformations retain complete function bodies and exact inverses.
+The published [cumulative F64 training package](tools/current_runtime/cumulative4068_f64_training_r46_v1/README.md) combines the complete ten-function F64 training repair with wire3 SGD scalar handling and Complex leaf creation. Its 4,068-function, 42-unit source is the parent of the [SGD IEEE scalar increment](tools/current_runtime/sgd_ieee_scalar_r46_v2/README.md) and the [numeric packing increment](tools/current_runtime/f32_nan_codec_r46_v1/README.md).
+
+| Published increment | Actual result | Native image |
+| --- | --- | --- |
+| Cumulative F64 training | Six original regression families and public training8/composition52 pass on the combined source | `da8449173764ebf92868e3d244a8ea295fd5a61c43dc70ad258ff9ab4ada3398` |
+| IEEE SGD scalar semantics | Public reconstruction of 60 source files and 14 client modules; 42 compiles plus one link; all 46 build products checked; fixed scalar64/training8/composition52 pass | `f4cdb5ac49be6803af722ee1a91e0883a3647d73111278ab12df61bfde1ba8b0` |
+| F32 and Complex64 numeric packing | Factory28 passes on Python 3.14.4 and 3.12.16; raw imports remain bit exact; scalar64 remains 64/64; unchanged IEEE96 improves from 38/96 to 68/96 | The same `f4cdb5` image; all HIA sources unchanged |
+
+The scalar repair changes three complete HIA functions and three complete optimizer methods. The packing repair changes the complete `_pack` frontend function. Numeric operations execute in HIA; Python supplies the public client, input encoding, and verification controllers. Each package retains exact source inverses, fixed populations, process streams, and complete ownership and fresh native wire replay evidence.
+
+IEEE96 still returns exit 1, with all 28 remaining differences preserved. These are bounded CPU execution qualifications. The separately qualified 4,073-function lineage below, original35 admission, default-profile promotion, full device/layout/autograd coverage, and the complete 2,590 / 688 / 17 contracts require integrated acceptance. See the [current audit](docs/current-audit.md) and [publication identities](docs/qualification/r46_sgd_codec_publication.json).
+
+## Separately qualified HIA leaf views, Selection, Copy, Saved diagnostics and SGD
+
+This separately qualified cumulative HIA source contains **4,073 functions across 43 units**, combining the leaf-view and seed-operand repairs with Selection/group, owned Copy history, read-only Saved diagnostics, Clone validation, SGD and the internal axis-seed lifetime repair. The [reversible source package](tools/current_runtime/rankn_copy_owned_saved_seed_lifetime_r46_v1/README.md) reconstructs the exact 4,066-function predecessor, the first localized 4,073-function composition and the final lifetime-corrected source. Both source transformations retain complete function bodies and exact inverses.
 
 The actual 15,556,608-byte executable is `4cd4d40ac4c5decbdf4bad00a5668012c1cd9e2deb2bbf46eb8bb679c188b96e`; its runtime source is `8c4edf3db9c821f5b31fa3911ac2a02325814f1e94849365a3e65b53134d01b0`. The fixed compiler executes all 43 units and the linker with complete process streams. There are 29,493 external calls, leaving 3,275 of the original 32,768 slots. All fourteen toolchain limits remain unchanged, and the complete source47 forward/reverse and typed SSA, CFG and call/return ABI checks pass.
 

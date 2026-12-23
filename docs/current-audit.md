@@ -1,5 +1,25 @@
 # 当前 HIA 重写审计
 
+## R46 累计 F64、SGD IEEE 与跨 Python 编码修复已发布
+
+累计 F64 训练合流发布于 [cc364e6](https://github.com/TrillionniumFoundation/HeptaTorch/commit/cc364e6c9199fd01da0ac87f8df9d79dcf147f3c)。十个完整 HIA 训练函数、wire3 与 Complex 叶节点支持进入同一个 **4,068 函数／42 单元**源码；冷镜像为 `da8449173764ebf92868e3d244a8ea295fd5a61c43dc70ad258ff9ab4ada3398`。该镜像的六组原回归及公开训练8／组合52通过。公开发布入口另实际验证60＋14文件重构和8／52；首次冷编译与六组原回归证据完整保留。
+
+[97310b7](https://github.com/TrillionniumFoundation/HeptaTorch/commit/97310b782ad5232586c58193e1b92c39bf68adbf) 修改三个完整 HIA 函数：`r44_sgd_config_valid_v3`、`r43_sgd_step_v2`、`r43_sgd_axpy_value_v2`，以及三个完整公开 optimizer 方法。它修复非有限超参数验证、dampening 的 IEEE 运算及 F64 标量更新语义，保留既有 F32 路径。100文件公开包实际重构全部60源码＋14客户端模块，验证完整逆向，启动 **42次编译＋一次链接**，逐字节比对 **46个完整冷产物**。新镜像为 **15,409,152 bytes**、`f4cdb5ac49be6803af722ee1a91e0883a3647d73111278ab12df61bfde1ba8b0`；仍为4,068／42／20,608，全部14项资源限制保持不变。
+
+| 同一 f4cdb5 镜像的实际固定测试 | 结果 |
+| --- | --- |
+| 原 scalar64 | **64/64**，完整 owner 与全新 wire 回放 |
+| 真实训练8 | **8/8**；6,640数值字段最大绝对差0；208次 owner 审计；16次新进程回放 |
+| 公开组合52 | **52/52**；996数值字段最大绝对差0；52次新进程回放 |
+| 原 IEEE96，编码修复前 | **38/96**，原失败保留 |
+| 编码修复后的原 IEEE96 | **68/96**；原控制器仍为 **exit 1**，28项差异逐项保留 |
+
+[3a4fb84](https://github.com/TrillionniumFoundation/HeptaTorch/commit/3a4fb84dffb89ffe45f1f38143b69fc737070840) 只替换客户端 `_pack` 整函数，修复 Python 3.14.4 数值打包保留 signaling NaN、而固定 Torch 参考的 Python 3.12.16 会 quiet 的实际差异。符号和 payload 保留，原始 `from_bytes` 路径继续逐位保真。固定 Factory28 五路实测中，旧 Python 3.14 客户端为 **20/28**，旧 Python 3.12 及两个版本的新客户端均为 **28/28**。原 scalar64 保持64/64。14客户端完整正逆、其他 AST、全部60个 HIA 源文件与 f4cdb5 镜像均重新绑定；这一层未启动新编译或链接。
+
+公开包：[累计训练140](../tools/current_runtime/cumulative4068_f64_training_r46_v1/README.md)、[SGD100](../tools/current_runtime/sgd_ieee_scalar_r46_v2/README.md)、[编码36](../tools/current_runtime/f32_nan_codec_r46_v1/README.md)。远端140／100／36文件分别完成全文回读，新增目录和全部既有祖先目录项核对通过。[机器可读发布记录](qualification/r46_sgd_codec_publication.json)列出完整身份和原始报告。
+
+剩余工作包括原 IEEE96 的28项差异、Complex 运算链的完整 AD、F64 失败前副作用与错误语义最终集成、4,068与4,073两条源码实质合流、同一最终镜像的 original35 准入及默认 profile 晋升。完整合同验证器仍为 **0／2,590 原生声明、0／688 导数合同、0／17 系统合同**。上述固定测试通过不计为完整合同闭合；下列历史记录保留各自源码、镜像和测试范围。
+
 ## R46 F64 真实训练与公开入口已贯通
 
 已推送 [3343a51](https://github.com/TrillionniumFoundation/HeptaTorch/commit/3343a51eed4608f7efd39d1b9fd0e2669f446f0f)。本次修改十个完整 HIA 函数，统一矩阵乘法、转置／视图、ReLU 与后续矩阵乘法的反向图调度。原生图为 **4,065 函数、42 单元、20,555 个外部重定位**；其他 4,055 个函数、函数 ABI、owner、imports、exports、位置及 14 项资源限制保持不变。
