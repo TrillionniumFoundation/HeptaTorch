@@ -1,0 +1,73 @@
+fn complex_export_element_v1(s:mutbuf,o:mutbuf,node:u64,index:u64,at:u64,width:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,o:mutbuf,node:u64,index:u64,at:u64,width:u64)
+  v1:u64 = call(s,node) {"function":"tensor_dtype"}
+  v2:u64 = const() {"value":7}
+  v3:bool = compare.eq(v1,v2)
+  v4:u64 = const() {"value":8}
+  v5:bool = compare.eq(v1,v4)
+  v6:bool = bool.or(v3,v5)
+  branch v6 complex(s,o,node,index,at,width) old(s,o,node,index,at,width)
+block old(old_s:mutbuf,old_o:mutbuf,old_node:u64,old_index:u64,old_at:u64,old_width:u64)
+  v7:u64 = call(old_s,old_node,old_index) {"function":"tget"}
+  v8:u64 = call(old_o,old_at,old_width,v7) {"function":"typed_store"}
+  ret(v8)
+block complex(complex_s:mutbuf,complex_o:mutbuf,complex_node:u64,complex_index:u64,complex_at:u64,complex_width:u64)
+  v9:usize = buffer.len(complex_o)
+  v10:u64 = int.cast(v9) {"mode":"wrap"}
+  v11:bool = compare.le(complex_at,v10)
+  branch v11 extent(complex_s,complex_o,complex_node,complex_index,complex_at,complex_width,v10) bad(complex_s)
+block extent(extent_s:mutbuf,extent_o:mutbuf,extent_node:u64,extent_index:u64,extent_at:u64,extent_width:u64,extent_length:u64)
+  v12:u64 = int.sub.wrap(extent_length,extent_at)
+  v13:bool = compare.le(extent_width,v12)
+  branch v13 address(extent_s,extent_o,extent_node,extent_index,extent_at,extent_width) bad(extent_s)
+block address(sel_s:mutbuf,sel_o:mutbuf,sel_n:u64,sel_i:u64,sel_at:u64,sel_w:u64)
+  leaf_valid:u64 = call(sel_s,sel_n) {"function":"complex_ad_leaf_state_r44_v1"}
+  leaf_one:u64 = const() {"value":1}
+  leaf_selected:bool = compare.eq(leaf_valid,leaf_one)
+  branch leaf_selected leaf_export_address(sel_s,sel_o,sel_n,sel_i,sel_at,sel_w) original_address(sel_s,sel_o,sel_n,sel_i,sel_at,sel_w)
+block leaf_export_address(ea_s:mutbuf,ea_o:mutbuf,ea_n:u64,ea_i:u64,ea_at:u64,ea_w:u64)
+  ea_p:u64 = call(ea_s,ea_n) {"function":"dptr"}
+  ea_eight:u64 = const() {"value":8}
+  ea_count_at:u64 = int.add.wrap(ea_p,ea_eight)
+  ea_count:u64 = call(ea_s,ea_count_at) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  ea_index_valid:bool = compare.lt(ea_i,ea_count)
+  ea_dtype_offset:u64 = const() {"value":576}
+  ea_dtype_at:u64 = int.add.wrap(ea_p,ea_dtype_offset)
+  ea_dtype:u64 = call(ea_s,ea_dtype_at) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  ea_expected_width:u64 = call(ea_dtype) {"function":"dtype_width"}
+  ea_width_valid:bool = compare.eq(ea_w,ea_expected_width)
+  ea_valid:bool = bool.and(ea_index_valid,ea_width_valid)
+  branch ea_valid leaf_export_copy(ea_s,ea_o,ea_p,ea_i,ea_at,ea_w) bad(ea_s)
+block leaf_export_copy(ec_s:mutbuf,ec_o:mutbuf,ec_p:u64,ec_i:u64,ec_at:u64,ec_w:u64)
+  ec_data_offset:u64 = const() {"value":16}
+  ec_data_at:u64 = int.add.wrap(ec_p,ec_data_offset)
+  ec_data:u64 = call(ec_s,ec_data_at) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  ec_delta:u64 = int.mul.checked(ec_i,ec_w)
+  ec_address:u64 = int.add.checked(ec_data,ec_delta)
+  ec_two:u64 = const() {"value":2}
+  ec_half:u64 = int.div.checked(ec_w,ec_two)
+  jump copy(ec_s,ec_o,ec_at,ec_address,ec_half)
+block original_address(address_s:mutbuf,address_o:mutbuf,address_node:u64,address_index:u64,address_at:u64,address_width:u64)
+  v14:u64 = call(address_s,address_node,address_index) {"function":"complex_element_address_v1"}
+  v15:u64 = const() {"value":2}
+  v16:u64 = int.div.checked(address_width,v15)
+  v17:u64 = const() {"value":0}
+  v18:bool = compare.ne(v14,v17)
+  branch v18 copy(address_s,address_o,address_at,v14,v16) zero()
+block copy(copy_s:mutbuf,copy_o:mutbuf,copy_at:u64,copy_addr:u64,copy_half:u64)
+  v19:u64 = call(copy_s,copy_addr,copy_half) {"function":"typed_load"}
+  v20:u64 = int.add.wrap(copy_addr,copy_half)
+  v21:u64 = call(copy_s,v20,copy_half) {"function":"typed_load"}
+  v22:u64 = call(copy_o,copy_at,copy_half,v19) {"function":"typed_store"}
+  v23:u64 = int.add.wrap(copy_at,copy_half)
+  v24:u64 = call(copy_o,v23,copy_half,v21) {"function":"typed_store"}
+  v25:u64 = const() {"value":1}
+  ret(v25)
+block bad(bad_s:mutbuf)
+  v26:u64 = const() {"value":3}
+  v27:u64 = call(bad_s,v26) {"function":"terror"}
+  ret(v27)
+block zero()
+  v28:u64 = const() {"value":0}
+  ret(v28)
+end
