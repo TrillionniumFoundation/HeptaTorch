@@ -1,0 +1,42 @@
+fn f64norm_vector_lane_r46_v1(start_s:mutbuf,start_y:u64,start_group:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_y:u64,start_group:u64)
+  descriptor:u64 = call(start_s,start_y) {"function":"dptr"}
+  rank:u64 = call(start_s,descriptor) {"function":"getw"}
+  axis_field:u64 = const() {"value":176}
+  axis_at:u64 = int.add.wrap(descriptor,axis_field)
+  axis:u64 = call(start_s,axis_at) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  following:u64 = int.add.wrap(axis,one)
+  jump inner_loop(start_s,descriptor,rank,start_group,following,one)
+block inner_loop(ls:mutbuf,ld:u64,lr:u64,lg:u64,li:u64,ln:u64)
+  more:bool = compare.lt(li,lr)
+  branch more extent(ls,ld,lr,lg,li,ln) ready(lg,ln)
+block extent(es:mutbuf,ed:u64,er:u64,eg:u64,ei:u64,en:u64)
+  shape_field:u64 = const() {"value":96}
+  word_width:u64 = const() {"value":8}
+  shape_at:u64 = int.add.wrap(ed,shape_field)
+  axis_bytes:u64 = int.mul.wrap(ei,word_width)
+  dimension_at:u64 = int.add.wrap(shape_at,axis_bytes)
+  dimension:u64 = call(es,dimension_at) {"function":"getw"}
+  product:u64 = int.mul.wrap(en,dimension)
+  increment:u64 = const() {"value":1}
+  next_axis:u64 = int.add.wrap(ei,increment)
+  jump inner_loop(es,ed,er,eg,next_axis,product)
+block ready(rg:u64,rn:u64)
+  zero:u64 = const() {"value":0}
+  nonempty:bool = compare.ne(rn,zero)
+  branch nonempty choose(rg,rn) empty()
+block choose(cg:u64,cn:u64)
+  vector_width:u64 = const() {"value":8}
+  tail:u64 = int.rem.checked(cn,vector_width)
+  complete:u64 = int.sub.wrap(cn,tail)
+  position:u64 = int.rem.checked(cg,cn)
+  full_vector:bool = compare.lt(position,complete)
+  flag_one:u64 = const() {"value":1}
+  flag_zero:u64 = const() {"value":0}
+  result:u64 = select(full_vector,flag_one,flag_zero)
+  ret(result)
+block empty()
+  empty_zero:u64 = const() {"value":0}
+  ret(empty_zero)
+end
