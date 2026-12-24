@@ -37,7 +37,7 @@ F64 完整交付采用173个原 Git 路径，加37文件的独立分块 transpor
 
 [3171449](https://github.com/TrillionniumFoundation/HeptaTorch/commit/3171449ee6829e83a05a111d928ae6a10d5290cd)发布32文件／7,917,206字节的[独立源码证明包](../tools/current_runtime/original35_independent_domains_r46_v1/README.md)。公开入口恢复138个完整文件，其中78个源依赖；在旧工作目录不可访问的条件下，实际重放原27构造函数／六roots、R3原10预算及六阴性检查。完整4,171函数保留，原GuardVM4096／128限制保持原值。独立构造函数审查的五项全函数变异及拒绝证据也在档案内。
 
-这些结果属于源码域资格。完整source33原报告为29/33，四项FAIL为AsStrided命令路由、resource命令路由、实际resource域和协调器resource路径，均停在F64 geometry辅助函数准入。[独立执行审查](qualification/r46_current_native_snapshot_v1/SOURCE33_DRIVER_EXECUTION_REVIEW.json)确认原public192阶段只创建context、没有执行函数体；现已实际进入／退出原context，并恢复六个sys.modules、sys.path及bytecode标志。generator返回的tuple已完整物化，无惰性或不透明成员。原报告原样保留，修正后完整驱动正在重跑；[摘要](qualification/r46_current_native_snapshot_v1/ORIGINAL33_18C_REPORTED_OUTCOMES.json)分别记录原结果和补查。
+这些结果属于源码域资格。完整source33原报告为29/33，四项FAIL为AsStrided命令路由、resource命令路由、实际resource域和协调器resource路径，均停在F64 geometry辅助函数准入。[独立执行审查](qualification/r46_current_native_snapshot_v1/SOURCE33_DRIVER_EXECUTION_REVIEW.json)确认原public192阶段只创建context、没有执行函数体；现已实际进入／退出原context，并恢复六个sys.modules、sys.path及bytecode标志。generator返回的tuple已完整物化，无惰性或不透明成员。原报告原样保留。修正后的完整33项驱动已真实执行完毕，结果仍为29/33，四个原失败保持；同次完整执行内已经进入／退出context并物化tuple。[完整报告](qualification/r46_current_native_snapshot_v1/SOURCE33_CORRECTED_EXECUTION.json)、[完整交付](qualification/r46_current_native_snapshot_v1/SOURCE33_CORRECTED_HANDOFF.json)及[摘要](qualification/r46_current_native_snapshot_v1/ORIGINAL33_18C_REPORTED_OUTCOMES.json)记录修正前后边界。
 
 ## Float64归一化后继：4,195函数
 
@@ -51,25 +51,27 @@ F64 完整交付采用173个原 Git 路径，加37文件的独立分块 transpor
 | F64与通用结构回归 | 原338（含全新72）、2130＋14、identity16、Copy36分别通过 |
 | Saved24 | 12/24；6个output mutation错误文字和6个output alias／AsStrided入口仍失败，24个Owner／replay完整保留 |
 
-完整身份见[源码证明](qualification/r46_current_native_snapshot_v1/F64_NORMALIZATION_SOURCE_V5.json)、[722原比较](qualification/r46_current_native_snapshot_v1/F64_NORMALIZATION_722_V5.json)、[固定资格交付](qualification/r46_current_native_snapshot_v1/F64_NORMALIZATION_HANDOFF_V5.json)、[独立四组交付](qualification/r46_current_native_snapshot_v1/F64_NORMALIZATION_STRUCTURE_V5.json)及[Saved24原比较](qualification/r46_current_native_snapshot_v1/F64_NORMALIZATION_SAVED24_V5.json)。各集合存在重叠，不相加成独立覆盖总数。该后继的公开重建／封装、原完整35组及默认profile晋升仍在推进。
+完整身份见[源码证明](qualification/r46_current_native_snapshot_v1/F64_NORMALIZATION_SOURCE_V5.json)、[722原比较](qualification/r46_current_native_snapshot_v1/F64_NORMALIZATION_722_V5.json)、[固定资格交付](qualification/r46_current_native_snapshot_v1/F64_NORMALIZATION_HANDOFF_V5.json)、[独立四组交付](qualification/r46_current_native_snapshot_v1/F64_NORMALIZATION_STRUCTURE_V5.json)及[Saved24原比较](qualification/r46_current_native_snapshot_v1/F64_NORMALIZATION_SAVED24_V5.json)。各集合存在重叠，不相加成独立覆盖总数。[完整公开包](../tools/current_runtime/f64_normalization_r46_v1/README.md)已在[bca4211](https://github.com/TrillionniumFoundation/HeptaTorch/commit/bca4211407ef83c0ceef49d98fc62af2045da17b)发布：573文件／135,800,063字节。完整远端树、文件标识、大小和模式已核对。公开源码重建、cold50及固定722／F32／Complex／训练／组合检查已实际执行；22个档案还原157,799文件／2,191,924,870字节。原完整35组及默认profile晋升仍待准入链完成。
 
 ### Saved错误消息后继：18/24
 
 独立镜像 `0a6a923c3694b8473f34eb47973e4e3a91c62098f8ec42f1f375b068931486b3` 仅修改原生 `runtime_saved_failure_command_v1` 的两项诊断类型映射及客户端消息名称表，其他4,194函数体、67源文件／14客户端完整逆和14项工具链限制均保持。[原源码证明](qualification/r46_current_native_snapshot_v1/F64_NORMALIZATION_SAVED_MESSAGES_SOURCE_V6.json)保留全部身份。
 
-50个冷进程完成后，使用原24例、原worker、原逐字比较器及固定Torch参考重新执行，Saved24从12/24提升至**18/24**：六项output mutation消息全部一致，24个Owner与fresh wire replay全部通过。六项output alias入口仍失败，原比较进程保持exit1；见[实际执行](qualification/r46_current_native_snapshot_v1/F64_NORMALIZATION_SAVED24_MESSAGES_REPORT_V6.json)及[原比较](qualification/r46_current_native_snapshot_v1/F64_NORMALIZATION_SAVED24_MESSAGES_V6.json)。公开重建入口正在准备。
+50个冷进程完成后，使用原24例、原worker、原逐字比较器及固定Torch参考重新执行，Saved24从12/24提升至**18/24**：六项output mutation消息全部一致，24个Owner与fresh wire replay全部通过。六项output alias入口仍失败，原比较进程保持exit1；见[实际执行](qualification/r46_current_native_snapshot_v1/F64_NORMALIZATION_SAVED24_MESSAGES_REPORT_V6.json)及[原比较](qualification/r46_current_native_snapshot_v1/F64_NORMALIZATION_SAVED24_MESSAGES_V6.json)。[公开重建入口](../tools/current_runtime/f64_normalization_saved_messages_r46_v1/README.md)已在[08d2438](https://github.com/TrillionniumFoundation/HeptaTorch/commit/08d24386004824ef82ee2fc575f6206f11f26cce)发布：107文件／19,268,228字节。公开重建、50个冷进程和53个完整产物一致，原Saved24精确重现18/24及exit1；证据入口实际还原2,244文件／172,744,425字节。
+
+同一公开0a6a镜像又实际通过原**Saved204（168＋36）**及**messages42**。Saved204保留旧client57、168项完整lifetime／Owner／fresh replay和24项failed57 raw／base-pointer回滚；messages42使用当前client14，42次fresh replay、168次Owner、5,460字段差异为0。原CPU／worker／比较谓词保持；公开cold50经完整53产物复核后复用。[独立交付](qualification/r46_current_native_snapshot_v1/SOURCE6_SAVED_COMPATIBILITY_HANDOFF.json)、[Saved204实际报告](qualification/r46_current_native_snapshot_v1/SOURCE6_SAVED204_ACTUAL.json)和[messages42实际报告](qualification/r46_current_native_snapshot_v1/SOURCE6_MESSAGES42_ACTUAL.json)保留完整身份。Saved24的六项alias失败继续开放。
 
 ### 工厂普通接口功能边界
 
-[工厂功能交付](qualification/r46_current_native_snapshot_v1/FACTORY13_FUNCTIONAL_HANDOFF_V2.json)在18c和41d3各执行6个独立合法输入／7个原观察槽，共28个原生进程、28个完整回放、424帧和664次Owner读取。107个原控制文件保持字节一致；“factory13”表示13个源码roots。每个镜像的四个原源码门仍在旧3950函数身份处失败，功能输入通过与完整源码准入分别记录。
+[工厂功能交付](qualification/r46_current_native_snapshot_v1/FACTORY13_FUNCTIONAL_HANDOFF_V2.json)在18c和41d3各执行6个独立合法输入／7个原观察槽，共28个原生进程、28个完整回放、424帧和664次Owner读取。107个原控制文件保持字节一致；“factory13”表示13个源码roots。每个镜像的四个原源码门仍在旧3950函数身份处失败，功能输入通过与完整源码准入分别记录。[公开证据包](../tools/current_runtime/factory13_legal_inputs_r46_v1/README.md)已在[2577bc5](https://github.com/TrillionniumFoundation/HeptaTorch/commit/2577bc54e7d4d7c12924280e0bc9d6763f702be5)发布：89文件／38,716,328字节，实际还原2,406文件／570,871,847字节及全部模式。八个原源码门失败、部分源码分析与停止边界完整保留；公开入口仅恢复证据字节，不执行原生／VM准入。
 
 ## 正在闭合的阻塞项
 
-1. **统一图原准入与完整35组。** 完成source33全部检查的真实执行、F64 geometry准入以及原35组／16,365项和原F64要求。原测试树、案例、CPU设置与数值／owner谓词保留；29/33原报告和四个失败继续保留，默认profile等待整条准入链完成。
-2. **Float64公开入口与Saved行为。** 41d3已完成固定722例前后向及同图兼容回归；继续公开重建封装；独立0a6a镜像已使原Saved24提升到18/24，剩余6个输出alias入口继续开放。18c与41d3各自保留独立身份和验收边界。
+1. **统一图原准入与完整35组。** 解决修正后完整source33中的四个失败、F64 geometry准入以及原35组／16,365项和原F64要求。原测试树、案例、CPU设置与数值／owner谓词保留；修正前后29/33报告和四个失败继续保留，默认profile等待整条准入链完成。
+2. **Saved行为与统一资格。** 41d3和0a6a公开包均已完整发布；41d3保留固定722例及同图兼容回归，0a6a保留Saved24的18/24并新通过原Saved204和messages42。剩余6个输出alias入口继续开放。18c与41d3各自保留独立身份和验收边界。
 3. **完整PyTorch语义。** 完整dtype／layout／device、views与mutation、reverse／forward／高阶AD、模块及优化器状态、RNG、序列化、加速器、分布式、编译导出、数据管线与平台集成继续开放。
 
-旧 f84698a4 镜像的35组恢复线完整通过：复用此前25组／4,250项，再新跑尾部10组／12,115项，原最终验证器得到35组／16,365项及F64要求。[恢复交付](qualification/r46_current_native_snapshot_v1/ORIGINAL35_RECOVERY.json)保留旧主进程被取消、旧Half断言失败和严格后继记录。该结果适用于旧镜像；18c正在执行自己的全套准入。
+旧 f84698a4 镜像的35组恢复线完整通过：复用此前25组／4,250项，再新跑尾部10组／12,115项，原最终验证器得到35组／16,365项及F64要求。[恢复交付](qualification/r46_current_native_snapshot_v1/ORIGINAL35_RECOVERY.json)保留旧主进程被取消、旧Half断言失败和严格后继记录。该结果适用于旧镜像；18c修正后的完整source33为29/33，自己的full35及mandatory F64仍待准入完成。
 
 ## 全量 PyTorch 验收账本
 
