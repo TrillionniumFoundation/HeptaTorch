@@ -1,6 +1,16 @@
 # HeptaTorch HIA 重写：当前已核验推进状态
 
-本页记录工作分支 `hia/continuation-20261215` 已发布实现与各固定作业实际观察到的结果。当前追加独立上下文 SOURCE 工作流，按 `f02e3589d8634817b71d407ff8d6df7838803284` 的完整 Git 树核验后发布；可复放证据入口为 [v46 状态](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v46/status.json) 和 [恢复清单](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v46/recovery-delta.json)。完整源码审查、真实 SOURCE 执行和原生数值验收分别记录。
+本页记录工作分支 `hia/continuation-20261215` 的已发布实现与固定作业实际结果。本次针对 `a66bffc5bc1b770ca328c87a47b34f7abb27e01d` 首次工作流在创建任何 job 前的失败，发布完整配置修复与原始 run/jobs 证据；入口为 [v47 状态](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v47/status.json) 和 [恢复清单](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v47/recovery-delta.json)。下面此前阶段的静态结果不代表当前实际执行通过。
+
+## 当前配置修复与执行观察
+
+首次独立上下文 SOURCE run [51495068053](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51495068053) 为 completed/failure，实际 jobs 为空，未运行 CPython，未获取 job log。完整 workflow 中 5 个 job 级 env 引用了该位置不支持的 `runner.temp`；[GitHub 官方上下文表](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts) 明确 job env 与 step env 的可用上下文不同。平台 annotation 端点当前工具不支持，因此本页将已观察的零作业失败和确定的静态配置错误分别记录，未声称读到了具体平台 annotation。
+
+修复将 5 个作用域改到初始化步骤的 env，并通过 `GITHUB_ENV` 将同一组真实路径传给后续步骤。9 个运行 Python 文件、原 31 项控制、原内部监督器、原 2 MiB 总控制台预算与完整 artifact 均保持。根实际复放 164 项检查，读取 19 份完整文件／468,015 B，完整 39,071 B finding 与作者逐字相同；3 条完整派生路线的 10 组字面量均正反复核，只替换工作流和其绑定 input 两个运行文件。修复后仍须观察新 run 的实际 31 项 SOURCE 结果。
+
+七组实际 native run [51486147435](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51486147435) 当前通过前 65 步，正在执行第 66 步七组完整 bounded collectors。typed common run 51491155909 和固定失败归档 reader 51491155873 仍排队。原正式验收继续保持 HOLD：native 0/2590、derivatives 0/688、subsystems 0/17。
+
+common 生产上下文复核还发现并修正了父 stdout 的读取：原监督器会逐条镜像 30 个子结果并追加 1 个父总结。候选 guard 现在重建和核对完整 31 条字节流；原 supervisor 不改。该生产上下文包仍在封装审查，未作为本次配置修复授予任何 native 资格。
 
 ## 独立上下文 SOURCE 工作流
 

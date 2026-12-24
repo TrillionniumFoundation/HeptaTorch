@@ -19,12 +19,6 @@ jobs:
     name: Complete actual context bridge SOURCE controls
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    env:
-      HIA_COMMON_SOURCE_DIR: ${{ runner.temp }}/hia-context-independent-source-${{ github.run_id }}-${{ github.run_attempt }}
-      HIA_CANONICAL_NATIVE_SOURCE_DIR: ${{ runner.temp }}/hia-context-source-canonical-${{ github.run_id }}-${{ github.run_attempt }}
-      UNION_SCOPE: ${{ runner.temp }}/hia-context-source-union-${{ github.run_id }}-${{ github.run_attempt }}
-      MSE4005_SCOPE: ${{ runner.temp }}/hia-context-source-mse-${{ github.run_id }}-${{ github.run_attempt }}
-      CONTEXT_SOURCE_WRAPPER_DIR: ${{ runner.temp }}/hia-context-source-wrapper-${{ github.run_id }}-${{ github.run_attempt }}
     defaults:
       run:
         shell: bash
@@ -53,12 +47,24 @@ jobs:
             .github/workflows/hia-supervised-current-context-source.yml
 
       - name: Prepare isolated actual SOURCE scopes and check complete wrapper inputs
+        env:
+          HIA_COMMON_SOURCE_DIR: ${{ runner.temp }}/hia-context-independent-source-${{ github.run_id }}-${{ github.run_attempt }}
+          HIA_CANONICAL_NATIVE_SOURCE_DIR: ${{ runner.temp }}/hia-context-source-canonical-${{ github.run_id }}-${{ github.run_attempt }}
+          UNION_SCOPE: ${{ runner.temp }}/hia-context-source-union-${{ github.run_id }}-${{ github.run_attempt }}
+          MSE4005_SCOPE: ${{ runner.temp }}/hia-context-source-mse-${{ github.run_id }}-${{ github.run_attempt }}
+          CONTEXT_SOURCE_WRAPPER_DIR: ${{ runner.temp }}/hia-context-source-wrapper-${{ github.run_id }}-${{ github.run_attempt }}
         run: |
           set -euo pipefail
           umask 077
+          printf '%s=%s\n' \
+            HIA_COMMON_SOURCE_DIR "$HIA_COMMON_SOURCE_DIR" \
+            HIA_CANONICAL_NATIVE_SOURCE_DIR "$HIA_CANONICAL_NATIVE_SOURCE_DIR" \
+            UNION_SCOPE "$UNION_SCOPE" \
+            MSE4005_SCOPE "$MSE4005_SCOPE" \
+            CONTEXT_SOURCE_WRAPPER_DIR "$CONTEXT_SOURCE_WRAPPER_DIR" >>"$GITHUB_ENV"
           mkdir -- "$HIA_COMMON_SOURCE_DIR" "$HIA_CANONICAL_NATIVE_SOURCE_DIR" "$UNION_SCOPE" "$MSE4005_SCOPE" "$CONTEXT_SOURCE_WRAPPER_DIR"
           sha256sum -c <<'COMPLETE_SOURCE_INPUTS'
-          f82fb732cd06c3e67307b0a04bd08a420f38ae8dd9a09f6c310327ff9564f7cc  continuation/current_job_supervised_context_v1/source-workflow-v1/workflow-input.json
+          8a1e0639f96de4af65a7ae709da678de7cf45534720a87544b8ec5bef1ca3cd8  continuation/current_job_supervised_context_v1/source-workflow-v1/workflow-input.json
           c3d417f1bb245a1a334c2fdcb1a23e730fdb3f592eabf52a68e92bcaae0e16c5  continuation/current_job_supervised_context_v1/source-workflow-v1/source_gate.py
           33f8be4099f99cd11eb4fab3ea46835d667478b2868a4018685c114a619a2065  continuation/current_job_supervised_context_v1/source-workflow-v1/emit_source_outputs.py
           COMPLETE_SOURCE_INPUTS
@@ -72,7 +78,7 @@ jobs:
           /usr/bin/python3.12 -I -S -B "$GITHUB_WORKSPACE/.frontend/continuation/current_job_supervised_context_v1/source-workflow-v1/source_gate.py" \
             --repository "$GITHUB_WORKSPACE/.frontend" \
             --input "$GITHUB_WORKSPACE/.frontend/continuation/current_job_supervised_context_v1/source-workflow-v1/workflow-input.json" \
-            --input-sha256 "f82fb732cd06c3e67307b0a04bd08a420f38ae8dd9a09f6c310327ff9564f7cc" \
+            --input-sha256 "8a1e0639f96de4af65a7ae709da678de7cf45534720a87544b8ec5bef1ca3cd8" \
             --output "$CONTEXT_SOURCE_WRAPPER_DIR/execution" \
             >"$CONTEXT_SOURCE_WRAPPER_DIR/wrapper.stdout" 2>"$CONTEXT_SOURCE_WRAPPER_DIR/wrapper.stderr"
           source_status=$?
@@ -87,7 +93,7 @@ jobs:
           /usr/bin/python3.12 -I -S -B "$GITHUB_WORKSPACE/.frontend/continuation/current_job_supervised_context_v1/source-workflow-v1/emit_source_outputs.py" \
             --repository "$GITHUB_WORKSPACE/.frontend" \
             --input "$GITHUB_WORKSPACE/.frontend/continuation/current_job_supervised_context_v1/source-workflow-v1/workflow-input.json" \
-            --input-sha256 "f82fb732cd06c3e67307b0a04bd08a420f38ae8dd9a09f6c310327ff9564f7cc"
+            --input-sha256 "8a1e0639f96de4af65a7ae709da678de7cf45534720a87544b8ec5bef1ca3cd8"
 
       - name: Retain every complete original SOURCE output and stopped wrapper stream
         if: always()
