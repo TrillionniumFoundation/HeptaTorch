@@ -1,6 +1,21 @@
 # HeptaTorch HIA 重写：当前已核验推进状态
 
-本页记录工作分支 `hia/continuation-20261215` 的已发布实现与固定作业结果。本次基于 `ad23db752be198cbeaa7c099259cdfaff0b725f0` 保存完整旧原始报告及实际首错；完整入口为 [v49 状态](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v49/status.json) 和 [恢复清单](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v49/recovery-delta.json)。下方“历史推进记录”按各次观察保留，当前状态以本节和 v49 为准。
+本页记录工作分支 `hia/continuation-20261215` 的已发布实现与固定作业结果。本次基于 `78e0f89914a0bab916ce84b440ec6b68225ad452` 发布严格六项程序表和 finite 返回边界修复；完整入口为 [v50 状态](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v50/status.json) 和 [恢复清单](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v50/recovery-delta.json)。下方历史记录保留各次当时观察，当前状态以本节及 v50 为准。
+
+## 严格六项程序表与 finite 返回边界修复已发布
+
+本次发布 41 个完整 payload／8,299,773 B、最终 READY、独立 peer 文件与根复核，保留严格的整张六项程序表相等条件。原 verifier 的十个函数全文不变，只补齐固定表中的三个真实归档角色；原 prepare/build/gate 固定身份不变。Runtime、qualifier、component、八组 finite fixture、返回检查和工作流全部重绑同一组完整输入。
+
+根实际复放作者 **4,754 项**检查，读取 92 份完整文件／15,966,935 B，568,310 B finding 逐字相同；再复放独立 peer **1,059 项**检查，读取 38 份／7,383,194 B，199,524 B finding 逐字相同。当前 Git 树的 1030 项依赖逐项核对为 997 个现存精确路径和 33 个新运行路径。根原有 1,757 项旧关系与 1,760 项修复后关系复核一起保留，旧失败候选 c324 未发布。
+
+新的 `.github/workflows/hia-public-logical-finite-return-source.yml` 将在本次 push 后执行 **1025 个输入、371 个 Python 文件、91 项 SOURCE 控制**，并检查原 8 个停止后拒绝场景。91 项包含原 55 项、既有 26 项及 10 项返回边界控制。原数值 driver 不变，八组当前 fixture 经过完整原始字节的正向与逆向派生；原 600 秒子进程、120 秒读回及单次 2 MiB 控制台预算保留。当前不赋予新的 native 资格；生产8组实际上下文、canonical322实际执行和数值比较继续独立推进。
+
+## 七组 native 的新一轮实际结果
+
+固定 run [51486147435](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51486147435) / native job 159119817955 已完成并失败，第 66 步为实际失败步骤，其余完整归档已结束。完整 terminal **5,988,552 B** 已通过唯一一次 GET 保存并核对身份。已完整解出 32 个 SOURCE role 和 78 个 native role；超出原控制台预算的完整本地文件仍需从归档读取，未用 INDEX 替代数值验收。
+
+21 个真实子进程均在原 600 秒预算内完成，双流 EOF、无强制清理、无清理错误、无存活后代；其中 19 个 exit0，两个 scalar index native 子进程 exit1。core_typed、public_interfaces、f32_mean100 三个 collector 返回0；三个 mean 系列在子进程成功后由 collector 比对失败，scalar index 则触发原 Owner 状态不变性及 empty Owner 校验。当前正在核对完整具体差异，没有把一次 collector 返回0扩展为所有原始比较均已复核，也没有沿用旧超时解释。
+
 
 ## 已取回三份完整原始报告并确认首错
 
@@ -14,7 +29,7 @@ canonical 的实际首错发生在原 verifier 第 238 行：固定 `programs` �
 
 common 只读父上下文实现已推送 [ad23db7](https://github.com/TrillionniumFoundation/HeptaTorch/commit/ad23db752be198cbeaa7c099259cdfaff0b725f0)。根完整复放 3,920 项检查、36 份完整文件／3,755,155 B，818,795 B finding 与作者逐字相同；全部 886 项路径依赖已在实际 Git 树核对。原 BASE3 监督、1800 秒构建预算、两次 64-unit cold、130 个 compiler/linker 进程及原 Owner/ELF/stack 检查保留。该代码包尚待总装后的实际 HIA 数值验收。
 
-三项/六项表的修复保留严格完整六项相等，不删除归档角色。根已核对新包 1,760 项完整 JSON 关系及四条原路线上 97 组正反派生；新 canonical SOURCE 输入为 975 文件／367 Python，finite SOURCE 输入为 1025 文件／371 Python，保留全部 91 项控制及原 55 项返回边界。当前八组 fixture 都由完整原 fixture 派生，原 driver 未改。最终包正在封装发布，尚未获得新的实际 CPython 或 native 结果。
+三项/六项表的修复保留严格完整六项相等，不删除归档角色。根已核对新包 1,760 项完整 JSON 关系及四条原路线上 97 组正反派生；新 canonical SOURCE 输入为 975 文件／367 Python，finite SOURCE 输入为 1025 文件／371 Python，保留全部 91 项控制及原 55 项返回边界。当前八组 fixture 都由完整原 fixture 派生，原 driver 未改。最终 SOURCE 包已在本次发布，实际 CPython 结果等待固定新运行；native 资格仍未授予。
 
 生产总装另有两处独立修复在推进：Torch 的独立私有解释器不能冒充历史 common producer 解释器，须从完整只读历史记录核验原解释器、argv、receipt 和进程身份；外层 collector 超时必须按实际进程树清理另起 session 的内层子进程，并在双流 EOF 与停止身份核验后封存原始输出。内层原 BASE3/600 秒监督保持。
 
@@ -22,8 +37,8 @@ common 只读父上下文实现已推送 [ad23db7](https://github.com/Trillionni
 
 | 固定运行 | 当前观察 | 后续动作 |
 | --- | --- | --- |
-| [七组 native 51486147435](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51486147435) / native job 159119817955 | 前 65 步成功，第 66 步执行 collectors 失败；第 71 步保存完整 PAX 归档进行中 | 等准确 run 和 job 终态后读取一次完整原始日志，定位实际数值首错 |
-| [typed common 51491155909](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51491155909) / job 159127067216 | 第 14 步 own4005 SOURCE 进行中，当前无失败步骤 | 继续到实际构建或首错，保留完整证据 |
+| [七组 native 51486147435](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51486147435) / native job 159119817955 | 已终态失败；第 66 步 collectors 失败，完整归档已结束 | 唯一一次完整日志已取回；核对并修复具体数值和 Owner 首错 |
+| [typed common 51491155909](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51491155909) / job 159127067216 | 第 16 步准备全部 HIA unit 与原 Owner 路线进行中，当前无失败步骤 | 继续到实际构建或首错，保留完整证据 |
 | [独立 31 项上下文 SOURCE 51496716982](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51496716982) / job 159145265010 | 排队 | 检查真实 CPython 子进程、拒绝控制和停止后的读回 |
 | [旧报告固定读回 51491155873](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51491155873) | 已终态失败；四份完整报告已取回 | 本次保存完整证据与已确认首错，不再 GET 该日志 |
 
