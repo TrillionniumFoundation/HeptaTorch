@@ -1,5 +1,21 @@
 # HeptaTorch HIA 重写：当前已核验推进状态
 
+当前工作分支为 `hia/continuation-20261215`。本次发布完整 31 项实际 SOURCE 结果、common 构建失败原件，以及外层监督修复。入口为 [v52 状态](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v52/status.json) 和 [恢复清单](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v52/recovery-delta.json)。
+
+## 当前结果
+
+上下文桥接 [run 51496716982](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51496716982) / job 159145265010 已实际成功。已取回全部 11 份控制原件，共 1,517,213 字节，其中原 SOURCE 报告 1,449,453 字节：31 项全部通过，包含 3 项正例、28 项拒绝、10 项显式 typed-record 拒绝；30 次原监督子进程与 30 次原 validator 均有完整记录。根复核 245 项通过。原内部 BASE3 环境和 15 秒控制期限不变，外层 900 秒预算实际用时约 13.901 秒。3,453,361 字节的 complete-stopped-source 仅有 INDEX，未表述为根已独立读取其全文。
+
+common typed [run 51491155909](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51491155909) 的第 20 步仍是实际失败。已保存完整 terminal 1,306,679 字节、26 份完整 SOURCE 原件 831,265 字节和 5 个 INDEX。构建 stdout/stderr 被原工作流重定向，首错没有出现在终端；下一步从固定 artifact 17734596417（ZIP 159,092,288 字节）取回原件，不把失败归因于尚未读取的异常。
+
+外层监督新包已完成根可复放检查：493 项、12 份完整输入 365,511 字节，复放结果与完整作者报告逐字相同。代码保留原内部监督器与 600 秒期限；生产外层只接受 600/2040 秒。13 组真实进程控制、完整 142 文件/63 目录停后复核已实现，实际执行仍待生产 workflow。31 项桥接成功不会转移成外层 13 项通过。
+
+严格六程序表和返回边界 [run 51501925290](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51501925290) 当前排队；六份 mean 原始比较文件恢复 [run 51504012083](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51504012083) 当前排队。七组 native 的三个 mean 比较失败与 float32 标量拒绝的 Owner 指针变化仍保留为未闭合项。HIA 最小只读选择域修复正在完成完整引用重绑定；31889/31896 固定调用统计和严格 Owner 指针比较不会放宽。
+
+正式验收继续为 HOLD：0/2590 native、0/688 derivatives、0/17 subsystems。本次没有宣称全量 PyTorch 重写完成。
+
+## 历史 v51 记录（以下为此前检查时状态）
+
 当前工作分支为 `hia/continuation-20261215`。本次保存七组 native 的完整失败证据，并发布固定六份均值比较文件的恢复工作流；完整入口为 [v51 状态](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v51/status.json) 和 [恢复清单](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v51/recovery-delta.json)。
 
 ## 当前实际结果与修复
