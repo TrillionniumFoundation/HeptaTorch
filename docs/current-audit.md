@@ -15,7 +15,7 @@ F64 完整交付采用173个原 Git 路径，加37文件的独立分块 transpor
 
 归一化保留原494规则：有限数、无穷和有符号零按原字比较，NaN保留原双方均为NaN规则及完整原字。0/494基线、467/494首轮和494/494最终结果均保留。Copy36保留其原AVX2参考，归一化保留其固定AVX512参考。
 
-## 最新统一图：18c，同镜像十组通过
+## 已发布统一图：18c，同镜像十组通过
 
 最新实际合流把 F64 修复、Complex AD 和归一化放进同一份源码。镜像为
 `18c2130be5bbe9b4411d7e5d1ccbbd42442d9c584f47d72a43c2384136130f7f`，
@@ -31,12 +31,32 @@ F64 完整交付采用173个原 Git 路径，加37文件的独立分块 transpor
 | 通用原回归 | 2130＋14通过；358,756字段、195,636帧、2,114完整保存帧回放 |
 | 查询与复制 | identity16、Copy36通过，原owner与CPU规则保留 |
 
-上述十组有重叠，不相加成独立总覆盖量。[统一冻结交付](qualification/r46_current_native_snapshot_v1/UNIFIED_HANDOFF.json)、[合流差量](qualification/r46_current_native_snapshot_v1/UNIFIED_DELTA.json)及[独立四组交付](qualification/r46_current_native_snapshot_v1/STRUCTURE_HANDOFF.json)保留原控制、报告、源／镜像身份与H进程权威。独立公开源码重建、47个冷进程、494项以及Complex／训练核心已执行通过；完整公开包正在准备发布，各组实际执行状态独立登记。
+上述十组有重叠，不相加成独立总覆盖量。[统一冻结交付](qualification/r46_current_native_snapshot_v1/UNIFIED_HANDOFF.json)、[合流差量](qualification/r46_current_native_snapshot_v1/UNIFIED_DELTA.json)及[独立四组交付](qualification/r46_current_native_snapshot_v1/STRUCTURE_HANDOFF.json)保留原控制、报告、源／镜像身份与H进程权威。独立公开源码重建、47个冷进程、494项、F32333以及Complex2／35／56、训练8和组合52已执行通过。[完整公开包](../tools/current_runtime/normalization_complex_union_r46_v1/README.md)已在[013c6c1](https://github.com/TrillionniumFoundation/HeptaTorch/commit/013c6c153c13857398ed7e3e0ac7b8f2a15514b9)发布：377文件／73,574,573字节，完整远端目录树、文件对象、大小和模式均已核对；四组同图结构记录完整归档。
+
+## 原构造函数与R3预算的独立重放
+
+[3171449](https://github.com/TrillionniumFoundation/HeptaTorch/commit/3171449ee6829e83a05a111d928ae6a10d5290cd)发布32文件／7,917,206字节的[独立源码证明包](../tools/current_runtime/original35_independent_domains_r46_v1/README.md)。公开入口恢复138个完整文件，其中78个源依赖；在旧工作目录不可访问的条件下，实际重放原27构造函数／六roots、R3原10预算及六阴性检查。完整4,171函数保留，原GuardVM4096／128限制保持原值。独立构造函数审查的五项全函数变异及拒绝证据也在档案内。
+
+这些结果属于源码域资格。完整source33原报告为29/33，四项FAIL为AsStrided命令路由、resource命令路由、实际resource域和协调器resource路径，均停在F64 geometry辅助函数准入。两个未序列化返回值正补查实际进入／退出或消费过程；[原报告摘要](qualification/r46_current_native_snapshot_v1/ORIGINAL33_18C_REPORTED_OUTCOMES.json)保留这个待核实状态。
+
+## Float64归一化后继：4,195函数
+
+新HIA源包含12个整函数修改、24个新辅助函数和3个字节不变的owner移动；67源文件、49单元、14客户端、21,866外部调用，14项工具链限制保持原值。50个冷进程产生16,007,168字节镜像 `41d3ce9eeab2d438134a138813349cb1465422b776cfb2f5a6de735b4ede314b`。
+
+| 同41d3镜像上的实际集合 | 结果 |
+| --- | --- |
+| Float64归一化主集合与宽度集合 | 494/494＋228/228；保留原精确字／NaN与CPU规则，694个原生Owner及fresh wire replay完整 |
+| F32兼容 | 原归一化494、原221＋ordinary112均通过 |
+| Complex与训练 | 原2／35／56、训练8、组合52分别通过 |
+| F64与通用结构回归 | 原338（含全新72）、2130＋14、identity16、Copy36分别通过 |
+| Saved24 | 12/24；6个output mutation错误文字和6个output alias／AsStrided入口仍失败，24个Owner／replay完整保留 |
+
+完整身份见[源码证明](qualification/r46_current_native_snapshot_v1/F64_NORMALIZATION_SOURCE_V5.json)、[722原比较](qualification/r46_current_native_snapshot_v1/F64_NORMALIZATION_722_V5.json)、[固定资格交付](qualification/r46_current_native_snapshot_v1/F64_NORMALIZATION_HANDOFF_V5.json)、[独立四组交付](qualification/r46_current_native_snapshot_v1/F64_NORMALIZATION_STRUCTURE_V5.json)及[Saved24原比较](qualification/r46_current_native_snapshot_v1/F64_NORMALIZATION_SAVED24_V5.json)。各集合存在重叠，不相加成独立覆盖总数。该后继的公开重建／封装、原完整35组及默认profile晋升仍在推进。
 
 ## 正在闭合的阻塞项
 
-1. **统一图原准入与完整35组。** 在冻结18c上推进source33、原35组／16,365项及原F64 view要求；当前已进入真实source33执行。原测试树、案例、CPU设置与数值／owner谓词保留。默认profile等待这条准入链完成。
-2. **Float64归一化。** 当前公共归一化入口明确拒绝float64；独立后继冻结实际Torch参考与失败基线后补HIA forward/backward。18c保持冻结以完成其原验收。
+1. **统一图原准入与完整35组。** 完成source33全部检查的真实执行、F64 geometry准入以及原35组／16,365项和原F64要求。原测试树、案例、CPU设置与数值／owner谓词保留；29/33原报告和四个失败继续保留，默认profile等待整条准入链完成。
+2. **Float64公开入口与Saved行为。** 41d3已完成固定722例前后向及同图兼容回归；继续公开重建封装，并修复Saved24剩余的6个错误文字与6个输出alias入口。18c与41d3各自保留独立身份和验收边界。
 3. **完整PyTorch语义。** 完整dtype／layout／device、views与mutation、reverse／forward／高阶AD、模块及优化器状态、RNG、序列化、加速器、分布式、编译导出、数据管线与平台集成继续开放。
 
 旧 f84698a4 镜像的35组恢复线完整通过：复用此前25组／4,250项，再新跑尾部10组／12,115项，原最终验证器得到35组／16,365项及F64要求。[恢复交付](qualification/r46_current_native_snapshot_v1/ORIGINAL35_RECOVERY.json)保留旧主进程被取消、旧Half断言失败和严格后继记录。该结果适用于旧镜像；18c正在执行自己的全套准入。
