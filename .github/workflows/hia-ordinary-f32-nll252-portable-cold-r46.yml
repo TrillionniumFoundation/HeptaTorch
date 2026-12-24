@@ -1,0 +1,127 @@
+name: HIA NLLLoss source and exact cold build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hia-ordinary-f32-nll252-portable-cold-r46.yml'
+      - 'tools/current_runtime/ordinary_f32_nllloss_r46_v1/**'
+  pull_request:
+    paths:
+      - '.github/workflows/hia-ordinary-f32-nll252-portable-cold-r46.yml'
+      - 'tools/current_runtime/ordinary_f32_nllloss_r46_v1/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-ordinary-f32-nll252-portable-cold-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source-and-cold-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out the complete published source and stored qualification
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/ordinary_f32_nllloss_r46_v1/
+            /.github/workflows/hia-ordinary-f32-nll252-portable-cold-r46.yml
+      - name: Verify source, stored comparisons, privacy and all 65 cold products
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B -S - <<'PY'
+          import hashlib,json,os,stat,subprocess,sys
+          from pathlib import Path,PurePosixPath
+          def need(ok,message):
+           if not ok:raise AssertionError(message)
+          def pin(data):return {"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()}
+          def encode(value):return (json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+"\n").encode()
+          def parse(data):
+           def pairs(items):
+            result={}
+            for key,value in items:
+             need(key not in result,"duplicate JSON key");result[key]=value
+            return result
+           return json.loads(data,object_pairs_hook=pairs)
+          def read(path):
+           path=Path(path);need(not any(p.is_symlink()for p in(path,*path.parents)),"direct file path")
+           keys=("st_dev","st_ino","st_mode","st_nlink","st_uid","st_gid","st_size","st_mtime_ns","st_ctime_ns")
+           with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW),"rb")as stream:
+            before=os.fstat(stream.fileno());need(stat.S_ISREG(before.st_mode)and before.st_nlink==1,"single regular file")
+            identity=tuple(getattr(before,k)for k in keys);data=stream.read()
+            need(identity==tuple(getattr(os.fstat(stream.fileno()),k)for k in keys),"stable open file")
+           need(identity==tuple(getattr(path.stat(),k)for k in keys),"stable file path")
+           return data,stat.S_IMODE(before.st_mode)
+          def verify_namespace(namespace,config):
+           data,_=read(namespace/"NAMESPACE.json");need(pin(data)==config["namespace"],"pinned namespace")
+           inventory=parse(data)["files"];actual=set()
+           for directory,dirs,files in os.walk(namespace,followlinks=False):
+            need(all(not(Path(directory)/name).is_symlink()for name in dirs),"direct namespace directories")
+            actual.update((Path(directory)/name).relative_to(namespace).as_posix()for name in files)
+           need(actual==set(inventory)|{"NAMESPACE.json"}and len(actual)==config["files"],"exact namespace membership")
+           for relative,expected in inventory.items():
+            path=PurePosixPath(relative);need(not path.is_absolute()and path.as_posix()==relative and all(x not in("","..",".")for x in path.parts)and "\\"not in relative and "\x00"not in relative,"safe public member")
+            body,mode=read(namespace/relative)
+            need(pin(body)=={k:expected[k]for k in("bytes","sha256")}and mode==expected["mode"],"exact public member bytes and mode")
+           return pin(data)
+          def stages(namespace,output,config):
+           package=output/"package"
+           privacy=["--package",str(package)]
+           if config["privacy_namespace"]:privacy+=["--namespace",str(namespace)]
+           return [
+           ("restore","restore_source.py",["--output",str(package)],"PASS_EXACT_MEMBERS_BYTES_MODES"),
+           ("source","verify_source.py",["--package",str(package),"--inverse-output",str(output/"inverses")],config["source_status"]),
+           ("qualification","verify_qualifications.py",["--package",str(package),"--output",str(output/"comparisons")],config["qualification_status"]),
+           ("privacy","verify_privacy.py",privacy,config["privacy_status"]),
+           ("cold","REBUILD_SOURCE.py",["--package",str(package),"--output",str(output/"cold")],"PASS_EXACT_NATIVE_AND_ALL65_COLD_PRODUCTS")]
+          def execute(namespace,output,config):
+           need(not sys.flags.optimize,"assertions must remain enabled")
+           need(not output.exists()and not any(p.is_symlink()for p in output.parents),"fresh output directory")
+           output.mkdir(parents=True,mode=0o700);logs=output/"processes";logs.mkdir()
+           verify_namespace(namespace,config);observations={};records=[]
+           for name,script,args,status in stages(namespace,output,config):
+            command=[sys.executable,"-I","-B","-S",str(namespace/script),*args]
+            stdout=logs/(name+".stdout.bin");stderr=logs/(name+".stderr.bin")
+            code=None;error=None
+            try:
+             with stdout.open("xb")as out,stderr.open("xb")as err:
+              process=subprocess.run(command,stdout=out,stderr=err,env={"PATH":""},timeout=1800)
+              code=process.returncode
+            except BaseException as exc:
+             error=type(exc).__name__+": "+str(exc)
+            rawout=stdout.read_bytes()if stdout.exists()else b"";rawerr=stderr.read_bytes()if stderr.exists()else b""
+            record={"stage":name,"argv":command,"exit_code":code,"error":error,"stdout":pin(rawout),"stderr":pin(rawerr)}
+            (logs/(name+".process.json")).write_bytes(encode(record));records.append(record)
+            need(error is None and code==0 and not rawerr,"stage failed: "+name)
+            result=parse(rawout);need(result["status"]==status,"exact stage status: "+name)
+            observations[name]=result;print(json.dumps({"stage":name,"summary":result},sort_keys=True),flush=True)
+           need(observations["restore"]["count"]==config["restored_files"],"restored member count")
+           source=observations["source"];index=parse(read(output/"package"/"SOURCE_INDEX.json")[0]);need(len(index["candidate"]["source"])==82 and len(index["candidate"]["client"])==14 and source["units"]==64 and source["functions"]==config["functions"] and source["external_calls"]==config["external_calls"]and len(source["parents"])==config["parents"]and all(p["source_files"]==82 and p["client_files"]==14 for p in source["parents"].values()),"complete source and parents")
+           qualification=observations["qualification"];need(qualification["cases"]==qualification["passed"]==config["cases"]and qualification["native"]==config["native"],"stored original qualification")
+           cold=observations["cold"];need(cold["native"]==config["native"]and cold["processes"]==65 and cold["functions"]==config["functions"]and cold["external_calls"]==config["external_calls"]and cold["all_original_limits_preserved"]and cold["full_link_request_reconstructed"]and cold["native_behavior_not_reexecuted"],"exact cold products and original limits")
+           verify_namespace(namespace,config)
+           report={"schema":"heptatorch.r46.portable-source-ci.v1","status":"PASS_PINNED_SOURCE_STORED_COMPARISON_AND_EXACT_COLD65","source_namespace":config["scope"],"namespace":config["namespace"],"native":config["native"],"cases":config["cases"],"cold_processes":65,"observations":observations,"processes":records,"new_native_or_Torch_behavior_executed":False,"full_pytorch_rewrite_complete":False}
+           body=encode(report);(output/"REPORT.json").write_bytes(body)
+           print(json.dumps({"status":report["status"],"report":pin(body),"native":config["native"],"cases":config["cases"],"cold_processes":65,"new_native_or_Torch_behavior_executed":False},sort_keys=True),flush=True)
+          
+          config=json.loads("{\"key\":\"nll252\",\"name\":\"NLLLoss\",\"scope\":\"tools/current_runtime/ordinary_f32_nllloss_r46_v1\",\"privacy_namespace\":true,\"cases\":252,\"files\":78,\"restored_files\":8182,\"functions\":4364,\"external_calls\":24149,\"parents\":5,\"namespace\":{\"bytes\":13383,\"sha256\":\"d5e07da22161e2b6a364fa80d2bad1aff25032d5ee5dafa32fcfe8f0433bff81\"},\"native\":{\"bytes\":16777216,\"sha256\":\"5433bb1555843b293f584104e98d779450f3356e7603355be700e38693c1fc4c\"},\"source_status\":\"PASS_COMPLETE_SOURCE_AND_FIVE_PARENT_INVERSES\",\"qualification_status\":\"PASS_FROZEN_NLLLOSS252_STORED_COMPARISON_AND_WIRE\",\"privacy_status\":\"PASS_RECURSIVE_DECODED_PRIVACY_SCAN\"}")
+          execute(Path(config["scope"]).absolute(),Path(os.environ["RUNNER_TEMP"])/"heptatorch-ordinary-f32-nll252-portable-cold",config)
+          PY
+      - name: Preserve full reconstruction, cold products and process records
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ordinary-f32-nll252-portable-cold-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/heptatorch-ordinary-f32-nll252-portable-cold/
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
