@@ -1,0 +1,76 @@
+{
+  "schema": "heptatorch.operator-inputs-fixture.review-order.derivation.v1",
+  "before": {
+    "path": "continuation/current_operator_inputs_union_v1/dtype-fixture-repair-v1/audit/review_fixture_propagation.js",
+    "blob_sha": "7190606e682cb716f8df181664fb630e412485be",
+    "bytes": 16364,
+    "sha256": "c36b352d5846648015edcc8d8741919a52581daacc7e59d8d5b1b9890c93f8fe"
+  },
+  "after": {
+    "path": "continuation/current_operator_inputs_union_v1/dtype-fixture-repair-v1/audit/ordered-review-v1/review_fixture_propagation.js",
+    "blob_sha": "2d48281fdaad4c51331cc49999156bc73d619049",
+    "bytes": 17078,
+    "sha256": "dddbe953221f6233a0b538a329533df13afb536bb2c45a68f4ec515091b7dfc7"
+  },
+  "edits": [
+    {
+      "before": "async function batch(pins){for(let start=0;start<pins.length;start+=4){const rows=await Promise.allSettled(pins.slice(start,start+4).map(read));for(const row of rows)if(row.status!==\"fulfilled\")throw row.reason;}}",
+      "after": "async function batch(pins){\n for(let start=0;start<pins.length;start+=4){\n  const pending=pins.slice(start,start+4).map(pin=>{\n   const key=pin.path+\"@\"+pin.blob_sha;\n   if(cache.has(key))return {pin,key,cached:true,promise:Promise.resolve(cache.get(key))};\n   need(pin&&Object.keys(pin).sort().join(\",\")===\"blob_sha,bytes,path,sha256\"&&Number.isInteger(pin.bytes)&&pin.bytes>=0,\"complete typed pin \"+key);\n   return {pin,key,cached:false,promise:IO.read(pin)};\n  });\n  const rows=await Promise.allSettled(pending.map(item=>item.promise));\n  for(let index=0;index<pending.length;index++){\n   const item=pending[index],row=rows[index];\n   if(row.status!==\"fulfilled\")throw row.reason;\n   if(item.cached)continue;\n   const pin=item.pin,key=item.key,raw=row.value;\n   need(same(H.identity(raw),{blob_sha:pin.blob_sha,bytes:pin.bytes,sha256:pin.sha256}),\"whole immutable body \"+key);\n   cache.set(key,raw);facts.push(pin);\n  }\n }\n}",
+      "count": 1
+    }
+  ],
+  "all_other_program_bytes_identical": true,
+  "unchanged_assertions": 1959,
+  "unchanged_whole_files": 311,
+  "unchanged_whole_bytes": 19555445,
+  "unchanged_return_structure": true,
+  "unchanged_predicate_texts": [
+    "complete typed pin",
+    "whole immutable body"
+  ],
+  "serialized_result_contract": "JSON.stringify(result, null, 2) + '\\n'",
+  "original_sealed_finding": {
+    "path": "continuation/current_operator_inputs_union_v1/dtype-fixture-repair-v1/audit/hosted-complete-review.json",
+    "blob_sha": "c15dcefb0eac22d77234217a527446651a350077",
+    "bytes": 327936,
+    "sha256": "97f9a75824b2c12a3a597c7e8e655b2baf05faa85598d2cf850853f86f6792bf"
+  },
+  "successor_sealed_finding": {
+    "path": "continuation/current_operator_inputs_union_v1/dtype-fixture-repair-v1/audit/ordered-review-v1/hosted-complete-review.json",
+    "blob_sha": "c15dcefb0eac22d77234217a527446651a350077",
+    "bytes": 327936,
+    "sha256": "97f9a75824b2c12a3a597c7e8e655b2baf05faa85598d2cf850853f86f6792bf"
+  },
+  "controlled_old_reverse_finding": {
+    "path": "continuation/current_operator_inputs_union_v1/dtype-fixture-repair-v1/audit/ordered-review-v1/original-reverse-complete-finding.json",
+    "blob_sha": "30f1045c4117f9b28890f24a443fb80b073cb6c8",
+    "bytes": 327936,
+    "sha256": "99908d6c817becbbeb73f7db256f8e22325f5b3165c7dc76befc8cb169a4f5f0"
+  },
+  "order_controls": {
+    "path": "continuation/current_operator_inputs_union_v1/dtype-fixture-repair-v1/audit/ordered-review-v1/order-controls.json",
+    "blob_sha": "0b936f45fe4b26ec8639360ddd6e099e29b414fb",
+    "bytes": 6832,
+    "sha256": "824261cae97c5de11f5a424389b555f84ce043dce5c88227c6f8f7584808c1fc"
+  },
+  "recording_contract": {
+    "sequential_reads": "existing exact read function remains unchanged",
+    "concurrent_reads": "at most4 complete IO.read calls",
+    "typed_pin_assertions": "declared input order before concurrent reads",
+    "whole_body_assertions_and_facts": "declared input index order after Promise.allSettled",
+    "output_checks_and_facts": "never normalized or reordered after result return",
+    "strict_new_result_equality": "both schedules byte-identical to original327936B finding"
+  },
+  "first_root_failed_comparison": {
+    "original_value_not_retained": true,
+    "cause_not_proven": true,
+    "later_original_replays_exact": true
+  },
+  "production_and_workflow_pins_unchanged": true,
+  "original719060_and_c15d_retained": true,
+  "actual_CPython": false,
+  "actual_HIA": false,
+  "actual_Torch": false,
+  "native_numeric_qualification": false,
+  "full_PyTorch_qualification": false
+}
