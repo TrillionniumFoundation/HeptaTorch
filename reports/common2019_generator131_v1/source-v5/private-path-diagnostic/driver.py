@@ -1,8 +1,8 @@
 import fcntl,hashlib,json,pathlib,sys,types
 probe=sys.stdin.read()
-root=pathlib.Path('/home/qian-qi/heptatorch-1b03-generator131-current2019-src-v4')
+root=(pathlib.Path.home() / 'heptatorch-1b03-generator131-current2019-src-v4')
 prefix=pathlib.Path('/data/heptatorch-1b03-original35/private-v2')
-out=pathlib.Path('/home/qian-qi/heptatorch-1b03-generator131-path-diagnostic-v1')
+out=(pathlib.Path.home() / 'heptatorch-1b03-generator131-path-diagnostic-v1')
 out.mkdir(exist_ok=False)
 p=root/'repository/tests/current_runtime_process.py';raw=p.read_bytes()
 assert hashlib.sha256(raw).hexdigest()=='36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523'

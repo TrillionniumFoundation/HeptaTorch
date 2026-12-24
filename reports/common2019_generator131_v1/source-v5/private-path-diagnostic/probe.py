@@ -1,5 +1,5 @@
 import hashlib,json,pathlib,sys,types
-root=pathlib.Path('/home/qian-qi/heptatorch-1b03-generator131-current2019-src-v4')
+root=(pathlib.Path.home() / 'heptatorch-1b03-generator131-current2019-src-v4')
 prefix=pathlib.Path('/data/heptatorch-1b03-original35/private-v2')
 before=list(sys.path)
 def load(path,name,pin):
