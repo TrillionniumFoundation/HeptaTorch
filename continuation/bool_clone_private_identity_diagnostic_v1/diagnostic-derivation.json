@@ -1,0 +1,97 @@
+{
+  "schema": "heptatorch.bool-clone.private-identity-diagnostic.literal-derivation.v1",
+  "original": {
+    "path": "continuation/bool_clone_raw_preservation_v1/reference_clone.py",
+    "blob_sha": "1c061fba900e1e94656909495e44b35f7e13a046",
+    "bytes": 38764,
+    "sha256": "fa2b7f0be87a04f1b6599995410272a292f729842ae93a830885edc9ca87e550"
+  },
+  "candidate": {
+    "path": "continuation/bool_clone_private_identity_diagnostic_v1/reference_clone.py",
+    "blob_sha": "77593da37fd7a63a3d2b087ebbba1540a8526981",
+    "bytes": 44681,
+    "sha256": "8a478f25bffe0dfb4fdcd8e9b5ec5afb0966425316650b1c2bd09d9e6e0ba55d"
+  },
+  "complete_literal_edits": [
+    {
+      "before": "PREFIX = \"continuation/bool_clone_raw_preservation_v1/\"",
+      "after": "PREFIX = \"continuation/bool_clone_private_identity_diagnostic_v1/\""
+    },
+    {
+      "before": "def child(args):\n",
+      "after": "def process_identity_differences(left,right,path=()):\n    \"\"\"Exact typed differences; complete inputs are separately retained unchanged.\"\"\"\n    if type(left) is not type(right):\n        return [dict(path=list(path),kind=\"type\",left_type=type(left).__name__,\n                     right_type=type(right).__name__,left=left,right=right)]\n    if type(left) is dict:\n        rows=[]\n        for key in sorted(set(left)|set(right)):\n            if key not in left or key not in right:\n                row=dict(path=list(path+(key,)),kind=\"presence\",\n                         left_present=key in left,right_present=key in right)\n                if key in left:row[\"left\"]=left[key]\n                if key in right:row[\"right\"]=right[key]\n                rows.append(row)\n            else:\n                rows.extend(process_identity_differences(left[key],right[key],path+(key,)))\n        return rows\n    if type(left) is list:\n        rows=[]\n        for index in range(max(len(left),len(right))):\n            if index>=len(left) or index>=len(right):\n                row=dict(path=list(path+(index,)),kind=\"presence\",\n                         left_present=index<len(left),right_present=index<len(right))\n                if index<len(left):row[\"left\"]=left[index]\n                if index<len(right):row[\"right\"]=right[index]\n                rows.append(row)\n            else:\n                rows.extend(process_identity_differences(left[index],right[index],path+(index,)))\n        return rows\n    if left!=right:\n        return [dict(path=list(path),kind=\"value\",left=left,right=right)]\n    return []\n\n\ndef process_identity_diagnostic(initial,receipt_actual,actual,updates):\n    expected=dict(initial,environment=dict(initial[\"environment\"],**updates))\n    return dict(initial_process=initial,receipt_actual_process=receipt_actual,\n                actual_process=actual,expected_process=expected,\n                explicit_environment_updates=updates,\n                receipt_matches_actual=receipt_actual==actual,\n                actual_matches_expected=actual==expected,\n                receipt_vs_actual=process_identity_differences(receipt_actual,actual),\n                actual_vs_expected=process_identity_differences(actual,expected),\n                initial_vs_actual=process_identity_differences(initial,actual))\n\n\ndef preserve_private_identity_failure(A,R,root,private,output,error):\n    \"\"\"Retain original failed begin-frame locals; never alter or bypass its rejection.\"\"\"\n    pin=R.FIXED[\"private_boundary\"]\n    A.need(pin[\"path\"]==\"tests/main3908_cumsum_autograd_f32_v1/forward224/private_reference.py\"\n           and pin[\"blob_sha\"]==\"ff5f4eb33a672b33b258a35b85bdfbe6e60b8b66\"\n           and private is not None\n           and Path(private.__file__).absolute()==root/pin[\"path\"],\n           \"diagnostic reads only the original complete private module\")\n    frames=[]\n    cursor=error.__traceback__\n    while cursor is not None:\n        if cursor.tb_frame.f_code is private.begin.__code__:\n            frames.append(cursor)\n        cursor=cursor.tb_next\n    report=dict(schema=\"heptatorch.private-reference.complete-process-identity-diagnostic.v1\",\n                status=\"ORIGINAL_PROCESS_IDENTITY_GUARD_NOT_REACHED\",\n                original_private_boundary=pin,original_error_type=type(error).__name__,\n                original_error_message=str(error),original_begin_returned=None,\n                traceback_begin_frame_count=len(frames),original_guard_relaxed=False,\n                numerical_reference_started=None,qualification=False)\n    if len(frames)==1:\n        report.update(original_begin_returned=False,numerical_reference_started=False)\n        trace=frames[0]\n        A.need(Path(trace.tb_frame.f_code.co_filename).absolute()==root/pin[\"path\"],\n               \"original immutable begin traceback code identity\")\n        local=trace.tb_frame.f_locals\n        report[\"original_frame\"]=dict(filename=trace.tb_frame.f_code.co_filename,\n                                     function=trace.tb_frame.f_code.co_name,line=trace.tb_lineno)\n        needed=(\"initial\",\"receipt\",\"actual\")\n        report[\"complete_identity_locals_present\"]={name:name in local for name in needed}\n        if (type(error) is ValueError\n                and str(error)==\"complete process identity and only explicit environment updates\"\n                and all(name in local for name in needed)):\n            updates=A.decode(A.encode(private.ENVIRONMENT_UPDATES))\n            A.need(A.same(updates,dict(ATEN_CPU_CAPABILITY=\"avx2\",OMP_NUM_THREADS=\"1\",\n                                      MKL_NUM_THREADS=\"1\",OPENBLAS_NUM_THREADS=\"1\")),\n                   \"original four environment updates remain byte-bound and exact\")\n            initial=A.decode(A.encode(local[\"initial\"]))\n            receipt_actual=A.decode(A.encode(local[\"receipt\"][\"actual_process\"]))\n            actual=A.decode(A.encode(local[\"actual\"]))\n            report.update(process_identity_diagnostic(initial,receipt_actual,actual,updates))\n            A.need(not (report[\"receipt_matches_actual\"] and report[\"actual_matches_expected\"]),\n                   \"retained diagnostic preserves the original rejecting predicate\")\n            report.update(status=\"ORIGINAL_COMPLETE_PROCESS_IDENTITY_GUARD_REJECTED\",\n                          complete_original_frame_values_retained=True,\n                          original_provenance=A.decode(A.encode(local[\"prov\"])))\n    return A.put(Path(output)/\"process-identity-diagnostic.json\",A.encode(report))\n\n\ndef child(args):\n"
+    },
+    {
+      "before": "    except BaseException as error:\n        primary = error\n        report[\"primary_failure\"] = dict(type=type(error).__name__, message=str(error), traceback=traceback.format_exc())\n    finally:\n        if state is not None:\n",
+      "after": "    except BaseException as error:\n        primary = error\n        report[\"primary_failure\"] = dict(type=type(error).__name__, message=str(error), traceback=traceback.format_exc())\n        try:\n            report[\"process_identity_failure_diagnostic\"] = preserve_private_identity_failure(\n                A, R, root, locals().get(\"private\"), output, error)\n        except BaseException as diagnostic_error:\n            report[\"retention_failures\"].append(dict(type=type(diagnostic_error).__name__,\n                message=str(diagnostic_error), traceback=traceback.format_exc()))\n    finally:\n        if state is not None:\n"
+    }
+  ],
+  "original_input": {
+    "path": "continuation/bool_clone_raw_preservation_v1/clone-reference-input.json",
+    "blob_sha": "2926fd6d0f122afecfd12b3dad26501030e06cb2",
+    "bytes": 6526,
+    "sha256": "e7e239dd88a22472c277f88f9f6edb2bd3133f8e6830c3b61b1fee409c6a8229"
+  },
+  "candidate_input": {
+    "path": "continuation/bool_clone_private_identity_diagnostic_v1/clone-reference-input.json",
+    "blob_sha": "c14749a520d235c36c7768ff47e793c03dadaf07",
+    "bytes": 6537,
+    "sha256": "26c5270d822f76fe4bb58c092a0725061fa22b14e7c6d562d179774bad818265"
+  },
+  "input_changes": {
+    "programs": {
+      "reference": {
+        "before": {
+          "path": "continuation/bool_clone_raw_preservation_v1/reference_clone.py",
+          "blob_sha": "1c061fba900e1e94656909495e44b35f7e13a046",
+          "bytes": 38764,
+          "sha256": "fa2b7f0be87a04f1b6599995410272a292f729842ae93a830885edc9ca87e550"
+        },
+        "after": {
+          "path": "continuation/bool_clone_private_identity_diagnostic_v1/reference_clone.py",
+          "blob_sha": "77593da37fd7a63a3d2b087ebbba1540a8526981",
+          "bytes": 44681,
+          "sha256": "8a478f25bffe0dfb4fdcd8e9b5ec5afb0966425316650b1c2bd09d9e6e0ba55d"
+        }
+      }
+    }
+  },
+  "unchanged_parent": {
+    "path": "continuation/i64_incremental_native_v1/reference.py",
+    "blob_sha": "f38788e16069e69142d6086589b51e72f4d55ae2",
+    "bytes": 50386,
+    "sha256": "190d9d65ea35ccdbafe2cd479d2af3b58d2706e9259799dacfb25c9173707903"
+  },
+  "unchanged_private_boundary": {
+    "path": "tests/main3908_cumsum_autograd_f32_v1/forward224/private_reference.py",
+    "blob_sha": "ff5f4eb33a672b33b258a35b85bdfbe6e60b8b66",
+    "bytes": 6860,
+    "sha256": "de03220a969f9799c41465351dc82be5ef52253813f64266a8546a6b876d2f62"
+  },
+  "unchanged_24_cases": {
+    "path": "continuation/bool_clone_raw_preservation_v1/cases.py",
+    "blob_sha": "faef0b90c4e8ea4200e7d1af35dadb29f02ed330",
+    "bytes": 8373,
+    "sha256": "8d1fc673e10915bca905af453047c8b6d96163ceeff306b965601c09e55bbd04"
+  },
+  "unchanged_24_selection": {
+    "path": "continuation/bool_clone_raw_preservation_v1/clone-selection.json",
+    "blob_sha": "df532b160c3c66e223d143bdac679c78f5b1457d",
+    "bytes": 2691,
+    "sha256": "84b17dfa198d031ee18b4f94e9bbf6636a62141f6d0b81e11c4fccefcfb41b0c"
+  },
+  "original_guard_expression": "receipt[\"actual_process\"]==actual and actual==dict(initial,environment=dict(initial[\"environment\"],**ENVIRONMENT_UPDATES))",
+  "environment_updates": {
+    "ATEN_CPU_CAPABILITY": "avx2",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1"
+  },
+  "original_predicates_and_private_boundary_unchanged": true,
+  "full_before_after_literal_reversal": true,
+  "new_native_calls": 0,
+  "actual_CPython_executed": false,
+  "actual_Torch_executed": false,
+  "actual_HIA_executed": false,
+  "qualification": false
+}
