@@ -77,6 +77,96 @@ def bootstrap(args):
     return A, custody, root, J, I
 
 
+def client14_contract(A, original, derived, original_expected, derived_expected):
+    for label, actual, expected, keys in (
+            ("recovered original", original, original_expected, {"bytes", "sha256"}),
+            ("derived build", derived, derived_expected, {"blob_sha", "bytes", "sha256"})):
+        A.need(type(actual) is dict and type(expected) is dict
+               and len(actual) == len(expected) == 14 and set(actual) == set(expected),
+               label + " exact fourteen canonical module names")
+        for name, row in actual.items():
+            A.need(type(name) is str and name.startswith("heptatorch/") and name.endswith(".py")
+                   and type(row) is dict and set(row) == {"blob_sha", "bytes", "sha256"}
+                   and type(row["bytes"]) is int and row["bytes"] > 0
+                   and all(type(row[key]) is str and len(row[key]) == width
+                           and all(char in "0123456789abcdef" for char in row[key])
+                           for key, width in (("blob_sha", 40), ("sha256", 64)))
+                   and type(expected[name]) is dict and set(expected[name]) == keys,
+                   label + " complete typed module identity")
+        projected = {name: {key: row[key] for key in keys} for name, row in actual.items()}
+        A.need(A.same(projected, expected), label + " exact independently fixed client14")
+    return dict(schema="heptatorch.operator-union.two-client14-contract.v1",
+        status="PASS_EXACT_ORIGINAL_AND_DERIVED_CLIENT14_SOURCE_ONLY",
+        original_client14=original, derived_build_client14=derived,
+        original_and_derived_domains_checked_separately=True,
+        public_client14_qualification_transferred=False, native_numeric_qualification=False)
+
+
+def client14_source_controls(A, original, derived, original_expected, derived_expected):
+    def clone(value):
+        return A.decode(A.encode(value))
+    baseline = client14_contract(A, original, derived, original_expected, derived_expected)
+    controls = [dict(id="complete-original-and-derived14", expected_rejection=False,
+                     accepted=True)]
+    legacy = A.same({name: {key: row[key] for key in ("bytes", "sha256")}
+                     for name, row in derived.items()}, original_expected)
+    differences = sorted(name for name in original
+        if not A.same({key: original[name][key] for key in ("bytes", "sha256")},
+                      {key: derived[name][key] for key in ("bytes", "sha256")}))
+    A.need(legacy is False and differences == ["heptatorch/__init__.py",
+           "heptatorch/_functional_binary.py", "heptatorch/_tensor.py"],
+           "actual fixed derived14 reproduces the original wrong-domain rejection")
+    controls.append(dict(id="historical-derived14-against-original14",
+                         expected_rejection=True, rejected=True,
+                         original_comparison_result=legacy, different_modules=differences))
+    mutations = []
+    mutations.append(("swapped-client-domains", clone(derived), clone(original)))
+    mutations.append(("original-used-as-derived", clone(original), clone(original)))
+    mutations.append(("derived-used-as-original", clone(derived), clone(derived)))
+    for side in ("original", "derived"):
+        left, right = clone(original), clone(derived)
+        target = left if side == "original" else right
+        target.pop("heptatorch/_tensor.py")
+        mutations.append(("missing-" + side + "-module", left, right))
+        left, right = clone(original), clone(derived)
+        target = left if side == "original" else right
+        target["heptatorch/_unexpected.py"] = clone(target["heptatorch/_tensor.py"])
+        mutations.append(("extra-" + side + "-module", left, right))
+    for side, field, replacement in (
+            ("original", "sha256", "0" * 64),
+            ("derived", "sha256", "0" * 64),
+            ("derived", "blob_sha", "0" * 40),
+            ("original", "bytes", True)):
+        left, right = clone(original), clone(derived)
+        target = left if side == "original" else right
+        target["heptatorch/_tensor.py"][field] = replacement
+        mutations.append(("wrong-" + side + "-" + field, left, right))
+    left, right = clone(original), clone(derived)
+    right["heptatorch/_tensor.py"]["extra"] = None
+    mutations.append(("extra-derived-identity-field", left, right))
+    A.need(len(mutations) == 12, "all twelve distinct client14 refusals")
+    for name, left, right in mutations:
+        try:
+            client14_contract(A, left, right, original_expected, derived_expected)
+        except ValueError as error:
+            controls.append(dict(id=name, expected_rejection=True, rejected=True,
+                                 error_type=type(error).__name__, error_message=str(error)))
+        else:
+            raise ValueError("client14 mutation accepted: " + name)
+    A.need(len(controls) == 14 and len({row["id"] for row in controls}) == 14,
+           "complete one positive, historical failure and twelve mutation observations")
+    A.need(A.same(baseline, client14_contract(A, original, derived,
+                                            original_expected, derived_expected)),
+           "all original complete client identities unchanged after mutation controls")
+    return dict(schema="heptatorch.operator-union.client14-contract-source-controls.v1",
+        status="PASS_COMPLETE_SEPARATE_CLIENT14_SOURCE_CONTROLS",
+        total=14, accepted=1, historical_wrong_domain_rejection=1, mutation_refusals=12,
+        controls=controls, complete_client14_admission=baseline,
+        actual_CPython_source_execution=True, actual_HIA_compilation=False,
+        actual_HIA_execution=False, actual_Torch_execution=False,
+        native_numeric_qualification=False, full_PyTorch_qualification=False)
+
+
 def source_state(A, custody, repository, I, repair, J):
     root, repair = Path(repository), Path(repair).absolute()
     scope = repair.parent
@@ -142,11 +232,20 @@ def source_state(A, custody, repository, I, repair, J):
            "exact final union aggregate, original build client and all fourteen limits")
     metadata_pin = report["complete_evidence_reports"]["metadata-source.json"]["pin"]
     metadata = A.decode(custody.read(repair / "metadata-source.json", metadata_pin, 64 << 20))
-    A.whole_tree(custody, client, metadata["after_client14"])
-    A.need(len(metadata["after_client14"]) == 14
-           and A.same({name: {key: value[key] for key in ("bytes", "sha256")}
-                       for name, value in metadata["after_client14"].items()}, C["after_client14"]),
-           "original build-only client14 separate from the complete final public client14")
+    joint_pin = metadata_I["fixed"]["joint_input"]
+    joint_I = A.decode(custody.read(root / joint_pin["path"], joint_pin, 1 << 20))
+    original_client = scope / "recovered/hardsigmoid-client14"
+    original_bytes = A.whole_tree(custody, original_client, C["after_client14"])
+    derived_bytes = A.whole_tree(custody, client, metadata["after_client14"])
+    original_identities = {name: A.identity(raw) for name, raw in original_bytes.items()}
+    derived_identities = {name: A.identity(raw) for name, raw in derived_bytes.items()}
+    A.need(metadata["parent_client14"] == report["parent_client14"] == str(original_client)
+           and metadata["client14"] == str(client)
+           and A.same(metadata["original_client14"], original_identities)
+           and A.same(metadata["after_client14"], derived_identities),
+           "whole metadata producer binds both separate original and derived client roots")
+    client_controls = client14_source_controls(A, original_identities, derived_identities,
+                                               C["after_client14"], joint_I["expected_client14"])
     hia_pin = report["complete_evidence_reports"]["final-hia-source.json"]["pin"]
     hia = A.decode(custody.read(repair / "final-hia-source.json", hia_pin, 64 << 20))
     actual = A.whole_tree(custody, candidate, hia["complete_source70"])
@@ -162,6 +261,8 @@ def source_state(A, custody, repository, I, repair, J):
         complete_stopped_source=complete, complete_source_phases=phases,
         complete_original_recovery=recovered, actual_context=context, original_contract=contract_pin,
         parent_source=report["parent_source"], parent_client14=report["parent_client14"],
+        complete_client14_contract_SOURCE_controls=client_controls,
+        derived_client14_fixed_input=joint_pin,
         public_client14=report["public_client14"], build_client14=str(client),
         original64MiB_reports_and4MiB_receipts_unchanged=True,
         same_job_fresh_run_and_read=True, numeric_qualification=False)

@@ -395,6 +395,50 @@ def read_cold(A, custody, S, R, root, scope, W, I):
     return value
 
 
+def read_failed_cold(A, custody, S, R, root, scope, W, intent, partial):
+    value = partial["value"]
+    require(value["schema"] == "heptatorch.current-operator-union.two-cold.v1"
+            and value["status"] in ("FAIL_ACTUAL_CURRENT_OPERATOR_UNION_COLD_PRESERVED",
+                                    "FAIL_ACTUAL_CURRENT_OPERATOR_UNION_COLD_CUSTODY_PRESERVED")
+            and value["repair"] == str(scope / "repair")
+            and value["actual_native_application_executed"] is False
+            and value["actual_Torch"] is False and value["numeric_qualification"] is False
+            and value["full_PyTorch_qualification"] is False,
+            "whole original failed cold report and unchanged qualification boundaries")
+    observed = value["actual_HIA_compilation"]
+    require(observed is None or type(observed) is bool, "exact original cold observation tri-state")
+    directory = scope / "cold-process"
+    require(intent["directory"] == str(directory) and intent["seconds"] == 2040
+            and intent["argv"][4] == str(root / W["programs"]["cold"]["path"]),
+            "same fixed original cold child and unchanged deadline")
+    saved = A.decode(custody.read(directory / "runner.json", limit=4 << 20))
+    terminal = R.stopped(A, custody, S, directory, intent["argv"], 2040, saved, {1}, True)
+    stdout = A.decode(custody.read(directory / "runner.stdout",
+                                   terminal["complete_streams"]["stdout"], 64 << 20))
+    require(A.same(stdout, dict(status=value["status"], report=partial["fact"],
+                actual_HIA_compilation=observed, actual_native_application_executed=False,
+                actual_Torch=False, numeric_qualification=False, full_PyTorch_qualification=False)),
+            "complete stopped child stdout binds the whole original failure report")
+    errors = {}
+    for key in ("error", "retention_error"):
+        if key in value:
+            error = value[key]
+            require(type(error) is dict and set(error) == {"type", "message", "traceback"}
+                    and all(type(error[field]) is str for field in error),
+                    "complete original exception fields without truncation")
+            errors[key] = A.decode(A.encode(error))
+    require(errors, "at least one original cold error or custody error retained")
+    custody.stable()
+    return dict(schema="heptatorch.operator-union.complete-cold-failure.v1",
+        status="COMPLETE_ORIGINAL_FAILED_COLD_REPORT_BOUND",
+        original_report=partial["fact"], original_producer=W["programs"]["cold"],
+        complete_stopped_failed_child=terminal, complete_original_errors=errors,
+        actual_HIA_compilation=observed,
+        whole_original_report_read=True, error_text_is_original_not_outer_replacement=True,
+        original_report_remains_in_artifact=True, no_error_fields_truncated=True,
+        numeric_qualification=False, full_PyTorch_qualification=False)
+
+
 def main():
     parser = argparse.ArgumentParser(allow_abbrev=False)
     for name in ("repository", "input", "input-sha256", "retained-root", "scope"):
@@ -531,6 +575,8 @@ def main():
                 observed = partial["value"]["actual_HIA_compilation"]
                 require(observed is None or type(observed) is bool, "exact cold observation tri-state")
                 report["actual_HIA_compilation"] = observed
+                report["complete_original_cold_failure"] = read_failed_cold(
+                    A, custody, S, R, root, scope, W, report["phase_intents"]["cold"], partial)
             except BaseException as retained_error:
                 report["failed_cold_read_error"] = dict(type=type(retained_error).__name__,
                     message=str(retained_error), traceback=traceback.format_exc())
@@ -565,7 +611,9 @@ def main():
             source_report=report.get("complete_source_readback"),
             cold_report=report.get("complete_cold_readback"),
             failure=report.get("primary"), retention_error=report.get("retention_error"),
-            failed_cold_original_report=report.get("failed_cold_original_report"))
+            failed_cold_original_report=report.get("failed_cold_original_report"),
+            complete_original_cold_failure=report.get("complete_original_cold_failure"),
+            failed_cold_read_error=report.get("failed_cold_read_error"))
         A.put_complete_report(scope / "cold-qualification-summary.json", A.encode(cold_summary))
         summary = dict(schema="heptatorch.current-operator-union.cold-summary.v1", status=report["status"],
                        report=pin, primary=report.get("primary"), retention_error=report.get("retention_error"),
@@ -577,7 +625,9 @@ def main():
                        actual_HIA_execution=False, actual_Torch=False, native_numeric_qualification=False,
                        physical_relocation_verification=report["physical_relocation_verification"],
                        full_PyTorch_qualification=False,
-                       all14_original_limits_unchanged=True)
+                       all14_original_limits_unchanged=True,
+                       complete_original_cold_failure=report.get("complete_original_cold_failure"),
+                       failed_cold_read_error=report.get("failed_cold_read_error"))
         A.put_complete_report(scope / "workflow-summary.json", A.encode(summary))
         print(json.dumps(summary, sort_keys=True, allow_nan=False), flush=True)
     return exit_code
