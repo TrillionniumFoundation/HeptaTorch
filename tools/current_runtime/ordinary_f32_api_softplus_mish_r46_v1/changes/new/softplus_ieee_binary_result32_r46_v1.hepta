@@ -1,0 +1,23 @@
+fn softplus_ieee_binary_result32_r46_v1(left:u64,right:u64,value:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(left:u64,right:u64,value:u64)
+  word_mask:u64 = const() {"value":4294967295}
+  left_word:u64 = bit.and(left,word_mask)
+  right_word:u64 = bit.and(right,word_mask)
+  value_word:u64 = bit.and(value,word_mask)
+  magnitude_mask:u64 = const() {"value":2147483647}
+  infinity:u64 = const() {"value":2139095040}
+  quiet_bit:u64 = const() {"value":4194304}
+  indefinite:u64 = const() {"value":4290772992}
+  left_magnitude:u64 = bit.and(left_word,magnitude_mask)
+  right_magnitude:u64 = bit.and(right_word,magnitude_mask)
+  value_magnitude:u64 = bit.and(value_word,magnitude_mask)
+  left_nan:bool = compare.gt(left_magnitude,infinity)
+  right_nan:bool = compare.gt(right_magnitude,infinity)
+  value_nan:bool = compare.gt(value_magnitude,infinity)
+  quiet_left:u64 = bit.or(left_word,quiet_bit)
+  quiet_right:u64 = bit.or(right_word,quiet_bit)
+  classified_value:u64 = select(value_nan,indefinite,value_word)
+  right_result:u64 = select(right_nan,quiet_right,classified_value)
+  result:u64 = select(left_nan,quiet_left,right_result)
+  ret(result)
+end
