@@ -1,0 +1,85 @@
+fn native_f32_softplus_precise_phase_exp_v1(word:u64,phase:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(word:u64,phase:u64)
+  zero_phase:u64 = const() {"value":0}
+  scalar_phase:bool = compare.eq(phase,zero_phase)
+  branch scalar_phase classify(word) vector(word,phase)
+block vector(vector_word:u64,vector_phase:u64)
+  vector_result:u64 = call(vector_word,vector_phase) {"function":"native_softplus_phase_exp"}
+  ret(vector_result)
+block classify(class_word:u64)
+  magnitude_mask:u64 = const() {"value":2147483647}
+  magnitude:u64 = bit.and(class_word,magnitude_mask)
+  infinity:u64 = const() {"value":2139095040}
+  is_nan:bool = compare.gt(magnitude,infinity)
+  branch is_nan nan(class_word) bounds(class_word,magnitude)
+block nan(nan_word:u64)
+  quiet_bit:u64 = const() {"value":4194304}
+  quiet_word:u64 = bit.or(nan_word,quiet_bit)
+  ret(quiet_word)
+block bounds(bound_word:u64,bound_abs:u64)
+  large_limit:u64 = const() {"value":1120927744}
+  large:bool = compare.ge(bound_abs,large_limit)
+  branch large saturated(bound_word) tiny(bound_word,bound_abs)
+block saturated(saturated_word:u64)
+  saturated_sign_mask:u64 = const() {"value":2147483648}
+  saturated_sign:u64 = bit.and(saturated_word,saturated_sign_mask)
+  saturated_zero:u64 = const() {"value":0}
+  saturated_negative:bool = compare.ne(saturated_sign,saturated_zero)
+  saturated_infinity:u64 = const() {"value":2139095040}
+  saturated_result:u64 = select(saturated_negative,saturated_zero,saturated_infinity)
+  ret(saturated_result)
+block tiny(tiny_word:u64,tiny_abs:u64)
+  tiny_limit:u64 = const() {"value":855638016}
+  tiny_selected:bool = compare.le(tiny_abs,tiny_limit)
+  branch tiny_selected one() reduce(tiny_word)
+block one()
+  exact_one:u64 = const() {"value":1065353216}
+  ret(exact_one)
+block reduce(reduce_word:u64)
+  inverse_ln2:u64 = const() {"value":1069066811}
+  estimate:u64 = call(reduce_word,inverse_ln2) {"function":"mulf"}
+  rounding_mode:u64 = const() {"value":0}
+  rounded:u64 = call(estimate,rounding_mode) {"function":"opt_in_round_rne_word"}
+  scale_magnitude:u64 = call(rounded) {"function":"round_magnitude"}
+  wide_scale:u64 = call(rounded) {"function":"widen32"}
+  wide_input:u64 = call(reduce_word) {"function":"widen32"}
+  wide_ln2:u64 = const() {"value":4604418534313441775}
+  scale_ln2:u64 = call(wide_scale,wide_ln2) {"function":"mul64"}
+  remainder:u64 = call(wide_input,scale_ln2) {"function":"sub64"}
+  c14:u64 = const() {"value":4443145680587881629}
+  c13:u64 = const() {"value":4460272573143870729}
+  product13:u64 = call(c14,remainder) {"function":"mul64"}
+  capacity_arg_4_2_0:u64 = const() {"value":4477122120089393304}
+  capacity_arg_4_2_1:u64 = const() {"value":4493156764026750180}
+  capacity_arg_4_2_2:u64 = const() {"value":4508805057796939612}
+  c10:u64,product10:u64 = call(product13,c13,remainder,capacity_arg_4_2_0,capacity_arg_4_2_1,capacity_arg_4_2_2) {"function":"capacity_f32_math_parameter_region_4_r46_v1"}
+  capacity_arg_4_3_0:u64 = const() {"value":4523617214285662004}
+  capacity_arg_4_3_1:u64 = const() {"value":4537941361671905306}
+  capacity_arg_4_3_2:u64 = const() {"value":4551452160554016794}
+  c7:u64,product7:u64 = call(product10,c10,remainder,capacity_arg_4_3_0,capacity_arg_4_3_1,capacity_arg_4_3_2) {"function":"capacity_f32_math_parameter_region_4_r46_v1"}
+  capacity_arg_4_4_0:u64 = const() {"value":4564047942368979991}
+  capacity_arg_4_4_1:u64 = const() {"value":4575957461383581969}
+  capacity_arg_4_4_2:u64 = const() {"value":4586165620538955093}
+  c4:u64,product4:u64 = call(product7,c7,remainder,capacity_arg_4_4_0,capacity_arg_4_4_1,capacity_arg_4_4_2) {"function":"capacity_f32_math_parameter_region_4_r46_v1"}
+  capacity_arg_4_5_0:u64 = const() {"value":4595172819793696085}
+  capacity_arg_4_5_1:u64 = const() {"value":4602678819172646912}
+  capacity_arg_4_5_2:u64 = const() {"value":4607182418800017408}
+  c1:u64,product1:u64 = call(product4,c4,remainder,capacity_arg_4_5_0,capacity_arg_4_5_1,capacity_arg_4_5_2) {"function":"capacity_f32_math_parameter_region_4_r46_v1"}
+  polynomial1:u64 = call(product1,c1) {"function":"add64"}
+  c0:u64 = const() {"value":4607182418800017408}
+  product0:u64 = call(polynomial1,remainder) {"function":"mul64"}
+  polynomial0:u64 = call(product0,c0) {"function":"add64"}
+  scale_sign_mask:u64 = const() {"value":2147483648}
+  scale_sign:u64 = bit.and(reduce_word,scale_sign_mask)
+  scale_zero:u64 = const() {"value":0}
+  scale_negative:bool = compare.ne(scale_sign,scale_zero)
+  scale_bias:u64 = const() {"value":1023}
+  exponent_positive:u64 = int.add.wrap(scale_bias,scale_magnitude)
+  exponent_negative:u64 = int.sub.wrap(scale_bias,scale_magnitude)
+  scale_exponent:u64 = select(scale_negative,exponent_negative,exponent_positive)
+  exponent_shift:u64 = const() {"value":52}
+  scale_word:u64 = int.shl.checked(scale_exponent,exponent_shift)
+  wide_result:u64 = call(polynomial0,scale_word) {"function":"mul64"}
+  final_result:u64 = call(wide_result) {"function":"narrow64"}
+  ret(final_result)
+end
