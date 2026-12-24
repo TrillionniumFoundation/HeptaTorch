@@ -17,7 +17,7 @@ PREFIX = "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-
 SELF_PATH = "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/native-workflow-v1/archive_outputs.py"
 INPUT_PATH = "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/native-workflow-v1/archive-input.json"
 ORIGINAL_ARCHIVE = json.loads(r'''{"path":"continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-context-v1/archive_outputs.py","blob_sha":"288a4b26cd65f8c0951370bd64893f2885b24876","bytes":15545,"sha256":"a7ca8b7928b3c0741f48d9582e1e2fed3a644100aebcddea00eb51be78f2dd6f"}''')
-COMMON_FIXTURE = json.loads(r'''{"path":"continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-context-v1/fixture-input.json","blob_sha":"7a23da4b0a4d62062882f5245f27e58e250bb3b0","bytes":341745,"sha256":"f7f9bbdfa7482ff41cb43f7e3efd3e3944c6dfb5f8abe69d783bc28ee7b2058d"}''')
+COMMON_FIXTURE = json.loads(r'''{"path":"continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-context-v1/fixture-input.json","blob_sha":"9bf5e25b20b6033c9e4ab3028e2883a279ee08d2","bytes":341745,"sha256":"0c9912eac936c40ad7e2d21fdea75688be1f2e82000437859fa5153e542e3376"}''')
 HELPER = json.loads(r'''{"path":"tools/archive_evidence.py","blob_sha":"4419019b27ec187040e0252e89b864539e2b5a37","bytes":10190,"sha256":"5c2228a96c9e8fb57cd5b73d983ef0b5b1c36da26293d165deac0049b8e5b796"}''')
 
 def readback_complete_archive(helper, target, roots, manifest):

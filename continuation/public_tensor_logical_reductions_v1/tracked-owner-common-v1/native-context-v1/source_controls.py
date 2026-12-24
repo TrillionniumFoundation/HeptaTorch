@@ -14,7 +14,7 @@ import traceback
 import types
 
 PREFIX = "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-context-v1/"
-GUARD = json.loads("{\"path\":\"continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-context-v1/require_build_source.py\",\"blob_sha\":\"7752baae4893aed328cb96dc071d033677674707\",\"bytes\":69559,\"sha256\":\"8950e8e501909d16c944198ccb8a0e68947e972fbf2edf64a9e018dd50cd791e\"}")
+GUARD = json.loads("{\"path\":\"continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-context-v1/require_build_source.py\",\"blob_sha\":\"c30da1a637633e09536b5c4cbf57f839d71a5810\",\"bytes\":71302,\"sha256\":\"915df93d22404d6d8fd19e7333ea42605477150aa2b389c722786ae1ffcd0291\"}")
 EMBEDDED = json.loads("[{\"blob_sha\":\"48ed5baefaea7320bbd446d9c025c1c9c752bfcf\",\"bytes\":3782,\"sha256\":\"c7f5f748df860ba18ccf83ae46bab69e599fe6ff9281daa8f702319526249789\"},{\"blob_sha\":\"79aea4fd240b5ff76c17bcef3e56d0f68686bf80\",\"bytes\":2235,\"sha256\":\"04043468b81da34ca9886e5d2bfe2ca740b7f6cb03ce08de9a4da55560109cba\"},{\"blob_sha\":\"2bff7972b7471f7110a629fa0d0c7908038dc82d\",\"bytes\":905,\"sha256\":\"4da83d3cfca498f16d0f45f8fe15f2285e56dd9dde9d9e7e609b997b1b534d76\"},{\"blob_sha\":\"60b2fe49f85ef36980de869b2decccd4df4aaca0\",\"bytes\":9788,\"sha256\":\"57ff87cbb842f67f8cb1f7f854fad234eda05cd527e9540f1294087cd21dd946\"}]")
 
 
@@ -325,6 +325,65 @@ def current_context_binding_controls(root, source, config, guard):
         actual_native=False,actual_Torch=False,native_qualification_granted=False)
 
 
+def complete_report_boundary_controls(output, guard):
+    """Exercise complete byte reads on synthetic files, separately from numerical evidence."""
+    directory = output / "complete-report-boundary"
+    guard.need(not directory.exists() and not directory.is_symlink(),
+               "fresh full-report boundary SOURCE fixtures")
+    directory.mkdir()
+    rows = []
+    def positive(name, size):
+        path = directory / (name + ".bin")
+        raw = b"R" * size
+        with path.open("xb") as stream:
+            guard.need(stream.write(raw) == len(raw), "complete synthetic fixture write")
+        body, fact = guard.read_entry_source_report(path)
+        guard.need(body == raw and fact["identity"] == guard.identity(raw)
+                   and guard.read_entry_source_report(path) == (body, fact),
+                   "all complete fixture bytes and physical fields survive repeated reads")
+        rows.append(dict(name=name, status="PASS", positive=True,
+                         complete_file=fact, complete_bytes=size))
+        return path
+    def refused(name, action, message):
+        try:
+            action()
+        except AssertionError as error:
+            guard.need(message in str(error), "exact full-report boundary refusal")
+            rows.append(dict(name=name, status="PASS", positive=False,
+                             exception_type=type(error).__name__, complete_error=str(error)))
+        else:
+            raise AssertionError("full-report boundary accepted " + name)
+    positive("small-complete-report", 37)
+    observed = positive("observed-complete-report-above-old-limit", 1052768)
+    refused("old-limit-refuses-observed-complete-report",
+            lambda: guard.bounded(observed, 1 << 20),
+            "whole file is inside its original bound")
+    positive("exact-two-MiB-complete-report", 2 << 20)
+    too_large = directory / "one-byte-over-limit.bin"
+    payload = b"X" * ((2 << 20) + 1)
+    with too_large.open("xb") as stream:
+        guard.need(stream.write(payload) == len(payload), "complete over-limit fixture")
+    refused("one-byte-over-limit-refused", lambda: guard.read_entry_source_report(too_large),
+            "whole file is inside its original bound")
+    alias = directory / "symbolic-link-report"
+    alias.symlink_to(observed)
+    try:
+        refused("symbolic-link-report-refused", lambda: guard.read_entry_source_report(alias),
+                "canonical complete regular file")
+    finally:
+        alias.unlink()
+    guard.need([row["name"] for row in rows] == guard.ENTRY_SOURCE_REPORT_CONTROL_NAMES
+               and len(rows) == 6 and sum(row["positive"] for row in rows) == 3,
+               "all six full-report boundary controls")
+    return dict(schema="heptatorch.common-build.entry-report-boundary-controls.v1",
+                status="PASS_COMPLETE_ENTRY_REPORT_BOUNDARY_SOURCE_ONLY",
+                maximum_bytes=guard.ENTRY_SOURCE_REPORT_LIMIT,
+                original_reader_maximum_bytes=1 << 20, original_observed_bytes=1052768,
+                controls=rows, control_count=6, positive_count=3, rejection_count=3,
+                actual_CPython=True, actual_file_IO=True, synthetic_byte_fixtures_only=True,
+                actual_native=False, actual_Torch=False, native_qualification_granted=False)
+
+
 def run(root, fixture_raw, fixture, output, guard):
     need = guard.need
     config_raw, unused = guard.exact(root, guard.FIXED_INPUT)
@@ -520,6 +579,7 @@ def run(root, fixture_raw, fixture, output, guard):
         need(guard.exact(root,row["pin"])[1] == row["fact"], "all whole SOURCE control inputs unchanged")
     need(len(results) == 64 and len({row["name"] for row in results}) == len(results),
          "all distinct current build SOURCE controls retained")
+    report_boundary = complete_report_boundary_controls(output, guard)
     typed_controls = typed_inventory_controls(root, output, guard)
     source = Path(os.environ["HIA_COMMON_SOURCE_DIR"])
     need(output == source / "native-entry-source", "exact current common entry SOURCE directory")
@@ -536,6 +596,7 @@ def run(root, fixture_raw, fixture, output, guard):
         complete_supervised_context_source_readback=context_readback_fact,
         complete_context_source_controls=context_controls,
         controls=results,control_count=len(results),all_controls_passed=True,
+        complete_report_boundary_controls=report_boundary,
         typed_inventory_controls=typed_controls, original64_controls_unchanged_in_population=True,
         actual_CPython=True,actual_file_IO=True,actual_HIA_compiler=False,actual_native=False,actual_Torch=False,
         full_PyTorch_qualification=False,native_qualification_granted=False,

@@ -21,6 +21,8 @@ CONTEXT_FIELDS = ["GITHUB_ACTIONS","GITHUB_REPOSITORY","GITHUB_REF","GITHUB_WORK
 PIN_FIELDS = {"path", "blob_sha", "bytes", "sha256"}
 AUTH_STATUS = "PASS_CURRENT_COMMON_BUILD_SOURCE_ADMISSION_ONLY"
 CONTROL_STATUS = "PASS_COMMON_BUILD_ENTRY_SOURCE_CONTROLS_ONLY"
+ENTRY_SOURCE_REPORT_LIMIT = 2 << 20
+ENTRY_SOURCE_REPORT_CONTROL_NAMES = ["small-complete-report","observed-complete-report-above-old-limit","old-limit-refuses-observed-complete-report","exact-two-MiB-complete-report","one-byte-over-limit-refused","symbolic-link-report-refused"]
 SOURCE_OUTPUT_POLICY = json.loads("{\"schema\":\"heptatorch.common-build.closed-source-output-inventory-policy.v1\",\"producer\":{\"path\":\"continuation/public_tensor_logical_reductions_v1/tracked-owner-composition-v1/source_controls.py\",\"blob_sha\":\"06a9da4686db49517d9ce571e3a87d8b4a034703\",\"bytes\":62605,\"sha256\":\"012d254ab23d7edfe3d77daa7fb6d0e8cd4bd8da4019ca469c3942d0dab0a2b5\"},\"producer_function_name\":\"physical_source_controls\",\"producer_function_identity\":{\"blob_sha\":\"9abc8a6e9f654758c13d876930b6d46c2a2e9c16\",\"bytes\":1138,\"sha256\":\"f91a012ddb23154b5e713fd34e1f9809d431ccf004d87fcfff860d1a4280db3f\"},\"producer_function_complete_source\":\"def physical_source_controls(output, frontend):\\n    directory = output / \\\"physical-source-controls\\\"\\n    directory.mkdir(exist_ok=False)\\n    path = directory / \\\"complete.txt\\\"\\n    original = b\\\"complete original logical tracked SOURCE fixture\\\\n\\\"\\n    frontend.save(path, original)\\n    raw, before = whole(path, identity(original))\\n    need(raw == original and whole(path, identity(original))[1] == before,\\n         \\\"same-helper full real-file physical identity\\\")\\n    path.write_bytes(original + b\\\"changed\\\\n\\\")\\n    need(whole(path)[1] != before, \\\"a changed complete real file is not its original physical receipt\\\")\\n    changed_error = expect_failure(lambda: whole(path, identity(original)), ValueError,\\n                                   \\\"complete declared byte count\\\")\\n    link = directory / \\\"source-symlink\\\"\\n    link.symlink_to(path)\\n    link_error = expect_failure(lambda: whole(link), ValueError, \\\"canonical regular whole file\\\")\\n    return [dict(name=\\\"complete-real-file-change-is-refused\\\", status=\\\"PASS\\\", complete_error=changed_error),\\n            dict(name=\\\"actual-source-symlink-is-refused\\\", status=\\\"PASS\\\", complete_error=link_error)]\\n\\n\\n\",\"frontend\":{\"path\":\"continuation/public_tensor_logical_reductions_v1/frontend-source-v1/source_controls.py\",\"blob_sha\":\"d4b62a7ada18788386a1535bf20f7a491690bdab\",\"bytes\":60796,\"sha256\":\"c02bf91b8fe3725ecad0ff2da49e0b711677de7d2e402f3050cb688cb21d02ca\"},\"report_schema\":\"heptatorch.public-logical-reductions.tracked-owner-source-report.v1\",\"report_status\":\"PASS_ACTUAL_CPYTHON_LOGICAL_TRACKED_OWNER_SOURCE_ONLY\",\"scope_roots\":[\"logical-controls\",\"controls\"],\"fixed_root_files\":[\"compile-report.json\",\"compile-stdout.txt\",\"compile-stderr.txt\",\"compile-exit.txt\",\"logical-stdout.txt\",\"logical-stderr.txt\",\"logical-exit.txt\",\"stdout.txt\",\"stderr.txt\",\"common-exit.txt\",\"source-summary.json\",\"native-entry-source/report.json\"],\"special_path\":\"logical-controls/physical-source-controls/source-symlink\",\"target_relative\":\"logical-controls/physical-source-controls/complete.txt\",\"target_complete_text\":\"complete original logical tracked SOURCE fixture\\nchanged\\n\",\"target_identity\":{\"blob_sha\":\"68642e192931dbeef4938ac96f661d5a74a87573\",\"bytes\":57,\"sha256\":\"8e338e4089ba1e9656dd0bce80a5cc8587ea2134dd94259abf28a9c73d4b5425\"},\"special_type\":\"symbolic-link\",\"follow_special_nodes\":false,\"ordinary_files_remain_canonical\":true,\"unknown_special_nodes_rejected\":true,\"all_directories_censused\":true,\"max_regular_plus_special_files\":8192,\"max_directories\":8192,\"min_regular_plus_special_files\":30,\"mutation_of_producer_output_permitted\":false}")
 SOURCE_INVENTORY_CONTROL_NAMES = json.loads("[\"actual-original-rejection-producer-and-typed-positive\",\"repeat-complete-typed-inventory-stable\",\"missing-original-rejection-symlink\",\"relative-link-text\",\"changed-internal-link-target\",\"dangling-link-target\",\"unknown-symbolic-link\",\"aliased-source-directory\",\"unknown-FIFO-node\",\"rejection-link-replaced-by-file\",\"rejection-link-replaced-by-directory\",\"original-target-bytes-changed\",\"original-target-hardlink\",\"original-control-name-changed\",\"original-control-error-changed\",\"original-target-replaced-by-symlink\",\"ordinary-file-added-after-admission\",\"ordinary-file-removed-after-admission\",\"ordinary-file-replaced-with-same-bytes\",\"empty-directory-removed-after-admission\",\"symlink-replaced-with-same-target\",\"typed-snapshot-unknown-field\",\"typed-repeated-integer-value-became-float\"]")
 SOURCE_INVENTORY_TYPE_PATHS = json.loads("[[\"producer\",\"bytes\"],[\"producer_function\",\"bytes\"],[\"rejected_fixture_nodes\",0,\"producer\",\"bytes\"],[\"rejected_fixture_nodes\",0,\"producer_function\",\"bytes\"],[\"rejected_fixture_nodes\",0,\"link_text_identity\",\"bytes\"],[\"rejected_fixture_nodes\",0,\"target_fact\",\"identity\",\"bytes\"],[\"rejected_fixture_nodes\",0,\"target_fact\",\"stat\",\"links\"],[\"control_report\",\"identity\",\"bytes\"],[\"control_report\",\"stat\",\"links\"]]")
@@ -112,6 +114,11 @@ def bounded(path, limit=1 << 26):
     raw, fact = physical(path)
     need(len(raw) <= limit, "complete bounded file")
     return raw, fact
+
+
+def read_entry_source_report(path):
+    """Read this full SOURCE report under its explicit two-MiB role bound."""
+    return bounded(path, ENTRY_SOURCE_REPORT_LIMIT)
 
 
 def exact(root, pin):
@@ -734,7 +741,7 @@ def fresh(config, immutable, source, bound):
         need(bounded(source / name, 32)[0] == b"0\n", "complete original successful process exit " + name)
     for name in ("compile-stderr.txt", "logical-stderr.txt", "stderr.txt"):
         need(bounded(source / name)[0] == b"", "original SOURCE stderr is completely empty " + name)
-    control_raw, control_fact = bounded(source / config["source_controls_relative"], 1 << 20)
+    control_raw, control_fact = read_entry_source_report(source / config["source_controls_relative"])
     control_report = decode(control_raw)
     need(control_report["status"] == CONTROL_STATUS
          and control_report["actual_CPython"] is True
@@ -745,6 +752,23 @@ def fresh(config, immutable, source, bound):
          and control_report["admission_input"] == FIXED_INPUT
          and control_report["fixture"] == identity(bounded(immutable / PREFIX / "fixture-input.json", 1 << 20)[0]),
          "new actual entry guards and fixed-current binding controls precede authorization")
+    report_bound = control_report["complete_report_boundary_controls"]
+    need(report_bound["schema"] == "heptatorch.common-build.entry-report-boundary-controls.v1"
+         and report_bound["status"] == "PASS_COMPLETE_ENTRY_REPORT_BOUNDARY_SOURCE_ONLY"
+         and type(report_bound["maximum_bytes"]) is int
+         and report_bound["maximum_bytes"] == ENTRY_SOURCE_REPORT_LIMIT
+         and report_bound["original_reader_maximum_bytes"] == 1 << 20
+         and report_bound["original_observed_bytes"] == 1052768
+         and report_bound["control_count"] == len(report_bound["controls"]) == 6
+         and [row["name"] for row in report_bound["controls"]] == ENTRY_SOURCE_REPORT_CONTROL_NAMES
+         and all(row["status"] == "PASS" and type(row["positive"]) is bool
+                 for row in report_bound["controls"])
+         and report_bound["positive_count"] == sum(row["positive"] for row in report_bound["controls"]) == 3
+         and report_bound["rejection_count"] == 3
+         and report_bound["actual_CPython"] is report_bound["actual_file_IO"] is True
+         and report_bound["actual_native"] is report_bound["actual_Torch"] is
+             report_bound["native_qualification_granted"] is False,
+         "complete report role bound has all six real-file controls")
     typed_controls = control_report["typed_inventory_controls"]
     need(typed_controls["schema"] == "heptatorch.common-build.typed-source-inventory-controls.v1"
          and typed_controls["status"] == "PASS_ACTUAL_TYPED_SOURCE_INVENTORY_CONTROLS_ONLY"

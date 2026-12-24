@@ -16,7 +16,7 @@ import types
 
 PREFIX = "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/finite/"
 EXECUTION_INPUT_PATH = "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/native-execution-input.json"
-CURRENT_ACTIVATION = json.loads(r'''{"path":"continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/activation_guard.py","blob_sha":"8ec657af215da75672a1805443c61948326ecef5","bytes":36631,"sha256":"14ec3db3a797558085734ea6f47240fa29bf2b6d1a8e4f66afc24e5f7dcd534b"}''')
+CURRENT_ACTIVATION = json.loads(r'''{"path":"continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/activation_guard.py","blob_sha":"65cc81a385850161134e149f6e4bb7a7ac0dc638","bytes":36631,"sha256":"91695bcdf8e37398ed649e86ae930e8603c40c5c357b2d0619be8fe3d8323cbf"}''')
 CURRENT_CONTEXT = None
 CURRENT_PREREQUISITE = None
 CURRENT_CONTEXT_PROOF = None

@@ -18,7 +18,7 @@ import traceback
 import types
 
 PREFIX = "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/"
-CURRENT_ACTIVATION = json.loads(r'''{"path":"continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/activation_guard.py","blob_sha":"8ec657af215da75672a1805443c61948326ecef5","bytes":36631,"sha256":"14ec3db3a797558085734ea6f47240fa29bf2b6d1a8e4f66afc24e5f7dcd534b"}''')
+CURRENT_ACTIVATION = json.loads(r'''{"path":"continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/activation_guard.py","blob_sha":"65cc81a385850161134e149f6e4bb7a7ac0dc638","bytes":36631,"sha256":"91695bcdf8e37398ed649e86ae930e8603c40c5c357b2d0619be8fe3d8323cbf"}''')
 PARENT_DRIVER = json.loads(r'''{"path":"continuation/f64_mean_avx2_order_union_v1/public-native-qualification-v1/driver.py","blob_sha":"541787e82e4103c3467fb2c28f5e7843780e2551","bytes":108657,"sha256":"20a88f1a5d5d0bba74e8b5cb329a276aba307efb76e94ba3572b8e130cf591e2"}''')
 
 def need(value,message):
