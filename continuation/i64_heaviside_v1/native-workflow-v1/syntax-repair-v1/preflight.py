@@ -68,7 +68,7 @@ try:
     W = json.loads(raw)
     need(W["schema"] == "heptatorch.i64-heaviside.workflow-input.v1"
          and W["file_count"] == 175 and W["python_count"] == 94
-         and W["full_file_bytes"] == 9571787
+         and W["full_file_bytes"] == 9571845
          and type(W["files"]) is list and len(W["files"]) == 175
          and len({pin["path"] for pin in W["files"]}) == 175
          and sum(pin["path"].endswith(".py") for pin in W["files"]) == 94,
