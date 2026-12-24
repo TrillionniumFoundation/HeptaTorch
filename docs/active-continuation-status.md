@@ -1,34 +1,34 @@
-# HeptaTorch HIA 重写：当前执行状态
+# HeptaTorch HIA continuation — current verified state
 
-工作分支：`hia/continuation-20261215`。当前结构化状态：[v54 status](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v54/status.json)；完整恢复入口：[v54 recovery](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v54/recovery-delta.json)。
+Branch: `hia/continuation-20261215`. This snapshot follows commit `93c4ea93a7955d1bee7bfc3441ca912d1be6004f`; exact records are in `continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v55/status.json` and its recovery bundle.
 
-## 已推送的实现
+## Acceptance
 
-| 提交 | 内容 | 当前验证范围 |
-| --- | --- | --- |
-| [491934d](https://github.com/TrillionniumFoundation/HeptaTorch/commit/491934d036e3268014e19d67f8a51ba16ebe93ff) | 八族统一原生执行，53个执行文件，1492输入/515 Python，同job SOURCE、原两次64-unit冷构建、dtype前置、完整输出归档 | 275项解释器接口与4358项工作流接口根复放通过；综合47780项根复放亦完成，完整结果逐字相等；实际作业待执行 |
-| [e0b5535](https://github.com/TrillionniumFoundation/HeptaTorch/commit/e0b5535ba9e23774f1067966b4cf512f6f74d1db) | HIA float32 metadata13/96只读Owner路径；恢复原SOURCE controls=False接口与20个返回字段；每冷21项新增回归 | 根完整复放4799项，207份输入/29190206字节，结果逐字一致；184个既有依赖和29个payload核对；实际SOURCE/native待执行 |
-| [42a3b65](https://github.com/TrillionniumFoundation/HeptaTorch/commit/42a3b658036aa2f3c8cee8f2f4196b84b3a2033c) | common失败stdout/stderr及五份此前INDEX报告的完整归档读取 | 固定原run/job/head/artifact；读取作业排队 |
+`compatibility/full-acceptance.json` remains unchanged: **HOLD**, with 0/2590 native requirements, 0/688 derivative requirements, and 0/17 subsystem requirements formally accepted. These are acceptance-register counts, not a claim that no implementation exists. No full PyTorch rewrite or native qualification is claimed by hosted source reviews.
 
-本次另补齐综合审查的可复放入口，位于独立`native-context-hosted-review-v1/`，不改变生产执行pin，不命中生产工作流触发目录。历史完整记录保留在[v53](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v53/status.json)与[v52](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v52/status.json)。当前页面仅列当前结论，旧状态可从历史入口查看。
+## Published repairs
 
-## 真实作业状态
+| Change | Commit | Verified scope | Remaining execution |
+| --- | --- | --- | --- |
+| Original current-context SOURCE controls | `04cf29b1ad6b746411b1f580fcbe148c60f2398c` | Actual31 controls,30 original supervised children, complete original reports | Does not transfer admission to other runs |
+| Float32 metadata Owner core | `e0b5535ba9e23774f1067966b4cf512f6f74d1db` | Root4799 checks over207 whole inputs; existing read-only13/96 route; all20 caller fields retained | Actual current CPython and both native cold builds |
+| Independent True/False SOURCE workflow | `b918e1a6d4882da018dfce8ff6fbb9bcc7bec4d5` | Root502 checks;140 exact checkout paths; full controls and graph-only modes kept distinct | Run51512252333 queued at snapshot |
+| Standalone finite literal replay interface | `6d5fd4b188d82cfd110673315a639055c0cfe28c` | Root1242 checks; original91 controls and8 postgate rejections;1030 exact checkout paths | Run51514170930 queued at snapshot |
+| Production replay boundary and exact receipts | `93c4ea93a7955d1bee7bfc3441ca912d1be6004f` | Root8107 checks,94 whole files,27 full forward/inverse replacements,8 original numeric input routes,1494 current paths | New actual production run must complete |
+| Corrected Float32 common/core/adapter bindings | `93c4ea93a7955d1bee7bfc3441ca912d1be6004f` | Root3664 checks,82 whole files,24 complete routes,554 current dependencies | Current SOURCE and native runs still required |
 
-| 作业 | 已知目标job | 最近观察 |
-| --- | --- | --- |
-| [八族原生51509341819](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51509341819) | transport_source159186733622；native尚未创建 | 排队 |
-| [独立finite91 51501925290](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51501925290) | source159162335017 | 排队 |
-| [六份mean比较原件51504012083](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51504012083) | source159169199157 | 排队 |
-| [common归档读取51506614585](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51506614585) | source159177746524 | 排队 |
+## Causal fixes and retained requirements
 
-已有[bridge31实际作业51496716982](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51496716982)完整31/31通过，原30个监督子进程、30次validator及全部31项原报告已保存。该成功不授予新八族或float32执行资格。
+The original finite SOURCE run51501925290 failed with `KeyError: 'before'`: grouped `old/new/count` edits were passed to the unchanged original `before/after/offset_bytes` replay API. Eleven complete output records and the complete terminal were retained. The new adapter verifies every literal occurrence and both complete endpoints, then calls that original replay interface with complete intermediate file states. Production also now declares the strict11 group count and checks1059 input files plus its own declaration as1060 physical receipts. The original91 controls,8 postgate rejections,18 function occurrences,2 exceptional tails, original plans and strict output/Owner checks remain.
 
-## 继续闭合的失败
+The earlier Float32 binding READY `1a4d1e7988efde0d4795e980d3df780bd525ad46` was withheld and never published. Its corrected successor `370083a384b0f574995e5006a83bd3aa091acfb9` preserves the2644-byte complete helper plus one LF separator and uses a three-identity object in each adapter row. The corrected chain is now published. Normal31889 and probe31896 relocation counts retain the32768 limit.
 
-七族run51486147435中，三个mean系列在原严格比较处失败，完整数值原件正在取回。标量`index/refusal-float32`两侧实际Owner指针改变，而长度、live及全部字节相等；新HIA补丁针对这一源级原因，双冷实际回归尚待完成。common typed run51491155909第20步失败，重定向stderr还未读回，不推测其具体异常。
+## Actual failures still being resolved
 
-float32核心保留原no-grad/no-history边界及完整Owner pointer/length/live/bytes检查，固定调用数31889/31896和32768全局上限不变。完整SOURCE模式执行旧106/76/10/10与新138/3控制；只读图模式完整重读64图/ABI/SSA/DAG/probe，控制计数为0，不能满足完整SOURCE门。独立真实CPython True/False工作流与七族common/core/public/adapter链正在并行接入，旧1320比较/180控制/74空Owner检查保持。
+The seven-family native run51486147435 retains its failed status. Scalar Float32 metadata/index probes changed Owner pointers while complete Owner bytes remained unchanged. The Float32 core repair addresses that read-only metadata route, but the complete repaired seven-family run has not yet passed. The three mean comparison failures remain strict failures; no numerical cause is inferred before reading the six complete original comparisons. Their archive reader51504012083 remains queued.
 
-八族计划1680项跨后端比较、840项跨冷启动比较，最多2族并发，原子进程600秒、每族外层2040秒不变；需要本job完整SOURCE、冷构建和dtype前置后才能执行。
+The typed/common run51491155909 failed at step20. Archive reader51506614585 is currently running and is configured to return both original build streams and five full SOURCE reports. Its original stderr has not yet been read; no guessed cause is recorded.
 
-**正式验收仍为HOLD：0/2590 native、0/688 derivatives、0/17 subsystems。完整PyTorch HIA重写尚未完成。**
+## Next execution work
+
+Finalize the public/scalar package and full seven-family integration using the published Float32 bindings, run the unchanged original numeric suites and the additional21 Float32 probes on each cold side, and inspect complete stopped reports. For production, preserve the original31-context,103-common, canonical, finite and outer controls before native admission. At this snapshot141 unique stopped-log GETs are closed; captures are never repeated. Hosted checks, SOURCE execution, HIA compilation and native numerical qualification remain separate evidence levels.
