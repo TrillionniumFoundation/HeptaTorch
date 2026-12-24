@@ -1,0 +1,41 @@
+{
+  "schema": "heptatorch.public-backward-inputs.complete-client-derivation.v1",
+  "before": {
+    "path": "continuation/public_backward_retain_none_v1/after/heptatorch/_tensor.py",
+    "blob_sha": "962240e075d617f409808c571608a1c9faf1aa23",
+    "bytes": 112071,
+    "sha256": "059b053b0826a042cc047d80e96a81ff8de2c408b3653a9f849428602001b305"
+  },
+  "after": {
+    "path": "continuation/public_backward_inputs_v1/client/after/heptatorch/_tensor.py",
+    "blob_sha": "e81060ea323599796ec6bbf65a0c1f001d8d064c",
+    "bytes": 115538,
+    "sha256": "e1ce5d759b7ba327bbf018bb712a66a1940bb3405e7e17208ea83a5f08357e9c"
+  },
+  "edits": [
+    {
+      "old": "    def backward(self, gradient=None, *, retain_graph=None, create_graph=False):",
+      "new": "    def backward(self, gradient=None, *, retain_graph=None, create_graph=False, inputs=None):",
+      "count": 1
+    },
+    {
+      "old": "        warning_message = None\n        native_error = None\n        semantic_error = 0\n",
+      "new": "        if inputs is not None:\n            return self._backward_inputs(gradient, retain, inputs)\n        warning_message = None\n        native_error = None\n        semantic_error = 0\n",
+      "count": 1
+    },
+    {
+      "old": "    def backward(self, gradient=None, *, retain_graph=None, create_graph=False, inputs=None):",
+      "new": "    def _backward_inputs(self, gradient, retain, inputs):\n        from collections.abc import Mapping\n\n        if isinstance(inputs, Tensor):\n            selected = (inputs,)\n        elif type(inputs) is dict:\n            selected = tuple(inputs.values())\n        elif isinstance(inputs, Mapping):\n            raise TypeError(\n                f\"`inputs` argument to `backward()` must be a dict, not {type(inputs).__name__}. \"\n                \"Other Mapping types are not supported.\")\n        else:\n            selected = tuple(inputs)\n        if not selected:\n            raise RuntimeError(\"`inputs` argument to `backward()` cannot be empty.\")\n        if len(selected) > 2:\n            raise NotImplementedError(\n                \"native backward(inputs=...) currently supports one or two F32 Tensor targets\")\n        if any(not isinstance(target, Tensor) for target in selected):\n            raise TypeError(\"backward inputs must contain Tensor objects\")\n\n        warning_message = None\n        native_error = None\n        with self._session._gate:\n            handle = self._session._handle(self)\n            targets = tuple(self._session._handle(target) for target in selected)\n            seed = 0 if gradient is None else self._session._handle(gradient)\n            if (self.dtype is not float32\n                    or any(target.dtype is not float32 for target in selected)\n                    or (gradient is not None and gradient.dtype is not float32)):\n                raise NotImplementedError(\n                    \"native backward(inputs=...) currently supports F32 output, seed and targets\")\n            if any(not target.requires_grad for target in selected):\n                raise RuntimeError(\"can't retain_grad on Tensor that has requires_grad=False\")\n            first = targets[0]\n            second = targets[1] if len(targets) == 2 else 0\n            try:\n                row = self._session.native.command(\n                    142, handle, seed, first, second, len(targets), retain, 1)\n            except NativeError as error:\n                native_error = error\n            else:\n                if row.opcode != 142 or row.value != 0 or row.payload:\n                    raise ProtocolError(\"invalid native backward-inputs result\")\n            warning_message = self._session._take_gradient_layout_warning()\n        # Native execution, accumulation and warning snapshot share the original\n        # session gate; user warning hooks run only after that gate is released.\n        if warning_message is not None:\n            warnings.warn(warning_message, UserWarning, stacklevel=2)\n        if native_error is not None:\n            if native_error.status == 12:\n                raise RuntimeError(\n                    \"element 0 of tensors does not require grad and does not have a grad_fn\") from None\n            if native_error.status == 10:\n                raise RuntimeError(\n                    \"Trying to backward through the graph a second time (or directly access saved tensors after they have already been freed). Saved intermediate values of the graph are freed when you call .backward() or autograd.grad(). Specify retain_graph=True if you need to backward through the graph a second time or if you need to access saved tensors after calling backward.\") from None\n            raise RuntimeError(str(native_error)) from None\n\n    def backward(self, gradient=None, *, retain_graph=None, create_graph=False, inputs=None):",
+      "count": 1
+    }
+  ],
+  "full_forward_inverse": true,
+  "original_None_False_True_and_create_graph_path_retained": true,
+  "new_HIA_mode": 1,
+  "opcode": 142,
+  "domain": "F32; one or two selected Tensor handles; ordinary inputs=None unchanged",
+  "no_Python_derivatives": true,
+  "actual_CPython": false,
+  "actual_Torch": false,
+  "actual_native_HIA": false
+}
