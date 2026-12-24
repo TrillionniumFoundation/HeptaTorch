@@ -1,5 +1,25 @@
 # HeptaTorch HIA 重写：当前已核验推进状态
 
+当前工作分支为 `hia/continuation-20261215`。本提交发布八族统一原生执行流程，入口为 [v53 状态](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v53/status.json)、[恢复清单](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v53/recovery-delta.json) 和 [完整执行 READY](../continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/READY-native-context-integration.json)。
+
+## 本次实现
+
+53 个执行文件共 8,483,850 字节已由根完整读回核对，连同 6 份完整派生/路径闭包发布。根核对1494个当前依赖路径：1441项现存身份精确匹配、53项新增、零冲突。新作业将实际整读1492文件、编译515份Python；工作流保留原24个common步骤、4段原Python、完整dtype前置流程、两次64-unit冷构建及原Owner检查。独立F64目录与19个失败回退根都已接入。
+
+根完整复放历史producer解释器修复的275项独立审查、最终工作流接口的4358项独立审查，两份完整结果均逐字一致。后者完整读取25份输入/2,623,529字节。这里没有宣称已执行CPython、Bash、HIA、Torch或native。作者的综合可复放入口将另作不改变执行pin的补充。
+
+新作业必须在同job重新完成bridge31、common103、canonical控制、finite91及outer13 SOURCE，再进行新构建与八族collector。八族为any/all各自的logical147、public_f64_192、half264、public_parser；并行度2、原内部600秒/每族外层2040秒不变。计划保留1680项跨后端比较和840项跨冷启动比较，当前仍待实际执行，历史成功不授予当前资格。
+
+## 继续处理的实际失败
+
+七组原生run51486147435的三个mean比较差异仍待完整原件；[六报告恢复run51504012083](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51504012083)在等待runner。common隐藏stderr及五份INDEX报告通过已推送的[42a3b65](https://github.com/TrillionniumFoundation/HeptaTorch/commit/42a3b658036aa2f3c8cee8f2f4196b84b3a2033c)和[run51506614585](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51506614585)恢复，当前排队。[独立finite91 run51501925290](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51501925290)仍待执行。
+
+float32 HIA修复保留严格Owner pointer/length/live/whole-bytes及31889/31896固定统计。接线发现原SOURCE接口还需要controls=False重读模式和20个原返回字段；旧7b43候选未发布，兼容后继a943已封，等待根完整复放。只读重验不能满足完整SOURCE控制门。每个冷镜像新增21项回归及七族全链引用重绑继续并行推进。
+
+上下文桥接实际31/31完整通过的原件已保存。正式验收继续HOLD：0/2590 native、0/688 derivatives、0/17 subsystems；完整PyTorch重写尚未完成。
+
+## 历史 v52 记录（以下为此前检查时状态）
+
 当前工作分支为 `hia/continuation-20261215`。本次发布完整 31 项实际 SOURCE 结果、common 构建失败原件，以及外层监督修复。入口为 [v52 状态](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v52/status.json) 和 [恢复清单](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v52/recovery-delta.json)。
 
 ## 当前结果
