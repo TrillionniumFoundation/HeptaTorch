@@ -8,7 +8,7 @@
 
 [资格摘要](../tools/current_runtime/ordinary_f32_api_conv_frac_capacity_r46_v1/QUALIFICATION_SUMMARY.json)保留全部 18 组原比较政策、3794 次 fresh replay、3752 个普通 Owner 会话、messages42 的 168 项 Owner 审计和 28 项配置案例。原有混合 dtype 与 Saved 消息群体保持原范围。旧 Frac 的 89/168 和 79 项失败仍可还原；新结果来自真实 incoming-gradient 别名所有权修复及新镜像实际重跑。
 
-[9f690934](https://github.com/TrillionniumFoundation/HeptaTorch/commit/9f6909346615d422f0cd5e3c0f207811451d26aa) 已发布[独立源码 CI](../tools/ci/ordinary_f32_conv_frac_capacity_rebuild_r46_v1/README.md)，本地完整还原、四套父版本核验、18 组已存比较结果复算及 **65 个精确冷构建产物**均已通过，完整 24071 个 relocation 的链接输入独立重建。托管执行状态单独记录，尚未核验的运行不计成功。CI 的源码重建和已存结果复算与新的原生行为执行分开记账。
+[9f690934](https://github.com/TrillionniumFoundation/HeptaTorch/commit/9f6909346615d422f0cd5e3c0f207811451d26aa) 已发布[独立源码 CI](../tools/ci/ordinary_f32_conv_frac_capacity_rebuild_r46_v1/README.md)，本地完整还原、四套父版本核验、18 组已存比较结果复算及 **65 个精确冷构建产物**均已通过，完整 24071 个 relocation 的链接输入独立重建。[托管运行 51655828403](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51655828403) 已核验完整日志、六个成功步骤和产物记录并通过。CI 的源码重建和已存结果复算与新的原生行为执行分开记账。
 
 ### 已发布的其他完整增量
 
@@ -19,9 +19,15 @@
 | [Adam](../tools/current_runtime/ordinary_f32_optim_adam_r46_v1/README.md) · `6b28f8d9` | **96/96** | [cfffcd30](https://github.com/TrillionniumFoundation/HeptaTorch/commit/cfffcd303d722d6db678ab1e27c765126a12fd26) |
 | [Generator / Dropout](../tools/current_runtime/ordinary_f32_api_generator_dropout_r46_v1/README.md) · `0574231f` | **326/326** | [c0056ed9](https://github.com/TrillionniumFoundation/HeptaTorch/commit/c0056ed92001747102dd6c5df97810c5b53d1472) |
 
-上述增量均有已通过本地验证的独立源码 CI。Adam 和 Conv2d 的 GitHub 托管执行已核验完整日志及产物记录；前序 4b2f 的托管门也已通过，保留原 79 项预期 Frac 失败。[CI 账本](qualification/r46_current_native_snapshot_v1/ORDINARY_F32_API_SOURCE_CI.json)逐个记录源码锁、运行与产物身份。
+上述四项增量的独立源码 CI 均已通过本地验证和 GitHub 托管执行，完整日志及产物记录已核验；前序 4b2f 的托管门也已通过，保留原 79 项预期 Frac 失败。[CI 账本](qualification/r46_current_native_snapshot_v1/ORDINARY_F32_API_SOURCE_CI.json)逐个记录源码锁、运行与产物身份。
 
-Conv2d 和 Frac 已合入当前 3822 项镜像。Adam 与 Generator／Dropout 的独立资格保持绑定各自镜像，下一步仍需合流和完整原群体重跑。NLLLoss 当前阶段 **214/252**、AvgPool2d **232/256**；两者的 Owner／replay 分别全部通过，剩余真实 Saved、布局和梯度生命周期问题持续修复。
+Conv2d 和 Frac 已合入当前 3822 项镜像。Adam 与 Generator／Dropout 的独立资格保持绑定各自镜像，下一步继续合流和完整原群体重跑。NLLLoss 新镜像 `5433bb15` 已达到 **252/252**，原 38 项 Saved／连续梯度错误差异已闭合；AvgPool2d 新镜像 `a2e76c3a` 已达到 **256/256**，同像原 Generator／Dropout **326/326** 与有界消息 **42/42** 也全部通过。各原 Owner／replay 保持全过，旧失败完整保留，两项源码与执行包正在发布。
+
+### Adam 容量增量已发布
+
+[47d65f77](https://github.com/TrillionniumFoundation/HeptaTorch/commit/47d65f77e0903b1e7bbb939310a16fedcae4f250) 发布 [Adam 压缩增量](../tools/current_runtime/ordinary_f32_optim_adam_capacity_r46_v1/README.md)，共 15 文件／244,325 字节。完整校正表映射及 normal／AMSGrad 操作顺序不变，目标模块机器码减少 **2470 字节**、对象减少 **2712 字节**，其他 63 对象逐字节不变。独立镜像仍为 16,773,120 字节，本次没有跨过页面边界。
+
+新镜像 `1609e4b0` 实际重跑原 Adam **96/96**、Owner 96／replay 96 全过。公开入口已实际还原完整父源码并重建全部 65 个精确产物；[4224d7af](https://github.com/TrillionniumFoundation/HeptaTorch/commit/4224d7af8b36d2d5d5a6b556230eb558b5ebc0ad) 接入独立冷构建 CI。此紧凑增量公开逐项比较和观察身份，完整 wire 证据保留在执行记录中。容量源码候选 `82cdfa99` 的镜像余量为 45,056 字节，行为结果仍需在累计镜像实际执行。 新累计候选的 4372 个函数已完成 64 对象编译，但原链接器退出 2、未生成镜像。完整失败已保留，3918 项新累计群体尚未执行，继续核对源码及对象容量。
 
 全量资格仍为 **0/2590 native、0/688 derivative、0/17 subsystem，HOLD**，默认运行时未晋升。原完整准入门、F64/Saved 失败和既有停止范围均保留。[逐项实现义务映射](../tools/contract_obligations_r46_v1/README.md)覆盖全部身份，名称匹配不授予资格。下表及后文保留各自镜像范围内的历史记录。
 
