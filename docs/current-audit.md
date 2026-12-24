@@ -21,13 +21,25 @@
 
 上述四项增量的独立源码 CI 均已通过本地验证和 GitHub 托管执行，完整日志及产物记录已核验；前序 4b2f 的托管门也已通过，保留原 79 项预期 Frac 失败。[CI 账本](qualification/r46_current_native_snapshot_v1/ORDINARY_F32_API_SOURCE_CI.json)逐个记录源码锁、运行与产物身份。
 
-Conv2d 和 Frac 已合入当前 3822 项镜像。Adam 与 Generator／Dropout 的独立资格保持绑定各自镜像，下一步继续合流和完整原群体重跑。NLLLoss 新镜像 `5433bb15` 已达到 **252/252**，原 38 项 Saved／连续梯度错误差异已闭合；AvgPool2d 新镜像 `a2e76c3a` 已达到 **256/256**，同像原 Generator／Dropout **326/326** 与有界消息 **42/42** 也全部通过。各原 Owner／replay 保持全过，旧失败完整保留，两项源码与执行包正在发布。
+Conv2d 和 Frac 已合入当前 3822 项镜像。Adam 与 Generator／Dropout 的独立资格保持绑定各自镜像，下一步继续合流和完整原群体重跑。NLLLoss 新镜像 `5433bb15` 已达到 **252/252**，原 38 项 Saved／连续梯度错误差异已闭合；AvgPool2d 新镜像 `a2e76c3a` 已达到 **256/256**，同像原 Generator／Dropout **326/326** 与有界消息 **42/42** 也全部通过。各原 Owner／replay 保持全过，旧失败完整保留，两项源码与执行证据包已完整发布，详见下节。
+
+
+### NLLLoss 与 AvgPool2d 完整源码已发布
+
+| 完整源码 | 对应镜像的实际固定群体 | 文件与源码提交 |
+| --- | --- | --- |
+| [NLLLoss](../tools/current_runtime/ordinary_f32_nllloss_r46_v1/README.md) · `5433bb15` | **252/252**，Owner 252、fresh replay 252；42465 个 F32 比较字段原字相同 | **78 文件／39,247,466 字节**；[2b1e3b15](https://github.com/TrillionniumFoundation/HeptaTorch/commit/2b1e3b1537ce8421947ad7ec2dbccef74ac4ddb0) |
+| [AvgPool2d](../tools/current_runtime/ordinary_f32_api_avgpool2d_r46_v1/README.md) · `a2e76c3a` | 同镜像 **624/624**：Pool 256、Generator／Dropout 326、有界消息 42 | **146 文件／65,053,655 字节**；[f5348752](https://github.com/TrillionniumFoundation/HeptaTorch/commit/f534875284255c6e7c847566ad8ea47924542ceb) |
+
+两棵完整远端文件树、模式、大小和内容标识均已逐项核验。公开入口分别还原 8182 和 19000 个成员、重建 5 套和 11 套完整父源码／客户端树，重算原已存比较并核全部 Owner／wire 记录；独立冷构建的 65 个产物逐字节一致。两镜像均恰为 16,777,216 字节，原限制下余量为零。独立镜像资格继续按各自实际运行范围登记。
+
+[9687f04f](https://github.com/TrillionniumFoundation/HeptaTorch/commit/9687f04f75c20d71555ef689e3a6a49619f030a9) 已提交两项固定源码检查。[NLLLoss 51668406186](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51668406186) 和 [AvgPool2d 51668406102](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51668406102) 在本检查点仍排队。此前完整本地公开入口链已通过；本次工作流发布前检查核对了精确源码、入口参数和实际结果结构。托管成功待实际执行完成后登记。
 
 ### Adam 容量增量已发布
 
 [47d65f77](https://github.com/TrillionniumFoundation/HeptaTorch/commit/47d65f77e0903b1e7bbb939310a16fedcae4f250) 发布 [Adam 压缩增量](../tools/current_runtime/ordinary_f32_optim_adam_capacity_r46_v1/README.md)，共 15 文件／244,325 字节。完整校正表映射及 normal／AMSGrad 操作顺序不变，目标模块机器码减少 **2470 字节**、对象减少 **2712 字节**，其他 63 对象逐字节不变。独立镜像仍为 16,773,120 字节，本次没有跨过页面边界。
 
-新镜像 `1609e4b0` 实际重跑原 Adam **96/96**、Owner 96／replay 96 全过。公开入口已实际还原完整父源码并重建全部 65 个精确产物；[4224d7af](https://github.com/TrillionniumFoundation/HeptaTorch/commit/4224d7af8b36d2d5d5a6b556230eb558b5ebc0ad) 接入独立冷构建 CI。此紧凑增量公开逐项比较和观察身份，完整 wire 证据保留在执行记录中。容量源码候选 `82cdfa99` 的镜像余量为 45,056 字节，行为结果仍需在累计镜像实际执行。 新累计候选的 4372 个函数已完成 64 对象编译，但原链接器退出 2、未生成镜像。完整失败已保留，3918 项新累计群体尚未执行，继续核对源码及对象容量。
+新镜像 `1609e4b0` 实际重跑原 Adam **96/96**、Owner 96／replay 96 全过。公开入口已实际还原完整父源码并重建全部 65 个精确产物；[4224d7af](https://github.com/TrillionniumFoundation/HeptaTorch/commit/4224d7af8b36d2d5d5a6b556230eb558b5ebc0ad) 接入独立冷构建 CI。[托管运行 51661801921](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51661801921) 已通过，完整日志、六个成功步骤和产物记录均已核验，冷构建镜像与本地公开入口的报告一致。此紧凑增量公开逐项比较和观察身份，完整 wire 证据保留在执行记录中。容量源码候选 `82cdfa99` 的镜像余量为 45,056 字节，行为结果仍需在累计镜像实际执行。 新的累计 selector 候选仍为 4372 函数，64 对象实际编译成功，但原链接器继续退出 2、未生成镜像，3918 项群体尚未执行。根端独立读取原分配规则、三个版本的全部 192 个对象及三条完整有序链接输入：后两版对齐布局均为 16,785,408 字节，较原 16 MiB 限额多 **8192 字节**；selector 使真实代码减少 1312 字节，但尚未跨越所需页面边界。该结论属于原规则的静态分配核验，不是插桩运行轨迹，也不假定后续符号或重定位检查成功。所有旧失败保留，CrossEntropyLoss 与 MaxPool2d 的固定对照实现继续推进。
 
 全量资格仍为 **0/2590 native、0/688 derivative、0/17 subsystem，HOLD**，默认运行时未晋升。原完整准入门、F64/Saved 失败和既有停止范围均保留。[逐项实现义务映射](../tools/contract_obligations_r46_v1/README.md)覆盖全部身份，名称匹配不授予资格。下表及后文保留各自镜像范围内的历史记录。
 
