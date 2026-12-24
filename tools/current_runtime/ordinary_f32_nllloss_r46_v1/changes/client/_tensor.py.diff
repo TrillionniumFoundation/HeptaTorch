@@ -1,0 +1,56 @@
+--- base5323/heptatorch/_tensor.py
++++ NLL252/heptatorch/_tensor.py
+@@ -964,9 +964,12 @@
+             281: "Mm", 307: "Pow",
+             310: "Abs", 311: "Fill2", 312: "AsStrided", 313: "AsStrided"}
+         if (rank > 4 or any(shape[rank:]) or expected == current
+-                or (tag not in (1, 2, 512, 534) and tag not in typed_operations)):
++                or (tag not in (1, 2, 512, 63274, 63275, 534) and tag not in typed_operations)):
+             raise ProtocolError("invalid native Saved failure metadata")
+-        if tag in (1, 2):
++        if tag in (63274, 63275):
++            dtype_name = "LongTensor" if tag == 63274 else "FloatTensor"
++            operation = None
++        elif tag in (1, 2):
+             dtype_name = "FloatTensor"
+             operation = "Fill2" if tag == 1 else "AsStrided"
+         elif tag in (576, 577, 586):
+@@ -1056,6 +1059,8 @@
+                         "element 0 of tensors does not require grad and does not have a grad_fn") from None
+                 if saved_failure_message is not None:
+                     raise RuntimeError(saved_failure_message) from None
++                if error.status == 63272:
++                    raise RuntimeError("grad_input must be contiguous") from None
+                 if error.status == 1:
+                     translated = RuntimeError(str(error))
+                     translated.status = error.status
+@@ -1067,6 +1072,8 @@
+             warnings.warn(warning_message, UserWarning, stacklevel=2)
+         if saved_failure_message is not None:
+             raise RuntimeError(saved_failure_message)
++        if semantic_error == 63272 and failing_operation == 63270:
++            raise RuntimeError("grad_input must be contiguous")
+         if semantic_error == 64114:
+             raise RuntimeError(
+                 "unsupported operation: more than one element of the written-to tensor refers to a single memory location. "
+@@ -2371,3 +2378,20 @@
+ 
+ 
+ _GRAD_NODE_TYPES[38] = PreluKernelBackward0
++
++
++class NllLossBackward0(_NativeGradNode):
++    __slots__ = ()
++
++
++class NllLoss2DBackward0(_NativeGradNode):
++    __slots__ = ()
++
++
++class ViewBackward0(_NativeGradNode):
++    __slots__ = ()
++
++
++_GRAD_NODE_TYPES[41] = NllLossBackward0
++_GRAD_NODE_TYPES[42] = NllLoss2DBackward0
++_GRAD_NODE_TYPES[43] = ViewBackward0
