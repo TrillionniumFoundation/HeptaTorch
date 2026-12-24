@@ -1,0 +1,15 @@
+fn native_f32_mish_word(input:u64,phase:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64,phase:u64)
+  exponential:u64 = call(input,phase) {"function":"native_f32_softplus_precise_phase_exp_v1"}
+  scalar_softplus:u64 = call(exponential,phase) {"function":"native_softplus_phase_log1p"}
+  phase_zero:u64 = const() {"value":0}
+  is_vector:bool = compare.ne(phase,phase_zero)
+  vector_softplus:u64 = call(exponential) {"function":"mish_vector_log1p_nonnegative32_r46_v1"}
+  softplus:u64 = select(is_vector,vector_softplus,scalar_softplus)
+  scalar_tanh:u64 = call(softplus) {"function":"native_f32_mish_tanh_word"}
+  vector_tanh:u64 = call(softplus) {"function":"native_gelu_vector_tanh"}
+  tanh_softplus:u64 = select(is_vector,vector_tanh,scalar_tanh)
+  raw_value:u64 = call(input,tanh_softplus) {"function":"mulf"}
+  value:u64 = call(input,phase,raw_value) {"function":"mish_forward_result32_r46_v1"}
+  ret(value)
+end

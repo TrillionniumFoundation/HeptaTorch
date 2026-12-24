@@ -1,0 +1,17 @@
+fn native_f32_mish_backward_word(input:u64,incoming:u64,phase:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64,incoming:u64,phase:u64)
+  negative:u64 = call(input) {"function":"negf"}
+  negative_exp:u64 = call(negative,phase) {"function":"native_softplus_phase_exp"}
+  one:u64 = const() {"value":1065353216}
+  denominator:u64 = call(one,negative_exp) {"function":"addf"}
+  sigmoid:u64 = call(one,denominator) {"function":"divf"}
+  exponential:u64 = call(input,phase) {"function":"native_softplus_phase_exp"}
+  softplus:u64 = call(exponential,phase) {"function":"native_softplus_phase_log1p"}
+  tanh_softplus:u64 = call(softplus) {"function":"native_f32_mish_tanh_word"}
+  negative_tanh:u64 = call(tanh_softplus) {"function":"negf"}
+  complement:u64 = call(negative_tanh,tanh_softplus,one) {"function":"fmaf"}
+  weighted:u64 = call(input,sigmoid) {"function":"mulf"}
+  derivative:u64 = call(weighted,complement,tanh_softplus) {"function":"fmaf"}
+  value:u64 = call(incoming,derivative) {"function":"mulf"}
+  ret(value)
+end

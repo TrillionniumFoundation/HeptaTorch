@@ -1,0 +1,152 @@
+fn native_clamp_activation_vector_lane(s:mutbuf,y:u64,index:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,y:u64,index:u64)
+  p:u64 = call(s,y) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"r43_local_getw_scan3920v1_15"}
+  parent_offset:u64 = const() {"value":48}
+  parent_at:u64 = int.add.wrap(p,parent_offset)
+  parent:u64 = call(s,parent_at) {"function":"r43_local_getw_scan3920v1_15"}
+  input_desc:u64 = call(s,parent) {"function":"dptr"}
+  left_offset:u64 = const() {"value":496}
+  right_offset:u64 = const() {"value":128}
+  left:u64 = int.add.wrap(p,left_offset)
+  right:u64 = int.add.wrap(input_desc,right_offset)
+  order:u64 = call(s,p,left,right) {"function":"native_gradient_mul_axis_order"}
+  zero:u64 = const() {"value":0}
+  one_start:u64 = const() {"value":1}
+  jump loop(s,p,index,rank,left,right,order,zero,one_start,zero,zero,zero)
+block loop(sl:mutbuf,pl:u64,il:u64,rl:u64,lb:u64,rb:u64,ol:u64,jl:u64,nl:u64,ls:u64,rs:u64,pos:u64)
+  more:bool = compare.lt(jl,rl)
+  branch more inspect(sl,pl,il,rl,lb,rb,ol,jl,nl,ls,rs,pos) finish(sl,pl,nl,ls,rs,pos)
+block inspect(si:mutbuf,pi:u64,ii:u64,ri:u64,lbi:u64,rbi:u64,oi:u64,ji:u64,ni:u64,lsi:u64,rsi:u64,posi:u64)
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(ji,eight)
+  packed:u64 = int.shr.checked(oi,shift)
+  mask:u64 = const() {"value":255}
+  axis:u64 = bit.and(packed,mask)
+  field:u64 = int.mul.wrap(axis,eight)
+  shape_offset:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(pi,shape_offset)
+  shape_at:u64 = int.add.wrap(shape,field)
+  size:u64 = call(si,shape_at) {"function":"r43_local_getw_scan3920v1_15"}
+  one_inspect:u64 = const() {"value":1}
+  next_j:u64 = int.add.wrap(ji,one_inspect)
+  singleton:bool = compare.eq(size,one_inspect)
+  branch singleton loop(si,pi,ii,ri,lbi,rbi,oi,next_j,ni,lsi,rsi,posi) strides(si,pi,ii,ri,lbi,rbi,oi,next_j,ni,lsi,rsi,posi,axis,field,size)
+block strides(ss:mutbuf,ps:u64,is_:u64,ranks:u64,lbs:u64,rbs:u64,os:u64,js:u64,ns:u64,lss:u64,rss:u64,positions:u64,axs:u64,fields:u64,sizes:u64)
+  left_at:u64 = int.add.wrap(lbs,fields)
+  right_at:u64 = int.add.wrap(rbs,fields)
+  left_stride:u64 = call(ss,left_at) {"function":"r43_local_getw_scan3920v1_15"}
+  right_stride:u64 = call(ss,right_at) {"function":"r43_local_getw_scan3920v1_15"}
+  coordinate:u64 = call(ss,ps,is_,axs) {"function":"native_gradient_axis_coordinate"}
+  one_strides:u64 = const() {"value":1}
+  first:bool = compare.eq(ns,one_strides)
+  branch first loop(ss,ps,is_,ranks,lbs,rbs,os,js,sizes,left_stride,right_stride,coordinate) coalesce(ss,ps,is_,ranks,lbs,rbs,os,js,ns,lss,rss,positions,sizes,left_stride,right_stride,coordinate)
+block coalesce(sc:mutbuf,pc:u64,ic:u64,rc:u64,lbc:u64,rbc:u64,oc:u64,jc:u64,nc:u64,lsc:u64,rsc:u64,posc:u64,szc:u64,lc:u64,rrc:u64,cc:u64)
+  expected_left:u64 = int.mul.wrap(nc,lsc)
+  expected_right:u64 = int.mul.wrap(nc,rsc)
+  left_ok:bool = compare.eq(lc,expected_left)
+  right_ok:bool = compare.eq(rrc,expected_right)
+  together:bool = bool.and(left_ok,right_ok)
+  increment:u64 = int.mul.wrap(nc,cc)
+  new_pos:u64 = int.add.wrap(posc,increment)
+  new_extent:u64 = int.mul.wrap(nc,szc)
+  branch together loop(sc,pc,ic,rc,lbc,rbc,oc,jc,new_extent,lsc,rsc,new_pos) finish(sc,pc,nc,lsc,rsc,posc)
+block finish_width(nf:u64,lf:u64,rf:u64,pf:u64,swish_width:u64)
+  zero_f:u64 = const() {"value":0}
+  one_f:u64 = const() {"value":1}
+  left_bad:bool = compare.gt(lf,one_f)
+  right_bad:bool = compare.gt(rf,one_f)
+  bad:bool = bool.or(left_bad,right_bad)
+  stride_sum:u64 = int.add.wrap(lf,rf)
+  both_scalar:bool = compare.eq(stride_sum,zero_f)
+  scalar_only:bool = bool.or(bad,both_scalar)
+  groups:u64 = int.div.checked(nf,swish_width)
+  prefix:u64 = int.mul.wrap(groups,swish_width)
+  inside:bool = compare.lt(pf,prefix)
+  prefix_value:u64 = select(inside,one_f,zero_f)
+  selected:u64 = select(scalar_only,zero_f,prefix_value)
+  ret(selected)
+block finish(phase_s:mutbuf,phase_p:u64,phase_n:u64,phase_left:u64,phase_right:u64,phase_pos:u64)
+  swish_lane_1:u64 = const() {"value":40}
+  swish_lane_2:u64 = int.add.wrap(phase_p,swish_lane_1)
+  swish_lane_3:u64 = call(phase_s,swish_lane_2) {"function":"r43_local_getw_scan3920v1_15"}
+  mish_lane_kind:u64 = const() {"value":74}
+  mish_lane_selected:bool = compare.eq(swish_lane_3,mish_lane_kind)
+  branch mish_lane_selected mish_finish(phase_n,phase_left,phase_right,phase_pos) unchanged_finish(phase_s,phase_p,phase_n,phase_left,phase_right,phase_pos,swish_lane_3)
+block unchanged_finish(us:mutbuf,up:u64,un:u64,ul:u64,ur:u64,ui:u64,uk:u64)
+  swish_lane_4:u64 = const() {"value":65}
+  swish_lane_5:bool = compare.eq(uk,swish_lane_4)
+  swish_lane_6:u64 = const() {"value":16}
+  branch swish_lane_5 swish_parent(us,up,un,ul,ur,ui) finish_width(un,ul,ur,ui,swish_lane_6)
+block mish_finish(mn:u64,ml:u64,mr:u64,mi:u64)
+  mish_zero:u64 = const() {"value":0}
+  mish_one:u64 = const() {"value":1}
+  mish_two:u64 = const() {"value":2}
+  mish_width:u64 = const() {"value":32}
+  mish_left_bad:bool = compare.gt(ml,mish_one)
+  mish_right_bad:bool = compare.gt(mr,mish_one)
+  mish_strided:bool = bool.or(mish_left_bad,mish_right_bad)
+  mish_sum:u64 = int.add.wrap(ml,mr)
+  mish_both_scalar:bool = compare.eq(mish_sum,mish_zero)
+  mish_scalar_only:bool = bool.or(mish_strided,mish_both_scalar)
+  mish_groups:u64 = int.div.checked(mn,mish_width)
+  mish_prefix:u64 = int.mul.wrap(mish_groups,mish_width)
+  mish_inside:bool = compare.lt(mi,mish_prefix)
+  mish_seed_broadcast_left:bool = compare.eq(ml,mish_zero)
+  mish_input_unit:bool = compare.eq(mr,mish_one)
+  mish_seed_broadcast:bool = bool.and(mish_seed_broadcast_left,mish_input_unit)
+  mish_scalar_phase:u64 = select(mish_seed_broadcast,mish_two,mish_zero)
+  mish_prefix_phase:u64 = select(mish_inside,mish_one,mish_scalar_phase)
+  mish_result:u64 = select(mish_scalar_only,mish_scalar_phase,mish_prefix_phase)
+  ret(mish_result)
+block swish_parent(swish_parent_s:mutbuf,swish_parent_p:u64,swish_parent_n:u64,swish_parent_left:u64,swish_parent_right:u64,swish_parent_pos:u64)
+  swish_lane_7:u64 = const() {"value":48}
+  swish_lane_8:u64 = int.add.wrap(swish_parent_p,swish_lane_7)
+  swish_lane_9:u64 = call(swish_parent_s,swish_lane_8) {"function":"r43_local_getw_scan3920v1_15"}
+  swish_lane_10:u64 = const() {"value":8}
+  swish_lane_11:u64 = call(swish_parent_s,swish_lane_10) {"function":"r43_local_getw_scan3920v1_15"}
+  swish_lane_12:u64 = const() {"value":0}
+  swish_lane_13:bool = compare.gt(swish_lane_9,swish_lane_12)
+  swish_lane_14:bool = compare.lt(swish_lane_9,swish_lane_11)
+  swish_lane_15:bool = bool.and(swish_lane_13,swish_lane_14)
+  swish_lane_16:u64 = const() {"value":16}
+  branch swish_lane_15 swish_clone(swish_parent_s,swish_parent_p,swish_parent_n,swish_parent_left,swish_parent_right,swish_parent_pos,swish_lane_9,swish_lane_11) finish_width(swish_parent_n,swish_parent_left,swish_parent_right,swish_parent_pos,swish_lane_16)
+block swish_clone(swish_clone_s:mutbuf,swish_clone_p:u64,swish_clone_n:u64,swish_clone_left:u64,swish_clone_right:u64,swish_clone_pos:u64,swish_clone_parent:u64,swish_clone_end:u64)
+  swish_lane_17:u64 = call(swish_clone_s,swish_clone_parent) {"function":"dptr"}
+  swish_lane_18:u64 = const() {"value":40}
+  swish_lane_19:u64 = int.add.wrap(swish_lane_17,swish_lane_18)
+  swish_lane_20:u64 = call(swish_clone_s,swish_lane_19) {"function":"r43_local_getw_scan3920v1_15"}
+  swish_lane_21:u64 = const() {"value":48}
+  swish_lane_22:u64 = int.add.wrap(swish_lane_17,swish_lane_21)
+  swish_lane_23:u64 = call(swish_clone_s,swish_lane_22) {"function":"r43_local_getw_scan3920v1_15"}
+  swish_lane_24:u64 = const() {"value":17}
+  swish_lane_25:bool = compare.eq(swish_lane_20,swish_lane_24)
+  swish_lane_26:u64 = const() {"value":0}
+  swish_lane_27:bool = compare.gt(swish_lane_23,swish_lane_26)
+  swish_lane_28:bool = compare.lt(swish_lane_23,swish_clone_end)
+  swish_lane_29:bool = bool.and(swish_lane_25,swish_lane_27)
+  swish_lane_30:bool = bool.and(swish_lane_29,swish_lane_28)
+  swish_lane_31:u64 = const() {"value":16}
+  branch swish_lane_30 swish_binding(swish_clone_s,swish_clone_p,swish_clone_n,swish_clone_left,swish_clone_right,swish_clone_pos,swish_lane_23) finish_width(swish_clone_n,swish_clone_left,swish_clone_right,swish_clone_pos,swish_lane_31)
+block swish_binding(swish_binding_s:mutbuf,swish_binding_p:u64,swish_binding_n:u64,swish_binding_left:u64,swish_binding_right:u64,swish_binding_pos:u64,swish_binding_origin:u64)
+  swish_lane_32:u64 = call(swish_binding_s,swish_binding_origin) {"function":"dptr"}
+  swish_lane_33:u64 = const() {"value":216}
+  swish_lane_34:u64 = int.add.wrap(swish_binding_p,swish_lane_33)
+  swish_lane_35:u64 = call(swish_binding_s,swish_lane_34) {"function":"r43_local_getw_scan3920v1_15"}
+  swish_lane_36:u64 = const() {"value":216}
+  swish_lane_37:u64 = int.add.wrap(swish_lane_32,swish_lane_36)
+  swish_lane_38:u64 = call(swish_binding_s,swish_lane_37) {"function":"r43_local_getw_scan3920v1_15"}
+  swish_lane_39:bool = compare.eq(swish_lane_35,swish_lane_38)
+  swish_lane_40:u64 = const() {"value":224}
+  swish_lane_41:u64 = int.add.wrap(swish_binding_p,swish_lane_40)
+  swish_lane_42:u64 = call(swish_binding_s,swish_lane_41) {"function":"r43_local_getw_scan3920v1_15"}
+  swish_lane_43:u64 = const() {"value":224}
+  swish_lane_44:u64 = int.add.wrap(swish_lane_32,swish_lane_43)
+  swish_lane_45:u64 = call(swish_binding_s,swish_lane_44) {"function":"r43_local_getw_scan3920v1_15"}
+  swish_lane_46:bool = compare.eq(swish_lane_42,swish_lane_45)
+  swish_lane_47:bool = bool.and(swish_lane_39,swish_lane_46)
+  swish_lane_48:u64 = const() {"value":32}
+  swish_lane_49:u64 = const() {"value":16}
+  swish_lane_50:u64 = select(swish_lane_47,swish_lane_48,swish_lane_49)
+  jump finish_width(swish_binding_n,swish_binding_left,swish_binding_right,swish_binding_pos,swish_lane_50)
+end

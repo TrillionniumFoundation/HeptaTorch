@@ -1,0 +1,98 @@
+fn mish_vector_log1p_nonnegative32_r46_v1(input:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64)
+  word_mask:u64 = const() {"value":4294967295}
+  word:u64 = bit.and(input,word_mask)
+  abs_mask:u64 = const() {"value":2147483647}
+  magnitude:u64 = bit.and(word,abs_mask)
+  zero:u64 = const() {"value":0}
+  is_zero:bool = compare.eq(magnitude,zero)
+  branch is_zero zero_result(word) classify(word,magnitude)
+block zero_result(zw:u64)
+  ret(zw)
+block classify(cw:u64,cm:u64)
+  infinity:u64 = const() {"value":2139095040}
+  is_nan:bool = compare.gt(cm,infinity)
+  sign_bit:u64 = const() {"value":2147483648}
+  sign:u64 = bit.and(cw,sign_bit)
+  zero_sign:u64 = const() {"value":0}
+  is_negative:bool = compare.ne(sign,zero_sign)
+  outside:bool = bool.or(is_nan,is_negative)
+  branch outside nan_result(cw,is_nan) nonnegative(cw,cm)
+block nan_result(nan_input:u64,nan_source:bool)
+  nan_word:u64 = const() {"value":4294967295}
+  quiet_bit:u64 = const() {"value":4194304}
+  quiet_input:u64 = bit.or(nan_input,quiet_bit)
+  nan_result_word:u64 = select(nan_source,quiet_input,nan_word)
+  ret(nan_result_word)
+block nonnegative(nw:u64,nm:u64)
+  pos_inf:u64 = const() {"value":2139095040}
+  infinite:bool = compare.eq(nm,pos_inf)
+  branch infinite infinite_result() finite(nw)
+block infinite_result()
+  infinite_word:u64 = const() {"value":2139095040}
+  ret(infinite_word)
+block finite(fw:u64)
+  fallback_threshold:u64 = const() {"value":2123789977}
+  large:bool = compare.gt(fw,fallback_threshold)
+  branch large fallback(fw) reduced(fw)
+block fallback(lw:u64)
+  large_result:u64 = call(lw) {"function":"mish_vector_log_large32_r46_v1"}
+  ret(large_result)
+block reduced(x:u64)
+  one:u64 = const() {"value":1065353216}
+  two:u64 = const() {"value":1073741824}
+  negative_one:u64 = const() {"value":3212836864}
+  four_thirds:u64 = const() {"value":1068149419}
+  ln2_hi:u64 = const() {"value":1060205080}
+  ln2_lo:u64 = const() {"value":2969756424}
+  poly0:u64 = const() {"value":1050345308}
+  poly1:u64 = const() {"value":1053596106}
+  poly2:u64 = const() {"value":1059760858}
+  zero_word:u64 = const() {"value":0}
+  sum:u64 = call(x,one) {"function":"mish_log32_addf_r46_v1"}
+  scaled:u64 = call(sum,four_thirds) {"function":"mish_log32_mulf_r46_v1"}
+  shift:u64 = const() {"value":23}
+  biased_e:u64 = int.shr.checked(scaled,shift)
+  bias:u64 = const() {"value":127}
+  e:u64 = int.sub.wrap(biased_e,bias)
+  ef:u64 = call(e) {"function":"mish_log32_fromu_r46_v1"}
+  inverse_bias:u64 = int.sub.wrap(bias,e)
+  inverse_scale:u64 = int.shl.checked(inverse_bias,shift)
+  offset:u64 = call(negative_one,inverse_scale) {"function":"mish_log32_addf_r46_v1"}
+  reduced_x:u64 = call(inverse_scale,x,offset) {"function":"mish_log32_fmaf_r46_v1"}
+  log_hi:u64 = call(ef,ln2_hi) {"function":"mish_log32_mulf_r46_v1"}
+  neg_log_hi:u64 = call(log_hi) {"function":"mish_log32_negf_r46_v1"}
+  log_error:u64 = call(ln2_hi,ef,neg_log_hi) {"function":"mish_log32_fmaf_r46_v1"}
+  log_lo:u64 = call(ef,ln2_lo,log_error) {"function":"mish_log32_fmaf_r46_v1"}
+  denom:u64 = call(reduced_x,two) {"function":"mish_log32_addf_r46_v1"}
+  reciprocal:u64 = call(one,denom) {"function":"mish_log32_divf_r46_v1"}
+  neg_denom:u64 = call(denom) {"function":"mish_log32_negf_r46_v1"}
+  reciprocal_error:u64 = call(neg_denom,reciprocal,one) {"function":"mish_log32_fmaf_r46_v1"}
+  quotient:u64 = call(reciprocal,reduced_x) {"function":"mish_log32_mulf_r46_v1"}
+  denom_remainder:u64 = call(two,denom) {"function":"mish_log32_subf_r46_v1"}
+  neg_quotient:u64 = call(quotient) {"function":"mish_log32_negf_r46_v1"}
+  quotient_error:u64 = call(reciprocal,reduced_x,neg_quotient) {"function":"mish_log32_fmaf_r46_v1"}
+  denom_tail:u64 = call(denom_remainder,reduced_x) {"function":"mish_log32_addf_r46_v1"}
+  neg_denom_tail:u64 = call(denom_tail) {"function":"mish_log32_negf_r46_v1"}
+  reciprocal_tail:u64 = call(neg_denom_tail,reciprocal,reciprocal_error) {"function":"mish_log32_fmaf_r46_v1"}
+  quotient_tail:u64 = call(zero_word,reciprocal,quotient_error) {"function":"mish_log32_fmaf_r46_v1"}
+  twice_quotient:u64 = call(quotient,quotient) {"function":"mish_log32_addf_r46_v1"}
+  sum_hi:u64 = call(twice_quotient,log_hi) {"function":"mish_log32_addf_r46_v1"}
+  correction_tail:u64 = call(reciprocal_tail,quotient,quotient_tail) {"function":"mish_log32_fmaf_r46_v1"}
+  square:u64 = call(quotient,quotient) {"function":"mish_log32_mulf_r46_v1"}
+  twice_tail:u64 = call(correction_tail,correction_tail) {"function":"mish_log32_addf_r46_v1"}
+  polynomial1:u64 = call(square,poly0,poly1) {"function":"mish_log32_fmaf_r46_v1"}
+  polynomial2:u64 = call(square,polynomial1,poly2) {"function":"mish_log32_fmaf_r46_v1"}
+  cube:u64 = call(square,quotient) {"function":"mish_log32_mulf_r46_v1"}
+  polynomial:u64 = call(cube,polynomial2) {"function":"mish_log32_mulf_r46_v1"}
+  sum_residual:u64 = call(log_hi,sum_hi) {"function":"mish_log32_subf_r46_v1"}
+  sum_error:u64 = call(sum_residual,twice_quotient) {"function":"mish_log32_addf_r46_v1"}
+  corrected_hi:u64 = call(sum_hi,polynomial) {"function":"mish_log32_addf_r46_v1"}
+  corrected_lo1:u64 = call(sum_error,log_lo) {"function":"mish_log32_addf_r46_v1"}
+  poly_residual:u64 = call(sum_hi,corrected_hi) {"function":"mish_log32_subf_r46_v1"}
+  corrected_lo2:u64 = call(corrected_lo1,twice_tail) {"function":"mish_log32_addf_r46_v1"}
+  poly_error:u64 = call(poly_residual,polynomial) {"function":"mish_log32_addf_r46_v1"}
+  corrected_lo:u64 = call(corrected_lo2,poly_error) {"function":"mish_log32_addf_r46_v1"}
+  result:u64 = call(corrected_lo,corrected_hi) {"function":"mish_log32_addf_r46_v1"}
+  ret(result)
+end

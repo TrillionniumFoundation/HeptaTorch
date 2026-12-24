@@ -1,0 +1,26 @@
+fn native_f32_mish_backward_word(input:u64,incoming:u64,phase:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64,incoming:u64,phase:u64)
+  phase_zero:u64 = const() {"value":0}
+  phase_one:u64 = const() {"value":1}
+  is_vector:bool = compare.eq(phase,phase_one)
+  math_phase:u64 = select(is_vector,phase_one,phase_zero)
+  negative:u64 = call(input) {"function":"negf"}
+  negative_exp:u64 = call(negative,math_phase) {"function":"native_f32_softplus_precise_phase_exp_v1"}
+  one:u64 = const() {"value":1065353216}
+  denominator:u64 = call(one,negative_exp) {"function":"addf"}
+  sigmoid:u64 = call(one,denominator) {"function":"divf"}
+  exponential:u64 = call(input,math_phase) {"function":"native_f32_softplus_precise_phase_exp_v1"}
+  scalar_softplus:u64 = call(exponential,math_phase) {"function":"native_softplus_phase_log1p"}
+  vector_softplus:u64 = call(exponential) {"function":"mish_vector_log1p_nonnegative32_r46_v1"}
+  softplus:u64 = select(is_vector,vector_softplus,scalar_softplus)
+  scalar_tanh:u64 = call(softplus) {"function":"native_f32_mish_tanh_word"}
+  vector_tanh:u64 = call(softplus) {"function":"native_gelu_vector_tanh"}
+  tanh_softplus:u64 = select(is_vector,vector_tanh,scalar_tanh)
+  negative_tanh:u64 = call(tanh_softplus) {"function":"negf"}
+  complement:u64 = call(negative_tanh,tanh_softplus,one) {"function":"fmaf"}
+  weighted:u64 = call(input,sigmoid) {"function":"mulf"}
+  derivative:u64 = call(weighted,complement,tanh_softplus) {"function":"fmaf"}
+  raw_value:u64 = call(incoming,derivative) {"function":"mulf"}
+  value:u64 = call(input,incoming,phase,derivative,raw_value) {"function":"mish_backward_result32_r46_v1"}
+  ret(value)
+end
