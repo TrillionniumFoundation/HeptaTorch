@@ -1,4 +1,4 @@
-EXPECTED_INPUT = {"path":"continuation/i64_heaviside_v1/native-workflow-v1/workflow-input.json","blob_sha":"64ee0258557257ff987d70ed5ee053c6d6caf696","bytes":101468,"sha256":"ccec1281969479fc0192be8b8c7ad7d82bd89067d0d119ce6c93261374d8d9a4"}
+EXPECTED_INPUT = {"path":"continuation/i64_heaviside_v1/native-workflow-v1/workflow-input.json","blob_sha":"f8183b74133c3d493c2a194ea6f721341976de93","bytes":101468,"sha256":"94e0b8e527e82add5ac5d4e05f912f2501bf91fd70a6e69461fc7f066bac9b6b"}
 import hashlib
 import json
 import os
@@ -68,7 +68,7 @@ try:
     W = json.loads(raw)
     need(W["schema"] == "heptatorch.i64-heaviside.workflow-input.v1"
          and W["file_count"] == 175 and W["python_count"] == 94
-         and W["full_file_bytes"] == 9571845
+         and W["full_file_bytes"] == 9578301
          and type(W["files"]) is list and len(W["files"]) == 175
          and len({pin["path"] for pin in W["files"]}) == 175
          and sum(pin["path"].endswith(".py") for pin in W["files"]) == 94,

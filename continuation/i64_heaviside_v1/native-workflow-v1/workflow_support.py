@@ -111,6 +111,13 @@ def load_inputs(repository, input_path, input_sha256):
             and A.same(J["programs"]["supervisor"], W["programs"]["supervisor"]),
             "same current source, cold program and original supervisor")
     for pin in J["files"]: exact(pin)
+    Q = module(exact(W["programs"]["cold"]), root / W["programs"]["cold"]["path"],
+               "heaviside_complete_source_report_contract")
+    require(type(J["complete_source_report_bytes"]) is int
+            and J["complete_source_report_bytes"] == Q.SOURCE_REPORT_LIMIT_BYTES
+            == REPORT_LIMIT_BYTES == W["budgets"]["selected_complete_report_bytes"]
+            and W["budgets"]["unchanged_generic_custody_bytes"] == 32 << 20,
+            "one fixed64MiB complete-report contract; original32MiB generic custody unchanged")
     for pin in W["recovery_program_files"]: exact(pin)
     recovery = A.decode(exact(W["recovery_input"]))
     require(A.same(recovery["files"], W["recovery_program_files"])
@@ -213,9 +220,78 @@ def recovered_source(A, custody, R, scope):
     custody.stable()
     return complete
 
+def source_report_contract_controls(A, custody, R, Q, path, pin):
+    """Test the exact report-size gate and read the entire current SOURCE report."""
+    require(Q.SOURCE_REPORT_LIMIT_BYTES == REPORT_LIMIT_BYTES == 64 << 20
+            and A.Custody.read.__defaults__ == (None, 32 << 20)
+            and R.read_json.__defaults__ == (64 << 20,),
+            "fixed report and generic-custody contracts are distinct and unchanged")
+    require(type(pin) is dict and set(pin) == {"path", "blob_sha", "bytes", "sha256"}
+            and pin["path"] == str(path), "complete current report identity and exact path")
+    rows = []
+    for name, size in (
+            ("zero-descriptor", 0), ("receipt-bound-descriptor", 4 << 20),
+            ("above-receipt-bound-descriptor", (4 << 20) + 1),
+            ("actual-report-descriptor", pin["bytes"]),
+            ("complete-report-bound-descriptor", REPORT_LIMIT_BYTES)):
+        require(Q.source_report_limit(A, size) == REPORT_LIMIT_BYTES,
+                "exact complete-report descriptor acceptance")
+        rows.append(dict(name=name, kind="descriptor-accept", supplied_size=size,
+                         limit_bytes=REPORT_LIMIT_BYTES))
+    for name, size in (
+            ("false-size", False), ("true-size", True), ("null-size", None),
+            ("floating-size", 1.0), ("string-size", "1"),
+            ("negative-size", -1), ("above-complete-report-bound", REPORT_LIMIT_BYTES + 1)):
+        try:
+            Q.source_report_limit(A, size)
+        except ValueError as error:
+            require(str(error) == "typed complete SOURCE report size within fixed64MiB contract",
+                    "exact production report-size predicate refusal")
+        else:
+            raise ValueError("complete-report size predicate accepted " + name)
+        rows.append(dict(name=name, kind="descriptor-reject", supplied_size=size,
+                         supplied_type=type(size).__name__))
+    raw = custody.read(path, pin, Q.source_report_limit(A, pin["bytes"]))
+    require(A.same(A.identity(raw), {key: pin[key] for key in ("blob_sha", "bytes", "sha256")}),
+            "all current complete SOURCE report bytes and all three identities")
+    rows.append(dict(name="entire-current-source-report", kind="whole-read-accept",
+                     complete_report=pin))
+    old_refused = False
+    try:
+        old = custody.read(path, pin, 4 << 20)
+    except ValueError as error:
+        require(pin["bytes"] > 4 << 20
+                and str(error) == "complete file exceeds fixed byte bound",
+                "only the historical receipt-size mismatch is reproduced")
+        old_refused = True
+    else:
+        require(pin["bytes"] <= 4 << 20 and old == raw,
+                "small complete reports remain accepted by the historical bound")
+    rows.append(dict(name="historical4MiB-receipt-bound-on-current-report",
+                     kind="historical-size-observation", rejected=old_refused,
+                     complete_report=pin, complete_original_reader=True))
+    require(len(rows) == 14
+            and sum(row["kind"] == "descriptor-accept" for row in rows) == 5
+            and sum(row["kind"] == "descriptor-reject" for row in rows) == 7,
+            "all14 exact report-contract SOURCE observations")
+    return dict(schema="heptatorch.i64-heaviside.complete-source-report-bound.source.v1",
+        status="PASS_COMPLETE_SOURCE_REPORT_BOUNDARY_CONTROLS_ONLY",
+        control_count=14, descriptor_positive=5, descriptor_negative=7,
+        complete_current_report_reads=1, complete_current_report=pin,
+        historical4MiB_reader_refused=old_refused, complete_report_bytes=REPORT_LIMIT_BYTES,
+        generic_custody_bytes=32 << 20, process_receipt_bytes=4 << 20, controls=rows,
+        descriptor_controls_are_not_physical64MiB_file_tests=True,
+        actual_CPython_SOURCE=True, actual_Torch=False, actual_HIA=False,
+        native_numeric_qualification=False, full_PyTorch_qualification=False)
+
+
 def read_source(A, custody, R, root, scope, W, I):
     repair = scope / "repair"
-    complete = R.read_json(A, custody, repair / "REPORT.json")
+    Q = load_fixed(A, custody, root, W["programs"]["cold"], "source_report_bound_reader")
+    complete = R.read_json(A, custody, repair / "REPORT.json",
+        Q.source_report_limit(A, (repair / "REPORT.json").stat().st_size))
+    report_bound = source_report_contract_controls(
+        A, custody, R, Q, repair / "REPORT.json", complete["fact"])
     report = complete["value"]
     require(report["schema"] == A.SOURCE_SCHEMA and report["status"] == A.SOURCE_STATUS
             and A.same(report["authority"], A.AUTHORITY)
@@ -279,7 +355,7 @@ def read_source(A, custody, R, root, scope, W, I):
     custody.stable()
     return dict(schema="heptatorch.joint-heaviside.source.complete-readback.v1",
                 status="PASS_COMPLETE_JOINT_HEAVISIDE_SOURCE_STOPPED_READBACK_ONLY",
-                original_report=complete,
+                original_report=complete, complete_report_boundary_controls=report_bound,
                 complete_reconstructed_report_identity=A.identity(A.encode(expected)),
                 complete_original_input_custody_verified=True,
                 exact85_output_files=expected_names,
@@ -658,11 +734,19 @@ def native_admission(A, custody, R, root, scope, W, request_path, request_sha256
             and cold["all106_tool_processes_and_all112_products_verified"] is True
             and cold["unchanged_original_objects_each"] == 48
             and cold["actual_physical_relocations_each"] == 22177
-            and A.same(cold["complete_source_report"], source["original_report"]["fact"]),
+            and A.same(cold["complete_source_report"], source["original_report"]["fact"])
+            and source["complete_report_boundary_controls"]["status"] ==
+                "PASS_COMPLETE_SOURCE_REPORT_BOUNDARY_CONTROLS_ONLY"
+            and source["complete_report_boundary_controls"]["control_count"] == 14
+            and source["complete_report_boundary_controls"]["complete_report_bytes"] == REPORT_LIMIT_BYTES
+            and A.same(source["complete_report_boundary_controls"]["complete_current_report"],
+                       source["original_report"]["fact"]),
             "complete parent SOURCE/two-cold admission records without inherited numerical qualification")
     original = source["original_report"]
+    Q = load_fixed(A, custody, root, W["programs"]["cold"], "native_source_report_bound_reader")
     require(original["fact"]["path"] == str(scope / "repair/REPORT.json")
-            and custody.read(Path(original["fact"]["path"]), original["fact"], 4 << 20)
+            and custody.read(Path(original["fact"]["path"]), original["fact"],
+                             Q.source_report_limit(A, original["fact"]["bytes"]))
                 == A.encode(original["value"])
             and original["value"]["status"] == A.SOURCE_STATUS
             and original["value"]["candidate"] == str(scope / "repair/candidate")

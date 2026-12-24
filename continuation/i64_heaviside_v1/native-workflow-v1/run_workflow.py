@@ -8,7 +8,7 @@ import sys
 import traceback
 import types
 
-SUPPORT = {"path":"continuation/i64_heaviside_v1/native-workflow-v1/workflow_support.py","blob_sha":"00d74a084a674ad91caee87008cd8b79bcb05e73","bytes":48506,"sha256":"f979090a6bc7740e2a1894c3672aa0327ea630c10a332d521f04e268343105e3"}
+SUPPORT = {"path":"continuation/i64_heaviside_v1/native-workflow-v1/workflow_support.py","blob_sha":"efe217d32bd040d97f20e377edcd438aa52cf488","bytes":54001,"sha256":"3a845f3de4ca256abb7b234f0ebb3dd24c9c30779c051aa8c47ba1758eb509a3"}
 
 
 def load_support(root):
@@ -88,6 +88,7 @@ def main():
         source = A.decode(A.encode(B.read_source(A, custody, R, root, scope, W, I)))
         source_pin = B.put_report(A, scope / "complete-source-readback.json", A.encode(source))
         report["complete_source_readback"] = source_pin
+        report["source_report_boundary_controls"] = source["complete_report_boundary_controls"]
         argv = [str(exe), "-I", "-S", "-B", str(root / W["programs"]["phase"]["path"]), "source",
             "--repository", str(root), "--input", str(root / B.PREFIX / "workflow-input.json"),
             "--input-sha256", args.input_sha256, "--output", str(scope / "source-gates")]
@@ -249,6 +250,7 @@ def main():
             status=report["status"], mode=args.mode, report=pin, failed_phase=report.get("failed_phase"),
             primary=report["primary"], retention_error=report["retention_error"],
             complete_same_job_SOURCE=report["complete_same_job_SOURCE"],
+            source_report_boundary_controls=report.get("source_report_boundary_controls"),
             complete_same_job_two_cold=report["complete_same_job_two_cold"],
             complete_fixed_references=report["complete_fixed_references"],
             complete_original183_and_heaviside52=report["complete_original183_and_heaviside52"],

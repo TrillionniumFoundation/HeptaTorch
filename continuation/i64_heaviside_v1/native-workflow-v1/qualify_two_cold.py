@@ -14,6 +14,15 @@ import traceback
 import types
 
 BASE_ENVIRONMENT = {"PATH": os.defpath, "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"}
+# Complete SOURCE reports share the already fixed 64MiB report contract.
+# The 4MiB runner/build receipt bounds and generic32MiB custody are unchanged.
+SOURCE_REPORT_LIMIT_BYTES = 64 << 20
+
+
+def source_report_limit(A, size):
+    A.need(type(size) is int and 0 <= size <= SOURCE_REPORT_LIMIT_BYTES,
+           "typed complete SOURCE report size within fixed64MiB contract")
+    return SOURCE_REPORT_LIMIT_BYTES
 
 
 def bootstrap(a):
@@ -62,6 +71,9 @@ def bootstrap(a):
                 and len(files) == J["file_count"] and len(compiled) == J["python_count"]
                 and sum(len(body) for body in files.values()) == J["full_file_bytes"],
                 "complete fixed cold dependency population")
+    module.need(type(J["complete_source_report_bytes"]) is int
+                and J["complete_source_report_bytes"] == SOURCE_REPORT_LIMIT_BYTES,
+                "explicit complete SOURCE report contract, distinct from process receipts")
     source_input = J["source_input"]
     I = module.decode(files[source_input["path"]])
     _, checked = module.bind_input(repository, repository / source_input["path"], source_input["sha256"],
@@ -84,7 +96,9 @@ def bootstrap(a):
 
 def source_state(A, custody, repository, I, repair):
     repair = Path(repair).absolute()
-    report_raw = custody.read(repair / "REPORT.json", limit=4 << 20)
+    report_path = repair / "REPORT.json"
+    report_raw = custody.read(report_path,
+        limit=source_report_limit(A, report_path.stat().st_size))
     report = A.decode(report_raw)
     parent = Path(report["parent_source"])
     original_client = Path(report["parent_client14"])
