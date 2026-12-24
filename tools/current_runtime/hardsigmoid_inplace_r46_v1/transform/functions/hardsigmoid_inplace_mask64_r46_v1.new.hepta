@@ -1,0 +1,96 @@
+fn hardsigmoid_inplace_mask64_r46_v1(s:mutbuf,b:u64,x:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,b:u64,x:u64)
+  dense:u64 = call(s,b) {"function":"is_dense"}
+  zero:u64 = const() {"value":0}
+  admitted:bool = compare.ne(dense,zero)
+  branch admitted allocate(s,b,x) unsupported(s)
+block unsupported(us:mutbuf)
+  unsupported_code:u64 = const() {"value":7}
+  unsupported_value:u64 = call(us,unsupported_code) {"function":"terror"}
+  ret(unsupported_value)
+block failure()
+  failure_value:u64 = const() {"value":0}
+  ret(failure_value)
+block allocate(as:mutbuf,ab:u64,ax:u64)
+  base_pointer:u64 = call(as,ab) {"function":"dptr"}
+  rank:u64 = call(as,base_pointer) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  shape_offset:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(base_pointer,shape_offset)
+  count_offset:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(base_pointer,count_offset)
+  count:u64 = call(as,count_at) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  no_grad:u64 = const() {"value":0}
+  hard_mask_allocate:u64 = const() {"value":1}
+  hard_mask_dtype:u64 = const() {"value":4}
+  mask:u64 = call(as,rank,shape,no_grad,hard_mask_allocate,hard_mask_dtype) {"function":"typed_descriptor"}
+  mask_valid:bool = compare.ne(mask,no_grad)
+  branch mask_valid layout_start(as,ab,ax,mask,base_pointer,rank,count) failure()
+block layout_start(ls:mutbuf,lb:u64,lx:u64,lm:u64,lp:u64,lr:u64,ln:u64)
+  mask_pointer:u64 = call(ls,lm) {"function":"dptr"}
+  first_dimension:u64 = const() {"value":0}
+  jump layout(ls,lb,lx,lm,lp,mask_pointer,lr,ln,first_dimension)
+block layout(ds:mutbuf,db:u64,dx:u64,dm:u64,dp:u64,dmp:u64,dr:u64,dn:u64,di:u64)
+  more_dimensions:bool = compare.lt(di,dr)
+  branch more_dimensions stride(ds,db,dx,dm,dp,dmp,dr,dn,di) clear_start(ds,db,dx,dm,dn)
+block stride(ss:mutbuf,sb:u64,sx:u64,sm:u64,sp:u64,smp:u64,sr:u64,sn:u64,si:u64)
+  stride_start:u64 = const() {"value":128}
+  stride_width:u64 = const() {"value":8}
+  stride_delta:u64 = int.mul.wrap(si,stride_width)
+  stride_offset:u64 = int.add.wrap(stride_start,stride_delta)
+  source_address:u64 = int.add.wrap(sp,stride_offset)
+  destination_address:u64 = int.add.wrap(smp,stride_offset)
+  stride_value:u64 = call(ss,source_address) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  stride_written:u64 = call(ss,destination_address,stride_value) {"function":"putw"}
+  stride_one:u64 = const() {"value":1}
+  next_dimension:u64 = int.add.wrap(si,stride_one)
+  jump layout(ss,sb,sx,sm,sp,smp,sr,sn,next_dimension)
+block clear_start(cs:mutbuf,cb:u64,cx:u64,cm:u64,cn:u64)
+  first_element:u64 = const() {"value":0}
+  jump clear(cs,cb,cx,cm,cn,first_element)
+block clear(zs:mutbuf,zb:u64,zx:u64,zm:u64,zn:u64,zi:u64)
+  more_clear:bool = compare.lt(zi,zn)
+  branch more_clear zero_element(zs,zb,zx,zm,zn,zi) view_count(zs,zb,zx,zm,zn)
+block zero_element(es:mutbuf,eb:u64,ex:u64,em:u64,en:u64,ei:u64)
+  zero_address:u64 = call(es,em,ei) {"function":"taddr"}
+  zero_word:u64 = const() {"value":0}
+  zero_stored:u64 = call(es,zero_address,zero_word) {"function":"putw"}
+  zero_one:u64 = const() {"value":1}
+  next_clear:u64 = int.add.wrap(ei,zero_one)
+  jump clear(es,eb,ex,em,en,next_clear)
+block view_count(vs:mutbuf,vb:u64,vx:u64,vm:u64,vn:u64)
+  view_pointer:u64 = call(vs,vx) {"function":"dptr"}
+  view_count_offset:u64 = const() {"value":8}
+  view_count_address:u64 = int.add.wrap(view_pointer,view_count_offset)
+  view_elements:u64 = call(vs,view_count_address) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  view_zero:u64 = const() {"value":0}
+  view_empty:bool = compare.eq(view_elements,view_zero)
+  branch view_empty result(vm) mark_start(vs,vb,vx,vm,vn,view_elements)
+block mark_start(ps:mutbuf,pb:u64,px:u64,pm:u64,pn:u64,pvn:u64)
+  physical_zero:u64 = const() {"value":0}
+  physical_base:u64 = call(ps,pb,physical_zero) {"function":"taddr"}
+  physical_mask:u64 = call(ps,pm,physical_zero) {"function":"taddr"}
+  physical_width:u64 = const() {"value":8}
+  physical_bytes:u64 = int.mul.wrap(pn,physical_width)
+  jump mark(ps,px,pm,physical_base,physical_mask,physical_bytes,pvn,physical_zero)
+block mark(ms:mutbuf,mx:u64,mm:u64,mba:u64,mma:u64,mb:u64,mn:u64,mi:u64)
+  more_marks:bool = compare.lt(mi,mn)
+  branch more_marks mark_address(ms,mx,mm,mba,mma,mb,mn,mi) result(mm)
+block mark_address(qs:mutbuf,qx:u64,qm:u64,qba:u64,qma:u64,qb:u64,qn:u64,qi:u64)
+  selected_address:u64 = call(qs,qx,qi) {"function":"taddr"}
+  selected_delta:u64 = int.sub.wrap(selected_address,qba)
+  selected_in_range:bool = compare.lt(selected_delta,qb)
+  alignment_mask:u64 = const() {"value":7}
+  alignment:u64 = bit.and(selected_delta,alignment_mask)
+  alignment_zero:u64 = const() {"value":0}
+  selected_aligned:bool = compare.eq(alignment,alignment_zero)
+  selected_valid:bool = bool.and(selected_in_range,selected_aligned)
+  branch selected_valid mark_write(qs,qx,qm,qba,qma,qb,qn,qi,selected_delta) unsupported(qs)
+block mark_write(ws:mutbuf,wx:u64,wm:u64,wba:u64,wma:u64,wb:u64,wn:u64,wi:u64,wd:u64)
+  selected_mask_address:u64 = int.add.wrap(wma,wd)
+  selected_marker:u64 = const() {"value":1}
+  selected_stored:u64 = call(ws,selected_mask_address,selected_marker) {"function":"putw"}
+  next_mark:u64 = int.add.wrap(wi,selected_marker)
+  jump mark(ws,wx,wm,wba,wma,wb,wn,next_mark)
+block result(value:u64)
+  ret(value)
+end
