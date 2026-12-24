@@ -1,0 +1,5 @@
+# Current Float32 seven-family numeric SOURCE handoff
+
+This handoff binds four full original numerical collectors to the current Float32 metadata Owner public runtime. Their original finite suites, comparisons, exception predicates, Owner pointer/length/live/bytes/CAS/journal/EOF checks and process deadlines remain in force. The arg164 collector additionally runs the fixed 21-case hook through a separate fresh scalar NativeAPI after the original 164 and 29 cases; its complete after-close evidence is retained independently.
+
+All 17 role files are immutable complete-source inputs. A null before field identifies creation in this isolated successor namespace; it is not a statement that every shared dependency is absent from the current Git tree. Shared public/scalar files are owned by the public-package author and are not republished by this handoff. Whole forward/reverse literal proofs are provided. Actual CPython, HIA and native qualification still require the same-job workflow; hosted construction does not grant them.

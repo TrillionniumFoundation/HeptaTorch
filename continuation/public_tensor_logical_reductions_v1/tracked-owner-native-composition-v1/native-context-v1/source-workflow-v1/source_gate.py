@@ -20,6 +20,7 @@ SELF_PATH = "continuation/public_tensor_logical_reductions_v1/tracked-owner-nati
 INPUT_PATH = "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/source-workflow-v1/workflow-input.json"
 INPUT_SCHEMA = "heptatorch.public-logical.canonical-admission-source-workflow-input.v1"
 GATE_SCHEMA = "heptatorch.public-logical.canonical-admission-source-workflow-gate.v1"
+EXPECTED_ADDITIONAL_WRAPPER_PYTHON_PATHS = tuple(json.loads(r'''["continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/finite/driver.py","continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/finite/source_controls.py","continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/finite/driver.py","continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/finite/source_controls.py","continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/finite/original_source_boundary.py","continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/finite/context_flow.py","continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/source-workflow-v1/source_gate.py","continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/source-workflow-v1/emit_source_outputs.py","continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/source-workflow-v1/finite_source_gate.py"]'''))
 MAXIMUM_SOURCE_BYTES = 64 * 1024 * 1024
 LOCAL_REPORT_LIMIT = 16 * 1024 * 1024
 FIELDS = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns", "st_nlink")
@@ -384,6 +385,24 @@ def run(args, output):
          and F["complete_fixed_file_count"] == 998
          and F["complete_fixed_Python_file_count"] == 384,
          "complete core input order and identities preserved")
+    declared_wrapper_programs = W["complete_additional_wrapper_Python_programs"]
+    need(type(declared_wrapper_programs) is list and len(declared_wrapper_programs) == 9,
+         "exact ordered nine complete additional wrapper Python declarations")
+    for pin in declared_wrapper_programs:
+        S.checked_pin(pin)
+    expected_wrapper_programs = [pin for pin in W["files"][998:] if pin["path"].endswith(".py")]
+    need(tuple(pin["path"] for pin in declared_wrapper_programs) ==
+             EXPECTED_ADDITIONAL_WRAPPER_PYTHON_PATHS
+         and declared_wrapper_programs == expected_wrapper_programs
+         and all(registry.get(pin["path"]) == pin for pin in declared_wrapper_programs),
+         "all nine whole additional programs equal the exact ordered current registry suffix")
+    need(type(W["complete_wrapper_Python_count"]) is int
+         and type(W["core_Python_count"]) is int
+         and W["complete_wrapper_Python_count"] == 393
+         and W["complete_wrapper_Python_count"] - W["core_Python_count"] ==
+             len(declared_wrapper_programs)
+         and sum(pin["path"].endswith(".py") for pin in W["files"]) == 393,
+         "all393 complete Python bodies consist of original384 and exact additional nine")
     execution_raw, execution_fact = read(FIXED_EXECUTION)
     E = decode(execution_raw)
     need(E["schema"] == "heptatorch.public-logical.canonical-admission-source-execution-contract.v1"
@@ -449,7 +468,9 @@ def run(args, output):
         elif pin["path"].endswith(".py"):
             compile(raw, pin["path"], "exec", dont_inherit=True, optimize=0)
             compiled_wrapper.append(pin)
-    need(len(compiled_wrapper) == 5, "all five complete additional wrapper Python bodies compile")
+    need(compiled_wrapper == declared_wrapper_programs
+         and tuple(pin["path"] for pin in compiled_wrapper) == EXPECTED_ADDITIONAL_WRAPPER_PYTHON_PATHS,
+         "all nine exact complete additional wrapper Python bodies actually compiled in order")
     common = W["common_descriptor_repair"]
     need(common["READY"] == F["common_descriptor_boundary_repair"]["repair_READY"]
          and len(common["operational_sources"]) == 12
