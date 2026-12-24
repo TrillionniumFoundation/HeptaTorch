@@ -95,3 +95,11 @@ The successful finite91+8 SOURCE result and Float32 True/False SOURCE result rem
 The joint workflow preserves original inner deadlines, two separate52-compiler-plus-link cold builds, all56 products per build,14 limits and the4f35983d image identity. It runs process supervision SOURCE controls before HIA work, then truth79 plus79 fresh replay sessions and28 SGD sessions. The Saved24 workflow derives the patched image from its actual cold builds; it does not reuse the original image's expected hash.
 
 The whole PyTorch rewrite and the remaining native/derivative/subsystem contracts are unfinished. Continue implementation and exact current-image execution; pending jobs and source-only successes do not close full acceptance.
+
+## Latest independent job and mean diagnosis activation
+
+Mean nested-diagnostic workflow is published at `08e8262713490079730c6217720368c441328520` after210 root-hosted interface checks over21 complete bodies/371,679B. Its exact run51543650037/job159298376047 is queued. The65 CPython SOURCE controls, one fixed new artifact download and offline original-refusal diagnosis remain pending.
+
+Production run51525554850 at `4490a1312c41355eab27e15e02a7783d481b453d` has now completed its `transport_source` job159239341962 successfully. Root retained its complete23,825B terminal once and the complete emitted JSON report. All16 actual isolated CPython transport controls passed. The two pinned original source files match current Git bytes. Artifact17749956395/838B retains the original report; its ZIP and on-disk report member have not been read by root. This is SOURCE-only: actual HTTP, HIA compilation/execution and Torch execution are false. The dependent native job159293152481 is queued.
+
+GitHub still reports that parent run as `queued` while the prerequisite job is complete. The job collector now records that observed state and allows only a completed, exactly registered job to be read;15 synthetic controls preserve identity/attempt/intent/retry checks. Invoke the job collector serially for both production jobs. There are148 closed legacy run log budgets and one closed job budget, `51525554850:159239341962`; neither may be reopened. Formal full-PyTorch acceptance remains unchanged.
