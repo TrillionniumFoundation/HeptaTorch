@@ -1,0 +1,56 @@
+name: HIA Conv2d source, original 300 records and exact cold build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hia-ordinary-f32-conv2d-portable-cold-r46.yml'
+      - 'tools/ci/ordinary_f32_conv2d_rebuild_r46_v1/**'
+      - 'tools/current_runtime/ordinary_f32_api_conv2d_r46_v1/**'
+  pull_request:
+    paths:
+      - '.github/workflows/hia-ordinary-f32-conv2d-portable-cold-r46.yml'
+      - 'tools/ci/ordinary_f32_conv2d_rebuild_r46_v1/**'
+      - 'tools/current_runtime/ordinary_f32_api_conv2d_r46_v1/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-ordinary-f32-conv2d-portable-cold-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source-and-cold-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out the complete published source and gate
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/ordinary_f32_api_conv2d_r46_v1/
+            /tools/ci/ordinary_f32_conv2d_rebuild_r46_v1/
+            /.github/workflows/hia-ordinary-f32-conv2d-portable-cold-r46.yml
+      - name: Reconstruct all source and verify the exact fresh native image
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/ci/ordinary_f32_conv2d_rebuild_r46_v1/run.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --output "$RUNNER_TEMP/heptatorch-ordinary-f32-conv2d-portable-cold" \
+            --lock-sha256 b229023799b7293de4a6ec0a3f46e81109c05ba2ab07247c7c8c2d4b6ab05d6a
+      - name: Preserve reconstruction, cold products and process records
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ordinary-f32-conv2d-portable-cold-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/heptatorch-ordinary-f32-conv2d-portable-cold/
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
