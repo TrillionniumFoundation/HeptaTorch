@@ -1,0 +1,56 @@
+name: HIA Softplus/Mish shared F32 source and exact cold build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hia-softplus-mish-shared-f32-portable-cold-r46.yml'
+      - 'tools/ci/softplus_mish_shared_f32_rebuild_r46_v1/**'
+      - 'tools/current_runtime/softplus_mish_shared_fp_r46_v1/**'
+  pull_request:
+    paths:
+      - '.github/workflows/hia-softplus-mish-shared-f32-portable-cold-r46.yml'
+      - 'tools/ci/softplus_mish_shared_f32_rebuild_r46_v1/**'
+      - 'tools/current_runtime/softplus_mish_shared_fp_r46_v1/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-softplus-mish-shared-f32-portable-cold-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source-and-cold-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out the complete published source and gate
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/softplus_mish_shared_fp_r46_v1/
+            /tools/ci/softplus_mish_shared_f32_rebuild_r46_v1/
+            /.github/workflows/hia-softplus-mish-shared-f32-portable-cold-r46.yml
+      - name: Reconstruct full source and verify the exact fresh native image
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/ci/softplus_mish_shared_f32_rebuild_r46_v1/run.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --output "$RUNNER_TEMP/heptatorch-softplus-mish-shared-f32-portable-cold" \
+            --lock-sha256 9f2d6eb506debc34a8601760f6bf46897b15f2eb771796c4c7c33a70c12443c1
+      - name: Preserve all reconstruction, cold products and process records
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: softplus-mish-shared-f32-portable-cold-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/heptatorch-softplus-mish-shared-f32-portable-cold/
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
