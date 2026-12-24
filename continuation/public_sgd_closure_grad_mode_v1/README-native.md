@@ -1,0 +1,11 @@
+# Executable current r46 SGD closure qualification
+
+Run `python3.12 -I -S -B run_native.py --repository ROOT --input ROOT/continuation/public_sgd_closure_grad_mode_v1/native-input.json --input-sha256 0b85fd7622055fcce32f7b64953fb6c82e1674617d4bc8fca2d47724ea607dc4 --native COLD/native/heptatorch --client14 INTEGRATED/client14 --output FRESH_EXTERNAL` from ROOT. The joint workflow must first complete two fresh53-process cold builds, all56 products, all14 limits and the exact4f35983d image. This worker does not grant cold-build qualification itself.
+
+The original27-file materializer must turn the recovered Hardsigmoid14 into the integrated current14. Tensor and Module differ between these clients. Then the candidate copies all14 and changes only optim.py through the two complete forward/inverse enable_grad literals. Original stateful SGD and all HIA operations remain intact.
+
+The controller executes SOURCE34 first, then the original2 and candidate26 workers under the unchanged600-second original ProcessTree. The28 fresh HIA sessions include real forward/backward, exact float32/float64 plain SGD, momentum and Nesterov updates, nested no_grad, arbitrary return identity, exceptions and BaseException, invalid closures and no-gradient behavior. No Python gradient is assigned. Twelve two-step and four one-step candidate cases require28 exact parameter updates.
+
+Every case preserves primary/cleanup errors, checks lock release independently, releases all public Tensor handles, audits the session and uses the original complete Owner descriptor-only contract. The controller rereads all stopped files and complete traces, decompresses every Owner capture, recomputes all eight tables and all live84-word descriptors, and reruns the original final contract. Errors prevent qualification.
+
+The hosted review actually passed190 predicates over52 whole files/768245 bytes and recalculated28 exact update expectations. These are source and arithmetic reviews, not actual CPython/native execution. An independent source review found no definite interface blocker. The joint workflow in continuation/current_r46_truth_sgd_joint_native_v1/ owns actual two-cold plus truth/SGD execution. This package does not promote a default runtime or claim full PyTorch completion.
